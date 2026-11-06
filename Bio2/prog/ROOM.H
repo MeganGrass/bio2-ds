@@ -154,8 +154,7 @@ struct tagLIGHT_DATA {
 
 
 
-/* DS 0x801bfa14: font TIM load buffer (Set_room) */
-extern ULONG *Font_tim_buf;
+/* DS 0x801bfa14 (Font_tim_buf): font TIM load buffer (Set_room), addressed by constant (no pointer variable) */
 /* Runtime address, not a fixed DS object: the free-work area starts at the stage overlay base 0x8011a000 plus the aligned stage size (Set_stage) */
 #define Free_work_base ((UCHAR *)RDTFile)	/* stage overlay base (DEFINES.H RDTFile) */
 
@@ -176,5 +175,5 @@ void    Em_init_move(void);
 	extern USHORT Rdt_tbl6[24];							// 0x800a71d0	// ROOMxxxx_RDT names (FILECODE.H), by room
 	extern USHORT Rdt_tbl7[8];							// 0x800a7200	// ROOMxxxx_RDT names (FILECODE.H), by room
 	extern ULONG *Rdt_tbl[7];							// 0x800a7210	// RDT table: 7 pointers, indexed by stage, to Rdt_tbl1..7
-	extern UCHAR UnknownSetRoomByte;					// 0x800dfad7
+	extern UCHAR Room_set_task_wait;					// 0x800dfad7
 #endif /* ROOM_H_H */

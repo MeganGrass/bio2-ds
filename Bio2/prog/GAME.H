@@ -31,9 +31,11 @@ struct tagITEM_DATA {
 	ITEM_MIX_DATA* Item_mix_data;
 };
 
+/* One File_data entry is 4 bytes: Page_max (the page count of the file, compared with St.F_page_no) at +0
+ * and Back_h (the background height used by St_init_disp_file) at +2. */
 struct tagFILE_DATA {
-	UCHAR Page_max;
-	UCHAR Back_h;
+	USHORT Page_max;
+	USHORT Back_h;
 };
 
 struct tagMAP_DATA {
@@ -79,8 +81,8 @@ struct tagSTATUS {
 	UCHAR Mcursol0;
 	UCHAR Mcursol1;
 	UCHAR St_type;
-	CHAR F_sel_book;
-	CHAR F_sel_file;
+	signed char F_sel_book;
+	signed char F_sel_file;
 	UCHAR F_page_no;
 	UCHAR Itembox_tpage;
 	UCHAR Fread_char;
@@ -90,16 +92,16 @@ struct tagSTATUS {
 	UCHAR File_flg;
 	UCHAR Map_no;
 	UCHAR Pl_chenge_flg;
-	CHAR Add_cp_x0;
-	CHAR Add_cp_y0;
+	signed char Add_cp_x0;
+	signed char Add_cp_y0;
 	CHAR X0;
 	CHAR Y0;
-	CHAR Add_cp_x1;
-	CHAR Add_cp_y1;
+	signed char Add_cp_x1;
+	signed char Add_cp_y1;
 	CHAR X1;
 	CHAR Y1;
 	UCHAR Ibox_sel;
-	CHAR Ibox_moxe;
+	signed char Ibox_moxe;
 	UCHAR Mixed_id;
 	UCHAR Mixed_pix_no;
 	UCHAR blink_timer0;
@@ -133,7 +135,7 @@ struct tagSTATUS {
 	SHORT File_pos_x;
 	SHORT File_pos_y;
 	SHORT Ecg_x;
-	CHAR Recover_type;
+	signed char Recover_type;
 	CHAR Ecg_rtn;
 	SHORT Heal_x;
 	SHORT Cure_y;

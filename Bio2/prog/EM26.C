@@ -1,3 +1,13 @@
+/*
+ * EM26.C - Enemy 26 overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM26.C
+ *
+ * DS lines: "DS EM2600.BIN +OFFSET VA00, EM2601.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2600.BIN loaded at 0x8010D000 and EM2601.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em26.c - reconstruction of D:\Bio2\prog\EM26.C (enemy 26).
  * Linked into two overlays from the same source: 0x0B (at 0x8010001c) and
  * 0x29 (at 0x8010d01c); only the enemy-number-specific entry names differ
@@ -27,6 +37,7 @@ static void (*mv_walk_tbl[2])() = { Em26_Mv_walk00, Em26_Mv_walk10 };
 static unsigned char dieblood_type_tbl[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0, 0, 3, 0, 0, 0, 0 };
 static EM26_BLOOD_TBL blood_id_tbl[5] = { { 0, 25, 0, 4096 }, { 0, 1, 2048, 2048 }, { 26, 0, 0, 1024 }, { 5, 4, 0, 4096 }, { 4, 15, 0, 3072 } };	/* retail: entry 0 blood id 25 (Beta 9), retail .data 0x801010DC */
 
+/* DS EM2600.BIN +0x1c 0x8010d01c (Em226), EM2601.BIN 0x8010001c (Em126) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 
@@ -46,6 +57,7 @@ void EM_MAIN(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2600.BIN +0xdc 0x8010d0dc, EM2601.BIN 0x801000dc (Em26_Init) */
 static void Em26_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register unsigned long i;
 
@@ -115,15 +127,20 @@ static void Em26_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		pEm->Be_flg |= 0x400;
 
 }
+/* DS EM2600.BIN +0x2a0 0x8010d2a0, EM2601.BIN 0x801002a0 (Em26_Move) */
+/* STRICT */
 static void Em26_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	em26_move_tbl[pEm->Routine_1](pEm, Kan, Seq); }
+/* DS EM2600.BIN +0x2dc 0x8010d2dc, EM2601.BIN 0x801002dc (Em26_Mv_dummy) */
+/* STRICT */
 static void Em26_Mv_dummy(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Joint_move(pEm, Kan, Seq, 0x400);
 
 }
+/* DS EM2600.BIN +0x2fc 0x8010d2fc, EM2601.BIN 0x801002fc (Em26_Mv_walk) */
 static void Em26_Mv_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PLAYER_WORK *pTg; register long Dir0, dist;
 
@@ -162,6 +179,7 @@ static void Em26_Mv_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	Joint_move(pEm, Kan, Seq, 0x400);
 }
+/* DS EM2600.BIN +0x51c 0x8010d51c, EM2601.BIN 0x8010051c (Em26_Mv_walk00) */
 static void Em26_Mv_walk00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -193,6 +211,8 @@ static void Em26_Mv_walk00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	}
 
 }
+/* DS EM2600.BIN +0x630 0x8010d630, EM2601.BIN 0x80100630 (Em26_Mv_walk10) */
+/* STRICT */
 static void Em26_Mv_walk10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PLAYER_WORK *pTg;
 
@@ -233,6 +253,8 @@ static void Em26_Mv_walk10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 		}
 	}
 }
+/* DS EM2600.BIN +0x748 0x8010d748, EM2601.BIN 0x80100748 (Em26_Mv_fall) */
+/* STRICT */
 static void Em26_Mv_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register long hit;
 
@@ -275,6 +297,7 @@ static void Em26_Mv_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Joint_move(pEm, Kan, Seq, 0x400);
 
 }
+/* DS EM2600.BIN +0x880 0x8010d880, EM2601.BIN 0x80100880 (Em26_Mv_jump) */
 static void Em26_Mv_jump(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register long hit; register EM26_FREE *pFp;
 
@@ -318,6 +341,7 @@ static void Em26_Mv_jump(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2600.BIN +0x9e4 0x8010d9e4, EM2601.BIN 0x801009e4 (Em26_Mv_swim) */
 static void Em26_Mv_swim(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PLAYER_WORK *pTg; register long Dir0, dist;
 
@@ -366,10 +390,14 @@ static void Em26_Mv_swim(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 /* [INFERRED] Retail has no Catch_plparts body between Em26_Mv_swim and
  * Em26_Damage. The unreferenced Beta-only helper emitted 360 unwanted bytes
  * here in each bank. Keep Beta source unchanged; do not invent retail code. */
+/* DS EM2600.BIN +0xbb8 0x8010dbb8, EM2601.BIN 0x80100bb8 (Em26_Damage) */
+/* STRICT */
 static void Em26_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2600.BIN +0xbc0 0x8010dbc0, EM2601.BIN 0x80100bc0 (Em26_dm00) */
+/* STRICT */
 static void Em26_dm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -384,14 +412,20 @@ static void Em26_dm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	return;
 }
+/* DS EM2600.BIN +0xbec 0x8010dbec, EM2601.BIN 0x80100bec (Em26_dm01) */
+/* STRICT */
 static void Em26_dm01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2600.BIN +0xbf4 0x8010dbf4, EM2601.BIN 0x80100bf4 (Em26_dm02) */
+/* STRICT */
 static void Em26_dm02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2600.BIN +0xbfc 0x8010dbfc, EM2601.BIN 0x80100bfc (Em26_Die) */
+/* STRICT */
 static void Em26_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (Water_ck(pEm->Pos_x, pEm->Pos_z) >= pEm->Ground || EF->Jump_flg) {
@@ -401,6 +435,8 @@ static void Em26_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Em26_Die10(pEm, Kan, Seq);
 
 }
+/* DS EM2600.BIN +0xc84 0x8010dc84, EM2601.BIN 0x80100c84 (Em26_Die00) */
+/* STRICT */
 static void Em26_Die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register KAGE_WORK *pKage;
 
@@ -424,6 +460,8 @@ static void Em26_Die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Kill_enemy_work(pEm);
 
 }
+/* DS EM2600.BIN +0xd40 0x8010dd40, EM2601.BIN 0x80100d40 (Em26_Die10) */
+/* STRICT */
 static void Em26_Die10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	pEm->Be_flg |= 2;
@@ -437,20 +475,27 @@ static void Em26_Die10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Kill_enemy_work(pEm);
 
 }
+/* DS EM2600.BIN +0xdd0 0x8010ddd0, EM2601.BIN 0x80100dd0 (Em26_Scenario) */
+/* STRICT */
 static void Em26_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2600.BIN +0xdd8 0x8010ddd8, EM2601.BIN 0x80100dd8 (Em26_Dead) */
+/* STRICT */
 static void Em26_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2600.BIN +0xde0 0x8010dde0 (Pldamage_Em226), EM2601.BIN 0x80100de0 (Pldamage_Em126) */
+/* STRICT */
 void PLDAMAGE_EM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
 /* [INFERRED] Get_plparts was used only by the absent Catch_plparts helper.
  * Retail Em26_atck_ck follows PLDAMAGE_EM directly, without this 76-byte
  * Beta-only body. Its declaration/definition must not emit extra code. */
+/* DS EM2600.BIN +0xde8 0x8010dde8, EM2601.BIN 0x80100de8 (Em26_atck_ck) */
 static unsigned long Em26_atck_ck(ENEMY_WORK *pEm, unsigned long pl)
 {	register unsigned long dist; register PLAYER_WORK *pPl; register EM26_FREE *pFp;
 
@@ -486,6 +531,7 @@ static unsigned long Em26_atck_ck(ENEMY_WORK *pEm, unsigned long pl)
 
 	return 0;
 }
+/* DS EM2600.BIN +0xf28 0x8010df28, EM2601.BIN 0x80100f28 (Set_blood) */
 static void Set_blood(ENEMY_WORK *pTg, unsigned char parts, unsigned char type)
 {	register PARTS_W *pP_ptr; SVECTOR Sv; register long dir; register EM26_BLOOD_TBL *tbl;
 
@@ -504,6 +550,8 @@ static void Set_blood(ENEMY_WORK *pTg, unsigned char parts, unsigned char type)
 	Sv.vz = pP_ptr->Workm.t[2];
 	Esp_call((tbl->Id << 24) | (tbl->Type << 16) | tbl->Zoom, dir, &GsIDMATRIX, &Sv);
 }
+/* DS EM2600.BIN +0xffc 0x8010dffc, EM2601.BIN 0x80100ffc (Em26_Pl_to_dmg) */
+/* STRICT */
 static void Em26_Pl_to_dmg(PLAYER_WORK *pPl, unsigned char dir)
 {
 	pPl->Routine_0 = 2;
@@ -511,6 +559,8 @@ static void Em26_Pl_to_dmg(PLAYER_WORK *pPl, unsigned char dir)
 	pPl->Routine_2 = 0;
 	pPl->Routine_3 = 0;
 	pPl->Damage_cnt |= 0x80; }
+/* DS EM2600.BIN +0x1020 0x8010e020, EM2601.BIN 0x80101020 (Get_sc_hit) */
+/* STRICT */
 static long Get_sc_hit(ENEMY_WORK *pEm)
 {	register long wat;
 

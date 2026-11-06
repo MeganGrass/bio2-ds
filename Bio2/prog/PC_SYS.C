@@ -19,7 +19,7 @@
 #include "flag.h"
 
 /* DS 0x80010ba4 */
-UCHAR s_Pc_sys_msg_80010ba4[8] = {
+const UCHAR s_Pc_sys_msg_80010ba4[8] = {
 	93, 0, 0, 0, 0, 0, 0, 0
 };
 
@@ -397,6 +397,7 @@ SP_WORK Init_work_tbl[364] = {
  * the computer screen for Window_no: 0 shows the Computer200 screen, 1 shows Computer613, and any other
  * value ends the task and signals slot 0 back on. */
 /* DS 0x80039818 (Windows) */
+/* STRICT */
 void Windows(void)
 {
 	Task_suspend(0);
@@ -421,56 +422,69 @@ window_end:
 }
 
 /* DS 0x800398ac (Keyboard_Input) */
+/* STRICT */
 ULONG Keyboard_Input(ULONG Length, ULONG Flg)
 {
 	COM_WORK *pCom;
 	ULONG     Mend;
 	UCHAR     Code;
-	UCHAR     Ch;
+	ULONG     Ch;
 	UINT      i;
 
 	pCom = pCom_work;
 	Mend = 0;
-	if (Keyboard() == 0)
-		return 0;
-
-	Code                = pCom->Moji_code;
-	pCom->Key_input_flg = 1;
-
-	if (Code == 1)
+	if (Keyboard() != 0)
 	{
-		pCom->nMoji = 0;
-	}
-	else if (Length == 0)
-	{
-		switch (Flg)
+		Code                = pCom->Moji_code;
+		pCom->Key_input_flg = 1;
+
+		if (Code == 1)
 		{
-		case 0:
-			pCom->In_buf[pCom->nMoji] = Code;
-			if (pCom->Moji_code == 0x1a)      { pCom->nMoji = 1; Console_put('Y'); }
-			else if (pCom->Moji_code == 0x0f) { pCom->nMoji = 1; Console_put('N'); }
-			else return 0;
-			break;
-		case 1:
-			pCom->In_buf[pCom->nMoji] = Code;
-			/* DS re-reads Moji_code here (lbu v1,0x2d9 after the In_buf store) */
-			if (pCom->Moji_code == 2)      { pCom->nMoji = 1; Console_put('A'); }
-			else if (pCom->Moji_code == 3) { pCom->nMoji = 1; Console_put('B'); }
-			else if (pCom->Moji_code == 4) { pCom->nMoji = 1; Console_put('C'); }
-			else if (pCom->Moji_code == 5) { pCom->nMoji = 1; Console_put('D'); }
-			else return 0;
-			break;
-		case 2:
-			pCom->nMoji = 1;
-			break;
-		default:
-			return 0;
+			pCom->nMoji = 0;
+			goto Confirm;
 		}
-	}
-	else if (Code != 0x1c)
-	{
-		if (Code == 0x1d)
+		if (Length == 0)
 		{
+			switch (Flg)
+			{
+			case 0:
+				pCom->In_buf[pCom->nMoji] = Code;
+				/* DS re-reads Moji_code after the In_buf store */
+				if (pCom->Moji_code == 0x1a)      { pCom->nMoji = 1; Console_put('Y'); }
+				else if (pCom->Moji_code == 0x0f) { pCom->nMoji = 1; Console_put('N'); }
+				else return 0;
+				goto Confirm;
+			case 1:
+				pCom->In_buf[pCom->nMoji] = Code;
+				if (pCom->Moji_code == 2)      { pCom->nMoji = 1; Console_put('A'); }
+				else if (pCom->Moji_code == 3) { pCom->nMoji = 1; Console_put('B'); }
+				else if (pCom->Moji_code == 4) { pCom->nMoji = 1; Console_put('C'); }
+				else if (pCom->Moji_code == 5) { pCom->nMoji = 1; Console_put('D'); }
+				else return 0;
+				goto Confirm;
+			case 2:
+				pCom->nMoji = 1;
+				goto Confirm;
+			default:
+				return 0;
+			}
+		}
+
+		switch (Code)
+		{
+		case 0x1c:
+		/* DS reaches this block by the Enter key and by every completed fixed-choice input */
+		Confirm:
+			Cprint(0, s_Pc_sys_msg_80010ba4, &Mend);
+
+			/* convert every buffered key to its moji code; In_buf[nMoji] becomes the terminator */
+			for (i = 0; i < pCom->nMoji; i++)
+				pCom->In_buf[i] = (UCHAR)Get_moji_code(pCom->In_buf[i]);
+			pCom->In_buf[i] = 0;
+			pCom->nMoji     = 0;
+			return 1;
+
+		case 0x1d:
 			if (pCom->nMoji != 0)
 			{
 				pCom->Cx--;
@@ -478,31 +492,27 @@ ULONG Keyboard_Input(ULONG Length, ULONG Flg)
 				Console_put(' ');
 				return 0;
 			}
+			break;
+
+		default:
+			if (pCom->nMoji < Length)
+			{
+				Ch = '*';
+				if (Flg == 0)
+					Ch = (UCHAR)Get_moji_code(pCom->Moji_code);
+				Console_put(Ch);
+				pCom->In_buf[pCom->nMoji] = pCom->Moji_code;
+				pCom->Cx++;
+				pCom->nMoji++;
+			}
+			break;
 		}
-		else if (pCom->nMoji < Length)
-		{
-			Ch = '*';
-			if (Flg == 0)
-				Ch = (UCHAR)Get_moji_code(pCom->Moji_code);
-			Console_put(Ch);
-			pCom->In_buf[pCom->nMoji] = pCom->Moji_code;
-			pCom->Cx++;
-			pCom->nMoji++;
-		}
-		return 0;
 	}
-
-	Cprint(0, s_Pc_sys_msg_80010ba4, &Mend);
-
-	/* convert every buffered key to its moji code; In_buf[nMoji] becomes the terminator */
-	for (i = 0; i < pCom->nMoji; i++)
-		pCom->In_buf[i] = (UCHAR)Get_moji_code(pCom->In_buf[i]);
-	pCom->In_buf[i] = 0;
-	pCom->nMoji               = 0;
-	return 1;
+	return 0;
 }
 
 /* DS 0x80039b30 (Keyboard_set) */
+/* STRICT */
 void Keyboard_set(ULONG Be_flg, ULONG W, ULONG H, ULONG Col)
 {
 	COM_WORK *pCom;
@@ -526,15 +536,17 @@ void Keyboard_set(ULONG Be_flg, ULONG W, ULONG H, ULONG Col)
 /* PC keyboard screen: one frame of cursor movement and key entry. Keyboard_Input turns the pad key
  * code into a character for the message being typed (Get_moji_code maps the key index to the glyph code). */
 /* DS 0x80039b88 (Keyboard) */
+/* STRICT: Sp_work[1].Col read at retail's point of use (after the Kcursor_add negate, before Pos_x)
+ * instead of through an earlier-hoisted local, matching retail's lbu/lb instruction order. The negate's
+ * signed load (DS: lb) needed PC_SYS.H's Kcursor_add changed to signed char — see that header; the
+ * field's OTHER read two statements earlier is lbu in both retail and here already, so retail reads
+ * this one CHAR field with different sign-extension at its two use sites, consistent with a genuinely
+ * signed field whose masking-driven use site happens to compile to an unsigned load either way. */
 ULONG Keyboard(void)
 {
-	COM_WORK *pCom;
-	UCHAR     Cur;
-	UCHAR     Key_in;
+	register COM_WORK *pCom;
 	UCHAR     Code;
-	int       Moved;
-	SP_WORK  *pSp;
-	LONG      Tmp;
+	register int Moved;
 
 	pCom = pCom_work;
 	Moved = 0;
@@ -555,8 +567,7 @@ ULONG Keyboard(void)
 		{
 			pCom->Ky++;
 			Moved    = 1;
-			Tmp = pCom->Ky;
-			if (Tmp > 2)
+			if ((signed char)pCom->Ky > 2)
 				pCom->Ky = 0;
 		}
 		if ((G.Padd1 & 0x8000) != 0)
@@ -570,44 +581,35 @@ ULONG Keyboard(void)
 		{
 			pCom->Kx++;
 			Moved    = 1;
-			Tmp = pCom->Kx;
-			if (Tmp > 9)
+			if ((signed char)pCom->Kx > 9)
 				pCom->Kx = 0;
 		}
 		if (Moved)
 			Snd_se_stad(0x2100000, (VECTOR *)0);
 	}
 
-	Cur                = pCom->Kcursor_disp + pCom->Kcursor_add;
-	pCom->Kcursor_disp = Cur;
-	if ((Cur == 0x60) || (Cur == 0x40))
-		pCom->Kcursor_add = -(signed char)pCom->Kcursor_add;
+	pCom->Kcursor_disp += pCom->Kcursor_add;
+	if ((pCom->Kcursor_disp == 0x60) || (pCom->Kcursor_disp == 0x40))
+		pCom->Kcursor_add *= -1;
 
-	Cur    = pCom->Kcursor_disp;
-	Key_in = pCom->Key_input_flg;
-	pSp    = &pCom->Sp_work[1];
-	pSp->W     = 0x18;
-	pSp->Pos_x = (USHORT)((signed char)pCom->Kx * 0x18 + 0x34);
-	pSp->Pos_y = (USHORT)((signed char)pCom->Ky * 0x18 + 0x9a);
-	pSp->U     = (UCHAR)((signed char)pCom->Kx * 0x18 + 4);
-	pSp->V     = (UCHAR)((signed char)pCom->Ky * 0x18 + 0x2a - Key_in);
-	pSp->Col   = Cur;
-	pSp->H     = (USHORT)(0x17 - Key_in);
+	pCom->Sp_work[1].Col   = pCom->Kcursor_disp;
+	pCom->Sp_work[1].Pos_x = (USHORT)((signed char)pCom->Kx * 0x18 + 0x34);
+	pCom->Sp_work[1].Pos_y = (USHORT)((signed char)pCom->Ky * 0x18 + 0x9a);
+	pCom->Sp_work[1].U     = (UCHAR)((signed char)pCom->Kx * 0x18 + 4);
+	pCom->Sp_work[1].V     = (UCHAR)((signed char)pCom->Ky * 0x18 + 0x2a - pCom->Key_input_flg);
+	pCom->Sp_work[1].W     = 0x18;
+	pCom->Sp_work[1].H     = (USHORT)(0x17 - pCom->Key_input_flg);
 
 	if (((signed char)pCom->Kx == 9) && ((signed char)pCom->Ky > 0))
 	{
-		pSp->Pos_y = 0xb2;
-		pSp->V     = (UCHAR)(66 - Key_in);
-		pSp->H     = (USHORT)(0x2f - Key_in);
+		pCom->Sp_work[1].Pos_y = 0xb2;
+		pCom->Sp_work[1].V     = (UCHAR)(66 - pCom->Key_input_flg);
+		pCom->Sp_work[1].H     = (USHORT)(0x2f - pCom->Key_input_flg);
 	}
 
 	pCom->Key_input_flg = 0;
 
-	if ((G.Key_trg & 0x1000) == 0)
-	{
-		pCom->Moji_code = 0;
-	}
-	else
+	if ((G.Key_trg & 0x1000) != 0)
 	{
 		Snd_se_stad(0x2090000, (VECTOR *)0);
 		Code             = pCom->Kx + (signed char)pCom->Ky * 10;
@@ -622,6 +624,10 @@ ULONG Keyboard(void)
 			pCom->Moji_code--;
 		pCom->Cursor_disp = 0x10;
 	}
+	else
+	{
+		pCom->Moji_code = 0;
+	}
 
 	if ((G.Key_trg & 0x2000) != 0)
 		pCom->Moji_code = 1;
@@ -630,6 +636,7 @@ ULONG Keyboard(void)
 }
 
 /* DS 0x80039ed4 (Wframe_in_out) */
+/* STRICT */
 ULONG Wframe_in_out(void)
 {
 	ULONG X;
@@ -711,38 +718,31 @@ void Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2)
 	int       i;
 	LINE_F2  *pLine;
 
-	pCom = pCom_work;
-	Buf  = G.Cbuf_id;
+	pCom  = pCom_work;
+	Buf   = G.Cbuf_id;
+	pLine = pCom->Line_work[Buf];
 
-	for (i = 3; i >= 0; i--)
-	{
-		pLine = &pCom->Line_work[Buf][i];
-		pLine->r0   = 0xff;
-		pLine->g0   = 0xff;
-		pLine->b0   = 0xff;
-		pLine->code = 0x00;
-	}
+	/* r0, g0, b0 = 0xff and code = 0 are stored as one word */
+	for (i = 0; i < 4; i++)
+		*(ULONG *)&pLine[i].r0 = 0x00ffffff;
 
-	pLine = &pCom->Line_work[Buf][0];
-	pLine->x0 = (SHORT)X;
-	pLine->x1 = (SHORT)X2;
-	pLine->y0 = (SHORT)Y;
-	pLine->y1 = (SHORT)Y;
-	pLine = &pCom->Line_work[Buf][1];
-	pLine->x0 = (SHORT)X;
-	pLine->x1 = (SHORT)X2;
-	pLine->y0 = (SHORT)Y2;
-	pLine->y1 = (SHORT)Y2;
-	pLine = &pCom->Line_work[Buf][2];
-	pLine->x0 = (SHORT)X;
-	pLine->x1 = (SHORT)X;
-	pLine->y0 = (SHORT)Y;
-	pLine->y1 = (SHORT)Y2;
-	pLine = &pCom->Line_work[Buf][3];
-	pLine->x0 = (SHORT)X2;
-	pLine->x1 = (SHORT)X2;
-	pLine->y0 = (SHORT)Y;
-	pLine->y1 = (SHORT)Y2;
+	pLine[0].x0 = (SHORT)X;
+	pLine[0].x1 = (SHORT)X2;
+	pLine[1].x0 = (SHORT)X;
+	pLine[1].x1 = (SHORT)X2;
+	pLine[2].x0 = (SHORT)X;
+	pLine[2].x1 = (SHORT)X;
+	pLine[3].x0 = (SHORT)X2;
+	pLine[3].x1 = (SHORT)X2;
+
+	pLine[0].y0 = (SHORT)Y;
+	pLine[0].y1 = (SHORT)Y;
+	pLine[1].y0 = (SHORT)Y2;
+	pLine[1].y1 = (SHORT)Y2;
+	pLine[2].y0 = (SHORT)Y;
+	pLine[2].y1 = (SHORT)Y2;
+	pLine[3].y0 = (SHORT)Y;
+	pLine[3].y1 = (SHORT)Y2;
 
 	/* DS re-reads G.Cbuf_id and rebuilds the prim address for each call */
 	for (i = 3; i >= 0; i--)
@@ -755,38 +755,33 @@ void Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2)
 /* DS 0x8003a148 (Wframe_move) */
 ULONG Wframe_move(ULONG X, ULONG Y, ULONG W, ULONG H)
 {
-	COM_WORK *pCom;
-	UINT      Tm;
+	register COM_WORK *pCom;
 
 	pCom = pCom_work;
-	if (G.Up_wnd_rtn == 0)
-	{
-		Tm = pCom->Key_timer;
-		if (Tm < 0xd)
-		{
-			Wframe_set(X, Y, X + Tm * (W / 0xc), Y + Tm * (H / 0xc));
+	switch (G.Up_wnd_rtn) {
+	case 0:
+		if (pCom->Key_timer < 13) {
+			Wframe_set(X, Y, X + pCom->Key_timer * (W / 12), Y + pCom->Key_timer * (H / 12));
 			pCom->Key_timer++;
 			return 1;
 		}
-	}
-	else
-	{
-		if (G.Up_wnd_rtn != 1)
-			return 1;
-		Tm = pCom->Key_timer;
-		if (Tm < 0xd)
-		{
-			Wframe_set(X, Y, (X + W) - (Tm * W) / 0xc, (Y + H) - (Tm * H) / 0xc);
-			pCom->Key_timer++;
-			return 1;
+		pCom->Key_timer = 0;
+		G.Up_wnd_rtn = 0;
+		return 0;
+	case 1:
+		if (pCom->Key_timer >= 13) {
+			pCom->Key_timer = 0;
+			G.Up_wnd_rtn = 0;
+			return 0;
 		}
+		Wframe_set(X, Y, X + W - pCom->Key_timer * W / 12, Y + H - pCom->Key_timer * H / 12);
+		pCom->Key_timer++;
+		return 1;
 	}
-	pCom_work->Key_timer = 0;
-	G.Up_wnd_rtn         = 0;
-	return 0;
 }
 
 /* DS 0x8003a28c (Get_moji_code) */
+/* STRICT */
 ULONG Get_moji_code(UCHAR Moji)
 {
 	return Moji + 0x3f;
@@ -796,6 +791,7 @@ ULONG Get_moji_code(UCHAR Moji)
  * control code in the text sets a longer wait. The read position is kept in pCom so a message continues
  * over several calls. */
 /* DS 0x8003a298 (Cprint) */
+/* STRICT */
 ULONG Cprint(ULONG Speed, UCHAR *pMess, ULONG *Mend)
 {
 	UCHAR    *pBuf;
@@ -880,12 +876,14 @@ ULONG Cprint(ULONG Speed, UCHAR *pMess, ULONG *Mend)
 }
 
 /* DS 0x8003a56c (Console_put) */
+/* STRICT */
 void Console_put(UCHAR Moji)
 {
 	pCom_work->Con_buf[pCom_work->Cy][pCom_work->Cx] = Moji;
 }
 
 /* DS 0x8003a5a4 (Console_roll_up) */
+/* STRICT */
 void Console_roll_up(void)
 {
 	COM_WORK *pCom;
@@ -905,6 +903,7 @@ void Console_roll_up(void)
 }
 
 /* DS 0x8003a668 (Console_clr) */
+/* STRICT */
 void Console_clr(void)
 {
 	COM_WORK *pCom;
@@ -931,95 +930,82 @@ void Console_trans(ULONG Be_flg)
 	COM_WORK *pCom;
 	UCHAR    *pCon;
 	UCHAR    *pCol;
-	UCHAR    *pCell;   /* Sp_work[4].Be_flg, 16 bytes per character cell */
-	UCHAR    *pEnd;
-	ULONG     v;
-	UINT      Ch;
-	UINT      Uv;
+	SP_WORK  *pSp;
+	SP_WORK  *pEnd;
+	USHORT    Uv;
 	UCHAR     Cl;
 	UCHAR     Cy;
 	UCHAR     Cur;
 
-	pCom  = pCom_work;
-	pCon  = &pCom->Con_buf[0][0];
-	pCol  = &pCom->Con_col_buf[0][0];
-	pCell = (UCHAR *)&pCom->Sp_work[4].Be_flg;
-	pEnd  = pCell + 360 * 16;
+	pCom = pCom_work;
+	pCon = pCom->Con_buf[0];
+	pCol = pCom->Con_col_buf[0];
+	pSp  = &pCom->Sp_work[4];
+	pEnd = &pCom->Sp_work[364];
 
+	/* Sp_work[4..363] hold the 360 console character cells (W 8, H 10, U/V/Clut from the character and its colour) */
 	do {
-		Ch = *pCon++;
-		*(ULONG *)(pCell - 11) = 0x000a0008;
+		Uv = *pCon++ - 0x20;
+		Uv = ( ( Uv / 32 ) * 10 << 8 ) | ( ( Uv % 32 ) << 3 );
+
+		*(unsigned long *)&pSp->W = 0x000A0008;
 		Cl = *pCol++;
-		*pCell = (UCHAR)Be_flg;
-		Uv     = Ch - 0x20;
-		v = (((((Uv & 0xffff) >> 5) * 0xa00) & 0xffff) | ((Uv & 0x1f) << 3)) + ((UINT)(Cl + 0x7b40) * 0x10000);
-		pCell[-7] = (UCHAR)v;
-		pCell[-6] = (UCHAR)(v >> 8);
-		pCell[-5] = (UCHAR)(v >> 16);
-		pCell[-4] = (UCHAR)(v >> 24);
-		pCell += 16;
-	} while (pCell < pEnd);
+		*(unsigned long *)&pSp->U = Uv + ( ( Cl + 0x7B40 ) << 16 );
 
+		pSp->Be_flg = Be_flg;
+		pSp++;
+	} while (pSp < pEnd);
+
+	pCom->Sp_work[2].Pos_x = (pCom->Cx << 3) + 0x10;
 	Cy = pCom->Cy;
-	pCom->Sp_work[2].Pos_x = (USHORT)((ULONG)pCom->Cx * 8 + 0x10);
-	pCom->Sp_work[2].Pos_y = (USHORT)((ULONG)Cy * 10 + 0x15);
+	pCom->Sp_work[2].Pos_y = Cy * 10 + 0x15;
 	Cur = pCom->Cursor_disp;
-	pCom->Cursor_disp = (Cur + 1) & 0x1f;
-	pCom->Sp_work[2].Clut = (USHORT)(pCom->Ccol + 0x7b40);
-
-	if (Be_flg == 0)
-		pCom->Sp_work[2].Be_flg = 0;
-	else
+	pCom->Cursor_disp = (Cur + 1) & 0x1F;
+	pCom->Sp_work[2].Clut = pCom->Ccol + 0x7B40;
+	if (Be_flg != 0) {
 		pCom->Sp_work[2].Be_flg = pCom->Cursor_disp & 0x10;
+	} else {
+		pCom->Sp_work[2].Be_flg = 0;
+	}
 
-	pCom->Sp_work[3].Be_flg = (UCHAR)Be_flg;
+	pCom->Sp_work[3].Be_flg = Be_flg;
 }
 
 /* DS 0x8003a794 (Sprite_Trans) */
+/* STRICT */
 void Sprite_Trans(ULONG nPacket)
 {
 	COM_WORK *pCom;
 	SP_WORK  *pSp;
-	ULONG    *pSpW;    /* the same Sp_work entry as words (DS keeps both cursors live) */
-	ULONG    *pEnd;
-	SPRT     *pPkt;    /* SPRT packet cursor: Packet[Cbuf][0] */
-	SPRT     *pNext;
-	ULONG    *pPktW;   /* the same packet as words, DS cursor at the rgb+code word */
-	UCHAR    *pCbuf;
-	ULONG    *pOt;
+	SP_WORK  *pEnd;
+	SPRT     *pPkt;
 
-	pCom  = pCom_work;
-	pCbuf = &G.Cbuf_id;
-	pOt   = &G.Ot1[0][0];
-	pPkt  = &pCom->Packet[G.Cbuf_id][0];
-	pSpW  = (ULONG *)pCom->Sp_work;
-	pSp   = pCom->Sp_work;
-	pEnd  = pSpW + nPacket * 4;
-	pPktW = (ULONG *)pPkt + 1;
+	pCom = pCom_work;
+	pPkt = &pCom->Packet[G.Cbuf_id][0];
+	pSp  = pCom->Sp_work;
+	pEnd = pSp + nPacket;
 
 	do {
-		pNext = pPkt;
 		if (pSp->Be_flg != 0)
 		{
-			/* DS builds every SPRT field pair as one word store (tag, rgb+code, x0/y0, u0/v0/clut, w/h) */
+			/* DS builds each SPRT field pair as one word store: tag (len 4), rgb + code (0x64 + Semi),
+			   x0/y0, w/h and u0/v0/clut copied as words from the SP_WORK entry */
 			*(ULONG *)&pPkt->tag = 0x04000000;
-			pPktW[0] = (ULONG)pSp->Semi * 0x1000000 + (ULONG)pSp->Col * 0x10101 + 0x64000000;
-			pPktW[1] = pSpW[0];
-			pPktW[3] = pSpW[1];
-			pPktW[2] = pSpW[2];
-			pNext = pPkt + 1;
-			pPktW += 5;
-			AddPrim(&pOt[*pCbuf * 1024 + pSp->Pri], pPkt);
+			*(ULONG *)&pPkt->r0  = ((ULONG)pSp->Semi << 24) + 0x64000000 + (ULONG)pSp->Col + ((ULONG)pSp->Col << 8) + ((ULONG)pSp->Col << 16);
+			*(ULONG *)&pPkt->x0  = *(ULONG *)pSp;
+			*(ULONG *)&pPkt->w   = *(ULONG *)&pSp->W;
+			*(ULONG *)&pPkt->u0  = *(ULONG *)&pSp->U;
+			AddPrim(G.Ot1[0] + G.Cbuf_id * 1024 + pSp->Pri, pPkt);
+			pPkt++;
 		}
-		pSpW += 4;
 		pSp++;
-		pPkt = pNext;
-	} while (pSpW < pEnd);
+	} while (pSp < pEnd);
 
 	Dr_mode_set();
 }
 
 /* DS 0x8003a8cc (Set_sp_work) */
+/* STRICT */
 void Set_sp_work(SP_WORK *pSp, SP_WORK *pSw)
 {
 	/* DS copies the first 8 bytes as two words, adds Clut + 0x7b40 into the high half of the
@@ -1031,21 +1017,22 @@ void Set_sp_work(SP_WORK *pSp, SP_WORK *pSw)
 }
 
 /* DS 0x8003a92c (Dr_mode_set) */
+/* STRICT */
 VOID Dr_mode_set(void)
 {
 	COM_WORK *pCom;
-	int       Slot;   /* OT slot, 7 down to 0 */
+	int       Slot;   /* Dr_mode and OT slot index, decremented before use (7 down to 0) */
 	int       i;
 
 	pCom = pCom_work;
-	Slot = 7;
+	Slot = 8;
 	i = 8;
 	do
 	{
-		SetDrawMode(&pCom->Dr_mode[G.Cbuf_id][Slot], 0, 0, 0x85, (RECT *)0);
-		AddPrim(&G.Ot1[G.Cbuf_id][Slot], &pCom->Dr_mode[G.Cbuf_id][Slot]);
 		Slot--;
+		SetDrawMode(&pCom->Dr_mode[G.Cbuf_id][Slot], 0, 0, 0x85, (RECT *)0);
 		i--;
+		AddPrim(&G.Ot1[G.Cbuf_id][Slot], &pCom->Dr_mode[G.Cbuf_id][Slot]);
 	} while (i != 0);
 }
 

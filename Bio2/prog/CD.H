@@ -82,7 +82,7 @@ struct tagCD {
  * Globals defined in CD.C
  * ---------------------------------------------------------------------------*/
 /* DS 0x800d5300 */
-extern struct tagCD CD;
+extern struct tagCD Cd;
 
 /* ---------------------------------------------------------------------------
  * Globals defined externally

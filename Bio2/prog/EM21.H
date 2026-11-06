@@ -1,4 +1,10 @@
-/* EM21.H - types used only by the EM21 overlay (retail layout). Shared types are in the project headers (MAIN.H, EM_SUB.H, PLAYER.H). */
+/*
+ * EM21.H - Types used only by the EM21 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM21.H
+ *
+ * Shared types are in the project headers (MAIN.H, EM_SUB.H, PLAYER.H).
+ */
 #ifndef EM21_H
 #define EM21_H
 

@@ -1,15 +1,16 @@
-#ifndef CONFIG_H
-#define CONFIG_H
-
 /*
- * D:\Bio2\prog\CONFIG.H
+ * CONFIG.H - Options / configuration screen overlay: work, data and prototypes
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\CONFIG.H
  *
- * Options / configuration screen overlay (SLUS_00748).
  * Overlay range: CONFIG::801bfa18 -- CONFIG::801c6683.
  *
  * All addresses in comments are retail DS addresses (Ghidra).  Layouts and
  * field offsets follow the decompiled / disassembled overlay.
  */
+
+#ifndef CONFIG_H
+#define CONFIG_H
 
 #include <libgs.h>
 #include <LIBSND.H>
@@ -37,8 +38,8 @@ struct tagCNF_SPR {
 	SHORT Ofs_y;
 };
 
-/* EDT table slot, 4 bytes; pEdt_adr[6] at DS 800dbb70. Slot 0 holds the BGM
- * fade flag bytes. Defined here, ahead of the extern pEdt_adr declaration. */
+/* EDT table entry, 4 bytes: one sound effect of an EDT/EDH file. pEdt_adr[6] (DS 800dbb78) holds six pointers to
+ * such tables. Defined here, ahead of the extern pEdt_adr declaration. */
 struct tagEDT_TABLE_WORK {
 	UCHAR id_check;
 	UCHAR pan_prog;
@@ -123,15 +124,15 @@ struct tagCNF_CHAR {
  * Overlay data (all definitions live in CONFIG.C)
  * ---------------------------------------------------------------------------*/
 extern unsigned char  Cnf_status;        /* DS 801c40e8  state index (0-5)        */
-extern unsigned char  Cnf_pad_mode;      /* DS 801c40e9  copy of Pad_type1     */
+extern unsigned char  Cnf_pad_mode;      /* DS 801c40e9  copy of Pad_device_now     */
 extern unsigned char  Cnf_mode_next;     /* DS 801c40ea  pending option / mode    */
 extern unsigned long  B_rgb;             /* DS 801c40ec  pulse colour (RGBC)      */
 extern void          *pBak_light;        /* DS 801c40f0  saved pRoom->pLight      */
 extern unsigned char  Cnf_err;           /* DS 801c40f4  load error bits (byte)   */
-extern POLY_FT4 (*Cnf_Oprim)[120]; /* DS 801c40f8  prim double buffer       */
+extern POLY_FT4       Cnf_Oprim[2][120]; /* DS 801c40f8  prim double buffer       */
 extern unsigned char  Suuji[6];          /* DS 801c6678  volume digit glyph ids   */
 extern void          *pOprim;            /* DS 801c6680  current prim pointer     */
-extern unsigned char  Pad_type1;         /* DS 800e8984  port-1 pad type from the pad driver
+extern unsigned char  Pad_device_now;         /* DS 800e8984  port-1 pad type from the pad driver
                                           *              (0 = not read yet, 4 = digital, 7 = analog) */
 
 extern unsigned char  Cnf_mode_naw;      /* DS 801c3cd0  mode flags               */
@@ -145,7 +146,7 @@ extern unsigned char  Cnf_r_no;          /* DS 801c3cde  current option row     
 extern unsigned char  Cnf_cdf;           /* DS 801c3cdf  cheat counter            */
 extern unsigned char  Cnf_scrl_bak;      /* DS 801c3ce0  saved Main.Scrl_type     */
 extern unsigned char  Cnf_ce1;           /* DS 801c3ce1  animation counter        */
-extern unsigned short *Cnf_eclt;
+extern unsigned short Cnf_eclt[512];
 
 /* Cnf_cur[5] (DS 801c3cdd) is also the key-config working copy: same byte. */
 #define Cnf_cdd          Cnf_cur[5]
@@ -184,5 +185,5 @@ void Config_suuji(int channel, unsigned int vol, int option);  /* DS 801c362c   
 
 
 /* Defined in SND.C; declared here because the struct type is defined in this header */
-	extern tagEDT_TABLE_WORK pEdt_adr[6];				// 0x800dbb70
+	extern EDT_TABLE_WORK *pEdt_adr[6];					// 0x800dbb78
 #endif /* CONFIG_H_H */

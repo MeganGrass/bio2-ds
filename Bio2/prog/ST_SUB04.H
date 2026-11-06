@@ -49,31 +49,31 @@ extern VOID model_disp(register MODEL_WORK *pOm, register ULONG type, register U
 /* DS 0x800D6C20 / 0x800D6BF0: end-of-list primitive tables */
 /* DS 0x800CBC28: frame counter for the itp animation */
 /* DS 0x8019A600..0x8019C200: SPRT pools per display section (one SPRT = 0x14 bytes) */
-extern SPRT *St_equip_sprt;		/* Equip sprites: 7 x 2 written by St_init_disp_equip */
-extern SPRT *St_num_sprt;		/* Number sprites: 160 written by St_init_disp_num (buffers interleaved) */
-extern SPRT *St_itemlist_sprt;		/* Item list sprites: 7 x 2 written by St_init_disp_itemlist */
-extern SPRT *St_cursol0_sprt;		/* cursor 0 pool, 3 x 2 sprites */
-extern SPRT *St_cursol1_sprt;		/* cursor 1 pool, 2 x 2 sprites */
-extern SPRT *St_face_sprt;		/* Face sprites: 13 x 2 written by St_init_disp_face */
-extern SPRT *St_face_sprt2;		/* Face sub-sprites: 10 x 2 written by St_init_disp_face */
-extern SPRT *St_menu0_sprt;		/* Menu 0 sprites: 8 x 2 written by St_init_disp_menu0 */
-extern POLY_F4 *St_message_f4;		/* Message frame polygons: 2 written by St_init_disp_message */
-extern SPRT *St_message_sprt;		/* Message sprites: 17 x 2 written by St_init_disp_message */
-extern SPRT *St_menu1_sprt;		/* Menu 1 sprites: up to 9 x 2 written by St_init_disp_menu1 */
-extern POLY_F4 *St_frame_f4;		/* Frame polygons: 2 written by St_init_disp_frame */
-extern SPRT *St_frame_sprt;		/* Frame sprites: 17 x 2 written by St_init_disp_frame (type != 0) */
+/* St_equip_sprt: SPRT pool at DS 0x8019a600, Equip sprites: 7 x 2 written by St_init_disp_equip */
+/* St_num_sprt: SPRT pool at DS 0x80199600, Number sprites: 160 written by St_init_disp_num (buffers interleaved) */
+/* St_itemlist_sprt: SPRT pool at DS 0x8019ac00, Item list sprites: 7 x 2 written by St_init_disp_itemlist */
+/* St_cursol0_sprt: SPRT pool at DS 0x8019bc00, cursor 0 pool, 3 x 2 sprites */
+/* St_cursol1_sprt: SPRT pool at DS 0x8019bd00, cursor 1 pool, 2 x 2 sprites */
+/* St_face_sprt: SPRT pool at DS 0x80198700, Face sprites: 13 x 2 written by St_init_disp_face */
+/* St_face_sprt2: SPRT pool at DS 0x80198a00, Face sub-sprites: 10 x 2 written by St_init_disp_face */
+/* St_menu0_sprt: SPRT pool at DS 0x8019b800, Menu 0 sprites: 8 x 2 written by St_init_disp_menu0 */
+/* St_message_f4: POLY_F4 pool at DS 0x8019b200, Message frame polygons: 2 written by St_init_disp_message */
+/* St_message_sprt: SPRT pool at DS 0x8019b280, Message sprites: 17 x 2 written by St_init_disp_message */
+/* St_menu1_sprt: SPRT pool at DS 0x8019ba00, Menu 1 sprites: up to 9 x 2 written by St_init_disp_menu1 */
+/* St_frame_f4: POLY_F4 pool at DS 0x80198c00, Frame polygons: 2 written by St_init_disp_frame */
+/* St_frame_sprt: SPRT pool at DS 0x80198c80, Frame sprites: 17 x 2 written by St_init_disp_frame (type != 0) */
 typedef union {
 	POLY_FT4 ft4[2];		/* itp: two item polygons */
 	SPRT sp[4];		/* file select: 2 x 2 sprites */
 } ST_POOL_C000;
-extern ST_POOL_C000 *St_pool_c000;
-extern SPRT *St_pool_c100;		/* Pool c100 sprites: 8 (see St_disp_file and St_init_disp_file) */
-extern SPRT *St_itp_sprt;		/* Itp sprites: 2 written by St_init_disp_itp */
-extern SPRT *St_itemget_sprt;		/* Item-get sprites: 8 x 2 written by St_init_disp_itp (type != 0) */
+/* St_pool_c000: ST_POOL_C000 pool at DS 0x8019c000 */
+/* St_pool_c100: SPRT pool at DS 0x8019c100, Pool c100 sprites: 8 (see St_disp_file and St_init_disp_file) */
+/* St_itp_sprt: SPRT pool at DS 0x8019c200, Itp sprites: 2 written by St_init_disp_itp */
+/* St_itemget_sprt: SPRT pool at DS 0x8019c228, Item-get sprites: 8 x 2 written by St_init_disp_itp (type != 0) */
 /* DS 0x80198000 .. 0x80199214: ECG / wall primitive pools */
-extern SPRT *St_prim_e;		/* ECG sprites: 4 (2 per buffer) written by St_init_disp_ECG */
-extern LINE_F2 *St_prim_f;		/* ECG lines: 32 x 2 written by St_init_disp_ECG */
-extern SPRT *St_prim_d;		/* SPRT (wall): 2 buffers x 35 sprites, step 2 */
+/* St_prim_e: SPRT pool at DS 0x80198100, ECG sprites: 4 (2 per buffer) written by St_init_disp_ECG */
+/* St_prim_f: LINE_F2 pool at DS 0x80198180, ECG lines: 32 x 2 written by St_init_disp_ECG */
+/* St_prim_d: SPRT pool at DS 0x80199200, SPRT (wall): 2 buffers x 35 sprites, step 2 */
 
 
 /* Globals defined in ST_SUB04.C */

@@ -83,7 +83,7 @@ struct tagPOLY_EFF2_WORK {
 	CHAR Id;
 	CHAR _R0;
 	CHAR _R1;
-	CHAR Timer1;
+	signed char Timer1;
 	CHAR _R2;
 	SHORT Timer0;
 	UCHAR Pe_top_no;

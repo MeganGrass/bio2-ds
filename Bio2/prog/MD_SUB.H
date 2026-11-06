@@ -1,3 +1,9 @@
+/*
+ * MD_SUB.H - Model work structures and MD_SUB.C prototypes
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MD_SUB.H
+ */
+
 #ifndef MD_SUB_H
 #define MD_SUB_H
 #include <LIBGS.H>

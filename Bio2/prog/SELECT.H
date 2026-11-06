@@ -107,6 +107,15 @@ struct tagSELECT_PRIM {
 /* Heap base used for the model/texture loads (DS 0x80100000, not a typed global) */
 #define SELECT_HEAP_BASE	((ULONG *)0x80100000)
 
+/* Camera used by Select_view_init and Select_pl_trans (Set_view arguments), 36 bytes at DS 0x801C3B68. Eye and Ref are
+ * VECTORs: the 4-byte gaps at 801C3B78 and 801C3B88 are their pad members. */
+typedef struct tagSELECT_VIEW SELECT_VIEW;
+struct tagSELECT_VIEW {
+	LONG	Unk;		/* 0x00 zeroed by Select_view_init, not otherwise used */
+	VECTOR	Eye;		/* 0x04 Set_view position */
+	VECTOR	Ref;		/* 0x14 Set_view reference */
+};
+
 /* Overlay work block at DS 0x801C3B90 (0x7D0 bytes) */
 struct tagSELECT_WORK {
 	UCHAR	Main_no;		/* 0x000 DS 801C3B90 main state, index into Select_main_proc_tbl */
@@ -154,9 +163,9 @@ extern VOID Select_ada_sort(ENEMY_WORK *pEm);
 extern VOID Select_pl_sort(ENEMY_WORK *pEm);
 extern VOID Select_light_ctrl(ENEMY_WORK *pEm);
 extern VOID Select_light_wait(ENEMY_WORK *pEm, ULONG *pLight);
-extern VOID Select_light_up(ENEMY_WORK *pEm, ULONG *pLight);
+extern VOID Select_light_up(ENEMY_WORK *pEm, SELECT_LIGHT *pLt);
 extern VOID Select_light_on(ENEMY_WORK *pEm, ULONG *pLight);
-extern VOID Select_light_down(ENEMY_WORK *pEm, ULONG *pLight);
+extern VOID Select_light_down(ENEMY_WORK *pEm, SELECT_LIGHT *pLt);
 extern VOID Select_light_init(ENEMY_WORK *pEm);
 extern VOID Select_light_calc(LONG *pPos, ENEMY_WORK *pEm);
 extern VOID Select_light_set(ULONG No, VECTOR *pVec, UCHAR *pCol);
@@ -185,14 +194,12 @@ extern VOID Select_moji_trans(LONG Num);
  * Compiler jump tables at 801BFA3C (pl_move, Id 0), 801BFA54 (pl_move, Id 1),
  * 801BFA6C (pl_move, Id 0x0B) and 801BFA84 (moji_ctrl, 9 entries) are
  * replaced by C switch statements. */
-extern UCHAR Select_mess_tim[4];		// 801BFA1C		// Cd_read message, TIM load ("PLW")
-extern UCHAR Select_mess_pl[4];		// 801BFA20		// Cd_read message, model load ("PLD")
-extern CHAR Select_str_bg[10];		// 801BFA24		// "Select BG"
-extern CHAR Select_str_sel[12];		// 801BFA30		// "Select"
+/* The Cd_read message strings at 801BFA1C ("PLW", "PLD"), 801BFA24 ("Select BG") and 801BFA30 ("Select" in a
+ * 12-byte slot) are string literals of SELECT.C. */
 
 extern SELECT_SPRT_DEF Select_sprt_def[12];	// 801C2AF0	// 144 bytes
 extern SELECT_PL_INIT Select_pl_init[4];		// 801C2B80	// 80 bytes
-extern ULONG Select_moji_tbl[141][4];			// 801C2BD0	// 2256 bytes, glyph template per character
+extern ULONG Select_moji_tbl[161][4];			// 801C2BD0	// 2576 bytes, glyph template per character (Select_moji_init copies the first 141)
 extern UCHAR Select_str[4][7][30];				// 801C35E0	// 840 bytes, 7 message strings per scenario
 extern ULONG Select_dir_L[4][4];				// 801C3A28	// 64 bytes, [scenario][pl] target L
 extern SHORT Select_dir_fpos[4][4];				// 801C3A68	// 32 bytes, [scenario][pl] target Fpos_y
@@ -205,9 +212,7 @@ extern USHORT Select_tim_cd[4];					// 801C3B30	// 8 bytes, CD file of each text
 extern VOID *Select_main_proc_tbl[6];			// 801C3B38	// 24 bytes, main state routines
 extern VOID *Select_light_proc_tbl[4];			// 801C3B50	// 16 bytes, light state routines
 extern ULONG Select_moji_end;					// 801C3B60	// message print finished flag
-extern ULONG Select_view_unk;					// 801C3B68	// zeroed by Select_view_init, not otherwise used
-extern LONG Select_view_eye[3];					// 801C3B6C	// 12 bytes, Set_view position
-extern LONG Select_view_ref[3];					// 801C3B7C	// 12 bytes, Set_view reference
+extern SELECT_VIEW Select_view;					// 801C3B68	// 36 bytes, camera for Set_view
 extern SELECT_WORK Select_wk;					// 801C3B90	// 0x7D0 bytes
 extern MATRIX Select_light_mtx[4];				// 801C3928	// 128 bytes, light direction matrix
 extern MATRIX Select_light_col[4];				// 801C39A8	// 128 bytes, light colour matrix

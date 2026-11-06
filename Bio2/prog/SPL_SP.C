@@ -39,6 +39,7 @@ static VOID *Spl_sp[24][8];
  * and Routine_1, then runs with the motion data Kan and Seq. */
 /* DS stack frame: 0x18 bytes; ra saved at sp+0x10. No local variable slots are used. */
 /* DS 0x80067004 (Spl_Sp_Move) */
+/* STRICT */
 VOID Spl_Sp_Move(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	((CODE_PTR)(Spl_sp[pEm->Id - 0x40][pEm->Routine_1]))(pEm, Kan, Seq);
@@ -48,6 +49,7 @@ VOID Spl_Sp_Move(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Se
  * Kuchi3[33]: sp+0x20, 33 bytes; Kuchi4[12]: sp+0x48, 12 bytes; Kubi3[14]: sp+0x58, 14 bytes; Kubi4[5]: sp+0x68, 5
  * bytes. Other frame slots: sp+0x10 (word written). */
 /* DS 0x8006704c (Spl_sp40_00) */
+/* STRICT */
 static VOID Spl_sp40_00(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -74,6 +76,7 @@ static VOID Spl_sp40_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 	UCHAR Kubi4[5] = {
 		0x04, 0x03, 0x05, 0x0f, 0x23
 	};
+	ULONG Tmr;
 	ULONG *Kan_t_ptr;
 	ULONG *Seq_t_ptr;
 
@@ -86,19 +89,20 @@ static VOID Spl_sp40_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 		pEm->Routine_2 = 1;
 		pEm->pSin_parts_ptr[0x10].Be_flg |= 1;
 		pP_ptr = pEm->pSin_parts_ptr;
-		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 0x200;
+		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 512;
+		Sa_parts_allmv(pEm, pP_ptr);
+		pP_ptr = pEm->pSin_parts_ptr + 0x10;
+		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 512;
 		Sa_parts_allmv(pEm, pP_ptr);
 		pP_ptr = pEm->pSin_parts_ptr;
-		((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight = 0x200;
-		Sa_parts_allmv(pEm, pP_ptr + 0x10);
 		Sv0.vx = 200;
 		Sv0.vy = -400;
 		Sv0.vz = -200;
-		Esp_call(6000, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, &Sv0);
-		Sv0.vx = 0x96;
-		Sv0.vy = -0x15e;
+		Esp_call(6000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+		Sv0.vx = 150;
+		Sv0.vy = -350;
 		Sv0.vz = -200;
-		Esp_call(6000, pEm->Cdir_y + 0x800, &pEm->pSin_parts_ptr->Workm, &Sv0);
+		Esp_call(6000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
 		pEm->Timer0 = 0;
 		pEm->Timer2 = 5;
 		pEm->Timer3 = 0;
@@ -109,66 +113,74 @@ static VOID Spl_sp40_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 	case 1:
 		if (pEm->Move_cnt < 0x2a) {
 			if ((pEm->Move_cnt & 3) == 0) {
+				pP_ptr = pEm->pSin_parts_ptr;
 				Sv0.vx = 200;
-				Sv0.vy = pEm->Timer0 * 0x1e - 400;
-				Sv0.vz = pEm->Timer0 * 0xf - 200;
-				Esp_call(0x10bb8, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, &Sv0);
+				Sv0.vy = pEm->Timer0 * 30 - 400;
+				Sv0.vz = pEm->Timer0 * 15 - 200;
+				Esp_call(0x10bb8, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 				Sv0.vx = 100;
-				Sv0.vy = pEm->Timer0 * 0x19 - 0x15e;
-				Sv0.vz = pEm->Timer0 * 0xf - 200;
-				Esp_call(5000, pEm->Cdir_y + 0x800, &pEm->pSin_parts_ptr->Workm, &Sv0);
+				Sv0.vy = pEm->Timer0 * 25 - 350;
+				Sv0.vz = pEm->Timer0 * 15 - 200;
+				Esp_call(5000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
 				pEm->Timer0++;
 			}
 			if (pEm->Move_cnt < 0x2a) {
-				if ((signed char)pEm->Timer2 < 4) { /* retail lb + slti at 0x800673d4 (Timer2 is signed) */
-					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += -0x50;
-					Sa_parts_allmv(pEm, pP_ptr);
-					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight += -0x50;
-				} else {
+				if ((signed char)pEm->Timer2 >= 4) { /* retail lb + slti at 0x800673d4 (Timer2 is signed) */
 					pP_ptr = pEm->pSin_parts_ptr;
 					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 200;
 					Sa_parts_allmv(pEm, pP_ptr);
+					pP_ptr = pEm->pSin_parts_ptr + 0x10;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 200;
+					Sa_parts_allmv(pEm, pP_ptr);
+				} else {
 					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight += 200;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 80;
+					Sa_parts_allmv(pEm, pP_ptr);
+					pP_ptr = pEm->pSin_parts_ptr + 0x10;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 80;
+					Sa_parts_allmv(pEm, pP_ptr);
 				}
-				Sa_parts_allmv(pEm, pP_ptr + 0x10);
-				if (pEm->Timer2-- == 0) {
+				/* retail decrements Timer2 as a signed byte (addiu -1) and tests the old value */
+				Tmr = pEm->Timer2;
+				pEm->Timer2 = Tmr - 1;
+				if (Tmr == 0) {
 					pEm->Timer2 = 5;
 				}
 			}
 		}
 		if (pEm->Move_cnt == 0x28) {
-			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Texture_Move((MODEL_WORK *)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 		}
 		if (pEm->Move_cnt == 0x32) {
-			Texture_Move_GT3((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0xc0fffa, pEm->Clut + 0x1e2, Kuchi3);
-			Texture_Move_GT4((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0xc0fffa, pEm->Clut + 0x1e2, Kuchi4);
-			Texture_Move_GT3((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x2f0000, pEm->Clut + 0x1e2, Kubi3);
-			Texture_Move_GT4((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x2f0000, pEm->Clut + 0x1e2, Kubi4);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Texture_Move_GT3((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xc0fffa, pEm->Clut + 0x1e2, Kuchi3);
+			Texture_Move_GT4((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xc0fffa, pEm->Clut + 0x1e2, Kuchi4);
+			Texture_Move_GT3((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2f0000, pEm->Clut + 0x1e2, Kubi3);
+			Texture_Move_GT4((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2f0000, pEm->Clut + 0x1e2, Kubi4);
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[10].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xc].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xd].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 		}
-		if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0)) {
+		if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0)) { /* retail reads Timer3 with lb */
 			pP_ptr = pEm->pSin_parts_ptr;
 			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 200;
-			if (0x1000 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight) {
-				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 0x1000;
+			if (4096 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight) {
+				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 4096;
 				pEm->Timer3 = 1;
 			}
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight += 200;
-			if (0x1000 < ((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight) {
-				((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight = 0x1000;
+			pP_ptr = pEm->pSin_parts_ptr + 0x10;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 200;
+			if (4096 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight) {
+				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight = 4096;
 			}
-			Sa_parts_allmv(pEm, pP_ptr + 0x10);
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if (((UINT)(pEm->Move_cnt - 0x24) < 0x13) && ((pEm->Move_cnt & 3) == 0)) {
-			Esp_call(0x21770, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, (SVECTOR *)0);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR *)0);
 		}
 		if (pEm->Move_cnt == 70) {
 			G.pEnemy[3]->Routine_2 = 5;
@@ -176,48 +188,49 @@ static VOID Spl_sp40_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 		pEm->Routine_2 += (CHAR)Joint_move(pEm, (ULONG)Kan_t_ptr, (ULONG)Seq_t_ptr, 0x100);
 		break;
 	case 2:
-		pEm->Timer0 = 0x96;
+		pEm->Timer0 = 150;
 		pEm->Routine_2 = 3;
 		/* fall through */
 	case 3:
-		if (pEm->Timer0 == 0x82) {
+		if (pEm->Timer0 == 130) {
 			G.pEnemy[3]->Routine_2++;
 		}
 		if ((UINT)(USHORT)pEm->Timer0 - 0x78 < 10) {
 			pP_ptr = pEm->pSin_parts_ptr;
 			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 100;
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight += 100;
-			Sa_parts_allmv(pEm, pP_ptr + 0x10);
+			pP_ptr = pEm->pSin_parts_ptr + 0x10;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 100;
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if ((UINT)(USHORT)pEm->Timer0 - 0x72 < 5) {
 			pP_ptr = pEm->pSin_parts_ptr;
 			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 200;
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight -= 200;
-			Sa_parts_allmv(pEm, pP_ptr + 0x10);
+			pP_ptr = pEm->pSin_parts_ptr + 0x10;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 200;
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if ((UINT)(USHORT)pEm->Timer0 - 0x67 < 10) {
 			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 0x50;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 80;
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight += 0x50;
-			Sa_parts_allmv(pEm, pP_ptr + 0x10);
+			pP_ptr = pEm->pSin_parts_ptr + 0x10;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight += 80;
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if ((UINT)(USHORT)pEm->Timer0 - 0x61 < 5) {
 			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 0xa0;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 160;
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0x10].pSa_dat_head)->Blk[1].Weight -= 0xa0;
-			Sa_parts_allmv(pEm, pP_ptr + 0x10);
+			pP_ptr = pEm->pSin_parts_ptr + 0x10;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 160;
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if ((UINT)(USHORT)pEm->Timer0 - 0x74 < 0x18) {
 			if ((pEm->Timer0 & 7) == 0) {
-				Esp_call(0x20fa0, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, (SVECTOR *)0);
+				pP_ptr = pEm->pSin_parts_ptr;
+				Esp_call(0x20fa0, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR *)0);
 			}
 		}
 		if (pEm->Timer0-- == 0) {
@@ -264,6 +277,7 @@ static VOID *Spl_sp[24][8] = {
  * Kuchi3[26]: sp+0x20, 26 bytes; Kuchi4[6]: sp+0x40, 6 bytes; Kubi3[4]: sp+0x48, 4 bytes; Kubi4[5]: sp+0x50, 5
  * bytes; Me3[9]: sp+0x58, 9 bytes; Me4[14]: sp+0x68, 14 bytes. Other frame slots: sp+0x10 (word written). */
 /* DS 0x80067984 (Spl_sp44_00) */
+/* STRICT */
 static VOID Spl_sp44_00(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -297,6 +311,7 @@ static VOID Spl_sp44_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 		0x0d, 0x05, 0x0c, 0x0d, 0x0e, 0x18, 0x28, 0x29,
 		0x2f, 0x30, 0x33, 0x34, 0x36, 0x37
 	};
+	ULONG Tmr;
 	ULONG *Kan_t_ptr;
 	ULONG *Seq_t_ptr;
 
@@ -309,19 +324,20 @@ static VOID Spl_sp44_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 		pEm->Routine_2 = 1;
 		pEm->pSin_parts_ptr[0xf].Be_flg |= 1;
 		pP_ptr = pEm->pSin_parts_ptr;
-		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 0x200;
+		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 512;
+		Sa_parts_allmv(pEm, pP_ptr);
+		pP_ptr = pEm->pSin_parts_ptr + 0xf;
+		((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 512;
 		Sa_parts_allmv(pEm, pP_ptr);
 		pP_ptr = pEm->pSin_parts_ptr;
-		((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight = 0x200;
-		Sa_parts_allmv(pEm, pP_ptr + 0xf);
 		Sv0.vx = 200;
 		Sv0.vy = -400;
 		Sv0.vz = -200;
-		Esp_call(6000, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, &Sv0);
-		Sv0.vx = 0x96;
-		Sv0.vy = -0x15e;
+		Esp_call(6000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+		Sv0.vx = 150;
+		Sv0.vy = -350;
 		Sv0.vz = -200;
-		Esp_call(6000, pEm->Cdir_y + 0x800, &pEm->pSin_parts_ptr->Workm, &Sv0);
+		Esp_call(6000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
 		pEm->Timer0 = 0;
 		pEm->Timer2 = 5;
 		pEm->Timer3 = 0;
@@ -329,67 +345,75 @@ static VOID Spl_sp44_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 	case 1:
 		if (pEm->Move_cnt < 0x2a) {
 			if ((pEm->Move_cnt & 3) == 0) {
+				pP_ptr = pEm->pSin_parts_ptr;
 				Sv0.vx = 200;
-				Sv0.vy = pEm->Timer0 * 0x1e - 400;
-				Sv0.vz = pEm->Timer0 * 0xf - 200;
-				Esp_call(0x10bb8, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, &Sv0);
+				Sv0.vy = pEm->Timer0 * 30 - 400;
+				Sv0.vz = pEm->Timer0 * 15 - 200;
+				Esp_call(0x10bb8, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 				Sv0.vx = 100;
-				Sv0.vy = pEm->Timer0 * 0x19 - 0x15e;
-				Sv0.vz = pEm->Timer0 * 0xf - 200;
-				Esp_call(5000, pEm->Cdir_y + 0x800, &pEm->pSin_parts_ptr->Workm, &Sv0);
+				Sv0.vy = pEm->Timer0 * 25 - 350;
+				Sv0.vz = pEm->Timer0 * 15 - 200;
+				Esp_call(5000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
 				pEm->Timer0++;
 			}
 			if (pEm->Move_cnt < 0x2a) {
 				/* retail reads Timer2 signed (lb + slti at 0x80067cd0); CCPSX's plain char is unsigned */
-				if ((signed char)pEm->Timer2 < 4) {
-					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight += -0x50;
-					Sa_parts_allmv(pEm, pP_ptr);
-					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight += -0x50;
-				} else {
+				if ((signed char)pEm->Timer2 >= 4) {
 					pP_ptr = pEm->pSin_parts_ptr;
 					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight += 200;
 					Sa_parts_allmv(pEm, pP_ptr);
+					pP_ptr = pEm->pSin_parts_ptr + 0xf;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight += 200;
+					Sa_parts_allmv(pEm, pP_ptr);
+				} else {
 					pP_ptr = pEm->pSin_parts_ptr;
-					((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight += 200;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight -= 80;
+					Sa_parts_allmv(pEm, pP_ptr);
+					pP_ptr = pEm->pSin_parts_ptr + 0xf;
+					((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight -= 80;
+					Sa_parts_allmv(pEm, pP_ptr);
 				}
-				Sa_parts_allmv(pEm, pP_ptr + 0xf);
-				if (pEm->Timer2-- == 0) {
+				/* retail decrements Timer2 as a signed byte (addiu -1) and tests the old value */
+				Tmr = pEm->Timer2;
+				pEm->Timer2 = Tmr - 1;
+				if (Tmr == 0) {
 					pEm->Timer2 = 5;
 				}
 			}
 		}
 		if (pEm->Move_cnt == 0x28) {
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
-			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Texture_Move((MODEL_WORK *)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 		}
 		if (pEm->Move_cnt == 0x32) {
-			Texture_Move_GT3((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1e2, Kuchi3);
-			Texture_Move_GT4((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1e2, Kuchi4);
-			Texture_Move_GT3((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1e2, Kubi3);
-			Texture_Move_GT4((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1e2, Kubi4);
-			Texture_Move_GT3((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1e2, Me3);
-			Texture_Move_GT4((MODEL_WORK *)&pEm->pSin_parts_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1e2, Me4);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Texture_Move_GT3((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1e2, Kuchi3);
+			Texture_Move_GT4((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1e2, Kuchi4);
+			Texture_Move_GT3((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1e2, Kubi3);
+			Texture_Move_GT4((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1e2, Kubi4);
+			Texture_Move_GT3((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1e2, Me3);
+			Texture_Move_GT4((MODEL_WORK *)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1e2, Me4);
 			Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xc].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 		}
-		if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0)) {
+		if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0)) { /* retail reads Timer3 with lb */
 			pP_ptr = pEm->pSin_parts_ptr;
 			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight += 200;
-			if (0x1000 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight) {
-				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 0x1000;
+			if (4096 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight) {
+				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 4096;
 				pEm->Timer3 = 1;
 			}
 			Sa_parts_allmv(pEm, pP_ptr);
-			pP_ptr = pEm->pSin_parts_ptr;
-			((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight += 200;
-			if (0x1000 < ((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight) {
-				((SA_HEAD *)pP_ptr[0xf].pSa_dat_head)->Blk[0].Weight = 0x1000;
+			pP_ptr = pEm->pSin_parts_ptr + 0xf;
+			((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight += 200;
+			if (4096 < ((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight) {
+				((SA_HEAD *)pP_ptr->pSa_dat_head)->Blk[0].Weight = 4096;
 			}
-			Sa_parts_allmv(pEm, pP_ptr + 0xf);
+			Sa_parts_allmv(pEm, pP_ptr);
 		}
 		if (((UINT)(pEm->Move_cnt - 0x24) < 0x13) && ((pEm->Move_cnt & 3) == 0)) {
-			Esp_call(0x21770, pEm->Cdir_y, &pEm->pSin_parts_ptr->Workm, (SVECTOR *)0);
+			pP_ptr = pEm->pSin_parts_ptr;
+			Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR *)0);
 		}
 		if (pEm->Move_cnt == 70) {
 			G.pEnemy[3]->Routine_2 = 5;
@@ -397,7 +421,7 @@ static VOID Spl_sp44_00(register ENEMY_WORK *pEm, register ULONG Kan, register U
 		pEm->Routine_2 += (CHAR)Joint_move(pEm, (ULONG)Kan_t_ptr, (ULONG)Seq_t_ptr, 0x100);
 		break;
 	case 2:
-		pEm->Timer0 = 0x96;
+		pEm->Timer0 = 150;
 		pEm->Routine_2 = 3;
 		break;
 	/* DS jump table has entries for indexes 3 and 4; both lead to the same exit as default */

@@ -1,4 +1,10 @@
-/* EM22.H - types used only by the EM22 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM22.H - Types used only by the EM22 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM22.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM22_H
 #define EM22_H
 
@@ -29,8 +35,8 @@
 /* retail-only pad vibration helpers (PAD.C), as named in config/retail/main.symbols.txt;
  * prototypes from references/bio2-ds/Bio2/prog/PAD.H:33,35 (Pad_vib_set0 @0x8003947C,
  * Pad_vib_fade_set @0x800395B8) */
-extern void Pad_vib_set0(int Time, unsigned short Attr);
-extern void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, unsigned short Attr);
+extern void Pad_vib_set0(long Time, long Attr);
+extern void Pad_vib_fade_set(long Time, long Pow_st, long Pow_ed, long Attr);
 extern unsigned long Flg_ck(unsigned long *p, unsigned long x);	/* retail: used by Em22_Init */
 
 void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq);

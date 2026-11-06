@@ -1,4 +1,10 @@
-/* EM2C.H - types used only by the EM2C overlay (retail layout). Shared types come from the project headers. */
+/*
+ * EM2C.H - Types used only by the EM2C overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2C.H
+ *
+ * Shared types come from the project headers.
+ */
 #ifndef EM2C_H
 #define EM2C_H
 

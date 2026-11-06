@@ -1,7 +1,8 @@
 /*
- * D:\Bio2\prog\CD.C
+ * CD.C - CD-ROM and XA streaming subsystem
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\CD.C
  *
- * CD-ROM / XA streaming subsystem.
  * Reconstructed from SLUS_00748 (DS retail) via Ghidra.
  * Functions are in DS binary order (0x800128c4 - 0x80013bc0).
  */
@@ -930,7 +931,9 @@ UCHAR Serial_no[35] = "CAPCOM-Jul 21 1998-12:41:47-CAPCOM";
  * DS 0x8009a404 and DS 0x8009a408. No code reads them and no label names them; the names
  * are project choices, in the same way as Xa_sector_pad. They keep Cd_time_out_clr at 0x8009a40c.
  * ---------------------------------------------------------------------------*/
+/* DS 0x8009a404 (Cd_pad_a404) */
 ULONG Cd_pad_a404 = 0;
+/* DS 0x8009a408 (Cd_pad_a408) */
 ULONG Cd_pad_a408 = 0;
 
 /* ---------------------------------------------------------------------------
@@ -943,21 +946,27 @@ static int   Cd_time_out = 0;     /* DS 0x8009a410  polls with DsSystemStatus()!
  * CD mode bytes sent via DsCommand(DslSetmode) are function-local statics, in the
  * same order as retail's data: cdmode (Cd_init, DS 0x8009a414), xa_cdmode (Xa_play,
  * DS 0x8009a415), xa_control_tbl (Xa_control, DS 0x8009a418), xacontrol_cdmode
- * (Xa_control_play, DS 0x8009a428), cdread_cdmode (Cd_read, DS 0x8009a429) and
- * cdread_s_cdmode (Cd_read_s, DS 0x8009a42a).
+ * (Xa_control_play, DS 0x8009a428), cdmode (Cd_read, DS 0x8009a429) and
+ * cdmode (Cd_read_s, DS 0x8009a42a).
  * ---------------------------------------------------------------------------*/
 typedef void (*XA_CTRL_FN)(void);
 
 
 /* ---------------------------------------------------------------------------
  * Work area instance                                         DS 0x800d5300
+ * Named Cd as in the beta symbol table (CD.C, STRUCT 2176). The name also fixes its .bss slot: PSYLINK places the
+ * common symbols in bucket order, bucket = (sum of name bytes + length) & 511, and DS has this block between
+ * _svm_vab_tn (bucket 153) and Channel (bucket 192); Cd is bucket 169 (CD would be 137).
  * ---------------------------------------------------------------------------*/
-tagCD CD;
+/* DS 0x800d5300 (Cd) */
+tagCD Cd;
 
 /* ---------------------------------------------------------------------------
- * Cd_read_s SPU transfer watchdog counter (Ghidra UnkCdReadSFlg)
+ * Cd_read_s SPU transfer watchdog counter (Ghidra Cd_wait_busy, DS 0x800d7668). DS allocates it with the common
+ * symbols, not in a CD .bss block (DS has none), so it is an uninitialised global.
  * ---------------------------------------------------------------------------*/
-static ULONG UnkCdReadSFlg;
+/* DS 0x800d7668 (Cd_wait_busy) */
+ULONG Cd_wait_busy;
 
 /* ===========================================================================
  * Cd_init                                                   DS 0x800128c4
@@ -969,7 +978,7 @@ void Cd_init(void)
 {
 	ULONG i;
 	static UCHAR cdmode = DslModeSpeed;	/* DS 0x8009a414 (0x80) */
-	struct tagCD *pCd = &CD;
+	struct tagCD *pCd = &Cd;
 
 	for (i = CD_RING_BUFFERS; i != 0; ) {
 		i--;
@@ -1000,7 +1009,7 @@ void Cd_init(void)
 /* DS 0x80012984 (Cd_system_control) */
 void Cd_system_control(void)
 {
-	if (CD.Use_mode == 1)
+	if (Cd.Use_mode == 1)
 	{
 		Xa_control();
 	}
@@ -1023,7 +1032,7 @@ void Xa_play(ULONG mode, ULONG no)
 	USHORT   *pwd;
 	XA_NO_COPY Xa_file;
 	static UCHAR xa_cdmode = DslModeSpeed | DslModeRT | DslModeSF;	/* DS 0x8009a415 (0xc8) */
-	struct tagCD *pCd = &CD;
+	struct tagCD *pCd = &Cd;
 
 	Xa_file = *(XA_NO_COPY *)Xa_no;
 
@@ -1056,14 +1065,14 @@ void Xa_play(ULONG mode, ULONG no)
 	pCd->Start_sector  += (ULONG)pwd[1] * 0x10 + pwd[0];
 	/* End = file base + ((pwd[1] + pwd[2]) * 16 + pwd[0]) - 30 sectors; unsigned 32-bit arithmetic. */
 	pCd->End_sector    += ((ULONG)pwd[1] + pwd[2]) * 0x10 + pwd[0] - 0x1e;
-	CD.Current_sector   = pCd->Start_sector;
-	DsIntToPos(CD.Start_sector, &CD.Fpos);
+	Cd.Current_sector   = pCd->Start_sector;
+	DsIntToPos(Cd.Start_sector, &Cd.Fpos);
 
 	SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
 	pCd->Xa_rtn_no   = 1;
 	pCd->Limit_break = 0;
 	pCd->Type        = 0;
-	CD.Status        = 0;
+	Cd.Status        = 0;
 	pCd->Use_mode    = 1;
 	Change_volume(1);
 	G.Status_flg    |= STAT_XA_VOICE;
@@ -1072,10 +1081,10 @@ void Xa_play(ULONG mode, ULONG no)
 	DsSyncCallback(Xa_seek);
 
 	while (DsCommand(DslPause, NULL, NULL, -1) == 0);
-	while (DsCommand(DslSetfilter, &CD.Filter.file, NULL, -1) == 0);
+	while (DsCommand(DslSetfilter, &Cd.Filter.file, NULL, -1) == 0);
 	while (DsCommand(DslSetmode, &xa_cdmode, NULL, -1) == 0);
-	while (DsCommand(DslSeekL, &CD.Fpos.minute, NULL, -1) == 0);
-	while (DsCommand(DslReadS, &CD.Fpos.minute, NULL, -1) == 0);
+	while (DsCommand(DslSeekL, &Cd.Fpos.minute, NULL, -1) == 0);
+	while (DsCommand(DslReadS, &Cd.Fpos.minute, NULL, -1) == 0);
 }
 
 /* ===========================================================================
@@ -1087,7 +1096,7 @@ void Xa_error(void)
 {
 	SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
 	Change_volume(0);
-	CD.Xa_rtn_no = 3;
+	Cd.Xa_rtn_no = 3;
 }
 
 /* ===========================================================================
@@ -1105,17 +1114,18 @@ void Xa_control(void)
 		Xa_control_end,
 	};
 
-	xa_control_tbl[CD.Xa_rtn_no]();
+	xa_control_tbl[Cd.Xa_rtn_no]();
 }
 
 /* ===========================================================================
  * Xa_control_stop  (state 0)                                DS 0x80012ca4
  * ===========================================================================*/
+/* DS 0x80012ca4 (Xa_control_stop) */
 void Xa_control_stop(void)
 {
-	CD.Use_mode    = 0;
-	CD.Xa_rtn_no   = 0;
-	CD.Limit_break = 0;
+	Cd.Use_mode    = 0;
+	Cd.Xa_rtn_no   = 0;
+	Cd.Limit_break = 0;
 	G.Status_flg  &= ~STAT_XA_VOICE;
 }
 
@@ -1133,9 +1143,9 @@ void Xa_control_init(void)
 		VSync(0);
 		if (DsQueueLen() == 0)
 		{
-			CD.Xa_rtn_no = play_state;
+			Cd.Xa_rtn_no = play_state;
 		}
-	} while (CD.Xa_rtn_no != play_state);
+	} while (Cd.Xa_rtn_no != play_state);
 }
 
 /* ===========================================================================
@@ -1155,15 +1165,15 @@ void Xa_seek(UCHAR intr, UCHAR *result)
 	i = 7;
 	do
 	{
-		CD.Result[i] = result[i];
+		Cd.Result[i] = result[i];
 	} while (i-- != 0);
 
 	if (intr == DslComplete)
 	{
 		/* Retail loads CD.Status, clears Limit_break, then stores Status + 1
 		   in the delay slot of the DsQueueLen call. */
-		CD.Status++;
-		CD.Limit_break = 0;
+		Cd.Status++;
+		Cd.Limit_break = 0;
 		if (DsQueueLen() == 0)
 		{
 			DsSyncCallback(Xa_ready_cb);
@@ -1171,7 +1181,7 @@ void Xa_seek(UCHAR intr, UCHAR *result)
 	}
 	else
 	{
-		CD.Status = 0;
+		Cd.Status = 0;
 	}
 }
 
@@ -1188,23 +1198,23 @@ void Xa_ready_cb(UCHAR intr, UCHAR *result)
 	i = 7;
 	do
 	{
-		CD.Result[i] = result[i];
+		Cd.Result[i] = result[i];
 	} while (i-- != 0);
 
 	if (intr == DslComplete)
 	{
-		CD.Status         = 1;
-		CD.Limit_break    = 0;
-		CD.Result[8]      = 0;
-		CD.Current_sector = DsPosToInt((DslLOC *)&CD.Result[5]);
-		if (CD.End_sector <= CD.Current_sector)
+		Cd.Status         = 1;
+		Cd.Limit_break    = 0;
+		Cd.Result[8]      = 0;
+		Cd.Current_sector = DsPosToInt((DslLOC *)&Cd.Result[5]);
+		if (Cd.End_sector <= Cd.Current_sector)
 		{
-			CD.Xa_rtn_no = 3;
+			Cd.Xa_rtn_no = 3;
 		}
 	}
 	else
 	{
-		CD.Status = 0;
+		Cd.Status = 0;
 	}
 }
 
@@ -1224,19 +1234,19 @@ void Xa_control_play(void)
 		{
 			while (DsCommand(DslGetlocP, NULL, NULL, -1) == 0);
 		}
-		if (CD.Status == 0)
+		if (Cd.Status == 0)
 		{
-			CD.Xa_rtn_no = 3;
+			Cd.Xa_rtn_no = 3;
 		}
 	}
-	if (CD.Current_sector < CD.Start_sector)
+	if (Cd.Current_sector < Cd.Start_sector)
 	{
-		CD.Xa_rtn_no = 3;
+		Cd.Xa_rtn_no = 3;
 	}
-	CD.Limit_break++;
-	if (CD.Limit_break > 0x3c)
+	Cd.Limit_break++;
+	if (Cd.Limit_break > 0x3c)
 	{
-		CD.Xa_rtn_no = 3;
+		Cd.Xa_rtn_no = 3;
 	}
 }
 
@@ -1251,7 +1261,7 @@ void Xa_control_end(void)
 
 	while (DsCommand(DslPause, NULL, NULL, -1) == 0);
 
-	CD.Xa_rtn_no  = 0;
+	Cd.Xa_rtn_no  = 0;
 	G.Status_flg &= ~STAT_XA_VOICE;
 	SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
 	Change_volume(0);
@@ -1265,20 +1275,23 @@ void Xa_control_end(void)
  * Returns the number of bytes read.
  * ===========================================================================*/
 /* DS 0x80012fb8 (Cd_read) */
-/* CODEGEN: same operations as retail. Address and Mode are in s6 and s7 (retail: s7 and s6), and Old_mode and the &CD.Sum pointer are in s3 and s2 (retail: s2 and s3). The prologue order also differs. */
+/* STRICT */
 ULONG Cd_read(ULONG File_no, ULONG *Address, ULONG Mode, UCHAR *Mess)
 {
-	static UCHAR cdread_cdmode = DslModeSpeed | DslModeSize1;	/* DS 0x8009a429 (0xa0) */
+	static UCHAR cdmode = DslModeSpeed | DslModeSize1;	/* DS 0x8009a429 (0xa0) */
 
 	/* pCd is the CD block, held in a saved register for the whole function. CD.Fpos and CD.Sum keep their
 	   global names here, which gives the same code as retail. */
-	struct tagCD *pCd = &CD;
+	struct tagCD *pCd = &Cd;
 	/* Ret: result of the last DsCommand or DsSystemStatus call */
 	int Ret;
+	/* Old_mode keeps the Mode argument. Mode is copied back from it at each retry, so the Mode -= 2
+	   below does not carry into the next retry. */
 	ULONG Old_mode;
 
-retry:
 	Old_mode = Mode;
+retry:
+	Mode = Old_mode;
 	if (Mode < 2)
 	{
 		pCd->Fsum    = floc[File_no].sum;
@@ -1287,7 +1300,7 @@ retry:
 	}
 	else
 	{
-		Old_mode = Mode - 2;
+		Mode -= 2;
 	}
 
 	Cd_time_out       = 0;
@@ -1307,16 +1320,16 @@ retry:
 	pCd->Fsize_now      = pCd->Fsize;
 
 	DsFlush();
-	DsIntToPos(pCd->Current_sector, &CD.Fpos);
+	DsIntToPos(pCd->Current_sector, &Cd.Fpos);
 	DsSyncCallback(Cd_cdsync_cb);
 
 	do { Ret = DsCommand(DslPause, NULL, NULL, -1); } while (Ret == 0);
-	do { Ret = DsCommand(DslSetmode, &cdread_cdmode, NULL, -1); } while (Ret == 0);
-	do { Ret = DsCommand(DslSeekL, &CD.Fpos.minute, NULL, -1); } while (Ret == 0);
+	do { Ret = DsCommand(DslSetmode, &cdmode, NULL, -1); } while (Ret == 0);
+	do { Ret = DsCommand(DslSeekL, &Cd.Fpos.minute, NULL, -1); } while (Ret == 0);
 
 	DsReadyCallback(Cd_ready_cb);
 
-	do { Ret = DsCommand(DslReadN, &CD.Fpos.minute, NULL, -1); } while (Ret == 0);
+	do { Ret = DsCommand(DslReadN, &Cd.Fpos.minute, NULL, -1); } while (Ret == 0);
 
 	while (1)
 	{
@@ -1329,7 +1342,7 @@ retry:
 			}
 			else if (pCd->Fsize_now == 0 && pCd->Fsector_num == 0)
 			{
-				if (CD.Sum == CD.Fsum || CD.Check_sum_flg == 1)
+				if (Cd.Sum == Cd.Fsum || Cd.Check_sum_flg == 1)
 				{
 					pCd->Cd_rtn_no = 0;
 				}
@@ -1352,7 +1365,7 @@ retry:
 			}
 		}
 
-		if (Old_mode != 0)
+		if (Mode != 0)
 		{
 			Task_sleep(1);
 		}
@@ -1375,20 +1388,25 @@ retry:
  * Returns CD.Fsize_read on success, 0xFFFFFFFF on SPU transfer failure.
  * ===========================================================================*/
 /* DS 0x800132b0 (Cd_read_s) */
-/* CODEGEN: same operations as retail. The prologue sets up the CD base after the Mode copy and its save; retail sets up the CD base first. */
+/* STRICT */
 ULONG Cd_read_s(ULONG File_no, ULONG Mode, ULONG *Address, ULONG Vab_id, UCHAR *Mess)
 {
-	static UCHAR cdread_s_cdmode = DslModeSpeed | DslModeSize1;	/* DS 0x8009a42a (0xa0) */
+	static UCHAR cdmode = DslModeSpeed | DslModeSize1;	/* DS 0x8009a42a (0xa0) */
 
 	/* i is the ring slot index while the ring is cleared, then holds the 16-bit result of
 	   SsVabTransBodyPartly. One variable serves both uses. */
 	int i;
-	struct tagCD *pCd = &CD;
+	struct tagCD *pCd = &Cd;
+	ULONG Old_mode;
+
+	/* Old_mode keeps the Mode argument for the retry test. It is copied after pCd is set, so the copy and the register saves
+	 * come in the same order as DS. */
+	Old_mode = Mode;
 
 	/* Restart point: Cd_rtn_no above 1 (no data, drive timeout or checksum error) starts the read again from here */
 retry:
 	{
-		if (Mode == 0)
+		if (Old_mode == 0)
 		{
 			pCd->Fsum    = floc[File_no].sum;
 			pCd->Fsize   = floc[File_no].size;
@@ -1401,7 +1419,7 @@ retry:
 			pCd->Ring_size[i]   = 0;
 		}
 
-		UnkCdReadSFlg     = 0;
+		Cd_wait_busy     = 0;
 		pCd->Cd_rtn_no      = 1;
 		pCd->Type           = 2;
 		pCd->Fno            = (USHORT)File_no;
@@ -1420,16 +1438,16 @@ retry:
 		pCd->Fsize_now      = pCd->Fsize;
 
 		DsFlush();
-		DsIntToPos(pCd->Current_sector, &CD.Fpos);
+		DsIntToPos(pCd->Current_sector, &Cd.Fpos);
 		DsSyncCallback(Cd_cdsync_cb);
 
 		while (DsCommand(DslPause, NULL, NULL, -1) == 0);
-		while (DsCommand(DslSetmode, &cdread_s_cdmode, NULL, -1) == 0);
-		while (DsCommand(DslSeekL, &CD.Fpos.minute, NULL, -1) == 0);
+		while (DsCommand(DslSetmode, &cdmode, NULL, -1) == 0);
+		while (DsCommand(DslSeekL, &Cd.Fpos.minute, NULL, -1) == 0);
 
 		DsReadyCallback(Cd_ready_cb);
 
-		while (DsCommand(DslReadN, &CD.Fpos.minute, NULL, -1) == 0);
+		while (DsCommand(DslReadN, &Cd.Fpos.minute, NULL, -1) == 0);
 
 		while (1)
 		{
@@ -1441,7 +1459,7 @@ retry:
 				}
 				else if (pCd->Fsize_now == 0 && pCd->Fsector_num == 0)
 				{
-					if (CD.Sum == CD.Fsum)
+					if (Cd.Sum == Cd.Fsum)
 					{
 						pCd->Cd_rtn_no = 0;
 					}
@@ -1459,10 +1477,10 @@ retry:
 			{
 				if (pCd->First_flg != 0)
 				{
-					UnkCdReadSFlg = 0;
+					Cd_wait_busy = 0;
 					while (SsVabTransCompleted(SS_IMEDIATE) == 0)
 					{
-						if (UnkCdReadSFlg++ > 3000)
+						if (Cd_wait_busy++ > 3000)
 						{
 							EnterCriticalSection();
 							DeliverEvent(0xf0000009, 0x20);
@@ -1479,10 +1497,10 @@ retry:
 
 				if (i == (long)Vab_id)
 				{
-					UnkCdReadSFlg = 0;
+					Cd_wait_busy = 0;
 					while (SsVabTransCompleted(SS_IMEDIATE) == 0)
 					{
-						if (UnkCdReadSFlg++ > 3000)
+						if (Cd_wait_busy++ > 3000)
 						{
 							EnterCriticalSection();
 							DeliverEvent(0xf0000009, 0x20);
@@ -1527,8 +1545,8 @@ spu_error:
  * is DslComplete, or to 0 otherwise. Takes the sync code and the result
  * bytes as arguments.
  * ===========================================================================*/
-/* DS 0x80013714 (Cd_cdsync_cb) */
 /* DS sets Status with an if/else (store 1 or 0), not a comparison value. */
+/* DS 0x80013714 (Cd_cdsync_cb) */
 void Cd_cdsync_cb(UCHAR intr, UCHAR *result)
 {
 	ULONG i;
@@ -1537,16 +1555,16 @@ void Cd_cdsync_cb(UCHAR intr, UCHAR *result)
 	i = 7;
 	do
 	{
-		CD.Result[i] = result[i];
+		Cd.Result[i] = result[i];
 	} while (i-- != 0);
 
 	if (intr == DslComplete)
 	{
-		CD.Status = 1;
+		Cd.Status = 1;
 	}
 	else
 	{
-		CD.Status = 0;
+		Cd.Status = 0;
 	}
 }
 
@@ -1559,7 +1577,7 @@ void Cd_cdsync_cb(UCHAR intr, UCHAR *result)
 /* DS 0x8001376c (Cd_ready_cb) */
 void Cd_ready_cb(UCHAR intr, UCHAR *result)
 {
-	struct tagCD *pCd = &CD;
+	struct tagCD *pCd = &Cd;
 	ULONG  read_num;
 	ULONG *sum_ck;
 	ULONG  i;
@@ -1591,7 +1609,7 @@ void Cd_ready_cb(UCHAR intr, UCHAR *result)
 	pCd->Fsector_num--;
 	pCd->Fsector_read++;
 
-	if (CD.Type == 1)
+	if (Cd.Type == 1)
 	{
 		if (pCd->Fsize_now > 0x800)
 		{
@@ -1625,7 +1643,7 @@ void Cd_ready_cb(UCHAR intr, UCHAR *result)
 			DsReadyCallback(NULL);
 		}
 	}
-	else if (CD.Type == 2)
+	else if (Cd.Type == 2)
 	{
 		if (pCd->Ring_status[read_num] != 0)
 		{
@@ -1678,19 +1696,19 @@ void Cd_ready_cb(UCHAR intr, UCHAR *result)
  * Cd_set_stereo                                             DS 0x80013a7c
  * Select stereo (mode==1) or mono output, then apply the current volume.
  * ===========================================================================*/
-/* DS 0x80013a7c (Cd_set_stereo) */
 /* DS sets Stereo_flg with an if/else (store 1 or 0), not a comparison value. */
+/* DS 0x80013a7c (Cd_set_stereo) */
 void Cd_set_stereo(ULONG mode)
 {
 	if (mode == 1)
 	{
-		CD.Stereo_flg = 1;
+		Cd.Stereo_flg = 1;
 	}
 	else
 	{
-		CD.Stereo_flg = 0;
+		Cd.Stereo_flg = 0;
 	}
-	Set_volume(CD.Vol);
+	Set_volume(Cd.Vol);
 }
 
 /* ===========================================================================
@@ -1699,25 +1717,25 @@ void Cd_set_stereo(ULONG mode)
  * Stereo: L->L / R->R at full 'vol', no cross-mix.
  * Mono:   all four paths at vol/2.
  * ===========================================================================*/
-/* DS 0x80013ac8 (Set_volume) */
 /* DS stores all four Cdvol bytes directly in each branch; it does not copy val2/val3 into val0/val1 afterwards. */
+/* DS 0x80013ac8 (Set_volume) */
 void Set_volume(ULONG vol)
 {
-	if (CD.Stereo_flg == 1)
+	if (Cd.Stereo_flg == 1)
 	{
-		CD.Cdvol.val0 = (UCHAR)vol;
-		CD.Cdvol.val1 = 0;
-		CD.Cdvol.val2 = (UCHAR)vol;
-		CD.Cdvol.val3 = 0;
+		Cd.Cdvol.val0 = (UCHAR)vol;
+		Cd.Cdvol.val1 = 0;
+		Cd.Cdvol.val2 = (UCHAR)vol;
+		Cd.Cdvol.val3 = 0;
 	}
 	else
 	{
-		CD.Cdvol.val0 = (UCHAR)(vol >> 1);
-		CD.Cdvol.val1 = (UCHAR)(vol >> 1);
-		CD.Cdvol.val2 = (UCHAR)(vol >> 1);
-		CD.Cdvol.val3 = (UCHAR)(vol >> 1);
+		Cd.Cdvol.val0 = (UCHAR)(vol >> 1);
+		Cd.Cdvol.val1 = (UCHAR)(vol >> 1);
+		Cd.Cdvol.val2 = (UCHAR)(vol >> 1);
+		Cd.Cdvol.val3 = (UCHAR)(vol >> 1);
 	}
-	DsMix(&CD.Cdvol);
+	DsMix(&Cd.Cdvol);
 }
 
 /* ===========================================================================
@@ -1731,7 +1749,7 @@ void Change_volume(ULONG mode)
 
 	if (mode == 0)
 	{
-		for (i = (long)CD.Vol; i >= 0; i--)
+		for (i = (long)Cd.Vol; i >= 0; i--)
 		{
 			Set_volume(i);
 		}
@@ -1743,6 +1761,6 @@ void Change_volume(ULONG mode)
 		{
 			Set_volume(i);
 			i++;
-		} while ((ULONG)i <= CD.Vol);
+		} while ((ULONG)i <= Cd.Vol);
 	}
 }

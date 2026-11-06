@@ -1,6 +1,7 @@
 /*
  * SPL_TBL.H - Sub-player speed tables and the Em4a zombie part pairs
  * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\SPL_TBL.H
  *
  * The tables are static, so every file that includes this header gets its own copy at the start of its .data,
  * which is how DS lays them out: ten identical copies, one per including object.
@@ -11,6 +12,7 @@
  * Include it only in those ten files, after the other headers. A file that does not use every table still gets the
  * whole copy, so the definitions carry __attribute__ ((unused)) to keep -Wall quiet about the tables it skips.
  */
+
 #ifndef SPL_TBL_H
 #define SPL_TBL_H
 #include "TYPES.H"

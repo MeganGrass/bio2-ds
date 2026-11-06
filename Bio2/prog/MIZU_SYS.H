@@ -1,9 +1,11 @@
-#ifndef MIZU_SYS_H
-#define MIZU_SYS_H
 /*
  * MIZU_SYS.H - Water surface / ripple system module
- * Resident Evil 2 Dual Shock Ver. (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MIZU_SYS.H
  */
+
+#ifndef MIZU_SYS_H
+#define MIZU_SYS_H
 
 #include "TYPES.H"
 

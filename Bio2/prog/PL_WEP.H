@@ -62,12 +62,12 @@ typedef void (*PL_WEP_FN)(ENEMY_WORK *pEm);
 extern PL_WEP_FN Pl_weapon_init[20];	/* DS 0x800a6d28, index Type & 0xfff */
 extern PL_WEP_FN pl_mv05_t2_init[19];	/* DS 0x800a6f94, index (Type & 0xfff) - 1 */
 extern PL_WEP_FN pl_mv05_t2_spr[19];	/* DS 0x800a6fe0, index (Type & 0xfff) - 1 */
-extern char   s_WEP_DATA_80010fe4[];	/* DS 0x80010fe4, Cd_read file name string */
+extern const char s_WEP_DATA_80010fe4[];	/* DS 0x80010fe4, Cd_read file name string */
 
 void Pl_view_esp_set(ENEMY_WORK *pEm, PARTS_W *pParts);	/* PLAYER.C 80040350 */
-void Pad_vib_set0(int Time, USHORT Attr);	/* PAD.C 8003947c */
-void Pad_vib_set1(int Time, UCHAR Power, USHORT Attr);	/* PAD.C 80039514 */
-void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, USHORT Attr);	/* PAD.C 800395b8 */
+void Pad_vib_set0(LONG Time, LONG Attr);	/* PAD.C 8003947c */
+void Pad_vib_set1(LONG Time, LONG Power, LONG Attr);	/* PAD.C 80039514 */
+void Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);	/* PAD.C 800395b8 */
 void Pl_weapon_vib(ENEMY_WORK *pEm);
 
 

@@ -1,3 +1,13 @@
+/*
+ * EM23.C - Enemy 23 overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM23.C
+ *
+ * DS lines: "DS EM2300.BIN +OFFSET VA00, EM2301.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2300.BIN loaded at 0x8010D000 and EM2301.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em23.c - reconstruction of EM23.C, the EM23 enemy module.  One source,
  * linked into two runtime overlays: 0x09 (enemy bin slot 0, 0x80100190..)
  * and 0x27 (slot 1, 0x8010D190..).  The gate compiles it once per overlay
@@ -137,6 +147,7 @@ static DM_ESP2 Spark_tbl[21] = {
     { 1700, -900, 600, 0, 0, 0 }
 };
 
+/* DS EM2300.BIN +0x190 0x8010d190 (Em223), EM2301.BIN 0x80100190 (Em123) */
 void Em123(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -226,6 +237,7 @@ void Em123(ENEMY_WORK *pEm)
         pEm->Neck_no = 6;
     } }
 
+/* DS EM2300.BIN +0x4e0 0x8010d4e0, EM2301.BIN 0x801004e0 (Em23_Init) */
 static void Em23_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long i;
@@ -329,6 +341,8 @@ static void Em23_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2300.BIN +0x764 0x8010d764, EM2301.BIN 0x80100764 (Em23_Move) */
+/* STRICT */
 static void Em23_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     Em23_mv_br[pEm->Routine_1](pEm);
@@ -339,8 +353,11 @@ static void Em23_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     Em23_mv[pEm->Routine_1](pEm, Kan, Seq);
 }
 
+/* DS EM2300.BIN +0x7fc 0x8010d7fc, EM2301.BIN 0x801007fc (Em23_ent_br) */
+/* STRICT */
 static void Em23_ent_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0x804 0x8010d804, EM2301.BIN 0x80100804 (Em23_ent) */
 static void Em23_ent(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -372,6 +389,7 @@ static void Em23_ent(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x964 0x8010d964, EM2301.BIN 0x80100964 (Em23_walk_br) */
 static void Em23_walk_br(ENEMY_WORK *pEm)
 {
     register OBJ_MODEL_WORK *pOm = &G.Ob_model[1];
@@ -452,6 +470,8 @@ static void Em23_walk_br(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0xc20 0x8010dc20, EM2301.BIN 0x80100c20 (Em23_walk) */
+/* STRICT */
 static void Em23_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (!pEm->Routine_2)
@@ -460,6 +480,7 @@ static void Em23_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0xc54 0x8010dc54, EM2301.BIN 0x80100c54 (Em23_run_br) */
 static void Em23_run_br(ENEMY_WORK *pEm)
 {
 
@@ -476,6 +497,8 @@ static void Em23_run_br(ENEMY_WORK *pEm)
     if (EF(pEm)->Retail_20) *(unsigned long *)&pEm->Routine_0 = 0x101;
     }
 
+/* DS EM2300.BIN +0xcdc 0x8010dcdc, EM2301.BIN 0x80100cdc (Em23_run) */
+/* STRICT */
 static void Em23_run(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -487,8 +510,12 @@ static void Em23_run(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0xd28 0x8010dd28, EM2301.BIN 0x80100d28 (Em23_turn_br) */
+/* STRICT */
 static void Em23_turn_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0xd30 0x8010dd30, EM2301.BIN 0x80100d30 (Em23_turn) */
+/* STRICT */
 static void Em23_turn(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long Tmp;
@@ -544,8 +571,11 @@ static void Em23_turn(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0xf50 0x8010df50, EM2301.BIN 0x80100f50 (Em23_Chit_br) */
+/* STRICT */
 static void Em23_Chit_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0xf58 0x8010df58, EM2301.BIN 0x80100f58 (Em23_Chit) */
 static void Em23_Chit(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -608,22 +638,33 @@ static void Em23_Chit(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x1204 0x8010e204, EM2301.BIN 0x80101204 (Em23_haziki_br) */
+/* STRICT */
 static void Em23_haziki_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0x120c 0x8010e20c, EM2301.BIN 0x8010120c (Em23_haziki) */
+/* STRICT */
 static void Em23_haziki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM2300.BIN +0x1214 0x8010e214, EM2301.BIN 0x80101214 (Em23_taiki_br) */
+/* STRICT */
 static void Em23_taiki_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0x121c 0x8010e21c, EM2301.BIN 0x8010121c (Em23_taiki) */
+/* STRICT */
 static void Em23_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM2300.BIN +0x1224 0x8010e224, EM2301.BIN 0x80101224 (Em23_last_br) */
+/* STRICT */
 static void Em23_last_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2300.BIN +0x122c 0x8010e22c, EM2301.BIN 0x8010122c (Em23_last) */
 static void Em23_last(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -649,6 +690,7 @@ static void Em23_last(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x12fc 0x8010e2fc, EM2301.BIN 0x801012fc (Em23_Bite) */
 static void Em23_Bite(ENEMY_WORK *pEm)
 {
     if (G.Player.At_em_flg && !(G.Status_flg & 0x10) && !G.Player.Damage_cnt &&
@@ -658,6 +700,8 @@ static void Em23_Bite(ENEMY_WORK *pEm)
         EF(pEm)->Mouse_rtn = 1;
 }   }
 
+/* DS EM2300.BIN +0x1388 0x8010e388, EM2301.BIN 0x80101388 (Em23_mouse_move) */
+/* STRICT */
 static void Em23_mouse_move(ENEMY_WORK *pEm)
 {
     SVECTOR Svec;
@@ -715,6 +759,7 @@ static void Em23_mouse_move(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x1578 0x8010e578, EM2301.BIN 0x80101578 (Pl_bite_dm) */
 static unsigned long Pl_bite_dm(ENEMY_WORK *pEm)
 {
 
@@ -756,6 +801,7 @@ static unsigned long Pl_bite_dm(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x16d8 0x8010e6d8, EM2301.BIN 0x801016d8 (Player_stumble_ck) */
 static unsigned long Player_stumble_ck(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -780,6 +826,7 @@ static unsigned long Player_stumble_ck(ENEMY_WORK *pEm)
     }   }
 }
 
+/* DS EM2300.BIN +0x17c4 0x8010e7c4, EM2301.BIN 0x801017c4 (Gas_get) */
 static unsigned long Gas_get(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -872,6 +919,8 @@ static unsigned long Gas_get(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x1bac 0x8010ebac, EM2301.BIN 0x80101bac (Em23_get_spd) */
+/* STRICT */
 static long Em23_get_spd(long Rtime, long Ntime, long Dir)
 {
     register long Ntime2;
@@ -884,6 +933,8 @@ static long Em23_get_spd(long Rtime, long Ntime, long Dir)
 
 }
 
+/* DS EM2300.BIN +0x1c74 0x8010ec74, EM2301.BIN 0x80101c74 (Em23_get_spd_r) */
+/* STRICT */
 static long Em23_get_spd_r(long Rtime, long Ntime, long Dir)
 {
     register long Ntime2; /* inferred name (cf. Em23_get_spd): retail opens a function block here but keeps no record, i.e. a deleted local */
@@ -897,6 +948,7 @@ static long Em23_get_spd_r(long Rtime, long Ntime, long Dir)
 
 }
 
+/* DS EM2300.BIN +0x1d44 0x8010ed44, EM2301.BIN 0x80101d44 (Earthquake_move) */
 static void Earthquake_move(ENEMY_WORK *pEm)
 {
     switch (EF(pEm)->Earthquake_ctr) {
@@ -937,6 +989,7 @@ static void Earthquake_move(ENEMY_WORK *pEm)
 
     } }
 
+/* DS EM2300.BIN +0x1eac 0x8010eeac, EM2301.BIN 0x80101eac (Em23_damage_ck) */
 static void Em23_damage_ck(ENEMY_WORK *pEm)
 {
     if (pEm->Life < 25000) EF(pEm)->Attribute |= 0x20;
@@ -974,6 +1027,8 @@ static void Em23_damage_ck(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2300.BIN +0x1ff0 0x8010eff0, EM2301.BIN 0x80101ff0 (Em23_Damage) */
+/* STRICT */
 static void Em23_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (pEm->Routine_1 != 0xFF) {
@@ -985,6 +1040,8 @@ static void Em23_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
     Em23_damage[pEm->Damage_no](pEm, Kan, Seq); }
 
+/* DS EM2300.BIN +0x2090 0x8010f090, EM2301.BIN 0x80102090 (Em23_dm_no) */
+/* STRICT */
 static void Em23_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (!(*(unsigned long *)&EF(pEm)->Dm_rtn_type & 0xFFFF0000))
@@ -999,6 +1056,7 @@ static void Em23_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2300.BIN +0x2158 0x8010f158, EM2301.BIN 0x80102158 (Em23_explosion) */
 static void Em23_explosion(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1080,7 +1138,7 @@ static void Em23_explosion(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
             EF(pEm)->Earthquake_ctr = 1;
         }
 
-        if ((signed char)pEm->Timer3 > 0) {
+        if (pEm->Timer3 > 0) {
             pEm->Timer3--;
         } else
             pOm->Be_flg = 0;
@@ -1122,6 +1180,7 @@ static void Em23_explosion(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2300.BIN +0x26b8 0x8010f6b8, EM2301.BIN 0x801026b8 (Em23_dm_escape) */
 static void Em23_dm_escape(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1162,10 +1221,10 @@ static void Em23_dm_escape(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
     case 3:
         pEm->Timer3 += Mot_play_sp(pEm, 1, 7, 0); /* retail: 3rd arg 0 -> 7 (li a2 @0x80102824) */
 
-        if ((signed char)pEm->Timer3 == 4) {
+        if (pEm->Timer3 == 4) {
             EF(pEm)->Attribute |= 8;
         }
-        if (*(signed char *)&pEm->Timer3 == 5) {
+        if (pEm->Timer3 == 5) {
             pEm->Routine_2++;
             Cut_change(8);
             Main.Bg_chg_flg = 1; /* retail-only, sb @0x801028B4 */
@@ -1182,6 +1241,7 @@ static void Em23_dm_escape(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
     }
 }
 
+/* DS EM2300.BIN +0x2924 0x8010f924, EM2301.BIN 0x80102924 (Em23_died) */
 static void Em23_died(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1247,6 +1307,8 @@ static void Em23_died(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x2bd0 0x8010fbd0, EM2301.BIN 0x80102bd0 (Em23_dm) */
+/* STRICT */
 static void Em23_dm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1264,10 +1326,14 @@ static void Em23_dm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x2c7c 0x8010fc7c, EM2301.BIN 0x80102c7c (Em23_die_ck) */
+/* STRICT */
 static void Em23_die_ck(ENEMY_WORK *pEm)
 {
     pEm->Damage_no = 0; }
 
+/* DS EM2300.BIN +0x2c84 0x8010fc84, EM2301.BIN 0x80102c84 (Em23_Die) */
+/* STRICT */
 static void Em23_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (pEm->Routine_1 != 0xFF) {
@@ -1277,14 +1343,19 @@ static void Em23_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
     Em23_die[pEm->Damage_no](pEm, Kan, Seq); }
 
+/* DS EM2300.BIN +0x2d00 0x8010fd00, EM2301.BIN 0x80102d00 (Em23_Dead) */
+/* STRICT */
 static void Em23_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
 
+/* DS EM2300.BIN +0x2d08 0x8010fd08 (Em223_Pldm), EM2301.BIN 0x80102d08 (Em123_Pldm) */
+/* STRICT */
 void Em123_Pldm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     Em23_pldm_tbl[pEm->Routine_1](pEm, Kan, Seq); }
 
+/* DS EM2300.BIN +0x2d44 0x8010fd44, EM2301.BIN 0x80102d44 (Em23_Pl_die) */
 static void Em23_Pl_die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1326,6 +1397,7 @@ static void Em23_Pl_die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x2f48 0x8010ff48, EM2301.BIN 0x80102f48 (Em23_Pl_stumble) */
 static void Em23_Pl_stumble(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register ENEMY_WORK *pWani = (ENEMY_WORK *)pEm->pEnemy_ptr;
@@ -1356,6 +1428,8 @@ static void Em23_Pl_stumble(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
     }
 }
 
+/* DS EM2300.BIN +0x307c 0x8011007c, EM2301.BIN 0x8010307c (Em2a_pl_dm_f) */
+/* STRICT */
 static void Em2a_pl_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long Tmp;
@@ -1407,6 +1481,8 @@ static void Em2a_pl_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x31f8 0x801101f8, EM2301.BIN 0x801031f8 (Em2a_pl_dm_b) */
+/* STRICT */
 static void Em2a_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long Tmp;
@@ -1468,6 +1544,7 @@ static void Em2a_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2300.BIN +0x338c 0x8011038c, EM2301.BIN 0x8010338c (Gas_explosion) */
 static void Gas_explosion(ENEMY_WORK *pEm, unsigned long Rtn)
 {
     register OBJ_MODEL_WORK *pOm = &G.Ob_model[1];
@@ -1485,6 +1562,7 @@ static void Gas_explosion(ENEMY_WORK *pEm, unsigned long Rtn)
     Esp_call(0x30F3000, 0, &pOm->Workm, &Ob_vec[5]);
 }
 
+/* DS EM2300.BIN +0x34e8 0x801104e8, EM2301.BIN 0x801034e8 (Pl_stumble_blood) */
 static void Pl_stumble_blood(unsigned long Rtn)
 {
     register PARTS_W *pParts;
@@ -1509,6 +1587,7 @@ static void Pl_stumble_blood(unsigned long Rtn)
 
 }
 
+/* DS EM2300.BIN +0x3680 0x80110680, EM2301.BIN 0x80103680 (Em23_Head_flying) */
 static void Em23_Head_flying(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = &pEm->pSin_parts_ptr[7];
@@ -1558,6 +1637,7 @@ static void Em23_Head_flying(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x385c 0x8011085c, EM2301.BIN 0x8010385c (Em23_Bomb_tbl_set) */
 static void Em23_Bomb_tbl_set(void)
 {
     register unsigned long i;
@@ -1567,6 +1647,7 @@ static void Em23_Bomb_tbl_set(void)
 
 }
 
+/* DS EM2300.BIN +0x3894 0x80110894, EM2301.BIN 0x80103894 (Em23_Bomb_tbl_reset) */
 static void Em23_Bomb_tbl_reset(void)
 {
     register unsigned long i;
@@ -1576,6 +1657,7 @@ static void Em23_Bomb_tbl_reset(void)
 
 }
 
+/* DS EM2300.BIN +0x38e4 0x801108e4, EM2301.BIN 0x801038e4 (Em23_add_dm) */
 static void Em23_add_dm(unsigned long Att)
 {
     register long Pl_life;
@@ -1592,6 +1674,8 @@ static void Em23_add_dm(unsigned long Att)
 
 }
 
+/* DS EM2300.BIN +0x3960 0x80110960, EM2301.BIN 0x80103960 (S_rnd) */
+/* STRICT */
 static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *pBuf2)
 {
     register long Ck;
@@ -1607,6 +1691,8 @@ static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *
 
 }
 
+/* DS EM2300.BIN +0x39ec 0x801109ec, EM2301.BIN 0x801039ec (Dm_eff) */
+/* STRICT */
 static unsigned long Dm_eff(ENEMY_WORK *pEm)
 {
 
@@ -1657,6 +1743,8 @@ static unsigned long Dm_eff(ENEMY_WORK *pEm)
         Color_chg(pEm, 0x17, 0x60, 0x60, 0x60);
     } }
 
+/* DS EM2300.BIN +0x3b60 0x80110b60, EM2301.BIN 0x80103b60 (Dm_eff_blood) */
+/* STRICT */
 static unsigned long Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Flg)
 {
     register EM23_ESP *pEsp;
@@ -1675,6 +1763,8 @@ static unsigned long Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned lo
     }
 }
 
+/* DS EM2300.BIN +0x3c84 0x80110c84, EM2301.BIN 0x80103c84 (Dm_eff_3handgun) */
+/* STRICT */
 static void Dm_eff_3handgun(ENEMY_WORK *pEm)
 {
     static unsigned char Cnt;
@@ -1692,6 +1782,7 @@ static void Dm_eff_3handgun(ENEMY_WORK *pEm)
     Set_esp_w(pEm, 0, 6, 0x2800, pEsp->Dir_y, pEsp->Parts, &Svec);
 }
 
+/* DS EM2300.BIN +0x3d80 0x80110d80, EM2301.BIN 0x80103d80 (Bite_blood) */
 static void Bite_blood(ENEMY_WORK *pEm)
 {
     register short Dir;
@@ -1719,6 +1810,8 @@ static void Bite_blood(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x3eb4 0x80110eb4, EM2301.BIN 0x80103eb4 (Explosion_blood) */
+/* STRICT */
 static void Explosion_blood(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1758,6 +1851,8 @@ static void Explosion_blood(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x40ec 0x801110ec, EM2301.BIN 0x801040ec (Dm_eff_Frame) */
+/* STRICT */
 static void Dm_eff_Frame(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1784,6 +1879,8 @@ static void Dm_eff_Frame(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type)
     Esp_call(Id << 24 | Type << 16 | 0x2800, (signed char)Rnd() << 4, &pParts[7].Workm, &Svec);
 }
 
+/* DS EM2300.BIN +0x4244 0x80111244, EM2301.BIN 0x80104244 (Dm_eff_shotgun) */
+/* STRICT */
 static void Dm_eff_shotgun(ENEMY_WORK *pEm, unsigned long Num)
 {
     static unsigned long Limit;
@@ -1802,6 +1899,8 @@ static void Dm_eff_shotgun(ENEMY_WORK *pEm, unsigned long Num)
     }
 }
 
+/* DS EM2300.BIN +0x4318 0x80111318, EM2301.BIN 0x80104318 (Em_explosion_set) */
+/* STRICT */
 static void Em_explosion_set(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
     pP_ptr->Be_flg |= 0x4A;
@@ -1813,6 +1912,8 @@ static void Em_explosion_set(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
     ((PARTS_BOMB_FREE_WORK *)pP_ptr->Free)->Gxz = 0;
     pP_ptr->Poly_rgb = 0x202038; }
 
+/* DS EM2300.BIN +0x435c 0x8011135c, EM2301.BIN 0x8010435c (Dm_eff_spark) */
+/* STRICT */
 static void Dm_eff_spark(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1841,6 +1942,8 @@ static void Dm_eff_spark(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2300.BIN +0x4488 0x80111488, EM2301.BIN 0x80104488 (Color_chg) */
+/* STRICT */
 static void Color_chg(ENEMY_WORK *pEm, unsigned long Num, unsigned long r, unsigned long g, unsigned long b)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1851,6 +1954,7 @@ static void Color_chg(ENEMY_WORK *pEm, unsigned long Num, unsigned long r, unsig
 
 }
 
+/* DS EM2300.BIN +0x44e0 0x801114e0, EM2301.BIN 0x801044e0 (Set_esp_w) */
 static void Set_esp_w(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Cdir_y, unsigned long Parts_no, SVECTOR *pSvec)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;

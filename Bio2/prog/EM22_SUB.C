@@ -1,3 +1,13 @@
+/*
+ * EM22_SUB.C - Enemy 22 overlay: licker - wall/ceiling turning, tongue and shadow animation, target search, hit-area placement, blood/spark effects
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM22_SUB.C
+ *
+ * DS lines: "DS EM2200.BIN +OFFSET VA00, EM2201.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2200.BIN loaded at 0x8010D000 and EM2201.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em22_sub.c - reconstruction of D:\Bio2\prog\EM22_SUB.C (enemy 22: licker -
  * wall/ceiling turning, tongue and shadow animation, target search, hit-area
  * placement, blood/spark effects).  Retail EM22.C #includes this file near its
@@ -23,6 +33,7 @@ static short Axis_add_tbl[6][4][3] = {
 	{ { 1024, 0, 0 }, { 0, 1024, 0 }, { -1024, 0, 0 }, { 0, -1024, 0 } }
 };
 
+/* DS EM2200.BIN +0x29c 0x8010d29c, EM2201.BIN 0x8010029c (Wall_turn_ck) */
 static unsigned long Wall_turn_ck(ENEMY_WORK *pEm, SVECTOR *pSv)
 {	VECTOR Vec;	SVECTOR Svec;	register short Gnd;
 
@@ -46,7 +57,7 @@ static unsigned long Wall_turn_ck(ENEMY_WORK *pEm, SVECTOR *pSv)
 				EF->Dest_y = Gnd;	return 1;
 			}
 
-			if (Ceiling_in_pos[0] > Ceiling) Ceiling = Ceiling_in_pos[0];
+			if (Ceiling_in_pos > Ceiling) Ceiling = Ceiling_in_pos;
 			if (Vec.vy < Ceiling) {
 				EF->Dest_y = Ceiling;
 				return 1;
@@ -54,6 +65,7 @@ static unsigned long Wall_turn_ck(ENEMY_WORK *pEm, SVECTOR *pSv)
 		}
 	}	return 0;
 }
+/* DS EM2200.BIN +0x3ec 0x8010d3ec, EM2201.BIN 0x801003ec (Wall_turn_init) */
 static void Wall_turn_init(ENEMY_WORK *pEm)
 {	register short Dir;
 
@@ -104,6 +116,8 @@ static void Wall_turn_init(ENEMY_WORK *pEm)
 	}	EF->Wall_dir_new = Dir ^ 2;
 	pEm->Be_flg |= 8;
 }
+/* DS EM2200.BIN +0x5ac 0x8010d5ac, EM2201.BIN 0x801005ac (Wall_turning) */
+/* STRICT */
 static void Wall_turning(ENEMY_WORK *pEm)
 {	VECTOR Vec;
 
@@ -122,6 +136,8 @@ static void Wall_turning(ENEMY_WORK *pEm)
 	Goto01_super(pEm, EF->Wall_dir_new << 10, 0x20);
 
 }
+/* DS EM2200.BIN +0x66c 0x8010d66c, EM2201.BIN 0x8010066c (Wall_turn_end) */
+/* STRICT */
 static void Wall_turn_end(ENEMY_WORK *pEm)
 {
 	SVECTOR Svec = { 0x898, 0xF963, 0, 0 };	long Axis;
@@ -138,6 +154,7 @@ static void Wall_turn_end(ENEMY_WORK *pEm)
 	pEm->Be_flg &= ~8;
 
 }
+/* DS EM2200.BIN +0x7ac 0x8010d7ac, EM2201.BIN 0x801007ac (Em22_wall_hosei) */
 static long Em22_wall_hosei(ENEMY_WORK *pEm, SVECTOR *pFront_pos)
 {	register SCA_DATA **ppSca_data;	SVECTOR Ck_pos;	VECTOR Ck_posV;	register unsigned char Wall_dir;	register unsigned long Floor, Hit_flg;
 
@@ -187,6 +204,8 @@ static long Em22_wall_hosei(ENEMY_WORK *pEm, SVECTOR *pFront_pos)
 		ppSca_data++;	}while (*ppSca_data);
 
 	return Hit_flg;	}
+/* DS EM2200.BIN +0x978 0x8010d978, EM2201.BIN 0x80100978 (Em22_tongue_move) */
+/* STRICT */
 static unsigned long Em22_tongue_move(ENEMY_WORK *pEm)
 {	register PARTS_W *pP_ptr;
 
@@ -247,6 +266,8 @@ static unsigned long Em22_tongue_move(ENEMY_WORK *pEm)
 
 	return 0;
 }
+/* DS EM2200.BIN +0xbc4 0x8010dbc4, EM2201.BIN 0x80100bc4 (Shadow_move) */
+/* STRICT */
 static void Shadow_move(ENEMY_WORK *pEm)
 {	register long Kage_mag;
 
@@ -287,6 +308,7 @@ static void Shadow_move(ENEMY_WORK *pEm)
 	if (pEm->Life > 0 && !(Rnd() & 0x1F))
 		Esp_call(0x150800, 0, &pParts[9].Workm, &Svec);
 }
+/* DS EM2200.BIN +0xdb0 0x8010ddb0, EM2201.BIN 0x80100db0 (Em22_search_lv0) */
 static ENEMY_WORK *Em22_search_lv0(ENEMY_WORK *pEm)
 {
 	if (G.Player.Life < 0) return 0;
@@ -332,6 +354,7 @@ static ENEMY_WORK *Em22_search_lv0(ENEMY_WORK *pEm)
 
 	return 0;
 }
+/* DS EM2200.BIN +0xf00 0x8010df00, EM2201.BIN 0x80100f00 (Em22_search_lv1) */
 static ENEMY_WORK *Em22_search_lv1(ENEMY_WORK *pEm)
 {
 	if (G.Player.Life < 0) return 0;
@@ -378,6 +401,8 @@ static ENEMY_WORK *Em22_search_lv1(ENEMY_WORK *pEm)
 
 	return 0;
 }
+/* DS EM2200.BIN +0x1054 0x8010e054, EM2201.BIN 0x80101054 (Em22_Atd_set_1) */
+/* STRICT */
 static void Em22_Atd_set_1(ENEMY_WORK *pEm)
 {
 	pEm->nOba = 2;
@@ -399,6 +424,8 @@ static void Em22_Atd_set_1(ENEMY_WORK *pEm)
 	pEm->Atd[1].At_h = 0x180;
 	pEm->Atd[1].D = 0x180;	pEm->Atd[1].At_d = 0x180;
 	}	/* retail: Be_flg &= ~8 moved to the callers */
+/* DS EM2200.BIN +0x10c4 0x8010e0c4, EM2201.BIN 0x801010c4 (Em22_Atd_set_2) */
+/* STRICT */
 static void Em22_Atd_set_2(ENEMY_WORK *pEm)
 {
 	pEm->nOba = 3;
@@ -424,6 +451,8 @@ static void Em22_Atd_set_2(ENEMY_WORK *pEm)
 	pEm->Atd[2].W = 0x380;	pEm->Atd[2].At_w = 0x380;
 	pEm->Atd[2].At_h = 0x180;
 	pEm->Atd[2].D = 0x380;	pEm->Atd[2].At_d = 0x380;	}
+/* DS EM2200.BIN +0x115c 0x8010e15c, EM2201.BIN 0x8010115c (Em22_Foot_set) */
+/* STRICT */
 static void Em22_Foot_set(ENEMY_WORK *pEm, unsigned long Foot_no)
 {	register PARTS_W *pP_ptr;	MATRIX M;
 
@@ -467,6 +496,8 @@ static BLOOD_DATA Blood_point_tbl[24] = {
 	{ -400, 200, 0, 18 },
 	{ -100, 400, -200, 18 }
 };
+/* DS EM2200.BIN +0x1244 0x8010e244, EM2201.BIN 0x80101244 (Blood_move) */
+/* STRICT */
 static int Blood_move(ENEMY_WORK *pEm, WEP_BLOOD *pWb, unsigned long Front_flg)
 {
 	register unsigned char Bp_no;
@@ -537,6 +568,8 @@ static DM_ESP2 Spark_tbl[16] = {
 	{ 0, 0, 0, 0, 0, 2 },
 	{ 0, 0, 0, 0, 20, 0 }
 };
+/* DS EM2200.BIN +0x13c0 0x8010e3c0, EM2201.BIN 0x801013c0 (Dm_eff_spark) */
+/* STRICT */
 static void Dm_eff_spark(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts = (PARTS_W *)pEm->pSin_parts_ptr;
@@ -565,6 +598,7 @@ static void Dm_eff_spark(ENEMY_WORK *pEm)
 	EF->Dm_eff_rtn++;
 
 }
+/* DS EM2200.BIN +0x14e8 0x8010e4e8, EM2201.BIN 0x801014e8 (Gunarea_chg) */
 static void Gunarea_chg(ENEMY_WORK *pEm, unsigned long Id)
 {
 	switch (Id) {
@@ -590,6 +624,8 @@ static void Gunarea_chg(ENEMY_WORK *pEm, unsigned long Id)
 		pEm->Be_flg &= 0xE3FFFFFF;
 		break;
 	}	}
+/* DS EM2200.BIN +0x15d4 0x8010e5d4, EM2201.BIN 0x801015d4 (Color_chg) */
+/* STRICT */
 static void Color_chg(ENEMY_WORK *pEm, unsigned long Num, unsigned long r, unsigned long g, unsigned long b)
 {
 	register PARTS_W *pParts = (PARTS_W *)pEm->pSin_parts_ptr;

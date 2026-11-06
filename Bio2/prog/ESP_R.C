@@ -1,6 +1,7 @@
 /*
  * ESP_R.C - Effect Sprite (ESP) per-state routines (Esp_00..Esp_5f)
- * D:\Bio2\prog\ESP_R.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\ESP_R.C
  *
  * Function names and addresses from the Ghidra SLUS_00748 symbol table
  * (DS addresses). Each body Esp_00..Esp_5f follows the retail decompile of
@@ -74,10 +75,14 @@
  * so these callers see Rnd() as a signed int, not as the UCHAR it is declared as. Rnd_s32() calls it through a LONG-returning type. */
 #define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
 
+/* Esp_0e uses the Snd_se_dir_ck() result without the halfword sign extension a short return type adds (the callee returns 0 to 0xfff); the call goes through a LONG-returning type. */
+#define Snd_se_dir_ck_s32(Bx, Bz, Tx, Tz)	(((LONG (*)(LONG, LONG, LONG, LONG))Snd_se_dir_ck)(Bx, Bz, Tx, Tz))
+
 /* ------------------------------------------------------------------ */
 /* Esp_00 - no-op (DS 8001dc28)                                         */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001dc28 (Esp_00) */
+/* STRICT */
 void Esp_00(void)
 {
 	return;
@@ -88,6 +93,7 @@ void Esp_00(void)
 /*          (DS 8001dc30)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001dc30 (Esp_01) */
+/* STRICT */
 void Esp_01(void)
 {
 	SSEQUENCE *pAnm;
@@ -106,6 +112,7 @@ void Esp_01(void)
 /*          from Free0 .. Free0 + Free5 (DS 8001dd2c)                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001dd2c (Esp_02) */
+/* STRICT */
 void Esp_02(void)
 {
 	LONG Anm_off;
@@ -129,6 +136,7 @@ void Esp_02(void)
 /* Esp_03 - Step move sequence when Free1 counter reaches 0 (DS 8001de88) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001de88 (Esp_03) */
+/* STRICT */
 void Esp_03(void)
 {
 	if (pESP->Free1 != 0) {
@@ -143,6 +151,7 @@ void Esp_03(void)
 /* Esp_04 - Advance via Esp_01 when Free1 counter reaches 0 (DS 8001df50) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001df50 (Esp_04) */
+/* STRICT */
 void Esp_04(void)
 {
 	if (pESP->Free1 != 0) {
@@ -156,6 +165,7 @@ void Esp_04(void)
 /* Esp_05 - Ground/water check; dispatch by ground contact (DS 8001df90) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001df90 (Esp_05) */
+/* STRICT */
 void Esp_05(void)
 {
 	LONG water;
@@ -194,6 +204,7 @@ void Esp_05(void)
 /* Esp_06 - Count Free0 down; at zero, kill (DS 8001e11c)               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e11c (Esp_06) */
+/* STRICT */
 void Esp_06(void)
 {
 	ESP_WORK *p = pESP;
@@ -212,6 +223,7 @@ void Esp_06(void)
 /*          (DS 8001e154)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e154 (Esp_07) */
+/* STRICT */
 void Esp_07(void)
 {
 	ULONG bits;
@@ -244,6 +256,7 @@ void Esp_07(void)
 /*          (DS 8001e200)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e200 (Esp_08) */
+/* STRICT */
 void Esp_08(void)
 {
 	SSEQUENCE *pAnm;
@@ -264,6 +277,7 @@ void Esp_08(void)
 /* Esp_09 - Transx += 0x100, then Esp_14 (DS 8001e390)                  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e390 (Esp_09) */
+/* STRICT */
 void Esp_09(void)
 {
 	pESP->Transx += 0x100;
@@ -274,6 +288,7 @@ void Esp_09(void)
 /* Esp_0a - Random speed kick (not for Type 6) (DS 8001e3c4)            */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e3c4 (Esp_0a) */
+/* STRICT */
 void Esp_0a(void)
 {
 	SSEQUENCE *pAnm;
@@ -292,6 +307,7 @@ void Esp_0a(void)
 /* Esp_0b - Scale Free0, Add_y/z and speeds by Mag/3000 (DS 8001e4b4)   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e4b4 (Esp_0b) */
+/* STRICT */
 void Esp_0b(void)
 {
 	Esp_01();
@@ -308,6 +324,7 @@ void Esp_0b(void)
 /*          (DS 8001e638)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e638 (Esp_0c) */
+/* STRICT */
 void Esp_0c(void)
 {
 	ULONG uRet;
@@ -354,6 +371,7 @@ void Esp_0c(void)
 /* Esp_0d - Set Be_flg 0xa003, Routine0 = 0 (DS 8001e898)               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001e898 (Esp_0d) */
+/* STRICT */
 void Esp_0d(void)
 {
 	pESP->Be_flg = 0xa003;
@@ -375,14 +393,19 @@ void Esp_0e(void)
 	ATTACK_WORK Aw;
 	ENEMY_WORK *pHit;
 	ESP_WORK *pEsp;
+	ESP_WORK *pDone;
 	LONG dist;
+	LONG abs_x;
+	LONG abs_y;
+	LONG abs_z;
+	LONG sq_x;
+	LONG add_z;
 	LONG extra_z;
 	LONG dir;
 	SHORT cdir_z;
 	ULONG count;
 	ULONG step_x;
 	ULONG bRet;
-	ULONG Kido;
 
 	Aw = Esp_aw_0e;
 	switch (pESP->Free0) {
@@ -402,21 +425,30 @@ void Esp_0e(void)
 			extra_z = (tvec.vy - pHit->Atd[0].Y) / 5;
 		}
 		/* DS reuses tvec for the absolute distances on each axis */
-		tvec.vx = pHit->Atd[0].X - pESP->Pos_x;
-		if (tvec.vx < 0) {
-			tvec.vx = -tvec.vx;
+		abs_x = pHit->Atd[0].X - pESP->Pos_x;
+		if (abs_x < 0) {
+			abs_x = -abs_x;
 		}
-		tvec.vy = pHit->Atd[0].Y - pESP->Pos_y;
-		if (tvec.vy < 0) {
-			tvec.vy = -tvec.vy;
+		tvec.vx = abs_x;
+		/* The empty volatile asm statements keep the square and the vector stores of each axis in the DS order: the scheduler
+		 * otherwise moves the multiply behind the loads of the next axis and lengthens the live range of the distance. */
+		__asm__ volatile("" : : );
+		sq_x = abs_x * abs_x;
+		__asm__ volatile("" : : );
+		abs_y = pHit->Atd[0].Y - pESP->Pos_y;
+		if (abs_y < 0) {
+			abs_y = -abs_y;
 		}
-		tvec.vz = pHit->Atd[0].Z - pESP->Pos_z;
-		if (tvec.vz < 0) {
-			tvec.vz = -tvec.vz;
+		tvec.vy = abs_y;
+		abs_z = pHit->Atd[0].Z - pESP->Pos_z;
+		if (abs_z < 0) {
+			abs_z = -abs_z;
 		}
-		dist = SquareRoot0(tvec.vx * tvec.vx + tvec.vz * tvec.vz);
+		tvec.vz = abs_z;
+		__asm__ volatile("" : : );
+		dist = SquareRoot0(sq_x + tvec.vz * tvec.vz);
 		dist = SquareRoot0(tvec.vy * tvec.vy + dist * SquareRoot0(tvec.vx * tvec.vx + tvec.vz * tvec.vz));
-		dir = Snd_se_dir_ck(pESP->Pos_x, pESP->Pos_z, pHit->Atd[0].X, pHit->Atd[0].Z) - pESP->DirY;
+		dir = Snd_se_dir_ck_s32(pESP->Pos_x, pESP->Pos_z, pHit->Atd[0].X, pHit->Atd[0].Z) - pESP->DirY;
 		count = (ULONG)dist / 0x1b0;
 		svec.vx = pESP->Hot_x;
 		svec.vy = pESP->Hot_y;
@@ -433,7 +465,8 @@ void Esp_0e(void)
 				pEsp->Cdir_x = (SHORT)((Rnd_s32() % 30) * 10 - 150);
 				pEsp->Cdir_y = (SHORT)((Rnd_s32() % 50) * 40 - 1000);
 				cdir_z = (Rnd_s32() % 20) * 30 + 0x338;
-				pEsp->Cdir_z = (SHORT)(cdir_z + (((Rnd() & 2) != 0) ? extra_z + 0x800 : extra_z));
+				add_z = ((Rnd() & 2) != 0) ? extra_z + 0x800 : extra_z;
+				pEsp->Cdir_z = (SHORT)(cdir_z + add_z);
 			} else {
 				count = 0;
 			}
@@ -441,34 +474,34 @@ void Esp_0e(void)
 			svec.vx -= (SHORT)step_x;
 		} while (count != 0);
 		Fade_set(0x100, 0, 7, 1);
-		Kido = 0x2000;
+		Fade_adjust(0, 0x2000, 0x808080, (RECT *)0);
 		break;
 	case 1:
-		Kido = 0x1800;
+		Fade_adjust(0, 0x1800, 0x808080, (RECT *)0);
 		break;
 	case 2:
-		Kido = 0x1600;
+		Fade_adjust(0, 0x1600, 0x808080, (RECT *)0);
 		break;
 	case 3:
 		Fade_off(0);
 		goto next;
 	case 4:
 		Fade_set(0x100, 0, 7, 1);
-		Kido = 0x1400;
+		Fade_adjust(0, 0x1400, 0x808080, (RECT *)0);
 		break;
 	case 5:
-		Kido = 0x1200;
+		Fade_adjust(0, 0x1200, 0x808080, (RECT *)0);
 		break;
 	case 6:
 		Fade_off(0);
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
+		pDone = pESP;
+		pDone->Routine1 = 0;
+		pDone->Routine0 = 0;
+		pDone->Be_flg = 0;
 	case 7:
 	default:
 		goto next;
 	}
-	Fade_adjust(0, Kido, 0x808080, (RECT *)0);
 next:
 	pESP->Free0++;
 }
@@ -480,71 +513,59 @@ next:
 const ATTACK_WORK Esp_aw_0f = { -1400, 0, 350, 250 };
 
 /* DS 0x8001ed9c (Esp_0f) */
+/* STRICT */
 void Esp_0f(void)
 {
-	/* retail reserves 8 more bytes of locals (Esp_0f frame 64); never read */
-	volatile int Rsv[2];
-	ATTACK_WORK Aw;
 	VECTOR tvec;
-	LONG lWater;
-	LONG ground;
-	ULONG hitA;
-	ULONG hitB;
-	UCHAR idx;
+	ATTACK_WORK Aw;
+	LONG ground;	/* water height first, then the ground height under the effect */
+	LONG attack;	/* sum of the two Pos_em_at_ck results */
 
 	Aw = Esp_aw_0f;
-	lWater = Water_ck(pESP->Pos_x, pESP->Pos_z);
-	if (lWater == 0 || pESP->Pos_y <= lWater) {
-		pESP->Free2--;
-		tvec.vx = pESP->Pos_x;
-		tvec.vy = pESP->Pos_y;
-		tvec.vz = pESP->Pos_z;
-		ground = Sca_get_ground(&tvec, 2, 0x2000, 0);
-		ESP_GROUND_Y(pESP) = ground - 10;
-		tvec.vy += 1000;
-		hitA = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(signed char)pESP->Padd0 + 0x30009);
-		tvec.vy -= 2000;
-		hitB = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(signed char)pESP->Padd0 + 0x30009);
-		if (hitA + hitB == 0 && pESP->Free2 != 0) {
-			if (Ground_in_flg == 0) {
-				return;
-			}
-			{
-				SHORT sx;
-				SHORT sy;
-				SHORT sz;
-
-				pESP->Speed_x -= (signed char)pESP->Add_x;
-				pESP->Speed_y -= (signed char)pESP->Add_y;
-				sx = pESP->Speed_x;
-				pESP->Speed_z -= (signed char)pESP->Add_z;
-				pESP->Speed_x -= (signed char)pESP->Add_x;
-				pESP->Mov_x -= sx;
-				sy = pESP->Speed_y;
-				pESP->Speed_y -= (signed char)pESP->Add_y;
-				pESP->Mov_y -= sy;
-				sz = pESP->Speed_z;
-				pESP->Speed_z -= (signed char)pESP->Add_z;
-				pESP->Mov_z -= sz;
-				pESP->Mov_x -= pESP->Speed_x / 3;
-				pESP->Mov_y -= pESP->Speed_y / 3;
-				pESP->Mov_z -= pESP->Speed_z / 3;
-				Esp_pos_matrix();
-			}
-			idx = pESP->Free1;
-		} else {
-			G.Wep_hit_pos.vx = pESP->Pos_x;
-			G.Wep_hit_pos.vy = pESP->Pos_y;
-			G.Wep_hit_pos.vz = pESP->Pos_z;
-			pESP->Be_flg |= 0x80;
-			idx = pESP->Free0;
-		}
-	} else {
+	ground = Water_ck(pESP->Pos_x, pESP->Pos_z);
+	if (ground != 0 && ground < pESP->Pos_y) {
 		pESP->Pos_y += 500;
 		Esp_call3(0x1a051c00, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
-		idx = pESP->Free0;
+
+		ESP_TBLJ_CALL(pESP->Free0 + (signed char)pESP->Padd0);
+		return;
 	}
-	ESP_TBLJ_CALL(idx + (signed char)pESP->Padd0);
+	pESP->Free2--;
+	tvec.vx = pESP->Pos_x;
+	tvec.vy = pESP->Pos_y;
+	tvec.vz = pESP->Pos_z;
+	ground = Sca_get_ground(&tvec, 2, 0x2000, 0);
+	ESP_GROUND_Y(pESP) = ground - 10;
+	tvec.vy += 1000;
+	attack = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(signed char)pESP->Padd0 + 0x30009);
+	tvec.vy -= 2000;
+	attack += Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(signed char)pESP->Padd0 + 0x30009);
+	if (attack != 0 || pESP->Free2 == 0) {
+		pESP->Be_flg |= 0x80;
+		G.Wep_hit_pos.vx = pESP->Pos_x;
+		G.Wep_hit_pos.vy = pESP->Pos_y;
+		G.Wep_hit_pos.vz = pESP->Pos_z;
+		ESP_TBLJ_CALL(pESP->Free0 + (signed char)pESP->Padd0);
+		return;
+	}
+	if (Ground_in_flg == 0) {
+		return;
+	}
+	/* two velocity steps around the position update: Speed -= Add, Mov -= Speed, Speed -= Add, then Mov -= Speed / 3 */
+	pESP->Speed_x -= (signed char)pESP->Add_x;
+	pESP->Speed_y -= (signed char)pESP->Add_y;
+	pESP->Speed_z -= (signed char)pESP->Add_z;
+	pESP->Mov_x -= pESP->Speed_x;
+	pESP->Mov_y -= pESP->Speed_y;
+	pESP->Mov_z -= pESP->Speed_z;
+	pESP->Speed_x -= (signed char)pESP->Add_x;
+	pESP->Speed_y -= (signed char)pESP->Add_y;
+	pESP->Speed_z -= (signed char)pESP->Add_z;
+	pESP->Mov_x -= pESP->Speed_x / 3;
+	pESP->Mov_y -= pESP->Speed_y / 3;
+	pESP->Mov_z -= pESP->Speed_z / 3;
+	Esp_pos_matrix();
+	ESP_TBLJ_CALL(pESP->Free1 + (signed char)pESP->Padd0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -552,6 +573,7 @@ void Esp_0f(void)
 /*          (DS 8001f128)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f128 (Esp_10) */
+/* STRICT */
 void Esp_10(void)
 {
 	VECTOR tvec;
@@ -570,6 +592,7 @@ void Esp_10(void)
 /* Esp_11 - Player-type dependent setup, then Esp_0f (DS 8001f198)      */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f198 (Esp_11) */
+/* STRICT */
 void Esp_11(void)
 {
 	/* retail reserves 24 more bytes of locals (Esp_11 frame 48); never read */
@@ -604,6 +627,7 @@ void Esp_11(void)
 /* Esp_12 - Transx += 0x100 (DS 8001f2a0)                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f2a0 (Esp_12) */
+/* STRICT */
 void Esp_12(void)
 {
 	pESP->Transx += 0x100;
@@ -614,6 +638,7 @@ void Esp_12(void)
 /*          (DS 8001f2c0)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f2c0 (Esp_13) */
+/* STRICT */
 void Esp_13(void)
 {
 	ESP_WORK *pEsp;
@@ -632,8 +657,8 @@ void Esp_13(void)
 		pEsp->Be_flg = 0;
 		break;
 	case 1:
-		padd1 = pEsp->Padd1;
-		if (padd1 != 0) {
+		if (pEsp->Padd1 != 0) {
+			padd1 = pEsp->Padd1;
 			pEsp->Padd1 = padd1 - 1;
 			pEsp->Transx = (LONG)pEsp->Transx * 0x3de / 1000;
 			pEsp->Transy = (LONG)pEsp->Transy * 0x3d4 / 1000;
@@ -642,8 +667,8 @@ void Esp_13(void)
 		}
 		break;
 	case 2:
-		padd1 = pEsp->Padd1;
-		if (padd1 != 0) {
+		if (pEsp->Padd1 != 0) {
+			padd1 = pEsp->Padd1;
 			pEsp->Padd1 = padd1 - 1;
 			pEsp->Transx = (LONG)pEsp->Transx * 0x3f1 / 1000;
 			pEsp->Transy = (LONG)pEsp->Transy * 0x3ea / 1000;
@@ -653,8 +678,8 @@ void Esp_13(void)
 		}
 		break;
 	case 3:
-		padd1 = pEsp->Padd1;
-		if (padd1 != 0) {
+		if (pEsp->Padd1 != 0) {
+			padd1 = pEsp->Padd1;
 			pEsp->Padd1 = padd1 - 1;
 		} else {
 			pEsp->Padd0 = 2;
@@ -668,6 +693,7 @@ void Esp_13(void)
 /* Esp_14 - Ground probe; on ground contact clear Routine0 (DS 8001f530) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f530 (Esp_14) */
+/* STRICT */
 void Esp_14(void)
 {
 	VECTOR tvec;
@@ -688,6 +714,7 @@ void Esp_14(void)
 /*          (DS 8001f5a4)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f5a4 (Esp_15) */
+/* STRICT */
 void Esp_15(void)
 {
 	if (pESP->Free0 != 0) {
@@ -702,6 +729,7 @@ void Esp_15(void)
 /* Esp_16 - Emit one call scaled by Mag (DS 8001f634)                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f634 (Esp_16) */
+/* STRICT */
 void Esp_16(void)
 {
 	/* Mag is read with lhu and the product Mag * 150 is divided by 100 as a signed value: DS multiplies by
@@ -714,6 +742,7 @@ void Esp_16(void)
 /* Esp_17 - Emit one fixed call (DS 8001f6a4)                           */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001f6a4 (Esp_17) */
+/* STRICT */
 void Esp_17(void)
 {
 	Esp_call3(0x30a1800, 0, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
@@ -726,12 +755,14 @@ void Esp_17(void)
 const ATTACK_WORK Esp_aw_18 = { -800, 0, 400, 200 };
 
 /* DS 0x8001f6e0 (Esp_18) */
+/* STRICT */
 void Esp_18(void)
 {
 	VECTOR tvec;
 	ATTACK_WORK Aw;
 	ULONG hit;
-	ESP_WORK *pEsp;
+	ESP_WORK *pEsp;	/* first bound check */
+	ESP_WORK *pEsp2;	/* second bound check: DS loads pESP into a separate register */
 
 	Aw = Esp_aw_18;
 	pEsp = pESP;
@@ -739,10 +770,10 @@ void Esp_18(void)
 		pEsp->Routine0 = 0;
 		pEsp->Be_flg = 0;
 	}
-	pEsp = pESP;
-	if (pEsp->Pos_x < -32000 || pEsp->Pos_z < -32000) {
-		pEsp->Routine0 = 0;
-		pEsp->Be_flg = 0;
+	pEsp2 = pESP;
+	if (pEsp2->Pos_x < -32000 || pEsp2->Pos_z < -32000) {
+		pEsp2->Routine0 = 0;
+		pEsp2->Be_flg = 0;
 	}
 	tvec.vx = pESP->Pos_x;
 	tvec.vy = pESP->Pos_y;
@@ -763,28 +794,20 @@ void Esp_18(void)
 			if (Ground_in_flg == 0) {
 				return;
 			}
-			{
-				SHORT sx;
-				SHORT sy;
-				SHORT sz;
-
-				pESP->Speed_x -= (signed char)pESP->Add_x;
-				pESP->Speed_y -= (signed char)pESP->Add_y;
-				sx = pESP->Speed_x;
-				pESP->Speed_z -= (signed char)pESP->Add_z;
-				pESP->Speed_x -= (signed char)pESP->Add_x;
-				pESP->Mov_x -= sx;
-				sy = pESP->Speed_y;
-				pESP->Speed_y -= (signed char)pESP->Add_y;
-				pESP->Mov_y -= sy;
-				sz = pESP->Speed_z;
-				pESP->Speed_z -= (signed char)pESP->Add_z;
-				pESP->Mov_z -= sz;
-				pESP->Mov_x -= pESP->Speed_x / 3;
-				pESP->Mov_y -= pESP->Speed_y / 3;
-				pESP->Mov_z -= pESP->Speed_z / 3;
-				Esp_pos_matrix();
-			}
+			/* two velocity steps around the position update: Speed -= Add, Mov -= Speed, Speed -= Add, then Mov -= Speed / 3 */
+			pESP->Speed_x -= (signed char)pESP->Add_x;
+			pESP->Speed_y -= (signed char)pESP->Add_y;
+			pESP->Speed_z -= (signed char)pESP->Add_z;
+			pESP->Mov_x -= pESP->Speed_x;
+			pESP->Mov_y -= pESP->Speed_y;
+			pESP->Mov_z -= pESP->Speed_z;
+			pESP->Speed_x -= (signed char)pESP->Add_x;
+			pESP->Speed_y -= (signed char)pESP->Add_y;
+			pESP->Speed_z -= (signed char)pESP->Add_z;
+			pESP->Mov_x -= pESP->Speed_x / 3;
+			pESP->Mov_y -= pESP->Speed_y / 3;
+			pESP->Mov_z -= pESP->Speed_z / 3;
+			Esp_pos_matrix();
 			ESP_TBLJ_CALL(pESP->Free1);
 		}
 	}
@@ -794,6 +817,7 @@ void Esp_18(void)
 /* Esp_19 - Water surface: kill when under the water line (DS 8001fa08) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fa08 (Esp_19) */
+/* STRICT */
 void Esp_19(void)
 {
 	ESP_WORK *pE;
@@ -816,6 +840,7 @@ void Esp_19(void)
 /* Esp_1a - Integrate Transx and Transy by Free3 / Free4 (DS 8001fa6c)  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fa6c (Esp_1a) */
+/* STRICT */
 void Esp_1a(void)
 {
 	pESP->Transx = (USHORT)(pESP->Transx + pESP->Free3);
@@ -826,6 +851,7 @@ void Esp_1a(void)
 /* Esp_1b - Switch to sprite set 0x3a/0x1c with random frame (DS 8001fa9c) */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fa9c (Esp_1b) */
+/* STRICT */
 void Esp_1b(void)
 {
 	VECTOR tvec;
@@ -856,6 +882,7 @@ void Esp_1b(void)
 /* Esp_1c - Ground / water / fall checks, then dispatch (DS 8001fbd0)   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fbd0 (Esp_1c) */
+/* STRICT */
 void Esp_1c(void)
 {
 	VECTOR tvec;
@@ -895,6 +922,7 @@ void Esp_1c(void)
 /*          (DS 8001fd5c)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fd5c (Esp_1d) */
+/* STRICT */
 void Esp_1d(void)
 {
 	VECTOR tvec;
@@ -926,6 +954,7 @@ void Esp_1d(void)
 /* Esp_1e - Step Esp_02, then pick a random life (DS 8001fecc)          */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001fecc (Esp_1e) */
+/* STRICT */
 void Esp_1e(void)
 {
 	Esp_02();
@@ -943,6 +972,7 @@ void Esp_1e(void)
 /*          (DS 8001ff98)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001ff98 (Esp_1f) */
+/* STRICT */
 void Esp_1f(void)
 {
 	UCHAR bRet;
@@ -974,6 +1004,7 @@ void Esp_1f(void)
 /*          (DS 800200b0)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800200b0 (Esp_20) */
+/* STRICT */
 void Esp_20(void)
 {
 	VECTOR tvec;
@@ -990,8 +1021,8 @@ void Esp_20(void)
 		if (pl->Id < 0x10) {
 			if ((pESP->Type & 8) != 0) {
 				G.Player.Damage_cnt |= 0x80;
-				G.Pl_poison_timer = 0x1518;
-				G.Pl_poison_down = 0x1e;
+				G.Player.Poison_timer = 0x1518;
+				G.Player.Poison_down = 0x1e;
 			}
 			Pad_vib_set0(8, 0);
 			Pad_vib_fade_set(0xe, 0xb4, 0x3c, 0);
@@ -1018,6 +1049,7 @@ void Esp_20(void)
 /*          (DS 80020298)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020298 (Esp_21) */
+/* STRICT */
 void Esp_21(void)
 {
 	SSEQUENCE *pAnm;
@@ -1042,6 +1074,7 @@ void Esp_21(void)
 /* Esp_22 - Wait for Free3 to arm, then launch random velocity (DS 80020364) */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020364 (Esp_22) */
+/* STRICT */
 void Esp_22(void)
 {
 	LONG spd;
@@ -1066,10 +1099,10 @@ void Esp_22(void)
 /* Esp_23 - Kill: clear routine and flag (DS 800204f8)                  */
 /* ------------------------------------------------------------------ */
 /* DS 0x800204f8 (Esp_23) */
+/* STRICT */
 void Esp_23(void)
 {
-	pESP->Routine0 = 0;
-	pESP->Be_flg = 0;
+	pESP->Be_flg = pESP->Routine0 = 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1077,6 +1110,7 @@ void Esp_23(void)
 /*          (DS 80020510)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020510 (Esp_24) */
+/* STRICT */
 void Esp_24(void)
 {
 	LONG spd;
@@ -1097,6 +1131,7 @@ void Esp_24(void)
 /*          (DS 80020660)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020660 (Esp_25) */
+/* STRICT */
 void Esp_25(void)
 {
 	SSEQUENCE *pAnm;		/* register pointer local, as in the beta record (v1 in DS) */
@@ -1128,15 +1163,14 @@ void Esp_25(void)
 /* DS 0x800206e0 (Esp_26) */
 void Esp_26(void)
 {
-	pESP->Add_x = 0;
-	pESP->Speed_x = 0;
-	pESP->Free1 = 0;
+	pESP->Free1 = (pESP->Speed_x = (pESP->Add_x = 0));
 }
 
 /* ------------------------------------------------------------------ */
 /* Esp_27 - Spawn sub-effect with identity matrix (DS 800206fc)         */
 /* ------------------------------------------------------------------ */
 /* DS 0x800206fc (Esp_27) */
+/* STRICT */
 void Esp_27(void)
 {
 	pESP->Routine0 = 0x54;
@@ -1151,6 +1185,7 @@ void Esp_27(void)
 const ATTACK_WORK Esp_aw_28 = { -600, 0, 300, 150 };
 
 /* DS 0x80020758 (Esp_28) */
+/* STRICT */
 void Esp_28(void)
 {
 	VECTOR tvec;
@@ -1169,6 +1204,7 @@ void Esp_28(void)
 /* Esp_29 - Spawn three sub-effects at random angles (DS 800207e4)      */
 /* ------------------------------------------------------------------ */
 /* DS 0x800207e4 (Esp_29) */
+/* STRICT */
 void Esp_29(void)
 {
 	/* DS shifts the Rnd() return register straight into the halfword angle (sll v0,v0,20 /
@@ -1186,6 +1222,7 @@ void Esp_29(void)
 /* Esp_2a - Spawn two more sub-effects (DS 800208b8)                    */
 /* ------------------------------------------------------------------ */
 /* DS 0x800208b8 (Esp_2a) */
+/* STRICT */
 void Esp_2a(void)
 {
 	/* DS shifts the Rnd() return register straight into the halfword angle (sll v0,v0,20 /
@@ -1202,6 +1239,7 @@ void Esp_2a(void)
 /* Esp_2b - Reset to sequence 0x1e, Pos_y from ground; mask flg (DS 80020950) */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020950 (Esp_2b) */
+/* STRICT */
 void Esp_2b(void)
 {
 	/* The mockup declares one local, SSEQUENCE *pAnm, for the current animation step. Pos_y is
@@ -1226,6 +1264,7 @@ void Esp_2b(void)
 /* Esp_2c - Bounce: scale speeds, random Speed_z, play sound (DS 800209cc) */
 /* ------------------------------------------------------------------ */
 /* DS 0x800209cc (Esp_2c) */
+/* STRICT */
 void Esp_2c(void)
 {
 	VECTOR vec;
@@ -1247,6 +1286,7 @@ void Esp_2c(void)
 /*          (DS 80020abc)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020abc (Esp_2d) */
+/* STRICT */
 void Esp_2d(void)
 {
 	VECTOR vec;
@@ -1269,6 +1309,7 @@ void Esp_2d(void)
 /*          (DS 80020b60)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80020b60 (Esp_2e) */
+/* STRICT */
 void Esp_2e(void)
 {
 	ESP_WORK *pEsp;
@@ -1298,17 +1339,20 @@ const ATTACK_WORK Esp_aw_2f[2] = {
 };
 
 /* DS 0x80020c3c (Esp_2f) */
+/* STRICT */
 void Esp_2f(void)
 {
 	VECTOR tvec;
+	LONG type_raw;
+	ESP_WORK *pEsp;
 	ULONG type_off;
 	ULONG call_base;
 	ATTACK_WORK_PAIR Aw;	/* DS copies the whole 16-byte table to the stack at entry */
-	MATRIX *id_mtx = (MATRIX *)&GsIDMATRIX;	/* held in a saved register across the calls */
 
 	Aw = *(ATTACK_WORK_PAIR *)Esp_aw_2f;
 	switch (pESP->Free3) {
 	case 0:
+		type_raw = (LONG)(pESP->Type - 0x0c) * 0xa00;
 		tvec.vx = pESP->Pos_x;
 		tvec.vy = pESP->Pos_y;
 		tvec.vz = pESP->Pos_z;
@@ -1323,14 +1367,14 @@ void Esp_2f(void)
 		} else {
 			Snd_se_stad(0x1140001, &tvec);
 		}
-		type_off = (ULONG)((LONG)(pESP->Type - 0x0c) * 0xa00) & 0xffff;
 		if (pESP->Free2 == 0xff) {
 			pESP->Pos_y += -0x1d6;
 		}
+		type_off = (ULONG)type_raw & 0xffff;
 		call_base = type_off + 0x1700;
-		Esp_call3(call_base | 0x31f0000, 0, id_mtx, (SVECTOR *)&pESP->Pos_x);
-		Esp_call3((type_off + 0x1f00) | 0x40c0000, 0, id_mtx, (SVECTOR *)&pESP->Pos_x);
-		Esp_call3(call_base | 0x41d0000, 0, id_mtx, (SVECTOR *)&pESP->Pos_x);
+		Esp_call3(call_base | 0x31f0000, 0, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+		Esp_call3((type_off + 0x1f00) | 0x40c0000, 0, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+		Esp_call3(call_base | 0x41d0000, 0, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 		pESP->Free3 = 1;
 		break;
 	case 1:
@@ -1346,10 +1390,11 @@ void Esp_2f(void)
 		if (pESP->Free2 == 0xff) {
 			pESP->Pos_y += -600;
 		}
-		Esp_call3(0x4152700, 0, id_mtx, (SVECTOR *)&pESP->Pos_x);
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
+		Esp_call3(0x4152700, 0, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+		pEsp = pESP;
+		pEsp->Routine1 = 0;
+		pEsp->Routine0 = 0;
+		pEsp->Be_flg = 0;
 		break;
 	}
 }
@@ -1366,83 +1411,83 @@ const ATTACK_WORK Esp_aw_30[2] = {
 };
 
 /* DS 0x80020f3c (Esp_30) */
+/* STRICT */
 void Esp_30(void)
 {
-	LONG saved[3];
+	VECTOR tvec;
 	ATTACK_WORK_PAIR Aw;   /* DS copies the whole 16-byte table to the stack at entry; Pos_em_at_ck takes element 0 or 1 */
-	ULONG Arg0;   /* first spawn argument, formed before the second Rnd call as in DS */
+	ESP_WORK *pEsp;	/* DS reads pESP once at entry for the Free3 test, the first group of stores and the Free3 == 1 stores; every other access re-reads it */
 
 	Aw = *(ATTACK_WORK_PAIR *)Esp_aw_30;
-	switch (pESP->Free3) {
+	pEsp = pESP;
+	switch (pEsp->Free3) {
 	case 0:
-		saved[0] = pESP->t[0];
-		saved[1] = pESP->t[1];
-		saved[2] = pESP->t[2];
-		pESP->Be_flg = 0x8000;
-		pESP->Routine0 = 0;
-		pESP->t[0] = pESP->Pos_x;
-		pESP->t[1] = pESP->Pos_y;
-		pESP->t[2] = pESP->Pos_z;
-		pESP->Free3 = 1;
-		pESP->Routine1 = 0x30;
+		/* the saved copy of t[] in tvec is restored at the end */
+		tvec.vx = pEsp->t[0];
+		tvec.vy = pEsp->t[1];
+		tvec.vz = pEsp->t[2];
+		pEsp->t[0] = pEsp->Pos_x;
+		pEsp->t[1] = pEsp->Pos_y;
+		pEsp->t[2] = pEsp->Pos_z;
+		pEsp->Free3 = 1;
+		pEsp->Be_flg = 0x8000;
+		pEsp->Routine0 = 0;
+		pESP->Routine1 = 0x30;	/* re-read of pESP as in DS */
 		Snd_se_stad(0x1120001, (VECTOR *)pESP->t);
 		if ((pESP->Be_flg & 0x80) == 0) {
 			Pos_em_at_ck((VECTOR *)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x2000a);
-			saved[1] += 1800;
+			tvec.vy += 1800;
 			Pos_em_at_ck((VECTOR *)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x2000a);
-			saved[1] += 1800;
+			tvec.vy += 1800;
 			Esp_call3(0x40c2800, 0, (MATRIX *)pESP->m, NULL);
 			Esp_call3(0x41d2700, 0, (MATRIX *)pESP->m, NULL);
 
 			{
 				UCHAR ret;
 
-				Arg0 = (((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000;
-				ret = Esp_call3(Arg0, (SHORT)(pESP->DirY + Rnd_s32() % 40), (MATRIX *)pESP->m, NULL);
+				ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 40), (MATRIX *)pESP->m, NULL);
 				if (ret < 0xff) {
 					Esp[ret].Speed_x += (SHORT)(Rnd_s32() % 25);
-					Esp[ret].Padd2 = 1;
 					Esp[ret].Add_y += (CHAR)(Rnd_s32() % 8);
+					Esp[ret].Padd2 = 1;
 				}
 			}
 			{
 				UCHAR ret;
 
-				Arg0 = (((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000;
-				ret = Esp_call3(Arg0, (SHORT)(pESP->DirY + Rnd_s32() % 80 + 400), (MATRIX *)pESP->m, NULL);
+				ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 80 + 400), (MATRIX *)pESP->m, NULL);
 				if (ret < 0xff) {
 					Esp[ret].Speed_x += (SHORT)(Rnd_s32() % 25);
-					Esp[ret].Padd2 = 1;
 					Esp[ret].Add_y += (CHAR)(Rnd_s32() % 8);
+					Esp[ret].Padd2 = 1;
 				}
 			}
 			{
 				UCHAR ret;
 
-				Arg0 = (((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000;
-				ret = Esp_call3(Arg0, (SHORT)(pESP->DirY + Rnd_s32() % 80 - 400), (MATRIX *)pESP->m, NULL);
+				ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1c00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 80 - 400), (MATRIX *)pESP->m, NULL);
 				if (ret < 0xff) {
 					Esp[ret].Speed_x += (SHORT)(Rnd_s32() % 25);
-					Esp[ret].Padd2 = 1;
 					Esp[ret].Add_y += (CHAR)(Rnd_s32() % 8);
+					Esp[ret].Padd2 = 1;
 				}
 			}
 		} else {
 			Pos_em_at_ck((VECTOR *)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x2000a);
-			saved[1] -= 1800;
+			tvec.vy -= 1800;
 			Pos_em_at_ck((VECTOR *)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x2000a);
-			saved[1] += 1800;
+			tvec.vy += 1800;
 			Esp_call3(0x40c2800, 0, (MATRIX *)pESP->m, NULL);
 			Esp_call3(0x41d2700, 0, (MATRIX *)pESP->m, NULL);
 		}
-		pESP->t[0] = saved[0];
-		pESP->t[1] = saved[1];
-		pESP->t[2] = saved[2];
+		pESP->t[0] = tvec.vx;
+		pESP->t[1] = tvec.vy;
+		pESP->t[2] = tvec.vz;
 		break;
 	case 1:
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
+		pEsp->Routine1 = 0;
+		pEsp->Routine0 = 0;
+		pEsp->Be_flg = 0;
 		break;
 	}
 }
@@ -1456,8 +1501,6 @@ void Esp_31(void)
 {
 	VECTOR tvec;
 	ATTACK_WORK_PAIR Aw;	/* DS copies the whole 16-byte table to the stack at entry, as in Esp_30 */
-	ATTACK_WORK *pAw;
-	ULONG bit;
 
 	Aw = *(ATTACK_WORK_PAIR *)Esp_aw_30;
 	tvec.vx = pESP->Pos_x;
@@ -1470,62 +1513,53 @@ void Esp_31(void)
 		pESP->Routine0 = 0;
 		pESP->Routine1 = 0x31;
 		Snd_se_stad(0x1130001, &tvec);
-		pAw = ((pESP->Be_flg & 0x80) == 0) ? &Aw.Tbl[0] : &Aw.Tbl[1];
-		Pos_em_at_ck(&tvec, pESP->DirY, pAw, 0x1002000b);
-		tvec.vy += 0x708;
-		Pos_em_at_ck(&tvec, pESP->DirY, pAw, 0x1002000b);
-		if (pESP->Free2 == 0xff) {
-			pESP->Speed_y = 0xf0;
-			pESP->Pos_y += -0x1d6;
-			pESP->Add_x = 0;
-			pESP->Speed_x = 0;
+		if (!(pESP->Be_flg & 0x80)) {
+			Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x1002000b);
+			tvec.vy += 1800;
+			Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x1002000b);
 		} else {
-			pESP->Add_x = (CHAR)0xe9;
-			pESP->Speed_x = 0;
-			pESP->Speed_y = 0xf0;
+			Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x1002000b);
+			tvec.vy += 1800;
+			Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x1002000b);
 		}
-		pESP->Add_y = 0;
+		if (pESP->Free2 == 0xff) {
+			pESP->Pos_y -= 470;
+			pESP->Speed_x = 0;
+			pESP->Speed_y = 240;
+			pESP->Add_x = 0;
+			pESP->Add_y = 0;
+		} else {
+			pESP->Speed_x = 0;
+			pESP->Speed_y = 240;
+			pESP->Add_x = -23;
+			pESP->Add_y = 0;
+		}
 		Esp_call3(0x30f2000, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 		Esp_call3(0x40c2000, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
-		bit = 0x41d1800;
+		Esp_call3(0x41d1800, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 		break;
 	case 1:
 		pESP->Free3 = 2;
-		if (pESP->Free2 == 0xff) {
-			pESP->Pos_y += -600;
-		}
+		if (pESP->Free2 == 0xff) pESP->Pos_y -= 600;
 		Esp_call3(0x31f2000, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
-		if (pESP->Free2 == 0xff) {
-			pESP->Pos_y += -0x1d6;
-		}
-		return;
+		if (pESP->Free2 == 0xff) pESP->Pos_y -= 470;
+		break;
 	case 2:
 		pESP->Free3 = 3;
-		if (pESP->Free2 == 0xff) {
-			pESP->Pos_y += -600;
-		}
-		bit = 0x3142000;
+		if (pESP->Free2 == 0xff) pESP->Pos_y -= 600;
+		Esp_call3(0x3142000, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 		break;
 	case 3:
 		pESP->Free3 = 4;
-		if (pESP->Free2 == 0xff) {
-			pESP->Pos_y += -600;
-		}
-		bit = 0x40d2800;
+		if (pESP->Free2 == 0xff) pESP->Pos_y -= 600;
+		Esp_call3(0x40d2800, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 		break;
 	case 4:
-		if (pESP->Free2 == 0xff) {
-			pESP->Pos_y += -600;
-		}
+		if (pESP->Free2 == 0xff) pESP->Pos_y -= 600;
 		Esp_call3(0x30f2000, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
-		return;
-	default:
-		return;
+		pESP->Be_flg = (pESP->Routine0 = (pESP->Routine1 = 0));
+		break;
 	}
-	Esp_call3(bit, pESP->DirY, (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1533,6 +1567,7 @@ void Esp_31(void)
 /*          clear Free3 bit 1 (DS 80021970)                             */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021970 (Esp_32) */
+/* STRICT */
 void Esp_32(void)
 {
 	ESP_WORK *pEsp;
@@ -1550,6 +1585,7 @@ void Esp_32(void)
 /*          (DS 800219b4)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800219b4 (Esp_33) */
+/* STRICT */
 void Esp_33(void)
 {
 	VECTOR tvec;
@@ -1580,6 +1616,7 @@ void Esp_33(void)
 /*          (DS 80021a48)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021a48 (Esp_34) */
+/* STRICT */
 void Esp_34(void)
 {
 	VECTOR tvec;
@@ -1616,6 +1653,7 @@ void Esp_34(void)
 /*          contact, else dispatch by ground state (DS 80021b00)        */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021b00 (Esp_35) */
+/* STRICT */
 void Esp_35(void)
 {
 	VECTOR tvec;
@@ -1660,6 +1698,7 @@ void Esp_35(void)
 /*          (DS 80021ce4)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021ce4 (Esp_36) */
+/* STRICT */
 void Esp_36(void)
 {
 	Esp_10();
@@ -1672,15 +1711,36 @@ void Esp_36(void)
 /*          (DS 80021d24)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021d24 (Esp_37) */
+/* STRICT */
 void Esp_37(void)
 {
 	if ((signed char)pESP->Padd0 < 0x14) {
+		USHORT tx;
+		USHORT ty;
+		LONG qx;
+
+		/* DS divides the zero-extended halfword as an int (andi 0xffff, signed multiply-high with the
+		 * sign fix-up): the dividend goes through a LONG copy, otherwise the front end narrows the divide
+		 * to an unsigned halfword divide (multu). The block-scoped locals are separate local pseudos
+		 * per branch, so the pESP pointer gets the register after them as in DS. */
+		tx = pESP->Transx;
+		qx = tx;
+		pESP->Transx = (USHORT)(tx - qx / 0x14);
+		ty = pESP->Transy;
+		pESP->Transy = (USHORT)(ty + ty * 0x5a / 1000);
 		pESP->Padd0++;
-		pESP->Transx = (USHORT)(pESP->Transx - pESP->Transx / 0x14);
-		pESP->Transy = (USHORT)(pESP->Transy + pESP->Transy * 0x5a / 1000);
 	} else {
-		pESP->Transx = (USHORT)(pESP->Transx - pESP->Transx / 200);
-		pESP->Transy = (USHORT)(pESP->Transy + pESP->Transy / 100);
+		USHORT tx;
+		USHORT ty;
+		LONG qx;
+		LONG qy;
+
+		tx = pESP->Transx;
+		qx = tx;
+		pESP->Transx = (USHORT)(tx - qx / 200);
+		ty = pESP->Transy;
+		qy = ty;
+		pESP->Transy = (USHORT)(ty + qy / 100);
 	}
 }
 
@@ -1689,6 +1749,7 @@ void Esp_37(void)
 /*          dispatch (DS 80021e14)                                      */
 /* ------------------------------------------------------------------ */
 /* DS 0x80021e14 (Esp_38) */
+/* STRICT */
 void Esp_38(void)
 {
 	VECTOR tvec;
@@ -1704,8 +1765,8 @@ void Esp_38(void)
 		if (pl->Id < 0x10) {
 			if ((pESP->Type & 8) != 0) {
 				G.Player.Damage_cnt |= 0x80;
-				G.Pl_poison_timer = 0x1518;
-				G.Pl_poison_down = 0x1e;
+				G.Player.Poison_timer = 0x1518;
+				G.Player.Poison_down = 0x1e;
 			}
 			Pad_vib_set0(8, 0);
 			Pad_vib_fade_set(0xe, 0xb4, 0x3c, 0);
@@ -1743,12 +1804,13 @@ void Esp_38(void)
 /*          Esp_34, else decay (DS 80022094)                            */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022094 (Esp_39) */
+/* STRICT */
 void Esp_39(void)
 {
 	VECTOR tvec;
-	LONG water;
-	LONG ground;
 	USHORT mag;
+	register LONG ground;
+	register LONG water;
 	LONG trans_x;		/* Transx widened to int for the signed "/ 10" below */
 
 	water = Water_ck(pESP->Pos_x, pESP->Pos_z);
@@ -1772,8 +1834,8 @@ void Esp_39(void)
 		   The value is a zero-extended halfword, so the compiler drops the
 		   sign correction. A USHORT operand would make the C front end use
 		   an unsigned division (multu 0xcccccccd), which DS does not do. */
-		trans_x = pESP->Transx;
-		pESP->Transx = (USHORT)(pESP->Transx + (trans_x & 0xffff) / 10);
+		trans_x = pESP->Transx & 0xffff;
+		pESP->Transx = (USHORT)(pESP->Transx + trans_x / 10);
 		/* Signed int division: mult by 0x10624dd3 with the sra 31 sign word. */
 		pESP->Transy = (USHORT)(pESP->Transy - (pESP->Transy * 300) / 1000);
 	} else {
@@ -1792,6 +1854,7 @@ void Esp_39(void)
 /*          (DS 80022254)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022254 (Esp_3a) */
+/* STRICT */
 void Esp_3a(void)
 {
 	LONG r;
@@ -1830,6 +1893,7 @@ void Esp_3a(void)
 /* Esp_3b - Esp_02 step, Padd0 = 2, random Padd1 in 10..13 (DS 800223f8) */
 /* ------------------------------------------------------------------ */
 /* DS 0x800223f8 (Esp_3b) */
+/* STRICT */
 void Esp_3b(void)
 {
 	LONG r;
@@ -1847,6 +1911,7 @@ void Esp_3b(void)
 /* Esp_3c - Mag += 0x87 (DS 80022454)                                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022454 (Esp_3c) */
+/* STRICT */
 void Esp_3c(void)
 {
 	pESP->Mag = (USHORT)(pESP->Mag + 0x87);
@@ -1857,6 +1922,7 @@ void Esp_3c(void)
 /*          (DS 80022474)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022474 (Esp_3d) */
+/* STRICT */
 void Esp_3d(void)
 {
 	VECTOR tvec;
@@ -1885,6 +1951,7 @@ void Esp_3d(void)
 /*          (DS 8002256c)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002256c (Esp_3e) */
+/* STRICT */
 void Esp_3e(void)
 {
 	SVECTOR svec[3];	/* only [0] is used; the other two entries are unused */
@@ -1924,6 +1991,7 @@ void Esp_3e(void)
 /*          (DS 800226ac)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800226ac (Esp_3f) */
+/* STRICT */
 void Esp_3f(void)
 {
 	VECTOR tvec;
@@ -1942,6 +2010,7 @@ void Esp_3f(void)
 /*          (DS 80022728)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022728 (Esp_40) */
+/* STRICT */
 void Esp_40(void)
 {
 	ESP_WORK *p = pESP;
@@ -1963,6 +2032,7 @@ void Esp_40(void)
 /*          (DS 80022774)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022774 (Esp_41) */
+/* STRICT */
 void Esp_41(void)
 {
 	SHORT v;
@@ -1990,6 +2060,7 @@ void Esp_41(void)
 /*          and Transy (DS 800228d8)                                    */
 /* ------------------------------------------------------------------ */
 /* DS 0x800228d8 (Esp_42) */
+/* STRICT */
 void Esp_42(void)
 {
 	USHORT tx;
@@ -2016,6 +2087,7 @@ void Esp_42(void)
 /* Esp_43 - Below water line: reset routine and spawn one call (DS 800229e4) */
 /* ------------------------------------------------------------------ */
 /* DS 0x800229e4 (Esp_43) */
+/* STRICT */
 void Esp_43(void)
 {
 	LONG water;
@@ -2041,53 +2113,85 @@ void Esp_43(void)
 /*          (DS 80022abc)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022abc (Esp_44) */
+/* STRICT */
 void Esp_44(void)
 {
 	VECTOR tvec;
-	LONG water;
-	LONG ground;
-	LONG hit;
-	LONG a;
-	LONG b;
-	ULONG mag;
+	register LONG ground;	/* Oba_ck_em_at hit, Water_ck level and Sca_get_ground result: DS keeps all three in a1 */
+	SSEQUENCE *pAnm;
+	LONG py;
+	LONG rnd_a;
+	LONG rnd_b;
+	LONG rnd_c;
+	LONG rnd_d;
+	LONG dir_a;
+	LONG dir_b;
+	ULONG code_a;
+	ULONG code_b;
 
 	if (pESP->Anm_cnt == 10) {
 		pESP->Anm_cnt = 6;
-		pESP->Anm_time = pESP->pAnmseq[pESP->Anm_cnt].Time;
+		pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+		pESP->Anm_time = pAnm->Time;
 	}
-	hit = Oba_ck_em_at((SVECTOR *)&pESP->Pos_x, 0x96, 1 << ((-((LONG)pESP->Pos_y / 0x708)) & 0x1f));
-	if (hit != 0) {
-		if (hit == 2) {
+	/* DS divides by -0x708 (sign - quotient, sllv takes the count modulo 32). Pos_y goes through a
+	 * LONG so the divide is done in int; a (LONG)SHORT operand with a halfword constant is narrowed
+	 * to a halfword divide by the front end. */
+	py = pESP->Pos_y;
+	ground = Oba_ck_em_at((SVECTOR *)&pESP->Pos_x, 0x96, 1 << (py / -0x708));
+	if (ground != 0) {
+		if (ground == 2) {
 			Pad_vib_fade_set(4, 0x78, 0x14, 0);
 		}
 		pESP->Anm_cnt = 0xb;
-		pESP->Anm_time = pESP->pAnmseq[pESP->Anm_cnt].Time;
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Transy = 0x1000;
-		pESP->Speed_y = 0;
-		pESP->Add_y = 0;
+		pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+		pESP->Anm_time = pAnm->Time;
+		/* DS reloads pESP once for the Routine1, Routine0 and Transy stores and once for the Speed_y and Add_y stores. The
+		 * pointers are block-scoped (local pseudos, allocated before the global ones) so their registers come out as in DS. */
+		{
+			ESP_WORK *pEsp = pESP;
+			ESP_WORK *pEsp2;
 
-		a = Rnd();
-		mag = pESP->Mag;
-		b = Rnd();
-		Esp_call3((mag + (a % 8) * 0x80) | 0x1a000000, (SHORT)(pESP->DirY - ((b % 10) * 12 - 624)), (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+			pEsp->Routine1 = 0;
+			pEsp->Routine0 = 0;
+			pEsp->Transy = 0x1000;
+			pEsp2 = pESP;
+			pEsp2->Speed_y = 0;
+			pEsp2->Add_y = 0;
+		}
 
-		a = Rnd();
-		mag = pESP->Mag;
-		b = Rnd();
-		Esp_call3((mag + (a % 8) * 0x80) | 0x1a000000, (SHORT)(pESP->DirY + (b % 10) * 12 + 0xd90), (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+		/* Two sparks. DS calls Rnd() without the andi 0xff after the jal (signed % 8 and % 10 sequences, Rnd_s32), builds each
+		 * code word in registers before the second Rnd() call and keeps the direction offset in its own temporary
+		 * (the constant stays inside the subtrahend: DirY - (r % 10 * 12 - 624)). One variable set per call. */
+		rnd_a = Rnd_s32();
+		code_a = (pESP->Mag + (rnd_a % 8) * 0x80) | 0x1a000000;
+		rnd_b = Rnd_s32();
+		dir_a = (rnd_b % 10) * 12 - 624;
+		Esp_call3(code_a, (SHORT)(pESP->DirY - dir_a), (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
+
+		rnd_c = Rnd_s32();
+		code_b = (pESP->Mag + (rnd_c % 8) * 0x80) | 0x1a000000;
+		rnd_d = Rnd_s32();
+		dir_b = (rnd_d % 10) * 12 + 0xd90;
+		Esp_call3(code_b, (SHORT)(pESP->DirY + dir_b), (MATRIX *)&GsIDMATRIX, (SVECTOR *)&pESP->Pos_x);
 	} else {
 		pESP->Transy = (USHORT)(pESP->Transy + 0x78);
-		water = Water_ck(pESP->Pos_x, pESP->Pos_z);
-		if (water != 0 && water < pESP->Pos_y) {
+		ground = Water_ck(pESP->Pos_x, pESP->Pos_z);
+		if (ground != 0 && ground < pESP->Pos_y) {
 			pESP->Anm_cnt = 0xb;
-			pESP->Anm_time = pESP->pAnmseq[pESP->Anm_cnt].Time;
-			pESP->Routine1 = 0;
-			pESP->Routine0 = 0;
-			pESP->Transy = 0x1000;
-			pESP->Speed_y = 0;
-			pESP->Add_y = 0;
+			pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+			pESP->Anm_time = pAnm->Time;
+			{
+				ESP_WORK *pEsp = pESP;
+				ESP_WORK *pEsp2;
+
+				pEsp->Routine1 = 0;
+				pEsp->Routine0 = 0;
+				pEsp->Transy = 0x1000;
+				pEsp2 = pESP;
+				pEsp2->Speed_y = 0;
+				pEsp2->Add_y = 0;
+			}
 		}
 		tvec.vx = pESP->Pos_x;
 		tvec.vy = pESP->Pos_y;
@@ -2095,11 +2199,18 @@ void Esp_44(void)
 		ground = Sca_get_ground(&tvec, 2, 0x2000, 1);
 		if (ground < pESP->Pos_y) {
 			pESP->Anm_cnt = 8;
-			pESP->Anm_time = pESP->pAnmseq[pESP->Anm_cnt].Time;
-			pESP->Routine1 = 0;
-			pESP->Routine0 = 0;
-			pESP->Add_y = 0;
-			pESP->Speed_y = 0;
+			pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+			pESP->Anm_time = pAnm->Time;
+			{
+				ESP_WORK *pEsp = pESP;
+				ESP_WORK *pEsp2;
+
+				pEsp->Routine1 = 0;
+				pEsp->Routine0 = 0;
+				pEsp2 = pESP;
+				pEsp2->Add_y = 0;
+				pEsp2->Speed_y = 0;
+			}
 			pESP->Pos_y = (SHORT)ground;
 		}
 	}
@@ -2110,10 +2221,15 @@ void Esp_44(void)
 /*          (DS 80022ebc)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80022ebc (Esp_45) */
+/* STRICT */
 void Esp_45(void)
 {
-	LONG tp;
-	LONG r;
+	UCHAR tp;
+	ULONG code1;
+	ULONG code2;
+	ULONG code3;
+	SHORT dir;
+	ESP_WORK *self;
 
 	tp = pESP->Type & 0xf8;
 	if (pESP->Free0 != 0) {
@@ -2128,20 +2244,24 @@ void Esp_45(void)
 	if (pESP->Free1 != 0) {
 		/* Three sparks (three calls in DS). Each spark draws its type random first,
 		   then its direction random. */
-		r = Rnd_s32();
-		Esp_call3(((r % 3 + tp) << 16) | pESP->Mag | 0x26000000, (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-		r = Rnd_s32();
-		Esp_call3(((r % 3 + tp) << 16) | pESP->Mag | 0x26000000, (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-		r = Rnd_s32();
-		Esp_call3(((r % 3 + tp) << 16) | pESP->Mag | 0x26000000, (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		code1 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+		dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
+		Esp_call3(code1, dir, pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		code2 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+		dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
+		Esp_call3(code2, dir, pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		code3 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+		dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
+		Esp_call3(code3, dir, pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		if (pESP->Free1 < 0x41) {
 			pESP->Mag = (USHORT)((pESP->Mag * 0x3bb) / 1000);
 		}
 		pESP->Free1--;
 	} else {
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
+		self = pESP;
+		self->Routine1 = 0;
+		self->Routine0 = 0;
+		self->Be_flg = 0;
 	}
 }
 
@@ -2155,6 +2275,7 @@ void Esp_45(void)
 const ATTACK_WORK Esp_aw_46 = { -1400, 0, 400, 200 };
 
 /* DS 0x80023204 (Esp_46) */
+/* STRICT */
 void Esp_46(void)
 {
 	VECTOR tvec;
@@ -2236,6 +2357,7 @@ void Esp_46(void)
 /*          then sets self to Routine0 0x55 (DS 80023554)               */
 /* ------------------------------------------------------------------ */
 /* DS 0x80023554 (Esp_47) */
+/* STRICT */
 void Esp_47(void)
 {
 	ESP_WORK *pSelf;
@@ -2311,6 +2433,7 @@ void Esp_47(void)
 /*          (DS 8002373c)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002373c (Esp_48) */
+/* STRICT */
 void Esp_48(void)
 {
 	SSEQUENCE *pAnm;
@@ -2330,6 +2453,7 @@ void Esp_48(void)
 /*          and clear Routine0 (DS 8002387c)                            */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002387c (Esp_49) */
+/* STRICT */
 void Esp_49(void)
 {
 	if (pESP->Anm_cnt == pESP->Free0) {
@@ -2345,19 +2469,24 @@ void Esp_49(void)
 /*          then clear routine (DS 800238e4)                            */
 /* ------------------------------------------------------------------ */
 /* DS 0x800238e4 (Esp_4a) */
+/* STRICT */
 void Esp_4a(void)
 {
 	UCHAR type;
 	LONG n;
+	LONG dir;
+	ULONG code;
 	ESP_WORK *pEsp;
 
 	type = pESP->Type;
 	n = 10;
 	do {
 		n--;
-		Esp_call3((((ULONG)type & 0xf8) << 16) | pESP->Mag | 0x1a000000, (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-		pEsp = pESP;
+		dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
+		code = pESP->Mag | 0x1a000000;
+		Esp_call3((((ULONG)type & 0xf8) << 16) | code, dir, (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 	} while (n != 0);
+	pEsp = pESP;
 	pEsp->Routine1 = 0;
 	pEsp->Routine0 = 0;
 	pEsp->Be_flg = 0;
@@ -2368,46 +2497,34 @@ void Esp_4a(void)
 /*          Free4 countdown (DS 800239c4)                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800239c4 (Esp_4b) */
+/* CODEGEN: same operations as DS; in the slot set-up block the pointer and the loaded value sit in v0/v1 (DS: a0/v0). */
 void Esp_4b(void)
 {
-	ULONG flg;
-	UCHAR ret;
-	ESP_WORK *self;
-	ESP_WORK *pNew;
+	register UCHAR ret;
+	register ESP_WORK *pNew;
 
-	flg = Flg_ck(G.SaveData.Common_flg, 0x76);
-	/* DS tests the flag with beq (flag clear jumps to the later block), so the flag-set
-	 * block comes first; its Free4 >= 0x5b reset block precedes the decay block. */
-	if (flg != 0) {
-		pESP->Free4++;
-		if (pESP->Free4 >= 0x5b) {
-			/* DS keeps pESP in one register for the three stores. */
-			self = pESP;
-			self->Routine1 = 0;
-			self->Routine0 = 0;
-			self->Be_flg = 0;
-		} else {
-			if (pESP->Free3 % 5 == 0) {
-				/* Transx decays to 80%. The product is int (USHORT promoted):
-				 * retail divides with a signed mult / sra 5, the sign fix-up
-				 * folded away because Transx * 0x50 is never negative. */
-				pESP->Transx = (USHORT)((pESP->Transx * 0x50) / 100);
-				ret = Esp_call3((((ULONG)pESP->Id) << 24) | 0x10000 | pESP->Mag, pESP->DirY, (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-				if (ret < 0xff) {
-					/* DS forms &Esp[ret] once, then reloads pESP for the Transx copy. */
-					pNew = &Esp[ret];
-					pNew->Be_flg = 0xb803;
-					pNew->Transx = pESP->Transx;
-				}
+	if (Flg_ck(G.SaveData.Common_flg, 0x76)) {
+		if (++pESP->Free4 >= 0x5b) {
+			pESP->Be_flg = (pESP->Routine0 = (pESP->Routine1 = 0));
+		} else if (!(pESP->Free3 % 5)) {
+			/* Transx decays to 80%. The product is int (USHORT promoted); retail divides with a signed
+			 * mult and sra 5. */
+			pESP->Transx = (pESP->Transx * 80) / 100;
+			/* Esp_call3 returns the slot index in its low byte. The value is held in the pointer variable
+			 * and masked at both uses; a slot pointer replaces it only when the index is below 0xff. */
+			pNew = (ESP_WORK *)Esp_call3((pESP->Id << 24) | 0x10000 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+			if (((ULONG)pNew & 0xff) < 0xff) {
+				pNew = &Esp[(ULONG)pNew & 0xff];
+				pNew->Be_flg = 0xb803;
+				pNew->Transx = pESP->Transx;
 			}
 		}
 	} else {
 		pESP->Be_flg = 0x8000;
-		if (pESP->Free3 % 5 == 0) {
-			ret = Esp_call3((((ULONG)pESP->Id) << 24) | 0x10000 | pESP->Mag, pESP->DirY, (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-			if (ret < 0xff) {
+		if (!(pESP->Free3 % 5)) {
+			ret = Esp_call3((pESP->Id << 24) | 0x10000 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+			if (ret < 0xff)
 				Esp[ret].Be_flg = 0xb803;
-			}
 		}
 	}
 	pESP->Free3++;
@@ -2418,6 +2535,7 @@ void Esp_4b(void)
 /*          spawn call (DS 80023b94)                                    */
 /* ------------------------------------------------------------------ */
 /* DS 0x80023b94 (Esp_4c) */
+/* STRICT */
 void Esp_4c(void)
 {
 	VECTOR tvec;
@@ -2429,8 +2547,8 @@ void Esp_4c(void)
 	pl = (ENEMY_WORK *)Pos_pl_at_ck(&tvec, 300, 5);
 	if (pl != 0) {
 		if (pl->Id < 0x10) {
-			G.Pl_poison_timer = 0x1518;
-			G.Pl_poison_down = 0x1e;
+			G.Player.Poison_timer = 0x1518;
+			G.Player.Poison_down = 0x1e;
 			Pad_vib_set0(8, 0);
 			Pad_vib_fade_set(0xe, 0xb4, 0x3c, 0);
 		} else {
@@ -2445,58 +2563,81 @@ void Esp_4c(void)
 /*          angles; Pos-side vy steps by Mag/15 (DS 80023c70)            */
 /* ------------------------------------------------------------------ */
 /* DS 0x80023c70 (Esp_4d) */
+/* STRICT */
 void Esp_4d(void)
 {
-	SVECTOR svec[3];	/* only [0] is used; the other two entries are unused */
-	ULONG tbits;
-	ULONG code;
-	LONG a;
+	SVECTOR svec;
+	UCHAR type;
+	ULONG code1;
+	ULONG code2;
+	ULONG code3;
+	ULONG code4;
+	ULONG code5;
+	ULONG code6;
+	LONG a1;
+	LONG a2;
+	LONG a3;
+	LONG a4;
+	LONG a5;
+	LONG a6;
 	SHORT dir;
 	USHORT mag;
+	LONG m15;
+	LONG step;
+	ESP_WORK *self;
 
-	svec[0].vx = pESP->Hot_x;
-	svec[0].vy = pESP->Hot_y;
-	svec[0].vz = pESP->Hot_z;
-	tbits = ((ULONG)pESP->Type & 0xf8) << 16;
+	type = (ULONG)pESP->Type & 0xf8;
+	svec.vx = pESP->Hot_x;
+	svec.vy = pESP->Hot_y;
+	svec.vz = pESP->Hot_z;
 
-	a = Rnd_s32();
+	a1 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)(mag * 0x3c) / 100 + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY - ((Rnd_s32() % 10) * 12 - 624));
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
-	a = Rnd_s32();
+	code1 = 0x1a000000 | (type << 16) | (ULONG)((LONG)(mag * 0x3c) / 100 + (a1 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 - 624;
+	dir = (SHORT)(pESP->DirY - step);
+	Esp_call3(code1, dir, (MATRIX *)pESP->pMat, &svec);
+	a2 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)(mag * 0x3c) / 100 + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY + (Rnd_s32() % 10) * 12 + 0xd90);
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
-	svec[0].vy += (SHORT)(pESP->Mag / 15);
+	code2 = 0x1a000000 | (type << 16) | (ULONG)((LONG)(mag * 0x3c) / 100 + (a2 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 + 0xd90;
+	dir = (SHORT)(pESP->DirY + step);
+	Esp_call3(code2, dir, (MATRIX *)pESP->pMat, &svec);
+	m15 = pESP->Mag;
+	svec.vy += (SHORT)(m15 / 15);
 
-	a = Rnd_s32();
+	a3 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)(mag * 0x50) / 100 + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY - ((Rnd_s32() % 10) * 12 - 624));
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
-	a = Rnd_s32();
+	code3 = 0x1a000000 | (type << 16) | (ULONG)((LONG)(mag * 0x50) / 100 + (a3 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 - 624;
+	dir = (SHORT)(pESP->DirY - step);
+	Esp_call3(code3, dir, (MATRIX *)pESP->pMat, &svec);
+	a4 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)(mag * 0x50) / 100 + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY + (Rnd_s32() % 10) * 12 + 0xd90);
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
-	svec[0].vy += (SHORT)(pESP->Mag / 15);
+	code4 = 0x1a000000 | (type << 16) | (ULONG)((LONG)(mag * 0x50) / 100 + (a4 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 + 0xd90;
+	dir = (SHORT)(pESP->DirY + step);
+	Esp_call3(code4, dir, (MATRIX *)pESP->pMat, &svec);
+	m15 = pESP->Mag;
+	svec.vy += (SHORT)(m15 / 15);
 
-	a = Rnd_s32();
+	a5 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)mag + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY - ((Rnd_s32() % 10) * 12 - 624));
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
-	a = Rnd_s32();
+	code5 = 0x1a000000 | (type << 16) | (ULONG)((LONG)mag + (a5 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 - 624;
+	dir = (SHORT)(pESP->DirY - step);
+	Esp_call3(code5, dir, (MATRIX *)pESP->pMat, &svec);
+	a6 = Rnd_s32();
 	mag = pESP->Mag;
-	code = tbits | ((ULONG)((LONG)mag + (a % 8) * 0x80) | 0x1a000000);
-	dir = (SHORT)(pESP->DirY + (Rnd_s32() % 10) * 12 + 0xd90);
-	Esp_call3(code, dir, (MATRIX *)pESP->pMat, &svec[0]);
+	code6 = 0x1a000000 | (type << 16) | (ULONG)((LONG)mag + (a6 % 8) * 0x80);
+	step = (Rnd_s32() % 10) * 12 + 0xd90;
+	dir = (SHORT)(pESP->DirY + step);
+	Esp_call3(code6, dir, (MATRIX *)pESP->pMat, &svec);
 
-	pESP->Routine1 = 0;
-	pESP->Routine0 = 0;
-	pESP->Be_flg = 0;
+	self = pESP;
+	self->Routine1 = 0;
+	self->Routine0 = 0;
+	self->Be_flg = 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2504,6 +2645,7 @@ void Esp_4d(void)
 /*          (DS 800241c8)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800241c8 (Esp_4e) */
+/* STRICT */
 void Esp_4e(void)
 {
 	Esp_02();
@@ -2523,7 +2665,7 @@ void Esp_4e(void)
 void Esp_4f(void)
 {
 	VECTOR tvec;
-	SVECTOR svec[3];		/* only [0] is used; the other two entries are unused */
+	SVECTOR tsvec;
 	ENEMY_WORK *pl;
 	ESP_WORK *pEsp;
 
@@ -2543,10 +2685,10 @@ void Esp_4f(void)
 				tvec.vy = pESP->Pos_y;
 				tvec.vz = pESP->Pos_z;
 				Snd_se_stad(0x31d0001, &tvec);
-				svec[0].vx = (SHORT)((SHORT)tvec.vx - (SHORT)pl->Pos_x);
-				svec[0].vy = (SHORT)((SHORT)tvec.vy - (SHORT)pl->Pos_y);
-				svec[0].vz = (SHORT)((SHORT)tvec.vz - (SHORT)pl->Pos_z);
-				Esp_call3(0x30f1000, 0, (MATRIX *)&pl->M, &svec[0]);
+				tsvec.vx = (SHORT)((SHORT)tvec.vx - (SHORT)pl->Pos_x);
+				tsvec.vy = (SHORT)((SHORT)tvec.vy - (SHORT)pl->Pos_y);
+				tsvec.vz = (SHORT)((SHORT)tvec.vz - (SHORT)pl->Pos_z);
+				Esp_call3(0x30f1000, 0, (MATRIX *)&pl->M, &tsvec);
 			}
 			pEsp = pESP;	/* DS loads pESP once for the three stores */
 			pEsp->Routine1 = 0;
@@ -2566,6 +2708,7 @@ void Esp_4f(void)
 /*          (DS 8002453c)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002453c (Esp_50) */
+/* STRICT */
 void Esp_50(void)
 {
 	VECTOR tvec;
@@ -2622,6 +2765,7 @@ void Esp_50(void)
 /*          Cdir values (DS 800246e8)                                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x800246e8 (Esp_51) */
+/* STRICT */
 void Esp_51(void)
 {
 	UCHAR ret;
@@ -2655,69 +2799,57 @@ void Esp_51(void)
 /*          spawn calls keyed on Type & 0xf8 (DS 80024818)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x80024818 (Esp_52) */
+/* STRICT */
 void Esp_52(void)
 {
 	ULONG tp;
-	ULONG tp4;
-	LONG r;
+	ESP_WORK *self;
+	ESP_WORK *pEsp0;
 
 	tp = (ULONG)pESP->Type & 0xf8;
 	switch (pESP->Free0) {
 	case 0:
-		pESP->Free0 = 1;
-		pESP->Be_flg = 0x8002;
+		pEsp0 = pESP;
+		pEsp0->Free0 = 1;
+		pEsp0->Be_flg = 0x8002;
 		pESP->Free3 = pESP->Hot_y;
-		tp = (tp | 1) << 16;
-		r = Rnd_s32();
-		Esp_call3(tp | (((LONG)pESP->Mag * 0xb4) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0xb4) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 300) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp | (((LONG)pESP->Mag * 0x96) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x96) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0x122) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp | (((LONG)pESP->Mag * 0x78) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x78) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		break;
 	case 1:
 		pESP->Free0 = 2;
 		pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0x104) / 0x1000));
-		r = Rnd_s32();
-		tp = (tp | 1) << 16;
-		Esp_call3(tp | (((LONG)pESP->Mag * 0x73) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x73) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0xe6) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp | (ULONG)pESP->Mag | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (ULONG)pESP->Mag, (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		break;
 	case 2:
 		pESP->Free0 = 3;
 		pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0xbe) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(((tp | 1) << 16) | (((LONG)pESP->Mag * 0x5a) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x5a) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		break;
 	case 3:
 		pESP->Free0 = 4;
 		pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0xbe) / 0x1000));
-		r = Rnd_s32();
-		tp = (tp | 1) << 16;
-		Esp_call3(tp | (((LONG)pESP->Mag * 0x5a) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x5a) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0xe6) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp | (((LONG)pESP->Mag * 0x69) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x69) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		break;
 	case 4:
 		pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0x104) / 0x1000));
-		r = Rnd_s32();
-		tp4 = (tp + 1) * 0x10000;
-		Esp_call3(tp4 | (((LONG)pESP->Mag * 0x6e) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0x6e) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0x122) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp4 | (((LONG)pESP->Mag * 0x8c) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0x8c) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
 		pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 300) / 0x1000));
-		r = Rnd_s32();
-		Esp_call3(tp4 | (((LONG)pESP->Mag * 0xaa) / 100) | 0x1a000000, (SHORT)(pESP->DirY + (r % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-		Esp_call3(((tp + 4) << 16) | (ULONG)pESP->Mag | 0x1a000000, pESP->DirY, (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
-		pESP->Routine1 = 0;
-		pESP->Routine0 = 0;
-		pESP->Be_flg = 0;
+		Esp_call3(0x1a000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0xaa) / 100), (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400), (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		Esp_call3(0x1a000000 | (((UCHAR)tp + 4) << 16) | (ULONG)pESP->Mag, pESP->DirY, (MATRIX *)pESP->pMat, (SVECTOR *)&pESP->Hot_x);
+		self = pESP;
+		self->Routine1 = 0;
+		self->Routine0 = 0;
+		self->Be_flg = 0;
 		break;
 	}
 }
@@ -2727,6 +2859,7 @@ void Esp_52(void)
 /*          (DS 800252b8)                                               */
 /* ------------------------------------------------------------------ */
 /* DS 0x800252b8 (Esp_53) */
+/* STRICT */
 void Esp_53(void)
 {
 	ESP_WORK *self;
@@ -2746,6 +2879,7 @@ void Esp_53(void)
 /* Esp_54 - Clear routine and flag, then one spawn call (DS 80025348)   */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025348 (Esp_54) */
+/* STRICT */
 void Esp_54(void)
 {
 	ESP_WORK *self;
@@ -2762,6 +2896,7 @@ void Esp_54(void)
 /*          Free3 (DS 8002539c)                                         */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002539c (Esp_55) */
+/* STRICT */
 void Esp_55(void)
 {
 	if ((pESP->Free3 & 3) == 0) {
@@ -2775,6 +2910,7 @@ void Esp_55(void)
 /*          fire twice, 6 fires once and resets routine (DS 80025408)   */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025408 (Esp_56) */
+/* STRICT */
 void Esp_56(void)
 {
 	ESP_WORK *pEsp;
@@ -2813,36 +2949,37 @@ void Esp_57(void)
 {
 	VECTOR tvec;
 	LONG level;
-	ESP_WORK *pEsp;
-	ESP_WORK *pEsp2;
+	SSEQUENCE *pAnm;
 
 	level = Water_ck(pESP->Pos_x, pESP->Pos_z);
 	if (level != 0 && level < pESP->Pos_y) {
 		pESP->Anm_cnt = 8;
+		pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+		pESP->Anm_time = pAnm->Time;
+		pESP->Routine0 = pESP->Routine1 = 0;
+		pESP->Speed_y = pESP->Add_y = 0;
+		pESP->Pos_y = level;
 	} else {
 		tvec.vx = pESP->Pos_x;
 		tvec.vy = pESP->Pos_y;
 		tvec.vz = pESP->Pos_z;
 		level = Sca_get_ground(&tvec, 2, 0x2000, 1);
-		if (pESP->Pos_y <= level) {
-			return;
+		if (level < pESP->Pos_y) {
+			pESP->Anm_cnt = 8;
+			pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+			pESP->Anm_time = pAnm->Time;
+			pESP->Routine0 = pESP->Routine1 = 0;
+			pESP->Speed_y = pESP->Add_y = 0;
+			pESP->Pos_y = level;
 		}
-		pESP->Anm_cnt = 8;
 	}
-	pESP->Anm_time = pESP->pAnmseq[pESP->Anm_cnt].Time;
-	pEsp = pESP;
-	pEsp->Routine1 = 0;
-	pEsp->Routine0 = 0;
-	pEsp2 = pESP;
-	pEsp2->Add_y = 0;
-	pEsp2->Speed_y = 0;
-	pESP->Pos_y = (SHORT)level;
 }
 
 /* ------------------------------------------------------------------ */
 /* Esp_58 - Empty (vibration stub in retail) (DS 80025754)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025754 (Esp_58) */
+/* STRICT */
 void Esp_58(void)
 {
 }
@@ -2851,6 +2988,7 @@ void Esp_58(void)
 /* Esp_59 - Empty (vibration stub in retail) (DS 8002575c)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002575c (Esp_59) */
+/* STRICT */
 void Esp_59(void)
 {
 }
@@ -2859,6 +2997,7 @@ void Esp_59(void)
 /* Esp_5a - Empty (vibration stub in retail) (DS 80025764)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025764 (Esp_5a) */
+/* STRICT */
 void Esp_5a(void)
 {
 }
@@ -2867,6 +3006,7 @@ void Esp_5a(void)
 /* Esp_5b - Empty (vibration stub in retail) (DS 8002576c)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002576c (Esp_5b) */
+/* STRICT */
 void Esp_5b(void)
 {
 }
@@ -2875,6 +3015,7 @@ void Esp_5b(void)
 /* Esp_5c - Empty (vibration stub in retail) (DS 80025774)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025774 (Esp_5c) */
+/* STRICT */
 void Esp_5c(void)
 {
 }
@@ -2883,6 +3024,7 @@ void Esp_5c(void)
 /* Esp_5d - Empty (vibration stub in retail) (DS 8002577c)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002577c (Esp_5d) */
+/* STRICT */
 void Esp_5d(void)
 {
 }
@@ -2891,6 +3033,7 @@ void Esp_5d(void)
 /* Esp_5e - Empty (vibration stub in retail) (DS 80025784)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x80025784 (Esp_5e) */
+/* STRICT */
 void Esp_5e(void)
 {
 }
@@ -2899,6 +3042,7 @@ void Esp_5e(void)
 /* Esp_5f - Empty (vibration stub in retail) (DS 8002578c)              */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002578c (Esp_5f) */
+/* STRICT */
 void Esp_5f(void)
 {
 }

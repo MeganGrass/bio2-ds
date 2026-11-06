@@ -1,3 +1,13 @@
+/*
+ * EM25.C - Enemy 25 overlay: licker AI - floor, ceiling and wall movement
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM25.C
+ *
+ * DS lines: "DS EM2500.BIN +OFFSET VA00, EM2501.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2500.BIN loaded at 0x8010D000 and EM2501.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em25.c - reconstruction of D:\Bio2\prog\EM25.C (enemy 25: licker AI - floor,
  * ceiling and wall movement).
  * Linked into two overlays from the same source: 0x0A (at 0x801000e8) and 0x28
@@ -114,6 +124,7 @@ static void (*move_wallset_tbl[8])() = {
 	Em25_Mv_wall70
 };
 
+/* DS EM2500.BIN +0xc8 0x8010d0c8 (Em225), EM2501.BIN 0x801000c8 (Em125) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 	long ground;	/* [INFERRED] name: Water_ck + 70 surface height (retail-only branch) */
@@ -146,6 +157,7 @@ void EM_MAIN(ENEMY_WORK *pEm)
 	}
 }
 
+/* DS EM2500.BIN +0x1ec 0x8010d1ec, EM2501.BIN 0x801001ec (Em25_Init) */
 static void Em25_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -231,6 +243,8 @@ static void Em25_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x5ac 0x8010d5ac, EM2501.BIN 0x801005ac (Em25_Move) */
+/* STRICT */
 static void Em25_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -258,10 +272,14 @@ static void Em25_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x688 0x8010d688, EM2501.BIN 0x80100688 (Em25_Move_floor) */
+/* STRICT */
 static void Em25_Move_floor(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em25_floor_tbl[ pEm->Routine_1 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x6c4 0x8010d6c4, EM2501.BIN 0x801006c4 (Em25_mv_taiki) */
+/* STRICT */
 static void Em25_mv_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -285,6 +303,7 @@ static void Em25_mv_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x784 0x8010d784, EM2501.BIN 0x80100784 (Em25_mv000) */
 static void Em25_mv000(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir0;
@@ -324,6 +343,8 @@ static void Em25_mv000(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x8cc 0x8010d8cc, EM2501.BIN 0x801008cc (Em25_mv01) */
+/* STRICT */
 static void Em25_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -359,6 +380,8 @@ static void Em25_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0xa7c 0x8010da7c, EM2501.BIN 0x80100a7c (Em25_mv04) */
+/* STRICT */
 static void Em25_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -390,6 +413,8 @@ static void Em25_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0xb80 0x8010db80, EM2501.BIN 0x80100b80 (Em25_mv05) */
+/* STRICT */
 static void Em25_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -425,6 +450,7 @@ static void Em25_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0xce0 0x8010dce0, EM2501.BIN 0x80100ce0 (Em25_mv07) */
 static void Em25_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -507,6 +533,8 @@ static void Em25_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0xf88 0x8010df88, EM2501.BIN 0x80100f88 (Em25_mv08) */
+/* STRICT */
 static void Em25_mv08(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Off_sv;
@@ -541,6 +569,8 @@ static void Em25_mv08(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em_seq_sound(pEm);
 }
 
+/* DS EM2500.BIN +0x109c 0x8010e09c, EM2501.BIN 0x8010109c (Em25_mv08sp) */
+/* STRICT */
 static long Em25_mv08sp(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register unsigned long type;
@@ -580,6 +610,7 @@ static long Em25_mv08sp(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	return 0;
 }
 
+/* DS EM2500.BIN +0x1214 0x8010e214, EM2501.BIN 0x80101214 (Em25_mv09) */
 static void Em25_mv09(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	MATRIX Tm;
@@ -621,10 +652,13 @@ static void Em25_mv09(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x13ac 0x8010e3ac, EM2501.BIN 0x801013ac (Em25_Move_ceiling) */
+/* STRICT */
 static void Em25_Move_ceiling(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em25_ceiling_tbl[ pEm->Routine_1 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x13e8 0x8010e3e8, EM2501.BIN 0x801013e8 (Em25_mv001) */
 static void Em25_mv001(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir0;
@@ -667,6 +701,7 @@ static void Em25_mv001(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x1524 0x8010e524, EM2501.BIN 0x80101524 (Em25_mv011) */
 static void Em25_mv011(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register ENEMY_WORK *pOther;	/* [INFERRED] name (retail-only): EM25_FREE Retail_28 */
@@ -713,6 +748,8 @@ static void Em25_mv011(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x16f4 0x8010e6f4, EM2501.BIN 0x801016f4 (Em25_mv071) */
+/* STRICT */
 static void Em25_mv071(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Add_dir;
@@ -798,6 +835,7 @@ static void Em25_mv071(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x199c 0x8010e99c, EM2501.BIN 0x8010199c (Em25_mv0a) */
 static void Em25_mv0a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -863,6 +901,8 @@ static void Em25_mv0a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
  * is [INFERRED] from the table-index naming of its neighbours (Em25_mv0a = entry 10); the
  * original name and source line are unknown (source line not recorded). Turns toward the other enemy for
  * 60 frames while accelerating like Em25_mv01 (Em25_mv01_tbl[0][2]). */
+/* DS EM2500.BIN +0x1bc8 0x8010ebc8, EM2501.BIN 0x80101bc8 (Em25_mv0b) */
+/* STRICT */
 static void Em25_mv0b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register ENEMY_WORK *pOther;	/* [INFERRED] name: EM25_FREE Retail_28 */
@@ -885,6 +925,8 @@ static void Em25_mv0b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Add_speedXZ(pEm, EF->Flip);
 }
 
+/* DS EM2500.BIN +0x1cc8 0x8010ecc8, EM2501.BIN 0x80101cc8 (Em25_Move_walldown) */
+/* STRICT */
 static void Em25_Move_walldown(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -894,6 +936,8 @@ static void Em25_Move_walldown(ENEMY_WORK *pEm, unsigned long Kan, unsigned long
 
 }
 
+/* DS EM2500.BIN +0x1d04 0x8010ed04, EM2501.BIN 0x80101d04 (Em25_wall_init) */
+/* STRICT */
 static void Em25_wall_init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (EF->Wall_pos & 1) {
@@ -915,6 +959,7 @@ static void Em25_wall_init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	Joint_move(pEm, Kan, Seq, 0x400);
 }
 
+/* DS EM2500.BIN +0x1dbc 0x8010edbc, EM2501.BIN 0x80101dbc (Em25_Mv_wall000) */
 static void Em25_Mv_wall000(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register long dist, water;
@@ -950,6 +995,8 @@ static void Em25_Mv_wall000(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 
 }
 
+/* DS EM2500.BIN +0x1f10 0x8010ef10, EM2501.BIN 0x80101f10 (Em25_Mv_wall10) */
+/* STRICT */
 static void Em25_Mv_wall10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -974,6 +1021,8 @@ static void Em25_Mv_wall10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	}
 }
 
+/* DS EM2500.BIN +0x1ff4 0x8010eff4, EM2501.BIN 0x80101ff4 (Em25_Mv_wall200) */
+/* STRICT */
 static void Em25_Mv_wall200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -994,6 +1043,8 @@ static void Em25_Mv_wall200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 	}
 }
 
+/* DS EM2500.BIN +0x20cc 0x8010f0cc, EM2501.BIN 0x801020cc (Em25_Mv_wall30) */
+/* STRICT */
 static void Em25_Mv_wall30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1042,6 +1093,7 @@ static void Em25_Mv_wall30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	Set_foot_se(pEm);
 }
 
+/* DS EM2500.BIN +0x2268 0x8010f268, EM2501.BIN 0x80102268 (Em25_Mv_wall40) */
 static void Em25_Mv_wall40(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register unsigned short dd;
@@ -1130,6 +1182,7 @@ static void Em25_Mv_wall40(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x24f8 0x8010f4f8, EM2501.BIN 0x801024f8 (Em25_Mv_wall50) */
 static void Em25_Mv_wall50(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register ENEMY_WORK *pOther;	/* [INFERRED] name (retail-only): EM25_FREE Retail_28 */
@@ -1208,6 +1261,8 @@ static void Em25_Mv_wall50(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x27b4 0x8010f7b4, EM2501.BIN 0x801027b4 (Em25_Mv_wall60) */
+/* STRICT */
 static void Em25_Mv_wall60(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -1259,6 +1314,8 @@ static void Em25_Mv_wall60(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x2958 0x8010f958, EM2501.BIN 0x80102958 (Em25_Mv_wall70) */
+/* STRICT */
 static void Em25_Mv_wall70(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short type;
@@ -1307,6 +1364,8 @@ static void Em25_Mv_wall70(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	Em_seq_sound(pEm);
 }
 
+/* DS EM2500.BIN +0x2b10 0x8010fb10, EM2501.BIN 0x80102b10 (Get_wallshot) */
+/* STRICT */
 static short Get_wallshot(ENEMY_WORK *pEm)
 {
 	register short dir;
@@ -1318,6 +1377,8 @@ static short Get_wallshot(ENEMY_WORK *pEm)
 	return ((EF->Wall_pos << 10) + (dir - (dir >> 2))) & 0xFFF;
 }
 
+/* DS EM2500.BIN +0x2b40 0x8010fb40, EM2501.BIN 0x80102b40 (Em25_Move_wallset) */
+/* STRICT */
 static void Em25_Move_wallset(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	extern void (*move_wallset_tbl[])();	/* [INFERRED] block-scope declaration of the table used here: opens retail's record-less block */
@@ -1326,6 +1387,8 @@ static void Em25_Move_wallset(ENEMY_WORK *pEm, unsigned long Kan, unsigned long 
 
 }
 
+/* DS EM2500.BIN +0x2b7c 0x8010fb7c, EM2501.BIN 0x80102b7c (Em25_Mv_wall001) */
+/* STRICT */
 static void Em25_Mv_wall001(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em25_wall_init(pEm, Kan, Seq);
@@ -1333,6 +1396,8 @@ static void Em25_Mv_wall001(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 	pEm->Routine_1 = 2;
 	*(unsigned short *)&pEm->Routine_2 = 0;	}
 
+/* DS EM2500.BIN +0x2bb0 0x8010fbb0, EM2501.BIN 0x80102bb0 (Em25_Mv_wall201) */
+/* STRICT */
 static void Em25_Mv_wall201(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Joint_move(pEm, Kan, Seq, 0x400);

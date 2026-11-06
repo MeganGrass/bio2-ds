@@ -1,4 +1,10 @@
-/* EM3A.H - types used only by the EM3A overlay (retail layout). Shared types are in the project headers (MAIN.H, EM_SUB.H, PLAYER.H). */
+/*
+ * EM3A.H - Types used only by the EM3A overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM3A.H
+ *
+ * Shared types are in the project headers (MAIN.H, EM_SUB.H, PLAYER.H).
+ */
 #ifndef EM3A_H
 #define EM3A_H
 

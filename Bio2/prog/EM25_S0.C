@@ -1,3 +1,13 @@
+/*
+ * EM25_S0.C - Enemy 25 overlay: damage, death, scenario and helper routines
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM25_S0.C
+ *
+ * DS lines: "DS EM2500.BIN +OFFSET VA00, EM2501.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2500.BIN loaded at 0x8010D000 and EM2501.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em25_s0.c - reconstruction of D:\Bio2\prog\EM25_S0.C (enemy 25: damage, death,
  * scenario and helper routines).  Retail EM25.C #includes this file: its static
  * tables point at the static functions here and vice versa, and both files' code
@@ -136,6 +146,8 @@ static EM25_BLOOD_TBL blood_id_tbl[11] = {
 static unsigned char foot_se_tbl[4] = { 0x0, 0x8, 0x9, 0x8 };
 static unsigned char biripos_tbl[8] = { 0x0, 0x3, 0x6, 0x9, 0xB, 0x0, 0x10, 0x13 };
 
+/* DS EM2500.BIN +0x2c78 0x8010fc78, EM2501.BIN 0x80102c78 (Em25_Damage) */
+/* STRICT */
 static void Em25_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2)
@@ -146,10 +158,14 @@ static void Em25_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	Em25_dm[ pEm->Routine_1 - 1 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x2d18 0x8010fd18, EM2501.BIN 0x80102d18 (Em25_dm_nml) */
+/* STRICT */
 static void Em25_dm_nml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	dmg_nml_tbl[ EF->Place ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x2d54 0x8010fd54, EM2501.BIN 0x80102d54 (Em25_dm_nml00) */
+/* STRICT */
 static void Em25_dm_nml00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	unsigned long next;	/* [INFERRED] name: next Routine_0..3 word (retail-only) */
@@ -176,6 +192,8 @@ static void Em25_dm_nml00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2500.BIN +0x2e78 0x8010fe78, EM2501.BIN 0x80102e78 (Em25_dm_nml10) */
+/* STRICT */
 static void Em25_dm_nml10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register EM25_FREE *pFp;	/* inferred name: gcc folds it into each use (no retail SYM record) */
@@ -192,6 +210,8 @@ static void Em25_dm_nml10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Em25_dm_nml00(pEm, Kan, Seq);
 	}	}
 
+/* DS EM2500.BIN +0x2f2c 0x8010ff2c, EM2501.BIN 0x80102f2c (Em25_dm_nml20) */
+/* STRICT */
 static void Em25_dm_nml20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register EM25_FREE *pFp;	/* inferred name: gcc folds it into each use (no retail SYM record) */
@@ -211,10 +231,14 @@ static void Em25_dm_nml20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x2fdc 0x8010ffdc, EM2501.BIN 0x80102fdc (Em25_dm_ftl) */
+/* STRICT */
 static void Em25_dm_ftl(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	dmg_ftl_tbl[ EF->Place ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x3018 0x80110018, EM2501.BIN 0x80103018 (Em25_dm_ftl00) */
+/* STRICT */
 static void Em25_dm_ftl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -236,6 +260,8 @@ static void Em25_dm_ftl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x30d4 0x801100d4, EM2501.BIN 0x801030d4 (Em25_dm_ftl10) */
+/* STRICT */
 static void Em25_dm_ftl10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -253,6 +279,8 @@ static void Em25_dm_ftl10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x31b0 0x801101b0, EM2501.BIN 0x801031b0 (Em25_dm_ftl110) */
+/* STRICT */
 static void Em25_dm_ftl110(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -275,6 +303,8 @@ static void Em25_dm_ftl110(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	Em25_Set_child(pEm, 0x2004, (Rnd() & 1) + 1);
 }
 
+/* DS EM2500.BIN +0x3248 0x80110248, EM2501.BIN 0x80103248 (Em25_dm_ftl111) */
+/* STRICT */
 static void Em25_dm_ftl111(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Add_speedXYZ(pEm, 0, pEm->Timer0);
@@ -299,6 +329,8 @@ static void Em25_dm_ftl111(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x333c 0x8011033c, EM2501.BIN 0x8010333c (Em25_dm_ftl112) */
+/* STRICT */
 static void Em25_dm_ftl112(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -311,6 +343,8 @@ static void Em25_dm_ftl112(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	}
 }
 
+/* DS EM2500.BIN +0x3398 0x80110398, EM2501.BIN 0x80103398 (Em25_dm_ftl12) */
+/* STRICT */
 static void Em25_dm_ftl12(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -319,6 +353,8 @@ static void Em25_dm_ftl12(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_dm_ftl00(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x340c 0x8011040c, EM2501.BIN 0x8010340c (Em25_dm_ftl20) */
+/* STRICT */
 static void Em25_dm_ftl20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -341,6 +377,8 @@ static void Em25_dm_ftl20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 }
 
+/* DS EM2500.BIN +0x3510 0x80110510, EM2501.BIN 0x80103510 (Em25_dm_ftl210) */
+/* STRICT */
 static void Em25_dm_ftl210(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em25_dm_ftl110(pEm, Kan, Seq);
@@ -364,6 +402,8 @@ static void Em25_dm_ftl210(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x35c0 0x801105c0, EM2501.BIN 0x801035c0 (Em25_dm_ftl211) */
+/* STRICT */
 static void Em25_dm_ftl211(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em25_add_speed(pEm, pEm->Timer0, pEm->Timer1, 0);
@@ -387,6 +427,8 @@ static void Em25_dm_ftl211(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	}
 }
 
+/* DS EM2500.BIN +0x370c 0x8011070c, EM2501.BIN 0x8010370c (Em25_dm_combo) */
+/* STRICT */
 static void Em25_dm_combo(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register unsigned long no;
@@ -408,6 +450,8 @@ static void Em25_dm_combo(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_dm_nml(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x3800 0x80110800, EM2501.BIN 0x80103800 (Em25_dm_gnml) */
+/* STRICT */
 static void Em25_dm_gnml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -426,6 +470,8 @@ static void Em25_dm_gnml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x38e4 0x801108e4, EM2501.BIN 0x801038e4 (Em25_dm_fire) */
+/* STRICT */
 static void Em25_dm_fire(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -443,6 +489,8 @@ static void Em25_dm_fire(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_dm_nml(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x39ac 0x801109ac, EM2501.BIN 0x801039ac (Em25_dm_H2SO4) */
+/* STRICT */
 static void Em25_dm_H2SO4(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -474,6 +522,8 @@ static void Em25_dm_H2SO4(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_dm_nml(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x3b10 0x80110b10, EM2501.BIN 0x80103b10 (Em25_dm_spark) */
+/* STRICT */
 static void Em25_dm_spark(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	EF->Spark_cnt = 20;
@@ -481,6 +531,8 @@ static void Em25_dm_spark(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	pEm->Routine_1 = 7;
 	Em25_dm_ftl(pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x3b78 0x80110b78, EM2501.BIN 0x80103b78 (Em25_dm_fire2) */
+/* STRICT */
 static void Em25_dm_fire2(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -503,6 +555,8 @@ static void Em25_dm_fire2(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_Move(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x3c80 0x80110c80, EM2501.BIN 0x80103c80 (Em25_Die) */
+/* STRICT */
 static void Em25_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2)
@@ -518,6 +572,8 @@ static void Em25_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em_dead_flg_on(pEm);
 }
 
+/* DS EM2500.BIN +0x3d30 0x80110d30, EM2501.BIN 0x80103d30 (Em25_Die_nml) */
+/* STRICT */
 static void Em25_Die_nml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!EF->Die_weak) {
@@ -527,6 +583,8 @@ static void Em25_Die_nml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Em25_Die_nml30(pEm, Kan, Seq);
 	}	}
 
+/* DS EM2500.BIN +0x3d8c 0x80110d8c, EM2501.BIN 0x80103d8c (Em25_Die_nml00) */
+/* STRICT */
 static void Em25_Die_nml00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register EM25_FREE *pFp;
@@ -568,10 +626,14 @@ static void Em25_Die_nml00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x3edc 0x80110edc, EM2501.BIN 0x80103edc (Em25_Die_nml10) */
+/* STRICT */
 static void Em25_Die_nml10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	die_nml10_tbl[ pEm->Routine_2 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x3f18 0x80110f18, EM2501.BIN 0x80103f18 (Em25_Die_nml100) */
+/* STRICT */
 static void Em25_Die_nml100(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	pEm->Routine_2 = 1;
@@ -587,6 +649,8 @@ static void Em25_Die_nml100(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 		Set_blood(pEm, 0, 0);
 	}	}
 
+/* DS EM2500.BIN +0x3f78 0x80110f78, EM2501.BIN 0x80103f78 (Em25_Die_nml101) */
+/* STRICT */
 static void Em25_Die_nml101(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -614,6 +678,7 @@ static void Em25_Die_nml101(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 	}
 }
 
+/* DS EM2500.BIN +0x4074 0x80111074, EM2501.BIN 0x80104074 (Em25_Die_nml1010) */
 static void Em25_Die_nml1010(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;
@@ -637,6 +702,8 @@ static void Em25_Die_nml1010(ENEMY_WORK *pEm)
 		EF->Retail_27 = 1; /* retail-only store, sb @0x80104134 */
 	}	}
 
+/* DS EM2500.BIN +0x4154 0x80111154, EM2501.BIN 0x80104154 (Em25_Die_nml102) */
+/* STRICT */
 static void Em25_Die_nml102(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Joint_move(pEm, Kan, Seq, 0x400);
@@ -650,10 +717,14 @@ static void Em25_Die_nml102(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 	}
 }
 
+/* DS EM2500.BIN +0x41cc 0x801111cc, EM2501.BIN 0x801041cc (Em25_Die_nml20) */
+/* STRICT */
 static void Em25_Die_nml20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	die_nml20_tbl[ pEm->Routine_2 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x4208 0x80111208, EM2501.BIN 0x80104208 (Em25_Die_nml200) */
+/* STRICT */
 static void Em25_Die_nml200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	pEm->Routine_2 = 1;
@@ -683,6 +754,8 @@ static void Em25_Die_nml200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 
 }
 
+/* DS EM2500.BIN +0x42c0 0x801112c0, EM2501.BIN 0x801042c0 (Em25_Die_nml201) */
+/* STRICT */
 static void Em25_Die_nml201(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -717,6 +790,8 @@ static void Em25_Die_nml201(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 
 }
 
+/* DS EM2500.BIN +0x4440 0x80111440, EM2501.BIN 0x80104440 (Em25_Die_nml30) */
+/* STRICT */
 static void Em25_Die_nml30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	*(unsigned long *)&pEm->Move_no = 0x7000D;
@@ -734,6 +809,8 @@ static void Em25_Die_nml30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x44d0 0x801114d0, EM2501.BIN 0x801044d0 (Em25_Die_ftl) */
+/* STRICT */
 static void Em25_Die_ftl(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!EF->Die_weak) {
@@ -743,6 +820,8 @@ static void Em25_Die_ftl(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Em25_Die_ftl30(pEm, Kan, Seq);
 	}	}
 
+/* DS EM2500.BIN +0x452c 0x8011152c, EM2501.BIN 0x8010452c (Em25_Die_ftl00) */
+/* STRICT */
 static void Em25_Die_ftl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -776,6 +855,8 @@ static void Em25_Die_ftl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x4664 0x80111664, EM2501.BIN 0x80104664 (Em25_Die_ftl10) */
+/* STRICT */
 static void Em25_Die_ftl10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -790,10 +871,14 @@ static void Em25_Die_ftl10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x46ec 0x801116ec, EM2501.BIN 0x801046ec (Em25_Die_ftl20) */
+/* STRICT */
 static void Em25_Die_ftl20(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	die_ftl20_tbl[ pEm->Routine_2 ](pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x4728 0x80111728, EM2501.BIN 0x80104728 (Em25_Die_ftl200) */
+/* STRICT */
 static void Em25_Die_ftl200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	pEm->Routine_2 = 1;
@@ -825,6 +910,8 @@ static void Em25_Die_ftl200(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 
 }
 
+/* DS EM2500.BIN +0x47f8 0x801117f8, EM2501.BIN 0x801047f8 (Em25_Die_ftl30) */
+/* STRICT */
 static void Em25_Die_ftl30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	*(unsigned long *)&pEm->Move_no = 0x7000D;
@@ -843,6 +930,8 @@ static void Em25_Die_ftl30(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x4890 0x80111890, EM2501.BIN 0x80104890 (Die_break_set) */
+/* STRICT */
 static void Die_break_set(ENEMY_WORK *pEm)
 {
 	register unsigned long i;
@@ -866,6 +955,8 @@ static void Die_break_set(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2500.BIN +0x493c 0x8011193c, EM2501.BIN 0x8010493c (Em25_Die_gnml) */
+/* STRICT */
 static void Em25_Die_gnml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -888,6 +979,8 @@ static void Em25_Die_gnml(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_Die_ftl(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x4a5c 0x80111a5c, EM2501.BIN 0x80104a5c (Em25_Die_fire) */
+/* STRICT */
 static void Em25_Die_fire(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -912,6 +1005,8 @@ static void Em25_Die_fire(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em25_Die_nml(pEm, Kan, Seq);
 }
 
+/* DS EM2500.BIN +0x4b88 0x80111b88, EM2501.BIN 0x80104b88 (Em25_Die_H2SO4) */
+/* STRICT */
 static void Em25_Die_H2SO4(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;	/* inferred name: no retail record */
@@ -939,6 +1034,8 @@ static void Em25_Die_H2SO4(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 }
 
+/* DS EM2500.BIN +0x4c5c 0x80111c5c, EM2501.BIN 0x80104c5c (Em25_Die_spark) */
+/* STRICT */
 static void Em25_Die_spark(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!EF->Die_weak) {
@@ -951,11 +1048,14 @@ static void Em25_Die_spark(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 	pEm->Routine_1 = 2;
 	Em25_Die_nml(pEm, Kan, Seq);	}
 
+/* DS EM2500.BIN +0x4cf0 0x80111cf0, EM2501.BIN 0x80104cf0 (Em25_Scenario) */
+/* STRICT */
 static void Em25_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM2500.BIN +0x4cf8 0x80111cf8, EM2501.BIN 0x80104cf8 (Em25_Dead) */
 static void Em25_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -987,6 +1087,8 @@ static void Em25_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2500.BIN +0x4de8 0x80111de8, EM2501.BIN 0x80104de8 (Em25_kage_move) */
+/* STRICT */
 static void Em25_kage_move(ENEMY_WORK *pEm)
 {
 	register KAGE_WORK *pKage;
@@ -1020,7 +1122,7 @@ static void Em25_kage_move(ENEMY_WORK *pEm)
 		case 3:
 			pKage->Half_x += 8;
 			pKage->Half_z += 8;
-			if (!--*(signed char *)&pEm->Timer3)
+			if (!--pEm->Timer3)
 				EF->Kage_routine = 4;
 
 		case 4:
@@ -1029,6 +1131,8 @@ static void Em25_kage_move(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2500.BIN +0x4f18 0x80111f18, EM2501.BIN 0x80104f18 (Em25_float_move) */
+/* STRICT */
 static void Em25_float_move(ENEMY_WORK *pEm)
 {
 	register EM25_FREE *pFp;
@@ -1077,6 +1181,8 @@ static void Em25_float_move(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2500.BIN +0x5070 0x80112070, EM2501.BIN 0x80105070 (Em25_foot_set) */
+/* STRICT */
 static void Em25_foot_set(ENEMY_WORK *pEm, unsigned char Flg)
 {
 	register PARTS_W *pP_ptr;
@@ -1106,6 +1212,7 @@ static void Em25_foot_set(ENEMY_WORK *pEm, unsigned char Flg)
 		pEm->Spd_x = SquareRoot0(dx * dx + dz * dz);
 	}	}
 
+/* DS EM2500.BIN +0x5190 0x80112190, EM2501.BIN 0x80105190 (Em25_goto00) */
 static short Em25_goto00(ENEMY_WORK *pEm, short rr)
 {
 	register PLAYER_WORK *pTg;
@@ -1123,6 +1230,7 @@ static short Em25_goto00(ENEMY_WORK *pEm, short rr)
 	}
 }
 
+/* DS EM2500.BIN +0x521c 0x8011221c, EM2501.BIN 0x8010521c (Ck_lock_wall) */
 static unsigned long Ck_lock_wall(ENEMY_WORK *pEm)
 {
 	register SCA_DATA **ppScd;
@@ -1147,6 +1255,8 @@ static unsigned long Ck_lock_wall(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2500.BIN +0x5300 0x80112300, EM2501.BIN 0x80105300 (Em25_wall_rot) */
+/* STRICT */
 static void Em25_wall_rot(ENEMY_WORK *pEm, short rot)
 {
 	register EM25_FREE *pFp;
@@ -1167,6 +1277,8 @@ static void Em25_wall_rot(ENEMY_WORK *pEm, short rot)
 
 }
 
+/* DS EM2500.BIN +0x5360 0x80112360, EM2501.BIN 0x80105360 (Em25_add_speed) */
+/* STRICT */
 static void Em25_add_speed(ENEMY_WORK *pEm, long rx, long ry, long rz)
 {
 	SVECTOR Sv;
@@ -1183,6 +1295,8 @@ static void Em25_add_speed(ENEMY_WORK *pEm, long rx, long ry, long rz)
 
 }
 
+/* DS EM2500.BIN +0x540c 0x8011240c, EM2501.BIN 0x8010540c (Ck_wall_edge) */
+/* STRICT */
 static long Ck_wall_edge(ENEMY_WORK *pEm, short Scdir)
 {
 	register SCA_DATA *pSc;
@@ -1217,6 +1331,7 @@ static long Ck_wall_edge(ENEMY_WORK *pEm, short Scdir)
 
 }
 
+/* DS EM2500.BIN +0x54d0 0x801124d0, EM2501.BIN 0x801054d0 (Ck_near_wall) */
 static long Ck_near_wall(ENEMY_WORK *pEm, SCA_DATA *pSc, short dir)
 {
 	register long edge;
@@ -1236,6 +1351,7 @@ static long Ck_near_wall(ENEMY_WORK *pEm, SCA_DATA *pSc, short dir)
 	return 0;
 }
 
+/* DS EM2500.BIN +0x5564 0x80112564, EM2501.BIN 0x80105564 (Ck_wall_other) */
 static long Ck_wall_other(ENEMY_WORK *pEm, short r)
 {
 	register SCA_DATA **ppScd;
@@ -1253,6 +1369,7 @@ static long Ck_wall_other(ENEMY_WORK *pEm, short r)
 	return 0;
 }
 
+/* DS EM2500.BIN +0x5634 0x80112634, EM2501.BIN 0x80105634 (Ck_wall_to_pl) */
 static short Ck_wall_to_pl(ENEMY_WORK *pEm, short rot)
 {
 	register short xx, yy, zz;
@@ -1277,6 +1394,7 @@ static short Ck_wall_to_pl(ENEMY_WORK *pEm, short rot)
 	return d;
 }
 
+/* DS EM2500.BIN +0x56dc 0x801126dc, EM2501.BIN 0x801056dc (Set_blood) */
 static void Set_blood(ENEMY_WORK *pEm, unsigned char parts, unsigned char type)
 {
 	register PARTS_W *pP_ptr;
@@ -1326,6 +1444,7 @@ static void Set_blood(ENEMY_WORK *pEm, unsigned char parts, unsigned char type)
 	}
 }
 
+/* DS EM2500.BIN +0x58a4 0x801128a4, EM2501.BIN 0x801058a4 (Set_poison) */
 static void Set_poison(ENEMY_WORK *pEm, unsigned long Type, short Dir)
 {
 	register PARTS_W *pP_ptr;
@@ -1359,6 +1478,7 @@ static void Set_poison(ENEMY_WORK *pEm, unsigned long Type, short Dir)
 
 }
 
+/* DS EM2500.BIN +0x59f0 0x801129f0, EM2501.BIN 0x801059f0 (atck_ck_main) */
 static unsigned long atck_ck_main(ENEMY_WORK *pEm, unsigned long pl, long R)
 {
 	register PLAYER_WORK *pTg;
@@ -1391,6 +1511,7 @@ static unsigned long atck_ck_main(ENEMY_WORK *pEm, unsigned long pl, long R)
 	return 0;
 }
 
+/* DS EM2500.BIN +0x5ae0 0x80112ae0, EM2501.BIN 0x80105ae0 (Em25_atck_ck) */
 static unsigned long Em25_atck_ck(ENEMY_WORK *pEm, long R, long H)
 {
 	if (abs(pEm->Pos_y - G.Player.Pos_y) < H)
@@ -1411,6 +1532,8 @@ static unsigned long Em25_atck_ck(ENEMY_WORK *pEm, long R, long H)
 	return 0;
 }
 
+/* DS EM2500.BIN +0x5bf0 0x80112bf0, EM2501.BIN 0x80105bf0 (Foot_break_set) */
+/* STRICT */
 static long Foot_break_set(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;
@@ -1446,6 +1569,7 @@ static long Foot_break_set(ENEMY_WORK *pEm)
 	return 1;
 }
 
+/* DS EM2500.BIN +0x5d38 0x80112d38, EM2501.BIN 0x80105d38 (Em25_Set_child) */
 static void Em25_Set_child(ENEMY_WORK *pEm, unsigned short type, unsigned char cnt)
 {
 	register ENEMY_WORK *pWk;
@@ -1480,6 +1604,7 @@ static void Em25_Set_child(ENEMY_WORK *pEm, unsigned short type, unsigned char c
 	}
 }
 
+/* DS EM2500.BIN +0x5f20 0x80112f20, EM2501.BIN 0x80105f20 (Em25_Pl_to_dmg) */
 static void Em25_Pl_to_dmg(unsigned long pl, unsigned char dir)
 {
 	register PLAYER_WORK *pPl;
@@ -1494,6 +1619,7 @@ static void Em25_Pl_to_dmg(unsigned long pl, unsigned char dir)
 	pPl->Damage_cnt |= 0x80;
 }
 
+/* DS EM2500.BIN +0x5f68 0x80112f68, EM2501.BIN 0x80105f68 (Em25_Pl_to_die) */
 static void Em25_Pl_to_die(unsigned long pl)
 {
 	register PLAYER_WORK *pPl;
@@ -1506,6 +1632,7 @@ static void Em25_Pl_to_die(unsigned long pl)
 
 	pPl->Routine_3 = 0;	}
 
+/* DS EM2500.BIN +0x5f98 0x80112f98, EM2501.BIN 0x80105f98 (Get_target_pl) */
 static ENEMY_WORK *Get_target_pl(ENEMY_WORK *pEm)
 {
 	register ENEMY_WORK *pTg;
@@ -1523,6 +1650,8 @@ static ENEMY_WORK *Get_target_pl(ENEMY_WORK *pEm)
 
 	return pTg;	}
 
+/* DS EM2500.BIN +0x6004 0x80113004, EM2501.BIN 0x80106004 (Set_foot_se) */
+/* STRICT */
 static void Set_foot_se(ENEMY_WORK *pEm)
 {
 	if (*pEm->pNow_seq & 0x100000) {
@@ -1537,6 +1666,8 @@ static void Set_foot_se(ENEMY_WORK *pEm)
 	}
 }
 
+/* DS EM2500.BIN +0x609c 0x8011309c, EM2501.BIN 0x8010609c (Chg_modelcol) */
+/* STRICT */
 static void Chg_modelcol(ENEMY_WORK *pEm, unsigned long Rgb)
 {
 	register PARTS_W *pP_ptr;
@@ -1548,6 +1679,8 @@ static void Chg_modelcol(ENEMY_WORK *pEm, unsigned long Rgb)
 	}
 }
 
+/* DS EM2500.BIN +0x60c8 0x801130c8, EM2501.BIN 0x801060c8 (Ck_land) */
+/* STRICT */
 static long Ck_land(ENEMY_WORK *pEm, long Fe, long Fg, long Fw)
 {
 	register EM25_FREE *pFp;	/* inferred name: gcc folds it into the Hitline stores (no retail SYM record) */
@@ -1569,6 +1702,8 @@ static long Ck_land(ENEMY_WORK *pEm, long Fe, long Fg, long Fw)
 
 }
 
+/* DS EM2500.BIN +0x6140 0x80113140, EM2501.BIN 0x80106140 (Em25_spark_move) */
+/* STRICT */
 static void Em25_spark_move(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;
@@ -1588,6 +1723,7 @@ static void Em25_spark_move(ENEMY_WORK *pEm)
 	}
 }
 
+/* DS EM2500.BIN +0x6200 0x80113200, EM2501.BIN 0x80106200 (Set_gunrange) */
 static void Set_gunrange(ENEMY_WORK *pEm)
 {
 	register PLAYER_WORK *pTg;

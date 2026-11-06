@@ -1,4 +1,10 @@
-/* EM20.H - types used only by the EM20 overlay (retail layout). */
+/*
+ * EM20.H - Types used only by the EM20 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM20.H
+ *
+ * 
+ */
 #ifndef EM20_H
 #define EM20_H
 

@@ -1,10 +1,14 @@
+/*
+ * SCE2.H - SCD opcode prototypes (effect/enemy/audio/light/misc) and SCE2.C globals
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\SCE2.H
+ *
+ * DS retail range 0x80056428 .. 0x80059437
+ */
+
 #ifndef SCE2_H
 #define SCE2_H
 #include "TYPES.H"
-
-
-/* SCE2.C - SCD opcode implementations (effect/enemy/audio/light/misc)
- * DS retail range 0x80056428 .. 0x80059437 */
 
 /* --------------------------------------------------------------------------
  *	Globals owned by SCE2.C
@@ -16,9 +20,9 @@
  *	External retail-only functions referenced by SCE2.C
  * ------------------------------------------------------------------------ */
 void Esp_kill_all(void);											/* ESP.C 8001d07c */
-void Pad_vib_set0(int Time, USHORT Attr);							/* PAD.C 8003947c */
-void Pad_vib_set1(int Time, UCHAR Power, USHORT Attr);				/* PAD.C 80039514 */
-void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, USHORT Attr);	/* PAD.C 800395b8 */
+void Pad_vib_set0(LONG Time, LONG Attr);							/* PAD.C 8003947c */
+void Pad_vib_set1(LONG Time, LONG Power, LONG Attr);				/* PAD.C 80039514 */
+void Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);	/* PAD.C 800395b8 */
 
 /* --------------------------------------------------------------------------
  *	Prototypes (DS address order)
@@ -37,7 +41,7 @@ ULONG   Sce_espr_kill(SCE_TASK *pSce);		/* 80056884 */
 ULONG   Sce_espr_kill2(SCE_TASK *pSce);		/* 800568e8 */
 ULONG   Sce_espr_task(SCE_TASK *pSce);		/* 80056930 */
 ULONG   Sce_espr_control(SCE_TASK *pSce);	/* 800569d4 */
-MATRIX *Get_matrix(long Work_kind, long Work_no);	/* 80056a38 */
+MATRIX *Get_matrix(signed char Work_kind, signed char Work_no);	/* 80056a38 */
 ULONG   Plc_motion(SCE_TASK *pSce);			/* 80056b8c */
 ULONG   Plc_dest(SCE_TASK *pSce);			/* 80056bd8 */
 ULONG   Plc_gun(SCE_TASK *pSce);			/* 80056dc0 */

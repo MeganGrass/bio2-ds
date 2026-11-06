@@ -1,3 +1,13 @@
+/*
+ * EM2A_SUB.C - Enemy 2A overlay: routines #included by EM2A.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2A_SUB.C
+ *
+ * DS lines: "DS EM2A00.BIN +OFFSET VA00, EM2A01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2A00.BIN loaded at 0x8010D000 and EM2A01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 static JH_TBL Ty_jh0_tbl[34] = {
     { 0, 4096 }, { 1, 4096 }, { 2, 4096 }, { 3, 4096 }, { 4, 4096 }, { 5, 4096 },
     { 6, 4096 }, { 7, 4096 }, { 8, 4096 }, { 9, 4096 }, { 10, 4096 }, { 11, 4096 },
@@ -119,6 +129,7 @@ static DM_ESP2 Spark_tbl[24] = {
     { 0, 0, 0, 0, 0, 2 }
 };
 
+/* DS EM2A00.BIN +0x180 0x8010d180, EM2A01.BIN 0x80100180 (Ty_Jh_init) */
 static unsigned long Ty_Jh_init(ENEMY_WORK *pEm, unsigned long Mem_top)
 {
 
@@ -128,6 +139,7 @@ static unsigned long Ty_Jh_init(ENEMY_WORK *pEm, unsigned long Mem_top)
     Mem_top = Jh_set(pEm, pEm->pSin_parts_ptr, Ty_jh3_head, Mem_top);
     return Jh_set(pEm, pEm->pSin_parts_ptr, Ty_jh4_head, Mem_top); }
 
+/* DS EM2A00.BIN +0x21c 0x8010d21c, EM2A01.BIN 0x8010021c (Ty_Jh_move) */
 static void Ty_Jh_move(ENEMY_WORK *pEm)
 {
 
@@ -143,6 +155,7 @@ static void Ty_Jh_move(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2A00.BIN +0x2c0 0x8010d2c0, EM2A01.BIN 0x801002c0 (Em2a_Att_ck) */
 static unsigned long Em2a_Att_ck(ENEMY_WORK *pEm, unsigned long Parts_no, unsigned short Start, unsigned short End, unsigned long At_dis)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -162,6 +175,7 @@ static unsigned long Em2a_Att_ck(ENEMY_WORK *pEm, unsigned long Parts_no, unsign
     return 0;
 }
 
+/* DS EM2A00.BIN +0x3e8 0x8010d3e8, EM2A01.BIN 0x801003e8 (Att_ck2) */
 static unsigned long Att_ck2(ENEMY_WORK *pEm, unsigned long Parts_no, unsigned short Start, unsigned short End, unsigned long At_dis, unsigned long At_w)
 {
 
@@ -209,6 +223,7 @@ static unsigned long Att_ck2(ENEMY_WORK *pEm, unsigned long Parts_no, unsigned s
     return 0;
 }
 
+/* DS EM2A00.BIN +0x618 0x8010d618, EM2A01.BIN 0x80100618 (Em2a_add_dm) */
 static void Em2a_add_dm(unsigned long Att)
 {
     register long Pl_life; /* inferred name (cf. EM23.C): the compiler deletes it, retail SYM has no record */
@@ -220,6 +235,8 @@ static void Em2a_add_dm(unsigned long Att)
 
 }
 
+/* DS EM2A00.BIN +0x64c 0x8010d64c, EM2A01.BIN 0x8010064c (S_rnd) */
+/* STRICT */
 static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *pBuf2)
 {
     register long Ck;
@@ -235,6 +252,7 @@ static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *
 
 }
 
+/* DS EM2A00.BIN +0x6d8 0x8010d6d8, EM2A01.BIN 0x801006d8 (Get_dir_pl) */
 static long Get_dir_pl(ENEMY_WORK *pEm)
 {
     register short Dir;
@@ -246,6 +264,7 @@ static long Get_dir_pl(ENEMY_WORK *pEm)
     return Dir;
 }
 
+/* DS EM2A00.BIN +0x744 0x8010d744, EM2A01.BIN 0x80100744 (Pl_dm_set_normal) */
 static long Pl_dm_set_normal(ENEMY_WORK *pEm)
 {
     register ENEMY_WORK *pPl = (ENEMY_WORK *)&G.Player; /* inferred name (cf. Pl_dm_set): the compiler deletes it, retail SYM has no record */
@@ -256,6 +275,7 @@ static long Pl_dm_set_normal(ENEMY_WORK *pEm)
     G.Player.pEnemy_ptr = (unsigned long *)pEm;
 }
 
+/* DS EM2A00.BIN +0x7a0 0x8010d7a0, EM2A01.BIN 0x801007a0 (Pl_dm_set) */
 static long Pl_dm_set(ENEMY_WORK *pEm, SVECTOR *pSv, unsigned long Parts_no)
 {
     register PARTS_W *pParts = &pEm->pSin_parts_ptr[Parts_no];
@@ -288,6 +308,8 @@ static long Pl_dm_set(ENEMY_WORK *pEm, SVECTOR *pSv, unsigned long Parts_no)
     pPl->pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
 }
 
+/* DS EM2A00.BIN +0x930 0x8010d930, EM2A01.BIN 0x80100930 (Dm_eff) */
+/* STRICT */
 static unsigned long Dm_eff(ENEMY_WORK *pEm)
 {
 
@@ -340,6 +362,7 @@ static unsigned long Dm_eff(ENEMY_WORK *pEm)
 
     } }
 
+/* DS EM2A00.BIN +0xad8 0x8010dad8, EM2A01.BIN 0x80100ad8 (Dm_eff_blood) */
 static void Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Atr)
 {
     register DM_ESP *pEsp;
@@ -371,6 +394,7 @@ static void Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, un
     }
 }
 
+/* DS EM2A00.BIN +0xc64 0x8010dc64, EM2A01.BIN 0x80100c64 (Dm_eff_0f) */
 static void Dm_eff_0f(ENEMY_WORK *pEm)
 {
     /* retail: Damage_no/Damage_old are per-enemy EM2A_FREE bytes, not function statics */
@@ -394,6 +418,8 @@ static void Dm_eff_0f(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2A00.BIN +0xd7c 0x8010dd7c, EM2A01.BIN 0x80100d7c (Dm_eff_disp) */
+/* STRICT */
 static void Dm_eff_disp(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, unsigned long Type, unsigned long Zoom, DM_ESP *pEsp)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -406,6 +432,7 @@ static void Dm_eff_disp(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, uns
     }
 }
 
+/* DS EM2A00.BIN +0xe70 0x8010de70, EM2A01.BIN 0x80100e70 (Dm_eff_flame) */
 static void Dm_eff_flame(ENEMY_WORK *pEm)
 {
     register DM_ESP *pEsp;
@@ -421,6 +448,7 @@ static void Dm_eff_flame(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2A00.BIN +0xf28 0x8010df28, EM2A01.BIN 0x80100f28 (Dm_eff_spark) */
 static void Dm_eff_spark(ENEMY_WORK *pEm)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -448,32 +476,43 @@ static void Dm_eff_spark(ENEMY_WORK *pEm)
     }
 }
 
+/* DS EM2A00.BIN +0x103c 0x8010e03c, EM2A01.BIN 0x8010103c (Goto00_r) */
 static void Goto00_r(ENEMY_WORK *pEm, long Vec_x, long Vec_z, short Add_dir)
 {
-    register short Dir;
-    register unsigned short Hani;
+    short Dir;
+    unsigned short Cdir_sub;
+    register unsigned int Turn_spd;
+    UINT Ang_err;
+    register short Tgt_dir;
 
-    Dir = (Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xFFF;
-
-    if (Add_dir < 0) {
-        Add_dir = -Add_dir;
-        Dir = (Dir + 0x800) & 0xFFF;
+    /* Same steps as Goto00 in EM_SUB.C, aimed 0x800 (half a turn) away from the target. The result of
+     * Direction_ck is used at full width before the mask (no 16-bit narrowing in DS). DS keeps the raw
+     * argument register in Turn_spd where this form zero-extends it; only the low 16 bits are ever used.
+     * TRIED removing this cast (Turn_spd = Add_dir; provably value-equivalent for every reachable input,
+     * since Add_dir<0 unconditionally overwrites Turn_spd below before any read, and sign- vs
+     * zero-extension of a non-negative short are bit-identical) to match DS's literal addu-not-andi
+     * register move: catastrophic, -12 bytes and 3982/5057 words diverge, confirmed on 2026-11-06. This
+     * single word is a real, otherwise-harmless register-allocation/scheduling tie, not a reachable
+     * source-shape fix -- do not retry without a different angle. */
+    Turn_spd = (USHORT)(int)Add_dir;
+    Dir = (((long (*)(short, short, short, short))Direction_ck)(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xfff;
+    Tgt_dir = Dir;
+    if ((int)((UINT)Add_dir << 0x10) < 0) {
+        Turn_spd = -Add_dir;
+        Tgt_dir = (Dir + 0x800) & 0xfff;
     }
-
-    Hani = Dir - pEm->Cdir_y + Add_dir;
-    if ((Hani & 0xFFF) < Add_dir * 2)
-
-        pEm->Cdir_y = Dir;
+    Ang_err = (Turn_spd + (Tgt_dir - (USHORT)pEm->Cdir_y)) & 0xfff;
+    if ((int)Ang_err < (int)(Turn_spd << 0x10) >> 0xf)
+        pEm->Cdir_y = (short)Tgt_dir;
     else {
-
-        pEm->Cdir_y -= Add_dir;
-
-        if ((Hani & 0xFFF) <= 0x800)
-            pEm->Cdir_y += Add_dir * 2;
+        Cdir_sub = pEm->Cdir_y - (short)Turn_spd;
+        pEm->Cdir_y = Cdir_sub;
+        if (Ang_err < 0x801)
+            pEm->Cdir_y = (LONG)(Cdir_sub + 2 * (UINT)Turn_spd);
     }
-
 }
 
+/* DS EM2A00.BIN +0x1100 0x8010e100, EM2A01.BIN 0x80101100 (Sca_escape) */
 static long Sca_escape(ENEMY_WORK *pEm)
 {
     register short Dir;

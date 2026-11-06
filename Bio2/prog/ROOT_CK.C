@@ -20,9 +20,10 @@
  */
 
 /* DS 0x8004a808 (Root_ck) */
+/* STRICT */
 UCHAR Root_ck(ENEMY_WORK *pEm, VECTOR *Dest, UCHAR Dest_area, UCHAR Mode)
 {
-	UCHAR   from_area;
+	UINT    from_area;
 	UCHAR   to_area;
 	UINT    area;
 	ULONG   line_hit;
@@ -52,17 +53,17 @@ UCHAR Root_ck(ENEMY_WORK *pEm, VECTOR *Dest, UCHAR Dest_area, UCHAR Mode)
 	if (((pEm->Type & 0x4000) != 0) || ((pEm->Root_ck_cnt & 0x80) != 0)) {
 		return 2;
 	}
-	from_area = Guide_check((short)pEm->Pos_x, (short)pEm->Pos_z);
+	from_area = (UCHAR)Guide_check((short)pEm->Pos_x, (short)pEm->Pos_z);
 	target_x  = Dest->vx;
 	target_z  = Dest->vz;
 	to_area   = (UCHAR)Guide_check((short)Dest->vx, (short)Dest->vz);
 	area      = to_area;
 	if (((from_area != 0xff) && (area != 0xff)) || (Mode != 0)) {
 		if (Mode != 0) {
-			pBlock   = (G.pRoom)->pBlock;
 			area     = Dest_area;
-			target_x = (pBlock[area * 6 + 2] + pBlock[area * 6 + 4]) >> 1;
-			target_z = (pBlock[area * 6 + 3] + pBlock[area * 6 + 5]) >> 1;
+			pBlock   = (G.pRoom)->pBlock + area * 6;
+			target_x = (pBlock[2] + pBlock[4]) >> 1;
+			target_z = (pBlock[3] + pBlock[5]) >> 1;
 		}
 		if (from_area == area) {
 			pEm->Dest_x = (short)target_x;
@@ -75,10 +76,11 @@ UCHAR Root_ck(ENEMY_WORK *pEm, VECTOR *Dest, UCHAR Dest_area, UCHAR Mode)
 		kara_rootck2(from_area, (UCHAR)area, (short)target_x, (short)target_z);
 		return 1;
 	}
-	return Mode;
+	/* DS has no return statement here: with Mode == 0 the function ends with v0 as the Mode test left it (0), which is also the value of Mode. */
 }
 
 /* DS 0x8004aa50 (Rnd_area) */
+/* STRICT */
 UCHAR Rnd_area(void)
 {
 	UINT   count;
@@ -91,405 +93,303 @@ UCHAR Rnd_area(void)
 	return (UCHAR)(((UINT (*)(VOID))Rnd)() % count);
 }
 
-/* DS 0x8004aab8 (Guide_check) : area containing (target_x, target_z), or 0xff */
+/* DS 0x8004aab8 (Guide_check) */
 UCHAR Guide_check(short target_x, short target_z)
 {
-	USHORT *pBlock;
-	USHORT *pX0;
-	USHORT *pZ0;
-	UINT    cnt;
+	register USHORT  atari_ctr;
+	register USHORT  atari_size;
+	register USHORT *atari_ptr;
 
-	pBlock = (USHORT *)(G.pRoom)->pBlock;
-	cnt    = *pBlock;
-	pX0    = pBlock + cnt * 6 + 2;
-	pZ0    = pBlock + cnt * 6 - 3;
-	while (1) {
-		pX0 -= 6;
-		cnt--;
-		if (((USHORT)(target_x - *pX0) < (USHORT)(pZ0[1] - *pX0)) && ((USHORT)(target_z - *pZ0) < (USHORT)(pZ0[2] - *pZ0)))
-			break;
-		pZ0 -= 6;
-		if ((cnt & 0xffff) == 0) {
-			return 0xff;
+	atari_ctr = *(USHORT *)(G.pRoom)->pBlock;
+	atari_ptr = (USHORT *)(G.pRoom)->pBlock + atari_ctr * 6 + 2;
+	do {
+		atari_ptr -= 6;
+		atari_size = atari_ptr[2] - atari_ptr[0];
+		atari_ctr--;
+		if ((USHORT)(target_x - atari_ptr[0]) < atari_size) {
+			atari_size = atari_ptr[3] - atari_ptr[1];
+			if ((USHORT)(target_z - atari_ptr[1]) < atari_size) {
+				return atari_ctr;
+			}
 		}
-	}
-	return (UCHAR)cnt;
+	} while (atari_ctr);
+	return 0xFF;
 }
 
-/* DS 0x8004ab60 (kara_rootck2) : best-path search from hontai_area to target_area (DFS over the room graph) */
+/* DS 0x8004ab60 (kara_rootck2) */
+/* Retail form: __complex__ long carries the consumed radius (real part 800) and the shared edge test / neighbour mask (real / imaginary parts); pA and pB are consumed edge-base views. */
 void kara_rootck2(UCHAR hontai_area, UCHAR target_area, short target_x, short target_z)
 {
-	/* retail reserves 48 more bytes of locals (kara_rootck2 frame 584); never read */
-	volatile int Rsv[12];
-	USHORT  open_st[16];		/* per depth: open neighbour bits (block[7]) */
-	USHORT *open_pt;
-	USHORT  visit_st[16];		/* per depth: visited area bits */
-	USHORT *visit_pt;
-	USHORT *visit_nx;
-	USHORT  cost_st[16];		/* per depth: accumulated path cost */
-	USHORT *cost_pt;
-	USHORT *cost_nx;
-	short   poxz_st[34];		/* per depth x/z pairs; [2..5] = best node mid + dest */
-	short  *poxz_pt;
-	short  *poxz_nx;
-	short  *poxz_b;
-	UCHAR   root[16];
-	UCHAR   sflg[16];
-	UCHAR  *sflg_pt;
-	short   MinMax[64];
-	short  *mm_pt;
-	short  *mm_b;
-	short  *mm_b_nx;
-	short  *pBlock;
-	ENEMY_WORK *pEm;
-
-	UINT    node;
-	UINT    depth;
-	UINT    parent;
-	UINT    nb;
+	USHORT  tnari_st[16], *tnari_pt;
+	USHORT  tuuka_st[16], *tuuka_pt;
 	USHORT  target_bit;
-	USHORT  open_bits;
-	UCHAR   flag;
-	short   e0;
-	short   z0;
-	short   e1;
-	short   z1;
-	short   sx;
-	short   sz;
-	int     d_a;
-	int     d_b;
-	long    dist_a;
-	long    dist_b;
-	int     cost;
-	int     best_cost;
-	int     way_x;
-	int     way_z;
-	int     dst_x;
-	int     dst_z;
-	char    best_flg;
-	int     d;
-	int     slope;
-	int     tmp;
-	int     off_x;
-	int     off_z;
-	long    dest_x;
-	long    dest_z;
-	VECTOR  Tv;
-	VECTOR  Tv0;
-	VECTOR  Tv1;
+	USHORT  ll_st[16], *ll_pt;
+	short   poxz_st[34], *poxz_pt;
+	UCHAR   area_no;
+	LONG    D6, D7;
+	short   D0, D1;
+	UCHAR   root[16], deep;
+	short  *pBlock;
+	short  *pA, *pB;
+	VECTOR  Tv, Tv0, Tv1;
+	LONG    Min_x, Min_z, Max_x, Max_z;
+	UCHAR   Sflg[16], flg, *pSf, CkSf;
+	short   MinMax[64], *pMM;
+	LONG    dest_x, dest_z, next_x, next_z;
+	ENEMY_WORK *pEm;
+	LONG    Ck, Em_r_x, Em_r_z;
+	__complex__ long radius, edge_check;
 
-	node      = hontai_area;
-	best_flg  = 0;
-	way_x     = 0;
-	way_z     = 0;
-	dst_x     = 0;
-	dst_z     = 0;
-	open_pt   = open_st;
-	poxz_pt   = poxz_st;
-	mm_pt     = MinMax;
-	sflg_pt   = sflg;
-	depth     = 0;
-	dest_x    = target_x;
-	dest_z    = target_z;
-	best_cost = 0x7fffffff;
-	target_bit = (USHORT)(1 << (target_area & 0x1f));
-	pBlock    = (G.pRoom)->pBlock;
-	pEm       = G.pEm;
-	visit_st[0] = (USHORT)(1 << (hontai_area & 0x1f));
-	cost_st[0]  = 0;
-	root[0]     = hontai_area;
-	poxz_st[0]  = (short)(G.pEm)->Pos_x;
-	poxz_st[1]  = (short)(G.pEm)->Pos_z;
-	open_st[0]  = pBlock[(UINT)hontai_area * 6 + 7];
+	__real__ radius = 800;
 
-	if (pBlock[(UINT)hontai_area * 6 + 7] != 0) {
-		visit_pt = visit_st;
-		poxz_b   = poxz_st + 1;
-		mm_b     = MinMax + 3;
-		cost_pt  = cost_st;
+	pBlock = G.pRoom->pBlock;
 
-		Search_loop:
-		{
-			open_bits = *open_pt;
-			if (open_bits == 0) {
-				/* pop */
-				open_pt--;
-				depth--;
-				node     = root[depth & 0xff];
-				sflg_pt--;
-				poxz_pt -= 2;
-				visit_nx = visit_pt - 1;
-				mm_pt   -= 4;
-				poxz_nx  = poxz_b - 2;
-				mm_b_nx  = mm_b - 4;
-				cost_nx  = cost_pt - 1;
-			} else if ((open_bits & target_bit) != 0) {
-				/* target area is a neighbour: candidate path */
-				parent    = node & 0xff;
-				*open_pt  = open_bits & ~target_bit;
+	pEm = G.pEm;
 
-				/* shared edge between area parent and target_area (same body as the nb case above) */
-				{
-					short pz0;
-					short pz1;
-					short nz0;
-					short nz1;
-					short ez;
-					short lo;
-					short hi;
-					short ex;
-					short zlo;
-					short zhi;
+	target_bit = 1 << target_area;
 
-					pz0 = pBlock[parent * 6 + 3];
-					pz1 = pBlock[parent * 6 + 5];
-					nz0 = pBlock[(UINT)target_area * 6 + 3];
-					nz1 = pBlock[(UINT)target_area * 6 + 5];
+	tnari_pt = tnari_st;
+	tuuka_pt = tuuka_st;
 
-					if ((pz0 == nz1) || (pz1 == nz0)) {
-						ez = pz0;
-						if (pz1 == nz0) {
-							ez = pz1;
-						}
-						lo = pBlock[parent * 6 + 2];
-						if (pBlock[parent * 6 + 2] < pBlock[(UINT)target_area * 6 + 2]) {
-							lo = pBlock[(UINT)target_area * 6 + 2];
-						}
-						hi = pBlock[parent * 6 + 4];
-						if (pBlock[(UINT)target_area * 6 + 4] < pBlock[parent * 6 + 4]) {
-							hi = pBlock[(UINT)target_area * 6 + 4];
-						}
-						sx   = (short)((UINT)(lo + hi) >> 1);
-						sz   = ez;
-						e0   = lo;
-						z0   = ez;
-						e1   = hi;
-						z1   = ez;
-						flag = 0;
-					} else {
-						ex = pBlock[parent * 6 + 2];
-						if (pBlock[parent * 6 + 4] == pBlock[(UINT)target_area * 6 + 2]) {
-							ex = pBlock[(UINT)target_area * 6 + 2];
-						}
-						zlo = pz0;
-						if (pz0 < nz0) {
-							zlo = nz0;
-						}
-						zhi = pz1;
-						if (nz1 < pz1) {
-							zhi = nz1;
-						}
-						sx   = ex;
-						sz   = (short)((UINT)(zlo + zhi) >> 1);
-						e0   = ex;
-						z0   = zlo;
-						e1   = ex;
-						z1   = zhi;
-						flag = 1;
-					}
-				}
+	ll_pt = ll_st;
+	poxz_pt = poxz_st;
+	pMM = MinMax;
+	pSf = Sflg;
 
-				mm_b[1] = e0;
-				mm_b[2] = z0;
-				mm_b[3] = e1;
-				mm_b[4] = z1;
-				sflg_pt[1] = flag;
-				poxz_b[1]  = sx;
-				poxz_b[2]  = sz;
-				poxz_b[3]  = (short)dest_x;
-				poxz_b[4]  = (short)dest_z;
+	*tuuka_pt = 1 << hontai_area;
 
-				d_a = ((int)*poxz_pt - (int)sx) >> 3;
-				d_b = ((int)*poxz_b - (int)sz) >> 3;
-				dist_a = SquareRoot0(d_a * d_a + d_b * d_b);
-				d_a = ((int)dest_x - (int)sx) >> 3;
-				d_b = ((int)dest_z - (int)sz) >> 3;
-				dist_b = SquareRoot0(d_a * d_a + d_b * d_b);
-				cost = (UINT)*cost_pt + dist_a + dist_b;
+	*tnari_pt = pBlock[hontai_area * 6 + 7];
+	poxz_pt[0] = pEm->Pos_x;
+	poxz_pt[1] = pEm->Pos_z;
+	area_no = hontai_area;
+	*ll_pt = 0;
+	D6 = 0x7FFFFFFF;
+	root[0] = area_no;
+	deep = 0;
 
-				root[(depth & 0xff) + 1] = target_area;
-				if (cost < best_cost) {
-					node      = root[1];	/* retail reloads the search node from root[1] here */
-					way_x     = poxz_st[2];
-					way_z     = poxz_st[3];
-					best_flg  = sflg[1];
-					best_cost = cost;
-					Tv0.vx    = MinMax[4];
-					Tv0.vz    = MinMax[5];
-					Tv1.vx    = MinMax[6];
-					Tv1.vz    = MinMax[7];
-					dst_x     = poxz_st[4];
-					dst_z     = poxz_st[5];
-				}
+	while (*tnari_st || tnari_pt != tnari_st) {
 
-				/* no pointer advance on this path: carry the cursors over */
-				visit_nx = visit_pt;
-				poxz_nx  = poxz_b;
-				mm_b_nx  = mm_b;
-				cost_nx  = cost_pt;
+		if (!*tnari_pt) {
+
+			tuuka_pt--;
+			tnari_pt--;
+			ll_pt--;
+			poxz_pt -= 2;
+			deep--;
+			pMM -= 4;
+
+			area_no = root[deep];
+			pSf--;
+			continue;
+		}
+
+		if (target_bit & *tnari_pt) {
+			*tnari_pt &= ~target_bit;
+
+			pA = pBlock + area_no * 6 + 2;
+			pB = pBlock + target_area * 6 + 2;
+
+			__real__ edge_check = pA[3] - pB[1];
+			Min_z = pA[1];
+			if (Min_z == pB[3] || !__real__ edge_check) {
+
+				do {
+					D1 = pA[1];
+					if (!__real__ edge_check)
+						do { D1 = pA[3]; } while (0);
+				} while (0);
+
+				Max_z = Min_z = D1;
+
+				Min_x = pA[0];
+				if (Min_x < pB[0])
+					Min_x = pB[0];
+				Max_x = pA[2];
+				if (pB[2] < Max_x)
+					Max_x = pB[2];
+				D0 = (ULONG)(Min_x + Max_x) >> 1;
+
+				flg = 0;
 			} else {
-				/* expand into the lowest open neighbour */
-				parent   = node & 0xff;
-				node     = 0;
-				if ((open_bits & 1) == 0) {
-					nb = 1;
-					do {
-						node = nb;
-						nb   = node + 1;
-					} while (((int)(UINT)open_bits >> (node & 0x1f) & 1U) == 0);
-				}
-				cost_nx  = cost_pt + 1;
-				poxz_nx  = poxz_b + 2;
-				poxz_pt += 2;
-				mm_b_nx  = mm_b + 4;
-				mm_pt   += 4;
-				sflg_pt++;
-				nb       = node & 0xff;
-				*open_pt = *open_pt & ~(USHORT)(1 << (node & 0x1f));
 
-				/* shared edge between area parent and area nb:
-				 * sx/sz = the node's mid point, e0/z0/e1/z1 = the stored edge values,
-				 * flag = 0 when the edge is z-coincident (x-range midpoint), 1 otherwise */
-				{
-					short pz0;
-					short pz1;
-					short nz0;
-					short nz1;
-					short ez;
-					short lo;
-					short hi;
-					short ex;
-					short zlo;
-					short zhi;
+				D0 = pA[0];
+				if (pA[2] == pB[0])
+					D0 = pB[0];
 
-					pz0 = pBlock[parent * 6 + 3];
-					pz1 = pBlock[parent * 6 + 5];
-					nz0 = pBlock[nb * 6 + 3];
-					nz1 = pBlock[nb * 6 + 5];
+				Max_x = Min_x = D0;
 
-					if ((pz0 == nz1) || (pz1 == nz0)) {
-						ez = pz0;
-						if (pz1 == nz0) {
-							ez = pz1;
-						}
-						lo = pBlock[parent * 6 + 2];
-						if (pBlock[parent * 6 + 2] < pBlock[nb * 6 + 2]) {
-							lo = pBlock[nb * 6 + 2];
-						}
-						hi = pBlock[parent * 6 + 4];
-						if (pBlock[nb * 6 + 4] < pBlock[parent * 6 + 4]) {
-							hi = pBlock[nb * 6 + 4];
-						}
-						sx   = (short)((UINT)(lo + hi) >> 1);
-						sz   = ez;
-						e0   = lo;
-						z0   = ez;
-						e1   = hi;
-						z1   = ez;
-						flag = 0;
-					} else {
-						ex = pBlock[parent * 6 + 2];
-						if (pBlock[parent * 6 + 4] == pBlock[nb * 6 + 2]) {
-							ex = pBlock[nb * 6 + 2];
-						}
-						zlo = pz0;
-						if (pz0 < nz0) {
-							zlo = nz0;
-						}
-						zhi = pz1;
-						if (nz1 < pz1) {
-							zhi = nz1;
-						}
-						sx   = ex;
-						sz   = (short)((UINT)(zlo + zhi) >> 1);
-						e0   = ex;
-						z0   = zlo;
-						e1   = ex;
-						z1   = zhi;
-						flag = 1;
-					}
-				}
-
-				depth++;
-				open_pt++;
-				visit_nx = visit_pt + 1;
-				mm_pt[0] = e0;
-				mm_b[2]  = z0;
-				mm_b[3]  = e1;
-				mm_b_nx[0] = z1;
-				*sflg_pt = flag;
-
-				d_a = (int)poxz_b[-1] - (int)sx;
-				if (d_a < 0) d_a = -d_a;
-				d_b = (int)*poxz_b - (int)sz;
-				if (d_b < 0) d_b = -d_b;
-				*cost_nx = (USHORT)(*cost_pt + (short)d_a + (short)d_b);
-				*poxz_pt = sx;
-				*poxz_nx = sz;
-				root[depth & 0xff] = (UCHAR)node;
-				*visit_nx = *visit_pt | (USHORT)(1 << (node & 0x1f));
-				*open_pt  = pBlock[(node & 0xff) * 6 + 7] & ~*visit_nx;
+				if (Min_z < pB[1])
+					Min_z = pB[1];
+				Min_z |= Min_z & 3;
+				Max_z = pA[3];
+				if (pB[3] < Max_z)
+					Max_z = pB[3];
+				D1 = (ULONG)(Min_z + Max_z) >> 1;
+				flg = 1;
 			}
-			visit_pt = visit_nx;
-			poxz_b   = poxz_nx;
-			mm_b     = mm_b_nx;
-			cost_pt  = cost_nx;
+
+			pMM[4] = Min_x;
+			pMM[5] = Min_z;
+			pMM[6] = Max_x;
+			pMM[7] = Max_z;
+			pSf[1] = flg;
+
+			poxz_pt[2] = D0;
+			poxz_pt[3] = D1;
+			poxz_pt[4] = target_x;
+			poxz_pt[5] = target_z;
+
+			D7 = *ll_pt + SquareRoot0(((poxz_pt[0] - D0) >> 3) * ((poxz_pt[0] - D0) >> 3) + ((poxz_pt[1] - D1) >> 3) * ((poxz_pt[1] - D1) >> 3)) + SquareRoot0(((target_x - D0) >> 3) * ((target_x - D0) >> 3) + ((target_z - D1) >> 3) * ((target_z - D1) >> 3));
+
+			root[deep + 1] = target_area;
+
+			if (D7 < D6) {
+				D6 = D7;
+
+				area_no = root[1];
+				dest_x = poxz_st[2];
+				dest_z = poxz_st[3];
+				Tv0.vx = MinMax[4];
+				Tv0.vz = MinMax[5];
+				Tv1.vx = MinMax[6];
+				Tv1.vz = MinMax[7];
+				CkSf = Sflg[1];
+				next_x = poxz_st[4];
+				next_z = poxz_st[5];
+			}
+
+		} else {
+
+			D7 = area_no;
+
+			for (area_no = 0; !((*tnari_pt >> area_no) & 1); area_no++)
+				;
+
+			ll_pt++;
+			poxz_pt += 2;
+			pMM += 4;
+			do { __imag__ edge_check = 1 << area_no; __imag__ edge_check = ~__imag__ edge_check; } while (0);
+			*tnari_pt &= __imag__ edge_check;
+			pSf++;
+
+			pA = pBlock + D7 * 6 + 2;
+			pB = pBlock + area_no * 6 + 2;
+
+			__real__ edge_check = pA[3] - pB[1];
+			Min_z = pA[1];
+			if (Min_z == pB[3] || !__real__ edge_check) {
+
+				do {
+					D1 = pA[1];
+					if (!__real__ edge_check)
+						do { D1 = pA[3]; } while (0);
+				} while (0);
+
+				Max_z = Min_z = D1;
+
+				Min_x = pA[0];
+				if (Min_x < pB[0])
+					Min_x = pB[0];
+				Max_x = pA[2];
+				if (pB[2] < Max_x)
+					Max_x = pB[2];
+				D0 = (ULONG)(Min_x + Max_x) >> 1;
+
+				flg = 0;
+			} else {
+
+				D0 = pA[0];
+				if (pA[2] == pB[0])
+					D0 = pB[0];
+
+				Max_x = Min_x = D0;
+
+				if (Min_z < pB[1])
+					Min_z = pB[1];
+				Max_z = pA[3];
+				if (pB[3] < Max_z)
+					Max_z = pB[3];
+				D1 = (ULONG)(Min_z + Max_z) >> 1;
+				flg = 1;
+			}
+
+			pMM[0] = Min_x;
+			pMM[1] = Min_z;
+			pMM[2] = Max_x;
+			pMM[3] = Max_z;
+			*pSf = flg;
+
+			*ll_pt = ll_pt[-1] + __builtin_abs(poxz_pt[-2] - D0) + __builtin_abs(poxz_pt[-1] - D1);
+
+			poxz_pt[0] = D0;
+			poxz_pt[1] = D1;
+			deep++;
+			root[deep] = area_no;
+
+			tnari_pt++;
+			tuuka_pt++;
+			*tuuka_pt = tuuka_pt[-1] | (1 << area_no);
+			*tnari_pt = pBlock[area_no * 6 + 7] & ~*tuuka_pt;
 		}
-		if ((open_st[0] != 0) || (open_pt != open_st))
-			goto Search_loop;
 	}
 
-	if (best_flg == 0) {
-		d = way_z - pEm->Pos_z;
-		if (d == 0) {
-			slope = 0x7fffffff;
-		} else {
-			{ int num = (way_x - pEm->Pos_x) * 0x1000; DIV_S(slope, num, d); }
+	if (!CkSf) {
+
+		Em_r_x = dest_z - pEm->Pos_z;
+		if (Em_r_x)
+			Ck = ((dest_x - pEm->Pos_x) << 12) / Em_r_x;
+		else
+			Ck = 0x7FFFFFFF;
+		if (Ck < 0)
+			Ck = -Ck;
+
+		if (Ck > 10000) {
+			dest_z -= 800;
+			if (Em_r_x < 0)
+				dest_z += __real__ radius * 2;
 		}
-		if (slope < 0) {
-			slope = -slope;
-		}
-		tmp = way_z;
-		if (10000 < slope) {
-			tmp = (d < 0) ? way_z + 800 : way_z - 800;
-		}
-		way_z = tmp;
-		off_x = 800;
-		off_z = 0;
+
+		Em_r_x = 800;
+
+		Em_r_z = 0;
 	} else {
-		d = way_x - pEm->Pos_x;
-		if (d == 0) {
-			slope = 0x7fffffff;
-		} else {
-			{ int num = (way_z - pEm->Pos_z) * 0x1000; DIV_S(slope, num, d); }
+
+		Em_r_x = dest_x - pEm->Pos_x;
+		if (Em_r_x)
+			Ck = ((dest_z - pEm->Pos_z) << 12) / Em_r_x;
+		else
+			Ck = 0x7FFFFFFF;
+		if (Ck < 0)
+			Ck = -Ck;
+
+		if (Ck > 10000) {
+			dest_x -= 800;
+			if (Em_r_x < 0)
+				dest_x += __real__ radius * 2;
 		}
-		if (slope < 0) {
-			slope = -slope;
-		}
-		tmp = way_x;
-		if (10000 < slope) {
-			tmp = (d < 0) ? way_x + 800 : way_x - 800;
-		}
-		way_x = tmp;
-		off_x = 0;
-		off_z = 800;
+
+		Em_r_x = 0;
+		Em_r_z = 800;
 	}
 
-	Tv.vy  = 0;
-	Tv.vx  = dst_x - pEm->Pos_x;
-	Tv.vz  = dst_z - pEm->Pos_z;
+	Tv.vx = next_x - pEm->Pos_x;
+	Tv.vy = 0;
+	Tv.vz = next_z - pEm->Pos_z;
+	Tv0.vx -= pEm->Pos_x - Em_r_x;
 	Tv0.vy = 0;
-	Tv0.vx = Tv0.vx - (pEm->Pos_x - off_x);
-	Tv0.vz = Tv0.vz - (pEm->Pos_z - off_z);
+	Tv0.vz -= pEm->Pos_z - Em_r_z;
+	Tv1.vx -= pEm->Pos_x + Em_r_x;
 	Tv1.vy = 0;
-	Tv1.vx = Tv1.vx - (pEm->Pos_x + off_x);
-	Tv1.vz = Tv1.vz - (pEm->Pos_z + off_z);
+	Tv1.vz -= pEm->Pos_z + Em_r_z;
+
 	OuterProduct0(&Tv0, &Tv, &Tv0);
 	OuterProduct0(&Tv1, &Tv, &Tv1);
-	if ((Tv0.vy & 0x80000000U) != (Tv1.vy & 0x80000000U)) {
-		way_x = dst_x;
-		way_z = dst_z;
+
+	if ((Tv0.vy & 0x80000000) != (Tv1.vy & 0x80000000)) {
+		dest_x = next_x;
+		dest_z = next_z;
 	}
-	pEm->Dest_x = (short)way_x;
-	pEm->Dest_z = (short)way_z;
+
+	pEm->Dest_x = dest_x;
+	pEm->Dest_z = dest_z;
 }

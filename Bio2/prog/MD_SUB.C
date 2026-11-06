@@ -1,6 +1,7 @@
 /*
  * MD_SUB.C - Model sub-routines: packet preset, GTE sort, mirror, parts management
- * Resident Evil 2 Dual Shock Ver. (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MD_SUB.C
  *
  * DS retail range: 0x8002cbc4 - 0x8002ef4c
  */
@@ -21,6 +22,12 @@
 #include "SCE1.H"
 #include "SUB.H"
 #include "DIVCHK.H"
+
+/* GTE commands issued as the real cop2 words with no nop padding (INLINE_C.H adds two nops before the command word) */
+#define Gte_rtv0tr_cop2() __asm__ volatile ("cop2 0x0480012")
+#define Gte_rtpt_cop2() __asm__ volatile ("cop2 0x0280030")
+#define Gte_avsz3_cop2() __asm__ volatile ("cop2 0x158002D")
+#define Gte_avsz4_cop2() __asm__ volatile ("cop2 0x168002E")
 
 /* DS 0x8009dc28 (Bomb_tbl) */
 short Bomb_tbl[2][30] = {
@@ -62,45 +69,44 @@ ULONG *m_pl_w00_packet2;		/* DS 0x800eae38 - player parts[11] pPacket2 backup   
  * 0xff000000 | packet address so later calls only memcpy16 the image.
  */
 /* DS 0x8002cbc4 (PresetObjectGT3_neo) */
-ULONG PresetObjectGT3_neo(MODEL_WORK *pMw, ULONG *G_packet, ULONG Flg)
+ULONG PresetObjectGT3_neo(register MODEL_WORK *pMw, register ULONG *G_packet, register ULONG Flg)
 {
-	ULONG    *p;
-	ULONG     Poly_num;
-	ULONG    *pPrim_ptr;
-	ULONG     Late;
-	ULONG    *pEnd;
+	register ULONG    *p;
+	register ULONG     Poly_num;
+	register ULONG    *pPrim_ptr;
+	register ULONG     Late;
 	POLY_GT3 *gt3;
 
 	p            = pMw->pTmd;
 	pMw->pPacket = G_packet;
+	gt3          = (POLY_GT3 *)G_packet;
 	Poly_num     = ((TMD_MEM *)p)->n_poly;
 	pPrim_ptr    = (ULONG *)p[6];
-	pEnd         = G_packet + Poly_num * 20;
+	G_packet    += Poly_num * 20;
 	if (Flg == 0)
 	{
 		if (((ULONG)pPrim_ptr & 0xff000000) == 0xff000000)
 		{
-			memcpy16(G_packet, (ULONG *)(((ULONG)pPrim_ptr & 0x00ffffff) | 0x80000000), Poly_num * 0x50);
-			return (ULONG)pEnd;
+			memcpy16((ULONG *)gt3, (ULONG *)(((ULONG)pPrim_ptr & 0x00ffffff) | 0x80000000), Poly_num * 0x50);
+			return (ULONG)G_packet;
 		}
-		p[6] = ((ULONG)G_packet & 0x00ffffff) | 0xff000000;
+		p[6] = ((ULONG)gt3 & 0x00ffffff) | 0xff000000;
 	}
 	Late = (pMw->Attribute & 0xc) << 19;
-	gt3  = (POLY_GT3 *)G_packet;
 	while (Poly_num-- != 0)
 	{
 		setPolyGT3(gt3);
 		*(ULONG *)&gt3->r0 = 0x34808080;
-		*(ULONG *)&gt3->r1 = 0x00808080;
 		*(ULONG *)&gt3->u0 = pPrim_ptr[0];
-		*(ULONG *)&gt3->r2 = 0x00808080;
+		*(ULONG *)&gt3->r1 = 0x00808080;
 		*(ULONG *)&gt3->u1 = pPrim_ptr[1] | Late;
+		*(ULONG *)&gt3->r2 = 0x00808080;
 		*(ULONG *)&gt3->u2 = pPrim_ptr[2];
 		gt3[1] = gt3[0];
 		gt3       += 2;
-		pPrim_ptr += 3;
+		do { pPrim_ptr += 3; } while (0); 
 	}
-	return (ULONG)pEnd;
+	return (ULONG)G_packet;
 }
 
 /*
@@ -110,50 +116,47 @@ ULONG PresetObjectGT3_neo(MODEL_WORK *pMw, ULONG *G_packet, ULONG Flg)
  * the 0x34808080 word; the sorters rewrite r0/code anyway.
  */
 /* DS 0x8002cd24 (PresetObjectGT4_neo) */
-ULONG PresetObjectGT4_neo(MODEL_WORK *pMw, ULONG *G_packet, ULONG Flg)
+ULONG PresetObjectGT4_neo(register MODEL_WORK *pMw, register ULONG *G_packet, register ULONG Flg)
 {
-	ULONG    *p;
-	ULONG     Poly_num;
-	ULONG    *pPrim_ptr;
-	ULONG     Late;
-	ULONG    *pEnd;
+	register ULONG    *p;
+	register ULONG     Poly_num;
+	register ULONG    *pPrim_ptr;
+	register ULONG     Late;
 	POLY_GT4 *gt4;
 
 	p             = pMw->pTmd2;
 	pMw->pPacket2 = G_packet;
+	gt4           = (POLY_GT4 *)G_packet;
 	Poly_num      = ((TMD_MEM *)p)->n_poly;
 	pPrim_ptr     = (ULONG *)p[6];
-	pEnd          = G_packet + Poly_num * 26;
+	G_packet     += Poly_num * 26;
 	if (Flg == 0)
 	{
 		if (((ULONG)pPrim_ptr & 0xff000000) == 0xff000000)
 		{
-			memcpy16(G_packet, (ULONG *)(((ULONG)pPrim_ptr & 0x00ffffff) | 0x80000000), Poly_num * 0x68);
-			return (ULONG)pEnd;
+			memcpy16((ULONG *)gt4, (ULONG *)(((ULONG)pPrim_ptr & 0x00ffffff) | 0x80000000), Poly_num * 0x68);
+			return (ULONG)G_packet;
 		}
-		p[6] = ((ULONG)G_packet & 0x00ffffff) | 0xff000000;
+		p[6] = ((ULONG)gt4 & 0x00ffffff) | 0xff000000;
 	}
 	Late = (pMw->Attribute & 0xc) << 19;
-	gt4  = (POLY_GT4 *)G_packet;
-	if (Poly_num != 0)
+	while (Poly_num-- != 0)
 	{
-		do
-		{
-			setPolyGT4(gt4);
-			*(ULONG *)&gt4->r0 = 0x34808080;
-			*(ULONG *)&gt4->r1 = 0x00808080;
-			*(ULONG *)&gt4->u0 = pPrim_ptr[0];
-			*(ULONG *)&gt4->r2 = 0x00808080;
-			*(ULONG *)&gt4->u1 = pPrim_ptr[1] | Late;
-			*(ULONG *)&gt4->r3 = 0x00808080;
-			*(ULONG *)&gt4->u2 = pPrim_ptr[2];
-			*(ULONG *)&gt4->u3 = pPrim_ptr[3];
-			gt4[1] = gt4[0];
-			gt4       += 2;
-			pPrim_ptr += 4;
-		} while (--Poly_num != 0);
+		setPolyGT4(gt4);
+		/* Stores in retail's order (packet words 1 to 8: r0, u0, r1, u1, r2, u2, r3, u3); the store order sets the compiled instruction order */
+		*(ULONG *)&gt4->r0 = 0x34808080;
+		*(ULONG *)&gt4->u0 = pPrim_ptr[0];
+		*(ULONG *)&gt4->r1 = 0x00808080;
+		*(ULONG *)&gt4->u1 = pPrim_ptr[1] | Late;
+		*(ULONG *)&gt4->r2 = 0x00808080;
+		*(ULONG *)&gt4->u2 = pPrim_ptr[2];
+		*(ULONG *)&gt4->r3 = 0x00808080;
+		*(ULONG *)&gt4->u3 = pPrim_ptr[3];
+		gt4[1] = gt4[0];
+		gt4       += 2;
+		do { pPrim_ptr += 4; } while (0); 
 	}
-	return (ULONG)pEnd;
+	return (ULONG)G_packet;
 }
 
 /*
@@ -161,24 +164,45 @@ ULONG PresetObjectGT4_neo(MODEL_WORK *pMw, ULONG *G_packet, ULONG Flg)
  * m2 = m0 * m1 (rotation and translation), done column by column on the GTE.
  */
 /* DS 0x8002ce94 (CompM) */
+/* STRICT */
 void CompM(MATRIX *m0, MATRIX *m1, MATRIX *m2)
 {
 	/* load m0 as the GTE rotation and translation, then rotate each column of m1 (ldclmv + rtir)
 	 * and store it into m2. The last column is the translation: ldlv0 + rt + stlvnl. */
+	short *src, *dst1, *dst2;
+	long *v;
+
 	gte_SetRotMatrix(m0);
 	gte_SetTransMatrix(m0);
+
 	gte_ldclmv(&m1->m[0][0]);
 	gte_rtir();
+
+	src = &m1->m[0][1];
+	dst1 = &m2->m[0][1];
+
 	gte_stclmv(&m2->m[0][0]);
-	gte_ldclmv(&m1->m[0][1]);
+	gte_ldclmv(src);
 	gte_rtir();
-	gte_stclmv(&m2->m[0][1]);
-	gte_ldclmv(&m1->m[0][2]);
+
+	src = &m1->m[0][2];
+	dst2 = &m2->m[0][2];
+
+	gte_stclmv(dst1);
+	gte_ldclmv(src);
 	gte_rtir();
-	gte_stclmv(&m2->m[0][2]);
-	gte_ldlv0(m1->t);
+
+	v = m1->t;
+
+	gte_stclmv(dst2);
+
+	gte_ldlv0(v);
+
 	gte_rt();
-	gte_stlvnl(m2->t);
+
+	v = m2->t;
+
+	gte_stlvnl(v);
 }
 
 /*
@@ -196,15 +220,15 @@ void mapModelingData(ULONG *pHead)
 	nPoly   = pHead[1];
 	pT_head = pHead + 2;
 	ad_head = (ULONG)pT_head;
+	/* Words 0, 2, 4 and 6 of each 7-word header are ver_top, nor_top, prim_top and word 6. */
 	do
 	{
-		nPoly--;
-		*(ULONG *)&((TMD_MEM *)pT_head)->ver_top += ad_head;
-		*(ULONG *)&((TMD_MEM *)pT_head)->nor_top += ad_head;
+		pT_head[0] += ad_head;
+		pT_head[2] += ad_head;
+		pT_head[4] += ad_head;
 		pT_head[6] += ad_head;
-		*(ULONG *)&((TMD_MEM *)pT_head)->prim_top += ad_head;
 		pT_head    += 7;
-	} while (nPoly != 0);
+	} while (--nPoly);
 }
 
 /*
@@ -212,6 +236,7 @@ void mapModelingData(ULONG *pHead)
  * nlm = transpose(lwm) * klwm, nlm.t = transpose(lwm) * (klwm.t - lwm.t).
  */
 /* DS 0x8002d030 (MulLMatrix) */
+/* STRICT */
 void MulLMatrix(MATRIX *lwm, MATRIX *klwm, MATRIX *nlm)
 {
 	MATRIX tmp;
@@ -236,59 +261,59 @@ void MulLMatrix(MATRIX *lwm, MATRIX *klwm, MATRIX *nlm)
 /* DS 0x8002d0e8 (SortGT3_lno) */
 void SortGT3_lno(TMD_MEM *pT_head, POLY_GT3 *bp, ULONG Cv, ULONG D0)
 {
-	ULONG   *ot;
-	ULONG    n;
-	SVECTOR *s2;
-	SVECTOR *s3;
-	long     D2;
-	SVECTOR *s1;
-	short   *p_prim;
-	ULONG   *tmp;
-	SVECTOR *sp;
+	SVECTOR *sp;  short *p_prim;  ULONG *ot, *tmp;
+	SVECTOR *s1, *s2, *s3;  long D2;
 
+	sp = (SVECTOR *)pT_head->ver_top;
 	p_prim = (short *)pT_head->prim_top;
-	sp     = (SVECTOR *)pT_head->ver_top;
-	n      = pT_head->n_poly;
-	ot     = G.Ot1[G.Cbuf_id];
-	((UCHAR *)&Cv)[3] = D0 << 1 | 0x34;
-	s1     = &sp[p_prim[1]];
-	s2     = &sp[p_prim[3]];
-	s3     = &sp[p_prim[5]];
-top:
-	if (n == 0) goto done;
-body:
-	{
-		gte_ldv3(s1, s2, s3);
-		p_prim += 6;
-		n--;
-		gte_rtpt();
-		s2 = &sp[p_prim[3]];
-		s3 = &sp[p_prim[5]];
-		gte_nclip();
-		s1 = &sp[p_prim[1]];
-		gte_stopz(&D2);
-		if (D2 < 0)
-		{
-			bp += 2;
-			goto top;
-		}
-		gte_avsz3();
-		*(ULONG *)&bp->r0 = Cv;
-		gte_stsxy3_gt3(bp);
-		gte_stotz(&D2);
-		if (D2 > 0x1fff)
-		{
-			D2 = 0x1fff;
-		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
-		bp->tag = (D2 & 0x00ffffff) | 0x09000000;
-		bp += 2;
-		if (n != 0) goto body;
+
+	ot = G.Ot1[G.Cbuf_id];
+	((UCHAR *)&Cv)[3] = 0x34 | (D0 << 1);
+	D0 = pT_head->n_poly;
+
+	s3 = sp + p_prim[1];
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+Loop0:	if (D0 == 0) return;
+
+Loop1:	gte_ldv3(s3, s1, s2);
+
+	p_prim += 6;
+	D0--;
+
+	gte_rtpt_b();
+
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+	gte_nclip_b();
+
+	s3 = sp + p_prim[1];
+
+	gte_stopz(&D2);
+
+	if (D2 < 0) {
+		bp += 2;	goto Loop0;
 	}
-done:
-	;
+
+	gte_avsz3_b();
+
+	*(ULONG *)&bp->r0 = Cv;
+
+	gte_stsxy3_gt3(bp);
+	gte_stotz(&D2);
+
+	if (D2 >= 0x2000)
+		D2 = 0x1fff;
+
+	tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+	D2 = *tmp;
+	*tmp = (ULONG)bp & 0xffffff;
+	*(ULONG *)bp = (D2 & 0xffffff) | 0x9000000;
+
+	bp += 2;	if (D0) goto Loop1;
+
 }
 
 /*
@@ -298,64 +323,66 @@ done:
 /* DS 0x8002d244 (SortGT4_lno) */
 void SortGT4_lno(TMD_MEM *pT_head, POLY_GT4 *bp, ULONG Cv, ULONG D0)
 {
-	SVECTOR *sp;
-	SVECTOR *s0;
-	SVECTOR *s2;
-	ULONG   *ot;
-	SVECTOR *s1;
-	ULONG   *tmp;
-	short   *p_prim;
-	SVECTOR *s3;
-	long     D2;
-	ULONG    n;
+	SVECTOR *sp;  short *p_prim;  ULONG *ot, *tmp;  long D2;
+	SVECTOR *s0, *s1, *s2, *s3;
 
-	sp     = (SVECTOR *)pT_head->ver_top;
+	sp = (SVECTOR *)pT_head->ver_top;
 	p_prim = (short *)pT_head->prim_top;
-	ot     = G.Ot1[G.Cbuf_id];
-	((UCHAR *)&Cv)[3] = D0 << 1 | 0x3c;
-	s1     = &sp[p_prim[1]];
-	n      = pT_head->n_poly;
-	s2     = &sp[p_prim[3]];
-	s3     = &sp[p_prim[5]];
-top:
-	if (n == 0) goto done;
-body:
-	{
-		gte_ldv3(s1, s2, s3);
-		p_prim += 8;
-		n--;
-		gte_rtpt();
-		s1 = &sp[p_prim[1]];
-		s2 = &sp[p_prim[3]];
-		s3 = &sp[p_prim[5]];
-		gte_nclip();
-		s0 = &sp[p_prim[-1]];
-		gte_stopz(&D2);
-		if (D2 < 0)
-		{
-			bp += 2;
-			goto top;
-		}
-		gte_stsxy3_gt3(bp);
-		gte_ldv0(s0);
-		gte_rtps();
-		*(ULONG *)&bp->r0 = Cv;
-		gte_avsz4();
-		gte_stsxy(&bp->x3);
-		gte_stotz(&D2);
-		if (D2 > 0x1fff)
-		{
-			D2 = 0x1fff;
-		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
-		bp->tag = (D2 & 0x00ffffff) | 0x0c000000;
-		bp += 2;
-		if (n != 0) goto body;
+
+	ot = G.Ot1[G.Cbuf_id];
+	((UCHAR *)&Cv)[3] = 0x3c | (D0 << 1);
+	D0 = pT_head->n_poly;
+
+	s3 = sp + p_prim[1];
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+Loop0:	if (D0 == 0) return;
+
+Loop1:	gte_ldv3(s3, s1, s2);
+
+	p_prim += 8;
+	D0--;
+
+	gte_rtpt_b();
+
+	s3 = sp + p_prim[1];
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+	gte_nclip_b();
+
+	s0 = sp + p_prim[-1];
+
+	gte_stopz(&D2);
+
+	if (D2 < 0) {
+
+		bp += 2;	goto Loop0;
 	}
-done:
-	;
+
+	gte_stsxy3_gt4(bp);
+
+	gte_ldv0(s0);
+	gte_rtps();
+
+	*(ULONG *)&bp->r0 = Cv;
+
+	gte_avsz4_b();
+
+	gte_stsxy(&bp->x3);
+	gte_stotz(&D2);
+
+	if (D2 >= 0x2000)
+		D2 = 0x1fff;
+
+	tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+	D2 = *tmp;
+	*tmp = (ULONG)bp & 0xffffff;
+	*(ULONG *)bp = (D2 & 0xffffff) | 0xc000000;
+
+	bp += 2;	if (D0) goto Loop1;
+
 }
 
 /*
@@ -366,88 +393,109 @@ done:
  * being processed (bbm0 = original rot/trans, bbm1.t = shifted trans).
  */
 /* DS 0x8002d3c8 (Bomb_Parts_SortGT3) */
+/* STRICT */
 void Bomb_Parts_SortGT3(TMD_MEM *pT_head, POLY_GT3 *pPacket, PARTS_W *pP_ptr)
 {
 	POLY_GT3 *bp;
-	SVECTOR  *sp;
-	SVECTOR  *np;
-	ULONG    *p_prim;
-	ULONG    *ot;
-	ULONG    *tmp;
-	SVECTOR  *s0;
-	SVECTOR  *s1;
-	SVECTOR  *s2;
-	SVECTOR  *s3;
-	VECTOR   *v;
-	short    *pBomb;
-	long      D2;
-	MATRIX    bbm1;
-	MATRIX    bbm0;
-	ULONG     cnt0;
-	ULONG     rgb;
-	ULONG     Tb_no;
-	ULONG     w;
-	long      bomb;
-	ULONG    *rp;
+	SVECTOR *sp;
+	SVECTOR *np;
+	ULONG *p_prim;
+	ULONG *ot;
+	ULONG *tmp;
+	SVECTOR *s0;
+	SVECTOR *s1;
+	SVECTOR *s2;
+	SVECTOR *s3;
+	VECTOR *v;
+	ULONG cnt0;
+	long D2;
+	long bomb;
+	MATRIX bbm1;
+	MATRIX bbm0;
+	ULONG Tb_cnt;
+	ULONG rgb;
+	ULONG Tb_no;
 
-	bp     = pPacket;
+	bp = pPacket;
+	sp = (SVECTOR *)pT_head->ver_top;
+	np = (SVECTOR *)pT_head->nor_top;
 	p_prim = pT_head->prim_top;
-	cnt0   = pT_head->n_poly;
-	np     = (SVECTOR *)pT_head->nor_top;
-	sp     = (SVECTOR *)pT_head->ver_top;
-	Tb_no  = (USHORT)pP_ptr->Free[4];
-	pBomb = &Bomb_tbl[Tb_no >> 15][Tb_no & 0x7fff];
-	s0     = &np[((USHORT *)p_prim)[0]];
-	ot     = G.Ot1[G.Cbuf_id];
-	gte_ReadRotMatrix(&bbm0);
-	v  = (VECTOR *)bbm1.t;
-	bomb = *pBomb;
-	v->vx = (s0->vx >> 10) * bomb;
-	v->vy = (s0->vy >> 10) * bomb;
-	D2    = bomb;
-	v->vz = (s0->vz >> 10) * bomb;
-	gte_ldlv0(v);
-	rgb = (pP_ptr->Poly_rgb & 0x00ffffff) | 0x34000000;
-	gte_rtv0tr();
-	s1 = &sp[((USHORT *)p_prim)[1]];
-	s2 = &sp[((USHORT *)p_prim)[3]];
-	s3 = &sp[((USHORT *)p_prim)[5]];
-	rp = (ULONG *)&bp->r2;
-	while (cnt0 != 0)
-	{
-		gte_stlvnl(v);
-		gte_SetTransMatrix(&bbm1);
-		gte_ldv3(s1, s2, s3);
+	cnt0 = pT_head->n_poly;
+	ot = G.Ot1[ G.Cbuf_id ];
+
+	Tb_cnt = ( (PARTS_BOMB_FREE_WORK *)pP_ptr->Free )->Cnt0 & 0x7fff;
+	Tb_no = ( (PARTS_BOMB_FREE_WORK *)pP_ptr->Free )->Cnt0 >> 15;
+
+	s0 = &np[*p_prim & 0xffff];
+
+	gte_ReadRotMatrix( &bbm0 );
+
+	v = (VECTOR *)bbm1.t;
+
+	D2 = Bomb_tbl[ Tb_no ][ Tb_cnt ];
+	v->vx = ( s0->vx >> 10 ) * D2;
+	v->vy = ( s0->vy >> 10 ) * D2;
+	v->vz = ( s0->vz >> 10 ) * D2;
+
+	gte_ldlv0( v );
+
+	rgb = pP_ptr->Poly_rgb;
+	rgb &= 0xffffff;
+	rgb |= 0x34000000;
+
+	gte_rt_b();
+
+	s3 = &sp[p_prim[0] >> 16];
+	s1 = &sp[p_prim[1] >> 16];
+	s2 = &sp[p_prim[2] >> 16];
+
+	while (cnt0 != 0) {
+
+		gte_stlvnl( v );
+
+		gte_SetTransMatrix( &bbm1 );
+
+		gte_ldv3( s3, s1, s2 );
+
 		p_prim += 3;
 		cnt0--;
-		gte_rtpt();
-		w  = *p_prim;
-		s1 = &sp[w >> 16];
-		s2 = &sp[((USHORT *)p_prim)[3]];
-		s0 = &np[w & 0xffff];
-		s3 = &sp[((USHORT *)p_prim)[5]];
-		gte_avsz3();
-		rp[-6] = rgb;
-		rp[-3] = rgb;
-		rp[0]  = rgb;
-		gte_stsxy3_gt3(bp);
-		gte_stotz(&D2);
-		gte_SetTransMatrix(&bbm0);
-		v->vx = (s0->vx >> 10) * *pBomb;
-		v->vy = (s0->vy >> 10) * *pBomb;
-		v->vz = (s0->vz >> 10) * *pBomb;
-		gte_ldlv0(v);
+
+		gte_rtpt_b();
+
+		s3 = &sp[p_prim[0] >> 16];
+		s1 = &sp[p_prim[1] >> 16];
+		s2 = &sp[p_prim[2] >> 16];
+
+		s0 = &np[*p_prim & 0xffff];
+
+		gte_avsz3_b();
+
+		*(ULONG *)&bp->r0 = rgb;
+		*(ULONG *)&bp->r1 = rgb;
+		*(ULONG *)&bp->r2 = rgb;
+
+		gte_stsxy3_gt3( bp );
+		gte_stotz( &D2 );
+
+		gte_SetTransMatrix( &bbm0 );
+
+		bomb = Bomb_tbl[ Tb_no ][ Tb_cnt ];	/* DS reads the table value once per polygon */
+		v->vx = ( s0->vx >> 10 ) * bomb;
+		v->vy = ( s0->vy >> 10 ) * bomb;
+		v->vz = ( s0->vz >> 10 ) * bomb;
+
+		gte_ldlv0( v );
 		gte_rt();
-		if (D2 > 0x1fff)
-		{
+
+		if (D2 > 0x1fff) {
 			D2 = 0x1fff;
 		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
+
+		tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+		D2 = *tmp;
+		*tmp = (ULONG)bp & 0x00ffffff;
 		bp->tag = (D2 & 0x00ffffff) | 0x09000000;
 		bp += 2;
-		rp += 20;
 	}
 }
 
@@ -456,6 +504,7 @@ void Bomb_Parts_SortGT3(TMD_MEM *pT_head, POLY_GT3 *pPacket, PARTS_W *pP_ptr)
  * GT4 version of Bomb_Parts_SortGT3 (bbm0 = original, bbm1.t = shifted).
  */
 /* DS 0x8002d718 (Bomb_Parts_SortGT4) */
+/* STRICT */
 void Bomb_Parts_SortGT4(TMD_MEM *pT_head, POLY_GT4 *pPacket, PARTS_W *pP_ptr)
 {
 	POLY_GT4 *bp;
@@ -464,8 +513,9 @@ void Bomb_Parts_SortGT4(TMD_MEM *pT_head, POLY_GT4 *pPacket, PARTS_W *pP_ptr)
 	ULONG    *p_prim;
 	ULONG    *ot;
 	ULONG    *tmp;
-	short    *pBomb;
+	ULONG     cnt0;
 	long      D2;
+	long      bomb;
 	SVECTOR  *s0;
 	SVECTOR  *s1;
 	SVECTOR  *s2;
@@ -473,66 +523,80 @@ void Bomb_Parts_SortGT4(TMD_MEM *pT_head, POLY_GT4 *pPacket, PARTS_W *pP_ptr)
 	VECTOR   *v;
 	MATRIX    bbm0;
 	MATRIX    bbm1;
-	long      cnt0;
+	long      Tb_cnt;
 	ULONG     rgb;
 	ULONG     Tb_no;
 
 	bp     = pPacket;
-	ot     = G.Ot1[G.Cbuf_id];
-	p_prim = pT_head->prim_top;
-	cnt0   = pT_head->n_poly;
-	Tb_no  = (USHORT)pP_ptr->Free[4];
 	sp     = (SVECTOR *)pT_head->ver_top;
 	np     = (SVECTOR *)pT_head->nor_top;
+	p_prim = pT_head->prim_top;
+	cnt0   = pT_head->n_poly;
+	ot     = G.Ot1[G.Cbuf_id];
+	Tb_cnt = ((PARTS_BOMB_FREE_WORK *)pP_ptr->Free)->Cnt0 & 0x7fff;
+	Tb_no  = ((PARTS_BOMB_FREE_WORK *)pP_ptr->Free)->Cnt0 >> 15;
+
 	gte_ReadRotMatrix(&bbm0);
-	s0 = &np[((USHORT *)p_prim)[0]];
-	pBomb = &Bomb_tbl[Tb_no >> 15][Tb_no & 0x7fff];
-	v  = (VECTOR *)bbm1.t;
-	v->vx = (s0->vx >> 10) * *pBomb;
-	v->vy = (s0->vy >> 10) * *pBomb;
-	v->vz = (s0->vz >> 10) * *pBomb;
+	v = (VECTOR *)bbm1.t;
+
+	s0 = np + (*p_prim & 0xffff);
+
+	/* DS reads the table value once before the first polygon, too */
+	bomb = Bomb_tbl[Tb_no][Tb_cnt];
+	v->vx = (s0->vx >> 10) * bomb;
+	v->vy = (s0->vy >> 10) * bomb;
+	v->vz = (s0->vz >> 10) * bomb;
+
 	gte_ldlv0(v);
-	rgb = (pP_ptr->Poly_rgb & 0x00ffffff) | 0x3c000000;
-	gte_rtv0tr();
-	s1 = &sp[((USHORT *)p_prim)[1]];
-	s2 = &sp[((USHORT *)p_prim)[3]];
-	s3 = &sp[((USHORT *)p_prim)[5]];
+
+	rgb = pP_ptr->Poly_rgb;
+	rgb &= 0x00ffffff;
+	rgb |= 0x3c000000;
+
+	gte_rt_b();
+
+	s3 = sp + (p_prim[0] >> 16);
+	s1 = sp + (p_prim[1] >> 16);
+	s2 = sp + (p_prim[2] >> 16);
+
 	while (cnt0 != 0)
 	{
 		gte_stlvnl(v);
 		gte_SetTransMatrix(&bbm1);
-		gte_ldv3(s1, s2, s3);
+		gte_ldv3(s3, s1, s2);
 		cnt0--;
 		p_prim += 4;
-		gte_rtpt();
-		s1 = &sp[((USHORT *)p_prim)[1]];
-		s2 = &sp[((USHORT *)p_prim)[3]];
-		s3 = &sp[((USHORT *)p_prim)[5]];
-		s0 = &sp[((USHORT *)p_prim)[-1]];
-		gte_stsxy3_gt3(bp);
+		gte_rtpt_b();
+		s3 = sp + (p_prim[0] >> 16);
+		s1 = sp + (p_prim[1] >> 16);
+		s2 = sp + (p_prim[2] >> 16);
+		s0 = sp + (p_prim[-1] >> 16);
+		gte_stsxy3_gt4(bp);
 		gte_ldv0(s0);
 		gte_rtps();
 		*(ULONG *)&bp->r0 = rgb;
 		*(ULONG *)&bp->r1 = rgb;
 		*(ULONG *)&bp->r2 = rgb;
 		*(ULONG *)&bp->r3 = rgb;
-		gte_avsz4();
+		gte_avsz4_b();
 		gte_stsxy(&bp->x3);
 		gte_stotz(&D2);
-		s0 = &np[((USHORT *)p_prim)[0]];
+		s0 = np + (*p_prim & 0xffff);
 		gte_SetTransMatrix(&bbm0);
-		v->vx = (s0->vx >> 10) * *pBomb;
-		v->vy = (s0->vy >> 10) * *pBomb;
-		v->vz = (s0->vz >> 10) * *pBomb;
+		/* DS reads the table value once per polygon */
+		bomb = Bomb_tbl[Tb_no][Tb_cnt];
+		v->vx = (s0->vx >> 10) * bomb;
+		v->vy = (s0->vy >> 10) * bomb;
+		v->vz = (s0->vz >> 10) * bomb;
 		gte_ldlv0(v);
 		gte_rt();
 		if (D2 > 0x1fff)
 		{
 			D2 = 0x1fff;
 		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
+		tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+		D2 = *tmp;
+		*tmp = (ULONG)bp & 0x00ffffff;
 		bp->tag = (D2 & 0x00ffffff) | 0x0c000000;
 		bp += 2;
 	}
@@ -547,101 +611,98 @@ void Bomb_Parts_SortGT4(TMD_MEM *pT_head, POLY_GT4 *pPacket, PARTS_W *pP_ptr)
 /* DS 0x8002da80 (Ryu_Parts_SortGT3) */
 void Ryu_Parts_SortGT3(TMD_MEM *pT_head, POLY_GT3 *bp, PARTS_W *pP_ptr, ULONG D0)
 {
-	SVECTOR *sp;
-	short   *p_prim;
-	ULONG   *tmp;
-	ULONG   *ot;
-	SVECTOR *s0;
-	SVECTOR *s1;
-	SVECTOR *s2;
-	SVECTOR *s3;
-	long     D2;
-	long     D3;
-	ULONG    rgb;
-	VECTOR   vv;
-	VECTOR  *v;
-	MATRIX   bbm0;
-	MATRIX   bbm1;
-	long     Y;
-	long     T;
-	long     g;
-	ULONG    n;
+	SVECTOR *sp;  short *p_prim;  ULONG *ot, *tmp;  SVECTOR *s0, *s1, *s2, *s3;  long D2, D3;  ULONG rgb;
+	VECTOR vv, *v;  MATRIX bbm0, bbm1;  long Y, T, g;
 
-	g     = G.pEm->Ground;
+	g = G.pEm->Ground;
+
 	vv.vx = 0;
-	T     = pP_ptr->Free[0];
-	vv.vz = 0;
+	T = ((PARTS_RYU_FREE_WORK *)pP_ptr->Free)->Gt3_y;
 	vv.vy = T;
+	vv.vz = 0;
 	gte_ReadRotMatrix(&bbm0);
-	v      = (VECTOR *)bbm1.t;
+	v = (VECTOR *)bbm1.t;
+
+	Y = pP_ptr->Workm.t[1];
+
+	sp = (SVECTOR *)pT_head->ver_top;
 	p_prim = (short *)pT_head->prim_top;
-	n      = pT_head->n_poly;
-	ot     = G.Ot1[G.Cbuf_id];
-	rgb    = (pP_ptr->Poly_rgb & 0x00ffffff) | 0x34000000;
-	Y      = pP_ptr->Workm.t[1];
-	sp     = (SVECTOR *)pT_head->ver_top;
+
+	ot = G.Ot1[G.Cbuf_id];
+
+	D0 = pT_head->n_poly;
+
+	rgb = pP_ptr->Poly_rgb;
+	rgb &= 0xffffff;
+	rgb |= 0x34000000;
+
 	gte_ldrgb(&rgb);
-	s1 = &sp[p_prim[1]];
-	s2 = &sp[p_prim[3]];
-	s3 = &sp[p_prim[5]];
-gt3_top:
-	if (n == 0)
-	{
-		goto gt3_end;
+
+	s3 = sp + p_prim[1];
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+Loop0:	if (D0 == 0) return;
+
+Loop1:	gte_ldv3(s3, s1, s2);
+
+	p_prim += 6;
+	D0--;
+
+	gte_rtpt_b();
+
+	s0 = (SVECTOR *)pT_head->nor_top + p_prim[-6];
+	s1 = (SVECTOR *)pT_head->nor_top + p_prim[-4];
+	s2 = (SVECTOR *)pT_head->nor_top + p_prim[-2];
+
+	gte_nclip_b();
+
+	gte_stopz(&D3);
+
+	gte_avsz3();
+	gte_stsxy3_gt3(bp);
+	gte_stotz(&D2);
+
+	gte_ldv3(s0, s1, s2);
+	gte_ncct();
+
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+	if (D2 >= 0x2000)
+		D2 = 0x1fff;
+
+	tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+	D2 = *tmp;
+	*tmp = (ULONG)bp & 0xffffff;
+	*(ULONG *)bp = (D2 & 0xffffff) | 0x9000000;
+	bp += 2;
+
+	gte_strgb3_gt3(bp - 2);
+
+	if (D3 < 0) {
+		s3 = sp + p_prim[1];
+		goto Loop0;
 	}
-gt3_body:
-	{
-		gte_ldv3(s1, s2, s3);
-		p_prim += 6;
-		n--;
-		gte_rtpt();
-		s2 = &((SVECTOR *)pT_head->nor_top)[p_prim[-4]];
-		s3 = &((SVECTOR *)pT_head->nor_top)[p_prim[-2]];
-		s0 = &((SVECTOR *)pT_head->nor_top)[p_prim[-6]];
-		gte_nclip();
-		gte_stopz(&D3);
-		gte_avsz3();
-		gte_stsxy3_gt3(bp);
-		gte_stotz(&D2);
-		gte_ldv3(s0, s2, s3);
-		gte_ncct();
-		s2 = &sp[p_prim[3]];
-		s3 = &sp[p_prim[5]];
-		if (D2 > 0x1fff)
-		{
-			D2 = 0x1fff;
-		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
-		bp->tag = (D2 & 0x00ffffff) | 0x09000000;
-		bp += 2;
-		gte_strgb3_gt3(bp - 2);
-		if (D3 < 0)
-		{
-			s1 = &sp[p_prim[1]];
-			goto gt3_top;
-		}
-		vv.vy = T;
-		if (g < Y + s1->vy + T)
-		{
-			vv.vy = -Y - s1->vy + g;
-		}
-		gte_SetRotMatrix(&GsWSMATRIX);
-		gte_ldlv0(&vv);
-		gte_rt();
-		gte_stlvnl(v);
-		gte_SetTransMatrix(&bbm1);
-		gte_ldv0(s1);
-		gte_rtps();
-		s1 = &sp[p_prim[1]];
-		gte_stsxy(&bp[-2].x0);
-		gte_SetRotMatrix(&bbm0);
-		gte_SetTransMatrix(&bbm0);
-		if (n != 0) goto gt3_body;
-	}
-gt3_end:
-	;
+
+	vv.vy = T;
+	if (g < Y + s3->vy + T)
+		vv.vy = -Y - s3->vy + g;
+
+	gte_SetRotMatrix(&GsWSMATRIX);
+	gte_ldlv0(&vv);
+	gte_rt();
+	gte_stlvnl(v);
+	gte_SetTransMatrix(&bbm1);
+	gte_ldv0(s3);
+	gte_rtps();
+	s3 = sp + p_prim[1];
+	gte_stsxy(&(bp - 2)->x0);
+	gte_SetRotMatrix(&bbm0);
+	gte_SetTransMatrix(&bbm0);
+
+	if (D0) goto Loop1;
+
 }
 
 /*
@@ -651,109 +712,110 @@ gt3_end:
 /* DS 0x8002ddf0 (Ryu_Parts_SortGT4) */
 void Ryu_Parts_SortGT4(TMD_MEM *pT_head, POLY_GT4 *bp, PARTS_W *pP_ptr, ULONG D0)
 {
-	SVECTOR *sp;
-	short   *p_prim;
-	ULONG   *ot;
-	ULONG   *tmp;
-	long     D2;
-	long     D3;
-	SVECTOR *s0;
-	SVECTOR *s1;
-	SVECTOR *s2;
-	SVECTOR *s3;
-	ULONG    rgb;
-	VECTOR   vv;
-	VECTOR  *v;
-	MATRIX   bbm0;
-	MATRIX   bbm1;
-	long     Y;
-	long     T;
-	long     g;
-	ULONG    n;
+	SVECTOR *sp;  short *p_prim;  ULONG *ot, *tmp;  long D2, D3;  SVECTOR *s0, *s1, *s2, *s3;  ULONG rgb;
+	VECTOR vv, *v;  MATRIX bbm0, bbm1;  long Y, T, g;
 
-	g     = G.pEm->Ground;
+	g = G.pEm->Ground;
+
 	vv.vx = 0;
-	T     = pP_ptr->Free[1];
-	vv.vz = 0;
+	T = ((PARTS_RYU_FREE_WORK *)pP_ptr->Free)->Gt4_y;
 	vv.vy = T;
+	vv.vz = 0;
 	gte_ReadRotMatrix(&bbm0);
-	v      = (VECTOR *)bbm1.t;
+	v = (VECTOR *)bbm1.t;
+	Y = pP_ptr->Workm.t[1];
+
+	sp = (SVECTOR *)pT_head->ver_top;
 	p_prim = (short *)pT_head->prim_top;
-	n      = pT_head->n_poly;
-	rgb    = (pP_ptr->Poly_rgb & 0x00ffffff) | 0x3c000000;
-	sp     = (SVECTOR *)pT_head->ver_top;
-	Y      = pP_ptr->Workm.t[1];
-	s1     = &sp[p_prim[1]];
-	s2     = &sp[p_prim[3]];
-	s3     = &sp[p_prim[5]];
-	ot     = G.Ot1[G.Cbuf_id];
+
+	ot = G.Ot1[G.Cbuf_id];
+	D0 = pT_head->n_poly;
+
+	s3 = sp + p_prim[1];
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+	rgb = pP_ptr->Poly_rgb;
+	rgb &= 0xffffff;
+	rgb |= 0x3c000000;
+
 	gte_ldrgb(&rgb);
-gt4_top:
-	if (n == 0)
-	{
-		goto gt4_end;
+
+Loop0:	if (D0 == 0) return;
+
+Loop1:	gte_ldv3(s3, s1, s2);
+
+	p_prim += 8;
+	D0--;
+
+	gte_rtpt_b();
+
+	s0 = sp + p_prim[-1];
+
+	gte_nclip_b();
+
+	gte_stopz(&D3);
+
+	gte_stsxy3_gt4(bp);
+
+	gte_ldv0(s0);
+	gte_rtps();
+
+	s0 = (SVECTOR *)pT_head->nor_top + p_prim[-2];
+
+	gte_ldv0(s0);
+	gte_nccs();
+
+	s0 = (SVECTOR *)pT_head->nor_top + p_prim[-8];
+	s1 = (SVECTOR *)pT_head->nor_top + p_prim[-6];
+	s2 = (SVECTOR *)pT_head->nor_top + p_prim[-4];
+
+	gte_avsz4_b();
+
+	gte_stsxy(&bp->x3);
+	gte_strgb(&bp->r3);
+	gte_stotz(&D2);
+
+	gte_ldv3(s0, s1, s2);
+	gte_ncct();
+
+	s1 = sp + p_prim[3];
+	s2 = sp + p_prim[5];
+
+	if (D2 >= 0x2000)
+		D2 = 0x1fff;
+
+	tmp = ot + (((ULONG)D2 >> 3) & 0x3ff);
+	D2 = *tmp;
+	*tmp = (ULONG)bp & 0xffffff;
+	*(ULONG *)bp = (D2 & 0xffffff) | 0xc000000;
+	bp += 2;
+
+	gte_strgb3_gt4(bp - 2);
+
+	if (D3 < 0) {
+		s3 = sp + p_prim[1];
+		goto Loop0;
 	}
-gt4_body:
-	{
-		gte_ldv3(s1, s2, s3);
-		p_prim += 8;
-		n--;
-		gte_rtpt();
-		s0 = &sp[p_prim[-1]];
-		gte_nclip();
-		gte_stopz(&D3);
-		gte_stsxy3_gt3(bp);
-		gte_ldv0(s0);
-		gte_rtps();
-		s0 = &((SVECTOR *)pT_head->nor_top)[p_prim[-2]];
-		gte_ldv0(s0);
-		gte_nccs();
-		s0 = &((SVECTOR *)pT_head->nor_top)[p_prim[-8]];
-		s2 = &((SVECTOR *)pT_head->nor_top)[p_prim[-6]];
-		s3 = &((SVECTOR *)pT_head->nor_top)[p_prim[-4]];
-		gte_avsz4();
-		gte_stsxy(&bp->x3);
-		gte_strgb(&bp->r3);
-		gte_stotz(&D2);
-		gte_ldv3(s0, s2, s3);
-		gte_ncct();
-		s2 = &sp[p_prim[3]];
-		s3 = &sp[p_prim[5]];
-		if (D2 > 0x1fff)
-		{
-			D2 = 0x1fff;
-		}
-		tmp     = (ULONG *)((char *)ot + (((ULONG)D2 >> 1) & 0x0ffc));
-		D2      = *tmp;
-		*tmp    = (ULONG)bp & 0x00ffffff;
-		bp->tag = (D2 & 0x00ffffff) | 0x0c000000;
-		bp += 2;
-		gte_strgb3_gt3(bp - 2);
-		if (D3 < 0)
-		{
-			s1 = &sp[p_prim[1]];
-			goto gt4_top;
-		}
-		vv.vy = T;
-		if (g < Y + s1->vy + T)
-		{
-			vv.vy = -Y - s1->vy + g;
-		}
-		gte_SetRotMatrix(&GsWSMATRIX);
-		gte_ldlv0(&vv);
-		gte_rt();
-		gte_stlvnl(v);
-		gte_SetTransMatrix(&bbm1);
-		gte_ldv0(s1);
-		gte_rtps();
-		s1 = &sp[p_prim[1]];
-		gte_stsxy(&bp[-2].x0);
-		gte_SetRotMatrix(&bbm0);
-		gte_SetTransMatrix(&bbm0);
-		if (n != 0) goto gt4_body;
-	}
-gt4_end:
-	;
+
+	vv.vy = T;
+	if (g < Y + s3->vy + T)
+		vv.vy = -Y - s3->vy + g;
+
+	gte_SetRotMatrix(&GsWSMATRIX);
+	gte_ldlv0(&vv);
+	gte_rt();
+	gte_stlvnl(v);
+	gte_SetTransMatrix(&bbm1);
+	gte_ldv0(s3);
+	gte_rtps();
+	s3 = sp + p_prim[1];
+	gte_stsxy(&(bp - 2)->x0);
+	gte_SetRotMatrix(&bbm0);
+	gte_SetTransMatrix(&bbm0);
+
+	if (D0) goto Loop1;
+
 }
 
 /*
@@ -761,6 +823,7 @@ gt4_end:
  * Reverse winding of every GT3 primitive record (swap words 1 and 2).
  */
 /* DS 0x8002e1b4 (mirror_TMD_GT3) */
+/* STRICT */
 void mirror_TMD_GT3(ULONG *tmd_top)
 {
 	ULONG  n;
@@ -784,6 +847,7 @@ void mirror_TMD_GT3(ULONG *tmd_top)
  * Swap uv1/uv2 of every GT3 packet (both buffers).
  */
 /* DS 0x8002e1fc (mirror_PACKET_GT3) */
+/* STRICT */
 void mirror_PACKET_GT3(ULONG *tmd_top, POLY_GT3 *p_top)
 {
 	ULONG     n;
@@ -806,6 +870,7 @@ void mirror_PACKET_GT3(ULONG *tmd_top, POLY_GT3 *p_top)
  * Reverse winding of every GT4 primitive record (swap words 1 and 2).
  */
 /* DS 0x8002e240 (mirror_TMD_GT4) */
+/* STRICT */
 void mirror_TMD_GT4(ULONG *tmd_top)
 {
 	ULONG  n;
@@ -829,6 +894,7 @@ void mirror_TMD_GT4(ULONG *tmd_top)
  * Swap uv1/uv2 of every GT4 packet (both buffers, 16-bit counter).
  */
 /* DS 0x8002e288 (mirror_PACKET_GT4) */
+/* STRICT */
 void mirror_PACKET_GT4(ULONG *tmd_top, POLY_GT4 *p_top)
 {
 	ULONG     n;
@@ -863,74 +929,88 @@ void mirror_PACKET_GT4(ULONG *tmd_top, POLY_GT4 *p_top)
  * Returns the next free address (from PartsWork_link).
  */
 /* DS 0x8002e2d8 (Mirror_model_cp) */
+/* STRICT */
 ULONG Mirror_model_cp(ENEMY_WORK *pEm, ULONG Mem)
 {
-	PARTS_W *pP_ptr;
-	PARTS_W *pM_ptr;
-	PARTS_W *pTmp;
-	long     parts_num;
-	long     i;
-	long     byte;
-	long     off0;
-	ULONG    Top;
+	PARTS_W  *pP_ptr, *pM_ptr, *pTmp;
+	long      parts_num, i, byte, off0;
+	ULONG     prim_end;
 
-	pP_ptr           = pEm->pSin_parts_ptr;
-	parts_num        = pEm->Parts_num;
-	pM_ptr           = (PARTS_W *)Mem;
 	pEm->pM_char_ptr = (ULONG *)Mem;
-	i                = parts_num;
-	Mem             += parts_num * sizeof(PARTS_W);
+	pM_ptr = (PARTS_W *)Mem;
+	pP_ptr = pEm->pSin_parts_ptr;
+
+	parts_num = i = pEm->Parts_num;
+
+	Mem += parts_num * sizeof(PARTS_W);
+
 	if (pEm->Id < 0x10)
 	{
 		m_pl_weapon_parts = (ULONG *)Mem;
 		Mem += 0xd70;
 	}
+
 	Memcpy(pM_ptr, pP_ptr, parts_num * sizeof(PARTS_W));
 
 	/* TMD header block, then the primitive data block */
-	byte          = (ULONG)((TMD_MEM *)pP_ptr->pTmd)->ver_top - (ULONG)pP_ptr->pTmd;
-	pM_ptr->pTmd  = (ULONG *)Mem;
+	byte = (long)((TMD_MEM *)pP_ptr->pTmd)->ver_top - (long)pP_ptr->pTmd;
+
+	pM_ptr->pTmd = (ULONG *)Mem;
 	Memcpy((void *)Mem, pP_ptr->pTmd, byte);
 	Mem += byte;
-	byte = pEm->pTmd[-3] - ((ULONG)((TMD_MEM *)pP_ptr->pTmd)->prim_top + 0xc - (ULONG)pEm->pTmd);
-	Memcpy((void *)Mem, (void *)((TMD_MEM *)pP_ptr->pTmd)->prim_top, byte);
+
+	/* DS adds 0xc to prim_top first and then subtracts the base of the model data */
+	prim_end = 0xc + (ULONG)((TMD_MEM *)pP_ptr->pTmd)->prim_top;
+	byte = pEm->pTmd[-3] - (prim_end - (ULONG)pEm->pTmd);
+
+	Memcpy((void *)Mem, ((TMD_MEM *)pP_ptr->pTmd)->prim_top, byte);
 	Mem += byte;
 
 	/* relocate every part's TMD pointers into the copy */
-	off0  = (ULONG)pM_ptr->pTmd - (ULONG)pP_ptr->pTmd;
-	Top   = (off0 >> 2) << 2;
-	off0 -= (ULONG)((TMD_MEM *)pP_ptr->pTmd)->prim_top - (ULONG)((TMD_MEM *)pP_ptr->pTmd)->ver_top;
-	pTmp  = pP_ptr;
+	byte = (long)pM_ptr->pTmd - (long)pP_ptr->pTmd;
+
+	off0 = byte - ((long)((TMD_MEM *)pP_ptr->pTmd)->prim_top - (long)((TMD_MEM *)pP_ptr->pTmd)->ver_top);
+
 	do
 	{
-		pM_ptr->pTmd     = (ULONG *)((ULONG)pTmp->pTmd + Top);
-		pM_ptr->pTmd2    = (ULONG *)((ULONG)pTmp->pTmd2 + Top);
-		*(ULONG *)&((TMD_MEM *)pM_ptr->pTmd)->prim_top += off0;
-		*(ULONG *)&((TMD_MEM *)pM_ptr->pTmd2)->prim_top += off0;
-		i--;
-		pTmp++;
+		pM_ptr->pTmd = pP_ptr->pTmd + (byte >> 2);
+		pM_ptr->pTmd2 = pP_ptr->pTmd2 + (byte >> 2);
+
+		*(long *)&((TMD_MEM *)pM_ptr->pTmd)->prim_top += off0;
+		*(long *)&((TMD_MEM *)pM_ptr->pTmd2)->prim_top += off0;
+
 		mirror_TMD_GT3(pM_ptr->pTmd);
 		mirror_TMD_GT4(pM_ptr->pTmd2);
+
+		pP_ptr++;
 		pM_ptr++;
-	} while (i != 0);
+
+	} while (--parts_num);
 
 	/* build packets for the copy, then restore the original model */
-	pM_ptr              = (PARTS_W *)pEm->pM_char_ptr;
-	pTmp                = pEm->pSin_parts_ptr;
-	pP_ptr              = pEm->pSin_parts_ptr;
+	pM_ptr = (PARTS_W *)pEm->pM_char_ptr;
+	pP_ptr = pEm->pSin_parts_ptr;
+
+	pEm->pTmd = pM_ptr->pTmd;
+	pTmp = pEm->pSin_parts_ptr;
 	pEm->pSin_parts_ptr = (PARTS_W *)pEm->pM_char_ptr;
-	pEm->pTmd           = pM_ptr->pTmd;
-	Mem                 = PartsWork_link(pEm, Mem, pEm->pKan_t_ptr, 0);
-	pEm->pSin_parts_ptr = pP_ptr;
-	pEm->pTmd           = pTmp->pTmd;
+
+	Mem = PartsWork_link(pEm, Mem, pEm->pKan_t_ptr, 0);
+
+	pEm->pSin_parts_ptr = pTmp;
+	pEm->pTmd = pP_ptr->pTmd;
+
 	do
 	{
-		parts_num--;
 		mirror_PACKET_GT3(pM_ptr->pTmd, (POLY_GT3 *)pM_ptr->pPacket);
 		mirror_PACKET_GT4(pM_ptr->pTmd2, (POLY_GT4 *)pM_ptr->pPacket2);
+
 		pM_ptr->Poly_rgb = 0x807878;
+
 		pM_ptr++;
-	} while (parts_num != 0);
+
+	} while (--i);
+
 	return Mem;
 }
 
@@ -940,6 +1020,7 @@ ULONG Mirror_model_cp(ENEMY_WORK *pEm, ULONG Mem)
  * parts[11] (weapon) pointers of the mirror model.
  */
 /* DS 0x8002e4f8 (Init_mirror_weapon) */
+/* STRICT */
 ULONG Init_mirror_weapon(ENEMY_WORK *pEm, ULONG Mem)
 {
 	PARTS_W *pM_ptr;
@@ -963,65 +1044,79 @@ ULONG Init_mirror_weapon(ENEMY_WORK *pEm, ULONG Mem)
 /* DS 0x8002e548 (Mirror_weapon_cp) */
 void Mirror_weapon_cp(ENEMY_WORK *pEm)
 {
-	long     i;
-	long     Weapon_num;
-	ULONG    byte;
-	ULONG    off0;
-	ULONG    Mem;
-	ULONG    Top;
-	PARTS_W *pP_ptr;
-	PARTS_W *pM_ptr;
-
-	pP_ptr       = pEm->pSin_parts_ptr;
-	pM_ptr       = (PARTS_W *)m_pl_weapon_parts;
-	Mem          = (ULONG)m_pl_weapon_tmd;
-	byte         = (ULONG)((TMD_MEM *)pP_ptr[11].pTmd)->ver_top - (ULONG)pP_ptr[11].pTmd;
-	pM_ptr->pTmd = (ULONG *)Mem;
-	Memcpy((void *)Mem, pP_ptr[11].pTmd, byte);
-	Mem += byte;
-	Memcpy((void *)Mem, (void *)((TMD_MEM *)pP_ptr[11].pTmd)->prim_top, pP_ptr[11].pTmd[-3] - ((ULONG)((TMD_MEM *)pP_ptr[11].pTmd)->prim_top + 0xc - (ULONG)pP_ptr[11].pTmd));
-
-	pM_ptr     = (PARTS_W *)m_pl_weapon_parts;
-	byte       = (ULONG)pM_ptr->pTmd - (ULONG)pP_ptr[11].pTmd;
-	Top        = (byte >> 2) << 2;
-	off0       = byte - ((ULONG)((TMD_MEM *)pP_ptr[11].pTmd)->prim_top - (ULONG)((TMD_MEM *)pP_ptr[11].pTmd)->ver_top);
-	Weapon_num = pP_ptr[11].pTmd[-1] >> 1;
-	i          = Weapon_num;
-	pP_ptr     = &pEm->pSin_parts_ptr[pEm->Parts_num - Weapon_num];
-	do
-	{
-		pM_ptr->pTmd       = (ULONG *)((ULONG)pP_ptr->pTmd + Top);
-		pM_ptr->pTmd2      = (ULONG *)((ULONG)pP_ptr->pTmd2 + Top);
-		*(ULONG *)&((TMD_MEM *)pM_ptr->pTmd)->prim_top += off0;
-		*(ULONG *)&((TMD_MEM *)pM_ptr->pTmd2)->prim_top += off0;
-		i--;
-		pM_ptr->pSuper     = pP_ptr->pSuper;
-		pM_ptr->pOya_parts = pP_ptr->pOya_parts;
-		pP_ptr++;
-		mirror_TMD_GT3(pM_ptr->pTmd);
-		mirror_TMD_GT4(pM_ptr->pTmd2);
-		pM_ptr++;
-	} while (i != 0);
+	long     parts_num, i, Weapon_num;
+	ULONG    byte, off0, Mem;
+	PARTS_W *pP_ptr, *pM_ptr;
 
 	pM_ptr = (PARTS_W *)m_pl_weapon_parts;
-	Mem    = (ULONG)m_pl_weapon_packet;
+	pP_ptr = pEm->pSin_parts_ptr + 11;
+
+	Mem = (ULONG)m_pl_weapon_tmd;
+
+	byte = (long)((TMD_MEM *)pP_ptr->pTmd)->ver_top - (long)pP_ptr->pTmd;
+
+	pM_ptr->pTmd = (ULONG *)Mem;
+	Memcpy((void *)Mem, pP_ptr->pTmd, byte);
+	Mem += byte;
+
+	byte = pP_ptr->pTmd[-3] - ((long)((TMD_MEM *)pP_ptr->pTmd)->prim_top - (long)&pP_ptr->pTmd[-3]);
+	Memcpy((void *)Mem, ((TMD_MEM *)pP_ptr->pTmd)->prim_top, byte);
+
+	byte = (long)pM_ptr->pTmd - (long)pP_ptr->pTmd;
+	off0 = byte - ((long)((TMD_MEM *)pP_ptr->pTmd)->prim_top - (long)((TMD_MEM *)pP_ptr->pTmd)->ver_top);
+
+	parts_num = i = pP_ptr->pTmd[-1] >> 1;
+
+	Weapon_num = pEm->Parts_num - i;
+
+	pM_ptr = (PARTS_W *)m_pl_weapon_parts;
+	pP_ptr = pEm->pSin_parts_ptr + Weapon_num;
+
+	do
+	{
+		pM_ptr->pTmd  = pP_ptr->pTmd + (byte >> 2);
+		pM_ptr->pTmd2 = pP_ptr->pTmd2 + (byte >> 2);
+
+		*(long *)&((TMD_MEM *)pM_ptr->pTmd)->prim_top += off0;
+		*(long *)&((TMD_MEM *)pM_ptr->pTmd2)->prim_top += off0;
+
+		pM_ptr->pSuper     = pP_ptr->pSuper;
+		pM_ptr->pOya_parts = pP_ptr->pOya_parts;
+
+		mirror_TMD_GT3(pM_ptr->pTmd);
+		mirror_TMD_GT4(pM_ptr->pTmd2);
+
+		pP_ptr++;
+		pM_ptr++;
+
+	} while (--parts_num);
+
+	pM_ptr = (PARTS_W *)m_pl_weapon_parts;
+
+	Mem = (ULONG)m_pl_weapon_packet;
+
 	do
 	{
 		Mem = PresetObjectGT3_neo((MODEL_WORK *)&pM_ptr->Attribute, (ULONG *)Mem, 0);
-		Mem = PresetObjectGT4_neo((MODEL_WORK *)&pM_ptr->Attribute, (ULONG *)Mem, 0);
-		mirror_PACKET_GT3(pM_ptr->pTmd, (POLY_GT3 *)pM_ptr->pPacket);
-		Weapon_num--;
-		mirror_PACKET_GT4(pM_ptr->pTmd2, (POLY_GT4 *)pM_ptr->pPacket2);
-		pM_ptr->Poly_rgb = 0xf0a0a0;
-		pM_ptr++;
-	} while (Weapon_num != 0);
 
-	pM_ptr = (PARTS_W *)m_pl_weapon_parts;
-	pP_ptr = (PARTS_W *)pEm->pM_char_ptr;
-	pP_ptr[11].pTmd     = pM_ptr->pTmd;
-	pP_ptr[11].pTmd2    = pM_ptr->pTmd2;
-	pP_ptr[11].pPacket  = pM_ptr->pPacket;
-	pP_ptr[11].pPacket2 = pM_ptr->pPacket2;
+		Mem = PresetObjectGT4_neo((MODEL_WORK *)&pM_ptr->Attribute, (ULONG *)Mem, 0);
+
+		mirror_PACKET_GT3(pM_ptr->pTmd, (POLY_GT3 *)pM_ptr->pPacket);
+		mirror_PACKET_GT4(pM_ptr->pTmd2, (POLY_GT4 *)pM_ptr->pPacket2);
+
+		pM_ptr->Poly_rgb = 0xf0a0a0;
+
+		pM_ptr++;
+
+	} while (--i);
+
+	pM_ptr = (PARTS_W *)pEm->pM_char_ptr + 11;
+	pP_ptr = (PARTS_W *)m_pl_weapon_parts;
+
+	pM_ptr->pTmd     = pP_ptr->pTmd;
+	pM_ptr->pTmd2    = pP_ptr->pTmd2;
+	pM_ptr->pPacket  = pP_ptr->pPacket;
+	pM_ptr->pPacket2 = pP_ptr->pPacket2;
 }
 
 /*
@@ -1029,6 +1124,7 @@ void Mirror_weapon_cp(ENEMY_WORK *pEm)
  * Copy the per-frame animation state of every part into the mirror model.
  */
 /* DS 0x8002e788 (Parts_work_cp) */
+/* STRICT */
 void Parts_work_cp(ENEMY_WORK *pEm)
 {
 	ULONG    p_num;
@@ -1070,6 +1166,7 @@ void Parts_work_cp(ENEMY_WORK *pEm)
  * flg 0: Z = mxz, otherwise Y = mxz).
  */
 /* DS 0x8002e93c (Mirror_view) */
+/* STRICT */
 void Mirror_view(RCUT *pV0, RCUT *pV1, UCHAR flg, short mxz)
 {
 	*pV1 = *pV0;
@@ -1096,9 +1193,11 @@ void Mirror_view(RCUT *pV0, RCUT *pV1, UCHAR flg, short mxz)
  * mirror axis (0: plane Z = Mirror_pos, 1: plane X = Mirror_pos). The ray
  * camera->pos must cross the plane between Mirror_min and Mirror_max.
  */
-/* DS 0x8002ea40 (Mirror_in_view). Returns 0 or 1. The result is a full word, so the EM_SUB and TRANS callers
+/* Returns 0 or 1. The result is a full word, so the EM_SUB and TRANS callers
  *    use it without truncation, as DS does. The two callers in this file cast it to UCHAR, which DS does too
  *    (andi v0,v0,0xff after the jal). */
+/* DS 0x8002ea40 (Mirror_in_view) */
+/* STRICT */
 ULONG Mirror_in_view(RCUT *pV0, UCHAR flg, VECTOR *pos)
 {
 	ULONG ck;
@@ -1129,17 +1228,16 @@ ULONG Mirror_in_view(RCUT *pV0, UCHAR flg, VECTOR *pos)
  * Transform the mirror model of pEm with the mirrored world/screen matrix.
  */
 /* DS 0x8002eaf8 (Mirror_trans) */
+/* STRICT */
 void Mirror_trans(ENEMY_WORK *pEm)
 {
+	/* m and M_cut are declared but not referenced in DS (the beta stub lists them); with T_Wsmatrix they give the 0x80 frame */
+	MATRIX   m;
 	MATRIX   T_Wsmatrix;
 	PARTS_W *pTmp;
-	MATRIX  *pWs = &GsWSMATRIX;
-	MATRIX  *pMws = &GsMWSMATRIX;
-	/* Retail uses its 0x80 frame for the 8-word copy at sp+0x30..0x4c and the saves
-	 * at sp+0x70..0x7c, and never references the other stack bytes. This unread
-	 * volatile array only keeps our frame at the retail size. */
-	volatile ULONG unused_stk[12];
-
+	RCUT     M_cut;
+	register ULONG *pMch;
+	register MATRIX *pWs;
 
 	if (G.Mirror_flg != 2 && (UCHAR)Mirror_in_view(&G.pRoom->pRcut[G.SaveData.Cut_no], G.Mirror_flg, (VECTOR *)&pEm->Pos_x) == 0)
 	{
@@ -1147,9 +1245,11 @@ void Mirror_trans(ENEMY_WORK *pEm)
 	}
 	Parts_work_cp(pEm);
 	pTmp                = pEm->pSin_parts_ptr;
-	pEm->pSin_parts_ptr = (PARTS_W *)pEm->pM_char_ptr;
+	pMch                = pEm->pM_char_ptr;
+	pEm->pSin_parts_ptr = (PARTS_W *)pMch;
+	pWs                 = &GsWSMATRIX;
 	T_Wsmatrix          = *pWs;
-	*pWs                = *pMws;
+	*pWs                = GsMWSMATRIX;
 	Mirror_parts_view_ck(pEm);
 	/* retail Joint_trans2 takes (pEm, pP_ptr, Be_flg, pPos) */
 	Joint_trans2(pEm, pEm->pSin_parts_ptr, pEm->Be_flg, (VECTOR *)&pEm->Pos_x);
@@ -1163,6 +1263,7 @@ void Mirror_trans(ENEMY_WORK *pEm)
  * and set it again when the part's position is not visible in the mirror.
  */
 /* DS 0x8002ec70 (Mirror_parts_view_ck) */
+/* STRICT */
 void Mirror_parts_view_ck(ENEMY_WORK *pEm)
 {
 	PARTS_W *pM_ptr;
@@ -1197,6 +1298,7 @@ void Mirror_parts_view_ck(ENEMY_WORK *pEm)
  * element sign-extended (lh) before the negate.
  */
 /* DS 0x8002ed30 (Mirror_matrix_set) */
+/* STRICT */
 void Mirror_matrix_set(void)
 {
 	MATRIX m;
@@ -1224,6 +1326,7 @@ void Mirror_matrix_set(void)
  * Set the semi-transparency rate (tpage bits 5-6) of all packets of pMw.
  */
 /* DS 0x8002eeb4 (Late_set) */
+/* STRICT */
 void Late_set(MODEL_WORK *pMw, USHORT Late)
 {
 	POLY_GT3 *gt3;

@@ -1,10 +1,12 @@
-#ifndef TITLE_H
-#define TITLE_H
 /*
  * TITLE.H - Title screen work structures, data and prototypes
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\TITLE.H
  */
+
+#ifndef TITLE_H
+#define TITLE_H
+
 #include "TYPES.H"
 
 
@@ -36,6 +38,12 @@ struct TITLE_WORK {
 	LONG Bg_cnt;			// 0000001C
 	DR_MODE Moji0;				// 00000020
 	DR_MODE Moji1;				// 0000002C
+	struct TITLE_PRIM *Prim;		// 00000038 (DS 0x80197038: pointer to the Title prim buffer)
+	SHORT Fade_val;				// 0000003C (DS 0x8019703C)
+	SHORT Fade_add;				// 0000003E (DS 0x8019703E)
+	SHORT Fade_val2;				// 00000040 (DS 0x80197040)
+	UCHAR Ex_rtn;					// 00000042 (DS 0x80197042)
+	UCHAR Ex_cur;					// 00000043 (DS 0x80197043)
 };
 
 struct T_MOJI_TBL {
@@ -81,31 +89,19 @@ extern VOID Moji_Sound(register ULONG Mode);
 extern VOID Moji_License(VOID);
 extern VOID Moji_Sample(VOID);
 
-extern TITLE_WORK Ti;					// 80197000
-extern ULONG Padd2_mode;				// 800D9E60
-extern DR_MODE Frame_d[2][4];			// 801933C0		// 96 bytes
-extern ULONG Card_head[128];			// 80193008		// 512 bytes
-extern T_MOJI_TBL Moji_work_tbl[62];	// 80196ADC		// 868 bytes (Moji_set_work reads 62 entries)
-extern TILE Frame[2][4];				// 80193330		// 128 bytes
+extern TITLE_WORK Ti;					// DS 0x80197000 (Ti)
+#define Title_prim (Ti.Prim)					// DS 0x80197038 (Title_prim_buf): the pointer is the last member of Ti
+extern ULONG Padd2_mode;				// DS 0x800d9e60 (Padd2_mode)
+extern ULONG Card_head[128];			// DS 0x80196594 (Card_head)		// 512 bytes
+extern T_MOJI_TBL Moji_work_tbl[62];	// DS 0x80196adc (Moji_work_tbl)		// 868 bytes (Moji_set_work reads 62 entries)
+extern TILE Frame[2][4];				// DS 0x80193330 (Frame)		// 128 bytes
 
-extern USHORT Title_fade_val;			// 8019703C
-extern USHORT Title_fade_add;			// 8019703E
-extern USHORT Title_fade_val2;			// 80197040
-extern ULONG Ex_mode_sel_flg;			// 80196F08
-extern ULONG pRoom_ex;				// 80196F0C
-extern UCHAR Ex_room_cnt;			// 80196F12
-extern ULONG Ex_room_snd_hdr;			// 80196F14
-extern ULONG Ex_room_snd_a;			// 80196F18
-extern ULONG Ex_room_snd_b;			// 80196F1C
-extern ULONG Sel_mode_flg;			// 80196F90
-extern ULONG Rookie_flg_bak;			// 80196F94
-extern ULONG Game_mode_flg;			// 80196F98
-extern ULONG Sound_sel_flg;			// 80196F9C
+// Ex_mode_sel_flg, Ex_room_work, Sel_mode_flg, Rookie_flg_bak, Game_mode_flg, Sound_sel_flg: moved
+// 2026-11-06 to function-local statics inside their owning functions (TITLE.C) -- retail declares every
+// one of these `static` inside its owning function too, never as a file-scope global; see the TITLE.C
+// comment at their old spot here for why that matters (PSYLINK common-pool hash ordering vs .lcomm order).
 
 /* TITLE overlay data used by TITLE.C (addresses from the Ghidra dumps) */
-extern UCHAR Ti_ex_rtn;						/* DS 0x80197042 */
-extern UCHAR Ti_ex_cur;						/* DS 0x80197043 */
-extern UCHAR *Ex_room_snd_buf;				/* DS 0x80168000 */
 extern ULONG *Title_bg_work_buf;			/* DS 0x80132420 */
 extern UCHAR *Init_tbl_buf;				/* DS 0x8018d270 */
 extern USHORT Open_msg_ptr[6];				/* DS 0x80196a70 */
@@ -113,7 +109,12 @@ extern UCHAR Open_msg_00[];					/* DS 0x80196794 */
 extern UCHAR Ex_battle_life[];				/* DS 0x80196a8c */
 extern TILE Moji_tile_tbl[4];				/* DS 0x80196a9c */
 extern TILE Info_tile[2][4];				/* DS 0x80196e84 */
-extern DR_MODE Info_dr_mode[2][4];			/* DS 0x80196fa0 */
+extern DR_MODE Frame_d[2][4];				/* DS 0x80196fa0 (Frame_d), 96 bytes -- retail's real name: PSYLINK
+	 * hashes true file-scope commons (vs. the function-local statics above) by NAME, and this is one of only
+	 * two left in TITLE.C's common pool (with Ti); the project's descriptive name "Info_dr_mode" hashed to a
+	 * different bucket than retail's "Frame_d" and put it AFTER Ti instead of before, same class of bug as
+	 * the main-EXE "G shift" sagas (see memory project-g-shift-root-cause-2026-11-04.md: use retail names
+	 * for symbols whose link-time position depends on a name hash). */
 extern VOID * Title_info_tbl[7];			/* DS 0x801900ac */
 
 

@@ -37,7 +37,8 @@ struct tagCOM_WORK {
 	UCHAR nMoji;
 	UCHAR Moji_code;
 	UCHAR Kcursor_disp;
-	CHAR Kcursor_add;
+	signed char Kcursor_add;	/* retail reads this one CHAR field with different sign-extension at its two use
+					   sites in Keyboard (PC_SYS.C); only a genuinely signed field explains that */
 	UCHAR Key_timer;
 	UCHAR Cut_no_old;
 	UCHAR Key_input_flg;
@@ -55,7 +56,7 @@ struct tagCOM_WORK {
 /* Init_work_tbl: SP_WORK template table  */
 extern SP_WORK Init_work_tbl[];
 /* DS 0x80010ba4: message string passed to Cprint from Keyboard_Input  */
-extern UCHAR s_Pc_sys_msg_80010ba4[8];
+extern const UCHAR s_Pc_sys_msg_80010ba4[8];
 
 void    Windows(void);
 ULONG   Keyboard_Input(ULONG Length, ULONG Flg);

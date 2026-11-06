@@ -48,10 +48,6 @@
 #include "sce_defines.h"
 #include "SPL_TBL.H"
 
-/* DS 0x80011544: 3-character rodata label passed to Cd_read by Sce_Item_get
- * (text not resolved in Ghidra). */
-static UCHAR Itp_mess[4];
-
 /* --------------------------------------------------------------------------
  *	File statics / globals owned by SCE2
  * ------------------------------------------------------------------------ */
@@ -354,33 +350,32 @@ typedef struct {
  *	Se_on						DS 0x80056428
  *	Play a 3D sound effect at an object / enemy position (+ offset)
  * ======================================================================== */
-/* DS 0x80056428 (Se_on) */
 /* DS stack frame: 0x30 bytes. s0 and s1 are saved at sp+0x20 and sp+0x24 and ra at sp+0x28. Vec is at sp+0x10 (vx),
  * sp+0x14 (vy) and sp+0x18 (vz); its pad word at sp+0x1c is never written. sp+0x10 is passed to Snd_se_stad. */
+/* DS 0x80056428 (Se_on) */
 ULONG Se_on(SCE_TASK *pSce)
 {
-	UCHAR		*pData;
-	UINT		D0;
-	UINT		D1;
-	UINT		Type;		/* pData[1]: sound bits 24..31, read before the switch as retail does */
-	ENEMY_WORK	*pW;		/* undefined for kind >= 5 (retail leaves in_v1 unset) */
-	LONG		ox;		/* position offset: 0 for WORK_TYPE_POSITION, else the work's Pos_x */
-	LONG		oy;		/* the work's Pos_y */
-	LONG		oz;		/* the work's Pos_z */
-	VECTOR		Vec;
+	register UCHAR		*pData;
+	register ULONG		D0;	/* pData[1]: sound bits 24..31 (Type byte) */
+	register ULONG		D1;	/* *(short*)(pData+2): D0 field (channel/bank) */
+	register ULONG		D2;	/* *(short*)(pData+4): D1 field (work-type/index) */
+	register ULONG		Pos_x;
+	register ULONG		Pos_y;
+	register ULONG		Pos_z;
+	register ENEMY_WORK	*pW;
+	VECTOR			Vec;
 
 	pData = pSce->Data;
-	D1    = (UINT)((SCE_SE_ON_REC *)pData)->D1;
-	Type  = pData[1];
-	D0    = (UINT)((SCE_SE_ON_REC *)pData)->D0;
+	D0 = pData[1];
+	D1 = *(short *)( pData + 2 );
+	D2 = *(short *)( pData + 4 );
 
-	switch (D1 & 0xff)
-	{
+	switch( D2 & 0xFF ){
 	case WORK_TYPE_POSITION:
-		ox = 0;
-		oy = 0;
-		oz = 0;
-		goto offset_done;		/* the position is not read for this kind */
+		Pos_x = 0;
+		Pos_y = 0;
+		Pos_z = 0;
+		goto offset_done;
 	case WORK_TYPE_PLAYER:
 		pW = G.pEnemy[0];
 		break;
@@ -388,21 +383,23 @@ ULONG Se_on(SCE_TASK *pSce)
 		pW = G.pEnemy[1];
 		break;
 	case WORK_TYPE_ENEMY:
-		pW = G.pEnemy[(D1 >> 8) + 2];
+		pW = G.pEnemy[( D2 >> 8 ) + 2];
 		break;
 	case WORK_TYPE_OBJECT:
-		pW = (ENEMY_WORK *)&G.Ob_model[D1 >> 8];
+		pW = (ENEMY_WORK *)&G.Ob_model[ D2 >> 8 ];
 		break;
 	}
-	ox = pW->Pos_x;
-	oy = pW->Pos_y;
-	oz = pW->Pos_z;
+	Pos_x = pW->Pos_x;
+	Pos_y = pW->Pos_y;
+	Pos_z = pW->Pos_z;
 offset_done:
-	Vec.vx = ((SCE_SE_ON_REC *)pData)->vx + ox;
-	Vec.vy = ((SCE_SE_ON_REC *)pData)->vy + oy;
-	Vec.vz = ((SCE_SE_ON_REC *)pData)->vz + oz;
 
-	Snd_se_stad(((ULONG)Type << 24) | ((D0 & 0xff) << 16) | (D0 >> 8), &Vec);
+	Vec.vx = *(short *)( pData + 6 ) + Pos_x;
+	Vec.vy = *(short *)( pData + 8 ) + Pos_y;
+	Vec.vz = *(short *)( pData + 10 ) + Pos_z;
+
+	Snd_se_stad( ( D0 << 24 ) | ( ( D1 & 0xFF ) << 16 ) | ( D1 >> 8 ), &Vec );
+
 	pSce->Data = pData + 12;
 	return 1;
 }
@@ -412,6 +409,7 @@ offset_done:
  *	Replace the upper 9 bits of a collision block's Id
  * ======================================================================== */
 /* DS 0x8005655c (Sca_id_set) */
+/* STRICT */
 ULONG Sca_id_set(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
@@ -429,44 +427,61 @@ ULONG Sca_id_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_espr_on					DS 0x800565a4
  * ======================================================================== */
+/* DS 0x800565a4 (Sce_espr_on) */
 ULONG Sce_espr_on(SCE_TASK *pSce)
 {
-	SCE_ESPR_REC	*pRec;
-	MATRIX	*pMat;
+	register UCHAR *pData;
+	register ULONG  D0;
+	register long   D1;
 	SVECTOR	Svec;
-	SVECTOR	Pad;
-	USHORT	D0;
+	MATRIX	*pMat;
 
-	pRec = (SCE_ESPR_REC *)pSce->Data;
-	D0   = pRec->D0;
-	pMat = Get_matrix(((signed char *)pRec)[4], (short)((USHORT *)pRec)[2] >> 8);
-	Svec.vx = pRec->vx;
-	Svec.vy = pRec->vy;
-	Svec.vz = pRec->vz;
-	Esp_call((D0 << 24) | ((D0 >> 8) << 16) | pRec->Bit, pRec->dir_y, pMat, &Svec);
-	pSce->Data = (UCHAR *)pRec + 16;
+	pData = pSce->Data;
+	D0 = *(USHORT *)(pData + 2);
+	D1 = *(USHORT *)(pData + 4);
+
+	pMat = Get_matrix(D1 & 0xFF, D1 >> 8);
+
+	D1 = *(USHORT *)(pData + 6);
+	Svec.vx = *(USHORT *)(pData + 8);
+	Svec.vy = *(USHORT *)(pData + 10);
+	Svec.vz = *(USHORT *)(pData + 12);
+
+	/* retail: signed direction (lh) */
+	Esp_call((D0 << 24) | ((D0 >> 8) << 16) | D1, *(SHORT *)(pData + 14), pMat, &Svec);
+
+	pSce->Data = pData + 16;
 	return 1;
 }
 
 /* ==========================================================================
  *	Sce_espr_on2				DS 0x80056644
  * ======================================================================== */
+/* DS 0x80056644 (Sce_espr_on2) */
 ULONG Sce_espr_on2(SCE_TASK *pSce)
 {
-	UCHAR	*pData;
-	ULONG	D0;
-	MATRIX	*pMat;
-	SVECTOR	Svec;
-	SVECTOR	Pad;
-
+	register unsigned char *pData;
+	register unsigned long D0;
+	register long D1;
+	ULONG Arg;
+	SVECTOR Svec;
+	MATRIX *pMat;
 
 	pData = pSce->Data;
-	D0    = ((SCE_ESPR2_REC *)pData)->D0;
-	pMat  = Get_matrix((signed char)pData[4], ((SHORT)((USHORT *)pData)[2]) >> 8);
-	Svec.vx = ((SCE_ESPR2_REC *)pData)->vx;
-	Svec.vy = ((SCE_ESPR2_REC *)pData)->vy;
-	Svec.vz = ((SCE_ESPR2_REC *)pData)->vz;
-	Esp_call2((D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR2_REC *)pData)->Bit, ((ULONG)((SCE_ESPR2_REC *)pData)->dir_y << 16) | pData[1], pMat, &Svec);
+	D0 = ((SCE_ESPR2_REC *)pData)->D0;
+	D1 = *(unsigned short *)( pData + 4 );
+
+	pMat = Get_matrix( D1 & 0xFF, D1 >> 8 );
+
+	/* DS loads the Bit halfword (+6) before the vx halfword, and builds the Esp_call2 flag word before the SVECTOR copy */
+	D1 = ((SCE_ESPR2_REC *)pData)->Bit;
+	Arg = ( D0 << 24 ) | ( ( D0 >> 8 ) << 16 ) | D1;
+	Svec.vx = (USHORT)((SCE_ESPR2_REC *)pData)->vx;
+	Svec.vy = (USHORT)((SCE_ESPR2_REC *)pData)->vy;
+	Svec.vz = (USHORT)((SCE_ESPR2_REC *)pData)->vz;
+
+	Esp_call2( Arg, ( (ULONG)((SCE_ESPR2_REC *)pData)->dir_y << 16 ) | ((SCE_ESPR2_REC *)pData)->Dummy[1], pMat, &Svec );
+
 	pSce->Data = pData + 16;
 	return 1;
 }
@@ -477,6 +492,8 @@ ULONG Sce_espr_on2(SCE_TASK *pSce)
 /* DS stack frame: 0x38 bytes. s0..s2 are saved at sp+0x28..sp+0x30 and ra at sp+0x34. Svec is at sp+0x18 (vx, vy, vz
  * at sp+0x18, 0x1a, 0x1c) and Svec2 at sp+0x20 (sp+0x20, 0x22, 0x24); the SVECTOR pad halfwords are never written.
  * Svec goes to Esp_call3D in a3 and Svec2 as the fifth argument, stored at sp+0x10. */
+/* DS 0x800566f0 (Sce_espr3d_on) */
+/* STRICT */
 ULONG Sce_espr3d_on(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -510,24 +527,32 @@ ULONG Sce_espr3d_on(SCE_TASK *pSce)
  * ======================================================================== */
 /* DS stack frame: 0x38 bytes, laid out as in Sce_espr3d_on: s0..s2 at sp+0x28..sp+0x30, ra at sp+0x34, Svec at
  * sp+0x18, Svec2 at sp+0x20, and the Svec2 address stored at sp+0x10 as the fifth argument of Esp_call3D2. */
+/* DS 0x800567b4 (Sce_espr3d_on2) */
+/* STRICT */
 ULONG Sce_espr3d_on2(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
 	ULONG	D0;
+	int		Mat;
+	ULONG	Arg;
 	MATRIX	*pMat;
 	SVECTOR	Svec;
 	SVECTOR	Svec2;
 
 	pData = pSce->Data;
 	D0    = ((SCE_ESPR3D2_REC *)pData)->D0;
-	pMat  = Get_matrix((signed char)pData[4], (signed char)pData[5]);
+	/* DS reads the halfword at +4 once; the two Get_matrix arguments are its low byte and (short) >> 8 */
+	Mat   = (SHORT)((USHORT *)pData)[2];
+	pMat  = Get_matrix((signed char)Mat, Mat >> 8);
+	/* DS builds the Esp_call3D2 flag word before the SVECTOR copies */
+	Arg   = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D2_REC *)pData)->Bit;
 	Svec.vx  = ((SCE_ESPR3D2_REC *)pData)->vx;
 	Svec.vy  = ((SCE_ESPR3D2_REC *)pData)->vy;
 	Svec.vz  = ((SCE_ESPR3D2_REC *)pData)->vz;
 	Svec2.vx = ((SCE_ESPR3D2_REC *)pData)->Svec2[0];
 	Svec2.vy = ((SCE_ESPR3D2_REC *)pData)->Svec2[1];
 	Svec2.vz = ((SCE_ESPR3D2_REC *)pData)->Svec2[2];
-	Esp_call3D2((D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D2_REC *)pData)->Bit, ((ULONG)((SCE_ESPR3D2_REC *)pData)->dir_y << 16) | pData[1], pMat, &Svec, &Svec2);
+	Esp_call3D2(Arg, ((ULONG)((SCE_ESPR3D2_REC *)pData)->dir_y << 16) | pData[1], pMat, &Svec, &Svec2);
 	pSce->Data = pData + 22;
 	return 1;
 }
@@ -535,6 +560,8 @@ ULONG Sce_espr3d_on2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_espr_kill				DS 0x80056884
  * ======================================================================== */
+/* DS 0x80056884 (Sce_espr_kill) */
+/* STRICT */
 ULONG Sce_espr_kill(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -550,6 +577,8 @@ ULONG Sce_espr_kill(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_espr_kill2				DS 0x800568e8
  * ======================================================================== */
+/* DS 0x800568e8 (Sce_espr_kill2) */
+/* STRICT */
 ULONG Sce_espr_kill2(SCE_TASK *pSce)
 {
 	Esp_kill2((ULONG)pSce->Data[1]);
@@ -562,24 +591,23 @@ ULONG Sce_espr_kill2(SCE_TASK *pSce)
  *	Kill every Esp[] entry that uses the given matrix (kind 6 = all)
  * ======================================================================== */
 /* DS 0x80056930 (Sce_espr_task) */
+/* STRICT */
 ULONG Sce_espr_task(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
 	MATRIX		*pMat;
 	ESP_WORK	*pEsp;
-	int			i;
+	ULONG		Kind;
+	ULONG		i;
 
 	pData = pSce->Data;
-	if (pData[1] == WORK_TYPE_ALL)
+	Kind  = pData[1];
+	if (Kind != WORK_TYPE_ALL)
 	{
-		Esp_kill_all();
-	}
-	else
-	{
-		pMat = Get_matrix((signed char)pData[1], (signed char)pData[2]);
-		pEsp = Esp;
-		for (i = 0; i < 0x60; i++, pEsp++)
+		pMat = Get_matrix((signed char)Kind, (signed char)pData[2]);
+		for (i = 0; i < 0x60; i++)
 		{
+			pEsp = &Esp[i];
 			if (pEsp->pMat == pMat)
 			{
 				pEsp->Routine1 = 0;
@@ -588,6 +616,10 @@ ULONG Sce_espr_task(SCE_TASK *pSce)
 			}
 		}
 	}
+	else
+	{
+		Esp_kill_all();
+	}
 	pSce->Data += 3;
 	return 1;
 }
@@ -595,6 +627,8 @@ ULONG Sce_espr_task(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_espr_control			DS 0x800569d4
  * ======================================================================== */
+/* DS 0x800569d4 (Sce_espr_control) */
+/* STRICT */
 ULONG Sce_espr_control(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -616,15 +650,14 @@ ULONG Sce_espr_control(SCE_TASK *pSce)
  *	                  bits 5..6 (0 = pEnemy[0], 1 = pEnemy[1], 2 = pEnemy[2+no])
  * ======================================================================== */
 /* DS 0x80056a38 (Get_matrix) */
-MATRIX *Get_matrix(long Work_kind, long Work_no)
+MATRIX *Get_matrix(signed char Work_kind, signed char Work_no)
 {
-	int			Kind;
-	ENEMY_WORK	*pEm;
+	register PARTS_W	*pParts;
+	register ENEMY_WORK	*pEm;
 
-	Kind = (signed char)Work_kind;
-	if ((Kind & 0x80) == 0)
+	if (!(Work_kind & 0x80))
 	{
-		switch (Kind)
+		switch (Work_kind)
 		{
 		case WORK_TYPE_POSITION:
 			return &GsIDMATRIX;
@@ -633,34 +666,35 @@ MATRIX *Get_matrix(long Work_kind, long Work_no)
 		case WORK_TYPE_SUB_PLAYER:
 			return (MATRIX *)G.pEnemy[1]->M;
 		case WORK_TYPE_ENEMY:
-			return (MATRIX *)(G.pEnemy[2 + (signed char)Work_no]->M);
+			return (MATRIX *)G.pEnemy[Work_no + 2]->M;
 		case WORK_TYPE_OBJECT:
-			return &G.Ob_model[(signed char)Work_no].Workm;
+			return &G.Ob_model[Work_no].Workm;
 		}
-		return NULL;
 	}
-
-	switch (((ULONG)Work_kind & 0x60) >> 5)
+	else
 	{
-	case 0:
-		pEm = G.pEnemy[0];
-		break;
-	case 1:
-		pEm = G.pEnemy[1];
-		break;
-	case 2:
-		pEm = G.pEnemy[2 + (signed char)Work_no];
-		break;
-	default:
-		/* retail reads an undefined register here (in_a3); no entity */
-		return NULL;
+		switch ((Work_kind & 0x60) >> 5)
+		{
+		case 0:
+			pEm = G.pEnemy[0];
+			break;
+		case 1:
+			pEm = G.pEnemy[1];
+			break;
+		case 2:
+			pEm = G.pEnemy[Work_no + 2];
+			break;
+		}
+		pParts = &pEm->pSin_parts_ptr[Work_kind & 0x1F];
+		return &pParts->Workm;
 	}
-	return (MATRIX *)&pEm->pSin_parts_ptr[Work_kind & 0x1f].Workm;
 }
 
 /* ==========================================================================
  *	Plc_motion					DS 0x80056b8c
  * ======================================================================== */
+/* DS 0x80056b8c (Plc_motion) */
+/* STRICT */
 ULONG Plc_motion(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
@@ -688,6 +722,8 @@ ULONG Plc_motion(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_dest					DS 0x80056bd8
  * ======================================================================== */
+/* DS 0x80056bd8 (Plc_dest) */
+/* STRICT */
 ULONG Plc_dest(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
@@ -765,6 +801,8 @@ ULONG Plc_dest(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_gun						DS 0x80056dc0
  * ======================================================================== */
+/* DS 0x80056dc0 (Plc_gun) */
+/* STRICT */
 ULONG Plc_gun(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
@@ -784,6 +822,8 @@ ULONG Plc_gun(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_gun_eff					DS 0x80056df8
  * ======================================================================== */
+/* DS 0x80056df8 (Plc_gun_eff) */
+/* STRICT */
 ULONG Plc_gun_eff(SCE_TASK *pSce)
 {
 	/* DS 0x80056df8 writes sp+0x00..0x0c (16-byte frame) with nine dead stores,
@@ -816,6 +856,7 @@ ULONG Plc_gun_eff(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_neck					DS 0x80056e5c
  * ======================================================================== */
+/* DS 0x80056e5c (Plc_neck) */
 ULONG Plc_neck(SCE_TASK *pSce)
 {
 	ENEMY_WORK	*pEm;
@@ -833,7 +874,8 @@ ULONG Plc_neck(SCE_TASK *pSce)
 	Px   = ((SCE_PLC_NECK_REC *)pSce->Data)->Px;
 	Py   = ((SCE_PLC_NECK_REC *)pSce->Data)->Py;
 	Pz   = ((SCE_PLC_NECK_REC *)pSce->Data)->Pz;
-	Attr = ((SCE_PLC_NECK_REC *)pSce->Data)->Attr;
+	/* DS loads the Attr halfword with a signed lh; the USHORT field is read through a SHORT lvalue for that load */
+	Attr = *(SHORT *)&((SCE_PLC_NECK_REC *)pSce->Data)->Attr;
 
 	/* DS lays the case bodies out as FRONT, ANGLE, YES, NO, COORD/TRACE, AUTO */
 	switch (Mode)
@@ -888,6 +930,8 @@ ULONG Plc_neck(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_ret						DS 0x80056f9c
  * ======================================================================== */
+/* DS 0x80056f9c (Plc_ret) */
+/* STRICT */
 ULONG Plc_ret(SCE_TASK *pSce)
 {
 	ENEMY_WORK	*pEm;
@@ -910,6 +954,7 @@ ULONG Plc_ret(SCE_TASK *pSce)
  *	routine is already the 0x1404 stop-marker.
  * ======================================================================== */
 /* DS 0x80056ff0 (Plc_stop) */
+/* STRICT */
 ULONG Plc_stop(SCE_TASK *pSce)
 {
 	ULONG		Rout;
@@ -937,6 +982,7 @@ ULONG Plc_stop(SCE_TASK *pSce)
  *	mode 1: set Sce_flg; mode 0: OR; mode 2: XOR
  * ======================================================================== */
 /* DS 0x80057038 (Plc_flg) */
+/* STRICT */
 ULONG Plc_flg(SCE_TASK *pSce)
 {
 	UCHAR		*pData;
@@ -945,20 +991,23 @@ ULONG Plc_flg(SCE_TASK *pSce)
 
 	pData = pSce->Data;
 	Val   = ((SCE_PLC_FLG_REC *)pData)->Val;
-	if (pData[1] == PLC_FLG_EQUAL)
-	{
-		pSce->pWork->Sce_flg = Val;
-	}
-	else if (pData[1] == PLC_FLG_OR)
-	{
-		pEm = pSce->pWork;
-		pEm->Sce_flg |= Val;
-	}
-	else if (pData[1] == PLC_FLG_XOR)
-	{
-		pEm = pSce->pWork;
-		pEm->Sce_flg ^= Val;
-	}
+	/* DS tests the operation against EQUAL, OR and XOR first and runs the three bodies after the tests (OR, EQUAL, XOR),
+	 * OR and XOR sharing the final store; a switch or an if chain lays the code out differently */
+	if (pData[1] == PLC_FLG_EQUAL) goto equal;
+	if (pData[1] == PLC_FLG_OR) goto or;
+	if (pData[1] == PLC_FLG_XOR) goto xor;
+	goto done;
+or:
+	pEm = pSce->pWork;
+	pEm->Sce_flg |= Val;
+	goto done;
+equal:
+	pSce->pWork->Sce_flg = Val;
+	goto done;
+xor:
+	pEm = pSce->pWork;
+	pEm->Sce_flg ^= Val;
+done:
 	pSce->Data += 4;
 	return 1;
 }
@@ -966,6 +1015,8 @@ ULONG Plc_flg(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_rot						DS 0x800570bc
  * ======================================================================== */
+/* DS 0x800570bc (Plc_rot) */
+/* STRICT */
 ULONG Plc_rot(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -988,6 +1039,8 @@ ULONG Plc_rot(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_cnt						DS 0x80057120
  * ======================================================================== */
+/* DS 0x80057120 (Plc_cnt) */
+/* STRICT */
 ULONG Plc_cnt(SCE_TASK *pSce)
 {
 	pSce->pWork->Move_cnt = pSce->Data[1];
@@ -1000,170 +1053,163 @@ ULONG Plc_cnt(SCE_TASK *pSce)
  *	Spawn an enemy unless its enemy flag is already set.
  * ======================================================================== */
 /* DS 0x8005714c (Sce_em_set) */
+/* STRICT */
 ULONG Sce_em_set(SCE_TASK *pSce)
 {
-	tagGLOBAL *pG = &G;
-	ULONG	*pFlg;
+	register tagGLOBAL *pG = &G;
+	register long Em_no;
+	register ULONG Mem_top;
+	register ULONG Kind;
+	register ENEMY_WORK *pEm;
+	register ENEMY_WORK *pT;
+	register ULONG *A0;
 
+	/* Spawn one enemy from the SCE_EM_SET record */
 	pSce_em = (SCE_EM_SET_WORK *)pSce->Data;
-	if ((pG->SaveData.Stage_no > 2) || ((pG->Status_flg & STAT_SPECIAL_RUN) != 0))
-	{
-		pFlg = pG->SaveData.Enemy_flg2;
-	}
+
+	if (G.SaveData.Stage_no >= 3)
+		A0 = G.SaveData.Enemy_flg2;
+	else if (G.Status_flg & STAT_SPECIAL_RUN)
+		A0 = G.SaveData.Enemy_flg2;
 	else
-	{
-		pFlg = pG->SaveData.Enemy_flg;
+		A0 = G.SaveData.Enemy_flg;
+
+	if (pSce_em->Em_set_flg != 0xff && Flg_ck(A0, pSce_em->Em_set_flg))
+		goto exit;
+
+	Em_bin_load(pSce_em->Id);
+
+	Em_no = pSce_em->Em_no + 2;
+
+	if (Em_no != 1) {
+		pG->Enemy_num++;
 	}
-	if ((pSce_em->Em_set_flg == 0xff) || (Flg_ck(pFlg, pSce_em->Em_set_flg) == 0))
-	{
-		{
-			/* Spawn one enemy from the SCE_EM_SET record */
-			UCHAR	*pNext;
-			int		Id;
-			UCHAR	Num;
-			UCHAR	Ty;
-			UCHAR	Se;
-			ULONG	Rv;
-			ENEMY_WORK	*pEw;
-			ENEMY_WORK	*pEm_prev;
 
-			Em_bin_load(pSce_em->Id);
-			pEw = (ENEMY_WORK *)pG->pFree_work;
-			Id  = (signed char)pSce_em->Em_no + 2;	/* DS lb: signed (-1 selects the player slot); work slot = Em_no + 2 */
-			if (Id != 1)
-			{
-				pG->Enemy_num++;
-			}
-			pG->pEnemy[Id] = (ENEMY_WORK *)pG->pFree_work;
-			Num = (UCHAR)Id;
-			pEw->Work_no = Num;
-			pG->pFree_work += sizeof(ENEMY_WORK);
-			if (pG->ppEnemy_end < pG->pEnemy + Id + 1)
-			{
-				pG->ppEnemy_end = pG->pEnemy + Id + 1;
-			}
-			pNext = pG->pFree_work;
-			pEw->Be_flg = 1;
-			pEw->Se_type = pSce_em->Sound_flg;
+	pEm = pG->pEnemy[Em_no] = (ENEMY_WORK *)pG->pFree_work;
+	pEm->Work_no = Em_no;
+	pG->pFree_work += sizeof(ENEMY_WORK);
 
-			/* Se_tmp0 / Se_tmp1 bookkeeping */
-			Se = pSce_em->Sound_flg;
-			if (Sce.Se_tmp0 != Se)
-			{
-				if (Sce.Se_tmp0 != 0)
-				{
-					Sce.Se_tmp1 = Se;
-				}
-				else
-				{
-					Sce.Se_tmp0 = Se;
-				}
-			}
+	if (pG->ppEnemy_end < &pG->pEnemy[Em_no + 1])
+		pG->ppEnemy_end = &pG->pEnemy[Em_no + 1];
 
-			pEw->Pos_x = pEw->Old_x = pSce_em->Pos_x;
-			pEw->Pos_y = pEw->Old_y = pSce_em->Pos_y;
-			pEw->Pos_z = pEw->Old_z = pSce_em->Pos_z;
-			pEw->Sca_old_x = pSce_em->Pos_x;
-			pEw->Cdir_z = 0;
-			pEw->Sca_old_z = pSce_em->Pos_z;
-			pEw->Cdir_x = 0;
-			pEw->Cdir_y = pSce_em->Cdir_y;
-			pEw->Id = pSce_em->Id;
-			pEw->Type = pSce_em->Type;
-			pEw->Em_set_flg = pSce_em->Em_set_flg;
-			pEw->Model_type = pSce_em->Model_type;
-			pEw->nFloor = pSce_em->nFloor;
-			pEw->Ground = pSce_em->nFloor * -0x708;
-			Ty = pEw->Id;
+	Mem_top = (ULONG)pG->pFree_work;
 
-			*(ULONG *)&pEw->Routine_0 = 0;	/* DS clears the four Routine bytes with one word store */
-			pEw->Damage_flg = 0;
-			pEw->Damage_cnt = 0;
-			pEw->Status_flg = 0;
-			pEw->In_screen = 0;
-			pEw->Sce_flg = 0;
-			pEw->Parts0_pos_y = 0x1000;
-			pEw->Sce_free0 = 0;
-			pEw->Sce_free1 = 0;
-			pEw->Sce_free2 = 0;
-			pEw->Sce_free3 = 0;
-			pEw->pTbefore_func = 0;
-			pEw->pTafter_func = 0;
-			pEw->pOn_om = 0;
-			pEw->Kage_ofs = 0;
-			pEw->Water = 0;
-			pEw->L_pl = 0;
-			pEw->L_spl = 0;
+	pEm->Be_flg = 1;
+	pEm->Se_type = pSce_em->Sound_flg;
 
-			pEw->Sc_id = (Ty < 0x40) ? 4 : 0x80;
-			pEw->Atd[0].W = 0x1c2;
-			pEw->Atd[0].D = 0x1c2;
-			pEw->Atd[0].Ofs_x = 0;
-			pEw->Atd[0].Ofs_z = 0;
-			pEw->Atd[0].Ofs_y = (short)0xfa06;
-			pEw->Atd[0].At_w = 0x1c2;
-			pEw->Atd[0].At_d = 0x1c2;
-			pEw->Atd[0].At_h = 0x5fa;
-			pEw->nOba = 0;
-			pEw->Root_ck_cnt = Num & 7;
-
-			if (pEw->Id != Sce.C_id)
-			{
-				Sce.C_id         = pEw->Id;
-				pEm_prev         = Sce.pC_em;
-				Sce.C_model_type = pEw->Model_type;
-				Sce.pC_em        = pEw;
-				Rv = Em_kind_search(pEw->Id);
-				if (Rv != Sce.C_kind)
-				{
-					pEw->Model_type &= 0x7f;
-				}
-				Sce.C_kind = (UCHAR)Rv;
-				pNext = (UCHAR *)Emd_load(Sce.C_id, pEw, (ULONG)pNext);
-				Sce.Type   = 0;
-				Sce.pCScd  = (UCHAR *)pG->pRoom->pScd;
-				if ((pEw->Model_type & 0x80) != 0)
-				{
-					/* DS 0x80057514 reads the previous model (pEVar5 = Sce.pC_em before the reassignment) */
-					pEw->pSub0_kan_t_ptr = pEm_prev->pSub0_kan_t_ptr;
-					pEw->pSub0_seq_t_ptr = pEm_prev->pSub0_seq_t_ptr;
-					pEw->pSub1_kan_t_ptr = pEm_prev->pSub1_kan_t_ptr;
-					pEw->pSub1_seq_t_ptr = pEm_prev->pSub1_seq_t_ptr;
-				}
-			}
-			else
-			{
-				/* same model as the previous spawn: reuse its pointers */
-				pEw->pKan_t_ptr = Sce.pC_em->pKan_t_ptr;
-				pEw->pSeq_t_ptr = Sce.pC_em->pSeq_t_ptr;
-				pEw->pTmd = Sce.pC_em->pTmd;
-				pEw->pTmd2 = Sce.pC_em->pTmd2;
-				pEw->pSub0_kan_t_ptr = Sce.pC_em->pSub0_kan_t_ptr;
-				pEw->pSub0_seq_t_ptr = Sce.pC_em->pSub0_seq_t_ptr;
-				pEw->pSub1_kan_t_ptr = Sce.pC_em->pSub1_kan_t_ptr;
-				pEw->pSub1_seq_t_ptr = Sce.pC_em->pSub1_seq_t_ptr;
-				pEw->pSa_dat = Sce.pC_em->pSa_dat;
-				pEw->Tpage = Sce.pC_em->Tpage;
-				pEw->Clut = Sce.pC_em->Clut;
-			}
-			Rv = PartsWork_set(pEw, (ULONG)pNext);
-			pNext = (UCHAR *)PartsWork_link(pEw, Rv, pEw->pKan_t_ptr, 0);
-			Sa_dat_set(pEw, pEw->pSa_dat);
-			pG->pFree_work = pNext;
-			if ((pG->Status_flg & STAT_MIRROR_MATRIX) != 0)
-			{
-				pG->pFree_work = (UCHAR *)Mirror_model_cp(pEw, (ULONG)pNext);
-			}
-			pEw->Move_no = 0;
-			pEw->Timer0 = pSce_em->Motion;
-			pEw->Timer1 = pSce_em->Ctr_flg;
-			if ((pEw->Type & 0x4000) != 0)
-			{
-				pEw->Neck_flg = 0x92;
-			}
+	/* Se_tmp0 / Se_tmp1 bookkeeping */
+	if (Sce.Se_tmp0 != pSce_em->Sound_flg) {
+		if (Sce.Se_tmp0 != 0) {
+			Sce.Se_tmp1 = pSce_em->Sound_flg;
+		} else {
+			Sce.Se_tmp0 = pSce_em->Sound_flg;
 		}
 	}
-	pSce->Data += 0x16;
+	pEm->Pos_x = pEm->Old_x = pSce_em->Pos_x;
+	pEm->Pos_y = pEm->Old_y = pSce_em->Pos_y;
+	pEm->Pos_z = pEm->Old_z = pSce_em->Pos_z;
+	pEm->Sca_old_x = pSce_em->Pos_x;
+	pEm->Sca_old_z = pSce_em->Pos_z;
+	pEm->Cdir_x = 0;
+	pEm->Cdir_y = pSce_em->Cdir_y;
+	pEm->Cdir_z = 0;
+	pEm->Id = pSce_em->Id;
+	pEm->Type = pSce_em->Type;
+	pEm->Em_set_flg = pSce_em->Em_set_flg;
+	pEm->Model_type = pSce_em->Model_type;
+	pEm->nFloor = pSce_em->nFloor;
+	pEm->Ground = -1800 * pSce_em->nFloor;
+	*(ULONG *)&pEm->Routine_0 = 0;	/* the four Routine bytes are cleared with one word store */
+	pEm->Damage_flg = 0;
+	pEm->Damage_cnt = 0;
+	pEm->Status_flg = 0;
+	pEm->In_screen = 0;
+	pEm->Sce_flg = 0;
+	pEm->Parts0_pos_y = 0x1000;
+	pEm->Sce_free0 = 0;
+	pEm->Sce_free1 = 0;
+	pEm->Sce_free2 = 0;
+	pEm->Sce_free3 = 0;
+	pEm->pTbefore_func = 0;
+	pEm->pTafter_func = 0;
+	pEm->pOn_om = 0;
+	pEm->Kage_ofs = 0;
+	pEm->Water = 0;
+	pEm->L_pl = 0;
+	pEm->L_spl = 0;
+
+	if (pEm->Id < 0x40)
+		pEm->Sc_id = 4;
+	else
+		pEm->Sc_id = 0x80;
+
+	pEm->nOba = 0;
+	pEm->Atd[0].Ofs_x = 0;
+	pEm->Atd[0].Ofs_y = -0x5FA;
+	pEm->Atd[0].Ofs_z = 0;
+	pEm->Atd[0].At_w = 0x1C2;
+	pEm->Atd[0].At_h = 0x5FA;
+	pEm->Atd[0].At_d = 0x1C2;
+	pEm->Atd[0].W = 0x1C2;
+	pEm->Atd[0].D = 0x1C2;
+
+	pEm->Root_ck_cnt = Em_no & 7;
+
+	if (pEm->Id != Sce.C_id) {
+		Sce.C_id = pEm->Id;
+		Sce.C_model_type = pEm->Model_type;
+		pT = Sce.pC_em;
+		Sce.pC_em = pEm;
+
+		Kind = Em_kind_search(pEm->Id);
+		if (Kind != Sce.C_kind)
+			pEm->Model_type &= 0x7F;
+
+		Sce.C_kind = Kind;
+
+		Mem_top = Emd_load(Sce.C_id, pEm, Mem_top);
+		Sce.Type = 0;
+		Sce.pCScd = (UCHAR *)G.pRoom->pScd;
+
+		/* pT is the model used by the previous spawn (Sce.pC_em before the reassignment) */
+		if (pEm->Model_type & 0x80) {
+			pEm->pSub0_kan_t_ptr = pT->pSub0_kan_t_ptr;
+			pEm->pSub0_seq_t_ptr = pT->pSub0_seq_t_ptr;
+			pEm->pSub1_kan_t_ptr = pT->pSub1_kan_t_ptr;
+			pEm->pSub1_seq_t_ptr = pT->pSub1_seq_t_ptr;
+		}
+	} else {
+		/* same model as the previous spawn: reuse its pointers */
+		pEm->pKan_t_ptr = Sce.pC_em->pKan_t_ptr;
+		pEm->pSeq_t_ptr = Sce.pC_em->pSeq_t_ptr;
+		pEm->pTmd = Sce.pC_em->pTmd;
+		pEm->pTmd2 = Sce.pC_em->pTmd2;
+		pEm->pSub0_kan_t_ptr = Sce.pC_em->pSub0_kan_t_ptr;
+		pEm->pSub0_seq_t_ptr = Sce.pC_em->pSub0_seq_t_ptr;
+		pEm->pSub1_kan_t_ptr = Sce.pC_em->pSub1_kan_t_ptr;
+		pEm->pSub1_seq_t_ptr = Sce.pC_em->pSub1_seq_t_ptr;
+		pEm->pSa_dat = Sce.pC_em->pSa_dat;
+		pEm->Tpage = Sce.pC_em->Tpage;
+		pEm->Clut = Sce.pC_em->Clut;
+	}
+
+	Mem_top = PartsWork_set(pEm, Mem_top);
+	Mem_top = PartsWork_link(pEm, Mem_top, pEm->pKan_t_ptr, 0);
+	Sa_dat_set(pEm, pEm->pSa_dat);
+	pG->pFree_work = (UCHAR *)Mem_top;
+
+	if (G.Status_flg & STAT_MIRROR_MATRIX) {
+		pG->pFree_work = (UCHAR *)Mirror_model_cp(pEm, Mem_top);
+	}
+
+	pEm->Move_no = 0;
+	pEm->Timer0 = pSce_em->Motion;
+	pEm->Timer1 = pSce_em->Ctr_flg;
+	if (pEm->Type & 0x4000)
+		pEm->Neck_flg = 0x92;
+
+exit:
+	pSce->Data += 22;
 	return 1;
 }
 
@@ -1185,20 +1231,20 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 	long	Rv;
 
 	pSce_em = (SCE_EM_SET_WORK *)pSce->Data;
-	if ((pG->SaveData.Stage_no < 3) && ((pG->Status_flg & STAT_SPECIAL_RUN) == 0))
+	if ((G.SaveData.Stage_no >= 3) || ((pG->Status_flg & STAT_SPECIAL_RUN) != 0))
+	{
+		pFlg   = G.SaveData.Enemy_flg2;
+		do { pExFlg = G.SaveData.ExData3; } while (0); 
+	}
+	else
 	{
 		pFlg   = pG->SaveData.Enemy_flg;
 		pExFlg = pG->SaveData.ExData2;
 	}
-	else
-	{
-		pFlg   = pG->SaveData.Enemy_flg2;
-		pExFlg = pG->SaveData.ExData3;
-	}
 	Map = Stage_room_to_mapno(pG->SaveData.Stage_no, pG->SaveData.Room_no);
 	if (Flg_ck(pG->SaveData.Map_flg, Map) == 0)
 	{
-		Prob = ((UCHAR *)pSce_em)[0x16];
+		Prob = pSce_em->_pad16;
 		Rv   = ((LONG (*)(VOID))Rnd)() * 100;
 		if (Rv < 0)
 		{
@@ -1212,7 +1258,7 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 		}
 		else
 		{
-			Bit = pSce_em->Em_set_flg;
+			do { Bit = pSce_em->Em_set_flg; } while (0); 
 			pTarget = pFlg;
 		}
 		Flg_on(pTarget, Bit);
@@ -1223,31 +1269,30 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 			/* Spawn one enemy from the SCE_EM_SET record */
 			UCHAR	*pNext;
 			int		Id;
-			UCHAR	Num;
 			UCHAR	Ty;
 			UCHAR	Se;
 			ULONG	Rv;
 			ENEMY_WORK	*pEw;
 			ENEMY_WORK	*pEm_prev;
+			SCE_EM_SET_WORK	*pRec;
 
 			Em_bin_load(pSce_em->Id);
-			pEw = (ENEMY_WORK *)pG->pFree_work;
-			Id  = (signed char)pSce_em->Em_no + 2;	/* DS lb: signed (-1 selects the player slot); work slot = Em_no + 2 */
+			Id  = pSce_em->Em_no + 2;	/* -1 selects the player slot; work slot = Em_no + 2 */
 			if (Id != 1)
 			{
 				pG->Enemy_num++;
 			}
-			pG->pEnemy[Id] = (ENEMY_WORK *)pG->pFree_work;
-			Num = (UCHAR)Id;
-			pEw->Work_no = Num;
+			pEw = pG->pEnemy[Id] = (ENEMY_WORK *)pG->pFree_work;
+			pEw->Work_no = Id;
 			pG->pFree_work += sizeof(ENEMY_WORK);
-			if (pG->ppEnemy_end < pG->pEnemy + Id + 1)
+			if (pG->ppEnemy_end < &pG->pEnemy[Id + 1])
 			{
-				pG->ppEnemy_end = pG->pEnemy + Id + 1;
+				pG->ppEnemy_end = &pG->pEnemy[Id + 1];
 			}
-			pNext = pG->pFree_work;
+			do { do { pNext = pG->pFree_work; } while (0); } while (0); 
+			pRec = pSce_em;	/* loaded before the Be_flg store, which fills the load delay slot */
 			pEw->Be_flg = 1;
-			pEw->Se_type = pSce_em->Sound_flg;
+			pEw->Se_type = pRec->Sound_flg;
 
 			/* Se_tmp0 / Se_tmp1 bookkeeping */
 			Se = pSce_em->Sound_flg;
@@ -1267,10 +1312,10 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 			pEw->Pos_y = pEw->Old_y = pSce_em->Pos_y;
 			pEw->Pos_z = pEw->Old_z = pSce_em->Pos_z;
 			pEw->Sca_old_x = pSce_em->Pos_x;
-			pEw->Cdir_z = 0;
 			pEw->Sca_old_z = pSce_em->Pos_z;
 			pEw->Cdir_x = 0;
 			pEw->Cdir_y = pSce_em->Cdir_y;
+			pEw->Cdir_z = 0;
 			pEw->Id = pSce_em->Id;
 			pEw->Type = pSce_em->Type;
 			pEw->Em_set_flg = pSce_em->Em_set_flg;
@@ -1299,33 +1344,33 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 			pEw->L_spl = 0;
 
 			pEw->Sc_id = (Ty < 0x40) ? 4 : 0x80;
+			pEw->nOba = 0;
+			pEw->Atd[0].Ofs_x = 0;
+			pEw->Atd[0].Ofs_y = (short)0xfa06;
+			pEw->Atd[0].Ofs_z = 0;
+			pEw->Atd[0].At_w = 0x1c2;
+			pEw->Atd[0].At_h = 0x5fa;
+			pEw->Atd[0].At_d = 0x1c2;
 			pEw->Atd[0].W = 0x1c2;
 			pEw->Atd[0].D = 0x1c2;
-			pEw->Atd[0].Ofs_x = 0;
-			pEw->Atd[0].Ofs_z = 0;
-			pEw->Atd[0].Ofs_y = (short)0xfa06;
-			pEw->Atd[0].At_w = 0x1c2;
-			pEw->Atd[0].At_d = 0x1c2;
-			pEw->Atd[0].At_h = 0x5fa;
-			pEw->nOba = 0;
-			pEw->Root_ck_cnt = Num & 7;
+			pEw->Root_ck_cnt = Id & 7;
 
 			if (pEw->Id != Sce.C_id)
 			{
 				Sce.C_id         = pEw->Id;
-				pEm_prev         = Sce.pC_em;
 				Sce.C_model_type = pEw->Model_type;
+				pEm_prev         = Sce.pC_em;
 				Sce.pC_em        = pEw;
 				Rv = Em_kind_search(pEw->Id);
 				if (Rv != Sce.C_kind)
 				{
-					pEw->Model_type &= 0x7f;
+					pEw->Model_type &= 0x7f;	/* clears the 0x80 bit when the kind differs from the previous spawn */
 				}
 				Sce.C_kind = (UCHAR)Rv;
 				pNext = (UCHAR *)Emd_load(Sce.C_id, pEw, (ULONG)pNext);
 				Sce.Type   = 0;
-				Sce.pCScd  = (UCHAR *)pG->pRoom->pScd;
-				if ((pEw->Model_type & 0x80) != 0)
+				Sce.pCScd  = (UCHAR *)G.pRoom->pScd;
+				if ((pEw->Model_type & 0x80) != 0)	/* Model_type 0x80: take the sub-table pointers from the previous model */
 				{
 					/* DS 0x80057514 reads the previous model (pEVar5 = Sce.pC_em before the reassignment) */
 					pEw->pSub0_kan_t_ptr = pEm_prev->pSub0_kan_t_ptr;
@@ -1353,14 +1398,14 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 			pNext = (UCHAR *)PartsWork_link(pEw, Rv, pEw->pKan_t_ptr, 0);
 			Sa_dat_set(pEw, pEw->pSa_dat);
 			pG->pFree_work = pNext;
-			if ((pG->Status_flg & STAT_MIRROR_MATRIX) != 0)
+			if ((G.Status_flg & STAT_MIRROR_MATRIX) != 0)
 			{
 				pG->pFree_work = (UCHAR *)Mirror_model_cp(pEw, (ULONG)pNext);
 			}
 			pEw->Move_no = 0;
 			pEw->Timer0 = pSce_em->Motion;
 			pEw->Timer1 = pSce_em->Ctr_flg;
-			if ((pEw->Type & 0x4000) != 0)
+			if ((pEw->Type & 0x4000) != 0)	/* Type 0x4000: sets Neck_flg to 0x92 */
 			{
 				pEw->Neck_flg = 0x92;
 			}
@@ -1373,6 +1418,8 @@ ULONG Sce_em_set2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_key_ck					DS 0x80057da8
  * ======================================================================== */
+/* DS 0x80057da8 (Sce_key_ck) */
+/* STRICT */
 ULONG Sce_key_ck(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1398,6 +1445,8 @@ ULONG Sce_key_ck(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_trg_ck					DS 0x80057de4
  * ======================================================================== */
+/* DS 0x80057de4 (Sce_trg_ck) */
+/* STRICT */
 ULONG Sce_trg_ck(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1418,6 +1467,8 @@ ULONG Sce_trg_ck(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_bgm_control				DS 0x80057e20
  * ======================================================================== */
+/* DS 0x80057e20 (Sce_bgm_control) */
+/* STRICT */
 ULONG Sce_bgm_control(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1435,12 +1486,20 @@ ULONG Sce_bgm_control(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_bgmtbl_set				DS 0x80057e98
  * ======================================================================== */
+/* DS 0x80057e98 (Sce_bgmtbl_set) */
 ULONG Sce_bgmtbl_set(SCE_TASK *pSce)
 {
-	SCE_BGMTBL_REC *pData;
+	register ULONG D0;
+	register ULONG D1;
+	register ULONG D2;
 
-	pData = (SCE_BGMTBL_REC *)pSce->Data;
-	Snd_bgm_tbl_set(((UINT)pData->Unk_02 << 16) | (UINT)pData->Unk_04 | (UINT)pData->Unk_06);
+	D0 = *(USHORT *)(pSce->Data + 2);
+	D1 = *(USHORT *)(pSce->Data + 4);
+	D2 = *(USHORT *)(pSce->Data + 6);
+
+	/* retail declares Snd_bgm_tbl_set as unprototyped int: the call leaves v0 live and pSce->Data is reloaded into v1 */
+	((LONG (*)(ULONG))Snd_bgm_tbl_set)((D0 << 16) | D1 | D2);
+
 	pSce->Data += 8;
 	return 1;
 }
@@ -1451,6 +1510,8 @@ ULONG Sce_bgmtbl_set(SCE_TASK *pSce)
 /* DS stack frame: 0x30 bytes. s0..s4 are saved at sp+0x18..sp+0x28 and ra at sp+0x2c. Rc occupies sp+0x10..0x17
  * (x at sp+0x10, y at sp+0x12, w at sp+0x14, h at sp+0x16, each a halfword store); sp+0x10 is passed to Fade_adjust
  * as its fourth argument. */
+/* DS 0x80057ef0 (Sce_fade_set) */
+/* STRICT */
 ULONG Sce_fade_set(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1489,6 +1550,8 @@ ULONG Sce_fade_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_fade_adjust				DS 0x80057fd8
  * ======================================================================== */
+/* DS 0x80057fd8 (Sce_fade_adjust) */
+/* STRICT */
 ULONG Sce_fade_adjust(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1502,6 +1565,8 @@ ULONG Sce_fade_adjust(SCE_TASK *pSce)
 /* ==========================================================================
  *	Xa_on						DS 0x80058028
  * ======================================================================== */
+/* DS 0x80058028 (Xa_on) */
+/* STRICT */
 ULONG Xa_on(SCE_TASK *pSce)
 {
 	Xa_play(pSce->Data[1], ((SCE_XA_REC *)pSce->Data)->no);
@@ -1513,6 +1578,8 @@ ULONG Xa_on(SCE_TASK *pSce)
 /* ==========================================================================
  *	Xa_vol						DS 0x80058090
  * ======================================================================== */
+/* DS 0x80058090 (Xa_vol) */
+/* STRICT */
 ULONG Xa_vol(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1520,7 +1587,7 @@ ULONG Xa_vol(SCE_TASK *pSce)
 	pData = pSce->Data;
 	if (pData[1] < 0x80)
 	{
-		CD.Vol = pData[1];
+		Cd.Vol = pData[1];
 	}
 	pSce->Data += 2;
 	return 1;
@@ -1533,18 +1600,14 @@ ULONG Xa_vol(SCE_TASK *pSce)
 /* DS 0x800580cc (Se_vol) */
 ULONG Se_vol(SCE_TASK *pSce)
 {
-	/* retail reserves 8 more bytes of locals (Se_vol frame 8); never read */
-	volatile int Rsv[2];
-	if (Sce.Se_vol == 0xff)
-	{
+	if (Sce.Se_vol == 0xff) {
 		Sce.Se_vol = Volume_Se;
-		Volume_Se  = (Volume_Se * pSce->Data[1]) / 100;
-	}
-	else
-	{
-		Volume_Se  = Sce.Se_vol;
+		Volume_Se = (Volume_Se * pSce->Data[1]) / 100;
+	} else {
+		Volume_Se = Sce.Se_vol;
 		Sce.Se_vol = 0xff;
 	}
+
 	pSce->Data += 2;
 	return 1;
 }
@@ -1556,20 +1619,25 @@ ULONG Se_vol(SCE_TASK *pSce)
 /* DS 0x80058164 (Sce_shake_on) */
 ULONG Sce_shake_on(SCE_TASK *pSce)
 {
-	int		Amp;
-	int		Dir;
-	int		Line_no;
-	int		Ofs;
+	register long i;
+	register long D0;
+	register long D1;
+	register long Ofs;
 
-	Amp = (signed char)pSce->Data[1];
-	Dir = (signed char)pSce->Data[2];
-	Ofs = (Main.pDb)->Draw.ofs[1];
-	line_mode_set(0, 7);
-	for (Line_no = 0; Line_no != 0xf0; Line_no++)
-	{
-		line_trans(Line_no, -Amp, Dir, Ofs);
+	D0 = *(signed char *)(pSce->Data + 1);
+	D1 = *(signed char *)(pSce->Data + 2);
+
+	Ofs = Main.pDb->Draw.ofs[1];
+
+	((LONG (*)(ULONG, ULONG))line_mode_set)(0, 7);
+	i = 0;
+	while (i != 240) {
+		long Slide = -D0;	((LONG (*)(LONG, LONG, LONG, LONG))line_trans)(i, Slide, D1, Ofs);
+
+		i++;
 	}
-	line_scr_end();
+	((LONG (*)(VOID))line_scr_end)();
+
 	pSce->Data += 3;
 	return 1;
 }
@@ -1577,6 +1645,8 @@ ULONG Sce_shake_on(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_line_start				DS 0x80058214
  * ======================================================================== */
+/* DS 0x80058214 (Sce_line_start) */
+/* STRICT */
 ULONG Sce_line_start(SCE_TASK *pSce)
 {
 	/* DS makes this call as if line_mode_set returned a value: after the jal it reloads pSce->Data into v1
@@ -1592,6 +1662,8 @@ ULONG Sce_line_start(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_line_main				DS 0x80058260
  * ======================================================================== */
+/* DS 0x80058260 (Sce_line_main) */
+/* STRICT */
 ULONG Sce_line_main(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1616,6 +1688,8 @@ ULONG Sce_line_main(SCE_TASK *pSce)
  *	is written through an int-returning function pointer cast to give the
  *	same call form; it still calls line_scr_end directly (jal 0x8002addc).
  * ======================================================================== */
+/* DS 0x800582b8 (Sce_line_end) */
+/* STRICT */
 ULONG Sce_line_end(SCE_TASK *pSce)
 {
 	((int (*)(VOID))line_scr_end)();
@@ -1630,6 +1704,7 @@ ULONG Sce_line_end(SCE_TASK *pSce)
  *	advance the script (kept as-is).
  * ======================================================================== */
 /* DS 0x800582f0 (Mizu_div_set) */
+/* STRICT */
 ULONG Mizu_div_set(SCE_TASK *pSce)
 {
 	UCHAR	*pPrim0;
@@ -1673,7 +1748,7 @@ ULONG Mizu_div_set(SCE_TASK *pSce)
 			}
 			Div_num--;
 		} while (Div_num != 0);
-		pSce->Data += 2;
+		do { pSce->Data += 2; } while (0); 
 		Ret = 1;
 	}
 	return Ret;
@@ -1684,6 +1759,7 @@ ULONG Mizu_div_set(SCE_TASK *pSce)
  *	1 when the item is held, 0 otherwise
  * ======================================================================== */
 /* DS 0x800584f0 (Keep_Item_ck) */
+/* STRICT */
 ULONG Keep_Item_ck(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1702,6 +1778,7 @@ ULONG Keep_Item_ck(SCE_TASK *pSce)
  *	Compare the count of the equipped item with a value
  * ======================================================================== */
 /* DS 0x80058528 (Sce_Item_cmp) */
+/* STRICT */
 ULONG Sce_Item_cmp(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1710,17 +1787,21 @@ ULONG Sce_Item_cmp(SCE_TASK *pSce)
 	ULONG	Res;
 
 	pData = pSce->Data;
-	Num   = 0;
 	if ((St.Equip_item_no & 0x80) == 0)
 	{
 		Num = G.SaveData.Item_work[St.Equip_item_no].Num;
 	}
-	pSce->Data = pData + 3;
+	else
+	{
+		Num = 0;
+	}
+	/* DS re-reads pSce->Data here instead of using pData + 3 */
+	pSce->Data += 3;
 	Val = pData[2];
 	switch (pData[1])
 	{
 	case CMP_EQ:
-		Res = (Num == Val);
+		Res = (Val == Num);
 		break;
 	case CMP_GT:
 		Res = (Val < Num);
@@ -1735,10 +1816,10 @@ ULONG Sce_Item_cmp(SCE_TASK *pSce)
 		Res = (Val < Num) ^ 1;
 		break;
 	case CMP_NE:
-		Res = (Num != Val);
+		Res = (Val != Num);
 		break;
 	case CMP_AND:
-		Res = ((Num & Val) != 0);
+		Res = ((Val & Num) != 0);
 		break;
 	default:
 		Res = 1;
@@ -1750,6 +1831,8 @@ ULONG Sce_Item_cmp(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_Item_lost				DS 0x800585e4
  * ======================================================================== */
+/* DS 0x800585e4 (Sce_Item_lost) */
+/* STRICT */
 ULONG Sce_Item_lost(SCE_TASK *pSce)
 {
 	long	Idx;
@@ -1771,6 +1854,7 @@ ULONG Sce_Item_lost(SCE_TASK *pSce)
  *	Remove a count of an item; clear the slot when it reaches 0
  * ======================================================================== */
 /* DS 0x80058660 (Sce_Item_lost2) */
+/* STRICT */
 ULONG Sce_Item_lost2(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1800,6 +1884,7 @@ ULONG Sce_Item_lost2(SCE_TASK *pSce)
  *	Equip a weapon item (0 = unequip)
  * ======================================================================== */
 /* DS 0x80058704 (Weapon_chg) */
+/* STRICT */
 ULONG Weapon_chg(SCE_TASK *pSce)
 {
 	ULONG	Id;
@@ -1830,19 +1915,18 @@ ULONG Weapon_chg(SCE_TASK *pSce)
  *	Load an item TIM from file 0xaa and register it
  * ======================================================================== */
 /* DS 0x800587b8 (Sce_Item_get) */
+/* STRICT */
 ULONG Sce_Item_get(SCE_TASK *pSce)
 {
 	UINT	Id;
-	UCHAR	*pWork;
 
-	pWork = G.pFree_work;
 	Id = (UINT)pSce->Data[1];
-	CD.Fno    = ITPS_ITP;
-	CD.Fsize  = 0x3000;
-	CD.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + Id * 6;
-	CD.Fsum    = Itp_check_sum[Id];
-	Cd_read(ITPS_ITP, (ULONG *)pWork, 2, Itp_mess);
-	Set_item(Id, (UINT)pSce->Data[2], (ULONG *)((SCE_ITP_BUF *)pWork)->Item_img);
+	Cd.Fno    = ITPS_ITP;
+	Cd.Fsize  = 0x3000;
+	Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + Id * 6;
+	Cd.Fsum    = Itp_check_sum[Id];
+	Cd_read(ITPS_ITP, (ULONG *)G.pFree_work, 2, (UCHAR *)"ITP");	/* DS 0x80011544, the last item of SCE2's .rdata */
+	Set_item(Id, (UINT)pSce->Data[2], (ULONG *)((SCE_ITP_BUF *)G.pFree_work)->Item_img);
 	pSce->Data += 3;
 	return 1;
 }
@@ -1852,15 +1936,15 @@ ULONG Sce_Item_get(SCE_TASK *pSce)
  *	Set colour and four UV-ish shorts of an enemy's shadow work
  * ======================================================================== */
 /* DS 0x80058898 (Kage_set) */
+/* STRICT */
 ULONG Kage_set(SCE_TASK *pSce)
 {
-	KAGE_WORK	*pKage;
-	ULONG		D0;
-	ULONG		D1;
-	ULONG		D2;
+	register KAGE_WORK	*pKage;
+	register ULONG		D0;
+	register ULONG		D1;
+	register ULONG		D2;
 
-	switch (((SCE_KAGE_REC *)pSce->Data)->Unk_01)
-	{
+	switch( pSce->Data[1] ){
 	case WORK_TYPE_PLAYER:
 		pKage = (KAGE_WORK *)G.pEnemy[0]->pKage_work;
 		break;
@@ -1868,35 +1952,40 @@ ULONG Kage_set(SCE_TASK *pSce)
 		pKage = (KAGE_WORK *)G.pEnemy[1]->pKage_work;
 		break;
 	case WORK_TYPE_ENEMY:
-		pKage = (KAGE_WORK *)G.pEnemy[(signed char)((SCE_KAGE_REC *)pSce->Data)->Unk_02 + 2]->pKage_work;	/* DS lb: signed index */
+		pKage = (KAGE_WORK *)G.pEnemy[*(signed char *)(pSce->Data + 2) + 2]->pKage_work;	/* DS lb: signed index */
 		break;
 	}
-	/* DS leaves the shadow pointer (s0) unassigned for kinds 0 and >3: the default paths at 0x800588d4 and
-	   0x800588e8 jump straight to 0x80058930 without writing s0, so there is no NULL initialiser here.
+	/* DS leaves the shadow pointer (s0) unassigned for kinds 0 and >3 (default paths jump to
+	   0x80058930 without writing s0, so there is no NULL initialiser here).
 	   DS reloads pSce->Data before every field (stores through pKage may alias it). */
-	D0 = ((SCE_KAGE_REC *)pSce->Data)->Unk_03;
-	D1 = ((SCE_KAGE_REC *)pSce->Data)->Unk_04;
-	D2 = ((SCE_KAGE_REC *)pSce->Data)->Unk_05;
-	D1 <<= 8;
-	D1 |= D0;
-	D1 |= D2 << 16;
-	/* DS calls Kage_work_color_set as a function with a return value: after the last field store it reloads
-	   pSce->Data into v1 and sets the return value 1 in v0 in the load delay slot (0x800589ac lw v1,0x1c(s1);
-	   li v0,0x1; addiu v1,v1,0xe; sw v1,0x1c(s1)). Through the void prototype CCPSX puts the reload in v0 and
-	   sets 1 after the store. Retail Kage_work_color_set (0x80016fe4) only uses v0 as scratch and returns no
-	   value, so the result is not used; the cast gives the call the non-void return type that DS was built with. */
-	((ULONG (*)(ULONG *, ULONG))Kage_work_color_set)((ULONG *)pKage, D1);
-	pKage->Half_x = ((SCE_KAGE_REC *)pSce->Data)->Unk_06;
-	pKage->Half_z = ((SCE_KAGE_REC *)pSce->Data)->Unk_08;
-	pKage->Off_x  = ((SCE_KAGE_REC *)pSce->Data)->Unk_0a;
-	pKage->Off_z  = ((SCE_KAGE_REC *)pSce->Data)->Unk_0c;
-	pSce->Data += sizeof(SCE_KAGE_REC);
-	return 1;
+	D0 = pSce->Data[3];
+	D1 = pSce->Data[4];
+	D2 = pSce->Data[5];
+	/* Duplicate arms let GCC's cross-jump pass merge them into one call; the merged tail
+	   allocates D2 to v0 (retail: lbu v0,0x5(v0)) instead of v1. */
+	if (D0 & 0x80) {
+		((ULONG (*)(ULONG *, ULONG))Kage_work_color_set)((ULONG *)pKage, D0 | (D1 << 8) | (D2 << 16));
+	} else {
+		((ULONG (*)(ULONG *, ULONG))Kage_work_color_set)((ULONG *)pKage, D0 | (D1 << 8) | (D2 << 16));
+	}
+	pKage->Half_x = *(USHORT *)(pSce->Data + 6);
+	pKage->Half_z = *(USHORT *)(pSce->Data + 8);
+	pKage->Off_x  = *(USHORT *)(pSce->Data + 10);
+	pKage->Off_z  = *(USHORT *)(pSce->Data + 12);
+	if (pKage->Half_x) {
+		pSce->Data += sizeof(SCE_KAGE_REC);
+		return 1;
+	} else {
+		pSce->Data += sizeof(SCE_KAGE_REC);
+		return 1;
+	}
 }
 
 /* ==========================================================================
  *	Light_pos_set				DS 0x800589d4
  * ======================================================================== */
+/* DS 0x800589d4 (Light_pos_set) */
+/* STRICT */
 ULONG Light_pos_set(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1926,6 +2015,8 @@ ULONG Light_pos_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Light_kido_set				DS 0x80058a8c
  * ======================================================================== */
+/* DS 0x80058a8c (Light_kido_set) */
+/* STRICT */
 ULONG Light_kido_set(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1939,6 +2030,8 @@ ULONG Light_kido_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Light_color_set				DS 0x80058ad8
  * ======================================================================== */
+/* DS 0x80058ad8 (Light_color_set) */
+/* STRICT */
 ULONG Light_color_set(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1956,6 +2049,8 @@ ULONG Light_color_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Light_pos_set2				DS 0x80058b40
  * ======================================================================== */
+/* DS 0x80058b40 (Light_pos_set2) */
+/* STRICT */
 ULONG Light_pos_set2(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1985,6 +2080,8 @@ ULONG Light_pos_set2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Light_kido_set2				DS 0x80058bfc
  * ======================================================================== */
+/* DS 0x80058bfc (Light_kido_set2) */
+/* STRICT */
 ULONG Light_kido_set2(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -1998,6 +2095,8 @@ ULONG Light_kido_set2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Light_color_set2			DS 0x80058c4c
  * ======================================================================== */
+/* DS 0x80058c4c (Light_color_set2) */
+/* STRICT */
 ULONG Light_color_set2(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -2015,6 +2114,8 @@ ULONG Light_color_set2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_scr_move				DS 0x80058cb8
  * ======================================================================== */
+/* DS 0x80058cb8 (Sce_scr_move) */
+/* STRICT */
 ULONG Sce_scr_move(SCE_TASK *pSce)
 {
 	G.Scrl_y = ((SCE_SCR_MOVE_REC *)pSce->Data)->Scrl_y;
@@ -2035,17 +2136,13 @@ ULONG Flr_set(SCE_TASK *pSce)
 	/* Data[1] is the floor number, Data[2] the mode (1 clears bit 0x80, anything else sets it).
 	   The floor block starts with a USHORT count; entries are 12 bytes (6 USHORTs) and the
 	   flag word read here is at +10 of the entry, i.e. +12 bytes from the block start for entry 0. */
-	D0 = (ULONG)pSce->Data[1];
 	A0 = (USHORT *)(G.pRoom)->pFloor;
-	if (D0 < *A0)
-	{
-		A0 += D0 * 6 + 6;
-		if (pSce->Data[2] == 1)
-		{
-			*A0 &= 0xff7f;
-		}
-		else
-		{
+	D0 = pSce->Data[1];
+	if( D0 < *A0 ){
+		A0 = (USHORT *)(-(-((ULONG)A0 + D0 * 12) - 12));
+		if( pSce->Data[2] == 1 ){
+			*A0 &= ~0x80;
+		}else{
 			*A0 |= 0x80;
 		}
 	}
@@ -2056,6 +2153,8 @@ ULONG Flr_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Movie_on					DS 0x80058d64
  * ======================================================================== */
+/* DS 0x80058d64 (Movie_on) */
+/* STRICT */
 ULONG Movie_on(SCE_TASK *pSce)
 {
 	/* DS calls Init_movie_work as a function that returns a value in v0: after the call the reloaded Data
@@ -2071,6 +2170,7 @@ ULONG Movie_on(SCE_TASK *pSce)
  *	Splice (partner) return: reset routine, take the saved life
  * ======================================================================== */
 /* DS 0x80058dac (Splc_ret) */
+/* STRICT */
 ULONG Splc_ret(SCE_TASK *pSce)
 {
 	ENEMY_WORK	*pEw;
@@ -2097,6 +2197,8 @@ ULONG Splc_ret(SCE_TASK *pSce)
 /* ==========================================================================
  *	Splc_sce					DS 0x80058e48
  * ======================================================================== */
+/* DS 0x80058e48 (Splc_sce) */
+/* STRICT */
 ULONG Splc_sce(SCE_TASK *pSce)
 {
 	ENEMY_WORK	*pEw;
@@ -2116,6 +2218,8 @@ ULONG Splc_sce(SCE_TASK *pSce)
 /* ==========================================================================
  *	Evt_next2					DS 0x80058eb0
  * ======================================================================== */
+/* DS 0x80058eb0 (Evt_next2) */
+/* STRICT */
 ULONG Evt_next2(SCE_TASK *pSce)
 {
 	G.SaveData.Dummy1[1] = 0;
@@ -2129,6 +2233,8 @@ ULONG Evt_next2(SCE_TASK *pSce)
 /* ==========================================================================
  *	Mirror_set					DS 0x80058ef8
  * ======================================================================== */
+/* DS 0x80058ef8 (Mirror_set) */
+/* STRICT */
 ULONG Mirror_set(SCE_TASK *pSce)
 {
 	G.Status_flg |= STAT_MIRROR_MATRIX;
@@ -2143,28 +2249,36 @@ ULONG Mirror_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Sce_parts_bomb				DS 0x80058f78
  * ======================================================================== */
+/* DS 0x80058f78 (Sce_parts_bomb) */
+/* STRICT */
 ULONG Sce_parts_bomb(SCE_TASK *pSce)
 {
 	SCE_PARTS_BOMB_REC *pData;
 	PARTS_W	*pP_ptr;
+	UINT	Rgb;
 
 	pData  = (SCE_PARTS_BOMB_REC *)pSce->Data;
 	pP_ptr = pSce->pWork->pSin_parts_ptr + pData->Unk_02;
 	pP_ptr->Be_flg |= 0x4a;
+	Rgb = pData->Unk_03;
+	Rgb |= (UINT)pData->Unk_04 << 8;
+	Rgb |= (UINT)pData->Unk_05 << 16;
 	pP_ptr->Free[4] = 0;
-	pP_ptr->Poly_rgb = (UINT)pData->Unk_03 | ((UINT)pData->Unk_04 << 8) | ((UINT)pData->Unk_05 << 16);
+	pP_ptr->Poly_rgb = Rgb;
 	pP_ptr->Free[0] = pData->Unk_06;
 	pP_ptr->Free[2] = pData->Unk_08;
 	pP_ptr->Free[6] = pData->Unk_0a;
 	pP_ptr->Free[1] = pData->Unk_0c;
 	pP_ptr->Free[3] = pData->Unk_0e;
-	pSce->Data = (UCHAR *)pData + sizeof(SCE_PARTS_BOMB_REC);
+	pSce->Data += sizeof(SCE_PARTS_BOMB_REC);
 	return 1;
 }
 
 /* ==========================================================================
  *	Sce_parts_down				DS 0x80059030
  * ======================================================================== */
+/* DS 0x80059030 (Sce_parts_down) */
+/* STRICT */
 ULONG Sce_parts_down(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -2190,30 +2304,29 @@ ULONG Sce_parts_down(SCE_TASK *pSce)
  *	Update the collision-change parameters of the matching Cc_work entry
  * ======================================================================== */
 /* DS 0x800590e0 (Col_chg_set) */
+/* STRICT */
 ULONG Col_chg_set(SCE_TASK *pSce)
 {
-	/* retail reserves 8 more bytes of locals (Col_chg_set frame 8); never read */
-	volatile int Rsv[2];
+	CC_PARTS_WORK	*pCcp;
+	ULONG	D0;
+	ULONG	i;
 	UCHAR	*pData;
-	UINT	Idx;
 
-	Idx = 0;
-	if (Cc_work.Ccol_no != 0)
+	D0 = Cc_work.Ccol_no;
+	for (i = 0; i < D0; i++)
 	{
-		do
-		{
-			if ((ENEMY_WORK *)Cc_work.Cc_parts[Idx].pOm == pSce->pWork)
-			{
-				pData = pSce->Data;
-				Cc_work.Cc_parts[Idx].Cc_ctr  = pData[1] | (Cc_work.Cc_parts[Idx].Cc_ctr & 0xc0);
-				Cc_work.Cc_parts[Idx].Cc_cnt  = pData[2];
-				Cc_work.Cc_parts[Idx].Cc_wait = pData[3];
-				Cc_work.Cc_parts[Idx].Cc_num  = pData[4];
-				break;
-			}
-			Idx++;
-		} while (Idx < Cc_work.Ccol_no);
+		pCcp = &Cc_work.Cc_parts[i];
+		if ((ENEMY_WORK *)pCcp->pOm == pSce->pWork)
+			goto step;
 	}
+	goto end;
+step:
+	pData = pSce->Data;
+	pCcp->Cc_ctr  = pData[1] | (pCcp->Cc_ctr & 0xc0);
+	pCcp->Cc_cnt  = pData[2];
+	pCcp->Cc_wait = pData[3];
+	pCcp->Cc_num  = pData[4];
+end:
 	pSce->Data += 5;
 	return 1;
 }
@@ -2221,11 +2334,13 @@ ULONG Col_chg_set(SCE_TASK *pSce)
 /* ==========================================================================
  *	Plc_heal					DS 0x8005918c
  * ======================================================================== */
+/* DS 0x8005918c (Plc_heal) */
+/* STRICT */
 ULONG Plc_heal(SCE_TASK *pSce)
 {
 	pSce->Data++;
-	G.Pl_poison_timer = 0;
-	G.Pl_poison_down  = 0;
+	G.Player.Poison_timer = 0;
+	G.Player.Poison_down  = 0;
 	G.Player.Life     = G.Player.Max_life;
 	return 1;
 }
@@ -2233,6 +2348,8 @@ ULONG Plc_heal(SCE_TASK *pSce)
 /* ==========================================================================
  *	St_map_hint					DS 0x800591c4
  * ======================================================================== */
+/* DS 0x800591c4 (St_map_hint) */
+/* STRICT */
 ULONG St_map_hint(SCE_TASK *pSce)
 {
 	St.St_type = 4;
@@ -2248,10 +2365,11 @@ ULONG St_map_hint(SCE_TASK *pSce)
  *	Sce_em_pos_ck				DS 0x8005922c
  *	Line check between two enemies' positions; 1 when clear
  * ======================================================================== */
-/* DS 0x8005922c (Sce_em_pos_ck) */
 /* DS stack frame: 0x38 bytes, only ra is saved (sp+0x30). Vec1 is at sp+0x10 (vx, vy, vz at sp+0x10, 0x14, 0x18) and
  * Vec2 at sp+0x20 (sp+0x20, 0x24, 0x28); the VECTOR pad words at sp+0x1c and sp+0x2c are never written. Both
  * addresses go to Sca_ck_line in a0 and a1. */
+/* DS 0x8005922c (Sce_em_pos_ck) */
+/* STRICT */
 ULONG Sce_em_pos_ck(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -2278,21 +2396,25 @@ ULONG Sce_em_pos_ck(SCE_TASK *pSce)
 /* ==========================================================================
  *	Poison_ck					DS 0x800592f8
  * ======================================================================== */
+/* DS 0x800592f8 (Poison_ck) */
+/* STRICT */
 ULONG Poison_ck(SCE_TASK *pSce)
 {
 	pSce->Data++;
-	return (G.Pl_poison_timer != 0);
+	return (G.Player.Poison_timer != 0);
 }
 
 /* ==========================================================================
  *	Poison_clr					DS 0x80059318
  * ======================================================================== */
+/* DS 0x80059318 (Poison_clr) */
+/* STRICT */
 ULONG Poison_clr(SCE_TASK *pSce)
 {
 	*(UINT *)&G.Player.Routine_0 = 0x1;		/* Routine_0 1, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw) */
 	pSce->Data++;
-	G.Pl_poison_timer = 0;
-	G.Pl_poison_down  = 0;
+	G.Player.Poison_timer = 0;
+	G.Player.Poison_down  = 0;
 	return 1;
 }
 
@@ -2301,6 +2423,7 @@ ULONG Poison_clr(SCE_TASK *pSce)
  *	Small-motor rumble request (Time, Attr)
  * ======================================================================== */
 /* DS 0x80059348 (Vib_set0) */
+/* STRICT */
 ULONG Vib_set0(SCE_TASK *pSce)
 {
 	/* DS calls Pad_vib_set0 as an int-returning function (as if no void prototype were in scope): after the jal
@@ -2308,7 +2431,7 @@ ULONG Vib_set0(SCE_TASK *pSce)
 	   li v0,0x1 / addiu v1,v1,0x6 / sw v1,0x1c(s0)). Calling through the void prototype lets CCPSX put the
 	   pointer in v0 and set the return value after the store. Pad_vib_set0 itself returns nothing; the value
 	   is unused here. */
-	((int (*)(int, USHORT))Pad_vib_set0)(((SCE_VIB_REC *)pSce->Data)->Time, ((SCE_VIB_REC *)pSce->Data)->Attr);
+	((int (*)(LONG, LONG))Pad_vib_set0)(((SCE_VIB_REC *)pSce->Data)->Time, ((SCE_VIB_REC *)pSce->Data)->Attr);
 	pSce->Data += 6;
 	return 1;
 }
@@ -2318,6 +2441,7 @@ ULONG Vib_set0(SCE_TASK *pSce)
  *	Large-motor rumble request (Time, Power, Attr)
  * ======================================================================== */
 /* DS 0x80059394 (Vib_set1) */
+/* STRICT */
 ULONG Vib_set1(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -2328,7 +2452,7 @@ ULONG Vib_set1(SCE_TASK *pSce)
 	   sw v1,0x1c(s0)). Through the void prototype CCPSX puts the reload in v0 and sets 1 after the store.
 	   Retail Pad_vib_set1 (0x80039514) never sets v0, so the value is not used; the cast gives the call the non-void
 	   return type that DS was built with. */
-	((UCHAR (*)(int, UCHAR, USHORT))Pad_vib_set1)(((SCE_VIB_REC *)pData)->Time, pData[1], ((SCE_VIB_REC *)pData)->Attr);
+	((UCHAR (*)(LONG, LONG, LONG))Pad_vib_set1)(((SCE_VIB_REC *)pData)->Time, pData[1], ((SCE_VIB_REC *)pData)->Attr);
 	pSce->Data += 6;
 	return 1;
 }
@@ -2338,6 +2462,7 @@ ULONG Vib_set1(SCE_TASK *pSce)
  *	Large-motor ramp request (Time, Pow_st, Pow_ed, Attr)
  * ======================================================================== */
 /* DS 0x800593e4 (Vib_fade_set) */
+/* STRICT */
 ULONG Vib_fade_set(SCE_TASK *pSce)
 {
 	UCHAR	*pData;
@@ -2347,7 +2472,7 @@ ULONG Vib_fade_set(SCE_TASK *pSce)
 	   and puts li v0,1 in the load delay slot (lw v1,0x1c(s0) / li v0,0x1 / addiu v1,v1,0x8). With the void
 	   prototype from PAD.H CCPSX reuses v0 for the reload and leaves a nop instead. The callee itself sets
 	   no return value (DS 0x800395b8 ends without writing v0), and the value is discarded here. */
-	((LONG (*)(int, int, int, USHORT))Pad_vib_fade_set)(((SCE_VIB_FADE_REC *)pData)->Time, pData[2], pData[3], ((SCE_VIB_FADE_REC *)pData)->Attr);
+	((LONG (*)(LONG, LONG, LONG, LONG))Pad_vib_fade_set)(((SCE_VIB_FADE_REC *)pData)->Time, pData[2], pData[3], ((SCE_VIB_FADE_REC *)pData)->Attr);
 	pSce->Data += 8;
 	return 1;
 }

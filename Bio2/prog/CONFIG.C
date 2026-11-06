@@ -1,7 +1,8 @@
 /*
- * D:\Bio2\prog\CONFIG.C
+ * CONFIG.C - Options / configuration screen overlay (CONFIG)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\CONFIG.C
  *
- * Options / configuration screen overlay (SLUS_00748).
  * Overlay range: CONFIG::801bfa18 -- CONFIG::801c6683.
  *
  * Functions are in retail (DS) address order.  Every function body is taken
@@ -36,12 +37,6 @@
 #include "FILECODE.H"
 #include "flag.h"
 
-/* DS 0x801c3ce8 (Cnf_eclt) */
-unsigned short *Cnf_eclt = (unsigned short *)0x801c3ce8;
-
-/* DS 0x801c40f8 (Cnf_Oprim) */
-POLY_FT4 (*Cnf_Oprim)[120] = (POLY_FT4 (*)[120])0x801c40f8;
-
 /* ---------------------------------------------------------------------------
  * Macros
  * ---------------------------------------------------------------------------*/
@@ -49,7 +44,7 @@ POLY_FT4 (*Cnf_Oprim)[120] = (POLY_FT4 (*)[120])0x801c40f8;
 
 /* Second CLUT row of CONFIG.TIM: Config_init loads it from DS 0x801a8220, the bytes that follow the TIM's
    128x256 image in Bg_img_buf (TIM header 8 + CLUT block 0x20c + image header 12 + image 0x10000 = 0x10220). */
-#define CNF_PAL_BUF      (&Bg_img_buf[0x10220 / 4])
+#define CNF_PAL_BUF      ((ULONG *)0x801a8220)
 
 /* ---------------------------------------------------------------------------
  * Overlay data (values from the retail CONFIG.BIN, loaded at DS 0x801bfa18)
@@ -345,6 +340,8 @@ unsigned char  Cnf_cdf;
 unsigned char  Cnf_scrl_bak;
 /* DS 0x801c3ce1 (Cnf_ce1) */
 unsigned char  Cnf_ce1;
+/* DS 0x801c3ce8 (Cnf_eclt) - second CLUT row of CONFIG.TIM, 256 x 2 pixels */
+unsigned short Cnf_eclt[512];
 /* DS 0x801c40e8 (Cnf_status) */
 unsigned char  Cnf_status;
 /* DS 0x801c40e9 (Cnf_pad_mode) */
@@ -357,6 +354,8 @@ unsigned long  B_rgb;
 void          *pBak_light;
 /* DS 0x801c40f4 (Cnf_err) - load error bits; retail reads and writes it with lbu / sb */
 unsigned char  Cnf_err;
+/* DS 0x801c40f8 (Cnf_Oprim) - POLY_FT4 double buffer, one 120-primitive list per display buffer */
+POLY_FT4       Cnf_Oprim[2][120];
 /* DS 0x801c6678 (Suuji) */
 unsigned char  Suuji[6];
 /* DS 0x801c6680 (pOprim) */
@@ -367,6 +366,7 @@ void          *pOprim;
  * Overlay task entry: init once, then loop dispatching the current state.
  * ===========================================================================*/
 /* DS 0x801bfa84 (Config) */
+/* STRICT */
 void Config(void)
 {
 	Config_init();
@@ -384,6 +384,7 @@ void Config(void)
  * State 1: per-frame option input (dispatches to the padd handler).
  * ===========================================================================*/
 /* DS 0x801bfb28 (Config_main) */
+/* STRICT */
 void Config_main(void)
 {
 	Config_padd_main();
@@ -394,6 +395,7 @@ void Config_main(void)
  * State 0: wait for the fade-in to finish, then go to state 1.
  * ===========================================================================*/
 /* DS 0x801bfb48 (Config_fade_in_wait) */
+/* STRICT */
 void Config_fade_in_wait(void)
 {
 	/* retail reserves 8 more bytes of locals (Config_fade_in_wait frame 32); never read */
@@ -414,31 +416,30 @@ void Config_fade_in_wait(void)
  * State 2: start the fade-out (partial-screen rect for option screens).
  * ===========================================================================*/
 /* DS 0x801bfba0 (Config_fade_out_set) */
+/* STRICT */
 void Config_fade_out_set(void)
 {
 	RECT  rect;
-	RECT *pRect;
 
-	if ((Cnf_mode_naw & 8) == 0) {
-		Fade_set(0x200, 0x1800, 7, 1);
-		pRect = NULL;
-	} else {
+	if ((Cnf_mode_naw & 8) != 0) {
 		Fade_set(0x200, 0xc00, 7, 1);
 		if (Cnf_mode_next != 4 && Cnf_r_no != 4 && Cnf_mode_next != 1 && Cnf_r_no != 1) {
-			rect.x = 0;
-			rect.y = 0x30;
-			rect.w = 0x140;
-			rect.h = 0x8f;
-			pRect  = &rect;
+			*(ULONG *)&rect = 0x300000;
+			*((ULONG *)&rect + 1) = 0x8f0140;
+			Fade_adjust(0, 0, 0xffffff, &rect);
 		} else {
-			pRect = NULL;
+			Fade_adjust(0, 0, 0xffffff, NULL);
 		}
+	} else {
+		Fade_set(0x200, 0x1800, 7, 1);
+		Fade_adjust(0, 0, 0xffffff, NULL);
 	}
-	Fade_adjust(0, 0, 0xffffff, pRect);
 	if (Cnf_cd2 != 0) {
 		Cnf_status = 3;
+		Cnf_cd2 = 0;
+	} else {
+		Cnf_cd2 = 1;
 	}
-	Cnf_cd2 = (Cnf_cd2 == 0);
 }
 
 /* ===========================================================================
@@ -446,6 +447,7 @@ void Config_fade_out_set(void)
  * State 3: wait for the fade-out, apply the chosen option and return.
  * ===========================================================================*/
 /* DS 0x801bfca4 (Config_fade_out_wait) */
+/* STRICT */
 void Config_fade_out_wait(void)
 {
 	RECT rect;
@@ -456,54 +458,46 @@ void Config_fade_out_wait(void)
 
 	CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
 
-	if ((Cnf_mode_naw & 8) == 0) {
+	if ((Cnf_mode_naw & 8) != 0) {
+		Fade_set(0x200, -0xc00, 7, 1);
+
+		if (Cnf_mode_next == 1 || Cnf_r_no == 1 || Cnf_mode_next == 4 || Cnf_r_no == 4) {
+			if (Cnf_mode_next == 4 || Cnf_mode_next == 1) {
+				/* Leave to the colour-TIM reload (state 5). */
+				Bg_set_mode(2, 0);
+				Cnf_mode_naw |= 1;
+				Bg_set_mode(0, 0);
+				if (Cnf_mode_next == 4) {
+					Cnf_cd5 = 1;
+				} else {
+					if (Cnf_pad_mode == 7) {
+						Cnf_cd5 = 2;
+					}
+					if (Cnf_pad_mode == 4) {
+						Cnf_cd5 = 0;
+					}
+				}
+				Cnf_status = 5;
+			} else {
+				/* Back to the option list with the mode bit cleared. */
+				Bg_set_mode(2, 0);
+				Cnf_status   = 0;
+				Cnf_mode_naw &= 0xfe;
+			}
+			Fade_adjust(0, 0x7fff, 0xffffff, NULL);
+		} else {
+			/* Sub-screen case: stay on the same option screen, just return to state 0. */
+			*(ULONG *)&rect.x = 0x300000;
+			*(ULONG *)&rect.w = 0x8f0140;
+			Fade_adjust(0, 0x7fff, 0xffffff, &rect);
+			Cnf_status = 0;
+		}
+		Cnf_r_no = Cnf_mode_next;
+	} else {
 		Fade_set(0x200, 0, 7, 1);
 		Fade_adjust(0, 0x7fff, 0, NULL);
 		Cnf_status = 4;
-		return;
 	}
-
-	Fade_set(0x200, -0xc00, 7, 1);
-
-	/* Sub-screen case: stay on the same option screen, just return to state 0. */
-	if (Cnf_mode_next != 1 && Cnf_r_no != 1 && Cnf_mode_next != 4) {
-		if (Cnf_r_no != 4) {
-			rect.x = 0;
-			rect.y = 0x30;
-			rect.w = 0x140;
-			rect.h = 0x8f;
-			Fade_adjust(0, 0x7fff, 0xffffff, &rect);
-			Cnf_r_no   = Cnf_mode_next;
-			Cnf_status = 0;
-			return;
-		}
-	}
-
-	if (Cnf_mode_next != 4 && Cnf_mode_next != 1) {
-		/* Back to the option list with the mode bit cleared. */
-		Bg_set_mode(2, 0);
-		Cnf_status   = 0;
-		Cnf_mode_naw &= 0xfe;
-	} else {
-		/* Leave to the colour-TIM reload (state 5). */
-		Bg_set_mode(2, 0);
-		Cnf_mode_naw |= 1;
-		Bg_set_mode(0, 0);
-		if (Cnf_mode_next == 4) {
-			Cnf_cd5 = 1;
-		} else {
-			if (Cnf_pad_mode == 7) {
-				Cnf_cd5 = 2;
-			}
-			if (Cnf_pad_mode == 4) {
-				Cnf_cd5 = 0;
-			}
-		}
-		Cnf_status = 5;
-	}
-
-	Fade_adjust(0, 0x7fff, 0xffffff, NULL);
-	Cnf_r_no = Cnf_mode_next;
 }
 
 /* ===========================================================================
@@ -515,7 +509,6 @@ void Config_init(void)
 {
 	unsigned char cbuf_save;
 	unsigned long ret;
-	int           i;
 	int           open_err;
 	TIM_IMAGE    *ptim;
 	RECT          rect0;
@@ -532,9 +525,9 @@ void Config_init(void)
 	G.Cbuf_id = 1;
 	Fade_adjust(0, 0x7fff, 0, NULL);
 
+	G.Cbuf_id      = cbuf_save;
 	Cnf_scrl_bak   = Main.Scrl_type;
 	Main.Scrl_type = 0;
-	G.Cbuf_id      = cbuf_save;
 
 	Pad_rep_set(0xf00c, 0x40c);
 	SetGeomScreen(0xd0);
@@ -555,26 +548,26 @@ void Config_init(void)
 
 	Cnf_mode_next = 0;
 	Cnf_r_no      = 0;
-	for (i = 0; i < 5; i++) {
-		Cnf_cur[i] = 0;
-	}
+	Cnf_cur[0] = 0;
+	Cnf_cur[1] = 0;
+	Cnf_cur[2] = 0;
+	Cnf_cur[3] = 0;
+	Cnf_cur[4] = 0;
 	Cnf_cd2 = 0;
 	Cnf_cdf = 0;
 	Cnf_cd3 = 0;
 
-	rect1.x = 0;
-	rect1.y = 0x1fe;
-	rect1.w = 0x100;
-	rect1.h = 2;
+	*(ULONG *)&rect1 = 0x1fe0000;
+	*((ULONG *)&rect1 + 1) = 0x20100;
 	StoreImage(&rect1, (ULONG *)Cnf_eclt);
 	DrawSync(0);
 
-	ret = Cd_read(CONFIG_TIM, Bg_img_buf, 1, (unsigned char *)"CONFIG_TIM_LD");
+	ret = Cd_read(CONFIG_TIM, (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */, 1, (unsigned char *)"CONFIG_TIM_LD");
 	if (ret == 0xffffffff) {
 		Cnf_err |= 1;
 	}
 
-	open_err = OpenTIM(Bg_img_buf);
+	open_err = OpenTIM((ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */);
 	if (open_err != 0) {
 		Cnf_err |= 2;
 	}
@@ -584,10 +577,8 @@ void Config_init(void)
 		Cnf_err |= 4;
 	}
 
-	rect0.x = 0x380;
-	rect0.y = 0x100;
-	rect0.w = 0x80;
-	rect0.h = 0x100;
+	*(ULONG *)&rect0 = 0x1000380;
+	*((ULONG *)&rect0 + 1) = 0x1000080;
 	LoadImage(&rect0, ptim->paddr);
 	DrawSync(0);
 
@@ -599,11 +590,11 @@ void Config_init(void)
 	LoadImage(&rect1, CNF_PAL_BUF);
 	DrawSync(0);
 
-	while (Pad_type1 == 0) {
+	while (Pad_device_now == 0) {
 		Task_sleep(1);
 	}
 
-	Cnf_pad_mode = Pad_type1;
+	Cnf_pad_mode = Pad_device_now;
 	Fade_set(0x200, -0x1800, 7, 1);
 }
 
@@ -612,31 +603,27 @@ void Config_init(void)
  * State 4: reload the game TIM, restore the saved game state, signal and exit.
  * ===========================================================================*/
 /* DS 0x801c01ec (Config_exit) */
+/* STRICT */
 void Config_exit(void)
 {
 	unsigned long ret;
 	RECT          rect0;
-	volatile UCHAR Rsv[24];
-	/* retail reserves sp+0x18..0x2f, never read (rect0 at sp+0x10) */
+	TIM_IMAGE     tim_image;   /* unused; retail reserves sp+0x18..0x2b for it */
 
-	ret = Cd_read(CORE01_TIM, Bg_img_buf, 1, (unsigned char *)"CORE01_TIM_LD");
+	ret = Cd_read(CORE01_TIM, (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */, 1, (unsigned char *)"CORE01_TIM_LD");
 	Bg_set_mode(2, 0);
 
 	if (ret == 0xffffffff) {
 		Cnf_err |= 1;
 	}
 
-	rect0.x = 0x380;
-	rect0.y = 0x100;
-	rect0.w = 0x80;
-	rect0.h = 0x100;
-	LoadImage(&rect0, Bg_img_buf);
+	*(ULONG *)&rect0.x = 0x1000380;
+	*(ULONG *)&rect0.w = 0x1000080;
+	LoadImage(&rect0, (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */);
 	DrawSync(0);
 
-	rect0.x = 0;
-	rect0.y = 0x1fe;
-	rect0.w = 0x100;
-	rect0.h = 2;
+	*(ULONG *)&rect0.x = 0x1fe0000;
+	*(ULONG *)&rect0.w = 0x20100;
 	LoadImage(&rect0, (ULONG *)Cnf_eclt);
 	DrawSync(0);
 
@@ -647,16 +634,16 @@ void Config_exit(void)
 	}
 
 	/* retail stores G.Sound_mode after each of the two tests */
-	if ((G.SaveData.Weapon_mugen & 1) == 0) {
-		G.Sound_mode &= 0xbf;
-	} else {
+	if ((G.SaveData.Weapon_mugen & 1) != 0) {
 		G.Sound_mode |= 0x40;
+	} else {
+		G.Sound_mode &= 0xbf;
 	}
 
-	if ((G.SaveData.Weapon_mugen & 0xffffdf00) == 0) {
-		G.Sound_mode &= 0xdf;
-	} else {
+	if ((G.SaveData.Weapon_mugen & 0xffffdf00) != 0) {
 		G.Sound_mode |= 0x20;
+	} else {
+		G.Sound_mode &= 0xdf;
 	}
 
 	if ((G.System_flg & SYS_CONFIG) == 0) {
@@ -665,7 +652,7 @@ void Config_exit(void)
 		G.Next_cut_no          = Bak_cut;
 		Main.Vloop             = 2;
 		SetGeomOffset(0xa0, 0x78);
-		SetGeomScreen((unsigned int)(G.pRoom->pRcut[Bak_cut].ViewR >> 7));
+		SetGeomScreen((unsigned int)(G.pRoom->pRcut[G.SaveData.Cut_no].ViewR >> 7));
 		Main.Bg_chg_flg        = 2;
 		Bg_set_mode(0, 0);
 	}
@@ -679,14 +666,15 @@ void Config_exit(void)
  * State 2 / input dispatch: Triangle cancels, otherwise run the row handler.
  * ===========================================================================*/
 /* DS 0x801c0414 (Config_padd_main) */
+/* STRICT */
 void Config_padd_main(void)
 {
 	if ((Cnf_mode_naw & 0xc) == 0) {
-		if ((G.Padd1_trg & 0x100) == 0) {
-			Config_padd[Cnf_r_no]();
-		} else {
+		if ((G.Padd1_trg & 0x100) != 0) {
 			CNF_SE(SOUND_CORE_CANCEL);
 			Cnf_status = 2;
+		} else {
+			Config_padd[Cnf_r_no]();
 		}
 	}
 }
@@ -699,12 +687,18 @@ void Config_padd_main(void)
 /* DS 0x801c0498 (Config_padd_opt) */
 void Config_padd_opt(void)
 {
+	CNF_ST *pSt1;
+
 	if ((G.Key_trg & 0x2000) != 0) {
 		Cnf_status   = 2;
 		Cnf_mode_naw |= 4;
 		CNF_SE(SOUND_CORE_CANCEL);
 	} else if ((G.Key_trg & 0x1000) != 0) {
-		if (Cnf_cur[Cnf_r_no] != 5) {
+		if (Cnf_cur[Cnf_r_no] == 5) {
+			Cnf_status   = 2;
+			Cnf_mode_naw |= 4;
+			CNF_SE(SOUND_CORE_CANCEL);
+		} else {
 			Cnf_status    = 2;
 			Cnf_mode_naw |= 8;
 			CNF_SE(SOUND_CORE_CONFIRM);
@@ -718,21 +712,24 @@ void Config_padd_opt(void)
 
 			case 1:
 				/* Key configuration sub-screen. */
-				if ((G.SaveData.Weapon_mugen & 1) == 0) {
-					Cnf_mode_naw &= 0xbf;
-				} else {
+				do {
+					pSt1 = &Cnf_st[1];
+				} while (0);
+				if ((G.SaveData.Weapon_mugen & 1) != 0) {
 					Cnf_mode_naw |= 0x40;
+				} else {
+					Cnf_mode_naw &= 0xbf;
 				}
 				Cnf_cur[1] = G.SaveData.Key_idx;
 				Cnf_cdd    = G.SaveData.Key_idx;
-				CNF_SPR(1, 0).flags = 0;
-				CNF_SPR(1, 1).flags = 0;
-				CNF_SPR(1, 2).flags = 0;
-				CNF_SPR(1, Cnf_cdd).flags = 5;
-				while (Pad_type1 == 0) {
+				Cnf_char[pSt1->base + 0].flags = 0;
+				Cnf_char[pSt1->base + 1].flags = 0;
+				Cnf_char[pSt1->base + 2].flags = 0;
+				Cnf_char[pSt1->base + Cnf_cdd].flags = 5;
+				while (Pad_device_now == 0) {
 					Task_sleep(1);
 				}
-				Cnf_pad_mode = Pad_type1;
+				Cnf_pad_mode = Pad_device_now;
 				return;
 
 			case 2:
@@ -756,18 +753,17 @@ void Config_padd_opt(void)
 				Cnf_cd4 = 0;
 				Config_suuji(0, Volume_Bgm, Cnf_mode_next);
 				Config_suuji(3, Volume_Se,  Cnf_mode_next);
-				Cnf_cur[Cnf_mode_next] = ((G.Sound_mode & 1) != 0) ? 4 : 0;
-				return;
-
+				if ((G.Sound_mode & 1) != 0) {
+					Cnf_cur[Cnf_mode_next] = 4;
+					return;
+				}
+				/* stereo off: falls through to the cursor reset of cases 4 and 5 */
 			case 4:
 			case 5:
 				Cnf_cur[Cnf_mode_next] = 0;
 				return;
 			}
 		}
-		Cnf_status   = 2;
-		Cnf_mode_naw |= 4;
-		CNF_SE(SOUND_CORE_CANCEL);
 	} else {
 		/* Cursor move (left / right) on the option list. */
 		if ((G.System_flg & SYS_PAD_REPEAT) == 0) {
@@ -804,6 +800,36 @@ void Config_padd_opt(void)
  * Row 1: key-config / analog-type selection and the cheat toggle.
  * ===========================================================================*/
 /* DS 0x801c0a34 (Config_padd_con) */
+/* CODEGEN (wave 20): cc1psx keeps the address of Cnf_cur[5] in a register for its read and stores in two cursor blocks; DS addresses it absolutely at each access; it compiled to 680 words where DS has 684.
+ * Tried the project's bare `__asm__ volatile("" : : );` local scheduling-barrier
+ * idiom against this, at 5 placements (right after the decrement, right before the final re-read,
+ * both together, at the very top of the if-block, and escalated to a `: : : "memory"` clobber) -- all
+ * five leave the cached `la $4,Cnf_cur+5` / `la $3,Cnf_cur+3`-style register completely unaffected
+ * (confirmed by reading the .s each time: the same single `la` still feeds every later 0($reg) access
+ * across the barrier). This idiom is a pure instruction-SCHEDULING fence in this compiler (matches its
+ * other uses in ROOM.C/ESP_R.C, which reorder independent adjacent instructions, e.g. moving a `li`
+ * earlier/later) -- it does not invalidate an address-into-register binding already chosen by an
+ * earlier RTL pass, which has no clobber list to react to. Config_move's case 3 (`Cnf_cur[3]`, same
+ * read-then-branch-write shape) and case 1 (the Cnf_cur+5/Botan_offset loop-hoist) show the identical
+ * no-effect result.
+ * CODEGEN (wave 23b): closed, scoped to just the two cursor blocks below, WITHOUT touching CONFIG.H's
+ * Cnf_r_no/Cnf_cur declarations (dozens of other call sites, several exact, stay untouched). Each of
+ * Cnf_cdd's (==Cnf_cur[5]) four touches per block (the --/++ RMW, the ==0xff/==3 compare, the
+ * conditional write, and the final `Cnf_cur[Cnf_r_no] = Cnf_cdd` read) is individually recast through
+ * `*(volatile UCHAR *)&Cnf_cdd`, matching the project's existing PLAYER.C:429/OM.C:517 volatile-cast
+ * idiom. This does NOT stop cc1psx from CSE'ing the pointer `&Cnf_cur+5` itself into one `la $4,...`
+ * reused by all four volatile dereferences (volatile blocks VALUE/CSE of the memory access, not of the
+ * constant address expression feeding it) -- casting all four in both blocks compiled to 685 words, one
+ * word OVER. The exact match (684 words, Config_padd_vib now lands at retail's 801c14e4 to the byte)
+ * needed the `== 0xff` compare in the DECREMENT block left as a plain (non-volatile) `Cnf_cdd` read --
+ * only the INCREMENT block's `== 3` compare needed the cast; cc1psx emits a duplicate back-to-back
+ * `lbu $2,0($4)` for a volatile-cast equality compare (visible in the kept .tmp.s), and the two blocks
+ * are not actually symmetric once that's in play. Found and confirmed empirically (CCPS_KEEP=1, reading
+ * the .s, iterating against tools\overlay_gate.pl/tools\overlay_diff_regions.pl byte ground truth) --
+ * not re-derived from first principles, and not guaranteed to generalise to a different access shape
+ * without the same byte-level check. See Config_move's own wave 23b note for the case 1/3 fixes, and
+ * the file-level note after Config_main_trans for a separate, pre-existing residual gap this did not
+ * touch. */
 void Config_padd_con(void)
 {
 	if ((G.System_flg & SYS_IN_GAME) != 0) {
@@ -831,18 +857,18 @@ void Config_padd_con(void)
 
 	/* Pad type changed underneath us (controller plugged / unplugged): reopen the key-config screen.
 	   An unchanged, connected pad type is stored back (retail 801c0bc8). */
-	if (Cnf_pad_mode == Pad_type1) {
-		if (Pad_type1 != 0) {
-			Cnf_pad_mode = Pad_type1;
+	if (Cnf_pad_mode == Pad_device_now) {
+		if (Pad_device_now != 0) {
+			Cnf_pad_mode = Pad_device_now;
 		}
-	} else if (Pad_type1 != 0) {
+	} else if (Pad_device_now != 0) {
 		Cnf_status    = 2;
 		Cnf_mode_naw |= 8;
 		CNF_SE(SOUND_CORE_CONFIRM);
 		B_rgb         = 0x2c808080;
 		Cnf_ce1       = 0;
 		Cnf_mode_next = 1;
-		Cnf_pad_mode  = Pad_type1;
+		Cnf_pad_mode  = Pad_device_now;
 		return;
 	}
 
@@ -905,11 +931,11 @@ void Config_padd_con(void)
 			Cnf_ce1 = 0;
 			B_rgb   = 0x2c808080;
 			CNF_SE(SOUND_CORE_CURSOR);
-			Cnf_cdd--;
+			(*(volatile UCHAR *)&Cnf_cdd)--;
 			if (Cnf_cdd == 0xff) {
-				Cnf_cdd = 2;
+				*(volatile UCHAR *)&Cnf_cdd = 2;
 			}
-			Cnf_cur[Cnf_r_no] = Cnf_cdd;
+			Cnf_cur[Cnf_r_no] = *(volatile UCHAR *)&Cnf_cdd;
 			CNF_SPR(Cnf_r_no, 0).flags = 0;
 			CNF_SPR(Cnf_r_no, 1).flags = 0;
 			CNF_SPR(Cnf_r_no, 2).flags = 0;
@@ -919,11 +945,11 @@ void Config_padd_con(void)
 			Cnf_ce1 = 0;
 			B_rgb   = 0x2c808080;
 			CNF_SE(SOUND_CORE_CURSOR);
-			Cnf_cdd++;
-			if (Cnf_cdd == 3) {
-				Cnf_cdd = 0;
+			(*(volatile UCHAR *)&Cnf_cdd)++;
+			if (*(volatile UCHAR *)&Cnf_cdd == 3) {
+				*(volatile UCHAR *)&Cnf_cdd = 0;
 			}
-			Cnf_cur[Cnf_r_no] = Cnf_cdd;
+			Cnf_cur[Cnf_r_no] = *(volatile UCHAR *)&Cnf_cdd;
 			CNF_SPR(Cnf_r_no, 0).flags = 0;
 			CNF_SPR(Cnf_r_no, 1).flags = 0;
 			CNF_SPR(Cnf_r_no, 2).flags = 0;
@@ -952,10 +978,9 @@ void Config_padd_con(void)
  * Retail-only: the Oct 97 mockup has no vibration row handler.
  * ===========================================================================*/
 /* DS 0x801c14e4 (Config_padd_vib) */
+/* STRICT */
 void Config_padd_vib(void)
 {
-	unsigned char was;
-
 	if ((G.Key_trg & 0x2000) != 0) {
 		Cnf_status    = 2;
 		Cnf_ce1       = 0;
@@ -963,16 +988,13 @@ void Config_padd_vib(void)
 		Cnf_mode_next = 0;
 		Cnf_mode_naw |= 8;
 		CNF_SE(SOUND_CORE_CANCEL);
-		return;
-	}
-
-	if ((G.Key_trg & 0x1000) != 0) {
-		if ((Cnf_mode_naw & 0x80) == 0) {
+	} else if ((G.Key_trg & 0x1000) != 0) {
+		if ((Cnf_mode_naw & 0x80) != 0) {
+			G.Sound_mode |= 0x80;
+		} else {
 			Pad_vib_set0(0xf, 0);
 			Pad_vib_set1(0xf, 0xff, 0);
 			G.Sound_mode &= 0x7f;
-		} else {
-			G.Sound_mode |= 0x80;
 		}
 		CNF_SE(SOUND_CORE_CONFIRM);
 		Cnf_status    = 2;
@@ -980,59 +1002,52 @@ void Config_padd_vib(void)
 		B_rgb         = 0x2c808080;
 		Cnf_mode_next = 0;
 		Cnf_mode_naw |= 8;
-		return;
-	}
-
-	if ((G.System_flg & SYS_PAD_REPEAT) == 0) {
-		return;
-	}
-
-	if ((G.Padd1 & 0x1000) != 0) {
-		Cnf_ce1 = 0;
-		B_rgb   = 0x2c808080;
-		if (Cnf_cur[Cnf_r_no] == 2) {
-			CNF_SPR(Cnf_r_no, 2).flags = 5;
-			if (Cnf_cur[Cnf_r_no] != 0) {
+	} else if ((G.System_flg & SYS_PAD_REPEAT) != 0) {
+		if ((G.Padd1 & 0x1000) != 0) {
+			Cnf_ce1 = 0;
+			B_rgb   = 0x2c808080;
+			if (Cnf_cur[Cnf_r_no] == 2) {
+				CNF_SPR(Cnf_r_no, 2).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 0) {
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
+				if ((Cnf_mode_naw & 0x80) != 0) {
+					Cnf_cur[Cnf_r_no] = 1;
+				} else {
+					Cnf_cur[Cnf_r_no] = 0;
+				}
+			}
+		}
+		if ((G.Padd1 & 0x4000) != 0) {
+			Cnf_ce1 = 0;
+			B_rgb   = 0x2c808080;
+			CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
+			if (Cnf_cur[Cnf_r_no] != 2) {
 				CNF_SE(SOUND_CORE_CURSOR);
 			}
-			if ((Cnf_mode_naw & 0x80) == 0) {
-				Cnf_cur[Cnf_r_no] = 0;
-			} else {
+			Cnf_cur[Cnf_r_no] = 2;
+		}
+		if (Cnf_cur[Cnf_r_no] != 2) {
+			if ((G.Padd1 & 0x2000) != 0) {
+				B_rgb   = 0x2c808080;
+				Cnf_ce1 = 0;
+				CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 1) {
+					Cnf_mode_naw |= 0x80;
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
 				Cnf_cur[Cnf_r_no] = 1;
 			}
-		}
-	}
-	if ((G.Padd1 & 0x4000) != 0) {
-		Cnf_ce1 = 0;
-		B_rgb   = 0x2c808080;
-		CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-		was = Cnf_cur[Cnf_r_no];
-		Cnf_cur[Cnf_r_no] = 2;
-		if (was != 2) {
-			CNF_SE(SOUND_CORE_CURSOR);
-		}
-	}
-	if (Cnf_cur[Cnf_r_no] != 2) {
-		if ((G.Padd1 & 0x2000) != 0) {
-			B_rgb   = 0x2c808080;
-			Cnf_ce1 = 0;
-			CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-			was = Cnf_cur[Cnf_r_no];
-			Cnf_cur[Cnf_r_no] = 1;
-			if (was != 1) {
-				Cnf_mode_naw |= 0x80;
-				CNF_SE(SOUND_CORE_CURSOR);
+			if ((G.Padd1 & 0x8000) != 0) {
+				Cnf_ce1 = 0;
+				B_rgb   = 0x2c808080;
+				CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 0) {
+					Cnf_mode_naw &= 0x7f;
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
+				Cnf_cur[Cnf_r_no] = 0;
 			}
-		}
-		if ((G.Padd1 & 0x8000) != 0) {
-			Cnf_ce1 = 0;
-			B_rgb   = 0x2c808080;
-			CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-			if (Cnf_cur[Cnf_r_no] != 0) {
-				Cnf_mode_naw &= 0x7f;
-				CNF_SE(SOUND_CORE_CURSOR);
-			}
-			Cnf_cur[Cnf_r_no] = 0;
 		}
 	}
 }
@@ -1043,9 +1058,11 @@ void Config_padd_vib(void)
  * cur 0 = stereo entry, 1 = BGM, 2 = SE, 3 = exit, 4 = stereo option.
  * ===========================================================================*/
 /* DS 0x801c1954 (Config_padd_snd) */
+/* STRICT */
 void Config_padd_snd(void)
 {
 	unsigned char cur_now;
+	unsigned long mode;
 
 	Config_suuji(0, Volume_Bgm, Cnf_r_no);
 	Config_suuji(3, Volume_Se,  Cnf_r_no);
@@ -1093,7 +1110,11 @@ void Config_padd_snd(void)
 			Cnf_ce1 = 0;
 			B_rgb   = 0x2c808080;
 			cur_now = Cnf_cur[Cnf_r_no];
-			CNF_SPR(Cnf_r_no, cur_now).flags = (cur_now == 0 || cur_now == 4) ? 1 : 5;
+			if (cur_now == 0 || cur_now == 4) {
+				CNF_SPR(Cnf_r_no, cur_now).flags = 1;
+			} else {
+				CNF_SPR(Cnf_r_no, cur_now).flags = 5;
+			}
 			if (Cnf_cur[Cnf_r_no] < 4) {
 				Cnf_cur[Cnf_r_no]++;
 				if (Cnf_cur[Cnf_r_no] == 4) {
@@ -1112,6 +1133,15 @@ void Config_padd_snd(void)
 			B_rgb   = 0x2c808080;
 			cur_now = Cnf_cur[Cnf_r_no];
 			switch (cur_now) {
+			case 0:
+				CNF_SPR(Cnf_r_no, 0).flags = 5;
+				Cnf_cur[Cnf_r_no] = 0;
+				mode = G.Sound_mode;
+				mode &= 0xfe;
+				G.Sound_mode = mode;
+				Snd_sys_stereo(mode);
+				CNF_SE(SOUND_CORE_CURSOR);
+				break;
 			case 1:
 				Cnf_cd4++;
 				Volume_Bgm -= Cnf_cd3;
@@ -1139,15 +1169,13 @@ void Config_padd_snd(void)
 				Config_suuji(3, Volume_Se, Cnf_r_no);
 				CNF_SPR(Cnf_r_no, 0xb).flags = 1;
 				break;
-			case 0:
-				CNF_SPR(Cnf_r_no, 0).flags = 5;
-				goto stereo_off;
 			case 4:
 				CNF_SPR(Cnf_r_no, 4).flags = 5;
-			stereo_off:
 				Cnf_cur[Cnf_r_no] = 0;
-				G.Sound_mode &= 0xfe;
-				Snd_sys_stereo(G.Sound_mode);
+				mode = G.Sound_mode;
+				mode &= 0xfe;
+				G.Sound_mode = mode;
+				Snd_sys_stereo(mode);
 				CNF_SE(SOUND_CORE_CURSOR);
 				break;
 			}
@@ -1158,6 +1186,15 @@ void Config_padd_snd(void)
 			B_rgb   = 0x2c808080;
 			cur_now = Cnf_cur[Cnf_r_no];
 			switch (cur_now) {
+			case 0:
+				CNF_SPR(Cnf_r_no, 0).flags = 5;
+				Cnf_cur[Cnf_r_no] = 4;
+				mode = G.Sound_mode;
+				mode |= 1;
+				G.Sound_mode = mode;
+				Snd_sys_stereo(mode);
+				CNF_SE(SOUND_CORE_CURSOR);
+				break;
 			case 1:
 				Cnf_cd4++;
 				Volume_Bgm += Cnf_cd3;
@@ -1183,16 +1220,13 @@ void Config_padd_snd(void)
 				Config_suuji(3, Volume_Se, Cnf_r_no);
 				CNF_SPR(Cnf_r_no, 0xd).flags = 1;
 				break;
-			case 0:
-				CNF_SPR(Cnf_r_no, 0).flags = 5;
-				Cnf_cur[Cnf_r_no] = 4;
-				goto stereo_on;
 			case 4:
 				CNF_SPR(Cnf_r_no, 4).flags = 5;
 				Cnf_cur[Cnf_r_no] = 0;
-			stereo_on:
-				G.Sound_mode |= 1;
-				Snd_sys_stereo(G.Sound_mode);
+				mode = G.Sound_mode;
+				mode |= 1;
+				G.Sound_mode = mode;
+				Snd_sys_stereo(mode);
 				CNF_SE(SOUND_CORE_CURSOR);
 				break;
 			}
@@ -1235,10 +1269,9 @@ void Config_padd_snd(void)
  * Row 4: accept / cancel only.
  * ===========================================================================*/
 /* DS 0x801c2848 (Config_padd_clr) */
+/* STRICT */
 void Config_padd_clr(void)
 {
-	unsigned long bits;
-
 	if ((G.Key_trg & 0x3000) != 0) {
 		Cnf_status    = 2;
 		Cnf_ce1       = 0;
@@ -1246,11 +1279,11 @@ void Config_padd_clr(void)
 		Cnf_mode_next = 0;
 		Cnf_mode_naw |= 8;
 		Main.Scrl_type = Main.Scrl_type;   /* retail reloads and stores it back unchanged (801c289c / 801c28b0) */
-		bits = SOUND_CORE_CANCEL;
 		if ((G.Key_trg & 0x1000) != 0) {
-			bits = SOUND_CORE_CONFIRM;
+			CNF_SE(SOUND_CORE_CONFIRM);
+		} else {
+			CNF_SE(SOUND_CORE_CANCEL);
 		}
-		CNF_SE(bits);
 	}
 }
 
@@ -1259,10 +1292,9 @@ void Config_padd_clr(void)
  * Row 5: screen-position adjustment (cur 0 = off, 1 = accept, 2 = exit).
  * ===========================================================================*/
 /* DS 0x801c28d8 (Config_padd_res) */
+/* STRICT */
 void Config_padd_res(void)
 {
-	unsigned char was;
-
 	if ((G.Key_trg & 0x2000) != 0) {
 		Cnf_status    = 2;
 		Cnf_ce1       = 0;
@@ -1270,10 +1302,7 @@ void Config_padd_res(void)
 		Cnf_mode_next = 0;
 		Cnf_mode_naw |= 8;
 		CNF_SE(SOUND_CORE_CANCEL);
-		return;
-	}
-
-	if ((G.Key_trg & 0x1000) != 0) {
+	} else if ((G.Key_trg & 0x1000) != 0) {
 		CNF_SE(SOUND_CORE_CONFIRM);
 		if (Cnf_cur[Cnf_r_no] == 1) {
 			Cnf_status   = 2;
@@ -1285,54 +1314,45 @@ void Config_padd_res(void)
 			Cnf_mode_next = 0;
 			Cnf_mode_naw |= 8;
 		}
-		return;
-	}
-
-	if ((G.System_flg & SYS_PAD_REPEAT) == 0) {
-		return;
-	}
-
-	if ((G.Padd1 & 0x1000) != 0) {
-		Cnf_ce1 = 0;
-		B_rgb   = 0x2c808080;
-		if (Cnf_cur[Cnf_r_no] == 2) {
-			CNF_SPR(Cnf_r_no, 2).flags = 5;
-			was = Cnf_cur[Cnf_r_no];
-			Cnf_cur[Cnf_r_no] = 0;
-			if (was != 0) {
-				CNF_SE(SOUND_CORE_CURSOR);
-			}
-		}
-	}
-	if ((G.Padd1 & 0x4000) != 0) {
-		Cnf_ce1 = 0;
-		B_rgb   = 0x2c808080;
-		CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-		was = Cnf_cur[Cnf_r_no];
-		Cnf_cur[Cnf_r_no] = 2;
-		if (was != 2) {
-			CNF_SE(SOUND_CORE_CURSOR);
-		}
-	}
-	if (Cnf_cur[Cnf_r_no] != 2) {
-		if ((G.Padd1 & 0x8000) != 0) {
-			B_rgb   = 0x2c808080;
+	} else if ((G.System_flg & SYS_PAD_REPEAT) != 0) {
+		if ((G.Padd1 & 0x1000) != 0) {
 			Cnf_ce1 = 0;
-			CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-			was = Cnf_cur[Cnf_r_no];
-			Cnf_cur[Cnf_r_no] = 1;
-			if (was != 1) {
-				CNF_SE(SOUND_CORE_CURSOR);
+			B_rgb   = 0x2c808080;
+			if (Cnf_cur[Cnf_r_no] == 2) {
+				CNF_SPR(Cnf_r_no, 2).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 0) {
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
+				Cnf_cur[Cnf_r_no] = 0;
 			}
 		}
-		if ((G.Padd1 & 0x2000) != 0) {
+		if ((G.Padd1 & 0x4000) != 0) {
 			Cnf_ce1 = 0;
 			B_rgb   = 0x2c808080;
 			CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
-			was = Cnf_cur[Cnf_r_no];
-			Cnf_cur[Cnf_r_no] = 0;
-			if (was != 0) {
+			if (Cnf_cur[Cnf_r_no] != 2) {
 				CNF_SE(SOUND_CORE_CURSOR);
+			}
+			Cnf_cur[Cnf_r_no] = 2;
+		}
+		if (Cnf_cur[Cnf_r_no] != 2) {
+			if ((G.Padd1 & 0x8000) != 0) {
+				B_rgb   = 0x2c808080;
+				Cnf_ce1 = 0;
+				CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 1) {
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
+				Cnf_cur[Cnf_r_no] = 1;
+			}
+			if ((G.Padd1 & 0x2000) != 0) {
+				Cnf_ce1 = 0;
+				B_rgb   = 0x2c808080;
+				CNF_SPR(Cnf_r_no, Cnf_cur[Cnf_r_no]).flags = 5;
+				if (Cnf_cur[Cnf_r_no] != 0) {
+					CNF_SE(SOUND_CORE_CURSOR);
+				}
+				Cnf_cur[Cnf_r_no] = 0;
 			}
 		}
 	}
@@ -1343,54 +1363,74 @@ void Config_padd_res(void)
  * Per-frame sprite update: key-config bits, selection markers per row.
  * ===========================================================================*/
 /* DS 0x801c2ccc (Config_move) */
+/* CODEGEN (wave 20): cc1psx keeps the addresses of Cnf_cur elements in registers: loop-invariant in case 1, shared by the read and the stores in case 3; DS addresses them absolutely at each access; it compiled to 157 words where DS has 158.
+ * The local `__asm__ volatile("" : : );` barrier was also tried here -- inside
+ * case 1's loop body (between the two Cnf_char stores, to test the Cnf_cur+5/Botan_offset hoist) and
+ * in case 3 (between the `Cnf_cur[3]==0` read and the write, to test that cached address) -- same
+ * null result as Config_padd_con: the `la` stays hoisted either way. See Config_padd_con's own note;
+ * this is one root cause confirmed in two functions now, not independently re-derived here.
+ * CODEGEN (wave 23b): closed, scoped (CONFIG.H untouched), via the same `*(volatile UCHAR *)&x` idiom.
+ * Case 1: only the single `Botan_offset[Cnf_cdd]` READ inside the do-while needed the cast --
+ * Cnf_cdd doesn't change across the 17 iterations, so cc1psx hoists it as loop-invariant; a volatile
+ * read can't be hoisted out of a loop (this is the clean, single-occurrence case: no risk of the
+ * address-CSE-across-repeated-textual-occurrences effect Config_padd_con's note describes, since the
+ * cast appears exactly once in the source and the loop itself supplies the repetition).
+ * Case 3: the `Cnf_cur[3]==0` read and both of its conditional-write branches (=4, =0) all needed the
+ * cast; this one DOES share the Cnf_padd_con-style constant-offset address (&Cnf_cur[3]) across all
+ * three textual occurrences, but here casting all three landed exactly on 158 words first try (no
+ * extra asymmetric tuning needed -- unlike Config_padd_con's two-block case, there's no second,
+ * independent occurrence of the same value elsewhere in this case to interact with).
+ * Both confirmed via the DS address Config_main_trans now starts at (801c2f44, to the byte) and via
+ * tools\overlay_diff_regions.pl showing zero remaining diff words inside Config_move's own span.
+ * See the file-level note after Config_main_trans for a separate, pre-existing residual gap this did
+ * not touch. */
 void Config_move(void)
 {
-	unsigned int cnt0;
 	unsigned int r0;
-	int          more;
 	unsigned int base1;
 
-	if (Cnf_r_no == 1) {
-		base1 = Cnf_st[1].base;
-		r0    = 0x10;
+	switch (Cnf_r_no) {
+	case 0:
+		Cnf_char[6].flags  = 0x40;
+		Cnf_char[7].flags  = 0x40;
+		Cnf_char[8].flags  = 0x40;
+		Cnf_char[9].flags  = 0x40;
+		Cnf_char[10].flags = 0x40;
+		Cnf_char[11].flags = 0x40;
+		Cnf_char[12].flags = 0x40;
+		Cnf_char[G.SaveData.Key_idx + 6].flags  = 0x41;
+		Cnf_char[(G.Sound_mode & 1) + 9].flags  = 0x41;
+		Cnf_char[(G.Sound_mode >> 7) + 0xb].flags = 0x41;
+		break;
+	case 1:
+		base1 = Cnf_st[1].base + 8;
+		r0    = 0x11;
 		do {
-			Cnf_char[base1 + 8 + r0].flags = 0;
-			Cnf_char[base1 + 8 + r0].flags =
-				(unsigned char)((Botan_offset[Cnf_cdd] >> (r0 & 0x1f)) & 1);
-			more = (r0 != 0);
 			r0--;
-		} while (more);
-	} else if (Cnf_r_no < 2) {
-		if (Cnf_r_no == 0) {
-			Cnf_char[6].flags  = 0x40;
-			Cnf_char[7].flags  = 0x40;
-			Cnf_char[8].flags  = 0x40;
-			Cnf_char[9].flags  = 0x40;
-			Cnf_char[10].flags = 0x40;
-			Cnf_char[11].flags = 0x40;
-			Cnf_char[12].flags = 0x40;
-			Cnf_char[G.SaveData.Key_idx + 6].flags  = 0x41;
-			Cnf_char[(G.Sound_mode & 1) + 9].flags  = 0x41;
-			Cnf_char[(G.Sound_mode >> 7) + 0xb].flags = 0x41;
-		}
-	} else if (Cnf_r_no == 2) {
-		if ((Cnf_mode_naw & 0x80) == 0) {
-			CNF_SPR(2, 0).flags = 5;
-			cnt0 = Cnf_st[2].base;
-		} else {
+			Cnf_char[base1 + r0].flags = 0;
+			Cnf_char[base1 + r0].flags =
+				(unsigned char)((Botan_offset[*(volatile UCHAR *)&Cnf_cdd] >> r0) & 1);
+		} while (r0 != 0);
+		break;
+	case 2:
+		if ((Cnf_mode_naw & 0x80) != 0) {
 			CNF_SPR(2, 1).flags = 5;
-			cnt0 = Cnf_st[2].base + 1;
+			CNF_SPR(Cnf_r_no, 1).flags = 1;
+		} else {
+			CNF_SPR(2, 0).flags = 5;
+			CNF_SPR(Cnf_r_no, 0).flags = 1;
 		}
-		Cnf_char[cnt0].flags = 1;
-	} else if (Cnf_r_no == 3) {
-		if (Cnf_cur[3] == 0) {
-			if ((G.Sound_mode & 1) == 0) {
-				Cnf_cur[3] = 0;
+		break;
+	case 3:
+		if (*(volatile UCHAR *)&Cnf_cur[3] == 0) {
+			if ((G.Sound_mode & 1) != 0) {
+				*(volatile UCHAR *)&Cnf_cur[3] = 4;
 			} else {
-				Cnf_cur[3] = 4;
+				*(volatile UCHAR *)&Cnf_cur[3] = 0;
 			}
 		}
 		Config_suuji_trans();
+		break;
 	}
 }
 
@@ -1400,18 +1440,62 @@ void Config_move(void)
  * ordering table.  Glyph sequences come from Mojiretu[]; UVs from Cnf_uv[].
  * ===========================================================================*/
 /* DS 0x801c2f44 (Config_main_trans) */
+/* CODEGEN (wave 20): this function's own +4-byte oversize was the POLY_FT4 field-write order not
+ * matching retail's (r0 must be written right after SetPolyFT4(), before x0 -- it was written after
+ * x0/y0 here; clut must be written right after v0, before x1 -- it was written after u1; v1 must be
+ * written right after u1, before tpage -- it was written after y2; u2 must be written right after
+ * v2's row (x2,y2,u2,v2), not last). Reordering these 4 writes to retail's exact sequence (verified
+ * instruction-for-instruction against Ghidra's CONFIG::801c2f44 disassembly: every scheduled lw/sw/
+ * sh/sb in the whole SetPolyFT4..AddPrim span now matches retail's register-for-register) closed the
+ * +4 to exactly 0 (1112 bytes both sides). This is the SAME field-fill idiom Config_suuji_trans uses
+ * (and already matched retail in): the two functions' retail field order is in fact identical: the
+ * earlier doc note claiming suuji_trans differs here was a misreading of this function's OWN
+ * (then-wrong) order, not an actual retail difference.
+ * Closing this -4 bytes here cascades an EXTRA -4 (not just -4) onto the whole-file delta, because it
+ * drops the .data->.comm boundary (right after Config_padd[]) across an 8-byte alignment line, which
+ * removes 4 bytes of alignment padding that existed before the fix. That -8 total (confirmed via a
+ * clean before/after symbol-table diff: Config_suuji_trans/Config_lrgb/Config_suuji/Cnf_st/Cnf_uv/
+ * Cnf_char/Mojiretu/Botan_offset/Config_tblj/Config_padd each shift by exactly the expected uniform
+ * -4, with NO size change of their own) is mechanical, not a new bug -- do not chase it. It also makes
+ * CONFIG's own words_diff count go UP (3015->3057) even though this specific function is now verified
+ * exact: every function from here through the end of the real .data is still being compared at a
+ * constant file-offset shift (because Config_padd_con/Config_move upstream are not yet fixed -- see
+ * their own CODEGEN note), and shifting that constant shift by one more word (from -16 to -20 relative
+ * to retail) reshuffles which otherwise-unrelated words happen to coincidentally match at the SAME
+ * file offset. perl tools\overlay_diff_regions.pl CONFIG confirms zero diff regions anywhere at or
+ * after Config_padd_con[]'s own end in the uniform-zero .comm tail, so none of that +42 is a real
+ * content regression; it is entirely an artifact of the still-open padd_con/move shift. */
+/* CODEGEN (wave 23b): with Config_padd_con and Config_move both closed (see their own notes), every
+ * .text/.data/.rdata symbol through Config_padd[] (801c3cb4) now lands at its exact retail address --
+ * Config_suuji_trans/Config_lrgb/Config_suuji/Cnf_st/Cnf_uv/Cnf_char/Mojiretu/Botan_offset/Config_tblj/
+ * Config_padd all confirmed byte-for-byte via the link map, no shift left. CONFIG's own file delta
+ * still reads -4 (588 words_diff, down from 3057) after that fix, NOT 0 -- a SEPARATE, pre-existing
+ * residual, confirmed structural rather than anything Config_padd_con/Config_move touch: the
+ * COMMON-pool globals right after Config_padd[] (Cnf_mode_naw, Cnf_cur, Cnf_eclt, Cnf_r_no, Cnf_ce1,
+ * Cnf_status, ...) do NOT land at the addresses this header's own DS comments claim (e.g. Cnf_r_no
+ * here links far outside the Cnf_mode_naw..Cnf_cdf run the header documents at 801c3cde, and the
+ * run's own internal byte order -- Cnf_status before Cnf_ce1 before Cnf_cdf -- doesn't match the
+ * header's Cnf_mode_naw/Bak_cut/Cnf_cd2.../Cnf_cur/Cnf_r_no/Cnf_cdf sequence either). Every one of the
+ * 588 remaining diff words decodes as a load/store whose OPCODE and BASE REGISTER already match retail
+ * -- only the embedded 16-bit offset differs, usually by a handful of bytes (e.g. ours 0x3ce0 vs
+ * retail 0x3cdf at 801c0b18) -- i.e. real code referencing a real variable at the wrong absolute
+ * address, not a content/logic bug. Confirmed pre-existing and NOT caused by this wave's fix: the same
+ * pattern (53 diff words) is already present inside Config_padd_vib -- a function neither this wave
+ * nor any CODEGEN note above claims to have touched. This is almost certainly this project's
+ * common-symbol hash-sort placement (see memory.md "G shift and displacement") disagreeing with
+ * retail's for this specific small cluster of CONFIG's own uninitialised globals; it was always there,
+ * just hidden under the much larger padd_con/move cascade noise this wave removed. Left open: fixing
+ * it is a hash/common-ordering question (likely in tools/lnkovl.pl or PSYLINK's own common-sort step),
+ * not a Config_padd_con/Config_move codegen question, and is out of this wave's scope. */
 void Config_main_trans(void)
 {
-	/* retail reserves 16 more bytes of locals (Config_main_trans frame 88); never read */
-	volatile int Rsv[4];
-	unsigned int   i;
 	unsigned int   row;
 	unsigned int   cnt;
+	unsigned int   glyph;
 	unsigned char  otz;
 	unsigned char  u1, v2;
 	unsigned short flg;
 	unsigned long  rgb;
-	int            ce_step;
 	short          px;
 	short          py;
 	short          x1;
@@ -1419,20 +1503,24 @@ void Config_main_trans(void)
 	unsigned char *uv;
 	unsigned char *pChars;
 	CNF_CHAR      *pc;
+	short         *ps;
+	unsigned char *pb;
 	POLY_FT4      *p;
 
-	if ((Cnf_ce1 & 0x20) == 0) {
-		ce_step = -0x20202;
+	pc = Cnf_char;
+	if ((Cnf_ce1 & 0x20) != 0) {
+		B_rgb += 0x20202;
 	} else {
-		ce_step = 0x20202;
+		B_rgb -= 0x20202;
 	}
-	B_rgb += ce_step;
 	Cnf_ce1++;
 
-	for (i = 0; i < CNF_CHAR_COUNT; i++) {
-		pc = &Cnf_char[i];
+	do {
+		/* retail addresses the row, otz, glyph, x and y fields through one pointer at the y field */
+		ps = &pc->y;
+		pb = (unsigned char *)ps;
 		if ((pc->flags & 1) != 0) {
-			row = pc->row;
+			row = pb[-5];
 			flg = 0;
 			if (row == Cnf_r_no) {
 				Cnf_char[Cnf_st[row].base + Cnf_cur[row]].flags |= 0x22;
@@ -1440,14 +1528,14 @@ void Config_main_trans(void)
 				if ((pc->flags & 4) != 0) {
 					rgb = 0x2ea07070;
 				}
-				if (((G.System_flg & 0x40) != 0) && (i == 37)) {
+				if (((G.System_flg & 0x40) != 0) && (pc == &Cnf_char[37])) {
 					rgb = 0x2c505050;
 				}
 				if ((Cnf_mode_naw & 0x20) != 0) {
-					if (i == 37) {
+					if (pc == &Cnf_char[37]) {
 						rgb = 0x2c0000a0;
 					}
-					if (i == 38) {
+					if (pc == &Cnf_char[38]) {
 						rgb = 0x2c0000a0;
 					}
 				}
@@ -1465,15 +1553,15 @@ void Config_main_trans(void)
 					if (G.Cbuf_id != 0) {
 						/* Scrolling marquee rows (7 right, 8 left). */
 						if (row == 7) {
-							pc->x++;
-							if (pc->x > 0x168) {
-								pc->x = -0x77;
+							ps[-1]++;
+							if (ps[-1] > 0x168) {
+								ps[-1] = -0x77;
 							}
 						}
-						if (pc->row == 8) {
-							pc->x--;
-							if (pc->x < -0x78) {
-								pc->x = 0x167;
+						if (pb[-5] == 8) {
+							ps[-1]--;
+							if (ps[-1] < -0x78) {
+								ps[-1] = 0x167;
 							}
 						}
 					}
@@ -1486,92 +1574,97 @@ void Config_main_trans(void)
 			if (flg != 0) {
 				pChars = Mojiretu;
 				cnt    = 0;
-				if (pc->glyph != 0) {
+				if (pb[-3] != 0) {
+					glyph = pb[-3];
 					do {
 						if (*pChars == 0xff) {
 							cnt++;
 						}
 						pChars++;
-					} while (pc->glyph != cnt);
+					} while (glyph != cnt);
 				}
-				px = pc->x;
-				otz = pc->otz;
-				py = pc->y;
+				px = ps[-1];
+				otz = pb[-4];
+				py = ps[0];
 				while (*pChars != 0xff) {
 					p  = (POLY_FT4 *)pOprim;
 					uv = Cnf_uv[*pChars];
 					u1 = uv[0] + uv[2];
 					v2 = uv[1] + uv[3];
-					x1 = (unsigned short)uv[2] + px;
-					y2 = (unsigned short)uv[3] + py;
+					x1 = px + (unsigned short)uv[2];
+					y2 = py + (unsigned short)uv[3];
 					SetPolyFT4(p);
+					*(unsigned long *)&p->r0 = rgb;
 					p->x0    = px;
-					p->r0    = (unsigned char)rgb;
-					p->g0    = (unsigned char)(rgb >> 8);
-					p->b0    = (unsigned char)(rgb >> 16);
-					p->code  = (unsigned char)(rgb >> 24);
 					p->y0    = py;
 					p->u0    = uv[0];
 					p->v0    = uv[1];
+					p->clut  = flg;
 					p->x1    = x1;
 					p->y1    = py;
 					p->u1    = u1;
-					p->clut  = flg;
+					p->v1    = uv[1];
 					p->tpage = 0x9e;
 					p->x2    = px;
 					p->y2    = y2;
-					p->v1    = uv[1];
+					p->u2    = uv[0];
 					p->v2    = v2;
 					p->x3    = x1;
 					p->y3    = y2;
 					p->u3    = u1;
 					p->v3    = v2;
-					p->u2    = uv[0];
 					AddPrim(G.pOt1 + otz, p);
-					pOprim = (POLY_FT4 *)pOprim + 1;
 					px += uv[2];
+					pOprim = (POLY_FT4 *)pOprim + 1;
 					pChars++;
 				}
 			}
 		}
-	}
+		pc++;
+	} while (pc != &Cnf_char[CNF_CHAR_COUNT]);
 }
 
 /* ===========================================================================
  * Config_suuji_trans  (DS 801c339c)
  * Draw the 6-digit volume strip (BGM digits 0-2, SE digits 3-5).
+ * CODEGEN (wave 20): already byte-exact (508/508 bytes, confirmed against Ghidra's CONFIG::801c339c
+ * disassembly instruction-for-instruction). A previously-reported "+4-byte/1-word oversize" for this
+ * function is STALE as of this wave -- it is no longer present in the integrated tree (most likely
+ * already resolved by the earlier do-while(0)/declaration-order wave-19 fix, which wasn't re-measured
+ * for size afterward). Confirmed via three independent checks: this function's own Ghidra-vs-ours
+ * instruction pairing (zero differences), its address gap to Config_lrgb (508 bytes both sides), and
+ * the file-wide delta arithmetic (Config_padd_con -16 + Config_move -4 already account for the whole
+ * file's -20, leaving no room for this function to also be +4). Do not re-open this lead.
  * ===========================================================================*/
 /* DS 0x801c339c (Config_suuji_trans) */
 void Config_suuji_trans(void)
 {
+	short          x1;
+	short          y2;
+	unsigned char  u1;
+	unsigned char  v2;
 	int            i;
-	int            more;
+	unsigned char *uv;
+	POLY_FT4      *p;
+
 	/* Digit positions (retail copies these tables from DS 801bfa54 / 801bfa60). */
 	short          pos_x[6] = { 0xed, 0xdf, 0xd1, 0xed, 0xdf, 0xd1 };
 	short          pos_y[6] = { 0x6c, 0x6c, 0x6c, 0x83, 0x83, 0x83 };
-	POLY_FT4      *p;
-	unsigned char *uv;
-	unsigned char  u1;
-	unsigned char  v2;
-	short          x1;
-	short          y2;
 
-	i = 5;
+	i = 6;
 	do {
-		p = (POLY_FT4 *)pOprim;
+		i--;
 		if (Suuji[i] == 0xff) {
 			i -= 2;
 		} else {
+			p = (POLY_FT4 *)pOprim;
 			uv = Cnf_uv[Suuji[i]];
 			u1 = uv[0] + uv[2];
 			v2 = uv[1] + uv[3];
-			x1 = (unsigned short)uv[2] + pos_x[i];
-			y2 = (unsigned short)uv[3] + pos_y[i];
+			x1 = pos_x[i] + (unsigned short)uv[2];
+			y2 = pos_y[i] + (unsigned short)uv[3];
 			SetPolyFT4(p);
-			p->r0    = 88;
-			p->g0    = 0xa0;
-			p->b0    = 88;
-			p->code  = 44;
+			*(unsigned long *)&p->r0 = 0x2c58a058;
 			p->x0    = pos_x[i];
 			p->y0    = pos_y[i];
 			p->u0    = uv[0];
@@ -1580,22 +1673,20 @@ void Config_suuji_trans(void)
 			p->x1    = x1;
 			p->y1    = pos_y[i];
 			p->u1    = u1;
-			p->tpage = 0x9e;
 			p->v1    = uv[1];
+			p->tpage = 0x9e;
 			p->x2    = pos_x[i];
 			p->y2    = y2;
+			p->u2    = uv[0];
 			p->v2    = v2;
 			p->x3    = x1;
 			p->y3    = y2;
 			p->u3    = u1;
 			p->v3    = v2;
-			p->u2    = uv[0];
 			AddPrim(G.pOt1 + 10, p);
-			pOprim = p + 1;
+			pOprim = (POLY_FT4 *)pOprim + 1;
 		}
-		more = (i != 0);
-		i--;
-	} while (more);
+	} while (i != 0);
 }
 
 /* ===========================================================================
@@ -1603,13 +1694,14 @@ void Config_suuji_trans(void)
  * State 5: load the colour TIM selected by Cnf_cd5, then return to state 0.
  * ===========================================================================*/
 /* DS 0x801c3598 (Config_lrgb) */
+/* STRICT */
 void Config_lrgb(void)
 {
 	/* TIM file numbers (retail copies this table from DS 801bfa6c onto the stack). */
 	unsigned short lrgb_file[3] = { PADDU_TIM, COLOR_TIM, PADDDSU_TIM };
 	unsigned long  ret;
 
-	ret = Cd_read((unsigned int)lrgb_file[Cnf_cd5], Bg_img_buf, 0, (unsigned char *)"COLOR_TIM_LD");
+	ret = Cd_read((unsigned int)lrgb_file[Cnf_cd5], (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */, 0, (unsigned char *)"COLOR_TIM_LD");
 	if (ret == 0xffffffff) {
 		Cnf_err |= 1;
 	}
@@ -1623,40 +1715,39 @@ void Config_lrgb(void)
  * vol: 0-100 (>=100 shows "100").
  * ===========================================================================*/
 /* DS 0x801c362c (Config_suuji) */
+/* STRICT */
 void Config_suuji(int channel, unsigned int vol, int option)
 {
-	char tens_ch;
 	int  spr_idx;
+	int  on;
 
-	if (vol == 0) {
-		Suuji[channel]     = 0xff;
-		Suuji[channel + 1] = 0xff;
-		Suuji[channel + 2] = 0xff;
-		if (channel == 0) {
-			spr_idx = Cnf_st[option].base + 5;
-		} else {
-			spr_idx = Cnf_st[option].base + 6;
-		}
-		Cnf_char[spr_idx].flags = 1;
-	} else {
-		if (vol < 100) {
-			tens_ch = (char)(vol / 10) + 23;
-			if (vol / 10 == 0) {
-				tens_ch = 55;
-			}
-			Suuji[channel + 1] = tens_ch;
-			Suuji[channel + 2] = 0x37;
-			Suuji[channel]     = (char)vol + (char)(vol / 10) * -10 + 23;
-		} else {
+	if (vol != 0) {
+		if (vol >= 100) {
 			Suuji[channel]     = 0x17;
 			Suuji[channel + 1] = 0x17;
 			Suuji[channel + 2] = 0x18;
-		}
-		if (channel == 0) {
-			spr_idx = Cnf_st[option].base + 5;
 		} else {
+			Suuji[channel + 1] = (vol / 10 == 0) ? 55 : vol / 10 + 23;
+			Suuji[channel + 2] = 0x37;
+			Suuji[channel]     = vol % 10 + 23;
+		}
+		if (channel != 0) {
 			spr_idx = Cnf_st[option].base + 6;
+		} else {
+			spr_idx = Cnf_st[option].base + 5;
 		}
 		Cnf_char[spr_idx].flags = 0;
+	} else {
+		Suuji[channel]     = 0xff;
+		Suuji[channel + 1] = 0xff;
+		Suuji[channel + 2] = 0xff;
+		if (channel != 0) {
+			spr_idx = Cnf_st[option].base + 6;
+			on = 1;
+		} else {
+			spr_idx = Cnf_st[option].base + 5;
+			on = 1;
+		}
+		Cnf_char[spr_idx].flags = on;
 	}
 }

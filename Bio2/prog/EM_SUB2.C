@@ -1,6 +1,6 @@
 /*
  * EM_SUB2.C - Enemy subroutines 2 (approach / motion play / super-matrix turning)
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\EM_SUB2.C
  *
  * DS retail range: 8001a0e0 (Approach) .. 8001aa37 (Get_parts_world_dir)
@@ -28,6 +28,7 @@ static const SVECTOR Super_front = { 0x7fff, 0, 0, 0 };
 /* flips the destination was passed: snap to it and return 1.          */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a0e0 (Approach) */
+/* STRICT */
 ULONG Approach(VECTOR *pPos, VECTOR *pDest, SHORT Spd)
 {
 	SVECTOR	Add;
@@ -63,6 +64,7 @@ ULONG Approach(VECTOR *pPos, VECTOR *pDest, SHORT Spd)
 /* One-axis version of Approach.                                       */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a1e0 (Approach_one) */
+/* STRICT */
 ULONG Approach_one(LONG *pX, LONG Dx, SHORT Spd)
 {
 	ULONG	Pos_info;
@@ -89,6 +91,7 @@ ULONG Approach_one(LONG *pX, LONG Dx, SHORT Spd)
 /* Plays motion No (Joint_move). Returns 1 when the motion has ended.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a240 (Mot_play) */
+/* STRICT */
 ULONG Mot_play(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
 	ULONG	Div;
@@ -110,6 +113,7 @@ ULONG Mot_play(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 /* As Mot_play, using Joint_move2.                                     */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a2a4 (Mot_play2) */
+/* STRICT */
 ULONG Mot_play2(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
 	ULONG	Div;
@@ -130,6 +134,7 @@ ULONG Mot_play2(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 /* from the saved routine word. Always returns 0xff.                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a308 (Mot_play_init) */
+/* STRICT */
 ULONG Mot_play_init(ENEMY_WORK *pEm, ULONG Routine_bak)
 {
 	ULONG	Ret;
@@ -156,6 +161,7 @@ ULONG Mot_play_init(ENEMY_WORK *pEm, ULONG Routine_bak)
 /* the motion is still running (End == 0), so the enemy stops moving when its motion ends.          */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a330 (Mot_play_sp) */
+/* STRICT */
 ULONG Mot_play_sp(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
 	ULONG	Div;
@@ -182,6 +188,7 @@ ULONG Mot_play_sp(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 /* Mot_play2 with root-motion speed through the super matrix.          */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a3e8 (Mot_play2_sp) */
+/* STRICT */
 ULONG Mot_play2_sp(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
 	ULONG	Div;
@@ -208,6 +215,7 @@ ULONG Mot_play2_sp(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 /* Mot_play2 with XZ root-motion speed.                                */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a4a0 (Mot_play2_spxz) */
+/* STRICT */
 ULONG Mot_play2_spxz(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
 	ULONG	Div;
@@ -233,6 +241,7 @@ ULONG Mot_play2_spxz(ENEMY_WORK *pEm, ULONG No, ULONG Hokan, ULONG Flg)
 /* Em_init_super                                     DS 0x8001a558     */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a558 (Em_init_super) */
+/* STRICT */
 void Em_init_super(ENEMY_WORK *pEm)
 {
 	pEm->Super_vector.vx = 0;
@@ -246,6 +255,7 @@ void Em_init_super(ENEMY_WORK *pEm)
 /* 0: N < A   1: A <= N < B   2: B <= N < C   3: N >= C                */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a58c (Branch) */
+/* STRICT */
 ULONG Branch(ULONG N, ULONG A, ULONG B, ULONG C)
 {
 	if (N < A)
@@ -263,6 +273,7 @@ ULONG Branch(ULONG N, ULONG A, ULONG B, ULONG C)
 /* of them into ppWk (if not NULL). Returns the total count.           */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a5c0 (Ck_em_id) */
+/* STRICT */
 ULONG Ck_em_id(ENEMY_WORK *pEm, ENEMY_WORK **ppWk, ULONG Id, ULONG Max)
 {
 	ULONG		total;
@@ -293,6 +304,7 @@ ULONG Ck_em_id(ENEMY_WORK *pEm, ENEMY_WORK **ppWk, ULONG Id, ULONG Max)
 /* NOTE (faithful to DS): for an axis code > 5, Dir is uninitialised.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a644 (Goto00_super) */
+/* STRICT */
 void Goto00_super(ENEMY_WORK *pEm, VECTOR *pVec, SHORT Add_dir)
 {
 	LONG	Dir;
@@ -355,6 +367,7 @@ void Goto00_super(ENEMY_WORK *pEm, VECTOR *pVec, SHORT Add_dir)
 /* selected by the super matrix (Get_axis2: 0..5).                     */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a858 (Goto01_super) */
+/* STRICT */
 void Goto01_super(ENEMY_WORK *pEm, LONG Dir, SHORT Add_dir)
 {
 	LONG	Rot;
@@ -407,6 +420,7 @@ void Goto01_super(ENEMY_WORK *pEm, LONG Dir, SHORT Add_dir)
 /* plus the body Cdir, into pVec.                                      */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001a9bc (Get_parts_world_dir) */
+/* STRICT */
 void Get_parts_world_dir(ENEMY_WORK *pEm, PARTS_W *pParts, SVECTOR *pVec)
 {
 	pVec->vx = pEm->Cdir_x;

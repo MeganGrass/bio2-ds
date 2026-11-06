@@ -1,4 +1,10 @@
-/* EM31.H - types used only by the EM31 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM31.H - Types used only by the EM31 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM31.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM31_H
 #define EM31_H
 
@@ -30,9 +36,9 @@
 /* ---- functions of EM31.C ---- */
 /* retail-only resident Dual Shock vibration helpers (shared retail names, config/retail/main.symbols.txt;
  * parameter types from references/bio2-ds/Bio2/prog/PLAYER.H:266-268) */
-extern void Pad_vib_set0(int Time, unsigned short Attr);
-extern void Pad_vib_set1(int Time, unsigned char Power, unsigned short Attr);
-extern void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, unsigned short Attr);
+extern void Pad_vib_set0(long Time, long Attr);
+extern void Pad_vib_set1(long Time, long Power, long Attr);
+extern void Pad_vib_fade_set(long Time, long Pow_st, long Pow_ed, long Attr);
 
 void EM_MAIN(ENEMY_WORK *pEm);
 void EM_PLDAMEGE(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq);

@@ -1,3 +1,13 @@
+/*
+ * EM2B.C - Enemy 2B overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2B.C
+ *
+ * DS lines: "DS EM2B00.BIN +OFFSET VA00, EM2B01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2B00.BIN loaded at 0x8010D000 and EM2B01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em2b.c - reconstruction of D:\Bio2\prog\EM2B.C, the EM2B enemy module.  One source,
  * linked into two runtime overlays: 0x10 (enemy bin slot 0, 0x80100108..) and 0x2E
  * (slot 1, 0x8010D108..); the gate compiles it once per overlay with -DOVL_10 /
@@ -78,6 +88,7 @@ static void (*Em2b_pldm_tbl[3])() = {
 /* retail-only (retail s1 0x801017E8 / s0 0x8010E7E8, 37 words; no Beta twin, name unknown):
  * puts the current cut's third light on the enemy (flame light; brighter when G.Cbuf_id).
  * Called from Em12b while EF->Retail_1e is set. */
+/* DS EM2B00.BIN +0x17e8 0x8010e7e8, EM2B01.BIN 0x801017e8 (func_801017E8) */
 static void func_801017E8(ENEMY_WORK *pEm)
 {
 	register LIGHT_CUT_DATA *pLc = &G.pRoom->pLight[ G.SaveData.Cut_no ];
@@ -98,6 +109,7 @@ static void func_801017E8(ENEMY_WORK *pEm)
 	pLc->Pos[2][1] = pEm->Pos_y - 0x1194;
 	pLc->Pos[2][2] = pEm->Pos_z;
 }
+/* DS EM2B00.BIN +0x187c 0x8010e87c (Em22b), EM2B01.BIN 0x8010187c (Em12b) */
 void Em12b(ENEMY_WORK *pEm)
 {
 	register short Dir;
@@ -155,6 +167,7 @@ void Em12b(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2B00.BIN +0x1b20 0x8010eb20, EM2B01.BIN 0x80101b20 (Em2b_Init) */
 static void Em2b_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -212,6 +225,8 @@ static void Em2b_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Kage_work_set(&pEm->pKage_work, 0, 0x2EE0226, 0, &pEm->Pos_x);
 
 }
+/* DS EM2B00.BIN +0x1c94 0x8010ec94, EM2B01.BIN 0x80101c94 (Em2b_Move) */
+/* STRICT */
 static void Em2b_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em2b_mv_br[pEm->Routine_1](pEm);
@@ -220,7 +235,11 @@ static void Em2b_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Mot_play_init(pEm, EF(pEm)->Rno_bak);
 	EF(pEm)->Rno_bak = *(unsigned long *)&pEm->Routine_0;
 }
+/* DS EM2B00.BIN +0x1d30 0x8010ed30, EM2B01.BIN 0x80101d30 (Em2b_taiki_br) */
+/* STRICT */
 static void Em2b_taiki_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x1d38 0x8010ed38, EM2B01.BIN 0x80101d38 (Em2b_taiki) */
+/* STRICT */
 static void Em2b_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (!pEm->Routine_2) {
@@ -230,7 +249,10 @@ static void Em2b_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x1d6c 0x8010ed6c, EM2B01.BIN 0x80101d6c (Em2b_walk_br) */
+/* STRICT */
 static void Em2b_walk_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x1d74 0x8010ed74, EM2B01.BIN 0x80101d74 (Em2b_walk) */
 static void Em2b_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir, Check_dis;
@@ -250,7 +272,7 @@ static void Em2b_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		goto move;
 	}
 
-	if (G.Player.Life >= 0 && !EF(pEm)->At_wait) {
+	if (G.Player.Life >= 0 && !*(signed char *)&EF(pEm)->At_wait) {
 
 		Check_dis = 0x8FC; if ((Rnd() & 0x3F) == 1) Check_dis = 0xA28;
 
@@ -264,7 +286,7 @@ static void Em2b_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 			if (abs(Dir) < 400) {
 
-				if (EF(pEm)->Old_dir < Dir && (Rnd() & 3) < 3) {
+				if (*(signed char *)&EF(pEm)->Old_dir < Dir && (Rnd() & 3) < 3) {
 					*(unsigned long *)&pEm->Routine_0 = 0x301; goto move;
 				}
 				if (Dir < 140 && (Rnd() & 3) < 3) {
@@ -279,7 +301,7 @@ static void Em2b_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Check_dis = 0x1964; if ((Rnd() & 0x3F) == 0x17) Check_dis = 0x157C;
 
 		if (Check_dis < pEm->L_pl && pEm->L_pl < 7500 && abs(Dir) < 300)
-			if (!EF(pEm)->At_wait) {
+			if (!*(signed char *)&EF(pEm)->At_wait) {
 
 				*(unsigned long *)&pEm->Routine_0 = 0x401; goto move;
 			}
@@ -296,7 +318,10 @@ static void Em2b_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	EF(pEm)->Old_dir = Dir;
 }
+/* DS EM2B00.BIN +0x1ffc 0x8010effc, EM2B01.BIN 0x80101ffc (Em2a_att_t_br) */
+/* STRICT */
 static void Em2a_att_t_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x2004 0x8010f004, EM2B01.BIN 0x80102004 (Em2a_att_t) */
 static void Em2a_att_t(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir;
@@ -354,7 +379,10 @@ static void Em2a_att_t(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x22b0 0x8010f2b0, EM2B01.BIN 0x801022b0 (Em2a_att_w_br) */
+/* STRICT */
 static void Em2a_att_w_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x22b8 0x8010f2b8, EM2B01.BIN 0x801022b8 (Em2a_att_w) */
 static void Em2a_att_w(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	static unsigned long R_old_x, R_old_z, L_old_x, L_old_z, Tmp_x, Tmp_z;
@@ -424,7 +452,10 @@ static void Em2a_att_w(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x25e4 0x8010f5e4, EM2B01.BIN 0x801025e4 (Em2b_dash_br) */
+/* STRICT */
 static void Em2b_dash_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x25ec 0x8010f5ec, EM2B01.BIN 0x801025ec (Em2b_dash) */
 static void Em2b_dash(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Svec;
@@ -479,7 +510,10 @@ static void Em2b_dash(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x2854 0x8010f854, EM2B01.BIN 0x80102854 (Em2a_att_t2_br) */
+/* STRICT */
 static void Em2a_att_t2_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x285c 0x8010f85c, EM2B01.BIN 0x8010285c (Em2a_att_t2) */
 static void Em2a_att_t2(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -560,7 +594,10 @@ static void Em2a_att_t2(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x2c64 0x8010fc64, EM2B01.BIN 0x80102c64 (Em2a_where_br) */
+/* STRICT */
 static void Em2a_where_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x2c6c 0x8010fc6c, EM2B01.BIN 0x80102c6c (Em2a_where) */
 static void Em2a_where(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir;
@@ -573,7 +610,10 @@ static void Em2a_where(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Goto01(pEm, Dir, 8);
 	}
 }
+/* DS EM2B00.BIN +0x2d00 0x8010fd00, EM2B01.BIN 0x80102d00 (Em2a_critical_br) */
+/* STRICT */
 static void Em2a_critical_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x2d08 0x8010fd08, EM2B01.BIN 0x80102d08 (Em2a_critical) */
 static void Em2a_critical(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	/* retail: rewritten -- the player is pulled to a point 2000 in front of the enemy
 	 * (Beta 2: both were placed at fixed spots once) */
@@ -612,7 +652,11 @@ static void Em2a_critical(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Mot_play(pEm, 2, 15, 0);
 	}
 }
+/* DS EM2B00.BIN +0x2ef0 0x8010fef0, EM2B01.BIN 0x80102ef0 (Em2a_opening_br) */
+/* STRICT */
 static void Em2a_opening_br(ENEMY_WORK *pEm) {}
+/* DS EM2B00.BIN +0x2ef8 0x8010fef8, EM2B01.BIN 0x80102ef8 (Em2a_opening) */
+/* STRICT */
 static void Em2a_opening(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -658,6 +702,8 @@ static void Em2a_opening(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		if (pEm->Sce_free0 == 3) *(unsigned long *)&pEm->Routine_0 = 0x101;
 	}
 }
+/* DS EM2B00.BIN +0x3094 0x80110094, EM2B01.BIN 0x80103094 (Em2b_damage_ck) */
+/* STRICT */
 static void Em2b_damage_ck(ENEMY_WORK *pEm)
 {
 	static unsigned long Buf0, Buf1, Buf2, Buf3;
@@ -754,6 +800,8 @@ static void Em2b_damage_ck(ENEMY_WORK *pEm)
 	pEm->Damage_no = 0;
 
 }
+/* DS EM2B00.BIN +0x3334 0x80110334, EM2B01.BIN 0x80103334 (Em2b_Damage) */
+/* STRICT */
 static void Em2b_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (pEm->Routine_1 != 0xFF) {
@@ -763,6 +811,8 @@ static void Em2b_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 	Em2b_damage[pEm->Damage_no](pEm, Kan, Seq); }
+/* DS EM2B00.BIN +0x33b8 0x801103b8, EM2B01.BIN 0x801033b8 (Em2b_dm_no) */
+/* STRICT */
 static void Em2b_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	*(unsigned long *)&pEm->Routine_0 = pEm->Tmp_routine;
@@ -771,6 +821,7 @@ static void Em2b_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Em2b_mv[pEm->Routine_1](pEm, Kan, Seq);
 	else
 		*(unsigned long *)&pEm->Routine_0 = 0x101; }
+/* DS EM2B00.BIN +0x341c 0x8011041c, EM2B01.BIN 0x8010341c (Em2b_dm_f) */
 static void Em2b_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_3) {
@@ -787,6 +838,8 @@ static void Em2b_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x34d8 0x801104d8, EM2B01.BIN 0x801034d8 (Em2b_dm_b) */
+/* STRICT */
 static void Em2b_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_3) {
@@ -799,12 +852,15 @@ static void Em2b_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x3548 0x80110548, EM2B01.BIN 0x80103548 (Em2b_Die) */
+/* STRICT */
 static void Em2b_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em2b_die[0](pEm, Kan, Seq); }
 static short Bak_pos_x, Bak_pos_z, Bak_dir_y, Bak_cut_no;
 static unsigned long Rand;
+/* DS EM2B00.BIN +0x3570 0x80110570, EM2B01.BIN 0x80103570 (Em2b_dead) */
 static void Em2b_dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Rstart;
@@ -857,7 +913,7 @@ static void Em2b_dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			G.Key |= 0x140;
 			pEm->Timer2 = 1;	/* retail: frame counter for the Esp_kill below */
 		}
-		if (pEm->Timer2 == 8) Esp_kill(2, 13, 0);	/* retail */
+		if (*(signed char *)&pEm->Timer2 == 8) Esp_kill(2, 13, 0);	/* retail */
 		if ((signed char)pEm->Timer2 > 0) pEm->Timer2++;
 		if (pEm->Sce_free1 == 2) {
 			pEm->Timer1 = 1;
@@ -1036,9 +1092,13 @@ static void Em2b_dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2B00.BIN +0x3e8c 0x80110e8c (Em22b_Pldm), EM2B01.BIN 0x80103e8c (Em12b_Pldm) */
+/* STRICT */
 void Em12b_Pldm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em2b_pldm_tbl[pEm->Routine_1](pEm, Kan, Seq); }
+/* DS EM2B00.BIN +0x3ec8 0x80110ec8, EM2B01.BIN 0x80103ec8 (Em2b_pl_die) */
+/* STRICT */
 static void Em2b_pl_die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Svec;
@@ -1096,6 +1156,7 @@ static void Em2b_pl_die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2B00.BIN +0x4124 0x80111124, EM2B01.BIN 0x80104124 (Em2b_pl_dm_f) */
 static void Em2b_pl_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register unsigned long Tmp;
@@ -1218,8 +1279,9 @@ static void Em2b_pl_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 
-	if (pEm->Timer2) Goto00(pEm, pEnemy->Pos_x, pEnemy->Pos_z, 0x20);
+	if (*(signed char *)&pEm->Timer2) Goto00(pEm, pEnemy->Pos_x, pEnemy->Pos_z, 0x20);
 }
+/* DS EM2B00.BIN +0x4550 0x80111550, EM2B01.BIN 0x80104550 (Em2b_pl_dm_b) */
 static void Em2b_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register unsigned long Tmp;
@@ -1285,8 +1347,10 @@ static void Em2b_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 
-	if (pEm->Timer2) Goto01(pEm, Dir, 0x20);
+	if (*(signed char *)&pEm->Timer2) Goto01(pEm, Dir, 0x20);
 }
+/* DS EM2B00.BIN +0x4764 0x80111764, EM2B01.BIN 0x80104764 (Em2b_Scenario) */
+/* STRICT */
 static void Em2b_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }

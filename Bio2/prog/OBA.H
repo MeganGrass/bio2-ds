@@ -1,10 +1,12 @@
-#ifndef OBA_H
-#define OBA_H
 /*
  * OBA.H - Object vs enemy hit-test prototypes
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\OBA.H
  */
+
+#ifndef OBA_H
+#define OBA_H
+
 #include "TYPES.H"
 
 /* Object-versus-enemy hit tests (OBA.C). Oba_ck_hit and Oba_ck_em_at test an enemy against others or against

@@ -58,6 +58,7 @@ static LONG   mode = 0;	/* DS 0x8009db40 */
 /* Per-frame screen effect. STAT_QUAKE_SMALL selects amplitude 1 and STAT_QUAKE_LARGE amplitude 2
  * (small wins when both are set). With neither flag set there is nothing to draw. */
 /* DS 0x8002aa28 (Scr_effect) */
+/* STRICT */
 VOID Scr_effect(VOID) {
 	ULONG Amp;
 
@@ -76,49 +77,55 @@ VOID Scr_effect(VOID) {
  * hands the same pair to Scr_rasta instead. */
 /* DS 0x8002aa6c (Scr_quake) */
 VOID Scr_quake(ULONG Amp) {
-	ULONG  D0;
-	ULONG  Idx;
-	LONG   i;
-	LONG   D1;
-	LONG   D2;
-	LONG   Ofs;
+    ULONG Idx;
+    LONG i;
+    LONG D1;
+    LONG D2;
+    LONG Ofs;
 
-	D0 = (Line.Quake_ctr0 + 1) & 0xf;
-	Idx = D0 * 2;
-	Line.Quake_ctr0 = (UCHAR)D0;
-	if (Amp == 1) {
-		D1 = quake_tbl1[Idx];
-		D2 = quake_tbl1[Idx + 1];
-	} else {
-		D1 = quake_tbl2[Idx];
-		D2 = quake_tbl2[Idx + 1];
-	}
-	if (G.Status_flg & STAT_QUAKE_RASTA) {
-		Scr_rasta((ULONG)D1, (ULONG)D2);
-	} else {
-		i = 0;
-		Ofs = ((Main.pDb)->Draw).ofs[1];
-		line_mode_set(0, 7);
-		do {
-			line_trans(i, -(ULONG)D1, (ULONG)D2, (LONG)Ofs);
-			i++;
-		} while (i != 0xf0);
-		line_scr_end();
-	}
+    Line.Quake_ctr0 = (Line.Quake_ctr0 + 1) & 0xF;
+    Idx = Line.Quake_ctr0;
+    Idx *= 2;
+
+    if (Amp == 1) {
+        D1 = quake_tbl1[Idx];
+        D2 = quake_tbl1[Idx + 1];
+    } else {
+        D1 = quake_tbl2[Idx];
+        D2 = quake_tbl2[Idx + 1];
+    }
+
+    if (G.Status_flg & STAT_QUAKE_RASTA) {
+        Scr_rasta(D1, D2);
+        return;
+    }
+
+    Ofs = Main.pDb->Draw.ofs[1];
+
+    line_mode_set(0, 7);
+
+    i = 0;
+    do {
+        line_trans(i, -D1, D2, Ofs);
+
+        i++;
+    } while (i != 0xF0);
+
+    line_scr_end();
 }
 
 /* Rasta wave: each of the 240 lines gets an X slide of -Amp_x and a Y copy offset taken from sin_tbl.
  * Line_ctr0 advances by speed every call, so the wave moves; hacho is the phase step between lines. */
 /* DS 0x8002ab84 (Scr_rasta) */
+/* STRICT */
 VOID Scr_rasta(ULONG Amp_x, ULONG Amp_y) {
 	LONG   i;
 	ULONG  D0;
 	LONG   Ofs;
 
-	D0 = (ULONG)Line.Line_ctr0;
-	Line.Line_ctr0 = (UCHAR)(D0 + speed);
+	Line.Line_ctr0 += speed;
+	D0 = Line.Line_ctr0;
 	Ofs = ((Main.pDb)->Draw).ofs[1];
-	D0 = (D0 + speed) & 0xff;
 	line_mode_set(0, 7);
 	i = 0;
 	do {
@@ -134,79 +141,94 @@ VOID Scr_rasta(ULONG Amp_x, ULONG Amp_y) {
  * placed relative to the end of the field. Negative Copy_ofs links the move
  * into the ordering table; otherwise the move is chained after the previous one (pPrim_keep0). */
 /* DS 0x8002ac94 (line_trans) */
-VOID line_trans(LONG Line_no, LONG Slide_ofs, LONG Copy_ofs, LONG Draw_ofs) {
+void line_trans(long Line_no, long Slide_ofs, long Copy_ofs, long Draw_ofs)
+{
+	register DR_MOVE *pMove;
+	RECT Rect;
+	register unsigned long D0;
+	register unsigned long Id;
+	register long D1;
 	register LINE_SCR *pLine;
-	DR_MOVE *pMove;
-	LONG     D0;
-	RECT     Rect;
+	if ((Slide_ofs | Copy_ofs) != 0 && Slide_ofs <= 0) {
 
-	if (Slide_ofs == 0 && Copy_ofs == 0) {
-		return;
-	}
-	Rect.x = -(SHORT)Slide_ofs;
-	if (0 < Slide_ofs) {
-		return;
-	}
-	Rect.w = (SHORT)Slide_ofs + 320;
-	Rect.h = 1;
-	pLine = &Line;
-	pMove = &pLine->Line_move[G.Cbuf_id][Line_no];
-	Rect.y = (SHORT)Draw_ofs;
-	if (Line_no + Copy_ofs < 0xf0) {
-		D0 = (SHORT)(Line_no + Draw_ofs) + (SHORT)Copy_ofs;
-		if (Line_no + Copy_ofs < 0) goto set_y;
-	} else {
-		D0 = Rect.y + 0xef;
-	}
-	Rect.y = D0;
-set_y:
-	SetDrawMove(pMove, &Rect, 0, Line_no + Draw_ofs);
-	if (Copy_ofs < 0) {
-		addPrim(pLine->pOt, pMove);
-	} else {
-		*pLine->pPrim_keep0 = (*pLine->pPrim_keep0 & 0xff000000) | ((ULONG)pMove & 0xffffff);
-		pLine->pPrim_keep0 = (ULONG *)pMove;
+		pLine = &Line;
+		D0 = Line_no + Draw_ofs;
+		Id = G.Cbuf_id;
+
+
+		pMove = &Line.Line_move[Id][Line_no];
+
+		Rect.x = -Slide_ofs;
+		Rect.w = Slide_ofs + 0x140;
+		Rect.h = 1;
+
+		D1 = Line_no + Copy_ofs;
+		if (D1 >= 0xF0)
+
+			Rect.y = Draw_ofs + 0xEF;
+		else if (D1 < 0)
+
+			Rect.y = Draw_ofs;
+		else Rect.y = D0 + Copy_ofs;
+
+
+
+		SetDrawMove(pMove, &Rect, 0, D0);
+
+		if (Copy_ofs < 0) {
+			addPrim(pLine->pOt, pMove);
+			return;
+		}
+		catPrim(pLine->pPrim_keep0, pMove);
+
+		pLine->pPrim_keep0 = (unsigned long *)pMove;
 	}
 }
 
 /* Close the chain started by line_mode_set: put the saved link tag back on the last move so the
  * ordering table continues past the line effect. */
 /* DS 0x8002addc (line_scr_end) */
+/* STRICT */
 VOID line_scr_end(VOID) {
 	*Line.pPrim_keep0 = (*Line.pPrim_keep0 & 0xff000000) | (Line.Keep_tag0 & 0xffffff);
 }
 
 /* Pick the ordering-table slot the line effect is linked into, offset from Ot0[0] by Prio and by the
- * active buffer Id. Ot_no 0, 1 and 2 each have their own slot layout; other values return early. The
- * buffer's null prim is linked into that slot and remembered for line_trans / line_scr_end. */
+ * active buffer Id. Ot_no 0, 1 and 2 each have their own slot layout. For any other value DS skips the
+ * slot computation and links through whatever the slot register still holds, so pOt is left unassigned
+ * there. The buffer's null prim is linked into that slot and remembered for line_trans / line_scr_end. */
 /* DS 0x8002ae10 (line_mode_set) */
 VOID line_mode_set(ULONG Ot_no, ULONG Prio) {
-	register LINE_SCR *pLine;
+	LINE_SCR *pLine;
+	tagGLOBAL *pG;
 	ULONG    *pOt;
 	ULONG    *pNull;
 	ULONG     Id;
 
+	pG = &G;
 	pLine = &Line;
-	Id = (ULONG)G.Cbuf_id;
-	if (Ot_no == 1) {
-		pOt = (ULONG *)((LONG)G.Ot0[0] + (Id * 0x1000 + 0x44) + Prio * 4);
-	} else if (Ot_no == 0) {
-		pOt = (ULONG *)((LONG)G.Ot0[0] + (Id << 5) + Prio * 4);
-	} else {
-		/* DS 0x8002ae10: Ot_no values other than 0, 1 and 2 jump to the shared
-		 * tail with $a3 (the OT slot pointer) never set, so DS links into
-		 * whatever stale $a3 holds. Not reproducible in C; returning early. */
-		if (Ot_no != 2) return;
-		pOt = (ULONG *)((LONG)G.Ot0[0] + (Id * 0x40 + 0x2048) + Prio * 4);
+	Id = G.Cbuf_id;
+	/* the slot is relative to G (Ot0 and the other buffers that follow it) */
+	switch (Ot_no) {
+	case 0:
+		pOt = &pG->Ot0[Id][Prio];
+		break;
+	case 1:
+		pOt = &pG->Ot1[Id][Prio];
+		break;
+	case 2:
+		pOt = &pG->Ot2[Id][Prio];
+		break;
 	}
-	pNull = pLine->Null_prim + Id;
+	pNull = &pLine->Null_prim[Id];
 	addPrim(pOt, pNull);
-	pLine->pOt         = pOt;
-	pLine->Keep_tag0   = *pNull;
+	pLine->Keep_tag0 = *pNull;
 	pLine->pPrim_keep0 = pNull;
+	pLine->pOt = pOt;
 }
 
 /* DS 0x8002aec8 (Line_work_init) */
+/* STRICT */
 VOID Line_work_init(VOID) {
 	Line.Null_prim[0] = 0;
 	Line.Null_prim[1] = 0;

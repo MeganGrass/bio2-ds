@@ -1,11 +1,13 @@
-#ifndef STAGE5_H
-#define STAGE5_H
-#include "TYPES.H"
 /*
  * STAGE5.H - Stage 5 entry point and data tables
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\STAGE5.H
  */
+
+#ifndef STAGE5_H
+#define STAGE5_H
+#include "TYPES.H"
+
 #if defined(_MSC_VER)
 #pragma pack(push, 1)
 #endif

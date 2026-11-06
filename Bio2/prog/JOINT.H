@@ -1,10 +1,12 @@
-#ifndef JOINT_H
-#define JOINT_H
 /*
  * JOINT.H - Joint and parts work structure definitions
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\JOINT.H
  */
+
+#ifndef JOINT_H
+#define JOINT_H
+
 #include <LIBGTE.H>
 #include "TYPES.H"
 
@@ -43,7 +45,7 @@ struct tagPARTS_W {
 	ULONG Poly_rgb;
 	ULONG* pSuper;
 	UCHAR Parts_no;
-	CHAR Timer1;
+	signed char Timer1;
 	CHAR Timer2;
 	UCHAR Sabun_flg;
 	SHORT Rot_x;

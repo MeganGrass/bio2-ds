@@ -14,21 +14,20 @@ extern VOID Spl_Auto(register ENEMY_WORK *pEm, register ULONG Kan, register ULON
 
 /* Packed routine word: Routine_0 = bits 0-7, Routine_1 = 8-15, Routine_2 = 16-23, Routine_3 = 24-31 */
 #define SPL_SET_ROUTINE(p, v)	(*(ULONG *)&(p)->Routine_0 = (ULONG)(v))
+/* Flag and distance words read and written through a plain halfword pointer, as DS does: the compiler then reloads them after any other store through pEm instead of reusing an earlier load. */
+#define SPL_FLG(p)	(*(USHORT *)&SPL_FREE(p)->Flg)
+#define SPL_DIST(p)	(*(USHORT *)&SPL_FREE(p)->Dist)
 
 /* Oma / Aida helpers used by the Spl AI */
 extern ULONG Oma_Spl_updown_ck(register ENEMY_WORK *pEm);
 extern VOID Aida_Jh_move(register ENEMY_WORK *pEm);
-extern SHORT Up_add_Spl_tbl[];		/* index Id+0x10 */
+extern USHORT Up_add_Spl_tbl[];		/* index Id+0x10 */
 extern SHORT Down_add_Spl_tbl[];	/* index Id+0x10 */
 extern SHORT Down_add_tbl[];		/* index Id+8 */
 
-/* Motion ROM tables copied into local arrays by the Aida / Sherry routines */
-extern const USHORT Spl_mv_taiki_rom[3];	/* DS 0x8001195c */
-extern const SHORT Spl_mv01_rom[3];		/* DS 0x80011964 */
-extern const UCHAR Spl_mv02_rom[3];		/* DS 0x8001196c */
-extern const UCHAR Spl_mv03_rom[3];		/* DS 0x80011970 */
-extern const SHORT Spl_mv05_t1_rom[5];		/* DS 0x80011974 */
-extern const SHORT Spl_mv05_t2_rom[5];		/* DS 0x80011980 */
+/* The motion ROM tables of the Aida / Sherry routines (DS 0x8001195c-0x8001198b: Spl_mv_taiki_rom, Spl_mv01_rom,
+ * Spl_mv02_rom, Spl_mv03_rom, Spl_mv05_t1_rom, Spl_mv05_t2_rom) are the initialiser templates of their Mot and
+ * Gun_at_mot locals; they have no global symbol. */
 
 /* Dispatch tables (RAM, filled by the game); declared here, defined elsewhere. Aida_Move_type and
  * Sherry_Move_type index the per-move-type branch tables (mv_br_type00..0a), which pick the motion for
@@ -66,7 +65,7 @@ extern VOID *Sherry_mv_br_type07[];
 extern VOID *Sherry_mv_br_type08[];
 extern VOID *Sherry_mv_br_type09[];
 extern VOID *Sherry_mv_br_type0a[];
-extern SHORT Sherry_St_pos[];
+extern UCHAR Sherry_St_pos[12];
 
 /* Routines */
 extern VOID Spl_Root_ck_sys(register ENEMY_WORK *pEm);

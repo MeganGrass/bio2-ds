@@ -1,10 +1,11 @@
-#ifndef ROOT_CK_H
-#define ROOT_CK_H
 /*
  * ROOT_CK.H - Enemy root (route) and area check prototypes
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\ROOT_CK.H
  */
+
+#ifndef ROOT_CK_H
+#define ROOT_CK_H
 
 #include "TYPES.H"
 

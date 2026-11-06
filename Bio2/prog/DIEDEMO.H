@@ -16,8 +16,8 @@
 struct tagSPRITEGp {
 	UCHAR U;
 	UCHAR V;
-	CHAR Ofsx;
-	CHAR Ofsy;
+	signed char Ofsx;
+	signed char Ofsy;
 };
 
 
@@ -80,6 +80,18 @@ struct tagDIEDEMO {
 	USHORT Daddpos;
 	SHORT Wait_ctr;     /* +0x38 signed; Die_move_delay counts it down, Rno++ when below 0 */
 };
+/* NOTE: the Ghidra-decompiled src-retail/prog/diedemo.h:2042 adds a trailing
+   `CUTINFO *pCutinfo;` member here (making the struct 64 bytes, 0x80193870-
+   0x801938b0, so Dievcut immediately follows with 0 gap). TRIED, CONFIRMED
+   WORSE both alone (words_diff 1321->3343/3634, size +4->+12) and combined
+   with also making DIESPR.C's pDiespr non-static (still 3340/3634, +8) --
+   see that file's comment. A decompiler can't distinguish "a struct's
+   trailing field" from "the next separate global with zero padding" when
+   both are reached through the same live base-register pointer, which is
+   exactly Diedemo's situation (Spiral_move keeps s1 = &Diedemo live across
+   the whole function); the empirical result says it's the separate-static
+   form, matching this file's pre-existing (correct) `pCam_cutinfo` in
+   DIEDEMO.C. Closed, do not retry without new evidence. */
 
 /*
  * DIEDEMO.H - Death demo overlay (camera / state machine)
@@ -109,12 +121,8 @@ struct tagCUTINFO {
 	/* 0x1a */ SHORT    Free;
 };
 
-/* ------------------------------------------------------------------ */
-/* Externs - DIEDEMO.C globals                                         */
-/* ------------------------------------------------------------------ */
-/* DS 0x801938a4: phase counter, 0..2 (Die_move_wait); bit 0 alternates each frame */
-extern DIEDEMO Diedemo;
-/* DS 0x801938b0 */ extern VCUT   Dievcut;
+/* Diedemo (DS 0x80193870) and Dievcut (DS 0x801938b0) are static in DIEDEMO.C -- nothing
+   outside DIEDEMO_DIESPR.C's one translation unit references either. */
 
 /* ------------------------------------------------------------------ */
 /* DIEDEMO.C function prototypes (DS address order)                    */

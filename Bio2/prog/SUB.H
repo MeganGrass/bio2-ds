@@ -52,11 +52,9 @@ extern ULONG Free_work(register VOID **p);
 
 extern MEMORY_MANAGE Mem_man[8];	// 800D5BA0		// 64 bytes
 extern MEMORY_MANAGE *pCmem_man;	// 800AB204		// 8 bytes
-extern UCHAR *Prim_work_buf;		// 8018F040		// Mapping_tmd scratch buffer
 
 
 
-/* Globals defined in SUB.C */
-	extern MATRIX Tmp_matrix[2];						// 0x800c3be0
-	extern ULONG *pStack_bak;							// 0x800c3c28 - saved stack pointer (SetSpadStack stores sp here)
+/* SUB.C statics (no extern): Tmp_matrix (DS 0x800c3be0 in Rot_vector, 0x800c3c00 in Rot_vector_super) and
+ * pStack_bak (DS 0x800c3c28, saved stack pointer; SetSpadStack stores sp there) */
 #endif /* SUB_H_H */

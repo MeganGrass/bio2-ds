@@ -68,6 +68,10 @@ static VOID Spl_chenge08(register ENEMY_WORK *pEm);
 static VOID Spl_chenge09(register ENEMY_WORK *pEm);
 static VOID Spl_chenge10(register ENEMY_WORK *pEm);
 
+/* DS 0x800c3bb8 (EM40_Prim): SPL's whole .bss block in DS (object statics come before the commons), so it is a file
+ * static; Spl_kizu00 draws through it. */
+static DR_MOVE EM40_Prim;
+
 /* Dispatch tables: initialised data in SLUS_007.48, one DS address per table */
 /* DS 0x800a83b8 (Spl_routine_0) */
 VOID *Spl_routine_0[9] = {
@@ -143,10 +147,11 @@ VOID *Spl_in[28] = {
 	(VOID *)Spl_in_jelly_hair,
 	(VOID *)Spl_in51,
 };
-/* DS 0x800a84bc (Spl_dm): retail = { Spl_dm00, Spl_dm00, Spl_dm01, Spl_dm01 } */
+/* Retail = { Spl_dm00, Spl_dm00, Spl_dm01, Spl_dm01 } */
 VOID Spl_dm00(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq);
 VOID Spl_dm01(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq);
 VOID Spl_die00(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq);
+/* DS 0x800a84bc (Spl_dm) */
 CODE_PTR Spl_dm[4] = { Spl_dm00, Spl_dm00, Spl_dm01, Spl_dm01 };
 /* DS 0x800a84cc (Spl_die): retail = { Spl_die00 } */
 CODE_PTR Spl_die[1] = { Spl_die00 };
@@ -162,6 +167,7 @@ VOID *Spl_dead[1] = {
  * DS reads G.Stop_flg separately in each arm of the sub-player test and calls Sca_ck_em from each arm
  * of the Sherry test (the compiler then merges the common tails). */
 /* DS 0x8005cfc8 (Spl) */
+/* STRICT */
 VOID Spl(register ENEMY_WORK *pEm)
 {
 	ULONG stop_mask;
@@ -193,6 +199,7 @@ VOID Spl(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d0bc (Spl_mv40) */
+/* STRICT */
 static VOID Spl_mv40(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -203,12 +210,14 @@ static VOID Spl_mv40(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d10c (Spl_mv42) */
+/* STRICT */
 static VOID Spl_mv42(register ENEMY_WORK *pEm)
 {
 	Spl_chenge04(pEm);
 }
 
 /* DS 0x8005d12c (Spl_mv41) */
+/* STRICT */
 static VOID Spl_mv41(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -216,7 +225,7 @@ static VOID Spl_mv41(register ENEMY_WORK *pEm)
 	ULONG *pPacketSave;
 	ULONG *pTmd2Save;
 	ULONG *pTmdSave;
-	ULONG *pPacket2B;
+	ULONG *pCopy;
 
 	if ((pEm->Type & 0x800) != 0) {
 		pParts = pEm->pSin_parts_ptr;
@@ -225,23 +234,28 @@ static VOID Spl_mv41(register ENEMY_WORK *pEm)
 		pTmd2Save = pParts[0xf].pTmd2;
 		pPacketSave = pParts[0xf].pPacket;
 		pPacket2Save = pParts[0xf].pPacket2;
-		pParts[0xf].pTmd = pParts[0xb].pTmd;
-		pParts[0xf].pTmd2 = pParts[0xb].pTmd2;
-		pParts[0xf].pPacket = pParts[0xb].pPacket;
-		pPacket2B = pParts[0xb].pPacket2;
+		/* DS loads the pTmd, pTmd2, pPacket and pPacket2 of entry 0xb through one temporary (pCopy) */
+		pCopy = pParts[0xb].pTmd;
+		pParts[0xf].pTmd = pCopy;
+		pCopy = pParts[0xb].pTmd2;
+		pParts[0xf].pTmd2 = pCopy;
+		pCopy = pParts[0xb].pPacket;
+		pParts[0xf].pPacket = pCopy;
+		pCopy = pParts[0xb].pPacket2;
 		pParts[0xb].Be_flg = 1;
 		pParts[0xf].Be_flg = 0;
 		pParts[0xb].pTmd = pTmdSave;
 		pParts[0xb].pTmd2 = pTmd2Save;
 		pParts[0xb].pPacket = pPacketSave;
 		pParts[0xb].pPacket2 = pPacket2Save;
-		pParts[0xf].pPacket2 = pPacket2B;
+		pParts[0xf].pPacket2 = pCopy;
 	}
 	Spl_chenge09(pEm);
 	Spl_chenge10(pEm);
 }
 
 /* DS 0x8005d1d0 (Spl_mv44) */
+/* STRICT */
 static VOID Spl_mv44(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -253,6 +267,7 @@ static VOID Spl_mv44(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d238 (Spl_mv45) */
+/* STRICT */
 static VOID Spl_mv45(register ENEMY_WORK *pEm)
 {
 	if (Flg_ck(G.SaveData.Common_flg, 0xff) != 0) {
@@ -261,24 +276,28 @@ static VOID Spl_mv45(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d27c (Spl_mv47) */
+/* STRICT */
 static VOID Spl_mv47(register ENEMY_WORK *pEm)
 {
 	Spl_chenge06(pEm);
 }
 
 /* DS 0x8005d29c (Spl_mv49) */
+/* STRICT */
 static VOID Spl_mv49(register ENEMY_WORK *pEm)
 {
 	Spl_chenge07(pEm);
 }
 
 /* DS 0x8005d2bc (Spl_mv48) */
+/* STRICT */
 static VOID Spl_mv48(register ENEMY_WORK *pEm)
 {
 	Spl_chenge02(pEm);
 }
 
 /* DS 0x8005d2dc (Spl_mv4a) */
+/* STRICT */
 static VOID Spl_mv4a(register ENEMY_WORK *pEm)
 {
 	Spl_chenge00(pEm);
@@ -286,11 +305,13 @@ static VOID Spl_mv4a(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d30c (Spl_mv4b) */
+/* STRICT */
 static VOID Spl_mv4b(register ENEMY_WORK *pEm)
 {
 }
 
 /* DS 0x8005d314 (Spl_mv50) */
+/* STRICT */
 static VOID Spl_mv50(register ENEMY_WORK *pEm)
 {
 	if ((Flg_ck(G.SaveData.Zapping_flg, 5) == 0) && (Flg_ck(G.SaveData.Zapping_flg, 0xf) == 0) && ((pEm->Type & 0x100) != 0)) {
@@ -300,17 +321,20 @@ static VOID Spl_mv50(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005d3a4 (Spl_mv51) */
+/* STRICT */
 static VOID Spl_mv51(register ENEMY_WORK *pEm)
 {
 	Op_PartsSort05(pEm);
 }
 
 /* DS 0x8005d3c4 (Spl_mv00) */
+/* STRICT */
 static VOID Spl_mv00(register ENEMY_WORK *pEm)
 {
 }
 
 /* DS 0x8005d3cc (Spl_Init) */
+/* STRICT */
 static VOID Spl_Init(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	PARTS_W *pParts;
@@ -419,71 +443,75 @@ static VOID Spl_Init(register ENEMY_WORK *pEm, register ULONG Kan, register ULON
 }
 
 /* DS 0x8005d85c (Spl_in40) */
+/* CODEGEN: Same calls, loads, stores and branch targets as DS; registers differ, and loads and an add move within a block without crossing a store to the same address. */
 static VOID Spl_in40(register ENEMY_WORK *pEm)
 {
-	PARTS_W *pParts;
-	ULONG *pSwap;
-	ULONG *pSwap2;
-	ULONG *pPacketSave;
-	ULONG *pPacket2Save;
-	LONG pos_x;
-	LONG pos_y;
-	LONG pos_z;
+	PARTS_W *pP_ptr;
 
-	pEm->pSin_parts_ptr[0xf].Be_flg = 0;
-	if ((pEm->Type & 0x800) != 0) {
-		pParts = pEm->pSin_parts_ptr;
-		pSwap = pParts[0xf].pTmd;
-		pSwap2 = pParts[0xf].pTmd2;
-		pPacketSave = pParts[0xf].pPacket;
-		pPacket2Save = pParts[0xf].pPacket2;
-		pParts[0xf].Be_flg = 0;
-		pParts[0xb].Be_flg = 1;
-		pParts[0xb].pTmd = pSwap;
-		pParts[0xb].pTmd2 = pSwap2;
-		pParts[0xb].pPacket = pPacketSave;
-		pParts[0xb].pPacket2 = pPacket2Save;
+	pEm->pSin_parts_ptr[15].Be_flg = 0;
+
+	if (pEm->Type & 0x800) {
+		pP_ptr = pEm->pSin_parts_ptr + 11;
+
+		pP_ptr->pTmd = pP_ptr[4].pTmd;
+		pP_ptr->pTmd2 = pP_ptr[4].pTmd2;
+		pP_ptr->pPacket = pP_ptr[4].pPacket;
+		pP_ptr->pPacket2 = pP_ptr[4].pPacket2;
+
+		pP_ptr[4].Be_flg = 0;
+		pP_ptr->Be_flg = 1;
 	}
-	pParts = pEm->pSin_parts_ptr;
-	pSwap = pParts->pSuper;
-	pSwap2 = pParts->pOya_parts;
-	pos_x = pParts->Pos_x;
-	pos_y = pParts->Pos_y;
-	pos_z = pParts->Pos_z;
-	pParts[0x10].Be_flg = 0;
-	pParts[0x10].Cdir_x = 0;
-	pParts[0x10].Cdir_y = 0;
-	pParts[0x10].Cdir_z = 0;
-	pParts[0x10].pSuper = pSwap;
-	pParts[0x10].pOya_parts = pSwap2;
-	pParts[0x10].Pos_x = pos_x;
-	pParts[0x10].Pos_y = pos_y;
-	pParts[0x10].Pos_z = pos_z;
-	RotMatrix((SVECTOR *)&pParts[0x10].Cdir_x, (MATRIX *)pParts[0x10].M);
-	Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr->Attribute, (USHORT)pEm->Tpage, 0, pEm->Clut + 0x1e0);
-	Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[9].Attribute, (USHORT)pEm->Tpage, 0, pEm->Clut + 0x1e0);
-	Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[10].Attribute, (USHORT)pEm->Tpage, 0, pEm->Clut + 0x1e0);
-	Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xc].Attribute, (USHORT)pEm->Tpage, 0, pEm->Clut + 0x1e0);
-	Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xd].Attribute, (USHORT)pEm->Tpage, 0, pEm->Clut + 0x1e0);
-	pParts = pEm->pSin_parts_ptr;
-	*(SHORT *)&pParts->pSa_dat_head[4] = 0;
-	Sa_parts_allmv(pEm, pParts);
-	pParts = pEm->pSin_parts_ptr;
-	*(SHORT *)&pParts[0x10].pSa_dat_head[4] = 0;
-	Sa_parts_allmv(pEm, &pParts[0x10]);
-	if ((pEm->Type & 0x200) != 0) {
-		pParts = pEm->pSin_parts_ptr;
-		*(SHORT *)&pParts->pSa_dat_head[4] = 0x1000;
-		Sa_parts_allmv(pEm, pParts);
-		pParts = pEm->pSin_parts_ptr;
-		pParts[0x10].Be_flg |= 1;
-		*(SHORT *)&pParts[0x10].pSa_dat_head[4] = 0x1000;
-		Sa_parts_allmv(pEm, &pParts[0x10]);
+
+	pP_ptr = pEm->pSin_parts_ptr + 16;
+
+	pP_ptr->Be_flg = 0;
+	pP_ptr->pSuper = pP_ptr[-16].pSuper;
+	pP_ptr->pOya_parts = pP_ptr[-16].pOya_parts;
+	pP_ptr->Pos_x = pP_ptr[-16].Pos_x;
+	pP_ptr->Pos_y = pP_ptr[-16].Pos_y;
+	pP_ptr->Pos_z = pP_ptr[-16].Pos_z;
+	pP_ptr->Cdir_x = 0;
+	pP_ptr->Cdir_y = 0;
+	pP_ptr->Cdir_z = 0;
+	RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
+
+	pP_ptr = pEm->pSin_parts_ptr;
+	Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0, pEm->Clut + 0x1E0);
+
+	pP_ptr = pEm->pSin_parts_ptr + 9;
+	Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0, pEm->Clut + 0x1E0);
+
+	pP_ptr = pEm->pSin_parts_ptr + 10;
+	Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0, pEm->Clut + 0x1E0);
+
+	pP_ptr = pEm->pSin_parts_ptr + 12;
+	Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0, pEm->Clut + 0x1E0);
+
+	pP_ptr = pEm->pSin_parts_ptr + 13;
+	Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0, pEm->Clut + 0x1E0);
+
+	pP_ptr = pEm->pSin_parts_ptr;
+	((short *)pP_ptr->pSa_dat_head)[8] = 0;
+	Sa_parts_allmv(pEm, pP_ptr);
+	pP_ptr = pEm->pSin_parts_ptr + 16;
+	((short *)pP_ptr->pSa_dat_head)[8] = 0;
+	Sa_parts_allmv(pEm, pP_ptr);
+
+	if (pEm->Type & 0x200) {
+		pP_ptr = pEm->pSin_parts_ptr;
+		((short *)pP_ptr->pSa_dat_head)[8] = 0x1000;
+		Sa_parts_allmv(pEm, pP_ptr);
+		pP_ptr = pEm->pSin_parts_ptr + 16;
+		pP_ptr->Be_flg |= 1;
+		((short *)pP_ptr->pSa_dat_head)[8] = 0x1000;
+		Sa_parts_allmv(pEm, pP_ptr);
+
 		Spl_chenge08(pEm);
 	}
 }
 
 /* DS 0x8005da3c (Spl_in42) */
+/* STRICT */
 static VOID Spl_in42(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -509,39 +537,46 @@ static VOID Spl_in42(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005da94 (Spl_in41) */
+/* STRICT */
 static VOID Spl_in41(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
+	PARTS_W *pSwapParts;
 	ULONG flg;
 	ULONG *pPacket2Save;
 	ULONG *pPacketSave;
 	ULONG *pTmd2Save;
 	ULONG *pTmdSave;
-	ULONG *pPacket2B;
+	ULONG *pCopy;
 	USHORT life;
 
 	if ((pEm->Type & 0x400) != 0) {
 		pEm->Type |= 0x800;
 	}
 	pEm->pSin_parts_ptr[0xf].Be_flg = 0;
+	/* DS loads the pTmd, pTmd2, pPacket and pPacket2 of entry 0xb through one temporary (pCopy), and uses a separate
+	 * pointer for this block (the later code keeps its own pointer in a saved register) */
 	if ((pEm->Type & 0x800) != 0) {
-		pParts = pEm->pSin_parts_ptr;
+		pSwapParts = pEm->pSin_parts_ptr;
 		pEm->Type &= 0xf7ff;
-		pTmdSave = pParts[0xf].pTmd;
-		pTmd2Save = pParts[0xf].pTmd2;
-		pPacketSave = pParts[0xf].pPacket;
-		pPacket2Save = pParts[0xf].pPacket2;
-		pParts[0xf].pTmd = pParts[0xb].pTmd;
-		pParts[0xf].pTmd2 = pParts[0xb].pTmd2;
-		pParts[0xf].pPacket = pParts[0xb].pPacket;
-		pPacket2B = pParts[0xb].pPacket2;
-		pParts[0xb].Be_flg = 1;
-		pParts[0xf].Be_flg = 0;
-		pParts[0xb].pTmd = pTmdSave;
-		pParts[0xb].pTmd2 = pTmd2Save;
-		pParts[0xb].pPacket = pPacketSave;
-		pParts[0xb].pPacket2 = pPacket2Save;
-		pParts[0xf].pPacket2 = pPacket2B;
+		pTmdSave = pSwapParts[0xf].pTmd;
+		pTmd2Save = pSwapParts[0xf].pTmd2;
+		pPacketSave = pSwapParts[0xf].pPacket;
+		pPacket2Save = pSwapParts[0xf].pPacket2;
+		pCopy = pSwapParts[0xb].pTmd;
+		pSwapParts[0xf].pTmd = pCopy;
+		pCopy = pSwapParts[0xb].pTmd2;
+		pSwapParts[0xf].pTmd2 = pCopy;
+		pCopy = pSwapParts[0xb].pPacket;
+		pSwapParts[0xf].pPacket = pCopy;
+		pCopy = pSwapParts[0xb].pPacket2;
+		pSwapParts[0xb].Be_flg = 1;
+		pSwapParts[0xf].Be_flg = 0;
+		pSwapParts[0xb].pTmd = pTmdSave;
+		pSwapParts[0xb].pTmd2 = pTmd2Save;
+		pSwapParts[0xb].pPacket = pPacketSave;
+		pSwapParts[0xb].pPacket2 = pPacket2Save;
+		pSwapParts[0xf].pPacket2 = pCopy;
 	}
 	pParts = pEm->pSin_parts_ptr;
 	pParts[0x10].pSuper = (ULONG *)&pParts->Workm;
@@ -584,6 +619,7 @@ static VOID Spl_in41(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005dc74 (Spl_in44) */
+/* STRICT */
 static VOID Spl_in44(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pBase;
@@ -593,6 +629,7 @@ static VOID Spl_in44(register ENEMY_WORK *pEm)
 	LONG pos_x;
 	LONG pos_y;
 	LONG pos_z;
+	PARTS_W *pNext;
 
 	pBase = pEm->pSin_parts_ptr;
 	pSuperSave = pBase->pSuper;
@@ -624,7 +661,8 @@ static VOID Spl_in44(register ENEMY_WORK *pEm)
 		pParts = pEm->pSin_parts_ptr;
 		*(SHORT *)&pParts->pSa_dat_head[3] = 0x1000;
 		Sa_parts_allmv(pEm, pParts);
-		pParts = pEm->pSin_parts_ptr;
+		pNext = pEm->pSin_parts_ptr;
+		pParts = pNext;
 		pParts[0xf].Be_flg |= 1;
 		*(SHORT *)&pParts[0xf].pSa_dat_head[3] = 0x1000;
 		Sa_parts_allmv(pEm, &pParts[0xf]);
@@ -633,6 +671,7 @@ static VOID Spl_in44(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005dddc (Spl_in45) */
+/* STRICT */
 static VOID Spl_in45(register ENEMY_WORK *pEm)
 {
 	USHORT life;
@@ -677,6 +716,7 @@ static VOID Spl_in45(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005ded8 (Spl_in47) */
+/* STRICT */
 static VOID Spl_in47(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -702,93 +742,90 @@ static VOID Spl_in47(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005df30 (Spl_in48) */
+/* STRICT */
 static VOID Spl_in48(register ENEMY_WORK *pEm)
 {
 }
 
 /* DS 0x8005df38 (Spl_in4a) */
-static VOID Spl_in4a(register ENEMY_WORK *pEm)
+/* CODEGEN: same operations as DS; the outer loop counter is tested in s0 (DS: its copy in a2). */
+static VOID Spl_in4a(ENEMY_WORK *pEm)
 {
-	UCHAR part_a;
-	PARTS_W *pParts;
-	PARTS_W *pPartner;
 	PARTS_W *pPartA;
-	UCHAR *pRow;
-	ULONG attr;
+	PARTS_W *pPartner;
 	ULONG *pSwap;
-	ULONG *pSwap2;
-	ULONG *pPacketSave;
-	ULONG *pPacket2Save;
-	INT idx;
+	ULONG idx;
 
 	((KAGE_WORK *)pEm->pKage_work)->Be_flg = 0;
 	pEm->pSin_parts_ptr[0x17].Be_flg = 0;
+
 	if ((pEm->Type & 0x800) != 0) {
-		pParts = pEm->pSin_parts_ptr;
-		pSwap = pParts[0x17].pTmd;
-		pSwap2 = pParts[0x17].pTmd2;
-		pPacketSave = pParts[0x17].pPacket;
-		pPacket2Save = pParts[0x17].pPacket2;
-		pParts[0x17].Be_flg = 0;
-		pParts[0xb].Be_flg = 1;
-		pParts[0xb].pTmd = pSwap;
-		pParts[0xb].pTmd2 = pSwap2;
-		pParts[0xb].pPacket = pPacketSave;
-		pParts[0xb].pPacket2 = pPacket2Save;
+		pPartA = pEm->pSin_parts_ptr + 0xb;
+		pPartA->pTmd = pPartA[12].pTmd;
+		pPartA->pTmd2 = pPartA[12].pTmd2;
+		pPartA->pPacket = pPartA[12].pPacket;
+		pPartA->pPacket2 = pPartA[12].pPacket2;
+		pPartA[12].Be_flg = 0;
+		pPartA->Be_flg = 1;
 	}
+
 	idx = 7;
-	if ((pEm->Type & 0x300) == 0) {
+
+	/* When either form bit (0x100 or 0x200) is set, each table entry copies the partner part into its slot
+	 * without swapping, and the Type form bits are then cleared. */
+	if ((pEm->Type & 0x100) || (pEm->Type & 0x200)) {
 		do {
-			idx--;
-			pRow = Em4a_zobiparts_tbl[idx];
-			pPartA = &pEm->pSin_parts_ptr[pRow[0]];
-			pPartner = &pEm->pSin_parts_ptr[pRow[1]];
-			Late_set((MODEL_WORK *)&pPartA->Attribute, 1);
-			Late_set((MODEL_WORK *)&pPartner->Attribute, 1);
-			pSwap2 = pPartA->pTmd;
-			pPartA->pTmd = pPartner->pTmd;
-			pSwap = pPartner->pTmd2;
-			pPartner->pTmd = pSwap2;
-			pSwap2 = pPartA->pTmd2;
-			pPartA->pTmd2 = pSwap;
-			pSwap = pPartner->pPacket;
-			pPartner->pTmd2 = pSwap2;
-			pSwap2 = pPartA->pPacket;
-			pPartA->pPacket = pSwap;
-			pSwap = pPartner->pPacket2;
-			pPartner->pPacket = pSwap2;
-			pSwap2 = pPartA->pPacket2;
-			pPartA->pPacket2 = pSwap;
-			pPartner->pPacket2 = pSwap2;
-			pPartner->pSuper = pPartA->pSuper;
-			pPartner->pOya_parts = pPartA->pOya_parts;
-			memcpy(pPartner->M, pPartA->M, sizeof(pPartA->M));
-			pPartner->Pos_x = pPartA->Pos_x;
-			pPartner->Pos_y = pPartA->Pos_y;
-			pPartner->Pos_z = pPartA->Pos_z;
-			attr = pPartA->Attribute;
-			pPartA->Timer0 = 0;
-			pPartA->Poly_rgb = 0;
-			pPartA->Attribute = attr | 2;
-		} while (idx != 0);
-	} else {
-		do {
-			idx--;
-			pRow = Em4a_zobiparts_tbl[idx];
-			pPartner = &pEm->pSin_parts_ptr[pRow[1]];
-			pPartA = &pEm->pSin_parts_ptr[pRow[0]];
+			pPartA = &pEm->pSin_parts_ptr[Em4a_zobiparts_tbl[idx - 1][0]];
+			pPartner = &pEm->pSin_parts_ptr[Em4a_zobiparts_tbl[idx - 1][1]];
+
 			pPartA->pTmd = pPartner->pTmd;
 			pPartA->pTmd2 = pPartner->pTmd2;
 			pPartA->pPacket = pPartner->pPacket;
 			pPartA->pPacket2 = pPartner->pPacket2;
+
 			pPartner->Be_flg = 0;
-		} while (idx != 0);
-		pEm->Type &= 0xfcff;
+
+		} while (--idx != 0);
+
+		pEm->Type &= 0xFCFF;
+
+		return;
 	}
 
+	do {
+
+		pPartA = &pEm->pSin_parts_ptr[Em4a_zobiparts_tbl[idx - 1][0]];
+		pPartner = &pEm->pSin_parts_ptr[Em4a_zobiparts_tbl[idx - 1][1]];
+
+		Late_set((MODEL_WORK *)&pPartA->Attribute, 1);
+		Late_set((MODEL_WORK *)&pPartner->Attribute, 1);
+
+		pSwap = pPartA->pTmd;
+		pPartA->pTmd = pPartner->pTmd;
+		pPartner->pTmd = pSwap;
+		pSwap = pPartA->pTmd2;
+		pPartA->pTmd2 = pPartner->pTmd2;
+		pPartner->pTmd2 = pSwap;
+		pSwap = pPartA->pPacket;
+		pPartA->pPacket = pPartner->pPacket;
+		pPartner->pPacket = pSwap;
+		pSwap = pPartA->pPacket2;
+		pPartA->pPacket2 = pPartner->pPacket2;
+		pPartner->pPacket2 = pSwap;
+
+		pPartner->pSuper = pPartA->pSuper;
+		pPartner->pOya_parts = pPartA->pOya_parts;
+		*(MATRIX *)pPartner->M = *(MATRIX *)pPartA->M;
+		pPartA->Timer0 = 0;
+
+		pPartA->Attribute |= 2;
+		pPartA->Poly_rgb = 0;
+
+	} while (--idx != 0);
 }
 
 /* DS 0x8005e1c0 (Spl_in4b) */
+/* STRICT */
 static VOID Spl_in4b(register ENEMY_WORK *pEm)
 {
 	pEm->pSin_parts_ptr->Pos_y = 0;
@@ -800,11 +837,14 @@ static VOID Spl_in4b(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005e1f8 (Spl_in50) */
+/* STRICT */
 static VOID Spl_in50(register ENEMY_WORK *pEm)
 {
 }
 
-/* DS 0x8005e200 (Spl_in_jelly_hair): marks the body part as jelly-hair and hooks Pl_jh_move / Aida_after */
+/* Marks the body part as jelly-hair and hooks Pl_jh_move / Aida_after */
+/* DS 0x8005e200 (Spl_in_jelly_hair) */
+/* STRICT */
 static VOID Spl_in_jelly_hair(register ENEMY_WORK *pEm)
 {
 	pEm->pSin_parts_ptr->Be_flg |= 0x4000;
@@ -822,6 +862,7 @@ static VOID Spl_in_jelly_hair(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005e2a0 (Spl_in51) */
+/* STRICT */
 static VOID Spl_in51(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -862,34 +903,40 @@ static VOID Spl_in51(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005e358 (Spl_in00) */
+/* STRICT */
 static VOID Spl_in00(register ENEMY_WORK *pEm)
 {
 }
 
 /* DS 0x8005e360 (Spl_Damage) */
+/* STRICT */
 static VOID Spl_Damage(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	((CODE_PTR)(Spl_dm[pEm->Routine_1]))(pEm, Kan, Seq);
 }
 
 /* DS 0x8005e39c (Spl_Die) */
+/* STRICT */
 static VOID Spl_Die(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	((CODE_PTR)(Spl_die[pEm->Routine_1]))(pEm, Kan, Seq);
 }
 
 /* DS 0x8005e3d8 (Spl_Dead) */
+/* STRICT */
 static VOID Spl_Dead(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 	((CODE_PTR)(Spl_dead[pEm->Routine_1]))(pEm, Kan, Seq);
 }
 
 /* DS 0x8005e414 (Spl_dead00) */
+/* STRICT */
 static VOID Spl_dead00(register ENEMY_WORK *pEm, register ULONG Kan, register ULONG Seq)
 {
 }
 
 /* DS 0x8005e41c (Spl_set) */
+/* STRICT */
 VOID Spl_set(VOID)
 {
 	G.Em_move_tbl[0x30] = Spl;
@@ -924,6 +971,7 @@ VOID Spl_set(VOID)
 
 
 /* DS 0x8005e50c (Spl_chenge00) */
+/* STRICT */
 static VOID Spl_chenge00(ENEMY_WORK *pEm)
 {
 	PARTS_W *pPart;
@@ -1063,35 +1111,32 @@ static VOID Spl_chenge03(ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005eaac (Spl_kizu00) */
-static VOID Spl_kizu00(register ENEMY_WORK *pEm)
+static VOID Spl_kizu00(ENEMY_WORK *pEm)
 {
-	ULONG (*pOt)[16];
-	DR_MOVE *pPrim;
-	UINT tpage;
-	INT y;
-	RECT rect;
-
-	if ((pEm->Type & 0x100) != 0) {
-		tpage = (UINT)pEm->Tpage;
-		pEm->Type &= 0xfeff;
-		y = 0;
-		if (tpage > 0xf) {
-			tpage -= 0x10;
-			y = 0x100;
+	DR_MOVE *Prim;
+	RECT Rect;
+	ULONG Tpage;
+	ULONG Off_v;
+	Prim = &EM40_Prim;
+	if (pEm->Type & 0x100) {
+		pEm->Type &= ~0x100;
+		Tpage = pEm->Tpage;
+		Off_v = 0;
+		if (Tpage >= 0x10) {
+			Tpage -= 0x10;
+			Off_v = 0x100;
 		}
-		rect.x = (SHORT)(tpage * 0x40) + 0x80;
-		rect.w = 0x40;
-		rect.y = (SHORT)y;
-		rect.h = 0x100;
-		pPrim = (DR_MOVE *)&EM40_Prim;
-		SetDrawMove(pPrim, &rect, tpage * 0x40 + 0x40, y);
-		pOt = G.Ot2 + G.Cbuf_id;
-		EM40_Prim.tag = (EM40_Prim.tag & 0xff000000) | ((*pOt)[0] & 0xffffff);
-		(*pOt)[0] = ((*pOt)[0] & 0xff000000) | ((ULONG)pPrim & 0xffffff);
+		Rect.x = (Tpage << 6) + 0x80;
+		Rect.y = Off_v;
+		Rect.w = 0x40;
+		Rect.h = 0x100;
+		SetDrawMove(Prim, &Rect, (Tpage << 6) + 0x40, Off_v);
+		addPrim(G.Ot2[G.Cbuf_id], Prim);
 	}
 }
 
 /* DS 0x8005eb80 (Spl_chenge02) */
+/* STRICT */
 static VOID Spl_chenge02(register ENEMY_WORK *pEm)
 {
 	if ((pEm->Type & 0x100) != 0) {
@@ -1110,6 +1155,7 @@ static VOID Spl_chenge02(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005ecfc (Spl_chenge04) */
+/* STRICT */
 static VOID Spl_chenge04(register ENEMY_WORK *pEm)
 {
 	PARTS_W *pParts;
@@ -1175,6 +1221,7 @@ static VOID Spl_chenge04(register ENEMY_WORK *pEm)
 /* ROM poly lists for Spl_chenge05..07 (Texture_Move_GT3/GT4 pPoly_no: byte 0 = count, then count poly ids) */
 
 /* DS 0x8005f044 (Spl_chenge05) */
+/* STRICT */
 static VOID Spl_chenge05(register ENEMY_WORK *pEm)
 {
 	ULONG *pMw;
@@ -1220,9 +1267,11 @@ static VOID Spl_chenge05(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005f354 (Spl_chenge06) */
+/* STRICT */
 static VOID Spl_chenge06(register ENEMY_WORK *pEm)
 {
-	ULONG *pMw;
+	ULONG *pMwBody;
+	ULONG *pMwKao;
 	/* DS 0x800117c8 (32 bytes) */
 	UCHAR body3[] = {
 		0x1f, 0x00, 0x04, 0x08, 0x09, 0x0d, 0x0f, 0x10, 0x15, 0x17, 0x19, 0x1a, 0x1b, 0x24, 0x28, 0x2d,
@@ -1249,17 +1298,21 @@ static VOID Spl_chenge06(register ENEMY_WORK *pEm)
 		pEm->Type &= 0xfeff;
 		Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[0xc].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
 		Texture_Move((MODEL_WORK *)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2);
-		pMw = &pEm->pSin_parts_ptr->Attribute;
-		Texture_Move_GT3((MODEL_WORK *)pMw, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2, body3);
-		Texture_Move_GT4((MODEL_WORK *)pMw, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2, body4);
-		pMw = &pEm->pSin_parts_ptr[8].Attribute;
-		Texture_Move_GT3((MODEL_WORK *)pMw, pEm->Tpage + 2, 0xac0046, pEm->Clut + 0x1e2, kao3);
-		Texture_Move_GT4((MODEL_WORK *)pMw, pEm->Tpage + 2, 0xac0046, pEm->Clut + 0x1e2, kao4);
-		Texture_Move_GT4((MODEL_WORK *)pMw, pEm->Tpage + 2, 0xffda0004, pEm->Clut + 0x1e2, atama4);
+		/* DS adds 4 (Attribute) in place to each loaded pointer, with a separate pointer per entry */
+		pMwBody = (ULONG *)pEm->pSin_parts_ptr;
+		pMwBody++;
+		Texture_Move_GT3((MODEL_WORK *)pMwBody, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2, body3);
+		Texture_Move_GT4((MODEL_WORK *)pMwBody, pEm->Tpage + 2, 0, pEm->Clut + 0x1e2, body4);
+		pMwKao = (ULONG *)&pEm->pSin_parts_ptr[8];
+		pMwKao++;
+		Texture_Move_GT3((MODEL_WORK *)pMwKao, pEm->Tpage + 2, 0xac0046, pEm->Clut + 0x1e2, kao3);
+		Texture_Move_GT4((MODEL_WORK *)pMwKao, pEm->Tpage + 2, 0xac0046, pEm->Clut + 0x1e2, kao4);
+		Texture_Move_GT4((MODEL_WORK *)pMwKao, pEm->Tpage + 2, 0xffda0004, pEm->Clut + 0x1e2, atama4);
 	}
 }
 
 /* DS 0x8005f634 (Spl_chenge07) */
+/* STRICT */
 static VOID Spl_chenge07(register ENEMY_WORK *pEm)
 {
 	ULONG *pMw;
@@ -1341,6 +1394,7 @@ static VOID Spl_chenge07(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005fbb4 (Spl_chenge08) */
+/* STRICT */
 static VOID Spl_chenge08(register ENEMY_WORK *pEm)
 {
 	ULONG *pMw;
@@ -1378,6 +1432,7 @@ static VOID Spl_chenge08(register ENEMY_WORK *pEm)
 }
 
 /* DS 0x8005fe6c (Spl_chenge09) */
+/* STRICT */
 static VOID Spl_chenge09(register ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;
@@ -1458,5 +1513,7 @@ static VOID Spl_chenge10(register ENEMY_WORK *pEm)
 }
 
 
-/* DS 0x800c3bb8 (EM40_Prim) */
-DR_MOVE EM40_Prim;
+/* DS 0x8006036c (Spl_chenge_null): empty function, retail keeps it after Spl_chenge10 (named Spl_chenge03 in the retail source) */
+static VOID Spl_chenge_null(ENEMY_WORK *pEm)
+{
+}

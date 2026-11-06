@@ -26,7 +26,7 @@ extern UCHAR Itp_check_sum[];
 extern SHORT yy;
 /* DS 0x800D6C20: second end-of-list primitive table */
 /* DS 0x800CBC28: frame counter for the item/cursor animation */
-extern UCHAR St_anim_cnt;		/* animation counter, DS 0x800CBC28 */
+extern UCHAR timer;		/* animation counter, DS 0x800CBC28 */
 /* DS 0x801A0000 / 0x801A8220: overlay CD/TIM load buffers */
 #define St_load_buf		((UCHAR *)0x801a0000)
 #define St_load_buf2		((UCHAR *)0x801a8220)

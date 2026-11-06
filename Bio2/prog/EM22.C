@@ -1,3 +1,13 @@
+/*
+ * EM22.C - Enemy 22 overlay: licker
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM22.C
+ *
+ * DS lines: "DS EM2200.BIN +OFFSET VA00, EM2201.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2200.BIN loaded at 0x8010D000 and EM2201.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em22.c - reconstruction of D:\Bio2\prog\EM22.C (enemy 22: licker).
  * Linked into two overlays from the same source: 0x08 (EM22 at 0x8010024c) and
  * 0x26 (at 0x8010d24c); only the enemy-number-specific entry names differ
@@ -56,6 +66,7 @@ static unsigned char Normal_type_set[4] = { 0, 7, 11, 23 };	/* retail: entry 3 (
 static unsigned char Scenario_type_set[4] = { 16, 17, 18, 22 };
 static WEP_BLOOD Wep_blood_tbl[20];
 
+/* DS EM2200.BIN +0x162c 0x8010e62c, EM2201.BIN 0x8010162c (Em22_Wall_escape) */
 static unsigned long Em22_Wall_escape(ENEMY_WORK *pEm, short Spd, unsigned long Flg)
 {
 	SVECTOR Ck_pos = { 1800, 0, 0, 0 };
@@ -92,6 +103,8 @@ static unsigned long Em22_Wall_escape(ENEMY_WORK *pEm, short Spd, unsigned long 
 /* retail-only (retail 0x80101790 / 0x8010E790, 12 words; no Beta twin, name unknown):
  * sets bit 0x8000 in Be_flg of all 22 parts. Called once from Em22_Die when the death
  * sequence starts. */
+/* DS EM2200.BIN +0x1790 0x8010e790, EM2201.BIN 0x80101790 (func_80101790) */
+/* STRICT */
 static void func_80101790(ENEMY_WORK *pEm)
 {
 	register unsigned long i = 0;
@@ -100,7 +113,11 @@ static void func_80101790(ENEMY_WORK *pEm)
 	for (; i < 22; i++, pParts++)
 		pParts->Be_flg |= 0x8000;
 }
+/* DS EM2200.BIN +0x17c0 0x8010e7c0, EM2201.BIN 0x801017c0 (Em22_no_br) */
+/* STRICT */
 static void Em22_no_br(ENEMY_WORK *pEm) {}
+/* DS EM2200.BIN +0x17c8 0x8010e7c8, EM2201.BIN 0x801017c8 (Em22_mv00) */
+/* STRICT */
 static void Em22_mv00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -153,6 +170,8 @@ static void Em22_mv00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			Add_speedXYZsuper(pEm, 0, 0);
 		}
 }
+/* DS EM2200.BIN +0x19a4 0x8010e9a4, EM2201.BIN 0x801019a4 (Em22_mv02) */
+/* STRICT */
 static void Em22_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -182,6 +201,8 @@ static void Em22_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x1b28 0x8010eb28, EM2201.BIN 0x80101b28 (Em22_mv03) */
+/* STRICT */
 static void Em22_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -203,6 +224,8 @@ static void Em22_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2200.BIN +0x1c08 0x8010ec08, EM2201.BIN 0x80101c08 (Em22_mv04) */
+/* STRICT */
 static void Em22_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -217,6 +240,8 @@ static void Em22_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x1c90 0x8010ec90, EM2201.BIN 0x80101c90 (Em22_mv05) */
+/* STRICT */
 static void Em22_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Add_dir_y;
@@ -286,6 +311,8 @@ static void Em22_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x1efc 0x8010eefc, EM2201.BIN 0x80101efc (Em22_mv06) */
+/* STRICT */
 static void Em22_mv06(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -333,6 +360,7 @@ static void Em22_mv06(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x20bc 0x8010f0bc, EM2201.BIN 0x801020bc (Em22_mv08) */
 static void Em22_mv08(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	short Hit;
@@ -402,6 +430,7 @@ static void Em22_mv08(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2200.BIN +0x23f8 0x8010f3f8, EM2201.BIN 0x801023f8 (Em22_mv09) */
 static void Em22_mv09(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	short Hit;
@@ -463,6 +492,8 @@ static void Em22_mv09(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x2690 0x8010f690, EM2201.BIN 0x80102690 (Em22_mv0c) */
+/* STRICT */
 static void Em22_mv0c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -517,6 +548,8 @@ static void Em22_mv0c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x2870 0x8010f870, EM2201.BIN 0x80102870 (Em22_mv0e) */
+/* STRICT */
 static void Em22_mv0e(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -546,6 +579,8 @@ static void Em22_mv0e(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2200.BIN +0x2970 0x8010f970, EM2201.BIN 0x80102970 (Em22_mv13) */
+/* STRICT */
 static void Em22_mv13(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -570,6 +605,8 @@ static void Em22_mv13(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x2a80 0x8010fa80, EM2201.BIN 0x80102a80 (Em22_mv14) */
+/* STRICT */
 static void Em22_mv14(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -620,6 +657,7 @@ static void Em22_mv14(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 /* retail-only (retail 0x80102C40 / 0x8010FC40, 156 words; no Beta twin, name unknown):
  * Em22_mv[23] (Routine_1 0x17), a scenario drop like Em22_mv10: wait on Sce_free0, drop,
  * re-orient against the floor, land. */
+/* DS EM2200.BIN +0x2c40 0x8010fc40, EM2201.BIN 0x80102c40 (func_80102C40) */
 static void func_80102C40(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -678,6 +716,7 @@ static void func_80102C40(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 	pEm->Timer0++;
 }
+/* DS EM2200.BIN +0x2eb0 0x8010feb0 (Em222), EM2201.BIN 0x80102eb0 (Em122) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 
@@ -757,6 +796,7 @@ void EM_MAIN(ENEMY_WORK *pEm)
 
 	Oba_set_ofs(pEm, &Vec);
 }
+/* DS EM2200.BIN +0x31ac 0x801101ac, EM2201.BIN 0x801031ac (Em22_Init) */
 static void Em22_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	PARTS_W *pP;
@@ -898,10 +938,13 @@ static void Em22_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	pEm->pTbefore_func = Shadow_move;
 }
+/* DS EM2200.BIN +0x3650 0x80110650, EM2201.BIN 0x80103650 (Em22_Move) */
+/* STRICT */
 static void Em22_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em22_mv[ pEm->Routine_1 ](pEm, Kan, Seq);	}
+/* DS EM2200.BIN +0x368c 0x8011068c, EM2201.BIN 0x8010368c (Em22_mv01) */
 static void Em22_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Ck_pos = { 2200, 0, 0, 0 };
@@ -1012,6 +1055,8 @@ static void Em22_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x3a6c 0x80110a6c, EM2201.BIN 0x80103a6c (Em22_mv07) */
+/* STRICT */
 static void Em22_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	static SVECTOR Ck_pos = { 2200, 0, 0, 0 };
@@ -1116,6 +1161,7 @@ static void Em22_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2200.BIN +0x3db4 0x80110db4, EM2201.BIN 0x80103db4 (Em22_mv0a) */
 static void Em22_mv0a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	/* retail: rewritten leap attack (Beta 2: tongue lunge with player grab) */
 	register long Dir;
@@ -1216,6 +1262,7 @@ static void Em22_mv0a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
  * Dm_eff_func installed by Em22_mv0a's hit: on even steps 0,2,4,6 rotates one of four
  * effect offsets by the player's Timer0 direction and spawns effect 0x2400 on the player
  * (Set_esp_s); clears itself after 7 steps. */
+/* DS EM2200.BIN +0x4204 0x80111204, EM2201.BIN 0x80104204 (func_80104204) */
 static void func_80104204(ENEMY_WORK *pEm)
 {
 	SVECTOR Pos[4] = { { 350, -400, 400, 0 }, { 350, -300, 250, 0 }, { 350, -200, 100, 0 }, { 350, -100, -50, 0 } };
@@ -1226,6 +1273,7 @@ static void func_80104204(ENEMY_WORK *pEm)
 	}
 	if (++EF->Dm_eff_rtn == 7) EF->Dm_eff_func = 0;
 }
+/* DS EM2200.BIN +0x4348 0x80111348, EM2201.BIN 0x80104348 (Em22_mv0b) */
 static void Em22_mv0b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1286,6 +1334,8 @@ static void Em22_mv0b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 	pEm->Timer0++;
 }
+/* DS EM2200.BIN +0x45a8 0x801115a8, EM2201.BIN 0x801045a8 (Em22_mv0d) */
+/* STRICT */
 static void Em22_mv0d(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register long Tmp;
@@ -1366,6 +1416,8 @@ static void Em22_mv0d(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			Add_speedXYZsuper(pEm, 0, 0);
 	}
 }
+/* DS EM2200.BIN +0x4900 0x80111900, EM2201.BIN 0x80104900 (Em22_mv0f) */
+/* STRICT */
 static void Em22_mv0f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Dir;
@@ -1533,6 +1585,7 @@ exit:
 
 	EF->Attribute &= ~1;
 }
+/* DS EM2200.BIN +0x4e0c 0x80111e0c, EM2201.BIN 0x80104e0c (Em22_mv10) */
 static void Em22_mv10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1592,6 +1645,8 @@ static void Em22_mv10(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x506c 0x8011206c, EM2201.BIN 0x8010506c (Em22_mv11) */
+/* STRICT */
 static void Em22_mv11(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1636,6 +1691,8 @@ static void Em22_mv11(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x520c 0x8011220c, EM2201.BIN 0x8010520c (Em22_mv12) */
+/* STRICT */
 static void Em22_mv12(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1659,6 +1716,8 @@ static void Em22_mv12(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x52c0 0x801122c0, EM2201.BIN 0x801052c0 (Em22_mv15) */
+/* STRICT */
 static void Em22_mv15(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1680,6 +1739,8 @@ static void Em22_mv15(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x5388 0x80112388, EM2201.BIN 0x80105388 (Em22_mv16) */
+/* STRICT */
 static void Em22_mv16(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -1705,6 +1766,7 @@ static void Em22_mv16(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x5468 0x80112468, EM2201.BIN 0x80105468 (Em22_Damage) */
 static void Em22_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -1723,6 +1785,8 @@ static void Em22_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 	Em22_dm[ pEm->Damage_no ](pEm, Kan, Seq);	}
+/* DS EM2200.BIN +0x5544 0x80112544, EM2201.BIN 0x80105544 (Em22_damage_ck) */
+/* STRICT */
 static void Em22_damage_ck(ENEMY_WORK *pEm)
 {
 	register unsigned long Dir;
@@ -1791,6 +1855,8 @@ static void Em22_damage_ck(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2200.BIN +0x56c4 0x801126c4, EM2201.BIN 0x801056c4 (Em22_damage_after_ck) */
+/* STRICT */
 static void Em22_damage_after_ck(ENEMY_WORK *pEm)
 {
 	if (pEm->L_pl < 2500) {
@@ -1810,6 +1876,8 @@ static void Em22_damage_after_ck(ENEMY_WORK *pEm)
 			*(unsigned long *)&pEm->Routine_0 = 0xC01;
 	}
 }
+/* DS EM2200.BIN +0x576c 0x8011276c, EM2201.BIN 0x8010576c (Em22_dm_no) */
+/* STRICT */
 static void Em22_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (pEm->Life >= 0) {
@@ -1825,6 +1893,8 @@ static void Em22_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		*(unsigned long *)&pEm->Routine_0 = 3;
 
 }
+/* DS EM2200.BIN +0x5844 0x80112844, EM2201.BIN 0x80105844 (Em22_dm_s) */
+/* STRICT */
 static void Em22_dm_s(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR L_spd;
@@ -1885,6 +1955,8 @@ static void Em22_dm_s(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 
 	}	}
+/* DS EM2200.BIN +0x5aa0 0x80112aa0, EM2201.BIN 0x80105aa0 (Em22_dm_fall) */
+/* STRICT */
 static void Em22_dm_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR L_spd;
@@ -1980,6 +2052,8 @@ static void Em22_dm_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		pEm->Pos_y = 0;
 
 }
+/* DS EM2200.BIN +0x5d9c 0x80112d9c, EM2201.BIN 0x80105d9c (Em22_dm_lf) */
+/* STRICT */
 static void Em22_dm_lf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	VECTOR TmpV1, TmpV2;
@@ -2037,6 +2111,8 @@ static void Em22_dm_lf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		Add_speedXZ(pEm, 0);
 	}
 }
+/* DS EM2200.BIN +0x6000 0x80113000, EM2201.BIN 0x80106000 (Em22_dm_lb) */
+/* STRICT */
 static void Em22_dm_lb(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_3) {
@@ -2084,6 +2160,8 @@ static void Em22_dm_lb(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2200.BIN +0x620c 0x8011320c, EM2201.BIN 0x8010620c (Em22_dm_fall_v) */
+/* STRICT */
 static void Em22_dm_fall_v(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR L_spd;
@@ -2182,6 +2260,8 @@ static void Em22_dm_fall_v(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 		pEm->Pos_y = pEm->Ground;	/* retail: was 0 */
 
 }
+/* DS EM2200.BIN +0x6508 0x80113508, EM2201.BIN 0x80106508 (Em22_dm_flame) */
+/* STRICT */
 static void Em22_dm_flame(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR L_spd;
@@ -2246,6 +2326,8 @@ static void Em22_dm_flame(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
  * Em22_dm[7], chosen by Em22_damage_ck when Attribute bit 0x200 (set during Em22_mv0a's
  * leap) is up: the licker drops from the leap height to the saved ground height
  * EF->Retail_2c, then gets up (cf. Em22_dm_fall). */
+/* DS EM2200.BIN +0x6764 0x80113764, EM2201.BIN 0x80106764 (func_80106764) */
+/* STRICT */
 static void func_80106764(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR L_spd;	/* unused, as in Em22_dm_fall / Em22_dm_fall_v: retail reserves its frame slot */
@@ -2300,6 +2382,7 @@ static void func_80106764(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}else
 		pEm->Pos_y = EF->Retail_2c;
 }
+/* DS EM2200.BIN +0x69bc 0x801139bc, EM2201.BIN 0x801069bc (Em22_die_ck) */
 static void Em22_die_ck(ENEMY_WORK *pEm)
 {
 
@@ -2322,6 +2405,7 @@ static void Em22_die_ck(ENEMY_WORK *pEm)
 		else
 			pEm->Damage_no = 0;
 	}	}
+/* DS EM2200.BIN +0x6a78 0x80113a78, EM2201.BIN 0x80106a78 (Em22_Die) */
 static void Em22_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (pEm->Routine_1 != 0xFF) {
@@ -2335,6 +2419,8 @@ static void Em22_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	Em22_die[ pEm->Damage_no ](pEm, Kan, Seq);
 }
+/* DS EM2200.BIN +0x6b18 0x80113b18, EM2201.BIN 0x80106b18 (Em22_die_f) */
+/* STRICT */
 static void Em22_die_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2358,6 +2444,8 @@ static void Em22_die_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	case 4: case 5:	break;
 	}
 }
+/* DS EM2200.BIN +0x6c24 0x80113c24, EM2201.BIN 0x80106c24 (Em22_die_b) */
+/* STRICT */
 static void Em22_die_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2376,6 +2464,8 @@ static void Em22_die_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x6d10 0x80113d10, EM2201.BIN 0x80106d10 (Em22_die_wall) */
+/* STRICT */
 static void Em22_die_wall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2394,6 +2484,8 @@ static void Em22_die_wall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2200.BIN +0x6dc0 0x80113dc0, EM2201.BIN 0x80106dc0 (Em22_die_climb) */
+/* STRICT */
 static void Em22_die_climb(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2417,6 +2509,8 @@ static void Em22_die_climb(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq
 
 	}
 }
+/* DS EM2200.BIN +0x6ec8 0x80113ec8, EM2201.BIN 0x80106ec8 (Em22_die_wall_v) */
+/* STRICT */
 static void Em22_die_wall_v(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2435,12 +2529,18 @@ static void Em22_die_wall_v(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Se
 
 	}
 }
+/* DS EM2200.BIN +0x6f78 0x80113f78, EM2201.BIN 0x80106f78 (Em22_Scenario) */
+/* STRICT */
 static void Em22_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
+/* DS EM2200.BIN +0x6f80 0x80113f80, EM2201.BIN 0x80106f80 (Em22_Dead) */
+/* STRICT */
 static void Em22_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
+/* DS EM2200.BIN +0x6f88 0x80113f88 (Em222_Pldm), EM2201.BIN 0x80106f88 (Em122_Pldm) */
+/* STRICT */
 void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em22_pldm_tbl[ pEm->Routine_1 ](pEm, Kan, Seq);	}
@@ -2450,6 +2550,8 @@ void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 /* retail-only (retail 0x80106FC4 / 0x80113FC4, 44 words; no Beta twin, name unknown):
  * Em22_die[5] (Damage_no 5 from Em22_die_ck, Attribute bit 0x200): Em22_die_wall with the
  * leap-fall damage func_80106764 in place of Em22_dm_fall. */
+/* DS EM2200.BIN +0x6fc4 0x80113fc4, EM2201.BIN 0x80106fc4 (func_80106FC4) */
+/* STRICT */
 static void func_80106FC4(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -2497,6 +2599,7 @@ static void (*Em22_dm[8])() = { Em22_dm_no, Em22_dm_s, Em22_dm_fall, Em22_dm_lf,
 static void (*Em22_die[6])() = { Em22_die_f, Em22_die_b, Em22_die_wall, Em22_die_climb, Em22_die_wall_v, func_80106FC4 };	/* retail: [5] added (0x80107684) */
 static void (*Em22_pldm_tbl[])() = { };	/* retail: empty (Em22_Pl00 removed) */
 /* retail 0x80107074 / 0x80114074, 55 words: Beta 2 EM2B_SUB.C Set_esp_w (twin: EM23.C Set_esp_w) */
+/* DS EM2200.BIN +0x7074 0x80114074, EM2201.BIN 0x80107074 (Set_esp_w) */
 static void Set_esp_w(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Cdir_y, unsigned long Parts_no, SVECTOR *pSvec)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -2509,6 +2612,8 @@ static void Set_esp_w(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, uns
 	Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &GsIDMATRIX, &Svec);
 }
 /* retail 0x80107150 / 0x80114150, 24 words: Beta 2 EM2B_SUB.C Set_esp_s */
+/* DS EM2200.BIN +0x7150 0x80114150, EM2201.BIN 0x80107150 (Set_esp_s) */
+/* STRICT */
 static void Set_esp_s(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Cdir_y, unsigned long Parts_no, SVECTOR *pSvec)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -2518,6 +2623,7 @@ static void Set_esp_s(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, uns
 /* retail 0x801071B0 / 0x801141B0, 27 words: the player's direction relative to the enemy's
  * facing, -0x7FF..0x800; the same code as Beta 2 EM2B_SUB.C Get_dir_pl (name from there).
  * Follows Set_esp_w / Set_esp_s at the end of the retail overlay text; called from Em22_mv0a. */
+/* DS EM2200.BIN +0x71b0 0x801141b0, EM2201.BIN 0x801071b0 (Get_dir_pl) */
 static long Get_dir_pl(ENEMY_WORK *pEm)
 {
 	short Dir;

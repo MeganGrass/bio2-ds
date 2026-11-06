@@ -1,8 +1,12 @@
+/*
+ * SLD.H - SLD decompressor (Desld) state and prototypes
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\SLD.H
+ */
+
 #ifndef SLD_H
 #define SLD_H
-// D:\Bio2\prog\SLD.H
 #include "TYPES.H"
-
 
 /*
  * SLD decompressor. Unpacks compressed TIM data into

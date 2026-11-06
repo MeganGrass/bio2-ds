@@ -38,14 +38,9 @@
 #include "flag.h"
 #include "DIVCHK.H"
 
-/* DS 0x801fb700 (Door_snd_head) */
-DOOR_SND_HEAD *Door_snd_head = (DOOR_SND_HEAD *)0x801fb700;
-
-/* DS 0x801bd000 (Door_mem) */
-DOOR *Door_mem = (DOOR *)0x801bd000;
-
-/* DS 0x801a1000 (Door_data): door file header and load block, see DOOR.H */
-DOOR_DATA_BUF *Door_data = (DOOR_DATA_BUF *)0x801a1000;
+/* The door buffers Door_data (DS 0x801a1000), Door_mem (DS 0x801bd000) and Door_snd_head (DS 0x801fb700) have no
+ * pointer variable in DS .data: every user forms the address as a lui/ori constant (DOOR_DATA_ADDR and DOOR_MEM_ADDR
+ * in DOOR.H, 0x801fb700 in Door_snd_trans). */
 
 /* DS 0x8009a42c */
 UCHAR door_msg[0x3c] = {
@@ -91,8 +86,11 @@ USHORT Dtex_file[56] = {
 	DOOR34_DO2, DOOR35_DO2, DOOR36_DO2, DOOR00_DO2,
 };
 
-/* DS 0x800c3a80 */
-DOOR *pDoor[2];
+/* DS 0x800c3a80 and 0x800c3a84: DOOR's .bss block, the first one in DS .bss (object statics come before the commons),
+ * so both are file statics; only DOOR.C uses them. */
+static DOOR *pDoor;
+static ULONG Door_init_flg;
+static void Door_Trans(void);
 
 /* DS 0x8001082c (Door_camera) */
 const RCUT Door_camera = {
@@ -175,16 +173,16 @@ DOOR_PROC pDoor_proc_tbl[4] = {
 /* Iterates the door process table and calls each registered handler.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x80013bc4 (Door_main) */
+/* STRICT */
 void Door_main(void)
 {
-	void (**pProc_cur)(void);
+	register LONG i;
 
-	pProc_cur = (void (**)(void))pDoor_proc_tbl;	/* pDoor_proc_tbl (DS 0x8009a7b4) is the table itself */
-	if (pDoor_proc_tbl[0] != NULL) {
-		do {
-			(*pProc_cur)();
-			pProc_cur++;
-		} while (*pProc_cur != NULL);
+	/* Calls each handler in pDoor_proc_tbl (DS 0x8009a7b4) in order; the NULL entry after the last handler ends the walk. */
+	i = 0;
+	while (pDoor_proc_tbl[i] != NULL) {
+		pDoor_proc_tbl[i]();
+		i++;
 	}
 }
 
@@ -194,103 +192,83 @@ void Door_main(void)
 /* array, maps TMD, configures view and saves door type in DSce_work.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x80013c1c (Door_init) */
+/* STRICT */
 void Door_init(void)
 {
-	ULONG        *Data_adr;
-	DOOR_WORK    *pDwork_slot;
-	LONG          Slot_idx;
-	ULONG         Tmd_tpage;
-	LONG          Task_idx;
-	DOOR_WORK   **ppDwork_slot;
-	ULONG         Tmd_clut;
-	SCE_TASK     *pTask;
+	register LONG   Ctr;
+	register SHORT *a0;
+	DOOR_DATA_BUF  *pDoor_data;
+	ULONG          *pTim_off;
+	ULONG          *pTmd;
+	ULONG          *Data_adr;
+	SCE_TASK       *pTask;
 	/* Camera cut copied from the rodata initialiser (Door_camera, 0x8001082c); Set_view gets its View_p and View_r */
-	RCUT          Cam = Door_camera;
+	RCUT            Camera = Door_camera;
 
-	pDoor[1] = (DOOR *)0x1;
+	Door_init_flg = 1;
 	Door_texture_load();
 
-	/* Initialise pDwork pointer array (slot 9 = last, slots step down by sizeof(DOOR_WORK)) */
-	Slot_idx     = 9;
-	ppDwork_slot = pDwork + 9;
-	pDwork_slot  = DOOR_WORK_SLOT9;
-	pDoor[0] = Door_mem;
-
+	pDoor = DOOR_MEM_ADDR;
 	G.System_flg |= SYS_DOOR_PROCESS;
 
-	do {
-		*ppDwork_slot = pDwork_slot;
-		ppDwork_slot--;
-		Slot_idx--;
-		pDwork_slot--;
-	} while (-1 < Slot_idx);
+	/* The ten DOOR_WORK slots follow the DOOR block, sizeof(DOOR_WORK) bytes each */
+	for (Ctr = 9; Ctr >= 0; Ctr--) {
+		pDwork[Ctr] = (DOOR_WORK *)((UCHAR *)DOOR_MEM_ADDR + sizeof(DOOR) + Ctr * sizeof(DOOR_WORK));
+	}
 
 	/* Zero the 16-bit head of every DOOR_WORK slot up to pDwork[9]->Model_no */
-	pDwork_slot = pDwork[0];
-	if ((UCHAR *)pDwork_slot <= (UCHAR *)&pDwork[9]->Model_no) {
-		do {
-			*(USHORT *)&pDwork_slot->Be_flg = 0;
-			pDwork_slot = (DOOR_WORK *)((USHORT *)&pDwork_slot->Be_flg + 1);
-		} while ((UCHAR *)pDwork_slot <= (UCHAR *)&pDwork[9]->Model_no);
+	for (a0 = (SHORT *)pDwork[0]; (UCHAR *)a0 <= (UCHAR *)&pDwork[9]->Model_no; a0++) {
+		*a0 = 0;
 	}
 
 	/* retail stores Ctpage (low byte) and Cclut (high byte) as one halfword */
 	*(USHORT *)&G.Ctpage = 0x1f15;
 
-	/* Relocate the door data header (file-relative offsets) and set up pre-packet buffer pointers */
-	Data_adr = (ULONG *)((UCHAR *)Door_data + (ULONG)Door_data->hdr.pTim);
-	Door_data->hdr.pTmd = (ULONG *)((UCHAR *)Door_data + (ULONG)Door_data->hdr.pTmd);
-	Door_data->hdr.pTim = Data_adr;
+	/* Relocate the door data header (file-relative offsets) and set up the pre-packet buffer pointer */
+	pTim_off = &DOOR_DATA_ADDR->hdr.pTim;
+	pDoor_data = DOOR_DATA_ADDR;
+	*pTim_off += (ULONG)pDoor_data;
+	pDoor_data->hdr.pTmd += (ULONG)pDoor_data;
+	pDoor->pPrepacket = (ULONG *)*pTim_off;
+	Mapping_tim((ULONG *)*pTim_off);
 
-	pDoor[0]->pPrepacket = Data_adr;
-	Mapping_tim(Data_adr);
-
-	Data_adr = Door_data->hdr.pTmd;
-	pDoor[0]->pTmd_adr = Door_data->hdr.pTmd;
-
-	/* Select clut page based on texture type: Dtex_type 40 uses tpage/clut 0, any other
-		 * texture uses the door tpage 0x15 and clut 0x1f (the same values stored in G.Ctpage/G.Cclut above) */
-	if ((G.pSce_aot_on)->Dtex_type == 40) {
-		Tmd_tpage = 0;
-		Tmd_clut = 0;
+	pDoor->pTmd_adr = pTmd = (ULONG *)pDoor_data->hdr.pTmd;
+	if ((G.pSce_aot_on)->Dtex_type != 40) {
+		Mapping_tmd(1, pTmd, 0x15, 0x1f);
 	} else {
-		Tmd_tpage = 0x15;
-		Tmd_clut = 0x1f;
-	}
-	Mapping_tmd(1, Data_adr, Tmd_tpage, Tmd_clut);
-
-	Task_idx = 10;
-	Data_adr = pDoor[0]->pTmd_adr;
-
-	pDoor[1] = (DOOR *)0x0;
-
-	pDoor[0]->Divp.ndiv        = 3;
-	pDoor[0]->Divp.pih         = 0x140;
-	pDoor[0]->Divp.piv         = 0xf0;
-	pDoor[0]->Ctr2             = 0;
-	pDoor[0]->pTmd_adr         = Data_adr + 3;
-
-	/* Initialise the four scene task slots 10..13 (the loop stops before slot 14) */
-	for (pTask = &Sce.Sce_task[10]; Task_idx < 0xe; Task_idx++, pTask++) {
-		pTask->Task_level   = (UCHAR)Task_idx;
-		pTask->Status       = 0;
-		pTask->Sub_ctr      = 0;
-		pTask->Ifel_ctr[0]  = -1;
-		pTask->Loop_ctr[0]  = -1;
+		Mapping_tmd(1, pTmd, 0, 0);
 	}
 
-	Sce.pCScd = Door_data->hdr.Scd;
+	Data_adr = pDoor->pTmd_adr;
+	Door_init_flg = 0;
+	pDoor->Divp.ndiv = 3;
+	pDoor->Divp.pih  = 0x140;
+	pDoor->Divp.piv  = 0xf0;
+	pDoor->Ctr2      = 0;
+	pDoor->pTmd_adr  = Data_adr + 3;
+
+	/* Initialise the four scene task slots 10..13 */
+	for (Ctr = 10; Ctr < 14; Ctr++) {
+		pTask = &Sce.Sce_task[Ctr];
+		pTask->Task_level = (UCHAR)Ctr;
+		pTask->Status = 0;
+		pTask->Sub_ctr = 0;
+		*(signed char *)&pTask->Ifel_ctr[0] = -1;
+		pTask->Loop_ctr[0] = -1;
+	}
+
+	Sce.pCScd = DOOR_DATA_ADDR->hdr.Scd;
 	Event_init(Sce.Sce_task + 10, 0);
 	SetGeomScreen(0x122);
-	Set_view(Cam.View_p, Cam.View_r);
+	Set_view(Camera.View_p, Camera.View_r);
 	Bg_set_mode(2, 0);
 
-	G.SaveData.DSce_work[1] = 1;
 	G.SaveData.DSce_work[0] = (G.pSce_aot_on)->Door_type & 0xff7f;
+	G.SaveData.DSce_work[1] = 1;
 	G.SaveData.DSce_work[2] = (G.pSce_aot_on)->Door_type & 0x80;
 	G.SaveData.DSce_work[3] = (short)(G.pSce_aot_on)->Dtex_type;
 
-	pDoor[0]->Sound_flg = 0;
+	pDoor->Sound_flg = 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -304,10 +282,8 @@ void Door_move(void)
 	register UINT System_flg;
 
 	/* Wait for any pending system mode transition */
-	System_flg = G.System_flg & SYS_FADE_OUT;
-	while (System_flg != 0) {
+	while ((System_flg = G.System_flg & SYS_FADE_OUT) != 0) {
 		Task_sleep(1);
-		System_flg = G.System_flg & SYS_FADE_OUT;
 	}
 
 	if ((pDwork[0]->Attribute2 & 0x8000) == 0) {
@@ -323,7 +299,7 @@ void Door_move(void)
 
 		/* Print lock message overlays. Ctr2 - 0x29 must fall inside a 0xdb-wide window for the text to show;
 			 * the lock text is picked from DSce_work[3] (Dtex_type) 0x32 or 0x34 */
-		if ((ULONG)(pDoor[0]->Ctr2 - 0x29) < 0xdb) {
+		if ((ULONG)(pDoor->Ctr2 - 0x29) < 0xdb) {
 			if (G.SaveData.DSce_work[3] == 0x32) {
 				Mess_print(0x20, 200, door_msg + door_msg_ptr[0], 0x4000);
 			}
@@ -333,7 +309,7 @@ void Door_move(void)
 			}
 		}
 
-		pDoor[0]->Ctr2++;
+		pDoor->Ctr2++;
 		Task_sleep(1);
 	}
 }
@@ -343,6 +319,7 @@ void Door_move(void)
 /* Drives the door scene script interpreter for slots 10-13.           */
 /* ------------------------------------------------------------------ */
 /* DS 0x80014058 (Door_scheduler_main) */
+/* STRICT */
 void Door_scheduler_main(void)
 {
 	LONG      Ifel_idx;
@@ -351,7 +328,7 @@ void Door_scheduler_main(void)
 	ULONG     Task_idx;
 
 	Sce.Type  = 0x01;
-	Sce.pCScd = Door_data->hdr.Scd;
+	Sce.pCScd = DOOR_DATA_ADDR->hdr.Scd;	/* DS lui/ori 0x801a1008 */
 
 	/* DS reloads the constants 1 and 2 and the lui of Sce per iteration (s0-s3 only); the for/continue form
 	   keeps CCPSX from holding them in saved registers. */
@@ -391,6 +368,7 @@ void Door_scheduler_main(void)
 /* plays door-close sound, signals main loop, clears system flag.      */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001417c (Door_exit) */
+/* STRICT */
 void Door_exit(void)
 {
 	ULONG Fade_stat;
@@ -406,7 +384,7 @@ Door_exit_wait:
 	Fade_set(0x200, 0, 7, 1);
 	Fade_adjust(0, 0x7fff, 0xffffff, (RECT *)0x0);
 
-	if (pDoor[0]->Sound_flg != 0) {
+	if (pDoor->Sound_flg != 0) {
 		Snd_se_stad(0x10000, (VECTOR *)&G.Player.Pos_x);
 	}
 
@@ -423,110 +401,100 @@ Door_exit_wait:
 typedef ULONG DOOR_PACKET_HALF[0x1400];
 
 /* DS 0x80014234 (Door_Trans) */
-void Door_Trans(void)
+/* STRICT */
+static void Door_Trans(void)
 {
-	USHORT      Anim_val;
-	UINT        Anim_col;
-	MATRIX     *pMtx_tmp;
-	POLY_GT3   *pPacket_buf;
-	MATRIX     *pWorkm_mtx;
-	DOOR_WORK  *pCdwork;
-	LONG        Slot_idx;
-	DOOR       *pDoor_tmp;
-	MATRIX      Temp_matrix;	/* DS frame (0x40) reserves this 32-byte light matrix at sp+0x10 (stclmv target) */
+	DOOR *pDoor_tmp;
+	POLY_GT3 *pPacket_buf;
+	register DOOR_WORK *pCdwork;
+	register long Slot_idx;
+	register MATRIX *pMtx_tmp, *pMtx_work, *pWorkm_mtx;
+	MATRIX Temp_matrix; /* DS frame (0x40) reserves this 32-byte light matrix at sp+0x10 (stclmv target) */
 
 	/* Select packet buffer half */
-	pDoor_tmp = pDoor[0];   /* DS loads pDoor once before the branch, then reloads it for Ctr1 */
-	if (G.Cbuf_id == 0) {
+	pDoor_tmp = pDoor;   /* DS loads pDoor once before the branch, then reloads it for Ctr1 */
+	if( G.Cbuf_id == 0 ){
 		pPacket_buf = (POLY_GT3 *)pDoor_tmp->pPrepacket;
-	} else {
+	}else{
 		pPacket_buf = (POLY_GT3 *)((DOOR_PACKET_HALF *)pDoor_tmp->pPrepacket)[1];
 	}
 
 	pDoor_tmp->pPackettop = pPacket_buf;
-	pDoor[0]->Ctr1 = 0;
+	pDoor->Ctr1 = 0;
 
-	Slot_idx      = 0;
-	pCdwork  = pDwork[0];
+	/* DS keeps the slot pointer in s0, the counter in s2 and a strength-reduced pointer at pCdwork + 0x14 in s1 (loop.c combines the nonzero-displacement field accesses, Attribute2, Free, Free2, Poly_rgb, pSuper, pTmd, onto it). */
+	pCdwork = pDwork[0];
+	for( Slot_idx = 0; Slot_idx < 10; Slot_idx++, pCdwork++ ){
 
-	/* DS re-forms the constants (0x44/0x88, D_COLORMATRIX, ...) and the lui of each global inside the
-	   loop and keeps only pCdwork, the Attribute pointer and the counter in s0-s2. A goto loop has no
-	   loop-invariant hoisting in CCPSX, which reproduces that frame (s0-s2). */
-Door_Trans_loop:
-	{
-		if (pCdwork->Be_flg != 0) {
+		if( pCdwork->Be_flg ){
+
 			/* direction vector is the Cdir_x, Cdir_y, Cdir_z block (starts at Cdir_x, 0x74) */
-			RotMatrix((SVECTOR *)&pCdwork->Cdir_x, (MATRIX *)pCdwork->M);
+			RotMatrix( (SVECTOR *)&pCdwork->Cdir_x, pMtx_tmp = (MATRIX *)pCdwork->M );
 
 			/* Set ambient light colour */
-			if ((pCdwork->Attribute2 & 0x1000) != 0) {
-				gte_SetBackColor(0x88, 0x88, 0x88);
-			} else {
-				gte_SetBackColor(0x44, 0x44, 0x44);
+			if( pCdwork->Attribute2 & 0x1000 ){
+				gte_SetBackColor( 0x88, 0x88, 0x88 );
+			}else{
+				gte_SetBackColor( 0x44, 0x44, 0x44 );
 			}
+			gte_SetColorMatrix( &D_COLORMATRIX );
 
-			gte_SetColorMatrix((MATRIX *)&D_COLORMATRIX);
-			gte_SetRotMatrix((MATRIX *)&D_LIGHTMATRIX);
+			gte_SetRotMatrix( &D_LIGHTMATRIX );
 
+			/* DS keeps the address of Workm in one register for the whole iteration (a1). */
 			pWorkm_mtx = &pCdwork->Workm;
-			gte_ldclmv(&pCdwork->Workm);
+			gte_ldclmv( pWorkm_mtx );
 			gte_rtir();
-			pMtx_tmp = &Temp_matrix;		/* light matrix block: retail frame (0x40) reserves this 32-byte MATRIX at sp+0x10 */
-			gte_stclmv(&Temp_matrix);
-
-			gte_ldclmv((MATRIX *)&pCdwork->Workm.m[0][1]);
+			/* light matrix block: retail frame (0x40) reserves this 32-byte MATRIX at sp+0x10 (stclmv target) */
+			pMtx_work = &Temp_matrix;
+			gte_stclmv( pMtx_work );
+			gte_ldclmv( (MATRIX *)&pWorkm_mtx->m[0][1] );
 			gte_rtir();
-			gte_stclmv((MATRIX *)&Temp_matrix.m[0][1]);
-
-			gte_ldclmv((MATRIX *)&pCdwork->Workm.m[0][2]);
+			gte_stclmv( (MATRIX *)&pMtx_work->m[0][1] );
+			gte_ldclmv( (MATRIX *)&pWorkm_mtx->m[0][2] );
 			gte_rtir();
-			gte_stclmv((MATRIX *)&Temp_matrix.m[0][2]);
-
-			gte_SetLightMatrix(&Temp_matrix);
+			gte_stclmv( (MATRIX *)&pMtx_work->m[0][2] );
+			gte_SetLightMatrix( pMtx_work );
 
 			/* Animate door frame counter if animated flag set */
-			if ((pCdwork->Attribute2 & 0x100) != 0) {
-				Anim_val = (SHORT)pCdwork->Free + 8;
-				pCdwork->Free = Anim_val & 0x1ff;
-				if ((Anim_val & 0x100) == 0) {
-					Anim_val &= 0xff;
-				} else {
-					Anim_val = 0x100 - (Anim_val & 0xff);
+			if( pCdwork->Attribute2 & 0x100 ){
+				pCdwork->Free += 8;
+				pCdwork->Free &= 0x1FF;
+				/* triangle wave 0..0x100 over the 0x200-step counter */
+				if( pCdwork->Free & 0x100 ){
+					pCdwork->Free2 = 0x100 - ( pCdwork->Free & 0xFF );
+				}else{
+					pCdwork->Free2 = pCdwork->Free & 0xFF;
 				}
-				pCdwork->Free2 = Anim_val;
-				Anim_col = (UINT)pCdwork->Free2;
-				pCdwork->Poly_rgb = Anim_col << 0x10 | Anim_col << 8 | Anim_col;
+				pCdwork->Poly_rgb = ( pCdwork->Free2 << 16 ) | ( pCdwork->Free2 << 8 ) | pCdwork->Free2;
 			}
 
 			/* Build world-space transform and sort polygons */
 			pMtx_tmp = (MATRIX *)pCdwork->pSuper;
-			gte_SetRotMatrix(pMtx_tmp);
-			gte_ldclmv((MATRIX *)pCdwork->M);
+			gte_SetRotMatrix( pMtx_tmp );
+			pMtx_work = (MATRIX *)pCdwork->M;
+			gte_ldclmv( pMtx_work );
 			gte_rtir();
-			gte_stclmv(&pCdwork->Workm);
-			gte_ldclmv((MATRIX *)&pCdwork->M[0][1]);
+			gte_stclmv( pWorkm_mtx );
+			gte_ldclmv( (MATRIX *)&pMtx_work->m[0][1] );
 			gte_rtir();
-			gte_stclmv((MATRIX *)&pCdwork->Workm.m[0][1]);
-			gte_ldclmv((MATRIX *)&pCdwork->M[0][2]);
+			gte_stclmv( (MATRIX *)&pWorkm_mtx->m[0][1] );
+			gte_ldclmv( (MATRIX *)&pMtx_work->m[0][2] );
 			gte_rtir();
-			gte_stclmv((MATRIX *)&pCdwork->Workm.m[0][2]);
+			gte_stclmv( (MATRIX *)&pWorkm_mtx->m[0][2] );
 
-			gte_SetTransMatrix(pMtx_tmp);
-			gte_ldlv0((VECTOR *)&pCdwork->Pos_x);
+			gte_SetTransMatrix( pMtx_tmp );
+			gte_ldlv0( &pCdwork->Pos_x );
 			gte_rt();
-			gte_stlvl((VECTOR *)pCdwork->Workm.t);
-			gte_SetRotMatrix(&pCdwork->Workm);
-			gte_SetTransMatrix(&pCdwork->Workm);
+			gte_stlvl( pWorkm_mtx->t );
 
-			DoorSort((MODEL_WORK *)&pCdwork->Attribute, pCdwork, (TMD_MEM *)pCdwork->pTmd);
+			gte_SetRotMatrix( pWorkm_mtx );
+			gte_SetTransMatrix( pWorkm_mtx );
+
+			DoorSort( (MODEL_WORK *)&pCdwork->Attribute, pCdwork, (TMD_MEM *)pCdwork->pTmd );
 		}
+	}
 
-		Slot_idx++;
-		pCdwork++;
-	}
-	if (Slot_idx < 10) {
-		goto Door_Trans_loop;
-	}
 }
 
 /* ------------------------------------------------------------------ */
@@ -534,165 +502,150 @@ Door_Trans_loop:
 /* GTE polygon transform, back-face cull, lighting and OT sort for     */
 /* one door model. Handles subdivision (DivideGT3) when flag set.      */
 /* ------------------------------------------------------------------ */
-/* DS 0x8001468c (DoorSort) */
 /* Entry index of the 0x80 near band in G.Ot1: DS 0x7fc byte offset / 4 = 511 (DS 0x8001468c DoorSort). */
 #define DOOR_OT_NEAR_ENTRY	511
+/* DS 0x8001468c (DoorSort) */
+/* STRICT */
 void DoorSort(MODEL_WORK *mw, DOOR_WORK *pDoorwork, TMD_MEM *Tmd)
 {
-	USHORT     Free_new;
-	USHORT     Free_flg;
-	SVECTOR   *s2;
-	ULONG      Poly_left;
-	ULONG     *pNor_top;
-	SHORT     *pZ_scale;
-	UINT      *pPacket_cur;
-	SVECTOR   *s1;
-	SHORT     *pPrim_cur;
-	ULONG     *pOt_base;
-	ULONG     *pVer_top;
-	SVECTOR   *s0;
-	ULONG     *pPrim_iter;         /* prim_top iteration pointer */
-
-	Free_flg      = pDoorwork->Attribute2;
+	register POLY_GT3 *pPoly_cur;
+	register SVECTOR  *pVer_base;
+	register SVECTOR  *pNor_base;
+	register SHORT    *pPrim_iter;         /* prim_top iteration pointer (six halfwords per triangle) */
+	register unsigned long Poly_left;
+	register unsigned long *pOt_entry;
+	register SVECTOR  *s0, *s1, *s2, *s3;
+	register unsigned long Mask;
+	register unsigned long Vz_temp;
+	unsigned long     Ot_work;             /* receives the average Z, then the old OT link entry */
+	long              Nclip_z;
+	unsigned char     poly_code;
+	unsigned long     Tag_word;
 
 	/* Clamp animation counter */
-	if (((Free_flg & 0x400) != 0) && (pDoor[0]->Ctr2 == pDoorwork->Type)) {
-		Free_new = Free_flg | 0x80;
-		if ((Free_flg & 0xc0) == 0xc0) {
-			Free_new = Free_flg & 0xff7f;
+	if (((pDoorwork->Attribute2 & 0x400) != 0) && (pDoor->Ctr2 == pDoorwork->Type)) {
+		if ((pDoorwork->Attribute2 & 0xc0) == 0xc0) {
+			pDoorwork->Attribute2 &= 0xff7f;
+		} else {
+			pDoorwork->Attribute2 |= 0x80;
 		}
-		pDoorwork->Attribute2 = Free_new;
 	}
 
-	pPrim_iter = Tmd->prim_top;
-	Poly_left  = Tmd->n_poly;
-	pVer_top = Tmd->ver_top;
-	pNor_top      = Tmd->nor_top;
-	pPacket_cur      = (UINT *)mw->pPacket + (UINT)G.Cbuf_id * 10;
+	poly_code = pDoorwork->Attribute2 >> 13;
 
-	((CVECTOR *)&mw->pSuper)->cd =
-		(UCHAR)((pDoorwork->Attribute2 >> 0xd) & 2) | 0x34;
-	gte_ldrgb((CVECTOR *)&mw->pSuper);
+	pPoly_cur = (POLY_GT3 *)mw->pPacket + G.Cbuf_id;
+	pVer_base = (SVECTOR *)Tmd->ver_top;
+	pNor_base = (SVECTOR *)Tmd->nor_top;
+	pPrim_iter = (SHORT *)Tmd->prim_top;
+	Poly_left = Tmd->n_poly;
 
-	s0      = (SVECTOR *)(pVer_top + *(SHORT *)((int)pPrim_iter + 2) * 2);
-	s1      = (SVECTOR *)(pVer_top + *(SHORT *)((int)pPrim_iter + 6) * 2);
-	s2      = (SVECTOR *)(pVer_top + *(SHORT *)((int)pPrim_iter + 10) * 2);
+	((CVECTOR *)&mw->Poly_rgb)->cd = (poly_code & 2) | 0x34;
+	gte_ldrgb((CVECTOR *)&mw->Poly_rgb);
 
-	if (Poly_left != 0) {
-		pZ_scale  = &G.SaveData.Sce_work[0];
-		pPrim_cur = (SHORT *)((int)pPrim_iter + 10);
+	Mask = 0xffffff;
+	Tag_word = 0x9000000;
 
-		do {
-			UINT      *pPrim_code;
-			POLY_GT3  *pPoly_gt3;
-			ULONG      Otz_avg;
-			ULONG      Addr_tmp;
-			SHORT     *pPrim_next;
-			SVECTOR   *s_nor;
-			UINT      *pOt_entry;
-			ULONG Ot_tmp;
+	s3 = pVer_base + pPrim_iter[1];
+	s1 = pVer_base + pPrim_iter[3];
+	s2 = pVer_base + pPrim_iter[5];
 
-			/* Optional Z-scale for perspective warp */
-			if ((pDoorwork->Attribute2 & 0x2000) != 0) {
-				s1->vz = (SHORT)((UINT)((int)s1->vz * (int)*pZ_scale) >> 8);
-				s2->vz = (SHORT)((UINT)((int)s2->vz * (int)*pZ_scale) >> 8);
-				s0->vz = (SHORT)((UINT)((int)s0->vz * (int)*pZ_scale) >> 8);
+	while (Poly_left != 0) {
+		/* Optional Z-scale for perspective warp */
+		if ((pDoorwork->Attribute2 & 0x2000) != 0) {
+			Vz_temp = s1->vz;
+			Vz_temp *= G.SaveData.Sce_work[0];
+			Vz_temp = (USHORT)(Vz_temp >> 8);
+			s1->vz = Vz_temp;
+
+			Vz_temp = s2->vz;
+			Vz_temp *= G.SaveData.Sce_work[0];
+			Vz_temp = (USHORT)(Vz_temp >> 8);
+			s2->vz = Vz_temp;
+
+			Vz_temp = s3->vz;
+			Vz_temp *= G.SaveData.Sce_work[0];
+			Vz_temp = (USHORT)(Vz_temp >> 8);
+			s3->vz = Vz_temp;
+		}
+
+		gte_ldv3(s3, s1, s2);
+		gte_rtpt();
+		Poly_left--;
+
+		/* Save verts for DivideGT3 if subdivision active */
+		if ((pDoorwork->Attribute2 & 0x20) != 0) {
+			pDoor->V0 = *s3;
+			pDoor->V1 = *s1;
+			pDoor->V2 = *s2;
+		}
+
+		s0 = pNor_base + pPrim_iter[0];
+		s1 = pNor_base + pPrim_iter[2];
+		s2 = pNor_base + pPrim_iter[4];
+
+		gte_nclip();
+
+		/* Next triangle record (six halfwords); its vertex index at +2 is fetched right away. */
+		pPrim_iter += 6;
+		s3 = pVer_base + pPrim_iter[1];
+
+		gte_stopz((long *)&Nclip_z);
+
+		if (Nclip_z < 0) {
+			/* Back face: skip lighting, advance vertex pointers */
+			pPoly_cur += 2;
+			pDoor->Ctr1++;
+
+			s1 = pVer_base + pPrim_iter[3];
+			s2 = pVer_base + pPrim_iter[5];
+
+			continue;
+		}
+
+		/* Front face: light, project, OT-link */
+		gte_ldv3(s0, s1, s2);
+		gte_ncct();
+
+		s1 = pVer_base + pPrim_iter[3];
+		s2 = pVer_base + pPrim_iter[5];
+
+		gte_stsxy3_gt3(pPoly_cur);
+		gte_strgb3_gt3(pPoly_cur);
+		gte_avsz3();
+		gte_stotz((long *)&Ot_work);
+
+		if (Ot_work >> 6) {
+			switch (pDoorwork->Attribute2 & 0xc0) {
+			case 0xc0:
+				pOt_entry = G.pOt1;
+				pOt_entry += Ot_work >> 7;
+				break;
+			case 0x80:
+				pOt_entry = G.pOt1;
+				pOt_entry += DOOR_OT_NEAR_ENTRY + (Ot_work >> 7);
+				break;
+			case 0x40:
+				pOt_entry = G.pOt2;
+				pOt_entry += Ot_work >> 12;
 			}
 
-			gte_ldv3(s0, s1, s2);
-			gte_rtpt();
-			Poly_left--;
-
-			/* Save verts for DivideGT3 if subdivision active */
 			if ((pDoorwork->Attribute2 & 0x20) != 0) {
-				pDoor[0]->V0 = *s0;
-				pDoor[0]->V1 = *s1;
-				pDoor[0]->V2 = *s2;
-			}
-
-			s_nor = (SVECTOR *)(pNor_top + pPrim_cur[-3] * 2);
-			s1 = (SVECTOR *)(pNor_top + pPrim_cur[-1] * 2);
-			s2 = (SVECTOR *)(pNor_top + (SHORT)*pPrim_iter * 2);
-
-			gte_nclip();
-
-			pPrim_next = pPrim_cur + 6;
-			pPrim_iter += 3;
-			s0      = (SVECTOR *)(pVer_top + pPrim_cur[2] * 2);
-
-			/* Normal Z result, reusing Ot_tmp (its live range ends before the OT stotz below). */
-			gte_stopz((long *)&Ot_tmp);
-
-			if ((LONG)Ot_tmp < 0) {
-				/* Back face: skip lighting, advance vertex pointers */
-				pDoor[0]->Ctr1++;
-				s1 = (SVECTOR *)(pVer_top + pPrim_next[-2] * 2);
-				s2 = (SVECTOR *)(pVer_top + *pPrim_next * 2);
+				/* Subdivided polygon via DivideGT3 */
+				pDoor->pPackettop = (POLY_GT3 *)DivideGT3(
+					&pDoor->V0, &pDoor->V1, &pDoor->V2,
+					(u_long *)&pPoly_cur->u0, (u_long *)&pPoly_cur->u1, (u_long *)&pPoly_cur->u2,
+					(CVECTOR *)&pPoly_cur->r0, (CVECTOR *)&pPoly_cur->r0, (CVECTOR *)&pPoly_cur->r0,
+					pDoor->pPackettop, (u_long *)pOt_entry, &pDoor->Divp);
 			} else {
-				/* Front face: light, project, OT-link */
-				gte_ldv3(s2, s_nor, s1);
-				gte_ncct();
-
-				s1 = (SVECTOR *)(pVer_top + pPrim_next[-2] * 2);
-				s2 = (SVECTOR *)(pVer_top + *pPrim_next * 2);
-
-				gte_stsxy3_gt3(pPacket_cur);
-				gte_strgb3_gt3(pPacket_cur);
-				gte_avsz3();
-				gte_stotz((long *)&Ot_tmp);
-
-				Otz_avg = Ot_tmp;
-				if (Otz_avg >> 6 != 0) {
-					Free_flg      = pDoorwork->Attribute2 & 0xc0;
-					pOt_base = G.pOt1;
-
-					switch (Free_flg) {
-					case 0x80:
-						pOt_entry = (UINT *)(pOt_base + DOOR_OT_NEAR_ENTRY + (Otz_avg >> 7));
-						break;
-					case 0x40:
-						Addr_tmp = (Otz_avg >> 0xc) << 2;
-						pOt_base = G.pOt2;
-						pOt_entry = (UINT *)((int)pOt_base + Addr_tmp);
-						break;
-					case 0xc0:
-						Addr_tmp = (Otz_avg >> 7) << 2;
-						pOt_entry = (UINT *)((int)pOt_base + Addr_tmp);
-						break;
-					}
-
-					if ((pDoorwork->Attribute2 & 0x20) == 0) {
-						/* Standard OT link */
-						Ot_tmp = *pOt_entry;
-						*pOt_entry = (UINT)pPacket_cur & 0xffffffUL;
-						*pPacket_cur = (Ot_tmp & 0xffffffUL) | 0x9000000;
-					} else {
-						/* Subdivided polygon via DivideGT3 */
-						pPrim_code = pPacket_cur + 1;
-						pPoly_gt3 = pDoor[0]->pPackettop;
-
-						pPoly_gt3 = (POLY_GT3 *)DivideGT3(
-							&pDoor[0]->V0, &pDoor[0]->V1,
-							&pDoor[0]->V2, (u_long *)(pPacket_cur + 3),
-							(u_long *)(pPacket_cur + 6),
-							(u_long *)(pPacket_cur + 9),
-							(CVECTOR *)pPrim_code,
-							(CVECTOR *)pPrim_code,
-							(CVECTOR *)pPrim_code,
-							pPoly_gt3,
-							(u_long *)pOt_entry,
-							&pDoor[0]->Divp);
-
-						pDoor[0]->pPackettop = pPoly_gt3;
-					}
-				}
-
-				pDoor[0]->Ctr1++;
+				/* Standard OT link */
+				Ot_work = *pOt_entry;
+				*pOt_entry = (ULONG)pPoly_cur & Mask;
+				*(ULONG *)pPoly_cur = (Ot_work & Mask) | Tag_word;
 			}
+		}
 
-			pPacket_cur += 0x14;
-			pPrim_cur = pPrim_next;
-		} while (Poly_left != 0);
+		pPoly_cur += 2;
+		pDoor->Ctr1++;
 	}
 }
 
@@ -701,20 +654,21 @@ void DoorSort(MODEL_WORK *mw, DOOR_WORK *pDoorwork, TMD_MEM *Tmd)
 /* Binds a DOOR_WORK slot to a TMD model and allocates packet memory.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x80014b40 (Door_model_init) */
+/* STRICT */
 void Door_model_init(DOOR_WORK *pTmpDwork, ULONG Model_no)
 {
 	DOOR  *pDoor_cur;
 	ULONG *Tmd_adr;
 
-	pDoor_cur  = pDoor[0];
-	Tmd_adr = pDoor[0]->pTmd_adr;
+	pDoor_cur  = pDoor;
+	Tmd_adr = pDoor->pTmd_adr;
 
 	pTmpDwork->Poly_rgb = 0x808080;
 	pTmpDwork->pTmd   = Tmd_adr + Model_no * 0xe;
 	pTmpDwork->pTmd2  = Tmd_adr + Model_no * 0xe + 7;
 
 	Tmd_adr = (ULONG *)PresetObjectGT3_neo((MODEL_WORK *)&pTmpDwork->Attribute, pDoor_cur->pPrepacket, 0);
-	pDoor[0]->pPrepacket = Tmd_adr;
+	pDoor->pPrepacket = Tmd_adr;
 }
 
 /* ------------------------------------------------------------------ */
@@ -745,9 +699,11 @@ typedef struct {
 } DOOR_MODEL_SET_REC;
 
 /* DS 0x80014ba4 (Door_model_set) */
+/* STRICT */
 ULONG Door_model_set(SCE_TASK *pSce)
 {
-	USHORT     Free_flg;
+	USHORT     Attribute2;
+	ULONG      Free_flg;
 	MATRIX    *pMat;
 	DOOR_WORK *pDwork_slot;
 	DOOR_MODEL_SET_REC *pData;
@@ -759,8 +715,11 @@ ULONG Door_model_set(SCE_TASK *pSce)
 	pDwork_slot->Type                      = (USHORT)pData->Unk_03;
 	pDwork_slot->Be_flg                          = (UINT)pData->Be_flg;
 	pDwork_slot->Model_no                           = (USHORT)pData->Unk_05;
-	Free_flg = pData->Unk_06;
-	pDwork_slot->Attribute2                           = Free_flg;
+	/* DS keeps the halfword in a register for the store (lhu, sh) and zero-extends it
+	 * once (andi 0xffff) into the word that the three flag tests below share. */
+	Attribute2 = pData->Unk_06;
+	pDwork_slot->Attribute2                           = Attribute2;
+	Free_flg = Attribute2;
 	pDwork_slot->Attribute                       = (int)pData->Attribute;
 	pDwork_slot->Pos_x                             = (int)pData->Pos_x;
 	pDwork_slot->Pos_y                             = (int)pData->Pos_y;
@@ -778,7 +737,7 @@ ULONG Door_model_set(SCE_TASK *pSce)
 	pDwork_slot->pSuper = (ULONG *)pMat;
 
 	if ((Free_flg & 0x800) != 0) {
-		pDoor[0]->Sound_flg = 1;
+		pDoor->Sound_flg = 1;
 	}
 
 	pSce->Data = (UCHAR *)(pData + 1);
@@ -786,12 +745,16 @@ ULONG Door_model_set(SCE_TASK *pSce)
 	return 1;
 }
 
+/* DS 0x801fb700 (Door_snd_head value): retail forms the EDT/VH staging address as a lui/ori constant (no pointer variable is read) */
+#define DOOR_SND_HEAD_ADDR ((DOOR_SND_HEAD *)0x801fb700)
+
 /* ------------------------------------------------------------------ */
 /* Door_snd_trans                                                       */
 /* Loads door sound bank from CD into SPU and opens it as a VAB.       */
 /* Retries on timeout; handles Bg_set_mode deferral until data ready.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x80014cd0 (Door_snd_trans) */
+/* STRICT */
 void Door_snd_trans(void)
 {
 	typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
@@ -799,104 +762,101 @@ void Door_snd_trans(void)
 	ULONG        Sound_size;
 	DOOR_INFO   *pDoor_info;
 	UCHAR        Door_no;
-	ULONG        Sector;
 	ULONG        File_no;
+	ULONG        Wait_ctr;
+	UCHAR        Sound_sum;
 	SHORT        Vab_ret;
-	ULONG        Hdr_word1;
-	ULONG        Hdr_word2;
-	ULONG        Hdr_word3;
-	ULONG       *pHdr_dst;
 	ULONG       *Address;
-	UCHAR       *pBody;
+	struct tagCD *pCd;
+	signed char *pVab;
 
 	Bg_clr_sw = 0;
+	/* DS holds &CD in s5 for the whole function. */
+	pCd = &Cd;
 	Door_no   = (G.pSce_aot_on)->Dtex_type;
 
+/* The three timeout exits jump back here (SpuSetTransferMode), as in DS; there is no outer loop. */
 retry:
+	SpuSetTransferMode(0);
+	pDoor_info = &Dinfo[(G.pSce_aot_on)->Dtex_type];
+	G.Status_flg |= STAT_DOOR_LOAD;
+
+	/* Wait for previous texture DMA */
+	while (Door_init_flg != 0) {
+		Task_sleep(1);
+	}
+
+	File_no    = (ULONG)Dtex_file[Door_no];
+	Sound_size = (ULONG)pDoor_info->Sound_size;
+	/* DS loads Sound_sum with Sound_size and stores it into CD.Fsum after the sector computation. */
+	Sound_sum  = pDoor_info->Sound_sum;
+
+	pCd->Fsector = (UINT)floc[File_no].sector +
+				 (UINT)floc[File_no].sec_high * 0x10000;
+
+	Address    = (ULONG *)((UCHAR *)DOOR_DATA_ADDR - Sound_size);
+	pCd->Fsize   = Sound_size;
+	pCd->Fsum    = Sound_sum;
+
+	Cd_read(File_no, Address, 3, (UCHAR *)"DOOR SOUND");
+
+	/* Copy VAB header to staging area */
+	*(SND_RAW *)DOOR_SND_HEAD_ADDR = *(SND_RAW *)Address;
+
+	pEdt_adr[0] = (EDT_TABLE_WORK *)DOOR_SND_HEAD_ADDR;
+	pVh_tbl[0]  = (ULONG *)((UCHAR *)DOOR_SND_HEAD_ADDR + DOOR_SND_HEAD_ADDR->Vh_offset);
+
+	/* Close previous VAB if open (DS forms &Vab_id once in a saved register for this test) */
+	pVab = (signed char *)Vab_id;
+	if (*pVab >= 0) {
+		SsVabClose((SHORT)*pVab);
+		*pVab = -1;
+	}
+
+	/* Wait for any pending SPU transfer to complete */
+	Wait_ctr = 0;
+	while ((Vab_ret = SsVabTransCompleted(0)) == 0) {
+		Task_sleep(1);
+	}
+
+	/* Open VH with timeout retry */
 	do {
-		SpuSetTransferMode(0);
-		pDoor_info = &Dinfo[(G.pSce_aot_on)->Dtex_type];
-		G.Status_flg |= STAT_DOOR_LOAD;
+		Vab_ret = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[0], 0, 0x3dc50);
+		Vab_id[0] = (char)Vab_ret;
 
-		/* Wait for previous texture DMA */
-		while (pDoor[1] != (DOOR *)0x0) {
-			Task_sleep(1);
+		if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw)) {
+			Bg_set_mode(2, 0);
+			Bg_clr_sw = 1;
 		}
 
-		File_no    = (ULONG)Dtex_file[Door_no];
-		Sound_size = (ULONG)pDoor_info->Sound_size;
+		Task_sleep(1);
+		Wait_ctr++;
+		if (0xb4 < Wait_ctr) goto retry;
+	} while ((signed char)Vab_id[0] == -1);
 
-		CD.Fsum    = pDoor_info->Sound_sum;
-		Sector     = -(int)Sound_size;
-		Address    = (ULONG *)((UCHAR *)Door_data + Sector);
+	/* Transfer VB body with timeout retry */
+	Wait_ctr = 0;
+	do {
+		Task_sleep(1);
+		Wait_ctr++;
+		if (0xb4 < Wait_ctr) goto retry;
 
-		CD.Fsector = (UINT)floc[File_no].sector +
-					 (UINT)floc[File_no].sec_high * 0x10000;
-		CD.Fsize   = Sound_size;
+		Vab_ret = SsVabTransBody((UCHAR *)DOOR_DATA_ADDR + sizeof(DOOR_SND_HEAD) - Sound_size, (SHORT)(signed char)Vab_id[0]);
+	} while (Vab_ret == -1);
 
-		Cd_read(File_no, Address, 3, (UCHAR *)"DOOR SOUND");
-
-		/* Copy VAB header to staging area */
-		*(SND_RAW *)Door_snd_head = *(SND_RAW *)Address;
-
-		EDT_SLOT_PTR(2) = (ULONG *)Door_snd_head;
-		pVh_tbl[0]  = (ULONG *)((UCHAR *)Door_snd_head + Door_snd_head->Vh_offset);
-
-		/* Close previous VAB if open */
-		if ((signed char)Vab_id[0] >= 0) {
-			SsVabClose((SHORT)(signed char)Vab_id[0]);
-			((signed char *)Vab_id)[0] = -1;
+	/* Restart the watchdog counter that Snd_cd_watchdog bumps (SND.C, DS 0x800a7fac) */
+	Cd_watchdog_cnt = 0;
+	do {
+		Snd_cd_watchdog();
+		if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw)) {
+			Bg_set_mode(2, 0);
+			Bg_clr_sw = 1;
 		}
+		Task_sleep(1);
+		Vab_ret = SsVabTransCompleted(0);
+	} while (Vab_ret == 0);
 
-		/* Wait for any pending SPU transfer to complete */
-		File_no = 0;
-		while ((Vab_ret = SsVabTransCompleted(0)) == 0) {
-			Task_sleep(1);
-		}
-
-		/* Open VH with timeout retry */
-		do {
-			Vab_ret = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[0], 0, 0x3dc50);
-			Vab_id[0] = (char)Vab_ret;
-
-			if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw)) {
-				Bg_set_mode(2, 0);
-				Bg_clr_sw = 1;
-			}
-
-			Task_sleep(1);
-			File_no++;
-			if (0xb4 < File_no) goto retry;
-		} while ((signed char)Vab_id[0] == -1);
-
-		/* Transfer VB body with timeout retry */
-		File_no = 0;
-		pBody   = (UCHAR *)((UCHAR *)Door_data + sizeof(DOOR_SND_HEAD) - Sound_size);
-		while (1) {
-			Task_sleep(1);
-			File_no++;
-			if (0xb4 < File_no) break;
-
-			Vab_ret = SsVabTransBody(pBody, (SHORT)(signed char)Vab_id[0]);
-
-			if (Vab_ret != -1) {
-				/* Restart the watchdog counter that Snd_cd_watchdog bumps (SND.C, DS 0x800a7fac) */
-				Cd_watchdog_cnt = 0;
-				do {
-					Snd_cd_watchdog();
-					if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw)) {
-						Bg_set_mode(2, 0);
-						Bg_clr_sw = 1;
-					}
-					Task_sleep(1);
-					Vab_ret = SsVabTransCompleted(0);
-				} while (Vab_ret == 0);
-
-				G.Status_flg &= ~STAT_DOOR_LOAD;
-				return;
-			}
-		}
-	} while (1); /* outer retry loop */
+	G.Status_flg &= ~STAT_DOOR_LOAD;
 }
 
 /* ------------------------------------------------------------------ */
@@ -904,6 +864,7 @@ retry:
 /* Issues a CD read for the door texture data into the work buffer.    */
 /* ------------------------------------------------------------------ */
 /* DS 0x80015064 (Door_texture_load) */
+/* STRICT */
 void Door_texture_load(void)
 {
 	ULONG       Sector;
@@ -916,14 +877,14 @@ void Door_texture_load(void)
 	File_no    = (ULONG)Dtex_file[Door_no];
 
 	Sector     = (UINT)floc[File_no].sector +
-				 (UINT)floc[File_no].sec_high * 0x10000 +
-				 pDoor_info->Sector_offset;
-	CD.Fsum    = pDoor_info->Data_sum;
+				 (UINT)floc[File_no].sec_high * 0x10000;
+	Sector    += pDoor_info->Sector_offset;
+	Cd.Fsum    = pDoor_info->Data_sum;
+	Cd.Fsize   = (ULONG)pDoor_info->Data_size;
 	G.Status_flg |= STAT_DOOR_LOAD;
-	CD.Fsector = Sector;
-	CD.Fsize   = (ULONG)pDoor_info->Data_size;
+	Cd.Fsector = Sector;
 
-	Cd_read(File_no, (ULONG *)Door_data, 3, (UCHAR *)"DOOR TEXTURE");
+	Cd_read(File_no, (ULONG *)DOOR_DATA_ADDR, 3, (UCHAR *)"DOOR TEXTURE");
 }
 
 /* ------------------------------------------------------------------ */
@@ -932,6 +893,7 @@ void Door_texture_load(void)
 /* set, sets Common_flg 0xfc and unlocks the extra BGM table entries.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x80015128 (Bgm_unlock_ck) */
+/* STRICT */
 void Bgm_unlock_ck(void)
 {
 	ULONG Flg_cnt;
@@ -975,3 +937,6 @@ void Bgm_unlock_ck(void)
 
 /* DS 0x800d4dd8, DOOR_WORK slot pointers (all zero in the EXE image) */
 DOOR_WORK *pDwork[10];
+
+/* DS 0x800dbb70 (Fade_rtn): defined in SND.C. This tentative definition is test-only: it makes the object first appear here, ahead of ESP, for the PSYLINK common order. */
+UCHAR Fade_rtn;

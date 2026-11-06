@@ -20,10 +20,10 @@ struct tagMODEL_LINK_INFO {
 struct tagSCE_TASK {
 	UCHAR Routine0;
 	UCHAR Status;
-	CHAR Sub_ctr;
+	signed char Sub_ctr;
 	UCHAR Task_level;
-	CHAR Ifel_ctr[4];
-	CHAR Loop_ctr[4];
+	signed char Ifel_ctr[4];
+	signed char Loop_ctr[4];
 	CHAR Loop_if_class[4][4];
 	UCHAR* Data;
 	UCHAR* Lstack[4][4];

@@ -30,20 +30,6 @@
 #include "FILECODE.H"
 
 
-/* DS 0x801bfa1c (Select_mess_tim) */
-UCHAR Select_mess_tim[4] = { 'P', 'L', 'W', 0 };
-
-/* DS 0x801bfa20 (Select_mess_pl) */
-UCHAR Select_mess_pl[4] = { 'P', 'L', 'D', 0 };
-
-/* DS 0x801bfa24 (Select_str_bg) */
-CHAR Select_str_bg[10] = {
-	'S', 'e', 'l', 'e', 'c', 't', ' ', 'B',
-	'G', 0 };
-
-/* DS 0x801bfa30 (Select_str_sel) */
-CHAR Select_str_sel[12] = { 'S', 'e', 'l', 'e', 'c', 't', 0 };	/* retail reserves 12 bytes here (0x801bfa30..0x801bfa3b, zero after the text) */
-
 /* DS 0x801c2af0 (Select_sprt_def) */
 SELECT_SPRT_DEF Select_sprt_def[12] = {
 	{ 0, 151, 256, 9, 0, 176, 0, 1 },
@@ -69,7 +55,7 @@ SELECT_PL_INIT Select_pl_init[4] = {
 };
 
 /* DS 0x801c2bd0 (Select_moji_tbl) */
-ULONG Select_moji_tbl[141][4] = {
+ULONG Select_moji_tbl[161][4] = {
 	{ 0x00000000, 0x000a0008, 0x00000ae0, 0x00800200 }, { 0x009e000e, 0x000a0008, 0x00000000, 0x00800201 },
 	{ 0x009e0016, 0x000a0008, 0x00000000, 0x00800201 }, { 0x009e001e, 0x000a0008, 0x00000000, 0x00800201 },
 	{ 0x009e0026, 0x000a0008, 0x00000000, 0x00800201 }, { 0x009e002e, 0x000a0008, 0x00000000, 0x00800201 },
@@ -141,6 +127,26 @@ ULONG Select_moji_tbl[141][4] = {
 	{ 0x00dc0086, 0x000a0008, 0x00000000, 0x00800201 }, { 0x00dc008e, 0x000a0008, 0x00000000, 0x00800201 },
 	{ 0x00dc0096, 0x000a0008, 0x00000000, 0x00800201 }, { 0x00dc009e, 0x000a0008, 0x00000000, 0x00800201 },
 	{ 0x00dc00a6, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6000e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60016, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6001e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60026, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6002e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60036, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6003e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60046, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6004e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60056, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6005e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60066, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6006e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60076, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6007e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60086, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6008e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e60096, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e6009e, 0x000a0008, 0x00000000, 0x00800201 },
+	{ 0x00e600a6, 0x000a0008, 0x00000000, 0x00800201 },
 };
 
 /* DS 0x801c35e0 (Select_str) */
@@ -268,10 +274,10 @@ UCHAR Select_str[4][7][30] = {
 };
 
 /* DS 0x801c3928 (Select_light_mtx) */
-MATRIX Select_light_mtx[4];
+MATRIX Select_light_mtx[4] = { 0 };
 
 /* DS 0x801c39a8 (Select_light_col) */
-MATRIX Select_light_col[4];
+MATRIX Select_light_col[4] = { 0 };
 
 /* DS 0x801c3a28 (Select_dir_L) */
 ULONG Select_dir_L[4][4] = {
@@ -359,20 +365,15 @@ VOID *Select_light_proc_tbl[4] = {
 /* DS 0x801c3b60 (Select_moji_end) */
 ULONG Select_moji_end;
 
-/* DS 0x801c3b68 (Select_view_unk) */
-ULONG Select_view_unk;
-
-/* DS 0x801c3b6c (Select_view_eye) */
-LONG Select_view_eye[3];
-
-/* DS 0x801c3b7c (Select_view_ref) */
-LONG Select_view_ref[3];
+/* DS 0x801c3b68 (Select_view) */
+SELECT_VIEW Select_view;
 
 /* DS 0x801c3b90 (Select_wk) */
 SELECT_WORK Select_wk;
 
 // 801BFAA8
 /* DS 0x801bfaa8 (Select_main) */
+/* STRICT */
 VOID Select_main(VOID)
 {
 	Select_wk.Main_no = 0;
@@ -391,13 +392,23 @@ VOID Select_main(VOID)
 
 // 801BFB3C
 /* DS 0x801bfb3c (Select_init) */
+/* STRICT: retail keeps Size = sizeof(ENEMY_WORK) (584, 0x248) in a register and reuses it for both
+ * the heap advance and the loop stride instead of letting the compiler re-derive 584/2336 as two
+ * separate pointer-arithmetic immediates (&pEmTop[4] / pEmTop++) -- that's the previously-measured
+ * 163-vs-164-word gap. pG/pWk are register-qualified and pG is (re-)established right where retail
+ * first needs it rather than up front, and the two redundant (UCHAR) narrowing casts/mask on the
+ * Select_pl_load args and the harmless &0xfe on Clut are gone, matching retail's unnaracast call. */
 VOID Select_init(VOID)
 {
 	BGMCTR	bgm;
 	UCHAR	*pFree;
 	ENEMY_WORK *pEmTop;
 	ULONG	k;
+	register ULONG Size;
+	register GLOBAL *pG;
+	register SELECT_WORK *pWk;
 
+	pWk = &Select_wk;
 	Task_suspend(0);
 	Main.Vloop = 2;
 
@@ -405,16 +416,17 @@ VOID Select_init(VOID)
 	Bg_set_mode(2, 0);
 	Snd_sys_init2();
 
-	pFree = G.pFree_work;
-	bgm.Main = 0x39;
-	bgm.Sub = 0xff;
+	pG = &G;
+	pFree = pG->pFree_work;
+	/* Main = 0x39 and Sub = 0xff are stored with one halfword store (DS: sh 0xff39) */
+	*(USHORT *)&bgm = 0xff39;
 	pBgm = &bgm;
 	Seq_ctr[0].Ctrl = 0;
 	Seq_ctr[0].Vol.left = 100;
 	Seq_ctr[0].Vol.right = 100;
-	G.pFree_work = Select_wk.pHeap;
+	pG->pFree_work = Select_wk.pHeap;
 	Snd_bgm_main();
-	G.pFree_work = pFree;
+	pG->pFree_work = pFree;
 
 	Snd_bgm_ctr(0x1000000);
 	Snd_sys_core_set(0x15, 4);
@@ -423,54 +435,57 @@ VOID Select_init(VOID)
 	Select_sprt_init();
 
 	/* Four ENEMY_WORK blocks at the top of the heap */
+	pG = &G;
+	Size = sizeof(ENEMY_WORK);
 	pEmTop = (ENEMY_WORK *)Select_wk.pHeap;
-	Select_wk.pHeap = (UCHAR *)&pEmTop[4];
+	Select_wk.pHeap += Size * 4;
 	for (k = 0; k < 4; k++) {
-		G.pEnemy[k] = &pEmTop[k];
-		pEmTop[k].Be_flg = 1;
-		G.pEnemy[k]->Id = Select_pl_init[k].Id;
+		pG->pEnemy[k] = pEmTop;
+		pEmTop->Be_flg = 1;
+		pEmTop = (ENEMY_WORK *)((UCHAR *)pEmTop + Size);
+		pG->pEnemy[k]->Id = Select_pl_init[k].Id;
 	}
 
 	/* Load the four models; Cursor_no is the model index during the load */
 	for (k = 0; k < 4; k++) {
-		Select_wk.Cursor_no = (UCHAR)k;
-		Select_wk.pHeap = (UCHAR *)Select_pl_load(G.pEnemy[k], (ULONG *)Select_wk.pHeap, (UCHAR)(5 + 2 * k), (UCHAR)((k << 1) & 0xfe));
+		pWk->Cursor_no = k;
+		pWk->pHeap = (UCHAR *)Select_pl_load(pG->pEnemy[k], (ULONG *)pWk->pHeap, 5 + k * 2, k * 2);
 	}
 
 	/* Message window work, 0x20C0 bytes, sits after the models */
-	Select_wk.pMoji = (SELECT_MOJI *)Select_wk.pHeap;
-	Select_wk.pHeap += 0x20c0;
+	Select_wk.pHeap = (UCHAR *)(Select_wk.pMoji = (SELECT_MOJI *)Select_wk.pHeap) + 0x20c0;
 
 	for (k = 0; k < 4; k++) {
-		Select_pl_set(G.pEnemy[k], k);
-		Select_light_init(G.pEnemy[k]);
+		Select_pl_set(pG->pEnemy[k], k);
+		Select_light_init(pG->pEnemy[k]);
 	}
 
 	Select_view_init();
 
-	Select_wk.Cursor_no = 1;
-	Select_wk.Blink_cnt = 0;
-	Select_wk.Blink_dir = 0;
-	Select_wk.Flg = 0;
-	/* Dummy[1] 0 hides models 0 and 3, 1 hides model 3; retail has a single shared
-	 * Select_pl_hide(G.pEnemy[3]) call for both cases */
-	if ((G.SaveData.Dummy[1] == 0) || (G.SaveData.Dummy[1] == 1)) {
-		if (G.SaveData.Dummy[1] == 0) {
-			Select_wk.Flg = 6;
-			Select_pl_hide(G.pEnemy[0]);
-		}
-		else {
-			Select_wk.Flg = 4;
-		}
+	pWk->Cursor_no = 1;
+	pWk->Blink_cnt = 0;
+	pWk->Blink_dir = 0;
+	pWk->Flg = 0;
+	/* Dummy[1] 0 hides models 0 and 3, 1 hides model 3 */
+	switch (G.SaveData.Dummy[1]) {
+	case 0:
+		pWk->Flg = 6;
+		Select_pl_hide(G.pEnemy[0]);
 		Select_pl_hide(G.pEnemy[3]);
+		break;
+	case 1:
+		pWk->Flg = 4;
+		Select_pl_hide(G.pEnemy[3]);
+		break;
 	}
 
 	Fade_set(0x200, -0xc00, 7, 1);
 	Bg_set_mode(0, 0);
-	Select_wk.Main_no = 1;
+	pWk->Main_no = 1;
 }
 
 /* DS 0x801bfdcc (Select_pl_hide) */
+/* STRICT */
 VOID Select_pl_hide(ENEMY_WORK *pEm)
 {
 	ULONG	n;
@@ -486,33 +501,38 @@ VOID Select_pl_hide(ENEMY_WORK *pEm)
 }
 
 /* DS 0x801bfdf0 (Select_view_init) */
+/* STRICT */
 VOID Select_view_init(VOID)
 {
-	Select_view_eye[0] = 0x1446;
-	Select_view_eye[1] = -0x960;
-	Select_view_eye[2] = 0x30c;
-	Select_view_unk = 0;
-	Select_view_ref[0] = 0;
-	Select_view_ref[1] = -0x7d0;
-	Select_view_ref[2] = 0x82;
+	Select_view.Eye.vx = 0x1446;
+	Select_view.Eye.vy = -0x960;
+	Select_view.Eye.vz = 0x30c;
+	Select_view.Unk = 0;
+	Select_view.Ref.vx = 0;
+	Select_view.Ref.vy = -0x7d0;
+	Select_view.Ref.vz = 0x82;
 }
 
 // 801BFE44
 /* DS 0x801bfe44 (Select_sprt_init) */
+/* STRICT */
 VOID Select_sprt_init(VOID)
 {
 	ULONG	cb;
 	ULONG	k;
+	SELECT_WORK	*pW = &Select_wk;
 	SPRT	*pSp;
+	DR_MODE	*pDr;
 
+	/* DS forms the address of Select_wk in a temporary at every slot (pW is not kept in a register) and
+	 * adds slot * 0x40 + 4 (SPRT, plus cb * 0x14) or slot * 0x40 + 0x2c (DR_MODE, plus cb * 0xc); the
+	 * colour and code bytes are written with one word store (DS: sw at +4). */
 	for (cb = 0; cb < 2; cb++) {
 		/* Slots 0..7: grey sprites from Select_sprt_def[0..7] */
 		for (k = 0; k < 8; k++) {
-			pSp = &Select_wk.Prim[k].Sp[cb];
-			pSp->r0 = 0x80;
-			pSp->g0 = 0x80;
-			pSp->b0 = 0x80;
-			pSp->code = 0;
+			pSp = &pW->Prim[k].Sp[cb];
+			pDr = &pW->Prim[k].Dr[cb];
+			*(ULONG *)&pSp->r0 = 0x808080;
 			pSp->x0 = Select_sprt_def[k].X;
 			pSp->y0 = Select_sprt_def[k].Y;
 			pSp->w = Select_sprt_def[k].W;
@@ -522,16 +542,14 @@ VOID Select_sprt_init(VOID)
 			pSp->clut = 0x7bc0;
 			SetSprt(pSp);
 			SetSemiTrans(pSp, Select_sprt_def[k].Abr);
-			SetDrawMode(&Select_wk.Prim[k].Dr[cb], 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
+			SetDrawMode(pDr, 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
 		}
 
 		/* Slots 8,9: black sprites from Select_sprt_def[8,9] */
 		for (k = 8; k < 10; k++) {
-			pSp = &Select_wk.Prim[k].Sp[cb];
-			pSp->r0 = 0;
-			pSp->g0 = 0;
-			pSp->b0 = 0;
-			pSp->code = 0;
+			pSp = &pW->Prim[k].Sp[cb];
+			pDr = &pW->Prim[k].Dr[cb];
+			*(ULONG *)&pSp->r0 = 0;
 			pSp->x0 = Select_sprt_def[k].X;
 			pSp->y0 = Select_sprt_def[k].Y;
 			pSp->w = Select_sprt_def[k].W;
@@ -541,16 +559,14 @@ VOID Select_sprt_init(VOID)
 			pSp->clut = 0x7bc0;
 			SetSprt(pSp);
 			SetSemiTrans(pSp, Select_sprt_def[k].Abr);
-			SetDrawMode(&Select_wk.Prim[k].Dr[cb], 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
+			SetDrawMode(pDr, 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
 		}
 
 		/* Slots 10,11: black sprites from Select_sprt_def[10,11] */
 		for (k = 10; k < 12; k++) {
-			pSp = &Select_wk.Prim[k].Sp[cb];
-			pSp->r0 = 0;
-			pSp->g0 = 0;
-			pSp->b0 = 0;
-			pSp->code = 0;
+			pSp = &pW->Prim[k].Sp[cb];
+			pDr = &pW->Prim[k].Dr[cb];
+			*(ULONG *)&pSp->r0 = 0;
 			pSp->x0 = Select_sprt_def[k].X;
 			pSp->y0 = Select_sprt_def[k].Y;
 			pSp->w = Select_sprt_def[k].W;
@@ -560,34 +576,33 @@ VOID Select_sprt_init(VOID)
 			pSp->clut = 0x7bc0;
 			SetSprt(pSp);
 			SetSemiTrans(pSp, Select_sprt_def[k].Abr);
-			SetDrawMode(&Select_wk.Prim[k].Dr[cb], 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
+			SetDrawMode(pDr, 0, 0, GetTPage(1, Select_sprt_def[k].Tp, 640, 256), NULL);
 		}
 
 		/* Slots 12..17: six name label sprites, positions from Select_sprt_pos */
 		for (k = 12; k < 18; k++) {
-			pSp = &Select_wk.Prim[k].Sp[cb];
-			pSp->r0 = 0x80;
-			pSp->g0 = 0x80;
-			pSp->b0 = 0x80;
-			pSp->code = 0;
+			pSp = &pW->Prim[k].Sp[cb];
+			pDr = &pW->Prim[k].Dr[cb];
+			*(ULONG *)&pSp->r0 = 0x808080;
 			pSp->x0 = Select_sprt_pos[k - 12].X;
 			pSp->y0 = Select_sprt_pos[k - 12].Y;
 			pSp->clut = 0x7c00;
 			SetSprt(pSp);
 			SetSemiTrans(pSp, 0);
-			SetDrawMode(&Select_wk.Prim[k].Dr[cb], 0, 0, GetTPage(1, 0, 640, 256), NULL);
+			SetDrawMode(pDr, 0, 0, GetTPage(1, 0, 640, 256), NULL);
 		}
 	}
 }
 
 /* DS 0x801c026c (Select_pl_tim_load) */
+/* STRICT */
 VOID Select_pl_tim_load(ENEMY_WORK *pEm, ULONG *pWork)
 {
 	TIM_IMAGE	tim;
 	TIM_IMAGE	*pT;
 	LONG		*piVar;
 
-	Cd_read(Select_tim_cd[Select_wk.Cursor_no], pWork, 0, Select_mess_tim);
+	Cd_read(Select_tim_cd[Select_wk.Cursor_no], pWork, 0, (UCHAR *)"PLW");
 
 	/* pWork[0] is the offset of the header; header word 3 is the TIM offset */
 	piVar = (LONG *)((UCHAR *)pWork + pWork[0]);
@@ -609,20 +624,21 @@ VOID Select_pl_tim_load(ENEMY_WORK *pEm, ULONG *pWork)
 }
 
 /* DS 0x801c0378 (Select_pl_load) */
+/* STRICT */
 ULONG *Select_pl_load(ENEMY_WORK *pEm, ULONG *pWork, UCHAR Tpage, UCHAR Clut)
 {
 	LONG	*pHdr;
 	ULONG	*pTmd;
 	ULONG	Tim_adr;
 
-	Cd_read(Select_pl_cd[Select_wk.Cursor_no], pWork, 0, Select_mess_pl);
+	Cd_read(Select_pl_cd[Select_wk.Cursor_no], pWork, 0, (UCHAR *)"PLD");
 
 	/* Header words: seq table, kan table, TMD, TIM (offsets from pWork) */
 	pHdr = (LONG *)((UCHAR *)pWork + pWork[0]);
 	pEm->pSeq_t_ptr = (ULONG *)((UCHAR *)pWork + pHdr[0]);
+	pEm->pKan_t_ptr = (ULONG *)((UCHAR *)pWork + pHdr[1]);
 	pEm->Clut = Clut;
 	pEm->Tpage = Tpage;
-	pEm->pKan_t_ptr = (ULONG *)((UCHAR *)pWork + pHdr[1]);
 	pEm->pTmd = (ULONG *)((UCHAR *)pWork + pHdr[2]);
 	G.Cclut = Clut;
 	G.Ctpage = Tpage;
@@ -642,8 +658,9 @@ ULONG *Select_pl_load(ENEMY_WORK *pEm, ULONG *pWork, UCHAR Tpage, UCHAR Clut)
 		pWork = (ULONG *)((UCHAR *)pWork + 0x2800);
 	}
 
-	G.pPl_emd_top = (ULONG *)PartsWork_set(pEm, (ULONG)pWork);
-	pWork = (ULONG *)PartsWork_link(pEm, (ULONG)G.pPl_emd_top, pEm->pKan_t_ptr, 1);
+	pWork = (ULONG *)PartsWork_set(pEm, (ULONG)pWork);
+	G.pPl_emd_top = pWork;
+	pWork = (ULONG *)PartsWork_link(pEm, (ULONG)pWork, pEm->pKan_t_ptr, 1);
 
 	if (pEm->Id == 14) {
 		Aida_Jh_init(pEm, Tim_adr);
@@ -656,21 +673,19 @@ ULONG *Select_pl_load(ENEMY_WORK *pEm, ULONG *pWork, UCHAR Tpage, UCHAR Clut)
 }
 
 /* DS 0x801c0520 (Select_mapping_tim) */
+/* STRICT */
 VOID Select_mapping_tim(ULONG *pTim)
 {
 	TIM_IMAGE	tim;
 	TIM_IMAGE	*pT;
-	SHORT		sX;
+	ULONG		page_x;
 
 	OpenTIM(pTim);
 	pT = ReadTIM(&tim);
 
 	/* texture pages 0..15 are on VRAM row 0, 16.. on row 256 */
-	sX = G.Ctpage * 64;
-	if (G.Ctpage > 15) {
-		sX -= 1024;
-	}
-	pT->prect->x = sX;
+	page_x = G.Ctpage * 64;
+	pT->prect->x = (G.Ctpage > 15) ? page_x - 1024 : page_x;
 	pT->prect->y = (G.Ctpage >= 16) << 8;
 	LoadImage(pT->prect, pT->paddr);
 
@@ -689,30 +704,31 @@ VOID Select_mapping_tim(ULONG *pTim)
 }
 
 /* DS 0x801c0674 (Select_bg_load) */
+/* STRICT */
 VOID Select_bg_load(VOID)
 {
-	Cd_read(SELECT_B_TIM, Bg_img_buf, 0, (UCHAR *)Select_str_bg);
-	Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR *)Select_str_sel);
+	Cd_read(SELECT_B_TIM, (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */, 0, (UCHAR *)"Select BG");
+	Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR *)"Select     ");
 
-	G.Ctpage = 0x1a;
-	G.Cclut = 0x0f;
+	*(USHORT *)&G.Ctpage = 0x0f1a;	/* Ctpage 0x1a and Cclut 0x0f: one halfword store in DS */
 	Select_mapping_tim(SELECT_HEAP_BASE);
 }
 
 /* DS 0x801c06d4 (Select_claire_set) */
+/* STRICT: retail has no read-modify-write flg temp at all -- every Be_flg update is a direct
+ * |= 0x41 compound assignment, pP/pRoot are register-qualified, and pP[0x12].Pos_y / the
+ * pP[0x13].Be_flg=1 store are positioned exactly where retail's statement order puts them. */
 VOID Select_claire_set(ENEMY_WORK *pEm)
 {
-	PARTS_W	*pP;
-	PARTS_W	*pRoot;
-	ULONG	flg;
+	register PARTS_W *pP;
+	register PARTS_W *pRoot;
 
 	pEm->Atd[0].At_w = 0x15e;
+	pEm->Atd[0].Ofs_y = -0x546;
 	pEm->Atd[0].At_d = 0x15e;
 	pEm->Atd[0].W = 0x15e;
 	pEm->Atd[0].D = 0x15e;
-	pEm->Atd[0].Ofs_y = -0x546;
 	pEm->Atd[0].At_h = 0x546;
-
 	pP = pEm->pSin_parts_ptr;
 	pP[0xf].Pos_x = -0x28;
 	pP[0xf].Pos_y = -0x170;
@@ -721,36 +737,28 @@ VOID Select_claire_set(ENEMY_WORK *pEm)
 	pP[0x11].Pos_x = -0x5b;
 	pP[0x11].Pos_y = 0x61;
 	pP[0x12].Pos_x = -1;
-	pP[0x12].Pos_y = 0x7f;
-
-	flg = pP[0xf].Be_flg;
 	pP[0xf].Pos_z = 0;
 	pP[0xf].Free[0] = 0;
 	pP[0xf].Free[1] = 0;
 	pP[0xf].Cdir_y = 0;
-	pP[0xf].Be_flg = flg | 0x41;
-
-	flg = pP[0x11].Be_flg;
+	pP[0xf].Be_flg |= 0x41;
 	pP[0x10].Pos_z = 0;
 	pP[0x10].Free[0] = 0;
 	pP[0x10].Free[1] = 0;
 	pP[0x10].Cdir_y = 0;
 	pP[0x10].Be_flg |= 0x41;
-
 	pP[0x11].Pos_z = 0;
 	pP[0x11].Free[0] = 0;
 	pP[0x11].Free[1] = 0;
 	pP[0x11].Cdir_y = 0;
-	pP[0x11].Be_flg = flg | 0x41;
-
+	pP[0x11].Be_flg |= 0x41;
+	pP[0x12].Pos_y = 0x7f;
 	pP[0x12].Pos_z = 0;
-	flg = pP[0x12].Be_flg;
 	pP[0x12].Free[0] = 0;
 	pP[0x12].Free[1] = 0;
 	pP[0x12].Cdir_y = 0;
+	pP[0x12].Be_flg |= 0x41;
 	pP[0x13].Be_flg = 1;
-	pP[0x12].Be_flg = flg | 0x41;
-
 	pP[0x13].pSuper = (ULONG *)&pEm->pSin_parts_ptr[0xb].Workm;
 	pRoot = pEm->pSin_parts_ptr;
 	pP[0x13].Pos_x = 0x40;
@@ -761,6 +769,7 @@ VOID Select_claire_set(ENEMY_WORK *pEm)
 }
 
 /* DS 0x801c07f0 (Select_ada_set) */
+/* STRICT */
 VOID Select_ada_set(ENEMY_WORK *pEm)
 {
 	PARTS_W	*pP;
@@ -787,10 +796,10 @@ VOID Select_ada_set(ENEMY_WORK *pEm)
 }
 
 /* DS 0x801c0854 (Select_pl_set) */
+/* STRICT */
 VOID Select_pl_set(ENEMY_WORK *pEm, ULONG No)
 {
 	PARTS_W	*pP;
-	ULONG	L;
 
 	pP = pEm->pSin_parts_ptr;
 	pEm->Neck_no = 8;
@@ -821,32 +830,29 @@ VOID Select_pl_set(ENEMY_WORK *pEm, ULONG No)
 	pEm->Pos_z = Select_pl_init[No].Pos_z;
 	pEm->Cdir_x = Select_pl_init[No].Cdir_x;
 	pEm->Cdir_y = Select_pl_init[No].Cdir_y;
+	pEm->Cdir_z = Select_pl_init[No].Cdir_z;
 	pEm->Routine_0 = (UCHAR)No;
 	pEm->Routine_1 = 0;
 	pEm->Routine_2 = 0;
-	pEm->Cdir_z = Select_pl_init[No].Cdir_z;
 
-	/* Initial L for each model: 0x800 / 0x400 / 0 / 0xC00 */
+	/* Initial L_pl and L_spl for each model: 0x800 / 0x400 / 0 / 0xC00; unchanged for No > 3 */
 	switch (No) {
 	case 0:
-		L = 0x800;
+		pEm->L_pl = 0x800;
+		pEm->L_spl = 0x800;
 		break;
 	case 1:
-		L = 0x400;
+		pEm->L_pl = 0x400;
+		pEm->L_spl = 0x400;
 		break;
 	case 2:
-		L = 0;
+		pEm->L_pl = 0;
+		pEm->L_spl = 0;
 		break;
 	case 3:
-		L = 0xc00;
+		pEm->L_pl = 0xc00;
+		pEm->L_spl = 0xc00;
 		break;
-	default:
-		L = 0;
-		break;
-	}
-	if (No <= 3) {
-		pEm->L_pl = L;
-		pEm->L_spl = L;
 	}
 
 	pEm->Spd_y = 0;
@@ -856,16 +862,18 @@ VOID Select_pl_set(ENEMY_WORK *pEm, ULONG No)
 
 // 801C09F4
 /* DS 0x801c09f4 (Select_cursor_move) */
+/* STRICT */
 VOID Select_cursor_move(VOID)
 {
-	UCHAR	bVar;
-	CHAR	cVar;
+	register SELECT_WORK	*pSel = &Select_wk;
+	signed char		cVar;
 
-	/* Flg and Cursor_no are read straight from Select_wk at every test (retail keeps no copy
-	 * of Flg); the compiler then folds "Cursor_no == c && Flg bit" into one word compare */
+	/* Retail reads Flg and Cursor_no straight from Select_wk in the first half (no copy of Flg is
+	 * kept) and through a register copy of the address in the Down test; the compiler folds
+	 * "Cursor_no == c && Flg bit" into one word compare */
 	if ((Select_wk.Flg & 0x01) == 0) {
 		if (((G.Key_trg & 0x1000) != 0) || ((G.Padd_trg & 0x800) != 0)) {
-			Select_wk.Main_no = 3;
+			pSel->Main_no = 3;
 			Snd_se_stad(0x4060000, (VECTOR *)0);
 			return;
 		}
@@ -875,9 +883,9 @@ VOID Select_cursor_move(VOID)
 			if (((Select_wk.Cursor_no == 1) && ((Select_wk.Flg & 0x02) != 0)) || ((Select_wk.Cursor_no == 0) && ((Select_wk.Flg & 0x04) != 0))) {
 				goto update_rot;
 			}
-			bVar = Select_wk.Cursor_no - 1;
-			Select_wk.Cursor_no = bVar;
-			if ((bVar & 0x80) != 0) {
+			cVar = Select_wk.Cursor_no - 1;
+			Select_wk.Cursor_no = cVar;
+			if (cVar < 0) {
 				Select_wk.Cursor_no = 3;
 			}
 			Select_pl_dir_set();
@@ -885,11 +893,11 @@ VOID Select_cursor_move(VOID)
 		}
 
 		/* Down is refused for cursor 2 with lock bit 2 */
-		if (((G.Padd1 & 0x2000) != 0) && !((Select_wk.Cursor_no == 2) && ((Select_wk.Flg & 0x04) != 0))) {
-			cVar = Select_wk.Cursor_no + 1;
-			Select_wk.Cursor_no = (UCHAR)cVar;
+		if (((G.Padd1 & 0x2000) != 0) && !((pSel->Cursor_no == 2) && ((pSel->Flg & 0x04) != 0))) {
+			cVar = pSel->Cursor_no + 1;
+			pSel->Cursor_no = cVar;
 			if (cVar > 3) {
-				Select_wk.Cursor_no = 0;
+				pSel->Cursor_no = 0;
 			}
 			Select_pl_dir_set();
 			Snd_se_stad(0x4040000, (VECTOR *)0);
@@ -901,6 +909,7 @@ update_rot:
 }
 
 /* DS 0x801c0b78 (Select_decide) */
+/* STRICT */
 VOID Select_decide(VOID)
 {
 	ENEMY_WORK	*pEm;
@@ -930,19 +939,23 @@ VOID Select_decide(VOID)
 /* DS 0x801c0c34 (Select_sprt_disp) */
 VOID Select_sprt_disp(VOID)
 {
+	register SELECT_WORK	*pSel = &Select_wk;
 	ULONG	k;
 	ULONG	cb;
 	SPRT	*pSp;
+	SELECT_PRIM	*pPrim;
 	DR_MODE	*pDr;
-	UCHAR	blink;
 
+	/* Retail reads Main_no and the Cursor_no tests through the global and every other field through
+	 * a register copy of its address, and builds the sprite pointers from a per-slot Prim pointer. */
 	/* Like retail, G.Cbuf_id is read again at every use (AddPrim may touch globals) */
 
 	/* Slots 0..7: grey sprites */
 	for (k = 0; k < 8; k++) {
+		pPrim = &pSel->Prim[k];
 		cb = G.Cbuf_id;
-		pSp = &Select_wk.Prim[k].Sp[cb];
-		pDr = &Select_wk.Prim[k].Dr[cb];
+		pSp = &pPrim->Sp[cb];
+		pDr = &pPrim->Dr[cb];
 		pSp->r0 = pSp->g0 = pSp->b0 = 0x80;
 		AddPrim(&G.Ot1[G.Cbuf_id][2], pSp);
 		AddPrim(&G.Ot1[G.Cbuf_id][2], pDr);
@@ -950,9 +963,10 @@ VOID Select_sprt_disp(VOID)
 
 	/* Slots 10,11: black sprites */
 	for (k = 10; k < 12; k++) {
+		pPrim = &pSel->Prim[k];
 		cb = G.Cbuf_id;
-		pSp = &Select_wk.Prim[k].Sp[cb];
-		pDr = &Select_wk.Prim[k].Dr[cb];
+		pSp = &pPrim->Sp[cb];
+		pDr = &pPrim->Dr[cb];
 		pSp->r0 = pSp->g0 = pSp->b0 = 0;
 		AddPrim(&G.Ot1[G.Cbuf_id][3], pSp);
 		AddPrim(&G.Ot1[G.Cbuf_id][3], pDr);
@@ -960,21 +974,21 @@ VOID Select_sprt_disp(VOID)
 
 	/* Cursor blink, only while the scenario cursor is shown (Main_no 0..2) */
 	if (Select_wk.Main_no <= 2) {
-		if ((Select_wk.Flg & 0x01) != 0) {
-			Select_wk.Blink_cnt = 0;
-			Select_wk.Blink_dir = 0;
+		if ((pSel->Flg & 0x01) != 0) {
+			pSel->Blink_cnt = 0;
+			pSel->Blink_dir = 0;
 		}
 		else {
-			if (Select_wk.Blink_dir == 0) {
-				Select_wk.Blink_cnt += 8;
-				if (Select_wk.Blink_cnt == 0x80) {
-					Select_wk.Blink_dir = 1 - Select_wk.Blink_dir;
+			if (pSel->Blink_dir == 0) {
+				pSel->Blink_cnt += 8;
+				if (pSel->Blink_cnt == 0x80) {
+					pSel->Blink_dir = 1 - pSel->Blink_dir;
 				}
 			}
 			else {
-				Select_wk.Blink_cnt -= 8;
-				if (Select_wk.Blink_cnt == 0) {
-					Select_wk.Blink_dir = 1 - Select_wk.Blink_dir;
+				pSel->Blink_cnt -= 8;
+				if (pSel->Blink_cnt == 0) {
+					pSel->Blink_dir = 1 - pSel->Blink_dir;
 				}
 			}
 
@@ -984,30 +998,17 @@ VOID Select_sprt_disp(VOID)
 			 * where the compiler merged them into one word compare). */
 			for (k = 8; k < 10; k++) {
 				if (k == 8) {
-					if (Select_wk.Cursor_no == 1) {
-						if ((Select_wk.Flg & 0x02) != 0) {
-							continue;
-						}
-					}
-					if (Select_wk.Cursor_no == 0) {
-						if ((Select_wk.Flg & 0x04) != 0) {
-							continue;
-						}
-					}
+					if (Select_wk.Cursor_no == 1 && (pSel->Flg & 0x02)) continue;
+					if (Select_wk.Cursor_no == 0 && (pSel->Flg & 0x04)) continue;
 				}
 				else {
-					if (Select_wk.Cursor_no == 2) {
-						if ((Select_wk.Flg & 0x04) != 0) {
-							continue;
-						}
-					}
+					if (Select_wk.Cursor_no == 2 && (pSel->Flg & 0x04)) continue;
 				}
 				cb = G.Cbuf_id;
-				pSp = &Select_wk.Prim[k].Sp[cb];
-				pDr = &Select_wk.Prim[k].Dr[cb];
-				blink = Select_wk.Blink_cnt;
-				pSp->r0 = pSp->g0 = pSp->b0 = blink;
-				pSp->x0 = Select_cur_x[Select_wk.Cursor_no][k - 8];
+				pSp = &pSel->Prim[k].Sp[cb];
+				pDr = &pSel->Prim[k].Dr[cb];
+				pSp->r0 = pSp->g0 = pSp->b0 = pSel->Blink_cnt;
+				pSp->x0 = Select_cur_x[pSel->Cursor_no][k - 8];
 				SetSemiTrans(pSp, 1);
 				SetDrawMode(pDr, 0, 0, GetTPage(1, 1, 0x280, 0x100), NULL);
 				AddPrim(&G.Ot1[G.Cbuf_id][2], pSp);
@@ -1016,11 +1017,12 @@ VOID Select_sprt_disp(VOID)
 		}
 	}
 
-	Select_name_disp(&Select_wk);
+	Select_name_disp(pSel);
 }
 
 // 801C0F98
 /* DS 0x801c0f98 (Select_name_disp) */
+/* STRICT */
 VOID Select_name_disp(SELECT_WORK *pSel)
 {
 	UCHAR		*pIdx;
@@ -1049,6 +1051,7 @@ VOID Select_name_disp(SELECT_WORK *pSel)
 }
 
 /* DS 0x801c1148 (Select_exit) */
+/* STRICT */
 VOID Select_exit(VOID)
 {
 	Snd_bgm_fade_ON(0x1e, 0x18);
@@ -1064,6 +1067,7 @@ VOID Select_exit(VOID)
 }
 
 /* DS 0x801c11cc (Select_ada_disp) */
+/* STRICT */
 VOID Select_ada_disp(ENEMY_WORK *pEm)
 {
 	MATRIX		mtx1;
@@ -1072,6 +1076,10 @@ VOID Select_ada_disp(ENEMY_WORK *pEm)
 	ULONG		cb;
 	ULONG		Cv;
 	ULONG		D0;
+	TMD_MEM		*pTmd;
+	TMD_MEM		*pTmd2;
+	POLY_GT3	*pPkt;
+	POLY_GT4	*pPkt2;
 
 	SetColorMatrix(&COLORMATRIX);
 	CompM(&GsWSMATRIX, &GsIDMATRIX, &mtx1);
@@ -1082,14 +1090,19 @@ VOID Select_ada_disp(ENEMY_WORK *pEm)
 
 	cb = G.Cbuf_id;
 	pP = pEm->pSin_parts_ptr;
+	pTmd = (TMD_MEM *)pP->pTmd;
+	pPkt = (POLY_GT3 *)(pP->pPacket + cb * 10);
 	Cv = pP->Poly_rgb;
 	D0 = (pP->Attribute & 2) >> 1;
-	SortGT3_neo((TMD_MEM *)pP->pTmd, (POLY_GT3 *)(pP->pPacket + cb * 10), Cv, D0);
-	SortGT4_neo((TMD_MEM *)pP->pTmd2, (POLY_GT4 *)(pP->pPacket2 + cb * 13), Cv, D0);
+	pPkt2 = (POLY_GT4 *)(pP->pPacket2 + cb * 13);
+	pTmd2 = (TMD_MEM *)pP->pTmd2;
+	SortGT3_neo(pTmd, pPkt, Cv, D0);
+	SortGT4_neo(pTmd2, pPkt2, Cv, D0);
 }
 
 // 801C12D4
 /* DS 0x801c12d4 (Select_ada_sort) */
+/* STRICT */
 VOID Select_ada_sort(ENEMY_WORK *pEm)
 {
 	/* Retail keeps a 0x20-byte slot at sp+0x10 that is never read or written (the unused MATRIX M), so the stack layout matches retail */
@@ -1121,6 +1134,7 @@ VOID Select_ada_sort(ENEMY_WORK *pEm)
 }
 
 /* DS 0x801c13f8 (Select_pl_sort) */
+/* STRICT */
 VOID Select_pl_sort(ENEMY_WORK *pEm)
 {
 	if (pEm->Id == 0x01) {
@@ -1132,6 +1146,7 @@ VOID Select_pl_sort(ENEMY_WORK *pEm)
 }
 
 /* DS 0x801c1440 (Select_light_ctrl) */
+/* STRICT */
 VOID Select_light_ctrl(ENEMY_WORK *pEm)
 {
 	SELECT_LIGHT	*pLt;
@@ -1151,9 +1166,10 @@ VOID Select_light_ctrl(ENEMY_WORK *pEm)
 	COLORMATRIX = Select_light_col[pEm->Routine_0];
 }
 
-/* DS 0x801c15e4 (Select_light_wait)
+/*
  * The jr ra at 0x801c1600 is the return of this function (Ghidra lists it as a separate
  * Select_light_dummy0), so it is not a function of its own. */
+/* DS 0x801c15e4 (Select_light_wait) */
 VOID Select_light_wait(ENEMY_WORK *pEm, ULONG *pLight)
 {
 	if ((ULONG)pEm->Routine_0 == Select_wk.Cursor_no) {
@@ -1162,12 +1178,11 @@ VOID Select_light_wait(ENEMY_WORK *pEm, ULONG *pLight)
 }
 
 /* DS 0x801c1608 (Select_light_up) */
-VOID Select_light_up(ENEMY_WORK *pEm, ULONG *pLight)
+/* STRICT */
+VOID Select_light_up(ENEMY_WORK *pEm, SELECT_LIGHT *pLt)
 {
-	SELECT_LIGHT	*pLt = (SELECT_LIGHT *)pLight;
 	ULONG		next;
 
-	next = 3;
 	if ((ULONG)pEm->Routine_0 == Select_wk.Cursor_no) {
 		if (pLt->R < 0xdd) {
 			pLt->R += 0x14;
@@ -1177,12 +1192,16 @@ VOID Select_light_up(ENEMY_WORK *pEm, ULONG *pLight)
 		}
 		next = 2;
 	}
-	*pLight = next;
+	else {
+		next = 3;
+	}
+	pLt->Wait = next;
 }
 
-/* DS 0x801c1664 (Select_light_on)
+/*
  * The jr ra at 0x801c1680 is the return of this function (Ghidra lists it as a separate
  * Select_light_dummy1), so it is not a function of its own. */
+/* DS 0x801c1664 (Select_light_on) */
 VOID Select_light_on(ENEMY_WORK *pEm, ULONG *pLight)
 {
 	if ((ULONG)pEm->Routine_0 != Select_wk.Cursor_no) {
@@ -1191,31 +1210,29 @@ VOID Select_light_on(ENEMY_WORK *pEm, ULONG *pLight)
 }
 
 /* DS 0x801c1688 (Select_light_down) */
-VOID Select_light_down(ENEMY_WORK *pEm, ULONG *pLight)
+/* STRICT */
+VOID Select_light_down(ENEMY_WORK *pEm, SELECT_LIGHT *pLt)
 {
-	SELECT_LIGHT	*pLt = (SELECT_LIGHT *)pLight;
-
 	if ((ULONG)pEm->Routine_0 == Select_wk.Cursor_no) {
-		*pLight = 1;
+		pLt->Wait = 1;
 	}
-	else if (pLt->R == 0) {
-		*pLight = 0;
-	}
-	else {
+	else if (pLt->R != 0) {
 		pLt->R -= 0x14;
 		pLt->G -= 0x14;
 		pLt->B -= 0x14;
 	}
+	else {
+		pLt->Wait = 0;
+	}
 }
 
 /* DS 0x801c16e4 (Select_light_init) */
+/* STRICT */
 VOID Select_light_init(ENEMY_WORK *pEm)
 {
 	SELECT_LIGHT	*pLt;
-	SELECT_PL_INIT	*pPl;
 
 	pLt = &Select_wk.Light[pEm->Routine_0];
-	pPl = &Select_pl_init[pEm->Routine_0];
 
 	pLt->On = 1;
 	pLt->Wait = 0;
@@ -1223,19 +1240,19 @@ VOID Select_light_init(ENEMY_WORK *pEm)
 	pLt->R = 0;
 	pLt->G = 0;
 	pLt->B = 0;
-	pLt->X = (SHORT)pPl->Pos_x + 0x4b0;
-	pLt->Y = (SHORT)pPl->Pos_y - 1000;
-	pLt->Z = (SHORT)pPl->Pos_z;
+	pLt->X = (SHORT)Select_pl_init[pEm->Routine_0].Pos_x + 0x4b0;
+	pLt->Y = (SHORT)Select_pl_init[pEm->Routine_0].Pos_y - 1000;
+	pLt->Z = (SHORT)Select_pl_init[pEm->Routine_0].Pos_z;
 }
 
 /* DS 0x801c1798 (Select_light_calc) */
+/* STRICT */
 VOID Select_light_calc(LONG *pPos, ENEMY_WORK *pEm)
 {
 	SELECT_LIGHT	*pLt;
 	VECTOR		vec;
-	UCHAR		col[3];
+	UCHAR		col[4];
 	LONG		dist;
-	LONG		range;
 	LONG		k;
 
 	pLt = &Select_wk.Light[pEm->Routine_0];
@@ -1245,21 +1262,19 @@ VOID Select_light_calc(LONG *pPos, ENEMY_WORK *pEm)
 	vec.vz = (pPos[2] - pLt->Z) >> 4;
 	dist = SquareRoot0(vec.vx * vec.vx + vec.vz * vec.vz);
 
-	range = (LONG)(pLt->Range >> 4);
-	k = range - dist;
+	k = (LONG)(pLt->Range >> 4) - dist;
 	if (k < 0) {
 		k = 0;
 	}
 
-	col[0] = 0;
-	col[1] = 0;
-	col[2] = 0;
-	/* Range == 0 gives black. Range below 16 makes the divisor zero; the original faults there
-	 * (compiler divide check), which is not reproduced, so the colour is left black here. */
-	if ((pLt->Range != 0) && (range != 0)) {
-		col[0] = (UCHAR)(((LONG)pLt->R * k) / range);
-		col[1] = (UCHAR)(((LONG)pLt->G * k) / range);
-		col[2] = (UCHAR)(((LONG)pLt->B * k) / range);
+	/* Range == 0 gives black. A Range of 1..15 makes the divisor zero and the divide check traps, as in retail. */
+	if (pLt->Range != 0) {
+		col[0] = (UCHAR)(((LONG)pLt->R * k) / (LONG)(pLt->Range >> 4));
+		col[1] = (UCHAR)(((LONG)pLt->G * k) / (LONG)(pLt->Range >> 4));
+		col[2] = (UCHAR)(((LONG)pLt->B * k) / (LONG)(pLt->Range >> 4));
+	}
+	else {
+		*(ULONG *)col = 0;
 	}
 
 	Select_light_set(pEm->Routine_0, &vec, col);
@@ -1268,6 +1283,7 @@ VOID Select_light_calc(LONG *pPos, ENEMY_WORK *pEm)
 
 // 801C1968
 /* DS 0x801c1968 (Select_light_set) */
+/* STRICT */
 VOID Select_light_set(ULONG No, VECTOR *pVec, UCHAR *pCol)
 {
 	SELECT_LIGHT	*pLt;
@@ -1293,6 +1309,7 @@ VOID Select_light_set(ULONG No, VECTOR *pVec, UCHAR *pCol)
 
 // 801C1A58
 /* DS 0x801c1a58 (Select_pl_trans) */
+/* STRICT */
 VOID Select_pl_trans(ENEMY_WORK *pEm, PARTS_W *pParts, ULONG Be_flg, LONG *pPos)
 {
 	/* Retail keeps a 0x30-byte slot at sp+0x10 that is never read or written. It holds the
@@ -1301,46 +1318,50 @@ VOID Select_pl_trans(ENEMY_WORK *pEm, PARTS_W *pParts, ULONG Be_flg, LONG *pPos)
 	MATRIX	M;
 	VECTOR	v;
 	UCHAR	n;
+	SELECT_VIEW	*pView = &Select_view;
 
 	(void)M;
 	(void)v;
 	RotMatrix((SVECTOR *)&pEm->Cdir_x, (MATRIX *)pEm->M);
-	Set_view(Select_view_eye, Select_view_ref);
+	Set_view((LONG *)&pView->Eye, (LONG *)&pView->Ref);
 	SetGeomOffset(0xa0, 0x78);
 	SetGeomScreen(300);
 
 	n = pEm->Parts_num;
 	do {
 		if ((pParts->Be_flg & 1) != 0) {
-			ko_joint_trans2(pEm, pParts, pParts->Be_flg, &pParts->Workm);
+			do {
+				do {
+					ko_joint_trans2(pEm, pParts, pParts->Be_flg, &pParts->Workm);
+				} while (0);
+			} while (0);
 		}
-		n--;
 		pParts++;
-	} while (n != 0);
+	} while (--n != 0);
 }
 
 /* DS 0x801c1afc (Select_pl_main) */
+/* STRICT */
 VOID Select_pl_main(VOID)
 {
 	ULONG		i;
 	ENEMY_WORK	*pEm;
 
+	/* DS steps through the four ENEMY_WORK records that follow G.pEnemy[0] */
+	pEm = G.pEnemy[0];
 	for (i = 0; i < 4; i++) {
-		pEm = G.pEnemy[i];
 		G.pEm = pEm;
 		Select_light_ctrl(pEm);
 
-		/* G.Player takes the model's matrix (0x14 bytes from M) and position */
+		/* G.Player takes the model's matrix, padding and position (0x20 bytes from M) */
 		G.Player.pSin_parts_ptr = pEm->pSin_parts_ptr;
-		memcpy(G.Player.M, pEm->M, 0x14);
-		G.Player.Pos_x = pEm->Pos_x;
-		G.Player.Pos_y = pEm->Pos_y;
-		G.Player.Pos_z = pEm->Pos_z;
+		memcpy(G.Player.M, pEm->M, 0x20);
 
 		Select_pl_sort(pEm);
 		SetSpadStack();
 		Select_pl_trans(pEm, pEm->pSin_parts_ptr, pEm->Be_flg, &pEm->Pos_x);
 		ResetSpadStack();
+		pEm++;
 	}
 
 	Select_sprt_disp();
@@ -1348,6 +1369,7 @@ VOID Select_pl_main(VOID)
 
 // 801C1BF0
 /* DS 0x801c1bf0 (Select_pl_move) */
+/* STRICT */
 VOID Select_pl_move(VOID)
 {
 	ULONG		i;
@@ -1357,39 +1379,23 @@ VOID Select_pl_move(VOID)
 
 	/* DS walks the four models as one array from G.pEnemy[0] (Select_init allocates them together) */
 	pEm = G.pEnemy[0];
-	for (i = 0; i < 4; i++, pEm++) {
+	for (i = 0; i < 4; pEm++, i++) {
 		G.pEm = pEm;
 		pRt = &pEm->Routine_2;
 
-		if (pEm->Id == 14) {
-			/* Ada: state 0 moves the joints, state 1 moves until done, then latches state 2 */
-			if (*pRt == 1) {
-				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
-				if (ret != 0) {
-					*pRt = 2;
-				}
-			}
-			else if (*pRt == 0) {
-				Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
-			}
-		}
-		else if ((pEm->Id == 0x00) || (pEm->Id == 0x01) || (pEm->Id == 0x0b)) {
+		switch (pEm->Id) {
+		case 0:
 			switch (*pRt) {
 			case 0:
-				pEm->Move_no = 0;
-				pEm->Move_cnt = 0;
-				pEm->Hokan_flg = 0;
-				pEm->Mplay_flg = 0;
+				/* Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store (DS: one sw at +0x14c) */
+				*(UINT *)&pEm->Move_no = 0;
 				pEm->Timer0 = 0;
 				*pRt = 1;
-				/* fall through */
 			case 1:
 				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
 				if (ret != 0) {
-					pEm->Move_no = 1;
-					pEm->Move_cnt = 0;
-					pEm->Hokan_flg = 0;
-					pEm->Mplay_flg = 0;
+					/* Move_no = 1, the other three bytes 0 (DS: one sw at +0x14c) */
+					*(UINT *)&pEm->Move_no = 1;
 					*pRt = 2;
 				}
 				break;
@@ -1398,16 +1404,96 @@ VOID Select_pl_move(VOID)
 				break;
 			case 3:
 				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
-				*pRt = (ret != 0) ? 4 : 3;
+				if (ret != 0) {
+					*pRt = 4;
+				}
 				break;
-			default:
+			case 4:
+				/* DS jump table has five entries; state 4 leaves the model alone */
 				break;
 			}
+			break;
+		case 1:
+			switch (*pRt) {
+			case 0:
+				/* Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store (DS: one sw at +0x14c) */
+				*(UINT *)&pEm->Move_no = 0;
+				pEm->Timer0 = 0;
+				*pRt = 1;
+			case 1:
+				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				if (ret != 0) {
+					/* Move_no = 1, the other three bytes 0 (DS: one sw at +0x14c) */
+					*(UINT *)&pEm->Move_no = 1;
+					*pRt = 2;
+				}
+				break;
+			case 2:
+				Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				break;
+			case 3:
+				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				if (ret != 0) {
+					*pRt = 4;
+				}
+				break;
+			case 4:
+				/* DS jump table has five entries; state 4 leaves the model alone */
+				break;
+			}
+			break;
+		case 14:
+			/* Ada: state 0 moves the joints, state 1 moves until done, then latches state 2 */
+			switch (*pRt) {
+			case 0:
+				Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				break;
+			case 1:
+				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				if (ret != 0) {
+					*pRt = 2;
+				}
+				break;
+			case 2:
+				/* no action (the DS compare tree contains this case) */
+				break;
+			}
+			break;
+		case 11:
+			switch (*pRt) {
+			case 0:
+				/* Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store (DS: one sw at +0x14c) */
+				*(UINT *)&pEm->Move_no = 0;
+				pEm->Timer0 = 0;
+				*pRt = 1;
+			case 1:
+				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				if (ret != 0) {
+					/* Move_no = 1, the other three bytes 0 (DS: one sw at +0x14c) */
+					*(UINT *)&pEm->Move_no = 1;
+					*pRt = 2;
+				}
+				break;
+			case 2:
+				Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				break;
+			case 3:
+				ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+				if (ret != 0) {
+					*pRt = 4;
+				}
+				break;
+			case 4:
+				/* DS jump table has five entries; state 4 leaves the model alone */
+				break;
+			}
+			break;
 		}
 	}
 }
 
 /* DS 0x801c1df4 (Select_fade_in) */
+/* STRICT */
 VOID Select_fade_in(VOID)
 {
 	if (Fade_status(0) != 0) {
@@ -1417,6 +1503,7 @@ VOID Select_fade_in(VOID)
 }
 
 /* DS 0x801c1e38 (Select_fade_out) */
+/* STRICT */
 VOID Select_fade_out(VOID)
 {
 	if (Fade_status(0) != 0) {
@@ -1427,25 +1514,28 @@ VOID Select_fade_out(VOID)
 }
 
 /* DS 0x801c1e94 (Select_pl_dir_set) */
+/* STRICT */
 VOID Select_pl_dir_set(VOID)
 {
 	ULONG		i;
-	UCHAR		cur;
 	ENEMY_WORK	*pEm;
+	UCHAR		*pFlg;
 
-	cur = Select_wk.Cursor_no;
-	for (i = 0; i < 4; i++) {
-		pEm = G.pEnemy[i];
-		pEm->L_spl = Select_dir_L[cur][i];
+	/* DS walks the four models as one array from G.pEnemy[0] (Select_init allocates them together) */
+	pEm = G.pEnemy[0];
+	for (i = 0; i < 4; i++, pEm++) {
+		pEm->L_spl = Select_dir_L[Select_wk.Cursor_no][i];
+		pEm->Fpos_y = Select_dir_fpos[Select_wk.Cursor_no][i];
 		pEm->Spd_y = 0;
-		pEm->Fpos_y = Select_dir_fpos[cur][i];
 	}
+	pFlg = &Select_wk.Flg;
 	Select_wk.Moji_no = 0;
-	Select_wk.Flg |= 0x01;
+	*pFlg |= 0x01;
 }
 
 // 801C1F2C
 /* DS 0x801c1f2c (Select_pl_rot) */
+/* STRICT */
 VOID Select_pl_rot(VOID)
 {
 	ULONG		i;
@@ -1517,36 +1607,43 @@ VOID Select_pl_rot(VOID)
 }
 
 /* DS 0x801c212c (Select_moji_set) */
+/* STRICT */
 VOID Select_moji_set(ULONG *pDst, ULONG *pSrc)
 {
-	((SELECT_MOJI_REC *)pDst)->Word0 = ((SELECT_MOJI_REC *)pSrc)->Word0;
-	((SELECT_MOJI_REC *)pDst)->Word1 = ((SELECT_MOJI_REC *)pSrc)->Word1;
-	((SELECT_MOJI_REC *)pDst)->Word2 = ((SELECT_MOJI_REC *)pSrc)->Word2 + ((ULONG)GetClut(0, 0x1ef) << 16);
-	pDst[3] = pSrc[3];		/* ot, r, g, visible bytes copied as-is */
+	SELECT_MOJI_REC	*pD;
+	SELECT_MOJI_REC	*pS;
+
+	pD = (SELECT_MOJI_REC *)pDst;
+	pS = (SELECT_MOJI_REC *)pSrc;
+	pD->Word0 = pS->Word0;
+	pD->Word1 = pS->Word1;
+	pD->Word2 = pS->Word2 + ((ULONG)GetClut(0, 0x1ef) << 16);
+	/* DS rebuilds the fourth word from its four bytes with adds (byte 0 in the low position) */
+	pDst[3] = pS->Ot + (pS->R << 8) + (pS->G << 16) + (pS->Vis << 24);
 }
 
 // 801C21B4
 /* DS 0x801c21b4 (Select_moji_dm_set) */
+/* CODEGEN: Same SetDrawMode and AddPrim calls, arguments and loop trip count as DS; the two loop counters are advanced at different points in the body, and the data sits 136 bytes higher. */
 VOID Select_moji_dm_set(VOID)
 {
 	SELECT_MOJI	*pM;
 	LONG		i;
-	LONG		off;
 
 	/* Eight DR_MODE packets per buffer at sizeof(SELECT_MOJI) past pM (stride 0x60 per buffer, 0xC per packet),
-	 * filled from the last one down. Retail re-reads G.Cbuf_id for every use. */
+	 * filled from the last one down. Retail re-reads G.Cbuf_id for every use and uses the single
+	 * post-decremented i as the packet index for both calls (no separate off/stride local). */
 	pM = Select_wk.pMoji;
-	off = 0x60;
 	i = 8;
 	do {
-		off -= 0xc;
-		SetDrawMode((DR_MODE *)((UCHAR *)pM + sizeof(SELECT_MOJI) + G.Cbuf_id * 0x60 + off), 0, 0, 0x9a, NULL);
 		i--;
-		AddPrim(&G.Ot1[G.Cbuf_id][i], (UCHAR *)pM + sizeof(SELECT_MOJI) + G.Cbuf_id * 0x60 + off);
+		SetDrawMode((DR_MODE *)((UCHAR *)pM + sizeof(SELECT_MOJI) + G.Cbuf_id * 0x60 + i * 0xc), 0, 0, 0x9a, NULL);
+		AddPrim(&G.Ot1[G.Cbuf_id][i], (UCHAR *)pM + sizeof(SELECT_MOJI) + G.Cbuf_id * 0x60 + i * 0xc);
 	} while (i != 0);
 }
 
 /* DS 0x801c227c (Select_moji_init) */
+/* STRICT */
 VOID Select_moji_init(VOID)
 {
 	SELECT_MOJI	*pM;
@@ -1561,11 +1658,16 @@ VOID Select_moji_init(VOID)
 }
 
 /* DS 0x801c22f4 (Select_moji_print) */
+/* STRICT: retail folds the pre-decrement into the Wait guard (if(--pM->Wait) return 0;); the
+ * '[' case is three plain statements, the last two compound-adds, not a do/while(0) wrapper
+ * around the first; and the default case writes Text[Row][Col]/Attr[Row][Col] as raw byte
+ * offsets from pM with a (SHORT) cast on (Row*20+4)/(Row*20+0x90) -- addiu 4; addu s0; addu
+ * Col; sb 0 -- instead of through the named Text/Attr array fields (retail's own source carries
+ * this exact comment on this line: the (short) narrowing, values always <= 0x10C, is what stops
+ * the fold from moving the field offset into the store displacement). 0x801C2470..0x801C24B8. */
 ULONG Select_moji_print(LONG Wait, UCHAR *pStr, ULONG *pEnd)
 {
-	SELECT_MOJI	*pM;
-	UCHAR		*pCur;
-	UCHAR		bVal;
+	register SELECT_MOJI *pM;
 	UCHAR		printed;
 
 	pM = Select_wk.pMoji;
@@ -1578,138 +1680,127 @@ ULONG Select_moji_print(LONG Wait, UCHAR *pStr, ULONG *pEnd)
 		pM->pCur = pStr;
 		pM->Wait = 1;
 	}
-	bVal = pM->Wait;
-	pM->Wait = bVal - 1;
-	if ((UCHAR)(bVal - 1) != 0) {
+	if (--pM->Wait) {
 		return 0;
 	}
 
 	pM->Wait = (UCHAR)Wait;
-	pCur = pM->pCur;
 	printed = 0;
 
-	for (;;) {
-		bVal = *pCur;
-		if (bVal == 0) {
-			pM->pStr = NULL;
-						*pEnd = 1;
-			return 1;
-		}
-
-		if (bVal == 93) {
+	while (*pM->pCur != 0) {
+		switch (*pM->pCur) {
+		case 93:
 			/* newline */
 			pM->Col = 0;
 			pM->Row++;
-		}
-		else {
-			if (bVal < 94) {
-				if (bVal == 91) {
-					/* "[ddd": three digit delay in decimal, then stop for this frame */
-					pM->Wait = (UCHAR)((pCur[1] - 48) * 100);
-					pM->Wait = (UCHAR)(pM->Wait + (pCur[2] - 48) * 10);
-					pM->Wait = (UCHAR)(pCur[3] + (pM->Wait - 48));
-					pM->pCur = pCur + 4;
-					return 0;
-				}
-			}
-			else if (bVal == 124) {
-				/* "|d": colour digit, two characters consumed */
-				pM->Color = (UCHAR)(pCur[1] - 48);
-				pM->pCur = pCur + 1;
-				goto print_next;
-			}
-
+			break;
+		case 91:
+			/* "[ddd": three digit delay in decimal, then stop for this frame */
+			pM->Wait = (*++pM->pCur - 48) * 100;
+			pM->Wait += (*++pM->pCur - 48) * 10;
+			pM->Wait += *++pM->pCur - 48;
+			pM->pCur++;
+			return 0;
+		case 124:
+			/* "|d": colour digit, two characters consumed */
+			pM->pCur++;
+			pM->Color = *pM->pCur - 48;
+			break;
+		default:
 			printed = 1;
-			pM->Text[pM->Col + pM->Row * 0x14] = bVal;
-			pM->Attr[pM->Col + pM->Row * 0x14] = pM->Color;
+			*((UCHAR *)pM + (SHORT)(pM->Row * 20 + 4) + pM->Col) = *pM->pCur;
+			*((UCHAR *)pM + (SHORT)(pM->Row * 20 + 0x90) + pM->Col) = pM->Color;
 			pM->Blink = 0x10;
 			pM->Col++;
+			break;
 		}
 
-print_next:
-		if (pM->Col > 0x13) {
+		if (pM->Col >= 20) {
 			pM->Col = 0;
 			pM->Row++;
 		}
 		Snd_se_stad(0x4100000, (VECTOR *)0);
 
-		pCur = pM->pCur + 1;
-		pM->pCur = pCur;
+		pM->pCur++;
 		if ((Wait != 0) && (printed != 0)) {
 			return 0;
 		}
 	}
+
+	pM->pStr = NULL;
+	*pEnd = 1;
+	return 1;
 }
 
 // 801C255C
 /* DS 0x801c255c (Select_moji_ctrl) */
+/* STRICT */
 VOID Select_moji_ctrl(VOID)
 {
-	UCHAR	cur;
+	SELECT_WORK	*pWk;
 
-	cur = Select_wk.Cursor_no;
-	switch (Select_wk.Moji_no) {
+	pWk = &Select_wk;
+	switch (pWk->Moji_no) {
 	case 0:
 		Select_moji_init();
 		Select_moji_end = 0;
-		Select_wk.Moji_no = 1;
+		pWk->Moji_no = 1;
 		break;
 	case 1:
-		Select_moji_print(1, Select_str[cur][0], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][0], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 2;
+		pWk->Moji_no = 2;
 		break;
 	case 2:
-		Select_moji_print(1, Select_str[cur][1], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][1], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 3;
+		pWk->Moji_no = 3;
 		break;
 	case 3:
-		Select_moji_print(1, Select_str[cur][2], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][2], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 4;
+		pWk->Moji_no = 4;
 		break;
 	case 4:
-		Select_moji_print(1, Select_str[cur][3], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][3], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 5;
+		pWk->Moji_no = 5;
 		break;
 	case 5:
-		Select_moji_print(1, Select_str[cur][4], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][4], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 6;
+		pWk->Moji_no = 6;
 		break;
 	case 6:
-		Select_moji_print(1, Select_str[cur][5], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][5], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
 		/* scenarios 0 and 3 have no seventh line */
-		if ((cur == 3) || (cur == 0)) {
-			Select_wk.Moji_no = 8;
+		if ((pWk->Cursor_no == 3) || (pWk->Cursor_no == 0)) {
+			goto last_line;
 		}
-		else {
-			Select_wk.Moji_no = 7;
-		}
+		pWk->Moji_no = 7;
 		break;
 	case 7:
-		Select_moji_print(1, Select_str[cur][6], &Select_moji_end);
+		Select_moji_print(1, Select_str[pWk->Cursor_no][6], &Select_moji_end);
 		if (Select_moji_end == 0) {
 			goto update_moji;
 		}
-		Select_wk.Moji_no = 8;
+last_line:
+		pWk->Moji_no = 8;
 		break;
-	default:
+	case 8:
 		break;
 	}
 	if (Select_moji_end != 0) {
@@ -1722,15 +1813,20 @@ update_moji:
 }
 
 /* DS 0x801c283c (Select_moji_clear) */
+/* STRICT */
 VOID Select_moji_clear(VOID)
 {
 	SELECT_MOJI	*pM;
+	UCHAR		*pText;
+	UCHAR		*pAttr;
 	ULONG		k;
 
 	pM = Select_wk.pMoji;
+	pText = pM->Text;
+	pAttr = pM->Attr;
 	for (k = 0; k < 0x8c; k++) {
-		pM->Text[k] = 0x20;
-		pM->Attr[k] = 0;
+		*pText++ = 0x20;
+		*pAttr++ = 0;
 	}
 	pM->Color = 0;
 	pM->Row = 0;
@@ -1739,86 +1835,85 @@ VOID Select_moji_clear(VOID)
 
 // 801C2880
 /* DS 0x801c2880 (Select_moji_update) */
+/* STRICT: retail computes the glyph UV with / 32 and % 32, not >> 5 and & 0x1F -- that form zero-
+ * extends the single USHORT local once (andi v1,s0,0xFFFF) and keeps both derived values in the
+ * same register, where a ULONG temp plus two explicit &0xffff/&0x1f masks costs an extra mask.
+ * 0x801C28C8..0x801C28E8. */
 VOID Select_moji_update(LONG Disp)
 {
-	SELECT_MOJI	*pM;
-	UCHAR		*pText;
-	UCHAR		*pVis;
-	UCHAR		*pEnd;
-	ULONG		uVal;
+	register SELECT_MOJI	*pM;
+	register SELECT_MOJI_REC	*pRec, *pEnd;
+	register UCHAR	*pText;
+	USHORT		Uv;
 
 	pM = Select_wk.pMoji;
 
-	/* Records 1..140 are the text characters (Text[k] -> Rec[k + 1]). Like retail, the loop
-	 * walks a pointer to the Vis byte of each record: Word1 is at pVis - 0xB, Word2 at
-	 * pVis - 7. GetClut is called inside the loop, once per drawn character. */
-	pEnd = (UCHAR *)&pM->Rec[141];
+	/* Records 1..140 are the text characters (Text[k] -> Rec[k + 1]). GetClut is called
+	 * inside the loop, once per drawn character. DS tests the visible-flag address
+	 * (Rec + 15) against Rec[141] + 15. */
 	pText = pM->Text;
-	pVis = &pM->Rec[1].Vis;
+	pEnd = &pM->Rec[141];
+	pRec = &pM->Rec[1];
 	do {
-		uVal = (ULONG)*pText - 0x20;
 		if (*pText != 0x20) {
-			*(ULONG *)(pVis - 0xb) = 8 | (10 << 16);
-			*(ULONG *)(pVis - 7) = (((((uVal & 0xffff) >> 5) * 0xa00) & 0xffff) | ((uVal & 0x1f) << 3))
-				+ ((ULONG)GetClut(0, 0x1ef) << 16);
-			*pVis = (UCHAR)Disp;
+			Uv = *pText - 0x20;
+			Uv = ((Uv / 32) * 0xa00) | ((Uv % 32) << 3);
+			pRec->Word1 = 0xa0008;
+			pRec->Word2 = Uv + ((ULONG)GetClut(0, 0x1ef) << 16);
+			pRec->Vis = (UCHAR)Disp;
 		}
-		pVis = pVis + sizeof(SELECT_MOJI_REC);
+		pRec++;
 		pText++;
-	} while (pVis < pEnd + 0xf);
+	} while (&pRec->Vis < &pEnd->Vis);
 
-	/* Record 0 is the blinking cursor */
-	pM->Rec[0].Word0 = (ULONG)(USHORT)(pM->Col * 8 + 0xe) | ((ULONG)(USHORT)(pM->Row * 10 + 0xa0) << 16);
-	pM->Rec[0].Word2 = (pM->Rec[0].Word2 & 0xffff) | 0x7bc00000;
+	/* Record 0 is the blinking cursor: x and y halfwords of Word0, clut halfword of Word2 */
+	((USHORT *)&pM->Rec[0].Word2)[1] = 0x7bc0;
+	((USHORT *)&pM->Rec[0].Word0)[0] = pM->Col * 8 + 0xe;
+	((USHORT *)&pM->Rec[0].Word0)[1] = pM->Row * 10 + 0xa0;
 	pM->Blink = (pM->Blink + 1) & 0x1f;
-	if (Disp == 0) {
-		pM->Rec[0].Vis = 0;
+	if (Disp != 0) {
+		/* DS reloads Blink from memory after storing it (lbu), so the read is not folded into the stored value */
+		pM->Rec[0].Vis = *(volatile UCHAR *)&pM->Blink & 0x10;
 	}
 	else {
-		pM->Rec[0].Vis = pM->Blink & 0x10;
+		pM->Rec[0].Vis = 0;
 	}
 }
 
 // 801C29B0
 /* DS 0x801c29b0 (Select_moji_trans) */
+/* STRICT */
 VOID Select_moji_trans(LONG Num)
 {
 	SELECT_MOJI	*pM;
+	SELECT_MOJI_REC	*pR;
 	ULONG		*pW;
 	ULONG		*pEnd;
-	UCHAR		*pB;
-	ULONG		*p;
-	ULONG		*pNext;
-	ULONG		*pP3;
-	ULONG		*pOt;
+	SPRT		*pSp;
+	ULONG		ofs;
 
-	/* Like retail, the record is walked with two pointers (pW at its first word, pB at its
-	 * Ot byte) and the packet with two (p and pP3 = p + 3, so p[1], p[2], p[3], p[4] are
-	 * pP3[-2], pP3[-1], pP3[0], pP3[1]). */
+	/* The glyph packets are SPRTs (5 words each) behind the 141 records of the message work, one buffer
+	 * per draw buffer. Record bytes: R is added to the SPRT code byte 0x64, G is copied into
+	 * r0, g0 and b0. DS builds the buffer offset before adding the work address. */
 	pM = Select_wk.pMoji;
-	p = (ULONG *)((UCHAR *)pM + G.Cbuf_id * 0xb04 + 0xab8);
+	ofs = G.Cbuf_id * 0xb04 + 0xab8;
+	pSp = (SPRT *)((UCHAR *)pM + ofs);
+	pR = &pM->Rec[0];
 	pW = &pM->Rec[0].Word0;
 	pEnd = pW + Num * 4;
-	pB = &pM->Rec[0].Ot;
-	pP3 = p + 3;
-	pOt = G.Ot1[G.Cbuf_id];
 
 	do {
-		pNext = p;
-		if (pB[3] != 0) {		/* Vis */
-			/* 5-word textured sprite packet: tag, colour/command, xy, uv+clut, wh */
-			p[0] = 0x04000000;
-			pP3[-2] = ((ULONG)pB[1] * 0x1000000) + ((ULONG)pB[2] * 0x10101) + 0x64000000;	/* R, G */
-			pP3[-1] = *pW;				/* Word0 */
-			pP3[1] = *(ULONG *)(pB - 8);		/* Word1 */
-			pNext = p + 5;
-			pP3[0] = *(ULONG *)(pB - 4);		/* Word2 */
-			pP3 += 5;
-			AddPrim(&pOt[pB[0]], p);
+		if (pR->Vis != 0) {
+			*(ULONG *)pSp = 0x04000000;
+			*(ULONG *)&pSp->r0 = ((ULONG)pR->R << 24) + 0x64000000 + (ULONG)pR->G + ((ULONG)pR->G << 8) + ((ULONG)pR->G << 16);
+			*(ULONG *)&pSp->x0 = *pW;
+			*(ULONG *)&pSp->w = pR->Word1;
+			*(ULONG *)&pSp->u0 = pR->Word2;
+			AddPrim(&G.Ot1[G.Cbuf_id][pR->Ot], pSp);
+			pSp++;
 		}
 		pW += 4;
-		pB = pB + sizeof(SELECT_MOJI_REC);
-		p = pNext;
+		pR++;
 	} while (pW < pEnd);
 
 	Select_moji_dm_set();

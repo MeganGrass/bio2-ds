@@ -1,3 +1,13 @@
+/*
+ * EM3E.C - Enemy 3E overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM3E.C
+ *
+ * DS lines: "DS EM3E00.BIN +OFFSET VA00, EM3E01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM3E00.BIN loaded at 0x8010D000 and EM3E01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em3e.c - reconstruction of D:\Bio2\prog\EM3E.C (enemy 3E).
  * Linked into two overlays from the same source: 0x1F (at 0x80100000) and
  * 0x3D (at 0x8010d000); only the enemy-number-specific entry name differs
@@ -20,6 +30,7 @@ extern GLOBAL G;
 /* ---- data ---- */
 static void (*Em3e_routine_0[4])() = { &Em3e_init, &Em3e_move, &Em3e_wait, &Em3e_sce };
 
+/* DS EM3E00.BIN +0x4 0x8010d004 (Em23e), EM3E01.BIN 0x80100004 (Em13e) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 	if (G.Stop_flg & 0x20000000) return;
@@ -28,6 +39,8 @@ void EM_MAIN(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3E00.BIN +0x58 0x8010d058, EM3E01.BIN 0x80100058 (Em3e_init) */
+/* STRICT */
 static void Em3e_init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -60,6 +73,8 @@ static void Em3e_init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	OVL_FREE(pEm)[9] = 0;
 }
 
+/* DS EM3E00.BIN +0x108 0x8010d108, EM3E01.BIN 0x80100108 (Em3e_move) */
+/* STRICT */
 static void Em3e_move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -95,11 +110,15 @@ static void Em3e_move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM3E00.BIN +0x250 0x8010d250, EM3E01.BIN 0x80100250 (Em3e_wait) */
+/* STRICT */
 static void Em3e_wait(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3E00.BIN +0x258 0x8010d258, EM3E01.BIN 0x80100258 (Em3e_sce) */
+/* STRICT */
 static void Em3e_sce(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 

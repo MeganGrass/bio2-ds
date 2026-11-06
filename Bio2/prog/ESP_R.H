@@ -1,10 +1,11 @@
-#ifndef ESP_R_H
-#define ESP_R_H
 /*
  * ESP_R.H - Effect Sprite routines, per-state callbacks (Esp_00..Esp_5f)
- * D:\Bio2\prog\ESP_R.H
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\ESP_R.H
  */
 
+#ifndef ESP_R_H
+#define ESP_R_H
 
 #include "TYPES.H"
 
@@ -44,8 +45,8 @@ extern ULONG Oba_ck_em_at(SVECTOR *pPos, LONG R, LONG H);
 extern ULONG Flg_ck(ULONG *p, ULONG x);
 
 /* Functions defined in PAD.C */
-extern VOID Pad_vib_set0(int Time, USHORT Attr);				/* DS 0x8003947c */
-extern VOID Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, USHORT Attr);	/* DS 0x800395b8 */
+extern VOID Pad_vib_set0(LONG Time, LONG Attr);				/* DS 0x8003947c */
+extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);	/* DS 0x800395b8 */
 
 /* ESP_R.C routines */
 extern VOID Esp_00(VOID);

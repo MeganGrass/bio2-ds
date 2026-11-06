@@ -1,6 +1,7 @@
 /*
  * MIZU_SYS.C - Water surface / ripple system module
- * Resident Evil 2 Dual Shock Ver. (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MIZU_SYS.C
  */
 
 #include "TYPES.H"
@@ -17,6 +18,10 @@
 #include "OMA.H"
 #include "SCE0.H"
 #include "SCE_AT.H"
+
+/* GTE commands issued as the real cop2 words with no nop padding (INLINE_C.H gte_rtps/gte_rtpt add two nops) */
+#define Gte_rtps_cop2() __asm__ volatile ("cop2 0x0180001")
+#define Gte_rtpt_cop2() __asm__ volatile ("cop2 0x0280030")
 
 /* ------------------------------------------------------------------ */
 /* Data                                                                 */
@@ -83,6 +88,7 @@ UCHAR Div_prim_coord[13][8] =
 /* (len 0) each cell depending on whether it lies in the current cut.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002ef50 (Mizu_trans) */
+/* STRICT */
 void Mizu_trans(OBJ_MODEL_WORK *pOwork, ULONG toumei)
 {
 	ULONG   i, j, D0;
@@ -90,101 +96,95 @@ void Mizu_trans(OBJ_MODEL_WORK *pOwork, ULONG toumei)
 	LONG    XX, ZZ;
 	POLY_GT4 *pP;
 	VECTOR  Vec;
-	/* retail never touches sp 0x20..0x3f; CCPSX 4.7 spills two words to 0x38/0x3c, so 24 bytes keep Vec at 0x10 and the saves at 0x40 */
-	volatile int Rsv[6];
 	USHORT  *A0;
 
 	D0 = pOwork->Cdir_y;
 	SortGT4_lno((TMD_MEM *)pOwork->pTmd2, (POLY_GT4 *)pOwork->pPacket2 + G.Cbuf_id, pOwork->Poly_rgb, toumei);
 
-	/* Quadrant of the Y rotation selects the walk direction of the cell grid.
-	   DS tests 1, 0, 2, 3 in that order (an if chain; 0 and 3 share the +900 Z setup) */
+	/* Quadrant of the Y rotation selects the walk direction of the cell grid (DS compiles the switch as the
+	   test chain 1, 0, 2, 3) */
 	D0 = (D0 & 0xfff) >> 10;
-	if (D0 == 1)
+	switch (D0)
 	{
+	case 0:
 		XX     = 0x708;
 		Vec.vx = pOwork->Pos_x + 900;
-		ZZ     = -0x708;
-		Vec.vz = pOwork->Pos_z - 900;
-	}
-	else if (D0 == 0)
-	{
-		XX     = 0x708;
-		Vec.vx = pOwork->Pos_x + 900;
-		goto Z_plus;
-	}
-	else if (D0 == 2)
-	{
-		XX     = -0x708;
-		Vec.vx = pOwork->Pos_x - 900;
-		ZZ     = -0x708;
-		Vec.vz = pOwork->Pos_z - 900;
-	}
-	else if (D0 == 3)
-	{
-		XX     = -0x708;
-		Vec.vx = pOwork->Pos_x - 900;
-	Z_plus:
 		ZZ     = 0x708;
 		Vec.vz = pOwork->Pos_z + 900;
+		break;
+	case 1:
+		XX     = 0x708;
+		Vec.vx = pOwork->Pos_x + 900;
+		ZZ     = -0x708;
+		Vec.vz = pOwork->Pos_z - 900;
+		break;
+	case 2:
+		XX     = -0x708;
+		Vec.vx = pOwork->Pos_x - 900;
+		ZZ     = -0x708;
+		Vec.vz = pOwork->Pos_z - 900;
+		break;
+	case 3:
+		XX     = -0x708;
+		Vec.vx = pOwork->Pos_x - 900;
+		ZZ     = 0x708;
+		Vec.vz = pOwork->Pos_z + 900;
+		break;
 	}
 
-	pP = (POLY_GT4 *)pOwork->pPacket2 + G.Cbuf_id;
+	pP = (POLY_GT4 *)pOwork->pPacket2;
+	pP += G.Cbuf_id;
 	Dx = Mizu_size_tbl[pOwork->Type][0];
 	Dz = Mizu_size_tbl[pOwork->Type][1];
 	A0 = &Mizu_struct_tbl[Mizu_tbl[pOwork->Type]];
 
-	/* DS: 1 jumps straight to the X-row walk; 0 and 2 take the Z-row walk; 3 falls into the X-row walk */
-	if (D0 != 1)
+	switch (D0)
 	{
-		if (D0 == 0 || D0 == 2)
+	case 0:
+	case 2:
+		/* rows run along Z, cells along X */
+		for (i = 0; i < Dz; i++)
 		{
-			/* rows run along Z, cells along X */
-			for (i = 0; i < Dz; i++)
-			{
-				if (Dx)
-					for (j = 0; j < Dx; j++)
-				{
-					if (*A0 & (0x8000 >> j))
-					{
-						if (Hit_ck_point4(&Vec, G.Cccut))
-							pP->tag |= 0x0c000000;
-						else
-							pP->tag &= 0x00ffffff;
-						pP += 2;
-					}
-					Vec.vx += XX;
-				}
-				A0++;
-				Vec.vz += ZZ;
-				Vec.vx -= Dx * XX;
-			}
-			goto Done;
-		}
-		if (D0 != 3)
-			goto Done;
-	}
-	/* rows run along X, cells along Z */
-	for (i = 0; i < Dz; i++)
-	{
-		if (Dx)
 			for (j = 0; j < Dx; j++)
-		{
-			if (*A0 & (0x8000 >> j))
 			{
-				if (Hit_ck_point4(&Vec, G.Cccut))
-					pP->tag |= 0x0c000000;
-				else
-					pP->tag &= 0x00ffffff;
-				pP += 2;
+				if (*A0 & (0x8000 >> j))
+				{
+					if (Hit_ck_point4(&Vec, G.Cccut))
+						pP->tag |= 0x0c000000;
+					else
+						pP->tag &= 0x00ffffff;
+					pP += 2;
+				}
+				Vec.vx += XX;
 			}
+			A0++;
 			Vec.vz += ZZ;
+			Vec.vx -= Dx * XX;
 		}
-		A0++;
-		Vec.vx += XX;
-		Vec.vz -= Dx * ZZ;
+		break;
+	case 1:
+	case 3:
+		/* rows run along X, cells along Z */
+		for (i = 0; i < Dz; i++)
+		{
+			for (j = 0; j < Dx; j++)
+			{
+				if (*A0 & (0x8000 >> j))
+				{
+					if (Hit_ck_point4(&Vec, G.Cccut))
+						pP->tag |= 0x0c000000;
+					else
+						pP->tag &= 0x00ffffff;
+					pP += 2;
+				}
+				Vec.vz += ZZ;
+			}
+			A0++;
+			Vec.vx += XX;
+			Vec.vz -= Dx * ZZ;
+		}
+		break;
 	}
-Done:
 	Mizu_div_ck(pOwork, Dx, Dz);
 }
 
@@ -194,6 +194,7 @@ Done:
 /* every active Id 2 object model and every active enemy.              */
 /* ------------------------------------------------------------------ */
 /* DS 0x8002f29c (Mizu_div_ck) */
+/* STRICT */
 void Mizu_div_ck(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z)
 {
 	ENEMY_WORK  *pEw;
@@ -232,8 +233,6 @@ void Mizu_div_ck(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z)
 /* DS 0x8002f3fc (Mizu_div_main) */
 void Mizu_div_main(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WORK *pEwork)
 {
-	/* retail reserves 16 more bytes of locals (Mizu_div_main frame 200); never read */
-	volatile int Rsv[4];
 	LONG     D0, D1, D2;
 	LONG     Dx, Dz;
 	ULONG    i, j;
@@ -247,15 +246,17 @@ void Mizu_div_main(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WOR
 	USHORT   *A0;
 	UCHAR    *A1;
 	ULONG    *A2;
+	ULONG    *A3;
+	ULONG    Mask;
 
 	Box.W = (SHORT)(Size_x * 0x708 - 1);
-	Box.D = (SHORT)(Size_z * 0x708 - 1);
 	Box.X = 0;
 	Box.Z = 0;
+	Box.D = (SHORT)(Size_z * 0x708 - 1);
 
 	/* position of pEwork in the water model's local space */
-	Svec[0].vy = 0;
 	Svec[0].vx = (SHORT)(pEwork->Pos_x - pOwork->Workm.t[0]);
+	Svec[0].vy = 0;
 	Svec[0].vz = (SHORT)(pEwork->Pos_z - pOwork->Workm.t[2]);
 	m = GsIDMATRIX;
 	RotMatrixY(-pOwork->Cdir_y, &m);
@@ -286,20 +287,25 @@ loop_out:
 	if ((*A0 & (0x8000 >> j)) == 0)
 		return;
 
-	pP0 = (POLY_GT4 *)pOwork->pPacket2 + G.Cbuf_id + D2 * 2;
+	pP0 = (POLY_GT4 *)pOwork->pPacket2;
+	pP0 += G.Cbuf_id;
+	pP0 += D2 * 2;
 	if ((pP0->tag & 0x0c000000) == 0)
 		return;
 	if (Sce.Mizu_div_ctr >= Sce.Mizu_div_max)
 		return;
+	Mask = 0x00ffffff;			/* DS holds the 24-bit address mask in a register for the tag clear and the OT link */
 
 	Dx *= 0x708;
 	Dz *= 0x708;
 	D0 = pP0->clut;
 	D1 = pP0->tpage;
-	pP0->tag &= 0x00ffffff;                 /* hide the original cell */
+	pP0->tag &= Mask;                 /* hide the original cell */
 
 	m   = GsIDMATRIX;
-	pP0 = Sce.pMizu_div + G.Cbuf_id + Sce.Mizu_div_ctr * 26;
+	pP0 = Sce.pMizu_div;
+	pP0 += G.Cbuf_id;
+	pP0 += Sce.Mizu_div_ctr * 26;
 	Sce.Mizu_div_ctr++;
 
 	RotMatrix((SVECTOR *)&pOwork->Cdir_x, &workm);
@@ -312,7 +318,7 @@ loop_out:
 
 	A1 = Div_prim_coord[0];
 	A2 = G.Ot1[G.Cbuf_id];
-	for (i = 0; i < 13; i++, A1 += 8)
+	for (i = 0; i < 13;)
 	{
 		/* 32-bit stores: low half is vx/vz, high half lands in vy/pad */
 		*(LONG *)&Svec[0].vx = Dx + A1[0] * 100;
@@ -320,7 +326,7 @@ loop_out:
 		*(LONG *)&Svec[1].vx = Dx + A1[2] * 100;
 		gte_ldv0(&Svec[0]);
 		*(LONG *)&Svec[1].vz = Dz + A1[3] * 100;
-		gte_rtps();
+		Gte_rtps_cop2();
 		*(LONG *)&Svec[2].vx = Dx + A1[4] * 100;
 		*(LONG *)&Svec[2].vz = Dz + A1[5] * 100;
 		*(LONG *)&Svec[3].vx = Dx + A1[6] * 100;
@@ -330,10 +336,13 @@ loop_out:
 		gte_ldv3(&Svec[1], &Svec[2], &Svec[3]);
 		pP0->clut  = (USHORT)D0;
 		pP0->tpage = (USHORT)D1;
-		gte_rtpt();
+		Gte_rtpt_cop2();
+		A1 += 8;
+		i++;
 		gte_stsxy3((LONG *)&pP0->x1, (LONG *)&pP0->x2, (LONG *)&pP0->x3);
 		gte_stszotz(&otz[1]);
-		addPrim(&A2[otz[0] >> 3], pP0);
+		A3 = (ULONG *)(((otz[0] >> 3) << 2) + (LONG)A2);	/* byte offset (otz >> 3) * 4 computed first, then added to the OT base A2 */
+		addPrim(A3, pP0);
 		pP0 += 2;
 	}
 }

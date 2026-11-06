@@ -1,3 +1,13 @@
+/*
+ * EM36.C - Enemy 36 overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM36.C
+ *
+ * DS lines: "DS EM3600.BIN +OFFSET VA00, EM3601.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM3600.BIN loaded at 0x8010D000 and EM3601.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em36.c - reconstruction of D:\Bio2\prog\EM36.C (enemy 36).
  * Linked into two overlays from the same source: 0x19 (at 0x80100000) and
  * 0x37 (at 0x8010d000); only the enemy-number-specific entry names differ
@@ -142,6 +152,7 @@ static short Em37_K_mv03_tbl[110] = {
 	0, 0
 };
 
+/* DS EM3600.BIN +0xbc 0x8010d0bc (Em236), EM3601.BIN 0x801000bc (Em136) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {	short Dir; SVECTOR Sv; PARTS_W *pP_ptr;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -205,10 +216,13 @@ void EM_MAIN(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x3ac 0x8010d3ac, EM3601.BIN 0x801003ac (Em36_after) */
+/* STRICT */
 static void Em36_after(ENEMY_WORK *pEm)
 {
 	G5a_Jh_move(pEm); }
 
+/* DS EM3600.BIN +0x3cc 0x8010d3cc, EM3601.BIN 0x801003cc (Em36_Init) */
 static void Em36_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	PARTS_W *pP_ptr, *pO_ptr; SVECTOR Sv; MATRIX M;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -231,9 +245,9 @@ static void Em36_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		if (G.System_flg & 0x20)
 			pEm->Life = 400;
 	}
-	pEm->D_life_u = -126;
-	pEm->D_life_c = -126;
-	pEm->D_life_d = -126;
+	*(signed char *)&pEm->D_life_u = -126;
+	*(signed char *)&pEm->D_life_c = -126;
+	*(signed char *)&pEm->D_life_d = -126;
 
 	pEm->Cdir_y = 0;
 
@@ -373,11 +387,15 @@ static void Em36_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x784 0x8010d784, EM3601.BIN 0x80100784 (Em36_Move) */
+/* STRICT */
 static void Em36_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em36_Move_type[ pEm->Type & 0x3F ](pEm, Kan, Seq); }
 
+/* DS EM3600.BIN +0x7c4 0x8010d7c4, EM3601.BIN 0x801007c4 (Em36_Move_type00) */
+/* STRICT */
 static void Em36_Move_type00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -392,6 +410,7 @@ static void Em36_Move_type00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long S
 
 }
 
+/* DS EM3600.BIN +0x868 0x8010d868, EM3601.BIN 0x80100868 (Em36_mv00_br) */
 static void Em36_mv00_br(ENEMY_WORK *pEm)
 {	unsigned long LL; short Ck;	/* Ck [INFERRED]: no SYM record */
 
@@ -412,6 +431,8 @@ static void Em36_mv00_br(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x960 0x8010d960, EM3601.BIN 0x80100960 (Em36_mv00) */
+/* STRICT */
 static void Em36_mv00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	unsigned long i, j; unsigned char Ok_no[4]; unsigned char Ok_num;
 
@@ -524,11 +545,15 @@ static void Em36_mv00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0xd08 0x8010dd08, EM3601.BIN 0x80100d08 (Em36_mv01_br) */
+/* STRICT */
 static void Em36_mv01_br(ENEMY_WORK *pEm)
 {
 	/* retail: empty (0x80100D08) */
 }
 
+/* DS EM3600.BIN +0xd10 0x8010dd10, EM3601.BIN 0x80100d10 (Em36_mv01) */
+/* STRICT */
 static void Em36_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	unsigned char Em36_mv01[4][4] = { { 0, 2, 1, 3 }, { 1, 2, 3, 0 }, { 3, 0, 2, 1 }, { 3, 1, 2, 0 } };
@@ -549,29 +574,29 @@ static void Em36_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	case 1:
 
 		if (!pEm->Move_cnt)
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][0], 0xB01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][0], 0xB01);
 
 		if (pEm->Move_cnt == 7)
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][1], 0xB01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][1], 0xB01);
 
 		if (pEm->Move_cnt == 10)
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][2], 0xB01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][2], 0xB01);
 
 		if (pEm->Move_cnt == 15)
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][3], 0xB01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][3], 0xB01);
 
 		if (pEm->Move_cnt == 55) {
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][0], 0x70B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][0], 0x70B01);
 
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][2], 0x70B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][2], 0x70B01);
 
 			Snd_se_enem(9, pEm);
 		}
 
 		if (pEm->Move_cnt == 61) {
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][1], 0x70B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][1], 0x70B01);
 
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][3], 0x70B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][3], 0x70B01);
 
 		}
 
@@ -602,27 +627,30 @@ static void Em36_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 
 		if (pEm->Move_cnt == 25) {
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][0], 0x90B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][0], 0x90B01);
 
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][2], 0x90B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][2], 0x90B01);
 
 			Snd_se_enem(9, pEm);
 		}
 		if (pEm->Move_cnt == 15) {
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][1], 0x90B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][1], 0x90B01);
 
-			Em36_set_em37_1set(Em36_mv01[ (signed char)pEm->Timer3 ][3], 0x90B01);
+			Em36_set_em37_1set(Em36_mv01[ pEm->Timer3 ][3], 0x90B01);
 		}
 
 	}
 
 }
 
+/* DS EM3600.BIN +0x1108 0x8010e108, EM3601.BIN 0x80101108 (Em36_mv02_br) */
+/* STRICT */
 static void Em36_mv02_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1110 0x8010e110, EM3601.BIN 0x80101110 (Em36_mv02) */
 static void Em36_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	PARTS_W *pP_ptr; ENEMY_WORK *pKem; GLOBAL *pG; long Ck;
 
@@ -929,11 +957,15 @@ static void Em36_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x1808 0x8010e808, EM3601.BIN 0x80101808 (Em36_mv03_br) */
+/* STRICT */
 static void Em36_mv03_br(ENEMY_WORK *pEm)
 {
 	/* retail: empty (0x80101808) */
 }
 
+/* DS EM3600.BIN +0x1810 0x8010e810, EM3601.BIN 0x80101810 (Em36_mv03) */
+/* STRICT */
 static void Em36_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	unsigned long i, j; unsigned char Ok_no[4]; unsigned char Ok_num;
 
@@ -1000,7 +1032,7 @@ static void Em36_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			if (Ok_num) {
 				if (pEm->L_pl < 7000)	/* retail-only (0x801019E4) */
 					pEm->Timer3 = 0;
-				Em36_set_em37_1set(Ok_no[ Rnd() % Ok_num ], Em36_mv03_set_tbl[ (signed char)pEm->Timer3 ][ (Rnd() >> (Rnd() & 3)) & 1 ]);
+				Em36_set_em37_1set(Ok_no[ Rnd() % Ok_num ], Em36_mv03_set_tbl[ pEm->Timer3 ][ (Rnd() >> (Rnd() & 3)) & 1 ]);
 			}
 
 		}
@@ -1011,11 +1043,14 @@ static void Em36_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x1aa0 0x8010eaa0, EM3601.BIN 0x80101aa0 (Em36_mv04_br) */
+/* STRICT */
 static void Em36_mv04_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1aa8 0x8010eaa8, EM3601.BIN 0x80101aa8 (Em36_mv04) */
 static void Em36_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	SVECTOR Sv0; PARTS_W *pP_ptr;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -1085,56 +1120,77 @@ static void Em36_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x1d4c 0x8010ed4c, EM3601.BIN 0x80101d4c (Em36_mv05_br) */
+/* STRICT */
 static void Em36_mv05_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d54 0x8010ed54, EM3601.BIN 0x80101d54 (Em36_mv05) */
+/* STRICT */
 static void Em36_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d5c 0x8010ed5c, EM3601.BIN 0x80101d5c (Em36_mv06_br) */
+/* STRICT */
 static void Em36_mv06_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d64 0x8010ed64, EM3601.BIN 0x80101d64 (Em36_mv06) */
+/* STRICT */
 static void Em36_mv06(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d6c 0x8010ed6c, EM3601.BIN 0x80101d6c (Em36_mv07_br) */
+/* STRICT */
 static void Em36_mv07_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d74 0x8010ed74, EM3601.BIN 0x80101d74 (Em36_mv07) */
+/* STRICT */
 static void Em36_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d7c 0x8010ed7c, EM3601.BIN 0x80101d7c (Em36_mv08_br) */
+/* STRICT */
 static void Em36_mv08_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d84 0x8010ed84, EM3601.BIN 0x80101d84 (Em36_mv08) */
+/* STRICT */
 static void Em36_mv08(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d8c 0x8010ed8c, EM3601.BIN 0x80101d8c (Em36_mv09_br) */
+/* STRICT */
 static void Em36_mv09_br(ENEMY_WORK *pEm)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d94 0x8010ed94, EM3601.BIN 0x80101d94 (Em36_mv09) */
+/* STRICT */
 static void Em36_mv09(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x1d9c 0x8010ed9c, EM3601.BIN 0x80101d9c (Em36_firedm) */
 static void Em36_firedm(ENEMY_WORK *pEm)
 {	SVECTOR Sv0; PARTS_W *pP_ptr;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -1169,6 +1225,7 @@ static void Em36_firedm(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x1ff0 0x8010eff0, EM3601.BIN 0x80101ff0 (Em36_ryudm) */
 static void Em36_ryudm(ENEMY_WORK *pEm)
 {	SVECTOR Sv0; PARTS_W *pP_ptr;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -1196,6 +1253,7 @@ static void Em36_ryudm(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x221c 0x8010f21c, EM3601.BIN 0x8010221c (Em36_bomdm) */
 static void Em36_bomdm(ENEMY_WORK *pEm)
 {	SVECTOR Sv0; PARTS_W *pP_ptr;	/* pP_ptr [INFERRED]: folded away, no SYM record */
 
@@ -1208,6 +1266,8 @@ static void Em36_bomdm(ENEMY_WORK *pEm)
 	/* retail: the remaining six effects of the Beta version are gone (0x8010221C, 45 words) */
 }
 
+/* DS EM3600.BIN +0x22d0 0x8010f2d0, EM3601.BIN 0x801022d0 (Em36_spdm) */
+/* STRICT */
 static void Em36_spdm(ENEMY_WORK *pEm)
 {	SVECTOR Sv; PARTS_W *pP_ptr;
 
@@ -1240,6 +1300,7 @@ static void Em36_spdm(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x25bc 0x8010f5bc, EM3601.BIN 0x801025bc (Em36_Damage) */
 static void Em36_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	SVECTOR Sv, Sv0; short Ck; MATRIX M; unsigned long Hit;	/* Hit [INFERRED] */
 
@@ -1345,6 +1406,8 @@ static void Em36_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x2ad0 0x8010fad0, EM3601.BIN 0x80102ad0 (Em36_dm00) */
+/* STRICT */
 static void Em36_dm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -1372,11 +1435,14 @@ static void Em36_dm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM3600.BIN +0x2bbc 0x8010fbbc, EM3601.BIN 0x80102bbc (Em36_Die) */
+/* STRICT */
 static void Em36_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em36_die00(pEm, Kan, Seq); }
 
+/* DS EM3600.BIN +0x2bdc 0x8010fbdc, EM3601.BIN 0x80102bdc (Em36_die00) */
 static void Em36_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	PARTS_W *pP_ptr; SVECTOR Sv0, Sv; short Ck; MATRIX M; unsigned long i, j; unsigned char Ok_no[4]; unsigned char Ok_num;
 	unsigned long Hit;	/* [INFERRED] hit-in-mouth flag (as Em36_Damage) */
@@ -1508,7 +1574,7 @@ static void Em36_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			*(long *)&pEm->Move_no = 0x1F0007;
 			pEm->Timer0 = 250;		}
 
-		k = (signed char)pEm->Timer3 >> 4;
+		k = pEm->Timer3 >> 4;
 		if (k < 3) {
 			Sv0.vx = Em36_die_pos_tbl[ k ][0];
 			Sv0.vy = Em36_die_pos_tbl[ k ][1];
@@ -1516,9 +1582,9 @@ static void Em36_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			Sv.vx = Em36_die_pos_tbl[ k + 1 ][0] - Em36_die_pos_tbl[ k ][0];
 			Sv.vy = Em36_die_pos_tbl[ k + 1 ][1] - Em36_die_pos_tbl[ k ][1];
 			Sv.vz = Em36_die_pos_tbl[ k + 1 ][2] - Em36_die_pos_tbl[ k ][2];
-			Sv.vx = (Sv.vx / 16) * ((signed char)pEm->Timer3 & 0xF);
-			Sv.vy = (Sv.vy / 16) * ((signed char)pEm->Timer3 & 0xF);
-			Sv.vz = (Sv.vz / 16) * ((signed char)pEm->Timer3 & 0xF);
+			Sv.vx = (Sv.vx / 16) * (pEm->Timer3 & 0xF);
+			Sv.vy = (Sv.vy / 16) * (pEm->Timer3 & 0xF);
+			Sv.vz = (Sv.vz / 16) * (pEm->Timer3 & 0xF);
 			Sv0.vx += Sv.vx;
 			Sv0.vy += Sv.vy;
 			Sv0.vz += Sv.vz;
@@ -1657,42 +1723,57 @@ static void Em36_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM3600.BIN +0x3834 0x80110834, EM3601.BIN 0x80103834 (Em36_Scenario) */
+/* STRICT */
 static void Em36_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em36_sce[ pEm->Routine_1 ](pEm, Kan, Seq); }
 
+/* DS EM3600.BIN +0x3870 0x80110870, EM3601.BIN 0x80103870 (Em36_sce00) */
+/* STRICT */
 static void Em36_sce00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x3878 0x80110878, EM3601.BIN 0x80103878 (Em36_Dead) */
+/* STRICT */
 static void Em36_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x3880 0x80110880 (Pldamege_Em236), EM3601.BIN 0x80103880 (Pldamege_Em136) */
+/* STRICT */
 void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Pldamage_Em36_tbl[ pEm->Routine_1 ](pEm, Kan, Seq); }
 
+/* DS EM3600.BIN +0x38bc 0x801108bc, EM3601.BIN 0x801038bc (Em36_pldm00) */
+/* STRICT */
 static void Em36_pldm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM3600.BIN +0x38c4 0x801108c4, EM3601.BIN 0x801038c4 (Em36_pldm01) */
+/* STRICT */
 static void Em36_pldm01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	PARTS_W *pP_ptr;	/* [INFERRED] unused declaration: no SYM record, opens the empty block */
 
 }
 
+/* DS EM3600.BIN +0x38cc 0x801108cc (Pldie_Em236), EM3601.BIN 0x801038cc (Pldie_Em136) */
+/* STRICT */
 void EM_PLDIE(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Pldie_Em36_tbl[ pEm->Routine_1 ](pEm, Kan, Seq); }
 
+/* DS EM3600.BIN +0x3908 0x80110908, EM3601.BIN 0x80103908 (Em36_pldie00) */
 static void Em36_pldie00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	SVECTOR Sv0;
 
@@ -1733,12 +1814,16 @@ static void Em36_pldie00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM3600.BIN +0x3aa0 0x80110aa0, EM3601.BIN 0x80103aa0 (G5a_Jh_init) */
+/* STRICT */
 static unsigned long G5a_Jh_init(ENEMY_WORK *pEm, unsigned long Mem_top)
 {
 
 	Mem_top = Jh_set(pEm, pEm->pSin_parts_ptr, G5a_jh0_head, Mem_top);
 	return Jh_set(pEm, pEm->pSin_parts_ptr, G5a_jh1_head, Mem_top); }
 
+/* DS EM3600.BIN +0x3af4 0x80110af4, EM3601.BIN 0x80103af4 (G5a_Jh_move) */
+/* STRICT */
 static void G5a_Jh_move(ENEMY_WORK *pEm)
 {	PARTS_W *pP_ptr;
 	MATRIX Wm;	/* [INFERRED] name; unused (user ruling: unused source locals allowed when the object passes): retail's frame is 0x20 larger than the Beta body needs and no instruction touches the extra 0x20 bytes (both slots, 0x80103AF4 / 0x80110AF4) */
@@ -1756,6 +1841,8 @@ static void G5a_Jh_move(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM3600.BIN +0x3bb4 0x80110bb4, EM3601.BIN 0x80103bb4 (Em37_K) */
+/* STRICT */
 static void Em37_K(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
 
@@ -1765,6 +1852,7 @@ static void Em37_K(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 
 }
 
+/* DS EM3600.BIN +0x3c18 0x80110c18, EM3601.BIN 0x80103c18 (Em37_K_mv00) */
 static void Em37_K_mv00(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
 	switch (EF->_R1) {
@@ -1849,6 +1937,7 @@ static void Em37_K_mv00(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 
 }
 
+/* DS EM3600.BIN +0x3efc 0x80110efc, EM3601.BIN 0x80103efc (Em37_K_mv01) */
 static void Em37_K_mv01(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {	SVECTOR Sv0;
 
@@ -1973,6 +2062,7 @@ static void Em37_K_mv01(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 
 }
 
+/* DS EM3600.BIN +0x4440 0x80111440, EM3601.BIN 0x80104440 (Em37_K_mv02) */
 static void Em37_K_mv02(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {	register EM36_FREE *pFp;	/* inferred name: gcc folds it into every use (no retail SYM record) */
 
@@ -2004,6 +2094,7 @@ static void Em37_K_mv02(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 
 }
 
+/* DS EM3600.BIN +0x44fc 0x801114fc, EM3601.BIN 0x801044fc (Em37_K_mv03) */
 static void Em37_K_mv03(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
 	switch (EF->_R1) {
@@ -2108,6 +2199,8 @@ static void Em37_K_mv03(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 
 	}	}
 
+/* DS EM3600.BIN +0x4848 0x80111848, EM3601.BIN 0x80104848 (Em37_K_mv04) */
+/* STRICT */
 static void Em37_K_mv04(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {	SVECTOR Sv0;
 
@@ -2175,6 +2268,8 @@ static void Em37_K_mv04(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 }
 /* retail-only (no Beta twin, name unknown): Em37_K_tbl[5] (retail .data 0x80105AD0); a jaw sequence
  * (retract, shake with effects, open, close), retail 0x80104B94 / 0x80111B94. */
+/* DS EM3600.BIN +0x4b94 0x80111b94, EM3601.BIN 0x80104b94 (func_80104B94) */
+/* STRICT */
 static void func_80104B94(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
 	register unsigned long Ef;	/* [INFERRED] effect id base */
@@ -2240,6 +2335,7 @@ static void func_80104B94(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 	}
 }
 
+/* DS EM3600.BIN +0x4e5c 0x80111e5c, EM3601.BIN 0x80104e5c (Em36_set_em37_all) */
 static void Em36_set_em37_all(unsigned long R)
 {
 	ENEMY_WORK *pKem;
@@ -2255,6 +2351,7 @@ static void Em36_set_em37_all(unsigned long R)
 
 }
 
+/* DS EM3600.BIN +0x4e9c 0x80111e9c, EM3601.BIN 0x80104e9c (Em36_set_em37_1set) */
 static void Em36_set_em37_1set(unsigned long No, unsigned long R)
 {
 	ENEMY_WORK *pKem;
@@ -2264,6 +2361,7 @@ static void Em36_set_em37_1set(unsigned long No, unsigned long R)
 
 }
 
+/* DS EM3600.BIN +0x4eb4 0x80111eb4, EM3601.BIN 0x80104eb4 (Em36_mv_quake) */
 static int Em36_mv_quake(ENEMY_WORK *pEm)
 {
 
@@ -2301,6 +2399,8 @@ static int Em36_mv_quake(ENEMY_WORK *pEm)
 		G.Status_flg |= 4;
 	}	}
 
+/* DS EM3600.BIN +0x503c 0x8011203c, EM3601.BIN 0x8010503c (Em36_core_set_dest) */
+/* STRICT */
 static void Em36_core_set_dest(unsigned char No, short D_x, short D_y)
 {
 	MEDAMA *pMe;
@@ -2312,6 +2412,8 @@ static void Em36_core_set_dest(unsigned char No, short D_x, short D_y)
 
 }
 
+/* DS EM3600.BIN +0x5064 0x80112064, EM3601.BIN 0x80105064 (Em36_core_me_mv) */
+/* STRICT */
 static void Em36_core_me_mv(ENEMY_WORK *pEm, unsigned char No)
 {	PARTS_W *pP_ptr; short Tmp_t, Tmp_y; MEDAMA *pMe;
 
@@ -2381,6 +2483,8 @@ static void Em36_core_me_mv(ENEMY_WORK *pEm, unsigned char No)
 
 }
 
+/* DS EM3600.BIN +0x5388 0x80112388, EM3601.BIN 0x80105388 (Em36_die_wait) */
+/* STRICT */
 static void Em36_die_wait(ENEMY_WORK *pEm)
 {	PARTS_W *pP_ptr; SVECTOR Sv0;
 

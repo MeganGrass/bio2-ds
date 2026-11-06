@@ -52,6 +52,7 @@ typedef struct tagKAN_ROT_LANES {
    Be_flg and pPos are the 3rd/4th arguments (Ghidra a2/a3).
 */
 /* DS 0x80027160 (Joint_trans2) */
+/* STRICT */
 void Joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG Be_flg, VECTOR *pPos)
 {
 	VECTOR v;
@@ -127,18 +128,20 @@ typedef struct { ULONG w[5]; } MAT_ROT_W;
    sort-dispatch (SortGT3_neo / SortGT4_neo / Bomb / Ryu variants).
 */
 /* DS 0x80027434 (ko_joint_trans2) */
+/* STRICT: retail's variable-reuse shape for the GTE ldclmv/stclmv sequences, gte_MulMatrix0() for the
+ * lighting block, pointer-arithmetic packet indexing, and five separate word stores (not one struct copy)
+ * for the be_flg&0x800 parent-scale MAT_ROT_W fill — every one of these changes codegen only. */
 void ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
 {
-	MATRIX *pSuper;
-	MATRIX *pM;
-	MATRIX lm;
+	MATRIX lm, *pSuper, *pM;
+	VECTOR sv, *v1;
 	ULONG  Att;
 	ULONG  Poly_rgb;
+	UCHAR  *c0, *c1, *c2;
 	POLY_GT3 *pPacket;
 	POLY_GT4 *pPacket2;
 	TMD_MEM *tmd;
 	TMD_MEM *tmd2;
-	VECTOR sv;
 
 	pSuper = (MATRIX *)pP_ptr->pSuper;
 	pM     = (MATRIX *)pP_ptr->M;
@@ -153,25 +156,36 @@ void ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
 		gte_SetTransMatrix(pSuper);
 		gte_ldclmv(pM);
 		gte_rtir();
+		c0 = (UCHAR *)pM + 2;
+		c1 = (UCHAR *)wm + 2;
 		gte_stclmv(wm);
-		gte_ldclmv((MATRIX *)&pP_ptr->M[0][1]);
+		gte_ldclmv(c0);
 		gte_rtir();
-		gte_stclmv((MATRIX *)&wm->m[0][1]);
-		gte_ldclmv((MATRIX *)&pP_ptr->M[0][2]);
+		c0 = (UCHAR *)pM + 4;
+		c2 = (UCHAR *)wm + 4;
+		gte_stclmv(c1);
+		gte_ldclmv(c0);
 		gte_rtir();
-		gte_stclmv((MATRIX *)&wm->m[0][2]);
-		gte_ldlv0((VECTOR *)&pP_ptr->Pos_x);
+		v1 = (VECTOR *)&pP_ptr->Pos_x;
+		gte_stclmv(c2);
+		gte_ldlv0(v1);
 		gte_rt();
-		gte_stlvnl((VECTOR *)wm->t);
+		v1 = (VECTOR *)wm->t;
+		gte_stlvnl(v1);
 	}
 
 	if ((be_flg & 0x800) != 0) {
 		/* parent scale: Size_x, Size_y, Size_z of the parent part (retail offsets 0x8c, 0x8e, 0x90); DS reloads pOya_parts for each product */
-		/* DS copies the part rotation (3x3 shorts plus pad) as five words */
-		*(MAT_ROT_W *)lm.m = *(MAT_ROT_W *)pP_ptr->M;
-		lm.t[0] = pP_ptr->Pos_x * ((PARTS_W *)pP_ptr->pOya_parts)->Size_x >> 12;
-		lm.t[1] = pP_ptr->Pos_y * ((PARTS_W *)pP_ptr->pOya_parts)->Size_y >> 12;
-		lm.t[2] = pP_ptr->Pos_z * ((PARTS_W *)pP_ptr->pOya_parts)->Size_z >> 12;
+		/* DS copies the part rotation (3x3 shorts plus pad) as five separate word-pair assignments,
+		   interleaved by the scheduler with the Pos*Size products below rather than as one block copy */
+		*(LONG *)&lm.m[0][0] = *(LONG *)&pP_ptr->M[0][0];
+		*(LONG *)&lm.m[0][2] = *(LONG *)&pP_ptr->M[0][2];
+		*(LONG *)&lm.m[1][1] = *(LONG *)&pP_ptr->M[1][1];
+		*(LONG *)&lm.m[2][0] = *(LONG *)&pP_ptr->M[2][0];
+		*(LONG *)&lm.m[2][2] = *(LONG *)&pP_ptr->M[2][2];
+		lm.t[0] = (pP_ptr->Pos_x * ((PARTS_W *)pP_ptr->pOya_parts)->Size_x) >> 12;
+		lm.t[1] = (pP_ptr->Pos_y * ((PARTS_W *)pP_ptr->pOya_parts)->Size_y) >> 12;
+		lm.t[2] = (pP_ptr->Pos_z * ((PARTS_W *)pP_ptr->pOya_parts)->Size_z) >> 12;
 		CompM(pSuper, &lm, wm);
 	}
 
@@ -179,21 +193,12 @@ void ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
 		Parts_down(pP_ptr, wm);
 
 	/* lighting */
-	gte_SetRotMatrix((MATRIX *)&LIGHTMATRIX);
-	gte_ldclmv(wm);
-	gte_rtir();
-	gte_stclmv(&lm);
-	gte_ldclmv((MATRIX *)&wm->m[0][1]);
-	gte_rtir();
-	gte_stclmv((MATRIX *)&lm.m[0][1]);
-	gte_ldclmv((MATRIX *)&wm->m[0][2]);
-	gte_rtir();
-	gte_stclmv((MATRIX *)&lm.m[0][2]);
+	gte_MulMatrix0(&LIGHTMATRIX, wm, &lm);
 	gte_SetLightMatrix(&lm);
 
 	if ((be_flg & 0x1000) != 0) {
 		Set_light((VECTOR *)wm->t);
-		MulMatrix0((MATRIX *)&LIGHTMATRIX, wm, &lm);
+		MulMatrix0(&LIGHTMATRIX, wm, &lm);
 		SetLightMatrix(&lm);
 		Set_light((VECTOR *)pEm->pSin_parts_ptr->Workm.t);
 	}
@@ -202,22 +207,28 @@ void ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
 	gte_SetTransMatrix(&GsWSMATRIX);
 	gte_ldclmv(wm);
 	gte_rtir();
+	c0 = (UCHAR *)wm + 2;
+	c1 = (UCHAR *)&lm + 2;
 	tmd = (TMD_MEM *)pP_ptr->pTmd;
 	gte_stclmv(&lm);
-	gte_ldclmv((MATRIX *)&wm->m[0][1]);
+	gte_ldclmv(c0);
 	gte_rtir();
+	c0 = (UCHAR *)wm + 4;
+	c2 = (UCHAR *)&lm + 4;
 	tmd2 = (TMD_MEM *)pP_ptr->pTmd2;
-	gte_stclmv((MATRIX *)&lm.m[0][1]);
-	gte_ldclmv((MATRIX *)&wm->m[0][2]);
+	gte_stclmv(c1);
+	gte_ldclmv(c0);
 	gte_rtir();
+	v1 = (VECTOR *)wm->t;
 	Poly_rgb = pP_ptr->Poly_rgb;
 	Att = pP_ptr->Attribute;
-	gte_stclmv((MATRIX *)&lm.m[0][2]);
-	gte_ldlv0((VECTOR *)wm->t);
+	gte_stclmv(c2);
+	gte_ldlv0(v1);
 	gte_rt();
-	pPacket  = (POLY_GT3 *)(pP_ptr->pPacket  + (UINT)G.Cbuf_id * 10);
-	pPacket2 = (POLY_GT4 *)(pP_ptr->pPacket2 + (UINT)G.Cbuf_id * 0xd);
-	gte_stlvnl((VECTOR *)lm.t);
+	v1 = (VECTOR *)lm.t;
+	pPacket  = (POLY_GT3 *)pP_ptr->pPacket  + G.Cbuf_id;
+	pPacket2 = (POLY_GT4 *)pP_ptr->pPacket2 + G.Cbuf_id;
+	gte_stlvnl(v1);
 
 	if ((be_flg & 0x400) != 0) {
 		sv.vx = pP_ptr->Size_x;
@@ -281,70 +292,74 @@ void ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
    primitive after every rejected/accepted triangle.
 */
 /* DS 0x80027bec (SortGT3_neo) */
+/* STRICT */
 void SortGT3_neo(TMD_MEM *pT_head, POLY_GT3 *bp, ULONG Cv, ULONG D0)
 {
-	ULONG *prim_p;
-	ULONG *ver_p;
+	SVECTOR *ver_p;
+	SHORT *prim_p;
 	ULONG *nor_p;
 	ULONG n_poly;
-	ULONG sp[2];	/* sp[1] doubles as the rgbc word (gte_ldrgb source) */
+	ULONG sp;
 	ULONG *ot;
 	SVECTOR *s0, *s1, *s2, *s3;
-	SHORT v1, v2;
-	ULONG *p_prim;
 
-	prim_p = pT_head->prim_top;
-	ver_p  = pT_head->ver_top;
-	sp[1] = (Cv & 0xffffff) | ((ULONG)(UCHAR)(D0 << 1) << 24) | 0x34000000;
-	n_poly = pT_head->n_poly;
+	ver_p = (SVECTOR *)pT_head->ver_top;
+	prim_p = (SHORT *)pT_head->prim_top;
 	ot = G.Ot1[G.Cbuf_id];
-	gte_ldrgb((CVECTOR *)&sp[1]);
-	s0 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 2) * 2);
-	v1 = *(SHORT *)((int)prim_p + 6);
-	v2 = *(SHORT *)((int)prim_p + 10);
+	/* The top byte of the colour word is written into the stack slot of Cv; gte_ldrgb reads the word from there. */
+	((UCHAR *)&Cv)[3] = 0x34 | (D0 << 1);
+	n_poly = pT_head->n_poly;
 
-	while (n_poly != 0) {
-		s1 = (SVECTOR *)(ver_p + v1 * 2);
-		s2 = (SVECTOR *)(ver_p + v2 * 2);
-		p_prim = prim_p;
+	gte_ldrgb((CVECTOR *)&Cv);
 
-		gte_ldv3(s0, s1, s2);
-		prim_p = p_prim + 3;
-		n_poly--;
-		gte_rtpt_b();
-		nor_p = pT_head->nor_top;
-		s3 = (SVECTOR *)(nor_p + (SHORT)p_prim[1] * 2);
-		s1 = (SVECTOR *)(nor_p + (SHORT)p_prim[2] * 2);
-		s2 = (SVECTOR *)(nor_p + (SHORT)p_prim[0] * 2);
-		gte_nclip_b();
-		s0 = (SVECTOR *)(ver_p + *(SHORT *)((int)p_prim + 0xe) * 2);
-		gte_stopz((long *)sp);
-		if ((int)sp[0] < 1) {
-			bp += 2;
-			v1 = *(SHORT *)((int)prim_p + 6);
-			v2 = *(SHORT *)((int)prim_p + 10);
-			continue;
-		}
-		gte_avsz3_b();
-		gte_stsxy3_gt3(&bp->tag);
-		gte_stotz((long *)sp);
-		gte_ldv3(s2, s3, s1);
-		gte_ncct();
-		v1 = *(SHORT *)((int)prim_p + 6);
-		v2 = *(SHORT *)((int)prim_p + 10);
-		if ((int)sp[0] < 8) {
-			bp += 2;
-			continue;
-		}
-		if (0x1fff < (int)sp[0]) sp[0] = 0x1fff;
-		{
-			ULONG *pOT = (ULONG *)((UCHAR *)ot + (sp[0] >> 1 & 0xffc));
-			sp[0] = *pOT;
-			*pOT  = (ULONG)bp & 0xffffff;
-			bp->tag = (sp[0] & 0xffffff) | 0x9000000;
-			gte_strgb3_gt3(&bp->tag);
-			bp += 2;
-		}
+	s3 = ver_p + prim_p[1];
+	s1 = ver_p + prim_p[3];
+	s2 = ver_p + prim_p[5];
+
+Loop0:
+	if (n_poly == 0) {
+		return;
+	}
+Loop1:
+	gte_ldv3(s3, s1, s2);
+	prim_p += 6;
+	n_poly--;
+	gte_rtpt_b();
+	nor_p = pT_head->nor_top;
+	s0 = (SVECTOR *)nor_p + prim_p[-6];
+	s1 = (SVECTOR *)nor_p + prim_p[-4];
+	s2 = (SVECTOR *)nor_p + prim_p[-2];
+	gte_nclip_b();
+	s3 = ver_p + prim_p[1];
+	gte_stopz((long *)&sp);
+	if ((int)sp < 1) {
+		bp += 2;
+		s1 = ver_p + prim_p[3];
+		s2 = ver_p + prim_p[5];
+		goto Loop0;
+	}
+	gte_avsz3_b();
+	gte_stsxy3_gt3(&bp->tag);
+	gte_stotz((long *)&sp);
+	gte_ldv3(s0, s1, s2);
+	gte_ncct();
+	s1 = ver_p + prim_p[3];
+	s2 = ver_p + prim_p[5];
+	if ((int)sp < 8) {
+		bp += 2;
+		goto Loop0;
+	}
+	if ((int)sp >= 0x2000) sp = 0x1fff;
+	{
+		ULONG *pOT = ot + ((sp >> 3) & 0x3ff);
+		sp = *pOT;
+		*pOT = (ULONG)bp & 0xffffff;
+		bp->tag = (sp & 0xffffff) | 0x9000000;
+		bp += 2;
+		gte_strgb3_gt3(bp - 2);
+	}
+	if (n_poly != 0) {
+		goto Loop1;
 	}
 }
 
@@ -352,75 +367,101 @@ void SortGT3_neo(TMD_MEM *pT_head, POLY_GT3 *bp, ULONG Cv, ULONG D0)
    Sorts textured gouraud-shaded quad primitives into the OT.
 */
 /* DS 0x80027dbc (SortGT4_neo) */
+/* STRICT */
 void SortGT4_neo(TMD_MEM *pT_head, POLY_GT4 *bp, ULONG Cv, ULONG D0)
 {
-	ULONG *prim_p;
-	ULONG *ver_p;
-	ULONG *nor_p;
 	ULONG n_poly;
-	ULONG sp[2];	/* sp[1] doubles as the rgbc word (gte_ldrgb source) */
-	ULONG *ot;
-	SVECTOR *s0, *s1, *s2, *r1;
+	SVECTOR *ver_p;
+	short *prim_p;
+	ULONG *ot, *pOT;
+	long sp;
+	SVECTOR *s0, *s1, *s2, *s3;
 
-	prim_p = pT_head->prim_top;
-	ver_p  = pT_head->ver_top;
-	sp[1] = (Cv & 0xffffff) | ((ULONG)(UCHAR)(D0 << 1) << 24) | 0x3c000000;
-	n_poly = pT_head->n_poly;
+	ver_p = (SVECTOR *)pT_head->ver_top;
+	prim_p = (short *)pT_head->prim_top;
+
 	ot = G.Ot1[G.Cbuf_id];
-	s0 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 2) * 2);
-	s1 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 6) * 2);
-	s2 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 10) * 2);
-	gte_ldrgb((CVECTOR *)&sp[1]);
+	/* The top byte of the colour word is written into the stack slot of Cv; gte_ldrgb reads the word from there. */
+	((UCHAR *)&Cv)[3] = (UCHAR)((D0 << 1) | 0x3c);
+	n_poly = pT_head->n_poly;
 
-	while (n_poly != 0) {
-		ULONG *next = prim_p + 4;
-		gte_ldv3(s0, s1, s2);
-		n_poly--;
-		gte_rtpt_b();
-		s0 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 0x12) * 2);
-		gte_nclip_b();
-		s2 = (SVECTOR *)(ver_p + *(SHORT *)((int)prim_p + 0xe) * 2);
-		gte_stopz((long *)sp);
-		if ((int)sp[0] < 0) {
-			bp += 2;
-			s1 = (SVECTOR *)(ver_p + *(SHORT *)((int)next + 6) * 2);
-			s2 = (SVECTOR *)(ver_p + *(SHORT *)((int)next + 10) * 2);
-			prim_p = next;
-			continue;
-		}
-		gte_stsxy3_gt3(&bp->tag);
-		gte_ldv0(s2);
-		gte_rtps();
-		nor_p = pT_head->nor_top;
-		gte_ldv0((SVECTOR *)(nor_p + (SHORT)next[-1] * 2));
-		gte_nccs();
-		s2 = (SVECTOR *)(nor_p + (SHORT)next[-4] * 2);
-		r1 = (SVECTOR *)(nor_p + (SHORT)next[-3] * 2);
-		s1 = (SVECTOR *)(nor_p + (SHORT)next[-2] * 2);
-		gte_avsz4_b();
-		gte_stsxy((long *)&bp->x3);
-		gte_strgb((CVECTOR *)&bp->r3);
-		gte_stotz((long *)sp);
-		gte_ldv3(s2, r1, s1);
-		gte_ncct();
-		s1 = (SVECTOR *)(ver_p + *(SHORT *)((int)next + 6) * 2);
-		s2 = (SVECTOR *)(ver_p + *(SHORT *)((int)next + 10) * 2);
-		if ((int)sp[0] < 8) {
-			bp += 2;
-			prim_p = next;
-			continue;
-		}
-		if (0x1fff < (int)sp[0]) sp[0] = 0x1fff;
-		{
-			ULONG *pOT = (ULONG *)((UCHAR *)ot + (sp[0] >> 1 & 0xffc));
-			sp[0] = *pOT;
-			*pOT  = (ULONG)bp & 0xffffff;
-			bp->tag = (sp[0] & 0xffffff) | 0xc000000;
-			gte_strgb3_gt3(&bp->tag);
-			bp += 2;
-			prim_p = next;
-		}
+	s3 = ver_p + prim_p[1];
+	s1 = ver_p + prim_p[3];
+	s2 = ver_p + prim_p[5];
+
+	gte_ldrgb(&Cv);
+
+Loop0:
+	if (n_poly == 0) return;
+
+Loop1:
+	gte_ldv3(s3, s1, s2);
+
+	prim_p += 8;
+	n_poly--;
+
+	gte_rtpt_b();
+
+	s3 = ver_p + prim_p[1];
+
+	gte_nclip_b();
+
+	s0 = ver_p + prim_p[-1];
+
+	gte_stopz(&sp);
+
+	if (sp < 0) {
+		bp += 2;
+
+		s1 = ver_p + prim_p[3];
+		s2 = ver_p + prim_p[5];
+
+		goto Loop0;
 	}
+
+	gte_stsxy3_gt4(bp);
+
+	gte_ldv0(s0);
+	gte_rtps();
+
+	s0 = (SVECTOR *)pT_head->nor_top + prim_p[-2];
+
+	gte_ldv0(s0);
+	gte_nccs();
+
+	s0 = (SVECTOR *)pT_head->nor_top + prim_p[-8];
+	s1 = (SVECTOR *)pT_head->nor_top + prim_p[-6];
+	s2 = (SVECTOR *)pT_head->nor_top + prim_p[-4];
+
+	gte_avsz4_b();
+
+	gte_stsxy(&bp->x3);
+	gte_strgb(&bp->r3);
+	gte_stotz(&sp);
+
+	gte_ldv3(s0, s1, s2);
+	gte_ncct();
+
+	s1 = ver_p + prim_p[3];
+	s2 = ver_p + prim_p[5];
+
+	if (sp < 8) {
+		bp += 2;
+		goto Loop0;
+	}
+
+	if (sp >= 0x2000)
+		sp = 0x1fff;
+
+	pOT = ot + (((ULONG)sp >> 3) & 0x3ff);
+	sp = *pOT;
+	*pOT = (ULONG)bp & 0xffffff;
+	bp->tag = (sp & 0xffffff) | 0xc000000;
+	bp += 2;
+
+	gte_strgb3_gt4(bp - 2);
+
+	if (n_poly) goto Loop1;
 }
 
 /* ko_joint_trans3 - 0x80027ff0
@@ -428,58 +469,71 @@ void SortGT4_neo(TMD_MEM *pT_head, POLY_GT4 *bp, ULONG Cv, ULONG D0)
    Handles parts_bomb / parts_ryu dispatch only.
 */
 /* DS 0x80027ff0 (ko_joint_trans3) */
+/* STRICT */
 void ko_joint_trans3(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
 {
-	MATRIX *pSuper;
-	MATRIX *pM;
-	MATRIX lm;
+	MATRIX lm, *pSuper, *pM;  VECTOR v, *v1;
+	MATRIX *pSrc, *pDst1, *pDst2;  PARTS_W *pO;
 
 	pSuper = (MATRIX *)pP_ptr->pSuper;
-	pM     = (MATRIX *)pP_ptr->M;
+	pM = (MATRIX *)pP_ptr->M;
+	pO = (PARTS_W *)pP_ptr->pOya_parts;
 
-	if ((*pP_ptr->pOya_parts & 0x21) == 0x20) {
+	if ((pO->Be_flg & 0x21) == 0x20) {
 		pP_ptr->Be_flg = 0x20;
 		return;
 	}
 
-	if ((be_flg & 0x40) == 0) {
+	if (!(be_flg & 0x40)) {
 		gte_SetRotMatrix(pSuper);
 		gte_SetTransMatrix(pSuper);
 		gte_ldclmv(pM);
 		gte_rtir();
+		pSrc = (MATRIX *)&pM->m[0][1];
+		pDst1 = (MATRIX *)&wm->m[0][1];
 		gte_stclmv(wm);
-		gte_ldclmv((MATRIX *)&pP_ptr->M[0][1]);
+		gte_ldclmv(pSrc);
 		gte_rtir();
-		gte_stclmv((MATRIX *)&wm->m[0][1]);
-		gte_ldclmv((MATRIX *)&pP_ptr->M[0][2]);
+		pSrc = (MATRIX *)&pM->m[0][2];
+		pDst2 = (MATRIX *)&wm->m[0][2];
+		gte_stclmv(pDst1);
+		gte_ldclmv(pSrc);
 		gte_rtir();
-		gte_stclmv((MATRIX *)&wm->m[0][2]);
-		gte_ldlv0((VECTOR *)&pP_ptr->Pos_x);
+		v1 = (VECTOR *)&pP_ptr->Pos_x;
+		gte_stclmv(pDst2);
+		gte_ldlv0(v1);
 		gte_rt();
-		gte_stlvnl((VECTOR *)wm->t);
+		v1 = (VECTOR *)wm->t;
+		gte_stlvnl(v1);
 	}
 
-	if ((be_flg & 0x20) != 0)
+	if (be_flg & 0x20)
 		Parts_down(pP_ptr, wm);
 
 	gte_SetRotMatrix(&GsWSMATRIX);
 	gte_SetTransMatrix(&GsWSMATRIX);
 	gte_ldclmv(wm);
 	gte_rtir();
+	pSrc = (MATRIX *)&wm->m[0][1];
+	pDst1 = (MATRIX *)&lm.m[0][1];
 	gte_stclmv(&lm);
-	gte_ldclmv((MATRIX *)&wm->m[0][1]);
+	gte_ldclmv(pSrc);
 	gte_rtir();
-	gte_stclmv((MATRIX *)&lm.m[0][1]);
-	gte_ldclmv((MATRIX *)&wm->m[0][2]);
+	pSrc = (MATRIX *)&wm->m[0][2];
+	pDst2 = (MATRIX *)&lm.m[0][2];
+	gte_stclmv(pDst1);
+	gte_ldclmv(pSrc);
 	gte_rtir();
-	gte_stclmv((MATRIX *)&lm.m[0][2]);
-	gte_ldlv0((VECTOR *)wm->t);
+	v1 = (VECTOR *)wm->t;
+	gte_stclmv(pDst2);
+	gte_ldlv0(v1);
 	gte_rt();
-	gte_stlvnl((VECTOR *)lm.t);
+	v1 = (VECTOR *)lm.t;
+	gte_stlvnl(v1);
 
-	if ((be_flg & 8) != 0)
+	if (be_flg & 8)
 		Parts_bomb(pP_ptr);
-	else if ((be_flg & 0x10) != 0)
+	else if (be_flg & 0x10)
 		Parts_ryu(pP_ptr);
 }
 
@@ -488,6 +542,7 @@ void ko_joint_trans3(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm)
    the parts work area (one 0xac-byte PARTS_W per part).
 */
 /* DS 0x80028324 (PartsWork_set) */
+/* STRICT */
 ULONG PartsWork_set(ENEMY_WORK *pEm, ULONG work_top)
 {
 	pEm->Parts_num = (UCHAR)(pEm->pTmd[-1] >> 1);
@@ -503,6 +558,7 @@ ULONG PartsWork_set(ENEMY_WORK *pEm, ULONG work_top)
    [1] low half = link entry count, position triples start at kan+8.
 */
 /* DS 0x80028368 (PartsWork_link) */
+/* STRICT */
 ULONG PartsWork_link(ENEMY_WORK *pEm, ULONG Packet_top, ULONG *pKan_t_ptr, ULONG Flg)
 {
 	/* retail reserves 120 more bytes of locals (PartsWork_link frame 216); never read */
@@ -610,6 +666,7 @@ ULONG PartsWork_link(ENEMY_WORK *pEm, ULONG Packet_top, ULONG *pKan_t_ptr, ULONG
    table: sets identity matrices, zero rotation and the kan position triples.
 */
 /* DS 0x80028648 (Init_Parts_work) */
+/* STRICT */
 void Init_Parts_work(ENEMY_WORK *pEm)
 {
 	/* retail reserves 120 more bytes of locals (Init_Parts_work frame 120); never read */
@@ -675,6 +732,7 @@ void Init_Parts_work(ENEMY_WORK *pEm)
    0x1d/0x25 are PARTS_W.pSuper (byte 0x74) and PARTS_W.pOya_parts (byte 0x94).
 */
 /* DS 0x80028794 (Parts_work_kan_init) */
+/* STRICT */
 void Parts_work_kan_init(ENEMY_WORK *pEm, USHORT *pKan)
 {
 	/* retail reserves 120 more bytes of locals (Parts_work_kan_init frame 128); never read */
@@ -768,6 +826,7 @@ void Parts_work_kan_init(ENEMY_WORK *pEm, USHORT *pKan)
    Returns the memory needed for the parts' TMD-derived packet buffers.
 */
 /* DS 0x800289b4 (Mem_ck_Parts_work) */
+/* STRICT */
 ULONG Mem_ck_Parts_work(ENEMY_WORK *pEm)
 {
 	ULONG sum = 0;
@@ -775,7 +834,9 @@ ULONG Mem_ck_Parts_work(ENEMY_WORK *pEm)
 	PARTS_W *pP = pEm->pSin_parts_ptr;
 
 	while (n-- != 0) {
-		sum = sum + 0xc + ((TMD_MEM *)pP->pTmd)->n_poly * 0x14 + ((TMD_MEM *)pP->pTmd2)->n_poly * 0x1a;
+		sum += 0xc;
+		sum += ((TMD_MEM *)pP->pTmd)->n_poly * 0x14;
+		sum += ((TMD_MEM *)pP->pTmd2)->n_poly * 0x1a;
 		pP++;
 	}
 	return sum;
@@ -785,6 +846,7 @@ ULONG Mem_ck_Parts_work(ENEMY_WORK *pEm)
    Rebuilds the root rotation of pEm and runs ko_joint_trans3 on every part.
 */
 /* DS 0x80028a24 (Joint_pos_trans) */
+/* STRICT */
 void Joint_pos_trans(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -810,6 +872,7 @@ void Joint_pos_trans(ENEMY_WORK *pEm)
    Physics: bounces a detached part off the floor, applies friction.
 */
 /* DS 0x80028ad8 (Parts_down) */
+/* STRICT */
 void Parts_down(PARTS_W *pP_ptr, MATRIX *wm)
 {
 	ENEMY_WORK *pEm = G.pEm;
@@ -820,6 +883,8 @@ void Parts_down(PARTS_W *pP_ptr, MATRIX *wm)
 	ULONG wall_hit;
 	LONG rnd;
 	LONG neg_y;
+	LONG Neg_x;
+	LONG Neg_z;
 
 
 	if (pP_ptr->Timer3 == 0) {
@@ -837,7 +902,7 @@ void Parts_down(PARTS_W *pP_ptr, MATRIX *wm)
 	if (pP_ptr->Timer3 > 1) {
 		floor_y = Sca_get_ground((VECTOR *)pP_ptr->Workm.t, 100, 0x2000, 1);
 		wm->t[0] += (LONG)pP_ptr->Old_x;
-		pP_ptr->Old_y = pP_ptr->Old_y + (SHORT)(signed char)pP_ptr->Timer1;
+		pP_ptr->Old_y = pP_ptr->Old_y + (SHORT)pP_ptr->Timer1;
 		wm->t[1] += (LONG)pP_ptr->Old_y;
 		wm->t[2] += (LONG)pP_ptr->Old_z;
 
@@ -863,12 +928,14 @@ void Parts_down(PARTS_W *pP_ptr, MATRIX *wm)
 			}
 		}
 
-		wall_hit = Sca_ck_hit((VECTOR *)pP_ptr->Workm.t, 100, 1 << (-(pP_ptr->Workm.t[1] / 0x708) & 0x1f), 0x2000);
+		wall_hit = Sca_ck_hit((VECTOR *)pP_ptr->Workm.t, 100, 1 << (pP_ptr->Workm.t[1] / -0x708), 0x2000);
 		if (wall_hit != 0) {
 			pP_ptr->Old_x >>= 2;
 			pP_ptr->Old_z >>= 2;
-			pP_ptr->Old_x = -pP_ptr->Old_x;
-			pP_ptr->Old_z = -pP_ptr->Old_z;
+			Neg_x = pP_ptr->Old_x;
+			pP_ptr->Old_x = -Neg_x;
+			Neg_z = pP_ptr->Old_z;
+			pP_ptr->Old_z = -Neg_z;
 		}
 	}
 
@@ -886,6 +953,7 @@ void Parts_down(PARTS_W *pP_ptr, MATRIX *wm)
    Advances bomb-flying part physics each frame.
 */
 /* DS 0x80028dac (Parts_bomb) */
+/* STRICT */
 void Parts_bomb(PARTS_W *pP_ptr)
 {
 	MATRIX M;
@@ -920,17 +988,18 @@ void Parts_bomb(PARTS_W *pP_ptr)
    Counts down a flowing part timer and triggers its fall sequence.
 */
 /* DS 0x80028ea4 (Parts_ryu) */
+/* STRICT */
 void Parts_ryu(PARTS_W *pP_ptr)
 {
-	SHORT spd, accel;
+	SHORT dx, dy;
 
 	if ((pP_ptr->Free[3] & 0x7fff) != 0) {
 		pP_ptr->Free[3]--;
-		spd = pP_ptr->Free[0];
-		pP_ptr->Free[1] = pP_ptr->Free[1] + (SHORT)*(signed char *)((int)pP_ptr->Free + 5);
-		accel = pP_ptr->Free[3];
-		pP_ptr->Free[0] = spd + (signed char)pP_ptr->Free[2];
-		if (accel == (SHORT)0x8000) {
+		dx = *(signed char *)((int)pP_ptr->Free + 4);
+		dy = *(signed char *)((int)pP_ptr->Free + 5);
+		pP_ptr->Free[0] += dx;
+		pP_ptr->Free[1] += dy;
+		if ((USHORT)pP_ptr->Free[3] == 0x8000) {
 			pP_ptr->Old_x  = 0;
 			pP_ptr->Timer3 = 0;
 			pP_ptr->Old_z  = 0;
@@ -938,8 +1007,8 @@ void Parts_ryu(PARTS_W *pP_ptr)
 			pP_ptr->Timer1 = 0x1e;
 			pP_ptr->Old_x2 = 0;
 			pP_ptr->Be_flg |= 0x1062;
-			pP_ptr->Old_z2 = 0x400;
 			pP_ptr->Old_y2 = (G.pEm)->Cdir_y;
+			pP_ptr->Old_z2 = 0x400;
 		}
 	}
 }
@@ -952,6 +1021,7 @@ void Parts_ryu(PARTS_W *pP_ptr)
    that step is written here as a plain loop over the nine shorts.
 */
 /* DS 0x80028f48 (HMatrix) */
+/* STRICT */
 void HMatrix(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late)
 {
 	SVECTOR Sv0;
@@ -991,6 +1061,7 @@ void HMatrix(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late)
    Translation is t[0..2] (offset 0x14), each lerped as a signed short.
 */
 /* DS 0x80029120 (HMatrix1) */
+/* STRICT */
 void HMatrix1(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late)
 {
 	SVECTOR Sv0;
@@ -1054,58 +1125,124 @@ void HMatrix1(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late)
 */
 /* DS 0x8002940c (Model_color_plus) */
 void Model_color_plus(MODEL_WORK *pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
-{
-	ULONG n;
-	UCHAR *pgt3, *pgt4;
+{ register POLY_GT3 *pGt3;  register POLY_GT4 *pGt4;  register unsigned long i; __complex__ unsigned long red1, green1, blue1, red2, green2, blue2, gt3_red, gt3_green, count3, count4, gt4_blue, gt4_copy_green, gt4_copy_blue, gt4_mask_green, gt4_mask_blue, gt4_green_work, gt4_green_sum, gt4_red_work, gt4_destination; /* [INFERRED] consumed input/result, coefficient-work, destination and continuation values. */ Pluscolor_2 = -(-((unsigned long)Pluscolor_2 + 0x100UL) + 0x100UL); /* [INFERRED] consumed unsigned recovery of the input color word. */
 
-	n = ((TMD_MEM *)pMw->pTmd)->n_poly;
-	pgt3 = (UCHAR *)((int)pMw->pPacket + (UINT)G.Cbuf_id * 0x28);
-	while (n-- != 0) {
-		pgt3[0x10] = (UCHAR)Pluscolor_1;
-		pgt3[0x11] = (UCHAR)(Pluscolor_1 >> 8);
-		pgt3[0x12] = (UCHAR)(Pluscolor_1 >> 16);
-		pgt3[0x1c] = (UCHAR)(((UINT)pgt3[0x1c] + (Pluscolor_2 & 0xff))       >> 1);
-		pgt3[0x1d] = (UCHAR)(((UINT)pgt3[0x1d] + (Pluscolor_2 >> 8 & 0xff))  >> 1);
-		pgt3[0x1e] = (UCHAR)(((UINT)pgt3[0x1e] + (Pluscolor_2 >> 16 & 0xff)) >> 1);
-		pgt3 += 0x50;
-	}
 
-	n = ((TMD_MEM *)pMw->pTmd2)->n_poly;
-	pgt4 = (UCHAR *)((int)pMw->pPacket2 + (UINT)G.Cbuf_id * 0x34);
-	while (n-- != 0) {
-		pgt4[0x28] = (UCHAR)Pluscolor_1;
-		pgt4[0x29] = (UCHAR)(Pluscolor_1 >> 8);
-		pgt4[0x2a] = (UCHAR)(Pluscolor_1 >> 16);
-		pgt4[0x10] = (UCHAR)(((UINT)pgt4[0x10] + (Pluscolor_1 & 0xff))       >> 1);
-		pgt4[0x11] = (UCHAR)(((UINT)pgt4[0x11] + (Pluscolor_1 >> 8 & 0xff))  >> 1);
-		pgt4[0x12] = (UCHAR)(((UINT)pgt4[0x12] + (Pluscolor_1 >> 16 & 0xff)) >> 1);
-		pgt4[0x1c] = (UCHAR)(((UINT)pgt4[0x1c] + (Pluscolor_2 & 0xff))       >> 1);
-		pgt4[0x1d] = (UCHAR)(((UINT)pgt4[0x1d] + (Pluscolor_2 >> 8 & 0xff))  >> 1);
-		pgt4[0x1e] = (UCHAR)(((UINT)pgt4[0x1e] + (Pluscolor_2 >> 16 & 0xff)) >> 1);
-		pgt4 += 0x68;
-	}
+
+
+	i = ( (TMD_MEM *)pMw->pTmd )->n_poly;
+	pGt3 = (POLY_GT3 *)pMw->pPacket + G.Cbuf_id;
+
+	if( i-- > 0 ){ do {
+
+
+
+
+
+
+
+
+
+		do { __real__ count3 = i--;
+/* Backward SLD 1244->1239: retained early continuation capture precedes channel reads; moving only the capture to the tail changes native allocation. */
+		__real__ gt3_red = pGt3->r2;
+		__real__ gt3_green = pGt3->g2;
+		__real__ blue2 = pGt3->b2; } while (0);
+/* Backward SLD 1241->1235: retained GT3 input phase precedes the first-color copy phase; blank layout cannot express this descent. */
+		pGt3->r1 = Pluscolor_1;
+		pGt3->g1 = Pluscolor_1 >> 8;
+		pGt3->b1 = Pluscolor_1 >> 16;
+
+		do { __imag__ gt3_red = (__real__ gt3_red + (Pluscolor_2 & 0xff)) >> 1;
+		do { __imag__ gt3_green = (__real__ gt3_green + ((Pluscolor_2 >> 8) & 0xff)) >> 1;
+		do { __imag__ blue2 = (__real__ blue2 + ((Pluscolor_2 >> 16) & 0xff)) >> 1; pMw = (MODEL_WORK *)(-(-((unsigned long)pMw + sizeof(MODEL_WORK)) + sizeof(MODEL_WORK))); } while (0); } while (0); } while (0);
+/* Backward SLD 1241->1239: retained nested average phase finishes before the three channel stores, which share their earlier channel lines. */
+		pGt3->r2 = __imag__ gt3_red;
+		pGt3->g2 = __imag__ gt3_green;
+		pGt3->b2 = __imag__ blue2;
+
+
+		pGt3 += 2; } while( __real__ count3 > 0 ); }
+
+	i = ( (TMD_MEM *)pMw->pTmd2 )->n_poly;
+	pGt4 = (POLY_GT4 *)pMw->pPacket2 + G.Cbuf_id;
+
+	if( i-- > 0 ){ __real__ gt4_copy_green = Pluscolor_1 >> 8; __real__ gt4_copy_blue = Pluscolor_1 >> 16; __real__ gt4_mask_green = (Pluscolor_2 >> 8) & 0xff; __real__ gt4_mask_blue = (Pluscolor_2 >> 16) & 0xff; do {
+
+
+
+
+
+
+
+
+
+
+
+
+
+		do { __real__ count4 = i--; } while (0);
+/* Backward SLD 1263->1250: retained early GT4 continuation capture precedes the five-input phase, whose channel lines start at1250. */
+		do { __real__ red1 = pGt4->r1;
+		__real__ green1 = pGt4->g1;
+		__real__ blue1 = pGt4->b1;
+
+		__real__ red2 = pGt4->r2;
+		__real__ green2 = pGt4->g2; } while (0); __real__ gt4_green_work = -(-(__real__ gt4_mask_green + i) + i);
+/* Backward SLD 1255->1250: red mask stays after the five-read region; moving its same-depth region earlier changed native scheduling. */
+		do { __real__ gt4_red_work = Pluscolor_1 & 0xff; } while (0);
+
+
+
+
+
+
+
+		pGt4->r3 = Pluscolor_1;
+		pGt4->g3 = __real__ gt4_copy_green;
+		pGt4->b3 = __real__ gt4_copy_blue;
+/* Backward SLD 1260->1250: retained RGB3 copy phase precedes the nested averages; their channel lines restart at1250. */
+		do { Pluscolor_2 = -(-((unsigned long)Pluscolor_2 + 0x100UL) + 0x100UL); __imag__ red1 = (unsigned long)(-(-(__real__ red1 + __real__ gt4_red_work) + 0x100UL) + 0x100UL) >> 1;
+		do { __imag__ green1 = (unsigned long)(-(-(__real__ green1 + ((-(-(__real__ gt4_copy_green + i) + i)) & 0xffUL)) + 0x100UL) + 0x100UL) >> 1;
+		do { __imag__ blue1 = (unsigned long)(-(-(__real__ blue1 + ((-(-(__real__ gt4_copy_blue + i) + i)) & 0xffUL)) + 0x100UL) + 0x100UL) >> 1;
+
+		do { __imag__ red2 = (unsigned long)(-(-(__real__ red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xffUL)) + 0x100UL) + 0x100UL) >> 1;
+		do { __real__ gt4_green_sum = (unsigned long)(-(-(__real__ green2 + __real__ gt4_green_work) + 0x100UL) + 0x100UL);
+		do { __real__ gt4_blue = pGt4->b2; } while (0);
+/* Backward SLD 1256->1255: retained late-blue read sits between the green sum and shift; the shift belongs to green's source line. */
+		__imag__ green2 = __real__ gt4_green_sum >> 1; Pluscolor_1 = -(-((unsigned long)Pluscolor_1 + 0x100UL) + 0x100UL); } while (0); } while (0); } while (0); } while (0); } while (0);
+/* Backward SLD 1255->1250: retained arithmetic regions close before the five channel stores; these reuse the earlier channel source lines. */
+		do { pGt4->r1 = __imag__ red1;
+		pGt4->g1 = __imag__ green1;
+		pGt4->b1 = __imag__ blue1;
+
+		pGt4->r2 = __imag__ red2;
+		pGt4->g2 = __imag__ green2; } while (0);
+		do { do { __imag__ gt4_blue = (unsigned long)(-(-(__real__ gt4_blue + __real__ gt4_mask_blue) + 0x100UL) + 0x100UL) >> 1; } while (0); } while (0); __real__ gt4_destination = (unsigned long)&pGt4->b3; *(unsigned char *)(-(-(__real__ gt4_destination + i) + (i + (unsigned long)&((POLY_GT4 *)0)->b3 - (unsigned long)&((POLY_GT4 *)0)->b2))) = __imag__ gt4_blue;
+
+
+
+
+
+
+		pGt4 += 2; } while( __real__ count4 > 0 ); }
+
 }
 
-/* Joint_move - 0x8002959c
-   Looks up the current animation frame pointer for pEm and calls J_seq.
-*/
+
 /* DS 0x8002959c (Joint_move) */
 ULONG Joint_move(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-	ULONG f_num;
 	ULONG *seq_ptr;
-	UINT move_no;
+	ULONG f_num;
 
-	/* f_num packs the frame count in its low half and the offset of the frame table in its high half.
-	 * A non-zero high half in Late_flg plays the motion backward, counting down from the last frame. */
-	f_num = *(UINT *)(Seq_t_ptr + (UINT)pEm->Move_no * 4);
-	if ((Late_flg & 0xffff0000) == 0)
-		move_no = (UINT)pEm->Move_cnt;
-	else
-		move_no = ((f_num & 0xffff) - (UINT)pEm->Move_cnt) - 1;
-
-	seq_ptr = (ULONG *)(Seq_t_ptr + (f_num >> 0x10) + move_no * 4);
-	pEm->pNow_seq = seq_ptr;
+	seq_ptr = (ULONG *)Seq_t_ptr + pEm->Move_no;
+	f_num = *seq_ptr & 0xffff;
+	if ((Late_flg & 0xffff0000) != 0) {
+		pEm->pNow_seq = seq_ptr = (ULONG *)(Seq_t_ptr + (*seq_ptr >> 16)) + (long)(f_num - pEm->Move_cnt - 1);
+	} else {
+		pEm->pNow_seq = seq_ptr = (ULONG *)(Seq_t_ptr + (*seq_ptr >> 16)) + pEm->Move_cnt;
+	}
 	return J_seq(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
 
@@ -1120,209 +1257,187 @@ ULONG Joint_move(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
    Returns 1 when the animation cycle completes.
 */
 /* DS 0x80029614 (J_seq) */
-ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg)
+unsigned long J_seq(unsigned long Kan_t_ptr, unsigned long Seq_t_ptr, unsigned long *pSeq_ptr, unsigned long Late_flg)
 {
-	/* retail reserves 64 more bytes of locals (J_seq frame 120); never read */
-	volatile int Rsv[16];
-	ENEMY_WORK *pEm;
-	PARTS_W *pP_base;
-	PARTS_W *pP_walk;
-	int *pFrame;
-	UINT *pRot_w;
-	UINT *pRot_w1;
-	UINT *pRot_w2;
-	UINT Pk_w;
-	USHORT Rot_z;
-	UINT Dif_x;
-	UINT Hk_flg;
-	UINT Parts_cnt;
-	UINT Parts_left;
-	UINT Mv_frames;
-	INT Ipol_w;
-	SHORT Step_lim;
-	UCHAR Mv_cnt_nx;
-	BOOL Mv_end;
-	SHORT *r0_00;
-	VECTOR *r0;
-	VECTOR TV0l;
+	unsigned long *data_ptr;  PARTS_W *pP_ptr1;  unsigned long i, j, hokan;  VECTOR TV0;  long Pos_y;
+	unsigned long ck, ck1, ck2, f_num;  ENEMY_WORK *pEm;  MATRIX M0, M1;
+
+
+
+
+
+
+
+
+
+
 
 	pEm = G.pEm;
-	pFrame = (int *)(Kan_t_ptr + ((KAN_HEAD *)Kan_t_ptr)->Bone_ofs + (*(UINT *)&((KAN_HEAD *)Kan_t_ptr)->Parts_cnt >> 0x12) * (*pSeq_ptr & 0xfff) * 4);
-	Ipol_w = ((KAN_FRAME *)pFrame)->Pos_y * (int)pEm->Parts0_pos_y;
-	pP_walk = pEm->pSin_parts_ptr;
-	Mv_frames = (UINT)*(USHORT *)((UINT)pEm->Move_no * 4 + Seq_t_ptr);
-	pP_walk->Pos_x = (int)((KAN_FRAME *)pFrame)->Pos_x;
-	pP_walk->Pos_y = Ipol_w >> 0xc;
-	pP_walk->Pos_z = (int)((KAN_FRAME *)pFrame)->Pos_z;
-	pP_base = pP_walk;
-	Parts_cnt = (UINT)((KAN_HEAD *)Kan_t_ptr)->Parts_cnt;
-	Hk_flg = (UINT)pEm->Hokan_flg;
-	Parts_left = Parts_cnt;
-	if (Hk_flg != 0) {
-		Ipol_w = (Late_flg & 0xffff) * Hk_flg;
-		TV0l.vx = (LONG)pP_walk->Old_x;
-		TV0l.vy = (LONG)pP_walk->Old_y;
-		TV0l.vz = (LONG)pP_walk->Old_z;
-		gte_ldIR0(0x1000 - Ipol_w);
-		r0 = (VECTOR *)&pP_walk->Pos_x;
-		gte_ldlvl(r0);
-		gte_gpf12();
-		gte_ldIR0(Ipol_w);
-		gte_ldlvl(&TV0l);
-		gte_gpl12();
-		gte_stlvl(r0);
-	}
-	pRot_w = (UINT *)&((KAN_FRAME *)pFrame)->Unk_0c;
-	pP_walk->Old_x = (SHORT)pP_walk->Pos_x;
-	pP_walk->Old_y = (SHORT)pP_walk->Pos_y;
-	pP_walk->Old_z = (SHORT)pP_walk->Pos_z;
-	/* DS unpacks eight parts per pass without hoisting the mask constants out of the pass;
-	   a backward goto keeps the loop optimiser from hoisting them here as well. */
-Rot_top:
-	for (;;) {
-		Pk_w = (*pRot_w & 0xfff) | ((*pRot_w & 0xfff000) << 4);
-		ROT_XY(pP_walk) = Pk_w;
-		Rot_z = (USHORT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
-		pRot_w++;
-		pP_walk->Rot_z = Rot_z | (USHORT)((*pRot_w & 0xf) << 8);
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = ((*pRot_w & 0xfff0) >> 4) | (*pRot_w & 0xfff0000);
-		ROT_XY(pP_walk) = Pk_w;
-		Rot_z = (USHORT)(*pRot_w >> 0x1c);
-		pRot_w++;
-		pP_walk->Rot_z = Rot_z | (USHORT)(UCHAR)*pRot_w << 4;
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = *pRot_w;
-		pRot_w++;
-		Pk_w = ((Pk_w & 0xfff00) >> 8) | ((Pk_w & 0xfff00000) >> 4);
-		ROT_XY(pP_walk) = Pk_w;
-		pP_walk->Rot_z = (USHORT)*pRot_w & 0xfff;
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = *pRot_w;
-		pRot_w++;
-		Pk_w = ((Pk_w & 0xfff000) >> 0xc) | ((Pk_w & 0xff000000) >> 8) | ((*pRot_w & 0xf) << 0x18);
-		ROT_XY(pP_walk) = Pk_w;
-		pP_walk->Rot_z = (SHORT)((*pRot_w & 0xfff0) >> 4);
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = *pRot_w;
-		pRot_w++;
-		Pk_w = ((int)(Pk_w & 0xfff0000) >> 0x10) | ((Pk_w & 0xf0000000) >> 0xc) | ((UINT)(UCHAR)*pRot_w << 0x14);
-		ROT_XY(pP_walk) = Pk_w;
-		pP_walk->Rot_z = (USHORT)((*pRot_w & 0xfff00) >> 8);
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = *pRot_w;
-		pRot_w++;
-		Pk_w = (Pk_w >> 0x14) | ((*pRot_w & 0xfff) << 0x10);
-		ROT_XY(pP_walk) = Pk_w;
-		pP_walk->Rot_z = (SHORT)((*pRot_w & 0xfff000) >> 0xc);
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
-		pRot_w++;
-		Pk_w = Pk_w | ((*pRot_w & 0xf) << 8) | ((*pRot_w & 0xfff0) << 0xc);
-		ROT_XY(pP_walk) = Pk_w;
-		pP_walk->Rot_z = (USHORT)((*pRot_w & 0xfff0000) >> 0x10);
-		pP_walk++;
-		if (--Parts_left == 0) {
-			break;
-		}
-		Pk_w = *pRot_w;
-		pRot_w++;
-		Pk_w = (Pk_w >> 0x1c) | ((*pRot_w & 0xff) << 4) | ((*pRot_w & 0xfff00) << 8);
-		ROT_XY(pP_walk) = Pk_w;
-		Rot_z = (USHORT)(*pRot_w >> 0x14);
-		pRot_w++;
-		pP_walk->Rot_z = Rot_z;
-		pP_walk++;
-		if (--Parts_left != 0) {
-			goto Rot_top;
-		}
-		break;
+	f_num = *(unsigned short *)( Seq_t_ptr + pEm->Move_no * 4 );
+
+
+	pP_ptr1 = pEm->pSin_parts_ptr;
+
+
+	data_ptr = (unsigned long *)( Kan_t_ptr + ( (unsigned short *)Kan_t_ptr )[1] );
+
+
+
+	data_ptr += ( ( (unsigned long *)Kan_t_ptr )[1] >> 18 ) * ( *pSeq_ptr & 0xfff );
+
+
+
+	Pos_y = (long)*data_ptr >> 16;
+	Pos_y *= pEm->Parts0_pos_y;
+	pP_ptr1->Pos_x = (short)*data_ptr;
+	pP_ptr1->Pos_y = Pos_y >> 12;
+	pP_ptr1->Pos_z = ( (short *)data_ptr )[2];
+	j = ( (unsigned short *)Kan_t_ptr )[2];
+
+	hokan = pEm->Hokan_flg;
+	Seq_t_ptr = (unsigned long)pP_ptr1;	/* retail: walk copies for the interpolation pass */
+	i = j;
+
+	if( hokan ){
+		TV0.vx = pP_ptr1->Old_x;
+		TV0.vy = pP_ptr1->Old_y;
+		TV0.vz = pP_ptr1->Old_z;
+		Pos_y = ( Late_flg & 0xffff ) * hokan;
+		gte_lddp( 0x1000 - Pos_y );
+		gte_ldlvl( &pP_ptr1->Pos_x );	gte_gpf12();	gte_lddp( Pos_y );	gte_ldlvl( &TV0 );	gte_gpl12();	gte_stlvl( &pP_ptr1->Pos_x );
 	}
 
-	pP_walk = pP_base;
-	Parts_left = Parts_cnt;
-	if (Hk_flg == 0) {
-		do {
-			Parts_cnt--;
-			CDIR_XY(pP_base) = ROT_XY(pP_base);
-			pP_base->Cdir_z = pP_base->Rot_z;
-			pP_base++;
-		} while (Parts_cnt != 0);
-	} else {
-		pEm->Hokan_flg += 0xff;
-		do {
-			CDIR_XY(pP_base) &= 0xfff0fff;
-			Pk_w = (USHORT)pP_base->Cdir_z & 0xfff;
-			pP_base->Cdir_z = (SHORT)Pk_w;
-			gte_ldIR0(Ipol_w);
-			gte_ldsv((SVECTOR *)&pP_base->Cdir_x);
-			Dif_x = ((int)pP_base->Rot_x - (int)pP_base->Cdir_x) + 0x800;
-			Hk_flg = ((int)pP_base->Rot_y - (int)pP_base->Cdir_y) + 0x800;
-			Pk_w = ((int)pP_base->Rot_z - Pk_w) + 0x800;
-			gte_gpf12_b();
-			if (0x1000 < Dif_x) {
-				Step_lim = 0x1000;
-				if ((Dif_x & 0x8000) == 0) {
-					Step_lim = -0x1000;
-				}
-				pP_base->Rot_x += Step_lim;
-			}
-			if (0x1000 < Hk_flg) {
-				Step_lim = 0x1000;
-				if ((Hk_flg & 0x8000) == 0) {
-					Step_lim = -0x1000;
-				}
-				pP_base->Rot_y += Step_lim;
-			}
-			if (0x1000 < Pk_w) {
-				Step_lim = 0x1000;
-				if ((Pk_w & 0x8000) == 0) {
-					Step_lim = -0x1000;
-				}
-				pP_base->Rot_z += Step_lim;
-			}
-			gte_ldIR0(0x1000 - Ipol_w);
-			gte_ldsv((SVECTOR *)&pP_base->Rot_x);
-			r0_00 = &pP_base->Cdir_x;
-			Parts_cnt--;
+	pP_ptr1->Old_x = pP_ptr1->Pos_x;
+	pP_ptr1->Old_y = pP_ptr1->Pos_y;
+	pP_ptr1->Old_z = pP_ptr1->Pos_z;
+
+	data_ptr += 3;
+
+	/* retail: a goto loop (no loop notes: gcc keeps the masks in the body and does not copy the first step) [INFERRED] labels */
+Rot_loop:
+
+		*(long *)&pP_ptr1->Rot_x = ( *data_ptr & 0xfff ) | ( ( *data_ptr & 0xfff000 ) << 4 );
+
+		pP_ptr1->Rot_z = ( *data_ptr >> 24 ) | ( ( *++data_ptr & 0xf ) << 8 );
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( ( *data_ptr & 0xfff0 ) >> 4 ) | ( *data_ptr & 0xfff0000 );
+
+		pP_ptr1->Rot_z = ( *data_ptr >> 28 ) | ( ( *++data_ptr & 0xff ) << 4 );
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( ( *data_ptr & 0xfff00 ) >> 8 ) | ( ( *data_ptr & 0xfff00000 ) >> 4 );
+
+		pP_ptr1->Rot_z = *++data_ptr & 0xfff;
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( ( *data_ptr & 0xfff000 ) >> 12 ) | ( ( ( *data_ptr & 0xff000000 ) >> 8 ) | ( ( *++data_ptr & 0xf ) << 24 ) );
+
+
+		pP_ptr1->Rot_z = ( *data_ptr & 0xfff0 ) >> 4;
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( (long)( *data_ptr & 0xfff0000 ) >> 16 ) | ( ( ( *data_ptr & 0xf0000000 ) >> 12 ) | ( ( *++data_ptr & 0xff ) << 20 ) );
+
+		pP_ptr1->Rot_z = ( *data_ptr & 0xfff00 ) >> 8;
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( *data_ptr >> 20 ) | ( ( *++data_ptr & 0xfff ) << 16 );
+
+		pP_ptr1->Rot_z = ( *data_ptr & 0xfff000 ) >> 12;
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( *data_ptr >> 24 ) | ( ( *++data_ptr & 0xf ) << 8 ) | ( ( *data_ptr & 0xfff0 ) << 12 );
+		pP_ptr1->Rot_z = ( *data_ptr & 0xfff0000 ) >> 16;
+		pP_ptr1++;
+		if( --j == 0 ) goto Rot_end;
+
+
+		*(long *)&pP_ptr1->Rot_x = ( *data_ptr >> 28 ) | ( ( *++data_ptr & 0xff ) << 4 ) | ( ( *data_ptr & 0xfff00 ) << 8 );
+		pP_ptr1->Rot_z = *data_ptr >> 20;
+		data_ptr++;
+		pP_ptr1++;
+
+		if( --j ) goto Rot_loop;
+Rot_end:
+
+
+	j = i;	/* retail: the matrices are built in a separate pass below */
+	pP_ptr1 = (PARTS_W *)Seq_t_ptr;
+	if( !hokan ){
+	Copy_loop:
+			*(long *)&( (PARTS_W *)Seq_t_ptr )->Cdir_x = *(long *)&( (PARTS_W *)Seq_t_ptr )->Rot_x;
+			( (PARTS_W *)Seq_t_ptr )->Cdir_z = ( (PARTS_W *)Seq_t_ptr )->Rot_z;
+			Seq_t_ptr += sizeof( PARTS_W );
+		if( --i ) goto Copy_loop;
+	}else{
+		pEm->Hokan_flg--;
+
+	Hokan_loop:
+		/* Empty compiler barrier: keeps the loop-top LUI out of the backedge slot, as in DS. Emits no instruction. */
+	asm("");
+
+
+
+
+
+			*(long *)&( (PARTS_W *)Seq_t_ptr )->Cdir_x &= 0x0fff0fff;
+			( (PARTS_W *)Seq_t_ptr )->Cdir_z &= 0xfff;
+
+			gte_lddp( Pos_y );
+			gte_ldsv( &( (PARTS_W *)Seq_t_ptr )->Cdir_x );
+
+			ck = ( (PARTS_W *)Seq_t_ptr )->Rot_x - ( (PARTS_W *)Seq_t_ptr )->Cdir_x + 0x800;
+			ck1 = ( (PARTS_W *)Seq_t_ptr )->Rot_y - ( (PARTS_W *)Seq_t_ptr )->Cdir_y + 0x800;
+			ck2 = ( (PARTS_W *)Seq_t_ptr )->Rot_z - ( (PARTS_W *)Seq_t_ptr )->Cdir_z + 0x800;
+
+			gte_gpf12_b();	/* retail: issued before the wrap fix-ups */
+
+			if( ck > 0x1000 )
+				( (PARTS_W *)Seq_t_ptr )->Rot_x += ( ck & 0x8000 ) ? 0x1000 : -0x1000;
+
+			if( ck1 > 0x1000 )
+				( (PARTS_W *)Seq_t_ptr )->Rot_y += ( ck1 & 0x8000 ) ? 0x1000 : -0x1000;
+
+			if( ck2 > 0x1000 )
+				( (PARTS_W *)Seq_t_ptr )->Rot_z += ( ck2 & 0x8000 ) ? 0x1000 : -0x1000;
+
+			gte_lddp( 0x1000 - Pos_y );
+			gte_ldsv( &( (PARTS_W *)Seq_t_ptr )->Rot_x );
+			ck = (unsigned long)&( (PARTS_W *)Seq_t_ptr )->Cdir_x;	/* retail: the store address is taken before the step (ck is dead here) */
+			i--;
 			gte_gpl12_b();
-			pP_base++;
-			gte_stsv((SVECTOR *)r0_00);
-		} while (Parts_cnt != 0);
+			Seq_t_ptr += sizeof( PARTS_W );
+			gte_stsv( ck );
+		if( i ) goto Hokan_loop;
 	}
-	do {
-		if ((pP_walk->Be_flg & 0x200) == 0) {
-			RotMatrix((SVECTOR *)&pP_walk->Cdir_x, (MATRIX *)pP_walk->M);
-		}
-		Parts_left--;
-		pP_walk++;
-	} while (Parts_left != 0);
-	Mv_cnt_nx = pEm->Move_cnt + 1;
-	pEm->Move_cnt = Mv_cnt_nx;
-	Mv_end = 0;
-	if (Mv_cnt_nx >= Mv_frames) {
+
+	do{
+		if( !( pP_ptr1->Be_flg & 0x200 ) )
+			RotMatrix( (SVECTOR *)&pP_ptr1->Cdir_x, (MATRIX *)pP_ptr1->M );
+		pP_ptr1++;
+	}while( --j );
+
+
+	if( ++pEm->Move_cnt >= f_num ){
 		pEm->Move_cnt = 0;
-		Mv_end = 1;
+		return 1;
 	}
-	return Mv_end;
+
+	return 0;
+
 }
 
 /* hokan_svec - 0x80029b70
@@ -1330,35 +1445,32 @@ Rot_top:
    writes result into sv2, with clamped max step of 0x1000.
 */
 /* DS 0x80029b70 (hokan_svec) */
+/* STRICT */
 void hokan_svec(SVECTOR *sv0, SVECTOR *sv1, SVECTOR *sv2, ULONG late)
 {
-	ULONG vx, vy, vz;
-	ULONG tmpz;
-	LONG cv;
+	ULONG ck, ck1, ck2;
 
-	/* mask sv0 to 12-bit signed */
-	*(UINT *)sv0 &= 0xfff0fff;
-	tmpz = (USHORT)sv0->vz & 0xfff;
-	sv0->vz = (SHORT)tmpz;
+	*(LONG *)&sv0->vx &= 0x0fff0fff;
+	sv0->vz &= 0xfff;
+
 	gte_ldIR0(0x1000 - late);
 	gte_ldsv(sv0);
-	vx = ((int)sv1->vx - (int)sv0->vx) + 0x800;
-	vz = ((int)sv1->vz - tmpz) + 0x800;
-	vy = ((int)sv1->vy - (int)sv0->vy) + 0x800;
 
-	if (0x1000 < vx) {
-		sv1->vx = (vx & 0x8000) == 0 ? sv1->vx - 0x1000 : sv1->vx + 0x1000;
-	}
-	if (0x1000 < vy) {
-		cv = sv1->vy;
-		sv1->vy = (vy & 0x8000) == 0 ? cv - 0x1000 : cv + 0x1000;
-	}
-	if (0x1000 < vz) {
-		cv = sv1->vz;
-		sv1->vz = (vz & 0x8000) == 0 ? cv - 0x1000 : cv + 0x1000;
-	}
+	ck  = sv1->vx - sv0->vx + 0x800;
+	ck1 = sv1->vy - sv0->vy + 0x800;
+	ck2 = sv1->vz - sv0->vz + 0x800;
+
+	if (ck > 0x1000)
+		sv1->vx += (ck & 0x8000) ? 0x1000 : -0x1000;
+
+	if (ck1 > 0x1000)
+		sv1->vy += (ck1 & 0x8000) ? 0x1000 : -0x1000;
+
+	if (ck2 > 0x1000)
+		sv1->vz += (ck2 & 0x8000) ? 0x1000 : -0x1000;
 
 	gte_gpf12_b();
+
 	gte_ldIR0(late);
 	gte_ldsv(sv1);
 	gte_gpl12();
@@ -1373,45 +1485,43 @@ void hokan_svec(SVECTOR *sv0, SVECTOR *sv1, SVECTOR *sv2, ULONG late)
    owned by the player module and are not declared here.
 */
 /* DS 0x80029c94 (Pl_set_packet) */
+/* STRICT */
 void Pl_set_packet(void)
 {
-	PARTS_W *pPart;
-	MODEL_WORK *pMw;
-	ULONG **ppuPk;
-	ULONG *G_packet;
+	PARTS_W *pP_ptr;
+	PARTS_W *pP_save;
+	PARTS_W *pP_restore;
 	ULONG *Save_tmd, *Save_tmd2, *Save_pac, *Save_pac2;
-	UINT n;
+	PLAYER_WORK *pPl;
+	ULONG Parts_num;
 
+	/* DS keeps the player work address in a register and reads Parts_num before the pTmd test */
+	pPl = &G.Player;
+	Parts_num = G.Player.Parts_num;
 	if (G.Player.pTmd != NULL) {
-		pPart = G.Player.pSin_parts_ptr;
-		Save_tmd  = pPart[0xb].pTmd;
-		Save_tmd2  = pPart[0xb].pTmd2;
-		Save_pac = pPart[0xb].pPacket;
-		Save_pac2 = pPart[0xb].pPacket2;
-		pPart[0xb].pTmd     = (ULONG *)gpPl_tmd_ptr;
-		pPart[0xb].pTmd2    = (ULONG *)gpPl_tmd2_ptr;
-		pPart[0xb].pPacket  = (ULONG *)gpPl_pac_ptr;
-		pPart[0xb].pPacket2 = (ULONG *)gpPl_pac2_ptr;
-		n = G.Player.Parts_num;
-		if (n != 0) {
-			ppuPk = (ULONG **)&pPart->pPacket2;
-			do {
-				n--;
-				pMw = (MODEL_WORK *)&pPart->Attribute;
-				pPart++;
-				PresetObjectGT3_neo(pMw, ppuPk[-2], 1);
-				G_packet = *ppuPk;
-				ppuPk += 0x2b;
-				PresetObjectGT4_neo(pMw, G_packet, 1);
-			} while (n != 0);
+		pP_save = G.Player.pSin_parts_ptr;
+		Save_tmd  = pP_save[0xb].pTmd;
+		Save_tmd2  = pP_save[0xb].pTmd2;
+		Save_pac = pP_save[0xb].pPacket;
+		Save_pac2 = pP_save[0xb].pPacket2;
+		pP_save[0xb].pTmd     = (ULONG *)gpPl_tmd_ptr;
+		pP_save[0xb].pTmd2    = (ULONG *)gpPl_tmd2_ptr;
+		pP_save[0xb].pPacket  = (ULONG *)gpPl_pac_ptr;
+		pP_save[0xb].pPacket2 = (ULONG *)gpPl_pac2_ptr;
+		pP_ptr = G.Player.pSin_parts_ptr;
+		while (Parts_num-- != 0) {
+			PresetObjectGT3_neo((MODEL_WORK *)&pP_ptr->Attribute, pP_ptr->pPacket, 1);
+			PresetObjectGT4_neo((MODEL_WORK *)&pP_ptr->Attribute, pP_ptr->pPacket2, 1);
+			pP_ptr++;
 		}
-		pPart = G.Player.pSin_parts_ptr;
-		pPart[0xb].pTmd     = Save_tmd;
-		pPart[0xb].pTmd2    = Save_tmd2;
-		pPart[0xb].pPacket  = Save_pac;
-		pPart[0xb].pPacket2 = Save_pac2;
-		if ((G.Player.Id == 0 || G.Player.Id == 2) && Flg_ck(G.SaveData.Common_flg, 0x3e) != 0) {
-			Texture_Move((MODEL_WORK *)&G.Player.pSin_parts_ptr->Attribute, G.Player.Tpage + 2, 0, G.Player.Clut + 0x1e2);
+		pP_restore = G.Player.pSin_parts_ptr;
+		pP_restore[0xb].pTmd     = Save_tmd;
+		pP_restore[0xb].pTmd2    = Save_tmd2;
+		pP_restore[0xb].pPacket  = Save_pac;
+		pP_restore[0xb].pPacket2 = Save_pac2;
+		if ((pPl->Id == 0 || pPl->Id == 2) && Flg_ck(G.SaveData.Common_flg, 0x3e) != 0) {
+			pP_ptr = pPl->pSin_parts_ptr;
+			Texture_Move((MODEL_WORK *)&pP_ptr->Attribute, pPl->Tpage + 2, 0, pPl->Clut + 0x1e2);
 		}
 	}
 }
@@ -1426,205 +1536,181 @@ void Pl_set_packet(void)
 /* DS 0x80029e10 (Joint_move_p) */
 ULONG Joint_move_p(JOINT_P *pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-	/* retail reserves 8 more bytes of locals (Joint_move_p frame 104); never read */
-	volatile int Rsv[2];
-	UINT   f_num;
-	UINT   sel;
-	UINT   mask;
-	UINT   seq_word;
-	UINT  *pRot_w;
-	UINT   Prt_mask, Pk_w, Parts_left, On_bits, Parts_cnt;
-	int    Fr_adr, Ipol_inv;
-	UINT  *pRot_a;
-	SHORT *pRot_s;
-	ULONG  Ipol_w;
-	UINT   Hk_flg;
-	UINT   Mv_frames;
-	UCHAR  cnt;
-	PARTS_W *pP_cur;
-	PARTS_W *pGrp;
-	MATRIX *pMtx;
-	SVECTOR *r0;
-	SHORT   Cur_v, Step_z;
-	UINT    cdir_y;
-	UINT    dx, dy, dz;
+	unsigned long *data_ptr;  PARTS_W *pP_ptr1;  unsigned long i, j, hokan;  VECTOR TV0;  long Pos_y;
+	unsigned long ck, ck1, ck2, f_num;  ENEMY_WORK *pEm;  unsigned long *pSeq_ptr;  unsigned long k, Jp_flg;
 
-	f_num = *(UINT *)(Seq_t_ptr + (UINT)pJp->Move_no * 4);
-	if ((Late_flg & 0xffff0000) == 0)
-		sel = (UINT)pJp->Move_cnt;
-	else
-		sel = ((f_num & 0xffff) - (UINT)pJp->Move_cnt) - 1;
+	pSeq_ptr = (unsigned long *)Seq_t_ptr + pJp->Move_no;
+	f_num = *pSeq_ptr & 0xffff;
 
-	seq_word = *(UINT *)(Seq_t_ptr + (f_num >> 0x10) + sel * 4);
-	Fr_adr = Kan_t_ptr + ((KAN_HEAD *)Kan_t_ptr)->Bone_ofs +
-			(*(UINT *)&((KAN_HEAD *)Kan_t_ptr)->Parts_cnt >> 0x12) * (seq_word & 0xfff) * 4;
+	if (Late_flg & 0xffff0000) {
+		pSeq_ptr = (unsigned long *)(Seq_t_ptr + (*pSeq_ptr >> 16)) + (long)(f_num - pJp->Move_cnt - 1);
+	} else {
+		pSeq_ptr = (unsigned long *)(Seq_t_ptr + (*pSeq_ptr >> 16)) + pJp->Move_cnt;
+	}
 
-	mask    = 0xfff0000;
-	pRot_w  = (UINT *)&((KAN_FRAME *)Fr_adr)->Unk_0c;
-	Hk_flg = (UINT)pJp->Hokan_flg;
-	pRot_a  = pRot_w - 1;
-	Prt_mask   = (UINT)pJp->P0_parts_no;
-	On_bits  = pJp->On_parts_flg;
-	pP_cur = G.pEm->pSin_parts_ptr;
-	pRot_s = &pP_cur->Rot_z;
-	Mv_frames = (UINT)*(USHORT *)((UINT)pJp->Move_no * 4 + Seq_t_ptr);
-	pJp->P0_m.t[1] = (LONG)((int)((KAN_FRAME *)Fr_adr)->Pos_y * (int)G.pEm->Parts0_pos_y >> 12);
-	Parts_cnt = (UINT)((KAN_HEAD *)Kan_t_ptr)->Parts_cnt;
-	Ipol_w = Late_flg & 0xffff;
-	Parts_left = Parts_cnt;
+	pEm = G.pEm;
+	f_num = *(unsigned short *)(Seq_t_ptr + pJp->Move_no * 4);
 
-	do {
-		if ((On_bits & 1) != 0) {
-			*(UINT *)(pRot_s - 2) = (*pRot_w & 0xfff) | (*pRot_w & 0xfff000) << 4;
-			*pRot_s = (USHORT)((KAN_ROT_LANES *)pRot_w)->Unk_03 | (USHORT)((pRot_a[2] & 0xf) << 8);
+	pP_ptr1 = pEm->pSin_parts_ptr;
+
+	data_ptr = (unsigned long *)(Kan_t_ptr + ((unsigned short *)Kan_t_ptr)[1]);
+
+	data_ptr += (((unsigned long *)Kan_t_ptr)[1] >> 18) * (*pSeq_ptr & 0xfff);
+
+	Pos_y = ((short *)data_ptr)[1];
+	Pos_y *= pEm->Parts0_pos_y;
+
+	pJp->P0_m.t[1] = Pos_y >> 12;
+
+	j = i = ((unsigned short *)Kan_t_ptr)[2];
+
+	hokan = pJp->Hokan_flg;
+
+	data_ptr += 3;
+
+	k = pJp->P0_parts_no;
+	Jp_flg = pJp->On_parts_flg;
+
+	Pos_y = Late_flg & 0xffff;
+
+	for (Seq_t_ptr = (unsigned long)pP_ptr1; ; ) {
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = (*data_ptr & 0xfff) | ((*data_ptr & 0xfff000) << 4);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (*data_ptr >> 24) | ((data_ptr[1] & 0xf) << 8);
 		}
-		if (Prt_mask == 0) {
-			*(UINT *)&pJp->P0_sv.vx = (*pRot_w & 0xfff) | (*pRot_w & 0xfff000) << 4;
-			pJp->P0_sv.vz = (USHORT)((KAN_ROT_LANES *)pRot_w)->Unk_03 | (USHORT)((pRot_a[2] & 0xf) << 8);
-			Prt_mask = 0xffffffff;
+		if (k == 0) {
+			k = -1;
+			*(long *)&pJp->P0_sv.vx = (*data_ptr & 0xfff) | ((*data_ptr & 0xfff000) << 4);
+			pJp->P0_sv.vz = (*data_ptr >> 24) | ((data_ptr[1] & 0xf) << 8);
 			RotMatrix(&pJp->P0_sv, &pJp->P0_m);
 		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		if ((On_bits & 1) != 0) {
-			Pk_w = *pRot_w;
-			*(UINT *)(pRot_s - 2) = (Pk_w & 0xfff0) >> 4 | (Pk_w & mask);
-			*pRot_s = (USHORT)(*pRot_w >> 0x1c) | (USHORT)((KAN_ROT_LANES *)&pRot_a[2])->Unk_00 << 4;
-		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		if ((On_bits & 1) != 0) {
-			*(UINT *)(pRot_s - 2) = ((*pRot_w << 0xc) >> 0x14) | ((*pRot_w & 0xfff00000) >> 4);
-			*pRot_s = (USHORT)pRot_a[2] & 0xfff;
-		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		if ((On_bits & 1) != 0) {
-			*(UINT *)(pRot_s - 2) = ((*pRot_w & 0xfff000) >> 0xc) | ((*pRot_w & 0xff000000) >> 8) | ((pRot_a[2] & 0xf) << 0x18);
-			*pRot_s = (SHORT)((pRot_a[2] & 0xfff0) >> 4);
-		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		if ((On_bits & 1) != 0) {
-			*(UINT *)(pRot_s - 2) = ((int)(*pRot_w & mask) >> 0x10) | ((*pRot_w & 0xf0000000) >> 0xc) | ((UINT)((KAN_ROT_LANES *)&pRot_a[2])->Unk_00 << 0x14);
-			*pRot_s = (USHORT)((UINT)(pRot_a[2] << 0xc) >> 0x14);
-		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		if ((On_bits & 1) != 0) {
-			*(UINT *)(pRot_s - 2) = (*pRot_w >> 0x14) | ((pRot_a[2] & 0xfff) << 0x10);
-			*pRot_s = (SHORT)((pRot_a[2] & 0xfff000) >> 0xc);
-		}
-		On_bits >>= 1;
-		pRot_a++;
-		pRot_w++;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		pRot_a++;
-		pRot_w++;
-		if ((On_bits & 1) != 0) {
-			Pk_w = *pRot_w;
-			*(UINT *)(pRot_s - 2) = ((UINT)((KAN_ROT_LANES *)pRot_a)->Unk_03) | ((Pk_w & 0xf) << 8) | ((Pk_w & 0xfff0) << 0xc);
-			*pRot_s = (SHORT)((*pRot_w & mask) >> 0x10);
-		}
-		On_bits >>= 1;
-		pRot_s += 0x56;
-		if (--Parts_left == 0) break;
-		pRot_w++;
-		if ((On_bits & 1) != 0) {
-			Pk_w = *pRot_w;
-			*(UINT *)(pRot_s - 2) = (pRot_a[1] >> 0x1c) | ((Pk_w & 0xff) << 4) | ((Pk_w & 0xfff00) << 8);
-			*pRot_s = (USHORT)(*pRot_w >> 0x14);
-		}
-		On_bits >>= 1;
-		pRot_a += 2;
-		pRot_w++;
-		Parts_left--;
-		pRot_s += 0x56;
-	} while (Parts_left != 0);
 
-	Prt_mask = pJp->On_parts_flg;
-	if (Hk_flg == 0) {
-		pMtx = (MATRIX *)pP_cur->M;
-		do {
-			if ((Prt_mask & 1) != 0) {
-				/* carry the current values into pMtx[2] before rebuilding the matrix */
-				*(UINT *)&pMtx[2].m[2][2] = *(UINT *)&pMtx[3].m[0][2];
-				((SHORT *)&pMtx[2].m[2][2])[2] = pMtx[3].m[1][1];
-				RotMatrix((SVECTOR *)&pP_cur->Rot_x, pMtx);
-			}
-			Prt_mask >>= 1;
-			pMtx = (MATRIX *)pMtx[5].m[2];
-			Parts_cnt--;
-			pP_cur++;
-		} while (Parts_cnt != 0);
+		Jp_flg >>= 1;
+		Seq_t_ptr += sizeof(PARTS_W);
+		data_ptr++;
+		if (--i == 0) break;
+
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = ((*data_ptr & 0xfff0) >> 4) | (*data_ptr & 0xfff0000);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (*data_ptr >> 28) | ((data_ptr[1] & 0xff) << 4);
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = ((*data_ptr << 12) >> 20) | ((*data_ptr & 0xfff00000) >> 4);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = data_ptr[1] & 0xfff;
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = ((*data_ptr & 0xfff000) >> 12) | (((*data_ptr & 0xff000000) >> 8) | ((data_ptr[1] & 0xf) << 24));
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (data_ptr[1] & 0xfff0) >> 4;
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = ((long)(*data_ptr & 0xfff0000) >> 16) | (((*data_ptr & 0xf0000000) >> 12) | ((data_ptr[1] & 0xff) << 20));
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (data_ptr[1] << 12) >> 20;
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = (*data_ptr >> 20) | ((data_ptr[1] & 0xfff) << 16);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (data_ptr[1] & 0xfff000) >> 12;
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		data_ptr++;
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = (data_ptr[-1] >> 24) | ((*data_ptr & 0xf) << 8) | ((*data_ptr & 0xfff0) << 12);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = (*data_ptr & 0xfff0000) >> 16;
+		}
+		Jp_flg >>= 1;
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
+
+		data_ptr++;
+		if (Jp_flg & 1) {
+			*(long *)&((PARTS_W *)Seq_t_ptr)->Rot_x = (data_ptr[-1] >> 28) | ((*data_ptr & 0xff) << 4) | ((*data_ptr & 0xfff00) << 8);
+			((PARTS_W *)Seq_t_ptr)->Rot_z = *data_ptr >> 20;
+		}
+		Jp_flg >>= 1;
+		data_ptr++;
+
+		Seq_t_ptr += sizeof(PARTS_W);
+		if (--i == 0) break;
 	}
-	else {
-		pMtx = (MATRIX *)pP_cur->M;
-		r0 = (SVECTOR *)&pP_cur->Cdir_x;
-		Ipol_inv = 0x1000 - (int)Ipol_w;
+
+
+	Jp_flg = pJp->On_parts_flg;
+	if (!hokan) {
 		do {
-			if ((Prt_mask & 1) != 0) {
-				/* hokan: interpolate the stored Cdir toward the new Rot.
-				   The stored Cdir fields are 12-bit: mask them before taking deltas. */
-				cdir_y = (USHORT)((SHORT *)&pMtx[2].m[2][2])[2] & 0xfff;
-				*(UINT *)&pMtx[2].m[2][2] &= 0xfff0fff;
-				((SHORT *)&pMtx[2].m[2][2])[2] = (SHORT)cdir_y;
-				gte_ldIR0((int)Ipol_w);
-				gte_ldsv(r0);
-				Cur_v = pMtx[3].m[0][2];
-				dz = ((int)Cur_v - (int)pMtx[2].m[2][2]) + 0x800;
-				dy = ((int)pMtx[3].m[1][1] - (int)*(short *)pMtx[2].t) + 0x800;
-				dx = ((int)pMtx[3].m[1][0] - (int)((SHORT *)&pMtx[2].m[2][2])[1]) + 0x800;
-				if (0x1000 < dz) {
-					Step_z = (dz & 0x8000) == 0 ? -0x1000 : 0x1000;
-					pMtx[3].m[0][2] = Cur_v + Step_z;
-				}
-				if (0x1000 < dx) {
-					Cur_v = (dx & 0x8000) == 0 ? -0x1000 : 0x1000;
-					pMtx[3].m[1][0] += Cur_v;
-				}
-				if (0x1000 < dy) {
-					Cur_v = (dy & 0x8000) == 0 ? -0x1000 : 0x1000;
-					pMtx[3].m[1][1] += Cur_v;
-				}
+			if (Jp_flg & 1) {
+				*(long *)&pP_ptr1->Cdir_x = *(long *)&pP_ptr1->Rot_x;
+				pP_ptr1->Cdir_z = pP_ptr1->Rot_z;
+				RotMatrix((SVECTOR *)&pP_ptr1->Rot_x, (MATRIX *)pP_ptr1->M);
+			}
+			Jp_flg >>= 1;
+			pP_ptr1++;
+		} while (--j);
+	} else {
+		do {
+
+			if (Jp_flg & 1) {
+				*(long *)&pP_ptr1->Cdir_x &= 0x0fff0fff;
+				pP_ptr1->Cdir_z &= 0xfff;
+				gte_lddp(Pos_y);
+				gte_ldsv(&pP_ptr1->Cdir_x);
+				ck  = pP_ptr1->Rot_x - pP_ptr1->Cdir_x + 0x800;
+				ck1 = pP_ptr1->Rot_y - pP_ptr1->Cdir_y + 0x800;
+				ck2 = pP_ptr1->Rot_z - pP_ptr1->Cdir_z + 0x800;
+				if (ck > 0x1000)
+					pP_ptr1->Rot_x += (ck & 0x8000) ? 0x1000 : -0x1000;
+
+				if (ck1 > 0x1000)
+					pP_ptr1->Rot_y += (ck1 & 0x8000) ? 0x1000 : -0x1000;
+
+				if (ck2 > 0x1000)
+					pP_ptr1->Rot_z += (ck2 & 0x8000) ? 0x1000 : -0x1000;
+
 				gte_gpf12_b();
-				gte_ldIR0(Ipol_inv);
-				gte_ldsv((SVECTOR *)&pP_cur->Rot_x);
+				gte_lddp(0x1000 - Pos_y);
+				gte_ldsv(&pP_ptr1->Rot_x);
 				gte_gpl12();
-				gte_stsv(r0);
-				RotMatrix(r0, pMtx);
+				gte_stsv(&pP_ptr1->Cdir_x);
+				RotMatrix((SVECTOR *)&pP_ptr1->Cdir_x, (MATRIX *)pP_ptr1->M);
 			}
-			Prt_mask >>= 1;
-			pMtx = (MATRIX *)pMtx[5].m[2];
-			r0 = (SVECTOR *)&r0[0x15].vz;
-			pP_cur++;
-			Parts_cnt--;
-			pJp->Hokan_flg += 0xff;
-		} while (Parts_cnt != 0);
+			Jp_flg >>= 1;
+			pP_ptr1++;
+
+			pJp->Hokan_flg--;
+
+		} while (--j);
 	}
 
-	cnt = pJp->Move_cnt + 1;
-	pJp->Move_cnt = cnt;
-	if (Mv_frames <= (UINT)cnt) {
+
+	if (++pJp->Move_cnt >= f_num) {
 		pJp->Move_cnt = 0;
 		return 1;
 	}
+
 	return 0;
 }
 
@@ -1634,19 +1720,16 @@ ULONG Joint_move_p(JOINT_P *pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 /* DS 0x8002a490 (Joint_move2) */
 ULONG Joint_move2(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-	ULONG f_num;
 	ULONG *seq_ptr;
-	UINT move_no;
+	ULONG f_num;
 
-	/* same frame lookup as Joint_move: the high half of Late_flg selects backward playback */
-	f_num = *(UINT *)(Seq_t_ptr + (UINT)pEm->Move_no * 4);
-	if ((Late_flg & 0xffff0000) == 0)
-		move_no = (UINT)pEm->Move_cnt;
-	else
-		move_no = ((f_num & 0xffff) - (UINT)pEm->Move_cnt) - 1;
-
-	seq_ptr = (ULONG *)(Seq_t_ptr + (f_num >> 0x10) + move_no * 4);
-	pEm->pNow_seq = seq_ptr;
+	seq_ptr = (ULONG *)Seq_t_ptr + pEm->Move_no;
+	f_num = *seq_ptr & 0xffff;
+	if ((Late_flg & 0xffff0000) != 0) {
+		pEm->pNow_seq = seq_ptr = (ULONG *)(Seq_t_ptr + (*seq_ptr >> 16)) + (long)(f_num - pEm->Move_cnt - 1);
+	} else {
+		pEm->pNow_seq = seq_ptr = (ULONG *)(Seq_t_ptr + (*seq_ptr >> 16)) + pEm->Move_cnt;
+	}
 	return J_seq2(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
 
@@ -1657,34 +1740,41 @@ ULONG Joint_move2(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
    Returns 1 on animation cycle completion.
    Parts are 0xac bytes apart, so M advances with pP_ptr.
 */
-/* 20-byte copy of the rotation part (3x3 shorts plus pad) of a MATRIX */
-typedef struct { LONG w[5]; } MAT3_COPY;
-
 /* DS 0x8002a508 (J_seq2) */
 ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg)
 {
-	ENEMY_WORK *pEm;
-	PARTS_W *pP_ptr;
-	int *pFrame;
-	UINT *pRot_w;
-	short *pRot_s;
-	int Parts_left, Ipol_w, Fr_w;
-	ULONG Pk_w, Hk_flg, Parts_cnt, Mv_frames;
 	ULONG TV0_old[3];   /* Old_x/y/z save */
+	ULONG Pk_w, Hk_flg, Parts_cnt, Mv_frames;
+	/* 12-bit field masks of the packed rotation words; DS keeps them in registers across the unpack loop */
+	UINT Mask_fff000, Mask_fff00, Mask_fff0000;
+	register UINT *pRot_w;
+	ENEMY_WORK *pEm;
+	/* part whose matrix is blended; advances with pP_ptr */
+	PARTS_W *pP_ptr;
+	register int Parts_left, Ipol_w, Fr_w;
+	UINT Cur_w;
+	UINT Unk3_w;
+	UINT Rot_xy8;
+	UINT Pk_w_ld;
+	UINT Rot_xy;
 	MATRIX M0;
+	short *pRot_s;
 	MATRIX M1;
+	SHORT Rz_blk3;
 	/* retail reserves 128 more bytes of locals above M1 (J_seq2 frame 256); never read */
 	volatile int Rsv[32];
 
 	pEm = G.pEm;
-	pFrame = (int *)(Kan_t_ptr + ((KAN_HEAD *)Kan_t_ptr)->Bone_ofs + (*(UINT *)&((KAN_HEAD *)Kan_t_ptr)->Parts_cnt >> 0x12) * (*pSeq_ptr & 0xfff) * 4);
-	Fr_w = *pFrame;
-	Ipol_w = (Fr_w >> 0x10) * (int)pEm->Parts0_pos_y;
+	pRot_w = (UINT *)(Kan_t_ptr + ((KAN_HEAD *)Kan_t_ptr)->Bone_ofs);
+	pRot_w += (*(UINT *)&((KAN_HEAD *)Kan_t_ptr)->Parts_cnt >> 0x12) * (0xfff & *pSeq_ptr);
+	Fr_w = *(int *)pRot_w;
+	Ipol_w = Fr_w >> 0x10;
+	Ipol_w *= (int)pEm->Parts0_pos_y;
 	pP_ptr = pEm->pSin_parts_ptr;
 	Mv_frames = (UINT)*(USHORT *)((UINT)pEm->Move_no * 4 + Seq_t_ptr);
 	pP_ptr->Pos_x = (SHORT)Fr_w;
 	pP_ptr->Pos_y = Ipol_w >> 0xc;
-	pP_ptr->Pos_z = (int)((KAN_FRAME *)pFrame)->Pos_z;
+	pP_ptr->Pos_z = (int)((KAN_FRAME *)pRot_w)->Pos_z;
 	Hk_flg = (UINT)pEm->Hokan_flg;
 	Parts_cnt = (UINT)((KAN_HEAD *)Kan_t_ptr)->Parts_cnt;
 
@@ -1702,64 +1792,80 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg)
 		gte_stlvl((VECTOR *)&pP_ptr->Pos_x);
 	}
 
-	pRot_s = &pP_ptr[1].Rot_z;
 	pP_ptr->Old_x = (SHORT)pP_ptr->Pos_x;
 	pP_ptr->Old_y = (SHORT)pP_ptr->Pos_y;
 	pP_ptr->Old_z = (SHORT)pP_ptr->Pos_z;
 
 	/* first part rotation from the KAN_FRAME Unk_0c word */
-	pRot_w = (UINT *)&((KAN_FRAME *)pFrame)->Unk_0c;
-	*(UINT *)&pP_ptr->Rot_x = (*pRot_w & 0xfff) | (*pRot_w & 0xfff000) << 4;
-	Pk_w = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
-	pRot_w++;
+	pRot_w += 3;
+	Mask_fff000 = 0xfff000;
+	Mask_fff00 = 0xfff00;
+	Mask_fff0000 = 0xfff0000;
+	pRot_s = &pP_ptr[1].Rot_z;
+	Rot_xy = (*pRot_w & 0xfff) | (*pRot_w & Mask_fff000) << 4;
+	*(UINT *)&pP_ptr->Rot_x = Rot_xy;
+	Pk_w_ld = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
+	pRot_w = pRot_w + 1;
+	Pk_w = Pk_w_ld;
 	pP_ptr->Rot_z = (USHORT)(Pk_w | (*pRot_w & 0xf) << 8);
 
 	/* DS unpacks 8 parts (9 words) per pass: pRot_w advances word by word and pRot_s by 0x56 shorts per part;
 	   Parts_left is counted down after every part. */
-	for (Parts_left = Parts_cnt - 1; Parts_left != 0; ) {
-		*(UINT *)(pRot_s - 2) = (*pRot_w & 0xfff0) >> 4 | (*pRot_w & 0xfff0000);
-		Pk_w = *pRot_w++;
-		*pRot_s = (USHORT)(Pk_w >> 0x1c) | (USHORT)(UCHAR)*pRot_w << 4;
+	Parts_left = Parts_cnt - 1;
+	if (Parts_left != 0) {
+		do {
+		UINT Nxt_w;
+		/* the packed word of each part is a short-lived temporary of its own block (DS reuses scratch registers, not one variable) */
+		UINT Wd1, Wd2, Wd3, Wd4, Wd5, Wd6, Wd7, Wd8;
+		*(UINT *)(pRot_s - 2) = (*pRot_w & 0xfff0) >> 4 | (*pRot_w & Mask_fff0000);
+		Wd1 = *pRot_w++;
+		*pRot_s = (USHORT)(Wd1 >> 0x1c) | (USHORT)(UCHAR)*pRot_w << 4;
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = *pRot_w++;
-		*(UINT *)(pRot_s - 2) = (Pk_w & 0xfff00) >> 8 | (Pk_w & 0xfff00000) >> 4;
+		Wd2 = *pRot_w++;
+		*(UINT *)(pRot_s - 2) = (Wd2 & Mask_fff00) >> 8 | (Wd2 & 0xfff00000) >> 4;
 		*pRot_s = (USHORT)*pRot_w & 0xfff;
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = *pRot_w++;
-		*(UINT *)(pRot_s - 2) = (Pk_w & 0xfff000) >> 0xc | (Pk_w & 0xff000000) >> 8 | (*pRot_w & 0xf) << 0x18;
-		*pRot_s = (SHORT)((*pRot_w & 0xfff0) >> 4);
+		Wd3 = *pRot_w++;
+		*(UINT *)(pRot_s - 2) = (Wd3 & Mask_fff000) >> 0xc | ((0xff000000 & Wd3) >> 8 | (*pRot_w & 0xf) << 0x18);
+		Rz_blk3 = (SHORT)((*pRot_w & 0xfff0) >> 4);
+		*pRot_s = Rz_blk3;
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = *pRot_w++;
-		*(UINT *)(pRot_s - 2) = (int)(Pk_w & 0xfff0000) >> 0x10 | (Pk_w & 0xf0000000) >> 0xc |
-								(UINT)(UCHAR)*pRot_w << 0x14;
-		*pRot_s = (USHORT)((*pRot_w & 0xfff00) >> 8);
+		Wd4 = *pRot_w++;
+		Cur_w = *pRot_w;
+		*(UINT *)(pRot_s - 2) = (int)(Wd4 & Mask_fff0000) >> 0x10 | ((Wd4 & 0xf0000000) >> 0xc |
+								(UINT)(UCHAR)Cur_w << 0x14);
+		*pRot_s = (USHORT)((*pRot_w & Mask_fff00) >> 8);
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = *pRot_w++;
-		*(UINT *)(pRot_s - 2) = Pk_w >> 0x14 | (*pRot_w & 0xfff) << 0x10;
-		*pRot_s = (SHORT)((*pRot_w & 0xfff000) >> 0xc);
+		Wd5 = *pRot_w++;
+		*(UINT *)(pRot_s - 2) = Wd5 >> 0x14 | (0xfff & *pRot_w) << 0x10;
+		*pRot_s = (SHORT)((*pRot_w & Mask_fff000) >> 0xc);
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
-		pRot_w++;
-		*(UINT *)(pRot_s - 2) = Pk_w | (*pRot_w & 0xf) << 8 | (*pRot_w & 0xfff0) << 0xc;
-		*pRot_s = (USHORT)((*pRot_w & 0xfff0000) >> 0x10);
+		Wd6 = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
+		++pRot_w;
+		*(UINT *)(pRot_s - 2) = Wd6 | (*pRot_w & 0xf) << 8 | (*pRot_w & 0xfff0) << 0xc;
+		*pRot_s = (USHORT)((*pRot_w & Mask_fff0000) >> 0x10);
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		Pk_w = *pRot_w++;
-		*(UINT *)(pRot_s - 2) = Pk_w >> 0x1c | (*pRot_w & 0xff) << 4 | (*pRot_w & 0xfff00) << 8;
+		Wd7 = *pRot_w++;
+		*(UINT *)(pRot_s - 2) = Wd7 >> 0x1c | (*pRot_w & 0xff) << 4 | (*pRot_w & Mask_fff00) << 8;
 		*pRot_s = (USHORT)(*pRot_w++ >> 0x14);
 		pRot_s += 0x56;
 		if (--Parts_left == 0) break;
-		*(UINT *)(pRot_s - 2) = (*pRot_w & 0xfff) | (*pRot_w & 0xfff000) << 4;
-		Pk_w = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
+		Rot_xy8 = (*pRot_w & 0xfff) | (*pRot_w & Mask_fff000) << 4;
+		*(UINT *)(pRot_s - 2) = Rot_xy8;
+		Unk3_w = (UINT)((KAN_ROT_LANES *)pRot_w)->Unk_03;
 		pRot_w++;
-		*pRot_s = (USHORT)(Pk_w | (*pRot_w & 0xf) << 8);
-		pRot_s += 0x56;
-		Parts_left--;
+		Wd8 = Unk3_w;
+		Nxt_w = *pRot_w;
+		*pRot_s = (USHORT)(Wd8 | (0xf & Nxt_w) << 8);
+		Parts_left -= 1;
+		pRot_s = pRot_s + 0x56;
+	} while (Parts_left != 0);
 	}
 
 	if (Hk_flg == 0) {
@@ -1771,16 +1877,26 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg)
 		} while (Parts_cnt != 0);
 	}
 	else {
-		pEm->Hokan_flg += 0xff;
+		LONG Cp;
+		pEm->Hokan_flg -= 1;
 		do {
-			/* M0 = previous rotation: DS copies the 3x3 shorts as five words (lw/sw), not a MATRIX copy */
-			*(MAT3_COPY *)&M0 = *(MAT3_COPY *)pP_ptr->M;
-			Parts_cnt--;
+			/* M0 = previous rotation: DS copies the 3x3 shorts plus pad as five words (lw/sw through one temporary), not a MATRIX copy;
+			   (DS addresses the part matrix through its own register, pP_ptr + 24, stepped by 0xac each part) */
+			Cp = ((LONG *)pP_ptr->M)[0];
+			((LONG *)&M0)[0] = Cp;
+			Cp = ((LONG *)pP_ptr->M)[1];
+			((LONG *)&M0)[1] = Cp;
+			Cp = ((LONG *)pP_ptr->M)[2];
+			((LONG *)&M0)[2] = Cp;
+			Cp = ((LONG *)pP_ptr->M)[3];
+			((LONG *)&M0)[3] = Cp;
+			Cp = ((LONG *)pP_ptr->M)[4];
+			((LONG *)&M0)[4] = Cp;
 			/* M1 = new rotation for the same part */
 			RotMatrix((SVECTOR *)&pP_ptr->Rot_x, &M1);
 			HMatrix(&M0, &M1, (MATRIX *)pP_ptr->M, 0xfff - Ipol_w);
 			pP_ptr++;
-		} while (Parts_cnt != 0);
+		} while (--Parts_cnt != 0);
 	}
 
 	{
@@ -1800,17 +1916,18 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg)
    Retail-only; Em10_mv01 and Em10_mv02 call it on every third frame (Move_cnt % 3 == 2) to skip a frame.
    Returns 1 when the motion cycle completes.
 */
-/* DS 0x8002a9c8 (Joint_move_skip) */
+/* DS 0x8002a9c8 (Joint_move_skip); retail body shape (sub_8002A9C8, joint.c), our names */
 ULONG Joint_move_skip(ENEMY_WORK *pEm, ULONG Seq_t_ptr)
-{
-	ULONG f_num;
+{	ULONG *seq_ptr, f_num;
 
-	f_num = *(UINT *)(Seq_t_ptr + (UINT)pEm->Move_no * 4);
-	pEm->pNow_seq = (ULONG *)(Seq_t_ptr + (f_num >> 0x10) + (UINT)pEm->Move_cnt * 4);
-	pEm->Move_cnt++;
-	if ((f_num & 0xffff) <= pEm->Move_cnt) {
+	seq_ptr = (ULONG *)Seq_t_ptr + pEm->Move_no;
+	f_num = *seq_ptr & 0xffff;
+	pEm->pNow_seq = seq_ptr = (ULONG *)( Seq_t_ptr + ( *seq_ptr >> 16 ) ) + pEm->Move_cnt;
+
+	if( ++pEm->Move_cnt >= f_num ){
 		pEm->Move_cnt = 0;
 		return 1;
 	}
+
 	return 0;
 }

@@ -28,7 +28,7 @@
 #include "FILECODE.H"
 
 /* DS 0x80010fe4: Cd_read file name WEP DATA, padded to 16 bytes (used by Pl_weapon_ch) */
-char   s_WEP_DATA_80010fe4[16] = "WEP DATA\0\0\0\0\0\0\0";
+const char s_WEP_DATA_80010fe4[16] = "WEP DATA\0\0\0\0\0\0\0";
 
 /* ---- .data, DS 0x800a412c-0x800a70c7, in DS address order ---- */
 
@@ -1046,115 +1046,123 @@ PL_MV05_FN pl_mv05_w5_tbl[6] = {
  * variant is set, and Id 8/10 with variant 2 use the PL08W02 file. The data is read with Cd_read and
  * the offset table at its head is then resolved against the read buffer. */
 /* DS 0x800408c8 (Pl_weapon_ch) */
+/* STRICT: retail's statement shape (pP_ptr/pO_ptr kept across the whole function instead of a separate
+ * pEmdTop, Emd_top computed once as pP_ptr+20 instead of a separate 0x35c-word offset, the two Fade
+ * crect/prect blocks without the do-while(0) wrapper the old form used for one store, and Wparts_num/
+ * Parts_no driving the fill loop directly). The wave-13 probe of this body measured +16 bytes drift
+ * because its literal text used retail's raw "WEP DATA" string constant instead of this tree's existing
+ * s_WEP_DATA_80010fe4 symbol for the same bytes; with that one substitution there is no size change. */
 void Pl_weapon_ch(ENEMY_WORK *pEm)
-{
-	TIM_IMAGE *pTim;
-	ULONG *pData;
-	PARTS_W *pP_ptr;
-	ULONG cd_or_addr;
-	int *pOfs;
-	ULONG *pPkt;
-	ULONG *pMdl;
-	UINT parts_cnt;
-	UCHAR parts_no;
-	TIM_IMAGE Tim_image;
-	ULONG *pEmdTop;
+{	register PARTS_W *pP_ptr;	PARTS_W *pO_ptr;	register ULONG Mem;	register ULONG Pac;	register ULONG *Head;	TIM_IMAGE Tim_image;	register TIM_IMAGE *pTim;	register ULONG *pT_head;	register ULONG Emd_top;	register ULONG Wparts_num;	register ULONG Parts_no;	register PARTS_W *pO;	register ULONG No_ofs;
 
-	pMdl = G.pPl_emd_top;
-	pData = G.pPl_emd_top + 0x35c;
-	pEmdTop = G.pPl_emd_top;
-	parts_no = pEm->Id;
-	if (parts_no == 15) {
-		parts_cnt = (UINT)((pEm->Type & 0xfff) != 0);
-		cd_or_addr = Plw_no[0xf] + parts_cnt;
-	}
-	else if (((parts_no == 8) || (parts_no == 10)) && ((pEm->Type & 0xfff) == 2)) {
-		cd_or_addr = PL08W02_PLW;
-	}
-	else {
-		parts_cnt = pEm->Type & 0xfff;
-		cd_or_addr = Plw_no[pEm->Id] + parts_cnt;
-	}
-	Cd_read(cd_or_addr, pData, 0, (UCHAR *)s_WEP_DATA_80010fe4);
-	pOfs = (int *)((int)pData + *pData);
-	parts_no = pEm->Parts_num;
-	parts_cnt = *(UINT *)((int)pData + pOfs[2] + 8) >> 1;
-	pEm->Parts_num = parts_no + (char)parts_cnt;
-	pEm->pSub0_seq_t_ptr = (ULONG *)((int)pData + *pOfs);
-	pEm->pSub0_kan_t_ptr = (ULONG *)((int)pData + pOfs[1]);
-	OpenTIM((ULONG *)((int)pData + pOfs[3]));
-	pTim = ReadTIM(&Tim_image);
-	pTim->prect->x = (USHORT)pEm->Tpage * 0x40 + -0x39c;
+	pP_ptr = (PARTS_W *)G.pPl_emd_top;
+
+	pO_ptr = pP_ptr;
+	Emd_top = (ULONG)( pP_ptr + 20 );
+
+	Mem = Emd_top;	if( pEm->Id != 15 ){
+		if( ( pEm->Id == 8 || pEm->Id == 10 ) && ( pEm->Type & 0xfff ) == 2 )
+			Cd_read( PL08W02_PLW, (ULONG *)Emd_top, 0, (UCHAR *)s_WEP_DATA_80010fe4 );
+		else
+			Cd_read( Plw_no[ pEm->Id ] + ( pEm->Type & 0xfff ), (ULONG *)Mem, 0, (UCHAR *)s_WEP_DATA_80010fe4 );
+
+	}else{
+
+		No_ofs = ( pEm->Type & 0xfff ) != 0;
+
+		Cd_read( Plw_no[ pEm->Id ] + No_ofs, (ULONG *)Emd_top, 0, (UCHAR *)s_WEP_DATA_80010fe4 );	}
+
+	Head = (ULONG *)( Mem + *(ULONG *)Mem );
+
+	Wparts_num = *(ULONG *)( Emd_top + Head[2] + 8 ) >> 1;
+	Parts_no = pEm->Parts_num;
+	pEm->Parts_num += Wparts_num;
+
+	pEm->pSub0_seq_t_ptr = (ULONG *)( Emd_top + Head[0] );
+	pEm->pSub0_kan_t_ptr = (ULONG *)( Emd_top + Head[1] );
+
+	OpenTIM( (ULONG *)( Emd_top + Head[3] ) );
+	pTim = ReadTIM( &Tim_image );
+
+	pTim->prect->x = ( pEm->Tpage << 6 ) - 0x39c;
 	pTim->prect->y = 0x1e0;
 	pTim->prect->w = 0x1c;
 	pTim->prect->h = 0x20;
-	pPkt = pMdl + 5;
-	LoadImage(pTim->prect, pTim->paddr);
-	DrawSync(0);
+
+	LoadImage( pTim->prect, pTim->paddr );
+	DrawSync( 0 );
+
 	pTim->crect->x = 0xf0;
 	pTim->crect->y = pEm->Clut + 0x1e1;
 	pTim->crect->w = 0x10;
-	LoadImage(pTim->crect, pTim->caddr);
-	DrawSync(0);
-	Mapping_tmd(2, (ULONG *)((int)pData + pOfs[2]), (UINT)pEm->Tpage, (UINT)pEm->Clut);
-	cd_or_addr = (int)pData + pOfs[2] + 0xc;
-	pData = G.pPl_pac_top;
-	do {
-		pPkt[0x18] = (ULONG)&GsIDMATRIX;
-		pPkt[0x20] = 0;
-		*(USHORT *)(pPkt + 9) = 0;
-		pPkt[6] = 0;
-		*(USHORT *)((int)pPkt + 0x26) = 0;
-		pPkt[7] = 0;
-		*(USHORT *)(pPkt + 10) = 0;
-		pPkt[8] = 0;
-		pPkt[-3] = cd_or_addr;
-		pPkt[-1] = cd_or_addr + 0x1c;
-		pPkt[0xd] = 0x1000;
-		pPkt[0xe] = 0;
-		pPkt[0xf] = 0x1000;
-		pPkt[0x10] = 0;
-		pPkt[0x11] = 0x1000;
-		pPkt[0x12] = 0;
-		pPkt[0x13] = 0;
-		pPkt[0x14] = 0;
-		pPkt[1] = 0x1000;
-		pPkt[2] = 0;
-		pPkt[3] = 0x1000;
-		pPkt[4] = 0;
-		pPkt[5] = 0x1000;
-		pPkt[-4] = 0;
-		pPkt[0x17] = 0x808080;
-		pPkt[0x15] = 0;
-		*(USHORT *)(pPkt + 0x16) = 0;
-		*pMdl = 0;
-		*(USHORT *)(pPkt + 0x12) = 0;
-		*(UCHAR *)(pPkt + 0x19) = parts_no;
-		pPkt[-2] = (ULONG)pData;
-		pData = (ULONG *)PresetObjectGT3_neo((MODEL_WORK *)(pMdl + 1), pData, 1);
-		*pPkt = (ULONG)pData;
-		pData = (ULONG *)PresetObjectGT4_neo((MODEL_WORK *)(pMdl + 1), pData, 1);
-		parts_no++;
-		pPkt += 0x2b;
-		pMdl += 0x2b;
-		parts_cnt--;
-		cd_or_addr += 0x38;
-	} while (parts_cnt != 0);
-	pP_ptr = pEm->pSin_parts_ptr;
-	pP_ptr[0xb].pTmd  = (ULONG *)pEmdTop[2];
-	pP_ptr[0xb].pTmd2 = (ULONG *)pEmdTop[4];
-	pP_ptr[0xb].pPacket  = (ULONG *)pEmdTop[3];
-	pP_ptr[0xb].pPacket2 = (ULONG *)pEmdTop[5];
-	Pl_weapon_init[pEm->Type & 0xfff](pEm);	/* DS 0x800a6d28 (Pl_weapon_init) */
+
+	LoadImage( pTim->crect, pTim->caddr );
+	DrawSync( 0 );
+
+	Mapping_tmd( 2, (ULONG *)( Emd_top + Head[2] ), pEm->Tpage, pEm->Clut );
+
+	pT_head = (ULONG *)( Emd_top + Head[2] ) + 3;
+	Pac = (ULONG)G.pPl_pac_top;
+
+	do{	pP_ptr->pSuper = (ULONG *)&GsIDMATRIX;
+		pP_ptr->pOya_parts = 0;
+		pP_ptr->Pos_x = pP_ptr->Old_x = 0;
+		pP_ptr->Pos_y = pP_ptr->Old_y = 0;
+		pP_ptr->Pos_z = pP_ptr->Old_z = 0;
+		pP_ptr->pTmd = pT_head;
+		pP_ptr->pTmd2 = pT_head + 7;
+		*(LONG *)&pP_ptr->Workm.m[0][0] = 0x1000;
+		*(LONG *)&pP_ptr->Workm.m[0][2] = 0;
+		*(LONG *)&pP_ptr->Workm.m[1][1] = 0x1000;
+		*(LONG *)&pP_ptr->Workm.m[2][0] = 0;
+		*(LONG *)&pP_ptr->Workm.m[2][2] = 0x1000;
+		pP_ptr->Workm.t[0] = 0;
+		pP_ptr->Workm.t[1] = 0;
+		pP_ptr->Workm.t[2] = 0;
+		*(LONG *)&pP_ptr->M[0][0] = 0x1000;
+		*(LONG *)&pP_ptr->M[0][2] = 0;
+		*(LONG *)&pP_ptr->M[1][1] = 0x1000;
+		*(LONG *)&pP_ptr->M[2][0] = 0;
+		*(LONG *)&pP_ptr->M[2][2] = 0x1000;
+
+		pP_ptr->Attribute = 0;
+		pP_ptr->Poly_rgb = 0x808080;
+		*(LONG *)&pP_ptr->Cdir_x = 0;
+		pP_ptr->Cdir_z = 0;
+		pP_ptr->Be_flg = 0;
+		*(short *)&pP_ptr->Workm.t[0] = 0;
+		pP_ptr->Parts_no = Parts_no;
+
+		pP_ptr->pPacket = (ULONG *)Pac;	Pac = PresetObjectGT3_neo( (MODEL_WORK *)&pP_ptr->Attribute, (ULONG *)Pac, 1 );
+
+		pP_ptr->pPacket2 = (ULONG *)Pac;	Pac = PresetObjectGT4_neo( (MODEL_WORK *)&pP_ptr->Attribute, (ULONG *)Pac, 1 );
+
+		Parts_no++;
+		pP_ptr++;
+		pT_head += 14;
+
+	}while( --Wparts_num );
+
+	pP_ptr = pO_ptr;
+	pO = pEm->pSin_parts_ptr + 11;
+	pO->pTmd = pP_ptr->pTmd;
+	pO->pTmd2 = pP_ptr->pTmd2;
+	pO->pPacket = pP_ptr->pPacket;
+	pO->pPacket2 = pP_ptr->pPacket2;
+
+	Pl_weapon_init[ pEm->Type & 0xfff ]( pEm );	/* DS 0x800a6d28 (Pl_weapon_init) */
+
 }
 
 /* DS 0x80040c40 (Non_init) */
+/* STRICT */
 void Non_init(ENEMY_WORK *pEm)
 {
 	return;
 }
 
 /* DS 0x80040c48 (Plw02_init) */
+/* STRICT */
 void Plw02_init(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -1187,6 +1195,7 @@ void Plw02_init(ENEMY_WORK *pEm)
 }
 
 /* DS 0x80040cf4 (Plw09_init) */
+/* STRICT */
 void Plw09_init(ENEMY_WORK *pEm)
 {
 	PARTS_W *pO;
@@ -1216,6 +1225,7 @@ void Plw09_init(ENEMY_WORK *pEm)
 }
 
 /* DS 0x80040d68 (Plw0c_init) */
+/* STRICT */
 void Plw0c_init(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -1306,6 +1316,7 @@ void Plw0c_init(ENEMY_WORK *pEm)
 }
 
 /* DS 0x80040edc (Plw0f_init) */
+/* STRICT */
 void Plw0f_init(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -1335,6 +1346,7 @@ void Plw0f_init(ENEMY_WORK *pEm)
 }
 
 /* DS 0x80040f5c (Plw12_init) */
+/* STRICT */
 void Plw12_init(ENEMY_WORK *pEm)
 {
 	PARTS_W *pO;
@@ -1377,24 +1389,28 @@ void Plw12_init(ENEMY_WORK *pEm)
 
 
 /* DS 0x80041060 (Weapon_cls) */
+/* STRICT */
 void Weapon_cls(ENEMY_WORK *pEm)
 {
 	pEm->Parts_num = pEm->Parts_num - (char)(pEm->pSin_parts_ptr[0xb].pTmd[-1] >> 1);
 }
 
 /* DS 0x80041088 (Init_W_Tool) */
+/* STRICT */
 void Init_W_Tool(void)
 {
 	return;
 }
 
 /* DS 0x80041090 (W_Tool) */
+/* STRICT */
 void W_Tool(void)
 {
 	return;
 }
 
 /* DS 0x80041098 (init_Weapon_at) */
+/* STRICT */
 void init_Weapon_at(ENEMY_WORK *pEm, ATTACK_WEAPON_TBL *At_tbl_top)
 {
 	if (G.Enemy_num != 0) {
@@ -1403,436 +1419,426 @@ void init_Weapon_at(ENEMY_WORK *pEm, ATTACK_WEAPON_TBL *At_tbl_top)
 	}
 }
 
+/* Weapon_at_ck uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type. */
+#define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
+
 /* DS 0x800410cc (Weapon_at_ck) */
+/* CODEGEN: 658/661. Residue not yet closed: likely around the Rnd_s32()/weapon-0x12 special case or the
+ * final Damage_cnt/Routine_1 tail. The D_life_d/c/u byte fields compile unsigned (not in the signed-char
+ * list), so the existing dl_tmp*0x1000000<0 sign-test idiom is already the correct DS-matching form —
+ * do not replace it with retail's plain 'field -= ...; if (field<0) field=-1;' source shape (tested,
+ * regresses to 513/661 with a -48 size change). */
 ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
 {
-	ULONG Rnd_val;	/* full Rnd() result (decompile CONCAT31(extraout_var, uVar1)) */
-	UCHAR ck_flg;
-	UINT ck_idx;
-	short rz_delta;
-	LONG ang_dif;
-	ULONG ck_ret;
-	int diff_y;
-	long step;
-	ATTACK_WORK3 *pAt_work;
-	UCHAR *pCk_tbl;
-	UINT tbl_no;
-	int ck_off;
-	ENEMY_WORK *pTgt;
-	UINT hit_flg;
-	UINT part_mask;
-	UINT Hit_parts = 0;
+	register UINT Enemy_num;
+	register UINT seq_tbl;	register UINT hit_flg;
+	UINT best_flg = 0;
+	register ATTACK_WORK3 *pAt_work;
 	ENEMY_WORK **ppTgt;
-	VECTOR tgt_pt;
-	VECTOR save_pos;
-	/* Left uninitialised on purpose: DS has no store to these slots before the range test on the
-	 * Set_MinMax case-7 path either (see the default branch of Set_MinMax). */
-	long ck_max;
-	long ck_min;
-	UINT best_flg;
-	ATTACK_WEAPON_EM *pAwe;
-	ATTACK_WEAPON_EM *pBest_awe;
-	UINT best_dist;
-	ENEMY_WORK *pBest_em;
-	UINT best_part;
+	register LONG ang_dif;
+	register LONG dist_x;	register LONG dist_z;
+	ATTACK_WEAPON_EM *pAwe;	ATTACK_WEAPON_EM *pBest_awe;
+	UINT best_dist = 0x7fffffff;
+	register UINT dist;	register UINT tbl_no;	register ENEMY_WORK *pBest_em = (ENEMY_WORK *)0x0;
+	register ENEMY_WORK *pTgt;
+	register UINT Hit_parts;	UINT best_part;	/* DS keeps Hit_parts in s7 with no store before the scan; the result Hit_parts + 1 is only reached after a hit set it */
+	register UINT mm_rng;	/* retail MinMax_ck: Min - Max, stored before the range test (not folded into the comparison) */
+	long ck_min;	long ck_max;	register long step;
+	register UINT ck_idx;	register UINT ck_off;	register UINT part_mask;	register int diff_y;
 	UINT at_w;
-	VECTOR *pNeck_pos;
+	VECTOR *pNeck_pos;	VECTOR tgt_pt;	VECTOR save_pos;
+	short rz_delta;
+	int dl_tmp;	/* D_life_* update after the scan; kept apart from diff_y, which is referenced only inside the scan loop */
 
-	best_flg = 0;
-	best_dist = 0x7fffffff;
-	pBest_em = (ENEMY_WORK *)0x0;
-	if (G.Enemy_num != 0) {
-		if (pEm->Attw_timer == 0) {
-			ck_flg = pEm->Attw_seq_no + 1;
-			pEm->Attw_seq_no = ck_flg;
-			pEm->Attw_timer  = At_tbl_top->At_seq_top[ck_flg].Timer;
-		}
-		tbl_no = (UINT)At_tbl_top->At_seq_top[pEm->Attw_seq_no].Tbl_no;
-		if (tbl_no == 0xff) {
-			pEm->Attw_timer += 0xff;
+	Enemy_num = G.Enemy_num;
+	if (Enemy_num == 0) {
+		return 0;
+	}
+	if (pEm->Attw_timer == 0) {
+		pEm->Attw_seq_no++;
+		pEm->Attw_timer = At_tbl_top->At_seq_top[pEm->Attw_seq_no].Timer;
+	}
+	seq_tbl = At_tbl_top->At_seq_top[pEm->Attw_seq_no].Tbl_no;
+	if (seq_tbl == 0xff) {
+		pEm->Attw_timer -= 1;
+		return 0;
+	}
+	if (seq_tbl == 0xfe) {
+		pEm->Attw_seq_no = 0;
+		pEm->Attw_timer  = At_tbl_top->At_seq_top->Timer;
+		seq_tbl = At_tbl_top->At_seq_top[pEm->Attw_seq_no].Tbl_no;
+		if (seq_tbl == 0xff) {
 			return 0;
 		}
-		if (tbl_no == 0xfe) {
-			pEm->Attw_seq_no = 0;
-			pEm->Attw_timer  = At_tbl_top->At_seq_top->Timer;
-			tbl_no = (UINT)At_tbl_top->At_seq_top[pEm->Attw_seq_no].Tbl_no;
-			if (tbl_no == 0xff) {
-				return 0;
-			}
+	}
+	if (pEm->Attw_timer == 0xff) {
+		return 0;
+	}
+	ppTgt = &G.pEnemy[2];
+	pAt_work = &At_tbl_top->At_work_top[seq_tbl];
+	pNeck_pos = (VECTOR *)pEm->pSin_parts_ptr[pEm->Neck_no].Workm.t;
+	do {
+		pTgt = *ppTgt;
+		/* Each of the four target tests is its own branch to the skip block (ppTgt++ then the loop test), as in DS 0x8004126c..0x8004129c. */
+		if (!(pTgt->Be_flg & 1)) {
+			ppTgt++;
+			continue;
 		}
-		if (pEm->Attw_timer != 0xff) {
-			ppTgt = G.pEnemy + 2;
-			pAt_work   = At_tbl_top->At_work_top;
-			pNeck_pos = (VECTOR *)pEm->pSin_parts_ptr[pEm->Neck_no].Workm.t;
-			do {
-				pTgt = *ppTgt;
-				if (((((pTgt->Be_flg & 1) != 0) && (pTgt->Damage_cnt == 0)) && (-1 < pTgt->Life)) && ((pTgt->Type & 0xc000) == 0)) {
-					tgt_pt.vx = pTgt->Atd[0].X;
-					tgt_pt.vy = pTgt->pSin_parts_ptr[pTgt->Neck_no].Workm.t[1];
-					tgt_pt.vz = pTgt->Atd[0].Z;
-					ck_ret = Sca_ck_line(pNeck_pos, &tgt_pt, 0x80, 1);
-					hit_flg = 0;
-					if (ck_ret == 0) {
-						at_w = (UINT)pTgt->Atd[0].At_w;
-						rz_delta = (short)((int)at_w >> 2);
-						pAt_work[tbl_no].Half0_R_z += rz_delta;
-						pAt_work[tbl_no].Half2_R_z += rz_delta;
-						pAt_work[tbl_no].Half1_R_z += rz_delta;
-						pAt_work[tbl_no].R0_x += (pTgt->Eff_at_r >> 2);
-						save_pos.vx = pTgt->Pos_x;
-						save_pos.vz = pTgt->Pos_z;
-						step = pTgt->Atd[0].Z;
-						pTgt->Pos_x = pTgt->Atd[0].X;
-						pTgt->Pos_z = step;
-						pTgt->Damage_flg &= 0xff00;
-						pAwe = pEnemy_damage_tbl[pTgt->Id - 0x10] + (W_no >> 0x10);
-						part_mask = pTgt->Be_flg >> 0x1a & 7;
-						diff_y  = pTgt->Pos_y - pEm->Pos_y;
-						if (part_mask != 0) {
-							if ((pAt_work[tbl_no].Ck_kin != 0) && (step = Set_MinMax(pAwe, pAt_work[tbl_no].Ck_kin, &ck_max, &ck_min), (UINT)(diff_y - ck_max) <= (UINT)(ck_min - ck_max))) {
-								ck_idx = (pAt_work[tbl_no].Ck_kin & 8) != 0;
-								ck_off = 6;
-								if (ck_min + step * 2 <= diff_y) ck_off = 3;
-								if (ck_min + step <= diff_y)     ck_off = 0;
-								ck_ret = Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work[tbl_no].Off0_x);
-								if (ck_ret != 0) {
-									pCk_tbl = W_at_ck[ck_idx] + ck_off;
-									if ((pCk_tbl[2] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[2] >> 1); hit_flg = Hit_parts * 8 + 1; }
-									if ((pCk_tbl[1] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[1] >> 1); hit_flg = Hit_parts * 8 + 1; }
-									if ((*pCk_tbl & part_mask) != 0)   { Hit_parts = (UINT)(*pCk_tbl >> 1);   hit_flg = Hit_parts * 8 + 1; }
-								}
-							}
-							if ((pAt_work[tbl_no].Ck_tyu != 0) && (step = Set_MinMax(pAwe, pAt_work[tbl_no].Ck_tyu, &ck_max, &ck_min), (UINT)(diff_y - ck_max) <= (UINT)(ck_min - ck_max))) {
-								ck_idx = (pAt_work[tbl_no].Ck_tyu & 8) != 0;
-								ck_off = 6;
-								if (ck_min + step * 2 <= diff_y) ck_off = 3;
-								if (ck_min + step <= diff_y)     ck_off = 0;
-								ck_ret = Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work[tbl_no].Off1_x);
-								if (ck_ret != 0) {
-									pCk_tbl = W_at_ck[ck_idx] + ck_off;
-									hit_flg = 0;
-									if ((pCk_tbl[2] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[2] >> 1); hit_flg = Hit_parts * 8 + 2; }
-									if ((pCk_tbl[1] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[1] >> 1); hit_flg = Hit_parts * 8 + 2; }
-									if ((*pCk_tbl & part_mask) != 0)   { Hit_parts = (UINT)(*pCk_tbl >> 1);   hit_flg = Hit_parts * 8 + 2; }
-								}
-							}
-							if ((pAt_work[tbl_no].Ck_en != 0) && (step = Set_MinMax(pAwe, pAt_work[tbl_no].Ck_en, &ck_max, &ck_min), (UINT)(diff_y - ck_max) <= (UINT)(ck_min - ck_max))) {
-								ck_idx = (pAt_work[tbl_no].Ck_en & 8) != 0;
-								ck_off = 6;
-								if (ck_min + step * 2 <= diff_y) ck_off = 3;
-								if (ck_min + step <= diff_y)     ck_off = 0;
-								ck_ret = Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work[tbl_no].Off2_x);
-								if (ck_ret != 0) {
-									pCk_tbl = W_at_ck[ck_idx] + ck_off;
-									hit_flg = 0;
-									if ((pCk_tbl[2] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[2] >> 1); hit_flg = Hit_parts * 8 + 4; }
-									if ((pCk_tbl[1] & part_mask) != 0) { Hit_parts = (UINT)(pCk_tbl[1] >> 1); hit_flg = Hit_parts * 8 + 4; }
-									if ((*pCk_tbl & part_mask) != 0)   { Hit_parts = (UINT)(*pCk_tbl >> 1);   hit_flg = Hit_parts * 8 + 4; }
-								}
-							}
-							pTgt->Damage_flg = pTgt->Damage_flg | (USHORT)hit_flg;
-							if ((hit_flg != 0) && (diff_y  = pEm->Pos_x - pTgt->Pos_x, ck_off = pEm->Pos_z - pTgt->Pos_z, part_mask = SquareRoot0(diff_y * diff_y + ck_off * ck_off), part_mask < best_dist)) {
-								pBest_awe = pAwe;
-								best_flg = hit_flg;
-								best_dist = part_mask;
-								pBest_em = pTgt;
-								best_part = Hit_parts;
-							}
-						}
-						rz_delta = (short)((int)at_w >> 2);
-						pAt_work[tbl_no].Half0_R_z -= rz_delta;
-						pAt_work[tbl_no].Half2_R_z -= rz_delta;
-						pAt_work[tbl_no].Half1_R_z -= rz_delta;
-						pAt_work[tbl_no].R0_x = pAt_work[tbl_no].R0_x - (pTgt->Eff_at_r >> 2);
-						pTgt->Pos_x = save_pos.vx;
-						pTgt->Pos_z = save_pos.vz;
+		if (pTgt->Damage_cnt) {
+			ppTgt++;
+			continue;
+		}
+		if (pTgt->Life < 0) {
+			ppTgt++;
+			continue;
+		}
+		if (pTgt->Type & 0xc000) {
+			ppTgt++;
+			continue;
+		}
+		tgt_pt.vx = pTgt->Atd[0].X;
+		tgt_pt.vy = pTgt->pSin_parts_ptr[pTgt->Neck_no].Workm.t[1];
+		tgt_pt.vz = pTgt->Atd[0].Z;
+		if (Sca_ck_line(pNeck_pos, &tgt_pt, 0x80, 1)) {
+			ppTgt++;
+			continue;
+		}
+		hit_flg = 0;
+		at_w = pTgt->Atd[0].At_w;
+		rz_delta = (short)((int)at_w >> 2);
+		pAt_work->Half0_R_z += rz_delta;
+		pAt_work->Half1_R_z += rz_delta;
+		pAt_work->Half2_R_z += rz_delta;
+		pAt_work->R0_x += pTgt->Eff_at_r >> 2;
+		save_pos.vx = pTgt->Pos_x;
+		save_pos.vz = pTgt->Pos_z;
+		pTgt->Pos_x = pTgt->Atd[0].X;
+		pTgt->Pos_z = pTgt->Atd[0].Z;
+		pTgt->Damage_flg &= 0xff00;
+		diff_y = pTgt->Pos_y - pEm->Pos_y;
+		pAwe = pEnemy_damage_tbl[pTgt->Id - 0x10];
+		pAwe += W_no >> 0x10;
+		part_mask = pTgt->Be_flg >> 0x1a & 7;
+		if (part_mask) {
+			if (pAt_work->Ck_kin) {
+				step = Set_MinMax(pAwe, pAt_work->Ck_kin, &ck_max, &ck_min);
+				mm_rng = ck_min - ck_max;
+				if (diff_y - ck_max <= mm_rng) {
+					if (pAt_work->Ck_kin & 8) ck_idx = 1; else ck_idx = 0;
+					ck_off = 6;
+					if (diff_y >= ck_min + step * 2) ck_off = 3;
+					if (diff_y >= ck_min + step)     ck_off = 0;
+					if (Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work->Off0_x)) {
+						if (W_at_ck[ck_idx][ck_off + 2] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 2] >> 1; hit_flg = (Hit_parts << 3) + 1; }
+						if (W_at_ck[ck_idx][ck_off + 1] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 1] >> 1; hit_flg = (Hit_parts << 3) + 1; }
+						if (W_at_ck[ck_idx][ck_off + 0] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 0] >> 1; hit_flg = (Hit_parts << 3) + 1; }
 					}
 				}
-				ppTgt++;
-			} while (ppTgt != G.ppEnemy_end);
-			pEm->Attw_timer += 0xff;
-			if ((W_no & 0x8000) != 0) {
-				return (ULONG)pBest_em;
 			}
-			if (pBest_em == (ENEMY_WORK *)0x0) {
-				return 0xff;
-			}
-			tbl_no = (UINT)((best_flg & 2) != 0);
-			if ((best_flg & 4) != 0) {
-				tbl_no = 2;
-			}
-			if (W_no >> 0x10 == 0x12) {
-				Rnd_val = Rnd();
-				ck_flg = Rnd();
-				if ((((LONG)Rnd_val) >> (ck_flg & 3) & 0xf) == 0) {
-					pBest_awe = pBest_awe + -0xe;
-					W_no = 0x50000;
-				}
-				else {
-					pBest_awe = pBest_awe + -0x11;
-					W_no = 0x20000;
+			if (pAt_work->Ck_tyu) {
+				step = Set_MinMax(pAwe, pAt_work->Ck_tyu, &ck_max, &ck_min);
+				mm_rng = ck_min - ck_max;
+				if (diff_y - ck_max <= mm_rng) {
+					if (pAt_work->Ck_tyu & 8) ck_idx = 1; else ck_idx = 0;
+					ck_off = 6;
+					if (diff_y >= ck_min + step * 2) ck_off = 3;
+					if (diff_y >= ck_min + step)     ck_off = 0;
+					if (Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work->Off1_x)) {
+						hit_flg = 0;
+						if (W_at_ck[ck_idx][ck_off + 2] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 2] >> 1; hit_flg = (Hit_parts << 3) + 2; }
+						if (W_at_ck[ck_idx][ck_off + 1] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 1] >> 1; hit_flg = (Hit_parts << 3) + 2; }
+						if (W_at_ck[ck_idx][ck_off + 0] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 0] >> 1; hit_flg = (Hit_parts << 3) + 2; }
+					}
 				}
 			}
-			ck_ret = *(ULONG *)&pBest_em->Routine_0;
-			pBest_em->Life = pBest_em->Life - ((USHORT)(pBest_awe->Damage >> (tbl_no * 10 & 0x1f)) & 0x3ff);
-			rz_delta = pBest_em->Life;
-			*(UINT *)&pBest_em->Routine_0 = 0x2;		/* Routine_0 2, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw at +0x4) */
-			pBest_em->Tmp_routine = ck_ret;
-			if (rz_delta < 0) {
-				*(UINT *)&pBest_em->Routine_0 = 0x3;		/* Routine_0 3, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw at +0x4) */
+			if (pAt_work->Ck_en) {
+				step = Set_MinMax(pAwe, pAt_work->Ck_en, &ck_max, &ck_min);
+				mm_rng = ck_min - ck_max;
+				if (diff_y - ck_max <= mm_rng) {
+					if (pAt_work->Ck_en & 8) ck_idx = 1; else ck_idx = 0;
+					ck_off = 6;
+					if (diff_y >= ck_min + step * 2) ck_off = 3;
+					if (diff_y >= ck_min + step)     ck_off = 0;
+					if (Attack_r_ck0((MODEL_WORK *)&pEm->Attribute, (MODEL_WORK *)&pTgt->Attribute, (ATTACK_WORK *)&pAt_work->Off2_x)) {
+						hit_flg = 0;
+						if (W_at_ck[ck_idx][ck_off + 2] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 2] >> 1; hit_flg = (Hit_parts << 3) + 4; }
+						if (W_at_ck[ck_idx][ck_off + 1] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 1] >> 1; hit_flg = (Hit_parts << 3) + 4; }
+						if (W_at_ck[ck_idx][ck_off + 0] & part_mask) { Hit_parts = W_at_ck[ck_idx][ck_off + 0] >> 1; hit_flg = (Hit_parts << 3) + 4; }
+					}
+				}
 			}
-			if ((best_part == 0) && (diff_y = (UINT)(UCHAR)pBest_em->D_life_d - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_d = (char)diff_y, diff_y * 0x1000000 < 0)) {
-				pBest_em->D_life_d = -1;
+			pTgt->Damage_flg |= hit_flg;
+			if (hit_flg) {
+				dist_x = pEm->Pos_x - pTgt->Pos_x;
+				dist_z = pEm->Pos_z - pTgt->Pos_z;
+				dist = SquareRoot0(dist_x * dist_x + dist_z * dist_z);
+				if (dist < best_dist) {
+					best_dist = dist;
+					pBest_em = pTgt;
+					best_flg = hit_flg;
+					pBest_awe = pAwe;
+					best_part = Hit_parts;
+				}
 			}
-			if ((best_part == 1) && (diff_y = (UINT)(UCHAR)pBest_em->D_life_c - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_c = (char)diff_y, diff_y * 0x1000000 < 0)) {
-				pBest_em->D_life_c = -1;
-			}
-			if ((best_part == 2) && (diff_y = (UINT)(UCHAR)pBest_em->D_life_u - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_u = (char)diff_y, diff_y * 0x1000000 < 0)) {
-				pBest_em->D_life_u = -1;
-			}
-			ang_dif = Direction_ck(pEm->Pos_x, pEm->Pos_z, pBest_em->Pos_x, pBest_em->Pos_z);
-			ang_dif = ang_dif - pBest_em->Cdir_y;
-			if (((ang_dif + 0x400) & 0xfff) < 0x800) pBest_em->Damage_flg = pBest_em->Damage_flg | 0x20;
-			if (((ang_dif + 0x600) & 0xfff) < 0x400) pBest_em->Damage_flg = pBest_em->Damage_flg | 0x40;
-			if (((ang_dif - 0x200) & 0xfff) < 0x400) pBest_em->Damage_flg = pBest_em->Damage_flg | 0x80;
-			pBest_em->Damage_no = (char)tbl_no * 3 + (char)best_part;
-			pBest_em->Routine_1 = (char)(W_no >> 0x10) + 1;
-			ck_flg = pBest_em->Damage_cnt & 0x80;
-			pBest_em->Damage_cnt = ck_flg;
-			pBest_em->Damage_cnt = ck_flg | ((UCHAR)(pBest_awe->SubDamage >> ((tbl_no * 7 + 9) & 0x1f)) & 0x7f);
-			return Hit_parts + 1;
+		}
+		rz_delta = (short)((int)at_w >> 2);
+		pAt_work->Half0_R_z -= rz_delta;
+		pAt_work->Half1_R_z -= rz_delta;
+		pAt_work->Half2_R_z -= rz_delta;
+		pAt_work->R0_x -= pTgt->Eff_at_r >> 2;
+		pTgt->Pos_x = save_pos.vx;
+		pTgt->Pos_z = save_pos.vz;
+		ppTgt++;
+	} while (ppTgt != G.ppEnemy_end);
+	pEm->Attw_timer -= 1;
+	if (W_no & 0x8000) {
+		return (ULONG)pBest_em;
+	}
+	if (!pBest_em) {
+		return 0xff;
+	}
+	if (best_flg & 2) tbl_no = 1; else tbl_no = 0;
+	if (best_flg & 4) tbl_no = 2;
+	if ((W_no >> 0x10) == 0x12) {
+		if (!((Rnd_s32() >> (Rnd_s32() & 3)) & 0xf)) {
+			pBest_awe -= 14;
+			W_no = 0x50000;
+		}
+		else {
+			pBest_awe -= 17;
+			W_no = 0x20000;
 		}
 	}
-	return 0;
+	pBest_em->Life -= (pBest_awe->Damage >> (tbl_no * 10)) & 0x3ff;
+	pBest_em->Tmp_routine = *(ULONG *)&pBest_em->Routine_0;
+	*(ULONG *)&pBest_em->Routine_0 = 0x2;		/* Routine_0 2, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw at +0x4) */
+	if (pBest_em->Life < 0) {
+		*(ULONG *)&pBest_em->Routine_0 = 0x3;		/* Routine_0 3, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw at +0x4) */
+	}
+	if ((best_part == 0) && (dl_tmp = (UINT)(UCHAR)pBest_em->D_life_d - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_d = (char)dl_tmp, dl_tmp * 0x1000000 < 0)) {
+		pBest_em->D_life_d = -1;
+	}
+	if ((best_part == 1) && (dl_tmp = (UINT)(UCHAR)pBest_em->D_life_c - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_c = (char)dl_tmp, dl_tmp * 0x1000000 < 0)) {
+		pBest_em->D_life_c = -1;
+	}
+	if ((best_part == 2) && (dl_tmp = (UINT)(UCHAR)pBest_em->D_life_u - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_u = (char)dl_tmp, dl_tmp * 0x1000000 < 0)) {
+		pBest_em->D_life_u = -1;
+	}
+	ang_dif = Direction_ck(pEm->Pos_x, pEm->Pos_z, pBest_em->Pos_x, pBest_em->Pos_z);
+	ang_dif -= pBest_em->Cdir_y;
+	if (((ang_dif + 0x400) & 0xfff) < 0x800) pBest_em->Damage_flg |= 0x20;
+	if (((ang_dif + 0x600) & 0xfff) < 0x400) pBest_em->Damage_flg |= 0x40;
+	if (((ang_dif - 0x200) & 0xfff) < 0x400) pBest_em->Damage_flg |= 0x80;
+	pBest_em->Damage_no = tbl_no * 3 + best_part;
+	pBest_em->Routine_1 = (W_no >> 0x10) + 1;
+	pBest_em->Damage_cnt &= 0x80;
+	seq_tbl = pBest_em->Damage_cnt | ((pBest_awe->SubDamage >> (tbl_no * 7 + 9)) & 0x7f);	/* dead seq_tbl reused as the temp, as in retail */
+	pBest_em->Damage_cnt = seq_tbl;
+	return Hit_parts + 1;
 }
+
+#undef Rnd_s32
 
 /* DS 0x80041b20 (Set_MinMax) */
 long Set_MinMax(ATTACK_WEAPON_EM *pAwe, UCHAR Ck_flg, long *pMax, long *pMin)
 {
-	UCHAR Flag;
-	int bit_idx;
-	int span;
-	int Step;
+	register ULONG Mode_no;
+	register long Sa;
 
-	Flag = Ck_flg;
-	bit_idx = 0;
-	if ((Ck_flg & 1) == 0) {
-		do {
-			Flag >>= 1;
-			bit_idx++;
-		} while ((Flag & 1) == 0);
+	Mode_no = 0;
+	while (!(Ck_flg & 1)) {
+		Ck_flg >>= 1;
+		Mode_no++;
 	}
-	switch (bit_idx) {
+
+	switch (Mode_no) {
 	case 0:
-		Step = ((int)pAwe->Ge_ue - (int)pAwe->Ge_ge) / 3;
-		*pMax = (int)pAwe->Ge_ue - Step * 2;
-		bit_idx = (int)pAwe->Ge_ge - Step * 2;
+		Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
+		*pMax = pAwe->Ge_ue - Sa * 2;
+		*pMin = pAwe->Ge_ge - Sa * 2;
 		break;
+
 	case 1:
-		Step = ((int)pAwe->Ge_ue - (int)pAwe->Ge_ge) / 3;
-		*pMax = pAwe->Ge_ue - Step;
-		bit_idx = pAwe->Ge_ge - Step;
+		Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
+		*pMax = pAwe->Ge_ue - Sa;
+		*pMin = pAwe->Ge_ge - Sa;
 		break;
+
 	case 2:
-		span = (int)pAwe->Ge_ue - (int)pAwe->Ge_ge;
-		*pMax = (int)pAwe->Ge_ue;
-		*pMin = (int)pAwe->Ge_ge;
-		return span / 3;
+		Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
+		*pMax = pAwe->Ge_ue;
+		*pMin = pAwe->Ge_ge;
+		break;
+
 	case 3:
-		span = (int)pAwe->Tyu_ue - (int)pAwe->Tyu_ge;
-		*pMax = (int)pAwe->Tyu_ue;
-		*pMin = (int)pAwe->Tyu_ge;
-		return span / 3;
+		Sa = (pAwe->Tyu_ue - pAwe->Tyu_ge) / 3;
+		*pMax = pAwe->Tyu_ue;
+		*pMin = pAwe->Tyu_ge;
+		break;
+
 	case 4:
-		span = (int)pAwe->Jyo_ue - (int)pAwe->Jyo_ge;
-		*pMax = (int)pAwe->Jyo_ue;
-		*pMin = (int)pAwe->Jyo_ge;
-		return span / 3;
+		Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
+		*pMax = pAwe->Jyo_ue;
+		*pMin = pAwe->Jyo_ge;
+		break;
+
 	case 5:
-		Step = ((int)pAwe->Jyo_ue - (int)pAwe->Jyo_ge) / 3;
-		*pMax = pAwe->Jyo_ue + Step;
-		bit_idx = pAwe->Jyo_ge + Step;
+		Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
+		*pMax = pAwe->Jyo_ue + Sa;
+		*pMin = pAwe->Jyo_ge + Sa;
 		break;
+
 	case 6:
-		Step = ((int)pAwe->Jyo_ue - (int)pAwe->Jyo_ge) / 3;
-		*pMax = (int)pAwe->Jyo_ue + Step * 2;
-		bit_idx = (int)pAwe->Jyo_ge + Step * 2;
+		Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
+		*pMax = pAwe->Jyo_ue + Sa * 2;
+		*pMin = pAwe->Jyo_ge + Sa * 2;
 		break;
-	default:
-		/* Ck_flg == 0x80 (bit 7 only) is reachable: Pl_w010[0].Ck_kin is 0x80.
-		 * DS returns its input register t1 here, which Weapon_at_ck never
-		 * writes and whose value depends on the caller chain. pMax/pMin are
-		 * left unwritten on this path in DS too, so the range test reads stale stack there.
-		 * UNMATCHED: DS returns t1 (undefined; the caller's register). Step (0) is kept, and this
-		 * path cannot be reproduced in C. */
-		return Step;
 	}
-	*pMin = bit_idx;
-	return Step;
+
+	return Sa;
 }
 
 /* DS 0x80041ce4 (Attack_r_ck0) */
 ULONG Attack_r_ck0(MODEL_WORK *pOm, MODEL_WORK *pPm, ATTACK_WORK *pAt)
 {
-	ULONG hit;
-	short (*m0)[3];
-	SVECTOR sv_in;
-	SVECTOR sv_p0;
-	SVECTOR sv_p1;
-	/* base, pt_a and pt_b are the attack base point and the two edge points, each
-	 * relative to the target (x in vx, z in vz, both >> 2). DS keeps them as three
-	 * 8-byte stack records at sp+0x28, sp+0x30 and sp+0x38, between sv_p1 and mtx_at.
-	 * DS clears base.vy with a halfword store (sp+0x2a). Their vx members are later
-	 * written as 32-bit words and read back as shorts, so those writes use *(int *). */
-	SVECTOR base;
-	SVECTOR pt_a;
-	SVECTOR pt_b;
-	MATRIX mtx_at;
-	MATRIX mtx_comp;
-	/* DS reserves 8 more bytes at sp+0x80..0x87, after mtx_comp, and no instruction
-	 * of this function reads or writes them. Attack_r_ck1 has the same unused 8 bytes
-	 * after its rotation vector. unused_sv stands for that unused local. */
-	SVECTOR unused_sv;
+	SVECTOR Tsvm;
+	SVECTOR Tsvck0;
+	SVECTOR Tsvck1;
+	SVECTOR Tsvp0;
+	SVECTOR Tsvp1;
+	SVECTOR Tsvp2;
+	MATRIX Tm1;
+	MATRIX Tm2;
 
-	(void)unused_sv;
-	m0 = pOm->M;
-	mtx_at.t[0] = (int)(pAt->Off_x);
-	mtx_at.m[0][0] = 0x1000;
-	mtx_at.m[0][1] = 0;
-	mtx_at.m[0][2] = 0;
-	mtx_at.m[1][0] = 0;
-	mtx_at.m[1][1] = 0x1000;
-	mtx_at.m[1][2] = 0;
-	mtx_at.m[2][0] = 0;
-	mtx_at.m[2][1] = 0;
-	*(int *)&mtx_at.m[2][2] = 0x1000;
-	mtx_at.t[1] = 0;
-	mtx_at.t[2] = pAt->Half_R_z * -4 - (int)pAt->Off_z;
-	CompM((MATRIX *)m0, &mtx_at, &mtx_comp);
-	base.vx = (int)mtx_comp.t[0] >> 2;
-	base.vy = 0;
-	base.vz = (int)mtx_comp.t[2] >> 2;
-	*(int *)&sv_in.vx = (int)(pAt->R_x);
-	sv_in.vz = 0;
-	sv_in.pad = 0;
-	ApplyMatrixSV((MATRIX *)m0, &sv_in, &sv_p0);
-	sv_in.vx = 0;
-	sv_in.vy = 0;
-	*(int *)&sv_in.vz = (int)pAt->Half_R_z << 1;
-	ApplyMatrixSV((MATRIX *)m0, &sv_in, &sv_p1);
-	*(int *)&mtx_at.m[0][0] = (int)(sv_p0.vx);
-	*(int *)&pt_a.vx = base.vx + sv_p0.vx;
-	pt_a.vz = base.vz + sv_p0.vz;
-	*(int *)&pt_b.vx = base.vx + sv_p1.vx;
-	pt_b.vz = base.vz + sv_p1.vz;
-	*(int *)&mtx_at.m[1][1] = (UINT)(USHORT)sv_p1.vz << 0x10;
-	base.vz = (short)(pPm->Pos_z >> 2) - base.vz;
-	*(int *)&base.vx = (pPm->Pos_x >> 2) - base.vx;
-	pt_a.vz = (short)(pPm->Pos_z >> 2) - pt_a.vz;
-	*(int *)&pt_a.vx = (pPm->Pos_x >> 2) - pt_a.vx;
-	/* DS copies sv_p0.vz into mtx_at.m[0][2] (sh t4,0x44(sp) at 0x80041e5c, t4 loaded
-	 * from sv_p0.vz at sp+0x1c). The Ghidra decompile leaves this store out. */
-	mtx_at.m[0][2] = sv_p0.vz;
-	mtx_at.m[1][0] = sv_p1.vx;
-	*(int *)&pt_b.vx = (pPm->Pos_x >> 2) - pt_b.vx;
-	*(int *)&mtx_comp.m[0][2] = (int)pt_b.vx;
-	pt_b.vz = (short)(pPm->Pos_z >> 2) - pt_b.vz;
-	mtx_comp.m[0][0] = base.vx;
-	mtx_comp.m[0][1] = pt_a.vx;
-	mtx_comp.m[1][1] = 0;
-	mtx_comp.m[1][2] = 0;
-	mtx_comp.m[2][0] = base.vz;
-	mtx_comp.m[2][1] = pt_a.vz;
-	mtx_comp.m[2][2] = pt_b.vz;
-	MulMatrix0((MATRIX *)&mtx_at, (MATRIX *)&mtx_comp, (MATRIX *)&mtx_at);
-	hit = 0;
-	if (((int)mtx_at.m[0][0] & 0x8000U) != ((int)mtx_at.m[0][1] & 0x8000U)) {
-		hit = (ULONG)(((int)mtx_at.m[1][0] & 0x8000U) != ((int)mtx_at.m[1][2] & 0x8000U));
-	}
-	return hit;
+	*(LONG *)&Tm1.m[0][0] = 0x1000;
+	*(LONG *)&Tm1.m[0][2] = 0;
+	*(LONG *)&Tm1.m[1][1] = 0x1000;
+	*(LONG *)&Tm1.m[2][0] = 0;
+	*(LONG *)&Tm1.m[2][2] = 0x1000;
+	Tm1.t[0] = pAt->Off_x;
+	Tm1.t[1] = 0;
+	Tm1.t[2] = -pAt->Off_z - pAt->Half_R_z * 4;
+	CompM((MATRIX *)pOm->M, &Tm1, &Tm2);
+	Tsvp0.vx = Tm2.t[0] >> 2;
+	Tsvp0.vy = 0;
+	Tsvp0.vz = Tm2.t[2] >> 2;
+
+	*(LONG *)&Tsvm.vx = pAt->R_x;
+	*(LONG *)&Tsvm.vz = 0;
+	ApplyMatrixSV((MATRIX *)pOm->M, &Tsvm, &Tsvck0);
+
+	*(LONG *)&Tsvm.vx = 0;
+	*(LONG *)&Tsvm.vz = pAt->Half_R_z * 2;
+	ApplyMatrixSV((MATRIX *)pOm->M, &Tsvm, &Tsvck1);
+
+	*(LONG *)&Tsvp1.vx = Tsvp0.vx + Tsvck0.vx;
+	Tsvp1.vz = Tsvp0.vz + Tsvck0.vz;
+
+	*(LONG *)&Tsvp2.vx = Tsvp0.vx + Tsvck1.vx;
+	Tsvp2.vz = Tsvp0.vz + Tsvck1.vz;
+
+	*(LONG *)&Tsvp0.vx = (pPm->Pos_x >> 2) - Tsvp0.vx;
+	Tsvp0.vz = (pPm->Pos_z >> 2) - Tsvp0.vz;
+	*(LONG *)&Tsvp1.vx = (pPm->Pos_x >> 2) - Tsvp1.vx;
+	Tsvp1.vz = (pPm->Pos_z >> 2) - Tsvp1.vz;
+	*(LONG *)&Tsvp2.vx = (pPm->Pos_x >> 2) - Tsvp2.vx;
+	Tsvp2.vz = (pPm->Pos_z >> 2) - Tsvp2.vz;
+
+	*(LONG *)&Tm1.m[0][0] = Tsvck0.vx;
+	Tm1.m[0][2] = Tsvck0.vz;
+	Tm1.m[1][0] = Tsvck1.vx;
+	*(LONG *)&Tm1.m[1][1] = Tsvck1.vz << 16;
+
+	Tm2.m[0][0] = Tsvp0.vx;
+	Tm2.m[0][1] = Tsvp1.vx;
+	*(LONG *)&Tm2.m[0][2] = Tsvp2.vx;
+	*(LONG *)&Tm2.m[1][1] = 0;
+	Tm2.m[2][0] = Tsvp0.vz;
+	Tm2.m[2][1] = Tsvp1.vz;
+	Tm2.m[2][2] = Tsvp2.vz;
+	MulMatrix0(&Tm1, &Tm2, &Tm1);
+
+	if ((Tm1.m[0][0] & 0x8000) != (Tm1.m[0][1] & 0x8000) && (Tm1.m[1][0] & 0x8000) != (Tm1.m[1][2] & 0x8000))
+		return 1;
+	return 0;
 }
 
 /* DS 0x80041ef8 (Attack_r_ck1) */
 ULONG Attack_r_ck1(VECTOR *pH, short Cdir_y, VECTOR *pT, ATTACK_WORK *pAt)
 {
-	ULONG hit;
-	SVECTOR sv_in;
-	SVECTOR sv_p0;
-	SVECTOR sv_p1;
-	/* base, pt_a and pt_b are the attack base point and the two edge points, each
-	 * relative to the target (x in vx, z in vz, both >> 2). DS keeps them as three
-	 * 8-byte stack records at sp+0x28, sp+0x30 and sp+0x38, between sv_p1 and mtx_at.
-	 * DS clears base.vy with a halfword store (sp+0x2a). Their vx members are later
-	 * written as 32-bit words and read back as shorts, so those writes use *(int *). */
-	SVECTOR base;
-	SVECTOR pt_a;
-	SVECTOR pt_b;
-	MATRIX mtx_at;
-	MATRIX mtx_comp;
-	MATRIX mtx_rot;
-	SVECTOR rot_vec[2];
+	SVECTOR Tsvm;
+	SVECTOR Tsvck0;
+	SVECTOR Tsvck1;
+	SVECTOR Tsvp0;
+	SVECTOR Tsvp1;
+	SVECTOR Tsvp2;
+	MATRIX Tm1;
+	MATRIX Tm2;
+	MATRIX M;
+	SVECTOR Sv;
 
-	mtx_at.t[0] = (int)(pAt->Off_x);
-	mtx_at.t[1] = 0;
-	mtx_at.m[0][0] = 0x1000;
-	mtx_at.m[0][1] = 0;
-	mtx_at.m[0][2] = 0;
-	mtx_at.m[1][0] = 0;
-	mtx_at.m[1][1] = 0x1000;
-	mtx_at.m[1][2] = 0;
-	mtx_at.m[2][0] = 0;
-	mtx_at.m[2][1] = 0;
-	*(int *)&mtx_at.m[2][2] = 0x1000;
-	rot_vec[0].vx = 0;
-	rot_vec[0].vz = 0;
-	mtx_at.t[2] = pAt->Half_R_z * -4 - (int)pAt->Off_z;
-	rot_vec[0].vy = Cdir_y;
-	RotMatrix(rot_vec, (MATRIX *)&mtx_rot);
-	mtx_rot.t[0] = pH->vx;
-	mtx_rot.t[1] = 0;
-	mtx_rot.t[2] = pH->vz;
-	CompM(&mtx_rot, &mtx_at, &mtx_comp);
-	base.vx = (int)mtx_comp.t[0] >> 2;
-	base.vy = 0;
-	base.vz = (int)mtx_comp.t[2] >> 2;
-	*(int *)&sv_in.vx = (int)(pAt->R_x);
-	sv_in.vz = 0;
-	sv_in.pad = 0;
-	ApplyMatrixSV((MATRIX *)&mtx_rot, &sv_in, &sv_p0);
-	sv_in.vx = 0;
-	sv_in.vy = 0;
-	*(int *)&sv_in.vz = (int)pAt->Half_R_z << 1;
-	ApplyMatrixSV((MATRIX *)&mtx_rot, &sv_in, &sv_p1);
-	*(int *)&mtx_at.m[0][0] = (int)(sv_p0.vx);
-	*(int *)&pt_a.vx = base.vx + sv_p0.vx;
-	pt_a.vz = base.vz + sv_p0.vz;
-	*(int *)&pt_b.vx = base.vx + sv_p1.vx;
-	pt_b.vz = base.vz + sv_p1.vz;
-	*(int *)&mtx_at.m[1][1] = (UINT)(USHORT)sv_p1.vz << 0x10;
-	base.vz = (short)(pT->vz >> 2) - base.vz;
-	*(int *)&base.vx = (pT->vx >> 2) - base.vx;
-	pt_a.vz = (short)(pT->vz >> 2) - pt_a.vz;
-	*(int *)&pt_a.vx = (pT->vx >> 2) - pt_a.vx;
-	mtx_at.m[1][0] = sv_p1.vx;
-	*(int *)&pt_b.vx = (pT->vx >> 2) - pt_b.vx;
-	*(int *)&mtx_comp.m[0][2] = (int)pt_b.vx;
-	pt_b.vz = (short)(pT->vz >> 2) - pt_b.vz;
-	mtx_comp.m[0][0] = base.vx;
-	mtx_comp.m[0][1] = pt_a.vx;
-	mtx_comp.m[1][1] = 0;
-	mtx_comp.m[1][2] = 0;
-	mtx_comp.m[2][0] = base.vz;
-	mtx_comp.m[2][1] = pt_a.vz;
-	mtx_comp.m[2][2] = pt_b.vz;
-	MulMatrix0((MATRIX *)&mtx_at, (MATRIX *)&mtx_comp, (MATRIX *)&mtx_at);
-	hit = 0;
-	if (((int)mtx_at.m[0][0] & 0x8000U) != ((int)mtx_at.m[0][1] & 0x8000U)) {
-		hit = (ULONG)(((int)mtx_at.m[1][0] & 0x8000U) != ((int)mtx_at.m[1][2] & 0x8000U));
-	}
-	return hit;
+	*(LONG *)&Tm1.m[0][0] = 0x1000;
+	*(LONG *)&Tm1.m[0][2] = 0;
+	*(LONG *)&Tm1.m[1][1] = 0x1000;
+	*(LONG *)&Tm1.m[2][0] = 0;
+	*(LONG *)&Tm1.m[2][2] = 0x1000;
+	Tm1.t[0] = pAt->Off_x;
+	Tm1.t[1] = 0;
+	Tm1.t[2] = -pAt->Off_z - pAt->Half_R_z * 4;
+	Sv.vx = 0;
+	Sv.vy = Cdir_y;
+	Sv.vz = 0;
+	RotMatrix(&Sv, &M);
+	M.t[0] = pH->vx;
+	M.t[1] = 0;
+	M.t[2] = pH->vz;
+	CompM(&M, &Tm1, &Tm2);
+	Tsvp0.vx = Tm2.t[0] >> 2;
+	Tsvp0.vy = 0;
+	Tsvp0.vz = Tm2.t[2] >> 2;
+
+	*(LONG *)&Tsvm.vx = pAt->R_x;
+	*(LONG *)&Tsvm.vz = 0;
+	ApplyMatrixSV(&M, &Tsvm, &Tsvck0);
+
+	*(LONG *)&Tsvm.vx = 0;
+	*(LONG *)&Tsvm.vz = pAt->Half_R_z * 2;
+	ApplyMatrixSV(&M, &Tsvm, &Tsvck1);
+
+	*(LONG *)&Tsvp1.vx = Tsvp0.vx + Tsvck0.vx;
+	Tsvp1.vz = Tsvp0.vz + Tsvck0.vz;
+
+	*(LONG *)&Tsvp2.vx = Tsvp0.vx + Tsvck1.vx;
+	Tsvp2.vz = Tsvp0.vz + Tsvck1.vz;
+
+	*(LONG *)&Tsvp0.vx = (pT->vx >> 2) - Tsvp0.vx;
+	Tsvp0.vz = (pT->vz >> 2) - Tsvp0.vz;
+	*(LONG *)&Tsvp1.vx = (pT->vx >> 2) - Tsvp1.vx;
+	Tsvp1.vz = (pT->vz >> 2) - Tsvp1.vz;
+	*(LONG *)&Tsvp2.vx = (pT->vx >> 2) - Tsvp2.vx;
+	Tsvp2.vz = (pT->vz >> 2) - Tsvp2.vz;
+
+	*(LONG *)&Tm1.m[0][0] = Tsvck0.vx;
+	Tm1.m[0][2] = Tsvck0.vz;
+	Tm1.m[1][0] = Tsvck1.vx;
+	*(LONG *)&Tm1.m[1][1] = Tsvck1.vz << 16;
+
+	Tm2.m[0][0] = Tsvp0.vx;
+	Tm2.m[0][1] = Tsvp1.vx;
+	*(LONG *)&Tm2.m[0][2] = Tsvp2.vx;
+	*(LONG *)&Tm2.m[1][1] = 0;
+	Tm2.m[2][0] = Tsvp0.vz;
+	Tm2.m[2][1] = Tsvp1.vz;
+	Tm2.m[2][2] = Tsvp2.vz;
+	MulMatrix0(&Tm1, &Tm2, &Tm1);
+
+	if ((Tm1.m[0][0] & 0x8000) != (Tm1.m[0][1] & 0x8000) && (Tm1.m[1][0] & 0x8000) != (Tm1.m[1][2] & 0x8000))
+		return 1;
+	return 0;
 }
 
 /* DS 0x80042144 (Em_ck) */
+/* STRICT */
 ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
 {
 	int dx;
@@ -1848,69 +1854,73 @@ ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
 	VECTOR tgt_pt;
 	tagGLOBAL *pG = &G;
 
+	min_dist = 0x7fffffff;
 	pNear = (ENEMY_WORK *)0x0;
 	min_dist_sp = 0x7fffffff;
 	pNear_sp = (ENEMY_WORK *)0x0;
+	/* DS 0x80042198 branches to the shared pEnemy_ptr = pEm store at 0x80042320 (also reached when no target was found) */
 	if (G.Enemy_num == 0) {
-		pEm->pEnemy_ptr = (ULONG *)pEm;
-		ret = 0;
+		goto self_set;
 	}
-	else {
+	{
 		ppTgt = pG->pEnemy + 2;
-		min_dist = 0x7fffffff;
 		if (LL != 0) {
 			min_dist = LL;
 		}
 		do {
 			pTgt = *ppTgt;
-			if (((pTgt->Be_flg & 1) != 0) && ((pTgt->Type & 0xc000) == 0)) {
-				dx = pEm->Pos_x - pTgt->Pos_x;
-				dz = pEm->Pos_z - pTgt->Pos_z;
-				dist = SquareRoot0(dx * dx + dz * dz);
-				tgt_pt.vx = pTgt->Atd[0].X;
-				tgt_pt.vy = pTgt->pSin_parts_ptr[pTgt->Neck_no].Workm.t[1];
-				tgt_pt.vz = pTgt->Atd[0].Z;
-				if ((-1 < pTgt->Life) && (ret = Sca_ck_line((VECTOR *)pEm->pSin_parts_ptr[pEm->Neck_no].Workm.t, &tgt_pt, 0x80, 1), ret == 0)) {
-					if ((pTgt->Type & 0x2000) == 0) {
-						if (dist < min_dist) { min_dist = dist; pNear = pTgt; }
-					}
-					else if (dist < min_dist_sp) { min_dist_sp = dist; pNear_sp = pTgt; }
-				}
+			/* DS skips a target through a separate branch to the pointer increment (0x800422f4) at each of the four tests */
+			if (((pTgt->Be_flg & 1) == 0) || ((pTgt->Type & 0xc000) != 0)) {
+				ppTgt++;
+				continue;
 			}
+			dx = pEm->Pos_x - pTgt->Pos_x;
+			dz = pEm->Pos_z - pTgt->Pos_z;
+			dist = SquareRoot0(dx * dx + dz * dz);
+			tgt_pt.vx = pTgt->Atd[0].X;
+			tgt_pt.vy = pTgt->pSin_parts_ptr[pTgt->Neck_no].Workm.t[1];
+			tgt_pt.vz = pTgt->Atd[0].Z;
+			if ((pTgt->Life < 0) || (ret = Sca_ck_line((VECTOR *)pEm->pSin_parts_ptr[pEm->Neck_no].Workm.t, &tgt_pt, 0x80, 1), ret != 0)) {
+				ppTgt++;
+				continue;
+			}
+			if ((pTgt->Type & 0x2000) == 0) {
+				if (dist < min_dist) { min_dist = dist; pNear = pTgt; }
+			}
+			else if (dist < min_dist_sp) { min_dist_sp = dist; pNear_sp = pTgt; }
 			ppTgt++;
 		} while (ppTgt != pG->ppEnemy_end);
 		if (pNear != (ENEMY_WORK *)0x0) {
 			pEm->pEnemy_ptr = (ULONG *)pNear;
+			return 1;
 		}
-		else {
-			if (pNear_sp == (ENEMY_WORK *)0x0) {
-				pEm->pEnemy_ptr = (ULONG *)pEm;
-				return 0;
-			}
-			pEm->pEnemy_ptr = (ULONG *)pNear_sp;
+		if (pNear_sp == (ENEMY_WORK *)0x0) {
+self_set:
+			pEm->pEnemy_ptr = (ULONG *)pEm;
+			return 0;
 		}
-		ret = 1;
+		pEm->pEnemy_ptr = (ULONG *)pNear_sp;
+		return 1;
 	}
-	return ret;
 }
 
 /* DS 0x80042368 (Hand_ck) */
+/* STRICT */
 void Hand_ck(ENEMY_WORK *pEm, long Ck_pos_y, short Type)
 {
-	int tbl_off;
 	int Base_pos_y;
 
 	pEm->Be_flg &= 0x1fffffff;
-	Base_pos_y = (int)*(short *)(W_at_ck[2] + (signed char)Mw_ck[pEm->Id] * 2 + Type * 8 + 6) + pEm->Pos_y;
+	Base_pos_y = (int)Ghand_len[Type - 1][(signed char)Mw_ck[pEm->Id] + 2] + pEm->Pos_y;
 	if ((Type == 0xd) && (pEm->Id == 0xe)) {
 		Base_pos_y = (int)Ghand_len[0xc][2] + pEm->Pos_y;
 	}
-	tbl_off = (int)((UINT)(USHORT)Type << 0x10) >> 0xd;
-	Base_pos_y = Base_pos_y * pEm->Parts0_pos_y >> 0xc;
-	if (Ck_pos_y < Base_pos_y + *(short *)(W_at_ck[2] + tbl_off + 2)) {
+	Base_pos_y *= pEm->Parts0_pos_y;
+	Base_pos_y >>= 12;
+	if (Ck_pos_y < Base_pos_y + Ghand_len[Type - 1][0]) {
 		pEm->Be_flg |= 0x80000000;
 	}
-	else if (Base_pos_y + *(short *)(W_at_ck[2] + tbl_off + 4) < Ck_pos_y) {
+	else if (Base_pos_y + Ghand_len[Type - 1][1] < Ck_pos_y) {
 		pEm->Be_flg |= 0x20000000;
 	}
 	else {
@@ -1922,110 +1932,125 @@ void Hand_ck(ENEMY_WORK *pEm, long Ck_pos_y, short Type)
  * in Pl_mag; the enemy's sin-parts list is offset to that part, with an extra step for odd Ids below 10
  * and for Ids 14 and 65. The part's visibility bits (0x41) are then set. */
 /* DS 0x80042470 (Mag_set) */
+/* STRICT */
+/* Show the magazine part for the current weapon. Pl_wep_mag_type[weapon - 1] gives the magazine slot (plus one)
+ * in Pl_mag; the enemy's sin-parts list is offset to that part, with an extra step for odd Ids below 10
+ * and for Ids 14 and 65. The part's visibility bits (0x41) are then set. */
+/* DS 0x80042470 (Mag_set) */
 void Mag_set(ENEMY_WORK *pEm)
 {
 	signed char spd_y;
 	UCHAR mag_flg;
-	int Type;
+	register unsigned long Type;
 	PARTS_W *pP_ptr;
+	PARTS_W *pP_base;
 	MATRIX Tm;
 	SVECTOR Ts;
 	SVECTOR Ts0;
 
-	if (((pEm->Type & 0xfff) != 0) && (Type = Pl_wep_mag_type[(pEm->Type & 0xfff) - 1] - 1, Pl_wep_mag_type[(pEm->Type & 0xfff) - 1] != 0)) {
-		pP_ptr = pEm->pSin_parts_ptr + Pl_mag[Type].Parts_no;
-		if (((pEm->Id & 1) != 0) && (pEm->Id < 10)) {
-			pP_ptr += 4;
-		}
-		if ((pEm->Id == 14) || (pEm->Id == 65)) {
-			pP_ptr++;
-		}
-		pP_ptr->Be_flg |= 0x41;
-		spd_y = Pl_mag[Type].V_y;
-		pP_ptr->Timer1 = 1;
-		pP_ptr->Timer2 = 0;
-		pP_ptr->Timer0 = (short)spd_y;
-		mag_flg = Pl_mag[Type].Flg;
-		pP_ptr->Cdir_x = 0;
-		pP_ptr->Cdir_y = 0;
-		pP_ptr->Cdir_z = 0;
-		pP_ptr->Timer3 = (USHORT)mag_flg;
-		RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
-		CompM(&pEm->pSin_parts_ptr[0xb].Workm, (MATRIX *)pP_ptr->M, &pP_ptr->Workm);
-		pP_ptr->Old_x = pEm->Ground;
-		Ts.vx = 0;
-		Ts.vz = 0;
-		Ts.vy = Pl_mag[Type].Dir + pEm->Cdir_y;
-		RotMatrix(&Ts, &Tm);
-		Ts.vy = 0;
-		Ts.vx = (short)Pl_mag[Type].V_xz;
-		ApplyMatrixSV(&Tm, &Ts, &Ts0);
-		pP_ptr->Old_y = Ts0.vx;
-		pP_ptr->Old_z = Ts0.vz;
+	Type = pEm->Type & 0xfff;
+	if (!Type) return;
+	Type = Pl_wep_mag_type[Type - 1];
+	if (!Type) return;
+
+	Type--;
+	pP_ptr = pEm->pSin_parts_ptr + Pl_mag[Type].Parts_no;
+	if (((pEm->Id & 1) != 0) && (pEm->Id < 10)) {
+		pP_ptr += 4;
 	}
+	if ((pEm->Id == 14) || (pEm->Id == 65)) {
+		pP_ptr++;
+	}
+	pP_base = pEm->pSin_parts_ptr;
+	pP_ptr->Be_flg |= 0x41;
+	spd_y = Pl_mag[Type].V_y;
+	pP_ptr->Timer1 = 1;
+	pP_ptr->Timer2 = 0;
+	pP_ptr->Timer0 = (short)spd_y;
+	mag_flg = Pl_mag[Type].Flg;
+	pP_ptr->Cdir_x = 0;
+	pP_ptr->Cdir_y = 0;
+	pP_ptr->Cdir_z = 0;
+	pP_ptr->Timer3 = (USHORT)mag_flg;
+	RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
+	CompM(&pP_base[0xb].Workm, (MATRIX *)pP_ptr->M, &pP_ptr->Workm);
+	pP_ptr->Old_x = pEm->Ground;
+	Ts.vx = 0;
+	Ts.vy = Pl_mag[Type].Dir + pEm->Cdir_y;
+	Ts.vz = 0;
+	RotMatrix(&Ts, &Tm);
+	Ts.vx = Pl_mag[Type].V_xz;
+	Ts.vy = 0;
+	ApplyMatrixSV(&Tm, &Ts, &Ts0);
+	pP_ptr->Old_y = Ts0.vx;
+	pP_ptr->Old_z = Ts0.vz;
 }
 
 /* DS 0x80042644 (Mag_down) */
 void Mag_down(ENEMY_WORK *pEm)
 {
-	int old_pos;
-	UCHAR rnd_b;
-	short spd;
-	int wk_pos;
-	PARTS_W *pP_ptr;
+	register PARTS_W *pP_ptr;
+	register unsigned long Type;
 
-	if (((pEm->Type & 0xfff) != 0) && (Pl_wep_mag_type[(pEm->Type & 0xfff) - 1] != 0)) {
-		pP_ptr = pEm->pSin_parts_ptr + Pl_mag[Pl_wep_mag_type[(pEm->Type & 0xfff) - 1] - 1].Parts_no;
-		if (((pEm->Id & 1) != 0) && (pEm->Id < 10)) {
+	/* Type & 0xfff is the weapon number; PL_WEP.H indexes Pl_wep_mag_type by it minus one */
+	Type = pEm->Type & 0xfff;
+	if (!Type) return;
+	Type = Pl_wep_mag_type[Type - 1];
+	if (Type) {
+		Type--;
+		pP_ptr = pEm->pSin_parts_ptr + Pl_mag[Type].Parts_no;
+
+		/* odd Id below 10 uses the part four entries on; Id 14 and 65 use the next entry */
+		if ((pEm->Id & 1) && pEm->Id < 10) {
 			pP_ptr += 4;
 		}
-		if ((pEm->Id == 14) || (pEm->Id == 65)) {
+		if (pEm->Id == 14 || pEm->Id == 65) {
 			pP_ptr++;
 		}
-		if ((pP_ptr->Be_flg & 1) != 0) {
-			wk_pos = pP_ptr->Workm.t[1];
-			old_pos = pP_ptr->Old_x;
-			spd = pP_ptr->Timer0 + 0x14;
-			pP_ptr->Timer0 = spd;
-			wk_pos += spd;
-			pP_ptr->Workm.t[1] = wk_pos;
-			if (old_pos < wk_pos) {
-				if ((signed char)pP_ptr->Timer1 != 0) {
-					pP_ptr->Workm.t[1] = (int)old_pos;
+
+		/* Be_flg bit 0 (0x1) gates this update; the bounce below clears it once Timer1 has run out */
+		if (pP_ptr->Be_flg & 1) {
+			pP_ptr->Timer0 += 20;
+			pP_ptr->Workm.t[1] += pP_ptr->Timer0;
+			if (pP_ptr->Old_x < pP_ptr->Workm.t[1]) {
+				/* Timer1 is CHAR (unsigned in this build); the signed read matches the DS lb */
+				if (pP_ptr->Timer1 != 0) {
+					pP_ptr->Workm.t[1] = pP_ptr->Old_x;
 					pP_ptr->Timer1--;
-					pP_ptr->Timer0 = -(pP_ptr->Timer0 / 2);
-					if (((pP_ptr->Timer3 & 2U) != 0) && (rnd_b = Rnd(), (rnd_b & 1) != 0)) {
-						pP_ptr->Old_y = -pP_ptr->Old_y;
-						pP_ptr->Old_z = -pP_ptr->Old_z;
+					pP_ptr->Timer0 /= -2;
+					/* Timer3 bit 1 (0x2) enables a coin flip, Rnd() & 1, that negates Old_y and Old_z */
+					if ((pP_ptr->Timer3 & 2) && (Rnd() & 1)) {
+						pP_ptr->Old_y *= -1;
+						pP_ptr->Old_z *= -1;
 					}
-					Snd_se_stad(0x10e0001, (VECTOR *)(pP_ptr->Workm).t);
+					Snd_se_stad(0x10e0001, (VECTOR *)&pP_ptr->Workm.t[0]);
 				}
 				else {
-					pP_ptr->Be_flg &= 0xfffffffe;
+					pP_ptr->Be_flg &= ~1;
 				}
 			}
-			if ((signed char)pP_ptr->Timer1 != 0) {
-				if ((pP_ptr->Timer3 & 1U) != 0) {
-					pP_ptr->Cdir_x = 0x100;
-					RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
-					MulMatrix2((MATRIX *)pP_ptr->M, (MATRIX *)&pP_ptr->Workm);
-					pP_ptr->Workm.t[0] += pP_ptr->Old_y;
-					pP_ptr->Workm.t[2] += pP_ptr->Old_z;
-				}
-				if ((signed char)pP_ptr->Timer1 != 0) {
-					return;
-				}
+
+			/* Timer3 bit 0 (0x1) selects the matrix placement while Timer1 is nonzero */
+			if (pP_ptr->Timer1 != 0 && (pP_ptr->Timer3 & 1)) {
+				pP_ptr->Cdir_x = 0x100;
+				RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
+				MulMatrix2((MATRIX *)pP_ptr->M, &pP_ptr->Workm);
+				pP_ptr->Workm.t[0] += pP_ptr->Old_y;
+				pP_ptr->Workm.t[2] += pP_ptr->Old_z;
 			}
-			pP_ptr->Cdir_x = 0x100;
-			RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
-			MulMatrix2((MATRIX *)pP_ptr->M, (MATRIX *)&pP_ptr->Workm);
-			pP_ptr->Workm.t[0] += pP_ptr->Old_y;
-			pP_ptr->Workm.t[2] += pP_ptr->Old_z;
+			if (pP_ptr->Timer1 == 0) {
+				pP_ptr->Cdir_x = 0x100;
+				RotMatrix((SVECTOR *)&pP_ptr->Cdir_x, (MATRIX *)pP_ptr->M);
+				MulMatrix2((MATRIX *)pP_ptr->M, &pP_ptr->Workm);
+				pP_ptr->Workm.t[0] += pP_ptr->Old_y;
+				pP_ptr->Workm.t[2] += pP_ptr->Old_z;
+			}
 		}
 	}
 }
 
 /* DS 0x800428a0 (G_rot_st) */
+/* STRICT */
 void G_rot_st(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -2040,6 +2065,7 @@ void G_rot_st(ENEMY_WORK *pEm)
 }
 
 /* DS 0x800428cc (G_rot) */
+/* STRICT */
 void G_rot(ENEMY_WORK *pEm)
 {
 	USHORT rot_z;
@@ -2066,6 +2092,7 @@ void G_rot(ENEMY_WORK *pEm)
 }
 
 /* DS 0x8004297c (Gat_lp_st) */
+/* STRICT */
 void Gat_lp_st(ENEMY_WORK *pEm)
 {
 	PARTS_W *pP_ptr;
@@ -2081,6 +2108,7 @@ void Gat_lp_st(ENEMY_WORK *pEm)
 }
 
 /* DS 0x800429c0 (Gat_rot) */
+/* STRICT */
 void Gat_rot(ENEMY_WORK *pEm)
 {
 	USHORT dec_timer;
@@ -2121,51 +2149,50 @@ void Gat_rot(ENEMY_WORK *pEm)
 /* DS 0x80042aac (Pl_water) */
 void Pl_water(ENEMY_WORK *pEm)
 {
-	ULONG rnd_a;	/* full Rnd() results (decompile CONCAT31(extraout_var*, uVarN)) */
-	ULONG rnd_b;
 	PARTS_W *pP_ptr;
-	SVECTOR water_pos;
+	SVECTOR Sv;
 	MATRIX *pId_mtx;
 
 	pP_ptr = pEm->pSin_parts_ptr;
 	CompM((MATRIX *)pEm->M, (MATRIX *)pP_ptr->M, &pP_ptr->Workm);
-	water_pos.vx = (short)pP_ptr->Workm.t[0];
-	water_pos.vy = pEm->Water;
-	water_pos.vz = (short)pP_ptr->Workm.t[2];
+	Sv.vx = (short)pP_ptr->Workm.t[0];
+	Sv.vy = pEm->Water;
+	Sv.vz = (short)pP_ptr->Workm.t[2];
 	pId_mtx = (MATRIX *)&GsIDMATRIX;
-	rnd_a = Rnd_s32();
-	rnd_b = Rnd_s32();
-	Esp_call((((UINT)rnd_a) * 4 + 0x818U) | 0x1a000000, (short)(((UINT)(USHORT)pEm->Cdir_y + ((UINT)rnd_b) * -4) * 0x10000 >> 0x10), pId_mtx, &water_pos);
-	rnd_a = Rnd_s32();
-	rnd_b = Rnd_s32();
-	Esp_call((((UINT)rnd_a) * 4 + 0x818U) | 0x1a000000, (short)(((UINT)(USHORT)pEm->Cdir_y - (((UINT)rnd_b) * 4 + -0x400)) * 0x10000 >> 0x10), pId_mtx, &water_pos);
-	rnd_a = Rnd_s32();
-	rnd_b = Rnd_s32();
-	Esp_call((((UINT)rnd_a) * 4 + 0xc00U) | 0x1a000000, (short)(((UINT)(USHORT)pEm->Cdir_y - (((UINT)rnd_b) * 4 + -0x800)) * 0x10000 >> 0x10), pId_mtx, &water_pos);
-	rnd_a = Rnd_s32();
-	rnd_b = Rnd_s32();
-	Esp_call((((UINT)rnd_a) * 4 + 0xc00U) | 0x1a000000, (short)(((UINT)(USHORT)pEm->Cdir_y - (((UINT)rnd_b) * 4 + -0xc00)) * 0x10000 >> 0x10), pId_mtx, &water_pos);
+	Esp_call((Rnd_s32() * 4 + 0x818U) | 0x1a000000, (short)((UINT)(USHORT)pEm->Cdir_y - Rnd_s32() * 4), pId_mtx, &Sv);
+	/* Calls 2 to 4 subtract (Rnd() * 4 - offset) from Cdir_y. The offset stays on the Rnd term; added to Cdir_y first, the compiler orders the instructions differently. */
+	Esp_call((Rnd_s32() * 4 + 0x818U) | 0x1a000000, (short)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0x400)), pId_mtx, &Sv);
+	Esp_call((Rnd_s32() * 4 + 0xc00U) | 0x1a000000, (short)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0x800)), pId_mtx, &Sv);
+	Esp_call((Rnd_s32() * 4 + 0xc00U) | 0x1a000000, (short)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0xc00)), pId_mtx, &Sv);
 }
 
 #undef Rnd_s32
 
 /* DS 0x80042c20 (pl_mv05_pad) */
+/* STRICT */
 void pl_mv05_pad(ENEMY_WORK *pEm, ULONG Key, ULONG Key_trg)
 {
 	return;
 }
 
 /* DS 0x80042c28 (pl_mv05_w0) */
+/* STRICT */
 void pl_mv05_w0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
 	pl_mv05_w0_tbl[pEm->Routine_2](pEm, Kan, Seq, Key);
 }
 
+/* pl_mv05_w0_t2 uses the full-width Rnd() result (no byte mask after the call) in the Id 13 effect, so it calls Rnd through a LONG-returning type. */
+#define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
+
 /* DS 0x80042c64 (pl_mv05_w0_t2) */
+/* STRICT */
 void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
 	ULONG rnd_r;
 	ULONG ck_ret;
+	ULONG hit_no;
+	LONG dir_off;
 	UINT be_masked;
 	short (*m0)[3];
 	PARTS_W *pP_ptr;
@@ -2198,8 +2225,7 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 		}
 		if (((Key & 0x100) == 0) && (0x14 < pEm->Move_cnt)) {
 			*(USHORT *)&pEm->Routine_2 = 0x0001;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-			pEm->Spd_x = 0;
-			pEm->Spd_y = 0;
+			*(UINT *)&pEm->Spd_x = 0;		/* Spd_x and Spd_y (DS: one sw at +0x144) */
 			pEm->Spd_z = 0;
 		}
 		else {
@@ -2207,8 +2233,8 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 			pP_ptr = pEm->pSin_parts_ptr;
 			RotMatrix((SVECTOR *)&pEm->Cdir_x, (MATRIX *)m0);
 			spd_vec.vx = 0;
+			spd_vec.vz = 300 - (pEm->Move_cnt - 5) * 15;
 			spd_vec.vy = 0;
-			spd_vec.vz = (pEm->Move_cnt - 5) * -0xf + 300;
 			ApplyMatrixSV((MATRIX *)m0, &spd_vec, &spd_vec);
 			CompM((MATRIX *)m0,   (MATRIX *)pP_ptr->M,       (MATRIX *)&mtx_acc);
 			CompM((MATRIX *)&mtx_acc, (MATRIX *)pP_ptr[9].M,  (MATRIX *)&mtx_acc);
@@ -2219,7 +2245,7 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 					Pl_water(pEm);
 				}
 				if (pEm->Water < mtx_acc.t[1]) {
-					rnd_r = Rnd();
+					rnd_r = Rnd_s32();
 					Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, (MATRIX *)&mtx_acc, (SVECTOR *)0x0);
 					if ((signed char)pEm->Timer2 == 0) {
 						pEm->Timer2 = 1;
@@ -2230,14 +2256,13 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 			ck_ret = 0;
 			if (pEm->Move_cnt - 7U < 5) {
 				mtx_acc.t[1] += 200;
-				ck_ret = 0x20001;
+				hit_no = 0x20001;
 				if ((pEm->Status_flg & 0x2000) != 0) {
-					ck_ret = 0x60001;
+					hit_no = 0x60001;
 				}
-				ck_ret = Pos_em_at_ck((VECTOR *)mtx_acc.t, pEm->Cdir_y, &atk_wk, ck_ret);
+				ck_ret = Pos_em_at_ck((VECTOR *)mtx_acc.t, pEm->Cdir_y, &atk_wk, hit_no);
 				if (ck_ret != 0) {
-					pEm->Sce_free2 = (short)ck_ret;
-					pEm->Sce_free3 = (short)(ck_ret >> 0x10);
+					*(UINT *)&pEm->Sce_free2 = ck_ret;
 				}
 				mtx_acc.t[1] = mtx_acc.t[1] + -200;
 			}
@@ -2258,23 +2283,23 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 					pEm->Timer3 = 2;
 					Pad_vib_set1(8, 0xa0, 0);
 				}
-				if (((signed char)pEm->Timer3 != 0) && ((**(UINT **)&pP_ptr->Free[2] & 0x10000) == 0)) {
+				if ((pEm->Timer3 != 0) && ((**(UINT **)&pP_ptr->Free[2] & 0x10000) == 0)) {
+					PARTS_W *pParts_b;
+
+					pParts_b = pEm->pSin_parts_ptr;
 					spd_vec.vx = 200;
 					spd_vec.vy = 200;
 					spd_vec.vz = 0;
-					Esp_call((**(UINT **)&pEm->Sce_free2 >> 0x13 & 0x18) << 0x10 | 0xf38, pEm->Cdir_y, &pEm->pSin_parts_ptr[0xb].Workm, (SVECTOR *)&spd_vec);
+					Esp_call((**(UINT **)&pEm->Sce_free2 >> 0x13 & 0x18) << 0x10 | 0xf38, pEm->Cdir_y, &pParts_b[0xb].Workm, (SVECTOR *)&spd_vec);
 					pEm->Timer3 = pEm->Timer3 - 1;
 				}
 				if ((pEm->Id == 13) && ((pEm->Move_cnt & 7) == 0)) {
 					pP_ptr = pEm->pSin_parts_ptr;
-					rnd_r = Rnd();
-					spd_vec.vx = (short)((UINT)rnd_r) * -2 + 0x100;
-					rnd_r = Rnd();
-					spd_vec.vy = (short)((UINT)rnd_r) * -2 + -0x2e8;
-					rnd_r = Rnd();
-					spd_vec.vz = (short)((UINT)rnd_r) * -2 + 0x100;
-					rnd_r = Rnd();
-					Esp_call(0x1262000, (short)(((UINT)(USHORT)pEm->Cdir_y - (((UINT)rnd_r) * 2 + -0x900)) * 0x10000 >> 0x10), &pP_ptr->Workm, (SVECTOR *)&spd_vec);
+					spd_vec.vx = 256 - Rnd_s32() * 2;
+					spd_vec.vy = -744 - Rnd_s32() * 2;
+					spd_vec.vz = 256 - Rnd_s32() * 2;
+					dir_off = Rnd_s32() * 2 - 0x900;
+					Esp_call(0x1262000, (short)(((UINT)(USHORT)pEm->Cdir_y - dir_off) * 0x10000 >> 0x10), &pP_ptr->Workm, (SVECTOR *)&spd_vec);
 				}
 				pl_mv05_t2_spr[(pEm->Type & 0xfff) - 1](pEm);
 			}
@@ -2282,7 +2307,10 @@ void pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 	}
 }
 
+#undef Rnd_s32
+
 /* DS 0x800431f8 (pl_mv05_w0_t6) */
+/* STRICT */
 void pl_mv05_w0_t6(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
 	ULONG ck_ret;
@@ -2294,171 +2322,186 @@ void pl_mv05_w0_t6(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 }
 
 /* DS 0x80043230 (pl_mv05_w1) */
+/* STRICT */
 void pl_mv05_w1(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
 	pl_mv05_w1_tbl[pEm->Routine_2](pEm, Kan, Seq, Key);
 }
 
+/* pl_mv05_w1_t0 uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type. */
+#define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
+
 /* DS 0x8004326c (pl_mv05_w1_t0) */
+/* STRICT */
 void pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-	LONG sub_st;
 	ULONG rnd_r;
 	UINT wep_type;
 	ULONG lim;
-	long Vec_x;
 	ENEMY_WORK *pTgt;
-	long Vec_z;
-	short Add_dir;
 	PARTS_W *pP_ptr;
 	SVECTOR esp_vec;
 
-	sub_st = pEm->Routine_3;
-	if (sub_st != 1) {
-		if (1 < sub_st) {
-			if (sub_st != 2) {
-				return;
-			}
-			*(USHORT *)&pEm->Routine_2 = 0x0001;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-			return;
-		}
-		if (sub_st != 0) {
-			return;
-		}
+	switch (pEm->Routine_3) {
+	case 0:
 		pEm->Routine_3 = 1;
 		*(UINT *)&pEm->Move_no = 0x70009;		/* Move_no 9, Move_cnt 0, Hokan_flg 7, Mplay_flg 0 (DS: one sw at +0x14c) */
 		pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x4000;
 		if ((pEm->Type & 0xfff) == 1) {
 			if ((*(int *)&G.SaveData.Stage_no == 0xa0003) || (*(int *)&G.SaveData.Stage_no == 0x40006)) {
-				lim = 30000;
+				Em_ck(pEm, 30000);
 			}
 			else {
-				lim = 5000;
+				Em_ck(pEm, 5000);
 			}
 		}
 		else {
-			lim = 0;
+			Em_ck(pEm, 0);
 		}
-		Em_ck(pEm, lim);
 		pEm->Timer3 = 0;
 		pEm->Spd_x  = 0;
 		pEm->Neck_flg |= 0x12;
-	}
-	if (pEm->Water != 0) {
-		if (((pEm->Water < pEm->Ground) && (pEm->Move_cnt < 6)) && ((pEm->Move_cnt & 1) != 0)) {
-			Pl_water(pEm);
+	case 1:
+		if (pEm->Water != 0) {
+			if (((pEm->Water < pEm->Ground) && (pEm->Move_cnt < 6)) && ((pEm->Move_cnt & 1) != 0)) {
+				Pl_water(pEm);
+			}
+			pP_ptr = pEm->pSin_parts_ptr;
+			esp_vec.vx = 0;
+			esp_vec.vy = 300;
+			esp_vec.vz = 0;
+			if ((int)pEm->Water < pP_ptr[0xb].Workm.t[1] + 300) {
+				rnd_r = Rnd_s32();
+				Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xb].Workm, &esp_vec);
+			}
+			pP_ptr = pEm->pSin_parts_ptr;
+			if ((int)pEm->Water < pP_ptr[0xe].Workm.t[1] + 300) {
+				rnd_r = Rnd_s32();
+				Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xe].Workm, &esp_vec);
+			}
 		}
-		pP_ptr = pEm->pSin_parts_ptr;
-		esp_vec.vx = 0;
-		esp_vec.vy = 300;
-		esp_vec.vz = 0;
-		if ((int)pEm->Water < pP_ptr[0xb].Workm.t[1] + 300) {
-			rnd_r = Rnd();
-			Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xb].Workm, &esp_vec);
+		if ((((G.SaveData.Weapon_mugen & 1) == 0) && ((G.System_flg & 0x840) != 0x840)) && (pTgt = (ENEMY_WORK *)pEm->pEnemy_ptr, pTgt != pEm)) {
+			if ((pEm->Type & 0xfff) != 0xd) {
+				Goto00(pEm, pTgt->Atd[0].X, pTgt->Atd[0].Z, 216);
+			}
+			else {
+				Goto00(pEm, pTgt->Atd[0].X, pTgt->Atd[0].Z, 288);
+			}
 		}
-		pP_ptr = pEm->pSin_parts_ptr;
-		if ((int)pEm->Water < pP_ptr[0xe].Workm.t[1] + 300) {
-			rnd_r = Rnd();
-			Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xe].Workm, &esp_vec);
+		if (((G.Key_trg & 0x20) != 0) && (pEm->Timer3 == 0)) {
+			Em_ck(pEm, 3000);
+			pEm->Timer3 = 1;
 		}
-	}
-	if ((((G.SaveData.Weapon_mugen & 1) == 0) && ((G.System_flg & 0x840) != 0x840)) && (pTgt = (ENEMY_WORK *)pEm->pEnemy_ptr, pTgt != pEm)) {
-		if ((pEm->Type & 0xfff) == 0xd) {
-			Vec_x   = pTgt->Atd[0].X;
-			Vec_z   = pTgt->Atd[0].Z;
-			Add_dir = 0x120;
+		if ((Key & 8) != 0) pEm->Cdir_y = pEm->Cdir_y + -0x20;
+		if ((Key & 2) != 0) pEm->Cdir_y = pEm->Cdir_y + 0x20;
+		lim = Joint_move(pEm, Kan, Seq, 0x200);
+		pEm->Routine_3 = pEm->Routine_3 + (char)lim;
+		wep_type = pEm->Type & 0xfff;
+		if ((wep_type != 0xe) && (wep_type != 0x11)) {
+			if (((Pl_weapon_kyan[wep_type - 1][0] & 0x7f) < pEm->Move_cnt) && ((Key & 0x20) != 0)) {
+				*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
+				pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x2000;
+			}
+			else if (((Pl_weapon_kyan[(pEm->Type & 0xfff) - 1][1] & 0x7f) < pEm->Move_cnt) && ((Key & 0x10) != 0)) {
+				*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
+				pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x8000;
+			}
 		}
-		else {
-			Vec_x   = pTgt->Atd[0].X;
-			Vec_z   = pTgt->Atd[0].Z;
-			Add_dir = 0xd8;
-		}
-		Goto00(pEm, Vec_x, Vec_z, Add_dir);
-	}
-	if (((G.Key_trg & 0x20) != 0) && ((signed char)pEm->Timer3 == 0)) {
-		Em_ck(pEm, 3000);
-		pEm->Timer3 = 1;
-	}
-	if ((Key & 8) != 0) pEm->Cdir_y = pEm->Cdir_y + -0x20;
-	if ((Key & 2) != 0) pEm->Cdir_y = pEm->Cdir_y + 0x20;
-	lim = Joint_move(pEm, Kan, Seq, 0x200);
-	pEm->Routine_3 = pEm->Routine_3 + (char)lim;
-	wep_type = pEm->Type & 0xfff;
-	if ((wep_type != 0xe) && (wep_type != 0x11)) {
-		if (((Pl_weapon_kyan[wep_type - 1][0] & 0x7f) < pEm->Move_cnt) && ((Key & 0x20) != 0)) {
-			*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-			pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x2000;
-		}
-		else if (((Pl_weapon_kyan[(pEm->Type & 0xfff) - 1][1] & 0x7f) < pEm->Move_cnt) && ((Key & 0x10) != 0)) {
-			*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-			pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x8000;
-		}
+		return;
+	case 2:
+		*(USHORT *)&pEm->Routine_2 = 0x0001;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
+		return;
+	default:
+		return;
 	}
 }
+
+#undef Rnd_s32
 
 /* DS 0x8004362c (pl_mv05_w1_t1) */
 void pl_mv05_w1_t1(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-	ULONG reload_ck;
-	ULONG tama_ck;
+	register USHORT Jtg_no;
+	register USHORT Keep_flg;
 	/* DS 0x80011024: 10-byte initialiser template in .rdata, block-copied into the local (lwl/lwr, lh, swl/swr, sh) */
-	USHORT mv_tbl[5] = { 0, 15, 11, 0, 13 };
+	SHORT Gun_taiki_mot[5] = { 0, 15, 11, 0, 13 };
+
+	Jtg_no = pEm->Status_flg >> 13;
 
 	if (pEm->Routine_3 == 0) {
 		pEm->Routine_3 = 1;
-		*(int *)&pEm->Move_no = (short)mv_tbl[(UINT)(pEm->Status_flg >> 0xd)] + 0x70000;
+		*(LONG *)&pEm->Move_no = Gun_taiki_mot[Jtg_no] + 0x70000;
 		G.Room_player_flg |= 0x18;
 		if ((pEm->Type & 0xfff) == 1) {
-			G.Room_player_flg &= 0xffef;
+			G.Room_player_flg &= ~0x10;
 		}
 	}
-	if ((Key & 0x100) == 0) {
-		*(USHORT *)&pEm->Routine_2 = 0x3;		/* Routine_2 3, Routine_3 0 (DS: one sh at +0x6) */
+
+	if (!(Key & 0x100)) {
+		*(USHORT *)&pEm->Routine_2 = 3;		/* Routine_2 3, Routine_3 0 (DS: one sh at +0x6) */
 		return;
 	}
-	if ((pEm->Type & 0xfff) == 0x11) {
-		G.Status_flg |= 0x40000;
+
+	if ((pEm->Type & 0xfff) != 0x11) {
+		if ((Key & 0x10) && !(pEm->Status_flg & 0x8000)) {
+			pEm->Routine_3 = 0;
+			Keep_flg = pEm->Status_flg & 0x1fff;
+			pEm->Status_flg = Keep_flg | 0x8000;
+			return;
+		}
+		if ((Key & 0x20) && !(pEm->Status_flg & 0x2000)) {
+			pEm->Routine_3 = 0;
+			Keep_flg = pEm->Status_flg & 0x1fff;
+			pEm->Status_flg = Keep_flg | 0x2000;
+			return;
+		}
+		if (!(Key & 0x30) && !(pEm->Status_flg & 0x4000)) {
+			pEm->Routine_3 = 0;
+			Keep_flg = pEm->Status_flg & 0x1fff;
+			pEm->Status_flg = Keep_flg | 0x4000;
+			return;
+		}
+	} else {
+		G.Status_flg |= 0x40000;		/* STAT bit 0x40000: no verified name yet, raw mask per flag.h */
 	}
-	else {
-		if (((Key & 0x10) != 0) && ((pEm->Status_flg & 0x8000) == 0)) {
-			pEm->Routine_3  = 0;
-			pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x8000;
-			return;
-		}
-		if (((Key & 0x20) != 0) && ((pEm->Status_flg & 0x2000) == 0)) {
-			pEm->Routine_3  = 0;
-			pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x2000;
-			return;
-		}
-		if (((Key & 0x30) == 0) && ((pEm->Status_flg & 0x4000) == 0)) {
-			pEm->Routine_3  = 0;
-			pEm->Status_flg = (pEm->Status_flg & 0x1fff) | 0x4000;
-			return;
+
+	/* System_flg 0x840 (bits 0x40 and 0x800): no verified SYS_ names yet, raw masks per flag.h */
+	if (!(G.SaveData.Weapon_mugen & 1) && (G.System_flg & 0x840) != 0x840) {
+		if (G.Padd1_trg & 4) {
+			*(USHORT *)&pEm->Routine_2 = 5;		/* Routine_2 5, Routine_3 0 (DS: one sh at +0x6) */
 		}
 	}
-	if ((((G.SaveData.Weapon_mugen & 1) == 0) && ((G.System_flg & 0x840) != 0x840)) && ((G.Padd1_trg & 4) != 0)) {
-		*(USHORT *)&pEm->Routine_2 = 0x5;		/* Routine_2 5, Routine_3 0 (DS: one sh at +0x6) */
-	}
-	if ((Key & 0x40) != 0) {
-		tama_ck = Tama_ck_i(pEm->Type & 0xfff);
-		if (tama_ck != 0) {
-			*(USHORT *)&pEm->Routine_2 = 0x2;		/* Routine_2 2, Routine_3 0 (DS: one sh at +0x6) */
+
+	if (Key & 0x40) {
+		if (Tama_ck_i(pEm->Type & 0xfff)) {
+			*(USHORT *)&pEm->Routine_2 = 2;		/* Routine_2 2, Routine_3 0 (DS: one sh at +0x6) */
 			return;
 		}
-		if ((G.Key_trg & 0x40) != 0) {
-			reload_ck = Tama_reload_ck();
-			if ((((UINT)reload_ck) == 0) || ((pEm->Type & 0xfff) - 9U < 3)) {
+		if (G.Key_trg & 0x40) {
+			if (Tama_reload_ck()) {
+				if ((pEm->Type & 0xfff) < 9 || (pEm->Type & 0xfff) > 11) {
+					*(USHORT *)&pEm->Routine_2 = 4;		/* Routine_2 4, Routine_3 0 (DS: one sh at +0x6) */
+				} else {
+					Snd_se_stad(0x1010001, (VECTOR *)&pEm->Pos_x);
+				}
+			} else {
 				Snd_se_stad(0x1010001, (VECTOR *)&pEm->Pos_x);
 			}
-			else {
-				*(USHORT *)&pEm->Routine_2 = 0x4;		/* Routine_2 4, Routine_3 0 (DS: one sh at +0x6) */
-			}
 		}
 	}
-	if ((Key & 8) != 0) pEm->Cdir_y = pEm->Cdir_y + -0x40;
-	if ((Key & 2) != 0) pEm->Cdir_y = pEm->Cdir_y + 0x40;
+
+	if (Key & 8) {
+		pEm->Cdir_y -= 0x40;
+	}
+	if (Key & 2) {
+		pEm->Cdir_y += 0x40;
+	}
+
 	Joint_move(pEm, Kan, Seq, 0x200);
 }
+
+/* pl_mv05_w1_t2 uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type. */
+#define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
 
 /* DS 0x80043908 (pl_mv05_w1_t2) */
 void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
@@ -2466,7 +2509,6 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 	ULONG rnd_r;
 	UINT jtg_idx;
 	ULONG ck_ret;
-	long Ck_pos_y;
 	USHORT hand_tp;
 	UINT wep_type;
 	PARTS_W *pP_ptr;
@@ -2480,23 +2522,20 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 		G.Room_player_flg |= 1;
 		pl_mv05_t2_init[(pEm->Type & 0xfff) - 1](pEm);
 		if (((pEm->Id == 8) || (pEm->Id == 10)) && ((pEm->Type & 0xfff) == 2)) {
-			Ck_pos_y = pEm->pSin_parts_ptr[0xb].Workm.t[1];
-			hand_tp = 2;
+			Hand_ck(pEm, pEm->pSin_parts_ptr[0xb].Workm.t[1], pEm->Type & 0xfff);
 		}
 		else {
-			Ck_pos_y = pEm->pSin_parts_ptr[0xe].Workm.t[1];
-			hand_tp = pEm->Type & 0xfff;
+			Hand_ck(pEm, pEm->pSin_parts_ptr[0xe].Workm.t[1], pEm->Type & 0xfff);
 		}
-		Hand_ck(pEm, Ck_pos_y, hand_tp);
 		init_Weapon_at(pEm, &Pl_weapon_tbl[(pEm->Type & 0xfff) - 1][Gun_jtg_bit[pEm->Be_flg >> 0x1d]]);
-		pEm->Spd_x = 0;
-		pEm->Spd_y = 0;
+		*(UINT *)&pEm->Spd_x = 0;		/* Spd_x and Spd_y (DS: one sw at +0x144) */
 		pEm->Spd_z = 0;
 		Pl_view_esp_set(pEm, pEm->pSin_parts_ptr + 0xb);
 		Pl_weapon_vib(pEm);
 	}
 	wep_type = pEm->Type & 0xfff;
 	if (3 < wep_type - 9) {
+		wep_type = (USHORT)wep_type;		/* DS: andi 0xffff on the type number register before it forms W_no and the table row */
 		jtg_idx = pEm->Be_flg >> 0x1d;
 		Weapon_at_ck(pEm, (wep_type - 1) * 0x10000 | jtg_idx, &Pl_weapon_tbl[wep_type - 1][Gun_jtg_bit[jtg_idx]]);
 	}
@@ -2504,8 +2543,7 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 	if ((Key & 2) != 0) pEm->Cdir_y = pEm->Cdir_y + 8;
 	if (((Key & 0x100) == 0) && ((Pl_weapon_kyan[(pEm->Type & 0xfff) - 1][2] & 0x7f) < pEm->Move_cnt)) {
 		*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-		pEm->Spd_x = 0;
-		pEm->Spd_y = 0;
+		*(UINT *)&pEm->Spd_x = 0;		/* Spd_x and Spd_y (DS: one sw at +0x144) */
 		pEm->Spd_z = 0;
 	}
 	else {
@@ -2516,8 +2554,7 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 		ck_ret = Joint_move(pEm, Kan, Seq, 0x200);
 		if (ck_ret != 0) {
 			*(USHORT *)&pEm->Routine_2 = 0x1;		/* Routine_2 1, Routine_3 0 (DS: one sh at +0x6) */
-			pEm->Spd_x = 0;
-			pEm->Spd_y = 0;
+			*(UINT *)&pEm->Spd_x = 0;		/* Spd_x and Spd_y (DS: one sw at +0x144) */
 			pEm->Spd_z = 0;
 		}
 		if (pEm->Water != 0) {
@@ -2529,12 +2566,12 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 			esp_vec.vy = 300;
 			esp_vec.vz = 0;
 			if ((int)pEm->Water < pP_ptr[0xb].Workm.t[1] + 300) {
-				rnd_r = Rnd();
+				rnd_r = Rnd_s32();
 				Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xb].Workm, &esp_vec);
 			}
 			pP_ptr = pEm->pSin_parts_ptr;
 			if ((int)pEm->Water < pP_ptr[0xe].Workm.t[1] + 200) {
-				rnd_r = Rnd();
+				rnd_r = Rnd_s32();
 				Esp_call((((UINT)rnd_r) * 4 + 0x60cU) | 0x1a000000, pEm->Cdir_y, &pP_ptr[0xe].Workm, &esp_vec);
 			}
 		}
@@ -2543,8 +2580,11 @@ void pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 	}
 }
 
+#undef Rnd_s32
+
 /* The six bytes of the type's Pl_vib_tbl row are addressed as Pl_vib_tbl[0][row + n], as DS does. */
 /* DS 0x80043d30 (Pl_weapon_vib) */
+/* STRICT */
 void Pl_weapon_vib(ENEMY_WORK *pEm)
 {
 	UINT row;

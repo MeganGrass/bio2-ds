@@ -1,4 +1,7 @@
-/* DIVCHK.H - DS divide sequences.
+/*
+ * DIVCHK.H - DS divide sequences
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\DIVCHK.H
  *
  * DS divides with variable divisors by the 3-operand div/divu macro of its assembler, which expands to
  * the divide, a zero check and (signed only) an overflow check, followed by mflo/mfhi:
@@ -12,7 +15,9 @@
  * emits its own shorter check with break 7 instead; an inline-asm copy of the DS sequence used to live here for
  * that compiler, and 2.7.2 rejects it with "fixed or forbidden register was spilled".)
  * Divides by constants are not affected (they use multiply-high).
- * Use DIV_S / MOD_S for signed operands, DIV_U / MOD_U for unsigned ones. res must be an lvalue. */
+ * Use DIV_S / MOD_S for signed operands, DIV_U / MOD_U for unsigned ones. res must be an lvalue.
+ */
+
 #ifndef DIVCHK_H
 #define DIVCHK_H
 

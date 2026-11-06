@@ -1,10 +1,11 @@
-#ifndef EM_SUB2_H
-#define EM_SUB2_H
 /*
  * EM_SUB2.H - Enemy subroutines 2
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\EM_SUB2.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM_SUB2.H
  */
+
+#ifndef EM_SUB2_H
+#define EM_SUB2_H
 
 #include "TYPES.H"
 

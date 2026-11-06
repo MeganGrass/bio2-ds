@@ -39,8 +39,8 @@ void Moji_init(void);
 void Moji_mode_init(void);
 
 /* DS 0x80010a1c: blinking next-page mark string, DS 0x80010a40: selection cursor string (Print14) */
-extern UCHAR s_Moji_next_mark_80010a1c[8];
-extern UCHAR s_Moji_sel_cursor_80010a40[4];
+extern const UCHAR s_Moji_next_mark_80010a1c[8];
+extern const UCHAR s_Moji_sel_cursor_80010a40[4];
 
 
 

@@ -1,11 +1,11 @@
-#ifndef EM_SET_H
-#define EM_SET_H
 /*
  * EM_SET.H - Enemy work allocation and EMD model loading
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\EM_SET.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM_SET.H
  */
 
+#ifndef EM_SET_H
+#define EM_SET_H
 
 #include <LIBGPU.H>
 #include "TYPES.H"

@@ -23,49 +23,29 @@
 #include "MAIN.H"
 #include "flag.h"
 
-/* DS 0x8019c000 (St_pool_c000) */
-ST_POOL_C000 *St_pool_c000 = (ST_POOL_C000 *)0x8019c000;
-
-/* DS 0x80199600 (St_num_sprt) */
-SPRT *St_num_sprt = (SPRT *)0x80199600;
-/* DS 0x80198100 (St_prim_e) */
-SPRT *St_prim_e = (SPRT *)0x80198100;
-/* DS 0x80198180 (St_prim_f) */
-LINE_F2 *St_prim_f = (LINE_F2 *)0x80198180;
-/* DS 0x80198700 (St_face_sprt) */
-SPRT *St_face_sprt = (SPRT *)0x80198700;
-/* DS 0x80198a00 (St_face_sprt2) */
-SPRT *St_face_sprt2 = (SPRT *)0x80198a00;
-/* DS 0x80198c00 (St_frame_f4) */
-POLY_F4 *St_frame_f4 = (POLY_F4 *)0x80198c00;
-/* DS 0x80198c80 (St_frame_sprt) */
-SPRT *St_frame_sprt = (SPRT *)0x80198c80;
-/* DS 0x80199200 (St_prim_d) */
-SPRT *St_prim_d = (SPRT *)0x80199200;
-/* DS 0x8019a600 (St_equip_sprt) */
-SPRT *St_equip_sprt = (SPRT *)0x8019a600;
-/* DS 0x8019ac00 (St_itemlist_sprt) */
-SPRT *St_itemlist_sprt = (SPRT *)0x8019ac00;
-/* DS 0x8019b200 (St_message_f4) */
-POLY_F4 *St_message_f4 = (POLY_F4 *)0x8019b200;
-/* DS 0x8019b280 (St_message_sprt) */
-SPRT *St_message_sprt = (SPRT *)0x8019b280;
-/* DS 0x8019b800 (St_menu0_sprt) */
-SPRT *St_menu0_sprt = (SPRT *)0x8019b800;
-/* DS 0x8019ba00 (St_menu1_sprt) */
-SPRT *St_menu1_sprt = (SPRT *)0x8019ba00;
-/* DS 0x8019bc00 (St_cursol0_sprt) */
-SPRT *St_cursol0_sprt = (SPRT *)0x8019bc00;
-/* DS 0x8019bd00 (St_cursol1_sprt) */
-SPRT *St_cursol1_sprt = (SPRT *)0x8019bd00;
-/* DS 0x8019c100 (St_pool_c100) */
-SPRT *St_pool_c100 = (SPRT *)0x8019c100;
-/* DS 0x8019c200 (St_itp_sprt) */
-SPRT *St_itp_sprt = (SPRT *)0x8019c200;
-/* DS 0x8019c228 (St_itemget_sprt) */
-SPRT *St_itemget_sprt = (SPRT *)0x8019c228;
-
-/* St_pool_c100 ... St_prim_d (19 status display buffers) are fixed-RAM buffers: see BUFFERS.C */
+/* Status display primitive pools (fixed RAM). DS has no pointer variables for them in .data: every user forms
+ * the address as a constant (lui/ori or lui/addiu). Pool, DS address and element type:
+ *   St_pool_c000      0x8019c000  ST_POOL_C000
+ *   St_num_sprt       0x80199600  SPRT
+ *   St_prim_e         0x80198100  SPRT
+ *   St_prim_f         0x80198180  LINE_F2
+ *   St_face_sprt      0x80198700  SPRT
+ *   St_face_sprt2     0x80198a00  SPRT
+ *   St_frame_f4       0x80198c00  POLY_F4
+ *   St_frame_sprt     0x80198c80  SPRT
+ *   St_prim_d         0x80199200  SPRT
+ *   St_equip_sprt     0x8019a600  SPRT
+ *   St_itemlist_sprt  0x8019ac00  SPRT
+ *   St_message_f4     0x8019b200  POLY_F4
+ *   St_message_sprt   0x8019b280  SPRT
+ *   St_menu0_sprt     0x8019b800  SPRT
+ *   St_menu1_sprt     0x8019ba00  SPRT
+ *   St_cursol0_sprt   0x8019bc00  SPRT
+ *   St_cursol1_sprt   0x8019bd00  SPRT
+ *   St_pool_c100      0x8019c100  SPRT
+ *   St_itp_sprt       0x8019c200  SPRT
+ *   St_itemget_sprt   0x8019c228  SPRT
+ */
 
 /* Item mix, item data and stage map tables, retail .data 0x800a9ce8-0x800aaad7 (moved here from */
 /* ST_SUB02.C, STATUS.C and ST_SUB00.C: the beta log places these data in ST_SUB04.C) */
@@ -366,57 +346,32 @@ ITEM_DATA Item_data_tbl[101] = {
 };
 
 /* DS 0x800aa144 (File_data) */
-FILE_DATA File_data[50] = {
-	{ 0x05, 0x00 },
-	{ 0x70, 0x00 },
-	{ 0x05, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x01, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x02, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x09, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x09, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x09, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x06, 0x00 },
-	{ 0x70, 0x00 },
-	{ 0x04, 0x00 },
-	{ 0x70, 0x00 },
-	{ 0x04, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x01, 0x00 },
-	{ 0x80, 0x00 },
-	{ 0x02, 0x00 },
-	{ 0x90, 0x00 },
-	{ 0x03, 0x00 },
-	{ 0x90, 0x00 },
-	{ 0x02, 0x00 },
-	{ 0x90, 0x00 },
-	{ 0x03, 0x00 },
-	{ 0x70, 0x00 },
-	{ 0x08, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x06, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x09, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x05, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x01, 0x00 },
-	{ 0x90, 0x00 },
-	{ 0x06, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x05, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x04, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x02, 0x00 },
-	{ 0x50, 0x00 },
-	{ 0x02, 0x00 },
-	{ 0x50, 0x00 }
+FILE_DATA File_data[25] = {
+	{ 0x0005, 0x0070 },
+	{ 0x0005, 0x0050 },
+	{ 0x0001, 0x0050 },
+	{ 0x0002, 0x0050 },
+	{ 0x0009, 0x0050 },
+	{ 0x0009, 0x0050 },
+	{ 0x0009, 0x0050 },
+	{ 0x0006, 0x0070 },
+	{ 0x0004, 0x0070 },
+	{ 0x0004, 0x0050 },
+	{ 0x0001, 0x0080 },
+	{ 0x0002, 0x0090 },
+	{ 0x0003, 0x0090 },
+	{ 0x0002, 0x0090 },
+	{ 0x0003, 0x0070 },
+	{ 0x0008, 0x0050 },
+	{ 0x0006, 0x0050 },
+	{ 0x0009, 0x0050 },
+	{ 0x0005, 0x0050 },
+	{ 0x0001, 0x0090 },
+	{ 0x0006, 0x0050 },
+	{ 0x0005, 0x0050 },
+	{ 0x0004, 0x0050 },
+	{ 0x0002, 0x0050 },
+	{ 0x0002, 0x0050 }
 };
 
 /* DS 0x800aa1a8 (Map_stage1_0) */
@@ -787,6 +742,7 @@ static VECTOR pp = {0, 0, 0, 0};	/* DS 0x800AB1F4 */
 
 /* Set up the 160 number sprites: grey tint (0x80) and an 8 x 9 pixel size. */
 /* DS 0x80072c1c (St_init_disp_num) */
+/* STRICT */
 VOID St_init_disp_num(VOID)
 {
 	register SPRT *sp;
@@ -806,78 +762,76 @@ VOID St_init_disp_num(VOID)
 	} while (i != 0);
 }
 
+
 /* DS 0x80072c6c (St_disp_num) */
+/* STRICT */
 VOID St_disp_num(VOID)
 {
 	register SPRT *sp;
-	register ITEM_WORK *i_work;
-	register ULONG i;
 	register STATUS *pSt;
-	register LONG x_add;
-	register ITEM_DATA *pItem;
-	register LONG y_add;
-	register ULONG item_no;
-	register UCHAR sub_rtn;
-	register UCHAR col;
+	register ITEM_WORK *i_work;
+	register ITEM_DATA *i_data;
+	register ULONG i, pps, per;
+	register LONG add;
 
+	sp = (SPRT *)0x80199600;	/* St_num_sprt (DS 0x80199600) */
 	pSt = &St;
-	pItem = Item_data_tbl;
-	sp = St_num_sprt;
-	x_add = 0;
-	if (G.Cbuf_id != 0) {
-		sp = &St_num_sprt[1];
-	}
-	i_work = G.SaveData.Item_boxwork + 1;	/* slot 12 first: Item_work[] runs on into Item_boxwork[] */
+	i_data = Item_data_tbl;
 	i = 13;
+	pps = 0;
+
+	if (G.Cbuf_id != 0) {
+		sp = (SPRT *)0x80199600 + 1;	/* St_num_sprt + 1 */
+	}
+	/* Slots 12 down to 0: Item_work has 11 entries, so slots 11 and 12 read the first two Item_boxwork entries. */
 	do {
-		col = pItem[i_work->Id].Item_num_col;
 		i--;
-		if (i_work->Size == 2 || G.SaveData.Max_item_num <= i) {
+		i_work = &G.SaveData.Item_work[i];
+		per = (i_data[i_work->Id].Item_num_col & 0x80) ? 10 : 0;
+		if (i_work->Size == 2 || i >= G.SaveData.Max_item_num) {
 			sp += 8;
 		} else {
-			sp = (SPRT *)print_num(sp, i_work->Num, St_num_pos(N_pos[i][0] + pSt->Itemlist_pos_x, N_pos[i][1] + pSt->Itemlist_pos_y), St_num_mode(col));
+			sp = (SPRT *)print_num(sp, i_work->Num, ((N_pos[i][0] + pSt->Itemlist_pos_x) << 16) + N_pos[i][1] + pSt->Itemlist_pos_y, i_data[i_work->Id].Item_num_col | (per << 16));
 		}
-		i_work--;
 	} while (i != 0);
 
-	item_no = pSt->Equip_item_no;
-	i_work = G.SaveData.Item_work + item_no;
-	if (item_no == 0x80) {
-		sp += 8;
-	} else {
-		col = pItem[i_work->Id].Item_num_col;
+	i_work = &G.SaveData.Item_work[pSt->Equip_item_no];
+	if (pSt->Equip_item_no != 0x80) {
+		per = (i_data[i_work->Id].Item_num_col & 0x80) ? 10 : 0;
 		if (i_work->Size == 0) {
-			x_add = 0x14;
+			pps = 20;
 		}
 		if (pSt->St_type == 1) {
-			x_add += 0x36;
+			pps += 54;
 		}
-		sp = (SPRT *)print_num(sp, i_work->Num, St_num_pos(N_pos[11][0] + pSt->Itemlist_pos_x + x_add, N_pos[11][1] + pSt->Itemlist_pos_y), St_num_mode(col));
+		sp = (SPRT *)print_num(sp, i_work->Num, ((N_pos[11][0] + pSt->Itemlist_pos_x + pps) << 16) + (N_pos[11][1] + pSt->Itemlist_pos_y), i_data[i_work->Id].Item_num_col | (per << 16));
+	} else {
+		sp += 8;
 	}
 
 	if (pSt->St_type == 1) {
-		sub_rtn = pSt->Sub_rtn1;
-		if (sub_rtn == 3) {
-			y_add = 0x52;
-			i_work = G.SaveData.Item_boxwork + ((pSt->Ibox_sel + 5) & 0x3f);
+		if (pSt->Sub_rtn1 == 3) {
+			i_work = &G.SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3f];
+			add = 0x52;
 		}
-		if (sub_rtn == 2) {
-			y_add = -0x26;
-			i_work = G.SaveData.Item_boxwork + ((pSt->Ibox_sel - 1) & 0x3f);
+		if (pSt->Sub_rtn1 == 2) {
+			i_work = &G.SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3f];
+			add = -0x26;
 		}
-		/* y_add is set whenever Sub_rtn1 is 2 or 3, the only case that reads it */
-		col = pItem[i_work->Id].Item_num_col;
-		if (sub_rtn == 2 || sub_rtn == 3) {
-			sp = (SPRT *)print_num(sp, i_work->Num, St_num_pos(N_pos[12][0] + pSt->Itemlist_pos_x, pSt->Itemlist_pos_y + pSt->Ibox_moxe + y_add), St_num_mode(col));
+		per = (i_data[i_work->Id].Item_num_col & 0x80) ? 10 : 0;
+		if (pSt->Sub_rtn1 == 2 || pSt->Sub_rtn1 == 3) {
+			sp = (SPRT *)print_num(sp, i_work->Num, ((N_pos[i + 12][0] + pSt->Itemlist_pos_x) << 16) + (pSt->Itemlist_pos_y + pSt->Ibox_moxe + add), i_data[i_work->Id].Item_num_col | (per << 16));
 		}
+
 		i = 5;
 		do {
 			i--;
-			i_work = G.SaveData.Item_boxwork + ((pSt->Ibox_sel + i) & 0x3f);
-			sp = (SPRT *)print_num(sp, i_work->Num, St_num_pos(N_pos[13 + i][0] + pSt->Itemlist_pos_x, N_pos[13 + i][1] + pSt->Itemlist_pos_y + pSt->Ibox_moxe), St_num_mode(pItem[i_work->Id].Item_num_col));
+			i_work = &G.SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3f];
+			per = (i_data[i_work->Id].Item_num_col & 0x80) ? 10 : 0;
+			sp = (SPRT *)print_num(sp, i_work->Num, ((N_pos[i + 13][0] + pSt->Itemlist_pos_x) << 16) + N_pos[i + 13][1] + pSt->Itemlist_pos_y + pSt->Ibox_moxe, i_data[i_work->Id].Item_num_col | (per << 16));
 		} while (i != 0);
 	}
-	AddPrim(&G.Ot0[G.Cbuf_id][3], &St.Dmode[0xd][G.Cbuf_id]);
+	AddPrim(&G.Ot0[G.Cbuf_id][3], &St.Dmode[13][G.Cbuf_id]);
 }
 
 /* Draw a number as digit sprites. The value is split into four decimal digits; mode bits decide whether
@@ -885,73 +839,79 @@ VOID St_disp_num(VOID)
  * linked into the ordering table at slot 3 of the current buffer. Mode 4 only skips the sprite slots. An input
  * of 0xff draws blank characters instead of digits. The return value is the next free sprite. */
 /* DS 0x8007300c (print_num) */
-ULONG print_num(register SPRT *sp, register ULONG in, register ULONG pos, register ULONG mode)
+ULONG print_num(SPRT *sp, ULONG in, ULONG pos, ULONG mode)
 {
 	static UCHAR num[4];
-	register ULONG *ot;
-	register SHORT x_add;
-	register LONG i;
-	register ULONG u;
+	register ULONG *pOt;
+	register ULONG j;
+	register ULONG offset_x;
 
-	ot = &G.Ot0[G.Cbuf_id][3];
-	x_add = 0;
-	if ((mode & 0x7f) == 4) {
+	pOt = &G.Ot0[G.Cbuf_id][3];
+	offset_x = 0;
+	if ((mode & 0x7F) == 4) {
 		return (ULONG)(sp + 8);
 	}
-	if (in != 0xff) {
-		num[0] = (UCHAR)(mode >> 16);
-		num[3] = (UCHAR)(in / 100);
-		num[2] = (UCHAR)((in % 100) / 10);
-		num[1] = (UCHAR)(in % 10);
-		if ((mode & 0x10) == 0) {
-			goto digits;
-		}
+	if (in != 255) {	/* 255 shows the dash pair */
+		num[3] = in / 100;
+		num[2] = in % 100 / 10;
+		num[1] = in % 100 % 10;
+		num[0] = mode >> 16;
 	}
-	u = 0x50;
-	for (i = 2; i > 0; i--) {
-		u += 8;
-		sp->x0 = (SHORT)(pos >> 16) + x_add;
-		sp->y0 = (SHORT)pos;
-		sp->u0 = u;
-		sp->v0 = 0x1a;
-		sp->clut = GetClut(0x100, (mode & 0xf) + 0x1ec);
-		AddPrim(ot, sp);
-		x_add += 7;
-		sp += 2;
+	if (in == 255 || mode & 0x10) {
+		j = 2;
+		do {
+			j--;
+			sp->x0 = (pos >> 16) + offset_x;
+			sp->y0 = pos;
+			sp->u0 = 0x60 - j * 8;
+			sp->v0 = 0x1A;
+			sp->clut = GetClut(256, (mode & 0xF) + 0x1EC);
+			AddPrim(pOt, sp);
+			offset_x += 7;
+			sp += 2;
+		} while (j);
+		sp += 4;
+	} else {
+		j = 4;
+		do {
+			j--;
+			if (num[3] == 0) {
+				if (j == 3) goto next;
+				if (num[2] == 0 && j == 2) goto next;
+			}
+			if (num[0] == 0 && j == 0) goto next;
+			sp->x0 = (pos >> 16) + offset_x;
+			sp->y0 = pos;
+			sp->u0 = num[j] << 3;
+			sp->v0 = 0x1A;
+			sp->clut = GetClut(256, (mode & 0xF) + 0x1EC);
+			AddPrim(pOt, sp);
+			offset_x += 7;
+next:
+			sp += 2;
+		} while (j);
 	}
-	return (ULONG)(sp + 4);
-digits:
-	i = 4;
-	do {
-		i--;
-		if (((num[3] != 0) || (i != 3 && (num[2] != 0 || i != 2))) && (num[0] != 0 || i != 0)) {
-			sp->x0 = (SHORT)(pos >> 16) + x_add;
-			sp->y0 = (SHORT)pos;
-			x_add += 7;
-			sp->u0 = num[i] << 3;
-			sp->v0 = 0x1a;
-			sp->clut = GetClut(0x100, (mode & 0xf) + 0x1ec);
-			AddPrim(ot, sp);
-		}
-		sp += 2;
-	} while (i != 0);
 	return (ULONG)sp;
 }
 
 /* DS 0x80073250 (St_init_disp_cursol0) */
+/* STRICT */
 VOID St_init_disp_cursol0(VOID)
 {
 	register SPRT *sp;
+	register ULONG clut;
 	register STATUS *pSt;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
+	register ULONG i;
+	register ULONG j;
 
+	sp = (SPRT *)0x8019bc00;	/* St_cursol0_sprt (DS 0x8019bc00) */
 	pSt = &St;
-	sp = St_cursol0_sprt;
 	clut = GetClut(0x100, 0x1eb);
-	for (i = 2; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	i = 3;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -962,8 +922,9 @@ VOID St_init_disp_cursol0(VOID)
 			sp->h = Cursol0_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 	pSt->Mcursol0 = 0;
 	pSt->blink_sw0 = 0;
 	pSt->blink_timer0 = 0x32;
@@ -974,52 +935,58 @@ VOID St_init_disp_cursol0(VOID)
 }
 
 /* DS 0x80073350 (St_disp_cursol0) */
+/* STRICT */
 VOID St_disp_cursol0(register ULONG type)
 {
 	register SPRT *sp;
 	register ULONG *ot;
-	register LONG i;
+	register STATUS *pSt;
 	register LONG x;
 	register LONG y;
-	register UCHAR blink;
+	register ULONG i;
+	register ULONG blink;
+	/* im keeps Icursol_main zero-extended in one register: retail compares, masks and shifts it without andi 0xff */
+	register ULONG im;
 
+	sp = (SPRT *)0x8019bc00;	/* St_cursol0_sprt (DS 0x8019bc00) */
+	i = 3;
+	ot = &G.Ot0[G.Cbuf_id][2];
+	pSt = &St;
 	x = St.Itemlist_pos_x + (signed char)St.X0;
 	y = St.Itemlist_pos_y + (signed char)St.Y0;
-	ot = &G.Ot0[G.Cbuf_id][2];
+	type *= 3;
 	if (St.Sub_rtn1 != 0) {
 		blink = 0x3c;
 	} else if (St.blink_sw0 != 0) {
-		blink = St.blink_timer0 - 3;
 		if (St.blink_timer0 < 0x32) {
 			St.blink_sw0 = 0;
 		}
+		blink = St.blink_timer0 - 3;
 	} else {
-		blink = St.blink_timer0 + 3;
 		if (St.blink_timer0 > 0x78) {
 			St.blink_sw0 = 1;
-			blink = St.blink_timer0 + 3;
 		}
+		blink = St.blink_timer0 + 3;
 	}
 	St.blink_timer0 = blink;
-	if (St.Icursol_main == 10) {
+	im = pSt->Icursol_main;
+	if (im == 10) {
 		x += 0x28;
 		y -= 0x26;
 	} else {
-		x += (St.Icursol_main & 1) * 0x28;
-		y += (St.Icursol_main >> 1) * 0x1e;
+		x += (im & 1) * 0x28;
+		y += (im >> 1) * 0x1e;
 	}
-	sp = St_cursol0_sprt;
 	if (G.Cbuf_id != 0) {
-		sp = &St_cursol0_sprt[1];
+		sp++;
 	}
-	i = 3;
 	do {
 		i--;
-		sp->x0 = Cursol0_pos_tbl[i + type * 3][0] + x;
-		sp->y0 = Cursol0_pos_tbl[i + type * 3][1] + y;
-		sp->r0 = St.blink_timer0;
-		sp->g0 = St.blink_timer0;
-		sp->b0 = St.blink_timer0;
+		sp->x0 = Cursol0_pos_tbl[i + type][0] + x;
+		sp->y0 = Cursol0_pos_tbl[i + type][1] + y;
+		sp->r0 = pSt->blink_timer0;
+		sp->g0 = pSt->blink_timer0;
+		sp->b0 = pSt->blink_timer0;
 		AddPrim(ot, sp);
 		sp += 2;
 	} while (i != 0);
@@ -1027,17 +994,23 @@ VOID St_disp_cursol0(register ULONG type)
 }
 
 /* DS 0x80073578 (St_init_disp_cursol1) */
+/* STRICT */
 VOID St_init_disp_cursol1(VOID)
 {
 	register SPRT *sp;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
+	register ULONG clut;
+	register STATUS *pSt;
+	register ULONG i;
+	register ULONG j;
 
-	sp = St_cursol1_sprt;	/* DS loads the base pointer into s0 before the GetClut call */
+	sp = (SPRT *)0x8019bd00;	/* St_cursol1_sprt (DS 0x8019bd00) */
 	clut = GetClut(0x100, 0x1eb);
-	for (i = 1; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	pSt = &St;
+	i = 2;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1048,62 +1021,69 @@ VOID St_init_disp_cursol1(VOID)
 			sp->h = Cursol1_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
-	St.blink_sw1 = 0;
-	St.blink_timer1 = 0x50;
-	St.Add_cp_y1 = 0;
-	St.Add_cp_x1 = 0;
-	St.Y1 = 0;
-	St.X1 = 0;
-	St.Mcursol1 = St.Mcursol0;
+			j--;
+		} while (j != 0);
+	} while (i != 0);
+	pSt->blink_sw1 = 0;
+	pSt->blink_timer1 = 0x50;
+	pSt->Add_cp_y1 = 0;
+	pSt->Add_cp_x1 = 0;
+	pSt->Y1 = 0;
+	pSt->X1 = 0;
+	pSt->Mcursol1 = pSt->Mcursol0;
 }
 
 /* DS 0x80073674 (St_disp_cursol1) */
+/* STRICT */
 VOID St_disp_cursol1(register ULONG type)
 {
 	register SPRT *sp;
 	register ULONG *ot;
-	register LONG i;
+	register STATUS *pSt;
 	register LONG x;
 	register LONG y;
-	register UCHAR blink;
+	register ULONG i;
+	register ULONG blink;
+	/* im keeps Icursol_sub zero-extended in one register: retail compares, masks and shifts it without andi 0xff */
+	register ULONG im;
 
+	sp = (SPRT *)0x8019bd00;	/* St_cursol1_sprt (DS 0x8019bd00) */
+	i = 2;
+	ot = &G.Ot0[G.Cbuf_id][2];
+	pSt = &St;
 	x = St.Itemlist_pos_x + (signed char)St.X1;
 	y = St.Itemlist_pos_y + (signed char)St.Y1;
-	ot = &G.Ot0[G.Cbuf_id][2];
+	type *= 3;
 	if (St.blink_sw1 != 0) {
-		blink = St.blink_timer1 - 3;
 		if (St.blink_timer1 < 0x46) {
 			St.blink_sw1 = 0;
 		}
+		blink = St.blink_timer1 - 3;
 	} else {
-		blink = St.blink_timer1 + 3;
 		if (St.blink_timer1 > 0x7c) {
 			St.blink_sw1 = 1;
-			blink = St.blink_timer1 + 3;
 		}
+		blink = St.blink_timer1 + 3;
 	}
 	St.blink_timer1 = blink;
-	if (St.Icursol_sub == 10) {
+	im = pSt->Icursol_sub;
+	if (im == 10) {
 		x += 0x28;
 		y -= 0x26;
 	} else {
-		x += (St.Icursol_sub & 1) * 0x28;
-		y += (St.Icursol_sub >> 1) * 0x1e;
+		x += (im & 1) * 0x28;
+		y += (im >> 1) * 0x1e;
 	}
-	sp = St_cursol1_sprt;
 	if (G.Cbuf_id != 0) {
-		sp = &St_cursol1_sprt[1];
+		sp++;
 	}
-	i = 2;
 	do {
 		i--;
-		sp->x0 = Cursol1_pos_tbl[i + type * 3][0] + x;
-		sp->y0 = Cursol1_pos_tbl[i + type * 3][1] + y;
-		sp->r0 = St.blink_timer1;
-		sp->g0 = St.blink_timer1;
-		sp->b0 = St.blink_timer1;
+		sp->x0 = Cursol1_pos_tbl[i + type][0] + x;
+		sp->y0 = Cursol1_pos_tbl[i + type][1] + y;
+		sp->r0 = pSt->blink_timer1;
+		sp->g0 = pSt->blink_timer1;
+		sp->b0 = pSt->blink_timer1;
 		AddPrim(ot, sp);
 		sp += 2;
 	} while (i != 0);
@@ -1111,14 +1091,17 @@ VOID St_disp_cursol1(register ULONG type)
 }
 
 /* DS 0x80073880 (St_init_disp_face) */
+/* STRICT */
 VOID St_init_disp_face(VOID)
 {
 	register SPRT *sp;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
+	register ULONG clut;
+	register ULONG i;
+	register ULONG j;
 
+	sp = (SPRT *)0x80198700;	/* St_face_sprt (DS 0x80198700) */
 	clut = GetClut(0, 0x1e4);
+	i = 13;
 	if (G.Player.Id == 13) {
 		Face_char_tbl[0][0] = 0x2a;
 		Face_char_tbl[2][0] = 0;
@@ -1127,28 +1110,27 @@ VOID St_init_disp_face(VOID)
 		Face_char_tbl[1][1] = 0xb4;
 		Face_char_tbl[0][1] = 0xb4;
 	} else {
-		if (G.Player.Id < 14) {
-			if (G.Player.Id == 12) {
-				Face_char_tbl[2][0] = 0x58;
-				Face_char_tbl[1][0] = 0x58;
-				Face_char_tbl[0][0] = 0x58;
-			} else {
-				Face_char_tbl[2][0] = 0;
-				Face_char_tbl[1][0] = 0;
-				Face_char_tbl[0][0] = 0;
-			}
-		} else {
+		if (G.Player.Id >= 14) {
 			Face_char_tbl[2][0] = 0x2c;
 			Face_char_tbl[1][0] = 0x2c;
 			Face_char_tbl[0][0] = 0x2c;
+		} else if (G.Player.Id == 12) {
+			Face_char_tbl[2][0] = 0x58;
+			Face_char_tbl[1][0] = 0x58;
+			Face_char_tbl[0][0] = 0x58;
+		} else {
+			Face_char_tbl[2][0] = 0;
+			Face_char_tbl[1][0] = 0;
+			Face_char_tbl[0][0] = 0;
 		}
 		Face_char_tbl[0][1] = 200;
 		Face_char_tbl[1][1] = 0xd6;
 		Face_char_tbl[2][1] = 0xeb;
 	}
-	sp = St_face_sprt;
-	for (i = 12; i >= 0; i--) {
-		for (j = 0; j < 2; j++) {
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1159,11 +1141,15 @@ VOID St_init_disp_face(VOID)
 			sp->h = Face_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
-	sp = St_face_sprt2;
-	for (i = 9; i >= 0; i--) {
-		for (j = 0; j < 2; j++) {
+			j--;
+		} while (j != 0);
+	} while (i != 0);
+	sp = (SPRT *)0x80198a00;	/* St_face_sprt2 (DS 0x80198a00) */
+	i = 10;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1174,15 +1160,15 @@ VOID St_init_disp_face(VOID)
 			sp->h = Face_subchar_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 }
 
 /* DS 0x80073ab0 (St_disp_face) */
+/* STRICT */
 VOID St_disp_face(VOID)
 {
-	tagGLOBAL *pG = &G;
-	STATUS *pSt = &St;
 	register SPRT *sp;
 	register SPRT *sp2;
 	register ULONG *ot;
@@ -1193,18 +1179,18 @@ VOID St_disp_face(VOID)
 	register LONG x1;
 	register LONG y1;
 
+	sp = (SPRT *)0x80198700;	/* St_face_sprt (DS 0x80198700) */
+	sp2 = (SPRT *)0x80198a00;	/* St_face_sprt2 (DS 0x80198a00) */
 	j = 13;
 	k = 10;
-	ot = &pG->Ot0[pG->Cbuf_id][6];
-	sx = pSt->Status_pos_x - 0x33;
-	sy = pSt->Status_pos_y - 0xd;
-	x1 = pSt->Sub_pos_x + sx;
-	y1 = pSt->Sub_pos_y + sy + 6;
-	sp = St_face_sprt;
-	if (pG->Cbuf_id != 0) {
-		sp = &St_face_sprt[1];
+	ot = &G.Ot0[G.Cbuf_id][6];
+	sx = St.Status_pos_x - 0x33;
+	sy = St.Status_pos_y - 0xd;
+	x1 = St.Sub_pos_x + sx;
+	y1 = St.Sub_pos_y + sy + 6;
+	if (G.Cbuf_id != 0) {
+		sp = (SPRT *)0x80198714;
 	}
-	sp2 = St_face_sprt2;
 	do {
 		j--;
 		sp->x0 = Face_pos_tbl[j][0] + sx;
@@ -1212,7 +1198,7 @@ VOID St_disp_face(VOID)
 		AddPrim(ot, sp);
 		sp += 2;
 	} while (j > 3);
-	if (pSt->St_type == 0 && (pG->Status_flg & STAT_SUB_PLAYER) != 0) {
+	if (St.St_type == 0 && (G.Status_flg & STAT_SUB_PLAYER) != 0) {
 		do {
 			k--;
 			sp2->x0 = Face_subpos_tbl[k][0] + x1;
@@ -1221,7 +1207,7 @@ VOID St_disp_face(VOID)
 			sp2 += 2;
 		} while (k > 2);
 	}
-	AddPrim(ot, &pSt->Dmode[6][pG->Cbuf_id]);
+	AddPrim(ot, &St.Dmode[6][G.Cbuf_id]);
 	do {
 		j--;
 		sp->x0 = Face_pos_tbl[j][0] + sx;
@@ -1230,7 +1216,7 @@ VOID St_disp_face(VOID)
 		AddPrim(ot, sp);
 		sp += 2;
 	} while (j != 0);
-	if (pSt->St_type == 0 && (pG->Status_flg & STAT_SUB_PLAYER) != 0) {
+	if (St.St_type == 0 && (G.Status_flg & STAT_SUB_PLAYER) != 0) {
 		do {
 			k--;
 			sp2->x0 = Face_subpos_tbl[k][0] + x1;
@@ -1240,25 +1226,29 @@ VOID St_disp_face(VOID)
 			sp2 += 2;
 		} while (k != 0);
 	}
-	AddPrim(ot, &pSt->Dmode[0x11][pG->Cbuf_id]);
+	AddPrim(ot, &St.Dmode[0x11][G.Cbuf_id]);
 }
 
 /* DS 0x80073da0 (St_init_disp_message) */
+/* STRICT */
 VOID St_init_disp_message(VOID)
 {
 	register POLY_F4 *pf4;
 	register SPRT *sp;
 	register STATUS *pSt;
-	register USHORT clut;
+	register ULONG clut;
 	register LONG i;
 	register LONG j;
 
-	pf4 = St_message_f4;
-	sp = St_message_sprt;
+	pf4 = (POLY_F4 *)0x8019b200;	/* St_message_f4 (DS 0x8019b200) */
+	sp = (SPRT *)0x8019b280;	/* St_message_sprt (DS 0x8019b280) */
 	pSt = &St;
 	clut = GetClut(0, 0x1e4);
-	for (i = 16; i >= 0; i--) {
-		for (j = 0; j < 2; j++) {
+	i = 17;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1269,40 +1259,51 @@ VOID St_init_disp_message(VOID)
 			sp->h = Message_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
-	for (j = 0; j < 2; j++) {
+			j--;
+		} while (j != 0);
+	} while (i != 0);
+	i = 2;
+	do {
+		i--;
 		setPolyF4(pf4);
 		setSemiTrans(pf4, 1);
 		pf4->r0 = 0x10;
 		pf4->g0 = 0x10;
 		pf4->b0 = 0x10;
 		pf4++;
-	}
+	} while (i != 0);
 	pSt->Message_pos_x = 7;
 	pSt->Message_pos_y = 0xaa;
 }
 
 /* DS 0x80073ed0 (St_disp_message) */
+/* STRICT */
 VOID St_disp_message(VOID)
 {
 	register SPRT *sp;
 	register POLY_F4 *pf4;
 	register ULONG *ot;
-	register SHORT (*pos)[2];
+	register LONG j;
 	register LONG x;
 	register LONG y;
 
 	x = St.Message_pos_x;
 	y = St.Message_pos_y;
 	ot = &G.Ot0[G.Cbuf_id][6];
-	pf4 = St_message_f4;
-	sp = St_message_sprt;
+	pf4 = (POLY_F4 *)0x8019b200;	/* St_message_f4 (DS 0x8019b200) */
+	sp = (SPRT *)0x8019b280;	/* St_message_sprt (DS 0x8019b280) */
 	if (G.Cbuf_id != 0) {
-		pf4 = &St_message_f4[1];
-		sp = &St_message_sprt[1];
+		pf4 = (POLY_F4 *)0x8019b218;
+		sp = (SPRT *)0x8019b294;
 	}
-	/* retail stores the backing quad after the sprite loop; the stores are independent of it */
+	j = 17;
+	do {
+		j--;
+		sp->x0 = Message_pos_tbl[j][0] + x;
+		sp->y0 = Message_pos_tbl[j][1] + y;
+		AddPrim(ot, sp);
+		sp += 2;
+	} while (j != 0);
 	pf4->x0 = x;
 	pf4->y0 = y;
 	pf4->x1 = x + 212;
@@ -1311,39 +1312,33 @@ VOID St_disp_message(VOID)
 	pf4->y2 = y + 53;
 	pf4->x3 = x + 212;
 	pf4->y3 = y + 53;
-	pos = &Message_pos_tbl[17];
-	do {
-		pos--;
-		sp->x0 = (*pos)[0] + x;
-		sp->y0 = (*pos)[1] + y;
-		AddPrim(ot, sp);
-		sp += 2;
-	} while (pos != Message_pos_tbl);
 	AddPrim(ot, pf4);
 	AddPrim(ot, &St.Dmode[5][G.Cbuf_id]);
 }
 
 /* DS 0x80074014 (St_init_disp_frame) */
+/* STRICT */
 VOID St_init_disp_frame(ULONG type)
 {
 	register SPRT *sp;
 	register POLY_F4 *pf4;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
-	register LONG rows;
+	register ULONG clut;
+	register ULONG i;
+	register ULONG j;
 	register STATUS *status;
 
 	status = &St;
-	pf4 = St_frame_f4;
-	sp = St_frame_sprt;
+	pf4 = (POLY_F4 *)0x80198c00;	/* St_frame_f4 (DS 0x80198c00) */
+	sp = (SPRT *)0x80198c80;	/* St_frame_sprt (DS 0x80198c80) */
 	clut = GetClut(0, 0x1e4);
-	rows = 6;
+	i = 6;
 	if (type != 0) {
-		rows = 0x11;
+		i = 0x11;
 	}
-	for (i = rows - 1; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1354,59 +1349,60 @@ VOID St_init_disp_frame(ULONG type)
 			sp->h = Frame_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
-	for (j = 0; j < 2; j++) {
+			j--;
+		} while (j != 0);
+	} while (i != 0);
+	i = 2;
+	do {
+		i--;
 		setPolyF4(pf4);
 		setSemiTrans(pf4, 1);
 		pf4->r0 = 0x10;
 		pf4->g0 = 0x40;
 		pf4->b0 = 0x10;
 		pf4++;
-	}
+	} while (i != 0);
 	status->Frame_pos_x = 7;
 	status->Frame_pos_y = 0x4e;
 }
 
 /* DS 0x80074160 (St_disp_frame) */
-VOID St_disp_frame(register ULONG type)
+/* STRICT */
+VOID St_disp_frame(ULONG type)
 {
 	register SPRT *sp;
 	register POLY_F4 *pf4;
 	register ULONG *ot;
-	register LONG i;
-	register LONG x;
-	register LONG y;
-	register LONG rows;
-	register LONG h_add;
-	ULONG saved_type;
+	register ULONG i;
+	register ULONG x;
+	register ULONG y;
+	register ULONG h_add;
 
-	saved_type = type;	/* retail keeps a copy of type in its frame (sw a0,0x10(sp)) */
+	pf4 = (POLY_F4 *)0x80198c00;	/* DS 0x80198c00 (St_frame_f4 buffer) */
+	sp = (SPRT *)0x80198c80;	/* DS 0x80198c80 (St_frame_sprt buffer) */
+	i = 6;
 	x = St.Frame_pos_x;
 	y = St.Frame_pos_y;
 	ot = &G.Ot0[G.Cbuf_id][6];
-	rows = 6;
-	if (type == 0) {
-		h_add = 0x5a;
-		Frame_pos_tbl[2][1] = 0x55;
-	} else {
-		rows = 0x11;
+	if (type != 0) {
+		i = 17;
 		h_add = 0x93;
-		Frame_pos_tbl[2][1] = 0x91;
+		Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 0x91;
+	} else {
+		h_add = 0x5a;
+		Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 0x55;
 	}
-	pf4 = St_frame_f4;
-	sp = St_frame_sprt;
 	if (G.Cbuf_id != 0) {
-		pf4 = &St_frame_f4[1];
-		sp = &St_frame_sprt[1];
+		pf4++;
+		sp++;
 	}
-	Frame_pos_tbl[3][1] = Frame_pos_tbl[2][1];
-	for (i = rows - 1; i >= 0; i--) {
+	do {
+		i--;
 		sp->x0 = Frame_pos_tbl[i][0] + x;
 		sp->y0 = Frame_pos_tbl[i][1] + y;
 		AddPrim(ot, sp);
 		sp += 2;
-	}
+	} while (i != 0);
 	pf4->x0 = x;
 	pf4->y0 = y;
 	pf4->x1 = x + 0xd2;
@@ -1415,26 +1411,30 @@ VOID St_disp_frame(register ULONG type)
 	pf4->y2 = y + h_add;
 	pf4->x3 = x + 0xd2;
 	pf4->y3 = y + h_add;
-	if (saved_type == 0) {
+	if (type == 0) {
 		AddPrim(ot, pf4);
 	}
 	AddPrim(ot, &St.Dmode[4][G.Cbuf_id]);
 }
 
 /* DS 0x80074300 (St_init_disp_menu0) */
+/* STRICT */
 VOID St_init_disp_menu0(VOID)
 {
 	register SPRT *sp;
 	register STATUS *pSt;
-	register USHORT clut;
+	register ULONG clut;
 	register LONG i;
 	register LONG j;
 
+	sp = (SPRT *)0x8019b800;	/* St_menu0_sprt (DS 0x8019b800) */
 	pSt = &St;
-	sp = St_menu0_sprt;
 	clut = GetClut(0, 0x1e4);
-	for (i = 7; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	i = 8;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1445,8 +1445,9 @@ VOID St_init_disp_menu0(VOID)
 			sp->h = Menu0_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 	pSt->Menu0_pos_x = 0x3b;
 	pSt->Menu0_pos_y = 0x10;
 	pSt->Mcursol0 = 2;
@@ -1455,22 +1456,20 @@ VOID St_init_disp_menu0(VOID)
 /* DS 0x800743f8 (St_disp_menu0) */
 VOID St_disp_menu0(VOID)
 {
-	register SPRT *sp;
+	UINT y;
+	register UINT i;
+	SPRT *sp;
+	LONG x;
 	register ULONG *ot;
-	register LONG i;
-	register LONG x;
-	register LONG y;
-	register STATUS *pSt;
 
-	pSt = &St;
-	x = pSt->Menu0_pos_x;
-	y = pSt->Menu0_pos_y;
+	x = St.Menu0_pos_x;
+	y = St.Menu0_pos_y;
 	ot = &G.Ot0[G.Cbuf_id][2];
-	sp = St_menu0_sprt;
-	if (G.Cbuf_id != 0) {
-		sp = &St_menu0_sprt[1];
-	}
+	sp = (SPRT *)0x8019b800;	/* St_menu0_sprt (DS 0x8019b800) */
 	i = 8;
+	if (G.Cbuf_id != 0) {
+		sp++;	/* buffer 1 uses the odd SPRT slots (the loops step by two), so it starts one SPRT (0x14 bytes) further on */
+	}
 	do {
 		i--;
 		sp->x0 = Menu0_pos_tbl[i][0] + x;
@@ -1481,20 +1480,28 @@ VOID St_disp_menu0(VOID)
 	AddPrim(ot, &St.Dmode[1][G.Cbuf_id]);
 	do {
 		i--;
-		if (pSt->St_type == 0 && pSt->Mcursol0 == i) {
-			if (pSt->Sub_rtn0 < 3) {
-				sp->r0 = 0x80;
-				sp->g0 = 0x80;
-				sp->b0 = 0x80;
-			} else {
-				sp->r0 = 0x80;
-				sp->g0 = 0x40;
-				sp->b0 = 0x40;
-			}
-		} else {
+		/* The grey (0x28) store is written in the St_type branch and again in the non-cursor branch, as in
+		   retail. The St_type branch is tested first, so the 0x28 constant is loaded before 0x80. */
+		if (St.St_type != 0) {
 			sp->r0 = 0x28;
 			sp->g0 = 0x28;
 			sp->b0 = 0x28;
+		} else {
+			if (St.Mcursol0 == i) {
+				if (St.Sub_rtn0 >= 3) {
+					sp->r0 = 0x80;
+					sp->g0 = 0x40;
+					sp->b0 = 0x40;
+				} else {
+					sp->r0 = 0x80;
+					sp->g0 = 0x80;
+					sp->b0 = 0x80;
+				}
+			} else {
+				sp->r0 = 0x28;
+				sp->g0 = 0x28;
+				sp->b0 = 0x28;
+			}
 		}
 		sp->x0 = Menu0_pos_tbl[i][0] + x;
 		sp->y0 = Menu0_pos_tbl[i][1] + y;
@@ -1506,31 +1513,34 @@ VOID St_disp_menu0(VOID)
 }
 
 /* DS 0x80074610 (St_init_disp_menu1) */
+/* STRICT */
 VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 {
 	register SPRT *sp;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
-	register LONG rows;
+	register ULONG clut;
+	register ULONG i;
+	register ULONG j;
+	register ULONG code;
 
+	sp = (SPRT *)0x8019ba00;	/* St_menu1_sprt (DS 0x8019ba00) */
 	clut = GetClut(0, 0x1e4);
-	rows = (wtype != 0) ? 9 : 8;
-	if ((ctype & 1) == 0) {
-		Menu1_char_tbl[3][0] = 0x30;
-	} else {
+	i = (wtype != 0) ? 9 : 8;
+	if ((ctype & 1) != 0) {
 		Menu1_char_tbl[3][0] = 0;
-	}
-	if ((ctype & 2) == 0) {
-		Menu1_char_tbl[0][0] = 0xc0;
-		Menu1_char_tbl[0][1] = 0x38;
 	} else {
+		Menu1_char_tbl[3][0] = 0x30;
+	}
+	if ((ctype & 2) != 0) {
 		Menu1_char_tbl[0][0] = 0x68;
 		Menu1_char_tbl[0][1] = 0x13;
+	} else {
+		Menu1_char_tbl[0][0] = 0xc0;
+		Menu1_char_tbl[0][1] = 0x38;
 	}
-	sp = St_menu1_sprt;
-	for (i = rows - 1; i >= 4; i--) {
-		for (j = 2; j != 0; j--) {
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1541,12 +1551,17 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 			sp->h = Menu1_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i > 4);
 	clut = GetClut(0x100, 0x1ea);
-	for (i = 3; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
-			setSprt(sp);
+	code = 0x64;	/* retail keeps the SPRT code byte in a register for the cursor loop */
+	do {
+		i--;
+		j = 2;
+		do {
+			setlen(sp, 4);
+			setcode(sp, code);
 			if (i == (LONG)St.Mcursol1) {
 				sp->r0 = 0x40;
 				sp->g0 = 0x40;
@@ -1562,20 +1577,21 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 			GetClut(0x100, 0x1ea);	/* retail calls GetClut again here and discards the result */
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 	St.Menu1_pos_x = 0xa2;
 	St.Menu1_pos_y = 0x46;
 	St.Mcursol1 = 3;
 }
 
 /* DS 0x80074888 (St_disp_menu1) */
+/* STRICT */
 VOID St_disp_menu1(register ULONG wtype)
 {
 	register SPRT *sp;
 	register ULONG *ot;
-	register LONG i;
-	register LONG j;
+	register ULONG i;
 	register LONG x;
 	register LONG y;
 	register ULONG cursol;
@@ -1584,16 +1600,16 @@ VOID St_disp_menu1(register ULONG wtype)
 	y = St.Menu1_pos_y;
 	cursol = St.Mcursol1;
 	ot = &G.Ot0[G.Cbuf_id][6];
-	sp = St_menu1_sprt;
-	if (G.Cbuf_id != 0) {
-		sp = &St_menu1_sprt[1];
-	}
-	if (wtype == 0) {
-		Menu1_pos_tbl[0][1] = 0x38;
-		i = 8;
-	} else {
+	sp = (SPRT *)0x8019ba00;	/* St_menu1_sprt (DS 0x8019ba00) */
+	if (wtype != 0) {
 		Menu1_pos_tbl[0][1] = 0x4d;
 		i = 9;
+	} else {
+		Menu1_pos_tbl[0][1] = 0x38;
+		i = 8;
+	}
+	if (G.Cbuf_id != 0) {
+		sp++;
 	}
 	do {
 		i--;
@@ -1603,11 +1619,9 @@ VOID St_disp_menu1(register ULONG wtype)
 		sp += 2;
 	} while (i > 4);
 	AddPrim(ot, &St.Dmode[7][G.Cbuf_id]);
-	i = 4;
 	do {
 		i--;
-		j = i;
-		if (j == (LONG)cursol) {
+		if (i == cursol) {
 			sp->r0 = 0x40;
 			sp->g0 = 0x40;
 		} else {
@@ -1615,8 +1629,8 @@ VOID St_disp_menu1(register ULONG wtype)
 			sp->g0 = 0x80;
 		}
 		sp->b0 = 0x80;
-		sp->x0 = Menu1_pos_tbl[j][0] + x;
-		sp->y0 = Menu1_pos_tbl[j][1] + y;
+		sp->x0 = Menu1_pos_tbl[i][0] + x;
+		sp->y0 = Menu1_pos_tbl[i][1] + y;
 		sp->clut = GetClut(0x100, 0x1ea);
 		AddPrim(ot, sp);
 		sp += 2;
@@ -1625,24 +1639,28 @@ VOID St_disp_menu1(register ULONG wtype)
 }
 
 /* DS 0x80074a94 (St_init_disp_itemlist) */
+/* STRICT */
 VOID St_init_disp_itemlist(VOID)
 {
 	register SPRT *sp;
 	register STATUS *pSt;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
+	register ULONG clut;
+	register ULONG i;
+	register ULONG j;
 
 	pSt = &St;
-	sp = St_itemlist_sprt;
+	sp = (SPRT *)0x8019ac00;	/* St_itemlist_sprt (DS 0x8019ac00) */
 	clut = GetClut(0, 0x1e4);
-	if (G.Player.Id < 0xe) {
-		Itemlist_char_tbl[0][1] = 0x1e;
-	} else {
+	i = 7;
+	if (G.Player.Id >= 0xe) {
 		Itemlist_char_tbl[0][1] = 0x3c;
+	} else {
+		Itemlist_char_tbl[0][1] = 0x1e;
 	}
-	for (i = 6; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1653,87 +1671,93 @@ VOID St_init_disp_itemlist(VOID)
 			sp->h = Itemlist_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 	pSt->Itemlist_pos_x = 0xdc;
 	pSt->Itemlist_pos_y = 0x46;
 }
 
 /* DS 0x80074bb0 (St_disp_itemlist) */
+/* CODEGEN: Same item-list sprite stores, Itemlist_pos_tbl and G item reads, sprite loop and tail as DS; the first G read and the sw of the stack argument are ordered differently with the same addresses and values */
 VOID St_disp_itemlist(VOID)
 {
-	register SPRT *sp;
-	register ULONG *ot;
-	register LONG j;
-	register LONG x;
-	register LONG y;
-	register ULONG max_num;
+    register SPRT *sp;
+    register ULONG *ot;
+    register ULONG j;
+    register LONG x;
+    register LONG y;
+    register ULONG max_num;
 
-	x = St.Itemlist_pos_x;
-	y = St.Itemlist_pos_y;
-	max_num = G.SaveData.Max_item_num;
-	Itemlist_pos_tbl[4][1] = (SHORT)((G.SaveData.Max_item_num - 6) * 0xf + 0x5d);
-	ot = &G.Ot0[G.Cbuf_id][5];
-	sp = St_itemlist_sprt;
-	if (G.Cbuf_id != 0) {
-		sp = &St_itemlist_sprt[1];
-	}
-	j = 7;
-	do {
-		j--;
-		sp->w = 5;
-		sp->h = (G.SaveData.Max_item_num >> 1) * 30;
-		sp->x0 = Itemlist_pos_tbl[j][0] + x;
-		sp->y0 = Itemlist_pos_tbl[j][1] + y;
-		AddPrim(ot, sp);
-		sp += 2;
-	} while (j > 5);
-	do {
-		j--;
-		sp->x0 = Itemlist_pos_tbl[j][0] + x;
-		sp->y0 = Itemlist_pos_tbl[j][1] + y;
-		if (St.St_type != 1 || j != 2) {
-			AddPrim(ot, sp);
-		}
-		sp += 2;
-	} while (j > 2);
-	AddPrim(ot, &St.Dmode[2][G.Cbuf_id]);
-	do {
-		j--;
-		sp->x0 = Itemlist_pos_tbl[j][0] + x;
-		sp->y0 = Itemlist_pos_tbl[j][1] + y;
-		if (j == 0) {
-			if (G.SaveData.Item_work[10].Id == 0x4e) {
-				sp->u0 = 0x50;
-				sp->v0 = 0x5a;
-			}
-			if (G.SaveData.Item_work[10].Id == 0x52) {
-				sp->u0 = 0x50;
-				sp->v0 = 0x78;
-			}
-		} else {
-			sp->w = 80;
-			sp->h = (max_num >> 1) * 30;
-		}
-		sp->clut = GetClut(0, 0x1e5);
-		AddPrim(ot, sp);
-		sp += 2;
-	} while (j != 0);
-	AddPrim(ot, &St.Dmode[0xe][G.Cbuf_id]);
+    sp = (SPRT *)0x8019ac00;    /* St_itemlist_sprt */
+    ot = &G.Ot0[G.Cbuf_id][5];
+    x = St.Itemlist_pos_x;
+    y = St.Itemlist_pos_y;
+    max_num = G.SaveData.Max_item_num;
+    j = 7;
+
+    Itemlist_pos_tbl[4][1] = (max_num - 6) * 15 + 0x5D;
+
+    if (G.Cbuf_id) {
+        sp++;
+    }
+    do {
+        j--;
+        setWH(sp, 5, (max_num >> 1) * 30);
+        sp->x0 = Itemlist_pos_tbl[j][0] + x;
+        sp->y0 = Itemlist_pos_tbl[j][1] + y;
+        AddPrim(ot, sp);
+        sp += 2;
+    } while (j > 5);
+
+    do {
+        j--;
+        sp->x0 = Itemlist_pos_tbl[j][0] + x;
+        sp->y0 = Itemlist_pos_tbl[j][1] + y;
+        if (St.St_type != 1 || j != 2) {
+            AddPrim(ot, sp);
+        }
+        sp += 2;
+    } while (j > 2);
+    AddPrim(ot, &St.Dmode[2][G.Cbuf_id]);
+
+    do {
+        j--;
+        sp->x0 = Itemlist_pos_tbl[j][0] + x;
+        sp->y0 = Itemlist_pos_tbl[j][1] + y;
+        if (j) {
+            setWH(sp, 0x50, (max_num >> 1) * 30);
+        } else {
+            if (G.SaveData.Item_work[10].Id == 0x4E) {
+                setUV0(sp, 0x50, 0x5A);
+            }
+            if (G.SaveData.Item_work[10].Id == 0x52) {
+                setUV0(sp, 0x50, 0x78);
+            }
+        }
+        sp->clut = GetClut(0, 0x1E5);
+        AddPrim(ot, sp);
+        sp += 2;
+    } while (j);
+    AddPrim(ot, &St.Dmode[14][G.Cbuf_id]);
 }
 
 /* DS 0x80074e80 (St_init_disp_equip) */
+/* STRICT */
 VOID St_init_disp_equip(VOID)
 {
 	register SPRT *sp;
-	register USHORT clut;
+	register ULONG clut;
 	register LONG i;
 	register LONG j;
 
-	sp = St_equip_sprt;	/* DS loads the base pointer into s0 before the GetClut call */
+	sp = (SPRT *)0x8019a600;	/* St_equip_sprt (DS 0x8019a600) */
 	clut = GetClut(0, 0x1e4);
-	for (i = 6; i >= 0; i--) {
-		for (j = 2; j != 0; j--) {
+	i = 7;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
@@ -1744,75 +1768,95 @@ VOID St_init_disp_equip(VOID)
 			sp->h = Equip_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
+			j--;
+		} while (j != 0);
+	} while (i != 0);
 }
 
 /* DS 0x80074f4c (St_disp_equip) */
 VOID St_disp_equip(VOID)
 {
 	register SPRT *sp;
-	register ULONG *ot;
-	register ULONG j;
-	register LONG x;
-	register LONG y;
+	register ULONG *pOt;
+	register ULONG x;
+	register ULONG y;
 	register ULONG equip_no;
 	register ULONG size;
+	register ULONG i;
+	__complex__ unsigned long equip_field;		/* retail: consumed late equipment address/byte */
+	__complex__ unsigned long input_values;		/* retail: consumed prologue inputs */
+	__complex__ unsigned long y_value;
+	__complex__ unsigned long type_field;		/* retail: consumed type byte */
+	__complex__ unsigned short clut_value;		/* retail: actual clut result */
 
-	equip_no = St.Equip_item_no;
-	ot = &G.Ot0[G.Cbuf_id][4];
-	y = St.Itemlist_pos_y - 0x29;
-	size = G.SaveData.Item_work[equip_no].Size;
-	sp = St_equip_sprt;
-	if (G.Cbuf_id != 0) {
-		sp = &St_equip_sprt[1];
-	}
-	x = St.Itemlist_pos_x - 52;
-	j = 7;
-	if (St.St_type == 1) {
-		j = 6;
-		sp += 2;
-		x = St.Itemlist_pos_x;
-	}
+	sp = (SPRT *)0x8019a600;	/* St_equip_sprt (DS 0x8019a600) */
+	i = 7;
+	__real__ input_values = G.Cbuf_id;
+	pOt = &G.Ot0[__real__ input_values][4];
+	__imag__ y_value = (ULONG)&St.Equip_item_no;
+	__imag__ y_value = *(UCHAR *)__imag__ y_value;
+	equip_no = __imag__ y_value;
+	equip_no = -(-(equip_no + 256UL) + 256UL);
+	__imag__ input_values = (ULONG)&St.Itemlist_pos_x;
+	__imag__ input_values = (ULONG)*(SHORT *)__imag__ input_values;
 	do {
-		j--;
-		sp->x0 = Equip_pos_tbl[j][0] + x;
-		sp->y0 = Equip_pos_tbl[j][1] + y;
-		AddPrim(ot, sp);
+		__real__ y_value = (ULONG)&St.Itemlist_pos_y;
+		__real__ y_value = (ULONG)*(SHORT *)__real__ y_value - 41;
+	} while (0);
+	y = __real__ y_value;
+	size = G.SaveData.Item_work[equip_no].Size;
+	x = __imag__ input_values - 52;
+	if (__real__ input_values != 0) {
+		sp++;
+	}
+	__real__ type_field = (ULONG)&St.St_type;
+	__imag__ type_field = *(UCHAR *)__real__ type_field;
+	__real__ type_field = (ULONG)sp;
+	if (__imag__ type_field == 1) {
+		i = 6;
+		x = __imag__ input_values;
+		sp = (SPRT *)__real__ type_field + 2;
+	}
+	x = -(-(x + 256UL) + 256UL);
+	pOt = (ULONG *)-(-((ULONG)pOt + 256UL) + 256UL);
+	do {
+		i--;
+		sp->x0 = Equip_pos_tbl[i][0] + x;
+		sp->y0 = Equip_pos_tbl[i][1] + y;
+		AddPrim(pOt, sp);
 		sp += 2;
-	} while (j > 2);
-	AddPrim(ot, &St.Dmode[3][G.Cbuf_id]);
-	if (size == 0) {
-		sp->x0 = Equip_pos_tbl[0][0] + x + 0x14;
-		sp->y0 = Equip_pos_tbl[0][1] + y;
-		sp->w = 0x28;
-		sp->h = 0x1e;
-	} else {
+	} while (i > 2);
+	AddPrim(pOt, &St.Dmode[3][G.Cbuf_id]);
+	if (size) {
 		sp->x0 = Equip_pos_tbl[0][0] + x;
 		sp->y0 = Equip_pos_tbl[0][1] + y;
-		sp->w = 0x50;
-		sp->h = 0x1e;
-		if (size == 2) {
-			equip_no--;
-		}
+		setWH(sp, 0x50, 0x1E);
+		if (size == 2) equip_no--;
+	} else {
+		sp->x0 = Equip_pos_tbl[0][0] + x + 20;
+		sp->y0 = Equip_pos_tbl[0][1] + y;
+		setWH(sp, 0x28, 0x1E);
 	}
-	sp->u0 = (equip_no & 1) * 0x28;
-	sp->v0 = (equip_no >> 1) * 0x1e;
-	sp->clut = GetClut(0, 0x1e5);
-	if (St.Equip_item_no != 0x80) {
-		AddPrim(ot, sp);
-	}
+	setUV0(sp, (equip_no % 2) * 40, (equip_no >> 1) * 30);
+	__real__ clut_value = GetClut(0, 0x1E5);
+	do { sp->clut = __real__ clut_value; } while (0);
+	__real__ equip_field = (ULONG)&St.Equip_item_no;
+	__imag__ equip_field = *(UCHAR *)__real__ equip_field;
+	__real__ equip_field = (ULONG)sp;
+	if (__imag__ equip_field != 0x80)
+		AddPrim(pOt, (SPRT *)__real__ equip_field);
 	sp += 2;
 	sp->x0 = Equip_pos_tbl[1][0] + x;
 	sp->y0 = Equip_pos_tbl[1][1] + y;
-	sp->clut = GetClut(0, 0x1e5);
-	AddPrim(ot, sp);
-	AddPrim(ot, &St.Dmode[0x10][G.Cbuf_id]);
+	sp->clut = GetClut(0, 0x1E5);
+	AddPrim(pOt, sp);
+	AddPrim(pOt, &St.Dmode[16][G.Cbuf_id]);
 }
 
 /* Set up the 70 wall sprites: two interleaved sets of 35 (St_disp_wall draws one set per buffer as a 7 x 5 grid),
  * each a grey-tinted (0x80) 48 x 48 cell at texture (0x50, 0x96) with the CLUT at (0, 0x1e5). */
 /* DS 0x800751ec (St_init_disp_wall) */
+/* STRICT */
 VOID St_init_disp_wall(VOID)
 {
 	register SPRT *sp;
@@ -1842,28 +1886,27 @@ VOID St_disp_wall(VOID)
 {
 	register SPRT *sp;
 	register ULONG *ot;
-	register LONG i;
-	register LONG j;
-	register LONG x;
-	register LONG y;
+	register ULONG i;
+	register ULONG j;
 
-	sp = St_prim_d;
-	if (G.Cbuf_id != 0) {
-		sp = &St_prim_d[1];
-	}
+	sp = (SPRT *)0x80199200;	/* St_prim_d (DS 0x80199200) */
 	ot = &G.Ot0[G.Cbuf_id][7];
-	y = 0xc0;
-	for (j = 5; j > 0; j--) {
-		x = 0x150;
-		for (i = 7; i > 0; i--) {
-			x -= 0x30;
-			sp->x0 = x;
-			sp->y0 = y;
+	i = 5;
+
+	if (G.Cbuf_id != 0) {
+		sp++;
+	}
+	do {
+		i--;
+		j = 7;
+		do {
+			j--;
+			sp->x0 = j * 48;
+			sp->y0 = i * 48;
 			AddPrim(ot, sp);
 			sp += 2;
-		}
-		y -= 0x30;
-	}
+		} while (j != 0);
+	} while (i != 0);
 	AddPrim(ot, &St.Dmode[0xf][G.Cbuf_id]);
 }
 
@@ -1872,86 +1915,92 @@ VOID St_init_disp_ECG(VOID)
 {
 	register SPRT *sp;
 	register LINE_F2 *lf;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
+	register ULONG clut;
+	register ULONG i;
+	register ULONG j;
+	register STATUS *pSt;
 
-	sp = St_prim_e;
-	lf = St_prim_f;
+	sp = (SPRT *)0x80198100;	/* DS 0x80198100 (St_prim_e) */
+	lf = (LINE_F2 *)0x80198180;	/* DS 0x80198180 (St_prim_f) */
+	pSt = &St;
 	clut = GetClut(0, 0x1e4);
-	for (i = 4; i >= 0; i -= 4) {
-		for (j = 0; j < 2; j++) {
+
+	/* ECG_char_tbl rows are used from row 1 down to row 0; each row fills two sprites */
+	i = 2;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			setSemiTrans(sp, 1);
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
 			sp->b0 = 0x80;
-			sp->u0 = ECG_char_tbl[i / 4][0];
-			sp->v0 = ECG_char_tbl[i / 4][1];
-			sp->w = ECG_char_tbl[i / 4][2];
-			sp->h = ECG_char_tbl[i / 4][3];
+			sp->u0 = ECG_char_tbl[i][0];
+			sp->v0 = ECG_char_tbl[i][1];
+			sp->w = ECG_char_tbl[i][2];
+			sp->h = ECG_char_tbl[i][3];
 			sp->clut = clut;
 			sp++;
-		}
-	}
-	for (i = 0x40; i > 0; i--) {
+			j--;
+		} while (j != 0);
+	} while (i != 0);
+
+	for (i = 0x40; i != 0; i--) {
 		setLineF2(lf);
-		lf->code |= 2;
+		setSemiTrans(lf, 1);
 		lf->r0 = 0x80;
 		lf->g0 = 0x80;
 		lf->b0 = 0x80;
 		lf++;
 	}
-	St.Heal_x = 10;
-	St.Cure_y = 0x46;
-	St.Status_pos_x = 0x3a;
-	St.Ecg_x = 0;
-	St.Ecg_rtn = 0;
-	St.Recover_type = 0;
-	St.Status_pos_y = 0x1d;
+	pSt->Heal_x = 10;
+	pSt->Cure_y = 0x46;
+	pSt->Status_pos_x = 0x3a;
+	pSt->Ecg_x = 0;
+	pSt->Ecg_rtn = 0;
+	pSt->Recover_type = 0;
+	pSt->Status_pos_y = 0x1d;
 }
 
 /* DS 0x800754ac (St_disp_ECG) */
 VOID St_disp_ECG(register ULONG type)
 {
-	register SPRT *sp;
-	register LINE_F2 *lf;
-	register ECG_POINT *pTbl;
-	register ULONG *ot;
-	register STATUS *pSt;
-	register LONG i;
+	LINE_F2 *lf;
 	register LONG diff;
-	register ULONG dx;
-	register UCHAR cv;
-	register LONG x;
-	register LONG y;
+	ULONG *ot;
+	STATUS *pSt;
+	register USHORT x;
+	register USHORT cv;
+	register SPRT *sp;
+	ULONG i;
+	register ECG_POINT *pTbl;
+	SHORT y;
 
-	sp = St_prim_e;
-	lf = St_prim_f;
-	i = 32;
-	pSt = &St;
+	sp = (SPRT *)0x80198100;
+	lf = (LINE_F2 *)0x80198180;
 	pTbl = Ecg_line_tbl[type];
+	pSt = &St;
 	ot = &G.Ot0[G.Cbuf_id][2];
+	i = 32;
 	if (G.Cbuf_id != 0) {
-		lf = &St_prim_f[1];
-		sp = &St_prim_e[1];
+		lf = (LINE_F2 *)0x80198190;
+		sp = (SPRT *)0x80198114;
 	}
 	St.Ecg_x = (St.Ecg_x + 1) & 0x7f;
-	switch ((signed char)St.Recover_type) {
+	switch (St.Recover_type) {
 	case 0:		/* normal trace: 32 fading segments behind Ecg_x */
 		do {
 			i--;
-			dx = (ULONG)(pSt->Ecg_x - i);
-			if (dx < 80) {
+			diff = pSt->Ecg_x - i;
+			if (diff >= 0 && diff < 80) {
 				lf->r0 = Ecg_col_tbl[type][0] - Ecg_col_tbl[type][3] * i;
 				lf->g0 = Ecg_col_tbl[type][1] - Ecg_col_tbl[type][4] * i;
 				lf->b0 = Ecg_col_tbl[type][2] - Ecg_col_tbl[type][5] * i;
-				x = dx + 12 + pSt->Status_pos_x;
-				lf->x0 = x;
-				lf->x1 = x;
-				y = pTbl[dx].Y + 2 + pSt->Status_pos_y;
+				lf->x1 = lf->x0 = pSt->Status_pos_x + 12 + diff;
+				y = pTbl[diff].Y + 2 + pSt->Status_pos_y;
 				lf->y0 = y;
-				lf->y1 = y + pTbl[dx].H;
+				lf->y1 = y + pTbl[diff].H;
 				AddPrim(ot, lf);
 			}
 			lf += 2;
@@ -1970,20 +2019,22 @@ VOID St_disp_ECG(register ULONG type)
 			i--;
 			diff = pSt->Heal_x - i;
 			if ((ULONG)(diff - 11) < 82) {
+				cv = 8 * i;
 				lf->r0 = 0x10;
-				cv = i * 8;
 				lf->g0 = ~cv;
 				lf->b0 = 0x10;
-				lf->x0 = pSt->Status_pos_x + diff;
-				lf->x1 = pSt->Status_pos_x + diff;
+				/* one sum, stored to x1 and then x0 (retail does not reload Status_pos_x) */
+				x = pSt->Status_pos_x + diff;
+				lf->x1 = x;
+				lf->x0 = x;
 				lf->y0 = pSt->Status_pos_y + 4;
 				lf->y1 = pSt->Status_pos_y + 35;
 				AddPrim(ot, lf);
 			}
 			lf += 2;
 		} while (i != 0);
-		if (St.Heal_x > 128) {
-			St.Ecg_rtn = 1;
+		if (pSt->Heal_x > 128) {
+			pSt->Ecg_rtn = 1;
 		}
 		break;
 	case 2:		/* cure: blue sweep from bottom to top */
@@ -1999,20 +2050,21 @@ VOID St_disp_ECG(register ULONG type)
 			i--;
 			diff = pSt->Cure_y - i;
 			if ((ULONG)(diff - 3) < 33) {
-				lf->r0 = 0x10;
 				lf->g0 = 0x10;
+				lf->r0 = 0x10;
 				lf->b0 = (UCHAR)(i * 8);
 				lf->x0 = pSt->Status_pos_x + 11;
 				lf->x1 = pSt->Status_pos_x + 92;
+				/* y1 is stored before y0, as in retail */
 				y = pSt->Status_pos_y + diff;
-				lf->y0 = y;
 				lf->y1 = y;
+				lf->y0 = y;
 				AddPrim(ot, lf);
 			}
 			lf += 2;
 		} while (i != 0);
-		if (St.Cure_y <= -21) {
-			St.Ecg_rtn = 1;
+		if (pSt->Cure_y <= -21) {
+			pSt->Ecg_rtn = 1;
 		}
 		break;
 	case 3:		/* heal: yellow sweep from left to right */
@@ -2033,30 +2085,32 @@ VOID St_disp_ECG(register ULONG type)
 				lf->r0 = cv;
 				lf->g0 = cv;
 				lf->b0 = 0x10;
-				lf->x0 = pSt->Status_pos_x + diff;
-				lf->x1 = pSt->Status_pos_x + diff;
+				/* one sum, stored to x1 and then x0 (retail does not reload Status_pos_x) */
+				x = pSt->Status_pos_x + diff;
+				lf->x1 = x;
+				lf->x0 = x;
 				lf->y0 = pSt->Status_pos_y + 4;
 				lf->y1 = pSt->Status_pos_y + 35;
 				AddPrim(ot, lf);
 			}
 			lf += 2;
 		} while (i != 0);
-		if (St.Heal_x > 128) {
-			St.Ecg_rtn = 1;
+		if (pSt->Heal_x > 128) {
+			pSt->Ecg_rtn = 1;
 		}
 		break;
 	}
 	AddPrim(ot, (ULONG *)&St.Dmode[0x15][G.Cbuf_id]);
-	sp->u0 = (UCHAR)((CHAR)type * 0x2e);
+	sp->u0 = type * 0x2e;
 	sp->v0 = 0x23;
-	sp->x0 = St.Status_pos_x + 47;
-	sp->y0 = St.Status_pos_y + 25;
+	sp->x0 = pSt->Status_pos_x + 47;
+	sp->y0 = pSt->Status_pos_y + 25;
 	sp->clut = GetClut(0x100, 0x1eb);
 	AddPrim(ot, sp);
 	AddPrim(ot, &St.Dmode[0xa][G.Cbuf_id]);
 	sp += 2;
-	sp->x0 = St.Status_pos_x + 2;
-	sp->y0 = St.Status_pos_y;
+	sp->x0 = pSt->Status_pos_x + 2;
+	sp->y0 = pSt->Status_pos_y;
 	AddPrim(ot, sp);
 	AddPrim(ot, &St.Dmode[0][G.Cbuf_id]);
 }
@@ -2066,12 +2120,19 @@ VOID St_init_disp_itp(register ULONG type)
 {
 	register SPRT *sp;
 	register POLY_FT4 *pft4;
-	register LONG i;
-	register LONG j;
-	register UCHAR *ic;
+	register ULONG i;
+	register ULONG j;
+	register ULONG k;
+	/* setSprt tag length and code, kept in registers across the sprite loops (DS holds 4 and 100 in s6 and s5) */
+	register UCHAR clen;
+	register UCHAR ccode;
 
-	sp = St_itp_sprt;
-	for (i = 0; i < 2; i++) {
+	pft4 = (POLY_FT4 *)0x8019c000;	/* St_pool_c000->ft4 (DS 0x8019c000) */
+	k = 2;
+	sp = (SPRT *)0x8019c200;	/* St_itp_sprt (DS 0x8019c200) */
+	j = 2;
+	do {
+		j--;
 		setSprt(sp);
 		setSemiTrans(sp, 1);
 		sp->r0 = 0x80;
@@ -2083,10 +2144,10 @@ VOID St_init_disp_itp(register ULONG type)
 		sp->h = 72;
 		sp->clut = GetClut(0, 0x1e8);
 		sp++;
-	}
+	} while (j != 0);
+	sp = (SPRT *)0x8019c228;	/* St_itemget_sprt (DS 0x8019c228) */
 	if (type != 0) {
-		pft4 = St_pool_c000->ft4;
-		for (j = 0; j < 2; j++) {
+		do {
 			SetPolyFT4(pft4);
 			pft4->u0 = 0;
 			pft4->v0 = 0;
@@ -2103,79 +2164,74 @@ VOID St_init_disp_itp(register ULONG type)
 			pft4->clut = GetClut(0, 0x1e8);
 			pft4->tpage = GetTPage(1, 0, 0x1c0, 0x100);
 			pft4++;
-		}
-		sp = St_itemget_sprt;
-		for (i = 7; i >= 0; i--) {
-			ic = Itemget_char[i];
-			for (j = 0; j < 2; j++) {
-				setSprt(sp);
+			k--;
+		} while (k != 0);
+		i = 8;
+		clen = 4;
+		ccode = 0x64;
+		do {
+			i--;
+			j = 2;
+			do {
+				setlen(sp, clen);
+				setcode(sp, ccode);
 				sp->r0 = 0x80;
 				sp->g0 = 0x80;
 				sp->b0 = 0x80;
-				sp->u0 = ic[0];
-				sp->v0 = ic[1];
-				sp->w = ic[2];
-				sp->h = ic[3];
+				sp->u0 = Itemget_char[i][0];
+				sp->v0 = Itemget_char[i][1];
+				sp->w = Itemget_char[i][2];
+				sp->h = Itemget_char[i][3];
 				sp->clut = GetClut(0, 0x1e4);	/* retail calls GetClut for every sprite */
 				sp++;
-			}
-		}
+				j--;
+			} while (j != 0);
+		} while (i != 0);
 		f_x = 0x10;
 		f_y = 10;
 		xx = 0x70;
 		yy = 0x48;
-		St_anim_cnt = 0;
+		timer = 0;
 	}
 }
 
 /* DS 0x80075c28 (St_disp_itp) */
+/* STRICT */
 VOID St_disp_itp(register ULONG type)
 {
-	/* retail reserves 8 more bytes of locals (St_disp_itp frame 56); never read */
-	volatile int Rsv[2];
+	register ULONG *pOt;
 	register SPRT *sp;
 	register POLY_FT4 *pft4;
-	register ULONG *ot;
-	register LONG sx;
-	register LONG sy;
-	register LONG x2;
-	register tagGLOBAL *pG;
-	register STATUS *pSt;
+	register ULONG x;
+	register ULONG y;
 
-	pG = &G;
-	pSt = &St;
-	sp = St_itp_sprt;
-	pft4 = St_pool_c000->ft4;
-	ot = &pG->Ot0[pG->Cbuf_id][3];
-	sx = pSt->Frame_pos_x + f_x;
-	sy = pSt->Frame_pos_y + f_y;
-	if (pG->Cbuf_id != 0) {
-		sp = &St_itp_sprt[1];
+	pOt = &G.Ot0[G.Cbuf_id][3];
+	sp = (SPRT *)0x8019c200;	/* St_itp_sprt (DS 0x8019c200) */
+	pft4 = (POLY_FT4 *)0x8019c000;	/* St_pool_c000 ft4 (DS 0x8019c000) */
+	/* Frame_pos_x and Frame_pos_y are read as St members: reading Frame_pos_y through a pointer alias builds its address separately and changes the bytes */
+	x = St.Frame_pos_x + f_x;
+	y = St.Frame_pos_y + f_y;
+
+	if (G.Cbuf_id) {
+		sp = (SPRT *)0x8019c214;	/* second St_itp_sprt entry (DS 0x8019c214) */
 	}
-	x2 = pSt->Frame_pos_x + 16;
-	if (type == 0) {
-		x2 = pSt->Frame_pos_x + 50;
+	if (type) {
+		setXY0(sp, St.Frame_pos_x + 16, St.Frame_pos_y + 10);
+	} else {
+		setXY0(sp, St.Frame_pos_x + 50, St.Frame_pos_y + 10);
 	}
-	sp->x0 = x2;
-	sp->y0 = pSt->Frame_pos_y + 10;
-	AddPrim(ot, sp);
-	AddPrim(ot, &pSt->Dmode[0x12][G.Cbuf_id]);
-	if (type != 0) {
-		if (pG->Cbuf_id != 0) {
-			pft4 = &St_pool_c000->ft4[1];
+	AddPrim(pOt, sp);
+	AddPrim(pOt, &St.Dmode[18][G.Cbuf_id]);
+
+	if (type) {
+		if (G.Cbuf_id) {
+			pft4++;
 		}
-		pft4->x0 = sx;
-		pft4->y0 = sy;
-		pft4->x1 = xx + sx;
-		pft4->y1 = sy;
-		pft4->x2 = sx;
-		pft4->y2 = yy + sy;
-		pft4->x3 = xx + sx;
-		pft4->y3 = yy + sy;
-		if (pSt->Sub_rtn1 == 2) {
-			AddPrim(ot, pft4);
+		setXY4(pft4, x, y, x + xx, y, x, y + yy, x + xx, y + yy);
+		if (St.Sub_rtn1 == 2) {
+			AddPrim(pOt, pft4);
 		}
-		AddPrim(ot, &pSt->Dmode[0x7][pG->Cbuf_id]);
+		AddPrim(pOt, &St.Dmode[7][G.Cbuf_id]);
 	}
 }
 
@@ -2183,30 +2239,31 @@ VOID St_disp_itp(register ULONG type)
 VOID St_init_disp_filesel(VOID)
 {
 	register SPRT *sp;
+	register ULONG i;
+	register ULONG j;
 	register USHORT clut;
-	register LONG i;
-	register LONG j;
-	register CHAR cu;
 
-	sp = St_pool_c000->sp;
-	cu = 0x38;
-	for (i = 2; i > 0; i--) {
-		for (j = 0; j < 2; j++) {
-			setSprt(sp);
-			setSemiTrans(sp, 1);
+	sp = (SPRT *)0x8019C000;	/* sprite pool at DS 0x8019c000 (DS forms the address with lui/ori) */
+	i = 2;
+
+	do{
+		i--;
+		j = 2;
+		do{
+			setSprt( sp );
+			setSemiTrans( sp, 1 );
 			sp->r0 = 0x80;
 			sp->g0 = 0x80;
 			sp->b0 = 0x80;
-			sp->u0 = cu;
+			sp->u0 = 0x30 + i * 8;
 			sp->v0 = 0x80;
 			sp->w = 8;
 			sp->h = 8;
-			clut = GetClut(0, 0x1e9);
+			clut = GetClut( 0, 0x1E9 );
 			sp->clut = clut;
 			sp++;
-		}
-		cu -= 8;
-	}
+		}while( --j );
+	}while( i );
 }
 
 /* DS 0x80075e98 (St_disp_filesel) */
@@ -2214,229 +2271,182 @@ VOID St_disp_filesel(VOID)
 {
 	register SPRT *sp;
 	register ULONG *ot;
-	register LONG i;
-	register LONG sx;
-	register CHAR cu5;
-	register CHAR cu4;
-	register STATUS *pSt;
-	/* cv holds the constant 0x88 (v0 of every sprite) in a register, as retail does */
-	register CHAR cv;
-	/* pp is the AddPrim cursor; it steps with sp (same 0x28 stride), matching retail's saved-register set */
-	register SPRT *pp;
+	register ULONG i;
 
-	pSt = &St;
-	cv = 0x88;
-	sp = St_pool_c000->sp;
-	if (G.Cbuf_id != 0) {
-		sp = &St_pool_c000->sp[1];
-	}
-	pp = sp;
+	sp = (SPRT *)0x8019C000;	/* sprite pool at DS 0x8019c000 */
 	ot = &G.Ot0[G.Cbuf_id][5];
-	sx = 0x187;
-	cu5 = 0x38;
-	cu4 = 0x30;
 	i = 2;
+
+	if (G.Cbuf_id) {
+		sp++;
+	}
 	do {
 		i--;
-		sx -= 0xba;
-		cu5 -= 0x10;
-		cu4 -= 0x10;
-		if ((ULONG)pSt->Sub_rtn1 == (ULONG)(i + 4)) {
-			sp->u0 = cu4;
+		if (St.Sub_rtn1 == i + 4) {
+			setUV0(sp, 0x10 + i * 16, 0x88);
 		} else {
-			sp->u0 = cu5;
+			setUV0(sp, 0x18 + i * 16, 0x88);
 		}
-		sp->v0 = cv;
-		sp->x0 = pSt->Frame_pos_x + sx - 10;
-		sp->y0 = pSt->Frame_pos_y + 0x36;
-		AddPrim(ot, pp);
+
+		setXY0(sp, St.Frame_pos_x + 19 + i * 186 - 10, St.Frame_pos_y + 54);
+
+		AddPrim(ot, sp);
 		sp += 2;
-		pp += 2;
 	} while (i != 0);
-	AddPrim(ot, &pSt->Dmode[0x12][G.Cbuf_id]);
+	AddPrim(ot, &St.Dmode[18][G.Cbuf_id]);
 }
 
 /* DS 0x80075fd0 (St_init_disp_file) */
 VOID St_init_disp_file(VOID)
 {
-	register SPRT *sp;
-	register USHORT clut;
-	register LONG i;
-	register LONG j;
-	register CHAR cu;
-	FILE_DATA *pFdat;
+	register SPRT  *sp;
+	register ULONG  h;
+	register ULONG  i;
+	register ULONG  j;
 
-	pFdat = &File_data[G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file] * 2 + 1];
-	sp = St_pool_c100;
-	clut = GetClut(0, 0x1ea);
-	for (i = 0; i < 2; i++) {
+	i = 2;
+	j = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
+	h = File_data[j].Back_h;
+	sp = (SPRT *)0x8019c100;	/* St_pool_c100 (DS 0x8019c100) */
+	do {
 		setSprt(sp);
 		setSemiTrans(sp, 1);
-		sp->r0 = 0x80;
-		sp->g0 = 0x80;
-		sp->b0 = 0x80;
-		sp->u0 = 0;
-		sp->v0 = 0;
-		sp->w = 0x100;
-		sp->h = 0x100 - (pFdat->Page_max | (pFdat->Back_h << 8));
-		sp->clut = clut;
+		setRGB0(sp, 0x80, 0x80, 0x80);
+		setUV0(sp, 0, 0);
+		setWH(sp, 256, 256 - h);
+		sp->clut = GetClut(0, 0x1EA);
 		sp++;
-	}
-	sp = &St_pool_c100[2];
-	clut = GetClut(0, 0x1e9);
-	for (i = 0; i < 2; i++) {
+	} while (--i);
+
+	i = 2;
+	do {
 		setSprt(sp);
 		setSemiTrans(sp, 1);
-		sp->r0 = 0x80;
-		sp->g0 = 0x80;
-		sp->b0 = 0x80;
-		sp->u0 = 0;
-		sp->v0 = (UCHAR)(-pFdat->Page_max);
-		sp->w = 0x80;
-		*(FILE_DATA *)&sp->h = *pFdat;
-		sp->clut = clut;
+		setRGB0(sp, 0x80, 0x80, 0x80);
+		setUV0(sp, 0, -h);
+		setWH(sp, 0x80, h);
+		sp->clut = GetClut(0, 0x1E9);
 		sp++;
-	}
-	sp = &St_pool_c100[4];
-	cu = 0x2a;
-	for (i = 2; i > 0; i--) {
-		for (j = 0; j < 2; j++) {
+	} while (--i);
+
+	i = 2;
+	do {
+		i--;
+		j = 2;
+		do {
 			setSprt(sp);
 			setSemiTrans(sp, 1);
-			sp->r0 = 0x80;
-			sp->g0 = 0x80;
-			sp->b0 = 0x80;
-			sp->u0 = cu;
-			sp->v0 = 0xc;
-			sp->w = 0xc;
-			sp->h = 0xd;
-			sp->clut = GetClut(0x100, 0x1ec);
+			setRGB0(sp, 0x80, 0x80, 0x80);
+			setUV0(sp, 0x1C + i * 14, 0x0C);
+			setWH(sp, 0x0C, 0x0D);
+			sp->clut = GetClut(256, 0x1EC);
 			sp++;
-		}
-		cu -= 0xe;
-	}
+		} while (--j);
+	} while (i);
 	St.File_pos_x = 0x19;
-	St.File_pos_y = 0x1e;
+	St.File_pos_y = 0x1E;
 }
 
 /* DS 0x800761b8 (St_disp_file) */
+/* STRICT */
 VOID St_disp_file(VOID)
 {
 	register SPRT *sp;
-	register ULONG *ot;
-	register UCHAR br;
-	register ULONG page_max;
+	register ULONG *pOt;
 	register STATUS *pSt;
+	register ULONG page_max;
+	register ULONG file_no;
 
-	ot = &G.Ot0[G.Cbuf_id][5];
-	page_max = *(USHORT *)&File_data[G.SaveData.File_tag_bk[(signed char)St.F_sel_book * 8 + (signed char)St.F_sel_file] * 2];
+	sp = (SPRT *)0x8019c100;	/* St_pool_c100 (DS 0x8019c100) */
+	pOt = &G.Ot0[G.Cbuf_id][5];
 	pSt = &St;
-	sp = St_pool_c100;
-	if (G.Cbuf_id != 0) {
-		sp = &St_pool_c100[1];
+
+	file_no = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
+	page_max = File_data[file_no].Page_max;
+
+	if (G.Cbuf_id) {
+		sp++;
 	}
-	sp->x0 = pSt->File_pos_x;
-	sp->y0 = pSt->File_pos_y;
-	AddPrim(ot, sp);
-	AddPrim(ot, (ULONG *)&pSt->Dmode[0x16][G.Cbuf_id]);
+
+	setXY0(sp, St.File_pos_x, St.File_pos_y);
+	AddPrim(pOt, sp);
 	sp += 2;
-	sp->x0 = 100;
-	sp->y0 = 0x3c;
-	AddPrim(ot, sp);
-	AddPrim(ot, &pSt->Dmode[0x12][G.Cbuf_id]);
+	AddPrim(pOt, (ULONG *)&St.Dmode[22][G.Cbuf_id]);
+
+	setXY0(sp, 0x64, 0x3C);
+	AddPrim(pOt, sp);
+
+	AddPrim(pOt, (ULONG *)&St.Dmode[18][G.Cbuf_id]);
 	sp += 2;
-	if (pSt->F_page_no == page_max) {
-		sp->w = 0x2a;
-		sp->h = 0xe;
-		sp->u0 = 0x38;
-		sp->v0 = 0xc;
-		sp->x0 = 0x118;
-		sp->y0 = 0x6e;
-		sp->clut = GetClut(0x100, 0x1ea);
-		br = 0x30;
-		if (pSt->Sub_rtn1 == 0x0e) {
-			br = 0x80;
+	if (St.F_page_no == page_max) {
+		setWH(sp, 0x2A, 0x0E);
+		setUV0(sp, 0x38, 0x0C);
+		setXY0(sp, 0x118, 0x6E);
+		sp->clut = GetClut(256, 0x1EA);
+		if (St.Sub_rtn1 == 14) {
+			setRGB0(sp, 0x80, 0x80, 0x80);
+		} else {
+			setRGB0(sp, 0x30, 0x30, 0x30);
 		}
 	} else {
-		sp->w = 0xc;
-		sp->h = 0xd;
-		sp->u0 = 0x2a;
-		sp->v0 = 0xc;
-		sp->y0 = 0x6e;
-		sp->x0 = pSt->blink_sw0 * 3 + 0x11a;
-		sp->clut = GetClut(0x100, 0x1ec);
-		br = 0x80;
-		if (pSt->Sub_rtn1 != 0x0d && pSt->blink_sw0 == 0) {
-			br = 0x40;
+		setWH(sp, 0x0C, 0x0D);
+		setUV0(sp, 0x2A, 0x0C);
+		setXY0(sp, 0x11A + St.blink_sw0 * 3, 0x6E);
+		sp->clut = GetClut(256, 0x1EC);
+		if (St.Sub_rtn1 == 13 || St.blink_sw0) {
+			setRGB0(sp, 0x80, 0x80, 0x80);
+		} else {
+			setRGB0(sp, 0x40, 0x40, 0x40);
 		}
 	}
-	sp->r0 = br;
-	sp->g0 = br;
-	sp->b0 = br;
-	if (pSt->Sub_rtn1 == 0x0d || pSt->Sub_rtn1 == 0x0e) {
-		AddPrim(ot, sp);
+	if (pSt->Sub_rtn1 == 13 || pSt->Sub_rtn1 == 14) {
+		AddPrim(pOt, sp);
 	}
 	sp += 2;
-	if (pSt->Sub_rtn1 == 0x0d || pSt->blink_sw0 != 0) {
-		br = 0x80;
+	if (pSt->Sub_rtn1 == 13 || pSt->blink_sw0) {
+		setRGB0(sp, 0x80, 0x80, 0x80);
 	} else {
-		br = 0x40;
+		setRGB0(sp, 0x40, 0x40, 0x40);
 	}
-	sp->r0 = br;
-	sp->g0 = br;
-	sp->b0 = br;
-	sp->y0 = 0x6e;
-	sp->x0 = pSt->blink_sw0 * -3 + 0xc;
-	if (pSt->Sub_rtn1 == 0x0d && pSt->F_page_no != 0) {
-		AddPrim(ot, sp);
+	setXY0(sp, 0x0C - pSt->blink_sw0 * 3, 0x6E);
+	if (pSt->Sub_rtn1 == 13 && pSt->F_page_no) {
+		AddPrim(pOt, sp);
 	}
-	AddPrim(ot, (ULONG *)&pSt->Dmode[0x17][G.Cbuf_id]);
+	AddPrim(pOt, (ULONG *)&St.Dmode[23][G.Cbuf_id]);
 }
 
 /* DS 0x80076498 (ST_Om_trans) */
+/* STRICT */
 VOID ST_Om_trans(VOID)
 {
 	register ULONG no_00;
 	register ULONG no;
-	register LONG i_tag;
-	register LONG i_mdl;
-	register LONG i_pos;
-	register LONG i_row;
 
 	no_00 = 3;
 	SetGeomOffset(0x72, St.Frame_pos_y + 0x46);
-	i_tag = 0x10;
 	Set_view(v_p, v_r);
 	v_p[1] = 0x226 - St.Goffset_add;
-	i_mdl = 0xd98;
-	i_pos = 0x1e;
 	do {
 		no_00--;
-		model_disp((MODEL_WORK *)(CD.Work_buf + i_mdl + 0x488), 0, no_00);
+		model_disp((MODEL_WORK *)(Cd.Work_buf + no_00 * 0x488 + 0x910), 0, no_00);
 		no = 8;
-		i_row = i_pos - 3;
 		do {
 			no--;
-			if (no_00 == (signed char)St.F_sel_book && no == (signed char)St.F_sel_file) {
-				Texture_Move(&St.Fmodel[i_row + 1], 0x17, 0, 0x1e9);
+			if (no_00 == St.F_sel_book && no == St.F_sel_file) {
+				Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 0x1e9);
 			} else {
-				Texture_Move(&St.Fmodel[i_row + 1], 0x17, 0, 0x1ea);
+				Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 0x1ea);
 			}
-			if (G.SaveData.File_tag_bk[i_tag + no] != 0xff) {
-				model_disp(&St.Fmodel[i_row + 1], 1, no);
+			if (G.SaveData.File_tag_bk[no_00 * 8 + no] != 0xff) {
+				model_disp(&St.Fmodel[no_00 * 10 + no + 1], 1, no);
 			}
-			i_row--;
 		} while (no != 0);
-		i_tag -= 8;
-		i_mdl -= 0x488;
-		i_pos -= 10;
 	} while (no_00 != 0);
 }
 
 /* DS 0x80076640 (model_disp) */
 VOID model_disp(register MODEL_WORK *pOm, register ULONG type, register ULONG no)
 {
-	register LONG px;
 	MATRIX *m2;
 	MATRIX M;
 	MATRIX Mx;
@@ -2458,7 +2468,7 @@ VOID model_disp(register MODEL_WORK *pOm, register ULONG type, register ULONG no
 	} else {
 		rot.vx = 0;
 		rot.vy = 0;
-		rot.vz = St.F_move_x + ((signed char)St.F_sel_book * 0x555 - no * 0x555);
+		rot.vz = St.F_move_x + (St.F_sel_book * 0x555 - no * 0x555);
 		RotMatrix(&rot, &M);
 		sv.vx = 0x1ae;
 		sv.vy = 0;
@@ -2480,22 +2490,19 @@ VOID model_disp(register MODEL_WORK *pOm, register ULONG type, register ULONG no
 			pOm->Pos_y -= 0x26;
 		}
 		if (St.Sub_rtn1 < 9) {
-			px = pOm->Pos_x;
-			if (px >= 0) {
-				px += (St.Goffset_add + 2) * -2;
-				pOm->Pos_x = px;
-				if (px > 0) {
-					goto model_disp_end;
-				}
-				pOm->Pos_x = 0;
+			if (pOm->Pos_x >= 0) {
+				pOm->Pos_x -= (St.Goffset_add + 2) * 2;
+				if (pOm->Pos_x <= 0)
+					pOm->Pos_x = 0;
 			}
-			px = pOm->Pos_x + (St.Goffset_add + 2) * 2;
-			pOm->Pos_x = px;
-			if (px < 0) {
-				goto model_disp_end;
+			if (pOm->Pos_x <= 0) {
+				pOm->Pos_x += (St.Goffset_add + 2) * 2;
+				if (pOm->Pos_x >= 0)
+					pOm->Pos_x = 0;
 			}
+		} else {
+			pOm->Pos_x = 0;
 		}
-		pOm->Pos_x = 0;
 	}
 model_disp_end:
 	RotMatrix((SVECTOR *)&pOm->Cdir_x, (MATRIX *)pOm->M);

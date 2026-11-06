@@ -145,5 +145,5 @@ extern SHORT Spl_init_kage_hi_rom[];
 
 
 /* Globals defined in SPL.C */
-	extern DR_MOVE EM40_Prim;							// 0x800c3bb8
+	/* EM40_Prim (DS 0x800c3bb8) is an SPL.C file static */
 #endif /* SPL_H_H */

@@ -227,7 +227,7 @@ struct tagMWORK {
 	UCHAR Ident_sel;		/* 0x11d4 0 = BASLUS-00421, nonzero = BASLUS-00748 */
 	UCHAR Unk_11d5;			/* 0x11d5 written in states 3 and 7, cleared on exit; never read */
 	UCHAR Mark_pulse;		/* 0x11d6 pulse phase 0..15 of the slot marker */
-	UCHAR Mark_step;		/* 0x11d7 pulse step, +1 or -1 (signed char in use) */
+	signed char Mark_step;		/* 0x11d7 pulse step, +1 or -1 (signed char in use) */
 	UCHAR Win_show_flg;		/* 0x11d8 selects the state 0x18 window (1) or bypasses it (0) */
 	UCHAR Unk_11d9;			/* 0x11d9 never accessed; alignment byte before Win_kido */
 	SHORT Win_kido;			/* 0x11da fade level of the window rects */
@@ -247,30 +247,11 @@ extern MWORK *pMwork;               /* 801c431c: current card work block   */
 extern UCHAR Mess_text[1092];           /* 801c3e1c: message string pool       */
 extern USHORT Mess_offs[76];          /* 801c4260: per-message pool offsets  */
 extern UCHAR Mess_ctrl[6];          /* 801c4584: string control codes, [0] = end */
-extern UCHAR Card_font[4];           /* 801bfad8: font argument to Print14  */
-extern UCHAR Mc_search_pat[4];       /* 801bfa1c: Card_search name pattern string */
-extern UCHAR Mc_name_tmpl[15];      /* 801bfa40: save-slot file-name template, copied by Card_access */
 extern UCHAR Mc_wait_tbl[34];        /* 801c42f8: per-step wait counts (halved) for the slot animation; byte table, 1-byte stride (retail lbu) */
 extern UCHAR Mc_slot_ofs[16];         /* 801c458c: slot index -> digit offset table */
-extern UCHAR Mc_prev_slot;          /* 801c45a0: last slot index (pMwork+3) */
-extern UCHAR Mc_fname_tmpl[6];      /* 801bfd0c: memory-card file name head "bu00"+2 */
+extern MWORK Mcard;                 /* 801c45a8: memory card work block      */
+extern const UCHAR Mc_fname_tmpl[6];      /* 801bfd0c: memory-card file name head "bu00"+2 */
 extern UCHAR Mc_area_name[21][29];    /* 801c4320: save area names, 29-byte rows */
-extern UCHAR Mc_icon_801bfb40[40];    /* card icon header templates (40 bytes each) */
-extern UCHAR Mc_icon_801bfb68[40];
-extern UCHAR Mc_icon_801bfb90[40];
-extern UCHAR Mc_icon_801bfbb8[40];
-extern UCHAR Mc_icon_801bfbe0[40];
-extern UCHAR Mc_icon_801bfc08[40];
-extern UCHAR Mc_icon_801bfc30[40];
-extern UCHAR Mc_icon_801bfc58[40];
-extern UCHAR Mc_icon_801bfc80[40];
-extern UCHAR Mc_icon_801bfca8[40];
-extern UCHAR Mc_icon_801bfcd0[40];
-extern UCHAR Mc_icon_801bfcf8[4];    /* 2-byte icon fragments */
-extern UCHAR Mc_icon_801bfcfc[4];
-extern UCHAR Mc_icon_801bfd00[4];
-extern UCHAR Mc_icon_801bfd04[4];
-extern UCHAR Mc_icon_801bfd08[4];
 
 /* Message index n -> pointer into Mess_text */
 #define MESS_STR(n)        (&Mess_text[Mess_offs[n]])
@@ -289,7 +270,7 @@ void          Card_mess_disp(int Rno, int Mode, UINT Cursor, int Err_code);
 void          Cursor_disp(ULONG X, ULONG Y);
 void          Search_f_num(UCHAR *F_num);
 int Check_card(UCHAR *F_num);
-void          Card_blink_head(void);
+void          Card_blink_head();    /* DS passes Mode in a0; the callee ignores it */
 BOOL          Card_poll(int Port);
 UINT Wslot_check(void);
 void Card_mess_make(void *Mess, ULONG Save_data, char Cursor);

@@ -1,6 +1,7 @@
 /*
  * MONITOR.C - Task (thread) scheduler
- * Resident Evil 2 Dual Shock Ver. (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MONITOR.C
  */
 
 #include "TYPES.H"
@@ -14,7 +15,7 @@
 #include "FILECODE.H"
 
 /* DS 0x80010ad0 / 0x80010ad8 - Cd_read debug message strings */
-static char     ExecuteStr[8] = "execute";
+static const char ExecuteStr[8] = "execute";
 
 /* Overlay entry functions named in Ld_task_tbl (each is defined in its overlay .C file). */
 extern VOID     Title(VOID);                        /* DS 0x80191808 (Title), TITLE.BIN */
@@ -54,7 +55,8 @@ extern ULONG    *pOpening_adr;
 extern ULONG    *pResult_adr;
 /* DS 0x80010810 (pStage_adr) */
 extern ULONG    *pStage_adr;
-static char     ChainStr[8]   = "chain";
+/* DS 0x80010ad8 (ChainStr) */
+static const char ChainStr[8]   = "chain";
 
 /* DS 0x800a20b8 - overlay task table, 15 x 12 bytes (ends at Movie_tbl, DS 0x800a216c).
  * Fields: File_no (FILECODE.H index), Func (overlay entry), Ld_adr (load-address cell).
@@ -98,17 +100,17 @@ static ULONG    *pPc;
 /* DS 0x80031cc0 (Init_scheduler) */
 void Init_scheduler(void)
 {
-	LONG        i;
-	ULONG       *pToT;                      /* kernel Table of Tables at 0x100 */
-	TASK        *pT;
+	register LONG   i;
+	register ULONG *pToT;                   /* kernel Table of Tables at 0x100 */
 
 	pToT = (ULONG *)KERNEL_TOT_ADDR;
-	for (i = 0, pT = Monitor.Task; i < 3; i++, pT++)
+	for (i = 0; i < 3; i++)
 	{
-		pT->Tcb_status = 0;
-		pT->pTcb       = (struct TCB *)(pToT[KERNEL_TCB_BASE_IDX] + TCB_SIZE * (i + 1));  /* TCB array base = word at 0x110 */
-		pT->pTcb->reg[TCB_SR_REG_IDX] = TCB_SR_INIT;  /* SR: IEc|IM2 */
-		pT->Tcb_exec.gp = GetGp();
+		Monitor.Task[i].Tcb_status = 0;
+		/* TCB array base = head word of table entry 2 (0x110); retail indexes the array by i + 1 */
+		Monitor.Task[i].pTcb = &((struct TCB *)pToT[KERNEL_TCB_BASE_IDX])[i + 1];
+		Monitor.Task[i].pTcb->reg[TCB_SR_REG_IDX] = TCB_SR_INIT;  /* SR: IEc|IM2 */
+		Monitor.Task[i].Tcb_exec.gp = GetGp();
 	}
 
 	Monitor.Task[0].Tcb_init_sp = TASK0_STACK_TOP;
@@ -122,6 +124,8 @@ void Init_scheduler(void)
 /* Runs once per frame over the three task slots. Tcb_status codes: 2 = start a new thread (OpenTh),
  * 1 = sleeping (count Tcb_sleep_ctr down and resume at zero), 4 = resume. Any resumed slot is set to
  * 0x7f (running) and handed to the kernel with ChangeTh. */
+/* DS 0x80031d8c (Scheduler) */
+/* STRICT */
 void Scheduler(void)
 {
 	TASK    *pCt;
@@ -157,6 +161,8 @@ void Scheduler(void)
 /* ------------------------------------------------------------------ */
 /* Load the overlay for Task_no from the CD into its load cell (the Cd_read call waits for the transfer),
  * then start its entry function as a new task on Level. Returns the number of bytes read. */
+/* DS 0x80031e80 (Task_lexecute) */
+/* STRICT */
 ULONG Task_lexecute(ULONG Level, ULONG Task_no)
 {
 	ULONG   Size;
@@ -171,6 +177,8 @@ ULONG Task_lexecute(ULONG Level, ULONG Task_no)
 /* ------------------------------------------------------------------ */
 /* Same overlay load as Task_lexecute, but the calling task is replaced (Task_chain) instead of a new one
  * being started on another level. */
+/* DS 0x80031f00 (Task_lchain) */
+/* STRICT */
 void Task_lchain(ULONG Task_no)
 {
 	Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, 0, (UCHAR *)ChainStr);
@@ -180,6 +188,8 @@ void Task_lchain(ULONG Task_no)
 /* ------------------------------------------------------------------ */
 /* Task_execute  (DS 0x80031f6c)                                        */
 /* ------------------------------------------------------------------ */
+/* DS 0x80031f6c (Task_execute) */
+/* STRICT */
 void Task_execute(ULONG Level, void *pFuncall)
 {
 	Monitor.Task[Level].pTcb_pc    = (LONG (*)(void))pFuncall;
@@ -191,6 +201,8 @@ void Task_execute(ULONG Level, void *pFuncall)
 /* ------------------------------------------------------------------ */
 /* Put the current task to sleep for Sleep_counter scheduler passes. The caller's return address is saved
  * so the task resumes after this call, and control returns to the main thread (ChangeTh 0xff000000). */
+/* DS 0x80031f94 (Task_sleep) */
+/* STRICT */
 void Task_sleep(ULONG Sleep_counter)
 {
 	TASK    *pCt;
@@ -211,6 +223,8 @@ void Task_sleep(ULONG Sleep_counter)
 /* ------------------------------------------------------------------ */
 /* Task_exit  (DS 0x80031fe4)                                           */
 /* ------------------------------------------------------------------ */
+/* DS 0x80031fe4 (Task_exit) */
+/* STRICT */
 void Task_exit(void)
 {
 	TASK    *pCt;
@@ -226,6 +240,8 @@ void Task_exit(void)
 /* ------------------------------------------------------------------ */
 /* Task_kill  (DS 0x80032030)                                           */
 /* ------------------------------------------------------------------ */
+/* DS 0x80032030 (Task_kill) */
+/* STRICT */
 void Task_kill(ULONG Level)
 {
 	TASK    *pT;
@@ -243,6 +259,8 @@ void Task_kill(ULONG Level)
 /* ------------------------------------------------------------------ */
 /* Task_chain  (DS 0x8003208c)                                          */
 /* ------------------------------------------------------------------ */
+/* DS 0x8003208c (Task_chain) */
+/* STRICT */
 void Task_chain(void *pFuncall)
 {
 	TASK    *pCt;
@@ -260,6 +278,8 @@ void Task_chain(void *pFuncall)
 /* Task_suspend  (DS 0x800320e0)                                        */
 /* ------------------------------------------------------------------ */
 /* Set the 0x40 suspend bit on a task's status; Task_signal clears it again. */
+/* DS 0x800320e0 (Task_suspend) */
+/* STRICT */
 void Task_suspend(ULONG Level)
 {
 	Monitor.Task[Level].Tcb_status |= 0x40;
@@ -268,6 +288,8 @@ void Task_suspend(ULONG Level)
 /* ------------------------------------------------------------------ */
 /* Task_signal  (DS 0x8003210c)                                         */
 /* ------------------------------------------------------------------ */
+/* DS 0x8003210c (Task_signal) */
+/* STRICT */
 void Task_signal(ULONG Level)
 {
 	Monitor.Task[Level].Tcb_status &= ~0x40;
@@ -276,6 +298,8 @@ void Task_signal(ULONG Level)
 /* ------------------------------------------------------------------ */
 /* Task_status  (DS 0x80032138)                                         */
 /* ------------------------------------------------------------------ */
+/* DS 0x80032138 (Task_status) */
+/* STRICT */
 ULONG Task_status(ULONG Level)
 {
 	return Monitor.Task[Level].Tcb_status;

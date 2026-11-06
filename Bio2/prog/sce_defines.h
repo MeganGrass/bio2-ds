@@ -1,3 +1,8 @@
+/*
+ * sce_defines.h - Event script (SCE/SCD) constants
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\sce_defines.h
+ */
 
 /*
 *	Sce ID

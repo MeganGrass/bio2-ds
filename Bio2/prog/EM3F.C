@@ -1,3 +1,13 @@
+/*
+ * EM3F.C - Enemy 3F overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM3F.C
+ *
+ * DS lines: "DS EM3F00.BIN +OFFSET VA00, EM3F01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM3F00.BIN loaded at 0x8010D000 and EM3F01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em3f.c - reconstruction of D:\Bio2\prog\EM3F.C (enemy 3F).
  * Linked into two overlays from the same source: 0x20 (at 0x80100004) and
  * 0x3E (at 0x8010d004); only the enemy-number-specific entry name differs
@@ -23,6 +33,7 @@ static void (*Em3f_routine_0[4])() = {	/* retail: 4th entry func_801002C8 (data 
 	&func_801002C8
 };
 
+/* DS EM3F00.BIN +0x4 0x8010d004 (Em23f), EM3F01.BIN 0x80100004 (Em13f) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 	if (!(G.Stop_flg & 0x20000000)) {
@@ -34,6 +45,8 @@ void EM_MAIN(ENEMY_WORK *pEm)
 	}
 }	}
 
+/* DS EM3F00.BIN +0x78 0x8010d078, EM3F01.BIN 0x80100078 (Em3f_init) */
+/* STRICT */
 static void Em3f_init(ENEMY_WORK *pEm)
 {
 
@@ -56,6 +69,8 @@ pEm->Type |= 0x4000;
 
 }
 
+/* DS EM3F00.BIN +0x100 0x8010d100, EM3F01.BIN 0x80100100 (Em3f_main) */
+/* STRICT */
 static void Em3f_main(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;
@@ -99,6 +114,8 @@ case 1:
 }
 }
 
+/* DS EM3F00.BIN +0x2c0 0x8010d2c0, EM3F01.BIN 0x801002c0 (Em3f_wait) */
+/* STRICT */
 static void Em3f_wait(ENEMY_WORK *pEm)
 {
 
@@ -106,6 +123,8 @@ static void Em3f_wait(ENEMY_WORK *pEm)
 
 /* retail-only (0x801002C8 in slot 1, 0x8010D2C8 in slot 0), name unknown: routine 3, entered from
  * EM_MAIN when Sce_free0 is 1; sets the parts' final heights and plays motion 0x3B00 */
+/* DS EM3F00.BIN +0x2c8 0x8010d2c8, EM3F01.BIN 0x801002c8 (func_801002C8) */
+/* STRICT */
 static void func_801002C8(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pP_ptr;

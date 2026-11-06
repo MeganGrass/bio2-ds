@@ -1,4 +1,10 @@
-/* EM27.H - types used only by the EM27 overlay (retail layout). */
+/*
+ * EM27.H - Types used only by the EM27 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM27.H
+ *
+ * 
+ */
 #ifndef EM27_H
 #define EM27_H
 

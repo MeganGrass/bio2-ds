@@ -1,4 +1,10 @@
-/* EM30.H - types used only by the EM30 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM30.H - Types used only by the EM30 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM30.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM30_H
 #define EM30_H
 

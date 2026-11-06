@@ -25,7 +25,7 @@
 
 /* The file-select header uses St_pool_c100 (BUFFERS.C), the same retail buffer that St_init_disp_file fills */
 
-UCHAR St_anim_cnt;		/* animation counter, DS 0x800CBC28 */
+UCHAR timer;		/* animation counter, DS 0x800CBC28 */
 
 /* DS 0x800d783e (yy) */
 SHORT yy;
@@ -33,6 +33,7 @@ SHORT yy;
 /* DS stack frame: 0x20 bytes; s0..s1 saved at sp+0x10..0x14, ra saved at sp+0x18. No local variable slots are
  * used. */
 /* DS 0x80071ba0 (St_init02) */
+/* STRICT */
 VOID St_init02(VOID)
 {
 	register STATUS *pSt;
@@ -44,11 +45,11 @@ VOID St_init02(VOID)
 	if (i < 0x68) {
 		pSt->Main_rtn = 1;
 		pSt->Sub_rtn0 = 2;
-		CD.Fno = ITPS_ITP;
-		CD.Fsize = 0x3000;
+		Cd.Fno = ITPS_ITP;
+		Cd.Fsize = 0x3000;
 		pSt->File_flg = 0;
-		CD.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + i * 6;
-		CD.Fsum = Itp_check_sum[i];
+		Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + i * 6;
+		Cd.Fsum = Itp_check_sum[i];
 		Cd_read(ITPS_ITP, (ULONG *)St_load_buf, 2, (UCHAR *)"ITP");
 		/* Ctpage (low byte) and Cclut (high byte) are one halfword store (DS: one sh at G.Ctpage) */
 		*(USHORT *)&G.Ctpage = 0x0817;
@@ -105,6 +106,7 @@ VOID St_init02(VOID)
  * the file page shows the document text. */
 /* DS stack frame: 0x18 bytes; ra saved at sp+0x10. No local variable slots are used. */
 /* DS 0x80071e14 (St_main02) */
+/* STRICT */
 VOID St_main02(VOID)
 {
 	static CODE_PTR St_getitem_proc_tbl[5] = {St_fade_out_set, St_fade_out_wait, St_get_check, St_get_item, St_get_file};
@@ -130,53 +132,55 @@ VOID St_main02(VOID)
  * Search_item(1) and the free-space check pick the message, and the item page (Sub_rtn0 = 3) is entered. */
 /* DS stack frame: 0x18 bytes; ra saved at sp+0x10. No local variable slots are used. */
 /* DS 0x80071eb4 (St_get_check) */
+/* STRICT */
 VOID St_get_check(VOID)
 {
 	register LONG num;
 	register SCE_AOT *pAot;
 	register SCE_AOT *pTop;
-	register ULONG i;
+	register UCHAR i;
+	register ULONG slot;
 
 	num = Search_item(1);
+	slot = 0;
 	pTop = G.pAot_data;
 
-	/* data part at DS +0xc (SCE_AOT is 0xe bytes, so +1 would be wrong) */
+	/* data part at DS +0xc (SCE_AOT is 0xc bytes, so +1 would be wrong) */
 	if ((pTop->Type & 0x80) != 0) {
 		pAot = (SCE_AOT *)&((SCE_AOT *)&pTop->Data)->W;
 	} else {
 		pAot = (SCE_AOT *)&pTop->Data;
 	}
 
-	i = (UINT)G.Get_item_id;
+	i = G.Get_item_id;
 	if (i == 0x52) {
 		St.Sub_rtn0 = 3;
 		St.Sub_rtn1 = 0x13;
 		St.Sub_rtn2 = 0;
 		return;
 	} else {
-		ULONG slot = 0;
-		if (i - 0x14 < 0xc) {
-			LONG idx = 0;
+		if ((ULONG)((SHORT)i - 0x14) < 0xc) {
 			do {
-				if ((i == (ULONG)(&G.SaveData.Item_work[0].Id)[idx]) && ((INT)(&G.SaveData.Item_work[0].Num)[idx] <= (INT)((UINT)Item_data_tbl[i].Item_max - (UINT)*(USHORT *)&pAot->nFloor))) {
-					St.Same_id_work_no = (UCHAR)slot;
-					St.Sub_rtn2 = 1;
-					goto get;
+				if ((i == G.SaveData.Item_work[slot].Id) && ((INT)G.SaveData.Item_work[slot].Num <= (INT)((UINT)Item_data_tbl[i].Item_max - (UINT)*(USHORT *)&pAot->nFloor))) {
+					goto found;
 				}
 				slot++;
-				idx += 4;
 			} while (slot < G.SaveData.Max_item_num);
 		}
-		if (num < 1) {
-			Mess_set(0xaf0010, 0xe400, 1, 0);
-		} else {
+		if (num > 0) {
 			if (num != 1 || Check_item_space((UINT)G.Get_item_id) == 0) {
-get:
-				Mess_set(0xaf0010, 0xe400, 0, 0);
-				St.Sub_rtn1 = 1;
-				goto done;
+				goto get;
 			}
 			Mess_set(0xaf0010, 0xe400, 4, 0);
+			goto done;
+found:
+			St.Same_id_work_no = (UCHAR)slot;
+			St.Sub_rtn2 = 1;
+get:
+			Mess_set(0xaf0010, 0xe400, 0, 0);
+			St.Sub_rtn1 = 1;
+		} else {
+			Mess_set(0xaf0010, 0xe400, 1, 0);
 		}
 	}
 done:
@@ -186,6 +190,7 @@ done:
 /* DS stack frame: 0x20 bytes; s0..s1 saved at sp+0x10..0x14, ra saved at sp+0x18. No local variable slots are
  * used. */
 /* DS 0x80072050 (St_get_item) */
+/* STRICT */
 VOID St_get_item(VOID)
 {
 	/* DS 0x800A9CB0: 11 x {x, y, add_y, sub_rtn3} item move steps */
@@ -196,7 +201,7 @@ VOID St_get_item(VOID)
 	register STATUS *pSt;
 	register ULONG w_no;
 	register SCE_AOT *pAot;
-	register SCE_AOT *pItem;
+	register USHORT *pData;
 	register ULONG D0;
 	register ULONG Om_no;
 
@@ -216,15 +221,14 @@ VOID St_get_item(VOID)
 				} else {
 					w_no = Search_item(0);
 				}
-				D0 = w_no;			/* move_tbl row: the work slot, or row 10 for 'R' */
 				if (G.Get_item_id == 82) {
 					Snd_se_stad(0x4060000, (VECTOR *)0x0);
-					D0 = 10;
+					w_no = 10;
 				}
-				f_x = (SHORT)(signed char)move_tbl[D0][0];
-				f_y = (SHORT)(signed char)move_tbl[D0][1];
-				add_y = (LONG)(signed char)move_tbl[D0][2];
-				pSt->Sub_rtn3 = move_tbl[D0][3];
+				f_x = (SHORT)(signed char)move_tbl[w_no][0];
+				f_y = (SHORT)(signed char)move_tbl[w_no][1];
+				add_y = (LONG)(signed char)move_tbl[w_no][2];
+				pSt->Sub_rtn3 = move_tbl[w_no][3];
 				pSt->Sub_rtn1 = 2;
 			} else {
 				pSt->Sub_rtn1 = 4;
@@ -245,8 +249,8 @@ VOID St_get_item(VOID)
 			}
 			pSt->Sub_rtn3--;
 		}
-		St_anim_cnt++;
-		if (St_anim_cnt != 0x12) {
+		timer++;
+		if (timer != 0x12) {
 			return;
 		}
 		/* fall through */
@@ -267,39 +271,40 @@ VOID St_get_item(VOID)
 		pSt->Sub_rtn1++;
 		break;
 	case 3:
-		pItem = G.pAot_data;
-		pItem->Id = 0;
-		if ((pItem->Type & 0x80) != 0) {
-			pAot = (SCE_AOT *)&((SCE_AOT *)&pItem->Data)->W;
+		pAot = G.pAot_data;
+		pAot->Id = 0;
+		if ((pAot->Type & 0x80) != 0) {
+			pData = (USHORT *)&pAot->Data + 4;
 		} else {
-			pAot = (SCE_AOT *)&pItem->Data;
+			pData = (USHORT *)&pAot->Data;
 		}
 		if (pSt->Sub_rtn2 != 0) {
 			G.SaveData.Item_work[pSt->Same_id_work_no].Num =
-				G.SaveData.Item_work[pSt->Same_id_work_no].Num + (CHAR)*(USHORT *)&pAot->nFloor;
+				G.SaveData.Item_work[pSt->Same_id_work_no].Num + (CHAR)pData[1];
 		} else {
 			if (G.Get_item_id == 0x52) {
 				Set_iwork(10, 0x52, 1, 0);
 			} else {
-				Set_item((UINT)G.Get_item_id, (UINT)*(USHORT *)&pAot->nFloor, (ULONG *)St_item_tbl);
+				Set_item((UINT)G.Get_item_id, (UINT)pData[1], (ULONG *)St_item_tbl);
 			}
 		}
-		G.SaveData.Get_id = *(SHORT *)pAot;
+		G.SaveData.Get_id = pData[0];
 		if (G.SaveData.Stage_no >= 4) {
-			Flg_on(G.SaveData.Item_flg2, (UINT)(USHORT)pAot->X);
+			Flg_on(G.SaveData.Item_flg2, (UINT)pData[2]);
 		} else {
-			Flg_on(G.SaveData.Item_flg, (UINT)(USHORT)pAot->X);
+			Flg_on(G.SaveData.Item_flg, (UINT)pData[2]);
 		}
-		Om_no = (UINT)(UCHAR)pAot->Z;
+		Om_no = (UINT)(UCHAR)pData[3];
 		if (Om_no != 0xff) {
 			G.Ob_model[Om_no].Be_flg = 0;
 		}
 		{
-			UCHAR extra = *(UCHAR *)((int)&pAot->Z + 1);
-			if ((extra & 0x80) != 0) {
-				D0 = (extra & 0x60) >> 5;
+			D0 = ((UCHAR *)pData)[7];
+			if ((D0 & 0x80) != 0) {
+				D0 = (D0 & 0x60) >> 5;
 				if (D0 == 0) D0 = 1;
-				Esp_kill(5, (D0 << 3) | 7, (MATRIX *)G.Ob_model[Om_no].M);
+				/* DS passes the unmasked (D0 << 3) | 7 as the type argument: unprototyped call form */
+				((UCHAR (*)())Esp_kill)(5, (D0 << 3) | 7, (MATRIX *)G.Ob_model[Om_no].M);
 			}
 		}
 		Mess_set(0xaf0010, 0xe400, 6, 0);
@@ -335,80 +340,68 @@ case_18:
 /* DS 0x800724b4 (St_disp_file2) */
 VOID St_disp_file2(VOID)
 {
+	register SPRT *sp;
 	register ULONG *pOt;
 	register STATUS *pSt;
+	register ULONG page_max;
 
-	UCHAR bri;
-	SPRT *p;
-
+	sp = (SPRT *)0x8019C100;	/* St_pool_c100 (DS 0x8019c100): file-select header sprites */
+	pOt = &G.Ot0[G.Cbuf_id][5];
 	pSt = &St;
-	pOt = G.Ot0[G.Cbuf_id] + 5;
 
-	p = St_pool_c100;
-	if (G.Cbuf_id != 0) {
-		p = &St_pool_c100[1];
+	/* Page_max of the selected file */
+	page_max = File_data[G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file]].Page_max;
+
+	if (G.Cbuf_id) {
+		sp++;
 	}
 
-	p[0].x0 = pSt->File_pos_x;
-	p[0].y0 = pSt->File_pos_y;
-	AddPrim(pOt, p);
+	setXY0(sp, St.File_pos_x, St.File_pos_y);
+	AddPrim(pOt, sp);
+	sp += 2;
 	AddPrim(pOt, &St.Dmode[0x16][G.Cbuf_id]);
 
-	p[2].x0 = 100;
-	p[2].y0 = 0x3c;
-	AddPrim(pOt, &p[2]);
-	AddPrim(pOt, &pSt->Dmode[0x12][G.Cbuf_id]);
+	setXY0(sp, 100, 0x3C);
+	AddPrim(pOt, sp);
+	sp += 2;
+	AddPrim(pOt, &St.Dmode[0x12][G.Cbuf_id]);
 
-	{
-		FILE_DATA fd;
-
-		fd = File_data[(UINT)G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + (int)pSt->F_sel_file] * 2];
-		if (pSt->F_page_no == fd.Page_max && fd.Back_h == 0) {
-			((SPRT *)p)[4].w = 0x2a;
-			((SPRT *)p)[4].h = 0xe;
-			((SPRT *)p)[4].u0 = 0x38;
-			((SPRT *)p)[4].v0 = 0xc;
-			((SPRT *)p)[4].x0 = 0x118;
-			((SPRT *)p)[4].y0 = 0x6e;
-			((SPRT *)p)[4].clut = GetClut(0x100, 0x1ea);
-			bri = 0x30;
-			if (pSt->Sub_rtn1 != 1) {
-				((SPRT *)p)[4].r0 = 0x30;
-				goto disp_bri;
-			}
+	if (St.F_page_no == page_max) {
+		setWH(sp, 0x2A, 0x0E);
+		setUV0(sp, 0x38, 0x0C);
+		setXY0(sp, 0x118, 0x6E);
+		sp->clut = GetClut(0x100, 0x1EA);
+		if (St.Sub_rtn1 == 1) {
+			setRGB0(sp, 0x80, 0x80, 0x80);
 		} else {
-			((SPRT *)p)[4].w = 0xc;
-			((SPRT *)p)[4].h = 0xd;
-			((SPRT *)p)[4].u0 = 0x2a;
-			((SPRT *)p)[4].v0 = 0xc;
-			((SPRT *)p)[4].x0 = (USHORT)pSt->blink_sw0 * 3 + 0x11a;
-			((SPRT *)p)[4].y0 = 0x6e;
-			((SPRT *)p)[4].clut = GetClut(0x100, 0x1ec);
+			setRGB0(sp, 0x30, 0x30, 0x30);
 		}
-		bri = 0x80;
-		((SPRT *)p)[4].r0 = 0x80;
-disp_bri:
-		((SPRT *)p)[4].g0 = bri;
-		((SPRT *)p)[4].b0 = bri;
-		if (pSt->Sub_rtn1 < 2) {
-			AddPrim(pOt, &((SPRT *)p)[4]);
-		}
+	} else {
+		setWH(sp, 0x0C, 0x0D);
+		setUV0(sp, 0x2A, 0x0C);
+		setXY0(sp, 0x11A + St.blink_sw0 * 3, 0x6E);
+		sp->clut = GetClut(0x100, 0x1EC);
+		setRGB0(sp, 0x80, 0x80, 0x80);
 	}
 
-	((SPRT *)p)[6].r0 = 0x80;
-	((SPRT *)p)[6].g0 = 0x80;
-	((SPRT *)p)[6].b0 = 0x80;
-	((SPRT *)p)[6].x0 = (USHORT)pSt->blink_sw0 * (USHORT)-3 + 0xc;
-	((SPRT *)p)[6].y0 = 0x6e;
-	if (pSt->Sub_rtn1 == 0 && pSt->F_page_no != 0) {
-		AddPrim(pOt, &((SPRT *)p)[6]);
+	if (pSt->Sub_rtn1 < 2) {
+		AddPrim(pOt, sp);
 	}
+	sp += 2;
+
+	setRGB0(sp, 0x80, 0x80, 0x80);
+	setXY0(sp, 0x0C - pSt->blink_sw0 * 3, 0x6E);
+	if (!pSt->Sub_rtn1 && pSt->F_page_no) {
+		AddPrim(pOt, sp);
+	}
+
 	AddPrim(pOt, &St.Dmode[0x17][G.Cbuf_id]);
 }
 
 /* DS stack frame: 0x20 bytes; s0..s2 saved at sp+0x10..0x18, ra saved at sp+0x1c. No local variable slots are
  * used. */
 /* DS 0x8007274c (St_get_file) */
+/* STRICT */
 VOID St_get_file(VOID)
 {
 	/* DS 0x800A9CDC: 12-entry scroll step table */
@@ -418,14 +411,15 @@ VOID St_get_file(VOID)
 	register SCE_AOT *pAot;
 	register ULONG Om_no;
 	register ULONG max_page;
-	register SCE_AOT *pItem;
+	register USHORT *pData;
+	UCHAR v;
 
 	pG  = &G;
 	pSt = &St;
 
 	switch (pSt->Sub_rtn1) {
 	case 0:
-		max_page = *(USHORT *)&File_data[ (UINT)G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + (int)pSt->F_sel_file] * 2 ];
+		max_page = File_data[ (UINT)G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + (int)pSt->F_sel_file] ].Page_max;
 		if (pSt->blink_sw0 != 0) {
 			if (pSt->blink_timer0 < 10) {
 				pSt->blink_sw0 = 0;
@@ -477,95 +471,89 @@ check_prev:
 		break;
 	case 2:
 	case 3:
-	{
-		UCHAR step = pSt->Sub_rtn2 + 1;
-		if (pSt->Sub_rtn2 >= 0xb) {
-			if (pSt->Sub_rtn1 != 2) {
-				goto step_end;
+		if (pSt->Sub_rtn2++ >= 0xb) {
+			if (pSt->Sub_rtn1 == 2) {
+				if (Task_status(2) != 0) {
+					pSt->Sub_rtn2 = 0xe;
+					break;
+				}
+				/* DS stores Ctpage (low byte) and Cclut (high byte) as one halfword */
+				*(USHORT *)&G.Ctpage = 0xa17;
+				Mapping_tim((ULONG *)St_load_buf);
+				pSt->File_pos_x = 0x138;
+				pSt->Sub_rtn1 = 3;
+			} else {
+				pSt->Sub_rtn1 = 0;
 			}
-			pSt->Sub_rtn2 = step;
-			if (Task_status(2) != 0) {
-				goto page_busy;
-			}
-			/* DS stores Ctpage (low byte) and Cclut (high byte) as one halfword */
-			*(USHORT *)&pG->Ctpage = 0xa17;
-			Mapping_tim((ULONG *)St_load_buf);
-			pSt->File_pos_x = 0x138;
-			pSt->Sub_rtn1 = 3;
-			goto step_reset;
-		} else {
-			UCHAR v = (pSt->Sub_rtn1 == 2) ? add[step] : add[0xb - (UINT)step];
-			pSt->Sub_rtn2++;
-			pSt->File_pos_x -= v;
+			pSt->Sub_rtn2 = 0;
+			pSt->blink_sw0 = 0;
+			pSt->blink_timer0 = 2;
 			break;
 		}
-	}
+		v = (pSt->Sub_rtn1 == 2) ? add[pSt->Sub_rtn2] : add[0xb - (UINT)pSt->Sub_rtn2];
+		pSt->File_pos_x -= v;
+		break;
 	case 4:
 	case 5:
-	{
-		UCHAR step = pSt->Sub_rtn2 + 1;
-		if (pSt->Sub_rtn2 >= 0xb) {
-			if (pSt->Sub_rtn1 != 4) {
-step_end:
-				pSt->Sub_rtn1 = 0;
-step_reset:
-				pSt->Sub_rtn2 = 0;
-				pSt->blink_sw0 = 0;
-				pSt->blink_timer0 = 2;
-				break;
-			}
-			pSt->Sub_rtn2 = step;
-			if (Task_status(2) == 0) {
+		if (pSt->Sub_rtn2++ >= 0xb) {
+			if (pSt->Sub_rtn1 == 4) {
+				if (Task_status(2) != 0) {
+					pSt->Sub_rtn2 = 0xe;
+					break;
+				}
 				/* DS stores Ctpage (low byte) and Cclut (high byte) as one halfword */
-				*(USHORT *)&pG->Ctpage = 0xa17;
+				*(USHORT *)&G.Ctpage = 0xa17;
 				Mapping_tim((ULONG *)St_load_buf);
 				pSt->File_pos_x = -0x106;
 				pSt->Sub_rtn1 = 5;
-				goto step_reset;
+			} else {
+				pSt->Sub_rtn1 = 0;
 			}
-page_busy:
-			pSt->Sub_rtn2 = 0xe;
+			pSt->Sub_rtn2 = 0;
+			pSt->blink_sw0 = 0;
+			pSt->blink_timer0 = 2;
 			break;
-		} else {
-			UCHAR v = (pSt->Sub_rtn1 == 4) ? add[step] : add[0xb - (UINT)step];
-			pSt->Sub_rtn2++;
-			pSt->File_pos_x += v;
 		}
+		v = (pSt->Sub_rtn1 == 4) ? add[pSt->Sub_rtn2] : add[0xb - (UINT)pSt->Sub_rtn2];
+		pSt->File_pos_x = v + pSt->File_pos_x;
 		break;
-	}
 	case 6:
-		if ((Moji.Mess_flg & 0x80) == 0) {
-			pAot = G.pAot_data;
-			pAot->Id = 0;
-			if ((pAot->Type & 0x80) != 0) {
-				pItem = (SCE_AOT *)&((SCE_AOT *)&pAot->Data)->W;
-			} else {
-				pItem = (SCE_AOT *)&pAot->Data;
-			}
-			pG->SaveData.Get_id = (SHORT)(pItem->Id | (pItem->Type << 8));
-			if (G.SaveData.Stage_no < 4) {
-				Flg_on(G.SaveData.Item_flg, (UINT)pItem->X);
-			} else {
-				Flg_on(G.SaveData.Item_flg2, (UINT)pItem->X);
-			}
-			Om_no = (UINT)(UCHAR)pItem->Z;
-			if (Om_no != 0xff) {
-				pG->Ob_model[Om_no].Be_flg = 0;
-			}
-			{
-				UCHAR extra = *(UCHAR *)((int)&pItem->Z + 1);
-				if ((extra & 0x80) != 0) {
-					Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX *)G.Ob_model[Om_no].M);
-				}
-			}
-			Snd_se_stad(0x4050000, (VECTOR *)0x0);
-			pSt->Sub_rtn0 = 0;
-		}
-		/* fall through */
+		goto get_item;
 	default:
 		return;
 	}
 	St_disp_file2();
+	return;
+
+	/* Item pickup (case 6): DS lays it out after the St_disp_file2 call that ends cases 0..5, no display call. */
+get_item:
+	if ((Moji.Mess_flg & 0x80) == 0) {
+		pAot = G.pAot_data;
+		pAot->Id = 0;
+		if ((pAot->Type & 0x80) != 0) {
+			pData = (USHORT *)&pAot->Data + 4;
+		} else {
+			pData = (USHORT *)&pAot->Data;
+		}
+		pG->SaveData.Get_id = pData[0];
+		if (G.SaveData.Stage_no >= 4) {
+			Flg_on(G.SaveData.Item_flg2, (UINT)pData[2]);
+		} else {
+			Flg_on(G.SaveData.Item_flg, (UINT)pData[2]);
+		}
+		Om_no = (UINT)(UCHAR)pData[3];
+		if (Om_no != 0xff) {
+			pG->Ob_model[Om_no].Be_flg = 0;
+		}
+		{
+			UCHAR extra = ((UCHAR *)pData)[7];
+			if ((extra & 0x80) != 0) {
+				Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX *)G.Ob_model[Om_no].M);
+			}
+		}
+		Snd_se_stad(0x4050000, (VECTOR *)0x0);
+		pSt->Sub_rtn0 = 0;
+	}
 }
 
 /* DS 0x800c4408 (add_y) */

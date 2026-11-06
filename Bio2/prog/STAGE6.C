@@ -34,126 +34,63 @@ static VOID Stage6_init(VOID);
 
 
 
-/* Stage6 message text. Each line is a run of font codes ending at the 0xfe
-   terminator (Stage6_update copies the line and stops at 0xfe). The 0x00 bytes
-   inside a line are word breaks. Sizes are the bytes through the terminator.
-   Stage6_msg_empty is the lone terminator used for the blank lines. */
+/* Message text: each line is a run of font codes ending at the 0xfe terminator (Stage6_update
+   copies the line and stops at 0xfe); the 0x00 bytes inside a line are word breaks. DS stores the
+   lines back to back, each followed by a NUL; Stage6_msg_ptr_tbl points at the start of each line.
+   Entries 3 and 18 of the pointer table are the blank line Stage6_msg_empty. */
+/* DS 0x8011b1e0 (Stage6_msg_text) */
+UCHAR Stage6_msg_text[368] =
+	"\035\000D=V=N@KQO\000RENQO\000D=O\376\000"
+	">AAJ\000@APA\077PA@\000EJOE@A\376\000"
+	"PDA\000PN=JOLKNP\000PN=EJ\001\376\000"
+	".APQNJ\000PK\000PDA\000LKHE\077A\376\000"
+	"LNA\077EJ\077P\030\000BEJ@\376\000"
+	"PDA\000\011\020\000OLA\077E=H\000>KI>O\012\376\000"
+	"HK\077=PA@\000SEPDEJ\000=J@\000QOA\376\000"
+	"PDAI\000PK\000EJ\077EJAN=PA\000=HH\376\000"
+	"PN=\077AO\000KB\000PDA\000RENQO\032\032\376\000"
+	"\035HPDKQCD\000QJGJKSJ\376\000"
+	"PDNA=PO\000=J@\000PANNKNO\376\000"
+	"SEHH\000>A\000AJ\077KQJPANA@\376\000"
+	"PDNKQCDKQP\000UKQN\376\000"
+	"IEOOEKJ\030\000PDA\000B=PA\000KB\000=HH\376\000"
+	"PDA\000DQI=JGEJ@\000@ALAJ@O\376\000"
+	"QLKJ\000UKQN\000EIIA@E=PA\376\000"
+	"=\077PEKJ\001\001\376\000"
+	"#++ \000(1\037'\032\376";
 
-/* DS 0x8011b1e0 (Stage6_msg_01) */
-UCHAR Stage6_msg_01[22] = {
-	0x1d, 0x00, 0x44, 0x3d, 0x56, 0x3d, 0x4e, 0x40, 0x4b, 0x51, 0x4f, 0x00, 0x52, 0x45, 0x4e, 0x51,
-	0x4f, 0x00, 0x44, 0x3d, 0x4f, 0xfe,
-};
-
-/* DS 0x8011b1f7 (Stage6_msg_02) */
-UCHAR Stage6_msg_02[21] = {
-	0x3e, 0x41, 0x41, 0x4a, 0x00, 0x40, 0x41, 0x50, 0x41, 0x3f, 0x50, 0x41, 0x40, 0x00, 0x45, 0x4a,
-	0x4f, 0x45, 0x40, 0x41, 0xfe,
-};
-
-/* DS 0x8011b20d (Stage6_msg_03) */
-UCHAR Stage6_msg_03[21] = {
-	0x50, 0x44, 0x41, 0x00, 0x50, 0x4e, 0x3d, 0x4a, 0x4f, 0x4c, 0x4b, 0x4e, 0x50, 0x00, 0x50, 0x4e,
-	0x3d, 0x45, 0x4a, 0x01, 0xfe,
+/* DS 0x8011b350 (Stage6_msg_ofs_tbl) */
+/* Byte offset of each message line in Stage6_msg_text; no DS code reads it. */
+USHORT Stage6_msg_ofs_tbl[18] = {
+	0, 23, 45, 67, 89, 105, 128, 152, 176,
+	199, 217, 238, 259, 276, 302, 325, 346, 356,
 };
 
 /* DS 0x8011b374 (Stage6_msg_empty) */
-UCHAR Stage6_msg_empty[1] = { 0xfe };
-
-/* DS 0x8011b223 (Stage6_msg_05) */
-UCHAR Stage6_msg_05[21] = {
-	0x2e, 0x41, 0x50, 0x51, 0x4e, 0x4a, 0x00, 0x50, 0x4b, 0x00, 0x50, 0x44, 0x41, 0x00, 0x4c, 0x4b,
-	0x48, 0x45, 0x3f, 0x41, 0xfe,
-};
-
-/* DS 0x8011b239 (Stage6_msg_06) */
-UCHAR Stage6_msg_06[15] = {
-	0x4c, 0x4e, 0x41, 0x3f, 0x45, 0x4a, 0x3f, 0x50, 0x18, 0x00, 0x42, 0x45, 0x4a, 0x40, 0xfe,
-};
-
-/* DS 0x8011b249 (Stage6_msg_07) */
-UCHAR Stage6_msg_07[22] = {
-	0x50, 0x44, 0x41, 0x00, 0x09, 0x10, 0x00, 0x4f, 0x4c, 0x41, 0x3f, 0x45, 0x3d, 0x48, 0x00, 0x3e,
-	0x4b, 0x49, 0x3e, 0x4f, 0x0a, 0xfe,
-};
-
-/* DS 0x8011b260 (Stage6_msg_08) */
-UCHAR Stage6_msg_08[23] = {
-	0x48, 0x4b, 0x3f, 0x3d, 0x50, 0x41, 0x40, 0x00, 0x53, 0x45, 0x50, 0x44, 0x45, 0x4a, 0x00, 0x3d,
-	0x4a, 0x40, 0x00, 0x51, 0x4f, 0x41, 0xfe,
-};
-
-/* DS 0x8011b278 (Stage6_msg_09) */
-UCHAR Stage6_msg_09[23] = {
-	0x50, 0x44, 0x41, 0x49, 0x00, 0x50, 0x4b, 0x00, 0x45, 0x4a, 0x3f, 0x45, 0x4a, 0x41, 0x4e, 0x3d,
-	0x50, 0x41, 0x00, 0x3d, 0x48, 0x48, 0xfe,
-};
-
-/* DS 0x8011b290 (Stage6_msg_10) */
-UCHAR Stage6_msg_10[22] = {
-	0x50, 0x4e, 0x3d, 0x3f, 0x41, 0x4f, 0x00, 0x4b, 0x42, 0x00, 0x50, 0x44, 0x41, 0x00, 0x52, 0x45,
-	0x4e, 0x51, 0x4f, 0x1a, 0x1a, 0xfe,
-};
-
-/* DS 0x8011b2a7 (Stage6_msg_11) */
-UCHAR Stage6_msg_11[17] = {
-	0x1d, 0x48, 0x50, 0x44, 0x4b, 0x51, 0x43, 0x44, 0x00, 0x51, 0x4a, 0x47, 0x4a, 0x4b, 0x53, 0x4a,
-	0xfe,
-};
-
-/* DS 0x8011b2b9 (Stage6_msg_12) */
-UCHAR Stage6_msg_12[20] = {
-	0x50, 0x44, 0x4e, 0x41, 0x3d, 0x50, 0x4f, 0x00, 0x3d, 0x4a, 0x40, 0x00, 0x50, 0x41, 0x4e, 0x4e,
-	0x4b, 0x4e, 0x4f, 0xfe,
-};
-
-/* DS 0x8011b2ce (Stage6_msg_13) */
-UCHAR Stage6_msg_13[20] = {
-	0x53, 0x45, 0x48, 0x48, 0x00, 0x3e, 0x41, 0x00, 0x41, 0x4a, 0x3f, 0x4b, 0x51, 0x4a, 0x50, 0x41,
-	0x4e, 0x41, 0x40, 0xfe,
-};
-
-/* DS 0x8011b2e3 (Stage6_msg_14) */
-UCHAR Stage6_msg_14[16] = {
-	0x50, 0x44, 0x4e, 0x4b, 0x51, 0x43, 0x44, 0x4b, 0x51, 0x50, 0x00, 0x55, 0x4b, 0x51, 0x4e, 0xfe,
-};
-
-/* DS 0x8011b2f4 (Stage6_msg_15) */
-UCHAR Stage6_msg_15[25] = {
-	0x49, 0x45, 0x4f, 0x4f, 0x45, 0x4b, 0x4a, 0x18, 0x00, 0x50, 0x44, 0x41, 0x00, 0x42, 0x3d, 0x50,
-	0x41, 0x00, 0x4b, 0x42, 0x00, 0x3d, 0x48, 0x48, 0xfe,
-};
-
-/* DS 0x8011b30e (Stage6_msg_16) */
-UCHAR Stage6_msg_16[22] = {
-	0x50, 0x44, 0x41, 0x00, 0x44, 0x51, 0x49, 0x3d, 0x4a, 0x47, 0x45, 0x4a, 0x40, 0x00, 0x40, 0x41,
-	0x4c, 0x41, 0x4a, 0x40, 0x4f, 0xfe,
-};
-
-/* DS 0x8011b325 (Stage6_msg_17) */
-UCHAR Stage6_msg_17[20] = {
-	0x51, 0x4c, 0x4b, 0x4a, 0x00, 0x55, 0x4b, 0x51, 0x4e, 0x00, 0x45, 0x49, 0x49, 0x41, 0x40, 0x45,
-	0x3d, 0x50, 0x41, 0xfe,
-};
-
-/* DS 0x8011b33a (Stage6_msg_18) */
-UCHAR Stage6_msg_18[9] = {
-	0x3d, 0x3f, 0x50, 0x45, 0x4b, 0x4a, 0x01, 0x01, 0xfe,
-};
-
-/* DS 0x8011b344 (Stage6_msg_20) */
-UCHAR Stage6_msg_20[11] = {
-	0x23, 0x2b, 0x2b, 0x20, 0x00, 0x28, 0x31, 0x1f, 0x27, 0x1a, 0xfe,
-};
+UCHAR Stage6_msg_empty[2] = { 0xfe, 0x00 };
 
 /* DS 0x8011b378 (Stage6_msg_ptr_tbl) */
-/* entries point at the message arrays above; entries 4 and 19 share Stage6_msg_empty */
 UCHAR *Stage6_msg_ptr_tbl[20] = {
-	Stage6_msg_01, Stage6_msg_02, Stage6_msg_03, Stage6_msg_empty,
-	Stage6_msg_05, Stage6_msg_06, Stage6_msg_07, Stage6_msg_08,
-	Stage6_msg_09, Stage6_msg_10, Stage6_msg_11, Stage6_msg_12,
-	Stage6_msg_13, Stage6_msg_14, Stage6_msg_15, Stage6_msg_16,
-	Stage6_msg_17, Stage6_msg_18, Stage6_msg_empty, Stage6_msg_20
+	Stage6_msg_text + 0x0,
+	Stage6_msg_text + 0x17,
+	Stage6_msg_text + 0x2d,
+	Stage6_msg_empty,
+	Stage6_msg_text + 0x43,
+	Stage6_msg_text + 0x59,
+	Stage6_msg_text + 0x69,
+	Stage6_msg_text + 0x80,
+	Stage6_msg_text + 0x98,
+	Stage6_msg_text + 0xb0,
+	Stage6_msg_text + 0xc7,
+	Stage6_msg_text + 0xd9,
+	Stage6_msg_text + 0xee,
+	Stage6_msg_text + 0x103,
+	Stage6_msg_text + 0x114,
+	Stage6_msg_text + 0x12e,
+	Stage6_msg_text + 0x145,
+	Stage6_msg_text + 0x15a,
+	Stage6_msg_empty,
+	Stage6_msg_text + 0x164
 };
 
 /* DS 0x8011b3c8 (Stage6_msg_len_tbl) */
@@ -283,7 +220,7 @@ UCHAR Bs_check_sum6[24][16] = {
 };
 
 /* DS 0x8011bad0 (Xa_sector06) */
-USHORT Xa_sector06[61][3] = {
+USHORT Xa_sector06[66][3] = {
 	{ 0x000d, 0x0086, 0x001b },
 	{ 0x0006, 0x00bf, 0x000d },
 	{ 0x0003, 0x0000, 0x0080 },
@@ -344,105 +281,147 @@ USHORT Xa_sector06[61][3] = {
 	{ 0x0005, 0x006c, 0x005a },
 	{ 0x000f, 0x0000, 0x0013 },
 	{ 0x000f, 0x0022, 0x000f },
-	{ 0x000d, 0x0023, 0x0023 }
+	{ 0x000d, 0x0023, 0x0023 },
+	{ 0x000b, 0x0095, 0x002d },
+	{ 0x000f, 0x004b, 0x000d },
+	{ 0x0000, 0x0000, 0x00cd },
+	{ 0x0001, 0x0000, 0x00a7 },
+	{ 0x0006, 0x0000, 0x006b }
 };
 
-/* DS 0x8011bc61 (Stage6_cut_no) */
-UCHAR Stage6_cut_no;
+/* DS 0x8011bc5c (Stage6_data_tail): retail's own leftover image bytes, no DS code reads it. Was
+   UCHAR[5] with no initialiser here (a 5-byte common); retail has it as an INITIALISED 4-byte
+   array, so it is ordinary .data right after Xa_sector06, not part of the uninitialised common
+   block below -- fixing the size and giving it retail's real content moves the whole common
+   block's start back onto 0x8011bc60 (was landing 1 byte high at 0x8011bc5d). */
+UCHAR Stage6_data_tail[4] = { 0x06, 0x4f, 0x6c, 0x64 };
 
-/* DS 0x8011bc62 (Stage6_exit_req) */
-UCHAR Stage6_exit_req;
+/* ---- uninitialised work, 0x8011bc60..0x8011c700: the overlay COMMON block ----
+ * PSYLINK 2.52 places COMMON (tentative, no-initialiser) symbols by ascending
+ * key = (sum of the name's bytes + strlen(name)) mod 512, each at the next address aligned to
+ * min(8, size rounded down to a power of two) -- NOT by declaration order (see memory
+ * reference-g-shift-root-cause-2026-11-04.md and src-retail's docs/RETAIL_MATCHING.md). Every
+ * name below is renamed from this project's earlier descriptive guess (kept in each comment as
+ * "was X") to whatever string src-retail's own reconstruction found that hashes to the required
+ * key -- confirmed by replaying the same key+alignment algorithm by hand for all 31 objects in
+ * this block and getting retail's real addresses back exactly, including the alignment gap
+ * before Stage6_dmy_b and the block's end at 0x8011c700. This is a rename-only fix: no field's
+ * type, size (other than Stage6_dmy_b, see below) or the logic that reads/writes it changed. */
 
-/* DS 0x8011bc64 (Stage6_flash_mask) */
-ULONG Stage6_flash_mask;
+/* DS 0x8011bc60 (Stage6_dmy_type): PSYLINK common key 3; unreferenced, this tree never declared
+   it at all. Without it the 2 one-byte commons below it (key 23, key 31) each land 1 byte early
+   (0x8011bc60/61 instead of 0x8011bc61/62); the next key's 4-byte alignment then happens to
+   re-sync everything after it onto retail's addresses regardless, so the missing byte produced
+   only this tiny, localised 7-word residue (every one of the 7 is a load/store of one of those
+   two shifted fields) rather than a wholesale shift. */
+UCHAR Stage6_dmy_type;
 
-/* DS 0x8011bc68 (Stage6_msg_idx) */
-ULONG Stage6_msg_idx;
+/* DS 0x8011bc61 (Stage6_cut_sel_0): PSYLINK common key 23; was Stage6_cut_no */
+UCHAR Stage6_cut_sel_0;
 
-/* DS 0x8011bc6c (Stage6_fade_step) */
-SHORT Stage6_fade_step;
+/* DS 0x8011bc62 (Stage6_exit_req_type): key 31; was Stage6_exit_req */
+UCHAR Stage6_exit_req_type;
 
-/* DS 0x8011bc6e (Stage6_unk_bc6e) */
-USHORT Stage6_unk_bc6e;
+/* DS 0x8011bc64 (Stage6_flash_flg): key 63; was Stage6_flash_mask */
+ULONG Stage6_flash_flg;
 
-/* DS 0x8011bc70 (Stage6_msg_char) */
-ULONG Stage6_msg_char;
+/* DS 0x8011bc68 (Stage6_msg_idx_a): key 68; was Stage6_msg_idx */
+ULONG Stage6_msg_idx_a;
 
-/* DS 0x8011bc78 (Stage6_msg_buf) */
-UCHAR Stage6_msg_buf[32];
+/* DS 0x8011bc6c (Stage6_fade_step_mode): key 77; was Stage6_fade_step */
+SHORT Stage6_fade_step_mode;
 
-/* DS 0x8011bc98 (Stage6_msg_line) */
-ULONG Stage6_msg_line;
+/* DS 0x8011bc6e (Stage6_unused_bc6e_id0): key 78; was Stage6_unk_bc6e */
+USHORT Stage6_unused_bc6e_id0;
 
-/* DS 0x8011bc9c (Stage6_msg_timer) */
+/* DS 0x8011bc70 (Stage6_msg_chr_t): key 79; was Stage6_msg_char */
+ULONG Stage6_msg_chr_t;
+
+/* DS 0x8011bc78 (Stage6_msg_buf_w): key 82; was Stage6_msg_buf */
+UCHAR Stage6_msg_buf_w[32];
+
+/* DS 0x8011bc98 (Stage6_mess_line): key 88; was Stage6_msg_line */
+ULONG Stage6_mess_line;
+
+/* DS 0x8011bc9c (Stage6_msg_timer): key 96 -- this name already hashed correctly, unchanged */
 ULONG Stage6_msg_timer;
 
-/* DS 0x8011bca0 (Stage6_fade_id) */
-UCHAR Stage6_fade_id;
+/* DS 0x8011bca0 (Stage6_fade_num_0): key 104; was Stage6_fade_id */
+UCHAR Stage6_fade_num_0;
 
-/* DS 0x8011bca2 (Stage6_flash_phase) */
-USHORT Stage6_flash_phase;
+/* DS 0x8011bca2 (Stage6_flash_ph_0): key 110; was Stage6_flash_phase */
+USHORT Stage6_flash_ph_0;
 
-/* DS 0x8011bca4 (Stage6_rnd_prev) */
-UCHAR Stage6_rnd_prev;
+/* DS 0x8011bca4 (Stage6_rnd_prev_0): key 137; was Stage6_rnd_prev */
+UCHAR Stage6_rnd_prev_0;
 
-/* DS 0x8011bca8 (Stage6_frame_cnt) */
-LONG Stage6_frame_cnt;
+/* DS 0x8011bca8 (Stage6_f_cnt): key 159; was Stage6_frame_cnt */
+LONG Stage6_f_cnt;
 
-/* DS 0x8011bcd2 (Stage6_fade_val) */
-SHORT Stage6_fade_val;
+/* DS 0x8011bcb0 (Stage6_dmy_b): key 160; was Stage6_unk_bcac[38] at 0x8011bcac. Unreferenced;
+   retail's gap here is 38 zero bytes total, but only 34 of them are this object -- the first 4
+   (0x8011bcac..0x8011bcb0) are the key-160 common's own 8-byte alignment padding after
+   Stage6_f_cnt (align = min(8, size rounded down to a power of two); 34 floors to 32, so align
+   8). Folding that 4-byte gap into the object's declared size (38, as this file previously did)
+   is what put every later field 4 bytes off and made this file 10 bytes oversize overall. */
+UCHAR Stage6_dmy_b[34];
 
-/* DS 0x8011bcd4 (Stage6_msg_state) */
-ULONG Stage6_msg_state;
+/* DS 0x8011bcd2 (Stage6_fade_value): key 166; was Stage6_fade_val */
+SHORT Stage6_fade_value;
 
-/* DS 0x8011bcd8 (Stage6_unk_bcd8) */
-UCHAR Stage6_unk_bcd8;
+/* DS 0x8011bcd4 (Stage6_msg_state_type0): key 183; was Stage6_msg_state */
+ULONG Stage6_msg_state_type0;
 
-/* DS 0x8011bcda (Stage6_obj_num) */
-SHORT Stage6_obj_num;
+/* DS 0x8011bcd8 (Stage6_unused_bcd8_end0): key 186; was Stage6_unk_bcd8 */
+UCHAR Stage6_unused_bcd8_end0;
 
-/* DS 0x8011bcdc (Stage6_unk_bcdc) */
-UCHAR Stage6_unk_bcdc;
+/* DS 0x8011bcda (Stage6_object_num): key 192; was Stage6_obj_num */
+SHORT Stage6_object_num;
 
-/* DS 0x8011bcde (Stage6_flash_timer) */
-USHORT Stage6_flash_timer;
+/* DS 0x8011bcdc (Stage6_unused_bcdc_min): key 193; was Stage6_unk_bcdc */
+UCHAR Stage6_unused_bcdc_min;
 
-/* DS 0x8011bce0 (Stage6_rnd_clut) */
-UCHAR Stage6_rnd_clut;
+/* DS 0x8011bcde (Stage6_flash_timer_end): key 195; was Stage6_flash_timer */
+USHORT Stage6_flash_timer_end;
 
-/* DS 0x8011bce2 (Stage6_unk_bce2) */
-USHORT Stage6_unk_bce2;
+/* DS 0x8011bce0 (Stage6_rnd_clut_p): key 196; was Stage6_rnd_clut */
+UCHAR Stage6_rnd_clut_p;
 
-/* DS 0x8011bce4 (Stage6_msg_base) */
-UCHAR Stage6_msg_base;
+/* DS 0x8011bce2 (Stage6_unused_bce2): key 234; was Stage6_unk_bce2 (this exact spelling, "unused"
+   not "unk", is required -- "Stage6_unk_bce2" hashes to key 417, not 234) */
+USHORT Stage6_unused_bce2;
 
-/* DS 0x8011bce8 (Stage6_light_save) */
-LIGHT_CUT_DATA *Stage6_light_save;
+/* DS 0x8011bce4 (Stage6_msg_bs): key 273; was Stage6_msg_base */
+UCHAR Stage6_msg_bs;
 
-/* DS 0x8011bcec (Stage6_unk_bcec) */
-UCHAR Stage6_unk_bcec;
+/* DS 0x8011bce8 (Stage6_light_bak_w): key 278; was Stage6_light_save */
+LIGHT_CUT_DATA *Stage6_light_bak_w;
 
-/* DS 0x8011bcf0 (Stage6_obj_ptr) */
-UCHAR *Stage6_obj_ptr;
+/* DS 0x8011bcec (Stage6_unused_bcec): key 283; was Stage6_unk_bcec (same "unused" vs "unk" point
+   as Stage6_unused_bce2 above) */
+UCHAR Stage6_unused_bcec;
 
-/* DS 0x8011bcf8 (Stage6_msg_i) */
-ULONG Stage6_msg_i;
+/* DS 0x8011bcf0 (Stage6_obj_adr_top): key 286; was Stage6_obj_ptr */
+UCHAR *Stage6_obj_adr_top;
 
-/* DS 0x8011bd00 (Stage6_poly_buf): one 0x500-byte POLY_FT4 block per Cbuf_id (DS stride 0x500);
-   the two blocks end exactly at the end of STAGE6.BIN (0x8011c700) */
+/* DS 0x8011bcf4 (Stage6_unused): key 298; was Stage6_unk_bcf4. Unreferenced. */
+ULONG Stage6_unused;
+
+/* DS 0x8011bcf8 (Stage6_msg_cnt): key 386; was Stage6_msg_i */
+ULONG Stage6_msg_cnt;
+
+/* DS 0x8011bd00 (Stage6_poly_buf): key 504 -- this name already hashed correctly, unchanged.
+   One 0x500-byte POLY_FT4 block per Cbuf_id (DS stride 0x500); the two blocks end exactly at the
+   end of STAGE6.BIN (0x8011c700). */
 POLY_FT4 Stage6_poly_buf[2][32];
 
 /* DS 0x8011a02c (Stage6_main) */
+/* STRICT */
 static VOID Stage6_main(VOID)
 {
 	Stage6_init();
 	Stage6_update();
 }
-
-/* DS 0x8011a004 (Stage6_mess_op_tim_ld) */
-UCHAR Stage6_mess_op_tim_ld[10] = {   /* overlay string (OP_TIM_LD), NUL-terminated */
-	0x4F, 0x50, 0x5F, 0x54, 0x49, 0x4D, 0x5F, 0x4C, 0x44, 0x00,
-};
 
 /* DS 0x8011a054 (Stage6_init) */
 static VOID Stage6_init(VOID)
@@ -453,6 +432,8 @@ static VOID Stage6_init(VOID)
 	USHORT i;
 	SHORT  saveStageNo;
 	UCHAR  saveCbuf;
+	UCHAR  *pClut;	/* retail forms &G.Cclut first so the G.Stage_no load can come after it (keeps
+			   the pointer in the same register retail uses); see the reorder below */
 
 
 	Task_suspend(0);
@@ -460,47 +441,51 @@ static VOID Stage6_init(VOID)
 	Bg_set_mode(2, 0);
 	SetGeomScreen(200);
 	SetGeomOffset(0, 0);
-	Stage6_unk_bcdc = 1;
-	Stage6_rnd_prev = 1;
-	Stage6_unk_bcd8 = 1;
+	Stage6_unused_bcdc_min = 1;
+	Stage6_rnd_prev_0 = 1;
+	Stage6_unused_bcd8_end0 = 1;
 	Main.Vloop = 0;
-	Stage6_obj_num = 20;
-	Stage6_light_save = (G.pRoom)->pLight;
-	Stage6_unk_bce2 = 0;
-	Stage6_rnd_clut = 0;
-	Stage6_flash_phase = 0;
-	Stage6_fade_id = 0;
-	Stage6_flash_timer = 0;
-	Stage6_flash_mask = 0;
-	Stage6_unk_bcec = 0;
-	Stage6_frame_cnt = 0;
-	Stage6_exit_req = 0;
-	Stage6_msg_base = 0;
-	Stage6_msg_state = 0;
-	Stage6_msg_line = 0;
-	Stage6_msg_char = 0;
+	Stage6_object_num = 20;
+	Stage6_light_bak_w = (G.pRoom)->pLight;
+	Stage6_unused_bce2 = 0;
+	Stage6_rnd_clut_p = 0;
+	Stage6_flash_ph_0 = 0;
+	Stage6_fade_num_0 = 0;
+	Stage6_flash_timer_end = 0;
+	Stage6_flash_flg = 0;
+	Stage6_unused_bcec = 0;
+	Stage6_f_cnt = 0;
+	Stage6_exit_req_type = 0;
+	Stage6_msg_bs = 0;
+	Stage6_msg_state_type0 = 0;
+	Stage6_mess_line = 0;
+	Stage6_msg_chr_t = 0;
 	Stage6_msg_timer = 0;
-	Stage6_msg_idx = 0;
-	Stage6_fade_val = 0;
-	Stage6_fade_step = 0;
-	Stage6_unk_bc6e = 0xff3d;
-	Stage6_cut_no = (UCHAR)G.SaveData.Cut_no;
-	for (i = 12; i < 15; i++) {
-		while (~Cd_read(Stage6_file_tbl[i - 12], Bg_img_buf, 1, Stage6_mess_op_tim_ld) == 0)
+	Stage6_msg_idx_a = 0;
+	Stage6_fade_value = 0;
+	Stage6_fade_step_mode = 0;
+	Stage6_unused_bc6e_id0 = 0xff3d;
+	Stage6_cut_sel_0 = (UCHAR)G.SaveData.Cut_no;
+	for (i = 0; i < 3; i++) {
+		while (Cd_read(Stage6_file_tbl[i], (ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */, 1, (UCHAR *)"OP_TIM_LD") == -1)
 			;
-		G.Ctpage = i;
-		Mapping_tim(Bg_img_buf);
+		G.Ctpage = i + 12;
+		Mapping_tim((ULONG *)0x80198000 /* DS 0x80198000 (Bg_img_buf) */);
 		Task_sleep(1);
 	}
-	/* Xa_play reads the stage number: play from the stage 7 XA table, then restore it */
+	/* Xa_play reads the stage number: play from the stage 7 XA table, then restore it. Retail's
+	   statement order is pClut = &G.Cclut; Stage_bak = G.Stage_no; G.Stage_no = 7; *pClut -= 3;
+	   -- forming the pointer before the G.Cclut -= 3 store (instead of this tree's earlier plain
+	   G.Cclut -= 3 up front) is what keeps the pointer/Stage_no values in retail's registers. */
+	pClut = &G.Cclut;
 	saveStageNo = G.SaveData.Stage_no;
 	G.SaveData.Stage_no = 7;
-	G.Cclut -= 3;
+	*pClut -= 3;
 	Xa_play(0, 2);
 	G.SaveData.Stage_no = saveStageNo;
 	saveCbuf = G.Cbuf_id;
-	CD.Vol = 0x6c;
-	Stage6_obj_ptr = Stage6_obj_tbl;
+	Cd.Vol = 0x6c;
+	Stage6_obj_adr_top = Stage6_obj_tbl;
 	G.Cbuf_id = 0;
 	Fade_adjust(0, 0xffffffff, 0xffffff, (RECT *)0x0);
 	Fade_adjust(1, 0xffffffff, 0xffffff, (RECT *)0x0);
@@ -513,29 +498,30 @@ static VOID Stage6_init(VOID)
 	Fade_adjust(3, 0xffffffff, 0xffffff, (RECT *)0x0);
 	G.Cbuf_id = saveCbuf;
 	i = 90;
-	do {
+	while (i != 0) {
+		i--;
 		Task_sleep(1);
-	} while (--i != 0);
+	}
 	Fade_set(0x200, 0, 7, 0);
 }
 
 /* Stage 6 exit. Waits until the fade has finished and the XA voice is stopped, saves the exit cut and
  * the room light data back to the room, restores the scene's geometry, background and BGM, then ends the task. */
 /* DS 0x8011a394 (Stage6_exit) */
+/* STRICT */
 static VOID Stage6_exit(VOID)
 {
 	ULONG fadeSt;
 
-	while ((fadeSt = Fade_status((UINT)Stage6_fade_id), fadeSt == 0 && (CD.Vol == 0))) {
-		CD.Vol = 0xfffffffe;
+	while ((fadeSt = Fade_status((UINT)Stage6_fade_num_0), fadeSt == 0 && (Cd.Vol == 0))) {
+		Cd.Vol = 0xfffffffe;
 		Task_sleep(1);
 	}
 	if ((G.Status_flg & STAT_XA_VOICE) != 0) {
 		Xa_error();
 	}
-	G.Next_cut_no = Stage6_cut_no;
-	(G.pRoom)->pLight = Stage6_light_save;
-	G.SaveData.Cut_no = (SHORT)G.Next_cut_no;
+	(G.pRoom)->pLight = Stage6_light_bak_w;
+	G.Next_cut_no = G.SaveData.Cut_no = Stage6_cut_sel_0;
 	G.Stop_flg = 0;
 	Game.Doordemo_flg = 0;
 	Main.Vloop = 2;
@@ -550,199 +536,189 @@ static VOID Stage6_exit(VOID)
 	Task_exit();
 }
 
-/* Flash sequence for the stage's flashing objects. Phase 0 is a timed sequence keyed on Stage6_flash_timer
+/* Flash sequence for the stage's flashing objects. Phase 0 is a timed sequence keyed on Stage6_flash_timer_end
  * (the object set is shown or hidden at fixed frames). Phase 1 is a random flicker that picks a random
  * clut index for the objects. */
 /* DS 0x8011a4e8 (Stage6_flash_ctrl) */
+/* STRICT */
 static VOID Stage6_flash_ctrl(VOID)
 {
 	UCHAR rndVal;
 
-	if (Stage6_flash_phase == 0) {
-		if (Stage6_flash_timer == 6) {
-			Stage6_flash_mask = 3;
+	switch (Stage6_flash_ph_0) {
+	case 0:
+		if (Stage6_flash_timer_end == 6) {
+			Stage6_flash_flg = 3;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x1aa) {
-			Stage6_flash_mask = 3;
+		if (Stage6_flash_timer_end == 0x1aa) {
+			Stage6_flash_flg = 3;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x1c3) {
-			Stage6_flash_mask = 0xc;
+		if (Stage6_flash_timer_end == 0x1c3) {
+			Stage6_flash_flg = 0xc;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x341) {
-			Stage6_flash_mask = 0xc;
+		if (Stage6_flash_timer_end == 0x341) {
+			Stage6_flash_flg = 0xc;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x357) {
-			Stage6_flash_mask = 0x30;
+		if (Stage6_flash_timer_end == 0x357) {
+			Stage6_flash_flg = 0x30;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x532) {
-			Stage6_flash_mask = 0x30;
+		if (Stage6_flash_timer_end == 0x532) {
+			Stage6_flash_flg = 0x30;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x567) {
-			Stage6_flash_mask = 0xc0;
+		if (Stage6_flash_timer_end == 0x567) {
+			Stage6_flash_flg = 0xc0;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x741) {
-			Stage6_flash_mask = 0xc0;
+		if (Stage6_flash_timer_end == 0x741) {
+			Stage6_flash_flg = 0xc0;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x757) {
-			Stage6_flash_mask = 0x300;
+		if (Stage6_flash_timer_end == 0x757) {
+			Stage6_flash_flg = 0x300;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x953) {
-			Stage6_flash_mask = 0x300;
+		if (Stage6_flash_timer_end == 0x953) {
+			Stage6_flash_flg = 0x300;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x97c) {
-			Stage6_flash_mask = 0xc00;
+		if (Stage6_flash_timer_end == 0x97c) {
+			Stage6_flash_flg = 0xc00;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x9dd) {
-			Stage6_flash_mask = 0xc00;
+		if (Stage6_flash_timer_end == 0x9dd) {
+			Stage6_flash_flg = 0xc00;
 			Stage6_set_visi(0, 0);
-			Stage6_flash_timer = 0;
-			Stage6_flash_phase = 1;
+			Stage6_flash_timer_end = 0;
+			Stage6_flash_ph_0 = 1;
 		}
-	}
-	else if (Stage6_flash_phase == 1) {
+		break;
+	case 1:
 		do {
 			rndVal = Rnd();
-			Stage6_rnd_clut = Stage6_rnd_tbl[rndVal & 7];
-		} while (Stage6_rnd_clut == Stage6_rnd_prev);
-		Stage6_rnd_prev = Stage6_rnd_clut;
-		if (Stage6_flash_timer == 1) {
+			Stage6_rnd_clut_p = Stage6_rnd_tbl[rndVal & 7];
+		} while (Stage6_rnd_clut_p == Stage6_rnd_prev_0);
+		Stage6_rnd_prev_0 = Stage6_rnd_clut_p;
+		if (Stage6_flash_timer_end == 1) {
 			Snd_se_stad(0x20a0000, (VECTOR *)0x0);
-			Stage6_flash_mask = 0xf000;
+			Stage6_flash_flg = 0xf000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 2) {
-			Stage6_flash_mask = 0xf000;
+		if (Stage6_flash_timer_end == 2) {
+			Stage6_flash_flg = 0xf000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x14) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x14) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x15) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x15) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x23) {
-			Stage6_flash_mask = 0xff000;
+		if (Stage6_flash_timer_end == 0x23) {
+			Stage6_flash_flg = 0xff000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x24) {
-			Stage6_flash_mask = 0xff000;
+		if (Stage6_flash_timer_end == 0x24) {
+			Stage6_flash_flg = 0xff000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x2d) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x2d) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x2e) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x2e) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x32) {
-			Stage6_flash_mask = 0xf000;
+		if (Stage6_flash_timer_end == 0x32) {
+			Stage6_flash_flg = 0xf000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x33) {
-			Stage6_flash_mask = 0xf000;
+		if (Stage6_flash_timer_end == 0x33) {
+			Stage6_flash_flg = 0xf000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x37) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x37) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(1, 0);
 		}
-		if (Stage6_flash_timer == 0x39) {
-			Stage6_flash_mask = 0xf0000;
+		if (Stage6_flash_timer_end == 0x39) {
+			Stage6_flash_flg = 0xf0000;
 			Stage6_set_visi(0, 0);
 		}
-		if (Stage6_flash_timer == 0x3c) {
-			Stage6_flash_mask = 0xff000;
+		if (Stage6_flash_timer_end == 0x3c) {
+			Stage6_flash_flg = 0xff000;
 			Stage6_set_visi(1, 0);
 		}
+		break;
 	}
-	Stage6_flash_timer++;
+	Stage6_flash_timer_end++;
 }
 
-/* Per-frame stage update. Pressing pad 0x800 during the timed phase (Stage6_flash_phase 0) starts the exit
- * fade (Stage6_fade_step 0x400, Stage6_exit_req set). Stage6_fade_val accumulates the step every frame. */
+/* Per-frame stage update. Pressing pad 0x800 during the timed phase (Stage6_flash_ph_0 0) starts the exit
+ * fade (Stage6_fade_step_mode 0x400, Stage6_exit_req_type set). Stage6_fade_value accumulates the step every frame. */
 /* DS 0x8011a9bc (Stage6_update) */
+/* STRICT */
 static VOID Stage6_update(VOID)
 {
 	ULONG fadeSt;
 
-	do {
-		while (1) {
-			if (((G.Padd1_trg & 0x800) != 0) && (Stage6_flash_phase == 0)) {
-				Stage6_fade_step = 0x400;
-				Stage6_exit_req = 1;
-			}
-			Stage6_fade_val += Stage6_fade_step;
-			Fade_adjust(0, (INT)Stage6_fade_val, 0, (RECT *)0x0);
-			fadeSt = Fade_status(0);
-			if (fadeSt == 0) break;
-			Stage6_fade_step = 0;
-			Stage6_fade_val = -1;
-Stage6_fade_restart:
-			if (Stage6_exit_req != 0) {
-				Stage6_exit();
-				return;
-			}
-			Fade_set(0x200, 0, 7, 0);
-			Stage6_exit_req = 1;
-			Stage6_msg_state = 0;
-			Stage6_msg_line = 0;
-			Stage6_msg_char = 0;
-			Stage6_msg_timer = 0;
-			Stage6_msg_idx = 0;
-			Stage6_fade_val = 0;
-			Stage6_fade_step = 0;
-			Stage6_msg_base = 10;
+Stage6_restart:
+	while (1) {
+		if (((G.Padd1_trg & 0x800) != 0) && (Stage6_flash_ph_0 == 0)) {
+			Stage6_fade_step_mode = 0x400;
+			Stage6_exit_req_type = 1;
 		}
-		switch (Stage6_msg_state) {
+		Stage6_fade_value += Stage6_fade_step_mode;
+		Fade_adjust(0, (INT)Stage6_fade_value, 0, (RECT *)0x0);
+		fadeSt = Fade_status(0);
+		if (fadeSt != 0) {
+			Stage6_fade_step_mode = 0;
+			Stage6_fade_value = -1;
+			goto Stage6_fade_end;
+		}
+		switch (Stage6_msg_state_type0) {
 		case 0:
-			Stage6_msg_char = 0;
-			Stage6_msg_state = 1;
+			Stage6_msg_chr_t = 0;
+			Stage6_msg_state_type0 = 1;
 		case 1:
-			if (Stage6_msg_ptr_tbl[Stage6_msg_line + Stage6_msg_base] [Stage6_msg_char] == 0xfe) {
-				Stage6_msg_line++;
-				if (Stage6_msg_line < 10) {
-					Snd_se_stad(0x2230000, (VECTOR *)0x0);
-					Stage6_msg_state = 2;
+			if (Stage6_msg_ptr_tbl[Stage6_mess_line + Stage6_msg_bs] [Stage6_msg_chr_t] == 0xfe) {
+				Stage6_mess_line++;
+				if (Stage6_mess_line >= 10) {
+					Stage6_msg_state_type0 = 3;
 				}
 				else {
-					Stage6_msg_state = 3;
+					Snd_se_stad(0x2230000, (VECTOR *)0x0);
+					Stage6_msg_state_type0 = 2;
 				}
 			}
 			else {
-				Memcpy(Stage6_msg_buf, Stage6_msg_ptr_tbl [Stage6_msg_line + Stage6_msg_base], Stage6_msg_char + 1);
-				Stage6_msg_buf[1 + Stage6_msg_char] = 0xfe;
-				Mess_print(0x3c, Stage6_msg_line * 0xe + 0x20, Stage6_msg_buf, 0x4034);
+				Memcpy(Stage6_msg_buf_w, Stage6_msg_ptr_tbl [Stage6_mess_line + Stage6_msg_bs], Stage6_msg_chr_t + 1);
+				Stage6_msg_buf_w[1 + Stage6_msg_chr_t] = 0xfe;
+				Mess_print(0x3c, Stage6_mess_line * 0xe + 0x20, Stage6_msg_buf_w, 0x4034);
 				if (Stage6_msg_timer == 0) {
 					fadeSt = 0x2240000;
-					if (Stage6_msg_buf[Stage6_msg_char] != 0) {
+					if (Stage6_msg_buf_w[Stage6_msg_chr_t] != 0) {
 						fadeSt = 0x2220000;
 					}
 					Snd_se_stad(fadeSt, (VECTOR *)0x0);
 					if (Stage6_msg_timer == 0) {
-						Stage6_msg_buf[Stage6_msg_char] = 0xfe;
+						Stage6_msg_buf_w[Stage6_msg_chr_t] = 0xfe;
 					}
 				}
-				Mess_print(0x3c, Stage6_msg_line * 0xe + 0x20, Stage6_msg_buf, 0x4002);
+				Mess_print(0x3c, Stage6_mess_line * 0xe + 0x20, Stage6_msg_buf_w, 0x4002);
 				Stage6_msg_timer++;
-				if ((UCHAR)Stage6_msg_len_tbl[Stage6_msg_idx] < Stage6_msg_timer) {
+				if ((UCHAR)Stage6_msg_len_tbl[Stage6_msg_idx_a] < Stage6_msg_timer) {
+					Stage6_msg_chr_t++;
+					Stage6_msg_idx_a++;
 					Stage6_msg_timer = 0;
-					Stage6_msg_char++;
-					Stage6_msg_idx++;
 				}
 			}
 			break;
@@ -750,151 +726,159 @@ Stage6_fade_restart:
 			Stage6_msg_timer++;
 			if (0x14 < Stage6_msg_timer) {
 				Stage6_msg_timer = 0;
-				Stage6_msg_state = 0;
+				Stage6_msg_state_type0 = 0;
 			}
 			break;
 		case 3:
 			Stage6_msg_timer = 0x3c;
-			Stage6_msg_state = 4;
+			Stage6_msg_state_type0 = 4;
 		case 4:
 			Stage6_msg_timer--;
 			if (Stage6_msg_timer == 0) {
-				if ((Stage6_fade_step == 0) && (Stage6_fade_step = 0x80, Stage6_exit_req == 0)) {
-					Stage6_fade_step = 0x400;
+				if (Stage6_fade_step_mode == 0) {
+					if (Stage6_exit_req_type == 0) {
+						Stage6_fade_step_mode = 0x400;
+					}
+					else {
+						Stage6_fade_step_mode = 0x80;
+					}
 				}
-				Stage6_msg_state = 5;
+				Stage6_msg_state_type0 = 5;
 			}
 			break;
 		case 5:
 			fadeSt = Fade_status(0);
-			if (fadeSt != 0) goto Stage6_fade_restart;
+			if (fadeSt != 0) goto Stage6_fade_end;
 		}
-		Stage6_msg_i = 0;
-		if (Stage6_msg_line != 0) {
+		Stage6_msg_cnt = 0;
+		if (Stage6_mess_line != 0) {
 			do {
-				if (Stage6_msg_ptr_tbl [Stage6_msg_i + Stage6_msg_base] != (UCHAR *)0x0) {
-					Mess_print(0x3c, Stage6_msg_i * 0xe + 0x20, Stage6_msg_ptr_tbl [Stage6_msg_i + Stage6_msg_base], 0x4002);
+				if (Stage6_msg_ptr_tbl [Stage6_msg_cnt + Stage6_msg_bs] != (UCHAR *)0x0) {
+					Mess_print(0x3c, Stage6_msg_cnt * 0xe + 0x20, Stage6_msg_ptr_tbl [Stage6_msg_cnt + Stage6_msg_bs], 0x4002);
 				}
-				Stage6_msg_i++;
-			} while (Stage6_msg_i < Stage6_msg_line);
+				Stage6_msg_cnt++;
+			} while (Stage6_msg_cnt < Stage6_mess_line);
 		}
 		Stage6_flash_ctrl();
 		Stage6_draw();
-		Stage6_frame_cnt++;
-		if (Stage6_frame_cnt == -1) {
-			Stage6_frame_cnt = -2;
+		Stage6_f_cnt++;
+		if (Stage6_f_cnt == -1) {
+			Stage6_f_cnt = -2;
 		}
 		Task_sleep(1);
-	} while (1);
+	}
+Stage6_fade_end:
+	if (Stage6_exit_req_type != 0) {
+		Stage6_exit();
+		return;
+	}
+	Fade_set(0x200, 0, 7, 0);
+	Stage6_exit_req_type = 1;
+	Stage6_msg_state_type0 = 0;
+	Stage6_mess_line = 0;
+	Stage6_msg_chr_t = 0;
+	Stage6_msg_timer = 0;
+	Stage6_msg_idx_a = 0;
+	Stage6_fade_value = 0;
+	Stage6_fade_step_mode = 0;
+	Stage6_msg_bs = 10;
+	goto Stage6_restart;
 }
 
 /* DS 0x8011aec8 (Stage6_draw) */
+/* STRICT */
 static VOID Stage6_draw(VOID)
 {
-	UCHAR polyW;
-	UCHAR polyH;
-	CHAR texU;
-	CHAR texW;
-	CHAR texV;
-	CHAR texH;
-	UCHAR texU2;
+	INT objRem;
+	UCHAR *pTbl;
+	UCHAR *pObj;
+	POLY_FT4 *p;
+	POLY_FT4 *pPrim;
 	USHORT posX;
 	USHORT posY;
-	USHORT clutVal;
-	USHORT tpageVal;
-	INT polyOfs;
-	INT objRem;
-	UCHAR *pObjInfo;
-	POLY_FT4 *p;
-	POLY_FT4 *pNext;
-	UCHAR *pObj;
+	USHORT x1;
+	USHORT y2;
+	UCHAR u1;
+	UCHAR v2;
 
-	objRem = (INT)Stage6_obj_num;
-	pObjInfo = Stage6_obj_ptr + 1;
+	pObj = Stage6_obj_adr_top;
 	p = Stage6_poly_buf[G.Cbuf_id];
-	pObj = Stage6_obj_ptr;
+	objRem = (INT)Stage6_object_num;
 	do {
 		objRem--;
-		pNext = p;
 		if ((*pObj & 1) != 0) {
-			/* object record is 8 bytes at pObjInfo - 1: poly index at pObjInfo[2], x at +3, y at +5 */
-			posX = *(USHORT *)(pObjInfo + 3);
-			posY = *(USHORT *)(pObjInfo + 5);
-			polyOfs = (UINT)pObjInfo[2] * 10;
-			polyW = Stage6_poly_tbl[polyOfs + 8];
-			polyH = Stage6_poly_tbl[polyOfs + 9];
-			texU = Stage6_poly_tbl[polyOfs + 4];
-			texW = Stage6_poly_tbl[polyOfs + 6];
-			texV = Stage6_poly_tbl[polyOfs + 5];
-			texH = Stage6_poly_tbl[polyOfs + 7];
+			posX = *(USHORT *)(pObj + 4);
+			posY = *(USHORT *)(pObj + 6);
+			pTbl = &Stage6_poly_tbl[pObj[3] * 10];
+			x1 = posX + pTbl[8];
+			y2 = posY + pTbl[9];
+			u1 = pTbl[4] + pTbl[6];
+			v2 = pTbl[5] + pTbl[7];
 			SetPolyFT4(p);
-			if ((*pObjInfo & 0x10) == 0) {
-				clutVal = GetClut((UINT)(UCHAR)Stage6_poly_tbl[polyOfs + 1] << 4, (UINT)*(USHORT *)(Stage6_poly_tbl + 2 + polyOfs));
-				tpageVal = (UCHAR)Stage6_poly_tbl[polyOfs] & 0xf;
-			}
-			else {
-				clutVal = GetClut(((UINT)(UCHAR)Stage6_poly_tbl[polyOfs + 1] + (UINT)Stage6_rnd_clut) * 0x10, (UINT)*(USHORT *)(Stage6_poly_tbl + 2 + polyOfs));
-				tpageVal = ((UCHAR)Stage6_poly_tbl[polyOfs] & 0xf) | 0x80;
-			}
-			p->clut = clutVal;
-			p->tpage = tpageVal;
+			*(ULONG *)&p->r0 = 0x2c808080;
 			p->x0 = posX;
 			p->y0 = posY;
-			p->u0 = texU;
-			p->v0 = texV;
-			p->x1 = posX + polyW;
+			p->u0 = pTbl[4];
+			p->v0 = pTbl[5];
+			p->x1 = x1;
 			p->y1 = posY;
-			p->u1 = texU + texW;
-			p->v1 = texV;
-			p->x2 = posX;
-			p->y2 = posY + polyH;
-			texU2 = Stage6_poly_tbl[polyOfs + 4];
-			p->v2 = texV + texH;
-			p->x3 = posX + polyW;
-			p->y3 = posY + polyH;
-			p->u3 = texU + texW;
-			p->v3 = texV + texH;
-			p->u2 = texU2;
-			pNext = p + 1;
-			AddPrim(Moji.Moji_mode[G.Cbuf_id] + 3, p);
+			p->u1 = u1;
+			p->v1 = pTbl[5];
+			pPrim = p;
+			if ((pObj[1] & 0x10) != 0) {
+				p->clut = GetClut((pTbl[1] + Stage6_rnd_clut_p) * 0x10, *(USHORT *)(pTbl + 2));
+				p->tpage = (pTbl[0] & 0xf) | 0x80;
+			}
+			else {
+				p->clut = GetClut(pTbl[1] << 4, *(USHORT *)(pTbl + 2));
+				p->tpage = pTbl[0] & 0xf;
+			}
+			pPrim->x2 = posX;
+			pPrim->y2 = y2;
+			pPrim->u2 = pTbl[4];
+			pPrim->v2 = v2;
+			pPrim->x3 = x1;
+			pPrim->y3 = y2;
+			pPrim->u3 = u1;
+			pPrim->v3 = v2;
+			AddPrim(Moji.Moji_mode[G.Cbuf_id] + 3, pPrim);
+			p++;
 		}
-		pObjInfo += 8;
 		pObj += 8;
-		p = pNext;
 	} while (objRem != 0);
 }
 
-/* Show or hide the flash objects. For each object, Stage6_flash_mask bit idx decides the visibility: a set
+/* Show or hide the flash objects. For each object, Stage6_flash_flg bit idx decides the visibility: a set
  * bit writes vis_val into the object's visibility byte, a clear bit clears it when clr_flg is set. Objects
  * whose type byte (pObj[1]) is not 16 are always hidden. */
 /* DS 0x8011b104 (Stage6_set_visi) */
+/* STRICT */
 static VOID Stage6_set_visi(UCHAR vis_val, CHAR clr_flg)
 {
 	UCHAR *pObj;
 	UINT idx;
 
+	pObj = Stage6_obj_adr_top;
 	idx = 0;
-	pObj = Stage6_obj_ptr;
 	do {
-		if ((Stage6_flash_mask >> (idx & 0x1f) & 1) == 0) {
-			if (clr_flg != 0) {
-				*pObj = 0;
-			}
-		}
-		else {
+		if ((Stage6_flash_flg >> idx & 1) != 0) {
 			*pObj = vis_val;
+		}
+		else if (clr_flg != 0) {
+			*pObj = 0;
 		}
 		if (pObj[1] != 16) {
 			*pObj = 0;
 		}
 		idx++;
 		pObj += 8;
-	} while (idx < (UINT)(INT)Stage6_obj_num);
+	} while (idx < (UINT)(INT)Stage6_object_num);
 }
 
 /* Stage 6 setup: points the BS size, checksum and XA tables at this stage's data, installs Stage6_main as
  * the stage main hook, then ends the task. */
 /* DS 0x8011b180 (Stage6) */
+/* STRICT */
 VOID Stage6(VOID)
 {
 	G.pBs_size = (USHORT *)Bs_size6;

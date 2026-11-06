@@ -87,94 +87,93 @@ DslATV      *pAtv;
 /* DS 0x800eae34 (pFile) */
 DslFILE     *pFile;
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80032150 (Init_movie_work)                                     */
-/* ------------------------------------------------------------------ */
+/* DS 0x80032150 (Init_movie_work) */
 void Init_movie_work(ULONG Id)
 {
-	ULONG       *pBuff;
-	ULONG       width;
-	MOVIE_TBL   *pMovie_tbl;
-	VM_WORK     *pWork = &Vm_work;
-	VM_DISP     *pDisp = &Vm_disp;
+	ULONG *pBuff;
+	ULONG width;
+	MOVIE_TBL *pMovie_tbl;
+	VM_WORK *pWork = &Vm_work;
+	VM_DISP *pDisp = &Vm_disp;
 
-	pMovie_tbl = &Movie_tbl[Id];
-	switch (pMovie_tbl->Work_top)
-	{
+	pMovie_tbl = &Movie_tbl[ Id ];
+
+	switch( pMovie_tbl->Work_top ){
+
 	case 0:
-		pBuff = Bg_img_buf;
+		pBuff = (ULONG *)0x80198000;	/* DS 0x80198000 (Bg_img_buf), addressed by constant */
 		break;
+
 	case 1:
-		pBuff = (ULONG *)MOVIE_WORK_TOP1;
+		pBuff = (ULONG *)0x8014FC20;
 		break;
+
 	case 2:
 		pBuff = (ULONG *)G.pFree_work;
 		break;
 	}
-	/* Work_top picks the memory for the frame buffers: 0 = background image buffer, 1 = MOVIE_WORK_TOP1,
+
+	/* Work_top picks the memory for the frame buffers: 0 = background image buffer, 1 = 0x8014FC20,
 	 * 2 = the free work area. Any other value leaves pBuff unset, as in retail. */
 	pVm_frm = (VM_FRAME *)pBuff;
-
-	G.Movie_id      = (UCHAR)Id;
+	G.Movie_id = Id;
 	G.Movie_Isrgb24 = pMovie_tbl->Isrgb24;
-	pFile           = (DslFILE *)(pVm_frm + 1);
-	pAtv            = (DslATV *)(pVm_frm + 4);
+	pFile = (DslFILE *)(pVm_frm + 1);
+	pAtv = (DslATV *)(pVm_frm + 4);
 	pWork->Movie_w = pMovie_tbl->Disp_w;
-	pMovie_result   = Ret_Value;
-	pWork->Rno        = 0;
+	pMovie_result = Ret_Value;
+	pWork->Rno = 0;
 	pWork->Movie_sync = 0;
-
 	width = 16;
-	if (G.Movie_Isrgb24 == 1)
+	if( G.Movie_Isrgb24 == 1 )
 		width = 24;
-	pDisp->Width        = width;
+	pDisp->Width = width;
 	pDisp->Rect.w = width;
-	pDisp->Pos_x     = (USHORT)pMovie_tbl->Pos;
-	pDisp->Pos_y     = (USHORT)(pMovie_tbl->Pos >> 16);
+	pDisp->Pos_x = pMovie_tbl->Pos;
+	pDisp->Pos_y = pMovie_tbl->Pos >> 16;
 	pDisp->Attribute = pMovie_tbl->Attribute;
-	pDisp->Isrgb24   = pMovie_tbl->Isrgb24;
+	pDisp->Isrgb24 = pMovie_tbl->Isrgb24;
 
-	if ((pDisp->Attribute & 2) == 0)
-	{
+	if( pDisp->Attribute & 2 ){
+		if( pWork->Eom == 2 ){
+			/* previous movie of a chain was skipped: skip this one too */
+			pWork->Eom = 1;
+			Main.Padoff_stop_flg[1][1] = 2;
+			pDisp->Attribute = ( pDisp->Attribute & ~0x80 ) | 0x40;
+		}else{
+			pWork->Eom = 0;
+			Main.Padoff_stop_flg[1][1] = 0;
+		}
+	}else
 		pWork->Eom = 0;
-	}
-	else if (pWork->Eom == 2)
-	{
-		/* previous movie of a chain was skipped: skip this one too */
-		pWork->Eom = 1;
-		Main.Padoff_stop_flg[1][1] = 2;
-		pDisp->Attribute = (pDisp->Attribute & ~0x80) | 0x40;
-	}
-	else
-	{
-		pWork->Eom = 0;
-		Main.Padoff_stop_flg[1][1] = 0;
-	}
 
-	pWork->Frame        = 0;
-	pWork->Free0        = 0;
 	/* movie volume is the table volume scaled by the BGM volume setting (percent). The USHORT and UCHAR
 	 * operands promote to int, so the division by 100 is signed, as in retail (mult by 0x51eb851f, sra 5);
 	 * the product is at most 65535 * 255, so it is never negative and the quotient equals the unsigned one. */
 	pWork->Movie_volume = pMovie_tbl->Volume * Volume_Bgm / 100;
+	pWork->Frame = 0;
+	pWork->Free0 = 0;
 	pWork->Movie_cancel = pMovie_tbl->Cancel;
-	G.System_flg         = (G.System_flg & ~SYS_XA_MOVIE) | SYS_STR_MOVIE;
+	G.System_flg = ( G.System_flg | SYS_STR_MOVIE ) & ~SYS_XA_MOVIE;
 	Pad_vib_init();
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80032340 (Movie)                                               */
 /* Movie state machine: Vm_work.Rno selects init (0), main (1) or exit (2) and the loop runs until Rno
  * reaches 2. The draw buffer flips after any frame that was drawn (Vm_work.Frame != 0). */
 /* ------------------------------------------------------------------ */
+/* DS 0x80032340 (Movie) */
+/* STRICT */
 void Movie(void)
 {
 	/* DS 0x800a23ac */
-	static void (*pMovie_proc_tbl[])(void) =
+	static void (*pMovie_proc_tbl[5])(void) =
 	{
 		Movie_init,
 		Movie_main,
 		Movie_exit,
+		NULL,
+		NULL
 	};
 
 	do {
@@ -189,13 +188,12 @@ void Movie(void)
 	} while (Vm_work.Rno < 2);
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80032450 (Movie_init)                                          */
-/* ------------------------------------------------------------------ */
 /* DS stack frame: 0x38 bytes. s0..s3 are saved at sp+0x20..sp+0x2c and ra at sp+0x30. Rect occupies sp+0x10..0x17
  * and Rect2 sp+0x18..0x1f: DS fills them with lwl/lwr + swl/swr copies of the two 8-byte templates at DS 0x80010ae0
  * and 0x80010ae8, and StoreImage receives their addresses. The word at sp+0x14 (Rect.w and Rect.h) is written again
  * in the Attribute & 4 path. */
+/* DS 0x80032450 (Movie_init) */
+/* STRICT */
 static void Movie_init(void)
 {
 	VM_DISP *pDisp = &Vm_disp;
@@ -270,16 +268,15 @@ static void Movie_init(void)
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80032700 (Movie_main)                                          */
-/* ------------------------------------------------------------------ */
 /* DS stack frame: 0x28 bytes. s0..s2 are saved at sp+0x18..sp+0x20 and ra at sp+0x24. Rect occupies sp+0x10..0x17:
  * DS writes x and y with one word store at sp+0x10 and w and h with one word store at sp+0x14, then passes sp+0x10
  * to ClearImage. */
+/* DS 0x80032700 (Movie_main) */
+/* STRICT */
 static void Movie_main(void)
 {
-	VM_DISP *pDisp = &Vm_disp;
 	VM_WORK *pWork = &Vm_work;
+	VM_DISP *pDisp = &Vm_disp;
 	SHORT   Eom;
 	RECT    Rect;
 
@@ -291,21 +288,15 @@ static void Movie_main(void)
 	if (pWork->Frame < 2)
 	{
 		/* clear the half of VRAM the next frame will be decoded into */
-		Rect.x = 0;
+		/* x and y are one word store and w and h another, as in DS */
 		if (Main.Db[0].Draw.ofs[1] == 0)
-			Rect.y = (G.Cbuf_id != 0) ? 0xf0 : 0;
+			*(ULONG *)&Rect = (G.Cbuf_id != 0) ? 0x00f00000 : 0;
 		else
-			Rect.y = (G.Cbuf_id == 0) ? 0xf0 : 0;
+			*(ULONG *)&Rect = (G.Cbuf_id == 0) ? 0x00f00000 : 0;
 		if (pDisp->Isrgb24 == 1)
-		{
-			Rect.w = 0x1e0;
-			Rect.h = 0xf0;
-		}
+			*(ULONG *)&Rect.w = 0x00f001e0;
 		else
-		{
-			Rect.w = 0x140;
-			Rect.h = 0xf0;
-		}
+			*(ULONG *)&Rect.w = 0x00f00140;
 		ClearImage(&Rect, 0, 0, 0);
 
 		if (pWork->Frame == 0)
@@ -321,22 +312,26 @@ static void Movie_main(void)
 
 	/* Retail: if neither the stream status nor the MDEC sync flag is set yet,
 	   the code is a branch-to-self and never re-reads the flags. */
-	if (pWork->Status == 0 && pWork->Movie_sync == 0)
+	if (pWork->Status == 0)
 	{
-		for (;;);
+		while (pWork->Movie_sync == 0);
 	}
 
-	if (Eom == 1)
+	switch (Eom)
 	{
+	case 1:
 		pWork->Eom = 1;
 		Main.Padoff_stop_flg[1][1] = 0;
-	}
-	else if (Eom != 0 || (((pDisp->Attribute & 2) || pWork->Frame >= 61) && pWork->Movie_cancel && (Pad_set(), G.Padd & 0x800)))
-	{
-		/* error, or cancelled with the START/skip button */
+		break;
+	case 0:
+		if (!(((pDisp->Attribute & 2) || pWork->Frame >= 61) && pWork->Movie_cancel && (Pad_set(), G.Padd & 0x800)))
+			break;
+		/* cancelled with the START/skip button: handled like a stream error */
+	default:
 		pWork->Eom = 2;
 		Main.Padoff_stop_flg[1][1] = 2;
 		pDisp->Attribute = (pDisp->Attribute & ~0x80) | 0x40;
+		break;
 	}
 
 	if (pWork->Eom && (pWork->Frame & 1))
@@ -347,123 +342,137 @@ static void Movie_main(void)
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80032984 (Movie_end)                                           */
-/* ------------------------------------------------------------------ */
 /* DS stack frame: 0x20 bytes, ra saved at sp+0x18. unused_rect occupies sp+0x10..0x17: DS copies 8 bytes from
  * DS 0x80010af0 into it with lwl/lwr + swl/swr before the call to Close_movie and never reads them back. */
+/* DS 0x80032984 (Movie_end) */
 static void Movie_end(void)
 {
-	RECT    unused_rect = {0x140, 0, 0xa0, 0x200};
+	register VM_WORK *pVm_work = &Vm_work;
+	register VM_DISP *pVm_disp = &Vm_disp;
+	RECT unused_rect = {0x140, 0, 0xa0, 0x200};
 
 	(void)unused_rect;
 	Close_movie();
-	if (Vm_disp.Attribute & 1)
+	if (pVm_disp->Attribute & 1)
 		Bg_set_mode(0, 0);
-	if (Vm_disp.Attribute & 0x40)
+	if (pVm_disp->Attribute & 0x40)
 		Bg_set_mode(2, 0);
-	if (Vm_disp.Attribute & 0x80)
+	if (pVm_disp->Attribute & 0x80)
 		Bg_set_mode(2, 0xffffff);
-
-	if ((Vm_disp.Attribute & 8) == 0)
-	{
+	if (pVm_disp->Attribute & 8) {
+		if (!pVm_disp->Isrgb24) {
+			Bg_set_mode(0, 0);
+			Main.Bg_chg_flg = 2;
+		} else {
+			G.Movie_Isrgb24 = 0;
+			pVm_work->Movie_w = 0x140;
+		}
+	} else {
+		G.System_flg |= SYS_XA_MOVIE;
 		G.Movie_Isrgb24 = 0;
-		Vm_work.Movie_w = 0x140;
-		G.System_flg   |= SYS_XA_MOVIE;
-	}
-	else if (Vm_disp.Isrgb24 == 0)
-	{
-		Bg_set_mode(0, 0);
-		Main.Bg_chg_flg = 2;
-	}
-	else
-	{
-		G.Movie_Isrgb24 = 0;
-		Vm_work.Movie_w = 0x140;
+		pVm_work->Movie_w = 0x140;
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80032ab8 (Movie_exit)                                          */
-/* ------------------------------------------------------------------ */
 /* DS stack frame: 0x38 bytes. s0..s3 are saved at sp+0x20..sp+0x2c and ra at sp+0x30. Rect occupies sp+0x10..0x17
  * and Rect2 sp+0x18..0x1f, filled by lwl/lwr + swl/swr copies of the templates at DS 0x80010ae0 and 0x80010ae8 as
  * in Movie_init; the word at sp+0x14 (Rect.w and Rect.h) is written again before the second LoadImage. */
+/* DS 0x80032ab8 (Movie_exit) */
+/* STRICT */
 static void Movie_exit(void)
 {
 	VM_DISP *pDisp = &Vm_disp;
-	VM_WORK *pWork = &Vm_work;
 	RECT    Rect  = { 0x140, 0x000, 0x0a0, 0x1e0 };    /* DS 0x80010ae0 */
 	RECT    Rect2 = { 0x1c0, 0x0f0, 0x020, 0x0f0 };    /* DS 0x80010ae8 */
-	tagGLOBAL *pG = &G;				/* one pointer to G keeps its address in a register */
+	VM_WORK *pWork = &Vm_work;
 
+	/* the Free0 tests are compare chains (switch) in DS */
 	if (pDisp->Attribute & 8)
 	{
-		if (pDisp->Isrgb24 && pWork->Free0 == 0)
+		if (pDisp->Isrgb24)
 		{
-			/* restore the VRAM saved by Movie_init */
-			if (pDisp->Attribute & 4)
+			switch (pWork->Free0)
 			{
-				pG->pFree_work -= 0x3c10;
-				LoadImage(&Rect2, (ULONG *)(((ULONG)pG->pFree_work + 15) & ~15));
-				pG->pFree_work -= 0x12c10;
-				/* w and h are one word store in retail (sw at Rect+4) */
-				*(ULONG *)&Rect.w = 0x00f000a0;
-				LoadImage(&Rect, (ULONG *)(((ULONG)pG->pFree_work + 15) & ~15));
-				DrawSync(0);
-				Bg_set_mode(0, 0);
-				Main.Bg_chg_flg = 1;
-			}
-			else
-			{
-				pG->pFree_work -= 0x25810;
-				LoadImage(&Rect, (ULONG *)(((ULONG)pG->pFree_work + 15) & ~15));
-				DrawSync(0);
-				Bg_set_mode(0, 0);
-				Main.Bg_chg_flg = 2;
+			case 0:
+				/* restore the VRAM saved by Movie_init */
+				if (pDisp->Attribute & 4)
+				{
+					G.pFree_work -= 0x3c10;
+					LoadImage(&Rect2, (ULONG *)(((ULONG)G.pFree_work + 15) & ~15));
+					G.pFree_work -= 0x12c10;
+					/* w and h are one word store in retail (sw at Rect+4) */
+					*(ULONG *)&Rect.w = 0x00f000a0;
+					LoadImage(&Rect, (ULONG *)(((ULONG)G.pFree_work + 15) & ~15));
+					DrawSync(0);
+					Bg_set_mode(0, 0);
+					Main.Bg_chg_flg = 1;
+				}
+				else
+				{
+					G.pFree_work -= 0x25810;
+					LoadImage(&Rect, (ULONG *)(((ULONG)G.pFree_work + 15) & ~15));
+					DrawSync(0);
+					Bg_set_mode(0, 0);
+					Main.Bg_chg_flg = 2;
+				}
+				break;
+			case 1:
+				Main.Bg_chg_flg = 0;
+				G.System_flg   &= ~SYS_STR_MOVIE;
+				break;
 			}
 		}
-		else if (pDisp->Isrgb24 == 0 || pWork->Free0 == 1)
+		else
 		{
 			Main.Bg_chg_flg = 0;
-			pG->System_flg   &= ~SYS_STR_MOVIE;
+			G.System_flg   &= ~SYS_STR_MOVIE;
 		}
 	}
-	else if (pWork->Free0 == 1)
+	else
 	{
-		G.System_flg &= ~(SYS_XA_MOVIE | SYS_STR_MOVIE);
+		switch (pWork->Free0)
+		{
+		case 0:
+			break;
+		case 1:
+			G.System_flg &= ~SYS_XA_MOVIE;
+			G.System_flg &= ~SYS_STR_MOVIE;
+			break;
+		}
 	}
-
 	pWork->Free0++;
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80032ce8 (Open_movie)                                          */
 /* Returns 0 when the first frame was received, 1 on time-out.          */
 /* ------------------------------------------------------------------ */
-/* DS 0x80032ce8 (Open_movie) */
 /* DS stack frame: 0x40 bytes. s0..s3 are saved at sp+0x28..sp+0x34 and ra at sp+0x38. sp+0x10 carries the fifth
  * argument of StSetStream (the null second callback). Param is at sp+0x18: DS writes only Param[0] (0xa8) as a byte
  * and passes sp+0x18 to DsCommand. pBs_buff (sp+0x20) and pRead_header (sp+0x24) are the two output words of
  * StGetNext, read back with lw after the call. */
+/* DS 0x80032ce8 (Open_movie) */
 ULONG Open_movie(ULONG Movie_id)
 {
+	VM_WORK *pWork = &Vm_work;
 	VM_DISP *pDisp = &Vm_disp;
 	StHEADER    *pRead_header;
 	ULONG       *pBs_buff;
 	ULONG       Time_out;
 	ULONG       Sector;
 	FLOC        *pFpos;
+	ULONG       Start;
 	UCHAR       Param[4];
+	DslLOC      *pLoc;
+	DslFILTER   *pChannel;
 
-	Vm_work.End_frame  = Movie_tbl[Movie_id].N_frame;
-	Vm_work.Cbuf_id    = 0;
-	Vm_work.Rl_buff[0] = (ULONG *)&pAtv[1] + (MOVIE_RING_SIZE * 0x800) / 4;
+	pWork->End_frame  = Movie_tbl[Movie_id].N_frame;
+	pWork->Cbuf_id    = 0;
+	pWork->Rl_buff[0] = (ULONG *)&pAtv[1] + (MOVIE_RING_SIZE * 0x800) / 4;
 	if (pDisp->Attribute & 0x100)
-		Vm_work.Rl_buff[1] = (ULONG *)((UCHAR *)Vm_work.Rl_buff[0] + Movie_tbl[Movie_id].Rl_size);
+		pWork->Rl_buff[1] = (ULONG *)((UCHAR *)pWork->Rl_buff[0] + Movie_tbl[Movie_id].Rl_size);
 	else
-		Vm_work.Rl_buff[1] = Vm_work.Rl_buff[0];
-	Vm_work.pImage_buff = (ULONG *)((UCHAR *)Vm_work.Rl_buff[1] + Movie_tbl[Movie_id].Rl_size);
+		pWork->Rl_buff[1] = pWork->Rl_buff[0];
+	pWork->pImage_buff = (ULONG *)((UCHAR *)pWork->Rl_buff[1] + Movie_tbl[Movie_id].Rl_size);
 	pVm_frm->Old_no = 0;
 	pVm_frm->No     = 0;
 
@@ -473,86 +482,94 @@ ULONG Open_movie(ULONG Movie_id)
 
 	Sector = Movie_tbl[Movie_id].Free;
 	pFpos  = &floc[Movie_tbl[Movie_id].Filecode];
-	Vm_work.Start_sector = (pFpos->sec_high << 16) + pFpos->sector;
+	/* the sector position is kept in a register and stored to Start_sector once, as in DS */
+	Start = (pFpos->sec_high << 16) + pFpos->sector;
 	if (Sector)
-		Vm_work.Start_sector += Sector * 5;
-	DsIntToPos(Vm_work.Start_sector, &Loc);
+		Start += Sector * 5;
+	pWork->Start_sector = Start;
+	pLoc = &Loc;
+	DsIntToPos(Start, pLoc);
 
+	pChannel = &Channel;
 	Channel.chan = 1;
-	Channel.file = 1;
+	pChannel->file = 1;
 	Param[0] = 0xa8;                                    /* double speed | XA real-time | filter */
 	DsCommand(DslPause,     NULL,               NULL, -1);
 	DsCommand(DslSetmode,   Param,              NULL, -1);
-	DsCommand(DslSetfilter, (UCHAR *)&Channel, NULL, -1);
-	DsRead2(&Loc, 0x1c8);                               /* stream | speed | RT | SF */
+	DsCommand(DslSetfilter, (UCHAR *)pChannel, NULL, -1);
+	DsRead2(pLoc, 0x1c8);                               /* stream | speed | RT | SF */
 
-	for (Time_out = 0; Time_out < 0xb5; Time_out++)
-	{
-		if (StGetNext((ULONG **)&pBs_buff, (ULONG **)&pRead_header) == 0)
-		{
-			DecDCTReset(0);
-			DecDCToutCallback(Mdec_callback);
-			DecDCTvlc((ULONG *)pBs_buff, (ULONG *)Vm_work.Rl_buff[Vm_work.Cbuf_id]);
-
-			pDisp->Rect.h = pVm_frm->Pic_h = (pRead_header->height + 8) & 0xfff0;
-			if (G.Movie_Isrgb24 == 1)
-				pDisp->Size = pVm_frm->Pic_h * 12;
-			else
-				pDisp->Size = pVm_frm->Pic_h * 8;
-			pDisp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
-			pDisp->Loop  = ((UINT)pRead_header->width + 8) >> 4;
-			pVm_frm->No = pVm_frm->Old_no = (USHORT)pRead_header->frameCount;
-			StFreeRing((ULONG *)pBs_buff);
-			return 0;
-		}
-		VSync(0);
-	}
-	return 1;
-}
-
-/* ------------------------------------------------------------------ */
-/* DS 0x80032fcc (Play_movie)                                          */
-/* Returns 0 while playing, 1 at end of movie, 2 on stream time-out.    */
-/* ------------------------------------------------------------------ */
-/* DS 0x80032fcc (Play_movie) */
-/* DS stack frame: 0x30 bytes. s0..s3 are saved at sp+0x18..sp+0x24 and ra at sp+0x28. pBs_buff (sp+0x10) and
- * pRead_header (sp+0x14) are the two output words of StGetNext, read back with lw after the call. */
-ULONG Play_movie(void)
-{
-	VM_DISP *pDisp = &Vm_disp;
-	ULONG       *pBs_buff;
-	StHEADER    *pRead_header;
-	ULONG       Ret;
-	ULONG       Time_out;
-
+	/* wait for the first frame of the stream */
 	for (Time_out = 0; StGetNext((ULONG **)&pBs_buff, (ULONG **)&pRead_header) != 0; )
 	{
 		VSync(0);
-		if (++Time_out >= 0xb4)
-		{
-			Vm_work.Status = 1;
+		if (++Time_out >= 0xb5)
+			return 1;
+	}
+
+	DecDCTReset(0);
+	DecDCToutCallback(Mdec_callback);
+	DecDCTvlc((ULONG *)pBs_buff, (ULONG *)pWork->Rl_buff[pWork->Cbuf_id]);
+
+	pDisp->Rect.h = pVm_frm->Pic_h = (pRead_header->height + 8) & 0xfff0;
+	/* Pic_h is read once before the RGB24 test */
+	pDisp->Size = pVm_frm->Pic_h * ((G.Movie_Isrgb24 == 1) ? 12 : 8);
+	pDisp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
+	pDisp->Loop  = ((UINT)pRead_header->width + 8) >> 4;
+	pVm_frm->No = pVm_frm->Old_no = (USHORT)pRead_header->frameCount;
+	StFreeRing((ULONG *)pBs_buff);
+	return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Returns 0 while playing, 1 at end of movie, 2 on stream time-out.    */
+/* ------------------------------------------------------------------ */
+/* DS stack frame: 0x30 bytes. s0..s3 are saved at sp+0x18..sp+0x24 and ra at sp+0x28. pBs_buff (sp+0x10) and
+ * pRead_header (sp+0x14) are the two output words of StGetNext, read back with lw after the call. */
+/* DS 0x80032fcc (Play_movie) */
+ULONG Play_movie(void)
+{
+	register VM_WORK *pVm_work;
+	register VM_DISP *pVm_disp;
+	ULONG    *pBs_buff;
+	StHEADER *pRead_header;
+	register ULONG Ret;
+	register ULONG Time_out;
+
+	Time_out = 0; pVm_work = &Vm_work; pVm_disp = &Vm_disp;
+
+	while (StGetNext((ULONG **)&pBs_buff, (ULONG **)&pRead_header)) {
+
+		VSync(0);
+		Time_out++;
+
+		if (Time_out >= 180) {
+			pVm_work->Status = 1;
 			return 2;
 		}
 	}
 
-	pVm_frm->No = (USHORT)pRead_header->frameCount;
-	Ret = 1;
-	if (pVm_frm->No < Vm_work.End_frame && pVm_frm->No >= pVm_frm->Old_no)
-		Ret = 0;
+	pVm_frm->No = pRead_header->frameCount;
+	if (pVm_frm->No >= pVm_work->End_frame || pVm_frm->No < pVm_frm->Old_no) Ret = 1;
+
+	else Ret = 0;
 	pVm_frm->Old_no = pVm_frm->No;
 
 	RuntoImage();
-	Vm_work.Cbuf_id ^= 1;
-	pDisp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
-	pDisp->Loop  = ((UINT)pRead_header->width + 8) >> 4;
-	DecDCTvlc((ULONG *)pBs_buff, (ULONG *)Vm_work.Rl_buff[Vm_work.Cbuf_id]);
+
+	pVm_work->Cbuf_id ^= 1;
+	pVm_disp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
+	pVm_disp->Loop = (pRead_header->width + 8U) >> 4;
+
+	DecDCTvlc((ULONG *)pBs_buff, (ULONG *)pVm_work->Rl_buff[pVm_work->Cbuf_id]);
+
 	StFreeRing((ULONG *)pBs_buff);
+
 	return Ret;
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x80033118 (Close_movie)                                         */
-/* ------------------------------------------------------------------ */
+/* DS 0x80033118 (Close_movie) */
+/* STRICT */
 void Close_movie(void)
 {
 	Movie_xa_stop();
@@ -564,9 +581,8 @@ void Close_movie(void)
 	SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x8003317c (RuntoImage)                                          */
-/* ------------------------------------------------------------------ */
+/* DS 0x8003317c (RuntoImage) */
+/* STRICT */
 static void RuntoImage(void)
 {
 	VM_WORK *pWork = &Vm_work;
@@ -585,23 +601,28 @@ static void RuntoImage(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x8003324c (Mdec_callback)                                       */
 /* Upload one decoded 16/24 pixel column strip and request the next.    */
 /* ------------------------------------------------------------------ */
 /* DS 0x8003324c (Mdec_callback) */
+/* STRICT */
 static void Mdec_callback(void)
 {
+	VM_DISP *pDisp;
+	VM_WORK *pWork;
+
+	pDisp = &Vm_disp;
+	pWork = &Vm_work;
 	if (StCdIntrFlag)
 	{
 		StCdInterrupt();
 		StCdIntrFlag = 0;
 	}
-	Vm_disp.Rect.x = Vm_disp.Cur_pos_x;
-	LoadImage(&Vm_disp.Rect, (ULONG *)Vm_work.pImage_buff);
+	pDisp->Rect.x = Vm_disp.Cur_pos_x;
+	LoadImage(&pDisp->Rect, (ULONG *)Vm_work.pImage_buff);
 	if (++Vm_disp.Count < Vm_disp.Loop)
 	{
 		Vm_disp.Cur_pos_x += Vm_disp.Width;
-		DecDCTout((ULONG *)Vm_work.pImage_buff, Vm_disp.Size);
+		DecDCTout((ULONG *)pWork->pImage_buff, Vm_disp.Size);
 	}
 	else
 	{
@@ -610,8 +631,10 @@ static void Mdec_callback(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x8003331c (Movie_xa_start) - fade the movie audio in            */
+/* Fade the movie audio in */
 /* ------------------------------------------------------------------ */
+/* DS 0x8003331c (Movie_xa_start) */
+/* STRICT */
 static void Movie_xa_start(void)
 {
 	LONG    Ctr;
@@ -621,8 +644,10 @@ static void Movie_xa_start(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80033370 (Movie_xa_stop) - fade the movie audio out            */
+/* Fade the movie audio out */
 /* ------------------------------------------------------------------ */
+/* DS 0x80033370 (Movie_xa_stop) */
+/* STRICT */
 static void Movie_xa_stop(void)
 {
 	LONG    Ctr;
@@ -632,9 +657,8 @@ static void Movie_xa_stop(void)
 	Set_movie_volume2(0);
 }
 
-/* ------------------------------------------------------------------ */
-/* DS 0x800333c4 (Set_movie_volume2)                                   */
-/* ------------------------------------------------------------------ */
+/* DS 0x800333c4 (Set_movie_volume2) */
+/* STRICT */
 static void Set_movie_volume2(ULONG Volume)
 {
 	if (G.Sound_mode == 0)
@@ -652,12 +676,12 @@ static void Set_movie_volume2(ULONG Volume)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80033440 (CdReset2)                                            */
 /* Set the CD mode and seek back to the first file. 1 = ok, 0 = fail.   */
 /* ------------------------------------------------------------------ */
-/* DS 0x80033440 (CdReset2) */
 /* DS stack frame: 0x20 bytes. s0 is saved at sp+0x18 and ra at sp+0x1c. Param is the single byte at sp+0x10 (0x90 or
  * 0xa8 by Mode); its address goes to DsControlB for the DslSetmode command. */
+/* DS 0x80033440 (CdReset2) */
+/* STRICT */
 static LONG CdReset2(LONG Mode)
 {
 	UCHAR   Param;
@@ -669,13 +693,11 @@ static LONG CdReset2(LONG Mode)
 		Param = 0x90;  /* double speed | size0 */
 	else
 		Param = 0xa8;  /* double speed | XA real-time | filter */
-	while (1)
+	/* the SetMode command and the status read are one block in DS, reached on entry and from every continue */
+	for (DsControlB(DslSetmode, &Param, pMovie_result), Status = *pMovie_result;
+	     (Status & 0x15) != 0;
+	     DsControlB(DslSetmode, &Param, pMovie_result), Status = *pMovie_result)
 	{
-		DsControlB(DslSetmode, &Param, pMovie_result);
-		Status = *pMovie_result;
-		if ((Status & 0x15) == 0)
-			break;
-
 		while (Status & 0x10)               /* shell open */
 		{
 			VSync(5);

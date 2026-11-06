@@ -85,9 +85,6 @@ struct tagVM_FRAME {
 	USHORT  Dummy;          /* 0x06 */
 };
 
-/* Fixed work areas selected by MOVIE_TBL.Work_top */
-#define MOVIE_WORK_TOP1     0x8014fc20
-
 /* CD stream ring buffer size in sectors */
 #define MOVIE_RING_SIZE     0x16
 

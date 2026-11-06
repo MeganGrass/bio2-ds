@@ -1,4 +1,10 @@
-/* EM25.H - types used only by the EM25 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM25.H - Types used only by the EM25 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM25.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM25_H
 #define EM25_H
 

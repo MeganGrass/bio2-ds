@@ -1,3 +1,13 @@
+/*
+ * EM29.C - Enemy 29 overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM29.C
+ *
+ * DS lines: "DS EM2900.BIN +OFFSET VA00, EM2901.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2900.BIN loaded at 0x8010D000 and EM2901.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em29.c - reconstruction of D:\Bio2\prog\EM29.C (enemy 29).
  * Linked into two overlays from the same source: 0x0E (at 0x80100078) and
  * 0x2C (at 0x8010d078); only the enemy-number-specific entry names differ
@@ -77,6 +87,7 @@ static HOLD_TBL Hold_tbl[32] = {
 	{ 8, -43, -253, 50, 7998, -41, -4835 }
 };
 
+/* DS EM2900.BIN +0x78 0x8010d078 (Em229), EM2901.BIN 0x80100078 (Em129) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 	register HOLD_TBL *pH;
@@ -139,6 +150,7 @@ void EM_MAIN(ENEMY_WORK *pEm)
 	Oba_set_ofs(pEm, &G.pEm->Pos_x);
 }
 
+/* DS EM2900.BIN +0x3cc 0x8010d3cc, EM2901.BIN 0x801003cc (Em29_Init) */
 static void Em29_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PARTS_W *pParts;
 	pParts = pEm->pSin_parts_ptr;
@@ -205,13 +217,19 @@ static void Em29_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2900.BIN +0x5a4 0x8010d5a4, EM2901.BIN 0x801005a4 (Em29_Move) */
+/* STRICT */
 static void Em29_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	Em29_mv_br[ pEm->Routine_1 ](pEm);
 	Em29_mv[ pEm->Routine_1 ](pEm, Kan, Seq); }
 
+/* DS EM2900.BIN +0x628 0x8010d628, EM2901.BIN 0x80100628 (Em29_taiki_br) */
+/* STRICT */
 static void Em29_taiki_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2900.BIN +0x630 0x8010d630, EM2901.BIN 0x80100630 (Em29_taiki) */
+/* STRICT */
 static void Em29_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	EF->Attribute |= 8;
@@ -237,8 +255,12 @@ static void Em29_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x714 0x8010d714, EM2901.BIN 0x80100714 (Em29_run_br) */
+/* STRICT */
 static void Em29_run_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2900.BIN +0x71c 0x8010d71c, EM2901.BIN 0x8010071c (Em29_run) */
+/* STRICT */
 static void Em29_run(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Spd;
@@ -290,8 +312,11 @@ static void Em29_run(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x998 0x8010d998, EM2901.BIN 0x80100998 (Em29_fly_br) */
+/* STRICT */
 static void Em29_fly_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2900.BIN +0x9a0 0x8010d9a0, EM2901.BIN 0x801009a0 (Em29_fly) */
 static void Em29_fly(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PARTS_W *pParts;	register long z, y, r;	MATRIX Tmp_m2;
 	pParts = pEm->pSin_parts_ptr;
@@ -433,8 +458,11 @@ static void Em29_fly(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0xfa0 0x8010dfa0, EM2901.BIN 0x80100fa0 (Em29_hold_br) */
+/* STRICT */
 static void Em29_hold_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2900.BIN +0xfa8 0x8010dfa8, EM2901.BIN 0x80100fa8 (Em29_hold) */
 static void Em29_hold(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PARTS_W *pParts;	register HOLD_TBL *pH;
 	pParts = G.Player.pSin_parts_ptr;
@@ -479,8 +507,11 @@ static void Em29_hold(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	if (Hold_num >= 3) Hold_time++;
 }
 
+/* DS EM2900.BIN +0x11a4 0x8010e1a4, EM2901.BIN 0x801011a4 (Em29_fall_br) */
+/* STRICT */
 static void Em29_fall_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2900.BIN +0x11ac 0x8010e1ac, EM2901.BIN 0x801011ac (Em29_fall) */
 static void Em29_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register short Gnd;
@@ -547,6 +578,8 @@ static void Em29_fall(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x1488 0x8010e488, EM2901.BIN 0x80101488 (Em29_die_ck) */
+/* STRICT */
 static void Em29_die_ck(ENEMY_WORK *pEm)
 {
 	if (EF->Attribute & 4) {
@@ -557,6 +590,8 @@ static void Em29_die_ck(ENEMY_WORK *pEm)
 
 	} }
 
+/* DS EM2900.BIN +0x14b0 0x8010e4b0, EM2901.BIN 0x801014b0 (Em29_Die) */
+/* STRICT */
 static void Em29_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	if (pEm->Routine_1 != 0xFF) {
@@ -568,14 +603,19 @@ static void Em29_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	Em29_die[ pEm->Damage_no ](pEm, Kan, Seq); }
 
+/* DS EM2900.BIN +0x1538 0x8010e538, EM2901.BIN 0x80101538 (Em29_Scenario) */
+/* STRICT */
 static void Em29_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
 
+/* DS EM2900.BIN +0x1540 0x8010e540, EM2901.BIN 0x80101540 (Em29_Dead) */
+/* STRICT */
 static void Em29_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
 
+/* DS EM2900.BIN +0x1548 0x8010e548, EM2901.BIN 0x80101548 (Em29_die0) */
 static void Em29_die0(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PARTS_W *pParts;	register short Gnd;
 	pParts = pEm->pSin_parts_ptr;
@@ -620,6 +660,7 @@ static void Em29_die0(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x1700 0x8010e700, EM2901.BIN 0x80101700 (Em29_die1) */
 static void Em29_die1(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	SVECTOR Svec;	register PARTS_W *pParts;
 
@@ -642,6 +683,7 @@ static void Em29_die1(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x17c0 0x8010e7c0 (Em229_Pldm), EM2901.BIN 0x801017c0 (Em129_Pldm) */
 void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register unsigned long D0;	/* inferred name: no retail SYM record (combined into its use) */
 
@@ -650,6 +692,8 @@ void EM_PLDM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	Em29_pldm_tbl[ D0 ](pEm, Kan, Seq);
 }
 
+/* DS EM2900.BIN +0x1804 0x8010e804, EM2901.BIN 0x80101804 (Em29_Pl00) */
+/* STRICT */
 static void Em29_Pl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -669,6 +713,8 @@ static void Em29_Pl00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x18dc 0x8010e8dc, EM2901.BIN 0x801018dc (Em29_Pl0f) */
+/* STRICT */
 static void Em29_Pl0f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	switch (pEm->Routine_2) {
@@ -682,6 +728,8 @@ static void Em29_Pl0f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 }
 
+/* DS EM2900.BIN +0x195c 0x8010e95c, EM2901.BIN 0x8010195c (Em29_Dir_set) */
+/* STRICT */
 static void Em29_Dir_set(ENEMY_WORK *pEm)
 {
 	EF->R = Direction_ck(-0x6270, -0x708, pEm->Pos_z, pEm->Pos_y);
@@ -693,6 +741,8 @@ static void Em29_Dir_set(ENEMY_WORK *pEm)
 	RotMatrix(&pEm->Super_vector, pEm->pSuper);
 }
 
+/* DS EM2900.BIN +0x1a28 0x8010ea28, EM2901.BIN 0x80101a28 (Em29_sel_hold) */
+/* STRICT */
 static unsigned long Em29_sel_hold(void)
 {
 	register unsigned long Randam, Flg, i;
@@ -716,6 +766,8 @@ static unsigned long Em29_sel_hold(void)
 
 }
 
+/* DS EM2900.BIN +0x1acc 0x8010eacc, EM2901.BIN 0x80101acc (Dm_eff) */
+/* STRICT */
 static unsigned long Dm_eff(ENEMY_WORK *pEm, unsigned long Wep_no)
 {	extern unsigned long Dm_eff_disp(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Z);	/* [INFERRED] block-scope declaration of the function called here: opens the record-less SYM block */
 
@@ -762,6 +814,8 @@ static unsigned long Dm_eff(ENEMY_WORK *pEm, unsigned long Wep_no)
 	}
 }
 
+/* DS EM2900.BIN +0x1b7c 0x8010eb7c, EM2901.BIN 0x80101b7c (Dm_eff_disp) */
+/* STRICT */
 static unsigned long Dm_eff_disp(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Z)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -770,6 +824,8 @@ static unsigned long Dm_eff_disp(ENEMY_WORK *pEm, unsigned long Id, unsigned lon
 	Esp_call((Id << 24) | (Type << 16) | Z, (signed char)(char)Rnd() << 4, &pParts->Workm, &Svec);
 }
 
+/* DS EM2900.BIN +0x1c14 0x8010ec14, EM2901.BIN 0x80101c14 (Dm_eff_explosion) */
+/* STRICT */
 static unsigned long Dm_eff_explosion(ENEMY_WORK *pEm, PARTS_W *pP_ptr)
 {
 	pP_ptr->Be_flg |= 0x4A;

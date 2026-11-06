@@ -117,6 +117,7 @@ USHORT Xa_sector02[33][3] = {
 
 /* Stage 2 setup: points the BS size, checksum and XA tables at this stage's data, then ends the task. */
 /* DS 0x8011a004 (Stage2) */
+/* STRICT */
 VOID Stage2(VOID)
 {
 	G.pBs_size = (USHORT *)Bs_size2;

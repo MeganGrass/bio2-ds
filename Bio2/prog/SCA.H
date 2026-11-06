@@ -91,13 +91,12 @@ struct tagSC_UTIL {
 
 
 /* Cross-module globals used by SCA.C and OMA.C. Addresses are from the Sca_get_ground
- * disassembly. the owner headers declare pStairs (SCA_DATA *), In_flg, Old_x and Old_z; those
- * declarations are not repeated here. */
+ * disassembly. pStairs (SCA_DATA *) is declared in the block at the end of this header; Gnd_y, In_flg, Old_x
+ * and Old_z are SCA.C file statics. */
 extern long      Ceiling;          /* DS 0x800d5be4 */
 extern long      Ground_in_flg;    /* DS 0x800dcbc8 */
 extern long      Ground_in_pos;    /* DS 0x800dcc2c (lowest ground offset under the position, set by Sca_get_ground) */
-extern SHORT     Gnd_y;            /* DS 0x800c3b7c */
-extern long      Ceiling_in_pos[]; /* DS 0x800ea198 (index 0 used by Sca_get_ground) */
+extern long      Ceiling_in_pos;   /* DS 0x800ea198 */
 
 /* Function prototypes */
 ULONG   Sca_get_area(long X, long Z, long Sx, long Sz);
@@ -145,10 +144,6 @@ void    Sca_search(ULONG Area, long Att, ULONG Floor);
 
 
 /* Globals defined in SCA.C */
-	extern SCA_DATA** pSca_data;						// 0x800c3b6c
-	extern LONG Old_x;									// 0x800c3b70
-	extern LONG Old_z;									// 0x800c3b74
-	extern ULONG In_flg;								// 0x800c3b80
-	extern SCA_DATA Tmp_Sca;							// 0x800c3b84
+	/* pSca_data, Old_x, Old_z, In_flg and Tmp_Sca (DS 0x800c3b6c-0x800c3b94) are SCA.C file statics */
 	extern SCA_DATA* pStairs;							// 0x800d7694
 #endif /* SCA_H_H */

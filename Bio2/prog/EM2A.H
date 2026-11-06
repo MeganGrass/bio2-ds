@@ -1,4 +1,10 @@
-/* EM2A.H - types used only by the EM2A overlay (retail layout). */
+/*
+ * EM2A.H - Types used only by the EM2A overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2A.H
+ *
+ * 
+ */
 #ifndef EM2A_H
 #define EM2A_H
 

@@ -24,13 +24,8 @@
 typedef long (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR *pPtr, ...);
 
 /* DS 0x80010a1c */
-UCHAR s_Moji_next_mark_80010a1c[8] = {
+const UCHAR s_Moji_next_mark_80010a1c[8] = {
 	47, 0, 0, 0, 0, 0, 0, 0
-};
-
-/* DS 0x80010a40 */
-UCHAR s_Moji_sel_cursor_80010a40[4] = {
-	38, 0, 0, 0
 };
 
 
@@ -40,6 +35,7 @@ UCHAR s_Moji_sel_cursor_80010a40[4] = {
  * cursor reaches Prim_sprt[bank + 1] / Prim_sprt_8[bank + 1]. */
 
 /* DS 0x8002fa00 (Print8) */
+/* STRICT */
 long Print8(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR *pPtr)
 {
     long Len;
@@ -51,6 +47,7 @@ long Print8(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR *pPtr)
 /* Print8 and Print14 differ only in the font flag: Print14 adds 0x200 to the attribute word, which
  * selects the 14-dot glyph set (Print8 leaves it clear). Both return the length printed. */
 /* DS 0x8002fa28 (Print14) */
+/* STRICT */
 long Print14(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR *pPtr)
 {
     long Len;
@@ -72,175 +69,137 @@ typedef struct {
 } MOJI_ENTRY;
 
 /* DS 0x8002fa54 (Print_main) */
+/* CODEGEN: 249/249, EXACT. retail's full register set, its single `i` reused for the saved '%' position AND
+ * the decimal divisor AND the default-case skip counter (this tree kept three separate locals, pTp/
+ * Div/i, for those three non-overlapping roles), direct `*(USHORT*)pOut` header stores instead of a
+ * MOJI_ENTRY struct cast, reuse of the dead `x` parameter as the 'd' case's abs-value scratch (retail's
+ * own comment: "x is dead after the packet header; its bits carry the actual signed decimal product"),
+ * a plain `for` skip-loop in the default case (no extra `if(0<j)` guard), no `ch` cache in the 's' case
+ * (retail dereferences Arg directly, twice), and the __complex__ output_count identity for the final
+ * length -- all ported from retail mojidisp.c Print_main with this tree's names. Matches retail's
+ * missing return on the two early-exit paths (format-string empty, or buffer full): the function falls
+ * off the end there in retail too, so no Len fallback value is assigned or returned on those paths. */
 long Print_main(ULONG x, ULONG y, ULONG attr, UCHAR **pSave)
 {
-    UCHAR ch;
-    UCHAR *pEntry;          /* start of this entry in Moji_buff */
-    UCHAR *pFmt;            /* format string cursor */
-    UCHAR *pOut;            /* output cursor */
-    UCHAR *pArg;            /* current argument (pointer or value) */
-    UCHAR *pRem;            /* width-digit scan cursor */
-    UCHAR **pAp;            /* current argument slot */
-    UCHAR **pApNext;        /* argument slot after this format item */
-    LONG j;                 /* index of the current argument (number of valid specs so far) */
-    LONG jNext;             /* j after this format item; committed only for valid specs */
-    LONG Width;             /* field width (H_ctr) */
-    LONG Sign;              /* 1 or -1 (pm) */
-    LONG Val;               /* remaining value being converted */
-    LONG Abs_val;
-    LONG Keta;              /* number of digits */
-    LONG Div;               /* current power of ten */
-    LONG Abs_rem;
-    LONG Pad;
-    LONG Digit;
-    LONG Len;               /* return value: characters written */
-    CHAR *pDigit = ascii_tbl[0];   /* digit table for the two digit-store loops */
-    volatile UCHAR Pad_stack[12];  /* retail frame is 24 bytes; 12 of them are its s0-s2 saves and the other 12 are never addressed. This array is never read or written and only supplies those bytes. */
+    register UCHAR *pOut, *pDigit, *pFmt;
+    register LONG i, Pad, Arg, j, Keta, Width, Sign;
+    register UCHAR **pAp;
+    __complex__ long output_count;
 
-    Len = 0;
     pFmt = *pSave;
-    if (*pFmt != 0 && Moji.pBuff_ptr < Moji.Moji_buff + 0x2c0) {
-        pEntry = Moji.pBuff_ptr;
-        ((MOJI_ENTRY *)pEntry)->X = (SHORT)x;
-        ((MOJI_ENTRY *)pEntry)->Y = (SHORT)y;
-        ((MOJI_ENTRY *)pEntry)->Attr = (USHORT)attr;
-        pOut = pEntry + sizeof(MOJI_ENTRY);
-        pAp = pSave + 1;
-        j = 0;
-        do {
-            if (*pFmt == 0x25) {
-                jNext = j + 1;
-                pApNext = pAp + 1;
-                pArg = *pAp;
-                Width = 0;
-                pRem = pFmt + 1;
-                ch = pFmt[1];
-                while ((UINT)(ch - 0x30) < 10) {
-                    ch = *pRem;
-                    pRem++;
-                    Width = Width * 10 - 0x30 + ch;
-                    ch = *pRem;
+    pAp = pSave + 1;
+    j = 0;
+
+    if (*pFmt) {
+    pOut = Moji.pBuff_ptr;
+    if (pOut < Moji.Moji_buff + 0x2c0) {
+
+    *(USHORT *)pOut = (USHORT)x;
+    *(USHORT *)(pOut + 2) = (USHORT)y;
+    *(USHORT *)(pOut + 4) = (USHORT)attr;
+    pOut += 6;
+
+    do {
+        pDigit = ascii_tbl[0];
+        if (*pFmt == 0x25) {
+            i = (LONG)pFmt; j++;
+            pAp++; Arg = (LONG)pAp[-1];
+
+            pFmt = (UCHAR *)i + 1;
+
+            Width = 0; if (((UCHAR *)i)[1] >= '0' && ((UCHAR *)i)[1] <= '9') do {
+                Width *= 10;
+                Width += *pFmt - '0';
+                pFmt++;
+            } while (*pFmt >= '0' && *pFmt <= '9');
+
+            switch (*pFmt++) {
+            case 0x25:
+                *pOut++ = 0x25; break;
+            case 0x73:
+                while (*(UCHAR *)Arg) {
+                    *pOut++ = *(UCHAR *)Arg;
+                    Arg++;
                 }
-                ch = *pRem;
-                pFmt = pRem + 1;
-                switch (ch) {
-                case 0x25:
-                    *pOut = 0x25;
-                    pOut++;
-                    break;
-                case 0x73:
-                    ch = *pArg;
-                    while (ch != 0) {
-                        pArg++;
-                        *pOut = ch;
-                        pOut++;
-                        ch = *pArg;
-                    }
-                    break;
-                case 99:
-                    *pOut = (UCHAR)(ULONG)pArg;
-                    pOut++;
-                    break;
-                case 100:
-                    Val = (LONG)pArg;
-                    Sign = 1;
-                    if (Val < 0) {
-                        Sign = -1;
-                        *pOut = 0x2d;
-                        pOut++;
-                    }
-                    Abs_val = Val * Sign;
-                    Keta = 1;
-                    Div = 1;
-                    Abs_rem = Abs_val;
-                    while (9 < Abs_rem) {
-                        Div *= 10;
-                        Abs_rem = Abs_val / Div;
-                        Keta++;
-                    }
-                    if (Width == 0) {
-                        do {
-                            Digit = Val / Div;
-                            Val %= Div;
-                            Div /= 10;
-                            Keta--;
-                            *pOut = pDigit[(Digit % 10) * Sign];
+                break;
+            case 99:
+                *pOut++ = (UCHAR)Arg; break;
+            case 100:
+                Sign = 1; if (Arg < 0) {
+                    Sign = -1;
+                    *pOut++ = 0x2d;
+                }
+                Keta = 1;
+                i = 1;
+                x = Arg * Sign; while ((LONG)x / i >= 10) {
+                    i *= 10;
+                    Keta++;
+                }
+                if (Width) {
+                    Pad = Width - Keta;
+                    if (Sign == -1) {
+                        Pad--; Width--;
+                        while (Pad > 0) {
+                            *pOut = 0x2d;
+                            *(pOut - 1) = 0x20;
                             pOut++;
-                        } while (Keta != 0);
+                            Pad--;
+                            Width--;
+                        }
                     }
                     else {
-                        Pad = Width - Keta;
-                        if (Sign == -1) {
-                            while (1) {
-                                Pad--;
-                                Width--;
-                                if (Pad < 1) break;
-                                *pOut = 0x2d;
-                                pOut[-1] = 0x20;
-                                pOut++;
-                            }
+                        while (Pad > 0) {
+                            *pOut++ = 0x20;
+                            Pad--;
+                            Width--;
                         }
-                        else {
-                            for (; 0 < Pad; Pad = Pad - 1) {
-                                *pOut = 0x20;
-                                pOut++;
-                                Width--;
-                            }
-                        }
-                        for (; Width != 0; Width = Width - 1) {
-                            Digit = Val / Div;
-                            Val %= Div;
-                            Div /= 10;
-                            *pOut = pDigit[(Digit % 10) * Sign];
-                            pOut++;
-                        }
+                    }
+                    while (Width) {
+                        *pOut++ = pDigit[Arg / i % 10 * Sign];
+                        Arg %= i;
+                        i /= 10;
+                        Width--;
                     }
                     break;
-                default:
-                    /* retail: argument slot is recounted from j and the format
-                     * pointer is replaced by that count (kept as decompiled) */
-                    pAp = pSave + 1;
-                    pFmt = (UCHAR *)0;
-                    if (0 < j) {
-                        do {
-                            pFmt++;
-                            pAp++;
-                        } while ((LONG)pFmt < j);
-                    }
-                    goto plain_char;
                 }
+                do {
+                    *pOut++ = pDigit[Arg / i % 10 * Sign];
+                    Arg %= i;
+                    i /= 10;
+                } while (--Keta);
+                break;
+            default:
+                pAp = pSave + 1;
+                j--;
+                for (i = 0; i < j; i++) pAp++;
+                pFmt = (UCHAR *)i;
+                goto skip;
             }
-            else {
-plain_char:
-                ch = *pFmt;
-                pFmt++;
-                *pOut = ch;
-                pApNext = pAp;
-                jNext = j;
-spec_done:
-                pOut++;
-            }
-            pAp = pApNext;
-            j = jNext;
-        } while (*pFmt != 0);
-        *pOut = 0;
-        Len = (LONG)pOut - (LONG)Moji.pBuff_ptr - (LONG)sizeof(MOJI_ENTRY);
-        Moji.pBuff_ptr = (UCHAR *)((ULONG)(pOut + 2) & 0xfffffffeUL);
-    }
-    return Len;
+        }
+        else {
+skip:
+            *pOut++ = *pFmt++;
+        }
+    } while (*pFmt);
+
+    *pOut++ = 0;
+
+    __imag__ output_count = (LONG)Moji.pBuff_ptr; i = pOut - (UCHAR *)__imag__ output_count; __real__ output_count = -(-((ULONG)i + (ULONG)__imag__ output_count) + (ULONG)__imag__ output_count);
+    Moji.pBuff_ptr = (UCHAR *)(((ULONG)pOut + 1) >> 1 << 1);
+
+    return __real__ output_count - 7; } }
 }
 
 /* DS 0x8002fe38 (Mess_set) */
 long Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
 {
-    MOJIDISP *pMoji = &Moji;
-    tagGLOBAL *pG = &G;
-    UCHAR *pTop;
-
+    register MOJIDISP *pMoji;
+    register tagGLOBAL *pG;
+    pMoji = &Moji;
+    pG = &G;
     /* A message is already on screen (Mess_flg bit 0x80): report -1 and change nothing. */
-    if ((Moji.Mess_flg & 0x80) != 0) {
+    if (Moji.Mess_flg & 0x80)
         return -1;
-    }
     Moji.Mess_attr = 3;
     Moji.Mess_flg = 0x80;
     Moji.Stop_data = Stop_data;
@@ -259,11 +218,10 @@ long Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
         if ((G.System_flg & 0x840) == 0x40) {
             Moji.Mess_attr = 0x6003;
             Moji.Mess_top = mess_u_data + mess_u_ofs[Mess_no];
-        }
-        else {
+        } else {
             Moji.Mess_top = mess_tbl_data + mess_tbl_ofs[Mess_no];
         }
-        return 0;
+        break;
     case 0x200:
         Moji.Pos_x_def = 0x22;
         Moji.Pos_y_def = 0xba;
@@ -272,74 +230,61 @@ long Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
         if ((G.System_flg & 0x840) == 0x40) {
             Moji.Mess_attr = 0x4403;
             Moji.Mess_top = mess_etc_data + mess_etc_ofs[Mess_no];
-        }
-        else {
+        } else {
             Moji.Mess_top = mess_sub_data + mess_sub_ofs[Mess_no];
         }
-        return 0;
+        break;
     case 0x300:
         Moji.Pos_x_def = 0x22;
         Moji.Pos_y_def = 0xb9;
         Moji.Mess_attr = 0x803;
         Moji.Mess_type = 0x80;
-        if ((Attr & 1) != 0) {
-            Moji.Mess_attr = 0x4803;
-        }
+        if (Attr & 1) Moji.Mess_attr = 0x4803;
         if ((G.System_flg & 0x840) == 0x40) {
             Moji.Mess_attr |= 0x4000;
-            Moji.Mess_top = (G.pRoom)->pMessage_sub;
-        }
-        else {
-            Moji.Mess_top = (G.pRoom)->pMessage;
-        }
-        goto top_from_room;
+            Moji.Mess_top = G.pRoom->pMessage_sub;
+        } else
+            Moji.Mess_top = G.pRoom->pMessage;
+        pMoji->Mess_top += *(USHORT *)(pMoji->Mess_top + (Mess_no << 1));
+        break;
     default:
-        pMoji->Pos_y_def = (USHORT)(Pos_xy >> 16);
+        pMoji->Pos_x_def = Pos_xy;
+        pMoji->Pos_y_def = Pos_xy >> 16;
         pMoji->Mess_type = (Attr & 0x8000) >> 8;
-        pMoji->Pos_x_def = (USHORT)Pos_xy;
         pMoji->Mess_attr = Attr;
-        switch (Attr & 0xc00) {
-        case 0x400:
-            if ((G.System_flg & 0x840) == 0x40) {
-                pMoji->Mess_attr = Attr | 0x4000;
-                pTop = mess_etc_data + mess_etc_ofs[Mess_no];
-            }
-            else {
-                pTop = mess_sub_data + mess_sub_ofs[Mess_no];
-            }
-            break;
-        case 0:
-            if ((G.System_flg & 0x840) == 0x40) {
-                pMoji->Mess_attr = Attr | 0x4000;
-                pTop = mess_u_data + mess_u_ofs[Mess_no];
-            }
-            else {
-                pTop = mess_tbl_data + mess_tbl_ofs[Mess_no];
-            }
-            break;
-        case 0x800:
-            if ((G.System_flg & 0x840) == 0x40) {
-                pMoji->Mess_attr = Attr | 0x4000;
-                pMoji->Mess_top = (pG->pRoom)->pMessage_sub;
-            }
-            else {
-                pMoji->Mess_top = (pG->pRoom)->pMessage;
-            }
-top_from_room:
-            pMoji->Mess_top = pMoji->Mess_top + *(USHORT *)(pMoji->Mess_top + Mess_no * 2);
-            return 0;
-        case 0xc00:
-            pMoji->Mess_top = (UCHAR *)Mess_no;
-            return 0;
-        default:
-            return 0;
+    switch (Attr & 0xc00) {
+    case 0:
+        if ((G.System_flg & 0x840) == 0x40) {
+            pMoji->Mess_attr = Attr | 0x4000;
+            pMoji->Mess_top = mess_u_data + mess_u_ofs[Mess_no];
+        } else
+            pMoji->Mess_top = mess_tbl_data + mess_tbl_ofs[Mess_no];
+        break;
+    case 0x400:
+        if ((G.System_flg & 0x840) == 0x40) {
+            pMoji->Mess_attr = Attr | 0x4000;
+            pMoji->Mess_top = mess_etc_data + mess_etc_ofs[Mess_no];
+        } else
+            pMoji->Mess_top = mess_sub_data + mess_sub_ofs[Mess_no];
+        break;
+    case 0x800:
+        if ((G.System_flg & 0x840) == 0x40) {
+            pMoji->Mess_attr = Attr | 0x4000;
+            pMoji->Mess_top = pG->pRoom->pMessage_sub;
+        } else
+            pMoji->Mess_top = pG->pRoom->pMessage;
+        pMoji->Mess_top += *(USHORT *)(pMoji->Mess_top + (Mess_no << 1));
+        break;
+    case 0xc00:
+        pMoji->Mess_top = (UCHAR *)Mess_no;
+        break;
         }
-        pMoji->Mess_top = pTop;
-        return 0;
     }
+    return 0;
 }
 
 /* DS 0x8003022c (Moji_trans_main) */
+/* STRICT */
 void Moji_trans_main(void)
 {
     MOJIDISP *pMoji = &Moji;
@@ -353,42 +298,41 @@ void Moji_trans_main(void)
 }
 
 /* DS 0x8003027c (Mess_disp) */
+/* CODEGEN: 370/370, EXACT. Full retail register set (Item_id/Vloop_ck/pMess_end/Loop_ctr/D0 all register,
+ * no cached timeLeft/msgCh/Blink_t locals -- Mess_time and Timer are already `signed char` in this
+ * tree's tagMOJIDISP, so retail's direct field decrement-and-test ports with no sign-extend trick
+ * needed), the inner switch on *pMess_end directly (not a cached local), and retail's __complex__
+ * resume_fields/wait_value devices for the two "store at a shared label" spots (case 2/3's resume
+ * and case 0xfa's wait-time pair) ported from retail mojidisp.c Mess_disp with this tree's names. */
 void Mess_disp(MOJIDISP *pMoji)
 {
-    UINT Vloop_ck;
-    UCHAR D0;
-    LONG msgCh;
-    CHAR timeLeft;
-    signed char Blink_t;
-    UINT Item_id;
-    UCHAR *pMess_end;
-    UCHAR *pMess_p;
-    LONG Loop_ctr;
+    register ULONG Item_id;
+    register ULONG Vloop_ck;
+    register UCHAR *pMess_end;
+    register ULONG Loop_ctr;
+    register ULONG D0; __complex__ unsigned long resume_fields, wait_value;
 
-    pMess_end = pMoji->Mess_end;
     Vloop_ck = (Main.Vloop == 0);
+    pMess_end = pMoji->Mess_end;
+
     switch (pMoji->Mess_r_no0) {
     case 0:
         pMoji->Mess_r_no0 = 1;
-        D0 = (UCHAR)(1 << Vloop_ck);
-        pMoji->Mess_time = D0;
-        pMoji->Mess_wait = D0;
+        pMoji->Mess_time = 1 << Vloop_ck;
+        pMoji->Mess_wait = 1 << Vloop_ck;
+        pMess_end = pMoji->Mess_top;
         pMoji->Mcol_init = 0;
         pMoji->Mcol_next = 0;
-        pMess_end = pMoji->Mess_top;
         G.Status_flg &= ~STAT_PL_BUSY;
         G.Stop_flg |= pMoji->Stop_data;
         /* fall through */
     case 1:
+        pMoji->Mess_time--;
         Loop_ctr = 1;
-        timeLeft = pMoji->Mess_time;
-        pMoji->Mess_time = timeLeft - 1;
-        if (pMoji->Mess_type != 0 && (G.Key & 0x3000) != 0) {
-            msgCh = timeLeft - 4;
-            pMoji->Mess_time = msgCh;
-            if (0 < (LONG)((ULONG)msgCh << 24)) break;
-            msgCh = pMoji->Mess_wait;
-            switch (msgCh) {
+        if (pMoji->Mess_type && (G.Key & 0x3000)) {
+            pMoji->Mess_time -= 3;
+            if (pMoji->Mess_time > 0) break;
+            switch (pMoji->Mess_wait) {
             case 0:
             case 1:
                 Loop_ctr = 4;
@@ -404,287 +348,253 @@ void Mess_disp(MOJIDISP *pMoji)
                 break;
             }
         }
-        if ((signed char)pMoji->Mess_time > 0) {
-            pMoji->Mess_end = pMess_end;
-            goto mess_trans_call;
-        }
-        goto text_scan;
-        for (;;) {
-            msgCh = *pMess_end;
-            switch (msgCh) {
+        if (pMoji->Mess_time > 0) break;
+
+        do {
+        for (; *pMess_end == 0 || *pMess_end >= 0xee; ) {
+            switch (*pMess_end) {
             case 0xfe:
                 pMess_end++;
-                if (*pMess_end == 0) {
-                    pMoji->Mess_r_no0 = 5;
-                }
-                else {
-                    pMoji->Mess_r_no0 = 6;
-                    pMoji->Mess_time = (CHAR)(*pMess_end << Vloop_ck);
-                }
-                goto mess_end_set;
+                if (*pMess_end) goto mess_finish_timed;
+                pMoji->Mess_r_no0 = 5;
+                goto mess_render;
             case 0xfd:
-                if (pMess_end[1] == 0) {
-                    pMoji->Mess_r_no0 = 2;
-                }
-                else {
+                pMess_end++;
+                if (*pMess_end) {
                     pMoji->Mess_r_no0 = 3;
-                    pMoji->Mess_time = (CHAR)(pMess_end[1] << Vloop_ck);
+                    pMoji->Mess_time = *pMess_end << Vloop_ck;
                 }
-                pMess_end += 2;
-                goto mess_end_set;
+                else
+                    pMoji->Mess_r_no0 = 2;
+                pMess_end++;
+                goto mess_render;
             case 0xfb:
                 pMoji->Mess_r_no0 = 4;
-                pMoji->Timer = (CHAR)(8 << Vloop_ck);
-                goto mess_end_set;
+                pMoji->Timer = 8 << Vloop_ck;
+                goto mess_render;
             case 0xfa:
-                pMess_p = pMess_end + 1;
-                if (*pMess_p == 0) {
-                    pMess_end += 2;
-                    msgCh = *pMess_end;
-                    while (msgCh != 0xfa) {
-                        if (msgCh > 0xed && (msgCh < 0xf1 || (msgCh < 0xfa && msgCh > 0xf7))) {
+                pMess_end++;
+                if (*pMess_end == 0) {
+                    pMess_end++;
+                    while (*pMess_end != 0xfa) {
+                        switch (*pMess_end) {
+                        case 0xee:
+                        case 0xef:
+                        case 0xf0:
+                        case 0xf8:
+                        case 0xf9:
                             pMess_end++;
                         }
                         pMess_end++;
-                        msgCh = *pMess_end;
                     }
-                    pMess_p = pMess_end + 1;
+                    pMess_end++;
                 }
-                Item_id = 1;
-                if (*pMess_p > 1) {
-                    Item_id = *pMess_p >> 1;
+                if (*pMess_end < 2) __real__ wait_value = 1 << Vloop_ck;
+                else {
+                    __real__ wait_value = *pMess_end >> 1;
+                    __real__ wait_value <<= Vloop_ck;
                 }
-                pMoji->Mess_wait = (UCHAR)(Item_id << Vloop_ck);
-                pMess_end = pMess_p;
-                goto text_skip;
-            case 0:
+                pMoji->Mess_wait = __real__ wait_value;
             case 0xf5:
             case 0xfc:
-text_skip:
+            case 0:
                 pMess_end++;
-                goto text_scan;
+                break;
             case 0xf9:
-                pMess_p = pMess_end + 1;
-                pMess_end += 2;
-                pMoji->Mcol_next = *pMess_p;
-                goto text_scan;
+                pMess_end++;
+                pMoji->Mcol_next = *pMess_end;
+                pMess_end++;
+                break;
             case 0xf8:
                 pMoji->Mess_svp = pMess_end;
-                msgCh = pMess_end[1];
-                if (msgCh == 0) {
-                    msgCh = pMoji->Mess_item;
-                }
-                pMess_end = name_ptr_set(msgCh);
-                goto text_scan;
+                Item_id = pMess_end[1];
+                if (Item_id == 0)
+                    Item_id = pMoji->Mess_item;
+                pMess_end = name_ptr_set(Item_id);
+                break;
             case 0xf7:
                 pMess_end = pMoji->Mess_svp + 2;
-                goto text_scan;
+                break;
             case 0xee:
             case 0xef:
             case 0xf0:
                 pMess_end++;
-                goto text_advance;
-            default:
-                break;
-            }
-text_scan:
-            if (*pMess_end != 0 && *pMess_end < 0xee) {
-text_advance:
-                if (*pMess_end != 0) {
-                    pMoji->Mess_flg |= 0x40;
-                }
-                pMess_end++;
-                if ((pMoji->Mess_flg & 0x40) != 0) {
-                    Loop_ctr--;
-                }
-                if (Loop_ctr == 0) {
-                    pMoji->Mess_time = pMoji->Mess_wait;
-                    goto mess_end_set;
-                }
-                goto text_scan;
+                goto mess_end_inc;
             }
         }
+mess_end_inc:
+        if (*pMess_end) pMoji->Mess_flg |= 0x40;
+        pMess_end++;
+        if (pMoji->Mess_flg & 0x40) Loop_ctr--;
+        } while (Loop_ctr);
+
+        pMoji->Mess_time = pMoji->Mess_wait;
+        break;
     case 2:
-        if ((G.Key_trg & 0x1000) != 0) {
+        if (G.Key_trg & 0x1000) {
             G.Key = 0xffff;
-            pMoji->Mess_r_no0 = 1;
-            D0 = pMoji->Mcol_next;
-            timeLeft = (CHAR)(1 << Vloop_ck);
-            pMoji->Mess_top = pMess_end;
-            pMoji->Mess_time = timeLeft;
-            pMoji->Mcol_init = D0;
+            do { pMoji->Mess_r_no0 = 1; } while (0);
+
+            __real__ resume_fields = 1 << Vloop_ck;
+            __imag__ resume_fields = pMoji->Mcol_next;
+            pMoji->Mess_top = pMess_end; goto mess_resume_store;
         }
         else {
-            Blink_t = pMoji->Mess_time - 1;
-            pMoji->Mess_time = Blink_t;
-            if (((LONG)Blink_t & (0x18 << Vloop_ck)) != 0) {
-                if ((pMoji->Mess_attr & 0x400) != 0) {
+            pMoji->Mess_time--;
+            if (pMoji->Mess_time & (0x18 << Vloop_ck)) {
+                if (pMoji->Mess_attr & 0x400) {
                     ((PRINT14_VA)Print14)(0x6b, pMoji->Pos_y_def + 0x2a, 0, 3, s_Moji_next_mark_80010a1c, 0);
                 }
                 else {
                     ((PRINT14_VA)Print14)(0x99, pMoji->Pos_y_def + 0x1c, 0, 3, s_Moji_next_mark_80010a1c, 0);
                 }
-                pMoji->Mess_end = pMess_end;
-                goto mess_trans_call;
             }
         }
         break;
     case 3:
-        timeLeft = pMoji->Mess_time;
-        pMoji->Mess_time = timeLeft - 1;
-        if (timeLeft == 1) {
-            pMoji->Mess_r_no0 = 1;
-            D0 = pMoji->Mcol_next;
-            pMoji->Mess_top = pMess_end;
-            pMoji->Mess_time = (CHAR)(pMoji->Mess_wait << Vloop_ck);
-            pMoji->Mcol_init = D0;
+        pMoji->Mess_time--;
+        if (pMoji->Mess_time == 0) {
+            do { pMoji->Mess_r_no0 = 1; } while (0);
+
+            __real__ resume_fields = pMoji->Mess_wait;
+            __imag__ resume_fields = pMoji->Mcol_next;
+            do { pMoji->Mess_top = pMess_end; } while (0);
+            __real__ resume_fields <<= Vloop_ck;
+mess_resume_store:
+            pMoji->Mess_time = __real__ resume_fields;
+            pMoji->Mcol_init = __imag__ resume_fields;
         }
         break;
     case 4:
-        Item_id = pMess_end[1];
+        D0 = pMess_end[1];
         if ((G.System_flg & 0x840) == 0x40) {
-            Branch_disp(pMoji, (BRANCH_TBL *)(msg_space + (Item_id & 0xf) * 6 + 0xdc), Item_id, 1);
+            Branch_disp(pMoji, (BRANCH_TBL *)(msg_space + (D0 & 0xf) * 6 + 0xdc), D0, 1);
         }
         else {
-            Branch_disp(pMoji, (BRANCH_TBL *)(msg_space + (Item_id & 0xf) * 6 + 0xb0), Item_id, 0);
+            Branch_disp(pMoji, (BRANCH_TBL *)(msg_space + (D0 & 0xf) * 6 + 0xb0), D0, 0);
         }
-        pMoji->Mess_end = pMess_end;
-        goto mess_trans_call;
+        break;
     case 5:
-        if ((G.Key_trg & 0x3000) != 0) {
+        if (G.Key_trg & 0x3000) {
             G.Key = 0xffff;
-            goto mess_flag_off;
+            pMoji->Mess_flg &= 0x7f;
+            G.Stop_flg = pMoji->Stop_keep;
+            return;
         }
         break;
     case 6:
-        timeLeft = pMoji->Mess_time;
-        pMoji->Mess_time = timeLeft - 1;
-        if (timeLeft == 1) goto mess_flag_off;
+        pMoji->Mess_time--;
+        if (pMoji->Mess_time == 0) {
+            pMoji->Mess_flg &= 0x7f;
+            G.Stop_flg = pMoji->Stop_keep;
+            return;
+        }
         break;
+mess_finish_timed:
+        pMoji->Mess_r_no0 = 6;
+        pMoji->Mess_time = *pMess_end << Vloop_ck;
     }
-mess_end_set:
+mess_render:
     pMoji->Mess_end = pMess_end;
-mess_trans_call:
     mess_trans(pMoji);
-    return;
-mess_flag_off:
-    pMoji->Mess_flg &= 0x7f;
-    G.Stop_flg = pMoji->Stop_keep;
     return;
 }
 
+/* DS 0x80010a40: defined here, after Mess_disp, so it follows the Mess_disp jump table in .rdata as in DS */
+const UCHAR s_Moji_sel_cursor_80010a40[4] = {
+	38, 0, 0, 0
+};
+
 /* DS 0x80030844 (Branch_disp) */
+/* STRICT */
 void Branch_disp(MOJIDISP *pMoji, BRANCH_TBL *pBtbl, ULONG Flg, ULONG Mode)
 {
-    BOOL Wrapped;
-    UCHAR D0;
-    UINT Num;
-    UINT Skip;
-    ULONG M_ofs;
+    register ULONG D0;
+    register ULONG i;
+    auto ULONG M_ofs;
+    register ULONG Num;
+    register ULONG Skip;
+    auto ULONG Pos_x;
+    auto ULONG Pos_y;
+    register ULONG Sel_no;
     ULONG Se_no;
-    UINT Pos_x_sv;
-    UINT Pos_y_sv;
-    UINT Sel_no;
-    ULONG Y;
-    UINT Cur_x;
-    UINT Pos_x;
-    UINT Item_x;
-    UINT i;
-    INT Str_idx;
-    INT Idx;
+    ULONG Str_idx;
 
-    Num = (UINT)pBtbl->Select_num;
-    Skip = (UINT)pBtbl->Skip_size;
-    M_ofs = (ULONG)pBtbl->Mess_ofs;
-    Pos_x_sv = pMoji->Mess_pos_x;
+    /* DS keeps M_ofs, Pos_x and Pos_y in stack slots (24, 32 and 40 from sp). Both loops advance the x position and the string index as induction values (Pos_x or M_ofs + Skip * i, Str_idx + i * 2). */
+
+    Num = pBtbl->Select_num;
+    Skip = pBtbl->Skip_size;
+    M_ofs = pBtbl->Mess_ofs;
+    Pos_x = pMoji->Mess_pos_x;
     Sel_no = pMoji->Mess_flg & 0xf;
-    Pos_y_sv = pMoji->Mess_pos_y;
+    Pos_y = pMoji->Mess_pos_y;
     if (pMoji->Timer != 0) {
         pMoji->Timer--;
     }
-    if ((G.Key_trg & 0x1000) == 0) {
+    if ((G.Key_trg & 0x1000) != 0) {
+        if (pMoji->Timer == 0) {
+            G.Key = 0xffff;
+            pMoji->Mess_flg &= 0x7f;
+            G.Stop_flg = pMoji->Stop_keep;
+            if (((pMoji->Mess_attr & 0x2000) == 0) && ((Flg & 0x60) == 0)) {
+                return;
+            }
+            if ((pMoji->Mess_flg & 0xf) != 0) {
+                Se_no = 0x4050000;
+                if ((pMoji->Mess_flg & 0xf) != 1) {
+                    Se_no = 0x4060000;
+                }
+            }
+            else {
+                Se_no = 0x4060000;
+                if ((Flg & 0x20) != 0) {
+                    return;
+                }
+            }
+            Snd_se_stad(Se_no, (VECTOR *)0x0);
+            return;
+        }
+    }
+    else {
         if ((G.Key_trg & 0x800) != 0) {
             Snd_se_stad(0x4040000, (VECTOR *)0x0);
-            Wrapped = (Num - 1 == Sel_no);
-            Sel_no++;
-            if (Wrapped) {
+            if (Num - 1 == Sel_no) {
                 Sel_no = 0;
+            }
+            else {
+                Sel_no++;
             }
             pMoji->Mess_time = 0;
         }
         if ((G.Key_trg & 0x400) != 0) {
             Snd_se_stad(0x4040000, (VECTOR *)0x0);
             if (Sel_no == 0) {
-                Sel_no = Num;
+                Sel_no = Num - 1;
             }
-            Sel_no--;
+            else {
+                Sel_no--;
+            }
             pMoji->Mess_time = 0;
         }
     }
-    else if (pMoji->Timer == 0) {
-        G.Key = 0xffff;
-        pMoji->Mess_flg &= 0x7f;
-        G.Stop_flg = pMoji->Stop_keep;
-        if (((pMoji->Mess_attr & 0x2000) == 0) && ((Flg & 0x60) == 0)) {
-            return;
-        }
-        if ((pMoji->Mess_flg & 0xf) == 0) {
-            Se_no = 0x4060000;
-            if ((Flg & 0x20) != 0) {
-                return;
-            }
+    D0 = pMoji->Mess_time = pMoji->Mess_time - 1;
+    if (((Main.Vloop == 0) && ((D0 & 0x30) != 0)) || ((Main.Vloop != 0) && ((D0 & 0x18) != 0))) {
+        if ((Flg & 0x80) != 0) {
+            ((PRINT14_VA)Print14)(Pos_x - 0xe + Skip * Sel_no, Pos_y, 0, 0, s_Moji_sel_cursor_80010a40, 0);
         }
         else {
-            Se_no = 0x4050000;
-            if ((pMoji->Mess_flg & 0xf) != 1) {
-                Se_no = 0x4060000;
-            }
+            ((PRINT14_VA)Print14)(M_ofs - 0xe + Skip * Sel_no, pMoji->Pos_y_def + 0x10, 0, 0, s_Moji_sel_cursor_80010a40, 0);
         }
-        Snd_se_stad(Se_no, (VECTOR *)0x0);
-        return;
     }
-    D0 = pMoji->Mess_time - 1;
-    pMoji->Mess_time = D0;
-    if (Main.Vloop == 0) {
-        D0 &= 0x30;
-    }
-    else {
-        D0 &= 0x18;
-    }
-    if (D0 != 0) {
-        Y = (ULONG)Pos_y_sv;
-        Cur_x = (UINT)Pos_x_sv;
-        if ((Flg & 0x80) == 0) {
-            Y = pMoji->Pos_y_def + 0x10;
-            Cur_x = (UINT)M_ofs;
-        }
-        ((PRINT14_VA)Print14)(Cur_x + Skip * Sel_no - 0xe, Y, 0, 0, s_Moji_sel_cursor_80010a40, 0);
-    }
-    Str_idx = (INT)((UINT)pBtbl->Str_no << 1);
-    if ((Flg & 0x80) == 0) {
-        i = 0;
-        if (Num != 0) {
-            Item_x = M_ofs;
-            do {
-                Idx = Str_idx + Mode;
-                Str_idx += 2;
-                i++;
-                Mess_print(Item_x, pMoji->Pos_y_def + 0x10, branch_data + branch_ofs[Idx], Mode << 14 | 3);
-                Item_x += Skip;
-            } while (i < Num);
+    Str_idx = pBtbl->Str_no << 1;
+    if ((Flg & 0x80) != 0) {
+        for (i = 0; i < Num; i++) {
+            Mess_print(Pos_x + Skip * i, Pos_y, branch_data + branch_ofs[Str_idx + i * 2 + Mode], Mode << 14 | 3);
         }
     }
     else {
-        i = 0;
-        if (Num != 0) {
-            Pos_x = (UINT)Pos_x_sv;
-            do {
-                Idx = Str_idx + Mode;
-                Str_idx += 2;
-                i++;
-                Mess_print(Pos_x, (ULONG)Pos_y_sv, branch_data + branch_ofs[Idx], Mode << 14 | 3);
-                Pos_x += Skip;
-            } while (i < Num);
+        for (i = 0; i < Num; i++) {
+            Mess_print(M_ofs + Skip * i, pMoji->Pos_y_def + 0x10, branch_data + branch_ofs[Str_idx + i * 2 + Mode], Mode << 14 | 3);
         }
     }
     pMoji->Mess_flg = (pMoji->Mess_flg & 0xf0) | (UCHAR)Sel_no;
@@ -692,6 +602,7 @@ void Branch_disp(MOJIDISP *pMoji, BRANCH_TBL *pBtbl, ULONG Flg, ULONG Mode)
 }
 
 /* DS 0x80030b9c (name_ptr_set) */
+/* STRICT */
 UCHAR *name_ptr_set(UCHAR Item_id)
 {
     USHORT Ofs;
@@ -716,464 +627,436 @@ UCHAR *name_ptr_set(UCHAR Item_id)
 /* DS 0x80030c9c (mess_trans) */
 void mess_trans(MOJIDISP *pMoji)
 {
-    SPRT *pP;
-    SPRT *pEnd;
-    UCHAR *pMp;
-    UCHAR *pMp_keep;
-    DR_MODE *pOt;
-    DR_MODE *pDr_mode;
-    UCHAR D0;
-    USHORT Attr;
-    UINT Clt;
-    UINT Cbuf;
-    USHORT nextY;
-    LONG Pos_xy;
-    LONG Adv;
-    LONG Glyph_v;
-    UINT Msg_idx;
+    register UCHAR *pMp, *pMp_keep;
+    register ULONG D0, D1, Size, Attr, Clt, Prio, Pos_xy;
+    register ULONG *pOt;
+    register SPRT *pP, *pP_limit;
+    register DR_MODE *pDr_mode;
 
     pP = Moji.pPrim14_cur;
+    pP_limit = Moji.Prim_sprt[G.Cbuf_id] + 256;
     Clt = 0x7810;
-    Pos_xy = (LONG)(((ULONG)pMoji->Pos_y_def << 16) | pMoji->Pos_x_def);
-    Cbuf = G.Cbuf_id;
-    pEnd = Moji.Prim_sprt[Cbuf + 1];
     pMoji->Mess_pos_y = pMoji->Pos_y_def;
-    if ((pMoji->Mess_attr & 0xf) != 0) {
-        Adv = (pMoji->Mess_attr & 7) << 1;
-    }
-    else {
-        Adv = 6;
-    }
-    pDr_mode = pMoji->Moji_mode[G.Cbuf_id] + Adv;
-    Attr = pMoji->Mess_attr;
-    if (pMoji->Mess_top != pMoji->Mess_end) {
-        pMp = pMoji->Mess_top;
-        do {
-            Adv = 14;
-            if (*pMp == 0) goto mess_zero;
+    Pos_xy = pMoji->Pos_x_def | (pMoji->Mess_pos_y << 16);
+    if (pMoji->Mess_attr & 0xf)
+        Prio = (pMoji->Mess_attr & 7) << 1;
+    else Prio = 6;
+    pDr_mode = &pMoji->Moji_mode[G.Cbuf_id][Prio];
+    Attr = pMoji->Mess_attr & 0x4000;
+    pMp = pMoji->Mess_top;
+    while (pMp != pMoji->Mess_end) {
+        Size = 14; if (*pMp) {
             switch (*pMp) {
-            case 0xfd:
+            case 0xFD:
                 pMoji->Mess_pos_y = pMoji->Pos_y_def;
-                /* fall through */
-            case 0xfa:
+            case 0xFA:
                 pMp++;
-                /* fall through */
-            case 0xfe:
+            case 0xFE:
                 pMp++;
                 pMoji->Mess_pos_y = pMoji->Pos_y_def;
-                break;
-            case 0xf9:
+                continue;
+            case 0xF9:
                 pMp++;
-                Clt = ((UINT)*pMp << 7) | 0x7810;
+                Clt = (*pMp << 7) | 0x7810;
                 pMp++;
-                break;
-            case 0xfc:
+                continue;
+            case 0xFC:
                 pMp++;
-                nextY = pMoji->Mess_pos_y + 0x10;
-                Pos_xy = (LONG)(((ULONG)nextY << 16) | pMoji->Pos_x_def);
-                pMoji->Mess_pos_y = nextY;
-                break;
-            case 0xee:
+                pMoji->Mess_pos_y += 16;
+                Pos_xy = pMoji->Pos_x_def | (pMoji->Mess_pos_y << 16);
+                continue;
+            case 0xEE:
                 pMp++;
-                pOt = pDr_mode;
-                pP->v0 = (UCHAR)((*pMp / 0x12) * 14 - 0x2e);
-                goto mess_glyph;
-            case 0xef:
+                do { pP->v0 = (*pMp / 18) * 14 - 0x2E; } while (0);
+                pOt = (ULONG *)pDr_mode; goto moji_touroku;
+            case 0xEF:
                 pMp++;
-                pOt = pDr_mode + 1;
-                pP->v0 = (UCHAR)((*pMp / 0x12) * 14);
-                goto mess_glyph;
-            case 0xf0:
+                pOt = (ULONG *)(pDr_mode + 1);
+                pP->v0 = (*pMp / 18) * 14;
+                goto moji_touroku;
+            case 0xF0:
                 pMp++;
-                pOt = pDr_mode + 1;
-                pP->v0 = (UCHAR)((*pMp / 0x12) * 14 - 0x3c);
-                goto mess_glyph;
-            case 0xf8:
-                D0 = pMp[1];
-                if (D0 == 0) {
-                    D0 = pMoji->Mess_item;
-                }
-                pMp_keep = pMp;
+                pOt = (ULONG *)(pDr_mode + 1);
+                pP->v0 = (*pMp / 18) * 14 - 0x3C;
+                goto moji_touroku;
+            case 0xF8:
+                pMp_keep = pMp; if (pMp[1])
+                    D0 = pMp[1];
+                else D0 = pMoji->Mess_item;
                 pMp = name_ptr_set(D0);
-                break;
-            case 0xf7:
+                continue;
+            case 0xF7:
                 pMp = pMp_keep + 2;
+                continue;
+            case 0xF5:
                 break;
-            case 0xf5:
-                goto mess_adv;
             default:
-                Glyph_v = (*pMp / 0x12) * 14 + 0x1c;
-                pP->v0 = (UCHAR)Glyph_v;
-                pOt = pDr_mode;
-mess_glyph:
-                if ((Attr & 0x4000) != 0 && *pMp < 0x57 && 1 < (UINT)(pMp[-1] - 0xee) && pMp[-1] != 0xf0) {
-                    Msg_idx = (UINT)*pMp * 2;
-                    Pos_xy = Pos_xy - (signed char)msg_space[Msg_idx];
-                    Adv = (signed char)msg_space[Msg_idx + 1] + (signed char)msg_space[Msg_idx];
+                do { pP->v0 = (*pMp / 18) * 14 + 0x1C; } while (0);
+                pOt = (ULONG *)pDr_mode;
+moji_touroku:   if (Attr) {
+                    D0 = *pMp;
+                    if (D0 < 0x57) {
+                        D1 = pMp[-1];
+                        if (D1 != 0xEE && D1 != 0xEF && D1 != 0xF0) {
+                            D0 <<= 1; Pos_xy -= (signed char)msg_space[D0];
+                            Size = (signed char)msg_space[D0 + 1] + (signed char)msg_space[D0];
+                        }
+                    }
                 }
-                pP->u0 = (UCHAR)((*pMp % 0x12) * 14);
-                pP->clut = (USHORT)Clt;
-                *(LONG *)&pP->x0 = Pos_xy;
+                *(ULONG *)&pP->x0 = Pos_xy;
                 *(ULONG *)&pP->r0 = 0x64808080;
-                *(ULONG *)&pP->w = 0xe000e;
+                pP->u0 = (*pMp % 18) * 14;
+                pP->clut = Clt;
+                *(ULONG *)&pP->w = 0x000E000E;
                 AddPrim(pOt, pP);
                 pP++;
-                if (pP == pEnd) {
-                    goto message_exit;
-                }
-                goto mess_adv;
-mess_zero:
-                if ((Attr & 0x4000) != 0) {
-                    Pos_xy = Pos_xy - (signed char)msg_space[0];
-                    Adv = (signed char)msg_space[1] + (signed char)msg_space[0];
-                }
-mess_adv:
-                pMp++;
-                Pos_xy += Adv;
-                break;
-            }
-        } while (pMp != pMoji->Mess_end);
+                if (pP == pP_limit) goto message_exit;
+            } }else
+        if (Attr) {
+            Pos_xy -= (signed char)msg_space[0];
+            Size = (signed char)msg_space[1] + (signed char)msg_space[0];
+        }
+        pMp++;
+        Size = -(-(Size + 256UL) + 256UL); Pos_xy += Size;
     }
-message_exit:
-    Moji.pPrim14_cur = pP;
-    pMoji->Mess_pos_x = (USHORT)Pos_xy;
-    return;
+message_exit:   Moji.pPrim14_cur = pP;
+    pMoji->Mess_pos_x = Pos_xy;
 }
 
 /* DS 0x80031070 (Name_disp) */
+/* CODEGEN: 205/205, EXACT. retail's register set on every local, Attr masked in place (no separate Attr_flg copy),
+ * Prio reused for the zero test after the shift (no second Attr&7 mask), and the __complex__ y_bits
+ * device (the shifted Y half cached across iterations instead of reshifting Pos_y each time) all
+ * ported from retail mojidisp.c Name_disp, with this tree's pPrim14_cur for retail's pSprt_keep. */
 void Name_disp(long Pos_x, long Pos_y, ULONG Attr, ULONG Item_id)
 {
-    UCHAR *pName;
-    UCHAR D0;
-    LONG Adv;
-    UINT Msg_idx;
-    DR_MODE *pOt;
-    UINT Prio;
-    SPRT *pP;
-    DR_MODE *pDr_mode;
-    SPRT *pEnd;
-    ULONG Y_hi;
-    USHORT Clt;
+    register UCHAR *pName;
+    register DR_MODE *pOt, *pOt_keep0, *pOt_keep1;
+    register ULONG Clt, Prio, D0, Adv;
+    register SPRT *pP, *pP_limit;
+    __complex__ unsigned long y_bits;
 
     pP = Moji.pPrim14_cur;
-    Adv = (Attr & 7) << 1;
-    Prio = G.Cbuf_id;
-    pEnd = Moji.Prim_sprt[Prio + 1];
-    Y_hi = (ULONG)Pos_y << 16;
-    if ((Attr & 7) == 0) {
-        Adv = 6;
-    }
-    pDr_mode = Moji.Moji_mode[Prio] + Adv;
-    Clt = (USHORT)((Attr & 0x30) << 3) | 0x7810;
+    pP_limit = Moji.Prim_sprt[G.Cbuf_id] + 256;
+
+    Prio = (Attr & 7) << 1;
+    if (!Prio)
+        Prio = 6;
+
+    pOt_keep0 = Moji.Moji_mode[G.Cbuf_id] + Prio;
+
+    Clt = ((Attr & 0x30) << 3) | 0x7810;
+
     pName = name_ptr_set((UCHAR)Item_id);
-    D0 = *pName;
-    if (D0 != 0xf7) {
-        do {
-            Adv = 14;
-            pOt = pDr_mode;
-            switch (D0) {
-            case 0:
-                if ((Attr & 0x4000) != 0) {
-                    Pos_x = Pos_x - (signed char)msg_space[0];
-                    Adv = (signed char)msg_space[1] + (signed char)msg_space[0];
-                }
-                goto name_next;
-            case 0xee:
-                pName++;
-                pP->v0 = (UCHAR)((*pName / 0x12) * 14 - 0x2e);
-                break;
-            case 0xef:
-                pName++;
-                pP->v0 = (UCHAR)((*pName / 0x12) * 14);
-                pOt = pDr_mode + 1;
-                break;
-            case 0xf0:
-                pName++;
-                pP->v0 = (UCHAR)((*pName / 0x12) * 14 - 0x3c);
-                pOt = pDr_mode + 1;
-                break;
-            default:
-                pP->v0 = (UCHAR)((*pName / 0x12) * 14 + 0x1c);
-                if ((Attr & 0x4000) != 0 && *pName < 0x57) {
-                    Msg_idx = (UINT)*pName * 2;
-                    Pos_x = Pos_x - (signed char)msg_space[Msg_idx];
-                    Adv = (signed char)msg_space[Msg_idx + 1] + (signed char)msg_space[Msg_idx];
-                }
-                break;
+
+    Attr &= 0x4000; __real__ y_bits = (unsigned long)Pos_y;
+    pOt_keep1 = pOt_keep0 + 1;
+    while (*pName != 0xf7) {
+        Adv = 14;
+        switch (*pName) {
+        case 0:
+            if (Attr) {
+                Pos_x -= (signed char)msg_space[0];
+                Adv = (signed char)msg_space[1] + (signed char)msg_space[0];
             }
-            /* DS stores the sprite as words: rgb+code, x0|y0, w|h */
-            *(ULONG *)&pP->r0 = 0x64808080;
-            *(ULONG *)&pP->w = 0x000e000e;
-            *(ULONG *)&pP->x0 = ((ULONG)Pos_x & 0xffff) | Y_hi;
-            pP->u0 = (UCHAR)((*pName % 0x12) * 14);
-            pP->clut = Clt;
-            AddPrim(pOt, pP);
-            pP++;
-            if (pP == pEnd) {
-                Moji.pPrim14_cur = pP;
-                return;
-            }
-name_next:
+            goto p_inc;
+        case 0xee:
             pName++;
-            D0 = *pName;
-            Pos_x += Adv;
-        } while (D0 != 0xf7);
+            pOt = pOt_keep0;
+            pP->v0 = (*pName / 18) * 14 - 0x2e;
+            break;
+        case 0xef:
+            pName++;
+            pOt = pOt_keep1;
+            pP->v0 = (*pName / 18) * 14;
+            break;
+        case 0xf0:
+            pName++;
+            pOt = pOt_keep1;
+            pP->v0 = (*pName / 18) * 14 - 0x3c;
+            break;
+        default:
+            pOt = pOt_keep0;
+            pP->v0 = (*pName / 18) * 14 + 0x1c;
+            if (Attr) {
+                D0 = *pName;
+                if (D0 < 0x57) {
+                    D0 <<= 1; Pos_x -= (signed char)msg_space[D0];
+                    Adv = (signed char)msg_space[D0 + 1] + (signed char)msg_space[D0];
+                }
+            }
+            break;
+        }
+        __imag__ y_bits = __real__ y_bits << 16;
+        do { } while (0);
+        /* DS stores the sprite as words: rgb+code, x0|y0, w|h */
+        *(ULONG *)&pP->r0 = 0x64808080;
+        *(ULONG *)&pP->x0 = (Pos_x & 0xffff) | __imag__ y_bits;
+        *(ULONG *)&pP->w = 0x000e000e;
+        pP->u0 = (*pName % 18) * 14;
+        pP->clut = Clt;
+        AddPrim(pOt, pP);
+        pP++;
+        if (pP == pP_limit) goto name_disp_exit;
+p_inc:
+        pName++;
+        Pos_x += Adv;
     }
+name_disp_exit:
     Moji.pPrim14_cur = pP;
-    return;
 }
 
 /* DS 0x800313a4 (Mess_print) */
 void Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR *pMess, ULONG Attr)
 {
-    UCHAR D0;
-    LONG Adv;
-    LONG Glyph_v;
-    UINT Clt;
-    UINT Msg_idx;
-    UINT Clut;
-    ULONG Y_hi;
-    ULONG Tag_hi;
-    ULONG Tag_lo;
-    SPRT *pP;
-    SPRT *pEnd;
-    DR_MODE *pOt;
-    DR_MODE *pDr_mode;
-    DR_MODE *pDr_alt;
+    register ULONG *pOt, *pOt_keep0, *pOt_keep1;
+    register ULONG D0, Size, Clt, column;
+    register SPRT *pP, *pP_limit;
 
-    Clt = (UINT)G.Cbuf_id;
-    D0 = *pMess;
-    pDr_mode = Moji.Moji_mode[Clt] + (Attr & 7) * 2;
     pP = Moji.pPrim14_cur;
-    pEnd = Moji.Prim_sprt[Clt + 1];
-    pDr_alt = pDr_mode + 1;
-    Clut = ((Attr & 0xf0) << 3) | 0x7810;
-    Tag_hi = 0xff000000;
-    Tag_lo = 0xffffff;
-    Y_hi = Pos_y << 16;
-    if (D0 != 0xfe) {
-        do {
-            Adv = 14;
-            if (D0 == 0) {
-                if ((Attr & 0x4000) != 0) {
-                    Pos_x = Pos_x - (signed char)msg_space[0];
-                    Adv = (signed char)msg_space[1] + (signed char)msg_space[0];
-                }
-                Pos_x += Adv;
-                goto moji_next;
-            }
-            pOt = pDr_mode;
-            switch (D0) {
-            case 0xee:
-                pMess++;
-                Glyph_v = (*pMess / 0x12) * 14 - 0x2e;
-                break;
-            case 0xef:
-                pMess++;
-                Glyph_v = (*pMess / 0x12) * 14;
-                pOt = pDr_alt;
-                break;
-            case 0xf0:
-                pMess++;
-                Glyph_v = (*pMess / 0x12) * 14 - 0x3c;
-                pOt = pDr_alt;
-                break;
-            case 0xf5:
-                goto moji_next;
-            case 0xf6:
-                Pos_x += 7;
-                goto moji_next;
-            case 0xf7:
-            case 0xfe:
+    pP_limit = Moji.Prim_sprt[G.Cbuf_id] + 256;
+
+    column = (Attr & 7) << 1;
+
+    pOt_keep0 = (ULONG *)&Moji.Moji_mode[G.Cbuf_id][column];
+    pOt_keep1 = pOt_keep0 + 3;
+
+    Clt = ((Attr & 0xF0) << 3) | 0x7810;
+
+    Attr &= 0x4000;
+
+    while (*pMess != 0xFE) {
+
+        Size = 14; if (*pMess) {
+            switch (*pMess) {
+
+            case 0xF7:
+            case 0xFE:
                 return;
+
+            case 0xF5:
+                goto moji_next;
+            case 0xF6:
+                Pos_x += 7; goto moji_next;
+
+            case 0xEE:
+                pMess++;
+                pOt = pOt_keep0;
+                pP->v0 = (*pMess / 18) * 14 - 0x2E;
+                break;
+
+            case 0xEF:
+                pMess++;
+                pOt = pOt_keep1;
+                pP->v0 = (*pMess / 18) * 14;
+
+                break;
+
+            case 0xF0:
+                pMess++;
+                pOt = pOt_keep1;
+                pP->v0 = (*pMess / 18) * 14 - 0x3C;
+                break;
+
             default:
-                Glyph_v = (*pMess / 0x12) * 14 + 0x1c;
-                if ((Attr & 0x4000) != 0 && *pMess < 0x57) {
-                    Msg_idx = (UINT)*pMess * 2;
-                    Pos_x = Pos_x - (signed char)msg_space[Msg_idx];
-                    Adv = (signed char)msg_space[Msg_idx + 1] + (signed char)msg_space[Msg_idx];
+                pOt = pOt_keep0;
+                pP->v0 = (*pMess / 18) * 14 + 0x1C;
+                if (Attr) {
+                    D0 = *pMess;
+                    if (D0 < 0x57) {
+
+                        D0 <<= 1; Pos_x -= (signed char)msg_space[D0];
+                        Size = (signed char)msg_space[D0 + 1] + (signed char)msg_space[D0];
+                    }
                 }
-                break;
             }
-            pP->v0 = (UCHAR)Glyph_v;
-            pP->w = 14;
-            pP->h = 14;
-            pP->r0 = 0x80;
-            pP->g0 = 0x80;
-            pP->b0 = 0x80;
-            pP->code = 0x64;
-            /* DS stores x0/y0 as one word (Pos_x | Pos_y << 16), so a negative Pos_x also fills y0 */
-            *(ULONG *)&pP->x0 = Pos_x | Y_hi;
-            D0 = *pMess;
-            pP->clut = (USHORT)Clut;
-            pP->u0 = (UCHAR)((D0 % 0x12) * 14);
-            /* addPrim() expanded: keep the tag high byte, splice in the 24-bit address */
-            *(ULONG *)pP = (*(ULONG *)pP & Tag_hi) | (pOt->tag & Tag_lo);
-            pOt->tag = (pOt->tag & Tag_hi) | ((ULONG)pP & Tag_lo);
+
+            *(ULONG *)&pP->r0 = 0x64808080;
+            *(ULONG *)&pP->w = 0x000E000E;
+            *(ULONG *)&pP->x0 = Pos_x | (Pos_y << 16);
+            pP->u0 = (*pMess % 18) * 14;
+            pP->clut = Clt;
+
+            addPrim(pOt, pP);
             pP++;
-            if (pP == pEnd) {
-                Moji.pPrim14_cur = pP;
-                return;
+            if (pP == pP_limit) goto name_disp_exit;
+        } else {
+            if (Attr) {
+                Pos_x -= (signed char)msg_space[0];
+                Size = (signed char)msg_space[1] + (signed char)msg_space[0];
             }
-            Pos_x += Adv;
-moji_next:
-            pMess++;
-            D0 = *pMess;
-        } while (D0 != 0xfe);
+
+        } Pos_x += Size;
+
+moji_next:  pMess++;
     }
-    Moji.pPrim14_cur = pP;
-    return;
+
+name_disp_exit: Moji.pPrim14_cur = pP;
+
 }
 
 /* DS 0x800316a8 (moji_trans_main) */
+/* STRICT */
 void moji_trans_main(MOJIDISP *pMoji)
 {
-    UCHAR *pBuff0;
-    UCHAR *pBuffEnd;
-    LONG X;
-    LONG Y;
-    ULONG Pos;
+    register LONG Pos;
+    register UCHAR *pBuff0;
+    register UCHAR *pBuff1;
 
-    pBuffEnd = pMoji->pBuff_ptr;
-    pBuff0 = pMoji->Moji_buff;
-    if (pBuffEnd != pBuff0) {
+    if (pMoji->pBuff_ptr != pMoji->Moji_buff) {
+        pBuff0 = pMoji->Moji_buff;
+        pBuff1 = pMoji->pBuff_ptr;
         do {
-            X = *(SHORT *)pBuff0;
+            Pos = *(SHORT *)pBuff0;
             pBuff0 += sizeof(SHORT);
-            Y = *(SHORT *)pBuff0;
+            Pos += *(SHORT *)pBuff0 << 16;
             pBuff0 += sizeof(SHORT);
-            Pos = X + (Y << 16);
             if ((*(USHORT *)pBuff0 & 0x200) != 0) {
                 pBuff0 = moji_trans_14(pBuff0, Pos, pMoji);
             }
             else {
                 pBuff0 = moji_trans_8(pBuff0, Pos, pMoji);
             }
-        } while (pBuff0 < pBuffEnd);
+        } while (pBuff0 < pBuff1);
     }
     return;
 }
 
 /* DS 0x80031734 (moji_trans_8) */
+/* CODEGEN: Same stores, loop, sprite words and addresses as DS; the bit-field, table-offset and constant sums are computed in another order and other registers. */
 UCHAR *moji_trans_8(UCHAR *pBuff0, ULONG Pos, MOJIDISP *pMoji)
 {
-    USHORT Clt;
-    UCHAR *pNextBuf;
-    UINT D0;
-    ULONG Keep_tag;
-    UCHAR *pP;
-    DR_MODE *pDr_mode;
-    SPRT_8 *pSp;
-    SPRT_8 *pBank_end;
-    UCHAR c;
-    ULONG Rgbc;
-    ULONG Uv_clut;
+    register LONG i;
+    register ULONG column;
+    register ULONG *pOld_prim;
+    register ULONG Moji_back, Clt, Keep_tag, D0;
+    register ULONG bias, color;
+    register SPRT_8 *pP, *pP_limit;
 
-    pBank_end = Moji.Prim_sprt_8[G.Cbuf_id + 1];
-    if (Moji.pPrim8_cur == pBank_end) {
-        pNextBuf = pMoji->pBuff_ptr;
+    pP = Moji.pPrim8_cur;
+    pP_limit = Moji.Prim_sprt_8[G.Cbuf_id] + 384;
+
+    if (pP == pP_limit) {
+        return pMoji->pBuff_ptr;
     }
-    else {
-        Clt = *(USHORT *)pBuff0;
-        pP = pBuff0 + 2;
-        D0 = (Clt >> 8) & 1;
-        pDr_mode = pMoji->Moji_mode[G.Cbuf_id] + (Clt & 7) * 2;
-        Keep_tag = pDr_mode->tag;
-        pSp = Moji.pPrim8_cur;
-        /* DS builds the SPRT_8 words once: r0/g0/b0/code, and clut in the high half of the u0/v0/clut word */
-        Rgbc = 0x74808080UL | (D0 << 25);
-        Uv_clut = (ULONG)(USHORT)(((((Clt & 0xf0) >> 3) + D0 + 0x1e0) * 0x40) | 0x10) << 16;
-        do {
-            if (*pP != 0x20) {
-                c = *pP - 0x20;
-                *(ULONG *)&pSp->r0 = Rgbc;
-                *(ULONG *)&pSp->x0 = Pos;
-                *(ULONG *)&pSp->u0 = ((c & 0x1f) << 3) + ((c & 0xe0) << 6) + Uv_clut;
-                pDr_mode->tag = (pDr_mode->tag & 0xff000000UL) | ((ULONG)pSp & 0xffffffUL);
-                pDr_mode = (DR_MODE *)pSp;
-                pSp++;
-                Moji.pPrim8_cur = pSp;
-                if (pSp == pBank_end) break;
-            }
+
+    D0 = *(USHORT *)pBuff0;
+    i = D0 & 7;
+
+    column = i << 1;
+
+    Moji_back = D0 >> 8;
+    Moji_back &= 1;
+    color = (D0 & 0xF0) >> 3;
+    bias = Moji_back + 0x1E0;
+    Clt = (((color + bias) << 6) | 0x10) << 16;
+
+    pBuff0 += 2;
+
+    pOld_prim = (ULONG *)&pMoji->Moji_mode[G.Cbuf_id][column];
+    Keep_tag = *pOld_prim;
+    do {
+        if (*pBuff0 != ' ') {
+            /* r0/g0/b0 and the code word are written as one word each; the CLUT sits in the high half of the u0/v0/clut word */
+            *(ULONG *)&pP->r0 = (Moji_back << 25) | 0x74808080;
+            *(ULONG *)&pP->x0 = Pos;
+            i = *pBuff0 - ' ';
+            *(ULONG *)&pP->u0 = ((i & 0x1F) << 3) + ((i & 0xE0) << 6) + Clt;
+
+            *pOld_prim = (*pOld_prim & 0xff000000UL) | ((ULONG)pP & 0xffffffUL);
+
+            pOld_prim = (ULONG *)pP;
+
             pP++;
-            Pos += 8;
-        } while (*pP != 0);
-        pNextBuf = (UCHAR *)((ULONG)(pP + 2) & 0xfffffffeUL);
-        pDr_mode->tag = (pDr_mode->tag & 0xff000000UL) | (Keep_tag & 0xffffffUL);
-    }
-    return pNextBuf;
+            if (pP == pP_limit) break;
+        }
+
+        pBuff0++;
+        Pos += 8;
+        if (!*pBuff0) break;
+    } while (1);
+    *pOld_prim = (*pOld_prim & 0xff000000UL) | (Keep_tag & 0xffffffUL);
+
+    Moji.pPrim8_cur = pP;
+
+    return (UCHAR *)(((ULONG)pBuff0 + 2) >> 1 << 1);
 }
 
 /* DS 0x800318a4 (moji_trans_14) */
 UCHAR *moji_trans_14(UCHAR *pBuff0, ULONG Pos, MOJIDISP *pMoji)
 {
-    UCHAR D0;
-    USHORT Clt;
-    UCHAR *pNextBuf;
-    UINT Prop;
-    int i;
-    int D1;
-    int Adv;
-    UCHAR *pP;
-    DR_MODE *pDr_mode;
-    SPRT *pSp;
-    SPRT *pSp_cur;
-    SPRT *pBank_end;
-    ULONG Keep_tag;
-    ULONG Rgbc;
-    ULONG Uv_clut;
+    register LONG i, D0, Size;
+    register ULONG *pOld_prim; __complex__ long glyph_offset; __complex__ unsigned long sprite_code, space_base;
+    register ULONG Moji_back, Clt, Keep_tag, Prop, D1;
+    register SPRT *pP, *pP_limit;
 
-    pBank_end = Moji.Prim_sprt[G.Cbuf_id + 1];
-    if (Moji.pPrim14_cur == pBank_end) {
-        pNextBuf = pMoji->pBuff_ptr;
-    }
-    else {
-        Clt = *(USHORT *)pBuff0;
-        pP = pBuff0 + 2;
-        D1 = (Clt >> 8) & 1;
-        pDr_mode = pMoji->Moji_mode[G.Cbuf_id] + (Clt & 7) * 2;
-        Keep_tag = pDr_mode->tag;
-        pSp = Moji.pPrim14_cur;
-        Rgbc = 0x64808080UL | ((ULONG)D1 << 25);
-        Uv_clut = (ULONG)(USHORT)(((((Clt & 0xf0) >> 3) + D1 + 0x1e0) * 0x40) | 0x10) << 16;
-        do {
-            pSp_cur = pSp;
-            Adv = 14;
-            if (*pP == 0x20) {
-                if ((Clt & 0x4000) != 0) {
-                    Pos = Pos - (signed char)msg_space[0];
-                    Adv = (signed char)msg_space[1] + (signed char)msg_space[0];
+    pP = Moji.pPrim14_cur;
+    pP_limit = Moji.Prim_sprt[G.Cbuf_id] + 256;
+
+    if (pP == pP_limit) return pMoji->pBuff_ptr;
+
+    D1 = *(USHORT *)pBuff0;
+    i = D1 & 7;
+
+    D0 = i << 1;
+
+    Moji_back = (D1 >> 8) & 1;
+
+    Prop = D1 & 0x4000;
+
+    Clt = ((((D1 & 0xF0) >> 3) + (USHORT)(Moji_back + 0x1E0)) << 6 | 0x10) << 16;
+
+    pBuff0 += 2;
+
+    pOld_prim = (ULONG *)&pMoji->Moji_mode[G.Cbuf_id][D0];
+    Keep_tag = *pOld_prim;
+    Moji_back <<= 25; sprite_code = Moji_back | 0x64808080; __real__ space_base = (ULONG)msg_space; do {
+
+        Size = 14; if (*pBuff0 != ' ') {
+
+            if (Prop) {
+
+                glyph_offset = *pBuff0 - 0x24; if ((ULONG)__real__ glyph_offset < 0x57) {
+
+                    __real__ glyph_offset <<= 1; __real__ glyph_offset |= __real__ glyph_offset & 3; Pos -= (signed char)msg_space[__real__ glyph_offset];
+                    Size = (signed char)msg_space[__real__ glyph_offset + 1] + (signed char)msg_space[__real__ glyph_offset];
                 }
             }
-            else {
-                Prop = *pP - 0x24;
-                if ((Clt & 0x4000) != 0 && Prop < 0x57) {
-                    i = Prop * 2;
-                    Pos = Pos - (signed char)msg_space[i];
-                    Adv = (signed char)msg_space[i + 1] + (signed char)msg_space[i];
-                }
-                /* DS builds the SPRT words: r0/g0/b0/code, x0/y0, w/h, then u0/v0/clut */
-                *(ULONG *)&pSp_cur->r0 = Rgbc;
-                *(ULONG *)&pSp_cur->x0 = Pos;
-                D0 = *pP;
-                *(ULONG *)&pSp_cur->w = 0xe000e;
-                *(ULONG *)&pSp_cur->u0 = (UCHAR)(D0 % 0x12) * 14 + (((UCHAR)(D0 / 0x12) * 14) << 8) + Uv_clut;
-                pDr_mode->tag = (pDr_mode->tag & 0xff000000UL) | ((ULONG)pSp_cur & 0xffffffUL);
-                pDr_mode = (DR_MODE *)pSp_cur;
-                pSp = pSp_cur + 1;
-                Moji.pPrim14_cur = pSp;
-                if (pSp == pBank_end) break;
-            }
+
+            *(ULONG *)&pP->r0 = __real__ sprite_code;
+
+            *(ULONG *)&pP->x0 = Pos;
+            *(ULONG *)&pP->u0 = (*pBuff0 % 18) * 14 + (((*pBuff0 / 18) * 14) << 8) + Clt;
+
+            *(ULONG *)&pP->w = 0x000E000E;
+
+            *pOld_prim = (*pOld_prim & 0xff000000UL) | ((ULONG)pP & 0xffffffUL);
+
+            pOld_prim = (ULONG *)pP;
+
             pP++;
-            Pos += Adv;
-        } while (*pP != 0);
-        pNextBuf = (UCHAR *)((ULONG)(pP + 2) & 0xfffffffeUL);
-        pDr_mode->tag = (pDr_mode->tag & 0xff000000UL) | (Keep_tag & 0xffffffUL);
-    }
-    return pNextBuf;
+            if (pP == pP_limit) break;
+            pBuff0++;
+        }
+        else {
+            if (Prop) {
+                Pos -= ((signed char *)__real__ space_base)[0];
+                Size = ((signed char *)__real__ space_base)[1] + ((signed char *)__real__ space_base)[0];
+            }
+
+            pBuff0++;
+        } Pos += Size;
+    } while (*pBuff0);
+
+    *pOld_prim = (*pOld_prim & 0xff000000UL) | (Keep_tag & 0xffffffUL);
+
+    Moji.pPrim14_cur = pP;
+
+    return (UCHAR *)(((ULONG)pBuff0 + 2) >> 1 << 1);
 }
 
 /* DS 0x80031ac4 (Moji_buff_init) */
+/* STRICT */
 void Moji_buff_init(void)
 {
     int i;
@@ -1191,6 +1074,7 @@ void Moji_buff_init(void)
 }
 
 /* DS 0x80031af4 (Moji_init) */
+/* STRICT */
 void Moji_init(void)
 {
     USHORT tpage;
@@ -1218,14 +1102,14 @@ void Moji_init(void)
     do {
         pSpr->tag = 0x4000000;
         *(ULONG *)&pSpr->r0 = 0x64808080;
-        j--;
         pSpr++;
+        j--;
     } while (j != 0);
     do {
         pSpr8->tag = 0x3000000;
         *(ULONG *)&pSpr8->r0 = 0x74808080;
-        k--;
         pSpr8++;
+        k--;
     } while (k != 0);
     Moji_buff_init();
     Moji_mode_init();
@@ -1233,6 +1117,7 @@ void Moji_init(void)
 }
 
 /* DS 0x80031bf0 (Moji_mode_init) */
+/* STRICT */
 void Moji_mode_init(void)
 {
     UINT i;

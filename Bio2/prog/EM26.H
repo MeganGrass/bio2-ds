@@ -1,4 +1,10 @@
-/* EM26.H - types used only by the EM26 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM26.H - Types used only by the EM26 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM26.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM26_H
 #define EM26_H
 

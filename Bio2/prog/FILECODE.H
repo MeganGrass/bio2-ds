@@ -1,7 +1,8 @@
 /*
  * FILECODE.H - Dual Shock disc file codes (floc[] index of each file)
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\FILECODE.H
+ *
  * Values are the retail floc[] indices (SLUS_007.48, DS 0x800988A4), not the 1997 beta headers.
  */
 

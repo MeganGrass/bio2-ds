@@ -1,10 +1,11 @@
-#ifndef DOOR_H
-#define DOOR_H
 /*
  * DOOR.H - Door rendering and scheduling module
- * Resident Evil 2 Dual Shock (SLUS-00748) reconstruction
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\DOOR.H
  */
 
+#ifndef DOOR_H
+#define DOOR_H
 
 #include <KERNEL.H>
 #include <LIBGPU.H>
@@ -60,7 +61,7 @@ struct tagKO_TBL {
 struct tagSCE_EM_SET_WORK {
 	UCHAR Com;
 	UCHAR Nop;
-	CHAR Em_no;
+	signed char Em_no;
 	UCHAR Id;
 	USHORT Type;
 	UCHAR nFloor;
@@ -73,6 +74,7 @@ struct tagSCE_EM_SET_WORK {
 	SHORT Cdir_y;
 	SHORT Motion;
 	SHORT Ctr_flg;
+	UCHAR _pad16;	/* 0x16: spawn chance in percent, read by Sce_em_set2 (no retail name) */
 };
 
 
@@ -180,8 +182,8 @@ struct tagDOOR_INFO {
 /* Door data file header, loaded to DS 0x801a1000 by Door_texture_load.
  * The two words are file-relative offsets, relocated by Door_init. */
 struct tagDOOR_DATA {
-	ULONG  *pTmd;
-	ULONG  *pTim;
+	ULONG   pTmd;
+	ULONG   pTim;
 	UCHAR   Scd[1];         /* door scenario script (Sce.pCScd) */
 };
 
@@ -207,8 +209,8 @@ typedef void (*EM_TRANS_FUNC)(ENEMY_WORK *pEm);
 /* Externs                                                              */
 /* ------------------------------------------------------------------ */
 
-/* DS 0x800c3a80  ([0] = DOOR work, [1] != NULL while texture load pending) */
-extern DOOR       *pDoor[2];
+/* pDoor (DS 0x800c3a80, DOOR work) and Door_init_flg (DS 0x800c3a84: 1 from the start of Door_init until the door
+ * TMD is mapped; Door_snd_trans waits for 0) are DOOR.C file statics. */
 /* DS 0x800d4dd8 */
 extern DOOR_WORK  *pDwork[10];
 
@@ -233,57 +235,55 @@ typedef union {
 	DOOR_DATA hdr;
 	UCHAR     raw[0x13DB8];
 } DOOR_DATA_BUF;
-extern DOOR_DATA_BUF *Door_data;
-/* DS 0x801bd000 */
-extern DOOR *Door_mem;
-/* DS 0x801bd24c .. 0x801bdf44: 10 DOOR_WORK slots (0x14c each), pDwork[9] at 0x801bddf8 */
-#define DOOR_WORK_SLOT9  ((DOOR_WORK *)0x801bddf8)
-/* DS 0x801fb700 */
-extern DOOR_SND_HEAD *Door_snd_head;
+/* DS 0x801bd000 (Door_mem); DS 0x801bd24c .. 0x801bdf44: 10 DOOR_WORK slots (0x14c each), pDwork[9] at 0x801bddf8 */
+/* Retail forms the Door_data and Door_mem load addresses as lui/ori constants (no pointer variable exists) */
+#define DOOR_DATA_ADDR  ((DOOR_DATA_BUF *)0x801a1000)
+#define DOOR_MEM_ADDR   ((DOOR *)0x801bd000)
+/* DS 0x801fb700 (Door_snd_head): DOOR_SND_HEAD staging block, also addressed by constant */
 
 /* Door_init camera initialiser (rodata) - DS 0x8001082c */
 extern const RCUT    Door_camera;
 
 /* Extreme Battle door sequence (DOOR_EX.C) -------------------------- */
 
-/* Extreme Battle door state, DS 0x800dcbe0-0x800dcc2b. Set_door in GAME.C reads rno. */
+/* Extreme Battle door state, DS 0x800dcbe0-0x800dcc2b. One 0x4c byte .bss object, named Door_exb_work here (DS name Door_ex_state). PSYLINK 2.52 orders common symbols by name hash, and only this name places the object at DS 0x800dcbe0 with the seven Door_ex functions matching DS. Set_door in GAME.C reads Door_exb_work.rno. */
 typedef struct {
-	RCUT    rcut;               /* 000  clear-sequence camera cut                    */
-	LONG    dist;               /* 020  camera-target distance (XZ)                  */
-	USHORT  dir;                /* 024  camera direction (start)                     */
-	USHORT  dir_add;            /* 026  orbit sweep                                  */
-	LONG    dist_step;          /* 028  per-frame distance change                    */
-	LONG    py_add;             /* 02c  eye height delta                             */
-	LONG    ry_add;             /* 030  target height delta                          */
-	LONG    py;                 /* 034  eye height (start)                           */
-	LONG    ry;                 /* 038  target height (start)                        */
-	UCHAR   cnt;                /* 03c  frames left in current phase                 */
-	UCHAR   cnt_max;            /* 03d  frames in current phase                      */
-	UCHAR   rno;                /* 03e  index into pDoor_proc_tbl_ex                 */
-	UCHAR   flg;                /* 03f  0x40 zapping, 0x80 fade done                 */
-	LONG    cx;                 /* 040  orbit centre x                               */
-	LONG    cz;                 /* 044  orbit centre z                               */
-	ULONG   clear_time;         /* 048  clear time in frames                         */
+	RCUT    rcut;               /* 000  clear-sequence camera cut (DS label Ex_battle_rcut) */
+	LONG    dist;               /* 020  camera-target distance (XZ)                      */
+	SHORT   dir;                /* 024  camera direction (start); DS reads it signed (lh) */
+	USHORT  dir_add;            /* 026  orbit sweep                                      */
+	LONG    dist_step;          /* 028  per-frame distance change                        */
+	LONG    py_add;             /* 02c  eye height delta                                 */
+	LONG    ry_add;             /* 030  target height delta                              */
+	LONG    py;                 /* 034  eye height (start)                               */
+	LONG    ry;                 /* 038  target height (start)                            */
+	UCHAR   cnt;                /* 03c  frames left in current phase                     */
+	UCHAR   cnt_max;            /* 03d  frames in current phase                          */
+	UCHAR   rno;                /* 03e  index into pDoor_proc_tbl_ex                     */
+	UCHAR   flg;                /* 03f  0x40 zapping, 0x80 fade done                     */
+	LONG    cx;                 /* 040  orbit centre x                                   */
+	LONG    cz;                 /* 044  orbit centre z                                   */
+	ULONG   clear_time;         /* 048  clear time in frames                             */
 } DOOR_EX_WORK;
-extern DOOR_EX_WORK Door_ex;
+/* DS 0x800dcbe0 (Door_ex_state; named Door_exb_work here, see the note above) */
+extern DOOR_EX_WORK Door_exb_work;
 /* DS 0x800dcc50 */
-extern VCUT        Ex_battle_vcut;
+extern VCUT        Ex_battle_cam1;
 
-/* DS .data (contents not recovered) */
-/* DS 0x800a23c0  "clear time" line, digits patched at [0xb..0x12] */
-extern UCHAR       Door_ex_mess0[0x15];
-/* DS 0x800a23d5  "press button" prompt */
-extern UCHAR       Door_ex_mess_push[0x12];
-/* DS 0x800a23e7  second line, (Ex_flg & 0x1f) == 0 */
-extern UCHAR       Door_ex_mess1a[0x1f];
-/* DS 0x800a2406  second line, (Ex_flg & 0x1f) != 0 */
-extern UCHAR       Door_ex_mess1b[0x26];
+/* DS 0x800a23c0-0x800a242b: the result-screen messages. DS packs the four byte strings with no padding between
+ * them (each starts at an odd or unaligned address), so they are one object of char arrays. */
+typedef struct {
+	UCHAR Time[0x15];	/* DS 0x800a23c0 (Door_ex_mess0): "clear time" line, digits patched at [0xb..0x12] */
+	UCHAR Push[0x12];	/* DS 0x800a23d5 (Door_ex_mess_push): "press button" prompt */
+	UCHAR Line1a[0x1f];	/* DS 0x800a23e7 (Door_ex_mess1a): second line, (Ex_flg & 0x1f) == 0 */
+	UCHAR Line1b[0x26];	/* DS 0x800a2406 (Door_ex_mess1b): second line, (Ex_flg & 0x1f) != 0 */
+} DOOR_EX_MESS;
+extern DOOR_EX_MESS Door_ex_mess;
 
-/* DS 0x80190000  overlay area: clear screen TIM + VAB (file 0xdc) */
-extern ULONG *Door_ex_data;
+/* DS 0x80190000  overlay area: clear screen TIM + VAB (file 0xdc), addressed by constant (no pointer variable) */
 /* DS 0x80198000  clear1/clear2 TIM */
 /* DS 0x80010b10  Cd_read message for file 0xdc */
-extern UCHAR       StgNxt[];
+extern const UCHAR StgNxt[];
 
 /* ------------------------------------------------------------------ */
 /* Prototypes (DS order)                                                */
@@ -294,7 +294,6 @@ void  Door_init(void);                                              /* 80013c1c 
 void  Door_move(void);                                              /* 80013eb4 */
 void  Door_scheduler_main(void);                                    /* 80014058 */
 void  Door_exit(void);                                              /* 8001417c */
-void  Door_Trans(void);                                             /* 80014234 */
 void  DoorSort(MODEL_WORK *mw, DOOR_WORK *pDoorwork, TMD_MEM *Tmd);  /* 8001468c */
 void  Door_model_init(DOOR_WORK *pTmpDwork, ULONG Model_no);        /* 80014b40 */
 ULONG Door_model_set(SCE_TASK *pSce);                               /* 80014ba4 */

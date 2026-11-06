@@ -135,7 +135,7 @@ void    Om_Jump_ck(ENEMY_WORK *pEm);
 /* Cross-module globals used by OMA.C */
 /* DS 0x800a2594 */ extern SHORT   Up_add_tbl[];   /* short[], Id 0..; Id-4 used for Id >= 0x10 */
 /* DS 0x800a25bc */ extern SHORT   Down_add_tbl[]; /* short[], Id+8 used for Id >= 0x10 */
-/* DS 0x800a260c */ extern SHORT   Up_add_Spl_tbl[];   /* short[], index Id+0x10 */
+/* DS 0x800a260c */ extern USHORT  Up_add_Spl_tbl[];   /* unsigned short[], index Id+0x10 */
 /* DS 0x800a264c */ extern SHORT   Down_add_Spl_tbl[]; /* short[], index Id+0x10 */
 
 

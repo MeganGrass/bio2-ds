@@ -30,8 +30,8 @@ struct OP_WORK {
 	UCHAR type;					// 00000001	hi nibble 0 moji, 1 picture, 2 zoom moji; bit4 set = always cleared
 	UCHAR ot;					// 00000002	OT priority
 	UCHAR no;					// 00000003	index into Op_moji_tbl / Op_pict_tbl
-	SHORT x;					// 00000004
-	SHORT y;					// 00000006
+	USHORT x;					// 00000004
+	USHORT y;					// 00000006
 	LONG rgb;					// 00000008	r,g,b,0 packed
 };
 
@@ -52,16 +52,15 @@ struct OP_FADE {
 /* Overlay data (OPENING overlay, DS addresses 801bfa18-801c2eeb)     */
 /* ------------------------------------------------------------------ */
 
-/* Ctpage per TIM load (index 4 = Ctpage used by the scene 3 init path) */
-extern UCHAR Opening_ctpage[5];		// 801BFA24		// 5 bytes
-/* Cd_read message string "OP_TIM_LD" (10 bytes with the terminator, OPENING.BIN) */
-extern CHAR Opening_str_op_tim_ld[10];	// 801BFA2C		// 10 bytes
 /* The words at 801BFA3C-801BFAD4 are the compiler's switch jump tables of the
  * scene timelines (.rdata), not source data. */
 
 /* TIM buffers used by Opening_init and the timelines */
-extern ULONG *Opening_scene_tim_buf;	// 8013F814		// 0x25800 bytes: OPEN11/OPEN14 (floc size)
-extern ULONG *Opening_tim_load_buf;	// 80165028		// 0x25C20 bytes: OPEN01_TIM, the largest bank TIM (floc size)
+/* Fixed-RAM load buffers: retail addresses them with lui/ori constants, there is no pointer variable. */
+#define Opening_scene_tim_buf ((ULONG *)0x8013f814)	/* DS 0x8013f814, 0x25800 bytes: OPEN11/OPEN14 (floc size) */
+#define Opening_tim_load_buf ((ULONG *)0x80165028)	/* DS 0x80165028, 0x25c20 bytes: OPEN01_TIM, the largest bank TIM (floc size) */
+#define OPENING_TEX_BUF ((ULONG *)0x8011a000)	/* DS 0x8011a000, same address as Tex_tim_buf */
+#define OPENING_BG_BUF ((ULONG *)0x80198000)	/* DS 0x80198000, same address as Bg_img_buf */
 
 /* Cd_read file numbers. [0..3] TIM loads at Opening_init, [4..9] scene loads */
 extern USHORT Opening_cd_no[10];		// 801C24AC		// 20 bytes
@@ -82,7 +81,7 @@ extern USHORT Opening_scene_no;			// 801C24D2		// 2 bytes
 extern UCHAR Opening_trans_phase;		// 801C24D4		// 1 byte
 
 /* Double-buffered primitive list: [Cbuf_id][32] POLY_FT4 */
-extern POLY_FT4 (*Opening_prim)[32];		// 801C24D8		// 2560 bytes
+extern POLY_FT4 Opening_prim[2][32];		// 801C24D8		// 2560 bytes
 
 /* Moji / picture sprite tables (10 bytes each, indexed by OP_WORK.no) */
 extern OP_MOJI_TBL Opening_moji_tbl[14];	// 801C208C		// 140 bytes
@@ -113,7 +112,7 @@ extern VOID Opening_timeline_a(VOID);
 extern VOID Opening_timeline_b(VOID);
 extern VOID Opening_timeline_c(VOID);
 extern VOID Opening_sprite_draw(VOID);
-extern VOID Opening_vis_set(UCHAR Flg, CHAR Clr_sw);
+extern VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw);
 extern VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG *pPos);
 
 #if defined(_MSC_VER)

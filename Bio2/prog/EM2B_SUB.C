@@ -1,3 +1,13 @@
+/*
+ * EM2B_SUB.C - Enemy 2B overlay: routines #included by EM2B.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2B_SUB.C
+ *
+ * DS lines: "DS EM2B00.BIN +OFFSET VA00, EM2B01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2B00.BIN loaded at 0x8010D000 and EM2B01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 static PARTS_FLY Parts_fly[15] = {
 	{ 1, 90, 200, 0, -200, 0, 0, 0, 0, 1 },
 	{ 2, 90, 200, 0, -200, 0, 0, 0, 0, 1 },
@@ -16,6 +26,7 @@ static PARTS_FLY Parts_fly[15] = {
 	{ 19, 80, 200, 0, -200, 0, 0, 0, 0, 0 }
 };
 
+/* DS EM2B00.BIN +0x108 0x8010d108, EM2B01.BIN 0x80100108 (Em2b_parts_fly_init) */
 static void Em2b_parts_fly_init(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts;
@@ -46,13 +57,14 @@ static void Em2b_parts_fly_init(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2B00.BIN +0x24c 0x8010d24c, EM2B01.BIN 0x8010024c (Em2b_parts_fly_move) */
 static void Em2b_parts_fly_move(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts;
 	register PARTS_FLY *pP_fly;
 	SVECTOR Svec;
 	register unsigned long i;
-	char Ck;	/* inferred name: no retail SYM record (combined away) */
+	signed char Ck;	/* inferred name: no retail SYM record (combined away) */
 	for (i = 0; i < 15; i++) {
 		pP_fly = &Parts_fly[i];
 		pParts = pEm->pSin_parts_ptr + pP_fly->Parts_no;
@@ -112,6 +124,8 @@ static void Em2b_parts_fly_move(ENEMY_WORK *pEm)
 		pP_fly->Spd += pP_fly->Add;
 	}
 }
+/* DS EM2B00.BIN +0x5ac 0x8010d5ac, EM2B01.BIN 0x801005ac (Em2b_parts_smoke) */
+/* STRICT */
 static void Em2b_parts_smoke(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts;
@@ -129,6 +143,8 @@ static void Em2b_parts_smoke(ENEMY_WORK *pEm)
 		}
 	}
 }
+/* DS EM2B00.BIN +0x668 0x8010d668, EM2B01.BIN 0x80100668 (Em2b_parts_fly_end) */
+/* STRICT */
 static void Em2b_parts_fly_end(ENEMY_WORK *pEm, short x, short z)
 {
 	register PARTS_W *pParts;
@@ -152,6 +168,7 @@ static void Em2b_parts_fly_end(ENEMY_WORK *pEm, short x, short z)
 		Color_chg(pEm, pP_fly->Parts_no, 0x40, 0x40, 0x40);
 	}
 }
+/* DS EM2B00.BIN +0x790 0x8010d790, EM2B01.BIN 0x80100790 (Em2b_att_ck2) */
 static unsigned long Em2b_att_ck2(ENEMY_WORK *pEm, unsigned long Parts_no, unsigned short Start, unsigned short End, unsigned long At_dis, unsigned long At_w)
 {
 
@@ -205,6 +222,7 @@ static unsigned long Em2b_att_ck2(ENEMY_WORK *pEm, unsigned long Parts_no, unsig
 	}
 	return 0;
 }
+/* DS EM2B00.BIN +0x9ec 0x8010d9ec, EM2B01.BIN 0x801009ec (Get_dir_pl) */
 static long Get_dir_pl(ENEMY_WORK *pEm)
 {
 	register short Dir;
@@ -215,6 +233,7 @@ static long Get_dir_pl(ENEMY_WORK *pEm)
 
 	return Dir;
 }
+/* DS EM2B00.BIN +0xa58 0x8010da58, EM2B01.BIN 0x80100a58 (Set_tri) */
 static void Set_tri(SVECTOR *pP1, SVECTOR *pP2, SVECTOR *pP3)
 {
 	static POLY_F3 Tri[2] = {
@@ -311,6 +330,8 @@ static DM_ESP Flame_tbl[14] = {
 	{ 0, 0, 0, 6137, 8 },
 	{ -400, -300, 0, 6137, 8 }
 };
+/* DS EM2B00.BIN +0xb08 0x8010db08, EM2B01.BIN 0x80100b08 (Foot_set) */
+/* STRICT */
 static void Foot_set(ENEMY_WORK *pEm, unsigned long Foot_no)
 {
 	register PARTS_W *pP_ptr;
@@ -330,6 +351,7 @@ static void Foot_set(ENEMY_WORK *pEm, unsigned long Foot_no)
 	pEm->Pos_x -= M.t[0] - pP_ptr->Workm.t[0];
 	pEm->Pos_z -= M.t[2] - pP_ptr->Workm.t[2];
 }
+/* DS EM2B00.BIN +0xbf8 0x8010dbf8, EM2B01.BIN 0x80100bf8 (Em2b_add_dm) */
 static unsigned long Em2b_add_dm(unsigned long Att)
 {
 	register long Pl_life;	/* inferred name (cf. EM23.C): the compiler deletes it, retail SYM has no record */
@@ -338,12 +360,13 @@ static unsigned long Em2b_add_dm(unsigned long Att)
 
 	if (Pl_life & 2) *(unsigned long *)&G.Player.Routine_0 = 3;
 }
+/* DS EM2B00.BIN +0xc30 0x8010dc30, EM2B01.BIN 0x80100c30 (Breast_move) */
 static void Breast_move(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr + 5;
 	static unsigned long Time;
 
-	switch (EF(pEm)->Breast_Rno) {
+	switch (*(signed char *)&EF(pEm)->Breast_Rno) {
 	case 0:
 		Time = 0;
 		EF(pEm)->Breast_Rno++;
@@ -380,6 +403,8 @@ static void Breast_move(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2B00.BIN +0xe1c 0x8010de1c, EM2B01.BIN 0x80100e1c (S_rnd) */
+/* STRICT */
 static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *pBuf2)
 {
 	register long Ck;
@@ -394,6 +419,7 @@ static unsigned long S_rnd(unsigned char N, unsigned long *pBuf, unsigned long *
 	return Ck < 0;
 
 }
+/* DS EM2B00.BIN +0xea8 0x8010dea8, EM2B01.BIN 0x80100ea8 (Set_esp_w) */
 static void Set_esp_w(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Cdir_y, unsigned long Parts_no, SVECTOR *pSvec)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -405,12 +431,15 @@ static void Set_esp_w(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, uns
 	Svec.vz += pParts[Parts_no].Workm.t[2];
 	Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &GsIDMATRIX, &Svec);
 }
+/* DS EM2B00.BIN +0xf84 0x8010df84, EM2B01.BIN 0x80100f84 (Set_esp_s) */
+/* STRICT */
 static void Set_esp_s(ENEMY_WORK *pEm, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Cdir_y, unsigned long Parts_no, SVECTOR *pSvec)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
 
 	Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &pParts[Parts_no].Workm, pSvec);
 }
+/* DS EM2B00.BIN +0xfe4 0x8010dfe4, EM2B01.BIN 0x80100fe4 (Dm_eff_blood) */
 static void Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, unsigned long Type, unsigned long Zoom, unsigned long Atr)
 {
 	register DM_ESP *pEsp;	register unsigned long Ofs, Mask, i;
@@ -439,6 +468,7 @@ static void Dm_eff_blood(ENEMY_WORK *pEm, unsigned long No, unsigned long Id, un
 
 	}
 }
+/* DS EM2B00.BIN +0x1184 0x8010e184, EM2B01.BIN 0x80101184 (Dm_eff_0f) */
 static void Dm_eff_0f(ENEMY_WORK *pEm)
 {
 	static int Damage_no, Damage_old;
@@ -462,6 +492,7 @@ static void Dm_eff_0f(ENEMY_WORK *pEm)
 	EF(pEm)->Dm_eff_rtn++;
 
 }
+/* DS EM2B00.BIN +0x12ac 0x8010e2ac, EM2B01.BIN 0x801012ac (Pl_dm_set) */
 static void Pl_dm_set(ENEMY_WORK *pEm)
 {
 	register ENEMY_WORK *pPl = (ENEMY_WORK *)&G.Player;	/* inferred name (cf. Pl_dm_set_push): the compiler deletes it, retail SYM has no record */
@@ -471,6 +502,7 @@ static void Pl_dm_set(ENEMY_WORK *pEm)
 	*(unsigned long *)&G.Player.Routine_0 = 2;
 	G.Player.Routine_1 += Cdir_ck(pEm, pPl);
 }
+/* DS EM2B00.BIN +0x1300 0x8010e300, EM2B01.BIN 0x80101300 (Pl_dm_set_push) */
 static long Pl_dm_set_push(ENEMY_WORK *pEm, short Old_x, short Old_z, unsigned long Parts_no)
 {
 	register ENEMY_WORK *pPl;
@@ -492,6 +524,8 @@ static long Pl_dm_set_push(ENEMY_WORK *pEm, short Old_x, short Old_z, unsigned l
 	pPl->pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
 	pPl->pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
 }
+/* DS EM2B00.BIN +0x13b0 0x8010e3b0, EM2B01.BIN 0x801013b0 (Dm_eff_spark) */
+/* STRICT */
 static void Dm_eff_spark(ENEMY_WORK *pEm)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -518,6 +552,8 @@ static void Dm_eff_spark(ENEMY_WORK *pEm)
 		EF(pEm)->Dm_eff_rtn++;
 	}
 }
+/* DS EM2B00.BIN +0x14dc 0x8010e4dc, EM2B01.BIN 0x801014dc (Set_flame) */
+/* STRICT */
 static void Set_flame(ENEMY_WORK *pEm)
 {
 	register unsigned long i;
@@ -529,6 +565,8 @@ static void Set_flame(ENEMY_WORK *pEm)
 		Esp_call2(pEsp->Dir_y | 0x5030000, pEm->Cdir_y << 16 | (i + 0x90), &pParts[pEsp->Parts].Workm, pEsp);
 	}
 }
+/* DS EM2B00.BIN +0x158c 0x8010e58c, EM2B01.BIN 0x8010158c (Em_explosion_set) */
+/* STRICT */
 static void Em_explosion_set(ENEMY_WORK *pEm, unsigned long Parts_no)
 {
 	register PARTS_W *pP_ptr = &pEm->pSin_parts_ptr[Parts_no];
@@ -542,6 +580,7 @@ static void Em_explosion_set(ENEMY_WORK *pEm, unsigned long Parts_no)
 	pP_ptr->Free[6] = 0;
 	pP_ptr->Poly_rgb = 0x202038;
 }
+/* DS EM2B00.BIN +0x15f4 0x8010e5f4, EM2B01.BIN 0x801015f4 (Bomb_tbl_set) */
 static void Bomb_tbl_set(void)
 {
 	register unsigned long i;
@@ -550,6 +589,7 @@ static void Bomb_tbl_set(void)
 		Bomb_tbl[0][i] *= 6;
 
 }
+/* DS EM2B00.BIN +0x162c 0x8010e62c, EM2B01.BIN 0x8010162c (Bomb_tbl_reset) */
 static void Bomb_tbl_reset(void)
 {
 	register unsigned long i;
@@ -558,12 +598,15 @@ static void Bomb_tbl_reset(void)
 		Bomb_tbl[0][i] /= 6;
 
 }
+/* DS EM2B00.BIN +0x167c 0x8010e67c, EM2B01.BIN 0x8010167c (Color_chg) */
+/* STRICT */
 static void Color_chg(ENEMY_WORK *pEm, unsigned long Num, unsigned long r, unsigned long g, unsigned long b)
 {
 	register PARTS_W *pParts = pEm->pSin_parts_ptr;
 
 	pParts[Num].Poly_rgb = (pParts[Num].Poly_rgb & 0xFF000000) | (b << 16 | g << 8 | r);
 }
+/* DS EM2B00.BIN +0x16cc 0x8010e6cc, EM2B01.BIN 0x801016cc (Pl_launcher_set) */
 static void Pl_launcher_set(ENEMY_WORK *pEm, unsigned long Dis)
 {
 	SVECTOR Svec;
@@ -580,6 +623,8 @@ static void Pl_launcher_set(ENEMY_WORK *pEm, unsigned long Dis)
 	G.Player.Cdir_y = Direction_ck(Svec.vx, Svec.vz, pEm->Pos_x, pEm->Pos_z) - 50;
 
 }
+/* DS EM2B00.BIN +0x1768 0x8010e768, EM2B01.BIN 0x80101768 (Add_spdXZ) */
+/* STRICT */
 static void Add_spdXZ(ENEMY_WORK *pEm, long Dir)
 {
 	SVECTOR Sv;

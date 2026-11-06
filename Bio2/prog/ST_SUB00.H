@@ -1,10 +1,12 @@
-#ifndef ST_SUB00_H
-#define ST_SUB00_H
 /*
  * ST_SUB00.H - Status screen sub-module 00 prototypes and map tables
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\ST_SUB00.H
  */
+
+#ifndef ST_SUB00_H
+#define ST_SUB00_H
+
 #include "TYPES.H"
 #include "CD.H"
 #include "GAME.H"
@@ -50,10 +52,8 @@ extern UCHAR St_room_tbl[5];
 #define St_load_buf2		((UCHAR *)0x801a8220)
 /* DS 0x8019C000 / 0x8019D000: SPRT pools (one SPRT = 0x14 bytes) */
 #define St_sprt_a		((UCHAR *)0x8019c000)
-extern SPRT *St_sprt_b;		/* Map sprite pool (BUFFERS.C, DS 0x8019d000): 10 fixed sprites, then 2 x Room_num room cells */
+/* St_sprt_b: map sprite pool at DS 0x8019d000 (addressed by constant): 10 fixed sprites, then 2 x Room_num room cells */
 /* DS 0x8019C300 / 0x8019C94C / 0x8019C9D8: model work buffers */
-extern UCHAR St_tmd_a[0x64c];		/* TMD block A, 0x64c bytes, copied from St_load_buf by St_menu0_file (BUFFERS.C) */
-extern UCHAR St_tmd_b[0x8c];		/* TMD block B, 0x8c bytes copied from the loaded file */
 #define St_tmd_c		((UCHAR *)0x8019c9d8)
 
 

@@ -1,13 +1,15 @@
-#ifndef GTE_OPS_H
-#define GTE_OPS_H
 /*
  * GTE_OPS.H - GTE operation macros not provided by the PSY-Q SDK
  * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\GTE_OPS.H
  *
  * The SDK (<PSYQ.H> -> LIBGTE.H, INLINE_C.H, GTEMAC.H) provides every gte_
  * macro the project uses except gte_ldIR0, which loads GTE data register 8
  * (IR0) from a CPU register.
  */
+
+#ifndef GTE_OPS_H
+#define GTE_OPS_H
 
 #include "TYPES.H"
 

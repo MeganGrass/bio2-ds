@@ -117,7 +117,7 @@ struct tagPLAYER_WORK {
 	SHORT Base_pos_y;
 	SHORT Base_pos_z;
 	CHAR Timer2;
-	CHAR Timer3;
+	signed char Timer3;
 	ULONG* pKage_work;
 	SHORT Neck_point_x;
 	SHORT Neck_point_y;
@@ -180,6 +180,8 @@ struct tagPLAYER_WORK {
 	SHORT Spd_base_y;
 	SHORT Spd_base_z;
 	SHORT Kage_ofs;
+	USHORT  Retail_214;	/* DS config.h:1227, unnamed halfword before Poison_timer; DS reads it in Oma_Spl_updown_ck and Aida_mv08 */
+	USHORT  Retail_216;	/* DS config.h:1228, unnamed halfword that DS never reads; keeps Poison_timer at its DS offset */
 	USHORT Poison_timer;
 	UCHAR Poison_down;
 };
@@ -263,28 +265,22 @@ extern PL_VIEW_OFS Pl_view_ofs_tbl[];	/* DS 0x800a4114 */
 /* Cross-module (owners: EM_SUB.C, PAD.C) */
 ULONG   Pl_jh_init(ENEMY_WORK *pEm, ULONG Mode);	/* DS 0x80019440 */
 void    Pl_jh_move(ENEMY_WORK *pEm);				/* DS 0x80019470 */
-void    Pad_vib_set0(int Time, USHORT Attr);		/* DS 0x8003947c */
-void    Pad_vib_set1(int Time, UCHAR Power, USHORT Attr);	/* DS 0x80039514 */
-void    Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, USHORT Attr);	/* DS 0x800395b8 */
+void    Pad_vib_set0(LONG Time, LONG Attr);		/* DS 0x8003947c */
+void    Pad_vib_set1(LONG Time, LONG Power, LONG Attr);	/* DS 0x80039514 */
+void    Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);	/* DS 0x800395b8 */
 void    Pad_vib_init(void);							/* DS 0x80039694 */
 
-/* Player move tables (DS 0x80010ecc..0x80010ef2, 0x80010f14). Entries are indexed by D_life_u
-   (0 = healthy, 1 = caution, 2 = danger) or by Routine_2 for pl_mv07. */
-extern const USHORT Pl_taiki_mot[3];		/* DS 0x80010ecc, pl_mv00 */
-extern const UCHAR  Pl_walk_spd[3];			/* DS 0x80010ed4, pl_mv01_pad */
-extern const SHORT  Pl_walk_mot[3];			/* DS 0x80010ed8, pl_mv01 / pl_mv04 / pl_mv0a */
-extern const UCHAR  Pl_run_spd[3];			/* DS 0x80010ee0, pl_mv02_pad */
-extern const UCHAR  Pl_run_mot[3];			/* DS 0x80010ee4, pl_mv02 */
-extern const UCHAR  Pl_backwalk_spd[3];		/* DS 0x80010ee8, pl_mv03_pad */
-extern const UCHAR  Pl_rot_spd[3];			/* DS 0x80010ef0, pl_mv04_pad */
-extern const SVECTOR Pl_mv07_init_sv;			/* DS 0x80010f14 (8 bytes), initial Sv for pl_mv07 */
+/* Player move tables (DS 0x80010ecc..0x80010ef2) are the initialiser templates of the local copies in pl_mv00,
+   pl_mv01_pad, pl_mv01, pl_mv02_pad, pl_mv02, pl_mv03_pad and pl_mv04_pad (indexed by D_life_u: 0 = healthy,
+   1 = caution, 2 = danger); they have no global name. The 8-byte zero SVECTOR template at DS 0x80010f14 is the
+   initialiser of the local Sv in pl_mv07 and of dummy_sv in pl_mv0b; the compiler shares one copy. */
 
 /* Player-side work / flags addressed directly in DS */
 extern UCHAR  Pl_poison_tint;					/* DS 0x800a4005, poison tint level (0..0x40) */
-extern UCHAR  Pad_act_flg;					/* DS 0x800e898c, pad flag written by PAD.C */
+extern UCHAR  Pl_stk_in;					/* DS 0x800e898c, pad flag written by PAD.C */
 
-/* Model load buffer (Player_set): read to DS 0x801bfa14, copied to DS 0x801cd414 */
-extern ULONG *Font_tim_buf;				/* DS 0x801bfa14 */
+/* Model load buffer (Player_set): read to DS 0x801bfa14 (Font_tim_buf, PLDFile in DEFINES.H; DS has no pointer
+ * variable for it), copied to DS 0x801cd414 */
 /* Word table at Font_tim_buf + Font_tim_buf[0] (Player_set). Offsets: Seq/Kan/Tmd from
  * the Pl_model_copy_buf base, Tim from the Font_tim_buf base. Evidence: Player_set (DS 0x8003baf0). */
 struct tagPL_DATA_TBL {
@@ -295,8 +291,8 @@ struct tagPL_DATA_TBL {
 };
 typedef struct tagPL_DATA_TBL PL_DATA_TBL;
 /* DS 0x801cd414: view into Font_tim_buf (the model copy sits inside the player-file buffer, +0xDA00) */
-#define Pl_model_copy_buf ((UCHAR *)Font_tim_buf + 0xDA00)
-extern UCHAR  s_Pl_cd_msg_80010ec8[4];				/* DS 0x80010ec8, Cd_read message buffer */
+#define Pl_model_copy_buf ((UCHAR *)PLDFile + 0xDA00)
+extern const UCHAR s_Pl_cd_msg_80010ec8[4];			/* DS 0x80010ec8, Cd_read file name (.rdata) */
 
 
 
@@ -313,6 +309,6 @@ extern UCHAR  s_Pl_cd_msg_80010ec8[4];				/* DS 0x80010ec8, Cd_read message buff
 	extern ULONG(*gpPl_pac_ptr)[1];						// 0x800d7660
 	extern ULONG(*gpPl_tmd_ptr)[1];						// 0x800d7840
 	extern ULONG(*gpPl_pac2_ptr)[1];					// 0x800d7858
-	extern CHAR UnkMvPadFlg;							// 0x800d785c
+	extern CHAR Ana_mode;								// 0x800d785c
 	extern ULONG(*gpPl_tmd2_ptr)[1];					// 0x800d8cec
 #endif /* PLAYER_H_H */

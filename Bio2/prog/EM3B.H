@@ -1,4 +1,10 @@
-/* EM3B.H - types used only by the EM3B overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM3B.H - Types used only by the EM3B overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM3B.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM3B_H
 #define EM3B_H
 

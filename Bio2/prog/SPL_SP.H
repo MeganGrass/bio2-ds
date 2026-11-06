@@ -1,10 +1,12 @@
-#ifndef SPL_SP_H
-#define SPL_SP_H
 /*
  * SPL_SP.H - Special enemy (Spl_sp) move prototypes and ROM tables
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\SPL_SP.H
  */
+
+#ifndef SPL_SP_H
+#define SPL_SP_H
+
 #include "TYPES.H"
 
 

@@ -1,6 +1,8 @@
 /*
  * DIEDEMO.C - Death demo overlay (camera / state machine)
- * D:\Bio2\prog\DIEDEMO.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\DIEDEMO.C
+ *
  * Overlay DIEDEMO:: 0x80190000 - 0x801938c7 (DS retail)
  *
  * Sprite work (Die_spr_*, Die_blood_*, Die_spr_load, Die_snd_trans) lives in DIESPR.C.
@@ -29,6 +31,39 @@
 #include "SUB.H"
 #include "flag.h"
 
+/* Wait count table, DS 0x80193500 (USHORT). Index is the Critical_id index found by Die_move_fade_out
+ * (0..14), or 15 for the enemy '4' case with Type bit 0 clear. */
+static USHORT Die_wait_tbl[16] = {
+	180, 95, 10, 90, 145, 145, 0, 84,
+	81, 0, 0, 90, 95, 100, 10, 0
+};
+
+/* Cut info table: 15 entries, DS 0x80193520 (fields: Radius, P_radius, Addpos, Prad, P_theta, Mrad, M_theta,
+ * P_viewp, Wait_ctr, R_obj, R_ptr, Free) */
+static CUTINFO Cutinfo[15] = {
+	{ 3000, 8, -5, 2, 600, 2, 1500, -1000, 91, 0, 0, 0 },
+	{ 3000, 8, -5, 2, 600, 2, 1500, -1000, 91, 0, 0, 35 },
+	{ 3500, 8, -4, 7, 0, -7, 2048, -1000, 96, 0, 0, 35 },
+	{ 3500, 10, 20, 4, 600, -4, 1500, -600, 86, 0, 2, 35 },
+	{ 3000, 8, 2, 4, 600, -4, 1500, -600, 150, 0, 1, 35 },
+	{ 3000, 8, 2, 4, 600, -4, 1500, -600, 120, 0, 8, 35 },
+	{ 3000, 8, 2, 4, 600, -4, 1500, -600, 120, 0, 8, 25 },
+	{ 3600, 8, 2, 4, 600, -4, 1500, -600, 86, 0, 0, 0 },
+	{ 3000, -6, 8, 8, 600, -8, 1500, -600, 82, 0, 0, 0 },
+	{ 4000, 8, -10, 12, 600, 12, 1500, -2000, 75, 0, 0, 0 },
+	{ 3000, 8, -10, 2, 600, 2, 1500, -600, 83, 0, 0, 35 },
+	{ 3000, 8, -10, 2, 600, 2, 1500, -600, 81, 0, 0, 35 },
+	{ 3500, 8, -10, 2, 600, 2, 1500, -600, 81, 0, 0, 0 },
+	{ 8600, 4, -10, 2, 2148, -2, 1948, 1800, 85, 1, 0, 0 },
+	{ 3500, 8, -4, 7, 0, -7, 2048, -1000, 96, 0, 0, 35 }
+};
+
+/* Enemy-type to Cutinfo lookup table, DS 0x801936c4; index 14 is searched first, 0xff ends the table */
+static UCHAR Critical_id[16] = {
+	0x00, 0x10, 0x22, 0x20, 0x30, 0x27, 0x2e, 0x33,
+	0x31, 0x23, 0x2a, 0x2b, 0x34, 0x36, 0x24, 0xff
+};
+
 /* ------------------------------------------------------------------ */
 /* Die_move_tbl: state handlers, DS 0x801936d4 (7 entries, read from   */
 /* DIEDEMO.BIN); Diedemo.Rno indexes it                                */
@@ -43,24 +78,8 @@ static void (*Die_move_tbl[7])(void) = {
 	Die_move_end,           /* 0x801912cc state 6 */
 };
 
-/* Critical attack ID table  */
-UCHAR Critical_id[16];
-
-/* ------------------------------------------------------------------ */
-/* Static data                                                         */
-/* ------------------------------------------------------------------ */
-
-/* Cut info table: 15 entries (retail reserves 15; Cutinfo[Id_ctr] reaches index 14), DS 0x80193520 */
-CUTINFO Cutinfo[15];
-
-/* Enemy-type to Cutinfo lookup table, DS 0x801936c4 (15 bytes; index 14 searched first) */
-static UCHAR Cutinfo_id[15];
-
-/* Wait count table, DS 0x80193500 (USHORT, read from DIEDEMO.BIN). Index is the Cutinfo_id
- * index found by Die_move_fade_out (0..14), or 15 for the enemy '4' case with Type bit 0 clear.
- * Size 16 is the highest index the decompile can produce (15) plus one. The table's end is
- * not proven beyond that index; the Cutinfo label is not used as a bound. */
-static USHORT Die_wait_tbl[16];
+/* Sub-player speed tables: the static copy this object carries (DS 0x801936f0, 334 bytes, not referenced by its code) */
+#include "SPL_TBL.H"
 
 /* Death demo camera / state work, DS 0x80193870 (60 bytes; the beta debug info calls it
  * Diedemo, type DIEDEMO). One object: the retail Spiral_move addresses it through a single
@@ -79,12 +98,15 @@ static USHORT Die_wait_tbl[16];
  *   Daddpos   Cam_step_add      0x801938a6
  * Phase (0x801938a4, +0x34) is the three-frame phase counter; DIESPR.C sets it through Diedemo.
  * +0x38 (0x801938a8) is the SHORT member Wait_ctr, a
- * signed wait counter (Die_move_delay); the Cutinfo pointer is pCam_cutinfo, 0x801938ac. */
-DIEDEMO Diedemo;
+ * signed wait counter (Die_move_delay); the Cutinfo pointer is pCam_cutinfo, 0x801938ac.
+ * (src-retail/prog/diedemo.h:2042's Ghidra decompile folds this into the struct as a trailing
+ * `pCutinfo` member instead -- tried, confirmed empirically worse, see DIEDEMO.H. Keeping the
+ * separate static.) */
+/* DS 0x80193870 (Diedemo) */
+static DIEDEMO Diedemo;
 
 /* Active cutinfo pointer, DS 0x801938ac */
 static CUTINFO *pCam_cutinfo;
-
 
 /* ------------------------------------------------------------------ */
 /* Die_demo  DS 0x8019009c..0x801900d8 (16 instructions, frame 24 bytes) */
@@ -94,6 +116,8 @@ static CUTINFO *pCam_cutinfo;
 /* epilogue at 0x801900cc..0x801900d8 (ra reload, jr ra) is unreachable */
 /* because the loop has no exit, so the function never returns.         */
 /* ------------------------------------------------------------------ */
+/* DS 0x8019009c (Die_demo) */
+/* STRICT */
 void Die_demo(void)
 {
 	Diedemo.Rno = 0;
@@ -105,12 +129,14 @@ void Die_demo(void)
 }
 
 /* Death vcut, DS 0x801938b0 */
-VCUT Dievcut;
+static VCUT Dievcut;
 
 /* ------------------------------------------------------------------ */
 /* Die_demo_move  DS 0x801900dc                                        */
 /* Per-frame dispatcher: calls current state handler                   */
 /* ------------------------------------------------------------------ */
+/* DS 0x801900dc (Die_demo_move) */
+/* STRICT */
 void Die_demo_move(void)
 {
 	(*Die_move_tbl[Diedemo.Rno])();
@@ -124,12 +150,14 @@ void Die_demo_move(void)
 /* STAT_TIMER. Rno advances by 1 when 0x800 and SYS_DIE_BLOOD are set, else by 2. */
 /* The name is from the state table order; the body is decoded from the bytes.   */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190118 (Die_move_fade_out) */
+/* STRICT */
 void Die_move_fade_out(void)
 {
-	UCHAR       Enem_id;
-	int         Id_ctr;
-	int         Idx;
-	ENEMY_WORK *pEnem;
+	ULONG        sys_flg;
+	UCHAR        Enem_id;
+	signed char  Id_ctr;
+	ENEMY_WORK  *pEnem;
 
 	Diedemo.Free    = 0x400;
 	Diedemo.Addpos  = 0;
@@ -137,6 +165,7 @@ void Die_move_fade_out(void)
 	Diedemo.Phase    = 0;
 	Diedemo.Daddpos = 0;
 	Diedemo.S_trans_flg = 0;
+	Id_ctr = 14;
 
 	if ((G.System_flg & SYS_DIE_BLOOD) != 0) {
 		pEnem   = (ENEMY_WORK *)G.Player.pEnemy_ptr;
@@ -149,38 +178,38 @@ void Die_move_fade_out(void)
 			if (Enem_id == 57) {
 				Enem_id = 46;
 			}
-			/* Search Cutinfo_id from index 14 downwards; falls back to 0 */
-			Id_ctr = 14;
-			if (Cutinfo_id[14] != Enem_id) {
-				for (Idx = 14; Idx > 0; ) {
-					Idx--;
-					if (Cutinfo_id[Idx] == Enem_id) {
-						break;
-					}
+			/* Search Critical_id from index 14 downwards; falls back to 0 */
+			while (Critical_id[Id_ctr] != Enem_id) {
+				if (Id_ctr <= 0) {
+					break;
 				}
-				Id_ctr = Idx;
+				Id_ctr--;
 			}
 		}
 		Diedemo.Wait_ctr = Die_wait_tbl[Id_ctr];
 	}
 
 	G.Stop_flg |= 0x02000000;
+	G.Status_flg |= STAT_PL_BUSY | STAT_CAM_LOCK;
 	G.Next_cut_no = (UCHAR)G.SaveData.Cut_no;
-
-	if ((G.System_flg & SYS_TIMER_EXPIRED) == 0) {
-		G.Status_flg = (G.Status_flg & ~STAT_TIMER) | STAT_PL_BUSY | STAT_CAM_LOCK;
-	} else {
-		G.Status_flg |= STAT_PL_BUSY | STAT_CAM_LOCK;
+	if ((G.System_flg & SYS_TIMER_EXPIRED) != 0) {
 		Xa_play(1, 0);
 		G.Status_flg |= STAT_XA_VOICE;
 		Pad_vib_set0(5, 5);
 		Pad_vib_set0(5, 15);
 		Pad_vib_set0(10, 25);
 		Pad_vib_fade_set(40, 200, 250, 5);
+	} else {
+		G.Status_flg &= ~STAT_TIMER;
 	}
 
-	if (((G.System_flg & 0x800) != 0) && ((G.System_flg & SYS_DIE_BLOOD) != 0)) {
-		Diedemo.Rno++;
+	sys_flg = G.System_flg;
+	if ((sys_flg & 0x800) != 0) {
+		if ((sys_flg & SYS_DIE_BLOOD) != 0) {
+			Diedemo.Rno++;
+		} else {
+			Diedemo.Rno += 2;
+		}
 	} else {
 		Diedemo.Rno += 2;
 	}
@@ -193,6 +222,8 @@ void Die_move_fade_out(void)
 /* negative afterwards, advances Diedemo.Rno to the next state. The     */
 /* name is not in the beta log, so the name is the port's own choice.                 */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190344 (Die_move_delay) */
+/* STRICT */
 void Die_move_delay(void)
 {
 	Diedemo.Wait_ctr--;
@@ -209,19 +240,23 @@ void Die_move_delay(void)
 /* &GsIDMATRIX), Die_move_set_cut or Die_move_set_cut_usual, then Rno    */
 /* advances (+1 with SYS_DIE_BLOOD, else +2) and Stop_flg is updated.    */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190388 (Die_move_wait) */
 void Die_move_wait(void)
 {
-	OBJ_MODEL_WORK *pOb;
-	UCHAR           Omodel_num;
-	UINT            Omodel_cnt;
+	register ULONG Ctr, Ctr2;
+	SHORT           New_addpos;
 
-	if (Diedemo.Free < 0x7fff) {
-		/* Ramp: Ctr (speed) += Addpos, Addpos += 24 or 2, Free (position) += Ctr */
-		Diedemo.Ctr = (SHORT)(Diedemo.Ctr + Diedemo.Addpos);
-		Diedemo.Addpos = (SHORT)(Diedemo.Addpos + ((G.System_flg & SYS_DIE_BLOOD) ? 24 : 2));
+	if ((USHORT)Diedemo.Free < 0x7fff) {
+		/* Ramp: Ctr (speed) += Addpos, Addpos += 24 or 2, Free (position) += Ctr.
+		   retail (decompile) computes the new Addpos into a temp, increments
+		   Phase, THEN stores Addpos -- the store is deferred past Phase++, not
+		   immediately after the add. */
+		Diedemo.Ctr = (SHORT)((USHORT)Diedemo.Ctr + (USHORT)Diedemo.Addpos);
+		New_addpos = (SHORT)((USHORT)Diedemo.Addpos + ((G.System_flg & SYS_DIE_BLOOD) ? 24 : 2));
 
 		/* Three-frame phase counter in Diedemo.Phase (0x801938a4) */
 		Diedemo.Phase++;
+		Diedemo.Addpos = New_addpos;
 		if (Diedemo.Phase < 3) {
 			G.Stop_flg |= 0xff000000;
 		} else {
@@ -233,7 +268,7 @@ void Die_move_wait(void)
 		}
 
 		Diedemo.Free = (SHORT)(Diedemo.Free + Diedemo.Ctr);
-		if (Diedemo.Free >= 0x7fff) {
+		if ((USHORT)Diedemo.Free >= 0x7fff) {
 			Diedemo.Free = 0x7fff;
 			if (G.System_flg & SYS_TIMER_EXPIRED) {
 				if (G.Status_flg & STAT_XA_VOICE) {
@@ -260,6 +295,7 @@ void Die_move_wait(void)
 	/* Camera sprite on, as the decompile writes it (flag.h SYS_PSP_TRANS = 0x00100000) */
 	G.System_flg |= SYS_PSP_TRANS;
 	Bg_set_mode(2, 0);
+	/* retail (decompile): tests the CLEAR case first (Esp_die), not the set case */
 	if ((G.System_flg & SYS_TIMER_EXPIRED) == 0) {
 		Esp_die();
 	} else {
@@ -267,15 +303,11 @@ void Die_move_wait(void)
 	}
 
 	G.Player.Be_flg |= 0x00000008;
-	Omodel_num = G.pRoom->nOmodel;
-	Omodel_cnt = 0;
-	if (Omodel_num != 0) {
-		pOb = G.Ob_model;
-		do {
-			Omodel_cnt++;
-			pOb->Be_flg |= 0x00080000;
-			pOb++;
-		} while (Omodel_cnt < Omodel_num);
+	Ctr = G.pRoom->nOmodel;
+	Ctr2 = 0;
+	while (Ctr2 < Ctr) {
+		G.Ob_model[Ctr2].Be_flg |= 0x80000;
+		Ctr2++;
 	}
 
 	/* Be_flg 0x00080000 on Ob_model[1] is cleared when the enemy Id is '#' and
@@ -284,6 +316,7 @@ void Die_move_wait(void)
 		G.Ob_model[1].Be_flg &= 0xfff7ffff;
 	}
 
+	/* retail (decompile): tests the CLEAR case first (set_cut_usual), not the set case */
 	if ((G.System_flg & SYS_DIE_BLOOD) == 0) {
 		Die_move_set_cut_usual();
 	} else {
@@ -292,9 +325,16 @@ void Die_move_wait(void)
 
 	Task_sleep(1);
 	Diedemo.Ctr = 0;
-	Diedemo.Rno = (USHORT)(Diedemo.Rno + ((G.System_flg & SYS_DIE_BLOOD) ? 1 : 2));
 
-	G.Stop_flg = (G.Stop_flg & 0x03ffffff) | ((Diedemo.Phase & 1) ? 0x80000000 : 0x40000000);
+	/* retail source order: Rno is written here, before the Stop_flg block;
+	   trusting the compiler to defer the actual store on its own. */
+	Diedemo.Rno = (USHORT)(Diedemo.Rno + ((G.System_flg & SYS_DIE_BLOOD) ? 1 : 2));
+	G.Stop_flg &= 0x03ffffff;
+	if ((Diedemo.Phase & 1) == 0) {
+		G.Stop_flg |= 0x40000000;
+	} else {
+		G.Stop_flg |= 0x80000000;
+	}
 	Fade_set(0x100, -0xbbc, 7, 3);
 }
 
@@ -302,22 +342,22 @@ void Die_move_wait(void)
 /* Die_move_set_cut  DS 0x8019070c                                     */
 /* Set up camera cut info by enemy type                                */
 /* ------------------------------------------------------------------ */
+/* Retail callers use the full word Cdir_ck returns; EM_SUB.H declares a UCHAR result, which adds a byte mask. */
+#define Cdir_ck ((long (*)())Cdir_ck)
+/* DS 0x8019070c (Die_move_set_cut) */
 void Die_move_set_cut(void)
 {
-	short        Theta_step;
-	UCHAR       Cdir_flg;
-	int          Idx;
-	int          Id_ctr;
-	char         Enem_id;
+	long        Cdir_flg;
+	signed char  Id_ctr;
+	UCHAR        Enem_id;
 	MATRIX      *pMx;
-	ENEMY_WORK  *pLook_enem;
-	short        Obj_ptr;
 	CUTINFO     *pCut;
 
 	Diedemo.Ctr  = 0;
 	Diedemo.Prad = 0;
+	Id_ctr = 14;
 
-	Enem_id = (char)((ENEMY_WORK *)G.Player.pEnemy_ptr)->Id;
+	Enem_id = ((ENEMY_WORK *)G.Player.pEnemy_ptr)->Id;
 	if ((Enem_id == 52) && ((((ENEMY_WORK *)G.Player.pEnemy_ptr)->Type & 1) == 0)) {
 		Enem_id = 51;
 	}
@@ -325,15 +365,12 @@ void Die_move_set_cut(void)
 		Enem_id = 46;
 	}
 
-	/* Search Cutinfo_id from index 14 downwards; falls back to 0 */
-	Id_ctr = 14;
-	if (Cutinfo_id[14] != Enem_id) {
-		for (Idx = 13; Idx >= 0; Idx--) {
-			if (Cutinfo_id[Idx] == Enem_id) {
-				break;
-			}
+	/* Search Critical_id from index 14 downwards; falls back to 0 */
+	while (Critical_id[Id_ctr] != Enem_id) {
+		if (Id_ctr <= 0) {
+			break;
 		}
-		Id_ctr = (Idx < 0) ? 0 : Idx;
+		Id_ctr--;
 	}
 
 	pCut             = &Cutinfo[Id_ctr];
@@ -343,31 +380,28 @@ void Die_move_set_cut(void)
 	Diedemo.Theta    = G.Player.Cdir_y & 0xfff;
 
 	Cdir_flg = Cdir_ck((ENEMY_WORK *)&G.Player, (ENEMY_WORK *)G.Player.pEnemy_ptr);
-	if (Cdir_flg == 0) {
-		Theta_step   = pCut->M_theta;
-		Diedemo.Prad = pCut->Mrad;
+	if (Cdir_flg != 0) {
+		Diedemo.Theta += pCut->P_theta;
+		Diedemo.Prad   = pCut->Prad;
 	} else {
-		Theta_step   = pCut->P_theta;
-		Diedemo.Prad = pCut->Prad;
+		Diedemo.Theta += pCut->M_theta;
+		Diedemo.Prad   = pCut->Mrad;
 	}
-	Diedemo.Theta += Theta_step;
 
-	if (pCut->R_obj == 0) {
+	/* R_obj other than 0 or 1 leaves the look-at matrix unset */
+	switch (pCut->R_obj) {
+	case 0:
 		if ((Diedemo.Phase & 1) == 0) {
 			pMx = &G.Player.pSin_parts_ptr[pCut->R_ptr].Workm;
-			goto set_campos;
+		} else {
+			pMx = &G.pEnemy[1]->pSin_parts_ptr[pCut->R_ptr].Workm;
 		}
-		Obj_ptr = pCut->R_ptr;
-		pLook_enem  = G.pEnemy[1];
-	} else {
-		/* R_obj other than 0/1: retail leaves the look-at matrix unset */
-		if (pCut->R_obj != 1) goto set_campos;
-		Obj_ptr = pCut->R_ptr;
-		pLook_enem  = (ENEMY_WORK *)G.Player.pEnemy_ptr;
+		break;
+	case 1:
+		pMx = &((ENEMY_WORK *)G.Player.pEnemy_ptr)->pSin_parts_ptr[pCut->R_ptr].Workm;
+		break;
 	}
-	pMx = &pLook_enem->pSin_parts_ptr[Obj_ptr].Workm;
 
-set_campos:
 	Diedemo.Rcut.View_p[1] = pMx->t[1] + pCut->P_viewp;
 	Diedemo.Addpos         = pCut->Addpos;
 	Diedemo.Daddpos        = 0;
@@ -385,6 +419,7 @@ set_campos:
 /* Die_move_set_cut_usual  DS 0x801909c4                               */
 /* Set up default camera cut (no specific enemy type)                  */
 /* ------------------------------------------------------------------ */
+/* DS 0x801909c4 (Die_move_set_cut_usual) */
 void Die_move_set_cut_usual(void)
 {
 	Diedemo.Radius   = 3000;
@@ -410,49 +445,65 @@ void Die_move_set_cut_usual(void)
 /* Die_enemy_set  DS 0x80190aa4                                        */
 /* Mark enemies near death-point as visible; set Be_flg                */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190aa4 (Die_enemy_set) */
+/* CODEGEN: Same enemy-set logic as DS: the two Phase byte loads read the same Diedemo.Phase field (DS 0x801938a4, ours Diedemo+0x34) and the G loads hit the same addresses, with only constant loads and multiplies moved. */
 void Die_enemy_set(void)
 {
-	ULONG      Be_flg_new;
 	int         Dx;
 	int         Dz;
 	long        Dist;
-	UINT        Be_flg_cur;
 	ENEMY_WORK *pEm;
 	ENEMY_WORK **ppEm;
 
-	ppEm = G.pEnemy + 1;
-	if ((G.System_flg & SYS_TIMER_EXPIRED) == 0) {
+	if ((G.System_flg & SYS_TIMER_EXPIRED) != 0) {
+		ppEm = G.pEnemy + 1;
 		if (G.ppEnemy_end != G.pEnemy + 1) {
 			do {
 				pEm = *ppEm;
 				if ((pEm->Be_flg & 1) != 0) {
-					Be_flg_new = pEm->Be_flg | 0x80000;
+					pEm->Be_flg |= 0x80000;
+				}
+				ppEm++;
+			} while (ppEm != G.ppEnemy_end);
+		}
+		G.Player.Be_flg |= 0x80000;
+	} else {
+		ppEm = G.pEnemy + 1;
+		if (G.ppEnemy_end != G.pEnemy + 1) {
+			do {
+				pEm = *ppEm;
+				if ((pEm->Be_flg & 1) != 0) {
 					if ((pEm->Type & 0xc400) == 0) {
 						if ((Diedemo.Phase & 1) == 0) {
-							Dx = G.Player.Pos_x - pEm->Pos_x;
+							do {
+								Dx = G.Player.Pos_x - pEm->Pos_x;
+							} while (0);
 							Dz = G.Player.Pos_z - pEm->Pos_z;
 							Dist = SquareRoot0(Dx * Dx + Dz * Dz);
+							/* Both distance tests share one `Be_flg |= 8` block (near_set), as DS does. */
 							if (Dist < 0x1c21) {
-								Be_flg_new = pEm->Be_flg | 8;
-							} else {
-								if (pEm->Id == 41) goto next_enemy;
-								Be_flg_new = pEm->Be_flg | 0x80000;
+								goto near_set;
+							}
+							if (pEm->Id != 41) {
+								pEm->Be_flg |= 0x80000;
 							}
 						} else {
 							Dx = G.pEnemy[1]->Pos_x - pEm->Pos_x;
 							Dz = G.pEnemy[1]->Pos_z - pEm->Pos_z;
 							Dist = SquareRoot0(Dx * Dx + Dz * Dz);
-							if (Dist < 0x1c21) {
-								Be_flg_new = pEm->Be_flg | 8;
+							if (Dist >= 0x1c21) {
+								if (pEm->Id != 41) {
+									pEm->Be_flg |= 0x80000;
+								}
 							} else {
-								if (pEm->Id == 41) goto next_enemy;
-								Be_flg_new = pEm->Be_flg | 0x80000;
+near_set:
+								pEm->Be_flg |= 8;
 							}
 						}
+					} else {
+						pEm->Be_flg |= 0x80000;
 					}
-					pEm->Be_flg = Be_flg_new;
 				}
-next_enemy:
 				ppEm++;
 			} while (ppEm != G.ppEnemy_end);
 		}
@@ -465,17 +516,6 @@ next_enemy:
 			G.Player.Be_flg |= 0x80000;
 			G.pEnemy[1]->Be_flg &= 0xfff7ffff;
 		}
-	} else {
-		if (G.ppEnemy_end != G.pEnemy + 1) {
-			do {
-				Be_flg_cur = (*ppEm)->Be_flg;
-				if ((Be_flg_cur & 1) != 0) {
-					(*ppEm)->Be_flg = Be_flg_cur | 0x80000;
-				}
-				ppEm++;
-			} while (ppEm != G.ppEnemy_end);
-		}
-		G.Player.Be_flg |= 0x80000;
 	}
 }
 
@@ -483,38 +523,41 @@ next_enemy:
 /* Die_light_set  DS 0x80190d7c                                        */
 /* Set up lighting for the current cut                                 */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190d7c (Die_light_set) */
 void Die_light_set(void)
 {
 	PARTS_W        *pPlayerParts;
 	short           Cut_idx;
 	LIGHT_CUT_DATA *pLc;
 	long            Z_pos;
+	LIGHT_CUT_DATA *pCut;
 
 	Cut_idx  = G.SaveData.Cut_no;
 	pPlayerParts = G.Player.pSin_parts_ptr;
 	pLc    = (G.pRoom)->pLight;
+	pCut = &pLc[Cut_idx];
 
-	pLc[Cut_idx].Pos[2][0] = (short)Diedemo.Rcut.View_r[0] + 500;
-	pLc[Cut_idx].Pos[2][1] = (short)Diedemo.Rcut.View_r[1] + 3000;
+	pCut->Pos[2][0] = (short)Diedemo.Rcut.View_r[0] + 500;
+	pCut->Pos[2][1] = (short)Diedemo.Rcut.View_r[1] + 3000;
 	Z_pos = Diedemo.Rcut.View_r[2];
-	pLc[Cut_idx].Col[2][0] = 0x84;
-	pLc[Cut_idx].Col[2][1] = 0x84;
-	pLc[Cut_idx].Col[2][2] = 0x84;
-	pLc[Cut_idx].L[2]      = 8000;
-	pLc[Cut_idx].Pos[2][2] = (short)Z_pos + 500;
+	pCut->Col[2][0] = 0x84;
+	pCut->Col[2][1] = 0x84;
+	pCut->Col[2][2] = 0x84;
+	pCut->L[2]      = 8000;
+	pCut->Pos[2][2] = (short)Z_pos + 500;
 
-	pLc[Cut_idx].Pos[0][0] = (short)(pPlayerParts->Workm).t[0];
-	pLc[Cut_idx].Pos[0][1] = (short)(pPlayerParts->Workm).t[1] - 300;
+	pCut->Pos[0][0] = (short)(pPlayerParts->Workm).t[0];
+	pCut->Pos[0][1] = (short)(pPlayerParts->Workm).t[1] - 300;
 	Z_pos = (pPlayerParts->Workm).t[2];
-	pLc[Cut_idx].Col[0][0] = 120;
-	pLc[Cut_idx].Col[0][1] = 120;
-	pLc[Cut_idx].Col[0][2] = 120;
-	pLc[Cut_idx].L[0]      = 4000;
-	pLc[Cut_idx].Mode[0]   = 0;
-	pLc[Cut_idx].Col[1][0] = 0;
-	pLc[Cut_idx].Col[1][1] = 0;
-	pLc[Cut_idx].Col[1][2] = 0;
-	pLc[Cut_idx].Pos[0][2] = (short)Z_pos;
+	pCut->Col[0][0] = 120;
+	pCut->Col[0][1] = 120;
+	pCut->Col[0][2] = 120;
+	pCut->L[0]      = 4000;
+	pCut->Mode[0]   = 0;
+	pCut->Col[1][0] = 0;
+	pCut->Col[1][1] = 0;
+	pCut->Col[1][2] = 0;
+	pCut->Pos[0][2] = (short)Z_pos;
 }
 
 /* ------------------------------------------------------------------ */
@@ -522,47 +565,52 @@ void Die_light_set(void)
 /* Initialise G.Cccut vcut data from system flags                      */
 /* Dievcut.Xz[i][0] and Dievcut.Xz[i][1] are the eight words, i = 0-3.  */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190e44 (Die_vcut_set) */
+/* STRICT */
 void Die_vcut_set(void)
 {
-	USHORT *pWord;
-	int     i;
+	/* DS forms the address of Dievcut once, before the flag test; the clearing loop and the final
+	 * G.Cccut store use it, while the eight stores of the other branch address the table directly */
+	VCUT *pVcut = &Dievcut;
+	SHORT i;
 
-	if ((G.System_flg & 0x800) == 0) {
-		pWord = (USHORT *)Dievcut.Xz;
-		for (i = 0; i < 4; i++) {
-			pWord[i * 2]     = 0;
-			pWord[i * 2 + 1] = 0;
-		}
+	if ((G.System_flg & 0x800) != 0) {
+		pVcut->Xz[0][0] = -1;
+		pVcut->Xz[0][1] = 1;
+		pVcut->Xz[1][0] = -1;
+		pVcut->Xz[1][1] = -1;
+		pVcut->Xz[2][0] = 1;
+		pVcut->Xz[2][1] = 1;
+		pVcut->Xz[3][0] = 1;
+		pVcut->Xz[3][1] = -1;
 	} else {
-		pWord = (USHORT *)Dievcut.Xz;
-		pWord[0] = 0xffff;
-		pWord[1] = 1;
-		pWord[2] = 0xffff;
-		pWord[3] = 0xffff;
-		pWord[4] = 1;
-		pWord[5] = 1;
-		pWord[6] = 1;
-		pWord[7] = 0xffff;
+		for (i = 0; i < 4; i++) {
+			pVcut->Xz[i][0] = 0;
+			pVcut->Xz[i][1] = 0;
+		}
 	}
-	G.Cccut = (VCUT *)&Dievcut;
+	G.Cccut = pVcut;
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80190eec (Die_move_pause)                                      */
 /* State 3, Diedemo.Rno == 3. Starts the death sound transfer once when  */
 /* the CD read is idle, runs the spiral camera, and counts Diedemo.Ctr  */
 /* up. When Ctr passes pCam_cutinfo->Wait_ctr the camera work is reset  */
 /* (Addpos, Prad, P_radius, Ctr) and the state advances to Rno 4.       */
 /* Die_snd_trans(0xc68): same size as the Die_move_main call.           */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190eec (Die_move_pause) */
+/* STRICT */
 void Die_move_pause(void)
 {
-	if (CD.Cd_rtn_no == 0 && Diedemo.S_trans_flg == 0) {
+	if (Cd.Cd_rtn_no == 0 && Diedemo.S_trans_flg == 0) {
 		Die_snd_trans(0xc68);
 		Diedemo.S_trans_flg = 1;
 	}
 	Spiral_move();
-	Diedemo.Ctr++;
+	do {
+		Diedemo.Ctr++;
+	} while (0);
 	if ((int)(USHORT)pCam_cutinfo->Wait_ctr < (int)Diedemo.Ctr) {
 		Diedemo.P_radius = 0;
 		Diedemo.Prad = 0;
@@ -573,13 +621,14 @@ void Die_move_pause(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x80190fb0 (Die_move_main)                                       */
 /* State 4, Diedemo.Rno == 4. Per-frame light fade of the current cut   */
 /* (G.pRoom->pLight[G.SaveData.Cut_no]) while G.System_flg SYS_DIE_BLOOD */
 /* is set, sprite and camera update, and the Rno 4 -> 5 change at       */
 /* Ctr == 0xaa. Sets DIESPR Blood_flg each frame.                       */
 /* Die_snd_trans(0xc68): same size as the Die_move_pause call.          */
 /* ------------------------------------------------------------------ */
+/* DS 0x80190fb0 (Die_move_main) */
+/* STRICT */
 void Die_move_main(void)
 {
 	SHORT          Cut_idx;
@@ -601,7 +650,7 @@ void Die_move_main(void)
 		}
 	}
 	if (Diedemo.Ctr == 0) {
-		while (CD.Cd_rtn_no != 0) {
+		while (Cd.Cd_rtn_no != 0) {
 			Task_sleep(1);
 		}
 		if ((G.System_flg & SYS_DIE_BLOOD) != 0 && Diedemo.S_trans_flg == 0) {
@@ -627,19 +676,21 @@ void Die_move_main(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x801911a8 (Die_move_out)                                        */
 /* State 5, Diedemo.Rno == 5. Runs the sprite and spiral camera, starts   */
 /* the screen fade-in at Ctr == 0x6e, advances Rno after Ctr 0xa2, and    */
 /* darkens the current cut's first light entry: each colour byte loses 1  */
 /* (saturating at 0) and L[0] loses 100 (not below 0).                    */
 /* ------------------------------------------------------------------ */
+/* DS 0x801911a8 (Die_move_out) */
 void Die_move_out(void)
 {
 	SHORT          Cut_idx;
-	LIGHT_CUT_DATA *pLight;
+	USHORT         L_cur;
+	USHORT         L_new;
+	LIGHT_CUT_DATA *pCut;
 
 	Cut_idx = G.SaveData.Cut_no;
-	pLight = G.pRoom->pLight;
+	pCut = &G.pRoom->pLight[Cut_idx];
 	Die_spr_move();
 	Spiral_move();
 	Diedemo.Ctr++;
@@ -649,30 +700,27 @@ void Die_move_out(void)
 	if (Diedemo.Ctr > 0xa2) {
 		Diedemo.Rno++;
 	}
-	if (pLight[Cut_idx].Col[0][0] != 0) {
-		pLight[Cut_idx].Col[0][0]--;
-	}
-	if (pLight[Cut_idx].Col[0][1] != 0) {
-		pLight[Cut_idx].Col[0][1]--;
-	}
-	if (pLight[Cut_idx].Col[0][2] != 0) {
-		pLight[Cut_idx].Col[0][2]--;
-	}
-	if (pLight[Cut_idx].L[0] > 100) {
-		pLight[Cut_idx].L[0] -= 100;
-	}
+	pCut->Col[0][0] = (pCut->Col[0][0] != 0) ? (pCut->Col[0][0] - 1) : 0;
+	pCut->Col[0][1] = (pCut->Col[0][1] != 0) ? (pCut->Col[0][1] - 1) : 0;
+	pCut->Col[0][2] = (pCut->Col[0][2] != 0) ? (pCut->Col[0][2] - 1) : 0;
+	L_cur = pCut->L[0];
+	pCut->L[0] = (L_cur > 100) ? (L_cur - 100) : L_cur;
 }
 
 /* ------------------------------------------------------------------ */
-/* DS 0x801912cc (Die_move_end)                                        */
 /* State 6, end of the death demo. Diedemo.Rno = 0, clears SYS_IN_GAME,   */
-/* SYS_PSP_TRANS and SYS_DIE_BLOOD in G.System_flg (mask 0xbfeffeff),    */
+/* SYS_PSP_TRANS and SYS_DIE_BLOOD in G.System_flg (three separate masks  */
+/* 0xfffffeff, 0xffefffff, 0xbfffffff, one load and one store),         */
 /* then Snd_sys_init2 and Task_exit.                                      */
 /* ------------------------------------------------------------------ */
+/* DS 0x801912cc (Die_move_end) */
+/* STRICT */
 void Die_move_end(void)
 {
 	Diedemo.Rno = 0;
-	G.System_flg &= ~(SYS_IN_GAME | SYS_PSP_TRANS | SYS_DIE_BLOOD);
+	G.System_flg &= ~SYS_DIE_BLOOD;
+	G.System_flg &= ~SYS_PSP_TRANS;
+	G.System_flg &= ~SYS_IN_GAME;
 	Snd_sys_init2();
 	Task_exit();
 }
@@ -681,11 +729,12 @@ void Die_move_end(void)
 /* Spiral_move  DS 0x80191328                                          */
 /* Compute spiral camera position and install view matrix              */
 /* ------------------------------------------------------------------ */
+/* DS 0x80191328 (Spiral_move) */
 void Spiral_move(void)
 {
-	short        Parts_idx;
 	int          Trig_val;
-	ENEMY_WORK  *pLook_enem;
+	int          View_y;
+	long         Mx_z;
 	MATRIX      *pMx;
 	DIEDEMO     *pDiedemo;
 	RCUT        *pRcut;
@@ -694,21 +743,19 @@ void Spiral_move(void)
 	pDiedemo = &Diedemo;
 	pRcut = &pDiedemo->Rcut;
 	pDiedemo->Radius -= pDiedemo->P_radius;
-	if (pCam_cutinfo->R_obj == 0) {
+	switch (pCam_cutinfo->R_obj) {
+	case 0:
 		if ((Diedemo.Phase & 1) == 0) {
 			pMx = &G.Player.pSin_parts_ptr[pCam_cutinfo->R_ptr].Workm;
-			goto set_view;
+		} else {
+			pMx = &G.pEnemy[1]->pSin_parts_ptr[pCam_cutinfo->R_ptr].Workm;
 		}
-		Parts_idx  = pCam_cutinfo->R_ptr;
-		pLook_enem = G.pEnemy[1];
-	} else {
-		if (pCam_cutinfo->R_obj != 1) goto set_view;
-		Parts_idx  = pCam_cutinfo->R_ptr;
-		pLook_enem = (ENEMY_WORK *)G.Player.pEnemy_ptr;
+		break;
+	case 1:
+		pMx = &((ENEMY_WORK *)G.Player.pEnemy_ptr)->pSin_parts_ptr[pCam_cutinfo->R_ptr].Workm;
+		break;
 	}
-	pMx = &pLook_enem->pSin_parts_ptr[Parts_idx].Workm;
 
-set_view:
 	pRcut->View_p[1] -= pDiedemo->Addpos;
 	pDiedemo->Addpos += pDiedemo->Daddpos;
 
@@ -716,12 +763,14 @@ set_view:
 	pRcut->View_p[0] = pMx->t[0] + (pDiedemo->Radius * Trig_val >> 0xc);
 
 	Trig_val = rsin((int)(short)pDiedemo->Theta);
+	Mx_z = pMx->t[2];
 	pDiedemo->Theta = (pDiedemo->Theta - pDiedemo->Prad) & 0xfff;
-	pRcut->View_p[2] = pMx->t[2] - (pDiedemo->Radius * Trig_val >> 0xc);
+	pRcut->View_p[2] = Mx_z - (pDiedemo->Radius * Trig_val >> 0xc);
 
 	pRcut->View_r[0] = pRcut->View_r[0] + (pMx->t[0] - pRcut->View_r[0]) / 0x1e;
 	pRcut->View_r[2] = pRcut->View_r[2] + (pMx->t[2] - pRcut->View_r[2]) / 0x1e;
-	pRcut->View_r[1] = pRcut->View_r[1] + (pMx->t[1] - (pRcut->View_r[1] + 300)) / 5;
+	View_y = pRcut->View_r[1] + 300;
+	pRcut->View_r[1] = pRcut->View_r[1] + (pMx->t[1] - View_y) / 5;
 
 	Set_view(pRcut->View_p, pRcut->View_r);
 	SetGeomScreen(0xd0);

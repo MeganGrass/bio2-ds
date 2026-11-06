@@ -1,6 +1,6 @@
 /*
  * EM_SET.C - Enemy work allocation and EMD model loading
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\EM_SET.C
  *
  * DS retail range: 8001aa38 (Enemy_work_set) .. 8001babb (Emd_load_file)
@@ -572,8 +572,8 @@ SET_EM_JMP *Room_Enemy_tbl[8] = { Em_stbl_st1, Em_stbl_st2, 0, 0, 0, 0, Em_stbl_
  * constant (lui only); Em_move_tbl_set addresses the banks through Em_ov_bank (EM_SET.H, lui + addiu). */
 #define EM_OV_LOAD_BASE	((UCHAR (*)[0xd000])0x80100000)
 
-/* DS 0x80100000 (Em_bin_0_size): the word that pads the image to 987,136 bytes (BIO2.map: group em_bin_0). Not a buffer; its group is not defined here yet. */
-ULONG Em_bin_0_size[1] = { 4 };
+/* DS 0x80100000 (Em_bin_0_size): the word 4 that pads the image to 987,136 bytes (BIO2.map: group em_bin_0). It is the ID
+ * word of the em_bin_0 group (EM_BIN_0_id.s, Makefile.link); DS has no copy of it in EM_SET's .data. */
 
 /* Enemy overlay bank size (two banks at Em_ov_bank) */
 #define EM_OV_BANK_SIZE	0xd000
@@ -585,6 +585,7 @@ ULONG Em_bin_0_size[1] = { 4 };
 /* and sets G.ppEnemy_end one past the last pointer.                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001aa38 (Enemy_work_set) */
+/* STRICT */
 void Enemy_work_set(void)
 {
 	ULONG	Mem_top;
@@ -614,6 +615,7 @@ void Enemy_work_set(void)
 /* Empty in the retail binary.                                         */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001aaa0 (Em_set) */
+/* STRICT */
 void Em_set(void)
 {
 }
@@ -626,6 +628,7 @@ void Em_set(void)
 /* address after the mapped model.                                     */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001aaa8 (Emd_load) */
+/* STRICT */
 ULONG Emd_load(ULONG Id, ENEMY_WORK *pEm, ULONG Mem_top)
 {
 	tagGLOBAL	*pG = &G;
@@ -634,7 +637,9 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK *pEm, ULONG Mem_top)
 	ULONG	End;
 	ULONG	Tmdmem;
 	LONG	Zensin;
+	LONG	Shift;     /* word distance the base animation block moves up */
 	LONG	*Chg_id;
+	LONG	Tmd_size;   /* bytes from the TMD offset to the end of the loaded file */
 
 	nEm = pEm->Id;
 
@@ -676,13 +681,16 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK *pEm, ULONG Mem_top)
 	pEm->pSub0_kan_t_ptr = (ULONG *)(Mem_top + Chg_id[4]);
 	pEm->pSub1_seq_t_ptr = (ULONG *)(Mem_top + Chg_id[5]);
 	pEm->pSub1_kan_t_ptr = (ULONG *)(Mem_top + Chg_id[6]);
-	pEm->Poly_rgb        = 0x808080;
 	pEm->pTmd            = (ULONG *)(Mem_top + Chg_id[7]);
+	pEm->Poly_rgb        = 0x808080;
+
+	/* Read once before the Model_type tests (DS loads Chg_id[7] again here, after the pointer stores). */
+	Tmd_size = Tmdmem - Chg_id[7];
 
 	/* Model_type 0x80: move the TMD down over the sub0 animation data */
 	if (pEm->Model_type & 0x80)
 	{
-		memcpy16((ULONG *)(Mem_top + Chg_id[3]), (ULONG *)(Mem_top + Chg_id[7]), Tmdmem - Chg_id[7]);
+		memcpy16((ULONG *)(Mem_top + Chg_id[3]), (ULONG *)(Mem_top + Chg_id[7]), Tmd_size);
 		pEm->pTmd = (ULONG *)(Mem_top + Chg_id[3]);
 	}
 
@@ -690,12 +698,12 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK *pEm, ULONG Mem_top)
 	if (pEm->Model_type & 0x40)
 	{
 		memcpy16((ULONG *)(Mem_top + Chg_id[1]), (ULONG *)(Mem_top + Chg_id[3]), Tmdmem - Chg_id[3]);
-		Zensin = (Chg_id[3] - Chg_id[1]) >> 2;
-		pEm->pSub0_kan_t_ptr -= Zensin;
-		pEm->pTmd            -= Zensin;
-		pEm->pSub0_seq_t_ptr -= Zensin;
-		pEm->pSub1_kan_t_ptr -= Zensin;
-		pEm->pSub1_seq_t_ptr -= Zensin;
+		Shift = (Chg_id[3] - Chg_id[1]) >> 2;
+		pEm->pTmd            -= Shift;
+		pEm->pSub0_seq_t_ptr -= Shift;
+		pEm->pSub0_kan_t_ptr -= Shift;
+		pEm->pSub1_seq_t_ptr -= Shift;
+		pEm->pSub1_kan_t_ptr -= Shift;
 		pEm->pSeq_t_ptr       = pG->Player.pSeq_t_ptr;
 		pEm->pKan_t_ptr       = pG->Player.pKan_t_ptr;
 	}
@@ -705,7 +713,8 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK *pEm, ULONG Mem_top)
 	pEm->pTmd  = Head + 3;
 	pEm->pTmd2 = Head + 10;
 
-	return (ULONG)pEm->pTmd + (End & ~3) - 0xc;
+	End = ((End >> 2) << 2) - 0xc;
+	return (ULONG)pEm->pTmd + End;
 }
 
 /* ------------------------------------------------------------------ */
@@ -756,34 +765,35 @@ ENEMY_WORK *Set_enemy_work(UCHAR Id)
 		return NULL;
 
 	/* Pass 2: first unused pointer slot from G.pEnemy[2] (32 slots) */
+	i = 0x20;
 	pEm  = NULL;
 	ppEm = &pG->pEnemy[2];
-	for (i = 0x20; ; ppEm++)
+	do
 	{
 		if (((*ppEm)->Be_flg & 1) == 0)
 		{
 			pEm = *ppEm;
 			break;
 		}
-		if (--i == 0)
-			break;
-	}
+		ppEm++;
+	} while (--i);
+
 	if (pEm == NULL)
 		return NULL;
 
 	if (ppEm >= pG->ppEnemy_end)
 	{
-		pTmp          = pG->ppEnemy_end;
+		pTmp            = pG->ppEnemy_end;
 		pG->ppEnemy_end = ppEm + 1;
-		Flg           = 1;
+		Flg             = 1;
 	}
 
 	Mem_top = (ULONG)pG->pFree_work;
+	*ppEm   = (ENEMY_WORK *)Mem_top;
 	pEm     = (ENEMY_WORK *)Mem_top;
-	Mem_top = (ULONG)pEm + EM_WORK_SIZE;
-	*ppEm   = pEm;
+	Mem_top += EM_WORK_SIZE;
 
-	if (Mem_top >= EM_WORK_LIMIT)
+	if (Mem_top > 0x8018FFFF)
 	{
 		pEm->Be_flg = 0;
 		if (Flg)
@@ -803,12 +813,12 @@ ENEMY_WORK *Set_enemy_work(UCHAR Id)
 	pEm->pSub1_kan_t_ptr = pMoto->pSub1_kan_t_ptr;
 	pEm->pRoom_seq_t_ptr = pMoto->pRoom_seq_t_ptr;
 	pEm->pRoom_kan_t_ptr = pMoto->pRoom_kan_t_ptr;
-	pEm->Poly_rgb        = 0x808080;
 	pEm->pTmd            = pMoto->pTmd;
+	pEm->Poly_rgb        = 0x808080;
 	pEm->Model_type      = pMoto->Model_type;
 	pEm->Clut            = pMoto->Clut;
-	pEm->pTmd2           = pEm->pTmd + 7;
 	pEm->Tpage           = pMoto->Tpage;
+	pEm->pTmd2           = pEm->pTmd + 7;
 	pEm->Id              = pMoto->Id;
 	pEm->Type            = pMoto->Type;
 	pEm->nFloor          = pMoto->nFloor;
@@ -830,17 +840,18 @@ ENEMY_WORK *Set_enemy_work(UCHAR Id)
 	pEm->nOba            = pMoto->nOba;
 	pEm->Pos_x           = pMoto->Pos_x;
 	pEm->Pos_y           = pMoto->Pos_y;
+	pEm->Pos_z           = pMoto->Pos_z;
+	pEm->Cdir_x          = 0;
+	pEm->Cdir_y          = 0;
+	pEm->Cdir_z          = 0;
 
-	/* Identity rotation (written as words: M[0][0..1], M[1][1..2], M[2][2]+pad) */
+	/* Identity rotation (written as words: M[0][0..1], M[0][2] with M[1][0], M[1][1..2], M[2][0] with M[2][1], M[2][2]+pad) */
 	*(UINT *)&pEm->M[0][0] = 0x1000;	/* M[0][0] 0x1000, M[0][1] 0 (DS: one sw at +0x24) */
+	*(UINT *)&pEm->M[0][2] = 0;		/* M[0][2] 0, M[1][0] 0 (DS: one sw at +0x28) */
 	*(UINT *)&pEm->M[1][1] = 0x1000;	/* M[1][1] 0x1000, M[1][2] 0 (DS: one sw at +0x2c) */
+	*(UINT *)&pEm->M[2][0] = 0;		/* M[2][0] 0, M[2][1] 0 (DS: one sw at +0x30) */
 	*(UINT *)&pEm->M[2][2] = 0x1000;	/* M[2][2] 0x1000, pad 0 (DS: one sw at +0x34) */
 	pEm->Be_flg  = 1;
-	pEm->Cdir_x  = 0;
-	pEm->Cdir_y  = 0;
-	pEm->Cdir_z  = 0;
-	*(UINT *)&pEm->M[0][2] = 0;		/* M[0][2] 0, M[1][0] 0 (DS: one sw at +0x28) */
-	*(UINT *)&pEm->M[2][0] = 0;		/* M[2][0] 0, M[2][1] 0 (DS: one sw at +0x30) */
 	pEm->Work_no = (UCHAR)i;
 
 	*(UINT *)&pEm->Routine_0 = 0x0;		/* Routine_0 0, Routine_1 0, Routine_2 0, Routine_3 0 (DS: one sw at +0x4) */
@@ -857,15 +868,14 @@ ENEMY_WORK *Set_enemy_work(UCHAR Id)
 	pEm->Sce_free3     = 0;
 	pEm->Timer0        = 0;
 	pEm->Timer1        = 0;
-	pEm->Pos_z         = pMoto->Pos_z;
-	pEm->pTbefore_func = NULL;
 	pEm->Root_ck_cnt   = pG->Enemy_num & 7;
+	pEm->pTbefore_func = NULL;
 	pEm->pTafter_func  = NULL;
 	pEm->pOn_om        = NULL;
 
 	/* Link the parts work behind the enemy work */
 	Mem_top = PartsWork_set(pEm, Mem_top);
-	if (Mem_top >= EM_WORK_LIMIT || Mem_top + Mem_ck_Parts_work(pMoto) >= EM_WORK_LIMIT)
+	if (Mem_top > 0x8018FFFF || Mem_top + Mem_ck_Parts_work(pMoto) > 0x8018FFFF)
 	{
 		/* Out of memory: roll back */
 		pEm->Be_flg = 0;
@@ -884,6 +894,8 @@ ENEMY_WORK *Set_enemy_work(UCHAR Id)
 /* ------------------------------------------------------------------ */
 /* Kill_enemy_work                                   DS 0x8001b250     */
 /* ------------------------------------------------------------------ */
+/* DS 0x8001b250 (Kill_enemy_work) */
+/* STRICT */
 void Kill_enemy_work(ENEMY_WORK *pEm)
 {
 	pEm->Be_flg    = 0;
@@ -906,6 +918,7 @@ void Kill_enemy_work(ENEMY_WORK *pEm)
 #define EM_OVA(b, o) ({ UCHAR *a_ = &Em_ov_bank[b][o]; __asm__("" : "=r"(a_) : "0"(a_)); a_; })
 
 /* DS 0x8001b274 (Em_move_tbl_set) */
+/* STRICT */
 void Em_move_tbl_set(void)
 {
 	VOID *p_b0_2c0;	/* values DS keeps in a register and stores several times */
@@ -1024,6 +1037,7 @@ void Em_move_tbl_set(void)
 /* (Id 0x10 path) or 2 (other Ids) and the out-of-range bank is used.  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001b710 (Em_bin_load) */
+/* STRICT */
 void Em_bin_load(ULONG Id)
 {
 	LONG	i;
@@ -1080,14 +1094,14 @@ void Em_bin_load(ULONG Id)
 	pG->Em_bin_info[i].Id      = (USHORT)Em_id;
 	pG->Em_move_tbl[Id - 0x10] = pG->Em_ov_mtbl[i][Id - 0x10];
 
-	nEm = ((Em_id - 0x10) << 2) - i + 1;
+	nEm = 1 - i + ((Em_id - 0x10) << 2);
 
-	CD.Fno           = CDEMD0_EMS;
-	CD.Fsize         = cdemd0_pos[nEm].Size;
-	CD.Fsector       = cdemd0_pos[nEm].Offset;
+	Cd.Fno           = CDEMD0_EMS;
+	Cd.Fsize         = cdemd0_pos[nEm].Size;
+	Cd.Fsector       = cdemd0_pos[nEm].Offset;
 	floc[CDEMD0_EMS].sum  = cdemd0_sum[nEm];
-	CD.Fsector      += (floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector;
-	CD.Fsum          = cdemd0_sum[nEm];
+	Cd.Fsum          = cdemd0_sum[nEm];
+	Cd.Fsector      += (floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector;
 
 	Cd_read(CDEMD0_EMS, (ULONG *)EM_OV_LOAD_BASE[i], 3, (UCHAR *)"EMS");
 }
@@ -1099,10 +1113,9 @@ void Em_bin_load(ULONG Id)
 /* PL1 archive (file 0x1d6). Returns the Cd_read result (file size).   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001b934 (Emd_load_file) */
+/* STRICT */
 ULONG Emd_load_file(ULONG Em_no, ULONG *Address)
 {
-	ULONG	Fsec;
-
 	switch (G.Player.Id)
 	{
 	case 0xb:
@@ -1120,33 +1133,23 @@ ULONG Emd_load_file(ULONG Em_no, ULONG *Address)
 
 Leon_side:
 	{
-		CD.Fno          = CDEMD0_EMS;
-		EM_BARRIER();
-		CD.Fsize        = cdemd0_pos[Em_no].Size;
-		EM_BARRIER();
-		Fsec            = cdemd0_pos[Em_no].Offset;
-		CD.Fsector      = Fsec;
-		EM_BARRIER();
+		Cd.Fno          = CDEMD0_EMS;
+		Cd.Fsize        = cdemd0_pos[Em_no].Size;
+		Cd.Fsector      = cdemd0_pos[Em_no].Offset;
 		floc[CDEMD0_EMS].sum = cdemd0_sum[Em_no];
-		EM_BARRIER();
-		CD.Fsector      = Fsec + ((floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector);
-		CD.Fsum         = cdemd0_sum[Em_no];
+		Cd.Fsum         = cdemd0_sum[Em_no];
+		Cd.Fsector     += (floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector;
 		return Cd_read(CDEMD0_EMS, Address, 3, (UCHAR *)"EMD");
 	}
 
 Claire_side:
 	{
-		CD.Fno          = CDEMD1_EMS;
-		EM_BARRIER();
-		CD.Fsize        = cdemd1_pos[Em_no].Size;
-		EM_BARRIER();
-		Fsec            = cdemd1_pos[Em_no].Offset;
-		CD.Fsector      = Fsec;
-		EM_BARRIER();
+		Cd.Fno          = CDEMD1_EMS;
+		Cd.Fsize        = cdemd1_pos[Em_no].Size;
+		Cd.Fsector      = cdemd1_pos[Em_no].Offset;
 		floc[CDEMD1_EMS].sum = cdemd1_sum[Em_no];
-		EM_BARRIER();
-		CD.Fsector      = Fsec + ((floc[CDEMD1_EMS].sec_high << 16) + floc[CDEMD1_EMS].sector);
-		CD.Fsum         = cdemd1_sum[Em_no];
+		Cd.Fsum         = cdemd1_sum[Em_no];
+		Cd.Fsector     += (floc[CDEMD1_EMS].sec_high << 16) + floc[CDEMD1_EMS].sector;
 		return Cd_read(CDEMD1_EMS, Address, 3, (UCHAR *)"EMD");
 	}
 }

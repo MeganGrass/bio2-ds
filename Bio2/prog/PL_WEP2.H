@@ -1,11 +1,11 @@
-#ifndef PL_WEP2_H
-#define PL_WEP2_H
 /*
  * PL_WEP2.H - Player weapon attack/bow types and init prototypes
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\PL_WEP2.H
  */
 
+#ifndef PL_WEP2_H
+#define PL_WEP2_H
 
 #include "TYPES.H"
 #include "PLAYER.H"

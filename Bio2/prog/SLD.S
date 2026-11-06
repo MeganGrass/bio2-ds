@@ -595,18 +595,19 @@ setexmask:
 # the image, which is where retail's .rdata starts. Words 0-9 and 18 are read by no code in
 # this tree; word 21 holds the start of .sbss, which this link does not name.
 # Words 10-17 and 19-20 are the overlay load-address cells read by MONITOR.C and STAGE6.C.
-	.globl	Block_adr
-Block_adr:		# DS 0x800107c0
+# DS 0x800107c0, no name (Ghidra __rdata_obj, the section start)
 	.word	0x80200000
-	.word	0x80200000	# DS 0x800107c4, Floor_adr
-	.word	0x80200000	# DS 0x800107c8, T_Psp_adr
-	.word	0x80200000	# DS 0x800107cc, Light_adr
-	.word	0x80200000	# DS 0x800107d0, Sc_atari_adr
-	.word	0x80200000	# DS 0x800107d4, T_Snd_adr
-	.word	0x80200000	# DS 0x800107d8, T_Esp_adr
-	.word	0x80200000	# DS 0x800107dc, T_em_set_adr
-	.word	0x80200000	# DS 0x800107e0, T_sce_at_adr
-	.word	0x80200000	# DS 0x800107e4, no name
+	.globl	Block_adr
+Block_adr:
+	.word	0x80200000	# DS 0x800107c4, Block_adr
+	.word	0x80200000	# DS 0x800107c8, Floor_adr
+	.word	0x80200000	# DS 0x800107cc, T_Psp_adr
+	.word	0x80200000	# DS 0x800107d0, Light_adr
+	.word	0x80200000	# DS 0x800107d4, Sc_atari_adr
+	.word	0x80200000	# DS 0x800107d8, T_Snd_adr
+	.word	0x80200000	# DS 0x800107dc, T_Esp_adr
+	.word	0x80200000	# DS 0x800107e0, T_em_set_adr
+	.word	0x80200000	# DS 0x800107e4, T_sce_at_adr
 
 	.globl	pTitle_adr
 pTitle_adr:

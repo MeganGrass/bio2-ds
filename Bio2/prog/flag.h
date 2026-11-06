@@ -1,13 +1,15 @@
-#ifndef FLAG_H
-#define FLAG_H
 /*
  * flag.h - System flag (G.System_flg), status flag (G.Status_flg) and mode constants
  * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\flag.h
+ *
  * The first names came from a beta source (D:\Bio2\prog\flag.h). Each bit was then checked against its
  * retail usage in the MAIN and overlay dumps: wrong names were renamed (noted "was ..."), and bits with
  * no verified name are not defined here (see the notes after each group).
  */
 
+#ifndef FLAG_H
+#define FLAG_H
 
 /*
 *	Preprocessor

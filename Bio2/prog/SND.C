@@ -4,6 +4,7 @@
  * Source: D:\Bio2\prog\SND.C
  */
 #include "TYPES.H"
+extern CHAR Vab_id[];	/* no size here: CCPSX then keeps Vab_id addresses in registers across neighbouring accesses, as DS does for this module */
 #include <LIBCD.H>
 #include <LIBDS.H>
 #include <LIBGPU.H>
@@ -11,6 +12,9 @@
 #include <LIBGTE.H>
 #include <LIBSND.H>
 #include <LIBSPU.H>
+/* Detailed voice-volume calls, declared as retail snd.c:103-104 declares them */
+extern SHORT SsUtGetDetVVol(SHORT vc, SHORT *detvoll, SHORT *detvolr);
+extern SHORT SsUtSetDetVVol(SHORT vc, SHORT detvoll, SHORT detvolr);
 #include "CONFIG.H"
 #include "SND.H"
 #include "PAD.H"
@@ -39,14 +43,6 @@
 #include "flag.h"
 #include "DIVCHK.H"
 
-/* DS 0x801f2e00 (Bgm_main_vh_buf) */
-UCHAR *Bgm_main_vh_buf = (UCHAR *)0x801f2e00;
-/* DS 0x801faa00 (Arms_edt_buf) */
-UCHAR *Arms_edt_buf = (UCHAR *)0x801faa00;
-/* DS 0x801ece00 (Bgm_sub_vh_buf) */
-UCHAR *Bgm_sub_vh_buf = (UCHAR *)0x801ece00;
-/* DS 0x801f9d10 (Core_edt_buf) */
-UCHAR *Core_edt_buf = (UCHAR *)0x801f9d10;
 
 /* DS 0x800a7b1c (EnemSE_floc) */
 tagfpos EnemSE_floc[146] = {
@@ -259,18 +255,19 @@ USHORT Arms_edh[20] = {
 	ARMS10_EDH, ARMS11_EDH, ARMS12_EDH, ARMS13_EDH,
 };
 
-/* PSY-Q SPU init entry, not declared in LIBSPU.H. Called as _SpuInit(0); result unused. */
-extern void _SpuInit(int mode);
-
-/* DS 0x800dbb70 (pEdt_adr): the six EDT slot headers (struct tagEDT_TABLE_WORK, CONFIG.H). Zero at start; DS
- * allocates it with the common symbols in .bss, so it has no initialiser here. */
-tagEDT_TABLE_WORK pEdt_adr[6];
+/* DS 0x800dbb78 (pEdt_adr): one EDT table pointer per sound bank (EDT_TABLE_WORK, CONFIG.H; slot use in SND.H). Zero at
+ * start; DS allocates it with the common symbols in .bss, so it has no initialiser here. DS words 0x800dbb88 and
+ * 0x800dbb8c (named UnkSndFlg0 and UnkSndSysFlg0 before) are its slots [4] and [5], not objects of their own. */
+/* DS 0x800dbb70 (Fade_rtn): BGM fade state (0 idle, 1 fading, 2 done), its own object ahead of pEdt_adr */
+UCHAR Fade_rtn;
+EDT_TABLE_WORK *pEdt_adr[6];
 /* DS 0x800dfadf (Fade_time) */
 UCHAR Fade_time;
-/* DS 0x800e8988 (Snd_se_dist_idx) */
-INT Snd_se_dist_idx;
+/* DS 0x800e8988 (Sesz) */
+INT Sesz;
 
 /* DS 0x80059438 (Snd_sys_init) */
+/* STRICT */
 void Snd_sys_init(void)
 {
 	long i;
@@ -291,6 +288,7 @@ void Snd_sys_init(void)
 }
 
 /* DS 0x800594c8 (Snd_vab_close) */
+/* STRICT */
 void Snd_vab_close(int Slot, int Flg)
 {
 	if (Flg != 0) {
@@ -302,6 +300,7 @@ void Snd_vab_close(int Slot, int Flg)
 }
 
 /* DS 0x80059514 (Snd_sys_init2) */
+/* STRICT */
 void Snd_sys_init2(void)
 {
 	/* Both walks are index loops on one unsigned counter. CCPSX turns each into pointer steps and removes the
@@ -326,7 +325,7 @@ void Snd_sys_init2(void)
 			Seq_ctr[cnt0].Seq_no = -1;
 		}
 	}
-	_SpuInit(0);
+	SsUtAllKeyOff(0);
 	/* Close every open VAB slot (Vab_id[0..6]). DS keeps -1 in one saved register for both the compare and the
 	   store, so the element is written through a signed char pointer; an unsigned store needs a second
 	   constant (255). DS forms the loop end from the start pointer (addiu s2,s0,7); CCPSX at -G 16 treats the
@@ -340,62 +339,59 @@ void Snd_sys_init2(void)
 	return;
 }
 
+/* DS: function at 0x8007f358 (Ghidra label _SpuInit) keys off every voice (54-byte voice stride); LIBSND SsUtAllKeyOff appears to match */
 /* DS 0x80059634 (Snd_sys_Allvoff) */
+/* STRICT */
 void Snd_sys_Allvoff(void)
 {
-	_SpuInit(0);
+	SsUtAllKeyOff(0);
 	return;
 }
 
 /* DS 0x80059654 (Snd_sys_init_sub) */
+/* STRICT */
 void Snd_sys_init_sub(void)
 {
 	int i;
-	int j;
-	ULONG *pRec;
 
 	Snd_fade_state = 0;
 	Fade_time = 0;
-	UnkSndSysInitSubFlg = 0;
-	UnknownSndSysFlg = 0;
-	Main_vol.left = 0x7f;
-	Main_vol.right = 0x7f;
-	Rev_vol.left = 0x40;
-	Rev_vol.right = 0x40;
-	RevD_vol.left = 0x40;
-	RevD_vol.right = 0x40;
-	Cd_vol.left = 0x7f;
-	Cd_vol.right = 0x7f;
-	Vab_id[3] = -1;
-	Vab_id[2] = -1;
-	Vab_id[1] = -1;
-	Vab_id[0] = -1;
-	Vab_id[6] = -1;
-	Vab_id[5] = -1;
-	Vab_id[4] = -1;
-	for (i = 23; i >= 0; i--) {
-		Se_pri[i].Pri = 0;
-		Se_pri[i].Vch = 0;
-		pRec = (ULONG *)(sel_no + i * 0x20);
-		for (j = 0; j < 8; j++) {
-			pRec[j] = 0;
-		}
-	}
-	EDT_SLOT_PTR(2) = (ULONG *)Door_snd_head;
-	EDT_SLOT_PTR(3) = (ULONG *)Arms_edt_buf;
-	UnkSndSysFlg0 = 0;
-	pEdt_adr[5].id_check = 0;
-	pEdt_adr[5].pan_prog = 0;
-	pEdt_adr[5].tone_pri = 0;
-	pEdt_adr[5].monopoly = 0;
-	pEdt_adr[4].id_check = 0;
-	pEdt_adr[4].pan_prog = 0;
-	pEdt_adr[4].tone_pri = 0;
-	pEdt_adr[4].monopoly = 0;
+	Snd_sys_once = 0;
+	Snd_cd_on = 0;
+	*(ULONG *)&Main_vol = 0x7f007f;
+	*(ULONG *)&Rev_vol = 0x400040;
+	*(ULONG *)&RevD_vol = 0x400040;
+	*(ULONG *)&Cd_vol = 0x7f007f;
+	*((signed char *)&Vab_id[3]) = -1;
+	*((signed char *)&Vab_id[2]) = -1;
+	*((signed char *)&Vab_id[1]) = -1;
+	*((signed char *)&Vab_id[0]) = -1;
+	*((signed char *)&Vab_id[6]) = -1;
+	*((signed char *)&Vab_id[5]) = -1;
+	*((signed char *)&Vab_id[4]) = -1;
+	i = 24;
+	do {
+		i--;
+		*(USHORT *)&Se_pri[i] = 0;
+		*(ULONG *)(sel_no + i * 0x20) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 4) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 8) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 12) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 16) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 20) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 24) = 0;
+		*(ULONG *)(sel_no + i * 0x20 + 28) = 0;
+	} while (i != 0);
+	pEdt_adr[0] = (EDT_TABLE_WORK *)0x801fb700;	/* DS 0x801fb700 (Door_snd_head buffer, addressed by constant) */
+	pEdt_adr[1] = (EDT_TABLE_WORK *)Arms_edt_buf;
+	pEdt_adr[5] = 0;
+	pEdt_adr[3] = 0;
+	pEdt_adr[2] = 0;
 	return;
 }
 
 /* DS 0x800597a4 (Snd_key_off_all) */
+/* STRICT */
 void Snd_key_off_all(void)
 {
 	int i;
@@ -409,7 +405,7 @@ void Snd_key_off_all(void)
 		voice_bit = 1 << i;
 		if (SpuGetKeyStatus(voice_bit) != 0) {
 			Voice_info.voice = voice_bit;
-			/* DS: function at 0x8007975c cannot be located in PSY-Q libraries, but SpuGetVoiceAttr appears to match */
+			/* DS: function at 0x8007975c is module S_GVA of the PSY-Q 3.7 LIBSPU, in which SpuGetVoiceAttr appears to match */
 			SpuGetVoiceAttr(&Voice_info);
 			/* Voice_info.addr: SPU start address field */
 			if ((ULONG)(Voice_info.addr - 0x14441) < 169999) {
@@ -436,6 +432,7 @@ void Snd_key_off_all(void)
 }
 
 /* DS 0x800598a8 (Snd_sys_init_sub2) */
+/* STRICT */
 void Snd_sys_init_sub2(void)
 {
 	int k;
@@ -455,11 +452,13 @@ void Snd_sys_init_sub2(void)
 	return;
 }
 
+/* DS: function at 0x8007d650 (Ghidra label SpuInitHot) is offset 0x268 of LIBSND module SSSTART, where SsStart appears to match */
 /* DS 0x8005990c (Snd_sys_start) */
+/* STRICT */
 void Snd_sys_start(UCHAR ck)
 {
 	if (ck != 0) {
-		SpuInitHot();
+		SsStart();
 	}
 	SsSetMVol(Main_vol.left, Main_vol.right);
 	SsSetRVol(Rev_vol.left, Rev_vol.right);
@@ -469,6 +468,7 @@ void Snd_sys_start(UCHAR ck)
 }
 
 /* DS 0x8005998c (Snd_sys_stereo) */
+/* STRICT */
 void Snd_sys_stereo(UCHAR sorm)
 {
 	DslATV volume[2];
@@ -493,84 +493,85 @@ void Snd_sys_stereo(UCHAR sorm)
 }
 
 /* DS 0x80059a00 (Snd_sys_core_set) */
+/* Ported from retail snd.c. Differences from the previous port: retail keeps every Vab_id read/write
+ * plain (no (signed char)/(short) casts and no short temporary for the SsVabOpenHeadSticky result, which
+ * retail calls undeclared and stores straight into ((signed char *)Vab_id)[4]); the retry counters live in registers and
+ * Retry2 is only bumped on a failed SsVabTransBody; the EDT pointer goes through one pData register. */
 void Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
 {
-	short sts;
-	signed char *pVab;
-	ULONG cd_ret;
-	int trans_cnt;
-	int outer;
+	register ULONG Size;
+	register UCHAR *pData;
+	register ULONG Retry;
+	register ULONG Retry2;
 
-	trans_cnt = 0;
-	outer = 0;
-	pVab = (signed char *)&Vab_id[4];
-	UnknownSndSysFlg = 1;
+	Snd_cd_on = 1;
+	Retry = 0;
+	Retry2 = 0;
 retry:
 	Task_sleep(1);
 	SpuSetTransferMode(0);
-	if (*pVab != -1) {
-		SsVabClose((short)*pVab);
-		*pVab = -1;
+	if (((signed char *)Vab_id)[4] != -1) {
+		SsVabClose(((signed char *)Vab_id)[4]);
+		((signed char *)Vab_id)[4] = -1;
 	}
-	UnkSndFlg0 = (ULONG)Core_edt_buf;
-	cd_ret = Cd_read((UINT)((USHORT *)Core_edh)[core_type_no], (ULONG *)Core_edt_buf, 1, (UCHAR *)"              CORE EDH");
-	pVh_tbl[4] = (ULONG *)(Core_edt_buf + EDT_VAB_OFS(Core_edt_buf, cd_ret));
+	pData = Core_edt_buf;
+	pEdt_adr[4] = (EDT_TABLE_WORK *)pData;
+	Size = Cd_read(Core_edh[core_type_no], (ULONG *)pData, 1, (UCHAR *)"              CORE EDH");
+	pVh_tbl[4] = (ULONG *)(pData + *(ULONG *)(pData + Size - 8));
 	do {
 		Task_sleep(1);
-		sts = SsVabTransCompleted(0);
-	} while (sts == 0);
-	sts = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[4], 4, 0x1020);
-	*pVab = (char)sts;
-	if (*pVab == -1) {
-		outer++;
+	} while (SsVabTransCompleted(0) == 0);
+	((signed char *)Vab_id)[4] = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[4], 4, 0x1020);
+	if (((signed char *)Vab_id)[4] == -1) {
+		Retry++;
 		Snd_vab_close(4, 0);
-		if (outer != 8) goto retry;
-		Task_sleep(1);
-		return;
+		if (Retry == 8) goto give_up;
+		goto retry;
 	}
-	outer = 0;
+	Retry = 0;
 	if (sw == 4) {
-		Cd_read((UINT)((USHORT *)Core_vbd)[core_type_no], Bg_img_buf, 0, (UCHAR *)"              CORE VBD");
-		sts = SsVabTransBody((UCHAR *)Bg_img_buf, (short)*pVab);
-		trans_cnt++;
-		if (sts == -1) {
-			Snd_vab_close((int)*pVab, 0x1020);
-			if (trans_cnt == 8) {
-				Task_sleep(1);
-				return;
-			}
-			goto retry;
+		Cd_read(Core_vbd[core_type_no], (ULONG *)0x80198000, 0, (UCHAR *)"              CORE VBD");
+		if (SsVabTransBody((UCHAR *)0x80198000, ((signed char *)Vab_id)[4]) == -1) {
+			Retry2++;
+			Snd_vab_close(((signed char *)Vab_id)[4], 0x1020);
+			if (Retry2 != 8) goto retry;
+give_up:
+			Task_sleep(1);
+			return;
 		}
 		Cd_watchdog_cnt = 0;
-		while (sts = SsVabTransCompleted(0), sts == 0) {
+		while (SsVabTransCompleted(0) == 0) {
 			Snd_cd_watchdog();
 			Task_sleep(1);
 		}
-		Task_sleep(1);
-		UnknownSndSysFlg = 0;
-		return;
-	}
-	cd_ret = Cd_read_s((UINT)((USHORT *)Core_vbd)[core_type_no], 0, Font_tim_buf, (int)*pVab, (UCHAR *)"              CORE VBD");
-	if (cd_ret != 0xffffffff) {
+	} else {
+		if (Cd_read_s(Core_vbd[core_type_no], 0, (ULONG *)0x801bfa14, ((signed char *)Vab_id)[4], (UCHAR *)"              CORE VBD") == -1) goto retry;
 		Pl_set_packet();
-		Task_sleep(1);
-		UnknownSndSysFlg = 0;
-		return;
 	}
-	goto retry;
+	Task_sleep(1);
+	Snd_cd_on = 0;
 }
 
 /* DS 0x80059c74 (Snd_sys_arms_set) */
+/* STRICT: 120/120, EXACT. Three statement-shape fixes, no header change: (1) the two init stores
+ * reordered to `Snd_cd_on = 1; retry_cnt = 0;`, matching retail's constant-before-prologue-save
+ * order; (2) the VbSize-trim expression combined into retail's single grouped subtraction,
+ * `VbSize -= 0xa10 + ((UINT)(...)->ps << 9); VbSize &= 0xfffffff0;` instead of two separate
+ * statements; (3) the oversize-VAB wait loop reuses VbSize itself as its own countdown (as retail
+ * does, since VbSize's live range then spans the Task_sleep call and forces it into a callee-saved
+ * register) instead of a separate `int wait_cnt` local, which is what made the remaining words a
+ * pure register-class mismatch (s0 vs v0/v1) rather than a logic difference. */
 void Snd_sys_arms_set(UCHAR arms_type_no)
 {
 	short sts;
 	ULONG cd_ret;
 	int vab_off;
-	int wait_cnt;
+	register ULONG VbSize;
+	register UCHAR *pData;
 	int retry_cnt;
 
+	Snd_cd_on = 1;
 	retry_cnt = 0;
-	UnknownSndSysFlg = 1;
 retry:
 	Task_sleep(1);
 	SpuSetTransferMode(0);
@@ -578,11 +579,21 @@ retry:
 		SsVabClose((short)(signed char)Vab_id[1]);
 		*((signed char *)&Vab_id[1]) = -1;
 	}
-	cd_ret = Cd_read((UINT)((USHORT *)Arms_edh)[arms_type_no], (ULONG *)Arms_edt_buf, 1, (UCHAR *)"              ARMS EDT");
-	vab_off = EDT_VAB_OFS(Arms_edt_buf, cd_ret);
-	pVh_tbl[1] = (ULONG *)(Arms_edt_buf + vab_off);
-	wait_cnt = 0x96;
-	if (36000 < ((((VabHdr *)pVh_tbl[1])->fsize + -0xa10 + (UINT)((VabHdr *)pVh_tbl[1])->ps * -0x200) & 0xfffffff0)) goto give_up;
+	pData = Arms_edt_buf;
+	cd_ret = Cd_read((UINT)((USHORT *)Arms_edh)[arms_type_no], (ULONG *)pData, 1, (UCHAR *)"              ARMS EDT");
+	vab_off = EDT_VAB_OFS(pData, cd_ret);
+	pVh_tbl[1] = (ULONG *)(pData + vab_off);
+	VbSize = ((VabHdr *)pVh_tbl[1])->fsize;
+	VbSize -= 0xa10 + ((UINT)((VabHdr *)pVh_tbl[1])->ps << 9);
+	VbSize &= 0xfffffff0;
+	if (36000 < VbSize) {
+		VbSize = 0x96;
+		do {
+			Task_sleep(1);
+			VbSize--;
+		} while (VbSize != 0);
+		return;
+	}
 	do {
 		Task_sleep(1);
 		sts = SsVabTransCompleted(0);
@@ -599,41 +610,36 @@ retry:
 		goto retry;
 	}
 	retry_cnt = 0;
-	cd_ret = Cd_read_s((UINT)((USHORT *)Arms_vbd)[arms_type_no], 0, Font_tim_buf, (int)(signed char)Vab_id[1], (UCHAR *)"              ARMS VBD");
+	cd_ret = Cd_read_s((UINT)((USHORT *)Arms_vbd)[arms_type_no], 0, (ULONG *)0x801bfa14, (int)(signed char)Vab_id[1], (UCHAR *)"              ARMS VBD");		/* DS 0x801bfa14 (Font_tim_buf) */
 	if (cd_ret != 0xffffffff) {
 		Pl_set_packet();
 		Task_sleep(1);
-		UnknownSndSysFlg = 0;
+		Snd_cd_on = 0;
 		return;
 	}
 	goto retry;
-give_up:
-	do {
-		Task_sleep(1);
-		wait_cnt = wait_cnt + -1;
-	} while (wait_cnt != 0);
-	return;
 }
 
 /* DS 0x80059e54 (Snd_sys_room_set) */
+/* Statement order as in DS: the header loads for Reverb_flg and RoomVbSize come first, then the room EDT pointer goes to
+ * pEdt_adr[2] and pEdt_adr[5] (two stores of one value, slot 5 first), then the VAB header pointer to pVh_tbl[2]. The
+ * code equals DS apart from address fields. */
 void Snd_sys_room_set(void)
 {
 	short sts;
 	int retry_cnt;
 	int trans_cnt;
-	signed char *pVab;
 
+	Snd_cd_on = 1;
 	retry_cnt = 0;
 	trans_cnt = 0;
-	pVab = (signed char *)&Vab_id[2];
-	UnknownSndSysFlg = 1;
 retry:
 	Task_sleep(1);
 	SpuSetTransferMode(0);
 	Snd_key_off_all();
-	if (*pVab != -1) {
-		SsVabClose((short)*pVab);
-		*pVab = -1;
+	if ((signed char)Vab_id[2] != -1) {
+		SsVabClose((short)(signed char)Vab_id[2]);
+		*((signed char *)&Vab_id[2]) = -1;
 	}
 	if ((signed char)Vab_id[3] != -1) {
 		SsVabClose((short)(signed char)Vab_id[3]);
@@ -644,40 +650,40 @@ retry:
 		return;
 	}
 	Reverb_flg = (G.pRoom)->Reverb_lv << 2;
-	EDT_SLOT_PTR(4) = (ULONG *)(G.pRoom)->pEdt0;
-	UnkSndSysFlg0 = EDT_SLOT_WORD(4);
 	RoomVbSize = ((VabHdr *)(G.pRoom)->pVh0)->fsize;
-	RoomVbSize = ((RoomVbSize - 0xa20) + (UINT)((VabHdr *)(G.pRoom)->pVh0)->ps * -0x200) & 0xfffffff0;
+	RoomVbSize -= 0xa20 + (((VabHdr *)(G.pRoom)->pVh0)->ps << 9);
+	RoomVbSize &= ~0xf;
+	pEdt_adr[2] = pEdt_adr[5] = (EDT_TABLE_WORK *)(G.pRoom)->pEdt0;
 	pVh_tbl[2] = (G.pRoom)->pVh0;
 	do {
 		Task_sleep(1);
 		sts = SsVabTransCompleted(0);
 	} while (sts == 0);
 	sts = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[2], 2, 0x14440);
-	*pVab = (char)sts;
-	retry_cnt++;
-	if (*pVab == -1) {
+	Vab_id[2] = (char)sts;
+	if ((signed char)Vab_id[2] == -1) {
+		retry_cnt++;
 		Snd_vab_close(2, 0);
 		if (retry_cnt == 8) goto room_load_done;
 		goto retry;
 	}
 	retry_cnt = 0;
-	sts = SsVabTransBody((UCHAR *)(G.pRoom)->pVb0, (short)*pVab);
-	trans_cnt++;
-	if (sts != -1) {
-		Cd_watchdog_cnt = 0;
-		while (sts = SsVabTransCompleted(0), sts == 0) {
-			Snd_cd_watchdog();
-			Task_sleep(1);
-		}
+	sts = SsVabTransBody((UCHAR *)(G.pRoom)->pVb0, (short)(signed char)Vab_id[2]);
+	if (sts == -1) {
+		trans_cnt++;
+		Snd_vab_close((int)(signed char)Vab_id[2], 0x14440);
+		if (trans_cnt != 8) goto retry;
+room_load_done:
 		Task_sleep(1);
-		UnknownSndSysFlg = 0;
 		return;
 	}
-	Snd_vab_close((int)*pVab, 0x14440);
-	if (trans_cnt != 8) goto retry;
-room_load_done:
+	Cd_watchdog_cnt = 0;
+	while (sts = SsVabTransCompleted(0), sts == 0) {
+		Snd_cd_watchdog();
+		Task_sleep(1);
+	}
 	Task_sleep(1);
+	Snd_cd_on = 0;
 	return;
 }
 
@@ -690,34 +696,34 @@ void Snd_sys_enem_set(void)
 	UINT enem_type_no;
 	int retry_cnt;
 
+	Snd_cd_on = 1;
 	retry_cnt = 0;
-	UnknownSndSysFlg = 1;
 retry:
 	Task_sleep(1);
 	SpuSetTransferMode(0);
 	enem_type_no = (UINT)G.Em_se_set_no;
-	snd_buf = RoomVbSize + 0x14440;
+	snd_buf = 0x14440;
+	snd_buf += RoomVbSize;
 	if ((signed char)Vab_id[3] != -1) {
 		SsVabClose((short)(signed char)Vab_id[3]);
 		*((signed char *)&Vab_id[3]) = -1;
 	}
 	if (enem_type_no == 0xff) return;
-	EDT_SLOT_PTR(5) = (ULONG *)Enemy_edt;
-	CD.Fsize = EnemSE_floc[enem_type_no * 2].size;
-	CD.Fno = ENEMSE_VBS;
-	CD.Fsector = (UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000 +
-				 (UINT)EnemSE_floc[enem_type_no * 2].sector +
-				 (UINT)EnemSE_floc[enem_type_no * 2].sec_high * 0x10000;
-	CD.Fsum = EnemSE_floc[enem_type_no * 2].sum;
-	cd_ret = Cd_read(ENEMSE_VBS, (ULONG *)Enemy_edt, 3, (UCHAR *)"              ENEM EDT");
-	pVh_tbl[3] = (ULONG *)(Enemy_edt + EDT_VAB_OFS(Enemy_edt, cd_ret));
+	pEdt_adr[3] = (EDT_TABLE_WORK *)0x801f8e10;		/* DS 0x801f8e10 (Enemy_edt) */
+	Cd.Fsize = EnemSE_floc[enem_type_no * 2].size;
+	Cd.Fno = ENEMSE_VBS;
+	Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
+				 ((UINT)EnemSE_floc[enem_type_no * 2].sector + (UINT)EnemSE_floc[enem_type_no * 2].sec_high * 0x10000);
+	Cd.Fsum = EnemSE_floc[enem_type_no * 2].sum;
+	cd_ret = Cd_read(ENEMSE_VBS, (ULONG *)0x801f8e10, 3, (UCHAR *)"              ENEM EDT");		/* DS 0x801f8e10 (Enemy_edt) */
+	pVh_tbl[3] = (ULONG *)((UCHAR *)0x801f8e10 + EDT_VAB_OFS((UCHAR *)0x801f8e10, cd_ret));		/* DS 0x801f8e10 (Enemy_edt) */
 	do {
 		Task_sleep(1);
 		sts = SsVabTransCompleted(0);
 	} while (sts == 0);
 	sts = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[3], 3, snd_buf);
 	Vab_id[3] = (char)sts;
-	if ((int)(signed char)Vab_id[3] == 0xffffffff) {
+	if ((signed char)Vab_id[3] == -1) {
 		retry_cnt++;
 		Snd_vab_close(3, 0);
 		if (retry_cnt == 8) {
@@ -727,51 +733,46 @@ retry:
 		goto retry;
 	}
 	retry_cnt = 0;
-	{
-		tagfpos *pVbs = &floc[ENEMSE_VBS];
-		tagfpos *pSe = &EnemSE_floc[enem_type_no * 2 + 1];
-		CD.Fsize = pSe->size;
-		CD.Fno = ENEMSE_VBS;
-		CD.Fsector = (UINT)pVbs->sector + (UINT)pVbs->sec_high * 0x10000 +
-					 (UINT)pSe->sector + (UINT)pSe->sec_high * 0x10000;
-		CD.Fsum = pSe->sum;
-	}
-	snd_buf = Cd_read_s(ENEMSE_VBS, 1, Font_tim_buf, (int)(signed char)Vab_id[3], (UCHAR *)"              ENEM VBD");
+	Cd.Fsize = EnemSE_floc[enem_type_no * 2 | 1].size;
+	Cd.Fno = ENEMSE_VBS;
+	Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
+				 ((UINT)EnemSE_floc[enem_type_no * 2 | 1].sector + (UINT)EnemSE_floc[enem_type_no * 2 | 1].sec_high * 0x10000);
+	Cd.Fsum = EnemSE_floc[enem_type_no * 2 | 1].sum;
+	snd_buf = Cd_read_s(ENEMSE_VBS, 1, (ULONG *)0x801bfa14, (int)(signed char)Vab_id[3], (UCHAR *)"              ENEM VBD");		/* DS 0x801bfa14 (Font_tim_buf) */
 	if (snd_buf != 0xffffffff) {
 		Pl_set_packet();
 		Task_sleep(1);
-		UnknownSndSysFlg = 0;
+		Snd_cd_on = 0;
 		return;
 	}
 	goto retry;
 }
 
 /* DS 0x8005a338 (Snd_sys_pset) */
+/* STRICT */
 void Snd_sys_pset(void)
 {
 	short sts;
-	signed char *pVab;
 
-	pVab = (signed char *)&Vab_id[2];
-	if ((signed char)*pVab != -1) {
-		SsVabClose((short)(signed char)*pVab);
-		*pVab = -1;
+	if ((signed char)Vab_id[2] != -1) {
+		SsVabClose((short)(signed char)Vab_id[2]);
+		*((signed char *)&Vab_id[2]) = -1;
 	}
-	EDT_SLOT_PTR(4) = (ULONG *)(G.pRoom)->pEdt0;
+	pEdt_adr[2] = pEdt_adr[5] = (EDT_TABLE_WORK *)(G.pRoom)->pEdt0;
 	pVh_tbl[2] = (G.pRoom)->pVh0;
-	UnkSndSysFlg0 = EDT_SLOT_WORD(4);
 	do {
 		sts = SsVabFakeHead((UCHAR *)pVh_tbl[2], 2, 0x14440);
-		*pVab = (char)sts;
-	} while ((signed char)*pVab == -1);
+		Vab_id[2] = (char)sts;
+	} while ((signed char)Vab_id[2] == -1);
 	do {
-		sts = SsVabFakeBody((short)(signed char)*pVab);
-		*pVab = (char)sts;
-	} while ((signed char)*pVab == -1);
+		sts = SsVabFakeBody((short)(signed char)Vab_id[2]);
+		Vab_id[2] = (char)sts;
+	} while ((signed char)Vab_id[2] == -1);
 	return;
 }
 
 /* DS 0x8005a414 (Snd_bgm_data) */
+/* STRICT */
 void Snd_bgm_data(USHORT *pTbl)
 {
 	USHORT *pDst;
@@ -791,72 +792,74 @@ void Snd_bgm_data(USHORT *pTbl)
 }
 
 /* DS 0x8005a444 (Snd_bgm_set) */
+/* STRICT */
 void Snd_bgm_set(void)
 {
-	UCHAR bgm_main;
-	UCHAR bgm_sub;
+	UCHAR bgm_Main;
+	USHORT bgm_Sub;
 	BOOL changed;
-	char res;
+	signed char res;
 	USHORT vol16;
 
 	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
-		pBgm = &Bgm_room_tbl[nroom[G.SaveData.Stage_no] + G.SaveData.Room_no];
-		bgm_main = pBgm->Main;
-		bgm_sub = pBgm->Sub;
+		pBgm = &Bgm_room_tbl[nroom[G.SaveData.Stage_no]];
+		pBgm = pBgm + G.SaveData.Room_no;
+		bgm_Main = pBgm->Main;
+		bgm_Sub = pBgm->Sub;
 		if (Snd_fade_state != 0) {
 			do {
 				Task_sleep(1);
 			} while (Snd_fade_state != 0);
 		}
-		if ((bgm_main & 0x3f) == (Bgm.Main & 0x3f)) {
-			changed = 0;
-			if (bgm_main >> 6 == 0) {
-				if (Seq_ctr[0].Flg == 2) {
-					if (-1 < (signed char)Seq_ctr[0].Seq_no) {
-						SsSeqPlay((short)(signed char)Seq_ctr[0].Seq_no, 0, 1);
-						vol16 = (USHORT)
-								((((int)Seq_ctr[0].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-						SsSeqSetVol((short)(signed char)Seq_ctr[0].Seq_no, vol16, vol16);
-					}
-					Seq_ctr[0].Ctrl = 0;
-				}
-			} else if ((Seq_ctr[0].Flg != 0) && (Seq_ctr[0].Flg != 0xff)) {
-				SsSndCrescendo((short)(signed char)Seq_ctr[0].Seq_no, 0x7f, 0x5a);
-				Seq_ctr[0].Flg = 15;
-			}
-		} else {
+		if ((bgm_Main & 0x3f) != (Bgm.Main & 0x3f)) {
 			changed = 1;
 			res = Snd_bgm_main();
-			if (res == 0) {
-				Seq_ctr[0].Ctrl = bgm_main >> 6;
-			} else {
+			if (res != 0) {
 				Seq_ctr[0].Ctrl = 0xff;
-			}
-		}
-		if (((bgm_sub & 0x3f) != (Bgm.Sub & 0x3f)) || (changed)) {
-			res = Snd_bgm_sub();
-			if (res == 0) {
-				Seq_ctr[2].Ctrl = bgm_sub >> 7;
-				Seq_ctr[1].Ctrl = bgm_sub >> 6 & 1;
 			} else {
-				Seq_ctr[1].Ctrl = 0xff;
-				Seq_ctr[2].Ctrl = 0xff;
+				Seq_ctr[0].Ctrl = bgm_Main >> 6;
 			}
 		} else {
-			if (((bgm_sub >> 6 & 1) != 0) && (Seq_ctr[1].Flg != 0)) {
-				SsSndCrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, 0x5a);
-			}
-			if (((signed char)bgm_sub < 0) && (Seq_ctr[2].Flg != 0)) {
-				SsSndCrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, 0x5a);
+			changed = 0;
+			if (bgm_Main >> 6 != 0) {
+				if ((Seq_ctr[0].Flg != 0) && (Seq_ctr[0].Flg != 0xff)) {
+					SsSeqSetDecrescendo((short)(signed char)Seq_ctr[0].Seq_no, 0x7f, 0x5a);
+					Seq_ctr[0].Flg = 15;
+				}
+			} else if (Seq_ctr[0].Flg == 2) {
+				if (-1 < (signed char)Seq_ctr[0].Seq_no) {
+					SsSeqPlay((short)(signed char)Seq_ctr[0].Seq_no, 0, 1);
+					vol16 = (USHORT)
+							((((int)Seq_ctr[0].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
+					SsSeqSetVol((short)(signed char)Seq_ctr[0].Seq_no, vol16, vol16);
+				}
+				Seq_ctr[0].Ctrl = 0;
 			}
 		}
-		Bgm.Main = pBgm->Main;
-		Bgm.Sub = pBgm->Sub;
+		if (((bgm_Sub & 0x3f) != (Bgm.Sub & 0x3f)) || (changed == 1)) {
+			res = Snd_bgm_sub();
+			if (res != 0) {
+				Seq_ctr[1].Ctrl = 0xff;
+				Seq_ctr[2].Ctrl = 0xff;
+			} else {
+				Seq_ctr[1].Ctrl = bgm_Sub >> 6 & 1;
+				Seq_ctr[2].Ctrl = bgm_Sub >> 7;
+			}
+		} else {
+			if (((bgm_Sub >> 6 & 1) != 0) && (Seq_ctr[1].Flg != 0)) {
+				SsSeqSetDecrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, 0x5a);
+			}
+			if (((bgm_Sub >> 7) != 0) && (Seq_ctr[2].Flg != 0)) {
+				SsSeqSetDecrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, 0x5a);
+			}
+		}
+		Bgm = *pBgm;
 	}
 	return;
 }
 
 /* DS 0x8005a714 (Snd_bgm_ck) */
+/* STRICT */
 void Snd_bgm_ck(void)
 {
 	int wait_cnt;
@@ -869,11 +872,11 @@ void Snd_bgm_ck(void)
 		} else {
 			if ((pBgm->Sub & 0x3f) != (Bgm.Sub & 0x3f)) {
 				if ((Seq_ctr[1].Flg == 1) && (SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0) != 0)) {
-					SsSndCrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, 0x5a);
+					SsSeqSetDecrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, 0x5a);
 					Seq_ctr[1].Flg = 50;
 				}
 				if ((Seq_ctr[2].Flg == 1) && (SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0) != 0)) {
-					SsSndCrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, 0x5a);
+					SsSeqSetDecrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, 0x5a);
 					Seq_ctr[2].Flg = 50;
 				}
 			}
@@ -888,6 +891,7 @@ void Snd_bgm_ck(void)
 }
 
 /* DS 0x8005a888 (Snd_bgm_play_ck) */
+/* STRICT */
 void Snd_bgm_play_ck(void)
 {
 	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
@@ -908,266 +912,255 @@ void Snd_bgm_play_ck(void)
 }
 
 /* DS 0x8005a97c (Snd_bgm_main) */
-char Snd_bgm_main(void)
+/* STRICT */
+LONG Snd_bgm_main(void)
 {
-	short eos;
-	UINT ret;
-	ULONG cd_ret;
-	int seq_off;
-	int vab_off;
-	BGM_FOOTER *pFt;
+	register UCHAR *pDatam;
+	register UCHAR *pDatam2;
+	register UCHAR *pVhm;
+	register UCHAR *pVbm;
+	register ULONG *pSeqm;
+	register ULONG Size;
+	register ULONG Retry;
+	register ULONG Retry2;
 	USHORT vol16;
-	int cd_size;
-	ULONG *pDatam;
-	int retry_cnt;
-	int trans_cnt;
 
-	ret = G.System_flg & SYS_DEMO_MODE;
-	if (ret == 0) {
-		UnknownSndSysFlg = 1;
-		retry_cnt = 0;
-		trans_cnt = 0;
+	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
+		Snd_cd_on = 1;
+		Retry = 0;
+		Retry2 = 0;
 main_bgm_retry:
-		{
-			Task_sleep(1);
-			SpuSetTransferMode(0);
-			MainVbSize = 0;
-			if (-1 < (signed char)Seq_ctr[0].Seq_no) {
-				if (Seq_ctr[0].Flg != 0) {
-					eos = SsIsEos((short)(signed char)Seq_ctr[0].Seq_no, 0);
-					if (eos != 0) {
-						SsSeqStop((short)(signed char)Seq_ctr[0].Seq_no);
-					}
-					Seq_ctr[0].Flg = 0;
+		Task_sleep(1);
+		SpuSetTransferMode(0);
+		MainVbSize = 0;
+		if (-1 < (signed char)Seq_ctr[0].Seq_no) {
+			if (Seq_ctr[0].Flg != 0) {
+				if (SsIsEos((short)(signed char)Seq_ctr[0].Seq_no, 0) != 0) {
+					SsSeqStop((short)(signed char)Seq_ctr[0].Seq_no);
 				}
-				SsSeqClose((short)(signed char)Seq_ctr[0].Seq_no);
-				Seq_ctr[0].Seq_no = -1;
+				Seq_ctr[0].Flg = 0;
 			}
-			if ((signed char)Vab_id[5] != -1) {
-				SsVabClose((short)(signed char)Vab_id[5]);
-				Vab_id[5] = -1;
-			}
-			if (pBgm->Main == 0xff) goto main_bgm_fail;
-			if (-1 < (signed char)Seq_ctr[1].Seq_no) {
-				if (Seq_ctr[1].Flg != 0) {
-					eos = SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0);
-					if (eos != 0) {
-						SsSeqStop((short)(signed char)Seq_ctr[1].Seq_no);
-					}
-					Seq_ctr[1].Flg = 0;
+			SsSeqClose((short)(signed char)Seq_ctr[0].Seq_no);
+			Seq_ctr[0].Seq_no = -1;
+		}
+		if ((signed char)Vab_id[5] != -1) {
+			SsVabClose((short)(signed char)Vab_id[5]);
+			*((signed char *)&Vab_id[5]) = -1;
+		}
+		if (pBgm->Main == 0xff) return -1;
+		if (-1 < (signed char)Seq_ctr[1].Seq_no) {
+			if (Seq_ctr[1].Flg != 0) {
+				if (SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0) != 0) {
+					SsSeqStop((short)(signed char)Seq_ctr[1].Seq_no);
 				}
-				SsSeqClose((short)(signed char)Seq_ctr[1].Seq_no);
-				Seq_ctr[1].Seq_no = -1;
+				Seq_ctr[1].Flg = 0;
 			}
-			if (-1 < (signed char)Seq_ctr[2].Seq_no) {
-				if (Seq_ctr[2].Flg != 0) {
-					eos = SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0);
-					if (eos != 0) {
-						SsSeqStop((short)(signed char)Seq_ctr[2].Seq_no);
-					}
-					Seq_ctr[2].Flg = 0;
+			SsSeqClose((short)(signed char)Seq_ctr[1].Seq_no);
+			Seq_ctr[1].Seq_no = -1;
+		}
+		if (-1 < (signed char)Seq_ctr[2].Seq_no) {
+			if (Seq_ctr[2].Flg != 0) {
+				if (SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0) != 0) {
+					SsSeqStop((short)(signed char)Seq_ctr[2].Seq_no);
 				}
-				SsSeqClose((short)(signed char)Seq_ctr[2].Seq_no);
-				Seq_ctr[2].Seq_no = -1;
+				Seq_ctr[2].Flg = 0;
 			}
-			if ((signed char)Vab_id[6] != -1) {
-				SsVabClose((short)(signed char)Vab_id[6]);
-				Vab_id[6] = -1;
-			}
-			pDatam = (ULONG *)((UINT)(G.pFree_work + 0x10) & 0xfffffff0);
-			cd_ret = Cd_read((UINT)((USHORT *)Main_bgm)[pBgm->Main & 0x3f], pDatam, 1, (UCHAR *)"              MAIN BGM");
-			if (cd_ret == 0xffffffff) goto main_bgm_fail;
-			pFt = (BGM_FOOTER *)((UCHAR *)pDatam + cd_ret - sizeof(BGM_FOOTER));
-			seq_off = pFt->seq_off;
-			vab_off = pFt->vab_off;
-			cd_size = pFt->cd_size;
-			pVh_tbl[5] = (ULONG *)(Bgm_main_vh_buf + vab_off);
-			Memcpy(Bgm_main_vh_buf, pDatam, cd_size);
-			MainVbSize = (((VabHdr *)pVh_tbl[5])->fsize - 0xa20) +
-						 (UINT)((VabHdr *)pVh_tbl[5])->ps * -0x200;
-			if (0x38800 < MainVbSize) {
-				MainVbSize = 0x96;
-				do {
-					Task_sleep(1);
-					MainVbSize--;
-				} while (MainVbSize != 0);
-main_bgm_fail:
-				ret = 0xffffffff;
-				goto main_bgm_ret;
-			}
+			SsSeqClose((short)(signed char)Seq_ctr[2].Seq_no);
+			Seq_ctr[2].Seq_no = -1;
+		}
+		if ((signed char)Vab_id[6] != -1) {
+			SsVabClose((short)(signed char)Vab_id[6]);
+			*((signed char *)&Vab_id[6]) = -1;
+		}
+		pDatam = G.pFree_work;
+		pDatam += 0x10;
+		pDatam2 = (UCHAR *)((UINT)pDatam & 0xfffffff0);
+		Size = Cd_read((UINT)((USHORT *)Main_bgm)[pBgm->Main & 0x3f], (ULONG *)pDatam2, 1, (UCHAR *)"              MAIN BGM");
+		if (Size == 0xffffffff) return -1;
+		pDatam = pDatam2 + Size;
+		pDatam -= 4;
+		pSeqm = (ULONG *)Bgm_main_vh_buf;
+		pSeqm = (ULONG *)(*(ULONG *)pDatam + (ULONG)pSeqm);
+		pDatam -= 4;
+		pVhm = Bgm_main_vh_buf;
+		pVhm = (UCHAR *)(*(ULONG *)pDatam + (ULONG)pVhm);
+		pVh_tbl[5] = (ULONG *)pVhm;
+		pDatam -= 4;
+		pVbm = pDatam2;
+		pVbm += *(ULONG *)pDatam;
+		Memcpy(Bgm_main_vh_buf, pDatam2, *(ULONG *)pDatam);
+		MainVbSize = ((VabHdr *)pVh_tbl[5])->fsize;
+		MainVbSize -= 0xa20 + ((UINT)((VabHdr *)pVh_tbl[5])->ps << 9);
+		if (MainVbSize > 0x38800) {
+			MainVbSize = 0x96;
 			do {
 				Task_sleep(1);
-				eos = SsVabTransCompleted(0);
-			} while (eos == 0);
-			eos = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[5], 5, 0x42fc0);
-			Vab_id[5] = (char)eos;
-			retry_cnt++;
-			if ((signed char)Vab_id[5] != -1) {
-				retry_cnt = 0;
-				eos = SsVabTransBody((UCHAR *)((int)((UINT)(G.pFree_work + 0x10) & 0xfffffff0) + cd_size), (short)(signed char)Vab_id[5]);
-				trans_cnt++;
-				if (eos + 1 != 0) { /* same as eos != -1; keeps the -1 constant out of a saved register */
-					Cd_watchdog_cnt = 0;
-					while (eos = SsVabTransCompleted(0), eos == 0) {
-						Snd_cd_watchdog();
-						Task_sleep(1);
-					}
-					eos = SsSeqOpen((ULONG *)(Bgm_main_vh_buf + seq_off), (short)(signed char)Vab_id[5]);
-					Seq_ctr[0].Seq_no = (char)eos;
-					if (-1 < (signed char)Seq_ctr[0].Seq_no) {
-						SsSeqPlay((short)(signed char)Seq_ctr[0].Seq_no, 0, 1);
-						vol16 = (USHORT)
-								((((int)Seq_ctr[0].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-						SsSeqSetVol((short)(signed char)Seq_ctr[0].Seq_no, vol16, vol16);
-					}
-					Seq_ctr[0].Flg = 0;
-					Task_sleep(1);
-					UnknownSndSysFlg = 0;
-					ret = 0;
-					goto main_bgm_ret;
-				}
-				Snd_vab_close((int)(signed char)Vab_id[5], 0x42fc0);
-				if (trans_cnt == 8) goto main_bgm_giveup;
-				goto main_bgm_retry;
-			}
-			Snd_vab_close(5, 0);
+				MainVbSize--;
+			} while (MainVbSize != 0);
+			return -1;
 		}
-		if (retry_cnt != 8) goto main_bgm_retry;
+		do {
+			Task_sleep(1);
+		} while (SsVabTransCompleted(0) == 0);
+		Vab_id[5] = (char)SsVabOpenHeadSticky(pVhm, 5, 0x42fc0);
+		if ((signed char)Vab_id[5] == -1) {
+			Retry++;
+			Snd_vab_close(5, 0);
+			if (Retry == 8) goto main_bgm_giveup;
+			goto main_bgm_retry;
+		}
+		Retry = 0;
+		if (SsVabTransBody(pVbm, (short)(signed char)Vab_id[5]) == -1) {
+			Retry2++;
+			Snd_vab_close((int)(signed char)Vab_id[5], 0x42fc0);
+			if (Retry2 != 8) goto main_bgm_retry;
 main_bgm_giveup:
+			Task_sleep(1);
+			return;	/* DS returns whatever the last call left in v0 on this path; callers only test for 0 */
+		}
+		Cd_watchdog_cnt = 0;
+		while (SsVabTransCompleted(0) == 0) {
+			Snd_cd_watchdog();
+			Task_sleep(1);
+		}
+		Seq_ctr[0].Seq_no = (char)SsSeqOpen(pSeqm, (short)(signed char)Vab_id[5]);
+		if (-1 < (signed char)Seq_ctr[0].Seq_no) {
+			SsSeqPlay((short)(signed char)Seq_ctr[0].Seq_no, 0, 1);
+			vol16 = (USHORT)
+					((((int)Seq_ctr[0].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
+			SsSeqSetVol((short)(signed char)Seq_ctr[0].Seq_no, vol16, vol16);
+		}
+		Seq_ctr[0].Flg = 0;
 		Task_sleep(1);
-		ret = 8;
+		Snd_cd_on = 0;
+		return 0;
 	}
-main_bgm_ret:
-	return (char)ret;
 }
 
 /* DS 0x8005ae50 (Snd_bgm_sub) */
-char Snd_bgm_sub(void)
+/* STRICT */
+LONG Snd_bgm_sub(void)
 {
-	BOOL more;
-	short eos;
-	UINT ret;
-	ULONG cd_ret;
-	int seq_off2;
-	int seq_off;
-	int vab_off;
-	BGM_FOOTER *pFt;
+	register UCHAR *pData;
+	register UCHAR *pData2;
+	register UCHAR *pVh;
+	register UCHAR *pVb;
+	register ULONG *pSeq0;
+	register ULONG *pSeq1;
+	register ULONG Size;
+	register ULONG Retry;
+	register ULONG Retry2;
+	register ULONG snd_buf;
 	USHORT vol16;
-	int cd_size;
-	ULONG *pDatam;
-	int retry_cnt;
-	int trans_cnt;
 
-	ret = G.System_flg & SYS_DEMO_MODE;
-	if (ret == 0) {
-		UnknownSndSysFlg = 1;
-		retry_cnt = 0;
-		trans_cnt = 0;
+	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
+		Snd_cd_on = 1;
+		Retry = 0;
+		Retry2 = 0;
 sub_bgm_retry:
-		{
-			Task_sleep(1);
-			SpuSetTransferMode(0);
-			if (-1 < (signed char)Seq_ctr[1].Seq_no) {
-				if (Seq_ctr[1].Flg != 0) {
-					eos = SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0);
-					if (eos != 0) {
-						SsSeqStop((short)(signed char)Seq_ctr[1].Seq_no);
-					}
-					Seq_ctr[1].Flg = 0;
-				}
-				SsSeqClose((short)(signed char)Seq_ctr[1].Seq_no);
-				Seq_ctr[1].Seq_no = -1;
-			}
-			if (-1 < (signed char)Seq_ctr[2].Seq_no) {
-				if (Seq_ctr[2].Flg != 0) {
-					eos = SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0);
-					if (eos != 0) {
-						SsSeqStop((short)(signed char)Seq_ctr[2].Seq_no);
-					}
-					Seq_ctr[2].Flg = 0;
-				}
-				SsSeqClose((short)(signed char)Seq_ctr[2].Seq_no);
-				Seq_ctr[2].Seq_no = -1;
-			}
-			if ((signed char)Vab_id[6] != -1) {
-				SsVabClose((short)(signed char)Vab_id[6]);
-				Vab_id[6] = -1;
-			}
-			if (pBgm->Sub == 0xff) goto sub_bgm_fail;
-			pDatam = (ULONG *)((UINT)(G.pFree_work + 0x10) & 0xfffffff0);
-			cd_ret = Cd_read((UINT)((USHORT *)Sub_bgm)[pBgm->Sub & 0x3f], pDatam, 1, (UCHAR *)"              SUB BGM");
-			if (cd_ret == 0xffffffff) goto sub_bgm_fail;
-			pFt = (BGM_FOOTER *)((UCHAR *)pDatam + cd_ret - 16);	/* sub footer starts 4 bytes before the main one */
-			seq_off2 = pFt->seq_off;
-			vab_off = pFt->vab_off;
-			cd_size = pFt->cd_size;
-			pVh_tbl[6] = (ULONG *)(Bgm_sub_vh_buf + vab_off);
-			Memcpy(Bgm_sub_vh_buf, pDatam, cd_size);
-			if (0x38800 < (((VabHdr *)pVh_tbl[6])->fsize - 0xa20) + (UINT)((VabHdr *)pVh_tbl[6])->ps * -0x200 + MainVbSize) {
-				retry_cnt = 0x95;
-				do {
-					more = retry_cnt != 0;
-					retry_cnt = retry_cnt + -1;
-				} while (more);
-sub_bgm_fail:
-				ret = 0xffffffff;
-				goto sub_bgm_ret;
-			}
-			do {
-				Task_sleep(1);
-				eos = SsVabTransCompleted(0);
-			} while (eos == 0);
-			eos = SsVabOpenHeadSticky((UCHAR *)pVh_tbl[6], 6, MainVbSize + 0x42fc0);
-			Vab_id[6] = (char)eos;
-			retry_cnt++;
-			if ((signed char)Vab_id[6] != -1) {
-				retry_cnt = 0;
-				eos = SsVabTransBody((UCHAR *)((int)((UINT)(G.pFree_work + 0x10) & 0xfffffff0) + cd_size), (short)(signed char)Vab_id[6]);
-				trans_cnt++;
-				if (eos != -1) {
-					Cd_watchdog_cnt = 0;
-					while (eos = SsVabTransCompleted(0), eos == 0) {
-						Snd_cd_watchdog();
-						Task_sleep(1);
-					}
-					eos = SsSeqOpen((ULONG *)Bgm_sub_vh_buf, (short)(signed char)Vab_id[6]);
-					Seq_ctr[1].Seq_no = (char)eos;
-					if (-1 < (signed char)Seq_ctr[1].Seq_no) {
-						SsSeqPlay((short)(signed char)Seq_ctr[1].Seq_no, 0, 1);
-						vol16 = (USHORT)
-								((((int)Seq_ctr[1].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-						SsSeqSetVol((short)(signed char)Seq_ctr[1].Seq_no, vol16, vol16);
-					}
-					eos = SsSeqOpen((ULONG *)(Bgm_sub_vh_buf + seq_off2), (short)(signed char)Vab_id[6]);
-					Seq_ctr[2].Seq_no = (char)eos;
-					if (-1 < (signed char)Seq_ctr[2].Seq_no) {
-						SsSeqPlay((short)(signed char)Seq_ctr[2].Seq_no, 0, 1);
-						vol16 = (USHORT)
-								((((int)Seq_ctr[2].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-						SsSeqSetVol((short)(signed char)Seq_ctr[2].Seq_no, vol16, vol16);
-					}
-					ret = 0;
-					Seq_ctr[1].Flg = 0;
-					Seq_ctr[2].Flg = 0;
-					UnknownSndSysFlg = 0;
-					goto sub_bgm_ret;
-				}
-				Snd_vab_close((int)(signed char)Vab_id[6], MainVbSize + 0x42fc0);
-				if (trans_cnt == 8) goto sub_bgm_giveup;
-				goto sub_bgm_retry;
-			}
-			Snd_vab_close(6, 0);
-		}
-		if (retry_cnt != 8) goto sub_bgm_retry;
-sub_bgm_giveup:
-		ret = 8;
 		Task_sleep(1);
+		SpuSetTransferMode(0);
+		if (-1 < (signed char)Seq_ctr[1].Seq_no) {
+			if (Seq_ctr[1].Flg != 0) {
+				if (SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0) != 0) {
+					SsSeqStop((short)(signed char)Seq_ctr[1].Seq_no);
+				}
+				Seq_ctr[1].Flg = 0;
+			}
+			SsSeqClose((short)(signed char)Seq_ctr[1].Seq_no);
+			Seq_ctr[1].Seq_no = -1;
+		}
+		if (-1 < (signed char)Seq_ctr[2].Seq_no) {
+			if (Seq_ctr[2].Flg != 0) {
+				if (SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0) != 0) {
+					SsSeqStop((short)(signed char)Seq_ctr[2].Seq_no);
+				}
+				Seq_ctr[2].Flg = 0;
+			}
+			SsSeqClose((short)(signed char)Seq_ctr[2].Seq_no);
+			Seq_ctr[2].Seq_no = -1;
+		}
+		if ((signed char)Vab_id[6] != -1) {
+			SsVabClose((short)(signed char)Vab_id[6]);
+			*((signed char *)&Vab_id[6]) = -1;
+		}
+		if (pBgm->Sub == 0xff) return -1;
+		pData = G.pFree_work;
+		pData += 0x10;
+		pData2 = (UCHAR *)((UINT)pData & 0xfffffff0);
+		Size = Cd_read((UINT)((USHORT *)Sub_bgm)[pBgm->Sub & 0x3f], (ULONG *)pData2, 1, (UCHAR *)"              SUB BGM");
+		if (Size == 0xffffffff) return -1;
+		pData = pData2 + Size;
+		pSeq0 = (ULONG *)Bgm_sub_vh_buf;
+		pData -= 8;
+		pSeq1 = (ULONG *)Bgm_sub_vh_buf;
+		pSeq1 = (ULONG *)(*(ULONG *)pData + (ULONG)pSeq1);
+		pData -= 4;
+		pVh = (UCHAR *)(*(ULONG *)pData + (ULONG)pSeq0);
+		pVh_tbl[6] = (ULONG *)pVh;
+		pData -= 4;
+		pVb = pData2;
+		pVb += *(ULONG *)pData;
+		Memcpy(Bgm_sub_vh_buf, pData2, *(ULONG *)pData);
+		snd_buf = ((VabHdr *)pVh_tbl[6])->fsize;
+		snd_buf -= 0xa20 + ((UINT)((VabHdr *)pVh_tbl[6])->ps << 9);
+		snd_buf += MainVbSize;
+		if (snd_buf > 0x38800) {
+			snd_buf = 0x96;
+			do {
+				snd_buf--;
+			} while (snd_buf != 0);
+			return -1;
+		}
+		snd_buf = 0x42fc0;
+		snd_buf = MainVbSize + snd_buf;
+		do {
+			Task_sleep(1);
+		} while (SsVabTransCompleted(0) == 0);
+		Vab_id[6] = (char)SsVabOpenHeadSticky(pVh, 6, snd_buf);
+		if ((signed char)Vab_id[6] == -1) {
+			Retry++;
+			Snd_vab_close(6, 0);
+			if (Retry == 8) goto sub_bgm_giveup;
+			goto sub_bgm_retry;
+		}
+		Retry = 0;
+		if (SsVabTransBody(pVb, (short)(signed char)Vab_id[6]) == -1) {
+			Retry2++;
+			Snd_vab_close((int)(signed char)Vab_id[6], snd_buf);
+			if (Retry2 != 8) goto sub_bgm_retry;
+sub_bgm_giveup:
+			Task_sleep(1);
+			return;	/* DS returns whatever the last call left in v0 on this path; callers only test for 0 */
+		}
+		Cd_watchdog_cnt = 0;
+		while (SsVabTransCompleted(0) == 0) {
+			Snd_cd_watchdog();
+			Task_sleep(1);
+		}
+		Seq_ctr[1].Seq_no = (char)SsSeqOpen(pSeq0, (short)(signed char)Vab_id[6]);
+		if (-1 < (signed char)Seq_ctr[1].Seq_no) {
+			SsSeqPlay((short)(signed char)Seq_ctr[1].Seq_no, 0, 1);
+			vol16 = (USHORT)
+					((((int)Seq_ctr[1].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
+			SsSeqSetVol((short)(signed char)Seq_ctr[1].Seq_no, vol16, vol16);
+		}
+		Seq_ctr[2].Seq_no = (char)SsSeqOpen(pSeq1, (short)(signed char)Vab_id[6]);
+		if (-1 < (signed char)Seq_ctr[2].Seq_no) {
+			SsSeqPlay((short)(signed char)Seq_ctr[2].Seq_no, 0, 1);
+			vol16 = (USHORT)
+					((((int)Seq_ctr[2].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
+			SsSeqSetVol((short)(signed char)Seq_ctr[2].Seq_no, vol16, vol16);
+		}
+		Seq_ctr[1].Flg = 0;
+		Seq_ctr[2].Flg = 0;
+		Snd_cd_on = 0;
+		return 0;
 	}
-sub_bgm_ret:
-	return (char)ret;
 }
 
 /* DS 0x8005b2e4 (Snd_bgm_fade_ON) */
+/* STRICT */
 void Snd_bgm_fade_ON(UCHAR time, UCHAR mode)
 {
 	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
@@ -1175,91 +1168,84 @@ void Snd_bgm_fade_ON(UCHAR time, UCHAR mode)
 		Fade_mode = mode;
 		Fade_time = time;
 		if (Seq_ctr[0].Flg == 1) {
-			SsSndCrescendo((short)(signed char)Seq_ctr[0].Seq_no, 0x7f, (UINT)time);
+			SsSeqSetDecrescendo((short)(signed char)Seq_ctr[0].Seq_no, 0x7f, (UINT)time);
 		}
 		if (Seq_ctr[1].Flg == 1) {
-			SsSndCrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, (UINT)Fade_time);
+			SsSeqSetDecrescendo((short)(signed char)Seq_ctr[1].Seq_no, 0x7f, (UINT)Fade_time);
 		}
 		if (Seq_ctr[2].Flg == 1) {
-			SsSndCrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, (UINT)Fade_time);
+			SsSeqSetDecrescendo((short)(signed char)Seq_ctr[2].Seq_no, 0x7f, (UINT)Fade_time);
 		}
 	}
 	return;
 }
 
 /* DS 0x8005b3b0 (Snd_bgm_fade) */
-void Snd_bgm_fade(void)
+static void Snd_bgm_fade(void)
 {
-	int vol_l;
-	int vol_r;
-	short eos;
-	long rev_st;
 	int cnt;
 
 	if ((G.System_flg & SYS_DEMO_MODE) == 0) {
 		switch (Snd_fade_state) {
 		case 0:
-			if ((5 < Seq_ctr[0].Flg) && (--Seq_ctr[0].Flg == 5)) {
-				Seq_ctr[0].Flg = 0;
-				eos = SsIsEos((short)(signed char)Seq_ctr[0].Seq_no, 0);
-				if (eos != 0) {
-					SsSeqStop((short)(signed char)Seq_ctr[0].Seq_no);
+			if (Seq_ctr[0].Flg >= 6) {
+				if (--Seq_ctr[0].Flg == 5) {
+					Seq_ctr[0].Flg = 0;
+					if (SsIsEos(Seq_ctr[0].Seq_no, 0)) {
+						SsSeqStop(Seq_ctr[0].Seq_no);
+					}
 				}
 			}
-			if ((5 < Seq_ctr[1].Flg) && (--Seq_ctr[1].Flg == 5)) {
-				Seq_ctr[1].Flg = 0;
-				eos = SsIsEos((short)(signed char)Seq_ctr[1].Seq_no, 0);
-				if (eos != 0) {
-					SsSeqStop((short)(signed char)Seq_ctr[1].Seq_no);
+			if (Seq_ctr[1].Flg >= 6) {
+				if (--Seq_ctr[1].Flg == 5) {
+					Seq_ctr[1].Flg = 0;
+					if (SsIsEos(Seq_ctr[1].Seq_no, 0)) {
+						SsSeqStop(Seq_ctr[1].Seq_no);
+					}
 				}
 			}
-			if ((5 < Seq_ctr[2].Flg) && (--Seq_ctr[2].Flg == 5)) {
-				Seq_ctr[2].Flg = 0;
-				eos = SsIsEos((short)(signed char)Seq_ctr[2].Seq_no, 0);
-				if (eos != 0) {
-					SsSeqStop((short)(signed char)Seq_ctr[2].Seq_no);
+			if (Seq_ctr[2].Flg >= 6) {
+				if (--Seq_ctr[2].Flg == 5) {
+					Seq_ctr[2].Flg = 0;
+					if (SsIsEos(Seq_ctr[2].Seq_no, 0)) {
+						SsSeqStop(Seq_ctr[2].Seq_no);
+					}
 				}
 			}
 			break;
 		case 1:
 			Fade_time--;
-			if ((char)Fade_mode == 24) {
-				vol_l = (Main_vol.left * 0x62) / 100;
-				vol_r = (Main_vol.right * 0x62) / 100;
-				Main_vol.right = (USHORT)vol_r;
-				Main_vol.left = (USHORT)vol_l;
-				SsSetMVol((short)(vol_l * 0x10000 >> 0x10), (short)(vol_r * 0x10000 >> 0x10));
+			if (Fade_mode == 0x18) {
+				Main_vol.left = Main_vol.left * 98 / 100;
+				Main_vol.right = Main_vol.right * 98 / 100;
+				SsSetMVol(Main_vol.left, Main_vol.right);
 			}
-			cnt = 3;
 			if (Fade_time == 1) {
+				cnt = 3;
 				do {
-					cnt = cnt + -1;
+					cnt--;
 					if (Seq_ctr[cnt].Flg != 0) {
 						Seq_ctr[cnt].Flg = 0;
-						eos = SsIsEos((short)(signed char)Seq_ctr[cnt].Seq_no, 0);
-						if (eos != 0) {
-							SsSeqStop((short)(signed char)Seq_ctr[cnt].Seq_no);
+						if (SsIsEos(Seq_ctr[cnt].Seq_no, 0)) {
+							SsSeqStop(Seq_ctr[cnt].Seq_no);
 						}
 					}
 				} while (cnt != 0);
-				if ((char)Fade_mode == 24) {
-					*(ULONG *)&Main_vol = 0x7f007f;
-					SsSetMVol(*(short *)&Main_vol.left, *(short *)&Main_vol.right);
+				if (Fade_mode == 0x18) {
+					*(long *)&Main_vol = 0x7f007f;
+					SsSetMVol(Main_vol.left, Main_vol.right);
 				}
 				Snd_fade_state = 2;
 			}
 			break;
 		case 2:
-			_SpuInit(0);
-			do {
-				rev_st = SpuClearReverbWorkArea(3);
-			} while (rev_st == -1);
+			SsUtAllKeyOff(0);
+			while (SpuClearReverbWorkArea(3) == -1);
 			Fade_time = 0;
 			Snd_fade_state = 0;
 			break;
 		}
 	}
-	return;
 }
 
 /* VAB header view used by Snd_bgm_ctr (ProgAtr[] is 0x10 bytes each, program numbers are 1-based).
@@ -1284,88 +1270,91 @@ typedef struct {
 /* DS 0x8005b6f0 (Snd_bgm_ctr) */
 void Snd_bgm_ctr(ULONG code)
 {
-	UCHAR state;
-	short eos;
 	USHORT vol16;
-	UINT ch;
+	UCHAR ch;
+	UCHAR cmd;
+	UCHAR idx;
+	UCHAR vol;
+	UCHAR pan;
 	ULONG *pVh;
-	char vol_val;
+	SND_PROG_ATR *pVh_prog;
 
 	if ((G.System_flg & SYS_DEMO_MODE) != 0) {
 		return;
 	}
 	ch = code >> 0x1c;
+	cmd = code >> 0x18 & 0xf;
+	idx = code >> 0x10;
+	vol = code >> 8;
+	pan = code;
 	if (Seq_ctr[ch].Ctrl == 0xff) {
 		return;
 	}
-	if ((signed char)Seq_ctr[ch].Seq_no == -1) {
+	if (Seq_ctr[ch].Seq_no == -1) {
 		return;
 	}
-	pVh = pVh_tbl[5];
 	if (ch != 0) {
 		pVh = pVh_tbl[6];
+	} else {
+		pVh = pVh_tbl[5];
 	}
-	switch (code >> 0x18 & 0xf) {
-	/* DS jump table has an entry for index 0; it leads to the same exit as default */
+	switch (cmd) {
+	/* DS jump table has an entry for index 0; it leads to the same exit as the end of the switch */
 	case 0:
-	default:
-		goto bgm_ctr_default;
+		break;
 	case 1:
 		vol16 = (USHORT)
 				((((int)Seq_ctr[ch].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-		SsSeqSetVol((short)(signed char)Seq_ctr[ch].Seq_no, vol16, vol16);
-		SsSeqPlay((short)(signed char)Seq_ctr[ch].Seq_no, 1, 1);
-		state = 1;
+		SsSeqSetVol(Seq_ctr[ch].Seq_no, vol16, vol16);
+		SsSeqPlay(Seq_ctr[ch].Seq_no, 1, 1);
+		Seq_ctr[ch].Flg = 1;
 		break;
 	case 2:
-		if (Seq_ctr[ch].Flg == 0) goto seq_ctrl_done;
-		eos = SsIsEos((short)(signed char)Seq_ctr[ch].Seq_no, 0);
-		if (eos != 0) {
-			SsSeqSetVol((short)(signed char)Seq_ctr[ch].Seq_no, 0, 0);
-			SsSeqStop((short)(signed char)Seq_ctr[ch].Seq_no);
+		if (Seq_ctr[ch].Flg == 0) break;
+		if (SsIsEos(Seq_ctr[ch].Seq_no, 0) != 0) {
+			SsSeqSetVol(Seq_ctr[ch].Seq_no, 0, 0);
+			SsSeqStop(Seq_ctr[ch].Seq_no);
 		}
-		state = 2;
+		Seq_ctr[ch].Flg = 2;
 		break;
 	case 3:
 		vol16 = (USHORT)
 				((((int)Seq_ctr[ch].Vol.left * (int)Volume_Bgm) / 100) * 0x10000 >> 0x10);
-		SsSeqSetVol((short)(signed char)Seq_ctr[ch].Seq_no, vol16, vol16);
-		SsSeqReplay((short)(signed char)Seq_ctr[ch].Seq_no);
-		state = 1;
+		SsSeqSetVol(Seq_ctr[ch].Seq_no, vol16, vol16);
+		SsSeqReplay(Seq_ctr[ch].Seq_no);
+		Seq_ctr[ch].Flg = 1;
 		break;
 	case 4:
-		SsSeqSetVol((short)(signed char)Seq_ctr[ch].Seq_no, 0, 0);
-		SsSeqPause((short)(signed char)Seq_ctr[ch].Seq_no);
-		state = 4;
+		SsSeqSetVol(Seq_ctr[ch].Seq_no, 0, 0);
+		SsSeqPause(Seq_ctr[ch].Seq_no);
+		Seq_ctr[ch].Flg = 4;
 		break;
 	case 5:
-		SsSndCrescendo((short)(signed char)Seq_ctr[ch].Seq_no, 0x7f, 0x5a);
-		state = 50;
+		SsSeqSetDecrescendo(Seq_ctr[ch].Seq_no, 0x7f, 0x5a);
+		Seq_ctr[ch].Flg = 50;
 	}
-	Seq_ctr[ch].Flg = state;
-bgm_ctr_default:
-seq_ctrl_done:
-	vol_val = (char)(code >> 8) + -1;
-	if ((code >> 8 & 0xff) != 0) {
-		ch = code >> 0x10 & 0xff;
-		if (ch == 0) {
-			((SND_VAB_HDR *)pVh)->Mvol = vol_val;
+	if (vol != 0) {
+		vol--;
+		pVh_prog = ((SND_VAB_HDR *)pVh)->Prog;
+		if (idx != 0) {
+			pVh_prog[idx - 1].Mvol = vol;
 		} else {
-			((SND_VAB_HDR *)pVh)->Prog[ch - 1].Mvol = vol_val;
+			((SND_VAB_HDR *)pVh)->Mvol = vol;
 		}
 	}
-	ch = code >> 0x10 & 0xff;
-	if ((code & 0xff) != 0) {
-		if (ch == 0) {
-			((SND_VAB_HDR *)pVh)->Pan = (char)code + -1;
+	if (pan != 0) {
+		pVh_prog = ((SND_VAB_HDR *)pVh)->Prog;
+		if (idx != 0) {
+			pVh_prog[idx - 1].Pan = pan - 1;
 		} else {
-			((SND_VAB_HDR *)pVh)->Prog[ch - 1].Pan = (char)code + -1;
+			((SND_VAB_HDR *)pVh)->Pan = pan - 1;
 		}
 	}
 	return;
 }
 
 /* DS 0x8005b9f4 (Snd_bgm_tbl_set) */
+/* STRICT */
 void Snd_bgm_tbl_set(ULONG code)
 {
 	BGMCTR *pTbl;
@@ -1400,459 +1389,368 @@ typedef struct {
 } SND_SEL_REC;
 
 /* DS 0x8005ba28 (Snd_se_stad) */
+/* STRICT */
 void Snd_se_stad(ULONG bits, VECTOR *pVec)
 {
-	UCHAR pri_ctl;
-	UCHAR vab_flg;
-	UCHAR rv_byte;
-	UCHAR pri_ok;
-	int vab_type;
-	UINT bank;
-	UINT SENo_b;
-	UINT vch;
-	UINT be_flg;
-	UINT extra_cnt;
-	UINT Pno;
-	UINT note;
-	UINT ofs_a;
-	UINT ch_k;
-	ULONG *pVh;
-	EDT_TABLE_WORK *pEdt_ent;
-	VagAtr *pVag;
-	SND_SEL_REC *pRec;
+	register ULONG bank;
+	register ULONG SENo_b;
+	register ULONG flg3d;
+	register UCHAR Pno;
+	register ULONG Tno;
+	register ULONG extra_cnt;
+	register ULONG vch;
+	register ULONG pri_lo;
+	register LONG vab_type;
+	register ULONG vab_flg;
+	register VagAtr *pVag;
+	register UCHAR *pVh;
+	register EDT_TABLE_WORK *pEdt_ent;
+	register ULONG ofs_a;
+	register SND_SEL_REC *pRec;
 
-	bank = bits >> 0x18;
-	vab_type = (signed char)Vab_id[bank];
-	if (vab_type == -1) {
-		return;
-	}
-	SENo_b = bits >> 0x10 & 0xff;
-	pEdt_ent = (EDT_TABLE_WORK *)EDT_SLOT_PTR(bank + 2) + SENo_b;
-	note = bits & 0xff;
-	if (*(int *)pEdt_ent == -1) {
-		return;
-	}
-	if ((pEdt_ent->id_check & 0x80) != 0) {
+	bank = bits >> 24;
+	if (((signed char *)Vab_id)[bank] == -1) return;
+	vab_type = ((signed char *)Vab_id)[bank];
+	SENo_b = (bits >> 16) & 0xff;
+	flg3d = bits & 0xff;
+	pEdt_ent = pEdt_adr[bank];
+	pEdt_ent += SENo_b;
+	if (*(LONG *)pEdt_ent == -1) return;
+	if (pEdt_ent->id_check & 0x80)
 		vab_type = pEdt_ent->id_check & 0x7f;
-	}
-	pVh = pVh_tbl[bank];
+	pVh = (UCHAR *)pVh_tbl[bank];
 	vch = pEdt_ent->monopoly & 0x1f;
-	extra_cnt = (UINT)(pEdt_ent->monopoly >> 5);
-	pri_ctl = pEdt_ent->tone_pri;
-	be_flg = (UINT)(pri_ctl >> 4);
+	Tno = pEdt_ent->tone_pri >> 4;
+	extra_cnt = pEdt_ent->monopoly >> 5;
 	Pno = pEdt_ent->pan_prog & 0x7f;
-	ofs_a = Pno * 0x200 + be_flg * 0x20 + 0x820;
-	pVag = (VagAtr *)((int)pVh + ofs_a);
-	if ((vab_type == 4) && (3 < SENo_b)) {
-		pVag->mode = pVag->mode & 0xfb;
+	pVag = (VagAtr *)(pVh + ((Pno << 9) + ({ (Tno << 5) + 0x820; })));
+	pri_lo = pEdt_ent->tone_pri & 0xf;
+	if (vab_type == 4 && SENo_b >= 4) {
+		pVag->mode &= ~4;
 	} else if (vab_type == 2) {
-		rv_byte = pVag->mode;
-		if (((rv_byte & 4) != 0) && (Reverb_flg != 0)) {
-			pVag->mode = rv_byte | Reverb_flg;
-		} else {
-			pVag->mode = pVag->mode & 0xfb;
-		}
-	} else if ((Reverb_flg != 0) && (vab_type != 0)) {
-		pVag->mode = pVag->mode | Reverb_flg;
+		if ((pVag->mode & 4) && Reverb_flg) pVag->mode |= Reverb_flg;
+		else pVag->mode &= ~4;
 	} else {
-		pVag->mode = pVag->mode & 0xfb;
+		if (Reverb_flg && vab_type) pVag->mode |= Reverb_flg;
+		else pVag->mode &= ~4;
 	}
 	vab_flg = pVag->mode;
-	pri_ok = Snd_se_pri_ck((UCHAR)vch, pri_ctl & 0xf);
-	if (pri_ok != 0) {
-		return;
-	}
+	if (Snd_se_pri_ck((UCHAR)vch, pri_lo)) return;
 
-	/* First channel (monopoly slot vch), then extra_cnt following channels
-	   that each take the next be_flg slot. DS writes the same record for
-	   both; the extra channels also write the tone mode byte. */
-	ch_k = vch;
-	Se_pri[ch_k].Pri = pri_ctl & 7;
-	Se_pri[ch_k].Vch = (UCHAR)ch_k;
-	pRec = (SND_SEL_REC *)sel_no + ch_k;
-	pRec->active = 1;
-	pRec->se_no = (char)SENo_b;
-	pRec->vab_type = (SHORT)vab_type;
-	pRec->Pno = (SHORT)Pno;
-	pRec->Tno = (SHORT)be_flg;
-	pRec->note = (SHORT)pVag->min;
-	pRec->Unk_0c = (SHORT)pVag->shift;
-	pRec->pan_left = pVag->vol;
-	pRec->pan_right = pVag->vol;
-	pRec->Pos_x = pVec->vx;
-	pRec->Pos_y = pVec->vy;
-	pRec->Pos_z = pVec->vz;
-	pRec->flg_3D = (SHORT)note;
-	if (extra_cnt != 0) {
-		do {
-			vch++;
-			be_flg++;
-			ch_k = vch;
-			ofs_a = Pno * 0x200 + be_flg * 0x20 + 0x820;
-			pVag = (VagAtr *)((int)pVh_tbl[bank] + ofs_a);
-			pVag->mode = vab_flg;
-			Se_pri[ch_k].Pri = pri_ctl & 7;
-			Se_pri[ch_k].Vch = (UCHAR)ch_k;
-			pRec = (SND_SEL_REC *)sel_no + ch_k;
-			pRec->active = 1;
-			pRec->se_no = (char)SENo_b;
-			pRec->vab_type = (SHORT)vab_type;
-			pRec->Pno = (SHORT)Pno;
-			pRec->Tno = (SHORT)be_flg;
-			pRec->note = (SHORT)pVag->min;
-			pRec->Unk_0c = (SHORT)pVag->shift;
-			pRec->pan_left = pVag->vol;
-			pRec->pan_right = pVag->vol;
-			pRec->Pos_x = pVec->vx;
-			pRec->Pos_y = pVec->vy;
-			pRec->Pos_z = pVec->vz;
-			pRec->flg_3D = (SHORT)note;
-			extra_cnt--;
-		} while (extra_cnt != 0);
+	ofs_a = 1;
+	Se_pri[vch].Pri = pri_lo & 7;
+	Se_pri[vch].Vch = vch;
+	pRec = (SND_SEL_REC *)sel_no + vch;
+	do { pRec->se_no = SENo_b; } while (0);
+	pRec->active = ofs_a;	pRec->vab_type = vab_type;
+	do { pRec->Pno = Pno;	pRec->Tno = Tno; } while (0);
+	pRec->note = pVag->min;	pRec->Unk_0c = pVag->shift;
+	pRec->pan_left = pVag->vol;	pRec->pan_right = pVag->vol;
+	pRec->Pos_x = pVec->vx;	pRec->Pos_y = pVec->vy;
+	pRec->Pos_z = pVec->vz;	pRec->flg_3D = flg3d;
+	while (extra_cnt) {
+		extra_cnt--;
+		vch++;
+		Tno++;
+		pVh = (UCHAR *)pVh_tbl[bank];
+		ofs_a = (Tno << 5) + 0x820;
+		pVag = (VagAtr *)(pVh + ((Pno << 9) + ofs_a));
+		pVag->mode = vab_flg;
+		Se_pri[vch].Pri = pri_lo & 7;
+		Se_pri[vch].Vch = vch;
+		pRec = (SND_SEL_REC *)sel_no + vch;
+		pRec->se_no = SENo_b;
+		pRec->active = 1;	pRec->vab_type = vab_type;
+		pRec->Pno = Pno;	pRec->Tno = Tno;
+		pRec->note = pVag->min;	pRec->Unk_0c = pVag->shift;
+		pRec->pan_left = pVag->vol;	pRec->pan_right = pVag->vol;
+		pRec->Pos_x = pVec->vx;	pRec->Pos_y = pVec->vy;
+		pRec->Pos_z = pVec->vz;	pRec->flg_3D = flg3d;
 	}
-	return;
 }
 
 /* DS 0x8005bd6c (Snd_se_enem) */
+/* STRICT */
 void Snd_se_enem(UCHAR SENo, ENEMY_WORK *pEm)
 {
-	EDT_TABLE_WORK *pEdt_ent;
-	ULONG *pVh;
-	UCHAR *pVag;
-	UCHAR *pRec;
-	UCHAR rv_byte;
-	UINT vab_type;
-	UINT vch;
-	UINT Pno;
-	UINT be_flg;
-	UINT extra_cnt;
-	UINT pri_ctl;
-	int ofs_a;
-	int ofs_v;
+	register ULONG Pno;
+	register ULONG Tno;
+	register ULONG extra_cnt;
+	register ULONG vch;
+	register ULONG pri_lo;
+	register LONG vab_type;
+	register VagAtr *pVag;
+	register EDT_TABLE_WORK *pEdt_ent;
+	register ULONG ofs_a;
+	register SND_SEL_REC *pRec;
 
-	if ((pEm->Be_flg & 0x2000) != 0) {
+	if (pEm->Be_flg & 0x2000)
 		SENo += 0x10;
-	}
-	pEdt_ent = (EDT_TABLE_WORK *)EDT_SLOT_PTR(5) + SENo;
-	vab_type = (UINT)(signed char)Vab_id[3];
-	if ((*(int *)pEdt_ent != -1) && (vab_type != 0xffffffff)) {
-		if ((pEdt_ent->id_check & 0x80) != 0) {
-			vab_type = pEdt_ent->id_check & 0x7f;
-		}
-		vch = pEdt_ent->monopoly & 0x1f;
-		pri_ctl = pEdt_ent->tone_pri & 0xf;
-		if (Snd_se_pri_ck((UCHAR)vch, pri_ctl) == 0) {
-			/* DS addresses the 0x20-byte request record through one pointer (sel_no + vch * 0x20) */
-			Pno = pEdt_ent->pan_prog & 0x7f;
-			be_flg = pEdt_ent->tone_pri >> 4;
-			extra_cnt = pEdt_ent->monopoly >> 5;
-			ofs_v = vch * 2;
-			ofs_a = Pno * 0x200 + be_flg * 0x20 + 0x820;
-			pVag = (UCHAR *)pVh_tbl[3] + ofs_a;
-			if (Reverb_flg != 0) {
-				rv_byte = pVag[1] | Reverb_flg;
-			} else {
-				rv_byte = pVag[1] & 0xfb;
-			}
-			pVag[1] = rv_byte;
-			pRec = sel_no + vch * 0x20;
-			(&Se_pri[0].Pri)[ofs_v] = pri_ctl & 7;
-			(&Se_pri[0].Vch)[ofs_v] = (UCHAR)vch;
-			pRec[1] = SENo;
-			pRec[0] = 1;
-			*(USHORT *)(pRec + 4) = (USHORT)vab_type;
-			*(USHORT *)(pRec + 6) = (USHORT)Pno;
-			*(USHORT *)(pRec + 8) = (USHORT)be_flg;
-			*(USHORT *)(pRec + 0xa) = (USHORT)pVag[6];
-			*(USHORT *)(pRec + 0xc) = (USHORT)pVag[5];
-			*(USHORT *)(pRec + 0xe) = (USHORT)pVag[2];
-			*(USHORT *)(pRec + 0x10) = (USHORT)pVag[2];
-			*(long *)(pRec + 0x14) = pEm->Pos_x;
-			*(long *)(pRec + 0x18) = pEm->Pos_y;
-			*(USHORT *)(pRec + 0x12) = 1;
-			*(long *)(pRec + 0x1c) = pEm->Pos_z;
-			if (extra_cnt != 0) {
-				ofs_a = be_flg * 0x20 + 0x820;
-				do {
-					extra_cnt--;
-					vch++;
-					ofs_v += 2;
-					ofs_a += 0x20;
-					be_flg++;
-					pVag = (UCHAR *)pVh_tbl[3] + (Pno * 0x200 + ofs_a);
-					if (Reverb_flg != 0) {
-						rv_byte = pVag[1] | Reverb_flg;
-					} else {
-						rv_byte = pVag[1] & 0xfb;
-					}
-					pVag[1] = rv_byte;
-					pRec = sel_no + vch * 0x20;
-					(&Se_pri[0].Pri)[ofs_v] = pri_ctl & 7;
-					(&Se_pri[0].Vch)[ofs_v] = (UCHAR)vch;
-					pRec[1] = SENo;
-					pRec[0] = 1;
-					*(USHORT *)(pRec + 4) = (USHORT)vab_type;
-					*(USHORT *)(pRec + 6) = (USHORT)Pno;
-					*(USHORT *)(pRec + 8) = (USHORT)be_flg;
-					*(USHORT *)(pRec + 0xa) = (USHORT)pVag[6];
-					*(USHORT *)(pRec + 0xc) = (USHORT)pVag[5];
-					*(USHORT *)(pRec + 0xe) = (USHORT)pVag[2];
-					*(USHORT *)(pRec + 0x10) = (USHORT)pVag[2];
-					*(long *)(pRec + 0x14) = pEm->Pos_x;
-					*(long *)(pRec + 0x18) = pEm->Pos_y;
-					*(USHORT *)(pRec + 0x12) = 1;
-					*(long *)(pRec + 0x1c) = pEm->Pos_z;
-				} while (extra_cnt != 0);
-			}
-		}
+	pEdt_ent = pEdt_adr[3];
+	vab_type = ((signed char *)Vab_id)[3];
+	pEdt_ent += SENo;
+	if (*(LONG *)pEdt_ent == -1 || vab_type == -1) return;
+	if (pEdt_ent->id_check & 0x80)
+		vab_type = pEdt_ent->id_check & 0x7f;
+	pri_lo = pEdt_ent->tone_pri & 0xf;
+	vch = pEdt_ent->monopoly & 0x1f;
+	if (Snd_se_pri_ck((UCHAR)vch, pri_lo)) return;
+	pRec = (SND_SEL_REC *)pVh_tbl[3];
+	Pno = pEdt_ent->pan_prog & 0x7f;
+	Tno = pEdt_ent->tone_pri >> 4;
+	extra_cnt = pEdt_ent->monopoly >> 5;
+	ofs_a = (Tno << 5) + 0x820;
+	pVag = (VagAtr *)((UCHAR *)pRec + ((Pno << 9) + ofs_a));
+	if (Reverb_flg) pVag->mode |= Reverb_flg;
+	else pVag->mode &= ~4;
+	Se_pri[vch].Pri = pri_lo & 7;
+	Se_pri[vch].Vch = vch;
+	pRec = (SND_SEL_REC *)sel_no + vch;
+	pRec->se_no = SENo;
+	pRec->active = 1;	pRec->vab_type = vab_type;
+	pRec->Pno = Pno;	pRec->Tno = Tno;
+	pRec->note = pVag->min;	pRec->Unk_0c = pVag->shift;
+	pRec->pan_left = pVag->vol;	pRec->pan_right = pVag->vol;
+	pRec->Pos_x = pEm->Pos_x;	pRec->Pos_y = pEm->Pos_y;
+	pRec->Pos_z = pEm->Pos_z;	pRec->flg_3D = 1;
+	while (extra_cnt) {
+		extra_cnt--;
+		vch++;
+		Tno++;
+		pRec = (SND_SEL_REC *)pVh_tbl[3];
+		ofs_a = (Tno << 5) + 0x820;
+		pVag = (VagAtr *)((UCHAR *)pRec + ((Pno << 9) + ofs_a));
+		if (Reverb_flg) pVag->mode |= Reverb_flg;
+		else pVag->mode &= ~4;
+		Se_pri[vch].Pri = pri_lo & 7;
+		Se_pri[vch].Vch = vch;
+		pRec = (SND_SEL_REC *)sel_no + vch;
+		pRec->se_no = SENo;
+		pRec->active = 1;	pRec->vab_type = vab_type;
+		pRec->Pno = Pno;	pRec->Tno = Tno;
+		pRec->note = pVag->min;	pRec->Unk_0c = pVag->shift;
+		pRec->pan_left = pVag->vol;	pRec->pan_right = pVag->vol;
+		pRec->Pos_x = pEm->Pos_x;	pRec->Pos_y = pEm->Pos_y;
+		pRec->Pos_z = pEm->Pos_z;	pRec->flg_3D = 1;
 	}
 }
 
 /* DS takes the remainder of the Rnd() return register with the signed sequence (no andi 0xff after the jal), so Rnd() is seen as a LONG return here. */
 #define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
 
-/* DS 0x8005c040 (Snd_se_walk) */
+/* Retail calls Floor_check undeclared (implicit int), so its UCHAR result is used without a byte mask. */
+#define FLOOR_CHECK_INT(x, z, n)	(((int (*)(long, long, ULONG))Floor_check)((x), (z), (n)))
+
 /* Old-style definition: the footstep callers (PLAYER pl_mv*, SPL_AUTO Aida_mv*) pass lr unnarrowed (retail computes the side value x * 3 + 4 with sll/addu/addiu;
  * a USHORT prototype would make cc1psx fold it into or/ori). The callee narrows lr itself (andi 0xffff), identical code to the prototyped form. */
+/* DS 0x8005c040 (Snd_se_walk) */
+/* Ported from retail snd.c (old-style definition kept: callers pass lr unnarrowed). Main size difference:
+ * retail reads the foot joint as pParts->Workm.t[1] after pParts++ with NO (short) cast (ours cast adds
+ * sll/sra = 8 bytes); retail also keeps all locals in registers, channel/bank selection in the order below,
+ * and the request record through one pointer. */
 void Snd_se_walk(no, lr, pEm)
 USHORT no;
 USHORT lr;
 ENEMY_WORK *pEm;
 {
-	UCHAR pri_ctl;
-	EDT_TABLE_WORK *pEdt_tbl;
-	UCHAR *pVag;
-	UCHAR *pRec;
-	UCHAR pri_ok;
-	UCHAR rv_byte;
-	int ofs_a;
-	long pos_z;
-	UINT vab_pno;
-	UCHAR Sv_pri;
-	int ofs_v;
-	MATRIX *pMat;
-	PARTS_W *pParts;
-	EDT_TABLE_WORK *pEdt_sel;
-	EDT_TABLE_WORK *pEdt_ent;
-	USHORT sub_no;
-	UINT ch;
-	int vab_id_w;
+	register USHORT kutu;
+	register ULONG Pno;
+	register ULONG Tno;
+	register ULONG Sch;
+	register ULONG Pri;
+	register LONG Vid;
 	SVECTOR stsvec;
-	USHORT se_no;
-	ULONG *pVh_cur;
+	register UCHAR *pVh;
+	register VagAtr *pVag;
+	register EDT_TABLE_WORK *pSseff;
+	register SND_SEL_REC *pReq;
+	register PARTS_W *pParts;
+	USHORT floor_mask;
 
-	if (pEm->Id == 13) {
-		vab_id_w = (int)(signed char)Vab_id[4];
-		se_no = 0xb;
-		ch = (UINT)(lr != 4);
-		pVh_cur = pVh_tbl[4];
-		pEdt_sel = (EDT_TABLE_WORK *)UnkSndFlg0;
+	if (pEm->Id == 0x0d) {
+		Sch = (lr != 4);
+		pSseff = pEdt_adr[4];
+		Vid = ((signed char *)Vab_id)[4];
+		kutu = 11;
+		pVh = (UCHAR *)pVh_tbl[4];
 	} else {
-		se_no = Floor_check(pEm->Pos_x, pEm->Pos_z, (UINT)pEm->nFloor);
-		vab_id_w = (int)(signed char)Vab_id[2];
-		pVh_cur = pVh_tbl[2];
-		pEdt_sel = (EDT_TABLE_WORK *)EDT_SLOT_PTR(4);
-		if (pEm->Id < 0x10) {
-			ch = (UINT)(lr != 4);
+		kutu = FLOOR_CHECK_INT(pEm->Pos_x, pEm->Pos_z, pEm->nFloor);
+		pSseff = pEdt_adr[2];
+		Vid = ((signed char *)Vab_id)[2];
+		pVh = (UCHAR *)pVh_tbl[2];
+		if (pEm->Id >= 0x10) {
+			Sch = (lr == 4) ? 2 : 3;
 		} else {
-			ch = 3;
-			if (lr == 4) {
-				ch = 2;
-			}
+			Sch = (lr != 4);
 		}
 	}
-	pEdt_tbl = (EDT_TABLE_WORK *)EDT_SLOT_PTR(4);
-	if (pEm->Water != 0) {
-		se_no = 0x1a;
+	if (pEm->Water) {
+		kutu = 0x1a;
 		pParts = pEm->pSin_parts_ptr;
-		vab_id_w = (int)(signed char)Vab_id[2];
-		pVh_cur = pVh_tbl[2];
-		stsvec.vy = pEm->Water - (short)pParts[1].Workm.t[1];
-		stsvec.vz = 0xa0;
+		pSseff = pEdt_adr[2];
+		Vid = ((signed char *)Vab_id)[2];
+		pParts++;
+		pVh = (UCHAR *)pVh_tbl[2];
+		stsvec.vy = pEm->Water - pParts->Workm.t[1];
 		if (lr == 4) {
 			stsvec.vz = -0xa0;
+		} else {
+			stsvec.vz = 0xa0;
 		}
-		pEdt_sel = pEdt_tbl;
-		if (pEm->Id == 0xf) {
+		if (pEm->Id == 0x0f) {
 			if (stsvec.vy < 500) {
+				pVag = (VagAtr *)1;	/* retail keeps the step number 1 in the register pVag gets later */
 				if (no == 0) {
-					Pad_vib_fade_set(1, 0x82, 100, 0);
-					Pad_vib_fade_set(9, 0x55, 10, 1);
+					Pad_vib_fade_set(1, 0x82, 0x64, 0);
+					Pad_vib_fade_set(9, 0x55, 0x0a, 1);
 				}
-				if (no == 1) {
-					Pad_vib_fade_set(3, 0x32, 100, 0);
+				if (no == (ULONG)pVag) {
+					Pad_vib_fade_set(3, 0x32, 0x64, 0);
 					Pad_vib_fade_set(5, 0x55, 0, 3);
 				}
 			}
 			stsvec.vy += 100;
 			if (no == 0) {
-				pMat = &pParts[1].Workm;
 				stsvec.vx = 100;
-				Esp_call(0x1a000e00, G.Player.Cdir_y, pMat, &stsvec);
+				Esp_call(0x1a000e00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
 				stsvec.vx = 0;
-				Esp_call(0x1a000c00, G.Player.Cdir_y + 0x400, pMat, &stsvec);
-				Esp_call(0x1a000c00, G.Player.Cdir_y + 0xc00, pMat, &stsvec);
+				Esp_call(0x1a000c00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+				Esp_call(0x1a000c00, G.Player.Cdir_y + 0xc00, &pParts->Workm, &stsvec);
 			}
-			if (no != 1) goto se_esp_done;
-			stsvec.vx = 300;
-			Esp_call(0x1a001200, G.Player.Cdir_y, &pParts[1].Workm, &stsvec);
-			stsvec.vx = 0;
-			Esp_call(0x1a000e00, G.Player.Cdir_y + 0x400, &pParts[1].Workm, &stsvec);
-			Esp_call(0x1a000e00, G.Player.Cdir_y + 0xc00, &pParts[1].Workm, &stsvec);
+			if (no == 1) {
+				stsvec.vx = 300;
+				Esp_call(0x1a001200, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+				stsvec.vx = 0;
+				Esp_call(0x1a000e00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+				Esp_call(0x1a000e00, G.Player.Cdir_y + 0xc00, &pParts->Workm, &stsvec);
+			}
 		} else {
-			if ((stsvec.vy < 0x4b0) && (pEm->Id < 0x10)) {
+			if (stsvec.vy < 1200 && pEm->Id < 0x10) {
 				if (no == 0) {
-					Pad_vib_fade_set(1, 0x82, 100, 0);
-					Pad_vib_fade_set(9, 0x55, 10, 1);
+					Pad_vib_fade_set(1, 0x82, 0x64, 0);
+					Pad_vib_fade_set(9, 0x55, 0x0a, 1);
 				}
 				if (no == 1) {
-					Pad_vib_fade_set(3, 0x32, 100, 0);
-					Pad_vib_fade_set(5, 0x55, 10, 3);
+					Pad_vib_fade_set(3, 0x32, 0x64, 0);
+					Pad_vib_fade_set(5, 0x55, 0x0a, 3);
 				}
 			}
 			if (no == 0) {
-				pMat = &pParts[1].Workm;
 				stsvec.vx = 200;
-				Esp_call(0x1a000e00, G.Player.Cdir_y, pMat, &stsvec);
+				Esp_call(0x1a000e00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
 				stsvec.vx = 0;
-				Esp_call(0x1a000c00, G.Player.Cdir_y + 0x400, pMat, &stsvec);
-				Esp_call(0x1a000c00, G.Player.Cdir_y + 0xc00, pMat, &stsvec);
+				Esp_call(0x1a000c00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+				Esp_call(0x1a000c00, G.Player.Cdir_y + 0xc00, &pParts->Workm, &stsvec);
 			}
-			if (no != 1) goto se_esp_done;
-			stsvec.vx = 600;
-			Esp_call(0x1a001600, G.Player.Cdir_y, &pParts[1].Workm, &stsvec);
-			stsvec.vx = 0;
-			Esp_call(0x1a001100, G.Player.Cdir_y + 0x400, &pParts[1].Workm, &stsvec);
-			Esp_call(0x1a001100, G.Player.Cdir_y + 0xc00, &pParts[1].Workm, &stsvec);
+			if (no == 1) {
+				stsvec.vx = 600;
+				Esp_call(0x1a001600, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+				stsvec.vx = 0;
+				Esp_call(0x1a001100, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+				Esp_call(0x1a001100, G.Player.Cdir_y + 0xc00, &pParts->Workm, &stsvec);
+			}
 		}
 	}
-se_esp_done:
-	if (pEm->pOn_om == (OBJ_MODEL_WORK *)0x0) {
-		sub_no = no + (se_no & 0x7f);
+	floor_mask = kutu & 0x7f;
+	if (pEm->pOn_om) {
+		no = 6;
 	} else {
-		sub_no = 6;
+		no += floor_mask;
 	}
-	pEdt_ent = pEdt_sel + sub_no;
-	if ((*(int *)pEdt_ent != -1) && (vab_id_w != -1)) {
-		Sv_pri = (pEdt_ent->tone_pri & 0xf) - 1;
-		pri_ok = Snd_se_pri_ck((UCHAR)ch, Sv_pri);
-		if (pri_ok != 0) {
-			ch = 0x17;
-		}
-		vab_pno = pEdt_ent->pan_prog & 0x7f;
-		pri_ctl = pEdt_ent->tone_pri >> 4;
-		ofs_a = vab_pno * 0x200 + (UINT)pri_ctl * 0x20 + 0x820;
-		/* DS addresses the 0x20-byte request record through one pointer (sel_no + ch * 0x20) */
-		pVag = (UCHAR *)pVh_cur + ofs_a;
-		if (Reverb_flg == 0) {
-			rv_byte = pVag[1] & 0xfb;
-		} else {
-			rv_byte = pVag[1] | Reverb_flg;
-		}
-		pVag[1] = rv_byte;
-		ofs_v = ch * 2;
-		pRec = sel_no + ch * 0x20;
-		(&Se_pri[0].Pri)[ofs_v] = Sv_pri & 7;
-		(&Se_pri[0].Vch)[ofs_v] = (UCHAR)ch;
-		pRec[1] = (UCHAR)sub_no;
-		pRec[0] = 1;
-		*(USHORT *)(pRec + 4) = (USHORT)vab_id_w;
-		*(USHORT *)(pRec + 6) = (USHORT)vab_pno;
-		*(USHORT *)(pRec + 8) = (USHORT)pri_ctl;
-		/* sub-variant: SE table entry + (Rnd() % 2) (DS signed remainder sequence) */
-		*(USHORT *)(pRec + 0xa) = (USHORT)(pVag[6] + Rnd_s32() % 2);
-		*(USHORT *)(pRec + 0xc) = (USHORT)pVag[5];
-		*(USHORT *)(pRec + 0xe) = (USHORT)pVag[2];
-		*(USHORT *)(pRec + 0x10) = (USHORT)pVag[2];
-		*(long *)(pRec + 0x14) = pEm->Pos_x;
-		*(long *)(pRec + 0x18) = pEm->Pos_y;
-		*(long *)(pRec + 0x1c) = pEm->Pos_z;
-		*(USHORT *)(pRec + 0x12) = 1;
-	}
-	return;
+	pSseff += no;
+	if (*(LONG *)pSseff == -1 || Vid == -1) return;
+	Pri = pSseff->tone_pri & 0xf;
+	Pri--;
+	if (Snd_se_pri_ck(Sch, Pri & 0xff)) Sch = 0x17;
+	Pno = pSseff->pan_prog & 0x7f;
+	Tno = pSseff->tone_pri >> 4;
+	/* retail: GNU statement expression keeps Pno << 9 ahead of Tno << 5 */
+	pVag = (VagAtr *)(pVh + ((Pno << 9) + ({ (Tno << 5) + 0x820; })));
+	if (Reverb_flg) pVag->mode |= Reverb_flg;
+	else pVag->mode &= ~4;
+	Se_pri[Sch].Pri = Pri & 7;
+	Se_pri[Sch].Vch = Sch;
+	pReq = (SND_SEL_REC *)sel_no + Sch;
+	pReq->se_no = no;
+	pReq->active = 1;
+	pReq->vab_type = Vid;
+	pReq->Pno = Pno;
+	pReq->Tno = Tno;
+	pReq->note = pVag->min + Rnd_s32() % 2;
+	pReq->Unk_0c = pVag->shift;
+	pReq->pan_left = pVag->vol;
+	pReq->pan_right = pVag->vol;
+	pReq->Pos_x = pEm->Pos_x;
+	pReq->Pos_y = pEm->Pos_y;
+	pReq->Pos_z = pEm->Pos_z;
+	pReq->flg_3D = 1;
 }
 
 
 
 /* DS 0x8005c5e4 (Snd_se_call) */
+/* Ported from retail snd.c. Retail walks the request table with a decrementing record pointer (pR--, cnt--)
+ * and addresses Pan_vol, Volume_Se and Se_pri directly (no pPan base local, no vol_scale/vol_l16 temporaries,
+ * no volatile Rsv pad); the frame is 0x98 because of the unused SpuVoiceAttr Attr (0x40 bytes) plus two shorts.
+ * Needs SND_SEL_REC.active and .se_no to be UCHAR (retail Be_flg / SENo are bytes, lbu/sb). */
 void Snd_se_call(void)
 {
-	/* retail frame is 152 (56 bytes more than ours); its sp+0x20..0x5f area is never referenced, so this array is never written or read */
-	volatile int Rsv[14];
-	char cnt_c;
-	int vol_l_s;
-	int vol_r_s;
-	long key_st;
-	int vol_scale;
-	SND_SEL_REC *pRec;
-	char *pFlag;
-	UINT ch_idx;
-	USHORT vol_l16;
-	USHORT vol_r16[11];
-	SndVolume *pPan = &Pan_vol;
+	register ULONG cnt;
+	register SND_SEL_REC *pR;
+	register LONG Status;
+	SpuVoiceAttr Attr;	/* unused, reserves retail's 0x40 bytes of frame */
+	short Vol_l;
+	short Vol_r;
 
-	/* sel_no: 24 SND_SEL_REC records; record ch_idx is at sel_no + ch_idx * 0x20 */
-	ch_idx = 0x18;
+	cnt = 24;
+	pR = (SND_SEL_REC *)sel_no + cnt;
 	do {
-		ch_idx--;
-		pRec = (SND_SEL_REC *)sel_no + ch_idx;
-		pFlag = (char *)pRec;
-		if (*pFlag != 0) {
-			if (pRec->flg_3D != 0) {
-				Snd_se_3D((VECTOR *)&pRec->Pos_x, pRec->flg_3D);
-				if (*(int *)&pRec->vab_type == 1) {
-					pPan->left += 10;
-					if (0x7f < pPan->left) {
-						pPan->left = 0x7f;
-					}
-					pPan->right += 10;
-					if (0x7f < pPan->right) {
-						pPan->right = 0x7f;
-					}
+		pR--;
+		cnt--;
+		if (pR->active) {
+			if (pR->flg_3D) {
+				Snd_se_3D((VECTOR *)&pR->Pos_x, pR->flg_3D);
+				if (*(LONG *)&pR->vab_type == 1) {
+					Pan_vol.left += 10;
+					if (Pan_vol.left > 0x7f) Pan_vol.left = 0x7f;
+					Pan_vol.right += 10;
+					if (Pan_vol.right > 0x7f) Pan_vol.right = 0x7f;
 				}
 			} else {
-				pPan->left = pRec->pan_left;
-				pPan->right = pRec->pan_right;
+				Pan_vol.left = pR->pan_left;
+				Pan_vol.right = pR->pan_right;
 			}
-			vol_scale = (int)Volume_Se;
-			if (vol_scale != 0) {
-				pPan->left = (USHORT)((pPan->left * vol_scale) / 100);
-				pPan->right = (USHORT)((pPan->right * vol_scale) / 100);
-				if (Se_pri[ch_idx].Vch < 0x10) {
-					SsUtKeyOn(*(USHORT *)&pRec->vab_type, pRec->Pno, pRec->Tno, pRec->note, pRec->Unk_0c, pPan->left, pPan->right);
-					*pFlag = 0;
-				} else if ((pRec->vab_type == 2) && (pRec->se_no == 0)) {
-					SsUtGetVVol((USHORT)Se_pri[ch_idx].Vch, &vol_l16, vol_r16);
-					vol_l_s = ((short)vol_l16 * 0x5a) / 100;
-					vol_l16 = (USHORT)vol_l_s;
-					vol_r_s = ((short)vol_r16[0] * 0x5a) / 100;
-					vol_r16[0] = (USHORT)vol_r_s;
-					SsUtSetVVol((USHORT)Se_pri[ch_idx].Vch, (short)((UINT)(vol_l_s * 0x10000) >> 0x10), (short)((UINT)(vol_r_s * 0x10000) >> 0x10));
-					cnt_c = *pFlag;
-					*pFlag = cnt_c + 1;
-					if ((char)(cnt_c + 1) == 16) {
-						*pFlag = 0;
-					}
-					Se_pri[ch_idx].Pri = 0;
+			if (Volume_Se) {
+				Pan_vol.left = Pan_vol.left * Volume_Se / 100;
+				Pan_vol.right = Pan_vol.right * Volume_Se / 100;
+				if (Se_pri[cnt].Vch < 0x10) {
+					SsUtKeyOn(pR->vab_type, pR->Pno, pR->Tno, pR->note, pR->Unk_0c, Pan_vol.left, Pan_vol.right);
+					pR->active = 0;
+				} else if (pR->vab_type == 2 && pR->se_no == 0) {
+					SsUtGetDetVVol(Se_pri[cnt].Vch, &Vol_l, &Vol_r);
+					Vol_l = Vol_l * 90 / 100;
+					Vol_r = Vol_r * 90 / 100;
+					SsUtSetDetVVol(Se_pri[cnt].Vch, Vol_l, Vol_r);
+					if (++pR->active == 16) pR->active = 0;
+					Se_pri[cnt].Pri = 0;
 				} else {
-					SsUtKeyOnV((USHORT)Se_pri[ch_idx].Vch, *(USHORT *)&pRec->vab_type, pRec->Pno, pRec->Tno, pRec->note, pRec->Unk_0c, pPan->left, pPan->right);
-					*pFlag = 0;
+					SsUtKeyOnV(Se_pri[cnt].Vch, pR->vab_type, pR->Pno, pR->Tno, pR->note, pR->Unk_0c, Pan_vol.left, Pan_vol.right);
+					pR->active = 0;
 				}
-			} else {
-				*pFlag = 0;
-			}
+			} else pR->active = 0;
 		}
-		if (((ch_idx < 0x16) || (key_st = SpuGetKeyStatus(1 << ch_idx), key_st == 3)) || (key_st == 0)) {
-			Se_pri[ch_idx].Pri = 0;
+		if (cnt < 0x16) Se_pri[cnt].Pri = 0;
+		else {
+			Status = SpuGetKeyStatus(1 << cnt);
+			if (Status == 3 || Status == 0)
+				Se_pri[cnt].Pri = 0;
 		}
-		if (ch_idx == 0) {
-			Snd_bgm_fade();
-			return;
-		}
-	} while (1);
+	} while (cnt);
+	Snd_bgm_fade();
 }
 
 /* DS 0x8005c92c (Snd_se_pri_ck) */
+/* STRICT */
 UCHAR Snd_se_pri_ck(UCHAR Sv_ch, UCHAR Sv_pri)
 {
 	BOOL preempt;
@@ -1871,112 +1769,87 @@ UCHAR Snd_se_pri_ck(UCHAR Sv_ch, UCHAR Sv_pri)
 }
 
 /* DS 0x8005c970 (Snd_se_3D) */
+/* Ported from retail snd.c. Retail has no helper temporaries: abs() builtin into Pos, the distance is one
+ * expression (SquareRoot0 twice for the horizontal part, once outside) divided by 250 straight into the
+ * distance index, direction values live in registers vol0/vol1, the pan table is indexed with the distance
+ * index each time and Pan_vol is addressed as a global (no pPan base register, no empty asm). Retail uses
+ * G.Cut_no (ours G.SaveData.Cut_no). */
 void Snd_se_3D(VECTOR *pVec, int flg_3D)
 {
-	UINT side_a;
-	UINT side_b;
-	UINT vmax;
-	UCHAR vol_idx;
-	USHORT sedir_f;
-	int d_p;
-	int d_r;
-	short ang_pv;
-	short ang_rv;
-	long dist_sq;
-	long dist_tmp;
-	int idx;
-	ULONG occl;
-	USHORT sedir_u;
-	VECTOR ray[2];
-	RCUT *pCut;
+	register LONG ck_flg0;
+	register LONG ck_flg1;
+	register LONG vol0;
+	register LONG vol1;
+	register RCUT *pView;
+	VECTOR Pos;
 
-	pCut = &(G.pRoom)->pRcut[G.SaveData.Cut_no];
-	ray[0].vx = pCut[0].View_p[0] - pVec->vx;
-	if (ray[0].vx < 0) {
-		ray[0].vx = -ray[0].vx;
-	}
-	ray[0].vy = pCut[0].View_p[1] - pVec->vy;
-	if (ray[0].vy < 0) {
-		ray[0].vy = -ray[0].vy;
-	}
-	ray[0].vz = pCut[0].View_p[2] - pVec->vz;
-	if (ray[0].vz < 0) {
-		ray[0].vz = -ray[0].vz;
-	}
-	dist_sq = SquareRoot0(ray[0].vx * ray[0].vx + ray[0].vz * ray[0].vz);
-	dist_tmp = SquareRoot0(ray[0].vx * ray[0].vx + ray[0].vz * ray[0].vz);
-	dist_sq = SquareRoot0(ray[0].vy * ray[0].vy + dist_sq * dist_tmp);
-	Snd_se_dist_idx = dist_sq / 0xfa;
-	if (0x7f < Snd_se_dist_idx) {
-		Snd_se_dist_idx = 0x7f;
-	}
-	ang_pv = Snd_se_dir_ck(pCut[0].View_p[0], pCut[0].View_p[2], pVec->vx, pVec->vz);
-	ang_rv = Snd_se_dir_ck(pCut[0].View_p[0], pCut[0].View_p[2], pCut[0].View_r[0], pCut[0].View_r[2]);
-	d_p = ang_pv - Snd_se_dir_ck(0, 0, pCut[0].View_p[0], pCut[0].View_p[2]);
-	d_r = ang_rv - Snd_se_dir_ck(0, 0, pCut[0].View_p[0], pCut[0].View_p[2]);
-	if (d_p < d_r) {
-		d_p += 0x1000;
-		Sedir = d_p - d_r;
+	pView = &(G.pRoom)->pRcut[G.SaveData.Cut_no];
+	Pos.vx = abs(pView->View_p[0] - pVec->vx);
+	Pos.vy = abs(pView->View_p[1] - pVec->vy);
+	Pos.vz = abs(pView->View_p[2] - pVec->vz);
+
+	Sesz = SquareRoot0(Pos.vy * Pos.vy + SquareRoot0(Pos.vx * Pos.vx + Pos.vz * Pos.vz) * SquareRoot0(Pos.vx * Pos.vx + Pos.vz * Pos.vz)) / 250;
+	if (Sesz > 0x7f)
+		Sesz = 0x7f;
+
+	vol0 = Snd_se_dir_ck(pView->View_p[0], pView->View_p[2], pVec->vx, pVec->vz);
+	vol1 = Snd_se_dir_ck(pView->View_p[0], pView->View_p[2], pView->View_r[0], pView->View_r[2]);
+	vol0 -= Snd_se_dir_ck(0, 0, pView->View_p[0], pView->View_p[2]);
+	vol1 -= Snd_se_dir_ck(0, 0, pView->View_p[0], pView->View_p[2]);
+	if (vol0 < vol1) {
+		Sedir = vol0 - (vol1 - 0x1000);
 	} else {
-		Sedir = d_p - d_r;
+		Sedir = vol0 - vol1;
 	}
-	if (((Sedir == 0) || (Sedir == 0x1000)) || (Sedir == 0x800)) {
-		Pan_vol.left = 0x7f;
-		Pan_vol.right = 0x7f;
+
+	if (Sedir == 0 || Sedir == 0x1000 || Sedir == 0x800) {
+		Pan_vol.left = Pan_vol.right = 0x7f;
 	} else {
-		if ((Sedir & 0x800) != 0) {
-			side_a = 1;
-			side_b = 0;
+		if (Sedir & 0x800) {
+			ck_flg0 = 1;
+			ck_flg1 = 0;
 		} else {
-			side_a = 0;
-			side_b = 1;
+			ck_flg0 = 0;
+			ck_flg1 = 1;
 		}
-		vmax = 0x7f;	/* DS multiplies the side flags by registers (the 0/1 flags and the full volume), not by shifted constants */
-		sedir_u = Sedir & 0x7ff;
-		sedir_f = Sedir & 0x400;
-		Sedir = sedir_u;
-		if (sedir_f != 0) {
-			Sedir = 0x800 - sedir_u;
-		}
-		idx = (int)(short)Sedir;
-		if (idx < 0) {
-			idx += 7;
-		}
-		Sedir = (USHORT)(idx >> 3);
-		Pan_vol.right = side_a * LRVT[idx >> 3] + side_b * vmax;
-		Pan_vol.left = side_a * vmax + side_b * LRVT[idx >> 3];
+		Sedir &= 0x7ff;
+		if (Sedir & 0x400)
+			Sedir = 0x800 - Sedir;
+		Sedir /= 8;
+		vol0 = 0x7f;
+		vol1 = LRVT[Sedir];
+		Pan_vol.right = ck_flg0 * vol1 + ck_flg1 * vol0;
+		Pan_vol.left = ck_flg0 * vol0 + ck_flg1 * vol1;
 	}
-	Sedir2[0] = Sedir;
-	vol_idx = PANVT[Snd_se_dist_idx];
-	if (vol_idx < Pan_vol.left) {
-		Pan_vol.left -= vol_idx;
+	Sedir2 = Sedir;
+
+	if (Pan_vol.left > PANVT[Sesz])
+		Pan_vol.left -= PANVT[Sesz];
+	if (Pan_vol.right > PANVT[Sesz])
+		Pan_vol.right -= PANVT[Sesz];
+
+	Pos.vx = pVec->vx;
+	Pos.vy = pVec->vy - 1500;
+	Pos.vz = pVec->vz;
+
+	if (flg_3D != 2 && Sca_ck_line((VECTOR *)pView->View_p, &Pos, 0x8400, 1)) {
+		Pan_vol.left = Pan_vol.left * 65 / 100;
+		Pan_vol.right = Pan_vol.right * 65 / 100;
 	}
-	vol_idx = PANVT[Snd_se_dist_idx];
-	if (vol_idx < Pan_vol.right) {
-		Pan_vol.right -= vol_idx;
-	}
-	ray[0].vx = pVec->vx;
-	ray[0].vy = pVec->vy + -0x5dc;
-	ray[0].vz = pVec->vz;
-	if ((flg_3D != 2) && (occl = Sca_ck_line((VECTOR *)pCut[0].View_p, ray, 0x8400, 1), occl != 0)) {
-		Pan_vol.left = (USHORT)(((int)Pan_vol.left * 0x41) / 100);
-		Pan_vol.right = (USHORT)(((int)Pan_vol.right * 0x41) / 100);
-	}
-	if (0x7f < Pan_vol.left) {
+	if (Pan_vol.left > 0x7f)
 		Pan_vol.left = 0x7f;
-	}
-	if (0x7f < Pan_vol.right) {
+	if (Pan_vol.right > 0x7f)
 		Pan_vol.right = 0x7f;
-	}
-	return;
 }
 
 /* DS 0x8005cda4 (Snd_se_dir_ck) */
+/* STRICT */
 short Snd_se_dir_ck(long B_x, long B_z, long T_x, long T_z)
 {
 	short base_ang;
 	USHORT ang;
 	int slope;
+	int cang;
 	int dx;
 	int dz;
 
@@ -1985,12 +1858,12 @@ short Snd_se_dir_ck(long B_x, long B_z, long T_x, long T_z)
 	if (dx != 0) {
 		slope = dz * 0x1000;
 		DIV_S(slope, slope, dx);	/* DS: div with zero and overflow break checks */
-		slope = catan(slope);
+		do { cang = catan(slope); } while (0); 
 		base_ang = 0x1000;
 		if (dx < 0) {
 			base_ang = 0x800;
 		}
-		ang = (base_ang - (short)slope) & 0xfff;
+		ang = (base_ang - (short)cang) & 0xfff;
 	} else {
 		ang = 0x400;
 		if (0 < dz) {
@@ -2001,15 +1874,14 @@ short Snd_se_dir_ck(long B_x, long B_z, long T_x, long T_z)
 }
 
 /* DS 0x8005ce30 (Snd_bgm_pause) */
+/* STRICT */
 void Snd_bgm_pause(int Resume)
 {
 	int i;
 	int pause_flg;
-	int play_flg;
 	USHORT Vol;
 
 	pause_flg = 5;
-	play_flg = 1;
 	i = 3;
 	do {
 		i--;
@@ -2018,7 +1890,7 @@ void Snd_bgm_pause(int Resume)
 				Vol = (USHORT)(((int)Seq_ctr[i].Vol.left * (int)Volume_Bgm) / 100);
 				SsSeqSetVol((short)(signed char)Seq_ctr[i].Seq_no, Vol, Vol);
 				SsSeqReplay((short)(signed char)Seq_ctr[i].Seq_no);
-				Seq_ctr[i].Flg = play_flg;
+				Seq_ctr[i].Flg = 1;
 			}
 		}
 		else if ((Seq_ctr[i].Flg == 1) && (SsIsEos((short)(signed char)Seq_ctr[i].Seq_no, 0) != 0)) {
@@ -2031,6 +1903,7 @@ void Snd_bgm_pause(int Resume)
 }
 
 /* DS 0x8005cf70 (Snd_cd_watchdog) */
+/* STRICT */
 void Snd_cd_watchdog(void)
 {
 	Cd_watchdog_cnt++;
@@ -2094,11 +1967,8 @@ USHORT Sub_bgm[64] = {
 /* DS 0x800c4410 (Reverb_flg) */
 UCHAR Reverb_flg;
 
-/* DS 0x800d783c (UnkSndSysInitSubFlg) */
-SHORT UnkSndSysInitSubFlg;
-
-/* DS 0x800dbb8c (UnkSndSysFlg0) */
-ULONG UnkSndSysFlg0;
+/* DS 0x800d783c (Snd_sys_once) */
+SHORT Snd_sys_once;
 
 /* DS 0x800df340 (Fade_mode) */
 UCHAR Fade_mode;
@@ -2113,7 +1983,26 @@ ULONG RoomVbSize;
 SHORT Sedir;
 
 /* DS 0x800cbc30 (Sedir2) */
-SHORT Sedir2[4];
+SHORT Sedir2;
+
+/* DS 0x800d52f8 (BgmSadr): a Beta object retail keeps although no retail code touches it. It is a 4-byte common (PSYLINK key 167)
+   that falls between _svm_vab_tn (153) and Cd (169); Cd is then 8-aligned at 0x800d5300. */
+UCHAR *BgmSadr;
+
+/* DS 0x800d4c9a (Bgm_sw): not referenced by any DS code, and the address is the layout slot, not a code reference. A Beta object
+   (main-sym: UCHAR, EXT) that DS keeps; the Beta guards its sound calls with this switch, DS guards the same places with
+   G.System_flg & SYS_DEMO_MODE. It is a 1-byte common (PSYLINK key 101) that follows Om_fall_dir (key 99, OM.C) in the 8-byte
+   slot between _svm_sreg_dirty (95) and Se_pri (104); Se_pri is then 8-aligned at DS 0x800d4ca0. */
+UCHAR Bgm_sw;
+
+/* DS 0x800d4e08 (Seqvol): not referenced by any DS code; a Beta object (main-sym: ARY STRUCT of SndVolume x3, EXT)
+   that DS keeps. It is a 12-byte common (PSYLINK key 128) that sorts between bk_cut (key 126, STATUS.C) and
+   pEspmv (key 129, ESP.C): bk_cut's 1 byte rounds the running pointer up to this object's 8-byte alignment,
+   landing it at 0x800d4e08; its 12 bytes then round up again to pEspmv's 8-byte alignment, landing pEspmv at
+   0x800d4e18. Confirmed against the retail layout: src-retail/config/symbol_addrs.main.txt has bk_cut=0x800C7400,
+   Seqvol=0x800C7408, pEspmv=0x800C7418 (the same +8/+0x10 spacing); rom/psx-b-usa/main-sym.txt's debug symbol
+   table gives Seqvol's actual retail type as "ARY STRUCT size 12 dims 1 3", i.e. SndVolume[3]. */
+SndVolume Seqvol[3];
 
 /* DS 0x800d4c78 (Cd_vol) */
 SndVolume Cd_vol;
@@ -2136,14 +2025,13 @@ SndVolume RevD_vol;
 /* DS 0x800dcb9c (Main_vol) */
 SndVolume Main_vol;
 
-/* DS 0x800e2a84 (UnknownSndSysFlg) */
-ULONG UnknownSndSysFlg;
+/* DS 0x800e2a84 (Snd_cd_on) */
+ULONG Snd_cd_on;
 
 /* DS 0x800e8770 (Seq_table) */
 CHAR Seq_table[528];	/* SS_SEQ_TABSIZ (176) * 3 sequences * 1 track, the size SsSetTableSize(Seq_table, 3, 1) needs; ends at pAtv (0x800e8980) */
 
-/* DS 0x801f8e10 (Enemy_edt) */
-UCHAR Enemy_edt[0xEA8];
+/* DS 0x801f8e10 (Enemy_edt, 0xEA8 bytes) is fixed RAM, not a .bss object: SND.C addresses it through the literal 0x801f8e10 (Snd_sys_enem_set, DS 0x8005a120). */
 
 /* DS 0x800d4c48 (Vab_id) */
 CHAR Vab_id[7];
@@ -2157,9 +2045,6 @@ ULONG* pVh_tbl[8];
 
 /* DS 0x800d75c0 (Seq_ctr) */
 SEQCTR Seq_ctr[3];
-
-/* DS 0x800dbb88 (UnkSndFlg0) */
-ULONG UnkSndFlg0;
 
 /* DS 0x800dfd64 (pBgm) */
 BGMCTR* pBgm;

@@ -1,3 +1,13 @@
+/*
+ * EM27.C - Enemy 27 overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM27.C
+ *
+ * DS lines: "DS EM2700.BIN +OFFSET VA00, EM2701.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2700.BIN loaded at 0x8010D000 and EM2701.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em27.c - reconstruction of D:\Bio2\prog\EM27.C (enemy 27).
  * Linked into two overlays from the same source: 0x0C (at 0x801000e0) and
  * 0x2A (at 0x8010d0e0); only the enemy-number-specific entry names differ
@@ -81,6 +91,7 @@ static void (*Pldamage_Em27_tbl[1])() = {
 };
 static void (*Pldie_Em27_tbl[])() = { };
 
+/* DS EM2700.BIN +0xe0 0x8010d0e0 (Em227), EM2701.BIN 0x801000e0 (Em127) */
 void EM_MAIN(ENEMY_WORK *pEm)
 {
 	SVECTOR Sv;
@@ -111,6 +122,7 @@ void EM_MAIN(ENEMY_WORK *pEm)
 	}
 
 }
+/* DS EM2700.BIN +0x1cc 0x8010d1cc, EM2701.BIN 0x801001cc (Em27_Init) */
 static void Em27_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register PARTS_W *pP_ptr; SVECTOR Sv, Sv1; register unsigned long i; MATRIX M;
 
@@ -229,24 +241,33 @@ static void Em27_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	G.pPldie_Em[pEm->Id - 0x10] = PLDIE_EM;
 
 }
+/* DS EM2700.BIN +0x5c0 0x8010d5c0, EM2701.BIN 0x801005c0 (Em27_Move) */
+/* STRICT */
 static void Em27_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em27_Move_type00(pEm, Kan, Seq); }
+/* DS EM2700.BIN +0x5e0 0x8010d5e0, EM2701.BIN 0x801005e0 (Em27_Move_type00) */
+/* STRICT */
 static void Em27_Move_type00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Em27_mv_br_type00[pEm->Routine_1](pEm);
 
 	Em27_mv_type00[pEm->Routine_1](pEm, Kan, Seq); }
+/* DS EM2700.BIN +0x664 0x8010d664, EM2701.BIN 0x80100664 (Em27_mv00_br) */
+/* STRICT */
 static void Em27_mv00_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0x66c 0x8010d66c, EM2701.BIN 0x8010066c (Em27_mv00) */
+/* STRICT */
 static void Em27_mv00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2700.BIN +0x674 0x8010d674, EM2701.BIN 0x80100674 (Em27_mv01_br) */
 static void Em27_mv01_br(ENEMY_WORK *pEm)
 {	register unsigned long LL; short Ck;	/* Ck: inferred name, no retail SYM record (single-use result is combined away) */
 
@@ -258,6 +279,7 @@ static void Em27_mv01_br(ENEMY_WORK *pEm)
 		*(unsigned long *)&pEm->Routine_0 = 0x201;
 
 }
+/* DS EM2700.BIN +0x6d4 0x8010d6d4, EM2701.BIN 0x801006d4 (Em27_mv01) */
 static void Em27_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	register short Add; SVECTOR Sv, Sv1; MATRIX M;
 
@@ -300,7 +322,7 @@ static void Em27_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			pEm->Timer3 = (signed char)pEm->Timer2 >> 1;
 		}
 
-		if ((signed char)pEm->Timer2 > (signed char)pEm->Timer3) {
+		if ((signed char)pEm->Timer2 > pEm->Timer3) {
 			pEm->Spd_x += (signed char)pEm->Timer2 * 3;
 		}else
 			pEm->Spd_x -= 20;
@@ -362,10 +384,13 @@ static void Em27_mv01(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2700.BIN +0xb0c 0x8010db0c, EM2701.BIN 0x80100b0c (Em27_mv02_br) */
+/* STRICT */
 static void Em27_mv02_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0xb14 0x8010db14, EM2701.BIN 0x80100b14 (Em27_mv02) */
 static void Em27_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -405,10 +430,13 @@ static void Em27_mv02(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2700.BIN +0xcb0 0x8010dcb0, EM2701.BIN 0x80100cb0 (Em27_mv03_br) */
+/* STRICT */
 static void Em27_mv03_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0xcb8 0x8010dcb8, EM2701.BIN 0x80100cb8 (Em27_mv03) */
 static void Em27_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Sv0, Sv, Sv1;
@@ -587,7 +615,7 @@ static void Em27_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			pEm->Timer2 = 10;
 			pEm->Timer3 = 5;
 		}
-		if ((signed char)pEm->Timer2 > (signed char)pEm->Timer3) {
+		if ((signed char)pEm->Timer2 > pEm->Timer3) {
 			pEm->Spd_x += (signed char)pEm->Timer2 << 2;
 		}else
 			pEm->Spd_x -= 40;
@@ -608,10 +636,13 @@ static void Em27_mv03(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2700.BIN +0x1360 0x8010e360, EM2701.BIN 0x80101360 (Em27_mv04_br) */
+/* STRICT */
 static void Em27_mv04_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0x1368 0x8010e368, EM2701.BIN 0x80101368 (Em27_mv04) */
 static void Em27_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	SVECTOR Sv0;
@@ -676,10 +707,10 @@ static void Em27_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 		pEm->Pos_y -= 3;
 		EF->Dir_h += pEm->Timer1;
-		pEm->Timer1 += (signed char)pEm->Timer3;
+		pEm->Timer1 += pEm->Timer3;
 		if (!pEm->Timer2--) {
 			pEm->Timer2 = 15;
-			pEm->Timer3 = -S8(pEm->Timer3);
+			S8(pEm->Timer3) *= -1;
 		}
 
 		EF->Hajiki -= Em27_gacha_ch() * 16; if (EF->Hajiki < 0) { pEm->Routine_2 = 9; pEm->Cdir_y += 0x800; }
@@ -708,7 +739,7 @@ static void Em27_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 			G.Player.pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
 			pEm->Timer3 = 0x84;	/* retail: go to case 6 after 4 more frames (Beta: at once) */
 		}
-		if ((signed char)pEm->Timer3 & 0x80) {
+		if (pEm->Timer3 & 0x80) {
 			if (!(--pEm->Timer3 & 0x7f))
 				pEm->Routine_2 = 6;	}
 
@@ -971,6 +1002,7 @@ static void Em27_mv04(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2700.BIN +0x21d0 0x8010f1d0, EM2701.BIN 0x801021d0 (Em27_gacha_ch) */
 static unsigned long Em27_gacha_ch(void)
 {
 	register unsigned long R;
@@ -982,10 +1014,13 @@ static unsigned long Em27_gacha_ch(void)
 		R += 3;
 
 	return R; }
+/* DS EM2700.BIN +0x21fc 0x8010f1fc, EM2701.BIN 0x801021fc (Em27_mv05_br) */
+/* STRICT */
 static void Em27_mv05_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0x2204 0x8010f204, EM2701.BIN 0x80102204 (Em27_mv05) */
 static void Em27_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	long Ck;	/* inferred name: no retail SYM record (single-use results are combined away) */
 
@@ -1068,10 +1103,13 @@ static void Em27_mv05(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2700.BIN +0x2528 0x8010f528, EM2701.BIN 0x80102528 (Em27_mv06_br) */
+/* STRICT */
 static void Em27_mv06_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0x2530 0x8010f530, EM2701.BIN 0x80102530 (Em27_mv06) */
 static void Em27_mv06(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -1212,10 +1250,13 @@ static void Em27_mv06(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 		}
 	}
 }
+/* DS EM2700.BIN +0x2a70 0x8010fa70, EM2701.BIN 0x80102a70 (Em27_mv07_br) */
+/* STRICT */
 static void Em27_mv07_br(ENEMY_WORK *pEm)
 {
 
 }
+/* DS EM2700.BIN +0x2a78 0x8010fa78, EM2701.BIN 0x80102a78 (Em27_mv07) */
 static void Em27_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -1284,6 +1325,7 @@ static void Em27_mv07(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 	}
 }
+/* DS EM2700.BIN +0x2d38 0x8010fd38, EM2701.BIN 0x80102d38 (Em27_pl_on) */
 static void Em27_pl_on(ENEMY_WORK *pEm, unsigned long L, short Dir)
 {	SVECTOR Sv0; MATRIX M;
 
@@ -1298,16 +1340,22 @@ static void Em27_pl_on(ENEMY_WORK *pEm, unsigned long L, short Dir)
 	pEm->Pos_x = Sv0.vx + G.Player.Pos_x;
 	pEm->Pos_z = Sv0.vz + G.Player.Pos_z;
 }
+/* DS EM2700.BIN +0x2dd8 0x8010fdd8, EM2701.BIN 0x80102dd8 (Em27_Damage) */
+/* STRICT */
 static void Em27_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2700.BIN +0x2de0 0x8010fde0, EM2701.BIN 0x80102de0 (Em27_Die) */
+/* STRICT */
 static void Em27_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {	extern void (*Em27_die[])();	/* [INFERRED] block-scope declaration of the table used here: opens retail's record-less block */
 
 	Em27_die[pEm->Routine_1 - 1](pEm, Kan, Seq);
 
 }
+/* DS EM2700.BIN +0x2e1c 0x8010fe1c, EM2701.BIN 0x80102e1c (Em27_die00) */
+/* STRICT */
 static void Em27_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -1431,10 +1479,14 @@ static void Em27_die00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2700.BIN +0x3244 0x80110244, EM2701.BIN 0x80103244 (Em27_Scenario) */
+/* STRICT */
 static void Em27_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
+/* DS EM2700.BIN +0x324c 0x8011024c, EM2701.BIN 0x8010324c (Em27_Dead) */
+/* STRICT */
 static void Em27_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -1507,10 +1559,14 @@ static void Em27_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2700.BIN +0x346c 0x8011046c (Pldamege_Em227), EM2701.BIN 0x8010346c (Pldamege_Em127) */
+/* STRICT */
 void PLDAMEGE_EM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 	Pldamage_Em27_tbl[pEm->Routine_1](pEm, Kan, Seq); }
+/* DS EM2700.BIN +0x34a8 0x801104a8, EM2701.BIN 0x801034a8 (Em27_pldm00) */
+/* STRICT */
 static void Em27_pldm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 	register PARTS_W *pP_ptr;
@@ -1593,6 +1649,8 @@ static void Em27_pldm00(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 	}
 
 }
+/* DS EM2700.BIN +0x3754 0x80110754 (Pldie_Em227), EM2701.BIN 0x80103754 (Pldie_Em127) */
+/* STRICT */
 void PLDIE_EM(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 

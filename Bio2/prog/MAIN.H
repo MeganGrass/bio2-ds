@@ -1,10 +1,11 @@
-#ifndef MAIN_H
-#define MAIN_H
 /*
  * MAIN.H - Main game loop and system module
- * Resident Evil 2 Dual Shock Ver. (SLUS-00748) decompilation
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\MAIN.H
  */
 
+#ifndef MAIN_H
+#define MAIN_H
 
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -29,7 +30,7 @@
 #define trap(code)	__asm__ volatile ("break %0" : : "i"(code))
 #endif /* _MSC_VER */
 
-/* cut / collision region record (Ccut_search, Hit_ck_point4, Dievcut, Ex_battle_vcut) */
+/* cut / collision region record (Ccut_search, Hit_ck_point4, Dievcut, Ex_battle_cam1) */
 struct tagVCUT {
 	UCHAR Be_flg;
 	UCHAR nFloor;
@@ -176,7 +177,7 @@ struct tagSUBPLAY_WORK {
 	SHORT Base_pos_y;
 	SHORT Base_pos_z;
 	CHAR Timer2;
-	CHAR Timer3;
+	signed char Timer3;
 	ULONG* pKage_work;
 	SHORT Neck_point_x;
 	SHORT Neck_point_y;
@@ -287,6 +288,7 @@ struct tagSCE_AOT2 {
 	UCHAR nFloor;
 	UCHAR Super;
 	SHORT Xz[4][2];
+	USHORT Data[0];	/* +0x14: AOT data, zero length as in retail */
 };
 
 struct tagSEARCH_AOT {
@@ -637,9 +639,6 @@ struct tagCAPTION {
 /* Globals used by MAIN.C (defined in their owning modules)            */
 /* ------------------------------------------------------------------ */
 
-/* DS 0x800109e8: constant clear rect used by main() on restart */
-extern const RECT ClearImageRect;
-
 /* DS 0x8009dc10: 2 x RECT. Rect[0].x (low 32 bits) holds the scroll offset,
  * Rect[0].w/h and Rect[1].x/y form the RECT passed to LoadImage in Swap_Cbuff. */
 extern RECT Rect[2];
@@ -647,30 +646,12 @@ extern RECT Rect[2];
 /* background-scroll RECT (Bg_draw) */
 extern RECT Rect_bg;
 
-/* DS 0x8011a000: TIM buffer for TEX.TIM (Init_main) */
-extern ULONG *Tex_tim_buf;
-
-/* DS 0x80190000: BS (background stream) load buffer */
-extern ULONG *Bs_buf;
-
-/* DS 0x80198000: decoded background image / scroll strip buffer */
-extern ULONG *Bg_img_buf;
-
-/* DS 0x80199e00: MDEC input buffer for DecDCTin */
-#define Dct_in_buf (Bg_img_buf + 0x780)	/* view into Bg_img_buf at +0x1e00 */
-
-/* DS 0x801a5800: background TIM buffer (Bg_draw) */
-extern ULONG *Bg_tim_buf;
-
 /* One entry of the per-(room,cut) Bs_info table (Bs_info_tbl below, 8 bytes each) */
 typedef struct tagBS_INFO {
 	int ofs;		/* +0 offset of the BS chunk in Bs_buf */
 	int flag;		/* +4 non-zero when the BS chunk is used */
 } BS_INFO;
 
-/* DS 0x8018fff8: per-(room,cut) table of 8-byte entries.
- * entry base = Bs_info_tbl + ofs, flag = *(int *)(Bs_info_tbl + ofs + 4) */
-#define Bs_info_tbl ((UCHAR *)Bs_buf - 8)	/* view 8 bytes before Bs_buf */
 
 /* SLD decompressor (engine code, not PsyQ). Unpacks compressed TIM data for the
  * OT depth textures that are overlaid on the prerendered backgrounds (faux 3D).
@@ -712,7 +693,6 @@ void Logo(void);
 	extern UCHAR Pad_act_align[6];						// 0x8009dba4	// PadSetActAlign table (PAD.C Pad_set)
 	extern TILE Curtain[2][2];							// 0x8009dbac
 	extern TILE Pause[2];								// 0x8009dbec
-	extern LONG Scrl_h;									// 0x8009dc0c
 	extern ULONG Ev0;									// 0x800d7698
 	extern ULONG Ev1;									// 0x800d7828
 	extern ULONG Ev2;									// 0x800d782c
@@ -795,9 +775,6 @@ struct tagGLOBAL {
 	USHORT Room_enemy_flg;
 	USHORT Room_player_flg;
 	PLAYER_WORK Player;
-	USHORT Pl_poison_timer;
-	UCHAR Pl_poison_down;
-	UCHAR unknown_byte;			// unreferenced?
 	ENEMY_WORK* pEnemy[34];
 	VOID* Em_move_tbl[96];
 	VOID* Em_ov_mtbl[2][96];
@@ -843,8 +820,8 @@ struct tagGLOBAL {
 
 /* Game and demo globals defined in GAME.C */
 	extern tagGAME Game;								// 0x800df348
-	extern PDEMO Demo;									// 0x800df390
-	extern UCHAR Key_idx_bak;							// 0x800dfad6
+	extern PDEMO demo_tbl0;									// 0x800df390
+	extern UCHAR Key_idx_last_2;							// 0x800dfad6
 
 /* Main work area (struct tagMAIN above); defined in MAIN.C */
 	extern tagMAIN Main;								// 0x800dfae0

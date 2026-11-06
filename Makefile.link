@@ -66,26 +66,71 @@ text	group	obj(0x80010000)
 	include	"OBJ\PSX\BUILD\TRANS.OBJ"
 
 	include	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/2MBYTE.OBJ"
+; DS links LIBGTE SMP_02 and SMP_03 (RotTransPers, RotTransPers3) with no caller; this zero-byte object (tmp\mk_gte_refs.py)
+; references them so the link takes them, in LIBGTE member order, right before CMB_01.
+	include	"OBJ\PSX\SDKLIB\GTEREFS.OBJ"
+; Library order and versions follow DS's SDK text (80078408-800988A4). PSYLINK 2.52 takes library modules
+; by scanning the inclib list from the top, and each library in member order, for the first module that
+; defines a symbol still undefined; after each module it starts again from the top. A library's modules
+; therefore land after everything an earlier library can still supply, and a module needed by a module
+; just taken lands right after it. With the order below the link gives DS's module order: the LIBSPU
+; modules the game calls, LIBSND with each LIBSPU module it needs right after the LIBSND module that needs
+; it, then LIBETC, LIBCD, LIBDS, LIBGTE, LIBGPU, LIBPRESS, LIBCARD, LIBAPI, LIBPAD and the LIBC stubs.
+; LIBSPU is the 4.0 library with the 3.7 S_GVA module (SpuGetVoiceAttr written out in full) put in by the
+; Makefile. DS has that S_GVA; PSYLIB /u moves an updated module to the end of the member list, and DS
+; takes S_GVA after S_STM, the order that position gives.
+	inclib	"OBJ\PSX\SDKLIB\LIBSPU.LIB"
+; LIBSND: PSY-Q 4.0 Ver2 base with SSINIT replaced by the PSY-Q 4.0 PSX LIB member (sha E458BC1A = DS); the
+; Makefile builds it with tmp/patch_libsnd2.py. SSPLAY, SSQUIT and VOL already match DS in the 4.0 base.
+; SSCLOSE, SSDECRES and VOL are included explicitly, after the LIBSPU members DS takes first. An explicit
+; include is emitted before any inclib module, so the explicit list fixes the order: VOL pulled by the inclib
+; scan landed after TEMPO, while DS links it right after its SSDECRES caller.
+	include	"OBJ\PSX\SDKLIB\S_CRWA.OBJ"
+	include	"OBJ\PSX\SDKLIB\SPU.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_INI.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_DCB.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_M_UTIL.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_SK.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_GKS.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_STM.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_GVA.OBJ"
+	include	"OBJ\PSX\SDKLIB\S_N2P.OBJ"
+	include	"OBJ\PSX\SDKLIB\SSCLOSE.OBJ"
+	include	"OBJ\PSX\SDKLIB\SSDECRES.OBJ"
+	include	"OBJ\PSX\SDKLIB\VOL.OBJ"
+	inclib	"OBJ/PSX/SDKLIB/LIBSND.LIB"
+; LIBSN.LIB:SNDEF (8 bytes: _stacksize, _ramsize) — data-only, must be included explicitly.
+; DS link order: psyq-resident-members.json index 134, immediately before VSYNC (LIBETC index 135).
+; sha256 ad7f5aa0 = psyq40-manifest.
+	include	"OBJ\PSX\SDKLIB\SNDEF.OBJ"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBETC.LIB"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBCD.LIB"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBDS.LIB"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGTE.LIB"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGPU.LIB"
+; DS takes no LIBGS module. The game objects reference GsIDMATRIX and GsWSMATRIX, which only LIBGS module
+; GS_123 defines (as commons), so the link takes GS_123 here, after LIBGPU.
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGS.LIB"
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBPRESS.LIB"
+; LIBCARD 3.7: DS's InitCARD/StartCARD/StopCARD (INIT) and _patch_card (PATCH) match 3.7, not 4.0. Five
+; more 3.7 LIBCARD modules are linked into the MEM_CARD overlay group (see that group).
+	inclib	"OBJ/PSX/SDKLIB/LIBCARD.LIB"
+; LIBAPI 4.2: DS's SetRCnt group (COUNTER), firstfile (FIRST) and _96_remove (C114) match 4.2, not 4.0.
+	inclib	"C:/Framework/sdk/psx/PSY-Q_4_2/LIB/LIBAPI.LIB"
+; LIBPAD is the 4.2 library with the 4.3 WAITRC2 module (setRC2wait, chkRC2wait) put in by the Makefile:
+; DS's PADENTRY, PADCMD, PADPORTD and PADSEQD match 4.2, its WAITRC2 matches only 4.3 and 4.4. WAITRC2 is
+; the last LIBPAD module DS takes, so its position at the end of the member list keeps DS's order.
+	inclib	"OBJ\PSX\SDKLIB\LIBPAD.LIB"
+; LIBC last: DS ends its SDK text with the LIBC BIOS stubs (puts, setjmp, strcmp, strcpy, bzero, memcpy,
+; memset, printf) in member order; LIBC2 after LIBC so none of its copies is taken.
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBC.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBC2.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBCD.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBCOMB.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBDS.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBSND.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBSPU.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_2/LIB/LIBPAD.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBMATH.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBCARD.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBMCRD.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBSIO.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBTAP.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGUN.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBPRESS.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGS.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGTE.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBGPU.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBETC.LIB"
-	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/LIBAPI.LIB"
 	inclib	"C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB/Libsn.lib"
 
 
@@ -285,6 +330,16 @@ MEM_CARD	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\MEM_CARD.BIN")
 	section MEM_CARD.sbss,MEM_CARD
 	section MEM_CARD.bss,MEM_CARD
 	include	"OBJ\\PSX\\BUILD\\MEM_CARD.OBJ"
+; DS has five LIBCARD 3.7 modules at the end of MEM_CARD's code (801C3DA4-801C3E1C), in this order:
+; C171 (_card_info), C172 (_card_load), CARD (_card_clear), A78 (_card_write) and A80 (_new_card).
+; PSYLINK puts the .text of a library module into the text group, so the Makefile extracts these five
+; from the 3.7 LIBCARD and renames their sections to MEM_CARD.* (tools\lnkovl.pl). Their symbols are
+; then defined here and the link takes no copy of them from LIBCARD.LIB into the main executable.
+	include	"OBJ\PSX\SDKLIB\MC_C171.OBJ"
+	include	"OBJ\PSX\SDKLIB\MC_C172.OBJ"
+	include	"OBJ\PSX\SDKLIB\MC_CARD.OBJ"
+	include	"OBJ\PSX\SDKLIB\MC_A78.OBJ"
+	include	"OBJ\PSX\SDKLIB\MC_A80.OBJ"
 
 EM1001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM1001.BIN")
 	section .id_EM1001,EM1001

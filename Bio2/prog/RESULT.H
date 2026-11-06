@@ -1,11 +1,15 @@
+/*
+ * RESULT.H - Result screen overlay (RESULT) work structures and prototypes
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\RESULT.H
+ */
+
 #ifndef RESULT_H
 #define RESULT_H
 #include "TYPES.H"
-// D:\Bio2\prog\RESULT.H
 #if defined(_MSC_VER)
 #pragma pack(push, 1)
 #endif
-
 
 /* RESULT overlay: post-game result / ranking screen (DS 0x80158000-0x8015C3CF) */
 
@@ -33,7 +37,7 @@ struct tagRESULT_MOJI {
 struct tagRESULT_REC {
 	UCHAR Rank;		/* +0x00 stored from Result_ex.Mode                 */
 	UCHAR Dummy;		/* +0x01                                            */
-	USHORT Recorded;	/* +0x02 1 once a run has been stored               */
+	SHORT Recorded;	/* +0x02 1 once a run has been stored               */
 	ULONG Time[3];		/* +0x04 three 60 Hz frame counters                 */
 };
 
@@ -47,26 +51,21 @@ struct tagRESULT_EX {
 	ULONG Run[3];		/* ExData[52] current run times                     */
 };
 
-extern UCHAR Result_mess_bg_tim[];	/* DS 0x80158000	// Cd_read message, file 0xc9 */
-extern UCHAR Result_mess_moji_tim[];	/* DS 0x80158008	// Cd_read message, file 0xca */
-extern UCHAR Result_mess_init_tbl[];	/* DS 0x80158014	// Cd_read message, file 0xa8 */
 extern USHORT Result_str_ofs[28];	/* DS 0x801598C0	// 56 bytes, offset into Result_str_buf */
 extern UCHAR Result_str_buf[164];	/* DS 0x8015981C	// 164 bytes, 0xFF-terminated glyph strings */
 extern USHORT Result_row_y[3];		/* DS 0x801598F8	// 6 bytes, Y of row 0 by Variant */
 extern USHORT Result_row_y2[3];		/* DS 0x80159900	// 6 bytes, Y of row 1 by Variant */
-extern USHORT Result_time_ofs[3][4];	/* DS 0x80159908	// 24 bytes, X offsets [Variant][col] */
+extern USHORT Result_time_ofs[12];	/* DS 0x80159908	// 24 bytes, X offsets [Variant * 4 + col] */
 extern UCHAR Result_glyph[66][4];	/* DS 0x80159920	// 264 bytes, {u, v, w, h} per glyph */
-extern VOID *Result_state_tbl[4];	/* DS 0x80159A28	// 16 bytes, state handlers (Result_state) */
-extern VOID *Result_sel_tbl[4];		/* DS 0x80159A38	// 16 bytes, selector handlers (Result_sel) */
-extern POLY_FT4 (*Result_prim)[128];	/* DS 0x80159A48	// 10240 bytes, one buffer per G.Cbuf_id */
-extern SHORT Result_timer;		/* DS 0x8015C248	// 2 bytes, frame counter for the timeline */
-extern UCHAR Result_state;		/* DS 0x8015C24A	// 1 byte, 0 init 1 fade-in 2 main 3 exit 4 done */
-extern UCHAR Result_sel;		/* DS 0x8015C24B	// 1 byte, index into Result_sel_tbl */
-extern RESULT_MOJI Result_moji[32];	/* DS 0x8015C250	// 384 bytes, 31 text entries plus the slot at 0x8015C3C4 that retail also writes */
+extern VOID *Result_state_tbl[4];	/* DS 0x80159A28	// 16 bytes, state handlers (Result_ctl.State) */
+extern VOID *Result_sel_tbl[4];		/* DS 0x80159A38	// 16 bytes, selector handlers (Result_ctl.Sel) */
+
+/* Result_prim (DS 0x80159A48, 2 x 128 POLY_FT4 = 10240 bytes), Result_ctl (DS 0x8015C248, 4 bytes: Timer, State and Sel, DS labels Result_timer, Result_state and Result_sel) and Result_moji (DS 0x8015C250, 32 x 12 = 384 bytes) are
+ * uninitialised statics of RESULT.C, laid out in this order in .bss. */
 
 /* Addresses used directly by the overlay (no typed global in MAIN.H) */
-#define RESULT_FREE_WORK_BASE	((UCHAR *)0x80160000)	/* G.pFree_work reset in Result_bgm_end */
-#define RESULT_SAVE_INIT_SRC	((ULONG *)0x8011C5F8)	/* 0x798-byte save template copied into G.SaveData */
+#define RESULT_FREE_WORK_BASE	((UCHAR *)0x80160000)	/* DS 0x80160000 (DAT_80160000, unnamed in Ghidra): start of the free work area; Result_bgm_end stores it into G.pFree_work once the BGM fade-out timer expires */
+#define RESULT_SAVE_INIT_SRC	((ULONG *)0x8011C5F8)	/* DS 0x8011C5F8 (DAT_8011c5f8, unnamed in Ghidra): 0x798-byte initial SaveData template, copied into G.SaveData by Result_inittbl_load (memcpy16) after the Init tbl file is read */
 
 /* Table contents, as the dispatch code shows: Result_state_tbl[0] = Result_init,
  * Result_sel_tbl[0] = Result_sel_rtn. Entries 1..3 of both tables are not readable
@@ -81,7 +80,7 @@ extern VOID Result_rank_main(VOID);		/* DS 0x80158240 */
 extern VOID Result_score_main(VOID);		/* DS 0x8015829C */
 extern VOID Result_bgm_end(VOID);		/* DS 0x80158310 */
 extern VOID Result_exit(VOID);			/* DS 0x801583E0 */
-extern VOID Result_moji_set(SHORT X, SHORT Y, UCHAR Str_no, ULONG Mode);	/* DS 0x8015855C */
+extern VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode);	/* DS 0x8015855C */
 extern VOID Result_moji_draw(VOID);		/* DS 0x80158634 */
 extern ULONG Result_rank_timeline(VOID);	/* DS 0x801589E4 */
 extern VOID Result_rank_name_set(VOID);		/* DS 0x80158A9C */

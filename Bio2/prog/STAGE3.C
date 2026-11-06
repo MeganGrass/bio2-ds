@@ -1,10 +1,12 @@
-#include "TYPES.H"
-#include "MAIN.H"
 /*
  * STAGE3.C - Stage 3 setup: BS and XA data pointers
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\STAGE3.C
  */
+
+#include "TYPES.H"
+#include "MAIN.H"
+
 #include "STAGE3.h"
 #include "MONITOR.H"
 #include "DOOR.H"
@@ -155,6 +157,7 @@ USHORT Xa_sector03[72][3] = {
 
 /* Stage 3 setup: points the BS size, checksum and XA tables at this stage's data, then ends the task. */
 /* DS 0x8011a004 (Stage3) */
+/* STRICT */
 VOID Stage3(VOID)
 {
 	G.pBs_size = (USHORT *)Bs_size3;

@@ -1,4 +1,10 @@
-/* EM34.H - types used only by the EM34 overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM34.H - Types used only by the EM34 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM34.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM34_H
 #define EM34_H
 

@@ -24,8 +24,10 @@ extern VOID St_disp_itembox(VOID);
 
 /* DS 0x8019C000: item image buffer, 0x4B0 bytes per item id */
 #define St_item_img		((UCHAR *)0x8019c000)
-static SHORT Move_x[1];		// 0x800d4cd0 (halfword in binary)
-static USHORT sw;		// 0x800d766c (halfword in binary)
+/* Item box cursor globals, defined in ST_SUB01.C. DS allocates each one once with the common symbols (St_init01 and
+ * St_disp_itembox use the same address), so they are not per-file statics. */
+extern SHORT Move_x;		// 0x800d4cd0 (halfword in binary)
+extern USHORT sw;		// 0x800d766c (halfword in binary)
 
 
 #endif /* ST_SUB01_H_H */

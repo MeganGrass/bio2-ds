@@ -21,16 +21,6 @@
 #include "flag.h"
 #include "SPL_TBL.H"
 
-/* Get_axis and Get_axis2 start from constant SVECTORs read from the data words (ghidramcp
- * list_data_items). Get_axis: 0x80011154 = 0x80010000, 0x80011158 = 0 -> vx 0, vy -32767, vz 0.
- * Get_axis2: 0x8001115c = 0x7FFF0000, 0x80011160 = 0 -> vx 0, vy 32767, vz 0. The copy below
- * matches the binary's 8-byte load. */
-/* DS 0x80011154 (Get_axis_vec): constant SVECTOR read by Get_axis */
-static const SVECTOR Get_axis_vec = { 0, -0x7fff, 0, 0 };
-
-/* DS 0x8001115c (Get_axis2_vec): constant SVECTOR read by Get_axis2 */
-static const SVECTOR Get_axis2_vec = { 0, 0x7fff, 0, 0 };
-
 /* Height of one floor level in world units. */
 #define SCA_LEVEL_H 0x708
 
@@ -47,8 +37,9 @@ ULONG Sca_hit_koban_z(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz);
 ULONG Sca_hit_slope(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz);
 ULONG Sca_hit_curve(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz);
 
-/* DS 0x800a737c (Sca_rtn_tbl): hit handler per shape, indexed by Id & 0xf */
+/* Hit handler per shape, indexed by Id & 0xf */
 typedef ULONG (*SCA_RTN_FN)(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz);
+/* DS 0x800a737c (Sca_rtn_tbl) */
 static SCA_RTN_FN Sca_rtn_tbl[14] = {
 	Sca_hit_box, Sca_hit_naname_a, Sca_hit_naname_b, Sca_hit_naname_c, Sca_hit_naname_d,
 	Sca_hit_hishi, Sca_hit_circle, Sca_hit_koban_x, Sca_hit_koban_z, Sca_hit_box,
@@ -56,17 +47,24 @@ static SCA_RTN_FN Sca_rtn_tbl[14] = {
 };
 
 /* DS 0x800a73b4 (Sca_no_ck_tbl): one byte per Id & 0xf; nonzero means Sca_ck_line skips that shape */
-static const UCHAR Sca_no_ck_tbl[16] = {
+static UCHAR Sca_no_ck_tbl[16] = {
 	0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
 };
 
-/* Module statics. Old_x, Old_z, In_flg, pSca_data and Tmp_Sca are declared extern in
- * the owner headers at their DS addresses, so they are not redefined here. */
-static short     Hit_flg_0;        /* 0x800c3b68 - hit flags accumulated by Sca_ck_hit */
-static short     Hit_flg;          /* 0x800c3b78 - hit flags accumulated by Sca_ck_hit_om */
-
-/* DS 0x800c3b7c (Gnd_y) */
-SHORT Gnd_y;
+/* Module statics: SCA's .bss block in DS (0x800c3b68-0x800c3b94, between PC_EVENT's and SCE_AT's blocks; object
+ * statics come before the commons). The compiler emits uninitialised file statics in the order of their first
+ * declaration, so this list is in DS address order. */
+static short      Hit_flg_0;       /* DS 0x800c3b68 - hit flags accumulated by Sca_ck_hit */
+static SCA_DATA **pSca_data;       /* DS 0x800c3b6c */
+static LONG       Old_x;           /* DS 0x800c3b70 */
+static LONG       Old_z;           /* DS 0x800c3b74 */
+static short      Hit_flg;         /* DS 0x800c3b78 - hit flags accumulated by Sca_ck_hit_om */
+static SHORT      Gnd_y;           /* DS 0x800c3b7c */
+static ULONG      In_flg;          /* DS 0x800c3b80 */
+/* DS 0x800c3b84 (Tmp_Sca): scratch circle built by the koban functions (one SCA_DATA, completed at the end of the
+ * file). Declared here without a bound so the compiler does not treat the 16-byte object as small data: the stores
+ * share one lui/addiu base, as DS addresses it. */
+static SCA_DATA   Tmp_Sca[];
 
 /* DS 0x800dcbc8 (Ground_in_flg) */
 long Ground_in_flg;
@@ -78,16 +76,28 @@ long Ground_in_pos;
 /* DS 0x800d5be4 (Ceiling) - set by Sca_get_ground; retail keeps it as zero bytes in the image, so the zero initialiser keeps it in .data. */
 long Ceiling;
 
-/* DS 0x800ea198 (Ceiling_in_pos) - long[36]; only [0] is used (Sca_get_ground). Rows of four longs at +0x0, +0x10, ... +0x80. Bytes are zero in the image. */
-long Ceiling_in_pos[36];
+/* DS 0x800ea198 (Ceiling_in_pos). A single long: DS addresses it like a small object (lw/sw with the symbol, no shared address register). */
+long Ceiling_in_pos;
+
+/* DS 0x800ea19c: the 140 bytes up to VBLANK_MINUS (0x800ea228): Ceiling_wk_ofs (COMMON key 433, 4 bytes) + Ceiling_wk_ctr (key 434, 136 bytes). No code in the main executable references them; the bytes are zero in the image. */
+unsigned long Ceiling_wk_ofs;
+
+/* DS 0x800ea1a0: 136 more unreferenced bytes (COMMON key 434, before VBLANK_MINUS) */
+unsigned char Ceiling_wk_ctr[136];
 
 /* DS 0x8004c198 (Sca_get_area) */
+/* STRICT */
 ULONG Sca_get_area(long X, long Z, long Sx, long Sz)
 {
 	return (1 << ((UINT)(X - Sx) >> 0x1f)) << ((UINT)(Z - Sz) >> 0x1e & 2);
 }
 
 /* DS 0x8004c1bc (Sca_ck_hit) */
+/* CODEGEN: retail's statement shape, kept with readable names. Two spots use a GCC __complex__
+ * local the way retail's reconstruction does (same device as St_exit, STATUS.C): Ang_fix carries
+ * the recomputed R into the two Pos_x/Pos_z uses through two different real/imag halves, and
+ * Ck_cur/Ck_new share one flag-update block (label ck_update) reached by goto from every shape
+ * case 1..6, instead of six separate "Hit_flg_0 |= (USHORT)Ck_flg" statements. */
 ULONG Sca_ck_hit(VECTOR *pPos, long R, ULONG Floor, ULONG Flg)
 {
 	ENEMY_WORK *pEm;
@@ -95,22 +105,31 @@ ULONG Sca_ck_hit(VECTOR *pPos, long R, ULONG Floor, ULONG Flg)
 	SCA_DATA *pEnd;
 	ULONG Area;
 	ULONG Id_mask;       /* Flg & 0xffff: entry must share at least one Id bit */
-	ULONG Ck_flg;
+	__complex__ unsigned long Ck_cur; /* current hit flags, shared by the case 1..6 update block */
+	__complex__ unsigned long Ck_new; /* new hit flags from the shape call, shared by the case 1..6 update block */
+	__complex__ long Ang_fix; /* the recomputed R, carried into Pos_x and Pos_z separately */
 	long  Pos_x;         /* pPos->vx + R, updated when R is recomputed or the body is pushed */
 	long  Pos_z;         /* pPos->vz + R */
-	long  Dx;
-	long  Dz;
 
+	/* Retail reads the G fields through a block-local GLOBAL pointer, and it stores the first
+	 * list entry through pSca_data before it loads pEm. This order keeps that address sequence. */
+	{
+		GLOBAL *pG = &G;
+
+		pSca_data = pG->pSca_hit_data;
+		*pSca_data = 0;
+		pEm = pG->pEm;
+	}
 	Id_mask = Flg & 0xffff;
 	Flg >>= 16;
-	G.pSca_hit_data[0] = (SCA_DATA *)0x0;
-	pSca_data = G.pSca_hit_data;
-	pEm = G.pEm;
 	pT_xz = (SCA_DATA *)G.pRoom->pSca;
 	pEnd = pT_xz + ((SCA_HEAD *)pT_xz)->Num;
 	Pos_x = pPos->vx;
 	Pos_z = pPos->vz;
-	Area = Sca_get_area(Pos_x, Pos_z, ((SCA_HEAD *)pT_xz)->Cx, ((SCA_HEAD *)pT_xz)->Cz);
+	/* The head's Cx/Cz sit at the same offsets as the first entry's X/Z (SCA_HEAD and SCA_DATA
+	 * share this address); retail reads them as pT_xz->X/Z, through the SCA_DATA pointer already
+	 * in hand, instead of a second SCA_HEAD cast. */
+	Area = Sca_get_area(Pos_x, Pos_z, pT_xz->X, pT_xz->Z);
 	Pos_x += R;
 	Pos_z += R;
 	Hit_flg_0 = 0;
@@ -122,33 +141,45 @@ loop2:
 
 		if ((R & 1) != 0) {
 			/* Odd radius: the enemy footprint is rotated toward the box centre. The angle is
-			 * folded into one quadrant and R is blended between the box's half-extents. */
-			long  Ang;
-			UINT  Ang_u;
-			USHORT Qa;
-			UINT  D_e;
-			UINT  W_e;
+			 * folded into one quadrant and R is blended between the box's half-extents. Retail
+			 * keeps the angle in one reused SHORT local (Ang below) across the atan2 result, the
+			 * quadrant fold and the rcos/rsin argument, instead of three separately typed locals. */
+			SHORT Ang;
+			long  Tmp_x, Tmp_z;
 
-			Ang = ratan2((pT_xz->Z + (pT_xz->D >> 1)) - Pos_z, (pT_xz->X + (pT_xz->W >> 1)) - Pos_x);
-			Ang_u = (UINT)(Ang - (USHORT)pEm->Cdir_y);
-			Qa = (USHORT)(Ang_u & 0xfff);
-			if ((Ang_u & 0xc00) == 0xc00) {
-				Qa = 0x1000 - Qa;
-			} else if ((Ang_u & 0x800) == 0) {
-				if ((Ang_u & 0x400) != 0) {
-					Qa = 0x800 - Qa;
+			/* The x delta is formed first, and Pos_z is reused for the z delta, then copied to
+			 * Tmp_z before the atan2 call. Retail forms the angle in nested one-pass do-while
+			 * blocks, which weights the Pos_z uses as loop references and keeps retail's register
+			 * for Pos_z. Pos_z is assigned again below before it is read, so the reuse and the
+			 * Tmp_z copy change no value. */
+			do {
+				do {
+					Tmp_x = (pT_xz->X + (pT_xz->W >> 1)) - Pos_x;
+					Pos_z = (pT_xz->Z + (pT_xz->D >> 1)) - Pos_z;
+					Tmp_z = Pos_z;
+					Ang = ratan2(Tmp_z, Tmp_x);
+				} while (0);
+			} while (0);
+			Ang -= pEm->Cdir_y;
+			Ang &= 0xfff;
+			if ((Ang & 0xc00) == 0xc00) {
+				Ang = 0x1000 - Ang;
+			} else if ((Ang & 0x800) != 0) {
+				Ang -= 0x800;
+			} else if ((Ang & 0x400) != 0) {
+				Ang = 0x800 - Ang;
+			}
+			Pos_z = pEm->Atd[0].D;
+			R = pEm->Atd[0].W;
+			do {
+				if (pEm->Atd[0].D < pEm->Atd[0].W) {
+					R = Pos_z + (((R - Pos_z) * rcos(Ang)) >> 12);
+				} else {
+					R += ((Pos_z - R) * rsin(Ang)) >> 12;
 				}
-			} else {
-				Qa -= 0x800;
-			}
-			W_e = pEm->Atd[0].W;
-			D_e = pEm->Atd[0].D;
-			if (D_e < W_e) {
-				R = D_e + ((((long)(W_e - D_e)) * rcos((short)Qa)) >> 12);
-			} else {
-				R = W_e + ((((long)(D_e - W_e)) * rsin((short)Qa)) >> 12);
-			}
-			Pos_x = pPos->vx + R;
+				__real__ Ang_fix = R;
+			} while (0);
+			Pos_x = pPos->vx + __real__ Ang_fix;
 			Pos_z = pPos->vz + R;
 		}
 
@@ -167,22 +198,27 @@ loop2:
 			Old_x = pEm->Atd[0].X;
 			Old_z = pEm->Atd[0].Z;
 			if (Sca_rtn_tbl[pT_xz->Id & 0xf](pEm, R, pT_xz) != 0) {
-				Dx = pEm->Atd[0].X - Old_x;
-				Dz = pEm->Atd[0].Z - Old_z;
+				long Dif;
+
 				Hit_flg_0 |= 1;
-				pEm->Pos_x += Dx;
-				Pos_x += Dx;
-				pEm->Base_pos_x += (short)Dx;
-				pEm->Base_pos_z += (short)Dz;
-				pEm->Pos_z += Dz;
-				Pos_z += Dz;
-				if (Dz != 0) {
+
+				Dif = pEm->Atd[0].X - Old_x;
+				Pos_x += Dif;
+				pEm->Pos_x += Dif;
+				pEm->Base_pos_x += Dif;
+
+				Dif = pEm->Atd[0].Z - Old_z;
+				Pos_z += Dif;
+				pEm->Pos_z += Dif;
+				pEm->Base_pos_z += Dif;
+				if (Dif != 0) {
 					pEm->Be_flg |= 0x4000;
 				}
 			}
 		} else {
-			/* Plain collision: classify the shape from Id & 0xf. Shapes 1..6 run a
-			 * per-shape check; 0, 7, 8 and 9..12 set fixed flag bits. */
+			/* Plain collision: classify the shape from Id & 0xf. Shapes 1..6 run a per-shape
+			 * check and join at ck_update to fold the result into Hit_flg_0; 0, 7, 8 and 9..12
+			 * set fixed flag bits. */
 			switch (pT_xz->Id & 0xf) {
 			case 0:
 			case 7:
@@ -190,29 +226,37 @@ loop2:
 				Hit_flg_0 |= 1;
 				break;
 			case 1:
-				Ck_flg = Sca_ck_naname_a((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
+				__real__ Ck_new = Sca_ck_naname_a((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+ck_update:
+				if (R) {
+					__real__ Ck_cur |= __real__ Ck_new;
+					Hit_flg_0 = __real__ Ck_cur;
+				} else {
+					__real__ Ck_cur |= __real__ Ck_new;
+					Hit_flg_0 = __real__ Ck_cur;
+				}
 				break;
 			case 2:
-				Ck_flg = Sca_ck_naname_b((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
-				break;
+				__real__ Ck_new = Sca_ck_naname_b((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+				goto ck_update;
 			case 3:
-				Ck_flg = Sca_ck_naname_c((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
-				break;
+				__real__ Ck_new = Sca_ck_naname_c((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+				goto ck_update;
 			case 4:
-				Ck_flg = Sca_ck_naname_d((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
-				break;
+				__real__ Ck_new = Sca_ck_naname_d((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+				goto ck_update;
 			case 5:
-				Ck_flg = Sca_ck_hishi((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
-				break;
+				__real__ Ck_new = Sca_ck_hishi((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+				goto ck_update;
 			case 6:
-				Ck_flg = Sca_ck_circle((VECTOR *)pEm->Atd, R, pT_xz);
-				Hit_flg_0 |= (USHORT)Ck_flg;
-				break;
+				__real__ Ck_new = Sca_ck_circle((VECTOR *)pEm->Atd, R, pT_xz);
+				__real__ Ck_cur = (USHORT)Hit_flg_0;
+				goto ck_update;
 			case 9:
 				Hit_flg_0 |= 3;
 				break;
@@ -232,66 +276,81 @@ loop2:
 		}
 	}
 next:
-	pT_xz++;
-	if (pT_xz != pEnd) goto loop2;
-	return (ULONG)Hit_flg_0;
+	/* The loop test is a one-pass do-while: its references to pEnd weigh as loop references,
+	 * which gives pEnd the register retail uses for it. */
+	do {
+		if (++pT_xz != pEnd) goto loop2;
+	} while (0);
+	return Hit_flg_0;
 }
 
 /* DS 0x8004c658 (Sca_ck_hit_om) */
 ULONG Sca_ck_hit_om(OBJ_MODEL_WORK *pOm, ULONG Att, ULONG Flg)
 {
-	SCA_HEAD *pHead;
-	SCA_DATA *pT_xz;
-	SCA_DATA *pEnd;
+	register SCA_DATA *pT_xz;   /* list header first, then the entry being tested */
+	register SCA_DATA *pEnd;    /* holds the header entry count first, then the end of the list */
 	USHORT Area;
-	ULONG Floor_bit;
-	long  Base_x;    /* model origin: Pos_x + Atd[0].Atw_x */
-	long  Base_z;    /* model origin: Pos_z + Atd[0].Atw_z */
-	long  Mid_x;     /* model centre: Base_x + W, refreshed after a box push */
-	long  Mid_z;     /* model centre: Base_z + D */
-	long  W;
-	long  D;
+	ULONG Id;                   /* Id of the entry for the two flag tests */
+	register ULONG Floor_bit;
+	register long  Pos_x;       /* model centre X: Pos_x + Atd[0].Atw_x + W, refreshed after a box push */
+	register long  Pos_z;       /* model centre Z: Pos_z + Atd[0].Atw_z + D */
+	register long  Rx;          /* full width of the model box: W * 2 */
+	register long  Rz;          /* full depth of the model box: D * 2 */
 
 	(void)Att;       /* not read by this routine; kept to match the mockup prototype */
 	if ((pOm->Be_flg & 8) != 0) {
 		return 0;
 	}
 
-	Base_x = pOm->Pos_x + pOm->Atd[0].Atw_x;
-	Base_z = pOm->Pos_z + pOm->Atd[0].Atw_z;
-	pHead = (SCA_HEAD *)G.pRoom->pSca;
-	pEnd = (SCA_DATA *)pHead + pHead->Num;
-	Area = Sca_get_area(Base_x, Base_z, pHead->Cx, pHead->Cz);
-	W = pOm->Atd[0].W;
-	D = pOm->Atd[0].D;
-	Floor_bit = 1UL << (pOm->nFloor & 0x1f);
+	Pos_x = pOm->Pos_x + pOm->Atd[0].Atw_x;
+	Pos_z = pOm->Pos_z + pOm->Atd[0].Atw_z;
+	pT_xz = (SCA_DATA *)G.pRoom->pSca;
+	/* The entry count is first held in pEnd so that the compiler gives pEnd the register
+	 * priority DS shows (DS itself loads the count into the scratch register v0, scales it
+	 * and adds it to the header address). */
+	pEnd = (SCA_DATA *)((SCA_HEAD *)pT_xz)->Num;
+	pEnd = pT_xz + (long)pEnd;
+	Area = Sca_get_area(Pos_x, Pos_z, ((SCA_HEAD *)pT_xz)->Cx, ((SCA_HEAD *)pT_xz)->Cz);
+	Rx = pOm->Atd[0].W;
+	Rz = pOm->Atd[0].D;
+	Floor_bit = 1UL << pOm->nFloor;
 	Hit_flg = 0;
-	Mid_x = Base_x + W;
-	Mid_z = Base_z + D;
+	Pos_x += Rx;
+	Pos_z += Rz;
+	Rx <<= 1;
+	Rz <<= 1;
 
-	for (pT_xz = (SCA_DATA *)pHead + 1; pT_xz != pEnd; pT_xz++) {
-		if ((pT_xz->Type & Area) == 0) continue;
-		if ((UINT)(Mid_x - pT_xz->X) >= (UINT)pT_xz->W + (UINT)(W * 2)) continue;
-		if ((UINT)(Mid_z - pT_xz->Z) >= (UINT)pT_xz->D + (UINT)(D * 2)) continue;
-		if ((pT_xz->Id & 0x4000) == 0) continue;
-		if ((pT_xz->Id & Flg) != 0) continue;
-		if ((pT_xz->Floor & Floor_bit) == 0) continue;
+	/* The list starts at the entry after the header: the first pass enters at the step. */
+	goto next;
+loop2:
+	{
+		if ((pT_xz->Type & Area) == 0) goto next;
+		if ((UINT)(Pos_x - pT_xz->X) >= (UINT)pT_xz->W + (UINT)Rx) goto next;
+		if ((UINT)(Pos_z - pT_xz->Z) >= (UINT)pT_xz->D + (UINT)Rz) goto next;
+		Id = pT_xz->Id;
+		if ((Id & 0x4000) == 0) goto next;
+		if ((Id & Flg) != 0) goto next;
+		if ((pT_xz->Floor & Floor_bit) == 0) goto next;
 
 		if ((pT_xz->Id & 0xf) != 10) {
 			if (Flg != 0) {
-				Sca_hit_box((ENEMY_WORK *)pOm, D, pT_xz);
-				Mid_x = pOm->Pos_x + pOm->Atd[0].Atw_x + W;
-				Mid_z = pOm->Pos_z + pOm->Atd[0].Atw_z + D;
+				Sca_hit_box((ENEMY_WORK *)pOm, Rz >> 1, pT_xz);
+				Pos_x = pOm->Pos_x + pOm->Atd[0].Atw_x + (Rx >> 1);
+				Pos_z = pOm->Pos_z + pOm->Atd[0].Atw_z + (Rz >> 1);
 			}
 			Hit_flg |= 1;
 		} else {
 			Hit_flg |= 4;
 		}
 	}
+next:
+	pT_xz++;
+	if (pT_xz != pEnd) goto loop2;
 	return (ULONG)Hit_flg;
 }
 
 /* DS 0x8004c858 (Sca_hit_box2) */
+/* STRICT */
 ULONG Sca_hit_box2(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
 	long Lim_x;    /* allowed X offset: nearer of the far (+X) and near (-X) edges */
@@ -319,81 +378,80 @@ ULONG Sca_hit_box2(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004c900 (Sca_hit_box) */
+/* CODEGEN: Same field loads, arithmetic and comparisons as DS; ours orders two independent halfword pairs and their subtractions differently with other registers, with equal length */
 ULONG Sca_hit_box(ENEMY_WORK *pEm, long R, SCA_DATA *pScd)
 {
-	long  Span_x;     /* Atd.W * 2 + pScd->W: separation at which the boxes touch on X */
-	long  Span_z;     /* Atd.D * 2 + pScd->D: separation at which the boxes touch on Z */
-	long  Gap_x;      /* (Sca_old_x + Atd.W) - pScd->X: old position against box, X */
-	long  Gap_z;      /* (Sca_old_z + Atd.D) - pScd->Z: old position against box, Z */
-	UINT  Side;       /* bit 1: push out on X, bit 0: push out on Z */
-	long  Half;
-	long  Push;
+	register long Gap_x;	/* (Sca_old_x + Atd.W) - pScd->X: old position against box, X */
+	register long Gap_z;	/* (Sca_old_z + Atd.D) - pScd->Z: old position against box, Z */
+	register unsigned long Side;	/* bit 1: push out on X, bit 0: push out on Z */
+	register long Span_x;	/* Atd.W * 2 + pScd->W: separation at which the boxes touch on X */
+	register long Span_z;	/* Atd.D * 2 + pScd->D: separation at which the boxes touch on Z */
+	register long Pos;	/* box centre on the pushed axis (pScd->X or Z plus half the box) */
+	register long Dold;	/* Atd.X (or Z) minus the saved position: sign selects the push direction */
 
+	Gap_x = pEm->Sca_old_x + pEm->Atd[0].W - pScd->X;
+	Gap_z = pEm->Sca_old_z + pEm->Atd[0].D - pScd->Z;
 	Span_x = pEm->Atd[0].W * 2 + pScd->W;
 	Span_z = pEm->Atd[0].D * 2 + pScd->D;
-	Gap_x = (pEm->Sca_old_x + pEm->Atd[0].W) - pScd->X;
-	Gap_z = (pEm->Sca_old_z + pEm->Atd[0].D) - pScd->Z;
 
 	/* Unsigned compares: a negative gap is "outside" on that axis. */
-	Side = (((UINT)Gap_x >= (UINT)Span_x) ? 2 : 0) | (((UINT)Gap_z >= (UINT)Span_z) ? 1 : 0);
-	if (Gap_x == -1 || Gap_x == Span_x + 1) {
+	Side = ( (unsigned long)Gap_x >= Span_x ) << 1;
+	Side |= (unsigned long)Gap_z >= Span_z;
+
+	if( Gap_x == -1 || Gap_x == Span_x + 1 )
 		Side = 2;
-	}
-	if (Gap_z == -1 || Gap_z == Span_z + 1) {
+
+	if( Gap_z == -1 || Gap_z == pScd->D + pEm->Atd[0].D * 2 + 1 )
 		Side = 1;
-	}
 
-	if (Side == 0) {
-		return Sca_hit_box2(pEm, R, pScd);
-	}
+	if( Side == 0 ) return Sca_hit_box2( pEm, R, pScd );
 
-	if ((Side & 2) != 0) {
-		Half = pScd->W >> 1;
-		Push = pEm->Atd[0].W + Half + 1;
-		if (pEm->Atd[0].X - pEm->Sca_old_x >= 0) {
-			Push = -Push;
-		}
-		pEm->Atd[0].X = pScd->X + Half + Push;
+	if( Side & 2 ) {
+		Dold = pEm->Atd[0].X - pEm->Sca_old_x;
+		/* the separation is no longer needed, so Span_x holds the push extent on X */
+		Span_x = pEm->Atd[0].W + ( pScd->W >> 1 ) + 1;
+		Pos = pScd->X + ( pScd->W >> 1 );
+		pEm->Atd[0].X = ( Dold >= 0 ) ? Pos - Span_x : Pos + Span_x;
 	}
-	if ((Side & 1) != 0) {
-		Half = pScd->D >> 1;
-		Push = pEm->Atd[0].D + Half + 1;
-		if (pEm->Atd[0].Z - pEm->Sca_old_z >= 0) {
-			Push = -Push;
-		}
-		pEm->Atd[0].Z = pScd->Z + Half + Push;
+	if( Side & 1 ) {
+		Dold = pEm->Atd[0].Z - pEm->Sca_old_z;
+		/* the separation is no longer needed, so Span_z holds the push extent on Z */
+		Span_z = pEm->Atd[0].D + ( pScd->D >> 1 ) + 1;
+		Pos = pScd->Z + ( pScd->D >> 1 );
+		pEm->Atd[0].Z = ( Dold >= 0 ) ? Pos - Span_z : Pos + Span_z;
 	}
 	return 1;
 }
 
 /* DS 0x8004ca68 (Sca_hosei_box) */
+/* STRICT */
 ULONG Sca_hosei_box(ENEMY_WORK *pEm, SVECTOR *pOld, long X, long Z)
 {
 	/* retail reserves 8 more bytes of locals (Sca_hosei_box frame 8); never read */
 	volatile int Rsv[2];
-	long  Abs_x;
-	long  Abs_z;
+	long  Ex;        /* Atd[0].X before the correction, reused by the single-axis slides */
+	long  Ez;        /* Atd[0].Z before the correction */
 	UINT  Mode;      /* bit 0: the move on X points against the saved position, bit 1: same on Z */
 
 	/* pOld is not read; the saved position comes from pEm->Sca_old_x/z. */
 	(void)pOld;
-	Mode = ((UINT)(X ^ (pEm->Atd[0].X - pEm->Sca_old_x)) >> 31)
-		 | (((UINT)(Z ^ (pEm->Atd[0].Z - pEm->Sca_old_z)) >> 30) & 2);
+	Mode = (UINT)(X ^ (pEm->Atd[0].X - pEm->Sca_old_x)) >> 31;
+	Mode |= ((UINT)(Z ^ (pEm->Atd[0].Z - pEm->Sca_old_z)) >> 30) & 2;
+	Ex = pEm->Atd[0].X;
+	Ez = pEm->Atd[0].Z;
 
 	switch (Mode) {
 	case 1:
 		/* X only: slide on X when the X step is small. */
-		Abs_x = (X < 0) ? -X : X;
-		if (Abs_x < 0x191) {
-			pEm->Atd[0].X += X;
+		if (abs(X) < 0x191) {
+			pEm->Atd[0].X = Ex + X;
 			return 1;
 		}
 		break;
 	case 2:
 		/* Z only: slide on Z when the Z step is small. */
-		Abs_z = (Z < 0) ? -Z : Z;
-		if (Abs_z < 0x191) {
-			pEm->Atd[0].Z += Z;
+		if (abs(Z) < 0x191) {
+			pEm->Atd[0].Z = Ez + Z;
 			return 1;
 		}
 		break;
@@ -405,24 +463,22 @@ ULONG Sca_hosei_box(ENEMY_WORK *pEm, SVECTOR *pOld, long X, long Z)
 
 	/* Fallback: slide along the smaller step if it is under 0x321, else revert to the saved
 	 * position. */
-	Abs_x = (X < 0) ? -X : X;
-	Abs_z = (Z < 0) ? -Z : Z;
-	if (Abs_x < Abs_z) {
-		if (Abs_x < 0x321) {
-			pEm->Atd[0].X += X;
-			return 1;
+	if (abs(X) < abs(Z)) {
+		if (abs(X) >= 0x321) {
+			goto Revert;
 		}
-	} else if (Abs_z < 0x321) {
+		pEm->Atd[0].X += X;
+	} else {
+		if (abs(Z) >= 0x321) {
+			goto Revert;
+		}
 		pEm->Atd[0].Z += Z;
-		return 1;
 	}
-	goto Revert;
+	return 1;
 
 Agree:
 	/* Both steps agree in sign: slide along the axis with the larger step. */
-	Abs_x = (X < 0) ? -X : X;
-	Abs_z = (Z < 0) ? -Z : Z;
-	if (Abs_x < Abs_z) {
+	if (abs(X) < abs(Z)) {
 		pEm->Atd[0].X += X;
 	} else {
 		pEm->Atd[0].Z += Z;
@@ -436,91 +492,61 @@ Revert:
 }
 
 /* DS 0x8004cbd0 (Sca_hit_naname_a) */
+/* CODEGEN: Same field loads, arithmetic, mult and calls as DS; ours uses other registers, a 64-byte frame where DS reserves 72 with no extra byte read, and a dead spill placed differently, with equal length */
 ULONG Sca_hit_naname_a(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	int Cz_far;
-	ULONG Ret;
-	int Rel_z;
-	int Rel2;
-	int Cz_near;
-	int Cx_near;
-	UINT Width_x;
-	int X0;
-	int Em_x;
-	int Em_z;
-	int Cx_span;
-	int Cz_span;
-	UINT Depth_z;
-	int Z0;
-	int Num1;
-	int Num2;
-	int Num3;
-	int Num4;
-	int Den1;
-	int Den2;
-	int Den3;
-	int Diag_z;
-	int Qa;
-	int Qx;
-	int Qz;
-	int Tmp;
-	int Cx1;
+	LONG Diag_z, X1, X0, Y1, Y0, Tmp, Em_x, Em_z;
+	LONG Px, Pz, Tx;
 
-	Depth_z = (UINT)pT_xz->D;
-	Em_x  = pEm->Atd[0].X;
-	X0  = (int)pT_xz->X;
-	Num1 = (R * -2 - Depth_z) * (Em_x - (X0 - R));
-	Width_x  = (UINT)pT_xz->W;
-	Den1  = Width_x + R * 2;
-	DIV_S(Diag_z, Num1, Den1);
+	Em_x = pEm->Atd[0].X;
 	Em_z = pEm->Atd[0].Z;
-	Z0 = (int)pT_xz->Z;
-	Rel_z  = Em_z - (Depth_z + Z0);
-	if (Diag_z < Rel_z) {
-		Cx_near  = (X0  / 0x12) * 0x10000 >> 0x10;
-		Cz_far  = (int)(Depth_z + Z0) / 0x12;
-		Cz_near  = (Z0 / 0x12) * 0x10000 >> 0x10;
-		Cz_span = Cz_near - Cz_far;
-		Cx1 = (int)(Width_x + X0) / 0x12;
-		Cx_span = Cx1 - Cx_near;
-		if (((Cz_span * (((int)pEm->Sca_old_x / 0x12) * 0x10000 >> 0x10) - Cx_span * (((int)pEm->Sca_old_z / 0x12) * 0x10000 >> 0x10)) - Cx_near * Cz_near) + Cx1 * Cz_far < 0) {
-			if (((UINT)(Em_x - X0) < Width_x + R) && ((UINT)(Em_z - Z0) < Depth_z + R)) {
-				Ret = Sca_hit_box(pEm, R, pT_xz);
-				return Ret;
-			}
-		} else {
-			Rel2 = Rel_z - Diag_z;
-			Num2 = (Width_x + R) * Rel2;
-			Den2  = Depth_z + R;
-			DIV_S(Qa, Num2, Den2);
-			Num3 = Qa * Rel2 * Rel2;
-			Den3  = Qa * Qa + Rel2 * Rel2;
-			DIV_S(Qx, Num3, Den3);
-			Num4  = Qa * Qa * Rel2;
-			DIV_S(Qz, Num4, Den3);
-			Tmp = Qx;
-			if (Qx < 0) Tmp = -Qx;
-			if (Tmp < 0x191) {
-				Tmp = Qz;
-				if (Qz < 0) Tmp = -Qz;
-				if (Tmp < 0x191) {
-					pEm->Atd[0].X = Em_x  - Qx;
-					pEm->Atd[0].Z -= Qz;
-					if (-1 < (Em_x / 0x12 - Cx_near) * Cz_span - (Em_z / 0x12 - Cz_far) * Cx_span) {
-						return 1;
-					}
-				}
-			}
-			pEm->Atd[0].X = (int)pEm->Sca_old_x;
-			pEm->Atd[0].Z = (int)pEm->Sca_old_z;
+	Diag_z = ( -( R * 2 ) - pT_xz->D ) * ( Em_x - ( pT_xz->X - R ) );
+	Diag_z /= pT_xz->W + R * 2;
+
+	if( Diag_z < Em_z - ( pT_xz->D + pT_xz->Z ) ){
+		X0 = (short)( pT_xz->X / 18 );
+		Y0 = ( pT_xz->D + pT_xz->Z ) / 18;
+		X1 = ( pT_xz->W + pT_xz->X ) / 18;
+		Y1 = (short)( pT_xz->Z / 18 );
+
+		Tmp = ( Y1 - Y0 ) * ( pEm->Sca_old_x / 18 ) - ( X1 - X0 ) * ( pEm->Sca_old_z / 18 ) - X0 * Y1 + X1 * Y0;
+
+		if( Tmp < 0 ){
+			if( (unsigned long)( Em_x - pT_xz->X ) < pT_xz->W + R && (unsigned long)( Em_z - pT_xz->Z ) < pT_xz->D + R )
+				return Sca_hit_box( pEm, R, pT_xz );
+
 			return 1;
 		}
+
+		/* Diag_z is the wall height at Em_x until this line; here it becomes the enemy's z distance past that wall */
+		Diag_z = Em_z - ( pT_xz->D + pT_xz->Z ) - Diag_z;
+		Tx = ( pT_xz->W + R ) * Diag_z / ( pT_xz->D + R );
+
+		Px = ( Tx * Diag_z * Diag_z ) / ( Tx * Tx + Diag_z * Diag_z );
+		Pz = ( Tx * Tx * Diag_z ) / ( Tx * Tx + Diag_z * Diag_z );
+
+		if( abs( Px ) > 400 ) goto old2;
+		if( abs( Pz ) > 400 ) goto old2;
+
+		pEm->Atd[0].X = Em_x - Px;
+		pEm->Atd[0].Z -= Pz;
+
+		Tmp = ( Em_x / 18 - X0 ) * ( Y1 - Y0 ) - ( Em_z / 18 - Y0 ) * ( X1 - X0 );
+
+		if( Tmp < 0 ) goto old2;
+		return 1;
+
+old2:
+		pEm->Atd[0].X = pEm->Sca_old_x;
+		pEm->Atd[0].Z = pEm->Sca_old_z;
 		return 1;
 	}
+
 	return 0;
 }
 
 /* DS 0x8004cfc8 (Sca_ck_naname_a) */
+/* STRICT */
 ULONG Sca_ck_naname_a(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
 	long Dx;      /* pos.x against the left edge, inset by R */
@@ -542,86 +568,63 @@ ULONG Sca_ck_naname_a(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 /* DS 0x8004d048 (Sca_hit_naname_b) */
 ULONG Sca_hit_naname_b(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	int Em_x;
-	int Em_z;
-	int Z1;
-	int Z0;
-	int X0;
-	int X1;
-	int Span_z;
-	int Width;
-	int Diag_z;
-	int Rel_z;
-	int Cx_near;
-	int Cz_near;
-	int Cz1;
-	int Cx1;
-	int Cz_span;
-	int Cx_span;
-	int Rel2;
-	int Qa;
-	int Qx;
-	int Qz;
-	int Num1;
-	int Num2;
-	int Den;
-	int Tmp;
-	ULONG Ret;
+	register long Diag_z, Cx1, Cx_near, Cz1, Cz_near, Tmp, Em_x, Em_z;
+	register short X1, Z1;
+	register long Qx, Qz, Qa;
 
-	Em_x  = pEm->Atd[0].X;
-	Z1  = (int)(short)(pT_xz->D + pT_xz->Z);
-	Z0 = (int)pT_xz->Z;
-	Span_z = Z1 - (Z0 - R);
-	X0  = (int)pT_xz->X;
-	Num1 = Span_z * (Em_x - X0);
-	X1  = (int)(((UINT)pT_xz->W + (UINT)(USHORT)pT_xz->X) * 0x10000) >> 0x10;
-	Width  = (X1 + R) - X0;
-	DIV_S(Diag_z, Num1, Width);
+	Em_x = pEm->Atd[0].X;
 	Em_z = pEm->Atd[0].Z;
-	Rel_z = Em_z - (Z0 - R);
-	if (Diag_z < Rel_z) {
-		Cx_near  = (X0  / 0x12) * 0x10000 >> 0x10;
-		Cz_near  = (Z0 / 0x12) * 0x10000 >> 0x10;
-		Cx1  = (X1  / 0x12) * 0x10000 >> 0x10;
-		Cz1  = (Z1  / 0x12) * 0x10000 >> 0x10;
-		Cz_span = Cz1 - Cz_near;
-		Cx_span = Cx1 - Cx_near;
-		if (((Cz_span * (((int)pEm->Sca_old_x / 0x12) * 0x10000 >> 0x10) - Cx_span * (((int)pEm->Sca_old_z / 0x12) * 0x10000 >> 0x10)) - Cx_near * Cz1) + Cx1 * Cz_near < 0) {
-			if (((UINT)(Em_x - (X0 - R)) < (UINT)pT_xz->W + R) && ((UINT)(Em_z - Z0) < (UINT)pT_xz->D + R)) {
-				Ret = Sca_hit_box(pEm, R, pT_xz);
-				return Ret;
-			}
-		} else {
-			Rel2 = Rel_z - Diag_z;
-			DIV_S(Qa, Width * Rel2, Span_z);
-			Num1 = Qa * Rel2 * Rel2;
-			Den = Qa * Qa + Rel2 * Rel2;
-			DIV_S(Qx, Num1, Den);
-			Num2 = Qa * Qa * Rel2;
-			DIV_S(Qz, Num2, Den);
-			Tmp = Qx;
-			if (Qx < 0) Tmp = -Qx;
-			if (Tmp < 0x191) {
-				Tmp = Qz;
-				if (Qz < 0) Tmp = -Qz;
-				if (Tmp < 0x191) {
-					pEm->Atd[0].X = Em_x + Qx;
-					pEm->Atd[0].Z -= Qz;
-					if (-1 < (Em_x  / 0x12 - Cx_near) * Cz_span - (Em_z / 0x12 - Cz_near) * Cx_span) {
-						return 1;
-					}
-				}
-			}
-			pEm->Atd[0].X = (int)pEm->Sca_old_x;
-			pEm->Atd[0].Z = (int)pEm->Sca_old_z;
+	X1 = pT_xz->W + pT_xz->X;
+	Z1 = pT_xz->D + pT_xz->Z;
+
+	Diag_z = ( Z1 - ( pT_xz->Z - R ) ) * ( Em_x - pT_xz->X );
+	Diag_z /= X1 + R - pT_xz->X;
+
+	if( Diag_z < Em_z - ( pT_xz->Z - R ) ){
+
+		Cx_near = (short)( pT_xz->X / 18 );
+		Cz_near = (short)( pT_xz->Z / 18 );
+		Cx1 = (short)( X1 / 18 );
+		Cz1 = (short)( Z1 / 18 );
+
+		Tmp = ( Cz1 - Cz_near ) * ( pEm->Sca_old_x / 18 ) - ( Cx1 - Cx_near ) * ( pEm->Sca_old_z / 18 ) - Cx_near * Cz1 + Cx1 * Cz_near;
+
+		if( Tmp < 0 ){
+
+			if( (ULONG)( Em_x - ( pT_xz->X - R ) ) < pT_xz->W + R && (ULONG)( Em_z - pT_xz->Z ) < pT_xz->D + R )
+
+				return Sca_hit_box( pEm, R, pT_xz );
+
 			return 1;
 		}
+
+		Diag_z = Em_z - ( pT_xz->Z - R ) - Diag_z;
+		Qa = ( X1 + R - pT_xz->X ) * Diag_z / ( Z1 - ( pT_xz->Z - R ) );
+
+		Qx = ( Qa * Diag_z * Diag_z ) / ( Qa * Qa + Diag_z * Diag_z );
+		Qz = ( Qa * Qa * Diag_z ) / ( Qa * Qa + Diag_z * Diag_z );
+
+		if( abs( Qx ) > 400 ) goto old2;
+		if( abs( Qz ) > 400 ) goto old2;
+
+		pEm->Atd[0].X = Em_x + Qx;
+		pEm->Atd[0].Z -= Qz;
+
+		Tmp = ( Em_x / 18 - Cx_near ) * ( Cz1 - Cz_near ) - ( Em_z / 18 - Cz_near ) * ( Cx1 - Cx_near );
+
+		if( Tmp < 0 ) goto old2;
+		return 1;
+old2:
+		pEm->Atd[0].X = pEm->Sca_old_x;
+		pEm->Atd[0].Z = pEm->Sca_old_z;
 		return 1;
 	}
+
 	return 0;
 }
 
 /* DS 0x8004d484 (Sca_ck_naname_b) */
+/* STRICT */
 ULONG Sca_ck_naname_b(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
 	long Dx;      /* pos.x against the far (+X) edge, inset by R */
@@ -643,85 +646,63 @@ ULONG Sca_ck_naname_b(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 /* DS 0x8004d508 (Sca_hit_naname_c) */
 ULONG Sca_hit_naname_c(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	int Em_x;
-	int Em_z;
-	int Z0;
-	int Z1;
-	int X0;
-	int X1;
-	int Span_z;
-	int Width;
-	int Diag_z;
-	int Cx_near;
-	int Cz_near;
-	int Cz1;
-	int Cx1;
-	int Cz_span;
-	int Cx_span;
-	int Rel2;
-	int Qa;
-	int Qx;
-	int Qz;
-	int Num1;
-	int Num3;
-	int Num4;
-	int Den3;
-	int Tmp;
-	ULONG Ret;
+	register long ZZ, Tmp, X1, X0, Y1, Y0, Pos_x, Pos_z;
+	register short Wx, Dz;
+	register long Px, Pz, Tx;
 
-	Em_x  = pEm->Atd[0].X;
-	Z1  = (int)(short)(pT_xz->D + pT_xz->Z);
-	Z0  = (int)pT_xz->Z;
-	Span_z = (Z1 + R) - Z0;
-	X0 = (int)pT_xz->X;
-	Num1 = Span_z * (Em_x - (X0 - R));
-	X1  = (int)(((UINT)pT_xz->W + (UINT)(USHORT)pT_xz->X) * 0x10000) >> 0x10;
-	Width  = X1 - (X0 - R);
-	DIV_S(Diag_z, Num1, Width);
-	Em_z = pEm->Atd[0].Z;
-	if (Em_z - Z0 < Diag_z) {
-		Cx_near  = (X0 / 0x12) * 0x10000 >> 0x10;
-		Cz_near  = (Z0  / 0x12) * 0x10000 >> 0x10;
-		Cx1  = (X1  / 0x12) * 0x10000 >> 0x10;
-		Cz1  = (Z1  / 0x12) * 0x10000 >> 0x10;
-		Cz_span = Cz1 - Cz_near;
-		Cx_span = Cx1 - Cx_near;
-		if (0 < ((Cz_span * (((int)pEm->Sca_old_x / 0x12) * 0x10000 >> 0x10) - Cx_span * (((int)pEm->Sca_old_z / 0x12) * 0x10000 >> 0x10)) - Cx_near * Cz1) + Cx1 * Cz_near) {
-			if (((UINT)(Em_x  - X0) < (UINT)pT_xz->W + R) && ((UINT)(Em_z - (Z0 - R)) < (UINT)pT_xz->D + R)) {
-				Ret = Sca_hit_box(pEm, R, pT_xz);
-				return Ret;
-			}
-		} else {
-			Rel2 = (Em_z - Z0) - Diag_z;
-			DIV_S(Qa, Width * Rel2, Span_z);
-			Den3 = Qa * Qa + Rel2 * Rel2;
-			Num3 = Qa * Rel2 * Rel2;
-			DIV_S(Qx, Num3, Den3);
-			Num4 = Qa * Qa * Rel2;
-			DIV_S(Qz, Num4, Den3);
-			Tmp = Qx;
-			if (Qx < 0) Tmp = -Qx;
-			if (Tmp < 0x191) {
-				Tmp = Qz;
-				if (Qz < 0) Tmp = -Qz;
-				if (Tmp < 0x191) {
-					pEm->Atd[0].X = Em_x + Qx;
-					pEm->Atd[0].Z -= Qz;
-					if ((Em_x  / 0x12 - Cx_near) * Cz_span - (Em_z / 0x12 - Cz_near) * Cx_span < 1) {
-						return 1;
-					}
-				}
-			}
-			pEm->Atd[0].X = (int)pEm->Sca_old_x;
-			pEm->Atd[0].Z = (int)pEm->Sca_old_z;
+	Pos_x = pEm->Atd[0].X;
+	Pos_z = pEm->Atd[0].Z;
+	Wx = pT_xz->W + pT_xz->X;
+	Dz = pT_xz->D + pT_xz->Z;
+
+	ZZ = (Dz + R - pT_xz->Z) * (Pos_x - (pT_xz->X - R));
+	ZZ /= Wx - (pT_xz->X - R);
+
+	if (Pos_z - pT_xz->Z < ZZ) {
+
+		X0 = (short)(pT_xz->X / 18);
+		Y0 = (short)(pT_xz->Z / 18);
+		X1 = (short)(Wx / 18);
+		Y1 = (short)(Dz / 18);
+
+		Tmp = (Y1 - Y0) * (pEm->Sca_old_x / 18) - (X1 - X0) * (pEm->Sca_old_z / 18) - X0 * Y1 + X1 * Y0;	/* retail: old position without the Atw offsets */
+
+		if (Tmp > 0) {
+
+			if ((ULONG)(Pos_x - pT_xz->X) < pT_xz->W + R && (ULONG)(Pos_z - (pT_xz->Z - R)) < pT_xz->D + R)
+
+				return Sca_hit_box(pEm, R, pT_xz);
+
 			return 1;
 		}
+
+		ZZ = Pos_z - pT_xz->Z - ZZ;
+		Tx = (Wx - (pT_xz->X - R)) * ZZ / (Dz + R - pT_xz->Z);
+
+		Px = (Tx * ZZ * ZZ) / (Tx * Tx + ZZ * ZZ);
+		Pz = (Tx * Tx * ZZ) / (Tx * Tx + ZZ * ZZ);
+
+		if (abs(Px) > 400) goto old2;
+		if (abs(Pz) > 400) goto old2;
+
+		pEm->Atd[0].X = Pos_x + Px;
+		pEm->Atd[0].Z -= Pz;
+
+		Tmp = (Pos_x / 18 - X0) * (Y1 - Y0) - (Pos_z / 18 - Y0) * (X1 - X0);
+
+		if (Tmp > 0) goto old2;
+		return 1;
+old2:
+		pEm->Atd[0].X = pEm->Sca_old_x;
+		pEm->Atd[0].Z = pEm->Sca_old_z;
 		return 1;
 	}
+
 	return 0;
 }
 
 /* DS 0x8004d940 (Sca_ck_naname_c) */
+/* STRICT */
 ULONG Sca_ck_naname_c(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
 	long Dx;      /* pos.x against the left edge, inset by R */
@@ -741,89 +722,59 @@ ULONG Sca_ck_naname_c(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004d9b4 (Sca_hit_naname_d) */
+/* CODEGEN: Same field loads, arithmetic, mult and calls as DS; ours uses other registers and places the halfword spill of s5 at a different point with the same stored value, with equal length */
 ULONG Sca_hit_naname_d(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	int Em_x;
-	int Em_z;
-	int Z0;
-	int Z1;
-	int Z_lim;
-	int X0;
-	int X1;
-	int Span_x;
-	int Diag_z;
-	int Cx_near;
-	int Cz_far;
-	int Cz_near;
-	int Cx1;
-	int Cz_span;
-	int Cx_span;
-	int Rel2;
-	int Den0;
-	int Qa;
-	int Qx;
-	int Qz;
-	int Num1;
-	int Num3;
-	int Num4;
-	int Den3;
-	int Tmp;
-	ULONG Ret;
+	register long Diag_z, Cx_near, Cx1, Cz_near, Cz_far, Tmp, Em_x, Em_z;
+	register short X1, Z1;
+	register long Qx, Qz, Qa;
 
 	Em_x = pEm->Atd[0].X;
-	Z0  = (int)pT_xz->Z;
-	Z1  = (int)(short)(pT_xz->D + pT_xz->Z);
-	Z_lim = Z1 + R;
-	X0  = (int)pT_xz->X;
-	Num1 = (Z0 - Z_lim) * (Em_x - X0);
-	X1  = (int)(((UINT)pT_xz->W + (UINT)(USHORT)pT_xz->X) * 0x10000) >> 0x10;
-	Span_x  = (X1 + R) - X0;
-	DIV_S(Diag_z, Num1, Span_x);
 	Em_z = pEm->Atd[0].Z;
-	if (Em_z - Z_lim < Diag_z) {
-		Cx_near  = (X0 / 0x12) * 0x10000 >> 0x10;
-		Cz_far  = (Z1 / 0x12) * 0x10000 >> 0x10;
-		Cz_near  = (Z0 / 0x12) * 0x10000 >> 0x10;
-		Cz_span = Cz_near - Cz_far;
-		Cx1  = (X1 / 0x12) * 0x10000 >> 0x10;
-		Cx_span = Cx1 - Cx_near;
-		if (0 < ((Cz_span * (((int)pEm->Sca_old_x / 0x12) * 0x10000 >> 0x10) - Cx_span * (((int)pEm->Sca_old_z / 0x12) * 0x10000 >> 0x10)) - Cx_near * Cz_near) + Cx1 * Cz_far) {
-			if (((UINT)(Em_x - (X0 - R)) < (UINT)pT_xz->W + R) && ((UINT)(Em_z - (Z0 - R)) < (UINT)pT_xz->D + R)) {
-				Ret = Sca_hit_box(pEm, R, pT_xz);
-				return Ret;
-			}
-		} else {
-			Rel2 = (Em_z - Z_lim) - Diag_z;
-			Den0 = Z_lim - Z0;
-			DIV_S(Qa, Span_x * Rel2, Den0);
-			Num3  = Qa * Rel2 * Rel2;
-			Den3 = Qa * Qa + Rel2 * Rel2;
-			DIV_S(Qx, Num3, Den3);
-			Num4 = Qa * Qa * Rel2;
-			DIV_S(Qz, Num4, Den3);
-			Tmp = Qx;
-			if (Qx < 0) Tmp = -Qx;
-			if (Tmp < 0x191) {
-				Tmp = Qz;
-				if (Qz < 0) Tmp = -Qz;
-				if (Tmp < 0x191) {
-					pEm->Atd[0].X = Em_x - Qx;
-					pEm->Atd[0].Z -= Qz;
-					if ((Em_x / 0x12 - Cx_near) * Cz_span - (Em_z / 0x12 - Cz_far) * Cx_span < 1) {
-						return 1;
-					}
-				}
-			}
-			pEm->Atd[0].X = (int)pEm->Sca_old_x;
-			pEm->Atd[0].Z = (int)pEm->Sca_old_z;
+	X1 = pT_xz->W + pT_xz->X;
+	Z1 = pT_xz->D + pT_xz->Z;
+
+	Diag_z = ( pT_xz->Z - ( Z1 + R ) ) * ( Em_x - pT_xz->X );
+	Diag_z /= X1 + R - pT_xz->X;
+
+	if( Em_z - ( Z1 + R ) < Diag_z ){
+		Cx_near = (short)( pT_xz->X / 18 );
+		Cz_far = (short)( Z1 / 18 );
+		Cx1 = (short)( X1 / 18 );
+		Cz_near = (short)( pT_xz->Z / 18 );
+
+		Tmp = ( Cz_near - Cz_far ) * ( pEm->Sca_old_x / 18 ) - ( Cx1 - Cx_near ) * ( pEm->Sca_old_z / 18 ) - Cx_near * Cz_near + Cx1 * Cz_far;
+
+		if( Tmp > 0 ){
+			if( (unsigned long)( Em_x - ( pT_xz->X - R ) ) < pT_xz->W + R && (unsigned long)( Em_z - ( pT_xz->Z - R ) ) < pT_xz->D + R )
+				return Sca_hit_box( pEm, R, pT_xz );
 			return 1;
 		}
+
+		Diag_z = Em_z - ( Z1 + R ) - Diag_z;
+		Qa = ( X1 + R - pT_xz->X ) * Diag_z / ( Z1 + R - pT_xz->Z );
+
+		Qx = ( Qa * Diag_z * Diag_z ) / ( Qa * Qa + Diag_z * Diag_z );
+		Qz = ( Qa * Qa * Diag_z ) / ( Qa * Qa + Diag_z * Diag_z );
+
+		if( abs( Qx ) <= 400 && abs( Qz ) <= 400 ) {
+			pEm->Atd[0].X = Em_x - Qx;
+			pEm->Atd[0].Z -= Qz;
+
+			Tmp = ( Em_x / 18 - Cx_near ) * ( Cz_near - Cz_far ) - ( Em_z / 18 - Cz_far ) * ( Cx1 - Cx_near );
+			if( Tmp <= 0 )
+				return 1;
+		}
+		pEm->Atd[0].X = pEm->Sca_old_x;
+		pEm->Atd[0].Z = pEm->Sca_old_z;
 		return 1;
 	}
+
 	return 0;
 }
 
 /* DS 0x8004dde8 (Sca_ck_naname_d) */
+/* STRICT */
 ULONG Sca_ck_naname_d(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
 	/* Diagonal-edge test written as one expression, as DS evaluates it in one block:
@@ -836,237 +787,195 @@ ULONG Sca_ck_naname_d(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004de64 (Sca_hit_hishi) */
+/* Retail form: __complex__ unsigned long carries the consumed Z/X quadrant bits; the shared no-hit exit is a labelled default return. */
 ULONG Sca_hit_hishi(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	UINT Box_x;
-	UINT Box_z;
-	int Quad;
-	int Em_x;
-	int Em_z;
-	int Ext_x;
-	int Ext_z;
-	short Cx;
-	short Cz;
-	int Zb;
-	int Zl;
-	int Xa;
-	int Num;
-	int Den;
-	int Dx;
-	int Dz;
-	int Diag;
-	int Zr;
-	int Rel;
-	int Qa;
-	int Qx;
-	int Qz;
-	int Num3;
-	int Num4;
-	int Den3;
-	int Tmp;
-	int Zn;
-	int Cxn;
-	int Czn;
-	int Chk;
-	int Chk2;
+	register long ZZ, XX, Tmp, Tmp_x, Tmp_z, X1, X0, Y1, Y0;
+	register short Wx, Dz, Cx, Cz;
+	__complex__ unsigned long quadrant;
 
-	Em_z = pEm->Atd[0].Z;
-	Em_x  = pEm->Atd[0].X;
-	Ext_x = (UINT)pT_xz->W + (USHORT)pT_xz->X;
-	Box_x  = (USHORT)pT_xz->X;
-	Ext_z  = (UINT)pT_xz->D + (USHORT)pT_xz->Z;
-	Box_z  = (USHORT)pT_xz->Z;
-	Cx = (short)((UINT)Box_x + ((UINT)pT_xz->W >> 1));
-	Cz = (short)((UINT)Box_z + ((UINT)pT_xz->D >> 1));
-	Quad  = ((UINT)(Em_z - Cz) >> 0x1e & 2) | (UINT)(Em_x - Cx) >> 0x1f;
+	Wx = pT_xz->W + pT_xz->X;
+	Dz = pT_xz->D + pT_xz->Z;
 
-	switch (Quad) {
+	Cx = pT_xz->X + (pT_xz->W >> 1);
+	Cz = pT_xz->Z + (pT_xz->D >> 1);
+
+	__real__ quadrant = ((ULONG)(pEm->Atd[0].Z - Cz) >> 30) & 2;
+	__imag__ quadrant = (ULONG)(pEm->Atd[0].X - Cx) >> 31;
+
+	switch ((long)(__real__ quadrant | __imag__ quadrant)) {
 	case 0:
-		Zb = Ext_z * 0x10000 >> 0x10;
-		Zl = Zb + R;
-		Num = (Cz - Zl) * ((Em_x + pEm->Atd[0].Atw_x) - Cx);
-		Xa  = Ext_x * 0x10000 >> 0x10;
-		Den = (Xa + R) - Cx;
-		DIV_S(Diag, Num, Den);
-		Zr = (Em_z + pEm->Atd[0].Atw_z) - Zl;
-		Rel = Zr - Diag;
-		if (Diag <= Zr) return 0;
-		Dz = Zl - Cz;
-		DIV_S(Qa, Den * Rel, Dz);
-		Den3  = Qa * Qa + Rel * Rel;
-		Num3 = Qa * Rel * Rel;
-		DIV_S(Qx, Num3, Den3);
-		Num4 = Qa * Qa * Rel;
-		DIV_S(Qz, Num4, Den3);
-		Tmp = Qx; if (Qx < 0) Tmp = -Qx;
-		if (400 < Tmp) goto old;
-		Tmp = Qz; if (Qz < 0) Tmp = -Qz;
-		if (400 < Tmp) goto old;
-		pEm->Atd[0].X = Em_x - Qx;
-		Zn = pEm->Atd[0].Z - Qz;
-		pEm->Atd[0].Z = Zn;
-		Cxn = (Cx / 0x12) * 0x10000 >> 0x10;
-		Czn = (Zb / 0x12) * 0x10000 >> 0x10;
-		Chk = ((pEm->Atd[0].X + (int)pEm->Atd[0].Atw_x) / 0x12 - Cxn) *
-				(((Cz / 0x12) * 0x10000 >> 0x10) - Czn);
-		Chk2 = ((Zn + pEm->Atd[0].Atw_z) / 0x12 - Czn) *
-				(((Xa / 0x12) * 0x10000 >> 0x10) - Cxn);
-		break;
+		ZZ = (Cz - (Dz + R)) * (pEm->Atd[0].X + pEm->Atd[0].Atw_x - Cx);
+
+		ZZ /= Wx + R - Cx;
+
+		if (pEm->Atd[0].Z + pEm->Atd[0].Atw_z - (Dz + R) >= ZZ) return 0;
+
+		ZZ = pEm->Atd[0].Z + pEm->Atd[0].Atw_z - (Dz + R) - ZZ;
+
+		XX = (Wx + R - Cx) * ZZ / (Dz + R - Cz);
+
+		Tmp_x = (XX * ZZ * ZZ) / (XX * XX + ZZ * ZZ);
+		Tmp_z = (XX * XX * ZZ) / (XX * XX + ZZ * ZZ);
+
+		if (abs(Tmp_x) > 400) goto old;
+		if (abs(Tmp_z) > 400) goto old;
+
+		pEm->Atd[0].X -= Tmp_x;
+		pEm->Atd[0].Z -= Tmp_z;
+
+		X0 = (short)(Cx / 18);
+		Y0 = (short)(Dz / 18);
+		X1 = (short)(Wx / 18);
+		Y1 = (short)(Cz / 18);
+		Tmp = ((pEm->Atd[0].X + pEm->Atd[0].Atw_x) / 18 - X0) * (Y1 - Y0) - ((pEm->Atd[0].Z + pEm->Atd[0].Atw_z) / 18 - Y0) * (X1 - X0);
+
+		if (Tmp > 0) goto old;
+
+		return 1;
+
 	case 1:
-		Zb  = Ext_z * 0x10000 >> 0x10;
-		Den = (Zb + R) - Cz;
-		Num = Den * ((Em_x + pEm->Atd[0].Atw_x) - ((short)Box_x - R));
-		Dx  = Cx - ((short)Box_x - R);
-		DIV_S(Diag, Num, Dx);
-		Zr = (Em_z + pEm->Atd[0].Atw_z) - Cz;
-		Rel = Zr - Diag;
-		if (Diag <= Zr) return 0;
-		DIV_S(Qa, Dx * Rel, Den);
-		Den3  = Qa * Qa + Rel * Rel;
-		Num3 = Qa * Rel * Rel;
-		DIV_S(Qx, Num3, Den3);
-		Num4 = Qa * Qa * Rel;
-		DIV_S(Qz, Num4, Den3);
-		Tmp = Qx; if (Qx < 0) Tmp = -Qx;
-		if (400 < Tmp) goto old;
-		Tmp = Qz; if (Qz < 0) Tmp = -Qz;
-		if (400 < Tmp) goto old;
-		pEm->Atd[0].X = Em_x + Qx;
-		Zn = pEm->Atd[0].Z - Qz;
-		pEm->Atd[0].Z = Zn;
-		Cxn = ((int)pT_xz->X / 0x12) * 0x10000 >> 0x10;
-		Czn = (Cz / 0x12) * 0x10000 >> 0x10;
-		Chk = ((pEm->Atd[0].X + (int)pEm->Atd[0].Atw_x) / 0x12 - Cxn) *
-				(((Zb / 0x12) * 0x10000 >> 0x10) - Czn);
-		Chk2 = ((Zn + pEm->Atd[0].Atw_z) / 0x12 - Czn) *
-				(((Cx / 0x12) * 0x10000 >> 0x10) - Cxn);
-		break;
+		ZZ = (Dz + R - Cz) * (pEm->Atd[0].X + pEm->Atd[0].Atw_x - (pT_xz->X - R));
+
+		ZZ /= Cx - (pT_xz->X - R);
+
+		if (pEm->Atd[0].Z + pEm->Atd[0].Atw_z - Cz >= ZZ) return 0;
+		ZZ = pEm->Atd[0].Z + pEm->Atd[0].Atw_z - Cz - ZZ;
+		XX = (Cx - (pT_xz->X - R)) * ZZ / (Dz + R - Cz);
+
+		Tmp_x = (XX * ZZ * ZZ) / (XX * XX + ZZ * ZZ);
+		Tmp_z = (XX * XX * ZZ) / (XX * XX + ZZ * ZZ);
+
+		if (abs(Tmp_x) > 400) goto old;
+		if (abs(Tmp_z) > 400) goto old;
+
+		pEm->Atd[0].X += Tmp_x;
+		pEm->Atd[0].Z -= Tmp_z;
+
+		X0 = (short)(pT_xz->X / 18);
+		Y0 = (short)(Cz / 18);
+		X1 = (short)(Cx / 18);
+		Y1 = (short)(Dz / 18);
+		Tmp = ((pEm->Atd[0].X + pEm->Atd[0].Atw_x) / 18 - X0) * (Y1 - Y0) - ((pEm->Atd[0].Z + pEm->Atd[0].Atw_z) / 18 - Y0) * (X1 - X0);
+
+		if (Tmp > 0) goto old;
+		return 1;
+
 	case 2:
-		Dz  = Cz - ((short)Box_z - R);
-		Num = Dz * ((Em_x + pEm->Atd[0].Atw_x) - Cx);
-		Xa = Ext_x * 0x10000 >> 0x10;
-		Den  = (Xa + R) - Cx;
-		DIV_S(Diag, Num, Den);
-		Zr = (Em_z + pEm->Atd[0].Atw_z) - ((short)Box_z - R);
-		Rel = Zr - Diag;
-		if (Zr <= Diag) return 0;
-		DIV_S(Qa, Den * Rel, Dz);
-		Den3 = Qa * Qa + Rel * Rel;
-		Num3 = Qa * Rel * Rel;
-		DIV_S(Qx, Num3, Den3);
-		Num4 = Qa * Qa * Rel;
-		DIV_S(Qz, Num4, Den3);
-		Tmp = Qx; if (Qx < 0) Tmp = -Qx;
-		if (400 < Tmp) goto old;
-		Tmp = Qz; if (Qz < 0) Tmp = -Qz;
-		if (400 < Tmp) goto old;
-		pEm->Atd[0].X = Em_x + Qx;
-		Zn = pEm->Atd[0].Z - Qz;
-		pEm->Atd[0].Z = Zn;
-		Czn = ((int)pT_xz->Z / 0x12) * 0x10000 >> 0x10;
-		Cxn = (Cx / 0x12) * 0x10000 >> 0x10;
-		Chk = ((pEm->Atd[0].X + (int)pEm->Atd[0].Atw_x) / 0x12 - Cxn) *
-				(((Cz / 0x12) * 0x10000 >> 0x10) - Czn) -
-				((Zn + pEm->Atd[0].Atw_z) / 0x12 - Czn) *
-				(((Xa / 0x12) * 0x10000 >> 0x10) - Cxn);
-		if (-1 < Chk) return 1;
+		ZZ = (Cz - (pT_xz->Z - R)) * (pEm->Atd[0].X + pEm->Atd[0].Atw_x - Cx);
+
+		ZZ /= Wx + R - Cx;
+
+		if (ZZ >= pEm->Atd[0].Z + pEm->Atd[0].Atw_z - (pT_xz->Z - R)) return 0;
+		ZZ = pEm->Atd[0].Z + pEm->Atd[0].Atw_z - (pT_xz->Z - R) - ZZ;
+
+		XX = (Wx + R - Cx) * ZZ / (Cz - (pT_xz->Z - R));
+
+		Tmp_x = (XX * ZZ * ZZ) / (XX * XX + ZZ * ZZ);
+		Tmp_z = (XX * XX * ZZ) / (XX * XX + ZZ * ZZ);
+
+		if (abs(Tmp_x) > 400) goto old;
+		if (abs(Tmp_z) > 400) goto old;
+
+		pEm->Atd[0].X += Tmp_x;
+		pEm->Atd[0].Z -= Tmp_z;
+
+		X0 = (short)(Cx / 18);
+		Y0 = (short)(pT_xz->Z / 18);
+		X1 = (short)(Wx / 18);
+		Y1 = (short)(Cz / 18);
+		Tmp = ((pEm->Atd[0].X + pEm->Atd[0].Atw_x) / 18 - X0) * (Y1 - Y0) - ((pEm->Atd[0].Z + pEm->Atd[0].Atw_z) / 18 - Y0) * (X1 - X0);
+
+		if (Tmp >= 0) return 1;
 		goto old;
+
 	case 3:
-		Num = (((short)Box_z - R) - Cz) *
-				 ((Em_x + pEm->Atd[0].Atw_x) - ((short)Box_x - R));
-		Dx  = Cx - ((short)Box_x - R);
-		DIV_S(Diag, Num, Dx);
-		Zr = (Em_z + pEm->Atd[0].Atw_z) - Cz;
-		Rel = Zr - Diag;
-		if (Zr <= Diag) return 0;
-		Dz = Cz - ((short)Box_z - R);
-		DIV_S(Qa, Dx * Rel, Dz);
-		Den3  = Qa * Qa + Rel * Rel;
-		Num3 = Qa * Rel * Rel;
-		DIV_S(Qx, Num3, Den3);
-		Num4 = Qa * Qa * Rel;
-		DIV_S(Qz, Num4, Den3);
-		Tmp = Qx; if (Qx < 0) Tmp = -Qx;
-		if (400 < Tmp) goto old;
-		Tmp = Qz; if (Qz < 0) Tmp = -Qz;
-		if (400 < Tmp) goto old;
-		pEm->Atd[0].X = Em_x - Qx;
-		Zn = pEm->Atd[0].Z - Qz;
-		pEm->Atd[0].Z = Zn;
-		Cxn = ((int)pT_xz->X / 0x12) * 0x10000 >> 0x10;
-		Czn = (Cz / 0x12) * 0x10000 >> 0x10;
-		Chk = ((pEm->Atd[0].X + (int)pEm->Atd[0].Atw_x) / 0x12 - Cxn) *
-				((((int)pT_xz->Z / 0x12) * 0x10000 >> 0x10) - Czn) -
-				((Zn + pEm->Atd[0].Atw_z) / 0x12 - Czn) *
-				(((Cx / 0x12) * 0x10000 >> 0x10) - Cxn);
-		if (-1 < Chk) return 1;
-		goto old;
-	default:
-		goto old;
+		ZZ = (pT_xz->Z - R - Cz) * (pEm->Atd[0].X + pEm->Atd[0].Atw_x - (pT_xz->X - R));
+
+		ZZ /= Cx - (pT_xz->X - R);
+
+		if (ZZ >= pEm->Atd[0].Z + pEm->Atd[0].Atw_z - Cz) goto hishi_no_hit;
+		ZZ = pEm->Atd[0].Z + pEm->Atd[0].Atw_z - Cz - ZZ;
+
+		XX = (Cx - (pT_xz->X - R)) * ZZ / (Cz - (pT_xz->Z - R));
+
+		Tmp_x = (XX * ZZ * ZZ) / (XX * XX + ZZ * ZZ);
+		Tmp_z = (XX * XX * ZZ) / (XX * XX + ZZ * ZZ);
+
+		if (abs(Tmp_x) > 400) goto old;
+		if (abs(Tmp_z) > 400) goto old;
+
+		pEm->Atd[0].X -= Tmp_x;
+		pEm->Atd[0].Z -= Tmp_z;
+
+		X0 = (short)(pT_xz->X / 18);
+		Y0 = (short)(Cz / 18);
+		X1 = (short)(Cx / 18);
+		Y1 = (short)(pT_xz->Z / 18);
+		Tmp = ((pEm->Atd[0].X + pEm->Atd[0].Atw_x) / 18 - X0) * (Y1 - Y0) - ((pEm->Atd[0].Z + pEm->Atd[0].Atw_z) / 18 - Y0) * (X1 - X0);
+
+		if (Tmp >= 0) return 1;
 	}
-	if (Chk - Chk2 < 1) return 1;
+
 old:
-	pEm->Atd[0].X = (int)pEm->Sca_old_x;
-	pEm->Atd[0].Z = (int)pEm->Sca_old_z;
+	pEm->Atd[0].X = pEm->Sca_old_x;
+	pEm->Atd[0].Z = pEm->Sca_old_z;
 	return 1;
+
+hishi_no_hit:
+	switch (0) default: return 0;
 }
 
 /* DS 0x8004ea14 (Sca_ck_hishi) */
+/* STRICT */
 ULONG Sca_ck_hishi(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
-	USHORT Box_x;   /* X, loaded once as unsigned like DS (lhu) and sign-extended at each use */
-	USHORT Box_z;   /* Z */
-	UINT  Sx_end;   /* X + W; DS keeps the unextended sum and sign-extends at each use */
-	UINT  Sz_end;   /* Z + D, same */
-	short Cx;       /* diamond centre X: X + W / 2 */
-	short Cz;       /* diamond centre Z: Z + D / 2 */
-	long  Dx;       /* pPos->vx - Cx */
-	long  Dz;       /* pPos->vz - Cz */
-	UINT  Quad;     /* bit 0: Dx < 0, bit 1: Dz < 0 */
-	long  Num;
-	long  Den;
+	short Sx_end;	/* X + W, right edge of the box */
+	short Sz_end;	/* Z + D, far edge of the box */
+	short Cx;		/* diamond centre X: X + W / 2 */
+	short Cz;		/* diamond centre Z: Z + D / 2 */
+	short Quad;		/* bit 0: Dx < 0, bit 1: Dz < 0 */
 	long  Quot;
 
-	Box_x = pT_xz->X;
-	Box_z = pT_xz->Z;
-	Sx_end = (UINT)pT_xz->W + (UINT)Box_x;
-	Sz_end = (UINT)pT_xz->D + (UINT)Box_z;
-	Cx = (short)((UINT)Box_x + ((UINT)pT_xz->W >> 1));
-	Cz = (short)((UINT)Box_z + ((UINT)pT_xz->D >> 1));
-	Dx = pPos->vx - Cx;
-	Dz = pPos->vz - Cz;
-	Quad = (((UINT)Dz >> 30) & 2) | ((UINT)Dx >> 31);
+	Sx_end = pT_xz->W + pT_xz->X;
+	Sz_end = pT_xz->D + pT_xz->Z;
+
+	Cx = pT_xz->X + (pT_xz->W >> 1);
+	Cz = pT_xz->Z + (pT_xz->D >> 1);
+
+	Quad = ((unsigned long)(pPos->vz - Cz) >> 30) & 2;
+	Quad |= (unsigned long)(pPos->vx - Cx) >> 31;
 
 	switch (Quad) {
-	case 0:                    /* Dx >= 0, Dz >= 0 */
-		Num = (Cz - ((short)Sz_end + R)) * Dx;
-		Den = ((short)Sx_end + R) - Cx;
-		DIV_S(Quot, Num, Den);
-		if ((pPos->vz - ((short)Sz_end + R)) < Quot) {
+	case 0:					/* Dx >= 0, Dz >= 0 */
+		Quot = (Cz - (Sz_end + R)) * (pPos->vx - Cx);
+		Quot /= Sx_end + R - Cx;
+
+		if (pPos->vz - (Sz_end + R) < Quot) {
 			return 1;
 		}
 		break;
-	case 1:                    /* Dx < 0, Dz >= 0 */
-		Num = ((short)Sz_end + R - Cz) * (pPos->vx - ((short)Box_x - R));
-		Den = Cx - ((short)Box_x - R);
-		DIV_S(Quot, Num, Den);
-		if (Dz < Quot) {
+	case 1:					/* Dx < 0, Dz >= 0 */
+		Quot = (Sz_end + R - Cz) * (pPos->vx - (pT_xz->X - R));
+		Quot /= Cx - (pT_xz->X - R);
+
+		if (pPos->vz - Cz < Quot) {
 			return 1;
 		}
 		break;
-	case 2:                    /* Dx >= 0, Dz < 0 */
-		Num = (Cz - ((short)Box_z - R)) * Dx;
-		Den = ((short)Sx_end + R) - Cx;
-		DIV_S(Quot, Num, Den);
-		if (Quot < (pPos->vz - ((short)Box_z - R))) {
+	case 2:					/* Dx >= 0, Dz < 0 */
+		Quot = (Cz - (pT_xz->Z - R)) * (pPos->vx - Cx);
+		Quot /= Sx_end + R - Cx;
+
+		if (Quot < pPos->vz - (pT_xz->Z - R)) {
 			return 1;
 		}
 		break;
-	case 3:                    /* Dx < 0, Dz < 0 */
-		Num = (((short)Box_z - R) - Cz) * (pPos->vx - ((short)Box_x - R));
-		Den = Cx - ((short)Box_x - R);
-		DIV_S(Quot, Num, Den);
-		if (Quot < Dz) {
+	case 3:					/* Dx < 0, Dz < 0 */
+		Quot = (pT_xz->Z - R - Cz) * (pPos->vx - (pT_xz->X - R));
+		Quot /= Cx - (pT_xz->X - R);
+
+		if (Quot < pPos->vz - Cz) {
 			return 1;
 		}
 		break;
@@ -1075,6 +984,7 @@ ULONG Sca_ck_hishi(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004ec50 (Sca_hit_circle) */
+/* STRICT */
 ULONG Sca_hit_circle(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
 	long Half;    /* radius of the circular obstacle (W / 2) */
@@ -1106,6 +1016,7 @@ ULONG Sca_hit_circle(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004ed84 (Sca_ck_circle) */
+/* STRICT */
 ULONG Sca_ck_circle(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
 	long Half;    /* radius of the circular obstacle (W / 2) */
@@ -1125,240 +1036,231 @@ ULONG Sca_ck_circle(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 /* DS 0x8004edf0 (Sca_hit_koban_x) */
 ULONG Sca_hit_koban_x(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	long  Half;   /* D / 2 */
-	UINT  Zone;   /* bit 1: enemy X is left of (X + W - Half); bit 0: enemy X is left of (X + Half) */
+	register short Tmp0, Tmp1;
+	register ULONG Id;
 
-	Half = pT_xz->D >> 1;
-	Zone = (((UINT)(pEm->Atd[0].X - (short)(pT_xz->X + pT_xz->W - Half)) >> 30) & 2)
-		 | ((UINT)(pEm->Atd[0].X - (short)(pT_xz->X + Half)) >> 31);
+	/* bit 1: pEm is left of (X + W - D/2); bit 0: pEm is left of (X + D/2) */
+	Tmp0 = pT_xz->W + pT_xz->X - (pT_xz->D >> 1);
+	Tmp1 = pT_xz->X + (pT_xz->D >> 1);
+	Id = ((ULONG)(pEm->Atd[0].X - Tmp0) >> 30) & 2;
+	Id |= (ULONG)(pEm->Atd[0].X - Tmp1) >> 31;
 
-	switch (Zone) {
+	/* Cases laid out 0, 2, 3 as in DS; zone 1 does not occur. The two circle cases
+	 * share the merged tail at the end of the switch; no explicit return after the
+	 * switch (DS leaves v0 from the last callee). */
+	switch (Id) {
 	case 0:
 		/* Near end: circle at the lower-X end of the coin. */
-		Tmp_Sca.W = pT_xz->D;
-		Tmp_Sca.X = (short)(pT_xz->W + pT_xz->X - pT_xz->D);
-		goto Circle;
+		Tmp_Sca[0].W = pT_xz->D;
+		Tmp_Sca[0].X = (short)(pT_xz->W + pT_xz->X - pT_xz->D);
+		Tmp_Sca[0].D = pT_xz->D;
+		Tmp_Sca[0].Z = pT_xz->Z;
+		Sca_hit_circle(pEm, R, Tmp_Sca);
+		break;
 	case 2:
-		return Sca_hit_box(pEm, R, pT_xz);
+		Sca_hit_box(pEm, R, pT_xz);
+		break;
 	case 3:
 		/* Far end: circle at the upper-X end of the coin. */
-		Tmp_Sca.W = pT_xz->D;
-		Tmp_Sca.X = pT_xz->X;
-Circle:
-		Tmp_Sca.D = pT_xz->D;
-		Tmp_Sca.Z = pT_xz->Z;
-		return Sca_hit_circle(pEm, R, &Tmp_Sca);
+		Tmp_Sca[0].W = pT_xz->D;
+		Tmp_Sca[0].X = pT_xz->X;
+		Tmp_Sca[0].D = pT_xz->D;
+		Tmp_Sca[0].Z = pT_xz->Z;
+		Sca_hit_circle(pEm, R, Tmp_Sca);
+		break;
 	}
 }
 
 /* DS 0x8004ef0c (Sca_ck_koban_x) */
+/* STRICT */
 ULONG Sca_ck_koban_x(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
-	long  Half;   /* D / 2 */
-	UINT  Zone;   /* same zone split as Sca_hit_koban_x */
+	UINT  Zone;   /* same zone split as Sca_hit_koban_x, with D / 2 evaluated in place */
 
-	Half = pT_xz->D >> 1;
-	Zone = (((UINT)(pPos->vx - (short)(pT_xz->W + pT_xz->X - Half)) >> 30) & 2)
-		 | ((UINT)(pPos->vx - (short)(pT_xz->X + Half)) >> 31);
+	Zone = ((UINT)(pPos->vx - (short)(pT_xz->W + pT_xz->X - (pT_xz->D >> 1))) >> 30) & 2;
+	Zone |= (UINT)(pPos->vx - (short)(pT_xz->X + (pT_xz->D >> 1))) >> 31;
 
 	switch (Zone) {
 	case 0:
-		Tmp_Sca.W = pT_xz->D;
-		Tmp_Sca.X = (short)(pT_xz->W + pT_xz->X - pT_xz->D);
-		Tmp_Sca.D = pT_xz->D;
-		Tmp_Sca.Z = pT_xz->Z;
-		return Sca_ck_circle(pPos, R, &Tmp_Sca);
+		Tmp_Sca[0].W = pT_xz->D;
+		Tmp_Sca[0].X = (short)(pT_xz->W + pT_xz->X - pT_xz->D);
+		Tmp_Sca[0].D = pT_xz->D;
+		Tmp_Sca[0].Z = pT_xz->Z;
+		return Sca_ck_circle(pPos, R, Tmp_Sca);
 	case 2:
 		return 1;
 	case 3:
-		Tmp_Sca.W = pT_xz->D;
-		Tmp_Sca.X = pT_xz->X;
-		Tmp_Sca.D = pT_xz->D;
-		Tmp_Sca.Z = pT_xz->Z;
-		return Sca_ck_circle(pPos, R, &Tmp_Sca);
+		Tmp_Sca[0].W = pT_xz->D;
+		Tmp_Sca[0].X = pT_xz->X;
+		Tmp_Sca[0].D = pT_xz->D;
+		Tmp_Sca[0].Z = pT_xz->Z;
+		return Sca_ck_circle(pPos, R, Tmp_Sca);
 	}
 }
 
 /* DS 0x8004f044 (Sca_hit_koban_z) */
+/* Retail form: the three cases only call and break; the function has no return statement (v0 is whatever the last callee left, as in DS), so the cases share one epilogue. */
 ULONG Sca_hit_koban_z(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	long  Half;   /* W / 2 */
-	UINT  Zone;   /* bit 1: enemy Z is below (Z + D - Half); bit 0: below (Z + Half) */
+	register short Tmp0, Tmp1;
+	register ULONG Id;
 
-	Half = pT_xz->W >> 1;
-	Zone = (((UINT)(pEm->Atd[0].Z - (short)(pT_xz->D + pT_xz->Z - Half)) >> 30) & 2)
-		 | ((UINT)(pEm->Atd[0].Z - (short)(pT_xz->Z + Half)) >> 31);
+	Tmp0 = pT_xz->D + pT_xz->Z - (pT_xz->W >> 1);
+	Tmp1 = pT_xz->Z + (pT_xz->W >> 1);
 
-	switch (Zone) {
+	Id = ((ULONG)(pEm->Atd[0].Z - Tmp0) >> 30) & 2;
+	Id |= (ULONG)(pEm->Atd[0].Z - Tmp1) >> 31;
+
+	switch (Id) {
 	case 0:
 		/* Near end: circle at the lower-Z end of the coin. */
-		Tmp_Sca.D = pT_xz->W;
-		Tmp_Sca.Z = (short)(pT_xz->D + pT_xz->Z - pT_xz->W);
-		Tmp_Sca.W = pT_xz->W;
-		Tmp_Sca.X = pT_xz->X;
-		return Sca_hit_circle(pEm, R, &Tmp_Sca);
+		Tmp_Sca[0].D = pT_xz->W;
+		Tmp_Sca[0].Z = pT_xz->D + pT_xz->Z - pT_xz->W;
+
+		Tmp_Sca[0].W = pT_xz->W;
+		Tmp_Sca[0].X = pT_xz->X;
+		Sca_hit_circle(pEm, R, Tmp_Sca);
+		break;
 	case 2:
-		return Sca_hit_box(pEm, R, pT_xz);
+		Sca_hit_box(pEm, R, pT_xz);
+		break;
 	case 3:
 		/* Far end: circle at the upper-Z end of the coin. */
-		Tmp_Sca.D = pT_xz->W;
-		Tmp_Sca.Z = pT_xz->Z;
-		Tmp_Sca.W = pT_xz->W;
-		Tmp_Sca.X = pT_xz->X;
-		return Sca_hit_circle(pEm, R, &Tmp_Sca);
+		Tmp_Sca[0].D = pT_xz->W;
+		Tmp_Sca[0].Z = pT_xz->Z;
+
+		Tmp_Sca[0].W = pT_xz->W;
+		Tmp_Sca[0].X = pT_xz->X;
+		Sca_hit_circle(pEm, R, Tmp_Sca);
+		break;
 	}
 }
 
 /* DS 0x8004f17c (Sca_ck_koban_z) */
+/* STRICT */
 ULONG Sca_ck_koban_z(VECTOR *pPos, long R, SCA_DATA *pT_xz)
 {
-	long  Half;   /* W / 2 */
-	UINT  Zone;   /* same zone split as Sca_hit_koban_z */
+	UINT  Zone;   /* same zone split as Sca_hit_koban_z, with W / 2 evaluated in place */
 
-	Half = pT_xz->W >> 1;
-	Zone = (((UINT)(pPos->vz - (short)(pT_xz->D + pT_xz->Z - Half)) >> 30) & 2)
-		 | ((UINT)(pPos->vz - (short)(pT_xz->Z + Half)) >> 31);
+	Zone = ((UINT)(pPos->vz - (short)(pT_xz->D + pT_xz->Z - (pT_xz->W >> 1))) >> 30) & 2;
+	Zone |= (UINT)(pPos->vz - (short)(pT_xz->Z + (pT_xz->W >> 1))) >> 31;
 
 	switch (Zone) {
 	case 0:
-		Tmp_Sca.D = pT_xz->W;
-		Tmp_Sca.Z = (short)(pT_xz->D + pT_xz->Z - pT_xz->W);
-		Tmp_Sca.W = pT_xz->W;
-		Tmp_Sca.X = pT_xz->X;
-		return Sca_ck_circle(pPos, R, &Tmp_Sca);
+		Tmp_Sca[0].D = pT_xz->W;
+		Tmp_Sca[0].Z = (short)(pT_xz->D + pT_xz->Z - pT_xz->W);
+		Tmp_Sca[0].W = pT_xz->W;
+		Tmp_Sca[0].X = pT_xz->X;
+		return Sca_ck_circle(pPos, R, Tmp_Sca);
 	case 2:
 		return 1;
 	case 3:
-		Tmp_Sca.D = pT_xz->W;
-		Tmp_Sca.Z = pT_xz->Z;
-		Tmp_Sca.W = pT_xz->W;
-		Tmp_Sca.X = pT_xz->X;
-		return Sca_ck_circle(pPos, R, &Tmp_Sca);
+		Tmp_Sca[0].D = pT_xz->W;
+		Tmp_Sca[0].Z = pT_xz->Z;
+		Tmp_Sca[0].W = pT_xz->W;
+		Tmp_Sca[0].X = pT_xz->X;
+		return Sca_ck_circle(pPos, R, Tmp_Sca);
 	}
 }
 
 /* DS 0x8004f2ac (Sca_hit_slope) */
+/* Retail form: __complex__ values carry the consumed Type and cached Pos_y; the floor snap writes nFloor first, then Pos_y = -(nFloor * 1800). */
 ULONG Sca_hit_slope(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	long  Along;   /* enemy position along the slope's rising axis */
-	long  Edge;    /* high end of the slope on that axis */
-	long  Cross;   /* enemy extent on the other axis, used for the overlap test */
-	long  High;
-	UINT  Drop;
-	long  Pos_y;
+	__complex__ long cached_y;
+	__complex__ short slope_type;
 
-	/* DS calls Sca_get_slope_high first and discards the result (the call is repeated below
-	 * when the enemy is on the slope); keeping it keeps the DS frame and saved registers. */
 	Sca_get_slope_high(pEm->Atd[0].X, pEm->Atd[0].Z, R, pT_xz);
+	__real__ slope_type = pT_xz->Type;
 
-	/* DS reads Pos_y here, before the branches. */
-	Pos_y = pEm->Pos_y;
+	__real__ cached_y = pEm->Pos_y;
 
-	if (pT_xz->Type & 0x20) {
-		/* Slope rises along Z: the enemy must overlap the box in X first. */
-		if (pEm->Sca_old_x < pT_xz->X - R || pT_xz->X + pT_xz->W + R < pEm->Sca_old_x) {
+	if (__real__ slope_type & 0x20) {
+
+		/* Slope rises along Z: the enemy must overlap the box in X first (retail: no Atw_x offset). */
+		if (pEm->Sca_old_x < pT_xz->X - R || pT_xz->X + pT_xz->W + R < pEm->Sca_old_x)
+
 			return Sca_hit_box(pEm, R, pT_xz);
+
+		if (pEm->Atd[0].Z < pT_xz->Z || pT_xz->Z + pT_xz->D < pEm->Atd[0].Z) {
+
+			pEm->nFloor = (__real__ cached_y - 900) / -1800;
+			pEm->Pos_y = -(pEm->nFloor * 1800);
+			return 1;
 		}
-		Along = pEm->Atd[0].Z;
-		if (pT_xz->Z > Along) goto off_slope;
-		Edge = pT_xz->Z + pT_xz->D;
+
 	} else {
+
 		/* Slope rises along X: the enemy must overlap the box in Z first. */
-		Cross = pEm->Sca_old_z + pEm->Atd[0].Atw_z;
-		if (Cross < pT_xz->Z - R || pT_xz->Z + pT_xz->D + R < Cross) {
+		if (pEm->Sca_old_z + pEm->Atd[0].Atw_z < pT_xz->Z - R || pT_xz->Z + pT_xz->D + R < pEm->Sca_old_z + pEm->Atd[0].Atw_z)
+
 			return Sca_hit_box(pEm, R, pT_xz);
+
+		if (pEm->Atd[0].X < pT_xz->X || pT_xz->X + pT_xz->W < pEm->Atd[0].X) {
+
+			pEm->nFloor = (__real__ cached_y - 900) / -1800;
+			pEm->Pos_y = -(pEm->nFloor * 1800);
+			return 1;
 		}
-		Along = pEm->Atd[0].X;
-		if (pT_xz->X > Along) goto off_slope;
-		Edge = pT_xz->X + pT_xz->W;
 	}
 
-	if (Along > Edge) {
-off_slope:
-		/* Off the slope: snap to the floor level beneath the enemy. */
-		Drop = -((Pos_y - 900) / SCA_LEVEL_H);
-		pEm->nFloor = (UCHAR)Drop;
-		pEm->Pos_y = (Drop & 0xff) * -SCA_LEVEL_H;
-		return 1;
-	}
+	pEm->Pos_y = Sca_get_slope_high(pEm->Atd[0].X, pEm->Atd[0].Z, R, pT_xz) - ((pT_xz->Type >> 6) & 0x1f) * 1800;
 
-	/* On the slope: height from the slope profile plus the box's base level. */
-	High = Sca_get_slope_high(pEm->Atd[0].X, pEm->Atd[0].Z, R, pT_xz)
-	     + ((pT_xz->Type >> 6) & 0x1f) * -SCA_LEVEL_H;
-	pEm->Pos_y = High;
-	pEm->nFloor = -(char)(High / SCA_LEVEL_H);
+	pEm->nFloor = pEm->Pos_y / -1800;
+
 	return 1;
 }
 
 /* DS 0x8004f49c (Sca_hit_stairs) */
+/* STRICT */
 ULONG Sca_hit_stairs(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	USHORT Flags;   /* Type >> 4: bit 0 selects the entry end, bit 1 means the stairs run along Z */
-	long   Lo;      /* low edge of the stairs on the cross axis (X or Z) */
-	long   Pos;     /* enemy position on that cross axis */
-	long   Span;    /* box extent on that axis (W or D) */
-	long   Rise;
-	long   Edge;    /* box-edge offset used by the range tests */
-
+	register ULONG Rise;  /* minus the number of floor levels between the box low and high edge */
+	register ULONG Flags; /* Type >> 4: bit 0 selects the entry end, bit 1 means the stairs run along Z */
 	Flags = pT_xz->Type >> 4;
+
 	if ((Flags & 2) != 0) {
-		Edge = pT_xz->X + 0xfa;
-		if (pT_xz->W - 500 < (UINT)(pEm->Atd[0].X - Edge)) {
-			return 0;
-		}
-		Lo = pT_xz->Z;
-		Pos = pEm->Atd[0].Z;
-		Span = pT_xz->D;
+		if ((ULONG)(pEm->Atd[0].X - 250 - pT_xz->X) > pT_xz->W - 500) return 0;
+		if ((ULONG)(pEm->Atd[0].Z + 650 - pT_xz->Z) > pT_xz->D + 1300) return 0;
 	} else {
-		Edge = pT_xz->Z + 0xfa;
-		if (pT_xz->D - 500 < (UINT)(pEm->Atd[0].Z - Edge)) {
-			return 0;
-		}
-		Lo = pT_xz->X;
-		Pos = pEm->Atd[0].X;
-		Span = pT_xz->W;
-	}
-	Edge = Lo - 0x28a;
-	if ((UINT)(Pos - Edge) > (UINT)Span + 0x514) {
-		return 0;
+		if ((ULONG)(pEm->Atd[0].Z - 250 - pT_xz->Z) > pT_xz->D - 500) return 0;
+		if ((ULONG)(pEm->Atd[0].X + 650 - pT_xz->X) > pT_xz->W + 1300) return 0;
 	}
 
 	/* Stair state: rise over the box and the routine codes used by the enemy's stair logic. */
-	Rise = Sca_get_high(pT_xz) - Sca_get_low(pT_xz);
+	Rise = (Sca_get_high(pT_xz) - Sca_get_low(pT_xz)) / -SCA_LEVEL_H;
+
 	pEm->Routine_1 = 7;
-	if (pEm->Routine_0 == 4) {
-		pEm->Routine_1 = 0x1a;
-	}
-	pEm->Timer1 = -1 - (short)(Rise / SCA_LEVEL_H);
+
+	if (pEm->Routine_0 == 4)
+		pEm->Routine_1 = 26;
+
 	pEm->Routine_2 = 0;
+	pEm->Timer1 = Rise - 1;
 	pEm->Timer2 = 0;
 
 	if ((Flags & 2) != 0) {
 		if (pEm->Atd[0].Z - pT_xz->Z < (pT_xz->D >> 1)) {
 			pEm->Timer0 = 0xc00;
-			if ((Flags & 1) != 0) {
-				pEm->Timer2 = 1;
-			}
+			if ((Flags & 1) != 0) pEm->Timer2 = 1;
 			pEm->Atd[0].Z = pT_xz->Z - R;
+
 		} else {
 			pEm->Timer0 = 0x400;
-			if ((Flags & 1) == 0) {
-				pEm->Timer2 = 1;
-			}
+			if ((Flags & 1) == 0) pEm->Timer2 = 1;
 			pEm->Atd[0].Z = pT_xz->Z + pT_xz->D + R;
 		}
-	} else if (pEm->Atd[0].X - pT_xz->X < (pT_xz->W >> 1)) {
-		pEm->Timer0 = 0;
-		if ((Flags & 1) != 0) {
-			pEm->Timer2 = 1;
-		}
-		pEm->Atd[0].X = pT_xz->X - R;
 	} else {
-		pEm->Timer0 = 0x800;
-		if ((Flags & 1) == 0) {
-			pEm->Timer2 = 1;
+		if (pEm->Atd[0].X - pT_xz->X < (pT_xz->W >> 1)) {
+			pEm->Timer0 = 0;
+			if ((Flags & 1) != 0) pEm->Timer2 = 1;
+			pEm->Atd[0].X = pT_xz->X - R;
+
+		} else {
+			pEm->Timer0 = 0x800;
+			if ((Flags & 1) == 0) pEm->Timer2 = 1;
+			pEm->Atd[0].X = pT_xz->X + pT_xz->W + R;
 		}
-		pEm->Atd[0].X = pT_xz->X + pT_xz->W + R;
 	}
 	pEm->Be_flg |= 8;
 	G.Status_flg |= STAT_PL_BUSY;
@@ -1366,51 +1268,37 @@ ULONG Sca_hit_stairs(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004f6f8 (Sca_hit_curve) */
+/* STRICT */
 ULONG Sca_hit_curve(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 {
-	long Half;    /* radius of the curved box: D / 2 */
-	long Dz;      /* box centre Z minus enemy Z, made positive */
-	long Ex;      /* enemy Z offset from the box centre (Atw_z included) */
-	long Ey;      /* enemy height offset from the arc */
-	long Pen;     /* arc radius minus distance to the arc centre */
-	long Dist;
-	long Low;
+	ULONG r;      /* radius of the curved box: D / 2, then radius minus the distance to the arc centre (unsigned: DS halves it with srl) */
+	long r2;      /* correction applied to the enemy */
+	long z;       /* enemy Z offset from the box centre (Atw_z included) */
+	long y;       /* enemy height offset from the arc */
+	long Z;       /* box centre Z minus enemy Z, made positive; later the distance to the arc centre */
 
 	(void)R;      /* not used by this routine */
-	Half = pT_xz->D >> 1;
+	r = pT_xz->D >> 1;
 
 	/* Lift the enemy toward the arc when it is far from the box centre line. */
-	Dz = (pT_xz->Z + Half) - pEm->Atd[0].Z;
-	if (Dz < 0) {
-		Dz = -Dz;
-	}
-	if ((pT_xz->D >> 2) < Dz) {
-		Dz = (Dz * 2 - Half) * 0xa0;
-		{
-			long Quot;
-			DIV_S(Quot, Dz, Half);
-			pEm->Pos_y += Quot;
-		}
+	Z = abs((pT_xz->Z + r) - pEm->Atd[0].Z);
+	if ((long)(r >> 1) < Z) {
+		r2 = (long)((Z * 2 - r) * 0xa0) / (long)r;
+		pEm->Pos_y += r2;
 	}
 
-	Ex = (pEm->Atd[0].Z + pEm->Atd[0].Atw_z) - (pT_xz->Z + Half);
-	Low = Sca_get_low(pT_xz);
-	Ey = pEm->Pos_y - (Low - Half);
-	Dist = SquareRoot0(Ex * Ex + Ey * Ey);
+	z = (pEm->Atd[0].Z + pEm->Atd[0].Atw_z) - (pT_xz->Z + r);
+	y = pEm->Pos_y - (Sca_get_low(pT_xz) - r);
+	Z = SquareRoot0(z * z + y * y);
 
 	/* Pull the enemy onto the arc when it is more than 10 units off it. */
-	Pen = Half - Dist;
-	if (((Pen < 0) ? -Pen : Pen) > 10) {
-		{
-			long Quot;
-			DIV_S(Quot, Ex * Pen, Dist + 1);
-			pEm->Atd[0].Z += Quot;
-		}
-		{
-			long Quot;
-			DIV_S(Quot, Ey * Pen, Dist + 1);
-			pEm->Pos_y += Quot;
-		}
+	r -= Z;
+	if (abs((long)r) > 10) {
+		Z++;
+		z = z * (long)r / Z;
+		y = y * (long)r / Z;
+		pEm->Atd[0].Z += z;
+		pEm->Pos_y += y;
 	}
 	return 1;
 }
@@ -1418,37 +1306,30 @@ ULONG Sca_hit_curve(ENEMY_WORK *pEm, long R, SCA_DATA *pT_xz)
 /* DS divide sequences (zero and overflow checks) come from DIV_S in DIVCHK.H. */
 
 /* DS 0x8004f8b8 (Sca_get_slope_high) */
+/* STRICT */
 long Sca_get_slope_high(long Pos_x, long Pos_z, long R, SCA_DATA *pT_xz)
 {
-	long Run;
-	long Num;
-	long Den;
-	long Den2;
+	long Pos_y;
 
 	/* R is the result variable: the parameter value is never used as an input. Each case takes
-	   Run, the signed distance of the enemy past the slope's low edge along its axis, and
-	   divides by that axis extent (W or D). DS shares one divide between cases 0 and 2 and
-	   another between cases 1 and 3, so each pair is joined with a goto. */
+	   the signed distance of the enemy past the slope's low edge along its axis, scales it by the
+	   level height and divides by that axis extent (W or D). */
 	switch ((pT_xz->Type & 0x30) >> 4) {
 	case 0:
-		Run = Pos_x - (pT_xz->X + pT_xz->W);
-		Den = pT_xz->W;
-		goto neg_run;
+		Pos_y = (Pos_x - (pT_xz->X + pT_xz->W)) * SCA_LEVEL_H;
+		DIV_S(R, -Pos_y, pT_xz->W);
+		break;
 	case 1:
-		Num = (pT_xz->X - Pos_x) * SCA_LEVEL_H;
-		Den2 = pT_xz->W;
-		goto pos_run;
+		Pos_y = (pT_xz->X - Pos_x) * SCA_LEVEL_H;
+		DIV_S(R, -Pos_y, pT_xz->W);
+		break;
 	case 2:
-		Run = Pos_z - (pT_xz->Z + pT_xz->D);
-		Den = pT_xz->D;
-	neg_run:
-		DIV_S(R, Run * -SCA_LEVEL_H, Den);
+		Pos_y = (Pos_z - (pT_xz->Z + pT_xz->D)) * SCA_LEVEL_H;
+		DIV_S(R, -Pos_y, pT_xz->D);
 		break;
 	case 3:
-		Num = (pT_xz->Z - Pos_z) * SCA_LEVEL_H;
-		Den2 = pT_xz->D;
-	pos_run:
-		DIV_S(R, -Num, Den2);
+		Pos_y = (pT_xz->Z - Pos_z) * SCA_LEVEL_H;
+		DIV_S(R, -Pos_y, pT_xz->D);
 		break;
 	}
 	if (R >= 0x709) {
@@ -1461,43 +1342,37 @@ long Sca_get_slope_high(long Pos_x, long Pos_z, long R, SCA_DATA *pT_xz)
 }
 
 /* DS 0x8004fa28 (Sca_get_stairs_high) */
+/* STRICT */
 long Sca_get_stairs_high(VECTOR *pPos, long Low_y, long High_y, SCA_DATA *pT_xz)
 {
-	long Dist;   /* distance along the stair run, measured from the box's entry edge */
-	long Dist2;
-	long Ans;
+	long Pos_y;   /* height of the stairs at the enemy position, measured from the box's entry edge */
 
-	/* Each 0x21c units of run rise 0x1c2; the result is clamped to the box's height difference.
-	   DS shares one conversion between cases 0 and 2 and another between cases 1 and 3, so each
-	   pair is joined with a goto. */
+	/* Each 0x21c units of run rise 0x1c2; the result is clamped to the box's height difference. */
 	switch ((pT_xz->Type & 0x30) >> 4) {
 	case 0:
-		Dist = (pT_xz->X + pT_xz->W) - pPos->vx;
-		goto from_far_edge;
+		Pos_y = (((pT_xz->X + pT_xz->W) - pPos->vx) / 0x21c) * 0x1c2;
+		break;
 	case 1:
-		Dist2 = pPos->vx - pT_xz->X;
-		goto from_near_edge;
+		Pos_y = ((pPos->vx - pT_xz->X) / 0x21c) * 0x1c2;
+		break;
 	case 2:
-		Dist = (pT_xz->Z + pT_xz->D) - pPos->vz;
-	from_far_edge:
-		Ans = (Dist / 0x21c) * 0x1c2;
+		Pos_y = (((pT_xz->Z + pT_xz->D) - pPos->vz) / 0x21c) * 0x1c2;
 		break;
 	case 3:
-		Dist2 = pPos->vz - pT_xz->Z;
-	from_near_edge:
-		Ans = (Dist2 / 0x21c) * 0x1c2;
+		Pos_y = ((pPos->vz - pT_xz->Z) / 0x21c) * 0x1c2;
 		break;
 	}
-	if (Low_y - High_y < Ans) {
-		Ans = Low_y - High_y;
+	if (Low_y - High_y < Pos_y) {
+		Pos_y = Low_y - High_y;
 	}
-	if (Ans < 0) {
-		Ans = 0;
+	if (Pos_y < 0) {
+		Pos_y = 0;
 	}
-	return Ans;
+	return Pos_y;
 }
 
 /* DS 0x8004fb38 (Sca_get_curve_high) */
+/* STRICT */
 long Sca_get_curve_high(VECTOR *pPos, long Low_y, long High_y, SCA_DATA *pT_xz)
 {
 	long Half;   /* radius of the curved surface: D / 2 */
@@ -1518,11 +1393,9 @@ long Sca_get_ground(VECTOR *pPos, long R, ULONG Att, ULONG Flg)
 	ULONG Area;
 	long  Pos_x;   /* pPos->vx read once at entry; the map-entry box test uses this copy */
 	long  Pos_z;   /* pPos->vz read once at entry; the map-entry box test uses this copy */
-	long  Floor;
-	long  Low_y;   /* -SCA_LEVEL_H for each empty floor bit below the lowest set bit of Floor */
-	long  Om_y;    /* base of the object-model box under the enemy */
-	long  Base_y;  /* -SCA_LEVEL_H * ((Type >> 6) & 0x1f): base level of the entry */
-	long  Top_y;   /* surface height of the entry under the enemy */
+	long  Low_y;   /* -SCA_LEVEL_H for each empty floor bit below the lowest set bit of Tmp_floor */
+	long  High_y;  /* base level of the entry, then its surface height */
+	long  Tmp_floor;  /* object-model floor, then the floor bit mask shifted in the Low_y loop */
 
 	/* The X/Z position is copied before any call. Om_move_box passes &pOm->Atd[0] as pPos, and
 	   Oma_set_ofs in the object-model pass below rewrites Atd[0].X/Z, so *pPos can change while
@@ -1536,7 +1409,7 @@ long Sca_get_ground(VECTOR *pPos, long R, ULONG Att, ULONG Flg)
 	Pos_x += R;
 	Pos_z += R;
 	Ceiling = ((SCA_HEAD *)pT_xz)->Ceiling;
-	Ceiling_in_pos[0] = Ceiling;
+	Ceiling_in_pos = Ceiling;
 	Ground_in_flg = 0;
 	Gnd_y = 0;
 	Ground_in_pos = 0;
@@ -1553,15 +1426,15 @@ long Sca_get_ground(VECTOR *pPos, long R, ULONG Att, ULONG Flg)
 			if (Omd_in_check(pPos, pOm, R, 0) == 0) continue;
 
 			if (pOm->Atd[0].Y - pOm->Atd[0].At_h >= pPos->vy) {
-				Om_y = pOm->Atd[0].Y - pOm->Atd[0].At_h;
+				Tmp_floor = pOm->Atd[0].Y - pOm->Atd[0].At_h;
 			} else {
 				if (pOm->Atd[0].Y + pOm->Atd[0].At_h < pPos->vy) continue;
 				Ground_in_flg |= 1;
-				Om_y = pOm->Atd[0].Y - pOm->Atd[0].At_h;
-				if (Om_y < Ground_in_pos) Ground_in_pos = Om_y;
-				Om_y = pPos->vy - 1;
+				Tmp_floor = pOm->Atd[0].Y - pOm->Atd[0].At_h;
+				if (Tmp_floor < Ground_in_pos) Ground_in_pos = Tmp_floor;
+				Tmp_floor = pPos->vy - 1;
 			}
-			if (Om_y < Gnd_y) Gnd_y = (short)Om_y;
+			if (Tmp_floor < Gnd_y) Gnd_y = (short)Tmp_floor;
 		}
 	}
 
@@ -1576,10 +1449,10 @@ loop2:
 		if ((pT_xz->Id & 0xf) == 10) goto next;
 
 		Low_y = 0;
-		for (Floor = pT_xz->Floor; (Floor & 1) == 0; Floor >>= 1) {
+		for (Tmp_floor = pT_xz->Floor; (Tmp_floor & 1) == 0; Tmp_floor >>= 1) {
 			Low_y -= SCA_LEVEL_H;
 		}
-		Base_y = ((pT_xz->Type >> 6) & 0x1f) * -SCA_LEVEL_H;
+		High_y = ((pT_xz->Type >> 6) & 0x1f) * -SCA_LEVEL_H;
 
 		/* Surface height by shape. Shapes 1..8 are tested first; a miss skips the entry. */
 		switch (pT_xz->Id & 0xf) {
@@ -1610,50 +1483,52 @@ loop2:
 		case 10:
 			goto next;
 		case 11:
-			Top_y = Base_y + Sca_get_slope_high(pPos->vx, pPos->vz, R, pT_xz);
+			High_y += Sca_get_slope_high(pPos->vx, pPos->vz, R, pT_xz);
 			goto ground;
 		case 12:
-			Top_y = Base_y + Sca_get_stairs_high(pPos, Low_y, Base_y, pT_xz);
+			High_y += Sca_get_stairs_high(pPos, Low_y, High_y, pT_xz);
 			goto ground;
 		case 13:
-			Top_y = Sca_get_curve_high(pPos, Low_y, Base_y, pT_xz);
+			High_y = Sca_get_curve_high(pPos, Low_y, High_y, pT_xz);
 			goto ground;
 		case 0:
 		default:
 		normal:
-			Top_y = Base_y - (pT_xz->Type >> 11) * 100;
+			High_y -= (pT_xz->Type >> 11) * 100;
 			break;
 		}
 	ground:
 
 		/* Entry top is under the enemy: nothing to land on. */
 		if (Low_y >= pPos->vy) {
-			if (Top_y < pPos->vy) {
+			if (High_y < pPos->vy) {
 				Ground_in_flg |= 1;
-				if (Top_y < Ground_in_pos) Ground_in_pos = Top_y;
+				if (High_y < Ground_in_pos) Ground_in_pos = High_y;
 			} else {
-				if (Top_y < Gnd_y) Gnd_y = (short)Top_y;
-				if (Top_y > pPos->vy) goto next;
+				if (High_y < Gnd_y) Gnd_y = (short)High_y;
+				if (High_y > pPos->vy) goto next;
 			}
 		}
 
 		/* Ceiling: the enemy is below the entry's base. */
 		if (pPos->vy < Low_y) {
 			Ground_in_flg |= 2;
-			if (Ceiling_in_pos[0] < Low_y) {
-				Ceiling_in_pos[0] = Low_y;
+			if (Ceiling_in_pos < Low_y) {
+				Ceiling_in_pos = Low_y;
 			}
 		} else if (Ceiling < Low_y) {
 			Ceiling = Low_y;
 		}
 	}
 next:
-	pT_xz++;
-	if (pT_xz != pEnd) goto loop2;
+	do {
+		if (++pT_xz != pEnd) goto loop2;
+	} while (0);  /* a loop for the register allocator: retail keeps pEnd in s7 and Area in fp */
 	return Gnd_y;
 }
 
 /* DS 0x80050110 (Sca_get_dir) */
+/* STRICT */
 USHORT Sca_get_dir(VECTOR *pPos, SCA_DATA *pT_xz)
 {
 	long   Slope;   /* D * (pos.x - X) / W: the box's Z edge line at the enemy's X */
@@ -1673,6 +1548,7 @@ USHORT Sca_get_dir(VECTOR *pPos, SCA_DATA *pT_xz)
 }
 
 /* DS 0x800501bc (Sca_get_dir_super) */
+/* STRICT */
 long Sca_get_dir_super(VECTOR *pPos, SCA_DATA *pSca_dat, MATRIX *pSuper, ULONG Flg)
 {
 	long  Bx;     /* box X */
@@ -1691,14 +1567,13 @@ long Sca_get_dir_super(VECTOR *pPos, SCA_DATA *pSca_dat, MATRIX *pSuper, ULONG F
 	Span = Sca_get_low(pSca_dat) - Hi;
 	Bd = pSca_dat->D;
 
+	/* DS has no return statement for an axis outside the cases (the Flg != 0 table range test
+	 * falls out with v0 = 0, the Get_axis chain with v0 = 2). */
 	if (Flg != 0) {
 		/* Flg != 0: Get_axis2 selects one of six orientations. The jump table at 0x8001113c is
 		 * indexed by Axis (0..5); odd axes negate the quadrant code, even axes return it as is.
 		 * Axes 2/3 test the Z/Y plane, axes 4/5 the Y/X plane. */
 		Axis = Get_axis2(pSuper);
-		if (Axis > 5) {
-			return 0;
-		}
 		switch (Axis) {
 		case 0:
 			return Sca_get_dir_super_tmp(pPos->vx, pPos->vz, Bx, Bz, Bw, Bd);
@@ -1712,27 +1587,26 @@ long Sca_get_dir_super(VECTOR *pPos, SCA_DATA *pSca_dat, MATRIX *pSuper, ULONG F
 			return -(UINT)Dir & 3;
 		case 4:
 			return Sca_get_dir_super_tmp(pPos->vy, pPos->vx, Hi, Bx, Span, Bw);
-		default:
+		case 5:
 			Dir = Sca_get_dir_super_tmp(pPos->vy, pPos->vx, Hi, Bx, Span, Bw);
 			return -(UINT)Dir & 3;
 		}
 	}
 	else {
 		Axis = Get_axis(pSuper);
-		if (Axis == 1) {
+		switch (Axis) {
+		case 0:
+			return Sca_get_dir_super_tmp(pPos->vx, pPos->vz, Bx, Bz, Bw, Bd);
+		case 1:
 			return Sca_get_dir_super_tmp(pPos->vz, pPos->vy, Bz, Hi, Bd, Span);
-		}
-		if (Axis == 2) {
+		case 2:
 			return Sca_get_dir_super_tmp(pPos->vy, pPos->vx, Hi, Bx, Span, Bw);
 		}
-		if (Axis != 0) {
-			return 2;
-		}
-		return Sca_get_dir_super_tmp(pPos->vx, pPos->vz, Bx, Bz, Bw, Bd);
 	}
 }
 
 /* DS 0x800503bc (Sca_get_dir_super_tmp) */
+/* STRICT */
 USHORT Sca_get_dir_super_tmp(long X, long Z, long Sx, long Sz, long Sw, long Sd)
 {
 	long   Slope;   /* Sd * (X - Sx) / Sw */
@@ -1751,7 +1625,15 @@ USHORT Sca_get_dir_super_tmp(long X, long Z, long Sx, long Sz, long Sw, long Sd)
 	return Dir;
 }
 
+/* Get_axis and Get_axis2 start from constant SVECTORs read from the data words. Get_axis: 0x80011154 =
+ * 0x80010000, 0x80011158 = 0 -> vx 0, vy -32767, vz 0. Get_axis2: 0x8001115c = 0x7FFF0000, 0x80011160 = 0 -> vx 0,
+ * vy 32767, vz 0. The copy matches the binary's 8-byte load. Each is defined just before its reader, after the SCA
+ * functions with jump tables, as DS orders them in .rdata. */
+/* DS 0x80011154 (Get_axis_vec): constant SVECTOR read by Get_axis */
+static const SVECTOR Get_axis_vec = { 0, -0x7fff, 0, 0 };
+
 /* DS 0x80050454 (Get_axis) */
+/* STRICT */
 ULONG Get_axis(MATRIX *pM)
 {
 	SVECTOR Sv;
@@ -1770,7 +1652,11 @@ ULONG Get_axis(MATRIX *pM)
 	return Axis;
 }
 
+/* DS 0x8001115c (Get_axis2_vec): constant SVECTOR read by Get_axis2 */
+static const SVECTOR Get_axis2_vec = { 0, 0x7fff, 0, 0 };
+
 /* DS 0x800504dc (Get_axis2) */
+/* STRICT */
 ULONG Get_axis2(MATRIX *pM)
 {
 	SVECTOR Sv;
@@ -1795,6 +1681,7 @@ ULONG Get_axis2(MATRIX *pM)
 }
 
 /* DS 0x8005057c (Sca_get_pos) */
+/* STRICT */
 long Sca_get_pos(long Dir, SCA_DATA *pSca_dat)
 {
 	/* Edge coordinate of the box for Dir 0..3. DS has no default case: any other Dir leaves the
@@ -1812,6 +1699,7 @@ long Sca_get_pos(long Dir, SCA_DATA *pSca_dat)
 }
 
 /* DS 0x800505fc (Sca_get_pos_super) */
+/* STRICT */
 void Sca_get_pos_super(VECTOR *pPos, SCA_DATA *pSca_dat, MATRIX *pSuper, VECTOR *pVec)
 {
 	/* DS 0x80011164: 8-byte initialiser template in .rdata (a vector {0, -100, 0, 0}), block-copied into this local (lwl/lwr, swl/swr); DS never reads it back */
@@ -1846,6 +1734,7 @@ void Sca_get_pos_super(VECTOR *pPos, SCA_DATA *pSca_dat, MATRIX *pSuper, VECTOR 
 }
 
 /* DS 0x8005075c (Sca_get_pos_super_tmp) */
+/* STRICT */
 USHORT Sca_get_pos_super_tmp(long X, long Z, long Sx, long Sz, long Sw, long Sd, long *pX, long *pZ)
 {
 	long Slope;
@@ -1884,128 +1773,217 @@ USHORT Sca_get_pos_super_tmp(long X, long Z, long Sx, long Sz, long Sw, long Sd,
 /* DS 0x80050858 (Sca_ck_line) */
 ULONG Sca_ck_line(VECTOR *pV1, VECTOR *pV2, ULONG Att, ULONG Flg)
 {
-	/* Entry fields are read through named members: X, Z, W (width), D (depth), Id, Type,
-	 * Floor. The cross-product sign tests follow the disassembly term by term. */
-	SCA_HEAD *pHead;
-	SCA_DATA *pSca;
-	SCA_DATA *pEnd;
-	long  Work_a, Work_b, Work_c, Work_d, Work_e, Top_y, Base_y, Work_f, Work_g, Span_y;
-	UINT  Wid_x, Ext;
-	long  Floor_bits;
+	/* In_flg is the file-scope static (DS 0x800c3b80) */
+	register SCA_DATA *pSca_dat;	SCA_DATA *pSca_dat_end;	register long X, Z, X2, Z2;	register long Ck_work; __complex__ long boundary; /* [INFERRED] consumed far-X/Z boundaries. */
 
-	pHead = (SCA_HEAD *)G.pRoom->pSca;
-	pEnd = (SCA_DATA *)pHead + pHead->Num;
 
-	for (pSca = (SCA_DATA *)pHead + 1; pSca != pEnd; pSca++) {
-		if ((pSca->Id & Att) == 0) continue;
-		if (Sca_no_ck_tbl[pSca->Id & 0xf] != 0) continue;
 
-		In_flg = 3;
-		if (((UINT)(pV1->vx - pSca->X) < (UINT)pSca->W) && ((UINT)(pV1->vz - pSca->Z) < (UINT)pSca->D)) {
-			In_flg = 2;
-		} else if (((UINT)(pV2->vx - pSca->X) < (UINT)pSca->W) && ((UINT)(pV2->vz - pSca->Z) < (UINT)pSca->D)) {
-			/* DS reloads In_flg and flips bit 0 (3 -> 2) here, unlike the V1 branch which stores 2 */
-			In_flg ^= 1;
-		} else {
-			Top_y = pSca->Z;
-			Work_c = pV1->vz;
-			Wid_x = pSca->W;
-			Work_a = pSca->X;
-			Work_b = pV1->vx;
-			Ext = pSca->D;
-			Base_y = pV2->vz;
-			Work_g = pV2->vx;
-			Work_f = Work_b - Work_g;
-			Work_e = Work_c - Base_y;
-			Work_d = Top_y + Ext;
-			Span_y = Work_a + Wid_x;
-			if (-1 < (int)(((Wid_x * (Work_c - Top_y) - Ext * (Work_b - Work_a)) ^
-							 (Wid_x * (Base_y - Top_y) - Ext * (Work_g - Work_a))) &
-							((Work_f * (Top_y - Work_c) - Work_e * (Work_a - Work_b)) ^
-							 (Work_f * (Work_d - Work_c) - Work_e * (Span_y - Work_b))))) {
-				/* DS evaluates the second conjunct of each cross-product test in full: all 16 products are
-				 * multiplied again and none is taken from the first conjunct. The empty asm statements
-				 * redefine the operands so that cc1psx cannot share the products between the two tests. */
-				__asm__ volatile ("" : "=r"(Wid_x), "=r"(Ext), "=r"(Work_a), "=r"(Top_y), "=r"(Work_b) : "0"(Wid_x), "1"(Ext), "2"(Work_a), "3"(Top_y), "4"(Work_b));
-				__asm__ volatile ("" : "=r"(Work_c), "=r"(Work_g), "=r"(Base_y), "=r"(Work_f), "=r"(Work_e) : "0"(Work_c), "1"(Work_g), "2"(Base_y), "3"(Work_f), "4"(Work_e));
-				__asm__ volatile ("" : "=r"(Work_d) : "0"(Work_d));
-				if (-1 < (int)(((Wid_x * (Work_d - Work_c) - Ext * (Work_b - Work_a)) ^
-								 (Wid_x * (Work_d - Base_y) - Ext * (Work_g - Work_a))) &
-								((Work_f * (Work_d - Work_c) - Work_e * (Work_a - Work_b)) ^
-								 (Work_f * (Top_y - Work_c) - Work_e * (Span_y - Work_b)))))
-					continue;
-			}
-		}
+	pSca_dat = (SCA_DATA *)G.pRoom->pSca;
+	pSca_dat_end = pSca_dat + ((SCA_HEAD *)pSca_dat)->Num;
 
-		if (Flg == 0) return 1;
+loop:
+	if( ++pSca_dat == pSca_dat_end ) goto loop_end;
 
-		/* Vertical extent of the entry: Floor bits set the base, Type sets the top. */
-		Base_y = 0;
-		for (Floor_bits = pSca->Floor; (Floor_bits & 1) == 0; Floor_bits >>= 1) {
-			Base_y += -SCA_LEVEL_H;
-		}
-		Top_y = (pSca->Type >> 11) * -100 + ((pSca->Type >> 6) & 0x1f) * -SCA_LEVEL_H;
 
-		if ((((UINT)(pV1->vy - Top_y) < (UINT)(Base_y - Top_y)) && ((UINT)(pV1->vz - pSca->Z) < (UINT)pSca->D)) || (((UINT)(pV2->vy - Top_y) < (UINT)(Base_y - Top_y)) && ((UINT)(pV2->vz - pSca->Z) < (UINT)pSca->D))) {
-			In_flg ^= 2;
-		} else {
-			Work_e = pV1->vy;
-			Ext = pSca->D;
-			Work_c = pSca->Z;
-			Work_d = pV1->vz;
-			Span_y = Base_y - Top_y;
-			Work_b = pV2->vy;
-			Work_a = pV2->vz;
-			Work_g = Work_d - Work_a;
-			Work_f = Work_e - Work_b;
-			if (-1 < (int)(((Ext * (Work_e - Top_y) - Span_y * (Work_d - Work_c)) ^
-							 (Ext * (Work_b - Top_y) - Span_y * (Work_a - Work_c))) &
-							((Work_g * (Top_y - Work_e) - Work_f * (Work_c - Work_d)) ^
-							 (Work_g * (Base_y - Work_e) - Work_f * ((Work_c + Ext) - Work_d))))) {
-				__asm__ volatile ("" : "=r"(Ext), "=r"(Work_c), "=r"(Work_d), "=r"(Work_e), "=r"(Work_f) : "0"(Ext), "1"(Work_c), "2"(Work_d), "3"(Work_e), "4"(Work_f));
-				__asm__ volatile ("" : "=r"(Work_g), "=r"(Top_y), "=r"(Base_y), "=r"(Span_y), "=r"(Work_a) : "0"(Work_g), "1"(Top_y), "2"(Base_y), "3"(Span_y), "4"(Work_a));
-				__asm__ volatile ("" : "=r"(Work_b) : "0"(Work_b));
-				if (-1 < (int)(((Ext * (Base_y - Work_e) - Span_y * (Work_d - Work_c)) ^
-							 (Ext * (Base_y - Work_b) - Span_y * (Work_a - Work_c))) &
-							((Work_g * (Base_y - Work_e) - Work_f * (Work_c - Work_d)) ^
-							 (Work_g * (Top_y - Work_e) - Work_f * ((Work_c + Ext) - Work_d)))))
-					continue;
-			}
-		}
 
-		if ((((UINT)(pV1->vy - Top_y) < (UINT)(Base_y - Top_y)) && ((UINT)(pV1->vx - pSca->X) < (UINT)pSca->W)) || (((UINT)(pV2->vy - Top_y) < (UINT)(Base_y - Top_y)) && ((UINT)(pV2->vx - pSca->X) < (UINT)pSca->W))) {
-			if (In_flg != 0) return 1;
-		} else {
-			Work_e = pV1->vy;
-			Ext = pSca->W;
-			Work_c = pSca->X;
-			Work_d = pV1->vx;
-			Span_y = Base_y - Top_y;
-			Work_b = pV2->vy;
-			Work_a = pV2->vx;
-			Work_g = Work_d - Work_a;
-			Work_f = Work_e - Work_b;
-			if (((int)(((Ext * (Work_e - Top_y) - Span_y * (Work_d - Work_c)) ^
-						(Ext * (Work_b - Top_y) - Span_y * (Work_a - Work_c))) &
-					   ((Work_g * (Top_y - Work_e) - Work_f * (Work_c - Work_d)) ^
-						(Work_g * (Base_y - Work_e) - Work_f * ((Work_c + Ext) - Work_d)))) < 0)) {
-				return 1;
-			}
-				__asm__ volatile ("" : "=r"(Ext), "=r"(Work_c), "=r"(Work_d), "=r"(Work_e), "=r"(Work_f) : "0"(Ext), "1"(Work_c), "2"(Work_d), "3"(Work_e), "4"(Work_f));
-				__asm__ volatile ("" : "=r"(Work_g), "=r"(Top_y), "=r"(Base_y), "=r"(Span_y), "=r"(Work_a) : "0"(Work_g), "1"(Top_y), "2"(Base_y), "3"(Span_y), "4"(Work_a));
-				__asm__ volatile ("" : "=r"(Work_b) : "0"(Work_b));
-				if (((int)(((Ext * (Base_y - Work_e) - Span_y * (Work_d - Work_c)) ^
-						(Ext * (Base_y - Work_b) - Span_y * (Work_a - Work_c))) &
-					   ((Work_g * (Base_y - Work_e) - Work_f * (Work_c - Work_d)) ^
-						(Work_g * (Top_y - Work_e) - Work_f * ((Work_c + Ext) - Work_d)))) < 0)) {
-				return 1;
-			}
-		}
+	do { if( !( pSca_dat->Id & Att ) ) goto loop; } while (0); /* [INFERRED] single-evaluation attribute filter. */
+
+	if( Sca_no_ck_tbl[ pSca_dat->Id & 0xf ] ) goto loop;
+
+	In_flg = 3;
+
+
+
+
+	if( (ULONG)( pV1->vx - pSca_dat->X ) < pSca_dat->W && (ULONG)( pV1->vz - pSca_dat->Z ) < pSca_dat->D ){
+
+		In_flg = 2;
+		goto zy_ck;
 	}
+	if( (ULONG)( pV2->vx - pSca_dat->X ) < pSca_dat->W && ( X2 = pV2->vz - pSca_dat->Z, X2 = (ULONG)X2 < pSca_dat->D ) ){ /* [INFERRED reuse] X2 carries the endpoint Z offset and its consumed bounds result before the determinant inputs. */
+
+		In_flg ^= 1;
+		goto zy_ck;
+	}
+
+
+	X = pV1->vx - pSca_dat->X;
+	Z = pV1->vz - pSca_dat->Z;
+	X2 = pV2->vx - pSca_dat->X;
+	Z2 = pV2->vz - pSca_dat->Z;
+
+	Ck_work = ( pSca_dat->W * Z - pSca_dat->D * X ) ^ ( pSca_dat->W * Z2 - pSca_dat->D * X2 );
+
+
+
+	X = pSca_dat->X - pV1->vx;
+	Z = pSca_dat->Z - pV1->vz;
+	__imag__ boundary = pSca_dat->X + pSca_dat->W; X2 = __imag__ boundary - pV1->vx;
+	__real__ boundary = pSca_dat->Z + pSca_dat->D; Z2 = __real__ boundary - pV1->vz;
+
+	Ck_work &= ( ( pV1->vx - pV2->vx ) * Z - ( pV1->vz - pV2->vz ) * X ) ^ ( ( pV1->vx - pV2->vx ) * Z2 - ( pV1->vz - pV2->vz ) * X2 );
+
+
+	if( Ck_work < 0 ) goto zy_ck;
+
+
+	X = pV1->vx - pSca_dat->X;
+	Z = pV1->vz; Z = (ULONG)Z - (ULONG)__real__ boundary; Z = -(ULONG)Z;
+	X2 = pV2->vx - pSca_dat->X;
+
+
+	Ck_work = ( pSca_dat->W * Z - pSca_dat->D * X ) ^ ( pSca_dat->W * (__real__ boundary - pV2->vz) - pSca_dat->D * X2 );
+
+
+
+	X = pSca_dat->X - pV1->vx;
+	Z = pV1->vz; Z = (ULONG)Z - (ULONG)__real__ boundary; Z = -(ULONG)Z;
+	X2 = __imag__ boundary - pV1->vx;
+	Z2 = pSca_dat->Z - pV1->vz;
+
+	Ck_work &= ( ( pV1->vx - pV2->vx ) * Z - ( pV1->vz - pV2->vz ) * X ) ^ ( ( pV1->vx - pV2->vx ) * Z2 - ( pV1->vz - pV2->vz ) * X2 );
+
+
+	if( Ck_work >= 0 ) goto loop;
+
+zy_ck:
+	if( !Flg ) goto hit;
+
+	{
+	register long Low_y, High_y, Tmp_floor;
+
+
+	for( Low_y = 0, Tmp_floor = pSca_dat->Floor; !( Tmp_floor & 1 ); Low_y -= SCA_LEVEL_H )
+		Tmp_floor >>= 1;
+
+
+
+	High_y = -( ( ( pSca_dat->Type >> 6 ) & 0x1f ) * SCA_LEVEL_H ) + ( pSca_dat->Type >> 11 ) * -100;
+
+
+
+
+
+
+
+	if( (ULONG)( pV1->vy - High_y ) < Low_y - High_y && (ULONG)( pV1->vz - pSca_dat->Z ) < pSca_dat->D ){
+
+		In_flg ^= 2;
+		goto xy_ck;
+	}
+	if( (ULONG)( pV2->vy - High_y ) < Low_y - High_y && (ULONG)( pV2->vz - pSca_dat->Z ) < pSca_dat->D ){
+
+		In_flg ^= 2;
+		goto xy_ck;
+	}
+
+	X = pV1->vz - pSca_dat->Z;
+	Z = pV1->vy - High_y;
+	X2 = pV2->vz - pSca_dat->Z;
+	Z2 = pV2->vy - High_y;
+
+	Ck_work = ( pSca_dat->D * Z - ( Low_y - High_y ) * X ) ^ ( pSca_dat->D * Z2 - ( Low_y - High_y ) * X2 );
+
+
+
+	X = pSca_dat->Z - pV1->vz;
+	Z = High_y - pV1->vy;
+	X2 = pSca_dat->Z + pSca_dat->D - pV1->vz;
+	Z2 = Low_y; Z2 -= pV1->vy;
+
+	Ck_work &= ( ( pV1->vz - pV2->vz ) * Z - ( pV1->vy - pV2->vy ) * X ) ^ ( ( pV1->vz - pV2->vz ) * Z2 - ( pV1->vy - pV2->vy ) * X2 );
+
+
+	if( Ck_work < 0 ) goto xy_ck;
+
+
+	X = pV1->vz - pSca_dat->Z;
+	Z = Low_y; Z -= pV1->vy;
+	X2 = pV2->vz - pSca_dat->Z;
+
+
+	Ck_work = ( pSca_dat->D * Z - ( Low_y - High_y ) * X ) ^ ( pSca_dat->D * (Low_y - pV2->vy) - ( Low_y - High_y ) * X2 );
+
+
+
+	X = pSca_dat->Z - pV1->vz;
+	Z = Low_y; Z -= pV1->vy;
+	X2 = pSca_dat->Z + pSca_dat->D - pV1->vz;
+	Z2 = High_y - pV1->vy;
+
+	Ck_work &= ( ( pV1->vz - pV2->vz ) * Z - ( pV1->vy - pV2->vy ) * X ) ^ ( ( pV1->vz - pV2->vz ) * Z2 - ( pV1->vy - pV2->vy ) * X2 );
+
+
+	if( Ck_work >= 0 ) goto loop;
+
+
+
+
+
+
+
+xy_ck:
+	if( (ULONG)( pV1->vy - High_y ) < Low_y - High_y && (ULONG)( pV1->vx - pSca_dat->X ) < pSca_dat->W ){
+
+		if( !In_flg ) goto loop;
+		goto hit;
+	}
+	if( (ULONG)( pV2->vy - High_y ) < Low_y - High_y && (ULONG)( pV2->vx - pSca_dat->X ) < pSca_dat->W ){
+
+		if( !In_flg ) goto loop;
+		goto hit;
+	}
+
+	X = pV1->vx - pSca_dat->X;
+	Z = pV1->vy - High_y;
+	X2 = pV2->vx - pSca_dat->X;
+	Z2 = pV2->vy - High_y;
+
+	Ck_work = ( pSca_dat->W * Z - ( Low_y - High_y ) * X ) ^ ( pSca_dat->W * Z2 - ( Low_y - High_y ) * X2 );
+
+
+
+	X = pSca_dat->X - pV1->vx;
+	Z = High_y - pV1->vy;
+	X2 = pSca_dat->X + pSca_dat->W - pV1->vx;
+	Z2 = Low_y; Z2 -= pV1->vy;
+
+	Ck_work &= ( ( pV1->vx - pV2->vx ) * Z - ( pV1->vy - pV2->vy ) * X ) ^ ( ( pV1->vx - pV2->vx ) * Z2 - ( pV1->vy - pV2->vy ) * X2 );
+
+
+	if( Ck_work < 0 ) goto hit;
+
+
+	X = pV1->vx - pSca_dat->X;
+	Z = Low_y; Z -= pV1->vy;
+	X2 = pV2->vx - pSca_dat->X;
+
+
+	Ck_work = ( pSca_dat->W * Z - ( Low_y - High_y ) * X ) ^ ( pSca_dat->W * (Low_y - pV2->vy) - ( Low_y - High_y ) * X2 );
+
+
+
+	X = pSca_dat->X - pV1->vx;
+	Z = Low_y; Z -= pV1->vy;
+	X2 = pSca_dat->X + pSca_dat->W - pV1->vx;
+	Z2 = High_y - pV1->vy;
+
+	Ck_work &= ( ( pV1->vx - pV2->vx ) * Z - ( pV1->vy - pV2->vy ) * X ) ^ ( ( pV1->vx - pV2->vx ) * Z2 - ( pV1->vy - pV2->vy ) * X2 );
+
+
+	if( Ck_work >= 0 ) goto loop;
+	}
+
+
+hit:
+	return 1;
+loop_end:
 	return 0;
+
 }
 
 /* DS 0x80050f80 (Sca_get_high) */
+/* STRICT */
 long Sca_get_high(SCA_DATA *pSca_dat)
 {
 	/* Type: bits 6..10 = floor level count, bits 11..15 = extra steps (x100). */
@@ -2020,6 +1998,7 @@ long Sca_get_high(SCA_DATA *pSca_dat)
 }
 
 /* DS 0x80050fc8 (Sca_get_low) */
+/* STRICT */
 long Sca_get_low(SCA_DATA *pSca_dat)
 {
 	/* Each zero bit below the lowest set bit of Floor is one level down. */
@@ -2036,46 +2015,40 @@ long Sca_get_low(SCA_DATA *pSca_dat)
 /* DS 0x80050ff4 (Sca_search) */
 void Sca_search(ULONG Area, long Att, ULONG Floor)
 {
-	SCA_HEAD *pHead;
-	SCA_DATA *pT_xz;
-	SCA_DATA *pEnd;
-	SCA_DATA **pOut;   /* write position in G.pSca_hit_data; the global pSca_data is not changed */
-	int Count;
+	register SCA_DATA **pOut;	/* write position in G.pSca_hit_data; the global pSca_data is not changed */
+	register SCA_DATA *pT_xz, *pEnd;
+	register SCA_HEAD *pHead;
+	register ULONG Count;
+	register GLOBAL *pG;
 
-	pHead = (SCA_HEAD *)G.pRoom->pSca;
-	G.pSca_hit_data[0] = (SCA_DATA *)0x0;
-	pOut = G.pSca_hit_data;
 	Count = 0;
-	pEnd = (SCA_DATA *)pHead + pHead->Num;
+	pG = &G;
+	pOut = pG->pSca_hit_data;
+	*pOut = 0;
+	pHead = (SCA_HEAD *)pG->pRoom->pSca;
+	pT_xz = (SCA_DATA *)pHead;
+	pEnd = pT_xz + pHead->Num;
 
-	/* Entry 0 is the header, so the scan starts at entry 1. The list is capped at 32 hits. */
-	for (pT_xz = (SCA_DATA *)pHead + 1; pT_xz != pEnd; pT_xz++) {
-		if ((pT_xz->Type & Area) == 0) continue;
-		if ((pT_xz->Id & Att) == 0) continue;
-		if ((pT_xz->Floor & Floor) == 0) continue;
-		*pOut++ = pT_xz;
-		Count++;
-		*pOut = (SCA_DATA *)0x0;
-		if (Count == 0x20) {
-			return;
-		}
-	}
+	/* Entry 0 is the header, so the scan starts at entry 1 (the increment at loop_end runs first).
+	   The list is capped at 32 hits. DS keeps the pointer increment at the bottom of a goto loop;
+	   a for loop is strength-reduced by the compiler into a second pointer. */
+next_entry:
+	goto loop_end;
+loop2:
+	if ((pT_xz->Type & Area) == 0) goto next_entry;
+	if ((pT_xz->Id & Att) == 0) goto next_entry;
+	if ((pT_xz->Floor & Floor) == 0) goto next_entry;
+
+	*pOut++ = pT_xz;
+	*pOut = 0;
+	Count++;
+	if (Count == 32) return;
+loop_end:
+	if (++pT_xz != pEnd) goto loop2;
 }
 
-/* DS 0x800c3b80 (In_flg) */
-ULONG In_flg;
-
-/* DS 0x800c3b84 (Tmp_Sca) */
-SCA_DATA Tmp_Sca;
-
-/* DS 0x800c3b6c (pSca_data) */
-SCA_DATA** pSca_data;
-
-/* DS 0x800c3b70 (Old_x) */
-LONG Old_x;
-
-/* DS 0x800c3b74 (Old_z) */
-LONG Old_z;
+/* DS 0x800c3b84 (Tmp_Sca): completes the unsized declaration at the top of the file. */
+static SCA_DATA Tmp_Sca[1];
 
 /* DS 0x800d7694 (pStairs) */
 SCA_DATA* pStairs;

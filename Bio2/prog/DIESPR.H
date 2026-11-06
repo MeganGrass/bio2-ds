@@ -1,10 +1,13 @@
-#ifndef DIESPR_H
-#define DIESPR_H
 /*
  * DIESPR.H - Death demo sprite / blood effect work
- * D:\Bio2\prog\DIESPR.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\DIESPR.H
+ *
  * Overlay DIEDEMO:: 0x80190000 - 0x801938c7 (DS retail)
  */
+
+#ifndef DIESPR_H
+#define DIESPR_H
 
 #include "TYPES.H"
 
@@ -49,12 +52,15 @@ void Die_blood_move_main(void);     /* 0x80192a00 */
 void Die_spr_load(void);            /* 0x801932b0 */
 void Die_snd_trans(ULONG Size);    /* 0x80193424 */
 
-/* Work buffers (formerly DAT_ addresses) */
-extern UCHAR *Die_spr_work;	/* DS 0x801ad000 */
-extern UCHAR *Die_vh_src;	/* DS 0x801a4220, death-sound VH source. Size from the DS Die_snd_trans(0xc68) calls */
-extern UCHAR *Die_vb_buf;	/* DS 0x801a4e88, death-sound VB body: Bg_img_buf + 0xce88, the tail of the DIEDxx.DIE file after the 0xc68-byte VH block. Length = VAB fsize - 0xc28: 0x8518 (D00), 0x8888 (D01), 0x6148 (D0B), 0x8928 (D0C), 0x8058 (D0D), 0x9058 (D0E, the largest), 0x86f8 (D0F) */
-extern UCHAR *Arms_edt_buf;	/* DS 0x801faa00 */
-extern ULONG *Bg_img_buf;	/* DS 0x80198000 */
-
+/* Work buffers (formerly DAT_ addresses). Macros, not variables -- retail
+   (src-retail/prog/diespr.c:245,901,936) never stores these addresses, it
+   uses the literal constant at every use site; same idiom as this file's own
+   SND.H Arms_edt_buf/Core_edt_buf. A real `UCHAR *Die_spr_work = (UCHAR
+   *)0x801ad000;` definition (this file's previous form) cost 12 bytes of
+   .data (3 initialised pointers) that retail doesn't have, which also pushed
+   Camera/Die_spr_tbl 12 bytes later than DS 0x80193840/0x80193860. */
+#define Die_spr_work	((UCHAR *)0x801ad000)	/* DS 0x801ad000 */
+#define Die_vh_src	((UCHAR *)0x801a4220)	/* DS 0x801a4220, death-sound VH source. Size from the DS Die_snd_trans(0xc68) calls */
+#define Die_vb_buf	((UCHAR *)0x801a4e88)	/* DS 0x801a4e88, death-sound VB body: Bg_img_buf + 0xce88, the tail of the DIEDxx.DIE file after the 0xc68-byte VH block. Length = VAB fsize - 0xc28: 0x8518 (D00), 0x8888 (D01), 0x6148 (D0B), 0x8928 (D0C), 0x8058 (D0D), 0x9058 (D0E, the largest), 0x86f8 (D0F) */
 
 #endif /* DIESPR_H_H */

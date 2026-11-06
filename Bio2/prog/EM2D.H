@@ -1,4 +1,10 @@
-/* EM2D.H - types used only by the EM2D overlay (retail layout). Shared types are in the project headers. */
+/*
+ * EM2D.H - Types used only by the EM2D overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2D.H
+ *
+ * Shared types are in the project headers.
+ */
 #ifndef EM2D_H
 #define EM2D_H
 
@@ -27,9 +33,9 @@ extern unsigned long Joint_move();
  * implicit declarations are what open the record-less blocks of the retail SYM. */
 /* retail-only resident Dual Shock vibration helpers (shared retail names, config/retail/main.symbols.txt;
  * parameter types from references/bio2-ds/Bio2/prog/PLAYER.H:266-268) */
-extern void Pad_vib_set0(int Time, unsigned short Attr);
-extern void Pad_vib_set1(int Time, unsigned char Power, unsigned short Attr);
-extern void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, unsigned short Attr);
+extern void Pad_vib_set0(long Time, long Attr);
+extern void Pad_vib_set1(long Time, long Power, long Attr);
+extern void Pad_vib_fade_set(long Time, long Pow_st, long Pow_ed, long Attr);
 
 void EM_MAIN(ENEMY_WORK *pEm);
 static void Em2d_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq);

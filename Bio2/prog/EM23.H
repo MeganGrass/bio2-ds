@@ -1,4 +1,10 @@
-/* EM23.H - types used only by the EM23 overlay (retail layout). */
+/*
+ * EM23.H - Types used only by the EM23 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM23.H
+ *
+ * 
+ */
 #ifndef EM23_H
 #define EM23_H
 

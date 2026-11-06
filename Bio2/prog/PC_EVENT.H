@@ -73,7 +73,7 @@ void    Computer_init(ULONG Cut_no, ULONG Open_flg);
 void    Computer_exit(ULONG Close_flg);
 
 /* DS 0x80010c78: message string passed to Cprint  */
-extern UCHAR s_Pc_event_msg_80010c78[4];
+extern const UCHAR s_Pc_event_msg_80010c78[4];
 
 /* Computer200/Computer613 message strings in the retail rodata (fixed DS addresses) */
 extern const UCHAR s_DOOR_LOCK_SERVICE________________80010bcc[52];	/* DS 0x80010bcc */
@@ -82,13 +82,13 @@ extern const UCHAR s_Hall_side_doors___2LOCKED_0__80010c24[36];	/* DS 0x80010c24
 extern const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48];	/* DS 0x80010c48 */
 extern const UCHAR s__Checking_up_ID_CARD_025__025__0_80010c7c[44];	/* DS 0x80010c7c */
 extern const UCHAR s__OK__Hall_side_doors_lock_releas_80010ca8[36];	/* DS 0x80010ca8 */
-extern UCHAR s_press_any_key___80010ccc[16];	/* DS 0x80010ccc */
+extern const UCHAR s_press_any_key___80010ccc[16];	/* DS 0x80010ccc */
 extern const UCHAR s_Register_your_fingerprint___80010d0c[28];	/* DS 0x80010d0c */
 extern const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56];	/* DS 0x80010d28 */
 extern const UCHAR s_Culture_Experiment_Room_Staff_Re_80010d60[44];	/* DS 0x80010d60 */
 extern const UCHAR s_Accessing_020__020__020__020__02_80010d8c[40];	/* DS 0x80010d8c */
 extern const UCHAR s_Enter_your_user_name__80010db4[24];	/* DS 0x80010db4 */
-extern UCHAR s_GUEST_80010dcc[8];	/* DS 0x80010dcc */
+extern const UCHAR s_GUEST_80010dcc[8];	/* DS 0x80010dcc */
 extern const UCHAR s__1This_name_is_not_in_the_resear_80010dd4[52];	/* DS 0x80010dd4 */
 extern const UCHAR s_Register_your_fingerprint__80010e08[28];	/* DS 0x80010e08 */
 extern const UCHAR s_Please_wait_025__025__025__025___80010e24[40];	/* DS 0x80010e24 */

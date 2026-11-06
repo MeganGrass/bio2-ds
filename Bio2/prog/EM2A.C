@@ -1,3 +1,13 @@
+/*
+ * EM2A.C - Enemy 2A overlay
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2A.C
+ *
+ * DS lines: "DS EM2A00.BIN +OFFSET VA00, EM2A01.BIN VA01 (Name)" gives the offset in the overlay file and the address
+ * of the two retail copies, EM2A00.BIN loaded at 0x8010D000 and EM2A01.BIN loaded at 0x80100000, read from
+ * the DS BIN bytes.
+ */
+
 /* em2a.c - reconstruction of D:\Bio2\prog\EM2A.C, the EM2A enemy module.  One source,
  * linked into two runtime overlays: 0x0F (enemy bin slot 0, 0x80100180..) and 0x2D
  * (slot 1, 0x8010D180..); the gate compiles it once per overlay with -DOVL_0F /
@@ -103,6 +113,7 @@ static void (*Em2a_pldm_tbl[3])() = {
     Em2a_pl_dm_c
 };
 
+/* DS EM2A00.BIN +0x1194 0x8010e194 (Em22a), EM2A01.BIN 0x80101194 (Em12a) */
 void Em12a(ENEMY_WORK *pEm)
 {
 
@@ -130,10 +141,13 @@ void Em12a(ENEMY_WORK *pEm)
 
 }
 
+/* DS EM2A00.BIN +0x12f8 0x8010e2f8, EM2A01.BIN 0x801012f8 (Em2a_after) */
+/* STRICT */
 static void Em2a_after(ENEMY_WORK *pEm)
 {
     Ty_Jh_move(pEm); }
 
+/* DS EM2A00.BIN +0x1318 0x8010e318, EM2A01.BIN 0x80101318 (Em2a_Init) */
 static void Em2a_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -270,6 +284,7 @@ static void Em2a_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
 }
 
+/* DS EM2A00.BIN +0x1734 0x8010e734, EM2A01.BIN 0x80101734 (Em2a_Move) */
 static void Em2a_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     Em2a_mv_br[pEm->Routine_1](pEm);
@@ -279,6 +294,7 @@ static void Em2a_Move(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     EF(pEm)->Rno_bak = *(unsigned long *)&pEm->Routine_0;
 }
 
+/* DS EM2A00.BIN +0x17d0 0x8010e7d0, EM2A01.BIN 0x801017d0 (Em2a_brain) */
 static void Em2a_brain(ENEMY_WORK *pEm)
 {
     register short Dir, Dir2;
@@ -363,15 +379,22 @@ next:
             *(unsigned long *)&pEm->Routine_0 = 0x801;
 
 }
+/* DS EM2A00.BIN +0x1c30 0x8010ec30, EM2A01.BIN 0x80101c30 (Em2a_taiki_br) */
+/* STRICT */
 static void Em2a_taiki_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x1c38 0x8010ec38, EM2A01.BIN 0x80101c38 (Em2a_taiki) */
+/* STRICT */
 static void Em2a_taiki(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
 }
 
+/* DS EM2A00.BIN +0x1c40 0x8010ec40, EM2A01.BIN 0x80101c40 (Em2a_walk_br) */
+/* STRICT */
 static void Em2a_walk_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x1c48 0x8010ec48, EM2A01.BIN 0x80101c48 (Em2a_walk) */
 static void Em2a_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (G.Player.Life < 0) { /* retail-only (0x80101C48..0x80101C6C) */
@@ -418,8 +441,11 @@ static void Em2a_walk(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x1dd4 0x8010edd4, EM2A01.BIN 0x80101dd4 (Em2a_walkf_br) */
+/* STRICT */
 static void Em2a_walkf_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x1ddc 0x8010eddc, EM2A01.BIN 0x80101ddc (Em2a_walkf) */
 static void Em2a_walkf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     Em2a_brain(pEm);
@@ -456,8 +482,11 @@ static void Em2a_walkf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x1f3c 0x8010ef3c, EM2A01.BIN 0x80101f3c (Em2a_att_c_br) */
+/* STRICT */
 static void Em2a_att_c_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x1f44 0x8010ef44, EM2A01.BIN 0x80101f44 (Em2a_att_c) */
 static void Em2a_att_c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -527,8 +556,11 @@ static void Em2a_att_c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x21ec 0x8010f1ec, EM2A01.BIN 0x801021ec (Em2a_att2_r_br) */
+/* STRICT */
 static void Em2a_att2_r_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x21f4 0x8010f1f4, EM2A01.BIN 0x801021f4 (Em2a_att2_r) */
 static void Em2a_att2_r(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -572,8 +604,11 @@ static void Em2a_att2_r(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2394 0x8010f394, EM2A01.BIN 0x80102394 (Em2a_att2_l_br) */
+/* STRICT */
 static void Em2a_att2_l_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x239c 0x8010f39c, EM2A01.BIN 0x8010239c (Em2a_att2_l) */
 static void Em2a_att2_l(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -616,8 +651,11 @@ static void Em2a_att2_l(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2530 0x8010f530, EM2A01.BIN 0x80102530 (Em2a_att_w_br) */
+/* STRICT */
 static void Em2a_att_w_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2538 0x8010f538, EM2A01.BIN 0x80102538 (Em2a_att_w) */
 static void Em2a_att_w(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -661,8 +699,11 @@ static void Em2a_att_w(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2740 0x8010f740, EM2A01.BIN 0x80102740 (Em2a_att_t_br) */
+/* STRICT */
 static void Em2a_att_t_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2748 0x8010f748, EM2A01.BIN 0x80102748 (Em2a_att_t) */
 static void Em2a_att_t(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -733,8 +774,11 @@ static void Em2a_att_t(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x29d4 0x8010f9d4, EM2A01.BIN 0x801029d4 (Em2a_att_cf_br) */
+/* STRICT */
 static void Em2a_att_cf_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x29dc 0x8010f9dc, EM2A01.BIN 0x801029dc (Em2a_att_cf) */
 static void Em2a_att_cf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -775,8 +819,11 @@ static void Em2a_att_cf(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2b54 0x8010fb54, EM2A01.BIN 0x80102b54 (Em2a_117_br) */
+/* STRICT */
 static void Em2a_117_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2b5c 0x8010fb5c, EM2A01.BIN 0x80102b5c (Em2a_117) */
 static void Em2a_117(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -819,8 +866,11 @@ static void Em2a_117(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2cdc 0x8010fcdc, EM2A01.BIN 0x80102cdc (Em2a_30a_br) */
+/* STRICT */
 static void Em2a_30a_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2ce4 0x8010fce4, EM2A01.BIN 0x80102ce4 (Em2a_30a) */
 static void Em2a_30a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -855,8 +905,11 @@ static void Em2a_30a(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2e08 0x8010fe08, EM2A01.BIN 0x80102e08 (Em2a_602_br) */
+/* STRICT */
 static void Em2a_602_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2e10 0x8010fe10, EM2A01.BIN 0x80102e10 (Em2a_602) */
 static void Em2a_602(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -891,8 +944,11 @@ static void Em2a_602(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x2f28 0x8010ff28, EM2A01.BIN 0x80102f28 (Em2a_507_br) */
+/* STRICT */
 static void Em2a_507_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x2f30 0x8010ff30, EM2A01.BIN 0x80102f30 (Em2a_507) */
 static void Em2a_507(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -933,8 +989,11 @@ static void Em2a_507(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x3080 0x80110080, EM2A01.BIN 0x80103080 (Em2a_604l_br) */
+/* STRICT */
 static void Em2a_604l_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x3088 0x80110088, EM2A01.BIN 0x80103088 (Em2a_604l) */
 static void Em2a_604l(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 
@@ -1069,8 +1128,11 @@ static void Em2a_604l(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x3488 0x80110488, EM2A01.BIN 0x80103488 (Em2a_604c_br) */
+/* STRICT */
 static void Em2a_604c_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x3490 0x80110490, EM2A01.BIN 0x80103490 (Em2a_604c) */
 static void Em2a_604c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1157,8 +1219,11 @@ static void Em2a_604c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x375c 0x8011075c, EM2A01.BIN 0x8010375c (Em2a_20d_br) */
+/* STRICT */
 static void Em2a_20d_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x3764 0x80110764, EM2A01.BIN 0x80103764 (Em2a_20d) */
 static void Em2a_20d(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1187,8 +1252,11 @@ static void Em2a_20d(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x3874 0x80110874, EM2A01.BIN 0x80103874 (Em2a_cri_br) */
+/* STRICT */
 static void Em2a_cri_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x387c 0x8011087c, EM2A01.BIN 0x8010387c (Em2a_cri) */
 static void Em2a_cri(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register PARTS_W *pParts = pEm->pSin_parts_ptr;
@@ -1271,8 +1339,11 @@ static void Em2a_cri(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x3c00 0x80110c00, EM2A01.BIN 0x80103c00 (Em2a_612_br) */
+/* STRICT */
 static void Em2a_612_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x3c08 0x80110c08, EM2A01.BIN 0x80103c08 (Em2a_612) */
 static void Em2a_612(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_2) {
@@ -1297,8 +1368,11 @@ static void Em2a_612(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 /* Retail-only routine 18 (em2a_cdemd0_s1 0x80103CF4 / 0x80103CFC, s0 +0xD000): byte-identical
  * (masked, except one Mot_play_sp argument) to Beta EM2B's Em2a_where_br / Em2a_where
  * (src/prog/em2b.c:673-681), whose names it takes; the retail source line is unknown (source line not recorded). */
+/* DS EM2A00.BIN +0x3cf4 0x80110cf4, EM2A01.BIN 0x80103cf4 (Em2a_where_br) */
+/* STRICT */
 static void Em2a_where_br(ENEMY_WORK *pEm) {}
 
+/* DS EM2A00.BIN +0x3cfc 0x80110cfc, EM2A01.BIN 0x80103cfc (Em2a_where) */
 static void Em2a_where(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register short Dir;
@@ -1311,6 +1385,7 @@ static void Em2a_where(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x3d90 0x80110d90, EM2A01.BIN 0x80103d90 (Em2a_pl_dm_c) */
 static void Em2a_pl_dm_c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register ENEMY_WORK *pEnemy = (ENEMY_WORK *)pEm->pEnemy_ptr;
@@ -1374,6 +1449,8 @@ static void Em2a_pl_dm_c(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x4030 0x80111030, EM2A01.BIN 0x80104030 (Em2a_damage_ck) */
+/* STRICT */
 static void Em2a_damage_ck(ENEMY_WORK *pEm)
 {
     /* retail: Buf0/Buf1 are per-enemy EM2A_FREE members, not function statics (@0x80104058) */
@@ -1389,6 +1466,8 @@ static void Em2a_damage_ck(ENEMY_WORK *pEm)
         pEm->Damage_no = 3;
 }
 
+/* DS EM2A00.BIN +0x40a0 0x801110a0, EM2A01.BIN 0x801040a0 (Em2a_Damage) */
+/* STRICT */
 static void Em2a_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (pEm->Routine_1 != 0xFF) {
@@ -1400,6 +1479,7 @@ static void Em2a_Damage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
     Em2a_damage[pEm->Damage_no](pEm, Kan, Seq); }
 
+/* DS EM2A00.BIN +0x412c 0x8011112c, EM2A01.BIN 0x8010412c (Em2a_dm_f) */
 static void Em2a_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_3) {
@@ -1417,6 +1497,7 @@ static void Em2a_dm_f(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x41e8 0x801111e8, EM2A01.BIN 0x801041e8 (Em2a_dm_b) */
 static void Em2a_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_3) {
@@ -1430,6 +1511,7 @@ static void Em2a_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x4258 0x80111258, EM2A01.BIN 0x80104258 (Em2a_dm_down) */
 static void Em2a_dm_down(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     switch (pEm->Routine_3) {
@@ -1466,6 +1548,8 @@ static void Em2a_dm_down(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x4378 0x80111378, EM2A01.BIN 0x80104378 (Em2a_dm_no) */
+/* STRICT */
 static void Em2a_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     *(unsigned long *)&pEm->Routine_0 = pEm->Tmp_routine;
@@ -1474,10 +1558,14 @@ static void Em2a_dm_no(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     else
         *(unsigned long *)&pEm->Routine_0 = 0x101; }
 
+/* DS EM2A00.BIN +0x43dc 0x801113dc, EM2A01.BIN 0x801043dc (Em2a_die_ck) */
+/* STRICT */
 static void Em2a_die_ck(ENEMY_WORK *pEm)
 {
     pEm->Damage_no = 0; }
 
+/* DS EM2A00.BIN +0x43e4 0x801113e4, EM2A01.BIN 0x801043e4 (Em2a_Die) */
+/* STRICT */
 static void Em2a_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     if (pEm->Routine_1 != 0xFF) {
@@ -1487,10 +1575,13 @@ static void Em2a_Die(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 
     Em2a_die[pEm->Damage_no](pEm, Kan, Seq); }
 
+/* DS EM2A00.BIN +0x4460 0x80111460 (Em22a_Pldamage), EM2A01.BIN 0x80104460 (Em12a_Pldamage) */
+/* STRICT */
 void Em12a_Pldamage(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     Em2a_pldm_tbl[pEm->Routine_1](pEm, Kan, Seq); }
 
+/* DS EM2A00.BIN +0x449c 0x8011149c, EM2A01.BIN 0x8010449c (Em2a_pl_dm) */
 static void Em2a_pl_dm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long Tmp;
@@ -1540,6 +1631,7 @@ static void Em2a_pl_dm(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x4618 0x80111618, EM2A01.BIN 0x80104618 (Em2a_pl_dm_b) */
 static void Em2a_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
     register unsigned long Tmp;
@@ -1598,10 +1690,14 @@ static void Em2a_pl_dm_b(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
     }
 }
 
+/* DS EM2A00.BIN +0x47bc 0x801117bc, EM2A01.BIN 0x801047bc (Em2a_Scenario) */
+/* STRICT */
 static void Em2a_Scenario(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }
 
+/* DS EM2A00.BIN +0x47c4 0x801117c4, EM2A01.BIN 0x801047c4 (Em2a_Dead) */
+/* STRICT */
 static void Em2a_Dead(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq)
 {
 }

@@ -1,10 +1,12 @@
-#ifndef SCE1_H
-#define SCE1_H
 /*
  * SCE1.H - Event script opcode prototypes and AOT struct
  * Resident Evil 2 (SLUS-00748) decompilation
  * Source: D:\Bio2\prog\SCE1.H
  */
+
+#ifndef SCE1_H
+#define SCE1_H
+
 #include "TYPES.H"
 
 /* ---- types migrated from data.h ---- */
@@ -17,8 +19,7 @@ struct tagSCE_AOT {
 	SHORT Z;
 	USHORT W;
 	USHORT D;
-	//USHORT Data[0];
-	USHORT Data;
+	USHORT Data[0];	/* +0x0c: AOT data, zero length as in retail */
 };
 
 

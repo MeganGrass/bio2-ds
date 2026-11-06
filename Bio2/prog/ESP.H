@@ -1,12 +1,14 @@
-#ifndef ESP_H
-#define ESP_H
 /*
  * ESP.H - Effect Sprite (ESP) work structures and ESP.C prototypes
- * D:\Bio2\prog\ESP.H
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\ESP.H
  *
  * Field offsets match the offset comments in the struct. Retail meaning
  * is known for Routine0/1, Be_flg, Id, Type, pMat and DirY; the Free* fields are named by offset only.
  */
+
+#ifndef ESP_H
+#define ESP_H
 
 #include "TYPES.H"
 

@@ -1,4 +1,10 @@
-/* EM10.H - types used only by the EM10 overlay (retail layout). Shared types come from the project headers. */
+/*
+ * EM10.H - Types used only by the EM10 overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM10.H
+ *
+ * Shared types come from the project headers.
+ */
 #ifndef EM10_H
 #define EM10_H
 

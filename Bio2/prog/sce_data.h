@@ -1,3 +1,9 @@
+/*
+ * sce_data.h - Event script (SCD) opcode record layouts (C++ reference header, not included by the C sources)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\sce_data.h
+ */
+
 class Resident_Evil_2_Bytecode {
 public:
 

@@ -23,30 +23,7 @@
 #include "FILECODE.H"
 #include "flag.h"
 
-/* DS 0x801c24d8 (Opening_prim) */
-POLY_FT4 (*Opening_prim)[32] = (POLY_FT4 (*)[32])0x801c24d8;
-/* DS 0x8013f814 (Opening_scene_tim_buf) */
-ULONG *Opening_scene_tim_buf = (ULONG *)0x8013f814;
-/* DS 0x80165028 (Opening_tim_load_buf) */
-ULONG *Opening_tim_load_buf = (ULONG *)0x80165028;
-
-
-/* Cd_read file codes. [0..3] TIM loads at the top of Opening_init; the
- * scene branches load [4], [5], [7], [8] as TIM and [6], [9] into
- * Opening_scene_tim_buf. */
-/* DS 0x801c24ac (Opening_cd_no) */
-USHORT Opening_cd_no[10] = {
-	OPEN00_TIM, OPEN01_TIM, OPEN02_TIM, OPEN03_TIM, OPEN04_TIM,
-	OPEN10_TIM, OPEN11_TIM, OPEN12_TIM, OPEN13_TIM, OPEN14_TIM
-};
-
 /* Overlay data: ROM items take the OPENING.BIN bytes; runtime variables are zero-initialised. */
-/* DS 0x801bfa24 (Opening_ctpage) */
-UCHAR Opening_ctpage[5] = { 0x05, 0x0a, 0x15, 0x18, 0x18 };
-
-/* DS 0x801bfa2c (Opening_str_op_tim_ld) */
-CHAR Opening_str_op_tim_ld[10] = { 'O', 'P', '_', 'T', 'I', 'M', '_', 'L', 'D', 0x00 };
-
 /* DS 0x801c2068 (Opening_draw_tbl) */
 VOID *Opening_draw_tbl[4] = {
 	(VOID *)Opening_bg_fade_in,	/* 0 */
@@ -178,68 +155,87 @@ OP_WORK Opening_sprite_s3[18] = {
 	{ 0x06, 0x18, 0x10, 0x15, 0x0020, 0x00c4, 0x00000000 }
 };
 
+/* Cd_read file codes. [0..3] TIM loads at the top of Opening_init; the
+ * scene branches load [4], [5], [7], [8] as TIM and [6], [9] into
+ * Opening_scene_tim_buf. */
+/* DS 0x801c24ac (Opening_cd_no) */
+USHORT Opening_cd_no[10] = {
+	OPEN00_TIM, OPEN01_TIM, OPEN02_TIM, OPEN03_TIM, OPEN04_TIM,
+	OPEN10_TIM, OPEN11_TIM, OPEN12_TIM, OPEN13_TIM, OPEN14_TIM
+};
+
+/* Explicitly zero-initialised (not tentative/COMMON): retail's own source does the same (see
+ * opening.c's comment at this point) specifically so these land in .data in DECLARATION ORDER at
+ * their natural (non-4-byte) alignment, directly after Opening_cd_no. A plain tentative definition
+ * (no initialiser) instead becomes a COMMON symbol, which PSYLINK places by NAME HASH order, not
+ * declaration order -- scattering every one of these addresses relative to retail (confirmed
+ * 2026-11-06: this was the dominant remaining residue in OPENING after the Opening_trans_wait fix,
+ * ~280 scattered single-word diffs, each one of these fields' lui/lw-lo16 pairs pointing at the
+ * wrong sibling field). */
 /* DS 0x801c24c0 (Opening_fade_no) */
-UCHAR Opening_fade_no;
+UCHAR Opening_fade_no = 0;
 
 /* DS 0x801c24c2 (Opening_seq_no) */
-USHORT Opening_seq_no;
+USHORT Opening_seq_no = 0;
 
 /* DS 0x801c24c4 (Opening_frame_cnt) */
-ULONG Opening_frame_cnt;
+ULONG Opening_frame_cnt = 0;
 
 /* DS 0x801c24c8 (Opening_scene_saved) */
-USHORT Opening_scene_saved;
+USHORT Opening_scene_saved = 0;
 
 /* DS 0x801c24ca (Opening_skip_ok) */
-UCHAR Opening_skip_ok;
+UCHAR Opening_skip_ok = 0;
 
 /* DS 0x801c24cc (Opening_sprite_num) */
-SHORT Opening_sprite_num;
+SHORT Opening_sprite_num = 0;
 
 /* DS 0x801c24ce (Opening_draw_mode) */
-UCHAR Opening_draw_mode;
+UCHAR Opening_draw_mode = 0;
 
 /* DS 0x801c24d0 (Opening_timer) */
-USHORT Opening_timer;
+USHORT Opening_timer = 0;
 
 /* DS 0x801c24d2 (Opening_scene_no) */
-USHORT Opening_scene_no;
+USHORT Opening_scene_no = 0;
 
 /* DS 0x801c24d4 (Opening_trans_phase) */
-UCHAR Opening_trans_phase;
+UCHAR Opening_trans_phase = 0;
 
-
-
+/* DS 0x801c24d8 (Opening_prim) */
+POLY_FT4 Opening_prim[2][32] = { 0 };
 
 /* DS 0x801c2ed8 (Opening_sprite_cur) */
-OP_WORK *Opening_sprite_cur;
+OP_WORK *Opening_sprite_cur = 0;
 
 /* DS 0x801c2edc (Opening_scroll_dy) */
-SHORT Opening_scroll_dy;
+SHORT Opening_scroll_dy = 0;
 
 /* DS 0x801c2ede (Opening_blink_dy) */
-SHORT Opening_blink_dy;
+SHORT Opening_blink_dy = 0;
 
 /* DS 0x801c2ee0 (Opening_scroll_cnt) */
-USHORT Opening_scroll_cnt;
+USHORT Opening_scroll_cnt = 0;
 
 /* DS 0x801c2ee2 (Opening_blink_cnt) */
-USHORT Opening_blink_cnt;
+USHORT Opening_blink_cnt = 0;
 
 /* DS 0x801c2ee4 (Opening_bg_flg) */
-UCHAR Opening_bg_flg;
+UCHAR Opening_bg_flg = 0;
 
 /* DS 0x801c2ee8 (Opening_vis_mask) */
-ULONG Opening_vis_mask;
+ULONG Opening_vis_mask = 0;
 
-/* Stack copy of Opening_ctpage. Opening_init copies the 5-byte table as one block at the top
- * of the function, as retail does, and indexes that copy. */
+/* Local 5-byte table. Opening_init copies two such tables from .rdata at its top (DS 0x801bfa1c, all zero and
+ * not read, and DS 0x801bfa24, the Ctpage values 05 0a 15 18 18) and indexes the second one. The "OP_TIM_LD"
+ * message of the Cd_read calls follows them in .rdata (DS 0x801bfa2c). */
 typedef struct { UCHAR t[5]; } OP_CTPAGE_TBL;
 
 /* Opening main loop, one pass per frame: draw the current draw and scene handlers, draw the sprites,
  * and count frames. After frame 400 the pad 0x800 press skips the intro (phase 0 to 1 starts the
  * BGM fade and jumps to scene 4; phase 2 to 3 finishes the transition). */
 /* DS 0x801bfad8 (Opening) */
+/* STRICT */
 VOID Opening(VOID)
 {
 	Opening_init();
@@ -293,20 +289,30 @@ VOID Opening(VOID)
  * phase 1 it waits for the fade to finish and the first edit entry to clear, then sets phase 2 with a
  * 0x5a-frame timer and returns to the scene saved before the skip. */
 /* DS 0x801bfcfc (Opening_trans_wait) */
+/* STRICT: retail's loop is do-while with a pointer increment (pSpr++), not a for-loop over
+ * pSpr[i] -- the indexed form costs 2 extra instructions here (8 bytes), which pushed every
+ * address after this function in the whole file +8 over retail (root cause of this file's
+ * long-standing odd "+9 bytes, not a multiple of 4" baseline; the other +1 was the globals
+ * below being COMMON instead of explicit .data -- see the comment above Opening_fade_no).
+ * 2026-11-06 fix confirmed OPENING.BIN byte-for-byte identical to retail (0/3381 words). */
 VOID Opening_trans_wait(VOID)
 {
 	UINT i;
 	OP_WORK *pSpr;
 
 	pSpr = Opening_sprite_cur;
-	for (i = 0; i < (UINT)(INT)Opening_sprite_num; i++) {
-		if ((pSpr[i].type & 0x10) != 0) {
-			pSpr[i].flg = 0;
+	i = 0;
+	do {
+		if ((pSpr->type & 0x10) != 0) {
+			pSpr->flg = 0;
 		}
-	}
+		i++;
+		pSpr++;
+	} while (i < (UINT)(INT)Opening_sprite_num);
+
 	if (Opening_trans_phase == 1) {
 		Opening_frame_cnt = 0;
-		if ((pEdt_adr[0].id_check == 0) && (Fade_status(0) != 0)) {
+		if ((Fade_rtn == 0) && (Fade_status(0) != 0)) {
 			Opening_vis_mask = 0;
 			Opening_vis_set(0, 1);
 			Opening_trans_phase = 2;
@@ -317,18 +323,18 @@ VOID Opening_trans_wait(VOID)
 }
 
 /* DS 0x801bfdc8 (Opening_init) */
+/* STRICT */
 VOID Opening_init(VOID)
 {
-	BGMCTR bgm;
 	/* 40-byte stack gap: retail reserves 40 bytes below its ctpage copy and never reads them; saves already match */
 	volatile UCHAR frame_gap[40];
-	/* idx and pFree_bak are volatile so they stay in the stack frame, where retail keeps them; the values and the order of use are unchanged */
-	volatile USHORT idx;
 	ULONG cd_ret;
-	UCHAR * volatile pFree_bak;
-	OP_CTPAGE_TBL ctpage;
+	UCHAR *pFree_bak;
+	OP_CTPAGE_TBL cclut = { { 0, 0, 0, 0, 0 } };
+	OP_CTPAGE_TBL ctpage = { { 0x05, 0x0a, 0x15, 0x18, 0x18 } };
+	/* the loop index and the BGM request occupy the same 2-byte stack slot in the binary */
+	union { BGMCTR bgm; USHORT idx; } u;
 
-	ctpage = *(OP_CTPAGE_TBL *)Opening_ctpage;
 	Task_suspend(0);
 	Bg_set_mode(2, 0);
 	G.Status_flg |= STAT_CINESCO;
@@ -336,58 +342,65 @@ VOID Opening_init(VOID)
 	SetGeomOffset(0, 0);
 	Opening_skip_ok = 1;
 	Opening_draw_mode = 1;
-	Opening_seq_no = 0;
+	Main.Vloop = 0;
 	Opening_fade_no = 0;
+	Opening_seq_no = 0;
 	Opening_timer = 0;
 	Opening_vis_mask = 0;
 	Opening_scroll_cnt = 0;
 	Opening_blink_cnt = 0;
 	Opening_trans_phase = 0;
 	Opening_frame_cnt = 0;
-	Main.Vloop = 0;
 
 	// Scene selection from System_flg / Status_flg / Save_area
-	if ((G.System_flg & SYS_NEW_GAME) == 0) {
-		if ((G.System_flg & SYS_TIMER) != 0) {
+	if ((G.System_flg & SYS_NEW_GAME) != 0) {
+		if ((G.System_flg & SYS_TIMER) == 0) {
+			if ((G.Status_flg & STAT_PLAYER) != 0) {
+				if ((G.Status_flg & STAT_SCENARIO_B) != 0) {
+					Opening_scene_no = 3;
+				}
+				else {
+					Opening_scene_no = 1;
+				}
+			}
+			else if ((G.Status_flg & STAT_SCENARIO_B) == 0) {
+				Opening_scene_no = 0;
+			}
+			else {
+				Opening_scene_no = 2;
+			}
+		}
+		else {
 			Opening_draw_mode = 3;
 			Opening_scene_no = 4;
 		}
-		else if (G.SaveData.Save_area - 0xf == 0) {
+	}
+	else if ((G.System_flg & SYS_TIMER) != 0) {
+		Opening_draw_mode = 3;
+		Opening_scene_no = 4;
+	}
+	else {
+		u.idx = G.SaveData.Save_area - 0xf;
+		switch (u.idx) {
+		case 0:
 			if ((G.Status_flg & STAT_PLAYER) != 0) {
 				Opening_scene_no = 1;
 			}
 			else {
 				Opening_scene_no = 0;
 			}
-		}
-		else if (G.SaveData.Save_area - 0xf != 1) {
-			Opening_exit();
-		}
-		else if ((G.Status_flg & STAT_PLAYER) == 0) {
-			Opening_scene_no = 2;
-		}
-		else {
-			Opening_scene_no = 3;
-		}
-	}
-	else {
-		if ((G.System_flg & SYS_TIMER) != 0) {
-			Opening_draw_mode = 3;
-			Opening_scene_no = 4;
-		}
-		else if ((G.Status_flg & STAT_PLAYER) == 0) {
-			if ((G.Status_flg & STAT_SCENARIO_B) != 0) {
-				Opening_scene_no = 2;
+			break;
+		case 1:
+			if ((G.Status_flg & STAT_PLAYER) != 0) {
+				Opening_scene_no = 3;
 			}
 			else {
-				Opening_scene_no = 0;
+				Opening_scene_no = 2;
 			}
-		}
-		else if ((G.Status_flg & STAT_SCENARIO_B) == 0) {
-			Opening_scene_no = 1;
-		}
-		else {
-			Opening_scene_no = 3;
+			break;
+		default:
+			Opening_exit();
+			break;
 		}
 	}
 	if ((G.System_flg & SYS_EX_BATTLE) != 0) {
@@ -396,43 +409,24 @@ VOID Opening_init(VOID)
 	}
 
 	G.Cclut = 0;
-	idx = 0;
+	u.idx = 0;
 	do {
 		do {
-			cd_ret = Cd_read(Opening_cd_no[idx], Opening_tim_load_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[u.idx], Opening_tim_load_buf, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
-		G.Ctpage = ctpage.t[idx];
+		G.Ctpage = ctpage.t[u.idx];
 		Mapping_tim(Opening_tim_load_buf);
 		Task_sleep(1);
-		idx++;
-	} while (idx < 4);
+		u.idx++;
+	} while (u.idx < 4);
 
-	if (Opening_scene_no == 2) {
+	switch (Opening_scene_no) {
+	case 0:
+	case 1:
 		pFree_bak = G.pFree_work;
-		G.pFree_work = (UCHAR *)Tex_tim_buf;
-		bgm.Main = 44;
-		bgm.Sub = 0xff;
-		pBgm = &bgm;
-		Seq_ctr[0].Ctrl = 0;
-		Seq_ctr[0].Vol.left = 100;
-		Seq_ctr[0].Vol.right = 100;
-		Snd_bgm_main();
-		Opening_sprite_num = 12;
-		Opening_sprite_cur = Opening_sprite_s2;
-		G.pFree_work = pFree_bak;
-		do {
-			cd_ret = Cd_read(Opening_cd_no[8], (ULONG *)Tex_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
-		} while (cd_ret == 0xffffffff);
-		do {
-			cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
-		} while (cd_ret == 0xffffffff);
-	}
-	else if (Opening_scene_no < 3) {
-		pFree_bak = G.pFree_work;
-		G.pFree_work = (UCHAR *)Tex_tim_buf;
-		bgm.Main = 43;
-		bgm.Sub = 0xff;
-		pBgm = &bgm;
+		G.pFree_work = (UCHAR *)OPENING_TEX_BUF;
+		*(USHORT *)&u.bgm = 0xff2b;	/* Main = 43, Sub = 0xff (DS: one sh) */
+		pBgm = &u.bgm;
 		Seq_ctr[0].Ctrl = 0;
 		Seq_ctr[0].Vol.left = 100;
 		Seq_ctr[0].Vol.right = 100;
@@ -441,25 +435,43 @@ VOID Opening_init(VOID)
 		Opening_sprite_cur = Opening_sprite_s1;
 		G.pFree_work = pFree_bak;
 		do {
-			cd_ret = Cd_read(Opening_cd_no[5], (ULONG *)Tex_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[5], OPENING_TEX_BUF, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
 		do {
-			cd_ret = Cd_read(Opening_cd_no[6], Opening_scene_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[6], Opening_scene_tim_buf, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
-	}
-	else if (Opening_scene_no == 3) {
+		break;
+	case 2:
+		pFree_bak = G.pFree_work;
+		G.pFree_work = (UCHAR *)OPENING_TEX_BUF;
+		*(USHORT *)&u.bgm = 0xff2c;	/* Main = 44, Sub = 0xff (DS: one sh) */
+		pBgm = &u.bgm;
+		Seq_ctr[0].Ctrl = 0;
+		Seq_ctr[0].Vol.left = 100;
+		Seq_ctr[0].Vol.right = 100;
+		Snd_bgm_main();
+		Opening_sprite_num = 12;
+		Opening_sprite_cur = Opening_sprite_s2;
+		G.pFree_work = pFree_bak;
 		do {
-			cd_ret = Cd_read(Opening_cd_no[4], Opening_tim_load_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[8], OPENING_TEX_BUF, 1, (UCHAR *)"OP_TIM_LD");
+		} while (cd_ret == 0xffffffff);
+		do {
+			cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR *)"OP_TIM_LD");
+		} while (cd_ret == 0xffffffff);
+		break;
+	case 3:
+		do {
+			cd_ret = Cd_read(Opening_cd_no[4], Opening_tim_load_buf, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
 		G.Cclut--;
 		G.Ctpage = ctpage.t[4];
 		Mapping_tim(Opening_tim_load_buf);
 		Task_sleep(1);
 		pFree_bak = G.pFree_work;
-		G.pFree_work = (UCHAR *)Tex_tim_buf;
-		bgm.Main = 44;
-		bgm.Sub = 0xff;
-		pBgm = &bgm;
+		G.pFree_work = (UCHAR *)OPENING_TEX_BUF;
+		*(USHORT *)&u.bgm = 0xff2c;	/* Main = 44, Sub = 0xff (DS: one sh) */
+		pBgm = &u.bgm;
 		Seq_ctr[0].Ctrl = 0;
 		Seq_ctr[0].Vol.left = 100;
 		Seq_ctr[0].Vol.right = 100;
@@ -468,15 +480,17 @@ VOID Opening_init(VOID)
 		Opening_sprite_cur = Opening_sprite_s3;
 		G.pFree_work = pFree_bak;
 		do {
-			cd_ret = Cd_read(Opening_cd_no[7], (ULONG *)Tex_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[7], OPENING_TEX_BUF, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
 		do {
-			cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR *)Opening_str_op_tim_ld);
+			cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR *)"OP_TIM_LD");
 		} while (cd_ret == 0xffffffff);
+		break;
 	}
 }
 
 /* DS 0x801c0388 (Opening_exit) */
+/* STRICT */
 VOID Opening_exit(VOID)
 {
 	BGMCTR bgm;
@@ -492,8 +506,7 @@ wait_fade:
 	if ((G.Status_flg & STAT_XA_VOICE) != 0) {
 		Xa_error();
 	}
-	bgm.Main = 0xff;
-	bgm.Sub = 0xff;
+	*(USHORT *)&bgm = 0xffff;	/* Main = Sub = 0xff (DS: one sh) */
 	pBgm = &bgm;
 	Snd_bgm_main();
 	Snd_sys_Allvoff();
@@ -503,73 +516,83 @@ wait_fade:
 	Fade_off(3);
 	((OP_FADE *)Main.Fade)[3].Kido = -1;
 	((OP_FADE *)Main.Fade)[3].Add = 0;
-	CD.Vol = 0x78;
+	Cd.Vol = 0x78;
 	Task_signal(0);
 	Task_exit();
 }
 
 /* DS 0x801c0474 (Opening_bg_fade_in) */
+/* STRICT */
 VOID Opening_bg_fade_in(VOID)
 {
-	if ((Opening_bg_flg & 1) == 0) {
+	if ((Opening_bg_flg & 1) != 0) {
+		if (Fade_status(Opening_fade_no) != 0) {
+			Opening_draw_mode = 1;
+			Opening_bg_flg ^= 1;
+		}
+	}
+	else {
 		Fade_set(Opening_fade_no | 0x200, -0x100, 7, 1);
 		Opening_draw_mode = 0;
 		Opening_bg_flg |= 1;
 		Bg_set_mode(0, 0);
 	}
-	else if (Fade_status(Opening_fade_no) != 0) {
-		Opening_draw_mode = 1;
-		Opening_bg_flg ^= 1;
-	}
 }
 
 /* DS 0x801c051c (Opening_bg_fade_out) */
+/* STRICT */
 VOID Opening_bg_fade_out(VOID)
 {
-	if ((Opening_bg_flg & 2) == 0) {
+	if ((Opening_bg_flg & 2) != 0) {
+		if (Fade_status(Opening_fade_no) != 0) {
+			Opening_bg_flg &= 0xfd;
+			if ((Opening_bg_flg & 4) != 0) {
+				Opening_draw_mode = 3;
+				Opening_vis_mask = 0;
+				Opening_vis_set(0, 1);
+			}
+			else {
+				if ((Opening_bg_flg & 8) != 0) {
+					Opening_draw_mode = 1;
+				}
+				else {
+					Opening_draw_mode = 0;
+				}
+				Opening_bg_flg &= 0xf7;
+			}
+			Bg_set_mode(2, 0);
+		}
+	}
+	else {
 		Fade_set(Opening_fade_no | 0x200, 0x100, 7, 1);
 		Opening_draw_mode = 2;
 		Opening_bg_flg |= 2;
 	}
-	else if (Fade_status(Opening_fade_no) != 0) {
-		if ((Opening_bg_flg & 4) == 0) {
-			Opening_draw_mode = (Opening_bg_flg & 8) != 0;
-			Opening_bg_flg &= 0xf5;
-		}
-		else {
-			Opening_draw_mode = 3;
-			Opening_vis_mask = 0;
-			Opening_bg_flg &= 0xfd;
-			Opening_vis_set(0, 1);
-		}
-		Bg_set_mode(2, 0);
-	}
 }
 
 /* DS 0x801c0630 (Opening_draw_idle) */
+/* STRICT */
 VOID Opening_draw_idle(VOID)
 {
 	/* empty draw handler (only a jr ra in the overlay) */
 }
 
 /* DS 0x801c0638 (Opening_timeline_a) */
+/* STRICT */
 VOID Opening_timeline_a(VOID)
 {
-	USHORT next_seq;
-
-	next_seq = 0;
 	switch (Opening_seq_no) {
 	case 0:
 		Opening_fade_set(3, 0, 0xffffff, NULL);
 		Snd_bgm_ctr(0x1000000);
-		CD.Vol = 0x6b;
+		Cd.Vol = 0x6b;
 		Opening_seq_no = 1;
 		Opening_timer = 0;
 		Opening_fade_no = 3;
 		goto next_timer;
 	case 1:
 		if (Opening_timer == 0xf0) {
-			Memcpy(Bg_img_buf, Tex_tim_buf, 0x25800);
+			Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
 			Opening_bg_fade_in();
 		}
 		if (Opening_timer == 0x1a4) {
@@ -590,7 +613,8 @@ VOID Opening_timeline_a(VOID)
 		Opening_bg_flg = 8;
 		Opening_vis_mask = 0x3c;
 		Opening_vis_set(0x17, 0);
-		next_seq = 2;
+		Opening_seq_no = 2;
+		Opening_timer = 0;
 		break;
 	case 2:
 		if (Opening_timer == 0x40) {
@@ -619,7 +643,8 @@ VOID Opening_timeline_a(VOID)
 		Opening_vis_set(0x1b, 0);
 		Opening_vis_mask = 0x400;
 		Opening_vis_set(0x47, 0);
-		next_seq = 3;
+		Opening_seq_no = 3;
+		Opening_timer = 0;
 		break;
 	case 3:
 		if (Opening_timer == 0x5e) {
@@ -642,11 +667,12 @@ VOID Opening_timeline_a(VOID)
 		if (Opening_timer != 0x15f) {
 			goto next_timer;
 		}
-		Memcpy(Bg_img_buf, Opening_scene_tim_buf, 0x25800);
+		Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
 		Opening_bg_fade_in();
 		Opening_vis_mask = 0x7800;
 		Opening_vis_set(0xb, 0);
-		next_seq = 4;
+		Opening_seq_no = 4;
+		Opening_timer = 0;
 		break;
 	case 4:
 		if (Opening_timer == 0x5e) {
@@ -669,7 +695,8 @@ VOID Opening_timeline_a(VOID)
 		Opening_bg_flg = 8;
 		Opening_vis_mask = 0x80000;
 		Opening_vis_set(0x27, 0);
-		next_seq = 5;
+		Opening_seq_no = 5;
+		Opening_timer = 0;
 		break;
 	case 5:
 		if (Opening_timer == 0x60) {
@@ -711,34 +738,39 @@ VOID Opening_timeline_a(VOID)
 		Opening_skip_ok = 1;
 		Opening_vis_mask = 0;
 		Opening_vis_set(0, 1);
-		next_seq = 6;
+		Opening_seq_no = 6;
+		Opening_timer = 0;
 		break;
 	case 6:
-		if ((Opening_timer != 100) || (pEdt_adr[0].id_check != 0)) {
+		if ((Opening_timer != 100) || (Fade_rtn != 0)) {
 			goto next_timer;
 		}
 		G.Status_flg &= ~STAT_CINESCO;
 		Init_movie_work(3);
-		next_seq = 7;
+		Opening_seq_no = 7;
+		Opening_timer = 0;
 		break;
 	case 7:
-		next_seq = 8;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 8;
+		Opening_timer = 0;
 		break;
 	case 8:
 		if (Opening_timer != 1) {
 			goto next_timer;
 		}
 		Init_movie_work(0xf);
-		next_seq = 9;
+		Opening_seq_no = 9;
+		Opening_timer = 0;
 		break;
 	case 9:
-		next_seq = 10;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 10;
+		Opening_timer = 0;
 		break;
 	case 10:
 		if (Opening_timer == 10) {
@@ -749,23 +781,19 @@ VOID Opening_timeline_a(VOID)
 	default:
 		goto next_timer;
 	}
-	Opening_timer = 0;
-	Opening_seq_no = next_seq;
 next_timer:
 	Opening_timer++;
 }
 
 /* DS 0x801c0d58 (Opening_timeline_b) */
+/* STRICT */
 VOID Opening_timeline_b(VOID)
 {
-	USHORT next_seq;
-
-	next_seq = 0;
 	switch (Opening_seq_no) {
 	case 0:
 		Opening_fade_set(3, 0, 0xffffff, NULL);
 		Snd_bgm_ctr(0x1000000);
-		CD.Vol = 0x6b;
+		Cd.Vol = 0x6b;
 		Opening_seq_no = 1;
 		Opening_timer = 0;
 		Opening_fade_no = 3;
@@ -783,7 +811,8 @@ VOID Opening_timeline_b(VOID)
 		}
 		Opening_vis_mask = 3;
 		Opening_vis_set(0xb, 0);
-		next_seq = 2;
+		Opening_timer = 0;
+		Opening_seq_no = 2;
 		break;
 	case 2:
 		if (Opening_timer == 1) {
@@ -801,9 +830,10 @@ VOID Opening_timeline_b(VOID)
 		}
 		Opening_vis_mask = 0xc;
 		Opening_vis_set(0xb, 0);
-		Memcpy(Bg_img_buf, Tex_tim_buf, 0x25800);
+		Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
 		Opening_bg_fade_in();
-		next_seq = 3;
+		Opening_timer = 0;
+		Opening_seq_no = 3;
 		break;
 	case 3:
 		if (Opening_timer == 0x80) {
@@ -822,7 +852,8 @@ VOID Opening_timeline_b(VOID)
 		}
 		Opening_bg_fade_out();
 		Opening_bg_flg = 8;
-		next_seq = 4;
+		Opening_timer = 0;
+		Opening_seq_no = 4;
 		break;
 	case 4:
 		if (Opening_timer == 0x3c) {
@@ -837,7 +868,8 @@ VOID Opening_timeline_b(VOID)
 		}
 		Opening_vis_mask = 0xc0;
 		Opening_vis_set(0xb, 0);
-		next_seq = 5;
+		Opening_timer = 0;
+		Opening_seq_no = 5;
 		break;
 	case 5:
 		if (Opening_timer == 1) {
@@ -852,9 +884,10 @@ VOID Opening_timeline_b(VOID)
 		}
 		Opening_vis_mask = 0x300;
 		Opening_vis_set(0xb, 0);
-		Memcpy(Bg_img_buf, Opening_scene_tim_buf, 0x25800);
+		Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
 		Opening_bg_fade_in();
-		next_seq = 6;
+		Opening_timer = 0;
+		Opening_seq_no = 6;
 		break;
 	case 6:
 		if (Opening_timer == 0x80) {
@@ -882,34 +915,39 @@ VOID Opening_timeline_b(VOID)
 		Opening_vis_mask = 0;
 		Opening_vis_set(0, 1);
 		Opening_skip_ok = 1;
-		next_seq = 7;
+		Opening_seq_no = 7;
+		Opening_timer = 0;
 		break;
 	case 7:
-		if ((Opening_timer != 100) || (pEdt_adr[0].id_check != 0)) {
+		if ((Opening_timer != 100) || (Fade_rtn != 0)) {
 			goto next_timer;
 		}
 		G.Status_flg &= ~STAT_CINESCO;
 		Init_movie_work(3);
-		next_seq = 8;
+		Opening_seq_no = 8;
+		Opening_timer = 0;
 		break;
 	case 8:
-		next_seq = 9;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 9;
+		Opening_timer = 0;
 		break;
 	case 9:
 		if (Opening_timer != 1) {
 			goto next_timer;
 		}
 		Init_movie_work(0x10);
-		next_seq = 10;
+		Opening_seq_no = 10;
+		Opening_timer = 0;
 		break;
 	case 10:
-		next_seq = 0xb;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 0xb;
+		Opening_timer = 0;
 		break;
 	case 0xb:
 		if (Opening_timer == 10) {
@@ -920,23 +958,19 @@ VOID Opening_timeline_b(VOID)
 	default:
 		goto next_timer;
 	}
-	Opening_timer = 0;
-	Opening_seq_no = next_seq;
 next_timer:
 	Opening_timer++;
 }
 
 /* DS 0x801c1304 (Opening_timeline_c) */
+/* STRICT */
 VOID Opening_timeline_c(VOID)
 {
-	USHORT next_seq;
-
-	next_seq = 0;
 	switch (Opening_seq_no) {
 	case 0:
 		Opening_fade_set(3, 0, 0xffffff, NULL);
 		Snd_bgm_ctr(0x1000000);
-		CD.Vol = 0x6b;
+		Cd.Vol = 0x6b;
 		Opening_seq_no = 1;
 		Opening_timer = 0;
 		Opening_fade_no = 3;
@@ -954,7 +988,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 3;
 		Opening_vis_set(0xb, 0);
-		next_seq = 2;
+		Opening_timer = 0;
+		Opening_seq_no = 2;
 		break;
 	case 2:
 		if (Opening_timer == 1) {
@@ -969,7 +1004,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 0xc;
 		Opening_vis_set(0xb, 0);
-		next_seq = 3;
+		Opening_timer = 0;
+		Opening_seq_no = 3;
 		break;
 	case 3:
 		if (Opening_timer == 10) {
@@ -984,7 +1020,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 0x30;
 		Opening_vis_set(0xb, 0);
-		next_seq = 4;
+		Opening_timer = 0;
+		Opening_seq_no = 4;
 		break;
 	case 4:
 		if (Opening_timer == 1) {
@@ -999,9 +1036,10 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 0xc0;
 		Opening_vis_set(0xb, 0);
-		Memcpy(Bg_img_buf, Tex_tim_buf, 0x25800);
+		Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
 		Opening_bg_fade_in();
-		next_seq = 5;
+		Opening_timer = 0;
+		Opening_seq_no = 5;
 		break;
 	case 5:
 		if (Opening_timer == 0x80) {
@@ -1012,7 +1050,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_bg_fade_out();
 		Opening_bg_flg = 8;
-		next_seq = 6;
+		Opening_timer = 0;
+		Opening_seq_no = 6;
 		break;
 	case 6:
 		if (Opening_timer == 0x5a) {
@@ -1027,7 +1066,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 0x300;
 		Opening_vis_set(0xb, 0);
-		next_seq = 7;
+		Opening_timer = 0;
+		Opening_seq_no = 7;
 		break;
 	case 7:
 		if (Opening_timer == 1) {
@@ -1042,7 +1082,8 @@ VOID Opening_timeline_c(VOID)
 		}
 		Opening_vis_mask = 0xc00;
 		Opening_vis_set(0xb, 0);
-		next_seq = 8;
+		Opening_timer = 0;
+		Opening_seq_no = 8;
 		break;
 	case 8:
 		if (Opening_timer == 1) {
@@ -1055,7 +1096,7 @@ VOID Opening_timeline_c(VOID)
 		if (Opening_timer == 0x1b9) {
 			Opening_vis_mask = 0x3000;
 			Opening_vis_set(0xb, 0);
-			Memcpy(Bg_img_buf, Opening_scene_tim_buf, 0x25800);
+			Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
 			Opening_bg_fade_in();
 		}
 		if (Opening_timer == 0x1c3) {
@@ -1066,10 +1107,11 @@ VOID Opening_timeline_c(VOID)
 			Opening_vis_mask = 0xc000;
 			Opening_vis_set(0xb, 0);
 		}
-		next_seq = 9;
 		if (Opening_timer != 0x300) {
 			goto next_timer;
 		}
+		Opening_timer = 0;
+		Opening_seq_no = 9;
 		break;
 	case 9:
 		if (Opening_timer == 1) {
@@ -1097,34 +1139,39 @@ VOID Opening_timeline_c(VOID)
 		Opening_vis_mask = 0;
 		Opening_vis_set(0, 1);
 		Opening_skip_ok = 1;
-		next_seq = 10;
+		Opening_seq_no = 10;
+		Opening_timer = 0;
 		break;
 	case 10:
-		if ((Opening_timer != 100) || (pEdt_adr[0].id_check != 0)) {
+		if ((Opening_timer != 100) || (Fade_rtn != 0)) {
 			goto next_timer;
 		}
 		G.Status_flg &= ~STAT_CINESCO;
 		Init_movie_work(3);
-		next_seq = 0xb;
+		Opening_seq_no = 0xb;
+		Opening_timer = 0;
 		break;
 	case 0xb:
-		next_seq = 0xc;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 0xc;
+		Opening_timer = 0;
 		break;
 	case 0xc:
 		if (Opening_timer != 1) {
 			goto next_timer;
 		}
 		Init_movie_work(0x10);
-		next_seq = 0xd;
+		Opening_seq_no = 0xd;
+		Opening_timer = 0;
 		break;
 	case 0xd:
-		next_seq = 0xe;
 		if ((G.System_flg & SYS_STR_MOVIE) != 0) {
 			goto next_timer;
 		}
+		Opening_seq_no = 0xe;
+		Opening_timer = 0;
 		break;
 	case 0xe:
 		if (Opening_timer == 10) {
@@ -1135,53 +1182,48 @@ VOID Opening_timeline_c(VOID)
 	default:
 		goto next_timer;
 	}
-	Opening_timer = 0;
-	Opening_seq_no = next_seq;
 next_timer:
 	Opening_timer++;
 }
 
 /* DS 0x801c1a0c (Opening_sprite_draw) */
+/* STRICT */
 VOID Opening_sprite_draw(VOID)
 {
-	/* retail reserves 24 more bytes of locals (Opening_sprite_draw frame 88); never read */
-	volatile int Rsv[6];
-	OP_WORK *pSpr;
-	OP_MOJI_TBL *pTbl;
+	UCHAR flg;
+	INT u2;
 	POLY_FT4 *p;
 	INT count;
+	OP_WORK *pSpr;
+	SHORT y2;
+	USHORT y;
+	OP_MOJI_TBL *pTbl;
+	SHORT tpage_add;
+	USHORT x;
+	INT v2;
 	ULONG code_rgb;
-	UCHAR flg;
-	UCHAR type;
-	INT x;
-	INT y;
-	INT w;
-	INT h;
-	INT tpage_add;
-	UCHAR type_hi;
-	BOOL first;
+	SHORT x2;
 
 	/* scroll and blink phase counters (2ee0 / 2ee2) */
-	if (Opening_scroll_cnt == 0) {
-		Opening_scroll_cnt = 10;
-		Opening_scroll_dy = -1;
-	}
-	else {
+	if (Opening_scroll_cnt != 0) {
 		Opening_scroll_cnt--;
 		Opening_scroll_dy = 0;
 	}
-	first = (Opening_blink_cnt == 0);
-	Opening_blink_cnt--;
-	if (first) {
+	else {
+		Opening_scroll_cnt = 10;
+		Opening_scroll_dy = -1;
+	}
+	if (Opening_blink_cnt != 0) {
+		Opening_blink_cnt--;
+		Opening_blink_dy = 0;
+	}
+	else {
 		Opening_blink_cnt = 3;
 		Opening_blink_dy = -1;
 	}
-	else {
-		Opening_blink_dy = 0;
-	}
 
-	count = (INT)Opening_sprite_num;
 	pSpr = Opening_sprite_cur;
+	count = (INT)Opening_sprite_num;
 	p = Opening_prim[G.Cbuf_id];
 	do {
 		count--;
@@ -1189,21 +1231,11 @@ VOID Opening_sprite_draw(VOID)
 			pSpr->flg = 0;
 		}
 		flg = pSpr->flg;
-		type = pSpr->type;
 		if ((flg & 1) != 0) {
-			type_hi = type >> 4;
-			if (type_hi == 1) {
-				/* picture: fixed grey, moved by x/y directly */
-				pSpr->rgb = 0x00808080;
-				pTbl = &Opening_pict_tbl[pSpr->no];
-				if ((pSpr->flg & 8) != 0) {
-					pSpr->flg = 0;
-				}
-				tpage_add = 0x20;
-				x = pSpr->x;
-				y = pSpr->y;
-			}
-			else if (type_hi == 0) {
+			/* types 3..15 reach the draw block without setting pTbl, x, y, tpage_add
+			 * or code_rgb: the binary uses whatever the previous sprite left behind */
+			switch (pSpr->type >> 4) {
+			case 0:
 				/* moji: fade in / fade out on the rgb value, optional scroll */
 				pTbl = &Opening_moji_tbl[pSpr->no];
 				if ((pSpr->flg & 4) != 0) {
@@ -1221,13 +1253,26 @@ VOID Opening_sprite_draw(VOID)
 					}
 				}
 				tpage_add = 0xa0;
+				code_rgb = (ULONG)pSpr->rgb + 0x2e000000;
 				if ((pSpr->flg & 0x10) != 0) {
 					pSpr->y += Opening_scroll_dy;
 				}
 				x = pSpr->x;
 				y = pSpr->y;
-			}
-			else if (type_hi == 2) {
+				break;
+			case 1:
+				/* picture: fixed grey, moved by x/y directly */
+				pSpr->rgb = 0x00808080;
+				pTbl = &Opening_pict_tbl[pSpr->no];
+				if ((pSpr->flg & 8) != 0) {
+					pSpr->flg = 0;
+				}
+				tpage_add = 0x20;
+				x = pSpr->x;
+				y = pSpr->y;
+				code_rgb = (ULONG)pSpr->rgb + 0x2c000000;
+				break;
+			case 2:
 				/* zoom moji: fade on rgb, w/h scaled by blink_dy, centred on screen */
 				pTbl = &Opening_moji_tbl[pSpr->no];
 				if ((pSpr->flg & 4) != 0) {
@@ -1245,30 +1290,24 @@ VOID Opening_sprite_draw(VOID)
 					}
 				}
 				tpage_add = 0xa0;
+				code_rgb = (ULONG)pSpr->rgb + 0x2e000000;
 				if ((pSpr->flg & 0x20) != 0) {
-					pTbl->w = pTbl->w + (CHAR)Opening_blink_dy * -2;
-					pTbl->h = pTbl->h + (CHAR)Opening_blink_dy * -2;
+					pTbl->w = pTbl->w + Opening_blink_dy * -2;
+					pTbl->h = pTbl->h + Opening_blink_dy * -2;
 				}
 				if ((pSpr->flg & 0x40) != 0) {
-					pTbl->w = pTbl->w + (CHAR)Opening_blink_dy * 2;
-					pTbl->h = pTbl->h + (CHAR)Opening_blink_dy * 2;
+					pTbl->w = pTbl->w + Opening_blink_dy * 2;
+					pTbl->h = pTbl->h + Opening_blink_dy * 2;
 				}
 				x = (0x140 - (INT)pTbl->w) / 2;
 				y = (0xf0 - (INT)pTbl->h) / 2;
-			}
-			else {
-				/* types 3..15: the binary branches straight to the draw block (801c1e28)
-				 * with the table pointer left in s5 by the previous sprite. That stale
-				 * pointer cannot be reproduced in C, so these sprites are skipped here. */
-				goto next_spr;
+				break;
 			}
 
-			code_rgb = (ULONG)pSpr->rgb + 0x2c000000;
-			if (type_hi == 0 || type_hi == 2) {
-				code_rgb = (ULONG)pSpr->rgb + 0x2e000000;
-			}
-			w = pTbl->w;
-			h = pTbl->h;
+			x2 = x + pTbl->w;
+			y2 = y + pTbl->h;
+			u2 = pTbl->u + pTbl->uw;
+			v2 = pTbl->v + pTbl->vh;
 
 			SetPolyFT4(p);
 			*(ULONG *)&p->r0 = code_rgb;
@@ -1277,50 +1316,52 @@ VOID Opening_sprite_draw(VOID)
 			p->u0 = pTbl->u;
 			p->v0 = pTbl->v;
 			p->clut = pTbl->clut;
-			p->x1 = (SHORT)(x + w);
+			p->x1 = (SHORT)x2;
 			p->y1 = (SHORT)y;
-			p->u1 = pTbl->u + pTbl->uw;
+			p->u1 = u2;
 			p->v1 = pTbl->v;
-			p->tpage = pTbl->tpage + tpage_add;
+			p->tpage = tpage_add + pTbl->tpage;
 			p->x2 = (SHORT)x;
-			p->y2 = (SHORT)(y + h);
+			p->y2 = (SHORT)y2;
 			p->u2 = pTbl->u;
-			p->v2 = pTbl->v + pTbl->vh;
-			p->x3 = (SHORT)(x + w);
-			p->y3 = (SHORT)(y + h);
-			p->u3 = pTbl->u + pTbl->uw;
-			p->v3 = pTbl->v + pTbl->vh;
+			p->v2 = v2;
+			p->x3 = (SHORT)x2;
+			p->y3 = (SHORT)y2;
+			p->u3 = u2;
+			p->v3 = v2;
 			AddPrim(G.pOt1 + pSpr->ot, p);
 			p++;
 		}
-next_spr:
 		pSpr++;
 	} while (count != 0);
 }
 
 /* DS 0x801c1f64 (Opening_vis_set) */
-VOID Opening_vis_set(UCHAR Flg, CHAR Clr_sw)
+/* STRICT */
+VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
 {
 	UINT i;
 	OP_WORK *pSpr;
 
 	pSpr = Opening_sprite_cur;
-	for (i = 0; i < (UINT)(INT)Opening_sprite_num; i++) {
-		if (((Opening_vis_mask >> (i & 0x1f)) & 1) == 0) {
-			if (Clr_sw != 0) {
-				pSpr[i].flg = 0;
-			}
+	i = 0;
+	do {
+		if (((Opening_vis_mask >> i) & 1) != 0) {
+			pSpr->flg = Flg;
 		}
-		else {
-			pSpr[i].flg = Flg;
+		else if (Clr_sw != 0) {
+			pSpr->flg = 0;
 		}
-		if ((pSpr[i].type & 0x10) != 0) {
-			pSpr[i].flg = 0;
+		if ((pSpr->type & 0x10) != 0) {
+			pSpr->flg = 0;
 		}
-	}
+		i++;
+		pSpr++;
+	} while (i < (UINT)(INT)Opening_sprite_num);
 }
 
 /* DS 0x801c1fe0 (Opening_fade_set) */
+/* STRICT */
 VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG *pPos)
 {
 	OP_FADE *pF;
@@ -1332,17 +1373,17 @@ VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG *pPos)
 	pF->Kido = (SHORT)Ctrl;
 	*(ULONG *)&pF->T[0].r0 = rgb_code;
 	*(ULONG *)&pF->T[1].r0 = rgb_code;
-	if (pPos == NULL) {
-		wh_pack = 0x00f00140;
-		*(ULONG *)&pF->T[0].x0 = 0;
-		*(ULONG *)&pF->T[0].w = 0x00f00140;
-		*(ULONG *)&pF->T[1].x0 = 0;
-	}
-	else {
+	if (pPos != NULL) {
 		*(ULONG *)&pF->T[0].x0 = pPos[0];
 		*(ULONG *)&pF->T[0].w = pPos[1];
 		*(ULONG *)&pF->T[1].x0 = pPos[0];
 		wh_pack = pPos[1];
+	}
+	else {
+		wh_pack = 0x00f00140;
+		*(ULONG *)&pF->T[0].x0 = 0;
+		*(ULONG *)&pF->T[0].w = 0x00f00140;
+		*(ULONG *)&pF->T[1].x0 = 0;
 	}
 	*(ULONG *)&pF->T[1].w = wh_pack;
 }

@@ -1,4 +1,10 @@
-/* EM3E.H - types used only by the EM3E overlay (retail layout). Shared types come from the project headers. */
+/*
+ * EM3E.H - Types used only by the EM3E overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM3E.H
+ *
+ * Shared types come from the project headers.
+ */
 #ifndef EM3E_H
 #define EM3E_H
 

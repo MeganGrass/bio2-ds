@@ -119,6 +119,7 @@ SCENARIO Sce;
  * Sce_task[0..13].Task_level.
  */
 /* DS 0x800529b4 (Sce_test_init) */
+/* STRICT */
 void Sce_test_init(void)
 {
 	ULONG     i;
@@ -132,6 +133,7 @@ void Sce_test_init(void)
 		pTask->Status      = 0;
 		pTask->Sub_ctr     = 0;
 		pTask->Ifel_ctr[0] = -1;
+		/* signed store: DS loads -1 once for both counters */
 		pTask->Loop_ctr[0] = -1;
 		pTask++;
 	} while (i != 0);
@@ -146,6 +148,7 @@ void Sce_test_init(void)
  * Called from Title_game_init.
  */
 /* DS 0x800529fc (Sce_rnd_item_set) */
+/* STRICT */
 void Sce_rnd_item_set(void)
 {
 	ULONG Cnt;		/* unsigned count: DS tests the pre-decrement copy against zero (move, bne, addiu in the delay slot) */
@@ -188,6 +191,7 @@ void Sce_rnd_item_set(void)
  * effectively only the first entry is tested (faithful to the binary).
  */
 /* DS 0x80052af4 (Em_kind_search) */
+/* STRICT */
 ULONG Em_kind_search(ULONG Id)
 {
 	UCHAR *p;
@@ -209,9 +213,12 @@ ULONG Em_kind_search(ULONG Id)
  * whose Se_type matches the second member of the pair.
  */
 /* DS 0x80052b38 (Sce_se_set) */
+/* STRICT */
 void Sce_se_set(void)
 {
 	UCHAR        *A0;
+	ULONG         i;
+	ULONG         D0;
 	ULONG         Flg;
 	ENEMY_WORK   *pEm;
 	ENEMY_WORK  **ppEm;
@@ -219,30 +226,33 @@ void Sce_se_set(void)
 	if (Sce.Se_tmp0 != 0 || Sce.Se_tmp1 != 0) {
 		Flg            = 0;
 		A0             = em_se_tbl;
-		G.Em_se_set_no = 0;
+		D0             = Sce.Se_tmp0;
+		i              = 0;
 		while (A0[0] != 0xff) {
-			if (A0[0] == Sce.Se_tmp0 && (Sce.Se_tmp1 == 0 || Sce.Se_tmp1 == A0[1])) {
+			if (A0[0] == D0 && (Sce.Se_tmp1 == 0 || Sce.Se_tmp1 == A0[1])) {
 				goto step1;
 			}
-			if (A0[1] == Sce.Se_tmp0 && (Sce.Se_tmp1 == 0 || Sce.Se_tmp1 == A0[0])) {
-				Flg = 1;
-				goto step1;
+			if (A0[1] == D0 && (Sce.Se_tmp1 == 0 || Sce.Se_tmp1 == A0[0])) {
+				goto step0;
 			}
 			A0 += 2;
-			G.Em_se_set_no++;
+			i++;
 		}
 	}
 	G.Em_se_set_no = 0xff;
 	return;
 
-step1:
+step0:				/* matched the second member of the pair */
+	Flg = 1;
+step1:				/* i = table index of the pair */
+	G.Em_se_set_no = i;
 	for (ppEm = G.pEnemy + 1; ppEm != G.ppEnemy_end; ppEm++) {
 		pEm = *ppEm;
 		if ((pEm->Be_flg & 1) == 0) {
 			continue;
 		}
 		if ((int)(signed char)pEm->Se_type == (int)Sce.Se_tmp0) {
-			if (Flg) {
+			if (Flg == 1) {
 				pEm->Be_flg |= 0x2000;
 			}
 		} else if ((int)(signed char)pEm->Se_type == (int)Sce.Se_tmp1 && !Flg) {
@@ -258,6 +268,7 @@ step1:
  * Random_base generator.
  */
 /* DS 0x80052ca0 (Sce_rnd_set) */
+/* STRICT */
 void Sce_rnd_set(void)
 {
 	ULONG D0;
@@ -281,21 +292,22 @@ void Sce_rnd_set(void)
  * object model, mapping its TIM if it differs from the previous one.
  */
 /* DS 0x80052d14 (Sce_model_init) */
+/* STRICT */
 void Sce_model_init(void)
 {
-	ULONG            i;
-	ULONG           *pTim;
 	ULONG            S0;
+	UCHAR            tpage;
+	UCHAR            clut;
+	ULONG           *pTim;
 	OBJ_MODEL_WORK  *pOm;
 	MODEL_LINK_INFO *pMi;
-	UCHAR           *pCl;
 	tagGLOBAL       *pG;
 
 	pG = &G;
 	pG->pOld_tim = NULL;
 	pG->pOld_tmd = NULL;
 	pOm = pG->Ob_model;
-	for (i = 32; i != 0; i--) {
+	for (S0 = 32; S0 != 0; S0--) {
 		pOm->Be_flg = 0;
 		pOm->Free0  = 0;
 		pOm++;
@@ -304,25 +316,25 @@ void Sce_model_init(void)
 	S0  = (ULONG)pG->pRoom->nOmodel;
 	pMi = pG->pRoom->pOmodel;
 	pOm = pG->Ob_model;
-	pCl = &pG->Ob_model[0].Clut;	/* same as pOm->Clut, stepped on its own */
 	for (; S0 != 0; S0--) {
-		pTim      = (ULONG *)pMi->Tim_adr;
-		pCl[-1]   = pG->Ctpage;
-		*pCl      = pG->Cclut;
-		if (pG->pOld_tim == pTim) {
-			/* same TIM as the previous model: share its tpage/clut */
-			pCl[-1] = pCl[-505];
-			*pCl    = pCl[-504];
-		} else {
+		tpage      = pG->Ctpage;
+		pTim       = (ULONG *)pMi->Tim_adr;
+		clut       = pG->Cclut;
+		pOm->Tpage = tpage;
+		pOm->Clut  = clut;
+		if (pG->pOld_tim != pTim) {
 			pG->pOld_tim = pTim;
-			if (pTim == (ULONG *)pG->pRoom) {
-				pOm->Be_flg = 0x80000000;
-			} else {
+			if (pTim != (ULONG *)pG->pRoom) {
 				Mapping_tim(pTim);
+			} else {
+				pOm->Be_flg = 0x80000000;
 			}
+		} else {
+			/* same TIM as the previous model: share its tpage/clut */
+			pOm->Tpage = pOm[-1].Tpage;
+			pOm->Clut  = pOm[-1].Clut;
 		}
 		pOm++;
-		pCl += 504;
 		pMi++;
 	}
 }
@@ -332,6 +344,7 @@ void Sce_model_init(void)
  * Clears per-frame work variables (atari flags, use flags, mizu counter).
  */
 /* DS 0x80052e20 (Sce_work_clr) */
+/* STRICT */
 void Sce_work_clr(void)
 {
 	G.SaveData.F_atari     = -1;
@@ -350,9 +363,10 @@ void Sce_work_clr(void)
  * Sce_work_clr_at  (DS 0x80052e7c)
  * Resets At_obj_no / At_sce_no to 0xff for the player, all live enemies and
  * all live object models.  DS writes both bytes with one halfword store of
- * 0xffff; this code uses two byte stores to the same two bytes.
+ * 0xffff.
  */
 /* DS 0x80052e7c (Sce_work_clr_at) */
+/* STRICT */
 void Sce_work_clr_at(void)
 {
 	ENEMY_WORK     *pEw;
@@ -360,19 +374,18 @@ void Sce_work_clr_at(void)
 	OBJ_MODEL_WORK *pOm;
 	OBJ_MODEL_WORK *pOm2;
 
-	G.Player.At_obj_no = 0xff;
-	G.Player.At_sce_no = 0xff;
+	*(USHORT *)&G.Player.At_obj_no = 0xFFFF;	/* At_obj_no 255, At_sce_no 255 (DS: one sh at +0xa) */
 	for (ppEm = G.pEnemy + 2; ppEm != G.ppEnemy_end; ppEm++) {
 		pEw = *ppEm;
 		if ((pEw->Be_flg & 1) != 0) {
 			*(USHORT *)&pEw->At_obj_no = 0xFFFF;		/* At_obj_no 255, At_sce_no 255 (DS: one sh at +0xa) */
 		}
 	}
-	pOm2 = G.Ob_model + G.pRoom->nOmodel;
-	for (pOm = G.Ob_model; pOm < pOm2; pOm++) {
+	pOm  = G.Ob_model;
+	pOm2 = pOm + G.pRoom->nOmodel;
+	for (; pOm < pOm2; pOm++) {
 		if ((pOm->Be_flg & OM_ENABLED) != 0) {
-			pOm->At_obj_no = 0xff;
-			pOm->At_sce_no = 0xff;
+			*(USHORT *)&pOm->At_obj_no = 0xFFFF;		/* At_obj_no 255, At_sce_no 255 (DS: one sh at +0xa) */
 		}
 	}
 }
@@ -383,12 +396,13 @@ void Sce_work_clr_at(void)
  * enemy/model state, priority Be_flg table.
  */
 /* DS 0x80052f3c (Sce_work_clr_set) */
+/* STRICT */
 void Sce_work_clr_set(void)
 {
 	ULONG     i;
 	ULONG    *A0;
 	SCE_TASK *pTask;
-	tagGLOBAL *pG = &G;
+	tagGLOBAL *pG = &G;	/* DS reaches SaveData and the Room_*_flg words through a G base register, everything else by absolute address */
 
 	pTask = Sce.Sce_task;
 	for (i = 0; i < 10; i++) {
@@ -396,16 +410,17 @@ void Sce_work_clr_set(void)
 		pTask->Status      = 0;
 		pTask->Sub_ctr     = 0;
 		pTask->Ifel_ctr[0] = -1;
+		/* signed store: DS loads -1 once for both counters */
 		pTask->Loop_ctr[0] = -1;
 		pTask++;
 	}
 
 	Sce_aot_init();
-	pG->SaveData.Room_flg[0]  = 0;
+	pG->SaveData.Room_flg[0] = 0;
 	Sce.Mizu_div_max        = 0;
 	Sce.Mizu_div_ctr        = 0;
 	Sce.Rbj_reset_flg       = 0;
-	pG->SaveData.Def_em_set   = -1;
+	pG->SaveData.Def_em_set  = -1;
 	pG->SaveData.Def_aot_set  = -1;
 	pG->Room_enemy_flg        = 0;
 	pG->Room_player_flg       = 0;
@@ -417,19 +432,19 @@ void Sce_work_clr_set(void)
 	Cc_work.Ccol_no         = 0;
 	Sce.Se_tmp0             = 0;
 	Sce.Se_tmp1             = 0;
-	CD.Vol                  = 0x78;
-	pG->Status_flg           &= 0xfffff7ff;
-	pG->Status_flg           &= 0xfffffbff;
-	Sce.pC_em               = pG->pEnemy[2];
+	Cd.Vol                  = 0x78;
+	G.Status_flg           &= 0xfffff7ff;
+	G.Status_flg           &= 0xfffffbff;
+	Sce.pC_em               = G.pEnemy[2];
 
-	A0 = &pG->SaveData.Pri_be_flg[0][0];
+	A0 = &G.SaveData.Pri_be_flg[0][0];	/* DS derives this address from the G.Status_flg address register */
 	for (i = 0x40; i != 0; i--) {
 		*A0++ = 0xffffffff;
 	}
-	if ((pG->Player.Be_flg & 0x400) != 0) {
-		pG->Player.Be_flg &= ~0x400;
+	if ((G.Player.Be_flg & 0x400) != 0) {
+		G.Player.Be_flg &= ~0x400;
 	}
-	pG->Player.Type &= 0xfff;
+	G.Player.Type &= 0xfff;
 }
 
 /*
@@ -437,6 +452,7 @@ void Sce_work_clr_set(void)
  * Clears the G.Sce_aot pointer array and resets G.nSce_aot.
  */
 /* DS 0x800530c0 (Sce_aot_init) */
+/* STRICT */
 void Sce_aot_init(void)
 {
 	ULONG     i;
@@ -454,6 +470,7 @@ void Sce_aot_init(void)
  * Initialises a SCE task to run event Evt_no of the current script.
  */
 /* DS 0x800530ec (Event_init) */
+/* STRICT */
 void Event_init(SCE_TASK *pSce, ULONG Evt_no)
 {
 	UCHAR *pScd;
@@ -466,12 +483,11 @@ void Event_init(SCE_TASK *pSce, ULONG Evt_no)
 	pSce->Status       = 1;
 	pSce->Routine0     = 0;
 	pSce->pS_SP        = pSce->Stack[(signed char)pSce->Sub_ctr];
-	/* Ifel_ctr and Loop_ctr are CHAR; DS compiled plain char as signed and
-	 * loads the stored value as li v0,-1 (0xffff), where the unsigned char
-	 * of this build gives 0xff.  The signed char store keeps the DS form;
-	 * the byte written (0xff) is the same either way. */
-	*(signed char *)&pSce->Ifel_ctr[0] = -1;
-	*(signed char *)&pSce->Loop_ctr[0] = -1;
+	/* Loop_ctr is CHAR (unsigned in this build); DS loads the stored value as
+	 * li v0,-1 (0xffff), where an unsigned char gives 0xff.  The signed char
+	 * store keeps the DS form; the byte written (0xff) is the same either way. */
+	pSce->Ifel_ctr[0] = -1;
+	pSce->Loop_ctr[0] = -1;
 	pSce->Data         = pScd + D0;
 }
 
@@ -484,47 +500,46 @@ void Event_init(SCE_TASK *pSce, ULONG Evt_no)
 /* DS 0x80053138 (Event_exec) */
 void Event_exec(ULONG Task_level, ULONG Evt_no)
 {
-	ULONG     i;
-	ULONG    *pSpd;
-	SCE_TASK *pTask;
+	register ULONG    *pSpd;
+	register ULONG     i;
+	register SCENARIO *pSce;
+	register SCE_TASK *pTask;
+
+	pSce = &Sce;
 
 	if (Sce.Type == 0) {
-		if (Task_level > 9) {
+		if (Task_level >= 10) {
+			/* first free room-script task 2..9; the last one is reused when all are busy */
 			Task_level = 2;
-			pTask      = &Sce.Sce_task[2];
-			while (pTask->Status != 0) {
-				if (Task_level == 9) {
-					break;
-				}
+			pTask = &pSce->Sce_task[Task_level];
+
+			while (pTask->Status && Task_level != 9) {
 				Task_level++;
-				if (Task_level > 9) {
-					return;
-				}
 				pTask++;
+
+				if (Task_level >= 10) return;
 			}
 		}
-	} else if (Task_level > 13) {
-		Task_level = 10;
-		pTask      = &Sce.Sce_task[10];
-		while (pTask->Status != 0) {
-			if (Task_level == 13) {
-				break;
+	} else {
+		if (Task_level >= 14) {
+			Task_level = 10;
+			pTask = &pSce->Sce_task[Task_level];
+
+			for (; pTask->Status && Task_level != 13; pTask++) {
+				Task_level++;
+
+				if (Task_level >= 14) return;
 			}
-			Task_level++;
-			if (Task_level > 13) {
-				return;
-			}
-			pTask++;
 		}
 	}
 
-	pTask          = &Sce.Sce_task[Task_level];
+	pTask = &pSce->Sce_task[Task_level];
 	pTask->Sub_ctr = 0;
-	/* clear Spd_x .. Adspd_z (12 shorts) */
+	/* clear Spd_x .. Adspd_z (6 words) */
 	pSpd = (ULONG *)&pTask->Spd_x;
-	for (i = 6; i != 0; i--) {
-		*pSpd++ = 0;
-	}
+	i = 6;
+	do { *pSpd++ = 0; } while (--i);
+
 	Event_init(pTask, Evt_no);
 }
 
@@ -533,6 +548,7 @@ void Event_exec(ULONG Task_level, ULONG Evt_no)
  * Initialises colour/texture change work for all active CC_WORK entries.
  */
 /* DS 0x80053244 (Sce_col_chg_init) */
+/* STRICT */
 void Sce_col_chg_init(void)
 {
 	/* retail frame is 40 bytes: one 8-byte local slot above the 16-byte argument area; never read.
@@ -565,6 +581,7 @@ void Sce_col_chg_init(void)
  * Builds the mirror (reflected) player model if the mirror flag is set.
  */
 /* DS 0x800532d8 (Sce_mirror_init) */
+/* STRICT */
 void Sce_mirror_init(void)
 {
 	ENEMY_WORK *pEm;
@@ -592,6 +609,7 @@ void Sce_mirror_init(void)
  * effect size (0 -> 1).
  */
 /* DS 0x80053394 (Sce_kirakira_set) */
+/* STRICT */
 void Sce_kirakira_set(void)
 {
 	ULONG           Cnt;
@@ -607,7 +625,8 @@ void Sce_kirakira_set(void)
 			continue;
 		}
 		D0 = pOm->Free0;
-		if ((D0 & ITEM_ACTION_80) == 0) {
+		/* DS tests the field itself, not the copy in D0 */
+		if ((pOm->Free0 & ITEM_ACTION_80) == 0) {
 			continue;
 		}
 		D0 = (D0 & 0x60) >> 5;
@@ -625,6 +644,8 @@ void Sce_kirakira_set(void)
  * Sce_fade_chk  (DS 0x80053470)
  * Re-applies the room fade while Status_flg 0x80000 is set.
  */
+/* DS 0x80053470 (Sce_fade_chk) */
+/* STRICT */
 void Sce_fade_chk(void)
 {
 	if ((G.Status_flg & STAT_ROOM_FADE) != 0) {
@@ -642,6 +663,7 @@ void Sce_fade_chk(void)
  * register v1 held plus Room_no. Stage_no is always 0..6 in play.
  */
 /* DS 0x800534c4 (Stage_room_to_mapno) */
+/* STRICT */
 int Stage_room_to_mapno(int Stage_no, int Room_no)
 {
 	int Base;
@@ -664,6 +686,7 @@ int Stage_room_to_mapno(int Stage_no, int Room_no)
  * scripts once, then runs the post-init helpers.
  */
 /* DS 0x80053528 (Sce_scheduler_set) */
+/* STRICT */
 void Sce_scheduler_set(void)
 {
 	ULONG D0;
@@ -697,6 +720,7 @@ void Sce_scheduler_set(void)
  * Per-frame scheduler: runs event 1 of the room script and all live tasks.
  */
 /* DS 0x80053644 (Sce_scheduler) */
+/* STRICT */
 void Sce_scheduler(void)
 {
 	Sce_fade_chk();
@@ -717,6 +741,7 @@ void Sce_scheduler(void)
  * script return address (end of a nested if/else block) and continues.
  */
 /* DS 0x800536c4 (Sce_scheduler_main) */
+/* STRICT */
 void Sce_scheduler_main(void)
 {
 	ULONG     D0;

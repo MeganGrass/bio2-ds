@@ -117,18 +117,17 @@ typedef void (*EM_ROUTINE)(ENEMY_WORK *pEm);
 /* DS 0x80049e48 (Set_room) */
 void Set_room(void)
 {
-	/* retail reserves 8 more bytes of locals (Set_room frame 64); never read or written */
-	volatile int Rsv[2];
 	tagGLOBAL      *pG = &G;
-	PLAYER_WORK    *pPl = &pG->Player;
-	ULONG          i;
-	ENEMY_WORK   **ppEm;
+	ULONG          i, ret_val;
 	ULONG        **pRcut;
-	ULONG          ret_val;
-	LONG           stage_no;
-	UINT           idx;
+	PLAYER_WORK    *pPl;
+	ENEMY_WORK   **ppEm;
 	UCHAR          old_pl_id;
+	SHORT          stage_no;
+	UINT           idx;
 
+	/* retail (room.c:77): pEm = (ENEMY_WORK *)&pG->Player is the first statement, ahead of the Rbj_set_flg store */
+	pPl = &pG->Player;
 	G.Rbj_set_flg               = 0;
 	G.Player.pOn_om             = (OBJ_MODEL_WORK *)0;
 	/* Set_room clears every STAT_ bit except these (0x01104000: unnamed bits 24, 20, 14) */
@@ -137,24 +136,24 @@ void Set_room(void)
 	G.pFree_work                = G.pFree_work_head;
 	G.pRoom                     = (ROOM_WORK *)G.pFree_work_head;
 	Snd_bgm_set();
-	ppEm                        = pG->pEnemy + 1;
-	i                           = 0x21;
 	pG->ppEnemy_end               = pG->pEnemy + 2;
 	pG->Enemy_num                 = 0;
+	ppEm                        = pG->pEnemy + 1;
+	i                           = 0x21;
 	do {
 		/* every slot starts as the dummy enemy G.Em_default (DS 0x800d424c) */
-		*ppEm = (ENEMY_WORK *)&pG->Em_default;
+		do { *ppEm = (ENEMY_WORK *)&pG->Em_default; } while (0);
 		ppEm++;
 		i--;
 	} while (i != 0);
 	pG->Em_bin_info[0].Use = 0;
 	pG->Em_bin_info[1].Use = 0;
 	pG->pObj_work_end      = pG->Ob_model;
-	idx = 0;
+	/* i is 0 after the loop above; DS counts the second loop on the same register without clearing it */
 	do {
-		idx++;
+		i++;
 		pG->Ob_model[0].Be_flg = 0;
-	} while (idx < 0x20);
+	} while (i < 0x20);
 
 	if ((USHORT)pPl->Id != pG->SaveData.Change_player) {
 		if (pG->SaveData.Change_player < 0xc) {
@@ -178,35 +177,39 @@ void Set_room(void)
 		*(long *)&pPl->Routine_0 = 0;
 		if ((UINT)((USHORT)pG->SaveData.Change_player - 0xe) < 2) {
 			pG->SaveData.Pl_life         = pG->Player.Life;
-			pG->SaveData.Pl_poison_down  = pG->Pl_poison_down;
-			pG->SaveData.Pl_poison_timer = pG->Pl_poison_timer;
-			pG->Pl_poison_down           = 0;
-			pG->Pl_poison_timer          = 0;
+			pG->SaveData.Pl_poison_down  = pG->Player.Poison_down;
+			pG->SaveData.Pl_poison_timer = pG->Player.Poison_timer;
+			pG->Player.Poison_down           = 0;
+			pG->Player.Poison_timer          = 0;
 			pG->Player.Life              = pG->Player.Max_life;
 		} else if (0xb < old_pl_id) {
 			pG->Player.Life              = pG->SaveData.Pl_life;
-			pG->Pl_poison_down           = pG->SaveData.Pl_poison_down;
-			pG->Pl_poison_timer          = pG->SaveData.Pl_poison_timer;
+			pG->Player.Poison_down           = pG->SaveData.Pl_poison_down;
+			pG->Player.Poison_timer          = pG->SaveData.Pl_poison_timer;
 		}
 		St.Pl_chenge_flg = 1;
-		Snd_sys_core_set((UCHAR)pG->SaveData.Change_player, 1);
+		/* DS passes the signed halfword unnarrowed (lh, no andi), as if called without a prototype */
+		((void (*)(LONG, LONG))Snd_sys_core_set)(pG->SaveData.Change_player, 1);
 	}
 
-	UnknownSetRoomByte = 0;
+	Room_set_task_wait = 0;
 	Task_sleep(1);
 
 	stage_no = pG->SaveData.Stage_no;
 	if (stage_no != (UINT)pG->Dummy8[0]) {
 		pG->Dummy8[0] = (UCHAR)stage_no;
-		Cd_read((stage_no & 0xff) + ST1_FONT_TIM, Font_tim_buf, 1, (UCHAR *)"FONT TIM");
+		/* DS 0x801bfa14 (Font_tim_buf) is addressed with a lui/ori constant here */
+		Cd_read((stage_no & 0xff) + ST1_FONT_TIM, ((ULONG *)0x801bfa14), 1, (UCHAR *)"FONT TIM");
 		/* retail stores Ctpage (low byte) and Cclut (high byte) as one halfword */
 		*(USHORT *)&G.Ctpage = 0x001d;
-		Mapping_tim(Font_tim_buf);
+		Mapping_tim(((ULONG *)0x801bfa14));
 		Task_sleep(1);
 		Pl_set_packet();
 	}
 
 	*(USHORT *)&G.Ctpage = 0x0d05;
+	/* DS keeps this halfword store ahead of the following Font_type load; the empty asm keeps that order */
+	__asm__ volatile("" : : );
 	if (pG->Font_type != 0) {
 		ret_val = Cd_read((ULONG)((USHORT *)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no] + RDT_ALT_OFS, (ULONG *)pG->pRoom, 1, (UCHAR *)"RDT");
 	} else {
@@ -251,9 +254,9 @@ void Set_room(void)
 		pG->pFree_work = (UCHAR *)(pG->pRoom)->pVb0;
 	}
 
-	pG->pEm               = (ENEMY_WORK *)pPl;
+	pG->pEm               = (ENEMY_WORK *)&pG->Player;
 	*(long *)&pG->Player.Routine_0 = 0;
-	Player_move((ENEMY_WORK *)pPl);
+	Player_move((ENEMY_WORK *)&pG->Player);
 	Sce_scheduler_set();
 	Snd_sys_enem_set();
 	Rbj_set();
@@ -262,7 +265,7 @@ void Set_room(void)
 	Em_init_move();
 	Psp_init1();
 
-	while (UnknownSetRoomByte != 0) {
+	while (Room_set_task_wait != 0) {
 		Task_sleep(1);
 	}
 	St_room_set();
@@ -270,6 +273,7 @@ void Set_room(void)
 
 /* DS stack frame: 0x18 bytes; ra saved at sp+0x10. No local variable slots are used. */
 /* DS 0x8004a3c0 (Set_stage) */
+/* STRICT */
 void Set_stage(void)
 {
 	ULONG Fsize_read;
@@ -282,80 +286,81 @@ void Set_stage(void)
 /* DS stack frame: 0x38 bytes; s0..s6 saved at sp+0x18..0x30, ra saved at sp+0x34. No local variable slots are
  * used. */
 /* DS 0x8004a414 (Replace_rdt) */
+/* STRICT */
 void Replace_rdt(void)
 {
-	ULONG  Ofs_tbl;		/* offset of the entry table inside the RBJ block (*pRbj) */
-	ULONG  Rbj_num;		/* number of RBJ entries (pRbj[1]) */
-	ULONG  Keep_num;	/* entries kept after the flag filter */
-	ULONG  Dst_ofs;		/* running destination offset for kept data */
-	ULONG  Ent_ofs;		/* start offset of the entry being examined */
-	ULONG  Ent_idx;		/* UCHAR index into the entry table */
-	long   Size;
-	int    Adj;
-	int    Diff;
-	void  *p;
+	GLOBAL *pG = &G;
+	ULONG Ent_ofs;		/* start offset of the entry being examined */
+	ULONG Next_ofs;
+	ULONG Keep_num;	/* entries kept after the flag filter */
+	ULONG Rbj_num;		/* number of RBJ entries (pRbj[1]) */
+	ULONG Dst_ofs;		/* running destination offset for kept data */
+	ULONG Adj;
+	ULONG Ent_no;
 
-	ULONG *pRbj;
-	ULONG *pEnt;
-	tagGLOBAL *pG;
+	if( !pG->pRoom->pRbj ) return;
 
-	pG = &G;
-	pRbj = (pG->pRoom)->pRbj;
-	if (pRbj != (ULONG *)0) {
-		Rbj_num = pRbj[1];
-		Dst_ofs = ((RBJ_ENTRY *)((int)pRbj + *pRbj))->Data_ofs;
-		Keep_num = 0;
-		if (Rbj_num != 0) {
-			Ent_idx = 0;
-			do {
-				Ofs_tbl = *(pG->pRoom)->pRbj;
-				pEnt    = (ULONG *)((int)(pG->pRoom)->pRbj + Ofs_tbl + Ent_idx);
-				Ent_ofs = *pEnt;
-				if (-1 < (int)pG->Rbj_set_flg) {
-					if (Dst_ofs != Ent_ofs) {
-						Size = Ofs_tbl - Ent_ofs;
-						if (Ent_idx != (Rbj_num - 1) * 8) {
-							Size = pEnt[3] - Ent_ofs;
-						}
-						Memcpy((void *)((int)(pG->pRoom)->pRbj + Dst_ofs), (void *)((int)(pG->pRoom)->pRbj + Ent_ofs), Size);
-						pEnt = (pG->pRoom)->pRbj;
-						Diff = Ent_ofs - Dst_ofs;
-						*(ULONG *)((int)pEnt + Keep_num * 8 + *pEnt) =
-							*(int *)((int)pEnt + Ent_idx + *pEnt) - Diff;
-						pEnt = (pG->pRoom)->pRbj;
-						*(ULONG *)((int)pEnt + Keep_num * 8 + *pEnt + 4) =
-							*(int *)((int)pEnt + Ent_idx + *pEnt + 4) - Diff;
-					}
-					if (Ent_idx != (Rbj_num - 1) * 8) {
-						Adj = ((ULONG *)((int)(pG->pRoom)->pRbj + Ent_idx + *(pG->pRoom)->pRbj))[2] - Ent_ofs;
-					} else {
-						Adj = *(pG->pRoom)->pRbj - Ent_ofs;
-					}
-					Dst_ofs += Adj;
-					Keep_num++;
+	Dst_ofs = *(ULONG *)( (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] );
+	Rbj_num = pG->pRoom->pRbj[1];
+
+	for( Keep_num = Ent_no = 0; Ent_no < Rbj_num; Ent_no++ ){
+
+		Ent_ofs = *(ULONG *)( ( Ent_no * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] );
+
+		if( !( pG->Rbj_set_flg & 0x80000000 ) ){
+
+			if( Dst_ofs != Ent_ofs ){
+				ULONG Diff, Size;
+
+				if( Ent_no == Rbj_num - 1 )
+					Size = pG->pRoom->pRbj[0] - Ent_ofs;
+				else{
+					Next_ofs = *(ULONG *)( ( Ent_no * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] + 12 );
+					Size = Next_ofs - Ent_ofs;
 				}
-				Ent_idx += 8;
-				pG->Rbj_set_flg <<= 1;
-			} while (Ent_idx < Rbj_num << 3);
+
+				Diff = Ent_ofs - Dst_ofs;
+				Memcpy( (UCHAR *)pG->pRoom->pRbj + Dst_ofs, (UCHAR *)pG->pRoom->pRbj + Ent_ofs, Size );
+
+				*(ULONG *)( ( Keep_num * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] ) = *(ULONG *)( ( Ent_no * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] ) - Diff;
+				*(ULONG *)( pG->pRoom->pRbj[0] + ( ( Keep_num * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj ) + 4 ) = *(ULONG *)( pG->pRoom->pRbj[0] + ( ( Ent_no * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj ) + 4 ) - Diff;
+
+			}
+
+			if( Ent_no != Rbj_num - 1 ){
+
+				Next_ofs = *(ULONG *)( ( Ent_no * sizeof(RBJ_ENTRY) ) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] + 8 ) - Ent_ofs;
+
+			}else
+				Next_ofs = pG->pRoom->pRbj[0] - Ent_ofs;
+			Dst_ofs += Next_ofs;
+
+			Keep_num++;
 		}
-		pEnt = (pG->pRoom)->pRbj;
-		Memcpy((void *)((int)pEnt + Dst_ofs), (void *)((int)pEnt + *pEnt), Keep_num * 8);
-		*(pG->pRoom)->pRbj   = Dst_ofs;
-		(pG->pRoom)->pRbj[1] = Keep_num;
-		pEnt = (pG->pRoom)->pEdt0;
-		p    = (void *)((int)(pG->pRoom)->pRbj + Dst_ofs + Keep_num * 8);
-		Adj  = (int)pEnt - (int)p;
-		Memcpy(p, pEnt, (int)(pG->pRoom)->pVb0 - (int)pEnt);
-		(pG->pRoom)->pEdt0 = (ULONG *)((int)(pG->pRoom)->pEdt0 - Adj);
-		(pG->pRoom)->pVh0  = (ULONG *)((int)(pG->pRoom)->pVh0  - Adj);
-		pG->pFree_work     = (UCHAR *)((int)(pG->pRoom)->pVb0  - Adj);
-		Snd_sys_pset();
+		pG->Rbj_set_flg <<= 1;
 	}
+
+	Memcpy( (UCHAR *)pG->pRoom->pRbj + Dst_ofs, (UCHAR *)pG->pRoom->pRbj + pG->pRoom->pRbj[0], Keep_num * sizeof(RBJ_ENTRY) );
+
+	pG->pRoom->pRbj[0] = Dst_ofs;
+	Dst_ofs += Keep_num * sizeof(RBJ_ENTRY);
+	pG->pRoom->pRbj[1] = Keep_num;
+
+	Adj = (ULONG)pG->pRoom->pEdt0 - ((ULONG)pG->pRoom->pRbj + Dst_ofs);
+	Memcpy((UCHAR *)pG->pRoom->pRbj + Dst_ofs, pG->pRoom->pEdt0, (ULONG)pG->pRoom->pVb0 - (ULONG)pG->pRoom->pEdt0);
+
+	pG->pRoom->pEdt0 = (ULONG *)( (ULONG)pG->pRoom->pEdt0 - Adj );
+	pG->pRoom->pVh0 = (ULONG *)( (ULONG)pG->pRoom->pVh0 - Adj );
+
+	pG->pFree_work = (UCHAR *)( (ULONG)pG->pRoom->pVb0 - Adj );
+
+	Snd_sys_pset();
 }
 
 /* DS stack frame: 0x30 bytes; s0..s6 saved at sp+0x10..0x28, ra saved at sp+0x2c. No local variable slots are
  * used. */
 /* DS 0x8004a694 (Em_init_move) */
+/* STRICT */
 void Em_init_move(void)
 {
 	BOOL        Stop_save;
@@ -404,5 +409,5 @@ void Em_init_move(void)
 	}
 }
 
-/* DS 0x800dfad7 (UnknownSetRoomByte) */
-UCHAR UnknownSetRoomByte;
+/* DS 0x800dfad7 (Room_set_task_wait) */
+UCHAR Room_set_task_wait;

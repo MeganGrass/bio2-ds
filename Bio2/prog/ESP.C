@@ -1,6 +1,7 @@
 /*
  * ESP.C - Effect Sprite (ESP) management
- * D:\Bio2\prog\ESP.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\ESP.C
  *
  * All 18 function names and local variable names sourced from BIO2_BETA.LOG
  * PSYQ symbol records (8c/8e/94/96). No overlay; all functions are retail-linked.
@@ -88,7 +89,7 @@ ULONG *pEspmv[64];
 
 /* Local to ESP.C (static in the beta ESP.C); declared here because Esp_init_C and Esp_init_R call them first. */
 UCHAR Esp_data_set0(UCHAR *ptr8, ULONG *ptr32, ULONG addr, ULONG type);
-void Esp_data_set1(ULONG *plong, ULONG *ptr);
+static void Esp_data_set1(ULONG *plong, ULONG *ptr);
 
 
 /* DS 0x800d8cf0 (Esp): effect pool, 96 slots of 0x7C bytes; the file bytes are all zero */
@@ -116,34 +117,35 @@ UCHAR Espid[16];
 UCHAR Esp_init_C(void)
 {
 	ULONG D0;
-	UCHAR *pCore_end;
-	int cnt0;
-	int cnt1;
+	ULONG *pCore_end;
 
-	for (cnt0 = 96; cnt0 != 0; ) {
-		Esp[--cnt0].Be_flg = 0;
+	D0 = 96;
+	while (D0) {
+		D0--;
+		Esp[D0].Be_flg = 0;
 	}
 
-	for (cnt1 = 16; cnt1 != 0; ) {
-		Espid[--cnt1] = 0xff;
+	D0 = 16;
+	while (D0) {
+		D0--;
+		Espid[D0] = 0xff;
 	}
 
-	/* DS clears all 64 entries of both tables, from the last entry down */
-	for (cnt0 = 64; cnt0 != 0; ) {
-		cnt0--;
-		pEspdt[cnt0] = (ULONG *)0xffffffff;
-		pEspmv[cnt0] = (ULONG *)0xffffffff;
+	D0 = 64;
+	while (D0) {
+		D0--;
+		pEspdt[D0] = (ULONG *)-1;
+		pEspmv[D0] = (ULONG *)-1;
 	}
 
-	/* Cd_read returns the byte count; the end pointer is rounded up to a whole word, and the
-	 * table walk in Esp_data_set0 starts at the last word and goes backward. */
 	D0 = Cd_read(CORE00_ESP, (ULONG *)ESP_CORE_BUF, 1, (UCHAR *)"CORE00.ESP");
-	pCore_end = ESP_CORE_BUF + ((D0 >> 2) << 2);
-	if ((D0 & 3) != 0) {
-		pCore_end += 4;
-	}
 
-	return Esp_data_set0(ESP_CORE_BUF, (ULONG *)(pCore_end + -4), (ULONG)ESP_CORE_BUF, 0);
+	pCore_end = (ULONG *)ESP_CORE_BUF;
+	pCore_end += D0 >> 2;
+	if (D0 & 3)
+		pCore_end++;
+
+	Esp_data_set0(ESP_CORE_BUF, pCore_end - 1, (ULONG)ESP_CORE_BUF, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -152,6 +154,7 @@ UCHAR Esp_init_C(void)
 /* locals: cnt0, cnt1                                                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001bba4 (Esp_init_R) */
+/* STRICT */
 UCHAR Esp_init_R(void)
 {
 	UCHAR cnt0;
@@ -200,30 +203,28 @@ UCHAR Esp_init_R(void)
 /* DS 0x8001bca0 (Esp_data_set0) */
 UCHAR Esp_data_set0(UCHAR *ptr8, ULONG *ptr32, ULONG addr, ULONG type)
 {
-	ULONG D0;
-	ULONG *addres;
-	UINT id;
-	UINT cnt0;
-	UINT nwords;
+	ULONG D0, D1, id, cnt0, addres;
 
-	/* Each pass reads one id byte from the list at ptr8 (0xff ends it), records it in Espid, and
-	 * stores the entry's data and move pointers at pEspdt[id] / pEspmv[id], relative to addr. */
-	for (cnt0 = 0; cnt0 < 8; cnt0++) {
-		id = (UINT)*ptr8;
-		Espid[cnt0 + type] = *ptr8;
-		if (id == 0xff) {
-			break;
-		}
-		D0 = *ptr32;
-		ptr32 = ptr32 + -1;
-		ptr8++;
-		addres = (ULONG *)(D0 + addr);
-		pEspdt[id] = addres;
-		nwords = (*addres >> 0x10) + (*addres & 0xffff) * 2 + 2;
-		pEspmv[id] = addres + nwords;
+	cnt0 = 0;
+	while (cnt0 < 8) {
+		id = Espid[cnt0 + type] = ptr8[cnt0];
+
+		if (id == 0xff) break;
+
+		addres = *(ptr32 - cnt0);
+		cnt0++;
+
+		addres += addr;
+
+		pEspdt[id] = (ULONG *)addres;
+		D0 = *(ULONG *)addres;
+		D1 = D0 >> 16;
+		D0 &= 0xffff;
+		addres += (D0 * 2 + D1 + 2) * 4;
+		pEspmv[id] = (ULONG *)addres;
 	}
 
-	return (UCHAR)cnt0;
+	return cnt0;
 }
 
 /* ESP data block header: the first words of a pEspdt[] entry (read as ULONG words, so the struct starts at the
@@ -247,69 +248,75 @@ typedef struct {
 /* locals: D0, D1, tpage, vramy, cluty, pU32, pSpgp, Tim, pTimadr     */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001bd38 (Esp_data_set1) */
-void Esp_data_set1(ULONG *plong, ULONG *ptr)
+static void Esp_data_set1(ULONG *plong, ULONG *ptr)
 {
-	USHORT tpage;
-	int vramy;
-	int cluty;
-	int colSlot;
+	ULONG D0;
+	ULONG D1;
+	ULONG colSlot;
+	ULONG vramy;
+	ULONG cluty;
 	ULONG *pU32;
+	SPRITEGp *pSpgp;
 	TIM_IMAGE Tim;
-	RECT *pTimadr[8];
-	UINT D0;
-	char *pVcoord;
-	UINT cnt;
-	UCHAR *pSlot;
+	ULONG *pTimadr[8];
 
 	/* pTimadr[i] = ptr + plong[-(i+1)] (the 8 TIM offsets, read backwards) */
-	for (D0 = 0; D0 < 8; D0++) {
-		plong = plong + -1;
-		pTimadr[D0] = (RECT *)((int)ptr + *plong);
-	}
+	D0 = 0;
+	do {
+		plong--;
+		D1 = (ULONG)ptr + *plong;
+		pTimadr[D0] = (ULONG *)D1;
+		D0++;
+	} while (D0 < 8);
 
 	/* colSlot (column slot, starts at 15, decremented on wrap) is separate from
 	 * cluty (CLUT / rect y, starts at 0x1e0, advanced by crect.h). */
-	colSlot = 0xf;
+	colSlot = 15;
 	vramy = 0;
 	cluty = 0x1e0;
-	pSlot = Espid + 8;
-	for (D0 = 0; D0 < 8; D0++) {
-		if (*pSlot == 0xff) {
-			return;
-		}
-		OpenTIM((ULONG *)pTimadr[D0]);
-		ReadTIM(&Tim);
+	D0 = 0;
+	while (D0 < 8) {
+		if (Espid[D0 + 8] == 0xff) break;
+
+		OpenTIM(pTimadr[D0]);
+		ReadTIM( &Tim );
+
 		/* when this TIM would run past the 256-line column, start the next column to the left */
-		if (0x100 < (UINT)(vramy + (Tim.prect)->h)) {
-			colSlot = colSlot + -1;
+		if (vramy + Tim.prect->h > 0x100) {
+			colSlot--;
 			vramy = 0;
 		}
-		*(int *)Tim.prect = (vramy << 0x10) + colSlot * 0x40;
-		LoadImage(Tim.prect, Tim.paddr);
-		DrawSync(0);
-		if (Tim.caddr != (ULONG *)0x0) {
-			*(int *)Tim.crect = cluty * 0x10000 + 0x120;
-			LoadImage(Tim.crect, Tim.caddr);
-			DrawSync(0);
-		}
-		pU32 = pEspdt[*pSlot];
-		tpage = GetClut(0x120, cluty);
-		((ESP_DATA_HDR *)pU32)->Clut = tpage;
-		tpage = GetTPage(0, 0, (int)(Tim.prect)->x, (int)(Tim.prect)->y);
-		cnt = (UINT)((ESP_DATA_HDR *)pU32)->Unk_02;
-		*(char *)&((ESP_DATA_HDR *)pU32)->Tpage = (char)tpage;
-		pVcoord = (char *)((int)pU32 + (UINT)(USHORT)*pU32 * 8 + 9);
-		do {
-			cnt--;
-			*pVcoord = *pVcoord + (char)vramy;
-			pVcoord += 4;
-		} while (cnt != 0);
-		pSlot++;
-		vramy = vramy + (Tim.prect)->h;
-		cluty = cluty + (Tim.crect)->h;
-	}
 
-	return;
+		*(long *)&Tim.prect->x = ( vramy << 16 ) + ( colSlot << 6 );
+		LoadImage( Tim.prect, Tim.paddr );
+		DrawSync( 0 );
+
+		if (Tim.caddr) {
+			*(long *)&Tim.crect->x = ( cluty << 16 ) + 0x120;
+			LoadImage( Tim.crect, Tim.caddr );
+			DrawSync( 0 );
+		}
+
+		pU32 = pEspdt[Espid[D0 + 8]];
+
+		((ESP_DATA_HDR *)pU32)->Clut = GetClut(0x120, cluty);
+
+		*(char *)&((ESP_DATA_HDR *)pU32)->Tpage = (char)GetTPage(0, 0, Tim.prect->x, Tim.prect->y);
+
+		pSpgp = (SPRITEGp *)((((ESP_DATA_HDR *)pU32)->Ndat << 3) + (ULONG)pU32);
+
+		D1 = ((ESP_DATA_HDR *)pU32)->Unk_02;
+		pSpgp += 2;
+		do {
+			D1--;
+			pSpgp->V += vramy;
+			pSpgp++;
+		} while (D1);
+
+		vramy += Tim.prect->h;
+		cluty += Tim.crect->h;
+		D0++;
+	}
 }
 
 /* ------------------------------------------------------------------ */
@@ -330,17 +337,17 @@ typedef struct { ULONG w[(sizeof(ESP_WORK) - sizeof(MSEQUENCE)) / 4]; } ESP_BODY
 UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec)
 {
 	ULONG id = bit >> 24;
-	ULONG tp = (bit >> 16) & 0xff;
+	ULONG tp = (UCHAR)(bit >> 16);	/* DS keeps the masked type value in its own register (the & 7 below reads it) */
 	ULONG *pData;
 	ULONG *pMove;
 	ULONG nseq;
 	ULONG sprg_ofs;
-	ESP_WORK *pParent;
-	ESP_WORK *pChild;
+	ESP_WORK *pEsp;
 	ULONG *pGrp;
 	LONG slot;
 	LONG n;
 	ULONG j;
+	ESP_BODY_W *pSrc;		/* parent body (Be_flg on); DS forms this address once, before the child copy */
 
 	pData = pEspdt[id];
 	pMove = pEspmv[id];
@@ -360,39 +367,41 @@ UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec)
 	return 0xff;
 found:
 	slot = n;
-	pParent = &Esp[slot];
-	pParent->Be_flg = 0xa003;
-	pParent->Wk_no = 0;
-	pParent->Padd0 = 0;
-	ESP_WORD(pParent->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
-	*(USHORT *)&pParent->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
-	pParent->DirY = dir_y;
-	ESP_WORD(pParent->Mov_x) = 0;
-	ESP_WORD(pParent->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
+	pEsp = &Esp[slot];
+	pEsp->Be_flg = 0xa003;
+	pEsp->Wk_no = 0;
+	pEsp->Padd0 = 0;
+	ESP_WORD(pEsp->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
+	*(USHORT *)&pEsp->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
+	pEsp->DirY = dir_y;
+	ESP_WORD(pEsp->Mov_x) = 0;
+	ESP_WORD(pEsp->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
 	if (svec != NULL) {
-		ESP_WORD(pParent->Hot_x) = ((ULONG *)svec)[0];
-		ESP_WORD(pParent->Hot_z) = ((ULONG *)svec)[1];
+		ESP_WORD(pEsp->Hot_x) = ((ULONG *)svec)[0];
+		ESP_WORD(pEsp->Hot_z) = ((ULONG *)svec)[1];
 	} else {
-		ESP_WORD(pParent->Hot_x) = 0;
-		ESP_WORD(pParent->Hot_z) = 0;
+		ESP_WORD(pEsp->Hot_x) = 0;
+		ESP_WORD(pEsp->Hot_z) = 0;
 	}
-	ESP_WORD(pParent->Pos_x) = 0;
-	ESP_WORD(pParent->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
-	ESP_WORD(pParent->Old_x) = 0;
-	ESP_WORD(pParent->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
-	ESP_WORD(pParent->Cdir_x) = 0;
-	ESP_WORD(pParent->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
-	pParent->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
-	*(MATRIX *)pParent->m = *pmat;
-	pParent->pMat = pmat;
-	pParent->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
-	pParent->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
-	pParent->pMoveseq = (MSEQUENCE *)(pMove + 1);
-	ESP_MSEQ_COPY(pParent);
+	pEsp->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
+	ESP_WORD(pEsp->Pos_x) = 0;
+	ESP_WORD(pEsp->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
+	ESP_WORD(pEsp->Old_x) = 0;
+	ESP_WORD(pEsp->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
+	ESP_WORD(pEsp->Cdir_x) = 0;
+	ESP_WORD(pEsp->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
+	*(MATRIX *)pEsp->m = *pmat;
+	pEsp->pMat = pmat;
+	pEsp->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
+	pEsp->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
+	pEsp->pMoveseq = (MSEQUENCE *)(pMove + 1);
+	ESP_MSEQ_COPY(pEsp);
 
+	/* pEsp is reused for the child slots (DS keeps one pointer register for the parent and the children). */
 	/* Children: one per remaining move group; the free-slot search continues downward from the parent's slot (0xfe when
 	 * the pool runs out). Be_flg and Padd0 are stored first and overwritten by the body copy, as in DS. */
 	while (--nseq != 0) {
+		pSrc = (ESP_BODY_W *)&Esp[slot].Be_flg;
 		while (n != 0) {
 			n--;
 			if (Esp[n].Be_flg == 0) {
@@ -401,11 +410,11 @@ found:
 		}
 		return 0xfe;
 found_child:
-		pChild = &Esp[n];
-		pChild->Be_flg = 0xa003;
-		pChild->Padd0 = 0;
-		*(ESP_BODY_W *)&pChild->Be_flg = *(ESP_BODY_W *)&Esp[slot].Be_flg;
-		pChild->Wk_no = (UCHAR)slot;
+		pEsp = &Esp[n];
+		pEsp->Be_flg = 0xa003;
+		pEsp->Padd0 = 0;
+		*(ESP_BODY_W *)&pEsp->Be_flg = *pSrc;
+		pEsp->Wk_no = (UCHAR)slot;
 		pGrp = pMove;
 		j = nseq;
 		do {
@@ -413,8 +422,8 @@ found_child:
 			pGrp += (*pGrp & 0xffff) * 6 + 1;
 		} while (j != 0);
 		pGrp++;
-		pChild->pMoveseq = (MSEQUENCE *)pGrp;
-		ESP_MSEQ_COPY(pChild);
+		pEsp->pMoveseq = (MSEQUENCE *)pGrp;
+		ESP_MSEQ_COPY(pEsp);
 	}
 	return (UCHAR)slot;
 }
@@ -426,17 +435,17 @@ found_child:
 UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec, SVECTOR *dsv)
 {
 	ULONG id = bit >> 24;
-	ULONG tp = (bit >> 16) & 0xff;
+	ULONG tp = (UCHAR)(bit >> 16);	/* DS keeps the masked type value in its own register (the & 7 below reads it) */
 	ULONG *pData;
 	ULONG *pMove;
 	ULONG nseq;
 	ULONG sprg_ofs;
-	ESP_WORK *pParent;
-	ESP_WORK *pChild;
+	ESP_WORK *pEsp;
 	ULONG *pGrp;
 	LONG slot;
 	LONG n;
 	ULONG j;
+	ESP_BODY_W *pSrc;		/* parent body (Be_flg on); DS forms this address once, before the child copy */
 
 	pData = pEspdt[id];
 	pMove = pEspmv[id];
@@ -456,41 +465,43 @@ UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec, SVECTOR *ds
 	return 0xff;
 found:
 	slot = n;
-	pParent = &Esp[slot];
-	pParent->Be_flg = 0xa003;
-	pParent->Wk_no = 0;
-	pParent->Padd0 = 0;
-	ESP_WORD(pParent->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
-	*(USHORT *)&pParent->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
-	pParent->DirY = dir_y;
-	ESP_WORD(pParent->Mov_x) = 0;
-	ESP_WORD(pParent->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
+	pEsp = &Esp[slot];
+	pEsp->Be_flg = 0xa003;
+	pEsp->Wk_no = 0;
+	pEsp->Padd0 = 0;
+	ESP_WORD(pEsp->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
+	*(USHORT *)&pEsp->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
+	pEsp->DirY = dir_y;
+	ESP_WORD(pEsp->Mov_x) = 0;
+	ESP_WORD(pEsp->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
 	if (svec != NULL) {
-		ESP_WORD(pParent->Hot_x) = ((ULONG *)svec)[0];
-		ESP_WORD(pParent->Hot_z) = ((ULONG *)svec)[1];
+		ESP_WORD(pEsp->Hot_x) = ((ULONG *)svec)[0];
+		ESP_WORD(pEsp->Hot_z) = ((ULONG *)svec)[1];
 	} else {
-		ESP_WORD(pParent->Hot_x) = 0;
-		ESP_WORD(pParent->Hot_z) = 0;
+		ESP_WORD(pEsp->Hot_x) = 0;
+		ESP_WORD(pEsp->Hot_z) = 0;
 	}
-	ESP_WORD(pParent->Pos_x) = 0;
-	ESP_WORD(pParent->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
-	ESP_WORD(pParent->Old_x) = 0;
-	ESP_WORD(pParent->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
-	ESP_WORD(pParent->Cdir_x) = 0;
-	ESP_WORD(pParent->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
-	pParent->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
-	*(MATRIX *)pParent->m = *pmat;
-	pParent->pMat = pmat;
-	pParent->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
-	pParent->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
-	pParent->pMoveseq = (MSEQUENCE *)(pMove + 1);
-	ESP_MSEQ_COPY(pParent);
-	ESP_WORD(pParent->Cdir_x) = *(ULONG *)dsv;
-	pParent->Cdir_z = ((USHORT *)dsv)[2];
+	pEsp->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
+	ESP_WORD(pEsp->Pos_x) = 0;
+	ESP_WORD(pEsp->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
+	ESP_WORD(pEsp->Old_x) = 0;
+	ESP_WORD(pEsp->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
+	ESP_WORD(pEsp->Cdir_x) = 0;
+	ESP_WORD(pEsp->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
+	*(MATRIX *)pEsp->m = *pmat;
+	pEsp->pMat = pmat;
+	pEsp->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
+	pEsp->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
+	pEsp->pMoveseq = (MSEQUENCE *)(pMove + 1);
+	ESP_MSEQ_COPY(pEsp);
+	ESP_WORD(pEsp->Cdir_x) = *(ULONG *)dsv;
+	pEsp->Cdir_z = ((USHORT *)dsv)[2];
 
+	/* pEsp is reused for the child slots (DS keeps one pointer register for the parent and the children). */
 	/* Children: one per remaining move group; the free-slot search continues downward from the parent's slot (0xfe when
 	 * the pool runs out). Be_flg and Padd0 are stored first and overwritten by the body copy, as in DS. */
 	while (--nseq != 0) {
+		pSrc = (ESP_BODY_W *)&Esp[slot].Be_flg;
 		while (n != 0) {
 			n--;
 			if (Esp[n].Be_flg == 0) {
@@ -499,11 +510,11 @@ found:
 		}
 		return 0xfe;
 found_child:
-		pChild = &Esp[n];
-		pChild->Be_flg = 0xa003;
-		pChild->Padd0 = 0;
-		*(ESP_BODY_W *)&pChild->Be_flg = *(ESP_BODY_W *)&Esp[slot].Be_flg;
-		pChild->Wk_no = (UCHAR)slot;
+		pEsp = &Esp[n];
+		pEsp->Be_flg = 0xa003;
+		pEsp->Padd0 = 0;
+		*(ESP_BODY_W *)&pEsp->Be_flg = *pSrc;
+		pEsp->Wk_no = (UCHAR)slot;
 		pGrp = pMove;
 		j = nseq;
 		do {
@@ -511,10 +522,10 @@ found_child:
 			pGrp += (*pGrp & 0xffff) * 6 + 1;
 		} while (j != 0);
 		pGrp++;
-		pChild->pMoveseq = (MSEQUENCE *)pGrp;
-		ESP_MSEQ_COPY(pChild);
-		ESP_WORD(pChild->Cdir_x) = *(ULONG *)dsv;
-		pChild->Cdir_z = ((USHORT *)dsv)[2];
+		pEsp->pMoveseq = (MSEQUENCE *)pGrp;
+		ESP_MSEQ_COPY(pEsp);
+		ESP_WORD(pEsp->Cdir_x) = *(ULONG *)dsv;
+		pEsp->Cdir_z = ((USHORT *)dsv)[2];
 	}
 	return (UCHAR)slot;
 }
@@ -528,17 +539,18 @@ found_child:
 UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX *pmat, SVECTOR *svec, SVECTOR *dsv)
 {
 	ULONG id = bit >> 24;
-	ULONG tp = (bit >> 16) & 0xff;
+	ULONG tp = (UCHAR)(bit >> 16);	/* DS keeps the masked type value in its own register (the & 7 below reads it) */
 	ULONG *pData;
 	ULONG *pMove;
 	ULONG nseq;
 	ULONG sprg_ofs;
-	ESP_WORK *pParent;
-	ESP_WORK *pChild;
+	ESP_WORK *pEsp;
 	ULONG *pGrp;
 	LONG slot;
 	LONG n;
 	ULONG j;
+	ESP_BODY_W *pSrc;		/* parent body (Be_flg on); DS forms this address once, before the child copy */
+	UCHAR *pBody0;		/* address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK) */
 
 	pData = pEspdt[id];
 	pMove = pEspmv[id];
@@ -558,41 +570,45 @@ UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX *pmat, SVECTOR *svec, SVECT
 	return 0xff;
 found:
 	slot = n;
-	pParent = &Esp[slot];
-	pParent->Be_flg = 0xa003;
-	pParent->Wk_no = 0;
-	pParent->Padd0 = 0;
-	ESP_WORD(pParent->Id) = id + ((dir_y_id2 << 8) & 0xffff) + (tp << 16);	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
-	*(USHORT *)&pParent->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
-	pParent->DirY = dir_y_id2 >> 16;
-	ESP_WORD(pParent->Mov_x) = 0;
-	ESP_WORD(pParent->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
+	pEsp = &Esp[slot];
+	pEsp->Be_flg = 0xa003;
+	pEsp->Wk_no = 0;
+	pEsp->Padd0 = 0;
+	ESP_WORD(pEsp->Id) = id + ((dir_y_id2 << 8) & 0xffff) + (tp << 16);	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
+	*(USHORT *)&pEsp->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
+	pEsp->DirY = dir_y_id2 >> 16;
+	ESP_WORD(pEsp->Mov_x) = 0;
+	ESP_WORD(pEsp->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
 	if (svec != NULL) {
-		ESP_WORD(pParent->Hot_x) = ((ULONG *)svec)[0];
-		ESP_WORD(pParent->Hot_z) = ((ULONG *)svec)[1];
+		ESP_WORD(pEsp->Hot_x) = ((ULONG *)svec)[0];
+		ESP_WORD(pEsp->Hot_z) = ((ULONG *)svec)[1];
 	} else {
-		ESP_WORD(pParent->Hot_x) = 0;
-		ESP_WORD(pParent->Hot_z) = 0;
+		ESP_WORD(pEsp->Hot_x) = 0;
+		ESP_WORD(pEsp->Hot_z) = 0;
 	}
-	ESP_WORD(pParent->Pos_x) = 0;
-	ESP_WORD(pParent->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
-	ESP_WORD(pParent->Old_x) = 0;
-	ESP_WORD(pParent->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
-	ESP_WORD(pParent->Cdir_x) = 0;
-	ESP_WORD(pParent->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
-	pParent->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
-	*(MATRIX *)pParent->m = *pmat;
-	pParent->pMat = pmat;
-	pParent->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
-	pParent->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
-	pParent->pMoveseq = (MSEQUENCE *)(pMove + 1);
-	ESP_MSEQ_COPY(pParent);
-	ESP_WORD(pParent->Cdir_x) = *(ULONG *)dsv;
-	pParent->Cdir_z = ((USHORT *)dsv)[2];
+	pEsp->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
+	ESP_WORD(pEsp->Pos_x) = 0;
+	ESP_WORD(pEsp->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
+	ESP_WORD(pEsp->Old_x) = 0;
+	ESP_WORD(pEsp->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
+	ESP_WORD(pEsp->Cdir_x) = 0;
+	ESP_WORD(pEsp->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
+	*(MATRIX *)pEsp->m = *pmat;
+	pEsp->pMat = pmat;
+	pEsp->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
+	pEsp->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
+	pEsp->pMoveseq = (MSEQUENCE *)(pMove + 1);
+	ESP_MSEQ_COPY(pEsp);
+	ESP_WORD(pEsp->Cdir_x) = *(ULONG *)dsv;
+	pEsp->Cdir_z = ((USHORT *)dsv)[2];
 
+	/* pEsp is reused for the child slots (DS keeps one pointer register for the parent and the children). */
 	/* Children: one per remaining move group; the free-slot search continues downward from the parent's slot (0xfe when
 	 * the pool runs out). Be_flg and Padd0 are stored first and overwritten by the body copy, as in DS. */
 	while (--nseq != 0) {
+		/* DS forms the Esp[0] address first and adds the slot offset after it */
+		pBody0 = (UCHAR *)&Esp[0].Be_flg;
+		pSrc = (ESP_BODY_W *)(pBody0 + slot * sizeof(ESP_WORK));
 		while (n != 0) {
 			n--;
 			if (Esp[n].Be_flg == 0) {
@@ -601,11 +617,11 @@ found:
 		}
 		return 0xfe;
 found_child:
-		pChild = &Esp[n];
-		pChild->Be_flg = 0xa003;
-		pChild->Padd0 = 0;
-		*(ESP_BODY_W *)&pChild->Be_flg = *(ESP_BODY_W *)&Esp[slot].Be_flg;
-		pChild->Wk_no = (UCHAR)slot;
+		pEsp = &Esp[n];
+		pEsp->Be_flg = 0xa003;
+		pEsp->Padd0 = 0;
+		*(ESP_BODY_W *)&pEsp->Be_flg = *pSrc;
+		pEsp->Wk_no = (UCHAR)slot;
 		pGrp = pMove;
 		j = nseq;
 		do {
@@ -613,10 +629,10 @@ found_child:
 			pGrp += (*pGrp & 0xffff) * 6 + 1;
 		} while (j != 0);
 		pGrp++;
-		pChild->pMoveseq = (MSEQUENCE *)pGrp;
-		ESP_MSEQ_COPY(pChild);
-		ESP_WORD(pChild->Cdir_x) = *(ULONG *)dsv;
-		pChild->Cdir_z = ((USHORT *)dsv)[2];
+		pEsp->pMoveseq = (MSEQUENCE *)pGrp;
+		ESP_MSEQ_COPY(pEsp);
+		ESP_WORD(pEsp->Cdir_x) = *(ULONG *)dsv;
+		pEsp->Cdir_z = ((USHORT *)dsv)[2];
 	}
 	return (UCHAR)slot;
 }
@@ -629,17 +645,18 @@ found_child:
 UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX *pmat, SVECTOR *svec)
 {
 	ULONG id = bit >> 24;
-	ULONG tp = (bit >> 16) & 0xff;
+	ULONG tp = (UCHAR)(bit >> 16);	/* DS keeps the masked type value in its own register (the & 7 below reads it) */
 	ULONG *pData;
 	ULONG *pMove;
 	ULONG nseq;
 	ULONG sprg_ofs;
-	ESP_WORK *pParent;
-	ESP_WORK *pChild;
+	ESP_WORK *pEsp;
 	ULONG *pGrp;
 	LONG slot;
 	LONG n;
 	ULONG j;
+	ESP_BODY_W *pSrc;		/* parent body (Be_flg on); DS forms this address once, before the child copy */
+	UCHAR *pBody0;		/* address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK) */
 
 	pData = pEspdt[id];
 	pMove = pEspmv[id];
@@ -659,39 +676,43 @@ UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX *pmat, SVECTOR *svec)
 	return 0xff;
 found:
 	slot = n;
-	pParent = &Esp[slot];
-	pParent->Be_flg = 0xa003;
-	pParent->Wk_no = 0;
-	pParent->Padd0 = 0;
-	ESP_WORD(pParent->Id) = id + ((dir_y_id2 << 8) & 0xffff) + (tp << 16);	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
-	*(USHORT *)&pParent->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
-	pParent->DirY = dir_y_id2 >> 16;
-	ESP_WORD(pParent->Mov_x) = 0;
-	ESP_WORD(pParent->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
+	pEsp = &Esp[slot];
+	pEsp->Be_flg = 0xa003;
+	pEsp->Wk_no = 0;
+	pEsp->Padd0 = 0;
+	ESP_WORD(pEsp->Id) = id + ((dir_y_id2 << 8) & 0xffff) + (tp << 16);	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
+	*(USHORT *)&pEsp->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
+	pEsp->DirY = dir_y_id2 >> 16;
+	ESP_WORD(pEsp->Mov_x) = 0;
+	ESP_WORD(pEsp->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
 	if (svec != NULL) {
-		ESP_WORD(pParent->Hot_x) = ((ULONG *)svec)[0];
-		ESP_WORD(pParent->Hot_z) = ((ULONG *)svec)[1];
+		ESP_WORD(pEsp->Hot_x) = ((ULONG *)svec)[0];
+		ESP_WORD(pEsp->Hot_z) = ((ULONG *)svec)[1];
 	} else {
-		ESP_WORD(pParent->Hot_x) = 0;
-		ESP_WORD(pParent->Hot_z) = 0;
+		ESP_WORD(pEsp->Hot_x) = 0;
+		ESP_WORD(pEsp->Hot_z) = 0;
 	}
-	ESP_WORD(pParent->Pos_x) = 0;
-	ESP_WORD(pParent->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
-	ESP_WORD(pParent->Old_x) = 0;
-	ESP_WORD(pParent->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
-	ESP_WORD(pParent->Cdir_x) = 0;
-	ESP_WORD(pParent->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
-	pParent->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
-	*(MATRIX *)pParent->m = *pmat;
-	pParent->pMat = pmat;
-	pParent->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
-	pParent->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
-	pParent->pMoveseq = (MSEQUENCE *)(pMove + 1);
-	ESP_MSEQ_COPY(pParent);
+	pEsp->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
+	ESP_WORD(pEsp->Pos_x) = 0;
+	ESP_WORD(pEsp->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
+	ESP_WORD(pEsp->Old_x) = 0;
+	ESP_WORD(pEsp->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
+	ESP_WORD(pEsp->Cdir_x) = 0;
+	ESP_WORD(pEsp->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
+	*(MATRIX *)pEsp->m = *pmat;
+	pEsp->pMat = pmat;
+	pEsp->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
+	pEsp->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
+	pEsp->pMoveseq = (MSEQUENCE *)(pMove + 1);
+	ESP_MSEQ_COPY(pEsp);
 
+	/* pEsp is reused for the child slots (DS keeps one pointer register for the parent and the children). */
 	/* Children: one per remaining move group; the free-slot search continues downward from the parent's slot (0xfe when
 	 * the pool runs out). Be_flg and Padd0 are stored first and overwritten by the body copy, as in DS. */
 	while (--nseq != 0) {
+		/* DS forms the Esp[0] address first and adds the slot offset after it */
+		pBody0 = (UCHAR *)&Esp[0].Be_flg;
+		pSrc = (ESP_BODY_W *)(pBody0 + slot * sizeof(ESP_WORK));
 		while (n != 0) {
 			n--;
 			if (Esp[n].Be_flg == 0) {
@@ -700,11 +721,11 @@ found:
 		}
 		return 0xfe;
 found_child:
-		pChild = &Esp[n];
-		pChild->Be_flg = 0xa003;
-		pChild->Padd0 = 0;
-		*(ESP_BODY_W *)&pChild->Be_flg = *(ESP_BODY_W *)&Esp[slot].Be_flg;
-		pChild->Wk_no = (UCHAR)slot;
+		pEsp = &Esp[n];
+		pEsp->Be_flg = 0xa003;
+		pEsp->Padd0 = 0;
+		*(ESP_BODY_W *)&pEsp->Be_flg = *pSrc;
+		pEsp->Wk_no = (UCHAR)slot;
 		pGrp = pMove;
 		j = nseq;
 		do {
@@ -712,8 +733,8 @@ found_child:
 			pGrp += (*pGrp & 0xffff) * 6 + 1;
 		} while (j != 0);
 		pGrp++;
-		pChild->pMoveseq = (MSEQUENCE *)pGrp;
-		ESP_MSEQ_COPY(pChild);
+		pEsp->pMoveseq = (MSEQUENCE *)pGrp;
+		ESP_MSEQ_COPY(pEsp);
 	}
 	return (UCHAR)slot;
 }
@@ -726,17 +747,17 @@ found_child:
 UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec)
 {
 	ULONG id = bit >> 24;
-	ULONG tp = (bit >> 16) & 0xff;
+	ULONG tp = (UCHAR)(bit >> 16);	/* DS keeps the masked type value in its own register (the & 7 below reads it) */
 	ULONG *pData;
 	ULONG *pMove;
 	ULONG nseq;
 	ULONG sprg_ofs;
-	ESP_WORK *pParent;
-	ESP_WORK *pChild;
+	ESP_WORK *pEsp;
 	ULONG *pGrp;
 	LONG slot;
 	LONG n;
 	ULONG j;
+	ESP_BODY_W *pSrc;		/* parent body (Be_flg on); DS forms this address once, before the child copy */
 
 	pData = pEspdt[id];
 	pMove = pEspmv[id];
@@ -756,39 +777,41 @@ UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX *pmat, SVECTOR *svec)
 	return 0xff;
 found:
 	slot = n;
-	pParent = &Esp[slot];
-	pParent->Be_flg = 0x4000;
-	pParent->Wk_no = 0;
-	pParent->Padd0 = 0;
-	ESP_WORD(pParent->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
-	*(USHORT *)&pParent->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
-	pParent->DirY = dir_y;
-	ESP_WORD(pParent->Mov_x) = 0;
-	ESP_WORD(pParent->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
+	pEsp = &Esp[slot];
+	pEsp->Be_flg = 0x4000;
+	pEsp->Wk_no = 0;
+	pEsp->Padd0 = 0;
+	ESP_WORD(pEsp->Id) = (tp << 16) + id;	/* Id, Id2 = 0, Type, Mov_cnt = 0 */
+	*(USHORT *)&pEsp->Anm_time = ((ESP_DATA_HDR *)pData)->Anmseq[0].Time;
+	pEsp->DirY = dir_y;
+	ESP_WORD(pEsp->Mov_x) = 0;
+	ESP_WORD(pEsp->Mov_z) = (ULONG)((ESP_DATA_HDR *)pData)->Tpage << 16;
 	if (svec != NULL) {
-		ESP_WORD(pParent->Hot_x) = ((ULONG *)svec)[0];
-		ESP_WORD(pParent->Hot_z) = ((ULONG *)svec)[1];
+		ESP_WORD(pEsp->Hot_x) = ((ULONG *)svec)[0];
+		ESP_WORD(pEsp->Hot_z) = ((ULONG *)svec)[1];
 	} else {
-		ESP_WORD(pParent->Hot_x) = 0;
-		ESP_WORD(pParent->Hot_z) = 0;
+		ESP_WORD(pEsp->Hot_x) = 0;
+		ESP_WORD(pEsp->Hot_z) = 0;
 	}
-	ESP_WORD(pParent->Pos_x) = 0;
-	ESP_WORD(pParent->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
-	ESP_WORD(pParent->Old_x) = 0;
-	ESP_WORD(pParent->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
-	ESP_WORD(pParent->Cdir_x) = 0;
-	ESP_WORD(pParent->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
-	pParent->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
-	*(MATRIX *)pParent->m = *pmat;
-	pParent->pMat = pmat;
-	pParent->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
-	pParent->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
-	pParent->pMoveseq = (MSEQUENCE *)(pMove + 1);
-	ESP_MSEQ_COPY(pParent);
+	pEsp->Clut = (USHORT)(((ESP_DATA_HDR *)pData)->Clut + (tp >> 3) * 0x40);
+	ESP_WORD(pEsp->Pos_x) = 0;
+	ESP_WORD(pEsp->Pos_z) = bit << 16;	/* Pos_z = 0, Mag = low half of bit */
+	ESP_WORD(pEsp->Old_x) = 0;
+	ESP_WORD(pEsp->Old_z) = 0x10000;	/* Old_z = 0, Padd1 = 1 */
+	ESP_WORD(pEsp->Cdir_x) = 0;
+	ESP_WORD(pEsp->Cdir_z) = 0;		/* Cdir_z = 0, Padd2 = 0 */
+	*(MATRIX *)pEsp->m = *pmat;
+	pEsp->pMat = pmat;
+	pEsp->pAnmseq = (SSEQUENCE *)((ESP_DATA_HDR *)pData)->Anmseq;
+	pEsp->pSprg = (SPRITEGp *)((UCHAR *)pData + sprg_ofs * 2);
+	pEsp->pMoveseq = (MSEQUENCE *)(pMove + 1);
+	ESP_MSEQ_COPY(pEsp);
 
+	/* pEsp is reused for the child slots (DS keeps one pointer register for the parent and the children). */
 	/* Children: one per remaining move group; the free-slot search continues downward from the parent's slot (0xfe when
 	 * the pool runs out). Be_flg and Padd0 are stored first and overwritten by the body copy, as in DS. */
 	while (--nseq != 0) {
+		pSrc = (ESP_BODY_W *)&Esp[slot].Be_flg;
 		while (n != 0) {
 			n--;
 			if (Esp[n].Be_flg == 0) {
@@ -797,11 +820,11 @@ found:
 		}
 		return 0xfe;
 found_child:
-		pChild = &Esp[n];
-		pChild->Be_flg = 0x4000;
-		pChild->Padd0 = 0;
-		*(ESP_BODY_W *)&pChild->Be_flg = *(ESP_BODY_W *)&Esp[slot].Be_flg;
-		pChild->Wk_no = (UCHAR)slot;
+		pEsp = &Esp[n];
+		pEsp->Be_flg = 0x4000;
+		pEsp->Padd0 = 0;
+		*(ESP_BODY_W *)&pEsp->Be_flg = *pSrc;
+		pEsp->Wk_no = (UCHAR)slot;
 		pGrp = pMove;
 		j = nseq;
 		do {
@@ -809,8 +832,8 @@ found_child:
 			pGrp += (*pGrp & 0xffff) * 6 + 1;
 		} while (j != 0);
 		pGrp++;
-		pChild->pMoveseq = (MSEQUENCE *)pGrp;
-		ESP_MSEQ_COPY(pChild);
+		pEsp->pMoveseq = (MSEQUENCE *)pGrp;
+		ESP_MSEQ_COPY(pEsp);
 	}
 	return (UCHAR)slot;
 }
@@ -823,6 +846,7 @@ found_child:
 /* params: id, tp (unnamed second UCHAR in beta log), pmat (Ghidra)    */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001cefc (Esp_kill) */
+/* STRICT */
 UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX *pmat)
 {
 	ULONG i;
@@ -857,23 +881,22 @@ UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX *pmat)
 /* params: id2                                                          */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001cfbc (Esp_kill2) */
+/* STRICT */
 UCHAR Esp_kill2(ULONG id2)
 {
-	UCHAR last;
-	ULONG i;
-	ESP_WORK *pEsp;
+	ESP_WORK *pEsp, *pEsp_end;
 
-	/* The return value is the last Id2 read (DS leaves it in v0). */
-	for (i = 0; i < 96; i++) {
-		pEsp = &Esp[i];
-		last = pEsp->Id2;
-		if (last == id2) {
-			pEsp->Routine1 = 0;
-			pEsp->Routine0 = 0;
-			pEsp->Be_flg = 0;
+	/* No return statement, as in DS: the UCHAR result is never set, and the callers ignore it. */
+	pEsp_end = &Esp[ 95 ];
+
+	pEsp = Esp - 1;
+	do{
+		pEsp++;
+		if( pEsp->Id2 == id2 ){
+			pEsp->Be_flg = pEsp->Routine0 = pEsp->Routine1 = 0;
 		}
-	}
-	return last;
+	}while( pEsp != pEsp_end );
+
 }
 
 /* ------------------------------------------------------------------ */
@@ -883,30 +906,30 @@ UCHAR Esp_kill2(ULONG id2)
 /* DS 0x8001cffc (Esp_die) */
 void Esp_die(void)
 {
-	ULONG i;
-	ESP_WORK *pEsp;
-	BOOL kill;
+	ULONG flg;
+	ESP_WORK *pEsp, *pEsp_end;
 
-	for (i = 0; i < 96; i++) {
-		pEsp = &Esp[i];
-		/* Id 0 is never killed; Id 5 keeps Type 2 and Type 3 alive. */
-		kill = 1;
-		if (pEsp->Id == 0) {
-			kill = 0;
-		} else if (pEsp->Id == 5) {
-			if (pEsp->Type == 2) {
-				kill = 0;
-			}
-			if (pEsp->Type == 3) {
-				kill = 0;
-			}
+	pEsp_end = &Esp[95];
+
+	pEsp = Esp - 1;
+	do {
+		pEsp++;
+		flg = 1;
+		if (pEsp->Id == 0)
+			flg = 0;
+
+		else if (pEsp->Id == 5) {
+			if (pEsp->Type == 2)
+				flg = 0;
+
+			if (pEsp->Type == 3)
+				flg = 0;
 		}
-		if (kill) {
-			pEsp->Routine1 = 0;
-			pEsp->Routine0 = 0;
-			pEsp->Be_flg = 0;
+
+		if (flg) {
+			pEsp->Be_flg = pEsp->Routine0 = pEsp->Routine1 = 0;
 		}
-	}
+	} while (pEsp != pEsp_end);
 }
 
 /* ------------------------------------------------------------------ */
@@ -916,15 +939,17 @@ void Esp_die(void)
 /* DS 0x8001d07c (Esp_kill_all) */
 void Esp_kill_all(void)
 {
-	ESP_WORK *pEsp = Esp;
-	LONG i;
+	ESP_WORK *pEsp, *pEsp_end;
 
-	for (i = 0; i < 96; i++) {
+	pEsp_end = &Esp[95];
+
+	pEsp = Esp - 1;
+	do {
+		pEsp++;
 		pEsp->Routine1 = 0;
 		pEsp->Routine0 = 0;
 		pEsp->Be_flg = 0;
-		pEsp++;
-	}
+	} while (pEsp != pEsp_end);
 }
 
 /* ------------------------------------------------------------------ */
@@ -934,6 +959,7 @@ void Esp_kill_all(void)
 /* params: id, tp, rtn, pmat                                           */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d0ac (Esp_ctrl) */
+/* STRICT */
 UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX *pmat)
 {
 	ULONG i;
@@ -964,6 +990,7 @@ UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX *pmat)
 /* params: wk_no, rtn                                                  */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d15c (Esp_ctrl2) */
+/* STRICT */
 ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn)
 {
 	Esp[wk_no].Routine0 = (UCHAR)rtn;
@@ -976,34 +1003,34 @@ ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn)
 /* params: id, tp, magx, sinx, pmat                                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d180 (Esp_ctrl3) */
+/* STRICT */
 UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX *pmat)
 {
 	BOOL moreSlots;
-	ESP_WORK *pEsp;
-	UINT idx;
+	ULONG wk_no;
 
-	idx = 0;
 	if (pmat != (MATRIX *)0x0) {
-		pEsp = Esp;
+		wk_no = 0;
 		do {
-			if (((pEsp->Id == id) && (pEsp->Type == tp)) && (pEsp->pMat == pmat)) {
-				pEsp->Transx = magx;
-				pEsp->Free2 = (UCHAR)sinx;
+			if ((Esp + wk_no)->Id == id)
+			if ((Esp + wk_no)->Type == tp)
+			if ((Esp + wk_no)->pMat == pmat) {
+				(Esp + wk_no)->Transx = magx;
+				(Esp + wk_no)->Free2 = (UCHAR)sinx;
 			}
-			idx++;
-			moreSlots = idx < 0x60;
-			pEsp++;
+			wk_no++;
+			moreSlots = wk_no < 0x60;
 		} while (moreSlots);
 	} else {
-		pEsp = Esp;
+		wk_no = 0;
 		do {
-			if ((pEsp->Id == id) && (pEsp->Type == tp)) {
-				pEsp->Transx = magx;
-				pEsp->Free2 = (UCHAR)sinx;
+			if ((Esp + wk_no)->Id == id)
+			if ((Esp + wk_no)->Type == tp) {
+				(Esp + wk_no)->Transx = magx;
+				(Esp + wk_no)->Free2 = (UCHAR)sinx;
 			}
-			idx++;
-			moreSlots = idx < 0x60;
-			pEsp++;
+			wk_no++;
+			moreSlots = wk_no < 0x60;
 		} while (moreSlots);
 	}
 	return moreSlots;
@@ -1015,34 +1042,34 @@ UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX *pmat)
 /* params: id, tp, magy, siny, pmat                                   */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d240 (Esp_ctrl4) */
+/* STRICT */
 UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX *pmat)
 {
 	BOOL moreSlots;
-	ESP_WORK *pEsp;
-	UINT idx;
+	ULONG wk_no;
 
-	idx = 0;
 	if (pmat != (MATRIX *)0x0) {
-		pEsp = Esp;
+		wk_no = 0;
 		do {
-			if (((pEsp->Id == id) && (pEsp->Type == tp)) && (pEsp->pMat == pmat)) {
-				pEsp->Transy = magy;
-				pEsp->Free3 = siny;
+			if ((Esp + wk_no)->Id == id)
+			if ((Esp + wk_no)->Type == tp)
+			if ((Esp + wk_no)->pMat == pmat) {
+				(Esp + wk_no)->Transy = magy;
+				(Esp + wk_no)->Free3 = siny;
 			}
-			idx++;
-			moreSlots = idx < 0x60;
-			pEsp++;
+			wk_no++;
+			moreSlots = wk_no < 0x60;
 		} while (moreSlots);
 	} else {
-		pEsp = Esp;
+		wk_no = 0;
 		do {
-			if ((pEsp->Id == id) && (pEsp->Type == tp)) {
-				pEsp->Transy = magy;
-				pEsp->Free3 = siny;
+			if ((Esp + wk_no)->Id == id)
+			if ((Esp + wk_no)->Type == tp) {
+				(Esp + wk_no)->Transy = magy;
+				(Esp + wk_no)->Free3 = siny;
 			}
-			idx++;
-			moreSlots = idx < 0x60;
-			pEsp++;
+			wk_no++;
+			moreSlots = wk_no < 0x60;
 		} while (moreSlots);
 	}
 	return moreSlots;
@@ -1055,6 +1082,7 @@ UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX *pmat)
 /* the game is paused.                                                 */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d300 (Esp_move) */
+/* STRICT */
 void Esp_move(void)
 {
 	/* DS keeps &Esp[0] and &Esp[96] in saved registers for the four slot loops (do-while loops, no entry test), and
@@ -1127,21 +1155,23 @@ void Esp_move(void)
 /* counter, and handles move-sequence branching.                       */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d68c (Esp_pos) */
+/* STRICT */
 void Esp_pos(LONG Run_rtn0)
 {
-	ESP_WORK *pEsp;
-	SSEQUENCE *ent;
+	SSEQUENCE *pAnm;
 
 	if (Run_rtn0 != 0) {
 		ESP_TBLJ_CALL(pESP->Routine0);
 	}
-	Esp_pos_matrix();
-	ESP_TBLJ_CALL(pESP->Routine1);
 
+	Esp_pos_matrix();
+
+	ESP_TBLJ_CALL(pESP->Routine1);
 	if ((pESP->Be_flg & 2) != 0) {
 		pESP->Mov_x = (SHORT)(pESP->Mov_x + pESP->Speed_x);
 		pESP->Mov_y = (SHORT)(pESP->Mov_y + pESP->Speed_y);
 		pESP->Mov_z = (SHORT)(pESP->Mov_z + pESP->Speed_z);
+
 		pESP->Speed_x = (SHORT)(pESP->Speed_x + (signed char)pESP->Add_x);
 		pESP->Speed_y = (SHORT)(pESP->Speed_y + (signed char)pESP->Add_y);
 		pESP->Speed_z = (SHORT)(pESP->Speed_z + (signed char)pESP->Add_z);
@@ -1150,43 +1180,46 @@ void Esp_pos(LONG Run_rtn0)
 	if ((pESP->Be_flg & 1) != 0) {
 		if (pESP->Anm_time == 0) {
 			pESP->Anm_cnt = (UCHAR)(pESP->Anm_cnt + (pESP->Be_flg & 1));
-			pEsp = pESP;
-			ent = &pEsp->pAnmseq[pEsp->Anm_cnt];
-			if (ent->Time == 0) {
-				if (ent->pGp == 0) {
-					pEsp->Routine1 = 0;
-					pEsp->Routine0 = 0;
-					pEsp->Be_flg = 0;
+			pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
+
+			if (pAnm->Time == 0) {
+				if (pAnm->pGp == 0) {
+					pESP->Be_flg = pESP->Routine0 = pESP->Routine1 = 0;
 				}
-			} else if (ent->Time == 0xff) {
-				pESP->Anm_cnt = ent->pGp;
-				ent = &pESP->pAnmseq[pESP->Anm_cnt];
+			} else if (pAnm->Time == 0xff) {
+				pESP->Anm_cnt = pAnm->pGp;
+				pAnm = pESP->pAnmseq;
+				pAnm += pESP->Anm_cnt;
 			}
-			pESP->Anm_time = ent->Time;
+
+			pESP->Anm_time = pAnm->Time;
 		}
 		pESP->Anm_time = (UCHAR)(pESP->Anm_time - 1);
 	}
 }
 
 /* ------------------------------------------------------------------ */
-/* Esp_pos_matrix - Save Pos to Old, copy pMat when Be_flg & 0x800, then */
-/*                  place the effect from Mov / Hot / t[] through the    */
-/*                  GTE (Be_flg & 0x400 selects the unrotated branch)  */
+/* Esp_pos_matrix - Copy pMat when Be_flg & 0x800, load the identity    */
+/*                  matrix into the scratch-pad matrix, save Pos to Old, */
+/*                  then place the effect from Mov / Hot / t[] through   */
+/*                  the GTE (Be_flg & 0x400 selects the unrotated branch;*/
+/*                  the other branch rotates the identity by DirY)       */
 /*                  (DS 8001d894)                                      */
 /* ------------------------------------------------------------------ */
 /* DS 0x8001d894 (Esp_pos_matrix) */
-
+/* STRICT */
 void Esp_pos_matrix(void)
 {
 	if ((pESP->Be_flg & 0x800) != 0) {
 		*(MATRIX *)pESP->m = *pESP->pMat;
 	}
 
+	*ESP_PM_MATW = GsIDMATRIX;
+
 	ESP_WORD(pESP->Old_x) = ESP_WORD(pESP->Pos_x);
 	pESP->Old_z = pESP->Pos_z;
 
 	if (pESP->Be_flg & 0x400) {
-		*ESP_PM_MATW = GsIDMATRIX;
 		gte_SetRotMatrix(ESP_PM_MATW);
 		gte_ldv0((SVECTOR *)&pESP->Mov_x);
 		gte_rtv0();

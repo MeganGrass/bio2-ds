@@ -1,11 +1,11 @@
-#ifndef EM_SUB_H
-#define EM_SUB_H
 /*
  * EM_SUB.H - Enemy subroutines (direction, position, shadow, texture, neck, joint)
- * Resident Evil 2 Dual Shock (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\EM_SUB.C
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM_SUB.H
  */
 
+#ifndef EM_SUB_H
+#define EM_SUB_H
 
 #include <LIBGPU.H>
 #include <LIBGTE.H>
@@ -123,7 +123,7 @@ struct tagENEMY_WORK {
 	SHORT Base_pos_y;
 	SHORT Base_pos_z;
 	CHAR Timer2;
-	CHAR Timer3;
+	signed char Timer3;
 	ULONG* pKage_work;
 	SHORT Neck_point_x;
 	SHORT Neck_point_y;
@@ -937,8 +937,8 @@ void    Op_PartsSort00(ENEMY_WORK *pEm);											/* 80018378 */
 void    Op_PartsSort05(ENEMY_WORK *pEm);											/* 8001844c */
 void    Op_PartsSort06(ENEMY_WORK *pEm);											/* 80018648 */
 void    Kami_rot05(PARTS_W *pP_ptr, MATRIX *opw,
-				   short jyu, short mg, int ow, int air_u, int z_under,
-				   int jyu_x, int mg_x, int ow_x, int air_u_x, int x_under, int now_y);	/* 80018728 */
+				   short jyu, short mg, short ow, short air_u, short z_under,
+				   short jyu_x, short mg_x, short ow_x, short air_u_x, short x_under, short now_y);	/* 80018728 */
 short   W_rot(short rxz, short ry);													/* 80018cc8 */
 short   W_rot_x(short rxz, short ry);												/* 80018d64 */
 void    Rbj_set(void);																/* 80018e08 */

@@ -1,4 +1,10 @@
-/* EM2E.H - types used only by the EM2E overlay (retail layout). */
+/*
+ * EM2E.H - Types used only by the EM2E overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2E.H
+ *
+ * 
+ */
 #ifndef EM2E_H
 #define EM2E_H
 
@@ -27,9 +33,9 @@
 /* retail-only resident Dual Shock vibration helpers at 0x8003947C / 0x80039514 / 0x800395B8
  * (Executable.map sub_8003947C/sub_80039514/sub_800395B8); names and parameter types from
  * references/bio2-ds/Bio2/prog/PLAYER.H:266-268. */
-extern void Pad_vib_set0(int Time, unsigned short Attr);
-extern void Pad_vib_set1(int Time, unsigned char Power, unsigned short Attr);
-extern void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, unsigned short Attr);
+extern void Pad_vib_set0(long Time, long Attr);
+extern void Pad_vib_set1(long Time, long Power, long Attr);
+extern void Pad_vib_fade_set(long Time, long Pow_st, long Pow_ed, long Attr);
 
 void EM_MAIN(ENEMY_WORK *pEm);
 static void Em2e_Init(ENEMY_WORK *pEm, unsigned long Kan, unsigned long Seq);

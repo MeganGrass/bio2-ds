@@ -22,6 +22,7 @@
 /* DS stack frame: 0x30 bytes; s0..s5 saved at sp+0x10..0x24, ra saved at sp+0x28. No local variable slots are
  * used. */
 /* DS 0x80048f24 (Poly_eff2_init) */
+/* STRICT */
 void Poly_eff2_init(void)
 {
 	ULONG i;
@@ -55,27 +56,33 @@ void Poly_eff2_init(void)
 	} while (i != 0);
 }
 
-/* DS 0x80048ffc (Move_poly_eff2)
- * pPe is set to Poly_eff2 at entry, so nothing carries over from earlier passes.
+/*
+ * First call (Poly2_work[0]._R0 == 0) sets up the eight slots; later calls (_R0 == 1) place each
+ * slot with a random heading, starting at the player and chaining from the previous slot's Sv3.
  */
+/* DS 0x80048ffc (Move_poly_eff2) */
+/* STRICT */
 void Move_poly_eff2(void)
 {
 	UCHAR rnd;
+	LONG dir;			/* turn offset (rnd & 0x7f) - 0x40, kept as a full int as in DS */
+	ULONG xx;
 	ULONG i;
 	POLY_EFF2 *pPe;
+	POLY_EFF2_WORK *pPew;
 	SVECTOR Psv0;
 	SVECTOR Tsv;
-	SVECTOR Bv;			/* running base point, kept in memory as in DS */
-	MATRIX M[2];		/* M[1] is a frame pad: retail reserves 0x28..0x67 and reads only M[0] */
-	POLY_EFF2_WORK *pW0;
-	tagGLOBAL *pG;
+	SVECTOR Psv1;			/* running base point, kept in memory as in DS */
+	MATRIX M;
+	MATRIX M1;			/* never read: retail reserves its frame slot (sp+0x48) */
 
+	(void)M1;
 	i = 8;
 	pPe = Poly_eff2;
-	pW0 = &Poly2_work[0];
-	pG = &G;
-	pW0->Be_flg = 1;
-	if (pW0->_R0 == 0) {
+	pPew = &Poly2_work[0];
+	pPew->Be_flg = 1;
+	switch ((signed char)Poly2_work[0]._R0) {
+	case 0:
 		do {
 			pPe->Be_flg = 1;
 			SetSemiTrans(pPe->Prim0, 1);
@@ -87,74 +94,79 @@ void Move_poly_eff2(void)
 			pPe->Prim0[1].tpage = GetTPage(2, 0, 0x40, 0);
 			pPe->Prim0[1].clut  = GetClut(0, 0x1e2);
 			pPe->Prim0[0].u0 = 0x20; pPe->Prim0[0].v0 = 0x20;
-			pPe->Prim0[0].u2 = 0x20; pPe->Prim0[0].v1 = 0x20;
-			pPe->Prim0[0].u1 = 0xa0; pPe->Prim0[0].v2 = 0xa0;
+			pPe->Prim0[0].u1 = 0xa0; pPe->Prim0[0].v1 = 0x20;
+			pPe->Prim0[0].u2 = 0x20; pPe->Prim0[0].v2 = 0xa0;
 			pPe->Prim0[0].u3 = 0xa0; pPe->Prim0[0].v3 = 0xa0;
 			pPe->Prim0[1].u0 = 0x20; pPe->Prim0[1].v0 = 0x20;
-			pPe->Prim0[1].u2 = 0x20; pPe->Prim0[1].v1 = 0x20;
-			pPe->Prim0[1].u1 = 0xa0; pPe->Prim0[1].v2 = 0xa0;
+			pPe->Prim0[1].u1 = 0xa0; pPe->Prim0[1].v1 = 0x20;
+			pPe->Prim0[1].u2 = 0x20; pPe->Prim0[1].v2 = 0xa0;
 			pPe->Prim0[1].u3 = 0xa0; pPe->Prim0[1].v3 = 0xa0;
 			pPe->Prim1[0].tpage = GetTPage(2, 0, 0, 0xf0);
 			pPe->Prim1[0].clut  = GetClut(0, 0x1e2);
 			pPe->Prim1[1].tpage = GetTPage(2, 0, 0, 0);
 			pPe->Prim1[1].clut  = GetClut(0, 0x1e2);
 			pPe->Prim1[0].u0 = 0x20; pPe->Prim1[0].v0 = 0x20;
-			pPe->Prim1[0].u2 = 0x20; pPe->Prim1[0].v1 = 0x20;
-			pPe->Prim1[0].u1 = 0xa0; pPe->Prim1[0].v2 = 0xa0;
+			pPe->Prim1[0].u1 = 0xa0; pPe->Prim1[0].v1 = 0x20;
+			pPe->Prim1[0].u2 = 0x20; pPe->Prim1[0].v2 = 0xa0;
 			pPe->Prim1[0].u3 = 0xa0; pPe->Prim1[0].v3 = 0xa0;
 			pPe->Prim1[1].u0 = 0x20; pPe->Prim1[1].v0 = 0x20;
-			pPe->Prim1[1].u2 = 0x20; pPe->Prim1[1].v1 = 0x20;
-			pPe->Prim1[1].u1 = 0xa0; pPe->Prim1[1].v2 = 0xa0;
+			pPe->Prim1[1].u1 = 0xa0; pPe->Prim1[1].v1 = 0x20;
+			pPe->Prim1[1].u2 = 0x20; pPe->Prim1[1].v2 = 0xa0;
 			pPe->Prim1[1].u3 = 0xa0; pPe->Prim1[1].v3 = 0xa0;
 			pPe->Cdir_x = 0;
 			pPe->Cdir_y = 0;
 			pPe->Cdir_z = 0;
-			i--;
 			pPe++;
+			i--;
 		} while (i != 0);
-		pW0->_R0 = 1;
-	} else if (pW0->_R0 != 1) {
+		pPew->_R0 = 1;
+		i = 8;
+		break;
+	case 1:
+		break;
+	default:
 		return;
 	}
 
 	/* base point from the player; each effect's base is the previous effect's Sv3 */
-	Bv.vx = (short)pG->Player.Pos_x;
-	Bv.vy = (short)pG->Player.Pos_y - 2000;
-	Bv.vz = (short)pG->Player.Pos_z;
+	xx = 0x226;
+	Psv1.vx = (short)G.Player.Pos_x;
+	Psv1.vy = (short)G.Player.Pos_y - 2000;
+	Psv1.vz = (short)G.Player.Pos_z;
 
-	i = 8;
 	do {
 		rnd = Rnd();
-		pPe->Cdir_y = pG->Player.Cdir_y + ((rnd & 0x7f) - 0x40);
-		RotMatrix((SVECTOR *)&pPe->Cdir_x, M);
-		Psv0.vx = 0x226;
+		dir = (rnd & 0x7f) - 0x40;
+		pPe->Cdir_y = G.Player.Cdir_y + dir;
+		RotMatrix((SVECTOR *)&pPe->Cdir_x, &M);
+		Psv0.vx = xx;
 		Psv0.vy = 0;
 		Psv0.vz = 0;
-		ApplyMatrixSV(M, &Psv0, &Tsv);
+		ApplyMatrixSV(&M, &Psv0, &Tsv);
 
-		pPe->Sv0.vx = Bv.vx;
-		pPe->Sv0.vy = Bv.vy - 200;
-		pPe->Sv0.vz = Bv.vz;
+		pPe->Sv0.vx = Psv1.vx;
+		pPe->Sv0.vy = Psv1.vy - 200;
+		pPe->Sv0.vz = Psv1.vz;
+		pPe->Sv2.vx = Psv1.vx;
+		pPe->Sv2.vy = Psv1.vy;
+		pPe->Sv2.vz = Psv1.vz;
+		/* Sv4 is (x, x+200, x) in the retail code */
+		pPe->Sv4.vx = Psv1.vx;
+		pPe->Sv4.vy = Psv1.vx + 200;
+		pPe->Sv4.vz = Psv1.vx;
 		pPe->Sv1.vx = pPe->Sv0.vx + Tsv.vx;
 		pPe->Sv1.vy = pPe->Sv0.vy;
 		pPe->Sv1.vz = pPe->Sv0.vz + Tsv.vz;
-		pPe->Sv2.vx = Bv.vx;
-		pPe->Sv2.vy = Bv.vy;
-		pPe->Sv2.vz = Bv.vz;
 		pPe->Sv3.vx = pPe->Sv2.vx + Tsv.vx;
 		pPe->Sv3.vy = pPe->Sv2.vy;
 		pPe->Sv3.vz = pPe->Sv2.vz + Tsv.vz;
-		/* Sv4 is (x, x+200, x) in the retail code */
-		pPe->Sv4.vx = Bv.vx;
-		pPe->Sv4.vy = Bv.vx + 200;
-		pPe->Sv4.vz = Bv.vx;
 		pPe->Sv5.vx = pPe->Sv4.vx + Tsv.vx;
 		pPe->Sv5.vy = pPe->Sv4.vy + 200;
 		pPe->Sv5.vz = pPe->Sv4.vz + Tsv.vz;
 
-		Bv.vx = pPe->Sv3.vx;
-		Bv.vy = pPe->Sv3.vy;
-		Bv.vz = pPe->Sv3.vz;
+		Psv1.vx = pPe->Sv3.vx;
+		Psv1.vy = pPe->Sv3.vy;
+		Psv1.vz = pPe->Sv3.vz;
 		i--;
 		pPe++;
 	} while (i != 0);
@@ -190,31 +202,38 @@ void Sort_poly_eff2(void)
 		gte_ldv3((SVECTOR *)pPe, (SVECTOR *)&pPe->Sv1, (SVECTOR *)&pPe->Sv2);
 		gte_rtpt();
 		gte_stsxy3_gt3(&pGt40->tag);
-		pGt41->x0 = pGt40->x2;
-		pGt41->y0 = pGt40->y2;
+		*(ULONG *)&pGt41->x0 = *(ULONG *)&pGt40->x2;	/* x0,y0 = x2,y2: one word copy in DS */
 		gte_ldv3((SVECTOR *)&pPe->Sv3, (SVECTOR *)&pPe->Sv4, (SVECTOR *)&pPe->Sv5);
 		gte_rtpt();
 		gte_stsxy3((long *)&pGt41->x1, (long *)&pGt41->x2, (long *)&pGt41->x3);
-		pGt40->x3 = pGt41->x1;
-		pGt40->y3 = pGt41->y1;
+		*(ULONG *)&pGt40->x3 = *(ULONG *)&pGt41->x1;	/* x3,y3 = x1,y1: one word copy in DS */
 		gte_avsz4();
 		gte_stotz((long *)&otz);
 		if (otz > 0x1fff) {
 			otz = 0x1fff;
 		}
 
-		/* colour words: keep each word's code byte, load the gradient RGB */
-		*(ULONG *)&pGt40->r0 = (*(ULONG *)&pGt40->r0 & 0xff000000) | pPe->Rgb0;
-		*(ULONG *)&pGt40->r1 = (*(ULONG *)&pGt40->r1 & 0xff000000) | pPe->Rgb1;
-		*(ULONG *)&pGt40->r2 = (*(ULONG *)&pGt40->r2 & 0xff000000) | pPe->Rgb2;
-		*(ULONG *)&pGt40->r3 = (*(ULONG *)&pGt40->r3 & 0xff000000) | pPe->Rgb3;
-		*(ULONG *)&pGt41->r0 = (*(ULONG *)&pGt41->r0 & 0xff000000) | *(ULONG *)&pGt40->r2;
+		/* colour words: keep each word's code byte (mask, then or in the gradient RGB) */
+		*(ULONG *)&pGt40->r0 &= 0xff000000;
+		*(ULONG *)&pGt40->r0 |= pPe->Rgb0;
+		*(ULONG *)&pGt40->r1 &= 0xff000000;
+		*(ULONG *)&pGt40->r1 |= pPe->Rgb1;
+		*(ULONG *)&pGt40->r2 &= 0xff000000;
+		*(ULONG *)&pGt40->r2 |= pPe->Rgb2;
+		*(ULONG *)&pGt40->r3 &= 0xff000000;
+		*(ULONG *)&pGt40->r3 |= pPe->Rgb3;
+		*(ULONG *)&pGt41->r0 &= 0xff000000;
+		*(ULONG *)&pGt41->r0 |= *(ULONG *)&pGt40->r2;
 		*(ULONG *)&pGt41->r1 = *(ULONG *)&pGt40->r3;
-		*(ULONG *)&pGt41->r2 = (*(ULONG *)&pGt41->r2 & 0xff000000) | pPe->Rgb4;
-		*(ULONG *)&pGt41->r3 = (*(ULONG *)&pGt41->r3 & 0xff000000) | pPe->Rgb5;
+		*(ULONG *)&pGt41->r2 &= 0xff000000;
+		*(ULONG *)&pGt41->r2 |= pPe->Rgb4;
+		*(ULONG *)&pGt41->r3 &= 0xff000000;
+		*(ULONG *)&pGt41->r3 |= pPe->Rgb5;
 
-		/* OT slot is computed from the table base for every effect */
-		ot = (ULONG *)((otz >> 3) * 4 + (UINT)ot_base);
+		/* OT slot is computed from the table base for every effect: (otz >> 3) ULONG entries,
+		 * written as a byte offset (index * 4) added to the base as integers, so the index is
+		 * the left operand of the addu as in DS */
+		ot = (ULONG *)((otz >> 3) * 4 + (ULONG)ot_base);
 		addPrim(ot, pGt40);
 		addPrim(ot, pGt41);
 		pPe++;
@@ -222,9 +241,11 @@ void Sort_poly_eff2(void)
 	} while (i != 0);
 }
 
-/* DS 0x80049644 (Poly_eff_init)
+/*
  * Note: the retail loop always touches Poly_eff[0] (no pointer advance).
  */
+/* DS 0x80049644 (Poly_eff_init) */
+/* STRICT */
 void Poly_eff_init(void)
 {
 	ULONG i;
@@ -245,11 +266,12 @@ void Poly_eff_init(void)
 }
 
 /* DS stack frame: 0x18 bytes; s0 saved at sp+0x10, ra saved at sp+0x14. No local variable slots are used. */
-/* DS 0x800496b8 (Set_poly_eff) */
 /* The gradient rgb words are updated through the 32-bit word at r0..code (DS
  * reads the word, masks off rgb with 0xff000000 and ors the colour in), and
  * the Cdir/Pos/pSv4 stores come last, as in DS. */
 #define PE_SET_RGB(f, v) (*(ULONG *)&(f) = (*(ULONG *)&(f) & 0xff000000) | (v))
+/* DS 0x800496b8 (Set_poly_eff) */
+/* STRICT */
 void Set_poly_eff(void)
 {
 
@@ -288,6 +310,7 @@ void Set_poly_eff(void)
 /* DS stack frame: 0x70 bytes; s0..s3 saved at sp+0x58..0x64, ra saved at sp+0x68. Locals: Tm: sp+0x10, 32 bytes;
  * Tm1: sp+0x30, 32 bytes. Other frame slots: sp+0x50 (address taken; word read/written). */
 /* DS 0x800498f4 (Sort_poly_eff) */
+/* STRICT */
 void Sort_poly_eff(void)
 {
 	POLY_EFF *pPe;
@@ -318,8 +341,7 @@ void Sort_poly_eff(void)
 	if (otz > 0x1fff) {
 		otz = 0x1fff;
 	}
-	ot = (ULONG *)((otz >> 3) * 4 + (UINT)ot);
-	addPrim(ot, pGt4);
+	addPrim(ot + (otz >> 3), pGt4);
 }
 
 /* DS 0x800a70c8 (Poly_test4) */
@@ -333,12 +355,13 @@ SVECTOR Poly_test4[4] = {
 /* DS 0x800a70e8 (ascii_tbl2): 16 characters and the terminating NUL; retail pads 3 bytes after it, before Rdt_tbl1 at 0x800a70fc */
 CHAR ascii_tbl2[20] = "123456789abcdefg";
 
-/* DS 0x800c4348 (Poly2_work)
+/*
  * 16 entries of 12 bytes (0xc0): the next label, add_y, is at 0x800c4408 (the beta map has the same layout,
  * Poly2_work [16] at 0x800B6C78 and add_y 0xC0 bytes after it). Poly_eff2_init steps 32 entries of 0xc (retail
  * 0x80048f24..0x80048fcc), which runs 0xc0 bytes past the array over add_y, the SDK words, Reverb_flg and the start
  * of Trans, but no code in the main executable or in any overlay calls it. Move_poly_eff2 only touches entry 0
  * (retail 0x80049044 sb to 0x800c4348). */
+/* DS 0x800c4348 (Poly2_work) */
 POLY_EFF2_WORK Poly2_work[16];
 
 /* DS 0x800dbb98 (Poly_eff) */

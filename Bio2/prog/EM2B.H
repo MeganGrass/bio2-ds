@@ -1,4 +1,10 @@
-/* EM2B.H - types used only by the EM2B overlay (retail layout). */
+/*
+ * EM2B.H - Types used only by the EM2B overlay (retail layout)
+ * Resident Evil 2 (SLUS-00748) decompilation
+ * Source: D:\Bio2\prog\EM2B.H
+ *
+ * 
+ */
 #ifndef EM2B_H
 #define EM2B_H
 
@@ -28,9 +34,9 @@
 #define Gacha_ch ((int (*)())Gacha_ch)
 #define Direction_ck ((short (*)(short, short, short, short))Direction_ck)
 
-extern void Pad_vib_set0(int Time, unsigned short Attr);
-extern void Pad_vib_set1(int Time, unsigned char Power, unsigned short Attr);
-extern void Pad_vib_fade_set(int Time, int Pow_st, int Pow_ed, unsigned short Attr);
+extern void Pad_vib_set0(long Time, long Attr);
+extern void Pad_vib_set1(long Time, long Power, long Attr);
+extern void Pad_vib_fade_set(long Time, long Pow_st, long Pow_ed, long Attr);
 #ifdef OVL_2E
 #define Em12b Em22b
 #define Em12b_Pldm Em22b_Pldm

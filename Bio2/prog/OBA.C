@@ -23,6 +23,7 @@
 /* DS stack frame: 0x38 bytes; s0..s7 saved at sp+0x10..0x2c, ra saved at sp+0x30. No local variable slots are
  * used. */
 /* DS 0x80034d0c (Oba_ck_hit) */
+/* STRICT */
 ULONG Oba_ck_hit(ENEMY_WORK *pEm1, ENEMY_WORK *pEm2)
 {
 	static LONG Hit_flg;    /* DS 0x800c3af8 */
@@ -68,8 +69,8 @@ in_loop:
 			r -= r2;
 			if (0 < r)
 			{
-				y = pAtd2->Y - pAtd1->Y;
 				h = (ULONG)pAtd2->At_h + (ULONG)pAtd1->At_h;
+				y = pAtd2->Y - pAtd1->Y;
 				if ((-h < y) && (y < h))
 				{
 					r2++;
@@ -144,45 +145,64 @@ out_end:
 /* DS stack frame: 0x38 bytes; s0..s7 saved at sp+0x10..0x2c, ra saved at sp+0x30. No local variable slots are
  * used. */
 /* DS 0x8003513c (Oba_ck_em_at) */
+/* STRICT */
 ULONG Oba_ck_em_at(SVECTOR *pPos, LONG R, LONG H)
 {
+	/* D_800C3B04: retail has a 4-byte function static here that nothing reads or writes (DS 0x800c3b04); it sits between
+	 * Oba_ck_hit's nOb2 (0x800c3b00) and nOb (0x800c3b08), so it is declared ahead of nOb. */
+	static LONG D_800C3B04;
 	static LONG nOb;        /* DS 0x800c3b08 */
 
 	LONG        x, z, r, h, y;
 	AT_DATA     *pAtd;
 	ENEMY_WORK  *pEm;
 	ENEMY_WORK  **ppEm;
+	tagGLOBAL   *pG;
 
-	for (ppEm = G.pEnemy; ppEm != G.ppEnemy_end; ppEm++)
+	pG   = &G;
+	ppEm = pG->pEnemy;
+	if (pG->ppEnemy_end != ppEm)
 	{
-		pEm = *ppEm;
-		/* skip enemies that are not active (Be_flg bit 0 clear) and those with bit 1 set */
-		if (((pEm->Be_flg & 1) == 0) || ((pEm->Be_flg & 2) != 0))
-			continue;
-
-		pAtd = pEm->Atd;
-		nOb  = pEm->nOba;
-		while (--nOb >= 0)
+		do
 		{
-			r = R + pAtd->At_w;
-			x = pAtd->X - pPos->vx;
-			if ((ULONG)(x + r) <= (ULONG)(r * 2))
+			pEm = *ppEm;
+			/* only enemies that are active (Be_flg bit 0 set) and without bit 1 */
+			if ((pEm->Be_flg & 1) != 0)
 			{
-				z = pAtd->Z - pPos->vz;
-				if (((ULONG)(z + r) <= (ULONG)(r * 2)) && (0 < r - SquareRoot0(x * x + z * z)))
+				pAtd = pEm->Atd;
+				if ((pEm->Be_flg & 2) == 0)
 				{
-					h = (ULONG)pAtd->At_h + H;
-					y = pAtd->Y - pPos->vy;
-					if ((-h < y) && (y < h))
+					nOb = pEm->nOba;
+					/* The count is tested at the top of every pass and the static is stored back each time,
+					 * so the loop is written with labels: DS keeps the test at the top (no loop inversion). */
+nOb_test:
+					if (--nOb < 0)
+						goto nOb_end;
+					r = R + pAtd->At_w;
+					x = pAtd->X - pPos->vx;
+					if ((ULONG)(x + r) <= (ULONG)(r * 2))
 					{
-						if (pEm != (ENEMY_WORK *)&G.Player)
-							return 1;
-						return 2;
+						z = pAtd->Z - pPos->vz;
+						/* r becomes the radius minus the horizontal distance */
+						if (((ULONG)(z + r) <= (ULONG)(r * 2)) && (0 < (r -= SquareRoot0(x * x + z * z))))
+						{
+							h = (ULONG)pAtd->At_h + H;
+							y = pAtd->Y - pPos->vy;
+							if ((-h < y) && (y < h))
+							{
+								if (pEm == (ENEMY_WORK *)&G.Player)
+									return 2;
+								return 1;
+							}
+						}
 					}
+					pAtd++;
+					goto nOb_test;
+nOb_end: ;
 				}
 			}
-			pAtd++;
-		}
+			ppEm++;
+		} while (ppEm != pG->ppEnemy_end);
 	}
 	return 0;
 }
@@ -193,6 +213,7 @@ ULONG Oba_ck_em_at(SVECTOR *pPos, LONG R, LONG H)
 /* DS stack frame: 0x28 bytes; s0..s3 saved at sp+0x10..0x1c, ra saved at sp+0x20. No local variable slots are
  * used. */
 /* DS 0x800352d8 (Oba_ck_only) */
+/* STRICT */
 ULONG Oba_ck_only(VECTOR *pV, ENEMY_WORK *pEm1, ENEMY_WORK *pEm2)
 {
 	LONG    x, z, r, h, y;
@@ -226,6 +247,7 @@ ULONG Oba_ck_only(VECTOR *pV, ENEMY_WORK *pEm1, ENEMY_WORK *pEm2)
 /* DS stack frame: 0x68 bytes; s0..s5 saved at sp+0x48..0x5c, ra saved at sp+0x60. Locals: ATsvec: sp+0x10, 8
  * bytes; ATvec: sp+0x18, 16 bytes; ATmp_m: sp+0x28, 32 bytes. */
 /* DS 0x80035408 (Oba_set_ofs) */
+/* STRICT */
 void Oba_set_ofs(ENEMY_WORK *pEm, VECTOR *pPos)
 {
 	SVECTOR ATsvec;
@@ -266,6 +288,7 @@ void Oba_set_ofs(ENEMY_WORK *pEm, VECTOR *pPos)
 /* DS stack frame: 0x20 bytes; s0..s1 saved at sp+0x10..0x14, ra saved at sp+0x18. No local variable slots are
  * used. */
 /* DS 0x80035530 (Oba_ck_em) */
+/* STRICT */
 void Oba_ck_em(ENEMY_WORK *pEm)
 {
 	ENEMY_WORK  *pEm2;
@@ -295,6 +318,7 @@ em_loop:
 /* DS stack frame: 0x28 bytes; s0..s3 saved at sp+0x10..0x1c, ra saved at sp+0x20. No local variable slots are
  * used. */
 /* DS 0x800355c4 (Oba_ck_em2) */
+/* STRICT */
 void Oba_ck_em2(ENEMY_WORK *pEm)
 {
 	ENEMY_WORK  *pEm2;
@@ -328,6 +352,7 @@ em2_loop:
 */
 /* DS stack frame: 0x18 bytes; s0 saved at sp+0x10, ra saved at sp+0x14. No local variable slots are used. */
 /* DS 0x8003567c (Sca_ck_em) */
+/* STRICT */
 void Sca_ck_em(ENEMY_WORK *pEm, ULONG Sc_id)
 {
 	pEm->Sca_info = 0;

@@ -25,25 +25,16 @@
 /* DS 0x80010bcc */
 const UCHAR s_DOOR_LOCK_SERVICE________________80010bcc[52] = "DOOR LOCK SERVICE]------------------------------\0\0\0";
 
-/* Computer200/Computer613 message strings (retail rodata; declared in PC_EVENT.H) */
+/* Computer200 message strings (retail rodata; declared in PC_EVENT.H) */
 /* DS 0x80010c00 */
 const UCHAR s_Hall_side_doors___2RELEASED_0__80010c00[36] = "Hall side doors:      |2RELEASED|0]";
-/* Wait: declared but never read or written by the code in this file. */
-static char   Wait;
-/* Kend: key-end flag, set to 1 when the player ends the current text page with a button or key press.
- * DS keeps one copy per terminal function: Computer200 uses 0x800a3e7c, Computer613 uses 0x800a3e88. */
-static ULONG  Kend;
-/* Mend: message-end flag, filled in by Cprint through its out parameter when the text page has been drawn completely.
- * DS keeps one copy per terminal function: Computer200 uses 0x800a3e80, Computer613 uses 0x800a3e8c. */
-static ULONG  Mend;
 /* DS 0x80010c24 */
 const UCHAR s_Hall_side_doors___2LOCKED_0__80010c24[36] = "Hall side doors:      |2LOCKED|0]\0\0";
 /* DS 0x80010c48 (48 bytes: the string ends where s_Pc_event_msg_80010c78 begins) */
 const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48] = "]The doors can be unlocked]by a |2CARD KEY|0.]\0";
-static UCHAR  Key_mode;			/* 0: keyboard input, 1: wait for any pad button (PAD.H owns Key_type[][16]) */
 
 /* DS 0x80010c78 */
-UCHAR s_Pc_event_msg_80010c78[4] = {
+const UCHAR s_Pc_event_msg_80010c78[4] = {
 	93, 0, 0, 0
 };
 /* DS 0x80010c7c */
@@ -51,59 +42,74 @@ const UCHAR s__Checking_up_ID_CARD_025__025__0_80010c7c[44] = "]Checking up ID C
 /* DS 0x80010ca8 */
 const UCHAR s__OK__Hall_side_doors_lock_releas_80010ca8[36] = "]OK!]Hall side doors lock released.";
 /* DS 0x80010ccc */
-UCHAR s_press_any_key___80010ccc[16] = "press any key]>";
-/* DS 0x80010d0c */
-const UCHAR s_Register_your_fingerprint___80010d0c[28] = "Register your fingerprint.]";
-/* DS 0x80010d28 */
-const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56] = "UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]\0";
-/* DS 0x80010d60 */
-const UCHAR s_Culture_Experiment_Room_Staff_Re_80010d60[44] = "Culture Experiment Room Staff Registry.]]\0\0";
-/* DS 0x80010d8c */
-const UCHAR s_Accessing_020__020__020__020__02_80010d8c[40] = "Accessing[020.[020.[020.[020.[020.]]\0\0\0";
-/* DS 0x80010db4 */
-const UCHAR s_Enter_your_user_name__80010db4[24] = "Enter your user name.]>";
-/* DS 0x80010dcc */
-UCHAR s_GUEST_80010dcc[8] = "GUEST\0\0";
-/* DS 0x80010dd4 */
-const UCHAR s__1This_name_is_not_in_the_resear_80010dd4[52] = "|1This name is not in the]researcher data base.|0]\0";
-/* DS 0x80010e08 */
-const UCHAR s_Register_your_fingerprint__80010e08[28] = "Register your fingerprint.\0";
-/* DS 0x80010e24 */
-const UCHAR s_Please_wait_025__025__025__025___80010e24[40] = "Please wait[025.[025.[025.[025.[025.]\0\0";
-/* DS 0x80010e4c */
-const UCHAR s_Registration_complete____80010e4c[28] = "Registration complete.]]\0\0\0";
-/* DS 0x80010e68 */
-const UCHAR s_Guest_registration_is_valid_for_2_80010e68[44] = "Guest registration is valid]for 24 hours.]\0";
+const UCHAR s_press_any_key___80010ccc[16] = "press any key]>";
 
 
-static char   Id_card_work;		/* DS 0x800c3b48 */
-static UCHAR *pM1;				/* DS 0x800c3b50 */
-static UCHAR *pM2;				/* DS 0x800c3b54 */
+
+/* DS 0x800a3dc8 (pc_mes_data) */
+UCHAR pc_mes_data[160] = {
+	0x00, 0x00, 0x00, 0x00, 0x09, 0xe3, 0xa7, 0xd1, 0xee, 0x0c, 0xae, 0xb1, 0x3b, 0xe5, 0xb3, 0x0a,
+	0xfe, 0x00, 0x00, 0x09, 0xc4, 0x3b, 0xcf, 0x6f, 0xe3, 0xa7, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0xef, 0x5e, 0xf0, 0x45,
+	0x0a, 0xfe, 0x00, 0x00, 0x09, 0xc4, 0x3b, 0xcf, 0x6f, 0xe3, 0xa7, 0xfe, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0xef, 0x5b,
+	0x0a, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x09, 0xac, 0x3b, 0xe3, 0xad, 0x3b, 0x92, 0xe3, 0xa7, 0x6f,
+	0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0x83, 0xef, 0x5e, 0xf0, 0x45, 0x92,
+	0x5d, 0x75, 0x63, 0x0a, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x09, 0xac, 0x3b, 0xe3, 0xb7, 0xee, 0x07,
+	0xee, 0x0c, 0xae, 0xef, 0x5b, 0x3c, 0x3c, 0x3c, 0x0a, 0xfe, 0x00, 0x00, 0x00, 0x09, 0xd1, 0xee,
+	0x0c, 0xae, 0x85, 0xef, 0x5e, 0xf0, 0x45, 0x61, 0x80, 0x75, 0x62, 0x66, 0x0a, 0xfe, 0x00, 0x00
+};
+
+/* DS 0x800a3e68 (pc_mes_ofs) */
+USHORT pc_mes_ofs[10] = {
+	0x0000, 0x0012, 0x001c, 0x0033, 0x003d, 0x0053, 0x0062, 0x0076,
+	0x008b, 0x0000
+};
 
 /* DS stack frame: 0x28 bytes; s0..s3 saved at sp+0x10..0x1c, ra saved at sp+0x20. No local variable slots are
  * used. */
 /* DS 0x8003a9f4 (Computer200) */
+/* STRICT */
 void Computer200(void)
 {
+	register COM_WORK *pCom;
 	ULONG     Flg_ret;
 	long      Item;
 	UINT      Rtn_bak;
-	short     Cut_old;
+	long      Cut_old;
 	int       i;
+	/* Function statics as in retail: Computer200 owns Id_card_work (0x800c3b48), Wait (0x800c3b4c, never read or written: DS's Wait is
+	 * the COM_WORK member), pM1 (0x800c3b50) and pM2 (0x800c3b54), in this declaration order. */
+	static char   Id_card_work;
+	static char   Wait;
+	static UCHAR *pM1;
+	static UCHAR *pM2;
+	/* Kend: key-end flag, set to 1 when the player ends the current text page with a button or key press (DS 0x800a3e7c). */
+	static ULONG  Kend = 0;
+	/* Mend: message-end flag, filled in by Cprint through its out parameter when the text page has been drawn completely (DS 0x800a3e80). */
+	static ULONG  Mend = 0;
+	static UCHAR  Key_mode = 0;	/* DS 0x800a3e84: 0: keyboard input, 1: wait for any pad button (PAD.H owns Key_type[][16]); never written in retail */
 
+	/* DS loads the work area pointer into s1 before the first call and keeps it for the whole function */
+	pCom = pCom_work;
 	if (Wframe_in_out() == 0)
 	{
-		if (Key_mode == 0)
+		switch (Key_mode)
 		{
+		case 0:
 			if ((Mend != 0) && ((G.Key & 0x1000) != 0))
 				Kend = 1;
-		}
-		else if ((Key_mode == 1) && (Mend != 0))
-		{
-			if ((G.Padd1_trg & 0xf0) != 0)
-				Kend = 1;
-			if ((G.Padd1_trg & 0xf) != 0)
-				Kend = 1;
+			break;
+
+		case 1:
+			if (Mend != 0)
+			{
+				if ((G.Padd1_trg & 0xf0) != 0)
+					Kend = 1;
+				if ((G.Padd1_trg & 0xf) != 0)
+					Kend = 1;
+			}
+			break;
 		}
 
 		if (Kend != 0)
@@ -118,7 +124,7 @@ void Computer200(void)
 		switch (Rtn_bak)
 		{
 		case C200_INIT:
-			pCom_work    = (COM_WORK *)G.pFree_work;
+			pCom = pCom_work = (COM_WORK *)G.pFree_work;
 			G.pFree_work = G.pFree_work + sizeof(COM_WORK);
 			Computer_init((UINT)(G.Window_no >> 4), 1);
 			Item = Search_item_id(0x35);
@@ -187,26 +193,29 @@ void Computer200(void)
 			if ((Moji.Mess_flg & 0x80) == 0)
 			{
 				Item = Search_item_id(0x35);
-				if (Item < 0)
+				if (Item >= 0)
 				{
-					G.Up_eve_rtn = 11;
-					Cprint(0, s_Pc_event_msg_80010c78, &Mend);
-				}
-				else if ((Moji.Mess_flg & 1) != 0)
-				{
-					Cprint(0, s_Pc_event_msg_80010c78, &Mend);
-					Console_clr();
-					G.Up_eve_rtn = 11;
-				}
-				else
-				{
+					if ((Moji.Mess_flg & 1) == 0)
+					{
 					Flg_on(G.SaveData.Common_flg, 0x46);
 					Item = Search_item_id(0x35);
 					G.SaveData.Item_work[Item].Id   = 0;
 					G.SaveData.Item_work[Item].Num  = 0;
 					G.SaveData.Item_work[Item].Size = 0;
 					Sort_item();
-					G.Up_eve_rtn = 6;
+						G.Up_eve_rtn = 6;
+					}
+					else
+					{
+						Cprint(0, s_Pc_event_msg_80010c78, &Mend);
+						Console_clr();
+						G.Up_eve_rtn = 11;
+					}
+				}
+				else
+				{
+					G.Up_eve_rtn = 11;
+					Cprint(0, s_Pc_event_msg_80010c78, &Mend);
 				}
 			}
 			break;
@@ -286,9 +295,9 @@ void Computer200(void)
 			return;
 		}
 
-		if (pCom_work->Moji_code == 1)
+		if (pCom->Moji_code == 1)
 		{
-			pCom_work->Moji_code = 0;
+			pCom->Moji_code = 0;
 			G.Up_eve_rtn         = 11;
 		}
 	}
@@ -304,32 +313,68 @@ void Computer200(void)
 	Sprite_Trans(0x16c);
 }
 
+/* Computer613 message strings (DS 0x80010d0c-0x80010e93). They are defined here, after Computer200, because DS
+ * has them in .rdata after the Computer200 jump table. */
+/* DS 0x80010d0c */
+const UCHAR s_Register_your_fingerprint___80010d0c[28] = "Register your fingerprint.]";
+/* DS 0x80010d28 */
+const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56] = "UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]\0";
+/* DS 0x80010d60 */
+const UCHAR s_Culture_Experiment_Room_Staff_Re_80010d60[44] = "Culture Experiment Room Staff Registry.]]\0\0";
+/* DS 0x80010d8c */
+const UCHAR s_Accessing_020__020__020__020__02_80010d8c[40] = "Accessing[020.[020.[020.[020.[020.]]\0\0\0";
+/* DS 0x80010db4 */
+const UCHAR s_Enter_your_user_name__80010db4[24] = "Enter your user name.]>";
+/* DS 0x80010dcc */
+const UCHAR s_GUEST_80010dcc[8] = "GUEST\0\0";
+/* DS 0x80010dd4 */
+const UCHAR s__1This_name_is_not_in_the_resear_80010dd4[52] = "|1This name is not in the]researcher data base.|0]\0";
+/* DS 0x80010e08 */
+const UCHAR s_Register_your_fingerprint__80010e08[28] = "Register your fingerprint.\0";
+/* DS 0x80010e24 */
+const UCHAR s_Please_wait_025__025__025__025___80010e24[40] = "Please wait[025.[025.[025.[025.[025.]\0\0";
+/* DS 0x80010e4c */
+const UCHAR s_Registration_complete____80010e4c[28] = "Registration complete.]]\0\0\0";
+/* DS 0x80010e68 */
+const UCHAR s_Guest_registration_is_valid_for_2_80010e68[44] = "Guest registration is valid]for 24 hours.]\0";
+
 /* DS stack frame: 0x20 bytes; s0..s1 saved at sp+0x10..0x14, ra saved at sp+0x18. No local variable slots are
  * used. */
 /* DS 0x8003b264 (Computer613) */
+/* STRICT */
 void Computer613(void)
 {
+	register COM_WORK *pCom;
 	ULONG     Key_ret;
 	UINT      Rtn_bak;
+	static char   Id_card_work;	/* DS 0x800c3b58 (Computer613's own copy, never read or written) */
+	static char   Wait;			/* DS 0x800c3b5c (never read or written) */
 	static UCHAR  M1;			/* DS 0x800c3b60 (byte; only cleared, never read) */
 	static UCHAR  M2;			/* DS 0x800c3b64 (byte; only cleared, never read) */
-	static ULONG  Kend;			/* DS 0x800a3e88 (own copy; Computer200 uses the file-level Kend) */
-	static ULONG  Mend;			/* DS 0x800a3e8c */
-	static UCHAR  Key_mode;		/* DS 0x800a3e90 (never written in retail, so always 0) */
+	static ULONG  Kend = 0;			/* DS 0x800a3e88 (own copy; Computer200 keeps another one) */
+	static ULONG  Mend = 0;			/* DS 0x800a3e8c */
+	static UCHAR  Key_mode = 0;		/* DS 0x800a3e90 (never written in retail, so always 0) */
 
+	/* DS loads the work area pointer into s1 before the first call and keeps it for the whole function */
+	pCom = pCom_work;
 	if (Wframe_in_out() == 0)
 	{
-		if (Key_mode == 0)
+		switch (Key_mode)
 		{
+		case 0:
 			if ((Mend != 0) && ((G.Key & 0x1000) != 0))
 				Kend = 1;
-		}
-		else if ((Key_mode == 1) && (Mend != 0))
-		{
-			if ((G.Padd1_trg & 0xf0) != 0)
-				Kend = 1;
-			if ((G.Padd1_trg & 0xf) != 0)
-				Kend = 1;
+			break;
+
+		case 1:
+			if (Mend != 0)
+			{
+				if ((G.Padd1_trg & 0xf0) != 0)
+					Kend = 1;
+				if ((G.Padd1_trg & 0xf) != 0)
+					Kend = 1;
+			}
+			break;
 		}
 
 		if (Kend != 0)
@@ -342,15 +387,15 @@ void Computer613(void)
 		switch (Rtn_bak)
 		{
 		case 0:
-			pCom_work    = (COM_WORK *)G.pFree_work;
+			pCom = pCom_work = (COM_WORK *)G.pFree_work;
 			G.pFree_work = G.pFree_work + sizeof(COM_WORK);
-			if ((G.Status_flg & STAT_GUEST_REG) == 0)
-				Computer_init((UINT)(G.Window_no >> 4), 1);
-			else
+			if ((G.Status_flg & STAT_GUEST_REG) != 0)
 			{
 				Computer_init((UINT)(G.Window_no >> 4), 0);
 				Cprint(0, (UCHAR *)s_Register_your_fingerprint___80010d0c, &Mend);
 			}
+			else
+				Computer_init((UINT)(G.Window_no >> 4), 1);
 			Mend = 0;
 			Kend = 0;
 			if ((G.Status_flg & STAT_GUEST_REG) != 0)
@@ -393,7 +438,7 @@ void Computer613(void)
 			if (Key_ret != 0)
 			{
 				G.Up_key_rtn = 2;
-				if (strcmp((char *)pCom_work->In_buf, s_GUEST_80010dcc) == 0)
+				if (strcmp((char *)pCom->In_buf, s_GUEST_80010dcc) == 0)
 				{
 					G.Up_eve_rtn = 7;
 					Console_clr();
@@ -452,9 +497,9 @@ void Computer613(void)
 			return;
 		}
 
-		if (pCom_work->Moji_code == 1)
+		if (pCom->Moji_code == 1)
 		{
-			pCom_work->Moji_code = 0;
+			pCom->Moji_code = 0;
 			G.Up_eve_rtn         = 11;
 		}
 	}
@@ -473,6 +518,7 @@ void Computer613(void)
 /* DS stack frame: 0x30 bytes; s0..s5 saved at sp+0x10..0x24, ra saved at sp+0x28. No local variable slots are
  * used. */
 /* DS 0x8003b7e8 (Computer_init) */
+/* STRICT */
 void Computer_init(ULONG Cut_no, ULONG Open_flg)
 {
 	COM_WORK *pCom;
@@ -510,6 +556,7 @@ void Computer_init(ULONG Cut_no, ULONG Open_flg)
 
 /* DS stack frame: 0x18 bytes; s0 saved at sp+0x10, ra saved at sp+0x14. No local variable slots are used. */
 /* DS 0x8003b918 (Computer_exit) */
+/* STRICT */
 void Computer_exit(ULONG Close_flg)
 {
 	COM_WORK *pCom;
@@ -532,22 +579,3 @@ void Computer_exit(ULONG Close_flg)
 	Task_exit();
 }
 
-/* DS 0x800a3dc8 (pc_mes_data) */
-UCHAR pc_mes_data[160] = {
-	0x00, 0x00, 0x00, 0x00, 0x09, 0xe3, 0xa7, 0xd1, 0xee, 0x0c, 0xae, 0xb1, 0x3b, 0xe5, 0xb3, 0x0a,
-	0xfe, 0x00, 0x00, 0x09, 0xc4, 0x3b, 0xcf, 0x6f, 0xe3, 0xa7, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0xef, 0x5e, 0xf0, 0x45,
-	0x0a, 0xfe, 0x00, 0x00, 0x09, 0xc4, 0x3b, 0xcf, 0x6f, 0xe3, 0xa7, 0xfe, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0xef, 0x5b,
-	0x0a, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x09, 0xac, 0x3b, 0xe3, 0xad, 0x3b, 0x92, 0xe3, 0xa7, 0x6f,
-	0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd1, 0xee, 0x0c, 0xae, 0x83, 0xef, 0x5e, 0xf0, 0x45, 0x92,
-	0x5d, 0x75, 0x63, 0x0a, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x09, 0xac, 0x3b, 0xe3, 0xb7, 0xee, 0x07,
-	0xee, 0x0c, 0xae, 0xef, 0x5b, 0x3c, 0x3c, 0x3c, 0x0a, 0xfe, 0x00, 0x00, 0x00, 0x09, 0xd1, 0xee,
-	0x0c, 0xae, 0x85, 0xef, 0x5e, 0xf0, 0x45, 0x61, 0x80, 0x75, 0x62, 0x66, 0x0a, 0xfe, 0x00, 0x00
-};
-
-/* DS 0x800a3e68 (pc_mes_ofs) */
-USHORT pc_mes_ofs[10] = {
-	0x0000, 0x0012, 0x001c, 0x0033, 0x003d, 0x0053, 0x0062, 0x0076,
-	0x008b, 0x0000
-};

@@ -35,6 +35,7 @@
 #define Rnd_s32()	(((LONG (*)(VOID))Rnd)())
 
 /* DS 0x800537cc (Break_point) */
+/* STRICT */
 ULONG Break_point(SCE_TASK *pSce)
 {
 	pSce->Data++;
@@ -42,6 +43,7 @@ ULONG Break_point(SCE_TASK *pSce)
 }
 
 /* DS 0x800537e4 (Nop) */
+/* STRICT */
 ULONG Nop(SCE_TASK *pSce)
 {
 	pSce->Data++;
@@ -49,30 +51,29 @@ ULONG Nop(SCE_TASK *pSce)
 }
 
 /* DS 0x800537fc (Evt_end) */
+/* STRICT */
 ULONG Evt_end(SCE_TASK *pSce)
 {
-	ULONG Ret;
+	LONG Sub_ctr;
 	UCHAR *D0;
-	ULONG Sub_ctr;
-	signed char Ifel_ctr;
+	LONG Ifel_ctr;
 
-	Sub_ctr = (ULONG)pSce->Sub_ctr;
-	if (Sub_ctr == 0) {
-		pSce->Status = 0;
-		Ret = 2;
-	}
-	else {
-		D0 = pSce->Ret_addr[Sub_ctr - 1];
-		Ret = 1;
-		Ifel_ctr = pSce->Ifel_ctr[Sub_ctr - 1];
-		pSce->Sub_ctr = pSce->Sub_ctr + -1;
+	Sub_ctr = (signed char)pSce->Sub_ctr;
+	if (Sub_ctr != 0) {
+		Sub_ctr--;
+		D0 = pSce->Ret_addr[Sub_ctr];
+		Ifel_ctr = (signed char)pSce->Ifel_ctr[Sub_ctr];
+		pSce->Sub_ctr = Sub_ctr;
 		pSce->Data = D0;
-		pSce->pS_SP = pSce->Stack[Sub_ctr - 1] + Ifel_ctr + 1;
+		pSce->pS_SP = &pSce->Stack[Sub_ctr][Ifel_ctr + 1];
+		return 1;
 	}
-	return Ret;
+	pSce->Status = 0;
+	return 2;
 }
 
 /* DS 0x80053860 (Evt_next) */
+/* STRICT */
 ULONG Evt_next(SCE_TASK *pSce)
 {
 	pSce->Data++;
@@ -80,6 +81,7 @@ ULONG Evt_next(SCE_TASK *pSce)
 }
 
 /* DS 0x80053878 (Evt_chain) */
+/* STRICT */
 ULONG Evt_chain(SCE_TASK *pSce)
 {
 	Event_init(pSce, (UINT)pSce->Data[3]);
@@ -87,6 +89,7 @@ ULONG Evt_chain(SCE_TASK *pSce)
 }
 
 /* DS 0x800538a4 (Evt_exec) */
+/* STRICT */
 ULONG Evt_exec(SCE_TASK *pSce)
 {
 	UCHAR *pData;
@@ -102,6 +105,7 @@ ULONG Evt_exec(SCE_TASK *pSce)
 }
 
 /* DS 0x800538dc (Evt_kill) */
+/* STRICT */
 ULONG Evt_kill(SCE_TASK *pSce)
 {
 	Sce.Sce_task[pSce->Data[1]].Status = 0;
@@ -117,6 +121,7 @@ typedef struct {
 } SCE_JMP_REC;
 
 /* DS 0x80053924 (Ifel_ck) */
+/* STRICT */
 ULONG Ifel_ck(SCE_TASK *pSce)
 {
 	UCHAR *pData;
@@ -134,6 +139,7 @@ ULONG Ifel_ck(SCE_TASK *pSce)
 }
 
 /* DS 0x80053964 (Else_ck) */
+/* STRICT */
 ULONG Else_ck(SCE_TASK *pSce)
 {
 	pSce->pS_SP = pSce->pS_SP + -1;
@@ -143,6 +149,7 @@ ULONG Else_ck(SCE_TASK *pSce)
 }
 
 /* DS 0x800539a0 (Endif) */
+/* STRICT */
 ULONG Endif(SCE_TASK *pSce)
 {
 	pSce->pS_SP = pSce->pS_SP + -1;
@@ -158,6 +165,7 @@ typedef struct {
 } SCE_SLEEP_REC;
 
 /* DS 0x800539dc (Sleep) */
+/* STRICT */
 ULONG Sleep(SCE_TASK *pSce)
 {
 	/* Sub_idx is a full-width signed index: retail reads Sub_ctr with lb a0+2 and uses it as is */
@@ -178,19 +186,15 @@ ULONG Sleep(SCE_TASK *pSce)
 /* Sleep: push a timed-sleep level. The count from the record goes into the level's Lcnt slot and the
  * script continues on the next command (return 1). Sleeping then counts that slot down each frame. */
 /* DS 0x80053a24 (Sleeping) */
-ULONG Sleeping(SCE_TASK *pSce)
+/* STRICT */
+ULONG Sleeping(register SCE_TASK *pSce)
 {
-	LONG Sub_idx;
-	short Sleep_cnt;
-	short *pSleep_cnt;
+	register ULONG Sub_ctr;
 
-	Sub_idx = (signed char)pSce->Sub_ctr;
-	pSleep_cnt = pSce->Lcnt[Sub_idx] + (signed char)pSce->Loop_ctr[Sub_idx];
-	Sleep_cnt = *pSleep_cnt;
-	*pSleep_cnt = Sleep_cnt + -1;
-	if (Sleep_cnt == 1) {
+	Sub_ctr = pSce->Sub_ctr;
+	if (--pSce->Lcnt[Sub_ctr][pSce->Loop_ctr[Sub_ctr]] == 0) {
 		pSce->Data += 3;
-		pSce->Loop_ctr[Sub_idx] = pSce->Loop_ctr[Sub_idx] - 1;
+		pSce->Loop_ctr[Sub_ctr]--;
 	}
 	return 2;
 }
@@ -198,6 +202,7 @@ ULONG Sleeping(SCE_TASK *pSce)
 /* Wsleep: wait one frame at this point in the script. The loop counter moves on and the opcode is stepped
  * past, so the scheduler re-enters the same opcode on the next frame; Wsleeping (below) ends the wait. */
 /* DS 0x80053a8c (Wsleep) */
+/* STRICT */
 ULONG Wsleep(SCE_TASK *pSce)
 {
 	pSce->Loop_ctr[(signed char)pSce->Sub_ctr] = pSce->Loop_ctr[(signed char)pSce->Sub_ctr] + 1;
@@ -206,6 +211,7 @@ ULONG Wsleep(SCE_TASK *pSce)
 }
 
 /* DS 0x80053ac0 (Wsleeping) */
+/* STRICT */
 ULONG Wsleeping(SCE_TASK *pSce)
 {
 	if (((G.Status_flg & STAT_XA_VOICE) == 0) && ((Moji.Mess_flg & 0x80) == 0)) {
@@ -231,29 +237,29 @@ typedef struct {
 } SCE_BRK_REC;
 
 /* DS 0x80053b1c (For) */
-ULONG For(SCE_TASK *pSce)
+/* STRICT */
+ULONG For(register SCE_TASK *pSce)
 {
-	LONG Sub_idx;
-	LONG Brk_ofs;
-	signed char Loop_idx;
-	UCHAR *pCmd;
-	UCHAR *pBody;
+	register ULONG D0;
+	register ULONG Sub_ctr;
+	register ULONG Loop_ctr;
+	register UCHAR *pData;
 
-	pCmd = pSce->Data;
-	Sub_idx = pSce->Sub_ctr;
-	if (((SCE_FOR_REC *)pCmd)->Lcnt != 0) {
-		Loop_idx = pSce->Loop_ctr[Sub_idx] + 1;
-		pSce->Loop_ctr[Sub_idx] = Loop_idx;
-		Brk_ofs = ((SCE_FOR_REC *)pCmd)->Brk_ofs;
-		pBody = pCmd + 6;
-		pSce->Lcnt[Sub_idx][Loop_idx] = ((SCE_FOR_REC *)pCmd)->Lcnt;
-		pSce->Data = pBody;
-		pSce->Lbreak[Sub_idx][Loop_idx] = pBody + Brk_ofs;
-		pSce->Lstack[Sub_idx][Loop_idx] = pBody;
-		pSce->Loop_if_class[Sub_idx][Loop_idx] = pSce->Ifel_ctr[Sub_idx];
+	pData = pSce->Data;
+	Sub_ctr = (signed char)pSce->Sub_ctr;
+	if (((SCE_FOR_REC *)pData)->Lcnt != 0) {
+		Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
+		D0 = ((SCE_FOR_REC *)pData)->Brk_ofs;
+		pSce->Lcnt[Sub_ctr][(signed char)Loop_ctr] = ((SCE_FOR_REC *)pData)->Lcnt;
+		pData += 6;
+		pSce->Data = pData;
+		pSce->Lbreak[Sub_ctr][(signed char)Loop_ctr] = pData + D0;
+		pSce->Lstack[Sub_ctr][(signed char)Loop_ctr] = pData;
+		pSce->Loop_if_class[Sub_ctr][(signed char)Loop_ctr] = pSce->Ifel_ctr[Sub_ctr];
 	}
 	else {
-		pSce->Data = pCmd + ((SCE_FOR_REC *)pCmd)->Brk_ofs + 6;
+		D0 = ((SCE_FOR_REC *)pData)->Brk_ofs;
+		pSce->Data = pData + D0 + 6;
 	}
 	return 1;
 }
@@ -262,31 +268,30 @@ ULONG For(SCE_TASK *pSce)
  * level records the count, the body start, the break target and the current if/else depth, so the
  * matching Next can return to the body or leave by the break target. */
 /* DS 0x80053bd4 (For2) */
+/* STRICT: the Lcnt/Lbreak/Lstack/Loop_if_class indices are the plain ULONG Loop_ctr value (no narrowing
+ * cast); a (signed char) cast on those indices changed the Lcnt row-address register allocation away
+ * from DS, even though the stored value is identical either way. */
 ULONG For2(SCE_TASK *pSce)
 {
-	/* retail reserves 8 more bytes of locals (For2 frame 8); never read */
-	volatile int Rsv[1];
-	LONG Sub_idx;
-	LONG Brk_ofs;
-	signed char Loop_idx;
-	UCHAR *pCmd;
-	UCHAR *pBody;
+	register ULONG D0;
+	register ULONG Sub_ctr;
+	register ULONG Loop_ctr;
+	register UCHAR *pData;
 
-	pCmd = pSce->Data;
-	Sub_idx = pSce->Sub_ctr;
-	if (G.SaveData.Sce_work[pCmd[5] - 4] != 0) {
-		Loop_idx = pSce->Loop_ctr[Sub_idx] + 1;
-		pSce->Loop_ctr[Sub_idx] = Loop_idx;
-		Brk_ofs = ((SCE_BRK_REC *)pCmd)->Brk_ofs;
-		pBody = pCmd + 6;
-		pSce->Lcnt[Sub_idx][Loop_idx] = G.SaveData.Sce_work[pCmd[5] - 4];
-		pSce->Data = pBody;
-		pSce->Lbreak[Sub_idx][Loop_idx] = pBody + Brk_ofs;
-		pSce->Lstack[Sub_idx][Loop_idx] = pBody;
-		pSce->Loop_if_class[Sub_idx][Loop_idx] = pSce->Ifel_ctr[Sub_idx];
+	pData = pSce->Data;
+	Sub_ctr = pSce->Sub_ctr;
+	if ((&G.SaveData.F_atari)[pData[5]]) {
+		Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
+		D0 = ((SCE_BRK_REC *)pData)->Brk_ofs;
+		pSce->Lcnt[Sub_ctr][Loop_ctr] = (&G.SaveData.F_atari)[pData[5]];
+		pSce->Data = pData += 6;
+		pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
+		pSce->Lstack[Sub_ctr][Loop_ctr] = pData;
+		pSce->Loop_if_class[Sub_ctr][Loop_ctr] = pSce->Ifel_ctr[Sub_ctr];
 	}
 	else {
-		pSce->Data = pCmd + ((SCE_BRK_REC *)pCmd)->Brk_ofs + 6;
+		D0 = ((SCE_BRK_REC *)pData)->Brk_ofs;
+		pSce->Data = pData + D0 + 6;
 	}
 	return 1;
 }
@@ -294,85 +299,83 @@ ULONG For2(SCE_TASK *pSce)
 /* Next: close a For loop. While the count is above one, control returns to the saved body start; on the
  * last pass the loop level is popped and the script moves past the Next record. */
 /* DS 0x80053cbc (Next) */
+/* STRICT */
 ULONG Next(SCE_TASK *pSce)
 {
-	LONG Sub_idx;
-	LONG Loop_idx;
-	short *pLp_cnt;
+	ULONG Sub_idx;
+	ULONG Loop_idx;
 
+	/* Lcnt[Sub][Loop] counts the passes of the innermost loop: while it is not zero, Data returns to the saved
+	   loop start; otherwise Data steps past this 2-byte opcode and the loop level is popped. */
 	Sub_idx = pSce->Sub_ctr;
 	Loop_idx = pSce->Loop_ctr[Sub_idx];
-	pLp_cnt = pSce->Lcnt[Sub_idx] + Loop_idx;
-	(*pLp_cnt)--;
-	if (*pLp_cnt != 0) {
+	if (--pSce->Lcnt[Sub_idx][Loop_idx]) {
 		pSce->Data = pSce->Lstack[Sub_idx][Loop_idx];
 	}
 	else {
 		pSce->Data += 2;
-		pSce->Loop_ctr[Sub_idx] = pSce->Loop_ctr[Sub_idx] + -1;
+		pSce->Loop_ctr[Sub_idx]--;
 	}
 	return 1;
 }
 
 /* DS 0x80053d3c (While) */
-ULONG While(SCE_TASK *pSce)
+/* STRICT */
+ULONG While(register SCE_TASK *pSce)
 {
-	signed char Sub_idx;
-	short Brk_ofs;
-	ULONG Ret;
-	UCHAR *pCmd;
-	UCHAR *pData;
-	signed char Loop_idx;
-	UCHAR **ppBrk;
+	register ULONG D0;
+	register ULONG Loop_ctr;
+	register ULONG Sub_ctr;
+	register UCHAR *pData;
 
-	Sub_idx = pSce->Sub_ctr;
-	pCmd = pSce->Data;
-	Loop_idx = pSce->Loop_ctr[Sub_idx] + 1;
-	pSce->Loop_ctr[Sub_idx] = Loop_idx;
-	Brk_ofs = ((SCE_BRK_REC *)pCmd)->Brk_ofs;
-	pSce->Lstack[Sub_idx][Loop_idx] = pCmd;
-	pData = pCmd + 4;
-	ppBrk = pSce->Lbreak[Sub_idx] + Loop_idx;
+	pData = pSce->Data;
+	Sub_ctr = pSce->Sub_ctr;
+	Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
+	D0 = ((SCE_BRK_REC *)pData)->Brk_ofs;
+	pSce->Lstack[Sub_ctr][Loop_ctr] = pData;
+	pData += 4;
 	pSce->Data = pData;
-	*ppBrk = pData + Brk_ofs;
-	pSce->Loop_if_class[Sub_idx][Loop_idx] = pSce->Ifel_ctr[Sub_idx];
-	Ret = While_main(pSce, pData, pCmd[1]);
-	if (Ret == 0) {
-		pSce->Data = *ppBrk;
-		pSce->Loop_ctr[Sub_idx] = pSce->Loop_ctr[Sub_idx] - 1;
+	pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
+	pSce->Loop_if_class[Sub_ctr][Loop_ctr] = pSce->Ifel_ctr[Sub_ctr];
+	if (While_main(pSce, pData, (signed char)pData[-3]) != 0) {
+		return 1;
 	}
-	return 1;
+	else {
+		pSce->Data = pSce->Lbreak[Sub_ctr][Loop_ctr];
+		pSce->Loop_ctr[Sub_ctr]--;
+		return 1;
+	}
 }
 
 /* DS 0x80053e0c (Ewhile) */
+/* STRICT */
 ULONG Ewhile(SCE_TASK *pSce)
 {
 	signed char Sub_idx;
 
 	Sub_idx = pSce->Sub_ctr;
-	pSce->Data = pSce->Lstack[Sub_idx][(signed char)pSce->Loop_ctr[Sub_idx]];
+	pSce->Data = pSce->Lstack[Sub_idx][pSce->Loop_ctr[Sub_idx]];
 	pSce->Loop_ctr[Sub_idx] = pSce->Loop_ctr[Sub_idx] - 1;
 	return 1;
 }
 
 /* DS 0x80053e50 (Do) */
-ULONG Do(SCE_TASK *pSce)
+ULONG Do(register SCE_TASK *pSce)
 {
-	signed char Sub_idx;
-	short Brk_ofs;
-	UCHAR *pBody;
-	signed char Loop_idx;
+	register ULONG D0;
+	register ULONG Sub_ctr;
+	register ULONG Loop_ctr;
+	register UCHAR *pData;
 
-	Sub_idx = pSce->Sub_ctr;
-	pBody = pSce->Data;
-	Loop_idx = pSce->Loop_ctr[Sub_idx] + 1;
-	pSce->Loop_ctr[Sub_idx] = Loop_idx;
-	Brk_ofs = ((SCE_BRK_REC *)pBody)->Brk_ofs;
-	pBody += 4;
-	pSce->Data = pBody;
-	pSce->Lstack[Sub_idx][Loop_idx] = pBody;
-	pSce->Lbreak[Sub_idx][Loop_idx] = pBody + Brk_ofs;
-	pSce->Loop_if_class[Sub_idx][Loop_idx] = pSce->Ifel_ctr[Sub_idx];
+	pData = pSce->Data;
+	Sub_ctr = pSce->Sub_ctr;
+	Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
+	D0 = ((SCE_BRK_REC *)pData)->Brk_ofs;
+	pData += 4;
+	pSce->Data = pData;
+	pSce->Lstack[Sub_ctr][Loop_ctr] = pData;
+	pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
+	pSce->Loop_if_class[Sub_ctr][Loop_ctr] = pSce->Ifel_ctr[Sub_ctr];
 	return 1;
 }
 
@@ -393,11 +396,11 @@ ULONG Edwhile(SCE_TASK *pSce)
 	/* Each branch returns 1 itself: DS loads v0 = 1 in both paths (li v0,0x1 before the j and before the
 	 * final sw), and places the decrement path first as the fall-through after bne v0,zero. */
 	if (Ret != 0) {
-		pSce->Data = pSce->Lstack[Sub_ctr][(signed char)pSce->Loop_ctr[Sub_ctr]];
+		pSce->Data = pSce->Lstack[Sub_ctr][pSce->Loop_ctr[Sub_ctr]];
 		return 1;
 	}
 	else {
-		pSce->Loop_ctr[Sub_ctr] = pSce->Loop_ctr[Sub_ctr] + -1;
+		pSce->Loop_ctr[Sub_ctr]--;
 		return 1;
 	}
 }
@@ -410,22 +413,25 @@ typedef struct {
 } SCE_COND_REC;
 
 /* DS 0x80053f50 (While_main) */
+/* STRICT */
 ULONG While_main(SCE_TASK *pSce, UCHAR *pData, UCHAR Ofs)
 {
 	short Logic_op;
 	UINT Ret;
 	UINT Cmd_ret;
-	short *pCond;
 	UCHAR *pEnd;
 
 	pEnd = pData + Ofs;
 	Ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[*pData]))(pSce);
-	pCond = (short *)pSce->Data;
-	while (pCond != (short *)pEnd) {
-		Logic_op = *pCond;
-		pSce->Data = (UCHAR *)(pCond + 1);
-		Cmd_ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[((SCE_COND_REC *)pCond)->Op]))(pSce);
-		pCond = (short *)pSce->Data;
+	/* DS walks the condition terms with the pData parameter register (a1) as the cursor */
+	pData = pSce->Data;
+	while (pData != pEnd) {
+		Logic_op = ((SCE_COND_REC *)pData)->Logic_op;
+		pData += 2;
+		pSce->Data = pData;
+		/* pData - 2 is the start of the term; its Op byte is the command opcode */
+		Cmd_ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[((SCE_COND_REC *)(pData - 2))->Op]))(pSce);
+		pData = pSce->Data;
 		if (Logic_op != 0) {
 			Ret |= Cmd_ret;
 		}
@@ -453,46 +459,53 @@ typedef struct {
 /* Switch: open a switch block. The case value is compared against the saved expression and control moves
  * to the matching Case label, or to the Default/Eswitch exit when none matches. */
 /* DS 0x80054020 (Switch) */
-ULONG Switch(SCE_TASK *pSce)
+/* STRICT: Loop_ctr indexes Lbreak/Loop_if_class as the plain ULONG value, the same fix as For2. */
+ULONG Switch(register SCE_TASK *pSce)
 {
-	LONG Sub_idx;
-	UCHAR Var_no;
-	USHORT Brk_ofs;
-	signed char Loop_idx;
-	UCHAR *pCase;
-	UCHAR *pNext;
+	register ULONG D0;
+	register ULONG D1;
+	register ULONG D2;
+	register ULONG Work_no;
+	register ULONG Sub_ctr;
+	register ULONG Loop_ctr;
+	register UCHAR *pData;
 
-	Sub_idx = (signed char)pSce->Sub_ctr;
-	pCase = pSce->Data;
-	Brk_ofs = ((SCE_SWITCH_REC *)pCase)->Brk_ofs;
-	Var_no = pCase[1];
-	pCase += 4;
-	Loop_idx = pSce->Loop_ctr[Sub_idx] + 1;
-	pSce->Loop_ctr[Sub_idx] = Loop_idx;
-	pSce->Lbreak[Sub_idx][Loop_idx] = pCase + Brk_ofs;
-	pSce->Loop_if_class[Sub_idx][Loop_idx] = pSce->Ifel_ctr[Sub_idx];
-	do {
-		if (*pCase == 21) {
-			pNext = pCase + 2;
-			pSce->Data = pNext;
-			return 1;
+	pData = pSce->Data;
+	Sub_ctr = pSce->Sub_ctr;
+	Work_no = pData[1];
+	D0 = ((SCE_SWITCH_REC *)pData)->Brk_ofs;
+	Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
+	pData += 4;
+	pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
+	pSce->Loop_if_class[Sub_ctr][Loop_ctr] = pSce->Ifel_ctr[Sub_ctr];
+
+	/* Work_no indexes F_atari as DS does: (&G.F_atari)[Work_no] reads the save halfwords that follow it. */
+	D2 = (&G.SaveData.F_atari)[Work_no];
+
+	while (1) {
+		if ((D1 = *pData) == 21) {
+			pData += 2;
+			break;
 		}
-		if (*pCase == 22) {
-			pNext = pCase + 2;
-			pSce->Loop_ctr[Sub_idx] = pSce->Loop_ctr[Sub_idx] + -1;
-			pSce->Data = pNext;
-			return 1;
+		if (D1 == 22) {
+			pSce->Loop_ctr[Sub_ctr]--;
+			pData += 2;
+			break;
 		}
-		pNext = pCase + 6;
-		if (G.SaveData.Sce_work[Var_no - 4] == ((SCE_CASE_REC *)pCase)->Val) {
-			pSce->Data = pNext;
-			return 1;
+		D0 = ((SCE_CASE_REC *)pData)->Ofs;
+		D1 = ((SCE_CASE_REC *)pData)->Val;
+		pData += 6;
+		if (D2 == D1) {
+			break;
 		}
-		pCase = pNext + ((SCE_CASE_REC *)pCase)->Ofs;
-	} while (1);
+		pData += D0;
+	}
+	pSce->Data = pData;
+	return 1;
 }
 
 /* DS 0x800540f8 (Case) */
+/* STRICT */
 ULONG Case(SCE_TASK *pSce)
 {
 	pSce->Data += 6;
@@ -500,6 +513,7 @@ ULONG Case(SCE_TASK *pSce)
 }
 
 /* DS 0x80054110 (Default) */
+/* STRICT */
 ULONG Default(SCE_TASK *pSce)
 {
 	pSce->Data += 2;
@@ -507,6 +521,7 @@ ULONG Default(SCE_TASK *pSce)
 }
 
 /* DS 0x80054128 (Eswitch) */
+/* STRICT */
 ULONG Eswitch(SCE_TASK *pSce)
 {
 	pSce->Loop_ctr[(signed char)pSce->Sub_ctr] = pSce->Loop_ctr[(signed char)pSce->Sub_ctr] - 1;
@@ -524,6 +539,7 @@ typedef struct {
 /* The task level index is a ULONG holding the sign-extended Sub_ctr byte (lb), as in the prototype's ULONG Sub_ctr local;
  * the jump offset is a LONG local loaded with lh, and the stack slot is Stack[level] + (Ifel_ctr + 1). */
 /* DS 0x8005415c (Goto) */
+/* STRICT */
 ULONG Goto(SCE_TASK *pSce)
 {
 	ULONG Sub_idx;
@@ -549,27 +565,27 @@ ULONG Goto(SCE_TASK *pSce)
 /* DS 0x800541a8 (Gosub) */
 ULONG Gosub(SCE_TASK *pSce)
 {
-	LONG Sub_idx;
-	int Next_idx;
-	UCHAR Sub_no;
-	USHORT Sub_ofs;
-	UCHAR *pSub_tbl;
+	register ULONG D0;
+	register ULONG Sub_ctr;
+	register UCHAR *pData;
 
-	Sub_idx = (signed char)pSce->Sub_ctr;
-	Next_idx = Sub_idx + 1;
-	Sub_no = pSce->Data[1];
-	pSce->Ret_addr[Sub_idx] = pSce->Data + 2;
-	pSce->Ifel_ctr[Next_idx] = -1;
-	pSce->Loop_ctr[Next_idx] = -1;
-	pSce->pS_SP = pSce->Stack[Next_idx];
-	pSub_tbl = Sce.pCScd;
-	Sub_ofs = *(USHORT *)(Sce.pCScd + (UINT)Sub_no * 2);
-	pSce->Sub_ctr = Next_idx;
-	pSce->Data = pSub_tbl + Sub_ofs;
+	pData = pSce->Data;
+	Sub_ctr = pSce->Sub_ctr;
+	D0 = pData[1];
+	pData += 2;
+	pSce->Ret_addr[Sub_ctr] = pData;
+	Sub_ctr++;
+	pSce->Ifel_ctr[Sub_ctr] = -1;
+	pSce->Loop_ctr[Sub_ctr] = -1;
+	pSce->pS_SP = pSce->Stack[Sub_ctr];
+	pData = Sce.pCScd;
+	pSce->Data = pData + ((USHORT *)pData)[D0];
+	pSce->Sub_ctr = Sub_ctr;
 	return 1;
 }
 
 /* DS 0x80054210 (Return) */
+/* STRICT */
 ULONG Return(SCE_TASK *pSce)
 {
 	signed char Sub_idx;
@@ -582,13 +598,14 @@ ULONG Return(SCE_TASK *pSce)
 }
 
 /* DS 0x80054268 (Break) */
+/* STRICT */
 ULONG Break(SCE_TASK *pSce)
 {
 	int Sub_idx;
 	int Loop_idx;
 
 	Sub_idx = (signed char)pSce->Sub_ctr;
-	Loop_idx = (signed char)pSce->Loop_ctr[Sub_idx];
+	Loop_idx = pSce->Loop_ctr[Sub_idx];
 	pSce->Data = pSce->Lbreak[Sub_idx][Loop_idx];
 	pSce->Ifel_ctr[Sub_idx] = pSce->Loop_if_class[Sub_idx][Loop_idx];
 	pSce->Loop_ctr[Sub_idx] = Loop_idx - 1;
@@ -596,6 +613,7 @@ ULONG Break(SCE_TASK *pSce)
 }
 
 /* DS 0x800542b4 (Work_copy) */
+/* STRICT */
 ULONG Work_copy(SCE_TASK *pSce)
 {
 	ULONG Dst_ofs;
@@ -619,6 +637,7 @@ ULONG Work_copy(SCE_TASK *pSce)
 }
 
 /* DS 0x80054310 (Rbj_reset) */
+/* STRICT */
 ULONG Rbj_reset(SCE_TASK *pSce)
 {
 	/* DS calls Replace_rdt as a function that returns a value (as an implicit int
@@ -657,6 +676,7 @@ typedef struct {
 } SCE_CK_REC;
 
 /* DS 0x80054354 (Ck) */
+/* STRICT */
 ULONG Ck(SCE_TASK *pSce)
 {
 	UCHAR *pData;
@@ -689,6 +709,7 @@ ULONG Ck(SCE_TASK *pSce)
 }
 
 /* DS 0x800543b4 (Set) */
+/* STRICT */
 ULONG Set(SCE_TASK *pSce)
 {
 	UCHAR  *pData;
@@ -732,6 +753,7 @@ typedef struct {
 } SCE_CMP_REC;
 
 /* DS 0x80054474 (Cmp) */
+/* STRICT */
 ULONG Cmp(SCE_TASK *pSce)
 {
 	LONG Cmp_val;
@@ -771,6 +793,7 @@ typedef struct {
 } SCE_SAVE_REC;
 
 /* DS 0x8005451c (Save) */
+/* STRICT */
 ULONG Save(SCE_TASK *pSce)
 {
 	UCHAR Var_no;
@@ -786,6 +809,7 @@ ULONG Save(SCE_TASK *pSce)
 }
 
 /* DS 0x8005454c (Copy) */
+/* STRICT */
 ULONG Copy(SCE_TASK *pSce)
 {
 	UCHAR Dst_no;
@@ -809,6 +833,7 @@ typedef struct {
 } SCE_CALC_REC;
 
 /* DS 0x8005458c (Calc) */
+/* STRICT */
 ULONG Calc(SCE_TASK *pSce)
 {
 	LONG Imm;
@@ -824,6 +849,7 @@ ULONG Calc(SCE_TASK *pSce)
 }
 
 /* DS 0x800545d8 (Calc2) */
+/* STRICT */
 ULONG Calc2(SCE_TASK *pSce)
 {
 	/* The Oct 97 mockup declares three LONG locals (D0, D1, D2) here. With LONG locals the Sce_work read is a
@@ -844,20 +870,20 @@ ULONG Calc2(SCE_TASK *pSce)
 }
 
 /* DS 0x80054634 (Calc_branch) */
+/* STRICT */
 void Calc_branch(ULONG Exp, short *Ans, long Num)
 {
-	USHORT Value;
+	LONG Value;
 
-	Value = (USHORT)Num;
 	switch (Exp) {
 	case CALC_ADD:
-		Value = *Ans + Value;
+		Value = (USHORT)*Ans + Num;
 		break;
 	case CALC_SUB:
-		Value = *Ans - Value;
+		Value = (USHORT)*Ans - Num;
 		break;
 	case CALC_MUL:
-		*Ans = *Ans * Value;
+		*Ans = *Ans * Num;
 		return;
 	case CALC_DIV:
 		{ int q; DIV_S(q, (int)*Ans, Num); *Ans = (short)q; }
@@ -866,25 +892,25 @@ void Calc_branch(ULONG Exp, short *Ans, long Num)
 		{ int r; MOD_S(r, (int)*Ans, Num); *Ans = (short)r; }
 		return;
 	case CALC_OR:
-		Value = *Ans | Value;
+		Value = (USHORT)*Ans | Num;
 		break;
 	case CALC_AND:
-		Value = *Ans & Value;
+		Value = (USHORT)*Ans & Num;
 		break;
 	case CALC_XOR:
-		Value = *Ans ^ Value;
+		Value = (USHORT)*Ans ^ Num;
 		break;
 	case CALC_NOT:
-		Value = ~*Ans;
+		Value = ~(USHORT)*Ans;
 		break;
 	case CALC_SL:
-		Value = *Ans << (Num & 0x1fU);
+		Value = (USHORT)*Ans << Num;
 		break;
 	case CALC_SR_16BIT:
-		Value = (USHORT)((int)(UINT)(USHORT)*Ans >> (Num & 0x1fU));
+		Value = (int)(USHORT)*Ans >> Num;
 		break;
 	case CALC_SR_32BIT:
-		Value = (USHORT)((int)*Ans >> (Num & 0x1fU));
+		Value = (int)*Ans >> Num;
 		break;
 	default:
 		return;
@@ -893,6 +919,7 @@ void Calc_branch(ULONG Exp, short *Ans, long Num)
 }
 
 /* DS 0x80054760 (Sce_rnd) */
+/* STRICT */
 ULONG Sce_rnd(SCE_TASK *pSce)
 {
 	pSce->Data++;
@@ -901,6 +928,7 @@ ULONG Sce_rnd(SCE_TASK *pSce)
 }
 
 /* DS 0x8005478c (Cut_chg) */
+/* STRICT */
 ULONG Cut_chg(SCE_TASK *pSce)
 {
 	ULONG D0;
@@ -908,8 +936,8 @@ ULONG Cut_chg(SCE_TASK *pSce)
 
 	/* DS keeps the address of G.Status_flg in a saved register (s1) across the
 	   Cut_chg_main call and reads and writes the flag word through it at offset 0;
-	   the empty asm keeps cc1psx from folding the address back into lui/lw pairs. */
-	__asm__ ("" : "=r"(pStatus_flg) : "0"(&G.Status_flg));
+	   the local pointer is assigned once and used before and after that call. */
+	pStatus_flg = &G.Status_flg;
 	*pStatus_flg |= STAT_CAM_LOCK;
 	D0 = pSce->Data[1];
 	Cut_chg_main(D0 & 0x7f);
@@ -922,6 +950,7 @@ ULONG Cut_chg(SCE_TASK *pSce)
 }
 
 /* DS 0x8005481c (Cut_old) */
+/* STRICT */
 ULONG Cut_old(SCE_TASK *pSce)
 {
 	Cut_chg_main((UINT)Sce.Cut_old);
@@ -931,6 +960,7 @@ ULONG Cut_old(SCE_TASK *pSce)
 }
 
 /* DS 0x80054884 (Cut_chg_main) */
+/* STRICT */
 void Cut_chg_main(ULONG Cut_no)
 {
 	/* The previous cut is copied straight from the SHORT field: DS loads the whole halfword (lhu) before the new
@@ -942,6 +972,7 @@ void Cut_chg_main(ULONG Cut_no)
 }
 
 /* DS 0x800548c8 (Cut_auto) */
+/* STRICT */
 ULONG Cut_auto(SCE_TASK *pSce)
 {
 	if (pSce->Data[1] == 1) {
@@ -955,55 +986,59 @@ ULONG Cut_auto(SCE_TASK *pSce)
 }
 
 /* DS 0x80054930 (Cut_replace) */
+/* STRICT */
 ULONG Cut_replace(SCE_TASK *pSce)
 {
-	UINT Cut_a;
-	UINT Cut_b;
-	UCHAR *pCut;
-	UINT cur;
+	register ULONG D0;
+	register ULONG D1;
+	register VCUT *pCcut;
+	UCHAR Fcut;
+	ULONG cur;
 
-	Cut_a = pSce->Data[1];
-	Cut_b = pSce->Data[2];
-	pCut = &(G.pRoom)->pVcut->Fcut;
-	cur = *pCut;
-	while (cur != 0xff) {
-		if (cur == Cut_a) {
-			*pCut = Cut_b;
+	D0 = pSce->Data[1];
+	D1 = pSce->Data[2];
+	pCcut = G.pRoom->pVcut;
+	Fcut = pCcut->Fcut;
+	while (Fcut != 0xff) {
+		cur = Fcut;
+		if (cur == D0) {
+			pCcut->Fcut = D1;
 		}
-		else if (cur == Cut_b) {
-			*pCut = Cut_a;
+		else if (cur == D1) {
+			pCcut->Fcut = D0;
 		}
-		if (pCut[1] == Cut_a) {
-			pCut[1] = Cut_b;
+		if (pCcut->Tcut == D0) {
+			pCcut->Tcut = D1;
 		}
-		else if (pCut[1] == Cut_b) {
-			pCut[1] = Cut_a;
+		else if (pCcut->Tcut == D1) {
+			pCcut->Tcut = D0;
 		}
-		pCut += 0x14;
-		cur = *pCut;
+		pCcut++;
+		Fcut = pCcut->Fcut;
 	}
-	if ((G.Cccut_next)->Fcut == Cut_a) {
-		Cut_change(Cut_b);
+	if ((G.Cccut_next)->Fcut == D0) {
+		Cut_change(D1);
 	}
 	pSce->Data += 3;
 	return 1;
 }
 
 /* DS 0x80054a14 (Cut_be_set) */
-ULONG Cut_be_set(SCE_TASK *pSce)
+/* STRICT */
+ULONG Cut_be_set(register SCE_TASK *pSce)
 {
-	UCHAR *pCmd;
-	VCUT *pVc;
+	register ULONG D0, Be_val;
+	register VCUT *pCcut = G.pRoom->pVcut;
 
-	pCmd = pSce->Data;
-	pVc = (G.pRoom)->pVcut;
-	if (pVc->Fcut != pCmd[1]) {
-		do {
-			pVc++;
-		} while (pVc->Fcut != pCmd[1]);
-		pCmd = pSce->Data;
-	}
-	pVc[pCmd[2]].Be_flg = pCmd[3];
+	D0 = pSce->Data[1];
+	while (pCcut->Fcut != D0)
+		pCcut++;
+
+	D0 = pSce->Data[2];
+	Be_val = pSce->Data[3];
+	pCcut += D0;
+	pCcut->Be_flg = Be_val;
+
 	pSce->Data += 4;
 	return 1;
 }
@@ -1015,6 +1050,7 @@ typedef struct {
 } SCE_MESSAGE_REC;
 
 /* DS 0x80054a8c (Message_on) */
+/* STRICT */
 ULONG Message_on(SCE_TASK *pSce)
 {
 	UCHAR Mess_no;
@@ -1033,6 +1069,7 @@ ULONG Message_on(SCE_TASK *pSce)
 }
 
 /* DS 0x80054af4 (Aot_set) */
+/* STRICT */
 ULONG Aot_set(SCE_TASK *pSce)
 {
 	SCE_AOT **ppAot;
@@ -1047,6 +1084,7 @@ ULONG Aot_set(SCE_TASK *pSce)
 }
 
 /* DS 0x80054b60 (Aot_set_4p) */
+/* STRICT */
 ULONG Aot_set_4p(SCE_TASK *pSce)
 {
 	SCE_AOT **ppAot;
@@ -1062,6 +1100,7 @@ ULONG Aot_set_4p(SCE_TASK *pSce)
 }
 
 /* DS 0x80054be4 (Door_aot_set) */
+/* STRICT */
 ULONG Door_aot_set(SCE_TASK *pSce)
 {
 	SCE_AOT **ppAot;
@@ -1078,6 +1117,7 @@ ULONG Door_aot_set(SCE_TASK *pSce)
 }
 
 /* DS 0x80054c50 (Door_aot_set_4p) */
+/* STRICT */
 ULONG Door_aot_set_4p(SCE_TASK *pSce)
 {
 	SCE_AOT **ppAot;
@@ -1101,6 +1141,7 @@ typedef struct {
 } SCE_ITEM_AOT_REC;
 
 /* DS 0x80054cd4 (Item_aot_set) */
+/* STRICT */
 ULONG Item_aot_set(SCE_TASK *pSce)
 {
 	/* retail reserves 8 more bytes of locals (Item_aot_set frame 48); never read */
@@ -1151,71 +1192,61 @@ ULONG Item_aot_set(SCE_TASK *pSce)
 }
 
 /* DS 0x80054e14 (Item_aot_set2) */
+/* STRICT */
 ULONG Item_aot_set2(SCE_TASK *pSce)
 {
-	/* retail reserves 8 more bytes of locals (Item_aot_set2 frame 64); never read */
-	volatile int Rsv[2];
-	UCHAR Work_a;
-	UCHAR Chance;
-	USHORT Flg_bit;
-	ULONG Ret;
-	int Rnd_val;
-	ULONG *p;
-	UCHAR *pData;
-	ULONG *pFlg_nrm;
-	UINT Ob_no;
-	tagGLOBAL *pG;
-	ULONG *pFlg_alt;
+	register ULONG		D0;
+	register ULONG		Flg_no;
+	register ULONG		Om_no;
+	register ULONG		*A0;
+	register ULONG		*A1;
+	register ULONG		Rate;
+	register UCHAR		*pData;
+	register tagGLOBAL	*pG;
+	SVECTOR			Svec;	/* unused; retail 0x40 frame has the 8 bytes */
+	extern int Stage_room_to_mapno(int Stage_no, int Room_no);
+	extern void Flg_on(ULONG *p, ULONG x);
 
-	pG = &G;
+	pG    = &G;
 	pData = pSce->Data;
-	Flg_bit = ((SCE_ITEM_AOT_REC *)pData)->Flg_bit;
-	Ob_no = (UINT)pData[0x14];
+
+	Flg_no = *(USHORT *)( pData + 0x12 );
+	Om_no  = pData[0x14];
 	pSce->Data = pData + 0x18;
-	Work_a = pData[1];
-	if (pG->Sce_aot[Work_a] == (SCE_AOT *)0x0) {
-		pG->nSce_aot++;
+
+	D0 = pData[1];
+	if( pG->Sce_aot[ D0 ] == 0 ) pG->nSce_aot++;
+	pG->Sce_aot[ D0 ] = (SCE_AOT *)( pData + 2 );
+
+	if( G.SaveData.Stage_no >= 4 ){
+		A0 = Flg_addr[FLAG_ITEM_2];
+		A1 = Flg_addr[FLAG_EX_1];
+	}else{
+		A0 = Flg_addr[FLAG_ITEM];
+		A1 = Flg_addr[FLAG_EX_0];
 	}
-	pG->Sce_aot[Work_a] = (SCE_AOT *)(pData + 2);
-	if (3 < pG->SaveData.Stage_no) {
-		pFlg_nrm = Flg_addr[FLAG_ITEM_2];
-		pFlg_alt = Flg_addr[FLAG_EX_1];
+
+	if( !Flg_ck( pG->SaveData.Map_flg, Stage_room_to_mapno( pG->SaveData.Stage_no, pG->SaveData.Room_no ) ) ){
+		Rate = pData[0x16];
+		if( (ULONG)( (int)Rnd_s32() * 100 / 256 ) < Rate )
+			Flg_on( A1, Flg_no );
+		else
+			Flg_on( A0, Flg_no );
 	}
-	else {
-		pFlg_nrm = Flg_addr[FLAG_ITEM];
-		pFlg_alt = Flg_addr[FLAG_EX_0];
-	}
-	Ret = Stage_room_to_mapno((int)pG->SaveData.Stage_no, (int)pG->SaveData.Room_no);
-	Ret = Flg_ck(pG->SaveData.Map_flg, Ret);
-	if (Ret == 0) {
-		Chance = pData[0x16];
-		Rnd_val = Rnd_s32() * 100;
-		if (Rnd_val < 0) {
-			Rnd_val += 0xff;
+
+	if( Flg_ck( A0, Flg_no ) ){
+		pG->Sce_aot[ D0 ]->Id = 0;
+		if( Om_no < 32 ){
+			pG->Ob_model[ Om_no ].Be_flg = 0x80000000;
+			pG->Ob_model[ Om_no ].Free0 = 0;
 		}
-		p = pFlg_nrm;
-		if ((UINT)(Rnd_val >> 8) < (UINT)Chance) {
-			p = pFlg_alt;
-		}
-		Flg_on((ULONG *)p, (UINT)Flg_bit);
+	}else if( Om_no < 32 ){
+		D0 = pData[0x15];
+		pG->Ob_model[ Om_no ].Free0 = D0;
+		if( D0 & 2 )
+			pG->Ob_model[ Om_no ].Be_flg = 0x80000000;
 	}
-	Ret = Flg_ck((ULONG *)pFlg_nrm, (UINT)Flg_bit);
-	if (Ret != 0) {
-		pG->Sce_aot[Work_a]->Id = SCE_NOTHING;
-		if (Ob_no < 0x20) {
-			pG->Ob_model[Ob_no].Be_flg = 0x80000000;
-			pG->Ob_model[Ob_no].Free0 = 0;
-		}
-	}
-	else {
-		if (Ob_no < 0x20) {
-			Work_a = pData[0x15];
-			pG->Ob_model[Ob_no].Free0 = Work_a;
-			if ((Work_a & ITEM_ACTION_BE_FLG) != 0) {
-				pG->Ob_model[Ob_no].Be_flg = 0x80000000;
-			}
-		}
-	}
+
 	return 1;
 }
 
@@ -1226,6 +1257,7 @@ typedef struct {
 } SCE_ITEM_AOT4_REC;
 
 /* DS 0x80055008 (Item_aot_set_4p) */
+/* STRICT */
 ULONG Item_aot_set_4p(SCE_TASK *pSce)
 {
 	/* retail reserves 8 more bytes of locals (Item_aot_set_4p frame 48); never read */
@@ -1276,48 +1308,49 @@ ULONG Item_aot_set_4p(SCE_TASK *pSce)
 	return 1;
 }
 
-/* Aot_reset record: USHORT Id_type at +4 and USHORT nFloor at +6 (stored halfword-wise into pSce_aot->nFloor,
- * i.e. nFloor and Super), SHORT X_s at +8 (retail Aot_reset 0x80055154: lh v0,0x6(a2); lh a3,0x4(a2); lh v1,0x8(a2)). */
+/* Aot_reset record: three signed halfwords at +4, +6 and +8 that are copied to +0, +2 and +4 of the data part of the
+ * aot entry (retail Aot_reset 0x80055154: lh at +6, +4 and +8; sh at 2, 0 and 4). */
 typedef struct {
 	UCHAR Dummy[4];
-	USHORT Id_type;
-	USHORT nFloor;
-	SHORT X_s;
+	short Id_type;
+	short nFloor;
+	short X_s;
 } SCE_AOT_RESET_REC;
 
 /* DS 0x80055154 (Aot_reset) */
+/* STRICT */
 ULONG Aot_reset(SCE_TASK *pSce)
 {
-	UCHAR Old_type;
-	USHORT Id_type;
-	short X_s;
-	SCE_AOT *pSce_aot;
-	UCHAR *pData;
+	register ULONG D0;
+	register ULONG D1;
+	register ULONG D2;
+	register short *A0;
+	register SCE_AOT *pAot;
+	register UCHAR *pData;
 
 	pData = pSce->Data;
-	pSce_aot = G.Sce_aot[(signed char)pData[1]];
-	Old_type = pSce_aot->Type;
-	pSce_aot->Id = pData[2];
-	pSce_aot->Type = pData[3] | (Old_type & SCE_POINT4);
-	if ((Old_type & SCE_POINT4) == 0) {
-		/* data part at retail +0xc (SCE_AOT is 0xe bytes, so +1 would be wrong) */
-		pSce_aot = (SCE_AOT *)&pSce_aot->Data;
+	pAot = G.Sce_aot[(signed char)pData[1]];
+	D0 = pAot->Type;
+	pAot->Id = pData[2];
+	pAot->Type = pData[3] | (D0 & SCE_POINT4);
+	if (D0 & SCE_POINT4) {
+		A0 = (short *)&((SCE_AOT *)&pAot->Data)->W;
 	}
 	else {
-		/* retail +0x14: W field of the data part */
-		pSce_aot = (SCE_AOT *)&((SCE_AOT *)&pSce_aot->Data)->W;
+		A0 = (short *)&pAot->Data;
 	}
-	Id_type = ((SCE_AOT_RESET_REC *)pData)->Id_type;
-	X_s = ((SCE_AOT_RESET_REC *)pData)->X_s;
-	*(USHORT *)&pSce_aot->nFloor = ((SCE_AOT_RESET_REC *)pData)->nFloor;
-	pSce_aot->Id = (char)Id_type;
-	pSce_aot->Type = (char)(Id_type >> 8);
-	pSce_aot->X = X_s;
+	D0 = ((SCE_AOT_RESET_REC *)pData)->Id_type;
+	D1 = ((SCE_AOT_RESET_REC *)pData)->nFloor;
+	D2 = ((SCE_AOT_RESET_REC *)pData)->X_s;
+	A0[1] = D1;
+	A0[0] = D0;
+	A0[2] = D2;
 	pSce->Data = pData + 10;
 	return 1;
 }
 
 /* DS 0x800551c8 (Aot_on) */
+/* STRICT */
 ULONG Aot_on(SCE_TASK *pSce)
 {
 	SCE_AOT *pArg;
@@ -1359,116 +1392,118 @@ typedef struct {
 } SCE_OBJ_SET_REC;
 
 /* DS 0x80055260 (Obj_model_set) */
+/* STRICT */
 ULONG Obj_model_set(SCE_TASK *pSce)
 {
-	UCHAR Work_c;
-	UCHAR Sup_flg;
-	UCHAR Cc_n;
-	LONG Work_a;
-	LONG Work_b;
-	LONG Pos_y_s;
-	LONG Box_h;
-	LONG Box_d;
-	ULONG Work_d;
-	ULONG Old_be_flg;
-	short (*pMtx)[3];
-	UINT Sup_mode;
-	ROOM_WORK *pTmd_adr;
-	UINT Work_e;
-	UINT Om_no;
 	OBJ_MODEL_WORK *pOm;
+	tagGLOBAL *pG = &G;
+	UINT Om_no, Sup_mode;
+	UCHAR Sup_flg;
+	ULONG *pTmd;
 	UCHAR *pData;
+	LONG Work_a, Work_b, Work_d, Pos_z;
 	CC_PARTS_WORK *pCc;
-	tagGLOBAL *pG;
 
-	pG = &G;
 	pData = pSce->Data;
-	Work_c = pData[6];
-	Om_no = (UINT)pData[1];
+
+	Om_no = pData[1];
+	pOm = &pG->Ob_model[ Om_no ];
+
+	Work_a = pData[2];
+	Work_b = pData[6];
 	Work_d = ((SCE_OBJ_SET_REC *)pData)->Work_d;
-	pOm = pG->Ob_model + Om_no;
-	Old_be_flg = pOm->Be_flg;
-	pOm->Id = pData[2];
-	pOm->nFloor = Work_c;
+	pOm->Id = Work_a;
+	pOm->nFloor = Work_b;
 	pOm->Type = Work_d;
+
 	Sup_flg = pData[7];
-	if (Old_be_flg != 0) {
+	if( pOm->Be_flg ){
 		pOm->Be_flg = 0;
+	}else{
+		pOm->Be_flg = (short)( ((SCE_OBJ_SET_REC *)pData)->Be_flg | OM_ENABLED );
 	}
-	else {
-		pOm->Be_flg = (int)(short)(((SCE_OBJ_SET_REC *)pData)->Be_flg | OM_ENABLED);
-	}
+
 	/* retail reads pObj_work_end through its own address (lui+addiu), the other fields through the G base register */
-	if (G.pObj_work_end < pOm + 1) {
+	if( G.pObj_work_end < pOm + 1 )
 		G.pObj_work_end = pOm + 1;
-	}
+
 	Work_a = ((SCE_OBJ_SET_REC *)pData)->Work_a;
 	Work_b = ((SCE_OBJ_SET_REC *)pData)->Work_b;
-	Pos_y_s = ((SCE_OBJ_SET_REC *)pData)->Pos_y_s;
-	pOm->Pos_z = (int)((SCE_OBJ_SET_REC *)pData)->Pos_z;
-	pOm->Attribute = (int)Work_a;
-	pOm->Pos_x = (int)Work_b;
-	pOm->Pos_y = (int)Pos_y_s;
-	if (((int)Work_a & OM_DISABLED_2) != 0) {
-		pOm->Be_flg &= ~OM_ENABLED;
-	}
-	Work_a = ((SCE_OBJ_SET_REC *)pData)->Cdir_y;
-	Work_b = ((SCE_OBJ_SET_REC *)pData)->Cdir_z;
-	pOm->Cdir_x = ((SCE_OBJ_SET_REC *)pData)->Cdir_x;
-	pOm->Cdir_y = Work_a;
-	pOm->Cdir_z = Work_b;
-	Work_a = ((SCE_OBJ_SET_REC *)pData)->Ofs_y;
-	Work_b = ((SCE_OBJ_SET_REC *)pData)->Ofs_z;
-	pOm->Atd[0].Ofs_x = ((SCE_OBJ_SET_REC *)pData)->Ofs_x;
-	pOm->Atd[0].Ofs_y = Work_a;
-	pOm->Atd[0].Ofs_z = Work_b;
-	Work_d = ((SCE_OBJ_SET_REC *)pData)->At_w;
-	Box_h = ((SCE_OBJ_SET_REC *)pData)->Box_h;
-	Box_d = ((SCE_OBJ_SET_REC *)pData)->Box_d;
-	Sup_mode = Sup_flg & 0xc0;
+	Work_d = ((SCE_OBJ_SET_REC *)pData)->Pos_y_s;
+	Pos_z = ((SCE_OBJ_SET_REC *)pData)->Pos_z;
+	pOm->Attribute = Work_a;
+	pOm->Pos_x = Work_b;
+	pOm->Pos_y = Work_d;
+	pOm->Pos_z = Pos_z;
+
+	if( Work_a & OM_DISABLED_2 ) pOm->Be_flg &= ~OM_ENABLED;
+
+	Work_a = ((SCE_OBJ_SET_REC *)pData)->Cdir_x;
+	Work_b = ((SCE_OBJ_SET_REC *)pData)->Cdir_y;
+	Work_d = ((SCE_OBJ_SET_REC *)pData)->Cdir_z;
+
+	pOm->Cdir_x = Work_a;
+	pOm->Cdir_y = Work_b;
+	pOm->Cdir_z = Work_d;
+	Work_a = ((SCE_OBJ_SET_REC *)pData)->Ofs_x;
+	Work_b = ((SCE_OBJ_SET_REC *)pData)->Ofs_y;
+	Work_d = ((SCE_OBJ_SET_REC *)pData)->Ofs_z;
+	pOm->Atd[0].Ofs_x = Work_a;
+	pOm->Atd[0].Ofs_y = Work_b;
+	pOm->Atd[0].Ofs_z = Work_d;
+	Work_a = ((SCE_OBJ_SET_REC *)pData)->At_w;
+	Work_b = ((SCE_OBJ_SET_REC *)pData)->Box_h;
+	Work_d = ((SCE_OBJ_SET_REC *)pData)->Box_d;
+	pOm->Atd[0].At_w = Work_a;
+	pOm->Atd[0].At_h = Work_b;
+	pOm->Atd[0].At_d = Work_d;
 	pOm->Parts.Be_flg = 1;
-	pOm->Atd[0].At_w = Work_d;
-	pOm->Atd[0].At_h = Box_h;
-	pOm->Atd[0].At_d = Box_d;
+
+	Sup_mode = Sup_flg & 0xC0;
 	/* retail: a switch on the two high bits of the super flag (decision tree 0x40, then 0, 0x80, 0xc0) */
-	switch (Sup_mode) {
-	case 0:
+	switch( Sup_mode ){
+	case SUPER_WORK_TYPE_IDMATRIX:
 		pOm->pSuper = (ULONG *)&GsIDMATRIX;
 		break;
 	case SUPER_WORK_TYPE_PLAYER:
 		pOm->pSuper = (ULONG *)pG->Player.M;
 		break;
-	case 0x80:
-		pOm->pSuper = (ULONG *)pG->pEnemy[Sup_flg & 0x3f]->M;
+	case SUPER_WORK_TYPE_ENEMY:
+		pOm->pSuper = (ULONG *)pG->pEnemy[ Sup_flg & 0x3F ]->M;
 		break;
-	case 0xc0:
-		pOm->pSuper = (ULONG *)&pG->Ob_model[Sup_flg & 0x3f].Workm;
+	case SUPER_WORK_TYPE_OBJECT:
+		pOm->pSuper = (ULONG *)&pG->Ob_model[ Sup_flg & 0x3F ].Workm;
 		break;
 	}
-	pTmd_adr = (ROOM_WORK *)(pG->pRoom)->pOmodel[Om_no].Tmd_adr;
-	if (pTmd_adr != pG->pRoom) {
-		Om_init(Om_no, (ULONG *)pTmd_adr);
-	}
-	else {
+
+	pTmd = pG->pRoom->pOmodel[ Om_no ].Tmd_adr;
+	if( pTmd != (ULONG *)pG->pRoom ){
+		Om_init( Om_no, pTmd );
+	}else{
 		pOm->Be_flg = 0;
 	}
-	pMtx = pOm->M;
-	RotMatrix((SVECTOR *)&pOm->Cdir_x, (MATRIX *)pMtx);
-	CompM((MATRIX *)pOm->pSuper, (MATRIX *)pMtx, &pOm->Workm);
-	Work_c = pData[4];
-	Cc_n = pData[5];
-	if ((pData[3] & 0xc0) != 0) {
-		Work_e = (UINT)Cc_work.Ccol_no;
-		pCc = &Cc_work.Cc_parts[Work_e];
-		pCc->Cc_ctr = pData[3];
-		pCc->Cc_wait = Work_c;
-		pCc->Cc_num = Cc_n;
+
+	RotMatrix( (SVECTOR *)&pOm->Cdir_x, (MATRIX *)pOm->M );
+	CompM( (MATRIX *)pOm->pSuper, (MATRIX *)pOm->M, &pOm->Workm );
+
+	Work_a = pData[3];
+	Work_b = pData[4];
+	Work_d = pData[5];
+
+	if( Work_a & 0xC0 ){
+		pCc = &Cc_work.Cc_parts[ Cc_work.Ccol_no ];
+		pCc->Cc_ctr = Work_a;
+		pCc->Cc_wait = Work_b;
+		pCc->Cc_num = Work_d;
 		pCc->Cc_cnt = 0;
 		pCc->pOm = pOm;
 		Cc_work.Ccol_no++;
 	}
-	Oma_set_ofs(pOm);
+
+	Oma_set_ofs( pOm );
+
 	pSce->Data = pData + 0x26;
+
 	return 1;
 }
 
@@ -1485,62 +1520,65 @@ typedef struct {
 } SCE_SUPER_SET_REC;
 
 /* DS 0x8005550c (Super_set) */
+/* STRICT */
 ULONG Super_set(SCE_TASK *pSce)
 {
+	tagGLOBAL *pG = &G;
 	UCHAR Sup_no;
-	short Work_a;
-	short Work_b;
 	MATRIX *pMat;
 	UINT Sup_val;
 	UINT Sup_mode;
 	ENEMY_WORK *pEm;
 	UCHAR *pData;
+	LONG Work_a;
+	LONG Work_b;
+	LONG Work_c;
 
 	pData = pSce->Data;
 	pEm = pSce->pWork;
 	Sup_val = (UINT)pData[2];
 	Sup_no = pData[3];
 	Sup_mode = Sup_val & 0xc0;
-	if (Sup_mode == SUPER_WORK_TYPE_PLAYER) {
-		if ((Sup_no & 0x80) == 0) {
-			pMat = (MATRIX *)G.Player.M;
+	switch (Sup_mode) {
+	case 0x00:
+		pEm->pSuper = (ULONG *)&GsIDMATRIX;
+		goto work_params;
+	case 0x40:
+		if ((Sup_no & 0x80) != 0) {
+			pMat = &pG->Player.pSin_parts_ptr[Sup_no & 0x7f].Workm;
 		}
 		else {
-			pMat = &G.Player.pSin_parts_ptr[Sup_no & 0x7f].Workm;
+			pMat = (MATRIX *)pG->Player.M;
 		}
-	}
-	else {
-		if (Sup_mode < 0x41) {
-			if ((pData[2] & 0xc0) == 0) {
-				pEm->pSuper = (ULONG *)&GsIDMATRIX;
-			}
+		break;
+	case 0x80:
+		/* Sup_val - 0x80 is the enemy number (Sup_val & 0x3f) */
+		if ((Sup_no & 0x80) != 0) {
+			pEm->pSuper = (ULONG *)&pG->pEnemy[Sup_val - 0x80]->pSin_parts_ptr[Sup_no & 0x7f].Workm;
 			goto work_params;
 		}
-		/* Sup_mode is 0x80 in this branch, so Sup_val - 0x80 is the enemy number (Sup_val & 0x3f) */
-		if (Sup_mode == 0x80) {
-			if ((Sup_no & 0x80) != 0) {
-				pEm->pSuper = (ULONG *)&G.pEnemy[Sup_val - 0x80]->pSin_parts_ptr[Sup_no & 0x7f].Workm;
-				goto work_params;
-			}
-			pMat = (MATRIX *)&G.pEnemy[Sup_val - 0x80]->M;
-		}
-		else {
-			if (Sup_mode != 0xc0) goto work_params;
-			pMat = &G.Ob_model[Sup_val - 0xc0].Workm;
-		}
+		pMat = (MATRIX *)&pG->pEnemy[Sup_val - 0x80]->M;
+		break;
+	case 0xc0:
+		pMat = &pG->Ob_model[Sup_val - 0xc0].Workm;
+		break;
+	default:
+		goto work_params;
 	}
 	pEm->pSuper = (ULONG *)pMat;
 work_params:
-	Work_a = ((SCE_SUPER_SET_REC *)pData)->Pos_y;
-	Work_b = ((SCE_SUPER_SET_REC *)pData)->Pos_z;
-	pEm->Pos_x = (int)((SCE_SUPER_SET_REC *)pData)->Pos_x;
-	pEm->Pos_y = (int)Work_a;
-	pEm->Pos_z = (int)Work_b;
-	Work_a = ((SCE_SUPER_SET_REC *)pData)->Cdir_y;
-	Work_b = ((SCE_SUPER_SET_REC *)pData)->Cdir_z;
-	pEm->Cdir_x = ((SCE_SUPER_SET_REC *)pData)->Cdir_x;
-	pEm->Cdir_y = Work_a;
-	pEm->Cdir_z = Work_b;
+	Work_a = ((SCE_SUPER_SET_REC *)pData)->Pos_x;
+	Work_b = ((SCE_SUPER_SET_REC *)pData)->Pos_y;
+	Work_c = ((SCE_SUPER_SET_REC *)pData)->Pos_z;
+	pEm->Pos_x = Work_a;
+	pEm->Pos_y = Work_b;
+	pEm->Pos_z = Work_c;
+	Work_a = ((SCE_SUPER_SET_REC *)pData)->Cdir_x;
+	Work_b = ((SCE_SUPER_SET_REC *)pData)->Cdir_y;
+	Work_c = ((SCE_SUPER_SET_REC *)pData)->Cdir_z;
+	pEm->Cdir_x = Work_a;
+	pEm->Cdir_y = Work_b;
+	pEm->Cdir_z = Work_c;
 	pSce->Data = pData + 0x10;
 	return 1;
 }
@@ -1556,14 +1594,17 @@ typedef struct {
 } SCE_SUPER_ON_REC;
 
 /* DS 0x80055680 (Super_on) */
+/* STRICT */
 ULONG Super_on(SCE_TASK *pSce)
 {
 	UCHAR Sup_no;
-	UINT Sup_mode;
 	UINT Sup_val;
 	MATRIX *pMat;
 	ENEMY_WORK *pEm;
 	UCHAR *pData;
+	LONG Work_a;
+	LONG Work_b;
+	LONG Work_c;
 	MATRIX Loc_mtx;
 	MATRIX World_mtx;
 	SVECTOR Rot_v;
@@ -1572,35 +1613,41 @@ ULONG Super_on(SCE_TASK *pSce)
 	pData = pSce->Data;
 	Sup_val = (UINT)pData[2];
 	Sup_no = pData[3];
-	Sup_mode = Sup_val & 0xc0;
-	if (Sup_mode == SUPER_WORK_TYPE_PLAYER) {
-		if ((Sup_no & 0x80) == 0) {
+	switch (Sup_val & 0xc0) {
+	case SUPER_WORK_TYPE_IDMATRIX:
+		pMat = &GsIDMATRIX;
+		break;
+	case SUPER_WORK_TYPE_PLAYER:
+		if ((Sup_no & 0x80) != 0) {
+			pMat = (MATRIX *)&G.Player.pSin_parts_ptr[Sup_no & 0x7f].Workm;
+		} else {
 			pMat = (MATRIX *)G.Player.M;
 		}
-		else {
-			pMat = (MATRIX *)&G.Player.pSin_parts_ptr[Sup_no & 0x7f].Workm;
+		break;
+	case SUPER_WORK_TYPE_ENEMY:
+		if ((Sup_no & 0x80) != 0) {
+			pEm = G.pEnemy[Sup_val - 0x80];
+			pMat = (MATRIX *)&pEm->pSin_parts_ptr[Sup_no & 0x7f].Workm;
+		} else {
+			pMat = (MATRIX *)&G.pEnemy[Sup_val - 0x80]->M;
 		}
-	}
-	else if (Sup_mode == SUPER_WORK_TYPE_IDMATRIX) {
-		pMat = &GsIDMATRIX;
-	}
-	else if (Sup_mode == 0x80) {
-		if ((Sup_no & 0x80) == 0) {
-			pMat = (MATRIX *)&G.pEnemy[Sup_val & 0x3f]->M;
-		}
-		else {
-			pMat = (MATRIX *)&G.pEnemy[Sup_val & 0x3f]->pSin_parts_ptr[Sup_no & 0x7f].Workm;
-		}
-	}
-	else if (Sup_mode == 0xc0) {
+		break;
+	case 0xc0:
 		pMat = &G.Ob_model[Sup_val - 0xc0].Workm;
+		break;
 	}
-	Loc_mtx.t[0] = ((SCE_SUPER_ON_REC *)pData)->t[0];
-	Loc_mtx.t[1] = ((SCE_SUPER_ON_REC *)pData)->t[1];
-	Loc_mtx.t[2] = ((SCE_SUPER_ON_REC *)pData)->t[2];
-	Rot_v.vx = ((SCE_SUPER_ON_REC *)pData)->vx;
-	Rot_v.vy = ((SCE_SUPER_ON_REC *)pData)->vy;
-	Rot_v.vz = ((SCE_SUPER_ON_REC *)pData)->vz;
+	Work_a = ((SCE_SUPER_ON_REC *)pData)->t[0];
+	Work_b = ((SCE_SUPER_ON_REC *)pData)->t[1];
+	Work_c = ((SCE_SUPER_ON_REC *)pData)->t[2];
+	Loc_mtx.t[0] = Work_a;
+	Loc_mtx.t[1] = Work_b;
+	Loc_mtx.t[2] = Work_c;
+	Work_a = ((SCE_SUPER_ON_REC *)pData)->vx;
+	Work_b = ((SCE_SUPER_ON_REC *)pData)->vy;
+	Work_c = ((SCE_SUPER_ON_REC *)pData)->vz;
+	Rot_v.vx = Work_a;
+	Rot_v.vy = Work_b;
+	Rot_v.vz = Work_c;
 	RotMatrix(&Rot_v, (MATRIX *)&Loc_mtx);
 	CompM(pMat, &Loc_mtx, &World_mtx);
 	pEm = pSce->pWork;
@@ -1629,6 +1676,7 @@ typedef struct {
 } SCE_SUPER_RESET_REC;
 
 /* DS 0x800558b0 (Super_reset) */
+/* STRICT */
 ULONG Super_reset(SCE_TASK *pSce)
 {
 	LONG Cdir_x;		/* Cdir_x read from the record (kept signed; a direct copy loads it unsigned) */
@@ -1660,6 +1708,7 @@ ULONG Super_reset(SCE_TASK *pSce)
 }
 
 /* DS 0x80055904 (Work_set) */
+/* STRICT */
 ULONG Work_set(SCE_TASK *pSce)
 {
 	UCHAR Kind;
@@ -1706,6 +1755,7 @@ typedef struct {
 } SCE_PARTS_REC;
 
 /* DS 0x800559d0 (Parts_set) */
+/* STRICT */
 ULONG Parts_set(SCE_TASK *pSce)
 {
 	short Parts_v;
@@ -1749,6 +1799,7 @@ typedef struct {
 } SCE_SPEED_REC;
 
 /* DS 0x80055a84 (Speed_set) */
+/* STRICT */
 ULONG Speed_set(SCE_TASK *pSce)
 {
 	UCHAR Spd_idx;
@@ -1765,6 +1816,7 @@ ULONG Speed_set(SCE_TASK *pSce)
 }
 
 /* DS 0x80055ab0 (Add_speed) */
+/* STRICT */
 ULONG Add_speed(SCE_TASK *pSce)
 {
 	ULONG S0;
@@ -1790,6 +1842,7 @@ ULONG Add_speed(SCE_TASK *pSce)
 }
 
 /* DS 0x80055b2c (Add_aspeed) */
+/* STRICT */
 ULONG Add_aspeed(SCE_TASK *pSce)
 {
 	pSce->Spd_x += pSce->Aspd_x;
@@ -1812,6 +1865,7 @@ typedef struct {
 } SCE_POS_REC;
 
 /* DS 0x80055ba0 (Pos_set) */
+/* STRICT */
 ULONG Pos_set(SCE_TASK *pSce)
 {
 	LONG S0;
@@ -1843,6 +1897,7 @@ typedef struct {
 } SCE_DIR_REC;
 
 /* DS 0x80055bd0 (Dir_set) */
+/* STRICT */
 ULONG Dir_set(SCE_TASK *pSce)
 {
 	LONG Cdir_x;		/* Cdir_x read from the record (kept signed; a direct copy loads it unsigned) */
@@ -1870,6 +1925,7 @@ typedef struct {
 } SCE_MEMBER_SET_REC;
 
 /* DS 0x80055c00 (Member_set) */
+/* STRICT */
 ULONG Member_set(SCE_TASK *pSce)
 {
 	Member_set_branch(pSce->pWork, (UINT)pSce->Data[1], (int)((SCE_MEMBER_SET_REC *)pSce->Data)->D0);
@@ -1878,6 +1934,7 @@ ULONG Member_set(SCE_TASK *pSce)
 }
 
 /* DS 0x80055c50 (Member_set2) */
+/* STRICT */
 ULONG Member_set2(SCE_TASK *pSce)
 {
 	Member_set_branch(pSce->pWork, (UINT)pSce->Data[1], (int)G.SaveData.Sce_work[pSce->Data[2] - 4]);
@@ -1886,62 +1943,59 @@ ULONG Member_set2(SCE_TASK *pSce)
 }
 
 /* DS 0x80055cb0 (Member_set_branch) */
+/* STRICT */
 void Member_set_branch(ENEMY_WORK *pW, ULONG Member, long D0)
 {
-	UCHAR Val_b;
-	USHORT Val_h;
-
-	Val_b = (UCHAR)D0;
-	Val_h = (USHORT)D0;
 	switch (Member) {
-	case MEMBER_BE_FLAG0:		*(USHORT *)&pW->Be_flg = Val_h; break;
-	case MEMBER_BE_FLAG1:		*((USHORT *)&pW->Be_flg + 1) = Val_h; break;
-	case MEMBER_ROUTINE0:		pW->Routine_0 = Val_b; break;
-	case MEMBER_ROUTINE1:		pW->Routine_1 = Val_b; break;
-	case MEMBER_ROUTINE2:		pW->Routine_2 = Val_b; break;
-	case MEMBER_ROUTINE3:		pW->Routine_3 = Val_b; break;
-	case MEMBER_ID:				pW->Id = Val_b; break;
-	case MEMBER_TYPE:			pW->Type = Val_h; break;
-	case MEMBER_AT_OBJ_NO:		pW->At_obj_no = Val_b; break;
-	case MEMBER_AT_SCE_NO:		pW->At_sce_no = Val_b; break;
+	case MEMBER_BE_FLAG0:		*(USHORT *)&pW->Be_flg = D0; break;
+	case MEMBER_BE_FLAG1:		*((USHORT *)&pW->Be_flg + 1) = D0; break;
+	case MEMBER_ROUTINE0:		pW->Routine_0 = D0; break;
+	case MEMBER_ROUTINE1:		pW->Routine_1 = D0; break;
+	case MEMBER_ROUTINE2:		pW->Routine_2 = D0; break;
+	case MEMBER_ROUTINE3:		pW->Routine_3 = D0; break;
+	case MEMBER_ID:				pW->Id = D0; break;
+	case MEMBER_TYPE:			pW->Type = D0; break;
+	case MEMBER_AT_OBJ_NO:		pW->At_obj_no = D0; break;
+	case MEMBER_AT_SCE_NO:		pW->At_sce_no = D0; break;
 	case MEMBER_ATTRIBUTE:		pW->Attribute = D0; break;
 	case MEMBER_POS_X:			pW->Pos_x = D0; break;
 	case MEMBER_POS_Y:			pW->Pos_y = D0; break;
 	case MEMBER_POS_Z:			pW->Pos_z = D0; break;
-	case MEMBER_CDIR_X:			pW->Cdir_x = Val_h; break;
-	case MEMBER_CDIR_Y:			pW->Cdir_y = Val_h; break;
-	case MEMBER_CDIR_Z:			pW->Cdir_z = Val_h; break;
-	case MEMBER_NFLOOR:			pW->nFloor = Val_b; break;
-	case MEMBER_STATUS_FLAG:	pW->Status_flg = Val_h; break;
-	case MEMBER_GROUND:			pW->Ground = Val_h; break;
-	case MEMBER_DEST_X:			pW->Dest_x = Val_h; break;
-	case MEMBER_DEST_Z:			pW->Dest_z = Val_h; break;
-	case MEMBER_SCE_FLAG:		pW->Sce_flg = Val_h; break;
-	case MEMBER_SCE_FREE0:		pW->Sce_free0 = Val_h; break;
-	case MEMBER_SCE_FREE1:		pW->Sce_free1 = Val_h; break;
-	case MEMBER_SCE_FREE2:		pW->Sce_free2 = Val_h; break;
-	case MEMBER_SCE_FREE3:		pW->Sce_free3 = Val_h; break;
-	case MEMBER_SPD_X_BYTE:		*(UCHAR *)&pW->Spd_x = Val_b; break;
-	case MEMBER_SPD_X:			pW->Spd_x = Val_h; break;
-	case MEMBER_SPD_Y:			pW->Spd_y = Val_h; break;
-	case MEMBER_SPD_Z:			pW->Spd_z = Val_h; break;
-	case MEMBER_HOKAN_FLAG:		pW->Hokan_flg = Val_b; break;
-	case MEMBER_OFS_X:			pW->Atd[0].Ofs_x = Val_h; break;
-	case MEMBER_OFS_Y:			pW->Atd[0].Ofs_y = Val_h; break;
-	case MEMBER_OFS_Z:			pW->Atd[0].Ofs_z = Val_h; break;
-	case MEMBER_AT_W:			pW->Atd[0].At_w = Val_h; break;
-	case MEMBER_AT_H:			pW->Atd[0].At_h = Val_h; break;
-	case MEMBER_AT_D:			pW->Atd[0].At_d = Val_h; break;
-	case MEMBER_PARTS0_POS_Y:	pW->Parts0_pos_y = Val_h; break;
-	case MEMBER_SCA_OLD_X:		pW->Sca_old_x = Val_h; break;
-	case MEMBER_SCA_OLD_Z:		pW->Sca_old_z = Val_h; break;
-	case MEMBER_FREE1:			*(USHORT *)&pW->Free[1] = Val_h; break;
-	case MEMBER_FREE2:			*((USHORT *)&pW->Free[1] + 1) = Val_h; break;
-	case MEMBER_DAMAGE_CNT:		pW->Damage_cnt = Val_b; break;
+	case MEMBER_CDIR_X:			pW->Cdir_x = D0; break;
+	case MEMBER_CDIR_Y:			pW->Cdir_y = D0; break;
+	case MEMBER_CDIR_Z:			pW->Cdir_z = D0; break;
+	case MEMBER_NFLOOR:			pW->nFloor = D0; break;
+	case MEMBER_STATUS_FLAG:	pW->Status_flg = D0; break;
+	case MEMBER_GROUND:			pW->Ground = D0; break;
+	case MEMBER_DEST_X:			pW->Dest_x = D0; break;
+	case MEMBER_DEST_Z:			pW->Dest_z = D0; break;
+	case MEMBER_SCE_FLAG:		pW->Sce_flg = D0; break;
+	case MEMBER_SCE_FREE0:		pW->Sce_free0 = D0; break;
+	case MEMBER_SCE_FREE1:		pW->Sce_free1 = D0; break;
+	case MEMBER_SCE_FREE2:		pW->Sce_free2 = D0; break;
+	case MEMBER_SCE_FREE3:		pW->Sce_free3 = D0; break;
+	case MEMBER_SPD_X_BYTE:		*(UCHAR *)&pW->Spd_x = D0; break;
+	case MEMBER_SPD_X:			pW->Spd_x = D0; break;
+	case MEMBER_SPD_Y:			pW->Spd_y = D0; break;
+	case MEMBER_SPD_Z:			pW->Spd_z = D0; break;
+	case MEMBER_HOKAN_FLAG:		pW->Hokan_flg = D0; break;
+	case MEMBER_OFS_X:			pW->Atd[0].Ofs_x = D0; break;
+	case MEMBER_OFS_Y:			pW->Atd[0].Ofs_y = D0; break;
+	case MEMBER_OFS_Z:			pW->Atd[0].Ofs_z = D0; break;
+	case MEMBER_AT_W:			pW->Atd[0].At_w = D0; break;
+	case MEMBER_AT_H:			pW->Atd[0].At_h = D0; break;
+	case MEMBER_AT_D:			pW->Atd[0].At_d = D0; break;
+	case MEMBER_PARTS0_POS_Y:	pW->Parts0_pos_y = D0; break;
+	case MEMBER_SCA_OLD_X:		pW->Sca_old_x = D0; break;
+	case MEMBER_SCA_OLD_Z:		pW->Sca_old_z = D0; break;
+	case MEMBER_FREE1:			*(USHORT *)&pW->Free[1] = D0; break;
+	case MEMBER_FREE2:			*((USHORT *)&pW->Free[1] + 1) = D0; break;
+	case MEMBER_DAMAGE_CNT:		pW->Damage_cnt = D0; break;
 	}
 }
 
 /* DS 0x80055e38 (Member_copy) */
+/* STRICT */
 ULONG Member_copy(SCE_TASK *pSce)
 {
 	/* The SCE record is { opcode, destination, member }. DS reads both operand bytes with lb (signed); plain
@@ -1968,9 +2022,10 @@ typedef struct {
 } SCE_MEMBER_CMP_REC;
 
 /* DS 0x80055e8c (Member_cmp) */
+/* STRICT */
 ULONG Member_cmp(SCE_TASK *pSce)
 {
-	USHORT Cmp_word;
+	int Cmp_word;
 	UCHAR *pData;
 	UINT Mem_val;
 	ULONG Ret;
@@ -1982,6 +2037,8 @@ ULONG Member_cmp(SCE_TASK *pSce)
 	Cmp_val = (UINT)((SCE_MEMBER_CMP_REC *)pData)->Cmp_val;
 	pSce->Data = pData + 6;
 	Mem_val = Load_member_branch(pSce->pWork, Cmp_word & 0xff);
+	/* empty volatile asm: scheduling barrier that keeps the copy of the call result ahead of the range test (DS order) */
+	__asm__ volatile ("");
 	Cmp_op = Cmp_word >> 8;
 	Ret = (ULONG)((UINT)Cmp_op < 7);
 	if (Ret != 0) {
@@ -1991,7 +2048,7 @@ ULONG Member_cmp(SCE_TASK *pSce)
 		case CMP_GE:  return ((int)Mem_val < (int)Cmp_val) ^ 1;
 		case CMP_LT:  return (ULONG)((int)Mem_val < (int)Cmp_val);
 		case CMP_LE:  return ((int)Cmp_val < (int)Mem_val) ^ 1;
-		case CMP_NE:  Ret = (ULONG)(Mem_val != Cmp_val); break;
+		case CMP_NE:  return (ULONG)(Mem_val != Cmp_val);
 		case CMP_AND: Ret = (ULONG)((Mem_val & Cmp_val) != 0); break;
 		}
 	}
@@ -1999,6 +2056,7 @@ ULONG Member_cmp(SCE_TASK *pSce)
 }
 
 /* DS 0x80055f50 (Load_member_branch) */
+/* STRICT */
 long Load_member_branch(ENEMY_WORK *pW, ULONG Member)
 {
 	UINT Ret;
@@ -2056,6 +2114,7 @@ long Load_member_branch(ENEMY_WORK *pW, ULONG Member)
 }
 
 /* DS 0x80056188 (Member_calc) */
+/* STRICT */
 ULONG Member_calc(SCE_TASK *pSce)
 {
 	LONG Imm;
@@ -2071,6 +2130,7 @@ ULONG Member_calc(SCE_TASK *pSce)
 }
 
 /* DS 0x800561f4 (Member_calc2) */
+/* STRICT */
 ULONG Member_calc2(SCE_TASK *pSce)
 {
 	short *Ans;
@@ -2082,6 +2142,7 @@ ULONG Member_calc2(SCE_TASK *pSce)
 }
 
 /* DS 0x80056264 (Load_member_addr_branch) */
+/* STRICT */
 short *Load_member_addr_branch(ENEMY_WORK *pW, ULONG Member)
 {
 	ENEMY_WORK *pAddr;
@@ -2149,6 +2210,7 @@ typedef struct {
 } SCE_DIR_CK_REC;
 
 /* DS 0x800563e8 (Dir_ck) */
+/* STRICT */
 ULONG Dir_ck(SCE_TASK *pSce)
 {
 	long Ret;
