@@ -1,136 +1,261 @@
 /*
- * JOINT.H - Joint and parts work structure definitions
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\JOINT.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\JOINT.H
  */
 
 #ifndef JOINT_H
 #define JOINT_H
 
 #include <LIBGTE.H>
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 
-/* Animation table header at Kan (retail Spd_get 0x80015e7c reads lhu +0x2, lw +0x4) */
-typedef struct tagKAN_HEAD {
-	USHORT dummy00;		/* +0x00 not read in this file */
-	USHORT Bone_ofs;	/* +0x02 frame data offset (frame = Kan + Bone_ofs + n * Rec_sz * 4) */
-	USHORT Parts_cnt;	/* +0x04 low half of the UINT at +0x04 */
-	USHORT Rec_hi;		/* +0x06 high half of the UINT at +0x04 (Rec_sz << 2) */
+// Animation table header at Kan.
+typedef struct tagKAN_HEAD
+{
+    USHORT dummy00;     // +0x00 not read in this file
+    USHORT Bone_ofs;    // +0x02 frame data offset (frame = Kan + Bone_ofs + n * Rec_sz * 4)
+    USHORT Parts_cnt;   // +0x04 low half of the UINT at +0x04
+    USHORT Rec_hi;      // +0x06 high half of the UINT at +0x04 (Rec_sz << 2)
 } KAN_HEAD;
 
-/* ---- types migrated from data.h ---- */
-struct tagPARTS_W {
-	ULONG Be_flg;
-	ULONG Attribute;
-	ULONG* pTmd;
-	ULONG* pPacket;
-	ULONG* pTmd2;
-	ULONG* pPacket2;
-	SHORT M[3][3];
-	LONG Pos_x;
-	LONG Pos_y;
-	LONG Pos_z;
-	SHORT Old_x;
-	SHORT Old_y;
-	SHORT Old_z;
-	SHORT Old_x2;
-	SHORT Old_y2;
-	SHORT Old_z2;
-	USHORT dummy00;
-	MATRIX Workm;
-	SHORT Cdir_x;
-	SHORT Cdir_y;
-	SHORT Cdir_z;
-	USHORT dummy01;
-	ULONG Poly_rgb;
-	ULONG* pSuper;
-	UCHAR Parts_no;
-	signed char Timer1;
-	CHAR Timer2;
-	UCHAR Sabun_flg;
-	SHORT Rot_x;
-	SHORT Rot_y;
-	SHORT Rot_z;
-	SHORT Sabun_cnt0;
-	SHORT Timer0;
-	SHORT Timer3;
-	ULONG* pSa_dat_head;
-	SHORT Size_x;
-	SHORT Size_y;
-	SHORT Size_z;
-	SHORT dummy03;
-	ULONG* pOya_parts;
-	SHORT Free[10];
-};
-/*
- * JOINT.H - Joint / parts transform and motion sequencer module
- * Resident Evil 2 Dual Shock (SLUS-00748) reconstruction
- *
- * Structures used here (PARTS_W, ENEMY_WORK, MATRIX, ...) come from their owner headers.
- */
-
-
-
-/*
- * JOINT_P - player-side joint motion state used by Joint_move_p (DS 0x80029e10).
- * Offsets follow the DS: lbu +0x0 (Move_no), lbu +0x1 (Move_cnt),
- * lbu +0x2 (Hokan_flg), lbu +0x3 (P0_parts_no), lw +0x4 (On_parts_flg),
- * P0_m at +0x8 (t[1] stored at +0x20), P0_sv at +0x28. No other file uses JOINT_P.
- */
-struct tagJOINT_P {
-	UCHAR   Move_no;        /* +0x00 index into the sequence table (x4)    */
-	UCHAR   Move_cnt;       /* +0x01 current frame within the move         */
-	UCHAR   Hokan_flg;      /* +0x02 hokan (interpolation) strength        */
-	UCHAR   P0_parts_no;    /* +0x03 part 0 (root) selector                */
-	UINT    On_parts_flg;   /* +0x04 bit per part: decode this part's rotation */
-	MATRIX  P0_m;           /* +0x08 root rotation matrix                  */
-	SVECTOR P0_sv;          /* +0x28 root rotation as short vector         */
+// Per-part joint/parts work block, linked into a parent/child tree by
+// pOya_parts/pSuper.
+struct tagPARTS_W
+{
+    ULONG Be_flg;           // part flag bits, see PARTS_BE_* below (only bit 0 confirmed so far -- the rest is reused across ~25 overlay files with per-file meaning, a dedicated per-overlay pass is needed to finish it, same as the enemy-overlay Etc_flg naming work)
+    ULONG Attribute;        // model-work attribute bits, shared with Model_color_plus
+    ULONG* pTmd;            // GT3 TMD_MEM header
+    ULONG* pPacket;         // GT3 primitive packet buffer
+    ULONG* pTmd2;           // GT4 TMD_MEM header
+    ULONG* pPacket2;        // GT4 primitive packet buffer
+    SHORT M[3][3];          // current-frame rotation matrix
+    LONG Pos_x;              // position x
+    LONG Pos_y;              // position y
+    LONG Pos_z;              // position z
+    SHORT Old_x;             // previous-frame position x
+    SHORT Old_y;             // previous-frame position y
+    SHORT Old_z;             // previous-frame position z
+    SHORT Old_x2;            // detached-part rotation speed x (Parts_down)
+    SHORT Old_y2;            // detached-part rotation speed y (Parts_down)
+    SHORT Old_z2;            // detached-part rotation speed z (Parts_down)
+    USHORT dummy00;          // padding
+    MATRIX Workm;            // working (world) transform matrix
+    SHORT Cdir_x;            // current rotation x, fed to RotMatrix
+    SHORT Cdir_y;            // current rotation y, fed to RotMatrix
+    SHORT Cdir_z;            // current rotation z, fed to RotMatrix
+    USHORT dummy01;          // padding
+    ULONG Poly_rgb;          // base packet colour (default 0x808080)
+    ULONG* pSuper;           // parent part's world matrix
+    UCHAR Parts_no;          // part index
+    SCHAR Timer1;            // detached-part fall speed (Parts_down)
+    CHAR Timer2;             // detached-part landing-interpolation countdown (Parts_down)
+    UCHAR Sabun_flg;         // difference flag; no reader found
+    SHORT Rot_x;             // unpacked current-frame rotation x
+    SHORT Rot_y;             // unpacked current-frame rotation y
+    SHORT Rot_z;             // unpacked current-frame rotation z
+    SHORT Sabun_cnt0;        // difference count; no reader found
+    SHORT Timer0;            // general-purpose timer; no reader found
+    SHORT Timer3;            // detached-part floor-bounce state (Parts_down)
+    ULONG* pSa_dat_head;     // morph/blend data head (used by EM22_SUB.C)
+    SHORT Size_x;            // scale x
+    SHORT Size_y;            // scale y
+    SHORT Size_z;            // scale z
+    SHORT dummy03;           // padding
+    ULONG* pOya_parts;       // parent PARTS_W, addressed as &parent->Be_flg
+    SHORT Free[10];          // scratch fields, reused with different widths by Parts_bomb/Parts_ryu
 };
 
-/* ------------------------------------------------------------------ */
-/* Parts work setup (DS 0x80028324 .. 0x800289b4)                       */
-/* ------------------------------------------------------------------ */
-ULONG   PartsWork_set(ENEMY_WORK *pEm, ULONG work_top);								/* 80028324 */
-ULONG PartsWork_link(ENEMY_WORK *pEm, ULONG Packet_top, ULONG *pKan_t_ptr, ULONG Flg); 	/* 80028368 */
-void    Init_Parts_work(ENEMY_WORK *pEm);											/* 80028648 */
-void    Parts_work_kan_init(ENEMY_WORK *pEm, USHORT *pKan);							/* 80028794 */
-ULONG   Mem_ck_Parts_work(ENEMY_WORK *pEm);											/* 800289b4 */
+// tagPARTS_W.Be_flg -- only bits 0 and 15 confirmed against current Bio2\prog usage (2026-11-13);
+// this field is reused across ~25 enemy-overlay files, each with its own joint/animation logic, so
+// bits 1-14 need a dedicated per-overlay pass (like the Etc_flg naming work) to finish confidently --
+// not forced here to avoid guessing. Bits 1,3 (0x2,0x8) only ever appear inside composite literals
+// (0x4A/0x4B) tested as "part present AND none of these set", never isolated alone.
+#define PARTS_BE_PRESENT  (1UL << 0)  // part-present/active guard; set/cleared as a whole-field init in several overlays, also independently toggled
 
-/* ------------------------------------------------------------------ */
-/* Transform                                                            */
-/* ------------------------------------------------------------------ */
-void Joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG Be_flg, VECTOR *pPos); 	/* 80027160 */
-void    ko_joint_trans2(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm);	/* 80027434 */
-void SortGT3_neo(TMD_MEM *pT_head, POLY_GT3 *bp, ULONG Cv, ULONG D0); 		/* 80027bec */
-void SortGT4_neo(TMD_MEM *pT_head, POLY_GT4 *bp, ULONG Cv, ULONG D0); 		/* 80027dbc */
-void    ko_joint_trans3(ENEMY_WORK *pEm, PARTS_W *pP_ptr, ULONG be_flg, MATRIX *wm);	/* 80027ff0 */
-void    Joint_pos_trans(ENEMY_WORK *pEm);										/* 80028a24 */
+// bit 15 (0x8000) is confirmed as a second cross-overlay convention (2026-11-13 survey): it gates
+// the room/mirror-cut visibility check for the part -- ko_joint_trans2() in JOINT.C and
+// Mirror_parts_view_ck() in MD_SUB.C both test it before running Hit_ck_point4()/Mirror_in_view()
+// and setting the per-frame 0x4000 cull bit, so a part without it is drawn unconditionally, skipping
+// that cut test. It is set on normal/intact parts at enemy init and at death-sequence entry
+// (EM10.C, EM10_S0.C, EM2E.C, EM2F.C, EM22.C, EM24.C, EM33.C), and is the one bit confirmed toggled
+// off again: EM2E.C's Break_parts() and EM2F.C's func_80101894() clear it (alongside Be_flg |= 0x4A)
+// exactly when a part is converted into a detached death/gore piece that should no longer be
+// cut-culled. Bits 1-14 remain per-overlay and unconfirmed.
+#define PARTS_BE_CUT_CK  (1UL << 15)  // gate: apply room/mirror-cut visibility culling to this part (cleared when the part becomes a detached death/gore piece)
 
-/* ------------------------------------------------------------------ */
-/* Detached-part physics                                                */
-/* ------------------------------------------------------------------ */
-void    Parts_down(PARTS_W *pP_ptr, MATRIX *wm);								/* 80028ad8 */
-void    Parts_bomb(PARTS_W *pP_ptr);											/* 80028dac */
-void    Parts_ryu(PARTS_W *pP_ptr);												/* 80028ea4 */
+// Player-side joint motion state used by Joint_move_p. No other file uses
+// JOINT_P.
+struct tagJOINT_P
+{
+    UCHAR   Move_no;        // +0x00 index into the sequence table (x4)
+    UCHAR   Move_cnt;       // +0x01 current frame within the move
+    UCHAR   Hokan_flg;      // +0x02 hokan (interpolation) strength
+    UCHAR   P0_parts_no;    // +0x03 part 0 (root) selector
+    UINT    On_parts_flg;   // +0x04 bit per part: decode this part's rotation
+    MATRIX  P0_m;           // +0x08 root rotation matrix
+    SVECTOR P0_sv;          // +0x28 root rotation as short vector
+};
 
-/* ------------------------------------------------------------------ */
-/* Matrix / vector helpers                                              */
-/* ------------------------------------------------------------------ */
-void    HMatrix(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late);				/* 80028f48 */
-void    HMatrix1(MATRIX *pM0, MATRIX *pM1, MATRIX *pM2, ULONG Late);			/* 80029120 */
-void    Model_color_plus(MODEL_WORK *pMw, ULONG Pluscolor_1, ULONG Pluscolor_2);	/* 8002940c */
+/*
+    records the part count and the parts-work pointer, and returns the end
+    of the parts work area (one 0xAC-byte PARTS_W per part)
+ */
+ULONG PartsWork_set(ENEMY_WORK* pEm, ULONG work_top);
 
-/* ------------------------------------------------------------------ */
-/* Motion sequencer                                                     */
-/* ------------------------------------------------------------------ */
-ULONG   Joint_move(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);	/* 8002959c */
-ULONG   J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg);		/* 80029614 */
-void    hokan_svec(SVECTOR *sv0, SVECTOR *sv1, SVECTOR *sv2, ULONG late);		/* 80029b70 */
-void    Pl_set_packet(void);											/* 80029c94 */
-ULONG   Joint_move_p(JOINT_P *pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);	/* 80029e10 */
-ULONG   Joint_move2(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);	/* 8002a490 */
-ULONG   J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG *pSeq_ptr, ULONG Late_flg);		/* 8002a508 */
-ULONG   Joint_move_skip(ENEMY_WORK *pEm, ULONG Seq_t_ptr);							/* 8002a9c8 */
+/*
+    initialises every part of pEm from the kan data (position triples and
+    parent/child link table), presets the GT3/GT4 packets and returns the
+    next free packet address; pKan_t_ptr[0] low half = link-table offset
+    (& ~3), [1] low half = link entry count, position triples start at
+    kan+8
+ */
+ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG Flg);
 
+/*
+    same initialisation as PartsWork_link without the packet preset and link
+    table: sets identity matrices, zero rotation and the kan position triples
+ */
+VOID Init_Parts_work(ENEMY_WORK* pEm);
 
-#endif /* JOINT_H_H */
+/*
+    PARTS_W setup from kan data: per-part defaults, position triples and the
+    parent/child pointer links; the pointer-slot writes at part-array words
+    0x1D/0x25 are PARTS_W.pSuper (byte 0x74) and PARTS_W.pOya_parts (byte
+    0x94)
+ */
+VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan);
+
+/*
+    returns the memory needed for the parts' TMD-derived packet buffers
+ */
+ULONG Mem_ck_Parts_work(ENEMY_WORK* pEm);
+
+/*
+    transforms enemy object parts using rotation/scale matrices; handles
+    super-matrix composition, light setup, and dispatches per-part
+    rendering (ko_joint_trans2 / ko_joint_trans3)
+ */
+VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos);
+
+/*
+    per-part transform with lighting, optional scaling, attribute-driven
+    sort-dispatch (SortGT3_neo / SortGT4_neo / Bomb / Ryu variants)
+ */
+VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm);
+
+/*
+    sorts textured gouraud-shaded triangle primitives into the OT
+ */
+VOID SortGT3_neo(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0);
+
+/*
+    sorts textured gouraud-shaded quad primitives into the OT
+ */
+VOID SortGT4_neo(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0);
+
+/*
+    simplified per-part transform (no lighting/scaling path); handles
+    parts_bomb / parts_ryu dispatch only
+ */
+VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm);
+
+/*
+    rebuilds the root rotation of pEm and runs ko_joint_trans3 on every part
+ */
+VOID Joint_pos_trans(ENEMY_WORK* pEm);
+
+/*
+    physics: bounces a detached part off the floor, applies friction
+ */
+VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm);
+
+/*
+    advances bomb-flying part physics each frame
+ */
+VOID Parts_bomb(PARTS_W* pP_ptr);
+
+/*
+    counts down a flowing part timer and triggers its fall sequence
+ */
+VOID Parts_ryu(PARTS_W* pP_ptr);
+
+/*
+    interpolates between two rotation matrices pM0 and pM1 into pM2 using
+    GTE fixed-point lerp (Late = 0..0x1000)
+ */
+VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late);
+
+/*
+    variant of HMatrix that also lerps the translation vector; used by
+    J_seq2 for smooth matrix interpolation
+ */
+VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late);
+
+/*
+    adds tinted highlight colour to GT3/GT4 primitive packets in-place;
+    pMw = model work block, Pluscolor_1 = base colour, Pluscolor_2 = blend
+    colour
+ */
+VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2);
+
+/*
+    advances the motion sequencer by one frame and dispatches to J_seq
+ */
+ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);
+
+/*
+    core joint animation sequencer: unpacks 12-bit packed rotation data
+    into PARTS_W rotation fields, optionally lerps with the previous frame
+    (hokan interpolation), builds rotation matrices, advances Move_cnt
+ */
+ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg);
+
+/*
+    GTE-assisted short-vector interpolation: lerps sv0 toward sv1, writes
+    the result into sv2, with a clamped max step of 0x1000
+ */
+VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late);
+
+/*
+    re-presets the player's part packets; part 11 is borrowed to point at
+    the gpPl_* buffers while every part is re-presetted, then restored;
+    Player Id 0/2 also gets a Texture_Move when Common_flg bits 0x3E are
+    set. Globals used (gpPl_tmd_ptr, gpPl_tmd2_ptr, gpPl_pac_ptr,
+    gpPl_pac2_ptr) are owned by the player module and are not declared here
+ */
+VOID Pl_set_packet(VOID);
+
+/*
+    player-side motion sequencer (JOINT_P variant); decodes the frame's
+    rotation data for the parts selected by On_parts_flg, plus the root
+    position into P0_m / P0_sv, interpolating against the previous frame
+    when Hokan_flg is set
+ */
+ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);
+
+/*
+    same as Joint_move but calls J_seq2 (uses the MatrixNormal_2 branch)
+ */
+ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);
+
+/*
+    variant of J_seq for player-type models: unpacks 12-bit rotations
+    directly into PARTS_W.Rot fields and calls MatrixNormal_2; when hokan
+    is active, uses HMatrix for matrix-space interpolation
+ */
+ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg);
+
+/*
+    advances the motion by one frame without posing the parts: the same
+    forward-only frame lookup as Joint_move, then the Move_cnt step that
+    ends J_seq and J_seq2; Em10_mv01 and Em10_mv02 call it on every third
+    frame (Move_cnt % 3 == 2) to skip a frame
+ */
+ULONG Joint_move_skip(ENEMY_WORK* pEm, ULONG Seq_t_ptr);
+
+#endif      // JOINT_H

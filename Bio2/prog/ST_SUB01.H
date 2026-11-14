@@ -1,33 +1,61 @@
 /*
- * ST_SUB01.H - Status screen and item box prototypes and buffers
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\ST_SUB01.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\ST_SUB01.H
  */
+
 #ifndef ST_SUB01_H
 #define ST_SUB01_H
-// D:\Bio2\prog\ST_SUB01.H
-#include "TYPES.H"
 
+#include "DEF\TYPES.H"
 
-/* Status screen sub-module 01: the item selection screen (St_select_*, Exchange_item) and the item box
- * (St_init_itembox, St_disp_itembox). */
-extern VOID St_init01(VOID);
-extern VOID St_main01(VOID);
-extern VOID St_select_menu_m(VOID);
-extern VOID St_select_item_m(VOID);
-extern VOID Exchange_item(VOID);
-extern VOID St_init_itembox(VOID);
-extern VOID St_disp_itembox(VOID);
+extern SHORT Move_x;   // item box shimmer offset
+extern USHORT sw;      // shimmer direction flag
 
-/* Ibox tables are function-local statics in ST_SUB01.C (St_main01, St_init_itembox,
-   St_disp_itembox), each used by one function only; no header copies. */
+/*
+    load the item image set, set up the item box and item work, and fade
+    in while running the item box display
+*/
+VOID St_init01(VOID);
 
-/* DS 0x8019C000: item image buffer, 0x4B0 bytes per item id */
-#define St_item_img		((UCHAR *)0x8019c000)
-/* Item box cursor globals, defined in ST_SUB01.C. DS allocates each one once with the common symbols (St_init01 and
- * St_disp_itembox use the same address), so they are not per-file statics. */
-extern SHORT Move_x;		// 0x800d4cd0 (halfword in binary)
-extern USHORT sw;		// 0x800d766c (halfword in binary)
+/*
+    run the current item-box sub-state, then draw the item box, item list,
+    count, equipped item and message line
+*/
+VOID St_main01(VOID);
 
+/*
+    menu step of the item box: advance into the item list on confirm,
+    cancel back to the status screen menu
+*/
+VOID St_select_menu_m(VOID);
 
-#endif /* ST_SUB01_H_H */
+/*
+    item-box selection state machine: cursor movement, scroll-by-five,
+    exchange and message wait states
+*/
+VOID St_select_item_m(VOID);
+
+/*
+    move the item under the cursor to or from the item box, merging into
+    a matching stack when possible
+*/
+VOID Exchange_item(VOID);
+
+/*
+    build the item box sprite, poly and line primitive templates and set
+    the item box screen position
+*/
+VOID St_init_itembox(VOID);
+
+/*
+    draw the item box background, cursor, scroll arrows, item icons,
+    names and highlight bars
+*/
+VOID St_disp_itembox(VOID);
+
+#endif // ST_SUB01_H

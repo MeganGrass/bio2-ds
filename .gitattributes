@@ -1,0 +1,33 @@
+# Line-ending policy for this repo. Most source here is tracked as LF regardless of
+# any contributor's local core.autocrlf -- see memory/project docs: the build toolchain
+# (classic DOS-era compilers/linkers) and the project's own formatting spec expect LF,
+# spaces, UTF-8 without BOM. The handful of Visual Studio project files below are the
+# only exception, since VS itself always re-saves them as CRLF.
+
+* text=auto eol=lf
+
+# game source and tools (both letter cases, since this project's filenames are ALL CAPS)
+*.c text eol=lf
+*.C text eol=lf
+*.h text eol=lf
+*.H text eol=lf
+*.s text eol=lf
+*.S text eol=lf
+*.bat text eol=lf
+*.ini text eol=lf
+*.txt text eol=lf
+makefile text eol=lf
+
+# Visual Studio project/solution files: left as the CRLF Visual Studio itself writes
+*.vcxproj text eol=crlf
+*.filters text eol=crlf
+*.slnx text eol=crlf
+*.sln text eol=crlf
+makefile.link text eol=crlf
+
+# binary build artifacts -- never touched for line endings
+*.exe binary
+*.OBJ binary
+*.obj binary
+*.LIB binary
+*.lib binary

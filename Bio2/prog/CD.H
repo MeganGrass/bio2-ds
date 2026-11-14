@@ -1,123 +1,192 @@
 /*
- * CD.H - CD/XA streaming work area and disc file-location types
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\CD.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\CD.H
  */
+
 #ifndef CD_H
 #define CD_H
 
 #include <LIBDS.H>
 #include <LIBSPU.H>
 #include <LIBSND.H>
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 
-/* ---- types migrated from data.h ---- */
-struct tagfpos {
-	ULONG size;
-	USHORT sector;
-	UCHAR sec_high;
-	UCHAR sum;
+struct fpos
+{
+    ULONG size;         // byte size of the file
+    USHORT sector;      // low 16 bits of the start sector
+    UCHAR sec_high;     // high 8 bits of the start sector
+    UCHAR sum;          // file checksum
 };
 
+#define CD_RING_BUFFERS 12
 
-/* ---------------------------------------------------------------------------
- * FLOC  --  one entry in the disc file-location table (floc[])
- * ---------------------------------------------------------------------------*/
-struct tagFLOC {
-	unsigned long  size;
-	unsigned short sector;
-	unsigned char  sec_high;
-	unsigned char  sum;
+struct tagCD
+{
+    UCHAR Cd_rtn_no;                    // data-read state: 0=done 1=busy 2..6=error
+    UCHAR Xa_rtn_no;                    // XA state: 0=stop 1=init 2=play 3=end
+    UCHAR Check_sum_flg;                // bypass checksum when 1
+    UCHAR Type;                         // 1=direct read, 2=ring-buffer read
+    DslLOC Fpos;                        // current disc position (minute/sec/frame)
+    ULONG Fsize;                        // file size in bytes
+    ULONG Fsize_now;                    // bytes remaining to read
+    ULONG Fsize_read;                   // bytes successfully read so far
+    ULONG Fsector;                      // file start sector (absolute)
+    USHORT Fsector_num;                 // sectors still to read
+    USHORT Fsector_read;                // sectors read so far
+    USHORT Fno;                         // floc[] index of the current file
+    UCHAR Fsum;                         // expected XOR checksum from floc
+    UCHAR Sum;                          // accumulated XOR checksum
+    ULONG Sum_cnt;                      // bytes covered by Sum so far
+    ULONG Start_sector;                 // XA playback start sector
+    ULONG Current_sector;               // current disc sector being processed
+    ULONG End_sector;                   // XA playback end sector
+    ULONG* Read_adr;                    // destination pointer for direct reads
+    UCHAR Use_mode;                     // 0=idle, 1=XA active
+    UCHAR Limit_break;                  // frame counter; >0x3C triggers XA timeout
+    UCHAR Time_ctr;                     // per-sector stall counter
+    UCHAR Status;                       // callback status (0=fail, 1=ok)
+    UCHAR Result[12];                   // last DS callback result bytes
+    UCHAR Param[4];                     // DS command parameter staging
+    UCHAR Work_buf[2048];               // sector read scratch buffer
+    DslFILTER Filter;                   // XA channel filter
+    DslATV Cdvol;                       // CD audio mix levels
+    ULONG Vol;                          // current volume (0 - 120)
+    ULONG* Buff_adr;                    // ring-buffer base address
+    UCHAR Read_ctr;                     // ring-buffer write head (sector intake)
+    UCHAR Write_ctr;                    // ring-buffer read head (SPU output)
+    UCHAR First_flg;                    // 0 until the first ring slot is consumed
+    UCHAR Stereo_flg;                   // 1=stereo output, 0=mono
+    UCHAR Ring_status[CD_RING_BUFFERS]; // per-slot filled flag (0=empty, 1=full)
+    USHORT Ring_size[CD_RING_BUFFERS];  // byte count of data in each ring slot
 };
 
-/* ---------------------------------------------------------------------------
- * tagCD  --  CD / XA streaming work area (0x880 bytes)       DS 0x800d5300
- *
- * Field offsets follow the DS disassembly of CD.C.
- * (Ghidra calls the type "CD"; the C typedef uses the LOG tag name tagCD
- *  because the global variable itself is also called CD.)
- * ---------------------------------------------------------------------------*/
-#define CD_RING_BUFFERS  12
+extern tagCD Cd; // global CD/XA transfer state
 
-struct tagCD {
-	unsigned char   Cd_rtn_no;                     /* 0x000 */
-	unsigned char   Xa_rtn_no;                     /* 0x001 */
-	unsigned char   Check_sum_flg;                 /* 0x002 */
-	unsigned char   Type;                          /* 0x003 */
-	DslLOC          Fpos;                          /* 0x004 */
-	unsigned long   Fsize;                         /* 0x008 */
-	unsigned long   Fsize_now;                     /* 0x00c */
-	unsigned long   Fsize_read;                    /* 0x010 */
-	unsigned long   Fsector;                       /* 0x014 */
-	unsigned short  Fsector_num;                   /* 0x018 */
-	unsigned short  Fsector_read;                  /* 0x01a */
-	unsigned short  Fno;                           /* 0x01c */
-	unsigned char   Fsum;                          /* 0x01e */
-	unsigned char   Sum;                           /* 0x01f */
-	unsigned long   Sum_cnt;                       /* 0x020 */
-	unsigned long   Start_sector;                  /* 0x024 */
-	unsigned long   Current_sector;                /* 0x028 */
-	unsigned long   End_sector;                    /* 0x02c */
-	unsigned long  *Read_adr;                      /* 0x030 */
-	unsigned char   Use_mode;                      /* 0x034 */
-	unsigned char   Limit_break;                   /* 0x035 */
-	unsigned char   Time_ctr;                      /* 0x036 */
-	unsigned char   Status;                        /* 0x037 */
-	unsigned char   Result[12];                    /* 0x038 */
-	unsigned char   Param[4];                      /* 0x044 */
-	unsigned char   Work_buf[2048];                /* 0x048 */
-	DslFILTER       Filter;                        /* 0x848 */
-	DslATV          Cdvol;                         /* 0x84c */
-	unsigned long   Vol;                           /* 0x850 */
-	unsigned long  *Buff_adr;                      /* 0x854 */
-	unsigned char   Read_ctr;                      /* 0x858 */
-	unsigned char   Write_ctr;                     /* 0x859 */
-	unsigned char   First_flg;                     /* 0x85a */
-	unsigned char   Stereo_flg;                    /* 0x85b */
-	unsigned char   Ring_status[CD_RING_BUFFERS];  /* 0x85c */
-	unsigned short  Ring_size[CD_RING_BUFFERS];    /* 0x868 */
-};
+extern fpos floc[]; // CD file location table (size/sector/checksum per file), defined in FILE_LOC.H
 
-/* ---------------------------------------------------------------------------
- * Globals defined in CD.C
- * ---------------------------------------------------------------------------*/
-/* DS 0x800d5300 */
-extern struct tagCD Cd;
+extern const SHORT Xa_no[10]; // per-stage XA file index, by Stage_no + 1 (see Xa_play)
 
-/* ---------------------------------------------------------------------------
- * Globals defined externally
- * ---------------------------------------------------------------------------*/
-/* DS 0x800988a4 */
-extern FLOC           floc[];
-/* DS 0x80010818  (rodata initialiser of Xa_play's local Xa_file[9]) */
-extern const SHORT Xa_no[10];    // 0x80010818 (retail: 0x343..0x34b, 0)
-/* DS 0x8009a37c */
-extern unsigned short Xa_sector00[16][3];
+extern USHORT Xa_sector00[16][3]; // XA file 00 sector table: stage row, then start/end sector
 
-/* ---------------------------------------------------------------------------
- * CD / XA interface (DS order)
- * ---------------------------------------------------------------------------*/
-void          Cd_init(void);                                         /* 800128c4 */
-void Cd_system_control(void);                                /* 80012984 */
-void          Xa_play(unsigned long mode, unsigned long no);         /* 800129b4 */
-void          Xa_error(void);                                        /* 80012c2c */
-void          Xa_control(void);                                      /* 80012c68 */
-void          Xa_control_stop(void);                                 /* 80012ca4 */
-void          Xa_control_init(void);                                 /* 80012cd8 */
-void          Xa_seek(unsigned char intr, unsigned char *result);    /* 80012d30 */
-void          Xa_ready_cb(unsigned char intr, unsigned char *result);/* 80012dc8 */
-void          Xa_control_play(void);                                 /* 80012e70 */
-void          Xa_control_end(void);                                  /* 80012f48 */
-unsigned long Cd_read(unsigned long File_no, unsigned long *Address,
-					  unsigned long Mode, unsigned char *Mess);      /* 80012fb8 */
-unsigned long Cd_read_s(unsigned long File_no, unsigned long Mode,
-						unsigned long *Address, unsigned long Vab_id,
-						unsigned char *Mess);                        /* 800132b0 */
-void          Cd_cdsync_cb(unsigned char intr, unsigned char *result);    /* 80013714 */
-void          Cd_ready_cb(unsigned char intr, unsigned char *result);/* 8001376c */
-void          Cd_set_stereo(unsigned long mode);                     /* 80013a7c */
-void          Set_volume(unsigned long vol);                         /* 80013ac8 */
-void          Change_volume(unsigned long mode);                     /* 80013b4c */
+/*
+    reset the ring-buffer slot state, initialise the DS subsystem, set the
+    drive mode, and configure the initial volume
+ */
+VOID Cd_init(VOID);
 
+/*
+    per-frame dispatcher; runs the XA state machine when XA is active
+ */
+VOID Cd_system_control(VOID);
 
-#endif /* CD_H_H */
+/*
+    begin XA audio playback
+
+    mode == 0
+        XA file Xa_no[Stage_no + 1] and the stage table G.pXa_sector
+        stage 7 only: Xa_no[8] and Xa_sector00 from [13][1]
+
+    mode != 0
+        Xa_no[0] and Xa_sector00
+ */
+VOID Xa_play(ULONG mode, ULONG no);
+
+/*
+    stop XA serial output, ramp volume down, go to end state
+ */
+VOID Xa_error(VOID);
+
+/*
+    dispatch to the current XA state handler via the jump table
+ */
+VOID Xa_control(VOID);
+
+/*
+    clears XA use/return state, Limit_break, and the active-XA-voice status flag
+ */
+VOID Xa_control_stop(VOID);
+
+/*
+    wait until the DS command queue drains, then advance to play state
+ */
+VOID Xa_control_init(VOID);
+
+/*
+    on DslComplete, count the completion in CD.Status, clear Limit_break
+    and, once the DS command queue is empty, hands over to Xa_ready_cb;
+    otherwise clears Status
+ */
+VOID Xa_seek(UCHAR intr, UCHAR* result);
+
+/*
+    copies the 8 result bytes into CD.Result; on DslComplete, sets Status to 1,
+    clears Limit_break, and updates Current_sector, advancing to end state once
+    End_sector is reached; otherwise clears Status
+ */
+VOID Xa_ready_cb(UCHAR intr, UCHAR* result);
+
+/*
+    monitor XA playback health and advance to end state on error/timeout
+ */
+VOID Xa_control_play(VOID);
+
+/*
+    stop XA transport and ramp volume back down
+ */
+VOID Xa_control_end(VOID);
+
+/*
+    synchronous (blocking) file read from the CD-ROM
+
+    Mode 0/1:   read floc[File_no] (0 = VSync wait, 1 = Task_sleep wait)
+    Mode 2/3:   CD.Fsize/Fsector/Fsum already set by caller
+
+    returns the number of bytes read
+ */
+ULONG Cd_read(ULONG File_no, ULONG* Address, ULONG Mode, UCHAR* Mess);
+
+/*
+    streaming (ring-buffer) file read used for VAB body loads: sectors are
+    read into 12 ring slots by Cd_ready_cb and pushed to the SPU here
+
+    returns CD.Fsize_read on success or 0xFFFFFFFF on SPU transfer failure
+ */
+ULONG Cd_read_s(ULONG File_no, ULONG Mode, ULONG* Address, ULONG Vab_id, UCHAR* Mess);
+
+/*
+    copies the 8 result bytes into CD.Result and sets CD.Status to 1 when intr
+    is DslComplete, or to 0 otherwise
+ */
+VOID Cd_cdsync_cb(UCHAR intr, UCHAR* result);
+
+/*
+    validates the sector header, copies data into the target buffer (Type==1)
+    or into a ring-buffer slot (Type==2) and accumulates the XOR checksum
+ */
+VOID Cd_ready_cb(UCHAR intr, UCHAR* result);
+
+/*
+    select stereo (mode==1) or mono output, then apply the current volume
+ */
+VOID Cd_set_stereo(ULONG mode);
+
+/*
+    program the CD audio mix levels via DsMix
+
+    stereo:     L->L / R->R at full 'vol', no cross-mix
+    mono:       all four paths at vol/2
+ */
+VOID Set_volume(ULONG vol);
+
+/*
+    ramp the CD volume up (mode != 0) or down (mode == 0)
+ */
+VOID Change_volume(ULONG mode);
+
+#endif      // CD_H

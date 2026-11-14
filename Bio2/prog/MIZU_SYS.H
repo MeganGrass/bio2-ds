@@ -1,33 +1,39 @@
 /*
- * MIZU_SYS.H - Water surface / ripple system module
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\MIZU_SYS.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\MIZU_SYS.H
  */
 
 #ifndef MIZU_SYS_H
 #define MIZU_SYS_H
 
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 
+extern UCHAR Mizu_size_tbl[15][2];    // cells X, Z per water type
+extern UCHAR Mizu_tbl[15];            // row index into struct tbl
+extern USHORT Mizu_struct_tbl[125];   // per-row cell presence bits
+extern UCHAR Div_prim_coord[13][8];   // subdivision quad coords
 
-/* ------------------------------------------------------------------ */
-/* Data                                                                 */
-/* ------------------------------------------------------------------ */
+/*
+    sort the water-surface GT4 packets, then enable or hide each cell
+    depending on whether it lies in the current cut
+ */
+VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei);
 
-/* DS 0x8009dca0 */ extern UCHAR  Mizu_size_tbl[15][2];     /* cells X, Z per water type   */
-/* DS 0x8009dcc0 */ extern UCHAR  Mizu_tbl[15];           /* row index into struct tbl   */
-/* DS 0x8009dcd0 */ extern USHORT Mizu_struct_tbl[125];   /* per-row cell presence bits  */
-/* DS 0x8009ddcc */ extern UCHAR  Div_prim_coord[13][8];  /* subdivision quad coords     */
+/*
+    run the ripple subdivision for the player, the partner (if active),
+    every active Id 2 object model and every active enemy
+ */
+VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z);
 
-/* ------------------------------------------------------------------ */
-/* Function prototypes                                                  */
-/* ------------------------------------------------------------------ */
+/*
+    if pEwork stands on a visible water cell, hide that cell and emit a
+    13-prim subdivided replacement into Sce.pMizu_div
+ */
+VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WORK* pEwork);
 
-/* Water surface: Mizu_trans sorts and shows or hides the cells of one water object, Mizu_div_ck runs
- * the ripple subdivision for every active model, and Mizu_div_main does the subdivision for one model. */
-void Mizu_trans(OBJ_MODEL_WORK *pOwork, ULONG toumei);
-void Mizu_div_ck(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z);
-void Mizu_div_main(OBJ_MODEL_WORK *pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WORK *pEwork);
-
-
-#endif /* MIZU_SYS_H_H */
+#endif      // MIZU_SYS_H

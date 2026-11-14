@@ -1,25 +1,33 @@
 /*
- * STAGE7.H - Stage 7 entry point and boot/XA sector table externs
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\STAGE7.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\STAGE7.H
  */
 #ifndef STAGE7_H
 #define STAGE7_H
-#include "TYPES.H"
+
+#include "DEF\TYPES.H"
+
 #if defined(_MSC_VER)
 #pragma pack(push, 1)
 #endif
 
-
-/* Stage 7 setup routine and its data tables (defined in STAGE7.C). Sizes in the trailing comments are bytes. */
+/*
+    sets up stage 7: points the BS size, checksum and XA tables at
+    this stage's data, then ends the task
+*/
 extern VOID Stage7(VOID);
-extern USHORT Bs_size7[5][16];		// 8011A054		// 160 bytes
-extern UCHAR Bs_check_sum7[5][16];		// 8011A0F4		// 80 bytes
-extern USHORT Xa_sector07[16][3];		// 8011A144		// 96 bytes
+
+extern USHORT Bs_size7[5][16];        // 160 bytes: 5 rows of 16 BS stream sizes
+extern UCHAR Bs_check_sum7[5][16];    // 80 bytes: checksum per Bs_size7 entry
+extern USHORT Xa_sector07[16][3];     // 96 bytes: XA {channel, offset, length} table
 
 #if defined(_MSC_VER)
 #pragma pack(pop)
 #endif
 
-
-#endif /* STAGE7_H_H */
+#endif // STAGE7_H

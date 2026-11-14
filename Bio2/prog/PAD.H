@@ -1,49 +1,86 @@
 /*
- * PAD.H - Controller pad state and vibration request interface
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\PAD.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\PAD.H
  */
+
 #ifndef PAD_H
 #define PAD_H
-#include "TYPES.H"
 
-/* 10-byte vibration request record (DS queue stride 10, 32 slots + end sentinel) */
+#include "DEF\TYPES.H"
+
+// 10-byte vibration request record (queue stride 10, 32 slots + end sentinel)
 typedef struct VIB_REQ
 {
-	UCHAR  Flg;			/* +0  active flag */
-	UCHAR  Pow;			/* +1  motor power */
-	USHORT Delay;		/* +2  start delay countdown */
-	USHORT Time;		/* +4  remaining time countdown */
-	short  Step;		/* +6  power change per frame (fade) */
-	USHORT Pow_cur;		/* +8  power accumulator (power << 7) */
+    UCHAR Flg;        // active flag
+    UCHAR Pow;        // motor power
+    USHORT Delay;     // start delay countdown
+    USHORT Time;      // remaining time countdown
+    SHORT Step;       // power change per frame (fade)
+    USHORT Pow_cur;   // power accumulator (power << 7)
 } VIB_REQ;
 
-/* DS 0x800a26a0: button-mask table, 16 USHORT per Key_idx row */
-extern USHORT Key_type[][16];
+extern USHORT Key_type[][16];   // button-mask table, 16 USHORT per Key_idx row
 
-/* Pad globals (Pad_device_now is also declared in CONFIG.H and used by CONFIG.C;
- * Pl_stk_in is also used by PLAYER.C) */
-extern UCHAR  Pad_device_now;		/* DS 0x800e8984 pad mode: 4 digital, 7 analog */
-extern UCHAR  Pl_stk_in;		/* DS 0x800e898c set when pad activity is seen this frame */
-extern UCHAR  s__800a2694[12];	/* DS 0x800a2694 pad speed scale, indexed by Ana_mode (read by PLAYER.C) */
-/* Pad_act_align (DS 0x8009dba4) is defined in MAIN.C and declared in MAIN.H */
+extern UCHAR Pad_device_now;    // pad mode: 4 digital, 7 analog (also used by CONFIG.C)
+extern UCHAR Pl_stk_in;         // set when pad activity is seen this frame (also used by PLAYER.C)
+extern UCHAR s__800a2694[12];   // pad speed scale, indexed by Ana_mode (read by PLAYER.C)
 
-/* Pad_vib_set0 / set1 / fade_set queue a vibration request (VIB_REQ) that Pad_vib_init and the per-frame
- * pad code step through. SetPadActData, Pad_vib_get_free and Pad_vib_count manage that request table. */
-void Pad_set(void);
-void    Pad_rep_set(ULONG Mask, USHORT Data);
-void    Pad_vib_set0(LONG Time, LONG Attr);
-void    Pad_vib_set1(LONG Time, LONG Power, LONG Attr);
-void    Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
-void    Pad_vib_init(void);
-UCHAR   SetPadActData(VIB_REQ *pReq);
-VIB_REQ *Pad_vib_get_free(VIB_REQ *pReq);
-ULONG   Pad_vib_count(VIB_REQ *pReq);
+extern UCHAR Act_mtr_lv[];      // PSY-Q pad driver buffer, 2 bytes: small and large motor; unsized as the library declares it
+extern UCHAR Ex_demo_skip;      // demo playback skip flag
+extern UCHAR Vib_ok_id;         // vibration-accepted state for the current pad mode
 
+/*
+    queue a vibration request (VIB_REQ) that Pad_vib_init and the per-frame
+    pad code step through
+ */
+VOID Pad_set(VOID);
 
+/*
+    set the pad repeat mask and timing: Mask -> Pad_rmask, Data low byte ->
+    wait time, high byte -> repeat time
+ */
+VOID Pad_rep_set(ULONG Mask, USHORT Data);
 
-/* Globals defined in PAD.C */
-	extern UCHAR Act_mtr_lv[];							// 0x800cbc20 (PSY-Q pad driver buffer, 2 bytes: small and large motor; unsized as the library declares it)
-	extern UCHAR Ex_demo_skip;					// 0x800d7654
-	extern UCHAR Vib_ok_id;						// 0x800e2a80
-#endif /* PAD_H_H */
+/*
+    queue a fixed-power vibration request on the small-motor queue
+ */
+VOID Pad_vib_set0(LONG Time, LONG Attr);
+
+/*
+    queue a fixed-power vibration request on the large-motor queue
+ */
+VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);
+
+/*
+    queue a power-fade vibration request on the large-motor queue
+ */
+VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
+
+/*
+    clear both vibration request queues and the small/large motor levels
+ */
+VOID Pad_vib_init(VOID);
+
+/*
+    advance the active requests on a queue one frame, return the max motor
+    power
+ */
+UCHAR SetPadActData(VIB_REQ* pReq);
+
+/*
+    find the first free slot on a vibration request queue, or the end
+    sentinel if all slots are busy
+ */
+VIB_REQ* Pad_vib_get_free(VIB_REQ* pReq);
+
+/*
+    count the active requests on a vibration request queue
+ */
+ULONG Pad_vib_count(VIB_REQ* pReq);
+
+#endif // PAD_H

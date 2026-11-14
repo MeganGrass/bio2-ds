@@ -1,0 +1,374 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{A73613E5-D251-5367-2A36-0A68FDE1B568}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <PublicIncludeDirectories>
+    </PublicIncludeDirectories>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <None Include="Bio2\lib\PADIF.S" />
+    <None Include="Bio2\lib\PADMAIN.S" />
+    <None Include="Bio2\lib\VM_NO1.S" />
+    <None Include="Bio2\lib\VM_NOWON.S" />
+    <None Include="Bio2\lib\VM_SEQ.S" />
+    <None Include="build.bat" />
+    <None Include="Makefile" />
+    <None Include="Makefile.link" />
+    <None Include="setup.bat" />
+    <None Include="tools\sdkroot.ini" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Bio2\lib\CRES.C" />
+    <ClCompile Include="Bio2\lib\DECRES.C" />
+    <ClCompile Include="Bio2\lib\MIDINOTE.C" />
+    <ClCompile Include="Bio2\lib\MIDIREAD.C" />
+    <ClCompile Include="Bio2\lib\PLAYMODE.C" />
+    <ClCompile Include="Bio2\lib\SSDECRES.C" />
+    <ClCompile Include="Bio2\lib\SSVOL.C" />
+    <ClCompile Include="Bio2\lib\S_SAV.C" />
+    <ClCompile Include="Bio2\lib\UT_AKO.C" />
+    <ClCompile Include="Bio2\lib\UT_KEY.C" />
+    <ClCompile Include="Bio2\lib\UT_KEYV.C" />
+    <ClCompile Include="Bio2\lib\UT_VVOL.C" />
+    <ClCompile Include="Bio2\lib\VM_ALOC1.C" />
+    <ClCompile Include="Bio2\lib\VM_ALOC2.C" />
+    <ClCompile Include="Bio2\lib\VM_F.C" />
+    <ClCompile Include="Bio2\lib\VM_INIT.C" />
+    <ClCompile Include="Bio2\lib\VM_KEY.C" />
+    <ClCompile Include="Bio2\lib\VM_NOWOF.C" />
+    <ClCompile Include="Bio2\lib\VM_PB.C" />
+    <ClCompile Include="Bio2\prog\ASM.S" />
+    <ClCompile Include="Bio2\prog\CD.C" />
+    <ClCompile Include="Bio2\prog\CONFIG.C" />
+    <ClCompile Include="Bio2\prog\def\CONFIG_TAIL0.C" />
+    <ClCompile Include="Bio2\prog\def\DIE.C" />
+    <ClCompile Include="Bio2\prog\DIEDEMO.C" />
+    <ClCompile Include="Bio2\prog\DIESPR.C" />
+    <ClCompile Include="Bio2\prog\DOOR.C" />
+    <ClCompile Include="Bio2\prog\DOOR_EX.C" />
+    <ClCompile Include="Bio2\prog\EM10.C" />
+    <ClCompile Include="Bio2\prog\EM10_S0.C" />
+    <ClCompile Include="Bio2\prog\EM20.C" />
+    <ClCompile Include="Bio2\prog\EM21.C" />
+    <ClCompile Include="Bio2\prog\EM22.C" />
+    <ClCompile Include="Bio2\prog\EM22_SUB.C" />
+    <ClCompile Include="Bio2\prog\EM23.C" />
+    <ClCompile Include="Bio2\prog\EM24.C" />
+    <ClCompile Include="Bio2\prog\EM25.C" />
+    <ClCompile Include="Bio2\prog\EM25_S0.C" />
+    <ClCompile Include="Bio2\prog\EM26.C" />
+    <ClCompile Include="Bio2\prog\EM27.C" />
+    <ClCompile Include="Bio2\prog\EM28.C" />
+    <ClCompile Include="Bio2\prog\EM29.C" />
+    <ClCompile Include="Bio2\prog\EM2A.C" />
+    <ClCompile Include="Bio2\prog\EM2A_SUB.C" />
+    <ClCompile Include="Bio2\prog\EM2B.C" />
+    <ClCompile Include="Bio2\prog\EM2B_SUB.C" />
+    <ClCompile Include="Bio2\prog\EM2C.C" />
+    <ClCompile Include="Bio2\prog\EM2D.C" />
+    <ClCompile Include="Bio2\prog\EM2E.C" />
+    <ClCompile Include="Bio2\prog\EM2F.C" />
+    <ClCompile Include="Bio2\prog\EM30.C" />
+    <ClCompile Include="Bio2\prog\EM31.C" />
+    <ClCompile Include="Bio2\prog\EM33.C" />
+    <ClCompile Include="Bio2\prog\EM34.C" />
+    <ClCompile Include="Bio2\prog\EM36.C" />
+    <ClCompile Include="Bio2\prog\EM37.C" />
+    <ClCompile Include="Bio2\prog\EM3A.C" />
+    <ClCompile Include="Bio2\prog\EM3B.C" />
+    <ClCompile Include="Bio2\prog\EM3E.C" />
+    <ClCompile Include="Bio2\prog\EM3F.C" />
+    <ClCompile Include="Bio2\prog\EM_SET.C" />
+    <ClCompile Include="Bio2\prog\EM_SUB.C" />
+    <ClCompile Include="Bio2\prog\EM_SUB2.C" />
+    <ClCompile Include="Bio2\prog\ENDING.C" />
+    <ClCompile Include="Bio2\prog\ESP.C" />
+    <ClCompile Include="Bio2\prog\ESP_R.C" />
+    <ClCompile Include="Bio2\prog\GAME.C" />
+    <ClCompile Include="Bio2\prog\JOINT.C" />
+    <ClCompile Include="Bio2\prog\LINE_SCR.C" />
+    <ClCompile Include="Bio2\prog\MAIN.C" />
+    <ClCompile Include="Bio2\prog\MD_SUB.C" />
+    <ClCompile Include="Bio2\prog\MEM_CARD.C" />
+    <ClCompile Include="Bio2\prog\def\MEM_OVL.C" />
+    <ClCompile Include="Bio2\prog\MIZU_SYS.C" />
+    <ClCompile Include="Bio2\prog\MOJIDISP.C" />
+    <ClCompile Include="Bio2\prog\MONITOR.C" />
+    <ClCompile Include="Bio2\prog\MOVIE.C" />
+    <ClCompile Include="Bio2\prog\OBA.C" />
+    <ClCompile Include="Bio2\prog\OM.C" />
+    <ClCompile Include="Bio2\prog\OMA.C" />
+    <ClCompile Include="Bio2\prog\OPENING.C" />
+    <ClCompile Include="Bio2\prog\PAD.C" />
+    <ClCompile Include="Bio2\prog\PC_EVENT.C" />
+    <ClCompile Include="Bio2\prog\PC_SYS.C" />
+    <ClCompile Include="Bio2\prog\PLAYER.C" />
+    <ClCompile Include="Bio2\prog\def\PL_WEAPON.C" />
+    <ClCompile Include="Bio2\prog\PL_WEP.C" />
+    <ClCompile Include="Bio2\prog\PL_WEP2.C" />
+    <ClCompile Include="Bio2\prog\POLY_SUB.C" />
+    <ClCompile Include="Bio2\prog\PSP.C" />
+    <ClCompile Include="Bio2\prog\RESULT.C" />
+    <ClCompile Include="Bio2\prog\ROOM.C" />
+    <ClCompile Include="Bio2\prog\ROOT_CK.C" />
+    <ClCompile Include="Bio2\prog\SABUN.C" />
+    <ClCompile Include="Bio2\prog\SCA.C" />
+    <ClCompile Include="Bio2\prog\SCE0.C" />
+    <ClCompile Include="Bio2\prog\SCE1.C" />
+    <ClCompile Include="Bio2\prog\SCE2.C" />
+    <ClCompile Include="Bio2\prog\SCE_AT.C" />
+    <ClCompile Include="Bio2\prog\SELECT.C" />
+    <ClCompile Include="Bio2\prog\SND.C" />
+    <ClCompile Include="Bio2\prog\SPL.C" />
+    <ClCompile Include="Bio2\prog\SPL_AUTO.C" />
+    <ClCompile Include="Bio2\prog\SPL_SCE.C" />
+    <ClCompile Include="Bio2\prog\SPL_SP.C" />
+    <ClCompile Include="Bio2\prog\ST_SUB00.C" />
+    <ClCompile Include="Bio2\prog\ST_SUB01.C" />
+    <ClCompile Include="Bio2\prog\ST_SUB02.C" />
+    <ClCompile Include="Bio2\prog\ST_SUB04.C" />
+    <ClCompile Include="Bio2\prog\STATUS.C" />
+    <ClCompile Include="Bio2\prog\SUB.C" />
+    <ClCompile Include="Bio2\prog\TRANS.C" />
+    <ClCompile Include="Bio2\prog\TITLE.C" />
+    <ClCompile Include="Bio2\prog\STAGE1.C" />
+    <ClCompile Include="Bio2\prog\STAGE2.C" />
+    <ClCompile Include="Bio2\prog\STAGE3.C" />
+    <ClCompile Include="Bio2\prog\STAGE4.C" />
+    <ClCompile Include="Bio2\prog\STAGE5.C" />
+    <ClCompile Include="Bio2\prog\STAGE6.C" />
+    <ClCompile Include="Bio2\prog\STAGE7.C" />
+    <ClCompile Include="tools\ccps.c" />
+    <ClCompile Include="tools\cpe2exe.c" />
+    <ClCompile Include="tools\gen_linkscript.c" />
+    <ClCompile Include="tools\gen_overlay_id.c" />
+    <ClCompile Include="tools\gen_serial.c" />
+    <ClCompile Include="tools\lf2crlf.c" />
+    <ClCompile Include="tools\sdklibbuild.c" />
+    <ClCompile Include="tools\sld.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Bio2\lib\libsnd_private.h" />
+    <ClInclude Include="Bio2\lib\libspu_private.h" />
+    <ClInclude Include="Bio2\prog\CD.H" />
+    <ClInclude Include="Bio2\prog\CONFIG.H" />
+    <ClInclude Include="Bio2\prog\def\CONTROLLER.H" />
+    <ClInclude Include="Bio2\prog\DIEDEMO.H" />
+    <ClInclude Include="Bio2\prog\DIESPR.H" />
+    <ClInclude Include="Bio2\prog\def\DIV_CK.H" />
+    <ClInclude Include="Bio2\prog\DOOR.H" />
+    <ClInclude Include="Bio2\prog\EM10.H" />
+    <ClInclude Include="Bio2\prog\EM20.H" />
+    <ClInclude Include="Bio2\prog\EM21.H" />
+    <ClInclude Include="Bio2\prog\EM22.H" />
+    <ClInclude Include="Bio2\prog\EM23.H" />
+    <ClInclude Include="Bio2\prog\EM24.H" />
+    <ClInclude Include="Bio2\prog\EM25.H" />
+    <ClInclude Include="Bio2\prog\EM26.H" />
+    <ClInclude Include="Bio2\prog\EM27.H" />
+    <ClInclude Include="Bio2\prog\EM28.H" />
+    <ClInclude Include="Bio2\prog\EM29.H" />
+    <ClInclude Include="Bio2\prog\EM2A.H" />
+    <ClInclude Include="Bio2\prog\EM2B.H" />
+    <ClInclude Include="Bio2\prog\EM2C.H" />
+    <ClInclude Include="Bio2\prog\EM2D.H" />
+    <ClInclude Include="Bio2\prog\EM2E.H" />
+    <ClInclude Include="Bio2\prog\EM2F.H" />
+    <ClInclude Include="Bio2\prog\EM30.H" />
+    <ClInclude Include="Bio2\prog\EM31.H" />
+    <ClInclude Include="Bio2\prog\EM33.H" />
+    <ClInclude Include="Bio2\prog\EM34.H" />
+    <ClInclude Include="Bio2\prog\EM36.H" />
+    <ClInclude Include="Bio2\prog\EM37.H" />
+    <ClInclude Include="Bio2\prog\EM3A.H" />
+    <ClInclude Include="Bio2\prog\EM3B.H" />
+    <ClInclude Include="Bio2\prog\EM3E.H" />
+    <ClInclude Include="Bio2\prog\EM3F.H" />
+    <ClInclude Include="Bio2\prog\EM_SET.H" />
+    <ClInclude Include="Bio2\prog\EM_SUB.H" />
+    <ClInclude Include="Bio2\prog\ENDING.H" />
+    <ClInclude Include="Bio2\prog\ESP.H" />
+    <ClInclude Include="Bio2\prog\ESP_R.H" />
+    <ClInclude Include="Bio2\prog\def\FILECODE.H" />
+    <ClInclude Include="Bio2\prog\def\FILE_LOC.H" />
+    <ClInclude Include="Bio2\prog\def\FLAG.H" />
+    <ClInclude Include="Bio2\prog\GAME.H" />
+    <ClInclude Include="Bio2\prog\def\GTE_OPS.H" />
+    <ClInclude Include="Bio2\prog\JOINT.H" />
+    <ClInclude Include="Bio2\prog\def\KR_PROTO.H" />
+    <ClInclude Include="Bio2\prog\LINE_SCR.H" />
+    <ClInclude Include="Bio2\prog\MAIN.H" />
+    <ClInclude Include="Bio2\prog\MD_SUB.H" />
+    <ClInclude Include="Bio2\prog\MEM_CARD.H" />
+    <ClInclude Include="Bio2\prog\def\MEM_MAP.H" />
+    <ClInclude Include="Bio2\prog\MIZU_SYS.H" />
+    <ClInclude Include="Bio2\prog\MOJIDISP.H" />
+    <ClInclude Include="Bio2\prog\MONITOR.H" />
+    <ClInclude Include="Bio2\prog\MOVIE.H" />
+    <ClInclude Include="Bio2\prog\OBA.H" />
+    <ClInclude Include="Bio2\prog\OM.H" />
+    <ClInclude Include="Bio2\prog\OMA.H" />
+    <ClInclude Include="Bio2\prog\OPENING.H" />
+    <ClInclude Include="Bio2\prog\PAD.H" />
+    <ClInclude Include="Bio2\prog\PC_EVENT.H" />
+    <ClInclude Include="Bio2\prog\PC_SYS.H" />
+    <ClInclude Include="Bio2\prog\PLAYER.H" />
+    <ClInclude Include="Bio2\prog\PL_WEP.H" />
+    <ClInclude Include="Bio2\prog\PL_WEP2.H" />
+    <ClInclude Include="Bio2\prog\POLY_SUB.H" />
+    <ClInclude Include="Bio2\prog\def\PRINT.H" />
+    <ClInclude Include="Bio2\prog\PSP.H" />
+    <ClInclude Include="Bio2\prog\RESULT.H" />
+    <ClInclude Include="Bio2\prog\ROOM.H" />
+    <ClInclude Include="Bio2\prog\ROOT_CK.H" />
+    <ClInclude Include="Bio2\prog\SABUN.H" />
+    <ClInclude Include="Bio2\prog\SCA.H" />
+    <ClInclude Include="Bio2\prog\SCE0.H" />
+    <ClInclude Include="Bio2\prog\SCE1.H" />
+    <ClInclude Include="Bio2\prog\SCE2.H" />
+    <ClInclude Include="Bio2\prog\SCE_AT.H" />
+    <ClInclude Include="Bio2\prog\def\SCENARIO.H" />
+    <ClInclude Include="Bio2\prog\SELECT.H" />
+    <ClInclude Include="Bio2\prog\def\SERIAL.H" />
+    <ClInclude Include="Bio2\prog\SLD.H" />
+    <ClInclude Include="Bio2\prog\SND.H" />
+    <ClInclude Include="Bio2\prog\SPL.H" />
+    <ClInclude Include="Bio2\prog\SPL_AUTO.H" />
+    <ClInclude Include="Bio2\prog\SPL_SCE.H" />
+    <ClInclude Include="Bio2\prog\SPL_SP.H" />
+    <ClInclude Include="Bio2\prog\SPL_TBL.H" />
+    <ClInclude Include="Bio2\prog\ST_SUB00.H" />
+    <ClInclude Include="Bio2\prog\ST_SUB01.H" />
+    <ClInclude Include="Bio2\prog\ST_SUB02.H" />
+    <ClInclude Include="Bio2\prog\ST_SUB04.H" />
+    <ClInclude Include="Bio2\prog\STATUS.H" />
+    <ClInclude Include="Bio2\prog\SUB.H" />
+    <ClInclude Include="Bio2\prog\TRANS.H" />
+    <ClInclude Include="Bio2\prog\TITLE.H" />
+    <ClInclude Include="Bio2\prog\STAGE1.H" />
+    <ClInclude Include="Bio2\prog\STAGE2.H" />
+    <ClInclude Include="Bio2\prog\STAGE3.H" />
+    <ClInclude Include="Bio2\prog\STAGE4.H" />
+    <ClInclude Include="Bio2\prog\STAGE5.H" />
+    <ClInclude Include="Bio2\prog\STAGE6.H" />
+    <ClInclude Include="Bio2\prog\STAGE7.H" />
+    <ClInclude Include="Bio2\prog\EM_SUB2.H" />
+    <ClInclude Include="Bio2\prog\def\TYPES.H" />
+    <ClInclude Include="tools\sdkroot.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="tools\enemy_overlays.txt" />
+    <Text Include="tools\gte_map.txt" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

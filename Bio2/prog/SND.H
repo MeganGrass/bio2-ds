@@ -1,136 +1,262 @@
 /*
- * SND.H - Sound system prototypes, BGM and SE state
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\SND.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\SND.H
  */
 #ifndef SND_H
 #define SND_H
 #include <LIBGS.H>
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 #include "CD.H"
 #include "CONFIG.H"
 
-/* ---- types migrated from data.h ---- */
-struct tagSNDEFF {
-	USHORT flg;
-	USHORT gyo;
-	UCHAR ID;
-	UCHAR _NO;
-	UCHAR PRI;
-	UCHAR CH;
-	SHORT RVOL;
-	SHORT LVOL;
+struct tagSNDEFF
+{
+    USHORT flg;     // SE play request flags
+    USHORT gyo;     // SE table row/line index
+    UCHAR ID;       // SE bank/VAB id
+    UCHAR _NO;      // SE number within the bank
+    UCHAR PRI;      // priority
+    UCHAR CH;       // channel
+    SHORT RVOL;     // right volume
+    SHORT LVOL;     // left volume
 };
 
-
-/* SND.C - Sound system: init, BGM, SE */
-
-void Snd_sys_init(void);
-void Snd_sys_init2(void);
-void Snd_sys_Allvoff(void);
-void Snd_sys_init_sub(void);
-void Snd_sys_init_sub2(void);
-void Snd_sys_start(UCHAR ck);
-void Snd_sys_stereo(UCHAR sorm);
-void Snd_sys_core_set(UCHAR core_type_no, UCHAR sw);
-void Snd_sys_arms_set(UCHAR arms_type_no);
-void Snd_sys_room_set(void);
-void Snd_sys_enem_set(void);
-void Snd_sys_pset(void);
-void Snd_bgm_data(USHORT *pTbl);
-void Snd_bgm_set(void);
-void Snd_bgm_ck(void);
-void Snd_bgm_play_ck(void);
-LONG Snd_bgm_main(void);
-LONG Snd_bgm_sub(void);
-void Snd_bgm_fade_ON(UCHAR time, UCHAR mode);
-void Snd_bgm_ctr(ULONG code);
-void Snd_bgm_tbl_set(ULONG code);
-void Snd_se_stad(ULONG bits, VECTOR *pVec);
-void Snd_se_enem(UCHAR SENo, ENEMY_WORK *pEm);
-void Snd_se_walk();	/* unprototyped: retail callers pass the footstep side unnarrowed; old-style definition in SND.C */
-void Snd_se_call(void);
-UCHAR Snd_se_pri_ck(UCHAR Sv_ch, UCHAR Sv_pri);
-void Snd_se_3D(VECTOR *pVec, int flg_3D);
-short Snd_se_dir_ck(long B_x, long B_z, long T_x, long T_z);
-void Snd_vab_close(int Slot, int Flg);
-void Snd_key_off_all(void);
-void Snd_bgm_pause(int Resume);
-void Snd_cd_watchdog(void);
-
-/* Per-room BGM table (DS 0x800d46d0): index = nroom[Stage_no] + Room_no.
- * Alias of G.SaveData.Bgm_tbl (retail SaveData at DS 0x800d44a4, Bgm_tbl at +0x22c = 0x800d46d0). */
-#define Bgm_room_tbl ((BGMCTR *)G.SaveData.Bgm_tbl)
-/* BGM fade state (DS 0x800dbb70, its own byte object ahead of pEdt_adr), set by Snd_bgm_fade_ON */
-extern UCHAR Fade_rtn;
+/* Per-room BGM table: index = nroom[Stage_no] + Room_no.
+ * Alias of G.SaveData.Bgm_tbl. */
+#define Bgm_room_tbl ((BGMCTR*)G.SaveData.Bgm_tbl)
 #define Snd_fade_state Fade_rtn
-/* BGM fade time countdown (DS 0x800dfadf) */
-extern UCHAR Fade_time;
 
-/* The BGM fades (Snd_bgm_set, Snd_bgm_ck, Snd_bgm_fade_ON, Snd_bgm_ctr) call SsSeqSetDecrescendo, which LIBSND.H declares.
- * DS: function at 0x8007a120 (Ghidra label SsSndCrescendo) is offset 0x128 of LIBSND module SSDECRES, where SsSeqSetDecrescendo appears to match */
-/* 3D SE distance index (0..0x7f), DS 0x800e8988 */
-extern INT Sesz;
-/* CD read watchdog counter, DS 0x800a7fac (bumped by Snd_cd_watchdog) */
-extern ULONG Cd_watchdog_cnt;
+// EDT file footer: the VAB header offset is the word 8 bytes before the end of the file (cd_ret = bytes read)
+#define EDT_VAB_OFS(buf, len)    (*(INT*)((UCHAR*)(buf) + (len) - 8))
 
-/* pEdt_adr[6] (DS 0x800dbb78, declared in CONFIG.H next to the EDT_TABLE_WORK entry type) holds one EDT table pointer per
- * sound bank: [0] door bank (DS 0x801fb700), [1] arms bank (DS 0x801faa00), [2] room bank and [5] its copy
- * (G.pRoom->pEdt0), [3] enemy bank (DS 0x801f8e10), [4] core bank (DS 0x801f9d10; the death sound bank
- * overwrites it with the arms buffer). Slot [4] is the DS word 0x800dbb88 and slot [5] the DS word 0x800dbb8c. */
-
-/* EDT file footer: the VAB header offset is the word 8 bytes before the end of the file (cd_ret = bytes read) */
-#define EDT_VAB_OFS(buf, len)	(*(int *)((UCHAR *)(buf) + (len) - 8))
-
-/* BGM file footer: three words counted back from the end of the file read by Cd_read (cd_ret).
- * Main BGM footer starts at cd_ret-12; sub BGM footer starts at cd_ret-16 (retail -0x10). */
-typedef struct BGM_FOOTER {
-	int cd_size;	/* bytes of the file to copy into the VH buffer */
-	int vab_off;	/* VAB header offset in the VH buffer */
-	int seq_off;	/* sequence offset in the VH buffer */
+/* BGM file footer: three words counted back from the end of the file read by Cd_read.
+ * Main BGM footer starts at cd_ret-12; sub BGM footer starts at cd_ret-16. */
+typedef struct BGM_FOOTER
+{
+    INT cd_size;    // bytes of the file to copy into the VH buffer
+    INT vab_off;    // VAB header offset in the VH buffer
+    INT seq_off;    // sequence offset in the VH buffer
 } BGM_FOOTER;
 
-/* Sound bank work buffers (formerly DAT_ addresses) */
-#define Core_edt_buf	((UCHAR *)0x801f9d10)	/* DS 0x801f9d10, CORE EDT/VH load buffer (8 bytes before: Core_edt_buf_m8). Largest CORExx.EDH is 0xce8 bytes (CORE15), the gap to Arms_edt_buf is 0xcf0 */
-#define Arms_edt_buf	((UCHAR *)0x801faa00)	/* DS 0x801faa00, arms EDT/VH load buffer (also death-sound VH). Largest ARMSxx.EDH is 0xca8 bytes (ARMS11, ARMS13); the death-sound VH block is 0xc68 */
-#define Bgm_main_vh_buf	((UCHAR *)0x801f2e00)	/* DS 0x801f2e00, main BGM VH/seq buffer. The copy length is the footer cd_size, at most 0x5860 over the 58 MAINxx.BGM files; the gap to Enemy_edt is 0x6010 */
-#define Bgm_sub_vh_buf	((UCHAR *)0x801ece00)	/* DS 0x801ece00, sub BGM VH/seq buffer. The copy length is the footer cd_size, at most 0x52b8 over the 56 SUB_xx.BGM files; the gap to Bgm_main_vh_buf is 0x6000 */
-extern ULONG *Bg_img_buf;	/* DS 0x80198000, shared CD load buffer */
+/* pEdt_adr[6] holds one EDT table pointer per sound bank: [0] door bank, [1] arms bank, [2] room bank
+ * and [5] its copy (G.pRoom->pEdt0), [3] enemy bank, [4] core bank (the death sound bank overwrites it
+ * with the arms buffer). */
+extern EDT_TABLE_WORK* pEdt_adr[6];    // per-bank EDT table pointers
+extern UCHAR Fade_rtn;                 // BGM fade state (0 idle, 1 fading, 2 done)
+extern UCHAR Fade_time;                // BGM fade time countdown
+extern INT Sesz;                       // 3D SE distance index (0..0x7F)
+extern ULONG Cd_watchdog_cnt;          // CD stall counter, bumped by Snd_cd_watchdog
+extern ULONG* Bg_img_buf;              // shared CD load buffer
 
+// Globals defined in SND.C
+extern tagfpos EnemSE_floc[146];    // per-enemy-type SE CD file location table
+extern UCHAR LRVT[128];             // left/right volume table, indexed by direction
+extern UCHAR PANVT[128];            // pan attenuation table, indexed by 3D distance index
+extern UCHAR nroom[8];              // Bgm_room_tbl base index per stage
+extern USHORT Core_edh[24];         // COREnn_EDH names (FILECODE.H), by core_type_no
+extern USHORT Core_vbd[24];         // COREnn_VB names (FILECODE.H), by core_type_no
+extern USHORT Arms_edh[20];         // ARMSnn_EDH names (FILECODE.H), by arms_type_no
+extern USHORT Arms_vbd[20];         // ARMSnn_VB names (FILECODE.H), by arms_type_no
+extern USHORT Main_bgm[64];         // MAINnn_BGM names (FILECODE.H), by pBgm->Main
+extern USHORT Sub_bgm[64];          // SUB_nn_BGM names (FILECODE.H), by pBgm->Sub
+extern UCHAR Reverb_flg;            // room reverb depth, shifted into pVag->mode
+extern SHORT Sedir2;                // last computed 3D SE direction value
+extern SCHAR Vab_id[7];             // per-bank VAB slot id (-1 = closed), one per pEdt_adr bank
+extern SndVolume Cd_vol;            // CD audio volume
+extern SEENTRY Se_pri[24];          // per-channel SE priority/voice-channel table
+extern UCHAR sel_no[0x300];         // 24 SE request records of 0x20 bytes each
+extern SndVolume Pan_vol;           // current SE pan volume (left/right)
+extern ULONG* pVh_tbl[8];           // per-bank VAB header pointers
+extern SEQCTR Seq_ctr[3];           // BGM sequencer channel control (0 = main, 1/2 = sub)
+extern SndVolume Rev_vol;           // reverb volume
+extern UCHAR Volume_Se;             // SE master volume (percent)
+extern UCHAR Volume_Bgm;            // BGM master volume (percent)
+extern SHORT Snd_sys_once;          // sound-system one-time init guard
+extern BGMCTR Bgm;                  // currently playing BGM main/sub id pair
+extern SndVolume RevD_vol;          // reverb depth volume
+extern SndVolume Main_vol;          // BGM main volume
+extern UCHAR Fade_mode;             // active BGM fade mode
+extern BGMCTR* pBgm;                // current room's BGM table entry
+extern ULONG Snd_cd_on;             // set while a sound-bank CD transfer is in progress
+extern CHAR Seq_table[528];         // SsSetTableSize work area (3 sequences, 1 track each)
+extern ULONG MainVbSize;            // main BGM VAB body size
+extern ULONG RoomVbSize;            // room VAB body size
+extern SHORT Sedir;                 // current 3D SE direction value
 
+/*
+    inits the sound engine: reverb, tick mode and the initial voice reservation
+*/
+VOID Snd_sys_init(VOID);
 
-/* Globals defined in SND.C */
-	extern tagfpos EnemSE_floc[146];					// 0x800a7b1c
-	extern UCHAR LRVT[128];								// 0x800a7fb0
-	extern UCHAR PANVT[128];							// 0x800a8030
-	extern UCHAR nroom[8];								// 0x800a80b0	// Bgm_room_tbl base index per stage
-	extern USHORT Core_edh[24];						// 0x800a80b8	// COREnn_EDH names (FILECODE.H), by core_type_no
-	extern USHORT Core_vbd[24];						// 0x800a80e8	// COREnn_VB names (FILECODE.H), by core_type_no
-	extern USHORT Arms_edh[20];						// 0x800a8118	// ARMSnn_EDH names (FILECODE.H), by arms_type_no
-	extern USHORT Arms_vbd[20];						// 0x800a8140	// ARMSnn_VB names (FILECODE.H), by arms_type_no
-	extern USHORT Main_bgm[64];						// 0x800a8168	// MAINnn_BGM names (FILECODE.H), by pBgm->Main
-	extern USHORT Sub_bgm[64];						// 0x800a81e8	// SUB_nn_BGM names (FILECODE.H), by pBgm->Sub
-	extern UCHAR Reverb_flg;							// 0x800c4410
-	extern SHORT Sedir2;								// 0x800cbc30
-	extern CHAR Vab_id[7];								// 0x800d4c48
-	extern SndVolume Cd_vol;							// 0x800d4c78
-	extern SEENTRY Se_pri[24];							// 0x800d4ca0
-	extern UCHAR sel_no[0x300];							// 0x800d4f18 (retail label Entory = sel_no + 8, an alias inside this table)
-	extern SndVolume Pan_vol;							// 0x800d7598
-	extern ULONG* pVh_tbl[8];							// 0x800d75a0
-	extern SEQCTR Seq_ctr[3];							// 0x800d75c0
-	extern SndVolume Rev_vol;							// 0x800d7658
-	extern UCHAR Volume_Se;								// 0x800e8768
-	extern UCHAR Volume_Bgm;							// 0x800eae3c
-	extern SHORT Snd_sys_once;					// 0x800d783c
-	extern BGMCTR Bgm;									// 0x800d7856
-	extern SndVolume RevD_vol;							// 0x800d8ce4
-	extern SndVolume Main_vol;							// 0x800dcb9c
-	extern UCHAR Fade_mode;								// 0x800df340
-	extern BGMCTR* pBgm;								// 0x800dfd64
-	extern ULONG Snd_cd_on;						// 0x800e2a84
-	extern CHAR Seq_table[528];							// 0x800e8770
-	extern ULONG MainVbSize;							// 0x800eade4
-	extern ULONG RoomVbSize;							// 0x800eae40
-	extern SHORT Sedir;									// 0x800eae98
-#endif /* SND_H_H */
+/*
+    closes VAB slot Slot if Flg is set
+*/
+VOID Snd_vab_close(INT Slot, INT Flg);
+
+/*
+    re-inits sequencer/VAB state for a new room, keeping core/arms banks open
+*/
+VOID Snd_sys_init2(VOID);
+
+/*
+    keys off every active SPU voice
+*/
+VOID Snd_sys_Allvoff(VOID);
+
+/*
+    resets fade/volume state and the door/arms EDT bank pointers
+*/
+VOID Snd_sys_init_sub(VOID);
+
+/*
+    closes every SE request record that isn't a held note
+*/
+VOID Snd_key_off_all(VOID);
+
+/*
+    resets the BGM sequencer control block for a new room
+*/
+VOID Snd_sys_init_sub2(VOID);
+
+/*
+    starts the sound engine and applies the saved master/reverb/CD volumes
+*/
+VOID Snd_sys_start(UCHAR ck);
+
+/*
+    switches the CD and SPU output between mono and stereo
+*/
+VOID Snd_sys_stereo(UCHAR sorm);
+
+/*
+    loads a core sound bank's EDT and, if requested, its VB body
+*/
+VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw);
+
+/*
+    loads an arms sound bank's EDT and VB body
+*/
+VOID Snd_sys_arms_set(UCHAR arms_type_no);
+
+/*
+    loads the current room's sound bank EDT and VB body
+*/
+VOID Snd_sys_room_set(VOID);
+
+/*
+    loads the current enemy type's SE bank EDT and VB body
+*/
+VOID Snd_sys_enem_set(VOID);
+
+/*
+    opens a fake room VAB head/body so playback can proceed without a real load
+*/
+VOID Snd_sys_pset(VOID);
+
+/*
+    copies a 0x8E-word BGM control table into the save data
+*/
+VOID Snd_bgm_data(USHORT* pTbl);
+
+/*
+    applies the current room's BGM table entry, starting/fading main and sub BGM as needed
+*/
+VOID Snd_bgm_set(VOID);
+
+/*
+    checks the current room's BGM entry against what is playing and starts a fade if it changed
+*/
+VOID Snd_bgm_ck(VOID);
+
+/*
+    replays any BGM channel whose control byte asked for a resume
+*/
+VOID Snd_bgm_play_ck(VOID);
+
+/*
+    loads and plays the main BGM channel for pBgm->Main
+*/
+LONG Snd_bgm_main(VOID);
+
+/*
+    loads and plays the two sub BGM channels for pBgm->Sub
+*/
+LONG Snd_bgm_sub(VOID);
+
+/*
+    starts a BGM fade-out over time frames using the given fade mode
+*/
+VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode);
+
+/*
+    per-frame BGM fade-out state machine, called from Snd_se_call
+*/
+static VOID Snd_bgm_fade(VOID);
+
+/*
+    applies a packed BGM control code (channel/command/program/volume/pan) to the playing VAB
+*/
+VOID Snd_bgm_ctr(ULONG code);
+
+/*
+    writes a packed BGM control code into the current room's Bgm_room_tbl entry
+*/
+VOID Snd_bgm_tbl_set(ULONG code);
+
+/* Snd_se_stad: SCE2.C's own TU declares this `extern int Snd_se_stad();` (implicit int, no
+ * prototype) rather than including SND.H's VOID prototype; honour that TU-local declaration there
+ * so SCE2.C keeps its own call signature while the other SND.H translation units keep the VOID prototype. */
+#ifdef SCE2_TU_SND_SE_STAD_IMPLICIT_INT
+int Snd_se_stad();
+#else
+/*
+    fills an SE request record for a stationary SE bank entry addressed by bits
+*/
+VOID Snd_se_stad(ULONG bits, VECTOR* pVec);
+#endif
+
+/*
+    fills an SE request record for an enemy's SE bank entry
+*/
+VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm);
+
+/* fills a footstep SE request record, picking the floor/water/pad-vibration case; old-style
+ * definition: callers pass the footstep side unnarrowed */
+VOID Snd_se_walk();
+
+/*
+    per-frame SE request dispatcher: keys on every pending SE request and ages priorities
+*/
+VOID Snd_se_call(VOID);
+
+/*
+    returns whether a new SE request may preempt channel Sv_ch's current priority
+*/
+UCHAR Snd_se_pri_ck(UCHAR Sv_ch, UCHAR Sv_pri);
+
+/*
+    computes 3D pan/distance volume for a positional SE
+*/
+VOID Snd_se_3D(VECTOR* pVec, INT flg_3D);
+
+/*
+    returns the direction angle (0..0xFFF) from B to T
+*/
+SHORT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z);
+
+/*
+    pauses or resumes the three BGM sequencer channels
+*/
+VOID Snd_bgm_pause(INT Resume);
+
+/*
+    bumps the CD stall watchdog and raises an event if it has stalled too long
+*/
+VOID Snd_cd_watchdog(VOID);
+
+#endif // SND_H

@@ -1,66 +1,106 @@
 /*
- * DIESPR.H - Death demo sprite / blood effect work
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\DIESPR.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
  *
- * Overlay DIEDEMO:: 0x80190000 - 0x801938c7 (DS retail)
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\DIESPR.H
  */
 
 #ifndef DIESPR_H
 #define DIESPR_H
 
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 
-
-/* ------------------------------------------------------------------ */
-/* Structures                                                          */
-/* ------------------------------------------------------------------ */
-
-/*
- * DIESPR - sprite work area. The pointer pDiespr (DS 0x801938c4) holds its address,
- * DS 0x801ad000, which Die_spr_init stores there. Offsets from Ghidra decompile of
- * Die_spr_init / Die_spr_move_init / Die_blood_move_init / Die_blood_move_main.
- * POLY_GT4 must be 0x34 bytes and POLY_FT4 0x28 bytes (retail sizes).
- */
-struct tagDIESPR {
-	/* 0x0000 */ USHORT    Rno;            /* state index into Die_spr_tbl          */
-	/* 0x0002 */ USHORT    Free2;          /* zeroed by Die_spr_move_init           */
-	/* 0x0004 */ UCHAR     Free4;          /* 0xf at init                           */
-	/* 0x0005 */ UCHAR     Free5;          /* 1 at init                             */
-	/* 0x0006 */ USHORT    Ctr;            /* frame counter; progress = 100 - Ctr   */
-	/* 0x0008 */ POLY_GT4  Pgt4[2][256];   /* 16x16 quads per group                 */
-	/* 0x6808 */ SVECTOR   Pos[17][17];    /* grid vertices: vx, vy (=0x212), vz    */
-	/* 0x7110 */ SHORT     Dist[17][17];   /* distance from grid origin (SquareRoot0) */
-	/* 0x7352 */ USHORT    Pad7352;
-	/* 0x7354 */ POLY_FT4  Blood[3][2][16][8]; /* blood sprites [group][Cbuf][row][col] */
-	/* 0xeb54 */ USHORT    Move_start;     /* frame count for erase: 0x16 or 0x34   */
-	/* 0xeb56 */ USHORT    Blood_flg;      /* set when blood sprite fades out       */
+struct tagDIESPR
+{
+    USHORT Rno;                  // state index into Die_spr_tbl
+    USHORT Free2;                // frame counter; meaning depends on state
+    UCHAR Free4;                 // 0x0F at init
+    UCHAR Free5;                 // 1 at init
+    USHORT Ctr;                  // frame counter; progress = 100 - Ctr
+    POLY_GT4 Pgt4[2][256];       // 16x16 quads per group
+    SVECTOR Pos[17][17];         // grid vertices: vx, vy (=0x212), vz
+    SHORT Dist[17][17];          // distance from grid origin (SquareRoot0)
+    USHORT Pad7352;              // alignment pad
+    POLY_FT4 Blood[3][2][16][8]; // blood sprites [group][Cbuf][row][col]
+    USHORT Move_start;           // frame count for erase: 0x16 or 0x34
+    USHORT Blood_flg;            // set when the blood sprite fades out
 };
 
-/* ------------------------------------------------------------------ */
-/* DIESPR.C function prototypes (DS address order)                     */
-/* ------------------------------------------------------------------ */
-void Die_spr_init(void);            /* 0x801915b8 */
-void Die_spr_move(void);            /* 0x8019162c */
-void Die_spr_move_init(void);       /* 0x801916f4 */
-void Die_blood_move_init(void);     /* 0x801919f4 */
-void Die_spr_move_main(void);       /* 0x80191bac */
-void Die_spr_move_hold(void);       /* 0x801921d8 */
-void Die_spr_move_erase(void);      /* 0x8019255c */
-void Die_spr_move_end(void);        /* 0x801929c0 */
-void Die_blood_move_main(void);     /* 0x80192a00 */
-void Die_spr_load(void);            /* 0x801932b0 */
-void Die_snd_trans(ULONG Size);    /* 0x80193424 */
 
-/* Work buffers (formerly DAT_ addresses). Macros, not variables -- retail
-   (src-retail/prog/diespr.c:245,901,936) never stores these addresses, it
-   uses the literal constant at every use site; same idiom as this file's own
-   SND.H Arms_edt_buf/Core_edt_buf. A real `UCHAR *Die_spr_work = (UCHAR
-   *)0x801ad000;` definition (this file's previous form) cost 12 bytes of
-   .data (3 initialised pointers) that retail doesn't have, which also pushed
-   Camera/Die_spr_tbl 12 bytes later than DS 0x80193840/0x80193860. */
-#define Die_spr_work	((UCHAR *)0x801ad000)	/* DS 0x801ad000 */
-#define Die_vh_src	((UCHAR *)0x801a4220)	/* DS 0x801a4220, death-sound VH source. Size from the DS Die_snd_trans(0xc68) calls */
-#define Die_vb_buf	((UCHAR *)0x801a4e88)	/* DS 0x801a4e88, death-sound VB body: Bg_img_buf + 0xce88, the tail of the DIEDxx.DIE file after the 0xc68-byte VH block. Length = VAB fsize - 0xc28: 0x8518 (D00), 0x8888 (D01), 0x6148 (D0B), 0x8928 (D0C), 0x8058 (D0D), 0x9058 (D0E, the largest), 0x86f8 (D0F) */
+/*
+    maps the TIM into Bg_img_buf, sets pDiespr to Die_spr_work, resets Rno
+    and Ctr, builds the main grid via Die_spr_move_init, and builds the
+    blood particles via Die_blood_move_init when the death-blood flag is clear
+ */
+VOID Die_spr_init(VOID);
 
-#endif /* DIESPR_H_H */
+/*
+    per-frame dispatcher: installs the camera view matrix and GTE rotation/
+    translation matrices, calls the current state handler through
+    Die_spr_tbl[pDiespr->Rno], then runs Die_blood_move_main while the
+    death-blood flag is set
+ */
+VOID Die_spr_move(VOID);
+
+/*
+    builds the 2 x 17 x 17 Pos/Dist grid and the 16x16 POLY_GT4 primitives
+    for both buffers, then resets Free2, Free4, Free5, Blood_flg and sets
+    Move_start from the death-blood flag
+ */
+VOID Die_spr_move_init(VOID);
+
+/*
+    builds the 3 x 2 x 16 x 8 POLY_FT4 blood particle primitives: texture
+    page, CLUT, colour, and UV coordinates
+ */
+VOID Die_blood_move_init(VOID);
+
+/*
+    main grid state: vertices fall by Free4, which steps down on the Free5
+    cycle; each 16x16 quad is projected with the GTE and its vertex colours
+    brighten with distance, then it is added to the OT. Free2 counts frames
+    from the Die_spr_move_init start; after Move_start + 48 frames it resets
+    Free2 and advances Rno to the hold state
+ */
+VOID Die_spr_move_main(VOID);
+
+/*
+    hold state: wobbles the grid vz values, projects the 16x16 quads of
+    buffer Cbuf_id into the OT, then counts Free2 frames and advances Rno
+    after 61
+ */
+VOID Die_spr_move_hold(VOID);
+
+/*
+    erase state: rebuilds the grid heights with rsin(), darkens and
+    projects the 16x16 quads of buffer Cbuf_id; Free2 above
+    DIE_ERASE_LAST_FRAME advances Rno
+ */
+VOID Die_spr_move_erase(VOID);
+
+/*
+    end state: counts Free2 frames; at 181 it resets Free2 and Rno to 0
+ */
+VOID Die_spr_move_end(VOID);
+
+/*
+    per-frame blood particle update: projects the blood quads via the GTE
+    and fades them by Ctr, then adds them to the OT. Progress percent is
+    100 - Ctr
+ */
+VOID Die_blood_move_main(VOID);
+
+/*
+    loads the death sprite file from the CD, chosen by the player/enemy type
+ */
+VOID Die_spr_load(VOID);
+
+/*
+    copies the VAB header and opens the sound bank for death sounds
+ */
+VOID Die_snd_trans(ULONG Size);
+
+#endif // DIESPR_H

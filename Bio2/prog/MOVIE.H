@@ -1,128 +1,201 @@
 /*
- * MOVIE.H - Movie playback structs, movie table and prototypes
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\MOVIE.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\MOVIE.H
  */
+
 #ifndef MOVIE_H
 #define MOVIE_H
+
 #include <LIBGTE.H>
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 
-/* ---- types migrated from data.h ---- */
-struct tagV_STR {
-	ULONG* Read_buff[2];
-	ULONG Start_frame;
-	ULONG End_frame;
-	LONG* Func1;
-	LONG* Func2;
-	DVECTOR Read_header[2];
-	ULONG Read_id;
-	LONG Fd;
-	ULONG Is_interleave;
-	ULONG Subheader[8];
-	ULONG Eof_flg;
+// unused struct, carried over from the original data.h; no field is referenced anywhere in the tree
+struct tagV_STR
+{
+    ULONG* Read_buff[2];     // double-buffered stream read pointers
+    ULONG Start_frame;       // stream start frame
+    ULONG End_frame;         // stream end frame
+    LONG* Func1;             // callback pointer
+    LONG* Func2;             // callback pointer
+    DVECTOR Read_header[2];  // double-buffered stream header
+    ULONG Read_id;           // stream read id
+    LONG Fd;                 // stream file descriptor
+    ULONG Is_interleave;     // interleaved-stream flag
+    ULONG Subheader[8];      // sector subheader bytes
+    ULONG Eof_flg;           // end-of-file flag
 };
 
-/* ------------------------------------------------------------------ */
-/* Structures (offsets follow the DS disassembly)             */
-/* ------------------------------------------------------------------ */
-
-/* Movie table entry (32 bytes) */
-struct tagMOVIE_TBL {
-	ULONG   Filecode;       /* 0x00 index into floc[] */
-	USHORT  N_frame;        /* 0x04 */
-	USHORT  Caption_id;     /* 0x06 */
-	USHORT  Cancel;         /* 0x08 skippable with the pad */
-	USHORT  Disp_w;         /* 0x0a */
-	USHORT  Isrgb24;        /* 0x0c */
-	USHORT  pad_0e;
-	ULONG   Pos;            /* 0x10 x | (y << 16) */
-	USHORT  Work_top;       /* 0x14 0: 0x80198000, 1: 0x8014fc20, 2: G.pFree_work */
-	USHORT  Rl_size;        /* 0x16 run-level buffer size (bytes) */
-	USHORT  Attribute;      /* 0x18 */
-	USHORT  Volume;         /* 0x1a percent of Volume_Bgm */
-	USHORT  Free;           /* 0x1c start sector offset (x5) */
-	USHORT  pad_1e;
+// per-movie playback parameters, indexed by Movie_id
+struct tagMOVIE_TBL
+{
+    ULONG Filecode;     // floc[] index of the STR file
+    USHORT N_frame;     // total frame count of the movie
+    USHORT Caption_id;  // caption table id (unused)
+    USHORT Cancel;      // non-zero if the pad can skip the movie
+    USHORT Disp_w;      // display width
+    USHORT Isrgb24;     // 1 if the movie is RGB24, 0 if 16-bit
+    USHORT pad_0e;      // padding
+    ULONG Pos;          // display position, x | (y << 16)
+    USHORT Work_top;    // frame-buffer base: 0 = Bg_img_buf, 1 = 0x8014FC20, 2 = G.pFree_work
+    USHORT Rl_size;     // run-level buffer size, in bytes
+    USHORT Attribute;   // display/behaviour attribute flags
+    USHORT Volume;      // percent of Volume_Bgm
+    USHORT Free;        // start sector offset, in units of 5 sectors
+    USHORT pad_1e;      // padding
 };
 
-struct tagVM_WORK {
-	ULONG   *Rl_buff[2];    /* 0x00 */
-	ULONG   *pImage_buff;   /* 0x08 */
-	USHORT  End_frame;      /* 0x0c */
-	USHORT  Movie_volume;   /* 0x0e */
-	UCHAR   Rno;            /* 0x10 */
-	UCHAR   Cbuf_id;        /* 0x11 */
-	USHORT  Movie_w;        /* 0x12 */
-	UCHAR   Movie_sync;     /* 0x14 */
-	UCHAR   Status;         /* 0x15 */
-	UCHAR   Eom;            /* 0x16 0 playing, 1 ended, 2 cancelled */
-	UCHAR   Free0;          /* 0x17 */
-	USHORT  Frame;          /* 0x18 */
-	USHORT  Volume;         /* 0x1a */
-	ULONG   Start_sector;   /* 0x1c */
-	USHORT  Movie_cancel;   /* 0x20 (DS addition) */
+// movie state machine and stream work area
+struct tagVM_WORK
+{
+    ULONG* Rl_buff[2];      // run-level decode buffers, selected by Cbuf_id
+    ULONG* pImage_buff;     // decoded MDEC image output buffer
+    USHORT End_frame;       // last frame of the movie
+    USHORT Movie_volume;    // current XA volume level
+    UCHAR Rno;              // state index: 0 init, 1 main, 2 exit
+    UCHAR Cbuf_id;          // Rl_buff/display buffer selector
+    USHORT Movie_w;         // display width
+    UCHAR Movie_sync;       // set by Mdec_callback when the strip upload finishes
+    UCHAR Status;           // 1 if Open_movie timed out
+    UCHAR Eom;              // 0 playing, 1 ended, 2 cancelled
+    UCHAR Free0;            // Movie_exit state index
+    USHORT Frame;           // current frame counter
+    USHORT Volume;          // unused
+    ULONG Start_sector;     // stream start sector
+    USHORT Movie_cancel;    // skip-enable flag, copied from MOVIE_TBL.Cancel
 };
 
-struct tagVM_DISP {
-	RECT    Rect;           /* 0x00 MDEC strip upload rect */
-	TILE    Cinesco[2][2];  /* 0x08 */
-	ULONG   Cine_switch;    /* 0x48 */
-	USHORT  Pos_x;          /* 0x4c */
-	USHORT  Cur_pos_x;      /* 0x4e */
-	USHORT  Pos_y;          /* 0x50 */
-	USHORT  Width;          /* 0x52 */
-	USHORT  Size;           /* 0x54 */
-	USHORT  Count;          /* 0x56 */
-	USHORT  Loop;           /* 0x58 */
-	USHORT  Attribute;      /* 0x5a */
-	USHORT  Isrgb24;        /* 0x5c (DS addition) */
+// movie on-screen display state
+struct tagVM_DISP
+{
+    RECT Rect;             // MDEC strip upload rect
+    TILE Cinesco[2][2];    // letterbox bar tiles (unused)
+    ULONG Cine_switch;     // letterbox enable switch (unused)
+    USHORT Pos_x;          // display x position
+    USHORT Cur_pos_x;      // current strip upload x position
+    USHORT Pos_y;          // display y position
+    USHORT Width;          // strip width, in pixels
+    USHORT Size;           // decoded strip size, in words
+    USHORT Count;          // strips uploaded so far
+    USHORT Loop;           // strip count per frame
+    USHORT Attribute;      // display/behaviour attribute flags
+    USHORT Isrgb24;        // 1 if the movie is RGB24, 0 if 16-bit
 };
 
-struct tagVM_FRAME {
-	USHORT  No;             /* 0x00 current frame */
-	USHORT  Old_no;         /* 0x02 previous frame */
-	USHORT  Pic_h;          /* 0x04 */
-	USHORT  Dummy;          /* 0x06 */
+// current and previous decoded frame numbers
+struct tagVM_FRAME
+{
+    USHORT No;      // current frame
+    USHORT Old_no;  // previous frame
+    USHORT Pic_h;   // decoded picture height
+    USHORT Dummy;   // padding (unused)
 };
 
-/* CD stream ring buffer size in sectors */
-#define MOVIE_RING_SIZE     0x16
+#define MOVIE_RING_SIZE 0x16  // CD stream ring buffer size, in sectors
 
-/* ------------------------------------------------------------------ */
-/* Data                                                                 */
-/* ------------------------------------------------------------------ */
-/* DS 0x800d7670 */ extern VM_WORK    Vm_work;
-/* DS 0x800d75d8 */ extern VM_DISP    Vm_disp;
-/* DS 0x800d763c */ extern VM_FRAME   *pVm_frm;
-/* DS 0x800eae34 */ extern DslFILE    *pFile;
-/* DS 0x800e8980 */ extern DslATV     *pAtv;
-/* DS 0x800df338 */ extern UCHAR      *pMovie_result;
-/* DS 0x800e2a88 */ extern UCHAR      Ret_Value[8];
-/* DS 0x800d5b80 */ extern DslFILTER  Channel;
-/* DS 0x800d8cd8 */ extern DslLOC     Loc;
-/* DS 0x800a216c */ extern MOVIE_TBL  Movie_tbl[];
+extern VM_WORK Vm_work;          // active movie playback work area
+extern VM_DISP Vm_disp;          // active movie display state
+extern VM_FRAME* pVm_frm;        // current frame header, in the reused frame-buffer memory
+extern DslFILE* pFile;           // DS file handle, placed right after pVm_frm
+extern DslATV* pAtv;             // DS mix/volume handle, placed right after pFile
+extern UCHAR* pMovie_result;     // DS command result byte, points into Ret_Value
+extern UCHAR Ret_Value[8];       // DS command result staging buffer
+extern DslFILTER Channel;        // DS XA channel/pad filter setting
+extern DslLOC Loc;               // DS disc location used by DsIntToPos/DsRead2
+extern MOVIE_TBL Movie_tbl[];    // per-movie playback parameter table
 
-/* ------------------------------------------------------------------ */
-/* Function prototypes                                                  */
-/* ------------------------------------------------------------------ */
-void    Init_movie_work(ULONG Id);                  /* 80032150 */
-void    Movie(void);                                /* 80032340 */
-ULONG   Open_movie(ULONG Movie_id);                 /* 80032ce8 */
-ULONG   Play_movie(void);                           /* 80032fcc */
-void    Close_movie(void);                          /* 80033118 */
+/*
+    picks the frame-buffer base for Id, sets up the display size/position
+    and resets Vm_work for the next playback
+ */
+VOID Init_movie_work(ULONG Id);
+
+/*
+    runs the movie state machine until it reaches the exit state
+ */
+VOID Movie(VOID);
+
+/*
+    opens the stream for Id, sets up the run-level/image buffers and waits
+    for the first frame; returns 0 on success, 1 on time-out
+ */
+ULONG Open_movie(ULONG Movie_id);
+
+/*
+    decodes and displays the next stream frame; returns 0 while playing,
+    1 at end of movie, 2 on stream time-out
+ */
+ULONG Play_movie(VOID);
+
+/*
+    stops the stream and XA audio and releases the DS callbacks
+ */
+VOID Close_movie(VOID);
 
 #ifdef _MOVIE_C_
-static void Movie_init(void);                       /* 80032450 */
-static void Movie_main(void);                       /* 80032700 */
-static void Movie_end(void);                        /* 80032984 */
-static void Movie_exit(void);                       /* 80032ab8 */
-static void RuntoImage(void);                       /* 8003317c */
-static void Mdec_callback(void);                    /* 8003324c */
-static void Movie_xa_start(void);                   /* 8003331c */
-static void Movie_xa_stop(void);                    /* 80033370 */
-static void Set_movie_volume2(ULONG Volume);        /* 800333c4 */
-static LONG CdReset2(LONG Mode);                    /* 80033440 (no callers in DS) */
-#endif
 
+/*
+    picks the frame-buffer base from MOVIE_TBL.Work_top, sets the display
+    size/position/attribute fields from the table entry and resets the
+    work area for the next playback
+ */
+static VOID Movie_init(VOID);
 
-#endif /* MOVIE_H_H */
+/*
+    advances the movie state machine: runs the init/main/exit handler for
+    Vm_work.Rno, flips the display buffer after any frame drawn
+ */
+static VOID Movie_main(VOID);
+
+/*
+    restores the VRAM saved under the movie, if any, and clears the
+    movie-active flags
+ */
+static VOID Movie_end(VOID);
+
+/*
+    closes the stream and, on an overlay movie, restores the saved VRAM
+    in up to two pieces
+ */
+static VOID Movie_exit(VOID);
+
+/*
+    decodes the current run-level buffer into the image buffer and starts
+    the strip upload
+ */
+static VOID RuntoImage(VOID);
+
+/*
+    uploads one decoded strip and requests the next, or marks the frame
+    synced once the last strip is uploaded
+ */
+static VOID Mdec_callback(VOID);
+
+/*
+    fades the movie XA volume in, one step per VSync
+ */
+static VOID Movie_xa_start(VOID);
+
+/*
+    fades the movie XA volume out, then mutes it
+ */
+static VOID Movie_xa_stop(VOID);
+
+/*
+    sets the XA mix volume for the current channel count (stereo or mono)
+ */
+static VOID Set_movie_volume2(ULONG Volume);
+
+/*
+    sets the CD mode and seeks back to the first file; returns 1 on
+    success, 0 on time-out (unused, no callers)
+ */
+static LONG CdReset2(LONG Mode);
+
+#endif      // _MOVIE_C_
+
+#endif      // MOVIE_H

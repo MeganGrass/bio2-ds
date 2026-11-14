@@ -1,14 +1,16 @@
 /*
- * EM3F.H - Types used only by the EM3F overlay (retail layout)
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\EM3F.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
  *
- * Shared types come from the project headers.
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\EM3F.H
  */
 #ifndef EM3F_H
 #define EM3F_H
 
-#include "TYPES.H"
+#include "DEF\TYPES.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -23,16 +25,28 @@
 #include "JOINT.H"
 
 #ifdef OVL_3E
-#define EM_MAIN		Em23f
+#define EM_MAIN    Em23f
 #else
-#define EM_MAIN		Em13f
+#define EM_MAIN    Em13f
 #endif
 
-/* ---- functions of EM3F.C ---- */
-void EM_MAIN(ENEMY_WORK *pEm);
-static void Em3f_init(ENEMY_WORK *pEm);
-static void Em3f_main(ENEMY_WORK *pEm);
-static void Em3f_wait(ENEMY_WORK *pEm);
-static void func_801002C8(ENEMY_WORK *pEm);
+// ---- functions of EM3F.C ----
 
-#endif /* EM3F_H */
+// per-frame update: dispatches to the current Routine_0 state, then switches to the final
+// routine once Sce_free0 is set
+VOID EM_MAIN(ENEMY_WORK* pEm);
+
+// sets up the initial routine state, pose, shadow, and flags for a freshly spawned enemy
+static VOID Em3f_init(ENEMY_WORK* pEm);
+
+// runs the joint motion and adjusts several parts' heights as the motion advances
+static VOID Em3f_main(ENEMY_WORK* pEm);
+
+// empty; no behavior
+static VOID Em3f_wait(ENEMY_WORK* pEm);
+
+// routine 3, entered from EM_MAIN when Sce_free0 is set: sets the parts' final heights,
+// plays motion 0x3B00, then runs the joint motion until it finishes
+static VOID func_801002C8(ENEMY_WORK* pEm);
+
+#endif    // EM3F_H

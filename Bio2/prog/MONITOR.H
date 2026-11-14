@@ -1,78 +1,134 @@
 /*
- * MONITOR.H - Task scheduler (MONITOR) task slot and loader structs
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\MONITOR.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\MONITOR.H
  */
+
 #ifndef MONITOR_H
 #define MONITOR_H
 
 #include <KERNEL.H>
 
-/* Task slot (0x80 bytes) */
-struct tagTASK {
-	USHORT      Tcb_status;         /* 0x00  0 free, 1 sleep, 2 start, 4 resume, 0x7f run, |0x40 suspended */
-	SHORT       Tcb_sleep_ctr;      /* 0x02 */
-	LONG        (*pTcb_pc)(void);   /* 0x04 */
-	ULONG       Tcb_th;             /* 0x08 */
-	struct TCB  *pTcb;              /* 0x0c */
-	ULONG       Tcb_init_sp;        /* 0x10 */
-	struct EXEC Tcb_exec;           /* 0x14 */
-	ULONG       *pPc;               /* 0x50 */
-	USHORT      R_no[6];            /* 0x54 */
-	SHORT       Ctr[8];             /* 0x60 */
-	UCHAR       Free[16];           /* 0x70 */
+struct tagTASK
+{
+    USHORT Tcb_status;      // 0=free, 1=sleep, 2=start, 4=resume, 0x7F=run, |0x40 suspended
+    SHORT Tcb_sleep_ctr;    // sleep countdown, scheduler passes
+    LONG (*pTcb_pc)(VOID);  // task entry point
+    ULONG Tcb_th;           // kernel thread handle
+    struct TCB* pTcb;       // kernel TCB bound to this slot
+    ULONG Tcb_init_sp;      // initial stack pointer passed to OpenTh
+    struct EXEC Tcb_exec;   // EXEC block (entry point/gp) passed to OpenTh
+    ULONG* pPc;             // caller return address captured by Task_sleep
+    USHORT R_no[6];         // unused; no references found in the decompiled code
+    SHORT Ctr[8];           // unused; no references found in the decompiled code
+    UCHAR Free[16];         // unused; no references found in the decompiled code
 };
 
-struct tagMONITOR {
-	ULONG       Gp;
-	TASK        Task[3];            /* DS 0x800d76a4 */
-	TASK        *pCtcb;             /* DS 0x800d7824 */
+struct tagMONITOR
+{
+    ULONG Gp;        // unused; no references found in the decompiled code
+    TASK Task[3];    // the three task slots
+    TASK* pCtcb;     // slot currently being processed by Scheduler
 };
 
-struct tagLOADTASK {
-	ULONG       File_no;
-	void        (*Func)(void);
-	ULONG       **Ld_adr;
+struct tagLOADTASK
+{
+    ULONG File_no;        // FILECODE.H index of the overlay's CD file
+    VOID (*Func)(VOID);   // overlay task entry point
+    ULONG** Ld_adr;       // address of the overlay's load-destination cell
 };
 
-/* Initial stack tops of the three task threads. Kept: fixed thread-stack placement, not data objects. */
-#define TASK0_STACK_TOP     0x801ffb00
-#define TASK1_STACK_TOP     0x801ff400
-#define TASK2_STACK_TOP     0x801fed00
-
-/* Caller return address capture (Ghidra: Task_sleep stores $ra,
- * i.e. its caller's return address, into DS 0x800c3ab8 "pPc").
- * PSX/MIPS builds: the real retail sequence (inline asm "sw $31,0(&dst)").
- * Host builds (MSVC/GCC): the compiler intrinsic, which yields the return
- * address of the function that invokes STORE_RA (Task_sleep's caller), so the
- * value is only meaningful when the code is inlined into Task_sleep.
- * Do not treat host-build results as retail data. */
+/*
+    capture the caller's return address into dst; Task_sleep uses it to save
+    the address its task should resume at. PSX builds store $ra directly;
+    other builds use the compiler's return-address intrinsic, which is only
+    valid when inlined into Task_sleep
+ */
 #if defined(__mips__) || defined(__psx__) || defined(__R3000__)
-#define STORE_RA(dst)   __asm__ volatile ("sw $31, 0(%0)" : : "r"(&(dst)) : "memory")
+#define STORE_RA(dst) __asm__ volatile ("sw $31, 0(%0)" : : "r"(&(dst)) : "memory")
 #elif defined(_MSC_VER)
-void *_ReturnAddress(void); /* MSVC intrinsic, declared here so IntelliSense does not need the VC headers (host build only) */
-#include "TYPES.H"
+VOID* _ReturnAddress(VOID);    // MSVC intrinsic, declared here so IntelliSense does not need the VC headers (host build only)
+#include "DEF\TYPES.H"
 
-/* ---- types migrated from data.h ---- */
-#define STORE_RA(dst)   ((dst) = (ULONG *)_ReturnAddress())   /* host build stand-in */
+#define STORE_RA(dst) ((dst) = (ULONG*)_ReturnAddress())    // host build stand-in
 #else
-#define STORE_RA(dst)   ((dst) = (ULONG *)__builtin_return_address(0))   /* host build stand-in */
+#define STORE_RA(dst) ((dst) = (ULONG*)__builtin_return_address(0))    // host build stand-in
 #endif
 
-/* DS 0x800d76a0 */ extern MONITOR  Monitor;
+extern MONITOR Monitor;    // task scheduler state: the three task slots and the current-slot pointer
 
-void    Init_scheduler(void);                           /* 80031cc0 */
-void Scheduler(void);                                 /* 80031d8c */
-ULONG   Task_lexecute(ULONG Level, ULONG Task_no);      /* 80031e80 */
-void    Task_lchain(ULONG Task_no);                     /* 80031f00 */
-void    Task_execute(ULONG Level, void *pFuncall);      /* 80031f6c */
-void    Task_sleep(ULONG Sleep_counter);                /* 80031f94 */
-void    Task_exit(void);                                /* 80031fe4 */
-void    Task_kill(ULONG Level);                         /* 80032030 */
-void    Task_chain(void *pFuncall);                     /* 8003208c */
-void    Task_suspend(ULONG Level);                      /* 800320e0 */
-void    Task_signal(ULONG Level);                       /* 8003210c */
-ULONG   Task_status(ULONG Level);                       /* 80032138 */
+/*
+    bind each task slot to kernel TCB i + 1 and set its stack pointer and gp
+ */
+VOID Init_scheduler(VOID);
 
+/*
+    runs once per frame over the three task slots; Tcb_status codes are
+    2 = start a new thread (OpenTh), 1 = sleeping (count Tcb_sleep_ctr down
+    and resume at zero), 4 = resume. Any resumed slot is set to 0x7F (running)
+    and handed to the kernel with ChangeTh
+ */
+VOID Scheduler(VOID);
 
-#endif /* MONITOR_H_H */
+/*
+    load the overlay for Task_no from the CD into its load cell, waiting for
+    the transfer, then start its entry function as a new task on Level;
+    returns the number of bytes read
+ */
+ULONG Task_lexecute(ULONG Level, ULONG Task_no);
+
+/*
+    same overlay load as Task_lexecute, but the calling task is replaced
+    (Task_chain) instead of a new one being started on another level
+ */
+VOID Task_lchain(ULONG Task_no);
+
+/*
+    set a task slot's entry point and mark it to start on the next scheduler
+    pass
+ */
+VOID Task_execute(ULONG Level, VOID* pFuncall);
+
+/*
+    put the current task to sleep for Sleep_counter scheduler passes; the
+    caller's return address is saved so the task resumes after this call,
+    and control returns to the main thread
+ */
+VOID Task_sleep(ULONG Sleep_counter);
+
+/*
+    close the current task's thread and return to the main thread
+ */
+VOID Task_exit(VOID);
+
+/*
+    close the thread for Level's task slot if it is active
+ */
+VOID Task_kill(ULONG Level);
+
+/*
+    replace the current task's entry point with pFuncall, closing its old
+    thread first
+ */
+VOID Task_chain(VOID* pFuncall);
+
+/*
+    set the 0x40 suspend bit on a task's status; Task_signal clears it again
+ */
+VOID Task_suspend(ULONG Level);
+
+/*
+    clear the suspend bit set by Task_suspend
+ */
+VOID Task_signal(ULONG Level);
+
+/*
+    return the status code for Level's task slot
+ */
+ULONG Task_status(ULONG Level);
+
+#endif // MONITOR_H

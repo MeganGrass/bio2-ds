@@ -1,5 +1,19 @@
-## Executable ##
+## Resident Evil 2 DUAL SHOCK Version (1998)
+## Complete Decompilation (MIPS R3000A ASM -> C)
+## 
+## Sony PlayStation (1994)
+## SLUS-00748 (Leon), SLUS-00756 (Claire)
+
+## tools\sdkroot.ini defines local PSY-Q SDK paths
+## tools\ccps.exe and tools\sdklibbuild.exe both read sdkroot.ini
+-include tools/sdkroot.ini
+$(foreach v,PSYQ_4_0 PSYQ_3_7 PSYQ_4_2 PSYQ_4_3 PSYQ_4_0_VER_2,$(if $($(v)),,$(error $(v) is not set -- add it to tools\sdkroot.ini)))
+PSYQ_4_0_FWD	:=$(subst \,/,$(PSYQ_4_0))
+
+## location of custom PSY-Q library that was built with setup.bat
+CUSTOM_SDK	=tools\custom-sdk
 SHELL		:=C:/Windows/System32/cmd.exe
+
 ## The devkitPro make is an MSYS program (MAKE_HOST x86_64-pc-msys). MSYS rewrites a lone "/c" argument into the
 ## path "C:/" before it starts cmd.exe, so cmd.exe gets no /c switch and runs nothing. "//c" reaches cmd.exe as "/c".
 ## A native Windows make passes "/c" unchanged.
@@ -8,30 +22,43 @@ ifneq ($(findstring msys,$(MAKE_HOST))$(findstring cygwin,$(MAKE_HOST)),)
 else
 .SHELLFLAGS	:=/c
 endif
-PATH		:=C:\Framework\sdk\psx\PSY-Q_4_0\PSYQ;C:\devkitPro\msys2\usr\bin;$(PATH)
-CC		=perl tools\ccps.pl
+PATH		:=$(PSYQ_4_0)\PSYQ;$(PATH)
+CC			=tools\ccps.exe
 LINK		=PSYLINK
-CPE		=tools\cpe2exe.exe
+CPE			=tools\cpe2exe.exe
 
 ## Commandline ##
 CCOPT		=-c
-## tools\ccps.pl compiles with the PSY-Q 4.0 compiler (COMPILER\CC1PSX.EXE, GNU C 2.7.2.SN32.3.7); the flags are CCFLAGS below,
+
+## tools\ccps.exe compiles with the PSY-Q 4.0 compiler (COMPILER\CC1PSX.EXE, GNU C 2.7.2.SN32.3.7); the flags are CCFLAGS below,
 ## passed to it in CCPS_FLAGS (its built-in default is the same string, so the test harness compiles as the Makefile does)
 OVLOPT		=-Wa,s
-## Every object is compiled at -G 0 (user decision 2026-11-01). At -G 0 cc1psx keeps an object's data, string literals,
+
+## Every object is compiled at -G 0. At -G 0 cc1psx keeps an object's data, string literals,
 ## local-initialiser templates and jump tables in source order in one .rdata stream, as DS has them (at -G 16 it
 ## writes all data before the code, and the jump tables after it). DS has no $gp-relative access; ASPSX runs at -G0.
 CCFLAGS		=-O2 -G 0 -membedded-data -Wall -comments-c++
+
 ## /n raises PSYLINK 2.52's module limit: the link takes about 190 objects plus the library modules it pulls in
-LINKOPT		=/c /m /n 1024 /l C:/Framework/sdk/psx/PSY-Q_4_0/PSX/LIB
+LINKOPT		=/c /m /n 1024 /l $(PSYQ_4_0_FWD)/PSX/LIB
 
 ## Project ##
+## Catches "forgot to run setup.bat" up front with a clear message, instead of a confusing failure
+## deep in the PSYLINK step. Skipped for the "sdklib" and "clean" targets themselves, since neither
+## needs the custom library to already exist.
+ifeq ($(filter sdklib clean,$(MAKECMDGOALS)),)
+ifeq ($(wildcard $(CUSTOM_SDK)/LIBSND.LIB),)
+$(error $(CUSTOM_SDK)\LIBSND.LIB not found -- run setup.bat once to build the custom PSY-Q library)
+endif
+endif
 all: build
 build:
 	if not exist OBJ\PSX\BUILD mkdir OBJ\PSX\BUILD
+	tools\gen_serial.exe
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -oOBJ\PSX\BUILD\CD.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -oOBJ\PSX\BUILD\CONFIG.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\DIEDEMO_DIESPR.C -oOBJ\PSX\BUILD\DIEDEMO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\def\CONFIG_TAIL0.C -oOBJ\PSX\BUILD\CONFIG_TAIL0.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\def\DIE.C -oOBJ\PSX\BUILD\DIEDEMO.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR.C -oOBJ\PSX\BUILD\DOOR.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR_EX.C -oOBJ\PSX\BUILD\DOOR_EX.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1001 Bio2\prog\EM10.C -oOBJ\PSX\BUILD\EM1001.OBJ
@@ -112,7 +139,7 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_EVENT.C -oOBJ\PSX\BUILD\PC_EVENT.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_SYS.C -oOBJ\PSX\BUILD\PC_SYS.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PLAYER.C -oOBJ\PSX\BUILD\PLAYER.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PL_WEP_PL_WEP2.C -oOBJ\PSX\BUILD\PL_WEP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\PL_WEAPON.C -oOBJ\PSX\BUILD\PL_WEP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\POLY_SUB.C -oOBJ\PSX\BUILD\POLY_SUB.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PSP.C -oOBJ\PSX\BUILD\PSP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)RESULT Bio2\prog\RESULT.C -oOBJ\PSX\BUILD\RESULT.OBJ
@@ -125,7 +152,11 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE2.C -oOBJ\PSX\BUILD\SCE2.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE_AT.C -oOBJ\PSX\BUILD\SCE_AT.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)SELECT Bio2\prog\SELECT.C -oOBJ\PSX\BUILD\SELECT.OBJ
-	aspsx -q -G0 Bio2\prog\SLD.S -oOBJ\PSX\BUILD\SLD.OBJ
+## ASM.S is LF (project source standard); ASPSX 2.56 rejects a bare LF line, so tools\lf2crlf.exe makes a
+## CRLF build-only copy first (never written back to the source).
+	tools\lf2crlf.exe Bio2\prog\ASM.S OBJ\PSX\BUILD\ASM_crlf.s
+	aspsx -q -G0 OBJ\PSX\BUILD\ASM_crlf.s -oOBJ\PSX\BUILD\ASM.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\MEM_OVL.C -oOBJ\PSX\BUILD\MEM_OVL.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SND.C -oOBJ\PSX\BUILD\SND.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL.C -oOBJ\PSX\BUILD\SPL.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_AUTO.C -oOBJ\PSX\BUILD\SPL_AUTO.OBJ
@@ -146,7 +177,7 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SUB.C -oOBJ\PSX\BUILD\SUB.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)TITLE Bio2\prog\TITLE.C -oOBJ\PSX\BUILD\TITLE.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\TRANS.C -oOBJ\PSX\BUILD\TRANS.OBJ
-	powershell -NoProfile -File tools\gen_overlay_id.ps1
+	tools\gen_overlay_id.exe
 	aspsx -q -G0 OBJ\PSX\BUILD\STAGE1_id.s -oOBJ\PSX\BUILD\STAGE1_id.OBJ
 	aspsx -q -G0 OBJ\PSX\BUILD\STAGE2_id.s -oOBJ\PSX\BUILD\STAGE2_id.OBJ
 	aspsx -q -G0 OBJ\PSX\BUILD\STAGE3_id.s -oOBJ\PSX\BUILD\STAGE3_id.OBJ
@@ -216,52 +247,55 @@ build:
 	aspsx -q -G0 OBJ\PSX\BUILD\EM3F01_id.s -oOBJ\PSX\BUILD\EM3F01_id.OBJ
 	aspsx -q -G0 OBJ\PSX\BUILD\EM3F00_id.s -oOBJ\PSX\BUILD\EM3F00_id.OBJ
 	aspsx -q -G0 OBJ\PSX\BUILD\EM_BIN_0_id.s -oOBJ\PSX\BUILD\EM_BIN_0_id.OBJ
-## SDK library steps (PSYLIB 2.07 from PSY-Q 4.0). Makefile.link reads the results from OBJ\PSX\SDKLIB. The
-## library copies are made writable first: the SDK files are read-only and PSYLIB changes the copy in place.
-## LIBSPU: the 4.0 library with the 3.7 S_GVA module updated in. PSYLIB /u writes the updated module at the end
-## of the member list; Makefile.link explains why that position gives DS's module order.
-	if not exist OBJ\PSX\SDKLIB mkdir OBJ\PSX\SDKLIB
-	copy /Y C:\Framework\sdk\psx\PSY-Q_4_0\PSX\LIB\LIBSPU.LIB OBJ\PSX\SDKLIB\LIBSPU.LIB
-	attrib -R OBJ\PSX\SDKLIB\LIBSPU.LIB
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_3_7\LIB\LIBSPU.LIB S_GVA&& PSYLIB /u LIBSPU.LIB S_GVA.OBJ
-## LIBSPU members Makefile.link includes explicitly, in DS's order (S_GVA is the 3.7 module put in above)
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x LIBSPU.LIB S_CRWA&& PSYLIB /x LIBSPU.LIB SPU&& PSYLIB /x LIBSPU.LIB S_INI&& PSYLIB /x LIBSPU.LIB S_DCB&& PSYLIB /x LIBSPU.LIB S_M_UTIL&& PSYLIB /x LIBSPU.LIB S_SK&& PSYLIB /x LIBSPU.LIB S_GKS&& PSYLIB /x LIBSPU.LIB S_STM&& PSYLIB /x LIBSPU.LIB S_GVA&& PSYLIB /x LIBSPU.LIB S_N2P
-## LIBSND: 4.0_Ver_2 base with SSINIT replaced by the PSY-Q 4.0 PSX LIB member (sha E458BC1A = DS), by tmp/patch_libsnd2.py.
-## UT_AKO: no archive member matches; retail uses -G 0 producing rdata jump tables for volmode cases.
-##   Library 3.7/4.0 UT_AKO were built at -G 16 (branches, no jump tables). The -G 0 object is compiled first,
-##   then tmp/patch_libsnd2.py replaces the 4.0_Ver_2 UT_AKO member in place, at its archive position.
-	set CCPS_FLAGS=-O2 -G 0 -membedded-data -funsigned-char&& perl tools\ccps.pl Bio2\prog\asm\UT_AKO.C -oOBJ\PSX\SDKLIB\UT_AKO.OBJ
-## Source-built SDK members (tmp\sdk_members.txt): the retail revision of these members is in no PSY-Q archive, so
-## they are built from the reconstructed C (user decision 2026-11-04) and spliced in at the original member's position.
-	python tmp\build_sdk_members.py
-## SSCLOSE and VOL from PSY-Q 4.0 LIBSND, included explicitly by Makefile.link (VOL = DS's 4.0 member). SSDECRES.OBJ comes from
-## tmp\sdk_members.txt (built from C).
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_4_0\PSX\LIB\LIBSND.LIB SSCLOSE&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_4_0\PSX\LIB\LIBSND.LIB VOL
-## SNDEF.OBJ: data-only stub (_stacksize, _ramsize) from LIBSN.LIB, included explicitly by Makefile.link.
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_4_0\PSX\LIB\LIBSN.LIB SNDEF
-## LIBPAD: the 4.2 library with the 4.3 WAITRC2 module updated in (DS's setRC2wait/chkRC2wait match 4.3).
-	copy /Y C:\Framework\sdk\psx\PSY-Q_4_2\LIB\LIBPAD.LIB OBJ\PSX\SDKLIB\LIBPAD.LIB
-	attrib -R OBJ\PSX\SDKLIB\LIBPAD.LIB
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_4_3\PSX\LIB\LIBPAD.LIB WAITRC2&& PSYLIB /u LIBPAD.LIB WAITRC2.OBJ
-## tmp\patch_libsnd2.py runs after the LIBSPU and LIBPAD copies exist: it writes LIBSND.LIB and patches the LIBSPU and
-## LIBPAD rows of tmp\sdk_members.txt into OBJ\PSX\SDKLIB\LIBSPU.LIB and LIBPAD.LIB in place.
-	python tmp\patch_libsnd2.py
-## LIBGTE reference object (see Makefile.link) and LIBCARD 3.7 with END moved in front of PATCH (DS order; tmp\reorder_libcard.py).
-	python tmp\mk_gte_refs.py OBJ\PSX\SDKLIB\GTEREFS.OBJ RotTransPers RotTransPers3
-	python tmp\reorder_libcard.py C:\Framework\sdk\psx\PSY-Q_3_7\LIB\LIBCARD.LIB OBJ\PSX\SDKLIB\LIBCARD.LIB
-## The five LIBCARD 3.7 modules DS links into the MEM_CARD overlay: extracted, then their sections renamed to
-## MEM_CARD.* so that the MEM_CARD group of Makefile.link can include them.
-	cd OBJ\PSX\SDKLIB&& PSYLIB /x C:\Framework\sdk\psx\PSY-Q_3_7\LIB\LIBCARD.LIB C171 C172 CARD A78 A80
-	perl tools\lnkovl.pl MEM_CARD OBJ\PSX\SDKLIB\C171.OBJ OBJ\PSX\SDKLIB\MC_C171.OBJ
-	perl tools\lnkovl.pl MEM_CARD OBJ\PSX\SDKLIB\C172.OBJ OBJ\PSX\SDKLIB\MC_C172.OBJ
-	perl tools\lnkovl.pl MEM_CARD OBJ\PSX\SDKLIB\CARD.OBJ OBJ\PSX\SDKLIB\MC_CARD.OBJ
-	perl tools\lnkovl.pl MEM_CARD OBJ\PSX\SDKLIB\A78.OBJ OBJ\PSX\SDKLIB\MC_A78.OBJ
-	perl tools\lnkovl.pl MEM_CARD OBJ\PSX\SDKLIB\A80.OBJ OBJ\PSX\SDKLIB\MC_A80.OBJ
+## Makefile.link holds @PSYQ_4_0@/@PSYQ_4_2@ placeholders at rest, same as this file's own PSYQ_* variables
+## -- no hardcoded SDK path anywhere except tools\sdkroot.ini. tools\gen_linkscript.exe resolves them to
+## real paths in place right before PSYLINK runs (which reads Makefile.link directly and has no variable
+## substitution of its own) and puts the placeholders back right after. Deliberately three plain recipe
+## lines, not one line wrapping PSYLINK in a helper script or a nested cmd /c: this project's MSYS make
+## mangles PSYLINK's own /c /m /n /l flags (rewrites them as POSIX-style paths) the moment PSYLINK is not
+## the literal first word of the recipe line, so PSYLINK must be invoked directly, not wrapped in a
+## helper script or a nested cmd /c. A failed link therefore leaves Makefile.link resolved (real paths)
+## until the next build run, which resolves it again before linking -- harmless, self-correcting.
+	tools\gen_linkscript.exe resolve
 	$(LINK) $(LINKOPT) @MAKEFILE.LINK,OBJ\PSX\BUILD\SLUS.CPE,OBJ\PSX\BUILD\SLUS.SYM,OBJ\PSX\BUILD\SLUS.MAP
+	tools\gen_linkscript.exe revert
 	$(CPE) OBJ\PSX\BUILD\SLUS.CPE OBJ\PSX\BUILD\SLUS_007.48
 	copy /Y OBJ\PSX\BUILD\EM2E00.BIN OBJ\PSX\BUILD\EM3900.BIN
 	copy /Y OBJ\PSX\BUILD\EM2E01.BIN OBJ\PSX\BUILD\EM3901.BIN
+
+## Builds the custom PSY-Q library (PSYLIB 2.07 from PSY-Q 4.0) into $(CUSTOM_SDK), once -- run this
+## via setup.bat, not as part of a normal build. The library copies are made writable first: the SDK
+## files are read-only and PSYLIB changes the copy in place. LIBSPU: the 4.0 library with the 3.7
+## S_GVA module updated in. PSYLIB /u writes the updated module at the end of the member list;
+## Makefile.link explains why that position gives DS's module order.
+sdklib:
+	if not exist $(CUSTOM_SDK) mkdir $(CUSTOM_SDK)
+	copy /Y $(PSYQ_4_0)\PSX\LIB\LIBSPU.LIB $(CUSTOM_SDK)\LIBSPU.LIB
+	attrib -R $(CUSTOM_SDK)\LIBSPU.LIB
+	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBSPU.LIB S_GVA&& PSYLIB /u LIBSPU.LIB S_GVA.OBJ
+## LIBSPU members Makefile.link includes explicitly, in DS's order (S_GVA is the 3.7 module put in above)
+	cd $(CUSTOM_SDK)&& PSYLIB /x LIBSPU.LIB S_CRWA&& PSYLIB /x LIBSPU.LIB SPU&& PSYLIB /x LIBSPU.LIB S_INI&& PSYLIB /x LIBSPU.LIB S_DCB&& PSYLIB /x LIBSPU.LIB S_M_UTIL&& PSYLIB /x LIBSPU.LIB S_SK&& PSYLIB /x LIBSPU.LIB S_GKS&& PSYLIB /x LIBSPU.LIB S_STM&& PSYLIB /x LIBSPU.LIB S_GVA&& PSYLIB /x LIBSPU.LIB S_N2P
+## LIBSND: 4.0_Ver_2 base with SSINIT replaced by the PSY-Q 4.0 PSX LIB member (sha E458BC1A = DS), by tools\sdklibbuild.exe.
+## UT_AKO: no archive member matches; retail uses -G 0 producing rdata jump tables for volmode cases.
+##   Library 3.7/4.0 UT_AKO were built at -G 16 (branches, no jump tables). The -G 0 object is compiled first,
+##   then tools\sdklibbuild.exe replaces the 4.0_Ver_2 UT_AKO member in place, at its archive position.
+	set CCPS_FLAGS=-O2 -G 0 -membedded-data -funsigned-char&& tools\ccps.exe Bio2\lib\UT_AKO.C -o$(CUSTOM_SDK)\UT_AKO.OBJ
+## SSCLOSE and VOL from PSY-Q 4.0 LIBSND, included explicitly by Makefile.link (VOL = DS's 4.0 member). SSDECRES.OBJ comes from
+## tmp\sdk_members.txt (built from C, by tools\sdklibbuild.exe below).
+	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_4_0)\PSX\LIB\LIBSND.LIB SSCLOSE&& PSYLIB /x $(PSYQ_4_0)\PSX\LIB\LIBSND.LIB VOL
+## LIBPAD: the 4.2 library with the 4.3 WAITRC2 module updated in (DS's setRC2wait/chkRC2wait match 4.3).
+	copy /Y $(PSYQ_4_2)\LIB\LIBPAD.LIB $(CUSTOM_SDK)\LIBPAD.LIB
+	attrib -R $(CUSTOM_SDK)\LIBPAD.LIB
+	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_4_3)\PSX\LIB\LIBPAD.LIB WAITRC2&& PSYLIB /u LIBPAD.LIB WAITRC2.OBJ
+	del $(CUSTOM_SDK)\WAITRC2.OBJ
+## The five LIBCARD 3.7 modules DS links into the MEM_CARD overlay (renamed to MEM_CARD.* below so the MEM_CARD
+## group of Makefile.link can include them).
+	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBCARD.LIB C171 C172 CARD A78 A80
+## tools\sdklibbuild.exe - builds every tmp\sdk_members.txt member, writes $(CUSTOM_SDK)\LIBSND.LIB, patches the LIBSPU/LIBPAD
+## rows and the PADPORTD .data fix into the libraries copied above, writes GTEREFS.OBJ and LIBCARD.LIB, and renames the five
+## LIBCARD members' sections to MEM_CARD.*
+	set SDKLIB_DIR=$(CUSTOM_SDK)&& tools\sdklibbuild.exe
+
 rebuild: clean all
 clean:
 	if exist OBJ\PSX\BUILD rmdir /s /q OBJ\PSX\BUILD
-	if exist OBJ\PSX\SDKLIB rmdir /s /q OBJ\PSX\SDKLIB

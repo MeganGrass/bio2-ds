@@ -1,101 +1,135 @@
 /*
- * ST_SUB02.H - Item and file screen (ST_SUB02) declarations
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\ST_SUB02.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\ST_SUB02.H
  */
+
 #ifndef ST_SUB02_H
 #define ST_SUB02_H
-// D:\Bio2\prog\ST_SUB02.H
-#include "TYPES.H"
+
+#include "DEF\TYPES.H"
 #include "GAME.H"
 
+// jump table (St_main02), move_tbl (St_get_item) and add (St_get_file) are function-local statics in
+// ST_SUB02.C; the header copies were shadowed and removed
 
-extern VOID St_init02(VOID);
-extern VOID St_main02(VOID);
-extern VOID St_get_check(VOID);
-extern VOID St_get_item(VOID);
-extern VOID St_disp_file2(VOID);
-extern VOID St_get_file(VOID);
+// item-mix combination result tables, defined in ST_SUB04.C
+extern ITEM_MIX_DATA Mix_nodata;       // "no result" placeholder mix entry
+extern ITEM_MIX_DATA Mix_beretta[2];   // combination results for the Beretta handgun
+extern ITEM_MIX_DATA Mix_magnam[2];    // combination results for the Magnum
+extern ITEM_MIX_DATA Mix_shotgun[2];   // combination results for the shotgun
+extern ITEM_MIX_DATA Mix_machinegun;   // combination result for the submachine gun
+extern ITEM_MIX_DATA Mix_fire;         // combination result for flame rounds
+extern ITEM_MIX_DATA Mix_bowgun;       // combination result for the bowgun
+extern ITEM_MIX_DATA Mix_g_n[3];       // combination results for normal gunpowder
+extern ITEM_MIX_DATA Mix_g_f[3];       // combination results for flame gunpowder
+extern ITEM_MIX_DATA Mix_g_a[3];       // combination results for acid gunpowder
+extern ITEM_MIX_DATA Mix_spark;        // combination result for spark rounds
+extern ITEM_MIX_DATA Mix_bullet[6];    // combination results for handgun bullets
+extern ITEM_MIX_DATA Mix_dot380[2];    // combination results for .380 rounds
+extern ITEM_MIX_DATA Mix_shot_dan[3];  // combination results for shotgun shells
+extern ITEM_MIX_DATA Mix_arrow[2];     // combination results for crossbow arrows
+extern ITEM_MIX_DATA Mix_mag_dan[3];   // combination results for Magnum rounds
+extern ITEM_MIX_DATA Mix_nen[2];       // combination results for an unidentified item
+extern ITEM_MIX_DATA Mix_battley[2];   // combination results for the battery
+extern ITEM_MIX_DATA Mix_g_normal[4];  // combination results for normal grenade rounds
+extern ITEM_MIX_DATA Mix_g_fire[4];    // combination results for flame grenade rounds
+extern ITEM_MIX_DATA Mix_g_acid[4];    // combination results for acid grenade rounds
+extern ITEM_MIX_DATA Mix_ink_ribbon;   // combination result for the ink ribbon
+extern ITEM_MIX_DATA Mix_parts_a;      // combination result for part A
+extern ITEM_MIX_DATA Mix_parts_b;      // combination result for part B
+extern ITEM_MIX_DATA Mix_parts_c[3];   // combination results for part C
+extern ITEM_MIX_DATA Mix_g[5];         // combination results for the green herb
+extern ITEM_MIX_DATA Mix_r[2];         // combination results for the red herb
+extern ITEM_MIX_DATA Mix_b[3];         // combination results for the blue herb
+extern ITEM_MIX_DATA Mix_gr;           // combination result for a green+red herb mix
+extern ITEM_MIX_DATA Mix_gg[2];        // combination results for a green+green herb mix
+extern ITEM_MIX_DATA Mix_gb[2];        // combination results for a green+blue herb mix
+extern ITEM_MIX_DATA Mix_p_bomb;       // combination result for the pipe bomb
+extern ITEM_MIX_DATA Mix_fuse;         // combination result for the fuse
+extern ITEM_MIX_DATA Mix_Jaguar_a;     // combination result for Jaguar object part A
+extern ITEM_MIX_DATA Mix_Jaguar_b;     // combination result for Jaguar object part B
 
-/* Jump table (St_main02), move_tbl (St_get_item) and add (St_get_file) are
-   function-local statics in ST_SUB02.C; the header copies were shadowed and removed. */
+// per-stage room-icon map data, defined in ST_SUB04.C
+extern MAP_DATA Map_stage1_0[8];
+extern MAP_DATA Map_stage1_1[4];
+extern MAP_DATA Map_stage1_2[15];
+extern MAP_DATA Map_stage1_3[3];
+extern MAP_DATA Map_stage2_0[18];
+extern MAP_DATA Map_stage2_1[11];
+extern MAP_DATA Map_stage3_0[11];
+extern MAP_DATA Map_stage4_0[6];
+extern MAP_DATA Map_stage4_1[13];
+extern MAP_DATA Map_stage5_0[4];
+extern MAP_DATA Map_stage5_1[3];
+extern MAP_DATA Map_stage5_2[3];
+extern MAP_DATA Map_stage5_3[2];
+extern MAP_DATA Map_stage6_0[6];
+extern MAP_DATA Map_stage6_1[1];
+extern MAP_DATA Map_stage6_2[1];
+extern MAP_DATA Map_stage6_3[13];
+extern MAP_DATA Map_stage6_4[4];
+extern MAP_DATA Map_stage6_5[3];
+extern MAP_DATA Map_stage7_0[6];
+extern MAP_DATA Map_stage7_1[2];
 
-/* DS 0x800A7AB8: per-file check sum table (St_init02 indexes up to 0x67) */
-extern UCHAR Itp_check_sum[];
-/* DS 0x800D783E: item/cursor animation Y coordinate (xx is the X counterpart) */
-extern SHORT yy;
-/* DS 0x800D6C20: second end-of-list primitive table */
-/* DS 0x800CBC28: frame counter for the item/cursor animation */
-extern UCHAR timer;		/* animation counter, DS 0x800CBC28 */
-/* DS 0x801A0000 / 0x801A8220: overlay CD/TIM load buffers */
-#define St_load_buf		((UCHAR *)0x801a0000)
-#define St_load_buf2		((UCHAR *)0x801a8220)
-/* DS 0x801A21A0: item table buffer passed to Set_item */
-#define St_item_tbl		((UCHAR *)0x801a21a0)
-/* DS 0x8019C100: the file-select header sprites are St_pool_c100 (declared in ST_SUB04.H, defined in BUFFERS.C) */
+// globals defined in ST_SUB02.C
+extern UCHAR Itp_check_sum[]; // per-item checksum table (St_init02 indexes up to 0x67)
+extern SHORT yy;              // item/cursor animation Y coordinate (xx is the X counterpart)
+extern SHORT xx;              // item/cursor animation X coordinate (yy is the Y counterpart)
+extern LONG add_y;            // per-frame Y step applied while an item moves to its pickup slot
+extern SHORT f_x;             // item/cursor sprite X position during the pickup animation
+extern SHORT f_y;             // item/cursor sprite Y position during the pickup animation
+extern UCHAR timer;           // frame counter for the item pickup animation
 
+/*
+    item get / file view entry point
 
+    id < 0x68: load and show the item-get screen for item id and wait for the fade in
+    id >= 0x68: load and show the save-file document screen for slot (id - 0x68) and
+    wait for the fade in
+ */
+VOID St_init02(VOID);
 
-/* Item mix and map tables, defined in ST_SUB04.C */
-	extern ITEM_MIX_DATA Mix_nodata;					// 0x800a9ce8
-	extern ITEM_MIX_DATA Mix_beretta[2];				// 0x800a9cec
-	extern ITEM_MIX_DATA Mix_magnam[2];					// 0x800a9cf4
-	extern ITEM_MIX_DATA Mix_shotgun[2];				// 0x800a9cfc
-	extern ITEM_MIX_DATA Mix_machinegun;				// 0x800a9d04
-	extern ITEM_MIX_DATA Mix_fire;						// 0x800a9d08
-	extern ITEM_MIX_DATA Mix_bowgun;					// 0x800a9d0c
-	extern ITEM_MIX_DATA Mix_g_n[3];					// 0x800a9d10
-	extern ITEM_MIX_DATA Mix_g_f[3];					// 0x800a9d1c
-	extern ITEM_MIX_DATA Mix_g_a[3];					// 0x800a9d28
-	extern ITEM_MIX_DATA Mix_spark;						// 0x800a9d34
-	extern ITEM_MIX_DATA Mix_bullet[6];					// 0x800a9d38
-	extern ITEM_MIX_DATA Mix_dot380[2];					// 0x800a9d50
-	extern ITEM_MIX_DATA Mix_shot_dan[3];				// 0x800a9d58
-	extern ITEM_MIX_DATA Mix_arrow[2];					// 0x800a9d64
-	extern ITEM_MIX_DATA Mix_mag_dan[3];				// 0x800a9d6c
-	extern ITEM_MIX_DATA Mix_nen[2];					// 0x800a9d78
-	extern ITEM_MIX_DATA Mix_battley[2];				// 0x800a9d80
-	extern ITEM_MIX_DATA Mix_g_normal[4];				// 0x800a9d88
-	extern ITEM_MIX_DATA Mix_g_fire[4];					// 0x800a9d98
-	extern ITEM_MIX_DATA Mix_g_acid[4];					// 0x800a9da8
-	extern ITEM_MIX_DATA Mix_ink_ribbon;				// 0x800a9db8
-	extern ITEM_MIX_DATA Mix_parts_a;					// 0x800a9dbc
-	extern ITEM_MIX_DATA Mix_parts_b;					// 0x800a9dc0
-	extern ITEM_MIX_DATA Mix_parts_c[3];				// 0x800a9dc4
-	extern ITEM_MIX_DATA Mix_g[5];						// 0x800a9dd0
-	extern ITEM_MIX_DATA Mix_r[2];						// 0x800a9de4
-	extern ITEM_MIX_DATA Mix_b[3];						// 0x800a9dec
-	extern ITEM_MIX_DATA Mix_gr;						// 0x800a9df8
-	extern ITEM_MIX_DATA Mix_gg[2];						// 0x800a9dfc
-	extern ITEM_MIX_DATA Mix_gb[2];						// 0x800a9e04
-	extern ITEM_MIX_DATA Mix_p_bomb;					// 0x800a9e0c
-	extern ITEM_MIX_DATA Mix_fuse;						// 0x800a9e10
-	extern ITEM_MIX_DATA Mix_Jaguar_a;					// 0x800a9e14
-	extern ITEM_MIX_DATA Mix_Jaguar_b;					// 0x800a9e18
-	extern MAP_DATA Map_stage1_0[8];					// 0x800aa1a8
-	extern MAP_DATA Map_stage1_1[4];					// 0x800aa228
-	extern MAP_DATA Map_stage1_2[15];					// 0x800aa268
-	extern MAP_DATA Map_stage1_3[3];					// 0x800aa358
-	extern MAP_DATA Map_stage2_0[18];					// 0x800aa388
-	extern MAP_DATA Map_stage2_1[11];					// 0x800aa4a8
-	extern MAP_DATA Map_stage3_0[11];					// 0x800aa558
-	extern MAP_DATA Map_stage4_0[6];					// 0x800aa608
-	extern MAP_DATA Map_stage4_1[13];					// 0x800aa668
-	extern MAP_DATA Map_stage5_0[4];					// 0x800aa738
-	extern MAP_DATA Map_stage5_1[3];					// 0x800aa778
-	extern MAP_DATA Map_stage5_2[3];					// 0x800aa7a8
-	extern MAP_DATA Map_stage5_3[2];					// 0x800aa7d8
-	extern MAP_DATA Map_stage6_0[6];					// 0x800aa7f8
-	extern MAP_DATA Map_stage6_1[1];					// 0x800aa858
-	extern MAP_DATA Map_stage6_2[1];					// 0x800aa868
-	extern MAP_DATA Map_stage6_3[13];					// 0x800aa878
-	extern MAP_DATA Map_stage6_4[4];					// 0x800aa948
-	extern MAP_DATA Map_stage6_5[3];					// 0x800aa988
-	extern MAP_DATA Map_stage7_0[6];					// 0x800aa9b8
-	extern MAP_DATA Map_stage7_1[2];					// 0x800aaa18
-/* Globals defined in ST_SUB02.C */
-	extern LONG add_y;									// 0x800c4408
-	extern SHORT xx;									// 0x800d7834
-	extern SHORT f_x;									// 0x800dcba4
-	extern SHORT f_y;									// 0x800dcba6
-#endif /* ST_SUB02_H_H */
+/*
+    item get / check screen, one frame: run the proc for Sub_rtn0 (fade out, fade
+    wait, check, item, file), then redraw the item list display while on the
+    check/item pages
+ */
+VOID St_main02(VOID);
+
+/*
+    check page: decides what the pickup does
+
+    item 0x52 opens sub-page 0x13; a stackable item (ids 0x14..0x1F) already held
+    with room below Item_max merges into its slot; otherwise the result of
+    Search_item(1) and the free-space check pick the message, and the item page
+    is entered
+ */
+VOID St_get_check(VOID);
+
+/*
+    item page: runs the pickup fly-in animation, then adds the item to the save
+    data, sets Get_id, flags the room's item-get bit and, for a glowing pickup,
+    kills its ESP effect
+ */
+VOID St_get_item(VOID);
+
+/*
+    draws the file-select header sprites: position, page indicator and the
+    prev/next page arrows for the current save-file document page
+ */
+VOID St_disp_file2(VOID);
+
+/*
+    file view page: handles page-turn input and the scroll animation between
+    document pages, then falls through to St_disp_file2; case 6 instead performs
+    the deferred item pickup bookkeeping (Get_id, item flag, ESP kill)
+ */
+VOID St_get_file(VOID);
+
+#endif // ST_SUB02_H

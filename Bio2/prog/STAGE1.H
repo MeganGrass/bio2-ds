@@ -1,26 +1,30 @@
 /*
- * STAGE1.H - Stage 1 data table declarations (Bs size, checksum, XA)
- * Resident Evil 2 (SLUS-00748) decompilation
- * Source: D:\Bio2\prog\STAGE1.H
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\prog\STAGE1.H
  */
 #ifndef STAGE1_H
 #define STAGE1_H
-#include "TYPES.H"
-// D:\Bio2\prog\STAGE1.H
+#include "DEF\TYPES.H"
 #if defined(_MSC_VER)
 #pragma pack(push, 1)
 #endif
 
-
-/* Stage 1 setup routine and its data tables (defined in STAGE1.C). Sizes in the trailing comments are bytes. */
+/*
+    sets up stage 1: points the BS size, checksum, and XA sector tables at this stage's data, then ends the task
+*/
 extern VOID Stage1(VOID);
-extern USHORT Bs_size1[30][16];		// 8011A054		// 960 bytes
-extern UCHAR Bs_check_sum1[30][16];		// 8011A414		// 480 bytes
-extern USHORT Xa_sector01[30][3];		// 8011A5F4		// 180 bytes
+
+extern USHORT Bs_size1[30][16];        // 960 bytes
+extern UCHAR Bs_check_sum1[30][16];    // 480 bytes
+extern USHORT Xa_sector01[30][3];      // 180 bytes
 
 #if defined(_MSC_VER)
 #pragma pack(pop)
 #endif
 
-
-#endif /* STAGE1_H_H */
+#endif // STAGE1_H
