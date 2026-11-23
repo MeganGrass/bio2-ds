@@ -47,6 +47,6 @@ static VOID Em3f_wait(ENEMY_WORK* pEm);
 
 // routine 3, entered from EM_MAIN when Sce_free0 is set: sets the parts' final heights,
 // plays motion 0x3B00, then runs the joint motion until it finishes
-static VOID func_801002C8(ENEMY_WORK* pEm);
+static VOID Em3f_pose_reset(ENEMY_WORK* pEm);
 
 #endif    // EM3F_H

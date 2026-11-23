@@ -33,8 +33,8 @@ extern VOID Pad_vib_fade_set();    // Dual Shock vibration fade-out envelope
 // 0x0080/0x2000/0x4000 are also read generically by JOINT.C's Joint_trans2 for every overlay (part
 // colour-blend, fixed-scale/identity-rotation, and draw-cull respectively), so what each bit DOES is
 // shared engine behaviour -- it is only the choice of when EM27.C sets/clears it that is file-local.
-#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Em27_pldm00: enables Joint_trans2's Model_color_plus blend on this part, using the Free[0]/Free[2] words set alongside it as the colour/alpha params (neck-stump wound tint); write-only in this file, so the tint parameters are the only confirming evidence
-#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // Em27_die00: switches Joint_trans2 to its fixed-scale/identity-rotation path (Size_x/y/z applied in place, bone rotation ignored) for the post-death shrink-and-fade loop; write-only in this file, confirmed only by Joint_trans2's generic consumer
+#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Em27_pldm00: enables Joint_trans2's Model_color_plus blend on this part, using the Free[0]/Free[2] words set alongside it as the colour/alpha params (neck-stump wound tint); write-only in this file
+#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // Em27_die00: switches Joint_trans2 to its fixed-scale/identity-rotation path (Size_x/y/z applied in place, bone rotation ignored) for the post-death shrink-and-fade loop; write-only in this file
 #define EM27_PARTS_BE_HIDDEN        0x4000  // excludes this part from Joint_trans2's draw dispatch entirely; toggled across Em27_Init/Em27_mv03/Em27_mv06/Em27_pldm00 to hide the leader's own body parts while the attached-head enemy rides them, then reveal them again once the head detaches
 
 // ---- functions of EM27.C ----

@@ -32,8 +32,22 @@
 // (0..14), or 15 for the enemy '4' case with Type bit 0 clear
 static USHORT Die_wait_tbl[16] =
 {
-    180, 95, 10, 90, 145, 145, 0, 84,
-    81, 0, 0, 90, 95, 100, 10, 0
+    180,      // 0  //
+    95,       // 1  //
+    10,       // 2  //
+    90,       // 3  //
+    145,      // 4  //
+    145,      // 5  //
+    0,        // 6  //
+    84,       // 7  //
+    81,       // 8  //
+    0,        // 9  //
+    0,        // 10 //
+    90,       // 11 //
+    95,       // 12 //
+    100,      // 13 //
+    10,       // 14 //
+    0         // 15 //
 };
 
 // cut info table: 15 entries (fields: Radius, P_radius, Addpos, Prad, P_theta, Mrad,
@@ -60,8 +74,22 @@ static CUTINFO Cutinfo[15] =
 // enemy-type to Cutinfo lookup table; index 14 is searched first, 0xFF ends the table
 static UCHAR Critical_id[16] =
 {
-    0x00, 0x10, 0x22, 0x20, 0x30, 0x27, 0x2E, 0x33,
-    0x31, 0x23, 0x2A, 0x2B, 0x34, 0x36, 0x24, 0xFF
+    0x00,     // 0  //
+    0x10,     // 1  //
+    0x22,     // 2  //
+    0x20,     // 3  //
+    0x30,     // 4  //
+    0x27,     // 5  //
+    0x2E,     // 6  //
+    0x33,     // 7  //
+    0x31,     // 8  //
+    0x23,     // 9  //
+    0x2A,     // 10 //
+    0x2B,     // 11 //
+    0x34,     // 12 //
+    0x36,     // 13 //
+    0x24,     // 14 //
+    0xFF      // 15 //
 };
 
 // state handlers; Diedemo.Rno indexes this table
@@ -78,11 +106,12 @@ static VOID (*Die_move_tbl[7])(VOID) =
 
 #include "SPL_TBL.H"  // sub-player speed tables, shared with DIESPR.C
 
-// death demo camera / state work; the retail Spiral_move addresses it through a single
+// death demo camera / state work; Spiral_move addresses it through a single
 // base pointer (one Diedemo object, one Diedemo.Rcut sub-object)
 static DIEDEMO Diedemo;
 
-static CUTINFO* pCam_cutinfo;  // active cutinfo pointer
+// the active cutinfo pointer is a member of the Diedemo work area
+#define pCam_cutinfo Diedemo.pCutinfo
 
 VOID Die_demo(VOID)
 {
@@ -109,10 +138,10 @@ VOID Die_demo_move(VOID)
 
 VOID Die_move_fade_out(VOID)
 {
-    ULONG sys_flg;
-    UCHAR Enem_id;
-    SCHAR Id_ctr;
-    ENEMY_WORK* pEnem;
+    ULONG sys_flg;          // snapshot of G.System_flg
+    UCHAR Enem_id;          // killing enemy's Id, remapped for a couple of special cases
+    SCHAR Id_ctr;           // search cursor into Critical_id[]/Die_wait_tbl[], starts at 14
+    ENEMY_WORK* pEnem;      // killing enemy (G.Player.pEnemy_ptr)
 
     Diedemo.Free = 0x400;
     Diedemo.Addpos = 0;
@@ -199,7 +228,8 @@ VOID Die_move_delay(VOID)
 
 VOID Die_move_wait(VOID)
 {
-    register ULONG Ctr, Ctr2;
+    register ULONG Ctr;     // G.pRoom->nOmodel, the loop bound
+    register ULONG Ctr2;    // walking index into G.Ob_model
 
     if ((USHORT)Diedemo.Free < 0x7FFF)
     {
@@ -311,17 +341,17 @@ VOID Die_move_wait(VOID)
     }
 }
 
-// retail callers use the full word Cdir_ck returns; EM_SUB.H declares a UCHAR
+// callers use the full word Cdir_ck returns; EM_SUB.H declares a UCHAR
 // result, which would add a byte mask, so this reaches Cdir_ck through an
 // old-style, prototype-less function-pointer cast instead
 #define Cdir_ck ((LONG (*)())Cdir_ck)
 
 VOID Die_move_set_cut(VOID)
 {
-    register MATRIX* pMx;
-    register CUTINFO* pCut;
-    register UCHAR Enem_id;
-    register SCHAR Id_ctr;
+    register MATRIX* pMx;      // camera look-at target's world matrix (player or enemy part)
+    register CUTINFO* pCut;    // chosen Cutinfo[] row for this killing enemy
+    register UCHAR Enem_id;    // killing enemy's Id, remapped for a couple of special cases
+    register SCHAR Id_ctr;     // search cursor into Critical_id[], starts at 14
 
     Diedemo.Ctr = 0;
     Diedemo.Prad = 0;
@@ -397,7 +427,7 @@ VOID Die_move_set_cut(VOID)
 
 VOID Die_move_set_cut_usual(VOID)
 {
-    register MATRIX* pMx;
+    register MATRIX* pMx;      // camera look-at target's world matrix (player's root part)
 
     Diedemo.Ctr = 0;
 
@@ -426,8 +456,8 @@ VOID Die_move_set_cut_usual(VOID)
 
 VOID Die_enemy_set(VOID)
 {
-    register ENEMY_WORK* pEm;
-    register ENEMY_WORK** ppEm;
+    register ENEMY_WORK* pEm;      // enemy slot being tested against the player distance
+    register ENEMY_WORK** ppEm;    // walks G.pEnemy up to G.ppEnemy_end
 
     if ((G.System_flg & SYS_TIMER_EXPIRED) != 0)
     {
@@ -462,8 +492,8 @@ VOID Die_enemy_set(VOID)
                 else if ((Diedemo.Phase & 1) == 0)
                 {
                     // both distance tests share one Be_flg |= 8 block (near_set)
-                    if (SquareRoot0((G.Player.Pos_x - pEm->Pos_x) * (G.Player.Pos_x - pEm->Pos_x) +
-                                    (G.Player.Pos_z - pEm->Pos_z) * (G.Player.Pos_z - pEm->Pos_z)) < 0x1C21)
+                    if (SquareRoot0(((&G.Player)->Pos_x - pEm->Pos_x) * ((&G.Player)->Pos_x - pEm->Pos_x) +
+                                    ((&G.Player)->Pos_z - pEm->Pos_z) * ((&G.Player)->Pos_z - pEm->Pos_z)) < 0x1C21)
                     {
                         goto near_set;
                     }
@@ -508,12 +538,12 @@ near_set:
 
 VOID Die_light_set(VOID)
 {
-    PARTS_W* pPlayerParts;
-    SHORT Cut_idx;
-    LIGHT_CUT_DATA* pLc;
-    LONG Z_pos;
-    LONG Z_pos2;
-    LIGHT_CUT_DATA* pCut;
+    PARTS_W* pPlayerParts;      // player's root part (Workm for the player-tracking light)
+    SHORT Cut_idx;              // current room-cut light-table index
+    LIGHT_CUT_DATA* pLc;        // this room's light table (pRoom->pLight)
+    LONG Z_pos;                 // camera-light's world z, from Diedemo.Rcut.View_r[2]
+    LONG Z_pos2;                // player-light's world z, from pPlayerParts->Workm
+    LIGHT_CUT_DATA* pCut;       // this cut's light entry (pLc[Cut_idx])
 
     Cut_idx = G.SaveData.Cut_no;
     pPlayerParts = G.Player.pSin_parts_ptr;
@@ -546,8 +576,8 @@ VOID Die_light_set(VOID)
 VOID Die_vcut_set(VOID)
 {
     // Dievcut.Xz[i][0] and Dievcut.Xz[i][1] are the eight words, i = 0-3
-    VCUT* pVcut = &Dievcut;
-    SHORT i;
+    VCUT* pVcut = &Dievcut; // death-demo camera cut table being filled
+    SHORT i;            // camera cut corner index
 
     if ((G.System_flg & SYS_ALT_DEATH_FX) != 0)
     {
@@ -579,7 +609,7 @@ VOID Die_move_pause(VOID)
         Diedemo.S_trans_flg = 1;
     }
     Spiral_move();
-    do { Diedemo.Ctr++; } while (0);
+    Diedemo.Ctr++;
     if ((INT)(USHORT)pCam_cutinfo->Wait_ctr < (INT)Diedemo.Ctr)
     {
         Diedemo.P_radius = 0;
@@ -596,8 +626,8 @@ static DIESPR* pDiespr;
 
 VOID Die_move_main(VOID)
 {
-    SHORT Cut_idx;
-    LIGHT_CUT_DATA* pCut;
+    SHORT Cut_idx;      // current camera cut number, indexes the room light table
+    LIGHT_CUT_DATA* pCut; // light data for the current camera cut
 
     Cut_idx = G.SaveData.Cut_no;
     pCut = &G.pRoom->pLight[Cut_idx];
@@ -650,10 +680,10 @@ VOID Die_move_main(VOID)
 
 VOID Die_move_out(VOID)
 {
-    SHORT Cut_idx;
-    USHORT L_cur;
-    USHORT L_new;
-    LIGHT_CUT_DATA* pCut;
+    SHORT Cut_idx;      // current camera cut number, indexes the room light table
+    USHORT L_cur;       // light 0 intensity before this frame's fade step
+    USHORT L_new;       // light 0 intensity after this frame's fade step
+    LIGHT_CUT_DATA* pCut; // light data for the current camera cut
 
     Cut_idx = G.SaveData.Cut_no;
     pCut = &G.pRoom->pLight[Cut_idx];
@@ -688,12 +718,12 @@ VOID Die_move_end(VOID)
 
 VOID Spiral_move(VOID)
 {
-    INT Trig_val;
-    INT View_y;
-    LONG Mx_z;
-    MATRIX* pMx;
-    DIEDEMO* pDiedemo;
-    RCUT* pRcut;
+    INT Trig_val;           // reused: rcos(Theta) for the x orbit, then rsin(Theta) for the z orbit
+    INT View_y;             // camera y eased toward target y + 300 (not the final View_r[1] value)
+    LONG Mx_z;              // target's world z, snapshotted before Theta advances
+    MATRIX* pMx;            // camera look-at target's world matrix (player or enemy part)
+    DIEDEMO* pDiedemo;      // local alias for &Diedemo
+    RCUT* pRcut;            // local alias for &Diedemo.Rcut
 
     pDiedemo = &Diedemo;
     pRcut = &pDiedemo->Rcut;

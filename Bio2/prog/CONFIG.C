@@ -38,7 +38,6 @@
 
 #define CNF_SE(id) Snd_se_stad((id), (VECTOR*)0)
 
-
 // first sprite (Cnf_spr index) and sprite count of each option row
 MODE Cnf_st[CNF_ROW_COUNT] =
 {
@@ -224,66 +223,244 @@ CNF_SPR Cnf_spr[CNF_SPR_COUNT] =
     { 0x01, 8, 20, 0x0F,  300, 191 }    // 91 //
 };
 
-// glyph sequences (Cnf_uv ids), each ended by 0xFF; one sequence per line
+// glyph sequences (Cnf_uv ids), each ended by 0xFF
 UCHAR Mojiretu[235] =
 {
-    0x38, 0xFF,
-    0x39, 0xFF,
-    0x3A, 0xFF,
-    0x3B, 0xFF,
-    0x3C, 0xFF,
-    0x3D, 0xFF,
-    0x3E, 0xFF,
-    0x3F, 0xFF,
-    0x40, 0xFF,
-    0x41, 0xFF,
-    0x42, 0xFF,
-    0x43, 0xFF,
-    0x44, 0xFF,
-    0x45, 0xFF,
-    0x46, 0xFF,
-    0x47, 0xFF,
-    0x0D, 0x0E, 0x11, 0x08, 0x0D, 0x0C, 0xFF,
-    0x09, 0x04, 0x16, 0x37, 0x02, 0x0D, 0x0C, 0x05, 0x08, 0x06, 0x21, 0xFF,
-    0x10, 0x0D, 0x12, 0x0C, 0x03, 0xFF,
-    0x0B, 0x0D, 0x0C, 0x08, 0x11, 0x0D, 0x0F, 0x37, 0x00, 0x03, 0x22, 0x12, 0x10, 0x11, 0xFF,
-    0x0F, 0x04, 0x10, 0x04, 0x11, 0xFF,
-    0x04, 0x15, 0x08, 0x11, 0xFF,
-    0x10, 0x11, 0x04, 0x0F, 0x04, 0x0D, 0xFF,
-    0x0B, 0x0D, 0x0C, 0x00, 0x12, 0x0F, 0x00, 0x0A, 0xFF,
-    0x01, 0x06, 0x0B, 0x21, 0x13, 0x0D, 0x0A, 0xFF,
-    0x10, 0x04, 0x21, 0x13, 0x0D, 0x0A, 0xFF,
-    0x11, 0x16, 0x0E, 0x04, 0x37, 0x00, 0xFF,
-    0x11, 0x16, 0x0E, 0x04, 0x37, 0x01, 0xFF,
-    0x11, 0x16, 0x0E, 0x04, 0x37, 0x02, 0xFF,
-    0x0D, 0x09, 0xFF,
-    0x0D, 0x05, 0x05, 0xFF,
-    0x02, 0x00, 0x0C, 0x02, 0x04, 0x0A, 0xFF,
-    0x16, 0x04, 0x10, 0xFF,
-    0x23, 0xFF,
-    0x0C, 0x0D, 0xFF,
-    0x06, 0xFF,
-    0x27, 0xFF,
-    0x28, 0xFF,
-    0x29, 0xFF,
-    0x2A, 0xFF,
-    0x2B, 0xFF,
-    0x2C, 0xFF,
-    0x2D, 0xFF,
-    0x2E, 0xFF,
-    0x2F, 0xFF,
-    0x30, 0xFF,
-    0x00, 0x12, 0x11, 0x0D, 0xFF,
-    0x0B, 0x00, 0x0C, 0x12, 0x00, 0x0A, 0xFF,
-    0x00, 0x08, 0x0B, 0xFF,
-    0x34, 0xFF,
-    0x35, 0xFF,
-    0x36, 0xFF,
-    0x26, 0xFF,
-    0x07, 0xFF,
-    0x0F, 0x04, 0x10, 0x04, 0x11, 0x37, 0x11, 0x07, 0x04, 0x37, 0x06, 0x00, 0x0B, 0x04, 0x25, 0xFF,
-    0x13, 0x08, 0x01, 0x0F, 0x00, 0x11, 0x08, 0x0D, 0x0C, 0xFF,
-    0x0D, 0x0C, 0xFF
+    0x38,   // 0 //
+    0xFF,   // 1 //
+    0x39,   // 2 //
+    0xFF,   // 3 //
+    0x3A,   // 4 //
+    0xFF,   // 5 //
+    0x3B,   // 6 //
+    0xFF,   // 7 //
+    0x3C,   // 8 //
+    0xFF,   // 9 //
+    0x3D,   // 10 //
+    0xFF,   // 11 //
+    0x3E,   // 12 //
+    0xFF,   // 13 //
+    0x3F,   // 14 //
+    0xFF,   // 15 //
+    0x40,   // 16 //
+    0xFF,   // 17 //
+    0x41,   // 18 //
+    0xFF,   // 19 //
+    0x42,   // 20 //
+    0xFF,   // 21 //
+    0x43,   // 22 //
+    0xFF,   // 23 //
+    0x44,   // 24 //
+    0xFF,   // 25 //
+    0x45,   // 26 //
+    0xFF,   // 27 //
+    0x46,   // 28 //
+    0xFF,   // 29 //
+    0x47,   // 30 //
+    0xFF,   // 31 //
+    0x0D,   // 32 //
+    0x0E,   // 33 //
+    0x11,   // 34 //
+    0x08,   // 35 //
+    0x0D,   // 36 //
+    0x0C,   // 37 //
+    0xFF,   // 38 //
+    0x09,   // 39 //
+    0x04,   // 40 //
+    0x16,   // 41 //
+    0x37,   // 42 //
+    0x02,   // 43 //
+    0x0D,   // 44 //
+    0x0C,   // 45 //
+    0x05,   // 46 //
+    0x08,   // 47 //
+    0x06,   // 48 //
+    0x21,   // 49 //
+    0xFF,   // 50 //
+    0x10,   // 51 //
+    0x0D,   // 52 //
+    0x12,   // 53 //
+    0x0C,   // 54 //
+    0x03,   // 55 //
+    0xFF,   // 56 //
+    0x0B,   // 57 //
+    0x0D,   // 58 //
+    0x0C,   // 59 //
+    0x08,   // 60 //
+    0x11,   // 61 //
+    0x0D,   // 62 //
+    0x0F,   // 63 //
+    0x37,   // 64 //
+    0x00,   // 65 //
+    0x03,   // 66 //
+    0x22,   // 67 //
+    0x12,   // 68 //
+    0x10,   // 69 //
+    0x11,   // 70 //
+    0xFF,   // 71 //
+    0x0F,   // 72 //
+    0x04,   // 73 //
+    0x10,   // 74 //
+    0x04,   // 75 //
+    0x11,   // 76 //
+    0xFF,   // 77 //
+    0x04,   // 78 //
+    0x15,   // 79 //
+    0x08,   // 80 //
+    0x11,   // 81 //
+    0xFF,   // 82 //
+    0x10,   // 83 //
+    0x11,   // 84 //
+    0x04,   // 85 //
+    0x0F,   // 86 //
+    0x04,   // 87 //
+    0x0D,   // 88 //
+    0xFF,   // 89 //
+    0x0B,   // 90 //
+    0x0D,   // 91 //
+    0x0C,   // 92 //
+    0x00,   // 93 //
+    0x12,   // 94 //
+    0x0F,   // 95 //
+    0x00,   // 96 //
+    0x0A,   // 97 //
+    0xFF,   // 98 //
+    0x01,   // 99 //
+    0x06,   // 100 //
+    0x0B,   // 101 //
+    0x21,   // 102 //
+    0x13,   // 103 //
+    0x0D,   // 104 //
+    0x0A,   // 105 //
+    0xFF,   // 106 //
+    0x10,   // 107 //
+    0x04,   // 108 //
+    0x21,   // 109 //
+    0x13,   // 110 //
+    0x0D,   // 111 //
+    0x0A,   // 112 //
+    0xFF,   // 113 //
+    0x11,   // 114 //
+    0x16,   // 115 //
+    0x0E,   // 116 //
+    0x04,   // 117 //
+    0x37,   // 118 //
+    0x00,   // 119 //
+    0xFF,   // 120 //
+    0x11,   // 121 //
+    0x16,   // 122 //
+    0x0E,   // 123 //
+    0x04,   // 124 //
+    0x37,   // 125 //
+    0x01,   // 126 //
+    0xFF,   // 127 //
+    0x11,   // 128 //
+    0x16,   // 129 //
+    0x0E,   // 130 //
+    0x04,   // 131 //
+    0x37,   // 132 //
+    0x02,   // 133 //
+    0xFF,   // 134 //
+    0x0D,   // 135 //
+    0x09,   // 136 //
+    0xFF,   // 137 //
+    0x0D,   // 138 //
+    0x05,   // 139 //
+    0x05,   // 140 //
+    0xFF,   // 141 //
+    0x02,   // 142 //
+    0x00,   // 143 //
+    0x0C,   // 144 //
+    0x02,   // 145 //
+    0x04,   // 146 //
+    0x0A,   // 147 //
+    0xFF,   // 148 //
+    0x16,   // 149 //
+    0x04,   // 150 //
+    0x10,   // 151 //
+    0xFF,   // 152 //
+    0x23,   // 153 //
+    0xFF,   // 154 //
+    0x0C,   // 155 //
+    0x0D,   // 156 //
+    0xFF,   // 157 //
+    0x06,   // 158 //
+    0xFF,   // 159 //
+    0x27,   // 160 //
+    0xFF,   // 161 //
+    0x28,   // 162 //
+    0xFF,   // 163 //
+    0x29,   // 164 //
+    0xFF,   // 165 //
+    0x2A,   // 166 //
+    0xFF,   // 167 //
+    0x2B,   // 168 //
+    0xFF,   // 169 //
+    0x2C,   // 170 //
+    0xFF,   // 171 //
+    0x2D,   // 172 //
+    0xFF,   // 173 //
+    0x2E,   // 174 //
+    0xFF,   // 175 //
+    0x2F,   // 176 //
+    0xFF,   // 177 //
+    0x30,   // 178 //
+    0xFF,   // 179 //
+    0x00,   // 180 //
+    0x12,   // 181 //
+    0x11,   // 182 //
+    0x0D,   // 183 //
+    0xFF,   // 184 //
+    0x0B,   // 185 //
+    0x00,   // 186 //
+    0x0C,   // 187 //
+    0x12,   // 188 //
+    0x00,   // 189 //
+    0x0A,   // 190 //
+    0xFF,   // 191 //
+    0x00,   // 192 //
+    0x08,   // 193 //
+    0x0B,   // 194 //
+    0xFF,   // 195 //
+    0x34,   // 196 //
+    0xFF,   // 197 //
+    0x35,   // 198 //
+    0xFF,   // 199 //
+    0x36,   // 200 //
+    0xFF,   // 201 //
+    0x26,   // 202 //
+    0xFF,   // 203 //
+    0x07,   // 204 //
+    0xFF,   // 205 //
+    0x0F,   // 206 //
+    0x04,   // 207 //
+    0x10,   // 208 //
+    0x04,   // 209 //
+    0x11,   // 210 //
+    0x37,   // 211 //
+    0x11,   // 212 //
+    0x07,   // 213 //
+    0x04,   // 214 //
+    0x37,   // 215 //
+    0x06,   // 216 //
+    0x00,   // 217 //
+    0x0B,   // 218 //
+    0x04,   // 219 //
+    0x25,   // 220 //
+    0xFF,   // 221 //
+    0x13,   // 222 //
+    0x08,   // 223 //
+    0x01,   // 224 //
+    0x0F,   // 225 //
+    0x00,   // 226 //
+    0x11,   // 227 //
+    0x08,   // 228 //
+    0x0D,   // 229 //
+    0x0C,   // 230 //
+    0xFF,   // 231 //
+    0x0D,   // 232 //
+    0x0C,   // 233 //
+    0xFF    // 234 //
 };
 
 ULONG Botan_offset[3] = { 0xFFFE801F, 0xFFFE83E0, 0xFFFF7800 };   // key-config sprite visibility bits, one word per Key_idx
@@ -310,7 +487,11 @@ VOID (*Config_padd[6])(VOID) =
     Config_padd_res
 };
 
-ULONG Cnf_unused_word = 0xAA867000;   // no code reads this; value is from the retail image
+#ifdef DISC2
+ULONG Cnf_unused_word RAM_SECTION("CONFIG.data") = 0;   // no code reads this
+#else
+ULONG Cnf_unused_word = 0xAA867000;   // no code reads this
+#endif
 
 UCHAR Cnf_status;   // screen flags (bit 3 = partial fade)
 UCHAR Bak_cut;      // Cut_no saved on entry
@@ -359,9 +540,8 @@ VOID Config_main(VOID)
 
 VOID Config_fade_in_wait(VOID)
 {
-    volatile INT Rsv[2];   // retail reserves 8 more bytes of locals; never read
-    ULONG fade_st;
-    // retail reserves sp+0x10..0x17, never read
+    volatile INT Rsv[2];   // 8 bytes of stack padding; never read
+    ULONG fade_st;      // result of Fade_status(0); non-zero once the fade has finished
 
     fade_st = Fade_status(0);
     if (fade_st != 0)
@@ -374,7 +554,7 @@ VOID Config_fade_in_wait(VOID)
 
 VOID Config_fade_out_set(VOID)
 {
-    RECT rect;
+    RECT rect;          // VRAM rectangle passed to Fade_adjust as the fade area
 
     if ((Cnf_status & 8) != 0)
     {
@@ -408,7 +588,7 @@ VOID Config_fade_out_set(VOID)
 
 VOID Config_fade_out_wait(VOID)
 {
-    RECT rect;
+    RECT rect;          // VRAM rectangle passed to Fade_adjust as the fade area
 
     if (Fade_status(0) == 0)
     {
@@ -475,11 +655,11 @@ VOID Config_fade_out_wait(VOID)
 
 VOID Config_init(VOID)
 {
-    RECT rect0;
-    RECT rect1;
-    TIM_IMAGE tim_image;
-    TIM_IMAGE* ptim;
-    UCHAR cbuf_save;
+    RECT rect0;         // VRAM destination rectangle for the CONFIG TIM pixel data
+    RECT rect1;         // VRAM rectangle for the saved palette row, then the CLUT upload
+    TIM_IMAGE tim_image; // parsed header of the loaded CONFIG TIM
+    TIM_IMAGE* ptim;    // Cd_read result, then the ReadTIM result
+    UCHAR cbuf_save;    // G.Cbuf_id saved while both draw buffers are cleared
 
     Cnf_debug = 0;
     Task_suspend(0);
@@ -570,9 +750,9 @@ VOID Config_init(VOID)
 
 VOID Config_exit(VOID)
 {
-    ULONG ret;
-    RECT rect0;
-    TIM_IMAGE tim_image;   // unused; retail reserves sp+0x18..0x2B for it
+    ULONG ret;          // Cd_read result; 0xFFFFFFFF means the load failed
+    RECT rect0;         // VRAM destination rectangle for the restored CORE01 TIM and palette
+    TIM_IMAGE tim_image;   // unused; reserves stack space
 
     ret = Cd_read(CORE01_TIM, (ULONG*)0x80198000, 1, (UCHAR*)"CORE01_TIM_LD");
     Bg_set_mode(2, 0);
@@ -599,7 +779,7 @@ VOID Config_exit(VOID)
         G.System_flg |= SYS_RESET;
     }
 
-    // retail stores G.Sound_mode after each of the two tests
+    // G.Sound_mode is stored after each of the two tests
     if ((G.SaveData.Weapon_mugen & 1) != 0)
     {
         G.Sound_mode |= 0x40;
@@ -652,7 +832,7 @@ VOID Config_padd_main(VOID)
 
 VOID Config_padd_opt(VOID)
 {
-    MODE* pSt1;
+    MODE* pSt1;     // selected sub-screen's row entry in Cnf_st (for its Moji_tbl_top)
 
     if ((G.Key_trg & KEY_CANCEL) != 0)
     {
@@ -693,7 +873,7 @@ VOID Config_padd_opt(VOID)
                     Cnf_status &= 0xBF;
                 }
                 pSt1 = &Cnf_st[1];
-                Cnf_cdd = Cnf_cur[1] = G.SaveData.Key_idx;   // retail: Cnf_cursorx2 = Cnf_cur[1] = G.Key_idx (one chained assignment, not two)
+                Cnf_cdd = Cnf_cur[1] = G.SaveData.Key_idx;   // one chained assignment of Cnf_cursorx2 and Cnf_cur[1], not two
                 Cnf_spr[pSt1->Moji_tbl_top + 0].Be_flg = 0;
                 Cnf_spr[pSt1->Moji_tbl_top + 1].Be_flg = 0;
                 Cnf_spr[pSt1->Moji_tbl_top + 2].Be_flg = 0;
@@ -1046,8 +1226,8 @@ VOID Config_padd_vib(VOID)
 
 VOID Config_padd_snd(VOID)
 {
-    UCHAR cur_now;
-    ULONG mode;
+    UCHAR cur_now;      // current cursor row of the active menu
+    ULONG mode;         // working copy of G.Sound_mode while the stereo bit is cleared
 
     Config_suuji(0, Volume_Bgm, Cnf_mode_naw);
     Config_suuji(3, Volume_Se, Cnf_mode_naw);
@@ -1164,7 +1344,7 @@ VOID Config_padd_snd(VOID)
                 }
                 Config_suuji(0, Volume_Bgm, Cnf_mode_naw);
                 CNF_GET_SPR(Cnf_mode_naw, 7).Be_flg = 1;
-                // Seq_no is sign-extended (retail lb), so a closed slot passes -1.
+                // Seq_no is a sign-extended byte, so a closed slot passes -1.
                 // The volume is a signed INT division by 100 (mult/sra).
                 SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[0].Seq_no, (SHORT)((Seq_ctr[0].Vol.left * Volume_Bgm) / 100), (SHORT)((Seq_ctr[0].Vol.right * Volume_Bgm) / 100));
                 SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[1].Seq_no, (SHORT)((Seq_ctr[1].Vol.left * Volume_Bgm) / 100), (SHORT)((Seq_ctr[1].Vol.right * Volume_Bgm) / 100));
@@ -1302,7 +1482,7 @@ VOID Config_padd_clr(VOID)
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
         Cnf_status |= 8;
-        Main.Scrl_type = Main.Scrl_type;   // retail reloads and stores it back unchanged
+        Main.Scrl_type = Main.Scrl_type;   // reloaded and stored back unchanged
         if ((G.Key_trg & KEY_CONFIRM) != 0)
         {
             CNF_SE(SOUND_CORE_CONFIRM);
@@ -1399,8 +1579,8 @@ VOID Config_padd_res(VOID)
 
 VOID Config_move(VOID)
 {
-    UINT r0;
-    UINT base1;
+    UINT r0;        // key-config bit index into Botan_offset[Cnf_cdd], counts down from 0x11
+    UINT base1;     // Cnf_spr base index for the key-config glyph row
 
     switch (Cnf_mode_naw)
     {
@@ -1458,23 +1638,24 @@ VOID Config_move(VOID)
 
 VOID Config_main_trans(VOID)
 {
-    UINT row;
-    UINT cnt;
-    UINT glyph;
-    UCHAR otz;
-    UCHAR u1, v2;
-    USHORT flg;
-    ULONG rgb;
-    SHORT px;
-    SHORT py;
-    SHORT x1;
-    SHORT y2;
-    UCHAR* uv;
-    UCHAR* pChars;
-    CNF_SPR* pc;
-    SHORT* ps;
-    UCHAR* pb;
-    POLY_FT4* p;
+    UINT row;           // sprite's row id, read via pb[-5]
+    UINT cnt;           // glyph-sequence index while scanning past prior sequences in Mojiretu
+    UINT glyph;         // glyph-sequence index to stop at, from pb[-3]
+    UCHAR otz;          // ordering-table (depth) layer for this sprite, from pb[-4]
+    UCHAR u1;           // right texel coord of the current glyph
+    UCHAR v2;           // bottom texel coord of the current glyph
+    USHORT flg;         // CLUT id to draw with; 0 means skip drawing this sprite
+    ULONG rgb;          // primitive colour (RGBC)
+    SHORT px;           // draw x of the first glyph
+    SHORT py;           // draw y of the first glyph
+    SHORT x1;           // bottom-right screen x of the current glyph quad
+    SHORT y2;           // bottom-right screen y of the current glyph quad
+    UCHAR* uv;          // glyph metrics row from Cnf_uv (u, v, w, h)
+    UCHAR* pChars;      // cursor into the Mojiretu glyph-id stream
+    CNF_SPR* pc;        // walking pointer over Cnf_spr[]
+    SHORT* ps;          // aliases pc's row/otz/glyph/x/y fields, see comment below
+    UCHAR* pb;          // byte view of ps, used to reach the fields before it
+    POLY_FT4* pPoly;    // next free primitive slot (from pOprim)
 
     pc = Cnf_spr;
     if ((Cnf_kido & 0x20) != 0)
@@ -1489,7 +1670,7 @@ VOID Config_main_trans(VOID)
 
     do
     {
-        ps = &pc->Ofs_y;   // retail addresses the row, otz, glyph, x and y fields through one pointer at the y field
+        ps = &pc->Ofs_y;   // the row, otz, glyph, x and y fields are addressed through one pointer at the y field
         pb = (UCHAR*)ps;
         if ((pc->Be_flg & 1) != 0)
         {
@@ -1582,33 +1763,33 @@ VOID Config_main_trans(VOID)
                 py = ps[0];
                 while (*pChars != 0xFF)
                 {
-                    p = (POLY_FT4*)pOprim;
+                    pPoly = (POLY_FT4*)pOprim;
                     uv = Cnf_uv[*pChars];
                     u1 = uv[0] + uv[2];
                     v2 = uv[1] + uv[3];
                     x1 = px + (USHORT)uv[2];
                     y2 = py + (USHORT)uv[3];
-                    SetPolyFT4(p);
-                    *(ULONG*)&p->r0 = rgb;
-                    p->x0 = px;
-                    p->y0 = py;
-                    p->u0 = uv[0];
-                    p->v0 = uv[1];
-                    p->clut = flg;
-                    p->x1 = x1;
-                    p->y1 = py;
-                    p->u1 = u1;
-                    p->v1 = uv[1];
-                    p->tpage = 0x9E;
-                    p->x2 = px;
-                    p->y2 = y2;
-                    p->u2 = uv[0];
-                    p->v2 = v2;
-                    p->x3 = x1;
-                    p->y3 = y2;
-                    p->u3 = u1;
-                    p->v3 = v2;
-                    AddPrim(G.pOt1 + otz, p);
+                    SetPolyFT4(pPoly);
+                    *(ULONG*)&pPoly->r0 = rgb;
+                    pPoly->x0 = px;
+                    pPoly->y0 = py;
+                    pPoly->u0 = uv[0];
+                    pPoly->v0 = uv[1];
+                    pPoly->clut = flg;
+                    pPoly->x1 = x1;
+                    pPoly->y1 = py;
+                    pPoly->u1 = u1;
+                    pPoly->v1 = uv[1];
+                    pPoly->tpage = 0x9E;
+                    pPoly->x2 = px;
+                    pPoly->y2 = y2;
+                    pPoly->u2 = uv[0];
+                    pPoly->v2 = v2;
+                    pPoly->x3 = x1;
+                    pPoly->y3 = y2;
+                    pPoly->u3 = u1;
+                    pPoly->v3 = v2;
+                    AddPrim(G.pOt1 + otz, pPoly);
                     px += uv[2];
                     pOprim = (POLY_FT4*)pOprim + 1;
                     pChars++;
@@ -1621,17 +1802,34 @@ VOID Config_main_trans(VOID)
 
 VOID Config_suuji_trans(VOID)
 {
-    SHORT x1;
-    SHORT y2;
-    UCHAR u1;
-    UCHAR v2;
-    INT i;
-    UCHAR* uv;
-    POLY_FT4* p;
+    SHORT x1;           // bottom-right screen x of the current digit quad
+    SHORT y2;           // bottom-right screen y of the current digit quad
+    UCHAR u1;           // bottom-right texel x of the current digit
+    UCHAR v2;           // bottom-right texel y of the current digit
+    INT i;              // digit slot index into Suuji[]/pos_x[]/pos_y[], counts down from 5
+    UCHAR* uv;          // glyph metrics row from Cnf_uv (u, v, w, h)
+    POLY_FT4* pPoly;    // next free primitive slot (from pOprim)
 
-    // digit positions
-    SHORT pos_x[6] = { 0xED, 0xDF, 0xD1, 0xED, 0xDF, 0xD1 };
-    SHORT pos_y[6] = { 0x6C, 0x6C, 0x6C, 0x83, 0x83, 0x83 };
+    // draw x of each digit slot
+    SHORT pos_x[6] =
+    {
+        0xED,   // 0 //
+        0xDF,   // 1 //
+        0xD1,   // 2 //
+        0xED,   // 3 //
+        0xDF,   // 4 //
+        0xD1    // 5 //
+    };
+    // draw y of each digit slot
+    SHORT pos_y[6] =
+    {
+        0x6C,   // 0 //
+        0x6C,   // 1 //
+        0x6C,   // 2 //
+        0x83,   // 3 //
+        0x83,   // 4 //
+        0x83    // 5 //
+    };
 
     i = 6;
     do
@@ -1643,33 +1841,33 @@ VOID Config_suuji_trans(VOID)
         }
         else
         {
-            p = (POLY_FT4*)pOprim;
+            pPoly = (POLY_FT4*)pOprim;
             uv = Cnf_uv[Suuji[i]];
             u1 = uv[0] + uv[2];
             v2 = uv[1] + uv[3];
             x1 = pos_x[i] + (USHORT)uv[2];
             y2 = pos_y[i] + (USHORT)uv[3];
-            SetPolyFT4(p);
-            *(ULONG*)&p->r0 = 0x2C58A058;
-            p->x0 = pos_x[i];
-            p->y0 = pos_y[i];
-            p->u0 = uv[0];
-            p->v0 = uv[1];
-            p->clut = 0x7F80;
-            p->x1 = x1;
-            p->y1 = pos_y[i];
-            p->u1 = u1;
-            p->v1 = uv[1];
-            p->tpage = 0x9E;
-            p->x2 = pos_x[i];
-            p->y2 = y2;
-            p->u2 = uv[0];
-            p->v2 = v2;
-            p->x3 = x1;
-            p->y3 = y2;
-            p->u3 = u1;
-            p->v3 = v2;
-            AddPrim(G.pOt1 + 10, p);
+            SetPolyFT4(pPoly);
+            *(ULONG*)&pPoly->r0 = 0x2C58A058;
+            pPoly->x0 = pos_x[i];
+            pPoly->y0 = pos_y[i];
+            pPoly->u0 = uv[0];
+            pPoly->v0 = uv[1];
+            pPoly->clut = 0x7F80;
+            pPoly->x1 = x1;
+            pPoly->y1 = pos_y[i];
+            pPoly->u1 = u1;
+            pPoly->v1 = uv[1];
+            pPoly->tpage = 0x9E;
+            pPoly->x2 = pos_x[i];
+            pPoly->y2 = y2;
+            pPoly->u2 = uv[0];
+            pPoly->v2 = v2;
+            pPoly->x3 = x1;
+            pPoly->y3 = y2;
+            pPoly->u3 = u1;
+            pPoly->v3 = v2;
+            AddPrim(G.pOt1 + 10, pPoly);
             pOprim = (POLY_FT4*)pOprim + 1;
         }
     } while (i != 0);
@@ -1678,9 +1876,49 @@ VOID Config_suuji_trans(VOID)
 VOID Config_lrgb(VOID)
 {
     USHORT lrgb_file[3] = { PADDU_TIM, COLOR_TIM, PADDDSU_TIM };   // TIM file numbers
-    ULONG ret;
-    // trailing 0x82 bytes are deliberate alignment padding, not garbage -- keep them
-    static const UCHAR color_tim_ld_mess[16] = {'C','O','L','O','R','_','T','I','M','_','L','D','\0',0x82,0x82,0x82};
+    ULONG ret;          // Cd_read result; 0xFFFFFFFF means the load failed
+    // the trailing bytes after the NUL are alignment padding
+#ifdef DISC2
+    static const UCHAR color_tim_ld_mess[16] =
+    {
+        'C',    // 0 //
+        'O',    // 1 //
+        'L',    // 2 //
+        'O',    // 3 //
+        'R',    // 4 //
+        '_',    // 5 //
+        'T',    // 6 //
+        'I',    // 7 //
+        'M',    // 8 //
+        '_',    // 9 //
+        'L',    // 10 //
+        'D',    // 11 //
+        '\0',   // 12 //
+        0x80,   // 13 //
+        0xF9,   // 14 //
+        0xF2    // 15 //
+    };
+#else
+    static const UCHAR color_tim_ld_mess[16] =
+    {
+        'C',    // 0 //
+        'O',    // 1 //
+        'L',    // 2 //
+        'O',    // 3 //
+        'R',    // 4 //
+        '_',    // 5 //
+        'T',    // 6 //
+        'I',    // 7 //
+        'M',    // 8 //
+        '_',    // 9 //
+        'L',    // 10 //
+        'D',    // 11 //
+        '\0',   // 12 //
+        0x82,   // 13 //
+        0x82,   // 14 //
+        0x82    // 15 //
+    };
+#endif
 
     ret = Cd_read((UINT)lrgb_file[Cnf_lit], (ULONG*)0x80198000, 0, (UCHAR*)color_tim_ld_mess);
     if (ret == 0xFFFFFFFF)
@@ -1692,8 +1930,8 @@ VOID Config_lrgb(VOID)
 
 VOID Config_suuji(INT channel, UINT vol, INT option)
 {
-    INT spr_idx;
-    INT on;
+    INT spr_idx;    // Cnf_spr index of this channel's volume-label glyph
+    INT on;             // Be_flg value that shows the volume-label glyph
 
     if (vol != 0)
     {

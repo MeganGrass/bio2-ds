@@ -61,34 +61,363 @@ SAVE_COPY Ending_save_copy_0;
 // points at the lines.
 UCHAR Ending_msg_text[335] =
 {
-    0x29, 0x45, 0x4F, 0x4F, 0x45, 0x4B, 0x4A, 0x00, 0x3F, 0x4B, 0x49, 0x4C, 0x48, 0x41, 0x50, 0x41,
-    0x1A, 0x1A, 0xFE, 0x00, 0x30, 0x44, 0x3D, 0x4A, 0x47, 0x4F, 0x00, 0x50, 0x4B, 0x00, 0x55, 0x4B,
-    0x51, 0x4E, 0x00, 0x41, 0x42, 0x42, 0x4B, 0x4E, 0x50, 0x4F, 0x18, 0xFE, 0x00, 0x50, 0x44, 0x41,
-    0x00, 0x44, 0x3D, 0x56, 0x3D, 0x4E, 0x40, 0x4B, 0x51, 0x4F, 0x00, 0x52, 0x45, 0x4E, 0x51, 0x4F,
-    0xFE, 0x00, 0x44, 0x3D, 0x4F, 0x00, 0x3E, 0x41, 0x41, 0x4A, 0x00, 0x41, 0x4E, 0x3D, 0x40, 0x45,
-    0x3F, 0x3D, 0x50, 0x41, 0x40, 0xFE, 0x00, 0x42, 0x4E, 0x4B, 0x49, 0x00, 0x4B, 0x51, 0x4E, 0x00,
-    0x53, 0x4B, 0x4E, 0x48, 0x40, 0x01, 0xFE, 0x00, 0x1D, 0x48, 0x48, 0x00, 0x4B, 0x42, 0x00, 0x44,
-    0x51, 0x49, 0x3D, 0x4A, 0x45, 0x50, 0x55, 0x00, 0x44, 0x3D, 0x4F, 0xFE, 0x00, 0x3E, 0x41, 0x41,
-    0x4A, 0x00, 0x4F, 0x3D, 0x52, 0x41, 0x40, 0x00, 0x42, 0x4E, 0x4B, 0x49, 0xFE, 0x00, 0x50, 0x44,
-    0x41, 0x00, 0x50, 0x41, 0x4E, 0x4E, 0x4B, 0x4E, 0x00, 0x4B, 0x42, 0x00, 0x50, 0x44, 0x45, 0x4F,
-    0xFE, 0x00, 0x1E, 0x45, 0x4B, 0x00, 0x24, 0x3D, 0x56, 0x3D, 0x4E, 0x40, 0x01, 0xFE, 0x00, 0x2F,
-    0x50, 0x4B, 0x4E, 0x45, 0x41, 0x4F, 0x00, 0x53, 0x45, 0x48, 0x48, 0x00, 0x3E, 0x41, 0xFE, 0x00,
-    0x50, 0x4B, 0x48, 0x40, 0x00, 0x42, 0x4B, 0x4E, 0x00, 0x43, 0x41, 0x4A, 0x41, 0x4E, 0x3D, 0x50,
-    0x45, 0x4B, 0x4A, 0x4F, 0x00, 0x50, 0x4B, 0xFE, 0x00, 0x3F, 0x4B, 0x49, 0x41, 0x00, 0x3D, 0x3E,
-    0x4B, 0x51, 0x50, 0x00, 0x55, 0x4B, 0x51, 0x4E, 0x00, 0x43, 0x4E, 0x41, 0x3D, 0x50, 0xFE, 0x00,
-    0x3D, 0x3F, 0x44, 0x45, 0x41, 0x52, 0x41, 0x49, 0x41, 0x4A, 0x50, 0xFE, 0x00, 0x4B, 0x42, 0x00,
-    0x4F, 0x45, 0x4A, 0x43, 0x48, 0x41, 0x44, 0x3D, 0x4A, 0x40, 0x41, 0x40, 0x48, 0x55, 0xFE, 0x00,
-    0x4B, 0x52, 0x41, 0x4E, 0x3F, 0x4B, 0x49, 0x45, 0x4A, 0x43, 0x00, 0x3D, 0x48, 0x48, 0x00, 0x3D,
-    0x40, 0x52, 0x41, 0x4E, 0x4F, 0x45, 0x50, 0x55, 0x01, 0xFE, 0x00, 0x00, 0x1F, 0x2B, 0x2A, 0x23,
-    0x2E, 0x1D, 0x30, 0x31, 0x28, 0x1D, 0x30, 0x25, 0x2B, 0x2A, 0x2F, 0xFE, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x24, 0x21, 0x2E, 0x2B, 0x1A, 0x1A, 0xFE, 0x00, 0x00,
+    0x29,   // 0 //
+    0x45,   // 1 //
+    0x4F,   // 2 //
+    0x4F,   // 3 //
+    0x45,   // 4 //
+    0x4B,   // 5 //
+    0x4A,   // 6 //
+    0x00,   // 7 //
+    0x3F,   // 8 //
+    0x4B,   // 9 //
+    0x49,   // 10 //
+    0x4C,   // 11 //
+    0x48,   // 12 //
+    0x41,   // 13 //
+    0x50,   // 14 //
+    0x41,   // 15 //
+    0x1A,   // 16 //
+    0x1A,   // 17 //
+    0xFE,   // 18 //
+    0x00,   // 19 //
+    0x30,   // 20 //
+    0x44,   // 21 //
+    0x3D,   // 22 //
+    0x4A,   // 23 //
+    0x47,   // 24 //
+    0x4F,   // 25 //
+    0x00,   // 26 //
+    0x50,   // 27 //
+    0x4B,   // 28 //
+    0x00,   // 29 //
+    0x55,   // 30 //
+    0x4B,   // 31 //
+    0x51,   // 32 //
+    0x4E,   // 33 //
+    0x00,   // 34 //
+    0x41,   // 35 //
+    0x42,   // 36 //
+    0x42,   // 37 //
+    0x4B,   // 38 //
+    0x4E,   // 39 //
+    0x50,   // 40 //
+    0x4F,   // 41 //
+    0x18,   // 42 //
+    0xFE,   // 43 //
+    0x00,   // 44 //
+    0x50,   // 45 //
+    0x44,   // 46 //
+    0x41,   // 47 //
+    0x00,   // 48 //
+    0x44,   // 49 //
+    0x3D,   // 50 //
+    0x56,   // 51 //
+    0x3D,   // 52 //
+    0x4E,   // 53 //
+    0x40,   // 54 //
+    0x4B,   // 55 //
+    0x51,   // 56 //
+    0x4F,   // 57 //
+    0x00,   // 58 //
+    0x52,   // 59 //
+    0x45,   // 60 //
+    0x4E,   // 61 //
+    0x51,   // 62 //
+    0x4F,   // 63 //
+    0xFE,   // 64 //
+    0x00,   // 65 //
+    0x44,   // 66 //
+    0x3D,   // 67 //
+    0x4F,   // 68 //
+    0x00,   // 69 //
+    0x3E,   // 70 //
+    0x41,   // 71 //
+    0x41,   // 72 //
+    0x4A,   // 73 //
+    0x00,   // 74 //
+    0x41,   // 75 //
+    0x4E,   // 76 //
+    0x3D,   // 77 //
+    0x40,   // 78 //
+    0x45,   // 79 //
+    0x3F,   // 80 //
+    0x3D,   // 81 //
+    0x50,   // 82 //
+    0x41,   // 83 //
+    0x40,   // 84 //
+    0xFE,   // 85 //
+    0x00,   // 86 //
+    0x42,   // 87 //
+    0x4E,   // 88 //
+    0x4B,   // 89 //
+    0x49,   // 90 //
+    0x00,   // 91 //
+    0x4B,   // 92 //
+    0x51,   // 93 //
+    0x4E,   // 94 //
+    0x00,   // 95 //
+    0x53,   // 96 //
+    0x4B,   // 97 //
+    0x4E,   // 98 //
+    0x48,   // 99 //
+    0x40,   // 100 //
+    0x01,   // 101 //
+    0xFE,   // 102 //
+    0x00,   // 103 //
+    0x1D,   // 104 //
+    0x48,   // 105 //
+    0x48,   // 106 //
+    0x00,   // 107 //
+    0x4B,   // 108 //
+    0x42,   // 109 //
+    0x00,   // 110 //
+    0x44,   // 111 //
+    0x51,   // 112 //
+    0x49,   // 113 //
+    0x3D,   // 114 //
+    0x4A,   // 115 //
+    0x45,   // 116 //
+    0x50,   // 117 //
+    0x55,   // 118 //
+    0x00,   // 119 //
+    0x44,   // 120 //
+    0x3D,   // 121 //
+    0x4F,   // 122 //
+    0xFE,   // 123 //
+    0x00,   // 124 //
+    0x3E,   // 125 //
+    0x41,   // 126 //
+    0x41,   // 127 //
+    0x4A,   // 128 //
+    0x00,   // 129 //
+    0x4F,   // 130 //
+    0x3D,   // 131 //
+    0x52,   // 132 //
+    0x41,   // 133 //
+    0x40,   // 134 //
+    0x00,   // 135 //
+    0x42,   // 136 //
+    0x4E,   // 137 //
+    0x4B,   // 138 //
+    0x49,   // 139 //
+    0xFE,   // 140 //
+    0x00,   // 141 //
+    0x50,   // 142 //
+    0x44,   // 143 //
+    0x41,   // 144 //
+    0x00,   // 145 //
+    0x50,   // 146 //
+    0x41,   // 147 //
+    0x4E,   // 148 //
+    0x4E,   // 149 //
+    0x4B,   // 150 //
+    0x4E,   // 151 //
+    0x00,   // 152 //
+    0x4B,   // 153 //
+    0x42,   // 154 //
+    0x00,   // 155 //
+    0x50,   // 156 //
+    0x44,   // 157 //
+    0x45,   // 158 //
+    0x4F,   // 159 //
+    0xFE,   // 160 //
+    0x00,   // 161 //
+    0x1E,   // 162 //
+    0x45,   // 163 //
+    0x4B,   // 164 //
+    0x00,   // 165 //
+    0x24,   // 166 //
+    0x3D,   // 167 //
+    0x56,   // 168 //
+    0x3D,   // 169 //
+    0x4E,   // 170 //
+    0x40,   // 171 //
+    0x01,   // 172 //
+    0xFE,   // 173 //
+    0x00,   // 174 //
+    0x2F,   // 175 //
+    0x50,   // 176 //
+    0x4B,   // 177 //
+    0x4E,   // 178 //
+    0x45,   // 179 //
+    0x41,   // 180 //
+    0x4F,   // 181 //
+    0x00,   // 182 //
+    0x53,   // 183 //
+    0x45,   // 184 //
+    0x48,   // 185 //
+    0x48,   // 186 //
+    0x00,   // 187 //
+    0x3E,   // 188 //
+    0x41,   // 189 //
+    0xFE,   // 190 //
+    0x00,   // 191 //
+    0x50,   // 192 //
+    0x4B,   // 193 //
+    0x48,   // 194 //
+    0x40,   // 195 //
+    0x00,   // 196 //
+    0x42,   // 197 //
+    0x4B,   // 198 //
+    0x4E,   // 199 //
+    0x00,   // 200 //
+    0x43,   // 201 //
+    0x41,   // 202 //
+    0x4A,   // 203 //
+    0x41,   // 204 //
+    0x4E,   // 205 //
+    0x3D,   // 206 //
+    0x50,   // 207 //
+    0x45,   // 208 //
+    0x4B,   // 209 //
+    0x4A,   // 210 //
+    0x4F,   // 211 //
+    0x00,   // 212 //
+    0x50,   // 213 //
+    0x4B,   // 214 //
+    0xFE,   // 215 //
+    0x00,   // 216 //
+    0x3F,   // 217 //
+    0x4B,   // 218 //
+    0x49,   // 219 //
+    0x41,   // 220 //
+    0x00,   // 221 //
+    0x3D,   // 222 //
+    0x3E,   // 223 //
+    0x4B,   // 224 //
+    0x51,   // 225 //
+    0x50,   // 226 //
+    0x00,   // 227 //
+    0x55,   // 228 //
+    0x4B,   // 229 //
+    0x51,   // 230 //
+    0x4E,   // 231 //
+    0x00,   // 232 //
+    0x43,   // 233 //
+    0x4E,   // 234 //
+    0x41,   // 235 //
+    0x3D,   // 236 //
+    0x50,   // 237 //
+    0xFE,   // 238 //
+    0x00,   // 239 //
+    0x3D,   // 240 //
+    0x3F,   // 241 //
+    0x44,   // 242 //
+    0x45,   // 243 //
+    0x41,   // 244 //
+    0x52,   // 245 //
+    0x41,   // 246 //
+    0x49,   // 247 //
+    0x41,   // 248 //
+    0x4A,   // 249 //
+    0x50,   // 250 //
+    0xFE,   // 251 //
+    0x00,   // 252 //
+    0x4B,   // 253 //
+    0x42,   // 254 //
+    0x00,   // 255 //
+    0x4F,   // 256 //
+    0x45,   // 257 //
+    0x4A,   // 258 //
+    0x43,   // 259 //
+    0x48,   // 260 //
+    0x41,   // 261 //
+    0x44,   // 262 //
+    0x3D,   // 263 //
+    0x4A,   // 264 //
+    0x40,   // 265 //
+    0x41,   // 266 //
+    0x40,   // 267 //
+    0x48,   // 268 //
+    0x55,   // 269 //
+    0xFE,   // 270 //
+    0x00,   // 271 //
+    0x4B,   // 272 //
+    0x52,   // 273 //
+    0x41,   // 274 //
+    0x4E,   // 275 //
+    0x3F,   // 276 //
+    0x4B,   // 277 //
+    0x49,   // 278 //
+    0x45,   // 279 //
+    0x4A,   // 280 //
+    0x43,   // 281 //
+    0x00,   // 282 //
+    0x3D,   // 283 //
+    0x48,   // 284 //
+    0x48,   // 285 //
+    0x00,   // 286 //
+    0x3D,   // 287 //
+    0x40,   // 288 //
+    0x52,   // 289 //
+    0x41,   // 290 //
+    0x4E,   // 291 //
+    0x4F,   // 292 //
+    0x45,   // 293 //
+    0x50,   // 294 //
+    0x55,   // 295 //
+    0x01,   // 296 //
+    0xFE,   // 297 //
+    0x00,   // 298 //
+    0x00,   // 299 //
+    0x1F,   // 300 //
+    0x2B,   // 301 //
+    0x2A,   // 302 //
+    0x23,   // 303 //
+    0x2E,   // 304 //
+    0x1D,   // 305 //
+    0x30,   // 306 //
+    0x31,   // 307 //
+    0x28,   // 308 //
+    0x1D,   // 309 //
+    0x30,   // 310 //
+    0x25,   // 311 //
+    0x2B,   // 312 //
+    0x2A,   // 313 //
+    0x2F,   // 314 //
+    0xFE,   // 315 //
+    0x00,   // 316 //
+    0x00,   // 317 //
+    0x00,   // 318 //
+    0x00,   // 319 //
+    0x00,   // 320 //
+    0x00,   // 321 //
+    0x00,   // 322 //
+    0x00,   // 323 //
+    0x00,   // 324 //
+    0x00,   // 325 //
+    0x24,   // 326 //
+    0x21,   // 327 //
+    0x2E,   // 328 //
+    0x2B,   // 329 //
+    0x1A,   // 330 //
+    0x1A,   // 331 //
+    0xFE,   // 332 //
+    0x00,   // 333 //
+    0x00    // 334 //
 };
 
 // Offset of each of the 17 lines in Ending_msg_text; unreferenced outside this file.
 USHORT Ending_msg_ofs_tbl[17] =
 {
-    0x0000, 0x0014, 0x002D, 0x0042, 0x0057, 0x0068, 0x007D, 0x008E, 0x00A2,
-    0x00AF, 0x00C0, 0x00D9, 0x00F0, 0x00FD, 0x0110, 0x012B, 0x013D,
+    0x0000,   // 0 //
+    0x0014,   // 1 //
+    0x002D,   // 2 //
+    0x0042,   // 3 //
+    0x0057,   // 4 //
+    0x0068,   // 5 //
+    0x007D,   // 6 //
+    0x008E,   // 7 //
+    0x00A2,   // 8 //
+    0x00AF,   // 9 //
+    0x00C0,   // 10 //
+    0x00D9,   // 11 //
+    0x00F0,   // 12 //
+    0x00FD,   // 13 //
+    0x0110,   // 14 //
+    0x012B,   // 15 //
+    0x013D    // 16 //
 };
 
 // Fade dispatch table, indexed by Ending_fade_flg_0.
@@ -103,7 +432,7 @@ VOID* Ending_fade_tbl[4] =
 // The lone terminator used for the blank message lines.
 UCHAR Ending_msg_row_fe[1] =
 {
-    0xFE
+    0xFE    // 0 //
 };
 
 // 14 glyph records of the stat screen. Ending_moji_draw reads record n at
@@ -122,20 +451,20 @@ typedef struct
 } ENDING_STAT_GLYPH;
 ENDING_STAT_GLYPH Ending_stat_glyph_tbl[14] =
 {
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x00, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x20, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x40, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x60, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x80, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0C, 0x00, 0x01F1, 0x00, 0xA0, 0xFF, 0x20, 0xFF, 0x20 },
-    { 0x0E, 0x00, 0x01F3, 0x00, 0x00, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x03, 0x14, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x05, 0x1E, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x07, 0x00, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x00, 0x4B, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x05, 0x32, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x03, 0x28, 0x78, 0xB4, 0x50, 0x78 },
-    { 0x0E, 0x00, 0x01F3, 0x07, 0x4B, 0x78, 0xB4, 0x50, 0x78 },
+    { 0x0C, 0x00, 0x01F1, 0x00, 0x00, 0xFF, 0x20, 0xFF, 0x20 },   // 0 //
+    { 0x0C, 0x00, 0x01F1, 0x00, 0x20, 0xFF, 0x20, 0xFF, 0x20 },   // 1 //
+    { 0x0C, 0x00, 0x01F1, 0x00, 0x40, 0xFF, 0x20, 0xFF, 0x20 },   // 2 //
+    { 0x0C, 0x00, 0x01F1, 0x00, 0x60, 0xFF, 0x20, 0xFF, 0x20 },   // 3 //
+    { 0x0C, 0x00, 0x01F1, 0x00, 0x80, 0xFF, 0x20, 0xFF, 0x20 },   // 4 //
+    { 0x0C, 0x00, 0x01F1, 0x00, 0xA0, 0xFF, 0x20, 0xFF, 0x20 },   // 5 //
+    { 0x0E, 0x00, 0x01F3, 0x00, 0x00, 0x78, 0xB4, 0x50, 0x78 },   // 6 //
+    { 0x0E, 0x00, 0x01F3, 0x03, 0x14, 0x78, 0xB4, 0x50, 0x78 },   // 7 //
+    { 0x0E, 0x00, 0x01F3, 0x05, 0x1E, 0x78, 0xB4, 0x50, 0x78 },   // 8 //
+    { 0x0E, 0x00, 0x01F3, 0x07, 0x00, 0x78, 0xB4, 0x50, 0x78 },   // 9 //
+    { 0x0E, 0x00, 0x01F3, 0x00, 0x4B, 0x78, 0xB4, 0x50, 0x78 },   // 10 //
+    { 0x0E, 0x00, 0x01F3, 0x05, 0x32, 0x78, 0xB4, 0x50, 0x78 },   // 11 //
+    { 0x0E, 0x00, 0x01F3, 0x03, 0x28, 0x78, 0xB4, 0x50, 0x78 },   // 12 //
+    { 0x0E, 0x00, 0x01F3, 0x07, 0x4B, 0x78, 0xB4, 0x50, 0x78 }    // 13 //
 };
 
 // 12 stat-display records of 8 bytes (0x60 bytes). Ending_moji_draw and
@@ -153,57 +482,349 @@ typedef struct
 } ENDING_STAT_REC;
 ENDING_STAT_REC Ending_stat_rec_tbl[12] =
 {
-    { 0x00, 0x20, 0x02, 0, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 0, 0x0020, 0x00B4 },
-    { 0x00, 0x20, 0x02, 1, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 1, 0x0020, 0x00B4 },
-    { 0x00, 0x20, 0x02, 2, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 2, 0x0020, 0x00B4 },
-    { 0x00, 0x20, 0x02, 3, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 3, 0x0020, 0x00B4 },
-    { 0x00, 0x20, 0x02, 4, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 4, 0x0020, 0x00B4 },
-    { 0x00, 0x20, 0x02, 5, 0x0020, 0x00B4 },
-    { 0x00, 0x21, 0x02, 5, 0x0020, 0x00B4 },
+    { 0x00, 0x20, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
+    { 0x00, 0x21, 0x02, 0, 0x0020, 0x00B4 },   // 1 //
+    { 0x00, 0x20, 0x02, 1, 0x0020, 0x00B4 },   // 2 //
+    { 0x00, 0x21, 0x02, 1, 0x0020, 0x00B4 },   // 3 //
+    { 0x00, 0x20, 0x02, 2, 0x0020, 0x00B4 },   // 4 //
+    { 0x00, 0x21, 0x02, 2, 0x0020, 0x00B4 },   // 5 //
+    { 0x00, 0x20, 0x02, 3, 0x0020, 0x00B4 },   // 6 //
+    { 0x00, 0x21, 0x02, 3, 0x0020, 0x00B4 },   // 7 //
+    { 0x00, 0x20, 0x02, 4, 0x0020, 0x00B4 },   // 8 //
+    { 0x00, 0x21, 0x02, 4, 0x0020, 0x00B4 },   // 9 //
+    { 0x00, 0x20, 0x02, 5, 0x0020, 0x00B4 },   // 10 //
+    { 0x00, 0x21, 0x02, 5, 0x0020, 0x00B4 }    // 11 //
 };
 
 // 22 row pointers in entry order; entries 1, 6, 17, 18 and 20 share Ending_msg_row_fe.
 UCHAR* Ending_msg_row_tbl[22] =
 {
-    Ending_msg_text, Ending_msg_row_fe,
-    Ending_msg_text + 0x14, Ending_msg_text + 0x2D,
-    Ending_msg_text + 0x42, Ending_msg_text + 0x57,
-    Ending_msg_row_fe, Ending_msg_text + 0x68,
-    Ending_msg_text + 0x7D, Ending_msg_text + 0x8E,
-    Ending_msg_text + 0xA2, Ending_msg_text + 0xAF,
-    Ending_msg_text + 0xC0, Ending_msg_text + 0xD9,
-    Ending_msg_text + 0xF0, Ending_msg_text + 0xFD,
-    Ending_msg_text + 0x110, Ending_msg_row_fe,
-    Ending_msg_row_fe, Ending_msg_text + 0x12B,
-    Ending_msg_row_fe, Ending_msg_text + 0x13D
+    Ending_msg_text,           // 0 //
+    Ending_msg_row_fe,         // 1 //
+    Ending_msg_text + 0x14,    // 2 //
+    Ending_msg_text + 0x2D,    // 3 //
+    Ending_msg_text + 0x42,    // 4 //
+    Ending_msg_text + 0x57,    // 5 //
+    Ending_msg_row_fe,         // 6 //
+    Ending_msg_text + 0x68,    // 7 //
+    Ending_msg_text + 0x7D,    // 8 //
+    Ending_msg_text + 0x8E,    // 9 //
+    Ending_msg_text + 0xA2,    // 10 //
+    Ending_msg_text + 0xAF,    // 11 //
+    Ending_msg_text + 0xC0,    // 12 //
+    Ending_msg_text + 0xD9,    // 13 //
+    Ending_msg_text + 0xF0,    // 14 //
+    Ending_msg_text + 0xFD,    // 15 //
+    Ending_msg_text + 0x110,   // 16 //
+    Ending_msg_row_fe,         // 17 //
+    Ending_msg_row_fe,         // 18 //
+    Ending_msg_text + 0x12B,   // 19 //
+    Ending_msg_row_fe,         // 20 //
+    Ending_msg_text + 0x13D    // 21 //
 };
 // Typing delay per message character. Indexed by Ending_msg_row_cnt in Ending_main.
 UCHAR Ending_msg_char_cnt_tbl[300] =
 {
-    0x05, 0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03,
-    0x06, 0x04, 0x05, 0x05, 0x03, 0x05, 0x05, 0x05, 0x0A, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x03, 0x05,
-    0x0A, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x05, 0x04, 0x05, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05,
-    0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x0A,
-    0x05, 0x03, 0x03, 0x05, 0x0A, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,
-    0x05, 0x03, 0x05, 0x0A, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x06, 0x03, 0x05,
-    0x03, 0x0A, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x0A, 0x05, 0x03,
-    0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x05, 0x03, 0x05,
-    0x05, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x0A, 0x03, 0x05, 0x0A, 0x05, 0x05,
-    0x03, 0x05, 0x05, 0x03, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x06, 0x05, 0x05, 0x03,
-    0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,
-    0x0A, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x03, 0x05, 0x05,
-    0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x0A, 0x03, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03,
-    0x03, 0x05, 0x0A, 0x05, 0x05, 0x03, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x03, 0x05,
-    0x03, 0x05, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,
-    0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x0A, 0x03,
-    0x05, 0x03, 0x0A, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x06, 0x01, 0x05, 0x03,
-    0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x03, 0x05, 0x05, 0x01, 0x01, 0x01,
-    0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x05, 0x03, 0x05, 0x03, 0x04, 0x03
+    0x05,   // 0 //
+    0x03,   // 1 //
+    0x05,   // 2 //
+    0x05,   // 3 //
+    0x03,   // 4 //
+    0x03,   // 5 //
+    0x05,   // 6 //
+    0x0A,   // 7 //
+    0x05,   // 8 //
+    0x03,   // 9 //
+    0x05,   // 10 //
+    0x05,   // 11 //
+    0x05,   // 12 //
+    0x03,   // 13 //
+    0x05,   // 14 //
+    0x03,   // 15 //
+    0x06,   // 16 //
+    0x04,   // 17 //
+    0x05,   // 18 //
+    0x05,   // 19 //
+    0x03,   // 20 //
+    0x05,   // 21 //
+    0x05,   // 22 //
+    0x05,   // 23 //
+    0x0A,   // 24 //
+    0x05,   // 25 //
+    0x03,   // 26 //
+    0x0A,   // 27 //
+    0x05,   // 28 //
+    0x03,   // 29 //
+    0x03,   // 30 //
+    0x05,   // 31 //
+    0x0A,   // 32 //
+    0x03,   // 33 //
+    0x05,   // 34 //
+    0x05,   // 35 //
+    0x03,   // 36 //
+    0x05,   // 37 //
+    0x05,   // 38 //
+    0x05,   // 39 //
+    0x04,   // 40 //
+    0x05,   // 41 //
+    0x05,   // 42 //
+    0x03,   // 43 //
+    0x0A,   // 44 //
+    0x05,   // 45 //
+    0x03,   // 46 //
+    0x05,   // 47 //
+    0x03,   // 48 //
+    0x05,   // 49 //
+    0x05,   // 50 //
+    0x03,   // 51 //
+    0x03,   // 52 //
+    0x05,   // 53 //
+    0x0A,   // 54 //
+    0x05,   // 55 //
+    0x03,   // 56 //
+    0x05,   // 57 //
+    0x03,   // 58 //
+    0x05,   // 59 //
+    0x05,   // 60 //
+    0x03,   // 61 //
+    0x05,   // 62 //
+    0x0A,   // 63 //
+    0x05,   // 64 //
+    0x03,   // 65 //
+    0x03,   // 66 //
+    0x05,   // 67 //
+    0x0A,   // 68 //
+    0x03,   // 69 //
+    0x05,   // 70 //
+    0x03,   // 71 //
+    0x05,   // 72 //
+    0x03,   // 73 //
+    0x05,   // 74 //
+    0x03,   // 75 //
+    0x05,   // 76 //
+    0x03,   // 77 //
+    0x05,   // 78 //
+    0x05,   // 79 //
+    0x05,   // 80 //
+    0x03,   // 81 //
+    0x05,   // 82 //
+    0x0A,   // 83 //
+    0x03,   // 84 //
+    0x03,   // 85 //
+    0x05,   // 86 //
+    0x0A,   // 87 //
+    0x05,   // 88 //
+    0x03,   // 89 //
+    0x05,   // 90 //
+    0x03,   // 91 //
+    0x05,   // 92 //
+    0x06,   // 93 //
+    0x03,   // 94 //
+    0x05,   // 95 //
+    0x03,   // 96 //
+    0x0A,   // 97 //
+    0x03,   // 98 //
+    0x05,   // 99 //
+    0x0A,   // 100 //
+    0x05,   // 101 //
+    0x03,   // 102 //
+    0x05,   // 103 //
+    0x03,   // 104 //
+    0x05,   // 105 //
+    0x03,   // 106 //
+    0x05,   // 107 //
+    0x05,   // 108 //
+    0x0A,   // 109 //
+    0x05,   // 110 //
+    0x03,   // 111 //
+    0x05,   // 112 //
+    0x05,   // 113 //
+    0x03,   // 114 //
+    0x03,   // 115 //
+    0x05,   // 116 //
+    0x0A,   // 117 //
+    0x05,   // 118 //
+    0x03,   // 119 //
+    0x05,   // 120 //
+    0x03,   // 121 //
+    0x05,   // 122 //
+    0x0A,   // 123 //
+    0x05,   // 124 //
+    0x05,   // 125 //
+    0x03,   // 126 //
+    0x05,   // 127 //
+    0x05,   // 128 //
+    0x05,   // 129 //
+    0x03,   // 130 //
+    0x0A,   // 131 //
+    0x05,   // 132 //
+    0x03,   // 133 //
+    0x05,   // 134 //
+    0x05,   // 135 //
+    0x03,   // 136 //
+    0x05,   // 137 //
+    0x0A,   // 138 //
+    0x03,   // 139 //
+    0x05,   // 140 //
+    0x0A,   // 141 //
+    0x05,   // 142 //
+    0x05,   // 143 //
+    0x03,   // 144 //
+    0x05,   // 145 //
+    0x05,   // 146 //
+    0x03,   // 147 //
+    0x03,   // 148 //
+    0x0A,   // 149 //
+    0x05,   // 150 //
+    0x03,   // 151 //
+    0x05,   // 152 //
+    0x03,   // 153 //
+    0x05,   // 154 //
+    0x05,   // 155 //
+    0x06,   // 156 //
+    0x05,   // 157 //
+    0x05,   // 158 //
+    0x03,   // 159 //
+    0x05,   // 160 //
+    0x03,   // 161 //
+    0x03,   // 162 //
+    0x05,   // 163 //
+    0x0A,   // 164 //
+    0x05,   // 165 //
+    0x03,   // 166 //
+    0x05,   // 167 //
+    0x03,   // 168 //
+    0x0A,   // 169 //
+    0x05,   // 170 //
+    0x03,   // 171 //
+    0x05,   // 172 //
+    0x03,   // 173 //
+    0x05,   // 174 //
+    0x05,   // 175 //
+    0x0A,   // 176 //
+    0x05,   // 177 //
+    0x03,   // 178 //
+    0x05,   // 179 //
+    0x0A,   // 180 //
+    0x05,   // 181 //
+    0x03,   // 182 //
+    0x05,   // 183 //
+    0x03,   // 184 //
+    0x05,   // 185 //
+    0x03,   // 186 //
+    0x05,   // 187 //
+    0x03,   // 188 //
+    0x03,   // 189 //
+    0x05,   // 190 //
+    0x05,   // 191 //
+    0x0A,   // 192 //
+    0x05,   // 193 //
+    0x03,   // 194 //
+    0x05,   // 195 //
+    0x03,   // 196 //
+    0x05,   // 197 //
+    0x03,   // 198 //
+    0x0A,   // 199 //
+    0x03,   // 200 //
+    0x05,   // 201 //
+    0x03,   // 202 //
+    0x03,   // 203 //
+    0x05,   // 204 //
+    0x0A,   // 205 //
+    0x05,   // 206 //
+    0x03,   // 207 //
+    0x03,   // 208 //
+    0x05,   // 209 //
+    0x0A,   // 210 //
+    0x05,   // 211 //
+    0x05,   // 212 //
+    0x03,   // 213 //
+    0x03,   // 214 //
+    0x05,   // 215 //
+    0x03,   // 216 //
+    0x05,   // 217 //
+    0x05,   // 218 //
+    0x03,   // 219 //
+    0x03,   // 220 //
+    0x05,   // 221 //
+    0x03,   // 222 //
+    0x05,   // 223 //
+    0x03,   // 224 //
+    0x05,   // 225 //
+    0x05,   // 226 //
+    0x03,   // 227 //
+    0x05,   // 228 //
+    0x0A,   // 229 //
+    0x05,   // 230 //
+    0x03,   // 231 //
+    0x05,   // 232 //
+    0x05,   // 233 //
+    0x05,   // 234 //
+    0x03,   // 235 //
+    0x05,   // 236 //
+    0x03,   // 237 //
+    0x05,   // 238 //
+    0x05,   // 239 //
+    0x03,   // 240 //
+    0x05,   // 241 //
+    0x05,   // 242 //
+    0x05,   // 243 //
+    0x03,   // 244 //
+    0x05,   // 245 //
+    0x03,   // 246 //
+    0x05,   // 247 //
+    0x05,   // 248 //
+    0x03,   // 249 //
+    0x05,   // 250 //
+    0x03,   // 251 //
+    0x05,   // 252 //
+    0x05,   // 253 //
+    0x0A,   // 254 //
+    0x03,   // 255 //
+    0x05,   // 256 //
+    0x03,   // 257 //
+    0x0A,   // 258 //
+    0x03,   // 259 //
+    0x05,   // 260 //
+    0x05,   // 261 //
+    0x03,   // 262 //
+    0x05,   // 263 //
+    0x05,   // 264 //
+    0x03,   // 265 //
+    0x05,   // 266 //
+    0x05,   // 267 //
+    0x06,   // 268 //
+    0x01,   // 269 //
+    0x05,   // 270 //
+    0x03,   // 271 //
+    0x05,   // 272 //
+    0x05,   // 273 //
+    0x05,   // 274 //
+    0x03,   // 275 //
+    0x05,   // 276 //
+    0x03,   // 277 //
+    0x05,   // 278 //
+    0x03,   // 279 //
+    0x05,   // 280 //
+    0x03,   // 281 //
+    0x03,   // 282 //
+    0x05,   // 283 //
+    0x05,   // 284 //
+    0x01,   // 285 //
+    0x01,   // 286 //
+    0x01,   // 287 //
+    0x01,   // 288 //
+    0x01,   // 289 //
+    0x01,   // 290 //
+    0x01,   // 291 //
+    0x01,   // 292 //
+    0x01,   // 293 //
+    0x05,   // 294 //
+    0x03,   // 295 //
+    0x05,   // 296 //
+    0x03,   // 297 //
+    0x04,   // 298 //
+    0x03    // 299 //
 };
 // 16-byte word-aligned block: Ending_init copies SaveData.ExData3[8..19] into G.ExData[4..51]
 // with three structure assignments.
@@ -216,7 +837,7 @@ typedef struct
 // copy of G.ExData[4..63]). The view starts at G so that the field offsets stay constant.
 typedef struct
 {
-    USHORT Head;     // non-zero once this ranking slot holds a recorded time
+    USHORT Rank;     // difficulty/mode value recorded with this run, used later to pick the rank-letter glyph
     SHORT Recorded;  // clear/recorded flag for the slot
     ULONG Time[3];   // recorded run time, one word per field
 } ENDING_EX_REC;
@@ -274,8 +895,9 @@ typedef struct
 #define END_REC_CLAIRE_A  10   // "CLAIRE A"
 #define END_REC_LEON_B    11   // "LEON B"
 #define END_REC_CLAIRE_B  12   // "CLAIRE B"
-#define END_REC_CONGRATS  13   /* "CONGRATULATIONS!!", first record of the result page (slot mask bits 13..17);
-                                  its flg also gates Ending_draw_rank and its colour tints the time digits */
+// "CONGRATULATIONS!!", first record of the result page (slot mask bits 13..17); its flg also gates
+// Ending_draw_rank and its colour tints the time digits
+#define END_REC_CONGRATS  13
 #define END_REC_ITEM_A    18   // reward image, glyph 54 (Ending_item_ck(15))
 #define END_REC_ITEM_B    19   // reward image, glyph 55 (Ending_item_ck(17))
 #define END_REC_ITEM_C    20   // reward image, glyph 56 (Ending_item_ck(18))
@@ -401,38 +1023,211 @@ ENDING_RESULT_REC Ending_result_rec_tbl[33] =
 // The largest row number in Ending_result_rec_tbl is 31 (record 32), so 32 rows are reachable.
 UCHAR Ending_glyph_idx_tbl[173] =
 {
-    0x02, 0x0D, 0x0C, 0x06, 0x0F, 0x00, 0x11, 0x12, 0x0A, 0x00, 0x11, 0x08, 0x0D, 0x0C, 0x10, 0x22, 0x22, 0xFF,   // row  0: "CONGRATULATIONS!!"
-    0x02, 0x0A, 0x04, 0x00, 0x0F, 0x26, 0x06, 0x00, 0x0B, 0x04, 0xFF,   // row  1: "CLEAR GAME"
-    0x0A, 0x04, 0x0D, 0x0C, 0x26, 0x00, 0xFF,   // row  2: "LEON A"
-    0x02, 0x0A, 0x00, 0x08, 0x0F, 0x04, 0x26, 0x00, 0xFF,   // row  3: "CLAIRE A"
-    0x0A, 0x04, 0x0D, 0x0C, 0x26, 0x01, 0xFF,   // row  4: "LEON B"
-    0x02, 0x0A, 0x00, 0x08, 0x0F, 0x04, 0x26, 0x01, 0xFF,   // row  5: "CLAIRE B"
-    0x0F, 0x00, 0x0C, 0x09, 0x08, 0x0C, 0x06, 0xFF,   // row  6: "RANKING"
-    0x00, 0xFF,   // row  7: "A"
-    0x01, 0xFF,   // row  8: "B"
-    0x02, 0xFF,   // row  9: "C"
-    0x03, 0xFF,   // row 10: "D"
-    0x04, 0xFF,   // row 11: "E"
-    0x11, 0x0D, 0x11, 0x00, 0x0A, 0x26, 0x11, 0x08, 0x0B, 0x04, 0xFF,   // row 12: "TOTAL TIME"
-    0x0C, 0x12, 0x0B, 0x01, 0x04, 0x0F, 0x26, 0x0D, 0x05, 0x26, 0x10, 0x00, 0x13, 0x04, 0x10, 0xFF,   // row 13: "NUMBER OF SAVES"
-    0x16, 0x0D, 0x12, 0x0F, 0x26, 0x0F, 0x04, 0x14, 0x00, 0x0F, 0x03, 0xFF,   // row 14: "YOUR REWARD"
-    0x02, 0x07, 0x04, 0x02, 0x09, 0x26, 0x08, 0x11, 0x04, 0x0B, 0x26, 0x01, 0x0D, 0x15, 0x22, 0x22, 0xFF,   // row 15: "CHECK ITEM BOX!!"
-    0x2B, 0xFF,   // row 16: image glyph 43
-    0x2C, 0xFF,   // row 17: image glyph 44
-    0x2D, 0xFF,   // row 18: image glyph 45
-    0x2E, 0xFF,   // row 19: image glyph 46
-    0x2F, 0xFF,   // row 20: image glyph 47
-    0x30, 0xFF,   // row 21: image glyph 48
-    0x31, 0xFF,   // row 22: image glyph 49
-    0x32, 0xFF,   // row 23: image glyph 50
-    0x33, 0xFF,   // row 24: image glyph 51
-    0x34, 0xFF,   // row 25: image glyph 52
-    0x35, 0xFF,   // row 26: image glyph 53
-    0x36, 0xFF,   // row 27: image glyph 54
-    0x37, 0xFF,   // row 28: image glyph 55
-    0x38, 0xFF,   // row 29: image glyph 56
-    0x07, 0x12, 0x0C, 0x09, 0xFF,   // row 30: "HUNK"
-    0x11, 0x0D, 0x05, 0x12, 0xFF    // row 31: "TOFU"
+    // row  0: "CONGRATULATIONS!!"
+    0x02,   // 0 //
+    0x0D,   // 1 //
+    0x0C,   // 2 //
+    0x06,   // 3 //
+    0x0F,   // 4 //
+    0x00,   // 5 //
+    0x11,   // 6 //
+    0x12,   // 7 //
+    0x0A,   // 8 //
+    0x00,   // 9 //
+    0x11,   // 10 //
+    0x08,   // 11 //
+    0x0D,   // 12 //
+    0x0C,   // 13 //
+    0x10,   // 14 //
+    0x22,   // 15 //
+    0x22,   // 16 //
+    0xFF,   // 17 //
+    // row  1: "CLEAR GAME"
+    0x02,   // 18 //
+    0x0A,   // 19 //
+    0x04,   // 20 //
+    0x00,   // 21 //
+    0x0F,   // 22 //
+    0x26,   // 23 //
+    0x06,   // 24 //
+    0x00,   // 25 //
+    0x0B,   // 26 //
+    0x04,   // 27 //
+    0xFF,   // 28 //
+    // row  2: "LEON A"
+    0x0A,   // 29 //
+    0x04,   // 30 //
+    0x0D,   // 31 //
+    0x0C,   // 32 //
+    0x26,   // 33 //
+    0x00,   // 34 //
+    0xFF,   // 35 //
+    // row  3: "CLAIRE A"
+    0x02,   // 36 //
+    0x0A,   // 37 //
+    0x00,   // 38 //
+    0x08,   // 39 //
+    0x0F,   // 40 //
+    0x04,   // 41 //
+    0x26,   // 42 //
+    0x00,   // 43 //
+    0xFF,   // 44 //
+    // row  4: "LEON B"
+    0x0A,   // 45 //
+    0x04,   // 46 //
+    0x0D,   // 47 //
+    0x0C,   // 48 //
+    0x26,   // 49 //
+    0x01,   // 50 //
+    0xFF,   // 51 //
+    // row  5: "CLAIRE B"
+    0x02,   // 52 //
+    0x0A,   // 53 //
+    0x00,   // 54 //
+    0x08,   // 55 //
+    0x0F,   // 56 //
+    0x04,   // 57 //
+    0x26,   // 58 //
+    0x01,   // 59 //
+    0xFF,   // 60 //
+    // row  6: "RANKING"
+    0x0F,   // 61 //
+    0x00,   // 62 //
+    0x0C,   // 63 //
+    0x09,   // 64 //
+    0x08,   // 65 //
+    0x0C,   // 66 //
+    0x06,   // 67 //
+    0xFF,   // 68 //
+    // row  7: "A"
+    0x00,   // 69 //
+    0xFF,   // 70 //
+    // row  8: "B"
+    0x01,   // 71 //
+    0xFF,   // 72 //
+    // row  9: "C"
+    0x02,   // 73 //
+    0xFF,   // 74 //
+    // row 10: "D"
+    0x03,   // 75 //
+    0xFF,   // 76 //
+    // row 11: "E"
+    0x04,   // 77 //
+    0xFF,   // 78 //
+    // row 12: "TOTAL TIME"
+    0x11,   // 79 //
+    0x0D,   // 80 //
+    0x11,   // 81 //
+    0x00,   // 82 //
+    0x0A,   // 83 //
+    0x26,   // 84 //
+    0x11,   // 85 //
+    0x08,   // 86 //
+    0x0B,   // 87 //
+    0x04,   // 88 //
+    0xFF,   // 89 //
+    // row 13: "NUMBER OF SAVES"
+    0x0C,   // 90 //
+    0x12,   // 91 //
+    0x0B,   // 92 //
+    0x01,   // 93 //
+    0x04,   // 94 //
+    0x0F,   // 95 //
+    0x26,   // 96 //
+    0x0D,   // 97 //
+    0x05,   // 98 //
+    0x26,   // 99 //
+    0x10,   // 100 //
+    0x00,   // 101 //
+    0x13,   // 102 //
+    0x04,   // 103 //
+    0x10,   // 104 //
+    0xFF,   // 105 //
+    // row 14: "YOUR REWARD"
+    0x16,   // 106 //
+    0x0D,   // 107 //
+    0x12,   // 108 //
+    0x0F,   // 109 //
+    0x26,   // 110 //
+    0x0F,   // 111 //
+    0x04,   // 112 //
+    0x14,   // 113 //
+    0x00,   // 114 //
+    0x0F,   // 115 //
+    0x03,   // 116 //
+    0xFF,   // 117 //
+    // row 15: "CHECK ITEM BOX!!"
+    0x02,   // 118 //
+    0x07,   // 119 //
+    0x04,   // 120 //
+    0x02,   // 121 //
+    0x09,   // 122 //
+    0x26,   // 123 //
+    0x08,   // 124 //
+    0x11,   // 125 //
+    0x04,   // 126 //
+    0x0B,   // 127 //
+    0x26,   // 128 //
+    0x01,   // 129 //
+    0x0D,   // 130 //
+    0x15,   // 131 //
+    0x22,   // 132 //
+    0x22,   // 133 //
+    0xFF,   // 134 //
+    // row 16: image glyph 43
+    0x2B,   // 135 //
+    0xFF,   // 136 //
+    // row 17: image glyph 44
+    0x2C,   // 137 //
+    0xFF,   // 138 //
+    // row 18: image glyph 45
+    0x2D,   // 139 //
+    0xFF,   // 140 //
+    // row 19: image glyph 46
+    0x2E,   // 141 //
+    0xFF,   // 142 //
+    // row 20: image glyph 47
+    0x2F,   // 143 //
+    0xFF,   // 144 //
+    // row 21: image glyph 48
+    0x30,   // 145 //
+    0xFF,   // 146 //
+    // row 22: image glyph 49
+    0x31,   // 147 //
+    0xFF,   // 148 //
+    // row 23: image glyph 50
+    0x32,   // 149 //
+    0xFF,   // 150 //
+    // row 24: image glyph 51
+    0x33,   // 151 //
+    0xFF,   // 152 //
+    // row 25: image glyph 52
+    0x34,   // 153 //
+    0xFF,   // 154 //
+    // row 26: image glyph 53
+    0x35,   // 155 //
+    0xFF,   // 156 //
+    // row 27: image glyph 54
+    0x36,   // 157 //
+    0xFF,   // 158 //
+    // row 28: image glyph 55
+    0x37,   // 159 //
+    0xFF,   // 160 //
+    // row 29: image glyph 56
+    0x38,   // 161 //
+    0xFF,   // 162 //
+    // row 30: "HUNK"
+    0x07,   // 163 //
+    0x12,   // 164 //
+    0x0C,   // 165 //
+    0x09,   // 166 //
+    0xFF,   // 167 //
+    // row 31: "TOFU"
+    0x11,   // 168 //
+    0x0D,   // 169 //
+    0x05,   // 170 //
+    0x12,   // 171 //
+    0xFF    // 172 //
 };
 // TIM sector-table, 12 USHORT entries indexed by Tim_no & 0xFF.
 // Entries 0-8 are FILECODE TIM ids (FILECODE.H END10_TIM..END18_TIM); entries 9-11 are raw
@@ -449,11 +1244,39 @@ UCHAR Ending_glyph_idx_tbl[173] =
 //   [9]  0xF0D2  raw value, not a file code
 //   [10] 0x0014  raw value, not a file code
 //   [11] 0x0000  raw value, not a file code
+#ifdef DISC2
 USHORT Ending_tim_sect_tbl[12] =
 {
-    0x009A, 0x009B, 0x009C, 0x009D, 0x009E, 0x009F, 0x00A0, 0x00A1,
-    0x00A2, 0xF0D2, 0x0014, 0x0000,
+    0x009A,   // 0 //
+    0x009B,   // 1 //
+    0x009C,   // 2 //
+    0x009D,   // 3 //
+    0x009E,   // 4 //
+    0x009F,   // 5 //
+    0x00A0,   // 6 //
+    0x00A1,   // 7 //
+    0x00A2,   // 8 //
+    0x0000,   // 9 //
+    0x0000,   // 10 //
+    0x0000    // 11 //
 };
+#else
+USHORT Ending_tim_sect_tbl[12] =
+{
+    0x009A,   // 0 //
+    0x009B,   // 1 //
+    0x009C,   // 2 //
+    0x009D,   // 3 //
+    0x009E,   // 4 //
+    0x009F,   // 5 //
+    0x00A0,   // 6 //
+    0x00A1,   // 7 //
+    0x00A2,   // 8 //
+    0xF0D2,   // 9 //
+    0x0014,   // 10 //
+    0x0000    // 11 //
+};
+#endif
 
 // Result/score display state. The members record 0 .y, END_REC_CONGRATS .flg and .colour,
 // END_REC_ITEM_A/B/C .colour and END_REC_HUNK/END_REC_TOFU .flg double as scratch scalars
@@ -529,13 +1352,13 @@ VOID Ending(VOID)
 
 static VOID Ending_init(VOID)
 {
-    UCHAR cbuf_save;
-    ULONG read_size;
-    UCHAR** pFree;
+    UCHAR cbuf_save;    // G.Cbuf_id, saved/restored around the two-buffer fade clear
+    ULONG read_size;    // Cd_read's byte count, retried until it succeeds
+    UCHAR** pFree;      // alias for &G.pFree_work
     // Frame reservation pad: keeps unused stack space between the outgoing argument
     // area and bgm_ctr reserved but never read.
     volatile UCHAR frame_pad[0x28];
-    BGMCTR bgm_ctr[4];
+    BGMCTR bgm_ctr[4];    // BGM control block handed to Snd_bgm_ctr
 
     Snd_bgm_fade_ON(0xB4, 24);
     G.Status_flg &= ~STAT_CINESCO;
@@ -641,7 +1464,7 @@ static VOID Ending_init(VOID)
 
 static VOID Ending_exit(VOID)
 {
-    INT wait_cnt;
+    INT wait_cnt;   // frames to wait before exiting (60)
 
     wait_cnt = 60;
     do
@@ -662,7 +1485,7 @@ static VOID Ending_exit(VOID)
 
 static VOID Ending_fade_out(VOID)
 {
-    ULONG fade_sts;
+    ULONG fade_sts;     // Fade_status's result (nonzero once the fade-out completes)
 
     if ((Ending_state_flg_0 & 1) != 0)
     {
@@ -699,9 +1522,9 @@ static VOID Ending_fade_out(VOID)
 
 static VOID Ending_fade_in(VOID)
 {
-    ULONG fade_sts;
-    UINT old_state;
-    UINT new_state;
+    ULONG fade_sts;     // Fade_status's result (nonzero once the fade-in completes)
+    UINT old_state;     // Ending_state_flg_0 before clearing bit 1
+    UINT new_state;     // Ending_state_flg_0 with bit 1 cleared, tested for the chained transition
 
     if ((Ending_state_flg_0 & 2) != 0)
     {
@@ -747,9 +1570,9 @@ static VOID Ending_fade_in(VOID)
 static VOID Ending_fade_unk(VOID)
 {
     // Unused, initialised local; kept plain (not volatile) deliberately.
-    SHORT Wait_tbl[2] = { 600, 1200 };
+    SHORT Wait_tbl[2] = { 600, 1200 };    // unused, initialised
     // Only element 0 of bgm_ctr is written.
-    BGMCTR bgm_ctr[4];
+    BGMCTR bgm_ctr[4];    // BGM control block handed to Snd_bgm_ctr
 
     switch (Ending_disp_mode_tbl2)
     {
@@ -1340,25 +2163,27 @@ static VOID Ending_fade_unk(VOID)
 
 static VOID Ending_draw_score(VOID)
 {
-    UCHAR ot_idx;
-    UCHAR ch_idx;
-    USHORT y_pos;
-    USHORT x_end;
-    USHORT y_end;
-    UCHAR u_end;
-    UCHAR v_end;
-    POLY_FT4* p;
-    UINT row_no;
-    INT scroll_pos;
-    INT col_word;
-    INT rem_cnt;
-    USHORT x_pos;
-    ENDING_RESULT_REC* pRec;
-    ENDING_GLYPH* pGlyph;
-    UCHAR* pIdx;
-    UCHAR row_val;
+    UCHAR ot_idx;       // this record's ordering-table layer (pRec->ot)
+    UCHAR ch_idx;       // current glyph id from the row's index stream
+    USHORT y_pos;       // this record's draw y, advances only per-glyph width in x
+    USHORT x_end;       // current glyph's bottom-right screen x
+    USHORT y_end;       // current glyph's bottom-right screen y
+    UCHAR u_end;        // current glyph's bottom-right texel u
+    UCHAR v_end;        // current glyph's bottom-right texel v
+    POLY_FT4* p;        // next primitive slot (Ending_packet_ptr)
+    UINT row_no;        // row index reached while scanning Ending_glyph_idx_tbl's 0xFF separators
+    INT scroll_pos;     // pRec->colour snapshot, tested against the scroll fade-out/in thresholds
+    INT col_word;       // primitive colour (RGBC), built from the fade/scroll state
+    INT rem_cnt;        // remaining result records to draw (starts at 0x21)
+    USHORT x_pos;       // this record's draw x, advances per glyph width
+    ENDING_RESULT_REC* pRec;    // walking result-record pointer
+    ENDING_GLYPH* pGlyph;       // current glyph's metrics (Ending_glyph_Tbl[ch_idx])
+    UCHAR* pIdx;        // walking cursor into this row's glyph-index stream
+    UCHAR row_val;      // this record's row number (pRec->row)
+    UCHAR tpage_ofs;    // tpage offset added to each glyph's tpage word
 
     pRec = Ending_result_rec_tbl;
+    tpage_ofs = 0x80;
     Ending_packet_ptr = Ending_ft4_l[G.Cbuf_id];
     rem_cnt = 0x21;
     do
@@ -1422,25 +2247,25 @@ static VOID Ending_draw_score(VOID)
                 u_end = pGlyph->u + pGlyph->uw;
                 v_end = pGlyph->v + pGlyph->vh;
                 SetPolyFT4(p);
-                p->x0 = x_pos;
                 *(INT*)&p->r0 = col_word;
+                p->x0 = x_pos;
                 p->y0 = y_pos;
                 p->u0 = pGlyph->u;
                 p->v0 = pGlyph->v;
+                p->clut = pGlyph->clut + 0x400;
                 p->x1 = x_end;
                 p->y1 = y_pos;
                 p->u1 = u_end;
-                p->clut = pGlyph->clut + 0x400;
                 p->v1 = pGlyph->v;
+                p->tpage = pGlyph->tpage + tpage_ofs;
                 p->x2 = x_pos;
                 p->y2 = y_end;
-                p->tpage = pGlyph->tpage + 0x80;
+                p->u2 = pGlyph->u;
                 p->v2 = v_end;
                 p->x3 = x_end;
                 p->y3 = y_end;
                 p->u3 = u_end;
                 p->v3 = v_end;
-                p->u2 = pGlyph->u;
                 AddPrim(G.pOt1 + ot_idx, p);
                 pIdx++;
                 Ending_packet_ptr++;
@@ -1459,16 +2284,42 @@ static VOID Ending_draw_score(VOID)
 
 static VOID Ending_draw_rank(VOID)
 {
-    POLY_FT4* p;
-    UINT col_code;
-    ENDING_GLYPH* pGlyph;
-    INT dig_idx;
-    USHORT x_end;
-    USHORT y_end;
-    UCHAR u_end;
-    UCHAR v_end;
-    USHORT rank_x[10] = { 0x00C3, 0x00D1, 0x00DF, 0x00E9, 0x00F7, 0x0105, 0x010F, 0x011D, 0x00E9, 0x00F7 };
-    USHORT rank_y[10] = { 0x008C, 0x008C, 0x008C, 0x008C, 0x008C, 0x008C, 0x008C, 0x008C, 0x00AC, 0x00AC };
+    POLY_FT4* p;            // next primitive slot (Ending_packet_ptr)
+    UINT col_code;          // primitive colour (RGBC), built from the congrats record's fade state
+    ENDING_GLYPH* pGlyph;   // current rank digit's glyph metrics
+    INT dig_idx;            // rank digit index, counts down from 9
+    USHORT x_end;           // current glyph's bottom-right screen x
+    USHORT y_end;           // current glyph's bottom-right screen y
+    UCHAR u_end;            // current glyph's bottom-right texel u
+    UCHAR v_end;            // current glyph's bottom-right texel v
+    // per-digit draw x
+    USHORT rank_x[10] =
+    {
+        0x00C3,   // 0 //
+        0x00D1,   // 1 //
+        0x00DF,   // 2 //
+        0x00E9,   // 3 //
+        0x00F7,   // 4 //
+        0x0105,   // 5 //
+        0x010F,   // 6 //
+        0x011D,   // 7 //
+        0x00E9,   // 8 //
+        0x00F7    // 9 //
+    };
+    // per-digit draw y
+    USHORT rank_y[10] =
+    {
+        0x008C,   // 0 //
+        0x008C,   // 1 //
+        0x008C,   // 2 //
+        0x008C,   // 3 //
+        0x008C,   // 4 //
+        0x008C,   // 5 //
+        0x008C,   // 6 //
+        0x008C,   // 7 //
+        0x00AC,   // 8 //
+        0x00AC    // 9 //
+    };
 
     col_code = Ending_result_rec_tbl[END_REC_CONGRATS].colour;
     col_code |= (Ending_result_rec_tbl[END_REC_CONGRATS].flg & 0xC) != 0 ? 0x2E000000 : 0x2C000000;
@@ -1510,8 +2361,8 @@ static VOID Ending_draw_rank(VOID)
 
 static VOID Ending_result_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
 {
-    ENDING_RESULT_REC* pRec;
-    UINT slot_no;
+    ENDING_RESULT_REC* pRec;    // walking result-record pointer
+    UINT slot_no;               // result-record index, tested against Slot_mask's bits
 
     pRec = Ending_result_rec_tbl;
     slot_no = 0;
@@ -1537,11 +2388,20 @@ static VOID Ending_result_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
 
 static VOID Ending_score_set(VOID)
 {
-    USHORT rank_thr[5] = { 0x010D, 0x00C7, 0x0090, 0x0063, 0x0000 };
-    ULONG Time, t, n;
-    USHORT rank_idx;
-    INT ret_val;
-    ULONG flg_res;
+    USHORT rank_thr[5] =
+    {
+        0x010D,   // 0 //
+        0x00C7,   // 1 //
+        0x0090,   // 2 //
+        0x0063,   // 3 //
+        0x0000    // 4 //
+    };
+    ULONG Time;     // total elapsed game time (VSync ticks)
+    ULONG t;        // threshold accumulator, stepped up and compared against Time
+    ULONG n;        // reused bucket/rank index, result of each threshold walk below
+    USHORT rank_idx;    // final rank bucket index (copy of n), tested for the bonus-item checks
+    INT ret_val;        // Ending_item_ck's result
+    ULONG flg_res;      // Flg_ck's result, reused per zapping/item flag test below
 
     if ((G.Status_flg & STAT_SPECIAL_RUN) != 0)
     {
@@ -1802,7 +2662,7 @@ static VOID Ending_score_set(VOID)
 
 static INT Ending_item_ck(CHAR Item_id)
 {
-    INT idx;
+    INT idx;    // reused: Item_work scan index (11 slots), then Item_boxwork scan index (64 slots)
 
     // Item_work[11] and Item_boxwork[64] are real ITEM_WORK arrays (Id then Num, 4 bytes
     // each), searched from the last entry down; a key item (ids 17 and 15) only counts
@@ -1836,12 +2696,21 @@ static INT Ending_item_ck(CHAR Item_id)
 
 static VOID Ending_next_set(VOID)
 {
-    BOOL ex_save;
-    register GLOBAL* pG = &G;
-    ULONG flg_res;
-    ULONG status;
-    INT cnt;
-    UCHAR save_area[6] = { 0x0F, 0x10, 0x0F, 0x10, 0x11, 0x12 };
+    BOOL ex_save;       // true when the Extreme Battle save slot is active
+    register GLOBAL* pG = &G;  // local alias for &G
+    ULONG flg_res;      // STAT_EX_SAVE bit, tested to set ex_save
+    ULONG status;       // snapshot of G.Status_flg
+    INT cnt;            // Extreme Battle record-reset loop counter (3 slots)
+    // per-Dummy8[1]-case save-area id
+    UCHAR save_area[6] =
+    {
+        0x0F,   // 0 //
+        0x10,   // 1 //
+        0x0F,   // 2 //
+        0x10,   // 3 //
+        0x11,   // 4 //
+        0x12    // 5 //
+    };
 
     status = G.Status_flg;
     flg_res = status & STAT_EX_SAVE;
@@ -1881,7 +2750,7 @@ static VOID Ending_next_set(VOID)
         do
         {
             cnt--;
-            ((ENDING_SAVE_EX_VIEW*)pG)->Rec[cnt].Head = 0;
+            ((ENDING_SAVE_EX_VIEW*)pG)->Rec[cnt].Rank = 0;
             ((ENDING_SAVE_EX_VIEW*)pG)->Rec[cnt].Recorded = 0;
             ((ENDING_SAVE_EX_VIEW*)pG)->Rec[cnt].Time[0] = 0;
             ((ENDING_SAVE_EX_VIEW*)pG)->Rec[cnt].Time[1] = 0;
@@ -2054,7 +2923,7 @@ static VOID Ending_next_set(VOID)
 
 static VOID Ending_inittbl_load(VOID)
 {
-    ULONG* pInit_buf;
+    ULONG* pInit_buf;   // loaded init-table buffer (array of SAVE_DATA, one per Dummy8[1] case)
 
     pInit_buf = (ULONG*)Ending_inittbl_area_0;
     Cd_read(INIT_TBL_DAT, pInit_buf, 1, (UCHAR*)"Init tbl");
@@ -2064,7 +2933,7 @@ static VOID Ending_inittbl_load(VOID)
 
 static VOID Ending_tim_load(UINT Tim_no)
 {
-    ULONG read_ret;
+    ULONG read_ret;     // Cd_read's result (0xFFFFFFFF on failure)
 
     read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), (ULONG*)0x80198000, 0, (UCHAR*)"END_TIM_LD");
     if (read_ret == 0xFFFFFFFF)
@@ -2076,10 +2945,10 @@ static VOID Ending_tim_load(UINT Tim_no)
 
 static VOID Ending_fade_set(INT Fade_no, USHORT Ctrl, UINT Col, ULONG* pPos)
 {
-    FADE* pFade;
-    UCHAR fade_code;
-    ULONG rect_wh;
-    UINT col_word;
+    FADE* pFade;        // this fade slot (&Main.Fade[Fade_no])
+    UCHAR fade_code;    // this fade's tile code, from T[0]
+    ULONG rect_wh;       // packed rect size (h<<16 | w), shared by both tiles
+    UINT col_word;       // primitive colour (Col with fade_code in the top byte)
 
     // FADE fields: Kido; T[0]/T[1] are TILE records (r0 colour word, x0/y0 position, w/h size).
     pFade = &Main.Fade[Fade_no];
@@ -2108,7 +2977,7 @@ static VOID Ending_fade_set(INT Fade_no, USHORT Ctrl, UINT Col, ULONG* pPos)
 
 static VOID Ending_timeline(VOID)
 {
-    USHORT wait_cnt;
+    USHORT wait_cnt;    // frames to wait after the initial setup (90)
 
     if (Ending_tline_cnt == 0)
     {
@@ -2181,7 +3050,7 @@ static VOID Ending_timeline(VOID)
 
 static VOID Ending_main(VOID)
 {
-    ULONG Se;
+    ULONG Se;   // sound-effect id for the current message state's Snd_se_stad call
 top:
     {
         while (1)
@@ -2322,16 +3191,16 @@ out:
 
 static VOID Ending_moji_draw(VOID)
 {
-    LONG rem_cnt;
-    ENDING_STAT_REC* pStat;
-    POLY_FT4* pPrim;
-    ENDING_STAT_GLYPH* pGlyph;
-    SHORT x_pos;
-    SHORT y_pos;
-    SHORT x_end;
-    SHORT y_end;
-    UCHAR u_end;
-    UCHAR v_end;
+    LONG rem_cnt;               // remaining status records to draw (starts at 0xC)
+    ENDING_STAT_REC* pStat;     // walking status-record pointer
+    POLY_FT4* pPrim;            // next primitive slot
+    ENDING_STAT_GLYPH* pGlyph;  // current record's glyph metrics
+    SHORT x_pos;                // this record's draw x
+    SHORT y_pos;                // this record's draw y
+    SHORT x_end;                // glyph's bottom-right screen x
+    SHORT y_end;                // glyph's bottom-right screen y
+    UCHAR u_end;                 // glyph's bottom-right texel u
+    UCHAR v_end;                 // glyph's bottom-right texel v
 
     rem_cnt = 0xC;
     pPrim = Ending_ft4_l[G.Cbuf_id];
@@ -2377,8 +3246,8 @@ static VOID Ending_moji_draw(VOID)
 
 static VOID Ending_stat_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
 {
-    UCHAR* pFlg;
-    UINT slot_no;
+    UCHAR* pFlg;        // walking pointer to each status record's Flg byte
+    UINT slot_no;       // status-record index, tested against Slot_mask's bits
 
     pFlg = Ending_stat_work;
     slot_no = 0;

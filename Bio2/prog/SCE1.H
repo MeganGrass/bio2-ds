@@ -23,7 +23,7 @@ struct tagSCE_AOT
     SHORT Z;        // trigger center Z
     USHORT W;       // trigger box width
     USHORT D;       // trigger box depth
-    USHORT Data[0]; // +0x0C: AOT data, zero length as in retail
+    USHORT Data[0]; // +0x0C: AOT data, zero-length array
 };
 
 // Flg_addr: pointer table (4-byte entries), defined in SCE1.C

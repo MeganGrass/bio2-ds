@@ -26,14 +26,14 @@
 
 UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
 {
-    UINT from_area;
-    UCHAR to_area;
-    UINT area;
-    ULONG line_hit;
-    UCHAR cnt;
-    SHORT* pBlock;
-    LONG target_x;
-    LONG target_z;
+    UINT from_area;     // area the enemy stands in (0xFF if none)
+    UCHAR to_area;      // area containing Dest (0xFF if none)
+    UINT area;          // area to route to: to_area, or Dest_area when Mode is set
+    ULONG line_hit;     // result of the line-of-sight test to the player (0 = clear)
+    UCHAR cnt;          // line-of-sight recheck counter, decremented every call
+    SHORT* pBlock;      // block entry of the target area
+    LONG target_x;      // x the enemy heads for
+    LONG target_z;      // z the enemy heads for
 
     if ((pEm->Root_ck_cnt & 0x7F) == 0)
     {
@@ -94,22 +94,22 @@ UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
 
 UCHAR Rnd_area(VOID)
 {
-    UINT count;
+    UINT atari_ctr;  // number of areas in the room block
 
-    count = (UINT)(USHORT)*(G.pRoom)->pBlock;
-    if (count == 0)
+    atari_ctr = (UINT)(USHORT)*(G.pRoom)->pBlock;
+    if (atari_ctr == 0)
     {
         return 0xFF;
     }
     // divides Rnd()'s return value as a full UINT, not masked, before the modulo
-    return (UCHAR)(((UINT (*)(VOID))Rnd)() % count);
+    return (UCHAR)(((UINT (*)(VOID))Rnd)() % atari_ctr);
 }
 
 UCHAR Guide_check(SHORT target_x, SHORT target_z)
 {
-    register USHORT atari_ctr;
-    register USHORT atari_size;
-    register USHORT* atari_ptr;
+    register USHORT atari_ctr;    // areas left to test, counting down to the matching area number
+    register USHORT atari_size;   // extent of the area on the axis being tested
+    register USHORT* atari_ptr;   // walks the area entries backwards, 6 SHORTs each
 
     atari_ctr = *(USHORT*)(G.pRoom)->pBlock;
     atari_ptr = (USHORT*)(G.pRoom)->pBlock + atari_ctr * 6 + 2;
@@ -135,31 +135,54 @@ UCHAR Guide_check(SHORT target_x, SHORT target_z)
 // imaginary parts); pA and pB are the consumed edge-base views
 VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT target_z)
 {
-    USHORT tnari_st[16], *tnari_pt;
-    USHORT tuuka_st[16], *tuuka_pt;
-    USHORT target_bit;
-    USHORT ll_st[16], *ll_pt;
-    SHORT poxz_st[34], *poxz_pt;
-    UCHAR area_no;
-    LONG D6, D7;
-    SHORT D0, D1;
-    UCHAR root[16], deep;
-    SHORT* pBlock;
-    SHORT *pA, *pB;
-    VECTOR Tv, Tv0, Tv1;
-    LONG Min_x, Min_z, Max_x, Max_z;
-    UCHAR Sflg[16], flg, *pSf, CkSf;
-    SHORT MinMax[64], *pMM;
-    LONG dest_x, dest_z, next_x, next_z;
-    ENEMY_WORK* pEm;
-    LONG Ck, Em_r_x, Em_r_z;
+    USHORT tnari_st[16];    // per-depth stack of neighbour-area masks still to try
+    USHORT* tnari_pt;       // top of tnari_st
+    USHORT tuuka_st[16];    // per-depth stack of masks of the areas already on the path
+    USHORT* tuuka_pt;       // top of tuuka_st
+    USHORT target_bit;      // mask bit of the target area
+    USHORT ll_st[16];       // per-depth cumulative path length
+    USHORT* ll_pt;          // top of ll_st
+    SHORT poxz_st[34];      // per-depth waypoint x/z pairs (plus the target pair past the top)
+    SHORT* poxz_pt;         // top of poxz_st
+    UCHAR area_no;          // area at the current search depth
+    LONG D6;                // shortest complete path length found so far
+    LONG D7;                // length of the candidate path, or the previous area while descending
+    SHORT D0;               // x of the waypoint on the edge between two areas
+    SHORT D1;               // z of the waypoint on the edge between two areas
+    UCHAR root[16];         // area numbers along the current path, one per depth
+    UCHAR deep;             // current search depth
+    SHORT* pBlock;          // the room's area block table
+    SHORT* pA;              // x0 of the area being left (base of its edge fields)
+    SHORT* pB;              // x0 of the area being entered (base of its edge fields)
+    VECTOR Tv;              // vector from the enemy to the next waypoint
+    VECTOR Tv0;             // best edge's min corner, then its cross product with Tv
+    VECTOR Tv1;             // best edge's max corner, then its cross product with Tv
+    LONG Min_x;             // min x of the shared edge between two areas
+    LONG Min_z;             // min z of the shared edge between two areas
+    LONG Max_x;             // max x of the shared edge between two areas
+    LONG Max_z;             // max z of the shared edge between two areas
+    UCHAR Sflg[16];         // per-depth edge orientation flag (0 = edge runs along x, 1 = along z)
+    UCHAR flg;              // orientation flag of the edge being evaluated
+    UCHAR* pSf;             // top of Sflg
+    UCHAR CkSf;             // orientation flag of the first edge of the best path
+    SHORT MinMax[64];       // per-depth min/max corners of each edge (4 SHORTs per depth)
+    SHORT* pMM;             // top of MinMax
+    LONG dest_x;            // x of the first waypoint of the best path
+    LONG dest_z;            // z of the first waypoint of the best path
+    LONG next_x;            // x of the second waypoint of the best path
+    LONG next_z;            // z of the second waypoint of the best path
+    ENEMY_WORK* pEm;        // the enemy being routed (G.pEm)
+    LONG Ck;                // slope of the path to dest as a 4.12 ratio, absolute value
+    LONG Em_r_x;            // delta used for the slope, then the x half-extent of the edge ends
+    LONG Em_r_z;            // z half-extent of the edge ends
     // radius is __real__ only, holding the fixed 800 edge radius used to undo the dest_x/dest_z
     // pull-back below; no __imag__ use. edge_check's __real__ holds the pA[3]-pB[1] edge-side
     // test shared by both branches of the area-walk loop; its __imag__ is reused, earlier in the
-    // loop's sibling-area branch, for the unrelated ~(1 << area_no) neighbour-bit mask that
+    // loop's neighbouring-area branch, for the unrelated ~(1 << area_no) neighbour-bit mask that
     // clears *tnari_pt. The two halves hold unrelated, non-overlapping short-lived values packed
     // into one register pair instead of two.
-    __complex__ long radius, edge_check;
+    __complex__ long radius;    // fixed 800 edge radius (see above)
+    __complex__ long edge_check;    // pA[3] - pB[1] edge-side test, __imag__ also the neighbour-bit mask
 
     __real__ radius = 800;
 
@@ -220,7 +243,10 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
                     D1 = pA[1];
                     if (!__real__ edge_check)
                     {
-                        do { D1 = pA[3]; } while (0);
+                        do
+                        {
+                            D1 = pA[3];
+                        } while (0);
                     }
                 } while (0);
 
@@ -306,7 +332,11 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             ll_pt++;
             poxz_pt += 2;
             pMM += 4;
-            do { __imag__ edge_check = 1 << area_no; __imag__ edge_check = ~__imag__ edge_check; } while (0);
+            do
+            {
+                __imag__ edge_check = 1 << area_no;
+                __imag__ edge_check = ~__imag__ edge_check;
+            } while (0);
             *tnari_pt &= __imag__ edge_check;
             pSf++;
 
@@ -322,7 +352,10 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
                     D1 = pA[1];
                     if (!__real__ edge_check)
                     {
-                        do { D1 = pA[3]; } while (0);
+                        do
+                        {
+                            D1 = pA[3];
+                        } while (0);
                     }
                 } while (0);
 

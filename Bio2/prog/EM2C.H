@@ -49,6 +49,6 @@ static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     runs three particle effects on parts 0-2; the first vector setup is
     overwritten before use
 */
-static VOID func_8010014C(ENEMY_WORK* pEm);
+static VOID Em2c_esp_set(ENEMY_WORK* pEm);
 
 #endif // EM2C_H

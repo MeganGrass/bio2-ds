@@ -139,8 +139,8 @@ UCHAR Espid[16];      // loaded effect-data IDs (0xFF = unused)
 
 UCHAR Esp_init_C(VOID)
 {
-    ULONG D0;
-    ULONG* pCore_end;
+    ULONG D0;            // loop counter, then the CORE00.ESP byte count returned by Cd_read
+    ULONG* pCore_end;    // one word past the end of the loaded CORE00.ESP image
 
     D0 = 96;
     while (D0)
@@ -178,10 +178,10 @@ UCHAR Esp_init_C(VOID)
 
 UCHAR Esp_init_R(VOID)
 {
-    UCHAR cnt0;
-    UINT cnt1;
-    UCHAR Ret;
-    ULONG* ptr8;
+    UCHAR cnt0;      // Espid entry read at cnt1 (0xFF = end of the used list)
+    UINT cnt1;       // pool index while clearing, then the Espid scan index (starts at the room half, 8)
+    UCHAR Ret;       // loop-continue flag: scan index still below 0x10
+    ULONG* ptr8;     // room ESP table head (pEsp_hed)
 
     // clears Be_flg of all 96 Esp entries from the last one down
     for (cnt1 = 96; cnt1 != 0; )
@@ -220,7 +220,11 @@ UCHAR Esp_init_R(VOID)
 
 UCHAR Esp_data_set0(UCHAR* ptr8, ULONG* ptr32, ULONG addr, ULONG type)
 {
-    ULONG D0, D1, id, cnt0, addres;
+    ULONG D0;       // first word of the data block, then its low half (group count)
+    ULONG D1;       // high half of that word (move-table size term)
+    ULONG id;       // effect id read from the table
+    ULONG cnt0;     // table entry index
+    ULONG addres;   // absolute address of the entry's data block, then of its move table
 
     cnt0 = 0;
     while (cnt0 < 8)
@@ -262,15 +266,15 @@ typedef struct
 
 static VOID Esp_data_set1(ULONG* plong, ULONG* ptr)
 {
-    ULONG D0;
-    ULONG D1;
-    ULONG colSlot;
-    ULONG vramy;
-    ULONG cluty;
-    ULONG* pU32;
-    SPRITEGp* pSpgp;
-    TIM_IMAGE Tim;
-    ULONG* pTimadr[8];
+    ULONG D0;               // TIM index
+    ULONG D1;               // first TIM offset term, then the sprite-group count of the entry
+    ULONG colSlot;          // VRAM column slot (64-pixel units) the current TIM is placed in
+    ULONG vramy;            // next free y inside the current column
+    ULONG cluty;            // CLUT row in VRAM for the current TIM
+    ULONG* pU32;            // data block (pEspdt entry) of the effect owning this TIM
+    SPRITEGp* pSpgp;        // walks the entry's sprite groups to rebase their V
+    TIM_IMAGE Tim;          // parsed TIM image of the current texture
+    ULONG* pTimadr[8];      // TIM addresses of the 8 room effects
 
     // pTimadr[i] = ptr + plong[-(i+1)] (the 8 TIM offsets, read backwards)
     D0 = 0;
@@ -355,17 +359,17 @@ typedef struct
 
 UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;
+    ULONG id = bit >> 24;   // effect id (top byte of bit)
     ULONG tp = (UCHAR)(bit >> 16);   // the masked type value; the & 7 below reads it
-    ULONG* pData;
-    ULONG* pMove;
-    ULONG nseq;
-    ULONG sprg_ofs;
-    ESP_WORK* pEsp;
-    ULONG* pGrp;
-    LONG slot;
-    LONG n;
-    ULONG j;
+    ULONG* pData;      // effect data block (pEspdt[id])
+    ULONG* pMove;      // move table of the selected type, then its first group
+    ULONG nseq;        // number of move groups (one slot each)
+    ULONG sprg_ofs;    // sprite group list offset in halfwords from pData
+    ESP_WORK* pEsp;    // slot being filled (parent, then each child)
+    ULONG* pGrp;       // walks the move groups to the child's group
+    LONG slot;         // parent slot index
+    LONG n;            // free-slot search index
+    ULONG j;           // group skip counter
     ESP_BODY_W* pSrc;   // parent body (Be_flg on), formed once before the child copy
     UCHAR* pBody0;      // address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK)
 
@@ -460,17 +464,17 @@ found_child:
 
 UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv)
 {
-    ULONG id = bit >> 24;
+    ULONG id = bit >> 24;   // effect id (top byte of bit)
     ULONG tp = (UCHAR)(bit >> 16);   // the masked type value; the & 7 below reads it
-    ULONG* pData;
-    ULONG* pMove;
-    ULONG nseq;
-    ULONG sprg_ofs;
-    ESP_WORK* pEsp;
-    ULONG* pGrp;
-    LONG slot;
-    LONG n;
-    ULONG j;
+    ULONG* pData;      // effect data block (pEspdt[id])
+    ULONG* pMove;      // move table of the selected type, then its first group
+    ULONG nseq;        // number of move groups (one slot each)
+    ULONG sprg_ofs;    // sprite group list offset in halfwords from pData
+    ESP_WORK* pEsp;    // slot being filled (parent, then each child)
+    ULONG* pGrp;       // walks the move groups to the child's group
+    LONG slot;         // parent slot index
+    LONG n;            // free-slot search index
+    ULONG j;           // group skip counter
     ESP_BODY_W* pSrc;   // parent body (Be_flg on), formed once before the child copy
     UCHAR* pBody0;      // address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK)
 
@@ -569,17 +573,17 @@ found_child:
 
 UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv)
 {
-    ULONG id = bit >> 24;
+    ULONG id = bit >> 24;   // effect id (top byte of bit)
     ULONG tp = (UCHAR)(bit >> 16);   // the masked type value; the & 7 below reads it
-    ULONG* pData;
-    ULONG* pMove;
-    ULONG nseq;
-    ULONG sprg_ofs;
-    ESP_WORK* pEsp;
-    ULONG* pGrp;
-    LONG slot;
-    LONG n;
-    ULONG j;
+    ULONG* pData;      // effect data block (pEspdt[id])
+    ULONG* pMove;      // move table of the selected type, then its first group
+    ULONG nseq;        // number of move groups (one slot each)
+    ULONG sprg_ofs;    // sprite group list offset in halfwords from pData
+    ESP_WORK* pEsp;    // slot being filled (parent, then each child)
+    ULONG* pGrp;       // walks the move groups to the child's group
+    LONG slot;         // parent slot index
+    LONG n;            // free-slot search index
+    ULONG j;           // group skip counter
     ESP_BODY_W* pSrc;   // parent body (Be_flg on), formed once before the child copy
     UCHAR* pBody0;      // address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK)
 
@@ -678,17 +682,17 @@ found_child:
 
 UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;
+    ULONG id = bit >> 24;   // effect id (top byte of bit)
     ULONG tp = (UCHAR)(bit >> 16);   // the masked type value; the & 7 below reads it
-    ULONG* pData;
-    ULONG* pMove;
-    ULONG nseq;
-    ULONG sprg_ofs;
-    ESP_WORK* pEsp;
-    ULONG* pGrp;
-    LONG slot;
-    LONG n;
-    ULONG j;
+    ULONG* pData;      // effect data block (pEspdt[id])
+    ULONG* pMove;      // move table of the selected type, then its first group
+    ULONG nseq;        // number of move groups (one slot each)
+    ULONG sprg_ofs;    // sprite group list offset in halfwords from pData
+    ESP_WORK* pEsp;    // slot being filled (parent, then each child)
+    ULONG* pGrp;       // walks the move groups to the child's group
+    LONG slot;         // parent slot index
+    LONG n;            // free-slot search index
+    ULONG j;           // group skip counter
     ESP_BODY_W* pSrc;   // parent body (Be_flg on), formed once before the child copy
     UCHAR* pBody0;      // address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK)
 
@@ -783,17 +787,17 @@ found_child:
 
 UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;
+    ULONG id = bit >> 24;   // effect id (top byte of bit)
     ULONG tp = (UCHAR)(bit >> 16);   // the masked type value; the & 7 below reads it
-    ULONG* pData;
-    ULONG* pMove;
-    ULONG nseq;
-    ULONG sprg_ofs;
-    ESP_WORK* pEsp;
-    ULONG* pGrp;
-    LONG slot;
-    LONG n;
-    ULONG j;
+    ULONG* pData;      // effect data block (pEspdt[id])
+    ULONG* pMove;      // move table of the selected type, then its first group
+    ULONG nseq;        // number of move groups (one slot each)
+    ULONG sprg_ofs;    // sprite group list offset in halfwords from pData
+    ESP_WORK* pEsp;    // slot being filled (parent, then each child)
+    ULONG* pGrp;       // walks the move groups to the child's group
+    LONG slot;         // parent slot index
+    LONG n;            // free-slot search index
+    ULONG j;           // group skip counter
     ESP_BODY_W* pSrc;   // parent body (Be_flg on), formed once before the child copy
     UCHAR* pBody0;      // address of Esp[0].Be_flg; the parent body is at this plus slot * sizeof(ESP_WORK)
 
@@ -888,15 +892,15 @@ found_child:
 
 UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat)
 {
-    ULONG i;
-    ESP_WORK* pEsp;
+    ULONG wk_no;    // pool index being scanned
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
 
     // no return value; the only callers discard it
     if (pmat != NULL)
     {
-        for (i = 0; i < 96; i++)
+        for (wk_no = 0; wk_no < 96; wk_no++)
         {
-            pEsp = &Esp[i];
+            pEsp = &Esp[wk_no];
             if (pEsp->Id == id && pEsp->Type == tp && pEsp->pMat == pmat)
             {
                 pEsp->Routine1 = 0;
@@ -907,9 +911,9 @@ UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat)
     }
     else
     {
-        for (i = 0; i < 96; i++)
+        for (wk_no = 0; wk_no < 96; wk_no++)
         {
-            pEsp = &Esp[i];
+            pEsp = &Esp[wk_no];
             if (pEsp->Id == id && pEsp->Type == tp)
             {
                 pEsp->Routine1 = 0;
@@ -922,8 +926,8 @@ UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat)
 
 UCHAR Esp_kill2(ULONG id2)
 {
-    ESP_WORK* pEsp;
-    ESP_WORK* pEsp_end;
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
+    ESP_WORK* pEsp_end;   // last pool slot (Esp[95]); loop terminator
 
     // no return value; the only callers discard it
     pEsp_end = &Esp[95];
@@ -941,9 +945,9 @@ UCHAR Esp_kill2(ULONG id2)
 
 VOID Esp_die(VOID)
 {
-    ULONG flg;
-    ESP_WORK* pEsp;
-    ESP_WORK* pEsp_end;
+    ULONG flg;            // 1 = kill this slot, 0 = keep it
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
+    ESP_WORK* pEsp_end;   // last pool slot (Esp[95]); loop terminator
 
     pEsp_end = &Esp[95];
 
@@ -978,8 +982,8 @@ VOID Esp_die(VOID)
 
 VOID Esp_kill_all(VOID)
 {
-    ESP_WORK* pEsp;
-    ESP_WORK* pEsp_end;
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
+    ESP_WORK* pEsp_end;   // last pool slot (Esp[95]); loop terminator
 
     pEsp_end = &Esp[95];
 
@@ -995,8 +999,8 @@ VOID Esp_kill_all(VOID)
 
 UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat)
 {
-    ULONG i;
-    ESP_WORK* pEsp;
+    ULONG i;    // pool index being scanned
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
 
     // no return value; the only callers discard it
     if (pmat != NULL)
@@ -1031,8 +1035,8 @@ ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn)
 
 UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
 {
-    BOOL moreSlots;
-    ULONG wk_no;
+    BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value
+    ULONG wk_no;    // pool index being scanned
 
     if (pmat != (MATRIX*)0x0)
     {
@@ -1076,8 +1080,8 @@ UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
 
 UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat)
 {
-    BOOL moreSlots;
-    ULONG wk_no;
+    BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value
+    ULONG wk_no;    // pool index being scanned
 
     if (pmat != (MATRIX*)0x0)
     {
@@ -1121,9 +1125,9 @@ UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat)
 
 VOID Esp_move(VOID)
 {
-    ESP_WORK* pEsp;
-    ESP_WORK* pBeg = Esp;
-    ESP_WORK* pEnd = &Esp[96];
+    ESP_WORK* pEsp;   // pool slot being examined or cleared
+    ESP_WORK* pBeg = Esp;          // first pool slot
+    ESP_WORK* pEnd = &Esp[96];     // one past the last pool slot
 
     if (G.Stop_flg & 0x10000000)
     {
@@ -1201,7 +1205,7 @@ VOID Esp_move(VOID)
 
 VOID Esp_pos(LONG Run_rtn0)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step being entered
 
     if (Run_rtn0 != 0)
     {

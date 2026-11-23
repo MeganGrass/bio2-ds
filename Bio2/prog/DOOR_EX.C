@@ -46,24 +46,123 @@ DOOR_EX_MESS Door_ex_mess =
 {
     // Time: "clear time" line
     {
-        0x1F, 0x28, 0x21, 0x1D, 0x2E, 0x00, 0x30, 0x25, 0x29, 0x21, 0x00, 0x0C, 0x0C, 0x16, 0x0C, 0x0C,
-        0x16, 0x0C, 0x0C, 0xFE, 0x00
+        0x1F,   // 0 //
+        0x28,   // 1 //
+        0x21,   // 2 //
+        0x1D,   // 3 //
+        0x2E,   // 4 //
+        0x00,   // 5 //
+        0x30,   // 6 //
+        0x25,   // 7 //
+        0x29,   // 8 //
+        0x21,   // 9 //
+        0x00,   // 10 //
+        0x0C,   // 11 //
+        0x0C,   // 12 //
+        0x16,   // 13 //
+        0x0C,   // 14 //
+        0x0C,   // 15 //
+        0x16,   // 16 //
+        0x0C,   // 17 //
+        0x0C,   // 18 //
+        0xFE,   // 19 //
+        0x00    // 20 //
     },
     // Push: "press button" prompt
     {
-        0x2C, 0x2E, 0x21, 0x2F, 0x2F, 0x00, 0x1D, 0x2A, 0x35, 0x00, 0x1E, 0x31, 0x30, 0x30, 0x2B, 0x2A,
-        0xFE, 0x00
+        0x2C,   // 0 //
+        0x2E,   // 1 //
+        0x21,   // 2 //
+        0x2F,   // 3 //
+        0x2F,   // 4 //
+        0x00,   // 5 //
+        0x1D,   // 6 //
+        0x2A,   // 7 //
+        0x35,   // 8 //
+        0x00,   // 9 //
+        0x1E,   // 10 //
+        0x31,   // 11 //
+        0x30,   // 12 //
+        0x30,   // 13 //
+        0x2B,   // 14 //
+        0x2A,   // 15 //
+        0xFE,   // 16 //
+        0x00    // 17 //
     },
     // Line1a: second line, (Door_exb_work.flg & 0x1F) == 0
     {
-        0x22, 0x45, 0x43, 0x44, 0x50, 0x00, 0x50, 0x4B, 0x00, 0x50, 0x44, 0x41, 0x00, 0x4C, 0x4B, 0x48,
-        0x45, 0x3F, 0x41, 0x00, 0x4C, 0x4E, 0x41, 0x3F, 0x45, 0x4A, 0x3F, 0x50, 0x1A, 0xFE, 0x00
+        0x22,   // 0 //
+        0x45,   // 1 //
+        0x43,   // 2 //
+        0x44,   // 3 //
+        0x50,   // 4 //
+        0x00,   // 5 //
+        0x50,   // 6 //
+        0x4B,   // 7 //
+        0x00,   // 8 //
+        0x50,   // 9 //
+        0x44,   // 10 //
+        0x41,   // 11 //
+        0x00,   // 12 //
+        0x4C,   // 13 //
+        0x4B,   // 14 //
+        0x48,   // 15 //
+        0x45,   // 16 //
+        0x3F,   // 17 //
+        0x41,   // 18 //
+        0x00,   // 19 //
+        0x4C,   // 20 //
+        0x4E,   // 21 //
+        0x41,   // 22 //
+        0x3F,   // 23 //
+        0x45,   // 24 //
+        0x4A,   // 25 //
+        0x3F,   // 26 //
+        0x50,   // 27 //
+        0x1A,   // 28 //
+        0xFE,   // 29 //
+        0x00    // 30 //
     },
     // Line1b: second line, (Door_exb_work.flg & 0x1F) != 0
     {
-        0x2B, 0x3E, 0x50, 0x3D, 0x45, 0x4A, 0x00, 0x50, 0x44, 0x41, 0x00, 0x10, 0x00, 0x4F, 0x4C, 0x41,
-        0x3F, 0x45, 0x3D, 0x48, 0x00, 0x3E, 0x4B, 0x49, 0x3E, 0x4F, 0x1A, 0xFE, 0x00, 0x00, 0x00, 0x00,
-        0x15, 0x00, 0x27, 0x00, 0x46, 0x00
+        0x2B,   // 0 //
+        0x3E,   // 1 //
+        0x50,   // 2 //
+        0x3D,   // 3 //
+        0x45,   // 4 //
+        0x4A,   // 5 //
+        0x00,   // 6 //
+        0x50,   // 7 //
+        0x44,   // 8 //
+        0x41,   // 9 //
+        0x00,   // 10 //
+        0x10,   // 11 //
+        0x00,   // 12 //
+        0x4F,   // 13 //
+        0x4C,   // 14 //
+        0x41,   // 15 //
+        0x3F,   // 16 //
+        0x45,   // 17 //
+        0x3D,   // 18 //
+        0x48,   // 19 //
+        0x00,   // 20 //
+        0x3E,   // 21 //
+        0x4B,   // 22 //
+        0x49,   // 23 //
+        0x3E,   // 24 //
+        0x4F,   // 25 //
+        0x1A,   // 26 //
+        0xFE,   // 27 //
+        0x00,   // 28 //
+        0x00,   // 29 //
+        0x00,   // 30 //
+        0x00,   // 31 //
+        0x15,   // 32 //
+        0x00,   // 33 //
+        0x27,   // 34 //
+        0x00,   // 35 //
+        0x46,   // 36 //
+        0x00    // 37 //
     }
 };
 
@@ -118,9 +217,9 @@ VOID Door_main_ex(VOID)
 
 VOID Door_proc_ex_init(VOID)
 {
-    ENEMY_WORK* pEm;
-    DOOR_EX_WORK* pEx;
-    UCHAR Stage_no;
+    ENEMY_WORK* pEm;        // the player, treated as enemy slot 0 for this clear-sequence motion
+    DOOR_EX_WORK* pEx;      // local alias for &Door_exb_work
+    UCHAR Stage_no;         // real Stage_no, saved/restored around the forced Stage_no 7 for Xa_play
 
     pEx = &Door_exb_work;
     pEx->flg = 0;
@@ -189,8 +288,8 @@ const UCHAR StgNxt[8] = "stg.nxt";     // Cd_read message string for the clear-s
 
 VOID Door_proc_ex_move(VOID)
 {
-    register ENEMY_WORK* pEm;
-    DOOR_EX_WORK* pEx = &Door_exb_work;
+    register ENEMY_WORK* pEm; // extreme-battle enemy slot 0, mirrored into G.pEm
+    DOOR_EX_WORK* pEx = &Door_exb_work; // extreme-battle door work block
 
     pEm = G.pEnemy[0];
     G.pEm = pEm;
@@ -241,8 +340,8 @@ VOID Door_proc_ex_move(VOID)
 
 VOID Door_proc_ex_end(VOID)
 {
-    ENEMY_WORK* pEm;
-    DOOR_EX_WORK* pEx = &Door_exb_work;
+    ENEMY_WORK* pEm;    // extreme-battle enemy slot 0, mirrored into G.pEm
+    DOOR_EX_WORK* pEx = &Door_exb_work; // extreme-battle door work block
     pEm = G.pEnemy[0];
     G.pEm = pEm;
 
@@ -300,10 +399,10 @@ VOID Door_proc_ex_xa_wait(VOID)
 
 VOID Door_proc_ex_result(VOID)
 {
-    register ULONG Time;
-    register UCHAR* pM;
-    register SHORT Wait;
-    register SHORT i;
+    register ULONG Time;       // clear-time snapshot, clamped to 99:59:59
+    register UCHAR* pM;        // Door_ex_mess.Time: HH:MM:SS digit-glyph template, filled in below
+    register SHORT Wait;       // typewriter-effect delay counter between glyphs
+    register SHORT i;          // loop index clearing the line buffers
 
     Wait = 0x10;
     // Cnt is USHORT: Cnt - 1 is compared as an int (no 16-bit sign extension)
@@ -370,9 +469,8 @@ VOID Door_proc_ex_result(VOID)
             if (!(Door_exb_work.flg & 0x80))
             {
                 Bg_set_mode(0, 0);
-                // the function pointer cast forces Add to be read as USHORT at this call site (ori) instead of
-                // sign-extending (addiu); Fade_set stores Add via sh so only the low 16 bits are ever read, so
-                // this makes no behavioral difference
+                // the function pointer cast makes Add a USHORT argument at this call site (zero-extended
+                // rather than sign-extended); Fade_set only reads its low 16 bits, so the value is unchanged
                 ((VOID (*)(USHORT, USHORT, ULONG, ULONG))Fade_set)(0x203, 0xFF00, 7, 3);
                 Door_exb_work.flg |= 0x80;
             }
@@ -440,14 +538,14 @@ VOID Door_proc_ex_result(VOID)
 
 VOID Door_proc_ex_rcut(VOID)
 {
-    RCUT* pRcut;
-    PARTS_W* pParts;
-    MATRIX* pWork;
-    LONG Cdir;
-    LONG View_py;
-    LONG View_ry;
-    DOOR_EX_WORK* pEx;
-    RCUT* pCut;
+    RCUT* pRcut;            // room's saved cut, source copied into Door_exb_work.rcut
+    PARTS_W* pParts;        // player's root part
+    MATRIX* pWork;          // player's world matrix
+    LONG Cdir;              // player facing minus 300, added into the camera direction below
+    LONG View_py;           // saved View_p[1], zeroed out during the XZ-only distance calc
+    LONG View_ry;           // saved View_r[1], zeroed out during the XZ-only distance calc
+    DOOR_EX_WORK* pEx;      // local alias for &Door_exb_work
+    RCUT* pCut;             // &Door_exb_work.rcut, after the copy above
 
     pEx = &Door_exb_work;
     pRcut = (RCUT*)(G.SaveData.Cut_no * sizeof(RCUT) + (ULONG)G.pRoom->pRcut);
@@ -495,15 +593,15 @@ VOID Door_proc_ex_rcut(VOID)
 
 VOID Door_proc_ex_Set_View(VOID)
 {
-    PARTS_W* pParts;
-    MATRIX* pWork;
-    RCUT* pRcut;
-    DOOR_EX_WORK* pEx;
-    LONG Ang;
-    LONG Tmp;
-    LONG Rate;
-    ULONG Dir;
-    LONG Cs;
+    PARTS_W* pParts;        // player's root part
+    MATRIX* pWork;          // player's world matrix
+    RCUT* pRcut;            // local alias for &Door_exb_work.rcut
+    DOOR_EX_WORK* pEx;      // local alias for &Door_exb_work
+    LONG Ang;               // ease progress angle, -0x400..0x400 over the cut
+    LONG Tmp;               // DIV_S result: progress through the cut, 0..0x800
+    LONG Rate;              // 0..0x2000 ease-curve value (rsin(Ang) + 0x1000)
+    ULONG Dir;              // this frame's camera direction
+    LONG Cs;                // cos term easing the orbit-mode distance
 
     pRcut = &Door_exb_work.rcut;
     pEx = &Door_exb_work;
@@ -555,8 +653,8 @@ VOID Door_proc_ex_Set_View(VOID)
 
 VOID Door_proc_ex_vcut(VOID)
 {
-    VCUT* pVcut = &Ex_battle_cam1;
-    SHORT i;
+    VCUT* pVcut = &Ex_battle_cam1; // extreme-battle camera cut table being cleared
+    SHORT i;            // camera cut corner index
 
     for (i = 0; i < 4; i++)
     {
@@ -568,10 +666,10 @@ VOID Door_proc_ex_vcut(VOID)
 
 VOID Door_proc_ex_lit(VOID)
 {
-    LIGHT_CUT_DATA* pLit;
-    MATRIX* pHead;
-    SHORT i;
-    SHORT j;
+    LIGHT_CUT_DATA* pLit; // light data for the current camera cut
+    MATRIX* pHead;      // head joint matrix of enemy 0, the light position source
+    SHORT i;            // light index
+    SHORT j;            // colour channel index
 
     pHead = &G.pEnemy[0]->pSin_parts_ptr[8].Workm;
     pLit = &G.pRoom->pLight[G.SaveData.Cut_no];

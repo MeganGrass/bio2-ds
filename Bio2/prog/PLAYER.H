@@ -177,11 +177,11 @@ struct tagPLAYER_WORK
     UCHAR Attw_timer;          // attack-weapon timer
     UCHAR Attw_seq_no;         // attack-weapon sequence number
     SHORT Eff_at_r;             // attack-effect radius
-    ULONG L_pl;                 // squared distance to the player, in the layout-sibling ENEMY_WORK;
+    ULONG L_pl;                 // squared distance to the player, as in ENEMY_WORK;
                                  // unused for G.Player's own slot
-    ULONG L_spl;                // squared distance to the sub-player, in the layout-sibling ENEMY_WORK;
+    ULONG L_spl;                // squared distance to the sub-player, as in ENEMY_WORK;
                                  // same caveat as L_pl
-    SHORT Dir_spl;              // direction to the sub-player, in the layout-sibling ENEMY_WORK; same caveat
+    SHORT Dir_spl;              // direction to the sub-player, as in ENEMY_WORK; same caveat
     CHAR Se_type;                // sound-effect type
     UCHAR Area_no;              // current area number
     ULONG Tmp_routine;          // temporary saved routine state
@@ -192,8 +192,8 @@ struct tagPLAYER_WORK
     SHORT Spd_base_y;           // base movement speed, y
     SHORT Spd_base_z;           // base movement speed, z
     SHORT Kage_ofs;             // shadow Y offset
-    USHORT Retail_214;    // unnamed halfword before Poison_timer; read by Oma_Spl_updown_ck and Aida_mv08
-    USHORT Retail_216;     // unnamed halfword; never read, keeps Poison_timer at its original offset
+    USHORT Step_cdir_y;     // facing saved when a step up/down check succeeds (Oma_Spl_updown_ck); Aida_mv08 loads it into Cdir_y
+    USHORT Step_pad;        // upper half of the step word; never read or written, keeps Poison_timer at offset 218
     USHORT Poison_timer;    // poison status countdown; nonzero while poisoned, drains Life every 30 frames
     UCHAR Poison_down;      // 30-frame subtick for Poison_timer's life drain (counts down, reloads at 0)
 };
@@ -519,7 +519,7 @@ struct tagPL_DATA_TBL
 typedef struct tagPL_DATA_TBL PL_DATA_TBL;
 // View into Font_tim_buf: the model copy sits inside the player-file buffer, +0xDA00
 #define Pl_model_copy_buf ((UCHAR*)PLDFile + 0xDA00)
-extern const UCHAR s_Pl_cd_msg_80010ec8[4];    // Cd_read file name (.rdata)
+extern const UCHAR s_PLD_80010ec8[4];    // Cd_read file name (.rdata)
 
 // Globals defined in PLAYER.C
 extern USHORT  Pld_no[16];              // PLxx_PLD names (FILECODE.H), by enemy Id
@@ -534,6 +534,6 @@ extern PL_FUNC Pl_die_t[1];             // die dispatch table
 extern ULONG (*gpPl_pac_ptr)[1];        // player TMD packet pointer
 extern ULONG (*gpPl_tmd_ptr)[1];        // player TMD pointer
 extern ULONG (*gpPl_pac2_ptr)[1];       // sub-model TMD packet pointer
-extern CHAR    Ana_mode;                // analog-stick deflection class, index into s__800a2694
+extern CHAR    Ana_mode;                // analog-stick deflection class, index into Pad_speed_scale_tbl
 extern ULONG (*gpPl_tmd2_ptr)[1];       // sub-model TMD pointer
 #endif // PLAYER_H

@@ -19,8 +19,8 @@ extern GLOBAL G;   // shared game state
 /* every call to a routine outside this translation unit is made through an implicit
     declaration (plain int result, unnarrowed arguments); none of them are prototyped here */
 
-static USHORT Em23_life = 0x12C;
-static USHORT Em23_life_easy = 0x12C;
+static USHORT Em23_life = 0x12C;    // Em23 life, normal mode
+static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy mode
 static USHORT Em2a_life[10] =
 {
     0xFA,   // 0 //
@@ -47,8 +47,8 @@ static USHORT Em2a_life_easy[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life = 0xFA;
-static USHORT Em2b_life_easy = 0xC8;
+static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
+static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
 
 // second life set, selected by G.System_flg & 0x40; unreferenced by this overlay's own code
 static USHORT Em23_life_flg40 = 0xF0;
@@ -79,8 +79,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;
-static USHORT Em2b_life_easy_flg40 = 0xC8;
+static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
 
 static CODE_PTR Em27_routine_0[8] =
 {
@@ -119,9 +119,24 @@ static CODE_PTR Em27_mv_type00[8] =
 // every entry is the same routine
 static CODE_PTR Em27_die[18] =
 {
-    &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00,
-    &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00,
-    &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00, &Em27_die00
+    &Em27_die00,     // 0 //
+    &Em27_die00,     // 1 //
+    &Em27_die00,     // 2 //
+    &Em27_die00,     // 3 //
+    &Em27_die00,     // 4 //
+    &Em27_die00,     // 5 //
+    &Em27_die00,     // 6 //
+    &Em27_die00,     // 7 //
+    &Em27_die00,     // 8 //
+    &Em27_die00,     // 9 //
+    &Em27_die00,     // 10 //
+    &Em27_die00,     // 11 //
+    &Em27_die00,     // 12 //
+    &Em27_die00,     // 13 //
+    &Em27_die00,     // 14 //
+    &Em27_die00,     // 15 //
+    &Em27_die00,     // 16 //
+    &Em27_die00      // 17 //
 };
 static CODE_PTR Pldamage_Em27_tbl[1] =
 {
@@ -131,7 +146,7 @@ static CODE_PTR Pldie_Em27_tbl[] = { };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
+    SVECTOR Sv;   // unused; reserves a stack slot
 
     Root_ck(pEm, &G.Player.Pos_x, 0, 0);
 
@@ -162,10 +177,11 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em27_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv, Sv1;
-    register ULONG i;
-    MATRIX M;
+    register PARTS_W* pP_ptr;   // walking part pointer while initialising each part
+    SVECTOR Sv;    // offset rotated into world space to place the enemy on enemy slot 2's part 4
+    SVECTOR Sv1;   // unused; reserves a stack slot
+    register ULONG i;    // loop index
+    MATRIX M;   // unused; reserves a stack slot
 
     *(ULONG*)&pEm->Routine_0 = 1;
 
@@ -312,8 +328,8 @@ static VOID Em27_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_mv01_br(ENEMY_WORK* pEm)
 {
-    register ULONG LL;
-    SHORT Ck;
+    register ULONG LL;   // distance to the player (L_pl)
+    SHORT Ck;            // turn step from Goto00_ck; 0 once facing the player
 
     LL = pEm->L_pl;
 
@@ -327,9 +343,10 @@ static VOID Em27_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Add;
-    SVECTOR Sv, Sv1;
-    MATRIX M;
+    register SHORT Add;   // signed turn step from Goto00_ck toward the destination
+    SVECTOR Sv;    // forward-speed vector, rotated by the Drf_0 heading
+    SVECTOR Sv1;   // Sv transformed into world space, added to the position
+    MATRIX M;      // rotation matrix built from the Drf_0 heading
 
     if (pEm->L_pl < 400 && (G.Room_player_flg & 6))
     {
@@ -371,7 +388,7 @@ static VOID Em27_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement (the decrement is stored ahead of the test)
 
             pEm->Timer2 = _t2 - 1;
             if (!_t2)
@@ -525,8 +542,10 @@ static VOID Em27_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0, Sv, Sv1;
-    UCHAR Em27_mv03_tbl[8] =
+    SVECTOR Sv0;   // offset rotated through enemy slot 2's part 0 (its Workm)
+    SVECTOR Sv;    // forward-speed vector, rotated by the Drf_0 heading
+    SVECTOR Sv1;   // Sv transformed into world space, added to the position
+    UCHAR Em27_mv03_tbl[8] =   // Move_no (animation) choices, picked at random with Rnd() & 7
     {
         4,  // 0 //
         4,  // 1 //
@@ -537,9 +556,9 @@ static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         4,  // 6 //
         5   // 7 //
     };
-    register PARTS_W* pP_ptr;
-    register ULONG i;
-    MATRIX M;
+    register PARTS_W* pP_ptr;   // walking part pointer
+    register ULONG i;    // loop index
+    MATRIX M;   // rotation matrix built from the Drf_0 heading
 
     switch (pEm->Routine_2)
     {
@@ -718,7 +737,7 @@ static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement (the decrement is stored ahead of the test)
 
             pEm->Timer2 = _t2 - 1;
             if (!_t2)
@@ -758,13 +777,15 @@ static VOID Em27_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    MATRIX M;
-    register USHORT Rot;
-    register LONG x, z, i;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv0;   // Esp_call spawn offset (effect)
+    MATRIX M;      // unused; reserves a stack slot
+    register USHORT Rot;   // height difference to the player's part (abs), reused as an angle in case 6
+    register LONG x;   // saved player X, restored after Em27_pl_on
+    register LONG z;   // saved player Z, restored after Em27_pl_on
+    register LONG i;   // unused; reserves a register
+    register PARTS_W* pP_ptr;   // walking part pointer
 
-    UCHAR Em27_kam[4] =
+    UCHAR Em27_kam[4] =   // enemy sound-effect ids for the bite, picked at random with Rnd() % 4
     {
         0,  // 0 //
         8,  // 1 //
@@ -838,7 +859,7 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer1 += pEm->Timer3;
 
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement (the decrement is stored ahead of the test)
 
             pEm->Timer2 = _t2 - 1;
             if (!_t2)
@@ -1069,13 +1090,20 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Be_flg |= 0x800;
         pEm->Size = 0x1000;
 
-        Pad_vib_set0(2, 0);    Pad_vib_set1(3, 150, 0);
-        Pad_vib_set0(1, 3);    Pad_vib_set1(2, 150, 5);
-        Pad_vib_set0(2, 7);    Pad_vib_set1(4, 150, 9);
-        Pad_vib_set0(3, 12);    Pad_vib_set1(2, 150, 16);
-        Pad_vib_set0(2, 18);    Pad_vib_set1(4, 150, 20);
-        Pad_vib_set0(1, 22);    Pad_vib_set1(3, 150, 26);
-        Pad_vib_set0(3, 22);    Pad_vib_set1(3, 150, 31);
+        Pad_vib_set0(2, 0);
+        Pad_vib_set1(3, 150, 0);
+        Pad_vib_set0(1, 3);
+        Pad_vib_set1(2, 150, 5);
+        Pad_vib_set0(2, 7);
+        Pad_vib_set1(4, 150, 9);
+        Pad_vib_set0(3, 12);
+        Pad_vib_set1(2, 150, 16);
+        Pad_vib_set0(2, 18);
+        Pad_vib_set1(4, 150, 20);
+        Pad_vib_set0(1, 22);
+        Pad_vib_set1(3, 150, 26);
+        Pad_vib_set0(3, 22);
+        Pad_vib_set1(3, 150, 31);
         Pad_vib_set0(3, 29);
         Pad_vib_fade_set(20, 200, 100, 37);
         Pad_vib_set0(2, 37);
@@ -1180,7 +1208,7 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static ULONG Em27_gacha_ch(VOID)
 {
-    register ULONG R;
+    register ULONG R;   // result: 1 on any key press, +3 while the room-player flag has bit 1 set
 
     if (G.Key_trg & (KEY_AIM | KEY_RUN | KEY_AIM_FIRE | KEY_UP | KEY_RIGHT | KEY_DOWN | KEY_LEFT))
     {
@@ -1205,7 +1233,7 @@ static VOID Em27_mv05_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    LONG Ck;
+    LONG Ck;   // turn step from Goto00_ck; 0 once facing the player
 
     if (pEm->L_pl < 400 && (G.Room_player_flg & 6))
     {
@@ -1304,10 +1332,10 @@ static VOID Em27_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register ULONG i;
-    PARTS_W* pP;
+    register PARTS_W* pP_ptr;   // walking part pointer
+    SVECTOR Sv;   // offset rotated through enemy slot 2's part 4 to give the position
+    register ULONG i;    // loop index
+    PARTS_W* pP;   // enemy slot 2's part 4 (G.pEnemy[2]), the attach point
 
     switch (pEm->Routine_2)
     {
@@ -1348,7 +1376,7 @@ static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 += 5;
 
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement (the decrement is stored ahead of the test)
 
             pEm->Timer2 = _t2 - 1;
             if (!_t2)
@@ -1543,8 +1571,8 @@ static VOID Em27_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_pl_on(ENEMY_WORK* pEm, ULONG L, SHORT Dir)
 {
-    SVECTOR Sv0;
-    MATRIX M;
+    SVECTOR Sv0;   // forward vector of length L, rotated by Dir
+    MATRIX M;      // rotation matrix for Dir
 
     Sv0.vx = 0;
     Sv0.vy = Dir;
@@ -1571,10 +1599,10 @@ static VOID Em27_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
-    register KAGE_WORK* pKage;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;   // walking part pointer
+    register ULONG i;    // loop index
+    register KAGE_WORK* pKage;   // this enemy's shadow work (pKage_work)
+    SVECTOR Sv;   // Esp_call spawn offset (effect)
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -1718,10 +1746,10 @@ static VOID Em27_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
-    register KAGE_WORK* pKage;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;   // walking part pointer
+    register ULONG i;    // loop index
+    register KAGE_WORK* pKage;   // this enemy's shadow work (pKage_work)
+    SVECTOR Sv;   // unused; reserves a stack slot
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -1811,8 +1839,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;   // walking part pointer
+    SVECTOR Sv;   // unused; reserves a stack slot
 
     switch (pEm->Routine_2)
     {

@@ -25,8 +25,8 @@ static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };
 
 ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
 {
-    SVECTOR Add;
-    ULONG Pos_info;
+    SVECTOR Add;       // step vector rotated toward the destination
+    ULONG Pos_info;    // sign bits of the X/Z deltas before and after the step
 
     Add.vx = Spd;
     Add.vz = 0;
@@ -55,7 +55,7 @@ ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
 
 ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd)
 {
-    ULONG Pos_info;
+    ULONG Pos_info;  // sign bit of (*pX - Dx), before and after the step
 
     // step toward Dx: the sign bit of (*pX - Dx) picks the direction
     // (0 means *pX is still above Dx)
@@ -82,15 +82,15 @@ ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd)
 
 ULONG Mot_play(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
-    ULONG Div;
+    ULONG Div;          // blend step, 0x1000 / (Hokan + 1)
 
     // a new motion number restarts the counter; Div = 0x1000 / (Hokan + 1)
     // sets the blend step from Hokan, and Flg is packed into the high half
     // of the argument passed to Joint_move
     if (pEm->Move_no != No)
     {
-        pEm->Move_no   = (UCHAR)No;
-        pEm->Move_cnt  = 0;
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
@@ -99,12 +99,12 @@ ULONG Mot_play(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 
 ULONG Mot_play2(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
-    ULONG Div;
+    ULONG Div;         // blend step, 0x1000 / (Hokan + 1)
 
     if (pEm->Move_no != No)
     {
-        pEm->Move_no   = (UCHAR)No;
-        pEm->Move_cnt  = 0;
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
@@ -113,7 +113,7 @@ ULONG Mot_play2(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 
 ULONG Mot_play_init(ENEMY_WORK* pEm, ULONG Routine_bak)
 {
-    ULONG Ret;
+    ULONG Ret;          // return value, always 0xFF
 
     // only Routine_0..Routine_2 take part (low three bytes, Routine_0 in
     // the lowest); Routine_3 is masked out of both words. Ret is 0xFF on
@@ -132,13 +132,13 @@ ULONG Mot_play_init(ENEMY_WORK* pEm, ULONG Routine_bak)
 
 ULONG Mot_play_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
-    ULONG Div;
-    ULONG End;
+    ULONG Div;         // blend step, 0x1000 / (Hokan + 1)
+    ULONG End;         // Joint_move result: nonzero once the motion has ended
 
     if (pEm->Move_no != No)
     {
-        pEm->Move_no   = (UCHAR)No;
-        pEm->Move_cnt  = 0;
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
@@ -156,13 +156,13 @@ ULONG Mot_play_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 
 ULONG Mot_play2_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
-    ULONG Div;
-    ULONG End;
+    ULONG Div;         // blend step, 0x1000 / (Hokan + 1)
+    ULONG End;         // Joint_move2 result: nonzero once the motion has ended
 
     if (pEm->Move_no != No)
     {
-        pEm->Move_no   = (UCHAR)No;
-        pEm->Move_cnt  = 0;
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
@@ -178,13 +178,13 @@ ULONG Mot_play2_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 
 ULONG Mot_play2_spxz(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
-    ULONG Div;
-    ULONG End;
+    ULONG Div;         // blend step, 0x1000 / (Hokan + 1)
+    ULONG End;         // Joint_move2 result: nonzero once the motion has ended
 
     if (pEm->Move_no != No)
     {
-        pEm->Move_no   = (UCHAR)No;
-        pEm->Move_cnt  = 0;
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
@@ -225,9 +225,9 @@ ULONG Branch(ULONG N, ULONG A, ULONG B, ULONG C)
 
 ULONG Ck_em_id(ENEMY_WORK* pEm, ENEMY_WORK** ppWk, ULONG Id, ULONG Max)
 {
-    ULONG total;
-    ENEMY_WORK* pWk;
-    ENEMY_WORK** ppEm;
+    ULONG total;        // matching-enemy count, also the return value
+    ENEMY_WORK* pWk;    // enemy being tested this iteration
+    ENEMY_WORK** ppEm;  // walking cursor over G.pEnemy, from slot 0 to G.ppEnemy_end
 
     total = 0;
     for (ppEm = G.pEnemy; ppEm != G.ppEnemy_end; ppEm++)
@@ -248,9 +248,9 @@ ULONG Ck_em_id(ENEMY_WORK* pEm, ENEMY_WORK** ppWk, ULONG Id, ULONG Max)
 
 VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
 {
-    LONG Dir;
-    LONG Rot;
-    SVECTOR Svec;
+    LONG Dir;        // facing-relative turn direction toward pVec, in the super's local axis
+    LONG Rot;        // Dir biased by Add_dir, wrapped to 0..0xFFF, tested against the turn step
+    SVECTOR Svec;    // super's local "front" axis, rotated into world space
     // Direction_ck's result is always in 0..0xFFF and is used here exactly
     // as returned, unsigned, with no narrowing in between
 
@@ -301,8 +301,8 @@ VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
 
 VOID Goto01_super(ENEMY_WORK* pEm, LONG Dir, SHORT Add_dir)
 {
-    LONG Rot;
-    SVECTOR Svec;
+    LONG Rot;        // Dir biased by Add_dir, wrapped to 0..0xFFF, tested against the turn step
+    SVECTOR Svec;    // super's local "front" axis, rotated into world space
     // Direction_ck's result is always in 0..0xFFF and is used here exactly
     // as returned, unsigned, with no narrowing in between
 

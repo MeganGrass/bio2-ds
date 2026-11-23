@@ -178,7 +178,7 @@ VOID pl_mv05_w1_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 extern UCHAR Pl_vib_tbl[18][6];    // pad-vibration table, row (Type & 0xFFF) - 2
 
-// partial-field access at byte offset 'off' (decompiler _N_M_ form)
+// partial-field access at byte offset 'off'
 #define PL_AT(T, p, off)    (*(T*)((CHAR*)(p) + (off)))
 
 typedef VOID (*PL_WEP_FN)(ENEMY_WORK* pEm);

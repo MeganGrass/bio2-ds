@@ -35,7 +35,7 @@ typedef struct
     UCHAR Rno2_stk;    // Routine_2 saved across Em2f_move_hole
     UCHAR Rno3_stk;    // Routine_3 saved across Em2f_move_hole
     UCHAR Em_keep;     // damage-reaction hold counter
-    UCHAR Retail_18;   // when set, Iv_Jh_move skips its joint work
+    UCHAR Cut_flg;   // set once the plant body has been cut; Iv_Jh_move skips its joint work
 } EM2F_FREE_R;
 
 
@@ -211,10 +211,10 @@ static VOID Em2f_dmg_oki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2f_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Em2f_dmg_tbl[5]; sets Retail_18 so Iv_Jh_move skips its joint work,
+    Em2f_dmg_tbl[5]; sets Cut_flg so Iv_Jh_move skips its joint work,
     and restyles the three ivy parts
 */
-static VOID func_80101894(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em2f_dmg_cut(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     runs the death-state table

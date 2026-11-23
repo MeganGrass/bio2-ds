@@ -51,8 +51,8 @@ struct tagCD
     UCHAR Limit_break;                  // frame counter; >0x3C triggers XA timeout
     UCHAR Time_ctr;                     // per-sector stall counter
     UCHAR Status;                       // callback status (0=fail, 1=ok)
-    UCHAR Result[12];                   // last DS callback result bytes
-    UCHAR Param[4];                     // DS command parameter staging
+    UCHAR Result[12];                   // last CD-ROM callback result bytes
+    UCHAR Param[4];                     // CD-ROM command parameter staging
     UCHAR Work_buf[2048];               // sector read scratch buffer
     DslFILTER Filter;                   // XA channel filter
     DslATV Cdvol;                       // CD audio mix levels
@@ -72,10 +72,14 @@ extern fpos floc[]; // CD file location table (size/sector/checksum per file), d
 
 extern const SHORT Xa_no[10]; // per-stage XA file index, by Stage_no + 1 (see Xa_play)
 
+#ifdef DISC2
+extern USHORT Xa_sector00[18][3]; // XA file 00 sector table: stage row, then start/end sector
+#else
 extern USHORT Xa_sector00[16][3]; // XA file 00 sector table: stage row, then start/end sector
+#endif
 
 /*
-    reset the ring-buffer slot state, initialise the DS subsystem, set the
+    reset the ring-buffer slot state, initialise the CD-ROM library, set the
     drive mode, and configure the initial volume
  */
 VOID Cd_init(VOID);
@@ -113,13 +117,13 @@ VOID Xa_control(VOID);
 VOID Xa_control_stop(VOID);
 
 /*
-    wait until the DS command queue drains, then advance to play state
+    wait until the CD-ROM command queue drains, then advance to play state
  */
 VOID Xa_control_init(VOID);
 
 /*
     on DslComplete, count the completion in CD.Status, clear Limit_break
-    and, once the DS command queue is empty, hands over to Xa_ready_cb;
+    and, once the CD-ROM command queue is empty, hands over to Xa_ready_cb;
     otherwise clears Status
  */
 VOID Xa_seek(UCHAR intr, UCHAR* result);

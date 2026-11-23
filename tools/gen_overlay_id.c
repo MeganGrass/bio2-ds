@@ -19,7 +19,10 @@
     enemy_overlays.txt, so in practice this only ever appends). RESULT has no ID word in retail and
     is not listed.
 
-    usage: gen_overlay_id   (run from the project root, like the Makefile does)
+    The stubs go into the output directory: argv[1], else the OUT environment variable, else
+    OBJ\PSX\DS\DISC1. Missing directories are created, parents first.
+
+    usage: gen_overlay_id [OUTDIR]   (run from the project root, like the Makefile does)
 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,8 +53,37 @@ static void upsert(const char* name, const char* hexid)
     nentries++;
 }
 
-int main(void)
+/* creates every level of path (backslash- or slash-separated, relative) that does not exist yet */
+static void make_dirs(const char* path)
 {
+    char part[300];
+    size_t n = strlen(path);
+    if (n >= sizeof part)
+    {
+        n = sizeof part - 1;
+    }
+    memcpy(part, path, n);
+    part[n] = 0;
+    for (size_t i = 1; i <= n; i++)
+    {
+        if (part[i] == '\\' || part[i] == '/' || part[i] == 0)
+        {
+            char c = part[i];
+            part[i] = 0;
+            _mkdir(part);
+            part[i] = c;
+        }
+    }
+}
+
+int main(int argc, char** argv)
+{
+    const char* outdir = (argc > 1) ? argv[1] : getenv("OUT");
+    if (!outdir || !outdir[0])
+    {
+        outdir = "OBJ\\PSX\\DS\\DISC1";
+    }
+
     static const struct { const char* name, *hexid; } FIXED[] =
     {
         {"STAGE1", "43"}, {"STAGE2", "44"}, {"STAGE3", "45"}, {"STAGE4", "46"}, {"STAGE5", "47"},
@@ -106,14 +138,12 @@ int main(void)
     }
     fclose(f);
 
-    _mkdir("OBJ");
-    _mkdir("OBJ\\PSX");
-    _mkdir("OBJ\\PSX\\BUILD");
+    make_dirs(outdir);
 
     for (int i = 0; i < nentries; i++)
     {
         char path[300];
-        snprintf(path, sizeof path, "OBJ\\PSX\\BUILD\\%s_id.s", entries[i].name);
+        snprintf(path, sizeof path, "%s\\%s_id.s", outdir, entries[i].name);
         FILE* o = fopen(path, "wb");
         if (!o)
         {

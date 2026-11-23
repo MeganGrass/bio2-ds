@@ -23,14 +23,14 @@ struct tagTASK
     ULONG Tcb_init_sp;      // initial stack pointer passed to OpenTh
     struct EXEC Tcb_exec;   // EXEC block (entry point/gp) passed to OpenTh
     ULONG* pPc;             // caller return address captured by Task_sleep
-    USHORT R_no[6];         // unused; no references found in the decompiled code
-    SHORT Ctr[8];           // unused; no references found in the decompiled code
-    UCHAR Free[16];         // unused; no references found in the decompiled code
+    USHORT R_no[6];         // unused
+    SHORT Ctr[8];           // unused
+    UCHAR Free[16];         // unused
 };
 
 struct tagMONITOR
 {
-    ULONG Gp;        // unused; no references found in the decompiled code
+    ULONG Gp;        // unused
     TASK Task[3];    // the three task slots
     TASK* pCtcb;     // slot currently being processed by Scheduler
 };

@@ -309,17 +309,23 @@ extern PL_MV05_FN pl_mv05_w5_tbl[];    // index Routine_2
 */
 VOID pl_mv05_w2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-2 aim/ready state: handles weapon-switch and reload keys,
-   steers the player, and runs Joint_move. */
+/*
+    Weapon-mode-2 aim/ready state: handles weapon-switch and reload keys,
+    steers the player, and runs Joint_move.
+*/
 VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-2 firing state: inits the weapon on entry, fires its
-   reach/at-check and per-frame routine, and handles the weapon-switch,
-   reload and fire-release keys across its sub-states. */
+/*
+    Weapon-mode-2 firing state: inits the weapon on entry, fires its
+    reach/at-check and per-frame routine, and handles the weapon-switch,
+    reload and fire-release keys across its sub-states.
+*/
 VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-2 reload/recovery state: runs Joint_move and, on its finish
-   frame, sets up the magazine swap. */
+/*
+    Weapon-mode-2 reload/recovery state: runs Joint_move and, on its finish
+    frame, sets up the magazine swap.
+*/
 VOID pl_mv05_w2_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
@@ -337,8 +343,10 @@ VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 */
 VOID pl_mv05_w4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-4 firing state: inits the weapon, fires its at-check and
-   per-frame routine, and steers the player while water-wading. */
+/*
+    Weapon-mode-4 firing state: inits the weapon, fires its at-check and
+    per-frame routine, and steers the player while water-wading.
+*/
 VOID pl_mv05_w4_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*

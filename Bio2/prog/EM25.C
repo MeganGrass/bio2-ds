@@ -97,10 +97,10 @@ static USHORT Em2a_life_easy[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life = 0xFA;
-static USHORT Em2b_life_easy = 0xC8;
-static USHORT Em23_life_flg40 = 0xF0;
-static USHORT Em23_life_easy_flg40 = 0xF0;
+static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
+static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
+static USHORT Em23_life_flg40 = 0xF0;    // Em23 life, normal mode, alternate data set
+static USHORT Em23_life_easy_flg40 = 0xF0;    // Em23 life, easy mode, alternate data set
 static USHORT Em25_life_flg40[16] =
 {
     0x6D,   // 0 //
@@ -165,8 +165,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;
-static USHORT Em2b_life_easy_flg40 = 0xC8;
+static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
 static AT_DATA Em25_hit_tbl[4] =
 {
     { 0, 0, 0, 800, 800, 0, 0, -1400, 1000, 1000, 1400, 0, 0 },    // 0 //
@@ -205,7 +205,12 @@ static CODE_PTR Em25_floor_tbl[10] =
     &Em25_mv08,     // 8 //
     &Em25_mv09      // 9 //
 };
-static ULONG Em25_mv01_tbl[3][3] = { { 2, 0x30, 0x64 }, { 3, 0x10, 0x3C }, { 3, 0x10, 0x14 } };
+static ULONG Em25_mv01_tbl[3][3] =
+{
+    { 2, 0x30, 0x64 },    // 0 //
+    { 3, 0x10, 0x3C },    // 1 //
+    { 3, 0x10, 0x14 }     // 2 //
+};
 static CODE_PTR Em25_ceiling_tbl[12] =
 {
     &Em25_mv001,    // 0 //
@@ -281,7 +286,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         Em25_kage_move(pEm);
         Em25_spark_move(pEm);
     }
-    else if (EF->Retail_27)
+    else if (EF->Water_flt)
     {
         // while stopped with the free flag set, clamp Pos_y to min( Water_ck() + 70, Ground )
         ground = Water_ck(pEm->Pos_x, pEm->Pos_z) + 70;
@@ -298,8 +303,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM25_FREE* pFp;
-    register ULONG i;
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
+    register ULONG i;    // loop index
     register PARTS_W* pP_ptr;  // neck part pointer
     pEm->Be_flg |= 0xC00000;
 
@@ -348,9 +353,9 @@ static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Eff_at_r = 800;
 
     pFp = EF;
-    if (!Ck_em_id(pEm, &pFp->Retail_28, 0x25, 1))
+    if (!Ck_em_id(pEm, &pFp->pPartner, 0x25, 1))
     {
-        pFp->Retail_28 = 0;
+        pFp->pPartner = 0;
     }
     switch (pEm->Type & 0xF)
     {
@@ -455,9 +460,9 @@ static VOID Em25_mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir0;
-    register USHORT LL;
-    register SHORT Dir1;
+    register SHORT Dir0;    // turn remaining toward the target at the 0x80 step (0 = facing it)
+    register USHORT LL;     // distance to the current target (player or sub-player)
+    register SHORT Dir1;    // turn remaining toward the target at the 0x400 step (0 = facing it)
     Em25_mv_taiki(pEm, Kan, Seq);
 
     LL = EF->Target_pl ? pEm->L_spl : pEm->L_pl;
@@ -573,9 +578,14 @@ static VOID Em25_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Add_dir;
+    register SHORT Add_dir;    // Y-rotation step returned by Em25_goto00 this frame (0 = facing the target)
 
-    ULONG Em25_mv03_tbl[2][2] = { { 2, 0x80 }, { 3, 0x20 } };
+    // per Routine_1 (5, 6): { move number, turn rate }
+    ULONG Em25_mv03_tbl[2][2] =
+    {
+        { 2, 0x80 },    // 0 //
+        { 3, 0x20 }     // 1 //
+    };
 
     switch (pEm->Routine_2)
     {
@@ -607,8 +617,8 @@ static VOID Em25_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register SHORT Dir;    // turn target shared with pTg's register
+    register PLAYER_WORK* pTg;  // current target (player or sub-player)
+    register SHORT Dir;    // turn remaining toward the target (0 = facing it)
     pTg = (EF->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
     switch (pEm->Routine_2)
@@ -693,7 +703,7 @@ static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Off_sv;
+    SVECTOR Off_sv;    // unused; reserves a stack slot
 
     switch (pEm->Routine_2)
     {
@@ -725,7 +735,7 @@ static VOID Em25_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG type;
+    register ULONG type;    // poison projectile effect id (0x89 when the target is within 3000, else 0x88)
 
     switch (pEm->Routine_3)
     {
@@ -771,9 +781,9 @@ static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX Tm;
-    SVECTOR Tsv;
-    register PLAYER_WORK* pTg;
+    MATRIX Tm;                  // rotation matrix of the leap direction
+    SVECTOR Tsv;                // leap angle, then the speed vector rotated by Tm
+    register PLAYER_WORK* pTg;  // current target (player or sub-player)
 
     pTg = (EF->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -816,8 +826,8 @@ static VOID Em25_Move_ceiling(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir0;
-    register USHORT LL;
+    register SHORT Dir0;    // turn remaining toward the target at the 0x80 step (0 = facing it)
+    register USHORT LL;     // distance to the current target (player or sub-player)
 
     Em25_mv_taiki(pEm, Kan, Seq);
 
@@ -866,12 +876,12 @@ static VOID Em25_mv001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv011(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pOther; // enemy stored in EF->Retail_28
+    register ENEMY_WORK* pOther; // enemy stored in EF->pPartner
     register LONG dist;          // XZ distance to pOther
 
     Em25_mv01(pEm, Kan, Seq);
 
-    pOther = EF->Retail_28;
+    pOther = EF->pPartner;
     dist = 9999;
     if (pOther && pOther->Routine_0 != 7)
     {
@@ -928,7 +938,7 @@ static VOID Em25_mv011(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Add_dir;
+    register SHORT Add_dir;    // Y-rotation step returned by Em25_goto00 this frame (0 = facing the target)
 
     switch (pEm->Routine_2)
     {
@@ -1077,9 +1087,9 @@ static VOID Em25_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pOther;   // enemy stored in EF->Retail_28
+    register ENEMY_WORK* pOther;   // enemy stored in EF->pPartner
 
-    pOther = EF->Retail_28;
+    pOther = EF->pPartner;
     if (!pEm->Routine_2)
     {
         pEm->Routine_2 = 1;
@@ -1134,8 +1144,9 @@ static VOID Em25_wall_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Mv_wall000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG dist, water;
-    register PLAYER_WORK* pTg;
+    register LONG dist;             // target Pos_y minus own Pos_y (positive = target is lower)
+    register LONG water;            // water surface height under the enemy
+    register PLAYER_WORK* pTg;      // current target (player or sub-player)
 
     Em25_wall_init(pEm, Kan, Seq);
 
@@ -1278,7 +1289,7 @@ static VOID Em25_Mv_wall30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register USHORT dd;
+    register USHORT dd;    // absolute turn step of this frame
 
     switch (pEm->Routine_2)
     {
@@ -1374,7 +1385,7 @@ static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pOther;   // enemy stored in EF->Retail_28
+    register ENEMY_WORK* pOther;   // enemy stored in EF->pPartner
     register LONG dist;             // XZ distance to pOther
 
     dist = 9999;
@@ -1399,8 +1410,8 @@ static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Move_no = 0x30000;
 
         case 1:
-            // wait while the Retail_28 enemy is near
-            pOther = EF->Retail_28;
+            // wait while the pPartner enemy is near
+            pOther = EF->pPartner;
             if (pOther && pOther->Routine_0 != 7)
             {
                 dist = SquareRoot0((pEm->Pos_x - pOther->Pos_x) * (pEm->Pos_x - pOther->Pos_x)
@@ -1506,8 +1517,8 @@ static VOID Em25_Mv_wall60(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Mv_wall70(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT type;
-    register SHORT Dir;
+    register SHORT type;    // poison projectile effect id (0x89 when the target is within 3000, else 0x88)
+    register SHORT Dir;     // remaining wall-plane turn toward the target (0 = facing it)
     switch (pEm->Routine_2)
     {
         case 0:
@@ -1552,7 +1563,7 @@ static VOID Em25_Mv_wall70(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static SHORT Get_wallshot(ENEMY_WORK* pEm)
 {
-    register SHORT dir;
+    register SHORT dir;    // wall-facing angle, mirrored for walls with Wall_pos 0
 
     dir = EF->Sc_dir;
     if (!EF->Wall_pos)

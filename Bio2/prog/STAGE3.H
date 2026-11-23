@@ -16,7 +16,11 @@
 
 extern USHORT Bs_size3[14][16];        // 448 bytes, 14 rows x 16 words
 extern UCHAR Bs_check_sum3[14][16];    // 224 bytes, 14 rows x 16 bytes
+#ifdef DISC2
+extern USHORT Xa_sector03[52][3];      // 312 bytes, 52 entries x 3 words
+#else
 extern USHORT Xa_sector03[72][3];      // 432 bytes, 72 entries x 3 words
+#endif
 
 /*
     stage 3 setup: points the BS size, checksum and XA tables at this stage's data, then ends the task

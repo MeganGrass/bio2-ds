@@ -2,27 +2,24 @@
 # Resident Evil 2 (SLUS-00748) decompilation
 # Source: D:\Bio2\prog\VM_NO1.S
 #
-# DS 0x8008310C to 0x800835E7: 311 words, 1244 bytes. The member defines vmNoiseOn and nothing else. It calls
-# SpuSetNoiseClock (LIBSPU S_SNC, DS 0x800835E8, linked directly behind this member) and SpuSetNoiseVoice (LIBSPU
-# S_SNV, DS 0x80081A00).
-# STRICT: all 311 words equal the DS words. The fields the linker fills in (the lui and low-half pairs that address
+# 311 words, 1244 bytes. The member defines vmNoiseOn and nothing else. It calls
+# SpuSetNoiseClock (LIBSPU S_SNC, linked directly behind this member) and SpuSetNoiseVoice (LIBSPU S_SNV).
+# The fields the linker fills in (the lui and low-half pairs that address
 # data, and the j and jal targets) are written with symbols, so they follow the link layout.
-# Checked by linking the member and comparing its 311 words with the DS image word for word, the relocated fields
-# masked: no difference, and the member ends exactly where DS has SpuSetNoiseClock.
 #
 # Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB in place of the PSY-Q 4.0 Ver 2 member of the same
-# name, at the archive position DS has it. The object defines vmNoiseOn only, like the stock member.
+# name, at its archive position. The object defines vmNoiseOn only, like the stock member.
 #
 # Why this member is assembler source: it is a revision of vmNoiseOn that no PSY-Q archive holds. The 4.0 member
 # (1220 bytes) patches the noise clock bits and the noise-on registers itself, with stores through the SPU register
-# pointer _svm_sreg, and never calls the libspu functions. DS calls SpuSetNoiseClock and SpuSetNoiseVoice. Written
-# as C the function compiles to 1240 bytes: DS keeps the byte-masked voice number in the saved register s0 across
+# pointer _svm_sreg, and never calls the libspu functions. This revision calls SpuSetNoiseClock and SpuSetNoiseVoice. Written
+# as C the function compiles to 1240 bytes: this revision keeps the byte-masked voice number in the saved register s0 across
 # the SpuSetNoiseClock call (frame of 0x30 bytes, saved s0 to s3 and ra), while CC1PSX 2.7.2 keeps it in a0 (frame
-# of 0x28 bytes). Assembler source reproduces the DS words exactly.
+# of 0x28 bytes). Assembler source reproduces the required words exactly.
 #
 # Who calls it (all three test _svm_cur.tone_vag_idx == 0xFF, the VAG index that marks a noise tone, instead of
 # starting a sample with _SsVmKeyOnNow):
-#   _SsVmKeyOn  (VM_KEY, DS 0x80082C48)   SsUtKeyOn (UT_KEY, DS 0x80080100)   SsUtKeyOnV (UT_KEYV, DS 0x800805E4)
+#   _SsVmKeyOn (VM_KEY)   SsUtKeyOn (UT_KEY)   SsUtKeyOnV (UT_KEYV)
 #
 # What it does, as C (voice is the voice number, a char; only its low byte is used):
 #
@@ -61,7 +58,7 @@
 # these are the multu / mfhi / subu / srl / addu / srl groups.
 #
 # R3000 pipeline rules the listing follows (the assembler runs with noreorder, so every nop and every delay slot
-# below is written out, as DS has it):
+# below is written out):
 #   - an instruction that reads the result of a load must not directly follow the load (one nop or other work);
 #   - two instructions must separate mfhi/mflo from the next mult/multu, which would overwrite hi/lo.
 #
@@ -83,7 +80,7 @@
 	.set    noreorder
 	.set    macro
 
-# struct struct_svm _svm_cur (DS 0x800DCC30): the state of the voice being started, filled in by the caller.
+# struct struct_svm _svm_cur: the state of the voice being started, filled in by the caller.
 	.equ    SVM_NOTE, 0x02                  # note being played
 	.equ    SVM_PAN, 0x05                   # pan of the key-on: 0 left, 64 centre, 127 right
 	.equ    SVM_MVOL, 0x0a                  # master volume of the program (ProgAtr.mvol)
@@ -98,17 +95,17 @@
 	.equ    SS_VOLL, 0x58                   # left volume, 0 to 127
 	.equ    SS_VOLR, 0x5a                   # right volume, 0 to 127
 
-# struct SpuVoice _svm_voice[24] (DS 0x800CBCD0), 0x36 bytes per voice record.
+# struct SpuVoice _svm_voice[24], 0x36 bytes per voice record.
 	.equ    VOICE_UNK04, 0x04               # _SsVmKeyOnNow stores the pitch here, key off clears it; the noise voice gets 10
 	.equ    VOICE_UNK1B, 0x1d               # voice state: 0 free, 1 allocated, 2 drives the noise generator
 
-# _svm_sreg_buf (DS 0x800DCCB0): shadow of the SPU voice registers, 8 halfwords per voice (16 bytes).
+# _svm_sreg_buf: shadow of the SPU voice registers, 8 halfwords per voice (16 bytes).
 	.equ    SREG_VOLR, 2                    # halfword 1 is the right volume; the left volume, halfword 0, is addressed without an offset
 
 	.text
 	.align  2
 
-# DS 0x8008310C (vmNoiseOn)
+# vmNoiseOn
 # Starts voice (a0) on the SPU noise generator: computes the left and right channel volumes from the score position
 # and the tone, programs the noise clock from the note, stores the volumes in the voice register shadow, flags the
 # voice for key on in okon (cancelling a pending key off), marks it as the noise voice, sets or clears its reverb

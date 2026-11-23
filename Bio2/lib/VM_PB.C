@@ -1,14 +1,12 @@
-/* vm_pb.c - retail LIBSND member VM_PB (3.7/4.0 VM_PB differs only by the voice
+/* vm_pb.c - LIBSND member VM_PB (3.7/4.0 VM_PB differs only by the voice
  * record stride).
- *   _SsVmPBVoice   @0x80083C2C  3.7 VM_PB + 8 diffs (sll stride: 0x36 records)
- *   _SsVmPitchBend @0x80083E2C  EXACT 3.7 VM_PB
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records.
- * Source shape follows the matched sotn vmanager.c SpuVmPBVoice/SpuVmPitchBend. */
+ *   _SsVmPBVoice   like 3.7 VM_PB plus 8 differences (sll stride: 0x36 records)
+ *   _SsVmPitchBend identical to 3.7 VM_PB
+ * Library flags: -O2 -G0 -funsigned-char, no debug records. */
 #include "libsnd_private.h"
 
-extern unsigned short note2pitch2(unsigned short note, unsigned short fine); /* DS 0x80083010, VM_N2P */
+extern unsigned short note2pitch2(unsigned short note, unsigned short fine); /* VM_N2P */
 
-/* @0x80083C2C */
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend)
 {
     short amount;
@@ -50,7 +48,6 @@ short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsig
     return 0;
 }
 
-/* @0x80083E2C */
 int _SsVmPitchBend(short seq_sep_no, short vabId, short prog, short pbend)
 {
     short voice;
@@ -60,6 +57,8 @@ int _SsVmPitchBend(short seq_sep_no, short vabId, short prog, short pbend)
     _svm_cur.seq_sep_no = seq_sep_no;
     count = 0;
     for (voice = 0; voice < _SsVmMaxVoice; voice++)
+    {
         count += _SsVmPBVoice(voice, seq_sep_no, vabId, prog, pbend);
+    }
     return count;
 }

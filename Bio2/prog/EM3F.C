@@ -27,7 +27,7 @@ static CODE_PTR Em3f_routine_0[4] =
     &Em3f_init,         // 0 //
     &Em3f_main,         // 1 //
     &Em3f_wait,         // 2 //
-    &func_801002C8      // 3 //
+    &Em3f_pose_reset      // 3 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -66,7 +66,7 @@ static VOID Em3f_init(ENEMY_WORK* pEm)
 
 static VOID Em3f_main(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // base of the part array being animated by hand
 
     switch (pEm->Routine_1)
     {
@@ -128,9 +128,9 @@ static VOID Em3f_wait(ENEMY_WORK* pEm)
 {
 }
 
-static VOID func_801002C8(ENEMY_WORK* pEm)
+static VOID Em3f_pose_reset(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // base of the part array being reset to the rest pose
 
     switch (pEm->Routine_1)
     {

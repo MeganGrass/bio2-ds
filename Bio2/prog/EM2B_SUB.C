@@ -29,10 +29,10 @@ static PARTS_FLY Parts_fly[15] =
 
 static VOID Em2b_parts_fly_init(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts;
-    register PARTS_FLY* pP_fly;
-    SVECTOR Svec;
-    register ULONG i;
+    register PARTS_W* pParts;       // part being set up for flight
+    register PARTS_FLY* pP_fly;     // flight state of that part
+    SVECTOR Svec;                   // zero rotation offset for Rot_add_matrix
+    register ULONG i;    // loop index
 
     G.Random = 0x2DE4;
 
@@ -60,10 +60,10 @@ static VOID Em2b_parts_fly_init(ENEMY_WORK* pEm)
 
 static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts;
-    register PARTS_FLY* pP_fly;
-    SVECTOR Svec;
-    register ULONG i;
+    register PARTS_W* pParts;       // part being moved
+    register PARTS_FLY* pP_fly;     // flight state of that part
+    SVECTOR Svec;                   // ground-speed vector rotated into world space
+    register ULONG i;    // loop index
     SCHAR Ck;   // current half-plane flag, compared against Cflg
     for (i = 0; i < 15; i++)
     {
@@ -124,11 +124,13 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
 
         if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > 0x400 - 10 && pParts->Cdir_z < 0x400 + 10)
         {
-            pP_fly->Cdirspd = 0; pP_fly->Cdiradd = 0;
+            pP_fly->Cdirspd = 0;
+            pP_fly->Cdiradd = 0;
         }
         if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > 0xC00 - 10 && pParts->Cdir_z < 0xC00 + 10)
         {
-            pP_fly->Cdirspd = 0; pP_fly->Cdiradd = 0;
+            pP_fly->Cdirspd = 0;
+            pP_fly->Cdiradd = 0;
         }
 
         Svec.vx = pP_fly->Spd;
@@ -145,10 +147,10 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
 
 static VOID Em2b_parts_smoke(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts;
-    register PARTS_FLY* pP_fly;
-    SVECTOR Svec;
-    register ULONG i;
+    register PARTS_W* pParts;       // part emitting smoke
+    register PARTS_FLY* pP_fly;     // flight state of that part
+    SVECTOR Svec;                   // zero effect offset from the part
+    register ULONG i;    // loop index
 
     for (i = 0; i < 15; i++)
     {
@@ -165,11 +167,11 @@ static VOID Em2b_parts_smoke(ENEMY_WORK* pEm)
 
 static VOID Em2b_parts_fly_end(ENEMY_WORK* pEm, SHORT x, SHORT z)
 {
-    register PARTS_W* pParts;
-    register PARTS_FLY* pP_fly;
-    SVECTOR Svec;
-    VECTOR Vec;
-    register ULONG i;
+    register PARTS_W* pParts;       // part being re-centred
+    register PARTS_FLY* pP_fly;     // flight state of that part
+    SVECTOR Svec;                   // unused; reserves a stack slot
+    VECTOR Vec;                     // part's world XZ position tested against the collision map
+    register ULONG i;    // loop index
 
     for (i = 0; i < 15; i++)
     {
@@ -193,11 +195,14 @@ static VOID Em2b_parts_fly_end(ENEMY_WORK* pEm, SHORT x, SHORT z)
 
 static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis, ULONG At_w)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG Dis;
-    register LONG Dir0, Dir1, Dir2;
-    register SHORT Old_x, Old_z;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
+    register ULONG Dis;     // reach of the swing: average of current and previous part distance plus margin
+    register LONG Dir0;     // start of the swept arc, then reused as the arc start relative to the player
+    register LONG Dir1;     // far edge of the swept arc, then its width
+    register LONG Dir2;     // swap scratch, then the player's bearing relative to the arc start
+    register SHORT Old_x;   // part's previous X position
+    register SHORT Old_z;   // part's previous Z position
+    SVECTOR Svec;           // hit effect position (player X/Z at the part's height)
 
     Old_x = EF(pEm)->Pold_x;
     Old_z = EF(pEm)->Pold_z;
@@ -210,7 +215,8 @@ static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT 
 
     Dis = SquareRoot0((pEm->Pos_x - pParts[Parts_no].Workm.t[0]) * (pEm->Pos_x - pParts[Parts_no].Workm.t[0]) + (pEm->Pos_z - pParts[Parts_no].Workm.t[2]) * (pEm->Pos_z - pParts[Parts_no].Workm.t[2]));
     Dis += SquareRoot0((pEm->Pos_x - Old_x) * (pEm->Pos_x - Old_x) + (pEm->Pos_z - Old_z) * (pEm->Pos_z - Old_z));
-    Dis += 500 + At_w; Dis /= 2;
+    Dis += 500 + At_w;
+    Dis /= 2;
 
     if (!pEm->Timer0 && pEm->L_pl < Dis)
     {
@@ -252,7 +258,7 @@ static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT 
 
 static LONG Get_dir_pl(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
+    register SHORT Dir;     // bearing to the player relative to the enemy's facing, sign-extended to 16 bits
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
     Dir = (Dir - pEm->Cdir_y) & 0xFFF;
@@ -268,11 +274,12 @@ static VOID Set_tri(SVECTOR* pP1, SVECTOR* pP2, SVECTOR* pP3)
 {
     static POLY_F3 Tri[2] =
     {
-        { 0, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0 },
-        { 0, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0 }
+        { 0, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0 }, // 0 //
+        { 0, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0 }  // 1 //
     };
-    register POLY_F3* pTri;
-    LONG p, flg;
+    register POLY_F3* pTri;     // triangle primitive for the current draw buffer
+    LONG p;                     // average depth returned by RotAverage3 (unused)
+    LONG flg;                   // GTE flag word returned by RotAverage3 (unused)
 
     pTri = &Tri[G.Cbuf_id];
     SetPolyF3(pTri);
@@ -368,8 +375,8 @@ static DM_ESP Flame_tbl[14] =
 
 static VOID Foot_set(ENEMY_WORK* pEm, ULONG Foot_no)
 {
-    register PARTS_W* pP_ptr;
-    MATRIX M;
+    register PARTS_W* pP_ptr;   // walks from the root part down the chosen leg's chain
+    MATRIX M;                   // accumulated root-to-foot transform
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -400,8 +407,8 @@ static ULONG Em2b_add_dm(ULONG Att)
 
 static VOID Breast_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr + 5;
-    static ULONG Time;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr + 5;     // breast part whose animation is driven
+    static ULONG Time;      // frame counter of the current expand/contract phase
 
     switch (*(SCHAR*)&EF(pEm)->Breast_Rno)
     {
@@ -454,7 +461,7 @@ static VOID Breast_move(ENEMY_WORK* pEm)
 
 static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 {
-    register LONG Ck;
+    register LONG Ck;   // copy of the bit mask, tested for its sign (top bit) before it is shifted
 
     if (*pBuf > 32 || !--*pBuf)
     {
@@ -468,8 +475,8 @@ static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 
 static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
+    SVECTOR Svec;           // effect position: part-local offset transformed into world space
 
     ApplyMatrixSV(&pParts[Parts_no].Workm, pSvec, &Svec);
     Svec.vx += pParts[Parts_no].Workm.t[0];
@@ -480,16 +487,19 @@ static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG C
 
 static VOID Set_esp_s(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
 
     Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &pParts[Parts_no].Workm, pSvec);
 }
 
 static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, ULONG Atr)
 {
-    register DM_ESP* pEsp;
-    register ULONG Ofs, Mask, i;
-    Ofs = 0; Mask = 36;
+    register DM_ESP* pEsp;      // blood table row chosen for this splash
+    register ULONG Ofs;         // first table row of the selected group
+    register ULONG Mask;        // number of rows to pick from (the Rnd modulus)
+    register ULONG i;           // chosen row index
+    Ofs = 0;
+    Mask = 36;
 
     if (Atr & 2)
     {
@@ -524,7 +534,8 @@ static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG 
 
 static VOID Dm_eff_0f(ENEMY_WORK* pEm)
 {
-    static INT Damage_no, Damage_old;
+    static INT Damage_no;   // damage id captured when the effect starts
+    static INT Damage_old;  // real Damage_no, held while the captured one is substituted
 
     switch (EF(pEm)->Dm_eff_rtn)
     {
@@ -563,7 +574,7 @@ static VOID Pl_dm_set(ENEMY_WORK* pEm)
 
 static LONG Pl_dm_set_push(ENEMY_WORK* pEm, SHORT Old_x, SHORT Old_z, ULONG Parts_no)
 {
-    register ENEMY_WORK* pPl;
+    register ENEMY_WORK* pPl;   // local alias for G.Player, cast to ENEMY_WORK for the shared helpers
 
     pPl = (ENEMY_WORK*)&G.Player;
 
@@ -586,9 +597,9 @@ static LONG Pl_dm_set_push(ENEMY_WORK* pEm, SHORT Old_x, SHORT Old_z, ULONG Part
 
 static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register MATRIX* pMat;
-    static DM_ESP2* pEsp2;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
+    register MATRIX* pMat;      // world matrix of the part the spark attaches to
+    static DM_ESP2* pEsp2;      // current spark table entry, persists across frames
     register ULONG Next;    // whether the chain continues to another spark entry
 
     if (!EF(pEm)->Dm_eff_rtn)
@@ -627,9 +638,9 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 
 static VOID Set_flame(ENEMY_WORK* pEm)
 {
-    register ULONG i;
-    register DM_ESP* pEsp;
-    register PARTS_W* pParts;
+    register ULONG i;    // loop index
+    register DM_ESP* pEsp;      // flame table row being spawned
+    register PARTS_W* pParts;   // base of this enemy's parts array
     pParts = pEm->pSin_parts_ptr;
 
     for (i = 0; i < 14; i++)
@@ -641,7 +652,7 @@ static VOID Set_flame(ENEMY_WORK* pEm)
 
 static VOID Em_explosion_set(ENEMY_WORK* pEm, ULONG Parts_no)
 {
-    register PARTS_W* pP_ptr = &pEm->pSin_parts_ptr[Parts_no];
+    register PARTS_W* pP_ptr = &pEm->pSin_parts_ptr[Parts_no];  // part that becomes the explosion
 
     pP_ptr->Be_flg |= 0x4A;
     pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
@@ -655,7 +666,7 @@ static VOID Em_explosion_set(ENEMY_WORK* pEm, ULONG Parts_no)
 
 static VOID Bomb_tbl_set(VOID)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     for (i = 0; i < 30; i++)
     {
@@ -665,7 +676,7 @@ static VOID Bomb_tbl_set(VOID)
 
 static VOID Bomb_tbl_reset(VOID)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     for (i = 0; i < 30; i++)
     {
@@ -675,14 +686,14 @@ static VOID Bomb_tbl_reset(VOID)
 
 static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
 
     pParts[Num].Poly_rgb = (pParts[Num].Poly_rgb & 0xFF000000) | (b << 16 | g << 8 | r);
 }
 
 static VOID Pl_launcher_set(ENEMY_WORK* pEm, ULONG Dis)
 {
-    SVECTOR Svec;
+    SVECTOR Svec;   // launch offset: Dis ahead of the enemy, rotated by its facing
 
     Svec.vx = Dis;
     Svec.vy = 0;
@@ -698,8 +709,8 @@ static VOID Pl_launcher_set(ENEMY_WORK* pEm, ULONG Dis)
 
 static VOID Add_spdXZ(ENEMY_WORK* pEm, LONG Dir)
 {
-    SVECTOR Sv;
-    MATRIX M;
+    SVECTOR Sv;     // Y rotation for the matrix, then the rotated speed vector
+    MATRIX M;       // rotation matrix built from Dir
 
     Sv.vx = 0;
     Sv.vy = Dir;

@@ -1,6 +1,6 @@
-/* vm_init.c - retail LIBSND member VM_INIT (_SsVmInit).  The PsyQ 4.0 member is
- * 784 bytes and never calls a voice-attribute setter; the retail revision
- * (800 bytes, DS 0x8008239C) is the older one: for every voice it resets the
+/* vm_init.c - LIBSND member VM_INIT (_SsVmInit).  The PsyQ 4.0 member is
+ * 784 bytes and never calls a voice-attribute setter; this revision
+ * (800 bytes) is the older one: for every voice it resets the
  * 0x36-byte voice record (see struct SpuVoice in libsnd_private.h), loads a
  * SpuVoiceAttr that silences the voice, hands it to the SPU voice-attribute
  * setter (sub_8007F478, UT_AKO) and calls _SsVmKeyOffNow.  Built like the
@@ -28,9 +28,9 @@ extern unsigned char _svm_auto_kof_mode;
 extern struct SpuRevAttr _svm_rattr;
 extern short kMaxPrograms;
 
+/* 272 bytes; the member hands SpuInitMalloc the table at +8 (the stock member's reference is .bss+8, so the first 8 bytes are never touched) */
 static char _ss_spu_vm_rec[272];
 
-/* DS 0x8008239C */
 void _SsVmInit(voiceCount)
 unsigned char voiceCount;
 {
@@ -39,25 +39,34 @@ unsigned char voiceCount;
 
     _spu_setInTransfer(0);
     _svm_damper = 0;
-    SpuInitMalloc(32, _ss_spu_vm_rec);
+    SpuInitMalloc(32, _ss_spu_vm_rec + 8);
     for (i = 0; i < NUM_VOICES * 8; i++)
+    {
         _svm_sreg_buf[i] = 0;
+    }
     for (i = 0; i < NUM_VOICES; i++)
+    {
         _svm_sreg_dirty[i] = 0;
+    }
     _svm_vab_count = 0;
     for (i = 0; i < 16; i++)
+    {
         _svm_vab_used[i] = 0;
-    /* CODEGEN: retail keeps voiceCount in s1, masks (s1 & 0xFF) into a0 and stores
-     * a0 (the masked temp) in the < branch (andi a0,s1,0xFF; sltiu a0,0x18; sb a0).
-     * Our PSY-Q 4.0 cc1 proves the mask redundant before the truncating sb and stores
-     * the raw param reg instead, picking $2 for the compare -- 3 register-number diffs at
-     * 0x8008245A/5E/7E. Stored byte is identical; only the reg allocation differs.
-     * Both `< NUM_VOICES` and `(voiceCount & 0xFF) < NUM_VOICES` forms were tried and
-     * regressed (6 diffs). The `>` form below is the closest (4 whole-image diffs). */
-    if (voiceCount > NUM_VOICES - 1)
-        _SsVmMaxVoice = NUM_VOICES;
-    else
-        _SsVmMaxVoice = voiceCount;
+    }
+    /* The clamped count is built from one zero-extended copy of the parameter: the masked temp is both compared and
+     * stored (andi a0,s1,0xFF; sltiu v0,a0,0x18; sb a0). */
+    {
+        unsigned long count = voiceCount & 0xFF;
+
+        if (count > NUM_VOICES - 1)
+        {
+            _SsVmMaxVoice = NUM_VOICES;
+        }
+        else
+        {
+            _SsVmMaxVoice = count;
+        }
+    }
     attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA
         | SPU_VOICE_ADSR_ADSR1 | SPU_VOICE_ADSR_ADSR2;
     attr.pitch = 0x1000;

@@ -451,7 +451,7 @@ struct tagPDEMO
     UCHAR Equip_no;         // equipped weapon slot
     UCHAR Key_idx;          // key-config index
     UCHAR Player_id;        // player character id
-    UCHAR UNKNOWN;          // unused
+    UCHAR Dummy;            // unused
     ITEM_WORK Item_wk[11];  // player demo inventory snapshot
     USHORT Pdemo_cnt;       // demo-playback frame counter
     SHORT Pos_x;            // player position x

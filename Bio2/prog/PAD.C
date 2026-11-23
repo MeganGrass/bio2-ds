@@ -38,7 +38,7 @@ static VIB_REQ* Vib_cur1 = Vib_stack1;   // last request slot handed out, large 
 
 // pad speed scale, indexed by Ana_mode; read by the PLAYER.C walk, run,
 // back-walk and turn routines
-UCHAR s__800a2694[12] =
+UCHAR Pad_speed_scale_tbl[12] =
 {
     0x00, // 0 //
     0x10, // 1 //
@@ -363,7 +363,7 @@ VOID Pad_rep_set(ULONG Mask, USHORT Data)
 
 VOID Pad_vib_set0(LONG Time, LONG Attr)
 {
-    VIB_REQ* pReq = Vib_stack0;
+    VIB_REQ* pReq = Vib_stack0;    // local alias for the small-motor request queue
 
     if (((UINT)Pad_vib_count(pReq) < 32) && (Time != 0))
     {
@@ -380,7 +380,7 @@ VOID Pad_vib_set0(LONG Time, LONG Attr)
 
 VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr)
 {
-    VIB_REQ* pReq;
+    VIB_REQ* pReq;    // local alias for the large-motor request queue
 
     pReq = Vib_stack1;
     if (Pad_vib_count(pReq) < 32 && Time)
@@ -396,8 +396,8 @@ VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr)
 
 VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr)
 {
-    VIB_REQ* pReq = Vib_stack1;
-    SHORT Step;
+    VIB_REQ* pReq = Vib_stack1;    // local alias for the large-motor request queue
+    SHORT Step;                    // power change per frame in 1/128 units, (Pow_ed - Pow_st) * 128 / Time
 
     if (((UINT)Pad_vib_count(pReq) < 32) && (Time != 0))
     {
@@ -413,7 +413,7 @@ VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr)
 
 VOID Pad_vib_init(VOID)
 {
-    UINT i;
+    UINT i;    // Vib_stack slot index
 
     for (i = 0; i < 33; i++)
     {
@@ -428,10 +428,10 @@ VOID Pad_vib_init(VOID)
 
 UCHAR SetPadActData(VIB_REQ* pReq)
 {
-    UINT i;
-    USHORT Sum;
-    UCHAR Max;
-    SHORT Step;
+    UINT i;    // vibration request index
+    USHORT Sum;     // fade power after this frame's step, 7 fractional bits
+    UCHAR Max;      // strongest power among the active requests, the motor output
+    SHORT Step;     // per-frame fade step of the request (zero for a constant power)
 
     Max = 0;
     for (i = 0; i < 32; i++, pReq++)
@@ -465,7 +465,7 @@ UCHAR SetPadActData(VIB_REQ* pReq)
 
 VIB_REQ* Pad_vib_get_free(VIB_REQ* pReq)
 {
-    ULONG i;
+    ULONG i;    // vibration request index
 
     for (i = 0; i < 32; i++, pReq++)
     {
@@ -479,8 +479,8 @@ VIB_REQ* Pad_vib_get_free(VIB_REQ* pReq)
 
 ULONG Pad_vib_count(VIB_REQ* pReq)
 {
-    ULONG i;
-    INT Cnt = 0;
+    ULONG i;    // vibration request index
+    INT Cnt = 0;    // number of requests in use
 
     for (i = 0; i < 32; i++, pReq++)
     {

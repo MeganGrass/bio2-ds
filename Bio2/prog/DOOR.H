@@ -154,7 +154,7 @@ struct tagDOOR_WORK
     USHORT Free2;         // current brightness (0..0x100)
 };
 
-// tagDOOR_WORK.Attribute2 bits -- every bit mapped against current Bio2\prog usage (2026-11-13)
+// tagDOOR_WORK.Attribute2 bits
 // bits 0-4 (0x1-0x10): unused -- no reference found in Bio2\prog
 #define DOOR_ATTR2_SUBDIV_ACTIVE   0x0020  // enables vertex subdivision (DivideGT3) for this door's polygons
 // bits 6-7 (0x40/0x80) form a 2-bit OT-layer select, not independent flags: 0x40 = far layer (G.pOt2);
@@ -372,7 +372,7 @@ VOID Bgm_unlock_ck(VOID);
 
 u_long* DivideGT3(SVECTOR* v0, SVECTOR* v1, SVECTOR* v2, u_long* uv0, u_long* uv1, u_long* uv2, CVECTOR* rgb0, CVECTOR* rgb1, CVECTOR* rgb2, POLY_GT3* s, u_long* ot, DIVPOLYGON3* divp); // libgte function, not declared in LIBGTE.H
 
-// Extreme Battle door sequence (DOOR_EX.C; its own object in DS, between MOVIE and OBA)
+// Extreme Battle door sequence (DOOR_EX.C)
 
 /*
     Extreme Battle door sequence driver: walks pDoor_proc_tbl_ex until a

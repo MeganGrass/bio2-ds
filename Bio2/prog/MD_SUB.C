@@ -33,14 +33,68 @@
 SHORT Bomb_tbl[2][30] =
 {
     {
-        0x001E, 0x003B, 0x0057, 0x0072, 0x008C, 0x00A5, 0x00BD, 0x00D4, 0x00EA, 0x00FF,
-        0x0113, 0x0126, 0x0138, 0x0149, 0x0159, 0x0168, 0x0176, 0x0183, 0x018F, 0x019A,
-        0x01A4, 0x01AD, 0x01B5, 0x01BC, 0x01C2, 0x01C7, 0x01CB, 0x01CE, 0x01D0, 0x01D1,
+        0x001E,   // 0 //
+        0x003B,   // 1 //
+        0x0057,   // 2 //
+        0x0072,   // 3 //
+        0x008C,   // 4 //
+        0x00A5,   // 5 //
+        0x00BD,   // 6 //
+        0x00D4,   // 7 //
+        0x00EA,   // 8 //
+        0x00FF,   // 9 //
+        0x0113,   // 10 //
+        0x0126,   // 11 //
+        0x0138,   // 12 //
+        0x0149,   // 13 //
+        0x0159,   // 14 //
+        0x0168,   // 15 //
+        0x0176,   // 16 //
+        0x0183,   // 17 //
+        0x018F,   // 18 //
+        0x019A,   // 19 //
+        0x01A4,   // 20 //
+        0x01AD,   // 21 //
+        0x01B5,   // 22 //
+        0x01BC,   // 23 //
+        0x01C2,   // 24 //
+        0x01C7,   // 25 //
+        0x01CB,   // 26 //
+        0x01CE,   // 27 //
+        0x01D0,   // 28 //
+        0x01D1    // 29 //
     },
     {
-        0x00B4, 0x0162, 0x020A, 0x02AC, 0x0348, 0x03DE, 0x046E, 0x04F8, 0x057C, 0x05FA,
-        0x0672, 0x06E4, 0x0750, 0x07B6, 0x0816, 0x0870, 0x08C4, 0x0912, 0x095A, 0x099C,
-        0x09D8, 0x0A0E, 0x0A3E, 0x0A68, 0x0A8C, 0x0AAA, 0x0AC2, 0x0AD4, 0x0AE0, 0x0AE6,
+        0x00B4,   // 0 //
+        0x0162,   // 1 //
+        0x020A,   // 2 //
+        0x02AC,   // 3 //
+        0x0348,   // 4 //
+        0x03DE,   // 5 //
+        0x046E,   // 6 //
+        0x04F8,   // 7 //
+        0x057C,   // 8 //
+        0x05FA,   // 9 //
+        0x0672,   // 10 //
+        0x06E4,   // 11 //
+        0x0750,   // 12 //
+        0x07B6,   // 13 //
+        0x0816,   // 14 //
+        0x0870,   // 15 //
+        0x08C4,   // 16 //
+        0x0912,   // 17 //
+        0x095A,   // 18 //
+        0x099C,   // 19 //
+        0x09D8,   // 20 //
+        0x0A0E,   // 21 //
+        0x0A3E,   // 22 //
+        0x0A68,   // 23 //
+        0x0A8C,   // 24 //
+        0x0AAA,   // 25 //
+        0x0AC2,   // 26 //
+        0x0AD4,   // 27 //
+        0x0AE0,   // 28 //
+        0x0AE6    // 29 //
     },
 };
 
@@ -58,11 +112,11 @@ MATRIX GsMWSMATRIX; // mirrored world/screen matrix, built by Mirror_matrix_set
 
 ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, register ULONG Flg)
 {
-    register ULONG* p;
-    register ULONG Poly_num;
-    register ULONG* pPrim_ptr;
-    register ULONG Late;
-    POLY_GT3* gt3;
+    register ULONG* p;            // TMD header from pMw->pTmd
+    register ULONG Poly_num;      // polygon count, counted down while building
+    register ULONG* pPrim_ptr;    // cursor into the TMD primitive data
+    register ULONG Late;          // Attribute bits 2-3 (transparency mode) shifted into the u1 tpage field
+    POLY_GT3* gt3;                // write cursor into the packet buffer (two packets per polygon)
 
     p = pMw->pTmd;
     pMw->pPacket = G_packet;
@@ -101,11 +155,11 @@ ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
 
 ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, register ULONG Flg)
 {
-    register ULONG* p;
-    register ULONG Poly_num;
-    register ULONG* pPrim_ptr;
-    register ULONG Late;
-    POLY_GT4* gt4;
+    register ULONG* p;            // TMD header from pMw->pTmd2
+    register ULONG Poly_num;      // polygon count, counted down while building
+    register ULONG* pPrim_ptr;    // cursor into the TMD primitive data
+    register ULONG Late;          // Attribute bits 2-3 (transparency mode) shifted into the u1 tpage field
+    POLY_GT4* gt4;                // write cursor into the packet buffer (two packets per polygon)
 
     p = pMw->pTmd2;
     pMw->pPacket2 = G_packet;
@@ -149,10 +203,10 @@ VOID CompM(MATRIX* m0, MATRIX* m1, MATRIX* m2)
 {
     // load m0 as the GTE rotation and translation, then rotate each column of m1 (ldclmv + rtir)
     // and store it into m2; the last column is the translation (ldlv0 + rt + stlvnl)
-    SHORT* src;
-    SHORT* dst1;
-    SHORT* dst2;
-    LONG* v;
+    SHORT* src;     // column of m1 loaded next
+    SHORT* dst1;    // column 1 of m2, stored after the next rotation
+    SHORT* dst2;    // column 2 of m2, stored after the next rotation
+    LONG* v;        // translation vector: m1->t as input, then m2->t as output
 
     gte_SetRotMatrix(m0);
     gte_SetTransMatrix(m0);
@@ -189,9 +243,9 @@ VOID CompM(MATRIX* m0, MATRIX* m1, MATRIX* m2)
 
 VOID mapModelingData(ULONG* pHead)
 {
-    ULONG nPoly;
-    ULONG* pT_head;
-    ULONG ad_head;
+    ULONG nPoly;       // object count in the model data
+    ULONG* pT_head;    // cursor over the 7-word object headers
+    ULONG ad_head;     // address of the first header, added to rebase each pointer
 
     nPoly = pHead[1];
     pT_head = pHead + 2;
@@ -209,8 +263,8 @@ VOID mapModelingData(ULONG* pHead)
 
 VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm)
 {
-    MATRIX tmp;
-    VECTOR vec;
+    MATRIX tmp;    // transpose of lwm
+    VECTOR vec;    // translation difference klwm - lwm, then rotated into lwm space
 
     TransposeMatrix(lwm, &tmp);
     MulMatrix0(&tmp, klwm, nlm);
@@ -225,14 +279,14 @@ VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm)
 
 VOID SortGT3_lno(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0)
 {
-    SVECTOR* sp;
-    SHORT* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
-    LONG D2;
+    SVECTOR* sp;      // vertex array
+    SHORT* p_prim;    // primitive cursor (vertex indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    SVECTOR* s1;      // second vertex of the next triangle
+    SVECTOR* s2;      // third vertex of the next triangle
+    SVECTOR* s3;      // first vertex of the next triangle
+    LONG D2;          // NCLIP result, then the average Z
 
     sp = (SVECTOR*)pT_head->ver_top;
     p_prim = (SHORT*)pT_head->prim_top;
@@ -300,15 +354,15 @@ Loop1:
 
 VOID SortGT4_lno(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0)
 {
-    SVECTOR* sp;
-    SHORT* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    LONG D2;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
+    SVECTOR* sp;      // vertex array
+    SHORT* p_prim;    // primitive cursor (vertex indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    LONG D2;          // NCLIP result, then the average Z
+    SVECTOR* s0;      // fourth vertex of the next quad
+    SVECTOR* s1;      // second vertex of the next quad
+    SVECTOR* s2;      // third vertex of the next quad
+    SVECTOR* s3;      // first vertex of the next quad
 
     sp = (SVECTOR*)pT_head->ver_top;
     p_prim = (SHORT*)pT_head->prim_top;
@@ -382,25 +436,25 @@ Loop1:
 
 VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
 {
-    POLY_GT3* bp;
-    SVECTOR* sp;
-    SVECTOR* np;
-    ULONG* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
-    VECTOR* v;
-    ULONG cnt0;
-    LONG D2;
-    LONG bomb;
-    MATRIX bbm1;
-    MATRIX bbm0;
-    ULONG Tb_cnt;
-    ULONG rgb;
-    ULONG Tb_no;
+    POLY_GT3* bp;     // packet write cursor
+    SVECTOR* sp;      // vertex array
+    SVECTOR* np;      // normal array
+    ULONG* p_prim;    // primitive cursor (packed vertex and normal indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    SVECTOR* s0;      // normal of the next polygon, which gives its blast direction
+    SVECTOR* s1;      // second vertex of the next triangle
+    SVECTOR* s2;      // third vertex of the next triangle
+    SVECTOR* s3;      // first vertex of the next triangle
+    VECTOR* v;        // blast offset, aliases bbm1.t
+    ULONG cnt0;       // polygons remaining
+    LONG D2;          // blast distance, then the average Z
+    LONG bomb;        // blast distance for the current frame (Bomb_tbl entry)
+    MATRIX bbm1;      // translation holds the blast offset
+    MATRIX bbm0;      // copy of the current GTE rotation and translation
+    ULONG Tb_cnt;     // blast frame counter (low 15 bits of Cnt0)
+    ULONG rgb;        // packet colour word with the GT3 command byte
+    ULONG Tb_no;      // Bomb_tbl row selector (top bit of Cnt0)
 
     bp = pPacket;
     sp = (SVECTOR*)pT_head->ver_top;
@@ -488,25 +542,25 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
 
 VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
 {
-    POLY_GT4* bp;
-    SVECTOR* sp;
-    SVECTOR* np;
-    ULONG* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    ULONG cnt0;
-    LONG D2;
-    LONG bomb;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
-    VECTOR* v;
-    MATRIX bbm0;
-    MATRIX bbm1;
-    LONG Tb_cnt;
-    ULONG rgb;
-    ULONG Tb_no;
+    POLY_GT4* bp;     // packet write cursor
+    SVECTOR* sp;      // vertex array
+    SVECTOR* np;      // normal array
+    ULONG* p_prim;    // primitive cursor (packed vertex and normal indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    ULONG cnt0;       // polygons remaining
+    LONG D2;          // average Z
+    LONG bomb;        // blast distance for the current frame (Bomb_tbl entry)
+    SVECTOR* s0;      // normal of the next polygon, then the fourth vertex of the quad
+    SVECTOR* s1;      // second vertex of the next quad
+    SVECTOR* s2;      // third vertex of the next quad
+    SVECTOR* s3;      // first vertex of the next quad
+    VECTOR* v;        // blast offset, aliases bbm1.t
+    MATRIX bbm0;      // copy of the current GTE rotation and translation
+    MATRIX bbm1;      // translation holds the blast offset
+    LONG Tb_cnt;      // blast frame counter (low 15 bits of Cnt0)
+    ULONG rgb;        // packet colour word with the GT4 command byte
+    ULONG Tb_no;      // Bomb_tbl row selector (top bit of Cnt0)
 
     bp = pPacket;
     sp = (SVECTOR*)pT_head->ver_top;
@@ -583,20 +637,24 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
 
 VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0)
 {
-    SVECTOR* sp;
-    SHORT* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
-    LONG D2, D3;
-    ULONG rgb;
-    VECTOR vv;
-    VECTOR* v;
-    MATRIX bbm0, bbm1;
-    LONG Y, T, g;
+    SVECTOR* sp;      // vertex array
+    SHORT* p_prim;    // primitive cursor (vertex and normal indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    SVECTOR* s0;      // first normal, then first vertex of the next triangle
+    SVECTOR* s1;      // second normal, then second vertex
+    SVECTOR* s2;      // third normal, then third vertex
+    SVECTOR* s3;      // first vertex of the triangle being drawn
+    LONG D2;          // average Z
+    LONG D3;          // NCLIP result (negative = back-facing)
+    ULONG rgb;        // light colour word with the GT3 command byte
+    VECTOR vv;        // vertical offset applied to the first vertex
+    VECTOR* v;        // aliases bbm1.t
+    MATRIX bbm0;      // copy of the current GTE rotation and translation
+    MATRIX bbm1;      // translation receives the transformed vv
+    LONG Y;           // part world Y
+    LONG T;           // vertical offset from the part free work
+    LONG g;           // ground height of the current enemy
 
     g = G.pEm->Ground;
 
@@ -703,20 +761,24 @@ Loop1:
 
 VOID Ryu_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* bp, PARTS_W* pP_ptr, ULONG D0)
 {
-    SVECTOR* sp;
-    SHORT* p_prim;
-    ULONG* ot;
-    ULONG* tmp;
-    LONG D2, D3;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
-    ULONG rgb;
-    VECTOR vv;
-    VECTOR* v;
-    MATRIX bbm0, bbm1;
-    LONG Y, T, g;
+    SVECTOR* sp;      // vertex array
+    SHORT* p_prim;    // primitive cursor (vertex and normal indices)
+    ULONG* ot;        // ordering table of the active buffer
+    ULONG* tmp;       // ordering table slot receiving the packet
+    LONG D2;          // average Z
+    LONG D3;          // NCLIP result (negative = back-facing)
+    SVECTOR* s0;      // normals, then the fourth vertex of the quad
+    SVECTOR* s1;      // second normal, then second vertex
+    SVECTOR* s2;      // third normal, then third vertex
+    SVECTOR* s3;      // first vertex of the quad being drawn
+    ULONG rgb;        // light colour word with the GT4 command byte
+    VECTOR vv;        // vertical offset applied to the first vertex
+    VECTOR* v;        // aliases bbm1.t
+    MATRIX bbm0;      // copy of the current GTE rotation and translation
+    MATRIX bbm1;      // translation receives the transformed vv
+    LONG Y;           // part world Y
+    LONG T;           // vertical offset from the part free work
+    LONG g;           // ground height of the current enemy
 
     g = G.pEm->Ground;
 
@@ -835,9 +897,9 @@ Loop1:
 
 VOID mirror_TMD_GT3(ULONG* tmd_top)
 {
-    ULONG n;
-    ULONG tmp;
-    ULONG* p_v;
+    ULONG n;       // polygons remaining
+    ULONG tmp;     // swap temporary
+    ULONG* p_v;    // cursor at the first swapped word of each primitive
 
     p_v = ((TMD_MEM*)tmd_top)->prim_top;
     p_v += 1;
@@ -853,9 +915,9 @@ VOID mirror_TMD_GT3(ULONG* tmd_top)
 
 VOID mirror_PACKET_GT3(ULONG* tmd_top, POLY_GT3* p_top)
 {
-    ULONG n;
-    ULONG tmp;
-    POLY_GT3* gt3;
+    ULONG n;          // packets remaining (two per polygon)
+    ULONG tmp;        // swap temporary
+    POLY_GT3* gt3;    // packet cursor
 
     n = ((TMD_MEM*)tmd_top)->n_poly * 2;
     gt3 = p_top;
@@ -870,9 +932,9 @@ VOID mirror_PACKET_GT3(ULONG* tmd_top, POLY_GT3* p_top)
 
 VOID mirror_TMD_GT4(ULONG* tmd_top)
 {
-    ULONG n;
-    ULONG tmp;
-    ULONG* p_v;
+    ULONG n;       // polygons remaining
+    ULONG tmp;     // swap temporary
+    ULONG* p_v;    // cursor at the first swapped word of each primitive
 
     p_v = ((TMD_MEM*)tmd_top)->prim_top;
     p_v += 1;
@@ -888,11 +950,11 @@ VOID mirror_TMD_GT4(ULONG* tmd_top)
 
 VOID mirror_PACKET_GT4(ULONG* tmd_top, POLY_GT4* p_top)
 {
-    ULONG n;
-    ULONG cnt;
-    ULONG old;
-    USHORT tmp;
-    POLY_GT4* gt4;
+    ULONG n;          // packet count (two per polygon)
+    ULONG cnt;        // 16-bit down-counter, one behind n
+    ULONG old;        // counter value before the decrement
+    USHORT tmp;       // swap temporary
+    POLY_GT4* gt4;    // packet cursor
 
     n = ((TMD_MEM*)tmd_top)->n_poly * 2;
     cnt = n - 1;
@@ -914,11 +976,14 @@ VOID mirror_PACKET_GT4(ULONG* tmd_top, POLY_GT4* p_top)
 
 ULONG Mirror_model_cp(ENEMY_WORK* pEm, ULONG Mem)
 {
-    PARTS_W* pP_ptr;
-    PARTS_W* pM_ptr;
-    PARTS_W* pTmp;
-    LONG parts_num, i, byte, off0;
-    ULONG prim_end;
+    PARTS_W* pP_ptr;    // original part array
+    PARTS_W* pM_ptr;    // mirrored copy of the part array
+    PARTS_W* pTmp;      // saved original part array pointer
+    LONG parts_num;     // part countdown for the relocation pass
+    LONG i;             // part countdown for the packet pass
+    LONG byte;          // byte count copied, then the pointer shift from original to copy
+    LONG off0;          // shift applied to the copy prim_top pointers
+    ULONG prim_end;     // end of the original TMD header block
 
     pEm->pM_char_ptr = (ULONG*)Mem;
     pM_ptr = (PARTS_W*)Mem;
@@ -998,7 +1063,7 @@ ULONG Mirror_model_cp(ENEMY_WORK* pEm, ULONG Mem)
 
 ULONG Init_mirror_weapon(ENEMY_WORK* pEm, ULONG Mem)
 {
-    PARTS_W* pM_ptr;
+    PARTS_W* pM_ptr;    // mirrored part array
 
     pM_ptr = (PARTS_W*)pEm->pM_char_ptr;
     m_pl_weapon_tmd = (ULONG*)Mem;
@@ -1013,10 +1078,14 @@ ULONG Init_mirror_weapon(ENEMY_WORK* pEm, ULONG Mem)
 
 VOID Mirror_weapon_cp(ENEMY_WORK* pEm)
 {
-    LONG parts_num, i, Weapon_num;
-    ULONG byte, off0, Mem;
-    PARTS_W* pP_ptr;
-    PARTS_W* pM_ptr;
+    LONG parts_num;     // weapon part countdown for the relocation pass
+    LONG i;             // weapon part countdown for the packet pass
+    LONG Weapon_num;    // index of the first weapon part
+    ULONG byte;         // byte count copied, then the pointer shift from original to copy
+    ULONG off0;         // shift applied to the copy prim_top pointers
+    ULONG Mem;          // allocation cursor into the mirrored weapon buffers
+    PARTS_W* pP_ptr;    // original weapon part
+    PARTS_W* pM_ptr;    // mirrored weapon part
 
     pM_ptr = (PARTS_W*)m_pl_weapon_parts;
     pP_ptr = pEm->pSin_parts_ptr + 11;
@@ -1089,9 +1158,9 @@ VOID Mirror_weapon_cp(ENEMY_WORK* pEm)
 
 VOID Parts_work_cp(ENEMY_WORK* pEm)
 {
-    ULONG p_num;
-    PARTS_W* pP_ptr;
-    PARTS_W* pM_ptr;
+    ULONG p_num;        // parts remaining
+    PARTS_W* pP_ptr;    // original part
+    PARTS_W* pM_ptr;    // mirrored part
 
     pP_ptr = pEm->pSin_parts_ptr;
     pM_ptr = (PARTS_W*)pEm->pM_char_ptr;
@@ -1144,11 +1213,11 @@ VOID Mirror_view(RCUT* pV0, RCUT* pV1, UCHAR flg, SHORT mxz)
 
 ULONG Mirror_in_view(RCUT* pV0, UCHAR flg, VECTOR* pos)
 {
-    ULONG ck;
-    ULONG ret;
-    LONG D5;
-    LONG Dp;
-    LONG Dv;
+    ULONG ck;     // byte offset of the mirrored axis (flg * 8)
+    ULONG ret;    // 1 if the point is visible in the mirror
+    LONG D5;      // point projected onto the mirror plane
+    LONG Dp;      // signed distance of the point from the mirror
+    LONG Dv;      // signed distance of the camera from the mirror
 
     ck = (flg << 3) & 0x3F8;
     Dp = *(LONG*)((UCHAR*)pos - ck + 8) - G.Mirror_pos;
@@ -1170,12 +1239,12 @@ ULONG Mirror_in_view(RCUT* pV0, UCHAR flg, VECTOR* pos)
 VOID Mirror_trans(ENEMY_WORK* pEm)
 {
     // m and M_cut are declared but not referenced below
-    MATRIX m;
-    MATRIX T_Wsmatrix;
-    PARTS_W* pTmp;
-    RCUT M_cut;
-    register ULONG* pMch;
-    register MATRIX* pWs;
+    MATRIX m;                // unused; reserves this stack slot
+    MATRIX T_Wsmatrix;       // saved world-to-screen matrix
+    PARTS_W* pTmp;           // saved original part array pointer
+    RCUT M_cut;              // unused; reserves this stack slot
+    register ULONG* pMch;    // mirrored part array
+    register MATRIX* pWs;    // local alias for GsWSMATRIX
 
     if (G.Mirror_flg != 2 && (UCHAR)Mirror_in_view(&G.pRoom->pRcut[G.SaveData.Cut_no], G.Mirror_flg, (VECTOR*)&pEm->Pos_x) == 0)
     {
@@ -1196,10 +1265,10 @@ VOID Mirror_trans(ENEMY_WORK* pEm)
 
 VOID Mirror_parts_view_ck(ENEMY_WORK* pEm)
 {
-    PARTS_W* pM_ptr;
-    ULONG p_num;
-    UCHAR flg;
-    RCUT* pRcut;
+    PARTS_W* pM_ptr;    // mirrored part
+    ULONG p_num;        // parts remaining
+    UCHAR flg;          // mirror axis (G.Mirror_flg)
+    RCUT* pRcut;        // current camera cut
 
     pM_ptr = (PARTS_W*)pEm->pM_char_ptr;
     p_num = pEm->Parts_num;
@@ -1222,9 +1291,9 @@ VOID Mirror_parts_view_ck(ENEMY_WORK* pEm)
 
 VOID Mirror_matrix_set(VOID)
 {
-    MATRIX m;
-    MATRIX T_Wsmatrix;
-    RCUT M_cut;
+    MATRIX m;             // reflection matrix
+    MATRIX T_Wsmatrix;    // saved world-to-screen matrix
+    RCUT M_cut;           // camera cut reflected across the mirror plane
 
     Mirror_view(&G.pRoom->pRcut[G.SaveData.Cut_no], &M_cut, G.Mirror_flg, G.Mirror_pos);
     T_Wsmatrix = GsWSMATRIX;
@@ -1244,9 +1313,9 @@ VOID Mirror_matrix_set(VOID)
 
 VOID Late_set(MODEL_WORK* pMw, USHORT Late)
 {
-    POLY_GT3* gt3;
-    POLY_GT4* gt4;
-    ULONG i;
+    POLY_GT3* gt3;    // triangle packet cursor
+    POLY_GT4* gt4;    // quad packet cursor
+    ULONG i;    // loop counter
 
     gt3 = (POLY_GT3*)pMw->pPacket;
     gt4 = (POLY_GT4*)pMw->pPacket2;

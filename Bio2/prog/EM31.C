@@ -282,12 +282,12 @@ static CODE_PTR Em31_core_me_sa_tbl[3] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SHORT Dir;
-    SVECTOR Sv;
-    VECTOR Dv;
+    SHORT Dir; // neck yaw offset toward the player from Rot_neck_em_n (12-bit angle)
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    VECTOR Dv; // copy of the player position passed to Root_ck
 
-    SHORT Max_life[2] = { 500, 0 };
-    PARTS_W* pP;
+    SHORT Max_life[2] = { 500, 0 }; // life cap for the regeneration, indexed by Type & 1
+    PARTS_W* pP; // body part whose Sa animation data is edited for the breathing
     Dv = *(VECTOR*)&G.Player.Pos_x;
 
     Root_ck(pEm, &Dv, 0, 0);
@@ -398,11 +398,29 @@ static VOID Em31_after(ENEMY_WORK* pEm)
 
 static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr; // walking part pointer for the init loops
+    SVECTOR Sv; // unused; kept to reserve this stack slot
     register ULONG i;
 
-    UCHAR Me4[15] = { 14, 19, 22, 24, 25, 26, 27, 35, 36, 37, 38, 39, 40, 42, 50 };
+    // unused eye polygon index list; kept on the stack
+    UCHAR Me4[15] =
+    {
+        14,   // 0 //
+        19,   // 1 //
+        22,   // 2 //
+        24,   // 3 //
+        25,   // 4 //
+        26,   // 5 //
+        27,   // 6 //
+        35,   // 7 //
+        36,   // 8 //
+        37,   // 9 //
+        38,   // 10 //
+        39,   // 11 //
+        40,   // 12 //
+        42,   // 13 //
+        50    // 14 //
+    };
 
     *(ULONG*)&pEm->Routine_0 = 1;
 
@@ -652,11 +670,14 @@ static VOID Em31_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_mv01_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0, Dir1, Dir2;
-    register ULONG LL, Ck;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    register SHORT Dir0; // facing check against the player, 0x4C8 test
+    register SHORT Dir1; // facing check against the player, 0x270 test
+    register SHORT Dir2; // facing check against the player, 0x400 test (0 = facing)
+    register ULONG LL; // distance to the player (L_pl)
+    register ULONG Ck; // set to 1 once an attack routine was picked
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    VECTOR V; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
 
     Ck = 0;
 
@@ -728,12 +749,12 @@ static VOID Em31_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv01_br1(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
-    SHORT Dir2;
+    register SHORT Dir1; // facing check against the player, 0x270 test
+    register ULONG LL; // distance to the player (L_pl)
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    VECTOR V; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
+    SHORT Dir2; // facing check against the player, 0x400 test (0 = facing)
 
     LL = pEm->L_pl;
 
@@ -822,11 +843,12 @@ static VOID Em31_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0, Sv1;
-    PARTS_W* pP_ptr;
-    MATRIX M;
-    UCHAR Ck;
-    SHORT Dir; // no SYM record; value lives only in a temporary
+    SVECTOR Sv0; // hand hit probe offset (-300 in Y); later reused as the Esp_call offset
+    SVECTOR Sv1; // second hand hit probe offset (+400 in Y)
+    PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
+    MATRIX M; // hand matrix from Em31_hand
+    UCHAR Ck; // knock-down direction flag (which way the player falls)
+    SHORT Dir; // value lives only in a temporary
 
     switch (pEm->Routine_2)
     {
@@ -991,8 +1013,8 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_mv03_br(ENEMY_WORK* pEm)
 {
-    SHORT Dir2;
-    ULONG LL;
+    SHORT Dir2; // facing check against the player, 0x400 test (0 = facing)
+    ULONG LL; // distance to the player (L_pl)
 
     if (!EF->life_timer)
     {
@@ -1037,7 +1059,8 @@ static VOID Em31_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0, Sv1; // unused (stack slots only)
+    SVECTOR Sv0; // unused; kept to reserve this stack slot
+    SVECTOR Sv1; // unused; kept to reserve this stack slot
 
     switch (pEm->Routine_2)
     {
@@ -1095,9 +1118,10 @@ static VOID Em31_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0, Sv1;
-    MATRIX M;
+    PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
+    SVECTOR Sv0; // grab probe offset; later reused as the Esp_call offset
+    SVECTOR Sv1; // second grab probe offset (+500 in Y)
+    MATRIX M; // hand matrix from Em31_hand (Em31_hand_left for the grab)
 
     EF->Etc_flg |= EM31_ETC_NO_FLINCH;
 
@@ -1381,11 +1405,11 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_mv05_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir2;
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    register SHORT Dir2; // facing check against the player, 0x400 test (0 = facing)
+    register ULONG LL; // distance to the player (L_pl)
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    VECTOR V; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
 
     LL = pEm->L_pl;
 
@@ -1423,11 +1447,11 @@ static VOID Em31_mv05_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv05_br1(ENEMY_WORK* pEm)
 {
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
-    SHORT Dir2;
+    register ULONG LL; // distance to the player (L_pl)
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    VECTOR V; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
+    SHORT Dir2; // facing check against the player, 0x400 test (0 = facing)
 
     LL = pEm->L_pl;
 
@@ -1486,9 +1510,10 @@ static VOID Em31_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0, Sv1;
-    MATRIX M;
+    PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
+    SVECTOR Sv0; // claw hit probe offset; later reused as the Esp_call offset
+    SVECTOR Sv1; // second claw hit probe offset (+500 in Y)
+    MATRIX M; // hand matrix from Em31_hand
 
     switch (pEm->Routine_2)
     {
@@ -1574,8 +1599,8 @@ static VOID Em31_mv07_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    PARTS_W* pP_ptr; // part that emits the effects
+    SVECTOR Sv; // Esp_call offset
 
     EF->Dm_cnt = 0;
     EF->Etc_flg |= EM31_ETC_NO_FLINCH;
@@ -1707,7 +1732,7 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_mv08_br(ENEMY_WORK* pEm)
 {
-    SHORT No; // no SYM record; combined into its use
+    SHORT No; // combined into its use
 
     if (pEm->Sce_free0 & 0x10)
     {
@@ -1721,7 +1746,7 @@ static VOID Em31_mv08_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT No; // no SYM record; combined into its single use
+    SHORT No; // combined into its single use
     ULONG Joint_move(); // block-scope declaration
     pEm->Damage_cnt |= 0x80;
 
@@ -1766,9 +1791,9 @@ static VOID Em31_mv09_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    MATRIX M;
-    PARTS_W* pP_ptr; // no SYM record; folded into each address
+    SVECTOR Sv0; // hit probe offset; later reused as the Esp_call offset
+    MATRIX M; // hand matrix from Em31_hand
+    PARTS_W* pP_ptr; // folded into each address
 
     if ((pEm->Damage_cnt & 0x7F) && pEm->Routine_2 >= 2 && pEm->Routine_2 < 4)
     {
@@ -2011,8 +2036,8 @@ static VOID Em31_mv0a_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    PARTS_W* pP_ptr; // part being animated or emitting effects
+    SVECTOR Sv; // Esp_call offset
 
     switch (pEm->Routine_2)
     {
@@ -2423,9 +2448,10 @@ static VOID Em31_mv0b_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0, Sv1;
-    MATRIX M;
+    PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
+    SVECTOR Sv0; // claw hit probe offset; later reused as the Esp_call offset
+    SVECTOR Sv1; // second claw hit probe offset (+500 in Y)
+    MATRIX M; // hand matrix from Em31_hand
 
     switch (pEm->Routine_2)
     {
@@ -2558,9 +2584,10 @@ static VOID Em31_mv0c_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0, Sv1; // unused (stack slots only)
-    MATRIX M;
-    PARTS_W* pP_ptr; // no SYM record; folded into each address
+    SVECTOR Sv0; // unused; kept to reserve this stack slot
+    SVECTOR Sv1; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
+    PARTS_W* pP_ptr; // folded into each address
 
     switch (pEm->Routine_2)
     {
@@ -2667,7 +2694,7 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static INT Em31_Tume_color(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr; // no SYM record; folded into each address
+    PARTS_W* pP_ptr; // folded into each address
 
     if (!(EF->Etc_flg & EM31_ETC_TUME_ARMED))
     {
@@ -2691,10 +2718,11 @@ static INT Em31_Tume_color(ENEMY_WORK* pEm)
 
 static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv, Sv0;
-    SHORT Ck;
-    MATRIX M;
-    PARTS_W* pP_ptr; // no SYM record; folded into each address
+    SVECTOR Sv; // blood spray position, first emitter
+    SVECTOR Sv0; // blood spray position, second emitter
+    SHORT Ck; // direction from the enemy to the player (12-bit angle)
+    MATRIX M; // rotation matrix for that direction
+    PARTS_W* pP_ptr; // folded into each address
 
     if (!pEm->Routine_2)
     {
@@ -2776,7 +2804,7 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (pEm->Routine_1 == 17)
             {
-                func_80105B7C(pEm);
+                Em31_dm_type17(pEm);
             }
 
             if (pEm->Routine_1 == 10)
@@ -2848,7 +2876,7 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_firedm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call((Rnd() * 4 + 0x3AF8) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2872,7 +2900,7 @@ static VOID Em31_firedm(ENEMY_WORK* pEm)
 
 static VOID Em31_ryudm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call((Rnd() * 4 + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2890,7 +2918,7 @@ static VOID Em31_ryudm(ENEMY_WORK* pEm)
 
 static VOID Em31_bomdm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call((Rnd() * 4 + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2910,9 +2938,9 @@ static VOID Em31_bomdm(ENEMY_WORK* pEm)
     Esp_call((Rnd() * 4 + 0x448) | 0x40F0000, pEm->Cdir_y, &pP_ptr[4].Workm, 0);
 }
 
-static VOID func_80105B7C(ENEMY_WORK* pEm)
+static VOID Em31_dm_type17(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call((Rnd() * 4 + 0x3AF8) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2934,8 +2962,8 @@ static VOID func_80105B7C(ENEMY_WORK* pEm)
 
 static VOID Em31_spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    PARTS_W* pP_ptr;
+    SVECTOR Sv; // randomised Esp_call offset
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
@@ -2998,10 +3026,12 @@ static VOID Em31_spdm(ENEMY_WORK* pEm)
 
 static VOID Em31_mgdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0, Sv1, Sv2;
-    MATRIX M;
-    SHORT Dir; // no SYM record; copy of the stored value, propagated
-    PARTS_W* pP_ptr; // no SYM record; folded into the address
+    SVECTOR Sv0; // Esp_call spawn position, rebuilt per emitter
+    SVECTOR Sv1; // spray start offset, rotated by the spray direction
+    SVECTOR Sv2; // per-step spacing along the spray line
+    MATRIX M; // rotation matrix for the spray direction
+    SHORT Dir; // copy of the stored value, propagated
+    PARTS_W* pP_ptr; // folded into the address
 
     switch (EF->Mg_rout0)
     {
@@ -3129,20 +3159,21 @@ static VOID Em31_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv; // unused (stack slots only)
-    MATRIX M;
+    SVECTOR Sv; // unused; kept to reserve this stack slot
+    MATRIX M; // unused; kept to reserve this stack slot
 
     Em31_die00(pEm, Kan, Seq);
 }
 
 static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0, Sv1; // Sv0/Sv1 unused (stack slots only)
-    MATRIX M;
-    UCHAR Ck;
-    KAGE_WORK* pKage;
-    SVECTOR Sv;
-    PARTS_W* pP_ptr; // no SYM record; folded into each address
+    SVECTOR Sv0; // unused; kept to reserve this stack slot
+    SVECTOR Sv1; // unused; kept to reserve this stack slot
+    MATRIX M; // rotation matrix for the blood direction
+    UCHAR Ck; // direction from the enemy to the player (12-bit angle)
+    KAGE_WORK* pKage; // local alias for the shadow work of this enemy (pKage_work)
+    SVECTOR Sv; // blood spawn position and Esp_call offset
+    PARTS_W* pP_ptr; // folded into each address
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -3189,7 +3220,7 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (pEm->Routine_1 == 17)
             {
-                func_80105B7C(pEm);
+                Em31_dm_type17(pEm);
             }
 
             if (pEm->Routine_1 == 10)
@@ -3345,8 +3376,8 @@ VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    PARTS_W* pP_ptr; // part pointer handed to Esp_call
+    SVECTOR Sv0; // Esp_call offset
 
     switch (pEm->Routine_2)
     {
@@ -3443,11 +3474,30 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[3] = { 2, 46, 54 };
+    UCHAR Me3[3] = { 2, 46, 54 }; // polygon indices of the eye GT3 faces for Texture_Move_GT3
 
-    UCHAR Me4[15] = { 14, 23, 26, 28, 29, 30, 31, 32, 41, 42, 43, 44, 45, 46, 48 };
-    register SHORT Tmp_t, Tmp_y;
-    SHORT Dt; // no SYM record; narrowed temporary combined away, as EM28.C
+    // polygon indices of the eye GT4 faces for Texture_Move_GT4
+    UCHAR Me4[15] =
+    {
+        14,   // 0 //
+        23,   // 1 //
+        26,   // 2 //
+        28,   // 3 //
+        29,   // 4 //
+        30,   // 5 //
+        31,   // 6 //
+        32,   // 7 //
+        41,   // 8 //
+        42,   // 9 //
+        43,   // 10 //
+        44,   // 11 //
+        45,   // 12 //
+        46,   // 13 //
+        48    // 14 //
+    };
+    register SHORT Tmp_t; // saved vertical eye acceleration, later reused as the vertical UV offset
+    register SHORT Tmp_y; // saved horizontal eye acceleration, later reused as the horizontal UV offset
+    SHORT Dt; // narrowed temporary combined away, as EM28.C
 
     Tmp_t = Em31_me_tate_a;
     Tmp_y = Em31_me_yoko_a;
@@ -3513,7 +3563,7 @@ static VOID Em31_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         // a plain assignment folds the -17 constant through the unsigned char
         // destination type (-D__CHAR_UNSIGNED__); a signed char temporary keeps
         // the intended encoding.
-        SCHAR _t17 = -17;
+        SCHAR _t17 = -17;    // clamp value as a signed byte
         Em31_me_tate = _t17;
     }
 
@@ -3581,7 +3631,7 @@ static VOID Em31_core_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em31_core_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register ULONG Me_t;
+    register ULONG Me_t; // previous Me_timer1 value (post-decrement test)
 
     switch (EF->Me_r_1)
     {
@@ -3629,7 +3679,7 @@ static VOID Em31_core_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em31_hand(ENEMY_WORK* pEm, MATRIX* pM)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // walking part pointer for the CompM chain
 
     pP_ptr = pEm->pSin_parts_ptr;
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
@@ -3643,7 +3693,7 @@ static VOID Em31_hand(ENEMY_WORK* pEm, MATRIX* pM)
 
 static VOID Em31_hand_left(ENEMY_WORK* pEm, MATRIX* pM)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // walking part pointer for the CompM chain
 
     pP_ptr = pEm->pSin_parts_ptr;
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
@@ -3655,3 +3705,16 @@ static VOID Em31_hand_left(ENEMY_WORK* pEm, MATRIX* pM)
     CompM(pM, (MATRIX*)pP_ptr[10].M, pM);
     CompM(pM, (MATRIX*)pP_ptr[11].M, pM);
 }
+
+// Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef DISC2
+#ifdef OVL_34
+const UCHAR Em31_pad_34 = 0xFB;
+#endif
+#else
+#ifdef OVL_34
+const UCHAR Em31_pad_34 = 0x74;
+#else
+const UCHAR Em31_pad_00 = 0xC1;
+#endif
+#endif

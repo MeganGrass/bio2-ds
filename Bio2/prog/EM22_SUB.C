@@ -24,19 +24,19 @@
 // per axis (Get_axis2) and wall direction: the Add_dir step
 static SHORT Axis_add_tbl[6][4][3] =
 {
-    { { 0, 0, -1024 }, { -1024, 0, 0 }, { 0, 0, 1024 }, { 1024, 0, 0 } },
-    { { 0, 0, 1024 }, { 1024, 0, 0 }, { 0, 0, -1024 }, { -1024, 0, 0 } },
-    { { 0, -1024, 0 }, { 0, 0, -1024 }, { 0, 1024, 0 }, { 0, 0, 1024 } },
-    { { 0, 1024, 0 }, { 0, 0, 1024 }, { 0, -1024, 0 }, { 0, 0, -1024 } },
-    { { -1024, 0, 0 }, { 0, -1024, 0 }, { 1024, 0, 0 }, { 0, 1024, 0 } },
-    { { 1024, 0, 0 }, { 0, 1024, 0 }, { -1024, 0, 0 }, { 0, -1024, 0 } }
+    { { 0, 0, -1024 }, { -1024, 0, 0 }, { 0, 0, 1024 }, { 1024, 0, 0 } },  // 0 //
+    { { 0, 0, 1024 }, { 1024, 0, 0 }, { 0, 0, -1024 }, { -1024, 0, 0 } },  // 1 //
+    { { 0, -1024, 0 }, { 0, 0, -1024 }, { 0, 1024, 0 }, { 0, 0, 1024 } },  // 2 //
+    { { 0, 1024, 0 }, { 0, 0, 1024 }, { 0, -1024, 0 }, { 0, 0, -1024 } },  // 3 //
+    { { -1024, 0, 0 }, { 0, -1024, 0 }, { 1024, 0, 0 }, { 0, 1024, 0 } },  // 4 //
+    { { 1024, 0, 0 }, { 0, 1024, 0 }, { -1024, 0, 0 }, { 0, -1024, 0 } }   // 5 //
 };
 
 static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 {
-    VECTOR Vec;
-    SVECTOR Svec;
-    register SHORT Gnd;
+    VECTOR Vec;    // probe point in world space (enemy position + rotated offset)
+    SVECTOR Svec;    // pSv rotated into the wall frame
+    register SHORT Gnd;    // ground height under the probe point
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, pSv, &Svec);
     Vec.vx = pEm->Pos_x + Svec.vx;
@@ -82,10 +82,10 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 
 static VOID Wall_turn_init(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
+    register SHORT Dir;    // new wall direction (0..3) the enemy turns toward
 
-    SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };
-    VECTOR Vec;
+    SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };    // step off the hit wall, rotated to the wall's facing before use
+    VECTOR Vec;    // enemy position snapped onto the hit wall; base for the turn destination
 
     if (G.pSca_hit_data[0])
     {
@@ -149,7 +149,7 @@ static VOID Wall_turn_init(ENEMY_WORK* pEm)
 
 static VOID Wall_turning(ENEMY_WORK* pEm)
 {
-    VECTOR Vec;
+    VECTOR Vec;    // turn destination; only vx/vz are set, for Approach on the X/Z plane
 
     Vec.vx = EF->Dest_x;
     Vec.vz = EF->Dest_z;
@@ -178,8 +178,8 @@ static VOID Wall_turning(ENEMY_WORK* pEm)
 
 static VOID Wall_turn_end(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };
-    LONG Axis;
+    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };    // offset from the turn destination to the new resting position, rotated in place into the new wall frame
+    LONG Axis;    // axis index of the new wall (Get_axis2); selects the Axis_add_tbl row
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
     pEm->Pos_x = EF->Dest_x + Svec.vx;
@@ -195,11 +195,12 @@ static VOID Wall_turn_end(ENEMY_WORK* pEm)
 
 static LONG Em22_wall_hosei(ENEMY_WORK* pEm, SVECTOR* pFront_pos)
 {
-    register SCA_DATA** ppSca_data;
-    SVECTOR Ck_pos;
-    VECTOR Ck_posV;
-    register UCHAR Wall_dir;
-    register ULONG Floor, Hit_flg;
+    register SCA_DATA** ppSca_data;    // cursor over the null-terminated hit list in G.pSca_hit_data
+    SVECTOR Ck_pos;    // pFront_pos rotated into the wall frame
+    VECTOR Ck_posV;    // probe point in world space
+    register UCHAR Wall_dir;    // direction of the wall being hit
+    register ULONG Floor;    // floor bit mask for Sca_ck_hit (1 << floor index from Pos_y)
+    register ULONG Hit_flg;    // result: 0x80000000 base, 0x20000000 if a non-wall hit was seen
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, pFront_pos, &Ck_pos);
 
@@ -271,18 +272,19 @@ static LONG Em22_wall_hosei(ENEMY_WORK* pEm, SVECTOR* pFront_pos)
 
 static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // tongue part (parts index 22)
 
     pP_ptr = &pEm->pSin_parts_ptr[22];
 
     switch (EF->Tongue_Rno)
     {    // two leading delay steps before the tongue-extend sequence
-    case 0: break;
+    case 0:
+        break;
     case 1:
-        EF->Retail_28 = 0;
+        EF->Tongue_cnt = 0;
         EF->Tongue_Rno++;
     case 2:
-        if (++EF->Retail_28 == 0x11)
+        if (++EF->Tongue_cnt == 0x11)
         {
             EF->Tongue_Rno++;
         }
@@ -303,16 +305,16 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
         if (((SHORT*)pP_ptr->pSa_dat_head)[8] >= 0x1000)
         {
             EF->Tongue_Rno++;
-            EF->Retail_28 = 4;
+            EF->Tongue_cnt = 4;
         }
         break;
     case 5:
-        ((SHORT*)pP_ptr->pSa_dat_head)[EF->Retail_28 * 2 + 2] += 0x1000;
+        ((SHORT*)pP_ptr->pSa_dat_head)[EF->Tongue_cnt * 2 + 2] += 0x1000;
         Sa_parts_allmv(pEm, pP_ptr);
-        if (((SHORT*)pP_ptr->pSa_dat_head)[EF->Retail_28 * 2 + 2] >= 0x1000)
+        if (((SHORT*)pP_ptr->pSa_dat_head)[EF->Tongue_cnt * 2 + 2] >= 0x1000)
         {
-            EF->Retail_28++;
-            if (EF->Retail_28 == 11)
+            EF->Tongue_cnt++;
+            if (EF->Tongue_cnt == 11)
             {
                 EF->Tongue_Rno++;
                 ((SHORT*)pP_ptr->pSa_dat_head)[6] = 0;
@@ -343,11 +345,11 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
 
 static VOID Shadow_move(ENEMY_WORK* pEm)
 {
-    register LONG Kage_mag;
+    register LONG Kage_mag;    // shadow scale: 9000 minus the body's height above the ground, floored at 0
 
-    register KAGE_WORK* pKage = (KAGE_WORK*)pEm->pKage_work;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec = { 0, 0, 0, 0 };
+    register KAGE_WORK* pKage = (KAGE_WORK*)pEm->pKage_work;    // this enemy's shadow work
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // base of the parts array
+    SVECTOR Svec = { 0, 0, 0, 0 };    // zero offset for the Esp_call effect
     switch (EF->Kage_Rno)
     {
     case 0:
@@ -568,8 +570,8 @@ static VOID Em22_Atd_set_2(ENEMY_WORK* pEm)
 
 static VOID Em22_Foot_set(ENEMY_WORK* pEm, ULONG Foot_no)
 {
-    register PARTS_W* pP_ptr;
-    MATRIX M;
+    register PARTS_W* pP_ptr;    // base parts, then the selected foot's end part
+    MATRIX M;    // accumulated body-to-foot transform
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -615,10 +617,12 @@ static BLOOD_DATA Blood_point_tbl[24] =
 };
 static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg)
 {
-    register UCHAR Bp_no;
-    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;
-    register BLOOD_DATA* pBd;
-    register ULONG No, Range, Ofs;
+    register UCHAR Bp_no;    // random pick within the Range-sized group of blood points
+    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;    // base of the parts array
+    register BLOOD_DATA* pBd;    // chosen Blood_point_tbl entry
+    register ULONG No;    // blood effects left to spawn
+    register ULONG Range;    // size of the point group to pick from (power of two)
+    register ULONG Ofs;    // first Blood_point_tbl row of the group (front or back, per Front_flg)
 
     No = pWb->Num;
     Range = pWb->Range;
@@ -695,9 +699,9 @@ static DM_ESP2 Spark_tbl[16] =
 };
 static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;
-    register MATRIX* pMat;
-    static DM_ESP2* pEsp2;
+    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;    // base of the parts array
+    register MATRIX* pMat;    // world matrix of the spark point's part
+    static DM_ESP2* pEsp2;    // cursor into Spark_tbl, kept across frames while the effect runs
     __complex__ unsigned long next_flag;    // holds the current spark point's next-entry flag
 
     if (EF->Dm_eff_rtn == 0)
@@ -761,8 +765,8 @@ static VOID Gunarea_chg(ENEMY_WORK* pEm, ULONG Id)
 
 static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
 {
-    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;
-    register ULONG i;
+    register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;    // base of the parts array
+    register ULONG i;    // loop index
 
     for (i = 0; i < Num; i++)
     {

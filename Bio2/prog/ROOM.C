@@ -33,77 +33,189 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-// RDT list index: +125 selects the alternate block (Font_type != 0)
-#define RDT_ALT_OFS 0x7D
+// RDT list index offset to the alternate block (Font_type != 0): every room's A-prefixed
+// alternate RDT file sits this many FILECODE.H slots after its normal one, e.g.
+// ROOMA000_RDT - ROOM1000_RDT, confirmed the same for every stage.
+#define RDT_ALT_OFS (ROOMA000_RDT - ROOM1000_RDT)
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 1
 USHORT Rdt_tbl1[30] =
 {
-    ROOM1000_RDT, ROOM1010_RDT, ROOM1020_RDT, ROOM1030_RDT,
-    ROOM1040_RDT, ROOM1050_RDT, ROOM1060_RDT, ROOM1070_RDT,
-    ROOM1080_RDT, ROOM1090_RDT, ROOM10A0_RDT, ROOM10B0_RDT,
-    ROOM10C0_RDT, ROOM10D0_RDT, ROOM10E0_RDT, ROOM10F0_RDT,
-    ROOM1100_RDT, ROOM1110_RDT, ROOM1120_RDT, ROOM1130_RDT,
-    ROOM1140_RDT, ROOM1150_RDT, ROOM1160_RDT, ROOM1170_RDT,
-    ROOM1180_RDT, ROOM1190_RDT, ROOM11A0_RDT, ROOM11B0_RDT,
-    ROOM11C0_RDT, ROOM11D0_RDT
+    ROOM1000_RDT,   // 0 //
+    ROOM1010_RDT,   // 1 //
+    ROOM1020_RDT,   // 2 //
+    ROOM1030_RDT,   // 3 //
+    ROOM1040_RDT,   // 4 //
+    ROOM1050_RDT,   // 5 //
+    ROOM1060_RDT,   // 6 //
+    ROOM1070_RDT,   // 7 //
+    ROOM1080_RDT,   // 8 //
+    ROOM1090_RDT,   // 9 //
+    ROOM10A0_RDT,   // 10 //
+    ROOM10B0_RDT,   // 11 //
+    ROOM10C0_RDT,   // 12 //
+    ROOM10D0_RDT,   // 13 //
+    ROOM10E0_RDT,   // 14 //
+    ROOM10F0_RDT,   // 15 //
+    ROOM1100_RDT,   // 16 //
+    ROOM1110_RDT,   // 17 //
+    ROOM1120_RDT,   // 18 //
+    ROOM1130_RDT,   // 19 //
+    ROOM1140_RDT,   // 20 //
+    ROOM1150_RDT,   // 21 //
+    ROOM1160_RDT,   // 22 //
+    ROOM1170_RDT,   // 23 //
+    ROOM1180_RDT,   // 24 //
+    ROOM1190_RDT,   // 25 //
+    ROOM11A0_RDT,   // 26 //
+    ROOM11B0_RDT,   // 27 //
+    ROOM11C0_RDT,   // 28 //
+    ROOM11D0_RDT    // 29 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 2
 USHORT Rdt_tbl2[28] =
 {
-    ROOM2000_RDT, ROOM2010_RDT, ROOM2020_RDT, ROOM2030_RDT,
-    ROOM2040_RDT, ROOM2050_RDT, ROOM2060_RDT, ROOM2070_RDT,
-    ROOM2080_RDT, ROOM2090_RDT, ROOM20A0_RDT, ROOM20B0_RDT,
-    ROOM20C0_RDT, ROOM20D0_RDT, ROOM20E0_RDT, ROOM20F0_RDT,
-    ROOM2100_RDT, ROOM2110_RDT, ROOM2120_RDT, ROOM2130_RDT,
-    ROOM2140_RDT, ROOM2150_RDT, ROOM2160_RDT, CONFIG_BIN,
-    CONFIG_BIN, ROOM2190_RDT, ROOM21A0_RDT, ROOM21B0_RDT
+    ROOM2000_RDT,   // 0 //
+    ROOM2010_RDT,   // 1 //
+    ROOM2020_RDT,   // 2 //
+    ROOM2030_RDT,   // 3 //
+    ROOM2040_RDT,   // 4 //
+    ROOM2050_RDT,   // 5 //
+    ROOM2060_RDT,   // 6 //
+    ROOM2070_RDT,   // 7 //
+    ROOM2080_RDT,   // 8 //
+    ROOM2090_RDT,   // 9 //
+    ROOM20A0_RDT,   // 10 //
+    ROOM20B0_RDT,   // 11 //
+    ROOM20C0_RDT,   // 12 //
+    ROOM20D0_RDT,   // 13 //
+    ROOM20E0_RDT,   // 14 //
+    ROOM20F0_RDT,   // 15 //
+    ROOM2100_RDT,   // 16 //
+    ROOM2110_RDT,   // 17 //
+    ROOM2120_RDT,   // 18 //
+    ROOM2130_RDT,   // 19 //
+    ROOM2140_RDT,   // 20 //
+    ROOM2150_RDT,   // 21 //
+    ROOM2160_RDT,   // 22 //
+    CONFIG_BIN,     // 23 //
+    CONFIG_BIN,     // 24 //
+    ROOM2190_RDT,   // 25 //
+    ROOM21A0_RDT,   // 26 //
+    ROOM21B0_RDT    // 27 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 3
 USHORT Rdt_tbl3[16] =
 {
-    ROOM3000_RDT, ROOM3010_RDT, ROOM3020_RDT, ROOM3030_RDT,
-    ROOM3040_RDT, ROOM3050_RDT, ROOM3060_RDT, ROOM3070_RDT,
-    ROOM3080_RDT, ROOM3090_RDT, ROOM30A0_RDT, ROOM30B0_RDT,
-    ROOM30C0_RDT, ROOM30D0_RDT, CONFIG_BIN, CONFIG_BIN
+    ROOM3000_RDT,   // 0 //
+    ROOM3010_RDT,   // 1 //
+    ROOM3020_RDT,   // 2 //
+    ROOM3030_RDT,   // 3 //
+    ROOM3040_RDT,   // 4 //
+    ROOM3050_RDT,   // 5 //
+    ROOM3060_RDT,   // 6 //
+    ROOM3070_RDT,   // 7 //
+    ROOM3080_RDT,   // 8 //
+    ROOM3090_RDT,   // 9 //
+    ROOM30A0_RDT,   // 10 //
+    ROOM30B0_RDT,   // 11 //
+    ROOM30C0_RDT,   // 12 //
+    ROOM30D0_RDT,   // 13 //
+    CONFIG_BIN,     // 14 //
+    CONFIG_BIN      // 15 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 4
 USHORT Rdt_tbl4[20] =
 {
-    ROOM4000_RDT, ROOM4010_RDT, ROOM4020_RDT, ROOM4030_RDT,
-    ROOM4040_RDT, ROOM4050_RDT, CONFIG_BIN, ROOM4070_RDT,
-    ROOM4080_RDT, ROOM4090_RDT, ROOM40A0_RDT, ROOM40B0_RDT,
-    ROOM40C0_RDT, ROOM40D0_RDT, ROOM40E0_RDT, ROOM40F0_RDT,
-    ROOM4100_RDT, CONFIG_BIN, CONFIG_BIN, CONFIG_BIN
+    ROOM4000_RDT,   // 0 //
+    ROOM4010_RDT,   // 1 //
+    ROOM4020_RDT,   // 2 //
+    ROOM4030_RDT,   // 3 //
+    ROOM4040_RDT,   // 4 //
+    ROOM4050_RDT,   // 5 //
+    CONFIG_BIN,     // 6 //
+    ROOM4070_RDT,   // 7 //
+    ROOM4080_RDT,   // 8 //
+    ROOM4090_RDT,   // 9 //
+    ROOM40A0_RDT,   // 10 //
+    ROOM40B0_RDT,   // 11 //
+    ROOM40C0_RDT,   // 12 //
+    ROOM40D0_RDT,   // 13 //
+    ROOM40E0_RDT,   // 14 //
+    ROOM40F0_RDT,   // 15 //
+    ROOM4100_RDT,   // 16 //
+    CONFIG_BIN,     // 17 //
+    CONFIG_BIN,     // 18 //
+    CONFIG_BIN      // 19 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 5
 USHORT Rdt_tbl5[12] =
 {
-    ROOM5000_RDT, ROOM5010_RDT, ROOM5020_RDT, ROOM5030_RDT,
-    ROOM5040_RDT, ROOM5050_RDT, ROOM5060_RDT, ROOM5070_RDT,
-    ROOM5080_RDT, ROOM5090_RDT, CONFIG_BIN, CONFIG_BIN
+    ROOM5000_RDT,   // 0 //
+    ROOM5010_RDT,   // 1 //
+    ROOM5020_RDT,   // 2 //
+    ROOM5030_RDT,   // 3 //
+    ROOM5040_RDT,   // 4 //
+    ROOM5050_RDT,   // 5 //
+    ROOM5060_RDT,   // 6 //
+    ROOM5070_RDT,   // 7 //
+    ROOM5080_RDT,   // 8 //
+    ROOM5090_RDT,   // 9 //
+    CONFIG_BIN,     // 10 //
+    CONFIG_BIN      // 11 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 6
 USHORT Rdt_tbl6[24] =
 {
-    ROOM6000_RDT, ROOM6010_RDT, ROOM6020_RDT, ROOM6030_RDT,
-    ROOM6040_RDT, ROOM6050_RDT, ROOM6060_RDT, ROOM6070_RDT,
-    ROOM6080_RDT, ROOM6090_RDT, ROOM60A0_RDT, ROOM60B0_RDT,
-    ROOM60C0_RDT, ROOM60D0_RDT, ROOM60E0_RDT, ROOM60F0_RDT,
-    ROOM6100_RDT, ROOM6110_RDT, ROOM6120_RDT, ROOM6130_RDT,
-    ROOM6140_RDT, ROOM6150_RDT, ROOM6160_RDT, ROOM6170_RDT
+    ROOM6000_RDT,   // 0 //
+    ROOM6010_RDT,   // 1 //
+    ROOM6020_RDT,   // 2 //
+    ROOM6030_RDT,   // 3 //
+    ROOM6040_RDT,   // 4 //
+    ROOM6050_RDT,   // 5 //
+    ROOM6060_RDT,   // 6 //
+    ROOM6070_RDT,   // 7 //
+    ROOM6080_RDT,   // 8 //
+    ROOM6090_RDT,   // 9 //
+    ROOM60A0_RDT,   // 10 //
+    ROOM60B0_RDT,   // 11 //
+    ROOM60C0_RDT,   // 12 //
+    ROOM60D0_RDT,   // 13 //
+    ROOM60E0_RDT,   // 14 //
+    ROOM60F0_RDT,   // 15 //
+    ROOM6100_RDT,   // 16 //
+    ROOM6110_RDT,   // 17 //
+    ROOM6120_RDT,   // 18 //
+    ROOM6130_RDT,   // 19 //
+    ROOM6140_RDT,   // 20 //
+    ROOM6150_RDT,   // 21 //
+    ROOM6160_RDT,   // 22 //
+    ROOM6170_RDT    // 23 //
+
 };
 
 // ROOMxxxx_RDT names (FILECODE.H), room list 7
 USHORT Rdt_tbl7[8] =
 {
-    ROOM7000_RDT, ROOM7010_RDT, ROOM7020_RDT, ROOM7030_RDT,
-    ROOM7040_RDT, CONFIG_BIN, CONFIG_BIN, CONFIG_BIN
+    ROOM7000_RDT,   // 0 //
+    ROOM7010_RDT,   // 1 //
+    ROOM7020_RDT,   // 2 //
+    ROOM7030_RDT,   // 3 //
+    ROOM7040_RDT,   // 4 //
+    CONFIG_BIN,     // 5 //
+    CONFIG_BIN,     // 6 //
+    CONFIG_BIN      // 7 //
+
 };
 
 // RDT table pointers, indexed by stage
@@ -123,12 +235,13 @@ typedef VOID (*EM_ROUTINE)(ENEMY_WORK* pEm);
 
 VOID Set_room(VOID)
 {
-    register tagGLOBAL* pG = &G;
-    register ULONG i, ret_val;
-    register ULONG* pRcut;
-    register ENEMY_WORK* pEm;
-    register ENEMY_WORK** ppEm;
-    register UCHAR old_pl_id;
+    register tagGLOBAL* pG = &G;    // local alias for global game state G
+    register ULONG i;    // loop counter
+    register ULONG Size;            // value returned by Cd_read for the RDT, added to pFree_work
+    register ULONG* pRcut;          // walks the room header's pointer table while relocating entries
+    register ENEMY_WORK* pEm;       // the player work area, viewed as an enemy work
+    register ENEMY_WORK** ppEm;     // walks the enemy pointer table while resetting slots
+    register UCHAR old_pl_id;       // player id before the change, selects whether life is restored
 
     pEm = (ENEMY_WORK*)&pG->Player;
     pG->Rbj_set_flg = 0;
@@ -225,11 +338,11 @@ VOID Set_room(VOID)
     } while (0);
     if (pG->Font_type != 0)
     {
-        ret_val = Cd_read((ULONG)((USHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no] + RDT_ALT_OFS, (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
+        Size = Cd_read((ULONG)((USHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no] + RDT_ALT_OFS, (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
     }
     else
     {
-        ret_val = Cd_read((ULONG)((USHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no], (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
+        Size = Cd_read((ULONG)((USHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no], (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
     }
 
     // relocate room-internal pointers (non-null entries) to absolute addresses
@@ -249,7 +362,7 @@ VOID Set_room(VOID)
         (pG->pRoom)->pRcut[i].pSp = (ULONG*)((INT)(pG->pRoom)->pRcut[i].pSp + (INT)pG->pRoom);
     }
 
-    pG->pFree_work += ret_val;
+    pG->pFree_work += Size;
 
     for (i = 0; i < (pG->pRoom)->nOmodel; i++)
     {
@@ -288,7 +401,7 @@ VOID Set_room(VOID)
 
 VOID Set_stage(VOID)
 {
-    ULONG Fsize_read;
+    ULONG Fsize_read;  // size of the loaded stage file, in bytes
 
     Fsize_read = Task_lexecute(2, (INT)G.SaveData.Stage_no + 8);
     G.pFree_work_head = Free_work_base + ((Fsize_read + 3) & 0xFFFFFFFC);
@@ -297,14 +410,14 @@ VOID Set_stage(VOID)
 
 VOID Replace_rdt(VOID)
 {
-    GLOBAL* pG = &G;
-    ULONG Ent_ofs;  // start offset of the entry being examined
-    ULONG Next_ofs;
-    ULONG Keep_num; // entries kept after the flag filter
-    ULONG Rbj_num;  // number of RBJ entries (pRbj[1])
-    ULONG Dst_ofs;  // running destination offset for kept data
-    ULONG Adj;
-    ULONG Ent_no;
+    GLOBAL* pG = &G; // local alias for global game state G
+    ULONG Ent_ofs;   // start offset of the entry being examined
+    ULONG Next_ofs;  // size of the entry's data (next entry offset minus this one) or the next entry's offset
+    ULONG Keep_num;  // entries kept after the flag filter
+    ULONG Rbj_num;   // number of RBJ entries (pRbj[1])
+    ULONG Dst_ofs;   // running destination offset for kept data
+    ULONG Adj;       // bytes the tail of the RDT shifts down by after compaction
+    ULONG Ent_no;    // index of the entry being examined
 
     if (!pG->pRoom->pRbj)
     {
@@ -322,7 +435,8 @@ VOID Replace_rdt(VOID)
         {
             if (Dst_ofs != Ent_ofs)
             {
-                ULONG Diff, Size;
+                ULONG Diff;  // distance the entry moves down by
+                ULONG Size;  // byte size of the entry's data
 
                 if (Ent_no == Rbj_num - 1)
                 {
@@ -375,14 +489,14 @@ VOID Replace_rdt(VOID)
 
 VOID Em_init_move(VOID)
 {
-    BOOL Stop_save;
-    USHORT Type_save;
-    USHORT Type_hi;
-    LONG Timer0_save;
-    UINT Routine;
-    ENEMY_WORK* pEm;
-    ENEMY_WORK** ppEm;
-    ENEMY_WORK** ppEm_cur;
+    BOOL Stop_save;              // set when the stop-flag bit was cleared here and must be restored
+    USHORT Type_save;            // enemy Type as found, including the high flag bit
+    USHORT Type_hi;              // high flag bit of Type, put back after the init calls
+    LONG Timer0_save;            // Timer0 as found; non-zero requests a second call with a restored routine
+    UINT Routine;                // routine bytes rebuilt from Timer0_save
+    ENEMY_WORK* pEm;             // enemy being initialised
+    ENEMY_WORK** ppEm;           // walks the enemy pointer table
+    ENEMY_WORK** ppEm_cur;       // points at G.pEm, the current-enemy slot
 
     if ((G.Stop_flg & 0x20000000) != 0)
     {

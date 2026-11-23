@@ -259,8 +259,8 @@ fpos fits_floc[191] =
 
 VOID St_init00(VOID)
 {
-    register STATUS* pSt;
-    ULONG flg_ret;
+    register STATUS* pSt;  // local alias for global St (status-screen state)
+    ULONG flg_ret;  // scratch: Flg_ck result while setting the file page count, then Check_pl_life/Fade_status results in the wait loop
 
     pSt = &St;
 
@@ -270,6 +270,35 @@ VOID St_init00(VOID)
     St.Mixed_pix_no = 0;
     if ((G.Status_flg & STAT_EASY_MODE) != 0)
     {
+#ifdef DISC2
+        // File_data[24].Page_max is set from the story flags; Back_h is not written
+        File_data[24].Page_max = 2;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, 0);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 4;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 6;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 9;
+        }
+        flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 10;
+        }
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x43);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 14;
+        }
+#else
         // File_data[23].Page_max is set from the story flags; Back_h is not written
         File_data[23].Page_max = 2;
         flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
@@ -312,6 +341,7 @@ VOID St_init00(VOID)
         {
             File_data[23].Page_max = 14;
         }
+#endif
     }
     Fade_set(0x200, -0x1800, 7, 1);
     do
@@ -357,7 +387,7 @@ VOID St_menu0_select(VOID)
 {
     register STATUS* pSt;               // 4208 bytes
     register GLOBAL* pG;                // 35412 bytes
-    register ULONG c_old;
+    register ULONG c_old;  // menu cursor before this frame's input, to detect a move for the cursor SE
 
     pSt = &St;
     pG = &G;
@@ -416,13 +446,13 @@ VOID St_menu0_select(VOID)
 
 VOID St_menu0_item(VOID)
 {
-    STATUS* pSt = &St;
-    tagGLOBAL* pG = &G;
-    UCHAR c_old;
-    UCHAR new_cur;
-    UCHAR item_id;
-    ULONG tmp_u;
-    ULONG tmp_v;
+    STATUS* pSt = &St;  // local alias for global St (status-screen state)
+    tagGLOBAL* pG = &G;  // local alias for global G
+    UCHAR c_old;  // item cursor before this frame's input, to detect a move for the cursor SE
+    UCHAR new_cur;  // item cursor slot after stepping over a two-slot item
+    UCHAR item_id;  // ID of the item under the cursor
+    ULONG tmp_u;  // scratch: sub-menu option mask, or the Common_flg 0x7E test result for item 4
+    ULONG tmp_v;  // copy of the item cursor slot, used to test the slot's item size
 
     switch (pSt->Sub_rtn1)
     {
@@ -653,9 +683,9 @@ St_lbl_afbc:
 
 VOID St_com_use_equip(VOID)
 {
-    register STATUS* pSt;
-    register tagGLOBAL* pG;
-    register ULONG item_id;
+    register STATUS* pSt;  // local alias for global St (status-screen state)
+    register tagGLOBAL* pG;  // local alias for global G
+    register ULONG item_id;  // ID of the item being used, then rebased by 35 to index the use-effect switch
 
     pSt = &St;
     pG = &G;
@@ -778,23 +808,23 @@ VOID St_com_use_equip(VOID)
 
 VOID St_com_mix(VOID)
 {
-    STATUS* pSt = &St;
-    tagGLOBAL* pG = &G;
-    register ULONG id_main;
-    register ULONG id_sub;
-    UCHAR tmp_c;
-    LONG empty_cnt;
-    ULONG idx_sub;
-    ULONG tmp_v;
+    STATUS* pSt = &St;  // local alias for global St (status-screen state)
+    tagGLOBAL* pG = &G;  // local alias for global G
+    register ULONG id_main;  // ID of the item at the main cursor
+    register ULONG id_sub;  // ID of the item at the sub cursor (mix partner)
+    UCHAR tmp_c;  // sub cursor slot after stepping over a two-slot item
+    LONG empty_cnt;  // number of empty item slots (Search_item(1))
+    ULONG idx_sub;  // copy of the sub cursor slot, used to test the slot's item size
+    ULONG tmp_v;  // slot following the first empty slot, to be shifted down into it
     UCHAR mix_id; // left unset on entry; cases 9 and 10 assign it only for items 0x24 and 0x25
-    register ULONG sum_num;
-    ULONG old_cur;
-    ULONG mv_idx;
-    ULONG chg_idx;
-    ULONG tmp_x;
-    ULONG se_bits;
-    ULONG pix_no;
-    ULONG mix_rtn;
+    register ULONG sum_num;  // combined quantity of the main and sub items
+    ULONG old_cur;  // sub cursor before this frame's input, to detect a move for the cursor SE
+    ULONG mv_idx;  // first empty item slot (Search_item(0)), the compaction target
+    ULONG chg_idx;  // slot whose quantity is tested after the item swap
+    ULONG tmp_x;  // pixmap slot of the item being moved
+    ULONG se_bits;  // sound effect code: 0x4070000 when the mix is rejected, 0x4060000 when accepted
+    ULONG pix_no;  // pixmap slot offset for the item being moved ((tmp_v / 2) + 1)
+    ULONG mix_rtn;  // Check_item_mix result: next Sub_rtn3 state, 0 when the pair cannot be mixed
 
     id_main = pG->SaveData.Item_work[pSt->Icursol_main].Id;
     id_sub = pG->SaveData.Item_work[pSt->Icursol_sub].Id;
@@ -1189,9 +1219,9 @@ VOID St_com_mix(VOID)
 
 VOID St_com_inspect(VOID)
 {
-    STATUS* pSt;
-    ULONG item_id;
-    ULONG mess_no;
+    STATUS* pSt;  // local alias for global St (status-screen state)
+    ULONG item_id;  // ID of the item being inspected
+    ULONG mess_no;  // message number of the item's description (item_id + 0x10)
 
     pSt = &St;
     item_id = G.SaveData.Item_work[St.Icursol_main].Id;
@@ -1325,14 +1355,14 @@ VOID St_menu0_file(VOID)
         96, // 10 //
         112 // 11 //
     };
-    register MODEL_WORK* pOm;
-    register GLOBAL* pG;
-    register STATUS* pSt;
-    register ULONG* pw;
-    register ULONG page_max;
-    register ULONG old_file;
-    register ULONG i;
-    register ULONG j;
+    register MODEL_WORK* pOm;  // file-book model work being initialised
+    register GLOBAL* pG;  // local alias for global G
+    register STATUS* pSt;  // local alias for global St (status-screen state)
+    register ULONG* pw;  // write cursor into the St_tmd_c model buffer
+    register ULONG page_max;  // page count of the selected file (File_data Page_max)
+    register ULONG old_file;  // selected file before this frame's input, to detect a move for the cursor SE
+    register ULONG i;  // row counter, counted down
+    register ULONG j;  // column counter, counted down
     __complex__ unsigned long page_address; // consumed second-upload address encoding
 
     pG = &G;
@@ -1850,8 +1880,8 @@ VOID file_moji_load(VOID)
         0x9D, // 23 //
         0xAE  // 24 //
     };
-    ULONG tmp;
-    ULONG idx;
+    ULONG tmp;  // index into fits_floc: file base offset, advanced to the page entry when reading a page
+    ULONG idx;  // first page entry of the file (base + 1)
 
     tmp = (UINT)File_offset[G.SaveData.File_tag_bk[St.F_sel_book * 8 + (INT)St.F_sel_file]];
     if (St.Fread_char != 0)
@@ -1870,18 +1900,18 @@ VOID file_moji_load(VOID)
 
 VOID move_file_tag(register ULONG type)
 {
-    register STATUS* pSt = &St;
-    ULONG i;
-    ULONG cnt;
-    ULONG base;
+    register STATUS* pSt = &St;  // local alias for global St (status-screen state)
+    ULONG i;  // tag slot index within the book, counted down
+    ULONG cnt;  // number of occupied tag slots in the selected book
+    ULONG book_no;  // first File_tag_bk slot of the selected book
 
     i = 8;
     cnt = 0;
-    base = St.F_sel_book * 8;
+    book_no = St.F_sel_book * 8;
     do
     {
         i--;
-        if (G.SaveData.File_tag_bk[base + i] != 0xFF)
+        if (G.SaveData.File_tag_bk[book_no + i] != 0xFF)
         {
             cnt++;
         }
@@ -1896,7 +1926,7 @@ prev_file:
             {
                 pSt->F_sel_file = 7;
             }
-            if (G.SaveData.File_tag_bk[base + pSt->F_sel_file] == 0xFF)
+            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == 0xFF)
             {
                 goto prev_file;
             }
@@ -1909,7 +1939,7 @@ next_file:
             {
                 pSt->F_sel_file = 0;
             }
-            if (G.SaveData.File_tag_bk[base + pSt->F_sel_file] == 0xFF)
+            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == 0xFF)
             {
                 goto next_file;
             }
@@ -1976,20 +2006,132 @@ UCHAR map_down_floor[136] =
     0x00, // 21 //
     0x00, // 22 //
     0x00, // 23 //
-    0x04, 0x02, 0x03, 0x01, 0xF4, 0x00, 0x87, 0x00, // record 0 //
-    0x13, 0x02, 0x02, 0x01, 0xF4, 0x00, 0x5B, 0x00, // record 1 //
-    0x0C, 0x02, 0x02, 0x00, 0xD3, 0x00, 0x7A, 0x00, // record 2 //
-    0x0D, 0x02, 0x01, 0x00, 0xC9, 0x00, 0x52, 0x00, // record 3 //
-    0x08, 0x02, 0x01, 0x00, 0x65, 0x00, 0x6C, 0x00, // record 4 //
-    0x05, 0x02, 0x00, 0x00, 0x37, 0x00, 0x8C, 0x00, // record 5 //
-    0x09, 0x03, 0x80, 0x00, 0x40, 0x00, 0x9F, 0x00, // record 6 //
-    0x0E, 0x05, 0x02, 0x01, 0xF7, 0x00, 0x89, 0x00, // record 7 //
-    0x0E, 0x05, 0x02, 0x01, 0xF9, 0x00, 0x89, 0x00, // record 8 //
-    0x16, 0x0D, 0x01, 0x00, 0xB0, 0x00, 0x7B, 0x00, // record 9 //
-    0x16, 0x0D, 0x01, 0x00, 0xB0, 0x00, 0x7D, 0x00, // record 10 //
-    0x18, 0x10, 0x42, 0x00, 0x94, 0x00, 0x35, 0x00, // record 11 //
-    0x15, 0x10, 0x00, 0x01, 0xCB, 0x00, 0xAC, 0x00, // record 12 //
-    0x17, 0x11, 0x00, 0x00, 0x47, 0x00, 0x3C, 0x00  // record 13 //
+    // record 0
+    0x04, // 24 //
+    0x02, // 25 //
+    0x03, // 26 //
+    0x01, // 27 //
+    0xF4, // 28 //
+    0x00, // 29 //
+    0x87, // 30 //
+    0x00, // 31 //
+    // record 1
+    0x13, // 32 //
+    0x02, // 33 //
+    0x02, // 34 //
+    0x01, // 35 //
+    0xF4, // 36 //
+    0x00, // 37 //
+    0x5B, // 38 //
+    0x00, // 39 //
+    // record 2
+    0x0C, // 40 //
+    0x02, // 41 //
+    0x02, // 42 //
+    0x00, // 43 //
+    0xD3, // 44 //
+    0x00, // 45 //
+    0x7A, // 46 //
+    0x00, // 47 //
+    // record 3
+    0x0D, // 48 //
+    0x02, // 49 //
+    0x01, // 50 //
+    0x00, // 51 //
+    0xC9, // 52 //
+    0x00, // 53 //
+    0x52, // 54 //
+    0x00, // 55 //
+    // record 4
+    0x08, // 56 //
+    0x02, // 57 //
+    0x01, // 58 //
+    0x00, // 59 //
+    0x65, // 60 //
+    0x00, // 61 //
+    0x6C, // 62 //
+    0x00, // 63 //
+    // record 5
+    0x05, // 64 //
+    0x02, // 65 //
+    0x00, // 66 //
+    0x00, // 67 //
+    0x37, // 68 //
+    0x00, // 69 //
+    0x8C, // 70 //
+    0x00, // 71 //
+    // record 6
+    0x09, // 72 //
+    0x03, // 73 //
+    0x80, // 74 //
+    0x00, // 75 //
+    0x40, // 76 //
+    0x00, // 77 //
+    0x9F, // 78 //
+    0x00, // 79 //
+    // record 7
+    0x0E, // 80 //
+    0x05, // 81 //
+    0x02, // 82 //
+    0x01, // 83 //
+    0xF7, // 84 //
+    0x00, // 85 //
+    0x89, // 86 //
+    0x00, // 87 //
+    // record 8
+    0x0E, // 88 //
+    0x05, // 89 //
+    0x02, // 90 //
+    0x01, // 91 //
+    0xF9, // 92 //
+    0x00, // 93 //
+    0x89, // 94 //
+    0x00, // 95 //
+    // record 9
+    0x16, // 96 //
+    0x0D, // 97 //
+    0x01, // 98 //
+    0x00, // 99 //
+    0xB0, // 100 //
+    0x00, // 101 //
+    0x7B, // 102 //
+    0x00, // 103 //
+    // record 10
+    0x16, // 104 //
+    0x0D, // 105 //
+    0x01, // 106 //
+    0x00, // 107 //
+    0xB0, // 108 //
+    0x00, // 109 //
+    0x7D, // 110 //
+    0x00, // 111 //
+    // record 11
+    0x18, // 112 //
+    0x10, // 113 //
+    0x42, // 114 //
+    0x00, // 115 //
+    0x94, // 116 //
+    0x00, // 117 //
+    0x35, // 118 //
+    0x00, // 119 //
+    // record 12
+    0x15, // 120 //
+    0x10, // 121 //
+    0x00, // 122 //
+    0x01, // 123 //
+    0xCB, // 124 //
+    0x00, // 125 //
+    0xAC, // 126 //
+    0x00, // 127 //
+    // record 13
+    0x17, // 128 //
+    0x11, // 129 //
+    0x00, // 130 //
+    0x00, // 131 //
+    0x47, // 132 //
+    0x00, // 133 //
+    0x3C, // 134 //
+    0x00  // 135 //
 };
 
 // indexed by [row 0 = far corner, row 1 = near corner][sprite corner]; filled from the map-page page-sprite layout
@@ -2001,12 +2143,12 @@ static UCHAR Map_char_tbl[2][4] =
 
 VOID St_menu0_map(VOID)
 {
-    UCHAR old_map;
-    USHORT file_no;
-    ULONG chk;
-    RECT rect;
-    STATUS* pSt = &St;
-    GLOBAL* pG = &G;
+    UCHAR old_map;  // map page before this frame's input, to detect a floor change
+    USHORT file_no;  // MAPS_PIX file index of the map page (Map_info File_no)
+    ULONG chk;  // Check_map_no result: map page of the player's current room
+    RECT rect;  // VRAM rectangle the map image is uploaded to
+    STATUS* pSt = &St;  // local alias for global St (status-screen state)
+    GLOBAL* pG = &G;  // local alias for global G
 
     pSt->Exit_flg = 0;
     switch (pSt->Sub_rtn1)
@@ -2126,15 +2268,15 @@ VOID St_menu0_map(VOID)
 
 VOID St_init_map_floor(VOID)
 {
-    SPRT* sp;
-    UCHAR* pMapTbl;
-    INT tbl_ofs;
-    INT col_cnt;
-    UCHAR map_bits;
-    SHORT sz;
-    register UCHAR ccode;
-    register UCHAR grey;
-    register UCHAR tex_v;
+    SPRT* sp;  // sprite cursor into the St_sprt_a pool
+    UCHAR* pMapTbl;  // walks the Flag bytes of the map_down_floor door records, last record first
+    INT tbl_ofs;  // byte offset of the current door record within map_down_floor
+    INT col_cnt;  // sprites left for this record (two, one per frame buffer)
+    UCHAR map_bits;  // record Flag byte; its low two bits pick the sprite u
+    SHORT sz;  // sprite width and height (8)
+    register UCHAR ccode;  // GPU command byte for the sprite (0x64)
+    register UCHAR grey;  // sprite colour modulation (0x80, neutral)
+    register UCHAR tex_v;  // sprite v coordinate in the texture page (0xF8)
 
     sp = (SPRT*)St_sprt_a;
     ccode = 0x64;
@@ -2185,10 +2327,10 @@ VOID St_init_map_floor(VOID)
 
 VOID St_disp_map_floor(VOID)
 {
-    SPRT* sp;
-    ULONG* ot;
-    ULONG rem_cnt;
-    ULONG idx;
+    SPRT* sp;  // sprite cursor into the St_sprt_a pool
+    ULONG* ot;  // ordering-table slot the door sprites are added to
+    ULONG rem_cnt;  // door records left to draw (14 down to 0)
+    ULONG idx;  // byte offset of the current door record (rem_cnt * 8)
 
     ot = G.Ot0[G.Cbuf_id] + 4;
     sp = (SPRT*)St_sprt_a;
@@ -2241,13 +2383,13 @@ next_row:
 
 VOID St_init_disp_map(VOID)
 {
-    SPRT* sp;
-    ULONG i;
-    ULONG j;
-    ULONG n;
-    ULONG no;
-    MAP_DATA* pRoomTbl;
-    ULONG room_cnt;
+    SPRT* sp;  // sprite cursor into the map sprite pool
+    ULONG i;  // map sprite index, counted down
+    ULONG j;  // copy counter, counted down from 2
+    ULONG n;  // map sprite index, counted down
+    ULONG no;  // map page being built
+    MAP_DATA* pRoomTbl;  // room table of the map page
+    ULONG room_cnt;  // rooms left to set up (counts down to 0)
 
     no = St.Map_no;
     sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
@@ -2336,14 +2478,14 @@ VOID St_init_disp_map(VOID)
 
 VOID St_disp_map(VOID)
 {
-    register SPRT* sp;
-    register ULONG* pOt;
-    register STATUS* pSt;
-    register MAP_DATA* pMap_data;
-    ULONG now_room;
-    ULONG now_map;
-    register ULONG col;
-    register ULONG i;
+    register SPRT* sp;  // sprite cursor into the map sprite pool
+    register ULONG* pOt;  // ordering-table slot the map sprites are added to
+    register STATUS* pSt;  // local alias for global St (status-screen state)
+    register MAP_DATA* pMap_data;  // room table of the displayed map page
+    ULONG now_room;  // index of the player's room within the displayed map page
+    ULONG now_map;  // map page the player is currently on
+    register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
+    register ULONG i;  // player facing sector, then blink brightness
 
     sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
     pOt = G.Ot0[G.Cbuf_id] + 5;
@@ -2508,7 +2650,7 @@ VOID St_disp_map(VOID)
         {
             if (Flg_ck(G.SaveData.Map_flg, pMap_data[i].Map_flg) == 0)
             {
-                register ULONG tmp;
+                register ULONG tmp;  // player-specific room flag word (bit 0: hide in scenario A, bit 1: hide in scenario B)
 
                 if (G.Player.Id & 1)
                 {
@@ -2843,11 +2985,11 @@ ULONG Check_room_no(register ULONG map_no, register ULONG room)
 
 VOID St_menu1_map(VOID)
 {
-    auto RECT rect;
-    register STATUS* pSt = &St;
-    register GLOBAL* pG = &G;
-    register ULONG old_map_no;
-    register ULONG file_no;
+    auto RECT rect;  // VRAM rectangle the map image is uploaded to
+    register STATUS* pSt = &St;  // local alias for global St (status-screen state)
+    register GLOBAL* pG = &G;  // local alias for global G
+    register ULONG old_map_no;  // map page before this frame's input, to detect a floor change
+    register ULONG file_no;  // MAPS_PIX file index of the map page (Map_info File_no)
 
     switch (pSt->Sub_rtn1)
     {
@@ -2916,8 +3058,8 @@ VOID St_menu1_map(VOID)
 
 VOID St_init03(VOID)
 {
-    register ULONG file_no;
-    auto RECT rect;
+    register ULONG file_no;  // MAPS_PIX file index of the map page (Map_info File_no)
+    auto RECT rect;  // VRAM rectangle the map image is uploaded to
 
     St.Main_rtn = 1;
     St.Sub_rtn0 = 2;
@@ -2967,13 +3109,13 @@ VOID St_main03(VOID)
 
 VOID St_disp_map_rooms(VOID)
 {
-    register SPRT* sp;
-    register ULONG* pOt;
-    register STATUS* pSt;
-    register MAP_DATA* pMap_data;
-    ULONG now_room;
-    register ULONG col;
-    register ULONG i;
+    register SPRT* sp;  // sprite cursor into the map sprite pool
+    register ULONG* pOt;  // ordering-table slot the map sprites are added to
+    register STATUS* pSt;  // local alias for global St (status-screen state)
+    register MAP_DATA* pMap_data;  // room table of the displayed map page
+    ULONG now_room;  // index within the map page of the room chosen by St.dm00 (blinks)
+    register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
+    register ULONG i;  // map sprite index, counted down
 
     sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
     pOt = G.Ot0[G.Cbuf_id] + 5;
@@ -3120,7 +3262,7 @@ VOID St_disp_map_rooms(VOID)
         {
             if (Flg_ck(G.SaveData.Map_flg, pMap_data[i].Map_flg) == 0)
             {
-                register ULONG tmp;
+                register ULONG tmp;  // player-specific room flag word (bit 0: hide in scenario A, bit 1: hide in scenario B)
 
                 if (G.Player.Id & 1)
                 {
@@ -3183,10 +3325,10 @@ VOID (*Status_direct_map_proc_tbl2[3])(VOID) =
 
 VOID St_init_map_rooms(VOID)
 {
-    RECT Rect;
-    USHORT File_no;
-    ULONG Fade_st;
-    STATUS* pSt = &St;
+    RECT Rect;  // VRAM rectangle the map image is uploaded to
+    USHORT File_no;  // MAPS_PIX file index of the map page (Map_info File_no)
+    ULONG Fade_st;  // Fade_status result, loop ends when the fade completes
+    STATUS* pSt = &St;  // local alias for global St (status-screen state)
 
     pSt->Main_rtn = 1;
     St.Sub_rtn0 = 2;

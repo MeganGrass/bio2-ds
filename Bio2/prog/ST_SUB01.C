@@ -34,9 +34,9 @@ USHORT sw;      // shimmer direction flag
 
 VOID St_init01(VOID)
 {
-    register STATUS* pSt;
-    register GLOBAL* pG;
-    register ULONG i;
+    register STATUS* pSt;   // local alias for global St status-screen state
+    register GLOBAL* pG;    // local alias for global G game state
+    register ULONG i;  // item box slot index, counted down
 
     pSt = &St;
 
@@ -105,7 +105,7 @@ VOID St_select_menu_m(VOID)
 {
     if ((G.Padd1 & PAD_DOWN) != 0)
     {
-        UCHAR* pRtn = &St.Sub_rtn0;
+        UCHAR* pRtn = &St.Sub_rtn0;  // local alias for St.Sub_rtn0
 
         St.Icursol_main = 1;
         (*pRtn)++;
@@ -123,12 +123,12 @@ VOID St_select_menu_m(VOID)
 
 VOID St_select_item_m(VOID)
 {
-    register STATUS* pSt;
-    register GLOBAL* pG;
-    register ULONG c_old;
-    register LONG i;
-    ULONG nsel;
-    ULONG id;
+    register STATUS* pSt;   // local alias for global St status-screen state
+    register GLOBAL* pG;    // local alias for global G game state
+    register ULONG c_old;   // item-list cursor slot before this frame's d-pad move (10 = left the list)
+    register LONG i;  // scratch: item slot index
+    ULONG nsel;             // new Ibox_sel (item box top slot) after a 5-slot page scroll
+    ULONG id;               // item id whose icon image is being transferred
 
     pSt = &St;
     pG = &G;
@@ -151,7 +151,7 @@ VOID St_select_item_m(VOID)
             {
                 if (pG->SaveData.Item_work[(ULONG)pSt->Icursol_main].Size == 2)
                 {
-                    UCHAR tmp;
+                    UCHAR tmp;  // partner half-slot of a 2-slot item, used to land on the item's first slot
 
                     if ((ULONG)pSt->Icursol_main == 1)
                     {
@@ -286,7 +286,7 @@ no_name_disp:
             pSt->Ibox_moxe += 3;
         }
         {
-            ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;
+            ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;  // id of the box entry scrolling in from above
 
             if (box_id != 0)
             {
@@ -327,7 +327,7 @@ no_name_disp:
             pSt->Ibox_moxe -= 3;
         }
         {
-            ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;
+            ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;  // id of the box entry scrolling in from below
 
             if (box_id == 0)
             {
@@ -361,18 +361,18 @@ no_name_disp:
 
 VOID Exchange_item(VOID)
 {
-    register STATUS* pSt;
-    register GLOBAL* pG;
-    ITEM_WORK bk_work;
-    register LONG space_num;
-    register ULONG sel;
-    register ULONG main_idx;
-    register ULONG type;
-    register ULONG sel_id;
-    register ULONG sel_num;
-    UCHAR imax;
-    ULONG wk_num;
-    ULONG count_work;
+    register STATUS* pSt;       // local alias for global St status-screen state
+    register GLOBAL* pG;        // local alias for global G game state
+    ITEM_WORK bk_work;          // backup of the carried item entry before it is overwritten by the swap
+    register LONG space_num;    // free slot index in the carried item list (Search_item result)
+    register ULONG sel;         // item box slot being exchanged (Ibox_sel + 2, wrapped to 64 slots)
+    register ULONG main_idx;    // carried item list slot under the cursor
+    register ULONG type;        // swap case: bit1 = carried item is 2-slot, bit0 = box item is 2-slot
+    register ULONG sel_id;      // item id in the selected box slot
+    register ULONG sel_num;     // quantity of the selected box item, truncated to a byte
+    UCHAR imax;                 // maximum stack size for sel_id
+    ULONG wk_num;               // imax widened to ULONG for comparison
+    ULONG count_work;           // box item quantity, then combined stack count / carried-list scan index
 
     pSt = &St;
     pG = &G;
@@ -635,13 +635,13 @@ VOID St_init_itembox(VOID)
         {0, 164, 55, 12},    // 23 //
         {144, 46, 47, 10}    // 24 //
     };
-    register POLY_FT4* pft4;
-    register POLY_F4* pf4;
-    auto LINE_F2* lf2;
-    register SPRT* sp;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
+    register POLY_FT4* pft4;    // write cursor in the St_prim_a poly-FT4 buffer
+    register POLY_F4* pf4;      // write cursor in the St_prim_b poly-F4 buffer
+    auto LINE_F2* lf2;          // write cursor in the St_prim_c line buffer
+    register SPRT* sp;          // write cursor in the St_prim_d sprite buffer
+    register ULONG clut;        // CLUT id shared by the item box sprites
+    register ULONG i;  // sprite index, counted down
+    register ULONG j;  // copy counter, counted down from 2
 
     pft4 = (POLY_FT4*)0x80198000;   // St_prim_a
     pf4 = (POLY_F4*)0x80198800;     // St_prim_b
@@ -764,15 +764,20 @@ static SHORT St_ibox_pos_tbl[25][2] =
 
 VOID St_disp_itembox(VOID)
 {
-    register POLY_FT4* pft4;
-    register POLY_F4* pf4;
-    register LINE_F2* lf2;
-    register SPRT* sp;
-    register ULONG* pOt, *pOt2;
-    register ULONG x, y, i;
-    register LONG add_x, add_y, sel;
-    register GLOBAL* pG;
-    register STATUS* pSt;
+    register POLY_FT4* pft4;    // cursor in the St_prim_a poly-FT4 buffer (2 entries per frame)
+    register POLY_F4* pf4;      // cursor in the St_prim_b poly-F4 buffer
+    register LINE_F2* lf2;      // cursor in the St_prim_c line buffer
+    register SPRT* sp;          // cursor in the St_prim_d sprite buffer
+    register ULONG* pOt;        // ordering table slot for the box frame and sprites
+    register ULONG* pOt2;       // ordering table slot for the box name plates, drawn above pOt
+    register ULONG x;           // item box screen origin X (Ibox_pos_x)
+    register ULONG y;           // item box screen origin Y (Ibox_pos_y)
+    register ULONG i;  // polygon index, counted down
+    register LONG add_x;        // name plate width: 0x30 for a 2-slot item, 0x18 otherwise
+    register LONG add_y;        // vertical offset of the scrolling plate: -20 scrolling up, 100 scrolling down
+    register LONG sel;          // box slot offset from Ibox_sel of the plate being scrolled in
+    register GLOBAL* pG;        // local alias for global G game state
+    register STATUS* pSt;       // local alias for global St status-screen state
 
     pG = &G;
     pSt = &St;

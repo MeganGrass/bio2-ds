@@ -27,8 +27,30 @@ CC			=tools\ccps.exe
 LINK		=PSYLINK
 CPE			=tools\cpe2exe.exe
 
+## Disc selection: "make" builds disc 1 (Leon, SLUS_007.48); "make DISC=2" builds disc 2 (Claire, SLUS_007.56).
+## DISC=2 defines DISC2 for every translation unit; the disc-specific source is under #ifdef DISC2 ... #else ... #endif.
+## Each disc builds into its own directory, so building one never touches the other: disc 1 into OBJ\PSX\DS\DISC1, disc 2 into
+## OBJ\PSX\DS\DISC2 (every object is recompiled each run). Both exes keep their retail names inside their directory.
+## Override the directory with "make OUT=<dir>" (backslash paths, relative to the project root).
+## PAD_LIB is the LIBPAD archive in $(CUSTOM_SDK) the disc links: disc 2 (Claire) has the stock PADPORTD member, disc 1 (Leon) the extended one.
+DISC		?=1
+ifeq ($(DISC),2)
+DISCOPT		=-DDISC2
+EXE_NAME	=SLUS_007.56
+PAD_LIB		=LIBPAD_D2.LIB
+else ifeq ($(DISC),1)
+DISCOPT		=
+EXE_NAME	=SLUS_007.48
+PAD_LIB		=LIBPAD.LIB
+else
+$(error DISC must be 1 or 2)
+endif
+
+OUT			?=OBJ\PSX\DS\DISC$(DISC)
+OUT			:=$(subst /,\,$(OUT))
+
 ## Commandline ##
-CCOPT		=-c
+CCOPT		=-c $(DISCOPT)
 
 ## tools\ccps.exe compiles with the PSY-Q 4.0 compiler (COMPILER\CC1PSX.EXE, GNU C 2.7.2.SN32.3.7); the flags are CCFLAGS below,
 ## passed to it in CCPS_FLAGS (its built-in default is the same string, so the test harness compiles as the Makefile does)
@@ -44,211 +66,224 @@ LINKOPT		=/c /m /n 1024 /l $(PSYQ_4_0_FWD)/PSX/LIB
 
 ## Project ##
 ## Catches "forgot to run setup.bat" up front with a clear message, instead of a confusing failure
-## deep in the PSYLINK step. Skipped for the "sdklib" and "clean" targets themselves, since neither
+## deep in the PSYLINK step. Skipped for the "sdklib", "clean" and "checkproj" targets themselves, since none
 ## needs the custom library to already exist.
-ifeq ($(filter sdklib clean,$(MAKECMDGOALS)),)
+ifeq ($(filter sdklib clean checkproj,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(CUSTOM_SDK)/LIBSND.LIB),)
 $(error $(CUSTOM_SDK)\LIBSND.LIB not found -- run setup.bat once to build the custom PSY-Q library)
 endif
+ifeq ($(wildcard $(CUSTOM_SDK)/$(PAD_LIB)),)
+$(error $(CUSTOM_SDK)\$(PAD_LIB) not found -- run setup.bat again to rebuild the custom PSY-Q library)
+endif
 endif
 all: build
+
+## tools\projcheck.exe lists the files that bio2-ds.vcxproj / bio2-ds.vcxproj.filters are missing or list in error and exits
+## nonzero if there are any ("make checkproj"). The build runs it first but only prints its report (the leading "-" ignores
+## its exit code), so a stale project file never stops a build.
+checkproj:
+	tools\projcheck.exe
+
 build:
-	if not exist OBJ\PSX\BUILD mkdir OBJ\PSX\BUILD
+	-tools\projcheck.exe
+	if not exist $(OUT) mkdir $(OUT)
 	tools\gen_serial.exe
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -oOBJ\PSX\BUILD\CD.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -oOBJ\PSX\BUILD\CONFIG.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\def\CONFIG_TAIL0.C -oOBJ\PSX\BUILD\CONFIG_TAIL0.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\def\DIE.C -oOBJ\PSX\BUILD\DIEDEMO.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR.C -oOBJ\PSX\BUILD\DOOR.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR_EX.C -oOBJ\PSX\BUILD\DOOR_EX.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1001 Bio2\prog\EM10.C -oOBJ\PSX\BUILD\EM1001.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1000 -DOVL_23 Bio2\prog\EM10.C -oOBJ\PSX\BUILD\EM1000.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2001 Bio2\prog\EM20.C -oOBJ\PSX\BUILD\EM2001.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2000 -DOVL_24 Bio2\prog\EM20.C -oOBJ\PSX\BUILD\EM2000.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2101 Bio2\prog\EM21.C -oOBJ\PSX\BUILD\EM2101.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2100 -DOVL_25 Bio2\prog\EM21.C -oOBJ\PSX\BUILD\EM2100.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2201 Bio2\prog\EM22.C -oOBJ\PSX\BUILD\EM2201.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2200 -DOVL_26 Bio2\prog\EM22.C -oOBJ\PSX\BUILD\EM2200.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2301 -DOVL_09 Bio2\prog\EM23.C -oOBJ\PSX\BUILD\EM2301.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2300 -DOVL_27 Bio2\prog\EM23.C -oOBJ\PSX\BUILD\EM2300.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2401 Bio2\prog\EM24.C -oOBJ\PSX\BUILD\EM2401.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2400 -DOVL_EM24_S0 Bio2\prog\EM24.C -oOBJ\PSX\BUILD\EM2400.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2501 Bio2\prog\EM25.C -oOBJ\PSX\BUILD\EM2501.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2500 -DOVL_28 Bio2\prog\EM25.C -oOBJ\PSX\BUILD\EM2500.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2601 Bio2\prog\EM26.C -oOBJ\PSX\BUILD\EM2601.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2600 -DOVL_29 Bio2\prog\EM26.C -oOBJ\PSX\BUILD\EM2600.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2701 Bio2\prog\EM27.C -oOBJ\PSX\BUILD\EM2701.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2700 -DOVL_2A Bio2\prog\EM27.C -oOBJ\PSX\BUILD\EM2700.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2801 Bio2\prog\EM28.C -oOBJ\PSX\BUILD\EM2801.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2800 -DOVL_2B Bio2\prog\EM28.C -oOBJ\PSX\BUILD\EM2800.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2901 Bio2\prog\EM29.C -oOBJ\PSX\BUILD\EM2901.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2900 -DOVL_2C Bio2\prog\EM29.C -oOBJ\PSX\BUILD\EM2900.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2A01 -DOVL_0F Bio2\prog\EM2A.C -oOBJ\PSX\BUILD\EM2A01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2A00 -DOVL_2D Bio2\prog\EM2A.C -oOBJ\PSX\BUILD\EM2A00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2B01 -DOVL_10 Bio2\prog\EM2B.C -oOBJ\PSX\BUILD\EM2B01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2B00 -DOVL_2E Bio2\prog\EM2B.C -oOBJ\PSX\BUILD\EM2B00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2C01 Bio2\prog\EM2C.C -oOBJ\PSX\BUILD\EM2C01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2C00 -DOVL_2F Bio2\prog\EM2C.C -oOBJ\PSX\BUILD\EM2C00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2D01 Bio2\prog\EM2D.C -oOBJ\PSX\BUILD\EM2D01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2D00 -DOVL_30 Bio2\prog\EM2D.C -oOBJ\PSX\BUILD\EM2D00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2E01 Bio2\prog\EM2E.C -oOBJ\PSX\BUILD\EM2E01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2E00 -DOVL_31 Bio2\prog\EM2E.C -oOBJ\PSX\BUILD\EM2E00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2F01 Bio2\prog\EM2F.C -oOBJ\PSX\BUILD\EM2F01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2F00 -DOVL_32 Bio2\prog\EM2F.C -oOBJ\PSX\BUILD\EM2F00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3001 Bio2\prog\EM30.C -oOBJ\PSX\BUILD\EM3001.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3000 -DOVL_33 Bio2\prog\EM30.C -oOBJ\PSX\BUILD\EM3000.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3101 Bio2\prog\EM31.C -oOBJ\PSX\BUILD\EM3101.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3100 -DOVL_34 Bio2\prog\EM31.C -oOBJ\PSX\BUILD\EM3100.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3301 -DOVL_17 Bio2\prog\EM33.C -oOBJ\PSX\BUILD\EM3301.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3300 -DOVL_35 Bio2\prog\EM33.C -oOBJ\PSX\BUILD\EM3300.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3401 Bio2\prog\EM34.C -oOBJ\PSX\BUILD\EM3401.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3400 -DOVL_36 Bio2\prog\EM34.C -oOBJ\PSX\BUILD\EM3400.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3601 Bio2\prog\EM36.C -oOBJ\PSX\BUILD\EM3601.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3600 -DOVL_37 Bio2\prog\EM36.C -oOBJ\PSX\BUILD\EM3600.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3701 Bio2\prog\EM37.C -oOBJ\PSX\BUILD\EM3701.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3700 -DOVL_38 Bio2\prog\EM37.C -oOBJ\PSX\BUILD\EM3700.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3A01 Bio2\prog\EM3A.C -oOBJ\PSX\BUILD\EM3A01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3A00 -DOVL_3B Bio2\prog\EM3A.C -oOBJ\PSX\BUILD\EM3A00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3B01 Bio2\prog\EM3B.C -oOBJ\PSX\BUILD\EM3B01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3B00 -DOVL_3C Bio2\prog\EM3B.C -oOBJ\PSX\BUILD\EM3B00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3E01 Bio2\prog\EM3E.C -oOBJ\PSX\BUILD\EM3E01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3E00 -DOVL_3D Bio2\prog\EM3E.C -oOBJ\PSX\BUILD\EM3E00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3F01 Bio2\prog\EM3F.C -oOBJ\PSX\BUILD\EM3F01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3F00 -DOVL_3E Bio2\prog\EM3F.C -oOBJ\PSX\BUILD\EM3F00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SET.C -oOBJ\PSX\BUILD\EM_SET.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SUB.C -oOBJ\PSX\BUILD\EM_SUB.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SUB2.C -oOBJ\PSX\BUILD\EM_SUB2.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)ENDING Bio2\prog\ENDING.C -oOBJ\PSX\BUILD\ENDING.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP.C -oOBJ\PSX\BUILD\ESP.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP_R.C -oOBJ\PSX\BUILD\ESP_R.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\GAME.C -oOBJ\PSX\BUILD\GAME.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\JOINT.C -oOBJ\PSX\BUILD\JOINT.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\LINE_SCR.C -oOBJ\PSX\BUILD\LINE_SCR.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MAIN.C -oOBJ\PSX\BUILD\MAIN.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MD_SUB.C -oOBJ\PSX\BUILD\MD_SUB.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)MEM_CARD Bio2\prog\MEM_CARD.C -oOBJ\PSX\BUILD\MEM_CARD.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MIZU_SYS.C -oOBJ\PSX\BUILD\MIZU_SYS.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MOJIDISP.C -oOBJ\PSX\BUILD\MOJIDISP.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MONITOR.C -oOBJ\PSX\BUILD\MONITOR.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MOVIE.C -oOBJ\PSX\BUILD\MOVIE.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OBA.C -oOBJ\PSX\BUILD\OBA.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OM.C -oOBJ\PSX\BUILD\OM.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OMA.C -oOBJ\PSX\BUILD\OMA.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)OPENING Bio2\prog\OPENING.C -oOBJ\PSX\BUILD\OPENING.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PAD.C -oOBJ\PSX\BUILD\PAD.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_EVENT.C -oOBJ\PSX\BUILD\PC_EVENT.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_SYS.C -oOBJ\PSX\BUILD\PC_SYS.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PLAYER.C -oOBJ\PSX\BUILD\PLAYER.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\PL_WEAPON.C -oOBJ\PSX\BUILD\PL_WEP.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\POLY_SUB.C -oOBJ\PSX\BUILD\POLY_SUB.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PSP.C -oOBJ\PSX\BUILD\PSP.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)RESULT Bio2\prog\RESULT.C -oOBJ\PSX\BUILD\RESULT.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ROOM.C -oOBJ\PSX\BUILD\ROOM.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ROOT_CK.C -oOBJ\PSX\BUILD\ROOT_CK.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SABUN.C -oOBJ\PSX\BUILD\SABUN.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCA.C -oOBJ\PSX\BUILD\SCA.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE0.C -oOBJ\PSX\BUILD\SCE0.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE1.C -oOBJ\PSX\BUILD\SCE1.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE2.C -oOBJ\PSX\BUILD\SCE2.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE_AT.C -oOBJ\PSX\BUILD\SCE_AT.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)SELECT Bio2\prog\SELECT.C -oOBJ\PSX\BUILD\SELECT.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -o$(OUT)\CD.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -o$(OUT)\CONFIG.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\def\CONFIG_TAIL0.C -o$(OUT)\CONFIG_TAIL0.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\def\DIE.C -o$(OUT)\DIEDEMO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR.C -o$(OUT)\DOOR.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR_EX.C -o$(OUT)\DOOR_EX.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1001 Bio2\prog\EM10.C -o$(OUT)\EM1001.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1000 -DOVL_23 Bio2\prog\EM10.C -o$(OUT)\EM1000.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2001 Bio2\prog\EM20.C -o$(OUT)\EM2001.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2000 -DOVL_24 Bio2\prog\EM20.C -o$(OUT)\EM2000.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2101 Bio2\prog\EM21.C -o$(OUT)\EM2101.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2100 -DOVL_25 Bio2\prog\EM21.C -o$(OUT)\EM2100.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2201 Bio2\prog\EM22.C -o$(OUT)\EM2201.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2200 -DOVL_26 Bio2\prog\EM22.C -o$(OUT)\EM2200.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2301 -DOVL_09 Bio2\prog\EM23.C -o$(OUT)\EM2301.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2300 -DOVL_27 Bio2\prog\EM23.C -o$(OUT)\EM2300.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2401 Bio2\prog\EM24.C -o$(OUT)\EM2401.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2400 -DOVL_EM24_S0 Bio2\prog\EM24.C -o$(OUT)\EM2400.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2501 Bio2\prog\EM25.C -o$(OUT)\EM2501.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2500 -DOVL_28 Bio2\prog\EM25.C -o$(OUT)\EM2500.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2601 Bio2\prog\EM26.C -o$(OUT)\EM2601.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2600 -DOVL_29 Bio2\prog\EM26.C -o$(OUT)\EM2600.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2701 Bio2\prog\EM27.C -o$(OUT)\EM2701.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2700 -DOVL_2A Bio2\prog\EM27.C -o$(OUT)\EM2700.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2801 Bio2\prog\EM28.C -o$(OUT)\EM2801.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2800 -DOVL_2B Bio2\prog\EM28.C -o$(OUT)\EM2800.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2901 Bio2\prog\EM29.C -o$(OUT)\EM2901.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2900 -DOVL_2C Bio2\prog\EM29.C -o$(OUT)\EM2900.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2A01 -DOVL_0F Bio2\prog\EM2A.C -o$(OUT)\EM2A01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2A00 -DOVL_2D Bio2\prog\EM2A.C -o$(OUT)\EM2A00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2B01 -DOVL_10 Bio2\prog\EM2B.C -o$(OUT)\EM2B01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2B00 -DOVL_2E Bio2\prog\EM2B.C -o$(OUT)\EM2B00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2C01 Bio2\prog\EM2C.C -o$(OUT)\EM2C01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2C00 -DOVL_2F Bio2\prog\EM2C.C -o$(OUT)\EM2C00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2D01 Bio2\prog\EM2D.C -o$(OUT)\EM2D01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2D00 -DOVL_30 Bio2\prog\EM2D.C -o$(OUT)\EM2D00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2E01 Bio2\prog\EM2E.C -o$(OUT)\EM2E01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2E00 -DOVL_31 Bio2\prog\EM2E.C -o$(OUT)\EM2E00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2F01 Bio2\prog\EM2F.C -o$(OUT)\EM2F01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM2F00 -DOVL_32 Bio2\prog\EM2F.C -o$(OUT)\EM2F00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3001 Bio2\prog\EM30.C -o$(OUT)\EM3001.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3000 -DOVL_33 Bio2\prog\EM30.C -o$(OUT)\EM3000.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3101 Bio2\prog\EM31.C -o$(OUT)\EM3101.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3100 -DOVL_34 Bio2\prog\EM31.C -o$(OUT)\EM3100.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3301 -DOVL_17 Bio2\prog\EM33.C -o$(OUT)\EM3301.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3300 -DOVL_35 Bio2\prog\EM33.C -o$(OUT)\EM3300.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3401 Bio2\prog\EM34.C -o$(OUT)\EM3401.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3400 -DOVL_36 Bio2\prog\EM34.C -o$(OUT)\EM3400.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3601 Bio2\prog\EM36.C -o$(OUT)\EM3601.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3600 -DOVL_37 Bio2\prog\EM36.C -o$(OUT)\EM3600.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3701 Bio2\prog\EM37.C -o$(OUT)\EM3701.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3700 -DOVL_38 Bio2\prog\EM37.C -o$(OUT)\EM3700.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3A01 Bio2\prog\EM3A.C -o$(OUT)\EM3A01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3A00 -DOVL_3B Bio2\prog\EM3A.C -o$(OUT)\EM3A00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3B01 Bio2\prog\EM3B.C -o$(OUT)\EM3B01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3B00 -DOVL_3C Bio2\prog\EM3B.C -o$(OUT)\EM3B00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3E01 Bio2\prog\EM3E.C -o$(OUT)\EM3E01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3E00 -DOVL_3D Bio2\prog\EM3E.C -o$(OUT)\EM3E00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3F01 Bio2\prog\EM3F.C -o$(OUT)\EM3F01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM3F00 -DOVL_3E Bio2\prog\EM3F.C -o$(OUT)\EM3F00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SET.C -o$(OUT)\EM_SET.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SUB.C -o$(OUT)\EM_SUB.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\EM_SUB2.C -o$(OUT)\EM_SUB2.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)ENDING Bio2\prog\ENDING.C -o$(OUT)\ENDING.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP.C -o$(OUT)\ESP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP_R.C -o$(OUT)\ESP_R.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\GAME.C -o$(OUT)\GAME.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\JOINT.C -o$(OUT)\JOINT.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\LINE_SCR.C -o$(OUT)\LINE_SCR.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MAIN.C -o$(OUT)\MAIN.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MD_SUB.C -o$(OUT)\MD_SUB.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)MEM_CARD Bio2\prog\MEM_CARD.C -o$(OUT)\MEM_CARD.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MIZU_SYS.C -o$(OUT)\MIZU_SYS.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MOJIDISP.C -o$(OUT)\MOJIDISP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MONITOR.C -o$(OUT)\MONITOR.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\MOVIE.C -o$(OUT)\MOVIE.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OBA.C -o$(OUT)\OBA.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OM.C -o$(OUT)\OM.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\OMA.C -o$(OUT)\OMA.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)OPENING Bio2\prog\OPENING.C -o$(OUT)\OPENING.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PAD.C -o$(OUT)\PAD.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_EVENT.C -o$(OUT)\PC_EVENT.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_SYS.C -o$(OUT)\PC_SYS.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PLAYER.C -o$(OUT)\PLAYER.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\PL_WEAPON.C -o$(OUT)\PL_WEP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\POLY_SUB.C -o$(OUT)\POLY_SUB.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PSP.C -o$(OUT)\PSP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)RESULT Bio2\prog\RESULT.C -o$(OUT)\RESULT.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ROOM.C -o$(OUT)\ROOM.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ROOT_CK.C -o$(OUT)\ROOT_CK.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SABUN.C -o$(OUT)\SABUN.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCA.C -o$(OUT)\SCA.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE0.C -o$(OUT)\SCE0.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE1.C -o$(OUT)\SCE1.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE2.C -o$(OUT)\SCE2.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SCE_AT.C -o$(OUT)\SCE_AT.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)SELECT Bio2\prog\SELECT.C -o$(OUT)\SELECT.OBJ
 ## ASM.S is LF (project source standard); ASPSX 2.56 rejects a bare LF line, so tools\lf2crlf.exe makes a
 ## CRLF build-only copy first (never written back to the source).
-	tools\lf2crlf.exe Bio2\prog\ASM.S OBJ\PSX\BUILD\ASM_crlf.s
-	aspsx -q -G0 OBJ\PSX\BUILD\ASM_crlf.s -oOBJ\PSX\BUILD\ASM.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\MEM_OVL.C -oOBJ\PSX\BUILD\MEM_OVL.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SND.C -oOBJ\PSX\BUILD\SND.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL.C -oOBJ\PSX\BUILD\SPL.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_AUTO.C -oOBJ\PSX\BUILD\SPL_AUTO.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_SCE.C -oOBJ\PSX\BUILD\SPL_SCE.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_SP.C -oOBJ\PSX\BUILD\SPL_SP.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE1 Bio2\prog\STAGE1.C -oOBJ\PSX\BUILD\STAGE1.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE2 Bio2\prog\STAGE2.C -oOBJ\PSX\BUILD\STAGE2.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE3 Bio2\prog\STAGE3.C -oOBJ\PSX\BUILD\STAGE3.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE4 Bio2\prog\STAGE4.C -oOBJ\PSX\BUILD\STAGE4.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE5 Bio2\prog\STAGE5.C -oOBJ\PSX\BUILD\STAGE5.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE6 Bio2\prog\STAGE6.C -oOBJ\PSX\BUILD\STAGE6.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE7 Bio2\prog\STAGE7.C -oOBJ\PSX\BUILD\STAGE7.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\STATUS.C -oOBJ\PSX\BUILD\STATUS.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB00.C -oOBJ\PSX\BUILD\ST_SUB00.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB01.C -oOBJ\PSX\BUILD\ST_SUB01.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB02.C -oOBJ\PSX\BUILD\ST_SUB02.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB04.C -oOBJ\PSX\BUILD\ST_SUB04.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SUB.C -oOBJ\PSX\BUILD\SUB.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)TITLE Bio2\prog\TITLE.C -oOBJ\PSX\BUILD\TITLE.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\TRANS.C -oOBJ\PSX\BUILD\TRANS.OBJ
-	tools\gen_overlay_id.exe
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE1_id.s -oOBJ\PSX\BUILD\STAGE1_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE2_id.s -oOBJ\PSX\BUILD\STAGE2_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE3_id.s -oOBJ\PSX\BUILD\STAGE3_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE4_id.s -oOBJ\PSX\BUILD\STAGE4_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE5_id.s -oOBJ\PSX\BUILD\STAGE5_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE6_id.s -oOBJ\PSX\BUILD\STAGE6_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\STAGE7_id.s -oOBJ\PSX\BUILD\STAGE7_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\ENDING_id.s -oOBJ\PSX\BUILD\ENDING_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\TITLE_id.s -oOBJ\PSX\BUILD\TITLE_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\DIEDEMO_id.s -oOBJ\PSX\BUILD\DIEDEMO_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\MEM_CARD_id.s -oOBJ\PSX\BUILD\MEM_CARD_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\CONFIG_id.s -oOBJ\PSX\BUILD\CONFIG_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\OPENING_id.s -oOBJ\PSX\BUILD\OPENING_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\SELECT_id.s -oOBJ\PSX\BUILD\SELECT_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM1001_id.s -oOBJ\PSX\BUILD\EM1001_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM1000_id.s -oOBJ\PSX\BUILD\EM1000_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2001_id.s -oOBJ\PSX\BUILD\EM2001_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2000_id.s -oOBJ\PSX\BUILD\EM2000_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2101_id.s -oOBJ\PSX\BUILD\EM2101_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2100_id.s -oOBJ\PSX\BUILD\EM2100_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2201_id.s -oOBJ\PSX\BUILD\EM2201_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2200_id.s -oOBJ\PSX\BUILD\EM2200_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2301_id.s -oOBJ\PSX\BUILD\EM2301_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2300_id.s -oOBJ\PSX\BUILD\EM2300_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2401_id.s -oOBJ\PSX\BUILD\EM2401_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2400_id.s -oOBJ\PSX\BUILD\EM2400_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2501_id.s -oOBJ\PSX\BUILD\EM2501_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2500_id.s -oOBJ\PSX\BUILD\EM2500_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2601_id.s -oOBJ\PSX\BUILD\EM2601_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2600_id.s -oOBJ\PSX\BUILD\EM2600_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2701_id.s -oOBJ\PSX\BUILD\EM2701_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2700_id.s -oOBJ\PSX\BUILD\EM2700_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2801_id.s -oOBJ\PSX\BUILD\EM2801_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2800_id.s -oOBJ\PSX\BUILD\EM2800_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2901_id.s -oOBJ\PSX\BUILD\EM2901_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2900_id.s -oOBJ\PSX\BUILD\EM2900_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2A01_id.s -oOBJ\PSX\BUILD\EM2A01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2A00_id.s -oOBJ\PSX\BUILD\EM2A00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2B01_id.s -oOBJ\PSX\BUILD\EM2B01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2B00_id.s -oOBJ\PSX\BUILD\EM2B00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2C01_id.s -oOBJ\PSX\BUILD\EM2C01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2C00_id.s -oOBJ\PSX\BUILD\EM2C00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2D01_id.s -oOBJ\PSX\BUILD\EM2D01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2D00_id.s -oOBJ\PSX\BUILD\EM2D00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2E01_id.s -oOBJ\PSX\BUILD\EM2E01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2E00_id.s -oOBJ\PSX\BUILD\EM2E00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2F01_id.s -oOBJ\PSX\BUILD\EM2F01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM2F00_id.s -oOBJ\PSX\BUILD\EM2F00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3001_id.s -oOBJ\PSX\BUILD\EM3001_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3000_id.s -oOBJ\PSX\BUILD\EM3000_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3101_id.s -oOBJ\PSX\BUILD\EM3101_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3100_id.s -oOBJ\PSX\BUILD\EM3100_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3301_id.s -oOBJ\PSX\BUILD\EM3301_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3300_id.s -oOBJ\PSX\BUILD\EM3300_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3401_id.s -oOBJ\PSX\BUILD\EM3401_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3400_id.s -oOBJ\PSX\BUILD\EM3400_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3601_id.s -oOBJ\PSX\BUILD\EM3601_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3600_id.s -oOBJ\PSX\BUILD\EM3600_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3701_id.s -oOBJ\PSX\BUILD\EM3701_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3700_id.s -oOBJ\PSX\BUILD\EM3700_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3A01_id.s -oOBJ\PSX\BUILD\EM3A01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3A00_id.s -oOBJ\PSX\BUILD\EM3A00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3B01_id.s -oOBJ\PSX\BUILD\EM3B01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3B00_id.s -oOBJ\PSX\BUILD\EM3B00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3E01_id.s -oOBJ\PSX\BUILD\EM3E01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3E00_id.s -oOBJ\PSX\BUILD\EM3E00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3F01_id.s -oOBJ\PSX\BUILD\EM3F01_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM3F00_id.s -oOBJ\PSX\BUILD\EM3F00_id.OBJ
-	aspsx -q -G0 OBJ\PSX\BUILD\EM_BIN_0_id.s -oOBJ\PSX\BUILD\EM_BIN_0_id.OBJ
+	tools\lf2crlf.exe Bio2\prog\ASM.S $(OUT)\ASM_crlf.s
+	aspsx -q -G0 $(OUT)\ASM_crlf.s -o$(OUT)\ASM.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\MEM_OVL.C -o$(OUT)\MEM_OVL.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SND.C -o$(OUT)\SND.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL.C -o$(OUT)\SPL.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_AUTO.C -o$(OUT)\SPL_AUTO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_SCE.C -o$(OUT)\SPL_SCE.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_SP.C -o$(OUT)\SPL_SP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE1 Bio2\prog\STAGE1.C -o$(OUT)\STAGE1.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE2 Bio2\prog\STAGE2.C -o$(OUT)\STAGE2.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE3 Bio2\prog\STAGE3.C -o$(OUT)\STAGE3.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE4 Bio2\prog\STAGE4.C -o$(OUT)\STAGE4.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE5 Bio2\prog\STAGE5.C -o$(OUT)\STAGE5.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE6 Bio2\prog\STAGE6.C -o$(OUT)\STAGE6.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE7 Bio2\prog\STAGE7.C -o$(OUT)\STAGE7.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\STATUS.C -o$(OUT)\STATUS.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB00.C -o$(OUT)\ST_SUB00.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB01.C -o$(OUT)\ST_SUB01.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB02.C -o$(OUT)\ST_SUB02.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ST_SUB04.C -o$(OUT)\ST_SUB04.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SUB.C -o$(OUT)\SUB.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)TITLE Bio2\prog\TITLE.C -o$(OUT)\TITLE.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\TRANS.C -o$(OUT)\TRANS.OBJ
+	tools\gen_overlay_id.exe $(OUT)
+	aspsx -q -G0 $(OUT)\STAGE1_id.s -o$(OUT)\STAGE1_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE2_id.s -o$(OUT)\STAGE2_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE3_id.s -o$(OUT)\STAGE3_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE4_id.s -o$(OUT)\STAGE4_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE5_id.s -o$(OUT)\STAGE5_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE6_id.s -o$(OUT)\STAGE6_id.OBJ
+	aspsx -q -G0 $(OUT)\STAGE7_id.s -o$(OUT)\STAGE7_id.OBJ
+	aspsx -q -G0 $(OUT)\ENDING_id.s -o$(OUT)\ENDING_id.OBJ
+	aspsx -q -G0 $(OUT)\TITLE_id.s -o$(OUT)\TITLE_id.OBJ
+	aspsx -q -G0 $(OUT)\DIEDEMO_id.s -o$(OUT)\DIEDEMO_id.OBJ
+	aspsx -q -G0 $(OUT)\MEM_CARD_id.s -o$(OUT)\MEM_CARD_id.OBJ
+	aspsx -q -G0 $(OUT)\CONFIG_id.s -o$(OUT)\CONFIG_id.OBJ
+	aspsx -q -G0 $(OUT)\OPENING_id.s -o$(OUT)\OPENING_id.OBJ
+	aspsx -q -G0 $(OUT)\SELECT_id.s -o$(OUT)\SELECT_id.OBJ
+	aspsx -q -G0 $(OUT)\EM1001_id.s -o$(OUT)\EM1001_id.OBJ
+	aspsx -q -G0 $(OUT)\EM1000_id.s -o$(OUT)\EM1000_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2001_id.s -o$(OUT)\EM2001_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2000_id.s -o$(OUT)\EM2000_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2101_id.s -o$(OUT)\EM2101_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2100_id.s -o$(OUT)\EM2100_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2201_id.s -o$(OUT)\EM2201_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2200_id.s -o$(OUT)\EM2200_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2301_id.s -o$(OUT)\EM2301_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2300_id.s -o$(OUT)\EM2300_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2401_id.s -o$(OUT)\EM2401_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2400_id.s -o$(OUT)\EM2400_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2501_id.s -o$(OUT)\EM2501_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2500_id.s -o$(OUT)\EM2500_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2601_id.s -o$(OUT)\EM2601_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2600_id.s -o$(OUT)\EM2600_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2701_id.s -o$(OUT)\EM2701_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2700_id.s -o$(OUT)\EM2700_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2801_id.s -o$(OUT)\EM2801_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2800_id.s -o$(OUT)\EM2800_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2901_id.s -o$(OUT)\EM2901_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2900_id.s -o$(OUT)\EM2900_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2A01_id.s -o$(OUT)\EM2A01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2A00_id.s -o$(OUT)\EM2A00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2B01_id.s -o$(OUT)\EM2B01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2B00_id.s -o$(OUT)\EM2B00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2C01_id.s -o$(OUT)\EM2C01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2C00_id.s -o$(OUT)\EM2C00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2D01_id.s -o$(OUT)\EM2D01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2D00_id.s -o$(OUT)\EM2D00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2E01_id.s -o$(OUT)\EM2E01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2E00_id.s -o$(OUT)\EM2E00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2F01_id.s -o$(OUT)\EM2F01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM2F00_id.s -o$(OUT)\EM2F00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3001_id.s -o$(OUT)\EM3001_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3000_id.s -o$(OUT)\EM3000_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3101_id.s -o$(OUT)\EM3101_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3100_id.s -o$(OUT)\EM3100_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3301_id.s -o$(OUT)\EM3301_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3300_id.s -o$(OUT)\EM3300_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3401_id.s -o$(OUT)\EM3401_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3400_id.s -o$(OUT)\EM3400_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3601_id.s -o$(OUT)\EM3601_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3600_id.s -o$(OUT)\EM3600_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3701_id.s -o$(OUT)\EM3701_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3700_id.s -o$(OUT)\EM3700_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3A01_id.s -o$(OUT)\EM3A01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3A00_id.s -o$(OUT)\EM3A00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3B01_id.s -o$(OUT)\EM3B01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3B00_id.s -o$(OUT)\EM3B00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3E01_id.s -o$(OUT)\EM3E01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3E00_id.s -o$(OUT)\EM3E00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3F01_id.s -o$(OUT)\EM3F01_id.OBJ
+	aspsx -q -G0 $(OUT)\EM3F00_id.s -o$(OUT)\EM3F00_id.OBJ
+	aspsx -q -G0 $(OUT)\EM_BIN_0_id.s -o$(OUT)\EM_BIN_0_id.OBJ
 ## Makefile.link holds @PSYQ_4_0@/@PSYQ_4_2@ placeholders at rest, same as this file's own PSYQ_* variables
-## -- no hardcoded SDK path anywhere except tools\sdkroot.ini. tools\gen_linkscript.exe resolves them to
+## -- no hardcoded SDK path anywhere except tools\sdkroot.ini -- and @OUT@/@OUTX@ for the output directory (single and
+## doubled backslashes, the latter for the quoted file("...") strings), so every object and BIN path follows $(OUT).
+## tools\gen_linkscript.exe resolves them to
 ## real paths in place right before PSYLINK runs (which reads Makefile.link directly and has no variable
 ## substitution of its own) and puts the placeholders back right after. Deliberately three plain recipe
 ## lines, not one line wrapping PSYLINK in a helper script or a nested cmd /c: this project's MSYS make
@@ -256,12 +291,12 @@ build:
 ## the literal first word of the recipe line, so PSYLINK must be invoked directly, not wrapped in a
 ## helper script or a nested cmd /c. A failed link therefore leaves Makefile.link resolved (real paths)
 ## until the next build run, which resolves it again before linking -- harmless, self-correcting.
-	tools\gen_linkscript.exe resolve
-	$(LINK) $(LINKOPT) @MAKEFILE.LINK,OBJ\PSX\BUILD\SLUS.CPE,OBJ\PSX\BUILD\SLUS.SYM,OBJ\PSX\BUILD\SLUS.MAP
-	tools\gen_linkscript.exe revert
-	$(CPE) OBJ\PSX\BUILD\SLUS.CPE OBJ\PSX\BUILD\SLUS_007.48
-	copy /Y OBJ\PSX\BUILD\EM2E00.BIN OBJ\PSX\BUILD\EM3900.BIN
-	copy /Y OBJ\PSX\BUILD\EM2E01.BIN OBJ\PSX\BUILD\EM3901.BIN
+	tools\gen_linkscript.exe resolve $(OUT) $(PAD_LIB)
+	$(LINK) $(LINKOPT) @MAKEFILE.LINK,$(OUT)\SLUS.CPE,$(OUT)\SLUS.SYM,$(OUT)\SLUS.MAP
+	tools\gen_linkscript.exe revert $(OUT) $(PAD_LIB)
+	$(CPE) $(OUT)\SLUS.CPE $(OUT)\$(EXE_NAME)
+	copy /Y $(OUT)\EM2E00.BIN $(OUT)\EM3900.BIN
+	copy /Y $(OUT)\EM2E01.BIN $(OUT)\EM3901.BIN
 
 ## Builds the custom PSY-Q library (PSYLIB 2.07 from PSY-Q 4.0) into $(CUSTOM_SDK), once -- run this
 ## via setup.bat, not as part of a normal build. The library copies are made writable first: the SDK
@@ -292,10 +327,13 @@ sdklib:
 ## group of Makefile.link can include them).
 	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBCARD.LIB C171 C172 CARD A78 A80
 ## tools\sdklibbuild.exe - builds every tmp\sdk_members.txt member, writes $(CUSTOM_SDK)\LIBSND.LIB, patches the LIBSPU/LIBPAD
-## rows and the PADPORTD .data fix into the libraries copied above, writes GTEREFS.OBJ and LIBCARD.LIB, and renames the five
-## LIBCARD members' sections to MEM_CARD.*
+## rows and the PADPORTD .data fix (disc 1) into the libraries copied above, writes LIBPAD_D2.LIB (the same LIBPAD with the
+## stock PADPORTD, for disc 2), GTEREFS.OBJ and LIBCARD.LIB, and renames the five LIBCARD members' sections to MEM_CARD.*
 	set SDKLIB_DIR=$(CUSTOM_SDK)&& tools\sdklibbuild.exe
 
 rebuild: clean all
+## Removes both discs' directories, $(OUT) if overridden, and the OBJ\PSX\BUILD directory older builds used.
 clean:
+	if exist OBJ\PSX\DS rmdir /s /q OBJ\PSX\DS
+	if exist $(OUT) rmdir /s /q $(OUT)
 	if exist OBJ\PSX\BUILD rmdir /s /q OBJ\PSX\BUILD

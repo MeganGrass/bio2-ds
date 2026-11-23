@@ -81,6 +81,7 @@ struct tagDIEDEMO
     UCHAR S_trans_flg;      // death sound transfer started flag
     USHORT Daddpos;         // Addpos increment per frame
     SHORT Wait_ctr;         // signed countdown; Rno advances once it goes below 0 (Die_move_delay)
+    CUTINFO* pCutinfo;      // active cutinfo row, set by Die_move_set_cut and Die_move_set_cut_usual
 };
 
 struct tagCUTINFO

@@ -15,7 +15,6 @@
 #include "SPL.H"
 #include "DEF\FLAG.H"
 
-
 // EM36_FREE.Etc_flg bits (struct declared in EM_SUB.H)
 #define EM36_ETC_DM_TIMER       0x01    // Dm_timer0/Dm_cnt damage-reaction countdown is running
 #define EM36_ETC_ROUTINE_BUSY   0x02    // an exclusive move (attack lunge or damage knock-back) owns Routine_2
@@ -32,7 +31,7 @@
 #define EM_PLDIE    Pldie_Em136
 #endif
 
-// retail narrows Direction_ck's arguments and result to 16 bits; the shared
+// Direction_ck's arguments and result are narrowed to 16 bits; the shared
 // prototype takes and returns LONG
 #define Direction_ck ((SHORT (*)())Direction_ck)
 
@@ -40,7 +39,7 @@
     most callees (Rnd, Joint_move, Oba_set_ofs, Rot_neck_em_n, ...) and the
     later-defined statics of this file are called without a prototype in
     scope (implicit int declarations, arguments passed unnarrowed), matching
-    the retail call sites; the handful declared below are old-style
+    the call sites; the handful declared below are old-style
     file-scope declarations with no parameter list, for the same reason
 */
 extern UCHAR Sa_morph_trans(); // TMD vertex morph (resident)
@@ -297,9 +296,9 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    core movement state 05 (name unknown)
+    core movement state 05
 */
-static VOID func_80104B94(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
+static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
     sets the movement routine on every core part

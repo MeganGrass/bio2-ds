@@ -28,12 +28,16 @@ ULONG Oma_ck_oba(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Flg)
 {
     static ULONG Y_flg_old;    // overlap state from the previous call
 
-    LONG Dx, Dy, Dz;
-    LONG Wx, Wy, Wz;
-    LONG Y_flg;
-    LONG Dold;
+    LONG Dx;    // object box X minus enemy box X
+    LONG Dy;    // object box Y minus enemy box Y
+    LONG Dz;    // object box Z minus enemy box Z
+    LONG Wx;    // combined half-extent of both boxes on X
+    LONG Wy;    // combined half-height of both boxes
+    LONG Wz;    // combined half-extent of both boxes on Z
+    LONG Y_flg;    // 1 while the boxes overlap vertically this frame
+    LONG Dold;    // object Y minus enemy Y at the previous-frame positions
     LONG Dd;    // enemy box coordinate minus its previous-frame value on the axis
-    LONG Push;
+    LONG Push;    // signed distance that moves the pushed party out of the overlap
 
     if (pEm->Be_flg & 0x40)
     {
@@ -172,9 +176,16 @@ ULONG Oma_ck_oba(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Flg)
 
 ULONG Oma_ck_om(OBJ_MODEL_WORK* pOm, OBJ_MODEL_WORK* pOm2)
 {
-    LONG a, b, c, d, e, f, e2;
-    ULONG Flg, Flg_old;
-    LONG Bak;
+    LONG a;    // pOm2 X minus pOm X
+    LONG b;    // pOm2 Z minus pOm Z
+    LONG c;    // combined half-width of both objects
+    LONG d;    // combined half-depth of both objects
+    LONG e;    // pOm2 Y minus pOm Y
+    LONG f;    // combined half-height of both objects
+    LONG e2;    // same Y difference at the previous-frame heights
+    ULONG Flg;    // 1 while the objects overlap vertically this frame
+    ULONG Flg_old;    // 1 when the vertical overlap began this frame
+    LONG Bak;    // pOm2 position before the horizontal push
 
     if (((pOm->Be_flg | pOm2->Be_flg) & 0x40) != 0)
     {
@@ -238,10 +249,13 @@ ULONG Oma_ck_om(OBJ_MODEL_WORK* pOm, OBJ_MODEL_WORK* pOm2)
 
 ULONG Oma_ck_front(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 {
-    SVECTOR Svec;
-    LONG X, Z;
-    LONG Ax, Az;
-    LONG W, D;
+    SVECTOR Svec;    // probe point ahead of the enemy along its facing
+    LONG X;    // object centre minus enemy position on X, then probe offset
+    LONG Z;    // same on Z
+    LONG Ax;    // absolute X distance between the centres
+    LONG Az;    // absolute Z distance between the centres
+    LONG W;    // object half-width, less the 0x80 margin
+    LONG D;    // object half-depth, less the 0x80 margin
 
     Svec.vx = (SHORT)((pEm->Atd[0].At_w * 0x78) / 100) + 0x80;
     Svec.vz = 0;
@@ -390,15 +404,15 @@ USHORT Up_add_Spl_tbl[32] =
 
 ULONG Oma_pl_updown_ck(ULONG Id)
 {
-    SVECTOR Sv;
-    VECTOR Add_pos;
-    register SHORT Cdir_y;
-    register OBJ_MODEL_WORK* pOm;
-    register OBJ_MODEL_WORK* pOn_om;
-    register ENEMY_WORK* pPl;
-    SHORT Hit;
-    SHORT Hit_dn;
-    SHORT Bak_y;
+    SVECTOR Sv;    // step offset from the player, rotated by the facing
+    VECTOR Add_pos;    // probe position the step leads to
+    register SHORT Cdir_y;    // player facing snapped to the nearest quarter turn
+    register OBJ_MODEL_WORK* pOm;    // object being checked as a blocker of the drop
+    register OBJ_MODEL_WORK* pOn_om;    // object found under the climb target
+    register ENEMY_WORK* pPl;    // the player
+    SHORT Hit;    // Sca_ck_hit result at the climb target
+    SHORT Hit_dn;    // Sca_ck_hit result at the drop target
+    SHORT Bak_y;    // probe height saved while testing at the player's height
 
     pPl = &G.Player;
     Cdir_y = (pPl->Cdir_y + 0x200) & 0xFC00;
@@ -532,12 +546,12 @@ SHORT Down_add_Spl_tbl[32] =
 
 ULONG Oma_Spl_updown_ck(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    VECTOR Add_pos;
-    SHORT Cdir_y;
-    OBJ_MODEL_WORK* pOm;
-    ULONG Hit;
-    LONG Bak_y;
+    SVECTOR Sv;    // step offset from the enemy, rotated by the facing
+    VECTOR Add_pos;    // probe position the step leads to
+    SHORT Cdir_y;    // enemy facing snapped to the nearest quarter turn
+    OBJ_MODEL_WORK* pOm;    // object being checked as a blocker of the drop
+    ULONG Hit;    // Sca_ck_hit result at the probe position
+    LONG Bak_y;    // probe height saved while testing at the enemy's height
 
     Cdir_y = (pEm->Cdir_y + 0x200) & 0xFC00;
 
@@ -671,10 +685,13 @@ Fail:
 
 ULONG Oma_front_ck(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 {
-    SVECTOR Svec;
-    LONG X, Z;
-    LONG Ax, Az;
-    LONG W, D;
+    SVECTOR Svec;    // probe point ahead of the enemy along its facing
+    LONG X;    // object centre minus enemy position on X, then probe offset
+    LONG Z;    // same on Z
+    LONG Ax;    // absolute X distance between the centres
+    LONG Az;    // absolute Z distance between the centres
+    LONG W;    // object half-width, less the 0x80 margin
+    LONG D;    // object half-depth, less the 0x80 margin
 
     Svec.vx = (SHORT)((pEm->Atd[0].At_w * 0x87) / 100) + 0x80;
     Svec.vz = 0;
@@ -712,7 +729,7 @@ ULONG Oma_front_ck(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 
 OBJ_MODEL_WORK* Oma_on_check(ENEMY_WORK* pEm)
 {
-    OBJ_MODEL_WORK* pOm;
+    OBJ_MODEL_WORK* pOm;    // object being tested
 
     // Be_flg 0x101 means the object is live (bit 0) and climbable (bit 8); the match also needs the
     // same floor, pEm not already standing on it, and the enemy in front of it
@@ -728,17 +745,26 @@ OBJ_MODEL_WORK* Oma_on_check(ENEMY_WORK* pEm)
 
 VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 {
-    register LONG X, Z, W, D, X2, Z2, Now_at, Old_at;
-    register AT_DATA *pOat, *pOat2, *pEat;
-    register OBJ_MODEL_WORK* pOm2;
-    register LONG Bak;
+    register LONG X;    // X offset of the object from the enemy's previous-frame box, later reused as scratch
+    register LONG Z;    // same on Z
+    register LONG W;    // half-width the enemy may overhang the object top by
+    register LONG D;    // same on Z
+    register LONG X2;    // object X minus enemy box X
+    register LONG Z2;    // object Z minus enemy box Z
+    register LONG Now_at;    // bit 0 / bit 1: enemy is off the object top on X / Z this frame
+    register LONG Old_at;    // same, at the previous-frame position
+    register AT_DATA* pOat;    // box of the object the enemy stands on
+    register AT_DATA* pOat2;    // box of the neighbouring object under test
+    register AT_DATA* pEat;    // the enemy's box
+    register OBJ_MODEL_WORK* pOm2;    // neighbouring object under test
+    register LONG Bak;    // enemy position saved before a correction, then a scratch coordinate
     __complex__ unsigned long bounds_address;    // __real__ carries a scratch AT_DATA* cast through the
     // identity "x | (x & mask)" no-op idiom used to build pOat2 (e.g. line ~802); __imag__ carries a
     // separate scratch OBJ_MODEL_WORK* cast through the XOR/AND no-op idioms further down in the same
     // loop (e.g. lines ~863-876) -- packing both into one register pair keeps these short-lived,
     // loop-local pointer scratch values live without spilling, instead of allocating two separate locals
     SVECTOR Dead_vec = { 200, 0, 0, 0 };    // never read
-    VECTOR Jump_pos;
+    VECTOR Jump_pos;    // unused; reserves this stack slot
 
     Dead_vec.vx += pEm->Atd[0].At_w;
     if (pEm->Be_flg & 0x40)
@@ -782,7 +808,10 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
     }
 
     {
-        LONG WW, DD1, DD2, Flg;
+        LONG WW;    // combined half-width of the two objects plus 200
+        LONG DD1;    // Z extent of the object top, then scratch
+        LONG DD2;    // Z extent of the neighbour
+        LONG Flg;    // overlap bits: bit 0 object, bit 1 neighbour
         __complex__ unsigned long width_pair;    // __real__ holds this object's own half-width
         // (pOat->W), __imag__ holds the neighbour's half-width (pOm2->Atd[0].W); both are needed
         // together to form the combined threshold WW a few lines down, so packing them into one
@@ -807,7 +836,12 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                     continue;
                 }
 
-                __real__ bounds_address = (unsigned long)pOm2->Atd; pOat2 = (AT_DATA *)(__real__ bounds_address | (__real__ bounds_address & (unsigned long)Z2)); if( pOat->Y - pOat->At_h != pOm2->Atd[0].Y - pOm2->Atd[0].At_h ) continue;
+                __real__ bounds_address = (ULONG)pOm2->Atd;
+                pOat2 = (AT_DATA*)(__real__ bounds_address | (__real__ bounds_address & (ULONG)Z2));
+                if (pOat->Y - pOat->At_h != pOm2->Atd[0].Y - pOm2->Atd[0].At_h)
+                {
+                    continue;
+                }
 
                 DD1 = pOat->D + pOm2->Atd[0].D - pEat->W;
                 if ((ULONG)(pOm2->Atd[0].Z - pOat->Z + DD1) >= (ULONG)(DD1 << 1))
@@ -824,7 +858,10 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                 DD1 = pOat->X;
                 Flg = DD1 - pOm2->Atd[0].X;
 
-                __real__ width_pair = pOat->W; __imag__ width_pair = pOm2->Atd[0].W; __imag__ width_pair |= __imag__ width_pair & 3; WW = __real__ width_pair + __imag__ width_pair + 200;
+                __real__ width_pair = pOat->W;
+                __imag__ width_pair = pOm2->Atd[0].W;
+                __imag__ width_pair |= __imag__ width_pair & 3;
+                WW = __real__ width_pair + __imag__ width_pair + 200;
                 if ((ULONG)(pOm2->Atd[0].X - DD1 + WW) > (ULONG)(WW << 1) || (Flg ^= X2) <= 0)
                 {
                     continue;
@@ -868,19 +905,20 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 
                 if (Flg == 1)
                 {
-                    __imag__ bounds_address = (unsigned long)pOm2; __real__ bounds_address = ((OBJ_MODEL_WORK *)(__imag__ bounds_address | (__imag__ bounds_address & (unsigned long)Old_at)))->Atd[0].Z - pEat->Z;
-                    Oma_pull_hosei_z( pEm, pOat2, (long)__real__ bounds_address, D );
+                    __imag__ bounds_address = (ULONG)pOm2;
+                    __real__ bounds_address = ((OBJ_MODEL_WORK*)(__imag__ bounds_address | (__imag__ bounds_address & (ULONG)Old_at)))->Atd[0].Z - pEat->Z;
+                    Oma_pull_hosei_z(pEm, pOat2, (LONG)__real__ bounds_address, D);
                     return;
                 }
 
                 Bak = pEm->Old_z2 + pEat->Ofs_z;
-                if( (unsigned long)( pOat->Z - Bak + DD1 ) < (unsigned long)( DD1 << 1 ) && (unsigned long)( ((OBJ_MODEL_WORK *)(((__imag__ bounds_address = ((unsigned long)pOm2 ^ (unsigned long)Flg) + 4UL) - 4UL) ^ (unsigned long)Flg))->Atd[0].Z - Bak + DD2 ) < (unsigned long)( DD2 << 1 ) )
+                if ((ULONG)(pOat->Z - Bak + DD1) < (ULONG)(DD1 << 1) && (ULONG)(((OBJ_MODEL_WORK*)(((__imag__ bounds_address = ((ULONG)pOm2 ^ (ULONG)Flg) + 4UL) - 4UL) ^ (ULONG)Flg))->Atd[0].Z - Bak + DD2) < (ULONG)(DD2 << 1))
                 {
                     Oma_pull_hosei_z(pEm, pOat, Z2, D);
                     return;
                 }
 
-                if( ( Z2 ^ ( pOat->Z - ((OBJ_MODEL_WORK *)(((__imag__ bounds_address = ((unsigned long)pOm2 ^ (unsigned long)Flg) + 4UL) - 4UL) ^ (unsigned long)Flg))->Atd[0].Z ) ) < 0 )
+                if ((Z2 ^ (pOat->Z - ((OBJ_MODEL_WORK*)(((__imag__ bounds_address = ((ULONG)pOm2 ^ (ULONG)Flg) + 4UL) - 4UL) ^ (ULONG)Flg))->Atd[0].Z)) < 0)
                 {
                     Oma_pull_hosei_x(pEm, pOat, X2, W);
                 }
@@ -889,7 +927,10 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
     }
 
     {
-        LONG DD, WW1, WW2, Flg;
+        LONG DD;    // combined half-depth of the two objects plus 200
+        LONG WW1;    // X extent of the object top, then scratch
+        LONG WW2;    // X extent of the neighbour, then scratch
+        LONG Flg;    // overlap bits: bit 0 object, bit 1 neighbour
         __complex__ unsigned long width_pair;    // same packing as the X-axis block above: __real__
         // holds this object's own half-depth (pOat->D), __imag__ holds the neighbour's half-depth
         // (pOm2->Atd[0].D); both are combined into DD a few lines down
@@ -912,7 +953,12 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                     continue;
                 }
 
-                __real__ bounds_address = (unsigned long)pOm2->Atd; pOat2 = (AT_DATA *)(__real__ bounds_address | (__real__ bounds_address & (unsigned long)pEat)); if( pOat->Y - pOat->At_h != pOm2->Atd[0].Y - pOm2->Atd[0].At_h ) continue;
+                __real__ bounds_address = (ULONG)pOm2->Atd;
+                pOat2 = (AT_DATA*)(__real__ bounds_address | (__real__ bounds_address & (ULONG)pEat));
+                if (pOat->Y - pOat->At_h != pOm2->Atd[0].Y - pOm2->Atd[0].At_h)
+                {
+                    continue;
+                }
 
                 WW1 = pOat->W + pOm2->Atd[0].W - pEat->W;
                 if ((ULONG)(pOm2->Atd[0].X - pOat->X + WW1) >= (ULONG)(WW1 << 1))
@@ -929,7 +975,10 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                 WW2 = pOat->Z;
                 Flg = WW2 - pOm2->Atd[0].Z;
 
-                __real__ width_pair = pOat->D; __imag__ width_pair = pOm2->Atd[0].D; __imag__ width_pair |= __imag__ width_pair & 3; DD = __real__ width_pair + __imag__ width_pair + 200;
+                __real__ width_pair = pOat->D;
+                __imag__ width_pair = pOm2->Atd[0].D;
+                __imag__ width_pair |= __imag__ width_pair & 3;
+                DD = __real__ width_pair + __imag__ width_pair + 200;
                 if ((ULONG)(pOm2->Atd[0].Z - WW2 + DD) > (ULONG)(DD << 1) || (Flg ^= Z2) <= 0)
                 {
                     continue;
@@ -973,17 +1022,18 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 
                 if (Flg == 1)
                 {
-                    __imag__ bounds_address = (unsigned long)pOm2; Oma_pull_hosei_x( pEm, pOat2, ((OBJ_MODEL_WORK *)(__imag__ bounds_address | (__imag__ bounds_address & (unsigned long)X2)))->Atd[0].X - pEat->X, W );
+                    __imag__ bounds_address = (ULONG)pOm2;
+                    Oma_pull_hosei_x(pEm, pOat2, ((OBJ_MODEL_WORK*)(__imag__ bounds_address | (__imag__ bounds_address & (ULONG)X2)))->Atd[0].X - pEat->X, W);
                     return;
                 }
 
                 X = pEm->Old_x2 + pEat->Ofs_x;
-                if( (unsigned long)( pOat->X - X + WW1 ) < (unsigned long)( WW1 << 1 ) && (unsigned long)( ((OBJ_MODEL_WORK *)(((__imag__ bounds_address = ((unsigned long)pOm2 ^ (unsigned long)Flg) + 4UL) - 4UL) ^ (unsigned long)Flg))->Atd[0].X - X + WW2 ) < (unsigned long)( WW2 << 1 ) )
+                if ((ULONG)(pOat->X - X + WW1) < (ULONG)(WW1 << 1) && (ULONG)(((OBJ_MODEL_WORK*)(((__imag__ bounds_address = ((ULONG)pOm2 ^ (ULONG)Flg) + 4UL) - 4UL) ^ (ULONG)Flg))->Atd[0].X - X + WW2) < (ULONG)(WW2 << 1))
                 {
                     Oma_pull_hosei_x(pEm, pOat, X2, W);
                     return;
                 }
-                if( ( X2 ^ ( pOat->X - ((OBJ_MODEL_WORK *)(((__imag__ bounds_address = ((unsigned long)pOm2 ^ (unsigned long)Flg) + 4UL) - 4UL) ^ (unsigned long)Flg))->Atd[0].X ) ) < 0 )
+                if ((X2 ^ (pOat->X - ((OBJ_MODEL_WORK*)(((__imag__ bounds_address = ((ULONG)pOm2 ^ (ULONG)Flg) + 4UL) - 4UL) ^ (ULONG)Flg))->Atd[0].X)) < 0)
                 {
                     Oma_pull_hosei_z(pEm, pOat, Z2, D);
                 }
@@ -1011,8 +1061,8 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
 
 VOID Oma_pull_hosei_x(ENEMY_WORK* pEm, AT_DATA* pOat, LONG X2, LONG W)
 {
-    LONG Bak;
-    AT_DATA* pEat;
+    LONG Bak;    // enemy Pos_x before the correction
+    AT_DATA* pEat;    // the enemy's box
 
     pEat = pEm->Atd;
     Bak = pEm->Pos_x;
@@ -1025,8 +1075,9 @@ VOID Oma_pull_hosei_x(ENEMY_WORK* pEm, AT_DATA* pOat, LONG X2, LONG W)
 
 VOID Oma_pull_hosei_z(ENEMY_WORK* pEm, AT_DATA* pOat, LONG Z2, LONG D)
 {
-    LONG Bak, Z;
-    AT_DATA* pEat;
+    LONG Bak;    // enemy Pos_z before the correction
+    LONG Z;    // object Z minus the enemy's Z offset
+    AT_DATA* pEat;    // the enemy's box
 
     pEat = pEm->Atd;
     Bak = pEm->Pos_z;
@@ -1045,9 +1096,10 @@ VOID Oma_pull_hosei_z(ENEMY_WORK* pEm, AT_DATA* pOat, LONG Z2, LONG D)
 
 OBJ_MODEL_WORK* Oma_get_on_om(ENEMY_WORK* pEm, AT_DATA* pEat)
 {
-    OBJ_MODEL_WORK* pOm2;
-    LONG W, D;
-    LONG Flg;
+    OBJ_MODEL_WORK* pOm2;    // object being tested as a support
+    LONG W;    // half-width the enemy may overhang by
+    LONG D;    // same on Z
+    LONG Flg;    // bit 0 / bit 1: enemy is off the object top on X / Z
 
     for (pOm2 = G.Ob_model; pOm2 < G.pObj_work_end; pOm2++)
     {
@@ -1075,10 +1127,13 @@ OBJ_MODEL_WORK* Oma_get_on_om(ENEMY_WORK* pEm, AT_DATA* pEat)
 
 VOID Oma_ob_pull2(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Id, ULONG Spd)
 {
-    LONG X, Z, W, D;
-    LONG Flg;
-    ULONG Spd_x;
-    ULONG Over;
+    LONG X;    // object X minus enemy X, then the signed push on X
+    LONG Z;    // same on Z
+    LONG W;    // combined half-width on X
+    LONG D;    // combined half-depth on Z
+    LONG Flg;    // bit 0 / bit 1: enemy is outside the object on X / Z
+    ULONG Spd_x;    // push distance on X, limited to the remaining overlap
+    ULONG Over;    // how far the enemy still overlaps the object on the axis
 
     if ((pEm->Be_flg & 0x40) != 0)
     {
@@ -1133,7 +1188,12 @@ VOID Oma_ob_pull2(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Id, ULONG Spd)
 
 ULONG Omd_in_check(VECTOR* pVec, OBJ_MODEL_WORK* pOm, LONG R, ULONG Flg)
 {
-    LONG a, b, c, dx, dz, dy;
+    LONG a;    // object half-width plus R
+    LONG b;    // object half-depth plus R
+    LONG c;    // object half-height less 1
+    LONG dx;    // point X minus object X
+    LONG dz;    // point Z minus object Z
+    LONG dy;    // point Y minus object Y
 
     dx = pVec->vx - pOm->Atd[0].X;
     dz = pVec->vz - pOm->Atd[0].Z;
@@ -1158,8 +1218,8 @@ ULONG Omd_in_check(VECTOR* pVec, OBJ_MODEL_WORK* pOm, LONG R, ULONG Flg)
 
 ULONG Oma_obj_ck_all(VECTOR* pPos, ENEMY_WORK* pEm)
 {
-    ENEMY_WORK* pEm2;
-    ENEMY_WORK** ppEm;
+    ENEMY_WORK* pEm2;    // enemy being tested against pEm
+    ENEMY_WORK** ppEm;    // cursor over the enemy pointer list
 
     if ((pEm->Be_flg & 2) != 0)
     {
@@ -1179,11 +1239,16 @@ ULONG Oma_obj_ck_all(VECTOR* pPos, ENEMY_WORK* pEm)
 
 OBJ_MODEL_WORK* Oma_hit_ck_all(VECTOR* pV, ENEMY_WORK* pEm)
 {
-    ULONG W, H, D, R;
-    ULONG X, Z;
-    OBJ_MODEL_WORK* pOm;
-    LONG dy, dx;
-    AT_DATA* pEat;
+    ULONG W;    // object half-width plus the enemy radius
+    ULONG H;    // combined half-height
+    ULONG D;    // object half-depth plus the enemy radius
+    ULONG R;    // enemy radius
+    ULONG X;    // object X
+    ULONG Z;    // object Z minus point Z
+    OBJ_MODEL_WORK* pOm;    // object being tested
+    LONG dy;    // object X minus point Y (see below)
+    LONG dx;    // object X minus point X
+    AT_DATA* pEat;    // the enemy's box
 
     if ((pEm->Be_flg & 0x40) != 0)
     {

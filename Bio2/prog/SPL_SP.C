@@ -43,8 +43,8 @@ VOID Spl_Sp_Move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Se
 
 static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;    // walking pointer to the part currently being updated
+    SVECTOR Sv0;                 // offset passed to Esp_call for the blood spray effect
     UCHAR Kuchi3[33] =
     {
         0x20,    // 0 //
@@ -121,9 +121,9 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         0x0F,    // 3 //
         0x23,    // 4 //
     };
-    ULONG Tmr;
-    ULONG* Kan_t_ptr;
-    ULONG* Seq_t_ptr;
+    ULONG Tmr;            // Timer2 before the decrement; the old value is what gets tested
+    ULONG* Kan_t_ptr;     // room kan table passed to Joint_move
+    ULONG* Seq_t_ptr;     // room seq table passed to Joint_move
 
     Kan_t_ptr = pEm->pRoom_kan_t_ptr;
     Seq_t_ptr = pEm->pRoom_seq_t_ptr;
@@ -343,8 +343,8 @@ static VOID* Spl_sp[24][8] =
 
 static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;    // walking pointer to the part currently being updated
+    SVECTOR Sv0;                 // offset passed to Esp_call for the blood spray effect
     UCHAR Kuchi3[26] =
     {
         0x19,    // 0 //
@@ -427,9 +427,9 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         0x36,    // 12 //
         0x37,    // 13 //
     };
-    ULONG Tmr;
-    ULONG* Kan_t_ptr;
-    ULONG* Seq_t_ptr;
+    ULONG Tmr;            // Timer2 before the decrement; the old value is what gets tested
+    ULONG* Kan_t_ptr;     // room kan table passed to Joint_move
+    ULONG* Seq_t_ptr;     // room seq table passed to Joint_move
 
     Kan_t_ptr = pEm->pRoom_kan_t_ptr;
     Seq_t_ptr = pEm->pRoom_seq_t_ptr;

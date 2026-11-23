@@ -42,8 +42,8 @@ SHORT Om_fall_dir;                // unused
 
 VOID Om_init(ULONG Om_no, ULONG* pTmd_adr)
 {
-    OBJ_MODEL_WORK* pOm;
-    MODEL_WORK* pMw;
+    OBJ_MODEL_WORK* pOm;    // object model slot being initialised
+    MODEL_WORK* pMw;        // generic model view of pOm, starting at its Attribute field for the packet presets
 
     pOm = &G.Ob_model[Om_no];
     // the TMD is mapped to VRAM only when it differs from the last one mapped (G.pOld_tmd)
@@ -63,14 +63,14 @@ VOID Om_init(ULONG Om_no, ULONG* pTmd_adr)
 
 VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
 {
-    ULONG Poly_num;
-    ULONG Clut;
-    ULONG i;
+    ULONG Poly_num;         // polygon count of the TMD block being patched
+    ULONG Clut;             // CLUT id for the colour-change row (VRAM x 0x130, y 0x1E0 + Col_wk_no)
+    ULONG i;    // loop counter
     ULONG D0;               // original CLUT y (left unset if the model has no polygons)
-    ULONG* p;
-    ULONG* pPkt;
-    OBJ_MODEL_WORK* pMw;
-    RECT* pRect;
+    ULONG* p;               // walks the packets, one polygon per step
+    ULONG* pPkt;            // first packet of the GT3 / GT4 block
+    OBJ_MODEL_WORK* pMw;    // object model that owns the colour-change part
+    RECT* pRect;            // VRAM copy rectangle being set up
 
     pMw = pCcp->pOm;
 
@@ -115,10 +115,10 @@ VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
 
 VOID Tex_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
 {
-    ULONG i;
-    OBJ_MODEL_WORK* pMw;
-    CC_PARTS_WORK* pPart;
-    RECT* pRect;
+    ULONG i;    // loop counter
+    OBJ_MODEL_WORK* pMw;      // object model that owns the texture-change part
+    CC_PARTS_WORK* pPart;     // Cc_work.Cc_parts slot for Col_wk_no
+    RECT* pRect;              // VRAM copy rectangle being set up
 
     pMw = pCcp->pOm;
     if (Cc_work.Ctex_old == pMw->Tpage)
@@ -142,15 +142,16 @@ VOID Tex_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
 
 VOID Tex_ctr(VOID)
 {
-    CC_PARTS_WORK* pCcp;
-    DR_MOVE* pMove;
-    RECT* pRect;
-    ULONG (*pOt)[16];
-    ULONG i;
-    ULONG D0;
-    ULONG D1;
-    ULONG x, y;
-    UCHAR Ctr;
+    CC_PARTS_WORK* pCcp;    // colour/texture-change part being processed
+    DR_MOVE* pMove;         // VRAM copy primitive for the current buffer
+    RECT* pRect;            // source rectangle of the copy for the current buffer
+    ULONG (*pOt)[16];       // ordering table of the current draw buffer
+    ULONG i;    // loop counter
+    ULONG D0;               // current draw buffer id (G.Cbuf_id)
+    ULONG D1;               // number of colour-change parts
+    ULONG x;                // VRAM destination x of the copy
+    ULONG y;                // VRAM destination y of the copy
+    UCHAR Ctr;              // part control byte: bit 7 colour change, bit 6 texture change, low bits the mode
 
     D1 = Cc_work.Ccol_no;
     if (D1 == 0)
@@ -279,13 +280,14 @@ VOID Tex_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
 
 VOID Om_move(VOID)
 {
-    tagGLOBAL* pG = &G;
-    OBJ_MODEL_WORK* pOm;
-    OBJ_MODEL_WORK* pOm2;
-    OBJ_MODEL_WORK* pHit_om;
-    ENEMY_WORK** ppEm;
-    SHORT Bak_pos_x, Bak_pos_z;
-    ULONG Hit_cnt;
+    tagGLOBAL* pG = &G;             // local alias for the global state G
+    OBJ_MODEL_WORK* pOm;            // object model being processed
+    OBJ_MODEL_WORK* pOm2;           // other object checked against the pushed one
+    OBJ_MODEL_WORK* pHit_om;        // the one object the player is pushing against
+    ENEMY_WORK** ppEm;              // walks the enemy pointer list (slot 0 is the player)
+    SHORT Bak_pos_x;                // pushed object X before the move, restored if the push is blocked
+    SHORT Bak_pos_z;                // pushed object Z before the move, restored if the push is blocked
+    ULONG Hit_cnt;                  // objects touching the player, later the blockers of the pushed object
 
     if ((G.Stop_flg & 0x8000000) != 0)
     {
@@ -423,13 +425,13 @@ no_push:
 
 VOID Om_trans(VOID)
 {
-    MATRIX M;
-    OBJ_MODEL_WORK* pOm;
-    VECTOR* pV;
-    PARTS_W* pP_ptr;
-    UCHAR nOmodel;
-    ULONG Cnt;
-    ULONG Toumei;
+    MATRIX M;               // scratch light / world-screen matrix
+    OBJ_MODEL_WORK* pOm;    // object model being drawn
+    VECTOR* pV;             // object translation (Workm.t) used for lighting and the visibility test
+    PARTS_W* pP_ptr;        // the object's single part, checked for the bomb effect
+    UCHAR nOmodel;          // object count of the current room
+    ULONG Cnt;              // object index
+    ULONG Toumei;           // transparency flag (Attribute bit 1)
 
     nOmodel = G.pRoom->nOmodel;
     Cnt = 0;
@@ -512,15 +514,15 @@ VOID Om_trans(VOID)
 
 VOID Om_move_box(OBJ_MODEL_WORK* pOm)
 {
-    static SHORT Pos_spd;
-    static SHORT Pos_spd_add;
-    static SHORT Dir_spd;
-    static SHORT Dir_spd_add;
-    static SHORT Fall_spd;
-    static SHORT Dir_sum;
-    static SHORT Ground;
-    static SVECTOR Add_dir;
-    static UCHAR In_water_flg;
+    static SHORT Pos_spd;           // horizontal speed along the fall direction
+    static SHORT Pos_spd_add;       // horizontal acceleration per frame (zero once the drop starts)
+    static SHORT Dir_spd;           // tilt speed of the box
+    static SHORT Dir_spd_add;       // tilt acceleration per frame
+    static SHORT Fall_spd;          // vertical fall speed
+    static SHORT Dir_sum;           // total tilt applied so far, capped at 0x400 (a quarter turn)
+    static SHORT Ground;            // ground height under the box, read once when the drop starts
+    static SVECTOR Add_dir;         // rotation added to the box this frame
+    static UCHAR In_water_flg;      // set once the box has entered the water
     VECTOR Water_pos;      // write-only: these stores never feed back into control flow
 
     switch (pOm->Routine_0)
@@ -660,8 +662,8 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
 
 VOID Om_set_fall_dir(OBJ_MODEL_WORK* pOm)
 {
-    SHORT Dx;
-    SHORT Dz;
+    SHORT Dx;    // object X minus player X
+    SHORT Dz;    // object Z minus player Z
 
     // the object falls along the axis on which it is farther from the player: within 900 units in X
     // it falls along Z (toward the side it is on), otherwise along X (away from the player)
@@ -684,8 +686,8 @@ VOID Om_set_fall_dir(OBJ_MODEL_WORK* pOm)
 ULONG Ob_test_load2(VOID)
 {
     // dead code after the early return: left in so the compiler still reserves a 16-byte outgoing-argument frame
-    UCHAR tim_file[31] = "d:/bio2/room/data/tetubox1.tim";
-    UCHAR tmd_file[31] = "d:/bio2/room/data/tetubox1.tm2";
+    UCHAR tim_file[31] = "d:/bio2/room/data/tetubox1.tim";    // debug TIM path, only reached by the dead PCopen
+    UCHAR tmd_file[31] = "d:/bio2/room/data/tetubox1.tm2";    // debug TMD path, never used
 
     return;
 

@@ -42,9 +42,32 @@ const SHORT Xa_no[10] =
     0               // 9 //
 };
 
-#include "DEF\FILE_LOC.H"   // located here for byte parity with the original binary
+#include "DEF\FILE_LOC.H"   // position of this include fixes the data order within the object
 
 // XA file 00 sector table: stage row, then start/end sector
+#ifdef DISC2
+USHORT Xa_sector00[18][3] =
+{
+    { 5, 86, 37 },      // 0  //
+    { 3, 60, 54 },      // 1  //
+    { 0, 0, 131 },      // 2  //
+    { 3, 0, 60 },       // 3  //
+    { 2, 0, 67 },       // 4  //
+    { 4, 0, 51 },       // 5  //
+    { 5, 46, 40 },      // 6  //
+    { 2, 67, 64 },      // 7  //
+    { 3, 114, 16 },     // 8  //
+    { 5, 0, 46 },       // 9  //
+    { 6, 37, 34 },      // 10 //
+    { 6, 0, 37 },       // 11 //
+    { 1, 0, 111 },      // 12 //
+    { 4, 51, 51 },      // 13 //
+    { 1, 111, 19 },     // 14 //
+    { 0, 1, 131 },      // 15 //
+    { 66, 1, 0 },       // 16 //
+    { 131, 0, 0 }       // 17 //
+};
+#else
 USHORT Xa_sector00[16][3] =
 {
     { 3, 40, 37 },      // 0  //
@@ -64,10 +87,11 @@ USHORT Xa_sector00[16][3] =
     { 66, 1, 0 },       // 14 //
     { 131, 0, 0 }       // 15 //
 };
+#endif
 
 ULONG Unknown_cd_00 = 0x1D5;    // unused
 
-#include "DEF\SERIAL.H"     // located here for byte parity with the original binary
+#include "DEF\SERIAL.H"     // position of this include fixes the data order within the object
 
 ULONG Unknown_cd_01 = 0;    // unused
 ULONG Unknown_cd_02 = 0;    // unused
@@ -81,9 +105,9 @@ ULONG Cd_wait_busy;     // SsVabTransCompleted stall counter, reset per ring slo
 
 VOID Cd_init(VOID)
 {
-    ULONG i;
-    static UCHAR cdmode = DslModeSpeed;
-    tagCD* pCd = &Cd;
+    ULONG i;            // ring-slot index being cleared
+    static UCHAR cdmode = DslModeSpeed;    // CD read-speed mode flag for DsCommand(DslSetmode)
+    tagCD* pCd = &Cd;                      // local alias for global Cd state
 
     for (i = CD_RING_BUFFERS; i != 0; )
     {
@@ -123,11 +147,11 @@ typedef struct { USHORT no[9]; } XA_NO_COPY;
 
 VOID Xa_play(ULONG mode, ULONG no)
 {
-    ULONG file_no;
-    USHORT* pwd;
-    XA_NO_COPY Xa_file;
-    static UCHAR xa_cdmode = DslModeSpeed | DslModeRT | DslModeSF;
-    tagCD* pCd = &Cd;
+    ULONG file_no;      // XA file code resolved into floc[]
+    USHORT* pwd;        // pointer to the sector-table row (stage/start/count) for this voice
+    XA_NO_COPY Xa_file; // local copy of the per-voice file-code table pointed to by Xa_no
+    static UCHAR xa_cdmode = DslModeSpeed | DslModeRT | DslModeSF;     // CD mode flags for XA streaming
+    tagCD* pCd = &Cd;   // local alias for global Cd state
 
     Xa_file = *(XA_NO_COPY*)Xa_no;
 
@@ -143,7 +167,11 @@ VOID Xa_play(ULONG mode, ULONG no)
 
         if (G.SaveData.Stage_no == 7)
         {
+#ifdef DISC2
+            pwd = &Xa_sector00[15][1];
+#else
             pwd = &Xa_sector00[13][1];
+#endif
             file_no = Xa_file.no[8];
         }
     }
@@ -217,7 +245,7 @@ VOID Xa_control_stop(VOID)
 
 VOID Xa_control_init(VOID)
 {
-    INT play_state = 2;
+    INT play_state = 2;     // Xa_rtn_no value that marks XA playback as started
 
     do
     {
@@ -232,7 +260,7 @@ VOID Xa_control_init(VOID)
 
 VOID Xa_seek(UCHAR intr, UCHAR* result)
 {
-    ULONG i;
+    ULONG i;            // byte index into the 8-byte DsCommand result, counting down
 
     i = 7;
 
@@ -259,7 +287,7 @@ VOID Xa_seek(UCHAR intr, UCHAR* result)
 
 VOID Xa_ready_cb(UCHAR intr, UCHAR* result)
 {
-    ULONG i;
+    ULONG i;            // byte index into the 8-byte DsCommand result, counting down
 
     i = 7;
     do
@@ -287,7 +315,7 @@ VOID Xa_ready_cb(UCHAR intr, UCHAR* result)
 
 VOID Xa_control_play(VOID)
 {
-    static UCHAR xacontrol_cdmode = 0;
+    static UCHAR xacontrol_cdmode = 0;     // toggled every call; issues DslGetlocP on alternate ticks
 
     if (DsSystemStatus() == DslReady)
     {
@@ -333,10 +361,10 @@ VOID Xa_control_end(VOID)
 
 ULONG Cd_read(ULONG File_no, ULONG* Address, ULONG Mode, UCHAR* Mess)
 {
-    static UCHAR cdmode = DslModeSpeed | DslModeSize1;
-    tagCD* pCd = &Cd;
-    INT Ret;
-    ULONG Old_mode;
+    static UCHAR cdmode = DslModeSpeed | DslModeSize1;     // CD read-speed/sector-size mode flags
+    tagCD* pCd = &Cd;   // local alias for global Cd state
+    INT Ret;            // DsCommand return value; 0 means the command was not accepted and is reissued
+    ULONG Old_mode;     // caller's original Mode, restored on each retry since Mode is consumed below
 
     Old_mode = Mode;
 
@@ -442,10 +470,10 @@ retry:
 
 ULONG Cd_read_s(ULONG File_no, ULONG Mode, ULONG* Address, ULONG Vab_id, UCHAR* Mess)
 {
-    static UCHAR cdmode = DslModeSpeed | DslModeSize1;
-    INT i;
-    tagCD* pCd = &Cd;
-    ULONG Old_mode;
+    static UCHAR cdmode = DslModeSpeed | DslModeSize1;     // CD read-speed/sector-size mode flags
+    INT i;              // reused: ring-buffer loop index, then SsVabTransBodyPartly's return code
+    tagCD* pCd = &Cd;   // local alias for global Cd state
+    ULONG Old_mode;     // caller's original Mode, restored on each retry
 
     Old_mode = Mode;
 
@@ -602,7 +630,7 @@ spu_error:
 
 VOID Cd_cdsync_cb(UCHAR intr, UCHAR* result)
 {
-    ULONG i;
+    ULONG i;            // byte index into the 8-byte DsCommand result, counting down
 
     i = 7;
     do
@@ -622,11 +650,11 @@ VOID Cd_cdsync_cb(UCHAR intr, UCHAR* result)
 
 VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
 {
-    tagCD* pCd = &Cd;
-    ULONG read_num;
-    ULONG* sum_ck;
-    ULONG i;
-    ULONG Size;
+    tagCD* pCd = &Cd;   // local alias for global Cd state
+    ULONG read_num;     // snapshot of pCd->Read_ctr: ring slot completing this sector
+    ULONG* sum_ck;      // walking pointer used to XOR-checksum the sector data just read
+    ULONG i;            // count of 0x200-byte chunks left to checksum in this sector
+    ULONG Size;         // byte count of the final partial sector read into this ring slot
 
     i = 4;
     read_num = pCd->Read_ctr;
@@ -793,7 +821,7 @@ VOID Set_volume(ULONG vol)
 
 VOID Change_volume(ULONG mode)
 {
-    LONG i;
+    LONG i;             // volume level while ramping
 
     if (mode == 0)
     {

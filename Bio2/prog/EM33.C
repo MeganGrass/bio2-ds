@@ -113,7 +113,8 @@ static UCHAR blood_rnd[12] =
 };
 static UCHAR Mof_parts[8] =
 {
-    2, 3, 6, 9, 10, 17, 18, 19    // 0 //
+    2, 3, 6, 9, 10,    // 0 //
+    17, 18, 19         // 5 //
 };
 static CODE_PTR Em33_routine_0[8] =
 {
@@ -180,28 +181,248 @@ static CHAR down_dest_tbl[11] =
 // per-area jump destination flags, 11 columns per source area row
 static CHAR jump_dest_tbl[242] =
 {
-    1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,    // row 0 //
-    1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,    // row 1 //
-    0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1,    // row 2 //
-    0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1,    // row 3 //
-    1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0,    // row 4 //
-    0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0,    // row 5 //
-    0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1,    // row 6 //
-    0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1,    // row 7 //
-    0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0,    // row 8 //
-    0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0,    // row 9 //
-    0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1,    // row 10 //
-    1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,    // row 11 //
-    1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,    // row 12 //
-    0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0,    // row 13 //
-    0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1,    // row 14 //
-    1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0,    // row 15 //
-    0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0,    // row 16 //
-    0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1,    // row 17 //
-    0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1,    // row 18 //
-    0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0,    // row 19 //
-    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0,    // row 20 //
-    0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1     // row 21 //
+    1,      // 0 //
+    1,      // 1 //
+    0,      // 2 //
+    0,      // 3 //
+    1,      // 4 //
+    0,      // 5 //
+    0,      // 6 //
+    0,      // 7 //
+    0,      // 8 //
+    0,      // 9 //
+    0,      // 10 //
+    1,      // 11 //
+    1,      // 12 //
+    1,      // 13 //
+    0,      // 14 //
+    0,      // 15 //
+    0,      // 16 //
+    0,      // 17 //
+    0,      // 18 //
+    0,      // 19 //
+    0,      // 20 //
+    0,      // 21 //
+    0,      // 22 //
+    1,      // 23 //
+    1,      // 24 //
+    1,      // 25 //
+    0,      // 26 //
+    0,      // 27 //
+    1,      // 28 //
+    1,      // 29 //
+    0,      // 30 //
+    0,      // 31 //
+    1,      // 32 //
+    0,      // 33 //
+    0,      // 34 //
+    0,      // 35 //
+    1,      // 36 //
+    0,      // 37 //
+    0,      // 38 //
+    0,      // 39 //
+    1,      // 40 //
+    0,      // 41 //
+    0,      // 42 //
+    1,      // 43 //
+    1,      // 44 //
+    1,      // 45 //
+    0,      // 46 //
+    0,      // 47 //
+    1,      // 48 //
+    1,      // 49 //
+    0,      // 50 //
+    0,      // 51 //
+    1,      // 52 //
+    1,      // 53 //
+    0,      // 54 //
+    0,      // 55 //
+    0,      // 56 //
+    0,      // 57 //
+    0,      // 58 //
+    1,      // 59 //
+    1,      // 60 //
+    0,      // 61 //
+    0,      // 62 //
+    1,      // 63 //
+    1,      // 64 //
+    0,      // 65 //
+    0,      // 66 //
+    1,      // 67 //
+    1,      // 68 //
+    1,      // 69 //
+    0,      // 70 //
+    0,      // 71 //
+    1,      // 72 //
+    1,      // 73 //
+    0,      // 74 //
+    0,      // 75 //
+    1,      // 76 //
+    0,      // 77 //
+    1,      // 78 //
+    1,      // 79 //
+    1,      // 80 //
+    0,      // 81 //
+    0,      // 82 //
+    1,      // 83 //
+    1,      // 84 //
+    0,      // 85 //
+    0,      // 86 //
+    1,      // 87 //
+    0,      // 88 //
+    0,      // 89 //
+    0,      // 90 //
+    0,      // 91 //
+    1,      // 92 //
+    1,      // 93 //
+    0,      // 94 //
+    0,      // 95 //
+    1,      // 96 //
+    1,      // 97 //
+    0,      // 98 //
+    0,      // 99 //
+    0,      // 100 //
+    0,      // 101 //
+    0,      // 102 //
+    1,      // 103 //
+    1,      // 104 //
+    0,      // 105 //
+    0,      // 106 //
+    1,      // 107 //
+    1,      // 108 //
+    0,      // 109 //
+    0,      // 110 //
+    1,      // 111 //
+    1,      // 112 //
+    1,      // 113 //
+    0,      // 114 //
+    0,      // 115 //
+    1,      // 116 //
+    1,      // 117 //
+    0,      // 118 //
+    0,      // 119 //
+    1,      // 120 //
+    1,      // 121 //
+    1,      // 122 //
+    0,      // 123 //
+    0,      // 124 //
+    1,      // 125 //
+    0,      // 126 //
+    0,      // 127 //
+    0,      // 128 //
+    0,      // 129 //
+    0,      // 130 //
+    0,      // 131 //
+    1,      // 132 //
+    1,      // 133 //
+    1,      // 134 //
+    0,      // 135 //
+    0,      // 136 //
+    0,      // 137 //
+    0,      // 138 //
+    0,      // 139 //
+    0,      // 140 //
+    0,      // 141 //
+    0,      // 142 //
+    0,      // 143 //
+    1,      // 144 //
+    1,      // 145 //
+    0,      // 146 //
+    0,      // 147 //
+    0,      // 148 //
+    1,      // 149 //
+    0,      // 150 //
+    0,      // 151 //
+    0,      // 152 //
+    0,      // 153 //
+    0,      // 154 //
+    0,      // 155 //
+    0,      // 156 //
+    1,      // 157 //
+    0,      // 158 //
+    0,      // 159 //
+    0,      // 160 //
+    1,      // 161 //
+    0,      // 162 //
+    0,      // 163 //
+    1,      // 164 //
+    1,      // 165 //
+    0,      // 166 //
+    0,      // 167 //
+    0,      // 168 //
+    1,      // 169 //
+    1,      // 170 //
+    0,      // 171 //
+    0,      // 172 //
+    0,      // 173 //
+    0,      // 174 //
+    0,      // 175 //
+    0,      // 176 //
+    0,      // 177 //
+    0,      // 178 //
+    0,      // 179 //
+    1,      // 180 //
+    1,      // 181 //
+    0,      // 182 //
+    0,      // 183 //
+    1,      // 184 //
+    0,      // 185 //
+    0,      // 186 //
+    0,      // 187 //
+    0,      // 188 //
+    1,      // 189 //
+    0,      // 190 //
+    0,      // 191 //
+    0,      // 192 //
+    1,      // 193 //
+    1,      // 194 //
+    0,      // 195 //
+    0,      // 196 //
+    1,      // 197 //
+    0,      // 198 //
+    0,      // 199 //
+    0,      // 200 //
+    1,      // 201 //
+    0,      // 202 //
+    0,      // 203 //
+    1,      // 204 //
+    1,      // 205 //
+    0,      // 206 //
+    0,      // 207 //
+    1,      // 208 //
+    0,      // 209 //
+    0,      // 210 //
+    0,      // 211 //
+    0,      // 212 //
+    0,      // 213 //
+    1,      // 214 //
+    0,      // 215 //
+    0,      // 216 //
+    1,      // 217 //
+    1,      // 218 //
+    0,      // 219 //
+    0,      // 220 //
+    0,      // 221 //
+    0,      // 222 //
+    0,      // 223 //
+    0,      // 224 //
+    0,      // 225 //
+    0,      // 226 //
+    0,      // 227 //
+    1,      // 228 //
+    1,      // 229 //
+    0,      // 230 //
+    0,      // 231 //
+    0,      // 232 //
+    0,      // 233 //
+    1,      // 234 //
+    0,      // 235 //
+    0,      // 236 //
+    1,      // 237 //
+    1,      // 238 //
+    0,      // 239 //
+    0,      // 240 //
+    1       // 241 //
 };
 static CODE_PTR em33_dmg_init[19] =
 {
@@ -283,8 +504,9 @@ static EM33_BLOOD_TBL blood_id_tbl[10] =
 
 VOID Em133(ENEMY_WORK* pEm)
 {
-    register LONG xx, zz;
-    register EM33_FREE* pFp;
+    register LONG xx; // X distance moved since the previous frame
+    register LONG zz; // Z distance moved since the previous frame
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
 
     pFp = EF(pEm);
 
@@ -349,8 +571,8 @@ VOID Em133(ENEMY_WORK* pEm)
 
 static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register EM33_FREE* pFp;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
     register ULONG i;
 
     *(ULONG*)&pEm->Routine_0 = 1;
@@ -446,7 +668,7 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM33_FREE* pFp;
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
 
     pFp = EF(pEm);
 
@@ -468,7 +690,7 @@ static VOID Em33_Mv_tojo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_tojo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
     register ULONG i;
 
     if (pEm->Routine_3 == 0)
@@ -552,8 +774,9 @@ static VOID Mv_tojo20_1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, chr_type;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register ULONG i;
+    register ULONG chr_type; // current sequence phase code
 
     switch (pEm->Routine_3)
     {
@@ -782,7 +1005,7 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_tojo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
     register ULONG i;
 
     if (pEm->Routine_3 == 0)
@@ -838,8 +1061,8 @@ static VOID Em33_Mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register SHORT rot;
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register SHORT rot; // maximum turn step per frame passed to Goto00_ck
 
     pTg = &G.Player;
 
@@ -903,9 +1126,11 @@ static VOID Em33_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK* pTg;
-    register EM33_FREE* pFp;
-    register SHORT dir, range, cnt;
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
+    register SHORT dir;   // remaining angle to the player (0 when facing them)
+    register SHORT range; // attack range for the chosen arm
+    register SHORT cnt;   // attack cooldown for the chosen arm
 
     pTg = &G.Player;
     pFp = EF(pEm);
@@ -938,7 +1163,8 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 
         if (Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 1) >= 0)
         {
-            range = 4000; cnt = pFp->No_atck[0];
+            range = 4000;
+            cnt = pFp->No_atck[0];
         }
         else
         {
@@ -973,9 +1199,9 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 
 static VOID Em33_Mv_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register EM33_FREE* pFp;
-    register SHORT dir;
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
+    register SHORT dir; // turn direction, -1 or 1
     register SHORT d2; // scratch angle delta
     pTg = &G.Player;
     pFp = EF(pEm);
@@ -1037,7 +1263,7 @@ static VOID Mv_turn_ck(ENEMY_WORK* pEm)
 
 static VOID Em33_Mv_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0;
+    register ULONG d0; // part number of the attacking arm in the touch table
 
     Mv_atck_tbl[pEm->Routine_2](pEm, Kan, Seq);
 
@@ -1052,7 +1278,7 @@ static VOID Em33_Mv_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM33_FREE* pFp;
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
 
     pFp = EF(pEm);
 
@@ -1083,9 +1309,10 @@ static VOID Em33_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM33_FREE* pFp;
-    register PLAYER_WORK* pTg;
-    register ULONG chr_type, d0;
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register ULONG chr_type; // current sequence word (frame event flags)
+    register ULONG d0;       // part number of the attacking arm in the touch table
 
     pTg = &G.Player;
     pFp = EF(pEm);
@@ -1145,8 +1372,9 @@ static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG Arm_spark_ck(ENEMY_WORK* pEm, UCHAR no)
 {
-    register PARTS_W* pP_ptr;
-    register SHORT x, z; // arm spark position
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register SHORT x; // arm part X in world space
+    register SHORT z; // arm part Z in world space
 
     if (*pEm->pNow_seq & 0x1000000)
     {
@@ -1175,8 +1403,8 @@ static LONG Arm_spark_ck(ENEMY_WORK* pEm, UCHAR no)
 
 static VOID Em33_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM33_FREE* pFp;
-    register ULONG d0;
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
+    register ULONG d0; // arm selector, then part number from the touch table
 
     pFp = EF(pEm);
 
@@ -1282,7 +1510,7 @@ static VOID Em33_Mv_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0;
+    register ULONG d0; // combo hit index from the current sequence word, then touch table part
 
     if (pEm->Routine_3 == 0)
     {
@@ -1375,7 +1603,7 @@ static VOID Em33_Mv_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
 
     pTg = &G.Player;
 
@@ -1480,9 +1708,10 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register PLAYER_WORK* pTg;
-    register ULONG chr_type, i;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register ULONG chr_type; // current sequence word (frame event flags)
+    register ULONG i;
 
     if (pEm->Routine_3 == 0)
     {
@@ -1679,9 +1908,9 @@ static VOID Em33_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register ULONG area;
-    register SHORT* pB;
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
+    register ULONG area;  // guide area index of the landing destination
+    register SHORT* pB;   // room block entry of the destination area
 
     pTg = &G.Player;
 
@@ -1809,8 +2038,9 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG jump_ck_main(ENEMY_WORK* pEm, LONG Type)
 {
-    register ULONG Pa, Ea;
-    register CHAR* pTbl;
+    register ULONG Pa;    // guide area index of the player
+    register ULONG Ea;    // guide area index of this enemy
+    register CHAR* pTbl;  // selected 11x11 half of jump_dest_tbl
 
     Pa = Guide_check(G.Player.Pos_x, G.Player.Pos_z);
     Ea = Guide_check(pEm->Pos_x, pEm->Pos_z);
@@ -1935,7 +2165,7 @@ static VOID Em33_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM33_FREE* pFp;
+    register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
     register LONG lim; // difficulty threshold
 
     pFp = EF(pEm);
@@ -1953,8 +2183,9 @@ static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (pEm->Routine_1 != 1)
     {
         // two offset blood sprays
-        SVECTOR Ofs;
-        register UCHAR parts, type;
+        SVECTOR Ofs;           // blood spray offset from the part
+        register UCHAR parts;  // part number the blood sprays from
+        register UCHAR type;   // blood spray type for this damage routine
 
         parts = blood_pos_tbl[pEm->Damage_no % 3];
         type = dieblood_type_tbl[pEm->Routine_1 - 1];
@@ -2049,8 +2280,10 @@ static VOID Em33_dmg_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i, max, add;
-    register ULONG rno;
+    register ULONG i;
+    register ULONG max; // number of blood sprays
+    register ULONG add; // blood_rnd base offset chosen by the damage number
+    register ULONG rno; // damage routine number (Routine_1)
 
     rno = pEm->Routine_1;
     if (rno == 16)
@@ -2074,8 +2307,10 @@ static VOID Em33_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i, add;
-    add = (pEm->Damage_no % 3) ? 4 : 0;
+    register ULONG i;
+    register ULONG add; // blood_rnd base offset chosen by the damage number
+
+    add =(pEm->Damage_no % 3) ? 4 : 0;
 
     if (pEm->Routine_0 == 2)
     {
@@ -2112,10 +2347,12 @@ static VOID Em33_dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_magdmg(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0, Sv1, Sv2;
-    MATRIX M;
+    SVECTOR Sv0; // effect spawn position / scratch vector
+    SVECTOR Sv1; // spray origin rotated into world space
+    SVECTOR Sv2; // per-step spray advance rotated into world space
+    MATRIX M;    // rotation toward the player used to orient the spray
     SHORT Dir; // copy of the stored direction
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr; // part 9 work, the spray origin height
 
     switch (EF(pEm)->Mg_r0)
     {
@@ -2205,7 +2442,7 @@ static VOID Em33_magdmg(ENEMY_WORK* pEm)
 
 static LONG Die_move_rot(ENEMY_WORK* pEm, SHORT rot)
 {
-    register SHORT d0;
+    register SHORT d0; // signed angle remaining to the escape direction
 
     d0 = EF(pEm)->Em_keep - (pEm->Cdir_y & 0xFFF);
     if (abs(d0) >= rot)
@@ -2223,7 +2460,7 @@ static LONG Die_move_rot(ENEMY_WORK* pEm, SHORT rot)
 
 static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG d0;
+    register LONG d0; // angle remaining to the escape direction, then the floor Y limit
 
     switch (pEm->Routine_2)
     {
@@ -2512,7 +2749,7 @@ static VOID Em33_sce10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_sce20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0;
+    register ULONG d0; // part number of the attacking arm in the touch table
 
     if (pEm->Routine_2 == 0)
     {
@@ -2622,9 +2859,9 @@ VOID Pldamage_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_pldmg_push(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG dir;
+    register ULONG dir; // push direction index (the saved Routine_1)
 
-    Kan = (ULONG)pEm->pKan_t_ptr;
+    Kan =(ULONG)pEm->pKan_t_ptr;
     Seq = (ULONG)pEm->pSeq_t_ptr;
 
     switch (pEm->Routine_2)
@@ -2668,9 +2905,9 @@ static VOID Em33_pldmg_push(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pG3;
-    register PARTS_W* pP_ptr;
-    register ULONG d0;
+    register ENEMY_WORK* pG3; // the enemy holding the player (pEnemy_ptr)
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register ULONG d0;        // grab part selector from the holder's sequence word (0 = none)
     // move_selector: __real__ holds pEm->Routine_1 (the saved move/routine selector); __imag__ is
     // never assigned. The complex-packing is needed so the value survives, in the same register,
     // across the cast-and-store below -- *(ULONG*)&pEm->Move_no = __real__ move_selector + 0xF0001 --
@@ -2712,9 +2949,10 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 VOID Pldie_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ENEMY_WORK* pTg;
-    register ULONG chr_type, i;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    register ENEMY_WORK* pTg; // the enemy holding the player (pEnemy_ptr)
+    register ULONG chr_type;  // current sequence word (frame event flags)
+    register ULONG i;
     register UCHAR Ofs; // Dual Shock vibration strength offset
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
@@ -2829,7 +3067,8 @@ static VOID Em33_Mv_core00(ENEMY_WORK* pEm, EM33_FREE* pFp)
 
 static VOID Em33_Mv_core10(ENEMY_WORK* pEm, EM33_FREE* pFp)
 {
-    register SHORT x, y; // scratch core position
+    register SHORT x; // random movement step for the core eye
+    register SHORT y; // random bits selecting which axes move
 
     if (pFp->Core_free == 0)
     {
@@ -2855,7 +3094,7 @@ static VOID Em33_Mv_core10(ENEMY_WORK* pEm, EM33_FREE* pFp)
 
 static VOID Em33_Mv_core20(ENEMY_WORK* pEm, EM33_FREE* pFp)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
 
     switch (pFp->Core_rno1)
     {
@@ -2927,7 +3166,7 @@ static LONG Ck_core_yoko(SHORT Add)
 
 static VOID Em33_Mv_heart(ENEMY_WORK* pEm, EM33_FREE* pFp)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
 
     if (pFp->Heart_stop)
     {
@@ -2977,10 +3216,11 @@ static VOID Em33_Mv_heart(ENEMY_WORK* pEm, EM33_FREE* pFp)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register LONG dir, Id;
-    register EM33_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    SVECTOR Sv;                    // spawn position or offset of the blood effect
+    register LONG dir;             // direction from the enemy toward the player
+    register LONG Id;              // effect id from the blood table (low 7 bits)
+    register EM33_BLOOD_TBL* tbl;  // blood table row for this type
 
     tbl = &blood_id_tbl[type];
 
@@ -3007,10 +3247,11 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Set_blood_ofs(ENEMY_WORK* pEm, UCHAR parts, UCHAR type, SVECTOR* pOfs)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register LONG dir, Id;
-    register EM33_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
+    SVECTOR Sv;                    // spawn position or offset of the blood effect
+    register LONG dir;             // direction from the enemy toward the player
+    register LONG Id;              // effect id from the blood table (low 7 bits)
+    register EM33_BLOOD_TBL* tbl;  // blood table row for this type
 
     tbl = &blood_id_tbl[type];
 
@@ -3035,7 +3276,7 @@ static VOID Set_blood_ofs(ENEMY_WORK* pEm, UCHAR parts, UCHAR type, SVECTOR* pOf
 
 static VOID Em33_Pl_to_dmg(UCHAR dir)
 {
-    register PLAYER_WORK* pPl = &G.Player;
+    register PLAYER_WORK* pPl = &G.Player; // local alias for the player (G.Player)
 
     pPl->Routine_0 = 2;
     pPl->Routine_1 = dir + 2;
@@ -3045,7 +3286,7 @@ static VOID Em33_Pl_to_dmg(UCHAR dir)
 
 static VOID Em33_Pl_to_dmg2(ENEMY_WORK* pEm, UCHAR Type, UCHAR Dir)
 {
-    register PLAYER_WORK* pPl = &G.Player;
+    register PLAYER_WORK* pPl = &G.Player; // local alias for the player (G.Player)
 
     pPl->pEnemy_ptr = (ULONG*)pEm;
     *(ULONG*)&pPl->Routine_0 = 5;
@@ -3056,7 +3297,7 @@ static VOID Em33_Pl_to_dmg2(ENEMY_WORK* pEm, UCHAR Type, UCHAR Dir)
 
 static VOID Em33_Pl_to_die(VOID)
 {
-    register PLAYER_WORK* pPl = &G.Player;
+    register PLAYER_WORK* pPl = &G.Player; // local alias for the player (G.Player)
 
     pPl->Routine_0 = 3;
     pPl->Routine_1 = 0;
@@ -3066,8 +3307,8 @@ static VOID Em33_Pl_to_die(VOID)
 
 static LONG Arm_touch_ck(ENEMY_WORK* pEm, ULONG Type)
 {
-    register PARTS_W* pPt;
-    register PLAYER_WORK* pTg;
+    register PARTS_W* pPt; // arm part used for the touch test
+    register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
 
     pTg = &G.Player;
 
@@ -3089,8 +3330,8 @@ static LONG Arm_touch_ck(ENEMY_WORK* pEm, ULONG Type)
 
 static LONG Arm_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 {
-    register PLAYER_WORK* pPl;
-    register PARTS_W* pP_ptr;
+    register PLAYER_WORK* pPl; // local alias for the player (G.Player)
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
 
     if (Arm_touch_ck(pEm, Type))
     {
@@ -3122,7 +3363,7 @@ static LONG Arm_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 
 static LONG Combo_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl; // local alias for the player (G.Player)
 
     if (Arm_touch_ck(pEm, Type))
     {
@@ -3152,7 +3393,7 @@ static LONG Combo_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 
 static LONG Ck_schit(ENEMY_WORK* pEm, ULONG no, LONG r)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
 
     pP_ptr = &pEm->pSin_parts_ptr[no];
 
@@ -3161,11 +3402,30 @@ static LONG Ck_schit(ENEMY_WORK* pEm, ULONG no, LONG r)
 
 static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[3] = { 2, 46, 54 };
+    UCHAR Me3[3] = { 2, 46, 54 }; // index list passed to Texture_Move_GT3
 
-    UCHAR Me4[15] = { 14, 26, 29, 31, 32, 33, 34, 35, 44, 45, 46, 47, 48, 49, 52 };
-    register SHORT Tmp_t, Tmp_y;
-    SHORT Dt; // narrowed temporary
+    // index list passed to Texture_Move_GT4
+    UCHAR Me4[15] =
+    {
+        14,   // 0 //
+        26,   // 1 //
+        29,   // 2 //
+        31,   // 3 //
+        32,   // 4 //
+        33,   // 5 //
+        34,   // 6 //
+        35,   // 7 //
+        44,   // 8 //
+        45,   // 9 //
+        46,   // 10 //
+        47,   // 11 //
+        48,   // 12 //
+        49,   // 13 //
+        52    // 14 //
+    };
+    register SHORT Tmp_t; // previous vertical accel, then previous vertical position
+    register SHORT Tmp_y; // previous horizontal accel, then previous/delta horizontal position
+    SHORT Dt;             // vertical position delta this frame
 
     Tmp_t = Em33_me_tate_a;
     Tmp_y = Em33_me_yoko_a;
@@ -3228,7 +3488,7 @@ static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     if ((SCHAR)Em33_me_tate < -17)
     {
-        SCHAR _Tate_clamp = -17;
+        SCHAR _Tate_clamp = -17;    // clamp value as a signed byte
         Em33_me_tate = _Tate_clamp;
     }
 
@@ -3252,7 +3512,7 @@ static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Set_sabun(ENEMY_WORK* pEm, ULONG Parts, ULONG Ofs, SHORT Rate)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
 
     pP_ptr = &pEm->pSin_parts_ptr[Parts];
     ((SHORT*)pP_ptr->pSa_dat_head)[Ofs * 2 + 6] = Rate;
@@ -3271,3 +3531,12 @@ static VOID Em33_Yure_ck(ENEMY_WORK* pEm)
         }
     }
 }
+
+// Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef OVL_17
+#ifdef DISC2
+const UCHAR Em33_pad_17 = 0x24;
+#else
+const UCHAR Em33_pad_17 = 0x02;
+#endif
+#endif

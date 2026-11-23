@@ -1,21 +1,18 @@
-/* vm_key.c - retail LIBSND member VM_KEY (no archive member matches as a whole:
- * config/retail/lib_objects.json).  Five functions:
- *   _SsVmKeyOn    @0x80082754  NONE vs 4.0 VM_KEY (338w): retail revision calls
- *                              _SsVmKeyOff/_SsVmSelectToneAndVag/_SsVmKeyOnNow and
- *                              stores the score channel volume in the voice record
- *   _SsVmKeyOff   @0x80082CD8  NEAR 3.7 VM_KEY (4 diffs = the 0x36 voice stride)
- *   _SsVmSeKeyOn  @0x80082E24  EXACT 3.7 VM_KEY
- *   _SsVmSeKeyOff @0x80082F10  EXACT 3.7 VM_KEY
- *   KeyOnCheck    @0x80082F44  EXACT (empty)
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records.
- * Source shape follows the matched sotn vmanager.c (SpuVmKeyOn/KeyOff/SeKeyOn)
- * with the retail voice record (libsnd_private.h, 0x36 bytes). */
+/* vm_key.c - LIBSND member VM_KEY (no PSY-Q archive member matches as a whole).  Five functions:
+ *   _SsVmKeyOn    differs from the 4.0 VM_KEY (338 words): it calls
+ *                 _SsVmKeyOff/_SsVmSelectToneAndVag/_SsVmKeyOnNow and
+ *                 stores the score channel volume in the voice record
+ *   _SsVmKeyOff   like 3.7 VM_KEY except 4 words (the 0x36 voice stride)
+ *   _SsVmSeKeyOn  identical to 3.7 VM_KEY
+ *   _SsVmSeKeyOff identical to 3.7 VM_KEY
+ *   KeyOnCheck    empty
+ * Library flags: -O2 -G0 -funsigned-char, no debug records.
+ * Uses the 0x36-byte voice record (libsnd_private.h). */
 #include "libsnd_private.h"
 
 extern unsigned char _SsVmSelectToneAndVag(unsigned char* toneIdx, unsigned char* vagIdx);
-extern unsigned short note2pitch(void); /* DS 0x80082F4C, VM_N2P */
+extern unsigned short note2pitch(void); /* VM_N2P */
 
-/* @0x80082754 */
 int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     unsigned short voll, unsigned short volr)
 {
@@ -34,9 +31,13 @@ int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     _svm_cur.note = note;
     _svm_cur.fine = 0;
     if (seq_sep_no == 0x21)
+    {
         _svm_cur.volume = voll;
+    }
     else
-        _svm_cur.volume = (voll * score->vol[score->unk17]) / 0x7F; /* unk17: channel index [INFERRED] */
+    {
+        _svm_cur.volume = (voll * score->vol[score->unk17]) / 0x7F; /* unk17: channel index */
+    }
     _svm_cur.pan = volr;
     _svm_cur.mvol = _svm_pg[prog].mvol;
     _svm_cur.mpan = _svm_pg[prog].mpan;
@@ -84,9 +85,13 @@ int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
                 _svm_voice[_svm_cur.voice].unk0 = _svm_cur.tone_vag_idx;
                 _SsVmDoAllocate();
                 if (_svm_cur.tone_vag_idx == 0xFF)
+                {
                     vmNoiseOn(_svm_cur.voice);
+                }
                 else
+                {
                     _SsVmKeyOnNow(vagCount, note2pitch());
+                }
                 bits |= 1 << _svm_cur.voice;
             }
             else
@@ -98,7 +103,6 @@ int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     return bits;
 }
 
-/* @0x80082CD8 */
 int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
 {
     unsigned char voice;
@@ -125,7 +129,6 @@ int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
     return count;
 }
 
-/* @0x80082E24 */
 void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
     unsigned short voll, unsigned short volr)
 {
@@ -150,13 +153,11 @@ void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
     _SsVmKeyOn(0x21, vabId, prog, note, vol, pan);
 }
 
-/* @0x80082F10 */
 void _SsVmSeKeyOff(short vabId, short prog, unsigned short note)
 {
     _SsVmKeyOff(0x21, vabId, prog, note);
 }
 
-/* @0x80082F44 */
 void KeyOnCheck(void)
 {
 }

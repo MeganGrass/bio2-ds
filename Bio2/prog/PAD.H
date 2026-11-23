@@ -28,7 +28,7 @@ extern USHORT Key_type[][16];   // button-mask table, 16 USHORT per Key_idx row
 
 extern UCHAR Pad_device_now;    // pad mode: 4 digital, 7 analog (also used by CONFIG.C)
 extern UCHAR Pl_stk_in;         // set when pad activity is seen this frame (also used by PLAYER.C)
-extern UCHAR s__800a2694[12];   // pad speed scale, indexed by Ana_mode (read by PLAYER.C)
+extern UCHAR Pad_speed_scale_tbl[12];   // pad speed scale, indexed by Ana_mode (read by PLAYER.C)
 
 extern UCHAR Act_mtr_lv[];      // PSY-Q pad driver buffer, 2 bytes: small and large motor; unsized as the library declares it
 extern UCHAR Ex_demo_skip;      // demo playback skip flag

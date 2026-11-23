@@ -109,7 +109,13 @@ VOID* Spl_in[28] =
     (VOID*)Spl_in51,            // 27 //
 };
 
-CODE_PTR Spl_dm[4] = { Spl_dm00, Spl_dm00, Spl_dm01, Spl_dm01 };
+CODE_PTR Spl_dm[4] =
+{
+    Spl_dm00,   // 0 //
+    Spl_dm00,   // 1 //
+    Spl_dm01,   // 2 //
+    Spl_dm01    // 3 //
+};
 CODE_PTR Spl_die[1] = { Spl_die00 };
 
 VOID* Spl_dead[1] =
@@ -119,10 +125,10 @@ VOID* Spl_dead[1] =
 
 VOID Spl(register ENEMY_WORK* pEm)
 {
-    ULONG stop_mask;
-    ULONG flg;
-    ULONG Tv0[4];
-    SVECTOR Sv0;
+    ULONG stop_mask;    // G.Stop_flg bit that freezes this enemy slot (0x40000000 for slot 1, else 0x20000000)
+    ULONG flg;          // snapshot of G.Stop_flg
+    ULONG Tv0[4];       // unused; reserves stack space
+    SVECTOR Sv0;        // unused; reserves stack space
 
     (VOID)Tv0;
     (VOID)Sv0;
@@ -156,7 +162,7 @@ VOID Spl(register ENEMY_WORK* pEm)
 
 static VOID Spl_mv40(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
+    PARTS_W* pParts;    // this enemy's parts array
 
     pParts = pEm->pSin_parts_ptr;
     // M and Pos_x..Pos_z form one contiguous 32-byte MATRIX block in PARTS_W (M at +0x18, Pos_x at +0x2C)
@@ -170,12 +176,12 @@ static VOID Spl_mv42(register ENEMY_WORK* pEm)
 
 static VOID Spl_mv41(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    ULONG* pPacket2Save;
-    ULONG* pPacketSave;
-    ULONG* pTmd2Save;
-    ULONG* pTmdSave;
-    ULONG* pCopy;
+    PARTS_W* pParts;        // this enemy's parts array
+    ULONG* pPacket2Save;    // part 0xF's original pPacket2, restored into part 0xB
+    ULONG* pPacketSave;     // part 0xF's original pPacket, restored into part 0xB
+    ULONG* pTmd2Save;       // part 0xF's original pTmd2, restored into part 0xB
+    ULONG* pTmdSave;        // part 0xF's original pTmd, restored into part 0xB
+    ULONG* pCopy;           // temporary for moving part 0xB's model pointers into part 0xF
 
     if ((pEm->Type & 0x800) != 0)
     {
@@ -207,7 +213,7 @@ static VOID Spl_mv41(register ENEMY_WORK* pEm)
 
 static VOID Spl_mv44(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
+    PARTS_W* pParts;    // this enemy's parts array
 
     pParts = pEm->pSin_parts_ptr;
     // M and Pos_x..Pos_z form one contiguous 32-byte MATRIX block in PARTS_W (M at +0x18, Pos_x at +0x2C)
@@ -268,52 +274,172 @@ static VOID Spl_mv00(register ENEMY_WORK* pEm)
 
 static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    PARTS_W* pParts;
-    USHORT parts0_pos_y;
-    ULONG id_a;
-    USHORT parts0_y_tbl[28] =
+    PARTS_W* pParts;        // this enemy's parts array
+    USHORT parts0_pos_y;    // part 0 base height for this Id, taken from parts0_y_tbl
+    ULONG id_a;             // copy of pEm->Id used for the player-form Id compare
+    USHORT parts0_y_tbl[28] =    // part 0 base height, indexed by Id - 0x40
     {
-        4219, 4178, 4219, 4178, 4506, 4096, 4506, 4096,
-        4342, 4096, 3927, 4096, 0, 0, 0, 4096,
-        4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096,
-        4096, 4096, 4096, 4096
+        4219,   // 0 //
+        4178,   // 1 //
+        4219,   // 2 //
+        4178,   // 3 //
+        4506,   // 4 //
+        4096,   // 5 //
+        4506,   // 6 //
+        4096,   // 7 //
+        4342,   // 8 //
+        4096,   // 9 //
+        3927,   // 10 //
+        4096,   // 11 //
+        0,      // 12 //
+        0,      // 13 //
+        0,      // 14 //
+        4096,   // 15 //
+        4096,   // 16 //
+        4096,   // 17 //
+        4096,   // 18 //
+        4096,   // 19 //
+        4096,   // 20 //
+        4096,   // 21 //
+        4096,   // 22 //
+        4096,   // 23 //
+        4096,   // 24 //
+        4096,   // 25 //
+        4096,   // 26 //
+        4096    // 27 //
     };
-    struct
+    struct    // attack-collision tables, indexed by Id - 0x40
     {
-        USHORT ofs_y[28];
-        USHORT at[28];
+        USHORT ofs_y[28];    // Atd Ofs_y/At_h basis
+        USHORT at[28];       // Atd At_w/At_d/W/D size
     } atd_tbl =
     {
         {
-            85, 75, 85, 75, 86, 45, 86, 75,
-            85, 75, 85, 75, 0, 75, 0, 45,
-            85, 75, 85, 75, 85, 75, 85, 75,
-            85, 75, 85, 85
+            85,   // 0 //
+            75,   // 1 //
+            85,   // 2 //
+            75,   // 3 //
+            86,   // 4 //
+            45,   // 5 //
+            86,   // 6 //
+            75,   // 7 //
+            85,   // 8 //
+            75,   // 9 //
+            85,   // 10 //
+            75,   // 11 //
+            0,    // 12 //
+            75,   // 13 //
+            0,    // 14 //
+            45,   // 15 //
+            85,   // 16 //
+            75,   // 17 //
+            85,   // 18 //
+            75,   // 19 //
+            85,   // 20 //
+            75,   // 21 //
+            85,   // 22 //
+            75,   // 23 //
+            85,   // 24 //
+            75,   // 25 //
+            85,   // 26 //
+            85    // 27 //
         },
         {
-            500, 350, 500, 350, 86, 250, 86, 350,
-            450, 350, 450, 350, 0, 0, 0, 250,
-            450, 350, 450, 350, 450, 350, 450, 350,
-            450, 350, 450, 450
+            500,   // 0 //
+            350,   // 1 //
+            500,   // 2 //
+            350,   // 3 //
+            86,    // 4 //
+            250,   // 5 //
+            86,    // 6 //
+            350,   // 7 //
+            450,   // 8 //
+            350,   // 9 //
+            450,   // 10 //
+            350,   // 11 //
+            0,     // 12 //
+            0,     // 13 //
+            0,     // 14 //
+            250,   // 15 //
+            450,   // 16 //
+            350,   // 17 //
+            450,   // 18 //
+            350,   // 19 //
+            450,   // 20 //
+            350,   // 21 //
+            450,   // 22 //
+            350,   // 23 //
+            450,   // 24 //
+            350,   // 25 //
+            450,   // 26 //
+            450    // 27 //
         }
     };
-    struct
+    struct    // shadow size tables, indexed by Id - 0x40
     {
-        SHORT lo[28];
-        SHORT hi[28];
+        SHORT lo[28];    // low half of the Kage_work_set size argument
+        SHORT hi[28];    // high half of the Kage_work_set size argument
     } kage_tbl =
     {
         {
-            500, 420, 500, 420, 500, 370, 500, 420,
-            500, 420, 500, 420, 500, 500, 500, 370,
-            500, 420, 500, 420, 500, 420, 500, 420,
-            500, 420, 500, 420
+            500,   // 0 //
+            420,   // 1 //
+            500,   // 2 //
+            420,   // 3 //
+            500,   // 4 //
+            370,   // 5 //
+            500,   // 6 //
+            420,   // 7 //
+            500,   // 8 //
+            420,   // 9 //
+            500,   // 10 //
+            420,   // 11 //
+            500,   // 12 //
+            500,   // 13 //
+            500,   // 14 //
+            370,   // 15 //
+            500,   // 16 //
+            420,   // 17 //
+            500,   // 18 //
+            420,   // 19 //
+            500,   // 20 //
+            420,   // 21 //
+            500,   // 22 //
+            420,   // 23 //
+            500,   // 24 //
+            420,   // 25 //
+            500,   // 26 //
+            420    // 27 //
         },
         {
-            600, 520, 600, 520, 600, 460, 600, 520,
-            600, 520, 600, 520, 600, 600, 600, 460,
-            600, 520, 600, 520, 600, 520, 600, 520,
-            600, 520, 600, 520
+            600,   // 0 //
+            520,   // 1 //
+            600,   // 2 //
+            520,   // 3 //
+            600,   // 4 //
+            460,   // 5 //
+            600,   // 6 //
+            520,   // 7 //
+            600,   // 8 //
+            520,   // 9 //
+            600,   // 10 //
+            520,   // 11 //
+            600,   // 12 //
+            600,   // 13 //
+            600,   // 14 //
+            460,   // 15 //
+            600,   // 16 //
+            520,   // 17 //
+            600,   // 18 //
+            520,   // 19 //
+            600,   // 20 //
+            520,   // 21 //
+            600,   // 22 //
+            520,   // 23 //
+            600,   // 24 //
+            520,   // 25 //
+            600,   // 26 //
+            520    // 27 //
         }
     };
 
@@ -380,7 +506,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
 
 static VOID Spl_in40(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // walking pointer to the part currently being set up
 
     pEm->pSin_parts_ptr[15].Be_flg = 0;
     if (pEm->Type & 0x800)
@@ -435,11 +561,11 @@ static VOID Spl_in40(register ENEMY_WORK* pEm)
 
 static VOID Spl_in42(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    ULONG* pTmdSave;
-    ULONG* pTmd2Save;
-    ULONG* pPacketSave;
-    ULONG* pPacket2Save;
+    PARTS_W* pParts;        // this enemy's parts array
+    ULONG* pTmdSave;        // part 0xF's pTmd, handed to part 0xB
+    ULONG* pTmd2Save;       // part 0xF's pTmd2, handed to part 0xB
+    ULONG* pPacketSave;     // part 0xF's pPacket, handed to part 0xB
+    ULONG* pPacket2Save;    // part 0xF's pPacket2, handed to part 0xB
 
     pEm->pSin_parts_ptr[0xF].Be_flg = 0;
     if ((pEm->Type & 0x800) != 0)
@@ -460,15 +586,15 @@ static VOID Spl_in42(register ENEMY_WORK* pEm)
 
 static VOID Spl_in41(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    PARTS_W* pSwapParts;
-    ULONG flg;
-    ULONG* pPacket2Save;
-    ULONG* pPacketSave;
-    ULONG* pTmd2Save;
-    ULONG* pTmdSave;
-    ULONG* pCopy;
-    USHORT life;
+    PARTS_W* pParts;        // this enemy's parts array, used for the part 0x10 setup
+    PARTS_W* pSwapParts;    // parts array pointer used only for the model pointer swap block
+    ULONG flg;              // Scenario_flg test result gating part 0x10
+    ULONG* pPacket2Save;    // part 0xF's original pPacket2
+    ULONG* pPacketSave;     // part 0xF's original pPacket
+    ULONG* pTmd2Save;       // part 0xF's original pTmd2
+    ULONG* pTmdSave;        // part 0xF's original pTmd
+    ULONG* pCopy;           // temporary for moving part 0xB's model pointers into part 0xF
+    USHORT life;            // saved player life (SaveData.Dummy[0]) restored when this enemy is the sub-player
 
     if ((pEm->Type & 0x400) != 0)
     {
@@ -545,14 +671,14 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
 
 static VOID Spl_in44(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pBase;
-    PARTS_W* pParts;
-    ULONG* pSuperSave;
-    ULONG* pOyaSave;
-    LONG pos_x;
-    LONG pos_y;
-    LONG pos_z;
-    PARTS_W* pNext;
+    PARTS_W* pBase;         // part 0 of this enemy's parts array
+    PARTS_W* pParts;        // parts array pointer reloaded for the texture and Sa calls
+    ULONG* pSuperSave;      // part 0's pSuper, copied to part 0xF
+    ULONG* pOyaSave;        // part 0's pOya_parts, copied to part 0xF
+    LONG pos_x;             // part 0 position copied to part 0xF
+    LONG pos_y;             // part 0 position copied to part 0xF
+    LONG pos_z;             // part 0 position copied to part 0xF
+    PARTS_W* pNext;         // intermediate copy of the parts array pointer
 
     pBase = pEm->pSin_parts_ptr;
     pSuperSave = pBase->pSuper;
@@ -596,10 +722,10 @@ static VOID Spl_in44(register ENEMY_WORK* pEm)
 
 static VOID Spl_in45(register ENEMY_WORK* pEm)
 {
-    USHORT life;
-    ULONG be_flg;
-    ULONG flg;
-    PARTS_W* pParts;
+    USHORT life;            // saved player life (SaveData.Dummy[0]) restored when this enemy is the sub-player
+    ULONG be_flg;           // part 0xF's Be_flg before the 0x40 bit is added
+    ULONG flg;              // Common_flg test result gating part 0xF's visibility
+    PARTS_W* pParts;        // this enemy's parts array
 
     if ((G.Status_flg & STAT_SUB_PLAYER) != 0)
     {
@@ -641,11 +767,11 @@ static VOID Spl_in45(register ENEMY_WORK* pEm)
 
 static VOID Spl_in47(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    ULONG* pTmdSave;
-    ULONG* pTmd2Save;
-    ULONG* pPacketSave;
-    ULONG* pPacket2Save;
+    PARTS_W* pParts;        // this enemy's parts array
+    ULONG* pTmdSave;        // part 0xF's pTmd, handed to part 0xB
+    ULONG* pTmd2Save;       // part 0xF's pTmd2, handed to part 0xB
+    ULONG* pPacketSave;     // part 0xF's pPacket, handed to part 0xB
+    ULONG* pPacket2Save;    // part 0xF's pPacket2, handed to part 0xB
 
     pEm->pSin_parts_ptr[0xF].Be_flg = 0;
     if ((pEm->Type & 0x800) != 0)
@@ -670,10 +796,10 @@ static VOID Spl_in48(register ENEMY_WORK* pEm)
 
 static VOID Spl_in4a(ENEMY_WORK* pEm)
 {
-    PARTS_W* pPartA;
-    PARTS_W* pPartner;
-    ULONG* pSwap;
-    ULONG idx;
+    PARTS_W* pPartA;        // first part of the current Em4a_zobiparts_tbl pair (also part 0xB in the first block)
+    PARTS_W* pPartner;      // second part of the current Em4a_zobiparts_tbl pair
+    ULONG* pSwap;           // temporary for swapping model pointers between the pair
+    ULONG idx;              // 1-based Em4a_zobiparts_tbl row, counting 7 down to 1
 
     ((KAGE_WORK*)pEm->pKage_work)->Be_flg = 0;
     pEm->pSin_parts_ptr[0x17].Be_flg = 0;
@@ -765,9 +891,9 @@ static VOID Spl_in_jelly_hair(register ENEMY_WORK* pEm)
 
 static VOID Spl_in51(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    ULONG be_flg15;
-    ULONG be_flg16;
+    PARTS_W* pParts;        // this enemy's parts array
+    ULONG be_flg15;         // part 0xF's Be_flg, read before the position setup
+    ULONG be_flg16;         // part 0x10's Be_flg, read before the position setup
 
     pParts = pEm->pSin_parts_ptr;
     pParts[0xF].Pos_x = -0x28;
@@ -859,12 +985,12 @@ VOID Spl_set(VOID)
 
 static VOID Spl_chenge00(ENEMY_WORK* pEm)
 {
-    PARTS_W* pPart;
-    ULONG* pSwap;
-    ULONG poly_rgb;
-    PARTS_W* pParts;
-    PARTS_W* pPartner;
-    INT k;
+    PARTS_W* pPart;         // first part of the current Em4a_zobiparts_tbl pair
+    ULONG* pSwap;           // temporary for swapping model pointers between the pair
+    ULONG poly_rgb;         // first part's Poly_rgb, swapped with the partner's at the end of the fade
+    PARTS_W* pParts;        // this enemy's parts array
+    PARTS_W* pPartner;      // second part of the current Em4a_zobiparts_tbl pair
+    INT k;                  // 1-based Em4a_zobiparts_tbl row, counting 7 down to 1
 
     if ((pEm->Type & 0x200) != 0)
     {
@@ -938,12 +1064,12 @@ static VOID Spl_chenge01(ENEMY_WORK* pEm)
 
 static VOID Spl_chenge03(ENEMY_WORK* pEm)
 {
-    PARTS_W* pPart;
-    ULONG* pSwap;
-    ULONG poly_rgb;
-    PARTS_W* pParts;
-    PARTS_W* pPartner;
-    INT k;
+    PARTS_W* pPart;         // first part of the current Em4a_zobiparts_tbl pair
+    ULONG* pSwap;           // temporary for swapping model pointers between the pair
+    ULONG poly_rgb;         // first part's Poly_rgb, swapped with the partner's at the end of the fade
+    PARTS_W* pParts;        // this enemy's parts array
+    PARTS_W* pPartner;      // second part of the current Em4a_zobiparts_tbl pair
+    INT k;                  // 1-based Em4a_zobiparts_tbl row, counting 7 down to 1
 
     if ((pEm->Type & 0x100) != 0)
     {
@@ -1007,10 +1133,10 @@ static VOID Spl_chenge03(ENEMY_WORK* pEm)
 
 static VOID Spl_kizu00(ENEMY_WORK* pEm)
 {
-    DR_MOVE* Prim;
-    RECT Rect;
-    ULONG Tpage;
-    ULONG Off_v;
+    DR_MOVE* Prim;      // alias for the static wound-sprite VRAM copy primitive EM40_Prim
+    RECT Rect;          // source VRAM rectangle of the wound texture
+    ULONG Tpage;        // enemy texture page, reduced to 0-15 within its half of VRAM
+    ULONG Off_v;        // VRAM V offset of the texture page half (0 or 0x100)
 
     Prim = &EM40_Prim;
     if (pEm->Type & 0x100)
@@ -1050,38 +1176,90 @@ static VOID Spl_chenge02(register ENEMY_WORK* pEm)
     }
 }
 
-// ROM poly-id lists for Spl_chenge04/05/06/07/08/09/10 (Texture_Move_GT3/GT4 pPoly_no: byte 0 is the
+// poly-id lists for Spl_chenge04/05/06/07/08/09/10 (Texture_Move_GT3/GT4 pPoly_no: byte 0 is the
 // poly count, followed by that many poly ids)
 
 static VOID Spl_chenge04(register ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;
-    ULONG* pTmd2Save;
-    ULONG* pPacketSave;
-    ULONG* pPacket2Save;
-    ULONG* pTmdSave;
-    ULONG* pMw;
-    UCHAR kuchi3[] =
+    PARTS_W* pParts;        // this enemy's parts array
+    ULONG* pTmd2Save;       // part 0x10's pTmd2, handed to part 1
+    ULONG* pPacketSave;     // part 0x10's pPacket, handed to part 1
+    ULONG* pPacket2Save;    // part 0x10's pPacket2, handed to part 1
+    ULONG* pTmdSave;        // part 0x10's pTmd, handed to part 1
+    ULONG* pMw;             // part 8's model-work base (Attribute) for the Texture_Move_GT3/GT4 calls
+    UCHAR kuchi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x20, 0x01, 0x08, 0x09, 0x0A, 0x0C, 0x0D, 0x15,
-        0x16, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20,
-        0x21, 0x22, 0x23, 0x25, 0x26, 0x27, 0x28, 0x29,
-        0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31,
-        0x43
+        0x20,   // 0 //
+        0x01,   // 1 //
+        0x08,   // 2 //
+        0x09,   // 3 //
+        0x0A,   // 4 //
+        0x0C,   // 5 //
+        0x0D,   // 6 //
+        0x15,   // 7 //
+        0x16,   // 8 //
+        0x1A,   // 9 //
+        0x1B,   // 10 //
+        0x1C,   // 11 //
+        0x1D,   // 12 //
+        0x1E,   // 13 //
+        0x1F,   // 14 //
+        0x20,   // 15 //
+        0x21,   // 16 //
+        0x22,   // 17 //
+        0x23,   // 18 //
+        0x25,   // 19 //
+        0x26,   // 20 //
+        0x27,   // 21 //
+        0x28,   // 22 //
+        0x29,   // 23 //
+        0x2A,   // 24 //
+        0x2B,   // 25 //
+        0x2C,   // 26 //
+        0x2D,   // 27 //
+        0x2E,   // 28 //
+        0x2F,   // 29 //
+        0x30,   // 30 //
+        0x31,   // 31 //
+        0x43    // 32 //
     };
-    UCHAR kuchi4[] =
+    UCHAR kuchi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x0B, 0x08, 0x0A, 0x0E, 0x10, 0x11, 0x12, 0x13,
-        0x15, 0x16, 0x1E, 0x25
+        0x0B,   // 0 //
+        0x08,   // 1 //
+        0x0A,   // 2 //
+        0x0E,   // 3 //
+        0x10,   // 4 //
+        0x11,   // 5 //
+        0x12,   // 6 //
+        0x13,   // 7 //
+        0x15,   // 8 //
+        0x16,   // 9 //
+        0x1E,   // 10 //
+        0x25    // 11 //
     };
-    UCHAR kubi3[] =
+    UCHAR kubi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x0B, 0x0B, 0x0E, 0x0F, 0x10, 0x17, 0x18, 0x24,
-        0x36, 0x37, 0x3D, 0x3E
+        0x0B,   // 0 //
+        0x0B,   // 1 //
+        0x0E,   // 2 //
+        0x0F,   // 3 //
+        0x10,   // 4 //
+        0x17,   // 5 //
+        0x18,   // 6 //
+        0x24,   // 7 //
+        0x36,   // 8 //
+        0x37,   // 9 //
+        0x3D,   // 10 //
+        0x3E    // 11 //
     };
-    UCHAR kubi4[] =
+    UCHAR kubi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x04, 0x03, 0x05, 0x0F, 0x23
+        0x04,   // 0 //
+        0x03,   // 1 //
+        0x05,   // 2 //
+        0x0F,   // 3 //
+        0x23    // 4 //
     };
 
     if ((pEm->Type & 0x100) != 0)
@@ -1118,31 +1296,88 @@ static VOID Spl_chenge04(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge05(register ENEMY_WORK* pEm)
 {
-    ULONG* pMw;
-    UCHAR kuchi3[] =
+    ULONG* pMw;    // part 8's model-work base (Attribute) for the Texture_Move_GT3/GT4 calls
+    UCHAR kuchi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x19, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x10, 0x12, 0x13, 0x16, 0x21, 0x22, 0x23,
-        0x25, 0x28, 0x29, 0x2C, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39
+        0x19,   // 0 //
+        0x04,   // 1 //
+        0x05,   // 2 //
+        0x06,   // 3 //
+        0x07,   // 4 //
+        0x08,   // 5 //
+        0x09,   // 6 //
+        0x0A,   // 7 //
+        0x0B,   // 8 //
+        0x10,   // 9 //
+        0x12,   // 10 //
+        0x13,   // 11 //
+        0x16,   // 12 //
+        0x21,   // 13 //
+        0x22,   // 14 //
+        0x23,   // 15 //
+        0x25,   // 16 //
+        0x28,   // 17 //
+        0x29,   // 18 //
+        0x2C,   // 19 //
+        0x34,   // 20 //
+        0x35,   // 21 //
+        0x36,   // 22 //
+        0x37,   // 23 //
+        0x38,   // 24 //
+        0x39    // 25 //
     };
-    UCHAR kuchi4[] =
+    UCHAR kuchi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x05, 0x12, 0x13, 0x14, 0x15, 0x2D
+        0x05,   // 0 //
+        0x12,   // 1 //
+        0x13,   // 2 //
+        0x14,   // 3 //
+        0x15,   // 4 //
+        0x2D    // 5 //
     };
-    UCHAR kubi3[] =
+    UCHAR kubi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x03, 0x0D, 0x0E, 0x17
+        0x03,   // 0 //
+        0x0D,   // 1 //
+        0x0E,   // 2 //
+        0x17    // 3 //
     };
-    UCHAR kubi4[] =
+    UCHAR kubi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x04, 0x08, 0x19, 0x24, 0x32
+        0x04,   // 0 //
+        0x08,   // 1 //
+        0x19,   // 2 //
+        0x24,   // 3 //
+        0x32    // 4 //
     };
-    UCHAR me3[] =
+    UCHAR me3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x08, 0x11, 0x14, 0x1C, 0x27, 0x2A, 0x31, 0x32, 0x33
+        0x08,   // 0 //
+        0x11,   // 1 //
+        0x14,   // 2 //
+        0x1C,   // 3 //
+        0x27,   // 4 //
+        0x2A,   // 5 //
+        0x31,   // 6 //
+        0x32,   // 7 //
+        0x33    // 8 //
     };
-    UCHAR me4[] =
+    UCHAR me4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x0D, 0x05, 0x0C, 0x0D, 0x0E, 0x18, 0x28, 0x29, 0x2F, 0x30, 0x33, 0x34, 0x36, 0x37
+        0x0D,   // 0 //
+        0x05,   // 1 //
+        0x0C,   // 2 //
+        0x0D,   // 3 //
+        0x0E,   // 4 //
+        0x18,   // 5 //
+        0x28,   // 6 //
+        0x29,   // 7 //
+        0x2F,   // 8 //
+        0x30,   // 9 //
+        0x33,   // 10 //
+        0x34,   // 11 //
+        0x36,   // 12 //
+        0x37    // 13 //
     };
 
     if ((pEm->Type & 0x100) != 0)
@@ -1163,28 +1398,95 @@ static VOID Spl_chenge05(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge06(register ENEMY_WORK* pEm)
 {
-    ULONG* pMwBody;
-    ULONG* pMwKao;
-    UCHAR body3[] =
+    ULONG* pMwBody;    // model-work base (Attribute) of part 0 for the body polys
+    ULONG* pMwKao;     // model-work base (Attribute) of part 8 for the face polys
+    UCHAR body3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x1F, 0x00, 0x04, 0x08, 0x09, 0x0D, 0x0F, 0x10, 0x15, 0x17, 0x19, 0x1A, 0x1B, 0x24, 0x28, 0x2D,
-        0x2E, 0x2F, 0x30, 0x33, 0x34, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43
+        0x1F,   // 0 //
+        0x00,   // 1 //
+        0x04,   // 2 //
+        0x08,   // 3 //
+        0x09,   // 4 //
+        0x0D,   // 5 //
+        0x0F,   // 6 //
+        0x10,   // 7 //
+        0x15,   // 8 //
+        0x17,   // 9 //
+        0x19,   // 10 //
+        0x1A,   // 11 //
+        0x1B,   // 12 //
+        0x24,   // 13 //
+        0x28,   // 14 //
+        0x2D,   // 15 //
+        0x2E,   // 16 //
+        0x2F,   // 17 //
+        0x30,   // 18 //
+        0x33,   // 19 //
+        0x34,   // 20 //
+        0x39,   // 21 //
+        0x3A,   // 22 //
+        0x3B,   // 23 //
+        0x3C,   // 24 //
+        0x3D,   // 25 //
+        0x3E,   // 26 //
+        0x3F,   // 27 //
+        0x40,   // 28 //
+        0x41,   // 29 //
+        0x42,   // 30 //
+        0x43    // 31 //
     };
-    UCHAR body4[] =
+    UCHAR body4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x0D, 0x00, 0x02, 0x05, 0x0A, 0x0B, 0x0C, 0x0D, 0x11, 0x1E, 0x1F, 0x20, 0x21, 0x22
+        0x0D,   // 0 //
+        0x00,   // 1 //
+        0x02,   // 2 //
+        0x05,   // 3 //
+        0x0A,   // 4 //
+        0x0B,   // 5 //
+        0x0C,   // 6 //
+        0x0D,   // 7 //
+        0x11,   // 8 //
+        0x1E,   // 9 //
+        0x1F,   // 10 //
+        0x20,   // 11 //
+        0x21,   // 12 //
+        0x22    // 13 //
     };
-    UCHAR kao3[] =
+    UCHAR kao3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x0B, 0x06, 0x08, 0x0B, 0x32, 0x3E, 0x3F, 0x40, 0x41, 0x44, 0x45, 0x46
+        0x0B,   // 0 //
+        0x06,   // 1 //
+        0x08,   // 2 //
+        0x0B,   // 3 //
+        0x32,   // 4 //
+        0x3E,   // 5 //
+        0x3F,   // 6 //
+        0x40,   // 7 //
+        0x41,   // 8 //
+        0x44,   // 9 //
+        0x45,   // 10 //
+        0x46    // 11 //
     };
-    UCHAR kao4[] =
+    UCHAR kao4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x04, 0x1F, 0x20, 0x22, 0x25
+        0x04,   // 0 //
+        0x1F,   // 1 //
+        0x20,   // 2 //
+        0x22,   // 3 //
+        0x25    // 4 //
     };
-    UCHAR atama4[] =
+    UCHAR atama4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x09, 0x02, 0x03, 0x08, 0x09, 0x0C, 0x12, 0x13, 0x14, 0x1C
+        0x09,   // 0 //
+        0x02,   // 1 //
+        0x03,   // 2 //
+        0x08,   // 3 //
+        0x09,   // 4 //
+        0x0C,   // 5 //
+        0x12,   // 6 //
+        0x13,   // 7 //
+        0x14,   // 8 //
+        0x1C    // 9 //
     };
 
     if ((pEm->Type & 0x100) != 0)
@@ -1207,45 +1509,205 @@ static VOID Spl_chenge06(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge07(register ENEMY_WORK* pEm)
 {
-    ULONG* pMw;
-    UCHAR body3[] =
+    ULONG* pMw;    // model-work base (Attribute) of the part being retextured
+    UCHAR body3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x42, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E,
-        0x0F, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20,
-        0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
-        0x31, 0x32, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
-        0x42, 0x43, 0x44
+        0x42,   // 0 //
+        0x00,   // 1 //
+        0x01,   // 2 //
+        0x02,   // 3 //
+        0x03,   // 4 //
+        0x04,   // 5 //
+        0x05,   // 6 //
+        0x06,   // 7 //
+        0x07,   // 8 //
+        0x08,   // 9 //
+        0x09,   // 10 //
+        0x0A,   // 11 //
+        0x0B,   // 12 //
+        0x0C,   // 13 //
+        0x0D,   // 14 //
+        0x0E,   // 15 //
+        0x0F,   // 16 //
+        0x11,   // 17 //
+        0x12,   // 18 //
+        0x13,   // 19 //
+        0x14,   // 20 //
+        0x15,   // 21 //
+        0x16,   // 22 //
+        0x17,   // 23 //
+        0x18,   // 24 //
+        0x1A,   // 25 //
+        0x1B,   // 26 //
+        0x1C,   // 27 //
+        0x1D,   // 28 //
+        0x1E,   // 29 //
+        0x1F,   // 30 //
+        0x20,   // 31 //
+        0x21,   // 32 //
+        0x22,   // 33 //
+        0x23,   // 34 //
+        0x24,   // 35 //
+        0x25,   // 36 //
+        0x26,   // 37 //
+        0x27,   // 38 //
+        0x28,   // 39 //
+        0x29,   // 40 //
+        0x2A,   // 41 //
+        0x2B,   // 42 //
+        0x2C,   // 43 //
+        0x2D,   // 44 //
+        0x2E,   // 45 //
+        0x2F,   // 46 //
+        0x30,   // 47 //
+        0x31,   // 48 //
+        0x32,   // 49 //
+        0x34,   // 50 //
+        0x35,   // 51 //
+        0x36,   // 52 //
+        0x37,   // 53 //
+        0x38,   // 54 //
+        0x39,   // 55 //
+        0x3A,   // 56 //
+        0x3B,   // 57 //
+        0x3C,   // 58 //
+        0x3D,   // 59 //
+        0x3E,   // 60 //
+        0x3F,   // 61 //
+        0x40,   // 62 //
+        0x41,   // 63 //
+        0x42,   // 64 //
+        0x43,   // 65 //
+        0x44    // 66 //
     };
-    UCHAR body4[] =
+    UCHAR body4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x23, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E,
-        0x0F, 0x10, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
-        0x20, 0x21, 0x22, 0x23
+        0x23,   // 0 //
+        0x00,   // 1 //
+        0x01,   // 2 //
+        0x02,   // 3 //
+        0x03,   // 4 //
+        0x04,   // 5 //
+        0x05,   // 6 //
+        0x06,   // 7 //
+        0x07,   // 8 //
+        0x08,   // 9 //
+        0x09,   // 10 //
+        0x0A,   // 11 //
+        0x0B,   // 12 //
+        0x0C,   // 13 //
+        0x0D,   // 14 //
+        0x0E,   // 15 //
+        0x0F,   // 16 //
+        0x10,   // 17 //
+        0x12,   // 18 //
+        0x13,   // 19 //
+        0x14,   // 20 //
+        0x15,   // 21 //
+        0x16,   // 22 //
+        0x17,   // 23 //
+        0x18,   // 24 //
+        0x19,   // 25 //
+        0x1A,   // 26 //
+        0x1B,   // 27 //
+        0x1C,   // 28 //
+        0x1D,   // 29 //
+        0x1E,   // 30 //
+        0x1F,   // 31 //
+        0x20,   // 32 //
+        0x21,   // 33 //
+        0x22,   // 34 //
+        0x23    // 35 //
     };
-    UCHAR kao3[] =
+    UCHAR kao3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x1F, 0x06, 0x0D, 0x0E, 0x10, 0x11, 0x12, 0x20, 0x21, 0x22, 0x23, 0x28, 0x2B, 0x2C, 0x2D, 0x2E,
-        0x2F, 0x30, 0x31, 0x32, 0x3E, 0x3F, 0x44, 0x45, 0x46, 0x47, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F
+        0x1F,   // 0 //
+        0x06,   // 1 //
+        0x0D,   // 2 //
+        0x0E,   // 3 //
+        0x10,   // 4 //
+        0x11,   // 5 //
+        0x12,   // 6 //
+        0x20,   // 7 //
+        0x21,   // 8 //
+        0x22,   // 9 //
+        0x23,   // 10 //
+        0x28,   // 11 //
+        0x2B,   // 12 //
+        0x2C,   // 13 //
+        0x2D,   // 14 //
+        0x2E,   // 15 //
+        0x2F,   // 16 //
+        0x30,   // 17 //
+        0x31,   // 18 //
+        0x32,   // 19 //
+        0x3E,   // 20 //
+        0x3F,   // 21 //
+        0x44,   // 22 //
+        0x45,   // 23 //
+        0x46,   // 24 //
+        0x47,   // 25 //
+        0x4A,   // 26 //
+        0x4B,   // 27 //
+        0x4C,   // 28 //
+        0x4D,   // 29 //
+        0x4E,   // 30 //
+        0x4F    // 31 //
     };
-    UCHAR kao4[] =
+    UCHAR kao4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x08, 0x0A, 0x0E, 0x0F, 0x10, 0x22, 0x23, 0x24, 0x25
+        0x08,   // 0 //
+        0x0A,   // 1 //
+        0x0E,   // 2 //
+        0x0F,   // 3 //
+        0x10,   // 4 //
+        0x22,   // 5 //
+        0x23,   // 6 //
+        0x24,   // 7 //
+        0x25    // 8 //
     };
-    UCHAR sub3[] =
+    UCHAR sub3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x0B, 0x0A, 0x0C, 0x1C, 0x1E, 0x29, 0x2A, 0x2B, 0x31, 0x32, 0x35, 0x36
+        0x0B,   // 0 //
+        0x0A,   // 1 //
+        0x0C,   // 2 //
+        0x1C,   // 3 //
+        0x1E,   // 4 //
+        0x29,   // 5 //
+        0x2A,   // 6 //
+        0x2B,   // 7 //
+        0x31,   // 8 //
+        0x32,   // 9 //
+        0x35,   // 10 //
+        0x36    // 11 //
     };
-    UCHAR sub4[] =
+    UCHAR sub4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x06, 0x08, 0x13, 0x14, 0x18, 0x1B, 0x1C
+        0x06,   // 0 //
+        0x08,   // 1 //
+        0x13,   // 2 //
+        0x14,   // 3 //
+        0x18,   // 4 //
+        0x1B,   // 5 //
+        0x1C    // 6 //
     };
-    UCHAR mune3[] =
+    UCHAR mune3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x05, 0x00, 0x01, 0x02, 0x03, 0x04
+        0x05,   // 0 //
+        0x00,   // 1 //
+        0x01,   // 2 //
+        0x02,   // 3 //
+        0x03,   // 4 //
+        0x04    // 5 //
     };
-    UCHAR mune4[] =
+    UCHAR mune4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x05, 0x00, 0x04, 0x06, 0x08, 0x09
+        0x05,   // 0 //
+        0x00,   // 1 //
+        0x04,   // 2 //
+        0x06,   // 3 //
+        0x08,   // 4 //
+        0x09    // 5 //
     };
 
     if ((pEm->Type & 0x100) != 0)
@@ -1286,26 +1748,83 @@ static VOID Spl_chenge07(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge08(register ENEMY_WORK* pEm)
 {
-    ULONG* pMw;
-    UCHAR kuchi3[] =
+    ULONG* pMw;    // part 8's model-work base (Attribute) for the Texture_Move_GT3/GT4 calls
+    UCHAR kuchi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x20, 0x01, 0x08, 0x09, 0x0A, 0x0C, 0x0D, 0x15,
-        0x16, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20,
-        0x21, 0x22, 0x23, 0x25, 0x26, 0x27, 0x28, 0x29,
-        0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31,
-        0x43
+        0x20,   // 0 //
+        0x01,   // 1 //
+        0x08,   // 2 //
+        0x09,   // 3 //
+        0x0A,   // 4 //
+        0x0C,   // 5 //
+        0x0D,   // 6 //
+        0x15,   // 7 //
+        0x16,   // 8 //
+        0x1A,   // 9 //
+        0x1B,   // 10 //
+        0x1C,   // 11 //
+        0x1D,   // 12 //
+        0x1E,   // 13 //
+        0x1F,   // 14 //
+        0x20,   // 15 //
+        0x21,   // 16 //
+        0x22,   // 17 //
+        0x23,   // 18 //
+        0x25,   // 19 //
+        0x26,   // 20 //
+        0x27,   // 21 //
+        0x28,   // 22 //
+        0x29,   // 23 //
+        0x2A,   // 24 //
+        0x2B,   // 25 //
+        0x2C,   // 26 //
+        0x2D,   // 27 //
+        0x2E,   // 28 //
+        0x2F,   // 29 //
+        0x30,   // 30 //
+        0x31,   // 31 //
+        0x43    // 32 //
     };
-    UCHAR kuchi4[] =
+    UCHAR kuchi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x0B, 0x08, 0x0A, 0x0E, 0x10, 0x11, 0x12, 0x13,
-        0x15, 0x16, 0x1E, 0x25
+        0x0B,   // 0 //
+        0x08,   // 1 //
+        0x0A,   // 2 //
+        0x0E,   // 3 //
+        0x10,   // 4 //
+        0x11,   // 5 //
+        0x12,   // 6 //
+        0x13,   // 7 //
+        0x15,   // 8 //
+        0x16,   // 9 //
+        0x1E,   // 10 //
+        0x25    // 11 //
     };
-    UCHAR kubi3[] =
+    UCHAR kubi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x0D, 0x06, 0x0B, 0x0E, 0x0F, 0x10, 0x17, 0x18,
-        0x24, 0x36, 0x37, 0x3D, 0x3E, 0x42
+        0x0D,   // 0 //
+        0x06,   // 1 //
+        0x0B,   // 2 //
+        0x0E,   // 3 //
+        0x0F,   // 4 //
+        0x10,   // 5 //
+        0x17,   // 6 //
+        0x18,   // 7 //
+        0x24,   // 8 //
+        0x36,   // 9 //
+        0x37,   // 10 //
+        0x3D,   // 11 //
+        0x3E,   // 12 //
+        0x42    // 13 //
     };
-    UCHAR kubi4[] = { 0x04, 0x03, 0x05, 0x0F, 0x23 };
+    UCHAR kubi4[] =
+    {
+        0x04,   // 0 //
+        0x03,   // 1 //
+        0x05,   // 2 //
+        0x0F,   // 3 //
+        0x23    // 4 //
+    };    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
 
     Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
     pMw = &pEm->pSin_parts_ptr[8].Attribute;
@@ -1321,28 +1840,79 @@ static VOID Spl_chenge08(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge09(register ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    UCHAR body3[] =
+    register PARTS_W* pP_ptr;    // part (0 or 8) whose Attribute is the Texture_Move_GT3/GT4 model-work base
+    UCHAR body3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x12, 0x01, 0x02, 0x03, 0x06, 0x08, 0x09, 0x0F,
-        0x10, 0x14, 0x16, 0x17, 0x18, 0x1A, 0x31, 0x42,
-        0x4F, 0x51, 0x54
+        0x12,   // 0 //
+        0x01,   // 1 //
+        0x02,   // 2 //
+        0x03,   // 3 //
+        0x06,   // 4 //
+        0x08,   // 5 //
+        0x09,   // 6 //
+        0x0F,   // 7 //
+        0x10,   // 8 //
+        0x14,   // 9 //
+        0x16,   // 10 //
+        0x17,   // 11 //
+        0x18,   // 12 //
+        0x1A,   // 13 //
+        0x31,   // 14 //
+        0x42,   // 15 //
+        0x4F,   // 16 //
+        0x51,   // 17 //
+        0x54    // 18 //
     };
-    UCHAR body4[] =
+    UCHAR body4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x06, 0x09, 0x0E, 0x12, 0x1A, 0x45, 0x4B
+        0x06,   // 0 //
+        0x09,   // 1 //
+        0x0E,   // 2 //
+        0x12,   // 3 //
+        0x1A,   // 4 //
+        0x45,   // 5 //
+        0x4B    // 6 //
     };
-    UCHAR kao3[] =
+    UCHAR kao3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x18, 0x00, 0x04, 0x06, 0x07, 0x09, 0x0A, 0x0E,
-        0x0F, 0x10, 0x11, 0x16, 0x17, 0x20, 0x21, 0x22,
-        0x23, 0x26, 0x27, 0x28, 0x2C, 0x30, 0x35, 0x3A,
-        0x3C
+        0x18,   // 0 //
+        0x00,   // 1 //
+        0x04,   // 2 //
+        0x06,   // 3 //
+        0x07,   // 4 //
+        0x09,   // 5 //
+        0x0A,   // 6 //
+        0x0E,   // 7 //
+        0x0F,   // 8 //
+        0x10,   // 9 //
+        0x11,   // 10 //
+        0x16,   // 11 //
+        0x17,   // 12 //
+        0x20,   // 13 //
+        0x21,   // 14 //
+        0x22,   // 15 //
+        0x23,   // 16 //
+        0x26,   // 17 //
+        0x27,   // 18 //
+        0x28,   // 19 //
+        0x2C,   // 20 //
+        0x30,   // 21 //
+        0x35,   // 22 //
+        0x3A,   // 23 //
+        0x3C    // 24 //
     };
-    UCHAR kao4[] =
+    UCHAR kao4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x09, 0x04, 0x05, 0x08, 0x09, 0x0A, 0x0E, 0x17,
-        0x2A, 0x2B
+        0x09,   // 0 //
+        0x04,   // 1 //
+        0x05,   // 2 //
+        0x08,   // 3 //
+        0x09,   // 4 //
+        0x0A,   // 5 //
+        0x0E,   // 6 //
+        0x17,   // 7 //
+        0x2A,   // 8 //
+        0x2B    // 9 //
     };
 
     if ((pEm->Type & 0x100) != 0)
@@ -1359,32 +1929,104 @@ static VOID Spl_chenge09(register ENEMY_WORK* pEm)
 
 static VOID Spl_chenge10(register ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    UCHAR body3[] =
+    register PARTS_W* pP_ptr;    // part (0 or 8) whose Attribute is the Texture_Move_GT3/GT4 model-work base
+    UCHAR body3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x21, 0x01, 0x02, 0x03, 0x05, 0x06, 0x07, 0x08,
-        0x09, 0x0A, 0x0D, 0x0F, 0x10, 0x12, 0x14, 0x15,
-        0x16, 0x17, 0x18, 0x1A, 0x21, 0x22, 0x2D, 0x2E,
-        0x2F, 0x31, 0x42, 0x43, 0x4F, 0x51, 0x61, 0x62,
-        0x6E, 0x70
+        0x21,   // 0 //
+        0x01,   // 1 //
+        0x02,   // 2 //
+        0x03,   // 3 //
+        0x05,   // 4 //
+        0x06,   // 5 //
+        0x07,   // 6 //
+        0x08,   // 7 //
+        0x09,   // 8 //
+        0x0A,   // 9 //
+        0x0D,   // 10 //
+        0x0F,   // 11 //
+        0x10,   // 12 //
+        0x12,   // 13 //
+        0x14,   // 14 //
+        0x15,   // 15 //
+        0x16,   // 16 //
+        0x17,   // 17 //
+        0x18,   // 18 //
+        0x1A,   // 19 //
+        0x21,   // 20 //
+        0x22,   // 21 //
+        0x2D,   // 22 //
+        0x2E,   // 23 //
+        0x2F,   // 24 //
+        0x31,   // 25 //
+        0x42,   // 26 //
+        0x43,   // 27 //
+        0x4F,   // 28 //
+        0x51,   // 29 //
+        0x61,   // 30 //
+        0x62,   // 31 //
+        0x6E,   // 32 //
+        0x70    // 33 //
     };
-    UCHAR body4[] =
+    UCHAR body4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x10, 0x07, 0x08, 0x09, 0x0A, 0x0E, 0x10, 0x12,
-        0x13, 0x18, 0x1A, 0x1E, 0x1F, 0x23, 0x45, 0x48,
-        0x4B
+        0x10,   // 0 //
+        0x07,   // 1 //
+        0x08,   // 2 //
+        0x09,   // 3 //
+        0x0A,   // 4 //
+        0x0E,   // 5 //
+        0x10,   // 6 //
+        0x12,   // 7 //
+        0x13,   // 8 //
+        0x18,   // 9 //
+        0x1A,   // 10 //
+        0x1E,   // 11 //
+        0x1F,   // 12 //
+        0x23,   // 13 //
+        0x45,   // 14 //
+        0x48,   // 15 //
+        0x4B    // 16 //
     };
-    UCHAR kao3[] =
+    UCHAR kao3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
-        0x18, 0x00, 0x04, 0x06, 0x07, 0x09, 0x0A, 0x0E,
-        0x0F, 0x10, 0x11, 0x16, 0x17, 0x20, 0x21, 0x22,
-        0x23, 0x26, 0x27, 0x28, 0x2C, 0x30, 0x35, 0x3A,
-        0x3C
+        0x18,   // 0 //
+        0x00,   // 1 //
+        0x04,   // 2 //
+        0x06,   // 3 //
+        0x07,   // 4 //
+        0x09,   // 5 //
+        0x0A,   // 6 //
+        0x0E,   // 7 //
+        0x0F,   // 8 //
+        0x10,   // 9 //
+        0x11,   // 10 //
+        0x16,   // 11 //
+        0x17,   // 12 //
+        0x20,   // 13 //
+        0x21,   // 14 //
+        0x22,   // 15 //
+        0x23,   // 16 //
+        0x26,   // 17 //
+        0x27,   // 18 //
+        0x28,   // 19 //
+        0x2C,   // 20 //
+        0x30,   // 21 //
+        0x35,   // 22 //
+        0x3A,   // 23 //
+        0x3C    // 24 //
     };
-    UCHAR kao4[] =
+    UCHAR kao4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
-        0x09, 0x04, 0x05, 0x08, 0x09, 0x0A, 0x0E, 0x17,
-        0x2A, 0x2B
+        0x09,   // 0 //
+        0x04,   // 1 //
+        0x05,   // 2 //
+        0x08,   // 3 //
+        0x09,   // 4 //
+        0x0A,   // 5 //
+        0x0E,   // 6 //
+        0x17,   // 7 //
+        0x2A,   // 8 //
+        0x2B    // 9 //
     };
 
     if ((pEm->Type & 0x200) != 0)

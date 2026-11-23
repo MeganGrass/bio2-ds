@@ -26,7 +26,14 @@
 
 const UCHAR s_Pc_sys_msg_80010ba4[8] =
 {
-    93, 0, 0, 0, 0, 0, 0, 0
+    93,    // 0 //
+    0,     // 1 //
+    0,     // 2 //
+    0,     // 3 //
+    0,     // 4 //
+    0,     // 5 //
+    0,     // 6 //
+    0      // 7 //
 };
 
 SP_WORK Init_work_tbl[364] =
@@ -423,11 +430,11 @@ window_end:
 
 ULONG Keyboard_Input(ULONG Length, ULONG Flg)
 {
-    COM_WORK* pCom;
-    ULONG Mend;
-    UCHAR Code;
-    ULONG Ch;
-    UINT i;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    ULONG Mend;    // Cprint end flag, set to 1 once the confirm message has been printed
+    UCHAR Code;    // key code of the key pressed this frame (1 = cancel, 0x1C = confirm, 0x1D = backspace)
+    ULONG Ch;    // glyph or '*' placeholder echoed to the console
+    UINT i;    // loop counter
 
     pCom = pCom_work;
     Mend = 0;
@@ -543,8 +550,8 @@ ULONG Keyboard_Input(ULONG Length, ULONG Flg)
 
 VOID Keyboard_set(ULONG Be_flg, ULONG W, ULONG H, ULONG Col)
 {
-    COM_WORK* pCom;
-    USHORT Init_y;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    USHORT Init_y;    // base Y of the keyboard sprite from the init table, read before the W/H stores
 
     pCom = pCom_work;
     pCom->Sp_work[0].Be_flg = (UCHAR)Be_flg;
@@ -563,9 +570,9 @@ VOID Keyboard_set(ULONG Be_flg, ULONG W, ULONG H, ULONG Col)
 
 ULONG Keyboard(VOID)
 {
-    register COM_WORK* pCom;
-    UCHAR Code;
-    register INT Moved;
+    register COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    UCHAR Code;    // linear key index (Kx + Ky * 10) of the confirmed key
+    register INT Moved;    // set when the cursor moved this frame, triggers the move sound
 
     pCom = pCom_work;
     Moved = 0;
@@ -680,11 +687,11 @@ ULONG Keyboard(VOID)
 
 ULONG Wframe_in_out(VOID)
 {
-    ULONG X;
-    ULONG Y;
-    ULONG W;
-    ULONG H;
-    ULONG Key;   // argument passed to the shared Wframe_move call at Move
+    ULONG X;    // frame left edge, also reused for the Wframe_move result
+    ULONG Y;    // frame top edge
+    ULONG W;    // frame width
+    ULONG H;    // frame height
+    ULONG Key;    // next Up_key_rtn state, stored before the shared Wframe_move call at Move
 
     // cases 6, 7 and 8 share one Wframe_move call via the Move label; every
     // path that finishes the frame falls through to the Done tail below.
@@ -757,10 +764,10 @@ ULONG Wframe_in_out(VOID)
 
 VOID Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2)
 {
-    COM_WORK* pCom;
-    UINT Buf;
-    INT i;
-    LINE_F2* pLine;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    UINT Buf;    // draw buffer index, captured once for filling the line primitives
+    INT i;    // loop counter
+    LINE_F2* pLine;    // the four line primitives of the frame in the current draw buffer (top, bottom, left, right)
 
     pCom = pCom_work;
     Buf = G.Cbuf_id;
@@ -800,7 +807,7 @@ VOID Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2)
 
 ULONG Wframe_move(ULONG X, ULONG Y, ULONG W, ULONG H)
 {
-    register COM_WORK* pCom;
+    register COM_WORK* pCom;    // local alias for the console/keyboard work buffer
 
     pCom = pCom_work;
     switch (G.Up_wnd_rtn)
@@ -835,9 +842,9 @@ ULONG Get_moji_code(UCHAR Moji)
 
 ULONG Cprint(ULONG Speed, UCHAR* pMess, ULONG* Mend)
 {
-    UCHAR* pBuf;
-    UCHAR Ret_flg;
-    COM_WORK* pCom;
+    UCHAR* pBuf;    // console cell being written (character, then colour)
+    UCHAR Ret_flg;    // set when a printable character was written, ends the call early when Speed is nonzero
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
 
     pCom = pCom_work;
     if (*Mend != 0)
@@ -928,8 +935,8 @@ VOID Console_put(UCHAR Moji)
 
 VOID Console_roll_up(VOID)
 {
-    COM_WORK* pCom;
-    ULONG i;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    ULONG i;    // loop counter
 
     pCom = pCom_work;
     for (i = 0; i < 11; i++)
@@ -946,10 +953,10 @@ VOID Console_roll_up(VOID)
 
 VOID Console_clr(VOID)
 {
-    COM_WORK* pCom;
-    UCHAR* pCon;
-    UCHAR* pCol;
-    UINT i;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    UCHAR* pCon;    // write cursor through the character buffer (12 rows x 30 columns)
+    UCHAR* pCol;    // write cursor through the colour buffer, parallel to pCon
+    UINT i;    // loop counter
 
     pCom = pCom_work;
     pCon = &pCom->Con_buf[0][0];
@@ -966,15 +973,15 @@ VOID Console_clr(VOID)
 
 VOID Console_trans(ULONG Be_flg)
 {
-    COM_WORK* pCom;
-    UCHAR* pCon;
-    UCHAR* pCol;
-    SP_WORK* pSp;
-    SP_WORK* pEnd;
-    USHORT Uv;
-    UCHAR Cl;
-    UCHAR Cy;
-    UCHAR Cur;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    UCHAR* pCon;    // read cursor through the character buffer
+    UCHAR* pCol;    // read cursor through the colour buffer, parallel to pCon
+    SP_WORK* pSp;    // sprite entry for the current console cell
+    SP_WORK* pEnd;    // one past the last console cell sprite (Sp_work[364])
+    USHORT Uv;    // texture V (high byte) and U (low byte) of the glyph, from its ASCII code
+    UCHAR Cl;    // colour index of the cell, added to the 0x7B40 CLUT base
+    UCHAR Cy;    // cursor row
+    UCHAR Cur;    // cursor blink counter before the increment
 
     pCom = pCom_work;
     pCon = pCom->Con_buf[0];
@@ -1017,10 +1024,10 @@ VOID Console_trans(ULONG Be_flg)
 
 VOID Sprite_Trans(ULONG nPacket)
 {
-    COM_WORK* pCom;
-    SP_WORK* pSp;
-    SP_WORK* pEnd;
-    SPRT* pPkt;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    SP_WORK* pSp;    // current sprite entry
+    SP_WORK* pEnd;    // one past the last sprite to submit (nPacket entries)
+    SPRT* pPkt;    // next free SPRT packet in the current draw buffer
 
     pCom = pCom_work;
     pPkt = &pCom->Packet[G.Cbuf_id][0];
@@ -1061,9 +1068,9 @@ VOID Set_sp_work(SP_WORK* pSp, SP_WORK* pSw)
 
 VOID Dr_mode_set(VOID)
 {
-    COM_WORK* pCom;
-    INT Slot;   // Dr_mode and OT slot index, decremented before use (7 down to 0)
-    INT i;
+    COM_WORK* pCom;    // local alias for the console/keyboard work buffer
+    INT Slot;    // Dr_mode and OT slot index, decremented before use (7 down to 0)
+    INT i;    // loop counter
 
     pCom = pCom_work;
     Slot = 8;

@@ -16,55 +16,55 @@ text	group	obj(0x80010000)
 	section .sbss,text
 	section .bss,text
 
-	include	"OBJ\PSX\BUILD\ASM.OBJ"
-	include	"OBJ\PSX\BUILD\MEM_OVL.OBJ"
-	include	"OBJ\PSX\BUILD\CD.OBJ"
-	include	"OBJ\PSX\BUILD\DOOR.OBJ"
-	include	"OBJ\PSX\BUILD\EM_SUB.OBJ"
-	include	"OBJ\PSX\BUILD\EM_SUB2.OBJ"
-	include	"OBJ\PSX\BUILD\EM_SET.OBJ"
-	include	"OBJ\PSX\BUILD\ESP.OBJ"
-	include	"OBJ\PSX\BUILD\ESP_R.OBJ"
-	include	"OBJ\PSX\BUILD\GAME.OBJ"
-	include	"OBJ\PSX\BUILD\JOINT.OBJ"
-	include	"OBJ\PSX\BUILD\LINE_SCR.OBJ"
-	include	"OBJ\PSX\BUILD\MAIN.OBJ"
-	include	"OBJ\PSX\BUILD\MD_SUB.OBJ"
-	include	"OBJ\PSX\BUILD\MIZU_SYS.OBJ"
-	include	"OBJ\PSX\BUILD\MOJIDISP.OBJ"
-	include	"OBJ\PSX\BUILD\MONITOR.OBJ"
-	include	"OBJ\PSX\BUILD\MOVIE.OBJ"
-	include	"OBJ\PSX\BUILD\DOOR_EX.OBJ"
-	include	"OBJ\PSX\BUILD\OBA.OBJ"
-	include	"OBJ\PSX\BUILD\OM.OBJ"
-	include	"OBJ\PSX\BUILD\OMA.OBJ"
-	include	"OBJ\PSX\BUILD\PAD.OBJ"
-	include	"OBJ\PSX\BUILD\PC_SYS.OBJ"
-	include	"OBJ\PSX\BUILD\PC_EVENT.OBJ"
-	include	"OBJ\PSX\BUILD\PLAYER.OBJ"
-	include	"OBJ\PSX\BUILD\PL_WEP.OBJ"
-	include	"OBJ\PSX\BUILD\POLY_SUB.OBJ"
-	include	"OBJ\PSX\BUILD\PSP.OBJ"
-	include	"OBJ\PSX\BUILD\ROOM.OBJ"
-	include	"OBJ\PSX\BUILD\ROOT_CK.OBJ"
-	include	"OBJ\PSX\BUILD\SABUN.OBJ"
-	include	"OBJ\PSX\BUILD\SCA.OBJ"
-	include	"OBJ\PSX\BUILD\SCE_AT.OBJ"
-	include	"OBJ\PSX\BUILD\SCE0.OBJ"
-	include	"OBJ\PSX\BUILD\SCE1.OBJ"
-	include	"OBJ\PSX\BUILD\SCE2.OBJ"
-	include	"OBJ\PSX\BUILD\SND.OBJ"
-	include	"OBJ\PSX\BUILD\SPL.OBJ"
-	include	"OBJ\PSX\BUILD\SPL_AUTO.OBJ"
-	include	"OBJ\PSX\BUILD\SPL_SCE.OBJ"
-	include	"OBJ\PSX\BUILD\SPL_SP.OBJ"
-	include	"OBJ\PSX\BUILD\STATUS.OBJ"
-	include	"OBJ\PSX\BUILD\ST_SUB00.OBJ"
-	include	"OBJ\PSX\BUILD\ST_SUB01.OBJ"
-	include	"OBJ\PSX\BUILD\ST_SUB02.OBJ"
-	include	"OBJ\PSX\BUILD\ST_SUB04.OBJ"
-	include	"OBJ\PSX\BUILD\SUB.OBJ"
-	include	"OBJ\PSX\BUILD\TRANS.OBJ"
+	include	"@OUT@\ASM.OBJ"
+	include	"@OUT@\MEM_OVL.OBJ"
+	include	"@OUT@\CD.OBJ"
+	include	"@OUT@\DOOR.OBJ"
+	include	"@OUT@\EM_SUB.OBJ"
+	include	"@OUT@\EM_SUB2.OBJ"
+	include	"@OUT@\EM_SET.OBJ"
+	include	"@OUT@\ESP.OBJ"
+	include	"@OUT@\ESP_R.OBJ"
+	include	"@OUT@\GAME.OBJ"
+	include	"@OUT@\JOINT.OBJ"
+	include	"@OUT@\LINE_SCR.OBJ"
+	include	"@OUT@\MAIN.OBJ"
+	include	"@OUT@\MD_SUB.OBJ"
+	include	"@OUT@\MIZU_SYS.OBJ"
+	include	"@OUT@\MOJIDISP.OBJ"
+	include	"@OUT@\MONITOR.OBJ"
+	include	"@OUT@\MOVIE.OBJ"
+	include	"@OUT@\DOOR_EX.OBJ"
+	include	"@OUT@\OBA.OBJ"
+	include	"@OUT@\OM.OBJ"
+	include	"@OUT@\OMA.OBJ"
+	include	"@OUT@\PAD.OBJ"
+	include	"@OUT@\PC_SYS.OBJ"
+	include	"@OUT@\PC_EVENT.OBJ"
+	include	"@OUT@\PLAYER.OBJ"
+	include	"@OUT@\PL_WEP.OBJ"
+	include	"@OUT@\POLY_SUB.OBJ"
+	include	"@OUT@\PSP.OBJ"
+	include	"@OUT@\ROOM.OBJ"
+	include	"@OUT@\ROOT_CK.OBJ"
+	include	"@OUT@\SABUN.OBJ"
+	include	"@OUT@\SCA.OBJ"
+	include	"@OUT@\SCE_AT.OBJ"
+	include	"@OUT@\SCE0.OBJ"
+	include	"@OUT@\SCE1.OBJ"
+	include	"@OUT@\SCE2.OBJ"
+	include	"@OUT@\SND.OBJ"
+	include	"@OUT@\SPL.OBJ"
+	include	"@OUT@\SPL_AUTO.OBJ"
+	include	"@OUT@\SPL_SCE.OBJ"
+	include	"@OUT@\SPL_SP.OBJ"
+	include	"@OUT@\STATUS.OBJ"
+	include	"@OUT@\ST_SUB00.OBJ"
+	include	"@OUT@\ST_SUB01.OBJ"
+	include	"@OUT@\ST_SUB02.OBJ"
+	include	"@OUT@\ST_SUB04.OBJ"
+	include	"@OUT@\SUB.OBJ"
+	include	"@OUT@\TRANS.OBJ"
 
 	include	"@PSYQ_4_0@/PSX/LIB/2MBYTE.OBJ"
 ; DS links LIBGTE SMP_02 and SMP_03 (RotTransPers, RotTransPers3) with no caller; this zero-byte object
@@ -122,7 +122,9 @@ text	group	obj(0x80010000)
 ; LIBPAD is the 4.2 library with the 4.3 WAITRC2 module (setRC2wait, chkRC2wait) put in by the Makefile:
 ; DS's PADENTRY, PADCMD, PADPORTD and PADSEQD match 4.2, its WAITRC2 matches only 4.3 and 4.4. WAITRC2 is
 ; the last LIBPAD module DS takes, so its position at the end of the member list keeps DS's order.
-	inclib	"tools\custom-sdk\LIBPAD.LIB"
+; Disc 1 (Leon) takes LIBPAD.LIB, whose PADPORTD .data is 4 bytes longer than the stock member; disc 2 (Claire) takes
+; LIBPAD_D2.LIB, the same archive with the stock PADPORTD. tools\gen_linkscript.exe fills in @LIBPAD@ for the disc.
+	inclib	"tools\custom-sdk\@LIBPAD@"
 ; LIBC last: DS ends its SDK text with the LIBC BIOS stubs (puts, setjmp, strcmp, strcpy, bzero, memcpy,
 ; memset, printf) in member order; LIBC2 after LIBC so none of its copies is taken.
 	inclib	"@PSYQ_4_0@/PSX/LIB/LIBC.LIB"
@@ -137,11 +139,11 @@ text	group	obj(0x80010000)
 
 em_bin_0	group	org(0x80100000),obj(0x80100000)
 	section .id_EM_BIN_0,em_bin_0
-	include	"OBJ\PSX\BUILD\EM_BIN_0_id.OBJ"
+	include	"@OUT@\EM_BIN_0_id.OBJ"
 
-ENDING	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\ENDING.BIN")
+ENDING	group	obj(0x8011A000),file("@OUTX@\\ENDING.BIN")
 	section .id_ENDING,ENDING
-	include	"OBJ\PSX\BUILD\ENDING_id.OBJ"
+	include	"@OUT@\ENDING_id.OBJ"
 	section ENDING.rdata,ENDING
 	section ENDING.text,ENDING
 	section ENDING.ctors,ENDING
@@ -150,11 +152,11 @@ ENDING	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\ENDING.BIN")
 	section ENDING.sdata,ENDING
 	section ENDING.sbss,ENDING
 	section ENDING.bss,ENDING
-	include	"OBJ\\PSX\\BUILD\\ENDING.OBJ"
+	include	"@OUTX@\\ENDING.OBJ"
 
-STAGE1	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE1.BIN")
+STAGE1	group	obj(0x8011A000),file("@OUTX@\\STAGE1.BIN")
 	section .id_STAGE1,STAGE1
-	include	"OBJ\PSX\BUILD\STAGE1_id.OBJ"
+	include	"@OUT@\STAGE1_id.OBJ"
 	section STAGE1.rdata,STAGE1
 	section STAGE1.text,STAGE1
 	section STAGE1.ctors,STAGE1
@@ -163,11 +165,11 @@ STAGE1	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE1.BIN")
 	section STAGE1.sdata,STAGE1
 	section STAGE1.sbss,STAGE1
 	section STAGE1.bss,STAGE1
-	include	"OBJ\\PSX\\BUILD\\STAGE1.OBJ"
+	include	"@OUTX@\\STAGE1.OBJ"
 
-STAGE2	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE2.BIN")
+STAGE2	group	obj(0x8011A000),file("@OUTX@\\STAGE2.BIN")
 	section .id_STAGE2,STAGE2
-	include	"OBJ\PSX\BUILD\STAGE2_id.OBJ"
+	include	"@OUT@\STAGE2_id.OBJ"
 	section STAGE2.rdata,STAGE2
 	section STAGE2.text,STAGE2
 	section STAGE2.ctors,STAGE2
@@ -176,11 +178,11 @@ STAGE2	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE2.BIN")
 	section STAGE2.sdata,STAGE2
 	section STAGE2.sbss,STAGE2
 	section STAGE2.bss,STAGE2
-	include	"OBJ\\PSX\\BUILD\\STAGE2.OBJ"
+	include	"@OUTX@\\STAGE2.OBJ"
 
-STAGE3	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE3.BIN")
+STAGE3	group	obj(0x8011A000),file("@OUTX@\\STAGE3.BIN")
 	section .id_STAGE3,STAGE3
-	include	"OBJ\PSX\BUILD\STAGE3_id.OBJ"
+	include	"@OUT@\STAGE3_id.OBJ"
 	section STAGE3.rdata,STAGE3
 	section STAGE3.text,STAGE3
 	section STAGE3.ctors,STAGE3
@@ -189,11 +191,11 @@ STAGE3	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE3.BIN")
 	section STAGE3.sdata,STAGE3
 	section STAGE3.sbss,STAGE3
 	section STAGE3.bss,STAGE3
-	include	"OBJ\\PSX\\BUILD\\STAGE3.OBJ"
+	include	"@OUTX@\\STAGE3.OBJ"
 
-STAGE4	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE4.BIN")
+STAGE4	group	obj(0x8011A000),file("@OUTX@\\STAGE4.BIN")
 	section .id_STAGE4,STAGE4
-	include	"OBJ\PSX\BUILD\STAGE4_id.OBJ"
+	include	"@OUT@\STAGE4_id.OBJ"
 	section STAGE4.rdata,STAGE4
 	section STAGE4.text,STAGE4
 	section STAGE4.ctors,STAGE4
@@ -202,11 +204,11 @@ STAGE4	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE4.BIN")
 	section STAGE4.sdata,STAGE4
 	section STAGE4.sbss,STAGE4
 	section STAGE4.bss,STAGE4
-	include	"OBJ\\PSX\\BUILD\\STAGE4.OBJ"
+	include	"@OUTX@\\STAGE4.OBJ"
 
-STAGE5	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE5.BIN")
+STAGE5	group	obj(0x8011A000),file("@OUTX@\\STAGE5.BIN")
 	section .id_STAGE5,STAGE5
-	include	"OBJ\PSX\BUILD\STAGE5_id.OBJ"
+	include	"@OUT@\STAGE5_id.OBJ"
 	section STAGE5.rdata,STAGE5
 	section STAGE5.text,STAGE5
 	section STAGE5.ctors,STAGE5
@@ -215,11 +217,11 @@ STAGE5	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE5.BIN")
 	section STAGE5.sdata,STAGE5
 	section STAGE5.sbss,STAGE5
 	section STAGE5.bss,STAGE5
-	include	"OBJ\\PSX\\BUILD\\STAGE5.OBJ"
+	include	"@OUTX@\\STAGE5.OBJ"
 
-STAGE6	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE6.BIN")
+STAGE6	group	obj(0x8011A000),file("@OUTX@\\STAGE6.BIN")
 	section .id_STAGE6,STAGE6
-	include	"OBJ\PSX\BUILD\STAGE6_id.OBJ"
+	include	"@OUT@\STAGE6_id.OBJ"
 	section STAGE6.rdata,STAGE6
 	section STAGE6.text,STAGE6
 	section STAGE6.ctors,STAGE6
@@ -228,11 +230,11 @@ STAGE6	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE6.BIN")
 	section STAGE6.sdata,STAGE6
 	section STAGE6.sbss,STAGE6
 	section STAGE6.bss,STAGE6
-	include	"OBJ\\PSX\\BUILD\\STAGE6.OBJ"
+	include	"@OUTX@\\STAGE6.OBJ"
 
-STAGE7	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE7.BIN")
+STAGE7	group	obj(0x8011A000),file("@OUTX@\\STAGE7.BIN")
 	section .id_STAGE7,STAGE7
-	include	"OBJ\PSX\BUILD\STAGE7_id.OBJ"
+	include	"@OUT@\STAGE7_id.OBJ"
 	section STAGE7.rdata,STAGE7
 	section STAGE7.text,STAGE7
 	section STAGE7.ctors,STAGE7
@@ -241,9 +243,9 @@ STAGE7	group	obj(0x8011A000),file("OBJ\\PSX\\BUILD\\STAGE7.BIN")
 	section STAGE7.sdata,STAGE7
 	section STAGE7.sbss,STAGE7
 	section STAGE7.bss,STAGE7
-	include	"OBJ\\PSX\\BUILD\\STAGE7.OBJ"
+	include	"@OUTX@\\STAGE7.OBJ"
 
-RESULT	group	obj(0x80158000),file("OBJ\\PSX\\BUILD\\RESULT.BIN")
+RESULT	group	obj(0x80158000),file("@OUTX@\\RESULT.BIN")
 	section RESULT.rdata,RESULT
 	section RESULT.text,RESULT
 	section RESULT.ctors,RESULT
@@ -252,11 +254,11 @@ RESULT	group	obj(0x80158000),file("OBJ\\PSX\\BUILD\\RESULT.BIN")
 	section RESULT.sdata,RESULT
 	section RESULT.sbss,RESULT
 	section RESULT.bss,RESULT
-	include	"OBJ\\PSX\\BUILD\\RESULT.OBJ"
+	include	"@OUTX@\\RESULT.OBJ"
 
-TITLE	group	obj(0x80190000),file("OBJ\\PSX\\BUILD\\TITLE.BIN")
+TITLE	group	obj(0x80190000),file("@OUTX@\\TITLE.BIN")
 	section .id_TITLE,TITLE
-	include	"OBJ\PSX\BUILD\TITLE_id.OBJ"
+	include	"@OUT@\TITLE_id.OBJ"
 	section TITLE.rdata,TITLE
 	section TITLE.text,TITLE
 	section TITLE.ctors,TITLE
@@ -265,11 +267,11 @@ TITLE	group	obj(0x80190000),file("OBJ\\PSX\\BUILD\\TITLE.BIN")
 	section TITLE.sdata,TITLE
 	section TITLE.sbss,TITLE
 	section TITLE.bss,TITLE
-	include	"OBJ\\PSX\\BUILD\\TITLE.OBJ"
+	include	"@OUTX@\\TITLE.OBJ"
 
-DIEDEMO	group	obj(0x80190000),file("OBJ\\PSX\\BUILD\\DIEDEMO.BIN")
+DIEDEMO	group	obj(0x80190000),file("@OUTX@\\DIEDEMO.BIN")
 	section .id_DIEDEMO,DIEDEMO
-	include	"OBJ\PSX\BUILD\DIEDEMO_id.OBJ"
+	include	"@OUT@\DIEDEMO_id.OBJ"
 	section DIEDEMO.rdata,DIEDEMO
 	section DIEDEMO.text,DIEDEMO
 	section DIEDEMO.ctors,DIEDEMO
@@ -278,11 +280,11 @@ DIEDEMO	group	obj(0x80190000),file("OBJ\\PSX\\BUILD\\DIEDEMO.BIN")
 	section DIEDEMO.sdata,DIEDEMO
 	section DIEDEMO.sbss,DIEDEMO
 	section DIEDEMO.bss,DIEDEMO
-	include	"OBJ\\PSX\\BUILD\\DIEDEMO.OBJ"
+	include	"@OUTX@\\DIEDEMO.OBJ"
 
-OPENING	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\OPENING.BIN")
+OPENING	group	obj(0x801BFA18),file("@OUTX@\\OPENING.BIN")
 	section .id_OPENING,OPENING
-	include	"OBJ\PSX\BUILD\OPENING_id.OBJ"
+	include	"@OUT@\OPENING_id.OBJ"
 	section OPENING.rdata,OPENING
 	section OPENING.text,OPENING
 	section OPENING.ctors,OPENING
@@ -291,11 +293,11 @@ OPENING	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\OPENING.BIN")
 	section OPENING.sdata,OPENING
 	section OPENING.sbss,OPENING
 	section OPENING.bss,OPENING
-	include	"OBJ\\PSX\\BUILD\\OPENING.OBJ"
+	include	"@OUTX@\\OPENING.OBJ"
 
-SELECT	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\SELECT.BIN")
+SELECT	group	obj(0x801BFA18),file("@OUTX@\\SELECT.BIN")
 	section .id_SELECT,SELECT
-	include	"OBJ\PSX\BUILD\SELECT_id.OBJ"
+	include	"@OUT@\SELECT_id.OBJ"
 	section SELECT.rdata,SELECT
 	section SELECT.text,SELECT
 	section SELECT.ctors,SELECT
@@ -304,11 +306,11 @@ SELECT	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\SELECT.BIN")
 	section SELECT.sdata,SELECT
 	section SELECT.sbss,SELECT
 	section SELECT.bss,SELECT
-	include	"OBJ\\PSX\\BUILD\\SELECT.OBJ"
+	include	"@OUTX@\\SELECT.OBJ"
 
-CONFIG	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\CONFIG.BIN")
+CONFIG	group	obj(0x801BFA18),file("@OUTX@\\CONFIG.BIN")
 	section .id_CONFIG,CONFIG
-	include	"OBJ\PSX\BUILD\CONFIG_id.OBJ"
+	include	"@OUT@\CONFIG_id.OBJ"
 	section CONFIG.rdata,CONFIG
 	section CONFIG.text,CONFIG
 	section CONFIG.ctors,CONFIG
@@ -322,11 +324,11 @@ CONFIG	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\CONFIG.BIN")
 	section CONFIG.tail2,CONFIG
 	section CONFIG.tail3,CONFIG
 	section CONFIG.tail4,CONFIG
-	include	"OBJ\\PSX\\BUILD\\CONFIG.OBJ"
+	include	"@OUTX@\\CONFIG.OBJ"
 
-MEM_CARD	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\MEM_CARD.BIN")
+MEM_CARD	group	obj(0x801BFA18),file("@OUTX@\\MEM_CARD.BIN")
 	section .id_MEM_CARD,MEM_CARD
-	include	"OBJ\PSX\BUILD\MEM_CARD_id.OBJ"
+	include	"@OUT@\MEM_CARD_id.OBJ"
 	section MEM_CARD.rdata,MEM_CARD
 	section MEM_CARD.text,MEM_CARD
 	section MEM_CARD.ctors,MEM_CARD
@@ -335,7 +337,7 @@ MEM_CARD	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\MEM_CARD.BIN")
 	section MEM_CARD.sdata,MEM_CARD
 	section MEM_CARD.sbss,MEM_CARD
 	section MEM_CARD.bss,MEM_CARD
-	include	"OBJ\\PSX\\BUILD\\MEM_CARD.OBJ"
+	include	"@OUTX@\\MEM_CARD.OBJ"
 ; DS has five LIBCARD 3.7 modules at the end of MEM_CARD's code (801C3DA4-801C3E1C), in this order:
 ; C171 (_card_info), C172 (_card_load), CARD (_card_clear), A78 (_card_write) and A80 (_new_card).
 ; PSYLINK puts the .text of a library module into the text group, so the Makefile extracts these five
@@ -347,9 +349,9 @@ MEM_CARD	group	obj(0x801BFA18),file("OBJ\\PSX\\BUILD\\MEM_CARD.BIN")
 	include	"tools\custom-sdk\MC_A78.OBJ"
 	include	"tools\custom-sdk\MC_A80.OBJ"
 
-EM1001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM1001.BIN")
+EM1001	group	obj(0x80100000),file("@OUTX@\\EM1001.BIN")
 	section .id_EM1001,EM1001
-	include	"OBJ\PSX\BUILD\EM1001_id.OBJ"
+	include	"@OUT@\EM1001_id.OBJ"
 	section EM1001.rdata,EM1001
 	section EM1001.text,EM1001
 	section EM1001.ctors,EM1001
@@ -358,11 +360,11 @@ EM1001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM1001.BIN")
 	section EM1001.sdata,EM1001
 	section EM1001.sbss,EM1001
 	section EM1001.bss,EM1001
-	include	"OBJ\\PSX\\BUILD\\EM1001.OBJ"
+	include	"@OUTX@\\EM1001.OBJ"
 
-EM1000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM1000.BIN")
+EM1000	group	obj(0x8010D000),file("@OUTX@\\EM1000.BIN")
 	section .id_EM1000,EM1000
-	include	"OBJ\PSX\BUILD\EM1000_id.OBJ"
+	include	"@OUT@\EM1000_id.OBJ"
 	section EM1000.rdata,EM1000
 	section EM1000.text,EM1000
 	section EM1000.ctors,EM1000
@@ -371,11 +373,11 @@ EM1000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM1000.BIN")
 	section EM1000.sdata,EM1000
 	section EM1000.sbss,EM1000
 	section EM1000.bss,EM1000
-	include	"OBJ\\PSX\\BUILD\\EM1000.OBJ"
+	include	"@OUTX@\\EM1000.OBJ"
 
-EM2001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2001.BIN")
+EM2001	group	obj(0x80100000),file("@OUTX@\\EM2001.BIN")
 	section .id_EM2001,EM2001
-	include	"OBJ\PSX\BUILD\EM2001_id.OBJ"
+	include	"@OUT@\EM2001_id.OBJ"
 	section EM2001.rdata,EM2001
 	section EM2001.text,EM2001
 	section EM2001.ctors,EM2001
@@ -384,11 +386,11 @@ EM2001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2001.BIN")
 	section EM2001.sdata,EM2001
 	section EM2001.sbss,EM2001
 	section EM2001.bss,EM2001
-	include	"OBJ\\PSX\\BUILD\\EM2001.OBJ"
+	include	"@OUTX@\\EM2001.OBJ"
 
-EM2000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2000.BIN")
+EM2000	group	obj(0x8010D000),file("@OUTX@\\EM2000.BIN")
 	section .id_EM2000,EM2000
-	include	"OBJ\PSX\BUILD\EM2000_id.OBJ"
+	include	"@OUT@\EM2000_id.OBJ"
 	section EM2000.rdata,EM2000
 	section EM2000.text,EM2000
 	section EM2000.ctors,EM2000
@@ -397,11 +399,11 @@ EM2000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2000.BIN")
 	section EM2000.sdata,EM2000
 	section EM2000.sbss,EM2000
 	section EM2000.bss,EM2000
-	include	"OBJ\\PSX\\BUILD\\EM2000.OBJ"
+	include	"@OUTX@\\EM2000.OBJ"
 
-EM2101	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2101.BIN")
+EM2101	group	obj(0x80100000),file("@OUTX@\\EM2101.BIN")
 	section .id_EM2101,EM2101
-	include	"OBJ\PSX\BUILD\EM2101_id.OBJ"
+	include	"@OUT@\EM2101_id.OBJ"
 	section EM2101.rdata,EM2101
 	section EM2101.text,EM2101
 	section EM2101.ctors,EM2101
@@ -410,11 +412,11 @@ EM2101	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2101.BIN")
 	section EM2101.sdata,EM2101
 	section EM2101.sbss,EM2101
 	section EM2101.bss,EM2101
-	include	"OBJ\\PSX\\BUILD\\EM2101.OBJ"
+	include	"@OUTX@\\EM2101.OBJ"
 
-EM2100	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2100.BIN")
+EM2100	group	obj(0x8010D000),file("@OUTX@\\EM2100.BIN")
 	section .id_EM2100,EM2100
-	include	"OBJ\PSX\BUILD\EM2100_id.OBJ"
+	include	"@OUT@\EM2100_id.OBJ"
 	section EM2100.rdata,EM2100
 	section EM2100.text,EM2100
 	section EM2100.ctors,EM2100
@@ -423,11 +425,11 @@ EM2100	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2100.BIN")
 	section EM2100.sdata,EM2100
 	section EM2100.sbss,EM2100
 	section EM2100.bss,EM2100
-	include	"OBJ\\PSX\\BUILD\\EM2100.OBJ"
+	include	"@OUTX@\\EM2100.OBJ"
 
-EM2201	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2201.BIN")
+EM2201	group	obj(0x80100000),file("@OUTX@\\EM2201.BIN")
 	section .id_EM2201,EM2201
-	include	"OBJ\PSX\BUILD\EM2201_id.OBJ"
+	include	"@OUT@\EM2201_id.OBJ"
 	section EM2201.rdata,EM2201
 	section EM2201.text,EM2201
 	section EM2201.ctors,EM2201
@@ -436,11 +438,11 @@ EM2201	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2201.BIN")
 	section EM2201.sdata,EM2201
 	section EM2201.sbss,EM2201
 	section EM2201.bss,EM2201
-	include	"OBJ\\PSX\\BUILD\\EM2201.OBJ"
+	include	"@OUTX@\\EM2201.OBJ"
 
-EM2200	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2200.BIN")
+EM2200	group	obj(0x8010D000),file("@OUTX@\\EM2200.BIN")
 	section .id_EM2200,EM2200
-	include	"OBJ\PSX\BUILD\EM2200_id.OBJ"
+	include	"@OUT@\EM2200_id.OBJ"
 	section EM2200.rdata,EM2200
 	section EM2200.text,EM2200
 	section EM2200.ctors,EM2200
@@ -449,11 +451,11 @@ EM2200	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2200.BIN")
 	section EM2200.sdata,EM2200
 	section EM2200.sbss,EM2200
 	section EM2200.bss,EM2200
-	include	"OBJ\\PSX\\BUILD\\EM2200.OBJ"
+	include	"@OUTX@\\EM2200.OBJ"
 
-EM2301	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2301.BIN")
+EM2301	group	obj(0x80100000),file("@OUTX@\\EM2301.BIN")
 	section .id_EM2301,EM2301
-	include	"OBJ\PSX\BUILD\EM2301_id.OBJ"
+	include	"@OUT@\EM2301_id.OBJ"
 	section EM2301.rdata,EM2301
 	section EM2301.text,EM2301
 	section EM2301.ctors,EM2301
@@ -462,11 +464,11 @@ EM2301	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2301.BIN")
 	section EM2301.sdata,EM2301
 	section EM2301.sbss,EM2301
 	section EM2301.bss,EM2301
-	include	"OBJ\\PSX\\BUILD\\EM2301.OBJ"
+	include	"@OUTX@\\EM2301.OBJ"
 
-EM2300	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2300.BIN")
+EM2300	group	obj(0x8010D000),file("@OUTX@\\EM2300.BIN")
 	section .id_EM2300,EM2300
-	include	"OBJ\PSX\BUILD\EM2300_id.OBJ"
+	include	"@OUT@\EM2300_id.OBJ"
 	section EM2300.rdata,EM2300
 	section EM2300.text,EM2300
 	section EM2300.ctors,EM2300
@@ -475,11 +477,11 @@ EM2300	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2300.BIN")
 	section EM2300.sdata,EM2300
 	section EM2300.sbss,EM2300
 	section EM2300.bss,EM2300
-	include	"OBJ\\PSX\\BUILD\\EM2300.OBJ"
+	include	"@OUTX@\\EM2300.OBJ"
 
-EM2401	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2401.BIN")
+EM2401	group	obj(0x80100000),file("@OUTX@\\EM2401.BIN")
 	section .id_EM2401,EM2401
-	include	"OBJ\PSX\BUILD\EM2401_id.OBJ"
+	include	"@OUT@\EM2401_id.OBJ"
 	section EM2401.rdata,EM2401
 	section EM2401.text,EM2401
 	section EM2401.ctors,EM2401
@@ -488,11 +490,11 @@ EM2401	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2401.BIN")
 	section EM2401.sdata,EM2401
 	section EM2401.sbss,EM2401
 	section EM2401.bss,EM2401
-	include	"OBJ\\PSX\\BUILD\\EM2401.OBJ"
+	include	"@OUTX@\\EM2401.OBJ"
 
-EM2400	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2400.BIN")
+EM2400	group	obj(0x8010D000),file("@OUTX@\\EM2400.BIN")
 	section .id_EM2400,EM2400
-	include	"OBJ\PSX\BUILD\EM2400_id.OBJ"
+	include	"@OUT@\EM2400_id.OBJ"
 	section EM2400.rdata,EM2400
 	section EM2400.text,EM2400
 	section EM2400.ctors,EM2400
@@ -501,11 +503,11 @@ EM2400	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2400.BIN")
 	section EM2400.sdata,EM2400
 	section EM2400.sbss,EM2400
 	section EM2400.bss,EM2400
-	include	"OBJ\\PSX\\BUILD\\EM2400.OBJ"
+	include	"@OUTX@\\EM2400.OBJ"
 
-EM2501	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2501.BIN")
+EM2501	group	obj(0x80100000),file("@OUTX@\\EM2501.BIN")
 	section .id_EM2501,EM2501
-	include	"OBJ\PSX\BUILD\EM2501_id.OBJ"
+	include	"@OUT@\EM2501_id.OBJ"
 	section EM2501.rdata,EM2501
 	section EM2501.text,EM2501
 	section EM2501.ctors,EM2501
@@ -514,11 +516,11 @@ EM2501	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2501.BIN")
 	section EM2501.sdata,EM2501
 	section EM2501.sbss,EM2501
 	section EM2501.bss,EM2501
-	include	"OBJ\\PSX\\BUILD\\EM2501.OBJ"
+	include	"@OUTX@\\EM2501.OBJ"
 
-EM2500	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2500.BIN")
+EM2500	group	obj(0x8010D000),file("@OUTX@\\EM2500.BIN")
 	section .id_EM2500,EM2500
-	include	"OBJ\PSX\BUILD\EM2500_id.OBJ"
+	include	"@OUT@\EM2500_id.OBJ"
 	section EM2500.rdata,EM2500
 	section EM2500.text,EM2500
 	section EM2500.ctors,EM2500
@@ -527,11 +529,11 @@ EM2500	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2500.BIN")
 	section EM2500.sdata,EM2500
 	section EM2500.sbss,EM2500
 	section EM2500.bss,EM2500
-	include	"OBJ\\PSX\\BUILD\\EM2500.OBJ"
+	include	"@OUTX@\\EM2500.OBJ"
 
-EM2601	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2601.BIN")
+EM2601	group	obj(0x80100000),file("@OUTX@\\EM2601.BIN")
 	section .id_EM2601,EM2601
-	include	"OBJ\PSX\BUILD\EM2601_id.OBJ"
+	include	"@OUT@\EM2601_id.OBJ"
 	section EM2601.rdata,EM2601
 	section EM2601.text,EM2601
 	section EM2601.ctors,EM2601
@@ -540,11 +542,11 @@ EM2601	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2601.BIN")
 	section EM2601.sdata,EM2601
 	section EM2601.sbss,EM2601
 	section EM2601.bss,EM2601
-	include	"OBJ\\PSX\\BUILD\\EM2601.OBJ"
+	include	"@OUTX@\\EM2601.OBJ"
 
-EM2600	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2600.BIN")
+EM2600	group	obj(0x8010D000),file("@OUTX@\\EM2600.BIN")
 	section .id_EM2600,EM2600
-	include	"OBJ\PSX\BUILD\EM2600_id.OBJ"
+	include	"@OUT@\EM2600_id.OBJ"
 	section EM2600.rdata,EM2600
 	section EM2600.text,EM2600
 	section EM2600.ctors,EM2600
@@ -553,11 +555,11 @@ EM2600	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2600.BIN")
 	section EM2600.sdata,EM2600
 	section EM2600.sbss,EM2600
 	section EM2600.bss,EM2600
-	include	"OBJ\\PSX\\BUILD\\EM2600.OBJ"
+	include	"@OUTX@\\EM2600.OBJ"
 
-EM2701	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2701.BIN")
+EM2701	group	obj(0x80100000),file("@OUTX@\\EM2701.BIN")
 	section .id_EM2701,EM2701
-	include	"OBJ\PSX\BUILD\EM2701_id.OBJ"
+	include	"@OUT@\EM2701_id.OBJ"
 	section EM2701.rdata,EM2701
 	section EM2701.text,EM2701
 	section EM2701.ctors,EM2701
@@ -566,11 +568,11 @@ EM2701	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2701.BIN")
 	section EM2701.sdata,EM2701
 	section EM2701.sbss,EM2701
 	section EM2701.bss,EM2701
-	include	"OBJ\\PSX\\BUILD\\EM2701.OBJ"
+	include	"@OUTX@\\EM2701.OBJ"
 
-EM2700	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2700.BIN")
+EM2700	group	obj(0x8010D000),file("@OUTX@\\EM2700.BIN")
 	section .id_EM2700,EM2700
-	include	"OBJ\PSX\BUILD\EM2700_id.OBJ"
+	include	"@OUT@\EM2700_id.OBJ"
 	section EM2700.rdata,EM2700
 	section EM2700.text,EM2700
 	section EM2700.ctors,EM2700
@@ -579,11 +581,11 @@ EM2700	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2700.BIN")
 	section EM2700.sdata,EM2700
 	section EM2700.sbss,EM2700
 	section EM2700.bss,EM2700
-	include	"OBJ\\PSX\\BUILD\\EM2700.OBJ"
+	include	"@OUTX@\\EM2700.OBJ"
 
-EM2801	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2801.BIN")
+EM2801	group	obj(0x80100000),file("@OUTX@\\EM2801.BIN")
 	section .id_EM2801,EM2801
-	include	"OBJ\PSX\BUILD\EM2801_id.OBJ"
+	include	"@OUT@\EM2801_id.OBJ"
 	section EM2801.rdata,EM2801
 	section EM2801.text,EM2801
 	section EM2801.ctors,EM2801
@@ -592,11 +594,11 @@ EM2801	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2801.BIN")
 	section EM2801.sdata,EM2801
 	section EM2801.sbss,EM2801
 	section EM2801.bss,EM2801
-	include	"OBJ\\PSX\\BUILD\\EM2801.OBJ"
+	include	"@OUTX@\\EM2801.OBJ"
 
-EM2800	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2800.BIN")
+EM2800	group	obj(0x8010D000),file("@OUTX@\\EM2800.BIN")
 	section .id_EM2800,EM2800
-	include	"OBJ\PSX\BUILD\EM2800_id.OBJ"
+	include	"@OUT@\EM2800_id.OBJ"
 	section EM2800.rdata,EM2800
 	section EM2800.text,EM2800
 	section EM2800.ctors,EM2800
@@ -605,11 +607,11 @@ EM2800	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2800.BIN")
 	section EM2800.sdata,EM2800
 	section EM2800.sbss,EM2800
 	section EM2800.bss,EM2800
-	include	"OBJ\\PSX\\BUILD\\EM2800.OBJ"
+	include	"@OUTX@\\EM2800.OBJ"
 
-EM2901	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2901.BIN")
+EM2901	group	obj(0x80100000),file("@OUTX@\\EM2901.BIN")
 	section .id_EM2901,EM2901
-	include	"OBJ\PSX\BUILD\EM2901_id.OBJ"
+	include	"@OUT@\EM2901_id.OBJ"
 	section EM2901.rdata,EM2901
 	section EM2901.text,EM2901
 	section EM2901.ctors,EM2901
@@ -618,11 +620,11 @@ EM2901	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2901.BIN")
 	section EM2901.sdata,EM2901
 	section EM2901.sbss,EM2901
 	section EM2901.bss,EM2901
-	include	"OBJ\\PSX\\BUILD\\EM2901.OBJ"
+	include	"@OUTX@\\EM2901.OBJ"
 
-EM2900	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2900.BIN")
+EM2900	group	obj(0x8010D000),file("@OUTX@\\EM2900.BIN")
 	section .id_EM2900,EM2900
-	include	"OBJ\PSX\BUILD\EM2900_id.OBJ"
+	include	"@OUT@\EM2900_id.OBJ"
 	section EM2900.rdata,EM2900
 	section EM2900.text,EM2900
 	section EM2900.ctors,EM2900
@@ -631,11 +633,11 @@ EM2900	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2900.BIN")
 	section EM2900.sdata,EM2900
 	section EM2900.sbss,EM2900
 	section EM2900.bss,EM2900
-	include	"OBJ\\PSX\\BUILD\\EM2900.OBJ"
+	include	"@OUTX@\\EM2900.OBJ"
 
-EM2A01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2A01.BIN")
+EM2A01	group	obj(0x80100000),file("@OUTX@\\EM2A01.BIN")
 	section .id_EM2A01,EM2A01
-	include	"OBJ\PSX\BUILD\EM2A01_id.OBJ"
+	include	"@OUT@\EM2A01_id.OBJ"
 	section EM2A01.rdata,EM2A01
 	section EM2A01.text,EM2A01
 	section EM2A01.ctors,EM2A01
@@ -644,11 +646,11 @@ EM2A01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2A01.BIN")
 	section EM2A01.sdata,EM2A01
 	section EM2A01.sbss,EM2A01
 	section EM2A01.bss,EM2A01
-	include	"OBJ\\PSX\\BUILD\\EM2A01.OBJ"
+	include	"@OUTX@\\EM2A01.OBJ"
 
-EM2A00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2A00.BIN")
+EM2A00	group	obj(0x8010D000),file("@OUTX@\\EM2A00.BIN")
 	section .id_EM2A00,EM2A00
-	include	"OBJ\PSX\BUILD\EM2A00_id.OBJ"
+	include	"@OUT@\EM2A00_id.OBJ"
 	section EM2A00.rdata,EM2A00
 	section EM2A00.text,EM2A00
 	section EM2A00.ctors,EM2A00
@@ -657,11 +659,11 @@ EM2A00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2A00.BIN")
 	section EM2A00.sdata,EM2A00
 	section EM2A00.sbss,EM2A00
 	section EM2A00.bss,EM2A00
-	include	"OBJ\\PSX\\BUILD\\EM2A00.OBJ"
+	include	"@OUTX@\\EM2A00.OBJ"
 
-EM2B01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2B01.BIN")
+EM2B01	group	obj(0x80100000),file("@OUTX@\\EM2B01.BIN")
 	section .id_EM2B01,EM2B01
-	include	"OBJ\PSX\BUILD\EM2B01_id.OBJ"
+	include	"@OUT@\EM2B01_id.OBJ"
 	section EM2B01.rdata,EM2B01
 	section EM2B01.text,EM2B01
 	section EM2B01.ctors,EM2B01
@@ -670,11 +672,11 @@ EM2B01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2B01.BIN")
 	section EM2B01.sdata,EM2B01
 	section EM2B01.sbss,EM2B01
 	section EM2B01.bss,EM2B01
-	include	"OBJ\\PSX\\BUILD\\EM2B01.OBJ"
+	include	"@OUTX@\\EM2B01.OBJ"
 
-EM2B00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2B00.BIN")
+EM2B00	group	obj(0x8010D000),file("@OUTX@\\EM2B00.BIN")
 	section .id_EM2B00,EM2B00
-	include	"OBJ\PSX\BUILD\EM2B00_id.OBJ"
+	include	"@OUT@\EM2B00_id.OBJ"
 	section EM2B00.rdata,EM2B00
 	section EM2B00.text,EM2B00
 	section EM2B00.ctors,EM2B00
@@ -683,11 +685,11 @@ EM2B00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2B00.BIN")
 	section EM2B00.sdata,EM2B00
 	section EM2B00.sbss,EM2B00
 	section EM2B00.bss,EM2B00
-	include	"OBJ\\PSX\\BUILD\\EM2B00.OBJ"
+	include	"@OUTX@\\EM2B00.OBJ"
 
-EM2C01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2C01.BIN")
+EM2C01	group	obj(0x80100000),file("@OUTX@\\EM2C01.BIN")
 	section .id_EM2C01,EM2C01
-	include	"OBJ\PSX\BUILD\EM2C01_id.OBJ"
+	include	"@OUT@\EM2C01_id.OBJ"
 	section EM2C01.rdata,EM2C01
 	section EM2C01.text,EM2C01
 	section EM2C01.ctors,EM2C01
@@ -696,11 +698,11 @@ EM2C01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2C01.BIN")
 	section EM2C01.sdata,EM2C01
 	section EM2C01.sbss,EM2C01
 	section EM2C01.bss,EM2C01
-	include	"OBJ\\PSX\\BUILD\\EM2C01.OBJ"
+	include	"@OUTX@\\EM2C01.OBJ"
 
-EM2C00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2C00.BIN")
+EM2C00	group	obj(0x8010D000),file("@OUTX@\\EM2C00.BIN")
 	section .id_EM2C00,EM2C00
-	include	"OBJ\PSX\BUILD\EM2C00_id.OBJ"
+	include	"@OUT@\EM2C00_id.OBJ"
 	section EM2C00.rdata,EM2C00
 	section EM2C00.text,EM2C00
 	section EM2C00.ctors,EM2C00
@@ -709,11 +711,11 @@ EM2C00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2C00.BIN")
 	section EM2C00.sdata,EM2C00
 	section EM2C00.sbss,EM2C00
 	section EM2C00.bss,EM2C00
-	include	"OBJ\\PSX\\BUILD\\EM2C00.OBJ"
+	include	"@OUTX@\\EM2C00.OBJ"
 
-EM2D01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2D01.BIN")
+EM2D01	group	obj(0x80100000),file("@OUTX@\\EM2D01.BIN")
 	section .id_EM2D01,EM2D01
-	include	"OBJ\PSX\BUILD\EM2D01_id.OBJ"
+	include	"@OUT@\EM2D01_id.OBJ"
 	section EM2D01.rdata,EM2D01
 	section EM2D01.text,EM2D01
 	section EM2D01.ctors,EM2D01
@@ -722,11 +724,11 @@ EM2D01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2D01.BIN")
 	section EM2D01.sdata,EM2D01
 	section EM2D01.sbss,EM2D01
 	section EM2D01.bss,EM2D01
-	include	"OBJ\\PSX\\BUILD\\EM2D01.OBJ"
+	include	"@OUTX@\\EM2D01.OBJ"
 
-EM2D00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2D00.BIN")
+EM2D00	group	obj(0x8010D000),file("@OUTX@\\EM2D00.BIN")
 	section .id_EM2D00,EM2D00
-	include	"OBJ\PSX\BUILD\EM2D00_id.OBJ"
+	include	"@OUT@\EM2D00_id.OBJ"
 	section EM2D00.rdata,EM2D00
 	section EM2D00.text,EM2D00
 	section EM2D00.ctors,EM2D00
@@ -735,11 +737,11 @@ EM2D00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2D00.BIN")
 	section EM2D00.sdata,EM2D00
 	section EM2D00.sbss,EM2D00
 	section EM2D00.bss,EM2D00
-	include	"OBJ\\PSX\\BUILD\\EM2D00.OBJ"
+	include	"@OUTX@\\EM2D00.OBJ"
 
-EM2E01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2E01.BIN")
+EM2E01	group	obj(0x80100000),file("@OUTX@\\EM2E01.BIN")
 	section .id_EM2E01,EM2E01
-	include	"OBJ\PSX\BUILD\EM2E01_id.OBJ"
+	include	"@OUT@\EM2E01_id.OBJ"
 	section EM2E01.rdata,EM2E01
 	section EM2E01.text,EM2E01
 	section EM2E01.ctors,EM2E01
@@ -748,11 +750,11 @@ EM2E01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2E01.BIN")
 	section EM2E01.sdata,EM2E01
 	section EM2E01.sbss,EM2E01
 	section EM2E01.bss,EM2E01
-	include	"OBJ\\PSX\\BUILD\\EM2E01.OBJ"
+	include	"@OUTX@\\EM2E01.OBJ"
 
-EM2E00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2E00.BIN")
+EM2E00	group	obj(0x8010D000),file("@OUTX@\\EM2E00.BIN")
 	section .id_EM2E00,EM2E00
-	include	"OBJ\PSX\BUILD\EM2E00_id.OBJ"
+	include	"@OUT@\EM2E00_id.OBJ"
 	section EM2E00.rdata,EM2E00
 	section EM2E00.text,EM2E00
 	section EM2E00.ctors,EM2E00
@@ -761,11 +763,11 @@ EM2E00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2E00.BIN")
 	section EM2E00.sdata,EM2E00
 	section EM2E00.sbss,EM2E00
 	section EM2E00.bss,EM2E00
-	include	"OBJ\\PSX\\BUILD\\EM2E00.OBJ"
+	include	"@OUTX@\\EM2E00.OBJ"
 
-EM2F01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2F01.BIN")
+EM2F01	group	obj(0x80100000),file("@OUTX@\\EM2F01.BIN")
 	section .id_EM2F01,EM2F01
-	include	"OBJ\PSX\BUILD\EM2F01_id.OBJ"
+	include	"@OUT@\EM2F01_id.OBJ"
 	section EM2F01.rdata,EM2F01
 	section EM2F01.text,EM2F01
 	section EM2F01.ctors,EM2F01
@@ -774,11 +776,11 @@ EM2F01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM2F01.BIN")
 	section EM2F01.sdata,EM2F01
 	section EM2F01.sbss,EM2F01
 	section EM2F01.bss,EM2F01
-	include	"OBJ\\PSX\\BUILD\\EM2F01.OBJ"
+	include	"@OUTX@\\EM2F01.OBJ"
 
-EM2F00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2F00.BIN")
+EM2F00	group	obj(0x8010D000),file("@OUTX@\\EM2F00.BIN")
 	section .id_EM2F00,EM2F00
-	include	"OBJ\PSX\BUILD\EM2F00_id.OBJ"
+	include	"@OUT@\EM2F00_id.OBJ"
 	section EM2F00.rdata,EM2F00
 	section EM2F00.text,EM2F00
 	section EM2F00.ctors,EM2F00
@@ -787,11 +789,11 @@ EM2F00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM2F00.BIN")
 	section EM2F00.sdata,EM2F00
 	section EM2F00.sbss,EM2F00
 	section EM2F00.bss,EM2F00
-	include	"OBJ\\PSX\\BUILD\\EM2F00.OBJ"
+	include	"@OUTX@\\EM2F00.OBJ"
 
-EM3001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3001.BIN")
+EM3001	group	obj(0x80100000),file("@OUTX@\\EM3001.BIN")
 	section .id_EM3001,EM3001
-	include	"OBJ\PSX\BUILD\EM3001_id.OBJ"
+	include	"@OUT@\EM3001_id.OBJ"
 	section EM3001.rdata,EM3001
 	section EM3001.text,EM3001
 	section EM3001.ctors,EM3001
@@ -800,11 +802,11 @@ EM3001	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3001.BIN")
 	section EM3001.sdata,EM3001
 	section EM3001.sbss,EM3001
 	section EM3001.bss,EM3001
-	include	"OBJ\\PSX\\BUILD\\EM3001.OBJ"
+	include	"@OUTX@\\EM3001.OBJ"
 
-EM3000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3000.BIN")
+EM3000	group	obj(0x8010D000),file("@OUTX@\\EM3000.BIN")
 	section .id_EM3000,EM3000
-	include	"OBJ\PSX\BUILD\EM3000_id.OBJ"
+	include	"@OUT@\EM3000_id.OBJ"
 	section EM3000.rdata,EM3000
 	section EM3000.text,EM3000
 	section EM3000.ctors,EM3000
@@ -813,11 +815,11 @@ EM3000	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3000.BIN")
 	section EM3000.sdata,EM3000
 	section EM3000.sbss,EM3000
 	section EM3000.bss,EM3000
-	include	"OBJ\\PSX\\BUILD\\EM3000.OBJ"
+	include	"@OUTX@\\EM3000.OBJ"
 
-EM3101	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3101.BIN")
+EM3101	group	obj(0x80100000),file("@OUTX@\\EM3101.BIN")
 	section .id_EM3101,EM3101
-	include	"OBJ\PSX\BUILD\EM3101_id.OBJ"
+	include	"@OUT@\EM3101_id.OBJ"
 	section EM3101.rdata,EM3101
 	section EM3101.text,EM3101
 	section EM3101.ctors,EM3101
@@ -826,11 +828,11 @@ EM3101	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3101.BIN")
 	section EM3101.sdata,EM3101
 	section EM3101.sbss,EM3101
 	section EM3101.bss,EM3101
-	include	"OBJ\\PSX\\BUILD\\EM3101.OBJ"
+	include	"@OUTX@\\EM3101.OBJ"
 
-EM3100	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3100.BIN")
+EM3100	group	obj(0x8010D000),file("@OUTX@\\EM3100.BIN")
 	section .id_EM3100,EM3100
-	include	"OBJ\PSX\BUILD\EM3100_id.OBJ"
+	include	"@OUT@\EM3100_id.OBJ"
 	section EM3100.rdata,EM3100
 	section EM3100.text,EM3100
 	section EM3100.ctors,EM3100
@@ -839,11 +841,11 @@ EM3100	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3100.BIN")
 	section EM3100.sdata,EM3100
 	section EM3100.sbss,EM3100
 	section EM3100.bss,EM3100
-	include	"OBJ\\PSX\\BUILD\\EM3100.OBJ"
+	include	"@OUTX@\\EM3100.OBJ"
 
-EM3301	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3301.BIN")
+EM3301	group	obj(0x80100000),file("@OUTX@\\EM3301.BIN")
 	section .id_EM3301,EM3301
-	include	"OBJ\PSX\BUILD\EM3301_id.OBJ"
+	include	"@OUT@\EM3301_id.OBJ"
 	section EM3301.rdata,EM3301
 	section EM3301.text,EM3301
 	section EM3301.ctors,EM3301
@@ -852,11 +854,11 @@ EM3301	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3301.BIN")
 	section EM3301.sdata,EM3301
 	section EM3301.sbss,EM3301
 	section EM3301.bss,EM3301
-	include	"OBJ\\PSX\\BUILD\\EM3301.OBJ"
+	include	"@OUTX@\\EM3301.OBJ"
 
-EM3300	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3300.BIN")
+EM3300	group	obj(0x8010D000),file("@OUTX@\\EM3300.BIN")
 	section .id_EM3300,EM3300
-	include	"OBJ\PSX\BUILD\EM3300_id.OBJ"
+	include	"@OUT@\EM3300_id.OBJ"
 	section EM3300.rdata,EM3300
 	section EM3300.text,EM3300
 	section EM3300.ctors,EM3300
@@ -865,11 +867,11 @@ EM3300	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3300.BIN")
 	section EM3300.sdata,EM3300
 	section EM3300.sbss,EM3300
 	section EM3300.bss,EM3300
-	include	"OBJ\\PSX\\BUILD\\EM3300.OBJ"
+	include	"@OUTX@\\EM3300.OBJ"
 
-EM3401	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3401.BIN")
+EM3401	group	obj(0x80100000),file("@OUTX@\\EM3401.BIN")
 	section .id_EM3401,EM3401
-	include	"OBJ\PSX\BUILD\EM3401_id.OBJ"
+	include	"@OUT@\EM3401_id.OBJ"
 	section EM3401.rdata,EM3401
 	section EM3401.text,EM3401
 	section EM3401.ctors,EM3401
@@ -878,11 +880,11 @@ EM3401	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3401.BIN")
 	section EM3401.sdata,EM3401
 	section EM3401.sbss,EM3401
 	section EM3401.bss,EM3401
-	include	"OBJ\\PSX\\BUILD\\EM3401.OBJ"
+	include	"@OUTX@\\EM3401.OBJ"
 
-EM3400	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3400.BIN")
+EM3400	group	obj(0x8010D000),file("@OUTX@\\EM3400.BIN")
 	section .id_EM3400,EM3400
-	include	"OBJ\PSX\BUILD\EM3400_id.OBJ"
+	include	"@OUT@\EM3400_id.OBJ"
 	section EM3400.rdata,EM3400
 	section EM3400.text,EM3400
 	section EM3400.ctors,EM3400
@@ -891,11 +893,11 @@ EM3400	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3400.BIN")
 	section EM3400.sdata,EM3400
 	section EM3400.sbss,EM3400
 	section EM3400.bss,EM3400
-	include	"OBJ\\PSX\\BUILD\\EM3400.OBJ"
+	include	"@OUTX@\\EM3400.OBJ"
 
-EM3601	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3601.BIN")
+EM3601	group	obj(0x80100000),file("@OUTX@\\EM3601.BIN")
 	section .id_EM3601,EM3601
-	include	"OBJ\PSX\BUILD\EM3601_id.OBJ"
+	include	"@OUT@\EM3601_id.OBJ"
 	section EM3601.rdata,EM3601
 	section EM3601.text,EM3601
 	section EM3601.ctors,EM3601
@@ -904,11 +906,11 @@ EM3601	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3601.BIN")
 	section EM3601.sdata,EM3601
 	section EM3601.sbss,EM3601
 	section EM3601.bss,EM3601
-	include	"OBJ\\PSX\\BUILD\\EM3601.OBJ"
+	include	"@OUTX@\\EM3601.OBJ"
 
-EM3600	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3600.BIN")
+EM3600	group	obj(0x8010D000),file("@OUTX@\\EM3600.BIN")
 	section .id_EM3600,EM3600
-	include	"OBJ\PSX\BUILD\EM3600_id.OBJ"
+	include	"@OUT@\EM3600_id.OBJ"
 	section EM3600.rdata,EM3600
 	section EM3600.text,EM3600
 	section EM3600.ctors,EM3600
@@ -917,11 +919,11 @@ EM3600	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3600.BIN")
 	section EM3600.sdata,EM3600
 	section EM3600.sbss,EM3600
 	section EM3600.bss,EM3600
-	include	"OBJ\\PSX\\BUILD\\EM3600.OBJ"
+	include	"@OUTX@\\EM3600.OBJ"
 
-EM3701	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3701.BIN")
+EM3701	group	obj(0x80100000),file("@OUTX@\\EM3701.BIN")
 	section .id_EM3701,EM3701
-	include	"OBJ\PSX\BUILD\EM3701_id.OBJ"
+	include	"@OUT@\EM3701_id.OBJ"
 	section EM3701.rdata,EM3701
 	section EM3701.text,EM3701
 	section EM3701.ctors,EM3701
@@ -930,11 +932,11 @@ EM3701	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3701.BIN")
 	section EM3701.sdata,EM3701
 	section EM3701.sbss,EM3701
 	section EM3701.bss,EM3701
-	include	"OBJ\\PSX\\BUILD\\EM3701.OBJ"
+	include	"@OUTX@\\EM3701.OBJ"
 
-EM3700	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3700.BIN")
+EM3700	group	obj(0x8010D000),file("@OUTX@\\EM3700.BIN")
 	section .id_EM3700,EM3700
-	include	"OBJ\PSX\BUILD\EM3700_id.OBJ"
+	include	"@OUT@\EM3700_id.OBJ"
 	section EM3700.rdata,EM3700
 	section EM3700.text,EM3700
 	section EM3700.ctors,EM3700
@@ -943,11 +945,11 @@ EM3700	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3700.BIN")
 	section EM3700.sdata,EM3700
 	section EM3700.sbss,EM3700
 	section EM3700.bss,EM3700
-	include	"OBJ\\PSX\\BUILD\\EM3700.OBJ"
+	include	"@OUTX@\\EM3700.OBJ"
 
-EM3A01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3A01.BIN")
+EM3A01	group	obj(0x80100000),file("@OUTX@\\EM3A01.BIN")
 	section .id_EM3A01,EM3A01
-	include	"OBJ\PSX\BUILD\EM3A01_id.OBJ"
+	include	"@OUT@\EM3A01_id.OBJ"
 	section EM3A01.rdata,EM3A01
 	section EM3A01.text,EM3A01
 	section EM3A01.ctors,EM3A01
@@ -956,11 +958,11 @@ EM3A01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3A01.BIN")
 	section EM3A01.sdata,EM3A01
 	section EM3A01.sbss,EM3A01
 	section EM3A01.bss,EM3A01
-	include	"OBJ\\PSX\\BUILD\\EM3A01.OBJ"
+	include	"@OUTX@\\EM3A01.OBJ"
 
-EM3A00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3A00.BIN")
+EM3A00	group	obj(0x8010D000),file("@OUTX@\\EM3A00.BIN")
 	section .id_EM3A00,EM3A00
-	include	"OBJ\PSX\BUILD\EM3A00_id.OBJ"
+	include	"@OUT@\EM3A00_id.OBJ"
 	section EM3A00.rdata,EM3A00
 	section EM3A00.text,EM3A00
 	section EM3A00.ctors,EM3A00
@@ -969,11 +971,11 @@ EM3A00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3A00.BIN")
 	section EM3A00.sdata,EM3A00
 	section EM3A00.sbss,EM3A00
 	section EM3A00.bss,EM3A00
-	include	"OBJ\\PSX\\BUILD\\EM3A00.OBJ"
+	include	"@OUTX@\\EM3A00.OBJ"
 
-EM3B01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3B01.BIN")
+EM3B01	group	obj(0x80100000),file("@OUTX@\\EM3B01.BIN")
 	section .id_EM3B01,EM3B01
-	include	"OBJ\PSX\BUILD\EM3B01_id.OBJ"
+	include	"@OUT@\EM3B01_id.OBJ"
 	section EM3B01.rdata,EM3B01
 	section EM3B01.text,EM3B01
 	section EM3B01.ctors,EM3B01
@@ -982,11 +984,11 @@ EM3B01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3B01.BIN")
 	section EM3B01.sdata,EM3B01
 	section EM3B01.sbss,EM3B01
 	section EM3B01.bss,EM3B01
-	include	"OBJ\\PSX\\BUILD\\EM3B01.OBJ"
+	include	"@OUTX@\\EM3B01.OBJ"
 
-EM3B00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3B00.BIN")
+EM3B00	group	obj(0x8010D000),file("@OUTX@\\EM3B00.BIN")
 	section .id_EM3B00,EM3B00
-	include	"OBJ\PSX\BUILD\EM3B00_id.OBJ"
+	include	"@OUT@\EM3B00_id.OBJ"
 	section EM3B00.rdata,EM3B00
 	section EM3B00.text,EM3B00
 	section EM3B00.ctors,EM3B00
@@ -995,11 +997,11 @@ EM3B00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3B00.BIN")
 	section EM3B00.sdata,EM3B00
 	section EM3B00.sbss,EM3B00
 	section EM3B00.bss,EM3B00
-	include	"OBJ\\PSX\\BUILD\\EM3B00.OBJ"
+	include	"@OUTX@\\EM3B00.OBJ"
 
-EM3E01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3E01.BIN")
+EM3E01	group	obj(0x80100000),file("@OUTX@\\EM3E01.BIN")
 	section .id_EM3E01,EM3E01
-	include	"OBJ\PSX\BUILD\EM3E01_id.OBJ"
+	include	"@OUT@\EM3E01_id.OBJ"
 	section EM3E01.rdata,EM3E01
 	section EM3E01.text,EM3E01
 	section EM3E01.ctors,EM3E01
@@ -1008,11 +1010,11 @@ EM3E01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3E01.BIN")
 	section EM3E01.sdata,EM3E01
 	section EM3E01.sbss,EM3E01
 	section EM3E01.bss,EM3E01
-	include	"OBJ\\PSX\\BUILD\\EM3E01.OBJ"
+	include	"@OUTX@\\EM3E01.OBJ"
 
-EM3E00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3E00.BIN")
+EM3E00	group	obj(0x8010D000),file("@OUTX@\\EM3E00.BIN")
 	section .id_EM3E00,EM3E00
-	include	"OBJ\PSX\BUILD\EM3E00_id.OBJ"
+	include	"@OUT@\EM3E00_id.OBJ"
 	section EM3E00.rdata,EM3E00
 	section EM3E00.text,EM3E00
 	section EM3E00.ctors,EM3E00
@@ -1021,11 +1023,11 @@ EM3E00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3E00.BIN")
 	section EM3E00.sdata,EM3E00
 	section EM3E00.sbss,EM3E00
 	section EM3E00.bss,EM3E00
-	include	"OBJ\\PSX\\BUILD\\EM3E00.OBJ"
+	include	"@OUTX@\\EM3E00.OBJ"
 
-EM3F01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3F01.BIN")
+EM3F01	group	obj(0x80100000),file("@OUTX@\\EM3F01.BIN")
 	section .id_EM3F01,EM3F01
-	include	"OBJ\PSX\BUILD\EM3F01_id.OBJ"
+	include	"@OUT@\EM3F01_id.OBJ"
 	section EM3F01.rdata,EM3F01
 	section EM3F01.text,EM3F01
 	section EM3F01.ctors,EM3F01
@@ -1034,11 +1036,11 @@ EM3F01	group	obj(0x80100000),file("OBJ\\PSX\\BUILD\\EM3F01.BIN")
 	section EM3F01.sdata,EM3F01
 	section EM3F01.sbss,EM3F01
 	section EM3F01.bss,EM3F01
-	include	"OBJ\\PSX\\BUILD\\EM3F01.OBJ"
+	include	"@OUTX@\\EM3F01.OBJ"
 
-EM3F00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3F00.BIN")
+EM3F00	group	obj(0x8010D000),file("@OUTX@\\EM3F00.BIN")
 	section .id_EM3F00,EM3F00
-	include	"OBJ\PSX\BUILD\EM3F00_id.OBJ"
+	include	"@OUT@\EM3F00_id.OBJ"
 	section EM3F00.rdata,EM3F00
 	section EM3F00.text,EM3F00
 	section EM3F00.ctors,EM3F00
@@ -1047,4 +1049,4 @@ EM3F00	group	obj(0x8010D000),file("OBJ\\PSX\\BUILD\\EM3F00.BIN")
 	section EM3F00.sdata,EM3F00
 	section EM3F00.sbss,EM3F00
 	section EM3F00.bss,EM3F00
-	include	"OBJ\\PSX\\BUILD\\EM3F00.OBJ"
+	include	"@OUTX@\\EM3F00.OBJ"

@@ -182,11 +182,17 @@ static CODE_PTR Em2d_die[9] =
 };
 static CODE_PTR Em2d_sce[] = { };
 static CODE_PTR Pldie_Em2d_tbl[] = { };
-static CODE_PTR Pldamage_Em2d_tbl[4] = { &Em2d_pldm00, &Em2d_pldm00, &Em2d_pldm00, &Em2d_pldm00 };
+static CODE_PTR Pldamage_Em2d_tbl[4] =
+{
+    &Em2d_pldm00,  // 0 //
+    &Em2d_pldm00,  // 1 //
+    &Em2d_pldm00,  // 2 //
+    &Em2d_pldm00   // 3 //
+};
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
+    SVECTOR Sv;     // unused; reserves a stack slot
 
     Root_ck(pEm, &G.Player.Pos_x, 0, 0);
 
@@ -210,9 +216,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em2d_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register UCHAR i;
+    register PARTS_W* pP_ptr;   // hand part being initialised or hidden
+    SVECTOR Sv;                 // unused; reserves a stack slot
+    register UCHAR i;    // loop index
 
     *(LONG*)&pEm->Routine_0 = 1;
 
@@ -329,8 +335,8 @@ static VOID Em2d_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_mv00_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;
-    register ULONG LL;
+    register SHORT Dir1;    // turn needed to face the player within the narrow 0x2F8 cone
+    register ULONG LL;      // distance to the player
     SHORT Ck; // blocked-path flag from Goto00_ck
     LL = pEm->L_pl;
 
@@ -430,8 +436,8 @@ static VOID Em2d_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_mv01_br(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pPt;
-    SVECTOR Sv;
+    register PARTS_W* pPt;  // hand part used as the reach reference
+    SVECTOR Sv;             // unused; reserves a stack slot
     SHORT Ck; // proximity result from L_pos_ckXZ
 
     pPt = pEm->pSin_parts_ptr + P_hand[pEm->Type & 1][2];
@@ -496,8 +502,8 @@ static VOID Em2d_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_mv03_br(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pPt;
-    SVECTOR Sv;
+    register PARTS_W* pPt;  // hand part used as the grab reference
+    SVECTOR Sv;             // unused; reserves a stack slot
     SHORT Ck; // proximity result from L_pos_ckXZ
 
     pPt = pEm->pSin_parts_ptr + P_hand[pEm->Type & 1][2];
@@ -544,7 +550,7 @@ static VOID Em2d_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em2d_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pPt;
+    register PARTS_W* pPt;  // hand part the player is pinned to
 
     switch (pEm->Routine_2)
     {
@@ -680,16 +686,16 @@ static VOID Em2d_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
+    SVECTOR Sv;     // unused; reserves a stack slot
 
     Em2d_dm[pEm->Damage_no](pEm, Kan, Seq);
 }
 
 static VOID Em2d_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
-    MATRIX M;
-    VECTOR V;
+    SVECTOR Sv;     // unused; reserves a stack slot
+    MATRIX M;       // unused; reserves a stack slot
+    VECTOR V;       // unused; reserves a stack slot
 
     pEm->Damage_cnt |= 0x80;
 
@@ -714,8 +720,8 @@ static VOID Em2d_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pPt;
-    SVECTOR Sv;
+    register PARTS_W* pPt;  // hand part the death effect is attached to
+    SVECTOR Sv;             // zero effect offset from the part
 
     pPt = pEm->pSin_parts_ptr + P_hand[pEm->Type & 1][0];
 
@@ -760,8 +766,8 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Hand_display(ENEMY_WORK* pEm, UCHAR L_r, UCHAR On_off)
 {
-    register PARTS_W* pP_ptr;
-    register UCHAR i;
+    register PARTS_W* pP_ptr;   // hand part being shown or hidden
+    register UCHAR i;    // loop index
 
     i = 7;
     do
@@ -796,8 +802,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pAi;
-    register UCHAR Cdir_ck_flg;
+    register ENEMY_WORK* pAi;       // enemy that grabbed the player (the attacker)
+    register UCHAR Cdir_ck_flg;     // Cdir_ck result: whether the two face each other and need a half turn
 
     pAi = pEm->pEnemy_ptr;
 

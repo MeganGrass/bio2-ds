@@ -25,10 +25,10 @@
 #define PLDAMEGE_EM    Pldamege_Em121
 #endif
 
-#define Rnd         ((LONG (*)())Rnd)            // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked, as retail does
-#define Cdir_ck     ((LONG (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked, as retail does
-#define Gacha_ch    ((LONG (*)())Gacha_ch)        // EM_SUB.H declares Gacha_ch returning ULONG; this overlay calls it signed, as retail does
-#define Sca_get_dir ((LONG (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked, as retail does
+#define Rnd         ((LONG (*)())Rnd)            // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
+#define Cdir_ck     ((LONG (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked
+#define Gacha_ch    ((LONG (*)())Gacha_ch)        // EM_SUB.H declares Gacha_ch returning ULONG; this overlay calls it signed
+#define Sca_get_dir ((LONG (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
 /*
     per-frame update: ticks the damage cooldown, checks line of sight to the

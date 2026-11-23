@@ -16,12 +16,11 @@
 #include "ROOM.H"
 #include "DEF\FLAG.H"
 
-
 /* Bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay's parts work; JOINT.C's
  * generic ko_joint_trans2 reads these same bit values directly off be_flg, so the
  * meaning below is the true cross-overlay one, not a guess from this file alone --
  * still kept file-local per the per-overlay naming convention. */
-#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // (0x400) applies this part's own Size_x/y/z as a scale matrix in ko_joint_trans2 instead of the default joint scale; set on the wing parts (3-6) in Em3a_dmg_fire20 while they are shrunk frame-by-frame for the burn-away effect, cleared on the sibling pQ_ptr copy once the burned replacement model (parts 13-16) is swapped in and no longer needs the per-frame resize
+#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // (0x400) applies this part's own Size_x/y/z as a scale matrix in ko_joint_trans2 instead of the default joint scale; set on the wing parts (3-6) in Em3a_dmg_fire20 while they are shrunk frame-by-frame for the burn-away effect, cleared on the pQ_ptr copy once the burned replacement model (parts 13-16) is swapped in and no longer needs the per-frame resize
 #define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // (0x4000) skips the normal SortGT3_neo/SortGT4_neo draw path in ko_joint_trans2; set once at Init on parts 13-16, the hidden spare burned-wing models that only ever serve as a pTmd/pTmd2/pPacket/Poly_rgb copy source for Em3a_dmg_fire20's case 2, never drawn themselves
 #define EM3A_PARTS_BE_RYU         (1UL << 4)   // (0x10) enables the Parts_ryu flowing/falling overlay in ko_joint_trans2; set on part 1 in Em3a_Die_H2SO4 alongside Free[] writes that match JOINT.H's documented Parts_ryu scratch-field reuse, giving the dissolving acid-death part a dripping/falling animation
 
@@ -129,7 +128,7 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     steers and moves toward the current destination; Kan and Seq are unused
 */
-static VOID func_801013EC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     walks toward the target, switching routine once close or blocked
@@ -204,7 +203,7 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     extended walk toward the target before resuming normal movement
 */
-static VOID func_801026FC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em3a_Move_walk3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     dispatches the damage-reaction routine for the current attack type

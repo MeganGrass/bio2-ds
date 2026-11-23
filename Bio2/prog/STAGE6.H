@@ -19,7 +19,11 @@
 
 extern USHORT Bs_size6[24][16];        // stage 6 BS size table
 extern UCHAR Bs_check_sum6[24][16];        // stage 6 BS checksum table
+#ifdef DISC2
+extern USHORT Xa_sector06[60][3];        // stage 6 XA sector table
+#else
 extern USHORT Xa_sector06[66][3];        // stage 6 XA sector table
+#endif
 
 extern UCHAR Stage6_poly_tbl[];        // flash object sprite table: tpage, clut, uv, size (10 bytes per entry)
 extern UCHAR* Stage6_msg_ptr_tbl[];        // pointers to each message line (entries 3 and 18 are the blank line)
@@ -53,7 +57,9 @@ extern LONG Stage6_f_cnt;        // frame counter
 extern UCHAR Stage6_unused_bcdc_min;        // unused
 extern UCHAR Stage6_unused_bcd8_end0;        // unused
 extern UCHAR Stage6_unused_bcec;        // unused
+#ifndef DISC2
 extern UCHAR Stage6_data_tail[4];        // trailing image bytes, not read by any code
+#endif
 extern UCHAR Stage6_dmy_b[34];        // unreferenced padding
 extern ULONG Stage6_unused;        // unreferenced
 extern USHORT Stage6_unused_bce2;        // unused

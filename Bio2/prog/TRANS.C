@@ -32,10 +32,10 @@ ULONG Poly_ft4_count = 0; // high-water mark of POLY_FT4 entries used this frame
 
 VOID Prim_trans(VOID)
 {
-    SVECTOR Svec;
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
+    SVECTOR Svec;      // unused stack slot
+    register ULONG D0; // POLY_FT4 entries used this frame (byte span / 40)
+    register ULONG D1; // start of this frame's POLY_FT4 buffer
+    register ULONG D2; // size of one POLY_FT4 in bytes
     (VOID)Svec; // unused; reserves the stack slot
 
     Eff_sprt_trans();
@@ -63,23 +63,23 @@ static inline VOID Trans_ws_set(VOID)
 
 VOID Eff_sprt_trans(VOID)
 {
-    register POLY_FT4* pP;
-    register POLY_FT4* pP_limit;
-    register ESP_WORK* pEff;
-    register SSEQUENCE* pAseq;
-    VCUT* pCcut;
-    register ULONG nSpr;
-    ULONG* pOt;
-    LONG Proj;
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
-    register ULONG Be_flg;
-    ULONG Flg;
-    MATRIX m;
-    MATRIX workm;
-    MATRIX workm2;
-    VECTOR Vec;
+    register POLY_FT4* pP;       // next free POLY_FT4 slot in this frame's buffer
+    register POLY_FT4* pP_limit; // end of this frame's POLY_FT4 buffer, later reused to rebuild the keep pointer
+    register ESP_WORK* pEff;     // effect work entry being drawn, walked down from Esp[96]
+    register SSEQUENCE* pAseq;   // current animation frame of the effect
+    VCUT* pCcut;                 // current camera cut, used for the visibility test
+    register ULONG nSpr;         // sprite count of the current animation frame
+    ULONG* pOt;                  // ordering table of the current draw buffer
+    LONG Proj;                   // projection distance derived from the cut's ViewR
+    register ULONG D0;           // scratch: effect X position, then packet code (0x2E semi-transparent, 0x2C opaque)
+    register ULONG D1;           // scratch: effect Y position, then default sprite size (Twh)
+    register ULONG D2;           // scratch: effect Z position, then sprite geometry offset (pGp)
+    register ULONG Be_flg;       // copy of the effect's Be_flg
+    ULONG Flg;                   // nonzero while the GTE holds a per-effect or mirror matrix instead of GsWSMATRIX
+    MATRIX m;                    // effect matrix composed with the world matrix, loaded into the GTE
+    MATRIX workm;                // effect position, then its rotation matrix
+    MATRIX workm2;               // effect local matrix before composition with the world matrix
+    VECTOR Vec;                  // effect position for the mirror visibility test
     __complex__ unsigned long matrix_address; // selector/matrix address encoding and packet-row/table displacement, via address-XOR aliasing
     __complex__ unsigned long global_address; // immutable G address consumed by table setup and final cursor decoding
 
@@ -238,21 +238,21 @@ loop_check:
 
 VOID Esp_trans_main(register POLY_FT4* pP, register ESP_WORK* pEff, register ULONG Def_size, register ULONG nSpr, LONG Projection, register ULONG* pOt, register ULONG H_clarity, register ULONG pG_offset)
 {
-    register SPRITEGp* pSpGp;
-    register LONG Xsize;
-    register LONG Ysize;
-    register LONG Def_size_s;
-    LONG D0;
-    LONG D1;
-    register LONG D2;
-    register LONG D3;
-    register ULONG Clut;
-    register ULONG Tpage;
-    register LONG Hot_x;
-    register LONG Hot_y;
-    register ULONG Mag_x;
-    register ULONG Mag_y;
-    register ULONG* pOld_prim;
+    register SPRITEGp* pSpGp;  // current sprite geometry entry
+    register LONG Xsize;       // sprite width in packed screen units
+    register LONG Ysize;       // sprite height in packed screen units
+    register LONG Def_size_s;  // default sprite size shifted into the V byte
+    LONG D0;                   // scratch: sprite count, then packed screen XY, then screen scale, then sprite X
+    LONG D1;                   // scratch: screen depth (SZ), then sprite Y
+    register LONG D2;          // scratch: projection numerator, then sprite coordinates
+    register LONG D3;          // scratch: packet address, then sprite coordinates
+    register ULONG Clut;       // CLUT id in the high halfword
+    register ULONG Tpage;      // texture page id in the high halfword
+    register LONG Hot_x;       // effect origin screen X, packed in the high halfword
+    register LONG Hot_y;       // effect origin screen Y, packed in the high halfword
+    register ULONG Mag_x;      // horizontal magnification
+    register ULONG Mag_y;      // vertical magnification
+    register ULONG* pOld_prim; // ordering table slot the packets are linked into
 
     gte_ldv0((SVECTOR*)&pEff->Pos_x);
     Def_size_s = (LONG)Def_size << 8;
@@ -335,20 +335,20 @@ loop_start:
 
 VOID Esp_trans_3d(register POLY_FT4* pP, register ESP_WORK* pEff, register ULONG Def_size, register ULONG nSpr, LONG Projection, ULONG* pOt, ULONG H_clarity, ULONG pG_offset)
 {
-    register SPRITEGp* pSpGp;
-    register LONG D0;
-    register LONG D1;
-    register LONG D2;
-    register LONG D3;
-    register ULONG Clut;
-    register ULONG Tpage;
-    ULONG Otz;
-    SVECTOR Svec[4];
-    register ULONG* A0; // pOt entry of the polygon
-    register LONG Mag_x;
-    register LONG Mag_y;
-    register LONG Size_x;
-    register LONG Size_y;
+    register SPRITEGp* pSpGp; // current sprite geometry entry
+    register LONG D0;         // scratch: sprite offset X, then texture U
+    register LONG D1;         // scratch: magnification, then sprite offset Y, then texture V
+    register LONG D2;         // scratch: far corner X, then far texture U
+    register LONG D3;         // scratch: far corner Y, then far texture V
+    register ULONG Clut;      // CLUT id in the high halfword
+    register ULONG Tpage;     // texture page id in the high halfword
+    ULONG Otz;                // average depth of the sprite, ordering table index
+    SVECTOR Svec[4];          // sprite quad corners in effect space
+    register ULONG* A0;       // pOt entry of the polygon
+    register LONG Mag_x;      // horizontal magnification (12-bit fixed point)
+    register LONG Mag_y;      // vertical magnification (12-bit fixed point)
+    register LONG Size_x;     // on-screen sprite width
+    register LONG Size_y;     // on-screen sprite height
 
     pSpGp = pEff->pSprg + pG_offset;
 
@@ -444,8 +444,8 @@ loop_start:
 
 VOID Trans_work_init(VOID)
 {
-    register POLY_FT4* pP2;
-    register ULONG D2;
+    register POLY_FT4* pP2; // POLY_FT4 being initialised, walked over both draw buffers
+    register ULONG D2;      // remaining POLY_FT4 entries (0x300 = 2 x 384)
 
     pP2 = (POLY_FT4*)Trans.Prim_poly_ft4;
     D2 = 0x300;

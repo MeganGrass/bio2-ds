@@ -16,8 +16,8 @@ extern GLOBAL G; // shared game state
 // its Free[] area holds an EM2E_FREE.
 #define PARENT_FREE(p) ((EM2E_FREE*)ENEMY_FREE((ENEMY_WORK*)(p)->pEnemy_ptr))
 
-static USHORT Em23_life = 0x12C;
-static USHORT Em23_life_easy = 0x12C;
+static USHORT Em23_life = 0x12C;    // Em23 life, normal mode
+static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy mode
 static USHORT Em2a_life[10] =
 {
     0xFA,    // 0 //
@@ -44,8 +44,8 @@ static USHORT Em2a_life_easy[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life = 0xFA;
-static USHORT Em2b_life_easy = 0xC8;
+static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
+static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
 // second life-value set, present in the data but unread by this overlay's code
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
@@ -75,9 +75,9 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;
-static USHORT Em2b_life_easy_flg40 = 0xC8;
-static ULONG D_801022A8 = 0; // normal-death counter; Em2f_Init clears it, Em2f_Die_nml counts it to 4 then sets Room_flg bit 0x14
+static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
+static ULONG Em2f_die_nml_cnt = 0; // normal-death counter; Em2f_Init clears it, Em2f_Die_nml counts it to 4 then sets Room_flg bit 0x14
 static CODE_PTR Em2f_routine_0[8] =
 {
     &Em2f_Init,       // 0 //
@@ -126,7 +126,7 @@ static CODE_PTR Em2f_dmg_tbl[6] =
     &Em2f_dmg_omake,    // 2 //
     &Em2f_dmg_oki,      // 3 //
     &Em2f_dmg_H2SO4,    // 4 //
-    &func_80101894      // 5 //
+    &Em2f_dmg_cut      // 5 //
 };
 static CODE_PTR dmg_omake_tbl[2] =
 {
@@ -204,7 +204,7 @@ static JH_HEAD Iv_jh1_head[1] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    USHORT pPm;
+    USHORT pPm;    // write-only; pEnemy_ptr is narrowed into this slot
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -244,8 +244,8 @@ static VOID Em2f_after(ENEMY_WORK* pEm)
 
 static VOID Em2f_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;    // ivy part being initialised
+    register ULONG i;    // loop index
 
     *(LONG*)&pEm->Routine_0 = 1;
 
@@ -292,7 +292,7 @@ static VOID Em2f_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Kage_work_set(&pEm->pKage_work, 0, 0x320190, 0, pP_ptr->Workm.t);
 
         G.pFree_work = Iv_Jh_init(pEm, G.pFree_work);
-        D_801022A8 = 0;
+        Em2f_die_nml_cnt = 0;
         pEm->Be_flg |= 0x80400;
         pEm->Type |= 0x4000;
         return;
@@ -304,7 +304,7 @@ static VOID Em2f_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->pTafter_func = (VOID (*)())Em2f_after;
 
         ((EM2F_FREE*)ENEMY_FREE(pEm))->Set60A = 0;
-        ((EM2F_FREE_R*)ENEMY_FREE(pEm))->Retail_18 = 0;
+        ((EM2F_FREE_R*)ENEMY_FREE(pEm))->Cut_flg = 0;
 
         if ((UCHAR)pEm->Type < 0x20)
         {
@@ -351,8 +351,8 @@ static VOID Em2f_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_Mv_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register UCHAR req;
-    USHORT pPm;
+    register UCHAR req;    // routine requested by the plant body (Hand_req low 7 bits, minus 1)
+    USHORT pPm;    // write-only; pEnemy_ptr is narrowed into this slot
 
     Mv_move_tbl[pEm->Routine_1](pEm, Kan, Seq);
 
@@ -399,8 +399,8 @@ static VOID Em2f_move_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pIv;
-    register PLAYER_WORK* pTg;
+    register ENEMY_WORK* pIv;    // the plant body (parent enemy)
+    register PLAYER_WORK* pTg;    // player or sub-player the plant body is targeting
 
     move_atck_tbl[pEm->Routine_2](pEm, Kan, Seq);
 
@@ -427,8 +427,8 @@ static VOID move_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID move_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pIv;
-    register PLAYER_WORK* pTg;
+    register ENEMY_WORK* pIv;    // the plant body (parent enemy)
+    register PLAYER_WORK* pTg;    // player or sub-player to lash toward
 
     if (!--pEm->Timer0)
     {
@@ -463,9 +463,9 @@ static VOID move_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID move_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pIv;
-    register ULONG chr_type;
-    register ULONG eos;
+    register ENEMY_WORK* pIv;    // the plant body (parent enemy)
+    register ULONG chr_type;    // current sequence word (0x20000 = hit window, 0x10000 = swing direction)
+    register ULONG eos;    // Joint_move end-of-sequence result
 
     pIv = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -512,9 +512,9 @@ static VOID move_atck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_neck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pIv;
-    register EM2E_FREE* pIvf;
-    register PLAYER_WORK* pTg;
+    register ENEMY_WORK* pIv;    // the plant body (parent enemy)
+    register EM2E_FREE* pIvf;    // the plant body's free block
+    register PLAYER_WORK* pTg;    // player or sub-player the neck turns toward
 
     pIv = (ENEMY_WORK*)pEm->pEnemy_ptr;
     pIvf = (EM2E_FREE*)ENEMY_FREE(pIv);
@@ -713,7 +713,7 @@ static VOID Em2f_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_down(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pIv;
+    register ENEMY_WORK* pIv;    // the plant body (parent enemy), source of the ground height
     USHORT pPp; // unread; the store below narrows the value for the Workm.t load in case 2
 
     switch (pEm->Routine_2)
@@ -840,7 +840,7 @@ static VOID Em2f_dmg_omake(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_omake00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pIvf;
+    register EM2E_FREE* pIvf;    // the plant body's free block
 
     pIvf = PARENT_FREE(pEm);
 
@@ -874,8 +874,8 @@ static VOID Em2f_dmg_omake00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG chr_type;
-    SHORT Dir;
+    register ULONG chr_type;    // current sequence word (0x20000 = hit window, 0x10000 = swing end)
+    SHORT Dir;    // signed Set_dirz distance to the 0x800 swing target
 
     switch (pEm->Routine_3)
     {
@@ -957,7 +957,7 @@ static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_oki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2F_FREE* pFp;
+    register EM2F_FREE* pFp;    // local alias for this part's EM2F_FREE block
 
     pFp = (EM2F_FREE*)ENEMY_FREE(pEm);
 
@@ -984,8 +984,8 @@ static VOID Em2f_dmg_oki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;    // ivy part being recoloured / released
+    register ULONG i;    // loop index
 
     switch (pEm->Routine_2)
     {
@@ -1035,15 +1035,15 @@ static VOID Em2f_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     On_Ivyparts(pEm, 0);
 }
 
-static VOID func_80101894(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em2f_dmg_cut(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;    // ivy part being detached
+    register ULONG i;    // loop index
 
     if (!pEm->Routine_2)
     {
         pEm->Routine_2 = 1;
-        ((EM2F_FREE_R*)ENEMY_FREE(pEm))->Retail_18 = 1;
+        ((EM2F_FREE_R*)ENEMY_FREE(pEm))->Cut_flg = 1;
         for (i = 0; i < 3; i++)
         {
             pP_ptr = &pEm->pSin_parts_ptr[i];
@@ -1071,9 +1071,9 @@ static VOID Em2f_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (D_801022A8 < 4)
+    if (Em2f_die_nml_cnt < 4)
     {
-        D_801022A8++;
+        Em2f_die_nml_cnt++;
     }
     else
     {
@@ -1086,7 +1086,7 @@ static VOID Em2f_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     if (!pEm->Routine_2)
     {
@@ -1140,7 +1140,7 @@ static VOID Em2f_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static PARTS_W* Get_parts_pos(ENEMY_WORK* pTg, SVECTOR* pSv, ULONG no)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // part at index no, returned to the caller
 
     pP_ptr = &pTg->pSin_parts_ptr[no];
 
@@ -1153,10 +1153,11 @@ static PARTS_W* Get_parts_pos(ENEMY_WORK* pTg, SVECTOR* pSv, ULONG no)
 
 static VOID On_Ivyparts(ENEMY_WORK* pEm, ULONG mode)
 {
-    register PARTS_W* pP_ptr;
-    register ENEMY_WORK* pTg;
-    SVECTOR sv, sv2;
-    MATRIX M;
+    register PARTS_W* pP_ptr;    // plant body part this ivy part follows
+    register ENEMY_WORK* pTg;    // the plant body (parent enemy)
+    SVECTOR sv;    // body part position, then its rotation, then the rotated offset (output)
+    SVECTOR sv2;    // Set_fx/fy/fz offset before rotation
+    MATRIX M;    // body part rotation matrix
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -1188,9 +1189,10 @@ static VOID On_Ivyparts(ENEMY_WORK* pEm, ULONG mode)
 
 static LONG hit_ck_main(ENEMY_WORK* pEm, LONG pl, SHORT dmg)
 {
-    register PARTS_W* pPt;
-    register PLAYER_WORK* pTg;
-    register LONG ck, i;
+    register PARTS_W* pPt;    // ivy part being tested against the player
+    register PLAYER_WORK* pTg;    // player (pl = 0) or sub-player (pl != 0) being tested
+    register LONG ck;    // life-down result selecting the damage or death response
+    register LONG i;    // loop index
 
     pTg = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1242,7 +1244,7 @@ static LONG hit_ck_main(ENEMY_WORK* pEm, LONG pl, SHORT dmg)
 
 static LONG Atck_hit_ck(ENEMY_WORK* pEm, SHORT dmg)
 {
-    register LONG rep;
+    register LONG rep;    // first non-zero hit result, returned to the caller
 
     if (rep = hit_ck_main(pEm, 0, dmg))
     {
@@ -1295,8 +1297,11 @@ static VOID Set_req(ENEMY_WORK* pEm, UCHAR req)
 
 static VOID Pcolor_dec(ENEMY_WORK* pEm)
 {
-    register ULONG p0, p1, p2, i;
-    register PARTS_W* pP_ptr;
+    register ULONG p0;    // Poly_rgb bits 0-7, stepped toward 0
+    register ULONG p1;    // Poly_rgb bits 8-15, stepped toward 0
+    register ULONG p2;    // Poly_rgb bits 16-23, stepped toward 0
+    register ULONG i;    // loop index
+    register PARTS_W* pP_ptr;    // ivy part being faded
 
     for (i = 0; i < 3; i++)
     {
@@ -1325,10 +1330,10 @@ static VOID Pcolor_dec(ENEMY_WORK* pEm)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register LONG dir;
-    register EM2F_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr;    // part the blood effect attaches to
+    SVECTOR Sv;    // zero offset passed to Esp_call
+    register LONG dir;    // plant body facing passed to Esp_call
+    register EM2F_BLOOD_TBL* tbl;    // blood effect table entry for this type
 
     tbl = &blood_id_tbl[type];
 
@@ -1350,9 +1355,9 @@ static ULONG Iv_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID Iv_Jh_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // base of the plant body's part array
 
-    if (((EM2F_FREE_R*)ENEMY_FREE(pEm))->Retail_18)
+    if (((EM2F_FREE_R*)ENEMY_FREE(pEm))->Cut_flg)
     {
         return;
     }

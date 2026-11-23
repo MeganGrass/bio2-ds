@@ -23,11 +23,33 @@ typedef struct tagKAN_HEAD
     USHORT Rec_hi;      // +0x06 high half of the UINT at +0x04 (Rec_sz << 2)
 } KAN_HEAD;
 
+// Frame record head at a frame address, scaled by Parts0_pos_y in Joint_move_p.
+typedef struct tagKAN_FRAME
+{
+    SHORT Pos_x;    // +0x00 low half of the first frame word (J_seq, J_seq2: Pos_x)
+    SHORT Pos_y;    // +0x02 high half of the first frame word
+    SHORT Pos_z;    // +0x04 low half of the second frame word (J_seq, J_seq2: Pos_z)
+    SHORT Unk_06;   // +0x06 high half of the second frame word (not read)
+    UINT  Unk_08;   // +0x08 third frame word; pRot_a = Fr+8 in Joint_move_p
+    UINT  Unk_0c;   // +0x0C first packed rotation word, pRot_w
+} KAN_FRAME;
+
+// Byte lanes of one packed rotation word. The group is 9 words holding 8 parts
+// of 12-bit x, y, z fields. The field meanings have no known names, so the
+// bytes are Unk_xx (byte offset in the word).
+typedef struct tagKAN_ROT_LANES
+{
+    UCHAR Unk_00;   // +0 bits 0-7 of the word
+    UCHAR Unk_01;   // +1 bits 8-15
+    UCHAR Unk_02;   // +2 bits 16-23
+    UCHAR Unk_03;   // +3 bits 24-31, low 8 bits of a 12-bit Z field (J_seq)
+} KAN_ROT_LANES;
+
 // Per-part joint/parts work block, linked into a parent/child tree by
 // pOya_parts/pSuper.
 struct tagPARTS_W
 {
-    ULONG Be_flg;           // part flag bits, see PARTS_BE_* below (only bit 0 confirmed so far -- the rest is reused across ~25 overlay files with per-file meaning, a dedicated per-overlay pass is needed to finish it, same as the enemy-overlay Etc_flg naming work)
+    ULONG Be_flg;           // part flag bits, see PARTS_BE_* below; reused across ~25 overlay files with per-file meaning
     ULONG Attribute;        // model-work attribute bits, shared with Model_color_plus
     ULONG* pTmd;            // GT3 TMD_MEM header
     ULONG* pPacket;         // GT3 primitive packet buffer
@@ -70,22 +92,18 @@ struct tagPARTS_W
     SHORT Free[10];          // scratch fields, reused with different widths by Parts_bomb/Parts_ryu
 };
 
-// tagPARTS_W.Be_flg -- only bits 0 and 15 confirmed against current Bio2\prog usage (2026-11-13);
-// this field is reused across ~25 enemy-overlay files, each with its own joint/animation logic, so
-// bits 1-14 need a dedicated per-overlay pass (like the Etc_flg naming work) to finish confidently --
-// not forced here to avoid guessing. Bits 1,3 (0x2,0x8) only ever appear inside composite literals
-// (0x4A/0x4B) tested as "part present AND none of these set", never isolated alone.
+// tagPARTS_W.Be_flg is reused across ~25 enemy-overlay files, each with its own joint/animation
+// logic. Bits 1,3 (0x2,0x8) only ever appear inside composite literals (0x4A/0x4B) tested as "part
+// present AND none of these set", never isolated alone.
 #define PARTS_BE_PRESENT  (1UL << 0)  // part-present/active guard; set/cleared as a whole-field init in several overlays, also independently toggled
 
-// bit 15 (0x8000) is confirmed as a second cross-overlay convention (2026-11-13 survey): it gates
-// the room/mirror-cut visibility check for the part -- ko_joint_trans2() in JOINT.C and
-// Mirror_parts_view_ck() in MD_SUB.C both test it before running Hit_ck_point4()/Mirror_in_view()
-// and setting the per-frame 0x4000 cull bit, so a part without it is drawn unconditionally, skipping
-// that cut test. It is set on normal/intact parts at enemy init and at death-sequence entry
-// (EM10.C, EM10_S0.C, EM2E.C, EM2F.C, EM22.C, EM24.C, EM33.C), and is the one bit confirmed toggled
-// off again: EM2E.C's Break_parts() and EM2F.C's func_80101894() clear it (alongside Be_flg |= 0x4A)
-// exactly when a part is converted into a detached death/gore piece that should no longer be
-// cut-culled. Bits 1-14 remain per-overlay and unconfirmed.
+// bit 15 (0x8000) gates the room/mirror-cut visibility check for the part -- ko_joint_trans2() in
+// JOINT.C and Mirror_parts_view_ck() in MD_SUB.C both test it before running
+// Hit_ck_point4()/Mirror_in_view() and setting the per-frame 0x4000 cull bit, so a part without it
+// is drawn unconditionally, skipping that cut test. It is set on normal/intact parts at enemy init
+// and at death-sequence entry (EM10.C, EM10_S0.C, EM2E.C, EM2F.C, EM22.C, EM24.C, EM33.C).
+// EM2E.C's Break_parts() and EM2F.C's Em2f_dmg_cut() clear it (alongside Be_flg |= 0x4A) exactly
+// when a part is converted into a detached death/gore piece that should no longer be cut-culled.
 #define PARTS_BE_CUT_CK  (1UL << 15)  // gate: apply room/mirror-cut visibility culling to this part (cleared when the part becomes a detached death/gore piece)
 
 // Player-side joint motion state used by Joint_move_p. No other file uses

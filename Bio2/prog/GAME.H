@@ -157,7 +157,7 @@ struct tagSTATUS
     UCHAR Equip_pending_flg;    // set when Status should restore the pending equip slot on entry
     UCHAR Equip_pending_no;     // item-box index to restore when Equip_pending_flg is set
     UCHAR Equip_pending_id;     // item id to restore when Equip_pending_flg is set
-    UCHAR Unknown_e06[2];       // unused; pads Dmode to its original struct offset
+    UCHAR Unknown_e06[2];       // unused; pads Dmode to its struct offset
     DR_MODE Dmode[24][2];       // door/room display-mode table
 };
 

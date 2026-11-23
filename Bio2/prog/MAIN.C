@@ -72,8 +72,14 @@ UCHAR Pad_act_align[6] =
 
 TILE Curtain[2][2] =
 {
-    { { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 }, { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 } },
-    { { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 }, { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 } }
+    {
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 }     // 1 //
+    },    // row 0 //
+    {
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 }     // 1 //
+    }     // row 1 //
 };
 
 // main work area (struct tagMAIN, MAIN.H); zero-initialised, allocated as a common symbol in .bss
@@ -81,10 +87,10 @@ tagMAIN Main;
 
 VOID main(VOID)
 {
-    register tagMAIN* pMain;
-    register tagGLOBAL* pG;
-    RECT rect_unused;
-    ULONG Fade_busy;
+    register tagMAIN* pMain; // local alias for global Main work area
+    register tagGLOBAL* pG; // local alias for global G state
+    RECT rect_unused; // unused; reserves this stack slot
+    ULONG Fade_busy; // result of Fade_status: nonzero once fade 0 has finished
 
     Init_system();
     pMain = &Main;
@@ -159,7 +165,7 @@ VOID main(VOID)
                 frame_reset:
                     {
                         // ClearImageRect initialiser template
-                        RECT rect = { 0x0000, 0x0000, 0x0140, 0x01E0 };
+                        RECT rect = { 0x0000, 0x0000, 0x0140, 0x01E0 };    // VRAM area handed to ClearImageRect
 
                         pG->Padd1 = 0;
                         DrawSync(0);
@@ -243,16 +249,16 @@ VOID main(VOID)
 
 // three format strings in MAIN's .rdata, unreferenced by code
 static const CHAR Main_dbg_fmt0[] = "%2x:";
-static const CHAR Main_dbg_fmt1[] = "%d/%d";
-static const CHAR Main_dbg_fmt2[] = "B%2x:";
+static const CHAR Main_dbg_fmt1[] = "%d/%d";    // unreferenced debug format
+static const CHAR Main_dbg_fmt2[] = "B%2x:";    // unreferenced debug format
 
 VOID Init_system(VOID)
 {
-    tagMAIN* pM;
-    tagGLOBAL* pG;
+    tagMAIN* pMain; // local alias for global Main work area
+    tagGLOBAL* pG; // local alias for global G state
     volatile UCHAR Rsv[24]; // stack reservation, never read
 
-    pM = &Main;
+    pMain = &Main;
     Init_scheduler();
     pG = &G;
     pG->System_flg |= 0x40;
@@ -260,32 +266,32 @@ VOID Init_system(VOID)
     SetGraphDebug(0);
     InitGeom();
     Cd_init();
-    SetDefDrawEnv((DRAWENV*)pM, 0, 0, 0x140, 0xF0);
-    SetDefDrawEnv((DRAWENV*)&pM->Db[1].Draw, 0, 0xF0, 0x140, 0xF0);
-    SetDefDispEnv((DISPENV*)&pM->Db[0].Disp, 0, 0xF0, 0x140, 0xF0);
-    SetDefDispEnv((DISPENV*)&pM->Db[1].Disp, 0, 0, 0x140, 0xF0);
-    pM->Db[1].Draw.dfe = 1;
-    pM->Db[0].Draw.dfe = 1;
-    pM->Db[1].Draw.dtd = 0;
-    pM->Db[0].Draw.dtd = 0;
+    SetDefDrawEnv((DRAWENV*)pMain, 0, 0, 0x140, 0xF0);
+    SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 0xF0, 0x140, 0xF0);
+    SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 0xF0, 0x140, 0xF0);
+    SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, 0x140, 0xF0);
+    pMain->Db[1].Draw.dfe = 1;
+    pMain->Db[0].Draw.dfe = 1;
+    pMain->Db[1].Draw.dtd = 0;
+    pMain->Db[0].Draw.dtd = 0;
     InitCARD(0);
     StartCARD();
     _bu_init();
     pG = &G;
     PadInitDirect((CHAR*)pG->Padd_data, (CHAR*)pG->Padd_data[1]);
     PadStartCom();
-    SetDrawMode((DR_MODE*)&pM->Db[0].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pM->Db[1].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pM->Db[0].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pM->Db[1].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&pMain->Db[0].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&pMain->Db[1].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&pMain->Db[0].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&pMain->Db[1].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
     Init_global();
     G.Cbuf_id = 0;
     Volume_Se = 100;
     Volume_Bgm = 100;
     G.Sound_mode = 0;
-    pM->Key_idx = 0;
-    *(ULONG*)&pM->Rect.x = 0;
-    *(ULONG*)&pM->Rect.w = 0xF00140;
+    pMain->Key_idx = 0;
+    *(ULONG*)&pMain->Rect.x = 0;
+    *(ULONG*)&pMain->Rect.w = 0xF00140;
     Moji_init();
     Trans_work_init();
     Line_work_init();
@@ -303,9 +309,9 @@ VOID InitGeom_func(VOID)
 
 VOID Init_main(VOID)
 {
-    register INT i;
-    register INT j;
-    register tagMAIN* pM = &Main;
+    register INT i;    // loop counter
+    register INT j;    // loop counter
+    register tagMAIN* pM = &Main; // local alias for global Main work area
 
     Snd_sys_init();
     InitGeom();
@@ -356,15 +362,15 @@ VOID Init_main(VOID)
     Task_lchain(0);
 }
 
-static LONG Scrl_h;
-static LONG Scrl_ofs_y;
-static RECT Scrl_rect;
-static LONG Scrl_flg;
+static LONG Scrl_h;    // height of the visible scroll block
+static LONG Scrl_ofs_y;    // scroll offset of the visible block
+static RECT Scrl_rect;    // rectangle Swap_Cbuff sends to LoadImage
+static LONG Scrl_flg;    // unused word
 
 VOID Swap_Cbuff(VOID)
 {
-    register tagMAIN* pMain = &Main;
-    register tagGLOBAL* pG = &G;
+    register tagMAIN* pMain = &Main; // local alias for global Main work area
+    register tagGLOBAL* pG = &G; // local alias for global G state
 
     DrawSync(0);
     VSync(Main.Vloop);
@@ -408,8 +414,8 @@ VOID Swap_Cbuff(VOID)
             goto no_draw;
         }
         {
-            register ULONG* pAdr;
-            register ULONG* pAdr2;
+            register ULONG* pAdr; // scroll buffer holding the current frame's rows
+            register ULONG* pAdr2; // scroll buffer holding the other rows (swapped by Scrl_flg bit 0)
 
             if (pG->Scrl_flg & 1)
             {
@@ -464,8 +470,8 @@ no_draw:
 
 VOID Bg_set_mode(ULONG Mode, ULONG Rgb)
 {
-    tagMAIN* pMain;
-    UINT i;
+    tagMAIN* pMain; // local alias for global Main work area
+    UINT i;    // loop counter
 
     pMain = &Main;
     Main.Bg_mode = (UCHAR)Mode;
@@ -480,13 +486,12 @@ VOID Bg_set_mode(ULONG Mode, ULONG Rgb)
     }
 }
 
-
 VOID Bg_draw(VOID)
 {
-    register tagGLOBAL* pG = &G;
-    register LONG i;
-    register UCHAR* pBuf;
-    register USHORT (*pBsize)[16];
+    register tagGLOBAL* pG = &G; // local alias for global G state
+    register LONG i;    // loop counter
+    register UCHAR* pBuf; // byte offset into the BS buffer, advanced 0x400 per chunk
+    register USHORT (*pBsize)[16]; // per-room, per-cut BS file sizes in bytes
     UCHAR Act[2]; // saved Dual Shock actuator levels
 
     // vibration is stopped while the background loads and restored at the end
@@ -539,7 +544,7 @@ tim_desld:
             pBuf += 0x400;
         } while (!Desld_proc());
         {
-            register USHORT Tpage_clut = *(USHORT*)&pG->Ctpage;
+            register USHORT Tpage_clut = *(USHORT*)&pG->Ctpage; // saved texture page/CLUT, restored after the TIM mapping
 
             *(USHORT*)&G.Ctpage = 21;
             Mapping_tim((ULONG*)BG_TIM_BUF);
@@ -572,8 +577,8 @@ redraw:
 
 VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri)
 {
-    FADE* pF;
-    USHORT Kido_bias;
+    FADE* pF; // fade record selected by the low byte of A0
+    USHORT Kido_bias; // 0x8000 bias for the start brightness when Add is negative
 
     pF = &Main.Fade[(UCHAR)A0]; // low byte of A0 selects the fade record; A0 >> 8 goes to Hrate
     pF->Add = Add;
@@ -613,9 +618,9 @@ VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri)
 
 VOID Fade_adjust(ULONG No, ULONG Kido, ULONG Rgb, RECT* Rect)
 {
-    ULONG Color;
-    UCHAR alpha;
-    FADE* pF;
+    ULONG Color; // packed RGB with the tile's alpha/code byte in bits 24-31
+    UCHAR alpha; // tile code byte kept from fade tile 0
+    FADE* pF; // fade record being adjusted
 
     pF = &Main.Fade[No];
     alpha = pF->T[0].code;
@@ -646,10 +651,10 @@ ULONG Fade_status(ULONG No)
 
 VOID System_trans(VOID)
 {
-    register LONG i;
-    register ULONG mask;
-    register FADE* pF = Main.Fade;
-    register tagGLOBAL* pG = &G;
+    register LONG i;    // loop counter
+    register ULONG mask; // brightness (Kido >> 7) applied to each channel mask
+    register FADE* pF = Main.Fade; // walks the four fade records
+    register tagGLOBAL* pG = &G; // local alias for global G state
 
     i = 4;
     do
@@ -708,7 +713,13 @@ VOID System_trans(VOID)
 
 VOID Init_global(VOID)
 {
+#ifdef DISC2
+    register tagGLOBAL* pG = &G; // local alias for global G state
+
+    Memclr(&pG->Status_flg, 0x1419);
+#else
     Memclr(&G.Status_flg, 0x1419);
+#endif
     // every fade level starts at Kido -1
     Main.Fade[0].Kido = -1;
     Main.Fade[1].Kido = -1;
@@ -722,12 +733,15 @@ VOID Init_global(VOID)
     Moji.Mess_flg = 0;
     G.System_flg &= (SYS_EX_BATTLE | SYS_TIMER | SYS_TOFU_SURVIVOR | 0x8D0);
     G.SaveData.Key_idx = Main.Key_idx;
+#ifdef DISC2
+    pG->Status_flg |= STAT_PLAYER;      // this disc's player slot is PL1
+#endif
 }
 
 ULONG Cut_check(ULONG Flg)
 {
-    tagGLOBAL* pG;
-    VCUT* cp;
+    tagGLOBAL* pG; // local alias for global G state
+    VCUT* cp; // candidate camera-switch region for the current cut
 
     pG = &G;
     for (cp = &pG->Cccut_next[1]; cp->Fcut == pG->Next_cut_no; cp++)
@@ -755,7 +769,7 @@ VOID Cut_change(ULONG Fc)
 
 VCUT* Ccut_search(ULONG Fc)
 {
-    VCUT* pCcut;
+    VCUT* pCcut; // walks the room's VCUT table to the entry for Fc
 
     pCcut = (G.pRoom)->pVcut;
     while (pCcut->Fcut != Fc)
@@ -767,7 +781,14 @@ VCUT* Ccut_search(ULONG Fc)
 
 ULONG Hit_ck_point4(VECTOR* p, VCUT* cp)
 {
-    register LONG x, y, a, b, c, d, e, f;
+    register LONG x; // point X relative to origin corner
+    register LONG y; // point Z relative to origin corner
+    register LONG a; // edge 0->1 X delta
+    register LONG b; // edge 0->1 Z delta
+    register LONG c; // edge 0->3 X delta
+    register LONG d; // edge 0->3 Z delta
+    register LONG e; // origin corner X (Xz[0][0])
+    register LONG f; // origin corner Z (Xz[0][1])
 
     e = cp->Xz[0][0];
     f = cp->Xz[0][1];
@@ -852,8 +873,8 @@ VOID Logo(VOID)
 
 TILE Pause[2] =
 {
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },   // 0 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }    // 1 //
 };
 
 // height of the visible scroll block
@@ -867,14 +888,14 @@ static RECT Scrl_rect = { 0, 0, 320, 240 };
 
 static LONG Scrl_flg = 0; // unused word
 
-RECT Rect_bg = { 0x0000, 0x0000, 0x0010, 0x00F0 };
+RECT Rect_bg = { 0x0000, 0x0000, 0x0010, 0x00F0 };    // background strip rectangle in VRAM
 
 // global work area
 tagGLOBAL G;
 
 // LIBGS world-screen matrices; defined here so PSYLINK does not pull GS_123 from LIBGS.LIB
 MATRIX GsWSMATRIX;
-MATRIX GsMWSMATRIX;
+MATRIX GsMWSMATRIX;    // GS model-world-screen matrix
 
 // card event handle 0
 ULONG Ev0;

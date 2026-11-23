@@ -102,24 +102,24 @@ VOID Computer_exit(ULONG Close_flg);
 extern const UCHAR s_Pc_event_msg_80010c78[4];
 
 // Computer200 and Computer613 message strings
-extern const UCHAR s_DOOR_LOCK_SERVICE________________80010bcc[52];     // "DOOR LOCK SERVICE]..."
-extern const UCHAR s_Hall_side_doors___2RELEASED_0__80010c00[36];       // "Hall side doors: |2RELEASED|0]"
-extern const UCHAR s_Hall_side_doors___2LOCKED_0__80010c24[36];         // "Hall side doors: |2LOCKED|0]"
+extern const UCHAR s_Computer200_header_msg[52];     // "DOOR LOCK SERVICE]..."
+extern const UCHAR s_Computer200_hall_doors_released_msg[36];       // "Hall side doors: |2RELEASED|0]"
+extern const UCHAR s_Computer200_hall_doors_locked_msg[36];         // "Hall side doors: |2LOCKED|0]"
 extern const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48];    // "The doors can be unlocked by a |2CARD KEY|0."
-extern const UCHAR s__Checking_up_ID_CARD_025__025__0_80010c7c[44];     // "Checking up ID CARD[025.[025.[025.[025."
-extern const UCHAR s__OK__Hall_side_doors_lock_releas_80010ca8[36];     // "OK! Hall side doors lock released."
-extern const UCHAR s_press_any_key___80010ccc[16];                      // "press any key]>"
+extern const UCHAR s_Pc_event_checking_id_card_msg[44];     // "Checking up ID CARD[025.[025.[025.[025."
+extern const UCHAR s_Pc_event_doors_lock_released_msg[36];     // "OK! Hall side doors lock released."
+extern const UCHAR Pc_event_press_any_key_msg[16];                      // "press any key]>"
 extern const UCHAR s_Register_your_fingerprint___80010d0c[28];          // "Register your fingerprint.]"
 extern const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56];     // "UMBRELLA \"RODEM\" SYSTEM] ... Ver 5.0]"
-extern const UCHAR s_Culture_Experiment_Room_Staff_Re_80010d60[44];     // "Culture Experiment Room Staff Registry.]]"
-extern const UCHAR s_Accessing_020__020__020__020__02_80010d8c[40];     // "Accessing[020.[020.[020.[020.[020.]]"
-extern const UCHAR s_Enter_your_user_name__80010db4[24];                // "Enter your user name.]>"
+extern const UCHAR s_C613_staff_registry_title_msg[44];     // "Culture Experiment Room Staff Registry.]]"
+extern const UCHAR s_C613_accessing_msg[40];     // "Accessing[020.[020.[020.[020.[020.]]"
+extern const UCHAR s_C613_enter_user_name_msg[24];                // "Enter your user name.]>"
 extern const UCHAR s_GUEST_80010dcc[8];                                 // "GUEST"
-extern const UCHAR s__1This_name_is_not_in_the_resear_80010dd4[52];     // "|1This name is not in the]researcher data base.|0]"
+extern const UCHAR s_Pc_event_name_not_registered_msg[52];     // "|1This name is not in the]researcher data base.|0]"
 extern const UCHAR s_Register_your_fingerprint__80010e08[28];           // "Register your fingerprint."
 extern const UCHAR s_Please_wait_025__025__025__025___80010e24[40];     // "Please wait[025.[025.[025.[025.[025.]"
 extern const UCHAR s_Registration_complete____80010e4c[28];             // "Registration complete.]]"
-extern const UCHAR s_Guest_registration_is_valid_for_2_80010e68[44];    // "Guest registration is valid]for 24 hours.]"
+extern const UCHAR s_C613_guest_reg_valid_24h_msg[44];    // "Guest registration is valid]for 24 hours.]"
 
 // packed message continuation bytes shared by Computer200's messages, indexed via pc_mes_ofs
 extern UCHAR pc_mes_data[160];

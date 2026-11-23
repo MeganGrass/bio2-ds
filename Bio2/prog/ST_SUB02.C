@@ -29,15 +29,15 @@
 #include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
 
-// the file-select header uses St_pool_c100 (BUFFERS.C), the same retail buffer that St_init_disp_file fills
+// the file-select header uses St_pool_c100 (BUFFERS.C), the same buffer that St_init_disp_file fills
 
 UCHAR timer; // frame counter for the item pickup animation
 SHORT yy;    // item/cursor animation Y coordinate (xx is the X counterpart)
 
 VOID St_init02(VOID)
 {
-    register STATUS* pSt;
-    register ULONG i;
+    register STATUS* pSt;               // local alias for the global St state
+    register ULONG i;                   // picked-up id: below 0x68 an item image (ITP), otherwise 0x68 + file number
 
     pSt = &St;
     i = (ULONG)G.Get_item_id;
@@ -74,14 +74,17 @@ VOID St_init02(VOID)
     }
     else
     {
-        ULONG slot = St_file_set(i - 0x68);
+        ULONG slot = St_file_set(i - 0x68);  // File_tag_bk slot the new file went into (book * 8 + file)
         pSt->F_sel_book = (CHAR)(slot >> 3);
         pSt->F_sel_file = (UCHAR)slot & 7;
         pSt->F_page_no = 0;
         pSt->File_flg = 1;
         pSt->Fread_char = 0;
         Task_execute(2, file_moji_load);
-        do { Task_sleep(1); } while (Task_status(2) != 0);
+        do
+        {
+            Task_sleep(1);
+        } while (Task_status(2) != 0);
         // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
         *(USHORT*)&G.Ctpage = 0x0917;
         Mapping_tim((ULONG*)St_load_buf);
@@ -114,7 +117,7 @@ VOID St_main02(VOID)
         St_get_item,      // 3 //
         St_get_file       // 4 //
     };
-    ULONG type;
+    ULONG type;                         // player condition (Check_pl_life) selecting the ECG display
 
     ((CODE_PTR)(St_getitem_proc_tbl[St.Sub_rtn0]))();
     if (St.File_flg == 0)
@@ -134,28 +137,32 @@ VOID St_main02(VOID)
 
 VOID St_get_check(VOID)
 {
-    register LONG num;
-    register SCE_AOT* pAot;
-    register SCE_AOT* pTop;
-    register UCHAR i;
-    register ULONG slot;
+    register LONG num;                  // number of free item slots
+    register SCE_AOT* pAot;             // the pickup object being examined
+    register SCE_AOT* pData;            // its data part (item id, count, flags)
+    register UCHAR i;                   // id of the item being picked up
+    register ULONG slot;                // item slot index of the stacking search
 
     num = Search_item(1);
     slot = 0;
-    pTop = G.pAot_data;
+    pAot = G.pAot_data;
 
     // data part at offset 0xC (SCE_AOT is 0xC bytes, so +1 would be wrong)
-    if ((pTop->Type & 0x80) != 0)
+    if ((pAot->Type & 0x80) != 0)
     {
-        pAot = (SCE_AOT*)&((SCE_AOT*)&pTop->Data)->W;
+        pData = (SCE_AOT*)&((SCE_AOT*)&pAot->Data)->W;
     }
     else
     {
-        pAot = (SCE_AOT*)&pTop->Data;
+        pData = (SCE_AOT*)&pAot->Data;
     }
 
     i = G.Get_item_id;
+#ifdef DISC2
+    if (i == 0x4E)
+#else
     if (i == 0x52)
+#endif
     {
         St.Sub_rtn0 = 3;
         St.Sub_rtn1 = 0x13;
@@ -168,7 +175,7 @@ VOID St_get_check(VOID)
         {
             do
             {
-                if ((i == G.SaveData.Item_work[slot].Id) && ((INT)G.SaveData.Item_work[slot].Num <= (INT)((UINT)Item_data_tbl[i].Item_max - (UINT)*(USHORT*)&pAot->nFloor)))
+                if ((i == G.SaveData.Item_work[slot].Id) && ((INT)G.SaveData.Item_work[slot].Num <= (INT)((UINT)Item_data_tbl[i].Item_max - (UINT)*(USHORT*)&pData->nFloor)))
                 {
                     goto found;
                 }
@@ -216,12 +223,12 @@ VOID St_get_item(VOID)
         { 14, 10,  7, 15 }, // 9 //
         { 14,  2, -3, 15 }  // 10 //
     };
-    register STATUS* pSt;
-    register ULONG w_no;
-    register SCE_AOT* pAot;
-    register USHORT* pData;
-    register ULONG D0;
-    register ULONG Om_no;
+    register STATUS* pSt;               // local alias for the global St state
+    register ULONG w_no;                // destination item slot (move_tbl row); 10 for the special key item
+    register SCE_AOT* pAot;             // the pickup object being collected
+    register USHORT* pData;             // its data words: id, count, item flag bit, model number, effect byte
+    register ULONG D0;                  // effect byte (bit 7 enable, bits 6-5 kind), then the Esp_kill type argument
+    register ULONG Om_no;               // object model slot hidden once the item is taken (0xFF: none)
 
     pSt = &St;
 
@@ -246,7 +253,11 @@ VOID St_get_item(VOID)
                 {
                     w_no = Search_item(0);
                 }
+#ifdef DISC2
+                if (G.Get_item_id == 78)
+#else
                 if (G.Get_item_id == 82)
+#endif
                 {
                     Snd_se_stad(0x4060000, (VECTOR*)0x0);
                     w_no = 10;
@@ -320,9 +331,17 @@ VOID St_get_item(VOID)
         }
         else
         {
+#ifdef DISC2
+            if (G.Get_item_id == 0x4E)
+#else
             if (G.Get_item_id == 0x52)
+#endif
             {
+#ifdef DISC2
+                Set_iwork(10, 0x4E, 1, 0);
+#else
                 Set_iwork(10, 0x52, 1, 0);
+#endif
             }
             else
             {
@@ -387,10 +406,10 @@ case_18:
 
 VOID St_disp_file2(VOID)
 {
-    register SPRT* sp;
-    register ULONG* pOt;
-    register STATUS* pSt;
-    register ULONG page_max;
+    register SPRT* sp;                  // next sprite of the file-select header pool
+    register ULONG* pOt;                // ordering table list the sprites and draw modes are added to
+    register STATUS* pSt;               // local alias for the global St state
+    register ULONG page_max;            // last page number of the selected file
 
     sp = (SPRT*)0x8019C100; // St_pool_c100: file-select header sprites
     pOt = &G.Ot0[G.Cbuf_id][5];
@@ -472,13 +491,13 @@ VOID St_get_file(VOID)
         96,  // 10 //
         112  // 11 //
     };
-    register GLOBAL* pG;
-    register STATUS* pSt;
-    register SCE_AOT* pAot;
-    register ULONG Om_no;
-    register ULONG max_page;
-    register USHORT* pData;
-    UCHAR v;
+    register GLOBAL* pG;                // local alias for the global G state
+    register STATUS* pSt;               // local alias for the global St state
+    register SCE_AOT* pAot;             // the file pickup object being collected
+    register ULONG Om_no;               // object model slot hidden once the file is taken (0xFF: none)
+    register ULONG max_page;            // last page number of the selected file
+    register USHORT* pData;             // data words of the pickup object: id, item flag bit, model number, effect byte
+    UCHAR v;                            // page-turn scroll step taken from add[] for this frame
 
     pG  = &G;
     pSt = &St;
@@ -647,7 +666,7 @@ get_item:
             pG->Ob_model[Om_no].Be_flg = 0;
         }
         {
-            UCHAR extra = ((UCHAR*)pData)[7];
+            UCHAR extra = ((UCHAR*)pData)[7];   // extra flag byte of the pickup entry; bit 7 requests the Esp_kill below, bits 5-6 select its argument
             if ((extra & 0x80) != 0)
             {
                 Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX*)G.Ob_model[Om_no].M);

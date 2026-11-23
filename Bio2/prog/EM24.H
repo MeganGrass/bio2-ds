@@ -47,10 +47,10 @@ typedef struct {
     SHORT Dest_z;             // wall-turn destination Z
     SHORT Sca_ofs;            // shadow-cast vertical offset
     CODE_PTR Dm_eff_func;    // damage-effect function run once per frame while set
-    UCHAR Retail_28;          // Em24_tongue_move step counter
-    SCHAR Retail_29;          // Em24_mv0a leap: Spd_x step added each frame
-    SHORT Retail_2a;          // Em24_mv0a leap: Spd_y step added each frame
-    SHORT Retail_2c;          // Em24_mv0a leap: ground height saved before the jump
+    UCHAR Tongue_cnt;          // tongue move counter: start delay frames, then SA channel index (4..10)
+    SCHAR Leap_spd_x_step;          // leap: signed Spd_x step added each frame
+    SHORT Leap_spd_y_step;          // leap: Spd_y step added each frame (gravity)
+    SHORT Leap_ground_y;          // Pos_y saved when the leap starts; floor height to land on
 } EM24_FREE;
 
 #define EM24_ATTR_DISPATCH_LOCK    0x0001  // held while Em24_mv0f's exit dispatch or Em24_dm_no re-enters a Routine_1 move handler; forces Em24_search_lv0/lv1 to return the player as target, and blocks Em24_mv0f's random retreat roll
@@ -163,7 +163,7 @@ static ULONG Em24_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg);
 
 /* sets bit 0x8000 in Be_flg of all 22 parts; called once from Em24_Die when the death
     sequence starts */
-static VOID func_80101704(ENEMY_WORK* pEm);
+static VOID Em24_set_cut_ck(ENEMY_WORK* pEm);
 
 /*
     empty move handler
@@ -217,7 +217,7 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /* damage effect for Em24_mv0a's leap hit: rotates one of four offsets by the player's facing
     and spawns an effect on the player, over several steps */
-static VOID func_801039B4(ENEMY_WORK* pEm);
+static VOID Dm_eff_bite_blood(ENEMY_WORK* pEm);
 
 /*
     room-entry drop: falls to the floor, re-orients to it and lands
@@ -251,7 +251,7 @@ static VOID Em24_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /* scenario drop: falls to the floor, re-orients to it and lands, like Em24_mv0b but entered
     directly rather than through the move table */
-static VOID func_80102B10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em24_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     per-frame update: dispatches by Routine_0, then runs the tongue, shadow and hit tests
@@ -311,7 +311,7 @@ static VOID Em24_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     leap-fall damage state: drops to the ground from the Em24_mv0a leap height, then gets up
 */
-static VOID func_80105140(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     chooses the next move after a damage reaction ends
@@ -341,7 +341,7 @@ static VOID Em24_die_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     leap-height death state: drops from the Em24_mv0a leap height, then falls backward
 */
-static VOID func_801056B0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em24_die_wall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /* player-damage callback; dispatches to Em24_pldm_tbl by Routine_1, which is empty in this
     overlay */

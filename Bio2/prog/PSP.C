@@ -46,9 +46,15 @@ VOID Psp_init1(VOID)
 //                    otherwise w = h = wh
 VOID Psp_set(VOID)
 {
-    register PSP* pSprite;
-    register UCHAR *pRec, *pGrp;    // pRec: current sprite record; pGrp: current group header in the cut table
-    register ULONG spr_cnt, xy, uvc, wh, idx, grp_cnt;    // spr_cnt: sprites left in the group; idx: sprite work index, counts down; grp_cnt: groups left, also the group id
+    register PSP* pSprite;    // sprite work entry being filled, walks down from the end of the table
+    register UCHAR* pRec;    // current sprite record in the cut table
+    register UCHAR* pGrp;    // current group header in the cut table
+    register ULONG spr_cnt;    // sprites left in the current group
+    register ULONG xy;    // packed screen position: x in the low half, y in the high half
+    register ULONG uvc;    // packed uv word with the 0x78000000 attribute bits
+    register ULONG wh;    // packed width (low half) and height (high half)
+    register ULONG idx;    // sprite work index, counts down
+    register ULONG grp_cnt;    // groups left, also the group id stored in each sprite
     register ULONG* pPrim;    // word pointer into the primitive being written
 
     pGrp = (UCHAR*)G.pRoom->pRcut[G.SaveData.Cut_no].pSp;
@@ -125,11 +131,11 @@ VOID Psp_set(VOID)
 
 VOID Psp_trans(VOID)
 {
-    register ULONG nsp;
-    register DR_MODE* mode;
-    register SPRT* sprt;
-    register PSP* pSprite;
-    register ULONG* Flg;
+    register ULONG nsp;    // sprites left to visit, also the primitive index; counts down
+    register DR_MODE* mode;    // draw-mode primitive linked in front of the sprite
+    register SPRT* sprt;    // sprite primitive in the current draw buffer
+    register PSP* pSprite;    // sprite work entry, walks down from the end of the table
+    register ULONG* Flg;    // per-cut sprite group visibility bits (Pri_be_flg)
 
     SetGeomOffset(0xA0, 0x78);
 
@@ -158,10 +164,10 @@ VOID Psp_trans(VOID)
 
 VOID Psp_ctr(UCHAR psp_id, UCHAR st)
 {
-    PSP* pPsp;
-    UINT nsp;
-    ULONG nsp_total;
-    ULONG Stk_rsv[2];    // 8-byte stack block (addiu sp,-8), never accessed
+    PSP* pPsp;    // sprite work entry being tested
+    UINT nsp;    // sprite counter
+    ULONG nsp_total;    // sprite count of the current cut
+    ULONG Stk_rsv[2];    // 8-byte stack block, never accessed
     (VOID)Stk_rsv;
 
     nsp_total = G.pRoom->nSprite;

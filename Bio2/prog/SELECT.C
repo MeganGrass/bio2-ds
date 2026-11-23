@@ -225,124 +225,40 @@ ULONG Select_moji_tbl[161][4] =    // glyph template per character, copied by Se
 UCHAR Select_str[4][7][30] =    // 7 message lines per scenario (name, three items, ink ribbon, F.Aid Spray, extra)
 {
     {    // 0: Ada //
-        {
-            'A', 'd', 'a', ' ', 'W', 'o', 'n', 'g', ']', 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '7', 'C', 'o', 'l', 't', '.', 'S', '.', 'A', '.', 'A', '.', ']',
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'M', 'A', 'C', '1', '1', ']', 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'B', 'o', 'w', ' ', 'G', 'u', 'n', ']', 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'M', 'i', 'x', 'e', 'd', ' ', 'H', 'a', 'r', 'b', 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
+        { 'A', 'd', 'a', ' ', 'W', 'o', 'n', 'g', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                  // 0 //
+        { '[', '0', '0', '7', 'C', 'o', 'l', 't', '.', 'S', '.', 'A', '.', 'A', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 1 //
+        { '[', '0', '0', '5', 'M', 'A', 'C', '1', '1', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                // 2 //
+        { '[', '0', '0', '5', 'B', 'o', 'w', ' ', 'G', 'u', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                            // 3 //
+        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
+        { '[', '0', '0', '5', 'M', 'i', 'x', 'e', 'd', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                        // 5 //
+        { ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                                  // 6 //
     },
     {    // 1: Leon //
-        {
-            'L', 'e', 'o', 'n', ' ', 'S', '.', 'K', 'e', 'n', 'n', 'e', 'd', 'y', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '7', 'H', '&', 'K', ' ', 'V', 'P', '7', '0', '.', ']', 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 't', 'o', 'n', ' ', 'M', '1', '1',
-            '0', '0', '-', 'P', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'D', 'e', 's', 'e', 'r', 't', ' ', 'E', 'a', 'g', 'l', 'e',
-            ' ', '5', '0', 'A', '.', 'E', '.', ']', 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']',
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
+        { 'L', 'e', 'o', 'n', ' ', 'S', '.', 'K', 'e', 'n', 'n', 'e', 'd', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 0 //
+        { '[', '0', '0', '7', 'H', '&', 'K', ' ', 'V', 'P', '7', '0', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                        // 1 //
+        { '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 't', 'o', 'n', ' ', 'M', '1', '1', '0', '0', '-', 'P', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0 },        // 2 //
+        { '[', '0', '0', '5', 'D', 'e', 's', 'e', 'r', 't', ' ', 'E', 'a', 'g', 'l', 'e', ' ', '5', '0', 'A', '.', 'E', '.', ']', 0, 0, 0, 0, 0, 0 },    // 3 //
+        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
+        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 5 //
+        { '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                          // 6 //
     },
     {    // 2: Claire //
-        {
-            'C', 'l', 'a', 'i', 'r', 'e', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']',
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '7', 'M', '7', '9', ' ', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ',
-            'L', 'a', 'u', 'n', 'c', 'h', 'e', 'r', 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'F', 'l', 'a', 'm',
-            'e', ' ', 'R', 'o', 'u', 'n', 'd', 's', 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'A', 'c', 'i', 'd',
-            ' ', 'R', 'o', 'u', 'n', 'd', 's', ']', 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']',
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
+        { 'C', 'l', 'a', 'i', 'r', 'e', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 0 //
+        { '[', '0', '0', '7', 'M', '7', '9', ' ', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'L', 'a', 'u', 'n', 'c', 'h', 'e', 'r', 0, 0, 0, 0, 0, 0 },    // 1 //
+        { '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'F', 'l', 'a', 'm', 'e', ' ', 'R', 'o', 'u', 'n', 'd', 's', 0, 0, 0, 0, 0, 0 },    // 2 //
+        { '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'A', 'c', 'i', 'd', ' ', 'R', 'o', 'u', 'n', 'd', 's', ']', 0, 0, 0, 0, 0, 0 },    // 3 //
+        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
+        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 5 //
+        { '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                          // 6 //
     },
     {    // 3: Chris //
-        {
-            'C', 'h', 'r', 'i', 's', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '7', 'B', 'e', 'r', 'e', 't', 't', 'a', '-', 'M', '9', '2', 'F',
-            'S', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 'g', 't', 'o', 'n', ' ', 'M', '1',
-            '1', '0', '0', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'R', 'o', 'c', 'k', 'e', 't', ' ', 'L', 'a', 'u', 'n', 'c',
-            'h', 'e', 'r', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
-        {
-            ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        },
+        { 'C', 'h', 'r', 'i', 's', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 0 //
+        { '[', '0', '0', '7', 'B', 'e', 'r', 'e', 't', 't', 'a', '-', 'M', '9', '2', 'F', 'S', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },              // 1 //
+        { '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 'g', 't', 'o', 'n', ' ', 'M', '1', '1', '0', '0', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0 },          // 2 //
+        { '[', '0', '0', '5', 'R', 'o', 'c', 'k', 'e', 't', ' ', 'L', 'a', 'u', 'n', 'c', 'h', 'e', 'r', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },            // 3 //
+        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
+        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 5 //
+        { ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                                  // 6 //
     },
 };
 
@@ -446,7 +362,27 @@ VOID* Select_light_proc_tbl[4] =    // Select_light_ctrl state routines
     (VOID*)Select_light_down,  // 3 //
 };
 
-ULONG Select_moji_end;    // message print finished flag
+ULONG Select_moji_end = 0;    // message print finished flag
+
+// uninitialized PSY-Q alignment-pad garbage between Select_moji_end and Select_view; given an explicit initializer so cc1psx places these bytes as real .data content
+// instead of silently zero-filling them as ordinary .bss
+#ifdef DISC2
+UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
+{
+    0x00,     // 0 //
+    0x00,     // 1 //
+    0x00,     // 2 //
+    0x00      // 3 //
+};
+#else
+UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
+{
+    0x2D,     // 0 //
+    0x00,     // 1 //
+    0xFD,     // 2 //
+    0xDC      // 3 //
+};
+#endif
 
 SELECT_VIEW Select_view;    // camera used by Select_view_init and Select_pl_trans
 
@@ -471,13 +407,13 @@ VOID Select_main(VOID)
 
 VOID Select_init(VOID)
 {
-    BGMCTR bgm;
-    UCHAR* pFree;
-    ENEMY_WORK* pEmTop;
-    ULONG k;
-    register ULONG Size;
-    register GLOBAL* pG;
-    register SELECT_WORK* pWk;
+    BGMCTR bgm;         // BGM request packed Main/Sub, passed to Snd_bgm_main through pBgm
+    UCHAR* pFree;       // saved G.pFree_work, restored after the BGM load
+    ENEMY_WORK* pEmTop; // walks the four ENEMY_WORK blocks carved from the heap top
+    ULONG k;    // loop counter
+    register ULONG Size;       // sizeof(ENEMY_WORK), the block stride
+    register GLOBAL* pG;       // local alias for global G state
+    register SELECT_WORK* pWk; // local alias for global Select_wk state
 
     pWk = &Select_wk;
     Task_suspend(0);
@@ -561,8 +497,8 @@ VOID Select_init(VOID)
 
 VOID Select_pl_hide(ENEMY_WORK* pEm)
 {
-    ULONG n;
-    PARTS_W* pP;
+    ULONG n;     // parts left to process
+    PARTS_W* pP; // walks the model parts
 
     n = pEm->Parts_num;
     pP = pEm->pSin_parts_ptr;
@@ -587,11 +523,11 @@ VOID Select_view_init(VOID)
 
 VOID Select_sprt_init(VOID)
 {
-    ULONG cb;
-    ULONG k;
-    SELECT_WORK* pW = &Select_wk;
-    SPRT* pSp;
-    DR_MODE* pDr;
+    ULONG cb; // draw buffer index (Cbuf_id of the two double buffers)
+    ULONG k;    // loop counter
+    SELECT_WORK* pW = &Select_wk; // local alias for global Select_wk state
+    SPRT* pSp;                    // sprite packet being initialised
+    DR_MODE* pDr;                 // draw-mode packet paired with the sprite
 
     for (cb = 0; cb < 2; cb++)
     {
@@ -667,9 +603,9 @@ VOID Select_sprt_init(VOID)
 
 VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
 {
-    TIM_IMAGE tim;
-    TIM_IMAGE* pT;
-    LONG* piVar;
+    TIM_IMAGE tim; // TIM header filled in by ReadTIM
+    TIM_IMAGE* pT; // TIM image descriptor returned by ReadTIM (aliases tim)
+    LONG* piVar;   // model file header words (word 3 is the TIM offset)
 
     Cd_read(Select_tim_cd[Select_wk.Cursor_no], pWork, 0, (UCHAR*)"PLW");
 
@@ -694,9 +630,9 @@ VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
 
 ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
 {
-    LONG* pHdr;
-    ULONG* pTmd;
-    ULONG Tim_adr;
+    LONG* pHdr;    // model file header: offsets of seq/kan/TMD/TIM
+    ULONG* pTmd;   // start of the TMD block (pEm->pTmd before the +3 / +10 adjustment)
+    ULONG Tim_adr; // address of the Ada TIM area kept for Aida_Jh_init (Id 14 only)
 
     Cd_read(Select_pl_cd[Select_wk.Cursor_no], pWork, 0, (UCHAR*)"PLD");
 
@@ -743,9 +679,9 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
 
 VOID Select_mapping_tim(ULONG* pTim)
 {
-    TIM_IMAGE tim;
-    TIM_IMAGE* pT;
-    ULONG page_x;
+    TIM_IMAGE tim; // TIM header filled in by ReadTIM
+    TIM_IMAGE* pT; // TIM image descriptor returned by ReadTIM (aliases tim)
+    ULONG page_x;  // VRAM x of the texture page, 64 pixels per page
 
     OpenTIM(pTim);
     pT = ReadTIM(&tim);
@@ -782,8 +718,8 @@ VOID Select_bg_load(VOID)
 
 VOID Select_claire_set(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP;
-    register PARTS_W* pRoot;
+    register PARTS_W* pP;    // walks the model parts (base of the parts array)
+    register PARTS_W* pRoot; // root part of the model, parent of part 0x13
 
     pEm->Atd[0].At_w = 0x15E;
     pEm->Atd[0].Ofs_y = -0x546;
@@ -832,7 +768,7 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
 
 VOID Select_ada_set(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP;
+    PARTS_W* pP; // base of the model parts array
 
     pEm->Atd[0].Ofs_y = -0x546;
     pP = pEm->pSin_parts_ptr;
@@ -857,7 +793,7 @@ VOID Select_ada_set(ENEMY_WORK* pEm)
 
 VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
 {
-    PARTS_W* pP;
+    PARTS_W* pP; // base of the model parts array
 
     pP = pEm->pSin_parts_ptr;
     pEm->Neck_no = 8;
@@ -923,8 +859,8 @@ VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
 
 VOID Select_cursor_move(VOID)
 {
-    register SELECT_WORK* pSel = &Select_wk;
-    SCHAR cVar;
+    register SELECT_WORK* pSel = &Select_wk; // local alias for global Select_wk state
+    SCHAR cVar;                              // new cursor index after stepping (signed so -1 wraps)
 
     if ((Select_wk.Flg & SELECT_FLG_ROTATING) == 0)
     {
@@ -972,7 +908,7 @@ update_rot:
 
 VOID Select_decide(VOID)
 {
-    ENEMY_WORK* pEm;
+    ENEMY_WORK* pEm; // model of the selected character
 
     pEm = G.pEnemy[Select_wk.Cursor_no];
     if (Select_wk.Cursor_no != 0)
@@ -1000,12 +936,12 @@ VOID Select_decide(VOID)
 
 VOID Select_sprt_disp(VOID)
 {
-    register SELECT_WORK* pSel = &Select_wk;
-    ULONG k;
-    ULONG cb;
-    SPRT* pSp;
-    SELECT_PRIM* pPrim;
-    DR_MODE* pDr;
+    register SELECT_WORK* pSel = &Select_wk; // local alias for global Select_wk state
+    ULONG k;                                 // sprite slot index
+    ULONG cb;                                // draw buffer index
+    SPRT* pSp;                               // sprite packet of the current slot
+    SELECT_PRIM* pPrim;                      // primitive pair (sprite + draw mode) of the current slot
+    DR_MODE* pDr;                            // draw-mode packet of the current slot
 
     // Slots 0..7: grey sprites
     for (k = 0; k < 8; k++)
@@ -1098,11 +1034,11 @@ VOID Select_sprt_disp(VOID)
 
 VOID Select_name_disp(SELECT_WORK* pSel)
 {
-    UCHAR* pIdx;
-    UCHAR k;
-    ULONG cb;
-    SPRT* pSp;
-    DR_MODE* pDr;
+    UCHAR* pIdx;  // name sprite indices for the current cursor (0xFF = unused slot)
+    UCHAR k;      // sprite slot, 12..17
+    ULONG cb;     // draw buffer index
+    SPRT* pSp;    // sprite packet of the current slot
+    DR_MODE* pDr; // draw-mode packet of the current slot
 
     pIdx = Select_name_idx[pSel->Cursor_no]; // Cursor_no is signed
     k = 12;
@@ -1141,16 +1077,16 @@ VOID Select_exit(VOID)
 
 VOID Select_ada_disp(ENEMY_WORK* pEm)
 {
-    MATRIX mtx1;
-    MATRIX mtx2;
-    PARTS_W* pP;
-    ULONG cb;
-    ULONG Cv;
-    ULONG D0;
-    TMD_MEM* pTmd;
-    TMD_MEM* pTmd2;
-    POLY_GT3* pPkt;
-    POLY_GT4* pPkt2;
+    MATRIX mtx1;     // world-screen matrix copy used as the rotation/translation
+    MATRIX mtx2;     // light matrix copy
+    PARTS_W* pP;     // root part of the Ada model
+    ULONG cb;        // draw buffer index
+    ULONG Cv;        // polygon colour passed to SortGT3_neo/SortGT4_neo
+    ULONG D0;        // double-sided flag (Attribute bit 1)
+    TMD_MEM* pTmd;   // TMD for the triangle packets
+    TMD_MEM* pTmd2;  // TMD for the quad packets
+    POLY_GT3* pPkt;  // triangle packet buffer for this draw buffer
+    POLY_GT4* pPkt2; // quad packet buffer for this draw buffer
 
     SetColorMatrix(&COLORMATRIX);
     CompM(&GsWSMATRIX, &GsIDMATRIX, &mtx1);
@@ -1174,9 +1110,9 @@ VOID Select_ada_disp(ENEMY_WORK* pEm)
 VOID Select_ada_sort(ENEMY_WORK* pEm)
 {
     MATRIX M; // unused, kept only so sp offsets line up
-    PARTS_W* pH;
-    MATRIX* m2_00;
-    MATRIX* m2;
+    PARTS_W* pH;   // root part of the Ada model
+    MATRIX* m2_00; // world matrix of the root part
+    MATRIX* m2;    // world matrix of part 1
 
     (VOID)M;
     pH = pEm->pSin_parts_ptr;
@@ -1214,7 +1150,7 @@ VOID Select_pl_sort(ENEMY_WORK* pEm)
 
 VOID Select_light_ctrl(ENEMY_WORK* pEm)
 {
-    SELECT_LIGHT* pLt;
+    SELECT_LIGHT* pLt; // light state of this model
 
     pLt = &Select_wk.Light[pEm->Routine_0];
     ((VOID (*)(ENEMY_WORK*, ULONG*))Select_light_proc_tbl[pLt->Wait])(pEm, (ULONG*)&pLt->Wait);
@@ -1240,7 +1176,7 @@ VOID Select_light_wait(ENEMY_WORK* pEm, ULONG* pLight)
 
 VOID Select_light_up(ENEMY_WORK* pEm, SELECT_LIGHT* pLt)
 {
-    ULONG next;
+    ULONG next; // next light state, written to Wait
 
     if ((ULONG)pEm->Routine_0 == Select_wk.Cursor_no)
     {
@@ -1288,7 +1224,7 @@ VOID Select_light_down(ENEMY_WORK* pEm, SELECT_LIGHT* pLt)
 
 VOID Select_light_init(ENEMY_WORK* pEm)
 {
-    SELECT_LIGHT* pLt;
+    SELECT_LIGHT* pLt; // light state of this model
 
     pLt = &Select_wk.Light[pEm->Routine_0];
 
@@ -1305,11 +1241,11 @@ VOID Select_light_init(ENEMY_WORK* pEm)
 
 VOID Select_light_calc(LONG* pPos, ENEMY_WORK* pEm)
 {
-    SELECT_LIGHT* pLt;
-    VECTOR vec;
-    UCHAR col[4];
-    LONG dist;
-    LONG k;
+    SELECT_LIGHT* pLt; // light state of this model
+    VECTOR vec;        // direction from the light to the model (scaled down by 16)
+    UCHAR col[4];      // light colour RGB after distance falloff
+    LONG dist;         // horizontal distance from the light to the model
+    LONG k;            // remaining light range after the distance falloff
 
     pLt = &Select_wk.Light[pEm->Routine_0];
 
@@ -1342,10 +1278,10 @@ VOID Select_light_calc(LONG* pPos, ENEMY_WORK* pEm)
 
 VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol)
 {
-    SELECT_LIGHT* pLt;
-    MATRIX* pMtx;
-    MATRIX* pCl;
-    VECTOR nrm;
+    SELECT_LIGHT* pLt; // light state of this model
+    MATRIX* pMtx;      // light direction matrix being written
+    MATRIX* pCl;       // light colour matrix being written
+    VECTOR nrm;        // normalised light direction
 
     pLt = &Select_wk.Light[No];
     pMtx = &Select_light_mtx[No];
@@ -1365,8 +1301,8 @@ VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
 {
     MATRIX M; // unused, kept only so sp offsets line up with Joint_trans2, which this is cut down from
     VECTOR v; // unused, same reason
-    UCHAR n;
-    SELECT_VIEW* pView = &Select_view;
+    UCHAR n;                           // parts left to process
+    SELECT_VIEW* pView = &Select_view; // local alias for global Select_view camera
 
     (VOID)M;
     (VOID)v;
@@ -1394,8 +1330,8 @@ VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
 
 VOID Select_pl_main(VOID)
 {
-    ULONG i;
-    ENEMY_WORK* pEm;
+    ULONG i;    // loop counter
+    ENEMY_WORK* pEm; // current model, stepping through the four blocks
 
     // steps through the four ENEMY_WORK records that follow G.pEnemy[0]
     pEm = G.pEnemy[0];
@@ -1420,10 +1356,10 @@ VOID Select_pl_main(VOID)
 
 VOID Select_pl_move(VOID)
 {
-    ULONG i;
-    ENEMY_WORK* pEm;
-    ULONG ret;
-    UCHAR* pRt;
+    ULONG i;    // loop counter
+    ENEMY_WORK* pEm; // current model, stepping through the four blocks
+    ULONG ret;       // Joint_move completion result
+    UCHAR* pRt;      // points at the model Routine_2 state
 
     // walks the four models as one array from G.pEnemy[0] (Select_init allocates them together)
     pEm = G.pEnemy[0];
@@ -1574,9 +1510,9 @@ VOID Select_fade_out(VOID)
 
 VOID Select_pl_dir_set(VOID)
 {
-    ULONG i;
-    ENEMY_WORK* pEm;
-    UCHAR* pFlg;
+    ULONG i;    // loop counter
+    ENEMY_WORK* pEm; // current model, stepping through the four blocks
+    UCHAR* pFlg;     // points at Select_wk.Flg
 
     // walks the four models as one array from G.pEnemy[0] (Select_init allocates them together)
     pEm = G.pEnemy[0];
@@ -1593,12 +1529,12 @@ VOID Select_pl_dir_set(VOID)
 
 VOID Select_pl_rot(VOID)
 {
-    ULONG i;
-    ENEMY_WORK* pEm;
-    UCHAR* pFlg;
-    ULONG uVal;
-    SHORT sVal;
-    LONG d;
+    ULONG i;    // loop counter
+    ENEMY_WORK* pEm; // current model, stepping through the four blocks
+    UCHAR* pFlg; // points at Select_wk.Flg
+    ULONG uVal;  // current L_pl angle
+    SHORT sVal;  // current Cdir_y angle
+    LONG d;      // Cdir_y distance to Fpos_y
 
     // The four models are consecutive ENEMY_WORK blocks (see Select_init)
     pEm = G.pEnemy[0];
@@ -1675,8 +1611,8 @@ VOID Select_pl_rot(VOID)
 
 VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
 {
-    SELECT_MOJI_REC* pD;
-    SELECT_MOJI_REC* pS;
+    SELECT_MOJI_REC* pD; // destination record
+    SELECT_MOJI_REC* pS; // source record
 
     pD = (SELECT_MOJI_REC*)pDst;
     pS = (SELECT_MOJI_REC*)pSrc;
@@ -1689,8 +1625,8 @@ VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
 
 VOID Select_moji_dm_set(VOID)
 {
-    SELECT_MOJI* pM;
-    LONG i;
+    SELECT_MOJI* pM; // message window work
+    LONG i;    // loop counter
 
     /* Eight DR_MODE packets per buffer at sizeof(SELECT_MOJI) past pM (stride 0x60 per buffer, 0xC per
      * packet), filled from the last one down */
@@ -1706,8 +1642,8 @@ VOID Select_moji_dm_set(VOID)
 
 VOID Select_moji_init(VOID)
 {
-    SELECT_MOJI* pM;
-    ULONG i;
+    SELECT_MOJI* pM; // message window work
+    ULONG i;    // loop counter
 
     pM = Select_wk.pMoji;
     Select_moji_clear();
@@ -1720,8 +1656,8 @@ VOID Select_moji_init(VOID)
 
 ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
 {
-    register SELECT_MOJI* pM;
-    UCHAR printed;
+    register SELECT_MOJI* pM; // message window work
+    UCHAR printed;            // set once a printable character was drawn this call
 
     pM = Select_wk.pMoji;
     if (*pEnd != 0)
@@ -1794,7 +1730,7 @@ ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
 
 VOID Select_moji_ctrl(VOID)
 {
-    SELECT_WORK* pWk;
+    SELECT_WORK* pWk; // local alias for global Select_wk state
 
     pWk = &Select_wk;
     switch (pWk->Moji_no)
@@ -1881,10 +1817,10 @@ update_moji:
 
 VOID Select_moji_clear(VOID)
 {
-    SELECT_MOJI* pM;
-    UCHAR* pText;
-    UCHAR* pAttr;
-    ULONG k;
+    SELECT_MOJI* pM; // message window work
+    UCHAR* pText;    // cursor into the text buffer
+    UCHAR* pAttr;    // cursor into the attribute (colour) buffer
+    ULONG k;    // loop counter
 
     pM = Select_wk.pMoji;
     pText = pM->Text;
@@ -1901,10 +1837,11 @@ VOID Select_moji_clear(VOID)
 
 VOID Select_moji_update(LONG Disp)
 {
-    register SELECT_MOJI* pM;
-    register SELECT_MOJI_REC* pRec, *pEnd;
-    register UCHAR* pText;
-    USHORT Uv;
+    register SELECT_MOJI* pM;       // message window work
+    register SELECT_MOJI_REC* pRec; // walks the glyph records
+    register SELECT_MOJI_REC* pEnd; // end of the glyph record walk
+    register UCHAR* pText;          // walks the text characters
+    USHORT Uv;                      // glyph UV word built from the character code
 
     pM = Select_wk.pMoji;
 
@@ -1946,12 +1883,12 @@ VOID Select_moji_update(LONG Disp)
 
 VOID Select_moji_trans(LONG Num)
 {
-    SELECT_MOJI* pM;
-    SELECT_MOJI_REC* pR;
-    ULONG* pW;
-    ULONG* pEnd;
-    SPRT* pSp;
-    ULONG ofs;
+    SELECT_MOJI* pM;     // message window work
+    SELECT_MOJI_REC* pR; // walks the glyph records
+    ULONG* pW;           // walks the record Word0 (x/y) fields
+    ULONG* pEnd;         // end of the record Word0 walk
+    SPRT* pSp;           // next SPRT packet to fill
+    ULONG ofs;           // byte offset of this draw buffer packets inside the work
 
     /* The glyph packets are SPRTs (5 words each) behind the 141 records of the message work, one buffer
      * per draw buffer. Record bytes: R is added to the SPRT code byte 0x64, G is copied into

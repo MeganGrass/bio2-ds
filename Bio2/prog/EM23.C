@@ -9,20 +9,20 @@
  */
 #include "EM23.H"
 
-extern MATRIX GsIDMATRIX;
+extern MATRIX GsIDMATRIX;    // identity matrix
 extern SHORT Bomb_tbl[2][30];    // shared bomb-throw table, scaled while this enemy uses it
 
 #define EF(p) ((EM23_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's private work starts 4 bytes into Free[]
 #define S8(x) (*(SCHAR*)&(x))                           // reads a field as a signed byte
 
-static CODE_PTR Em23_routine_0[8];
-static CODE_PTR Em23_mv_br[8];
-static CODE_PTR Em23_mv[8];
-static CODE_PTR Em23_damage[5];
-static CODE_PTR Em23_die[];
-static CODE_PTR Em23_pldm_tbl[4];
-static USHORT Em23_life = 300;
-static USHORT Em23_life_easy = 300;
+static CODE_PTR Em23_routine_0[8];    // routine dispatch, indexed by Routine_0
+static CODE_PTR Em23_mv_br[8];    // movement branch routines, indexed by Routine_1
+static CODE_PTR Em23_mv[8];    // movement routines
+static CODE_PTR Em23_damage[5];    // damage routines
+static CODE_PTR Em23_die[];    // death routines
+static CODE_PTR Em23_pldm_tbl[4];    // player-damage routines
+static USHORT Em23_life = 300;    // Em23 life, normal mode
+static USHORT Em23_life_easy = 300;    // Em23 life, easy mode
 static USHORT Em2a_life[10] =
 {
     250,    // 0 //
@@ -49,10 +49,10 @@ static USHORT Em2a_life_easy[10] =
     310,    // 8 //
     300     // 9 //
 };
-static USHORT Em2b_life = 250;
-static USHORT Em2b_life_easy = 200;
-static USHORT Em23_life_flg40 = 240;
-static USHORT Em23_life_easy_flg40 = 240;
+static USHORT Em2b_life = 250;    // Em2b life, normal mode
+static USHORT Em2b_life_easy = 200;    // Em2b life, easy mode
+static USHORT Em23_life_flg40 = 240;    // Em23 life, normal mode, alternate data set
+static USHORT Em23_life_easy_flg40 = 240;    // Em23 life, easy mode, alternate data set
 static USHORT Em2a_life_flg40[10] =
 {
     250,    // 0 //
@@ -79,8 +79,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     310,    // 8 //
     300     // 9 //
 };
-static USHORT Em2b_life_flg40 = 250;
-static USHORT Em2b_life_easy_flg40 = 200;
+static USHORT Em2b_life_flg40 = 250;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 200;    // Em2b life, easy mode, alternate data set
 static CODE_PTR Em23_routine_0[8] =
 {
     &Em23_Init,    // 0 //
@@ -184,7 +184,7 @@ static DM_ESP2 Spark_tbl[21] =
 
 VOID Em123(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -196,10 +196,10 @@ VOID Em123(ENEMY_WORK* pEm)
         }
 
         {
-            register ENEMY_WORK* pEm2;
-            register ENEMY_WORK** ppEm;
-            VECTOR Vec;
-            SVECTOR Dir_bak;
+            register ENEMY_WORK* pEm2; // other enemy tested against this one's hit boxes
+            register ENEMY_WORK** ppEm; // cursor over G.pEnemy[]
+            VECTOR Vec; // world position of the mouth part (parts[7]), origin for Oba_set_ofs
+            SVECTOR Dir_bak; // saved Cdir_x/y/z, restored after Oba_set_ofs
 
             Em23_routine_0[pEm->Routine_0](pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
 
@@ -309,9 +309,9 @@ VOID Em123(ENEMY_WORK* pEm)
         {
             EF(pEm)->Dm_timer--;
         }
-        if (EF(pEm)->Retail_20)
+        if (EF(pEm)->Bite_wait_cnt)
         {
-            EF(pEm)->Retail_20--;
+            EF(pEm)->Bite_wait_cnt--;
         }
         pEm->Neck_no = 6;
     }
@@ -319,9 +319,9 @@ VOID Em123(ENEMY_WORK* pEm)
 
 static VOID Em23_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register PARTS_NECK_FREE_WORK* pNeck;
+    register ULONG i;    // loop index
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    register PARTS_NECK_FREE_WORK* pNeck; // neck part's free-work area holding the head-tracking state
 
     G.pPldamage_Em[0x23 - 0x10] = Em123_Pldm;
 
@@ -390,7 +390,7 @@ static VOID Em23_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF(pEm)->Dm_eff_rtn = 0;
     EF(pEm)->Dm_eff_func = 0;
     EF(pEm)->Rensha_cnt = 0;
-    EF(pEm)->Retail_20 = 0;
+    EF(pEm)->Bite_wait_cnt = 0;
 
     pEm->Sce_free0 = 0;
 
@@ -479,7 +479,7 @@ static VOID Em23_ent(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             G.Status_flg &= ~STAT_CINESCO;
             G.Status_flg &= ~STAT_CAM_LOCK;
             EF(pEm)->Attribute &= ~EM23_ATTR_CINE;
-            EF(pEm)->Retail_20 = 110;
+            EF(pEm)->Bite_wait_cnt = 110;
             pEm->Cdir_y += 0x400;
             EF(pEm)->Attribute |= EM23_ATTR_NECK_TRACK;
             *(ULONG*)&pEm->Routine_0 = 0x101;
@@ -489,7 +489,7 @@ static VOID Em23_ent(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_walk_br(ENEMY_WORK* pEm)
 {
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1];
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object the neck is pointed at
 
     Em23_Bite(pEm);
 
@@ -557,8 +557,8 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
                 *(ULONG*)&pEm->Routine_0 = 0x201;
             }
 
-            // skipped while Retail_20 runs
-            if (EF(pEm)->Retail_20)
+            // skipped while Bite_wait_cnt runs
+            if (EF(pEm)->Bite_wait_cnt)
             {
                 return;
             }
@@ -586,7 +586,7 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
                 *(ULONG*)&pEm->Routine_0 = 0x101;
             }
 
-            if (EF(pEm)->Retail_20)
+            if (EF(pEm)->Bite_wait_cnt)
             {
                 *(ULONG*)&pEm->Routine_0 = 0x101;
             }
@@ -611,13 +611,13 @@ static VOID Em23_run_br(ENEMY_WORK* pEm)
         *(ULONG*)&pEm->Routine_0 = 0x101;
     }
 
-    // fixed distance 90, gated by the Retail_20 timer
+    // fixed distance 90, gated by the Bite_wait_cnt timer
     if (pEm->L_pl < 90)
     {
         *(ULONG*)&pEm->Routine_0 = 0x101;
     }
 
-    if (EF(pEm)->Retail_20)
+    if (EF(pEm)->Bite_wait_cnt)
     {
         *(ULONG*)&pEm->Routine_0 = 0x101;
     }
@@ -640,7 +640,7 @@ static VOID Em23_turn_br(ENEMY_WORK* pEm)
 
 static VOID Em23_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
+    register ULONG Tmp; // Mot_play_sp result (non-zero when the motion step finished); summed twice while stumbling
 
     Em23_Bite(pEm);
 
@@ -836,7 +836,7 @@ static VOID Em23_Bite(ENEMY_WORK* pEm)
 
 static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec;
+    SVECTOR Svec; // unused; reserves a stack slot
 
     switch (S8(EF(pEm)->Mouse_rtn))
     {
@@ -946,7 +946,7 @@ static ULONG Pl_bite_dm(ENEMY_WORK* pEm)
         }
 
         Em23_add_dm((EF(pEm)->Attribute & EM23_ATTR_LOW_LIFE) ? 30 : 60);
-        EF(pEm)->Retail_20 = 70;
+        EF(pEm)->Bite_wait_cnt = 70;
         EF(pEm)->Dm_eff_rtn = 0;
         Bite_blood(pEm);
     }
@@ -954,8 +954,9 @@ static ULONG Pl_bite_dm(ENEMY_WORK* pEm)
 
 static ULONG Player_stumble_ck(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register LONG x, z;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array; parts[0] is the root
+    register LONG x; // player X offset from the root part
+    register LONG z; // player Z offset from the root part
 
     if (!G.Player.Damage_cnt)
     {
@@ -979,12 +980,12 @@ static ULONG Player_stumble_ck(ENEMY_WORK* pEm)
 
 static ULONG Gas_get(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1];
-    MATRIX Loc_m;
-    VECTOR Vec;
-    SVECTOR Svec1 = { 0, 0, 0, 0 };
-    SVECTOR Svec2;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object pulled into the mouth
+    MATRIX Loc_m; // pOm's matrix re-expressed relative to the neck part (parts[6])
+    VECTOR Vec; // unused; reserves a stack slot
+    SVECTOR Svec1 = { 0, 0, 0, 0 }; // zero rotation offset for Rot_add_matrix
+    SVECTOR Svec2; // unused; reserves a stack slot
 
     switch (EF(pEm)->Gget_rtn)
     {
@@ -1101,7 +1102,7 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
 
 static LONG Em23_get_spd(LONG Rtime, LONG Ntime, LONG Dir)
 {
-    register LONG Ntime2;
+    register LONG Ntime2; // previous step (Ntime - 1), so the result is the per-step delta of a quadratic ease
 
     if (!Ntime)
     {
@@ -1114,7 +1115,7 @@ static LONG Em23_get_spd(LONG Rtime, LONG Ntime, LONG Dir)
 
 static LONG Em23_get_spd_r(LONG Rtime, LONG Ntime, LONG Dir)
 {
-    register LONG Ntime2;
+    register LONG Ntime2; // unused; reserves a register (Ntime - 1 is computed inline)
 
     if (!Ntime)
     {
@@ -1254,11 +1255,11 @@ static VOID Em23_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1];
-    SVECTOR Svec = { 0, 0, 0, 0 };
-    static INT Dir;
-    static SHORT Spd_add;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object blown free by the explosion
+    SVECTOR Svec = { 0, 0, 0, 0 }; // zero rotation offset for Rot_add_matrix
+    static INT Dir; // heading the enemy is driven toward while it is thrown back (persists across frames)
+    static SHORT Spd_add; // forward speed increment, starts at 0x28 and decays by 2 per frame
 
     switch (pEm->Routine_2)
     {
@@ -1646,8 +1647,8 @@ static VOID Em23_Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_Pl_stumble(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pWani = (ENEMY_WORK*)pEm->pEnemy_ptr;
-    register SHORT Dir;
+    register ENEMY_WORK* pWani = (ENEMY_WORK*)pEm->pEnemy_ptr; // pEnemy_ptr target (G.Player, set in Em123) viewed as an ENEMY_WORK
+    register SHORT Dir; // heading from that target toward this enemy
 
     switch (pEm->Routine_2)
     {
@@ -1678,7 +1679,7 @@ static VOID Em23_Pl_stumble(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
+    register ULONG Tmp; // sum of two Joint_move results (non-zero when the motion finished); the motion plays at double speed
 
     switch (pEm->Routine_2)
     {
@@ -1732,7 +1733,7 @@ static VOID Em2a_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
+    register ULONG Tmp; // sum of two Joint_move results (non-zero when the motion finished); the motion plays at double speed
 
     switch (pEm->Routine_2)
     {
@@ -1798,9 +1799,9 @@ static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Gas_explosion(ENEMY_WORK* pEm, ULONG Rtn)
 {
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1];
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object the gas burst is attached to
 
-    SVECTOR Ob_vec[6] =
+    SVECTOR Ob_vec[6] = // gas burst spawn offsets relative to pOm
     {
         {    0, -2800,    0, 0 },    // 0 //
         {  300, -2100,    0, 0 },    // 1 //
@@ -1820,8 +1821,8 @@ static VOID Gas_explosion(ENEMY_WORK* pEm, ULONG Rtn)
 
 static VOID Pl_stumble_blood(ULONG Rtn)
 {
-    register PARTS_W* pParts;
-    EM23_ESP Pos_tbl[9] =
+    register PARTS_W* pParts; // player's body parts array, offset to the part this stage uses
+    EM23_ESP Pos_tbl[9] = // blood effect offsets, three entries per Rtn stage
     {
         {    0,    0,   0, 2128, 4 },    // 0 //
         {    0,    0,   0, 1920, 7 },    // 1 //
@@ -1850,10 +1851,14 @@ static VOID Pl_stumble_blood(ULONG Rtn)
 
 static VOID Em23_Head_flying(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = &pEm->pSin_parts_ptr[7];
-    static SHORT Spd_z, Spd_y, Sp_add_y, Cspd_z, Csp_add_z;
-    SVECTOR Svec;
-    register SHORT Dir;
+    register PARTS_W* pParts = &pEm->pSin_parts_ptr[7]; // the head part (parts[7]) that is flung off
+    static SHORT Spd_z; // horizontal speed along the heading toward the player
+    static SHORT Spd_y; // vertical speed of the head
+    static SHORT Sp_add_y; // gravity added to Spd_y each frame
+    static SHORT Cspd_z; // head roll (Cdir_z) speed
+    static SHORT Csp_add_z; // roll speed increment, zeroed once the roll stops
+    SVECTOR Svec; // zero rotation offset, then the per-frame horizontal displacement
+    register SHORT Dir; // heading from the head to the player
 
     switch (EF(pEm)->Head_rtn)
     {
@@ -1902,7 +1907,7 @@ static VOID Em23_Head_flying(ENEMY_WORK* pEm)
 
 static VOID Em23_Bomb_tbl_set(VOID)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     for (i = 0; i < 30; i++)
     {
@@ -1912,7 +1917,7 @@ static VOID Em23_Bomb_tbl_set(VOID)
 
 static VOID Em23_Bomb_tbl_reset(VOID)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     for (i = 0; i < 30; i++)
     {
@@ -1922,7 +1927,7 @@ static VOID Em23_Bomb_tbl_reset(VOID)
 
 static VOID Em23_add_dm(ULONG Att)
 {
-    register LONG Pl_life;
+    register LONG Pl_life; // Pl_life_down result bitmask: bit 0 hit reaction, bit 1 player died
 
     Pad_vib_set0(3, 0);
     Pad_vib_fade_set(14, 210, 40, 2);
@@ -1940,7 +1945,7 @@ static VOID Em23_add_dm(ULONG Att)
 
 static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 {
-    register LONG Ck;
+    register LONG Ck; // current bit mask (*pBuf2) before the shift; its sign bit is the returned flag
 
     if (*pBuf > 32 || !--*pBuf)
     {
@@ -2017,7 +2022,7 @@ static ULONG Dm_eff(ENEMY_WORK* pEm)
 
 static ULONG Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, ULONG Flg)
 {
-    register EM23_ESP* pEsp;
+    register EM23_ESP* pEsp; // randomly picked Blood_tbl entry giving offset, direction and part
 
     while (No-- > 0)
     {
@@ -2036,10 +2041,10 @@ static ULONG Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG
 
 static VOID Dm_eff_3handgun(ENEMY_WORK* pEm)
 {
-    static UCHAR Cnt;
-    register EM23_ESP* pEsp;
-    SVECTOR Svec;
-    static ULONG Tbl_no;
+    static UCHAR Cnt; // unused; reserves a static slot
+    register EM23_ESP* pEsp; // Blood_tbl entry giving offset, direction and part
+    SVECTOR Svec; // blood spawn offset: the table entry plus random jitter
+    static ULONG Tbl_no; // Blood_tbl index, rerolled when a burst starts and kept for the follow-up frames
 
     if (!EF(pEm)->Rensha_cnt)
     {
@@ -2056,9 +2061,9 @@ static VOID Dm_eff_3handgun(ENEMY_WORK* pEm)
 
 static VOID Bite_blood(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
-    SVECTOR Svec;
-    register PLAYER_WORK* pPl = &G.Player;
+    register SHORT Dir; // heading from the player toward this enemy, spreads the blood away from the bite
+    SVECTOR Svec; // blood spawn position near the player's chest, with random jitter
+    register PLAYER_WORK* pPl = &G.Player; // local alias for the global player
 
     switch (EF(pEm)->Dm_eff_rtn)
     {
@@ -2087,8 +2092,8 @@ static VOID Bite_blood(ENEMY_WORK* pEm)
 
 static VOID Explosion_blood(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    SVECTOR Svec; // randomised blood spawn offset in the part's space
 
     switch (EF(pEm)->Dm_eff_rtn)
     {
@@ -2136,8 +2141,8 @@ static VOID Explosion_blood(ENEMY_WORK* pEm)
 
 static VOID Dm_eff_Frame(ENEMY_WORK* pEm, ULONG Id, ULONG Type)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    SVECTOR Svec; // spark spawn offset in the head part's space
 
     Svec.vx = (SCHAR)Rnd() << 1;
     Svec.vy = -0x190;
@@ -2162,7 +2167,7 @@ static VOID Dm_eff_Frame(ENEMY_WORK* pEm, ULONG Id, ULONG Type)
 
 static VOID Dm_eff_shotgun(ENEMY_WORK* pEm, ULONG Num)
 {
-    static ULONG Limit;
+    static ULONG Limit; // number of frames the shotgun blood burst lasts (kept across frames)
 
     if (!EF(pEm)->Dm_eff_rtn)
     {
@@ -2196,9 +2201,9 @@ static VOID Em_explosion_set(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register MATRIX* pMat;
-    static DM_ESP2* pEsp2;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    register MATRIX* pMat; // world matrix of the part a spark attaches to
+    static DM_ESP2* pEsp2; // cursor into Spark_tbl, kept across frames
     register ULONG Next;    // whether the spark loop continues to the next table entry
 
     if (!EF(pEm)->Dm_eff_rtn)
@@ -2237,8 +2242,8 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 
 static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG i;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    register ULONG i;    // loop index
 
     for (i = 0; i < Num; i++)
     {
@@ -2248,8 +2253,8 @@ static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
 
 static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
+    SVECTOR Svec; // pSvec transformed into world space
 
     ApplyMatrixSV(&pParts[Parts_no].Workm, pSvec, &Svec);
     Svec.vx += pParts[Parts_no].Workm.t[0];

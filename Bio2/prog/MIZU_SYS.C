@@ -23,7 +23,6 @@
 #include "SCE0.H"
 #include "SCE_AT.H"
 
-
 UCHAR Mizu_size_tbl[15][2] =
 {
     { 0x08, 0x07 },    // 0 //
@@ -210,18 +209,21 @@ UCHAR Div_prim_coord[13][8] =
 
 VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
 {
-    ULONG i, j, D0;
-    ULONG Dx, Dz;
-    LONG XX, ZZ;
-    POLY_GT4* pP;
-    VECTOR Vec;
-    USHORT* A0;
+    ULONG i;    // loop counter
+    ULONG j;    // loop counter
+    ULONG D0;       // Y rotation, then its quadrant (0-3)
+    ULONG Dx;       // grid width in cells
+    ULONG Dz;       // grid depth in cells
+    LONG XX;        // per-cell step along X (+-0x708)
+    LONG ZZ;        // per-cell step along Z (+-0x708)
+    POLY_GT4* pP;   // current water polygon in the active packet buffer
+    VECTOR Vec;     // world position of the cell being tested
+    USHORT* A0;     // cell-occupancy bitmask row (bit 15 = first cell)
 
     D0 = pOwork->Cdir_y;
     SortGT4_lno((TMD_MEM*)pOwork->pTmd2, (POLY_GT4*)pOwork->pPacket2 + G.Cbuf_id, pOwork->Poly_rgb, toumei);
 
-    // the quadrant of the Y rotation selects the walk direction of the cell grid (DS compiles the
-    // switch as the test chain 1, 0, 2, 3)
+    // the quadrant of the Y rotation selects the walk direction of the cell grid
     D0 = (D0 & 0xFFF) >> 10;
     switch (D0)
     {
@@ -317,9 +319,9 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
 
 VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
 {
-    ENEMY_WORK* pEw;
-    ENEMY_WORK* pEw2;
-    ENEMY_WORK** ppEw;
+    ENEMY_WORK* pEw;      // current actor being tested against the water
+    ENEMY_WORK* pEw2;     // end of the object-model array
+    ENEMY_WORK** ppEw;    // cursor into the enemy pointer list
 
     // the player (pEnemy[0]) is always subdivided; the partner (pEnemy[1]) only while its Be_flg bit 0 is set
     Mizu_div_main(pOwork, Size_x, Size_z, G.pEnemy[0]);
@@ -353,21 +355,25 @@ VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
 
 VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WORK* pEwork)
 {
-    LONG D0, D1, D2;
-    LONG Dx, Dz;
-    ULONG i, j;
-    BOX Box;
-    VECTOR Vec1;
-    SVECTOR Svec[4];
-    MATRIX m;
-    MATRIX workm;
-    LONG otz[2]; // OTZ words of the two stszotz calls
-    POLY_GT4* pP0;
-    USHORT* A0;
-    UCHAR* A1;
-    ULONG* A2;
-    ULONG* A3;
-    ULONG Mask;
+    LONG D0;               // target cell index, later the cell's CLUT
+    LONG D1;               // running cell index, later the cell's texture page
+    LONG D2;               // count of occupied cells passed, i.e. the packet index
+    LONG Dx;               // target cell column, then its X origin in local space
+    LONG Dz;               // target cell row, then its Z origin in local space
+    ULONG i;    // loop counter
+    ULONG j;    // loop counter
+    BOX Box;               // local-space bounds of the whole water grid
+    VECTOR Vec1;           // target position in the water model's local space
+    SVECTOR Svec[4];       // corners of the sub-polygon being projected
+    MATRIX m;              // rotation, then the combined world-to-screen matrix
+    MATRIX workm;          // water model's local-to-world matrix
+    LONG otz[2];           // OTZ words of the two stszotz calls
+    POLY_GT4* pP0;         // original cell polygon, then the subdivision polygons
+    USHORT* A0;            // cell-occupancy bitmask row (bit 15 = first cell)
+    UCHAR* A1;             // current row of Div_prim_coord
+    ULONG* A2;             // ordering table base for the active buffer
+    ULONG* A3;             // ordering table slot receiving the polygon
+    ULONG Mask;            // tag mask clearing the high byte (hides the cell)
 
     Box.W = (SHORT)(Size_x * 0x708 - 1);
     Box.X = 0;

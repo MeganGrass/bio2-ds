@@ -16,7 +16,7 @@
 
 #include "DEF\TYPES.H"
 
-// Sprite record of the ending sequence, packed to the retail ENDING.BIN layout.
+// Sprite record of the ending sequence, packed to the ENDING.BIN layout.
 struct tagEND_SPR
 {
     UCHAR Be_flg; // visible/highlight flags

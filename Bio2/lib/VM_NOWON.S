@@ -1,16 +1,15 @@
 # VM_NOWON.S - LIBSND member VM_NOWON: _SsVmKeyOnNow, start a sample voice for a sequence note.
 # Resident Evil 2 Dual Shock (SLUS-00748) decompilation.
 #
-# This member is assembler source for the same reason as VM_NO1.S: the DS revision keeps a 16-byte
+# This member is assembler source for the same reason as VM_NO1.S: this revision keeps a 16-byte
 # stack frame (addiu sp,sp,-0x10) while CC1PSX 2.7.2 allocates only 8 bytes for the identical body.
-# The 8 extra bytes are a dead, never-referenced stack slot in the DS object; no C source shape forces
+# The 8 extra bytes are a dead, never-referenced stack slot; no C source shape forces
 # the compiler to reserve it without also perturbing the instruction schedule (an inline-asm pad bumps
 # the frame but its scheduling barrier cascades ~1036 bytes).  Apart from those two sp immediates the
-# CC1PSX output is byte-identical to DS, so this file is the exact compiler-emitted assembly for
-# Bio2\prog\asm\VM_NOWON.C with ONLY the prologue/epilogue sp adjustment changed 8 -> 16.
-# STRICT: all 307 words equal the DS words (verified by linking and byte-comparing at 0x80083760).
-# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB, like the C members.  The .C file is kept
-# as the readable reference.
+# CC1PSX output is unchanged, so this file is the compiler-emitted assembly for
+# the C body with ONLY the prologue/epilogue sp adjustment changed 8 -> 16.
+# 307 words.
+# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB, like the C members.
 	.file   1 "Bio2/prog/asm/VM_NOWON.C"
 
  # GNU C 2.7.2.SN32.3.7 Build 0001 [AL 1.1, MM 40] Sony Playstation compiled by CC

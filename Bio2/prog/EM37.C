@@ -86,10 +86,10 @@ static USHORT Em2b_life_flg40 = 0xFA;
 static USHORT Em2b_life_easy_flg40 = 0xC8;
 static SHORT Em37_pos_xyz[4][4] =
 {
-    { 965, -2243, -1933, 0 },
-    { 1615, -706, -2440, 0 },
-    { 1409, -683, 2495, 2048 },
-    { 957, -2426, 1958, 2048 }
+    { 965, -2243, -1933, 0 },     // 0 //
+    { 1615, -706, -2440, 0 },     // 1 //
+    { 1409, -683, 2495, 2048 },   // 2 //
+    { 957, -2426, 1958, 2048 }    // 3 //
 };
 static CODE_PTR Em37_routine_0[8] =
 {
@@ -102,7 +102,9 @@ static CODE_PTR Em37_routine_0[8] =
     0,               // 6 //
     &Em37_Dead       // 7 //
 };
-static CODE_PTR Em37_Move_type[2] = {  // both entries the same
+// both entries the same
+static CODE_PTR Em37_Move_type[2] =
+{
     &Em37_Move_type00,  // 0 //
     &Em37_Move_type00   // 1 //
 };
@@ -123,7 +125,7 @@ static CODE_PTR Em37_mv_br_type00[16] =
     &Em37_mv0c_br,    // 12 //
     &Em37_mv0d_br,    // 13 //
     &Em37_mv0e_br,    // 14 //
-    &func_8010404C    // 15 //
+    &Em37_mv0f_br    // 15 //
 };
 static CODE_PTR Em37_mv_type00[16] =
 {
@@ -142,14 +144,14 @@ static CODE_PTR Em37_mv_type00[16] =
     &Em37_mv0c,     // 12 //
     &Em37_mv0d,     // 13 //
     &Em37_mv0e,     // 14 //
-    &func_80104054  // 15 //
+    &Em37_mv0f  // 15 //
 };
 static CODE_PTR Em37_mv_br_type01[] = { };
 static CODE_PTR Em37_mv_type01[] = { };
 static UCHAR Em37_mv03_tbl[2][4] =
 {
-    { 30, 55, 60, 70 },
-    { 38, 50, 52, 60 }
+    { 30, 55, 60, 70 },   // 0 //
+    { 38, 50, 52, 60 }    // 1 //
 };
 static SHORT Em37_mv03_dir_tbl[4] =
 {
@@ -160,59 +162,59 @@ static SHORT Em37_mv03_dir_tbl[4] =
 };
 static SHORT Em37_mv08_tbl[4][6] =
 {
-    { 768, 0, 32, 2304, 0, 128 },
-    { 1536, 0, 32, 2816, 0, 128 },
-    { 2560, 0, 32, 64, 0, -64 },
-    { 3584, 0, 32, 1920, 0, 128 }
+    { 768, 0, 32, 2304, 0, 128 },    // 0 //
+    { 1536, 0, 32, 2816, 0, 128 },   // 1 //
+    { 2560, 0, 32, 64, 0, -64 },     // 2 //
+    { 3584, 0, 32, 1920, 0, 128 }    // 3 //
 };
 static SHORT Em37_mv0b_tbl[16][4] =
 {
-    { 1920, 0, 128, 0 },
-    { 64, 0, -64, 0 },
-    { 64, 0, -64, 0 },
-    { 1536, 0, 128, 0 },
-    { 2048, 0, 128, 0 },
-    { 2560, 0, 128, 0 },
-    { 896, 0, 128, 0 },
-    { 2048, 0, 128, 0 },
-    { 2944, 0, 128, 0 },
-    { 3072, 0, 128, 0 },
-    { 896, 0, 128, 0 },
-    { 1280, 0, 128, 0 },
-    { 2304, 0, 128, 0 },
-    { 2816, 0, 128, 0 },
-    { 64, 0, -64, 0 },
-    { 1920, 0, 128, 0 }
+    { 1920, 0, 128, 0 },   // 0 //
+    { 64, 0, -64, 0 },     // 1 //
+    { 64, 0, -64, 0 },     // 2 //
+    { 1536, 0, 128, 0 },   // 3 //
+    { 2048, 0, 128, 0 },   // 4 //
+    { 2560, 0, 128, 0 },   // 5 //
+    { 896, 0, 128, 0 },    // 6 //
+    { 2048, 0, 128, 0 },   // 7 //
+    { 2944, 0, 128, 0 },   // 8 //
+    { 3072, 0, 128, 0 },   // 9 //
+    { 896, 0, 128, 0 },    // 10 //
+    { 1280, 0, 128, 0 },   // 11 //
+    { 2304, 0, 128, 0 },   // 12 //
+    { 2816, 0, 128, 0 },   // 13 //
+    { 64, 0, -64, 0 },     // 14 //
+    { 1920, 0, 128, 0 }    // 15 //
 };
 // per-tentacle move offset, start Cdir_z, spare
 static SHORT Em37_mv0d_tbl[4][3] =
 {
-    { 0x17, -0x80, 0x22 },
-    { 0x15, -0x100, 0x20 },
-    { 0x15, -0x100, 0x20 },
-    { 0x17, -0x80, 0x22 }
+    { 0x17, -0x80, 0x22 },    // 0 //
+    { 0x15, -0x100, 0x20 },   // 1 //
+    { 0x15, -0x100, 0x20 },   // 2 //
+    { 0x17, -0x80, 0x22 }     // 3 //
 };
 static CODE_PTR Em37_dm[][9] = { };
 static UCHAR Em37_Dm_cnt[18][2] =
 {
-    { 1, 2 },
-    { 2, 1 },
-    { 2, 1 },
-    { 6, 1 },
-    { 8, 2 },
-    { 10, 2 },
-    { 2, 1 },
-    { 3, 1 },
-    { 2, 2 },
-    { 20, 3 },
-    { 20, 3 },
-    { 9, 0 },
-    { 2, 1 },
-    { 10, 0 },
-    { 1, 0 },
-    { 2, 0 },
-    { 20, 0 },
-    { 1, 0 }
+    { 1, 2 },    // 0 //
+    { 2, 1 },    // 1 //
+    { 2, 1 },    // 2 //
+    { 6, 1 },    // 3 //
+    { 8, 2 },    // 4 //
+    { 10, 2 },   // 5 //
+    { 2, 1 },    // 6 //
+    { 3, 1 },    // 7 //
+    { 2, 2 },    // 8 //
+    { 20, 3 },   // 9 //
+    { 20, 3 },   // 10 //
+    { 9, 0 },    // 11 //
+    { 2, 1 },    // 12 //
+    { 10, 0 },   // 13 //
+    { 1, 0 },    // 14 //
+    { 2, 0 },    // 15 //
+    { 20, 0 },   // 16 //
+    { 1, 0 }     // 17 //
 };
 static CODE_PTR Em37_die[][9] = { };
 static CODE_PTR Em37_sce[] = { };
@@ -222,38 +224,101 @@ static CODE_PTR Pldamage_Em37_tbl[5] =
     &Em37_pldm00,    // 1 //
     &Em37_pldm01,    // 2 //
     &func_801046AC,  // 3 //
-    &func_801048F4   // 4 //
+    &Em37_pldm03   // 4 //
 };
 static CODE_PTR Pldie_Em37_tbl[] = { };
 static JH_TBL G5s_jh0_tbl[30] =
 {
-    { 1, 4096 }, { 13, 4096 }, { 25, 4096 }, { 37, 4096 }, { 49, 4096 }, { 2, 3296 },
-    { 14, 3296 }, { 26, 3296 }, { 38, 3296 }, { 50, 3296 }, { 3, 2496 }, { 15, 2496 },
-    { 27, 2496 }, { 39, 2496 }, { 51, 2496 }, { 4, 1600 }, { 16, 1600 }, { 28, 1600 },
-    { 40, 1600 }, { 52, 1600 }, { 5, 800 }, { 17, 800 }, { 29, 800 }, { 41, 800 },
-    { 53, 800 }, { 6, 0 }, { 18, 0 }, { 30, 0 }, { 42, 0 }, { 54, 0 }
+    { 1, 4096 },    // 0 //
+    { 13, 4096 },   // 1 //
+    { 25, 4096 },   // 2 //
+    { 37, 4096 },   // 3 //
+    { 49, 4096 },   // 4 //
+    { 2, 3296 },    // 5 //
+    { 14, 3296 },   // 6 //
+    { 26, 3296 },   // 7 //
+    { 38, 3296 },   // 8 //
+    { 50, 3296 },   // 9 //
+    { 3, 2496 },    // 10 //
+    { 15, 2496 },   // 11 //
+    { 27, 2496 },   // 12 //
+    { 39, 2496 },   // 13 //
+    { 51, 2496 },   // 14 //
+    { 4, 1600 },    // 15 //
+    { 16, 1600 },   // 16 //
+    { 28, 1600 },   // 17 //
+    { 40, 1600 },   // 18 //
+    { 52, 1600 },   // 19 //
+    { 5, 800 },     // 20 //
+    { 17, 800 },    // 21 //
+    { 29, 800 },    // 22 //
+    { 41, 800 },    // 23 //
+    { 53, 800 },    // 24 //
+    { 6, 0 },       // 25 //
+    { 18, 0 },      // 26 //
+    { 30, 0 },      // 27 //
+    { 42, 0 },      // 28 //
+    { 54, 0 }       // 29 //
 };
-static JH_HEAD G5s_jh0_head[1] = { { 0, 1, 30, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0, 0, 0, 0, { -3750, 0, 0, 0 }, G5s_jh0_tbl } };
+static JH_HEAD G5s_jh0_head[1] =
+{
+    { 0, 1, 30, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0, 0, 0, 0, { -3750, 0, 0, 0 }, G5s_jh0_tbl }    // 0 //
+};
 static JH_TBL G5s_jh1_tbl[20] =
 {
-    { 7, 3072 }, { 19, 3072 }, { 31, 3072 }, { 43, 3072 }, { 55, 3072 }, { 8, 2048 },
-    { 20, 2048 }, { 32, 2048 }, { 44, 2048 }, { 56, 2048 }, { 9, 1024 }, { 21, 1024 },
-    { 33, 1024 }, { 45, 1024 }, { 57, 1024 }, { 10, 0 }, { 22, 0 }, { 34, 0 },
-    { 46, 0 }, { 58, 0 }
+    { 7, 3072 },    // 0 //
+    { 19, 3072 },   // 1 //
+    { 31, 3072 },   // 2 //
+    { 43, 3072 },   // 3 //
+    { 55, 3072 },   // 4 //
+    { 8, 2048 },    // 5 //
+    { 20, 2048 },   // 6 //
+    { 32, 2048 },   // 7 //
+    { 44, 2048 },   // 8 //
+    { 56, 2048 },   // 9 //
+    { 9, 1024 },    // 10 //
+    { 21, 1024 },   // 11 //
+    { 33, 1024 },   // 12 //
+    { 45, 1024 },   // 13 //
+    { 57, 1024 },   // 14 //
+    { 10, 0 },      // 15 //
+    { 22, 0 },      // 16 //
+    { 34, 0 },      // 17 //
+    { 46, 0 },      // 18 //
+    { 58, 0 }       // 19 //
 };
-static JH_HEAD G5s_jh1_head[1] = { { 1, 2, 20, 0, 0, 0, 0, { -3750, 0, 0, 0 }, 0, 0, 0, 0, { -6753, 0, 0, 0 }, G5s_jh1_tbl } };
+static JH_HEAD G5s_jh1_head[1] =
+{
+    { 1, 2, 20, 0, 0, 0, 0, { -3750, 0, 0, 0 }, 0, 0, 0, 0, { -6753, 0, 0, 0 }, G5s_jh1_tbl }    // 0 //
+};
 static JH_TBL G5s_jh2_tbl[16] =
 {
-    { 11, 3072 }, { 23, 3072 }, { 35, 3072 }, { 47, 3072 }, { 59, 3072 }, { 12, 2048 },
-    { 24, 2048 }, { 36, 2048 }, { 48, 2048 }, { 60, 2048 }, { 61, 1024 }, { 62, 1024 },
-    { 63, 1024 }, { 64, 1024 }, { 65, 1024 }, { 0, 0 }
+    { 11, 3072 },   // 0 //
+    { 23, 3072 },   // 1 //
+    { 35, 3072 },   // 2 //
+    { 47, 3072 },   // 3 //
+    { 59, 3072 },   // 4 //
+    { 12, 2048 },   // 5 //
+    { 24, 2048 },   // 6 //
+    { 36, 2048 },   // 7 //
+    { 48, 2048 },   // 8 //
+    { 60, 2048 },   // 9 //
+    { 61, 1024 },   // 10 //
+    { 62, 1024 },   // 11 //
+    { 63, 1024 },   // 12 //
+    { 64, 1024 },   // 13 //
+    { 65, 1024 },   // 14 //
+    { 0, 0 }        // 15 //
 };
-static JH_HEAD G5s_jh2_head[1] = { { 2, 3, 16, 0, 0, 0, 0, { -6753, 0, 0, 0 }, 0, 0, 0, 0, { -8261, 0, 0, 0 }, G5s_jh2_tbl } };
+static JH_HEAD G5s_jh2_head[1] =
+{
+    { 2, 3, 16, 0, 0, 0, 0, { -6753, 0, 0, 0 }, 0, 0, 0, 0, { -8261, 0, 0, 0 }, G5s_jh2_tbl }    // 0 //
+};
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;  // parent (enemy 2) parts while following it, then this enemy's own parts for the size sync
+    SVECTOR Sv;                // this tentacle's slot offset from the parent joint, rotated into world space
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -338,12 +403,12 @@ static VOID Em37_after(ENEMY_WORK* pEm)
 
 static VOID Em37_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register ULONG i;
-    MATRIX M;
-    register GLOBAL* pG = &G;
-    register ENEMY_WORK* pKem;
+    register PARTS_W* pP_ptr;  // this enemy's parts array (tentacle segments)
+    SVECTOR Sv;                // this slot's offset from the parent, rotated into world space
+    register ULONG i;          // this enemy's index in G.pEnemy[]; slot number is i - 3
+    MATRIX M;                  // parent (enemy 2) rotation matrix
+    register GLOBAL* pG = &G;  // local alias for global G
+    register ENEMY_WORK* pKem; // spawned child enemy work (Type 8) used for the attack collision
 
     *(LONG*)&pEm->Routine_0 = 1;
 
@@ -363,8 +428,8 @@ static VOID Em37_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF->Nemoto_no = 0;
     EF->etc_flg = 0;
     EF->Q_timer = 0;
-    EF->Retail_0C = 0;
-    EF->Retail_0B = 0;
+    EF->Part4_timer = 0;
+    EF->Part4_state = 0;
 
     pEm->Be_flg |= 8;
 
@@ -534,7 +599,7 @@ static VOID Em37_mv00_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     switch (pEm->Routine_2)
     {
@@ -556,8 +621,11 @@ static VOID Em37_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr, *pTa;
-    register LONG X, Z, L;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    register PARTS_W* pTa;     // player's parts (aim target)
+    register LONG X;           // horizontal distance to the player in the y/z plane
+    register LONG Z;           // player z offset, squared into the distance
+    register LONG L;           // player x offset, divisor for the elevation angle
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -631,9 +699,10 @@ static VOID Em37_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr, *pTa;
-    register LONG X;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    register PARTS_W* pTa;     // player's parts (aim target)
+    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF to pick the shrink phase
+    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -841,7 +910,7 @@ static VOID Em37_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -974,7 +1043,7 @@ static VOID Em37_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pTa;
+    register PARTS_W* pTa;  // player's parts (aim target)
 
     switch (pEm->Routine_2)
     {
@@ -1005,7 +1074,8 @@ static VOID Em37_mv05_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr, *pTa;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    register PARTS_W* pTa;     // player's parts (aim target)
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1052,7 +1122,7 @@ static VOID Em37_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1079,7 +1149,7 @@ static VOID Em37_mv07_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pTa;
+    register PARTS_W* pTa;  // player's parts (aim target)
 
     switch (pEm->Routine_2)
     {
@@ -1104,10 +1174,17 @@ static VOID Em37_mv08_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    SVECTOR Sv0;               // unused; reserves a stack slot
 
-    UCHAR Mot_tbl[4] = { 14, 14, 16, 15 };
+    // motion number per tentacle slot (EF->No)
+    UCHAR Mot_tbl[4] =
+    {
+        14,   // 0 //
+        14,   // 1 //
+        16,   // 2 //
+        15    // 3 //
+    };
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1237,9 +1314,9 @@ static VOID Em37_mv09_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register LONG X;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF to pick the shrink phase
+    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1442,7 +1519,7 @@ static VOID Em37_mv0a_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1517,9 +1594,10 @@ static VOID Em37_mv0b_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register LONG X, Ck;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF; also the size-scaling input
+    register LONG Ck;          // random start-pose row group (0, 4, 8 or 12) added to the slot number in Em37_mv0b_tbl
+    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1637,7 +1715,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Snd_se_enem(2, pEm);
 
         EF->Q_timer = 7;
-        EF->Retail_0B = 1;  // starts func_80105560's toggle state
+        EF->Part4_state = 1;  // starts Em37_part4_reveal_toggle's toggle state
 
     case 5:
         if ((USHORT)pEm->Timer0-- == 0)
@@ -1777,7 +1855,7 @@ static VOID Em37_mv0c_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1841,7 +1919,7 @@ static VOID Em37_mv0d_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     // the tentacle tracks the player while it rises and grabs (Routine 0x305)
     // or re-grabs a held player (0x405) on frames 26..32
@@ -1959,8 +2037,8 @@ static VOID Em37_mv0e_br(ENEMY_WORK* pEm)
 
 static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
+    SVECTOR Sv0;               // random spray-effect velocity jitter passed to Esp_call
 
     // rise with spray effects, hold, drop and bounce on the floor (vibration),
     // then darken and shrink away (states 0..7)
@@ -2074,7 +2152,7 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer0 = (SHORT)(pEm->Timer0 * -1) >> 4;
 
             {
-                CHAR _t2 = pEm->Timer2;
+                CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement
                 pEm->Timer2 = _t2 - 1;
                 if (!_t2)
                 {
@@ -2145,13 +2223,13 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_8010404C(ENEMY_WORK* pEm)
+static VOID Em37_mv0f_br(ENEMY_WORK* pEm)
 {
 }
 
-static VOID func_80104054(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em37_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -2226,8 +2304,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;
-    SVECTOR Sv0;
+    MATRIX M;       // rotation facing the parent, used to build the knock-back velocity
+    SVECTOR Sv0;    // facing angle (vy) then the knock-back speed vector (vx = 800)
 
     switch (pEm->Routine_2)
     {
@@ -2345,8 +2423,8 @@ static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;
-    SVECTOR Sv;
+    MATRIX M;   // rotation facing the parent, used to build the knock-back velocity
+    SVECTOR Sv; // facing angle (vy) then the knock-back speed vector (vx = 600)
 
     switch (pEm->Routine_2)
     {
@@ -2410,10 +2488,10 @@ static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_801048F4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em37_pldm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;
-    SVECTOR Sv;
+    MATRIX M;   // rotation facing the parent, used to build the knock-back velocity
+    SVECTOR Sv; // facing angle (vy) then the knock-back speed vector (vx = 600)
 
     switch (pEm->Routine_2)
     {
@@ -2512,7 +2590,7 @@ static ULONG G5s_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID G5s_Jh_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;  // this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
     MulJh(pEm, pP_ptr, G5s_jh0_head);
@@ -2523,8 +2601,8 @@ static VOID G5s_Jh_move(ENEMY_WORK* pEm)
 
 static VOID Goto00_x(ENEMY_WORK* pEm, LONG Vec_y, LONG Vec_z, SHORT Add_dir)
 {
-    register SHORT Dir;
-    USHORT Sa;  // no SYM record, as EM_SUB.C Goto00
+    register SHORT Dir;  // angle from this enemy to the target (Direction_ck)
+    USHORT Sa;           // angle error plus one step, tested against two steps to decide snap vs. turn
 
     Dir = Direction_ck(pEm->Pos_y, -pEm->Pos_z, Vec_y, -Vec_z);
 
@@ -2545,8 +2623,8 @@ static VOID Goto00_x(ENEMY_WORK* pEm, LONG Vec_y, LONG Vec_z, SHORT Add_dir)
 
 static VOID Em37_ob_at(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP;  // no SYM record; CSE folds base + 1 away
+    SVECTOR Sv;            // vector from attack point 0 to attack point 1, subdivided for points 2 and 3
+    register PARTS_W* pP;  // walks parts 1 then 0 for the attack points; CSE folds base + 1 away
 
     pP = pEm->pSin_parts_ptr + 1;
     pEm->Atd[0].X = pP->Workm.t[0];
@@ -2578,9 +2656,9 @@ static VOID Em37_ob_at(ENEMY_WORK* pEm)
 
 static VOID Em37_ob_at1(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register ENEMY_WORK* pO;
-    register PARTS_W* pP;  // no SYM record; CSE folds base + 3 away
+    SVECTOR Sv;            // vector from attack point 2 to attack point 1, halved for point 3
+    register ENEMY_WORK* pO;  // previous slot's enemy (EF->No - 1) whose parts carry the attack points
+    register PARTS_W* pP;  // walks that enemy's parts 3, 2, 1; CSE folds base + 3 away
 
     pO = G.pEnemy[EF->No - 1];
 
@@ -2615,10 +2693,13 @@ static VOID Em37_ob_at1(ENEMY_WORK* pEm)
 
 static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto)
 {
-    register LONG i, Flg = 0;
-    register ENEMY_WORK* pEm, **ppEm, **pTmp;
-    register GLOBAL* pG = &G;
-    register ULONG Mem_top;
+    register LONG i;                // remaining free-slot scan count; becomes the new enemy's Work_no
+    register LONG Flg = 0;          // 1 if the enemy table end was extended and must be rolled back on failure
+    register ENEMY_WORK* pEm;       // the new enemy work area
+    register ENEMY_WORK** ppEm;     // table slot being scanned / claimed
+    register ENEMY_WORK** pTmp;     // saved previous ppEnemy_end for rollback
+    register GLOBAL* pG = &G;       // local alias for global G
+    register ULONG Mem_top;         // bump pointer into the free work memory
 
     i = 0x20;
 
@@ -2748,25 +2829,25 @@ static VOID Em37_hari_quake(ENEMY_WORK* pEm)
     }
 }
 
-static VOID func_80105560(ENEMY_WORK* pEm)
+static VOID Em37_part4_reveal_toggle(ENEMY_WORK* pEm)
 {
-    switch (EF->Retail_0B)
+    switch (EF->Part4_state)
     {
     case 1:
         pEm->pSin_parts_ptr[4].Be_flg = (pEm->pSin_parts_ptr[4].Be_flg & ~EM37_PARTS_BE_HIDDEN) | EM37_PARTS_BE_FREEZE_XFORM;
-        EF->Retail_0B = 2;
-        EF->Retail_0C = 150;
+        EF->Part4_state = 2;
+        EF->Part4_timer = 150;
 
     case 2:
-        if ((SHORT)EF->Retail_0C-- == 0)
+        if ((SHORT)EF->Part4_timer-- == 0)
         {
-            EF->Retail_0B = 3;
+            EF->Part4_state = 3;
         }
         break;
 
     case 3:
         pEm->pSin_parts_ptr[4].Be_flg = (pEm->pSin_parts_ptr[4].Be_flg | EM37_PARTS_BE_HIDDEN) & ~EM37_PARTS_BE_FREEZE_XFORM;
-        EF->Retail_0B = 0;
+        EF->Part4_state = 0;
         break;
     case 0:
         break;

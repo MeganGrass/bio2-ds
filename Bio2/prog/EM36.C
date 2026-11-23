@@ -8,7 +8,7 @@
  *  D:\Bio2\prog\EM36.C
  */
 /*
-    this overlay links into two retail slots from the same source, 0x19 and
+    this overlay links into two overlay slots from the same source, 0x19 and
     0x37; only the enemy-number-specific entry names differ (Em136/Em236,
     Pldamege_Em136/Pldamege_Em236, Pldie_Em136/Pldie_Em236), selected by
     OVL_37. several byte fields are written together as one word
@@ -32,11 +32,29 @@ static USHORT Em23_life = 300;
 static USHORT Em23_life_easy = 300;
 static USHORT Em2a_life[10] =
 {
-    250, 450, 300, 300, 220, 300, 400, 300, 400, 350
+    250,   // 0 //
+    450,   // 1 //
+    300,   // 2 //
+    300,   // 3 //
+    220,   // 4 //
+    300,   // 5 //
+    400,   // 6 //
+    300,   // 7 //
+    400,   // 8 //
+    350    // 9 //
 };
 static USHORT Em2a_life_easy[10] =
 {
-    180, 340, 220, 240, 175, 240, 310, 240, 310, 300
+    180,   // 0 //
+    340,   // 1 //
+    220,   // 2 //
+    240,   // 3 //
+    175,   // 4 //
+    240,   // 5 //
+    310,   // 6 //
+    240,   // 7 //
+    310,   // 8 //
+    300    // 9 //
 };
 // a second complete life-value set follows (selected by G.System_flg & SYS_ALT_DATA_SET);
 // second-set names are unverified; none is referenced by this unit
@@ -44,129 +62,558 @@ static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
-static USHORT Em2a_life_flg40[10] = { 0xFA, 0x1C2, 0x12C, 0x12C, 0xDC, 0x12C, 0x190, 0x12C, 0x190, 0x15E };
-static USHORT Em2a_life_easy_flg40[10] = { 0xB4, 0x154, 0xDC, 0xF0, 0xAF, 0xF0, 0x136, 0xF0, 0x136, 0x12C };
+static USHORT Em2a_life_flg40[10] =
+{
+    0xFA,    // 0 //
+    0x1C2,   // 1 //
+    0x12C,   // 2 //
+    0x12C,   // 3 //
+    0xDC,    // 4 //
+    0x12C,   // 5 //
+    0x190,   // 6 //
+    0x12C,   // 7 //
+    0x190,   // 8 //
+    0x15E    // 9 //
+};
+static USHORT Em2a_life_easy_flg40[10] =
+{
+    0xB4,    // 0 //
+    0x154,   // 1 //
+    0xDC,    // 2 //
+    0xF0,    // 3 //
+    0xAF,    // 4 //
+    0xF0,    // 5 //
+    0x136,   // 6 //
+    0xF0,    // 7 //
+    0x136,   // 8 //
+    0x12C    // 9 //
+};
 static USHORT Em2b_life_flg40 = 0xFA;
 static USHORT Em2b_life_easy_flg40 = 0xC8;
-static CODE_PTR Em36_routine_0[8] = { &Em36_Init, &Em36_Move, &Em36_Damage, &Em36_Die, &Em36_Scenario, 0, 0, &Em36_Dead };
+static CODE_PTR Em36_routine_0[8] =
+{
+    &Em36_Init,       // 0 //
+    &Em36_Move,       // 1 //
+    &Em36_Damage,     // 2 //
+    &Em36_Die,        // 3 //
+    &Em36_Scenario,   // 4 //
+    0,                // 5 //
+    0,                // 6 //
+    &Em36_Dead        // 7 //
+};
 static UCHAR Em36_Me3_0[10] =
 {
-    9, 3, 4, 122, 123, 133, 150, 194, 201, 205
+    9,     // 0 //
+    3,     // 1 //
+    4,     // 2 //
+    122,   // 3 //
+    123,   // 4 //
+    133,   // 5 //
+    150,   // 6 //
+    194,   // 7 //
+    201,   // 8 //
+    205    // 9 //
 };
 static UCHAR Em36_Me4_0[3] =
 {
-    2, 218, 219
+    2,     // 0 //
+    218,   // 1 //
+    219    // 2 //
 };
 static UCHAR Em36_Me3_1[9] =
 {
-    8, 0, 1, 2, 59, 60, 97, 189, 190
+    8,     // 0 //
+    0,     // 1 //
+    1,     // 2 //
+    2,     // 3 //
+    59,    // 4 //
+    60,    // 5 //
+    97,    // 6 //
+    189,   // 7 //
+    190    // 8 //
 };
 static UCHAR Em36_Me4_1[5] =
 {
-    4, 39, 53, 91, 92
+    4,    // 0 //
+    39,   // 1 //
+    53,   // 2 //
+    91,   // 3 //
+    92    // 4 //
 };
 static MEDAMA Em36_Me[2] =
 {
-    { 0, 0, 0, 0, 0, 0, 0, 0, Em36_Me3_0, Em36_Me4_0, 2, 15, -15, 15, -15 },
-    { 0, 0, 0, 0, 0, 0, 0, 0, Em36_Me3_1, Em36_Me4_1, 2, 15, -15, 15, -15 }
+    { 0, 0, 0, 0, 0, 0, 0, 0, Em36_Me3_0, Em36_Me4_0, 2, 15, -15, 15, -15 },   // 0 //
+    { 0, 0, 0, 0, 0, 0, 0, 0, Em36_Me3_1, Em36_Me4_1, 2, 15, -15, 15, -15 }    // 1 //
 };
 static CODE_PTR Em36_Move_type[1] = { &Em36_Move_type00 };
-static CODE_PTR Em36_mv_br_type00[5] = { &Em36_mv00_br, &Em36_mv01_br, &Em36_mv02_br, &Em36_mv03_br, &Em36_mv04_br };
-static CODE_PTR Em36_mv_type00[5] = { &Em36_mv00, &Em36_mv01, &Em36_mv02, &Em36_mv03, &Em36_mv04 };
+static CODE_PTR Em36_mv_br_type00[5] =
+{
+    &Em36_mv00_br,   // 0 //
+    &Em36_mv01_br,   // 1 //
+    &Em36_mv02_br,   // 2 //
+    &Em36_mv03_br,   // 3 //
+    &Em36_mv04_br    // 4 //
+};
+static CODE_PTR Em36_mv_type00[5] =
+{
+    &Em36_mv00,   // 0 //
+    &Em36_mv01,   // 1 //
+    &Em36_mv02,   // 2 //
+    &Em36_mv03,   // 3 //
+    &Em36_mv04    // 4 //
+};
 // Em36_set_em37_1set mode per Timer3 row and random column
 static ULONG Em36_mv03_set_tbl[8][2] =
 {
-    { 0x301, 0x301 }, { 0xD01, 0xD01 }, { 0x301, 0x301 }, { 0xD01, 0x301 },
-    { 0xD01, 0x301 }, { 0xD01, 0xD01 }, { 0xD01, 0xD01 }, { 0x301, 0xD01 }
+    { 0x301, 0x301 },   // 0 //
+    { 0xD01, 0xD01 },   // 1 //
+    { 0x301, 0x301 },   // 2 //
+    { 0xD01, 0x301 },   // 3 //
+    { 0xD01, 0x301 },   // 4 //
+    { 0xD01, 0xD01 },   // 5 //
+    { 0xD01, 0xD01 },   // 6 //
+    { 0x301, 0xD01 }    // 7 //
 };
 static UCHAR Em36_Dm_cnt[18] =
 {
-    5, 5, 5, 5, 14, 20, 14, 20, 14, 14, 14, 5, 5, 20, 1, 1,
-    20, 1
+    5,    // 0 //
+    5,    // 1 //
+    5,    // 2 //
+    5,    // 3 //
+    14,   // 4 //
+    20,   // 5 //
+    14,   // 6 //
+    20,   // 7 //
+    14,   // 8 //
+    14,   // 9 //
+    14,   // 10 //
+    5,    // 11 //
+    5,    // 12 //
+    20,   // 13 //
+    1,    // 14 //
+    1,    // 15 //
+    20,   // 16 //
+    1     // 17 //
 };
 // Em36_die00 effect spline points (x, y, z, pad)
 static SHORT Em36_die_pos_tbl[4][4] =
 {
-    { 1903, -1046, -2310, 0 }, { 1703, -2646, -750, 0 }, { 2393, -546, 1410, 0 }, { 1443, -2266, 1410, 0 }
+    { 1903, -1046, -2310, 0 },   // 0 //
+    { 1703, -2646, -750, 0 },    // 1 //
+    { 2393, -546, 1410, 0 },     // 2 //
+    { 1443, -2266, 1410, 0 }     // 3 //
 };
 static CODE_PTR Em36_sce[] = { };
 static CODE_PTR Pldamage_Em36_tbl[1] = { &Em36_pldm00 };
 static CODE_PTR Pldie_Em36_tbl[1] = { &Em36_pldie00 };
 static JH_TBL G5a_jh0_tbl[186] =
 {
-    { 43, 4096 }, { 44, 4096 }, { 161, 4096 }, { 183, 4096 }, { 157, 4096 }, { 158, 4096 },
-    { 159, 4096 }, { 180, 4096 }, { 178, 4096 }, { 179, 4096 }, { 177, 4096 }, { 176, 4096 },
-    { 175, 4096 }, { 122, 4096 }, { 123, 4096 }, { 124, 4096 }, { 181, 4096 }, { 125, 4096 },
-    { 182, 4096 }, { 142, 4096 }, { 141, 4096 }, { 140, 4096 }, { 191, 4096 }, { 187, 4096 },
-    { 186, 4096 }, { 189, 4096 }, { 190, 4096 }, { 188, 4096 }, { 184, 4096 }, { 185, 4096 },
-    { 121, 3414 }, { 156, 3414 }, { 42, 3414 }, { 174, 3414 }, { 139, 3414 }, { 120, 2730 },
-    { 155, 2730 }, { 41, 2730 }, { 173, 2730 }, { 138, 2730 }, { 85, 2048 }, { 119, 2048 },
-    { 154, 2048 }, { 40, 2048 }, { 172, 2048 }, { 137, 2048 }, { 103, 2048 }, { 84, 1366 },
-    { 118, 1366 }, { 153, 1366 }, { 39, 1366 }, { 171, 1366 }, { 136, 1366 }, { 102, 1366 },
-    { 196, 1026 }, { 195, 1026 }, { 194, 1026 }, { 83, 682 }, { 117, 682 }, { 152, 682 },
-    { 38, 682 }, { 170, 682 }, { 135, 682 }, { 101, 682 }, { 0, 0 }, { 1, 0 },
-    { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 },
-    { 8, 0 }, { 9, 0 }, { 10, 0 }, { 11, 0 }, { 12, 0 }, { 13, 0 },
-    { 14, 0 }, { 15, 0 }, { 16, 0 }, { 17, 0 }, { 18, 0 }, { 19, 0 },
-    { 20, 0 }, { 21, 0 }, { 22, 0 }, { 23, 0 }, { 24, 0 }, { 25, 0 },
-    { 26, 0 }, { 27, 0 }, { 28, 0 }, { 29, 0 }, { 30, 0 }, { 31, 0 },
-    { 32, 0 }, { 33, 0 }, { 34, 0 }, { 35, 0 }, { 36, 0 }, { 37, 0 },
-    { 45, 0 }, { 46, 0 }, { 47, 0 }, { 48, 0 }, { 49, 0 }, { 50, 0 },
-    { 51, 0 }, { 52, 0 }, { 53, 0 }, { 54, 0 }, { 55, 0 }, { 56, 0 },
-    { 57, 0 }, { 58, 0 }, { 59, 0 }, { 60, 0 }, { 61, 0 }, { 62, 0 },
-    { 63, 0 }, { 64, 0 }, { 65, 0 }, { 66, 0 }, { 67, 0 }, { 68, 0 },
-    { 69, 0 }, { 70, 0 }, { 71, 0 }, { 72, 0 }, { 73, 0 }, { 74, 0 },
-    { 75, 0 }, { 76, 0 }, { 77, 0 }, { 78, 0 }, { 79, 0 }, { 80, 0 },
-    { 81, 0 }, { 82, 0 }, { 92, 0 }, { 93, 0 }, { 94, 0 }, { 95, 0 },
-    { 96, 0 }, { 97, 0 }, { 98, 0 }, { 99, 0 }, { 100, 0 }, { 109, 0 },
-    { 110, 0 }, { 111, 0 }, { 112, 0 }, { 113, 0 }, { 114, 0 }, { 115, 0 },
-    { 116, 0 }, { 126, 0 }, { 127, 0 }, { 128, 0 }, { 129, 0 }, { 130, 0 },
-    { 131, 0 }, { 132, 0 }, { 133, 0 }, { 134, 0 }, { 143, 0 }, { 144, 0 },
-    { 145, 0 }, { 146, 0 }, { 147, 0 }, { 148, 0 }, { 149, 0 }, { 150, 0 },
-    { 151, 0 }, { 160, 0 }, { 162, 0 }, { 163, 0 }, { 164, 0 }, { 165, 0 },
-    { 166, 0 }, { 167, 0 }, { 168, 0 }, { 169, 0 }, { 197, 0 }, { 198, 0 }
+    { 43, 4096 },  // 0   //
+    { 44, 4096 },  // 1   //
+    { 161, 4096 }, // 2   //
+    { 183, 4096 }, // 3   //
+    { 157, 4096 }, // 4   //
+    { 158, 4096 }, // 5   //
+    { 159, 4096 }, // 6   //
+    { 180, 4096 }, // 7   //
+    { 178, 4096 }, // 8   //
+    { 179, 4096 }, // 9   //
+    { 177, 4096 }, // 10  //
+    { 176, 4096 }, // 11  //
+    { 175, 4096 }, // 12  //
+    { 122, 4096 }, // 13  //
+    { 123, 4096 }, // 14  //
+    { 124, 4096 }, // 15  //
+    { 181, 4096 }, // 16  //
+    { 125, 4096 }, // 17  //
+    { 182, 4096 }, // 18  //
+    { 142, 4096 }, // 19  //
+    { 141, 4096 }, // 20  //
+    { 140, 4096 }, // 21  //
+    { 191, 4096 }, // 22  //
+    { 187, 4096 }, // 23  //
+    { 186, 4096 }, // 24  //
+    { 189, 4096 }, // 25  //
+    { 190, 4096 }, // 26  //
+    { 188, 4096 }, // 27  //
+    { 184, 4096 }, // 28  //
+    { 185, 4096 }, // 29  //
+    { 121, 3414 }, // 30  //
+    { 156, 3414 }, // 31  //
+    { 42, 3414 },  // 32  //
+    { 174, 3414 }, // 33  //
+    { 139, 3414 }, // 34  //
+    { 120, 2730 }, // 35  //
+    { 155, 2730 }, // 36  //
+    { 41, 2730 },  // 37  //
+    { 173, 2730 }, // 38  //
+    { 138, 2730 }, // 39  //
+    { 85, 2048 },  // 40  //
+    { 119, 2048 }, // 41  //
+    { 154, 2048 }, // 42  //
+    { 40, 2048 },  // 43  //
+    { 172, 2048 }, // 44  //
+    { 137, 2048 }, // 45  //
+    { 103, 2048 }, // 46  //
+    { 84, 1366 },  // 47  //
+    { 118, 1366 }, // 48  //
+    { 153, 1366 }, // 49  //
+    { 39, 1366 },  // 50  //
+    { 171, 1366 }, // 51  //
+    { 136, 1366 }, // 52  //
+    { 102, 1366 }, // 53  //
+    { 196, 1026 }, // 54  //
+    { 195, 1026 }, // 55  //
+    { 194, 1026 }, // 56  //
+    { 83, 682 },   // 57  //
+    { 117, 682 },  // 58  //
+    { 152, 682 },  // 59  //
+    { 38, 682 },   // 60  //
+    { 170, 682 },  // 61  //
+    { 135, 682 },  // 62  //
+    { 101, 682 },  // 63  //
+    { 0, 0 },      // 64  //
+    { 1, 0 },      // 65  //
+    { 2, 0 },      // 66  //
+    { 3, 0 },      // 67  //
+    { 4, 0 },      // 68  //
+    { 5, 0 },      // 69  //
+    { 6, 0 },      // 70  //
+    { 7, 0 },      // 71  //
+    { 8, 0 },      // 72  //
+    { 9, 0 },      // 73  //
+    { 10, 0 },     // 74  //
+    { 11, 0 },     // 75  //
+    { 12, 0 },     // 76  //
+    { 13, 0 },     // 77  //
+    { 14, 0 },     // 78  //
+    { 15, 0 },     // 79  //
+    { 16, 0 },     // 80  //
+    { 17, 0 },     // 81  //
+    { 18, 0 },     // 82  //
+    { 19, 0 },     // 83  //
+    { 20, 0 },     // 84  //
+    { 21, 0 },     // 85  //
+    { 22, 0 },     // 86  //
+    { 23, 0 },     // 87  //
+    { 24, 0 },     // 88  //
+    { 25, 0 },     // 89  //
+    { 26, 0 },     // 90  //
+    { 27, 0 },     // 91  //
+    { 28, 0 },     // 92  //
+    { 29, 0 },     // 93  //
+    { 30, 0 },     // 94  //
+    { 31, 0 },     // 95  //
+    { 32, 0 },     // 96  //
+    { 33, 0 },     // 97  //
+    { 34, 0 },     // 98  //
+    { 35, 0 },     // 99  //
+    { 36, 0 },     // 100 //
+    { 37, 0 },     // 101 //
+    { 45, 0 },     // 102 //
+    { 46, 0 },     // 103 //
+    { 47, 0 },     // 104 //
+    { 48, 0 },     // 105 //
+    { 49, 0 },     // 106 //
+    { 50, 0 },     // 107 //
+    { 51, 0 },     // 108 //
+    { 52, 0 },     // 109 //
+    { 53, 0 },     // 110 //
+    { 54, 0 },     // 111 //
+    { 55, 0 },     // 112 //
+    { 56, 0 },     // 113 //
+    { 57, 0 },     // 114 //
+    { 58, 0 },     // 115 //
+    { 59, 0 },     // 116 //
+    { 60, 0 },     // 117 //
+    { 61, 0 },     // 118 //
+    { 62, 0 },     // 119 //
+    { 63, 0 },     // 120 //
+    { 64, 0 },     // 121 //
+    { 65, 0 },     // 122 //
+    { 66, 0 },     // 123 //
+    { 67, 0 },     // 124 //
+    { 68, 0 },     // 125 //
+    { 69, 0 },     // 126 //
+    { 70, 0 },     // 127 //
+    { 71, 0 },     // 128 //
+    { 72, 0 },     // 129 //
+    { 73, 0 },     // 130 //
+    { 74, 0 },     // 131 //
+    { 75, 0 },     // 132 //
+    { 76, 0 },     // 133 //
+    { 77, 0 },     // 134 //
+    { 78, 0 },     // 135 //
+    { 79, 0 },     // 136 //
+    { 80, 0 },     // 137 //
+    { 81, 0 },     // 138 //
+    { 82, 0 },     // 139 //
+    { 92, 0 },     // 140 //
+    { 93, 0 },     // 141 //
+    { 94, 0 },     // 142 //
+    { 95, 0 },     // 143 //
+    { 96, 0 },     // 144 //
+    { 97, 0 },     // 145 //
+    { 98, 0 },     // 146 //
+    { 99, 0 },     // 147 //
+    { 100, 0 },    // 148 //
+    { 109, 0 },    // 149 //
+    { 110, 0 },    // 150 //
+    { 111, 0 },    // 151 //
+    { 112, 0 },    // 152 //
+    { 113, 0 },    // 153 //
+    { 114, 0 },    // 154 //
+    { 115, 0 },    // 155 //
+    { 116, 0 },    // 156 //
+    { 126, 0 },    // 157 //
+    { 127, 0 },    // 158 //
+    { 128, 0 },    // 159 //
+    { 129, 0 },    // 160 //
+    { 130, 0 },    // 161 //
+    { 131, 0 },    // 162 //
+    { 132, 0 },    // 163 //
+    { 133, 0 },    // 164 //
+    { 134, 0 },    // 165 //
+    { 143, 0 },    // 166 //
+    { 144, 0 },    // 167 //
+    { 145, 0 },    // 168 //
+    { 146, 0 },    // 169 //
+    { 147, 0 },    // 170 //
+    { 148, 0 },    // 171 //
+    { 149, 0 },    // 172 //
+    { 150, 0 },    // 173 //
+    { 151, 0 },    // 174 //
+    { 160, 0 },    // 175 //
+    { 162, 0 },    // 176 //
+    { 163, 0 },    // 177 //
+    { 164, 0 },    // 178 //
+    { 165, 0 },    // 179 //
+    { 166, 0 },    // 180 //
+    { 167, 0 },    // 181 //
+    { 168, 0 },    // 182 //
+    { 169, 0 },    // 183 //
+    { 197, 0 },    // 184 //
+    { 198, 0 }     // 185 //
 };
 static JH_HEAD G5a_jh0_head[1] =
 {
-    { 1, 0, 186, 0, 0, 0, 0, { -2146, -807, 0, 0 }, 0, 0, 0, 0, { 0, 0, 0, 0 }, G5a_jh0_tbl }
+    { 1, 0, 186, 0, 0, 0, 0, { -2146, -807, 0, 0 }, 0, 0, 0, 0, { 0, 0, 0, 0 }, G5a_jh0_tbl }    // 0 //
 };
 static JH_TBL G5a_jh1_tbl[13] =
 {
-    { 86, 0 }, { 87, 0 }, { 88, 0 }, { 89, 0 }, { 90, 0 }, { 91, 0 },
-    { 104, 0 }, { 105, 0 }, { 106, 0 }, { 107, 0 }, { 108, 0 }, { 193, 0 },
-    { 192, 0 }
+    { 86, 0 },    // 0 //
+    { 87, 0 },    // 1 //
+    { 88, 0 },    // 2 //
+    { 89, 0 },    // 3 //
+    { 90, 0 },    // 4 //
+    { 91, 0 },    // 5 //
+    { 104, 0 },   // 6 //
+    { 105, 0 },   // 7 //
+    { 106, 0 },   // 8 //
+    { 107, 0 },   // 9 //
+    { 108, 0 },   // 10 //
+    { 193, 0 },   // 11 //
+    { 192, 0 }    // 12 //
 };
 static JH_HEAD G5a_jh1_head[1] =
 {
-    { 1, 3, 13, 0, 0, 0, 0, { -2146, -807, 0, 0 }, 0, 0, 0, 0, { -800, -500, 0, 0 }, G5a_jh1_tbl }
+    { 1, 3, 13, 0, 0, 0, 0, { -2146, -807, 0, 0 }, 0, 0, 0, 0, { -800, -500, 0, 0 }, G5a_jh1_tbl }    // 0 //
 };
 static CHAR Em36_iki[64] =
 {
-    12, 23, 35, 43, 51, 60, 66, 71, 75, 79, 82, 86, 89, 92, 94, 96,
-    97, 98, 99, 100, 99, 98, 97, 96, 94, 92, 89, 87, 85, 83, 80, 78,
-    75, 72, 68, 65, 62, 58, 54, 49, 44, 39, 34, 29, 24, 19, 13, 7,
-    0, -6, -15, -11, -26, -30, -32, -34, -35, -35, -34, -31, -25, -20, -10, 0
+    12,    // 0 //
+    23,    // 1 //
+    35,    // 2 //
+    43,    // 3 //
+    51,    // 4 //
+    60,    // 5 //
+    66,    // 6 //
+    71,    // 7 //
+    75,    // 8 //
+    79,    // 9 //
+    82,    // 10 //
+    86,    // 11 //
+    89,    // 12 //
+    92,    // 13 //
+    94,    // 14 //
+    96,    // 15 //
+    97,    // 16 //
+    98,    // 17 //
+    99,    // 18 //
+    100,   // 19 //
+    99,    // 20 //
+    98,    // 21 //
+    97,    // 22 //
+    96,    // 23 //
+    94,    // 24 //
+    92,    // 25 //
+    89,    // 26 //
+    87,    // 27 //
+    85,    // 28 //
+    83,    // 29 //
+    80,    // 30 //
+    78,    // 31 //
+    75,    // 32 //
+    72,    // 33 //
+    68,    // 34 //
+    65,    // 35 //
+    62,    // 36 //
+    58,    // 37 //
+    54,    // 38 //
+    49,    // 39 //
+    44,    // 40 //
+    39,    // 41 //
+    34,    // 42 //
+    29,    // 43 //
+    24,    // 44 //
+    19,    // 45 //
+    13,    // 46 //
+    7,     // 47 //
+    0,     // 48 //
+    -6,    // 49 //
+    -15,   // 50 //
+    -11,   // 51 //
+    -26,   // 52 //
+    -30,   // 53 //
+    -32,   // 54 //
+    -34,   // 55 //
+    -35,   // 56 //
+    -35,   // 57 //
+    -34,   // 58 //
+    -31,   // 59 //
+    -25,   // 60 //
+    -20,   // 61 //
+    -10,   // 62 //
+    0      // 63 //
 };
-static CODE_PTR Em37_K_tbl[6] = { &Em37_K_mv00, &Em37_K_mv01, &Em37_K_mv02, &Em37_K_mv03, &Em37_K_mv04, &func_80104B94 };    // sixth state
+static CODE_PTR Em37_K_tbl[6] =
+{
+    &Em37_K_mv00,   // 0 //
+    &Em37_K_mv01,   // 1 //
+    &Em37_K_mv02,   // 2 //
+    &Em37_K_mv03,   // 3 //
+    &Em37_K_mv04,   // 4 //
+    &Em37_K_mv05    // 5 //
+};    // sixth state
 static SHORT Em37_K_mv03_tbl[110] =
 {
-    -15, -30, -50, -70, -60, -30, 0, 31, 64, 99, 136, 175,
-    215, 257, 301, 341, 384, 414, 440, 460, 467, 473, 478, 482,
-    478, 490, 483, 497, 488, 503, 492, 506, 493, 508, 493, 509,
-    494, 511, 496, 512, 497, 511, 497, 511, 496, 510, 495, 510,
-    495, 509, 494, 508, 493, 507, 492, 506, 491, 505, 490, 504,
-    489, 503, 488, 502, 487, 500, 485, 473, 461, 449, 437, 425,
-    410, 400, 390, 380, 370, 358, 344, 330, 315, 300, 285, 270,
-    256, 240, 222, 202, 183, 168, 150, 135, 110, 95, 80, 65,
-    50, 38, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0
+    -15, // 0   //
+    -30, // 1   //
+    -50, // 2   //
+    -70, // 3   //
+    -60, // 4   //
+    -30, // 5   //
+    0,   // 6   //
+    31,  // 7   //
+    64,  // 8   //
+    99,  // 9   //
+    136, // 10  //
+    175, // 11  //
+    215, // 12  //
+    257, // 13  //
+    301, // 14  //
+    341, // 15  //
+    384, // 16  //
+    414, // 17  //
+    440, // 18  //
+    460, // 19  //
+    467, // 20  //
+    473, // 21  //
+    478, // 22  //
+    482, // 23  //
+    478, // 24  //
+    490, // 25  //
+    483, // 26  //
+    497, // 27  //
+    488, // 28  //
+    503, // 29  //
+    492, // 30  //
+    506, // 31  //
+    493, // 32  //
+    508, // 33  //
+    493, // 34  //
+    509, // 35  //
+    494, // 36  //
+    511, // 37  //
+    496, // 38  //
+    512, // 39  //
+    497, // 40  //
+    511, // 41  //
+    497, // 42  //
+    511, // 43  //
+    496, // 44  //
+    510, // 45  //
+    495, // 46  //
+    510, // 47  //
+    495, // 48  //
+    509, // 49  //
+    494, // 50  //
+    508, // 51  //
+    493, // 52  //
+    507, // 53  //
+    492, // 54  //
+    506, // 55  //
+    491, // 56  //
+    505, // 57  //
+    490, // 58  //
+    504, // 59  //
+    489, // 60  //
+    503, // 61  //
+    488, // 62  //
+    502, // 63  //
+    487, // 64  //
+    500, // 65  //
+    485, // 66  //
+    473, // 67  //
+    461, // 68  //
+    449, // 69  //
+    437, // 70  //
+    425, // 71  //
+    410, // 72  //
+    400, // 73  //
+    390, // 74  //
+    380, // 75  //
+    370, // 76  //
+    358, // 77  //
+    344, // 78  //
+    330, // 79  //
+    315, // 80  //
+    300, // 81  //
+    285, // 82  //
+    270, // 83  //
+    256, // 84  //
+    240, // 85  //
+    222, // 86  //
+    202, // 87  //
+    183, // 88  //
+    168, // 89  //
+    150, // 90  //
+    135, // 91  //
+    110, // 92  //
+    95,  // 93  //
+    80,  // 94  //
+    65,  // 95  //
+    50,  // 96  //
+    38,  // 97  //
+    20,  // 98  //
+    0,   // 99  //
+    0,   // 100 //
+    0,   // 101 //
+    0,   // 102 //
+    0,   // 103 //
+    0,   // 104 //
+    0,   // 105 //
+    0,   // 106 //
+    0,   // 107 //
+    0,   // 108 //
+    0    // 109 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SHORT Dir;
-    SVECTOR Sv;
-    PARTS_W* pP_ptr;    // folded away: no distinct instruction touches this pointer
+    SHORT Dir;    // head-turn angle toward the player, 12-bit angle (4096 = full turn)
+    SVECTOR Sv;    // unused stack slot
+    PARTS_W* pP_ptr;    // head part (parts[1]); folded away: no distinct instruction touches this pointer
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -250,9 +697,10 @@ static VOID Em36_after(ENEMY_WORK* pEm)
 
 static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr, *pO_ptr;
-    SVECTOR Sv;
-    MATRIX M;    // folded away: no distinct instruction touches this pointer
+    PARTS_W* pP_ptr;    // part being initialised
+    PARTS_W* pO_ptr;    // parent part the current part is attached to
+    SVECTOR Sv;    // unused stack slot
+    MATRIX M;    // unused stack slot; folded away: no distinct instruction touches this pointer
     *(LONG*)&pEm->Routine_0 = 1;
 
     pEm->Damage_flg = 0;
@@ -441,8 +889,8 @@ static VOID Em36_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_mv00_br(ENEMY_WORK* pEm)
 {
-    ULONG LL;
-    SHORT Ck;    // folded away: no distinct instruction touches this value
+    ULONG LL;    // distance to the player (pEm->L_pl)
+    SHORT Ck;    // Goto00_ck result for the player's position; folded away: no distinct instruction touches this value
     LL = pEm->L_pl;
 
     Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80);
@@ -460,9 +908,10 @@ static VOID Em36_mv00_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    ULONG i, j;
-    UCHAR Ok_no[4];
-    UCHAR Ok_num;
+    ULONG i;
+    ULONG j;    // tentacle index being scanned (bit number in Syoku_flg)
+    UCHAR Ok_no[4];    // indices of the tentacles that may be activated
+    UCHAR Ok_num;    // number of entries in Ok_no
     switch (pEm->Routine_2)
     {
     case 0:
@@ -605,7 +1054,14 @@ static VOID Em36_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    UCHAR Em36_mv01[4][4] = { { 0, 2, 1, 3 }, { 1, 2, 3, 0 }, { 3, 0, 2, 1 }, { 3, 1, 2, 0 } };
+    // tentacle activation orders, one permutation per row
+    UCHAR Em36_mv01[4][4] =
+    {
+        { 0, 2, 1, 3 },   // 0 //
+        { 1, 2, 3, 0 },   // 1 //
+        { 3, 0, 2, 1 },   // 2 //
+        { 3, 1, 2, 0 }    // 3 //
+    };
 
     EF->Etc_flg |= EM36_ETC_ROUTINE_BUSY;
 
@@ -712,10 +1168,10 @@ static VOID Em36_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    ENEMY_WORK* pKem;
-    GLOBAL* pG;
-    LONG Ck;
+    PARTS_W* pP_ptr;    // part whose Sa morph data is driven by the current state
+    ENEMY_WORK* pKem;    // tentacle (EM37) enemy being commanded
+    GLOBAL* pG;    // local alias for the global state G
+    LONG Ck;    // scaled height offset written into the morph data
     pG = &G;
 
     switch (pEm->Routine_2)
@@ -1044,9 +1500,10 @@ static VOID Em36_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    ULONG i, j;
-    UCHAR Ok_no[4];
-    UCHAR Ok_num;
+    ULONG i;
+    ULONG j;    // tentacle index being scanned (bit number in Syoku_flg)
+    UCHAR Ok_no[4];    // indices of the tentacles that may be activated
+    UCHAR Ok_num;    // number of entries in Ok_no
     EF->Etc_flg |= EM36_ETC_ROUTINE_BUSY;
 
     switch (pEm->Routine_2)
@@ -1136,8 +1593,8 @@ static VOID Em36_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    PARTS_W* pP_ptr;    // folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // random effect spawn offset
+    PARTS_W* pP_ptr;    // part the effects are attached to (parts[4] or parts[2]); folded away: no distinct instruction touches this pointer
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1252,8 +1709,8 @@ static VOID Em36_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_firedm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;
-    PARTS_W* pP_ptr;    // folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
+    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1286,8 +1743,8 @@ static VOID Em36_firedm(ENEMY_WORK* pEm)
 
 static VOID Em36_ryudm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;
-    PARTS_W* pP_ptr;    // folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
+    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1313,8 +1770,8 @@ static VOID Em36_ryudm(ENEMY_WORK* pEm)
 
 static VOID Em36_bomdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;
-    PARTS_W* pP_ptr;    // folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
+    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1325,8 +1782,8 @@ static VOID Em36_bomdm(ENEMY_WORK* pEm)
 
 static VOID Em36_spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    PARTS_W* pP_ptr;
+    SVECTOR Sv;    // effect spawn offset with random jitter
+    PARTS_W* pP_ptr;    // body root part (parts[0])
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 0x1091 - (Rnd() << 1);
     Sv.vy = 0x934 - (Rnd() << 1);
@@ -1357,9 +1814,10 @@ static VOID Em36_spdm(ENEMY_WORK* pEm)
 
 static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv, Sv0;
-    SHORT Ck;
-    MATRIX M;
+    SVECTOR Sv;    // player facing direction vector (scratch rotation input/output)
+    SVECTOR Sv0;    // effect spawn position on the creature's front
+    SHORT Ck;    // direction from the creature toward the player (Direction_ck), used as the effect angle
+    MATRIX M;    // rotation matrix of the player's facing
     ULONG Hit;    // hit-in-mouth flag
     // the hit point is projected along the player's facing onto the creature's front,
     // and the bomb damage does not require Damage_no < 3
@@ -1527,16 +1985,19 @@ static VOID Em36_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0, Sv;
-    SHORT Ck;
-    MATRIX M;
-    ULONG i, j;
-    UCHAR Ok_no[4];
-    UCHAR Ok_num;
+    PARTS_W* pP_ptr;    // part the burst effects are attached to
+    SVECTOR Sv0;    // effect spawn position
+    SVECTOR Sv;    // player facing direction vector (scratch rotation input/output)
+    SHORT Ck;    // direction from the creature toward the player (Direction_ck), used as the effect angle
+    MATRIX M;    // rotation matrix of the player's facing
+    ULONG i;
+    ULONG j;    // tentacle index being scanned (bit number in Syoku_flg)
+    UCHAR Ok_no[4];    // indices of the tentacles that may be activated
+    UCHAR Ok_num;    // number of entries in Ok_no
     ULONG Hit;    // hit-in-mouth flag (as Em36_Damage)
     LONG k;    // spline segment
-    PARTS_W* pQ_ptr, *pR_ptr;
+    PARTS_W* pQ_ptr;    // parts array base; its [2] entry has its size reset
+    PARTS_W* pR_ptr;    // parts array base; its [2] entry has its colour darkened while sinking
 
     // the hit block of Em36_Damage, then a six-state death: 1 effects along a
     // 4-point spline (Em36_die_pos_tbl), 2 struggle for 250 frames, 3/4 sink while the body
@@ -1915,7 +2376,7 @@ VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
+    SVECTOR Sv0;    // unused stack slot
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1963,7 +2424,7 @@ static ULONG G5a_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID G5a_Jh_move(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // body root part (parts[0]) of the joint hierarchy
     MATRIX Wm;    // unused: no instruction touches these bytes
     pP_ptr = pEm->pSin_parts_ptr;
     // the body and first-row part matrices are rebuilt here
@@ -2078,7 +2539,7 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv0;
+    SVECTOR Sv0;    // random effect spawn offset
     // faster pull-back, a grab check that also catches a player already being
     // bitten (Routine 5/<2), a shaking state 3 and a release as state 4
     switch (EF->_R1)
@@ -2222,7 +2683,7 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em37_K_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register EM36_FREE* pFp;    // gcc folds it into every use
+    register EM36_FREE* pFp;    // local alias for this enemy's free-work block (EF); gcc folds it into every use
     switch ((pFp = EF)->_R1)
     {
     case 0:
@@ -2239,7 +2700,15 @@ static VOID Em37_K_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         EF->T0 -= EF->T2 * 4;    // multiply (not shift) keeps the sign-extending lh of T2
 
-        { CHAR _t1 = EF->T1; EF->T1 = _t1 - 1; if ((UCHAR)_t1 != 0) { break; } }    // temp decouples read from decrement: GCC 2.7.2 mis-encodes the fused form's -1 as +255 on this CHAR field
+        {
+            CHAR _t1 = EF->T1;    // temp decouples read from decrement: GCC 2.7.2 mis-encodes the fused form's -1 as +255 on this CHAR field
+
+            EF->T1 = _t1 - 1;
+            if ((UCHAR)_t1 != 0)
+            {
+                break;
+            }
+        }
         EF->T1 = EF->T3;
         EF->T3--;
         EF->T2 *= -1;    // *= -1 (not unary minus) keeps the lh of T2
@@ -2360,7 +2829,15 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         EF->_R1 = 4;
         EF->T2 = 0;
 
-        { CHAR _t1 = EF->T1; EF->T1 = _t1 - 1; if ((UCHAR)_t1 != 0) { break; } }    // temp decouples read from decrement: GCC 2.7.2 mis-encodes the fused form's -1 as +255 on this CHAR field
+        {
+            CHAR _t1 = EF->T1;    // temp decouples read from decrement: GCC 2.7.2 mis-encodes the fused form's -1 as +255 on this CHAR field
+
+            EF->T1 = _t1 - 1;
+            if ((UCHAR)_t1 != 0)
+            {
+                break;
+            }
+        }
 
         EF->_R1 = 0;
         break;
@@ -2382,7 +2859,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv0;
+    SVECTOR Sv0;    // random effect spawn offset
     switch (EF->_R1)
     {
     case 0:
@@ -2451,13 +2928,13 @@ static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     }
 }
 
-// name unknown: Em37_K_tbl[5], a jaw sequence (retract, shake with
+// Em37_K_tbl[5], a jaw sequence (retract, shake with
 // effects, open, close)
-static VOID func_80104B94(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
+static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
     register ULONG Ef;    // effect id base
-    PARTS_W* pQ_ptr;
-    SVECTOR Sv0;
+    PARTS_W* pQ_ptr;    // parts array base of the parent EM36 body
+    SVECTOR Sv0;    // random effect spawn offset
 
     switch (EF->_R1)
     {
@@ -2540,7 +3017,7 @@ static VOID func_80104B94(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em36_set_em37_all(ULONG R)
 {
-    ENEMY_WORK* pKem;
+    ENEMY_WORK* pKem;    // tentacle (EM37) enemy slot being commanded
     pKem = G.pEnemy[3];
     *(LONG*)&pKem->Routine_0 = R;
     pKem = G.pEnemy[4];
@@ -2553,7 +3030,7 @@ static VOID Em36_set_em37_all(ULONG R)
 
 static VOID Em36_set_em37_1set(ULONG No, ULONG R)
 {
-    ENEMY_WORK* pKem;
+    ENEMY_WORK* pKem;    // tentacle (EM37) enemy slot being commanded
     pKem = G.pEnemy[No + 3];
     *(LONG*)&pKem->Routine_0 = R;
 }
@@ -2606,7 +3083,7 @@ static INT Em36_mv_quake(ENEMY_WORK* pEm)
 
 static VOID Em36_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y)
 {
-    MEDAMA* pMe;
+    MEDAMA* pMe;    // eye/core texture-scroll state selected by No
     pMe = &Em36_Me[No];
 
     pMe->Tate_d = D_x;
@@ -2615,9 +3092,10 @@ static VOID Em36_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y)
 
 static VOID Em36_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
 {
-    PARTS_W* pP_ptr;
-    SHORT Tmp_t, Tmp_y;
-    MEDAMA* pMe;
+    PARTS_W* pP_ptr;    // part carrying the scrolled texture (pMe->Parts_no)
+    SHORT Tmp_t;    // saved vertical scroll value, later the vertical scroll delta
+    SHORT Tmp_y;    // saved horizontal scroll value, later the horizontal scroll delta
+    MEDAMA* pMe;    // eye/core texture-scroll state selected by No
     pMe = &Em36_Me[No];
 
     pP_ptr = pEm->pSin_parts_ptr + pMe->Parts_no;
@@ -2707,8 +3185,8 @@ static VOID Em36_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
 
 static VOID Em36_die_wait(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    PARTS_W* pP_ptr;    // parts array base used to index the effect parts
+    SVECTOR Sv0;    // random effect spawn offset
     // one random offset per frame; fixed parts 0/4/5 update every 8th frame, 6/1 update on frame 4
     if ((EF->Etc_flg & (EM36_ETC_ROUTINE_BUSY | EM36_ETC_DYING)) == (EM36_ETC_ROUTINE_BUSY | EM36_ETC_DYING))
     {

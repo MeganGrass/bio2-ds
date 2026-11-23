@@ -51,7 +51,7 @@ static USHORT Em2a_life_easy[10] =
 static USHORT Em2b_life = 250;  // this enemy's life, normal mode
 static USHORT Em2b_life_easy = 200; // this enemy's life, easy mode
 static USHORT D_80104C68 = 240; // unused duplicate, kept for table layout
-static USHORT D_80104C6A = 240; // unused duplicate, kept for table layout
+static USHORT Em23_life_easy_flg40 = 240; // unused duplicate, kept for table layout
 static USHORT D_80104C6C[10] =
 {
     250,    // 0 //
@@ -65,7 +65,7 @@ static USHORT D_80104C6C[10] =
     400,    // 8 //
     350 // 9 //
 };  // unused duplicate, kept for table layout
-static USHORT D_80104C80[10] =
+static USHORT Em2a_life_easy_flg40[10] =
 {
     180,    // 0 //
     340,    // 1 //
@@ -79,7 +79,7 @@ static USHORT D_80104C80[10] =
     300 // 9 //
 };  // unused duplicate, kept for table layout
 static USHORT D_80104C94 = 250; // this enemy's life, normal mode (used when G.System_flg & 0x40)
-static USHORT D_80104C96 = 200; // this enemy's life, easy mode (used when G.System_flg & 0x40)
+static USHORT Em2b_life_easy_flg40 = 200; // this enemy's life, easy mode (used when G.System_flg & 0x40)
 
 static CODE_PTR Em2b_routine_0[4] =
 {
@@ -128,9 +128,9 @@ static CODE_PTR Em2b_pldm_tbl[3] =
     &Em2b_pl_dm_f,  // 1 //
     &Em2b_pl_dm_b   // 2 //
 };
-static VOID func_801017E8(ENEMY_WORK* pEm)
+static VOID Em2b_fire_light_set(ENEMY_WORK* pEm)
 {
-    register LIGHT_CUT_DATA* pLc = &G.pRoom->pLight[G.SaveData.Cut_no];
+    register LIGHT_CUT_DATA* pLc = &G.pRoom->pLight[G.SaveData.Cut_no];    // light data of the current camera cut; slot 2 is the fire light
 
     if (G.Cbuf_id)
     {
@@ -154,7 +154,7 @@ static VOID func_801017E8(ENEMY_WORK* pEm)
 
 VOID Em12b(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
+    register SHORT Dir;     // bearing from the player's facing to this enemy, sign-extended to 16 bits (aim check)
 
     Root_ck(pEm, &G.Player.Pos_x, 0, 0);
 
@@ -207,9 +207,9 @@ VOID Em12b(ENEMY_WORK* pEm)
         {
             Breast_move(pEm);
         }
-        if (EF(pEm)->Retail_1e)
+        if (EF(pEm)->Fire_light_flg)
         {
-            func_801017E8(pEm);
+            Em2b_fire_light_set(pEm);
         }
 
         Em_seq_sound(pEm);
@@ -267,7 +267,7 @@ static VOID Em2b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pEm->Life = D_80104C96 + 20000;
+            pEm->Life = Em2b_life_easy_flg40 + 20000;
         }
     }
     else
@@ -290,7 +290,7 @@ static VOID Em2b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF(pEm)->At_eff_func = 0;
     EF(pEm)->At_wait = 0;
     EF(pEm)->Escape_cnt = 0;
-    EF(pEm)->Retail_1e = 0;
+    EF(pEm)->Fire_light_flg = 0;
 
     pEm->Sce_free0 = 0;
     pEm->Sce_free1 = 0;
@@ -340,7 +340,8 @@ static VOID Em2b_walk_br(ENEMY_WORK* pEm)
 
 static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir, Check_dis;
+    register SHORT Dir;         // bearing to the player relative to this enemy's facing
+    register SHORT Check_dis;   // distance threshold for choosing between attack and dash
 
     Dir = Get_dir_pl(pEm);
 
@@ -351,7 +352,8 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (G.Player.Life < 0)
     {
-        *(ULONG*)&pEm->Routine_0 = 0x601; return;
+        *(ULONG*)&pEm->Routine_0 = 0x601;
+        return;
     }
 
     if (EF(pEm)->Escape_cnt > 220 && abs(Dir) < 300 && pEm->L_pl > 3500)
@@ -378,18 +380,21 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (G.Player.Life < 41)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x301; goto move;
+                *(ULONG*)&pEm->Routine_0 = 0x301;
+                goto move;
             }
 
             if (abs(Dir) < 400)
             {
                 if (*(SCHAR*)&EF(pEm)->Old_dir < Dir && (Rnd() & 3) < 3)
                 {
-                    *(ULONG*)&pEm->Routine_0 = 0x301; goto move;
+                    *(ULONG*)&pEm->Routine_0 = 0x301;
+                    goto move;
                 }
                 if (Dir < 140 && (Rnd() & 3) < 3)
                 {
-                    *(ULONG*)&pEm->Routine_0 = 0x201; goto move;
+                    *(ULONG*)&pEm->Routine_0 = 0x201;
+                    goto move;
                 }
                 else
                 {
@@ -410,7 +415,8 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (!*(SCHAR*)&EF(pEm)->At_wait)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x401; goto move;
+                *(ULONG*)&pEm->Routine_0 = 0x401;
+                goto move;
             }
         }
 
@@ -433,9 +439,9 @@ static VOID Em2a_att_t_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
-    SVECTOR Svec = { 100, 0, 200, 0 };
-    VECTOR Vec;
+    register SHORT Dir;                 // bearing to the player relative to this enemy's facing
+    SVECTOR Svec = { 100, 0, 200, 0 };  // hold offset in front of the enemy, rotated by its facing
+    VECTOR Vec;                         // world position the held player is pulled toward
 
     Dir = Get_dir_pl(pEm);
 
@@ -507,8 +513,13 @@ static VOID Em2a_att_w_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    static ULONG R_old_x, R_old_z, L_old_x, L_old_z, Tmp_x, Tmp_z;
-    register ULONG Tmp;
+    static ULONG R_old_x;   // right hand's previous X position
+    static ULONG R_old_z;   // right hand's previous Z position
+    static ULONG L_old_x;   // left hand's previous X position
+    static ULONG L_old_z;   // left hand's previous Z position
+    static ULONG Tmp_x;     // left hand's updated X, held while the right hand's history is swapped in
+    static ULONG Tmp_z;     // left hand's updated Z, held while the right hand's history is swapped in
+    register ULONG Tmp;     // hit mask: bit 0 = left hand connected, bit 1 = right hand connected
 
     switch (pEm->Routine_2)
     {
@@ -568,7 +579,8 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Move_cnt >= 10 && pEm->Move_cnt < 13 && pEm->L_pl > 2900)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x101; break;
+                *(ULONG*)&pEm->Routine_0 = 0x101;
+                break;
             }
         }
 
@@ -593,7 +605,7 @@ static VOID Em2b_dash_br(ENEMY_WORK* pEm)
 
 static VOID Em2b_dash(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;
+    SVECTOR Svec;   // zero effect offset for the dust puffs
 
     switch (pEm->Routine_2)
     {
@@ -658,10 +670,10 @@ static VOID Em2a_att_t2_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pPl = &G.Player;
+    register PLAYER_WORK* pPl = &G.Player;  // local alias for the global player state
 
-    SVECTOR Svec = { 900, 0, -180, 0 };
-    static VECTOR Vec;
+    SVECTOR Svec = { 900, 0, -180, 0 };     // swing target offset in front of the enemy, rotated by its facing
+    static VECTOR Vec;                      // world position of the swing target
 
     switch (pEm->Routine_2)
     {
@@ -760,7 +772,7 @@ static VOID Em2a_where_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
+    register SHORT Dir;     // bearing from the player to this enemy, used as the turn target
 
     Dir = Direction_ck(G.Player.Pos_x, G.Player.Pos_z, pEm->Pos_x, pEm->Pos_z);
 
@@ -781,8 +793,8 @@ static VOID Em2a_critical_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec = { 2000, 0, 0, 0 };
-    VECTOR Vec;
+    SVECTOR Svec = { 2000, 0, 0, 0 };   // offset 2000 units ahead of the enemy, rotated by its facing
+    VECTOR Vec;                         // world position the player is pulled toward
 
     Rot_vector(pEm->Cdir_y, &Svec, &Svec);
     Vec.vx = pEm->Pos_x + Svec.vx;
@@ -845,7 +857,7 @@ static VOID Em2a_opening(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Type &= 0xBFFF;
             pEm->Routine_2++;
             pEm->Move_cnt = 1;
-            EF(pEm)->Retail_1e = 1; // flame light on
+            EF(pEm)->Fire_light_flg = 1; // flame light on
         }
 
         break;
@@ -895,8 +907,11 @@ static VOID Em2a_opening(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2b_damage_ck(ENEMY_WORK* pEm)
 {
-    static ULONG Buf0, Buf1, Buf2, Buf3;
-    register ULONG Rnd_adv;
+    static ULONG Buf0;      // S_rnd countdown for the 4-way flinch roll
+    static ULONG Buf1;      // S_rnd bit mask for the 4-way flinch roll
+    static ULONG Buf2;      // S_rnd countdown for the 3-way flinch roll
+    static ULONG Buf3;      // S_rnd bit mask for the 3-way flinch roll
+    register ULONG Rnd_adv; // flinch roll selector: 0 = 4-way, 1 = none, 2 = 3-way
     Rnd_adv = 0;
 
     EF(pEm)->Escape_cnt = 0;
@@ -936,7 +951,9 @@ static VOID Em2b_damage_ck(ENEMY_WORK* pEm)
         Dm_eff_blood(pEm, 5, 4, 6, 0x1100, 7);
 
         Rnd_adv = 1;
-    case 16:    pEm->Damage_no = 0; break;  // 10 falls into 16
+    case 16:
+        pEm->Damage_no = 0;
+        break;    // 10 falls into 16
     case 11:
         Dm_eff_blood(pEm, 3, 4, 9, 0x1100, 7);
         Rnd_adv = 2;
@@ -1067,10 +1084,10 @@ static ULONG Rand;  // saves the random seed before the explosion sequence; neve
 
 static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Rstart;
+    SVECTOR Rstart;     // effect start position / offset for the current cutscene shot
 
-    register PARTS_W* pParts = G.Player.pSin_parts_ptr;
-    register PARTS_W* pEm_Parts = pEm->pSin_parts_ptr;
+    register PARTS_W* pParts = G.Player.pSin_parts_ptr;     // player's parts array (launcher effect attach point)
+    register PARTS_W* pEm_Parts = pEm->pSin_parts_ptr;      // this enemy's parts array
 
     switch (pEm->Routine_2)
     {
@@ -1302,7 +1319,7 @@ static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             G.Player.Pos_y = 0;
             G.Player.Pos_z = Bak_pos_z;
             G.Player.Cdir_y = Bak_dir_y;
-            EF(pEm)->Retail_1e = 0; // flame light off
+            EF(pEm)->Fire_light_flg = 0; // flame light off
             pEm->Routine_2++;
         } break;
 
@@ -1334,8 +1351,8 @@ VOID Em12b_Pldm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2b_pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    SVECTOR Svec;       // spark offset from the root part; vx alternates side to side
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;     // root part, effect attach point
 
     Svec.vy = -300;
     Svec.vz = 0;
@@ -1401,10 +1418,10 @@ static VOID Em2b_pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2b_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
-    register SHORT Dir;
-    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;
-    SVECTOR Svec;
+    register ULONG Tmp;     // Joint_move completion result(s) for the current motion step
+    register SHORT Dir;     // facing of the attacking enemy, the direction the player is knocked
+    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;     // the enemy that struck the player
+    SVECTOR Svec;           // dust effect offset from the player's part
 
     Dir = pEnemy->Cdir_y;
 
@@ -1552,9 +1569,9 @@ static VOID Em2b_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2b_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
-    register SHORT Dir;
-    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;
+    register ULONG Tmp;     // Joint_move completion result(s) for the current motion step
+    register SHORT Dir;     // facing of the attacking enemy, the direction the player is knocked
+    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;     // the enemy that struck the player
 
     Dir = pEnemy->Cdir_y;
 

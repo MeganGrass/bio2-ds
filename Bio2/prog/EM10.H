@@ -75,12 +75,12 @@ extern ULONG Pl_life_down(LONG Down_life, ULONG Mode);    // PLAYER.H; applies i
 extern ULONG Gacha_ch(VOID);                              // EM_SUB.H; returns nonzero on a button-mash input this frame
 extern UCHAR Rnd_area(VOID);                              // ROOT_CK.H; picks a random area from the room's area block table
 extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);    // JOINT.H; advances the motion sequencer one frame
-extern UCHAR Root_ck();    // unprototyped: retail passes Mode without narrowing
+extern UCHAR Root_ck();    // unprototyped: passes Mode without narrowing
 extern VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y);    // EM_SUB.H; tracks another enemy's neck joint
 extern VOID Em_seq_sound(ENEMY_WORK* pEm);                 // EM_SUB.H; plays the sound effect encoded in the current animation frame
 extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);       // OBA.H; collision against the room's SCA (static collision) data
 extern VOID Spl_Scenario();                                // SPL_SCE.H; runs a sub-player enemy's scenario step
-extern UCHAR Guide_check();    // ROOT_CK.C; unprototyped: retail passes the long coordinates unnarrowed
+extern UCHAR Guide_check();    // ROOT_CK.C; unprototyped: passes the long coordinates unnarrowed
 extern VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm);    // MD_SUB.C; used by Em10_ude_down
 /*
     advances the motion one frame without posing the parts, returning 1 at
@@ -88,9 +88,9 @@ extern VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm);    // MD_SUB.C; 
     is needed
  */
 extern ULONG Joint_move_skip(ENEMY_WORK* pEm, ULONG Seq_t_ptr);
-extern VOID Pad_vib_set0();        // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
-extern VOID Pad_vib_set1();        // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
-extern VOID Pad_vib_fade_set();    // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
+extern VOID Pad_vib_set0();        // Dual Shock vibration; unprototyped, passes ints unnarrowed
+extern VOID Pad_vib_set1();        // Dual Shock vibration; unprototyped, passes ints unnarrowed
+extern VOID Pad_vib_fade_set();    // Dual Shock vibration; unprototyped, passes ints unnarrowed
 
 /*
     per-frame update: aims at the current target (player or a linked enemy,
@@ -144,7 +144,7 @@ static VOID Em10_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     when the 0x8000000 flag is set and the number is 0 or 1; called from
     Em10_mv01's slow-walk step
  */
-static VOID func_801016C8(ENEMY_WORK* pEm);
+static VOID Em10_seq_sound(ENEMY_WORK* pEm);
 
 /*
     turns to face a nearby scent/sound source or an out-of-sight player,

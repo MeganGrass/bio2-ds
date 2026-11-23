@@ -24,6 +24,7 @@
 #include "SPL.H"
 #include "SUB.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "SPL_AUTO.H"
 #include "SPL_TBL.H"
 
@@ -69,7 +70,7 @@ static VOID* Spl_sce[33] =
 
 VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    VECTOR Tv0;
+    VECTOR Tv0;    // XZ position target (Sce_free2/Sce_free3) passed to Root_ck
 
     if (pEm->Id < 0x10)
     {
@@ -134,7 +135,7 @@ static VOID Spl_sce03(register ENEMY_WORK* pEm)
 static VOID Spl_sce04(register ENEMY_WORK* pEm)
 {
     // 6-byte template shared by Spl_sce04/05/09/0e/12; only element 0 is read
-    SHORT Walk_mot[3] = { 0, 3, 6 };
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
 
     switch (pEm->Routine_2)
     {
@@ -179,8 +180,8 @@ static VOID Spl_sce04(register ENEMY_WORK* pEm)
 static VOID Spl_sce05(register ENEMY_WORK* pEm)
 {
     // both tables are copied in full; only element 0 of each is ever read
-    SHORT Walk_mot[3] = { 0, 3, 6 };
-    UCHAR Run_mot[3] = { 1, 4, 7 };
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
+    UCHAR Run_mot[3] = { 1, 4, 7 };     // run motion numbers; element 0 is the Move_no used
 
     switch (pEm->Routine_2)
     {
@@ -225,7 +226,7 @@ static VOID Spl_sce05(register ENEMY_WORK* pEm)
 
 static VOID Spl_sce06(register ENEMY_WORK* pEm)
 {
-    USHORT Pl_taiki_mot[3] = { 2, 5, 8 };
+    USHORT Pl_taiki_mot[3] = { 2, 5, 8 };    // idle motion numbers; element 0 is the Move_no used
 
     switch (pEm->Routine_2)
     {
@@ -240,7 +241,7 @@ static VOID Spl_sce06(register ENEMY_WORK* pEm)
 
 static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    register ULONG Idx;
+    register ULONG Idx;    // Subpl_back row for this enemy Id (0x10 + Id for Id < 0x10, else Id - 0x40)
 
     switch (pEm->Routine_2)
     {
@@ -269,7 +270,7 @@ static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    register ULONG Idx;
+    register ULONG Idx;    // Subpl_ato row for this enemy Id (0x10 + Id for Id < 0x10, else Id - 0x40)
 
     switch (pEm->Routine_2)
     {
@@ -298,7 +299,7 @@ static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Spl_sce09(register ENEMY_WORK* pEm)
 {
-    SHORT Pl_walk_mot[3] = { 0, 3, 6 };
+    SHORT Pl_walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
 
     switch (pEm->Routine_2)
     {
@@ -361,7 +362,7 @@ static VOID Spl_sce_none11(VOID)
 static VOID Spl_sce0e(register ENEMY_WORK* pEm)
 {
     // 6-byte template shared by Spl_sce04/05/09/0e/12; only element 0 is read
-    SHORT Walk_mot[3] = { 0, 3, 6 };
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
 
     switch (pEm->Routine_2)
     {
@@ -416,7 +417,7 @@ static VOID Spl_sce_none14(VOID)
 
 static VOID Spl_sce12(register ENEMY_WORK* pEm)
 {
-    SHORT Walk_mot[3] = { 0, 3, 6 };
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
 
     if (pEm->Routine_2 != 0)
     {
@@ -457,10 +458,10 @@ static VOID Spl_sce18(VOID)
 
 static VOID Spl_sce20(register ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
+    SVECTOR Sv;                                 // zero offset passed to Esp_call
     UCHAR Em10_pldie00_mot[2] = { 0xF, 0x11 };  // declared but never read
-    LONG Rnd_a;
-    LONG Rt;
+    LONG Rnd_a;                                 // Rnd_s32 result, shifted into the Esp_call angle argument
+    LONG Rt;                                    // Routine_2 widened so the compare is signed
 
     // compares the zero-extended byte as a signed value, hence the LONG copy
     Rt = pEm->Routine_2;
@@ -494,38 +495,38 @@ after_timer3:
     // pSin_parts_ptr is re-read into a local for every Esp_call/flag update below
     if (((UINT)(pEm->Move_cnt - 0x29) < 0x3A) && ((pEm->Move_cnt & 1) == 0))
     {
-        PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
+        PARTS_W* pP_ptr = pEm->pSin_parts_ptr;  // local alias for the enemy's pSin_parts_ptr
         Sv.vx = 0;
         Sv.vy = 0;
         Sv.vz = 0;
-        Esp_call((((LONG (*)(VOID))Rnd)() << 3) + 0x400, ((LONG (*)(VOID))Rnd)() << 4, &pP_ptr[8].Workm, &Sv);
+        Esp_call((Rnd_s32() << 3) + 0x400, Rnd_s32() << 4, &pP_ptr[8].Workm, &Sv);
     }
     if ((UINT)(pEm->Move_cnt - 100) < 5)
     {
         {
-            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
+            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;  // local alias for the enemy's pSin_parts_ptr
             Sv.vx = 0;
             Sv.vy = 0;
             Sv.vz = 0;
-            Rnd_a = ((LONG (*)(VOID))Rnd)();
+            Rnd_a = Rnd_s32();
             Esp_call(0x1000, Rnd_a << 4, &pP_ptr[8].Workm, &Sv);
         }
         {
-            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
+            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;  // local alias for the enemy's pSin_parts_ptr
             Sv.vx = 0;
             Sv.vy = 0;
             Sv.vz = 0;
-            Rnd_a = ((LONG (*)(VOID))Rnd)();
+            Rnd_a = Rnd_s32();
             Esp_call(0x1400, Rnd_a << 4, &pP_ptr[8].Workm, &Sv);
         }
         {
-            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
+            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;  // local alias for the enemy's pSin_parts_ptr
             *(ULONG*)&pP_ptr[8].Free[0] = 0x40;
             *(ULONG*)&pP_ptr[8].Free[2] = 0x00202030;
             pP_ptr[8].Be_flg |= 0x80;
         }
         {
-            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
+            PARTS_W* pP_ptr = pEm->pSin_parts_ptr;  // local alias for the enemy's pSin_parts_ptr
             *(ULONG*)&pP_ptr->Free[0] = 0x80;
             *(ULONG*)&pP_ptr->Free[2] = 0x00101030;
             pP_ptr->Be_flg |= 0x80;
@@ -579,7 +580,7 @@ static VOID Spl_sce_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register 
 static UCHAR Spl_sce_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     // footstep side for Snd_se_walk: 4 for one foot, 7 for the other, from bit 0x2000 of the current sequence word
-    USHORT lr;
+    USHORT lr;  // foot-sound selector taken from the sequence word
 
     if (Goto00_ck(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, 0x15E) != 0)
     {
@@ -598,10 +599,10 @@ static UCHAR Spl_sce_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register
 
 static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    LONG Dx;
-    LONG Dz;
+    LONG Dx;    // X distance from the destination
+    LONG Dz;    // Z distance from the destination
     // footstep side for Snd_se_walk: 4 for one foot, 7 for the other, from bit 0x2000 of the current sequence word
-    USHORT lr;
+    USHORT lr;  // foot-sound selector taken from the sequence word
 
     // turn rate is Sce_free0, negated when Spd_x is negative; called through a LONG-typed function pointer so
     // the unnarrowed product reaches Goto00
@@ -630,7 +631,7 @@ static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register
 
 static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ULONG Lr;
+    ULONG Lr;    // footstep side argument for Snd_se_walk (4 or 7)
 
     if (Goto01_ck(pEm, pEm->Dest_x, 0x80) != 0)
     {

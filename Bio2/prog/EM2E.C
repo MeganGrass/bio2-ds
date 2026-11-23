@@ -242,7 +242,7 @@ static CODE_PTR em2e_move_tbl[12] =
     &Em2e_Mv_fall,     // 8 //
     &Em2e_Mv_gas,      // 9 //
     &Em2e_Mv_catch,    // 10 //
-    &func_801030DC     // 11 //
+    &Em2e_Mv_0b     // 11 //
 }; // per-Routine_1 movement dispatch
 static UCHAR no_atck_rnd[8] =
 {
@@ -299,8 +299,8 @@ static CODE_PTR move_catch_tbl[3] =
 }; // per-Routine_2 catch dispatch
 static CODE_PTR mv_0b_tbl[2] =
 {
-    &func_80103118, // 0 //
-    &func_8010319C  // 1 //
+    &Em2e_Mv_0b00, // 0 //
+    &Em2e_Mv_0b10  // 1 //
 }; // per-Routine_2 dispatch for move routine 11
 static CODE_PTR em2e_dmg_tbl[19] =
 {
@@ -444,11 +444,13 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em2e_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register EM2E_FREE* pFp;
-    register EM2E_HAND* handset;
-    register ENEMY_WORK* pSet;
-    register UCHAR i, *tbl, act;
+    register PARTS_W* pP_ptr; // neck part 9 setup, then each of the 26 parts
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
+    register EM2E_HAND* handset; // Hand_tbl row for the hand enemy being spawned
+    register ENEMY_WORK* pSet; // spawned hand enemy (id 0x2F) work
+    register UCHAR i;    // loop index
+    register UCHAR* tbl; // cursor into the chosen row of four Hand_set_tbl slots
+    register UCHAR act; // which of the four hands is the active attacker (random 0-3)
     register SHORT dec; // life reduction for Common_flg 0xA4
 
     *(LONG*)&pEm->Routine_0 = (Type_rno_tbl[pEm->Type & 0xF] << 8) + 1;
@@ -494,7 +496,9 @@ static VOID Em2e_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
     pEm->Life += Rnd() & 3;
-    do { } while (0); // keeps the life store ahead of the flag check below
+    do
+    {
+    } while (0); // keeps the life store ahead of the flag check below
     if (Flg_ck(G.SaveData.Common_flg, 0xA4))
     {
         pEm->Life -= dec;
@@ -612,7 +616,7 @@ static VOID Em2e_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pFp = EF(pEm);
 
@@ -675,7 +679,7 @@ static VOID Em2e_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pTg;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -748,8 +752,8 @@ static VOID Fire_die_ck(ENEMY_WORK* pEm)
 
 static VOID Em2e_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pTg;
-    register EM2E_FREE* pFp;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
     register SHORT rot; // goto00 turn result
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
@@ -829,8 +833,8 @@ static VOID Em2e_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Mv_walk00(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg;
-    register LONG dist;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register LONG dist; // distance to the current target
     register SHORT rot; // goto00's sign-extended turn result
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
@@ -862,12 +866,14 @@ static VOID Mv_walk00(ENEMY_WORK* pEm)
 
 static VOID Em2e_atck_ck(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg;
-    register PARTS_W* pP_ptr;
-    register EM2E_FREE* pFp;
-    register SHORT neck, sa, sb;
-    register LONG dist;
-    LONG range;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register PARTS_W* pP_ptr; // neck part, source of the neck yaw
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
+    register SHORT neck; // neck part yaw relative to the body
+    register SHORT sa; // turn result toward the target (0 when facing it)
+    register SHORT sb; // signed turn from part 11 to the player, tells which side the neck faces
+    register LONG dist; // distance to the current target
+    LONG range; // distance from part 11 to the player, written by Parts_to_pl
     register EM2E_FREE* pTfp; // the twin's private work area
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
@@ -1005,8 +1011,8 @@ static VOID Em2e_Mv_rev00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Mv_rev00_0(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg;
-    register EM2E_FREE* pFp;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
     pFp = EF(pEm);
@@ -1053,7 +1059,7 @@ static VOID Em2e_Mv_rev10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pTg;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1111,9 +1117,9 @@ static VOID Em2e_Mv_struck000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_struck001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pTg;
-    register SHORT eos;
-    register LONG chr_type;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register SHORT eos; // Joint_move end-of-sequence flag
+    register LONG chr_type; // event bits of the current sequence step
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1189,7 +1195,7 @@ static VOID Em2e_Mv_poison(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_poison00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pFp = EF(pEm);
 
@@ -1213,9 +1219,9 @@ static VOID Em2e_Mv_poison00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_poison10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register LONG chr_type;
-    SVECTOR sv;
+    register PARTS_W* pP_ptr; // neck part, then part 11 the poison cloud spawns from
+    register LONG chr_type; // event bits of the current sequence step
+    SVECTOR sv; // zero offset for the poison-cloud effect
     register LONG dir; // direction passed to the poison-cloud effect
 
     Joint_move(pEm, Kan, Seq, 0x40);
@@ -1244,8 +1250,8 @@ static VOID Em2e_Mv_poison10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_poison20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
-    SVECTOR sv;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
+    SVECTOR sv; // zero offset for the poison-cloud effect
     register PARTS_W* pP_ptr; // the flower part the poison cloud is spawned from
     register SHORT dir; // direction passed to the poison-cloud effect
 
@@ -1303,9 +1309,10 @@ static VOID Em2e_Mv_neck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_neck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pPl;
-    register SHORT d2;
-    register SHORT rot, dir; // turn result and target direction
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
+    register SHORT d2; // progress bits: 1 = player turned to face the enemy, 2 = player pulled within 1500; 3 = both done
+    register SHORT rot; // turn result from Goto00_ck, nonzero while the player is still turning
+    register SHORT dir; // direction from the player to the enemy, used to pull the player in
 
     pPl = &G.Player;
     d2 = 0;
@@ -1406,9 +1413,10 @@ static VOID Em2e_Mv_neck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_neck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pPl;
-    register PARTS_W* pP_ptr;
-    register ULONG chr_type, i;
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
+    register PARTS_W* pP_ptr; // player part whose Be_flg bit 0 is cleared
+    register ULONG chr_type; // event bits of the current sequence step
+    register ULONG i;    // loop index
 
     pPl = &G.Player;
 
@@ -1522,7 +1530,7 @@ static VOID Em2e_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_fall00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pTg;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
 
     pTg = (EF(pEm)->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1622,7 +1630,7 @@ static VOID Em2e_Mv_fall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_gas(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pFp = EF(pEm);
 
@@ -1681,7 +1689,7 @@ static VOID Em2e_Mv_catch(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_catch00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pPl;
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
     register SHORT rot; // goto00's sign-extended turn result
 
     pPl = &G.Player;
@@ -1699,7 +1707,7 @@ static VOID Em2e_Mv_catch00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Timer0 = 30;
         pEm->Timer1 = 45;
-        EF(pEm)->Retail_28 = 0x83;
+        EF(pEm)->Catch_cnt = 0x83;
         EF(pEm)->Hand_req = 5;
         EF(pEm)->Req_att = 3;
         EF(pEm)->Stick_cnt = 90;
@@ -1729,9 +1737,9 @@ static VOID Em2e_Mv_catch00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Mv_catch10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pPl;
-    register ULONG d0;
-    SVECTOR sv;
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
+    register ULONG d0; // Pl_life_down result: 0 = hurt, 1 = hurt and room flag set, 2 = killed
+    SVECTOR sv; // offset of the bite effect from part 11
     register PARTS_W* pP_ptr; // the arm part the bite effect is spawned from
 
     pPl = &G.Player;
@@ -1750,7 +1758,7 @@ static VOID Em2e_Mv_catch10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (!--pEm->Timer1)
         {
             pEm->Routine_3 = 2;
-            EF(pEm)->Retail_28--;
+            EF(pEm)->Catch_cnt--;
         }
         break;
 
@@ -1823,13 +1831,13 @@ static VOID Em2e_Mv_catch10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 
     pEm->Timer0 -= Gacha_ch();
-    if ((pEm->Timer0 < 0 && pPl->Life >= 0) || !(EF(pEm)->Retail_28 & 0x7F))
+    if ((pEm->Timer0 < 0 && pPl->Life >= 0) || !(EF(pEm)->Catch_cnt & 0x7F))
     {
         *(SHORT*)&pEm->Routine_2 = 2;
         pPl->Routine_1 = 2;
         pPl->Routine_2 = 0;
         pPl->Routine_3 = 0;
-        EF(pEm)->Retail_28 = 0;
+        EF(pEm)->Catch_cnt = 0;
     }
 }
 
@@ -1859,12 +1867,12 @@ static VOID Em2e_Mv_catch20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_801030DC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em2e_Mv_0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     mv_0b_tbl[pEm->Routine_2](pEm, Kan, Seq);
 }
 
-static VOID func_80103118(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em2e_Mv_0b00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_3)
     {
@@ -1881,9 +1889,9 @@ static VOID func_80103118(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_8010319C(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em2e_Mv_0b10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pFp = EF(pEm);
 
@@ -2064,7 +2072,8 @@ static VOID Em2e_dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Set_dmg_fire(ENEMY_WORK* pEm, ULONG type, LONG max)
 {
-    register ULONG i, d0;
+    register ULONG i;    // loop index
+    register ULONG d0; // random start index into fire_rnd_tbl
 
     d0 = Rnd() & 7;
 
@@ -2142,16 +2151,16 @@ static VOID Em2e_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK*pPl;
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
 
     pPl = &G.Player;
 
-    if (EF(pEm)->Retail_28)
+    if (EF(pEm)->Catch_cnt)
     {
         pPl->Routine_1 = 2;
         pPl->Routine_2 = 0;
         pPl->Routine_3 = 0;
-        EF(pEm)->Retail_28 = 0;
+        EF(pEm)->Catch_cnt = 0;
     }
     if (EF(pEm)->Sick_flg)
     {
@@ -2191,8 +2200,8 @@ static VOID Em2e_Die_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Break_parts(ENEMY_WORK* pEm, ULONG st, ULONG ed)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr; // part being broken off
+    register ULONG i;    // loop index
 
     for (i = st; i < ed; i++)
     {
@@ -2211,7 +2220,8 @@ static VOID Break_parts(ENEMY_WORK* pEm, ULONG st, ULONG ed)
 
 static VOID Em2e_Die_ftl(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0, d1;
+    register ULONG d0; // first part of the range to break (the blood mark goes on d0 - 1)
+    register ULONG d1; // end of the range to break (exclusive)
     register ULONG rno; // Routine_1 read on entry, before the death pose changes it
 
     rno = pEm->Routine_1;
@@ -2247,7 +2257,7 @@ static VOID Em2e_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        func_80103E78(pEm, Kan, Seq);
+        Em2e_Die_gnml00(pEm, Kan, Seq);
         EF(pEm)->Hand_req = 0x46;
         EF(pEm)->Req_att = (Rnd() % 3) | 0x80;
     }
@@ -2257,9 +2267,10 @@ static VOID Em2e_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_80103E78(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em2e_Die_gnml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0, d1;
+    register ULONG d0; // first part of the range to break (the blood mark goes on d0 - 1)
+    register ULONG d1; // end of the range to break (exclusive)
 
     Em2e_Die_nml00(pEm, Kan, Seq);
     pEm->Neck_flg |= NECK_FLG_DISABLE;
@@ -2326,8 +2337,8 @@ static VOID Em2e_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr; // part being recoloured
+    register ULONG i;    // loop index
 
     if (!pEm->Routine_2)
     {
@@ -2349,9 +2360,9 @@ static VOID Em2e_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM2E_FREE* pFp;
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
+    register PARTS_W* pP_ptr; // part being recoloured
+    register ULONG i;    // loop index
 
     pFp = EF(pEm);
 
@@ -2382,8 +2393,11 @@ static VOID Em2e_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Pcolor_dec(ENEMY_WORK* pEm)
 {
-    register ULONG p0, p1, p2, i;
-    register PARTS_W* pP_ptr;
+    register ULONG p0; // byte 0 of Poly_rgb, faded one step toward 0
+    register ULONG p1; // byte 1 of Poly_rgb, faded one step toward 0
+    register ULONG p2; // byte 2 of Poly_rgb, faded one step toward 0
+    register ULONG i;    // loop index
+    register PARTS_W* pP_ptr; // part being faded
 
     for (i = 0; i < 26; i++)
     {
@@ -2414,7 +2428,7 @@ static VOID func_801042AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        func_80103E78(pEm, Kan, Seq);
+        Em2e_Die_gnml00(pEm, Kan, Seq);
         EF(pEm)->Hand_req = 0x46;
         EF(pEm)->Req_att = 3;
         if (Rnd() & 1)
@@ -2445,8 +2459,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Pl_dmg00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pTg;
-    register LONG Ofs;
+    register ENEMY_WORK* pTg; // the enemy that grabbed this player
+    register LONG Ofs; // distance in front of the enemy's neck at which the player is placed
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -2480,8 +2494,8 @@ static VOID Em2e_Pl_dmg00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_Pl_dmg10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pTg;
-    register LONG Ofs;
+    register ENEMY_WORK* pTg; // the enemy that grabbed this player
+    register LONG Ofs; // distance in front of the enemy's neck at which the player is placed
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -2641,7 +2655,7 @@ static VOID Em2e_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2e_kage_move(ENEMY_WORK* pEm)
 {
-    register KAGE_WORK* pKage;
+    register KAGE_WORK* pKage; // alias for this enemy's shadow work
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -2710,8 +2724,9 @@ static VOID Em2e_Mv_flower20(ENEMY_WORK* pEm, EM2E_FREE* pFp)
 
 static PLAYER_WORK*Get_target_pl(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg;
-    register LONG dst0, dst1;
+    register PLAYER_WORK*pTg; // chosen target, main player unless the sub-player is closer
+    register LONG dst0; // distance to the main player
+    register LONG dst1; // distance to the sub-player (low 30 bits of L_spl)
 
     pTg = &G.Player;
     EF(pEm)->Target_pl = 0;
@@ -2736,8 +2751,9 @@ static PLAYER_WORK*Get_target_pl(ENEMY_WORK* pEm)
 
 static LONG Arm_ck_main(ENEMY_WORK* pEm, PLAYER_WORK*pTg, ULONG No, LONG R)
 {
-    register PARTS_W*pPt;
-    register LONG ck, flg;
+    register PARTS_W*pPt; // arm part being tested
+    register LONG ck; // life-down result: 0 = hurt, 1 = hurt and room flag set, 2 = killed
+    register LONG flg; // nonzero once Die_cnt bit 15 is set, passed to the life-down call
 
     pPt = &pEm->pSin_parts_ptr[No];
     flg = (EF(pEm)->Die_cnt & 0x8000) != 0;
@@ -2780,8 +2796,8 @@ static LONG Arm_ck_main(ENEMY_WORK* pEm, PLAYER_WORK*pTg, ULONG No, LONG R)
 
 static LONG Arm_hit_ck(ENEMY_WORK* pEm)
 {
-    register EM2E_HITSIZE* pAt;
-    register ULONG i;
+    register EM2E_HITSIZE* pAt; // cursor into Arm_hit_size
+    register ULONG i;    // loop index
 
     pAt = Arm_hit_size;
 
@@ -2828,8 +2844,8 @@ static VOID Em2e_Pl_to_die(PLAYER_WORK*pPl)
 
 static VOID Set_flower(ENEMY_WORK* pEm)
 {
-    register SHORT rot;
-    register PARTS_W* pP_ptr;
+    register SHORT rot; // Flower_rate, the petal opening angle
+    register PARTS_W* pP_ptr; // petal part, starting at part 11
 
     if (EF(pEm)->Flower_flg)
     {
@@ -2869,10 +2885,10 @@ static ULONG Head_open_ck(ENEMY_WORK* pEm)
 
 static ULONG Hand_atck_ck(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg;
-    register EM2E_FREE* pFp;
-    register LONG range;
-    register SHORT att;
+    register PLAYER_WORK*pTg; // current target: the sub-player or the main player
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
+    register LONG range; // distance to the current target
+    register SHORT att; // hand slot to attack with (1 or 2), chosen by turn direction
     register SHORT rot; // goto00's sign-extended turn result
 
     pFp = EF(pEm);
@@ -2911,12 +2927,13 @@ static ULONG Hand_atck_ck(ENEMY_WORK* pEm)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    register ENEMY_WORK* pTg;
-    register PLAYER_WORK*pPl;
-    SVECTOR Sv;
-    register LONG dir, Id;
-    register EM2E_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr; // part the mark is placed on
+    register ENEMY_WORK* pTg; // alias of pEm, the enemy whose parts are marked
+    register PLAYER_WORK*pPl; // target the effect is aimed at
+    SVECTOR Sv; // effect position (part translation or zero offset)
+    register LONG dir; // direction from the enemy to its target
+    register LONG Id; // effect id with the part-attached flag (bit 7) stripped
+    register EM2E_BLOOD_TBL* tbl; // blood_id_tbl row for this type
 
     tbl = &blood_id_tbl[type];
 
@@ -2945,7 +2962,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static LONG Cut_hand(ENEMY_WORK* pEm, ULONG Id)
 {
-    register EM2E_FREE* pFp;
+    register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
 
     pFp = EF(pEm);
 
@@ -2962,7 +2979,7 @@ static LONG Cut_hand(ENEMY_WORK* pEm, ULONG Id)
 
 static LONG Ck_schit_parts(ENEMY_WORK* pEm, ULONG no, LONG r)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // part tested for hits
 
     pP_ptr = &pEm->pSin_parts_ptr[no];
 
@@ -2971,7 +2988,7 @@ static LONG Ck_schit_parts(ENEMY_WORK* pEm, ULONG no, LONG r)
 
 static SHORT Em2e_goto00_ck(ENEMY_WORK* pEm, LONG dx, LONG dz, SHORT rot)
 {
-    register SHORT rr;
+    register SHORT rr; // saved Cdir_y, restored after the turn test
 
     rr = pEm->Cdir_y;
     pEm->Cdir_y = rr + (EF(pEm)->Rev_flg << 11);
@@ -2983,7 +3000,7 @@ static SHORT Em2e_goto00_ck(ENEMY_WORK* pEm, LONG dx, LONG dz, SHORT rot)
 
 static VOID Get_workm(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr; // base of this enemy's parts array
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -3006,9 +3023,10 @@ static VOID Get_workm(ENEMY_WORK* pEm)
 
 static VOID Catch_pos_set(ENEMY_WORK* pEm, ENEMY_WORK* pTg, LONG Ofs)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR v0, v1;
-    MATRIX M;
+    register PARTS_W* pP_ptr; // neck part of the grabbing enemy
+    SVECTOR v0; // neck direction, then the rotated offset
+    SVECTOR v1; // forward offset vector (Ofs along x)
+    MATRIX M; // rotation matrix of the neck direction
 
     pP_ptr = &pTg->pSin_parts_ptr[pTg->Neck_no];
 
@@ -3027,9 +3045,11 @@ static VOID Catch_pos_set(ENEMY_WORK* pEm, ENEMY_WORK* pTg, LONG Ofs)
 
 static SHORT Parts_to_pl(ENEMY_WORK* pEm, ULONG No, SHORT Rot, LONG* Dist)
 {
-    register PARTS_W* pP_ptr;
-    register LONG xx, zz, rr;
-    register PLAYER_WORK*pPl;
+    register PARTS_W* pP_ptr; // part the turn test is measured from
+    register LONG xx; // saved Pos_x, restored on exit
+    register LONG zz; // saved Pos_z, restored on exit
+    register LONG rr; // saved Cdir_y, restored on exit
+    register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
     register LONG dir; // turned direction, returned to the caller
 
     xx = pEm->Pos_x;
@@ -3058,8 +3078,8 @@ static SHORT Parts_to_pl(ENEMY_WORK* pEm, ULONG No, SHORT Rot, LONG* Dist)
 
 static VOID Oba_ck_em2e(ENEMY_WORK* pEm)
 {
-    register ENEMY_WORK* pEm2;
-    register ENEMY_WORK** ppEm;
+    register ENEMY_WORK* pEm2; // other enemy being tested
+    register ENEMY_WORK** ppEm; // cursor over G.pEnemy[2..]
 
     Oba_set_ofs(pEm, &pEm->Pos_x);
 

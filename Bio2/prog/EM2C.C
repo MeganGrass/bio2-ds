@@ -31,7 +31,7 @@ static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg |= 0x44A;
 
     Kage_work_set(&pEm->pKage_work, 0, 0, 0, &pEm->Pos_x);
-    func_8010014C(pEm);
+    Em2c_esp_set(pEm);
 }
 
 static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -55,10 +55,10 @@ static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_8010014C(ENEMY_WORK* pEm)
+static VOID Em2c_esp_set(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    PARTS_W* pP_ptr;    // base of this enemy's parts array
+    SVECTOR Sv;         // effect offset from the part's matrix
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 0;

@@ -48,109 +48,109 @@ LIGHT_CUT_DATA* bk_light;       // room light-cut pointer saved while the status
 UCHAR init_item_tbl_Leon[88][3] =
 {
     // Leon
-    { 0x02, 0x12, 0x00 },
-    { 0x01, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x2F, 0x01, 0x00 },
+    { 0x02, 0x12, 0x00 },   // 0 //
+    { 0x01, 0x01, 0x00 },   // 1 //
+    { 0x00, 0x00, 0x00 },   // 2 //
+    { 0x00, 0x00, 0x00 },   // 3 //
+    { 0x00, 0x00, 0x00 },   // 4 //
+    { 0x00, 0x00, 0x00 },   // 5 //
+    { 0x00, 0x00, 0x00 },   // 6 //
+    { 0x00, 0x00, 0x00 },   // 7 //
+    { 0x00, 0x00, 0x00 },   // 8 //
+    { 0x00, 0x00, 0x00 },   // 9 //
+    { 0x2F, 0x01, 0x00 },   // 10 //
     // Claire
-    { 0x03, 0x0D, 0x00 },
-    { 0x01, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x30, 0x01, 0x00 },
+    { 0x03, 0x0D, 0x00 },   // 11 //
+    { 0x01, 0x01, 0x00 },   // 12 //
+    { 0x00, 0x00, 0x00 },   // 13 //
+    { 0x00, 0x00, 0x00 },   // 14 //
+    { 0x00, 0x00, 0x00 },   // 15 //
+    { 0x00, 0x00, 0x00 },   // 16 //
+    { 0x00, 0x00, 0x00 },   // 17 //
+    { 0x00, 0x00, 0x00 },   // 18 //
+    { 0x00, 0x00, 0x00 },   // 19 //
+    { 0x00, 0x00, 0x00 },   // 20 //
+    { 0x30, 0x01, 0x00 },   // 21 //
     // Hunk
-    { 0x02, 0x12, 0x00 },
-    { 0x07, 0x05, 0x00 },
-    { 0x05, 0x08, 0x00 },
-    { 0x14, 0x96, 0x00 },
-    { 0x15, 0x0F, 0x00 },
-    { 0x16, 0x08, 0x00 },
-    { 0x2B, 0x01, 0x00 },
-    { 0x2B, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x52, 0x01, 0x00 },
+    { 0x02, 0x12, 0x00 },   // 22 //
+    { 0x07, 0x05, 0x00 },   // 23 //
+    { 0x05, 0x08, 0x00 },   // 24 //
+    { 0x14, 0x96, 0x00 },   // 25 //
+    { 0x15, 0x0F, 0x00 },   // 26 //
+    { 0x16, 0x08, 0x00 },   // 27 //
+    { 0x2B, 0x01, 0x00 },   // 28 //
+    { 0x2B, 0x01, 0x00 },   // 29 //
+    { 0x00, 0x00, 0x00 },   // 30 //
+    { 0x00, 0x00, 0x00 },   // 31 //
+    { 0x52, 0x01, 0x00 },   // 32 //
     // ToFu
-    { 0x01, 0x01, 0x00 },
-    { 0x26, 0x01, 0x00 },
-    { 0x26, 0x01, 0x00 },
-    { 0x28, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x52, 0x01, 0x00 },
+    { 0x01, 0x01, 0x00 },   // 33 //
+    { 0x26, 0x01, 0x00 },   // 34 //
+    { 0x26, 0x01, 0x00 },   // 35 //
+    { 0x28, 0x01, 0x00 },   // 36 //
+    { 0x00, 0x00, 0x00 },   // 37 //
+    { 0x00, 0x00, 0x00 },   // 38 //
+    { 0x00, 0x00, 0x00 },   // 39 //
+    { 0x00, 0x00, 0x00 },   // 40 //
+    { 0x00, 0x00, 0x00 },   // 41 //
+    { 0x00, 0x00, 0x00 },   // 42 //
+    { 0x52, 0x01, 0x00 },   // 43 //
     // Leon extra mode
-    { 0x02, 0x12, 0x00 },
-    { 0x07, 0x05, 0x00 },
-    { 0x05, 0x08, 0x00 },
-    { 0x1E, 0xFF, 0x00 },
-    { 0x23, 0x01, 0x00 },
-    { 0x28, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x2F, 0x01, 0x00 },
+    { 0x02, 0x12, 0x00 },   // 44 //
+    { 0x07, 0x05, 0x00 },   // 45 //
+    { 0x05, 0x08, 0x00 },   // 46 //
+    { 0x1E, 0xFF, 0x00 },   // 47 //
+    { 0x23, 0x01, 0x00 },   // 48 //
+    { 0x28, 0x01, 0x00 },   // 49 //
+    { 0x00, 0x00, 0x00 },   // 50 //
+    { 0x00, 0x00, 0x00 },   // 51 //
+    { 0x00, 0x00, 0x00 },   // 52 //
+    { 0x00, 0x00, 0x00 },   // 53 //
+    { 0x2F, 0x01, 0x00 },   // 54 //
     // Claire extra mode
-    { 0x09, 0x06, 0x00 },
-    { 0x19, 0x06, 0x00 },
-    { 0x1A, 0x06, 0x00 },
-    { 0x1E, 0xFF, 0x00 },
-    { 0x23, 0x01, 0x00 },
-    { 0x28, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x30, 0x01, 0x00 },
+    { 0x09, 0x06, 0x00 },   // 55 //
+    { 0x19, 0x06, 0x00 },   // 56 //
+    { 0x1A, 0x06, 0x00 },   // 57 //
+    { 0x1E, 0xFF, 0x00 },   // 58 //
+    { 0x23, 0x01, 0x00 },   // 59 //
+    { 0x28, 0x01, 0x00 },   // 60 //
+    { 0x00, 0x00, 0x00 },   // 61 //
+    { 0x00, 0x00, 0x00 },   // 62 //
+    { 0x00, 0x00, 0x00 },   // 63 //
+    { 0x00, 0x00, 0x00 },   // 64 //
+    { 0x30, 0x01, 0x00 },   // 65 //
     // Ada extra mode
-    { 0x0F, 0x64, 0x01 },
-    { 0x0F, 0x64, 0x02 },
-    { 0x0D, 0x06, 0x00 },
-    { 0x1E, 0xFF, 0x00 },
-    { 0x0C, 0x12, 0x00 },
-    { 0x2E, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x57, 0x01, 0x00 },
+    { 0x0F, 0x64, 0x01 },   // 66 //
+    { 0x0F, 0x64, 0x02 },   // 67 //
+    { 0x0D, 0x06, 0x00 },   // 68 //
+    { 0x1E, 0xFF, 0x00 },   // 69 //
+    { 0x0C, 0x12, 0x00 },   // 70 //
+    { 0x2E, 0x01, 0x00 },   // 71 //
+    { 0x00, 0x00, 0x00 },   // 72 //
+    { 0x00, 0x00, 0x00 },   // 73 //
+    { 0x00, 0x00, 0x00 },   // 74 //
+    { 0x00, 0x00, 0x00 },   // 75 //
+    { 0x57, 0x01, 0x00 },   // 76 //
     // Chris extra mode
-    { 0x11, 0x05, 0x01 },
-    { 0x11, 0x05, 0x02 },
-    { 0x08, 0x07, 0x00 },
-    { 0x1E, 0xFF, 0x00 },
-    { 0x13, 0x0F, 0x00 },
-    { 0x23, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x2F, 0x01, 0x00 }
+    { 0x11, 0x05, 0x01 },   // 77 //
+    { 0x11, 0x05, 0x02 },   // 78 //
+    { 0x08, 0x07, 0x00 },   // 79 //
+    { 0x1E, 0xFF, 0x00 },   // 80 //
+    { 0x13, 0x0F, 0x00 },   // 81 //
+    { 0x23, 0x01, 0x00 },   // 82 //
+    { 0x00, 0x00, 0x00 },   // 83 //
+    { 0x00, 0x00, 0x00 },   // 84 //
+    { 0x00, 0x00, 0x00 },   // 85 //
+    { 0x00, 0x00, 0x00 },   // 86 //
+    { 0x2F, 0x01, 0x00 }    // 87 //
 };
 
 VOID Status_init(VOID)
 {
-    register STATUS* pSt;
-    register ITEM_WORK* i_work;
-    register ULONG i;
-    register ULONG tblBase;
+    register STATUS* pSt;           // local alias for the global St state
+    register ITEM_WORK* i_work;     // item slot array being filled (Item_work, then Item_boxwork)
+    register ULONG i;               // countdown index over the slots being filled
+    register ULONG tblBase;         // first row of init_item_tbl_Leon for the selected starting item set
 
     i_work = G.SaveData.Item_work;
     i = 11;
@@ -268,9 +268,15 @@ VOID Status_init(VOID)
     {
         if (!(G.System_flg & SYS_ENDING) && !(G.Status_flg & STAT_SCENARIO_B))
         {
+#ifdef DISC2
+            // Page_max of File_data[24] is set to 1; Back_h is not written
+            File_data[24].Page_max = 0x0001;
+            G.SaveData.File_tag_bk[0] = 0x18;
+#else
             // Page_max of File_data[23] is set to 1; Back_h is not written
             File_data[23].Page_max = 0x0001;
             G.SaveData.File_tag_bk[0] = 0x17;
+#endif
         }
         G.SaveData.Item_work[3].Id = 20;
         G.SaveData.Item_work[3].Num = 120;
@@ -320,11 +326,11 @@ VOID Status_init(VOID)
 
 VOID Status_init_m(VOID)
 {
-    register STATUS* pSt;
-    register ULONG i;
+    register STATUS* pSt;           // local alias for the global St state
+    register ULONG i;               // countdown index over the slots / draw modes being initialised
 
-    MAP_DATA* pMapData;
-    ITEM_WORK* pItem;
+    MAP_DATA* pMapData;             // map screen layout entries of the map being rearranged
+    ITEM_WORK* pItem;               // the Item_work slots whose icons are uploaded
 
     i = 10;
     pSt = &St;
@@ -334,6 +340,15 @@ VOID Status_init_m(VOID)
     {
         switch (G.SaveData.Player_life)
         {
+#ifdef DISC2
+        case 0:
+        case 2:
+            Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+            break;
+        case 1:
+            Cd_read(ST1_TIM, St_img_buf, 0, (UCHAR*)"ST1");
+            break;
+#else
         case 0:
             Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
             break;
@@ -343,6 +358,7 @@ VOID Status_init_m(VOID)
         case 2:
             Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
             break;
+#endif
         case 3:
             Cd_read(ST1__TIM, St_img_buf, 0, (UCHAR*)"ST1");
             break;
@@ -350,7 +366,11 @@ VOID Status_init_m(VOID)
     }
     else
     {
+#ifdef DISC2
+        Cd_read(ST1_TIM, St_img_buf, 0, (UCHAR*)"ST1");
+#else
         Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+#endif
     }
 
     *(USHORT*)&G.Ctpage = 0x041A;         // Ctpage 0x1A, Cclut 0x04, stored as one halfword
@@ -440,9 +460,21 @@ VOID Status_init_m(VOID)
         Map_info[0x11].pMap_data[4].W = 95;
     }
 
+#ifdef DISC2
+    if (((G.System_flg & SYS_EX_BATTLE) != 0) || ((G.Status_flg & (STAT_SPECIAL_RUN | STAT_SCENARIO_B)) != 0))
+#else
     if (((G.Status_flg & STAT_SPECIAL_RUN) != 0) || ((G.System_flg & SYS_EX_BATTLE) != 0))
+#endif
     {
         pMapData = Map_info[6].pMap_data;
+#ifdef DISC2
+        pMapData[8].U = 48;
+        pMapData[8].V = 72;
+        pMapData[8].W = 40;
+        pMapData[8].H = 33;
+        pMapData[8].C_pos_x = 103;
+        pMapData[8].C_pos_y = 103;
+#endif
         if ((G.System_flg & SYS_ENDING) == 0)
         {
             Flg_on(G.SaveData.Map_c_flg + 1, 4);
@@ -460,6 +492,14 @@ VOID Status_init_m(VOID)
     {
         MAP_DATA* pMapData;    // separate local from the pMapData of the then-arm
         pMapData = Map_info[6].pMap_data;
+#ifdef DISC2
+        pMapData[8].U = 40;
+        pMapData[8].V = 120;
+        pMapData[8].W = 20;
+        pMapData[8].H = 18;
+        pMapData[8].C_pos_x = 123;
+        pMapData[8].C_pos_y = 102;
+#endif
         pMapData[0].Pl1_flg = 0x01;
         pMapData[1].Pl1_flg = 0x01;
         pMapData[2].Pl1_flg = 0x01;
@@ -485,11 +525,11 @@ VOID Status(VOID)
     // [St_type][Main_rtn] state handlers; St_map_hint sets St_type 4
     static CODE_PTR Status_proc_tbl[5][3] =
     {
-        { St_init00, St_main00, St_exit },
-        { St_init01, St_main01, St_exit },
-        { St_init02, St_main02, St_exit },
-        { St_init03, St_main03, St_exit },
-        { St_init_map_rooms, St_main_map_rooms, St_exit }
+        { St_init00, St_main00, St_exit },                  // 0 //
+        { St_init01, St_main01, St_exit },                  // 1 //
+        { St_init02, St_main02, St_exit },                  // 2 //
+        { St_init03, St_main03, St_exit },                  // 3 //
+        { St_init_map_rooms, St_main_map_rooms, St_exit }   // 4 //
     };
     // light set used while the status screen is up
     static LIGHT_CUT_DATA st_light =
@@ -500,10 +540,10 @@ VOID Status(VOID)
         { { -240, 1130, 3330 }, { -1500, -8000, 3000 }, { -1500, -8000, 3000 } },
         { 4800, 3000, 0 }
     };
-    register STATUS* pSt;                   // 4208 bytes
-    register ULONG i;
-    register GLOBAL* pG;                // base of the item slot loop: the slot offsets in G exceed 32767
-    UCHAR* pNumCol;
+    register STATUS* pSt;           // local alias for the global St state
+    register ULONG i;               // item slot / item id loop index
+    register GLOBAL* pG;            // local alias for the global G state; base of the item slot loop: the slot offsets in G exceed 32767
+    UCHAR* pNumCol;                 // Item_num_col of the item being updated; advances 8 bytes (one Item_data_tbl entry) per step
 
     pSt = &St;
     pG = &G;
@@ -537,10 +577,14 @@ VOID Status(VOID)
     {
         G.SaveData.Max_item_num = 10;
     }
+#ifdef DISC2
+    // no scenario-flag grant of the extra-slot item on this disc
+#else
     if (Flg_ck(G.SaveData.Scenario_flg, 0xA2) != 0)
     {
         G.SaveData.Item_work[10].Id = 47;
     }
+#endif
 
     i = 1;
     pNumCol = &Item_data_tbl[1].Item_num_col;
@@ -657,7 +701,8 @@ VOID St_exit(VOID)
         // Type & 0xF000 clears the item bits; identity (c) writes the same value back before the halfword store
         __imag__ type_input = __real__ type_input & 0xF000; } while (0); } while (0); __imag__ type_input = -(-(__imag__ type_input + 256UL) + 256UL); *(unsigned short *)__imag__ work_slot = __imag__ type_input;
         // a non-zero equipped item id ORs the item's Id (from Item_work) into Type
-        if (__real__ equip_id) {
+        if (__real__ equip_id)
+        {
             *(unsigned short *)__imag__ work_slot |= G.SaveData.Item_work[pSt->Equip_item_no].Id;
         }
 
@@ -667,7 +712,8 @@ VOID St_exit(VOID)
 
         // status_flags (imaginary part) = the 32-bit G.Status_flg word; (real part) = &G.Player, passed to Mirror_weapon_cp when bit 0x10000 is set
         __real__ status_flags = (unsigned long)&G.Status_flg; __imag__ status_flags = *(unsigned long *)__real__ status_flags; __real__ status_flags = __real__ work_slot;
-        if (__imag__ status_flags & 0x10000) {
+        if (__imag__ status_flags & 0x10000)
+        {
             Mirror_weapon_cp((ENEMY_WORK *)__real__ status_flags);
         }
         // sound_type (real part) = the Type halfword, passed unnarrowed so Snd_sys_arms_set gets the full 16-bit value
@@ -712,7 +758,7 @@ VOID St_fade_out_set(VOID)
 
 VOID St_fade_out_wait(VOID)
 {
-    ULONG fadeSt;
+    ULONG fadeSt;   // result of Fade_status(0); nonzero once the fade-in has finished
 
     fadeSt = Fade_status(0);
     if (fadeSt != 0)
@@ -725,10 +771,10 @@ VOID St_fade_out_wait(VOID)
 
 VOID St_chenge_pl(register ULONG pl_id)
 {
-    register GLOBAL* pG;                    // 35412 bytes
-    register STATUS* pSt;                   // 4208 bytes
-    register ULONG i;
-    ULONG offset;
+    register GLOBAL* pG;            // local alias for the global G state
+    register STATUS* pSt;           // local alias for the global St state
+    register ULONG i;               // item slot index
+    ULONG offset;                   // first row of init_item_tbl_Ada for the new player (0 Ada, 11 Sherry)
 
     pG  = &G;
     pSt = &St;
@@ -793,9 +839,9 @@ VOID St_chenge_pl(register ULONG pl_id)
 
 VOID pl_tim_load(register ENEMY_WORK* pEm)
 {
-    register UCHAR* Buf_top;
-    PL_DATA_TBL* pTbl;
-    ULONG* pBase;
+    register UCHAR* Buf_top;        // start of the loaded player file
+    PL_DATA_TBL* pTbl;              // offset table at the head of the player file
+    ULONG* pBase;                   // TMD header inside the model copy buffer
     ULONG unused_slot[6];               // 24-byte block of the frame, never touched
 
     (VOID)unused_slot;
@@ -818,7 +864,7 @@ VOID pl_tim_load(register ENEMY_WORK* pEm)
 
 ULONG St_file_set(register ULONG file_no)
 {
-    register ULONG i;
+    register ULONG i;               // index into File_tag_bk
 
     for (i = 0; i < 0x18; i++)
     {
@@ -856,7 +902,7 @@ VOID St_room_set(VOID)
 
 VOID St_disp_name(register LONG x, register LONG y, register ULONG at, register ULONG id)
 {
-    register ULONG item_at;
+    register ULONG item_at;         // item attribute nibble: selects an alternate name once its Item_c_flg bit is set
 
     item_at = Item_data_tbl[id].Item_attribute & 0xF;
     at |= 0x4000;
@@ -872,7 +918,7 @@ VOID St_disp_name(register LONG x, register LONG y, register ULONG at, register 
 
 VOID Set_iwork(register ULONG no, register ULONG id, register ULONG num, register ULONG size)
 {
-    register GLOBAL* pG;                // 35412 bytes
+    register GLOBAL* pG;            // local alias for the global G state
 
     pG = &G;
     pG->SaveData.Item_work[no].Id   = (UCHAR)id;
@@ -883,9 +929,9 @@ VOID Set_iwork(register ULONG no, register ULONG id, register ULONG num, registe
 // stores num as passed (no UCHAR mask) and, for a size-2 item, writes the Num of the preceding slot (no - 1) too
 VOID Set_iwork_num(register ULONG no, register ULONG num)
 {
-    register GLOBAL* pG;                // 35412 bytes
+    register GLOBAL* pG;            // local alias for the global G state
 
-    ULONG itemSize;
+    ULONG itemSize;                 // Size of the slot being written (1 or 2: the item occupies two slots)
 
     pG = &G;
     itemSize = pG->SaveData.Item_work[no].Size;
@@ -903,8 +949,8 @@ VOID Set_iwork_num(register ULONG no, register ULONG num)
 
 ULONG Check_pl_life(VOID)
 {
-    register ULONG now_life;
-    register ULONG max_life;
+    register ULONG now_life;        // current player Life
+    register ULONG max_life;        // player Max_life
 
     now_life = (ULONG)G.Player.Life;
     max_life = (ULONG)G.Player.Max_life;
@@ -938,12 +984,12 @@ ULONG Check_item_space(register ULONG id)
 
 ULONG Check_item_mix(VOID)
 {
-    register STATUS* pSt;               // 4208 bytes
-    register ITEM_MIX_DATA* im_data;    // 4 bytes
-    register ULONG id_m;
-    register ULONG id_s;
-    register ULONG mix_max;
-    register ULONG ctr;
+    register STATUS* pSt;               // local alias for the global St state
+    register ITEM_MIX_DATA* im_data;    // mix entry of the main item being compared against the sub item
+    register ULONG id_m;                // item id in the main cursor slot
+    register ULONG id_s;                // item id in the sub cursor slot
+    register ULONG mix_max;             // number of mix entries of the main item
+    register ULONG ctr;                 // index of the mix entry being tested
 
     pSt  = &St;
     id_m = G.SaveData.Item_work[pSt->Icursol_main].Id;
@@ -973,9 +1019,9 @@ found:
 
 LONG Search_item(register ULONG type)
 {
-    register ULONG ctr;
-    register ULONG rt;
-    register LONG ret;
+    register ULONG ctr;             // slot index
+    register ULONG rt;              // number of empty slots counted so far
+    register LONG ret;              // result: first empty slot (type 0) or empty-slot count; -1 when none
 
     ctr = 0;
     rt  = 0;
@@ -1009,7 +1055,7 @@ LONG Search_item(register ULONG type)
 
 LONG Search_item_id(register ULONG id)
 {
-    register ULONG ctr;
+    register ULONG ctr;  // item slot index being tested
 
     ctr = 0;
     do
@@ -1025,10 +1071,10 @@ LONG Search_item_id(register ULONG id)
 
 VOID Sort_item(VOID)
 {
-    register ULONG ctr;
-    register GLOBAL* pG;
-    register STATUS* pSt;
-    LONG no;
+    register ULONG ctr;  // item slot index
+    register GLOBAL* pG;            // local alias for the global G state
+    register STATUS* pSt;           // local alias for the global St state
+    LONG no;                        // first empty slot, or -1 when the list is full
 
     no  = Search_item(0);
     pG  = &G;
@@ -1072,9 +1118,9 @@ VOID Sort_item(VOID)
 
 VOID Shift_item(register ULONG type)
 {
-    register GLOBAL* pG;                // 35412 bytes
-    register STATUS* pSt;               // 4208 bytes
-    register ULONG i;
+    register GLOBAL* pG;            // local alias for the global G state
+    register STATUS* pSt;           // local alias for the global St state
+    register ULONG i;               // item slot index
 
     pG  = &G;
     pSt = &St;
@@ -1102,7 +1148,7 @@ VOID Shift_item(register ULONG type)
         i = 0;
         do
         {
-            ULONG base = (i >> 1) + i;
+            ULONG base = (i >> 1) + i;   // image cell index passed to Pix_move (cells are 3 per slot pair)
             pG->SaveData.Item_work[i].Id   = pG->SaveData.Item_work[i + 2].Id;
             pG->SaveData.Item_work[i].Num  = pG->SaveData.Item_work[i + 2].Num;
             pG->SaveData.Item_work[i].Size = pG->SaveData.Item_work[i + 2].Size;
@@ -1128,9 +1174,9 @@ fin:
 
 VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr)
 {
-    register ULONG work_no;
-    register ULONG set_no;
-    ULONG* data_adr;
+    register ULONG work_no;         // first empty slot
+    register ULONG set_no;          // icon cell index of the slot being set
+    ULONG* data_adr;                // icon pixel data uploaded into the cell
 
     work_no = Search_item(0);
     if ((id != 0x13) && (id - 0xE <= 5))
@@ -1154,7 +1200,7 @@ VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr)
 
 VOID Pix_trans(register ULONG set_no, register ULONG* data_addr)
 {
-    auto RECT rect;                     // 8 bytes
+    auto RECT rect;                     // VRAM rectangle of the icon cell
 
     rect.w = 0x14;
     rect.h = 0x1E;
@@ -1166,7 +1212,7 @@ VOID Pix_trans(register ULONG set_no, register ULONG* data_addr)
 
 VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data_addr)
 {
-    auto RECT rect;                     // 8 bytes
+    auto RECT rect;                     // VRAM rectangle of the icon cell
 
     rect.w = 0x14;
     rect.h = 0x1E;
@@ -1187,15 +1233,15 @@ VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data
 
 VOID Pix_move(register ULONG base, register ULONG object)
 {
-    auto RECT rect;                     // 8 bytes
+    auto RECT rect;                     // VRAM rectangle of the icon cell
 
     rect.w = 0x14;
     rect.h = 0x1E;
     rect.x = (SHORT)(((base % 3) * 0x28 - 0x80) >> 1) + 0x2C0;
     rect.y = (base / 3) * 0x1E + 0x100;
     {
-        ULONG dst_x = (object % 3) * 0x28;
-        ULONG dst_y = 0x100 + 0x1E * (object / 3);
+        ULONG dst_x = (object % 3) * 0x28;   // destination X in VRAM pixels (column of the item image grid)
+        ULONG dst_y = 0x100 + 0x1E * (object / 3);   // destination Y in VRAM pixels (row of the item image grid)
         MoveImage(&rect, 0x2C0 + (dst_x - 0x80 >> 1), dst_y);
     }
     DrawSync(0);
@@ -1203,11 +1249,11 @@ VOID Pix_move(register ULONG base, register ULONG object)
 
 VOID Pix_clear(register ULONG set_no)
 {
-    auto ULONG dst_x;
-    auto ULONG dst_y;
+    auto ULONG dst_x;                   // destination x of the cleared cell
+    auto ULONG dst_y;                   // destination y of the cleared cell
     auto ULONG x = 0x102A8;                 // x position of the source pixel block
 
-    auto RECT rect;                     // 8 bytes
+    auto RECT rect;                     // VRAM rectangle of the icon cell
     rect.x = x;
     rect.y = 0x100;
     rect.w = 0x14;
@@ -1220,7 +1266,7 @@ VOID Pix_clear(register ULONG set_no)
 
 VOID St_pltex_operation(register ULONG type)
 {
-    auto RECT rect;                     // 8 bytes
+    auto RECT rect;                     // VRAM rectangle of the icon cell
 
     rect.x = 0x1C0;
     rect.y = 0x100;
@@ -1239,7 +1285,7 @@ VOID St_pltex_operation(register ULONG type)
 
 ULONG Tama_ck_i(register ULONG id)
 {
-    ULONG equip_no;
+    ULONG equip_no;                 // equipped slot number, or 0x80 for none
 
     if ((id == 0x12) && (Flg_ck(&G.SaveData.Weapon_mugen, 0x12) != 0))
     {
@@ -1272,8 +1318,8 @@ ULONG Tama_ck_i(register ULONG id)
 
 ULONG Tama_decrease_i(register ULONG id, register ULONG flag)
 {
-    register ULONG item_no;
-    register ULONG num;
+    register ULONG item_no;         // equipped item slot
+    register ULONG num;             // rounds left in the equipped slot
 
     item_no = St.Equip_item_no;
     num     = G.SaveData.Item_work[item_no].Num;
@@ -1342,9 +1388,9 @@ ULONG Tama_decrease_i(register ULONG id, register ULONG flag)
 // returns 0 or 1 in a full word (LONG, not UCHAR)
 LONG Tama_reload_ck(VOID)
 {
-    register ITEM_MIX_DATA* tbl_ptr;    // 4 bytes
+    register ITEM_MIX_DATA* tbl_ptr;    // mix entry of the equipped weapon (its ammo item)
 
-    LONG itemIdx;
+    LONG itemIdx;                       // slot holding the ammo item, or -1
     tbl_ptr = Item_data_tbl[G.SaveData.Item_work[St.Equip_item_no].Id].Item_mix_data;
     itemIdx   = Search_item_id((ULONG)tbl_ptr->Object_item_id);
     if (St.Equip_item_id != 0x11)
@@ -1356,10 +1402,10 @@ LONG Tama_reload_ck(VOID)
 
 VOID Tama_reload(VOID)
 {
-    UCHAR weaponId;
+    UCHAR weaponId;                     // item id of the equipped weapon
     ULONG num;                          // magazine size, then the rounds moved
     UCHAR haveNum;                      // rounds held by the ammo item
-    LONG itemIdx;
+    LONG itemIdx;                       // slot holding the ammo item
 
     weaponId = G.SaveData.Item_work[St.Equip_item_no].Id;
     num      = Item_data_tbl[weaponId].Item_max;
@@ -1383,12 +1429,13 @@ VOID Tama_reload(VOID)
 // the Add_cp_x* store
 VOID Check_cursol_distance(register ULONG type)
 {
-    register STATUS* pSt = &St;
-    register ULONG size;
+    register STATUS* pSt = &St;     // local alias for the global St state
+    register ULONG size;            // Size of the cursor slot, then reused for the main cursor index
 
     if (type)
     {
-        type = St.Icursol_sub; size = G.SaveData.Item_work[type].Size;
+        type = St.Icursol_sub;
+        size = G.SaveData.Item_work[type].Size;
 
         if (St.Icursol_main & 1)
         {
@@ -1421,8 +1468,11 @@ VOID Check_cursol_distance(register ULONG type)
             }
         }
 
-        size = pSt->Icursol_main; type = pSt->Icursol_sub;
-        do { } while (0);   // scheduling barrier keeping the two cursor loads above in source order
+        size = pSt->Icursol_main;
+        type = pSt->Icursol_sub;
+        do
+        {
+        } while (0);   // scheduling barrier keeping the two cursor loads above in source order
 
         size = ((type >> 1) - (size >> 1)) * 3;
         pSt->Add_cp_y0 = size;
@@ -1482,7 +1532,8 @@ VOID Check_cursol_distance(register ULONG type)
             }
         }
 
-        type = pSt->Icursol_main; size = pSt->Icursol_sub;
+        type = pSt->Icursol_main;
+        size = pSt->Icursol_sub;
         pSt->Add_cp_y1 = ((type >> 1) - (size >> 1)) * 3;
     }
 }
@@ -1491,27 +1542,27 @@ VOID Check_cursol_distance(register ULONG type)
 UCHAR init_item_tbl_Ada[22][3] =
 {
     // Ada
-    { 0x03, 0x0D, 0x00 },
-    { 0x14, 0x2D, 0x00 },
-    { 0x23, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x57, 0x0F, 0x00 },
+    { 0x03, 0x0D, 0x00 },   // 0 //
+    { 0x14, 0x2D, 0x00 },   // 1 //
+    { 0x23, 0x01, 0x00 },   // 2 //
+    { 0x00, 0x00, 0x00 },   // 3 //
+    { 0x00, 0x00, 0x00 },   // 4 //
+    { 0x00, 0x00, 0x00 },   // 5 //
+    { 0x00, 0x00, 0x00 },   // 6 //
+    { 0x00, 0x00, 0x00 },   // 7 //
+    { 0x00, 0x00, 0x00 },   // 8 //
+    { 0x00, 0x00, 0x00 },   // 9 //
+    { 0x57, 0x0F, 0x00 },   // 10 //
     // Sherry
-    { 0x23, 0x01, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00 },
-    { 0x31, 0x01, 0x00 }
+    { 0x23, 0x01, 0x00 },   // 11 //
+    { 0x00, 0x00, 0x00 },   // 12 //
+    { 0x00, 0x00, 0x00 },   // 13 //
+    { 0x00, 0x00, 0x00 },   // 14 //
+    { 0x00, 0x00, 0x00 },   // 15 //
+    { 0x00, 0x00, 0x00 },   // 16 //
+    { 0x00, 0x00, 0x00 },   // 17 //
+    { 0x00, 0x00, 0x00 },   // 18 //
+    { 0x00, 0x00, 0x00 },   // 19 //
+    { 0x00, 0x00, 0x00 },   // 20 //
+    { 0x31, 0x01, 0x00 }    // 21 //
 };

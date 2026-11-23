@@ -228,17 +228,17 @@ static VOID Em2e_Mv_catch20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 /*
     move routine: dispatches to its two sub-routines
 */
-static VOID func_801030DC(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
+static VOID Em2e_Mv_0b(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     move sub-routine: waits for a scenario flag before continuing
 */
-static VOID func_80103118(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
+static VOID Em2e_Mv_0b00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     move sub-routine: plays a timed animation, then an idle loop until a scenario trigger
 */
-static VOID func_8010319C(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
+static VOID Em2e_Mv_0b10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     damage dispatch: runs the damage-type routine, then updates neck rotation and flower bloom
@@ -328,7 +328,7 @@ static VOID Em2e_Die_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 /*
     shared death body for the grab-vulnerable deaths: the normal death pose, a blood mark and breaking parts
 */
-static VOID func_80103E78(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
+static VOID Em2e_Die_gnml00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     fire death: burns with fire marks, fading its color, with a longer fade when already sick

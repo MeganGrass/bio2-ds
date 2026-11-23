@@ -22,7 +22,8 @@
 // ---- types migrated from data.h ----
 /* Shadow ("kage") work for one enemy: an offset/half-size footprint around Pos, drawn as Prim[2]
  * (two POLY_FT4 quads). Be_flg is the work flag and Dir_y is the shadow's Y direction. */
-struct tagKAGE_WORK {
+struct tagKAGE_WORK
+{
     SHORT Off_x;        // shadow x offset from pPos (written as one 32-bit word with Off_z)
     SHORT Off_z;        // shadow z offset from pPos
     SHORT Half_x;       // shadow quad half-width, x
@@ -38,7 +39,8 @@ struct tagKAGE_WORK {
 
 /* Shadow work for the 9-shadow variant: same footprint fields as tagKAGE_WORK, with pKw_top
  * pointing at a KAGE_WORK. */
-struct tagKAGE_WORK9 {
+struct tagKAGE_WORK9
+{
     SHORT Off_x;        // shadow x offset from pPos (written as one 32-bit word with Off_z)
     SHORT Off_z;        // shadow z offset from pPos
     SHORT Half_x;       // shadow quad half-width, x
@@ -52,7 +54,8 @@ struct tagKAGE_WORK9 {
     KAGE_WORK* pKw_top; // KAGE_WORK slot this 9-shadow entry maps to
 };
 
-struct tagENEMY_WORK {
+struct tagENEMY_WORK
+{
     ULONG Be_flg;        // "being" flag: slot-active/state bits, see EM_BE_* below
     UCHAR Routine_0;     // motion-routine state, byte 0 (often written with 1-3 as one 32-bit word)
     UCHAR Routine_1;     // motion-routine state, byte 1
@@ -202,21 +205,21 @@ struct tagENEMY_WORK {
 #define EM_BE_DYING         (1UL << 1)   // a death/dying sequence has begun; excludes the enemy from certain collision/interaction checks
 #define EM_BE_FALLING       (1UL << 2)   // set when a fall starts, cleared on landing
 #define EM_BE_HITBOX_OFF    (1UL << 3)   // hitbox/attack data temporarily disabled
-// bits 4-5 (0x10/0x20): unused -- no reference found in Bio2\prog
+// bits 4-5 (0x10/0x20): unused
 #define EM_BE_OBJ_INTERACT  (1UL << 6)   // gates object-push/collision interaction eligibility (Oma_pull family)
-// bits 7-9 (0x80/0x100/0x200): unused -- no reference found in Bio2\prog
+// bits 7-9 (0x80/0x100/0x200): unused
 #define EM_BE_SHADOW_ALT    (1UL << 10)  // selects an alternate shadow-blend mode, consumed as (Be_flg & EM_BE_SHADOW_ALT) >> 9 into MulKage
 #define EM_BE_JOINT_EXTRA   (1UL << 11)  // gates extra per-joint transform processing
 #define EM_BE_GRAPPLE_OK    (1UL << 12)  // mutual precondition: set on both enemies before a grab/combo interaction is allowed between them
 #define EM_BE_SND_RELATED   (1UL << 13)  // tested in sound code; exact effect unclear beyond the gate itself
 #define EM_BE_TERRAIN       (1UL << 14)  // collision/terrain-related; set in SCA.C, cleared in OBA.C
-// bit 15 (0x8000): unused -- no reference found in Bio2\prog
-// bit 16 (0x10000): unused in isolation -- only ever seen bundled into a composite with the pose-state field below, no standalone site
+// bit 15 (0x8000): unused
+// bit 16 (0x10000): only used as part of a composite with the pose-state field below
 #define EM_BE_SCRIPTED      (1UL << 17)  // set only in scripted-event (SCE_AT.C) code
 #define EM_BE_ONE_SHOT      (1UL << 18)  // gates a one-time action, preventing it from repeating
 #define EM_BE_DIEDEMO_GRACE (1UL << 19)  // death-demo/post-hit-grace state, set repeatedly during the death demo, acts as a hit-immunity-adjacent gate
 #define EM_BE_EM37_STATE    (1UL << 20)  // EM37.C-specific state toggle
-// bit 21 (0x200000): unused -- no reference found in Bio2\prog
+// bit 21 (0x200000): unused
 // bits 22-23 (0x400000/0x800000): a 2-bit effect-variant selector, not independent flags -- extracted as (Be_flg >> 0x13 & 0x18) to offset into an Esp_call blood/hit-effect base
 #define EM_BE_EM29_CLEARED  (1UL << 24)  // EM29.C-specific, only ever cleared there
 #define EM_BE_DIE_POSE      (1UL << 25)  // set alongside the pose-state field at death-sequence start
@@ -225,9 +228,9 @@ struct tagENEMY_WORK {
 
 // tagENEMY_WORK.Type bits (high bits only -- the low 12 bits, 0xFFF, are a per-overlay motion sub-type code whose meaning differs by enemy and is not globally nameable)
 #define EM_TYPE_SUB_PLAYER_OWNED (1U << 12)  // marks this enemy slot as controlled/escorted by the sub-player (Sherry/Ada)
-// bit 13 (0x2000): tentatively an init-stage marker set early in a few overlays' init functions, before EM_TYPE_INIT_DONE; not confirmed enough to name further
-#define EM_TYPE_INIT_DONE        (1U << 14)  // set unconditionally near the end of the per-enemy one-time init function, confirmed across 11+ overlays
-// bit 15 (0x8000): tested read-only (GAME.C) alongside the enemy's own alive flag; no setter found in Bio2\prog -- same "dead-but-tested" pattern as a few flags found elsewhere this session
+// bit 13 (0x2000): an init-stage marker set early in a few overlays' init functions, before EM_TYPE_INIT_DONE
+#define EM_TYPE_INIT_DONE        (1U << 14)  // set unconditionally near the end of the per-enemy one-time init function, across 11+ overlays
+// bit 15 (0x8000): tested read-only (GAME.C) alongside the enemy's own alive flag; no setter found in Bio2\prog
 
 // Sce_flg bits (tagENEMY_WORK and tagPLAYER_WORK, shared slot -- sub-player/scripted-event movement state, SCE2.C/SPL_SCE.C)
 #define SCE_FLG_FOOT_PL0    (1UL << 0)   // triggers Foot_set_pl(pEm, 0, 0) on every Spl_Scenario call
@@ -243,7 +246,7 @@ struct tagENEMY_WORK {
 // tagENEMY_WORK.Status_flg bits (shared slot with tagPLAYER_WORK.Status_flg, see above)
 #define STATUS_FLG_TAMA_CK   (1U << 0)   // Tama_ck_i-related marker, set/cleared around a weapon-check path
 #define STATUS_FLG_JUST_HIT  (1U << 1)   // set when the player/enemy has just been hit
-// bits 2-10: unused -- no reference found in Bio2\prog
+// bits 2-10: unused
 #define STATUS_FLG_ROOT_CK   (1U << 11)  // set/cleared via a root-check routine; gates a near-player/grounded-adjacent check in several enemy move functions
 #define STATUS_FLG_NEAR_DEATH (1U << 12) // near-death state, confirmed on the player path (Pl_life_down/up)
 // bits 13-15 (0xE000, >> 0xD): the 3-bit Jtg_no gun joint-target index, mirrored into ENEMY_WORK.Be_flg bits 29-31;
@@ -281,7 +284,8 @@ struct tagENEMY_WORK {
 // nameable from this field's call sites alone -- see Sca_ck_hit's own return-value packing, e.g.
 // its high word's bit 4, tested at PLAYER.C:546/683/826/1292 via a (USHORT*)&Sca_info + 1 cast)
 
-struct tagEM20_FREE {
+struct tagEM20_FREE
+{
     UCHAR Area_keep;    // held room-area number for this zombie's wander target
     UCHAR Jump_flg;     // jump/lunge-attack in-progress flag
     SHORT Stress;       // stress level; past 450 forces Spin_flg
@@ -307,14 +311,16 @@ struct tagEM20_FREE {
     UCHAR No_fire;      // fire/burn-immunity counter
 };
 
-struct tagEM20_BLOOD_TBL {
+struct tagEM20_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Dir;     // random direction-spread range around the target's facing
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM21F {
+struct tagEM21F
+{
     UCHAR Tmp;              // general-purpose scratch value, per motion state
     UCHAR Cnt;              // general-purpose work counter
     UCHAR Cnt2;             // general-purpose work counter 2
@@ -346,14 +352,16 @@ struct tagEM21F {
 #define EM21_FLG_GROUP_HOLD     0x0040  // set on every other crow when this one grabs the player; blocks them from closing in on the player in Em21_Move until cleared
 #define EM21_FLG_PLAYER_KILLED  0x0080  // set on every other crow when this one's peck attack kills the player; Em21_lock_off_ck consumes it to start their own Pl_dead_cnt countdown
 
-struct tagBLOOD_DATA {
+struct tagBLOOD_DATA
+{
     SHORT Pos_x;       // blood-point local position offset, x
     SHORT Pos_y;       // blood-point local position offset, y
     SHORT Pos_z;       // blood-point local position offset, z
     SHORT Parts_no;    // body-part/joint index this blood point is drawn against
 };
 
-struct tagWEP_BLOOD {
+struct tagWEP_BLOOD
+{
     UCHAR Num;      // number of blood hit points to spawn (Blood_move)
     UCHAR Ofs_f;    // row offset into the shared blood-point table, front hit
     UCHAR Ofs_b;    // row offset into the shared blood-point table, back hit
@@ -363,7 +371,8 @@ struct tagWEP_BLOOD {
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagDM_ESP2 {
+struct tagDM_ESP2
+{
     SHORT X;            // effect local position offset, x
     SHORT Y;            // effect local position offset, y
     SHORT Z;            // effect local position offset, z
@@ -372,7 +381,8 @@ struct tagDM_ESP2 {
     USHORT Next_flg;    // &1 continue to next table entry this step, &2 skip drawing this entry
 };
 
-struct tagEM22_FREE {
+struct tagEM22_FREE
+{
     UCHAR Wall_dir_new;     // wall-collision direction found this frame
     UCHAR Sence_lv;         // sense/alert level used by the search routine
     UCHAR Tongue_Rno;       // tongue-attack routine step
@@ -394,10 +404,10 @@ struct tagEM22_FREE {
     SHORT Dest_z;            // wall-target destination position, z
     SHORT Sca_ofs;           // SCA probe offset along x used for wall checks
     VOID* Dm_eff_func;       // damage-effect callback, run from Routine_2
-    UCHAR Retail_28;    // name unknown: byte at pEm+0x240
-    SCHAR Retail_29;  // signed byte at pEm+0x241 (Spd_x step of Em22_mv0a)
-    SHORT Retail_2a;    // halfword at pEm+0x242 (Spd_y step of Em22_mv0a)
-    SHORT Retail_2c;    // halfword at pEm+0x244 (saved Pos_y)
+    UCHAR Tongue_cnt;        // tongue-attack counter: start delay frames, then index of the tongue segment being extended
+    SCHAR Spd_x_add;         // signed per-frame increment added to Spd_x during the leap
+    SHORT Spd_y_add;         // per-frame increment added to Spd_y during the leap (gravity)
+    SHORT Ground_y;          // Pos_y saved when the leap starts; floor height landed back on
 };
 
 #define EM22_ATTR_DM_RECOVER       0x0001  // Em22_damage_after_ck/Em22_dm_no: latches across a nested Em22_mv dispatch so Em22_mv0f's attack-decision switch steers back into the tongue-attack branch instead of rolling a fresh random choice; cleared at Em22_mv0f's exit label and right after the nested dispatch call
@@ -410,7 +420,8 @@ struct tagEM22_FREE {
 #define EM22_ATTR_SKIP_SCA_CK      0x0100  // Em22_mv0a: snapped onto the wall surface by Sca_get_pos; skips EM_MAIN's Sca_ck_em collision check for one frame, restoring Sca_old_x/z instead
 #define EM22_ATTR_JUMP_FALL        0x0200  // Em22_mv0a: airborne during the pounce-jump drop; Em22_damage_ck/Em22_die_ck pick the mid-air damage reaction (Damage_no 7) and death reaction (Damage_no 5) while set
 
-struct tagEM23_FREE {
+struct tagEM23_FREE
+{
     USHORT Attribute;      // behavior bit flags, see EM23_ATTR_* below
     UCHAR Turn_cnt;        // scripted-turn step counter
     UCHAR Blood_rtn;       // blood-effect routine step
@@ -432,7 +443,7 @@ struct tagEM23_FREE {
     UCHAR Roar_cnt;        // roar-animation frame counter
     UCHAR Rensha_cnt;      // rapid-attack ("rensha") counter
     VOID* Dm_eff_func;     // damage-effect callback, run from Routine_2
-    UCHAR Retail_20;    // countdown byte at pEm+0x238
+    UCHAR Bite_wait_cnt;     // frames remaining before the enemy may chase or bite again
 };
 
 // tagEM23_FREE.Attribute bits
@@ -443,7 +454,8 @@ struct tagEM23_FREE {
 #define EM23_ATTR_LOW_LIFE    0x20  // critically low life; halves bite damage dealt and alters the aggro-distance check
 #define EM23_ATTR_CAM_SWAP    0x40  // remembers whether the cutscene camera was swapped, so it can be restored
 
-struct tagEM23_ESP {
+struct tagEM23_ESP
+{
     SHORT X;        // effect local position offset, x (matches DM_ESP family)
     SHORT Y;        // effect local position offset, y
     SHORT Z;        // effect local position offset, z
@@ -451,13 +463,15 @@ struct tagEM23_ESP {
     ULONG Parts;    // body-part/joint index this effect is drawn against
 };
 
-struct tagEM23_WEP_ESP {
+struct tagEM23_WEP_ESP
+{
     UCHAR Id;       // weapon blood-effect id for Esp_call (matches WEP_BLOOD family)
     UCHAR Type;     // weapon blood-effect sub-type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM25_FREE {
+struct tagEM25_FREE
+{
     SHORT at_cnt;        // attack-cooldown counter
     SHORT Flip;          // left/right mirror-turn amount added to Cdir_y
     SHORT sch_flg;       // scream-check flag
@@ -486,19 +500,21 @@ struct tagEM25_FREE {
     UCHAR Dmg_type;      // damage-reaction type, copied from Routine_1
     UCHAR No_fire;       // fire/burn-immunity counter
     UCHAR Water_rno;     // underwater death/sink routine step
-    UCHAR Retail_27;    // name unknown: byte at pEm+0x23F
-    ENEMY_WORK* Retail_28;  // name unknown: another enemy at pEm+0x240
-    SHORT Retail_2C;    // name unknown: offset at pEm+0x244
+    UCHAR Water_flt;         // floating-on-water flag, set once the corpse has gone down in water
+    ENEMY_WORK* pPartner;    // another Em25 found in the room at init, or 0 if none
+    SHORT Float_ofs;         // accumulated bob offset added to Water + 70 while floating
 };
 
-struct tagEM25_BLOOD_TBL {
+struct tagEM25_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Dir;     // random direction-spread range around the target's facing
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM26_FREE {
+struct tagEM26_FREE
+{
     PLAYER_WORK* pTarget_pl;    // target (G.Player or sub-player) this enemy is chasing
     SHORT No_catch_cnt;         // frames remaining before another catch attempt is allowed
     SCHAR kasakasarot;   // side-to-side "scuttle" turn step, sign flips each frame
@@ -509,21 +525,24 @@ struct tagEM26_FREE {
     SCHAR Chase_rot;     // turn-rate limit while chasing
 };
 
-struct tagEM26_BLOOD_TBL {
+struct tagEM26_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Dir;     // random direction-spread range around the target's facing
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM26_CATCH_TBL {
-    USHORT Id;    // catch-pose/part id (not referenced elsewhere in the tree)
+struct tagEM26_CATCH_TBL
+{
+    USHORT Id;    // catch-pose/part id (unused)
     SHORT fx;     // catch-hold position offset, x
     SHORT fy;     // catch-hold position offset, y
     SHORT fz;     // catch-hold position offset, z
 };
 
-struct tagEM27_FREE {
+struct tagEM27_FREE
+{
     SHORT Drf_0;        // Cdir_y history ring buffer, slot 0 (newest)
     SHORT Drf_1;        // Cdir_y history ring buffer, slot 1
     SHORT Drf_2;        // Cdir_y history ring buffer, slot 2
@@ -540,7 +559,8 @@ struct tagEM27_FREE {
 // EM27_FREE.Etc_flg bits (EM27.C)
 #define EM27_EF_FATAL        0x0001  // Em27_mv04: Life dropped below 0 during the grab attack; forces the harder release toss and the death-landing routine (0x103) instead of the normal recovery (0x101)
 
-struct tagEM28_FREE {
+struct tagEM28_FREE
+{
     USHORT Ko_timer;        // knock-down/stun timer
     USHORT Re_timer;        // recovery timer since the last reaction
     UCHAR Kudure_t;         // "kudure" (collapse) countdown before the collapse motion
@@ -570,11 +590,13 @@ struct tagEM28_FREE {
 #define EM28_EF_DIE_RESTORE  0x2000  // Em28_Die: death resumes the saved routine instead of dying
 #define EM28_EF_NECK_LOCK    0x4000  // disables the EM_MAIN neck turn
 
-struct tagEM28_P_FREE {
+struct tagEM28_P_FREE
+{
     UCHAR _R0;    // per-part routine-step counter (PARTS_W Free area)
 };
 
-struct tagEM29_FREE {
+struct tagEM29_FREE
+{
     SHORT R;               // orbit angle around the perch point
     SHORT Spd_r;           // orbit angular speed
     SHORT Dest_dir;        // destination flight direction
@@ -593,7 +615,8 @@ struct tagEM29_FREE {
 #define EM29_ATTR_FOOT_KILLED  0x0004  // Em29_Move: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
 #define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the Em29_Move position clamp and foot-stomp check; cleared once a grab lands
 
-struct tagHOLD_TBL {
+struct tagHOLD_TBL
+{
     USHORT Parts_no;    // player body-part index this hold point attaches to
     SHORT Pos_x;         // hold local position offset, x
     SHORT Pos_y;         // hold local position offset, y
@@ -603,7 +626,8 @@ struct tagHOLD_TBL {
     SHORT Dir_z;         // hold local rotation, z
 };
 
-struct tagEM2A_FREE {
+struct tagEM2A_FREE
+{
     ULONG Rno_bak;          // saved Routine_0..3 word, restored by Mot_play_init
     SHORT Pold_x;           // previous-frame position used for pushback, x
     SHORT Pold_z;           // previous-frame position used for pushback, z
@@ -614,8 +638,8 @@ struct tagEM2A_FREE {
     UCHAR Dm_wep;           // weapon type that caused the current damage, from Routine_1
     UCHAR LRpunch_wait;     // left/right punch attack cooldown
     UCHAR Cfpunch_wait;     // charge/front punch attack cooldown
-    UCHAR Retail_14;    // countdown to the next close/follow attack
-    UCHAR Retail_15;    // countdown to the next low-life retreat check
+    UCHAR Att_w_wait;        // frames before Em2a_att_w may be entered again
+    UCHAR Att_c_wait;        // frames before Em2a_att_c may be entered again
     UCHAR Damage_no;        // current damage-reaction table index
     UCHAR Damage_old;       // saved Damage_no, restored after a forced damage replay
     DM_ESP2* pEsp2;         // current entry in Spark_tbl for Dm_eff_spark
@@ -630,7 +654,8 @@ struct tagEM2A_FREE {
 #define EM2A_ATTR_VARIANT2      0x0040  // Em2a_Init: tags a case-2 (Type&0x300==0x200) enemy; Em2a_brain uses it for a 50% chance to skip setting bit 0x20 when queuing the close-range punch
 #define EM2A_ATTR_SND_SUPPRESS  0x0080  // Em2a_Move: when set, skips the per-frame Em_seq_sound call; not observed being set within this file
 
-struct tagDM_ESP {
+struct tagDM_ESP
+{
     SHORT X;        // effect local position offset, x
     SHORT Y;        // effect local position offset, y
     SHORT Z;        // effect local position offset, z
@@ -638,7 +663,8 @@ struct tagDM_ESP {
     ULONG Parts;    // body-part/joint index this effect is drawn against
 };
 
-struct tagDM_ESP3 {
+struct tagDM_ESP3
+{
     UCHAR Id;           // blood/damage-effect id for Esp_call (matches DM_ESP/DM_ESP2 family)
     UCHAR Type;         // effect sub-type for Esp_call
     UCHAR Parts;        // body-part/joint index this effect is drawn against
@@ -649,13 +675,15 @@ struct tagDM_ESP3 {
     SHORT Dir_y;        // direction offset added to the enemy's Cdir_y
 };
 
-struct tagDM_WEP_ESP {
+struct tagDM_WEP_ESP
+{
     UCHAR Id;       // weapon blood-effect id for Esp_call (matches WEP_BLOOD family)
     UCHAR Type;     // weapon blood-effect sub-type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM2B_FREE {
+struct tagEM2B_FREE
+{
     ULONG Rno_bak;          // saved Routine_0..3 word, restored by Mot_play_init
     USHORT Attribute;       // behavior bit flags, see EM2B_ATTR_* below
     SCHAR Breast_Rno; // chest-attack routine step
@@ -671,7 +699,7 @@ struct tagEM2B_FREE {
     SHORT Bak_x;            // backed-up position, x
     SHORT Bak_z;            // backed-up position, z
     USHORT Escape_cnt;      // frames since the last successful hit/escape
-    UCHAR Retail_1e;        // flame-light on/off flag
+    UCHAR Fire_light_flg;    // 1 while the flame light is applied to the current cut
 };
 
 // tagEM2B_FREE.Attribute bits
@@ -680,7 +708,8 @@ struct tagEM2B_FREE {
 #define EM2B_ATTR_DEAD     0x04  // death sequence has begun; stops the chest/"breast" appendage idle animation
 #define EM2B_ATTR_HOLD     0x08  // player has been fatally grabbed; switches to pulling the dying player in for the kill animation instead of applying more incremental damage
 
-struct tagPARTS_FLY {
+struct tagPARTS_FLY
+{
     USHORT Parts_no;    // body-part index of the flying/detached part
     SHORT Dir_y;        // flight direction offset added to the enemy's Cdir_y
     SHORT Spd;          // horizontal flight speed
@@ -693,14 +722,16 @@ struct tagPARTS_FLY {
     SHORT Smoke_flg;    // smoke-trail effect enable flag
 };
 
-struct tagEM2d_FREE {
+struct tagEM2d_FREE
+{
     SHORT Dir_y;        // saved spawn/base facing direction
     LONG Pos_x;         // saved spawn/base position, x
     LONG Pos_z;         // saved spawn/base position, z
     SHORT Se_first;     // "first sound already played" flag
 };
 
-struct tagEM2F_FREE {
+struct tagEM2F_FREE
+{
     UCHAR Hand_no;      // this hand/vine's slot index
     UCHAR Att;          // attack-request bitmask from the parent plant
     SHORT Set_fx;       // target position vector, x
@@ -721,7 +752,8 @@ struct tagEM2F_FREE {
     UCHAR Em_keep;      // saved countdown kept across the attack motion
 };
 
-struct tagEM2E_FREE {
+struct tagEM2E_FREE
+{
     UCHAR Target_pl;        // 0 = target G.Player, nonzero = target the sub-player
     UCHAR Twins_flg;        // nonzero while a linked twin plant (pTg_em) is still alive
     UCHAR Nomove_flg;       // suppresses normal movement while an attack is playing
@@ -755,22 +787,25 @@ struct tagEM2E_FREE {
     UCHAR Sick_flg;         // poison-attack-selected flag
     UCHAR Poison_type;      // poison-attack sub-type
     UCHAR No_fire;          // fire/burn-immunity counter
-    UCHAR Retail_28;        // bite-attack countdown (DS +0x28)
+    UCHAR Catch_cnt;        // bit 7 set while the player is held, low 7 bits = bites remaining
 };
 
-struct tagEM2E_BLOOD_TBL {
+struct tagEM2E_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM2E_HITSIZE {
+struct tagEM2E_HITSIZE
+{
     USHORT No;    // body-part/joint index to hit-check (Arm_hit_ck)
     SHORT R;      // hit-check radius for that part
 };
 
-struct tagEM2E_HAND {
+struct tagEM2E_HAND
+{
     UCHAR No;    // hand/flower slot index
     UCHAR Att;   // attribute/attach flag for this hand entry
     SHORT Fx;    // flower-set local position offset, x
@@ -778,14 +813,16 @@ struct tagEM2E_HAND {
     SHORT Fz;    // flower-set local position offset, z
 };
 
-struct tagEM2F_BLOOD_TBL {
+struct tagEM2F_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Dir;     // random direction-spread range around the target's facing
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM30_FREE {
+struct tagEM30_FREE
+{
     UCHAR Dm_timer0;        // damage-reaction step timer
     UCHAR Dm_cnt;           // damage-reaction hit counter
     UCHAR At_timer;         // attack-cooldown timer
@@ -815,12 +852,14 @@ struct tagEM30_FREE {
 #define EM30_EF_IKI            0x0040  // Em30_mv09: breathing/idle "iki" animation active; suppresses EM_MAIN's per-frame Em_seq_sound
 #define EM30_EF_DM00           0x0080  // Em30_dm00: knockback reaction in progress; Em30_Damage re-enters dm00's tail while set
 
-struct tagEM30_PARTS_FREE {
+struct tagEM30_PARTS_FREE
+{
     UCHAR r0;    // per-part routine-step counter (PARTS_W Free area)
     UCHAR r1;    // per-part routine-step counter, second byte
 };
 
-struct tagEM31_FREE {
+struct tagEM31_FREE
+{
     UCHAR Dm_timer0;        // damage-reaction step timer
     UCHAR Dm_cnt;           // damage-reaction hit counter
     UCHAR At_timer;         // attack-cooldown timer
@@ -841,7 +880,8 @@ struct tagEM31_FREE {
     UCHAR Fire_c;           // fire/burn-reaction counter
 };
 
-struct tagEM33_FREE {
+struct tagEM33_FREE
+{
     UCHAR Status;           // current motion-state selector (Move_no table base)
     UCHAR Biri_cnt;         // electric-shock reaction counter
     SHORT Em_keep;          // saved turn amount/attack-arm selector, reused across routine steps
@@ -876,14 +916,16 @@ struct tagEM33_FREE {
     SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
 };
 
-struct tagEM33_BLOOD_TBL {
+struct tagEM33_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM34_FREE {
+struct tagEM34_FREE
+{
     SHORT Kabe_dir;          // wall-following target direction (Em34_mv05_dir)
     USHORT Etc_flg;          // misc motion bit flags, see EM34_EF_* below
     UCHAR Dm_timer0;         // damage-reaction step timer
@@ -929,7 +971,8 @@ struct tagEM34_FREE {
 #define EM34_EF_EYE_FIXED      0x0800  // the death pose has fixed the eye-core targets; disables the random eye-wander destination updates in Em34_after
 #define EM34_EF_ATK_FULL       0x1000  // the attack hitbox is already full size; disables the gradual Atd width ramp-up in Em34_after
 
-struct tagMEDAMA {
+struct tagMEDAMA
+{
     SCHAR Tate;      // eye position, vertical ("tate")
     SCHAR Yoko;      // eye position, horizontal ("yoko")
     SCHAR Tate_d;    // destination vertical eye position
@@ -947,7 +990,8 @@ struct tagMEDAMA {
     CHAR Y_min;            // horizontal eye position clamp, min
 };
 
-struct tagEM36_FREE {
+struct tagEM36_FREE
+{
     UCHAR _R0;              // motion routine-step dispatch index
     UCHAR _R1;              // motion routine sub-state
     UCHAR _R2;              // motion routine scratch state
@@ -970,7 +1014,8 @@ struct tagEM36_FREE {
 #define EM37_ATK_HIT    0x02    // Em37_ob_at's attack-check test found this tentacle overlapping the player; each move state runs its own reaction (push/vibration, or life damage in some states)
 #define EM37_ATK_HIT1   0x04    // set together with EM37_ATK_HIT by Em37_ob_at1 (the previous tentacle's attack-check, stored on this tentacle); consumed independently for a life-damage reaction
 
-struct tagEM37_FREE {
+struct tagEM37_FREE
+{
     UCHAR No;           // this tentacle's slot index (0..6)
     UCHAR Nemoto_no;    // root-attachment mode selector
     SHORT Pos_x;        // target/base x position used for relative-offset checks
@@ -978,14 +1023,16 @@ struct tagEM37_FREE {
     SHORT Px;           // saved base part x position
     SHORT etc_flg;      // misc motion bit flags (EM37_SIZE_HOLD / EM37_ATK_HIT / EM37_ATK_HIT1)
     UCHAR Q_timer;      // tentacle-attack sequence timer
-    UCHAR Retail_0B;    // func_80105560 toggle/routine state
-    USHORT Retail_0C;   // func_80105560 countdown
+    UCHAR Part4_state;  // part 4 show/hide step: 0 idle, 1 show, 2 hold, 3 hide
+    USHORT Part4_timer; // frames remaining in the part 4 reveal hold
 };
 
-struct tagEM38_FREE {
+struct tagEM38_FREE
+{
 };
 
-struct tagEM3A_FREE {
+struct tagEM3A_FREE
+{
     UCHAR Target_pl;        // 0 = target G.Player, nonzero = target the sub-player
     SCHAR Wing_free;  // wing-flap free-countdown used by the wing routine
     SHORT Fwing_ang;        // front-wing flap angle
@@ -1018,20 +1065,22 @@ struct tagEM3A_FREE {
     UCHAR Old_dmg;          // saved Routine_1 at the time of the last damage
     UCHAR No_snd;           // "sound already played" suppression flag
     SHORT Em_keep;          // saved value kept across routine steps (e.g. climb height)
-    SHORT Retail_26;        // saved Pos_x, used to detect the bat getting stuck in place
-    SHORT Retail_28;        // saved Pos_z, used to detect the bat getting stuck in place
-    UCHAR Retail_2A;        // "stuck in place" frame counter
-    UCHAR Retail_2B;        // forces a longer wait on the next Timer0 set when nonzero
+    SHORT Posx_stk;         // Pos_x saved at take-off, compared to detect the bat stuck in place
+    SHORT Posz_stk;         // Pos_z saved at take-off, compared to detect the bat stuck in place
+    UCHAR Stuck_cnt;        // consecutive attempts that ended near the saved position
+    UCHAR Wait_short;       // when nonzero, the next Timer0 wait in Em3a_Move_taiki is a fixed 20 frames
 };
 
-struct tagEM3A_BLOOD_TBL {
+struct tagEM3A_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagEM3B_FREE {
+struct tagEM3B_FREE
+{
     UCHAR Target_pl;    // 0 = target G.Player, nonzero = target the sub-player
     UCHAR No_set;       // frames before another linked bat can be placed
     UCHAR Set_cnt;      // number of linked bats currently placed
@@ -1046,14 +1095,16 @@ struct tagEM3B_FREE {
     UCHAR Em_next;       // next motion routine to switch to
 };
 
-struct tagEM3B_BLOOD_TBL {
+struct tagEM3B_BLOOD_TBL
+{
     UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
-struct tagTEX_MOVE_SEQ {
+struct tagTEX_MOVE_SEQ
+{
     UCHAR Tbl_no;    // TEX_MOVE_DATA row index for this step, 0xFF terminates the sequence
     UCHAR Timer;     // number of frames to hold this step before advancing
 };
@@ -1197,16 +1248,13 @@ VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 /*
     returns the next pseudo-random byte, advancing G.Random
  */
-UCHAR Rnd(void);
+UCHAR Rnd(VOID);
 
 /*
     plays the sound effect encoded in pEm's current animation frame, if
     the sound bit is set
  */
 VOID Em_seq_sound(ENEMY_WORK* pEm);
-#if 0   // move_kuchi: not called from any current path, see EM_SUB.C
-VOID move_kuchi(ENEMY_WORK* pEm);
-#endif
 
 /*
     advances a texture-animation sequence by one frame once its timer

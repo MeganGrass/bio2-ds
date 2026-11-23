@@ -1,4 +1,4 @@
-# PADMAIN.S - PSY-Q LIBPAD member PADMAIN, DS revision, as ASPSX assembly source
+# PADMAIN.S - PSY-Q LIBPAD member PADMAIN, later-build revision, as ASPSX assembly source
 #
 # WHAT IT IS
 #   The core of the pad library: the vsync interrupt handler that polls both pad ports over the SIO0
@@ -23,13 +23,12 @@
 #   channel and state variables, two register pointers) and .bss (the interrupt record, two counters).
 #   The names are the library's own where a later PSY-Q library exports them (4.6 PDRESRES: _padIntPad,
 #   _padIsVsync, _padVsyncParam, _padRestPeriod, _padCalledIntPad); _padPortStep, _padIStat and _padSio0
-#   are ours (the originals are not exported).  Ghidra shows _padIntPad as FUN_800962e0 and
-#   _padPortStep as FUN_80096784.
+#   are ours (the originals are not exported).
 #
-# WHERE IT IS IN DS (SLUS_007.48)
-#   .text  0x80096134 .. 0x80096D14   760 words (3040 bytes)   between PADENTRY and LIBAPI's SysEnqIntRP
-#   .data  0x800C3994, 0x80 bytes     (the first 8 bytes are the revision stamp)
-#   .bss   0x800C40A8, 0x20 bytes
+# SIZE AND ORIGIN
+#   .text  760 words (3040 bytes), between PADENTRY and LIBAPI's SysEnqIntRP
+#   .data  0x80 bytes     (the first 8 bytes are the revision stamp)
+#   .bss   0x20 bytes
 #   The member is the PSY-Q 4.2 PADMAIN (756 words) in a later build of the same lineage.  Against
 #   the stock 4.2 member 14 of its 760 words differ, none of them relocated:
 #       _padSioRW    5 words   builds the timer-2 counter address (0x1F801120) once, in $2, in front
@@ -45,12 +44,10 @@
 #   was assembled), which is why this member is assembly.
 #
 # HOW IT IS BUILT
-#   tmp\sdk_members.txt row "PADMAIN LIBPAD Bio2\prog\PADMAIN.S": tmp\build_sdk_members.py assembles
-#   this file with ASPSX -q -G0 (exit 2 = warnings only) and tmp\patch_libsnd2.py puts the object into
+#   This file is assembled with ASPSX -q -G0 (exit 2 = warnings only) and put into
 #   OBJ\PSX\SDKLIB\LIBPAD.LIB in place of the stock member, at its archive position.  The archive
 #   keeps the stock member's export list, so every symbol it names is defined below with .globl:
 #   10 functions and the 23 data symbols from _padFuncNextPort to _padFixResult.
-#
 # SOURCE CONVENTIONS (ASPSX 2.56 dialect)
 #   * Registers are numeric ($0 zero, $1 at, $2-$3 v0-v1, $4-$7 a0-a3, $8-$15 t0-t7, $16-$23 s0-s7,
 #     $24-$25 t8-t9, $31 ra); ASPSX knows no other names.  Each routine says what its registers hold.
@@ -59,7 +56,7 @@
 #   * "lw $3,sym" is the ASPSX address macro  lui $3,hi(sym) / lw $3,lo(sym)($3);  "sw $2,sym" is
 #     lui $1,hi / sw $2,lo($1);  "la $3,sym" is lui / addiu;  "lw $2,sym($2)" is lui $1 / addu $1,$1,$2
 #     / lw $2,lo($1).  The object carries a HI16/LO16 relocation pair for each, resolved by the linker.
-#   * Five address pairs in DS are split around a branch or call: the lui in front, the store (or
+#   * Five address pairs are split around a branch or call: the lui in front, the store (or
 #     addiu) in the delay slot.  ASPSX 2.56 has no %hi/%lo and cannot put a symbolic displacement in a
 #     lone load or store, so there the lui and the addiu use the arithmetic form of %hi/%lo
 #         HI(x) = ((x+0x8000)>>16)        LO(x) = ((((x)&0xffff)^0x8000)-0x8000)
@@ -91,23 +88,18 @@
 #   +0x50  flag    byte, see _padInitSioMode
 #   +0xE8  type    byte, 8 selects the shorter time-out in _padInitSioMode
 #
-# HOW IT WAS CHECKED
+# CONTENT
 #   * the assembled object is 760 words (3040 bytes) and defines the stock member's 33 exports; apart
 #     from relocated fields the 14 words listed above are the only ones that differ from the stock member
-#   * linked words compared with DS at 0x80096134, relocated fields masked (jal/j targets, lui and the
-#     low half after it): 0 of 760 differ
-#   * each of the 122 relocated sites (28 jal/j, 94 hi/lo pairs) resolves to the same section-relative
-#     target or external symbol as in DS; the linked image is byte-identical to one linked from an object
-#     that was patched together from the stock member and the DS words
-#   * the 0x80-byte .data block equals DS byte for byte, revision stamp 50 73 0c 22 8b 99 42 10 included;
-#     .bss is 0x20 bytes as in DS, and the next object's data and bss start where they do in DS
+#   * 122 relocated sites (28 jal/j, 94 hi/lo pairs); the 0x80-byte .data block carries the revision
+#     stamp 50 73 0c 22 8b 99 42 10 and .bss is 0x20 bytes
 #
 	.text
 	.align  2
 	.set    noreorder
 
 #---------------------------------------------------------------------------------------------------
-# PadEnableCom                                                                    DS 0x80096134, 70 words
+# PadEnableCom  (70 words)
 #
 # unsigned long PadEnableCom(unsigned long mode);
 #     mode bit 0: channel 0 (port 1), bit 1: channel 1 (port 2); returns the previous mode.
@@ -198,7 +190,7 @@ PadEnableCom_ret:
 	  addiu $sp,$sp,32
 
 #---------------------------------------------------------------------------------------------------
-# _padSetVsyncParam                                                               DS 0x8009624C, 11 words
+# _padSetVsyncParam  (11 words)
 #
 # void _padSetVsyncParam(void);
 #     Fills in _padVsyncParam, the 4-word record SysEnqIntRP() queues:
@@ -218,7 +210,7 @@ _padSetVsyncParam:
 	  sw    $0,8($2)
 
 #---------------------------------------------------------------------------------------------------
-# _padIsVsync  (static; Ghidra _IsVSync)                                          DS 0x80096278, 26 words
+# _padIsVsync  (static; 26 words)
 #
 # long _padIsVsync(void);        the record's verifier, called by the kernel before the handler
 #     Returns 1 when a vsync interrupt is both enabled (I_MASK bit 0) and pending (I_STAT bit 0), after
@@ -258,7 +250,7 @@ _padIsVsync_ret:
 	  nop
 
 #---------------------------------------------------------------------------------------------------
-# _padIntPad  (static; Ghidra FUN_800962e0)                                       DS 0x800962E0, 91 words
+# _padIntPad  (static; 91 words)
 #
 # long _padIntPad(void);         the vsync interrupt handler, always returns 0
 #     Once per vsync it
@@ -367,7 +359,7 @@ _padIntPad_ret:
 	  addiu $sp,$sp,24
 
 #---------------------------------------------------------------------------------------------------
-# _padChkVsync                                                                    DS 0x8009644C, 5 words
+# _padChkVsync  (5 words)
 #
 # long _padChkVsync(void);       returns _padCalledIntPad and clears it
 #     (the clearing store is the delay slot of the jr)
@@ -382,7 +374,7 @@ _padChkVsync:
 	.set    at
 
 #---------------------------------------------------------------------------------------------------
-# _padStartCom                                                                    DS 0x80096460, 51 words
+# _padStartCom  (51 words)
 #
 # void _padStartCom(void);
 #     Installs the vsync handler.  _padIntExec = 0, then inside a critical section: the record is
@@ -448,7 +440,7 @@ _padStartCom:
 	  addiu $sp,$sp,24
 
 #---------------------------------------------------------------------------------------------------
-# _padStopCom                                                                     DS 0x8009652C, 17 words
+# _padStopCom  (17 words)
 #
 # void _padStopCom(void);
 #     EnterCriticalSection(); ChangeClearRCnt(3, 1); SysDeqIntRP(2, &_padVsyncParam);
@@ -474,7 +466,7 @@ _padStopCom:
 	  nop
 
 #---------------------------------------------------------------------------------------------------
-# _padInitSioMode                                                                 DS 0x80096570, 133 words
+# _padInitSioMode  (133 words)
 #
 # long long _padInitSioMode(PADPORT *port);       $16 = port
 #     Programs SIO0 for the channel in _padSioChan: CTRL = 0x40 (reset), CTRL = 0, MODE = 0x0D (8 bit,
@@ -635,7 +627,7 @@ _padInitSioMode_ret:
 	  addiu $sp,$sp,32
 
 #---------------------------------------------------------------------------------------------------
-# _padPortStep  (static; Ghidra FUN_80096784)                                     DS 0x80096784, 50 words
+# _padPortStep  (static; 50 words)
 #
 # void _padPortStep(PADPORT *port);        $4 = port (passed on unchanged to the state handler)
 #     One step of the protocol state machine of a port: r = padIntFunc[_padSioState++](port) (the
@@ -700,7 +692,7 @@ _padPortStep_ret:
 	  nop
 
 #---------------------------------------------------------------------------------------------------
-# _padSioRW                                                                       DS 0x8009684C, 118 words
+# _padSioRW  (118 words)
 #
 # long _padSioRW(PADPORT *port, long data);        $16 = port   $18 = data   $17 = received byte
 #     Exchanges one byte over SIO0 and returns the byte received.
@@ -846,7 +838,7 @@ _padSioRW_ret:
 	  addiu $sp,$sp,32
 
 #---------------------------------------------------------------------------------------------------
-# _padSioRW2                                                                      DS 0x80096A24, 141 words
+# _padSioRW2  (141 words)
 #
 # long _padSioRW2(PADPORT *port, long data);       $16 = port   $19 = data   $18 = byte   $17 = baud
 #     Exchanges one byte like _padSioRW with data >= 0, but waits for the SIO0 interrupt with its own
@@ -938,7 +930,7 @@ _padSioRW2_irqwait:
 	lw      $4,_startTime
 	lw      $5,_waitTime
 	# $3 = counter = *(unsigned short *)$9 & 0xFFFF;   if (counter < _startTime) counter += target ? target : 0x10000;
-	# (DS reads the target register again before adding it, 4.2 read it once)
+	# (the target register is read again before adding it; 4.2 read it once)
 _padSioRW2_poll:
 	lhu     $2,0($9)                # timer-2 counter
 	nop
@@ -1029,7 +1021,7 @@ _padSioRW2_ret:
 	  addiu $sp,$sp,40
 
 #---------------------------------------------------------------------------------------------------
-# _padClrIntSio0                                                                  DS 0x80096C58, 36 words
+# _padClrIntSio0  (36 words)
 #
 # long _padClrIntSio0(void);
 #     I_STAT = ~0x80 (clear the SIO0 interrupt), then while the /ACK level (STAT bit 7) is active:
@@ -1075,7 +1067,7 @@ _padClrIntSio0_ret:
 	  nop
 
 #---------------------------------------------------------------------------------------------------
-# _padWaitRXready                                                                 DS 0x80096CE8, 10 words + 1 padding nop
+# _padWaitRXready  (10 words + 1 padding nop)
 #
 # void _padWaitRXready(void);
 #     Spins until SIO0 STAT bit 1 (a received byte is waiting) is set.
@@ -1097,9 +1089,9 @@ _padWaitRXready_loop:
 	nop
 
 # ==============================================================================================
-# .data   0x80 bytes, DS 0x800C3994
+# .data   0x80 bytes
 #   Every symbol from _padFuncNextPort to _padFixResult is exported (the stock member's export
-#   list).  The hooks are zero in the file and are filled in at run time by the pad init code: in DS
+#   list).  The hooks are zero in the file and are filled in at run time by the pad init code:
 #   PadInitDirect writes _padFuncNextPort, _padFuncClrInfo, _padFuncClrCmdNo, _padInfoDir,
 #   _padIntExec and _padModeMtap, and _padInitDirSeq writes _padFuncRecvAuto.
 # ==============================================================================================
@@ -1195,7 +1187,7 @@ _padCalledIntPad:                               # long        set by _padIntPad,
 	.align  4                               # the section is padded to 0x80 bytes (12 zero bytes unused)
 
 # ==============================================================================================
-# .bss   0x20 bytes, DS 0x800C40A8
+# .bss   0x20 bytes
 # ==============================================================================================
 	.bss
 _padVsyncParam:                                 # the record SysEnqIntRP takes: next, handler, verifier, pad

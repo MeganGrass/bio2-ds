@@ -25,38 +25,18 @@
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "SCA.H"
 #include "ST_SUB00.H"
 #include "SUB.H"
 
-// Frame record head at a frame address, scaled by Parts0_pos_y in Joint_move_p.
-typedef struct tagKAN_FRAME
-{
-    SHORT Pos_x; // +0x00 low half of the first frame word (J_seq, J_seq2: Pos_x)
-    SHORT Pos_y; // +0x02 high half of the first frame word
-    SHORT Pos_z; // +0x04 low half of the second frame word (J_seq, J_seq2: Pos_z)
-    SHORT Unk_06; // +0x06 high half of the second frame word (not read)
-    UINT  Unk_08; // +0x08 third frame word; pRot_a = Fr+8 in Joint_move_p
-    UINT  Unk_0c; // +0x0C first packed rotation word, pRot_w
-} KAN_FRAME;
-
-/* Byte lanes of one packed rotation word. The group is 9 words holding 8 parts of 12-bit x, y, z fields.
-   The field meanings have no known names, so the bytes are Unk_xx (byte offset in the word). */
-typedef struct tagKAN_ROT_LANES
-{
-    UCHAR Unk_00; // +0 bits 0-7 of the word
-    UCHAR Unk_01; // +1 bits 8-15
-    UCHAR Unk_02; // +2 bits 16-23
-    UCHAR Unk_03; // +3 bits 24-31, low 8 bits of a 12-bit Z field (J_seq)
-} KAN_ROT_LANES;
-
 VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
 {
-    VECTOR v;
-    MATRIX M;
-    UCHAR i;
+    VECTOR v; // uniform scale vector built from pEm->Size
+    MATRIX M; // rotation of the enemy composed with its super matrix
+    UCHAR i;    // parts remaining, counts down from Parts_num
 
     if ((Be_flg & 0x2000000) != 0)
     {
@@ -115,7 +95,7 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
 
     do
     {
-        ULONG be = pP_ptr->Be_flg;
+        ULONG be = pP_ptr->Be_flg; // Be_flg of the current part
         if ((be & 0x9000) != 0)
         {
             if ((be & 1) != 0)
@@ -131,31 +111,31 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
     } while (--i != 0);
 }
 
-// A MATRIX rotation part (3x3 shorts plus pad) viewed as five words, as DS copies it.
+// A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
 typedef struct { ULONG w[5]; } MAT_ROT_W;
 
 /*
-    retains the DS variable-reuse shape for the GTE ldclmv/stclmv sequences,
+    keeps the variable reuse needed for the GTE ldclmv/stclmv sequences,
     gte_MulMatrix0() for the lighting block, pointer-arithmetic packet
     indexing, and five separate word stores (not one struct copy) for the
     be_flg&0x800 parent-scale MAT_ROT_W fill
  */
 VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 {
-    MATRIX lm;
-    MATRIX* pSuper;
-    MATRIX* pM;
-    VECTOR sv;
-    VECTOR* v1;
-    ULONG Att;
-    ULONG Poly_rgb;
-    UCHAR* c0;
-    UCHAR* c1;
-    UCHAR* c2;
-    POLY_GT3* pPacket;
-    POLY_GT4* pPacket2;
-    TMD_MEM* tmd;
-    TMD_MEM* tmd2;
+    MATRIX lm; // scratch matrix: parent-scaled local, then lighting, then the screen-space matrix
+    MATRIX* pSuper; // parent matrix of this part
+    MATRIX* pM; // rotation matrix of this part
+    VECTOR sv; // scale vector from the part Size_x/y/z
+    VECTOR* v1; // reused pointer for the GTE vector loads/stores of translations
+    ULONG Att; // part Attribute; bit 1 is passed to the sort as the translucency flag
+    ULONG Poly_rgb; // base polygon colour word of the part
+    UCHAR* c0; // byte pointer to a matrix column for the GTE column load
+    UCHAR* c1; // byte pointer to column 2 of the destination
+    UCHAR* c2; // byte pointer to column 3 of the destination
+    POLY_GT3* pPacket; // GT3 packet buffer of the current draw buffer
+    POLY_GT4* pPacket2; // GT4 packet buffer of the current draw buffer
+    TMD_MEM* tmd; // GT3 TMD of the part
+    TMD_MEM* tmd2; // GT4 TMD of the part
 
     pSuper = (MATRIX*)pP_ptr->pSuper;
     pM     = (MATRIX*)pP_ptr->M;
@@ -193,8 +173,10 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
     if ((be_flg & 0x800) != 0)
     {
         // parent scale: Size_x, Size_y, Size_z of the parent part; pOya_parts is reloaded for each product
-        /* the part rotation (3x3 shorts plus pad) is copied as five separate word-pair assignments,
-           interleaved with the Pos*Size products below rather than as one block copy */
+        /*
+            the part rotation (3x3 shorts plus pad) is copied as five separate word-pair assignments,
+            interleaved with the Pos*Size products below rather than as one block copy
+        */
         *(LONG*)&lm.m[0][0] = *(LONG*)&pP_ptr->M[0][0];
         *(LONG*)&lm.m[0][2] = *(LONG*)&pP_ptr->M[0][2];
         *(LONG*)&lm.m[1][1] = *(LONG*)&pP_ptr->M[1][1];
@@ -323,16 +305,16 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 
 VOID SortGT3_neo(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0)
 {
-    SVECTOR* ver_p;
-    SHORT* prim_p;
-    ULONG* nor_p;
-    ULONG n_poly;
-    ULONG sp;
-    ULONG* ot;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
+    SVECTOR* ver_p; // vertex table of the TMD
+    SHORT* prim_p; // primitive index stream (6 shorts per polygon)
+    ULONG* nor_p; // normal table of the TMD
+    ULONG n_poly; // polygons left to sort
+    ULONG sp; // scratch: nclip result, then the average Z
+    ULONG* ot; // ordering table of the current draw buffer
+    SVECTOR* s0; // normal pointer staged for the lighting load
+    SVECTOR* s1; // vertex pointer staged for the next transform
+    SVECTOR* s2; // vertex pointer staged for the next transform
+    SVECTOR* s3; // vertex pointer staged for the next transform
 
     ver_p = (SVECTOR*)pT_head->ver_top;
     prim_p = (SHORT*)pT_head->prim_top;
@@ -403,16 +385,16 @@ Loop1:
 
 VOID SortGT4_neo(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0)
 {
-    ULONG n_poly;
-    SVECTOR* ver_p;
-    SHORT* prim_p;
-    ULONG* ot;
-    ULONG* pOT;
-    LONG sp;
-    SVECTOR* s0;
-    SVECTOR* s1;
-    SVECTOR* s2;
-    SVECTOR* s3;
+    ULONG n_poly; // polygons left to sort
+    SVECTOR* ver_p; // vertex table of the TMD
+    SHORT* prim_p; // primitive index stream (8 shorts per polygon)
+    ULONG* ot; // ordering table of the current draw buffer
+    ULONG* pOT; // ordering table slot the polygon is linked into
+    LONG sp; // scratch: nclip result, then the average Z
+    SVECTOR* s0; // vertex/normal pointer staged for the next GTE load
+    SVECTOR* s1; // vertex/normal pointer staged for the next GTE load
+    SVECTOR* s2; // vertex/normal pointer staged for the next GTE load
+    SVECTOR* s3; // vertex pointer staged for the next transform
 
     ver_p = (SVECTOR*)pT_head->ver_top;
     prim_p = (SHORT*)pT_head->prim_top;
@@ -513,15 +495,15 @@ Loop1:
 
 VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 {
-    MATRIX lm;
-    MATRIX* pSuper;
-    MATRIX* pM;
-    VECTOR v;
-    VECTOR* v1;
-    MATRIX* pSrc;
-    MATRIX* pDst1;
-    MATRIX* pDst2;
-    PARTS_W* pO;
+    MATRIX lm; // screen-space matrix of the part
+    MATRIX* pSuper; // parent matrix of this part
+    MATRIX* pM; // rotation matrix of this part
+    VECTOR v; // unused; reserves a stack slot
+    VECTOR* v1; // reused pointer for the GTE vector loads/stores of translations
+    MATRIX* pSrc; // matrix column pointer staged for the next GTE column load
+    MATRIX* pDst1; // matrix column pointer staged for the next GTE column store
+    MATRIX* pDst2; // matrix column pointer staged for the next GTE column store
+    PARTS_W* pO; // parent part (pOya_parts)
 
     pSuper = (MATRIX*)pP_ptr->pSuper;
     pM = (MATRIX*)pP_ptr->M;
@@ -604,22 +586,22 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
 {
     // the frame reserves 120 more bytes of locals here; never read
     volatile INT Rsv[30];
-    UINT link_cnt;
-    UINT part_no;
-    PARTS_W* pTop;
-    PARTS_W* pCur;
-    UCHAR* pLinkBase;
-    UCHAR* pChild;
-    ULONG* pTmd_cur;
-    ULONG* pG_packet;
-    ULONG n;
-    ULONG cnt;
-    UINT* pLink;
-    SHORT* pPos;
+    UINT link_cnt; // link-table entries remaining in the kan data
+    UINT part_no; // index of the part being initialised
+    PARTS_W* pTop; // first part; child indices are relative to it
+    PARTS_W* pCur; // part being initialised
+    UCHAR* pLinkBase; // start of the link table inside the kan data
+    UCHAR* pChild; // child index list of the current link entry
+    ULONG* pTmd_cur; // GT3 TMD of the current part (its GT4 TMD follows)
+    ULONG* pG_packet; // packet cursor after the GT3 presets
+    ULONG parts_num; // parts left to initialise
+    ULONG cnt; // children left in the current link entry
+    UINT* pLink; // current link-table entry (child list offset in the high half, count in the low half)
+    SHORT* pPos; // kan position triples (x, y, z)
 
     part_no   = 0;
     pPos      = &((SHORT*)pKan_t_ptr)[4];
-    n         = pEm->Parts_num;
+    parts_num = pEm->Parts_num;
     pCur      = pEm->pSin_parts_ptr;
     pTmd_cur  = pEm->pTmd;
     link_cnt  = ((KAN_HEAD*)pKan_t_ptr)->Parts_cnt;
@@ -635,10 +617,10 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
     pEm->pSuper = (ULONG*)&pEm->Super_matrix;
 
     pTop = pCur;
-    while (n-- != 0)
+    while (parts_num-- != 0)
     {
         pCur->Poly_rgb = 0x808080;
-        // identity working matrix (Workm) and identity rotation (M); DS writes the 16-bit entries as paired word stores
+        // identity working matrix (Workm) and identity rotation (M); the 16-bit entries are written as paired word stores
         *(UINT*)&pCur->Workm.m[0][0] = 0x1000;
         *(UINT*)&pCur->Workm.m[0][2] = 0;
         *(UINT*)&pCur->Workm.m[1][1] = 0x1000;
@@ -662,7 +644,7 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
         pCur->Free[4] = 0;
         pCur->Free[5] = 0;
         pCur->Be_flg = 1;
-        // DS clears the low half of Workm.t[0] a second time here
+        // low half of Workm.t[0] is cleared a second time here
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Parts_no = part_no;
         pCur->pTmd  = pTmd_cur;
@@ -682,8 +664,10 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
 
         if (link_cnt != 0)
         {
-            /* parent link: list of child indices for this part.
-               The child offset is relative to the start of the link table. */
+            /*
+                parent link: list of child indices for this part.
+                The child offset is relative to the start of the link table.
+            */
             pChild = pLinkBase + (*pLink >> 16);
             cnt = *pLink & 0xFFFF;
             while (cnt-- != 0)
@@ -711,9 +695,9 @@ VOID Init_Parts_work(ENEMY_WORK* pEm)
 {
     // the frame reserves 120 more bytes of locals here; never read
     volatile INT Rsv[30];
-    USHORT* pPos;
-    PARTS_W* pCur;
-    ULONG n;
+    USHORT* pPos; // kan position triples (x, y, z)
+    PARTS_W* pCur; // part being initialised
+    ULONG n; // parts left to initialise
 
     n      = pEm->Parts_num;
     pPos   = &((USHORT*)pEm->pKan_t_ptr)[4];
@@ -728,7 +712,7 @@ VOID Init_Parts_work(ENEMY_WORK* pEm)
 
     while (n-- != 0)
     {
-        // identity rotation in Workm and M; DS writes the 16-bit entries as paired word stores
+        // identity rotation in Workm and M; the 16-bit entries are written as paired word stores
         *(UINT*)&pCur->Workm.m[0][0] = 0x1000;
         *(UINT*)&pCur->Workm.m[0][2] = 0;
         *(UINT*)&pCur->Workm.m[1][1] = 0x1000;
@@ -747,7 +731,7 @@ VOID Init_Parts_work(ENEMY_WORK* pEm)
         *(UINT*)&pCur->Cdir_x = 0;
         pCur->Cdir_z = 0;
         pCur->Be_flg = 1;
-        // DS clears the low half of Workm.t[0] a second time here
+        // low half of Workm.t[0] is cleared a second time here
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Free[0] = 0;
         pCur->Free[1] = 0;
@@ -771,16 +755,16 @@ VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan)
 {
     // the frame reserves 120 more bytes of locals here; never read
     volatile INT Rsv[30];
-    UINT link_cnt;
-    UINT part_no;
-    PARTS_W* pTop;
-    PARTS_W* pCur;
-    UCHAR* pLinkBase;
-    UCHAR* pChild;
-    ULONG n;
-    ULONG cnt;
-    UINT* pLink;
-    USHORT* pPos;
+    UINT link_cnt; // link-table entries remaining in the kan data
+    UINT part_no; // index of the part being initialised
+    PARTS_W* pTop; // first part; child indices are relative to it
+    PARTS_W* pCur; // part being initialised
+    UCHAR* pLinkBase; // start of the link table inside the kan data
+    UCHAR* pChild; // child index list of the current link entry
+    ULONG n; // parts left to initialise
+    ULONG cnt; // children left in the current link entry
+    UINT* pLink; // current link-table entry (child list offset in the high half, count in the low half)
+    USHORT* pPos; // kan position triples (x, y, z)
 
     part_no   = 0;
     pPos      = &pKan[4];
@@ -802,7 +786,7 @@ VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan)
     while (n-- != 0)
     {
         pCur->Poly_rgb = 0x808080;
-        // identity working matrix (Workm) and identity rotation (M); DS writes the 16-bit entries as paired word stores
+        // identity working matrix (Workm) and identity rotation (M); the 16-bit entries are written as paired word stores
         *(UINT*)&pCur->Workm.m[0][0] = 0x1000;
         *(UINT*)&pCur->Workm.m[0][2] = 0;
         *(UINT*)&pCur->Workm.m[1][1] = 0x1000;
@@ -826,7 +810,7 @@ VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan)
         pCur->Free[4] = 0;
         pCur->Free[5] = 0;
         pCur->Be_flg = 1;
-        // DS clears the low half of Workm.t[0] a second time here
+        // low half of Workm.t[0] is cleared a second time here
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Parts_no = part_no;
         pCur->Pos_x = (LONG)(SHORT)pPos[0];
@@ -863,9 +847,9 @@ VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan)
 
 ULONG Mem_ck_Parts_work(ENEMY_WORK* pEm)
 {
-    ULONG sum = 0;
-    ULONG n = pEm->Parts_num;
-    PARTS_W* pP = pEm->pSin_parts_ptr;
+    ULONG sum = 0; // accumulated packet memory size in bytes
+    ULONG n = pEm->Parts_num; // parts left to size
+    PARTS_W* pP = pEm->pSin_parts_ptr; // part being sized
 
     while (n-- != 0)
     {
@@ -879,9 +863,9 @@ ULONG Mem_ck_Parts_work(ENEMY_WORK* pEm)
 
 VOID Joint_pos_trans(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
-    VECTOR v;
-    UCHAR i;
+    PARTS_W* pP_ptr; // part being transformed
+    VECTOR v; // uniform scale vector built from pEm->Size
+    UCHAR i;    // parts remaining, counts down from Parts_num
 
     pP_ptr = pEm->pSin_parts_ptr;
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
@@ -902,16 +886,16 @@ VOID Joint_pos_trans(ENEMY_WORK* pEm)
 
 VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
 {
-    ENEMY_WORK* pEm = G.pEm;
-    MATRIX M;
-    SVECTOR Sv;
-    MATRIX M0[3];
-    LONG floor_y;
-    ULONG wall_hit;
-    LONG rnd;
-    LONG neg_y;
-    LONG Neg_x;
-    LONG Neg_z;
+    ENEMY_WORK* pEm = G.pEm; // enemy that owns the falling part
+    MATRIX M; // rotation from the initial velocity angles
+    SVECTOR Sv; // scratch angles / velocity vector
+    MATRIX M0[3]; // tumble target rotation (only element 0 is used)
+    LONG floor_y; // ground height under the part
+    ULONG wall_hit; // SCA wall hit mask
+    LONG rnd; // random value for the impact effect
+    LONG neg_y; // vertical velocity before the bounce
+    LONG Neg_x; // X velocity before the wall bounce
+    LONG Neg_z; // Z velocity before the wall bounce
 
     if (pP_ptr->Timer3 == 0)
     {
@@ -942,7 +926,7 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
             pP_ptr->Old_y = (SHORT)(-neg_y) >> 2;
             pP_ptr->Old_x >>= 2;
             pP_ptr->Old_z >>= 2;
-            rnd = ((LONG (*)(VOID))Rnd)();
+            rnd = Rnd_s32();
             Esp_call((pEm->Be_flg >> 0x13 & 0x18) << 0x10 | 2000, rnd << 4, &pP_ptr->Workm, NULL);
             if ((pP_ptr->Be_flg & 0x10) != 0)
             {
@@ -984,10 +968,11 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
 
 VOID Parts_bomb(PARTS_W* pP_ptr)
 {
-    MATRIX M;
-    SVECTOR Sv, Sv1;
-    SHORT new_cnt;
-    USHORT r;
+    MATRIX M; // rotation from the part heading
+    SVECTOR Sv; // velocity/rotation angles, then the unrotated horizontal step
+    SVECTOR Sv1; // horizontal step rotated by the part heading
+    SHORT new_cnt; // updated Y offset (Free[1] plus the Free[3] step)
+    USHORT r; // updated horizontal speed (Free[2] plus Free[6])
 
     if (((UINT)pP_ptr->Free[4] & 0x7FFF) >= 0x1D)
     {
@@ -1020,8 +1005,8 @@ VOID Parts_bomb(PARTS_W* pP_ptr)
 
 VOID Parts_ryu(PARTS_W* pP_ptr)
 {
-    SHORT dx;
-    SHORT dy;
+    SHORT dx; // X step from the signed byte at Free+4
+    SHORT dy; // Y step from the signed byte at Free+5
 
     if ((pP_ptr->Free[3] & 0x7FFF) != 0)
     {
@@ -1047,7 +1032,7 @@ VOID Parts_ryu(PARTS_W* pP_ptr)
 
 VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 {
-    SVECTOR Sv0;
+    SVECTOR Sv0; // scratch row triple for the GPF/GPL blend
     // LoadAverageShort12 on m[0][0..2] (GPF12/GPL12 weighted average, writes only those three shorts)
     gte_LoadAverageShort12((SVECTOR*)pM0->m, (SVECTOR*)pM1->m, 0x1000 - Late, Late, (SVECTOR*)pM2->m);
 
@@ -1081,9 +1066,9 @@ VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 // Translation is t[0..2] (offset 0x14), each lerped as a signed short.
 VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 {
-    SVECTOR Sv0;
-    ULONG inv;
-    SVECTOR* pSv;
+    SVECTOR Sv0; // scratch row/translation triple for the GPF/GPL blend
+    ULONG inv; // 0x1000 - Late, the weight of pM0
+    SVECTOR* pSv; // pointer to Sv0 for the GTE loads/stores
     inv = 0x1000 - Late;
 
     // LoadAverageShort12 on m[0][0..2] (GPF12/GPL12 weighted average, writes only those three shorts)
@@ -1137,43 +1122,86 @@ VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 }
 
 VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
-{ register POLY_GT3 *pGt3;  register POLY_GT4 *pGt4;  register unsigned long i; __complex__ unsigned long red1, green1, blue1, red2, green2, blue2, gt3_red, gt3_green, count3, count4, gt4_blue, gt4_copy_green, gt4_copy_blue, gt4_mask_green, gt4_mask_blue, gt4_green_work, gt4_green_sum, gt4_red_work, gt4_destination; /* consumed input/result, coefficient-work, destination and continuation values. */ Pluscolor_2 = -(-((unsigned long)Pluscolor_2 + 0x100UL) + 0x100UL); /* consumed unsigned recovery of the input color word. */
+{
+    register POLY_GT3* pGt3; // GT3 packet cursor
+    register POLY_GT4* pGt4; // GT4 packet cursor
+    register ULONG i;  // polygon countdown, also added and subtracted in the cancelling terms
+    __complex__ unsigned long red1;             // GT4 r1 before / after blending
+    __complex__ unsigned long green1;           // GT4 g1 before / after blending
+    __complex__ unsigned long blue1;            // GT4 b1 before / after blending
+    __complex__ unsigned long red2;             // GT4 r2 before / after blending
+    __complex__ unsigned long green2;           // GT4 g2 before / after blending
+    __complex__ unsigned long blue2;            // GT3 b2 before / after blending
+    __complex__ unsigned long gt3_red;          // GT3 r2 before / after blending
+    __complex__ unsigned long gt3_green;        // GT3 g2 before / after blending
+    __complex__ unsigned long count3;           // GT3 polygon loop counter
+    __complex__ unsigned long count4;           // GT4 polygon loop counter
+    __complex__ unsigned long gt4_blue;         // GT4 b2 before / after blending
+    __complex__ unsigned long gt4_copy_green;   // green byte of Pluscolor_1
+    __complex__ unsigned long gt4_copy_blue;    // blue byte of Pluscolor_1
+    __complex__ unsigned long gt4_mask_green;   // green byte of Pluscolor_2
+    __complex__ unsigned long gt4_mask_blue;    // blue byte of Pluscolor_2
+    __complex__ unsigned long gt4_green_work;   // gt4_mask_green re-derived through the cancelling term
+    __complex__ unsigned long gt4_green_sum;    // clamped sum of green2 and gt4_green_work
+    __complex__ unsigned long gt4_red_work;     // red byte of Pluscolor_1
+    __complex__ unsigned long gt4_destination;  // address of the GT4 b3 field, offset back to b2 at the store
 
-    i = ( (TMD_MEM *)pMw->pTmd )->n_poly;
-    pGt3 = (POLY_GT3 *)pMw->pPacket + G.Cbuf_id;
+    // consumed unsigned recovery of the input color word.
+    Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
 
-    if( i-- > 0 ){ do {
-        // count3: __real__ holds the live descending GT3 polygon-loop counter, consumed only by the
-        // trailing while(__real__ count3 > 0); __imag__ half is never assigned.
-        do { __real__ count3 = i--;
-// order preserved: moving this capture after the channel reads changes register allocation here
-        // gt3_red: __real__ holds GT3's existing r2 (red) value before blending; __imag__ receives
-        // the blended result written back to pGt3->r2 below.
-        // gt3_green: __real__ holds GT3's existing g2 (green) value; __imag__ receives the blended
-        // result written back to pGt3->g2 below.
-        // blue2: __real__ holds GT3's existing b2 (blue) value; __imag__ receives the blended result
-        // written back to pGt3->b2 below (named blue2, not gt3_blue, so it doesn't clash with the
-        // GT4 loop's own blue variables further down).
-        __real__ gt3_red = pGt3->r2;
-        __real__ gt3_green = pGt3->g2;
-        __real__ blue2 = pGt3->b2; } while (0);
-// order preserved: the GT3 input phase must stay before the color-copy phase
-        pGt3->r1 = Pluscolor_1;
-        pGt3->g1 = Pluscolor_1 >> 8;
-        pGt3->b1 = Pluscolor_1 >> 16;
+    i = ((TMD_MEM*)pMw->pTmd)->n_poly;
+    pGt3 = (POLY_GT3*)pMw->pPacket + G.Cbuf_id;
 
-        do { __imag__ gt3_red = (__real__ gt3_red + (Pluscolor_2 & 0xFF)) >> 1;
-        do { __imag__ gt3_green = (__real__ gt3_green + ((Pluscolor_2 >> 8) & 0xFF)) >> 1;
-        do { __imag__ blue2 = (__real__ blue2 + ((Pluscolor_2 >> 16) & 0xFF)) >> 1; pMw = (MODEL_WORK *)(-(-((unsigned long)pMw + sizeof(MODEL_WORK)) + sizeof(MODEL_WORK))); } while (0); } while (0); } while (0);
-// order preserved: the averaging phase must finish before the channel stores
-        pGt3->r2 = __imag__ gt3_red;
-        pGt3->g2 = __imag__ gt3_green;
-        pGt3->b2 = __imag__ blue2;
+    if (i-- > 0)
+    {
+        do
+        {
+            // count3: __real__ holds the live descending GT3 polygon-loop counter, consumed only by the
+            // trailing while(__real__ count3 > 0); __imag__ half is never assigned.
+            do
+            {
+                __real__ count3 = i--;
+                // order preserved: moving this capture after the channel reads changes register allocation here
+                // gt3_red: __real__ holds GT3's existing r2 (red) value before blending; __imag__ receives
+                // the blended result written back to pGt3->r2 below.
+                // gt3_green: __real__ holds GT3's existing g2 (green) value; __imag__ receives the blended
+                // result written back to pGt3->g2 below.
+                // blue2: __real__ holds GT3's existing b2 (blue) value; __imag__ receives the blended result
+                // written back to pGt3->b2 below (named blue2, not gt3_blue, so it doesn't clash with the
+                // GT4 loop's own blue variables further down).
+                __real__ gt3_red = pGt3->r2;
+                __real__ gt3_green = pGt3->g2;
+                __real__ blue2 = pGt3->b2;
+            } while (0);
+            // order preserved: the GT3 input phase must stay before the color-copy phase
+            pGt3->r1 = Pluscolor_1;
+            pGt3->g1 = Pluscolor_1 >> 8;
+            pGt3->b1 = Pluscolor_1 >> 16;
 
-        pGt3 += 2; } while( __real__ count3 > 0 ); }
+            do
+            {
+                __imag__ gt3_red = (__real__ gt3_red + (Pluscolor_2 & 0xFF)) >> 1;
+                do
+                {
+                    __imag__ gt3_green = (__real__ gt3_green + ((Pluscolor_2 >> 8) & 0xFF)) >> 1;
+                    do
+                    {
+                        __imag__ blue2 = (__real__ blue2 + ((Pluscolor_2 >> 16) & 0xFF)) >> 1;
+                        pMw = (MODEL_WORK*)(-(-((ULONG)pMw + sizeof(MODEL_WORK)) + sizeof(MODEL_WORK)));
+                    } while (0);
+                } while (0);
+            } while (0);
+            // order preserved: the averaging phase must finish before the channel stores
+            pGt3->r2 = __imag__ gt3_red;
+            pGt3->g2 = __imag__ gt3_green;
+            pGt3->b2 = __imag__ blue2;
 
-    i = ( (TMD_MEM *)pMw->pTmd2 )->n_poly;
-    pGt4 = (POLY_GT4 *)pMw->pPacket2 + G.Cbuf_id;
+            pGt3 += 2;
+        } while (__real__ count3 > 0);
+    }
+
+    i = ((TMD_MEM*)pMw->pTmd2)->n_poly;
+    pGt4 = (POLY_GT4*)pMw->pPacket2 + G.Cbuf_id;
 
     // gt4_copy_green: __real__ holds Pluscolor_1's green byte (>>8), reused both as the pGt4->g3
     // copy value below and inside the green1 averaging further down; __imag__ is never assigned.
@@ -1183,73 +1211,123 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
     // gt4_green_work further down; __imag__ is never assigned.
     // gt4_mask_blue: __real__ holds Pluscolor_2's blue byte (>>16 & 0xFF), consumed only in the
     // gt4_blue averaging near the end of the loop; __imag__ is never assigned.
-    if( i-- > 0 ){ __real__ gt4_copy_green = Pluscolor_1 >> 8; __real__ gt4_copy_blue = Pluscolor_1 >> 16; __real__ gt4_mask_green = (Pluscolor_2 >> 8) & 0xFF; __real__ gt4_mask_blue = (Pluscolor_2 >> 16) & 0xFF; do {
-        // count4: __real__ holds the live descending GT4 polygon-loop counter, consumed only by the
-        // trailing while(__real__ count4 > 0); __imag__ half is never assigned.
-        do { __real__ count4 = i--; } while (0);
-// order preserved: the GT4 continuation capture must precede the five-channel read phase
-        // red1: __real__ holds GT4's existing r1 value before blending; __imag__ receives the
-        // blended result written back to pGt4->r1 further down.
-        // green1: __real__ holds GT4's existing g1 value; __imag__ receives the blended result
-        // written back to pGt4->g1 further down.
-        // blue1: __real__ holds GT4's existing b1 value; __imag__ receives the blended result
-        // written back to pGt4->b1 further down.
-        // red2: __real__ holds GT4's existing r2 value; __imag__ receives the blended result
-        // written back to pGt4->r2 further down.
-        // green2: __real__ holds GT4's existing g2 value; __imag__ receives gt4_green_sum's real
-        // half shifted down, written back to pGt4->g2 further down.
-        do { __real__ red1 = pGt4->r1;
-        __real__ green1 = pGt4->g1;
-        __real__ blue1 = pGt4->b1;
+    if (i-- > 0)
+    {
+        __real__ gt4_copy_green = Pluscolor_1 >> 8;
+        __real__ gt4_copy_blue = Pluscolor_1 >> 16;
+        __real__ gt4_mask_green = (Pluscolor_2 >> 8) & 0xFF;
+        __real__ gt4_mask_blue = (Pluscolor_2 >> 16) & 0xFF;
+        do
+        {
+            // count4: __real__ holds the live descending GT4 polygon-loop counter, consumed only by the
+            // trailing while(__real__ count4 > 0); __imag__ half is never assigned.
+            do
+            {
+                __real__ count4 = i--;
+            } while (0);
+            // order preserved: the GT4 continuation capture must precede the five-channel read phase
+            // red1: __real__ holds GT4's existing r1 value before blending; __imag__ receives the
+            // blended result written back to pGt4->r1 further down.
+            // green1: __real__ holds GT4's existing g1 value; __imag__ receives the blended result
+            // written back to pGt4->g1 further down.
+            // blue1: __real__ holds GT4's existing b1 value; __imag__ receives the blended result
+            // written back to pGt4->b1 further down.
+            // red2: __real__ holds GT4's existing r2 value; __imag__ receives the blended result
+            // written back to pGt4->r2 further down.
+            // green2: __real__ holds GT4's existing g2 value; __imag__ receives gt4_green_sum's real
+            // half shifted down, written back to pGt4->g2 further down.
+            do
+            {
+                __real__ red1 = pGt4->r1;
+                __real__ green1 = pGt4->g1;
+                __real__ blue1 = pGt4->b1;
 
-        __real__ red2 = pGt4->r2;
-        __real__ green2 = pGt4->g2; } while (0); __real__ gt4_green_work = -(-(__real__ gt4_mask_green + i) + i);
-// order preserved: the red mask must stay after the five-channel read region
-        // gt4_green_work: __real__ holds the unsigned-recovery identity of gt4_mask_green (value
-        // unchanged, the +i/-i cancel), consumed only inside the gt4_green_sum computation below;
-        // __imag__ is never assigned.
-        // gt4_red_work: __real__ holds Pluscolor_1's red byte (& 0xFF), consumed only in the red1
-        // averaging below; __imag__ is never assigned.
-        do { __real__ gt4_red_work = Pluscolor_1 & 0xFF; } while (0);
+                __real__ red2 = pGt4->r2;
+                __real__ green2 = pGt4->g2;
+            } while (0);
+            __real__ gt4_green_work = -(-(__real__ gt4_mask_green + i) + i);
+            // order preserved: the red mask must stay after the five-channel read region
+            // gt4_green_work: __real__ holds the unsigned-recovery identity of gt4_mask_green (value
+            // unchanged, the +i/-i cancel), consumed only inside the gt4_green_sum computation below;
+            // __imag__ is never assigned.
+            // gt4_red_work: __real__ holds Pluscolor_1's red byte (& 0xFF), consumed only in the red1
+            // averaging below; __imag__ is never assigned.
+            do
+            {
+                __real__ gt4_red_work = Pluscolor_1 & 0xFF;
+            } while (0);
 
-        pGt4->r3 = Pluscolor_1;
-        pGt4->g3 = __real__ gt4_copy_green;
-        pGt4->b3 = __real__ gt4_copy_blue;
-// order preserved: the RGB3 copy phase must precede the nested averages
-        do { Pluscolor_2 = -(-((unsigned long)Pluscolor_2 + 0x100UL) + 0x100UL); __imag__ red1 = (unsigned long)(-(-(__real__ red1 + __real__ gt4_red_work) + 0x100UL) + 0x100UL) >> 1;
-        do { __imag__ green1 = (unsigned long)(-(-(__real__ green1 + ((-(-(__real__ gt4_copy_green + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
-        do { __imag__ blue1 = (unsigned long)(-(-(__real__ blue1 + ((-(-(__real__ gt4_copy_blue + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+            pGt4->r3 = Pluscolor_1;
+            pGt4->g3 = __real__ gt4_copy_green;
+            pGt4->b3 = __real__ gt4_copy_blue;
+            // order preserved: the RGB3 copy phase must precede the nested averages
+            do
+            {
+                Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
+                __imag__ red1 = (ULONG)(-(-(__real__ red1 + __real__ gt4_red_work) + 0x100UL) + 0x100UL) >> 1;
+                do
+                {
+                    __imag__ green1 = (ULONG)(-(-(__real__ green1 + ((-(-(__real__ gt4_copy_green + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                    do
+                    {
+                        __imag__ blue1 = (ULONG)(-(-(__real__ blue1 + ((-(-(__real__ gt4_copy_blue + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
 
-        do { __imag__ red2 = (unsigned long)(-(-(__real__ red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
-        // gt4_green_sum: __real__ holds the clamped sum of green2's real half and gt4_green_work,
-        // consumed only to produce green2's __imag__ half (shifted right below); gt4_green_sum
-        // itself has no __imag__ use.
-        do { __real__ gt4_green_sum = (unsigned long)(-(-(__real__ green2 + __real__ gt4_green_work) + 0x100UL) + 0x100UL);
-        // gt4_blue: __real__ holds GT4's existing b2 (blue) value; __imag__ receives the blended
-        // result, which is stored to pGt4->b2 below through a pointer computed from &pGt4->b3 (see
-        // gt4_destination).
-        do { __real__ gt4_blue = pGt4->b2; } while (0);
-// order preserved: the blue read must sit between the green sum and its shift
-        __imag__ green2 = __real__ gt4_green_sum >> 1; Pluscolor_1 = -(-((unsigned long)Pluscolor_1 + 0x100UL) + 0x100UL); } while (0); } while (0); } while (0); } while (0); } while (0);
-// order preserved: the arithmetic regions must close before the five channel stores
-        do { pGt4->r1 = __imag__ red1;
-        pGt4->g1 = __imag__ green1;
-        pGt4->b1 = __imag__ blue1;
+                        do
+                        {
+                            __imag__ red2 = (ULONG)(-(-(__real__ red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                            // gt4_green_sum: __real__ holds the clamped sum of green2's real half and gt4_green_work,
+                            // consumed only to produce green2's __imag__ half (shifted right below); gt4_green_sum
+                            // itself has no __imag__ use.
+                            do
+                            {
+                                __real__ gt4_green_sum = (ULONG)(-(-(__real__ green2 + __real__ gt4_green_work) + 0x100UL) + 0x100UL);
+                                // gt4_blue: __real__ holds GT4's existing b2 (blue) value; __imag__ receives the blended
+                                // result, which is stored to pGt4->b2 below through a pointer computed from &pGt4->b3 (see
+                                // gt4_destination).
+                                do
+                                {
+                                    __real__ gt4_blue = pGt4->b2;
+                                } while (0);
+                                // order preserved: the blue read must sit between the green sum and its shift
+                                __imag__ green2 = __real__ gt4_green_sum >> 1;
+                                Pluscolor_1 = -(-((ULONG)Pluscolor_1 + 0x100UL) + 0x100UL);
+                            } while (0);
+                        } while (0);
+                    } while (0);
+                } while (0);
+            } while (0);
+            // order preserved: the arithmetic regions must close before the five channel stores
+            do
+            {
+                pGt4->r1 = __imag__ red1;
+                pGt4->g1 = __imag__ green1;
+                pGt4->b1 = __imag__ blue1;
 
-        pGt4->r2 = __imag__ red2;
-        pGt4->g2 = __imag__ green2; } while (0);
-        // gt4_destination: __real__ holds the address of pGt4->b3; the pointer arithmetic below
-        // cancels the b3/b2 member offset against it, so the store below actually lands on
-        // pGt4->b2 (the blended gt4_blue value); __imag__ is never assigned.
-        do { do { __imag__ gt4_blue = (unsigned long)(-(-(__real__ gt4_blue + __real__ gt4_mask_blue) + 0x100UL) + 0x100UL) >> 1; } while (0); } while (0); __real__ gt4_destination = (unsigned long)&pGt4->b3; *(unsigned char *)(-(-(__real__ gt4_destination + i) + (i + (unsigned long)&((POLY_GT4 *)0)->b3 - (unsigned long)&((POLY_GT4 *)0)->b2))) = __imag__ gt4_blue;
+                pGt4->r2 = __imag__ red2;
+                pGt4->g2 = __imag__ green2;
+            } while (0);
+            // gt4_destination: __real__ holds the address of pGt4->b3; the pointer arithmetic below
+            // cancels the b3/b2 member offset against it, so the store below actually lands on
+            // pGt4->b2 (the blended gt4_blue value); __imag__ is never assigned.
+            do
+            {
+                do
+                {
+                    __imag__ gt4_blue = (ULONG)(-(-(__real__ gt4_blue + __real__ gt4_mask_blue) + 0x100UL) + 0x100UL) >> 1;
+                } while (0);
+            } while (0);
+            __real__ gt4_destination = (ULONG)&pGt4->b3;
+            *(UCHAR*)(-(-(__real__ gt4_destination + i) + (i + (ULONG)&((POLY_GT4*)0)->b3 - (ULONG)&((POLY_GT4*)0)->b2))) = __imag__ gt4_blue;
 
-        pGt4 += 2; } while( __real__ count4 > 0 ); }
+            pGt4 += 2;
+        } while (__real__ count4 > 0);
+    }
 }
 
 ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-    ULONG* seq_ptr;
-    ULONG f_num;
+    ULONG* seq_ptr; // sequence entry of the current frame
+    ULONG f_num; // frame count of the move
 
     seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
     f_num = *seq_ptr & 0xFFFF;
@@ -1270,20 +1348,20 @@ ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
 
 ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 {
-    ULONG* data_ptr;
-    PARTS_W* pP_ptr1;
-    ULONG i;
-    ULONG j;
-    ULONG hokan;
-    VECTOR TV0;
-    LONG Pos_y;
-    ULONG ck;
-    ULONG ck1;
-    ULONG ck2;
-    ULONG f_num;
-    ENEMY_WORK* pEm;
-    MATRIX M0;
-    MATRIX M1;
+    ULONG* data_ptr; // cursor through the packed keyframe data
+    PARTS_W* pP_ptr1; // part being filled
+    ULONG i; // part count, kept for the later passes
+    ULONG j; // parts left in the current pass
+    ULONG hokan; // interpolation frames remaining (Hokan_flg)
+    VECTOR TV0; // previous root position, the blend source
+    LONG Pos_y; // scratch: scaled root Y, later the blend weight
+    ULONG ck; // X delta between the two rotations, biased by 0x800
+    ULONG ck1; // Y delta, biased by 0x800
+    ULONG ck2; // Z delta, biased by 0x800
+    ULONG f_num; // frame count of the move
+    ENEMY_WORK* pEm; // enemy being animated (G.pEm)
+    MATRIX M0; // unused; reserves a stack slot
+    MATRIX M1; // unused; reserves a stack slot
 
     pEm = G.pEm;
     f_num = *(USHORT*)(Seq_t_ptr + pEm->Move_no * 4);
@@ -1478,7 +1556,9 @@ Rot_end:
 
 VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late)
 {
-    ULONG ck, ck1, ck2;
+    ULONG ck; // X delta between the two rotations, biased by 0x800
+    ULONG ck1; // Y delta, biased by 0x800
+    ULONG ck2; // Z delta, biased by 0x800
 
     *(LONG*)&sv0->vx &= 0x0FFF0FFF;
     sv0->vz &= 0xFFF;
@@ -1515,15 +1595,15 @@ VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late)
 
 VOID Pl_set_packet(VOID)
 {
-    PARTS_W* pP_ptr;
-    PARTS_W* pP_save;
-    PARTS_W* pP_restore;
-    ULONG* Save_tmd;
-    ULONG* Save_tmd2;
-    ULONG* Save_pac;
-    ULONG* Save_pac2;
-    PLAYER_WORK* pPl;
-    ULONG Parts_num;
+    PARTS_W* pP_ptr; // part being preset
+    PARTS_W* pP_save; // player parts array; slot 0xB is swapped temporarily
+    PARTS_W* pP_restore; // player parts array, for restoring slot 0xB
+    ULONG* Save_tmd; // saved GT3 TMD of part 0xB
+    ULONG* Save_tmd2; // saved GT4 TMD of part 0xB
+    ULONG* Save_pac; // saved GT3 packet of part 0xB
+    ULONG* Save_pac2; // saved GT4 packet of part 0xB
+    PLAYER_WORK* pPl; // local alias for the player work
+    ULONG Parts_num; // parts left to preset
 
     // the player work address is kept live across the block, and Parts_num is read before the pTmd test
     pPl = &G.Player;
@@ -1561,21 +1641,21 @@ VOID Pl_set_packet(VOID)
 
 ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-    ULONG* data_ptr;
-    PARTS_W* pP_ptr1;
-    ULONG i;
-    ULONG j;
-    ULONG hokan;
-    VECTOR TV0;
-    LONG Pos_y;
-    ULONG ck;
-    ULONG ck1;
-    ULONG ck2;
-    ULONG f_num;
-    ENEMY_WORK* pEm;
-    ULONG* pSeq_ptr;
-    ULONG k;
-    ULONG Jp_flg;
+    ULONG* data_ptr; // cursor through the packed keyframe data
+    PARTS_W* pP_ptr1; // part being filled
+    ULONG i; // parts left in the unpack pass
+    ULONG j; // part count, kept for the matrix pass
+    ULONG hokan; // interpolation frames remaining (Hokan_flg)
+    VECTOR TV0; // unused; reserves a stack slot
+    LONG Pos_y; // blend weight (Late_flg low half)
+    ULONG ck; // X delta between the two rotations, biased by 0x800
+    ULONG ck1; // Y delta, biased by 0x800
+    ULONG ck2; // Z delta, biased by 0x800
+    ULONG f_num; // frame count of the move
+    ENEMY_WORK* pEm; // enemy being animated (G.pEm)
+    ULONG* pSeq_ptr; // sequence entry of the current frame
+    ULONG k; // parts left before the P0 part; -1 once it has been captured
+    ULONG Jp_flg; // On_parts_flg shifted per part; bit 0 set means the part is updated
 
     pSeq_ptr = (ULONG*)Seq_t_ptr + pJp->Move_no;
     f_num = *pSeq_ptr & 0xFFFF;
@@ -1799,8 +1879,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
 ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg)
 {
-    ULONG* seq_ptr;
-    ULONG f_num;
+    ULONG* seq_ptr; // sequence entry of the current frame
+    ULONG f_num; // frame count of the move
 
     seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
     f_num = *seq_ptr & 0xFFFF;
@@ -1819,29 +1899,29 @@ ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
 ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 {
     ULONG TV0_old[3];    // Old_x/y/z save
-    ULONG Pk_w;
-    ULONG Hk_flg;
-    ULONG Parts_cnt;
-    ULONG Mv_frames;
+    ULONG Pk_w; // low rotation bits carried into the root Rot_z
+    ULONG Hk_flg; // interpolation frames remaining (Hokan_flg)
+    ULONG Parts_cnt; // part count from the kan header
+    ULONG Mv_frames; // frame count of the move
     // 12-bit field masks of the packed rotation words, kept live across the unpack loop
     UINT Mask_fff000;
     UINT Mask_fff00;
     UINT Mask_fff0000;
-    register UINT* pRot_w;
-    ENEMY_WORK* pEm;
+    register UINT* pRot_w; // cursor through the packed rotation words
+    ENEMY_WORK* pEm; // enemy being animated (G.pEm)
     PARTS_W* pP_ptr;    // part whose matrix is blended; advances with pP_ptr
-    register INT Parts_left;
-    register INT Ipol_w;
-    register INT Fr_w;
-    UINT Cur_w;
-    UINT Unk3_w;
-    UINT Rot_xy8;
-    UINT Pk_w_ld;
-    UINT Rot_xy;
-    MATRIX M0;
-    SHORT* pRot_s;
-    MATRIX M1;
-    SHORT Rz_blk3;
+    register INT Parts_left; // parts left to unpack
+    register INT Ipol_w; // scratch: scaled root Y, later the blend weight
+    register INT Fr_w; // first word of the frame (root X and Y)
+    UINT Cur_w; // word read ahead of pRot_w
+    UINT Unk3_w; // top byte (Unk_03) of the packed word
+    UINT Rot_xy8; // rotation X/Y of the last part of the pass
+    UINT Pk_w_ld; // top byte (Unk_03) of the first packed word
+    UINT Rot_xy; // rotation X/Y of the root part
+    MATRIX M0; // previous rotation, the blend source
+    SHORT* pRot_s; // pointer to Rot_z of the next part (one PARTS_W is 0x56 shorts)
+    MATRIX M1; // new rotation, the blend target
+    SHORT Rz_blk3; // Rot_z of the third part of the pass
     // the frame reserves 128 more bytes of locals above M1 here; never read
     volatile INT Rsv[32];
 
@@ -1891,16 +1971,25 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     Pk_w = Pk_w_ld;
     pP_ptr->Rot_z = (USHORT)(Pk_w | (*pRot_w & 0xF) << 8);
 
-    /* unpacks 8 parts (9 words) per pass: pRot_w advances word by word and pRot_s by 0x56 shorts per part;
-       Parts_left is counted down after every part. */
+    /*
+        unpacks 8 parts (9 words) per pass: pRot_w advances word by word and pRot_s by 0x56 shorts per part;
+        Parts_left is counted down after every part.
+    */
     Parts_left = Parts_cnt - 1;
     if (Parts_left != 0)
     {
         do
         {
-            UINT Nxt_w;
+            UINT Nxt_w; // word read ahead of pRot_w
             // the packed word of each part is a short-lived temporary of its own block (scratch registers are reused, not one variable)
-            UINT Wd1, Wd2, Wd3, Wd4, Wd5, Wd6, Wd7, Wd8;
+            UINT Wd1; // packed word of part 1 in this pass
+            UINT Wd2; // packed word of part 2 in this pass
+            UINT Wd3; // packed word of part 3 in this pass
+            UINT Wd4; // packed word of part 4 in this pass
+            UINT Wd5; // packed word of part 5 in this pass
+            UINT Wd6; // packed word of part 6 in this pass
+            UINT Wd7; // packed word of part 7 in this pass
+            UINT Wd8; // packed word of part 8 in this pass
             *(UINT*)(pRot_s - 2) = (*pRot_w & 0xFFF0) >> 4 | (*pRot_w & Mask_fff0000);
             Wd1 = *pRot_w++;
             *pRot_s = (USHORT)(Wd1 >> 0x1C) | (USHORT)(UCHAR)*pRot_w << 4;
@@ -1985,7 +2074,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     }
     else
     {
-        LONG Cp;
+        LONG Cp; // temporary for the word-by-word matrix copy
         pEm->Hokan_flg -= 1;
         do
         {
@@ -2008,7 +2097,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     }
 
     {
-        UCHAR cnt = pEm->Move_cnt + 1;
+        UCHAR cnt = pEm->Move_cnt + 1; // Move_cnt after the increment
         pEm->Move_cnt = cnt;
         if (Mv_frames <= cnt)
         {
@@ -2021,8 +2110,8 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 
 ULONG Joint_move_skip(ENEMY_WORK* pEm, ULONG Seq_t_ptr)
 {
-    ULONG* seq_ptr;
-    ULONG f_num;
+    ULONG* seq_ptr; // sequence entry of the current frame
+    ULONG f_num; // frame count of the move
 
     seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
     f_num = *seq_ptr & 0xFFFF;

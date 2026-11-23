@@ -19,8 +19,7 @@
 #include "SCA.H"
 #include "DEF\FLAG.H"
 
-
-// EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked, as retail does
+// EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
 #define Rnd()    (((INT (*)())Rnd)())
 
 // Bits of PARTS_W.Be_flg (JOINT.H), file-local to this overlay's parts -- JOINT.H documents that

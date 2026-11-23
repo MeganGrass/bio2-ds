@@ -10,9 +10,9 @@
 #include "EM30.H"
 
 // Em30 work variables kept in the enemy's generic Free[] area
-#define EF    ((EM30_FREE *)ENEMY_FREE(pEm))
+#define EF    ((EM30_FREE*)ENEMY_FREE(pEm))
 // per-part work kept in the PARTS_W generic Free[] area
-#define PF    ((EM30_PARTS_FREE *)pP_ptr->Free)
+#define PF    ((EM30_PARTS_FREE*)pP_ptr->Free)
 
 extern GLOBAL G;             // global game state
 extern MATRIX GsIDMATRIX;    // identity matrix
@@ -23,11 +23,29 @@ static USHORT Em23_life = 0x12C;         // Em23 starting life, normal difficult
 static USHORT Em23_life_easy = 0x12C;    // Em23 starting life, easy difficulty
 static USHORT Em2a_life[10] =
 {
-    0xFA, 0x1C2, 0x12C, 0x12C, 0xDC, 0x12C, 0x190, 0x12C, 0x190, 0x15E
+    0xFA,    // 0 //
+    0x1C2,   // 1 //
+    0x12C,   // 2 //
+    0x12C,   // 3 //
+    0xDC,    // 4 //
+    0x12C,   // 5 //
+    0x190,   // 6 //
+    0x12C,   // 7 //
+    0x190,   // 8 //
+    0x15E    // 9 //
 };    // Em2a starting life by Type, normal difficulty
 static USHORT Em2a_life_easy[10] =
 {
-    0xB4, 0x154, 0xDC, 0xF0, 0xAF, 0xF0, 0x136, 0xF0, 0x136, 0x12C
+    0xB4,    // 0 //
+    0x154,   // 1 //
+    0xDC,    // 2 //
+    0xF0,    // 3 //
+    0xAF,    // 4 //
+    0xF0,    // 5 //
+    0x136,   // 6 //
+    0xF0,    // 7 //
+    0x136,   // 8 //
+    0x12C    // 9 //
 };    // Em2a starting life by Type, easy difficulty
 static USHORT Em2b_life = 0xFA;         // Em2b starting life, normal difficulty
 static USHORT Em2b_life_easy = 0xC8;    // Em2b starting life, easy difficulty
@@ -36,11 +54,29 @@ static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
 static USHORT Em2a_life_flg40[10] =
 {
-    0xFA, 0x1C2, 0x12C, 0x12C, 0xDC, 0x12C, 0x190, 0x12C, 0x190, 0x15E
+    0xFA,    // 0 //
+    0x1C2,   // 1 //
+    0x12C,   // 2 //
+    0x12C,   // 3 //
+    0xDC,    // 4 //
+    0x12C,   // 5 //
+    0x190,   // 6 //
+    0x12C,   // 7 //
+    0x190,   // 8 //
+    0x15E    // 9 //
 };
 static USHORT Em2a_life_easy_flg40[10] =
 {
-    0xB4, 0x154, 0xDC, 0xF0, 0xAF, 0xF0, 0x136, 0xF0, 0x136, 0x12C
+    0xB4,    // 0 //
+    0x154,   // 1 //
+    0xDC,    // 2 //
+    0xF0,    // 3 //
+    0xAF,    // 4 //
+    0xF0,    // 5 //
+    0x136,   // 6 //
+    0xF0,    // 7 //
+    0x136,   // 8 //
+    0x12C    // 9 //
 };
 static USHORT Em2b_life_flg40 = 0xFA;
 static USHORT Em2b_life_easy_flg40 = 0xC8;
@@ -136,47 +172,164 @@ static CODE_PTR Em30_mv_br_type01[] = { };
 static CODE_PTR Em30_mv_type01[] = { };
 static SHORT Em30_dir[2] =
 {
-0, 0
+    0, 0
 };
-static SHORT Em30_dir303[5] = { 3072, 3072, 0, 1024, 1024 };
-static CHAR Em30_iki[64] = { 12, 23, 35, 43, 51, 60, 66, 71, 75, 79, 82, 86, 89, 92, 94, 96, 97, 98, 99, 100, 99, 98, 97, 96, 94, 92, 89, 87, 85, 83, 80, 78, 75, 72, 68, 65, 62, 58, 54, 49, 44, 39, 34, 29, 24, 19, 13, 7, 0, -6, -15, -11, -26, -30, -32, -34, -35, -35, -34, -31, -25, -20, -10, 0 };
-static UCHAR Em30_kuchi_mv09[12] = { 0, 5, 1, 4, 2, 0x28, 1, 4, 0, 2, 0xFF, 0 };
-static UCHAR Em30_kuchi_mv09_01[12] = { 0, 5, 1, 4, 2, 0x40, 1, 4, 0, 2, 0xFF, 0 };
+static SHORT Em30_dir303[5] =
+{
+    3072,   // 0 //
+    3072,   // 1 //
+    0,      // 2 //
+    1024,   // 3 //
+    1024    // 4 //
+};
+static CHAR Em30_iki[64] =
+{
+    12,    // 0 //
+    23,    // 1 //
+    35,    // 2 //
+    43,    // 3 //
+    51,    // 4 //
+    60,    // 5 //
+    66,    // 6 //
+    71,    // 7 //
+    75,    // 8 //
+    79,    // 9 //
+    82,    // 10 //
+    86,    // 11 //
+    89,    // 12 //
+    92,    // 13 //
+    94,    // 14 //
+    96,    // 15 //
+    97,    // 16 //
+    98,    // 17 //
+    99,    // 18 //
+    100,   // 19 //
+    99,    // 20 //
+    98,    // 21 //
+    97,    // 22 //
+    96,    // 23 //
+    94,    // 24 //
+    92,    // 25 //
+    89,    // 26 //
+    87,    // 27 //
+    85,    // 28 //
+    83,    // 29 //
+    80,    // 30 //
+    78,    // 31 //
+    75,    // 32 //
+    72,    // 33 //
+    68,    // 34 //
+    65,    // 35 //
+    62,    // 36 //
+    58,    // 37 //
+    54,    // 38 //
+    49,    // 39 //
+    44,    // 40 //
+    39,    // 41 //
+    34,    // 42 //
+    29,    // 43 //
+    24,    // 44 //
+    19,    // 45 //
+    13,    // 46 //
+    7,     // 47 //
+    0,     // 48 //
+    -6,    // 49 //
+    -15,   // 50 //
+    -11,   // 51 //
+    -26,   // 52 //
+    -30,   // 53 //
+    -32,   // 54 //
+    -34,   // 55 //
+    -35,   // 56 //
+    -35,   // 57 //
+    -34,   // 58 //
+    -31,   // 59 //
+    -25,   // 60 //
+    -20,   // 61 //
+    -10,   // 62 //
+    0      // 63 //
+};
+static UCHAR Em30_kuchi_mv09[12] =
+{
+    0,      // 0 //
+    5,      // 1 //
+    1,      // 2 //
+    4,      // 3 //
+    2,      // 4 //
+    0x28,   // 5 //
+    1,      // 6 //
+    4,      // 7 //
+    0,      // 8 //
+    2,      // 9 //
+    0xFF,   // 10 //
+    0       // 11 //
+};
+static UCHAR Em30_kuchi_mv09_01[12] =
+{
+    0,      // 0 //
+    5,      // 1 //
+    1,      // 2 //
+    4,      // 3 //
+    2,      // 4 //
+    0x40,   // 5 //
+    1,      // 6 //
+    4,      // 7 //
+    0,      // 8 //
+    2,      // 9 //
+    0xFF,   // 10 //
+    0       // 11 //
+};
 static CODE_PTR Em30_san_tbl[3] =
 {
-&Em30_san_mv00,
-&Em30_san_mv01,
-&Em30_san_mv02
+    &Em30_san_mv00,   // 0 //
+    &Em30_san_mv01,   // 1 //
+    &Em30_san_mv02    // 2 //
 };
 static CODE_PTR Em30_dm[][9] = { };
 static UCHAR Em30_Dm_cnt[18] =
 {
-1, 4, 4, 4, 0xA, 0x14, 6, 7, 0xA, 0xA, 0x14, 6, 4, 0x14, 1, 0, 0x14, 2
+    1,      // 0 //
+    4,      // 1 //
+    4,      // 2 //
+    4,      // 3 //
+    0xA,    // 4 //
+    0x14,   // 5 //
+    6,      // 6 //
+    7,      // 7 //
+    0xA,    // 8 //
+    0xA,    // 9 //
+    0x14,   // 10 //
+    6,      // 11 //
+    4,      // 12 //
+    0x14,   // 13 //
+    1,      // 14 //
+    0,      // 15 //
+    0x14,   // 16 //
+    2       // 17 //
 };
 static CODE_PTR Em30_die[][9] = { };
 static CODE_PTR Em30_sce[] = { };
 static CODE_PTR Pldamage_Em30_tbl[2] =
 {
-&Em30_pldm00,
-&Em30_pldm00
+    &Em30_pldm00, &Em30_pldm00
 };
 static CODE_PTR Pldie_Em30_tbl[1] =
 {
-&Em30_pldie00
+    &Em30_pldie00    // 0 //
 };
 static CODE_PTR Em30_core_me_sa_tbl[3] =
 {
-&Em30_core_mv00,
-&Em30_core_mv01,
-&Em30_core_mv02
+    &Em30_core_mv00,   // 0 //
+    &Em30_core_mv01,   // 1 //
+    &Em30_core_mv02    // 2 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SHORT Dir;
-    SVECTOR Sv;
-    VECTOR Dv;
-    PARTS_W* pP_ptr;
+    SHORT Dir;    // yaw offset of the head turn toward the player (from Rot_neck_em_n)
+    SVECTOR Sv;    // unused; kept to reserve this stack slot
+    VECTOR Dv;    // movement target: the player, or the flee point while EM30_EF_NIGE is set
+    PARTS_W* pP_ptr;    // head parts (index 3), turned toward the player
 
     Dv = *(VECTOR*)&G.Player.Pos_x;
 
@@ -272,14 +425,16 @@ static VOID Em30_after(ENEMY_WORK* pEm)
 
 static VOID Em30_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    PARTS_W* pO_ptr;
-    SVECTOR Sv;
+    PARTS_W* pP_ptr;    // part being initialised
+    PARTS_W* pO_ptr;    // parent part (part 6, or another enemy's part 8) for attach and swap
+    SVECTOR Sv;    // unused; kept to reserve this stack slot
     ULONG i;
-    ULONG* pTmp;
-    UCHAR Me4[15] =
+    ULONG* pTmp;    // swap temp for the model and packet pointers of parts 6 and 16
+    UCHAR Me4[15] =    // unused; kept to reserve this stack table
     {
-        0x0E, 0x13, 0x16, 0x18, 0x19, 0x1A, 0x1B, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2A, 0x32
+        0x0E, 0x13, 0x16, 0x18, 0x19,    // 0 //
+        0x1A, 0x1B, 0x23, 0x24, 0x25,    // 5 //
+        0x26, 0x27, 0x28, 0x2A, 0x32     // 10 //
     };
 
     *(LONG*)&pEm->Routine_0 = 1;
@@ -569,7 +724,7 @@ static VOID Em30_mv00_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part being resized or morphed
     ULONG i;
 
     switch (pEm->Routine_2)
@@ -631,12 +786,12 @@ static VOID Em30_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_mv01_br(ENEMY_WORK* pEm)
 {
-    SHORT Dir1;
-    SHORT Dir2;
-    ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    SHORT Dir1;    // turn step from Goto00_ck at the 0x270 arc (0 = within the arc)
+    SHORT Dir2;    // turn step from Goto00_ck at the 0x338 arc (0 = within the arc)
+    ULONG LL;    // distance to the player (L_pl)
+    SVECTOR Sv;    // unused; kept to reserve this stack slot
+    VECTOR V;    // unused; kept to reserve this stack slot
+    MATRIX M;    // unused; kept to reserve this stack slot
 
     LL = pEm->L_pl;
 
@@ -737,15 +892,15 @@ static VOID Em30_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    MATRIX M;
-    UCHAR Ck;
-    SHORT Dir;
-    PARTS_W* pP_ptr;
-    UCHAR Em30_mv02_end[2] = { 30, 20 };
+    SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
+    SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
+    MATRIX M;    // hand world matrix from Em30_hand
+    UCHAR Ck;    // 1 when the player is on the +0x400 side of the swipe; selects the knock-back reaction
+    SHORT Dir;    // direction from the enemy to the player, less 0x400
+    PARTS_W* pP_ptr;    // hand part (6), origin of the impact effect
+    UCHAR Em30_mv02_end[2] = { 30, 20 };    // frame limit for homing on the player, indexed by attack variant (Timer2)
 
-    USHORT Em30_mv02_ikari[4][3] =
+    USHORT Em30_mv02_ikari[4][3] =    // {sequence id, move id, Joint_move rate} per anger state (rows 2-3 = second attack variant)
     {
         { 15, 0, 256 },    // 0 //
         { 3, 33, 1024 },    // 1 //
@@ -941,9 +1096,9 @@ static VOID Em30_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    PARTS_W* pP_ptr;
+    SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
+    SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
+    PARTS_W* pP_ptr;    // hand part (6), anchor of the Workm used by the hit test
     switch (pEm->Routine_2)
     {
         case 0:
@@ -1010,11 +1165,11 @@ static VOID Em30_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    MATRIX M;
-    ULONG LL;
+    PARTS_W* pP_ptr;    // hand part (6), or the player's parts for the grab effects
+    SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
+    SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
+    MATRIX M;    // hand world matrix from Em30_hand
+    ULONG LL;    // distance to the player (L_pl)
     switch (pEm->Routine_2)
     {
         case 0:
@@ -1243,11 +1398,11 @@ static VOID Em30_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_mv05_br(ENEMY_WORK* pEm)
 {
-    ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
-    SHORT Dir2;
+    ULONG LL;    // distance to the player (L_pl)
+    SVECTOR Sv;    // unused; kept to reserve this stack slot
+    VECTOR V;    // unused; kept to reserve this stack slot
+    MATRIX M;    // unused; kept to reserve this stack slot
+    SHORT Dir2;    // turn step from Goto00_ck at the 0x400 arc (0 = within the arc)
 
     LL = pEm->L_pl;
 
@@ -1361,8 +1516,11 @@ static VOID Em30_mv08_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    LONG x, z, i;
-    ULONG L, LL;
+    LONG x;    // X offset from the enemy to the candidate flee point
+    LONG z;    // Z offset from the enemy to the candidate flee point
+    LONG i;
+    ULONG L;    // shortest distance found so far to a flee point
+    ULONG LL;    // distance to the candidate flee point
 
     switch (pEm->Routine_2)
     {
@@ -1498,10 +1656,10 @@ static VOID Em30_mv09_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part being resized or swapped
     ULONG i;
-    ULONG* pTmp;
-    SVECTOR Sv;
+    ULONG* pTmp;    // swap temp for the model and packet pointers of parts 6 and 16
+    SVECTOR Sv;    // Esp_call offset for the shell-burst effects
 
     if (pEm->Routine_2 < 4)
     {
@@ -1804,7 +1962,7 @@ static VOID Em30_mv0a_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part being resized or hidden
     ULONG i;
     LONG lim;    // ground limit used by case 7
 
@@ -1895,7 +2053,7 @@ static VOID Em30_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= pEm->Timer1;
         Sa_parts_allmv(pEm, pP_ptr);
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2; // Timer2 before the decrement, for the zero test
             pEm->Timer2 = _t2 - 1;
             if (_t2 == 0)
             {
@@ -2011,7 +2169,7 @@ static VOID Em30_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer0 >>= 3;
             pEm->Timer0 *= -1;
             {
-                CHAR _t2 = pEm->Timer2;
+                CHAR _t2 = pEm->Timer2; // Timer2 before the decrement, for the zero test
                 pEm->Timer2 = _t2 - 1;
                 if (_t2 == 0)
                 {
@@ -2159,7 +2317,7 @@ static VOID Em30_san_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em30_san_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv;    // Esp_call offset applied to the part matrix
 
     switch (EF->Dm_cnt)
     {
@@ -2178,7 +2336,7 @@ static VOID Em30_san_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         // directly, to match this field's unsigned comparison here
         case 1:
         {
-            UCHAR old_t1 = *(UCHAR*)&pP_ptr->Timer1;
+            UCHAR old_t1 = *(UCHAR*)&pP_ptr->Timer1; // Timer1 before the decrement, for the zero test
             pP_ptr->Timer1 = old_t1 - 1;
             if (old_t1 == 0)
             {
@@ -2191,7 +2349,7 @@ static VOID Em30_san_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         case 2:
         {
-            UCHAR old_t1 = *(UCHAR*)&pP_ptr->Timer1;
+            UCHAR old_t1 = *(UCHAR*)&pP_ptr->Timer1; // Timer1 before the decrement, for the zero test
             pP_ptr->Size_x -= 20;
             pP_ptr->Timer1 = old_t1 - 1;
             if (old_t1 == 0)
@@ -2265,7 +2423,7 @@ static VOID Em30_mv0b_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // shell part (1, then 2) driven by the breathing table
 
     switch (pEm->Routine_2)
     {
@@ -2336,7 +2494,7 @@ static VOID Em30_mv0c_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part being hidden or resized
     ULONG i;
 
     switch (pEm->Routine_2)
@@ -2500,10 +2658,10 @@ static VOID Em30_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
-    MATRIX M;
-    PARTS_W* pP_ptr;
-    SHORT Dir;
+    SVECTOR Sv;    // hit-effect offset; direction-rotated, then moved to part 1's position
+    MATRIX M;    // rotation matrix of the player-facing yaw Dir
+    PARTS_W* pP_ptr;    // part 1, anchor for the hit-effect position
+    SHORT Dir;    // direction from the enemy to the player
 
     if (pEm->Routine_2 == 0)
     {
@@ -2659,7 +2817,7 @@ static VOID Em30_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_firedm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() * 4) + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2673,7 +2831,7 @@ static VOID Em30_firedm(ENEMY_WORK* pEm)
 
 static VOID Em30_ryudm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() * 4) + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2695,7 +2853,7 @@ static VOID Em30_ryudm(ENEMY_WORK* pEm)
 
 static VOID Em30_bomdm(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() * 4) + 0x1000) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2713,7 +2871,7 @@ static VOID Em30_bomdm(ENEMY_WORK* pEm)
 
 static VOID Em30_dm_type17(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() * 4) + 0x3AF8) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
@@ -2735,8 +2893,8 @@ static VOID Em30_dm_type17(ENEMY_WORK* pEm)
 
 static VOID Em30_spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    PARTS_W* pP_ptr;
+    SVECTOR Sv;    // Esp_call velocity offset, re-randomised per call
+    PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 0x80 - Rnd();
@@ -2788,12 +2946,12 @@ static VOID Em30_spdm(ENEMY_WORK* pEm)
 
 static VOID Em30_mgdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    SVECTOR Sv2;
-    MATRIX M;
-    PARTS_W* pP_ptr;
-    SHORT Dir;
+    SVECTOR Sv0;    // running world position of the current spray effect
+    SVECTOR Sv1;    // base offset of the spray line (grows with Mg_timer0)
+    SVECTOR Sv2;    // per-step advance of the spray line along the yaw
+    MATRIX M;    // rotation matrix of the spray yaw (Mg_dir)
+    PARTS_W* pP_ptr;    // part 2, anchor for the spray height
+    SHORT Dir;    // spray yaw (copy of Mg_dir)
 
     switch (EF->Mg_rout0)
     {
@@ -2886,10 +3044,10 @@ static VOID Em30_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
-    MATRIX M;
-    PARTS_W* pP_ptr;
-    SHORT Dir;
+    SVECTOR Sv;    // hit-effect offset; direction-rotated, then moved to part 1's position
+    MATRIX M;    // rotation matrix of the player-facing yaw Dir
+    PARTS_W* pP_ptr;    // part 1, anchor for the hit-effect position
+    SHORT Dir;    // direction from the enemy to the player
 
     if ((EF->Etc_flg & EM30_EF_DIE_FX) && pEm->Routine_2 == 0)
     {
@@ -2976,11 +3134,11 @@ static VOID Em30_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    MATRIX M;
-    SHORT Dir;
-    UCHAR Ck;
+    SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
+    SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
+    MATRIX M;    // hand world matrix from Em30_hand
+    SHORT Dir;    // direction from the enemy to the player, less 0x400
+    UCHAR Ck;    // 1 when the player is on the +0x400 side of the swipe; selects the knock-back reaction
 
     pEm->Life = 0;
 
@@ -3235,7 +3393,7 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part anchoring the effects and flags below
     extern VOID Pad_vib_set0();
     extern VOID Pad_vib_set1();
     extern VOID Pad_vib_fade_set();
@@ -3309,17 +3467,21 @@ static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[7] =
+    UCHAR Me3[7] =    // texture vertex indices of the lower-eye triangles that are scrolled
     {
-        6, 48, 55, 59, 62, 64, 79
+        6, 48, 55, 59, 62,    // 0 //
+        64, 79                // 5 //
     };
 
-    UCHAR Me4[15] =
+    UCHAR Me4[15] =    // texture vertex indices of the lower-eye quads that are scrolled
     {
-        14, 19, 22, 24, 25, 26, 27, 35, 36, 37, 38, 39, 40, 42, 50
+        14, 19, 22, 24, 25,    // 0 //
+        26, 27, 35, 36, 37,    // 5 //
+        38, 39, 40, 42, 50     // 10 //
     };
-    register SHORT Tmp_t, Tmp_y;
-    SHORT Dt;
+    register SHORT Tmp_t;    // previous vertical eye offset; later the previous Em30_me_tate value
+    register SHORT Tmp_y;    // previous horizontal eye offset; later the horizontal texture delta
+    SHORT Dt;    // vertical texture delta since the last frame
 
     Tmp_t = Em30_me_tate_a;
     Tmp_y = Em30_me_yoko_a;
@@ -3382,7 +3544,7 @@ static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     if ((SCHAR)Em30_me_tate < -17)
     {
-        SCHAR _mt = -17;
+        SCHAR _mt = -17; // lower clamp for Em30_me_tate
         Em30_me_tate = _mt;
     }
 
@@ -3406,21 +3568,22 @@ static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em30_kuchi_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr, UCHAR* pSeq)
 {
-    UCHAR Me3[5] =
+    UCHAR Me3[5] =    // texture vertex indices of the mouth triangles that are scrolled
     {
-        4, 32, 85, 92, 104
+        4, 32, 85, 92, 104    // 0 //
     };
 
-    UCHAR Me4[3] = { 2, 9, 22 };
+    UCHAR Me4[3] = { 2, 9, 22 };    // texture vertex indices of the mouth quads that are scrolled
 
-    UCHAR Za[3][2] =
+    UCHAR Za[3][2] =    // U/V position of each mouth shape (index 0-2)
     {
         { 0, 47 },     // 0 //
         { 62, 67 },    // 1 //
         { 95, 67 }     // 2 //
     };
-    SHORT Tmp_t, Tmp_y;
-    UCHAR Zan;
+    SHORT Tmp_t;    // next sequence timer, then vertical texture delta
+    SHORT Tmp_y;    // horizontal texture delta between mouth shapes
+    UCHAR Zan;    // mouth shape index (row of Za) for this sequence step
 
     Zan = pSeq[EF->K_seq * 2];
     if (Zan == 0xFF)
@@ -3518,7 +3681,7 @@ static VOID Em30_core_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         EF->Me_timer0 += 100;
         // reads Me_timer1 before decrementing, to test the pre-decrement value
         {
-            CHAR _mt1 = EF->Me_timer1;
+            CHAR _mt1 = EF->Me_timer1; // Me_timer1 before the decrement, for the zero test
             EF->Me_timer1 = _mt1 - 1;
             if (_mt1 == 0)
             {
@@ -3533,7 +3696,7 @@ static VOID Em30_core_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[8] += 500;
         EF->Me_timer0 -= 100;
         {
-            CHAR _mt1 = EF->Me_timer1;
+            CHAR _mt1 = EF->Me_timer1; // Me_timer1 before the decrement, for the zero test
             EF->Me_timer1 = _mt1 - 1;
             if (_mt1 == 0)
             {
@@ -3607,7 +3770,7 @@ static VOID Em30_syoku(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em30_hand(ENEMY_WORK* pEm, MATRIX* pM)
 {
-    PARTS_W* pP_ptr;
+    PARTS_W* pP_ptr;    // part walked down the matrix chain to the hand
 
     pP_ptr = pEm->pSin_parts_ptr;
     RotMatrix(&pEm->Cdir_x, pEm->M);
@@ -3618,3 +3781,18 @@ static VOID Em30_hand(ENEMY_WORK* pEm, MATRIX* pM)
     CompM(pM, pP_ptr[5].M, pM);
     CompM(pM, pP_ptr[6].M, pM);
 }
+
+// Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef DISC2
+#ifdef OVL_33
+const UCHAR Em30_pad_33_0 = 0x00, Em30_pad_33_1 = 0xC0;
+#else
+const UCHAR Em30_pad_00_0 = 0xFF, Em30_pad_00_1 = 0x88;
+#endif
+#else
+#ifdef OVL_33
+const UCHAR Em30_pad_33_0 = 0x40, Em30_pad_33_1 = 0x10;
+#else
+const UCHAR Em30_pad_00_0 = 0x39, Em30_pad_00_1 = 0x37;
+#endif
+#endif

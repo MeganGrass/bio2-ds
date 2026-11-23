@@ -14,7 +14,7 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
-// unused struct, carried over from the original data.h; no field is referenced anywhere in the tree
+// unused struct; no field is referenced anywhere in the tree
 struct tagV_STR
 {
     ULONG* Read_buff[2];     // double-buffered stream read pointers
@@ -100,12 +100,12 @@ struct tagVM_FRAME
 extern VM_WORK Vm_work;          // active movie playback work area
 extern VM_DISP Vm_disp;          // active movie display state
 extern VM_FRAME* pVm_frm;        // current frame header, in the reused frame-buffer memory
-extern DslFILE* pFile;           // DS file handle, placed right after pVm_frm
-extern DslATV* pAtv;             // DS mix/volume handle, placed right after pFile
-extern UCHAR* pMovie_result;     // DS command result byte, points into Ret_Value
-extern UCHAR Ret_Value[8];       // DS command result staging buffer
-extern DslFILTER Channel;        // DS XA channel/pad filter setting
-extern DslLOC Loc;               // DS disc location used by DsIntToPos/DsRead2
+extern DslFILE* pFile;           // file handle, placed right after pVm_frm
+extern DslATV* pAtv;             // mix/volume handle, placed right after pFile
+extern UCHAR* pMovie_result;     // command result byte, points into Ret_Value
+extern UCHAR Ret_Value[8];       // command result staging buffer
+extern DslFILTER Channel;        // XA channel/pad filter setting
+extern DslLOC Loc;               // disc location used by DsIntToPos/DsRead2
 extern MOVIE_TBL Movie_tbl[];    // per-movie playback parameter table
 
 /*
@@ -132,7 +132,7 @@ ULONG Open_movie(ULONG Movie_id);
 ULONG Play_movie(VOID);
 
 /*
-    stops the stream and XA audio and releases the DS callbacks
+    stops the stream and XA audio and releases the CD-ROM callbacks
  */
 VOID Close_movie(VOID);
 

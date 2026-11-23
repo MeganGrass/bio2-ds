@@ -60,11 +60,11 @@ static SCHAR Timer_col_tbl[9] =
 
 VOID Game_loop(VOID)
 {
-    register tagGLOBAL* pG = &G;
-    static INT Stop_bak;
+    register tagGLOBAL* pG = &G; // local alias for global G state
+    static INT Stop_bak; // Stop_flg saved across a door/status transition and restored on fade-in
     static ULONG Status_bak; // Status_flg from the previous frame
-    register SHORT Time_cnt;
-    register SHORT Col;
+    register SHORT Time_cnt; // frames elapsed in the current countdown second
+    register SHORT Col; // colour step of the countdown display (index into Timer_col_tbl)
 
     Title_game_init();
     Task_sleep(1);
@@ -254,7 +254,7 @@ VOID Game_loop(VOID)
         }
         if (G.Status_flg & STAT_TIMER)
         {
-            register ULONG Flg = 1;
+            register ULONG Flg = 1; // Print14 colour flag: 1 normal, 2 when under one minute
             if (G.System_flg & SYS_TIMER)
             {
                 if (Time_cnt >= 30 || !(Status_bak & STAT_TIMER))
@@ -353,9 +353,11 @@ VOID Game_loop(VOID)
             }
         }
         {
-            register ENEMY_WORK* pEm, **ppEm;
-            register LONG x, z;
-            register ENEMY_WORK* pPl;
+            register ENEMY_WORK* pEm; // enemy being processed
+            register ENEMY_WORK** ppEm; // walks the enemy pointer table
+            register LONG x; // X distance from the player to the enemy
+            register LONG z; // Z distance from the player to the enemy
+            register ENEMY_WORK* pPl; // player work viewed as an enemy slot
 
             SetSpadStack();
             Game.Move_flg |= 1;
@@ -375,7 +377,7 @@ VOID Game_loop(VOID)
             pG->pEm = pEm = (ENEMY_WORK*)&pG->Player;
             if (!(pG->Player.Type & 0x8000))
             {
-                static VECTOR V;
+                static VECTOR V; // player front position probed for SCA hits
                 Player_move(pEm);
                 Oba_ck_em2(pEm);
                 Sca_ck_em(pEm, 0x8000);
@@ -413,17 +415,18 @@ VOID Game_loop(VOID)
             Gun_light_set();
         }
         {
-            register ENEMY_WORK* pEm, **ppEm;
+            register ENEMY_WORK* pEm; // enemy being drawn
+            register ENEMY_WORK** ppEm; // walks the enemy pointer table
             for (ppEm = &pG->pEnemy[0]; ppEm != pG->ppEnemy_end; ppEm++)
             {
                 pG->pEm = pEm = *ppEm;
                 if (pEm->Be_flg & 1)
                 {
-                    register KAGE_WORK* pKage = (KAGE_WORK*)pEm->pKage_work;
+                    register KAGE_WORK* pKage = (KAGE_WORK*)pEm->pKage_work; // shadow work of this enemy
                     if (pEm == (ENEMY_WORK*)&pG->Player)
                     {
-                        static VECTOR Kpos;
-                        static SVECTOR Kofs;
+                        static VECTOR Kpos; // shadow position with the player's shadow offset applied
+                        static SVECTOR Kofs; // player shadow offset rotated by the facing direction
                         Kofs.vx = pG->Player.Kage_ofs;
                         Kofs.vz = 0;
                         Rot_vector(pG->Player.Cdir_y, &Kofs, &Kofs);
@@ -519,7 +522,7 @@ VOID Game_pad_wait_task(VOID)
 
 VOID Set_door(VOID)
 {
-    tagGLOBAL* pG;
+    tagGLOBAL* pG; // local alias for global G state
 
     Pad_vib_init();
     pG = &G;
@@ -589,8 +592,8 @@ VOID Set_door(VOID)
 
 VOID Gun_light_set(VOID)
 {
-    LIGHT_CUT_DATA* pLight;
-    SVECTOR* pV;
+    LIGHT_CUT_DATA* pLight; // light cut data of the current camera cut
+    SVECTOR* pV; // scratch vector holding the rotated gun-light offset
 
     pLight = G.pRoom->pLight + G.SaveData.Cut_no;
     Memcpy(Game.Plight_bak, pLight, 0x28);

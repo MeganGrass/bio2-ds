@@ -29,7 +29,6 @@ struct tagDIESPR
     USHORT Blood_flg;            // set when the blood sprite fades out
 };
 
-
 /*
     maps the TIM into Bg_img_buf, sets pDiespr to Die_spr_work, resets Rno
     and Ctr, builds the main grid via Die_spr_move_init, and builds the

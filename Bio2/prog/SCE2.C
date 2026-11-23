@@ -27,6 +27,7 @@
 #include "EM_SET.H"
 #include "EM_SUB.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "JOINT.H"
 #include "LINE_SCR.H"
 #include "MAIN.H"
@@ -246,8 +247,7 @@ typedef struct
 } SCE_ESPR3D2_REC;
 
 /*
-    Plc_dest's script record. Dest_x/Dest_z are read unsigned by retail but
-    kept signed here so the assembly stays identical. Dest indexes the
+    Plc_dest's script record. Dest_x/Dest_z are kept signed. Dest indexes the
     sub-player speed tables (SPL_TBL.H): Subpl_walk[Id][1] etc. give the
     motion speed, at index Id + 0x10 for Id < 0x10 or Id - 0x40 otherwise.
 */
@@ -284,7 +284,7 @@ typedef struct
     USHORT Val;         // value to set/OR/XOR into Sce_flg
 } SCE_PLC_FLG_REC;
 
-// Plc_rot's script record (Val is read unsigned by retail but kept signed here)
+// Plc_rot's script record (Val is kept signed)
 typedef struct
 {
     UCHAR Dummy[2];    // unused
@@ -350,7 +350,7 @@ typedef struct
     SHORT Copy_ofs;     // line_trans copy offset
 } SCE_LINE_MAIN_REC;
 
-// Light_pos_set and Light_pos_set2's script record (Val is read unsigned by retail but kept signed here)
+// Light_pos_set and Light_pos_set2's script record (Val is kept signed)
 typedef struct
 {
     UCHAR Dummy[4];    // unused
@@ -411,14 +411,14 @@ typedef struct
     USHORT Val;         // new light intensity
 } SCE_LIGHT_KIDO2_REC;
 
-// Sce_scr_move's script record (Scrl_y is read unsigned by retail but kept signed here)
+// Sce_scr_move's script record (Scrl_y is kept signed)
 typedef struct
 {
     UCHAR Dummy[2];    // unused
     SHORT Scrl_y;       // new vertical scroll offset
 } SCE_SCR_MOVE_REC;
 
-// Mirror_set's script record (fields are read unsigned by retail but kept signed here)
+// Mirror_set's script record (fields are kept signed)
 typedef struct
 {
     UCHAR Dummy[2];    // unused
@@ -465,15 +465,15 @@ typedef struct
 
 ULONG Se_on(SCE_TASK* pSce)
 {
-    register UCHAR* pData;
+    register UCHAR* pData;    // script record being decoded (pSce->Data)
     register ULONG D0;    // pData[1]: sound bits 24..31 (Type byte)
     register ULONG D1;    // *(SHORT*)(pData+2): D0 field (channel/bank)
     register ULONG D2;    // *(SHORT*)(pData+4): D1 field (work-type/index)
-    register ULONG Pos_x;
-    register ULONG Pos_y;
-    register ULONG Pos_z;
-    register ENEMY_WORK* pW;
-    VECTOR Vec;
+    register ULONG Pos_x;    // world X of the referenced work (0 for WORK_TYPE_POSITION), added to the record's x offset
+    register ULONG Pos_y;    // world Y of the referenced work (0 for WORK_TYPE_POSITION), added to the record's y offset
+    register ULONG Pos_z;    // world Z of the referenced work (0 for WORK_TYPE_POSITION), added to the record's z offset
+    register ENEMY_WORK* pW;    // work whose position is the offset origin
+    VECTOR Vec;    // final sound position: record offset plus origin
 
     pData = pSce->Data;
     D0 = pData[1];
@@ -517,8 +517,8 @@ offset_done:
 
 ULONG Sca_id_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    SCA_DATA* pSca;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    SCA_DATA* pSca;    // SCA_DATA record being modified
     ULONG Slot;    // pData[1] + 1: index of the target SCA_DATA record
 
     pData = pSce->Data;
@@ -531,11 +531,11 @@ ULONG Sca_id_set(SCE_TASK* pSce)
 
 ULONG Sce_espr_on(SCE_TASK* pSce)
 {
-    register UCHAR* pData;
-    register ULONG D0;
-    register LONG D1;
-    SVECTOR Svec;
-    MATRIX* pMat;
+    register UCHAR* pData;    // script record being decoded (pSce->Data)
+    register ULONG D0;    // sprite kind bits (record +2)
+    register LONG D1;    // record +4 work selector, then reused for the Esp_call flag bits at +6
+    SVECTOR Svec;    // sprite position offset
+    MATRIX* pMat;    // matrix the sprite is attached to
 
     pData = pSce->Data;
     D0 = *(USHORT*)(pData + 2);
@@ -557,12 +557,12 @@ ULONG Sce_espr_on(SCE_TASK* pSce)
 
 ULONG Sce_espr_on2(SCE_TASK* pSce)
 {
-    register UCHAR* pData;
-    register ULONG D0;
-    register LONG D1;
-    ULONG Arg;
-    SVECTOR Svec;
-    MATRIX* pMat;
+    register UCHAR* pData;    // script record being decoded (pSce->Data)
+    register ULONG D0;    // sprite kind bits (record +2)
+    register LONG D1;    // record +4 work selector, then reused for the Esp_call2 flag bits
+    ULONG Arg;    // Esp_call2 flag word
+    SVECTOR Svec;    // sprite position offset
+    MATRIX* pMat;    // matrix the sprite is attached to
 
     pData = pSce->Data;
     D0 = ((SCE_ESPR2_REC*)pData)->D0;
@@ -585,13 +585,13 @@ ULONG Sce_espr_on2(SCE_TASK* pSce)
 
 ULONG Sce_espr3d_on(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG D0;
-    INT Mat;
-    ULONG Arg;
-    MATRIX* pMat;
-    SVECTOR Svec;
-    SVECTOR Svec2;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ULONG D0;    // sprite kind bits (record +2)
+    INT Mat;    // halfword at +4: low byte work kind, high byte work number
+    ULONG Arg;    // Esp_call3D flag word
+    MATRIX* pMat;    // matrix the sprite is attached to
+    SVECTOR Svec;    // first sprite position
+    SVECTOR Svec2;    // second sprite position
 
     pData = pSce->Data;
     D0 = ((SCE_ESPR3D_REC*)pData)->D0;
@@ -613,13 +613,13 @@ ULONG Sce_espr3d_on(SCE_TASK* pSce)
 
 ULONG Sce_espr3d_on2(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG D0;
-    INT Mat;
-    ULONG Arg;
-    MATRIX* pMat;
-    SVECTOR Svec;
-    SVECTOR Svec2;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ULONG D0;    // sprite kind bits (record +2)
+    INT Mat;    // halfword at +4: low byte work kind, high byte work number
+    ULONG Arg;    // Esp_call3D2 flag word
+    MATRIX* pMat;    // matrix the sprite is attached to
+    SVECTOR Svec;    // first sprite position
+    SVECTOR Svec2;    // second sprite position
 
     pData = pSce->Data;
     D0 = ((SCE_ESPR3D2_REC*)pData)->D0;
@@ -641,8 +641,8 @@ ULONG Sce_espr3d_on2(SCE_TASK* pSce)
 
 ULONG Sce_espr_kill(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    MATRIX* pMat;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    MATRIX* pMat;    // matrix whose sprites are killed
 
     pData = pSce->Data;
     pMat = Get_matrix((SCHAR)pData[3], (SCHAR)pData[4]);
@@ -660,11 +660,11 @@ ULONG Sce_espr_kill2(SCE_TASK* pSce)
 
 ULONG Sce_espr_task(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    MATRIX* pMat;
-    ESP_WORK* pEsp;
-    ULONG Kind;
-    ULONG i;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    MATRIX* pMat;    // matrix whose sprites are killed
+    ESP_WORK* pEsp;    // sprite slot being examined
+    ULONG Kind;    // work kind byte (record +1), WORK_TYPE_ALL kills every sprite
+    ULONG i;    // loop counter
 
     pData = pSce->Data;
     Kind = pData[1];
@@ -692,8 +692,8 @@ ULONG Sce_espr_task(SCE_TASK* pSce)
 
 ULONG Sce_espr_control(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    MATRIX* pMat;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    MATRIX* pMat;    // matrix the control command applies to
 
     pData = pSce->Data;
     pMat = Get_matrix((SCHAR)pData[4], (SCHAR)pData[5]);
@@ -704,8 +704,8 @@ ULONG Sce_espr_control(SCE_TASK* pSce)
 
 MATRIX* Get_matrix(SCHAR Work_kind, SCHAR Work_no)
 {
-    register PARTS_W* pParts;
-    register ENEMY_WORK* pEm;
+    register PARTS_W* pParts;    // body part whose matrix is returned
+    register ENEMY_WORK* pEm;    // work that owns the part (selected by bits 5..6 of Work_kind)
 
     if (!(Work_kind & 0x80))
     {
@@ -744,11 +744,11 @@ MATRIX* Get_matrix(SCHAR Work_kind, SCHAR Work_no)
 
 ULONG Plc_motion(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
-    UINT Move_no;
-    USHORT Flg;
-    UINT Mode;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ENEMY_WORK* pEm;    // work being commanded
+    UINT Move_no;    // motion number (record +2)
+    USHORT Flg;    // initial Sce_flg value (record +3)
+    UINT Mode;    // routine selector (record +1)
 
     pData = pSce->Data;
     pEm = pSce->pWork;
@@ -768,12 +768,12 @@ ULONG Plc_motion(SCE_TASK* pSce)
 
 ULONG Plc_dest(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
-    UINT Id;
-    UINT Mode;
-    UINT Rout;
-    UCHAR Set_no;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ENEMY_WORK* pEm;    // work being commanded
+    UINT Id;    // work Id; selects the Subpl speed table row
+    UINT Mode;    // movement routine (record +2)
+    UINT Rout;    // new Routine word
+    UCHAR Set_no;    // flag number stored into Set_flg_no (record +3)
 
     pEm = pSce->pWork;
     pData = pSce->Data;
@@ -842,9 +842,9 @@ ULONG Plc_dest(SCE_TASK* pSce)
 
 ULONG Plc_gun(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
-    UINT Rout;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ENEMY_WORK* pEm;    // work being commanded
+    UINT Rout;    // new Routine word
 
     pEm = pSce->pWork;
     pData = pSce->Data;
@@ -860,16 +860,13 @@ ULONG Plc_gun_eff(SCE_TASK* pSce)
 {
     /*
         writes a small stack frame with nine dead stores, in this order,
-        and never reads it back. The stores are kept as real volatile
-        writes so the frame and the store sequence match retail. The
-        0x25D and 0x91 values are materialised in retail's load order
-        (0x91 into a second register before the first 0x25D store), and
-        -0x32 is loaded before the two 0x91 stores.
+        and never reads it back. The stores are real volatile writes; the
+        0x25D, 0x91 and -0x32 values are loaded into registers ahead of them.
     */
-    volatile ULONG Dead[3];
-    ULONG v25d;
-    ULONG k91;
-    ULONG k32;
+    volatile ULONG Dead[3];    // dead stack frame: written, never read
+    ULONG v25d;    // constant 0x25D, loaded with inline asm ahead of its stores
+    ULONG k91;    // constant 0x91, loaded with inline asm ahead of its stores
+    ULONG k32;    // constant -0x32, loaded with inline asm ahead of its stores
 
     Dead[0] = 0x8C;
     __asm__ volatile ("li %0,0x25D" : "=r"(v25d));
@@ -889,13 +886,13 @@ ULONG Plc_gun_eff(SCE_TASK* pSce)
 
 ULONG Plc_neck(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEm;
-    PARTS_W* pParts;
-    ULONG Mode;
-    LONG Px;
-    LONG Py;
-    LONG Pz;
-    LONG Attr;
+    ENEMY_WORK* pEm;    // work being commanded
+    PARTS_W* pParts;    // part 8 (neck) of the work
+    ULONG Mode;    // neck mode (record +1)
+    LONG Px;    // neck target x, or work type for PLC_NECK_TRACE
+    LONG Py;    // neck target y, or enemy number for PLC_NECK_TRACE
+    LONG Pz;    // neck target z
+    LONG Attr;    // part-8 attribute halfword, sign-extended
 
     pEm = pSce->pWork;
     Mode = pSce->Data[1];
@@ -959,7 +956,7 @@ ULONG Plc_neck(SCE_TASK* pSce)
 
 ULONG Plc_ret(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEm;
+    ENEMY_WORK* pEm;    // work being returned to its default routine
 
     pEm = pSce->pWork;
     *(UINT*)&pEm->Routine_0 = 0x1; // Routine_0 1, Routine_1 0, Routine_2 0, Routine_3 0, as one word store
@@ -975,7 +972,7 @@ ULONG Plc_ret(SCE_TASK* pSce)
 
 ULONG Plc_stop(SCE_TASK* pSce)
 {
-    ULONG Rout;
+    ULONG Rout;    // current Routine word (four bytes read as one)
 
     // reads and writes the four Routine bytes as one word
     Rout = *(ULONG*)&pSce->pWork->Routine_0;
@@ -996,9 +993,9 @@ ULONG Plc_stop(SCE_TASK* pSce)
 
 ULONG Plc_flg(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
-    USHORT Val;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ENEMY_WORK* pEm;    // work whose Sce_flg is modified
+    USHORT Val;    // value to set/OR/XOR into Sce_flg
 
     pData = pSce->Data;
     Val = ((SCE_PLC_FLG_REC*)pData)->Val;
@@ -1029,7 +1026,7 @@ done:
 
 ULONG Plc_rot(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     // branches on the kind byte like a switch, and reloads pSce->Data for the advance
@@ -1055,13 +1052,13 @@ ULONG Plc_cnt(SCE_TASK* pSce)
 
 ULONG Sce_em_set(SCE_TASK* pSce)
 {
-    register tagGLOBAL* pG = &G;
-    register LONG Em_no;
-    register ULONG Mem_top;
-    register ULONG Kind;
-    register ENEMY_WORK* pEm;
-    register ENEMY_WORK* pT;
-    register ULONG* A0;
+    register tagGLOBAL* pG = &G;    // local alias for global G state
+    register LONG Em_no;    // work slot index: record Em_no + 2 (-1 selects the player slot)
+    register ULONG Mem_top;    // next free work address while the enemy is built
+    register ULONG Kind;    // enemy kind from Em_kind_search
+    register ENEMY_WORK* pEm;    // work being initialised
+    register ENEMY_WORK* pT;    // work of the previous spawn (Sce.pC_em before it is reassigned)
+    register ULONG* A0;    // spawn-flag array (Enemy_flg or Enemy_flg2)
 
     // Spawn one enemy from the SCE_EM_SET record
     pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
@@ -1240,14 +1237,14 @@ exit:
 
 ULONG Sce_em_set2(SCE_TASK* pSce)
 {
-    tagGLOBAL* pG = &G;
+    tagGLOBAL* pG = &G;    // local alias for global G state
     ULONG* pFlg; // Enemy_flg / Enemy_flg2 (spawn check)
     ULONG* pExFlg; // ExData2 / ExData3
-    ULONG* pTarget;
-    ULONG Map;
-    UCHAR Prob;
-    UCHAR Bit;
-    LONG Rv;
+    ULONG* pTarget;    // flag array that receives the Flg_on
+    ULONG Map;    // map number of the current stage and room
+    UCHAR Prob;    // spawn probability in percent (record _pad16)
+    UCHAR Bit;    // Em_set_flg bit to set
+    LONG Rv;    // random roll scaled to 0..99
 
     pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
     /*
@@ -1274,7 +1271,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     if (Flg_ck(pG->SaveData.Map_flg, Map) == 0)
     {
         Prob = pSce_em->_pad16;
-        Rv = ((LONG (*)(VOID))Rnd)() * 100;
+        Rv = Rnd_s32() * 100;
         if (Rv < 0)
         {
             Rv += 0xFF;
@@ -1296,14 +1293,14 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     {
         {
             // Spawn one enemy from the SCE_EM_SET record
-            UCHAR* pNext;
-            INT Id;
-            UCHAR Ty;
-            UCHAR Se;
-            ULONG Rv;
-            ENEMY_WORK* pEw;
-            ENEMY_WORK* pEm_prev;
-            SCE_EM_SET_WORK* pRec;
+            UCHAR* pNext;    // free-work cursor while the enemy is built
+            INT Id;    // work slot index: record Em_no + 2
+            UCHAR Ty;    // enemy Id, selects the Sc_id
+            UCHAR Se;    // Sound_flg of the record
+            ULONG Rv;    // Em_kind_search result, then the PartsWork_set result
+            ENEMY_WORK* pEw;    // work being initialised
+            ENEMY_WORK* pEm_prev;    // work of the previous spawn (Sce.pC_em before it is reassigned)
+            SCE_EM_SET_WORK* pRec;    // alias of the spawn record pSce_em
 
             Em_bin_load(pSce_em->Id);
             Id = pSce_em->Em_no + 2; // -1 selects the player slot; work slot = Em_no + 2
@@ -1446,10 +1443,10 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
 
 ULONG Sce_key_ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG Res;
-    ULONG Ret;
-    ULONG Mask;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ULONG Res;    // result when the key test passes (record +1)
+    ULONG Ret;    // return value
+    ULONG Mask;    // pad key mask to test
 
     pData = pSce->Data;
     Res = pData[1];
@@ -1468,9 +1465,9 @@ ULONG Sce_key_ck(SCE_TASK* pSce)
 
 ULONG Sce_trg_ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG Res;
-    ULONG Mask;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ULONG Res;    // result when the key test passes (record +1)
+    ULONG Mask;    // pad key mask to test
 
     pData = pSce->Data;
     Res = pData[1];
@@ -1485,13 +1482,13 @@ ULONG Sce_trg_ck(SCE_TASK* pSce)
 
 ULONG Sce_bgm_control(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG Res;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ULONG Res;    // return value, always 1
 
     pData = pSce->Data;
     Snd_bgm_ctr(((UINT)pData[1] << 28) | ((UINT)pData[2] << 24) | ((UINT)pData[3] << 16) | ((UINT)pData[4] << 8) | (UINT)pData[5]);
     Res = 1;
-    // empty asm: keeps the return value load ahead of the pointer update, as retail orders them
+    // empty asm: keeps the return value load ahead of the pointer update
     __asm__ volatile ("" : "=r"(Res) : "0"(Res));
     pSce->Data = pData + 6;
     return Res;
@@ -1499,15 +1496,15 @@ ULONG Sce_bgm_control(SCE_TASK* pSce)
 
 ULONG Sce_bgmtbl_set(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
+    register ULONG D0;    // record +2, bits 16..31 of the Snd_bgm_tbl_set argument
+    register ULONG D1;    // record +4, bits 0..7 of the argument
+    register ULONG D2;    // record +6, bits 8..15 of the argument
 
     D0 = *(USHORT*)(pSce->Data + 2);
     D1 = *(USHORT*)(pSce->Data + 4);
     D2 = *(USHORT*)(pSce->Data + 6);
 
-    // retail declares Snd_bgm_tbl_set as unprototyped int, so its result stays live across the call
+    // called as an unprototyped int function, so its result stays live across the call
     ((LONG (*)(ULONG))Snd_bgm_tbl_set)((D0 << 16) | D1 | D2);
 
     pSce->Data += 8;
@@ -1516,12 +1513,12 @@ ULONG Sce_bgmtbl_set(SCE_TASK* pSce)
 
 ULONG Sce_fade_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UINT Idx;
-    SHORT Add;
-    USHORT Add_u;
-    SHORT* pFade;
-    RECT Rc;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UINT Idx;    // fade channel index (record +1)
+    SHORT Add;    // fade adjust amount, signed
+    USHORT Add_u;    // Add reinterpreted as unsigned
+    SHORT* pFade;    // intensity of the fade channel just set
+    RECT Rc;    // full-screen rectangle (320x240) for Fade_adjust
 
     pData = pSce->Data;
     Idx = pData[1];
@@ -1551,7 +1548,7 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
 
 ULONG Sce_fade_adjust(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     Fade_adjust(pData[1], ((SCE_FADE_ADJ_REC*)pData)->Kido, 0, NULL);
@@ -1569,7 +1566,7 @@ ULONG Xa_on(SCE_TASK* pSce)
 
 ULONG Xa_vol(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     if (pData[1] < 0x80)
@@ -1599,10 +1596,10 @@ ULONG Se_vol(SCE_TASK* pSce)
 
 ULONG Sce_shake_on(SCE_TASK* pSce)
 {
-    register LONG i;
-    register LONG D0;
-    register LONG D1;
-    register LONG Ofs;
+    register LONG i;    // loop counter
+    register LONG D0;    // shake slide offset (record +1, signed)
+    register LONG D1;    // shake copy offset (record +2, signed)
+    register LONG Ofs;    // Y offset of the back buffer's draw environment
 
     D0 = *(SCHAR*)(pSce->Data + 1);
     D1 = *(SCHAR*)(pSce->Data + 2);
@@ -1613,7 +1610,8 @@ ULONG Sce_shake_on(SCE_TASK* pSce)
     i = 0;
     while (i != 240)
     {
-        LONG Slide = -D0; ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)(i, Slide, D1, Ofs);
+        LONG Slide = -D0;    // negated slide offset
+        ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)(i, Slide, D1, Ofs);
 
         i++;
     }
@@ -1626,9 +1624,8 @@ ULONG Sce_shake_on(SCE_TASK* pSce)
 ULONG Sce_line_start(SCE_TASK* pSce)
 {
     /*
-        line_mode_set is called as if it returned a value: retail calls it
-        with no prototype in scope (implicit int), as Sce_espr_kill2 does
-        with Esp_kill2. The cast gives the same call; the value is ignored.
+        line_mode_set is called through an int-returning function type, as
+        Sce_espr_kill2 does with Esp_kill2; the value is ignored.
     */
     ((LONG (*)(ULONG, ULONG))line_mode_set)((UINT)pSce->Data[1], (UINT)((SCE_LINE_START_REC*)pSce->Data)->Prio);
     pSce->Data += 4;
@@ -1637,14 +1634,12 @@ ULONG Sce_line_start(SCE_TASK* pSce)
 
 ULONG Sce_line_main(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     /*
-        line_trans is VOID (LINE_SCR.C), but retail compiles this call as
-        one whose int result is discarded; the cast to an int-returning
-        function type reproduces that call form. The call target, the
-        four arguments and the behaviour are unchanged.
+        line_trans is VOID (LINE_SCR.C) but is called through an int-returning
+        function type whose result is discarded.
     */
     ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)((UINT)pData[1], (INT)((SCE_LINE_MAIN_REC*)pData)->Slide_ofs, (INT)((SCE_LINE_MAIN_REC*)pData)->Copy_ofs, (INT)(Main.pDb)->Draw.ofs[1]);
     pSce->Data += 6;
@@ -1660,11 +1655,11 @@ ULONG Sce_line_end(SCE_TASK* pSce)
 
 ULONG Mizu_div_set(SCE_TASK* pSce)
 {
-    UCHAR* pPrim0;
-    UINT Div_num;
-    INT i;
-    INT j;
-    ULONG Ret;
+    UCHAR* pPrim0;    // write cursor into the division primitives
+    UINT Div_num;    // number of division primitive sets (record +1)
+    INT i;    // loop counter
+    INT j;    // loop counter
+    ULONG Ret;    // pSce->Data first, then the return value
 
     Ret = (ULONG)pSce->Data;
     Div_num = ((UCHAR*)Ret)[1];
@@ -1708,9 +1703,9 @@ ULONG Mizu_div_set(SCE_TASK* pSce)
 
 ULONG Keep_Item_ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UINT Id;
-    LONG Idx;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UINT Id;    // item Id (record +1)
+    LONG Idx;    // inventory slot found, negative if the item is absent
 
     pData = pSce->Data;
     Id = pData[1];
@@ -1721,10 +1716,10 @@ ULONG Keep_Item_ck(SCE_TASK* pSce)
 
 ULONG Sce_Item_cmp(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR Num;
-    UCHAR Val;
-    ULONG Res;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UCHAR Num;    // quantity of the equipped item (0 if none)
+    UCHAR Val;    // comparison operand (record +2)
+    ULONG Res;    // comparison result
 
     pData = pSce->Data;
     if ((St.Equip_item_no & 0x80) == 0)
@@ -1770,7 +1765,7 @@ ULONG Sce_Item_cmp(SCE_TASK* pSce)
 
 ULONG Sce_Item_lost(SCE_TASK* pSce)
 {
-    LONG Idx;
+    LONG Idx;    // inventory slot found, negative if the item is absent
 
     Idx = Search_item_id((UINT)pSce->Data[1]);
     if (Idx >= 0)
@@ -1786,9 +1781,9 @@ ULONG Sce_Item_lost(SCE_TASK* pSce)
 
 ULONG Sce_Item_lost2(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    LONG Idx;
-    UCHAR Num;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    LONG Idx;    // inventory slot found, negative if the item is absent
+    UCHAR Num;    // quantity left after removal
 
     pData = pSce->Data;
     pSce->Data = pData + 3;
@@ -1810,9 +1805,9 @@ ULONG Sce_Item_lost2(SCE_TASK* pSce)
 
 ULONG Weapon_chg(SCE_TASK* pSce)
 {
-    ULONG Id;
-    LONG Idx;
-    ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
+    ULONG Id;    // item Id of the new weapon (0 unequips)
+    LONG Idx;    // inventory slot of the new weapon
+    ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // local alias for global G.Player
 
     Id = pSce->Data[1];
     G.Player.Type = (G.Player.Type & 0xF000) | (USHORT)Id;
@@ -1835,7 +1830,7 @@ ULONG Weapon_chg(SCE_TASK* pSce)
 
 ULONG Sce_Item_get(SCE_TASK* pSce)
 {
-    UINT Id;
+    UINT Id;    // item Id (record +1)
 
     Id = (UINT)pSce->Data[1];
     Cd.Fno = ITPS_ITP;
@@ -1850,10 +1845,10 @@ ULONG Sce_Item_get(SCE_TASK* pSce)
 
 ULONG Kage_set(SCE_TASK* pSce)
 {
-    register KAGE_WORK* pKage;
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
+    register KAGE_WORK* pKage;    // shadow work of the target
+    register ULONG D0;    // shadow colour byte 0
+    register ULONG D1;    // shadow colour byte 1
+    register ULONG D2;    // shadow colour byte 2
 
     switch (pSce->Data[1])
     {
@@ -1902,9 +1897,9 @@ ULONG Kage_set(SCE_TASK* pSce)
 
 ULONG Light_pos_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR Axis;
-    SHORT (*pPos_work)[3];
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UCHAR Axis;    // light axis selector (record +3)
+    SHORT (*pPos_work)[3];    // light position triple being edited
 
     pData = pSce->Data;
     pPos_work = (G.pRoom)->pLight[G.SaveData.Cut_no].Pos + pData[2];
@@ -1928,7 +1923,7 @@ ULONG Light_pos_set(SCE_TASK* pSce)
 
 ULONG Light_kido_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     (G.pRoom)->pLight[G.SaveData.Cut_no].L[pData[1]] = ((SCE_LIGHT_KIDO_REC*)pData)->Val;
@@ -1938,8 +1933,8 @@ ULONG Light_kido_set(SCE_TASK* pSce)
 
 ULONG Light_color_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR (*pCol)[3];
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UCHAR (*pCol)[3];    // light colour triple being edited
 
     pData = pSce->Data;
     pCol = (G.pRoom)->pLight[G.SaveData.Cut_no].Col + pData[1];
@@ -1952,9 +1947,9 @@ ULONG Light_color_set(SCE_TASK* pSce)
 
 ULONG Light_pos_set2(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR Axis;
-    SHORT (*pPos_work)[3];
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UCHAR Axis;    // light axis selector (record +3)
+    SHORT (*pPos_work)[3];    // light position triple being edited
 
     pData = pSce->Data;
     pPos_work = (G.pRoom)->pLight[pData[1]].Pos + pData[2];
@@ -1978,7 +1973,7 @@ ULONG Light_pos_set2(SCE_TASK* pSce)
 
 ULONG Light_kido_set2(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     (G.pRoom)->pLight[pData[2]].L[pData[3]] = ((SCE_LIGHT_KIDO2_REC*)pData)->Val;
@@ -1988,8 +1983,8 @@ ULONG Light_kido_set2(SCE_TASK* pSce)
 
 ULONG Light_color_set2(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR (*pCol)[3];
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    UCHAR (*pCol)[3];    // light colour triple being edited
 
     pData = pSce->Data;
     pCol = (G.pRoom)->pLight[pData[1]].Col + pData[2];
@@ -2009,8 +2004,8 @@ ULONG Sce_scr_move(SCE_TASK* pSce)
 
 ULONG Flr_set(SCE_TASK* pSce)
 {
-    USHORT* A0;
-    ULONG D0;
+    USHORT* A0;    // floor entry flag word being edited
+    ULONG D0;    // floor number (record +1)
 
     /*
         Data[1] is the floor number, Data[2] the mode (1 clears bit 0x80,
@@ -2050,7 +2045,7 @@ ULONG Movie_on(SCE_TASK* pSce)
 
 ULONG Splc_ret(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEw;
+    ENEMY_WORK* pEw;    // sub-player work
 
     pEw = pSce->pWork;
     *(UINT*)&pEw->Routine_0 = 0x1; // Routine_0 1, Routine_1 0, Routine_2 0, Routine_3 0, as one word store
@@ -2071,7 +2066,7 @@ ULONG Splc_ret(SCE_TASK* pSce)
 
 ULONG Splc_sce(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEw;
+    ENEMY_WORK* pEw;    // sub-player work
 
     pEw = pSce->pWork;
     *(UINT*)&pEw->Routine_0 = 0x604; // Routine_0 4, Routine_1 6, Routine_2 0, Routine_3 0, as one word store
@@ -2108,9 +2103,9 @@ ULONG Mirror_set(SCE_TASK* pSce)
 
 ULONG Sce_parts_bomb(SCE_TASK* pSce)
 {
-    SCE_PARTS_BOMB_REC* pData;
-    PARTS_W* pP_ptr;
-    UINT Rgb;
+    SCE_PARTS_BOMB_REC* pData;    // script record being decoded (pSce->Data)
+    PARTS_W* pP_ptr;    // body part being detonated
+    UINT Rgb;    // polygon colour packed as r | g << 8 | b << 16
 
     pData = (SCE_PARTS_BOMB_REC*)pSce->Data;
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData->Unk_02;
@@ -2131,8 +2126,8 @@ ULONG Sce_parts_bomb(SCE_TASK* pSce)
 
 ULONG Sce_parts_down(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    PARTS_W* pP_ptr;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    PARTS_W* pP_ptr;    // body part that falls off
 
     pData = pSce->Data;
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData[1];
@@ -2151,10 +2146,10 @@ ULONG Sce_parts_down(SCE_TASK* pSce)
 
 ULONG Col_chg_set(SCE_TASK* pSce)
 {
-    CC_PARTS_WORK* pCcp;
-    ULONG D0;
-    ULONG i;
-    UCHAR* pData;
+    CC_PARTS_WORK* pCcp;    // colour-change slot owned by this work
+    ULONG D0;    // number of active colour-change slots
+    ULONG i;    // loop counter
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     D0 = Cc_work.Ccol_no;
     for (i = 0; i < D0; i++)
@@ -2197,12 +2192,12 @@ ULONG St_map_hint(SCE_TASK* pSce)
 
 ULONG Sce_em_pos_ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ENEMY_WORK** ppEm1;
-    ENEMY_WORK** ppEm2;
-    VECTOR Vec1;
-    VECTOR Vec2;
-    ULONG Res;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
+    ENEMY_WORK** ppEm1;    // slot of the first work
+    ENEMY_WORK** ppEm2;    // slot of the second work
+    VECTOR Vec1;    // position of the first work
+    VECTOR Vec2;    // position of the second work
+    ULONG Res;    // Sca_ck_line result (0 when the line is clear)
 
     pData = pSce->Data;
     ppEm1 = &G.pEnemy[pData[1]];
@@ -2247,7 +2242,7 @@ ULONG Vib_set0(SCE_TASK* pSce)
 
 ULONG Vib_set1(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     /*
@@ -2262,7 +2257,7 @@ ULONG Vib_set1(SCE_TASK* pSce)
 
 ULONG Vib_fade_set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
+    UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
     /*

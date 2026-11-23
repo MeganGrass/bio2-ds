@@ -65,22 +65,22 @@ static SCA_RTN_FN Sca_rtn_tbl[14] =
 // One byte per Id & 0xF; nonzero means Sca_ck_line skips that shape.
 static UCHAR Sca_no_ck_tbl[16] =
 {
-    0x00, // 0
-    0x01, // 1
-    0x01, // 2
-    0x01, // 3
-    0x01, // 4
-    0x01, // 5
-    0x00, // 6
-    0x00, // 7
-    0x00, // 8
-    0x00, // 9
-    0x00, // 10
-    0x00, // 11
-    0x00, // 12
-    0x01, // 13
-    0x00, // 14
-    0x00, // 15
+    0x00,   // 0 //
+    0x01,   // 1 //
+    0x01,   // 2 //
+    0x01,   // 3 //
+    0x01,   // 4 //
+    0x01,   // 5 //
+    0x00,   // 6 //
+    0x00,   // 7 //
+    0x00,   // 8 //
+    0x00,   // 9 //
+    0x00,   // 10 //
+    0x00,   // 11 //
+    0x00,   // 12 //
+    0x01,   // 13 //
+    0x00,   // 14 //
+    0x00,   // 15 //
 };
 
 // Module statics.
@@ -117,11 +117,11 @@ ULONG Sca_get_area(LONG X, LONG Z, LONG Sx, LONG Sz)
 // reads both flag values from the same register pair no matter which case jumped to it.
 ULONG Sca_ck_hit(VECTOR* pPos, LONG R, ULONG Floor, ULONG Flg)
 {
-    ENEMY_WORK* pEm;
-    SCA_DATA* pT_xz;
-    SCA_DATA* pEnd;
-    ULONG Area;
-    ULONG Id_mask;       // Flg & 0xFFFF: entry must share at least one Id bit
+    ENEMY_WORK* pEm;     // enemy being collided (G.pEm)
+    SCA_DATA* pT_xz;     // list header first, then the entry being tested
+    SCA_DATA* pEnd;      // one past the last SCA_DATA entry
+    ULONG Area;          // quadrant bit of the position within the room's collision area
+    ULONG Id_mask;      // Flg & 0xFFFF: entry must share at least one Id bit
     __complex__ unsigned long Ck_cur; // current hit flags, shared by the case 1..6 update block
     __complex__ unsigned long Ck_new; // new hit flags from the shape call, shared by the case 1..6 update block
     __complex__ long Ang_fix; // the recomputed R, carried into Pos_x and Pos_z separately
@@ -131,7 +131,7 @@ ULONG Sca_ck_hit(VECTOR* pPos, LONG R, ULONG Floor, ULONG Flg)
     // The G fields are read through a block-local GLOBAL pointer, and the first list entry is
     // stored through pSca_data before pEm is loaded.
     {
-        GLOBAL* pG = &G;
+        GLOBAL* pG = &G;    // local alias for the global G state
 
         pSca_data = pG->pSca_hit_data;
         *pSca_data = 0;
@@ -162,11 +162,12 @@ loop2:
         if ((R & 1) != 0)
         {
             // Odd radius: the enemy footprint is rotated toward the box centre. The angle is
-            // folded into one quadrant and R is blended between the box's half-extents. Retail
+            // folded into one quadrant and R is blended between the box's half-extents. The function
             // keeps the angle in one reused SHORT local (Ang below) across the atan2 result, the
             // quadrant fold and the rcos/rsin argument, instead of three separately typed locals.
-            SHORT Ang;
-            LONG Tmp_x, Tmp_z;
+            SHORT Ang;      // angle to the box centre, folded into one quadrant
+            LONG Tmp_x;     // x delta to the box centre
+            LONG Tmp_z;     // z delta to the box centre (copy of Pos_z before the atan2 call)
 
             // The x delta is formed first, and Pos_z is reused for the z delta, then copied to
             // Tmp_z before the atan2 call. Pos_z is assigned again below before it is read, so
@@ -245,7 +246,7 @@ loop2:
             Old_z = pEm->Atd[0].Z;
             if (Sca_rtn_tbl[pT_xz->Id & 0xF](pEm, R, pT_xz) != 0)
             {
-                LONG Dif;
+                LONG Dif;   // X distance the shape handler moved the enemy
 
                 Hit_flg_0 |= 1;
 
@@ -344,15 +345,15 @@ ULONG Sca_ck_hit_om(OBJ_MODEL_WORK* pOm, ULONG Att, ULONG Flg)
 {
     register SCA_DATA* pT_xz;   // list header first, then the entry being tested
     register SCA_DATA* pEnd;    // one past the last SCA_DATA entry: pT_xz + the header's Num
-    USHORT Area;
+    USHORT Area;                // quadrant bit of the model position within the room's collision area
     ULONG Id;                   // Id of the entry for the two flag tests
-    register ULONG Floor_bit;
+    register ULONG Floor_bit;   // 1 << model floor: matched against each entry's Floor mask
     register LONG Pos_x;        // model centre X: Pos_x + Atd[0].Atw_x + W, refreshed after a box push
     register LONG Pos_z;        // model centre Z: Pos_z + Atd[0].Atw_z + D
     register LONG Rx;           // full width of the model box: W * 2
     register LONG Rz;           // full depth of the model box: D * 2
 
-    (VOID)Att;       // not read by this routine; kept to match the mockup prototype
+    (VOID)Att;       // not read by this routine
     if ((pOm->Be_flg & 8) != 0)
     {
         return 0;
@@ -361,8 +362,7 @@ ULONG Sca_ck_hit_om(OBJ_MODEL_WORK* pOm, ULONG Att, ULONG Flg)
     Pos_x = pOm->Pos_x + pOm->Atd[0].Atw_x;
     Pos_z = pOm->Pos_z + pOm->Atd[0].Atw_z;
     pT_xz = (SCA_DATA*)G.pRoom->pSca;
-    // Single combined expression, as in this file's two other exact siblings that compute
-    // the same header-entry-count-to-end-pointer value (Sca_ck_hit, Sca_get_ground).
+    // end of the entry array: header entry count past the start, in a single expression
     pEnd = pT_xz + ((SCA_HEAD*)pT_xz)->Num;
     Area = Sca_get_area(Pos_x, Pos_z, ((SCA_HEAD*)pT_xz)->Cx, ((SCA_HEAD*)pT_xz)->Cz);
     Rx = pOm->Atd[0].W;
@@ -434,12 +434,12 @@ ULONG Sca_hit_box2(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
     LONG Lim_x;    // allowed X offset: nearer of the far (+X) and near (-X) edges
     LONG Lim_z;    // allowed Z offset: nearer of the far (+Z) and near (-Z) edges
-    LONG Far_x;
-    LONG Near_x;
-    LONG Far_z;
-    LONG Near_z;
+    LONG Far_x;    // offset to the far (+X) limit, expanded by the enemy's half width
+    LONG Near_x;   // offset to the near (-X) limit
+    LONG Far_z;    // offset to the far (+Z) limit, expanded by R
+    LONG Near_z;   // offset to the near (-Z) limit
 
-    Far_x  = (pT_xz->W + pT_xz->X + pEm->Atd[0].W) - pEm->Atd[0].X + 1;
+    Far_x = (pT_xz->W + pT_xz->X + pEm->Atd[0].W) - pEm->Atd[0].X + 1;
     Near_x = (pT_xz->X - pEm->Atd[0].W) - pEm->Atd[0].X - 1;
     Lim_x = Far_x;
     if (-Near_x < Far_x)
@@ -447,7 +447,7 @@ ULONG Sca_hit_box2(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
         Lim_x = Near_x;
     }
 
-    Far_z  = (pT_xz->D + pT_xz->Z + R) - pEm->Atd[0].Z + 1;
+    Far_z = (pT_xz->D + pT_xz->Z + R) - pEm->Atd[0].Z + 1;
     Near_z = (pT_xz->Z - R) - pEm->Atd[0].Z - 1;
     Lim_z = Far_z;
     if (-Near_z < Far_z)
@@ -588,8 +588,17 @@ Revert:
 
 ULONG Sca_hit_naname_a(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    LONG Diag_z, X1, X0, Y1, Y0, Tmp, Em_x, Em_z;
-    LONG Px, Pz, Tx;
+    LONG Diag_z;    // wall height at Em_x, then the enemy's z distance past the wall
+    LONG X1;        // wall end X in 1/18 grid units
+    LONG X0;        // wall start X in 1/18 grid units
+    LONG Y1;        // wall end Z in 1/18 grid units
+    LONG Y0;        // wall start Z in 1/18 grid units
+    LONG Tmp;       // side-of-wall cross product (negative: on the blocked side)
+    LONG Em_x;      // enemy X before the push
+    LONG Em_z;      // enemy Z before the push
+    LONG Px;        // X push-out distance (limited to 400)
+    LONG Pz;        // Z push-out distance (limited to 400)
+    LONG Tx;        // wall run scaled to the enemy's Z distance
 
     Em_x = pEm->Atd[0].X;
     Em_z = pEm->Atd[0].Z;
@@ -663,7 +672,7 @@ ULONG Sca_ck_naname_a(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
     Span = pT_xz->W + R * 2;
     Dz = pPos->vz - (pT_xz->Z + pT_xz->D + R);
     {
-        LONG Quot;
+        LONG Quot;   // edge line height at pos.x: Dx * Slope / Span
         DIV_S(Quot, Dx * Slope, Span);
         return (ULONG)(Quot < Dz);
     }
@@ -671,9 +680,19 @@ ULONG Sca_ck_naname_a(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_hit_naname_b(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register LONG Diag_z, Cx1, Cx_near, Cz1, Cz_near, Tmp, Em_x, Em_z;
-    register SHORT X1, Z1;
-    register LONG Qx, Qz, Qa;
+    register LONG Diag_z;       // wall height at Em_x, then the enemy's z distance past the wall
+    register LONG Cx1;          // far wall end X in 1/18 grid units
+    register LONG Cx_near;      // near wall end X in 1/18 grid units
+    register LONG Cz1;          // far wall end Z in 1/18 grid units
+    register LONG Cz_near;      // near wall end Z in 1/18 grid units
+    register LONG Tmp;          // side-of-wall cross product (negative: on the blocked side)
+    register LONG Em_x;         // enemy X before the push
+    register LONG Em_z;         // enemy Z before the push
+    register SHORT X1;          // box right edge: X + W
+    register SHORT Z1;          // box far edge: Z + D
+    register LONG Qx;           // X push-out distance (limited to 400)
+    register LONG Qz;           // Z push-out distance (limited to 400)
+    register LONG Qa;           // wall run scaled to the enemy's Z distance
 
     Em_x = pEm->Atd[0].X;
     Em_z = pEm->Atd[0].Z;
@@ -748,7 +767,7 @@ ULONG Sca_ck_naname_b(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
     Span = -(pT_xz->W + R * 2);
     Dz = pPos->vz - (pT_xz->Z + pT_xz->D + R);
     {
-        LONG Quot;
+        LONG Quot;   // edge line height at pos.x: Dx * Slope / Span
         DIV_S(Quot, Dx * Slope, Span);
         return (ULONG)(Quot < Dz);
     }
@@ -756,9 +775,19 @@ ULONG Sca_ck_naname_b(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_hit_naname_c(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register LONG ZZ, Tmp, X1, X0, Y1, Y0, Pos_x, Pos_z;
-    register SHORT Wx, Dz;
-    register LONG Px, Pz, Tx;
+    register LONG ZZ;           // wall height at Pos_x, then the enemy's z distance past the wall
+    register LONG Tmp;          // side-of-wall cross product (positive: on the blocked side)
+    register LONG X1;           // wall end X in 1/18 grid units
+    register LONG X0;           // wall start X in 1/18 grid units
+    register LONG Y1;           // wall end Z in 1/18 grid units
+    register LONG Y0;           // wall start Z in 1/18 grid units
+    register LONG Pos_x;        // enemy X before the push
+    register LONG Pos_z;        // enemy Z before the push
+    register SHORT Wx;          // box right edge: X + W
+    register SHORT Dz;          // box far edge: Z + D
+    register LONG Px;           // X push-out distance (limited to 400)
+    register LONG Pz;           // Z push-out distance (limited to 400)
+    register LONG Tx;           // wall run scaled to the enemy's Z distance
 
     Pos_x = pEm->Atd[0].X;
     Pos_z = pEm->Atd[0].Z;
@@ -833,7 +862,7 @@ ULONG Sca_ck_naname_c(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
     Span = pT_xz->W + R * 2;
     Dz = pPos->vz - (pT_xz->Z - R);
     {
-        LONG Quot;
+        LONG Quot;   // edge line height at pos.x: Dx * Slope / Span
         DIV_S(Quot, Dx * Slope, Span);
         return (ULONG)(Dz < Quot);
     }
@@ -841,9 +870,19 @@ ULONG Sca_ck_naname_c(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_hit_naname_d(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register LONG Diag_z, Cx_near, Cx1, Cz_near, Cz_far, Tmp, Em_x, Em_z;
-    register SHORT X1, Z1;
-    register LONG Qx, Qz, Qa;
+    register LONG Diag_z;       // wall height at Em_x, then the enemy's z distance past the wall
+    register LONG Cx_near;      // near wall end X in 1/18 grid units
+    register LONG Cx1;          // far wall end X in 1/18 grid units
+    register LONG Cz_near;      // near wall end Z in 1/18 grid units
+    register LONG Cz_far;       // far wall end Z in 1/18 grid units
+    register LONG Tmp;          // side-of-wall cross product (negative: on the blocked side)
+    register LONG Em_x;         // enemy X before the push
+    register LONG Em_z;         // enemy Z before the push
+    register SHORT X1;          // box right edge: X + W
+    register SHORT Z1;          // box far edge: Z + D
+    register LONG Qx;           // X push-out distance (limited to 400)
+    register LONG Qz;           // Z push-out distance (limited to 400)
+    register LONG Qa;           // wall run scaled to the enemy's Z distance
 
     Em_x = pEm->Atd[0].X;
     Em_z = pEm->Atd[0].Z;
@@ -898,12 +937,12 @@ ULONG Sca_hit_naname_d(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_ck_naname_d(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 {
-    // Diagonal-edge test written as one expression, as DS evaluates it in one block:
+    // Diagonal-edge test written as one expression:
     //   pos.z against the near (-Z) edge, inset by R
     //   < (pos.x against the far (+X) edge, inset by R) * -(D + 2R) / (W + 2R).
-    // The slope numerator is -D - 2R (DS: subu from zero, then subtracts R << 1),
-    // and the quotient is a plain signed divide (DS keeps the divide-by-zero and
-    // overflow break checks that cc1psx emits for "/").
+    // The slope numerator is -D - 2R,
+    // and the quotient is a plain signed divide (cc1psx emits the divide-by-zero and
+    // overflow break checks for "/").
     return (ULONG)(pPos->vz - (pT_xz->Z - R) < (pPos->vx - (pT_xz->X + pT_xz->W + R)) * (-pT_xz->D - R * 2) / (pT_xz->W + R * 2));
 }
 
@@ -912,9 +951,20 @@ ULONG Sca_ck_naname_d(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 // labelled default return.
 ULONG Sca_hit_hishi(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register LONG ZZ, XX, Tmp, Tmp_x, Tmp_z, X1, X0, Y1, Y0;
-    register SHORT Wx, Dz, Cx, Cz;
-    __complex__ unsigned long quadrant;
+    register LONG ZZ;           // edge height at the enemy's X, then the enemy's z distance past the edge
+    register LONG XX;           // edge run scaled to the enemy's Z distance
+    register LONG Tmp;          // side-of-edge cross product
+    register LONG Tmp_x;        // X push-out distance
+    register LONG Tmp_z;        // Z push-out distance
+    register LONG X1;           // edge end X in 1/18 grid units
+    register LONG X0;           // edge start X in 1/18 grid units
+    register LONG Y1;           // edge end Z in 1/18 grid units
+    register LONG Y0;           // edge start Z in 1/18 grid units
+    register SHORT Wx;          // box right edge: X + W
+    register SHORT Dz;          // box far edge: Z + D
+    register SHORT Cx;          // diamond centre X: X + W / 2
+    register SHORT Cz;          // diamond centre Z: Z + D / 2
+    __complex__ unsigned long quadrant; // real: Z-side bit (value 2), imag: X-side bit (value 1) of the enemy against the diamond centre
 
     Wx = pT_xz->W + pT_xz->X;
     Dz = pT_xz->D + pT_xz->Z;
@@ -1108,7 +1158,7 @@ ULONG Sca_ck_hishi(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
     SHORT Cx;     // diamond centre X: X + W / 2
     SHORT Cz;     // diamond centre Z: Z + D / 2
     SHORT Quad;   // bit 0: Dx < 0, bit 1: Dz < 0
-    LONG Quot;
+    LONG Quot;    // edge line height at pos.x for the selected diamond edge
 
     Sx_end = pT_xz->W + pT_xz->X;
     Sz_end = pT_xz->D + pT_xz->Z;
@@ -1166,8 +1216,8 @@ ULONG Sca_hit_circle(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
     LONG Half;    // radius of the circular obstacle (W / 2)
     LONG Dx;      // enemy centre minus obstacle centre, X
     LONG Dz;      // enemy centre minus obstacle centre, Z
-    LONG Dist;
-    LONG Pen;     // Half + R before the SquareRoot0 call, then the penetration depth (Half + R) - Dist
+    LONG Dist;    // distance between the two centres (SquareRoot0)
+    LONG Pen;    // Half + R before the SquareRoot0 call, then the penetration depth (Half + R) - Dist
 
     Half = pT_xz->W >> 1;
     Dx = pEm->Atd[0].X - (pT_xz->X + Half);
@@ -1180,12 +1230,12 @@ ULONG Sca_hit_circle(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
         return 0;
     }
     {
-        LONG Quot;
+        LONG Quot;   // X push-out along the radial direction
         DIV_S(Quot, (Dx + 8) * Pen, Dist);
         pEm->Atd[0].X += Quot;
     }
     {
-        LONG Quot;
+        LONG Quot;   // Z push-out along the radial direction
         DIV_S(Quot, (Dz + 8) * Pen, Dist);
         pEm->Atd[0].Z += Quot;
     }
@@ -1195,10 +1245,10 @@ ULONG Sca_hit_circle(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 ULONG Sca_ck_circle(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 {
     LONG Half;    // radius of the circular obstacle (W / 2)
-    LONG Dx;
-    LONG Dz;
-    LONG Dist;
-    LONG Lim;     // Half + R, formed before the SquareRoot0 call
+    LONG Dx;      // position minus obstacle centre, X
+    LONG Dz;      // position minus obstacle centre, Z
+    LONG Dist;    // distance between position and obstacle centre (SquareRoot0)
+    LONG Lim;    // Half + R, formed before the SquareRoot0 call
 
     Half = pT_xz->W >> 1;
     Dx = pPos->vx - (pT_xz->X + Half);
@@ -1210,8 +1260,9 @@ ULONG Sca_ck_circle(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_hit_koban_x(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register SHORT Tmp0, Tmp1;
-    register ULONG Id;
+    register SHORT Tmp0;    // X boundary of the left slanted end (X + W - D / 2)
+    register SHORT Tmp1;    // X boundary of the right slanted end (X + D / 2)
+    register ULONG Id;      // zone selector: bit 1 / bit 0 as described below
 
     // bit 1: pEm is left of (X + W - D/2); bit 0: pEm is left of (X + D/2)
     Tmp0 = pT_xz->W + pT_xz->X - (pT_xz->D >> 1);
@@ -1219,9 +1270,9 @@ ULONG Sca_hit_koban_x(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
     Id = ((ULONG)(pEm->Atd[0].X - Tmp0) >> 30) & 2;
     Id |= (ULONG)(pEm->Atd[0].X - Tmp1) >> 31;
 
-    // Cases laid out 0, 2, 3 as in DS; zone 1 does not occur. The two circle cases
+    // Cases laid out 0, 2, 3; zone 1 does not occur. The two circle cases
     // share the merged tail at the end of the switch; no explicit return after the
-    // switch (DS leaves v0 from the last callee).
+    // switch (v0 is left from the last callee).
     switch (Id)
     {
     case 0:
@@ -1276,8 +1327,9 @@ ULONG Sca_ck_koban_x(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 // one epilogue and leave the result the last-called function left behind.
 ULONG Sca_hit_koban_z(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    register SHORT Tmp0, Tmp1;
-    register ULONG Id;
+    register SHORT Tmp0;    // Z boundary of the near slanted end (Z + D - W / 2)
+    register SHORT Tmp1;    // Z boundary of the far slanted end (Z + W / 2)
+    register ULONG Id;      // zone selector, same split as Sca_hit_koban_x
 
     Tmp0 = pT_xz->D + pT_xz->Z - (pT_xz->W >> 1);
     Tmp1 = pT_xz->Z + (pT_xz->W >> 1);
@@ -1342,8 +1394,8 @@ ULONG Sca_ck_koban_z(VECTOR* pPos, LONG R, SCA_DATA* pT_xz)
 // snap writes nFloor first, then Pos_y = -(nFloor * 1800).
 ULONG Sca_hit_slope(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    __complex__ long cached_y;
-    __complex__ short slope_type;
+    __complex__ long cached_y;     // enemy Pos_y read once at entry, reused by both branches' floor snap
+    __complex__ short slope_type;  // pT_xz->Type read once; bit 5 selects the slope axis
 
     Sca_get_slope_high(pEm->Atd[0].X, pEm->Atd[0].Z, R, pT_xz);
     __real__ slope_type = pT_xz->Type;
@@ -1392,6 +1444,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
     register ULONG Rise;  // minus the number of floor levels between the box low and high edge
     register ULONG Flags; // Type >> 4: bit 0 selects the entry end, bit 1 means the stairs run along Z
+
     Flags = pT_xz->Type >> 4;
 
     if ((Flags & 2) != 0)
@@ -1480,7 +1533,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 
 ULONG Sca_hit_curve(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 {
-    ULONG r;      // radius of the curved box: D / 2, then radius minus the distance to the arc centre (unsigned: DS halves it with srl)
+    ULONG r;      // radius of the curved box: D / 2, then radius minus the distance to the arc centre (unsigned, halved with a logical shift)
     LONG r2;      // correction applied to the enemy
     LONG z;       // enemy Z offset from the box centre (Atw_z included)
     LONG y;       // enemy height offset from the arc
@@ -1518,7 +1571,7 @@ ULONG Sca_hit_curve(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 
 LONG Sca_get_slope_high(LONG Pos_x, LONG Pos_z, LONG R, SCA_DATA* pT_xz)
 {
-    LONG Pos_y;
+    LONG Pos_y;   // slope height at the enemy position, relative to the slope's low edge
 
     // R is the result variable: the parameter value is never used as an input. Each case takes
     // the signed distance of the enemy past the slope's low edge along its axis, scales it by the
@@ -1597,10 +1650,10 @@ LONG Sca_get_curve_high(VECTOR* pPos, LONG Low_y, LONG High_y, SCA_DATA* pT_xz)
 
 LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Flg)
 {
-    SCA_DATA* pT_xz;
-    SCA_DATA* pEnd;
-    OBJ_MODEL_WORK* pOm;
-    ULONG Area;
+    SCA_DATA* pT_xz;        // list header first, then the entry being tested
+    SCA_DATA* pEnd;         // one past the last SCA_DATA entry
+    OBJ_MODEL_WORK* pOm;    // object model being tested in the object-model pass
+    ULONG Area;             // quadrant bit of the position within the room's collision area
     LONG Pos_x;       // pPos->vx read once at entry; the map-entry box test uses this copy
     LONG Pos_z;       // pPos->vz read once at entry; the map-entry box test uses this copy
     LONG Low_y;       // -SCA_LEVEL_H for each empty floor bit below the lowest set bit of Tmp_floor
@@ -1825,7 +1878,7 @@ next:
 USHORT Sca_get_dir(VECTOR* pPos, SCA_DATA* pT_xz)
 {
     LONG Slope;     // D * (pos.x - X) / W: the box's Z edge line at the enemy's X
-    USHORT Dir;
+    USHORT Dir;     // quadrant of the position against the box diagonals (0..3)
 
     DIV_S(Slope, pT_xz->D * (pPos->vx - pT_xz->X), pT_xz->W);
     Dir = 0;
@@ -1852,8 +1905,8 @@ LONG Sca_get_dir_super(VECTOR* pPos, SCA_DATA* pSca_dat, MATRIX* pSuper, ULONG F
     LONG Bd;      // box D
     LONG Hi;      // Sca_get_high: top of the box
     LONG Span;    // Sca_get_low - Sca_get_high: vertical extent of the box
-    ULONG Axis;
-    USHORT Dir;
+    ULONG Axis;   // dominant axis of the super matrix (see Get_axis / Get_axis2)
+    USHORT Dir;   // quadrant of the position against the box diagonals (0..3)
 
     Bx = pSca_dat->X;
     Hi = Sca_get_high(pSca_dat);
@@ -1906,7 +1959,7 @@ LONG Sca_get_dir_super(VECTOR* pPos, SCA_DATA* pSca_dat, MATRIX* pSuper, ULONG F
 USHORT Sca_get_dir_super_tmp(LONG X, LONG Z, LONG Sx, LONG Sz, LONG Sw, LONG Sd)
 {
     LONG Slope;     // Sd * (X - Sx) / Sw
-    USHORT Dir;
+    USHORT Dir;     // quadrant of the position against the box diagonals (0..3)
 
     DIV_S(Slope, Sd * (X - Sx), Sw);
     Dir = 0;
@@ -1931,10 +1984,10 @@ static const SVECTOR Get_axis_vec = { 0, -0x7FFF, 0, 0 };
 
 ULONG Get_axis(MATRIX* pM)
 {
-    SVECTOR Sv;
-    LONG Ax;
-    LONG Az;
-    ULONG Axis;
+    SVECTOR Sv;     // unit vector rotated by the matrix
+    LONG Ax;        // |Sv.vx|
+    LONG Az;        // |Sv.vz|
+    ULONG Axis;     // 0: Y, 1: X, 2: Z dominant
 
     Sv = Get_axis_vec;
     Rot_vector_super(0, pM, &Sv, &Sv);
@@ -1948,12 +2001,12 @@ ULONG Get_axis(MATRIX* pM)
     return Axis;
 }
 
-static const SVECTOR Get_axis2_vec = { 0, 0x7FFF, 0, 0 };
+static const SVECTOR Get_axis2_vec = { 0, 0x7FFF, 0, 0 };    // Y-up axis vector
 
 ULONG Get_axis2(MATRIX* pM)
 {
-    SVECTOR Sv;
-    ULONG Axis;
+    SVECTOR Sv;     // unit vector rotated by the matrix
+    ULONG Axis;     // dominant signed axis (0..5)
 
     Sv = Get_axis2_vec;
     Rot_vector_super(0, pM, &Sv, &Sv);
@@ -2029,8 +2082,8 @@ VOID Sca_get_pos_super(VECTOR* pPos, SCA_DATA* pSca_dat, MATRIX* pSuper, VECTOR*
 
 USHORT Sca_get_pos_super_tmp(LONG X, LONG Z, LONG Sx, LONG Sz, LONG Sw, LONG Sd, LONG* pX, LONG* pZ)
 {
-    LONG Slope;
-    LONG Dir;
+    LONG Slope;   // Sd * (X - Sx) / Sw
+    LONG Dir;     // quadrant of the position against the box diagonals (0..3)
 
     // Same quadrant test as Sca_get_dir_super_tmp, inlined rather than called; writes the box
     // edge that the quadrant selects. There is no return statement: the result holds whatever
@@ -2069,10 +2122,13 @@ USHORT Sca_get_pos_super_tmp(LONG X, LONG Z, LONG Sx, LONG Sz, LONG Sw, LONG Sd,
 ULONG Sca_ck_line(VECTOR* pV1, VECTOR* pV2, ULONG Att, ULONG Flg)
 {
     // In_flg is the file-scope static declared at the top of the file.
-    register SCA_DATA* pSca_dat;
-    SCA_DATA* pSca_dat_end;
-    register LONG X, Z, X2, Z2;
-    register LONG Ck_work;
+    register SCA_DATA* pSca_dat;    // list header first, then the entry being tested
+    SCA_DATA* pSca_dat_end;         // one past the last SCA_DATA entry
+    register LONG X;                // first endpoint X relative to the box (or box edge minus endpoint)
+    register LONG Z;                // first endpoint Z relative to the box (or box edge minus endpoint)
+    register LONG X2;               // second endpoint X relative to the box
+    register LONG Z2;               // second endpoint Z relative to the box
+    register LONG Ck_work;          // product of the two side tests: negative when the segment crosses the edge
     __complex__ long boundary; // consumed far-X/Z boundaries, kept live in one register pair across the
                                 // function's later reuses instead of reloading pSca_dat->X/Z each time
 
@@ -2085,7 +2141,14 @@ loop:
         goto loop_end;
     }
 
-    do { if (!(pSca_dat->Id & Att)) goto loop; } while (0); // single-evaluation attribute filter
+    // single-evaluation attribute filter
+    do
+    {
+        if (!(pSca_dat->Id & Att))
+        {
+            goto loop;
+        }
+    } while (0);
 
     if (Sca_no_ck_tbl[pSca_dat->Id & 0xF])
     {
@@ -2115,8 +2178,10 @@ loop:
 
     X = pSca_dat->X - pV1->vx;
     Z = pSca_dat->Z - pV1->vz;
-    __imag__ boundary = pSca_dat->X + pSca_dat->W; X2 = __imag__ boundary - pV1->vx;
-    __real__ boundary = pSca_dat->Z + pSca_dat->D; Z2 = __real__ boundary - pV1->vz;
+    __imag__ boundary = pSca_dat->X + pSca_dat->W;
+    X2 = __imag__ boundary - pV1->vx;
+    __real__ boundary = pSca_dat->Z + pSca_dat->D;
+    Z2 = __real__ boundary - pV1->vz;
 
     Ck_work &= ((pV1->vx - pV2->vx) * Z - (pV1->vz - pV2->vz) * X) ^ ((pV1->vx - pV2->vx) * Z2 - (pV1->vz - pV2->vz) * X2);
 
@@ -2126,13 +2191,17 @@ loop:
     }
 
     X = pV1->vx - pSca_dat->X;
-    Z = pV1->vz; Z = (ULONG)Z - (ULONG)__real__ boundary; Z = -(ULONG)Z;
+    Z = pV1->vz;
+    Z = (ULONG)Z - (ULONG)__real__ boundary;
+    Z = -(ULONG)Z;
     X2 = pV2->vx - pSca_dat->X;
 
     Ck_work = (pSca_dat->W * Z - pSca_dat->D * X) ^ (pSca_dat->W * (__real__ boundary - pV2->vz) - pSca_dat->D * X2);
 
     X = pSca_dat->X - pV1->vx;
-    Z = pV1->vz; Z = (ULONG)Z - (ULONG)__real__ boundary; Z = -(ULONG)Z;
+    Z = pV1->vz;
+    Z = (ULONG)Z - (ULONG)__real__ boundary;
+    Z = -(ULONG)Z;
     X2 = __imag__ boundary - pV1->vx;
     Z2 = pSca_dat->Z - pV1->vz;
 
@@ -2150,7 +2219,9 @@ zy_ck:
     }
 
     {
-        register LONG Low_y, High_y, Tmp_floor;
+        register LONG Low_y;       // bottom level of the box, found from its Floor mask
+        register LONG High_y;      // top level of the box
+        register LONG Tmp_floor;   // Floor mask shifted while searching for the lowest set bit
 
         for (Low_y = 0, Tmp_floor = pSca_dat->Floor; !(Tmp_floor & 1); Low_y -= SCA_LEVEL_H)
         {
@@ -2180,7 +2251,8 @@ zy_ck:
         X = pSca_dat->Z - pV1->vz;
         Z = High_y - pV1->vy;
         X2 = pSca_dat->Z + pSca_dat->D - pV1->vz;
-        Z2 = Low_y; Z2 -= pV1->vy;
+        Z2 = Low_y;
+        Z2 -= pV1->vy;
 
         Ck_work &= ((pV1->vz - pV2->vz) * Z - (pV1->vy - pV2->vy) * X) ^ ((pV1->vz - pV2->vz) * Z2 - (pV1->vy - pV2->vy) * X2);
 
@@ -2190,13 +2262,15 @@ zy_ck:
         }
 
         X = pV1->vz - pSca_dat->Z;
-        Z = Low_y; Z -= pV1->vy;
+        Z = Low_y;
+        Z -= pV1->vy;
         X2 = pV2->vz - pSca_dat->Z;
 
         Ck_work = (pSca_dat->D * Z - (Low_y - High_y) * X) ^ (pSca_dat->D * (Low_y - pV2->vy) - (Low_y - High_y) * X2);
 
         X = pSca_dat->Z - pV1->vz;
-        Z = Low_y; Z -= pV1->vy;
+        Z = Low_y;
+        Z -= pV1->vy;
         X2 = pSca_dat->Z + pSca_dat->D - pV1->vz;
         Z2 = High_y - pV1->vy;
 
@@ -2235,7 +2309,8 @@ xy_ck:
         X = pSca_dat->X - pV1->vx;
         Z = High_y - pV1->vy;
         X2 = pSca_dat->X + pSca_dat->W - pV1->vx;
-        Z2 = Low_y; Z2 -= pV1->vy;
+        Z2 = Low_y;
+        Z2 -= pV1->vy;
 
         Ck_work &= ((pV1->vx - pV2->vx) * Z - (pV1->vy - pV2->vy) * X) ^ ((pV1->vx - pV2->vx) * Z2 - (pV1->vy - pV2->vy) * X2);
 
@@ -2245,13 +2320,15 @@ xy_ck:
         }
 
         X = pV1->vx - pSca_dat->X;
-        Z = Low_y; Z -= pV1->vy;
+        Z = Low_y;
+        Z -= pV1->vy;
         X2 = pV2->vx - pSca_dat->X;
 
         Ck_work = (pSca_dat->W * Z - (Low_y - High_y) * X) ^ (pSca_dat->W * (Low_y - pV2->vy) - (Low_y - High_y) * X2);
 
         X = pSca_dat->X - pV1->vx;
-        Z = Low_y; Z -= pV1->vy;
+        Z = Low_y;
+        Z -= pV1->vy;
         X2 = pSca_dat->X + pSca_dat->W - pV1->vx;
         Z2 = High_y - pV1->vy;
 
@@ -2272,8 +2349,8 @@ loop_end:
 LONG Sca_get_high(SCA_DATA* pSca_dat)
 {
     // Type: bits 6..10 = floor level count, bits 11..15 = extra steps (x100).
-    USHORT Type;
-    LONG Level;   // height of the floor levels: level count * SCA_LEVEL_H
+    USHORT Type;  // SCA_DATA type word
+    LONG Level;  // height of the floor levels: level count * SCA_LEVEL_H
 
     // The level count is multiplied out first, then the step count, and the result is their
     // negated sum; holding the level height in its own local keeps that order.
@@ -2285,8 +2362,8 @@ LONG Sca_get_high(SCA_DATA* pSca_dat)
 LONG Sca_get_low(SCA_DATA* pSca_dat)
 {
     // Each zero bit below the lowest set bit of Floor is one level down.
-    LONG Floor;
-    LONG Low;
+    LONG Floor;   // Floor mask shifted right until its lowest set bit
+    LONG Low;     // accumulated height of the empty levels below the box
 
     Low = 0;
     for (Floor = pSca_dat->Floor; (Floor & 1) == 0; Floor >>= 1)
@@ -2299,10 +2376,11 @@ LONG Sca_get_low(SCA_DATA* pSca_dat)
 VOID Sca_search(ULONG Area, LONG Att, ULONG Floor)
 {
     register SCA_DATA** pOut; // write position in G.pSca_hit_data; the global pSca_data is not changed
-    register SCA_DATA *pT_xz, *pEnd;
-    register SCA_HEAD* pHead;
-    register ULONG Count;
-    register GLOBAL* pG;
+    register SCA_DATA* pT_xz;   // entry being tested
+    register SCA_DATA* pEnd;    // one past the last SCA_DATA entry
+    register SCA_HEAD* pHead;   // list header
+    register ULONG Count;       // number of entries stored in the hit list so far
+    register GLOBAL* pG;        // local alias for global state G
 
     Count = 0;
     pG = &G;

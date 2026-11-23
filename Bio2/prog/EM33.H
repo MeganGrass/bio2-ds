@@ -15,7 +15,6 @@
 #include "ROOM.H"
 #include "DEF\FLAG.H"
 
-
 #ifdef OVL_35
 #define Em133           Em233
 #define Pldamage_Em133  Pldamage_Em233

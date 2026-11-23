@@ -27,11 +27,17 @@ ULONG Oba_ck_hit(ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
     static LONG nOb1;       // outer-loop box countdown
     static LONG nOb2;       // inner-loop box countdown
 
-    LONG x, z, r, r2, h, y;
-    LONG w1;
-    LONG hosei_x, hosei_z;
-    AT_DATA* pAtd1;
-    AT_DATA* pAtd2;
+    LONG x;           // X distance from box 1 to box 2
+    LONG z;           // Z distance from box 1 to box 2
+    LONG r;           // sum of both box radii, then the penetration depth
+    LONG r2;          // horizontal distance between the box centres (incremented before dividing)
+    LONG h;           // sum of both box half-heights
+    LONG y;           // vertical offset between the two boxes
+    LONG w1;          // box 1 radius
+    LONG hosei_x;     // X push-out correction applied to pEm2
+    LONG hosei_z;     // Z push-out correction applied to pEm2
+    AT_DATA* pAtd1;   // current box of pEm1
+    AT_DATA* pAtd2;   // current box of pEm2
 
     if (((pEm1->Be_flg | pEm2->Be_flg) & 2) != 0)
         return 0;
@@ -153,14 +159,18 @@ out_end:
 ULONG Oba_ck_em_at(SVECTOR* pPos, LONG R, LONG H)
 {
     // unused function static, kept for layout parity with the enemy slot below
-    static LONG D_800C3B04;
+    static LONG Oba_ck_em_at_pad;
     static LONG nOb;    // inner-loop box countdown
 
-    LONG x, z, r, h, y;
-    AT_DATA* pAtd;
-    ENEMY_WORK* pEm;
-    ENEMY_WORK** ppEm;
-    tagGLOBAL* pG;
+    LONG x;                // X distance from the box to pPos
+    LONG z;                // Z distance from the box to pPos
+    LONG r;                // sum of the radii, then the penetration depth
+    LONG h;                // box half-height plus H
+    LONG y;                // vertical offset between the box and pPos
+    AT_DATA* pAtd;         // current box of the enemy being tested
+    ENEMY_WORK* pEm;       // enemy being tested
+    ENEMY_WORK** ppEm;     // cursor into the enemy pointer list
+    tagGLOBAL* pG;         // local alias for global G state
 
     pG = &G;
     ppEm = pG->pEnemy;
@@ -211,7 +221,11 @@ nOb_end:
 
 ULONG Oba_ck_only(VECTOR* pV, ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
 {
-    LONG x, z, r, h, y;
+    LONG x;    // X distance between the first boxes, offset by pV
+    LONG z;    // Z distance between the first boxes, offset by pV
+    LONG r;    // sum of both box radii
+    LONG h;    // sum of both box half-heights
+    LONG y;    // vertical offset between the first boxes
 
     if (((pEm1->Be_flg | pEm2->Be_flg) & 2) != 0)
         return 0;
@@ -237,11 +251,11 @@ ULONG Oba_ck_only(VECTOR* pV, ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
 
 VOID Oba_set_ofs(ENEMY_WORK* pEm, VECTOR* pPos)
 {
-    SVECTOR ATsvec;
-    VECTOR ATvec;
-    MATRIX ATmp_m;
-    ULONG nOba;
-    AT_DATA* pAtd;
+    SVECTOR ATsvec;      // facing angles, then the box's local offset
+    VECTOR ATvec;        // box offset rotated into world orientation
+    MATRIX ATmp_m;       // rotation matrix built from the enemy's facing
+    ULONG nOba;          // boxes remaining
+    AT_DATA* pAtd;       // current box
 
     pAtd = &pEm->Atd[0];
     nOba = pEm->nOba;
@@ -274,8 +288,8 @@ VOID Oba_set_ofs(ENEMY_WORK* pEm, VECTOR* pPos)
 
 VOID Oba_ck_em(ENEMY_WORK* pEm)
 {
-    ENEMY_WORK* pEm2;
-    ENEMY_WORK** ppEm;
+    ENEMY_WORK* pEm2;      // other enemy being tested against pEm
+    ENEMY_WORK** ppEm;     // cursor into the enemy pointer list
 
     Oba_set_ofs(pEm, (VECTOR*)&pEm->Pos_x);
     pEm->At_em_no = 0xFF;
@@ -296,10 +310,10 @@ em_loop:
 
 VOID Oba_ck_em2(ENEMY_WORK* pEm)
 {
-    ENEMY_WORK* pEm2;
-    ENEMY_WORK** ppEm;
-    ULONG Set_bit;
-    ULONG Ck_bit;
+    ENEMY_WORK* pEm2;      // other enemy being tested against pEm
+    ENEMY_WORK** ppEm;     // cursor into the enemy pointer list
+    ULONG Set_bit;         // bit for the current enemy slot, starting at 0x8000 and shifting right
+    ULONG Ck_bit;          // accumulated hit bits, stored to At_em_flg
 
     Oba_set_ofs(pEm, (VECTOR*)&pEm->Pos_x);
     Set_bit = 0x8000;

@@ -764,8 +764,9 @@ static BUF lnkovl_rename(const BUF* in, const char* group)
 }
 
 /*
-    PADPORTD fix: appends 4 zero bytes to the .data SWITCH's code/data record (0x1F801040 + 12
-    zeros -> + 16 zeros), pushing every later record's .sbss start by +4, as retail has it.
+    PADPORTD fix (disc 1, Leon): appends 4 zero bytes to the .data SWITCH's code/data record (0x1F801040 + 12
+    zeros -> + 16 zeros), pushing every later record's .sbss start by +4, as the Leon exe has it. The Claire exe
+    keeps the stock 16-byte member, so disc 2 links LIBPAD_D2.LIB (the same archive without this patch).
 */
 static BUF padportd_extend_data(const BUF* in)
 {
@@ -1059,6 +1060,22 @@ int main(int argc, char** argv)
         char* p_libpad = sdklib_path("\\LIBPAD.LIB");
         BUF libpad = read_file(p_libpad);
         BUF current = lib_find_obj(&libpad, "PADPORTD");
+        /* LIBPAD_D2.LIB is the disc-2 (Claire) library: the same archive with the stock 16-byte PADPORTD .data. */
+        {
+            BUF libpad2;
+            libpad2.len = libpad.len;
+            libpad2.data = malloc(libpad.len);
+            memcpy(libpad2.data, libpad.data, libpad.len);
+            if (current.len == newobj.len && memcmp(current.data, newobj.data, newobj.len) == 0)
+            {
+                lib_patch(&libpad2, "PADPORTD", &newobj, &vanilla, "PADPORTD (disc 2)");
+            }
+            char* p_libpad2 = sdklib_path("\\LIBPAD_D2.LIB");
+            write_file(p_libpad2, libpad2.data, libpad2.len);
+            printf("  wrote %s  %zu bytes\n", p_libpad2, libpad2.len);
+            free(p_libpad2);
+            free(libpad2.data);
+        }
         if (current.len == newobj.len && memcmp(current.data, newobj.data, newobj.len) == 0)
         {
             printf("  PADPORTD: already patched - skipped\n");

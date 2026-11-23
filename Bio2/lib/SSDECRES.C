@@ -1,14 +1,15 @@
-/* ssdecres.c - retail LIBSND member SSDECRES (no archive member matches whole).
+/* ssdecres.c - LIBSND member SSDECRES (no PSY-Q archive member matches whole).
  * _SsSndSetDecres follows the 4.1/4.2 SSDECRES body; SsSeqSetDecrescendo and
  * SsSepSetDecrescendo are byte-identical to the 3.3 VOL member's wrappers.
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records. */
+ * Library flags: -O2 -G0 -funsigned-char, no debug records. */
 #include "libsnd_private.h"
 
 void _SsSndSetVolData(short sep_access_num, short seq_num, short vol, long v_time);
 
 void _SsSndSetDecres(short sep_access_num, short seq_num, short vol, long v_time)
 {
-    unsigned short voll, volr;
+    unsigned short voll;   // current left volume
+    unsigned short volr;   // current right volume
 
     _SsVmGetSeqVol(sep_access_num | (seq_num << 8), (short*)&voll, (short*)&volr);
     if (voll < vol)

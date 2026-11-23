@@ -77,21 +77,21 @@ VOID Die_spr_move(VOID)
 
 VOID Die_spr_move_init(VOID)
 {
-    SHORT Ctr1;
-    SHORT Ctr2;
-    SHORT Ctr3;
-    SHORT Wx;
-    SHORT Wy;
-    UCHAR Tx;
-    UCHAR Ty;
-    POLY_GT4* p;
-    SHORT Dx;
-    SHORT Dz;
-    SHORT Dist;
+    SHORT Ctr1;         // grid column (x)
+    SHORT Ctr2;         // grid row (z)
+    SHORT Ctr3;         // outer pass: 0 builds the quad geometry only, 1 also sets Pos[]/Dist[]
+    SHORT Wx;           // accumulated texture u origin for this quad
+    SHORT Wy;           // accumulated texture v origin for this row
+    UCHAR Tx;           // this quad's texture width (narrower on the last column)
+    UCHAR Ty;           // this quad's texture height (narrower on the last row)
+    POLY_GT4* pPgt4;    // next quad slot in pDiespr->Pgt4[Ctr3]
+    SHORT Dx;           // grid vertex's x distance from the screen center
+    SHORT Dz;           // grid vertex's z distance from the screen center
+    SHORT Dist;         // combined distance from center, stored for the lighting falloff
 
     for (Ctr3 = 0; Ctr3 < 2; Ctr3++)
     {
-        p = &pDiespr->Pgt4[Ctr3][0];
+        pPgt4 = &pDiespr->Pgt4[Ctr3][0];
         Wy = 0;
         for (Ctr2 = 0; Ctr2 < 17; Ctr2++)
         {
@@ -111,27 +111,24 @@ VOID Die_spr_move_init(VOID)
                 }
                 if ((Ctr2 != 0x10) && (Ctr1 != 0x10))
                 {
-                    SetPolyGT4(p);
-                    p->tpage = 0xB5;
-                    p->clut = 0x7FC0;
-                    *(ULONG*)&p->r0 = 0x3E202020;
-                    *(ULONG*)&p->r1 = 0x3E202020;
-                    *(ULONG*)&p->r2 = 0x3E202020;
-                    do
-                    {
-                        *(ULONG*)&p->r3 = 0x3E202020;
-                    } while (0);
+                    SetPolyGT4(pPgt4);
+                    pPgt4->tpage = 0xB5;
+                    pPgt4->clut = 0x7FC0;
+                    *(ULONG*)&pPgt4->r0 = 0x3E202020;
+                    *(ULONG*)&pPgt4->r1 = 0x3E202020;
+                    *(ULONG*)&pPgt4->r2 = 0x3E202020;
+                    *(ULONG*)&pPgt4->r3 = 0x3E202020;
                     Tx = (Ctr1 == 0xF) ? 0x0F : 0x10;
                     Ty = (Ctr2 == 0xF) ? 0x03 : 0x04;
-                    p->u2 = Wx;
-                    p->u0 = Wx;
-                    p->v0 = Wy;
-                    p->u1 = Tx + Wx;
-                    p->v1 = Wy;
-                    p->v2 = Wy + Ty;
-                    p->u3 = Tx + Wx;
-                    p->v3 = Wy + Ty;
-                    p++;
+                    pPgt4->u0 = Wx;
+                    pPgt4->v0 = Wy;
+                    pPgt4->u1 = Tx + Wx;
+                    pPgt4->v1 = Wy;
+                    pPgt4->u2 = Wx;
+                    pPgt4->v2 = Wy + Ty;
+                    pPgt4->u3 = Tx + Wx;
+                    pPgt4->v3 = Wy + Ty;
+                    pPgt4++;
                     Wx += 0x10;
                 }
             }
@@ -139,27 +136,24 @@ VOID Die_spr_move_init(VOID)
         }
     }
 
-    pDiespr->Free4 = 0x0F;
-    do
-    {
-        pDiespr->Free2 = 0;
-    } while (0);
+    pDiespr->Free2 = 0;
     pDiespr->Blood_flg = 0;
+    pDiespr->Free4 = 0x0F;
     pDiespr->Free5 = 1;
     pDiespr->Move_start = (G.System_flg & SYS_DIE_BLOOD) ? 0x34 : 0x16;
 }
 
 VOID Die_blood_move_init(VOID)
 {
-    SHORT Ctr1;
-    SHORT Ctr2;
-    SHORT Ctr3;
-    SHORT Ctr4;
-    UCHAR Tx;
-    UCHAR Ty;
-    SHORT Wx;
-    SHORT Wy;
-    POLY_FT4* pBlood;
+    SHORT Ctr1;         // grid column
+    SHORT Ctr2;         // grid row
+    SHORT Ctr3;         // display-buffer id (0/1), selects pDiespr->Blood[Ctr4][Ctr3]
+    SHORT Ctr4;         // blood group (0-2)
+    UCHAR Tx;           // this quad's texture width (narrower on the last column)
+    UCHAR Ty;           // this quad's texture height (narrower on the last row)
+    SHORT Wx;           // accumulated texture u origin for this quad
+    SHORT Wy;           // accumulated texture v origin for this row
+    POLY_FT4* pBlood;   // next quad slot in pDiespr->Blood[Ctr4][Ctr3]
 
     for (Ctr4 = 0; Ctr4 < 3; Ctr4++)
     {
@@ -199,14 +193,14 @@ VOID Die_blood_move_init(VOID)
 
 VOID Die_spr_move_main(VOID)
 {
-    SVECTOR V[4];
-    SHORT Row;
-    SHORT Col;
-    SHORT r0;
-    LONG v;
-    UCHAR b;
-    POLY_GT4* pPgt4;
-    POLY_GT4* pPgt4_u;
+    SVECTOR V[4];       // current quad's four corner vectors
+    SHORT Row;          // grid row
+    SHORT Col;          // grid column
+    SHORT r0;           // frames since Move_start; scales the staged vz offsets below
+    LONG v;             // blended red-channel value, before clamping into b
+    UCHAR b;            // clamped red-channel value written to both buffers' quads
+    POLY_GT4* pPgt4;    // this frame's quad slot, in the buffer being drawn
+    POLY_GT4* pPgt4_u;  // the other display buffer's matching quad slot, updated in step
 
     pDiespr->Free2++;
     if ((SHORT)pDiespr->Free2 < (SHORT)pDiespr->Move_start)
@@ -322,9 +316,15 @@ VOID Die_spr_move_main(VOID)
 
 VOID Die_spr_move_hold(VOID)
 {
-    SHORT Ctr1, Ctr2, Ctr3;
-    SVECTOR p0, p1, p2, p3;
-    POLY_GT4* pPgt4;
+    SHORT Ctr1;         // grid column
+    SHORT Ctr2;         // grid row
+    SHORT Ctr3;         // inner row extension index, used only for the row-12 ripple
+    INT Rv;             // random bit added to a vertex vz in the row-12 ripple
+    SVECTOR p0;     // current quad's corner 0
+    SVECTOR p1;     // current quad's corner 1
+    SVECTOR p2;     // current quad's corner 2
+    SVECTOR p3;     // current quad's corner 3
+    POLY_GT4* pPgt4;    // next quad slot in pDiespr->Pgt4[Cbuf_id]
 
     pPgt4 = pDiespr->Pgt4[G.Cbuf_id];
 
@@ -342,7 +342,8 @@ VOID Die_spr_move_hold(VOID)
             {
                 for (Ctr3 = Ctr2; Ctr3 < 17; Ctr3++)
                 {
-                    pDiespr->Pos[Ctr1][Ctr3].vz += (Rnd() & 1);
+                    Rv = Rnd() & 1;
+                    pDiespr->Pos[Ctr1][Ctr3].vz += Rv;
                 }
             }
         }
@@ -383,18 +384,18 @@ VOID Die_spr_move_hold(VOID)
 
 VOID Die_spr_move_erase(VOID)
 {
-    SHORT Ctr1;
-    SHORT Ctr2;
-    LONG Dist;
-    LONG Tvy;
-    LONG Rgb;
-    LONG Sub;
-    UCHAR b;
-    SVECTOR p0;
-    SVECTOR p1;
-    SVECTOR p2;
-    SVECTOR p3;
-    POLY_GT4* pPgt4;
+    SHORT Ctr1;         // grid column
+    SHORT Ctr2;         // grid row
+    LONG Dist;          // grid distance value of the current vertex
+    LONG Tvy;           // wave height added to the vertex vy
+    LONG Rgb;           // vertex red value after darkening, before clamping
+    LONG Sub;           // amount subtracted from the vertex colour
+    UCHAR b;            // clamped vertex colour
+    SVECTOR p0;         // grid vertex (column, row) of the current quad
+    SVECTOR p1;         // grid vertex (column + 1, row)
+    SVECTOR p2;         // grid vertex (column, row + 1)
+    SVECTOR p3;         // grid vertex (column + 1, row + 1)
+    POLY_GT4* pPgt4;    // next quad primitive of the current buffer
 
     // wave height: vy += (rsin(Dist*0x40 + Free2*-0x80) >> 6) * Free2 /
     // (Dist*0x14/0xFF + 0x50) + 0x29F
@@ -493,11 +494,11 @@ VOID Die_blood_move_main(VOID)
     SHORT Ctr2;   // row
     SHORT Ctr3;   // blood group, 0 to 2
     LONG Tvy;     // vy of the four vertices
-    SVECTOR p0;
-    SVECTOR p1;
-    SVECTOR p2;
-    SVECTOR p3;
-    POLY_FT4* pBlood;
+    SVECTOR p0;         // grid vertex (column, row) of the current blood quad
+    SVECTOR p1;         // grid vertex (column + 2, row)
+    SVECTOR p2;         // grid vertex (column, row + 1)
+    SVECTOR p3;         // grid vertex (column + 2, row + 1)
+    POLY_FT4* pBlood;   // next blood quad primitive of the current group and buffer
     LONG Amp;     // wave amplitude from two rcos terms
 
     Ctr = (SHORT)(100 - pDiespr->Ctr);
@@ -545,7 +546,7 @@ VOID Die_blood_move_main(VOID)
                     case 1:
                     {
                         // each case keeps its own block-local progress value
-                        LONG t1 = (SHORT)(pDiespr->Ctr - 4);
+                        LONG t1 = (SHORT)(pDiespr->Ctr - 4);   // frames since the second blood group started
                         if (t1 >= 0)
                         {
                             if (t1 < 5)
@@ -571,7 +572,7 @@ VOID Die_blood_move_main(VOID)
                     }
                     case 2:
                     {
-                        LONG t2 = (SHORT)(pDiespr->Ctr - 9);
+                        LONG t2 = (SHORT)(pDiespr->Ctr - 9);   // frames since the third blood group started
                         if (t2 >= 0)
                         {
                             if (t2 < 3)
@@ -675,7 +676,7 @@ VOID Die_blood_move_main(VOID)
 
 VOID Die_spr_load(VOID)
 {
-    UCHAR die_type;
+    UCHAR die_type;     // death-demo sprite set id, from the player or the sub-player enemy
 
     die_type = G.Player.Id;
     if (((G.System_flg & SYS_DIE_BLOOD) == 0) && ((G.Status_flg & STAT_SUB_PLAYER) != 0) && (G.pEnemy[1]->Routine_0 == 3))
@@ -726,7 +727,7 @@ VOID Die_spr_load(VOID)
 
 VOID Die_snd_trans(ULONG Size)
 {
-    CHAR* pVab_id4;
+    CHAR* pVab_id4;     // Vab_id slot 4, tested for a loaded VAB
 
     memcpy(Arms_edt_buf, (UCHAR*)0x801A4220, Size);
     pVab_id4 = &Vab_id[4];

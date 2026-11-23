@@ -17,6 +17,7 @@
 #include "DOOR.H"
 #include "EM_SUB.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
@@ -35,7 +36,6 @@
 #include "DEF\DIV_CK.H"
 #include "SPL_TBL.H"
 
-
 ULONG Break_point(SCE_TASK* pSce)
 {
     pSce->Data++;
@@ -50,9 +50,9 @@ ULONG Nop(SCE_TASK* pSce)
 
 ULONG Evt_end(SCE_TASK* pSce)
 {
-    LONG Sub_ctr;
-    UCHAR* D0;
-    LONG Ifel_ctr;
+    LONG Sub_ctr; // current subroutine nesting level (signed byte); 0 means the top-level script is ending
+    UCHAR* D0; // return address popped from Ret_addr for the caller level
+    LONG Ifel_ctr; // if/else nesting depth saved for the level being returned to
 
     Sub_ctr = (SCHAR)pSce->Sub_ctr;
     if (Sub_ctr != 0)
@@ -83,9 +83,9 @@ ULONG Evt_chain(SCE_TASK* pSce)
 
 ULONG Evt_exec(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR Evt_no;
-    UCHAR Task_level;
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UCHAR Evt_no; // event number to start
+    UCHAR Task_level; // task level (slot priority) to start the event on
 
     pData = pSce->Data;
     Task_level = pData[1];
@@ -114,8 +114,8 @@ typedef struct
 
 ULONG Ifel_ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    ULONG D0;
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    ULONG D0; // absolute address of the else/endif target, pushed on the if/else stack
 
     pData = pSce->Data;
     pSce->Data = pData + 4;
@@ -155,9 +155,9 @@ typedef struct
 ULONG Sleep(SCE_TASK* pSce)
 {
     // Sub_idx is a full-width signed index read from the signed Sub_ctr byte
-    LONG Sub_idx;
-    UCHAR Loop_cnt;
-    UCHAR* pData;
+    LONG Sub_idx;    // full-width signed index read from the signed Sub_ctr byte
+    UCHAR Loop_cnt; // new loop level after pushing the sleep counter
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Sub_idx = (SCHAR)pSce->Sub_ctr;
@@ -171,7 +171,7 @@ ULONG Sleep(SCE_TASK* pSce)
 
 ULONG Sleeping(register SCE_TASK* pSce)
 {
-    register ULONG Sub_ctr;
+    register ULONG Sub_ctr; // current subroutine nesting level
 
     Sub_ctr = pSce->Sub_ctr;
     if (--pSce->Lcnt[Sub_ctr][pSce->Loop_ctr[Sub_ctr]] == 0)
@@ -216,10 +216,10 @@ typedef struct
 
 ULONG For(register SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Sub_ctr;
-    register ULONG Loop_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // break offset read from the loop header
+    register ULONG Sub_ctr; // current subroutine nesting level (sign-extended)
+    register ULONG Loop_ctr; // new loop level after the push
+    register UCHAR* pData; // local alias for the loop header at the script cursor
 
     pData = pSce->Data;
     Sub_ctr = (SCHAR)pSce->Sub_ctr;
@@ -244,10 +244,10 @@ ULONG For(register SCE_TASK* pSce)
 
 ULONG For2(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Sub_ctr;
-    register ULONG Loop_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // break offset read from the loop header
+    register ULONG Sub_ctr; // current subroutine nesting level
+    register ULONG Loop_ctr; // new loop level after the push
+    register UCHAR* pData; // local alias for the loop header at the script cursor
 
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
@@ -271,8 +271,8 @@ ULONG For2(SCE_TASK* pSce)
 
 ULONG Next(SCE_TASK* pSce)
 {
-    ULONG Sub_idx;
-    ULONG Loop_idx;
+    ULONG Sub_idx; // current subroutine nesting level
+    ULONG Loop_idx; // innermost loop level of that subroutine
 
     /*
         Lcnt[Sub][Loop] counts the passes of the innermost loop: while it is not zero, Data returns to the saved
@@ -294,10 +294,10 @@ ULONG Next(SCE_TASK* pSce)
 
 ULONG While(register SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Loop_ctr;
-    register ULONG Sub_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // break offset read from the loop header
+    register ULONG Loop_ctr; // new loop level after the push
+    register ULONG Sub_ctr; // current subroutine nesting level
+    register UCHAR* pData; // local alias for the loop header at the script cursor
 
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
@@ -322,7 +322,7 @@ ULONG While(register SCE_TASK* pSce)
 
 ULONG Ewhile(SCE_TASK* pSce)
 {
-    SCHAR Sub_idx;
+    SCHAR Sub_idx; // current subroutine nesting level (signed byte)
 
     Sub_idx = pSce->Sub_ctr;
     pSce->Data = pSce->Lstack[Sub_idx][pSce->Loop_ctr[Sub_idx]];
@@ -332,10 +332,10 @@ ULONG Ewhile(SCE_TASK* pSce)
 
 ULONG Do(register SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Sub_ctr;
-    register ULONG Loop_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // break offset read from the loop header
+    register ULONG Sub_ctr; // current subroutine nesting level
+    register ULONG Loop_ctr; // new loop level after the push
+    register UCHAR* pData; // local alias for the loop header at the script cursor
 
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
@@ -351,10 +351,10 @@ ULONG Do(register SCE_TASK* pSce)
 
 ULONG Edwhile(SCE_TASK* pSce)
 {
-    ULONG Sub_ctr;
-    UCHAR* pCmd;
-    ULONG Ret;
-    UCHAR* pData;
+    ULONG Sub_ctr; // current subroutine nesting level (sign-extended)
+    UCHAR* pCmd; // start of this opcode record
+    ULONG Ret; // result of the loop condition
+    UCHAR* pData; // first condition term, just past the 2-byte opcode
 
     pCmd = pSce->Data;
     pData = pCmd + 2;
@@ -387,10 +387,10 @@ typedef struct
 
 ULONG While_main(SCE_TASK* pSce, UCHAR* pData, UCHAR Ofs)
 {
-    SHORT Logic_op;
-    UINT Ret;
-    UINT Cmd_ret;
-    UCHAR* pEnd;
+    SHORT Logic_op; // logic operator joining the current term to the previous result (0 = and, nonzero = or)
+    UINT Ret; // accumulated condition result
+    UINT Cmd_ret; // result of the condition term just executed
+    UCHAR* pEnd; // end of the condition terms
 
     pEnd = pData + Ofs;
     Ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[*pData]))(pSce);
@@ -436,13 +436,13 @@ typedef struct
 
 ULONG Switch(register SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
-    register ULONG Work_no;
-    register ULONG Sub_ctr;
-    register ULONG Loop_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // break offset, then reused as the case skip offset
+    register ULONG D1; // opcode byte of the current record, then the case value
+    register ULONG D2; // value of the switched Sce_work variable
+    register ULONG Work_no; // index of the switched variable
+    register ULONG Sub_ctr; // current subroutine nesting level
+    register ULONG Loop_ctr; // new loop level after the push
+    register UCHAR* pData; // cursor over the case records
 
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
@@ -514,11 +514,11 @@ typedef struct
 */
 ULONG Goto(SCE_TASK* pSce)
 {
-    ULONG Sub_idx;
-    UCHAR Ifel_val;
-    UCHAR Loop_val;
-    LONG Jmp_ofs;
-    UCHAR* pData;
+    ULONG Sub_idx; // current subroutine nesting level (sign-extended)
+    UCHAR Ifel_val; // if/else depth to restore at the target
+    UCHAR Loop_val; // loop level to restore at the target
+    LONG Jmp_ofs; // signed jump offset from the record start
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     Sub_idx = (SCHAR)pSce->Sub_ctr;
     pData = pSce->Data;
@@ -534,9 +534,9 @@ ULONG Goto(SCE_TASK* pSce)
 
 ULONG Gosub(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Sub_ctr;
-    register UCHAR* pData;
+    register ULONG D0; // index of the target subroutine in the script offset table
+    register ULONG Sub_ctr; // subroutine nesting level, incremented for the call
+    register UCHAR* pData; // script cursor, then the subroutine table
 
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
@@ -555,7 +555,7 @@ ULONG Gosub(SCE_TASK* pSce)
 
 ULONG Return(SCE_TASK* pSce)
 {
-    SCHAR Sub_idx;
+    SCHAR Sub_idx; // caller subroutine nesting level
 
     Sub_idx = (SCHAR)(pSce->Sub_ctr - 1);
     pSce->Sub_ctr = Sub_idx;
@@ -566,8 +566,8 @@ ULONG Return(SCE_TASK* pSce)
 
 ULONG Break(SCE_TASK* pSce)
 {
-    INT Sub_idx;
-    INT Loop_idx;
+    INT Sub_idx; // current subroutine nesting level
+    INT Loop_idx; // innermost loop level being left
 
     Sub_idx = (SCHAR)pSce->Sub_ctr;
     Loop_idx = pSce->Loop_ctr[Sub_idx];
@@ -579,10 +579,10 @@ ULONG Break(SCE_TASK* pSce)
 
 ULONG Work_copy(SCE_TASK* pSce)
 {
-    ULONG Dst_ofs;
-    UCHAR* pData;
-    UCHAR D0;
-    UCHAR D2;
+    ULONG Dst_ofs; // byte offset from the end of the record to the destination
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UCHAR D0; // source Sce_work variable number
+    UCHAR D2; // nonzero stores a halfword, zero stores a byte
 
     pData = pSce->Data;
     D0 = pData[1];
@@ -670,11 +670,11 @@ typedef struct
 
 ULONG Ck(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    LONG D0;
-    LONG D1;
-    LONG D2;
-    ULONG* pFlg;
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    LONG D0; // Flg_addr index
+    LONG D1; // flag bit selector
+    LONG D2; // result (1 when the tested bit is set; inverted when the selector high byte is 0)
+    ULONG* pFlg; // flag word containing the tested bit
 
     pData = pSce->Data;
     D0 = pData[1];                  // Flg_addr index
@@ -701,13 +701,13 @@ ULONG Ck(SCE_TASK* pSce)
 
 ULONG Set(SCE_TASK* pSce)
 {
-    UCHAR* pData;
-    UCHAR D0;
-    LONG D1;
-    LONG D2;
-    ULONG* pFlg;
-    ULONG Top;
-    LONG Bit;
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UCHAR D0; // Flg_addr index
+    LONG D1; // flag bit number
+    LONG D2; // operation (0 = clear, 1 = set, 7 = toggle)
+    ULONG* pFlg; // flag word containing the bit
+    ULONG Top; // mask of the most significant bit, shifted right by Bit
+    LONG Bit; // bit position within the flag word
 
     pData = pSce->Data;
     D0 = pData[1];
@@ -743,11 +743,11 @@ typedef struct
 
 ULONG Cmp(SCE_TASK* pSce)
 {
-    LONG Cmp_val;
-    LONG Var_val;
-    UINT Cmp_word;
-    UCHAR* pData;
-    UINT Var_no;
+    LONG Cmp_val; // value to compare against
+    LONG Var_val; // current value of the Sce_work variable
+    UINT Cmp_word; // packed comparison operator (high byte) and variable number (low byte)
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UINT Var_no; // Sce_work variable number (variables start at 4)
 
     pData = pSce->Data;
     Cmp_word = ((SCE_CMP_REC*)pData)->Cmp_word;
@@ -783,9 +783,9 @@ typedef struct
 
 ULONG Save(SCE_TASK* pSce)
 {
-    UCHAR Var_no;
-    LONG Set_val;
-    UCHAR* pData;
+    UCHAR Var_no; // destination Sce_work variable number (variables start at 4)
+    LONG Set_val; // value to store
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Var_no = pData[1];
@@ -797,9 +797,9 @@ ULONG Save(SCE_TASK* pSce)
 
 ULONG Copy(SCE_TASK* pSce)
 {
-    UCHAR Dst_no;
-    UCHAR Src_no;
-    UCHAR* pData;
+    UCHAR Dst_no; // destination Sce_work variable number
+    UCHAR Src_no; // source Sce_work variable number
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Dst_no = pData[1];
@@ -819,9 +819,9 @@ typedef struct
 
 ULONG Calc(SCE_TASK* pSce)
 {
-    LONG Imm;
-    USHORT Cmd_word;
-    UCHAR* pData;
+    LONG Imm; // immediate operand
+    USHORT Cmd_word; // packed operation (low byte) and destination variable (high byte)
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Cmd_word = ((SCE_CALC_REC*)pData)->Cmd_word;
@@ -837,10 +837,10 @@ ULONG Calc2(SCE_TASK* pSce)
         With LONG locals the Sce_work read is a single halfword load passed straight to Calc_branch,
         and the frame has 32 bytes with no extra stack slots.
     */
-    LONG Op_no;
-    LONG Dst_no;
-    LONG Src_val;
-    UCHAR* pData;
+    LONG Op_no; // calculation operation number
+    LONG Dst_no; // destination Sce_work variable number
+    LONG Src_val; // operand read from a Sce_work variable
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Op_no = pData[1];
@@ -853,7 +853,7 @@ ULONG Calc2(SCE_TASK* pSce)
 
 VOID Calc_branch(ULONG Exp, SHORT* Ans, LONG Num)
 {
-    LONG Value;
+    LONG Value; // new value to store through Ans
 
     switch (Exp)
     {
@@ -867,10 +867,18 @@ VOID Calc_branch(ULONG Exp, SHORT* Ans, LONG Num)
         *Ans = *Ans * Num;
         return;
     case CALC_DIV:
-        { INT q; DIV_S(q, (INT)*Ans, Num); *Ans = (SHORT)q; }
+        {
+            INT q; // quotient of *Ans / Num
+            DIV_S(q, (INT)*Ans, Num);
+            *Ans = (SHORT)q;
+        }
         return;
     case CALC_MOD:
-        { INT r; MOD_S(r, (INT)*Ans, Num); *Ans = (SHORT)r; }
+        {
+            INT r; // remainder of *Ans / Num
+            MOD_S(r, (INT)*Ans, Num);
+            *Ans = (SHORT)r;
+        }
         return;
     case CALC_OR:
         Value = (USHORT)*Ans | Num;
@@ -908,8 +916,8 @@ ULONG Sce_rnd(SCE_TASK* pSce)
 
 ULONG Cut_chg(SCE_TASK* pSce)
 {
-    ULONG D0;
-    ULONG* pStatus_flg;
+    ULONG D0; // cut number in bits 0-6, bit 7 set to clear Bg_chg_flg afterwards
+    ULONG* pStatus_flg; // local alias for G.Status_flg
 
     /*
         The address of G.Status_flg is cached in a local pointer and used both
@@ -964,11 +972,11 @@ ULONG Cut_auto(SCE_TASK* pSce)
 
 ULONG Cut_replace(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG D1;
-    register VCUT* pCcut;
-    UCHAR Fcut;
-    ULONG cur;
+    register ULONG D0; // first cut number of the pair to swap
+    register ULONG D1; // second cut number of the pair to swap
+    register VCUT* pCcut; // cursor over the room cut table
+    UCHAR Fcut; // from-cut of the current table entry (0xFF ends the table)
+    ULONG cur; // copy of Fcut used for the comparisons
 
     D0 = pSce->Data[1];
     D1 = pSce->Data[2];
@@ -1006,8 +1014,9 @@ ULONG Cut_replace(SCE_TASK* pSce)
 
 ULONG Cut_be_set(register SCE_TASK* pSce)
 {
-    register ULONG D0, Be_val;
-    register VCUT* pCcut = G.pRoom->pVcut;
+    register ULONG D0; // from-cut number to find, then the entry offset
+    register ULONG Be_val; // Be_flg value to store
+    register VCUT* pCcut = G.pRoom->pVcut; // cursor over the room cut table
 
     D0 = pSce->Data[1];
     while (pCcut->Fcut != D0)
@@ -1033,10 +1042,10 @@ typedef struct
 
 ULONG Message_on(SCE_TASK* pSce)
 {
-    UCHAR Mess_no;
-    UCHAR Attr_b;
-    USHORT Stop_hi;
-    UCHAR* pData;
+    UCHAR Mess_no; // message number
+    UCHAR Attr_b; // message attribute bits
+    USHORT Stop_hi; // high half of the stop-flag mask
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Mess_no = pData[2];
@@ -1050,7 +1059,7 @@ ULONG Message_on(SCE_TASK* pSce)
 
 ULONG Aot_set(SCE_TASK* pSce)
 {
-    SCE_AOT** ppAot;
+    SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     ppAot = &G.Sce_aot[pSce->Data[1]];
     if (*ppAot == (SCE_AOT*)0x0)
@@ -1064,7 +1073,7 @@ ULONG Aot_set(SCE_TASK* pSce)
 
 ULONG Aot_set_4p(SCE_TASK* pSce)
 {
-    SCE_AOT** ppAot;
+    SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     ppAot = &G.Sce_aot[pSce->Data[1]];
     if (*ppAot == (SCE_AOT*)0x0)
@@ -1079,7 +1088,7 @@ ULONG Aot_set_4p(SCE_TASK* pSce)
 
 ULONG Door_aot_set(SCE_TASK* pSce)
 {
-    SCE_AOT** ppAot;
+    SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     /*
         The address of the Sce_aot slot is formed once and reused for both the
@@ -1097,7 +1106,7 @@ ULONG Door_aot_set(SCE_TASK* pSce)
 
 ULONG Door_aot_set_4p(SCE_TASK* pSce)
 {
-    SCE_AOT** ppAot;
+    SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     // The address of the Sce_aot slot is formed once and used for both the NULL test and the store.
     ppAot = &G.Sce_aot[pSce->Data[1]];
@@ -1121,14 +1130,14 @@ typedef struct
 ULONG Item_aot_set(SCE_TASK* pSce)
 {
     // reserved to match the function's frame size; never read
-    volatile INT Rsv[2];
-    UCHAR Work_a;
-    USHORT Flg_bit;
-    ULONG Ret;
-    ULONG* p;
-    UCHAR* pData;
-    UINT Ob_no;
-    tagGLOBAL* pG;
+    volatile INT Rsv[2];    // unused stack padding
+    UCHAR Work_a; // AOT slot number, then the item action flags
+    USHORT Flg_bit; // flag bit selector of the item
+    ULONG Ret; // nonzero when the item has already been taken
+    ULONG* p; // item flag array for the current stage
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UINT Ob_no; // object-model slot of the item (0x20 or more means none)
+    tagGLOBAL* pG; // local alias for the global work area G
 
     pG = &G;
     pData = pSce->Data;
@@ -1176,14 +1185,14 @@ ULONG Item_aot_set(SCE_TASK* pSce)
 
 ULONG Item_aot_set2(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG Flg_no;
-    register ULONG Om_no;
-    register ULONG* A0;
-    register ULONG* A1;
-    register ULONG Rate;
-    register UCHAR* pData;
-    register tagGLOBAL* pG;
+    register ULONG D0; // AOT slot number, then the item action flags
+    register ULONG Flg_no; // item flag bit number
+    register ULONG Om_no; // object-model slot of the item (32 or more means none)
+    register ULONG* A0; // item flag array for the current stage
+    register ULONG* A1; // extra-data flag array for the current stage
+    register ULONG Rate; // percent chance of the alternate item
+    register UCHAR* pData; // local alias for the opcode record at the script cursor
+    register tagGLOBAL* pG; // local alias for the global work area G
     SVECTOR Svec; // unused; reserved to match the function's frame size
     extern INT Stage_room_to_mapno(INT Stage_no, INT Room_no);
     extern VOID Flg_on(ULONG* p, ULONG x);
@@ -1258,14 +1267,14 @@ typedef struct
 ULONG Item_aot_set_4p(SCE_TASK* pSce)
 {
     // reserved to match the function's frame size; never read
-    volatile INT Rsv[2];
-    UCHAR Work_a;
-    USHORT Flg_bit;
-    ULONG Ret;
-    ULONG* p;
-    UCHAR* pData;
-    UINT Ob_no;
-    tagGLOBAL* pG;
+    volatile INT Rsv[2];    // unused stack padding
+    UCHAR Work_a; // AOT slot number, then the item action flags
+    USHORT Flg_bit; // flag bit selector of the item
+    ULONG Ret; // nonzero when the item has already been taken
+    ULONG* p; // item flag array for the current stage
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UINT Ob_no; // object-model slot of the item (0x20 or more means none)
+    tagGLOBAL* pG; // local alias for the global work area G
 
     pG = &G;
     pData = pSce->Data;
@@ -1326,12 +1335,12 @@ typedef struct
 
 ULONG Aot_reset(SCE_TASK* pSce)
 {
-    register ULONG D0;
-    register ULONG D1;
-    register ULONG D2;
-    register SHORT* A0;
-    register SCE_AOT* pAot;
-    register UCHAR* pData;
+    register ULONG D0; // old AOT type, then the new Id/Type pair
+    register ULONG D1; // new floor number
+    register ULONG D2; // new X position
+    register SHORT* A0; // data part of the AOT entry being rewritten
+    register SCE_AOT* pAot; // AOT entry being reset
+    register UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     pAot = G.Sce_aot[(SCHAR)pData[1]];
@@ -1358,7 +1367,7 @@ ULONG Aot_reset(SCE_TASK* pSce)
 
 ULONG Aot_on(SCE_TASK* pSce)
 {
-    SCE_AOT* pArg;
+    SCE_AOT* pArg; // data part of the AOT passed to its handler
 
     pCAot = G.Sce_aot[pSce->Data[1]];
     // +0x14: W field of the data part
@@ -1400,14 +1409,18 @@ typedef struct
 
 ULONG Obj_model_set(SCE_TASK* pSce)
 {
-    OBJ_MODEL_WORK* pOm;
-    tagGLOBAL* pG = &G;
-    UINT Om_no, Sup_mode;
-    UCHAR Sup_flg;
-    ULONG* pTmd;
-    UCHAR* pData;
-    LONG Work_a, Work_b, Work_d, Pos_z;
-    CC_PARTS_WORK* pCc;
+    OBJ_MODEL_WORK* pOm; // object-model slot being set up
+    tagGLOBAL* pG = &G; // local alias for the global work area G
+    UINT Om_no; // object-model slot number
+    UINT Sup_mode; // parent type from the two high bits of Sup_flg
+    UCHAR Sup_flg; // parent type (bits 6-7) and parent number (bits 0-5)
+    ULONG* pTmd; // TMD address of this object in the room data
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    LONG Work_a; // scratch for the record fields copied into pOm
+    LONG Work_b; // scratch for the record fields copied into pOm
+    LONG Work_d; // scratch for the record fields copied into pOm
+    LONG Pos_z; // Z position read from the record
+    CC_PARTS_WORK* pCc; // color-change slot set up for this object
 
     pData = pSce->Data;
 
@@ -1539,16 +1552,16 @@ typedef struct
 
 ULONG Super_set(SCE_TASK* pSce)
 {
-    tagGLOBAL* pG = &G;
-    UCHAR Sup_no;
-    MATRIX* pMat;
-    UINT Sup_val;
-    UINT Sup_mode;
-    ENEMY_WORK* pEm;
-    UCHAR* pData;
-    LONG Work_a;
-    LONG Work_b;
-    LONG Work_c;
+    tagGLOBAL* pG = &G; // local alias for the global work area G
+    UCHAR Sup_no; // parent part number (bit 7 selects a sub-part)
+    MATRIX* pMat; // matrix of the parent
+    UINT Sup_val; // parent type (bits 6-7) and parent number (bits 0-5)
+    UINT Sup_mode; // parent type from the two high bits of Sup_val
+    ENEMY_WORK* pEm; // work area being parented
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    LONG Work_a; // scratch for the record fields copied into pEm
+    LONG Work_b; // scratch for the record fields copied into pEm
+    LONG Work_c; // scratch for the record fields copied into pEm
 
     pData = pSce->Data;
     pEm = pSce->pWork;
@@ -1615,18 +1628,18 @@ typedef struct
 
 ULONG Super_on(SCE_TASK* pSce)
 {
-    UCHAR Sup_no;
-    UINT Sup_val;
-    MATRIX* pMat;
-    ENEMY_WORK* pEm;
-    UCHAR* pData;
-    LONG Work_a;
-    LONG Work_b;
-    LONG Work_c;
-    MATRIX Loc_mtx;
-    MATRIX World_mtx;
-    SVECTOR Rot_v;
-    SVECTOR Dir_w;
+    UCHAR Sup_no; // parent part number (bit 7 selects a sub-part)
+    UINT Sup_val; // parent type (bits 6-7) and parent number (bits 0-5)
+    MATRIX* pMat; // matrix of the parent
+    ENEMY_WORK* pEm; // work area being placed
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    LONG Work_a; // scratch for the record fields
+    LONG Work_b; // scratch for the record fields
+    LONG Work_c; // scratch for the record fields
+    MATRIX Loc_mtx; // local matrix built from the record offset and rotation
+    MATRIX World_mtx; // local matrix composed with the parent matrix
+    SVECTOR Rot_v; // rotation angles from the record, then the +X unit direction
+    SVECTOR Dir_w; // unit direction transformed into world space
 
     pData = pSce->Data;
     Sup_val = (UINT)pData[2];
@@ -1705,11 +1718,11 @@ ULONG Super_reset(SCE_TASK* pSce)
     LONG Cdir_x;        // Cdir_x read from the record (kept signed; a direct copy loads it unsigned)
     LONG Dir_y_s;       // Cdir_y source, read from the record
     LONG Dir_z_s;       // Cdir_z source, read from the record
-    ENEMY_WORK* pEm;
-    UCHAR* pData;
-    LONG Wm_x;
-    LONG Wm_y;
-    LONG Wm_z;
+    ENEMY_WORK* pEm; // work area being detached from its parent
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    LONG Wm_x; // world X position to keep
+    LONG Wm_y; // world Y position to keep
+    LONG Wm_z; // world Z position to keep
 
     pEm = pSce->pWork;
     pData = pSce->Data;
@@ -1732,10 +1745,10 @@ ULONG Super_reset(SCE_TASK* pSce)
 
 ULONG Work_set(SCE_TASK* pSce)
 {
-    UCHAR Kind;
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
-    INT Idx;
+    UCHAR Kind; // work area kind to select
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    ENEMY_WORK* pEm; // object-model slot cast as a work area
+    INT Idx; // index within the selected kind (signed)
 
     pData = pSce->Data;
     // The twelve speed fields are cleared as six word stores; each ULONG store below clears two adjacent SHORT fields.
@@ -1779,9 +1792,9 @@ typedef struct
 
 ULONG Parts_set(SCE_TASK* pSce)
 {
-    SHORT Parts_v;
-    PARTS_W* pParts;
-    UCHAR* pData;
+    SHORT Parts_v; // value to store
+    PARTS_W* pParts; // part being modified
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Parts_v = ((SCE_PARTS_REC*)pData)->Parts_v;
@@ -1823,9 +1836,9 @@ typedef struct
 
 ULONG Speed_set(SCE_TASK* pSce)
 {
-    UCHAR Spd_idx;
-    USHORT Spd_val;
-    UCHAR* pData;
+    UCHAR Spd_idx; // index of the speed field to set
+    USHORT Spd_val; // new speed value
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     Spd_idx = pData[1];
@@ -1838,10 +1851,10 @@ ULONG Speed_set(SCE_TASK* pSce)
 
 ULONG Add_speed(SCE_TASK* pSce)
 {
-    ULONG S0;
-    ULONG S1;
-    ULONG S2;
-    ENEMY_WORK* pEm;
+    ULONG S0; // X speed, then X rotation speed
+    ULONG S1; // Y speed, then Y rotation speed
+    ULONG S2; // Z speed, then Z rotation speed
+    ENEMY_WORK* pEm; // work area being moved
 
     pEm = pSce->pWork;
     S0 = pSce->Spd_x;
@@ -1883,11 +1896,11 @@ typedef struct
 
 ULONG Pos_set(SCE_TASK* pSce)
 {
-    LONG S0;
-    LONG S1;
-    LONG S2;
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
+    LONG S0; // new X position
+    LONG S1; // new Y position
+    LONG S2; // new Z position
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    ENEMY_WORK* pEm; // work area being moved
 
     pData = pSce->Data;
     pEm = pSce->pWork;
@@ -1916,8 +1929,8 @@ ULONG Dir_set(SCE_TASK* pSce)
     LONG Cdir_x;        // Cdir_x read from the record (kept signed; a direct copy loads it unsigned)
     LONG Dir_y_s;       // Cdir_y source, read from the record
     LONG Dir_z_s;       // Cdir_z source, read from the record
-    UCHAR* pData;
-    ENEMY_WORK* pEm;
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    ENEMY_WORK* pEm; // work area being turned
 
     pData = pSce->Data;
     pEm = pSce->pWork;
@@ -2010,9 +2023,9 @@ ULONG Member_copy(SCE_TASK* pSce)
         char is unsigned in this build, so the record pointer is signed char. The destination selects
         Sce_work[Dst_no - 4] directly.
     */
-    ULONG Dst_no;
-    ULONG Mem_no;
-    SCHAR* pData;
+    ULONG Dst_no; // destination Sce_work variable number
+    ULONG Mem_no; // member number to read
+    SCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = (SCHAR*)pSce->Data;
     Dst_no = pData[1];
@@ -2032,12 +2045,12 @@ typedef struct
 
 ULONG Member_cmp(SCE_TASK* pSce)
 {
-    INT Cmp_word;
-    UCHAR* pData;
-    UINT Mem_val;
-    ULONG Ret;
-    INT Cmp_op;
-    UINT Cmp_val;
+    INT Cmp_word; // packed comparison operator (high byte) and member number (low byte)
+    UCHAR* pData; // local alias for the opcode record at the script cursor
+    UINT Mem_val; // current value of the member
+    ULONG Ret; // result; also the range-check flag for the operator
+    INT Cmp_op; // comparison operator
+    UINT Cmp_val; // value to compare against
 
     pData = pSce->Data;
     Cmp_word = ((SCE_MEMBER_CMP_REC*)pData)->Cmp_word;
@@ -2066,7 +2079,7 @@ ULONG Member_cmp(SCE_TASK* pSce)
 
 LONG Load_member_branch(ENEMY_WORK* pW, ULONG Member)
 {
-    UINT Ret;
+    UINT Ret; // member value; 0 for an unknown member number
 
     Ret = (UINT)(Member < 0x2C);
     if (Ret != 0)
@@ -2124,9 +2137,9 @@ LONG Load_member_branch(ENEMY_WORK* pW, ULONG Member)
 
 ULONG Member_calc(SCE_TASK* pSce)
 {
-    LONG Imm;
-    USHORT Cmd_word;
-    SHORT* Ans;
+    LONG Imm; // immediate operand
+    USHORT Cmd_word; // packed operation (low byte) and member number (high byte)
+    SHORT* Ans; // address of the member being updated
 
     Cmd_word = ((SCE_CALC_REC*)pSce->Data)->Cmd_word;
     Imm = ((SCE_CALC_REC*)pSce->Data)->Imm;
@@ -2138,7 +2151,7 @@ ULONG Member_calc(SCE_TASK* pSce)
 
 ULONG Member_calc2(SCE_TASK* pSce)
 {
-    SHORT* Ans;
+    SHORT* Ans; // address of the member being updated
 
     Ans = Load_member_addr_branch(pSce->pWork, (UINT)pSce->Data[2]);
     Calc_branch((UINT)pSce->Data[1], Ans, (INT)G.SaveData.Sce_work[pSce->Data[3] - 4]);
@@ -2148,7 +2161,7 @@ ULONG Member_calc2(SCE_TASK* pSce)
 
 SHORT* Load_member_addr_branch(ENEMY_WORK* pW, ULONG Member)
 {
-    ENEMY_WORK* pAddr;
+    ENEMY_WORK* pAddr; // address of the member; null for an unknown member number
 
     pAddr = (ENEMY_WORK*)(UINT)(Member < 0x2C);
     if ((ENEMY_WORK*)(UINT)(Member < 0x2C) != (ENEMY_WORK*)0x0)
@@ -2216,8 +2229,8 @@ typedef struct
 
 ULONG Dir_ck(SCE_TASK* pSce)
 {
-    LONG Ret;
-    UCHAR* pData;
+    LONG Ret; // result of the facing check (0 means not facing)
+    UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
     pSce->Data = pData + 8;

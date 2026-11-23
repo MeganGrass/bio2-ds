@@ -100,7 +100,7 @@ static CODE_PTR Em3a_move_tbl[13] =
     &Em3a_Move_walk2,   // 9 //
     &Em3a_Move_wallset, // 10 //
     &Em3a_Move_newfly,  // 11 //
-    &func_801026FC  // 12 //
+    &Em3a_Move_walk3  // 12 //
 };
 static UCHAR atck_rnd00[8] =
 {
@@ -387,8 +387,8 @@ static SHORT fire_ofs_tbl[72] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    register EM3A_FREE* pFp;
-    register ULONG d0;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register ULONG d0; // random 0-3 roll choosing the electric-spark effect
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -444,7 +444,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
     register ULONG i;
 
     *(LONG*)&pEm->Routine_0 = 1;
@@ -455,7 +455,9 @@ static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
     for (i = 0; i < 12; i++)
+    {
         ENEMY_FREE(pEm)[i] = 0;
+    }
 
     pEm->Spd_x = 0;
     pEm->Spd_y = 0;
@@ -494,7 +496,9 @@ static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pP_ptr = pEm->pSin_parts_ptr + 13;
     for (i = 0; i < 4; i++, pP_ptr++)
+    {
         pP_ptr->Be_flg |= EM3A_PARTS_BE_HIDDEN;
+    }
 
     EF->Wing_flg = 1;
     EF->Esc_limit = 2;
@@ -547,8 +551,8 @@ static VOID Em3a_Move_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!pEm->Routine_2)
     {
         pEm->Routine_2 = 1;
-        pEm->Timer0 = EF->Retail_2B ? 20 : (Rnd() & 0x1F) + 30;
-        EF->Retail_2B = 0;
+        pEm->Timer0 = EF->Wait_short ? 20 : (Rnd() & 0x1F) + 30;
+        EF->Wait_short = 0;
         *(LONG*)&pEm->Move_no = 0xF0000;
     }
 
@@ -563,8 +567,8 @@ static VOID Em3a_Move_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_select(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3A_FREE* pFp;
-    register LONG dist;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register LONG dist; // distance to the current target (sub-player when Target_pl is set)
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -655,8 +659,8 @@ static VOID Em3a_Mv_fly00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         EF->Jump_flg = 1;
         pEm->Timer3 = 0;
-        EF->Retail_26 = pEm->Pos_x;
-        EF->Retail_28 = pEm->Pos_z;
+        EF->Posx_stk = pEm->Pos_x;
+        EF->Posz_stk = pEm->Pos_z;
 
         Set_under_smoke(pEm);
     }
@@ -683,7 +687,7 @@ static VOID Set_under_smoke(ENEMY_WORK* pEm)
 
 static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg;  // current target: sub-player when Target_pl is set, else the main player
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -790,7 +794,8 @@ static VOID Em3a_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG dist, limit;
+    register LONG dist;     // distance to the current target (sub-player when Target_pl is set)
+    register LONG limit;    // stand-off distance kept from the player when the grab starts
 
     *(SHORT*)&pEm->Routine_2 = 1;
 
@@ -809,7 +814,7 @@ static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     limit = Cdir_ck(pEm, &G.Player) ? 500 : 1000;
     pEm->Spd_x = (dist - limit) / 26;
     pEm->Cdir_x = 0;
-    EF->Retail_2A = 0;
+    EF->Stuck_cnt = 0;
 }
 
 static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -843,24 +848,24 @@ static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             return;
         }
 
-            if (!(Rnd() & 7))
-            {
-                Set_blood(pEm, atck_mset_tbl[Rnd() & 3], 2);
-            }
+        if (!(Rnd() & 7))
+        {
+            Set_blood(pEm, atck_mset_tbl[Rnd() & 3], 2);
+        }
 
-            Joint_move(pEm, Kan, Seq, 0x100);
-            Em_seq_sound(pEm);
-            pEm->Pos_y += (pEm->Timer2++ & 2) ? 32 : -32;
+        Joint_move(pEm, Kan, Seq, 0x100);
+        Em_seq_sound(pEm);
+        pEm->Pos_y += (pEm->Timer2++ & 2) ? 32 : -32;
 
-            if (!(pEm->Timer2 & 3))
+        if (!(pEm->Timer2 & 3))
+        {
+            pEm->Timer3 -= 3;
+            if (Pl_life_down(3, 0) == 2)
             {
-                pEm->Timer3 -= 3;
-                if (Pl_life_down(3, 0) == 2)
-                {
-                    Em3a_Pl_to_die(0);
-                    *(SHORT*)&pEm->Routine_2 = 2;
-                }
+                Em3a_Pl_to_die(0);
+                *(SHORT*)&pEm->Routine_2 = 2;
             }
+        }
     }
 }
 
@@ -933,8 +938,8 @@ static VOID Em3a_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register SHORT dir;
+    register PLAYER_WORK* pTg;  // current target: sub-player when Target_pl is set, else the main player
+    register SHORT dir; // signed turn step toward the target (0 once facing it)
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
     dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x30);
@@ -1010,10 +1015,10 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 }
 
 // steering/speed helper shared by the walk-family move routines; Kan and Seq are unused
-static VOID func_801013EC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3A_FREE* pFp;
-    register SHORT dir;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register SHORT dir; // signed turn step toward the target (0 once facing it)
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -1033,9 +1038,9 @@ static VOID func_801013EC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3A_FREE* pFp;
-    register LONG dist;
-    register SHORT dir; // never assigned after the steering block moved to func_801013EC; the !dir test below reads it uninitialized
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register LONG dist; // distance to the current target (sub-player when Target_pl is set)
+    register SHORT dir; // never assigned after the steering block moved to Em3a_steer_update; the !dir test below reads it uninitialized
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
     dist = pFp->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl;
@@ -1051,7 +1056,7 @@ static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_x = 0;
     }
 
-    func_801013EC(pEm, Kan, Seq);
+    Em3a_steer_update(pEm, Kan, Seq);
 
     if (!--pEm->Timer0 || !dir)
     {
@@ -1089,7 +1094,7 @@ static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_escturn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg;  // current target: sub-player when Target_pl is set, else the main player
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1176,7 +1181,7 @@ static VOID Em3a_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT d0;
+    register SHORT d0; // saved Cdir_z, zeroed around Add_speedXYZ so the wall tilt does not skew the move
 
     if (!pEm->Routine_3)
     {
@@ -1241,8 +1246,9 @@ static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv, Sv2;
-    MATRIX M;
+    SVECTOR Sv;     // smoke spawn position (enemy position)
+    SVECTOR Sv2;    // smoke offset from the enemy (random spread)
+    MATRIX M;       // unused; reserves a stack slot
 
     switch (pEm->Routine_2)
     {
@@ -1318,10 +1324,10 @@ static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register EM3A_FREE* pFp;
-    register LONG dist;
-    register SHORT dir;
+    register PLAYER_WORK* pTg;  // main player (this routine always chases G.Player)
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register LONG dist;     // distance to the current target (sub-player when Target_pl is set)
+    register SHORT dir;     // signed turn step toward Dest_x/Dest_z
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
     pTg = &G.Player;
@@ -1442,7 +1448,7 @@ static VOID Em3a_Move_newfly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg;  // current target: sub-player when Target_pl is set, else the main player
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1532,9 +1538,9 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 15;
         *(LONG*)&pEm->Move_no = 0x70003;
         pEm->Spd_z = 0;
-        if (__builtin_abs(pEm->Pos_x - EF->Retail_26) < 800 && __builtin_abs(pEm->Pos_z - EF->Retail_28) < 800)
+        if (__builtin_abs(pEm->Pos_x - EF->Posx_stk) < 800 && __builtin_abs(pEm->Pos_z - EF->Posz_stk) < 800)
         {
-            if (++EF->Retail_2A >= 3)
+            if (++EF->Stuck_cnt >= 3)
             {
                 *(LONG*)&pEm->Routine_0 = 0xC01;
                 return;
@@ -1542,7 +1548,7 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            EF->Retail_2A = 0;
+            EF->Stuck_cnt = 0;
         }
 
     case 1:
@@ -1577,10 +1583,10 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 }
 
 // extended walk (Timer0 450) entered from Em3a_Mv_newfly30 after three landings near the take-off point
-static VOID func_801026FC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
+static VOID Em3a_Move_walk3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3A_FREE* pFp;
-    register LONG dist;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
+    register LONG dist; // distance to the current target (sub-player when Target_pl is set)
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
     dist = pFp->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl;
@@ -1594,10 +1600,10 @@ static VOID func_801026FC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pFp->Turn_rate = 16;
         pEm->Spd_y = pEm->Spd_z = 0;
         pEm->Cdir_x = 0;
-        pFp->Retail_2A = 0;
+        pFp->Stuck_cnt = 0;
     }
 
-    func_801013EC(pEm, Kan, Seq);
+    Em3a_steer_update(pEm, Kan, Seq);
 
     if (!--pEm->Timer0 || dist < 1700)
     {
@@ -1620,7 +1626,7 @@ static VOID Em3a_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_dmg_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3A_FREE* pFp;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -1659,7 +1665,7 @@ static VOID Em3a_dmg_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Esc_dmg_ck(ENEMY_WORK* pEm)
 {
-    register ULONG max;
+    register ULONG max; // full life for the current difficulty (100 easy, 150 normal)
 
     if (EF->On_wall)
     {
@@ -1695,7 +1701,7 @@ static VOID Em3a_dmg_ftl(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em3a_dmg_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     Snd_se_enem(3, pEm);
-    EF->Retail_2A = 0;
+    EF->Stuck_cnt = 0;
 
     if (!EF->Jump_flg)
     {
@@ -1705,7 +1711,7 @@ static VOID Em3a_dmg_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Wing_flg |= 0x80;
         Joint_move(pEm, Kan, Seq, 0x100);
         *(LONG*)&pEm->Routine_0 = 1;
-        EF->Retail_2B = 1;
+        EF->Wait_short = 1;
         EF->No_catch = 0;
         EF->Rno1_stk = pEm->Routine_1;
         EF->Rno2_stk = pEm->Routine_2;
@@ -1732,7 +1738,7 @@ static VOID Em3a_dmg_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Dmg_ftl00_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg;  // current target: sub-player when Target_pl is set, else the main player
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1800,7 +1806,7 @@ static VOID Em3a_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em3a_dmg_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG i;
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
 
     Snd_se_enem(3, pEm);
     EF->Old_dmg = pEm->Routine_1;
@@ -1854,8 +1860,9 @@ static VOID Em3a_dmg_fire10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em3a_dmg_fire20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG i;
-    register PARTS_W* pP_ptr, *pQ_ptr;
-    register EM3A_FREE* pFp;
+    register PARTS_W* pP_ptr;   // current body-part work entry (or the hidden source part 13-16)
+    register PARTS_W* pQ_ptr;   // wing part (3-6) being restored from the hidden source part
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -1980,7 +1987,7 @@ static VOID Em3a_dmg_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em3a_dmg_fire200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG i;
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
 
     if (pEm->Routine_1 == EF->Old_dmg)
     {
@@ -2099,8 +2106,9 @@ static VOID Em3a_Die_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, Dmg;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
+    register ULONG i;
+    register ULONG Dmg; // damage type that killed it (Routine_1 index into the dmg tables)
 
     Dmg = pEm->Routine_1;
 
@@ -2158,7 +2166,7 @@ static VOID Em3a_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Die_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
     register ULONG i;
 
     if (EF->Wing_flg & 1)
@@ -2186,7 +2194,7 @@ static VOID Em3a_Die_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
     register ULONG i;
 
     if (!pEm->Routine_2)
@@ -2238,7 +2246,7 @@ static VOID Em3a_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
     register ULONG i;
 
     if (!pEm->Routine_2)
@@ -2275,7 +2283,7 @@ static VOID Em3a_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3a_kage_move(ENEMY_WORK* pEm)
 {
-    register KAGE_WORK* pKage;
+    register KAGE_WORK* pKage;  // local alias for the enemy's shadow work
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -2298,7 +2306,7 @@ static VOID Em3a_kage_move(ENEMY_WORK* pEm)
         }
         break;
 
-    case 2: // retail's case-dispatch tree tests a third (empty) case value
+    case 2: // empty case; the dispatch tree tests a third case value
         break;
     }
 }
@@ -2360,7 +2368,7 @@ VOID PLDAMAGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Wing_set(ENEMY_WORK* pEm, ULONG No, SHORT Rx, SHORT Ry)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // body-part work entry being edited
 
     pP_ptr = pEm->pSin_parts_ptr + (No & 0x3F);
     if (!(No & 0x40))
@@ -2382,7 +2390,7 @@ static VOID Wing_set(ENEMY_WORK* pEm, ULONG No, SHORT Rx, SHORT Ry)
 
 static VOID Em3a_Wing(ENEMY_WORK* pEm)
 {
-    register EM3A_FREE* pFp;
+    register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
 
@@ -2486,7 +2494,7 @@ static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp)
 
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 {
-    register ENEMY_WORK* pTg;
+    register ENEMY_WORK* pTg;   // chosen target (main player, or sub-player when it is closer)
 
     pTg = (ENEMY_WORK*)&G.Player;
     EF->Target_pl = 0;
@@ -2505,8 +2513,9 @@ static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 
 static ULONG Touch_ck_main(ENEMY_WORK* pEm, ULONG Pl, LONG Range, SHORT Dir)
 {
-    register PLAYER_WORK* pTg;
-    register LONG dist, ck;
+    register PLAYER_WORK* pTg;  // player (Pl set: sub-player) being touch-tested
+    register LONG dist;     // distance from the enemy to that player
+    register LONG ck;       // Goto00_ck result: 0 when the enemy faces the player within Dir
 
     if (Pl)
     {
@@ -2571,7 +2580,7 @@ static ULONG Bodyatck_ck(ENEMY_WORK* pEm)
 
 static VOID Em3a_Pl_to_dmg(ULONG pl, UCHAR dir)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;  // player (pl set: sub-player) receiving the state change
 
     pPl = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -2585,7 +2594,7 @@ static VOID Em3a_Pl_to_dmg(ULONG pl, UCHAR dir)
 
 static VOID Em3a_Pl_to_die(ULONG pl)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;  // player (pl set: sub-player) receiving the state change
 
     pPl = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -2597,12 +2606,13 @@ static VOID Em3a_Pl_to_die(ULONG pl)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    register ENEMY_WORK* pTg;
-    register PLAYER_WORK* pPl;
-    SVECTOR Sv;
-    register LONG dir, Id;
-    register EM3A_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr;   // body part the effect is attached to
+    register ENEMY_WORK* pTg;   // alias of pEm kept in a second register
+    register PLAYER_WORK* pPl;  // player the blood sprays toward (sub-player when Target_pl is set)
+    SVECTOR Sv;                 // effect position (part world position, or zero for a part-attached effect)
+    register LONG dir;          // direction from the enemy to the player
+    register LONG Id;           // effect id (low 7 bits of the table Id)
+    register EM3A_BLOOD_TBL* tbl;   // blood_id_tbl row selected by type
 
     tbl = &blood_id_tbl[type];
 
@@ -2631,10 +2641,11 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl)
 {
-    register SHORT* pTbl;
-    register EM3A_BLOOD_TBL* pTbl2;
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv, Sv2;
+    register SHORT* pTbl;       // cursor into the fire_ofs_tbl row (part, then x/y/z offsets)
+    register EM3A_BLOOD_TBL* pTbl2; // blood_id_tbl row selected by Type
+    register PARTS_W* pP_ptr;   // body part the flame/smoke is attached to
+    SVECTOR Sv;                 // effect position
+    SVECTOR Sv2;                // smoke offset (only used for the ground-smoke variant)
 
     pTbl = &fire_ofs_tbl[Tbl * 4];
 
@@ -2663,9 +2674,9 @@ static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl)
 
 static VOID Set_smoke(ENEMY_WORK* pEm, ULONG Type, SVECTOR* pBs, SVECTOR* pOf)
 {
-    register EM3A_BLOOD_TBL* pTbl;
-    SVECTOR Sv;
-    MATRIX M;
+    register EM3A_BLOOD_TBL* pTbl;  // blood_id_tbl row selected by Type
+    SVECTOR Sv;     // rotated offset plus base position
+    MATRIX M;       // enemy orientation used to rotate the offset
 
     pTbl = &blood_id_tbl[Type & 0x7F];
 

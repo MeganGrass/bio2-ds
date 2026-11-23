@@ -40,7 +40,7 @@ extern VOID Stage7(VOID);         // STAGE7.BIN
 /*
     overlay load-address cells; each holds an overlay's load destination, and
     Ld_task_tbl[].Ld_adr takes their address. The cells are defined in MEM_OVL.C,
-    included right after ASM.S so the table still lands where retail has it
+    included right after ASM.S so the table lands after it
  */
 extern ULONG* pTitle_adr;      // TITLE.BIN load destination
 extern ULONG* Diedemo_adr;     // DIEDEMO.BIN load destination
@@ -89,7 +89,7 @@ static ULONG* pPc;    // return address of the last Task_sleep caller
 
 VOID Init_scheduler(VOID)
 {
-    register LONG i;
+    register LONG i;    // task slot index
     register ULONG* pToT;    // kernel Table of Tables at 0x100
 
     pToT = (ULONG*)KERNEL_TOT_ADDR;
@@ -109,7 +109,7 @@ VOID Init_scheduler(VOID)
 
 VOID Scheduler(VOID)
 {
-    TASK* pCt;
+    TASK* pCt;    // task slot being scheduled
 
     pCt = Monitor.Task;
     do
@@ -141,7 +141,7 @@ VOID Scheduler(VOID)
 
 ULONG Task_lexecute(ULONG Level, ULONG Task_no)
 {
-    ULONG Size;
+    ULONG Size;    // bytes read by Cd_read
 
     Size = Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, 0, (UCHAR*)ExecuteStr);
     Task_execute(Level, (&Ld_task_tbl[Task_no])->Func);    // table entry is re-addressed after the call
@@ -162,7 +162,7 @@ VOID Task_execute(ULONG Level, VOID* pFuncall)
 
 VOID Task_sleep(ULONG Sleep_counter)
 {
-    TASK* pCt;
+    TASK* pCt;    // current task slot
 
     pCt = Monitor.pCtcb;
     pCt->Tcb_sleep_ctr = (SHORT)Sleep_counter;
@@ -179,7 +179,7 @@ VOID Task_sleep(ULONG Sleep_counter)
 
 VOID Task_exit(VOID)
 {
-    TASK* pCt;
+    TASK* pCt;    // current task slot
 
     pCt = Monitor.pCtcb;
     pCt->Tcb_status = 0;
@@ -191,7 +191,7 @@ VOID Task_exit(VOID)
 
 VOID Task_kill(ULONG Level)
 {
-    TASK* pT;
+    TASK* pT;    // slot of the task being killed
 
     pT = &Monitor.Task[Level];
     if (pT->Tcb_status != 0)
@@ -205,7 +205,7 @@ VOID Task_kill(ULONG Level)
 
 VOID Task_chain(VOID* pFuncall)
 {
-    TASK* pCt;
+    TASK* pCt;    // current task slot
 
     pCt = Monitor.pCtcb;
     pCt->Tcb_status = 2;

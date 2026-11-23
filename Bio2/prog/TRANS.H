@@ -34,8 +34,7 @@ struct TRANS
     POLY_FT4 Prim_poly_ft4[2][384]; // double-buffered POLY_FT4 work area
     POLY_FT4* pPoly_ft4_keep;       // next free quad in the current buffer
 
-    // no retail function reads or writes these bytes; keeps the struct's extent at the retail
-    // offset of the next retail global
+    // never read or written; keeps the struct's extent so the next global lands at its fixed offset
     UCHAR Unknown_tail[4];
 };
 

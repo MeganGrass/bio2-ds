@@ -23,9 +23,9 @@
 
 VOID Poly_eff2_init(VOID)
 {
-    ULONG i;
-    POLY_EFF2* pPe;
-    POLY_EFF2_WORK* pPew;
+    ULONG i;    // loop counter
+    POLY_EFF2* pPe;    // effect slot being initialised
+    POLY_EFF2_WORK* pPew;    // matching work slot, advanced in step with pPe
 
     i = 32;
     pPe = Poly_eff2;
@@ -57,16 +57,16 @@ VOID Poly_eff2_init(VOID)
 
 VOID Move_poly_eff2(VOID)
 {
-    UCHAR rnd;
+    UCHAR rnd;    // random byte for the per-segment turn
     LONG dir;    // turn offset (rnd & 0x7F) - 0x40, kept as a full LONG
-    ULONG xx;
-    ULONG i;
-    POLY_EFF2* pPe;
-    POLY_EFF2_WORK* pPew;
-    SVECTOR Psv0;
-    SVECTOR Tsv;
+    ULONG xx;    // segment length along the local X axis (0x226)
+    ULONG i;    // loop counter
+    POLY_EFF2* pPe;    // effect slot being set up
+    POLY_EFF2_WORK* pPew;    // work slot 0, holds the init state
+    SVECTOR Psv0;    // segment vector before rotation, (xx, 0, 0)
+    SVECTOR Tsv;    // segment vector rotated by the slot's direction
     SVECTOR Psv1;    // running base point, kept in memory across loop iterations
-    MATRIX M;
+    MATRIX M;    // rotation matrix built from the slot's direction angles
     MATRIX M1;    // unused: reserved only to keep the frame layout
 
     (VOID)M1;
@@ -88,26 +88,42 @@ VOID Move_poly_eff2(VOID)
             pPe->Prim0[0].clut = GetClut(0, 0x1E2);
             pPe->Prim0[1].tpage = GetTPage(2, 0, 0x40, 0);
             pPe->Prim0[1].clut = GetClut(0, 0x1E2);
-            pPe->Prim0[0].u0 = 0x20; pPe->Prim0[0].v0 = 0x20;
-            pPe->Prim0[0].u1 = 0xA0; pPe->Prim0[0].v1 = 0x20;
-            pPe->Prim0[0].u2 = 0x20; pPe->Prim0[0].v2 = 0xA0;
-            pPe->Prim0[0].u3 = 0xA0; pPe->Prim0[0].v3 = 0xA0;
-            pPe->Prim0[1].u0 = 0x20; pPe->Prim0[1].v0 = 0x20;
-            pPe->Prim0[1].u1 = 0xA0; pPe->Prim0[1].v1 = 0x20;
-            pPe->Prim0[1].u2 = 0x20; pPe->Prim0[1].v2 = 0xA0;
-            pPe->Prim0[1].u3 = 0xA0; pPe->Prim0[1].v3 = 0xA0;
+            pPe->Prim0[0].u0 = 0x20;
+            pPe->Prim0[0].v0 = 0x20;
+            pPe->Prim0[0].u1 = 0xA0;
+            pPe->Prim0[0].v1 = 0x20;
+            pPe->Prim0[0].u2 = 0x20;
+            pPe->Prim0[0].v2 = 0xA0;
+            pPe->Prim0[0].u3 = 0xA0;
+            pPe->Prim0[0].v3 = 0xA0;
+            pPe->Prim0[1].u0 = 0x20;
+            pPe->Prim0[1].v0 = 0x20;
+            pPe->Prim0[1].u1 = 0xA0;
+            pPe->Prim0[1].v1 = 0x20;
+            pPe->Prim0[1].u2 = 0x20;
+            pPe->Prim0[1].v2 = 0xA0;
+            pPe->Prim0[1].u3 = 0xA0;
+            pPe->Prim0[1].v3 = 0xA0;
             pPe->Prim1[0].tpage = GetTPage(2, 0, 0, 0xF0);
             pPe->Prim1[0].clut = GetClut(0, 0x1E2);
             pPe->Prim1[1].tpage = GetTPage(2, 0, 0, 0);
             pPe->Prim1[1].clut = GetClut(0, 0x1E2);
-            pPe->Prim1[0].u0 = 0x20; pPe->Prim1[0].v0 = 0x20;
-            pPe->Prim1[0].u1 = 0xA0; pPe->Prim1[0].v1 = 0x20;
-            pPe->Prim1[0].u2 = 0x20; pPe->Prim1[0].v2 = 0xA0;
-            pPe->Prim1[0].u3 = 0xA0; pPe->Prim1[0].v3 = 0xA0;
-            pPe->Prim1[1].u0 = 0x20; pPe->Prim1[1].v0 = 0x20;
-            pPe->Prim1[1].u1 = 0xA0; pPe->Prim1[1].v1 = 0x20;
-            pPe->Prim1[1].u2 = 0x20; pPe->Prim1[1].v2 = 0xA0;
-            pPe->Prim1[1].u3 = 0xA0; pPe->Prim1[1].v3 = 0xA0;
+            pPe->Prim1[0].u0 = 0x20;
+            pPe->Prim1[0].v0 = 0x20;
+            pPe->Prim1[0].u1 = 0xA0;
+            pPe->Prim1[0].v1 = 0x20;
+            pPe->Prim1[0].u2 = 0x20;
+            pPe->Prim1[0].v2 = 0xA0;
+            pPe->Prim1[0].u3 = 0xA0;
+            pPe->Prim1[0].v3 = 0xA0;
+            pPe->Prim1[1].u0 = 0x20;
+            pPe->Prim1[1].v0 = 0x20;
+            pPe->Prim1[1].u1 = 0xA0;
+            pPe->Prim1[1].v1 = 0x20;
+            pPe->Prim1[1].u2 = 0x20;
+            pPe->Prim1[1].v2 = 0xA0;
+            pPe->Prim1[1].u3 = 0xA0;
+            pPe->Prim1[1].v3 = 0xA0;
             pPe->Cdir_x = 0;
             pPe->Cdir_y = 0;
             pPe->Cdir_z = 0;
@@ -170,15 +186,15 @@ VOID Move_poly_eff2(VOID)
 
 VOID Sort_poly_eff2(VOID)
 {
-    POLY_EFF2* pPe;
-    POLY_GT4* pGt40;
-    POLY_GT4* pGt41;
-    ULONG otz;
-    ULONG* ot;
-    ULONG* ot_base;
-    ULONG i;
-    MATRIX Tm;
-    MATRIX Tm1;
+    POLY_EFF2* pPe;    // effect slot being sorted
+    POLY_GT4* pGt40;    // first quad of the slot in the current draw buffer
+    POLY_GT4* pGt41;    // second quad of the slot in the current draw buffer
+    ULONG otz;    // averaged depth of the four projected corners, clamped to 0x1FFF
+    ULONG* ot;    // ordering table slot for this depth
+    ULONG* ot_base;    // ordering table of the current draw buffer
+    ULONG i;    // loop counter
+    MATRIX Tm;    // unused: reserved only to keep the frame layout
+    MATRIX Tm1;    // unused: reserved only to keep the frame layout
 
     (VOID)Tm;
     (VOID)Tm1;
@@ -237,8 +253,8 @@ VOID Sort_poly_eff2(VOID)
 
 VOID Poly_eff_init(VOID)
 {
-    ULONG i;
-    POLY_EFF* pEff;
+    ULONG i;    // loop counter
+    POLY_EFF* pEff;    // effect slot being initialised
 
     i = 0x20;
     pEff = &Poly_eff[0];
@@ -266,14 +282,22 @@ VOID Set_poly_eff(VOID)
     Poly_eff[0].Prim[0].clut = GetClut(0, 0x1E2);
     Poly_eff[0].Prim[1].tpage = GetTPage(2, 0, 0x40, 0);
     Poly_eff[0].Prim[1].clut = GetClut(0, 0x1E2);
-    Poly_eff[0].Prim[0].u0 = 0x20; Poly_eff[0].Prim[0].v0 = 0x20;
-    Poly_eff[0].Prim[0].u1 = 0xA0; Poly_eff[0].Prim[0].v1 = 0x20;
-    Poly_eff[0].Prim[0].u2 = 0x20; Poly_eff[0].Prim[0].v2 = 0xA0;
-    Poly_eff[0].Prim[0].u3 = 0xA0; Poly_eff[0].Prim[0].v3 = 0xA0;
-    Poly_eff[0].Prim[1].u0 = 0x20; Poly_eff[0].Prim[1].v0 = 0x20;
-    Poly_eff[0].Prim[1].u1 = 0xA0; Poly_eff[0].Prim[1].v1 = 0x20;
-    Poly_eff[0].Prim[1].u2 = 0x20; Poly_eff[0].Prim[1].v2 = 0xA0;
-    Poly_eff[0].Prim[1].u3 = 0xA0; Poly_eff[0].Prim[1].v3 = 0xA0;
+    Poly_eff[0].Prim[0].u0 = 0x20;
+    Poly_eff[0].Prim[0].v0 = 0x20;
+    Poly_eff[0].Prim[0].u1 = 0xA0;
+    Poly_eff[0].Prim[0].v1 = 0x20;
+    Poly_eff[0].Prim[0].u2 = 0x20;
+    Poly_eff[0].Prim[0].v2 = 0xA0;
+    Poly_eff[0].Prim[0].u3 = 0xA0;
+    Poly_eff[0].Prim[0].v3 = 0xA0;
+    Poly_eff[0].Prim[1].u0 = 0x20;
+    Poly_eff[0].Prim[1].v0 = 0x20;
+    Poly_eff[0].Prim[1].u1 = 0xA0;
+    Poly_eff[0].Prim[1].v1 = 0x20;
+    Poly_eff[0].Prim[1].u2 = 0x20;
+    Poly_eff[0].Prim[1].v2 = 0xA0;
+    Poly_eff[0].Prim[1].u3 = 0xA0;
+    Poly_eff[0].Prim[1].v3 = 0xA0;
     // gradient rgb: 0x000000, 0x404040, 0x808080, 0xF0F0F0
     PE_SET_RGB(Poly_eff[0].Prim[0].r0, 0x000000);
     PE_SET_RGB(Poly_eff[0].Prim[0].r1, 0x404040);
@@ -294,12 +318,12 @@ VOID Set_poly_eff(VOID)
 
 VOID Sort_poly_eff(VOID)
 {
-    POLY_EFF* pPe;
-    POLY_GT4* pGt4;
-    ULONG otz;
-    ULONG* ot;
-    MATRIX Tm;
-    MATRIX Tm1;
+    POLY_EFF* pPe;    // effect slot 0, the only slot in use
+    POLY_GT4* pGt4;    // quad of the slot in the current draw buffer
+    ULONG otz;    // averaged depth of the four projected corners, clamped to 0x1FFF
+    ULONG* ot;    // ordering table of the current draw buffer
+    MATRIX Tm;    // local-to-world transform: slot rotation, translated near the player
+    MATRIX Tm1;    // Tm concatenated with the world-to-screen matrix
 
     pPe = Poly_eff;
     pGt4 = &pPe->Prim[G.Cbuf_id];

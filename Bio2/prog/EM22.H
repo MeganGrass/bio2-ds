@@ -15,11 +15,11 @@
 #include "EM_SUB.H"
 #include "DEF\FLAG.H"
 
-#define Rnd()       (((LONG (*)(VOID))Rnd)())    // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked, as retail does
-#define Cdir_ck     (*(INT (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked, as retail does
-#define Goto01      (*(INT (*)())Goto01)          // EM_SUB.H declares Goto01 with SHORT Dir/Add_dir params; this overlay calls it unnarrowed, as retail does
-#define Rot_vector  (*(INT (*)())Rot_vector)       // SUB.H declares Rot_vector with a SHORT direction param; this overlay calls it unnarrowed, as retail does
-#define Sca_get_dir (*(INT (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked, as retail does
+#define Rnd()       (((LONG (*)(VOID))Rnd)())    // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
+#define Cdir_ck     (*(INT (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked
+#define Goto01      (*(INT (*)())Goto01)          // EM_SUB.H declares Goto01 with SHORT Dir/Add_dir params; this overlay calls it unnarrowed
+#define Rot_vector  (*(INT (*)())Rot_vector)       // SUB.H declares Rot_vector with a SHORT direction param; this overlay calls it unnarrowed
+#define Sca_get_dir (*(INT (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
 #ifdef OVL_26
 #define EM_MAIN    Em222
@@ -121,7 +121,7 @@ static VOID Em22_mv16(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // Em22_mv[23]: a scenario drop like Em22_mv10, waits on Sce_free0, drops, re-orients against the
 // floor, and lands
-static VOID func_80102C40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // root check, then dispatches to the current damage sub-handler by Damage_no
 static VOID Em22_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -156,7 +156,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // Em22_dm[7] (Attribute bit 0x200, set during Em22_mv0a's leap): drops the licker from leap height to
 // the saved ground height and gets it up, like Em22_dm_fall
-static VOID func_80106764(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em22_dm_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // picks the death reaction type (Damage_no) from the current attribute/wall/ground state
 static VOID Em22_die_ck(ENEMY_WORK* pEm);
@@ -179,9 +179,9 @@ static VOID Em22_die_climb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 // vertical-wall counterpart of Em22_die_wall
 static VOID Em22_die_wall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// Em22_die[5] (Attribute bit 0x200): Em22_die_wall with func_80106764's leap-fall damage in place of
+// Em22_die[5] (Attribute bit 0x200): Em22_die_wall with Em22_dm_leap's leap-fall damage in place of
 // Em22_dm_fall
-static VOID func_80106FC4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em22_die_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // root check, then dispatches to the current scripted sub-state by Routine_1
 static VOID Em22_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -196,7 +196,7 @@ VOID EM_PLDM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static ULONG Em22_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg);
 
 // sets bit 0x8000 in Be_flg of all 22 parts; called once from Em22_Die when the death sequence starts
-static VOID func_80101790(ENEMY_WORK* pEm);
+static VOID Em22_set_cut_ck(ENEMY_WORK* pEm);
 
 // empty; unused branch-check placeholder
 static VOID Em22_no_br(ENEMY_WORK* pEm);

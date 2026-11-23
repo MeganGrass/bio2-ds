@@ -9,7 +9,7 @@
  */
 
 /*
-    enemy 25: damage, death, scenario and helper routines. Retail EM25.C #includes
+    enemy 25: damage, death, scenario and helper routines. EM25.C #includes
     this file: its static tables point at the static functions here and vice versa,
     and both files' code and data form one object. Compiled on its own (the EM25_C
     gate undefined) the guarded block below supplies the declarations EM25.C would
@@ -19,8 +19,8 @@
 #include "EM25.H"
 #include "DEF\FLAG.H"
 
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
+extern GLOBAL G;    // global game state
+extern MATRIX GsIDMATRIX;    // identity matrix
 
 // ---- functions of this file ----
 
@@ -455,7 +455,7 @@ static VOID Em25_dm_ftl211(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG no;
+    register ULONG no;  // random leg number (0..7) for the extra blood spray
 
     if (!pEm->Routine_2)
     {
@@ -480,8 +480,9 @@ static VOID Em25_dm_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, d0;
+    register PARTS_W* pP_ptr;   // body part picked for the blood spray
+    register ULONG i;    // loop index
+    register ULONG d0;  // random body part index (3..18)
 
     pEm->Routine_1 = 7;
     Em25_dm_ftl(pEm, Kan, Seq);
@@ -499,8 +500,9 @@ static VOID Em25_dm_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, d0;
+    register PARTS_W* pP_ptr;   // body part picked for the blood spray
+    register ULONG i;    // loop index
+    register ULONG d0;  // random body part index (3..18)
 
     for (i = 0; i < 5; i++)
     {
@@ -518,8 +520,9 @@ static VOID Em25_dm_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG base, no;
+    register PARTS_W* pP_ptr;   // leg part receiving the acid-burn effect
+    register ULONG base;    // first part index of the chosen leg (no * 2 + 3)
+    register ULONG no;      // random leg number (0..7)
 
     no = Rnd() & 7;
     base = no * 2 + 3;
@@ -558,9 +561,10 @@ static VOID Em25_dm_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register EM25_FREE* pFp;
-    register ULONG i, d0;
+    register PARTS_W* pP_ptr;   // body part picked for the blood spray
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
+    register ULONG i;    // loop index
+    register ULONG d0;  // random body part index (3..18)
 
     pFp = EF;
     if (!pFp->No_fire)
@@ -614,7 +618,7 @@ static VOID Em25_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM25_FREE* pFp;
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
 
     pFp = EF;
 
@@ -648,7 +652,7 @@ static VOID Em25_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (!EF->Water_rno)
             {
                 EF->Water_rno = 3;
-                EF->Retail_27 = 1;
+                EF->Water_flt = 1;
             }
         }
         *(ULONG*)&pEm->Routine_0 = 7;
@@ -712,8 +716,8 @@ static VOID Em25_Die_nml101(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_nml1010(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;   // walking part pointer over the first 8 parts
+    SVECTOR Sv;                 // splash position at the water surface
     register ULONG i;  // foot-part splash loop index
 
     if (EF->Cont_flg)
@@ -733,7 +737,7 @@ static VOID Em25_Die_nml1010(ENEMY_WORK* pEm)
         }
 
         EF->Water_rno = 1;
-        EF->Retail_27 = 1;
+        EF->Water_flt = 1;
     }
 }
 
@@ -883,7 +887,7 @@ static VOID Em25_Die_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (!EF->Water_rno)
             {
                 EF->Water_rno = 3;
-                EF->Retail_27 = 1;
+                EF->Water_flt = 1;
             }
         }
         *(ULONG*)&pEm->Routine_0 = 7;
@@ -961,7 +965,7 @@ static VOID Em25_Die_ftl30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Die_break_set(ENEMY_WORK* pEm)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
     register PARTS_W* pP_ptr;  // broken neck-part pointer
 
     pEm->Neck_flg |= NECK_FLG_DISABLE;
@@ -985,8 +989,10 @@ static VOID Die_break_set(ENEMY_WORK* pEm)
 
 static VOID Em25_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, d0, d1;
+    register PARTS_W* pP_ptr;   // body part picked for the blood spray
+    register ULONG i;    // loop index
+    register ULONG d0;  // random body part index (3..18)
+    register ULONG d1;  // blood effect type (5 in water, else 4)
 
     if (!pEm->Routine_2 && !EF->Die_weak)
     {
@@ -1009,8 +1015,10 @@ static VOID Em25_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, d0, d1;
+    register PARTS_W* pP_ptr;   // body part picked for the blood spray
+    register ULONG i;    // loop index
+    register ULONG d0;  // random body part index (3..18)
+    register ULONG d1;  // blood effect type (5 in water, else 4)
 
     if (!pEm->Routine_2 && !EF->Die_weak)
     {
@@ -1117,7 +1125,7 @@ static VOID Em25_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_kage_move(ENEMY_WORK* pEm)
 {
-    register KAGE_WORK* pKage;
+    register KAGE_WORK* pKage;  // shadow work block of this enemy
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -1163,7 +1171,7 @@ static VOID Em25_kage_move(ENEMY_WORK* pEm)
 
 static VOID Em25_float_move(ENEMY_WORK* pEm)
 {
-    register EM25_FREE* pFp;
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
 
     pFp = EF;
 
@@ -1176,7 +1184,7 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
     {
         // no water here: sink straight to the ground and clear the floating state
         pFp->Hitline = 1;
-        pFp->Retail_27 = 0;
+        pFp->Water_flt = 0;
         pEm->Pos_y = pEm->Ground;
         return;
     }
@@ -1186,12 +1194,12 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
         case 1:
             pFp->Water_rno = 2;
             pEm->Spd_y = 140;
-            pFp->Retail_2C = 0;
+            pFp->Float_ofs = 0;
 
         case 2:
             // bob around the water surface
-            pFp->Retail_2C += pEm->Spd_y;
-            pEm->Pos_y = pEm->Water + 70 + pFp->Retail_2C;
+            pFp->Float_ofs += pEm->Spd_y;
+            pEm->Pos_y = pEm->Water + 70 + pFp->Float_ofs;
             pEm->Spd_y -= 15;
             if (pEm->Spd_y <= 0)
             {
@@ -1219,10 +1227,11 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
 
 static VOID Em25_foot_set(ENEMY_WORK* pEm, UCHAR Flg)
 {
-    register PARTS_W* pP_ptr;
-    register UCHAR no;
-    MATRIX Tm;
-    register SHORT dx, dz;
+    register PARTS_W* pP_ptr;   // foot part (first part, then the selected foot)
+    register UCHAR no;          // Foot_flg bit of the selected foot (Flg * 4)
+    MATRIX Tm;                  // accumulated foot matrix in world space
+    register SHORT dx;      // X movement of the foot part since the last frame
+    register SHORT dz;      // Z movement of the foot part since the last frame
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1251,8 +1260,9 @@ static VOID Em25_foot_set(ENEMY_WORK* pEm, UCHAR Flg)
 
 static SHORT Em25_goto00(ENEMY_WORK* pEm, SHORT rr)
 {
-    register PLAYER_WORK* pTg;
-    register LONG x, z;
+    register PLAYER_WORK* pTg;  // current target (player or sub-player)
+    register LONG x;        // X offset from the enemy to the target
+    register LONG z;        // Z offset from the enemy to the target
 
     pTg = (EF->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1270,10 +1280,10 @@ static SHORT Em25_goto00(ENEMY_WORK* pEm, SHORT rr)
 
 static ULONG Ck_lock_wall(ENEMY_WORK* pEm)
 {
-    register SCA_DATA** ppScd;
-    register EM25_FREE* pFp;
-    register USHORT pos;
-    register USHORT dir;
+    register SCA_DATA** ppScd;  // walking pointer over the collision hits
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
+    register USHORT pos;        // wall side index (0..3) from Sca_get_dir
+    register USHORT dir;        // enemy facing snapped to the nearest 0x400 side
 
     ppScd = G.pSca_hit_data;
     pFp = EF;
@@ -1295,7 +1305,7 @@ static ULONG Ck_lock_wall(ENEMY_WORK* pEm)
 
 static VOID Em25_wall_rot(ENEMY_WORK* pEm, SHORT rot)
 {
-    register EM25_FREE* pFp;
+    register EM25_FREE* pFp;    // local alias for this enemy's overlay free block (EF)
 
     pFp = EF;
 
@@ -1318,8 +1328,8 @@ static VOID Em25_wall_rot(ENEMY_WORK* pEm, SHORT rot)
 
 static VOID Em25_add_speed(ENEMY_WORK* pEm, LONG rx, LONG ry, LONG rz)
 {
-    SVECTOR Sv;
-    MATRIX M;
+    SVECTOR Sv;     // rotation angles, then the rotated speed vector
+    MATRIX M;       // rotation matrix of the enemy orientation plus offsets
 
     Sv.vx = pEm->Cdir_x + rx;
     Sv.vy = pEm->Cdir_y + ry;
@@ -1333,9 +1343,9 @@ static VOID Em25_add_speed(ENEMY_WORK* pEm, LONG rx, LONG ry, LONG rz)
 
 static LONG Ck_wall_edge(ENEMY_WORK* pEm, SHORT Scdir)
 {
-    register SCA_DATA* pSc;
-    register SHORT pos;
-    register LONG d;
+    register SCA_DATA* pSc;     // wall collision data the enemy is attached to
+    register SHORT pos;         // wall side index (EF->Wall_pos)
+    register LONG d;            // wall end coordinate
 
     pSc = EF->pWall;
 
@@ -1372,8 +1382,8 @@ static LONG Ck_wall_edge(ENEMY_WORK* pEm, SHORT Scdir)
 
 static LONG Ck_near_wall(ENEMY_WORK* pEm, SCA_DATA* pSc, SHORT dir)
 {
-    register LONG edge;
-    register PLAYER_WORK* pTg;
+    register LONG edge;         // coordinate of the wall edge on side dir
+    register PLAYER_WORK* pTg;  // current target (player or sub-player)
 
     pTg = (EF->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1398,7 +1408,7 @@ static LONG Ck_near_wall(ENEMY_WORK* pEm, SCA_DATA* pSc, SHORT dir)
 
 static LONG Ck_wall_other(ENEMY_WORK* pEm, SHORT r)
 {
-    register SCA_DATA** ppScd;
+    register SCA_DATA** ppScd;  // walking pointer over the collision hits
 
     if (!Sca_ck_hit((VECTOR*)&pEm->Pos_x, r, 1 << pEm->nFloor, 0x400))
     {
@@ -1426,9 +1436,11 @@ static LONG Ck_wall_other(ENEMY_WORK* pEm, SHORT r)
 
 static SHORT Ck_wall_to_pl(ENEMY_WORK* pEm, SHORT rot)
 {
-    register SHORT xx, yy, zz;
-    register PLAYER_WORK* pTg;
-    register LONG d;
+    register SHORT xx;              // saved Cdir_x, restored after the temporary wall-aligned turn test
+    register SHORT yy;              // saved Cdir_y
+    register SHORT zz;              // saved Cdir_z
+    register PLAYER_WORK* pTg;      // current target (player or sub-player)
+    register LONG d;                // turn result from Goto00_ck
 
     pTg = (EF->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1450,11 +1462,13 @@ static SHORT Ck_wall_to_pl(ENEMY_WORK* pEm, SHORT rot)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv, Sv2;
-    register EM25_BLOOD_TBL* tbl;
-    register LONG dir, Id;
-    MATRIX M;
+    register PARTS_W* pP_ptr;       // part the effect is attached to
+    SVECTOR Sv;                     // effect origin / rotated offset
+    SVECTOR Sv2;                    // unrotated offset from the part
+    register EM25_BLOOD_TBL* tbl;   // blood_id_tbl row for the requested type
+    register LONG dir;              // effect direction
+    register LONG Id;               // Esp effect id (tbl->Id without the 0x80 attach flag)
+    MATRIX M;                       // rotation by dir
 
     tbl = &blood_id_tbl[type & 0x7F];
 
@@ -1505,9 +1519,10 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Set_poison(ENEMY_WORK* pEm, ULONG Type, SHORT Dir)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR sv, sv2;
-    MATRIX M;
+    register PARTS_W* pP_ptr;   // head part the poison is spat from
+    SVECTOR sv;     // effect origin / rotated offset
+    SVECTOR sv2;    // unrotated muzzle offset
+    MATRIX M;       // rotation by the enemy's Cdir
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sca_get_ground(&pEm->Pos_x, 100, 0x400, 0); // result unused
@@ -1539,8 +1554,9 @@ static VOID Set_poison(ENEMY_WORK* pEm, ULONG Type, SHORT Dir)
 
 static ULONG atck_ck_main(ENEMY_WORK* pEm, ULONG pl, LONG R)
 {
-    register PLAYER_WORK* pTg;
-    register LONG dist, ck;
+    register PLAYER_WORK* pTg;  // attack target (player or sub-player)
+    register LONG dist;     // distance to the target
+    register LONG ck;       // life-down result (2 = target dies)
 
     if (pl)
     {
@@ -1604,8 +1620,10 @@ static ULONG Em25_atck_ck(ENEMY_WORK* pEm, LONG R, LONG H)
 
 static LONG Foot_break_set(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, base, no;
+    register PARTS_W* pP_ptr;   // leg part being broken off
+    register ULONG i;    // loop index
+    register ULONG base;    // first part index of the chosen leg (no * 2 + 3)
+    register ULONG no;      // random leg number (0..7)
 
     if (EF->Dmg_type == 14)
     {
@@ -1643,8 +1661,8 @@ static LONG Foot_break_set(ENEMY_WORK* pEm)
 
 static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt)
 {
-    register ENEMY_WORK* pWk;
-    register ULONG total;
+    register ENEMY_WORK* pWk;   // newly spawned child enemy (id 0x26)
+    register ULONG total;       // number of id-0x26 enemies already alive
 
     if ((G.System_flg & SYS_EX_BATTLE) && (Rnd() & 3))
     {
@@ -1691,7 +1709,7 @@ static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt)
 
 static VOID Em25_Pl_to_dmg(ULONG pl, UCHAR dir)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;  // damaged player (player or sub-player)
 
     pPl = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1705,7 +1723,7 @@ static VOID Em25_Pl_to_dmg(ULONG pl, UCHAR dir)
 
 static VOID Em25_Pl_to_die(ULONG pl)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;  // killed player (player or sub-player)
 
     pPl = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1718,7 +1736,7 @@ static VOID Em25_Pl_to_die(ULONG pl)
 
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 {
-    register ENEMY_WORK* pTg;
+    register ENEMY_WORK* pTg;   // chosen target, the player unless the sub-player is closer
 
     pTg = (ENEMY_WORK*)&G.Player;
     EF->Target_pl = 0;
@@ -1753,8 +1771,8 @@ static VOID Set_foot_se(ENEMY_WORK* pEm)
 
 static VOID Chg_modelcol(ENEMY_WORK* pEm, ULONG Rgb)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // part being recoloured
+    register ULONG i;    // loop index
 
     for (i = 0; i < 20; i++)
     {
@@ -1794,8 +1812,9 @@ static LONG Ck_land(ENEMY_WORK* pEm, LONG Fe, LONG Fg, LONG Fw)
 
 static VOID Em25_spark_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i, d0;
+    register PARTS_W* pP_ptr;   // part picked for the spark effect
+    register ULONG i;    // loop index
+    register ULONG d0;  // random spark attach part index from biripos_tbl
 
     if (!EF->Spark_cnt)
     {
@@ -1818,8 +1837,8 @@ static VOID Em25_spark_move(ENEMY_WORK* pEm)
 
 static VOID Set_gunrange(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK* pTg;
-    register LONG dh;
+    register PLAYER_WORK* pTg;  // the player (the sub-player is not considered here)
+    register LONG dh;           // player height minus own height (positive = player is lower)
 
     pTg = &G.Player;
 

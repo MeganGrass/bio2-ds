@@ -1,47 +1,45 @@
 # PADIF.S - LIBPAD module PADIF: the pad interrupt state table padIntFunc and its five states (SLUS-00748)
 # Resident Evil 2 (SLUS-00748) decompilation
-# Source of truth: the retail bytes of SLUS_007.48 (DS): code 0x80097694..0x80097C74 (376 words, 1504 bytes) and data
-# 0x800C3A14..0x800C3A34 (8 words). Assembled with ASPSX 2.56 (-G0) by tmp\build_sdk_members.py (the PADIF row of
-# tmp\sdk_members.txt) and spliced by tmp\patch_libsnd2.py into the PSY-Q 4.2 LIBPAD archive in place of the stock PADIF
-# member, so the member keeps its archive position and the linker places it where DS has it.
+# 376 code words (1504 bytes) and 8 data words. Assembled with ASPSX 2.56 (-G0) and used in place of the stock PADIF member
+# of the PSY-Q 4.2 LIBPAD archive, so the member keeps its archive position.
 #
 # What the module is
-#   The pad driver of the retail disc is PSY-Q's LIBPAD (PadInitDirect / PadInitMtap). PADMAIN's SIO0 interrupt routine
-#   (DS 0x80096784) calls padIntFunc[_padSioState++], one state per interrupt, and PADIF holds those states. A state puts
+#   The pad driver is PSY-Q's LIBPAD (PadInitDirect / PadInitMtap). PADMAIN's SIO0 interrupt routine
+#   (_padPortStep) calls padIntFunc[_padSioState++], one state per interrupt, and PADIF holds those states. A state puts
 #   the next byte (padState4: all the remaining bytes) of the polling packet on the port with _padSioRW / _padSioRW2 and
 #   returns the byte it received (>= 0) or a negative code; the interrupt routine answers a negative code by going on to the
 #   next port (_padFuncNextPort). The codes: -2 and -20 come back from _padSioRW2 / _padSioRW (the byte could not be
 #   exchanged), -3 is padState4's "no acknowledge" (_padClrIntSio0 timed out), -9 is a reply that does not fit the protocol.
 #
-#     state  routine    DS address   job
-#       0    padState0  0x80097694   SendAuto on the channel, then start the packet (the 0x01 address byte)
-#       1    padState1  0x800976D4   light-gun hook, auto-info of ports A and B, command byte (0x42, or the port's mode byte)
-#       2    padState2  0x800977AC   auto-info of ports C and D, second command byte (multitap select); the reply is the id
-#                                    byte, whose low nibble gives the byte count padByteCount
-#       3    padState3  0x8009786C   next byte out, the reply must be 0x5A
-#       4    padState4  0x800978F8   multitap preamble, bookkeeping for the other channel, the remaining bytes; the reply to
-#                                    the last byte is read straight from the SIO0 data register
+#     state  routine    job
+#       0    padState0  SendAuto on the channel, then start the packet (the 0x01 address byte)
+#       1    padState1  light-gun hook, auto-info of ports A and B, command byte (0x42, or the port's mode byte)
+#       2    padState2  auto-info of ports C and D, second command byte (multitap select); the reply is the id
+#                       byte, whose low nibble gives the byte count padByteCount
+#       3    padState3  next byte out, the reply must be 0x5A
+#       4    padState4  multitap preamble, bookkeeping for the other channel, the remaining bytes; the reply to
+#                       the last byte is read straight from the SIO0 data register
 #
-# Data (.data, DS 0x800C3A14): padByteCount (bytes of the packet still to move), padData (pointer to the SIO0 data
+# Data (.data): padByteCount (bytes of the packet still to move), padData (pointer to the SIO0 data
 #   register, 0x1F801040), padSendFlag (result of SendAuto in state 0), then the exported table padIntFunc[5]. The five
-#   routines and the three variables are file-local in the original; only padIntFunc is exported (the member header of the
+#   routines and the three variables are file-local; only padIntFunc is exported (the member header of the
 #   archive keeps that export list). _padFunc*, _padSioChan, _padChanStart, _padGunExec, _padModeMtap, _padInfoDir and
 #   _padFixResult belong to PADMAIN; PadInitDirect / PadInitMtap and the sequence modules PADSEQD / PADSEQM point each
 #   _padFunc* at the direct or the multitap flavour of the routine.
 #
 # Why assembly
-#   The retail revision of PADIF is in no PSY-Q archive (4.2: 1472 bytes, 4.3: 1520, DS: 1504). Against the 4.2 module DS
+#   This revision of PADIF is in no PSY-Q archive (4.2: 1472 bytes, 4.3: 1520, this one: 1504). Against the 4.2 module it
 #   has the 0x5A / 0 tests of the reply in padState3 (+5 words) and the _padModeMtap test in padState4 (+5 words), and lacks
-#   the two padding words at the end of the module. No compiler or assembler on hand reproduces the code: DS fills many
-#   branch delay slots with a store, a load or the release of the stack frame, which the 4.0 compiler (it writes the
+#   the two padding words at the end of the module. No compiler or assembler on hand reproduces the code: many
+#   branch delay slots hold a store, a load or the release of the stack frame, which the 4.0 compiler (it writes the
 #   release as its own instruction, one word more per routine) and ASPSX 2.56 (it never fills a delay slot) do not do. A member
-#   that the C compiler cannot reproduce is kept as assembly source (user decision 2026-11-04), and PADIF is one of them.
+#   that the C compiler cannot reproduce is kept as assembly source, and PADIF is one of them.
 #
-# Source conventions (ASPSX 2.56, CRLF lines)
+# Source conventions (ASPSX 2.56; sdklibbuild gives it a CRLF copy)
 #   - Registers are numeric except $sp (ASPSX 2.56 knows no $v0, $a0, $s0 or $ra): $1 at, $2-$3 v0-v1, $4-$5 a0-a1,
 #     $16-$21 s0-s5, $31 ra.
-#   - Branch delay slots are written out under .set noreorder exactly as DS has them; ASPSX 2.56 never fills one.
-#   - "lw $2,sym", "sw $2,sym" and "la $3,sym" are assembler macros (lui + lw, lui $at + sw, lui + addiu): they give DS's
+#   - Branch delay slots are written out under .set noreorder; ASPSX 2.56 never fills one.
+#   - "lw $2,sym", "sw $2,sym" and "la $3,sym" are assembler macros (lui + lw, lui $at + sw, lui + addiu): they give the
 #     instruction pairs, each half with its own relocation, so the linker supplies the addresses.
 #   - The two "--padByteCount" tests of padState4 keep the lui before the branch and put the store into the branch's delay
 #     slot. ASPSX 2.56 has no %hi / %lo operators ("sw $2,sym($1)" expands to three words), and it does not accept a .word as
@@ -50,12 +48,9 @@
 #     instruction, the branch offset is computed from the labels, and the store takes the low half of the address of
 #     padByteCount from the linker. These two sites (four words) are the only instructions not written as mnemonics.
 #
-# Verification
-#   - Linked at the DS addresses (code 0x80097694, data 0x800C3A14, the external symbols at their DS addresses) by PSYLINK
-#     the 376 code words and the 8 data words equal SLUS_007.48 byte for byte, without masks.
-#   - In the project link every word equals DS except the relocation fields of the 101 words that carry one, and those hold
-#     what the link's own symbol addresses require; the table padIntFunc holds the same offsets (0x000, 0x040, 0x118, 0x1D8,
-#     0x264) from the start of the code as DS.
+# Layout
+#   - The relocation fields of the 101 words that carry one hold what the link's own symbol addresses require; the table
+#     padIntFunc holds the offsets (0x000, 0x040, 0x118, 0x1D8, 0x264) from the start of the code.
 
 	.set    noreorder
 
@@ -67,7 +62,7 @@
 	.equ    INFO_SIZE,240               # size of one info record
 
 # ---------------------------------------------------------------------------------------------------------------------
-# padState0 - DS 0x80097694, state 0 (16 words)
+# padState0 - state 0 (16 words)
 #   static int padState0(PADCHAN *p)
 #   {
 #       padSendFlag = (*_padFuncSendAuto)(p);       /* p is still in $a0 when the pointer is called */
@@ -76,7 +71,7 @@
 #   padSendFlag is what states 1 and 2 test before they push the auto-info of the four ports. $16 (s0) = p.
 # ---------------------------------------------------------------------------------------------------------------------
 	.text
-padState0:              # DS 0x80097694
+padState0:
 	addiu   $sp,$sp,-24                 # frame of 24 bytes (saves $s0 and $ra)
 	sw      $16,16($sp)                 # save $s0
 	lw      $2,_padFuncSendAuto         # $v0 = the SendAuto routine of the port flavour (lui + lw)
@@ -93,7 +88,7 @@ padState0:              # DS 0x80097694
 	addiu   $sp,$sp,24                  #   delay slot: release the frame
 
 # ---------------------------------------------------------------------------------------------------------------------
-# padState1 - DS 0x800976D4, state 1 (54 words)
+# padState1 - state 1 (54 words)
 #   static int padState1(PADCHAN *p)
 #   {
 #       if (_padSioChan == _padChanStart && _padGunExec) {      /* light gun: first channel of the cycle only */
@@ -104,13 +99,13 @@ padState0:              # DS 0x80097694
 #           (*_padFuncSendAuto)(p->info);
 #           (*_padFuncSendAuto)(p->info + INFO_SIZE);
 #       }
-#       if (p->mode != 0)                                       /* the mode byte is read twice, as in DS */
+#       if (p->mode != 0)                                       /* the mode byte is read twice */
 #           return _padSioRW2(p, p->mode);
 #       return _padSioRW2(p, 0x42);                             /* 0x42: the poll command */
 #   }
 #   The loads of _padSioChan and _padChanStart are scheduled ahead of the frame setup. $16 (s0) = p.
 # ---------------------------------------------------------------------------------------------------------------------
-padState1:              # DS 0x800976D4
+padState1:
 	lw      $3,_padSioChan              # $v1 = _padSioChan
 	lw      $2,_padChanStart            # $v0 = _padChanStart
 	addiu   $sp,$sp,-24                 # frame of 24 bytes
@@ -130,7 +125,7 @@ padState1:              # DS 0x800976D4
 	nop                                 # load delay
 	jalr    $2
 	nop                                 #   delay slot
-padState1_auto:         # DS 0x80097734  auto-info of ports A and B
+padState1_auto:         # auto-info of ports A and B
 	lw      $2,padSendFlag              # if (padSendFlag) ...
 	nop                                 # load delay
 	beq     $2,$0,padState1_cmd         # ... else skip the auto-info
@@ -145,16 +140,16 @@ padState1_auto:         # DS 0x80097734  auto-info of ports A and B
 	nop                                 # load delay
 	jalr    $2
 	addiu   $4,$4,INFO_SIZE             #   delay slot: $a0 = p->info + 240
-padState1_cmd:          # DS 0x80097778  command byte
+padState1_cmd:          # command byte
 	lbu     $2,CH_MODE($16)             # $v0 = p->mode (tested here ...)
 	nop                                 # load delay
 	bne     $2,$0,padState1_modeByte    # nonzero: the mode byte is the command
 	move    $4,$16                      #   delay slot: $a0 = p
 	j       padState1_send              # zero: the command is 0x42
 	li      $5,0x42                     #   delay slot: $a1 = 0x42 (poll)
-padState1_modeByte:             # DS 0x80097790
+padState1_modeByte:
 	lbu     $5,CH_MODE($16)             # $a1 = p->mode (... and read a second time)
-padState1_send:         # DS 0x80097794
+padState1_send:
 	jal     _padSioRW2                  # return _padSioRW2(p, command)
 	nop                                 #   delay slot
 	lw      $31,20($sp)                 # epilogue
@@ -163,7 +158,7 @@ padState1_send:         # DS 0x80097794
 	addiu   $sp,$sp,24                  #   delay slot: release the frame
 
 # ---------------------------------------------------------------------------------------------------------------------
-# padState2 - DS 0x800977AC, state 2 (48 words)
+# padState2 - state 2 (48 words)
 #   static int padState2(PADCHAN *p)
 #   {
 #       int r;
@@ -180,7 +175,7 @@ padState1_send:         # DS 0x80097794
 #   }
 #   padSendFlag is loaded ahead of the frame setup. $16 (s0) = p.
 # ---------------------------------------------------------------------------------------------------------------------
-padState2:              # DS 0x800977AC
+padState2:
 	lw      $2,padSendFlag              # $v0 = padSendFlag
 	addiu   $sp,$sp,-24                 # frame of 24 bytes
 	sw      $16,16($sp)                 # save $s0
@@ -197,13 +192,13 @@ padState2:              # DS 0x800977AC
 	nop                                 # load delay
 	jalr    $2
 	addiu   $4,$4,INFO_SIZE*3           #   delay slot: $a0 = p->info + 720
-padState2_probe:                # DS 0x800977F8  second command byte
+padState2_probe:                # second command byte
 	lbu     $2,CH_MODE($16)             # $v0 = p->mode
 	nop                                 # load delay
 	bne     $2,$0,padState2_send        # mode != 0: the second byte is 0
 	move    $5,$0                       #   delay slot: $a1 = 0
 	lw      $5,_padModeMtap             # mode == 0: $a1 = _padModeMtap
-padState2_send:         # DS 0x80097810
+padState2_send:
 	jal     _padSioRW2                  # r = _padSioRW2(p, $a1)
 	move    $4,$16                      #   delay slot: $a0 = p
 	move    $3,$2                       # $v1 = r
@@ -214,7 +209,7 @@ padState2_send:         # DS 0x80097810
 	andi    $2,$3,0xf                   #   delay slot: $v0 = low nibble
 	j       padState2_ret               # high nibble 0: return -9
 	li      $2,-9                       #   delay slot: $v0 = -9
-padState2_count:                # DS 0x80097838  byte count from the id byte
+padState2_count:                # byte count from the id byte
 	sll     $2,$2,1                     # low nibble * 2 = number of bytes
 	sw      $2,padByteCount             # padByteCount = bytes (lui $at + sw)
 	bne     $2,$0,padState2_ret         # count != 0: done, return 0
@@ -222,14 +217,14 @@ padState2_count:                # DS 0x80097838  byte count from the id byte
 	li      $2,32                       # nibble 0: 32 bytes
 	sw      $2,padByteCount
 	move    $2,$0                       # return 0
-padState2_ret:          # DS 0x8009785C
+padState2_ret:
 	lw      $31,20($sp)                 # epilogue
 	lw      $16,16($sp)
 	jr      $31
 	addiu   $sp,$sp,24                  #   delay slot: release the frame
 
 # ---------------------------------------------------------------------------------------------------------------------
-# padState3 - DS 0x8009786C, state 3 (35 words)
+# padState3 - state 3 (35 words)
 #   static int padState3(PADCHAN *p)
 #   {
 #       int mtap = 0, r;
@@ -243,7 +238,7 @@ padState2_ret:          # DS 0x8009785C
 #   }
 #   This state shifts the nibble with srl, padState4 uses sra for the same test. $16 (s0) = p.
 # ---------------------------------------------------------------------------------------------------------------------
-padState3:              # DS 0x8009786C
+padState3:
 	addiu   $sp,$sp,-24                 # frame of 24 bytes
 	sw      $16,16($sp)                 # save $s0
 	move    $16,$4                      # $s0 = p
@@ -258,7 +253,7 @@ padState3:              # DS 0x8009786C
 	lbu     $2,CH_MODE($16)             # $v0 = p->mode
 	nop                                 # load delay
 	sltiu   $5,$2,1                     # mtap = (p->mode == 0)
-padState3_send:         # DS 0x800978A4
+padState3_send:
 	lw      $2,_padFuncGetTxd           # $v0 = _padFuncGetTxd
 	nop                                 # load delay
 	jalr    $2                          # byte = (*_padFuncGetTxd)(p, mtap)
@@ -275,14 +270,14 @@ padState3_send:         # DS 0x800978A4
 	bgez    $3,padState3_ret            # any other r >= 0: return -9
 	li      $2,-9                       #   delay slot: $v0 = -9
 	move    $2,$3                       # r < 0: return r
-padState3_ret:          # DS 0x800978E8
+padState3_ret:
 	lw      $31,20($sp)                 # epilogue
 	lw      $16,16($sp)
 	jr      $31
 	addiu   $sp,$sp,24                  #   delay slot: release the frame
 
 # ---------------------------------------------------------------------------------------------------------------------
-# padState4 - DS 0x800978F8, state 4 (223 words)
+# padState4 - state 4 (223 words)
 #   Last state: the multitap preamble, the bookkeeping for the other channel, the remaining bytes of the packet and the
 #   last byte. Registers: $17 (s1) = p, $20 (s4) = mtap, $16 (s0) = i, later the pointer fix, $18 (s2) = off, later
 #   chan * INFO_SIZE, $19 (s3) = cur (a port info pointer), $21 (s5) = 3; $4 (a0) is chan for a moment, then st.
@@ -354,7 +349,7 @@ padState3_ret:          # DS 0x800978E8
 #       return 0;
 #   }
 # ---------------------------------------------------------------------------------------------------------------------
-padState4:              # DS 0x800978F8
+padState4:
 	addiu   $sp,$sp,-48                 # frame of 48 bytes (saves $s0-$s5 and $ra)
 	sw      $17,20($sp)                 # save $s1
 	move    $17,$4                      # $s1 = p
@@ -380,12 +375,12 @@ padState4:              # DS 0x800978F8
 	lbu     $2,CH_MODE($17)             # $v0 = p->mode
 	nop                                 # load delay
 	sltiu   $20,$2,1                    # mtap = (p->mode == 0)
-padState4_mtapTest:             # DS 0x80097964  multitap preamble if mtap
+padState4_mtapTest:             # multitap preamble if mtap
 	beq     $20,$0,padState4_ports      # no multitap: skip the preamble
 	nop                                 #   delay slot
 	li      $16,-1                      # i = -1
 	li      $18,-INFO_SIZE              # off = -INFO_SIZE
-padState4_mtapLoop:             # DS 0x80097974
+padState4_mtapLoop:
 	lw      $2,padByteCount             # $v0 = padByteCount (lui $v0 + lw)
 	nop                                 # load delay
 	addiu   $2,$2,-1                    # $v0 = padByteCount - 1
@@ -393,7 +388,7 @@ padState4_mtapLoop:             # DS 0x80097974
 	# --- .word values (see "Source conventions" at the top): the comments give the instruction each one encodes.
 	.set    noat
 	lui     $1,((padByteCount+0x8000)>>16)  # $at = hi(padByteCount)
-padState4_mtapCountBr:          # DS 0x80097988
+padState4_mtapCountBr:
 	.word   0x18400000|(((padState4_ports-padState4_mtapCountBr-4)>>2)&0xffff)  # blez $v0,padState4_ports
 	.word   0xac220000|(padByteCount&0xffff)  # sw $v0,lo(padByteCount)($at), in the delay slot of the blez
 	.set    at
@@ -404,7 +399,7 @@ padState4_mtapCountBr:          # DS 0x80097988
 	nop                                 # load delay
 	jalr    $2
 	addu    $4,$4,$18                   #   delay slot: $a0 = p->info + off
-padState4_mtapSend:             # DS 0x800979B0
+padState4_mtapSend:
 	move    $4,$17                      # $a0 = p
 	lw      $2,_padFuncGetTxd           # (*_padFuncGetTxd)(p, 1)
 	nop                                 # load delay
@@ -424,7 +419,7 @@ padState4_mtapSend:             # DS 0x800979B0
 	slti    $2,$16,4                    # i < 4: next byte
 	bne     $2,$0,padState4_mtapLoop
 	addiu   $18,$18,INFO_SIZE           #   delay slot: off += INFO_SIZE
-padState4_ports:                # DS 0x80097A00  bookkeeping for the other channel while padByteCount > 1
+padState4_ports:                # bookkeeping for the other channel while padByteCount > 1
 	lw      $3,_padSioChan              # $v1 = _padSioChan
 	lw      $2,padByteCount             # $v0 = padByteCount
 	nop                                 # load delay
@@ -438,7 +433,7 @@ padState4_ports:                # DS 0x80097A00  bookkeeping for the other chann
 	subu    $2,$2,$4                    # $v0 = chan * 15
 	sll     $18,$2,4                    # $s2 = chan * 240 = chan * INFO_SIZE
 	li      $21,3                       # $s5 = 3
-padState4_portLoop:             # DS 0x80097A40
+padState4_portLoop:
 	lw      $4,0($16)                   # $a0 = st = *fix
 	nop                                 # load delay
 	bltz    $4,padState4_lastTest       # st < 0: leave the loop
@@ -456,7 +451,7 @@ padState4_portLoop:             # DS 0x80097A40
 	nop                                 # load delay
 	jalr    $2
 	move    $4,$19                      #   delay slot: $a0 = cur
-padState4_portSt:               # DS 0x80097A8C  second look at st
+padState4_portSt:               # second look at st
 	lw      $3,0($16)                   # $v1 = st = *fix (read again)
 	nop                                 # load delay
 	beq     $3,$21,padState4_portSt3    # st == 3
@@ -470,20 +465,20 @@ padState4_portSt:               # DS 0x80097A8C  second look at st
 	nop                                 #   delay slot
 	j       padState4_portSt01          # st is 0 or 1
 	nop                                 #   delay slot
-padState4_portSt4:              # DS 0x80097AC0  st >= 4
+padState4_portSt4:              # st >= 4
 	li      $2,4
 	bne     $3,$2,padState4_portSend    # st > 4: nothing to change
 	move    $4,$17                      #   delay slot: $a0 = p
 	j       padState4_portSend          # st == 4: *fix = 3
 	sw      $21,0($16)                  #   delay slot: *fix = 3
-padState4_portSt3:              # DS 0x80097AD4  st == 3
+padState4_portSt3:              # st == 3
 	lw      $2,_padFuncRecvAuto         # (*_padFuncRecvAuto)(cur - INFO_SIZE)
 	nop                                 # load delay
 	jalr    $2
 	addiu   $4,$19,-INFO_SIZE           #   delay slot: $a0 = cur - 240
 	j       padState4_portStore         # *fix = 1
 	li      $2,1                        #   delay slot: v = 1
-padState4_portSt01:             # DS 0x80097AF0  st is 0 or 1
+padState4_portSt01:             # st is 0 or 1
 	lw      $2,_padInfoDir              # cur = _padInfoDir + chan * INFO_SIZE
 	nop                                 # load delay
 	addu    $19,$2,$18
@@ -496,10 +491,10 @@ padState4_portSt01:             # DS 0x80097AF0  st is 0 or 1
 	jalr    $2
 	move    $4,$19                      #   delay slot: $a0 = cur
 	li      $2,-1                       # v = -1
-padState4_portStore:            # DS 0x80097B2C
+padState4_portStore:
 	sw      $2,0($16)                   # *fix = v
 	move    $4,$17                      # $a0 = p
-padState4_portSend:             # DS 0x80097B34  one byte for this port
+padState4_portSend:             # one byte for this port
 	lw      $2,_padFuncGetTxd           # (*_padFuncGetTxd)(p, mtap)
 	nop                                 # load delay
 	jalr    $2
@@ -515,10 +510,10 @@ padState4_portSend:             # DS 0x80097B34  one byte for this port
 	nop                                 #   delay slot
 	bne     $2,$0,padState4_portNext    # acknowledged
 	nop                                 #   delay slot
-padState4_noAck:                # DS 0x80097B74  shared "return -3"
+padState4_noAck:                # shared "return -3"
 	j       padState4_ret               # no acknowledge: return -3
 	li      $2,-3                       #   delay slot: $v0 = -3
-padState4_portNext:             # DS 0x80097B7C
+padState4_portNext:
 	lw      $2,padByteCount             # padByteCount--
 	nop                                 # load delay
 	addiu   $2,$2,-1
@@ -528,7 +523,7 @@ padState4_portNext:             # DS 0x80097B7C
 	nop                                 #   delay slot
 	j       padState4_lastTest          # otherwise on to the last loop
 	nop                                 #   delay slot
-padState4_lastBody:             # DS 0x80097BA8  one byte of the last loop
+padState4_lastBody:             # one byte of the last loop
 	move    $4,$17                      # $a0 = p
 	lw      $2,_padFuncGetTxd           # (*_padFuncGetTxd)(p, mtap)
 	nop                                 # load delay
@@ -545,14 +540,14 @@ padState4_lastBody:             # DS 0x80097BA8  one byte of the last loop
 	nop                                 #   delay slot
 	beq     $2,$0,padState4_ret         # no acknowledge: return -3
 	li      $2,-3                       #   delay slot: $v0 = -3
-padState4_lastTest:             # DS 0x80097BEC  while (--padByteCount > 0)
+padState4_lastTest:             # while (--padByteCount > 0)
 	lw      $2,padByteCount             # $v0 = padByteCount (lui $v0 + lw)
 	nop                                 # load delay
 	addiu   $2,$2,-1                    # $v0 = padByteCount - 1
 	# --- The same arrangement as in the multitap loop: lui $at, bgtz, sw in the delay slot (.word values).
 	.set    noat
 	lui     $1,((padByteCount+0x8000)>>16)  # $at = hi(padByteCount)
-padState4_lastCountBr:          # DS 0x80097C00
+padState4_lastCountBr:
 	.word   0x1c400000|(((padState4_lastBody-padState4_lastCountBr-4)>>2)&0xffff)  # bgtz $v0,padState4_lastBody
 	.word   0xac220000|(padByteCount&0xffff)  # sw $v0,lo(padByteCount)($at), in the delay slot of the bgtz
 	.set    at
@@ -572,7 +567,7 @@ padState4_lastCountBr:          # DS 0x80097C00
 	jalr    $2                          # (*_padFuncNextPort)(0)
 	move    $4,$0                       #   delay slot: $a0 = 0
 	move    $2,$0                       # return 0
-padState4_ret:          # DS 0x80097C50
+padState4_ret:
 	lw      $31,40($sp)                 # epilogue: restore $ra, $s5 ... $s0
 	lw      $21,36($sp)
 	lw      $20,32($sp)
@@ -584,7 +579,7 @@ padState4_ret:          # DS 0x80097C50
 	addiu   $sp,$sp,48                  #   delay slot: release the frame
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Data - DS 0x800C3A14..0x800C3A34 (8 words)
+# Data (8 words)
 # ---------------------------------------------------------------------------------------------------------------------
 	.data
 padByteCount:           # bytes of the packet still to be moved: set by padState2 from the id byte, counted down by padState4

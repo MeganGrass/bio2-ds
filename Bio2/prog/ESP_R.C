@@ -18,6 +18,7 @@
 #include <STRINGS.H>
 #include "GAME.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "DIEDEMO.H"
 #include "EM_SUB.H"
 #include "ESP.H"
@@ -36,7 +37,6 @@
 #include "SUB.H"
 #include "DEF\DIV_CK.H"
 
-
 // Esp_0e uses the Snd_se_dir_ck() result without the halfword sign
 // extension a short return type adds (the callee returns 0 to 0xFFF)
 #define Snd_se_dir_ck_s32(Bx, Bz, Tx, Tz) (((LONG (*)(LONG, LONG, LONG, LONG))Snd_se_dir_ck)(Bx, Bz, Tx, Tz))
@@ -48,7 +48,7 @@ VOID Esp_00(VOID)
 
 VOID Esp_01(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     pESP->Be_flg = pESP->Free3;
     pESP->Tpage |= pESP->Free4;
@@ -61,8 +61,8 @@ VOID Esp_01(VOID)
 
 VOID Esp_02(VOID)
 {
-    LONG Anm_off;
-    UCHAR* pTime;
+    LONG Anm_off;   // random offset 0..Free5 added to Free0 to pick the animation frame
+    UCHAR* pTime;   // Time byte of the chosen animation step
 
     pESP->Be_flg = pESP->Free3;
     pESP->Tpage |= pESP->Free4;
@@ -102,11 +102,11 @@ VOID Esp_04(VOID)
 
 VOID Esp_05(VOID)
 {
-    LONG water;
-    LONG ground;
-    UCHAR idx;
-    VECTOR tvec;
-    ESP_WORK* pEsp;
+    LONG water;       // water surface height at the effect (0 = no water)
+    LONG ground;      // ground height under the effect (Sca_get_ground)
+    UCHAR idx;        // routine index: Free0 when the ground height changed, else Free1
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    ESP_WORK* pEsp;   // local alias of pESP
 
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (water != 0 && water < pESP->Pos_y)
@@ -145,7 +145,7 @@ VOID Esp_05(VOID)
 
 VOID Esp_06(VOID)
 {
-    ESP_WORK* p = pESP;
+    ESP_WORK* p = pESP;   // local alias of pESP
 
     if (p->Free0 != 0)
     {
@@ -161,8 +161,8 @@ VOID Esp_06(VOID)
 
 VOID Esp_07(VOID)
 {
-    ULONG bits;
-    VECTOR vec;
+    ULONG bits;   // sound code: Free5 in the high half, 1 in the low half
+    VECTOR vec;   // sound position copied from the effect's Pos
 
     pESP->Type += pESP->Free1;
     // the sound bits are formed from Free5 after the position vector is copied
@@ -185,7 +185,7 @@ VOID Esp_07(VOID)
 
 VOID Esp_08(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     Esp_01();
     pESP->Transx = (USHORT)(pESP->Transx + (Rnd_s32() % 5) * 0x200);
@@ -207,7 +207,7 @@ VOID Esp_09(VOID)
 
 VOID Esp_0a(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     pESP->Be_flg = 0x8003;
     pESP->Anm_cnt = (UCHAR)pESP->Free3;
@@ -233,9 +233,9 @@ VOID Esp_0b(VOID)
 
 VOID Esp_0c(VOID)
 {
-    ULONG uRet;
-    ESP_WORK* pNew;
-    ESP_WORK* pEsp;
+    ULONG uRet;       // slot returned by Esp_call3 (0xFF = pool full)
+    ESP_WORK* pNew;   // slot of the copy just spawned
+    ESP_WORK* pEsp;   // local alias of pESP
 
     if (pESP->Free2 != 0)
     {
@@ -294,19 +294,19 @@ const ATTACK_WORK Esp_aw_0e = { -200, 0, 100, 50 };
 
 VOID Esp_0e(VOID)
 {
-    SVECTOR svec;
-    VECTOR tvec;
-    ATTACK_WORK Aw;
-    ENEMY_WORK* pHit;
-    ESP_WORK* pEsp;
-    ESP_WORK* pDone;
-    LONG dist;
-    ULONG extra_z;
-    LONG dir;
-    SHORT cdir_z;
-    ULONG count;
-    ULONG step_x;
-    ULONG bRet;
+    SVECTOR svec;       // spark spawn position (Hot_*), raised and shifted per spark
+    VECTOR tvec;        // effect position, then absolute offsets to the target
+    ATTACK_WORK Aw;     // attack volume copied from Esp_aw_0e
+    ENEMY_WORK* pHit;   // enemy struck by the blast (PL_Hit_em)
+    ESP_WORK* pEsp;     // spark slot just spawned
+    ESP_WORK* pDone;    // local alias of pESP
+    LONG dist;          // distance from the effect to the target
+    ULONG extra_z;      // height difference to the target / 5, added to the spark Cdir_z
+    LONG dir;           // direction from the effect to the target relative to DirY
+    SHORT cdir_z;       // random Cdir_z base for the spark
+    ULONG count;        // sparks left to spawn (dist / 0x1B0, at least 1)
+    ULONG step_x;       // per-spark x step (height difference / count)
+    ULONG bRet;         // slot returned by Esp_call3 (0xFF = pool full)
 
     Aw = Esp_aw_0e;
     switch (pESP->Free0)
@@ -399,8 +399,8 @@ const ATTACK_WORK Esp_aw_0f = { -1400, 0, 350, 250 };
 
 VOID Esp_0f(VOID)
 {
-    VECTOR tvec;
-    ATTACK_WORK Aw;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    ATTACK_WORK Aw;   // attack volume copied from Esp_aw_0f
     LONG ground; // water height first, then the ground height under the effect
     LONG attack; // sum of the two Pos_em_at_ck results
 
@@ -456,8 +456,8 @@ VOID Esp_0f(VOID)
 
 VOID Esp_10(VOID)
 {
-    VECTOR tvec;
-    LONG ground;
+    VECTOR tvec;   // probe position copied from the effect's Pos
+    LONG ground;   // ground height under the effect, stored as ESP_GROUND_Y
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -471,8 +471,8 @@ VOID Esp_10(VOID)
 VOID Esp_11(VOID)
 {
     volatile INT Rsv[6]; // unused stack reservation to match the frame size
-    SSEQUENCE* pAnm;
-    LONG r;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
+    LONG r;            // random draw for the Free2 timer (10..12)
 
     pESP->Padd0 = (CHAR)(G.Player.Type - 9);
     pESP->Routine0 = 0x16;
@@ -501,8 +501,8 @@ VOID Esp_12(VOID)
 
 VOID Esp_13(VOID)
 {
-    ESP_WORK* pEsp;
-    SHORT padd1;
+    ESP_WORK* pEsp;   // local alias of pESP
+    SHORT padd1;      // Padd1 read before the decrement
 
     if (pESP->Padd2 != 0)
     {
@@ -563,7 +563,7 @@ VOID Esp_13(VOID)
 
 VOID Esp_14(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -605,9 +605,9 @@ const ATTACK_WORK Esp_aw_18 = { -800, 0, 400, 200 };
 
 VOID Esp_18(VOID)
 {
-    VECTOR tvec;
-    ATTACK_WORK Aw;
-    ULONG hit;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    ATTACK_WORK Aw;   // attack volume copied from Esp_aw_18
+    ULONG hit;        // Pos_em_at_ck result (nonzero = an enemy was struck)
     ESP_WORK* pEsp; // first bound check
     ESP_WORK* pEsp2; // second bound check
 
@@ -671,8 +671,8 @@ VOID Esp_18(VOID)
 
 VOID Esp_19(VOID)
 {
-    ESP_WORK* pE;
-    LONG water;
+    ESP_WORK* pE;   // local alias of pESP
+    LONG water;     // water surface height at the effect (0 = no water)
 
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (water != 0)
@@ -694,11 +694,11 @@ VOID Esp_1a(VOID)
 
 VOID Esp_1b(VOID)
 {
-    VECTOR tvec;
-    LONG ground;
-    SSEQUENCE* pAnm;
-    ESP_WORK* pEsp;
-    ESP_WORK* pEsp2;
+    VECTOR tvec;       // probe position copied from the effect's Pos
+    LONG ground;       // ground height under the effect (Sca_get_ground)
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
+    ESP_WORK* pEsp;    // local alias of pESP
+    ESP_WORK* pEsp2;   // second local alias of pESP
 
     pEsp = pESP;
     pEsp->Be_flg = 0xB003;
@@ -720,10 +720,10 @@ VOID Esp_1b(VOID)
 
 VOID Esp_1c(VOID)
 {
-    VECTOR tvec;
-    LONG ground;
-    UCHAR idx;
-    ESP_WORK* pEsp;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    LONG ground;      // water height first, then the ground height
+    UCHAR idx;        // routine index: Free0 when the ground height changed, else Free1
+    ESP_WORK* pEsp;   // local alias of pESP
 
     ground = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (ground != 0 && ground < pESP->Pos_y)
@@ -760,12 +760,12 @@ VOID Esp_1c(VOID)
 
 VOID Esp_1d(VOID)
 {
-    VECTOR tvec;
-    UCHAR bRet;
+    VECTOR tvec;   // probe position copied from the effect's Pos
+    UCHAR bRet;    // slot returned by Esp_call3 (0xFF = pool full)
 
     if (pESP->Speed_x < 1)
     {
-        ESP_WORK* pW = pESP;
+        ESP_WORK* pW = pESP;   // local alias of pESP
 
         pW->Add_x = 0;
         pW->Speed_x = 0;
@@ -807,7 +807,7 @@ VOID Esp_1e(VOID)
 
 VOID Esp_1f(VOID)
 {
-    UCHAR bRet;
+    UCHAR bRet;   // slot returned by Esp_call3 (0xFF = pool full)
 
     if (pESP->Padd1 >= 4)
     {
@@ -842,19 +842,19 @@ VOID Esp_1f(VOID)
 
 VOID Esp_20(VOID)
 {
-    VECTOR tvec;
-    ENEMY_WORK* pl;
-    USHORT tx;
-    USHORT ty;
-    LONG iy;
+    VECTOR tvec;        // probe position copied from the effect's Pos
+    ENEMY_WORK* pAem;   // player or enemy found by Pos_pl_at_ck (0 = none)
+    USHORT tx;          // Transx read as a USHORT
+    USHORT ty;          // Transy read as a USHORT
+    LONG iy;            // ty widened to LONG for the signed divide
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
     tvec.vz = pESP->Pos_z;
-    pl = (ENEMY_WORK*)Pos_pl_at_ck(&tvec, 800, 0x14);
-    if (pl != 0)
+    pAem = (ENEMY_WORK*)Pos_pl_at_ck(&tvec, 800, 0x14);
+    if (pAem != 0)
     {
-        if (pl->Id < 0x10)
+        if (pAem->Id < 0x10)
         {
             if ((pESP->Type & 8) != 0)
             {
@@ -891,8 +891,8 @@ VOID Esp_20(VOID)
 
 VOID Esp_21(VOID)
 {
-    SSEQUENCE* pAnm;
-    ESP_WORK* pEsp;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
+    ESP_WORK* pEsp;    // local alias of pESP
 
     if (pESP->Free1 != 0)
     {
@@ -915,8 +915,8 @@ VOID Esp_21(VOID)
 
 VOID Esp_22(VOID)
 {
-    LONG spd;
-    LONG padd1;
+    LONG spd;     // new random upward speed of the bounce
+    LONG padd1;   // Padd1 as a signed value, negated after the bounce
 
     if (pESP->Free3 != 0)
     {
@@ -945,8 +945,8 @@ VOID Esp_23(VOID)
 
 VOID Esp_24(VOID)
 {
-    LONG spd;
-    LONG padd1;
+    LONG spd;     // new random upward speed of the bounce
+    LONG padd1;   // Padd1 as a signed value, negated after the bounce
 
     pESP->Speed_x = (SHORT)((SCHAR)pESP->Padd1 * (Rnd_s32() % 70 + 50));
     pESP->Speed_z = (SHORT)((SCHAR)pESP->Padd1 * (Rnd_s32() % 50));
@@ -961,17 +961,17 @@ VOID Esp_24(VOID)
 
 VOID Esp_25(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     *(ULONG*)&pESP->Routine0 = 0;
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Add_y = 0;
         pEsp->Add_x = 0;
     }
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Anm_cnt = 6;
         pEsp->Speed_y = 0;
@@ -998,8 +998,8 @@ const ATTACK_WORK Esp_aw_28 = { -600, 0, 300, 150 };
 
 VOID Esp_28(VOID)
 {
-    VECTOR tvec;
-    ATTACK_WORK Aw;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    ATTACK_WORK Aw;   // attack volume copied from Esp_aw_28
 
     Aw = Esp_aw_28;
     tvec.vx = pESP->Pos_x;
@@ -1029,7 +1029,7 @@ VOID Esp_2a(VOID)
 
 VOID Esp_2b(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     pESP->Routine0 = 0;
     pESP->Routine1 = 0;
@@ -1042,8 +1042,8 @@ VOID Esp_2b(VOID)
 
 VOID Esp_2c(VOID)
 {
-    VECTOR vec;
-    ULONG code;
+    VECTOR vec;   // sound position copied from the effect's Pos
+    ULONG code;   // sound code: Free3 in the high half, 1 in the low half
 
     pESP->Free0 = 0x23;
     pESP->Speed_x = (SHORT)((pESP->Speed_x * 0x3C) / 100);
@@ -1058,9 +1058,9 @@ VOID Esp_2c(VOID)
 
 VOID Esp_2d(VOID)
 {
-    VECTOR vec;
-    ULONG code;
-    LONG spd;
+    VECTOR vec;   // sound position copied from the effect's Pos
+    ULONG code;   // sound code: Free3 in the high half, 1 in the low half
+    LONG spd;     // Speed_x before it is negated
 
     pESP->Free1 = 0x23;
     spd = pESP->Speed_x;
@@ -1075,7 +1075,7 @@ VOID Esp_2d(VOID)
 
 VOID Esp_2e(VOID)
 {
-    ESP_WORK* pEsp;
+    ESP_WORK* pEsp;   // local alias of pESP
 
     pEsp = pESP;
     pEsp->Add_y = 0;
@@ -1096,17 +1096,17 @@ typedef struct
 
 const ATTACK_WORK Esp_aw_2f[2] =
 {
-    { -2000, 0, 1000, 500 },
-    { -1000, 0, 500, 250 },
+    { -2000, 0, 1000, 500 },   // 0 //
+    { -1000, 0, 500, 250 }     // 1 //
 };
 
 VOID Esp_2f(VOID)
 {
-    VECTOR tvec;
-    LONG type_raw;
-    ESP_WORK* pEsp;
-    ULONG type_off;
-    ULONG call_base;
+    VECTOR tvec;       // effect position for the sound and attack probes
+    LONG type_raw;     // (Type - 0x0C) * 0xA00, the per-type offset of the spawn codes
+    ESP_WORK* pEsp;    // local alias of pESP
+    ULONG type_off;    // type_raw masked to 16 bits
+    ULONG call_base;   // type_off + 0x1700, base of the first and third spawn codes
     ATTACK_WORK_PAIR Aw; // the whole table is copied to the stack at entry
 
     Aw = *(ATTACK_WORK_PAIR*)Esp_aw_2f;
@@ -1167,15 +1167,15 @@ VOID Esp_2f(VOID)
 
 const ATTACK_WORK Esp_aw_30[2] =
 {
-    { -1200, 0, 600, 300 },
-    { -600, 0, 300, 150 },
+    { -1200, 0, 600, 300 },   // 0 //
+    { -600, 0, 300, 150 }     // 1 //
 };
 
 VOID Esp_30(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // saved t[] translation, restored at the end
     ATTACK_WORK_PAIR Aw; // the whole table is copied to the stack at entry
-    ESP_WORK* pEsp;
+    ESP_WORK* pEsp;   // local alias of pESP
 
     Aw = *(ATTACK_WORK_PAIR*)Esp_aw_30;
     pEsp = pESP;
@@ -1204,7 +1204,7 @@ VOID Esp_30(VOID)
             Esp_call3(0x41D2700, 0, (MATRIX*)pESP->m, NULL);
 
             {
-                UCHAR ret;
+                UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
                 ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 40), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
@@ -1215,7 +1215,7 @@ VOID Esp_30(VOID)
                 }
             }
             {
-                UCHAR ret;
+                UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
                 ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 80 + 400), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
@@ -1226,7 +1226,7 @@ VOID Esp_30(VOID)
                 }
             }
             {
-                UCHAR ret;
+                UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
                 ret = Esp_call3((((ULONG)(Rnd_s32() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd_s32() % 80 - 400), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
@@ -1260,7 +1260,7 @@ VOID Esp_30(VOID)
 
 VOID Esp_31(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // effect position for the sound and attack probes
     ATTACK_WORK_PAIR Aw; // the whole table is copied to the stack at entry, as in Esp_30
 
     Aw = *(ATTACK_WORK_PAIR*)Esp_aw_30;
@@ -1347,7 +1347,7 @@ VOID Esp_31(VOID)
 
 VOID Esp_32(VOID)
 {
-    ESP_WORK* pEsp;
+    ESP_WORK* pEsp;   // local alias of pESP
 
     pESP->Free0 = 0x40;
     pEsp = pESP;
@@ -1359,7 +1359,7 @@ VOID Esp_32(VOID)
 
 VOID Esp_33(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -1367,13 +1367,13 @@ VOID Esp_33(VOID)
     Snd_se_stad(0x3060001, &tvec);
     Esp_call3(0x30F1400, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Add_y = 0;
         pEsp->Add_x = 0;
     }
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Speed_y = 0;
         pEsp->Speed_x = 0;
@@ -1383,7 +1383,7 @@ VOID Esp_33(VOID)
 
 VOID Esp_34(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -1393,13 +1393,13 @@ VOID Esp_34(VOID)
     pESP->Anm_time = 2;
     Esp_call3(0x30F2800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Add_y = 0;
         pEsp->Add_x = 0;
     }
     {
-        ESP_WORK* pEsp = pESP;
+        ESP_WORK* pEsp = pESP;   // local alias of pESP
 
         pEsp->Speed_y = 0;
         pEsp->Speed_x = 0;
@@ -1410,11 +1410,11 @@ VOID Esp_34(VOID)
 
 VOID Esp_35(VOID)
 {
-    VECTOR tvec;
-    LONG ground;
-    ENEMY_WORK* pl;
-    ULONG code;
-    UCHAR idx;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    LONG ground;      // water height first, then the ground height
+    ENEMY_WORK* pl;   // player or enemy found by Pos_pl_at_ck (0 = none)
+    ULONG code;       // sound code (0x3060000 or 0x3160000), or-ed with 1
+    UCHAR idx;        // routine index: Free0 when the ground height changed, else Free1
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -1469,9 +1469,9 @@ VOID Esp_37(VOID)
 {
     if ((SCHAR)pESP->Padd0 < 0x14)
     {
-        USHORT tx;
-        USHORT ty;
-        LONG qx;
+        USHORT tx;   // Transx read as a USHORT
+        USHORT ty;   // Transy read as a USHORT
+        LONG qx;     // tx widened to LONG for the signed divide
 
         tx = pESP->Transx;
         qx = tx;
@@ -1482,10 +1482,10 @@ VOID Esp_37(VOID)
     }
     else
     {
-        USHORT tx;
-        USHORT ty;
-        LONG qx;
-        LONG qy;
+        USHORT tx;   // Transx read as a USHORT
+        USHORT ty;   // Transy read as a USHORT
+        LONG qx;     // tx widened to LONG for the signed divide
+        LONG qy;     // ty widened to LONG for the signed divide
 
         tx = pESP->Transx;
         qx = tx;
@@ -1498,10 +1498,10 @@ VOID Esp_37(VOID)
 
 VOID Esp_38(VOID)
 {
-    VECTOR tvec;
-    LONG ground;
-    ENEMY_WORK* pl;
-    UCHAR idx;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    LONG ground;      // water height first, then the ground height
+    ENEMY_WORK* pl;   // player or enemy found by Pos_pl_at_ck (0 = none)
+    UCHAR idx;        // routine index: Free0 when the ground height changed, else Free1
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -1561,10 +1561,10 @@ VOID Esp_38(VOID)
 
 VOID Esp_39(VOID)
 {
-    VECTOR tvec;
-    USHORT mag;
-    register LONG ground;
-    register LONG water;
+    VECTOR tvec;            // probe position copied from the effect's Pos
+    USHORT mag;             // Mag before the 30% growth
+    register LONG ground;   // ground height under the effect (Sca_get_ground)
+    register LONG water;    // water surface height at the effect (0 = no water)
     LONG trans_x; // Transx widened to int for the signed "/ 10" below
 
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
@@ -1603,8 +1603,8 @@ VOID Esp_39(VOID)
 
 VOID Esp_3a(VOID)
 {
-    LONG r;
-    ESP_WORK* pEsp;
+    LONG r;           // random draw for the Padd1 timer
+    ESP_WORK* pEsp;   // local alias of pESP
 
     pEsp = pESP;
     switch ((SCHAR)pESP->Padd0)
@@ -1644,7 +1644,7 @@ VOID Esp_3a(VOID)
 
 VOID Esp_3b(VOID)
 {
-    LONG r;
+    LONG r;   // random draw for the Padd1 timer
 
     Esp_02();
     pESP->Padd0 = 2;
@@ -1659,9 +1659,9 @@ VOID Esp_3c(VOID)
 
 VOID Esp_3d(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
     ATTACK_WORK Aw; // copied from Esp_aw_18 but not read in this routine
-    ENEMY_WORK* pl;
+    ENEMY_WORK* pl;   // player or enemy found by Pos_pl_at_ck (0 = none)
 
     Aw = Esp_aw_18;
     if (pESP->Anm_cnt > 5)
@@ -1686,10 +1686,10 @@ VOID Esp_3d(VOID)
 VOID Esp_3e(VOID)
 {
     SVECTOR svec[3]; // only [0] is used
-    LONG count;
-    UCHAR ret;
-    ESP_WORK* pNew;
-    ESP_WORK* self;
+    LONG count;       // sparks left to spawn (starts at 0x13)
+    UCHAR ret;        // slot returned by Esp_call3 (0xFF = pool full)
+    ESP_WORK* pNew;   // spark slot just spawned
+    ESP_WORK* self;   // local alias of pESP
 
     Game.Plight_flg = 1;
     svec[0].vx = pESP->Hot_x;
@@ -1720,7 +1720,7 @@ VOID Esp_3e(VOID)
 
 VOID Esp_3f(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -1734,7 +1734,7 @@ VOID Esp_3f(VOID)
 
 VOID Esp_40(VOID)
 {
-    ESP_WORK* p = pESP;
+    ESP_WORK* p = pESP;   // local alias of pESP
 
     p->Add_y = 0;
     p->Free0 = 0;
@@ -1746,8 +1746,8 @@ VOID Esp_40(VOID)
 
 VOID Esp_41(VOID)
 {
-    SHORT v;
-    SSEQUENCE* pAnm;
+    SHORT v;           // new random size (Mag minus 0..90)
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     if (pESP->Free1 != 0)
     {
@@ -1772,9 +1772,9 @@ VOID Esp_41(VOID)
 
 VOID Esp_42(VOID)
 {
-    USHORT tx;
-    USHORT ty;
-    LONG iy;
+    USHORT tx;   // Transx read as a USHORT
+    USHORT ty;   // Transy read as a USHORT
+    LONG iy;     // ty widened to LONG for the signed divide
 
     if ((LONG)G.Player.Pos_y + G.Player.Atd[0].Ofs_y - 1000 < (LONG)pESP->Pos_y)
     {
@@ -1800,9 +1800,9 @@ VOID Esp_42(VOID)
 
 VOID Esp_43(VOID)
 {
-    LONG water;
-    LONG ret;
-    ESP_WORK* pEsp;
+    LONG water;       // water surface height at the effect (0 = no water)
+    LONG ret;         // slot of the splash just spawned (0xFF = pool full)
+    ESP_WORK* pEsp;   // local alias of pESP
 
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     pEsp = pESP;
@@ -1821,18 +1821,18 @@ VOID Esp_43(VOID)
 
 VOID Esp_44(VOID)
 {
-    VECTOR tvec;
+    VECTOR tvec;   // probe position copied from the effect's Pos
     register LONG ground; // Oba_ck_em_at hit, Water_ck level and Sca_get_ground result
-    SSEQUENCE* pAnm;
-    LONG py;
-    LONG rnd_a;
-    LONG rnd_b;
-    LONG rnd_c;
-    LONG rnd_d;
-    LONG dir_a;
-    LONG dir_b;
-    ULONG code_a;
-    ULONG code_b;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
+    LONG py;           // Pos_y copy that picks the height-layer bit for Oba_ck_em_at
+    LONG rnd_a;        // random draw for the first spark's size
+    LONG rnd_b;        // random draw for the first spark's direction
+    LONG rnd_c;        // random draw for the second spark's size
+    LONG rnd_d;        // random draw for the second spark's direction
+    LONG dir_a;        // direction offset of the first spark
+    LONG dir_b;        // direction offset of the second spark
+    ULONG code_a;      // spawn code of the first spark
+    ULONG code_b;      // spawn code of the second spark
 
     if (pESP->Anm_cnt == 10)
     {
@@ -1852,8 +1852,8 @@ VOID Esp_44(VOID)
         pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
         pESP->Anm_time = pAnm->Time;
         {
-            ESP_WORK* pEsp = pESP;
-            ESP_WORK* pEsp2;
+            ESP_WORK* pEsp = pESP;   // local alias of pESP
+            ESP_WORK* pEsp2;         // second local alias of pESP
 
             pEsp->Routine1 = 0;
             pEsp->Routine0 = 0;
@@ -1886,8 +1886,8 @@ VOID Esp_44(VOID)
             pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
             pESP->Anm_time = pAnm->Time;
             {
-                ESP_WORK* pEsp = pESP;
-                ESP_WORK* pEsp2;
+                ESP_WORK* pEsp = pESP;   // local alias of pESP
+                ESP_WORK* pEsp2;         // second local alias of pESP
 
                 pEsp->Routine1 = 0;
                 pEsp->Routine0 = 0;
@@ -1907,8 +1907,8 @@ VOID Esp_44(VOID)
             pAnm = &pESP->pAnmseq[pESP->Anm_cnt];
             pESP->Anm_time = pAnm->Time;
             {
-                ESP_WORK* pEsp = pESP;
-                ESP_WORK* pEsp2;
+                ESP_WORK* pEsp = pESP;   // local alias of pESP
+                ESP_WORK* pEsp2;         // second local alias of pESP
 
                 pEsp->Routine1 = 0;
                 pEsp->Routine0 = 0;
@@ -1923,14 +1923,14 @@ VOID Esp_44(VOID)
 
 VOID Esp_45(VOID)
 {
-    UCHAR tp;
-    ULONG code1;
-    ULONG code2;
-    ULONG code3;
-    SHORT dir;
-    ESP_WORK* self;
+    UCHAR type;       // Type with the low 3 bits cleared (spark variant base)
+    ULONG code1;      // spawn code of the first spark
+    ULONG code2;      // spawn code of the second spark
+    ULONG code3;      // spawn code of the third spark
+    SHORT dir;        // random direction of the spark being spawned
+    ESP_WORK* self;   // local alias of pESP
 
-    tp = pESP->Type & 0xF8;
+    type = pESP->Type & 0xF8;
     if (pESP->Free0 != 0)
     {
         if (pESP->Free0 != 1)
@@ -1947,13 +1947,13 @@ VOID Esp_45(VOID)
     if (pESP->Free1 != 0)
     {
         // three sparks, each drawing its type random first, then its direction random
-        code1 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+        code1 = 0x26000000 | ((Rnd_s32() % 3 + type) << 16) | pESP->Mag;
         dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
         Esp_call3(code1, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        code2 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+        code2 = 0x26000000 | ((Rnd_s32() % 3 + type) << 16) | pESP->Mag;
         dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
         Esp_call3(code2, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        code3 = 0x26000000 | ((Rnd_s32() % 3 + tp) << 16) | pESP->Mag;
+        code3 = 0x26000000 | ((Rnd_s32() % 3 + type) << 16) | pESP->Mag;
         dir = (SHORT)(pESP->DirY + (Rnd_s32() % 30) * 400);
         Esp_call3(code3, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         if (pESP->Free1 < 0x41)
@@ -1975,15 +1975,15 @@ const ATTACK_WORK Esp_aw_46 = { -1400, 0, 400, 200 };
 
 VOID Esp_46(VOID)
 {
-    VECTOR tvec;
-    ATTACK_WORK Aw;
-    LONG water;
-    LONG ground;
-    ULONG hit;
-    LONG kind;
-    SSEQUENCE* pAnm;
-    ESP_WORK* pEsp;
-    MATRIX* id_mtx;
+    VECTOR tvec;       // probe position copied from the effect's Pos
+    ATTACK_WORK Aw;    // attack volume copied from Esp_aw_46
+    LONG water;        // water surface height at the effect (0 = no water)
+    LONG ground;       // ground height under the effect (Sca_get_ground)
+    ULONG hit;         // Pos_em_at_ck result (nonzero = an enemy was struck)
+    LONG kind;         // landing outcome: 0 none, 1 ground, 2 enemy hit, 3 water
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
+    ESP_WORK* pEsp;    // local alias of pESP
+    MATRIX* id_mtx;    // identity matrix for the spawned effects
 
     Aw = Esp_aw_46;
     pESP->Free0--;
@@ -1995,7 +1995,7 @@ VOID Esp_46(VOID)
     {
         if (pESP->Free0 == 3)
         {
-            // kind is left unset on this path, matching the original's uninitialized read
+            // kind is left unset on this path; the later read sees an uninitialized value
             id_mtx = (MATRIX*)&GsIDMATRIX;
             Esp_call3(0x40C2000, 0, id_mtx, (SVECTOR*)&pESP->Pos_x);
             if (kind == 2)
@@ -2053,37 +2053,37 @@ VOID Esp_46(VOID)
 
 VOID Esp_47(VOID)
 {
-    ESP_WORK* pSelf;
-    LONG below;
-    ESP_WORK* pCur;
-    ESP_WORK* pNew;
-    VECTOR tvec;
-    LONG water;
-    LONG ground;
-    UCHAR ret;
-    ULONG n;
-    ULONG k;
-    UCHAR stop_anm;
+    ESP_WORK* pSelf;   // the emitting effect; restored to pESP at the end
+    LONG below;        // nonzero when the spawned effect is under the water or ground surface
+    ESP_WORK* pCur;    // spawned effect used for the surface comparison
+    ESP_WORK* pNew;    // spawned effect that is zeroed on landing
+    VECTOR tvec;       // probe position copied from the effect's Pos
+    LONG water;        // water surface height at the effect (0 = no water)
+    LONG ground;       // ground height under the effect (Sca_get_ground)
+    UCHAR ret;         // slot of the spawned effect (0xFF = pool full)
+    ULONG flg;         // fast-forward step counter (spawns every 4th step; 0 ends the loop)
+    ULONG cnt0;        // number of Esp_pos steps used to age the spawned effect
+    UCHAR stop_anm;    // animation frame the landed effect stops on
 
     Esp_01();
-    n = 1;
+    flg = 1;
     stop_anm = 10;
     pSelf = pESP;
     do
     {
-        n++;
-        if ((n & 3) == 0)
+        flg++;
+        if ((flg & 3) == 0)
         {
             ret = Esp_call3(((ULONG)pSelf->Mag) | 0x1C020000, pSelf->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pSelf->Hot_x);
             if (ret < 0xFF)
             {
                 pESP = &Esp[ret];
-                k = n;
+                cnt0 = flg;
                 do
                 {
                     Esp_pos(1);
                     pESP->Free3 = 0;
-                } while (--k != 0);
+                } while (--cnt0 != 0);
                 pESP->Be_flg = 0xB003;
                 pESP->Free3 = 6;
                 pESP->Routine0 = 0;
@@ -2106,7 +2106,7 @@ VOID Esp_47(VOID)
                 if (below)
                 {
                     pCur->Anm_cnt = stop_anm;
-                    n = 0;
+                    flg = 0;
                     pNew = pESP;
                     pNew->Routine1 = 0;
                     pNew->Routine0 = 0;
@@ -2117,10 +2117,10 @@ VOID Esp_47(VOID)
             }
             else
             {
-                n = 0;
+                flg = 0;
             }
         }
-    } while (n != 0);
+    } while (flg != 0);
     pESP = pSelf;
     pSelf->Routine0 = 0x55;
     pSelf->Be_flg = 0x8000;
@@ -2129,7 +2129,7 @@ VOID Esp_47(VOID)
 
 VOID Esp_48(VOID)
 {
-    SSEQUENCE* pAnm;
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     Esp_01();
     pESP->Transx = (USHORT)(pESP->Transx + (Rnd_s32() % 5) * 0x200);
@@ -2154,11 +2154,11 @@ VOID Esp_49(VOID)
 
 VOID Esp_4a(VOID)
 {
-    UCHAR type;
-    LONG n;
-    LONG dir;
-    ULONG code;
-    ESP_WORK* pEsp;
+    UCHAR type;       // Type of the effect; its high bits become the spawn type
+    LONG n;           // sparks left to spawn
+    LONG dir;         // random direction of the spark being spawned
+    ULONG code;       // spawn code: Mag with effect id 0x1A
+    ESP_WORK* pEsp;   // local alias of pESP
 
     type = pESP->Type;
     n = 10;
@@ -2177,8 +2177,8 @@ VOID Esp_4a(VOID)
 
 VOID Esp_4b(VOID)
 {
-    register UCHAR ret;
-    register ESP_WORK* pNew;
+    register UCHAR ret;        // slot of the copy just spawned (0xFF = pool full)
+    register ESP_WORK* pNew;   // slot of the copy just spawned (the Esp_call3 result is also cast to a pointer)
 
     if (Flg_ck(G.SaveData.Common_flg, 0x76))
     {
@@ -2216,8 +2216,8 @@ VOID Esp_4b(VOID)
 
 VOID Esp_4c(VOID)
 {
-    VECTOR tvec;
-    ENEMY_WORK* pl;
+    VECTOR tvec;      // probe position copied from the effect's Pos
+    ENEMY_WORK* pl;   // player or enemy found by Pos_pl_at_ck (0 = none)
 
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
@@ -2242,25 +2242,25 @@ VOID Esp_4c(VOID)
 
 VOID Esp_4d(VOID)
 {
-    SVECTOR svec;
-    UCHAR type;
-    ULONG code1;
-    ULONG code2;
-    ULONG code3;
-    ULONG code4;
-    ULONG code5;
-    ULONG code6;
-    LONG a1;
-    LONG a2;
-    LONG a3;
-    LONG a4;
-    LONG a5;
-    LONG a6;
-    SHORT dir;
-    USHORT mag;
-    LONG m15;
-    LONG step;
-    ESP_WORK* self;
+    SVECTOR svec;     // spawn position (Hot_*), raised after each ring of sparks
+    UCHAR type;       // Type with the low 3 bits cleared (spark variant base)
+    ULONG code1;      // spawn code of spark 1
+    ULONG code2;      // spawn code of spark 2
+    ULONG code3;      // spawn code of spark 3
+    ULONG code4;      // spawn code of spark 4
+    ULONG code5;      // spawn code of spark 5
+    ULONG code6;      // spawn code of spark 6
+    LONG a1;          // random draw for the size jitter of spark 1
+    LONG a2;          // random draw for the size jitter of spark 2
+    LONG a3;          // random draw for the size jitter of spark 3
+    LONG a4;          // random draw for the size jitter of spark 4
+    LONG a5;          // random draw for the size jitter of spark 5
+    LONG a6;          // random draw for the size jitter of spark 6
+    SHORT dir;        // spark direction (DirY plus or minus a random step)
+    USHORT mag;       // Mag reread for each spark
+    LONG m15;         // Mag as LONG for the /15 height lift between rings
+    LONG step;        // random direction step of the spark being spawned
+    ESP_WORK* self;   // local alias of pESP
 
     type = (ULONG)pESP->Type & 0xF8;
     svec.vx = pESP->Hot_x;
@@ -2329,10 +2329,10 @@ VOID Esp_4e(VOID)
 
 VOID Esp_4f(VOID)
 {
-    VECTOR tvec;
-    SVECTOR tsvec;
-    ENEMY_WORK* pl;
-    ESP_WORK* pEsp;
+    VECTOR tvec;      // probe position (Old_*), then the current Pos
+    SVECTOR tsvec;    // offset of the effect from the player's position
+    ENEMY_WORK* pl;   // player or enemy found by Pos_pl_at_ck (0 = none)
+    ESP_WORK* pEsp;   // local alias of pESP
 
     if ((SCHAR)pESP->Padd0 == 3)
     {
@@ -2375,9 +2375,9 @@ VOID Esp_4f(VOID)
 
 VOID Esp_50(VOID)
 {
-    VECTOR tvec;
-    VECTOR mov;
-    SSEQUENCE* pAnm;
+    VECTOR tvec;       // probe position copied from the effect's Pos
+    VECTOR mov;        // copied from Mov_* but never read (unused stack slot)
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     pESP->Transx = 0x1000;
     pESP->Transy = 0x1000;
@@ -2402,7 +2402,7 @@ VOID Esp_50(VOID)
         tvec.vx = pESP->Pos_x;
         tvec.vy = pESP->Pos_y;
         tvec.vz = pESP->Pos_z;
-        mov.vx = pESP->Mov_x; // copied but never read, as in the original
+        mov.vx = pESP->Mov_x; // copied but never read
         mov.vy = pESP->Mov_y;
         mov.vz = pESP->Mov_z;
         Snd_se_stad(0x31D0001, &tvec);
@@ -2427,8 +2427,8 @@ VOID Esp_50(VOID)
 
 VOID Esp_51(VOID)
 {
-    UCHAR ret;
-    ESP_WORK* pNew;
+    UCHAR ret;        // slot returned by Esp_call3 (0xFF = pool full)
+    ESP_WORK* pNew;   // slot of the effect just spawned
 
     Esp_01();
     pESP->Cdir_y = 0x800;
@@ -2457,9 +2457,9 @@ VOID Esp_51(VOID)
 
 VOID Esp_52(VOID)
 {
-    ULONG tp;
-    ESP_WORK* self;
-    ESP_WORK* pEsp0;
+    ULONG tp;          // Type with the low 3 bits cleared (variant base for the spawn codes)
+    ESP_WORK* self;    // local alias of pESP
+    ESP_WORK* pEsp0;   // local alias of pESP
 
     tp = (ULONG)pESP->Type & 0xF8;
     switch (pESP->Free0)
@@ -2512,8 +2512,8 @@ VOID Esp_52(VOID)
 
 VOID Esp_53(VOID)
 {
-    ESP_WORK* self;
-    LONG water;
+    ESP_WORK* self;   // local alias of pESP
+    LONG water;       // water surface height at the effect (0 = no water)
 
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (water != 0 && water < pESP->Pos_y)
@@ -2528,7 +2528,7 @@ VOID Esp_53(VOID)
 
 VOID Esp_54(VOID)
 {
-    ESP_WORK* self;
+    ESP_WORK* self;   // local alias of pESP
 
     self = pESP;
     self->Routine1 = 0;
@@ -2548,7 +2548,7 @@ VOID Esp_55(VOID)
 
 VOID Esp_56(VOID)
 {
-    ESP_WORK* pEsp;
+    ESP_WORK* pEsp;   // local alias of pESP
 
     switch (pESP->Free0)
     {
@@ -2578,9 +2578,9 @@ VOID Esp_56(VOID)
 
 VOID Esp_57(VOID)
 {
-    VECTOR tvec;
-    LONG level;
-    SSEQUENCE* pAnm;
+    VECTOR tvec;       // probe position copied from the effect's Pos
+    LONG level;        // water height first, then the ground height
+    SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
 
     level = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (level != 0 && level < pESP->Pos_y)

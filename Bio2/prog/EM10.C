@@ -54,8 +54,8 @@
 // halfword at offset o in p's Free[] work area, unsigned (explicit pointer variant of FREE_US)
 #define FREE_US_P(p,o)    (*(USHORT*)((UCHAR*)ENEMY_FREE(p) + (o)))
 
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
+extern GLOBAL G;    // global game state
+extern MATRIX GsIDMATRIX;    // identity matrix
 
 static UCHAR Em10_pldm00_hajiki[4];    // per-part flag: set once Em10_pldm00 has applied its knockback to that part
 static UCHAR Em10_hajiki_no;    // index into Em10_pldm00_hajiki of the next part to flick
@@ -341,9 +341,24 @@ static CODE_PTR Em10_dm[18][9] =
 // uniform Routine_1 dispatch used while holding a player grab (always the arm-bite reaction)
 static CODE_PTR Em10_haidm[18] =
 {
-    &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06,
-    &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06,
-    &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06, &Em10_dm06
+    &Em10_dm06,    // 0 //
+    &Em10_dm06,    // 1 //
+    &Em10_dm06,    // 2 //
+    &Em10_dm06,    // 3 //
+    &Em10_dm06,    // 4 //
+    &Em10_dm06,    // 5 //
+    &Em10_dm06,    // 6 //
+    &Em10_dm06,    // 7 //
+    &Em10_dm06,    // 8 //
+    &Em10_dm06,    // 9 //
+    &Em10_dm06,    // 10 //
+    &Em10_dm06,    // 11 //
+    &Em10_dm06,    // 12 //
+    &Em10_dm06,    // 13 //
+    &Em10_dm06,    // 14 //
+    &Em10_dm06,    // 15 //
+    &Em10_dm06,    // 16 //
+    &Em10_dm06     // 17 //
 };
 
 // per-damage-method death-sound-use count, indexed by Em10_dm00's damage id (Routine_1 - 1)
@@ -394,9 +409,24 @@ static CODE_PTR Em10_die[18][9] =
 // uniform Routine_1 death dispatch used while holding a player grab (always the alternate falling-dead state)
 static CODE_PTR Em10_haidie[18] =
 {
-    &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01,
-    &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01,
-    &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01, &Em10_die01
+    &Em10_die01,    // 0 //
+    &Em10_die01,    // 1 //
+    &Em10_die01,    // 2 //
+    &Em10_die01,    // 3 //
+    &Em10_die01,    // 4 //
+    &Em10_die01,    // 5 //
+    &Em10_die01,    // 6 //
+    &Em10_die01,    // 7 //
+    &Em10_die01,    // 8 //
+    &Em10_die01,    // 9 //
+    &Em10_die01,    // 10 //
+    &Em10_die01,    // 11 //
+    &Em10_die01,    // 12 //
+    &Em10_die01,    // 13 //
+    &Em10_die01,    // 14 //
+    &Em10_die01,    // 15 //
+    &Em10_die01,    // 16 //
+    &Em10_die01     // 17 //
 };
 
 // Em10_Scenario's sub-state dispatch, indexed by Routine_1
@@ -427,10 +457,10 @@ static CODE_PTR Pldie_Em10_tbl[2] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register VECTOR* pTv;
-    register ENEMY_WORK* pPl;
+    register PARTS_W* pP_ptr;       // root part, used for the water-surface depth check
+    SVECTOR Sv;                      // unused; reserves a stack slot
+    register VECTOR* pTv;            // Root_ck's look target: the player, or a sub-player/guide point
+    register ENEMY_WORK* pPl;        // the player, viewed as an enemy (&G.Player)
 
     pPl = (ENEMY_WORK*)&G.Player;
     pTv = (VECTOR*)&pPl->Pos_x;
@@ -546,9 +576,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register ULONG Tex;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per part below
+    SVECTOR Sv;                 // unused; reserves a stack slot
+    register ULONG Tex;         // random skin-texture variant index
 
     UCHAR Em10_walk_no[8] =
     {
@@ -899,10 +929,10 @@ static VOID Em10_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_mv00_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0;
-    register SHORT Dir1;
-    register ULONG LL;
-    register ENEMY_WORK* pPl;
+    register SHORT Dir0;    // player within the wide turn-angle (0x400) of pEm's facing
+    register SHORT Dir1;    // player within the narrow turn-angle of pEm's facing
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    register ENEMY_WORK* pPl;   // the player, viewed as an enemy (&G.Player)
     LL = pEm->L_pl;
     pPl = (ENEMY_WORK*)&G.Player;
     Dir0 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x400);
@@ -1007,7 +1037,7 @@ static VOID Em10_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
-static VOID func_801016C8(ENEMY_WORK* pEm)
+static VOID Em10_seq_sound(ENEMY_WORK* pEm)
 {
     if ((*pEm->pNow_seq & 0x8000000) && (*pEm->pNow_seq >> 28) < 2)
     {
@@ -1017,10 +1047,10 @@ static VOID func_801016C8(ENEMY_WORK* pEm)
 
 static VOID Em10_mv01_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0;
-    register SHORT Dir1;
-    register ULONG LL;
-    register ENEMY_WORK* pPl;
+    register SHORT Dir0;    // player within the wide turn-angle (0x400) of pEm's facing
+    register SHORT Dir1;    // player within the narrow turn-angle of pEm's facing
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    register ENEMY_WORK* pPl;   // the player, viewed as an enemy (&G.Player)
 
     LL = pEm->L_pl;
 
@@ -1100,7 +1130,7 @@ static VOID Em10_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
+    register SHORT Dir;     // Goto00's turn-rate limit for this frame
 
     switch (pEm->Routine_2)
     {
@@ -1145,7 +1175,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Goto00(pEm, pEm->Dest_x, pEm->Dest_z, Dir);
 
         {
-            CHAR _t2 = pEm->Timer2;
+            CHAR _t2 = pEm->Timer2;    // Timer2 before the decrement (the decrement is stored ahead of the test)
             pEm->Timer2 = _t2 - 1;
             if ((SCHAR)_t2 == 0)
             {
@@ -1180,7 +1210,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Move_cnt % 3 == 2)
             {
-                func_801016C8(pEm);
+                Em10_seq_sound(pEm);
                 Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 8);
                 Joint_move_skip(pEm, (ULONG)pEm->pSeq_t_ptr);
             }
@@ -1239,10 +1269,10 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_mv02_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0;
-    register SHORT Dir1;
-    register ULONG LL;
-    register ENEMY_WORK* pPl;
+    register SHORT Dir0;    // player within the wide turn-angle (0x400) of pEm's facing
+    register SHORT Dir1;    // player within the narrow turn-angle of pEm's facing
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    register ENEMY_WORK* pPl;   // the player, viewed as an enemy (&G.Player)
     LL = pEm->L_pl;
 
     pPl = (ENEMY_WORK*)&G.Player;
@@ -1369,7 +1399,7 @@ static VOID Em10_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Move_cnt % 3 == 2)
             {
-                func_801016C8(pEm);
+                Em10_seq_sound(pEm);
                 Joint_move_skip(pEm, (ULONG)pEm->pSeq_t_ptr);
             }
         }
@@ -1428,9 +1458,9 @@ static VOID Em10_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         { 11, 11 },    // 2 //
         { 14, 14 }     // 3 //
     };
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
-    MATRIX M;
+    SVECTOR Sv;                  // Esp_call spawn offset (arm-drop/blood effects)
+    register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
+    MATRIX M;                    // unused; reserves a stack slot
 
     // rows 2/3 bite harder
     UCHAR Em10_mv03_atck[4][2] =
@@ -1440,10 +1470,10 @@ static VOID Em10_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         { 16, 30 },    // 2 //
         { 1, 10 }      // 3 //
     };
-    register ENEMY_WORK* pT;
-    register ULONG Flg;
-    register ULONG Life_ck;
-    register ENEMY_WORK* pPl;
+    register ENEMY_WORK* pT;     // grabbed enemy's attacker, from G.pEnemy[At_em_no]
+    register ULONG Flg;          // Flg&1: Claire vs Leon grab variant; Flg&2: Id 0x11/0x17 (dog) variant
+    register ULONG Life_ck;      // Pl_life_down's result bits (1 = staggered, 2 = died)
+    register ENEMY_WORK* pPl;    // the player, viewed as an enemy (&G.Player)
     register ULONG Up;    // get-up decision in case 8
 
     pPl = (ENEMY_WORK*)&G.Player;
@@ -1733,12 +1763,12 @@ static VOID Em10_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_mv04_br(ENEMY_WORK* pEm)
 {
-    register ULONG LL;
-    register ENEMY_WORK* pPl;
+    register ULONG LL;        // distance to the player (pEm->L_pl)
+    register ENEMY_WORK* pPl; // the player, viewed as an enemy (&G.Player)
     LL = pEm->L_pl;
     pPl = (ENEMY_WORK*)&G.Player;
-    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x400);
-    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x100);
+    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x400);     // turns pEm toward the player; return value unused here
+    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x100);     // turns pEm toward the player; return value unused here
     if (LL < 1300 && !(pPl->Damage_cnt & 0x80) && pEm->nFloor == pPl->nFloor)
     {
         if (!(FREE_US(2) & 0x20))
@@ -1811,8 +1841,8 @@ static VOID Em10_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         { 8, 9 }      // 2 //
     };
 
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;    // Esp_call spawn offset
+    register PARTS_W* pP_ptr;    // part whose world matrix anchors the effect
 
     // image template for this slot's .rdata
     USHORT Em10_mv06_timer[16] =
@@ -2143,10 +2173,10 @@ static VOID Em10_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_mv09_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0;
-    register SHORT Dir1;
-    register ULONG LL;
-    register ENEMY_WORK* pPl;
+    register SHORT Dir0;    // player within the wide turn-angle (0x400) of pEm's facing
+    register SHORT Dir1;    // player within the narrow turn-angle of pEm's facing
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    register ENEMY_WORK* pPl;   // the player, viewed as an enemy (&G.Player)
     LL = pEm->L_pl;
     pPl = (ENEMY_WORK*)&G.Player;
     Dir0 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x400);
@@ -2160,7 +2190,7 @@ static VOID Em10_mv09_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // unused; reserves a register
 
     switch (pEm->Routine_2)
     {
@@ -2188,8 +2218,8 @@ static VOID Em10_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         19     // 7 //
     };
 
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;    // Esp_call spawn offset
+    register PARTS_W* pP_ptr;    // part whose world matrix anchors the effect
 
     switch (pEm->Routine_2)
     {
@@ -2402,8 +2432,8 @@ static VOID Em10_mv0c_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    UCHAR Em10_mv0c_mot[3] = { 0, 2, 4 };
-    register SHORT Dir;
+    UCHAR Em10_mv0c_mot[3] = { 0, 2, 4 };    // motion id base, indexed by Timer2
+    register SHORT Dir;     // this frame's turn step toward Sce_free0's direction, 0 once facing it
 
     pEm->Sce_free1 |= 0x4000;
 
@@ -2466,7 +2496,7 @@ static VOID Em10_mv0d_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
+    register SHORT Dir;     // true when pEm is still facing away from the player
 
     switch (pEm->Routine_2)
     {
@@ -2544,9 +2574,9 @@ static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em10_mv0e_br(ENEMY_WORK* pEm)
 {
     // same shape as Em10_mv04_br
-    register ENEMY_WORK* pPl;
-    register LONG Flg;
-    register ULONG LL;
+    register ENEMY_WORK* pPl;  // the player, viewed as an enemy (&G.Player)
+    register LONG Flg;         // true when the grab conditions below are met
+    register ULONG LL;         // distance to the player (pEm->L_pl)
 
     pPl = (ENEMY_WORK*)&G.Player;
     LL = pEm->L_pl;
@@ -2577,7 +2607,7 @@ static VOID Em10_mv0e_br(ENEMY_WORK* pEm)
 static VOID Em10_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     // cases 1 and 3 read the player through a pointer to G.Player
-    register ENEMY_WORK* pPl;
+    register ENEMY_WORK* pPl;    // the player, viewed as an enemy
 
     pPl = (ENEMY_WORK*)&G.Player;
 
@@ -2640,10 +2670,10 @@ static VOID Em10_mv0f_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register ULONG Tex;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per part below
+    SVECTOR Sv;                 // unused; reserves a stack slot
+    register ULONG Tex;         // random skin-texture variant index
+    register ULONG i;           // part-reset loop counter (pEm->Parts_num)
     UCHAR Em10_walk_no[8] =
     {
         0,    // 0 //
@@ -2804,7 +2834,7 @@ static VOID Em10_mv10_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;    // part whose world matrix anchors the effect
 
     switch (pEm->Routine_2)
     {
@@ -2870,9 +2900,9 @@ static VOID Em10_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register PARTS_W* pS_ptr;
+    register PARTS_W* pP_ptr;      // damaged/flying arm part, reused per section below
+    SVECTOR Sv;                     // Esp_call spawn offset
+    register PARTS_W* pS_ptr;       // severed-arm model source part (pSin_parts_ptr[15])
     register LONG Lim;    // Free[0xB] damage threshold
 
     if (G.Player.Routine_0 == 5 && G.Player.pEnemy_ptr == (ULONG*)pEm)
@@ -3016,13 +3046,13 @@ static VOID Em10_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    MATRIX M;
-    VECTOR V;
-    register SHORT Dir;
-    register UCHAR Cnt;
-    register ULONG LL;
+    register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
+    SVECTOR Sv;                   // Esp_call spawn offset / tilt rotation source
+    MATRIX M;                     // tilt rotation applied to successive parts
+    VECTOR V;                     // unused; reserves a stack slot
+    register SHORT Dir;           // 0 or 0x800: side offset applied to the Esp_call direction
+    register UCHAR Cnt;            // Move_cnt snapshot, restored unchanged below
+    register ULONG LL;             // distance to the player (pEm->L_pl)
 
     LL = pEm->L_pl;
 
@@ -3247,15 +3277,16 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT Spd[2] = { -450, 0 };
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register SHORT Dir;
+    SHORT Spd[2] = { -450, 0 };          // launch x-speed, indexed by DAMAGE_FLG_HIT_FRONT
+    register PARTS_W* pP_ptr;            // walking enemy-part pointer, reused per section below
+    SVECTOR Sv;                          // Esp_call spawn offset (blood/arm-loss effects)
+    register SHORT Dir;                  // reused: Move_no side offset, then Esp_call angle offset, then a random pick
 
     switch (pEm->Routine_2)
     {
     case 0:
-        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;    *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
+        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;
+        *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
         pEm->Routine_2 = 1;
         pEm->Timer1 = 10;
 
@@ -3400,8 +3431,8 @@ static VOID Em10_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_Firedm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;                  // Esp_call spawn offset
+    register PARTS_W* pP_ptr;    // burning part being tinted/sparked, reused per section below
 
     pEm->Type |= 0x80;
 
@@ -3468,8 +3499,8 @@ static VOID Em10_Firedm(ENEMY_WORK* pEm)
 
 static VOID Em10_Ryudm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;                  // Esp_call spawn offset
+    register PARTS_W* pP_ptr;    // enemy part being tinted/sparked, reused per section below
 
     FREE_US(2) |= 0x1800;
 
@@ -3504,8 +3535,8 @@ static VOID Em10_Ryudm(ENEMY_WORK* pEm)
 
 static VOID Em10_Tudm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;                  // Esp_call spawn offset
+    register PARTS_W* pP_ptr;    // enemy part being sparked, reused per section below
 
     Sv.vx = 0;
     Sv.vy = 200;
@@ -3541,8 +3572,8 @@ static VOID Em10_Tudm(ENEMY_WORK* pEm)
 
 static VOID Em10_Spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SVECTOR Sv;                  // Esp_call spawn offset, randomized per call
+    register PARTS_W* pP_ptr;    // enemy part being sparked, reused per section below
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 0x80 - Rnd();
@@ -3577,13 +3608,14 @@ static VOID Em10_Spdm(ENEMY_WORK* pEm)
 
 static VOID Em10_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT Spd[2] = { -250, 100 };
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    MATRIX M, M1;
-    register ULONG i;
-    register SHORT Dir;
-    register LONG Tmp;
+    SHORT Spd[2] = { -250, 100 };       // launch x-speed, indexed by DAMAGE_FLG_HIT_FRONT
+    register PARTS_W* pP_ptr;           // walking enemy-part pointer, reused per section below
+    SVECTOR Sv;                          // unused; reserves a stack slot
+    MATRIX M;                            // tilt rotation built from Super_vector
+    MATRIX M1;                           // transpose of M, applied to the next part down
+    register ULONG i;                    // debris Esp_call burst counter
+    register SHORT Dir;                  // reused: DAMAGE_FLG_HIT_FRONT flag, then the Move_no side offset
+    register LONG Tmp;                   // Timer1 snapshot, negated/shifted for the bounce reversal
     if (FREE_UB(0x19) == 1)
     {
         Em10_die04(pEm, Kan, Seq);
@@ -3621,7 +3653,8 @@ static VOID Em10_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             return;
         }
 
-        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;    *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
+        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;
+        *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
         pEm->Routine_2 = 1;
         pEm->Super_vector.vx = 0;
         pEm->Super_vector.vy = 0;
@@ -3832,14 +3865,15 @@ static VOID Em10_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT Spd[2] = { -450, 250 };
-    SVECTOR Sv;
-    register SHORT Dir;
+    SHORT Spd[2] = { -450, 250 };    // unused; reserves a stack slot
+    SVECTOR Sv;                      // unused; reserves a stack slot
+    register SHORT Dir;              // DAMAGE_FLG_HIT_FRONT flag, used as the Move_no side offset
 
     switch (pEm->Routine_2)
     {
     case 0:
-        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;    *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
+        Dir = pEm->Damage_flg & DAMAGE_FLG_HIT_FRONT;
+        *(LONG*)&pEm->Move_no = 0x30004 - (Dir = Dir != 0);
         pEm->Routine_2 = 1;
         pEm->Timer1 = 10;
 
@@ -3856,10 +3890,10 @@ static VOID Em10_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    MATRIX M;
-    SVECTOR Rot;
-    register SHORT Dir;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    MATRIX M;                    // pitch-rotation matrix built from Rot/pEm->Timer0
+    SVECTOR Rot;                 // reused: pitch Euler angle, then the rotated speed vector
+    register SHORT Dir;          // direction toward the player, passed to the arrow-hit Esp_call
 
     switch (pEm->Routine_2)
     {
@@ -3991,9 +4025,9 @@ static VOID Em10_dm04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT Spd[2] = { -450, 250 };
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
+    SHORT Spd[2] = { -450, 250 };    // unused; reserves a stack slot
+    SVECTOR Sv;                      // Esp_call spawn offset
+    register PARTS_W* pP_ptr;        // walking enemy-part pointer, reused per section below
 
     switch (pEm->Routine_2)
     {
@@ -4137,9 +4171,9 @@ static VOID Em10_dm05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT Spd[2] = { -450, 250 };
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    SHORT Spd[2] = { -450, 250 };    // unused; reserves a stack slot
+    register PARTS_W* pP_ptr;        // walking enemy-part pointer, reused per section below
+    SVECTOR Sv;                      // Esp_call spawn offset
 
     switch (pEm->Routine_2)
     {
@@ -4199,10 +4233,11 @@ static VOID Em10_dm06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    MATRIX M, M1;
-    VECTOR V;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    SVECTOR Sv;                  // Esp_call spawn offset / tilt rotation source
+    MATRIX M;                    // tilt rotation built from Sv
+    MATRIX M1;                   // transpose of M, applied to the next part down
+    VECTOR V;                    // unused; reserves a stack slot
 
     Sv.vx = 0;
     Sv.vy = 0;
@@ -4383,8 +4418,8 @@ static VOID Em10_dm07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_dm08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
+    register PARTS_W* pP_ptr;    // blood-effect part, reused per section below
+    SVECTOR Sv;                   // Esp_call spawn offset, randomized per call
     UCHAR Em10_dm08_mot[8] =
     {
         29,    // 0 //

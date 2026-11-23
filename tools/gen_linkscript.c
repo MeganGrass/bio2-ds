@@ -9,16 +9,24 @@
  */
 
 /*
-    Resolves/reverts the two PSY-Q install-root placeholders (@PSYQ_4_0@, @PSYQ_4_2@) in
-    Makefile.link, in place, so that single file is the only thing on disk: at rest it holds the
-    placeholders (no hardcoded path, same as the Makefile), and only while PSYLINK is actually
-    running does it briefly hold the real paths from tools\sdkroot.ini. PSYLINK reads Makefile.link
-    directly and has no variable substitution of its own, so something has to write real paths into
-    it before PSYLINK runs; this is that something, and it puts the placeholders straight back right
-    after.
+    Resolves/reverts the placeholders in Makefile.link, in place: the two PSY-Q install roots
+    (@PSYQ_4_0@, @PSYQ_4_2@), the per-disc output directory (@OUT@ with single backslashes, @OUTX@ with doubled
+    ones for the quoted file("...") strings) and the disc's LIBPAD archive (@LIBPAD@). That single file is the only thing
+    on disk: at rest it holds the placeholders (no hardcoded path, same as the Makefile), and only
+    while PSYLINK is actually running does it briefly hold the real paths from tools\sdkroot.ini
+    and the output directory. PSYLINK reads Makefile.link directly and has no variable
+    substitution of its own, so something has to write real paths into it before PSYLINK runs;
+    this is that something, and it puts the placeholders straight back right after.
 
-    usage: gen_linkscript resolve   (before PSYLINK runs)
-           gen_linkscript revert    (right after, regardless of whether the link succeeded)
+    OUTDIR is the Makefile's OUT (default OBJ\PSX\DS\DISC1). Both modes first turn any directory
+    left in the file by an interrupted run (either disc's, or OUTDIR) back into placeholders, so
+    a failed link never leaves the next build, of either disc, with a stale path.
+
+    LIBPAD is the archive file name inside tools\custom-sdk: LIBPAD.LIB (disc 1, default) or LIBPAD_D2.LIB (disc 2,
+    the same archive with the stock PADPORTD member).
+
+    usage: gen_linkscript resolve [OUTDIR [LIBPAD]]   (before PSYLINK runs)
+           gen_linkscript revert [OUTDIR [LIBPAD]]    (right after, regardless of whether the link succeeded)
 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,9 +94,61 @@ static char* replace_all(const char* s, size_t slen, const char* token, const ch
     return out;
 }
 
+/*
+    Swaps the quoted output-directory prefix between its real form and its placeholder. Every use in
+    Makefile.link has the shape "<dir><sep>file" (sep is one backslash, or two in the doubled form), so
+    matching the quote and the separator keeps a short or odd OUT value from rewriting anything else.
+    to_token: dir -> placeholder; otherwise placeholder -> dir.
+*/
+static char* swap_outdir(char* s, size_t* len, const char* dir, const char* token, const char* sep, int to_token)
+{
+    char from[600], to[600];
+    snprintf(from, sizeof from, "\"%s%s", to_token ? dir : token, sep);
+    snprintf(to, sizeof to, "\"%s%s", to_token ? token : dir, sep);
+    size_t outlen;
+    char* r = replace_all(s, *len, from, to, &outlen);
+    free(s);
+    *len = outlen;
+    return r;
+}
+
+/* every spelling of the output directory this file may hold: the single-backslash form (@OUT@) and the doubled form (@OUTX@) */
+static char* put_outdir(char* s, size_t* len, const char* dir, int to_token)
+{
+    char dbl[600];
+    size_t j = 0;
+    for (const char* p = dir; *p && j + 2 < sizeof dbl; p++)
+    {
+        dbl[j++] = *p;
+        if (*p == '\\')
+        {
+            dbl[j++] = '\\';
+        }
+    }
+    dbl[j] = 0;
+    s = swap_outdir(s, len, dbl, "@OUTX@", "\\\\", to_token);
+    return swap_outdir(s, len, dir, "@OUT@", "\\", to_token);
+}
+
+/* swaps the LIBPAD archive name between its real form and @LIBPAD@; the one use is the quoted "tools\custom-sdk\<name>" path */
+static char* put_libpad(char* s, size_t* len, const char* name, int to_token)
+{
+    char from[200], to[200];
+    snprintf(from, sizeof from, "custom-sdk\\%s\"", to_token ? name : "@LIBPAD@");
+    snprintf(to, sizeof to, "custom-sdk\\%s\"", to_token ? "@LIBPAD@" : name);
+    size_t outlen;
+    char* r = replace_all(s, *len, from, to, &outlen);
+    free(s);
+    *len = outlen;
+    return r;
+}
+
 int main(int argc, char** argv)
 {
     int revert = (argc > 1 && strcmp(argv[1], "revert") == 0);
+    const char* outdir = (argc > 2 && argv[2][0]) ? argv[2] : "OBJ\\PSX\\DS\\DISC1";
+    const char* libpad = (argc > 3 && argv[3][0]) ? argv[3] : "LIBPAD.LIB";
+    static const char* const KNOWN_OUT[] = { "OBJ\\PSX\\DS\\DISC1", "OBJ\\PSX\\DS\\DISC2" };
 
     SDKROOTS roots;
     sdkroot_load(&roots);
@@ -100,12 +160,24 @@ int main(int argc, char** argv)
     size_t len1, len2;
     char* s1;
     char* s2;
+
+    /* a failed link leaves the file resolved, possibly for the other disc: always start from the placeholders */
+    for (size_t i = 0; i < sizeof KNOWN_OUT / sizeof KNOWN_OUT[0]; i++)
+    {
+        s = put_outdir(s, &slen, KNOWN_OUT[i], 1);
+    }
+    s = put_outdir(s, &slen, outdir, 1);
+    s = put_libpad(s, &slen, "LIBPAD.LIB", 1);
+    s = put_libpad(s, &slen, "LIBPAD_D2.LIB", 1);
+
     if (!revert)
     {
         s1 = replace_all(s, slen, "@PSYQ_4_0@", psyq40_fwd, &len1);
         free(s);
         s2 = replace_all(s1, len1, "@PSYQ_4_2@", psyq42_fwd, &len2);
         free(s1);
+        s2 = put_outdir(s2, &len2, outdir, 0);
+        s2 = put_libpad(s2, &len2, libpad, 0);
     }
     else
     {
@@ -127,7 +199,7 @@ int main(int argc, char** argv)
     free(psyq40_fwd);
     free(psyq42_fwd);
 
-    printf("gen_linkscript: %s Makefile.link (PSYQ_4_0=%s, PSYQ_4_2=%s)\n",
-           revert ? "reverted" : "resolved", roots.psyq_4_0, roots.psyq_4_2);
+    printf("gen_linkscript: %s Makefile.link (PSYQ_4_0=%s, PSYQ_4_2=%s, OUT=%s, LIBPAD=%s)\n",
+           revert ? "reverted" : "resolved", roots.psyq_4_0, roots.psyq_4_2, outdir, libpad);
     return 0;
 }

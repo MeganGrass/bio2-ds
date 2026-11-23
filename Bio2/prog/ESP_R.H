@@ -27,12 +27,6 @@ struct tagATTACK_WORK
 // ground height cached in the 4-byte word at ESP_WORK+0x14
 #define ESP_GROUND_Y(p) (*(LONG*)&(p)->Free4)
 
-// Rnd() is masked to 0..255 and declared UCHAR; some callers divide its
-// result with a signed multiply-high sequence, so those calls go through
-// Rnd_s32() (Rnd seen as LONG-returning).
-extern UCHAR Rnd(VOID);
-#define Rnd_s32() (((LONG (*)(VOID))Rnd)())
-
 extern const ATTACK_WORK Esp_aw_0e;    // Esp_0e attack box
 extern const ATTACK_WORK Esp_aw_0f;    // Esp_0f attack box
 extern const ATTACK_WORK Esp_aw_18;    // Esp_18 attack box
@@ -509,42 +503,42 @@ VOID Esp_56(VOID);
 VOID Esp_57(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_58(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_59(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5a(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5b(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5c(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5d(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5e(VOID);
 
 /*
-    empty (vibration stub in retail)
+    empty (vibration stub)
  */
 VOID Esp_5f(VOID);
 

@@ -71,15 +71,15 @@ ULONG Old_Uatari;        // U_atari saved before the hit test, restored by Nothi
 
 ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
 {
-    SVECTOR Svec;
-    VECTOR Vec;
-    register ULONG Hit_flg;
-    register ULONG i;
-    register ULONG D0;
+    SVECTOR Svec;               // forward probe offset (0x26C along Cdir_y)
+    VECTOR Vec;                 // probe point in front of the entity (Pos + Svec)
+    register ULONG Hit_flg;     // result of the last point/box hit test
+    register ULONG i;           // number of live AOT slots visited so far
+    register ULONG D0;          // cached G.nSce_aot (live AOT count)
     // [0..1] base x/z, [2..9] X,Z,W,D,X1,Z1,X2,Z2
-    SHORT Work[10];
-    register SCE_AOT* pAot;
-    ULONG j;
+    SHORT Work[10];             // AOT area, base-relative
+    register SCE_AOT* pAot;     // AOT currently tested
+    ULONG j;                    // index into G.Sce_aot[] (includes empty slots)
 
     Svec.vx = 0x26C;
     Svec.vz = 0;
@@ -231,10 +231,10 @@ ULONG Nothing(VOID* pAot)
 
 ULONG Sce_Door(VOID* pAot)
 {
-    IN_DOOR_WORK* pDoor;
-    tagGLOBAL* pG;
-    ULONG Key_type;
-    LONG Key_work;
+    IN_DOOR_WORK* pDoor;    // door AOT data
+    tagGLOBAL* pG;          // local alias for global state G
+    ULONG Key_type;         // key item required (or DOOR_KEY_TYPE_* special value)
+    LONG Key_work;          // Item_work index of the key in inventory, <0 if absent
 
     pDoor = (IN_DOOR_WORK*)pAot;
     pG = &G;
@@ -292,7 +292,7 @@ door_enter:
 VOID Key_lost(VOID)
 {
     static LONG Key_work;   // Item_work index of the key being consumed
-    tagGLOBAL* pG = &G;
+    tagGLOBAL* pG = &G;     // local alias for global state G
 
     if (pG->Front_func_rtn == 0)
     {
@@ -332,7 +332,7 @@ VOID Key_lost(VOID)
 
 ULONG Sce_Item(VOID* pAot)
 {
-    SCE_ITEM_DATA* pItem;
+    SCE_ITEM_DATA* pItem;   // item AOT data
 
     pItem = (SCE_ITEM_DATA*)pAot;
     G.Get_item_id = Moji.Mess_item = *(UCHAR*)pItem;
@@ -364,7 +364,7 @@ ULONG Sce_Message(VOID* pAot)
     // no prototype in scope for Mess_set here: pDat[1] + 0x300 is passed as a full word,
     // without the USHORT narrowing a real prototype would add.
     LONG Mess_set();
-    USHORT* pDat;
+    USHORT* pDat;   // message AOT data passed to Mess_set (3 USHORT words)
 
     pDat = (USHORT*)pAot;
     Mess_set(0, pDat[1] + 0x300, pDat[0], pDat[2] << 16);
@@ -382,9 +382,9 @@ ULONG Sce_Event(VOID* pAot)
 
 ULONG Sce_Flg_chg(VOID* pAot)
 {
-    USHORT* pDat;
-    ULONG* pFlg;
-    ULONG Bit;
+    USHORT* pDat;   // flag-change AOT data: [0] flag table, [1] bit number, [2] set/clear
+    ULONG* pFlg;    // flag word being modified
+    ULONG Bit;      // bit number within the flag table
 
     pDat = (USHORT*)pAot;
     Bit = pDat[1];
@@ -411,8 +411,8 @@ ULONG Sce_Water(VOID* pAot)
 
 ULONG Sce_Move(VOID* pAot)
 {
-    ENEMY_WORK* pEm;
-    SHORT* pDat;
+    ENEMY_WORK* pEm;    // entity being moved (G.pEm)
+    SHORT* pDat;        // move AOT data: x/y/z displacement
 
     pDat = (SHORT*)pAot;
     pEm = G.pEm;
@@ -425,7 +425,7 @@ ULONG Sce_Move(VOID* pAot)
 
 ULONG Sce_Save(VOID* pAot)
 {
-    SCE_AOT* pAot2;
+    SCE_AOT* pAot2;     // the AOT being handled (pCAot), with its full header
 
     pAot2 = pCAot;
     G.Back_func = Save_entrance;
@@ -440,7 +440,7 @@ ULONG Sce_Save(VOID* pAot)
 
 VOID Save_entrance(VOID)
 {
-    register tagGLOBAL* pG = &G;
+    register tagGLOBAL* pG = &G;    // local alias for global state G
 
     switch (pG->Back_func_rtn)
     {
@@ -479,8 +479,8 @@ VOID Save_entrance(VOID)
 
 ULONG Sce_Itembox(VOID* pAot)
 {
-    SCE_AOT* pAot2;
-    USHORT* pDat;
+    SCE_AOT* pAot2;     // the AOT being handled (pCAot), with its full header
+    USHORT* pDat;       // itembox AOT data: [0] lid object no, [1] tpage
 
     pAot2 = pCAot;
     pDat = pAot2->Data;
@@ -498,8 +498,8 @@ VOID Item_box_entrance(VOID)
     // pointer to the item box OBJ_MODEL_WORK (G.Ob_model[Ibox_Futa_no]); the lid
     // rotation is its Cdir_z.
     static OBJ_MODEL_WORK* pOwork;
-    SHORT Old_spd;
-    tagGLOBAL* pG = &G;
+    SHORT Old_spd;          // unused; reserves this stack/register slot
+    tagGLOBAL* pG = &G;     // local alias for global state G
 
     switch (pG->Back_func_rtn)
     {
@@ -558,8 +558,8 @@ VOID Item_box_entrance(VOID)
 
 ULONG Sce_Damage(VOID* pAot)
 {
-    USHORT* pDat;
-    LONG Dir;
+    USHORT* pDat;   // damage AOT data: [0] enemy hit routine, [1] damage amount
+    LONG Dir;       // knockback direction relative to the entity's facing
 
     if ((G.pEm->Damage_cnt & 0x80) != 0)
     {
@@ -610,10 +610,10 @@ ULONG Sce_Status(VOID* pAot)
 
 ULONG Sce_Hikidashi(VOID* pAot)
 {
-    register tagGLOBAL* pG = &G;
-    register USHORT* pDat = (USHORT*)pAot;
-    register ULONG* Flg_addr;
-    SCE_ITEM_DATA* pItem;
+    register tagGLOBAL* pG = &G;                // local alias for global state G
+    register USHORT* pDat = (USHORT*)pAot;      // drawer AOT data: [0] key flag, [1] item AOT index, [2] cut
+    register ULONG* Flg_addr;                   // taken-items flag table for the current stage
+    SCE_ITEM_DATA* pItem;                       // item AOT data inside the drawer
 
     if (!G.Front_func && !G.Player.Damage_cnt && !(G.Status_flg & (STAT_STATUS_SCREEN | STAT_PL_BUSY)) && G.Next_cut_no == G.SaveData.Cut_no)
     {
@@ -678,11 +678,11 @@ ULONG Sce_Hikidashi(VOID* pAot)
 
 VOID Hikidashi_entrance(VOID)
 {
-    tagGLOBAL* pG = &G;
+    tagGLOBAL* pG = &G;               // local alias for global state G
     static LONG Key_work;             // Item_work index of the key being consumed
     static SCE_ITEM_DATA* pItem_dat;  // item AOT data inside the drawer
     static SCE_AOT* pAot;             // AOT of the drawer being opened
-    USHORT* pDat;
+    USHORT* pDat;                     // drawer AOT data: [0] key flag, [1] item AOT index
 
     pDat = pG->pAot_data->Data;
     switch (pG->Front_func_rtn)
@@ -766,8 +766,8 @@ VOID Hikidashi_entrance(VOID)
 
 ULONG Sce_Windows(VOID* pAot)
 {
-    ULONG b2;
-    ULONG b0;
+    ULONG b2;   // window number high part (byte 2 of the AOT data)
+    ULONG b0;   // window number low part (byte 0 of the AOT data)
 
     // both script bytes are read before Doordemo_flg is set
     b2 = ((UCHAR*)pAot)[2];
@@ -779,9 +779,9 @@ ULONG Sce_Windows(VOID* pAot)
 
 VOID Sce_at(VOID)
 {
-    ENEMY_WORK** ppEw;
-    ENEMY_WORK* pEw;
-    ENEMY_WORK* pEw2;
+    ENEMY_WORK** ppEw;      // cursor over the enemy pointer table
+    ENEMY_WORK* pEw;        // entity being tested
+    ENEMY_WORK* pEw2;       // end of the object-model array
 
     if (G.Player.Life < 0)
     {
@@ -827,12 +827,12 @@ VOID Sce_at(VOID)
 
 LONG Water_ck(LONG Pos_x, LONG Pos_z)
 {
-    VECTOR Vec;
-    register ULONG i;
-    register ULONG D0;
-    register SCE_AOT* pAot;
+    VECTOR Vec;                 // point being tested
+    register ULONG i;           // number of live AOT slots visited so far
+    register ULONG D0;          // cached G.nSce_aot (live AOT count)
+    register SCE_AOT* pAot;     // AOT currently tested
     SHORT Work[10];   // [0..1] unused (uninitialised), [2..9] points
-    ULONG j;
+    ULONG j;                    // index into G.Sce_aot[] (includes empty slots)
 
     Vec.vx = Pos_x;
     Vec.vy = 0;
@@ -890,10 +890,10 @@ typedef struct
 
 UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor)
 {
-    register SHORT* A0;
-    register ULONG D0;
-    register ULONG D1;
-    VECTOR Vec;
+    register SHORT* A0;     // cursor over the 12-byte floor records
+    register ULONG D0;      // records remaining
+    register ULONG D1;      // floor field of the current record
+    VECTOR Vec;             // point being tested
 
     A0 = G.pRoom->pFloor;
     D0 = *A0++;

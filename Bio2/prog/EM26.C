@@ -116,7 +116,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     pEm->Life = 1;
 
@@ -203,8 +203,9 @@ static VOID Em26_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register LONG Dir0, dist;
+    register PLAYER_WORK* pTg; // player currently being chased
+    register LONG Dir0; // Goto00_ck turn result; 0 once facing the target
+    register LONG dist; // distance to the chased player
 
     mv_walk_tbl[pEm->Routine_2](pEm, Kan, Seq);
 
@@ -296,7 +297,7 @@ static VOID Em26_Mv_walk00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_walk10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg; // player currently being chased
 
     pTg = EF->pTarget_pl;
 
@@ -343,7 +344,7 @@ static VOID Em26_Mv_walk10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG hit;
+    register LONG hit; // Get_sc_hit result: 0 airborne, 1 landed on ground, negative water surface Y
 
     if (!pEm->Routine_2)
     {
@@ -394,8 +395,8 @@ static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG hit;
-    register EM26_FREE* pFp;
+    register LONG hit; // Get_sc_hit result: 0 airborne, 1 landed on ground, negative water surface Y
+    register EM26_FREE* pFp; // local alias for this enemy's EM26_FREE work area
 
     pFp = (EM26_FREE*)EM_FREE_AREA(pEm);
 
@@ -448,8 +449,9 @@ static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_swim(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register LONG Dir0, dist;
+    register PLAYER_WORK* pTg; // player currently being chased
+    register LONG Dir0; // Goto00_ck turn result; 0 once facing the target
+    register LONG dist; // distance to the chased player
 
     pTg = EF->pTarget_pl;
 
@@ -543,7 +545,7 @@ static VOID Em26_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register KAGE_WORK* pKage;
+    register KAGE_WORK* pKage; // this enemy's shadow work, recoloured on death
 
     if (!pEm->Routine_2)
     {
@@ -600,9 +602,9 @@ VOID PLDAMAGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static ULONG Em26_atck_ck(ENEMY_WORK* pEm, ULONG pl)
 {
-    register ULONG dist;
-    register PLAYER_WORK* pPl;
-    register EM26_FREE* pFp;
+    register ULONG dist; // distance to the player being tested
+    register PLAYER_WORK* pPl; // player (or sub player) being tested
+    register EM26_FREE* pFp; // local alias for this enemy's EM26_FREE work area
 
     pFp = (EM26_FREE*)EM_FREE_AREA(pEm);
 
@@ -645,10 +647,10 @@ static ULONG Em26_atck_ck(ENEMY_WORK* pEm, ULONG pl)
 
 static VOID Set_blood(ENEMY_WORK* pTg, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register LONG dir;
-    register EM26_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr; // body part the blood spawns from
+    SVECTOR Sv; // blood effect spawn position
+    register LONG dir; // blood effect direction
+    register EM26_BLOOD_TBL* tbl; // blood_id_tbl entry for this blood type
 
     tbl = &blood_id_tbl[type & 0x7F];
 
@@ -679,7 +681,7 @@ static VOID Em26_Pl_to_dmg(PLAYER_WORK* pPl, UCHAR dir)
 
 static LONG Get_sc_hit(ENEMY_WORK* pEm)
 {
-    register LONG wat;
+    register LONG wat; // water surface Y at the enemy's X/Z
 
     wat = Water_ck(pEm->Pos_x, pEm->Pos_z);
 

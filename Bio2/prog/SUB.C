@@ -30,7 +30,7 @@ MEMORY_MANAGE* pCmem_man = Mem_man; // next free slot in Mem_man
 
 VOID Vram_clr(USHORT x, USHORT y, USHORT w, USHORT h)
 {
-    auto RECT Rect;
+    auto RECT Rect; // VRAM rectangle to clear
 
     Rect.x = x;
     Rect.y = y;
@@ -41,7 +41,7 @@ VOID Vram_clr(USHORT x, USHORT y, USHORT w, USHORT h)
 
 VOID Memcpy(VOID* p, VOID* q, LONG r)
 {
-    register ULONG end_adr;
+    register ULONG end_adr; // address one past the last destination byte
 
     end_adr = (ULONG)((INT)p + r);
     do
@@ -64,12 +64,12 @@ VOID Memclr(VOID* p, LONG r)
 
 VOID Mapping_tim(ULONG* pTim_Adr)
 {
-    auto TIM_IMAGE Tim_image;
-    register TIM_IMAGE* pTim;
-    INT tp_cnt;
-    INT vram_base;
-    RECT* pRect;
-    SHORT vram_x;
+    auto TIM_IMAGE Tim_image; // TIM header parsed by ReadTIM
+    register TIM_IMAGE* pTim; // parsed TIM (points at Tim_image)
+    INT tp_cnt;               // texture pages spanned by the image width (64-halfword columns, rounded up)
+    INT vram_base;            // VRAM X of the current texture page column
+    RECT* pRect;              // VRAM destination rect of the image data
+    SHORT vram_x;             // destination X, wrapped into the second page row when Ctpage >= 16
 
     OpenTIM(pTim_Adr);
     pTim = ReadTIM(&Tim_image);
@@ -103,16 +103,16 @@ VOID Mapping_tim(ULONG* pTim_Adr)
 
 ULONG Mapping_tmd(ULONG Mode, ULONG* pTmd_adr, ULONG Ctp, ULONG Ccl)
 {
-    register ULONG* pPrim;
-    register ULONG* pPrim2;
-    register ULONG* pTmd;
-    register ULONG i;
-    register ULONG nObj;
-    register ULONG nPoly;
-    register ULONG Length;
-    register ULONG Psize;
-    register ULONG* pNp;
-    ULONG tmd_id;
+    register ULONG* pPrim;  // primitive cursor for the object being walked
+    register ULONG* pPrim2; // start of the TMD primitive area (source of the relocation copy)
+    register ULONG* pTmd;   // TMD object table
+    register ULONG i;  // object index within the TMD
+    register ULONG nObj;    // object count
+    register ULONG nPoly;   // remaining primitives in the current object
+    register ULONG Length;  // words per primitive of this object (3 or 4, alternating by object index)
+    register ULONG Psize;   // total primitive data size in bytes
+    register ULONG* pNp;    // object table entries: primitive count and primitive pointer, 7 words per object
+    ULONG tmd_id;           // TMD id word, returned
 
     tmd_id = *pTmd_adr;
 
@@ -169,15 +169,15 @@ ULONG Mapping_tmd(ULONG Mode, ULONG* pTmd_adr, ULONG Ctp, ULONG Ccl)
 
 VOID Set_view(LONG* pVp, LONG* pVr)
 {
-    auto MATRIX Mat;
-    register SHORT Sx;
-    register SHORT Cx;
-    register LONG F1;
-    register LONG F2;
-    register LONG Dx;
-    register LONG Dy;
-    register LONG Dz;
-    auto VECTOR V;
+    auto MATRIX Mat;   // axis rotation built per step and multiplied into GsWSMATRIX
+    register SHORT Sx; // sine of the current rotation angle
+    register SHORT Cx; // cosine of the current rotation angle
+    register LONG F1;  // distance from view point to reference point
+    register LONG F2;  // distance in the xz plane
+    register LONG Dx;  // reference minus view point, X
+    register LONG Dy;  // reference minus view point, Y
+    register LONG Dz;  // reference minus view point, Z
+    auto VECTOR V;     // negated view point, rotated into the translation of GsWSMATRIX
 
     GsWSMATRIX = GsIDMATRIX;
 
@@ -219,11 +219,11 @@ VOID Set_view(LONG* pVp, LONG* pVr)
 
 VOID Set_light(VECTOR* pV)
 {
-    register LONG i;
-    register LONG Dis;
-    auto VECTOR Vec;
-    auto UCHAR Col[4];
-    register LIGHT_CUT_DATA* pLight;
+    register LONG i;  // light index
+    register LONG Dis;               // xz distance to the light, then the remaining attenuation range
+    auto VECTOR Vec;                 // light position relative to pV (mode 0) or the light direction
+    auto UCHAR Col[4];               // attenuated RGBA of the light
+    register LIGHT_CUT_DATA* pLight; // light data of the current cut
 
     pLight = (G.pRoom)->pLight + G.SaveData.Cut_no;
     for (i = 0; i < 3; i++)
@@ -264,10 +264,10 @@ VOID Set_light(VECTOR* pV)
 
 VOID Set_Light_data(ULONG No, VECTOR* pLig, UCHAR* pRgb)
 {
-    auto VECTOR normVec;
-    LIGHT_CUT_DATA* pLight;
-    SHORT* pLm;
-    SHORT* pCm;
+    auto VECTOR normVec;    // normalised light direction
+    LIGHT_CUT_DATA* pLight; // light data of the current cut
+    SHORT* pLm;             // row of LIGHTMATRIX for light No
+    SHORT* pCm;             // column of COLORMATRIX for light No
 
     pLight = (G.pRoom)->pLight + G.SaveData.Cut_no;
     pLm = &LIGHTMATRIX.m[No][0];
@@ -298,10 +298,10 @@ ULONG Flg_ck(ULONG* p, ULONG x)
 
 VOID Rot_vector(SHORT dir, SVECTOR* p, SVECTOR* q)
 {
-    static SVECTOR Svec = { 0, 0, 0, 0 };
-    static MATRIX Tmp_matrix;
-    register SHORT* pVy;
-    register MATRIX* pMat;
+    static SVECTOR Svec = { 0, 0, 0, 0 }; // scratch rotation angles; only vy is set
+    static MATRIX Tmp_matrix;             // scratch rotation matrix
+    register SHORT* pVy;                  // points at Svec.vy
+    register MATRIX* pMat;                // alias for Tmp_matrix
 
     // set the direction into Svec.vy, then rotate using &Svec (one SHORT before pVy)
     pVy = &Svec.vy;
@@ -313,10 +313,10 @@ VOID Rot_vector(SHORT dir, SVECTOR* p, SVECTOR* q)
 
 VOID Rot_vector_super(SHORT dir, MATRIX* pM, SVECTOR* p, SVECTOR* q)
 {
-    static SVECTOR Svec = { 0, 0, 0, 0 };
-    static MATRIX Tmp_matrix;
-    register SHORT* pVy;
-    register MATRIX* pMat;
+    static SVECTOR Svec = { 0, 0, 0, 0 }; // scratch rotation angles; only vy is set
+    static MATRIX Tmp_matrix;             // scratch rotation matrix
+    register SHORT* pVy;                  // points at Svec.vy
+    register MATRIX* pMat;                // alias for Tmp_matrix
 
     // set the direction into Svec.vy, then rotate using &Svec (one SHORT before pVy)
     pVy = &Svec.vy;
@@ -329,16 +329,16 @@ VOID Rot_vector_super(SHORT dir, MATRIX* pM, SVECTOR* p, SVECTOR* q)
 
 VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
 {
-    auto MATRIX Mat;
-    auto MATRIX Mat2;
-    auto SVECTOR Svec;
-    auto VECTOR Vec;
-    LONG ang;
-    INT m02;
-    INT m12;
-    INT ySq;
-    INT x;
-    INT y;
+    auto MATRIX Mat;   // rotation built from Add_dir, then from the recovered pDir
+    auto MATRIX Mat2;  // transpose of Mat
+    auto SVECTOR Svec; // first column of pM
+    auto VECTOR Vec;   // Svec rotated into the recovered frame, used to derive the Z rotation
+    LONG ang;          // angle returned by ratan2
+    INT m02;           // pM element [0][2]
+    INT m12;           // pM element [1][2]
+    INT ySq;           // square of the pitch sine
+    INT x;             // pM element [2][2]
+    INT sv_y;          // squared length, then the pitch sine
 
     Mat.t[0] = pPos[0];
     Mat.t[1] = pPos[1];
@@ -350,22 +350,22 @@ VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
     m02 = (INT)pM->m[0][2];
     m12 = (INT)pM->m[1][2];
     x = (INT)pM->m[2][2];
-    // y holds the squared length first, then the quotient used as the pitch sine below
-    y = m02 * m02;
-    y += m12 * m12;
-    y += x * x;
-    DIV_S(y, m02 << 0xC, y / 0x1000);
+    // sv_y holds the squared length first, then the quotient used as the pitch sine below
+    sv_y = m02 * m02;
+    sv_y += m12 * m12;
+    sv_y += x * x;
+    DIV_S(sv_y, m02 << 0xC, sv_y / 0x1000);
 
     ang = ratan2(-m12, x);
     *pDir = (SHORT)ang;
 
-    ySq = y * y;
+    ySq = sv_y * sv_y;
     if (ySq < 0)
     {
         ySq += 0xFFF;
     }
     ang = SquareRoot12(0x1000 - (ySq >> 0xC));
-    ang = ratan2(y, ang);
+    ang = ratan2(sv_y, ang);
     pDir[1] = (SHORT)ang;
     pDir[2] = 0;
 
@@ -385,9 +385,9 @@ VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
 
 VOID Set_front_pos(ENEMY_WORK* pEm)
 {
-    static SVECTOR Svec;
-    register SVECTOR* pSvec;
-    INT Tmp;
+    static SVECTOR Svec;     // scratch front offset vector
+    register SVECTOR* pSvec; // alias for Svec
+    INT Tmp;                 // front offset length in world units (Atd[0].W scaled)
 
     pSvec = &Svec;
     Tmp = (INT)((UINT)pEm->Atd[0].W * 0xB3) >> 7;
@@ -441,8 +441,8 @@ VOID ResetSpadStack2(VOID)
 
 ULONG Get_work(VOID** p, ULONG Size)
 {
-    VOID* pFree;
-    MEMORY_MANAGE* pMem;
+    VOID* pFree;         // start of the block handed out
+    MEMORY_MANAGE* pMem; // free Mem_man slot receiving the block
 
     pFree = G.pFree;
     if ((UCHAR*)G.pFree + Size < (UCHAR*)TASK2_STACK_TOP)
@@ -463,9 +463,9 @@ ULONG Get_work(VOID** p, ULONG Size)
 
 ULONG Free_work(VOID** p)
 {
-    register MEMORY_MANAGE* pMem;
-    BOOL isBefore;
-    ULONG Ret;
+    register MEMORY_MANAGE* pMem; // Mem_man slot owning *p
+    BOOL isBefore;                // slot lies before the next-free cursor pCmem_man
+    ULONG Ret;                    // 0 on success, 1 if *p is not an allocated block
 
     pMem = Mem_man;
     while ((pMem->pAddress != *p) && (pMem != &Mem_man[8]))

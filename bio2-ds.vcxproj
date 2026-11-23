@@ -1,20 +1,36 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="Debug|Win32">
-      <Configuration>Debug</Configuration>
+    <ProjectConfiguration Include="Debug Disc 1|Win32">
+      <Configuration>Debug Disc 1</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|Win32">
-      <Configuration>Release</Configuration>
+    <ProjectConfiguration Include="Debug Disc 2|Win32">
+      <Configuration>Debug Disc 2</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Debug|x64">
-      <Configuration>Debug</Configuration>
+    <ProjectConfiguration Include="Release Disc 1|Win32">
+      <Configuration>Release Disc 1</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Disc 2|Win32">
+      <Configuration>Release Disc 2</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Disc 1|x64">
+      <Configuration>Debug Disc 1</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64">
-      <Configuration>Release</Configuration>
+    <ProjectConfiguration Include="Debug Disc 2|x64">
+      <Configuration>Debug Disc 2</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Disc 1|x64">
+      <Configuration>Release Disc 1</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Disc 2|x64">
+      <Configuration>Release Disc 2</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
@@ -24,22 +40,42 @@
     <Keyword>Win32Proj</Keyword>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
@@ -49,66 +85,131 @@
   </ImportGroup>
   <ImportGroup Label="Shared">
   </ImportGroup>
-  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <NMakeOutput>bio2-ds.exe</NMakeOutput>
-    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
-    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
-    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <PublicIncludeDirectories>
-    </PublicIncludeDirectories>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|Win32'">
+    <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|Win32'">
+    <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|Win32'">
+    <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <NMakeOutput>bio2-ds.exe</NMakeOutput>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|Win32'">
+    <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|x64'">
+    <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
+    <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|x64'">
+    <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|x64'">
+    <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|x64'">
+    <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|x64'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -120,8 +221,8 @@
     <None Include="Bio2\lib\VM_NOWON.S" />
     <None Include="Bio2\lib\VM_SEQ.S" />
     <None Include="build.bat" />
-    <None Include="Makefile" />
-    <None Include="Makefile.link" />
+    <None Include="makefile" />
+    <None Include="makefile.link" />
     <None Include="setup.bat" />
     <None Include="tools\sdkroot.ini" />
   </ItemGroup>
@@ -252,6 +353,7 @@
     <ClCompile Include="tools\gen_overlay_id.c" />
     <ClCompile Include="tools\gen_serial.c" />
     <ClCompile Include="tools\lf2crlf.c" />
+    <ClCompile Include="tools\projcheck.c" />
     <ClCompile Include="tools\sdklibbuild.c" />
     <ClCompile Include="tools\sld.c" />
   </ItemGroup>
@@ -261,6 +363,7 @@
     <ClInclude Include="Bio2\prog\CD.H" />
     <ClInclude Include="Bio2\prog\CONFIG.H" />
     <ClInclude Include="Bio2\prog\def\CONTROLLER.H" />
+    <ClInclude Include="Bio2\prog\def\RND.H" />
     <ClInclude Include="Bio2\prog\DIEDEMO.H" />
     <ClInclude Include="Bio2\prog\DIESPR.H" />
     <ClInclude Include="Bio2\prog\def\DIV_CK.H" />
@@ -299,6 +402,10 @@
     <ClInclude Include="Bio2\prog\ESP_R.H" />
     <ClInclude Include="Bio2\prog\def\FILECODE.H" />
     <ClInclude Include="Bio2\prog\def\FILE_LOC.H" />
+    <ClInclude Include="Bio2\prog\def\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\prog\def\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\prog\def\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\prog\def\LEON\FILE_LOC.H" />
     <ClInclude Include="Bio2\prog\def\FLAG.H" />
     <ClInclude Include="Bio2\prog\GAME.H" />
     <ClInclude Include="Bio2\prog\def\GTE_OPS.H" />
@@ -365,6 +472,7 @@
     <ClInclude Include="tools\sdkroot.h" />
   </ItemGroup>
   <ItemGroup>
+    <Text Include="FUNCTION_MAP.MD" />
     <Text Include="tools\enemy_overlays.txt" />
     <Text Include="tools\gte_map.txt" />
   </ItemGroup>

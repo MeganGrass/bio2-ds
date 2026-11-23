@@ -23,6 +23,7 @@
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "ESP_R.H"
+#include "DEF\RND.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
@@ -41,19 +42,207 @@
 // enemy sound-effect pair table, read by Sce_se_set
 UCHAR em_se_tbl[200] =
 {
-    3, 0, 5, 0, 6, 0, 36, 0, 46, 0, 47, 0, 12, 0, 13, 0,
-    14, 0, 51, 0, 15, 0, 16, 0, 18, 0, 19, 0, 48, 0, 50, 0,
-    20, 0, 22, 0, 23, 0, 24, 0, 28, 0, 33, 0, 35, 0, 34, 0,
-    38, 0, 39, 0, 26, 0, 40, 0, 0, 29, 0, 30, 0, 31, 0, 32,
-    1, 2, 3, 4, 3, 6, 3, 42, 3, 10, 3, 31, 3, 32, 4, 6,
-    5, 6, 5, 10, 5, 17, 5, 31, 5, 32, 6, 43, 6, 31, 6, 32,
-    7, 8, 7, 41, 9, 41, 9, 11, 9, 45, 37, 31, 37, 32, 42, 43,
-    42, 44, 46, 32, 47, 32, 20, 21, 18, 32, 28, 32, 35, 31, 35, 32,
-    49, 40, 16, 31, 16, 32, 22, 31, 22, 32, 23, 40, 19, 31, 19, 32,
-    52, 0, 255, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
-    0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0,
-    1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1,
-    0, 0, 1, 1, 255, 0, 0, 0
+    3,     // 0 //
+    0,     // 1 //
+    5,     // 2 //
+    0,     // 3 //
+    6,     // 4 //
+    0,     // 5 //
+    36,    // 6 //
+    0,     // 7 //
+    46,    // 8 //
+    0,     // 9 //
+    47,    // 10 //
+    0,     // 11 //
+    12,    // 12 //
+    0,     // 13 //
+    13,    // 14 //
+    0,     // 15 //
+    14,    // 16 //
+    0,     // 17 //
+    51,    // 18 //
+    0,     // 19 //
+    15,    // 20 //
+    0,     // 21 //
+    16,    // 22 //
+    0,     // 23 //
+    18,    // 24 //
+    0,     // 25 //
+    19,    // 26 //
+    0,     // 27 //
+    48,    // 28 //
+    0,     // 29 //
+    50,    // 30 //
+    0,     // 31 //
+    20,    // 32 //
+    0,     // 33 //
+    22,    // 34 //
+    0,     // 35 //
+    23,    // 36 //
+    0,     // 37 //
+    24,    // 38 //
+    0,     // 39 //
+    28,    // 40 //
+    0,     // 41 //
+    33,    // 42 //
+    0,     // 43 //
+    35,    // 44 //
+    0,     // 45 //
+    34,    // 46 //
+    0,     // 47 //
+    38,    // 48 //
+    0,     // 49 //
+    39,    // 50 //
+    0,     // 51 //
+    26,    // 52 //
+    0,     // 53 //
+    40,    // 54 //
+    0,     // 55 //
+    0,     // 56 //
+    29,    // 57 //
+    0,     // 58 //
+    30,    // 59 //
+    0,     // 60 //
+    31,    // 61 //
+    0,     // 62 //
+    32,    // 63 //
+    1,     // 64 //
+    2,     // 65 //
+    3,     // 66 //
+    4,     // 67 //
+    3,     // 68 //
+    6,     // 69 //
+    3,     // 70 //
+    42,    // 71 //
+    3,     // 72 //
+    10,    // 73 //
+    3,     // 74 //
+    31,    // 75 //
+    3,     // 76 //
+    32,    // 77 //
+    4,     // 78 //
+    6,     // 79 //
+    5,     // 80 //
+    6,     // 81 //
+    5,     // 82 //
+    10,    // 83 //
+    5,     // 84 //
+    17,    // 85 //
+    5,     // 86 //
+    31,    // 87 //
+    5,     // 88 //
+    32,    // 89 //
+    6,     // 90 //
+    43,    // 91 //
+    6,     // 92 //
+    31,    // 93 //
+    6,     // 94 //
+    32,    // 95 //
+    7,     // 96 //
+    8,     // 97 //
+    7,     // 98 //
+    41,    // 99 //
+    9,     // 100 //
+    41,    // 101 //
+    9,     // 102 //
+    11,    // 103 //
+    9,     // 104 //
+    45,    // 105 //
+    37,    // 106 //
+    31,    // 107 //
+    37,    // 108 //
+    32,    // 109 //
+    42,    // 110 //
+    43,    // 111 //
+    42,    // 112 //
+    44,    // 113 //
+    46,    // 114 //
+    32,    // 115 //
+    47,    // 116 //
+    32,    // 117 //
+    20,    // 118 //
+    21,    // 119 //
+    18,    // 120 //
+    32,    // 121 //
+    28,    // 122 //
+    32,    // 123 //
+    35,    // 124 //
+    31,    // 125 //
+    35,    // 126 //
+    32,    // 127 //
+    49,    // 128 //
+    40,    // 129 //
+    16,    // 130 //
+    31,    // 131 //
+    16,    // 132 //
+    32,    // 133 //
+    22,    // 134 //
+    31,    // 135 //
+    22,    // 136 //
+    32,    // 137 //
+    23,    // 138 //
+    40,    // 139 //
+    19,    // 140 //
+    31,    // 141 //
+    19,    // 142 //
+    32,    // 143 //
+    52,    // 144 //
+    0,     // 145 //
+    255,   // 146 //
+    0,     // 147 //
+    0,     // 148 //
+    0,     // 149 //
+    0,     // 150 //
+    0,     // 151 //
+    1,     // 152 //
+    1,     // 153 //
+    1,     // 154 //
+    1,     // 155 //
+    1,     // 156 //
+    1,     // 157 //
+    1,     // 158 //
+    1,     // 159 //
+    0,     // 160 //
+    0,     // 161 //
+    0,     // 162 //
+    0,     // 163 //
+    0,     // 164 //
+    1,     // 165 //
+    0,     // 166 //
+    1,     // 167 //
+    0,     // 168 //
+    1,     // 169 //
+    0,     // 170 //
+    1,     // 171 //
+    1,     // 172 //
+    0,     // 173 //
+    1,     // 174 //
+    0,     // 175 //
+    1,     // 176 //
+    0,     // 177 //
+    1,     // 178 //
+    0,     // 179 //
+    1,     // 180 //
+    1,     // 181 //
+    0,     // 182 //
+    0,     // 183 //
+    1,     // 184 //
+    1,     // 185 //
+    0,     // 186 //
+    0,     // 187 //
+    0,     // 188 //
+    0,     // 189 //
+    1,     // 190 //
+    1,     // 191 //
+    0,     // 192 //
+    0,     // 193 //
+    1,     // 194 //
+    1,     // 195 //
+    255,   // 196 //
+    0,     // 197 //
+    0,     // 198 //
+    0      // 199 //
+
 };
 
 // Script opcode handler table, 143 entries (opcodes 0x00..0x8E). Sce_scheduler_set/Sce_scheduler copy it
@@ -208,14 +397,123 @@ SCE_JMP_FUNC Sce_jmp_tbl[143] =
 // enemy Id -> kind byte lookup table, searched by Em_kind_search
 UCHAR Em_kind_tbl[116] =
 {
-    0x10, 0x10, 0x11, 0x10, 0x12, 0x10, 0x13, 0x10, 0x15, 0x10, 0x16, 0x10, 0x17, 0x10, 0x18, 0x10,
-    0x1E, 0x10, 0x1F, 0x10, 0x20, 0x20, 0x21, 0x21, 0x22, 0x22, 0x23, 0x23, 0x25, 0x25, 0x26, 0x26,
-    0x27, 0x27, 0x28, 0x28, 0x29, 0x29, 0x2A, 0x2A, 0x2B, 0x2B, 0x2C, 0x2C, 0x2D, 0x2D, 0x2E, 0x2E,
-    0x2F, 0x2F, 0x30, 0x30, 0x31, 0x31, 0x33, 0x33, 0x34, 0x34, 0x36, 0x36, 0x37, 0x37, 0x39, 0x39,
-    0x3A, 0x3A, 0x3B, 0x3B, 0x3E, 0x3E, 0x3F, 0x3F, 0x40, 0x40, 0x41, 0x51, 0x42, 0x50, 0x43, 0x51,
-    0x44, 0x50, 0x45, 0x45, 0x46, 0x50, 0x47, 0x51, 0x48, 0x50, 0x49, 0x51, 0x4A, 0x10, 0x4B, 0x51,
-    0x4F, 0x45, 0x50, 0x50, 0x51, 0x51, 0x54, 0x50, 0x55, 0x51, 0x58, 0x50, 0x59, 0x51, 0x5A, 0x50,
-    0x5B, 0x51, 0xFF, 0x00,
+    0x10,   // 0 //
+    0x10,   // 1 //
+    0x11,   // 2 //
+    0x10,   // 3 //
+    0x12,   // 4 //
+    0x10,   // 5 //
+    0x13,   // 6 //
+    0x10,   // 7 //
+    0x15,   // 8 //
+    0x10,   // 9 //
+    0x16,   // 10 //
+    0x10,   // 11 //
+    0x17,   // 12 //
+    0x10,   // 13 //
+    0x18,   // 14 //
+    0x10,   // 15 //
+    0x1E,   // 16 //
+    0x10,   // 17 //
+    0x1F,   // 18 //
+    0x10,   // 19 //
+    0x20,   // 20 //
+    0x20,   // 21 //
+    0x21,   // 22 //
+    0x21,   // 23 //
+    0x22,   // 24 //
+    0x22,   // 25 //
+    0x23,   // 26 //
+    0x23,   // 27 //
+    0x25,   // 28 //
+    0x25,   // 29 //
+    0x26,   // 30 //
+    0x26,   // 31 //
+    0x27,   // 32 //
+    0x27,   // 33 //
+    0x28,   // 34 //
+    0x28,   // 35 //
+    0x29,   // 36 //
+    0x29,   // 37 //
+    0x2A,   // 38 //
+    0x2A,   // 39 //
+    0x2B,   // 40 //
+    0x2B,   // 41 //
+    0x2C,   // 42 //
+    0x2C,   // 43 //
+    0x2D,   // 44 //
+    0x2D,   // 45 //
+    0x2E,   // 46 //
+    0x2E,   // 47 //
+    0x2F,   // 48 //
+    0x2F,   // 49 //
+    0x30,   // 50 //
+    0x30,   // 51 //
+    0x31,   // 52 //
+    0x31,   // 53 //
+    0x33,   // 54 //
+    0x33,   // 55 //
+    0x34,   // 56 //
+    0x34,   // 57 //
+    0x36,   // 58 //
+    0x36,   // 59 //
+    0x37,   // 60 //
+    0x37,   // 61 //
+    0x39,   // 62 //
+    0x39,   // 63 //
+    0x3A,   // 64 //
+    0x3A,   // 65 //
+    0x3B,   // 66 //
+    0x3B,   // 67 //
+    0x3E,   // 68 //
+    0x3E,   // 69 //
+    0x3F,   // 70 //
+    0x3F,   // 71 //
+    0x40,   // 72 //
+    0x40,   // 73 //
+    0x41,   // 74 //
+    0x51,   // 75 //
+    0x42,   // 76 //
+    0x50,   // 77 //
+    0x43,   // 78 //
+    0x51,   // 79 //
+    0x44,   // 80 //
+    0x50,   // 81 //
+    0x45,   // 82 //
+    0x45,   // 83 //
+    0x46,   // 84 //
+    0x50,   // 85 //
+    0x47,   // 86 //
+    0x51,   // 87 //
+    0x48,   // 88 //
+    0x50,   // 89 //
+    0x49,   // 90 //
+    0x51,   // 91 //
+    0x4A,   // 92 //
+    0x10,   // 93 //
+    0x4B,   // 94 //
+    0x51,   // 95 //
+    0x4F,   // 96 //
+    0x45,   // 97 //
+    0x50,   // 98 //
+    0x50,   // 99 //
+    0x51,   // 100 //
+    0x51,   // 101 //
+    0x54,   // 102 //
+    0x50,   // 103 //
+    0x55,   // 104 //
+    0x51,   // 105 //
+    0x58,   // 106 //
+    0x50,   // 107 //
+    0x59,   // 108 //
+    0x51,   // 109 //
+    0x5A,   // 110 //
+    0x50,   // 111 //
+    0x5B,   // 112 //
+    0x51,   // 113 //
+    0xFF,   // 114 //
+    0x00    // 115 //
+
 };
 
 // scenario state, sizeof(SCENARIO) 5236; the file bytes are all zero
@@ -223,8 +521,8 @@ SCENARIO Sce;
 
 VOID Sce_test_init(VOID)
 {
-    ULONG i;
-    SCE_TASK* pTask;
+    ULONG i;            // task level counting down from 13 to 0
+    SCE_TASK* pTask;    // task slot being reset
 
     i = 14;
     pTask = Sce.Sce_task;
@@ -235,7 +533,7 @@ VOID Sce_test_init(VOID)
         pTask->Status = 0;
         pTask->Sub_ctr = 0;
         pTask->Ifel_ctr[0] = -1;
-        // signed store: DS loads -1 once for both counters
+        // signed store, -1 loaded once for both counters
         pTask->Loop_ctr[0] = -1;
         pTask++;
     } while (i != 0);
@@ -245,9 +543,9 @@ VOID Sce_test_init(VOID)
 VOID Sce_rnd_item_set(VOID)
 {
     ULONG Cnt;  // unsigned count: the pre-decrement copy is tested against zero
-    ULONG Bit;
-    ULONG Hit;
-    ULONG Mask;
+    ULONG Bit;  // bit position being decided, 0..7
+    ULONG Hit;  // number of bits set so far
+    ULONG Mask; // item-flag byte under construction, exactly four bits set
 
     Cnt = VSync(-1) % 512;
     while (Cnt-- != 0)
@@ -283,7 +581,7 @@ VOID Sce_rnd_item_set(VOID)
 
 ULONG Em_kind_search(ULONG Id)
 {
-    UCHAR* p;
+    UCHAR* p;  // current (Id, kind) pair in Em_kind_tbl
 
     p = Em_kind_tbl;
     do
@@ -299,12 +597,12 @@ ULONG Em_kind_search(ULONG Id)
 
 VOID Sce_se_set(VOID)
 {
-    UCHAR* A0;
-    ULONG i;
-    ULONG D0;
-    ULONG Flg;
-    ENEMY_WORK* pEm;
-    ENEMY_WORK** ppEm;
+    UCHAR* A0;          // current pair in em_se_tbl
+    ULONG i;            // index of the pair A0 points at
+    ULONG D0;           // first sound id requested (Se_tmp0)
+    ULONG Flg;          // 1 when the match was on the second member of the pair
+    ENEMY_WORK* pEm;    // enemy being flagged
+    ENEMY_WORK** ppEm;  // walks the enemy pointer table
 
     if (Sce.Se_tmp0 != 0 || Sce.Se_tmp1 != 0)
     {
@@ -356,14 +654,14 @@ step1:  // i = table index of the pair
 
 VOID Sce_rnd_set(VOID)
 {
-    ULONG D0;
-    ULONG D1;
+    ULONG D0;  // new random value stored to Sce_random
+    ULONG D1;  // Random_base doubled, used to fold its high half back into the low half
 
     if (G.System_flg & SYS_EX_BATTLE)
     {
-        /* the call goes through a ULONG-returning type with no truncation to a byte;
-           Rnd itself already returns 0..255. */
-        D0 = ((ULONG (*)(VOID))Rnd)();
+        // the call goes through a ULONG-returning type with no truncation to a byte;
+        // Rnd itself already returns 0..255.
+        D0 = Rnd_u32();
     }
     else
     {
@@ -376,13 +674,13 @@ VOID Sce_rnd_set(VOID)
 
 VOID Sce_model_init(VOID)
 {
-    ULONG S0;
-    UCHAR tpage;
-    UCHAR clut;
-    ULONG* pTim;
-    OBJ_MODEL_WORK* pOm;
-    MODEL_LINK_INFO* pMi;
-    tagGLOBAL* pG;
+    ULONG S0;               // loop counter (object model slots, then room models)
+    UCHAR tpage;            // texture page current when the model is set up
+    UCHAR clut;             // CLUT current when the model is set up
+    ULONG* pTim;            // TIM the model uses
+    OBJ_MODEL_WORK* pOm;    // object model being initialised
+    MODEL_LINK_INFO* pMi;   // room's link info for that model
+    tagGLOBAL* pG;          // local alias for global game state G
 
     pG = &G;
     pG->pOld_tim = NULL;
@@ -444,10 +742,10 @@ VOID Sce_work_clr(VOID)
 
 VOID Sce_work_clr_at(VOID)
 {
-    ENEMY_WORK* pEw;
-    ENEMY_WORK** ppEm;
-    OBJ_MODEL_WORK* pOm;
-    OBJ_MODEL_WORK* pOm2;
+    ENEMY_WORK* pEw;        // enemy being cleared
+    ENEMY_WORK** ppEm;      // walks the enemy pointer table
+    OBJ_MODEL_WORK* pOm;    // object model being cleared
+    OBJ_MODEL_WORK* pOm2;   // end of the room's object models
 
     *(USHORT*)&G.Player.At_obj_no = 0xFFFF;  // At_obj_no 255, At_sce_no 255 (one halfword store)
     for (ppEm = G.pEnemy + 2; ppEm != G.ppEnemy_end; ppEm++)
@@ -471,10 +769,10 @@ VOID Sce_work_clr_at(VOID)
 
 VOID Sce_work_clr_set(VOID)
 {
-    ULONG i;
-    ULONG* A0;
-    SCE_TASK* pTask;
-    tagGLOBAL* pG = &G;
+    ULONG i;                // task index, then word count
+    ULONG* A0;              // walks the Pri_be_flg words being filled
+    SCE_TASK* pTask;        // task slot being reset
+    tagGLOBAL* pG = &G;     // local alias for global game state G
 
     pTask = Sce.Sce_task;
     for (i = 0; i < 10; i++)
@@ -483,7 +781,7 @@ VOID Sce_work_clr_set(VOID)
         pTask->Status = 0;
         pTask->Sub_ctr = 0;
         pTask->Ifel_ctr[0] = -1;
-        // signed store: DS loads -1 once for both counters
+        // signed store, -1 loaded once for both counters
         pTask->Loop_ctr[0] = -1;
         pTask++;
     }
@@ -524,8 +822,8 @@ VOID Sce_work_clr_set(VOID)
 
 VOID Sce_aot_init(VOID)
 {
-    ULONG i;
-    SCE_AOT** pAot;
+    ULONG i;            // slots left to clear
+    SCE_AOT** pAot;     // walks the AOT pointer table
 
     pAot = G.Sce_aot;
     for (i = 32; i != 0; i--)
@@ -537,8 +835,8 @@ VOID Sce_aot_init(VOID)
 
 VOID Event_init(SCE_TASK* pSce, ULONG Evt_no)
 {
-    UCHAR* pScd;
-    ULONG D0;
+    UCHAR* pScd;  // base of the current script data
+    ULONG D0;     // offset of the event's script from pScd
 
     pScd = Sce.pCScd;
     D0 = ((USHORT*)pScd)[Evt_no];
@@ -555,10 +853,10 @@ VOID Event_init(SCE_TASK* pSce, ULONG Evt_no)
 
 VOID Event_exec(ULONG Task_level, ULONG Evt_no)
 {
-    register ULONG* pSpd;
-    register ULONG i;
-    register SCENARIO* pSce;
-    register SCE_TASK* pTask;
+    register ULONG* pSpd;       // walks the speed words of the task being cleared
+    register ULONG i;           // words left to clear
+    register SCENARIO* pSce;    // local alias for global scenario state Sce
+    register SCE_TASK* pTask;   // task slot chosen for the event
 
     pSce = &Sce;
 
@@ -600,7 +898,10 @@ VOID Event_exec(ULONG Task_level, ULONG Evt_no)
     // clear Spd_x .. Adspd_z (6 words)
     pSpd = (ULONG*)&pTask->Spd_x;
     i = 6;
-    do { *pSpd++ = 0; } while (--i);
+    do
+    {
+        *pSpd++ = 0;
+    } while (--i);
 
     Event_init(pTask, Evt_no);
 }
@@ -609,10 +910,10 @@ VOID Sce_col_chg_init(VOID)
 {
     /* the frame holds one 8-byte local slot above the 16-byte argument area, never read;
        one INT rounds up to that 8-byte slot. */
-    volatile INT Rsv[1];
-    ULONG D0;
-    ULONG i;
-    CC_WORK* pCcp;
+    volatile INT Rsv[1];  // unused; reserves this stack slot
+    ULONG D0;             // number of colour-change entries (Ccol_no)
+    ULONG i;              // entry being initialised
+    CC_WORK* pCcp;        // entry being tested, stepped one Cc_parts record per entry
 
     /* the counter is cleared whenever Ccol_no is 0, and i < D0 is tested only at the
        bottom of the loop, so the loop is a do-while under a single guard. */
@@ -639,8 +940,8 @@ VOID Sce_col_chg_init(VOID)
 
 VOID Sce_mirror_init(VOID)
 {
-    ENEMY_WORK* pEm;
-    PARTS_W* pParts;
+    ENEMY_WORK* pEm;    // the player work area, viewed as an enemy work
+    PARTS_W* pParts;    // the player's part array
 
     pEm = (ENEMY_WORK*)&G.Player;
     if ((G.Status_flg & STAT_MIRROR_MATRIX) != 0)
@@ -660,11 +961,11 @@ VOID Sce_mirror_init(VOID)
 
 VOID Sce_kirakira_set(VOID)
 {
-    ULONG Cnt;
-    ULONG i;
-    ULONG D0;
-    SVECTOR Svec;
-    OBJ_MODEL_WORK* pOm;
+    ULONG Cnt;              // number of object models in the room
+    ULONG i;                // object model index
+    ULONG D0;               // Free0 copy, then the sparkle size 1..3
+    SVECTOR Svec;           // sparkle offset passed to Esp_call
+    OBJ_MODEL_WORK* pOm;    // object model being tested
 
     Cnt = G.pRoom->nOmodel;
     for (i = 0; i < Cnt;)
@@ -703,24 +1004,38 @@ VOID Sce_fade_chk(VOID)
 
 INT Stage_room_to_mapno(INT Stage_no, INT Room_no)
 {
-    INT Base;
+    INT Base;  // map number of the stage's first room
 
     switch (Stage_no)
     {
-    case 0: Base = 0; break;
-    case 1: Base = 0x1E; break;
-    case 2: Base = 0x3A; break;
-    case 3: Base = 0x48; break;
-    case 4: Base = 0x59; break;
-    case 5: Base = 0x63; break;
-    case 6: Base = 0x7B; break;
+    case 0:
+        Base = 0;
+        break;
+    case 1:
+        Base = 0x1E;
+        break;
+    case 2:
+        Base = 0x3A;
+        break;
+    case 3:
+        Base = 0x48;
+        break;
+    case 4:
+        Base = 0x59;
+        break;
+    case 5:
+        Base = 0x63;
+        break;
+    case 6:
+        Base = 0x7B;
+        break;
     }
     return Base + Room_no;
 }
 
 VOID Sce_scheduler_set(VOID)
 {
-    ULONG D0;
+    ULONG D0;  // map number of the current room
 
     if ((G.System_flg & SYS_EX_BATTLE) != 0)
     {
@@ -766,9 +1081,9 @@ VOID Sce_scheduler(VOID)
 
 VOID Sce_scheduler_main(VOID)
 {
-    ULONG D0;
-    ULONG Level;
-    SCE_TASK* pSce;
+    ULONG D0;           // opcode handler result: 1 = run next opcode, 2 = yield
+    ULONG Level;        // task level being run
+    SCE_TASK* pSce;     // task slot being run
 
     for (Level = 0; Level < 10; Level++)
     {

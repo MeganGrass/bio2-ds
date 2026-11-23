@@ -35,10 +35,10 @@ typedef struct
 
 VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 {
-    ULONG* pBits;
-    ULONG Bit_no;
-    ULONG** ppHead;
-    UINT Parts_cnt;
+    ULONG* pBits;     // bitmask of the parts that have SA data
+    ULONG Bit_no;     // part number being tested against pBits
+    ULONG** ppHead;   // pSa_dat_head slot of the part being filled, stepped one PARTS_W per part
+    UINT Parts_cnt;   // number of parts in the model
 
     pEm->pSa_dat = pSa;
     pBits = pSa;
@@ -63,25 +63,28 @@ VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
     }
 }
 
-// SA_sv0 / SA_sv1 are real locals (the original aliased two consecutive stack slots through pointer arithmetic)
+// SA_sv0 / SA_sv1 are real locals (not two consecutive stack slots aliased through pointer arithmetic)
 VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register ULONG i;
-    register LONG P0;
-    register LONG P1;
-    register LONG Data_byte;
-    register PARTS_W* pO;
-    SVECTOR SA_sv0;
-    SVECTOR SA_sv1;
-    SVECTOR Tmp_sv;
-    register SVECTOR* pOrg_sv;
-    register ULONG* pT_head;
-    register SHORT* S_dat0;
-    register SHORT* S_dat1;
-    register ULONG* ko_link_ptr;
-    register ULONG* link_ptr;
-    register UCHAR* kodata;
-    __complex__ unsigned long part_header, table_root, offset_word, count_guard;
+    register ULONG i;               // vertex count, then the number of KO parts to blend
+    register LONG P0;               // blend weight of frame A (0xFFF - P1)
+    register LONG P1;               // blend weight of frame B, 12-bit
+    register LONG Data_byte;        // KO part count, counted down in the blend loop
+    register PARTS_W* pO;           // part work array of the model
+    SVECTOR SA_sv0;                 // frame A delta vector fed to the GTE
+    SVECTOR SA_sv1;                 // frame B delta vector fed to the GTE
+    SVECTOR Tmp_sv;                 // unused; reserves this stack slot
+    register SVECTOR* pOrg_sv;      // vertex being blended
+    register ULONG* pT_head;        // the enemy's SA data header
+    register SHORT* S_dat0;         // frame A delta stream
+    register SHORT* S_dat1;         // frame B delta stream
+    register ULONG* ko_link_ptr;    // KO link table of the KAN data
+    register ULONG* link_ptr;       // KO link entry of this part
+    register UCHAR* kodata;         // list of part indices to blend
+    __complex__ unsigned long part_header;    // SA header pointer of the part being blended
+    __complex__ unsigned long table_root;    // KAN table base, then the part's slot index
+    __complex__ unsigned long offset_word;    // byte offsets read from the SA data header
+    __complex__ unsigned long count_guard;    // KO part count, routed through __real__
     __complex__ long first_stride;
 
     // __imag__ holds pP_ptr->pTmd (read first, gives the vertex count and vertex array base below);
@@ -205,16 +208,28 @@ VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register ULONG Cnt, Vtx_cnt, Blk_left;
-    register LONG Inv_w, W, Frm_len, Stride;
-    register PARTS_W *pParts, *pPw;
-    SVECTOR SA_sv;
-    register SVECTOR *pVtx_cur, *pVtx;
-    register ULONG* pT_head;
-    register SHORT *pFrm_cur, *pFrm_blk, *pFrm;
-    register ULONG *ko_link_ptr, *pEnt_p;
-    register UCHAR* pIdx;
-    register ULONG Blk_cnt, Blk_no, h_no;
+    register ULONG Cnt;            // inner loop counter (vertices, then KO parts)
+    register ULONG Vtx_cnt;        // vertex count of the model
+    register ULONG Blk_left;       // blocks left to blend in the part pass
+    register LONG Inv_w;           // weight of the base frame (0xFFF - W)
+    register LONG W;               // blend weight of the current block, 12-bit
+    register LONG Frm_len;         // frame length in bytes (pSa_dat_head[1])
+    register LONG Stride;          // byte stride between block frames (pSa_dat[2])
+    register PARTS_W* pParts;      // part work array of the model
+    register PARTS_W* pPw;         // part being written
+    SVECTOR SA_sv;                 // delta vector fed to the GTE
+    register SVECTOR* pVtx_cur;    // vertex being written
+    register SVECTOR* pVtx;        // first vertex
+    register ULONG* pT_head;       // the part's TMD vertex header (count, base)
+    register SHORT* pFrm_cur;      // delta stream cursor
+    register SHORT* pFrm_blk;      // delta stream of the current block
+    register SHORT* pFrm;          // first frame's delta stream
+    register ULONG* ko_link_ptr;   // KO link table of the KAN data
+    register ULONG* pEnt_p;        // KO link entry of this part
+    register UCHAR* pIdx;          // list of part indices to blend
+    register ULONG Blk_cnt;        // blocks left to blend in the vertex pass
+    register ULONG Blk_no;         // index of the block being blended
+    register ULONG h_no;           // frame index of the current block (high half of its header word)
 
     Blk_no = 0; // the block counter starts at zero before the first loop, so (Blk_no + 1) * Frm_step is a multiply inside the block loop
 
@@ -331,19 +346,35 @@ VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 // gte_gpf12_b / gte_gpl12_b spots use the project's cop2-only macros (Gte_gpf12_cop2 / Gte_gpl12_cop2) as the rest of this file does
 VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register LONG i, Oi, k, j;
-    register LONG P0, P1, Data_byte, Data_byte1;
-    register PARTS_W *pO, *pP;
-    SVECTOR SA_sv0;
-    register SVECTOR *pOrg_sv, *pOrg;
-    register ULONG* pT_head;
-    register SHORT *S_dat0, *S_dat_or, *S_dat2, *S_dat3;
-    register ULONG *ko_link_ptr, *link_ptr;
-    register ULONG Max_parts;
-    register UCHAR *kodata, *pKo;
-    register UCHAR P_no;
-    register ULONG Sabun_num, Sabun_no, h_no;
-    register ULONG *pSa_dat_head, *pSa_dat;
+    register LONG i;                // loop counter (vertices, then KO parts)
+    register LONG Oi;               // vertex count of the model
+    register LONG k;                // part index being blended
+    register LONG j;                // KO part count of this part
+    register LONG P0;               // blend weight of the base frame (0xFFF - P1)
+    register LONG P1;               // blend weight of the current block, 12-bit
+    register LONG Data_byte;        // frame length in SHORTs (pSa_dat_head[1] / 2)
+    register LONG Data_byte1;       // byte stride between block frames (pSa_dat[2])
+    register PARTS_W* pO;           // part work array of the model
+    register PARTS_W* pP;           // part being written
+    SVECTOR SA_sv0;                 // delta vector fed to the GTE
+    register SVECTOR* pOrg_sv;      // vertex being blended
+    register SVECTOR* pOrg;         // first vertex
+    register ULONG* pT_head;        // the part's TMD vertex header (count, base)
+    register SHORT* S_dat0;         // delta stream cursor
+    register SHORT* S_dat_or;       // first frame's delta stream
+    register SHORT* S_dat2;         // part position frame
+    register SHORT* S_dat3;         // delta stream of the current block's frame
+    register ULONG* ko_link_ptr;    // KO link table of the KAN data
+    register ULONG* link_ptr;       // KO link entry of this part
+    register ULONG Max_parts;       // KAN entry count; parts at or past it are not blended
+    register UCHAR* kodata;         // list of part indices to blend
+    register UCHAR* pKo;            // start of the part index list, rewound for each block
+    register UCHAR P_no;            // part number being blended
+    register ULONG Sabun_num;       // blocks left to blend
+    register ULONG Sabun_no;        // index of the block being blended, starting at 1
+    register ULONG h_no;            // frame index of the current block (high half of its header word)
+    register ULONG* pSa_dat_head;   // per-part SA header (frame length, block count, block weights)
+    register ULONG* pSa_dat;        // the enemy's SA data
     // record_address: __real__ first holds the KAN table base (pEm->pKan_t_ptr, used once below for
     // Max_parts), then inside the per-block loop is reused to hold a pointer to this block's header
     // word (pSa_dat_head + Sabun_no); __imag__ holds the matching byte offset into the SA frame data
@@ -353,7 +384,8 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     // first the block weight (used to build P1 via a cancel-and-recover idiom with __imag__
     // record_address), later in the same iteration the h_no block index (same idiom, shifted >>16).
     // __imag__ is never written; the complex type keeps it paired with record_address's register class.
-    __complex__ unsigned long record_address, record_word;
+    __complex__ unsigned long record_address;    // block header pointer and frame offset of the current block
+    __complex__ unsigned long record_word;    // 16-bit header field just read (weight, then frame index)
 
     Sabun_no = 1;
 
@@ -420,7 +452,7 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         // __real__ record_word = the header word's weight (low 16 bits); the add/shift-then-cancel
         // below is a no-op arithmetically, it just routes the value through __real__ record_address
-        // to match the retail register schedule.
+        // to fix the register schedule.
         __real__ record_word = (USHORT)-(-(((ULONG*)__real__ record_address)[2] + __real__ record_address + __real__ record_address) + (__real__ record_address << 1));
         P1 = -(-(__real__ record_word + __imag__ record_address) + __imag__ record_address);
         P0 = 0xFFF - P1;
@@ -496,22 +528,32 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register LONG Cnt, Inv_w, W, Stride;
-    register PARTS_W* pParts;
-    SVECTOR SA_sv;
-    register SHORT *pFrm, *pSrc;
+    register LONG Cnt;           // loop counter over the parts after the root
+    register LONG Inv_w;         // weight of the current position (0xFFF - W)
+    register LONG W;             // blend weight of the current block, 12-bit
+    register LONG Stride;        // byte stride between block frames (pSa_dat[2])
+    register PARTS_W* pParts;    // part work array of the model
+    SVECTOR SA_sv;               // offset vector fed to the GTE
+    register SHORT* pFrm;        // base frame's offset stream
+    register SHORT* pSrc;        // offset stream of the current block's frame
     // header_index: only __real__ is used, holding the constant word-index (1) that skips the first
     // header entry in Hdr_addr below; __imag__ is never written.
     // next_data: only __real__ is used, as a scratch pointer that is reused across two unrelated
     // advance-by-one-record loops below (the pP_ptr/pEm pair, then pSrc); routing each pointer
     // bump through __real__ forces it back out to memory and reloaded rather than staying a plain
-    // incremented register, matching the retail instruction sequence.
+    // incremented register.
     // Inv_base: only __real__ is used, holding the constant 0xFFF inverse-weight base referenced in
     // the Inv_w computation below (see the comment there); none of the three ever uses __imag__, so
     // these are single scalars pinned into __complex__ locals for codegen scheduling, not value pairs.
-    __complex__ unsigned long header_index, next_data, Inv_base;
-    register ULONG Kan_cnt, Blk_cnt, Hdr_addr, h_no;
-    register ULONG *pHead, *pSa_dat;
+    __complex__ unsigned long header_index;    // constant word index (1) that skips the first header entry
+    __complex__ unsigned long next_data;    // scratch record pointer advanced across two loops
+    __complex__ unsigned long Inv_base;    // constant 0xFFF inverse-weight base
+    register ULONG Kan_cnt;     // number of parts in the KAN data
+    register ULONG Blk_cnt;     // blocks left to blend
+    register ULONG Hdr_addr;    // address of the current block's header word
+    register ULONG h_no;        // frame index of the current block (high half of its header word)
+    register ULONG* pHead;      // per-part SA header (frame length, block count, block weights)
+    register ULONG* pSa_dat;    // the enemy's SA data
 
     pHead = pP_ptr->pSa_dat_head;
 
@@ -595,19 +637,19 @@ VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 // pP_ptr is the second argument the caller in EM36.C passes; this function does not read it
 VOID Sa_morph_trans(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG* pTmd, ULONG* pSa_head)
 {
-    SVECTOR Tmp_sv;
-    SVECTOR* pVtx;
-    SVECTOR* pVtx_w;
-    SHORT* pFrm;
-    SHORT* pSrc;
-    ULONG Vtx_num;
-    ULONG Vtx_left;
-    ULONG Blk_left;
-    ULONG Frm_step;
-    ULONG Max_w;
-    ULONG k;
-    ULONG Weight;
-    ULONG W0;
+    SVECTOR Tmp_sv;     // frame delta vector fed to the GTE
+    SVECTOR* pVtx;      // first vertex
+    SVECTOR* pVtx_w;    // vertex being written
+    SHORT* pFrm;        // first frame's delta stream
+    SHORT* pSrc;        // delta stream cursor
+    ULONG Vtx_num;      // vertex count
+    ULONG Vtx_left;     // vertices left in the current pass
+    ULONG Blk_left;     // blocks left to blend
+    ULONG Frm_step;     // frame length in SHORTs (pSa_head[1] / 2)
+    ULONG Max_w;        // full blend weight, 0xFFF
+    ULONG k;            // index of the block being blended, starting at 1
+    ULONG Weight;       // blend weight of the current block, 12-bit
+    ULONG W0;           // weight of the base frame (Max_w - Weight)
 
     k = 1;
     Vtx_left = Vtx_num = pTmd[1];

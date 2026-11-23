@@ -224,7 +224,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3B_FREE* pFp;
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
     register ULONG i;
 
     *(LONG*)&pEm->Routine_0 = (init_routine_tbl[pEm->Type & 0xF] << 8) + 1;
@@ -340,7 +340,7 @@ static VOID Em3b_Init_wall(ENEMY_WORK* pEm, SHORT rx, SHORT ry, SHORT rz)
 
 static VOID Em3b_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3B_FREE* pFp;
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
 
     pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
 
@@ -379,9 +379,9 @@ static VOID Em3b_Move_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT dir;
-    register EM3B_FREE* pFp;
-    VECTOR goal;
+    register SHORT dir;    // heading change toward the goal (Goto00_ck result, 0 = no turn)
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
+    VECTOR goal;    // player XZ position steered toward (vy only set for Root_ck)
 
     goal.vx = G.Player.Pos_x;
     goal.vz = G.Player.Pos_z;
@@ -440,8 +440,9 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_mv_move10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Ofs, Rot;
-    register PARTS_W* pP;
+    SVECTOR Ofs;    // zero offset for Esp_call3D
+    SVECTOR Rot;    // zero rotation for Esp_call3D
+    register PARTS_W* pP;    // part 2, whose matrix anchors the effect
 
     switch (pEm->Routine_3)
     {
@@ -527,8 +528,8 @@ static VOID Em3b_Move_oya(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_mv_oya00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
-    register EM3B_FREE* pFp;
+    register PLAYER_WORK* pTg;    // the player, whose position seeds the spawn
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
 
     pTg = &G.Player;
 
@@ -567,10 +568,10 @@ static VOID Em3b_mv_oya00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_mv_oya10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pWk;
-    register EM3B_FREE* pFp;
-    register LONG x;
-    LONG z;
+    register ENEMY_WORK* pWk;    // newly spawned child enemy
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
+    register LONG x;    // child spawn X, Keep_x with random jitter
+    LONG z;    // child spawn Z, Keep_z with random jitter
 
     pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
 
@@ -637,7 +638,7 @@ static VOID Em3b_Move_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_Move_loop(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3B_FREE* pFp;
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
 
     pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
 
@@ -682,7 +683,7 @@ static VOID Em3b_Move_oya2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_mv_oya200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM3B_FREE* pFp;
+    register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
 
     pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
 
@@ -707,8 +708,8 @@ static VOID Em3b_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register KAGE_WORK* pKage;
-    register PARTS_W* pP_ptr;
+    register KAGE_WORK* pKage;    // shadow work block of this enemy
+    register PARTS_W* pP_ptr;    // body part being shrunk
     register ULONG i;
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
@@ -767,8 +768,8 @@ static VOID Em3b_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register KAGE_WORK* pKage;
-    register PARTS_W* pP_ptr;
+    register KAGE_WORK* pKage;    // shadow work block of this enemy
+    register PARTS_W* pP_ptr;    // body part being shrunk
     register ULONG i;
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
@@ -835,11 +836,11 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register LONG Id;
-    register EM3B_BLOOD_TBL* tbl;
-    LONG Dir;
+    register PARTS_W* pP_ptr;    // part the blood effect spawns from
+    SVECTOR Sv;    // world position of that part, Esp_call offset
+    register LONG Id;    // effect id (table Id masked to 7 bits)
+    register EM3B_BLOOD_TBL* tbl;    // blood effect table entry for this type
+    LONG Dir;    // direction from this enemy to the player, passed to Esp_call
 
     tbl = &blood_id_tbl[type];
 
@@ -857,7 +858,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Em3b_Pl_to_dmg(ULONG pl, UCHAR dir)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;    // player (pl = 0) or sub-player (pl != 0) that was hit
 
     pPl = pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -871,7 +872,7 @@ static VOID Em3b_Pl_to_dmg(ULONG pl, UCHAR dir)
 
 static ENEMY_WORK* Set_child(ENEMY_WORK* pEm, ULONG Type, LONG Px, LONG Pz)
 {
-    register ENEMY_WORK* pWk;
+    register ENEMY_WORK* pWk;    // new child enemy work, returned to the caller
 
     if (EF->Set_cnt < EF->Set_max)
     {

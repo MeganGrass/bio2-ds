@@ -17,16 +17,15 @@
 #include "SPL.H"
 #include "DEF\FLAG.H"
 
-
 /* Bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay's parts work; JOINT.C's
  * generic ko_joint_trans2 reads these same bit values directly off be_flg, so the
  * meaning below is the true cross-overlay one, not a guess from this file alone --
  * still kept file-local per the per-overlay naming convention. */
-#define EM37_PARTS_BE_FREEZE_XFORM      (1UL << 6)   // (0x40) skips ko_joint_trans2's per-frame world-matrix rebuild, reusing whatever matrix the part already has; toggled with EM37_PARTS_BE_HIDDEN by func_80105560 on part 4 (set case 1, cleared case 3) to hold the part's matrix still while it is shown for a 150-frame window
+#define EM37_PARTS_BE_FREEZE_XFORM      (1UL << 6)   // (0x40) skips ko_joint_trans2's per-frame world-matrix rebuild, reusing whatever matrix the part already has; toggled with EM37_PARTS_BE_HIDDEN by Em37_part4_reveal_toggle on part 4 (set case 1, cleared case 3) to hold the part's matrix still while it is shown for a 150-frame window
 #define EM37_PARTS_BE_SIZE_SCALE        (1UL << 10)  // (0x400) applies this part's own Size_x/y/z as a rotated scale matrix in ko_joint_trans2 (the default joint scale mode); on the base segment (pP_ptr) in Em37_mv0b, cleared alongside EM37_PARTS_BE_SIZE_SCALE_FIXED going into the player-relative resize at Routine_2 case 6, restored once the resize reaches EF->Size_x at case 9
 #define EM37_PARTS_BE_POS_SCALE_PARENT  (1UL << 11)  // (0x800) scales this part's own position offset by its parent part's Size_x/y/z in ko_joint_trans2, so the child's attach point follows the parent's stretch; cleared on the base segment's first child (pP_ptr[1]) while the base segment is in its size-scale-fixed resize (Em37_mv0b case 6), restored at case 9; also set at spawn (Em37_Init) on the base segment's three children (0x4800) alongside EM37_PARTS_BE_HIDDEN
 #define EM37_PARTS_BE_SIZE_SCALE_FIXED  (1UL << 13)  // (0x2000) applies this part's own Size_x/y/z as a scale with the rotation reset to identity in ko_joint_trans2 (an axis-aligned stretch that ignores the part's own rotation), instead of the default EM37_PARTS_BE_SIZE_SCALE mode; set on the base segment while Em37_mv0b stretches its width toward EF->Size_x based on the player's relative position (Routine_2 cases 6-8), cleared once the target size is reached (case 9)
-#define EM37_PARTS_BE_HIDDEN            (1UL << 14)  // (0x4000) skips the normal SortGT3_neo/SortGT4_neo draw path in ko_joint_trans2; set at spawn (Em37_Init) on the base segment and its three children (0x4400/0x4800), and redundantly re-set on the base segment for the Nemoto_no-1 slot in Em37_mv08 (already set from Init, never cleared there); cleared with EM37_PARTS_BE_FREEZE_XFORM by func_80105560 on part 4 to show it for a scripted 150-frame window
+#define EM37_PARTS_BE_HIDDEN            (1UL << 14)  // (0x4000) skips the normal SortGT3_neo/SortGT4_neo draw path in ko_joint_trans2; set at spawn (Em37_Init) on the base segment and its three children (0x4400/0x4800), and redundantly re-set on the base segment for the Nemoto_no-1 slot in Em37_mv08 (already set from Init, never cleared there); cleared with EM37_PARTS_BE_FREEZE_XFORM by Em37_part4_reveal_toggle on part 4 to show it for a scripted 150-frame window
 
 #ifdef OVL_38
 #define EM_MAIN         Em237
@@ -187,8 +186,8 @@ static VOID Em37_mv0e_br(ENEMY_WORK* pEm); // empty; no transition logic
  */
 static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-static VOID func_8010404C(ENEMY_WORK* pEm);                        // empty branch check (name unknown)
-static VOID func_80104054(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // hidden-wait move, shows the tentacle once Sce_free0 bit 0 is set (name unknown)
+static VOID Em37_mv0f_br(ENEMY_WORK* pEm);                        // empty branch check
+static VOID Em37_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // hidden-wait move, shows the tentacle once Sce_free0 bit 0 is set
 
 /*
     damage-state dispatcher
@@ -227,8 +226,8 @@ static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // knocks the player back along the floor until they hit a wall, then runs a stand-up sequence
 static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // knocks the player away from the core with a push, then a stand-up sequence (name unknown)
-static VOID func_801048F4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // knocks the player away from the core with a push, then a stand-up sequence (name unknown)
+static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // knocks the player away from the core with a push, then a stand-up sequence
+static VOID Em37_pldm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);  // knocks the player away from the core with a push, then a stand-up sequence
 
 /*
     player-died-to-this-enemy handler
@@ -272,6 +271,6 @@ static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto);
 */
 static VOID Em37_hari_quake(ENEMY_WORK* pEm);
 
-static VOID func_80105560(ENEMY_WORK* pEm);  // three-step toggle of part 4's Be_flg bits EM37_PARTS_BE_FREEZE_XFORM/EM37_PARTS_BE_HIDDEN, driven by EF->Retail_0B and a timer (name unknown, unreferenced)
+static VOID Em37_part4_reveal_toggle(ENEMY_WORK* pEm);  // three-step toggle of part 4's Be_flg bits EM37_PARTS_BE_FREEZE_XFORM/EM37_PARTS_BE_HIDDEN, driven by EF->Part4_state and a timer
 
 #endif      // EM37_H

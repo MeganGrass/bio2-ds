@@ -85,7 +85,7 @@ extern SHORT Opening_scroll_dy;        // per-frame scroll delta for scrolling m
 extern SHORT Opening_blink_dy;         // per-frame size delta for zoom moji sprites
 extern USHORT Opening_scroll_cnt;      // scroll phase counter
 extern USHORT Opening_blink_cnt;       // blink/zoom phase counter
-/* Bits of Opening_bg_flg, the background crossfade state */
+// bits of Opening_bg_flg, the background crossfade state
 #define OPENING_BG_FADE_IN          (1UL << 0)  // fade-in active
 #define OPENING_BG_FADE_OUT         (1UL << 1)  // fade-out active
 #define OPENING_BG_HIDE_SPRITES     (1UL << 2)  // hide sprites when fade-out completes

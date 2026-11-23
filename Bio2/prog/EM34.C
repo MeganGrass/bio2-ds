@@ -18,9 +18,9 @@
 // ---- objects defined in other translation units ----
 extern GLOBAL G;
 extern MATRIX GsIDMATRIX;
-extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];// PL_WEP.H: ATTACK_WEAPON_EM[19]
-extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];// PL_WEP.H: ATTACK_WEAPON_EM[19]
-extern UCHAR* pEnemy_damage_tbl[];// PL_WEP.C: ATTACK_WEAPON_EM *[48]
+extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];    // PL_WEP.H: ATTACK_WEAPON_EM[19]
+extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];    // PL_WEP.H: ATTACK_WEAPON_EM[19]
+extern UCHAR* pEnemy_damage_tbl[];    // PL_WEP.C: ATTACK_WEAPON_EM *[48]
 
 // ---- functions of this translation unit referenced by its tables ----
 
@@ -273,7 +273,6 @@ static CODE_PTR Em34_mv_type00[18] =
     Em34_mv10,  // 16 //
     Em34_mv10   // 17 //
 };
-// Original SYM preserves both empty header-owned dispatch arrays at Em34_iki.
 static CODE_PTR Em34_mv_br_type01[0] = {};
 static CODE_PTR Em34_mv_type01[0] = {};
 static CHAR Em34_iki[64] =
@@ -381,8 +380,7 @@ static CODE_PTR Em34_Damage_type[2] =
     Em34_Damage_33,     // 0 //
     Em34_Damage_34      // 1 //
 };
-static ULONG D_8010B118 = 0;// name unknown: Em34_die00 shadow fade colour for Kage_work9_color_set
-// Original SYM records an empty Em34_sce followed by Pldamage_Em34_tbl.
+static ULONG Em34_die_shadow_color = 0;    // Em34_die00 shadow fade colour for Kage_work9_color_set
 static CODE_PTR Em34_sce[0] = {};
 static CODE_PTR Pldamage_Em34_tbl[2] =
 {
@@ -514,16 +512,16 @@ static JH_TBL Em34_jh0_tbl[61] =
 };
 static JH_HEAD Em34_jh0_head[1] =
 {
-    { 0xA, 0x1A, 0x3D, 0, 0, 0, 0, { 1160, 127, 0, 0 }, 0, 0, 0, 0, { 0, 0, 0, 0 }, Em34_jh0_tbl }
+    { 0xA, 0x1A, 0x3D, 0, 0, 0, 0, { 1160, 127, 0, 0 }, 0, 0, 0, 0, { 0, 0, 0, 0 }, Em34_jh0_tbl }    // 0 //
 };
 static USHORT Chg_t; // Original BSS at 80109720 / 80116720, not initialized data.
 // end 80109722, image end 80109724
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register KAGE_WORK9* pK9;
-    register PARTS_W* pP;// gcc folds this into its uses at every call site
+    SVECTOR Sv;                 // unused; reserves a stack slot
+    register KAGE_WORK9* pK9;   // this enemy's shadow work block (pEm->pKage_work), sized from Pos_y
+    register PARTS_W* pP;       // part 26 (core/body root) of pEm; gcc folds this into its uses at every call site
 
     Root_ck(pEm, &G.Player.Pos_x, 0, 0);
 
@@ -545,7 +543,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
         if (((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg & EM34_EF_DM_REACT)
         {
-            if (((EM34_FREE*)EM_FREE_AREA(pEm))->Dm_timer0-- <= 0)// unsigned, so <= 0 is == 0; this spelling keeps retail's old-value test
+            if (((EM34_FREE*)EM_FREE_AREA(pEm))->Dm_timer0-- <= 0)    // unsigned, so <= 0 is == 0; this spelling keeps the old-value test
             {
                 if (((EM34_FREE*)EM_FREE_AREA(pEm))->Dm_cnt)
                 {
@@ -574,9 +572,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
             ((EM34_FREE*)EM_FREE_AREA(pEm))->J_timer1--;
         }
 
-        if (EM34_RETAIL_24(pEm))// timer
+        if (EM34_GRAB_TIMER(pEm))    // timer
         {
-            EM34_RETAIL_24(pEm)--;
+            EM34_GRAB_TIMER(pEm)--;
         }
 
         if (pEm->Type & 1)
@@ -614,7 +612,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         pEm->Atd[1].Z = pP->Workm.t[2];
         pEm->At_em_no = 0xFF;
 
-        Oba_ck_hit(*G.pEnemy, pEm);// pointer form (not [0]): non-struct fixed-address load, so the Atd store may sink past it, as retail
+        Oba_ck_hit(*G.pEnemy, pEm);    // pointer form (not [0]): non-struct fixed-address load, so the Atd store may sink past it
 
         if (((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg & EM34_EF_WIDE_CK)
         {
@@ -653,11 +651,11 @@ static VOID Em34_after(ENEMY_WORK* pEm)
 
 static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv;
-    register ULONG i;
-    register PARTS_W* pP;
-    register KAGE_WORK9* pK9;// same carrier as EM_MAIN's pK9
+    register PARTS_W* pP_ptr;       // walking part pointer over pEm->pSin_parts_ptr
+    SVECTOR Sv;                     // unused; reserves a stack slot
+    register ULONG i;               // part counter for the all-parts reset loop
+    register PARTS_W* pP;           // part 26 (core/body root) of pEm
+    register KAGE_WORK9* pK9;       // this enemy's shadow work block; same carrier as EM_MAIN's pK9
 
     *(ULONG*)&pEm->Routine_0 = 1;
 
@@ -711,7 +709,7 @@ static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_timer = 0;
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Cu_cnt = 0;
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Kin_cnt = 0;
-    EM34_RETAIL_24(pEm) = 0;
+    EM34_GRAB_TIMER(pEm) = 0;
 
     pEm->nOba = 2;
     pEm->Atd[0].Ofs_x = 400;
@@ -777,7 +775,7 @@ static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg &= 0xFFFFDFFF;
 
     G.pFree_work = (UCHAR*)Em34_Jh_init(pEm, G.pFree_work);
-    pEm->pTafter_func = Em34_after;// retail no longer sets Em34_init_flg here
+    pEm->pTafter_func = Em34_after;    // Em34_init_flg is not set here
 
     G.Player.pEnemy_ptr = (ULONG*)pEm;
     G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
@@ -802,7 +800,7 @@ static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Chg_t = 100;
         pEm->Type = 0;
         pP_ptr = &pEm->pSin_parts_ptr[10];
-        *(SHORT*)&pP_ptr->pSa_dat_head[4] = 0;// a cast address (not a PLUS) is not MEM_IN_STRUCT, so the Chg_t store schedules before it, matching retail
+        *(SHORT*)&pP_ptr->pSa_dat_head[4] = 0;    // a cast address (not a PLUS) is not MEM_IN_STRUCT, so the Chg_t store schedules before it
         *(SHORT*)&pP_ptr->pSa_dat_head[5] = 0;
         *(SHORT*)&pP_ptr->pSa_dat_head[6] = 0;
         *(SHORT*)&pP_ptr->pSa_dat_head[7] = 0;
@@ -847,7 +845,7 @@ static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEnemy_damage_tbl[pEm->Id - 16] = Em34_damage_tbl1;
         *(ULONG*)&pEm->Routine_0 = 0x401;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->At_timer = 90;
-        EM34_RETAIL_24(pEm) = 90;
+        EM34_GRAB_TIMER(pEm) = 90;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r0 = 0;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1 = 0;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->J_timer0 = 0;
@@ -896,11 +894,11 @@ static VOID Em34_mv00_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
-    register KAGE_WORK9* pK9;
-    SVECTOR Sv0;
-    register PARTS_W* pP;// gcc folds this into its uses at every call site
+    register PARTS_W* pP_ptr;       // walking part pointer over pEm->pSin_parts_ptr
+    register ULONG i;               // loop counter (reuses Kan's slot; see the note at its use)
+    register KAGE_WORK9* pK9;       // this enemy's shadow work block (pEm->pKage_work)
+    SVECTOR Sv0;                    // unused; reserves a stack slot
+    register PARTS_W* pP;           // part 10 (head) of pEm, later part 15; gcc folds this into its uses at every call site
 
     switch (pEm->Routine_2)
     {
@@ -970,7 +968,7 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer1 -= 0x30;
         }
 
-        if ((USHORT)pEm->Timer0-- == 0)// cast keeps the old-value test, as retail
+        if ((USHORT)pEm->Timer0-- == 0)    // cast keeps the old-value test
         {
             pEm->Routine_2 = 4;
         }
@@ -1011,15 +1009,15 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 += Joint_move(pEm, Kan, Seq, 0x100);
 
         pP = pEm->pSin_parts_ptr;
-        Kan = 0;// Kan (dead after the Joint_move above) is reused here as the loop counter: only then is i block-local below
+        Kan = 0;    // Kan (dead after the Joint_move above) is reused here as the loop counter: only then is i block-local below
         while (Kan < 27)
-        {// Kan reuse scope
+        {    // Kan reuse scope
             if (Kan == 10 || Kan == 26)
             {
                 Kan++;
                 pP++;
                 continue;
-            }// end Kan reuse scope
+            }    // end Kan reuse scope
 
             ((SHORT*)pP->pSa_dat_head)[6] -= 0x40;
             if (((SHORT*)pP->pSa_dat_head)[6] < 0)
@@ -1031,7 +1029,7 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             Kan++;
             pP++;
-        }// end Kan reuse scope
+        }    // end Kan reuse scope
 
         if (pEm->Move_cnt && !(pEm->Type & 1))
         {
@@ -1061,7 +1059,7 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pP = &pEm->pSin_parts_ptr[10];
         i = Rnd() & 0x3F;
-        i *= 1 - ((pEm->Timer0 & 1) << 1);// two statements: retail computes the masked Rnd() in i's register
+        i *= 1 - ((pEm->Timer0 & 1) << 1);    // two statements: the compiler computes the masked Rnd() in i's register
         ((SHORT*)pP->pSa_dat_head)[6] += i;
         Sa_parts_allmv(pEm, pP);
         pP = &pEm->pSin_parts_ptr[26];
@@ -1138,7 +1136,7 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Routine_0 = 0x301;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r0 = 5;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->At_timer = 90;
-            EM34_RETAIL_24(pEm) = 90;
+            EM34_GRAB_TIMER(pEm) = 90;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1 = 0;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->J_timer0 = 0;
             pEm->Spd_x = 0;
@@ -1159,12 +1157,12 @@ static VOID Em34_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_mv01_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;
-    register SHORT Dir2;
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    register SHORT Dir1;    // Goto00_ck result: player outside the 0x200 facing window (nonzero = must turn)
+    register SHORT Dir2;    // Goto00_ck result: player outside the 0x400 facing window (nonzero = must turn)
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    SVECTOR Sv;             // unused; reserves a stack slot
+    VECTOR V;               // unused; reserves a stack slot
+    MATRIX M;               // unused; reserves a stack slot
 
     LL = pEm->L_pl;
 
@@ -1191,7 +1189,7 @@ static VOID Em34_mv01_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    VECTOR Tv;
+    VECTOR Tv;  // attack point (pEm->Atd[0]) for the Sca_ck_hit wall check
 
     switch (pEm->Routine_2)
     {
@@ -1232,7 +1230,7 @@ static VOID Em34_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Tv.vz = pEm->Atd[0].Z;
                 Sca_ck_hit(&Tv, 0x6A4, 1, 0x500);
                 if (*G.pSca_hit_data)
-                {// pointer form: non-struct load, so gcc keeps it in one register (as retail)
+                {    // pointer form: non-struct load, so gcc keeps it in one register
                     Em34_back_pos_x = (*G.pSca_hit_data)->X + ((*G.pSca_hit_data)->W >> 1);
                     Em34_back_pos_z = (*G.pSca_hit_data)->Z + ((*G.pSca_hit_data)->D >> 1);
                     Em34_sake_cnt = 8;
@@ -1255,13 +1253,13 @@ static VOID Em34_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    register PARTS_W* pP_ptr;
-    MATRIX M;
-    register SHORT Ck;
-    register SHORT Dir;
-    register PARTS_W* pP;
+    SVECTOR Sv0;                // grab-reach offset in the hand's frame (zero, front)
+    SVECTOR Sv1;                // second grab-reach offset (vy 600, above the hand)
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    MATRIX M;                   // hand (left/right) world matrix for the grab reach test
+    register SHORT Ck;          // 1 if the player faces away from the enemy (picks the knockdown variant)
+    register SHORT Dir;         // bearing from the enemy to the player, offset by -0x400
+    register PARTS_W* pP;       // part 8 of the player, for the grab attach
     switch (pEm->Routine_2)
     {
         case 0:
@@ -1298,7 +1296,7 @@ static VOID Em34_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (G.Player.Life < 0)
             {
                 rout2:
-                pEm->Routine_2 = 2;// retail branches from the flag test straight into this statement
+                pEm->Routine_2 = 2;    // the flag test branches straight into this statement
                 break;
             }
 
@@ -1488,14 +1486,14 @@ static VOID Em34_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_mv03_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir0;
-    register SHORT Dir1;
-    register SHORT Dir2;
-    register SHORT Dir3;
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    register SHORT Dir0;    // Goto00_ck result at the 1524 turn window
+    register SHORT Dir1;    // Goto00_ck result at the 712 turn window
+    register SHORT Dir2;    // Goto00_ck result at the 0x338 turn window
+    register SHORT Dir3;    // Goto00_ck result at the 0x100 turn window
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    SVECTOR Sv;             // unused; reserves a stack slot
+    VECTOR V;               // unused; reserves a stack slot
+    MATRIX M;               // unused; reserves a stack slot
 
     LL = pEm->L_pl;
 
@@ -1517,7 +1515,7 @@ static VOID Em34_mv03_br(ENEMY_WORK* pEm)
                 }
             }
 
-            if (!EM34_RETAIL_24(pEm) && !Dir3 && LL < 3800 && (!((EM34_FREE*)EM_FREE_AREA(pEm))->Cu_cnt || G.Player.Life < 30))
+            if (!EM34_GRAB_TIMER(pEm) && !Dir3 && LL < 3800 && (!((EM34_FREE*)EM_FREE_AREA(pEm))->Cu_cnt || G.Player.Life < 30))
             {
                 *(ULONG*)&pEm->Routine_0 = 0xF01;
                 ((EM34_FREE*)EM_FREE_AREA(pEm))->Cu_cnt = (Rnd() & 3) + 3;
@@ -1641,7 +1639,7 @@ static VOID Em34_mv03_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    VECTOR Tv;
+    VECTOR Tv;  // unused; reserves a stack slot
 
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_WIDE_CK;
 
@@ -1706,16 +1704,27 @@ static VOID Em34_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    CHAR Em34_mv04_z[8] = { 50, -50, 40, -40, 0, 0, 80, -80 };
+    // random Z-offset table for Timer3 (side-step distance)
+    CHAR Em34_mv04_z[8] =
+    {
+        50,    // 0 //
+        -50,   // 1 //
+        40,    // 2 //
+        -40,   // 3 //
+        0,     // 4 //
+        0,     // 5 //
+        80,    // 6 //
+        -80    // 7 //
+    };
 
-    register SHORT Do_x;
-    register SHORT Do_z;
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
-    VECTOR Tv;
-    register PARTS_W* pP;
-    register SHORT Dir;
-    register SHORT Ck;
+    register SHORT Do_x;        // one-third of the X speed, subtracted again for the braking step
+    register SHORT Do_z;        // one-third of the Z speed, subtracted again for the braking step
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    SVECTOR Sv0;                // bite-reach offset in the head's frame (vx 1400)
+    VECTOR Tv;                  // attack point (pEm->Atd[0]) for the Sca_ck_hit wall check
+    register PARTS_W* pP;       // part 10 (head) of pEm, the bite hit origin
+    register SHORT Dir;         // bearing from the enemy to the player
+    register SHORT Ck;          // 1 if the player faces away from the enemy (picks the knockdown variant)
 
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_WIDE_CK;
 
@@ -1819,7 +1828,7 @@ static VOID Em34_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Tv.vz = pEm->Atd[0].Z;
                 Sca_ck_hit(&Tv, 0x6A4, 1, 0x500);
                 if (*G.pSca_hit_data)
-                {// pointer form: non-struct load, kept in one register (as retail)
+                {    // pointer form: non-struct load, kept in one register
                     Em34_back_pos_x = (*G.pSca_hit_data)->X + ((*G.pSca_hit_data)->W >> 1);
                     Em34_back_pos_z = (*G.pSca_hit_data)->Z + ((*G.pSca_hit_data)->D >> 1);
                     Em34_sake_cnt = 4;
@@ -1893,15 +1902,15 @@ static VOID Em34_mv05_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Ck;
-    VECTOR Tv;
-    SVECTOR Sv;
-    SVECTOR Sv0;
-    register PARTS_W* pP_ptr;
-    register ULONG L;
-    register PARTS_W* pP;
-    register SHORT Dir;
-    register SHORT Ck1;
+    register SHORT Ck;          // leap bearing toward the approach point (Em34_T_PL_POS), later the Sca_get_ground result
+    VECTOR Tv;                  // attack point (pEm->Atd[0]) for the Sca_get_ground wall check
+    SVECTOR Sv;                 // leap velocity (forward distance in vx) passed to Em34_dir_spd
+    SVECTOR Sv0;                // bite-reach offset in the head's frame (vx 1400)
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    register ULONG L;           // distance from the enemy to the approach point beside the player (Em34_pl_pos)
+    register PARTS_W* pP;       // part 10 (head) of pEm, the bite hit origin
+    register SHORT Dir;         // bearing from the enemy to the player
+    register SHORT Ck1;         // 1 if the player faces away from the enemy (picks the knockdown variant)
     pEm->Timer0++;
 
     switch (pEm->Routine_2)
@@ -1922,7 +1931,7 @@ static VOID Em34_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_JUMPING;
         }
-        Pad_vib_set1(8, 100, 15);// Dual Shock vibration
+        Pad_vib_set1(8, 100, 15);    // Dual Shock vibration
 
         case 1:
         Spd_get(pEm, Kan, Seq, 0);
@@ -1996,7 +2005,7 @@ static VOID Em34_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
                 pEm->Timer2 = 6;
                 Snd_se_enem(7, pEm);
-                Pad_vib_set0(10, 0);// Dual Shock vibration
+                Pad_vib_set0(10, 0);    // Dual Shock vibration
                 Pad_vib_set1(5, 200, 4);
             }
         }
@@ -2034,7 +2043,7 @@ static VOID Em34_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Move_no = 0xF000E;
         }
 
-        pEm->Pos_x += pEm->Spd_x;// wall check at the next position
+        pEm->Pos_x += pEm->Spd_x;    // wall check at the next position
         pEm->Pos_z += pEm->Spd_z;
         Sca_ck_em(pEm, 0x400);
         pEm->Pos_x -= pEm->Spd_x;
@@ -2092,7 +2101,7 @@ static VOID Em34_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
                 pEm->Timer2 = 6;
                 Snd_se_enem(7, pEm);
-                Pad_vib_set0(8, 0);// Dual Shock vibration
+                Pad_vib_set0(8, 0);    // Dual Shock vibration
                 Pad_vib_set1(13, 250, 2);
             }
         }
@@ -2195,12 +2204,12 @@ static VOID Em34_mv07_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Ck;
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
-    register PARTS_W* pP;
-    register SHORT Dir;
-    register SHORT Ck1;
+    register SHORT Ck;          // Goto00_ck result (nonzero = still outside the facing window)
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    SVECTOR Sv0;                // bite-reach offset in the head's frame (vx 1000)
+    register PARTS_W* pP;       // part 10 (head) of pEm, the bite hit origin
+    register SHORT Dir;         // bearing from the enemy to the player
+    register SHORT Ck1;         // 1 if the player faces away from the enemy (picks the knockdown variant)
     switch (pEm->Routine_2)
     {
         case 0:
@@ -2268,7 +2277,7 @@ static VOID Em34_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += 120 - ((EM34_FREE*)EM_FREE_AREA(pEm))->Jyu;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Jyu += 2;
 
-        pEm->Pos_x += pEm->Spd_x;// wall check at the next position
+        pEm->Pos_x += pEm->Spd_x;    // wall check at the next position
         pEm->Pos_z += pEm->Spd_z;
         Sca_ck_em(pEm, 0x400);
         pEm->Pos_x -= pEm->Spd_x;
@@ -2310,7 +2319,7 @@ static VOID Em34_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Snd_se_enem(6, pEm);
 
                 ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_ATK_HIT;
-                Pad_vib_set0(8, 0);// Dual Shock vibration
+                Pad_vib_set0(8, 0);    // Dual Shock vibration
                 Pad_vib_set1(13, 250, 2);
             }
         }
@@ -2339,11 +2348,11 @@ static VOID Em34_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_mv08_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;
-    register ULONG LL;
-    SVECTOR Sv;
-    VECTOR V;
-    MATRIX M;
+    register SHORT Dir1;    // Goto00_ck result: player outside the 0x200 facing window (nonzero = must turn)
+    register ULONG LL;      // distance to the player (pEm->L_pl)
+    SVECTOR Sv;             // unused; reserves a stack slot
+    VECTOR V;               // unused; reserves a stack slot
+    MATRIX M;               // unused; reserves a stack slot
 
     LL = pEm->L_pl;
 
@@ -2387,7 +2396,7 @@ static VOID Em34_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Joint_move(pEm, Kan, Seq, 0x10080);
         Add_speedXZ(pEm, 0);
 
-        if ((USHORT)pEm->Timer0-- == 0)// cast keeps the old-value test, as retail
+        if ((USHORT)pEm->Timer0-- == 0)    // cast keeps the old-value test
         {
             *(ULONG*)&pEm->Routine_0 = 0x101;
         }
@@ -2447,12 +2456,12 @@ static VOID Em34_mv0b_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
-    register SHORT Ck;
-    SVECTOR Sv;
-    register ULONG X;
-    register ULONG Z;
-    VECTOR Tv;
+    register SHORT Dir;         // jump bearing: toward the player, or toward the chosen landing spot
+    register SHORT Ck;          // Sca_get_ground result under the attack point (Ground_in_pos when Ground_in_flg is set)
+    SVECTOR Sv;                 // jump velocity (forward distance in vx, rise in vy) passed to Em34_dir_spd
+    register ULONG X;           // X distance to the landing spot, then the horizontal distance
+    register ULONG Z;           // Z distance to the landing spot
+    VECTOR Tv;                  // attack point (pEm->Atd[0]) for the Sca_get_ground check
     switch (pEm->Routine_2)
     {
         case 0:
@@ -2463,7 +2472,7 @@ static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_JUMPING;
 
         pEm->Timer3 = 0;
-        Pad_vib_set1(8, 80, 15);// Dual Shock vibration
+        Pad_vib_set1(8, 80, 15);    // Dual Shock vibration
         case 1:
         Joint_move(pEm, Kan, Seq, 0x100);
 
@@ -2480,7 +2489,7 @@ static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
 
             switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Tj_r)
-            {// the (SHORT) casts below keep retail's ( Dir + K ) - n association
+            {    // the (SHORT) casts below keep the ( Dir + K ) - n association
                 case 0:
                 break;
 
@@ -2519,7 +2528,7 @@ static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             Em34_dir_spd(pEm, Dir, &Sv);
 
-            pEm->Timer0 = (SHORT)(pEm->Spd_x / 5) * -1;// "* -1" on the SHORT quotient: retail sign-extends it before negating
+            pEm->Timer0 = (SHORT)(pEm->Spd_x / 5) * -1;    // "* -1" on the SHORT quotient: it is sign-extended before negating
             pEm->Timer1 = (SHORT)(pEm->Spd_z / 5) * -1;
 
             Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x80);
@@ -2539,7 +2548,7 @@ static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += 140 - ((EM34_FREE*)EM_FREE_AREA(pEm))->Jyu;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Jyu += 2;
 
-        pEm->Pos_x += pEm->Spd_x;// wall check at the next position
+        pEm->Pos_x += pEm->Spd_x;    // wall check at the next position
         pEm->Pos_z += pEm->Spd_z;
         Sca_ck_em(pEm, 0x400);
         pEm->Pos_x -= pEm->Spd_x;
@@ -2565,7 +2574,7 @@ static VOID Em34_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 Snd_se_enem(4, pEm);
             }
-            Pad_vib_set1(8, 100, 0);// Dual Shock vibration
+            Pad_vib_set1(8, 100, 0);    // Dual Shock vibration
         }
 
         Tv.vx = pEm->Atd[0].X;
@@ -2654,7 +2663,7 @@ static VOID Em34_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
 
         if ((USHORT)pEm->Timer0-- == 0)
-        {// cast keeps the old-value test, as retail
+        {    // cast keeps the old-value test
             pEm->Routine_2 = 3;
             if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x400))
             {
@@ -2752,11 +2761,11 @@ static VOID Em34_mv0e_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
-    register SHORT Ck;
-    register PARTS_W* pP;
-    register SHORT Dir;
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    SVECTOR Sv0;                // bite-reach offset in the head's frame (vx 1400)
+    register SHORT Ck;          // 1 if the player faces away from the enemy (picks the knockdown variant)
+    register PARTS_W* pP;       // part 10 (head) of pEm, the bite hit origin
+    register SHORT Dir;         // bearing from the enemy to the player, offset by -0x400
     switch (pEm->Routine_2)
     {
         case 0:
@@ -2858,9 +2867,9 @@ static VOID Em34_mv0f_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;
-    register PARTS_W* pP;
-    register LONG Dm;// damage carrier; the direct conditional argument changes the base-register web
+    SVECTOR Sv0;                // Esp_call offset for the bite-impact effect, in the head's frame
+    register PARTS_W* pP;       // part 10 (head) of pEm, the effect origin
+    register LONG Dm;    // damage carrier; the direct conditional argument changes the base-register web
 
     switch (pEm->Routine_2)
     {
@@ -2874,7 +2883,7 @@ static VOID Em34_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Set_base_pos(&G.Player, Kan, Seq, 0);
 
         *(ULONG*)&G.Player.Routine_0 = 5;
-        pEm->Timer3 = 0;// set when this bite kills
+        pEm->Timer3 = 0;    // set when this bite kills
         Dm = 70;
         if (G.Player.Life > 170)
         {
@@ -2898,7 +2907,7 @@ static VOID Em34_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         G.Player.Be_flg |= 0x1000;
 
         G.Player.Timer1 = pEm->Cdir_y + 0x800;
-        Pad_vib_set1(20, 120, 0);// Dual Shock vibration
+        Pad_vib_set1(20, 120, 0);    // Dual Shock vibration
         case 1:
         G.Player.Base_pos_x = pEm->Base_pos_x;
         G.Player.Base_pos_z = pEm->Base_pos_z;
@@ -2909,7 +2918,7 @@ static VOID Em34_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Routine_0 = 0x301;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->At_timer = 150;
             ((EM34_FREE*)EM_FREE_AREA(pEm))->J_timer0 = 150;
-            EM34_RETAIL_24(pEm) = 150;
+            EM34_GRAB_TIMER(pEm) = 150;
             if (pEm->Timer3 & 1)
             {
                 ((EM34_FREE*)EM_FREE_AREA(pEm))->At_timer = 250;
@@ -2929,7 +2938,7 @@ static VOID Em34_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vx = 2000;
             Sv0.vy = 0;
             Esp_call(0x11FA0, pEm->Cdir_y, &pP->Workm, &Sv0);
-            Pad_vib_set0(6, 0);// Dual Shock vibration sequence
+            Pad_vib_set0(6, 0);    // Dual Shock vibration sequence
             Pad_vib_set1(8, 250, 3);
             Pad_vib_set0(3, 15);
             Pad_vib_set0(2, 20);
@@ -2978,14 +2987,14 @@ static VOID Em34_mv10_br(ENEMY_WORK* pEm)
 
 static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    VECTOR Tv;
-    SVECTOR Sv;
-    SVECTOR Sv0;
-    register ULONG X;
-    register ULONG Z;
-    register SHORT D_x;
-    register SHORT D_z;
-    register SHORT Dir;
+    VECTOR Tv;              // unused; reserves a stack slot
+    SVECTOR Sv;             // jump velocity (horizontal speed in vx) passed to Em34_dir_spd
+    SVECTOR Sv0;            // unused; reserves a stack slot
+    register ULONG X;       // X distance to the jump target, then the horizontal distance
+    register ULONG Z;       // Z distance to the jump target
+    register SHORT D_x;     // jump target X (Em34_mv10_pos row selected by Timer2)
+    register SHORT D_z;     // jump target Z (Em34_mv10_pos row selected by Timer2)
+    register SHORT Dir;     // bearing from the enemy to the jump target
     if (!pEm->Routine_2)
     {
         pEm->Timer2 = Em34_uppos_no[Rnd() % Em34_uppos];
@@ -3009,7 +3018,7 @@ static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg &= ~EM34_EF_ATK_HIT;
 
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_timer = 0;
-        Pad_vib_set1(8, 80, 15);// Dual Shock vibration
+        Pad_vib_set1(8, 80, 15);    // Dual Shock vibration
         case 1:
         Spd_get(pEm, Kan, Seq, 0);
         Goto00(pEm, D_x, D_z, 0x10);
@@ -3072,7 +3081,7 @@ static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Move_no = 0xF000E;
         }
 
-        pEm->Pos_x += pEm->Spd_x;// wall check at the next position
+        pEm->Pos_x += pEm->Spd_x;    // wall check at the next position
         pEm->Pos_z += pEm->Spd_z;
         Sca_ck_em(pEm, 0x400);
         pEm->Pos_x -= pEm->Spd_x;
@@ -3088,7 +3097,7 @@ static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_ON_LEDGE;
             }
-            Pad_vib_set1(8, 100, 0);// Dual Shock vibration
+            Pad_vib_set1(8, 100, 0);    // Dual Shock vibration
         }
 
         if (pEm->Pos_y < -3800)
@@ -3123,7 +3132,7 @@ static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static INT Em34_Tume_color(ENEMY_WORK* pEm, ULONG Flg)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // claw part selected by Flg (19 - Flg * 5)
 
     pP_ptr = &pEm->pSin_parts_ptr[19 - Flg * 5];
     pP_ptr->Be_flg |= 0x80;
@@ -3133,7 +3142,7 @@ static INT Em34_Tume_color(ENEMY_WORK* pEm, ULONG Flg)
 
 static VOID Em34_firedm(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr), re-read before each effect
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() << 2) + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
@@ -3151,7 +3160,7 @@ static VOID Em34_firedm(ENEMY_WORK* pEm)
 
 static VOID Em34_ryudm(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr), re-read before each effect
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() << 2) + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
@@ -3169,7 +3178,7 @@ static VOID Em34_ryudm(ENEMY_WORK* pEm)
 
 static VOID Em34_bomdm(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr), re-read before each effect
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() << 2) + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
@@ -3189,11 +3198,11 @@ static VOID Em34_bomdm(ENEMY_WORK* pEm)
     Esp_call(((Rnd() << 2) + 0x448) | 0x40F0000, pEm->Cdir_y, &pP_ptr[4].Workm, 0);
 }
 
-// name unknown: effect burst of the damage arm Routine_1 == 17 in Em34_Damage_34,
+// effect burst of the damage arm Routine_1 == 17 in Em34_Damage_34,
 // same shape as Em34_bomdm
-static VOID func_80106004(ENEMY_WORK* pEm)
+static VOID Em34_dm_type17(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr), re-read before each effect
 
     pP_ptr = pEm->pSin_parts_ptr;
     Esp_call(((Rnd() << 2) + 0x46B0) | 0x5040000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
@@ -3227,9 +3236,9 @@ static VOID func_80106004(ENEMY_WORK* pEm)
 
 static VOID Em34_spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register PARTS_W* pP_ptr;
-    register PARTS_W* pP;
+    SVECTOR Sv;                 // randomized Esp_call offset for each blood-spray effect
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr), re-read before each effect
+    register PARTS_W* pP;       // fixed-index part (1, 12, 4) used as the effect origin
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
@@ -3292,17 +3301,17 @@ static VOID Em34_spdm(ENEMY_WORK* pEm)
 
 static VOID Em34_mgdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;
-    SVECTOR Sv1;
-    SVECTOR Sv2;
-    MATRIX M;
-    register SHORT Dir;
-    register PARTS_W* pP;
+    SVECTOR Sv0;            // scratch vector: rotation angles, then velocity inputs, then effect position
+    SVECTOR Sv1;            // spray offset rotated into the hit direction
+    SVECTOR Sv2;            // second spray offset rotated into the hit direction
+    MATRIX M;               // rotation about Y by the hit direction (Mg_dir)
+    register SHORT Dir;     // hit direction (Mg_dir), also the Esp_call angle
+    register PARTS_W* pP;   // part 9 (torso) of pEm, the effect height reference
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Mg_rout0)
     {
         case 0:
         break;
-        case 1:// empty case 0: retail's compare tree tests < 2
+        case 1:// empty case 0: the compare tree tests < 2
 
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Mg_rout0 = 2;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Mg_timer0 = 0;
@@ -3391,11 +3400,11 @@ static VOID Em34_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_Damage_33(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
-    SVECTOR Sv0;
-    register SHORT Ck;
-    MATRIX M;
-    register PARTS_W* pP;
+    SVECTOR Sv;             // rotation angles (Y = Ck), then the local spray offset
+    SVECTOR Sv0;            // hit-effect velocity, rotated by M
+    register SHORT Ck;      // bearing from the enemy to the player
+    MATRIX M;               // rotation about Y by Ck
+    register PARTS_W* pP;   // part 9 (torso) of pEm, the effect origin
 
     if (!pEm->Routine_2)
     {
@@ -3462,9 +3471,9 @@ static VOID Em34_Damage_33(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Em34_bomdm(pEm);
             }
 
-            if (pEm->Routine_1 == 17)// damage arm
+            if (pEm->Routine_1 == 17)    // damage arm
             {
-                func_80106004(pEm);
+                Em34_dm_type17(pEm);
             }
 
             if (pEm->Routine_1 == 10)
@@ -3535,11 +3544,11 @@ static VOID Em34_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_Damage_34(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv;
-    SVECTOR Sv0;
-    register SHORT Ck;
-    MATRIX M;
-    register PARTS_W* pP;
+    SVECTOR Sv;             // rotation angles (Y = Ck), then the local spray offset
+    SVECTOR Sv0;            // hit-effect velocity, rotated by M
+    register SHORT Ck;      // bearing from the enemy to the player
+    MATRIX M;               // rotation about Y by Ck
+    register PARTS_W* pP;   // part 10 (head) of pEm, the effect origin
 
     if (!pEm->Routine_2)
     {
@@ -3599,9 +3608,9 @@ static VOID Em34_Damage_34(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Em34_bomdm(pEm);
             }
 
-            if (pEm->Routine_1 == 17)// damage arm
+            if (pEm->Routine_1 == 17)    // damage arm
             {
-                func_80106004(pEm);
+                Em34_dm_type17(pEm);
             }
 
             if (pEm->Routine_1 == 10)
@@ -3666,21 +3675,32 @@ static VOID Em34_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
 
-    SHORT Em34_die00_hen[8] = { 31, 40, 22, -20, -30, 10, 22, 0 };
-    SVECTOR Sv;// locals of the replayed hit effect (Em34_Damage_34 names); frame order hen/Sv/Sv0/M
-    SVECTOR Sv0;
-    register SHORT Ck;
-    MATRIX M;
-    register PARTS_W* pP;
+    // per-frame joint-angle offsets for the death twitch (indexed by Timer2)
+    SHORT Em34_die00_hen[8] =
+    {
+        31,    // 0 //
+        40,    // 1 //
+        22,    // 2 //
+        -20,   // 3 //
+        -30,   // 4 //
+        10,    // 5 //
+        22,    // 6 //
+        0      // 7 //
+    };
+    SVECTOR Sv;                 // locals of the replayed hit effect (Em34_Damage_34 names); frame order hen/Sv/Sv0/M
+    SVECTOR Sv0;                // hit-effect velocity, rotated by M; also reused as the Esp_call offset
+    register SHORT Ck;          // bearing from the enemy to the player
+    MATRIX M;                   // rotation about Y by Ck
+    register PARTS_W* pP;       // part 10 (head) of pEm, the effect origin
 
     ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_WIDE_CK;
 
     switch (pEm->Routine_2)
     {
         case 0:
-        Em_dead_flg_on(pEm);// the death start replays the Em34_Damage_34 hit effect
+        Em_dead_flg_on(pEm);    // the death start replays the Em34_Damage_34 hit effect
 
         pP = &pEm->pSin_parts_ptr[10];
         Ck = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
@@ -3740,7 +3760,7 @@ static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (pEm->Routine_1 == 17)
             {
-                func_80106004(pEm);
+                Em34_dm_type17(pEm);
             }
 
             if (pEm->Routine_1 == 10)
@@ -3773,7 +3793,7 @@ static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = 1;
         pEm->Damage_cnt |= 0x80;
         ((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg |= EM34_EF_ATK_FULL;
-        D_8010B118 = 0x808080;
+        Em34_die_shadow_color = 0x808080;
         pEm->Be_flg |= 2;
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW;
 
@@ -3910,16 +3930,16 @@ static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
         case 2:
-        D_8010B118 += 0x100FF;// shadow fade
-        if ((D_8010B118 & 0xFF00) > 0xBF00)
+        Em34_die_shadow_color += 0x100FF;    // shadow fade
+        if ((Em34_die_shadow_color & 0xFF00) > 0xBF00)
         {
-            D_8010B118 = (D_8010B118 & 0xFF0000FF) | 0xBFBF00;
+            Em34_die_shadow_color = (Em34_die_shadow_color & 0xFF0000FF) | 0xBFBF00;
         }
-        if ((UCHAR)D_8010B118 < 0x10)
+        if ((UCHAR)Em34_die_shadow_color < 0x10)
         {
-            D_8010B118 = (D_8010B118 & 0xFFFFFF00) | 0x10;
+            Em34_die_shadow_color = (Em34_die_shadow_color & 0xFFFFFF00) | 0x10;
         }
-        Kage_work9_color_set(pEm->pKage_work, D_8010B118);
+        Kage_work9_color_set(pEm->pKage_work, Em34_die_shadow_color);
 
         pP_ptr = &pEm->pSin_parts_ptr[0];
         if (pP_ptr->Size_x > 128)
@@ -4045,8 +4065,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;   // part array base (pEm->pSin_parts_ptr)
+    SVECTOR Sv0;                // randomized Esp_call offset for the blood-spray effect
 
     switch (pEm->Routine_2)
     {
@@ -4154,10 +4174,10 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em34_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register PARTS_W* pO;
-    SVECTOR Sv0;
-    register PARTS_W* pP;
+    register PARTS_W* pP_ptr;   // part array base / walking part pointer over pEm->pSin_parts_ptr
+    register PARTS_W* pO;       // player's part (G.pEnemy[2]) that pEm's part 8 is attached to
+    SVECTOR Sv0;                // Esp_call offset: pEm's part 8 position (blood effect), later a randomized spray offset
+    register PARTS_W* pP;       // part 8 (head) of pEm, the attach point to the player
     switch (pEm->Routine_2)
     {
         case 0:
@@ -4254,15 +4274,15 @@ static VOID Em34_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
 
         break;
-        case 2:// empty case: retail's compare tree tests < 2
+        case 2:// empty case: the compare tree tests < 2
         break;
     }
 }
 
 static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    SVECTOR Sv0;
+    register PARTS_W* pP_ptr;   // walking part pointer over pEm->pSin_parts_ptr
+    SVECTOR Sv0;                // randomized Esp_call offset for the blood-spray effect
 
     switch (pEm->Routine_2)
     {
@@ -4276,7 +4296,7 @@ static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         Snd_se_stad(0x4010001, &pEm->Pos_x);
         pEm->Be_flg |= 2;
-        Pad_vib_set1(30, 120, 5);// Dual Shock vibration
+        Pad_vib_set1(30, 120, 5);    // Dual Shock vibration
         case 1:
 
         pEm->Pos_x += (pEm->Base_pos_x - pEm->Pos_x) >> 1;
@@ -4365,7 +4385,7 @@ static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (*pEm->pNow_seq & 0x10000)
         {
             Snd_se_walk(2, 0, pEm);
-            Pad_vib_set0(3, 0);// Dual Shock vibration
+            Pad_vib_set0(3, 0);    // Dual Shock vibration
             Pad_vib_set1(6, 250, 0);
         }
 
@@ -4378,7 +4398,7 @@ static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2 = 5;
             *(ULONG*)&pEm->Move_no = 0xF5502;
 
-            Pad_vib_set0(5, 0);// Dual Shock vibration replaces Snd_se_stad(0x4030001)
+            Pad_vib_set0(5, 0);    // Dual Shock vibration replaces Snd_se_stad(0x4030001)
             Pad_vib_set1(5, 120, 0);
             Pad_vib_fade_set(60, 250, 0, 5);
         }
@@ -4396,14 +4416,14 @@ static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static ULONG Em34_kabe_dir(ENEMY_WORK* pEm, SHORT Ck)
 {
-    register USHORT Cc;
+    register USHORT Cc;     // wall-facing base angle: 0x400 when Ck bit 0 is clear, else 0
 
-    Cc = (~Ck & 1) * 0x400;// the "* 0x400" form (not "<< 10") keeps retail's sign-extension of Ck
+    Cc = (~Ck & 1) * 0x400;    // the "* 0x400" form (not "<< 10") keeps the sign-extension of Ck
 
     Ck = Cc - pEm->Cdir_y + 0x400;
     if ((Ck & 0xFFF) >= 0x800U)
     {
-        return Cc + 0x800;// Cc is 0 or 0x400, so this is Cc | 0x800; an unshortened '+' keeps Cc (not the folded temp) in retail's ori
+        return Cc + 0x800;    // Cc is 0 or 0x400, so this is Cc | 0x800; an unshortened '+' keeps Cc (not the folded temp) in the ori
     }
 
     return Cc;
@@ -4411,7 +4431,7 @@ static ULONG Em34_kabe_dir(ENEMY_WORK* pEm, SHORT Ck)
 
 static VOID Em34_hand_right(ENEMY_WORK* pEm, MATRIX* pM)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // walking part pointer down the right-arm chain
 
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
 
@@ -4428,7 +4448,7 @@ static VOID Em34_hand_right(ENEMY_WORK* pEm, MATRIX* pM)
 
 static VOID Em34_hand_left(ENEMY_WORK* pEm, MATRIX* pM)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // walking part pointer down the left-arm chain
 
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
 
@@ -4445,10 +4465,10 @@ static VOID Em34_hand_left(ENEMY_WORK* pEm, MATRIX* pM)
 
 static VOID Foot_set_Em34(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no)
 {
-    register PARTS_W* pP_ptr;
-    MATRIX M;
-    register LONG x;
-    register LONG z;
+    register PARTS_W* pP_ptr;   // walking part pointer down the selected leg chain, ends on the foot part
+    MATRIX M;                   // accumulated world matrix of the foot (CompM chain from the body root)
+    register LONG x;            // X drift of the foot against its animated position
+    register LONG z;            // Z drift of the foot against its animated position
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -4459,7 +4479,7 @@ static VOID Foot_set_Em34(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no)
 
     if (!Foot_no)
     {
-        pP_ptr += 19;// retail addresses both feet relative to the last part
+        pP_ptr += 19;    // both feet are addressed relative to the last part
         CompM(&M, pP_ptr[-4].M, &M);
     }
     else
@@ -4542,7 +4562,7 @@ static VOID Em34_kuchi_mv0(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kuchi_mv1(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv; // unused; reserves a stack slot
 
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1)
     {
@@ -4605,11 +4625,12 @@ static VOID Em34_kuchi_mv1(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
             ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_t1 -= Rnd() + 0x264;
 
-            {/* GCC 2.7.2 encodes a byte CHAR field's fused check+decrement constant as +255 instead of -1;
-   decouple the read from the decrement with a temp so the decrement compiles as plain signed int arithmetic */
-                CHAR _t2 = ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_t2;
+            {
+                // a byte CHAR field's fused check+decrement would take the constant +255 instead of -1;
+                // decoupling the read from the decrement with a temp keeps it plain signed int arithmetic
+                CHAR _t2 = ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_t2;   // pre-decrement value of Kuchi_t2, tested after the store
                 ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_t2 = _t2 - 1;
-                if ((SHORT)_t2 == 0)// cast keeps the old-value test, as retail
+                if ((SHORT)_t2 == 0)    // cast keeps the old-value test
                 {
                     ((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1 = 5;
                 }
@@ -4661,7 +4682,7 @@ static VOID Em34_kuchi_mv1(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kuchi_mv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv; // unused; reserves a stack slot
 
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1)
     {
@@ -4698,7 +4719,7 @@ static VOID Em34_kuchi_mv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kuchi_mv3(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv; // unused; reserves a stack slot
 
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1)
     {
@@ -4749,7 +4770,7 @@ static VOID Em34_kuchi_mv3(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kuchi_mv4(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv; // unused; reserves a stack slot
 
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1)
     {
@@ -4786,7 +4807,7 @@ static VOID Em34_kuchi_mv4(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kuchi_mv5(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    SVECTOR Sv;
+    SVECTOR Sv; // unused; reserves a stack slot
 
     switch (((EM34_FREE*)EM_FREE_AREA(pEm))->Kuchi_r1)
     {
@@ -4905,12 +4926,12 @@ static VOID Em34_kuchi_mv6(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em34_kubi(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;
-    register LONG i;
-    register LONG Ck;
-    register LONG Tmp;
-    SHORT Dir;
-    register PARTS_W* pP;
+    SVECTOR Sv;             // neck-joint rotation angles written to part 26
+    register LONG i;        // loop counter over the four weighted joint angles
+    register LONG Ck;       // masked neck direction, then each joint's angle (pSa_dat_head[6 + i * 2])
+    register LONG Tmp;      // weighted joint-angle sum, clamped to -712..0 (Z tilt added to the neck)
+    SHORT Dir;              // neck yaw toward the player (Rot_neck_em_n), wrapped to +-0x800
+    register PARTS_W* pP;   // part 10 (head) when summing joint angles, then part 26 (neck root)
     pEm->pEnemy_ptr = (ULONG*)&G.Player;
     Rot_neck_em_n(pEm, pEm->Cdir_y, &Dir);
     Dir = Ck = Dir & 0xFFF;
@@ -4952,8 +4973,8 @@ static VOID Em34_kubi(ENEMY_WORK* pEm)
 
 static VOID Em34_dir_spd(ENEMY_WORK* pEm, SHORT Dir, SVECTOR* pSpd)
 {
-    SVECTOR S_dir;
-    MATRIX M;
+    SVECTOR S_dir;  // rotation angles: yaw only (Dir)
+    MATRIX M;       // rotation about Y by Dir, applied to the local speed
 
     S_dir.vx = 0;
     S_dir.vy = Dir;
@@ -4970,18 +4991,19 @@ static ULONG Em34_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID Em34_Jh_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
+    register PARTS_W* pP_ptr;   // part 26 (core/body root), the Jh sort root
 
     pP_ptr = &pEm->pSin_parts_ptr[26];
     MulJh(pEm, pP_ptr, Em34_jh0_head);
     Jh_sort(pEm, pP_ptr);
 }
 
-static VOID Em34_core_set_dest(No, D_x, D_y)// K&R (old-style) definition: the unnarrowed call sites and the SYM line base need it
+static VOID Em34_core_set_dest(No, D_x, D_y)    // K&R (old-style) definition: the unnarrowed call sites need it
 UCHAR No;
-SHORT D_x, D_y;
+SHORT D_x;
+SHORT D_y;
 {
-    MEDAMA* pMe;
+    MEDAMA* pMe;    // eyeball state slot selected by No (Em34_Me[No])
 
     pMe = &Em34_Me[No];
 
@@ -4991,10 +5013,10 @@ SHORT D_x, D_y;
 
 static VOID Em34_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
 {
-    register PARTS_W* pP_ptr;
-    register SHORT Tmp_t;
-    register SHORT Tmp_y;
-    register MEDAMA* pMe;
+    register PARTS_W* pP_ptr;   // eyeball part (pMe->Parts_no) of pEm
+    register SHORT Tmp_t;       // eyeball pitch (Tate) angular speed saved from the previous frame
+    register SHORT Tmp_y;       // eyeball yaw (Yoko) angular speed saved from the previous frame
+    register MEDAMA* pMe;       // eyeball state slot selected by No (Em34_Me[No])
 
     pMe = &Em34_Me[No];
 
@@ -5085,12 +5107,12 @@ static VOID Em34_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
 
 static ULONG Em34_pl_pos(ENEMY_WORK* pEm, SVECTOR* pSv, ULONG L, USHORT Flg)
 {
-    register SHORT i;
-    SVECTOR Sv0;
-    MATRIX M;
-    register ULONG X;
-    register ULONG Z;
-    VECTOR Tv;
+    register SHORT i;       // index into the Em34_hosei_pos fallback offsets
+    SVECTOR Sv0;            // rotation angles (yaw from player to enemy), then the forward offset L
+    MATRIX M;               // rotation about Y by the player-to-enemy bearing
+    register ULONG X;       // X distance from the enemy to the chosen point
+    register ULONG Z;       // Z distance from the enemy to the chosen point
+    VECTOR Tv;              // candidate approach point beside the player
 
     Sv0.vy = Direction_ck(G.Player.Pos_x, G.Player.Pos_z, pEm->Pos_x, pEm->Pos_z);
 
@@ -5135,14 +5157,14 @@ static ULONG Em34_pl_pos(ENEMY_WORK* pEm, SVECTOR* pSv, ULONG L, USHORT Flg)
 
 static VOID Em34_pos_set(ENEMY_WORK* pEm)
 {
-    register UCHAR Area_no;
-    register UCHAR i;
-    register UCHAR j;
-    register UCHAR k;
-    register ULONG LL = 0x7FFFFFFF;
-    register ULONG L;
-    register ULONG X;
-    register ULONG Z;
+    register UCHAR Area_no;             // jump area 0 or 1 (random pick; forced to 0 below Pos_x -15000, to 1 above -11800)
+    register UCHAR i;                   // candidate counter within the area
+    register UCHAR j;                   // base row of the area in Em34_mv10_pos / Em34_mv10_downpos
+    register UCHAR k;                   // number of reachable up-positions found so far
+    register ULONG LL = 0x7FFFFFFF;     // shortest player-to-down-position distance found so far
+    register ULONG L;                   // player-to-down-position distance of the current candidate
+    register ULONG X;                   // X distance from the player to the candidate
+    register ULONG Z;                   // Z distance from the player to the candidate
 
     Area_no = (Rnd() >> (Rnd() & 3)) & 1;
     if (pEm->Pos_x < -15000)
@@ -5157,13 +5179,13 @@ static VOID Em34_pos_set(ENEMY_WORK* pEm)
 
     i = 0;
 
-    j = Area_no * 4;// a multiply (not a shift) keeps retail's zero-extended Area_no
+    j = Area_no * 4;    // a multiply (not a shift) keeps the zero-extended Area_no
 
     Em34_uppos = 0;
     k = 0;
     if (((EM34_FREE*)EM_FREE_AREA(pEm))->Etc_flg & EM34_EF_ON_LEDGE)
     {
-        j = (Area_no != 1) * 4;// the other area (Area_no is 0 or 1); matches retail's unshortened xori
+        j = (Area_no != 1) * 4;    // the other area (Area_no is 0 or 1); the xori stays unshortened
     }
 
     do

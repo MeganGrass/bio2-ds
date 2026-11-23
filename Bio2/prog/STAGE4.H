@@ -21,7 +21,11 @@
 extern VOID Stage4(VOID);
 extern USHORT Bs_size4[17][16];        // 544 bytes
 extern UCHAR Bs_check_sum4[17][16];    // 272 bytes
+#ifdef DISC2
+extern USHORT Xa_sector04[53][3];      // 318 bytes
+#else
 extern USHORT Xa_sector04[42][3];      // 252 bytes
+#endif
 
 #if defined(_MSC_VER)
 #pragma pack(pop)

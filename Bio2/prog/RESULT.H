@@ -76,7 +76,6 @@ extern VOID* Result_sel_tbl[4];        // selector handlers (Result_ctl.Sel)
     laid out in this order in .bss
  */
 
-
 // Result_state_tbl[0] = Result_init, Result_sel_tbl[0] = Result_sel_rtn.
 
 /*
@@ -137,8 +136,7 @@ extern VOID Result_exit(VOID);
 
 /*
     claims the first free entry (or the one-past-end slot when the table
-    is full, as the original does) and fills it from X, Y, string and
-    mode
+    is full) and fills it from X, Y, string and mode
  */
 extern VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode);
 

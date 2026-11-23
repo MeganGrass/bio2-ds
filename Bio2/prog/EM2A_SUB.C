@@ -47,7 +47,22 @@ static JH_TBL Ty_jh0_tbl[34] =
 };
 static JH_HEAD Ty_jh0_head[1] =
 {
-    { 0, 1, 34, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0, 0, 0, 0, { 26, -42, 335, 0 }, Ty_jh0_tbl }
+    {
+        0,                     // Parts0_no
+        1,                     // Parts1_no
+        34,                    // Vn_num
+        0,                     // p0Vec
+        0,                     // p0Nor
+        0,                     // p0Ovec
+        0,                     // p0Onor
+        { 0, 0, 0, 0 },        // Parts0_off
+        0,                     // p1Vec
+        0,                     // p1Nor
+        0,                     // p1Ovec
+        0,                     // p1Onor
+        { 26, -42, 335, 0 },   // Parts1_off
+        Ty_jh0_tbl             // pJh
+    }
 };
 static JH_TBL Ty_jh1_tbl[38] =
 {
@@ -92,7 +107,22 @@ static JH_TBL Ty_jh1_tbl[38] =
 };
 static JH_HEAD Ty_jh1_head[1] =
 {
-    { 1, 2, 38, 0, 0, 0, 0, { 26, -42, 335, 0 }, 0, 0, 0, 0, { 17, -994, 315, 0 }, Ty_jh1_tbl }
+    {
+        1,                      // Parts0_no
+        2,                      // Parts1_no
+        38,                     // Vn_num
+        0,                      // p0Vec
+        0,                      // p0Nor
+        0,                      // p0Ovec
+        0,                      // p0Onor
+        { 26, -42, 335, 0 },    // Parts0_off
+        0,                      // p1Vec
+        0,                      // p1Nor
+        0,                      // p1Ovec
+        0,                      // p1Onor
+        { 17, -994, 315, 0 },   // Parts1_off
+        Ty_jh1_tbl              // pJh
+    }
 };
 static JH_TBL Ty_jh2_tbl[38] =
 {
@@ -137,7 +167,22 @@ static JH_TBL Ty_jh2_tbl[38] =
 };
 static JH_HEAD Ty_jh2_head[1] =
 {
-    { 4, 5, 38, 0, 0, 0, 0, { 26, -42, -335, 0 }, 0, 0, 0, 0, { 17, -994, -315, 0 }, Ty_jh2_tbl }
+    {
+        4,                       // Parts0_no
+        5,                       // Parts1_no
+        38,                      // Vn_num
+        0,                       // p0Vec
+        0,                       // p0Nor
+        0,                       // p0Ovec
+        0,                       // p0Onor
+        { 26, -42, -335, 0 },    // Parts0_off
+        0,                       // p1Vec
+        0,                       // p1Nor
+        0,                       // p1Ovec
+        0,                       // p1Onor
+        { 17, -994, -315, 0 },   // Parts1_off
+        Ty_jh2_tbl               // pJh
+    }
 };
 static JH_TBL Ty_jh3_tbl[2] =
 {
@@ -145,7 +190,22 @@ static JH_TBL Ty_jh3_tbl[2] =
 };
 static JH_HEAD Ty_jh3_head[1] =
 {
-    { 1, 4, 2, 0, 0, 0, 0, { 26, -42, 335, 0 }, 0, 0, 0, 0, { 26, -42, -335, 0 }, Ty_jh3_tbl }
+    {
+        1,                      // Parts0_no
+        4,                      // Parts1_no
+        2,                      // Vn_num
+        0,                      // p0Vec
+        0,                      // p0Nor
+        0,                      // p0Ovec
+        0,                      // p0Onor
+        { 26, -42, 335, 0 },    // Parts0_off
+        0,                      // p1Vec
+        0,                      // p1Nor
+        0,                      // p1Ovec
+        0,                      // p1Onor
+        { 26, -42, -335, 0 },   // Parts1_off
+        Ty_jh3_tbl              // pJh
+    }
 };
 static JH_TBL Ty_jh4_tbl[2] =
 {
@@ -153,7 +213,22 @@ static JH_TBL Ty_jh4_tbl[2] =
 };
 static JH_HEAD Ty_jh4_head[1] =
 {
-    { 2, 5, 2, 0, 0, 0, 0, { 17, -994, 315, 0 }, 0, 0, 0, 0, { 17, -994, -315, 0 }, Ty_jh4_tbl }
+    {
+        2,                       // Parts0_no
+        5,                       // Parts1_no
+        2,                       // Vn_num
+        0,                       // p0Vec
+        0,                       // p0Nor
+        0,                       // p0Ovec
+        0,                       // p0Onor
+        { 17, -994, 315, 0 },    // Parts0_off
+        0,                       // p1Vec
+        0,                       // p1Nor
+        0,                       // p1Ovec
+        0,                       // p1Onor
+        { 17, -994, -315, 0 },   // Parts1_off
+        Ty_jh4_tbl               // pJh
+    }
 };
 static DM_ESP Blood_tbl[36] =
 {
@@ -256,8 +331,8 @@ static VOID Ty_Jh_move(ENEMY_WORK* pEm)
 
 static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG Dis;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ULONG Dis;    // distance from the player to the attack part
 
     if (G.Player.Life < 0)
     {
@@ -279,10 +354,13 @@ static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT E
 
 static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis, ULONG At_w)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG Dis;
-    register LONG Dir0, Dir1, Dir2;
-    register SHORT Old_x, Old_z;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ULONG Dis;    // averaged distance from the enemy to the part's current and previous positions
+    register LONG Dir0;    // swing arc start direction
+    register LONG Dir1;    // swing arc width
+    register LONG Dir2;    // scratch for swapping, then direction to the player
+    register SHORT Old_x;    // part X position saved from the previous call
+    register SHORT Old_z;    // part Z position saved from the previous call
 
     if (G.Player.Life < 0)
     {
@@ -348,7 +426,7 @@ static VOID Em2a_add_dm(ULONG Att)
 
 static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 {
-    register LONG Ck;
+    register LONG Ck;    // sign bit selects the hit result
 
     if (*pBuf > 32 || !--*pBuf)
     {
@@ -362,7 +440,7 @@ static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 
 static LONG Get_dir_pl(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
+    register SHORT Dir;    // direction to the player relative to the enemy facing
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
     Dir = (Dir - pEm->Cdir_y) & 0xFFF;
@@ -386,9 +464,8 @@ static LONG Pl_dm_set_normal(ENEMY_WORK* pEm)
 
 static LONG Pl_dm_set(ENEMY_WORK* pEm, SVECTOR* pSv, ULONG Parts_no)
 {
-    register PARTS_W* pParts = &pEm->pSin_parts_ptr[Parts_no];
-
-    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
+    register PARTS_W* pParts = &pEm->pSin_parts_ptr[Parts_no];    // hit part
+    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
     register SHORT Dir;    // direction from the hit point to the player's old position
 
     *(ULONG*)&G.Player.Routine_0 = 5;
@@ -470,10 +547,12 @@ static ULONG Dm_eff(ENEMY_WORK* pEm)
 
 static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, ULONG Atr)
 {
-    register DM_ESP* pEsp;
-    SVECTOR Svec;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG Ofs, Mask, i;
+    register DM_ESP* pEsp;    // blood effect table entry
+    SVECTOR Svec;    // unused; reserves a stack slot
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ULONG Ofs;    // first Blood_tbl index of the selected range
+    register ULONG Mask;    // number of Blood_tbl entries in the range
+    register ULONG i;    // chosen Blood_tbl index
     register MATRIX* pMat;    // the hit part's world matrix
 
     Ofs = 0;
@@ -534,8 +613,8 @@ static VOID Dm_eff_0f(ENEMY_WORK* pEm)
 
 static VOID Dm_eff_disp(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, DM_ESP* pEsp)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register MATRIX* pMat;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register MATRIX* pMat;    // the current effect part's world matrix
 
     while (No-- > 0)
     {
@@ -547,9 +626,9 @@ static VOID Dm_eff_disp(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Z
 
 static VOID Dm_eff_flame(ENEMY_WORK* pEm)
 {
-    register DM_ESP* pEsp;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG No;
+    register DM_ESP* pEsp;    // current Flame_tbl entry
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ULONG No;    // loop index
     register MATRIX* pMat;    // the current flame part's world matrix
 
     pEsp = Flame_tbl;
@@ -563,8 +642,8 @@ static VOID Dm_eff_flame(ENEMY_WORK* pEm)
 
 static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register MATRIX* pMat;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register MATRIX* pMat;    // the current spark part's world matrix
     register ULONG Next;    // whether Spark_tbl has another entry chained to this one
 
     if (!EF(pEm)->Dm_eff_rtn)
@@ -603,41 +682,40 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 
 static VOID Goto00_r(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
 {
-    SHORT Dir;
-    USHORT Cdir_sub;
-    register UINT Turn_spd;
-    UINT Ang_err;
-    register SHORT Tgt_dir;
+    register SHORT Dir;    // direction from pEm toward the point opposite the target
+    USHORT Sa;             // heading error biased by Add_dir, tested against the turn window
+    __complex__ unsigned long shifted_step;  // Add_dir << 16
+    __complex__ long recovered_step;      // shifted_step arithmetic-shifted back down by 16
 
-    // same steps as Goto00 in EM_SUB.C, aimed 0x800 (half a turn) away from the target
-    Turn_spd = (USHORT)(INT)Add_dir;
-    Dir = (((LONG (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xFFF;
-    Tgt_dir = Dir;
-    if ((INT)((UINT)Add_dir << 0x10) < 0)
+    Dir = (Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xFFF;
+
+    __real__ shifted_step = (ULONG)Add_dir << 16;
+    __real__ recovered_step = (LONG)__real__ shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ __real__ shifted_step >> 16 }).hi.h < 0)
     {
-        Turn_spd = -Add_dir;
-        Tgt_dir = (Dir + 0x800) & 0xFFF;
+        Add_dir = -__real__ recovered_step;
+        Dir = (Dir + 0x800) & 0xFFF;
     }
-    Ang_err = (Turn_spd + (Tgt_dir - (USHORT)pEm->Cdir_y)) & 0xFFF;
-    if ((INT)Ang_err < (INT)(Turn_spd << 0x10) >> 0xF)
+
+    Sa = Add_dir + (Dir - pEm->Cdir_y);
+    if ((Sa & 0xFFF) < Add_dir * 2)
     {
-        pEm->Cdir_y = (SHORT)Tgt_dir;
+        pEm->Cdir_y = Dir;
     }
     else
     {
-        Cdir_sub = pEm->Cdir_y - (SHORT)Turn_spd;
-        pEm->Cdir_y = Cdir_sub;
-        if (Ang_err < 0x801)
+        pEm->Cdir_y -= Add_dir;
+        if ((Sa & 0xFFF) < 0x801)
         {
-            pEm->Cdir_y = (LONG)(Cdir_sub + 2 * (UINT)Turn_spd);
+            pEm->Cdir_y = (__complex__ unsigned short)pEm->Cdir_y + ((__complex__ unsigned short)Add_dir + (__complex__ unsigned short)Add_dir);
         }
     }
 }
 
 static LONG Sca_escape(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;
-    register SCA_DATA* pSca = pEm->pSca_hit_data;
+    register SHORT Dir;    // direction to the hit SCA centre relative to the enemy facing
+    register SCA_DATA* pSca = pEm->pSca_hit_data;    // collision rectangle the enemy hit
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, pSca->X + (pSca->W >> 1), pSca->Z + (pSca->D >> 1));
 

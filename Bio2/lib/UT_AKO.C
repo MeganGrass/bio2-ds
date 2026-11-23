@@ -1,19 +1,17 @@
-/* ut_ako.c - reconstruction of the retail LIBSND member UT_AKO (no archive member
- * matches: config/retail/lib_objects.json).  Two functions:
- *   SsUtAllKeyOff  @0x8007F358  all-voice key off; retail builds a SpuVoiceAttr and
- *                               calls the setter below instead of writing the SPU
- *                               voice registers itself (archive UT_AKO 4.1/4.2).
- *   sub_8007F478   @0x8007F478  voice-attribute setter (no name recovered: no SYM,
- *                               no sibling symbol).  Role [INFERRED]: a member-private
- *                               copy of the pre-4.0 SpuSetVoiceAttr body (24-voice
- *                               loop over attr->voice, no min/max/nowait), writing
- *                               the SPU through libspu's _spu_RXX.  Also called by
- *                               _SsVmFlush @0x80082280 and _SsVmInit @0x80082600.
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char.  Source shape follows the
- * byte-matched psyz libspu sr_sv.c / sotn libspu s_sva.c and psyz libsnd ut_ako.c. */
+/* ut_ako.c - reconstruction of the LIBSND member UT_AKO (no PSY-Q archive member
+ * matches).  Two functions:
+ *   SsUtAllKeyOff  all-voice key off; builds a SpuVoiceAttr and
+ *                  calls the setter below instead of writing the SPU
+ *                  voice registers itself (archive UT_AKO 4.1/4.2).
+ *   sub_8007F478   voice-attribute setter (no symbol for it; the name is a
+ *                  placeholder).  Role: a member-private
+ *                  copy of the pre-4.0 SpuSetVoiceAttr body (24-voice
+ *                  loop over attr->voice, no min/max/nowait), writing
+ *                  the SPU through libspu's _spu_RXX.  Also called by
+ *                  _SsVmFlush and _SsVmInit.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-/* @0x8007F358 */
 void SsUtAllKeyOff(short mode)
 {
     SpuVoiceAttr attr;
@@ -24,7 +22,7 @@ void SsUtAllKeyOff(short mode)
     attr.pitch = 0x1000;
     attr.addr = 0x1000;
     attr.adsr1 = 0x80FF;
-    /* volume before adsr2: retail stores 0x18/0x1A before 0x4C (3 diffs otherwise) */
+    /* volume is stored before adsr2: the stores to 0x18/0x1A must precede the one to 0x4C */
     attr.volume.left = 0;
     attr.volume.right = 0;
     attr.adsr2 = 0x4000;
@@ -44,13 +42,11 @@ void SsUtAllKeyOff(short mode)
     }
 }
 
-/* @0x8007F478 */
 void sub_8007F478(SpuVoiceAttr* attr)
 {
-    /* POLICY NOTE: not MMIO.  Retail keeps both at sp+0x10/sp+0x14 and re-reads every
-     * access (lw after sw), the PsyQ SPU write-settle delay idiom (psyz libspu
-     * _spu_Fw1ts, sotn libspu _SpuSetVoiceAttr sp10/sp14).  Plain locals: 369w/37
-     * diffs (loop deleted); a long[2] array: 379w/28.  Needs a user ruling. */
+    /* Not MMIO: both are volatile stack locals that are re-read after every
+     * access (lw after sw), the PsyQ SPU write-settle delay idiom.  Plain locals
+     * delete the loop; a long[2] array also changes the code. */
     volatile long i;
     volatile long wait;
     long bSetAll;
@@ -73,13 +69,19 @@ void sub_8007F478(SpuVoiceAttr* attr)
         pos = voice * 8;
 
         if (bSetAll || mask & SPU_VOICE_PITCH)
+        {
             _spu_RXX->raw[pos + 2] = attr->pitch;
+        }
         if (bSetAll || mask & SPU_VOICE_SAMPLE_NOTE)
+        {
             _spu_voice_centerNote[voice] = attr->sample_note;
+        }
         if (bSetAll || mask & SPU_VOICE_NOTE)
+        {
             _spu_RXX->raw[pos + 2] = _spu_note2pitch(
                 _spu_voice_centerNote[voice] >> 8, _spu_voice_centerNote[voice] & 0xFF,
                 attr->note >> 8, attr->note & 0xFF);
+        }
 
         if (bSetAll || mask & SPU_VOICE_VOLL)
         {
@@ -101,9 +103,13 @@ void sub_8007F478(SpuVoiceAttr* attr)
             if (volmode != 0)
             {
                 if (attr->volume.left >= 0x80)
+                {
                     vol = 0x7F;
+                }
                 else if (attr->volume.left < 0)
+                {
                     vol = 0;
+                }
             }
             _spu_RXX->raw[pos + 0] = vol | volmode;
         }
@@ -127,34 +133,50 @@ void sub_8007F478(SpuVoiceAttr* attr)
             if (volmode != 0)
             {
                 if (attr->volume.right >= 0x80)
+                {
                     vol = 0x7F;
+                }
                 else if (attr->volume.right < 0)
+                {
                     vol = 0;
+                }
             }
             _spu_RXX->raw[pos + 1] = vol | volmode;
         }
 
         if (bSetAll || mask & SPU_VOICE_WDSA)
+        {
             _spu_FsetRXXa(pos | 3, attr->addr);
+        }
         if (bSetAll || mask & SPU_VOICE_LSAX)
+        {
             _spu_FsetRXXa(pos | 7, attr->loop_addr);
+        }
         if (bSetAll || mask & SPU_VOICE_ADSR_ADSR1)
+        {
             _spu_RXX->raw[pos + 4] = attr->adsr1;
+        }
         if (bSetAll || mask & SPU_VOICE_ADSR_ADSR2)
+        {
             _spu_RXX->raw[pos + 5] = attr->adsr2;
+        }
 
         /* ADSR fields: read, mask, then OR the new bits as separate statements
-         * (psyz sr_sv.c shape); one fused expression ORs the new bits first. */
+         * (a single fused expression would OR the new bits first). */
         if (bSetAll || mask & SPU_VOICE_ADSR_AR)
         {
             rate = attr->ar;
             if (rate >= 0x80)
+            {
                 rate = 0x7F;
+            }
             mode = 0;
             if (bSetAll || mask & SPU_VOICE_ADSR_AMODE)
             {
                 if (attr->a_mode == 5)
+                {
                     mode = 0x80;
+                }
             }
             adsr = _spu_RXX->raw[pos + 4];
             adsr &= 0x00FF;
@@ -164,7 +186,9 @@ void sub_8007F478(SpuVoiceAttr* attr)
         {
             rate = attr->dr;
             if (rate >= 0x10)
+            {
                 rate = 0xF;
+            }
             adsr = _spu_RXX->raw[pos + 4];
             adsr &= 0xFF0F;
             _spu_RXX->raw[pos + 4] = adsr | (rate << 4);
@@ -173,7 +197,9 @@ void sub_8007F478(SpuVoiceAttr* attr)
         {
             rate = attr->sr;
             if (rate >= 0x80)
+            {
                 rate = 0x7F;
+            }
             mode = 0x100;
             if (bSetAll || mask & SPU_VOICE_ADSR_SMODE)
             {
@@ -192,7 +218,9 @@ void sub_8007F478(SpuVoiceAttr* attr)
         {
             rate = attr->rr;
             if (rate >= 0x20)
+            {
                 rate = 0x1F;
+            }
             mode = 0;
             if (bSetAll || mask & SPU_VOICE_ADSR_RMODE)
             {
@@ -210,7 +238,9 @@ void sub_8007F478(SpuVoiceAttr* attr)
         {
             rate = attr->sl;
             if (rate >= 0x10)
+            {
                 rate = 0xF;
+            }
             adsr = _spu_RXX->raw[pos + 4];
             _spu_RXX->raw[pos + 4] = (adsr & 0xFFF0) | rate;
         }
@@ -218,5 +248,7 @@ void sub_8007F478(SpuVoiceAttr* attr)
 
     wait = 1;
     for (i = 0; i < 2; i++)
+    {
         wait *= 13;
+    }
 }

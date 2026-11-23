@@ -17,14 +17,14 @@
 #include "DEF\FLAG.H"
 
 // the generic Free[] area of the overlay ENEMY_WORK begins 4 bytes after the
-// shared ENEMY_WORK.Free (two halfwords precede it in retail)
+// shared ENEMY_WORK.Free (two halfwords precede it)
 #define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1])
 
-// byte timer that follows the last EM34_FREE member in the generic Free[]
-// area (no member of that name in the shared EM34_FREE)
-#define EM34_RETAIL_24(pEm) (EM_FREE_AREA(pEm)[sizeof(EM34_FREE)])
+// grab-attack cooldown timer in frames: the byte that follows the last
+// EM34_FREE member in the generic Free[] area
+#define EM34_GRAB_TIMER(pEm) (EM_FREE_AREA(pEm)[sizeof(EM34_FREE)])
 
-// retail narrows the four Direction_ck arguments to 16 bits (lh) at the
+// the compiler narrows the four Direction_ck arguments to 16 bits (lh) at the
 // call; the shared prototype takes LONG
 #define Direction_ck(Hx, Hz, Tx, Tz) Direction_ck((SHORT)(Hx), (SHORT)(Hz), (SHORT)(Tx), (SHORT)(Tz))
 
@@ -47,7 +47,7 @@
     most callees (Root_ck, Guide_check, Joint_move, Goto00_ck, Sca_ck_em,
     Oba_set_ofs, ...) and the later-defined statics of this file are called
     without a prototype in scope (implicit int declarations, arguments
-    passed unnarrowed), matching the retail call sites; the handful declared
+    passed unnarrowed), matching the call sites; the handful declared
     below are old-style file-scope declarations with no parameter list,
     for the same reason
 */
@@ -280,7 +280,7 @@ static VOID Em34_bomdm(ENEMY_WORK* pEm);
 /*
     heavy explosive-weapon damage effect burst
 */
-static VOID func_80106004(ENEMY_WORK* pEm);
+static VOID Em34_dm_type17(ENEMY_WORK* pEm);
 
 /*
     small-arms damage effect burst
@@ -458,7 +458,7 @@ static VOID Foot_set_Em34(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no);
 static VOID Em34_core_me_mv(ENEMY_WORK* pEm, UCHAR No);
 
 /*
-    old-style declaration: callers pass unnarrowed ints, no implicit-decl blocks (as retail)
+    old-style declaration: callers pass unnarrowed ints, no implicit-decl blocks
 */
 static VOID Em34_core_set_dest();
 

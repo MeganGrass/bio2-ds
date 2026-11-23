@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <None Include="Makefile" />
-    <None Include="Makefile.link" />
+    <None Include="makefile" />
+    <None Include="makefile.link" />
     <None Include="tools\sdkroot.ini" />
     <None Include="setup.bat" />
     <None Include="Bio2\lib\PADIF.S">
@@ -20,6 +20,7 @@
     <None Include="Bio2\lib\VM_SEQ.S">
       <Filter>Bio2\lib</Filter>
     </None>
+    <None Include="build.bat" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Bio2">
@@ -30,6 +31,12 @@
     </Filter>
     <Filter Include="Bio2\prog\def">
       <UniqueIdentifier>{7a1c9e4d-3f52-4b8e-9c1a-5e2d8f014abc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Bio2\prog\def\CLAIRE">
+      <UniqueIdentifier>{c4a7e2b1-6d38-4f95-8a0c-3b9e5d71f2a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Bio2\prog\def\LEON">
+      <UniqueIdentifier>{e8b3d5f9-1a72-4c46-b7d0-9f2c6a834e15}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tools">
       <UniqueIdentifier>{4e5deedc-ca10-428a-be74-893a8463b099}</UniqueIdentifier>
@@ -355,6 +362,9 @@
       <Filter>Tools</Filter>
     </ClCompile>
     <ClCompile Include="tools\lf2crlf.c">
+      <Filter>Tools</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\projcheck.c">
       <Filter>Tools</Filter>
     </ClCompile>
     <ClCompile Include="tools\sdklibbuild.c">
@@ -713,6 +723,9 @@
     <ClInclude Include="Bio2\lib\libspu_private.h">
       <Filter>Bio2\lib</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\prog\def\RND.H">
+      <Filter>Bio2\prog\def</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bio2\prog\ASM.S">
@@ -739,6 +752,18 @@
     <ClInclude Include="Bio2\prog\def\FILE_LOC.H">
       <Filter>Bio2\prog\def</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\prog\def\CLAIRE\FILECODE.H">
+      <Filter>Bio2\prog\def\CLAIRE</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\prog\def\CLAIRE\FILE_LOC.H">
+      <Filter>Bio2\prog\def\CLAIRE</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\prog\def\LEON\FILECODE.H">
+      <Filter>Bio2\prog\def\LEON</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\prog\def\LEON\FILE_LOC.H">
+      <Filter>Bio2\prog\def\LEON</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\prog\GAME.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
@@ -750,6 +775,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <Text Include="FUNCTION_MAP.MD" />
     <Text Include="tools\enemy_overlays.txt">
       <Filter>Tools</Filter>
     </Text>

@@ -48,16 +48,75 @@
 // packed lock-message glyph strings (see door_msg_ptr)
 UCHAR door_msg[0x3C] =
 {
-    44, 72, 65, 61, 79, 65, 0, 83, 61, 69, 80, 0, 61, 0, 73, 69,
-    74, 81, 80, 65, 1, 254, 0, 48, 68, 65, 0, 79, 69, 64, 65, 0,
-    76, 61, 63, 71, 0, 69, 79, 0, 62, 65, 69, 74, 67, 254, 0, 65,
-    77, 81, 69, 76, 76, 65, 64, 1, 254, 0, 0, 0
+    44,    // 0 //
+    72,    // 1 //
+    65,    // 2 //
+    61,    // 3 //
+    79,    // 4 //
+    65,    // 5 //
+    0,     // 6 //
+    83,    // 7 //
+    61,    // 8 //
+    69,    // 9 //
+    80,    // 10 //
+    0,     // 11 //
+    61,    // 12 //
+    0,     // 13 //
+    73,    // 14 //
+    69,    // 15 //
+    74,    // 16 //
+    81,    // 17 //
+    80,    // 18 //
+    65,    // 19 //
+    1,     // 20 //
+    254,   // 21 //
+    0,     // 22 //
+    48,    // 23 //
+    68,    // 24 //
+    65,    // 25 //
+    0,     // 26 //
+    79,    // 27 //
+    69,    // 28 //
+    64,    // 29 //
+    65,    // 30 //
+    0,     // 31 //
+    76,    // 32 //
+    61,    // 33 //
+    63,    // 34 //
+    71,    // 35 //
+    0,     // 36 //
+    69,    // 37 //
+    79,    // 38 //
+    0,     // 39 //
+    62,    // 40 //
+    65,    // 41 //
+    69,    // 42 //
+    74,    // 43 //
+    67,    // 44 //
+    254,   // 45 //
+    0,     // 46 //
+    65,    // 47 //
+    77,    // 48 //
+    81,    // 49 //
+    69,    // 50 //
+    76,    // 51 //
+    76,    // 52 //
+    65,    // 53 //
+    64,    // 54 //
+    1,     // 55 //
+    254,   // 56 //
+    0,     // 57 //
+    0,     // 58 //
+    0      // 59 //
 };
 
 // offsets into door_msg for the three lock messages
 USHORT door_msg_ptr[4] =
 {
-    0, 23, 47, 0
+    0,    // 0 //
+    23,   // 1 //
+    47,   // 2 //
+    0     // 3 //
 };
 
 MATRIX D_LIGHTMATRIX = // light transform matrix for door lighting (Door_Trans)
@@ -75,27 +134,69 @@ MATRIX D_COLORMATRIX = // color transform matrix for door lighting (Door_Trans)
 // FILECODE indices of the DOOR*_DO2 texture/sound files, by Dtex_type
 USHORT Dtex_file[56] =
 {
-    DOOR00_DO2, DOOR01_DO2, DOOR02_DO2, DOOR03_DO2,
-    DOOR04_DO2, DOOR05_DO2, DOOR06_DO2, DOOR07_DO2,
-    DOOR08_DO2, DOOR09_DO2, DOOR0A_DO2, DOOR0B_DO2,
-    DOOR0C_DO2, DOOR0D_DO2, DOOR0E_DO2, DOOR0F_DO2,
-    DOOR10_DO2, DOOR11_DO2, DOOR12_DO2, DOOR13_DO2,
-    DOOR14_DO2, DOOR15_DO2, DOOR16_DO2, DOOR17_DO2,
-    DOOR18_DO2, DOOR19_DO2, DOOR1A_DO2, DOOR1B_DO2,
-    DOOR1C_DO2, DOOR1D_DO2, DOOR1E_DO2, DOOR1F_DO2,
-    DOOR20_DO2, DOOR21_DO2, DOOR22_DO2, DOOR23_DO2,
-    DOOR24_DO2, DOOR25_DO2, DOOR26_DO2, DOOR27_DO2,
-    DOOR28_DO2, DOOR29_DO2, DOOR2A_DO2, DOOR2B_DO2,
-    DOOR2C_DO2, DOOR2D_DO2, DOOR2E_DO2, DOOR2F_DO2,
-    DOOR30_DO2, DOOR31_DO2, DOOR32_DO2, DOOR33_DO2,
-    DOOR34_DO2, DOOR35_DO2, DOOR36_DO2, DOOR00_DO2,
+    DOOR00_DO2,   // 0  //
+    DOOR01_DO2,   // 1  //
+    DOOR02_DO2,   // 2  //
+    DOOR03_DO2,   // 3  //
+    DOOR04_DO2,   // 4  //
+    DOOR05_DO2,   // 5  //
+    DOOR06_DO2,   // 6  //
+    DOOR07_DO2,   // 7  //
+    DOOR08_DO2,   // 8  //
+    DOOR09_DO2,   // 9  //
+    DOOR0A_DO2,   // 10 //
+    DOOR0B_DO2,   // 11 //
+    DOOR0C_DO2,   // 12 //
+    DOOR0D_DO2,   // 13 //
+    DOOR0E_DO2,   // 14 //
+    DOOR0F_DO2,   // 15 //
+    DOOR10_DO2,   // 16 //
+    DOOR11_DO2,   // 17 //
+    DOOR12_DO2,   // 18 //
+    DOOR13_DO2,   // 19 //
+    DOOR14_DO2,   // 20 //
+    DOOR15_DO2,   // 21 //
+    DOOR16_DO2,   // 22 //
+    DOOR17_DO2,   // 23 //
+    DOOR18_DO2,   // 24 //
+    DOOR19_DO2,   // 25 //
+    DOOR1A_DO2,   // 26 //
+    DOOR1B_DO2,   // 27 //
+    DOOR1C_DO2,   // 28 //
+    DOOR1D_DO2,   // 29 //
+    DOOR1E_DO2,   // 30 //
+    DOOR1F_DO2,   // 31 //
+    DOOR20_DO2,   // 32 //
+    DOOR21_DO2,   // 33 //
+    DOOR22_DO2,   // 34 //
+    DOOR23_DO2,   // 35 //
+    DOOR24_DO2,   // 36 //
+    DOOR25_DO2,   // 37 //
+    DOOR26_DO2,   // 38 //
+    DOOR27_DO2,   // 39 //
+    DOOR28_DO2,   // 40 //
+    DOOR29_DO2,   // 41 //
+    DOOR2A_DO2,   // 42 //
+    DOOR2B_DO2,   // 43 //
+    DOOR2C_DO2,   // 44 //
+    DOOR2D_DO2,   // 45 //
+    DOOR2E_DO2,   // 46 //
+    DOOR2F_DO2,   // 47 //
+    DOOR30_DO2,   // 48 //
+    DOOR31_DO2,   // 49 //
+    DOOR32_DO2,   // 50 //
+    DOOR33_DO2,   // 51 //
+    DOOR34_DO2,   // 52 //
+    DOOR35_DO2,   // 53 //
+    DOOR36_DO2,   // 54 //
+    DOOR00_DO2    // 55 //
 };
 
 // pDoor and Door_init_flg are DOOR.C's own .bss block (object statics come before the commons); only DOOR.C uses them
 static DOOR* pDoor;             // current door memory block
 static ULONG Door_init_flg;     // 1 from the start of Door_init until the door TMD is mapped; Door_snd_trans waits for 0
 
-const RCUT Door_camera =// Door_init camera initialiser (rodata)
+const RCUT Door_camera = // Door_init camera initialiser (rodata)
 {
     0x0000, 0x642D,
     { 0x2710, 0x0000, 0x0000 },
@@ -106,61 +207,61 @@ const RCUT Door_camera =// Door_init camera initialiser (rodata)
 // per-texture-type CD layout for Dtex_file, indexed by Dtex_type
 DOOR_INFO Dinfo[55] =
 {
-    { 0x4B08, 0x8DD0, 0x0000000A, 0x9A, 0x42, 0x0000 },
-    { 0x5D78, 0xBA70, 0x0000000C, 0x2E, 0xD0, 0x0000 },
-    { 0x4B08, 0x94F0, 0x0000000A, 0x9A, 0xB3, 0x0000 },
-    { 0x4B08, 0x8E0C, 0x0000000A, 0x9A, 0xBC, 0x0000 },
-    { 0x5D78, 0xAFB8, 0x0000000C, 0x2E, 0xB2, 0x0000 },
-    { 0x4B08, 0xB7EC, 0x0000000A, 0x9A, 0x43, 0x0000 },
-    { 0x4C98, 0x908C, 0x0000000A, 0x85, 0x61, 0x0000 },
-    { 0x4C98, 0x8A64, 0x0000000A, 0x85, 0x36, 0x0000 },
-    { 0x4C98, 0x9528, 0x0000000A, 0x85, 0x95, 0x0000 },
-    { 0x5D78, 0x9510, 0x0000000C, 0x2E, 0xC3, 0x0000 },
-    { 0x59F8, 0xD06C, 0x0000000C, 0x52, 0x24, 0x0000 },
-    { 0x4B08, 0x8E70, 0x0000000A, 0x9A, 0x1D, 0x0000 },
-    { 0x5D48, 0x901C, 0x0000000C, 0x59, 0xB8, 0x0000 },
-    { 0x4B08, 0x91A4, 0x0000000A, 0x9A, 0xDB, 0x0000 },
-    { 0x3A28, 0xAA04, 0x00000008, 0x91, 0x0C, 0x0000 },
-    { 0x2A88, 0x8BCC, 0x00000006, 0xDB, 0x36, 0x0000 },
-    { 0x4B18, 0x8D98, 0x0000000A, 0x97, 0x12, 0x0000 },
-    { 0x5D78, 0x9690, 0x0000000C, 0x2E, 0x3E, 0x0000 },
-    { 0x3B08, 0x8BCC, 0x00000008, 0x9F, 0x4B, 0x0000 },
-    { 0x3DA8, 0x9504, 0x00000008, 0x96, 0xC1, 0x0000 },
-    { 0x5DD8, 0x98D8, 0x0000000C, 0x3D, 0x87, 0x0000 },
-    { 0x5338, 0x9CDC, 0x0000000B, 0xF5, 0xEC, 0x0000 },
-    { 0x2AF8, 0xB5EC, 0x00000006, 0xE8, 0x67, 0x0000 },
-    { 0x5A48, 0x9C50, 0x0000000C, 0x25, 0x5C, 0x0000 },
-    { 0x4B08, 0x8DCC, 0x0000000A, 0x9A, 0x8A, 0x0000 },
-    { 0x5C98, 0xB354, 0x0000000C, 0xAA, 0xA6, 0x0000 },
-    { 0x5338, 0x92FC, 0x0000000B, 0xF5, 0xF4, 0x0000 },
-    { 0x52B8, 0x9F28, 0x0000000B, 0x75, 0x46, 0x0000 },
-    { 0x5CB8, 0x94EC, 0x0000000C, 0x86, 0x13, 0x0000 },
-    { 0x5D78, 0x8D04, 0x0000000C, 0xEB, 0x48, 0x0000 },
-    { 0x5958, 0xBF0C, 0x0000000C, 0x28, 0xF3, 0x0000 },
-    { 0x5298, 0x9878, 0x0000000B, 0xBE, 0x7E, 0x0000 },
-    { 0x5C68, 0x8C0C, 0x0000000C, 0x56, 0x34, 0x0000 },
-    { 0x5C28, 0x8C0C, 0x0000000C, 0x81, 0x34, 0x0000 },
-    { 0x4C98, 0x8654, 0x0000000A, 0x85, 0xC1, 0x0000 },
-    { 0x5338, 0x9AFC, 0x0000000B, 0xF5, 0xDC, 0x0000 },
-    { 0x58C8, 0xA7F4, 0x0000000C, 0xAC, 0x11, 0x0000 },
-    { 0x44D8, 0x85FC, 0x00000009, 0x18, 0x22, 0x0000 },
-    { 0x5548, 0xE5B8, 0x0000000B, 0x17, 0x5A, 0x0000 },
-    { 0x5A88, 0xD2AC, 0x0000000C, 0x1E, 0x8F, 0x0000 },
-    { 0x5A08, 0xB2D4, 0x0000000C, 0xFC, 0x93, 0x0000 },
-    { 0x58C8, 0xBF9C, 0x0000000C, 0xAC, 0x77, 0x0000 },
-    { 0x4028, 0x8754, 0x00000009, 0x62, 0x3F, 0x0000 },
-    { 0x4848, 0x90C0, 0x0000000A, 0x69, 0x18, 0x0000 },
-    { 0x5EF8, 0x9698, 0x0000000C, 0xAF, 0x27, 0x0000 },
-    { 0x58B8, 0xD1A4, 0x0000000C, 0xE3, 0x84, 0x0000 },
-    { 0x4AE8, 0xD7FC, 0x0000000A, 0x4F, 0x9D, 0x0000 },
-    { 0x4C98, 0x8E44, 0x0000000A, 0x85, 0x9F, 0x0000 },
-    { 0x52B8, 0xA4EC, 0x0000000B, 0x75, 0x0B, 0x0000 },
-    { 0x5548, 0xE5B8, 0x0000000B, 0x17, 0xE6, 0x0000 },
-    { 0x5D88, 0x8C0C, 0x0000000C, 0xD1, 0x34, 0x0000 },
-    { 0x48E8, 0xBF3C, 0x0000000A, 0x67, 0x9E, 0x0000 },
-    { 0x5EF8, 0x8C0C, 0x0000000C, 0x70, 0x34, 0x0000 },
-    { 0x4D78, 0xBF18, 0x0000000A, 0x06, 0x4D, 0x0000 },
-    { 0x52F8, 0x8C1C, 0x0000000B, 0x58, 0x50, 0x0000 },
+    { 0x4B08, 0x8DD0, 0x0000000A, 0x9A, 0x42, 0x0000 },   // 0  //
+    { 0x5D78, 0xBA70, 0x0000000C, 0x2E, 0xD0, 0x0000 },   // 1  //
+    { 0x4B08, 0x94F0, 0x0000000A, 0x9A, 0xB3, 0x0000 },   // 2  //
+    { 0x4B08, 0x8E0C, 0x0000000A, 0x9A, 0xBC, 0x0000 },   // 3  //
+    { 0x5D78, 0xAFB8, 0x0000000C, 0x2E, 0xB2, 0x0000 },   // 4  //
+    { 0x4B08, 0xB7EC, 0x0000000A, 0x9A, 0x43, 0x0000 },   // 5  //
+    { 0x4C98, 0x908C, 0x0000000A, 0x85, 0x61, 0x0000 },   // 6  //
+    { 0x4C98, 0x8A64, 0x0000000A, 0x85, 0x36, 0x0000 },   // 7  //
+    { 0x4C98, 0x9528, 0x0000000A, 0x85, 0x95, 0x0000 },   // 8  //
+    { 0x5D78, 0x9510, 0x0000000C, 0x2E, 0xC3, 0x0000 },   // 9  //
+    { 0x59F8, 0xD06C, 0x0000000C, 0x52, 0x24, 0x0000 },   // 10 //
+    { 0x4B08, 0x8E70, 0x0000000A, 0x9A, 0x1D, 0x0000 },   // 11 //
+    { 0x5D48, 0x901C, 0x0000000C, 0x59, 0xB8, 0x0000 },   // 12 //
+    { 0x4B08, 0x91A4, 0x0000000A, 0x9A, 0xDB, 0x0000 },   // 13 //
+    { 0x3A28, 0xAA04, 0x00000008, 0x91, 0x0C, 0x0000 },   // 14 //
+    { 0x2A88, 0x8BCC, 0x00000006, 0xDB, 0x36, 0x0000 },   // 15 //
+    { 0x4B18, 0x8D98, 0x0000000A, 0x97, 0x12, 0x0000 },   // 16 //
+    { 0x5D78, 0x9690, 0x0000000C, 0x2E, 0x3E, 0x0000 },   // 17 //
+    { 0x3B08, 0x8BCC, 0x00000008, 0x9F, 0x4B, 0x0000 },   // 18 //
+    { 0x3DA8, 0x9504, 0x00000008, 0x96, 0xC1, 0x0000 },   // 19 //
+    { 0x5DD8, 0x98D8, 0x0000000C, 0x3D, 0x87, 0x0000 },   // 20 //
+    { 0x5338, 0x9CDC, 0x0000000B, 0xF5, 0xEC, 0x0000 },   // 21 //
+    { 0x2AF8, 0xB5EC, 0x00000006, 0xE8, 0x67, 0x0000 },   // 22 //
+    { 0x5A48, 0x9C50, 0x0000000C, 0x25, 0x5C, 0x0000 },   // 23 //
+    { 0x4B08, 0x8DCC, 0x0000000A, 0x9A, 0x8A, 0x0000 },   // 24 //
+    { 0x5C98, 0xB354, 0x0000000C, 0xAA, 0xA6, 0x0000 },   // 25 //
+    { 0x5338, 0x92FC, 0x0000000B, 0xF5, 0xF4, 0x0000 },   // 26 //
+    { 0x52B8, 0x9F28, 0x0000000B, 0x75, 0x46, 0x0000 },   // 27 //
+    { 0x5CB8, 0x94EC, 0x0000000C, 0x86, 0x13, 0x0000 },   // 28 //
+    { 0x5D78, 0x8D04, 0x0000000C, 0xEB, 0x48, 0x0000 },   // 29 //
+    { 0x5958, 0xBF0C, 0x0000000C, 0x28, 0xF3, 0x0000 },   // 30 //
+    { 0x5298, 0x9878, 0x0000000B, 0xBE, 0x7E, 0x0000 },   // 31 //
+    { 0x5C68, 0x8C0C, 0x0000000C, 0x56, 0x34, 0x0000 },   // 32 //
+    { 0x5C28, 0x8C0C, 0x0000000C, 0x81, 0x34, 0x0000 },   // 33 //
+    { 0x4C98, 0x8654, 0x0000000A, 0x85, 0xC1, 0x0000 },   // 34 //
+    { 0x5338, 0x9AFC, 0x0000000B, 0xF5, 0xDC, 0x0000 },   // 35 //
+    { 0x58C8, 0xA7F4, 0x0000000C, 0xAC, 0x11, 0x0000 },   // 36 //
+    { 0x44D8, 0x85FC, 0x00000009, 0x18, 0x22, 0x0000 },   // 37 //
+    { 0x5548, 0xE5B8, 0x0000000B, 0x17, 0x5A, 0x0000 },   // 38 //
+    { 0x5A88, 0xD2AC, 0x0000000C, 0x1E, 0x8F, 0x0000 },   // 39 //
+    { 0x5A08, 0xB2D4, 0x0000000C, 0xFC, 0x93, 0x0000 },   // 40 //
+    { 0x58C8, 0xBF9C, 0x0000000C, 0xAC, 0x77, 0x0000 },   // 41 //
+    { 0x4028, 0x8754, 0x00000009, 0x62, 0x3F, 0x0000 },   // 42 //
+    { 0x4848, 0x90C0, 0x0000000A, 0x69, 0x18, 0x0000 },   // 43 //
+    { 0x5EF8, 0x9698, 0x0000000C, 0xAF, 0x27, 0x0000 },   // 44 //
+    { 0x58B8, 0xD1A4, 0x0000000C, 0xE3, 0x84, 0x0000 },   // 45 //
+    { 0x4AE8, 0xD7FC, 0x0000000A, 0x4F, 0x9D, 0x0000 },   // 46 //
+    { 0x4C98, 0x8E44, 0x0000000A, 0x85, 0x9F, 0x0000 },   // 47 //
+    { 0x52B8, 0xA4EC, 0x0000000B, 0x75, 0x0B, 0x0000 },   // 48 //
+    { 0x5548, 0xE5B8, 0x0000000B, 0x17, 0xE6, 0x0000 },   // 49 //
+    { 0x5D88, 0x8C0C, 0x0000000C, 0xD1, 0x34, 0x0000 },   // 50 //
+    { 0x48E8, 0xBF3C, 0x0000000A, 0x67, 0x9E, 0x0000 },   // 51 //
+    { 0x5EF8, 0x8C0C, 0x0000000C, 0x70, 0x34, 0x0000 },   // 52 //
+    { 0x4D78, 0xBF18, 0x0000000A, 0x06, 0x4D, 0x0000 },   // 53 //
+    { 0x52F8, 0x8C1C, 0x0000000B, 0x58, 0x50, 0x0000 },   // 54 //
 };
 
 // Door_init/Door_move/Door_exit dispatch table (Door_main)
@@ -174,7 +275,7 @@ DOOR_PROC pDoor_proc_tbl[4] =
 
 VOID Door_main(VOID)
 {
-    register LONG i;
+    register LONG i;    // index into pDoor_proc_tbl
 
     // calls each handler in pDoor_proc_tbl in order; the NULL entry after the last handler ends the walk
     i = 0;
@@ -187,13 +288,13 @@ VOID Door_main(VOID)
 
 VOID Door_init(VOID)
 {
-    register LONG Ctr;
-    register SHORT* a0;
-    DOOR_DATA_BUF* pDoor_data;
-    ULONG* pTim_off;
-    ULONG* pTmd;
-    ULONG* Data_adr;
-    SCE_TASK* pTask;
+    register LONG Ctr;         // slot/task index, reused across the three init loops
+    register SHORT* a0;        // walking pointer zeroing each DOOR_WORK slot's 16-bit head
+    DOOR_DATA_BUF* pDoor_data;     // door data file header (DOOR_DATA_ADDR)
+    ULONG* pTim_off;            // &header's TIM offset field, relocated to an absolute address
+    ULONG* pTmd;                // door TMD data address, from the relocated header
+    ULONG* Data_adr;            // pDoor->pTmd_adr snapshot, before it's advanced past the TMD header
+    SCE_TASK* pTask;            // scene task slot being initialised (10-13)
     RCUT Camera = Door_camera;     // camera cut copied from the rodata initialiser; Set_view gets its View_p and View_r
 
     Door_init_flg = 1;
@@ -269,7 +370,7 @@ VOID Door_init(VOID)
 
 VOID Door_move(VOID)
 {
-    register UINT System_flg;
+    register UINT System_flg; // G.System_flg & SYS_FADE_OUT while waiting for the fade
 
     // wait for any pending system mode transition
     while ((System_flg = G.System_flg & SYS_FADE_OUT) != 0)
@@ -313,10 +414,10 @@ VOID Door_move(VOID)
 
 VOID Door_scheduler_main(VOID)
 {
-    LONG Ifel_idx;
-    ULONG Op_result;
-    SCE_TASK* pSce;
-    ULONG Task_idx;
+    LONG Ifel_idx;      // this task's open if/else nesting depth (Sub_ctr snapshot)
+    ULONG Op_result;    // reused: current opcode's run result, then the popped task-stack address
+    SCE_TASK* pSce;     // scene task slot being run (10-13)
+    ULONG Task_idx;     // scene task slot index (10-13)
 
     Sce.Type = 0x01;
     Sce.pCScd = DOOR_DATA_ADDR->hdr.Scd;
@@ -332,7 +433,7 @@ VOID Door_scheduler_main(VOID)
         while (1)
         {
             // run the next opcode: result 1 means "run again now", 2 means "yield until the next frame"
-            Op_result = (*(INT (*)(SCE_TASK*))Sce_jmp_tbl[*pSce->Data])(pSce);
+            Op_result = ((SCE_JMP_FUNC)(Sce_jmp_tbl[*pSce->Data]))(pSce);
             if (Op_result == 1)
             {
                 continue;
@@ -358,7 +459,7 @@ VOID Door_scheduler_main(VOID)
 
 VOID Door_exit(VOID)
 {
-    ULONG Fade_stat;
+    ULONG Fade_stat;    // Fade_status(0) result; 0 while the fade is still running
 
 Door_exit_wait:
     Fade_stat = Fade_status(0);
@@ -385,11 +486,13 @@ typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: t
 
 static VOID Door_Trans(VOID)
 {
-    DOOR* pDoor_tmp;
-    POLY_GT3* pPacket_buf;
-    register DOOR_WORK* pCdwork;
-    register LONG Slot_idx;
-    register MATRIX* pMtx_tmp, *pMtx_work, *pWorkm_mtx;
+    DOOR* pDoor_tmp;            // local alias for the global pDoor
+    POLY_GT3* pPacket_buf;      // this frame's packet-buffer half (Cbuf_id selects which)
+    register DOOR_WORK* pCdwork;    // door work slot being transformed (0-9)
+    register LONG Slot_idx;          // door work slot index (0-9)
+    register MATRIX* pMtx_tmp;     // rotation source: Cdir rotation result, then the slot's pSuper
+    register MATRIX* pMtx_work;    // scratch light/world matrix target
+    register MATRIX* pWorkm_mtx;   // slot's resulting world matrix (Workm)
     MATRIX Temp_matrix;     // temporary light matrix (gte_stclmv target)
 
     // select packet buffer half
@@ -488,19 +591,22 @@ static VOID Door_Trans(VOID)
 
 VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 {
-    register POLY_GT3* pPoly_cur;
-    register SVECTOR* pVer_base;
-    register SVECTOR* pNor_base;
+    register POLY_GT3* pPoly_cur;      // next output packet slot (two POLY_GT3 per triangle: front/back)
+    register SVECTOR* pVer_base;       // TMD vertex table base
+    register SVECTOR* pNor_base;       // TMD normal table base
     register SHORT* pPrim_iter;             // prim_top iteration pointer (six halfwords per triangle)
-    register ULONG Poly_left;
-    register ULONG* pOt_entry;
-    register SVECTOR* s0, *s1, *s2, *s3;
-    register ULONG Mask;
-    register ULONG Vz_temp;
+    register ULONG Poly_left;          // remaining triangle count
+    register ULONG* pOt_entry;         // this triangle's chosen ordering-table slot
+    register SVECTOR* s0;              // current triangle's vertex-0 normal
+    register SVECTOR* s1;              // current triangle's vertex-1 vertex/normal
+    register SVECTOR* s2;              // current triangle's vertex-2 vertex/normal
+    register SVECTOR* s3;              // current (then next) triangle's vertex-0 vertex
+    register ULONG Mask;               // OT-link pointer mask (0xFFFFFF)
+    register ULONG Vz_temp;            // vertex z, rescaled for the optional perspective warp
     ULONG Ot_work;             // receives the average Z, then the old OT link entry
-    LONG Nclip_z;
-    UCHAR poly_code;
-    ULONG Tag_word;
+    LONG Nclip_z;               // gte_nclip's result; negative means a back face
+    UCHAR poly_code;            // Attribute2 bits 13-14, selects the base polygon colour code
+    ULONG Tag_word;              // fixed OT-link tag bits ORed into each linked packet word
 
     // clamp animation counter
     if (((pDoorwork->Attribute2 & 0x400) != 0) && (pDoor->Ctr2 == pDoorwork->Type))
@@ -644,8 +750,8 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 
 VOID Door_model_init(DOOR_WORK* pTmpDwork, ULONG Model_no)
 {
-    DOOR* pDoor_cur;
-    ULONG* Tmd_adr;
+    DOOR* pDoor_cur;    // local alias for the global pDoor
+    ULONG* Tmd_adr;     // reused: this model's TMD base, then PresetObjectGT3_neo's new prepacket pointer
 
     pDoor_cur = pDoor;
     Tmd_adr = pDoor->pTmd_adr;
@@ -680,11 +786,11 @@ typedef struct
 
 ULONG Door_model_set(SCE_TASK* pSce)
 {
-    USHORT Attribute2;
-    ULONG Free_flg;
-    MATRIX* pMat;
-    DOOR_WORK* pDwork_slot;
-    DOOR_MODEL_SET_REC* pData;
+    USHORT Attribute2;      // this record's Attribute2 field, before zero-extension into Free_flg
+    ULONG Free_flg;         // Attribute2 zero-extended, tested below for the matrix/sound-flag bits
+    MATRIX* pMat;           // chosen reference matrix (world, or a parent door slot's Workm)
+    DOOR_WORK* pDwork_slot; // door work slot being filled in (pDwork[Unk_01])
+    DOOR_MODEL_SET_REC* pData;     // this opcode's record, read in place from pSce->Data
 
     pData = (DOOR_MODEL_SET_REC*)pSce->Data;
     pDwork_slot = pDwork[pData->Unk_01];
@@ -726,21 +832,20 @@ ULONG Door_model_set(SCE_TASK* pSce)
     return 1;
 }
 
-
 VOID Door_snd_trans(VOID)
 {
     typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
-    SHORT Bg_clr_sw;
-    ULONG Sound_size;
-    DOOR_INFO* pDoor_info;
-    UCHAR Door_no;
-    ULONG File_no;
-    ULONG Wait_ctr;
-    UCHAR Sound_sum;
-    SHORT Vab_ret;
-    ULONG* Address;
-    tagCD* pCd;
-    SCHAR* pVab;
+    SHORT Bg_clr_sw;        // one-shot flag: background already cleared this call
+    ULONG Sound_size;       // door sound data size, from Dinfo[]
+    DOOR_INFO* pDoor_info;  // this door's Dinfo[] entry
+    UCHAR Door_no;          // door texture/sound id (Dtex_type)
+    ULONG File_no;          // CD file code for this door's sound, from Dtex_file[]
+    ULONG Wait_ctr;         // frame counter for the VH-open/body-transfer timeout retries
+    UCHAR Sound_sum;        // expected checksum, from Dinfo[]
+    SHORT Vab_ret;          // SsVabOpenHeadSticky/SsVabTransBody/SsVabTransCompleted's return value
+    ULONG* Address;         // sound data load address, sized back from DOOR_DATA_ADDR
+    tagCD* pCd;             // local alias for the global Cd
+    SCHAR* pVab;            // signed-char view of Vab_id[0], for the open/closed sign test
 
     Bg_clr_sw = 0;
     pCd = &Cd;
@@ -845,10 +950,10 @@ retry:
 
 VOID Door_texture_load(VOID)
 {
-    ULONG Sector;
-    ULONG File_no;
-    DOOR_INFO* pDoor_info;
-    UCHAR Door_no;
+    ULONG Sector;       // absolute CD sector of the texture data
+    ULONG File_no;      // FILECODE index of the door texture file
+    DOOR_INFO* pDoor_info; // Dinfo row for this door texture type
+    UCHAR Door_no;      // door texture type (Dtex_type) of the active door
 
     Door_no = (G.pSce_aot_on)->Dtex_type;
     pDoor_info = &Dinfo[Door_no];
@@ -867,9 +972,9 @@ VOID Door_texture_load(VOID)
 
 VOID Bgm_unlock_ck(VOID)
 {
-    ULONG Flg_cnt;
-    ULONG Flg_no;
-    ULONG Bgm_no;
+    ULONG Flg_cnt;      // number of Item_flg bits 0xF8-0xFF set
+    ULONG Flg_no;       // Item_flg bit index being counted
+    ULONG Bgm_no;       // BGM table entry being unlocked
 
     Flg_cnt = 0;
     if (Flg_ck(G.SaveData.Common_flg, 0xFC) == 0)
@@ -917,6 +1022,6 @@ VOID Bgm_unlock_ck(VOID)
     }
 }
 
-DOOR_WORK* pDwork[10];     // door work slot pointers, set by Door_init (all zero in the EXE image before that)
+DOOR_WORK* pDwork[10];     // door work slot pointers, set by Door_init (all zero before that)
 
 UCHAR Fade_rtn;     // tentative definition (real definition is in SND.C)

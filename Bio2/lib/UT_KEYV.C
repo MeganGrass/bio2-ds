@@ -1,10 +1,10 @@
-/* ut_keyv.c - retail LIBSND member UT_KEYV (no archive member matches whole).
- * Same bodies as the 3.7/4.0 UT_KEYV member (psyz libsnd/ut_keyv.c); the only
- * differences are the retail 0x36-byte _svm_voice stride (struct SpuVoice).
+/* ut_keyv.c - LIBSND member UT_KEYV (no PSY-Q archive member matches whole).
+ * Same bodies as the 3.7/4.0 UT_KEYV member; the only differences are the
+ * 0x36-byte _svm_voice stride (struct SpuVoice).
  * SsUtKeyOffV is byte-identical to the 3.7 member.
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records. */
+ * Library flags: -O2 -G0 -funsigned-char, no debug records. */
 #include "libsnd_private.h"
-/* The retail header names these by address; the linked symbols are note2pitch2 and sub_80083638 (defined by VM_NOWOF; the stock VM_NOFF member is not linked). */
+/* note2pitch2 and sub_80083638 are the linked symbols (defined by VM_NOWOF; the stock VM_NOFF member is not linked). */
 unsigned short note2pitch2(unsigned short note, unsigned short fine);
 void sub_80083638(char voice);
 

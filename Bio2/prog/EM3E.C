@@ -114,7 +114,9 @@ static VOID Em3e_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 }
 
 static VOID Em3e_wait(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
-{}
+{
+}
 
 static VOID Em3e_sce(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
-{}
+{
+}

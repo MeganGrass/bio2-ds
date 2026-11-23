@@ -135,8 +135,8 @@ static USHORT Em20_life_easy_flg40[16] =
     0x4F     // 15 //
 };
 
-static USHORT Em23_life_flg40 = 0xF0;
-static USHORT Em23_life_easy_flg40 = 0xF0;
+static USHORT Em23_life_flg40 = 0xF0;    // Em23 life, normal mode, alternate data set
+static USHORT Em23_life_easy_flg40 = 0xF0;    // Em23 life, easy mode, alternate data set
 
 static USHORT Em2a_life_flg40[10] =
 {
@@ -166,8 +166,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x12C     // 9 //
 };
 
-static USHORT Em2b_life_flg40 = 0xFA;
-static USHORT Em2b_life_easy_flg40 = 0xC8;
+static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
 
 // random wait-timer durations, indexed by Rnd() & 7
 static UCHAR em20_time_tbl00[8] =
@@ -576,9 +576,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em20_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register EM20_FREE* pFp;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register ULONG i;    // loop index
 
     *(LONG*)&pEm->Routine_0 = 1;
 
@@ -695,8 +695,8 @@ static VOID Em20_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
-    register ULONG ck = 0;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register ULONG ck = 0;   // Root_ck's result, also this function's return value
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
 
@@ -762,7 +762,7 @@ static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG ck;
+    register ULONG ck;   // Em20_rndwalk's Root_ck result (1 = reached the room block edge)
 
     ck = Em20_rndwalk(pEm, Kan, Seq);
 
@@ -785,9 +785,9 @@ static VOID Em20_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pTg;
-    VECTOR targ;
-    SHORT d;
+    register ENEMY_WORK* pTg;   // target player, viewed as an enemy
+    VECTOR targ;                 // circling root-check target: the player plus a randomized offset
+    SHORT d;                     // this frame's turn step toward Dest_x/z, applied to Cdir_y
 
     if (pEm->Routine_2 == 0)
     {
@@ -911,9 +911,10 @@ static VOID Em20_Mv_run00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_run10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
-    register ENEMY_WORK* pTg;
-    register LONG ck, d_tmp = 0;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register ENEMY_WORK* pTg;   // target player (Get_target_pl), viewed as an enemy
+    register LONG ck;               // Atck_range_ck result
+    register LONG d_tmp = 0;        // this frame's turn step toward the target, passed to Set_run_motion
 
     Rate_speed_up(pEm, 40, 240);
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
@@ -984,8 +985,8 @@ static VOID Em20_Mv_run10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_run20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register USHORT dir;
-    ENEMY_WORK* pTg;
+    register USHORT dir;        // this frame's turn step toward Dest_x/z, applied to Cdir_y/Timer0
+    ENEMY_WORK* pTg;             // target player, viewed as an enemy
 
     if (!pEm->Routine_3)
     {
@@ -1023,9 +1024,11 @@ static VOID Em20_Mv_run20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_run30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
-    register PLAYER_WORK* pTg;
-    register LONG ck, d0, d1;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register PLAYER_WORK* pTg;      // target player (main or sub, by Target_pl)
+    register LONG ck;               // reused: Root_ck's result, then Area_keep's previous value
+    register LONG d0;               // turn step toward Dest_x/z, applied to Cdir_y
+    register LONG d1;               // turn step toward pTg, used for the attack-range gate
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     pTg = (pFp->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
@@ -1155,7 +1158,7 @@ static VOID Jump_set(ENEMY_WORK* pEm, LONG spd_x, LONG spd_y)
 
 static VOID Em20_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG ck;
+    register LONG ck;    // Em20_Mv_jump10's result (>0 landed hit, <0 landed on ground)
 
     ck = Em20_Mv_jump10(pEm, Kan, Seq);
 
@@ -1185,7 +1188,7 @@ static VOID Em20_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG Em20_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG d0;
+    register LONG d0;    // 1 if the bite hit this frame, -1 once grounded with no hit, else 0
 
     Add_speedXYZ(pEm, 0, 0);
     pEm->Spd_y += 40;
@@ -1314,8 +1317,8 @@ static VOID Em20_Move_sleep(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_sleep00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pPl;
-    register ULONG range;
+    register PLAYER_WORK* pPl;   // target player (main or sub)
+    register ULONG range;        // wake-up distance, wider while the player is crouched/prone
 
     pPl = (((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1417,7 +1420,7 @@ static VOID Em20_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_back(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pTg;
+    register PLAYER_WORK* pTg;   // target player (main or sub)
 
     pTg = (((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1462,10 +1465,10 @@ static VOID Em20_Move_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pPl;
-    register EM20_FREE* pFp;
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PLAYER_WORK* pPl;   // target player (main or sub)
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG i;    // loop index
     register UCHAR Ofs;    // Dual Shock vibration strength offset
 
     pPl = &G.Player;
@@ -1577,7 +1580,7 @@ static VOID Em20_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG eos;
+    register ULONG eos;   // Joint_move's end-of-sequence flag
 
     if (!pEm->Routine_3)
     {
@@ -1613,7 +1616,7 @@ static VOID Em20_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_escape(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG d_tmp;
+    register LONG d_tmp;   // this frame's turn step toward Dest_x/z, passed to Set_run_motion
 
     if (!pEm->Routine_2)
     {
@@ -1681,7 +1684,7 @@ static VOID Em20_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pTg;
+    register ENEMY_WORK* pTg;   // target player, viewed as an enemy
 
     pTg = G.pEnemy[1];
     if (!(G.Status_flg & STAT_SUB_PLAYER) || pTg->Life)
@@ -1732,8 +1735,8 @@ static VOID Em20_Move_eat(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_mv_eat00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG chr_type;
-    register ULONG range;
+    register ULONG chr_type;   // *pEm->pNow_seq, tested for the eating-sound/blood bits
+    register ULONG range;      // wake-up distance, wider while the player is crouched/prone
 
     switch (pEm->Routine_3)
     {
@@ -2076,7 +2079,7 @@ static VOID Em20_Mv_jumpin00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Mv_jumpin20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
 
     if (pEm->Pos_y >= pEm->Pos_y + pEm->Atd[0].Ofs_y)
     {
@@ -2113,7 +2116,7 @@ static VOID Em20_Dmg_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
 
     pEm->Timer0 = (G.Player.Cdir_y & 0xFFF) - (pEm->Cdir_y & 0xFFF);
     pEm->Timer0 += dir_hosei[Rnd() & 7];
@@ -2189,7 +2192,7 @@ static VOID Em20_Dmg_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;   // target player (main or sub)
 
     pPl = (((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -2278,7 +2281,7 @@ static VOID Em20_Dmg_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     if (pEm->Routine_1 == 15 || pEm->Routine_1 == 18)
@@ -2338,7 +2341,7 @@ static VOID Em20_Dmg_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     if (!pFp->Em_next)
@@ -2385,7 +2388,7 @@ static VOID Em20_Dmg_combo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     ((EM20_FREE*)ENEMY_FREE(pEm))->Blood = 2 - pEm->Damage_no / 3;
     for (i = 0; i < ((EM20_FREE*)ENEMY_FREE(pEm))->Blood; i++)
@@ -2399,7 +2402,7 @@ static VOID Em20_Dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG i;
+    register ULONG i;    // loop index
 
     ((EM20_FREE*)ENEMY_FREE(pEm))->Blood = 4 - pEm->Damage_no / 3;
     for (i = 0; i < ((EM20_FREE*)ENEMY_FREE(pEm))->Blood; i++)
@@ -2415,7 +2418,7 @@ static VOID Em20_Dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0;
+    register ULONG d0;   // random part index (0-15) tinted/splashed by the acid
 
     d0 = Rnd() & 0xF;
 
@@ -2500,7 +2503,7 @@ static VOID Em20_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG tmp;
+    register ULONG tmp;   // Combo_flg snapshot (before it's cleared), checked for the mid-combo kill case
 
     Em_dead_flg_on(pEm);
 
@@ -2577,8 +2580,8 @@ static VOID Em20_Die_bang00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Set_head_bomb(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG i;    // loop index
 
     pEm->Neck_flg |= NECK_FLG_DISABLE;
 
@@ -2598,7 +2601,7 @@ static VOID Set_head_bomb(ENEMY_WORK* pEm)
 
 static VOID Em20_Die_bang10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register EM20_FREE* pFp;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
 
@@ -2654,8 +2657,8 @@ static VOID Em20_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Die_gnml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG d0;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG d0;          // random part index (0-15) for the gas-death blood effect
 
     if (pEm->Routine_1 == 9 && pEm->Damage_no >= 3)
     {
@@ -2685,8 +2688,8 @@ static VOID Em20_Die_gnml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG i;    // loop index
 
     Em20_Die_nml00(pEm, Kan, Seq);
 
@@ -2708,8 +2711,8 @@ static VOID Em20_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG i;    // loop index
 
     Em20_Die_nml00(pEm, Kan, Seq);
 
@@ -2742,8 +2745,8 @@ static VOID Em20_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Die_spark00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;
-    register ULONG i;
+    register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
+    register ULONG i;    // loop index
 
     Em20_Die_nml00(pEm, Kan, Seq);
 
@@ -2777,7 +2780,7 @@ static VOID Em20_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Blood_move(ENEMY_WORK* pEm)
 {
-    register KAGE_WORK* pKage;
+    register KAGE_WORK* pKage;   // this enemy's shadow work
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -2865,7 +2868,7 @@ static VOID Rate_speed_down(ENEMY_WORK* pEm, LONG g, LONG limit)
 
 static VOID Set_run_motion(ENEMY_WORK* pEm, SHORT d_tmp)
 {
-    register UCHAR t_tmp;
+    register UCHAR t_tmp;   // run-motion id for straight/left-turn/right-turn, from mot_tbl
 
     t_tmp = mot_tbl[d_tmp ? ((d_tmp > 0) ? 2 : 0) : 1];
 
@@ -2881,9 +2884,9 @@ static VOID Set_run_motion(ENEMY_WORK* pEm, SHORT d_tmp)
 
 static LONG Atck_range_ck(ENEMY_WORK* pEm)
 {
-    register EM20_FREE* pFp;
-    register ENEMY_WORK* pTg;
-    register LONG dist;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register ENEMY_WORK* pTg;   // target player, viewed as an enemy
+    register LONG dist;    // distance to the target player (sub-player's low 30 bits, or L_pl)
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     pTg = (((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl) ? G.pEnemy[1] : (ENEMY_WORK*)&G.Player;
@@ -2918,10 +2921,12 @@ static LONG Atck_range_ck(ENEMY_WORK* pEm)
 
 static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
 {
-    register EM20_FREE* pFp;
-    register PARTS_W* pPt;
-    register PLAYER_WORK* pPl;
-    register LONG range, life, ck;
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register PARTS_W* pPt;          // bite part (pSin_parts_ptr[4])
+    register PLAYER_WORK* pPl;   // target player (main or sub, by pl)
+    register LONG range;            // hit radius, widened when the player's Life is above 20
+    register LONG life;              // target player's Life snapshot
+    register LONG ck;                // Pl_life_down/Spl_life_down result (2 = killed)
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
 
@@ -3003,12 +3008,13 @@ static ULONG Atck_hit_ck(ENEMY_WORK* pEm)
 
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
-    register PARTS_W* pP_ptr;
-    register EM20_FREE* pFp;
-    register ENEMY_WORK* pTg;
-    SVECTOR Sv;
-    register LONG dir, Id;
-    register EM20_BLOOD_TBL* tbl;
+    register PARTS_W* pP_ptr;   // blood-effect part (pTg->pSin_parts_ptr[parts])
+    register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
+    register ENEMY_WORK* pTg;   // effect origin: the player (type 4) or this enemy, viewed as an enemy
+    SVECTOR Sv;                      // Esp_call spawn offset
+    register LONG dir;               // blood-effect direction, randomized within tbl->Dir of pTg's facing
+    register LONG Id;                 // blood_id_tbl entry's effect id (low 7 bits of tbl->Id)
+    register EM20_BLOOD_TBL* tbl;    // blood_id_tbl[type] row for this blood kind
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     if (pFp->Blood)
@@ -3046,7 +3052,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Em20_Pl_to_dmg(ULONG pl, UCHAR dir)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;   // target player (main or sub)
 
     pPl = (pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -3060,7 +3066,7 @@ static VOID Em20_Pl_to_dmg(ULONG pl, UCHAR dir)
 
 static VOID Em20_Pl_to_die(ULONG pl)
 {
-    register PLAYER_WORK* pPl;
+    register PLAYER_WORK* pPl;   // target player (main or sub)
 
     pPl = &G.Player;
     if (pl)
@@ -3095,7 +3101,7 @@ static VOID Ck_Died(ENEMY_WORK* pEm)
 
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 {
-    register ENEMY_WORK* pTg;
+    register ENEMY_WORK* pTg;   // target player, viewed as an enemy
 
     pTg = (ENEMY_WORK*)&G.Player;
     ((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl = 0;

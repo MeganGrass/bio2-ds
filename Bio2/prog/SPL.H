@@ -128,7 +128,7 @@ extern VOID* Spl_dead[1];          // Spl_Dead's dispatch table, indexed by Rout
 extern SHORT Spl_r_pos[2][6];      // sub-player route target points (row 0 normal, row 1 Sherry)
 
 /*
-    ROM poly-id lists for the Spl_chenge family's Texture_Move_GT3/GT4 calls; each list's
+    Poly-id lists for the Spl_chenge family's Texture_Move_GT3/GT4 calls; each list's
     byte 0 is the poly count followed by that many poly ids. Unused: superseded by the
     inline literal copies local to Spl_chenge04/05/06/07/08/09/10.
 */

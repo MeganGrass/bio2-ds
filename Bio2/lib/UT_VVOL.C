@@ -1,8 +1,8 @@
-/* ut_vvol.c - retail LIBSND member UT_VVOL (no archive member matches whole).
+/* ut_vvol.c - LIBSND member UT_VVOL (no PSY-Q archive member matches whole).
  * SsUtGetDetVVol is byte-identical to the 4.1-4.5 UT_VVOL member,
  * SsUtSetDetVVol / SsUtSetVVol to the 3.5 VMANAGER bodies (plain *0x81 scale,
  * no squaring), SsUtGetVVol to the 4.6/4.7 UT_VVOL3 body except the epilogue.
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records. */
+ * Library flags: -O2 -G0 -funsigned-char, no debug records. */
 #include "libsnd_private.h"
 
 short SsUtGetDetVVol(short voice, short* voll, short* volr)
@@ -29,7 +29,8 @@ short SsUtSetDetVVol(short voice, short voll, short volr)
 
 short SsUtGetVVol(short voice, short* voll, short* volr)
 {
-    short l, r;
+    short l;   // left volume as read from or written to the SPU
+    short r;   // right volume as read from or written to the SPU
 
     if (voice >= 0 && voice < NUM_VOICES)
     {
@@ -43,7 +44,8 @@ short SsUtGetVVol(short voice, short* voll, short* volr)
 
 short SsUtSetVVol(short voice, short voll, short volr)
 {
-    short l, r;
+    short l;   // left volume as read from or written to the SPU
+    short r;   // right volume as read from or written to the SPU
 
     if (voice >= 0 && voice < NUM_VOICES)
     {

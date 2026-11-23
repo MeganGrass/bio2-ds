@@ -82,26 +82,26 @@ UCHAR Stage6_msg_empty[2] = { 0xFE, 0x00 };
 // pointers to each message line (entries 3 and 18 are the blank line)
 UCHAR* Stage6_msg_ptr_tbl[20] =
 {
-    Stage6_msg_text + 0x0,
-    Stage6_msg_text + 0x17,
-    Stage6_msg_text + 0x2D,
-    Stage6_msg_empty,
-    Stage6_msg_text + 0x43,
-    Stage6_msg_text + 0x59,
-    Stage6_msg_text + 0x69,
-    Stage6_msg_text + 0x80,
-    Stage6_msg_text + 0x98,
-    Stage6_msg_text + 0xB0,
-    Stage6_msg_text + 0xC7,
-    Stage6_msg_text + 0xD9,
-    Stage6_msg_text + 0xEE,
-    Stage6_msg_text + 0x103,
-    Stage6_msg_text + 0x114,
-    Stage6_msg_text + 0x12E,
-    Stage6_msg_text + 0x145,
-    Stage6_msg_text + 0x15A,
-    Stage6_msg_empty,
-    Stage6_msg_text + 0x164
+    Stage6_msg_text + 0x0,          // 0 //
+    Stage6_msg_text + 0x17,         // 1 //
+    Stage6_msg_text + 0x2D,         // 2 //
+    Stage6_msg_empty,               // 3 //
+    Stage6_msg_text + 0x43,         // 4 //
+    Stage6_msg_text + 0x59,         // 5 //
+    Stage6_msg_text + 0x69,         // 6 //
+    Stage6_msg_text + 0x80,         // 7 //
+    Stage6_msg_text + 0x98,         // 8 //
+    Stage6_msg_text + 0xB0,         // 9 //
+    Stage6_msg_text + 0xC7,         // 10 //
+    Stage6_msg_text + 0xD9,         // 11 //
+    Stage6_msg_text + 0xEE,         // 12 //
+    Stage6_msg_text + 0x103,        // 13 //
+    Stage6_msg_text + 0x114,        // 14 //
+    Stage6_msg_text + 0x12E,        // 15 //
+    Stage6_msg_text + 0x145,        // 16 //
+    Stage6_msg_text + 0x15A,        // 17 //
+    Stage6_msg_empty,               // 18 //
+    Stage6_msg_text + 0x164         // 19 //
 };
 
 // chars per message line
@@ -444,45 +444,345 @@ UCHAR Stage6_msg_len_tbl[332] =
 // flash object sprite table: tpage, clut, uv, size (10 bytes per entry)
 UCHAR Stage6_poly_tbl[140] =
 {
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0x00, 0xFF, 0x20, 0xFF, 0x20 },    // 0 //
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0x20, 0xFF, 0x20, 0xFF, 0x20 },    // 1 //
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0x40, 0xFF, 0x20, 0xFF, 0x20 },    // 2 //
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0x60, 0xFF, 0x20, 0xFF, 0x20 },    // 3 //
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0x80, 0xFF, 0x20, 0xFF, 0x20 },    // 4 //
-    { 0x0C, 0x00, 0xF1, 0x01, 0x00, 0xA0, 0xFF, 0x20, 0xFF, 0x20 },    // 5 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x00, 0x00, 0x78, 0xB4, 0x50, 0x78 },    // 6 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x03, 0x14, 0x78, 0xB4, 0x50, 0x78 },    // 7 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x05, 0x1E, 0x78, 0xB4, 0x50, 0x78 },    // 8 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x07, 0x00, 0x78, 0xB4, 0x50, 0x78 },    // 9 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x00, 0x4B, 0x78, 0xB4, 0x50, 0x78 },    // 10 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x05, 0x32, 0x78, 0xB4, 0x50, 0x78 },    // 11 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x03, 0x28, 0x78, 0xB4, 0x50, 0x78 },    // 12 //
-    { 0x0E, 0x00, 0xF3, 0x01, 0x07, 0x4B, 0x78, 0xB4, 0x50, 0x78 },    // 13 //
+    // entry 0
+    0x0C,   // 0 //
+    0x00,   // 1 //
+    0xF1,   // 2 //
+    0x01,   // 3 //
+    0x00,   // 4 //
+    0x00,   // 5 //
+    0xFF,   // 6 //
+    0x20,   // 7 //
+    0xFF,   // 8 //
+    0x20,   // 9 //
+    // entry 1
+    0x0C,   // 10 //
+    0x00,   // 11 //
+    0xF1,   // 12 //
+    0x01,   // 13 //
+    0x00,   // 14 //
+    0x20,   // 15 //
+    0xFF,   // 16 //
+    0x20,   // 17 //
+    0xFF,   // 18 //
+    0x20,   // 19 //
+    // entry 2
+    0x0C,   // 20 //
+    0x00,   // 21 //
+    0xF1,   // 22 //
+    0x01,   // 23 //
+    0x00,   // 24 //
+    0x40,   // 25 //
+    0xFF,   // 26 //
+    0x20,   // 27 //
+    0xFF,   // 28 //
+    0x20,   // 29 //
+    // entry 3
+    0x0C,   // 30 //
+    0x00,   // 31 //
+    0xF1,   // 32 //
+    0x01,   // 33 //
+    0x00,   // 34 //
+    0x60,   // 35 //
+    0xFF,   // 36 //
+    0x20,   // 37 //
+    0xFF,   // 38 //
+    0x20,   // 39 //
+    // entry 4
+    0x0C,   // 40 //
+    0x00,   // 41 //
+    0xF1,   // 42 //
+    0x01,   // 43 //
+    0x00,   // 44 //
+    0x80,   // 45 //
+    0xFF,   // 46 //
+    0x20,   // 47 //
+    0xFF,   // 48 //
+    0x20,   // 49 //
+    // entry 5
+    0x0C,   // 50 //
+    0x00,   // 51 //
+    0xF1,   // 52 //
+    0x01,   // 53 //
+    0x00,   // 54 //
+    0xA0,   // 55 //
+    0xFF,   // 56 //
+    0x20,   // 57 //
+    0xFF,   // 58 //
+    0x20,   // 59 //
+    // entry 6
+    0x0E,   // 60 //
+    0x00,   // 61 //
+    0xF3,   // 62 //
+    0x01,   // 63 //
+    0x00,   // 64 //
+    0x00,   // 65 //
+    0x78,   // 66 //
+    0xB4,   // 67 //
+    0x50,   // 68 //
+    0x78,   // 69 //
+    // entry 7
+    0x0E,   // 70 //
+    0x00,   // 71 //
+    0xF3,   // 72 //
+    0x01,   // 73 //
+    0x03,   // 74 //
+    0x14,   // 75 //
+    0x78,   // 76 //
+    0xB4,   // 77 //
+    0x50,   // 78 //
+    0x78,   // 79 //
+    // entry 8
+    0x0E,   // 80 //
+    0x00,   // 81 //
+    0xF3,   // 82 //
+    0x01,   // 83 //
+    0x05,   // 84 //
+    0x1E,   // 85 //
+    0x78,   // 86 //
+    0xB4,   // 87 //
+    0x50,   // 88 //
+    0x78,   // 89 //
+    // entry 9
+    0x0E,   // 90 //
+    0x00,   // 91 //
+    0xF3,   // 92 //
+    0x01,   // 93 //
+    0x07,   // 94 //
+    0x00,   // 95 //
+    0x78,   // 96 //
+    0xB4,   // 97 //
+    0x50,   // 98 //
+    0x78,   // 99 //
+    // entry 10
+    0x0E,   // 100 //
+    0x00,   // 101 //
+    0xF3,   // 102 //
+    0x01,   // 103 //
+    0x00,   // 104 //
+    0x4B,   // 105 //
+    0x78,   // 106 //
+    0xB4,   // 107 //
+    0x50,   // 108 //
+    0x78,   // 109 //
+    // entry 11
+    0x0E,   // 110 //
+    0x00,   // 111 //
+    0xF3,   // 112 //
+    0x01,   // 113 //
+    0x05,   // 114 //
+    0x32,   // 115 //
+    0x78,   // 116 //
+    0xB4,   // 117 //
+    0x50,   // 118 //
+    0x78,   // 119 //
+    // entry 12
+    0x0E,   // 120 //
+    0x00,   // 121 //
+    0xF3,   // 122 //
+    0x01,   // 123 //
+    0x03,   // 124 //
+    0x28,   // 125 //
+    0x78,   // 126 //
+    0xB4,   // 127 //
+    0x50,   // 128 //
+    0x78,   // 129 //
+    // entry 13
+    0x0E,   // 130 //
+    0x00,   // 131 //
+    0xF3,   // 132 //
+    0x01,   // 133 //
+    0x07,   // 134 //
+    0x4B,   // 135 //
+    0x78,   // 136 //
+    0xB4,   // 137 //
+    0x50,   // 138 //
+    0x78    // 139 //
 };
 
 // flash object table (8 bytes per entry)
 UCHAR Stage6_obj_tbl[160] =
 {
-    { 0x00, 0x00, 0x02, 0x00, 0x20, 0x00, 0xB4, 0x00 },    // 0 //
-    { 0x00, 0x01, 0x02, 0x00, 0x20, 0x00, 0xB4, 0x00 },    // 1 //
-    { 0x00, 0x00, 0x02, 0x01, 0x20, 0x00, 0xB4, 0x00 },    // 2 //
-    { 0x00, 0x01, 0x02, 0x01, 0x20, 0x00, 0xB4, 0x00 },    // 3 //
-    { 0x00, 0x00, 0x02, 0x02, 0x20, 0x00, 0xB4, 0x00 },    // 4 //
-    { 0x00, 0x01, 0x02, 0x02, 0x20, 0x00, 0xB4, 0x00 },    // 5 //
-    { 0x00, 0x00, 0x02, 0x03, 0x20, 0x00, 0xB4, 0x00 },    // 6 //
-    { 0x00, 0x01, 0x02, 0x03, 0x20, 0x00, 0xB4, 0x00 },    // 7 //
-    { 0x00, 0x00, 0x02, 0x04, 0x20, 0x00, 0xB4, 0x00 },    // 8 //
-    { 0x00, 0x01, 0x02, 0x04, 0x20, 0x00, 0xB4, 0x00 },    // 9 //
-    { 0x00, 0x00, 0x02, 0x05, 0x20, 0x00, 0xB4, 0x00 },    // 10 //
-    { 0x00, 0x01, 0x02, 0x05, 0x20, 0x00, 0xB4, 0x00 },    // 11 //
-    { 0x00, 0x10, 0x00, 0x06, 0x05, 0x00, 0x0F, 0x00 },    // 12 //
-    { 0x00, 0x10, 0x00, 0x07, 0x50, 0x00, 0x0F, 0x00 },    // 13 //
-    { 0x00, 0x10, 0x00, 0x08, 0xA0, 0x00, 0x0F, 0x00 },    // 14 //
-    { 0x00, 0x10, 0x00, 0x09, 0xEB, 0x00, 0x0F, 0x00 },    // 15 //
-    { 0x00, 0x10, 0x00, 0x0A, 0x05, 0x00, 0x69, 0x00 },    // 16 //
-    { 0x00, 0x10, 0x00, 0x0B, 0x50, 0x00, 0x69, 0x00 },    // 17 //
-    { 0x00, 0x10, 0x00, 0x0C, 0xA0, 0x00, 0x69, 0x00 },    // 18 //
-    { 0x00, 0x10, 0x00, 0x0D, 0xEB, 0x00, 0x69, 0x00 },    // 19 //
+    // entry 0
+    0x00,   // 0 //
+    0x00,   // 1 //
+    0x02,   // 2 //
+    0x00,   // 3 //
+    0x20,   // 4 //
+    0x00,   // 5 //
+    0xB4,   // 6 //
+    0x00,   // 7 //
+    // entry 1
+    0x00,   // 8 //
+    0x01,   // 9 //
+    0x02,   // 10 //
+    0x00,   // 11 //
+    0x20,   // 12 //
+    0x00,   // 13 //
+    0xB4,   // 14 //
+    0x00,   // 15 //
+    // entry 2
+    0x00,   // 16 //
+    0x00,   // 17 //
+    0x02,   // 18 //
+    0x01,   // 19 //
+    0x20,   // 20 //
+    0x00,   // 21 //
+    0xB4,   // 22 //
+    0x00,   // 23 //
+    // entry 3
+    0x00,   // 24 //
+    0x01,   // 25 //
+    0x02,   // 26 //
+    0x01,   // 27 //
+    0x20,   // 28 //
+    0x00,   // 29 //
+    0xB4,   // 30 //
+    0x00,   // 31 //
+    // entry 4
+    0x00,   // 32 //
+    0x00,   // 33 //
+    0x02,   // 34 //
+    0x02,   // 35 //
+    0x20,   // 36 //
+    0x00,   // 37 //
+    0xB4,   // 38 //
+    0x00,   // 39 //
+    // entry 5
+    0x00,   // 40 //
+    0x01,   // 41 //
+    0x02,   // 42 //
+    0x02,   // 43 //
+    0x20,   // 44 //
+    0x00,   // 45 //
+    0xB4,   // 46 //
+    0x00,   // 47 //
+    // entry 6
+    0x00,   // 48 //
+    0x00,   // 49 //
+    0x02,   // 50 //
+    0x03,   // 51 //
+    0x20,   // 52 //
+    0x00,   // 53 //
+    0xB4,   // 54 //
+    0x00,   // 55 //
+    // entry 7
+    0x00,   // 56 //
+    0x01,   // 57 //
+    0x02,   // 58 //
+    0x03,   // 59 //
+    0x20,   // 60 //
+    0x00,   // 61 //
+    0xB4,   // 62 //
+    0x00,   // 63 //
+    // entry 8
+    0x00,   // 64 //
+    0x00,   // 65 //
+    0x02,   // 66 //
+    0x04,   // 67 //
+    0x20,   // 68 //
+    0x00,   // 69 //
+    0xB4,   // 70 //
+    0x00,   // 71 //
+    // entry 9
+    0x00,   // 72 //
+    0x01,   // 73 //
+    0x02,   // 74 //
+    0x04,   // 75 //
+    0x20,   // 76 //
+    0x00,   // 77 //
+    0xB4,   // 78 //
+    0x00,   // 79 //
+    // entry 10
+    0x00,   // 80 //
+    0x00,   // 81 //
+    0x02,   // 82 //
+    0x05,   // 83 //
+    0x20,   // 84 //
+    0x00,   // 85 //
+    0xB4,   // 86 //
+    0x00,   // 87 //
+    // entry 11
+    0x00,   // 88 //
+    0x01,   // 89 //
+    0x02,   // 90 //
+    0x05,   // 91 //
+    0x20,   // 92 //
+    0x00,   // 93 //
+    0xB4,   // 94 //
+    0x00,   // 95 //
+    // entry 12
+    0x00,   // 96 //
+    0x10,   // 97 //
+    0x00,   // 98 //
+    0x06,   // 99 //
+    0x05,   // 100 //
+    0x00,   // 101 //
+    0x0F,   // 102 //
+    0x00,   // 103 //
+    // entry 13
+    0x00,   // 104 //
+    0x10,   // 105 //
+    0x00,   // 106 //
+    0x07,   // 107 //
+    0x50,   // 108 //
+    0x00,   // 109 //
+    0x0F,   // 110 //
+    0x00,   // 111 //
+    // entry 14
+    0x00,   // 112 //
+    0x10,   // 113 //
+    0x00,   // 114 //
+    0x08,   // 115 //
+    0xA0,   // 116 //
+    0x00,   // 117 //
+    0x0F,   // 118 //
+    0x00,   // 119 //
+    // entry 15
+    0x00,   // 120 //
+    0x10,   // 121 //
+    0x00,   // 122 //
+    0x09,   // 123 //
+    0xEB,   // 124 //
+    0x00,   // 125 //
+    0x0F,   // 126 //
+    0x00,   // 127 //
+    // entry 16
+    0x00,   // 128 //
+    0x10,   // 129 //
+    0x00,   // 130 //
+    0x0A,   // 131 //
+    0x05,   // 132 //
+    0x00,   // 133 //
+    0x69,   // 134 //
+    0x00,   // 135 //
+    // entry 17
+    0x00,   // 136 //
+    0x10,   // 137 //
+    0x00,   // 138 //
+    0x0B,   // 139 //
+    0x50,   // 140 //
+    0x00,   // 141 //
+    0x69,   // 142 //
+    0x00,   // 143 //
+    // entry 18
+    0x00,   // 144 //
+    0x10,   // 145 //
+    0x00,   // 146 //
+    0x0C,   // 147 //
+    0xA0,   // 148 //
+    0x00,   // 149 //
+    0x69,   // 150 //
+    0x00,   // 151 //
+    // entry 19
+    0x00,   // 152 //
+    0x10,   // 153 //
+    0x00,   // 154 //
+    0x0D,   // 155 //
+    0xEB,   // 156 //
+    0x00,   // 157 //
+    0x69,   // 158 //
+    0x00    // 159 //
 };
 
 // random clut index table
@@ -560,6 +860,71 @@ UCHAR Bs_check_sum6[24][16] =
 };
 
 // stage 6 XA sector table
+#ifdef DISC2
+USHORT Xa_sector06[60][3] =
+{
+    { 0x000B, 0x0000, 0x001B },    // 0 //
+    { 0x000A, 0x00A0, 0x001D },    // 1 //
+    { 0x000C, 0x001A, 0x000C },    // 2 //
+    { 0x000B, 0x009B, 0x000F },    // 3 //
+    { 0x000A, 0x00BD, 0x0010 },    // 4 //
+    { 0x000A, 0x0082, 0x001E },    // 5 //
+    { 0x0003, 0x00B8, 0x0015 },    // 6 //
+    { 0x0008, 0x008D, 0x002B },    // 7 //
+    { 0x000B, 0x001B, 0x001B },    // 8 //
+    { 0x000B, 0x0036, 0x001B },    // 9 //
+    { 0x000C, 0x003C, 0x000A },    // 10 //
+    { 0x0002, 0x0000, 0x0088 },    // 11 //
+    { 0x0002, 0x0088, 0x0043 },    // 12 //
+    { 0x0007, 0x0063, 0x0034 },    // 13 //
+    { 0x0009, 0x0094, 0x0023 },    // 14 //
+    { 0x000B, 0x0051, 0x0017 },    // 15 //
+    { 0x000B, 0x00B9, 0x000D },    // 16 //
+    { 0x0009, 0x0026, 0x0025 },    // 17 //
+    { 0x000C, 0x0000, 0x000D },    // 18 //
+    { 0x0005, 0x0000, 0x006D },    // 19 //
+    { 0x0007, 0x0097, 0x0033 },    // 20 //
+    { 0x0008, 0x0061, 0x002C },    // 21 //
+    { 0x0008, 0x00B8, 0x0012 },    // 22 //
+    { 0x0008, 0x0032, 0x002F },    // 23 //
+    { 0x000B, 0x00AA, 0x000F },    // 24 //
+    { 0x0003, 0x0000, 0x007A },    // 25 //
+    { 0x000B, 0x007A, 0x0011 },    // 26 //
+    { 0x0009, 0x00B7, 0x0012 },    // 27 //
+    { 0x0000, 0x0000, 0x00CD },    // 28 //
+    { 0x000B, 0x008B, 0x0010 },    // 29 //
+    { 0x0001, 0x00A7, 0x0026 },    // 30 //
+    { 0x000B, 0x0068, 0x0012 },    // 31 //
+    { 0x0009, 0x0000, 0x0026 },    // 32 //
+    { 0x0009, 0x0070, 0x0024 },    // 33 //
+    { 0x0006, 0x006B, 0x0054 },    // 34 //
+    { 0x000C, 0x0046, 0x000A },    // 35 //
+    { 0x000A, 0x0043, 0x0020 },    // 36 //
+    { 0x000C, 0x0026, 0x000B },    // 37 //
+    { 0x000C, 0x0064, 0x0008 },    // 38 //
+    { 0x0006, 0x00BF, 0x000E },    // 39 //
+    { 0x000A, 0x0022, 0x0021 },    // 40 //
+    { 0x000B, 0x00C6, 0x0007 },    // 41 //
+    { 0x000C, 0x006C, 0x0007 },    // 42 //
+    { 0x000A, 0x0063, 0x001F },    // 43 //
+    { 0x000C, 0x0073, 0x0007 },    // 44 //
+    { 0x0004, 0x0000, 0x0074 },    // 45 //
+    { 0x0007, 0x0000, 0x0063 },    // 46 //
+    { 0x000C, 0x007A, 0x0006 },    // 47 //
+    { 0x000C, 0x0031, 0x000B },    // 48 //
+    { 0x0009, 0x004B, 0x0025 },    // 49 //
+    { 0x000C, 0x000D, 0x000D },    // 50 //
+    { 0x000C, 0x0050, 0x000A },    // 51 //
+    { 0x0005, 0x006D, 0x005E },    // 52 //
+    { 0x000A, 0x0000, 0x0022 },    // 53 //
+    { 0x0003, 0x007A, 0x003E },    // 54 //
+    { 0x0004, 0x0074, 0x0058 },    // 55 //
+    { 0x0008, 0x0000, 0x0032 },    // 56 //
+    { 0x000C, 0x005A, 0x000A },    // 57 //
+    { 0x0001, 0x0000, 0x00A7 },    // 58 //
+    { 0x0006, 0x0000, 0x006B },    // 59 //
+};
+#else
 USHORT Xa_sector06[66][3] =
 {
     { 0x000D, 0x0086, 0x001B },    // 0 //
@@ -629,7 +994,9 @@ USHORT Xa_sector06[66][3] =
     { 0x0001, 0x0000, 0x00A7 },    // 64 //
     { 0x0006, 0x0000, 0x006B },    // 65 //
 };
+#endif
 
+#ifndef DISC2
 /* trailing image bytes, left over from the source data; not part of the uninitialised work
    block below and not read by any code */
 UCHAR Stage6_data_tail[4] =
@@ -639,6 +1006,7 @@ UCHAR Stage6_data_tail[4] =
     0x6C,    // 2 //
     0x64,    // 3 //
 };
+#endif
 
 // Stage 6 work data (uninitialised, overlay COMMON block).
 
@@ -717,10 +1085,10 @@ static VOID Stage6_init(VOID)
     /* Reserves 0x10..0x37 of this frame; these bytes are never read or written, only
        reserved to keep the frame's size fixed. */
     volatile UCHAR frame_reserve[40];
-    USHORT i;
-    SHORT saveStageNo;
-    UCHAR saveCbuf;
-    UCHAR* pClut;
+    USHORT i;                // texture slot index, then frame countdown
+    SHORT saveStageNo;       // stage number saved around the stage 7 XA playback
+    UCHAR saveCbuf;          // draw buffer index saved while both buffers are faded
+    UCHAR* pClut;            // alias for G.Cclut, which is lowered before the XA playback
 
     Task_suspend(0);
     G.Stop_flg |= 0x2000000;
@@ -794,7 +1162,7 @@ static VOID Stage6_init(VOID)
 
 static VOID Stage6_exit(VOID)
 {
-    ULONG fadeSt;
+    ULONG fadeSt;                // fade status read in the loop condition
 
     while ((fadeSt = Fade_status((UINT)Stage6_fade_num_0), fadeSt == 0 && (Cd.Vol == 0)))
     {
@@ -823,7 +1191,7 @@ static VOID Stage6_exit(VOID)
 
 static VOID Stage6_flash_ctrl(VOID)
 {
-    UCHAR rndVal;
+    UCHAR rndVal;                // random draw used to pick the next flicker clut index
 
     switch (Stage6_flash_ph_0)
     {
@@ -896,8 +1264,7 @@ static VOID Stage6_flash_ctrl(VOID)
         {
             rndVal = Rnd();
             Stage6_rnd_clut_p = Stage6_rnd_tbl[rndVal & 7];
-        }
-        while (Stage6_rnd_clut_p == Stage6_rnd_prev_0);
+        } while (Stage6_rnd_clut_p == Stage6_rnd_prev_0);
         Stage6_rnd_prev_0 = Stage6_rnd_clut_p;
         if (Stage6_flash_timer_end == 1)
         {
@@ -972,7 +1339,7 @@ static VOID Stage6_flash_ctrl(VOID)
 
 static VOID Stage6_update(VOID)
 {
-    ULONG fadeSt;
+    ULONG fadeSt;                // fade status, reused as the sound effect id in the message state machine
 
 Stage6_restart:
     while (1)
@@ -1084,8 +1451,7 @@ Stage6_restart:
                     Mess_print(0x3C, Stage6_msg_cnt * 0xE + 0x20, Stage6_msg_ptr_tbl [Stage6_msg_cnt + Stage6_msg_bs], 0x4002);
                 }
                 Stage6_msg_cnt++;
-            }
-            while (Stage6_msg_cnt < Stage6_mess_line);
+            } while (Stage6_msg_cnt < Stage6_mess_line);
         }
         Stage6_flash_ctrl();
         Stage6_draw();
@@ -1117,17 +1483,17 @@ Stage6_fade_end:
 
 static VOID Stage6_draw(VOID)
 {
-    INT objRem;
-    UCHAR* pTbl;
-    UCHAR* pObj;
-    POLY_FT4* p;
-    POLY_FT4* pPrim;
-    USHORT posX;
-    USHORT posY;
-    USHORT x1;
-    USHORT y2;
-    UCHAR u1;
-    UCHAR v2;
+    INT objRem;          // objects left to process
+    UCHAR* pTbl;         // 10-byte entry of Stage6_poly_tbl for the current object (clut, uv, size)
+    UCHAR* pObj;         // current 8-byte object record (flags, type, sprite index, x, y)
+    POLY_FT4* p;         // next free primitive in this frame's Stage6_poly_buf block
+    POLY_FT4* pPrim;     // second alias of p used for the lower vertices and AddPrim
+    USHORT posX;         // object screen x (left edge)
+    USHORT posY;         // object screen y (top edge)
+    USHORT x1;           // right edge: posX + sprite width
+    USHORT y2;           // bottom edge: posY + sprite height
+    UCHAR u1;            // right texture coordinate: u0 + width
+    UCHAR v2;            // bottom texture coordinate: v0 + height
 
     pObj = Stage6_obj_adr_top;
     p = Stage6_poly_buf[G.Cbuf_id];
@@ -1177,14 +1543,13 @@ static VOID Stage6_draw(VOID)
             p++;
         }
         pObj += 8;
-    }
-    while (objRem != 0);
+    } while (objRem != 0);
 }
 
 static VOID Stage6_set_visi(UCHAR vis_val, CHAR clr_flg)
 {
-    UCHAR* pObj;
-    UINT idx;
+    UCHAR* pObj;         // current 8-byte object record
+    UINT idx;            // object index, also the bit tested in Stage6_flash_flg
 
     pObj = Stage6_obj_adr_top;
     idx = 0;
@@ -1204,8 +1569,7 @@ static VOID Stage6_set_visi(UCHAR vis_val, CHAR clr_flg)
         }
         idx++;
         pObj += 8;
-    }
-    while (idx < (UINT)(INT)Stage6_object_num);
+    } while (idx < (UINT)(INT)Stage6_object_num);
 }
 
 VOID Stage6(VOID)
@@ -1213,6 +1577,6 @@ VOID Stage6(VOID)
     G.pBs_size = (USHORT*)Bs_size6;
     G.pBs_check_sum = (UCHAR*)Bs_check_sum6;
     G.pXa_sector = Xa_sector06[0];
-	pStage6_sce = (CODE_PTR)Stage6_main;
+    pStage6_sce = (CODE_PTR)Stage6_main;
     Task_exit();
 }

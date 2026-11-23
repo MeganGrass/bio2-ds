@@ -1,7 +1,15 @@
 <Solution>
   <Configurations>
+    <BuildType Name="Debug Disc 1" />
+    <BuildType Name="Debug Disc 2" />
+    <BuildType Name="Release Disc 1" />
+    <BuildType Name="Release Disc 2" />
     <Platform Name="x64" />
     <Platform Name="x86" />
+    <Platform Name="PlayStation" />
   </Configurations>
-  <Project Path="bio2-ds.vcxproj" />
+  <Project Path="bio2-ds.vcxproj">
+    <Platform Solution="*|x86" Project="Win32" />
+    <Platform Solution="*|PlayStation" Project="x64" />
+  </Project>
 </Solution>

@@ -1,14 +1,12 @@
-/* libsnd_private.h - private declarations shared by the retail LIBSND member
- * reconstructions under src-retail/sdk/libsnd/ (see docs/RETAIL_SDK_C_BRIEF.md).
- * Field names follow the byte-matched psyz libsnd (PsyQ 4.0) where the role is
- * the same; layouts are derived from the retail accesses.  Shared by several
- * agents: ADD declarations, never rewrite this file whole. */
-#ifndef RETAIL_LIBSND_PRIVATE_H
-#define RETAIL_LIBSND_PRIVATE_H
+/* libsnd_private.h - private declarations shared by the LIBSND member
+ * reconstructions.
+ * Field names follow PsyQ 4.0 libsnd where the role is the same. */
+#ifndef LIBSND_PRIVATE_H
+#define LIBSND_PRIVATE_H
 
 #define NUM_VOICES 24
 
-/* 0xB0-byte sequence score (retail stride: seq*11*16) */
+/* 0xB0-byte sequence score (stride: seq*11*16) */
 struct SeqStruct
 {
     /* 0x00 */ unsigned char* unk0;
@@ -70,18 +68,18 @@ struct SeqStruct
 extern struct SeqStruct* _ss_score[32];
 extern long _snd_ev_flag;
 
-short _SsVmSetSeqVol(short seq_sep_no, unsigned short voll, unsigned short volr, short arg3); /* VM_SEQ: returns seq_sep_no; retail ignores arg3 */
+short _SsVmSetSeqVol(short seq_sep_no, unsigned short voll, unsigned short volr, short arg3); /* VM_SEQ: returns seq_sep_no; arg3 is ignored */
 short _SsVmGetSeqVol(short seq_sep_no, short* voll, short* volr);
 short _SsVmGetSeqLVol(short seq_sep_no);
 short _SsVmGetSeqRVol(short seq_sep_no);
 void _SsVmSeqKeyOff(short seq_sep_no);
 
-/* ---- voice manager (VM_ALOC1/VM_ALOC2/VM_F/VM_INIT agent) ---------------- */
+/* ---- voice manager (VM_ALOC1/VM_ALOC2/VM_F/VM_INIT) ---------------- */
 
-/* 0x36-byte voice-manager record (_svm_voice, retail 0x800CBCD0).  PsyQ 4.0 is
- * 0x34 bytes (psyz struct SpuVoice); retail inserts one halfword at +0x0C, so
- * every psyz field from `note` on sits 2 bytes later (VM_ALOC1 4.0 accesses
- * +0x18/+0x1B/+0x28, retail +0x1A/+0x1D/+0x2A; VM_INIT stores +0x0C). */
+/* 0x36-byte voice-manager record (_svm_voice).  PsyQ 4.0's SpuVoice is
+ * 0x34 bytes; this layout inserts one halfword at +0x0C, so
+ * every 4.0 field from `note` on sits 2 bytes later (4.0 accesses
+ * +0x18/+0x1B/+0x28 become +0x1A/+0x1D/+0x2A; VM_INIT stores +0x0C). */
 struct SpuVoice
 {
     /* 0x00 */ short unk0;
@@ -91,7 +89,7 @@ struct SpuVoice
     /* 0x08 */ short unk8;
     /* 0x0A */ char unka;
     /* 0x0B */ char unkb;
-    /* 0x0C */ short unkc; /* retail-only field (role unknown) */
+    /* 0x0C */ short unkc; /* role unknown */
     /* 0x0E */ short note;
     /* 0x10 */ short unke;
     /* 0x12 */ short unk10;
@@ -115,7 +113,7 @@ struct SpuVoice
     /* 0x34 */ short end_pan;
 };
 
-/* current-voice state (_svm_cur, retail 0x800DCC30), psyz layout */
+/* current-voice state (_svm_cur) */
 struct struct_svm
 {
     /* 0x00 */ char prog_tones;
@@ -156,7 +154,7 @@ void _SsVmDoAllocate(void);
 void _SsVmFlush(void);
 void _SsVmInit();
 
-/* ---- voice-manager key on/off, pitch bend (VM_KEY/VM_NOWOF/VM_NOWON/VM_PB agent) */
+/* ---- voice-manager key on/off, pitch bend (VM_KEY/VM_NOWOF/VM_NOWON/VM_PB) */
 
 /* PsyQ LIBSND.H VAB attribute records (sizes 0x20 / 0x10 / 0x20) */
 typedef struct VabHdr
@@ -234,11 +232,11 @@ void _SsVmKeyOnNow(unsigned char vagCount, unsigned short pitch);
 void _SsVmKeyOffNow(int mode);
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend);
 
-/* ---- SPU voice attributes (UT_AKO agent) --------------------------------- */
+/* ---- SPU voice attributes (UT_AKO) --------------------------------- */
 
 /* PsyQ libspu.h SpuVolume / SpuVoiceAttr (0x40 bytes) and its mask bits */
-#ifndef RETAIL_SPU_VOICE_ATTR
-#define RETAIL_SPU_VOICE_ATTR
+#ifndef SPU_VOICE_ATTR_DEFINED
+#define SPU_VOICE_ATTR_DEFINED
 typedef struct
 {
     short left;
@@ -291,8 +289,8 @@ typedef struct
 #define SPU_VOICE_ADSR_ADSR2  (1 << 18)
 #endif
 
-/* libspu's SPU register block pointer (retail 0x800AB21C -> 0x1F801C00) and
- * per-voice centre notes (retail 0x800AB2B4), psyz libspu_private.h names.
+/* libspu's SPU register block pointer (-> 0x1F801C00) and
+ * per-voice centre notes.
  * The register file is MMIO: volatile halfwords, 8 per voice (16-byte stride). */
 union SpuUnion
 {
@@ -302,15 +300,15 @@ extern union SpuUnion* _spu_RXX;
 extern unsigned short _spu_voice_centerNote[];
 
 unsigned long _spu_FsetRXXa(unsigned long offset, unsigned long unit);
-unsigned short sub_80079BD0(unsigned short, unsigned short, unsigned short, unsigned short); /* psyz _spu_note2pitch */
+unsigned short sub_80079BD0(unsigned short, unsigned short, unsigned short, unsigned short); /* _spu_note2pitch */
 void sub_8007F478(SpuVoiceAttr* attr); /* UT_AKO voice-attribute setter */
 void SsUtAllKeyOff(short mode);
 
 /* ---- sequencer/utility members (SSDECRES/MIDINOTE/PLAYMODE/CRES/DECRES/
- * MIDIREAD/SSVOL/UT_KEY/UT_KEYV/UT_VVOL agent) ------------------------------ */
+ * MIDIREAD/SSVOL/UT_KEY/UT_KEYV/UT_VVOL) ------------------------------ */
 void vmNoiseOn(char voice);
-unsigned short func_80083010(unsigned short note, unsigned short fine); /* psyz note2pitch2 */
-void sub_80083638(char voice); /* psyz vmNoiseOff */
+unsigned short func_80083010(unsigned short note, unsigned short fine); /* note2pitch2 */
+void sub_80083638(char voice); /* vmNoiseOff */
 void SpuGetVoiceVolume(int vNum, short* volL, short* volR);
 
 #endif

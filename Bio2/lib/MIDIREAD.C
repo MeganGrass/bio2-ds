@@ -1,19 +1,18 @@
-/* midiread.c - retail LIBSND member MIDIREAD (sequence tick, end-of-sequence handling, MIDI event reader).
+/* midiread.c - LIBSND member MIDIREAD (sequence tick, end-of-sequence handling, MIDI event reader).
  *
- * The retail (Dual Shock USA) image links a MIDIREAD that differs from the PsyQ 4.0 member
- * (config/retail/lib_objects.json: nearest 4.0 MIDIREAD, 1776 vs 1780 bytes): the 4.0 member
- * schedules "sb channel,23(score)" into a branch delay slot and repeats it in the 0xF0 case,
- * retail stores the channel straight after the status test.  Reconstructed as C from the
- * retail instructions, compiled with the library flags (-O2 -G0 -funsigned-char).
+ * The Dual Shock USA image links a MIDIREAD that differs from the PsyQ 4.0 member (1776 vs 1780 bytes):
+ * the 4.0 member schedules "sb channel,23(score)" into a branch delay slot and repeats it in the 0xF0 case,
+ * this member stores the channel straight after the status test.  Reconstructed as C
+ * from the linked instructions, compiled with the library flags (-O2 -G0 -funsigned-char).
  *
  * Members exported (as the stock member): _SsSeqPlay (one tick of one sequence),
  * _SsSeqGetEof (a sequence reached its end: loop or stop), _SsGetSeqData (read one MIDI event).
  * The score is the 0xB0-byte sequence record used by the rest of libsnd (see libsnd_private.h);
  * this member only needs the fields below, so it declares its own view of the record.
- * _SsSeqGetEof takes a third argument that retail passes (the byte after the sequence end /
+ * _SsSeqGetEof takes a third argument that the caller passes (the byte after the sequence end /
  * the meta type 0x2F) and ignores. */
 
-/* One sequence record, 0xB0 bytes (retail stride: seq * 11 * 16); only the fields this member uses are named. */
+/* One sequence record, 0xB0 bytes (stride: seq * 11 * 16); only the fields this member uses are named. */
 struct SeqStruct
 {
     /* 0x00 */ unsigned char* read_ptr;
@@ -65,7 +64,6 @@ extern void _SsVmSeqKeyOff(short seq_sep_no);
 void _SsSeqGetEof(short seq, short sep, unsigned char dummy);
 int _SsGetSeqData(short seq, short sep);
 
-/* @0x8007E128 */
 void _SsSeqPlay(short seq, short sep)
 {
     struct SeqStruct* sc = &_ss_score[seq][sep];
@@ -104,7 +102,6 @@ void _SsSeqPlay(short seq, short sep)
     }
 }
 
-/* @0x8007E230 */
 void _SsSeqGetEof(short seq, short sep, unsigned char dummy)
 {
     struct SeqStruct* sc = &_ss_score[seq][sep];
@@ -116,9 +113,13 @@ void _SsSeqGetEof(short seq, short sep, unsigned char dummy)
         sc->unk1C = 0;
         sc->delta_time = 0;
         if (_ss_score[seq][sep].flags & 0x400)
+        {
             sc->read_ptr = sc->loop_start;
+        }
         else
+        {
             sc->read_ptr = sc->seq_start;
+        }
     }
     else if (sc->repeat_cur < sc->repeat_count)
     {
@@ -145,9 +146,13 @@ void _SsSeqGetEof(short seq, short sep, unsigned char dummy)
         _ss_score[seq][sep].flags |= 4;
         sc->play_mode = 0;
         if (_ss_score[seq][sep].flags & 0x400)
+        {
             sc->next_ptr = sc->loop_start;
+        }
         else
+        {
             sc->next_ptr = sc->seq_start;
+        }
         if (sc->next_seq != 0xFF)
         {
             sc->play_mode = 0;
@@ -159,7 +164,6 @@ void _SsSeqGetEof(short seq, short sep, unsigned char dummy)
     }
 }
 
-/* @0x8007E474 */
 int _SsGetSeqData(short seq, short sep)
 {
     unsigned char status;

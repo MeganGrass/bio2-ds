@@ -1,8 +1,7 @@
-/* playmode.c - retail LIBSND member PLAYMODE (no archive member matches).
- * The 4.0 PLAYMODE body (psyz libsnd/playmode.c) except that the voice
- * manager volume call passes arg3 = 1 (retail 0x8007CE10 `li a3,1`, 4.0
- * `move a3,zero`), as the retail SSVOL setters do.
- * Library flags (psyz libsnd): -O2 -G0 -funsigned-char, no debug records. */
+/* playmode.c - LIBSND member PLAYMODE (no PSY-Q archive member matches).
+ * The 4.0 PLAYMODE body except that the voice manager volume call passes
+ * arg3 = 1 (`li a3,1`; 4.0 has `move a3,zero`), as the SSVOL setters do.
+ * Library flags: -O2 -G0 -funsigned-char, no debug records. */
 #include "libsnd_private.h"
 
 void Snd_SetPlayMode(short sep_access_num, short seq_num, unsigned char play_mode, short l_count)

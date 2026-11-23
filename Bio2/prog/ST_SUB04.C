@@ -29,7 +29,7 @@
 #include "DEF\FLAG.H"
 
 // status display primitive pools have no pointer variable in .data: each is addressed as a
-// constant (lui/ori or lui/addiu). pool, fixed address and element type:
+// constant. pool, fixed address and element type:
 //   St_pool_c000      0x8019C000  ST_POOL_C000
 //   St_num_sprt       0x80199600  SPRT
 //   St_prim_e         0x80198100  SPRT
@@ -478,6 +478,22 @@ MAP_DATA Map_stage2_1[11] =
 };
 
 // stage 3 room-map set 0
+#ifdef DISC2
+MAP_DATA Map_stage3_0[11] =
+{
+    { 0x60, 0x30, 0x1A, 0x43, 0x0055, 0x0087, 0x0039, 0x00D8, 0x3C, 0x00, 0x00, 0x01 }, // 0 //
+    { 0x30, 0x20, 0x2F, 0x20, 0x005F, 0x0047, 0x0060, 0x0063, 0x3D, 0x00, 0x00, 0x01 }, // 1 //
+    { 0x80, 0x40, 0x3A, 0x15, 0x0067, 0x0032, 0x0061, 0x0044, 0x3E, 0x00, 0x00, 0x01 }, // 2 //
+    { 0x80, 0x10, 0x4C, 0x2A, 0x008E, 0x0046, 0x0087, 0x006B, 0x3F, 0x00, 0x00, 0x00 }, // 3 //
+    { 0x00, 0x58, 0x20, 0x15, 0x009E, 0x0032, 0x0098, 0x0044, 0x40, 0x00, 0x00, 0x00 }, // 4 //
+    { 0xD0, 0x10, 0x28, 0x3E, 0x00D8, 0x0066, 0x00BE, 0x00B3, 0x41, 0x03, 0x00, 0x00 }, // 5 //
+    { 0x00, 0x20, 0x1C, 0x31, 0x0086, 0x008B, 0x006D, 0x00CB, 0x43, 0x00, 0x01, 0x00 }, // 6 //
+    { 0x80, 0x58, 0x3A, 0x12, 0x0086, 0x007A, 0x006C, 0x009B, 0x44, 0x00, 0x01, 0x00 }, // 7 //
+    { 0x28, 0x78, 0x14, 0x12, 0x007B, 0x0066, 0x004D, 0x0097, 0x45, 0x04, 0x00, 0x00 }, // 8 //
+    { 0xC8, 0x58, 0x0D, 0x0E, 0x005B, 0x0072, 0x0041, 0x008F, 0x46, 0x00, 0x00, 0x01 }, // 9 //
+    { 0xE0, 0x58, 0x0D, 0x0D, 0x00EC, 0x0087, 0x00D1, 0x00A3, 0x47, 0x00, 0x00, 0x00 } // 10 //
+};
+#else
 MAP_DATA Map_stage3_0[11] =
 {
     { 0x60, 0x30, 0x1A, 0x43, 0x0055, 0x0087, 0x0039, 0x00D8, 0x3C, 0x00, 0x00, 0x01 }, // 0 //
@@ -492,6 +508,7 @@ MAP_DATA Map_stage3_0[11] =
     { 0xC8, 0x58, 0x0D, 0x0E, 0x005B, 0x0072, 0x0041, 0x008F, 0x46, 0x00, 0x00, 0x01 }, // 9 //
     { 0xE0, 0x58, 0x0D, 0x0D, 0x00EC, 0x0087, 0x00D1, 0x00A3, 0x47, 0x00, 0x00, 0x00 } // 10 //
 };
+#endif
 
 // stage 4 room-map set 0
 MAP_DATA Map_stage4_0[6] =
@@ -1438,8 +1455,8 @@ static VECTOR pp = {0, 0, 0, 0};       // file model world position
 
 VOID St_init_disp_num(VOID)
 {
-    register SPRT* sp;
-    register ULONG i;
+    register SPRT* sp;  // digit sprite pool cursor
+    register ULONG i;  // sprite count remaining, counted down
 
     sp = (SPRT*)0x80199600; // St_num_sprt
     i = 160;
@@ -1458,12 +1475,14 @@ VOID St_init_disp_num(VOID)
 
 VOID St_disp_num(VOID)
 {
-    register SPRT* sp;
-    register STATUS* pSt;
-    register ITEM_WORK* i_work;
-    register ITEM_DATA* i_data;
-    register ULONG i, pps, per;
-    register LONG add;
+    register SPRT* sp;  // digit sprite cursor, advanced by print_num (8 SPRT slots per item)
+    register STATUS* pSt;  // local alias for global St status state
+    register ITEM_WORK* i_work;  // item slot being drawn
+    register ITEM_DATA* i_data;  // local alias for Item_data_tbl
+    register ULONG i;  // item slot index
+    register ULONG pps;  // extra x offset for the equipped item count (+20 when Size is 0, +54 in the item box view)
+    register ULONG per;  // suffix glyph selector: 10 when Item_num_col bit 7 is set, passed in bits 16-23 of the print mode
+    register LONG add;  // y offset of the item-box row scrolling in (0x52 below the list, -0x26 above it)
 
     sp = (SPRT*)0x80199600; // St_num_sprt
     pSt = &St;
@@ -1542,10 +1561,10 @@ VOID St_disp_num(VOID)
 
 ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
 {
-    static UCHAR num[4];
-    register ULONG* pOt;
-    register ULONG j;
-    register ULONG offset_x;
+    static UCHAR num[4];  // glyph indices: [3] hundreds, [2] tens, [1] ones, [0] suffix glyph (0 = none)
+    register ULONG* pOt;  // ordering table slot the digit sprites are linked into
+    register ULONG j;  // digit index, counted down
+    register ULONG offset_x;  // running x advance in pixels (7 per drawn glyph)
 
     pOt = &G.Ot0[G.Cbuf_id][3];
     offset_x = 0;
@@ -1614,11 +1633,11 @@ next:
 
 VOID St_init_disp_cursol0(VOID)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register STATUS* pSt;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // cursor sprite pool cursor
+    register ULONG clut;  // CLUT shared by every cursor sprite
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG i;  // sprite index, counted down over Cursol0_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
 
     sp = (SPRT*)0x8019BC00; // St_cursol0_sprt
     pSt = &St;
@@ -1654,15 +1673,15 @@ VOID St_init_disp_cursol0(VOID)
 
 VOID St_disp_cursol0(register ULONG type)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register STATUS* pSt;
-    register LONG x;
-    register LONG y;
-    register ULONG i;
-    register ULONG blink;
+    register SPRT* sp;  // cursor sprite cursor, two SPRT slots per piece
+    register ULONG* ot;  // ordering table slot the cursor sprites are linked into
+    register STATUS* pSt;  // local alias for global St status state
+    register LONG x;  // cursor origin x: item list origin plus X0 plus the per-slot offset
+    register LONG y;  // cursor origin y: item list origin plus Y0 plus the per-slot offset
+    register ULONG i;  // sprite index, counted down over Cursol0_pos_tbl
+    register ULONG blink;  // new blink brightness, also written to the sprite r0/g0/b0
     // im keeps Icursol_main zero-extended in one register for the compare, mask and shift below
-    register ULONG im;
+    register ULONG im;  // cursor slot copied from Icursol_main
 
     sp = (SPRT*)0x8019BC00; // St_cursol0_sprt
     i = 3;
@@ -1723,11 +1742,11 @@ VOID St_disp_cursol0(register ULONG type)
 
 VOID St_init_disp_cursol1(VOID)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register STATUS* pSt;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // cursor sprite pool cursor
+    register ULONG clut;  // CLUT shared by every cursor sprite
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG i;  // sprite index, counted down over Cursol1_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
 
     sp = (SPRT*)0x8019BD00; // St_cursol1_sprt
     clut = GetClut(0x100, 0x1EB);
@@ -1763,15 +1782,15 @@ VOID St_init_disp_cursol1(VOID)
 
 VOID St_disp_cursol1(register ULONG type)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register STATUS* pSt;
-    register LONG x;
-    register LONG y;
-    register ULONG i;
-    register ULONG blink;
+    register SPRT* sp;  // cursor sprite cursor, two SPRT slots per piece
+    register ULONG* ot;  // ordering table slot the cursor sprites are linked into
+    register STATUS* pSt;  // local alias for global St status state
+    register LONG x;  // cursor origin x: item list origin plus X1 plus the per-slot offset
+    register LONG y;  // cursor origin y: item list origin plus Y1 plus the per-slot offset
+    register ULONG i;  // sprite index, counted down over Cursol1_pos_tbl
+    register ULONG blink;  // new blink brightness, also written to the sprite r0/g0/b0
     // im keeps Icursol_sub zero-extended in one register for the compare, mask and shift below
-    register ULONG im;
+    register ULONG im;  // cursor slot copied from Icursol_sub
 
     sp = (SPRT*)0x8019BD00; // St_cursol1_sprt
     i = 2;
@@ -1828,10 +1847,10 @@ VOID St_disp_cursol1(register ULONG type)
 
 VOID St_init_disp_face(VOID)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // face sprite pool cursor
+    register ULONG clut;  // CLUT shared by every face sprite
+    register ULONG i;  // sprite index, counted down over Face_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
 
     sp = (SPRT*)0x80198700; // St_face_sprt
     clut = GetClut(0, 0x1E4);
@@ -1913,15 +1932,15 @@ VOID St_init_disp_face(VOID)
 
 VOID St_disp_face(VOID)
 {
-    register SPRT* sp;
-    register SPRT* sp2;
-    register ULONG* ot;
-    register ULONG j;
-    register ULONG k;
-    register LONG sx;
-    register LONG sy;
-    register LONG x1;
-    register LONG y1;
+    register SPRT* sp;  // face sprite cursor (St_face_sprt)
+    register SPRT* sp2;  // sub-face sprite cursor (St_face_sprt2)
+    register ULONG* ot;  // ordering table slot the face sprites are linked into
+    register ULONG j;  // sprite index, counted down over Face_pos_tbl
+    register ULONG k;  // sprite index, counted down over Face_subpos_tbl
+    register LONG sx;  // status panel origin x for the face sprites
+    register LONG sy;  // status panel origin y for the face sprites
+    register LONG x1;  // sub-face origin x (Sub_pos_x plus sx)
+    register LONG y1;  // sub-face origin y (Sub_pos_y plus sy plus 6)
 
     sp = (SPRT*)0x80198700; // St_face_sprt
     sp2 = (SPRT*)0x80198A00; // St_face_sprt2
@@ -1982,12 +2001,12 @@ VOID St_disp_face(VOID)
 
 VOID St_init_disp_message(VOID)
 {
-    register POLY_F4* pf4;
-    register SPRT* sp;
-    register STATUS* pSt;
-    register ULONG clut;
-    register LONG i;
-    register LONG j;
+    register POLY_F4* pf4;  // message backdrop polygon cursor
+    register SPRT* sp;  // message frame sprite pool cursor
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG clut;  // CLUT shared by every message frame sprite
+    register LONG i;  // sprite index, counted down over Message_char_tbl
+    register LONG j;  // copy counter, counted down from 2
 
     pf4 = (POLY_F4*)0x8019B200; // St_message_f4
     sp = (SPRT*)0x8019B280; // St_message_sprt
@@ -2030,12 +2049,12 @@ VOID St_init_disp_message(VOID)
 
 VOID St_disp_message(VOID)
 {
-    register SPRT* sp;
-    register POLY_F4* pf4;
-    register ULONG* ot;
-    register LONG j;
-    register LONG x;
-    register LONG y;
+    register SPRT* sp;  // message frame sprite cursor
+    register POLY_F4* pf4;  // message backdrop polygon for the current buffer
+    register ULONG* ot;  // ordering table slot the message primitives are linked into
+    register LONG j;  // sprite index, counted down over Message_pos_tbl
+    register LONG x;  // message frame origin x
+    register LONG y;  // message frame origin y
 
     x = St.Message_pos_x;
     y = St.Message_pos_y;
@@ -2070,12 +2089,12 @@ VOID St_disp_message(VOID)
 
 VOID St_init_disp_frame(ULONG type)
 {
-    register SPRT* sp;
-    register POLY_F4* pf4;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
-    register STATUS* status;
+    register SPRT* sp;  // frame sprite pool cursor
+    register POLY_F4* pf4;  // frame backdrop polygon cursor
+    register ULONG clut;  // CLUT shared by every frame sprite
+    register ULONG i;  // sprite count remaining, counted down
+    register ULONG j;  // copy counter, counted down from 2
+    register STATUS* status;  // local alias for global St status state
 
     status = &St;
     pf4 = (POLY_F4*)0x80198C00; // St_frame_f4
@@ -2122,13 +2141,13 @@ VOID St_init_disp_frame(ULONG type)
 
 VOID St_disp_frame(ULONG type)
 {
-    register SPRT* sp;
-    register POLY_F4* pf4;
-    register ULONG* ot;
-    register ULONG i;
-    register ULONG x;
-    register ULONG y;
-    register ULONG h_add;
+    register SPRT* sp;  // frame sprite cursor
+    register POLY_F4* pf4;  // frame backdrop polygon for the current buffer
+    register ULONG* ot;  // ordering table slot the frame primitives are linked into
+    register ULONG i;  // sprite count remaining, counted down
+    register ULONG x;  // frame origin x
+    register ULONG y;  // frame origin y
+    register ULONG h_add;  // backdrop height: 0x5A for the normal frame, 0x93 for the tall one
 
     pf4 = (POLY_F4*)0x80198C00;
     sp = (SPRT*)0x80198C80;
@@ -2177,11 +2196,11 @@ VOID St_disp_frame(ULONG type)
 
 VOID St_init_disp_menu0(VOID)
 {
-    register SPRT* sp;
-    register STATUS* pSt;
-    register ULONG clut;
-    register LONG i;
-    register LONG j;
+    register SPRT* sp;  // menu 0 sprite pool cursor
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG clut;  // CLUT shared by every menu 0 sprite
+    register LONG i;  // sprite index, counted down over Menu0_char_tbl
+    register LONG j;  // copy counter, counted down from 2
 
     sp = (SPRT*)0x8019B800; // St_menu0_sprt
     pSt = &St;
@@ -2213,11 +2232,11 @@ VOID St_init_disp_menu0(VOID)
 
 VOID St_disp_menu0(VOID)
 {
-    UINT y;
-    register UINT i;
-    SPRT* sp;
-    LONG x;
-    register ULONG* ot;
+    UINT y;  // menu origin y
+    register UINT i;  // sprite index, counted down over Menu0_pos_tbl
+    SPRT* sp;  // menu sprite cursor, two SPRT slots per entry
+    LONG x;  // menu origin x
+    register ULONG* ot;  // ordering table slot the menu sprites are linked into
 
     x = St.Menu0_pos_x;
     y = St.Menu0_pos_y;
@@ -2283,11 +2302,11 @@ VOID St_disp_menu0(VOID)
 
 VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
-    register ULONG code;
+    register SPRT* sp;  // menu 1 sprite pool cursor
+    register ULONG clut;  // CLUT for the current sprite group (frame first, then cursor buttons)
+    register ULONG i;  // sprite index, counted down over Menu1_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
+    register ULONG code;  // SPRT code byte for the cursor loop
 
     sp = (SPRT*)0x8019BA00; // St_menu1_sprt
     clut = GetClut(0, 0x1E4);
@@ -2367,12 +2386,12 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 
 VOID St_disp_menu1(register ULONG wtype)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register ULONG i;
-    register LONG x;
-    register LONG y;
-    register ULONG cursol;
+    register SPRT* sp;  // menu sprite cursor, two SPRT slots per entry
+    register ULONG* ot;  // ordering table slot the menu sprites are linked into
+    register ULONG i;  // sprite count remaining, counted down
+    register LONG x;  // menu origin x
+    register LONG y;  // menu origin y
+    register ULONG cursol;  // highlighted button index (Mcursol1)
 
     x = St.Menu1_pos_x;
     y = St.Menu1_pos_y;
@@ -2427,11 +2446,11 @@ VOID St_disp_menu1(register ULONG wtype)
 
 VOID St_init_disp_itemlist(VOID)
 {
-    register SPRT* sp;
-    register STATUS* pSt;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // item list sprite pool cursor
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG clut;  // CLUT shared by every item list sprite
+    register ULONG i;  // sprite index, counted down over Itemlist_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
 
     pSt = &St;
     sp = (SPRT*)0x8019AC00; // St_itemlist_sprt
@@ -2470,12 +2489,12 @@ VOID St_init_disp_itemlist(VOID)
 
 VOID St_disp_itemlist(VOID)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register ULONG j;
-    register LONG x;
-    register LONG y;
-    register ULONG max_num;
+    register SPRT* sp;  // item list sprite cursor, two SPRT slots per piece
+    register ULONG* ot;  // ordering table slot the item list sprites are linked into
+    register ULONG j;  // sprite index, counted down over Itemlist_pos_tbl
+    register LONG x;  // item list origin x
+    register LONG y;  // item list origin y
+    register ULONG max_num;  // inventory slot count, sets the panel height
 
     sp = (SPRT*)0x8019AC00; // St_itemlist_sprt
     ot = &G.Ot0[G.Cbuf_id][5];
@@ -2542,10 +2561,10 @@ VOID St_disp_itemlist(VOID)
 
 VOID St_init_disp_equip(VOID)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register LONG i;
-    register LONG j;
+    register SPRT* sp;  // equip sprite pool cursor
+    register ULONG clut;  // CLUT shared by every equip sprite
+    register LONG i;  // sprite index, counted down over Equip_char_tbl
+    register LONG j;  // copy counter, counted down from 2
 
     sp = (SPRT*)0x8019A600; // St_equip_sprt
     clut = GetClut(0, 0x1E4);
@@ -2573,13 +2592,13 @@ VOID St_init_disp_equip(VOID)
 
 VOID St_disp_equip(VOID)
 {
-    register SPRT* sp;
-    register ULONG* pOt;
-    register ULONG x;
-    register ULONG y;
-    register ULONG equip_no;
-    register ULONG size;
-    register ULONG i;
+    register SPRT* sp;  // equip sprite cursor, two SPRT slots per piece
+    register ULONG* pOt;  // ordering table slot the equip sprites are linked into
+    register ULONG x;  // equip panel origin x
+    register ULONG y;  // equip panel origin y
+    register ULONG equip_no;  // inventory slot of the equipped item, reused as the icon cell index
+    register ULONG size;  // Size of the equipped item slot: 0 draws the narrow 0x28 wide icon, non-zero the full 0x50 wide one
+    register ULONG i;  // sprite count remaining, counted down
     __complex__ unsigned long equip_field;  // holds the equipment address, then its byte, consumed out of order
     __complex__ unsigned long input_values;  // holds the prologue inputs, consumed out of order
     __complex__ unsigned long y_value;  // imag holds the equip-item byte (equip_no), real holds Itemlist_pos_y-41 (y); two unrelated values share one register pair
@@ -2664,9 +2683,9 @@ VOID St_disp_equip(VOID)
 
 VOID St_init_disp_wall(VOID)
 {
-    register SPRT* sp;
-    register ULONG clut;
-    register ULONG i;
+    register SPRT* sp;  // wall tile sprite pool cursor
+    register ULONG clut;  // CLUT for the wall tiles, zero-extended once
+    register ULONG i;  // sprite count remaining, counted down
 
     clut = GetClut(0, 0x1E5); // kept zero-extended in one register through the loop
     sp = (SPRT*)0x80199200; // St_prim_d pool
@@ -2689,10 +2708,10 @@ VOID St_init_disp_wall(VOID)
 
 VOID St_disp_wall(VOID)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // wall tile sprite cursor, two SPRT slots per tile
+    register ULONG* ot;  // ordering table slot the wall tiles are linked into
+    register ULONG i;  // tile row
+    register ULONG j;  // tile column
 
     sp = (SPRT*)0x80199200; // St_prim_d
     ot = &G.Ot0[G.Cbuf_id][7];
@@ -2720,12 +2739,12 @@ VOID St_disp_wall(VOID)
 
 VOID St_init_disp_ECG(VOID)
 {
-    register SPRT* sp;
-    register LINE_F2* lf;
-    register ULONG clut;
-    register ULONG i;
-    register ULONG j;
-    register STATUS* pSt;
+    register SPRT* sp;  // ECG sprite pool cursor
+    register LINE_F2* lf;  // ECG trace line pool cursor
+    register ULONG clut;  // CLUT shared by every ECG sprite
+    register ULONG i;  // sprite index, counted down over ECG_char_tbl
+    register ULONG j;  // copy counter, counted down from 2
+    register STATUS* pSt;  // local alias for global St status state
 
     sp = (SPRT*)0x80198100;
     lf = (LINE_F2*)0x80198180;
@@ -2775,16 +2794,16 @@ VOID St_init_disp_ECG(VOID)
 
 VOID St_disp_ECG(register ULONG type)
 {
-    LINE_F2* lf;
-    register LONG diff;
-    ULONG* ot;
-    STATUS* pSt;
-    register USHORT x;
-    register USHORT cv;
-    register SPRT* sp;
-    ULONG i;
-    register ECG_POINT* pTbl;
-    SHORT y;
+    LINE_F2* lf;  // trace line cursor, two LINE_F2 slots per segment
+    register LONG diff;  // distance of this segment from the sweep head (Ecg_x, Heal_x or Cure_y minus the segment index)
+    ULONG* ot;  // ordering table slot the ECG primitives are linked into
+    STATUS* pSt;  // local alias for global St status state
+    register USHORT x;  // x of the current heal sweep line, stored to both line ends
+    register USHORT cv;  // colour fade value of the current segment
+    register SPRT* sp;  // ECG sprite cursor (condition label and frame)
+    ULONG i;  // ECG trace column, counted down
+    register ECG_POINT* pTbl;  // waveform table for this condition type
+    SHORT y;  // y of the current trace segment
 
     sp = (SPRT*)0x80198100;
     lf = (LINE_F2*)0x80198180;
@@ -2942,12 +2961,12 @@ VOID St_disp_ECG(register ULONG type)
 
 VOID St_init_disp_itp(register ULONG type)
 {
-    register SPRT* sp;
-    register POLY_FT4* pft4;
-    register ULONG i;
-    register ULONG j;
-    register ULONG k;
-    // setSprt tag length and code, kept in registers across the sprite loops (DS holds 4 and 100 in s6 and s5)
+    register SPRT* sp;  // item picture sprite pool cursor
+    register POLY_FT4* pft4;  // item picture polygon pool cursor
+    register ULONG i;  // sprite index, counted down over Itemget_char
+    register ULONG j;  // copy counter, counted down from 2
+    register ULONG k;  // copy counter, counted down from 2
+    // setSprt tag length and code, kept in registers across the sprite loops
     register UCHAR clen;
     register UCHAR ccode;
 
@@ -3026,11 +3045,11 @@ VOID St_init_disp_itp(register ULONG type)
 
 VOID St_disp_itp(register ULONG type)
 {
-    register ULONG* pOt;
-    register SPRT* sp;
-    register POLY_FT4* pft4;
-    register ULONG x;
-    register ULONG y;
+    register ULONG* pOt;  // ordering table slot the item picture primitives are linked into
+    register SPRT* sp;  // item picture sprite for the current buffer
+    register POLY_FT4* pft4;  // item picture polygon for the current buffer
+    register ULONG x;  // polygon origin x: frame origin plus f_x
+    register ULONG y;  // polygon origin y: frame origin plus f_y
 
     pOt = &G.Ot0[G.Cbuf_id][3];
     sp = (SPRT*)0x8019C200; // St_itp_sprt
@@ -3071,10 +3090,10 @@ VOID St_disp_itp(register ULONG type)
 
 VOID St_init_disp_filesel(VOID)
 {
-    register SPRT* sp;
-    register ULONG i;
-    register ULONG j;
-    register USHORT clut;
+    register SPRT* sp;  // file select arrow sprite pool cursor
+    register ULONG i;  // sprite index, counted down
+    register ULONG j;  // copy counter, counted down from 2
+    register USHORT clut;  // CLUT of the arrow sprites
 
     // sprite pool at fixed address 0x8019C000, formed as a constant (lui/ori)
     sp = (SPRT*)0x8019C000;
@@ -3104,9 +3123,9 @@ VOID St_init_disp_filesel(VOID)
 
 VOID St_disp_filesel(VOID)
 {
-    register SPRT* sp;
-    register ULONG* ot;
-    register ULONG i;
+    register SPRT* sp;  // file select arrow sprite cursor, two SPRT slots per arrow
+    register ULONG* ot;  // ordering table slot the arrow sprites are linked into
+    register ULONG i;  // sprite index, counted down
 
     sp = (SPRT*)0x8019C000; // sprite pool at fixed address 0x8019C000
     ot = &G.Ot0[G.Cbuf_id][5];
@@ -3138,10 +3157,10 @@ VOID St_disp_filesel(VOID)
 
 VOID St_init_disp_file(VOID)
 {
-    register SPRT* sp;
-    register ULONG h;
-    register ULONG i;
-    register ULONG j;
+    register SPRT* sp;  // file page sprite pool cursor
+    register ULONG h;  // height of the file page background (File_data Back_h) in texture rows
+    register ULONG i;  // copy counter, counted down from 2
+    register ULONG j;  // file tag of the selected file, then a sprite counter
 
     i = 2;
     j = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
@@ -3192,11 +3211,11 @@ VOID St_init_disp_file(VOID)
 
 VOID St_disp_file(VOID)
 {
-    register SPRT* sp;
-    register ULONG* pOt;
-    register STATUS* pSt;
-    register ULONG page_max;
-    register ULONG file_no;
+    register SPRT* sp;  // file page sprite cursor, two SPRT slots per piece
+    register ULONG* pOt;  // ordering table slot the file page sprites are linked into
+    register STATUS* pSt;  // local alias for global St status state
+    register ULONG page_max;  // last page number of the selected file
+    register ULONG file_no;  // file tag of the selected file
 
     sp = (SPRT*)0x8019C100; // St_pool_c100
     pOt = &G.Ot0[G.Cbuf_id][5];
@@ -3273,8 +3292,8 @@ VOID St_disp_file(VOID)
 
 VOID ST_Om_trans(VOID)
 {
-    register ULONG no_00;
-    register ULONG no;
+    register ULONG no_00;  // book index
+    register ULONG no;  // file slot index within the book
 
     no_00 = 3;
     SetGeomOffset(0x72, St.Frame_pos_y + 0x46);
@@ -3306,11 +3325,11 @@ VOID ST_Om_trans(VOID)
 
 VOID model_disp(register MODEL_WORK* pOm, register ULONG type, register ULONG no)
 {
-    MATRIX* m2;
-    MATRIX M;
-    MATRIX Mx;
-    SVECTOR sv;
-    SVECTOR rot;
+    MATRIX* m2;  // alias for the model working matrix (Workm)
+    MATRIX M;  // rotation matrix built from rot
+    MATRIX Mx;  // scratch matrix for the light and world-screen composition
+    SVECTOR sv;  // model-space offset rotated by M into the model position
+    SVECTOR rot;  // rotation angles used to build M
 
     if (type != 0)
     {

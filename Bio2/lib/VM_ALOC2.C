@@ -1,25 +1,18 @@
-/* vm_aloc2.c - retail LIBSND member VM_ALOC2 (PsyQ 4.0 object FILE record:
- * C:\PSX\SRC\SND\VM\VM_ALOC2.C).  No archive holds the retail revision: the
- * 4.0 member differs only in the voice-record stride (0x34 -> retail 0x36,
+/* vm_aloc2.c - LIBSND member VM_ALOC2 (PsyQ 4.0 object FILE record:
+ * C:\PSX\SRC\SND\VM\VM_ALOC2.C).  No PSY-Q archive holds this revision: the
+ * 4.0 member differs only in the voice-record stride (0x34 -> 0x36,
  * see struct SpuVoice in libsnd_private.h), which also changes the order of the
  * instructions that scale the voice index (voice * 27 halfwords).
- * Built like the library (-O2 -G0 -funsigned-char).  Names follow psyz.
+ * Built like the library (-O2 -G0 -funsigned-char).
  *
- * 2026-11-09: a whole-file byte diff against the real retail EXE found 3
- * remaining differing bytes (DS 0x80081D30/0x80081E48/0x80081E88), all the
- * low byte of the same lui/lbu pair's immediate, confirmed via retail
- * disassembly to be _svm_cur's byte 0x07 (field_7_fake_program) where this
- * file read byte 0x06 (prog) instead -- retail's real _SsVmDoAllocate reads
- * the shadow/"fake" program field here, not the authoritative one. Fixed by
- * switching all 3 _svm_cur.prog reads in this file to field_7_fake_program;
- * rebuilt byte-identical to retail at all 3 addresses, zero regression
- * (main EXE 1150/1155, screen/enemy overlays unchanged). */
+ * _SsVmDoAllocate reads _svm_cur byte 0x07 (field_7_fake_program), the shadow
+ * program field, rather than byte 0x06 (prog); all three reads here use the shadow field. */
 #include "libsnd_private.h"
 
-extern unsigned long _svm_envx_hist[16]; /* retail 0x800EAE58: per-channel voice bit masks */
-extern unsigned short _svm_damper;  /* retail 0x800D52B0 */
+extern unsigned long _svm_envx_hist[16]; /* per-channel voice bit masks */
+extern unsigned short _svm_damper;
 
-/* @0x80081CEC: set up the SPU register shadow of the voice chosen by _SsVmAlloc
+/* Set up the SPU register shadow of the voice chosen by _SsVmAlloc
  * from the current program/tone (start address, ADSR1/ADSR2 + damper) and mark
  * the voice as allocated. */
 void _SsVmDoAllocate(void)

@@ -24,7 +24,11 @@ extern VOID Stage5(VOID);
 
 extern USHORT Bs_size5[10][16];        // 320 bytes
 extern UCHAR Bs_check_sum5[10][16];    // 160 bytes
+#ifdef DISC2
+extern USHORT Xa_sector05[22][3];      // 132 bytes
+#else
 extern USHORT Xa_sector05[21][3];      // 126 bytes
+#endif
 
 #if defined(_MSC_VER)
 #pragma pack(pop)

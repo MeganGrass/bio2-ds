@@ -19,7 +19,6 @@
 #include "SCA.H"
 #include "DEF\FLAG.H"
 
-
 /* Bits of tagEM31_FREE.Etc_flg (EM_SUB.H), this overlay's misc motion/state bitfield */
 #define EM31_ETC_SKIP_DM_ACCRUAL    (1UL << 0)  // suppresses Dm_cnt hit-flinch accrual in Em31_Damage; set while pod-teleporting (Em31_mv08) and at the death transition (Em31_mv0a), cleared when a grab attack (mv02/mv04/mv06/mv0b) lands on the player
 #define EM31_ETC_DM_COUNTDOWN       (1UL << 1)  // Dm_cnt hit-flinch counter is counting down via Dm_timer0
@@ -264,10 +263,10 @@ static VOID Em31_ryudm(ENEMY_WORK* pEm);
 static VOID Em31_bomdm(ENEMY_WORK* pEm);
 
 /*
-    name unknown: damage effect set called between Em31_bomdm and Em31_firedm
+    damage effect set called between Em31_bomdm and Em31_firedm
     in Em31_Damage and Em31_die00
  */
-static VOID func_80105B7C(ENEMY_WORK* pEm);
+static VOID Em31_dm_type17(ENEMY_WORK* pEm);
 
 /*
     sub-machine-gun hit particle set

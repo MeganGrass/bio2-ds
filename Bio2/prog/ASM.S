@@ -18,9 +18,9 @@
     .rdata
 
 
-# DS 0x80010000 (Desld_init)
+# Desld_init
 # Starts a stream. dst (a0) goes to Desld_st+0x00, src is set to scratchpad + 6 (skipping the 6-byte
-# header of the first chunk), end to scratchpad + 0x400, the copy base to DS 0x80010598 (+0x1c), and
+# header of the first chunk), end to scratchpad + 0x400, the copy base to Desld_copy (+0x1c), and
 # state to 0 (DESLD_ST_START).
     .globl	Desld_init
 Desld_init:
@@ -55,7 +55,7 @@ Desld_init:
     jr      $31
     lui     $1,0x0
 
-# DS 0x80010078 (pre_desld)
+# pre_desld
 # Second entry point with no caller in this tree. Expects $8 to hold the Desld_st base and clears
 # Desld_st+0x0c, which the decoder does not read.
     .globl	pre_desld
@@ -64,11 +64,11 @@ pre_desld:
     addu    $1,$1,$8
     sw      $0,0x0($1)
 
-# DS 0x80010084 (Desld_proc)
+# Desld_proc
 # Decoder entry, called by MAIN.C after each 0x400-byte window is copied to the scratchpad. Saves s0 through
 # s7 into Desld_st.saved_regs (+0x20 to +0x3c), keeps the return address in s6, loads s3 from Desld_st+0x1c
 # (the copy base), sets s2 to 32 (the block size), loads the dst, src and end cursors, and dispatches on
-# Desld_st.state through the table at DS 0x80010170.
+# Desld_st.state through the resume table.
     .globl	Desld_proc
 Desld_proc:
     lui     $8,0x8001
@@ -130,7 +130,7 @@ Desld_proc:
     nop
     jr      $12
     addiu   $17,$0,-256            # s1 = 0xffffff00, an OR-mask used below to build (off - 2048) without a subtract
-# Resume table at DS 0x80010170, indexed by Desld_st.state (0, 4, 8, 12, 16). The entries are, in order:
+# Resume table, indexed by Desld_st.state (0, 4, 8, 12, 16). The entries are, in order:
 # DESLD_ST_START, DESLD_ST_SHORT_TAIL, DESLD_ST_LIT_TAIL, DESLD_ST_MATCH_LEN, DESLD_ST_LONG_LEN (SLD.H).
     .word	0x80010184
     .word	0x80010264
@@ -138,8 +138,8 @@ Desld_proc:
     .word	0x80010234
     .word	0x8001035C
 
-# DS 0x80010184 (FUN_80010184)
-# Token decoder, the body of Desld_proc (0x354 bytes in retail). Registers: t1 input cursor, t2 chunk
+# FUN_80010184
+# Token decoder, the body of Desld_proc (0x354 bytes). Registers: t1 input cursor, t2 chunk
 # end, t3 output cursor, s4 control byte or count, s5 match source. Token formats:
 #   bit 4 clear: back-reference. Length is (c & 0xf) + 3, plus 15 + one extra byte when the nibble is 15.
 #                Source is the output cursor + (off - 2048), where off = ((c & 0xe0) << 3) | next byte.
@@ -376,7 +376,7 @@ L_800104A4:
     jr      $15
     addiu   $2,$0,0x0
 
-# DS 0x800104d8 (FUN_800104d8)
+# FUN_800104d8
 # Exit path of the decoder. Loads s1 from Desld_st.saved_regs[1] (+0x24) and falls into FUN_800104e8.
     .globl	FUN_800104d8
 FUN_800104d8:
@@ -385,7 +385,7 @@ FUN_800104d8:
     addu    $1,$1,$8
     lw      $17,0x0($1)
 
-# DS 0x800104e8 (FUN_800104e8)
+# FUN_800104e8
 # Restore and return. Sets t7 to the current s6, which holds the return address that Desld_proc saved
 # from ra. The decoder's exits use "jr t7" to return. Then restores s0 and s2 through s6 from
 # Desld_st.saved_regs (+0x20 to +0x38) and returns through ra.
@@ -418,13 +418,13 @@ FUN_800104e8:
     lw      $22,0x0($1)
     jr      $31
     lui     $1,0x0
-# The next three words are not disassembled by Ghidra. They are a restore of s7 from Desld_st+0x3c
-# (addiu, addu, lw). They follow the return of FUN_800104e8, so no return path runs them. Emitted as .word.
-    .word	0x2421003C	# no Ghidra instruction (data)
-    .word	0x00280821	# no Ghidra instruction (data)
-    .word	0x8C370000	# no Ghidra instruction (data)
+# The next three words restore s7 from Desld_st+0x3c (addiu, addu, lw). They follow the return of
+# FUN_800104e8, so no return path runs them. Emitted as .word.
+    .word	0x2421003C
+    .word	0x00280821
+    .word	0x8C370000
 
-# DS 0x80010560 (FUN_80010560)
+# FUN_80010560
 # Loop head for Desld_copy. s0 is the number of bytes still to copy (set from s4 on entry), s2 is the
 # block size (32 bytes), and s3 is the jump base of the unrolled copy. Each pass works out how many
 # bytes it copies, then jumps into Desld_copy at the matching byte. Desld_copy comes back to the loop
@@ -448,7 +448,7 @@ L_8001057C:
     jr      $15
     subu    $11,$11,$14
 
-# DS 0x80010598 (Desld_copy)
+# Desld_copy
 # Unrolled byte copy: 32 lbu/sb pairs from s5 (source) to t3 (destination). Each byte takes 12 bytes of
 # code, so the entry point selects the first byte to copy. Afterwards the source and destination advance
 # by the bytes copied and s0 drops by the block size. The copy is forward, one byte at a time, so an
@@ -559,9 +559,9 @@ Desld_copy:
     addu    $11,$11,$14
     jr      $31
     nop
-    .space	64	# Desld_st, zero in retail (DS 0x80010738)
+    .space	64	# Desld_st, zero-initialised
 
-# DS 0x80010778 (memcpy16)
+# memcpy16
 # memcpy16(dest $4, source $5, size $6 bytes). Copies four words per pass and stops when the source
 # pointer reaches source + size. The test follows the copy, so at least one block is copied. size is
 # expected to be a non-zero multiple of 16.
@@ -584,7 +584,7 @@ L_8001077C:
     jr      $31
     nop
 
-# DS 0x800107B4 (setexmask)
+# setexmask
 # Exception-mask hook: break 0x406, then return.
     .globl	setexmask
 setexmask:

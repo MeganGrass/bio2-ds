@@ -1,19 +1,18 @@
 # VM_SEQ.S - LIBSND member VM_SEQ: _SsVmSetSeqVol and the _SsVmGetSeq*Vol / _SsVmSeqKeyOff helpers.
 # Resident Evil 2 Dual Shock (SLUS-00748) decompilation.
 #
-# Assembler source for the same reason as VM_NO1.S: in _SsVmSetSeqVol the DS revision makes two local
+# Assembler source for the same reason as VM_NO1.S: in _SsVmSetSeqVol this revision makes two local
 # register-allocation choices CC1PSX 2.7.2 will not reproduce from any size-preserving C shape (18 source
 # variants tried, all left the choice unchanged; an inline-asm register bind cascades 14->35 bytes):
-#   cluster A (the (unk8*vol[])/0x7F*0x3FFF chain): DS keeps the /0x7F quotient in a0 and the *0x3FFF temp
+#   cluster A (the (unk8*vol[])/0x7F*0x3FFF chain): the /0x7F quotient stays in a0 and the *0x3FFF temp
 #             in v0; CC1PSX swaps them into v0/a0.
-#   cluster B (vol_r = (vol*volr)/0x7F): DS keeps the shared vol value in a1 and volr in v1; CC1PSX uses
+#   cluster B (vol_r = (vol*volr)/0x7F): the shared vol value stays in a1 and volr in v1; CC1PSX uses
 #             v1 and a0.
-# Apart from those two clusters the CC1PSX output is byte-identical to DS, so this file is the exact
-# compiler-emitted assembly for Bio2\prog\asm\VM_SEQ.C with ONLY those register fields rewritten to the
-# DS choice (6 instructions in cluster A, 4 in cluster B).
-# STRICT: all 335 words of _SsVmSetSeqVol equal the DS words (verified by linking and byte-comparing at
-# 0x800840AC); the other helpers were already byte-identical from C.
-# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB.  The .C file is kept as the readable reference.
+# Apart from those two clusters the CC1PSX output is unchanged, so this file is the
+# compiler-emitted assembly for the C body with ONLY those register fields rewritten
+# (6 instructions in cluster A, 4 in cluster B).
+# _SsVmSetSeqVol is 335 words; the other helpers are unchanged compiler output.
+# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB.
 	.file   1 "Bio2/prog/asm/VM_SEQ.C"
 
 

@@ -22,11 +22,11 @@ static ULONG Critical_flg;   // set once the hold damage becomes lethal
 static ULONG Hold_time;      // frames the player has been held at 3 or more roaches
 static ULONG Em29_vib_cnt;   // frames of the hold vibration since the player's death
 
-static HOLD_TBL Hold_tbl[32];
-static CODE_PTR Em29_routine_0[8];
-static CODE_PTR Em29_mv_br[5];
-static CODE_PTR Em29_mv[5];
-static CODE_PTR Em29_die[2];
+static HOLD_TBL Hold_tbl[32];    // grab-point table, indexed by target slot
+static CODE_PTR Em29_routine_0[8];    // routine dispatch, indexed by Routine_0
+static CODE_PTR Em29_mv_br[5];    // movement branch routines, indexed by Routine_1
+static CODE_PTR Em29_mv[5];    // movement routines
+static CODE_PTR Em29_die[2];    // death routines
 
 // [0..30] motor-1 power per number of holding roaches, [31] fade enable, [32] the fading power after the player's death
 static ULONG Em29_vib_pow[33] =
@@ -37,9 +37,33 @@ static ULONG Em29_vib_pow[33] =
     120,   // 3 //
     150,   // 4 //
     170,   // 5 //
-    190, 190, 190, 190, 190, 190, 190, 190, 190,
-    190, 190, 190, 190, 190, 190, 190, 190, 190,
-    190, 190, 190, 190, 190, 190, 190, 190, 190
+    190,   // 6 //
+    190,   // 7 //
+    190,   // 8 //
+    190,   // 9 //
+    190,   // 10 //
+    190,   // 11 //
+    190,   // 12 //
+    190,   // 13 //
+    190,   // 14 //
+    190,   // 15 //
+    190,   // 16 //
+    190,   // 17 //
+    190,   // 18 //
+    190,   // 19 //
+    190,   // 20 //
+    190,   // 21 //
+    190,   // 22 //
+    190,   // 23 //
+    190,   // 24 //
+    190,   // 25 //
+    190,   // 26 //
+    190,   // 27 //
+    190,   // 28 //
+    190,   // 29 //
+    190,   // 30 //
+    190,   // 31 //
+    190    // 32 //
 };
 static CODE_PTR Em29_pldm_tbl[2] = { &Em29_Pl00, &Em29_Pl0f };
 static CODE_PTR Em29_routine_0[8] =
@@ -108,7 +132,7 @@ static HOLD_TBL Hold_tbl[32] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    register HOLD_TBL* pH;
+    register HOLD_TBL* pH;   // grab-point entry for the current target slot (EF->Target_no)
 
     pH = &Hold_tbl[EF->Target_no];
 
@@ -205,7 +229,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts;
+    register PARTS_W* pParts;   // this roach's own part array (pSin_parts_ptr)
 
     pParts = pEm->pSin_parts_ptr;
 
@@ -319,8 +343,8 @@ static VOID Em29_run_br(ENEMY_WORK* pEm)
 
 static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Spd;
-    SHORT Ck;
+    SVECTOR Spd;   // forward speed vector, rotated into world space by Cdir_y
+    SHORT Ck;      // signed turn step from Goto01_ck toward Dest_dir; 0 once facing it
 
     EF->Attribute |= EM29_ATTR_FLYING;
 
@@ -388,9 +412,11 @@ static VOID Em29_fly_br(ENEMY_WORK* pEm)
 
 static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts;
-    register LONG z, y, r;
-    MATRIX Tmp_m2;
+    register PARTS_W* pParts;   // this roach's own part array (pSin_parts_ptr)
+    register LONG z;            // Z offset from the orbit centre (-25200)
+    register LONG y;            // Y offset from the orbit centre (-1800), reused as the clamped climb step
+    register LONG r;            // distance from the orbit centre; 1800 is the orbit radius
+    MATRIX Tmp_m2;              // world matrix of the player's grab point, t[] is the dive target
 
     pParts = pEm->pSin_parts_ptr;
 
@@ -469,10 +495,10 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         {
-            MATRIX Tmp_m;
-            VECTOR Vec;
-            register HOLD_TBL* pH;
-            register PARTS_W* pPl_Parts;
+            MATRIX Tmp_m;                    // grab point relative to the player part (rotation + offset)
+            VECTOR Vec;                      // unused; reserves a stack slot
+            register HOLD_TBL* pH;           // grab-point entry for the current target slot
+            register PARTS_W* pPl_Parts;     // player's part array, parent of the grab point
 
             pH = &Hold_tbl[EF->Target_no];
             pPl_Parts = G.Player.pSin_parts_ptr;
@@ -560,8 +586,8 @@ static VOID Em29_hold_br(ENEMY_WORK* pEm)
 
 static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts;
-    register HOLD_TBL* pH;
+    register PARTS_W* pParts;   // player's part array, the roach attaches to one of its parts
+    register HOLD_TBL* pH;      // grab-point entry for the current target slot
 
     pParts = G.Player.pSin_parts_ptr;
     pH = &Hold_tbl[EF->Target_no];
@@ -621,20 +647,21 @@ static VOID Em29_fall_br(ENEMY_WORK* pEm)
 
 static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Gnd;
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    register SHORT Gnd;                                  // ground height under the roach, capped by Ground_in_pos
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;      // this roach's own part array
 
-    SVECTOR Vec = { 20, 0, 0, 0 };
-    SHORT Dir;
+    SVECTOR Vec = { 20, 0, 0, 0 };                       // unused; reserves a stack slot
+    SHORT Dir;                                           // direction from the roach to the player, for the throw-off speed
 
     switch (pEm->Routine_2)
     {
     case 0:
         {
-            MATRIX Tmp_m, Tmp_m2;
-            VECTOR Vec;
-            register HOLD_TBL* pH;
-            register PARTS_W* pPl_Parts;
+            MATRIX Tmp_m;                    // grab point relative to the player part (rotation + offset)
+            MATRIX Tmp_m2;                   // grab point in world space, becomes the roach's start position
+            VECTOR Vec;                      // unused; reserves a stack slot
+            register HOLD_TBL* pH;           // grab-point entry for the current target slot
+            register PARTS_W* pPl_Parts;     // player's part array, parent of the grab point
 
             pEm->Be_flg &= ~0x1000000;
 
@@ -737,8 +764,8 @@ static VOID Em29_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts;
-    register SHORT Gnd;
+    register PARTS_W* pParts;   // this roach's own part array (pSin_parts_ptr)
+    register SHORT Gnd;         // ground height under the roach, capped by Ground_in_pos
 
     pParts = pEm->pSin_parts_ptr;
 
@@ -800,8 +827,8 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em29_die1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;
-    register PARTS_W* pParts;
+    SVECTOR Svec;               // Esp_call spawn position (roach position at death)
+    register PARTS_W* pParts;   // this roach's own part array (pSin_parts_ptr)
 
     pParts = pEm->pSin_parts_ptr;
 
@@ -825,7 +852,7 @@ static VOID Em29_die1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 VOID EM_PLDM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG D0;
+    register ULONG D0;   // 1 when G.Player.Id == 15 (selects Em29_Pl0f), else 0
 
     D0 = G.Player.Id == 15;
 
@@ -881,7 +908,9 @@ static VOID Em29_Dir_set(ENEMY_WORK* pEm)
 
 static ULONG Em29_sel_hold(VOID)
 {
-    register ULONG Randam, Flg, i;
+    register ULONG Randam;   // candidate hold slot, 0-31
+    register ULONG Flg;      // bit mask of the candidate slot in Hold_info
+    register ULONG i;    // loop index
 
     for (i = 0; i < 32; i++)
     {
@@ -964,8 +993,8 @@ static ULONG Dm_eff(ENEMY_WORK* pEm, ULONG Wep_no)
 
 static ULONG Dm_eff_disp(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Z)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec = { 0, 0, 0, 0 };
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;   // this roach's own part array; part 0 anchors the effect
+    SVECTOR Svec = { 0, 0, 0, 0 };                    // effect offset from the part origin
 
     Esp_call((Id << 24) | (Type << 16) | Z, (SCHAR)(CHAR)Rnd() << 4, &pParts->Workm, &Svec);
 }

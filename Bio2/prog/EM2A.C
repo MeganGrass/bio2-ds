@@ -71,8 +71,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     310,   // 8 //
     300    // 9 //
 };
-static USHORT Em2b_life_flg40 = 250;
-static USHORT Em2b_life_easy_flg40 = 200;
+static USHORT Em2b_life_flg40 = 250;    // Em2b life, normal mode, alternate data set
+static USHORT Em2b_life_easy_flg40 = 200;    // Em2b life, easy mode, alternate data set
 
 // forward declarations: defined below, after EM2A_SUB.C's #include
 static CODE_PTR Em2a_routine_0[8];    // Routine_0 dispatch table
@@ -192,13 +192,13 @@ VOID Em12a(ENEMY_WORK* pEm)
     {
         EF(pEm)->Cfpunch_wait--;
     }
-    if (EF(pEm)->Retail_14)    // countdown to the next close/follow attack
+    if (EF(pEm)->Att_w_wait)    // post-attack cooldown for Em2a_att_w
     {
-        EF(pEm)->Retail_14--;
+        EF(pEm)->Att_w_wait--;
     }
-    if (EF(pEm)->Retail_15)    // countdown to the next low-life retreat check
+    if (EF(pEm)->Att_c_wait)    // retry cooldown for Em2a_att_c
     {
-        EF(pEm)->Retail_15--;
+        EF(pEm)->Att_c_wait--;
     }
 
     if (EF(pEm)->Dm_eff_func)
@@ -224,10 +224,10 @@ static VOID Em2a_after(ENEMY_WORK* pEm)
 
 static VOID Em2a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ULONG St_room;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ULONG St_room;    // stage/room code (stage number in the high byte, room in the low byte)
     register USHORT* pLife;    // selected life table
-    register ULONG* Bak;
+    register ULONG* Bak;    // scratch for swapping the main and sub motion table pointers
     register PARTS_NECK_FREE_WORK* pNeck;    // enemy's neck-joint free-work pointer
 
     if ((pEm->Type & 0xF) != 7)
@@ -332,8 +332,8 @@ static VOID Em2a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF(pEm)->Dm_eff_func = 0;
     EF(pEm)->LRpunch_wait = 0;
     EF(pEm)->Cfpunch_wait = 0;
-    EF(pEm)->Retail_14 = 0;
-    EF(pEm)->Retail_15 = 0;
+    EF(pEm)->Att_w_wait = 0;
+    EF(pEm)->Att_c_wait = 0;
 
     G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
     G.Player.pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
@@ -383,9 +383,10 @@ static VOID Em2a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_brain(ENEMY_WORK* pEm)
 {
-    register SHORT Dir, Dir2;
-    SVECTOR Svec;
-    VECTOR Vec;
+    register SHORT Dir;    // direction to the player relative to the enemy facing
+    register SHORT Dir2;    // never assigned; read as the Rot_vector angle (register slot)
+    SVECTOR Svec;    // player-relative offset, rotated into world space
+    VECTOR Vec;    // world-space target point (player position plus Svec)
 
     if (G.Player.Routine_0 == 5)
     {
@@ -423,7 +424,7 @@ static VOID Em2a_brain(ENEMY_WORK* pEm)
     }
 
 next:
-    if (G.Player.Life < 0x33 && !EF(pEm)->Retail_15)
+    if (G.Player.Life < 0x33 && !EF(pEm)->Att_c_wait)
     {
         if (abs(Dir) < 0x2AA && pEm->L_pl < 0x898)
         {
@@ -435,7 +436,7 @@ next:
         }
     }
 
-    if (EF(pEm)->LRpunch_wait && !EF(pEm)->Retail_14)
+    if (EF(pEm)->LRpunch_wait && !EF(pEm)->Att_w_wait)
     {
         if (abs(Dir) < 0x2AA && pEm->L_pl < 0x898)
         {
@@ -633,10 +634,10 @@ static VOID Em2a_att_c_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    SVECTOR Svec;    // hit point handed to Pl_dm_set (the part's previous position)
     register SHORT Dir;    // local direction scratch, kept in a register
-    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
+    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
 
     switch (pEm->Routine_2)
     {
@@ -650,7 +651,7 @@ static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (abs(Dir) >= 0x353 || pEm->L_pl >= 0x1069)
             {
                 pEm->Routine_2 = 3;
-                EF(pEm)->Retail_15 = 30;
+                EF(pEm)->Att_c_wait = 30;
                 *(ULONG*)&pEm->Routine_0 = 0x101;
                 break;
             }
@@ -664,7 +665,7 @@ static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (Em2a_Att_ck(pEm, 12, 0x38, 0x3B, 0x352))
         {
             {
-                SVECTOR Bpos;
+                SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
                 Snd_se_enem(2, pEm);
                 Pad_vib_set0(3, 0);
@@ -720,9 +721,9 @@ static VOID Em2a_att2_r_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att2_r(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
-    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    SVECTOR Svec;    // hit point handed to Pl_dm_set (the part's previous position)
+    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
 
     switch (pEm->Routine_2)
     {
@@ -741,7 +742,7 @@ static VOID Em2a_att2_r(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vz = EF(pEm)->Pold_z;
         if (Att_ck2(pEm, 12, 5, 14, 0x258, pPl->Atd[0].At_w * 2))
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
             Pad_vib_set0(3, 0);
@@ -771,9 +772,9 @@ static VOID Em2a_att2_l_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att2_l(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
-    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    SVECTOR Svec;    // hit point handed to Pl_dm_set (the part's previous position)
+    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
 
     switch (pEm->Routine_2)
     {
@@ -792,7 +793,7 @@ static VOID Em2a_att2_l(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vz = EF(pEm)->Pold_z;
         if (Att_ck2(pEm, 15, 5, 14, 0x258, pPl->Atd[0].At_w * 2))
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
             Pad_vib_set0(3, 0);
@@ -821,7 +822,7 @@ static VOID Em2a_att_w_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
 
     switch (pEm->Routine_2)
     {
@@ -835,7 +836,7 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (Em2a_Att_ck(pEm, 12, 0x2F, 0x32, 0x226))
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
 
@@ -861,7 +862,7 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        EF(pEm)->Retail_14 = 50;
+        EF(pEm)->Att_w_wait = 50;
         pEm->Be_flg &= ~4;
         *(ULONG*)&pEm->Routine_0 = 0x101;
     }
@@ -873,9 +874,9 @@ static VOID Em2a_att_t_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
+    SVECTOR Svec;    // hit point (the part's previous position)
 
     switch (pEm->Routine_2)
     {
@@ -893,7 +894,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vz = EF(pEm)->Pold_z;
         if (Em2a_Att_ck(pEm, 15, 14, 19, 0x3B6))
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
 
@@ -930,7 +931,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt == 0x16)
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
 
@@ -955,8 +956,8 @@ static VOID Em2a_att_cf_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_att_cf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    SVECTOR Svec;    // hit point handed to Pl_dm_set (the part's previous position)
 
     switch (pEm->Routine_2)
     {
@@ -972,7 +973,7 @@ static VOID Em2a_att_cf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vz = EF(pEm)->Pold_z;
         if (Em2a_Att_ck(pEm, 12, 0x15, 0x19, 0x2EE))
         {
-            SVECTOR Bpos;
+            SVECTOR Bpos;    // world position of the claw part, used for the hit effect
 
             Snd_se_enem(2, pEm);
             Pad_vib_set0(3, 0);
@@ -1522,11 +1523,11 @@ static VOID Em2a_cri_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_cri(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr;
-    SVECTOR Svec;
-    SVECTOR Bpos;
-    VECTOR Vec;
-    register SHORT Dir;
+    register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
+    SVECTOR Svec;    // offset from the enemy, rotated into world space
+    SVECTOR Bpos;    // world position of the claw part, used for the hit effect
+    VECTOR Vec;    // world-space target point (enemy position plus Svec)
+    register SHORT Dir;    // direction from the enemy to the player
     register SHORT Front;    // whether the player faces the enemy
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
@@ -1653,7 +1654,7 @@ static VOID Em2a_where_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;
+    register SHORT Dir;    // direction from the player to the enemy
 
     Dir = Direction_ck(G.Player.Pos_x, G.Player.Pos_z, pEm->Pos_x, pEm->Pos_z);
 
@@ -1669,8 +1670,8 @@ static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;
-    register SHORT Dir;
+    register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;    // enemy that hit the player
+    register SHORT Dir;    // player direction relative to the enemy facing
 
     Dir = Cdir_ck(pEm, pEnemy);
 
@@ -1897,7 +1898,7 @@ VOID Em12a_Pldamage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_pl_dm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
+    register ULONG Tmp;    // accumulated Joint_move result
 
     switch (pEm->Routine_2)
     {
@@ -1950,7 +1951,7 @@ static VOID Em2a_pl_dm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Tmp;
+    register ULONG Tmp;    // accumulated Joint_move result
 
     switch (pEm->Routine_2)
     {

@@ -18,7 +18,6 @@
 #include "OMA.H"
 #include "SCA.H"
 
-
 /*
     Rnd() is declared to return UCHAR, but this overlay keeps the
     full register result instead of truncating it

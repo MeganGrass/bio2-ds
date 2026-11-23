@@ -24,9 +24,9 @@
 #define PLDAMAGE_EM Pldamage_Em126
 #endif
 
-extern VOID Pad_vib_set0(); // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
-extern VOID Pad_vib_set1(); // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
-extern VOID Pad_vib_fade_set(); // Dual Shock vibration; unprototyped, retail passes ints unnarrowed
+extern VOID Pad_vib_set0(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
+extern VOID Pad_vib_set1(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
+extern VOID Pad_vib_fade_set(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
 extern ULONG Spl_life_down(); // damages a sub-player (pEm, Down_life, Mode); unprototyped here
 
 /*

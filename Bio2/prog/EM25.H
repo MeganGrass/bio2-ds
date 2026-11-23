@@ -24,7 +24,7 @@
 #define EM_MAIN     Em125
 #endif
 
-#define Rnd()       (((LONG (*)(VOID))Rnd)())  // call through the retail return type, not the project prototype
+#define Rnd()       (((LONG (*)(VOID))Rnd)())  // call through this overlay's return type, not the project prototype
 #define Sca_get_dir (*(INT (*)())Sca_get_dir)  // called unprototyped
 
 // all plain externs for functions owned elsewhere, called with or without a prototype in scope
@@ -42,7 +42,7 @@ extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG
 
 /*
     overlay entry point: runs the Routine_0 dispatch, the floor-height update and the
-    Oba/Sca checks, or, while stopped with EF->Retail_27 set, clamps Pos_y to
+    Oba/Sca checks, or, while stopped with EF->Water_flt set, clamps Pos_y to
     Water_ck() + 70 against Ground
 */
 VOID EM_MAIN(ENEMY_WORK* pEm);
@@ -101,7 +101,7 @@ static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 // ceiling-to-wall transition: turns to face the wall direction then drops onto it
 static VOID Em25_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// turns toward the enemy stored in EF->Retail_28 for 60 frames while accelerating
+// turns toward the enemy stored in EF->pPartner for 60 frames while accelerating
 static VOID Em25_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // dispatches Routine_1 through the wall-descent movement table
@@ -125,7 +125,7 @@ static VOID Em25_Mv_wall30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 // ceiling-drop setup: turns toward a random or forced angle, then starts a vertical descent once aligned
 static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// waits for the Retail_28 enemy to clear, then crawls onto the wall and switches place/flip state
+// waits for the pPartner enemy to clear, then crawls onto the wall and switches place/flip state
 static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // charges along the wall toward the target, checking for an edge or an attack opportunity

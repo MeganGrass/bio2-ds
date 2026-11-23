@@ -33,8 +33,8 @@ extern ULONG Joint_move2();      // advances the enemy through its joint-motion 
 
 // EM28-specific bits reused in PARTS_W.Be_flg (JOINT.H); file-local since that field's bit
 // meaning is defined per overlay. These particular bits are also given generic meaning by the
-// shared joint engine (JOINT.C's ko_joint_trans2/J_seq, EM_SUB.C's Jh_sort), confirmed against
-// that code rather than guessed from EM28 usage alone -- see those files for the mechanism.
+// shared joint engine (JOINT.C's ko_joint_trans2/J_seq, EM_SUB.C's Jh_sort) -- see those
+// files for the mechanism.
 #define EM28_PARTS_BE_MANUAL_XFORM 0x0040  // ko_joint_trans2 skips its auto world-transform rebuild; Em28_ude positions the severed arm (part 9) by hand
 #define EM28_PARTS_BE_FIXED_ROT    0x0200  // J_seq skips its auto rotation-matrix rebuild, freezing M; used on the arm debris parts (10-12) while Em28_ude animates them
 #define EM28_PARTS_BE_SELF_SCALE   0x0400  // Jh_sort/Joint render: scale this part by its own Size_x/y/z, rotated with the part; set as each regrown arm segment grows from zero

@@ -129,7 +129,7 @@ extern UCHAR cdemd1_sum[300];     // EMD checksum table, side 1
 VOID Enemy_work_set(VOID);
 
 /*
-    empty in the retail binary.
+    does nothing.
  */
 VOID Em_set(VOID);
 

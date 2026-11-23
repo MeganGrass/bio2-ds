@@ -166,35 +166,46 @@ OP_WORK Opening_sprite_s3[18] =
 // Opening_scene_tim_buf.
 USHORT Opening_cd_no[10] =
 {
-    OPEN00_TIM, OPEN01_TIM, OPEN02_TIM, OPEN03_TIM, OPEN04_TIM,
-    OPEN10_TIM, OPEN11_TIM, OPEN12_TIM, OPEN13_TIM, OPEN14_TIM
+    OPEN00_TIM,    // 0 //
+    OPEN01_TIM,    // 1 //
+    OPEN02_TIM,    // 2 //
+    OPEN03_TIM,    // 3 //
+    OPEN04_TIM,    // 4 //
+    OPEN10_TIM,    // 5 //
+    OPEN11_TIM,    // 6 //
+    OPEN12_TIM,    // 7 //
+    OPEN13_TIM,    // 8 //
+    OPEN14_TIM     // 9 //
 };
 
 // explicitly zero-initialised (not tentative/COMMON) so these land in .data, at their natural
 // (non-4-byte) alignment, in declaration order directly after Opening_cd_no; a plain tentative
 // definition becomes a COMMON symbol instead, which the linker places by name-hash order
-UCHAR Opening_fade_no = 0;
-USHORT Opening_seq_no = 0;
-ULONG Opening_frame_cnt = 0;
-USHORT Opening_scene_saved = 0;
-UCHAR Opening_skip_ok = 0;
-SHORT Opening_sprite_num = 0;
-UCHAR Opening_draw_mode = 0;
-USHORT Opening_timer = 0;
-USHORT Opening_scene_no = 0;
-UCHAR Opening_trans_phase = 0;
-POLY_FT4 Opening_prim[2][32] = { 0 };
-OP_WORK* Opening_sprite_cur = 0;
-SHORT Opening_scroll_dy = 0;
-SHORT Opening_blink_dy = 0;
-USHORT Opening_scroll_cnt = 0;
-USHORT Opening_blink_cnt = 0;
-UCHAR Opening_bg_flg = 0;
-ULONG Opening_vis_mask = 0;
+UCHAR Opening_fade_no = 0;    // fade channel id
+USHORT Opening_seq_no = 0;    // sequence step number
+ULONG Opening_frame_cnt = 0;    // frame counter
+USHORT Opening_scene_saved = 0;    // scene number to resume at
+UCHAR Opening_skip_ok = 0;    // 1 when the skip button is accepted
+SHORT Opening_sprite_num = 0;    // sprite count of the current scene
+UCHAR Opening_draw_mode = 0;    // index into Opening_draw_tbl
+USHORT Opening_timer = 0;    // scene timer
+USHORT Opening_scene_no = 0;    // current scene number
+UCHAR Opening_trans_phase = 0;    // transition phase
+POLY_FT4 Opening_prim[2][32] = { 0 };    // sprite packets, two draw buffers
+OP_WORK* Opening_sprite_cur = 0;    // sprite work entry being drawn
+SHORT Opening_scroll_dy = 0;    // background scroll delta Y
+SHORT Opening_blink_dy = 0;    // background blink delta Y
+USHORT Opening_scroll_cnt = 0;    // scroll counter
+USHORT Opening_blink_cnt = 0;    // blink counter
+UCHAR Opening_bg_flg = 0;    // background crossfade flags (see OPENING.H)
+ULONG Opening_vis_mask = 0;    // bit mask of the visible sprites
 
 // local 5-byte table; Opening_init copies two such tables from .rdata (one all zero and unread,
 // the other the Ctpage values 05 0A 15 18 18) and indexes the second one
-typedef struct { UCHAR t[5]; } OP_CTPAGE_TBL;
+typedef struct
+{
+    UCHAR t[5];    // Ctpage values
+} OP_CTPAGE_TBL;
 
 VOID Opening(VOID)
 {
@@ -254,8 +265,8 @@ VOID Opening(VOID)
 
 VOID Opening_trans_wait(VOID)
 {
-    UINT i;
-    OP_WORK* pSpr;
+    UINT i;    // loop counter
+    OP_WORK* pSpr;  // current sprite slot being updated, starts at Opening_sprite_cur
 
     pSpr = Opening_sprite_cur;
     i = 0;
@@ -286,9 +297,10 @@ VOID Opening_trans_wait(VOID)
 VOID Opening_init(VOID)
 {
     // 40-byte stack gap below the ctpage copy, never read
-    volatile UCHAR frame_gap[40];
-    ULONG cd_ret;
-    UCHAR* pFree_bak;
+    volatile UCHAR frame_gap[40];    // unused stack gap
+    ULONG cd_ret;       // Cd_read result, retried while 0xFFFFFFFF (read not accepted)
+    UCHAR* pFree_bak;   // G.pFree_work saved around the BGM load so the work area can be released
+    // unused; reserves this stack slot for a clut table that is never read
     OP_CTPAGE_TBL cclut =
     {
         {
@@ -299,6 +311,7 @@ VOID Opening_init(VOID)
             0,  // 4 //
         }
     };
+    // per-disc-section texture page value copied to G.Ctpage
     OP_CTPAGE_TBL ctpage =
     {
         {
@@ -310,7 +323,11 @@ VOID Opening_init(VOID)
         }
     };
     // the loop index and the BGM request occupy the same 2-byte stack slot
-    union { BGMCTR bgm; USHORT idx; } u;
+    union
+    {
+        BGMCTR bgm;    // BGM request
+        USHORT idx;    // loop index
+    } u;
 
     Task_suspend(0);
     Bg_set_mode(2, 0);
@@ -494,7 +511,7 @@ VOID Opening_init(VOID)
 
 VOID Opening_exit(VOID)
 {
-    BGMCTR bgm;
+    BGMCTR bgm;  // BGM request passed to Snd_bgm_ctr through pBgm
 
 wait_fade:
     if (Fade_status(Opening_fade_no) == 0)
@@ -1285,19 +1302,19 @@ next_timer:
 
 VOID Opening_sprite_draw(VOID)
 {
-    UCHAR flg;
-    INT u2;
-    POLY_FT4* p;
-    INT count;
-    OP_WORK* pSpr;
-    SHORT y2;
-    USHORT y;
-    OP_MOJI_TBL* pTbl;
-    SHORT tpage_add;
-    USHORT x;
-    INT v2;
-    ULONG code_rgb;
-    SHORT x2;
+    UCHAR flg;          // sprite flag byte, bit 0 = visible
+    INT u2;             // right texture U (u + uw)
+    POLY_FT4* p;        // next free textured quad in the current primitive buffer
+    INT count;          // sprites left to draw
+    OP_WORK* pSpr;      // sprite slot being drawn
+    SHORT y2;           // bottom screen Y (y + h)
+    USHORT y;           // top screen Y
+    OP_MOJI_TBL* pTbl;  // source rectangle and size of the current sprite image
+    SHORT tpage_add;    // semi-transparency bits added to the sprite tpage
+    USHORT x;           // left screen X
+    INT v2;             // bottom texture V (v + vh)
+    ULONG code_rgb;     // packed POLY_FT4 code byte and RGB modulation
+    SHORT x2;           // right screen X (x + w)
 
     // scroll and blink phase counters
     if (Opening_scroll_cnt != 0)
@@ -1453,8 +1470,8 @@ VOID Opening_sprite_draw(VOID)
 
 VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
 {
-    UINT i;
-    OP_WORK* pSpr;
+    UINT i;    // bit index into Opening_vis_mask
+    OP_WORK* pSpr;  // current sprite slot, starts at Opening_sprite_cur
 
     pSpr = Opening_sprite_cur;
     i = 0;
@@ -1479,9 +1496,9 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
 
 VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos)
 {
-    OP_FADE* pF;
-    ULONG wh_pack;
-    ULONG rgb_code;
+    OP_FADE* pF;        // fade entry selected by Fade_no
+    ULONG wh_pack;      // packed width/height written to the second fade triangle
+    ULONG rgb_code;     // packed code byte and RGB colour for both fade triangles
 
     pF = (OP_FADE*)((UCHAR*)Main.Fade + Fade_no * sizeof(OP_FADE));
     rgb_code = Col | ((ULONG)pF->T[0].code << 24);

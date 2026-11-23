@@ -53,9 +53,9 @@ extern UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec);
 
 /*
     sets the current cut's third light on the enemy, the flame light,
-    brighter when G.Cbuf_id; called from Em12b while EF->Retail_1e is set
+    brighter when G.Cbuf_id; called from Em12b while EF->Fire_light_flg is set
 */
-static VOID func_801017E8(ENEMY_WORK* pEm);
+static VOID Em2b_fire_light_set(ENEMY_WORK* pEm);
 
 /*
     enemy 2B's per-frame entry point: damage/direction bookkeeping, runs the
