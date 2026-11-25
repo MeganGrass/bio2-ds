@@ -123,9 +123,10 @@ int scd_init(void);
 
 /*
     The game whose bytecode the library reads and writes: "re2ds" (Resident Evil 2 Dual Shock, the
-    default), "re1" (Resident Evil, PlayStation retail family; init and main scripts) or "re1pc"
-    (Resident Evil PC: the PC opcode table; its RDTs are not told apart from PlayStation ones). With a name,
-    the game stays fixed until scd_set_game(NULL); without one, scd_decompile and scd_roundtrip pick
+    default), "re1" (Resident Evil, PlayStation retail family; init and main scripts), "re1pc"
+    (Resident Evil PC: the PC opcode table; its RDTs are not told apart from PlayStation ones), "re1sat"
+    (Saturn: LZ-packed rooms) or "re1nds" (Deadly Silence, Nintendo DS: its own opcode table and
+    header). With a name, the game stays fixed until scd_set_game(NULL); without one, scd_decompile and scd_roundtrip pick
     the game from the RDT header and a compile picks the game the source's line
     "#pragma scd game <name>" names (RE2 without one). Returns SCD_E_FAIL for an unknown name. scd_game names the current one.
 */

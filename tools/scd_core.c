@@ -926,6 +926,7 @@ static int is_pred_op(int op)
 static int is_rdt(const UCHAR* d, long n);
 static void auto_game(const UCHAR* d, long n);
 static int is_rdt_re1sat(const UCHAR* d, long n);
+static int is_rdt_re1nds(const UCHAR* d, long n);
 static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn);
 static void source_game(const char* src);
 static const GameProfile* profile_named(const char* name);
@@ -2721,6 +2722,7 @@ typedef struct
     char name[48];
     int at;
     int base;
+    int size;           /* 2: signed 16-bit offset (goto); 1: unsigned byte (RE1 Ifel_ck / Else_ck) */
     int line;
     int col;
     int len;
@@ -3245,7 +3247,7 @@ static int st_switch(Ps* p, Fn* f)
     return patch_rel(p, f, at + 2, f->out.n, at + 4, 0);
 }
 
-static int add_fix(Ps* p, Fn* f, const Tok* label, int at, int base)
+static int add_fix_n(Ps* p, Fn* f, const Tok* label, int at, int base, int size)
 {
     Fix* x;
     if (f->nfix >= MAX_LBL)
@@ -3257,10 +3259,16 @@ static int add_fix(Ps* p, Fn* f, const Tok* label, int at, int base)
     x->name[sizeof(x->name) - 1] = 0;
     x->at = at;
     x->base = base;
+    x->size = size;
     x->line = label->line;
     x->col = label->col;
     x->len = label->len;
     return 0;
+}
+
+static int add_fix(Ps* p, Fn* f, const Tok* label, int at, int base)
+{
+    return add_fix_n(p, f, label, at, base, 2);
 }
 
 static int st_goto(Ps* p, Fn* f, int ex)
@@ -3336,6 +3344,51 @@ static int st_raw(Ps* p, Fn* f)
         }
     }
     return expect_p(p, ")") < 0 || expect_p(p, ";") < 0 ? -1 : 0;
+}
+
+/*
+    RE1 games (byte offsets, no goto): the control opcodes as single instructions, for scripts whose
+    if / else does not nest (the decompiler writes them only then). Ifel_ck(L) and Else_ck(L) jump to
+    label L as the game computes it (Ifel_ck from its end, Else_ck from its start); Endif() is 03 00.
+*/
+static int is_ctl_stmt(Ps* p)
+{
+    const OpInfo* o;
+    if (OP_GOTO >= 0 || g_game->len_size != 1 || CUR(p).kind != T_ID)
+    {
+        return 0;
+    }
+    o = find_op(CUR(p).s);
+    return o && (o->op == OP_IFEL || o->op == OP_ELSE || o->op == OP_ENDIF);
+}
+
+static int st_ctl(Ps* p, Fn* f)
+{
+    const OpInfo* o = find_op(CUR(p).s);
+    int at = f->out.n;
+    Tok label;
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, o->op);
+    buf_u8(&f->out, 0);
+    if (o->op == OP_ENDIF)
+    {
+        return expect_p(p, ")") < 0 || expect_p(p, ";") < 0 ? -1 : 0;
+    }
+    if (CUR(p).kind != T_ID)
+    {
+        return perr(p, "expected a label name");
+    }
+    label = CUR(p);
+    p->pos++;
+    if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+    {
+        return -1;
+    }
+    return add_fix_n(p, f, &label, at + g_game->len_off, o->op == OP_IFEL ? at + g_game->ifel_hdr : at, 1);
 }
 
 static int stmt_(Ps* p, Fn* f);
@@ -3456,6 +3509,10 @@ static int stmt_(Ps* p, Fn* f)
     {
         return perr(p, "'%s' outside a switch", t->s);
     }
+    if (is_ctl_stmt(p))
+    {
+        return st_ctl(p, f);
+    }
     o = plain_op_named(p);
     if (!o)
     {
@@ -3525,13 +3582,20 @@ static int compile_function(Ps* p, int name_at, Prog* pr)
         }
         {
             long ofs = (long)g_lbl[j].pos - g_fix[i].base;
-            if (ofs < -32768 || ofs > 32767)
+            if (g_fix[i].size == 1 ? ofs < 0 || ofs > 255 : ofs < -32768 || ofs > 32767)
             {
-                err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "goto '%s' is too far", g_fix[i].name);
+                err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "%s '%s' is too far", g_fix[i].size == 1 ? "jump to" : "goto", g_fix[i].name);
                 buf_free(&f.out);
                 return -1;
             }
-            wr16(f.out.p + g_fix[i].at, (int)ofs);
+            if (g_fix[i].size == 1)
+            {
+                f.out.p[g_fix[i].at] = (UCHAR)ofs;
+            }
+            else
+            {
+                wr16(f.out.p + g_fix[i].at, (int)ofs);
+            }
         }
     }
     s->d = f.out.p;
@@ -4200,7 +4264,8 @@ enum
     N_CASE,
     N_DEFAULT,
     N_GOTO,
-    N_GOTOX
+    N_GOTOX,
+    N_JUMP              /* RE1 Ifel_ck / Else_ck written as a single instruction (flat script) */
 };
 
 typedef struct Node Node;
@@ -4605,6 +4670,47 @@ static int parse_seq_(PS* s, NList* out, int limit)
             nl_push(out, nd);
             s->i++;
         }
+    }
+    return 0;
+}
+
+/*
+    RE1 games only (byte offsets, no goto): a script whose if / else does not nest, one node per
+    instruction. Ifel_ck and Else_ck become jumps to labels; Endif and the condition terms are written
+    like any other instruction. A target that is not an instruction start of the script gets no label,
+    so the compile check fails and the script stays raw.
+*/
+static int flat_allowed(void)
+{
+    return OP_GOTO < 0 && g_game->len_size == 1;
+}
+
+static int parse_flat(PS* s, NList* out)
+{
+    for (s->i = 0; s->i < s->n; s->i++)
+    {
+        Insn* in = &s->ins[s->i];
+        Node* nd;
+        if (in->op == OP_IFEL || in->op == OP_ELSE)
+        {
+            nd = node_new(N_JUMP, in->pos);
+            nd->target = insn_target(s->d, in);
+            if (s->ntgt >= 1024)
+            {
+                return fail("too many jump targets");
+            }
+            s->tgt[s->ntgt++] = nd->target;
+        }
+        else if (in->op != OP_ENDIF && is_ctl_op(in->op))
+        {
+            return fail("control opcode 0x%02X at 0x%X", in->op, in->pos);
+        }
+        else
+        {
+            nd = node_new(in->canon ? N_OP : N_RAW, in->pos);
+        }
+        nd->ins = s->i;
+        nl_push(out, nd);
     }
     return 0;
 }
@@ -5610,6 +5716,10 @@ static void print_node(PR* pr, Node* nd, int indent)
         buf_indent(o, indent);
         buf_fmt(o, "goto_ex(L_%04X, %d, %d, %d);\n", nd->target - pr->base, pr->d[nd->pos + 1], pr->d[nd->pos + 2], pr->d[nd->pos + 3]);
         break;
+    case N_JUMP:
+        buf_indent(o, indent);
+        buf_fmt(o, "%s(L_%04X);\n", g_ops[pr->d[nd->pos]].name, nd->target - pr->base);
+        break;
     case N_IF:
         print_if(pr, nd, indent, 0);
         break;
@@ -6008,6 +6118,22 @@ static void decompile_script(const UCHAR* d, int blk, int idx, int s, int e, con
         if (!ok && g_err[0] == 0)
         {
             fail("unbalanced control flow");
+        }
+        if (!ok && flat_allowed())
+        {
+            /* RE1: write the script flat (Ifel_ck / Else_ck jumps to labels) instead of raw bytes. */
+            char why[sizeof(g_err)];
+            snprintf(why, sizeof(why), "%s", g_err);
+            memset(&top, 0, sizeof(top));
+            p2->i = 0;
+            p2->ntgt = 0;
+            p2->depth = 0;
+            err_clear();
+            ok = parse_flat(p2, &top) == 0;
+            if (ok)
+            {
+                diag_add(g_sink, SCD_SEV_NOTE, "", 0, 0, 0, "%s written flat: %s", name, why);
+            }
         }
         if (ok)
         {
@@ -6596,6 +6722,10 @@ static void auto_game(const UCHAR* d, long n)
     else if (is_rdt_re1sat(d, n))
     {
         select_game(profile_named("re1sat"));
+    }
+    else if (is_rdt_re1nds(d, n))
+    {
+        select_game(profile_named("re1nds"));
     }
 }
 
@@ -8144,7 +8274,7 @@ static int is_rdt_re1(const UCHAR* d, long n)
 {
     int k;
     UINT ncam;
-    if (n < 0x94 || is_rdt_re2(d, n))
+    if (n < 0x94 || is_rdt_re2(d, n) || is_rdt_re1nds(d, n))
     {
         return 0;
     }
@@ -8436,8 +8566,225 @@ static const GameProfile g_prof_re1sat =
     is_rdt_re1, rdt_regions_re1, splice_rdt_re1
 };
 
+/*
+    RE1 Nintendo DS (Deadly Silence, USA ABHE ARM9). The script pointer is the word at 0x0213DAA8;
+    the block runner 0x020B5698 walks the same u16-length chains as the PlayStation version and calls
+    0x020B3A44 per instruction. That function first looks the opcode up in the 8-byte records at
+    0x02122648 {u8 op, u8 length, u8 kind, u8 0, handler}, ended by op 0x5A: a listed instruction
+    advances by its length byte, or by the handler's return when the byte is 0 (Enemy_prop_set from
+    the byte table 0x02122550 by byte 3, Player_prop_set from 0x0212255C by byte 1, Col_chg_set 6,
+    Obj_flag_set 4, Enemy_pos_set and Obj_transform_set 14, Player_joint_tint 2). Every other opcode
+    calls Sce_jmp_tbl at 0x02122834 (0x5A entries, no range check), whose handlers advance the pointer
+    themselves. Entries 0x0E, 0x1D, 0x26, 0x2E and 0x4F..0x52 are null: the game cannot execute them.
+    Ifel_ck / Else_ck / Endif keep the PlayStation encoding (0x020B3728, 0x020B36F0, 0x020B36BC).
+    Changes from the PlayStation table: Se_on is always 10 bytes, Col_chg_set is 6, Player_prop_set
+    has sub-ops 11 and 12 (4 bytes), and 0x53..0x59 are new (0x55 / 0x56 share the Sce_em_set /
+    Item_aot_set handlers; the other new names are provisional). The handler addresses are in the
+    comment after each entry.
+*/
+static const char* const re1nds_spec[] = {
+    "00 Evt_end 2 1.1.u.P1",                                                 /* 020B3778 */
+    "01 Ifel_ck 2 1.1.u.Ofs",                                                /* 020B3728 */
+    "02 Else_ck 2 1.1.u.Ofs",                                                /* 020B36F0 */
+    "03 Endif 2 1.1.x.00",                                                   /* 020B36BC */
+    "04 Ck 4 1.1.u.P1 2.2.u.W2",                                             /* 020B364C */
+    "05 Set 4 1.1.u.P1 2.2.u.W2",                                            /* 020B34D8 */
+    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",                                        /* 020B3368 */
+    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                                   /* 020B329C */
+    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",                                       /* 020B325C */
+    "09 Cut_chg 2 1.1.u.P1",                                                 /* 020B3200 */
+    "0A Cut_old 2 1.1.u.P1",                                                 /* 020B31AC */
+    "0B Message_on 4 1.1.u.P1 2.2.u.W2",                                     /* 020B3084 */
+    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B3140 */
+    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16", /* 020B30BC */
+    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",                   /* 020B3018 */
+    "10 Used_item_ck 2 1.1.u.P1",                                            /* 020B2FE4 */
+    "11 Picked_item_ck 2 1.1.u.P1",                                          /* 020B2FB0 */
+    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",          /* 020B2F4C */
+    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",                                        /* 020B2F00 */
+    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",                                       /* 020B2EC8 */
+    "15 Bgm_play 2 1.1.u.P1",                                                /* record: length 2 */
+    "16 Bgm_stop 2 1.1.u.P1",                                                /* 020B2E60 */
+    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",              /* 020B2D20 */
+    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B2CF0 */
+    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",                                 /* 020B2CAC */
+    "1A Keep_Item_ck 2 1.1.u.P1",                                            /* 020B2C6C */
+    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20", /* 020B2C04 */
+    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                          /* 020B2A80 */
+    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",                                          /* 020B2A2C */
+    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26", /* 020B27E8 */
+    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: length 14 */
+    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: 020B1F88 returns 14 */
+    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",                                  /* 020B4CB0 */
+    "23 Cut_auto 2 1.1.u.P1",                                                /* 020B4C68 */
+    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",                                         /* 020B4C1C */
+    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",                                /* record: length 4 */
+    "27 Bgm_fade_set 2 1.1.u.P1",                                            /* 020B2784 */
+    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                        /* record: 020B1F50, table 02122550 */
+    "29 Movie_on 2 1.1.u.P1",                                                /* 020B2720 */
+    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B472C */
+    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",                                /* record: length 4 */
+    "2C Sce_Item_lost 2 1.1.u.P1",                                           /* 020B43CC */
+    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",                                   /* 020B4394 -> 020B4C1C */
+    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",                                /* 020B2704 */
+    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B42EC */
+    "31 Save 4 1.1.u.P1 2.2.u.W2",                                           /* 020B26AC */
+    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",                                   /* 020B42D0 */
+    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",                                /* record: 020B1F30, table 0212255C */
+    "34 Col_chg_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                           /* record: 020B1F10 returns 6 */
+    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",                                   /* record: 020B1ED8 returns 4 */
+    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",                                   /* 020B40CC */
+    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",                                 /* 020B2664 */
+    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",                                     /* 020B407C */
+    "39 Enemy_flags_get 2 1.1.u.P1",                                         /* 020B4038 */
+    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",                                    /* 020B3FD4 */
+    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                      /* 020B3F7C */
+    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                        /* 020B3ED4 */
+    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B464C */
+    "3E Sce_espr_kill 2 1.1.u.P1",                                           /* 020B45E8 */
+    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                                /* 020B3E8C */
+    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14", /* 020B3E18 */
+    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",                                /* 020B3DC8 */
+    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",                                 /* 020B45A4 */
+    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",                                /* 020B2648 */
+    "44 Evt_kill 2 1.1.u.P1",                                                /* 020B2600 */
+    "45 Player_posy_add 2 1.1.u.P1",                                         /* 020B3D84 */
+    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42", /* record: length 44 */
+    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: 020B1EBC returns 14 */
+    "48 Effect_pool_clear 2 1.1.u.P1",                                       /* 020B4550 */
+    "49 Room_sprite_hide 2 1.1.u.P1",                                        /* 020B3BA8 */
+    "4A Bgm_restore 2 1.1.u.P1",                                             /* 020B25D0 */
+    "4B Bgm_stop_all 2 1.1.u.P1",                                            /* 020B25A0 */
+    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",                           /* 020B3AE0 */
+    "4D Player_joint_tint 2 1.1.u.P1",                                       /* record: 020B1EA8 returns 2 */
+    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",                               /* record: length 4 */
+    "53 Sce_work_set 4 1.1.u.P1 2.2.u.W2",                                   /* 020B24F4 */
+    "54 Sce_work_ck 4 1.1.u.P1 2.2.u.W2",                                    /* 020B2434 */
+    "55 Sce_em_set2 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20", /* 020B2C04 */
+    "56 Item_aot_set2 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B2CF0 */
+    "57 Sce_op57 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14", /* 020B23FC */
+    "58 Se_off 4 1.1.u.P1 2.2.u.W2",                                         /* 020B23B0 */
+    "59 Item_have_ck 2 1.1.u.P1",                                            /* 020B2360 */
+    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
+    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "F3=33 Player_prop_set2 2 1.1.u.P1",
+};
+
+static int re1nds_variant(const UCHAR* d, int pos, int end)
+{
+    /* 0x02122550 (Enemy_prop_set by byte 3) and 0x0212255C (Player_prop_set by byte 1); 0 never advances. */
+    static const signed char enemy_prop[12] = { 6, 8, 6, 6, 0, 6, 4, 0, 4, 6, 6, 0 };
+    static const signed char player_prop[16] = { 2, 4, 0, 4, 2, 4, 2, 2, 4, 4, 4, 4, 4, 0, 0, 0 };
+    int op = d[pos];
+    int n;
+    switch (op)
+    {
+    case 0x28:
+        n = pos + 4 <= end && d[pos + 3] < 12 ? enemy_prop[d[pos + 3]] : 0;
+        return n == 6 ? -1 : n == 4 ? 0xF1 : n == 8 ? 0xF2 : -2;
+    case 0x33:
+        n = pos + 2 <= end && d[pos + 1] < 16 ? player_prop[d[pos + 1]] : 0;
+        return n == 4 ? -1 : n == 2 ? 0xF3 : -2;
+    case 0x0E:
+    case 0x1D:
+    case 0x26:
+    case 0x2E:
+        return -2;
+    default:
+        return op < 0x4F || (op > 0x52 && op < 0x5A) ? -1 : -2;
+    }
+}
+
+/*
+    NDS RDT: u8 cameras at +1; eight section offsets at +0x48 (zones, collision, objects, items, init
+    script, main script, event table, message table), 0x2C-byte cameras from +0x68, then the sections
+    in header order. The event and message tables hold offsets relative to their own start.
+*/
+static int is_rdt_re1nds(const UCHAR* d, long n)
+{
+    UINT ncam;
+    UINT prev;
+    int k;
+    if (n < 0x68 || is_rdt_re2(d, n))
+    {
+        return 0;
+    }
+    ncam = d[1];
+    if (ncam == 0 || ncam > 16 || re1_slot(d, 0) != 0x68u + 0x2Cu * ncam)
+    {
+        return 0;
+    }
+    prev = 0;
+    for (k = 0; k < 8; k++)
+    {
+        UINT v = re1_slot(d, k);
+        if (v < prev || v > (UINT)n)
+        {
+            return 0;
+        }
+        prev = v;
+    }
+    return re1_slot(d, 4) + 2 <= re1_slot(d, 5) && re1_slot(d, 5) + 2 <= re1_slot(d, 6);
+}
+
+static int rdt_regions_re1nds(const UCHAR* d, long n, int reg[2][2])
+{
+    if (!is_rdt_re1nds(d, n))
+    {
+        return fail("not an RE1 NDS RDT file");
+    }
+    reg[0][0] = (int)re1_slot(d, 4);
+    reg[0][1] = (int)re1_slot(d, 5);
+    reg[1][0] = (int)re1_slot(d, 5);
+    reg[1][1] = (int)re1_slot(d, 6);
+    return 0;
+}
+
+/* The new NDS RDT: the head, the two chains, the old tail; the event and message table offsets move. */
+static int splice_rdt_re1nds(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+{
+    int reg[2][2];
+    long delta;
+    int k;
+    if (rdt_regions_re1nds(base, bn, reg) < 0)
+    {
+        return -1;
+    }
+    delta = (long)(b1->n + b2->n) - (reg[1][1] - reg[0][0]);
+    memset(out, 0, sizeof(*out));
+    buf_put(out, base, reg[0][0]);
+    buf_put(out, b1->p, b1->n);
+    buf_put(out, b2->p, b2->n);
+    buf_put(out, base + reg[1][1], (int)(bn - reg[1][1]));
+    wr32(out->p + 0x5C, (UINT)(reg[0][0] + b1->n));
+    for (k = 6; k < 8; k++)
+    {
+        re1_shift(out, 0x48 + 4 * k, reg[1][1], delta);
+    }
+    return 0;
+}
+
+/* RE1 NDS condition terms: the PlayStation set without the null 0x1D, plus Sce_work_ck and Item_have_ck. */
+static const unsigned char re1nds_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x22, 0x36, 0x38, 0x3C, 0x3F, 0x54, 0x59, 0xFF };
+
+static const GameProfile g_prof_re1nds =
+{
+    "re1nds", re1nds_spec, (int)(sizeof(re1nds_spec) / sizeof(re1nds_spec[0])),
+    -1, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1nds_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0,
+    re1nds_variant,
+    is_rdt_re1nds, rdt_regions_re1nds, splice_rdt_re1nds
+};
+
 /* The profiles by name (scd_set_game, #pragma scd game). */
-static const GameProfile* const g_profiles[] = { &g_prof_re2ds, &g_prof_re1, &g_prof_re1pc, &g_prof_re1sat };
+static const GameProfile* const g_profiles[] = { &g_prof_re2ds, &g_prof_re1, &g_prof_re1pc, &g_prof_re1sat, &g_prof_re1nds };
 
 /* The bytes the scripts are read from: the file itself, or the unpacked RDT of a packed (Saturn) room. */
 static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn)

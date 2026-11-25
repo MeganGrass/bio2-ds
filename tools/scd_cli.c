@@ -582,7 +582,7 @@ static int cmd_verify(const char* path)
 static void usage(void)
 {
     fprintf(stderr,
-            "usage: scd [-I <dir>]... [-G re2ds|re1|re1pc] <command>\n"
+            "usage: scd [-I <dir>]... [-G re2ds|re1|re1pc|re1sat|re1nds] <command>\n"
             "       scd -d <in.rdt|in.scd> <out.c>        decompile to C\n"
             "       scd -c <in.c> <out.scd>               compile to a bare SCD\n"
             "       scd -c <in.c> <base.rdt> <out.rdt>    compile and splice into a copy of base.rdt\n"
@@ -600,8 +600,8 @@ static void usage(void)
             "then in each -I directory (at most %d), then in ..\\Bio2\\prog\\def relative to the directory\n"
             "of scd.exe; a scd.exe kept outside tools\\ needs -I <path to Bio2\\prog\\def>.\n"
             "\n"
-            "-G picks the game; without it an RDT is recognised by its header (RE2 Dual Shock or RE1) and a\n"
-            "source belongs to the game its line #pragma scd game <name> names (scd -d writes it), else RE2.\n"
+            "-G picks the game; without it an RDT is recognised by its header (RE2 Dual Shock, RE1 PlayStation,\n"
+            "RE1 Saturn or RE1 Nintendo DS) and a source belongs to the game its line #pragma scd game <name> names (scd -d writes it), else RE2.\n"
             "RE1 PC rooms look like PlayStation ones: decompile them with -G re1pc.\n",
             SCD_MAX_INC);
 }
@@ -658,7 +658,7 @@ int scd_cli_main(int argc, char** argv)
             game = argv[a][2] ? argv[a] + 2 : a + 1 < argc ? argv[++a] : NULL;
             if (!game || !game[0])
             {
-                fprintf(stderr, "scd: -G needs a game (re2ds, re1 or re1pc)\n");
+                fprintf(stderr, "scd: -G needs a game (re2ds, re1, re1pc, re1sat or re1nds)\n");
                 return 2;
             }
         }
@@ -674,7 +674,7 @@ int scd_cli_main(int argc, char** argv)
     }
     if (game && scd_set_game(game) != SCD_OK)
     {
-        fprintf(stderr, "scd: unknown game %s (re2ds, re1 or re1pc)\n", game);
+        fprintf(stderr, "scd: unknown game %s (re2ds, re1, re1pc, re1sat or re1nds)\n", game);
         return 2;
     }
     if (argc >= 3 && !strcmp(argv[1], "-t"))
