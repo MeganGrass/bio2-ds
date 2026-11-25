@@ -82,7 +82,7 @@ int main(int argc, char** argv)
     int detached = 0;
     for (a = 1; a < argc; a++)
     {
-        if (!strncmp(argv[a], "-I", 2))
+        if (!strncmp(argv[a], "-I", 2) || !strncmp(argv[a], "-G", 2))
         {
             if (!argv[a][2])
             {

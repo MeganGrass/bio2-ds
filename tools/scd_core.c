@@ -675,7 +675,8 @@ typedef struct
 typedef struct
 {
     int valid;
-    int op;
+    int op;                 /* table index: the opcode byte, or a length variant's own index (RE1) */
+    int code;               /* the opcode byte the instruction is written with */
     int len;
     int nf;
     char name[28];
@@ -840,6 +841,17 @@ static const char* const op_spec[] = {
     position + length (the bases of the RE2 Dual Shock and RE1 handlers alike). else_trailer is the
     number of zero bytes (Nop, Nop in RE2) between an else body and the Else_ck target.
 */
+struct ParamUse;
+
+/*
+    blk names the two script blocks ("init" / "event" in RE2, "init" / "main" in RE1): the script
+    functions are sce_<blk>_NN (block 0 index 0 is sce_init) and the pad arrays sce_<blk>_pad.
+    chain: 0 = a block is a u16 offset table followed by the scripts (RE2); 1 = a block is a chain
+    of scripts, each prefixed by its u16 length (prefix included), ended by a zero length (RE1).
+    variant: the table index of the instruction at pos (a length variant of a variable-length
+    opcode), -1 for the opcode byte itself, -2 for an instruction the game cannot execute.
+    is_rdt / regions / splice: the room file container (header slots, block regions, splice).
+*/
 typedef struct
 {
     const char* name;
@@ -850,21 +862,24 @@ typedef struct
     int op_return, op_break;
     int ifel_hdr, len_off, len_size, else_trailer;
     const unsigned char* pred;      /* predicate opcodes (condition terms), 0xFF terminated */
+    const struct ParamUse* use;     /* parameter -> symbol group bindings */
+    int nuse;
+    const char* const* inc;         /* headers a decompiled script includes */
+    int ninc;
+    const char* blk[2];
+    int chain;
+    int (*variant)(const UCHAR* d, int pos, int end);
+    int (*is_rdt)(const UCHAR* d, long n);
+    int (*regions)(const UCHAR* d, long n, int reg[2][2]);
+    int (*splice)(const UCHAR* base, long bn, const ScdBuf* b1, const ScdBuf* b2, ScdBuf* out);
 } GameProfile;
 
 static const unsigned char re2_pred[] = { 0x21, 0x23, 0x39, 0x3E, 0x4F, 0x50, 0x5E, 0x81, 0x85, 0x86, 0xFF };
 
-static const GameProfile g_re2ds =
-{
-    "re2ds", op_spec, (int)(sizeof(op_spec) / sizeof(op_spec[0])),
-    0x00, 0x01, 0x06, 0x07, 0x08, 0x0D, 0x0E, 0x0F, 0x10,
-    0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x1D,
-    0x19, 0x1A,
-    4, 2, 2, 2,
-    re2_pred
-};
-
-static const GameProfile* g_game = &g_re2ds;
+/* The profiles are defined at the end of this file; g_game is set by ensure_init / select_game. */
+static const GameProfile* g_game;
+static const GameProfile* profile_re2ds(void);
+static const GameProfile* profile_re1(void);
 
 #define OP_NOP       (g_game->op_nop)
 #define OP_EVT_END   (g_game->op_evt_end)
@@ -907,6 +922,12 @@ static int is_pred_op(int op)
     return 0;
 }
 
+static int is_rdt(const UCHAR* d, long n);
+static void auto_game(const UCHAR* d, long n);
+static void source_game(const char* src);
+static int rdt_regions(const UCHAR* d, long n, int reg[2][2]);
+static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out);
+
 /* The branch length field of Ifel_ck / Else_ck at instruction position p. */
 static int ctl_len(const UCHAR* d, int p)
 {
@@ -917,6 +938,10 @@ static void init_ops(void)
 {
     size_t i;
     memset(g_ops, 0, sizeof(g_ops));
+    if (!g_game)
+    {
+        g_game = profile_re2ds();
+    }
     for (i = 0; i < (size_t)g_game->nspec; i++)
     {
         const char* s = g_game->spec[i];
@@ -925,13 +950,35 @@ static void init_ops(void)
         int used = 0;
         char name[40];
         OpInfo* o;
-        if (sscanf(s, "%x %39s %d%n", &op, name, &len, &used) < 3)
+        int code;
+        int head = 0;
+        if (sscanf(s, "%x%n", &op, &head) < 1)
+        {
+            scd_die("bad op spec %s", s);
+        }
+        code = op;
+        if (s[head] == '=')
+        {
+            /* "F0=17 ...": table index F0, written as opcode 0x17 (a length variant) */
+            if (sscanf(s + head + 1, "%x%n", &code, &used) < 1)
+            {
+                scd_die("bad op spec %s", s);
+            }
+            s += head + 1 + used;
+        }
+        else
+        {
+            s += head;
+        }
+        used = 0;
+        if (sscanf(s, "%39s %d%n", name, &len, &used) < 2)
         {
             scd_die("bad op spec %s", s);
         }
         o = &g_ops[op & 255];
         o->valid = 1;
         o->op = op;
+        o->code = code;
         o->len = len;
         strncpy(o->name, name, sizeof(o->name) - 1);
         s += used;
@@ -1109,20 +1156,27 @@ static int sym_find(const char* name, long* val)
 static int script_name(const char* s, int* idx)
 {
     char* end;
-    if (!strcmp(s, "sce_init"))
+    int b;
+    if (strncmp(s, "sce_", 4))
     {
-        *idx = 0;
-        return 0;
+        return -1;
     }
-    if (!strncmp(s, "sce_init_", 9) && isdigit((UCHAR)s[9]))
+    for (b = 0; b < 2; b++)
     {
-        *idx = (int)strtol(s + 9, &end, 10);
-        return *end ? -1 : 0;
-    }
-    if (!strncmp(s, "sce_event_", 10) && isdigit((UCHAR)s[10]))
-    {
-        *idx = (int)strtol(s + 10, &end, 10);
-        return *end ? -1 : 1;
+        size_t k = strlen(g_game->blk[b]);
+        if (!strncmp(s + 4, g_game->blk[b], k))
+        {
+            if (b == 0 && s[4 + k] == 0)
+            {
+                *idx = 0;
+                return 0;
+            }
+            if (s[4 + k] == '_' && isdigit((UCHAR)s[5 + k]))
+            {
+                *idx = (int)strtol(s + 5 + k, &end, 10);
+                return *end ? -1 : b;
+            }
+        }
     }
     return -1;
 }
@@ -2748,7 +2802,7 @@ static int call_op(Ps* p, Fn* f, const OpInfo* o)
     int i;
     int first = 1;
     memset(rec, 0, sizeof(rec));
-    rec[0] = (UCHAR)o->op;
+    rec[0] = (UCHAR)o->code;
     if (expect_p(p, "(") < 0)
     {
         return -1;
@@ -2801,6 +2855,16 @@ static int call_op(Ps* p, Fn* f, const OpInfo* o)
         return perr(p, "%s takes fewer arguments", o->name);
     }
     p->pos++;
+    if (g_game->variant)
+    {
+        /* a variable-length opcode: the values must select this form */
+        int idx = g_game->variant(rec, 0, o->len);
+        if (idx == -2 || (idx >= 0 ? idx : rec[0]) != o->op)
+        {
+            return perr(p, "%s: these values select %s; write that form instead", o->name,
+                        idx >= 0 ? g_ops[idx].name : idx == -1 ? g_ops[rec[0]].name : "an unknown form");
+        }
+    }
     buf_put(&f->out, rec, o->len);
     return 0;
 }
@@ -2963,6 +3027,10 @@ static int cond_area(Ps* p, Fn* f)
 
 static int st_while(Ps* p, Fn* f)
 {
+    if (OP_WHILE < 0)
+    {
+        return perr(p, "'while' is not available in %s scripts", g_game->name);
+    }
     int at;
     int area;
     int len;
@@ -2994,6 +3062,10 @@ static int st_while(Ps* p, Fn* f)
 
 static int st_do(Ps* p, Fn* f)
 {
+    if (OP_DO < 0)
+    {
+        return perr(p, "'do' is not available in %s scripts", g_game->name);
+    }
     int at;
     int e;
     int area;
@@ -3036,6 +3108,10 @@ static int st_do(Ps* p, Fn* f)
 
 static int st_for(Ps* p, Fn* f)
 {
+    if (OP_FOR < 0)
+    {
+        return perr(p, "'for' is not available in %s scripts", g_game->name);
+    }
     int at;
     long cnt;
     p->pos++;
@@ -3093,6 +3169,10 @@ static int st_for(Ps* p, Fn* f)
 
 static int st_switch(Ps* p, Fn* f)
 {
+    if (OP_SWITCH < 0)
+    {
+        return perr(p, "'switch' is not available in %s scripts", g_game->name);
+    }
     int at;
     long w;
     int casepos = -1;
@@ -3181,6 +3261,10 @@ static int add_fix(Ps* p, Fn* f, const Tok* label, int at, int base)
 
 static int st_goto(Ps* p, Fn* f, int ex)
 {
+    if (OP_GOTO < 0)
+    {
+        return perr(p, "'goto' is not available in %s scripts", g_game->name);
+    }
     int at = f->out.n;
     long b[3] = {255, 255, 0};
     Tok label;
@@ -3355,6 +3439,10 @@ static int stmt_(Ps* p, Fn* f)
     }
     if (!strcmp(t->s, "return") || !strcmp(t->s, "break"))
     {
+        if ((t->s[0] == 'r' ? OP_RETURN : OP_BREAK) < 0)
+        {
+            return perr(p, "'%s' is not available in %s scripts", t->s, g_game->name);
+        }
         buf_u8(&f->out, t->s[0] == 'r' ? OP_RETURN : OP_BREAK);
         buf_u8(&f->out, 0);
         p->pos++;
@@ -3612,11 +3700,13 @@ static int compile_source(const char* src, const char* file, Prog* pr, Cc* cc)
         }
         if (t->kind == T_PRAGMA)
         {
+            char want[40];
+            snprintf(want, sizeof(want), "scd nopad %s", g_game->blk[1]);
             if (strstr(t->s, "scd nopad init"))
             {
                 pr->b[0].has_pad = 1;
             }
-            else if (strstr(t->s, "scd nopad event"))
+            else if (strstr(t->s, want))
             {
                 pr->b[1].has_pad = 1;
             }
@@ -3709,11 +3799,13 @@ static int compile_source(const char* src, const char* file, Prog* pr, Cc* cc)
             {
                 int idx;
                 int blk = -1;
+                char padname[40];
+                snprintf(padname, sizeof(padname), "sce_%s_pad", g_game->blk[1]);
                 if (!strcmp(last, "sce_init_pad"))
                 {
                     blk = 0;
                 }
-                else if (!strcmp(last, "sce_event_pad"))
+                else if (!strcmp(last, padname))
                 {
                     blk = 1;
                 }
@@ -3817,6 +3909,26 @@ static int assemble_block(Blk* b, Buf* out)
     int i;
     int start = out->n;
     int pos;
+    if (g_game->chain)
+    {
+        /* chain: u16 length (prefix included) + script, ..., u16 0 */
+        for (i = 0; i < b->count; i++)
+        {
+            if (!b->s[i].present)
+            {
+                return fail("script %d is missing (indices must be contiguous from 0)", i);
+            }
+            if (b->s[i].len + 2 > 0xFFFF)
+            {
+                return fail("script %d is larger than 64 KiB", i);
+            }
+            b->s[i].boff = out->n - start;
+            buf_u16(out, b->s[i].len + 2);
+            buf_put(out, b->s[i].d, b->s[i].len);
+        }
+        buf_u16(out, 0);
+        goto pad;
+    }
     if (b->count == 0)
     {
         return 0;
@@ -3840,6 +3952,7 @@ static int assemble_block(Blk* b, Buf* out)
     {
         buf_put(out, b->s[i].d, b->s[i].len);
     }
+pad:
     /*
         The pad bytes are kept verbatim while the block stays 4-aligned (or when an explicit
         empty pad was requested); after an edit that breaks the alignment they become the
@@ -3947,7 +4060,14 @@ static int decode_one(const UCHAR* d, int pos, int end, Insn* in, int allow_ctl)
     {
         return -1;
     }
-    o = &g_ops[d[pos]];
+    {
+        int idx = g_game->variant ? g_game->variant(d, pos, end) : -1;
+        if (idx == -2)
+        {
+            return -1;
+        }
+        o = &g_ops[idx >= 0 ? idx : d[pos]];
+    }
     if (!o->valid)
     {
         return -1;
@@ -4516,20 +4636,13 @@ static int is_target(const PR* pr, int pos)
 
 static void script_fn_name(char* buf, int blk, int idx)
 {
-    if (blk == 0)
+    if (blk == 0 && idx == 0)
     {
-        if (idx == 0)
-        {
-            strcpy(buf, "sce_init");
-        }
-        else
-        {
-            snprintf(buf, SCRIPT_NAME_CAP, "sce_init_%02d", idx);
-        }
+        snprintf(buf, SCRIPT_NAME_CAP, "sce_%s", g_game->blk[0]);
     }
     else
     {
-        snprintf(buf, SCRIPT_NAME_CAP, "sce_event_%02d", idx);
+        snprintf(buf, SCRIPT_NAME_CAP, "sce_%s_%02d", g_game->blk[blk], idx);
     }
 }
 
@@ -4593,7 +4706,7 @@ enum
     R_AOTSET
 };
 
-typedef struct
+typedef struct ParamUse
 {
     const char* ops;
     const char* field;
@@ -4670,7 +4783,8 @@ static const ParamUse g_use[] = {
     {"Evt_exec", "Task_level", "TASK_LEVEL", R_ENUM}
 };
 
-#define NUSE    ((int)(sizeof(g_use) / sizeof(g_use[0])))
+#define NUSE_RE2 ((int)(sizeof(g_use) / sizeof(g_use[0])))
+#define NUSE     (g_game->nuse)
 
 static int g_use_grp[128];
 
@@ -4680,7 +4794,7 @@ static void bind_uses(void)
     int u;
     for (u = 0; u < NUSE; u++)
     {
-        const char* s = g_use[u].ops;
+        const char* s = g_game->use[u].ops;
         while (*s)
         {
             char name[40];
@@ -4704,7 +4818,7 @@ static void bind_uses(void)
             }
             for (fi = 0; fi < o->nf; fi++)
             {
-                if (o->f[fi].kind != 'x' && !strcmp(o->f[fi].name, g_use[u].field))
+                if (o->f[fi].kind != 'x' && !strcmp(o->f[fi].name, g_game->use[u].field))
                 {
                     g_ops[o->op].f[fi].use = u + 1;
                     found = 1;
@@ -4712,7 +4826,7 @@ static void bind_uses(void)
             }
             if (!found)
             {
-                scd_die("%s has no field %s", name, g_use[u].field);
+                scd_die("%s has no field %s", name, g_game->use[u].field);
             }
         }
     }
@@ -4864,7 +4978,7 @@ static void finish_headers(void)
     }
     for (u = 0; u < NUSE; u++)
     {
-        g_use_grp[u] = g_use[u].group ? group_find(g_use[u].group) : -1;
+        g_use_grp[u] = g_game->use[u].group ? group_find(g_game->use[u].group) : -1;
     }
     g_finished = g_nloaded;
     g_hdr_gen++;
@@ -5147,7 +5261,7 @@ static int bit_bank(const FCtx* c, int rule, int* bank)
 */
 static int check_flag_arg(Ps* p, const OpInfo* o, const UCHAR* rec, const Field* f)
 {
-    const ParamUse* u = &g_use[f->use - 1];
+    const ParamUse* u = &g_game->use[f->use - 1];
     FCtx c;
     int bank = 0;
     int nbank = 0;
@@ -5226,7 +5340,7 @@ static int check_flag_arg(Ps* p, const OpInfo* o, const UCHAR* rec, const Field*
 /* Appends the name for value v of field f to out; returns 0 (and appends nothing) when there is none. */
 static int name_value(const FCtx* c, const Field* f, int v, Buf* out)
 {
-    const ParamUse* u = &g_use[f->use - 1];
+    const ParamUse* u = &g_game->use[f->use - 1];
     int g = g_use_grp[f->use - 1];
     Buf t;
     int ok = 0;
@@ -5477,7 +5591,7 @@ static void print_node(PR* pr, Node* nd, int indent)
         }
         else
         {
-            print_call(pr, nd->pos, pr->d[nd->pos]);
+            print_call(pr, nd->pos, pr->ps->ins[nd->ins].op);   /* the decoded form (a length variant) */
         }
         buf_str(o, ";\n");
         break;
@@ -5596,9 +5710,44 @@ typedef struct
     int start;
     int end;
     int n;
-    int off[MAX_SCR + 1];
+    int off[MAX_SCR + 1];   /* script i starts at off[i] + hdr and ends at off[i + 1] */
+    int hdr;                /* 2 in a chain block (the length prefix), else 0 */
+    int pad_from;           /* the bytes from here to end are the block's pad */
     int last_bad;
 } BMap;
+
+/* A chain block (RE1): scripts prefixed by their u16 length, ended by a zero length. */
+static int scan_chain(const UCHAR* d, int start, int end, BMap* m)
+{
+    int q = start;
+    memset(m, 0, sizeof(*m));
+    m->start = start;
+    m->end = end;
+    m->hdr = 2;
+    for (;;)
+    {
+        int len;
+        if (q + 2 > end)
+        {
+            return fail("script chain at 0x%X runs past its end", start);
+        }
+        len = rd16(d + q);
+        if (len == 0)
+        {
+            break;
+        }
+        if (len < 2 || q + len > end || m->n >= MAX_SCR)
+        {
+            return fail("bad script length 0x%X at 0x%X", len, q);
+        }
+        m->off[m->n++] = q;
+        q += len;
+    }
+    m->off[m->n] = q;
+    m->pad_from = q + 2;
+    m->valid = 1;
+    return 0;
+}
 
 static int scan_block(const UCHAR* d, int start, int end, BMap* m)
 {
@@ -5608,6 +5757,10 @@ static int scan_block(const UCHAR* d, int start, int end, BMap* m)
     Insn* ins = NULL;
     int nins;
     int e;
+    if (g_game->chain)
+    {
+        return scan_chain(d, start, end, m);
+    }
     memset(m, 0, sizeof(*m));
     m->start = start;
     m->end = end;
@@ -5642,6 +5795,7 @@ static int scan_block(const UCHAR* d, int start, int end, BMap* m)
         free(ins);
     }
     m->off[m->n] = e;
+    m->pad_from = e;
     m->valid = 1;
     return 0;
 }
@@ -5679,7 +5833,7 @@ typedef struct
     int bend;
 } RdtInfo;
 
-static int is_rdt(const UCHAR* d, long n)
+static int is_rdt_re2(const UCHAR* d, long n)
 {
     UINT a;
     UINT b;
@@ -5698,7 +5852,11 @@ static int rdt_info(const UCHAR* d, long n, RdtInfo* r)
     int i;
     UINT bend = (UINT)n;
     UINT po;
-    if (!is_rdt(d, n))
+    if (g_game != profile_re2ds())
+    {
+        return fail("this operation is not available for %s rooms yet", g_game->name);
+    }
+    if (!is_rdt_re2(d, n))
     {
         return fail("not an RDT file");
     }
@@ -5750,7 +5908,7 @@ static int bare_regions(const UCHAR* d, long n, int reg[2][2])
     return 0;
 }
 
-static int rdt_regions(const UCHAR* d, long n, int reg[2][2])
+static int rdt_regions_re2(const UCHAR* d, long n, int reg[2][2])
 {
     RdtInfo r;
     if (rdt_info(d, n, &r) < 0)
@@ -5885,16 +6043,23 @@ static void decompile_script(const UCHAR* d, int blk, int idx, int s, int e, con
 }
 
 /* The headers every decompiled script includes, in the order they are written and loaded. */
-static const char* const g_emit_inc[] = {"SCENARIO.H", "SCD_DEF.H", "SCD_OP.H"};
+/* The headers a decompiled script includes are the profile's (g_game->inc). */
 
 static void print_includes(Buf* out)
 {
     size_t i;
-    for (i = 0; i < sizeof(g_emit_inc) / sizeof(g_emit_inc[0]); i++)
+    if (g_game != profile_re2ds())
     {
-        buf_fmt(out, "#include \"%s\"\n", g_emit_inc[i]);
+        buf_fmt(out, "#pragma scd game %s\n\n", g_game->name);
     }
-    buf_str(out, "\n");
+    for (i = 0; i < (size_t)g_game->ninc; i++)
+    {
+        buf_fmt(out, "#include \"%s\"\n", g_game->inc[i]);
+    }
+    if (g_game->ninc)
+    {
+        buf_str(out, "\n");
+    }
 }
 
 static void print_pad(Buf* out, int blk, const UCHAR* d, int from, int to, int start)
@@ -5902,7 +6067,7 @@ static void print_pad(Buf* out, int blk, const UCHAR* d, int from, int to, int s
     int i;
     if (to > from)
     {
-        buf_fmt(out, "\nconst unsigned char %s_pad[] = {", blk ? "sce_event" : "sce_init");
+        buf_fmt(out, "\nconst unsigned char sce_%s_pad[] = {", g_game->blk[blk]);
         for (i = from; i < to; i++)
         {
             buf_fmt(out, "%s0x%02X", i == from ? " " : ", ", d[i]);
@@ -5911,7 +6076,7 @@ static void print_pad(Buf* out, int blk, const UCHAR* d, int from, int to, int s
     }
     else if ((from - start) & 3)
     {
-        buf_fmt(out, "\n#pragma scd nopad %s\n", blk ? "event" : "init");
+        buf_fmt(out, "\n#pragma scd nopad %s\n", g_game->blk[blk]);
     }
 }
 
@@ -5935,7 +6100,8 @@ static int decompile_regions(const UCHAR* d, const int reg[2][2], const char* sr
         }
         nscr[b] = m[b].valid ? m[b].n : 0;
     }
-    buf_fmt(text, "/*\n * SCD room script decompiled by scd from %s\n * init block: %d script(s), event block: %d script(s)\n */\n\n", srcname, nscr[0], nscr[1]);
+    buf_fmt(text, "/*\n * SCD room script decompiled by scd from %s\n * %s block: %d script(s), %s block: %d script(s)\n */\n\n", srcname,
+            g_game->blk[0], nscr[0], g_game->blk[1], nscr[1]);
     print_includes(text);
     for (b = 0; b < 2; b++)
     {
@@ -5956,10 +6122,10 @@ static int decompile_regions(const UCHAR* d, const int reg[2][2], const char* sr
         for (i = 0; i < m[b].n; i++)
         {
             ar_reset();
-            decompile_script(d, b, i, m[b].off[i], m[b].off[i + 1], nscr, text, st);
+            decompile_script(d, b, i, m[b].off[i] + m[b].hdr, m[b].off[i + 1], nscr, text, st);
             buf_str(text, "\n");
         }
-        print_pad(text, b, d, m[b].off[m[b].n], m[b].end, m[b].start);
+        print_pad(text, b, d, m[b].pad_from, m[b].end, m[b].start);
         buf_str(text, "\n");
     }
     ar_reset();
@@ -5995,7 +6161,7 @@ int scd_format_floc(const char* name, const ScdSpliceInfo* info, char* out, size
     Builds the new RDT: the head up to the SCD, the two blocks, the old tail. Every header offset and
     Omodel pointer at or beyond the old block end moves by the size change and pScd is recomputed.
 */
-static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+static int splice_rdt_re2(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
 {
     RdtInfo r;
     int o;
@@ -6292,6 +6458,7 @@ static int prepare_source(const char* src, const char* file, ScdDiagList* dg)
     char dir[MAX_PATH_S];
     const char* dp = NULL;
     int rc;
+    source_game(src);
     if (file && file[0] != '<')
     {
         dir_of(file, dir, sizeof(dir));
@@ -6316,11 +6483,11 @@ static int load_emit_headers(const char* dir)
 {
     size_t i;
     int missing = 0;
-    for (i = 0; i < sizeof(g_emit_inc) / sizeof(g_emit_inc[0]); i++)
+    for (i = 0; i < (size_t)g_game->ninc; i++)
     {
-        if (load_header_file(g_emit_inc[i], dir, 0) < 0)
+        if (load_header_file(g_game->inc[i], dir, 0) < 0)
         {
-            sink_warn("", 0, "cannot find %s (use -I <dir>); values stay numeric", g_emit_inc[i]);
+            sink_warn("", 0, "cannot find %s (use -I <dir>); values stay numeric", g_game->inc[i]);
             missing++;
         }
     }
@@ -6374,6 +6541,10 @@ static void pub_syms_free(void);
 
 static void ensure_init(void)
 {
+    if (!g_game)
+    {
+        g_game = profile_re2ds();
+    }
     if (!g_ready)
     {
         init_ops();
@@ -6382,6 +6553,80 @@ static void ensure_init(void)
         g_finished = -1;
         g_ready = 1;
     }
+}
+
+static int g_game_forced;
+static void reset_headers(void);
+
+/* Switches the opcode table, bindings and header symbols to another game. */
+static void select_game(const GameProfile* g)
+{
+    ensure_init();
+    if (g_game != g)
+    {
+        reset_headers();
+        g_game = g;
+        g_ready = 0;
+        ensure_init();
+    }
+}
+
+/* An RDT: the game it belongs to, unless one was chosen with scd_set_game. */
+static void auto_game(const UCHAR* d, long n)
+{
+    if (g_game_forced)
+    {
+        return;
+    }
+    if (is_rdt_re2(d, n))
+    {
+        select_game(profile_re2ds());
+    }
+    else if (profile_re1()->is_rdt(d, n))
+    {
+        select_game(profile_re1());
+    }
+}
+
+/* A source: RE1 when it says "#pragma scd game re1", else RE2, unless a game was chosen. */
+static void source_game(const char* src)
+{
+    if (!g_game_forced && src)
+    {
+        select_game(strstr(src, "#pragma scd game re1") ? profile_re1() : profile_re2ds());
+    }
+}
+
+int scd_set_game(const char* name)
+{
+    int rc = SCD_OK;
+    API_BEGIN(SCD_E_FATAL);
+    if (!name || !*name)
+    {
+        g_game_forced = 0;
+    }
+    else if (!strcmp(name, "re2ds") || !strcmp(name, "re2"))
+    {
+        select_game(profile_re2ds());
+        g_game_forced = 1;
+    }
+    else if (!strcmp(name, "re1"))
+    {
+        select_game(profile_re1());
+        g_game_forced = 1;
+    }
+    else
+    {
+        rc = SCD_E_FAIL;
+    }
+    API_END();
+    return rc;
+}
+
+const char* scd_game(void)
+{
+    ensure_init();
+    return g_game->name;
 }
 
 int scd_init(void)
@@ -6448,12 +6693,13 @@ int scd_configure(const ScdConfig* cfg)
 
 int scd_emit_header_count(void)
 {
-    return (int)(sizeof(g_emit_inc) / sizeof(g_emit_inc[0]));
+    ensure_init();
+    return g_game->ninc;
 }
 
 const char* scd_emit_header_name(int i)
 {
-    return i >= 0 && i < scd_emit_header_count() ? g_emit_inc[i] : NULL;
+    return i >= 0 && i < scd_emit_header_count() ? g_game->inc[i] : NULL;
 }
 
 int scd_header_files(ScdHeaderFile* out, int max)
@@ -6775,6 +7021,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     rc = check_input(d, n, "decompile");
     if (rc == 0)
     {
+        auto_game(d, n);
         load_emit_headers(hdr_dir);
         rc = is_rdt(d, n) ? rdt_regions(d, n, reg) : bare_regions(d, n, reg);
     }
@@ -7084,7 +7331,7 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
             fail("bare SCD differs from the extracted block bytes");
             rc = -1;
         }
-        else
+        else if (!g_game->chain)   /* bare SCD files are RE2 only so far */
         {
             int r2[2][2];
             if (bare_regions(bare.p, bare.n, r2) < 0 || r2[1][0] != reg[1][0] - reg[0][0] || r2[1][1] != bare.n)
@@ -7117,6 +7364,7 @@ int scd_roundtrip(const unsigned char* d, long n, const char* hdr_dir, ScdRoundt
     rc = check_input(d, n, "round trip");
     if (rc == 0)
     {
+        auto_game(d, n);
         load_emit_headers(hdr_dir);
         rc = roundtrip_buf(d, n, &out->raw, &out->scripts);
     }
@@ -7190,8 +7438,8 @@ static void pub_ops_build(void)
             p->off = f->off;
             p->size = f->size;
             p->kind = f->kind;
-            p->group = f->use ? g_use[f->use - 1].group : NULL;
-            p->group_is_flags = f->use && g_use[f->use - 1].rule == R_MASK;
+            p->group = f->use ? g_game->use[f->use - 1].group : NULL;
+            p->group_is_flags = f->use && g_game->use[f->use - 1].rule == R_MASK;
             p->rule = f->use ? use_hint(g_use[f->use - 1].rule) : NULL;
         }
     }
@@ -7630,4 +7878,314 @@ int scd_disasm(const unsigned char* script, int len, int blk, int nscr_init, int
 void scd_free_mem(void* p)
 {
     scd_xfree(p);
+}
+
+
+/* -------------------------------------------------------------------- game profiles */
+
+/*
+    RE1 (Resident Evil / Biohazard, PlayStation retail family, Director's Cut and Dual Shock):
+    room scripts are two chains, the init script (RDT header slot +0x60) and the main script
+    (+0x64), each a sequence of length-prefixed blocks ended by a zero length; one block is one
+    script function. Instruction lengths follow the handlers of Sce_jmp_tbl (0x53 opcodes in the
+    Dual Shock version); operands without a known structure are written as P1 (byte 1) and
+    W2, W4, ... (the halfwords that follow).
+
+    Three opcodes change length with an operand: Se_on (10 bytes when byte 4 is 0..3, else 6),
+    Enemy_prop_set (by byte 3) and Player_prop_set (by byte 1). Their other forms are the table
+    entries Se_on6, Enemy_prop_set4 / Enemy_prop_set8 and Player_prop_set2.
+*/
+static const char* const re1_spec[] = {
+    "00 Evt_end 2 1.1.u.P1",
+    "01 Ifel_ck 2 1.1.u.Ofs",
+    "02 Else_ck 2 1.1.u.Ofs",
+    "03 Endif 2 1.1.x.00",
+    "04 Ck 4 1.1.u.P1 2.2.u.W2",
+    "05 Set 4 1.1.u.P1 2.2.u.W2",
+    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
+    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
+    "09 Cut_chg 2 1.1.u.P1",
+    "0A Cut_old 2 1.1.u.P1",
+    "0B Message_on 4 1.1.u.P1 2.2.u.W2",
+    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
+    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16",
+    "0E Nop 2 1.1.u.P1",
+    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "10 Used_item_ck 2 1.1.u.P1",
+    "11 Picked_item_ck 2 1.1.u.P1",
+    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
+    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
+    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
+    "15 Bgm_play 2 1.1.u.P1",
+    "16 Bgm_stop 2 1.1.u.P1",
+    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
+    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
+    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
+    "1A Keep_Item_ck 2 1.1.u.P1",
+    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
+    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "1D Equipped_item_ck 2 1.1.u.P1",
+    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",
+    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
+    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
+    "23 Cut_auto 2 1.1.u.P1",
+    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
+    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
+    "26 Sep_pause 2 1.1.u.P1",
+    "27 Bgm_fade_set 2 1.1.u.P1",
+    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "29 Movie_on 2 1.1.u.P1",
+    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",
+    "2C Sce_Item_lost 2 1.1.u.P1",
+    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",
+    "2E Nop_2e 2 1.1.u.P1",
+    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",
+    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "31 Save 4 1.1.u.P1 2.2.u.W2",
+    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",
+    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",
+    "34 Col_chg_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",
+    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",
+    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",
+    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",
+    "39 Enemy_flags_get 2 1.1.u.P1",
+    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",
+    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "3E Sce_espr_kill 2 1.1.u.P1",
+    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14",
+    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",
+    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",
+    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",
+    "44 Evt_kill 2 1.1.u.P1",
+    "45 Player_posy_add 2 1.1.u.P1",
+    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42",
+    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "48 Effect_pool_clear 2 1.1.u.P1",
+    "49 Room_sprite_hide 2 1.1.u.P1",
+    "4A Bgm_restore 2 1.1.u.P1",
+    "4B Bgm_stop_all 2 1.1.u.P1",
+    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",
+    "4D Player_joint_tint 2 1.1.u.P1",
+    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",
+    "4F Vib_set0 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "50 Vib_set1 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "51 Vib_fade_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "52 Vibrate_stop 2 1.1.u.P1",
+    "F0=17 Se_on6 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
+    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "F3=33 Player_prop_set2 2 1.1.u.P1",
+};
+
+static int re1_variant(const UCHAR* d, int pos, int end)
+{
+    static const signed char enemy_prop[11] = { 6, 8, 6, 6, -1, 6, 4, -1, 4, 6, 6 };
+    static const signed char player_prop[11] = { 2, 4, -1, 4, 2, 4, 2, 2, 4, 4, 4 };
+    int n;
+    switch (d[pos])
+    {
+    case 0x17:
+        return pos + 5 <= end && d[pos + 4] <= 3 ? -1 : 0xF0;
+    case 0x28:
+        n = pos + 4 <= end && d[pos + 3] < 11 ? enemy_prop[d[pos + 3]] : -1;
+        return n == 6 ? -1 : n == 4 ? 0xF1 : n == 8 ? 0xF2 : -2;
+    case 0x33:
+        n = pos + 2 <= end && d[pos + 1] < 11 ? player_prop[d[pos + 1]] : -1;
+        return n == 4 ? -1 : n == 2 ? 0xF3 : -2;
+    default:
+        return d[pos] < 0x53 ? -1 : -2;
+    }
+}
+
+/* RE1 RDT: u8 sprites, cameras, objects, items; 19 section offsets at +0x48; cameras at +0x94. */
+static UINT re1_slot(const UCHAR* d, int k)
+{
+    return rd32(d + 0x48 + 4 * k);
+}
+
+static int is_rdt_re1(const UCHAR* d, long n)
+{
+    int k;
+    UINT ncam;
+    if (n < 0x94 || is_rdt_re2(d, n))
+    {
+        return 0;
+    }
+    ncam = d[1];
+    if (ncam == 0 || ncam > 16 || 0x94u + 0x2Cu * ncam > (UINT)n)
+    {
+        return 0;
+    }
+    for (k = 0; k < 19; k++)
+    {
+        if (re1_slot(d, k) > (UINT)n)
+        {
+            return 0;
+        }
+    }
+    return re1_slot(d, 6) >= 0x94u + 0x2Cu * ncam && re1_slot(d, 6) + 2 <= (UINT)n && re1_slot(d, 7) + 2 <= (UINT)n;
+}
+
+/* The end of the section that starts at start: the next section offset of the header, or the file end. */
+static int re1_section_end(const UCHAR* d, long n, UINT start)
+{
+    UINT e = (UINT)n;
+    int k;
+    for (k = 0; k < 19; k++)
+    {
+        UINT v = re1_slot(d, k);
+        if (v > start && v < e)
+        {
+            e = v;
+        }
+    }
+    return (int)e;
+}
+
+static int rdt_regions_re1(const UCHAR* d, long n, int reg[2][2])
+{
+    if (!is_rdt_re1(d, n))
+    {
+        return fail("not an RE1 RDT file");
+    }
+    reg[0][0] = (int)re1_slot(d, 6);
+    reg[0][1] = re1_section_end(d, n, re1_slot(d, 6));
+    reg[1][0] = (int)re1_slot(d, 7);
+    reg[1][1] = re1_section_end(d, n, re1_slot(d, 7));
+    if (reg[0][1] != reg[1][0])
+    {
+        return fail("the main script (0x%X) does not follow the init script (0x%X..0x%X)", reg[1][0], reg[0][0], reg[0][1]);
+    }
+    return 0;
+}
+
+/* Adds delta to the file offset at out[at] when it points at or beyond from. */
+static void re1_shift(Buf* out, long at, int from, long delta)
+{
+    UINT v;
+    if (at < 0 || at + 4 > out->n)
+    {
+        return;
+    }
+    v = rd32(out->p + at);
+    if (v >= (UINT)from)
+    {
+        wr32(out->p + at, (UINT)((long)v + delta));
+    }
+}
+
+/*
+    The new RE1 RDT: the head, the two chains, the old tail. Every file offset at or beyond the old
+    end of the main script moves with the size change: the header sections, the camera masks and
+    their textures, and the TMD / TIM offsets of the object and item models.
+*/
+static int splice_rdt_re1(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+{
+    int reg[2][2];
+    long delta;
+    int k;
+    UINT i;
+    if (rdt_regions_re1(base, bn, reg) < 0)
+    {
+        return -1;
+    }
+    delta = (long)(b1->n + b2->n) - (reg[1][1] - reg[0][0]);
+    memset(out, 0, sizeof(*out));
+    buf_put(out, base, reg[0][0]);
+    buf_put(out, b1->p, b1->n);
+    buf_put(out, b2->p, b2->n);
+    buf_put(out, base + reg[1][1], (int)(bn - reg[1][1]));
+    for (k = 0; k < 19; k++)
+    {
+        if (k != 7)
+        {
+            re1_shift(out, 0x48 + 4 * k, reg[1][1], delta);
+        }
+    }
+    wr32(out->p + 0x64, (UINT)(reg[0][0] + b1->n));
+    for (i = 0; i < base[1]; i++)
+    {
+        re1_shift(out, 0x94 + 0x2C * (long)i, reg[1][1], delta);
+        re1_shift(out, 0x98 + 0x2C * (long)i, reg[1][1], delta);
+    }
+    for (k = 0; k < 2; k++)
+    {
+        UINT tab = rd32(out->p + (k ? 0x54 : 0x50));
+        UINT cnt = base[k ? 3 : 2];
+        for (i = 0; i < 2 * cnt && tab + 4 * i + 4 <= (UINT)out->n; i++)
+        {
+            re1_shift(out, (long)(tab + 4 * i), reg[1][1], delta);
+        }
+    }
+    return 0;
+}
+
+static const char* const re2_inc[] = {"SCENARIO.H", "SCD_DEF.H", "SCD_OP.H"};
+
+static const GameProfile g_prof_re2ds =
+{
+    "re2ds", op_spec, (int)(sizeof(op_spec) / sizeof(op_spec[0])),
+    0x00, 0x01, 0x06, 0x07, 0x08, 0x0D, 0x0E, 0x0F, 0x10,
+    0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x1D,
+    0x19, 0x1A,
+    4, 2, 2, 2,
+    re2_pred,
+    g_use, NUSE_RE2,
+    re2_inc, (int)(sizeof(re2_inc) / sizeof(re2_inc[0])),
+    {"init", "event"},
+    0,
+    NULL,
+    is_rdt_re2, rdt_regions_re2, splice_rdt_re2
+};
+
+/* RE1 condition terms: Ck, Byte_ck, Cmp and the item / position / key / direction checks. */
+static const unsigned char re1_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x1D, 0x22, 0x36, 0x38, 0x3C, 0x3F, 0xFF };
+
+static const GameProfile g_prof_re1 =
+{
+    "re1", re1_spec, (int)(sizeof(re1_spec) / sizeof(re1_spec[0])),
+    0x0E, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1,
+    re1_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+static const GameProfile* profile_re2ds(void)
+{
+    return &g_prof_re2ds;
+}
+
+static const GameProfile* profile_re1(void)
+{
+    return &g_prof_re1;
+}
+
+static int is_rdt(const UCHAR* d, long n)
+{
+    return g_game->is_rdt(d, n);
+}
+
+static int rdt_regions(const UCHAR* d, long n, int reg[2][2])
+{
+    return g_game->regions(d, n, reg);
+}
+
+static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+{
+    return g_game->splice(base, bn, b1, b2, out);
 }

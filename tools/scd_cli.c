@@ -582,7 +582,7 @@ static int cmd_verify(const char* path)
 static void usage(void)
 {
     fprintf(stderr,
-            "usage: scd [-I <dir>]... <command>\n"
+            "usage: scd [-I <dir>]... [-G re2ds|re1] <command>\n"
             "       scd -d <in.rdt|in.scd> <out.c>        decompile to C\n"
             "       scd -c <in.c> <out.scd>               compile to a bare SCD\n"
             "       scd -c <in.c> <base.rdt> <out.rdt>    compile and splice into a copy of base.rdt\n"
@@ -598,7 +598,10 @@ static void usage(void)
             "\n"
             "headers (SCENARIO.H, SCD_DEF.H, SCD_OP.H) are searched in the directory of the input file,\n"
             "then in each -I directory (at most %d), then in ..\\Bio2\\prog\\def relative to the directory\n"
-            "of scd.exe; a scd.exe kept outside tools\\ needs -I <path to Bio2\\prog\\def>.\n",
+            "of scd.exe; a scd.exe kept outside tools\\ needs -I <path to Bio2\\prog\\def>.\n"
+            "\n"
+            "-G picks the game; without it an RDT is recognised by its header (RE2 Dual Shock or RE1) and a\n"
+            "source is RE1 when it has the line #pragma scd game re1 (scd -d writes it), else RE2.\n",
             SCD_MAX_INC);
 }
 
@@ -626,6 +629,7 @@ int scd_cli_main(int argc, char** argv)
     int a;
     int n = 1;
     ScdConfig cfg;
+    const char* game = NULL;
     char defdir[MAX_PATH_S];
     memset(&cfg, 0, sizeof(cfg));
     default_dir(argv[0], defdir, sizeof(defdir));
@@ -648,6 +652,15 @@ int scd_cli_main(int argc, char** argv)
             }
             cfg.inc_dir[cfg.n_inc++] = d;
         }
+        else if (!strncmp(argv[a], "-G", 2))
+        {
+            game = argv[a][2] ? argv[a] + 2 : a + 1 < argc ? argv[++a] : NULL;
+            if (!game || !game[0])
+            {
+                fprintf(stderr, "scd: -G needs a game (re2ds or re1)\n");
+                return 2;
+            }
+        }
         else
         {
             argv[n++] = argv[a];
@@ -657,6 +670,11 @@ int scd_cli_main(int argc, char** argv)
     if (scd_init() < 0 || scd_configure(&cfg) < 0)
     {
         return die_fatal();
+    }
+    if (game && scd_set_game(game) != SCD_OK)
+    {
+        fprintf(stderr, "scd: unknown game %s (re2ds or re1)\n", game);
+        return 2;
     }
     if (argc >= 3 && !strcmp(argv[1], "-t"))
     {

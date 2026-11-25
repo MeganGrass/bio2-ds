@@ -121,6 +121,16 @@ typedef struct
 /* Builds the opcode table. Idempotent; every other entry point calls it when needed. */
 int scd_init(void);
 
+/*
+    The game whose bytecode the library reads and writes: "re2ds" (Resident Evil 2 Dual Shock, the
+    default) or "re1" (Resident Evil, PlayStation retail family; init and main scripts). With a name,
+    the game stays fixed until scd_set_game(NULL); without one, scd_decompile and scd_roundtrip pick
+    the game from the RDT header and a compile picks RE1 when the source has the line
+    "#pragma scd game re1". Returns SCD_E_FAIL for an unknown name. scd_game names the current one.
+*/
+int scd_set_game(const char* name);
+const char* scd_game(void);
+
 /* Sets the header search path and forgets the headers read so far. */
 int scd_configure(const ScdConfig* cfg);
 
