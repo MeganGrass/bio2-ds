@@ -830,50 +830,96 @@ static const char* const op_spec[] = {
     "8E Sce_em_set2 24 1.1.x.00 2.1.s.Em_no 3.1.u.Id 4.2.u.Type 6.1.u.nFloor 7.1.u.Sound_flg 8.1.u.Model_type 9.1.u.Em_set_flg 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_y 18.2.s.Motion 20.2.s.Ctr_flg 22.1.u.Rnd_flg 23.1.x.00",
 };
 
-#define OP_NOP      0x00
-#define OP_EVT_END  0x01
-#define OP_IFEL     0x06
-#define OP_ELSE     0x07
-#define OP_ENDIF    0x08
-#define OP_FOR      0x0D
-#define OP_NEXT     0x0E
-#define OP_WHILE    0x0F
-#define OP_EWHILE   0x10
-#define OP_DO       0x11
-#define OP_EDWHILE  0x12
-#define OP_SWITCH   0x13
-#define OP_CASE     0x14
-#define OP_DEFAULT  0x15
-#define OP_ESWITCH  0x16
-#define OP_GOTO     0x17
-#define OP_WORK_COPY 0x1D
-#define OP_RETURN   0x19
-#define OP_BREAK    0x1A
+/*
+    The game profile: everything the compiler and decompiler need to know about one game's
+    bytecode besides the opcode table. Control opcodes are -1 when the game has no such opcode
+    (they then never match a decoded opcode, which is always 0..255).
+
+    ifel_hdr / len_off / len_size describe Ifel_ck and Else_ck: the instruction size and where
+    the unsigned branch length sits. Ifel_ck branches to its end + length, Else_ck to its own
+    position + length (the bases of the RE2 Dual Shock and RE1 handlers alike). else_trailer is the
+    number of zero bytes (Nop, Nop in RE2) between an else body and the Else_ck target.
+*/
+typedef struct
+{
+    const char* name;
+    const char* const* spec;
+    int nspec;
+    int op_nop, op_evt_end, op_ifel, op_else, op_endif, op_for, op_next, op_while, op_ewhile;
+    int op_do, op_edwhile, op_switch, op_case, op_default, op_eswitch, op_goto, op_work_copy;
+    int op_return, op_break;
+    int ifel_hdr, len_off, len_size, else_trailer;
+    const unsigned char* pred;      /* predicate opcodes (condition terms), 0xFF terminated */
+} GameProfile;
+
+static const unsigned char re2_pred[] = { 0x21, 0x23, 0x39, 0x3E, 0x4F, 0x50, 0x5E, 0x81, 0x85, 0x86, 0xFF };
+
+static const GameProfile g_re2ds =
+{
+    "re2ds", op_spec, (int)(sizeof(op_spec) / sizeof(op_spec[0])),
+    0x00, 0x01, 0x06, 0x07, 0x08, 0x0D, 0x0E, 0x0F, 0x10,
+    0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x1D,
+    0x19, 0x1A,
+    4, 2, 2, 2,
+    re2_pred
+};
+
+static const GameProfile* g_game = &g_re2ds;
+
+#define OP_NOP       (g_game->op_nop)
+#define OP_EVT_END   (g_game->op_evt_end)
+#define OP_IFEL      (g_game->op_ifel)
+#define OP_ELSE      (g_game->op_else)
+#define OP_ENDIF     (g_game->op_endif)
+#define OP_FOR       (g_game->op_for)
+#define OP_NEXT      (g_game->op_next)
+#define OP_WHILE     (g_game->op_while)
+#define OP_EWHILE    (g_game->op_ewhile)
+#define OP_DO        (g_game->op_do)
+#define OP_EDWHILE   (g_game->op_edwhile)
+#define OP_SWITCH    (g_game->op_switch)
+#define OP_CASE      (g_game->op_case)
+#define OP_DEFAULT   (g_game->op_default)
+#define OP_ESWITCH   (g_game->op_eswitch)
+#define OP_GOTO      (g_game->op_goto)
+#define OP_WORK_COPY (g_game->op_work_copy)
+#define OP_RETURN    (g_game->op_return)
+#define OP_BREAK     (g_game->op_break)
 
 static int is_ctl_op(int op)
 {
-    return (op >= 0x06 && op <= 0x08) || (op >= 0x0D && op <= 0x17) || op == OP_RETURN || op == OP_BREAK;
+    return op >= 0 && (op == OP_IFEL || op == OP_ELSE || op == OP_ENDIF || op == OP_FOR || op == OP_NEXT
+                       || op == OP_WHILE || op == OP_EWHILE || op == OP_DO || op == OP_EDWHILE || op == OP_SWITCH
+                       || op == OP_CASE || op == OP_DEFAULT || op == OP_ESWITCH || op == OP_GOTO
+                       || op == OP_RETURN || op == OP_BREAK);
 }
 
 static int is_pred_op(int op)
 {
-    switch (op)
+    const unsigned char* q;
+    for (q = g_game->pred; *q != 0xFF; q++)
     {
-    case 0x21: case 0x23: case 0x39: case 0x3E: case 0x4F: case 0x50:
-    case 0x5E: case 0x81: case 0x85: case 0x86:
-        return 1;
-    default:
-        return 0;
+        if (*q == op)
+        {
+            return 1;
+        }
     }
+    return 0;
+}
+
+/* The branch length field of Ifel_ck / Else_ck at instruction position p. */
+static int ctl_len(const UCHAR* d, int p)
+{
+    return g_game->len_size == 1 ? d[p + g_game->len_off] : (d[p + g_game->len_off] | d[p + g_game->len_off + 1] << 8);
 }
 
 static void init_ops(void)
 {
     size_t i;
     memset(g_ops, 0, sizeof(g_ops));
-    for (i = 0; i < sizeof(op_spec) / sizeof(op_spec[0]); i++)
+    for (i = 0; i < (size_t)g_game->nspec; i++)
     {
-        const char* s = op_spec[i];
+        const char* s = g_game->spec[i];
         int op;
         int len;
         int used = 0;
@@ -2795,6 +2841,35 @@ static int emit_head(Fn* f, int op, int b1, int w)
     return at;
 }
 
+/* Ifel_ck / Else_ck head in the profile's encoding, branch length 0 until patched. */
+static int ctl_head(Fn* f, int op)
+{
+    int at = f->out.n;
+    int i;
+    buf_u8(&f->out, op);
+    for (i = 1; i < g_game->ifel_hdr; i++)
+    {
+        buf_u8(&f->out, 0);
+    }
+    return at;
+}
+
+/* Patches the branch length of the Ifel_ck / Else_ck at at: target - base, unsigned. */
+static int patch_ctl(Ps* p, Fn* f, int at, int target, int base)
+{
+    long ofs = (long)target - base;
+    if (g_game->len_size == 2)
+    {
+        return patch_rel(p, f, at + g_game->len_off, target, base, 0);
+    }
+    if (ofs < 0 || ofs > 255)
+    {
+        return perr(p, "branch length %ld does not fit in 8 bits", ofs);
+    }
+    f->out.p[at + g_game->len_off] = (UCHAR)ofs;
+    return 0;
+}
+
 static int st_if(Ps* p, Fn* f)
 {
     int at;
@@ -2803,7 +2878,7 @@ static int st_if(Ps* p, Fn* f)
     {
         return -1;
     }
-    at = emit_head(f, OP_IFEL, 0, 0);
+    at = ctl_head(f, OP_IFEL);
     if (CUR(p).kind == T_NUM && CUR(p).val == 1 && p->t[p->pos + 1].kind == T_P && !strcmp(p->t[p->pos + 1].s, ")"))
     {
         p->pos++;
@@ -2835,19 +2910,22 @@ static int st_if(Ps* p, Fn* f)
     if (is_id(p, "else"))
     {
         int pe;
+        int k;
         p->pos++;
-        pe = emit_head(f, OP_ELSE, 0, 0);
-        if (patch_rel(p, f, at + 2, pe + 4, at + 4, 0) < 0 || stmt(p, f) < 0)
+        pe = ctl_head(f, OP_ELSE);
+        if (patch_ctl(p, f, at, pe + g_game->ifel_hdr, at + g_game->ifel_hdr) < 0 || stmt(p, f) < 0)
         {
             return -1;
         }
-        buf_u8(&f->out, 0);
-        buf_u8(&f->out, 0);
-        return patch_rel(p, f, pe + 2, f->out.n, pe, 0);
+        for (k = 0; k < g_game->else_trailer; k++)
+        {
+            buf_u8(&f->out, 0);
+        }
+        return patch_ctl(p, f, pe, f->out.n, pe);
     }
     buf_u8(&f->out, OP_ENDIF);
     buf_u8(&f->out, 0);
-    return patch_rel(p, f, at + 2, f->out.n, at + 4, 0);
+    return patch_ctl(p, f, at, f->out.n, at + g_game->ifel_hdr);
 }
 
 /* Condition area of While/Edwhile: terms joined by u16 logic words. */
@@ -3920,18 +3998,16 @@ static int decode_one(const UCHAR* d, int pos, int end, Insn* in, int allow_ctl)
 static int insn_target(const UCHAR* d, const Insn* in)
 {
     int p = in->pos;
-    switch (in->op)
-    {
-    case OP_IFEL: return p + 4 + rd16(d + p + 2);
-    case OP_ELSE: return p + rd16(d + p + 2);
-    case OP_FOR: return p + 6 + rds16(d + p + 2);
-    case OP_WHILE: return p + 4 + rds16(d + p + 2);
-    case OP_DO: return p + 4 + rds16(d + p + 2);
-    case OP_SWITCH: return p + 4 + rd16(d + p + 2);
-    case OP_CASE: return p + 6 + rd16(d + p + 2);
-    case OP_GOTO: return p + rds16(d + p + 4);
-    default: return -1;
-    }
+    int op = in->op;
+    if (op == OP_IFEL) return p + g_game->ifel_hdr + ctl_len(d, p);
+    if (op == OP_ELSE) return p + ctl_len(d, p);
+    if (op == OP_FOR) return p + 6 + rds16(d + p + 2);
+    if (op == OP_WHILE) return p + 4 + rds16(d + p + 2);
+    if (op == OP_DO) return p + 4 + rds16(d + p + 2);
+    if (op == OP_SWITCH) return p + 4 + rd16(d + p + 2);
+    if (op == OP_CASE) return p + 6 + rd16(d + p + 2);
+    if (op == OP_GOTO) return p + rds16(d + p + 4);
+    return -1;
 }
 
 /*
@@ -4132,7 +4208,7 @@ static int parse_if(PS* s, NList* out)
     else if (c->op == OP_ELSE)
     {
         int e;
-        if (need_canon(c) < 0 || c->pos + 4 != target)
+        if (need_canon(c) < 0 || c->pos + g_game->ifel_hdr != target)
         {
             return fail("Else_ck at 0x%X does not match if at 0x%X", c->pos, nd->pos);
         }
@@ -4140,17 +4216,20 @@ static int parse_if(PS* s, NList* out)
         nd->body.endpos = c->pos;
         nd->has_else = 1;
         s->i++;
-        if (parse_seq(s, &nd->els, e - 2) < 0)
+        if (parse_seq(s, &nd->els, e - g_game->else_trailer) < 0)
         {
             return -1;
         }
-        if (s->i + 1 >= s->n || s->ins[s->i].pos != e - 2 || s->ins[s->i].op != OP_NOP || s->ins[s->i + 1].op != OP_NOP
-            || s->ins[s->i + 1].pos != e - 1)
+        if (g_game->else_trailer)
         {
-            return fail("else of 0x%X does not end with Nop, Nop", nd->pos);
+            if (s->i + 1 >= s->n || s->ins[s->i].pos != e - 2 || s->ins[s->i].op != OP_NOP || s->ins[s->i + 1].op != OP_NOP
+                || s->ins[s->i + 1].pos != e - 1)
+            {
+                return fail("else of 0x%X does not end with Nop, Nop", nd->pos);
+            }
+            s->i += 2;
         }
-        nd->els.endpos = e - 2;
-        s->i += 2;
+        nd->els.endpos = e - g_game->else_trailer;
     }
     else
     {
@@ -4327,48 +4406,48 @@ static int parse_seq_(PS* s, NList* out, int limit)
                 return fail("else block overruns its end at 0x%X", in->pos);
             }
         }
-        switch (in->op)
+        if (in->op == OP_ENDIF || in->op == OP_ELSE || in->op == OP_NEXT || in->op == OP_EWHILE
+            || in->op == OP_EDWHILE || in->op == OP_CASE || in->op == OP_DEFAULT || in->op == OP_ESWITCH)
         {
-        case OP_ENDIF:
-        case OP_ELSE:
-        case OP_NEXT:
-        case OP_EWHILE:
-        case OP_EDWHILE:
-        case OP_CASE:
-        case OP_DEFAULT:
-        case OP_ESWITCH:
             return 0;
-        case OP_IFEL:
+        }
+        else if (in->op == OP_IFEL)
+        {
             if (parse_if(s, out) < 0)
             {
                 return -1;
             }
-            break;
-        case OP_FOR:
+        }
+        else if (in->op == OP_FOR)
+        {
             if (parse_loop(s, out, N_FOR) < 0)
             {
                 return -1;
             }
-            break;
-        case OP_WHILE:
+        }
+        else if (in->op == OP_WHILE)
+        {
             if (parse_loop(s, out, N_WHILE) < 0)
             {
                 return -1;
             }
-            break;
-        case OP_DO:
+        }
+        else if (in->op == OP_DO)
+        {
             if (parse_loop(s, out, N_DO) < 0)
             {
                 return -1;
             }
-            break;
-        case OP_SWITCH:
+        }
+        else if (in->op == OP_SWITCH)
+        {
             if (parse_switch(s, out) < 0)
             {
                 return -1;
             }
-            break;
-        case OP_GOTO:
+        }
+        else if (in->op == OP_GOTO)
+        {
             nd = node_new(N_GOTO, in->pos);
             nd->ins = s->i;
             if (!in->canon)
@@ -4390,8 +4469,9 @@ static int parse_seq_(PS* s, NList* out, int limit)
             }
             nl_push(out, nd);
             s->i++;
-            break;
-        default:
+        }
+        else
+        {
             if (in->op == OP_WHILE || in->op == OP_EDWHILE)
             {
                 return fail("stray condition opcode");
@@ -4400,7 +4480,6 @@ static int parse_seq_(PS* s, NList* out, int limit)
             nd->ins = s->i;
             nl_push(out, nd);
             s->i++;
-            break;
         }
     }
     return 0;
