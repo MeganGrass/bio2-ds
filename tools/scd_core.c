@@ -868,6 +868,7 @@ typedef struct
     int ninc;
     const char* blk[2];
     int chain;
+    int packed;                     /* 1: the room file is the RDT packed with the Saturn GAME1 LZ */
     int (*variant)(const UCHAR* d, int pos, int end);
     int (*is_rdt)(const UCHAR* d, long n);
     int (*regions)(const UCHAR* d, long n, int reg[2][2]);
@@ -924,7 +925,10 @@ static int is_pred_op(int op)
 
 static int is_rdt(const UCHAR* d, long n);
 static void auto_game(const UCHAR* d, long n);
+static int is_rdt_re1sat(const UCHAR* d, long n);
+static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn);
 static void source_game(const char* src);
+static const GameProfile* profile_named(const char* name);
 static int rdt_regions(const UCHAR* d, long n, int reg[2][2]);
 static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out);
 
@@ -6584,18 +6588,42 @@ static void auto_game(const UCHAR* d, long n)
     }
     else if (profile_re1()->is_rdt(d, n))
     {
-        select_game(profile_re1());
+        if (!g_game->chain || g_game->packed)
+        {
+            select_game(profile_re1());
+        }
+    }
+    else if (is_rdt_re1sat(d, n))
+    {
+        select_game(profile_named("re1sat"));
     }
 }
 
-/* A source: RE1 when it says "#pragma scd game re1", else RE2, unless a game was chosen. */
+/* A source: the game its "#pragma scd game <name>" line names, else RE2, unless a game was chosen. */
 static void source_game(const char* src)
 {
-    if (!g_game_forced && src)
+    const GameProfile* g = NULL;
+    const char* t;
+    if (g_game_forced || !src)
     {
-        select_game(strstr(src, "#pragma scd game re1") ? profile_re1() : profile_re2ds());
+        return;
     }
+    t = strstr(src, "#pragma scd game ");
+    if (t)
+    {
+        char name[16];
+        size_t k = 0;
+        t += 17;
+        while ((isalnum((UCHAR)*t) || *t == '_') && k < sizeof(name) - 1)
+        {
+            name[k++] = *t++;
+        }
+        name[k] = 0;
+        g = profile_named(name);
+    }
+    select_game(g ? g : profile_re2ds());
 }
+
 
 int scd_set_game(const char* name)
 {
@@ -6605,14 +6633,9 @@ int scd_set_game(const char* name)
     {
         g_game_forced = 0;
     }
-    else if (!strcmp(name, "re2ds") || !strcmp(name, "re2"))
+    else if (profile_named(name))
     {
-        select_game(profile_re2ds());
-        g_game_forced = 1;
-    }
-    else if (!strcmp(name, "re1"))
-    {
-        select_game(profile_re1());
+        select_game(profile_named(name));
         g_game_forced = 1;
     }
     else
@@ -7000,6 +7023,7 @@ int scd_insert(const unsigned char* bare, long n, const unsigned char* base, lon
 int scd_decompile(const unsigned char* d, long n, const char* srcname, const char* hdr_dir,
                   ScdBuf* text, ScdDecompInfo* info, ScdDiagList* dg)
 {
+    Buf unpacked;
     int rc;
     int reg[2][2];
     int nscr[2];
@@ -7008,6 +7032,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     API_BEGIN(SCD_E_FATAL);
     save = g_sink;
     g_sink = dg;
+    memset(&unpacked, 0, sizeof(unpacked));
     memset(text, 0, sizeof(*text));
     if (info)
     {
@@ -7023,7 +7048,8 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     {
         auto_game(d, n);
         load_emit_headers(hdr_dir);
-        rc = is_rdt(d, n) ? rdt_regions(d, n, reg) : bare_regions(d, n, reg);
+        d = room_bytes(d, n, &unpacked, &n);
+        rc = !d ? -1 : is_rdt(d, n) ? rdt_regions(d, n, reg) : bare_regions(d, n, reg);
     }
     if (rc == 0)
     {
@@ -7047,6 +7073,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
         buf_free(text);
     }
     free(st);
+    buf_free(&unpacked);
     ar_reset();
     rc = api_result(rc, dg, "");
     g_sink = save;
@@ -7364,9 +7391,12 @@ int scd_roundtrip(const unsigned char* d, long n, const char* hdr_dir, ScdRoundt
     rc = check_input(d, n, "round trip");
     if (rc == 0)
     {
+        Buf unpacked;
         auto_game(d, n);
         load_emit_headers(hdr_dir);
-        rc = roundtrip_buf(d, n, &out->raw, &out->scripts);
+        d = room_bytes(d, n, &unpacked, &n);
+        rc = d ? roundtrip_buf(d, n, &out->raw, &out->scripts) : -1;
+        buf_free(&unpacked);
     }
     out->ok = rc == 0;
     if (rc < 0)
@@ -7985,7 +8015,96 @@ static const char* const re1_spec[] = {
     "F3=33 Player_prop_set2 2 1.1.u.P1",
 };
 
-static int re1_variant(const UCHAR* d, int pos, int end)
+/* RE1 PC: 0x4F Sce_costume_set and 0x50 Sce_costume_ck replace the Dual Shock vibration opcodes. */
+static const char* const re1pc_spec[] = {
+    "00 Evt_end 2 1.1.u.P1",
+    "01 Ifel_ck 2 1.1.u.Ofs",
+    "02 Else_ck 2 1.1.u.Ofs",
+    "03 Endif 2 1.1.x.00",
+    "04 Ck 4 1.1.u.P1 2.2.u.W2",
+    "05 Set 4 1.1.u.P1 2.2.u.W2",
+    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
+    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
+    "09 Cut_chg 2 1.1.u.P1",
+    "0A Cut_old 2 1.1.u.P1",
+    "0B Message_on 4 1.1.u.P1 2.2.u.W2",
+    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
+    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16",
+    "0E Nop 2 1.1.u.P1",
+    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "10 Used_item_ck 2 1.1.u.P1",
+    "11 Picked_item_ck 2 1.1.u.P1",
+    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
+    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
+    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
+    "15 Bgm_play 2 1.1.u.P1",
+    "16 Bgm_stop 2 1.1.u.P1",
+    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
+    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
+    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
+    "1A Keep_Item_ck 2 1.1.u.P1",
+    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
+    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "1D Equipped_item_ck 2 1.1.u.P1",
+    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",
+    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
+    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
+    "23 Cut_auto 2 1.1.u.P1",
+    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
+    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
+    "26 Sep_pause 2 1.1.u.P1",
+    "27 Bgm_fade_set 2 1.1.u.P1",
+    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "29 Movie_on 2 1.1.u.P1",
+    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",
+    "2C Sce_Item_lost 2 1.1.u.P1",
+    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",
+    "2E Nop_2e 2 1.1.u.P1",
+    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",
+    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "31 Save 4 1.1.u.P1 2.2.u.W2",
+    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",
+    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",
+    "34 Col_chg_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",
+    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",
+    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",
+    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",
+    "39 Enemy_flags_get 2 1.1.u.P1",
+    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",
+    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
+    "3E Sce_espr_kill 2 1.1.u.P1",
+    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14",
+    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",
+    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",
+    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",
+    "44 Evt_kill 2 1.1.u.P1",
+    "45 Player_posy_add 2 1.1.u.P1",
+    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42",
+    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "48 Effect_pool_clear 2 1.1.u.P1",
+    "49 Room_sprite_hide 2 1.1.u.P1",
+    "4A Bgm_restore 2 1.1.u.P1",
+    "4B Bgm_stop_all 2 1.1.u.P1",
+    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",
+    "4D Player_joint_tint 2 1.1.u.P1",
+    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",
+    "4F Sce_costume_set 2 1.1.u.P1",
+    "50 Sce_costume_ck 2 1.1.u.P1",
+    "F0=17 Se_on6 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
+    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "F3=33 Player_prop_set2 2 1.1.u.P1",
+};
+
+static int re1_variant_n(const UCHAR* d, int pos, int end, int nop)
 {
     static const signed char enemy_prop[11] = { 6, 8, 6, 6, -1, 6, 4, -1, 4, 6, 6 };
     static const signed char player_prop[11] = { 2, 4, -1, 4, 2, 4, 2, 2, 4, 4, 4 };
@@ -8001,8 +8120,18 @@ static int re1_variant(const UCHAR* d, int pos, int end)
         n = pos + 2 <= end && d[pos + 1] < 11 ? player_prop[d[pos + 1]] : -1;
         return n == 4 ? -1 : n == 2 ? 0xF3 : -2;
     default:
-        return d[pos] < 0x53 ? -1 : -2;
+        return d[pos] < nop ? -1 : -2;
     }
+}
+
+static int re1_variant(const UCHAR* d, int pos, int end)
+{
+    return re1_variant_n(d, pos, end, 0x53);
+}
+
+static int re1pc_variant(const UCHAR* d, int pos, int end)
+{
+    return re1_variant_n(d, pos, end, 0x51);
 }
 
 /* RE1 RDT: u8 sprites, cameras, objects, items; 19 section offsets at +0x48; cameras at +0x94. */
@@ -8141,7 +8270,7 @@ static const GameProfile g_prof_re2ds =
     g_use, NUSE_RE2,
     re2_inc, (int)(sizeof(re2_inc) / sizeof(re2_inc[0])),
     {"init", "event"},
-    0,
+    0, 0,
     NULL,
     is_rdt_re2, rdt_regions_re2, splice_rdt_re2
 };
@@ -8160,10 +8289,186 @@ static const GameProfile g_prof_re1 =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1,
+    1, 0,
     re1_variant,
     is_rdt_re1, rdt_regions_re1, splice_rdt_re1
 };
+
+static const unsigned char re1pc_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x1D, 0x22, 0x36, 0x38, 0x3C, 0x3F, 0x50, 0xFF };
+
+/* RE1 PC: the same room scripts with the PC opcode table (PC and PlayStation RDT headers do not tell
+   the versions apart, so the PC profile is chosen by name). */
+static const GameProfile g_prof_re1pc =
+{
+    "re1pc", re1pc_spec, (int)(sizeof(re1pc_spec) / sizeof(re1pc_spec[0])),
+    0x0E, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1pc_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0,
+    re1pc_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+/*
+    Saturn RE1 rooms are the PlayStation RDT (little-endian, same layout) packed with the LZ of GAME1
+    0x0602B03C: flag bits LSB first, a new flag byte every 8 bits. 1 = literal byte. 0,0 + 2 bits
+    (length - 2) + byte b = copy 2..5 bytes from distance 256 - b. 0,1 + little-endian word w = copy from
+    distance 0x2000 - (w >> 3), length (w & 7) + 2, or (next byte) + 1 when w & 7 == 0; w == 0 ends.
+    sat_unpack returns the end of the stream, or -1 when the data is not such a stream.
+*/
+static long sat_unpack(const UCHAR* src, long n, Buf* out)
+{
+    long p = 0;
+    int flags = 0;
+    int left = 0;
+    memset(out, 0, sizeof(*out));
+#define SAT_BIT(v) do { if (left == 0) { if (p >= n) { goto bad; } flags = src[p++]; left = 8; } (v) = flags & 1; flags >>= 1; left--; } while (0)
+    for (;;)
+    {
+        int b;
+        long length;
+        long dist;
+        long k;
+        SAT_BIT(b);
+        if (b)
+        {
+            if (p >= n)
+            {
+                goto bad;
+            }
+            buf_u8(out, src[p++]);
+            continue;
+        }
+        SAT_BIT(b);
+        if (!b)
+        {
+            int h;
+            int l;
+            SAT_BIT(h);
+            SAT_BIT(l);
+            if (p >= n)
+            {
+                goto bad;
+            }
+            length = ((h << 1) | l) + 2;
+            dist = 256 - src[p++];
+        }
+        else
+        {
+            UINT word;
+            if (p + 2 > n)
+            {
+                goto bad;
+            }
+            word = src[p] | (UINT)src[p + 1] << 8;
+            p += 2;
+            if (word == 0)
+            {
+                break;
+            }
+            dist = 0x2000 - (long)(word >> 3);
+            if (word & 7)
+            {
+                length = (word & 7) + 2;
+            }
+            else
+            {
+                if (p >= n)
+                {
+                    goto bad;
+                }
+                length = src[p++] + 1;
+            }
+        }
+        if (dist <= 0 || dist > out->n || out->n + length > SCD_MAX_FILE)
+        {
+            goto bad;
+        }
+        for (k = 0; k < length; k++)
+        {
+            buf_u8(out, out->p[out->n - dist]);
+        }
+    }
+#undef SAT_BIT
+    return p;
+bad:
+    buf_free(out);
+    return -1;
+}
+
+/* A Saturn room: the packed stream unpacks to an RE1 RDT. */
+static int is_rdt_re1sat(const UCHAR* d, long n)
+{
+    Buf u;
+    int ok;
+    if (n < 8 || is_rdt_re2(d, n) || is_rdt_re1(d, n))
+    {
+        return 0;
+    }
+    if (sat_unpack(d, n, &u) < 0)
+    {
+        return 0;
+    }
+    ok = is_rdt_re1(u.p, u.n);
+    buf_free(&u);
+    return ok;
+}
+
+/* Saturn: the scripts are read from the unpacked RDT (scd_decompile / scd_roundtrip unpack first). */
+static const GameProfile g_prof_re1sat =
+{
+    "re1sat", re1_spec, (int)(sizeof(re1_spec) / sizeof(re1_spec[0])),
+    0x0E, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 1,
+    re1_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+/* The profiles by name (scd_set_game, #pragma scd game). */
+static const GameProfile* const g_profiles[] = { &g_prof_re2ds, &g_prof_re1, &g_prof_re1pc, &g_prof_re1sat };
+
+/* The bytes the scripts are read from: the file itself, or the unpacked RDT of a packed (Saturn) room. */
+static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn)
+{
+    memset(tmp, 0, sizeof(*tmp));
+    *outn = n;
+    if (g_game->packed && !is_rdt_re1(d, n))
+    {
+        if (sat_unpack(d, n, tmp) < 0)
+        {
+            fail("not a packed Saturn RDT");
+            return NULL;
+        }
+        *outn = tmp->n;
+        return tmp->p;
+    }
+    return d;
+}
+
+static const GameProfile* profile_named(const char* name)
+{
+    size_t i;
+    for (i = 0; i < sizeof(g_profiles) / sizeof(g_profiles[0]); i++)
+    {
+        if (!strcmp(g_profiles[i]->name, name))
+        {
+            return g_profiles[i];
+        }
+    }
+    return !strcmp(name, "re2") ? &g_prof_re2ds : NULL;
+}
 
 static const GameProfile* profile_re2ds(void)
 {
