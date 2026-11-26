@@ -869,6 +869,11 @@ typedef struct
     const char* blk[2];
     int chain;
     int packed;                     /* 1: the room file is the RDT packed with the Saturn GAME1 LZ */
+    int slot_init, slot_main;       /* RE1: header offsets of the init and main script pointers */
+    int nslots;                     /* RE1: section offsets at slot_base (cameras follow them) */
+    int slot_base;                  /* RE1: first section offset (+0x48; the 1995-08-04 sample +0x78) */
+    const unsigned char* tail;      /* opcodes that end their block (return 0 without advancing): the
+                                       instruction is the rest of the script, kept as raw bytes; 0xFF ends */
     int (*variant)(const UCHAR* d, int pos, int end);
     int (*is_rdt)(const UCHAR* d, long n);
     int (*regions)(const UCHAR* d, long n, int reg[2][2]);
@@ -4163,6 +4168,19 @@ static int decode_one(const UCHAR* d, int pos, int end, Insn* in, int allow_ctl)
         return -1;
     }
     in->len = o->len;
+    if (g_game->tail)
+    {
+        const unsigned char* q;
+        for (q = g_game->tail; *q != 0xFF; q++)
+        {
+            if (*q == o->op)
+            {
+                in->len = end - pos;
+                in->canon = 0;
+                return in->len >= o->len ? 0 : -1;
+            }
+        }
+    }
     if (pos + in->len > end)
     {
         return -1;
@@ -8265,32 +8283,40 @@ static int re1pc_variant(const UCHAR* d, int pos, int end)
 }
 
 /* RE1 RDT: u8 sprites, cameras, objects, items; 19 section offsets at +0x48; cameras at +0x94. */
+#define RE1_BASE    (g_game->slot_base ? g_game->slot_base : 0x48)
+
 static UINT re1_slot(const UCHAR* d, int k)
 {
-    return rd32(d + 0x48 + 4 * k);
+    return rd32(d + RE1_BASE + 4 * k);
 }
+
+/* The header slot index of an offset (0x60 -> 6) and the start of the camera records. */
+#define RE1_NSLOTS  (g_game->nslots ? g_game->nslots : 19)
+#define RE1_SINIT   ((g_game->slot_init ? g_game->slot_init : 0x60) - RE1_BASE) / 4
+#define RE1_SMAIN   ((g_game->slot_main ? g_game->slot_main : 0x64) - RE1_BASE) / 4
+#define RE1_CAMS    (RE1_BASE + 4 * RE1_NSLOTS)
 
 static int is_rdt_re1(const UCHAR* d, long n)
 {
     int k;
     UINT ncam;
-    if (n < 0x94 || is_rdt_re2(d, n) || is_rdt_re1nds(d, n))
+    if (n < RE1_CAMS || is_rdt_re2(d, n) || is_rdt_re1nds(d, n))
     {
         return 0;
     }
     ncam = d[1];
-    if (ncam == 0 || ncam > 16 || 0x94u + 0x2Cu * ncam > (UINT)n)
+    if (ncam == 0 || ncam > 16 || (UINT)RE1_CAMS + 0x2Cu * ncam > (UINT)n)
     {
         return 0;
     }
-    for (k = 0; k < 19; k++)
+    for (k = 0; k < RE1_NSLOTS; k++)
     {
         if (re1_slot(d, k) > (UINT)n)
         {
             return 0;
         }
     }
-    return re1_slot(d, 6) >= 0x94u + 0x2Cu * ncam && re1_slot(d, 6) + 2 <= (UINT)n && re1_slot(d, 7) + 2 <= (UINT)n;
+    return re1_slot(d, RE1_SINIT) >= (UINT)RE1_CAMS + 0x2Cu * ncam && re1_slot(d, RE1_SINIT) + 2 <= (UINT)n && re1_slot(d, RE1_SMAIN) + 2 <= (UINT)n;
 }
 
 /* The end of the section that starts at start: the next section offset of the header, or the file end. */
@@ -8298,7 +8324,7 @@ static int re1_section_end(const UCHAR* d, long n, UINT start)
 {
     UINT e = (UINT)n;
     int k;
-    for (k = 0; k < 19; k++)
+    for (k = 0; k < RE1_NSLOTS; k++)
     {
         UINT v = re1_slot(d, k);
         if (v > start && v < e)
@@ -8315,10 +8341,10 @@ static int rdt_regions_re1(const UCHAR* d, long n, int reg[2][2])
     {
         return fail("not an RE1 RDT file");
     }
-    reg[0][0] = (int)re1_slot(d, 6);
-    reg[0][1] = re1_section_end(d, n, re1_slot(d, 6));
-    reg[1][0] = (int)re1_slot(d, 7);
-    reg[1][1] = re1_section_end(d, n, re1_slot(d, 7));
+    reg[0][0] = (int)re1_slot(d, RE1_SINIT);
+    reg[0][1] = re1_section_end(d, n, re1_slot(d, RE1_SINIT));
+    reg[1][0] = (int)re1_slot(d, RE1_SMAIN);
+    reg[1][1] = re1_section_end(d, n, re1_slot(d, RE1_SMAIN));
     if (reg[0][1] != reg[1][0])
     {
         return fail("the main script (0x%X) does not follow the init script (0x%X..0x%X)", reg[1][0], reg[0][0], reg[0][1]);
@@ -8362,22 +8388,22 @@ static int splice_rdt_re1(const UCHAR* base, long bn, const Buf* b1, const Buf* 
     buf_put(out, b1->p, b1->n);
     buf_put(out, b2->p, b2->n);
     buf_put(out, base + reg[1][1], (int)(bn - reg[1][1]));
-    for (k = 0; k < 19; k++)
+    for (k = 0; k < RE1_NSLOTS; k++)
     {
-        if (k != 7)
+        if (k != RE1_SMAIN)
         {
-            re1_shift(out, 0x48 + 4 * k, reg[1][1], delta);
+            re1_shift(out, RE1_BASE + 4 * k, reg[1][1], delta);
         }
     }
-    wr32(out->p + 0x64, (UINT)(reg[0][0] + b1->n));
+    wr32(out->p + RE1_BASE + 4 * RE1_SMAIN, (UINT)(reg[0][0] + b1->n));
     for (i = 0; i < base[1]; i++)
     {
-        re1_shift(out, 0x94 + 0x2C * (long)i, reg[1][1], delta);
-        re1_shift(out, 0x98 + 0x2C * (long)i, reg[1][1], delta);
+        re1_shift(out, RE1_CAMS + 0x2C * (long)i, reg[1][1], delta);
+        re1_shift(out, RE1_CAMS + 4 + 0x2C * (long)i, reg[1][1], delta);
     }
     for (k = 0; k < 2; k++)
     {
-        UINT tab = rd32(out->p + (k ? 0x54 : 0x50));
+        UINT tab = rd32(out->p + RE1_BASE + (k ? 12 : 8));
         UINT cnt = base[k ? 3 : 2];
         for (i = 0; i < 2 * cnt && tab + 4 * i + 4 <= (UINT)out->n; i++)
         {
@@ -8400,7 +8426,7 @@ static const GameProfile g_prof_re2ds =
     g_use, NUSE_RE2,
     re2_inc, (int)(sizeof(re2_inc) / sizeof(re2_inc[0])),
     {"init", "event"},
-    0, 0,
+    0, 0, 0, 0, 0, 0, NULL,
     NULL,
     is_rdt_re2, rdt_regions_re2, splice_rdt_re2
 };
@@ -8419,7 +8445,7 @@ static const GameProfile g_prof_re1 =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1, 0,
+    1, 0, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
     is_rdt_re1, rdt_regions_re1, splice_rdt_re1
 };
@@ -8439,7 +8465,7 @@ static const GameProfile g_prof_re1pc =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1, 0,
+    1, 0, 0x60, 0x64, 19, 0, NULL,
     re1pc_variant,
     is_rdt_re1, rdt_regions_re1, splice_rdt_re1
 };
@@ -8561,7 +8587,7 @@ static const GameProfile g_prof_re1sat =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1, 1,
+    1, 1, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
     is_rdt_re1, rdt_regions_re1, splice_rdt_re1
 };
@@ -8778,13 +8804,178 @@ static const GameProfile g_prof_re1nds =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1, 0,
+    1, 0, 0x60, 0x64, 8, 0, NULL,
     re1nds_variant,
     is_rdt_re1nds, rdt_regions_re1nds, splice_rdt_re1nds
 };
 
+/*
+    The 1995-10-04 sample (Japan): Sce_jmp_tbl has 40 opcodes in the retail order, several with other
+    lengths (each handler's script-pointer advance in matching/psx-sample-951004-j), none of variable
+    length. Its RDT header holds 21 section offsets (cameras at +0x98) and one init / main pair per
+    character, picked by game flag 0x80000 (set by the character select for character 1): re1oct
+    reads +0x60 / +0x64, re1oct2 reads +0x68 / +0x6C.
+*/
+static const char* const re1oct_spec[] = {
+    "00 Evt_end 2 1.1.u.P1",
+    "01 Ifel_ck 2 1.1.u.Ofs",
+    "02 Else_ck 2 1.1.u.Ofs",
+    "03 Endif 2 1.1.x.00",
+    "04 Ck 4 1.1.u.P1 2.2.u.W2",
+    "05 Set 4 1.1.u.P1 2.2.u.W2",
+    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
+    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
+    "09 Cut_chg 2 1.1.u.P1",
+    "0A Cut_old 2 1.1.u.P1",
+    "0B Message_on 2 1.1.u.P1",
+    "0C Door_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
+    "0D Aot_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "0E Nop 2 1.1.u.P1",
+    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
+    "10 Used_item_ck 2 1.1.u.P1",
+    "11 Picked_item_ck 2 1.1.u.P1",
+    "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
+    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
+    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
+    "15 Bgm_play 2 1.1.u.P1",
+    "16 Bgm_stop 2 1.1.u.P1",
+    "17 Se_on 4 1.1.u.P1 2.2.u.W2",
+    "18 Item_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
+    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
+    "1A Keep_Item_ck 2 1.1.u.P1",
+    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
+    "1C Sce_fade_set 4 1.1.u.P1 2.2.u.W2",
+    "1D Equipped_item_ck 2 1.1.u.P1",
+    "1E Xa_on 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
+    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
+    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
+    "23 Cut_auto 2 1.1.u.P1",
+    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
+    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
+    "26 Sep_pause 2 1.1.u.P1",
+    "27 Bgm_fade_set 2 1.1.u.P1",
+};
+
+static const unsigned char re1oct_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x1D, 0x22, 0xFF };
+
+static int re1oct_variant(const UCHAR* d, int pos, int end)
+{
+    (void)end;
+    return d[pos] < 0x28 ? -1 : -2;
+}
+
+static const GameProfile g_prof_re1oct =
+{
+    "re1oct", re1oct_spec, (int)(sizeof(re1oct_spec) / sizeof(re1oct_spec[0])),
+    -1, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1oct_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0, 0x60, 0x64, 21, 0, NULL,
+    re1oct_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+static const GameProfile g_prof_re1oct2 =
+{
+    "re1oct2", re1oct_spec, (int)(sizeof(re1oct_spec) / sizeof(re1oct_spec[0])),
+    -1, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1oct_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0, 0x68, 0x6C, 21, 0, NULL,
+    re1oct_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+/*
+    The 1995-08-04 sample (Japan): scd_call_table has 24 entries (0x0B empty), lengths from each handler of
+    matching/psx-sample-950804-j. Door_aot_set, Aot_set and Mirror_set return 0 without advancing the
+    script pointer, so they end their block: each is decompiled with the rest of its script as raw bytes.
+    The RDT header holds 17 section offsets from +0x78 (cameras at +0xBC) and two script pairs (load,
+    enter), picked by the sign of the game state word: re1aug reads +0x90 / +0x94, re1aug2 +0x98 / +0x9C.
+*/
+static const char* const re1aug_spec[] = {
+    "00 Evt_end 2 1.1.u.P1",
+    "01 Ifel_ck 2 1.1.u.Ofs",
+    "02 Else_ck 2 1.1.u.Ofs",
+    "03 Endif 2 1.1.x.00",
+    "04 Ck 4 1.1.u.P1 2.2.u.W2",
+    "05 Set 4 1.1.u.P1 2.2.u.W2",
+    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
+    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
+    "09 Cut_chg 2 1.1.u.P1",
+    "0A Cut_old 2 1.1.u.P1",
+    "0C Door_aot_set 2 1.1.u.P1",
+    "0D Aot_set 2 1.1.u.P1",
+    "0E Nop 2 1.1.u.P1",
+    "0F Mirror_set 2 1.1.u.P1",
+    "10 Used_item_ck 2 1.1.u.P1",
+    "11 Picked_item_ck 2 1.1.u.P1",
+    "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
+    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
+    "14 Evt_exec 2 1.1.u.P1",
+    "15 Bgm_play 2 1.1.u.P1",
+    "16 Bgm_stop 2 1.1.u.P1",
+    "17 Se_on 4 1.1.u.P1 2.2.u.W2",
+};
+
+static const unsigned char re1aug_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0xFF };
+static const unsigned char re1aug_tail[] = { 0x0C, 0x0D, 0x0F, 0xFF };
+
+static int re1aug_variant(const UCHAR* d, int pos, int end)
+{
+    (void)end;
+    return d[pos] < 0x18 && d[pos] != 0x0B ? -1 : -2;
+}
+
+static const GameProfile g_prof_re1aug =
+{
+    "re1aug", re1aug_spec, (int)(sizeof(re1aug_spec) / sizeof(re1aug_spec[0])),
+    -1, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1aug_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0, 0x90, 0x94, 17, 0x78, re1aug_tail,
+    re1aug_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
+static const GameProfile g_prof_re1aug2 =
+{
+    "re1aug2", re1aug_spec, (int)(sizeof(re1aug_spec) / sizeof(re1aug_spec[0])),
+    -1, 0x00, 0x01, 0x02, 0x03, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1,
+    2, 1, 1, 0,
+    re1aug_pred,
+    NULL, 0,
+    NULL, 0,
+    {"init", "main"},
+    1, 0, 0x98, 0x9C, 17, 0x78, re1aug_tail,
+    re1aug_variant,
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+};
+
 /* The profiles by name (scd_set_game, #pragma scd game). */
-static const GameProfile* const g_profiles[] = { &g_prof_re2ds, &g_prof_re1, &g_prof_re1pc, &g_prof_re1sat, &g_prof_re1nds };
+static const GameProfile* const g_profiles[] = { &g_prof_re2ds, &g_prof_re1, &g_prof_re1pc, &g_prof_re1sat, &g_prof_re1nds,
+                                                   &g_prof_re1oct, &g_prof_re1oct2, &g_prof_re1aug, &g_prof_re1aug2 };
 
 /* The bytes the scripts are read from: the file itself, or the unpacked RDT of a packed (Saturn) room. */
 static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn)

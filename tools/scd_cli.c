@@ -582,7 +582,7 @@ static int cmd_verify(const char* path)
 static void usage(void)
 {
     fprintf(stderr,
-            "usage: scd [-I <dir>]... [-G re2ds|re1|re1pc|re1sat|re1nds] <command>\n"
+            "usage: scd [-I <dir>]... [-G re2ds|re1|re1pc|re1sat|re1nds|re1oct|re1oct2|re1aug|re1aug2] <command>\n"
             "       scd -d <in.rdt|in.scd> <out.c>        decompile to C\n"
             "       scd -c <in.c> <out.scd>               compile to a bare SCD\n"
             "       scd -c <in.c> <base.rdt> <out.rdt>    compile and splice into a copy of base.rdt\n"
@@ -658,7 +658,7 @@ int scd_cli_main(int argc, char** argv)
             game = argv[a][2] ? argv[a] + 2 : a + 1 < argc ? argv[++a] : NULL;
             if (!game || !game[0])
             {
-                fprintf(stderr, "scd: -G needs a game (re2ds, re1, re1pc, re1sat or re1nds)\n");
+                fprintf(stderr, "scd: -G needs a game (re2ds, re1, re1pc, re1sat, re1nds, re1oct, re1oct2, re1aug or re1aug2)\n");
                 return 2;
             }
         }
@@ -674,7 +674,7 @@ int scd_cli_main(int argc, char** argv)
     }
     if (game && scd_set_game(game) != SCD_OK)
     {
-        fprintf(stderr, "scd: unknown game %s (re2ds, re1, re1pc, re1sat or re1nds)\n", game);
+        fprintf(stderr, "scd: unknown game %s (re2ds, re1, re1pc, re1sat, re1nds, re1oct, re1oct2, re1aug or re1aug2)\n", game);
         return 2;
     }
     if (argc >= 3 && !strcmp(argv[1], "-t"))
