@@ -708,7 +708,7 @@ void check_now(void)
             ScdDiagList dg;
             memset(&dg, 0, sizeof(dg));
             memset(&out, 0, sizeof(out));
-            if (scd_splice(A.doc.orig, A.doc.orig_n, &c->blk[0], &c->blk[1], &out, &A.live.info, &dg) == 0)
+            if (scd_splice_ev(A.doc.orig, A.doc.orig_n, &c->blk[0], &c->blk[1], &c->evt, &out, &A.live.info, &dg) == 0)
             {
                 A.live.valid = 1;
                 A.live.identical = bytes_equal(out.p, out.n, A.doc.orig, A.doc.orig_n);
@@ -922,7 +922,7 @@ static int build_rdt(const unsigned char* base, long bn, ScdBuf* out, ScdSpliceI
         ui_msg("An RDT needs both an init script and event scripts.", "scd", MB_OK | MB_ICONWARNING);
         return 0;
     }
-    r = scd_splice(base, bn, &A.cur->blk[0], &A.cur->blk[1], out, info, &dg);
+    r = scd_splice_ev(base, bn, &A.cur->blk[0], &A.cur->blk[1], &A.cur->evt, out, info, &dg);
     if (r != 0)
     {
         char m[512];

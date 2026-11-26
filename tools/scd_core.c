@@ -878,7 +878,12 @@ typedef struct
     int (*is_rdt)(const UCHAR* d, long n);
     int (*regions)(const UCHAR* d, long n, int reg[2][2]);
     int (*splice)(const UCHAR* base, long bn, const ScdBuf* b1, const ScdBuf* b2, ScdBuf* out);
+    int slot_ev;                    /* RE1: header offset of the event script table pointer (0: no event scripts) */
+    int evd;                        /* RE1 event dialect: 1 retail (F6 F7 wait, animation 80..8B), 2 the 1995-10-04
+                                       sample (no F6 F7, animation F0..F6), 3 DS (retail + F4 / F5 waits) */
 } GameProfile;
+
+static int ev_region(const UCHAR* d, long n, const int reg[2][2], int r[2]);
 
 static const unsigned char re2_pred[] = { 0x21, 0x23, 0x39, 0x3E, 0x4F, 0x50, 0x5E, 0x81, 0x85, 0x86, 0xFF };
 
@@ -936,7 +941,7 @@ static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn);
 static void source_game(const char* src);
 static const GameProfile* profile_named(const char* name);
 static int rdt_regions(const UCHAR* d, long n, int reg[2][2]);
-static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out);
+static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const Buf* b3, Buf* out);
 
 /* The branch length field of Ifel_ck / Else_ck at instruction position p. */
 static int ctl_len(const UCHAR* d, int p)
@@ -1161,7 +1166,8 @@ static int sym_find(const char* name, long* val)
 
 /*
     Script function names. sce_init -> init block 0, sce_init_NN -> init block NN,
-    sce_event_NN -> event block NN. Returns the block (0 init, 1 event) or -1.
+    sce_event_NN -> event block NN. Returns the block (0 init, 1 event) or -1; in RE1 games
+    (blocks init / main) sce_event_NN is event script NN (2).
 */
 static int script_name(const char* s, int* idx)
 {
@@ -1187,6 +1193,11 @@ static int script_name(const char* s, int* idx)
                 return *end ? -1 : b;
             }
         }
+    }
+    if (g_game->slot_ev && !strncmp(s + 4, "event_", 6) && isdigit((UCHAR)s[10]))
+    {
+        *idx = (int)strtol(s + 10, &end, 10);
+        return *end ? -1 : 2;
     }
     return -1;
 }
@@ -2696,9 +2707,25 @@ typedef struct
     int has_pad;
 } Blk;
 
+/* RE1 event scripts: the functions (by table index, laid out in source order), the table, or raw section bytes. */
+typedef struct
+{
+    Scr s[MAX_SCR];
+    int order[MAX_SCR];         /* script indices in source order */
+    int fall[MAX_SCR];          /* index + 1 of the script an event falls through into, 0 for none */
+    int norder;
+    int table[MAX_SCR];         /* table entries: script index, -1 for an empty entry */
+    int ntable;
+    int has_table;
+    UCHAR* data;
+    int ndata;
+    int has_data;
+} EvBlk;
+
 typedef struct
 {
     Blk b[2];
+    EvBlk ev;
 } Prog;
 
 static void prog_free(Prog* pr)
@@ -2713,6 +2740,11 @@ static void prog_free(Prog* pr)
         }
         free(pr->b[b].pad);
     }
+    for (i = 0; i < MAX_SCR; i++)
+    {
+        free(pr->ev.s[i].d);
+    }
+    free(pr->ev.data);
     memset(pr, 0, sizeof(*pr));
 }
 
@@ -3531,6 +3563,787 @@ static int stmt_(Ps* p, Fn* f)
     return expect_p(p, ";");
 }
 
+/* Resolves the label fix-ups of a compiled function body; -1 (error recorded) when a label is missing or too far. */
+static int fn_fixes(Ps* p, Fn* f)
+{
+    int i;
+    for (i = 0; i < f->nfix; i++)
+    {
+        int j;
+        long ofs;
+        for (j = 0; j < f->nlbl && strcmp(g_lbl[j].name, g_fix[i].name); j++)
+        {
+        }
+        if (j == f->nlbl)
+        {
+            return err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "undefined label '%s' (not at a statement boundary)", g_fix[i].name);
+        }
+        ofs = (long)g_lbl[j].pos - g_fix[i].base;
+        if (g_fix[i].size == 1 ? ofs < 0 || ofs > 255 : ofs < -32768 || ofs > 32767)
+        {
+            return err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "%s '%s' is too far", g_fix[i].size == 1 ? "jump to" : "goto", g_fix[i].name);
+        }
+        if (g_fix[i].size == 1)
+        {
+            f->out.p[g_fix[i].at] = (UCHAR)ofs;
+        }
+        else
+        {
+            wr16(f->out.p + g_fix[i].at, (int)ofs);
+        }
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------ RE1 event scripts */
+
+/*
+    RE1 event scripts (Sce_scheduler_main, scd_event.c). The header slot g_game->slot_ev points to a
+    table of u32 offsets relative to the table (0: empty entry; the first entry gives the count),
+    followed by the events. An event is a byte stream read by a small state machine:
+        control (any state)  F6 F7 wait for the message window | F8 F9 n16: sleep n frames |
+                             FA 00 n16 ... FB: repeat n times | FC len <instruction> ... FD: do ...
+                             while (instruction) | FE: next frame | FF: end
+        state 0              00 nop | 01: animation commands follow (state 1) | 02 / 03: movement
+                             commands follow (state 2; 02 also resets the entity's action) |
+                             04 kind index: the work entity (player, enemy, object, item model) |
+                             05 task event 00: start an event on a task | 06 len <chain>: run a script
+                             chain | 07 len <instruction>: run one instruction | 08 event: chain to an
+                             event | 09 task: stop a task; any other byte deactivates the event
+        state 1              80 / 8B: back to state 0; 81..8A animation commands
+        state 2              01: back to state 0; 02..0B movement commands
+    The 1995-10-04 sample has no F6 / F7 and its animation commands are F0..F6 (the retail 80..86).
+    The DS adds two one-byte waits (Sce_scheduler 0x0205963C): F4 goes on when the byte at
+    data +1 and the flag +0xF are zero, F5 when that byte is not 1 (Evt_wait_f4 / Evt_wait_f5).
+
+    Source form. const void* sce_event_table[] = { sce_event_00, 0, ... }; lists the table: an entry
+    names the function at its offset, 0 is an empty entry. void sce_event_NN(void) holds the event of
+    entry NN (the first entry with that offset); the functions are laid out in source order and every
+    table offset is computed. Statements:
+        Evt_wait_message();  Evt_sleep(n);  Evt_yield();  return;         F6 F7, F8 F9 n, FE, FF
+        for (sce_i = 0; sce_i < n; sce_i++) { }                           FA 00 n ... FB
+        do { } while (Op(...));                                           FC len Op ... FD
+        Evt_scd { block { ... } block { ... } }                           06 len chain 00 00, where len
+                                                                          stops one byte short of the
+                                                                          chain end (the last 00 then
+                                                                          runs as a state-0 nop)
+        Evt_op(Op(...));                                                  07 len Op
+        Evt_op(Op(...), len);            07 with a length byte short of the instruction: the game
+                                         goes on inside it, where its zero tail runs as nops
+        Evt_fallthrough(sce_event_NN);   no bytes: the event runs on into the next function, which
+                                         must be sce_event_NN
+        the commands of ev_cmds, and raw(bytes).
+    A block holds the statements of an init / main script block. Bytes that are not in canonical form
+    are written as raw(...); a section whose table cannot be read is const unsigned char
+    sce_event_data[] = { ... };.
+*/
+typedef struct
+{
+    int state;
+    int op;
+    const char* name;
+    const char* fmt;            /* operands after the opcode: b u8, c s8, w u16, s s16, e event (u8), x a zero byte */
+} EvCmd;
+
+static const EvCmd ev_cmds[] = {
+    {0, 0x00, "Evt_nop", ""},
+    {0, 0x01, "Evt_anim_begin", ""},
+    {0, 0x02, "Evt_move_begin", ""},
+    {0, 0x03, "Evt_move_resume", ""},
+    {0, 0x04, "Evt_work_set", "bb"},
+    {0, 0x05, "Evt_start", "bex"},
+    {0, 0x08, "Evt_chain", "e"},
+    {0, 0x09, "Evt_task_stop", "b"},
+    {1, 0x80, "Anim_end", ""},
+    {1, 0x81, "Anim_look_at", "b"},         /* flags; when (flags & 0xF) != 0 also x, y, z (s16) and the step (u16) */
+    {1, 0x82, "Anim_look_off", ""},
+    {1, 0x83, "Anim_walk", "bwwb"},
+    {1, 0x84, "Anim_set", "bw"},
+    {1, 0x85, "Anim_action", "bbb"},
+    {1, 0x86, "Anim_stop", ""},
+    {1, 0x87, "Anim_flags", "bw"},
+    {1, 0x88, "Anim_timer", "xw"},
+    {1, 0x89, "Anim_frame", "b"},
+    {1, 0x8A, "Anim_frame_keep", "b"},
+    {1, 0x8B, "Anim_end_keep", ""},
+    {2, 0x01, "Move_end", ""},
+    {2, 0x02, "Move_step", ""},
+    {2, 0x03, "Move_turn", ""},
+    {2, 0x04, "Move_step_turn", ""},
+    {2, 0x05, "Move_speed", "ccc"},
+    {2, 0x06, "Move_turn_speed", "ccc"},
+    {2, 0x07, "Move_pos", "xsss"},
+    {2, 0x08, "Move_byte_set", "bb"},
+    {2, 0x09, "Move_hit_state", "b"},
+    {2, 0x0A, "Move_field_set", "bs"},
+    {2, 0x0B, "Move_dir", "xsss"},
+};
+
+#define N_EV_CMDS ((int)(sizeof(ev_cmds) / sizeof(ev_cmds[0])))
+
+/* The byte of a command in the current game's dialect, -1 when the game has no such command. */
+static int ev_byte(const EvCmd* c)
+{
+    if (g_game->evd == 2 && c->state == 1)
+    {
+        return c->op <= 0x86 ? c->op + 0x70 : -1;
+    }
+    if (g_game->evd == 2 && c->state == 2 && c->op == 0x0B)
+    {
+        return -1;
+    }
+    return c->op;
+}
+
+static const EvCmd* ev_cmd_at(int state, int b)
+{
+    int i;
+    for (i = 0; i < N_EV_CMDS; i++)
+    {
+        if (ev_cmds[i].state == state && ev_byte(&ev_cmds[i]) == b)
+        {
+            return &ev_cmds[i];
+        }
+    }
+    return NULL;
+}
+
+static const EvCmd* ev_cmd_named(const char* s)
+{
+    int i;
+    for (i = 0; i < N_EV_CMDS; i++)
+    {
+        if (!strcmp(ev_cmds[i].name, s))
+        {
+            return &ev_cmds[i];
+        }
+    }
+    return NULL;
+}
+
+static int ev_fmt_len(const char* f)
+{
+    int n = 1;
+    for (; *f; f++)
+    {
+        n += (*f == 'w' || *f == 's') ? 2 : 1;
+    }
+    return n;
+}
+
+/* Control bytes, read before the state: F6..FF (F8..FF in the 1995-10-04 sample, F4..FF on the DS). */
+static int ev_is_ctl(int b)
+{
+    return b >= (g_game->evd == 2 ? 0xF8 : g_game->evd == 3 ? 0xF4 : 0xF6);
+}
+
+/* Operands of an event command, in byte order; the current token follows the name. */
+static int ev_args(Ps* p, Fn* f, const char* fmt, int first_done)
+{
+    int first = !first_done;
+    for (; *fmt; fmt++)
+    {
+        long v;
+        int ch = *fmt;
+        if (ch == 'x')
+        {
+            buf_u8(&f->out, 0);
+            continue;
+        }
+        if (!first && expect_p(p, ",") < 0)
+        {
+            return -1;
+        }
+        first = 0;
+        if (ex_const(p, &v) < 0)
+        {
+            return -1;
+        }
+        if (ch == 'w' || ch == 's')
+        {
+            if (check_range(p, v, 2, "a 16-bit operand") < 0)
+            {
+                return -1;
+            }
+            buf_u16(&f->out, (int)(v & 0xFFFF));
+        }
+        else
+        {
+            if (ch == 'c' ? v < -128 || v > 127 : v < 0 || v > 255)
+            {
+                return perr(p, "value %ld out of range for a %s byte", v, ch == 'c' ? "signed" : "unsigned");
+            }
+            buf_u8(&f->out, (int)(v & 255));
+        }
+    }
+    return 0;
+}
+
+static int ev_stmt(Ps* p, Fn* f, int* fall);
+
+/* An opcode call compiled on its own (Evt_op, the condition of do / while). */
+static int ev_one_op(Ps* p, Fn* t)
+{
+    memset(t, 0, sizeof(*t));
+    if (term(p, t) < 0)
+    {
+        buf_free(&t->out);
+        return -1;
+    }
+    if (t->out.n > 253)
+    {
+        buf_free(&t->out);
+        return perr(p, "the instruction is too long for an event");
+    }
+    return 0;
+}
+
+/* Evt_scd { block { statements } ... } -> 06 len chain 00 00 */
+static int ev_scd(Ps* p, Fn* f)
+{
+    Buf ch;
+    int total;
+    memset(&ch, 0, sizeof(ch));
+    p->pos++;
+    if (expect_p(p, "{") < 0)
+    {
+        return -1;
+    }
+    while (!is_p(p, "}"))
+    {
+        Fn in;
+        if (CUR(p).kind != T_ID || strcmp(CUR(p).s, "block"))
+        {
+            buf_free(&ch);
+            return perr(p, "expected 'block { ... }' in Evt_scd");
+        }
+        p->pos++;
+        if (expect_p(p, "{") < 0)
+        {
+            buf_free(&ch);
+            return -1;
+        }
+        memset(&in, 0, sizeof(in));
+        while (!is_p(p, "}"))
+        {
+            if (CUR(p).kind == T_EOF)
+            {
+                buf_free(&ch);
+                buf_free(&in.out);
+                return perr(p, "unterminated block");
+            }
+            if (stmt(p, &in) < 0)
+            {
+                buf_free(&ch);
+                buf_free(&in.out);
+                return -1;
+            }
+        }
+        p->pos++;
+        if (fn_fixes(p, &in) < 0)
+        {
+            buf_free(&ch);
+            buf_free(&in.out);
+            return -1;
+        }
+        buf_u16(&ch, in.out.n + 2);
+        buf_put(&ch, in.out.p, in.out.n);
+        buf_free(&in.out);
+    }
+    p->pos++;
+    buf_u16(&ch, 0);
+    total = 2 + ch.n;
+    if (total - 1 > 255)
+    {
+        buf_free(&ch);
+        return perr(p, "the Evt_scd chain is %d bytes long; at most 252 fit", ch.n);
+    }
+    buf_u8(&f->out, 0x06);
+    buf_u8(&f->out, total - 1);
+    buf_put(&f->out, ch.p, ch.n);
+    buf_free(&ch);
+    return 0;
+}
+
+static int ev_stmt_(Ps* p, Fn* f, int* fall);
+
+static int ev_stmt(Ps* p, Fn* f, int* fall)
+{
+    int rc;
+    if (p->depth >= MAX_DEPTH)
+    {
+        return perr(p, "statements nested too deeply");
+    }
+    p->depth++;
+    rc = ev_stmt_(p, f, fall);
+    p->depth--;
+    return rc;
+}
+
+static int ev_stmt_(Ps* p, Fn* f, int* fall)
+{
+    Tok* t = &CUR(p);
+    const EvCmd* c;
+    const char* s = t->s;
+    if (t->kind == T_P && !strcmp(s, ";"))
+    {
+        p->pos++;
+        return 0;
+    }
+    if (*fall)
+    {
+        return perr(p, "Evt_fallthrough must be the last statement of the event");
+    }
+    if (t->kind == T_P && !strcmp(s, "{"))
+    {
+        p->pos++;
+        while (!is_p(p, "}"))
+        {
+            if (CUR(p).kind == T_EOF)
+            {
+                return perr(p, "unterminated block");
+            }
+            if (ev_stmt(p, f, fall) < 0)
+            {
+                return -1;
+            }
+        }
+        p->pos++;
+        return 0;
+    }
+    if (t->kind != T_ID)
+    {
+        return perr(p, "unexpected %s", t->kind == T_EOF ? "end of file" : s);
+    }
+    map_add(p, f);
+    if (!strcmp(s, "for"))
+    {
+        long cnt;
+        /* for (v = 0; v < COUNT; v++) */
+        p->pos++;
+        if (expect_p(p, "(") < 0)
+        {
+            return -1;
+        }
+        if (CUR(p).kind != T_ID)
+        {
+            return perr(p, "expected loop variable");
+        }
+        p->pos++;
+        if (expect_p(p, "=") < 0)
+        {
+            return -1;
+        }
+        if (CUR(p).kind != T_NUM || CUR(p).val != 0)
+        {
+            return perr(p, "for loops must start at 0");
+        }
+        p->pos++;
+        if (expect_p(p, ";") < 0 || CUR(p).kind != T_ID)
+        {
+            return perr(p, "expected 'v < COUNT'");
+        }
+        p->pos++;
+        if (expect_p(p, "<") < 0 || ex_const(p, &cnt) < 0 || expect_p(p, ";") < 0)
+        {
+            return -1;
+        }
+        if (CUR(p).kind != T_ID)
+        {
+            return perr(p, "expected 'v++'");
+        }
+        p->pos++;
+        if (expect_p(p, "++") < 0 || expect_p(p, ")") < 0 || check_range(p, cnt, 2, "for count") < 0)
+        {
+            return -1;
+        }
+        buf_u8(&f->out, 0xFA);
+        buf_u8(&f->out, 0);
+        buf_u16(&f->out, (int)(cnt & 0xFFFF));
+        if (ev_stmt(p, f, fall) < 0)
+        {
+            return -1;
+        }
+        buf_u8(&f->out, 0xFB);
+        return 0;
+    }
+    if (!strcmp(s, "do"))
+    {
+        Fn body;
+        Fn cond;
+        memset(&body, 0, sizeof(body));
+        p->pos++;
+        if (ev_stmt(p, &body, fall) < 0)
+        {
+            buf_free(&body.out);
+            return -1;
+        }
+        if (CUR(p).kind != T_ID || strcmp(CUR(p).s, "while"))
+        {
+            buf_free(&body.out);
+            return perr(p, "expected 'while' after the do body");
+        }
+        p->pos++;
+        if (expect_p(p, "(") < 0 || ev_one_op(p, &cond) < 0)
+        {
+            buf_free(&body.out);
+            return -1;
+        }
+        if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+        {
+            buf_free(&body.out);
+            buf_free(&cond.out);
+            return -1;
+        }
+        buf_u8(&f->out, 0xFC);
+        buf_u8(&f->out, 2 + cond.out.n);
+        buf_put(&f->out, cond.out.p, cond.out.n);
+        buf_put(&f->out, body.out.p, body.out.n);
+        buf_u8(&f->out, 0xFD);
+        buf_free(&body.out);
+        buf_free(&cond.out);
+        return 0;
+    }
+    if (!strcmp(s, "return"))
+    {
+        p->pos++;
+        buf_u8(&f->out, 0xFF);
+        return expect_p(p, ";");
+    }
+    if (!strcmp(s, "raw"))
+    {
+        return st_raw(p, f);
+    }
+    if (!strcmp(s, "Evt_scd"))
+    {
+        return ev_scd(p, f);
+    }
+    if (!strcmp(s, "Evt_op"))
+    {
+        Fn o;
+        long len;
+        p->pos++;
+        if (expect_p(p, "(") < 0 || ev_one_op(p, &o) < 0)
+        {
+            return -1;
+        }
+        if (is_p(p, ","))
+        {
+            /* Evt_op(Op(...), len): the length byte as written (the bytes after it are read as event commands) */
+            p->pos++;
+            if (ex_const(p, &len) < 0)
+            {
+                buf_free(&o.out);
+                return -1;
+            }
+            if (len < 0 || len > 255)
+            {
+                buf_free(&o.out);
+                return perr(p, "value %ld out of range for the length byte", len);
+            }
+        }
+        else
+        {
+            len = 2 + o.out.n;
+        }
+        if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+        {
+            buf_free(&o.out);
+            return -1;
+        }
+        buf_u8(&f->out, 0x07);
+        buf_u8(&f->out, (int)len);
+        buf_put(&f->out, o.out.p, o.out.n);
+        while (len > 2 + o.out.n)
+        {
+            buf_u8(&f->out, 0);     /* a length byte beyond the instruction: zero bytes the game skips */
+            len--;
+        }
+        buf_free(&o.out);
+        return 0;
+    }
+    if (!strcmp(s, "Evt_wait_f4") || !strcmp(s, "Evt_wait_f5"))
+    {
+        if (g_game->evd != 3)
+        {
+            return perr(p, "'%s' is not available in %s event scripts", s, g_game->name);
+        }
+        buf_u8(&f->out, s[10] == '4' ? 0xF4 : 0xF5);
+        p->pos++;
+        return expect_p(p, "(") < 0 || expect_p(p, ")") < 0 || expect_p(p, ";") < 0 ? -1 : 0;
+    }
+    if (!strcmp(s, "Evt_wait_message") || !strcmp(s, "Evt_yield") || !strcmp(s, "Evt_sleep"))
+    {
+        long v = 0;
+        int k = s[4];
+        if (k == 'w' && g_game->evd == 2)
+        {
+            return perr(p, "'%s' is not available in %s event scripts", s, g_game->name);
+        }
+        p->pos++;
+        if (expect_p(p, "(") < 0)
+        {
+            return -1;
+        }
+        if (k == 's' && (ex_const(p, &v) < 0 || check_range(p, v, 2, "sleep frames") < 0))
+        {
+            return -1;
+        }
+        if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+        {
+            return -1;
+        }
+        if (k == 'w')
+        {
+            buf_u8(&f->out, 0xF6);
+            buf_u8(&f->out, 0xF7);
+        }
+        else if (k == 'y')
+        {
+            buf_u8(&f->out, 0xFE);
+        }
+        else
+        {
+            buf_u8(&f->out, 0xF8);
+            buf_u8(&f->out, 0xF9);
+            buf_u16(&f->out, (int)(v & 0xFFFF));
+        }
+        return 0;
+    }
+    if (!strcmp(s, "Evt_fallthrough"))
+    {
+        int idx;
+        p->pos++;
+        if (expect_p(p, "(") < 0)
+        {
+            return -1;
+        }
+        if (CUR(p).kind != T_ID || script_name(CUR(p).s, &idx) != 2)
+        {
+            return perr(p, "expected the event function the event runs into");
+        }
+        p->pos++;
+        if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+        {
+            return -1;
+        }
+        *fall = idx + 1;
+        return 0;
+    }
+    c = ev_cmd_named(s);
+    if (!c)
+    {
+        return perr(p, "unknown event statement '%s'", s);
+    }
+    if (ev_byte(c) < 0)
+    {
+        return perr(p, "'%s' is not available in %s event scripts", s, g_game->name);
+    }
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, ev_byte(c));
+    if (c->state == 1 && c->op == 0x81)
+    {
+        long flags;
+        if (ex_const(p, &flags) < 0 || check_range(p, flags, 1, "flags") < 0)
+        {
+            return -1;
+        }
+        buf_u8(&f->out, (int)(flags & 255));
+        if (is_p(p, ","))
+        {
+            if (!(flags & 0xF))
+            {
+                return perr(p, "Anim_look_at takes a position only when (flags & 0xF) != 0");
+            }
+            if (ev_args(p, f, "sssw", 1) < 0)
+            {
+                return -1;
+            }
+        }
+        else if (flags & 0xF)
+        {
+            return perr(p, "Anim_look_at with (flags & 0xF) != 0 takes x, y, z and the step");
+        }
+    }
+    else if (ev_args(p, f, c->fmt, 0) < 0)
+    {
+        return -1;
+    }
+    return expect_p(p, ")") < 0 || expect_p(p, ";") < 0 ? -1 : 0;
+}
+
+/* Compiles the event function sce_event_idx; the current token is its '{'. */
+static int ev_function(Ps* p, const Tok* nt, int idx, Prog* pr)
+{
+    EvBlk* eb = &pr->ev;
+    Scr* s = &eb->s[idx];
+    Fn f;
+    int fall = 0;
+    if (s->present)
+    {
+        return err_at(p->file, nt->line, nt->col, nt->len, "script '%s' defined twice", nt->s);
+    }
+    if (expect_p(p, "{") < 0)
+    {
+        return -1;
+    }
+    memset(&f, 0, sizeof(f));
+    while (!is_p(p, "}"))
+    {
+        if (CUR(p).kind == T_EOF)
+        {
+            buf_free(&f.out);
+            return perr(p, "unterminated function '%s'", nt->s);
+        }
+        if (ev_stmt(p, &f, &fall) < 0)
+        {
+            buf_free(&f.out);
+            return -1;
+        }
+    }
+    s->line_last = CUR(p).line;
+    p->pos++;
+    s->d = f.out.p;
+    s->len = f.out.n;
+    s->present = 1;
+    s->line = nt->line;
+    s->col = nt->col;
+    eb->fall[idx] = fall;
+    eb->order[eb->norder++] = idx;
+    return 0;
+}
+
+/* const void* sce_event_table[] = { sce_event_NN | 0, ... };  (the current token is '{') */
+static int parse_ev_table(Ps* p, Prog* pr)
+{
+    EvBlk* eb = &pr->ev;
+    if (eb->has_table)
+    {
+        return perr(p, "sce_event_table defined twice");
+    }
+    p->pos++;
+    eb->ntable = 0;
+    while (!is_p(p, "}"))
+    {
+        int idx;
+        if (eb->ntable >= MAX_SCR)
+        {
+            return perr(p, "too many event table entries");
+        }
+        if (CUR(p).kind == T_NUM && CUR(p).val == 0)
+        {
+            idx = -1;
+        }
+        else if (CUR(p).kind != T_ID || script_name(CUR(p).s, &idx) != 2 || idx >= MAX_SCR)
+        {
+            return perr(p, "expected an event function name or 0 in sce_event_table");
+        }
+        p->pos++;
+        eb->table[eb->ntable++] = idx;
+        if (is_p(p, ","))
+        {
+            p->pos++;
+        }
+        else if (!is_p(p, "}"))
+        {
+            return perr(p, "expected ',' or '}' in sce_event_table");
+        }
+    }
+    p->pos++;
+    eb->has_table = 1;
+    return expect_p(p, ";");
+}
+
+/* const unsigned char sce_event_data[] = { bytes };  (the current token is '{') */
+static int parse_ev_data(Ps* p, Prog* pr)
+{
+    Buf b;
+    memset(&b, 0, sizeof(b));
+    p->pos++;
+    while (!is_p(p, "}"))
+    {
+        long v;
+        if (ex_const(p, &v) < 0 || check_range(p, v, 1, "event data byte") < 0)
+        {
+            buf_free(&b);
+            return -1;
+        }
+        buf_u8(&b, (int)(v & 255));
+        if (is_p(p, ","))
+        {
+            p->pos++;
+        }
+        else if (!is_p(p, "}"))
+        {
+            buf_free(&b);
+            return perr(p, "expected ',' or '}' in sce_event_data");
+        }
+    }
+    p->pos++;
+    free(pr->ev.data);
+    pr->ev.data = b.p;
+    pr->ev.ndata = b.n;
+    pr->ev.has_data = 1;
+    return expect_p(p, ";");
+}
+
+/* The event section (table + events in source order) from the compiled event functions; empty when the source has none. */
+static int assemble_events(EvBlk* e, Buf* out)
+{
+    int off[MAX_SCR];
+    int start = out->n;
+    int k;
+    if (e->has_data)
+    {
+        if (e->has_table || e->norder)
+        {
+            return fail("sce_event_data replaces sce_event_table and the event functions");
+        }
+        buf_put(out, e->data, e->ndata);
+        return 0;
+    }
+    if (!e->has_table)
+    {
+        return e->norder ? fail("the event functions need a sce_event_table") : 0;
+    }
+    for (k = 0; k < MAX_SCR; k++)
+    {
+        off[k] = -1;
+    }
+    for (k = 0; k < e->ntable; k++)
+    {
+        buf_put(out, "\0\0\0\0", 4);
+    }
+    for (k = 0; k < e->norder; k++)
+    {
+        int idx = e->order[k];
+        off[idx] = out->n - start;
+        e->s[idx].boff = off[idx];
+        buf_put(out, e->s[idx].d, e->s[idx].len);
+        if (e->fall[idx] && (k + 1 >= e->norder || e->order[k + 1] != e->fall[idx] - 1))
+        {
+            return fail("sce_event_%02d falls through into sce_event_%02d, which must follow it", idx, e->fall[idx] - 1);
+        }
+    }
+    for (k = 0; k < e->ntable; k++)
+    {
+        int idx = e->table[k];
+        if (idx >= 0)
+        {
+            if (off[idx] < 0)
+            {
+                return fail("sce_event_table entry %d: sce_event_%02d is not defined", k, idx);
+            }
+            wr32(out->p + start + 4 * k, (UINT)off[idx]);
+        }
+    }
+    return 0;
+}
+
 /* Compiles the function whose name is the token at name_at; the current token is its '{'. */
 static int compile_function(Ps* p, int name_at, Prog* pr)
 {
@@ -3547,6 +4360,10 @@ static int compile_function(Ps* p, int name_at, Prog* pr)
     if (blk < 0 || idx >= MAX_SCR)
     {
         return err_at(p->file, nt->line, nt->col, nt->len, "'%s' is not a script name (expected sce_init[_N] or sce_event_N)", name);
+    }
+    if (blk == 2)
+    {
+        return ev_function(p, nt, idx, pr);
     }
     b = &pr->b[blk];
     s = &b->s[idx];
@@ -3573,35 +4390,10 @@ static int compile_function(Ps* p, int name_at, Prog* pr)
     }
     s->line_last = CUR(p).line;
     p->pos++;
-    for (i = 0; i < f.nfix; i++)
+    if (fn_fixes(p, &f) < 0)
     {
-        int j;
-        for (j = 0; j < f.nlbl && strcmp(g_lbl[j].name, g_fix[i].name); j++)
-        {
-        }
-        if (j == f.nlbl)
-        {
-            err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "undefined label '%s' (not at a statement boundary)", g_fix[i].name);
-            buf_free(&f.out);
-            return -1;
-        }
-        {
-            long ofs = (long)g_lbl[j].pos - g_fix[i].base;
-            if (g_fix[i].size == 1 ? ofs < 0 || ofs > 255 : ofs < -32768 || ofs > 32767)
-            {
-                err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "%s '%s' is too far", g_fix[i].size == 1 ? "jump to" : "goto", g_fix[i].name);
-                buf_free(&f.out);
-                return -1;
-            }
-            if (g_fix[i].size == 1)
-            {
-                f.out.p[g_fix[i].at] = (UCHAR)ofs;
-            }
-            else
-            {
-                wr16(f.out.p + g_fix[i].at, (int)ofs);
-            }
-        }
+        buf_free(&f.out);
+        return -1;
     }
     s->d = f.out.p;
     s->len = f.out.n;
@@ -3883,6 +4675,25 @@ static int compile_source(const char* src, const char* file, Prog* pr, Cc* cc)
                     blk = 1;
                 }
                 (void)idx;
+                if (g_game->slot_ev && (!strcmp(last, "sce_event_table") || !strcmp(last, "sce_event_data")))
+                {
+                    if (skip_balanced(&p, "[", "]") < 0 || expect_p(&p, "=") < 0)
+                    {
+                        rc = -1;
+                        break;
+                    }
+                    if (!is_p(&p, "{"))
+                    {
+                        rc = perr(&p, "expected '= { ... };'");
+                        break;
+                    }
+                    if ((last[10] == 't' ? parse_ev_table(&p, pr) : parse_ev_data(&p, pr)) < 0)
+                    {
+                        rc = -1;
+                        break;
+                    }
+                    continue;
+                }
                 if (skip_balanced(&p, "[", "]") < 0)
                 {
                     rc = -1;
@@ -6062,6 +6873,10 @@ typedef struct
     int raw;
     int n_raw_names;
     char raw_names[64][32];
+    int ev;             /* RE1 event scripts */
+    int ev_raw;         /* written as one raw(...) function */
+    int ev_rawitems;    /* raw(...) statements inside the other events */
+    int ev_data;        /* sections written as sce_event_data */
 } Stats;
 
 static void print_raw_function(Buf* out, const char* name, const UCHAR* d, int s, int e)
@@ -6280,6 +7095,803 @@ static int decompile_regions(const UCHAR* d, const int reg[2][2], const char* sr
     return 0;
 }
 
+
+/* ------------------------------------------------------- RE1 event scripts: decompile */
+
+enum
+{
+    EK_CTL,     /* F6..FF */
+    EK_CMD,     /* a command of ev_cmds */
+    EK_NOP,     /* 00 in any state */
+    EK_SCD,     /* 06 len chain */
+    EK_OP,      /* 07 len instruction */
+    EK_STOP,    /* not a state-0 command: deactivates the event */
+    EK_PART     /* an item cut by the end of the function's bytes */
+};
+
+typedef struct
+{
+    int pos;
+    int len;
+    int kind;
+    const EvCmd* c;
+} EvItem;
+
+/*
+    Splits the bytes [s, seg) of an event into the items the interpreter reads, from state 0. *term is
+    1 when the event ends inside them (FF, Evt_chain or a stop byte). A byte that the current state 1 /
+    2 has no command for would hang the game; it is read again in state 0 (the author's intent).
+*/
+static int ev_walk(const UCHAR* d, int s, int seg, EvItem** out, int* term)
+{
+    int cap = 64;
+    int n = 0;
+    int p = s;
+    int state = 0;
+    EvItem* a = (EvItem*)xrealloc(NULL, (size_t)cap * sizeof(EvItem));
+    *term = 0;
+    while (p < seg)
+    {
+        int b = d[p];
+        int len = 1;
+        int kind = EK_CTL;
+        int fin = 0;
+        const EvCmd* c = NULL;
+        if (ev_is_ctl(b))
+        {
+            if (b == 0xF8 || b == 0xFA)
+            {
+                len = 4;
+            }
+            else if (b == 0xFC)
+            {
+                len = p + 1 < seg ? d[p + 1] : 0;
+            }
+            fin = b == 0xFF;
+        }
+        else if (b == 0)
+        {
+            kind = EK_NOP;
+        }
+        else if (state == 0)
+        {
+            if (b == 6 || b == 7)
+            {
+                kind = b == 6 ? EK_SCD : EK_OP;
+                len = p + 1 < seg ? d[p + 1] : 0;
+            }
+            else if ((c = ev_cmd_at(0, b)) != NULL)
+            {
+                kind = EK_CMD;
+                len = ev_fmt_len(c->fmt);
+                state = b == 1 ? 1 : (b == 2 || b == 3) ? 2 : 0;
+                fin = b == 8;
+            }
+            else
+            {
+                kind = EK_STOP;
+                fin = 1;
+            }
+        }
+        else
+        {
+            c = ev_cmd_at(state, b);
+            if (!c)
+            {
+                state = 0;
+                continue;
+            }
+            kind = EK_CMD;
+            len = ev_fmt_len(c->fmt);
+            if (state == 1 && c->op == 0x81 && p + 1 < seg && (d[p + 1] & 0xF))
+            {
+                len = 10;
+            }
+            if ((state == 1 && (c->op == 0x80 || c->op == 0x8B)) || (state == 2 && c->op == 0x01))
+            {
+                state = 0;
+            }
+        }
+        if (len < 1 || p + len > seg)
+        {
+            kind = EK_PART;
+            len = seg - p;
+            fin = 0;
+        }
+        if (n >= cap)
+        {
+            cap *= 2;
+            a = (EvItem*)xrealloc(a, (size_t)cap * sizeof(EvItem));
+        }
+        a[n].pos = p;
+        a[n].len = len;
+        a[n].kind = kind;
+        a[n].c = c;
+        n++;
+        p += len;
+        if (fin)
+        {
+            *term = 1;
+            break;
+        }
+        if (kind == EK_PART)
+        {
+            break;
+        }
+    }
+    *out = a;
+    return n;
+}
+
+typedef struct
+{
+    Buf* out;
+    const UCHAR* d;
+    EvItem* it;
+    int n;
+    int* match;             /* FA <-> FB and FC <-> FD item pairs, -1 when unmatched */
+    const char* owner;      /* owner[i]: sce_event_i is a function */
+    int nent;
+    int raw_items;
+} EP;
+
+/* One canonical instruction filling [pos, end) exactly, printed as a call; -1 otherwise. */
+static int ev_op_text(const UCHAR* d, int pos, int end, Buf* out)
+{
+    static PS ps0;
+    Insn in;
+    PR pr;
+    if (end <= pos || decode_one(d, pos, end, &in, 0) < 0 || !in.canon || in.len != end - pos || is_ctl_op(in.op))
+    {
+        return -1;
+    }
+    memset(&pr, 0, sizeof(pr));
+    pr.out = out;
+    pr.d = d;
+    pr.base = pos;
+    pr.blk = 1;
+    pr.ps = &ps0;
+    print_call(&pr, pos, in.op);
+    return 0;
+}
+
+/* The statements of an init / main script block [s, e), as decompile_script writes them. */
+static int ev_print_block(const UCHAR* d, int s, int e, int indent, Buf* out)
+{
+    Insn* ins = NULL;
+    int nins = 0;
+    int endpos = 0;
+    int ok;
+    NList top;
+    PR pr;
+    PS* p2;
+    err_clear();
+    if (decode_script(d, s, e, 0, &ins, &nins, &endpos) < 0)
+    {
+        return -1;
+    }
+    p2 = (PS*)xrealloc(NULL, sizeof(PS));
+    memset(p2, 0, sizeof(PS));
+    memset(&top, 0, sizeof(top));
+    p2->d = d;
+    p2->ins = ins;
+    p2->n = nins;
+    ok = parse_seq(p2, &top, -1) == 0 && p2->i == p2->n;
+    if (!ok && flat_allowed())
+    {
+        memset(&top, 0, sizeof(top));
+        p2->i = 0;
+        p2->ntgt = 0;
+        p2->depth = 0;
+        err_clear();
+        ok = parse_flat(p2, &top) == 0;
+    }
+    if (ok)
+    {
+        memset(&pr, 0, sizeof(pr));
+        top.endpos = e;
+        pr.out = out;
+        pr.d = d;
+        pr.base = s;
+        pr.blk = 1;
+        pr.ps = p2;
+        print_list(&pr, &top, indent);
+    }
+    free(p2);
+    free(ins);
+    err_clear();
+    return ok ? 0 : -1;
+}
+
+static void ev_raw(EP* e, int pos, int len, int indent, const char* why)
+{
+    int i;
+    buf_indent(e->out, indent);
+    buf_str(e->out, "raw(");
+    for (i = 0; i < len; i++)
+    {
+        buf_fmt(e->out, "%s0x%02X", i ? ", " : "", e->d[pos + i]);
+    }
+    buf_str(e->out, ");");
+    if (why)
+    {
+        buf_fmt(e->out, " /* %s */", why);
+    }
+    buf_str(e->out, "\n");
+    e->raw_items++;
+}
+
+static void ev_event_name(EP* e, int v, Buf* out)
+{
+    if (v < e->nent && e->owner[v])
+    {
+        buf_fmt(out, "sce_event_%02d", v);
+    }
+    else
+    {
+        buf_fmt(out, "%d", v);
+    }
+}
+
+static void ev_num(Buf* out, int v, int ch)
+{
+    if (ch == 's' || ch == 'c' || v < 10)
+    {
+        buf_fmt(out, "%d", v);
+    }
+    else
+    {
+        buf_fmt(out, "0x%X", v);
+    }
+}
+
+/* A command of ev_cmds with its operands; -1 when a zero byte is not zero. */
+static int ev_cmd_text(EP* e, const EvItem* t, Buf* out)
+{
+    const UCHAR* d = e->d;
+    const char* f = t->c->fmt;
+    int q = t->pos + 1;
+    int first = 1;
+    if (t->c->state == 1 && t->c->op == 0x81 && t->len == 10)
+    {
+        f = "bsssw";
+    }
+    buf_fmt(out, "%s(", t->c->name);
+    for (; *f; f++)
+    {
+        int v;
+        int ch = *f;
+        if (ch == 'w' || ch == 's')
+        {
+            v = ch == 's' ? rds16(d + q) : rd16(d + q);
+            q += 2;
+        }
+        else
+        {
+            v = ch == 'c' ? (int)(signed char)d[q] : d[q];
+            q++;
+        }
+        if (ch == 'x')
+        {
+            if (v)
+            {
+                return -1;
+            }
+            continue;
+        }
+        if (!first)
+        {
+            buf_str(out, ", ");
+        }
+        first = 0;
+        if (ch == 'e')
+        {
+            ev_event_name(e, v, out);
+        }
+        else
+        {
+            ev_num(out, v, ch);
+        }
+    }
+    buf_str(out, ");");
+    return 0;
+}
+
+static void ev_print_range(EP* e, int lo, int hi, int indent);
+static int verify_event(const Buf* text, int idx, const UCHAR* d, int s, int e);
+
+/* Evt_scd { block { ... } }: canonical when the chain ends one byte past len and that byte is the next item, a nop. */
+static int ev_scd_text(EP* e, int i, int indent, Buf* out)
+{
+    const UCHAR* d = e->d;
+    const EvItem* t = &e->it[i];
+    int p = t->pos;
+    int last = p + t->len - 1;      /* the chain's 00 00 terminator */
+    int q = p + 2;
+    if (i + 1 >= e->n || e->it[i + 1].kind != EK_NOP || e->it[i + 1].pos != p + t->len || t->len < 3)
+    {
+        return -1;
+    }
+    buf_indent(out, indent);
+    buf_str(out, "Evt_scd\n");
+    buf_indent(out, indent);
+    buf_str(out, "{\n");
+    for (;;)
+    {
+        int L;
+        if (q + 2 > last + 2)
+        {
+            return -1;
+        }
+        L = rd16(d + q);
+        if (L == 0)
+        {
+            break;
+        }
+        if (L < 2 || q + L > last)
+        {
+            return -1;
+        }
+        buf_indent(out, indent + 1);
+        buf_str(out, "block\n");
+        buf_indent(out, indent + 1);
+        buf_str(out, "{\n");
+        if (ev_print_block(d, q + 2, q + L, indent + 2, out) < 0)
+        {
+            return -1;
+        }
+        buf_indent(out, indent + 1);
+        buf_str(out, "}\n");
+        q += L;
+    }
+    if (q != last)
+    {
+        return -1;
+    }
+    buf_indent(out, indent);
+    buf_str(out, "}\n");
+    /* a block can hold what its statements cannot express (a jump into an instruction): check it alone */
+    {
+        Buf v;
+        int rc;
+        memset(&v, 0, sizeof(v));
+        buf_str(&v, "void sce_event_00(void)\n{\n");
+        buf_put(&v, out->p, out->n);
+        buf_str(&v, "}\n");
+        rc = verify_event(&v, 0, d, p, p + t->len + 1);
+        buf_free(&v);
+        err_clear();
+        return rc;
+    }
+}
+
+/* Prints item i; returns the index of the next item. */
+static int ev_print_item(EP* e, int i, int indent)
+{
+    const UCHAR* d = e->d;
+    const EvItem* t = &e->it[i];
+    int p = t->pos;
+    int b = d[p];
+    Buf tx;
+    memset(&tx, 0, sizeof(tx));
+    switch (t->kind)
+    {
+    case EK_CTL:
+        if (b == 0xF6 && i + 1 < e->n && e->it[i + 1].kind == EK_CTL && d[e->it[i + 1].pos] == 0xF7)
+        {
+            buf_indent(e->out, indent);
+            buf_str(e->out, "Evt_wait_message();\n");
+            return i + 2;
+        }
+        if (b == 0xF8 && d[p + 1] == 0xF9)
+        {
+            buf_indent(e->out, indent);
+            buf_fmt(e->out, "Evt_sleep(%d);\n", rd16(d + p + 2));
+            return i + 1;
+        }
+        if (b == 0xF4 || b == 0xF5)
+        {
+            buf_indent(e->out, indent);
+            buf_str(e->out, b == 0xF4 ? "Evt_wait_f4();\n" : "Evt_wait_f5();\n");
+            return i + 1;
+        }
+        if (b == 0xFE || b == 0xFF)
+        {
+            buf_indent(e->out, indent);
+            buf_str(e->out, b == 0xFE ? "Evt_yield();\n" : "return;\n");
+            return i + 1;
+        }
+        if ((b == 0xFA || b == 0xFC) && e->match[i] > i)
+        {
+            int j = e->match[i];
+            buf_indent(e->out, indent);
+            if (b == 0xFA)
+            {
+                buf_fmt(e->out, "for (sce_i = 0; sce_i < %d; sce_i++)\n", rd16(d + p + 2));
+            }
+            else
+            {
+                buf_str(e->out, "do\n");
+            }
+            buf_indent(e->out, indent);
+            buf_str(e->out, "{\n");
+            ev_print_range(e, i + 1, j, indent + 1);
+            buf_indent(e->out, indent);
+            if (b == 0xFA)
+            {
+                buf_str(e->out, "}\n");
+            }
+            else
+            {
+                buf_str(e->out, "} while (");
+                ev_op_text(d, p + 2, p + t->len, e->out);
+                buf_str(e->out, ");\n");
+            }
+            return j + 1;
+        }
+        ev_raw(e, p, t->len, indent, NULL);
+        return i + 1;
+    case EK_NOP:
+        buf_indent(e->out, indent);
+        buf_str(e->out, "Evt_nop();\n");
+        return i + 1;
+    case EK_CMD:
+        if (ev_cmd_text(e, t, &tx) == 0)
+        {
+            buf_indent(e->out, indent);
+            buf_put(e->out, tx.p, tx.n);
+            buf_str(e->out, "\n");
+        }
+        else
+        {
+            ev_raw(e, p, t->len, indent, NULL);
+        }
+        buf_free(&tx);
+        return i + 1;
+    case EK_SCD:
+        if (ev_scd_text(e, i, indent, &tx) == 0)
+        {
+            buf_put(e->out, tx.p, tx.n);
+            buf_free(&tx);
+            return i + 2;
+        }
+        buf_free(&tx);
+        ev_raw(e, p, t->len, indent, "script chain not in canonical form");
+        return i + 1;
+    case EK_OP:
+        if (ev_op_text(d, p + 2, p + t->len, &tx) == 0)
+        {
+            buf_indent(e->out, indent);
+            buf_str(e->out, "Evt_op(");
+            buf_put(e->out, tx.p, tx.n);
+            buf_str(e->out, ");\n");
+            buf_free(&tx);
+            return i + 1;
+        }
+        buf_free(&tx);
+        {
+            /*
+                A length byte short of the instruction: the game continues at p + len, inside it, where its
+                zero tail runs as state-0 nops. Evt_op(Op(...), len) keeps the length and takes those nops.
+            */
+            const EvItem* last = &e->it[e->n - 1];
+            Insn in;
+            Insn in2;
+            int k;
+            int ok = decode_one(d, p + 2, last->pos + last->len, &in, 0) == 0 && t->len >= 2 && t->len < in.len + 2;
+            if (decode_one(d, p + 2, p + t->len, &in2, 0) == 0 && t->len > in2.len + 2)
+            {
+                /* a length byte beyond the instruction: the game skips the rest, zero bytes here */
+                for (k = p + 2 + in2.len; k < p + t->len && d[k] == 0; k++)
+                {
+                }
+                if (k == p + t->len && ev_op_text(d, p + 2, p + 2 + in2.len, &tx) == 0)
+                {
+                    buf_indent(e->out, indent);
+                    buf_str(e->out, "Evt_op(");
+                    buf_put(e->out, tx.p, tx.n);
+                    buf_fmt(e->out, ", %d);\n", t->len);
+                    buf_free(&tx);
+                    return i + 1;
+                }
+                buf_free(&tx);
+                ok = 0;
+            }
+            for (k = t->len; ok && k < in.len + 2; k++)
+            {
+                const EvItem* z = i + 1 + k - t->len < e->n ? &e->it[i + 1 + k - t->len] : NULL;
+                ok = d[p + k] == 0 && z && z->kind == EK_NOP && z->pos == p + k;
+            }
+            if (ok && ev_op_text(d, p + 2, p + 2 + in.len, &tx) == 0)
+            {
+                buf_indent(e->out, indent);
+                buf_str(e->out, "Evt_op(");
+                buf_put(e->out, tx.p, tx.n);
+                buf_fmt(e->out, ", %d);\n", t->len);
+                buf_free(&tx);
+                return i + 1 + in.len + 2 - t->len;
+            }
+            buf_free(&tx);
+        }
+        ev_raw(e, p, t->len, indent, "length differs from the instruction");
+        return i + 1;
+    case EK_STOP:
+        ev_raw(e, p, t->len, indent, "not a command: the event stops here");
+        return i + 1;
+    default:
+        ev_raw(e, p, t->len, indent, "cut by the next event");
+        return i + 1;
+    }
+}
+
+static void ev_print_range(EP* e, int lo, int hi, int indent)
+{
+    int i = lo;
+    while (i < hi)
+    {
+        i = ev_print_item(e, i, indent);
+    }
+}
+
+/* Pairs FA..FB and FC..FD by nesting; only canonical loop heads take part. */
+static void ev_match(EP* e)
+{
+    int* stk = (int*)xrealloc(NULL, (size_t)(e->n + 1) * sizeof(int));
+    int sp = 0;
+    int i;
+    for (i = 0; i < e->n; i++)
+    {
+        e->match[i] = -1;
+    }
+    for (i = 0; i < e->n; i++)
+    {
+        const EvItem* t = &e->it[i];
+        int b = e->d[t->pos];
+        Buf tx;
+        if (t->kind != EK_CTL)
+        {
+            continue;
+        }
+        memset(&tx, 0, sizeof(tx));
+        if (b == 0xFA && t->len == 4 && e->d[t->pos + 1] == 0)
+        {
+            stk[sp++] = i;
+        }
+        else if (b == 0xFC && ev_op_text(e->d, t->pos + 2, t->pos + t->len, &tx) == 0)
+        {
+            stk[sp++] = i;
+        }
+        else if ((b == 0xFB || b == 0xFD) && sp > 0 && e->d[e->it[stk[sp - 1]].pos] == (b == 0xFB ? 0xFA : 0xFC))
+        {
+            sp--;
+            e->match[stk[sp]] = i;
+            e->match[i] = stk[sp];
+        }
+        buf_free(&tx);
+    }
+    free(stk);
+}
+
+/* Compiles the text of one event function and compares it with the bytes [s, e). */
+static int verify_event(const Buf* text, int idx, const UCHAR* d, int s, int e)
+{
+    Prog* pr = (Prog*)xrealloc(NULL, sizeof(Prog));
+    char* src = (char*)xrealloc(NULL, (size_t)text->n + 1);
+    int rc;
+    memcpy(src, text->p, (size_t)text->n);
+    src[text->n] = 0;
+    memset(pr, 0, sizeof(*pr));
+    rc = compile_source(src, "<verify>", pr, NULL);
+    free(src);
+    if (rc == 0)
+    {
+        Scr* sc = &pr->ev.s[idx];
+        if (!sc->present || sc->len != e - s || memcmp(sc->d, d + s, (size_t)(e - s)))
+        {
+            rc = fail("recompiled bytes differ");
+        }
+    }
+    prog_free(pr);
+    free(pr);
+    return rc;
+}
+
+/* One event function for the bytes [s, seg) of the section that ends at sec_end. */
+static void decompile_event(const UCHAR* d, int s, int seg, int sec_end, int idx, int next_idx, const char* owner, int nent,
+                            Buf* text, Stats* st)
+{
+    EvItem* it = NULL;
+    int term = 0;
+    int n = ev_walk(d, s, seg, &it, &term);
+    int end = n ? it[n - 1].pos + it[n - 1].len : s;
+    Buf fx;
+    EP e;
+    char name[32];
+    memset(&fx, 0, sizeof(fx));
+    memset(&e, 0, sizeof(e));
+    snprintf(name, sizeof(name), "sce_event_%02d", idx);
+    e.out = &fx;
+    e.d = d;
+    e.it = it;
+    e.n = n;
+    e.match = (int*)xrealloc(NULL, (size_t)(n + 1) * sizeof(int));
+    e.owner = owner;
+    e.nent = nent;
+    ev_match(&e);
+    buf_fmt(&fx, "void %s(void)\n{\n", name);
+    ev_print_range(&e, 0, n, 1);
+    if (term && end < seg)
+    {
+        ev_raw(&e, end, seg - end, 1, "after the end of the event");
+        e.raw_items--;
+    }
+    else if (!term && seg < sec_end)
+    {
+        buf_fmt(&fx, "    Evt_fallthrough(sce_event_%02d);\n", next_idx);
+    }
+    else if (!term)
+    {
+        buf_str(&fx, "    /* no end: the event runs on into the next section */\n");
+    }
+    buf_str(&fx, "}\n");
+    st->ev++;
+    err_clear();
+    if (verify_event(&fx, idx, d, s, seg) == 0)
+    {
+        buf_put(text, fx.p, fx.n);
+        st->ev_rawitems += e.raw_items;
+    }
+    else
+    {
+        diag_add(g_sink, SCD_SEV_NOTE, "", 0, 0, 0, "%s raw: %s", name, g_err);
+        st->ev_raw++;
+        print_raw_function(text, name, d, s, seg);
+    }
+    err_clear();
+    free(e.match);
+    free(it);
+    buf_free(&fx);
+}
+
+static void print_ev_data(Buf* text, const UCHAR* d, int s, int e)
+{
+    int i;
+    buf_str(text, "const unsigned char sce_event_data[] = {");
+    for (i = s; i < e; i++)
+    {
+        buf_fmt(text, "%s0x%02X", i == s ? "\n    " : (i - s) % 12 ? ", " : ",\n    ", d[i]);
+    }
+    buf_str(text, "\n};\n\n");
+}
+
+/* The event section of an RE1 room after the script functions: its table and one function per distinct offset. */
+static void decompile_events(const UCHAR* d, long n, const int reg[2][2], Buf* text, Stats* st)
+{
+    int r[2];
+    int base;
+    int size;
+    UINT first;
+    int nent;
+    int ok;
+    int i;
+    int k;
+    int* rel;
+    int* starts;
+    int nst = 0;
+    char* owner;
+    if (!ev_region(d, n, reg, r))
+    {
+        return;
+    }
+    base = r[0];
+    size = r[1] - r[0];
+    buf_fmt(text, "/* event scripts: the section at 0x%X (header +0x%X), %d bytes */\n\n", base, g_game->slot_ev, size);
+    first = size >= 4 ? rd32(d + base) : 1;
+    nent = first ? (int)(first / 4) : 1;
+    ok = size >= 4 && (first & 3) == 0 && nent <= MAX_SCR && 4 * nent <= size;
+    if (!ok)
+    {
+        print_ev_data(text, d, base, r[1]);
+        st->ev_data++;
+        return;
+    }
+    rel = (int*)xrealloc(NULL, (size_t)nent * sizeof(int));
+    starts = (int*)xrealloc(NULL, (size_t)(nent + 1) * sizeof(int));
+    owner = (char*)xrealloc(NULL, (size_t)nent);
+    memset(owner, 0, (size_t)nent);
+    for (i = 0; i < nent && ok; i++)
+    {
+        UINT v = rd32(d + base + 4 * i);
+        rel[i] = (int)v;
+        if (v != 0 && (v < (UINT)(4 * nent) || v >= (UINT)size))
+        {
+            ok = 0;
+        }
+    }
+    for (i = 0; i < nent && ok; i++)
+    {
+        int j;
+        if (rel[i] == 0)
+        {
+            continue;
+        }
+        for (j = 0; j < i && rel[j] != rel[i]; j++)
+        {
+        }
+        if (j == i)
+        {
+            owner[i] = 1;
+            for (k = nst; k > 0 && starts[k - 1] > rel[i]; k--)
+            {
+                starts[k] = starts[k - 1];
+            }
+            starts[k] = rel[i];
+            nst++;
+        }
+    }
+    if (ok && (nst ? starts[0] != 4 * nent : size != 4 * nent))
+    {
+        ok = 0;
+    }
+    if (!ok)
+    {
+        print_ev_data(text, d, base, r[1]);
+        st->ev_data++;
+    }
+    else
+    {
+        for (i = 0; i < nent; i++)
+        {
+            if (owner[i])
+            {
+                buf_fmt(text, "void sce_event_%02d(void);\n", i);
+            }
+        }
+        buf_str(text, "\nconst void* sce_event_table[] = {");
+        for (i = 0; i < nent; i++)
+        {
+            int j;
+            for (j = 0; j < nent && (rel[i] == 0 || rel[j] != rel[i]); j++)
+            {
+            }
+            buf_str(text, i ? ", " : " ");
+            if (i && i % 8 == 0)
+            {
+                buf_str(text, "\n    ");
+            }
+            if (rel[i] == 0)
+            {
+                buf_str(text, "0");
+            }
+            else
+            {
+                buf_fmt(text, "sce_event_%02d", j);
+            }
+        }
+        buf_str(text, " };\n\n");
+        for (k = 0; k < nst; k++)
+        {
+            int seg = k + 1 < nst ? starts[k + 1] : size;
+            int idx;
+            int nxt = -1;
+            for (idx = 0; rel[idx] != starts[k]; idx++)
+            {
+            }
+            if (k + 1 < nst)
+            {
+                for (nxt = 0; rel[nxt] != starts[k + 1]; nxt++)
+                {
+                }
+            }
+            ar_reset();
+            decompile_event(d, base + starts[k], base + seg, r[1], idx, nxt, owner, nent, text, st);
+            buf_str(text, "\n");
+        }
+    }
+    free(rel);
+    free(starts);
+    free(owner);
+}
 
 /* ------------------------------------------------------------------- splice */
 
@@ -6647,9 +8259,9 @@ static int load_emit_headers(const char* dir)
 }
 
 /* Compile source text to the two assembled blocks (first error only). */
-static int compile_blocks(const char* src, const char* file, Buf* b1, Buf* b2)
+static int compile_blocks(const char* src, const char* file, Buf* b1, Buf* b2, Buf* b3)
 {
-    Prog pr;
+    static Prog pr;
     int rc;
     memset(&pr, 0, sizeof(pr));
     rc = prepare_source(src, file, NULL);
@@ -6664,6 +8276,10 @@ static int compile_blocks(const char* src, const char* file, Buf* b1, Buf* b2)
     if (rc == 0)
     {
         rc = assemble_block(&pr.b[1], b2);
+    }
+    if (rc == 0 && b3)
+    {
+        rc = assemble_events(&pr.ev, b3);
     }
     prog_free(&pr);
     return rc;
@@ -7074,6 +8690,12 @@ int scd_extract(const unsigned char* rdt, long n, ScdBuf* bare, ScdDiagList* dg)
 int scd_splice(const unsigned char* base, long bn, const ScdBuf* init_blk, const ScdBuf* event_blk,
                ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg)
 {
+    return scd_splice_ev(base, bn, init_blk, event_blk, NULL, out, info, dg);
+}
+
+int scd_splice_ev(const unsigned char* base, long bn, const ScdBuf* init_blk, const ScdBuf* event_blk, const ScdBuf* events,
+                  ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg)
+{
     int rc;
     ScdDiagList* save;
     API_BEGIN(SCD_E_FATAL);
@@ -7089,7 +8711,7 @@ int scd_splice(const unsigned char* base, long bn, const ScdBuf* init_blk, const
     }
     if (rc == 0)
     {
-        rc = splice_rdt(base, bn, init_blk, event_blk, out);
+        rc = splice_rdt(base, bn, init_blk, event_blk, events, out);
     }
     if (rc == 0)
     {
@@ -7144,7 +8766,7 @@ int scd_insert(const unsigned char* bare, long n, const unsigned char* base, lon
     {
         buf_put(&b1, bare + reg[0][0], reg[0][1] - reg[0][0]);
         buf_put(&b2, bare + reg[1][0], reg[1][1] - reg[1][0]);
-        rc = splice_rdt(base, bn, &b1, &b2, out);
+        rc = splice_rdt(base, bn, &b1, &b2, NULL, out);
     }
     if (rc == 0)
     {
@@ -7202,6 +8824,10 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     if (rc == 0)
     {
         rc = decompile_regions(d, reg, srcname ? srcname : "", text, st, nscr);
+        if (rc == 0 && is_rdt(d, n))
+        {
+            decompile_events(d, n, reg, text, st);
+        }
     }
     if (rc == 0)
     {
@@ -7214,6 +8840,9 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
             info->n_event = nscr[1];
             info->n_raw_names = st->n_raw_names;
             memcpy(info->raw_names, st->raw_names, sizeof(info->raw_names));
+            info->events = st->ev;
+            info->raw_events = st->ev_raw;
+            info->raw_items = st->ev_rawitems;
         }
     }
     else
@@ -7331,10 +8960,16 @@ int scd_compile(const char* src, int len, const char* file, ScdCompiled* out)
                 }
             }
         }
+        if (rc == 0 && assemble_events(&pr.ev, &out->evt) < 0)
+        {
+            diag_from_err(&out->diags, file);
+            rc = -1;
+        }
         if (rc < 0)
         {
             buf_free(&out->blk[0]);
             buf_free(&out->blk[1]);
+            buf_free(&out->evt);
         }
         else
         {
@@ -7426,6 +9061,7 @@ void scd_compiled_free(ScdCompiled* c)
     }
     buf_free(&c->blk[0]);
     buf_free(&c->blk[1]);
+    buf_free(&c->evt);
     free(c->scripts);
     free(c->map);
     scd_diag_free(&c->diags);
@@ -7433,13 +9069,15 @@ void scd_compiled_free(ScdCompiled* c)
 }
 
 /* decompile -> compile -> splice -> compare, on a buffer */
-static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_scripts)
+static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_scripts, ScdRoundtrip* rt)
 {
     int reg[2][2];
     int nscr[2];
+    int er[2];
     Buf text;
     Buf b1;
     Buf b2;
+    Buf b3;
     Buf res;
     Stats* st = (Stats*)xrealloc(NULL, sizeof(Stats));
     int rc = 0;
@@ -7447,6 +9085,7 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
     memset(&text, 0, sizeof(text));
     memset(&b1, 0, sizeof(b1));
     memset(&b2, 0, sizeof(b2));
+    memset(&b3, 0, sizeof(b3));
     memset(&res, 0, sizeof(res));
     memset(st, 0, sizeof(*st));
     err_clear();
@@ -7463,14 +9102,27 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
     {
         rc = -1;
     }
+    if (rc == 0)
+    {
+        decompile_events(d, n, reg, &text, st);
+    }
     *raw_scripts = st->raw;
     *total_scripts = st->scripts;
+    rt->events = st->ev;
+    rt->raw_events = st->ev_raw;
+    rt->raw_items = st->ev_rawitems;
+    rt->event_data = st->ev_data;
     if (rc == 0)
     {
         buf_term(&text);
-        rc = compile_blocks((const char*)text.p, "<decompiled>", &b1, &b2);
+        rc = compile_blocks((const char*)text.p, "<decompiled>", &b1, &b2, &b3);
     }
-    if (rc == 0 && splice_rdt(d, n, &b1, &b2, &res) < 0)
+    if (rc == 0 && ev_region(d, n, reg, er) && (b3.n != er[1] - er[0] || memcmp(b3.p, d + er[0], (size_t)b3.n)))
+    {
+        fail("the compiled event section differs from the original");
+        rc = -1;
+    }
+    if (rc == 0 && splice_rdt(d, n, &b1, &b2, &b3, &res) < 0)
     {
         rc = -1;
     }
@@ -7520,6 +9172,7 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
     buf_free(&text);
     buf_free(&b1);
     buf_free(&b2);
+    buf_free(&b3);
     buf_free(&res);
     free(st);
     ar_reset();
@@ -7543,7 +9196,7 @@ int scd_roundtrip(const unsigned char* d, long n, const char* hdr_dir, ScdRoundt
         auto_game(d, n);
         load_emit_headers(hdr_dir);
         d = room_bytes(d, n, &unpacked, &n);
-        rc = d ? roundtrip_buf(d, n, &out->raw, &out->scripts) : -1;
+        rc = d ? roundtrip_buf(d, n, &out->raw, &out->scripts, out) : -1;
         buf_free(&unpacked);
     }
     out->ok = rc == 0;
@@ -8367,6 +10020,96 @@ static void re1_shift(Buf* out, long at, int from, long delta)
     }
 }
 
+static int rdt_regions_re1nds(const UCHAR* d, long n, int reg[2][2]);
+
+/*
+    The RE1 event section: [r[0], r[1]) from the profile's event slot to the next section, when the slot
+    is set and the section lies outside the init / main script regions reg.
+*/
+static int ev_region(const UCHAR* d, long n, const int reg[2][2], int r[2])
+{
+    UINT ev;
+    if (!g_game->slot_ev || n < g_game->slot_ev + 4)
+    {
+        return 0;
+    }
+    ev = rd32(d + g_game->slot_ev);
+    if (ev == 0 || ev + 4 > (UINT)n)
+    {
+        return 0;
+    }
+    r[0] = (int)ev;
+    r[1] = re1_section_end(d, n, ev);
+    if (r[0] < reg[1][1] && r[1] > reg[0][0])
+    {
+        return 0;
+    }
+    return 1;
+}
+
+/* Adds delta to every RE1 file offset of out at or beyond from: header sections, camera masks and textures, model TMD / TIM. */
+static void re1_shift_ptrs(Buf* out, int from, long delta)
+{
+    int k;
+    UINT i;
+    for (k = 0; k < RE1_NSLOTS; k++)
+    {
+        re1_shift(out, RE1_BASE + 4 * k, from, delta);
+    }
+    if (g_game->regions == rdt_regions_re1nds)
+    {
+        return;
+    }
+    for (i = 0; i < out->p[1]; i++)
+    {
+        re1_shift(out, RE1_CAMS + 0x2C * (long)i, from, delta);
+        re1_shift(out, RE1_CAMS + 4 + 0x2C * (long)i, from, delta);
+    }
+    for (k = 0; k < 2; k++)
+    {
+        UINT tab = rd32(out->p + RE1_BASE + (k ? 12 : 8));
+        UINT cnt = out->p[k ? 3 : 2];
+        for (i = 0; i < 2 * cnt && tab + 4 * i + 4 <= (UINT)out->n; i++)
+        {
+            re1_shift(out, (long)(tab + 4 * i), from, delta);
+        }
+    }
+}
+
+/* Replaces the event section of out (base after the script splice) with b3; the offsets behind it move. */
+static int splice_events(const UCHAR* base, long bn, const Buf* b3, Buf* out)
+{
+    int reg[2][2];
+    int r[2];
+    int oldlen;
+    UINT ev;
+    long delta;
+    Buf nb;
+    if (g_game->regions(base, bn, reg) < 0)
+    {
+        return -1;
+    }
+    if (!ev_region(base, bn, reg, r))
+    {
+        return fail("the room has no event script section to replace");
+    }
+    oldlen = r[1] - r[0];
+    ev = rd32(out->p + g_game->slot_ev);
+    if ((long)ev + oldlen > (long)out->n)
+    {
+        return fail("the event section moved out of the file");
+    }
+    delta = (long)b3->n - oldlen;
+    memset(&nb, 0, sizeof(nb));
+    buf_put(&nb, out->p, (int)ev);
+    buf_put(&nb, b3->p, b3->n);
+    buf_put(&nb, out->p + ev + oldlen, out->n - (int)ev - oldlen);
+    re1_shift_ptrs(&nb, (int)ev + oldlen, delta);
+    buf_free(out);
+    *out = nb;
+    return 0;
+}
+
 /*
     The new RE1 RDT: the head, the two chains, the old tail. Every file offset at or beyond the old
     end of the main script moves with the size change: the header sections, the camera masks and
@@ -8447,7 +10190,8 @@ static const GameProfile g_prof_re1 =
     {"init", "main"},
     1, 0, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
-    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1,
+    0x68, 1
 };
 
 static const unsigned char re1pc_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x1D, 0x22, 0x36, 0x38, 0x3C, 0x3F, 0x50, 0xFF };
@@ -8467,7 +10211,8 @@ static const GameProfile g_prof_re1pc =
     {"init", "main"},
     1, 0, 0x60, 0x64, 19, 0, NULL,
     re1pc_variant,
-    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1,
+    0x68, 1
 };
 
 /*
@@ -8589,7 +10334,8 @@ static const GameProfile g_prof_re1sat =
     {"init", "main"},
     1, 1, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
-    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1,
+    0x68, 1
 };
 
 /*
@@ -8806,7 +10552,8 @@ static const GameProfile g_prof_re1nds =
     {"init", "main"},
     1, 0, 0x60, 0x64, 8, 0, NULL,
     re1nds_variant,
-    is_rdt_re1nds, rdt_regions_re1nds, splice_rdt_re1nds
+    is_rdt_re1nds, rdt_regions_re1nds, splice_rdt_re1nds,
+    0x60, 3
 };
 
 /*
@@ -8880,7 +10627,8 @@ static const GameProfile g_prof_re1oct =
     {"init", "main"},
     1, 0, 0x60, 0x64, 21, 0, NULL,
     re1oct_variant,
-    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1,
+    0x70, 2
 };
 
 static const GameProfile g_prof_re1oct2 =
@@ -8896,7 +10644,8 @@ static const GameProfile g_prof_re1oct2 =
     {"init", "main"},
     1, 0, 0x68, 0x6C, 21, 0, NULL,
     re1oct_variant,
-    is_rdt_re1, rdt_regions_re1, splice_rdt_re1
+    is_rdt_re1, rdt_regions_re1, splice_rdt_re1,
+    0x74, 2
 };
 
 /*
@@ -9028,7 +10777,17 @@ static int rdt_regions(const UCHAR* d, long n, int reg[2][2])
     return g_game->regions(d, n, reg);
 }
 
-static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+/* The scripts and, with b3 (non-empty), the RE1 event section too. */
+static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const Buf* b3, Buf* out)
 {
-    return g_game->splice(base, bn, b1, b2, out);
+    if (g_game->splice(base, bn, b1, b2, out) < 0)
+    {
+        return -1;
+    }
+    if (b3 && b3->n && splice_events(base, bn, b3, out) < 0)
+    {
+        buf_free(out);
+        return -1;
+    }
+    return 0;
 }

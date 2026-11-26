@@ -227,6 +227,10 @@ typedef struct
 int scd_splice(const unsigned char* base, long bn, const ScdBuf* init_blk, const ScdBuf* event_blk,
                ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg);
 
+/* scd_splice, and with events (non-empty: ScdCompiled.evt) the RE1 event script section is replaced too. */
+int scd_splice_ev(const unsigned char* base, long bn, const ScdBuf* init_blk, const ScdBuf* event_blk, const ScdBuf* events,
+                  ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg);
+
 /*
     The check scd_splice runs, on a file somebody else built: new_rdt should be old_rdt with the two blocks
     in place of its SCD. info->preserved says whether it is.
@@ -257,6 +261,7 @@ typedef struct
     int n_init, n_event;
     int n_raw_names;
     char raw_names[64][32];
+    int events, raw_events, raw_items;  /* RE1 event scripts, written raw, raw statements in the others */
 } ScdDecompInfo;
 
 /*
@@ -296,6 +301,7 @@ typedef struct
     int n_map;
     ScdDiagList diags;
     int ok;                     /* 1 when there is no error diagnostic */
+    ScdBuf evt;                 /* RE1: the event script section; empty when the source has no event scripts */
 } ScdCompiled;
 
 /*
@@ -315,6 +321,10 @@ typedef struct
     int scripts;
     int raw;
     char err[256];
+    int events;                 /* RE1 event scripts */
+    int raw_events;             /* events written as one raw(...) function */
+    int raw_items;              /* raw(...) statements inside the other events */
+    int event_data;             /* event sections written as sce_event_data bytes */
 } ScdRoundtrip;
 
 /*

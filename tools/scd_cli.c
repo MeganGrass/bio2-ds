@@ -277,7 +277,7 @@ static int cmd_compile(const char* in, const char* base, const char* out)
             }
             else
             {
-                sr = scd_splice(bd, bn, &c.blk[0], &c.blk[1], &res, &info, &dg);
+                sr = scd_splice_ev(bd, bn, &c.blk[0], &c.blk[1], &c.evt, &res, &info, &dg);
                 print_diags(&dg, base, 0);
                 if (sr == SCD_E_FATAL)
                 {
@@ -391,6 +391,10 @@ typedef struct
     int fail;
     int raw;
     int scripts;
+    int events;
+    int raw_events;
+    int raw_items;
+    int event_data;
 } Totals;
 
 static void selftest_one(const char* path, Totals* t)
@@ -433,6 +437,10 @@ static void selftest_one(const char* path, Totals* t)
     }
     t->raw += rt.raw;
     t->scripts += rt.scripts;
+    t->events += rt.events;
+    t->raw_events += rt.raw_events;
+    t->raw_items += rt.raw_items;
+    t->event_data += rt.event_data;
 }
 
 static int has_rdt_ext(const char* name)
@@ -502,7 +510,12 @@ static int cmd_selftest(int argc, char** argv)
 #endif
         selftest_one(argv[a], &t);
     }
-    printf("TOTAL: %d PASS, %d FAIL; %d of %d scripts needed raw bytes\n", t.pass, t.fail, t.raw, t.scripts);
+    printf("TOTAL: %d PASS, %d FAIL; %d of %d scripts needed raw bytes", t.pass, t.fail, t.raw, t.scripts);
+    if (t.events || t.event_data)
+    {
+        printf("; %d of %d events raw, %d raw event statements, %d event sections as data", t.raw_events, t.events, t.raw_items, t.event_data);
+    }
+    printf("\n");
     return t.fail || !t.pass || hdr_bad ? 1 : 0;
 }
 
