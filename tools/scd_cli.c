@@ -249,15 +249,10 @@ static int cmd_compile(const char* in, const char* base, const char* out)
     else if (r == 0 && !base)
     {
         ScdBuf all;
-        memset(&all, 0, sizeof(all));
-        all.p = (UCHAR*)malloc((size_t)(c.blk[0].n + c.blk[1].n) + 1);
-        if (all.p)
+        if (scd_bare(&c, &all) == 0)
         {
-            memcpy(all.p, c.blk[0].p, (size_t)c.blk[0].n);
-            memcpy(all.p + c.blk[0].n, c.blk[1].p, (size_t)c.blk[1].n);
-            all.n = c.blk[0].n + c.blk[1].n;
             rc = write_whole_file(out, all.p, all.n) < 0;
-            free(all.p);
+            scd_buf_free(&all);
         }
     }
     else if (r == 0)

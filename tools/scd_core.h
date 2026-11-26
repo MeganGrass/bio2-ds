@@ -313,6 +313,12 @@ typedef struct
 int scd_compile(const char* src, int len, const char* file, ScdCompiled* out);
 void scd_compiled_free(ScdCompiled* c);
 
+/*
+    The bare SCD of a compiled source: RE2, the init block followed by the event block; RE1, the SCD1 file
+    (32-byte header "SCD1", u32 sizes of the init, main and event sections, the game name, the sections).
+*/
+int scd_bare(const ScdCompiled* c, ScdBuf* out);
+
 /* ---------------------------------------------------------------------- round trip check */
 
 typedef struct

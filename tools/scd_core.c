@@ -6830,11 +6830,85 @@ static int rdt_info(const UCHAR* d, long n, RdtInfo* r)
     return 0;
 }
 
+/*
+    RE1 bare SCD. RE1 has no script file of its own, so the tool writes one: a 32-byte header, "SCD1", the
+    u32 sizes of the init, main and event sections (0: no event section), the game profile name (16 bytes,
+    zero padded), then the three sections as they are in the room (with their pad bytes). The sizes make
+    the split exact (two Trial Edition rooms keep data after their main chain) and the name picks the
+    opcode table.
+*/
+#define BARE1_HDR   32
+
+static int is_bare_re1(const UCHAR* d, long n, int sz[3])
+{
+    int k;
+    long sum = BARE1_HDR;
+    if (n < BARE1_HDR || memcmp(d, "SCD1", 4) || d[31] != 0)
+    {
+        return 0;
+    }
+    for (k = 0; k < 3; k++)
+    {
+        UINT v = rd32(d + 4 + 4 * k);
+        if (v > (UINT)n)
+        {
+            return 0;
+        }
+        sz[k] = (int)v;
+        sum += (long)v;
+    }
+    return sum == n && sz[0] >= 2 && sz[1] >= 2;
+}
+
+static void bare_re1_build(Buf* out, const char* game, const UCHAR* a, int an, const UCHAR* b, int bn, const UCHAR* c, int cn)
+{
+    UCHAR h[BARE1_HDR];
+    memset(h, 0, sizeof(h));
+    memcpy(h, "SCD1", 4);
+    wr32(h + 4, (UINT)an);
+    wr32(h + 8, (UINT)bn);
+    wr32(h + 12, (UINT)cn);
+    strncpy((char*)h + 16, game, 15);
+    memset(out, 0, sizeof(*out));
+    buf_put(out, h, BARE1_HDR);
+    buf_put(out, a, an);
+    buf_put(out, b, bn);
+    if (cn)
+    {
+        buf_put(out, c, cn);
+    }
+}
+
+/* The event section of a room or of an RE1 bare SCD (after its main section); 0 when there is none. */
+static int events_of(const UCHAR* d, long n, const int reg[2][2], int r[2])
+{
+    int sz[3];
+    if (is_bare_re1(d, n, sz))
+    {
+        r[0] = BARE1_HDR + sz[0] + sz[1];
+        r[1] = (int)n;
+        return sz[2] > 0;
+    }
+    return ev_region(d, n, reg, r);
+}
+
 /* Split a bare SCD (init block, then the optional event block) into block regions. */
 static int bare_regions(const UCHAR* d, long n, int reg[2][2])
 {
     BMap m;
     int s2;
+    int sz[3];
+    if (is_bare_re1(d, n, sz))
+    {
+        reg[0][0] = BARE1_HDR;
+        reg[0][1] = reg[1][0] = BARE1_HDR + sz[0];
+        reg[1][1] = BARE1_HDR + sz[0] + sz[1];
+        return 0;
+    }
+    if (g_game->chain)
+    {
+        return fail("a bare %s SCD starts with the SCD1 header the tool writes (scd -x, scd -c to .scd)", g_game->name);
+    }
     reg[0][0] = 0;
     reg[0][1] = (int)n;
     reg[1][0] = reg[1][1] = 0;
@@ -7780,7 +7854,7 @@ static void decompile_events(const UCHAR* d, long n, const int reg[2][2], Buf* t
     int* starts;
     int nst = 0;
     char* owner;
-    if (!ev_region(d, n, reg, r))
+    if (!events_of(d, n, reg, r))
     {
         return;
     }
@@ -8370,11 +8444,20 @@ static void select_game(const GameProfile* g)
 /* An RDT: the game it belongs to, unless one was chosen with scd_set_game. */
 static void auto_game(const UCHAR* d, long n)
 {
+    int sz[3];
     if (g_game_forced)
     {
         return;
     }
-    if (is_rdt_re2(d, n))
+    if (is_bare_re1(d, n, sz))
+    {
+        const GameProfile* g = profile_named((const char*)d + 16);
+        if (g)
+        {
+            select_game(g);
+        }
+    }
+    else if (is_rdt_re2(d, n))
     {
         select_game(profile_re2ds());
     }
@@ -8631,7 +8714,9 @@ int scd_probe(const unsigned char* d, long n, ScdContainer* out, ScdDiagList* dg
     int rc = 0;
     int reg[2][2];
     int b;
+    Buf probe_unp;
     ScdDiagList* save;
+    memset(&probe_unp, 0, sizeof(probe_unp));
     API_BEGIN(SCD_E_FATAL);
     save = g_sink;
     g_sink = dg;
@@ -8640,6 +8725,13 @@ int scd_probe(const unsigned char* d, long n, ScdContainer* out, ScdDiagList* dg
     err_clear();
     out->size = n;
     rc = check_input(d, n, "probe");
+    if (rc == 0)
+    {
+        /* a packed (Saturn) room is probed unpacked; the offsets are those of the unpacked RDT */
+        auto_game(d, n);
+        d = g_game->packed ? room_bytes(d, n, &probe_unp, &n) : d;
+        rc = d ? 0 : -1;
+    }
     if (rc == 0)
     {
         out->is_rdt = is_rdt(d, n);
@@ -8686,8 +8778,28 @@ int scd_probe(const unsigned char* d, long n, ScdContainer* out, ScdDiagList* dg
             out->valid = 1;
         }
     }
+    buf_free(&probe_unp);
     rc = api_result(rc, dg, "");
     g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_bare(const ScdCompiled* c, ScdBuf* out)
+{
+    int rc = 0;
+    API_BEGIN(SCD_E_FATAL);
+    ensure_init();
+    memset(out, 0, sizeof(*out));
+    if (g_game->chain)
+    {
+        bare_re1_build(out, g_game->name, c->blk[0].p, c->blk[0].n, c->blk[1].p, c->blk[1].n, c->evt.p, c->evt.n);
+    }
+    else
+    {
+        buf_put(out, c->blk[0].p, c->blk[0].n);
+        buf_put(out, c->blk[1].p, c->blk[1].n);
+    }
     API_END();
     return rc;
 }
@@ -8707,15 +8819,84 @@ int scd_extract(const unsigned char* rdt, long n, ScdBuf* bare, ScdDiagList* dg)
     rc = check_input(rdt, n, "extract");
     if (rc == 0)
     {
-        rc = rdt_info(rdt, n, &r);
+        auto_game(rdt, n);
     }
-    if (rc == 0)
+    if (rc == 0 && g_game->chain)
     {
-        buf_put(bare, rdt + r.pscdx, r.bend - r.pscdx);
+        /* RE1: the SCD1 bare file (init, main and event sections) of the room, unpacked first on the Saturn */
+        Buf unp;
+        long rn = n;
+        const UCHAR* rb = room_bytes(rdt, n, &unp, &rn);
+        int reg[2][2];
+        int er[2];
+        rc = !rb ? -1 : !is_rdt(rb, rn) ? fail("not an RDT file") : rdt_regions(rb, rn, reg);
+        if (rc == 0)
+        {
+            int ev = ev_region(rb, rn, reg, er);
+            bare_re1_build(bare, g_game->name, rb + reg[0][0], reg[0][1] - reg[0][0], rb + reg[1][0], reg[1][1] - reg[1][0],
+                           ev ? rb + er[0] : NULL, ev ? er[1] - er[0] : 0);
+        }
+        buf_free(&unp);
+    }
+    else if (rc == 0)
+    {
+        rc = rdt_info(rdt, n, &r);
+        if (rc == 0)
+        {
+            buf_put(bare, rdt + r.pscdx, r.bend - r.pscdx);
+        }
     }
     rc = api_result(rc, dg, "");
     g_sink = save;
     API_END();
+    return rc;
+}
+
+/*
+    The splice and its report: a packed (Saturn) room is spliced unpacked and packed again (the original file
+    when nothing changed); b3 (non-empty) replaces the RE1 event section too.
+*/
+static int splice_full(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const Buf* b3, Buf* out, ScdSpliceInfo* info,
+                       ScdDiagList* dg)
+{
+    Buf unp;
+    long rn = bn;
+    int rc;
+    const UCHAR* rb = room_bytes(base, bn, &unp, &rn);
+    rc = rb ? splice_rdt(rb, rn, b1, b2, b3, out) : -1;
+    if (rc == 0)
+    {
+        ScdSpliceInfo local;
+        ScdSpliceInfo* si = info ? info : &local;
+        splice_info(rb, rn, b1, b2, b3, out->p, out->n, si);
+        if (!si->preserved)
+        {
+            diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
+        }
+        if (rb != base)
+        {
+            Buf packed;
+            memset(&packed, 0, sizeof(packed));
+            if (out->n == rn && !memcmp(out->p, rb, (size_t)rn))
+            {
+                buf_put(&packed, base, (int)bn);    /* unchanged: the original packed file */
+            }
+            else if (sat_pack(out->p, out->n, &packed) < 0)
+            {
+                rc = -1;
+            }
+            buf_free(out);
+            *out = packed;
+            si->old_size = bn;
+            si->new_size = out->n;
+            si->delta = out->n - bn;
+            si->old_sum = scd_checksum8(base, bn);
+            si->new_sum = scd_checksum8(out->p, out->n);
+            si->old_sectors = scd_sectors(bn);
+            si->new_sectors = scd_sectors(out->n);
+        }
+    }
+    buf_free(&unp);
     return rc;
 }
 
@@ -8743,44 +8924,7 @@ int scd_splice_ev(const unsigned char* base, long bn, const ScdBuf* init_blk, co
     }
     if (rc == 0)
     {
-        /* a packed (Saturn) room is spliced unpacked and packed again */
-        Buf unp;
-        long rn = bn;
-        const UCHAR* rb = room_bytes(base, bn, &unp, &rn);
-        rc = rb ? splice_rdt(rb, rn, init_blk, event_blk, events, out) : -1;
-        if (rc == 0)
-        {
-            ScdSpliceInfo local;
-            ScdSpliceInfo* si = info ? info : &local;
-            splice_info(rb, rn, init_blk, event_blk, events, out->p, out->n, si);
-            if (!si->preserved)
-            {
-                diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
-            }
-            if (rb != base)
-            {
-                Buf packed;
-                memset(&packed, 0, sizeof(packed));
-                if (out->n == rn && !memcmp(out->p, rb, (size_t)rn))
-                {
-                    buf_put(&packed, base, (int)bn);    /* unchanged: the original packed file */
-                }
-                else if (sat_pack(out->p, out->n, &packed) < 0)
-                {
-                    rc = -1;
-                }
-                buf_free(out);
-                *out = packed;
-                si->old_size = bn;
-                si->new_size = out->n;
-                si->delta = out->n - bn;
-                si->old_sum = scd_checksum8(base, bn);
-                si->new_sum = scd_checksum8(out->p, out->n);
-                si->old_sectors = scd_sectors(bn);
-                si->new_sectors = scd_sectors(out->n);
-            }
-        }
-        buf_free(&unp);
+        rc = splice_full(base, bn, init_blk, event_blk, events, out, info, dg);
     }
     if (rc < 0)
     {
@@ -8815,6 +8959,29 @@ int scd_insert(const unsigned char* bare, long n, const unsigned char* base, lon
     }
     if (rc == 0)
     {
+        int sz[3];
+        if (is_bare_re1(bare, n, sz))
+        {
+            /* RE1: the three sections of the SCD1 file, the event section only when the file has one */
+            Buf b3;
+            memset(&b3, 0, sizeof(b3));
+            auto_game(bare, n);
+            buf_put(&b1, bare + BARE1_HDR, sz[0]);
+            buf_put(&b2, bare + BARE1_HDR + sz[0], sz[1]);
+            buf_put(&b3, bare + BARE1_HDR + sz[0] + sz[1], sz[2]);
+            rc = splice_full(base, bn, &b1, &b2, &b3, out, info, dg);
+            if (rc < 0)
+            {
+                buf_free(out);
+            }
+            buf_free(&b1);
+            buf_free(&b2);
+            buf_free(&b3);
+            rc = api_result(rc, dg, "");
+            g_sink = save;
+            API_END();
+            return rc;
+        }
         rc = bare_regions(bare, n, reg);
         if (rc == 0 && reg[1][1] == 0)
         {
@@ -8883,7 +9050,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     if (rc == 0)
     {
         rc = decompile_regions(d, reg, srcname ? srcname : "", text, st, nscr);
-        if (rc == 0 && is_rdt(d, n))
+        if (rc == 0)
         {
             decompile_events(d, n, reg, text, st);
         }
@@ -9217,7 +9384,7 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
             fail("bare SCD differs from the extracted block bytes");
             rc = -1;
         }
-        else if (!g_game->chain)   /* bare SCD files are RE2 only so far */
+        else if (!g_game->chain)
         {
             int r2[2][2];
             if (bare_regions(bare.p, bare.n, r2) < 0 || r2[1][0] != reg[1][0] - reg[0][0] || r2[1][1] != bare.n)
@@ -9225,6 +9392,52 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
                 fail("bare SCD block split does not match");
                 rc = -1;
             }
+        }
+        else
+        {
+            /*
+                RE1: the SCD1 file of the room equals the one of the compiled sections, and it decompiles and
+                compiles again to the same sections on its own.
+            */
+            Buf x, y, t2, c1, c2, c3;
+            int ev = ev_region(d, n, reg, er);
+            int r2[2][2];
+            int nscr2[2];
+            Stats* st2 = (Stats*)xrealloc(NULL, sizeof(Stats));
+            memset(st2, 0, sizeof(*st2));
+            memset(&t2, 0, sizeof(t2));
+            memset(&c1, 0, sizeof(c1));
+            memset(&c2, 0, sizeof(c2));
+            memset(&c3, 0, sizeof(c3));
+            bare_re1_build(&x, g_game->name, d + reg[0][0], reg[0][1] - reg[0][0], d + reg[1][0], reg[1][1] - reg[1][0],
+                           ev ? d + er[0] : NULL, ev ? er[1] - er[0] : 0);
+            bare_re1_build(&y, g_game->name, b1.p, b1.n, b2.p, b2.n, b3.p, b3.n);
+            if (x.n != y.n || memcmp(x.p, y.p, (size_t)x.n))
+            {
+                rc = fail("the SCD1 file of the compiled sections differs from the extracted one");
+            }
+            if (rc == 0 && (bare_regions(x.p, x.n, r2) < 0 || decompile_regions(x.p, r2, "", &t2, st2, nscr2) < 0))
+            {
+                rc = -1;
+            }
+            if (rc == 0)
+            {
+                decompile_events(x.p, x.n, r2, &t2, st2);
+                buf_term(&t2);
+                rc = compile_blocks((const char*)t2.p, "<bare>", &c1, &c2, &c3);
+            }
+            if (rc == 0 && (c1.n != b1.n || c2.n != b2.n || c3.n != b3.n || memcmp(c1.p, b1.p, (size_t)b1.n) ||
+                            memcmp(c2.p, b2.p, (size_t)b2.n) || (c3.n && memcmp(c3.p, b3.p, (size_t)c3.n))))
+            {
+                rc = fail("the SCD1 file decompiles to other sections");
+            }
+            buf_free(&x);
+            buf_free(&y);
+            buf_free(&t2);
+            buf_free(&c1);
+            buf_free(&c2);
+            buf_free(&c3);
+            free(st2);
         }
         buf_free(&bare);
     }
