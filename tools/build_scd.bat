@@ -18,6 +18,10 @@ rem     tools\scd_dlg.c     dialogs and the folder verification
 rem     tools\scd_test.c    automation mode (scd --gui-test), screenshots
 rem     tools\scd.manifest  common controls 6, per-monitor DPI, UTF-8 code page, long paths (embedded)
 rem
+rem The headers the scripts include are in Bio2\prog\def: SCENARIO.H, SCD_DEF.H, SCD_OP.H (RE2) and
+rem SCD_RE1.H (RE1; scd_core.c carries a copy of it for when the folder is not found, regenerate that
+rem block after editing the file). tools\SCD.MD describes the games and the command line.
+rem
 rem It is the same as running, from a Visual Studio x64 developer prompt in tools\:
 rem
 rem     cl /nologo /O2 /W4 /D_CRT_SECURE_NO_WARNINGS /Fo..\tmp\scd\obj/ /Fe:scd.exe scd_main.c scd_cli.c scd_core.c

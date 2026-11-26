@@ -75,6 +75,49 @@
     Cd_read verifies them against FILE_LOC.H.
 */
 
+/*
+    Games. The text above describes RE2 Dual Shock, the default. A game profile (GameProfile, the
+    profiles are at the end of this file) holds everything that differs between games and versions:
+    the opcode table, the control opcodes and the Ifel_ck / Else_ck encoding, the predicates, the
+    block framing, the operand bindings, the headers a decompiled script includes and the room
+    container (detection, block regions, splice). scd_set_game / scd -G pick one by name; without
+    that an RDT is recognised by its header and a source by its "#pragma scd game <name>" line
+    (scd -d writes it; a source without one is RE2).
+
+        re2ds     Resident Evil 2 Dual Shock (default)
+        re1       Resident Evil, PlayStation: original, Director's Cut, Dual Shock, Trial, the 1996 beta
+                  and sample (all regions); the Dual Shock opcode table is a superset of the others
+        re1pc     Resident Evil PC: 0x4F / 0x50 are the costume opcodes; PC rooms look like PlayStation
+                  ones, so this profile is only chosen by name
+        re1sat    Resident Evil Saturn: the PlayStation RDT packed with the GAME1 LZ (sat_unpack /
+                  sat_pack); scripts are read from and written to the unpacked room
+        re1nds    Resident Evil: Deadly Silence (Nintendo DS): its own opcode table and RDT header
+        re1oct    1995-10-04 sample, first character's scripts (+0x60 / +0x64); re1oct2 the second's
+        re1aug    1995-08-04 sample, first script pair (+0x90 / +0x94); re1aug2 the second
+
+    RE1 scripts. A room has three script areas: the init script, the main script and the event
+    scripts. Init and main are chains: each block is a u16 length (counting itself) and the
+    instructions, a zero length ends the chain; one block is one function (sce_init, sce_init_NN,
+    sce_main_NN). RE1 has only Ifel_ck (01 len8), Else_ck (02 len8) and Endif (03 00): if / else is
+    written as C when it nests, otherwise the script is written flat with Ifel_ck(label) /
+    Else_ck(label) / Endif() statements and labels. Three opcodes change length with an operand and
+    have one table entry per form (Se_on / Se_on6, Enemy_prop_set / 4 / 8, Player_prop_set /
+    Player_prop_set2); the compiler refuses a form the operands do not select. In the 1995-08-04
+    sample Door_aot_set, Aot_set and Mirror_set end their block, so the rest of the block is kept as
+    raw bytes. The event scripts are a byte state machine with their own statements (see "RE1 event
+    scripts" below) and a table, const void* sce_event_table[]. Operand names come from SCD_RE1.H
+    (Bio2\prog\def; scd.exe carries a copy, the block between "BEGIN generated from" and its END
+    marker below, which must be regenerated from the file when the file changes). An RE1 bare SCD
+    is the SCD1 file the tool writes (a 32-byte header, then the three sections). The RE1 splice
+    moves every file offset behind the scripts: the header sections, the camera masks and their
+    TIMs, and the object and item model TMD / TIM offsets.
+
+    Verified exact (scd -t: decompile, compile, splice, compare): every room with scripts of every
+    RE1 disc listed in tools\SCD.MD, with no script or event script written as raw bytes as a whole
+    (single event statements kept as raw(...) are counted there); RE2 Dual Shock (both discs) is
+    unchanged by the RE1 work.
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

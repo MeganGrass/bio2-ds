@@ -18,6 +18,9 @@
 - run setup.bat to build the custom SDK
 - run build.bat to build the executable. alternatively, build with provided Visual Studio solution
 
+## Tools
+- `tools\scd.exe` is a room script (SCD) editor, compiler and decompiler for this game and for Resident Evil (1996) on PlayStation, PC, Saturn and Nintendo DS. See [tools/SCD.MD](tools/SCD.MD)
+
 ## Copyright Notice
 Sony PlayStation is Copyright (©) [Sony Computer Entertainment Inc.](https://sonyinteractive.com/)
 
