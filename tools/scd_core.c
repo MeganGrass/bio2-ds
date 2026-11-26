@@ -10988,7 +10988,7 @@ static const char* const re1nds_spec[] = {
     "31 Save 4 1.1.u.index 2.2.u.value",                                           /* 020B26AC */
     "32 Obj_clut_set 4 1.1.u.obj 2.1.u.tpage 3.1.u.clut",                                   /* 020B42D0 */
     "33 Player_prop_set 4 1.1.u.mode 2.2.u.value",                                /* record: 020B1F30, table 0212255C */
-    "34 Col_chg_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                           /* record: 020B1F10 returns 6 */
+    "34 Col_chg_set 6 1.1.u.op 2.1.u.obj 3.1.s.r 4.1.s.g 5.1.s.b",                           /* record: 020B1F10 returns 6 */
     "35 Obj_flag_set 4 1.1.u.kind 2.1.u.index 3.1.u.value",                                   /* record: 020B1ED8 returns 4 */
     "36 Obj_field_ck 4 1.1.u.obj 2.1.u.compare 3.1.u.value",                                   /* 020B40CC */
     "37 Sce_bgmtbl_set 4 1.1.u.table 2.1.u.index 3.1.u.value",                                 /* 020B2664 */
@@ -11015,13 +11015,13 @@ static const char* const re1nds_spec[] = {
     "4C Item_record_transfer 4 1.1.u.mode 2.1.u.slot 3.1.u.byte",                           /* 020B3AE0 */
     "4D Player_joint_tint 2 1.1.x.00",                                       /* record: 020B1EA8 returns 2 */
     "4E Sce_espr_control 4 1.1.u.op 2.2.u.value",                               /* record: length 4 */
-    "53 Sce_work_set 4 1.1.u.P1 2.2.u.W2",                                   /* 020B24F4 */
-    "54 Sce_work_ck 4 1.1.u.P1 2.2.u.W2",                                    /* 020B2434 */
+    "53 Sce_work_set 4 1.1.u.work 2.2.u.value",                                   /* 020B24F4 */
+    "54 Sce_work_ck 4 1.1.u.compare 2.1.u.value 3.1.x.00",                                    /* 020B2434 */
     "55 Sce_em_set2 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set", /* 020B2C04 */
     "56 Item_aot_set2 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle", /* 020B2CF0 */
-    "57 Sce_op57 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14", /* 020B23FC */
-    "58 Se_off 4 1.1.u.P1 2.2.u.W2",                                         /* 020B23B0 */
-    "59 Item_have_ck 2 1.1.u.P1",                                            /* 020B2360 */
+    "57 Sce_op57 16 1.1.u.kind 2.2.u.d02 4.2.u.d04 6.2.u.d06 8.2.u.d08 10.2.u.d0A 12.2.u.d0C 14.2.u.d0E", /* 020B23FC */
+    "58 Se_off 4 1.1.u.bank 2.1.u.key 3.1.x.00",                                         /* 020B23B0 */
+    "59 Item_have_ck 2 1.1.u.item",                                            /* 020B2360 */
     "F1=28 Enemy_prop_set4 4 1.1.x.00 2.1.u.slot 3.1.u.mode",
     "F2=28 Enemy_prop_set8 8 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value 6.2.u.value2",
     "F3=33 Player_prop_set2 2 1.1.u.mode",
@@ -11160,26 +11160,26 @@ static const char* const re1oct_spec[] = {
     "08 Byte_set 4 1.1.u.index 2.2.u.value",
     "09 Cut_chg 2 1.1.u.cut",
     "0A Cut_old 2 1.1.x.00",
-    "0B Message_on 2 1.1.u.P1",
-    "0C Door_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
-    "0D Aot_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "0E Nop 2 1.1.u.arg",
+    "0B Message_on 4 1.1.u.type 2.2.u.message",
+    "0C Door_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.key_item 11.1.u.d0B 12.2.u.next_room 14.2.u.d0E 16.2.u.d10 18.2.u.d12 20.2.u.d14 22.1.u.lock 23.1.u.d17",
+    "0D Aot_set 14 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.type 11.1.u.flags 12.2.u.value",
+    "0E Player_walk 2 1.1.u.mode",
     "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",
     "10 Used_item_ck 2 1.1.u.item",
     "11 Picked_item_ck 2 1.1.u.item",
-    "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
-    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "12 Aot_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
+    "13 Aot_masked_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
     "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
-    "17 Se_on 4 1.1.u.P1 2.2.u.W2",
-    "18 Item_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
+    "17 Se_on 4 1.1.x.00 2.1.u.edt 3.1.u.se",
+    "18 Item_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags",
     "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",
     "1A Keep_Item_ck 2 1.1.u.item",
     "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set",
-    "1C Sce_fade_set 4 1.1.u.P1 2.2.u.W2",
+    "1C Aot_value_set 4 1.1.u.slot 2.1.u.value 3.1.x.00",
     "1D Equipped_item_ck 2 1.1.u.item",
-    "1E Xa_on 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
+    "1E Xa_on 6 1.1.u.cmd 2.2.u.clip 4.2.u.d04",
     "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z",
     "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
     "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
@@ -11252,18 +11252,18 @@ static const char* const re1aug_spec[] = {
     "08 Byte_set 4 1.1.u.index 2.2.u.value",
     "09 Cut_chg 2 1.1.u.cut",
     "0A Cut_old 2 1.1.x.00",
-    "0C Door_aot_set 2 1.1.u.P1",
-    "0D Aot_set 2 1.1.u.P1",
-    "0E Nop 2 1.1.u.arg",
+    "0C Door_aot_set 2 1.1.u.slot",
+    "0D Aot_set 2 1.1.u.slot",
+    "0E Player_walk 2 1.1.u.mode",
     "0F Mirror_set 2 1.1.u.P1",
     "10 Used_item_ck 2 1.1.u.item",
     "11 Picked_item_ck 2 1.1.u.item",
-    "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
-    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
-    "14 Evt_exec 2 1.1.u.P1",
+    "12 Aot_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
+    "13 Aot_masked_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
+    "14 Evt_exec 2 1.1.u.event",
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
-    "17 Se_on 4 1.1.u.P1 2.2.u.W2",
+    "17 Se_on 4 1.1.x.00 2.1.u.edt 3.1.u.se",
 };
 
 static const unsigned char re1aug_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0xFF };
