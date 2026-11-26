@@ -1577,9 +1577,20 @@ static void hex_apply_theme(void)
     SendMessageW(A.bytes_hex, EM_SETCHARFORMAT, 0, (LPARAM)&cf);
 }
 
+/* The sections of the hex dump: the two blocks, then the RE1 event section (when there is one). */
+static const ScdBuf* hex_blk(const ScdCompiled* c, int b)
+{
+    return b < 2 ? &c->blk[b] : &c->evt;
+}
+
+static void hex_title(int b, char* out, size_t cap)
+{
+    const char* l = scd_block_label(b);
+    snprintf(out, cap, b < 2 ? "%s block" : "%s section", l ? l : (b ? "event" : "init"));
+}
+
 char* pn_hex_dump_text(void)
 {
-    static const char* const nm[2] = {"init block", "event block"};
     size_t cap = 256;
     char* s;
     size_t k = 0;
@@ -1590,9 +1601,9 @@ char* pn_hex_dump_text(void)
     {
         return _strdup("(no successful check yet)\n");
     }
-    for (b = 0; b < 2; b++)
+    for (b = 0; b < 3; b++)
     {
-        cap += (size_t)c->blk[b].n * 5 + 200;
+        cap += (size_t)hex_blk(c, b)->n * 5 + 200;
     }
     s = (char*)malloc(cap);
     if (!s)
@@ -1600,19 +1611,26 @@ char* pn_hex_dump_text(void)
         return NULL;
     }
     s[0] = 0;
-    for (b = 0; b < 2; b++)
+    for (b = 0; b < 3; b++)
     {
         int i;
-        k += (size_t)snprintf(s + k, cap - k, "---- %s: %d bytes ----\n", nm[b], c->blk[b].n);
-        for (i = 0; i < c->blk[b].n; i += 16)
+        char nm[40];
+        const ScdBuf* bb = hex_blk(c, b);
+        if (b == 2 && !bb->n)
+        {
+            break;
+        }
+        hex_title(b, nm, sizeof(nm));
+        k += (size_t)snprintf(s + k, cap - k, "---- %s: %d bytes ----\n", nm, bb->n);
+        for (i = 0; i < bb->n; i += 16)
         {
             int j;
             k += (size_t)snprintf(s + k, cap - k, "%04X: ", off + i);
             for (j = 0; j < 16; j++)
             {
-                if (i + j < c->blk[b].n)
+                if (i + j < bb->n)
                 {
-                    k += (size_t)snprintf(s + k, cap - k, "%02X ", c->blk[b].p[i + j]);
+                    k += (size_t)snprintf(s + k, cap - k, "%02X ", bb->p[i + j]);
                 }
                 else
                 {
@@ -1620,14 +1638,14 @@ char* pn_hex_dump_text(void)
                 }
             }
             k += (size_t)snprintf(s + k, cap - k, " |");
-            for (j = 0; j < 16 && i + j < c->blk[b].n; j++)
+            for (j = 0; j < 16 && i + j < bb->n; j++)
             {
-                unsigned char ch = c->blk[b].p[i + j];
+                unsigned char ch = bb->p[i + j];
                 s[k++] = ch >= 32 && ch < 127 ? (char)ch : '.';
             }
             k += (size_t)snprintf(s + k, cap - k, "|\n");
         }
-        off += c->blk[b].n;
+        off += bb->n;
     }
     return s;
 }
@@ -1640,13 +1658,20 @@ static int hex_char_of(const char* text, int o, int* blk_out)
     int off = 0;
     int pos = 0;
     (void)text;
-    for (b = 0; b < 2; b++)
+    for (b = 0; b < 3; b++)
     {
         int hdr;
         char line[100];
-        hdr = snprintf(line, sizeof(line), "---- %s: %d bytes ----\n", b ? "event block" : "init block", c->blk[b].n);
+        char nm[40];
+        const ScdBuf* bb = hex_blk(c, b);
+        if (b == 2 && !bb->n)
+        {
+            break;
+        }
+        hex_title(b, nm, sizeof(nm));
+        hdr = snprintf(line, sizeof(line), "---- %s: %d bytes ----\n", nm, bb->n);
         pos += hdr;
-        if (o < off + c->blk[b].n)
+        if (o < off + bb->n)
         {
             int rel = o - off;
             int row = rel / 16;
@@ -1658,8 +1683,8 @@ static int hex_char_of(const char* text, int o, int* blk_out)
             return pos + row * HEX_ROW + 6 + col * 3;
         }
         {
-            int rows = (c->blk[b].n + 15) / 16;
-            int last = c->blk[b].n - (rows ? (rows - 1) * 16 : 0);
+            int rows = (bb->n + 15) / 16;
+            int last = bb->n - (rows ? (rows - 1) * 16 : 0);
             pos += (rows ? (rows - 1) : 0) * HEX_ROW;
             if (rows)
             {
@@ -1670,7 +1695,7 @@ static int hex_char_of(const char* text, int o, int* blk_out)
                 }
             }
         }
-        off += c->blk[b].n;
+        off += bb->n;
     }
     return -1;
 }
@@ -2508,6 +2533,39 @@ static char* dump_text(const char* what)
             const ScdDiag* d = &A.diags.v[g_prob_map[i]];
             k += (size_t)snprintf(s + k, cap - k, "%s\t%d\t%d\t%d\t%s\n", d->sev == SCD_SEV_ERROR ? "error" : d->sev == SCD_SEV_WARNING ? "warning" : "note",
                                   d->line, d->col, d->len, d->msg);
+        }
+    }
+    else if (!strcmp(what, "tree"))
+    {
+        /* the outline as shown: group titles, then their items indented */
+        HTREEITEM r = (HTREEITEM)SendMessageW(A.tree, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+        for (; r && k + 600 < cap; r = (HTREEITEM)SendMessageW(A.tree, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)r))
+        {
+            HTREEITEM c = r;
+            int depth = 0;
+            while (c && k + 600 < cap)
+            {
+                TVITEMW it;
+                wchar_t wt[200];
+                char t8[400];
+                memset(&it, 0, sizeof(it));
+                it.mask = TVIF_TEXT;
+                it.hItem = c;
+                it.pszText = wt;
+                it.cchTextMax = 200;
+                SendMessageW(A.tree, TVM_GETITEMW, 0, (LPARAM)&it);
+                wu8(wt, t8, sizeof(t8));
+                k += (size_t)snprintf(s + k, cap - k, "%s%s\n", depth ? "    " : "", t8);
+                if (!depth)
+                {
+                    c = (HTREEITEM)SendMessageW(A.tree, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)r);
+                    depth = 1;
+                }
+                else
+                {
+                    c = (HTREEITEM)SendMessageW(A.tree, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)c);
+                }
+            }
         }
     }
     else if (!strcmp(what, "outline"))
