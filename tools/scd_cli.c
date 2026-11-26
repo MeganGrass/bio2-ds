@@ -395,6 +395,8 @@ typedef struct
     int raw_events;
     int raw_items;
     int event_data;
+    int packed;
+    int repack_same;
 } Totals;
 
 static void selftest_one(const char* path, Totals* t)
@@ -441,6 +443,8 @@ static void selftest_one(const char* path, Totals* t)
     t->raw_events += rt.raw_events;
     t->raw_items += rt.raw_items;
     t->event_data += rt.event_data;
+    t->packed += rt.packed;
+    t->repack_same += rt.repack_same;
 }
 
 static int has_rdt_ext(const char* name)
@@ -514,6 +518,10 @@ static int cmd_selftest(int argc, char** argv)
     if (t.events || t.event_data)
     {
         printf("; %d of %d events raw, %d raw event statements, %d event sections as data", t.raw_events, t.events, t.raw_items, t.event_data);
+    }
+    if (t.packed)
+    {
+        printf("; %d of %d packed rooms repacked byte-identical", t.repack_same, t.packed);
     }
     printf("\n");
     return t.fail || !t.pass || hdr_bad ? 1 : 0;

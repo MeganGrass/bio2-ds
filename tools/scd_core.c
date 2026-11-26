@@ -938,6 +938,7 @@ static void auto_game(const UCHAR* d, long n);
 static int is_rdt_re1sat(const UCHAR* d, long n);
 static int is_rdt_re1nds(const UCHAR* d, long n);
 static const UCHAR* room_bytes(const UCHAR* d, long n, Buf* tmp, long* outn);
+static long sat_pack(const UCHAR* u, long n, Buf* out);
 static void source_game(const char* src);
 static const GameProfile* profile_named(const char* name);
 static int rdt_regions(const UCHAR* d, long n, int reg[2][2]);
@@ -8742,19 +8743,46 @@ int scd_splice_ev(const unsigned char* base, long bn, const ScdBuf* init_blk, co
     }
     if (rc == 0)
     {
-        rc = splice_rdt(base, bn, init_blk, event_blk, events, out);
-    }
-    if (rc == 0)
-    {
-        ScdSpliceInfo local;
-        ScdSpliceInfo* si = info ? info : &local;
-        splice_info(base, bn, init_blk, event_blk, events, out->p, out->n, si);
-        if (!si->preserved)
+        /* a packed (Saturn) room is spliced unpacked and packed again */
+        Buf unp;
+        long rn = bn;
+        const UCHAR* rb = room_bytes(base, bn, &unp, &rn);
+        rc = rb ? splice_rdt(rb, rn, init_blk, event_blk, events, out) : -1;
+        if (rc == 0)
         {
-            diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
+            ScdSpliceInfo local;
+            ScdSpliceInfo* si = info ? info : &local;
+            splice_info(rb, rn, init_blk, event_blk, events, out->p, out->n, si);
+            if (!si->preserved)
+            {
+                diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
+            }
+            if (rb != base)
+            {
+                Buf packed;
+                memset(&packed, 0, sizeof(packed));
+                if (out->n == rn && !memcmp(out->p, rb, (size_t)rn))
+                {
+                    buf_put(&packed, base, (int)bn);    /* unchanged: the original packed file */
+                }
+                else if (sat_pack(out->p, out->n, &packed) < 0)
+                {
+                    rc = -1;
+                }
+                buf_free(out);
+                *out = packed;
+                si->old_size = bn;
+                si->new_size = out->n;
+                si->delta = out->n - bn;
+                si->old_sum = scd_checksum8(base, bn);
+                si->new_sum = scd_checksum8(out->p, out->n);
+                si->old_sectors = scd_sectors(bn);
+                si->new_sectors = scd_sectors(out->n);
+            }
         }
+        buf_free(&unp);
     }
-    else
+    if (rc < 0)
     {
         buf_free(out);
     }
@@ -9224,10 +9252,21 @@ int scd_roundtrip(const unsigned char* d, long n, const char* hdr_dir, ScdRoundt
     if (rc == 0)
     {
         Buf unpacked;
+        const UCHAR* orig = d;
+        long on = n;
         auto_game(d, n);
         load_emit_headers(hdr_dir);
         d = room_bytes(d, n, &unpacked, &n);
         rc = d ? roundtrip_buf(d, n, &out->raw, &out->scripts, out) : -1;
+        if (rc == 0 && d != orig)
+        {
+            /* Saturn: the room packs again (sat_pack verifies the stream); count the files equal to the original */
+            Buf packed;
+            rc = sat_pack(d, n, &packed) < 0 ? -1 : 0;
+            out->packed = 1;
+            out->repack_same = rc == 0 && packed.n == on && !memcmp(packed.p, orig, (size_t)on);
+            buf_free(&packed);
+        }
         buf_free(&unpacked);
     }
     out->ok = rc == 0;
@@ -10508,6 +10547,131 @@ static long sat_unpack(const UCHAR* src, long n, Buf* out)
 bad:
     buf_free(out);
     return -1;
+}
+
+/*
+    Packs an RDT for the Saturn: longest match at the nearest distance (2-byte hash chains, window 0x1FFF,
+    length up to 256; length 2 only within 256 bytes), short form whenever it fits, and lazy matching: a
+    literal is written instead when the match at the next byte is at least 2 longer, and the match after such
+    a literal is taken as it is. Measured on the 363 retail rooms this makes the same choice as the original
+    packer for over 99.9% of the decisions and the identical file for 30 rooms; the splice writes the original
+    file when the room did not change. The result is verified by unpacking it. Returns the packed size or -1.
+*/
+static long sat_pack(const UCHAR* u, long n, Buf* out)
+{
+    int* head = (int*)xrealloc(NULL, 65536 * sizeof(int));
+    int* prv = (int*)xrealloc(NULL, (size_t)(n + 1) * sizeof(int));
+    long done = 0;
+    long i = 0;
+    long fpos = -1;
+    int nbits = 8;
+    int lazy = 0;
+    Buf chk;
+    memset(out, 0, sizeof(*out));
+    memset(head, 0xFF, 65536 * sizeof(int));
+#define SAT_PUT(b) do { if (nbits == 8) { fpos = out->n; buf_u8(out, 0); nbits = 0; } if (b) { out->p[fpos] |= (UCHAR)(1 << nbits); } nbits++; } while (0)
+    while (i < n)
+    {
+        long len[2];
+        long dist[2];
+        int t;
+        for (t = 0; t < 2; t++)
+        {
+            long at = i + t;
+            int j;
+            len[t] = 0;
+            dist[t] = 0;
+            for (; done < at && done + 1 < n; done++)
+            {
+                int key = u[done] | u[done + 1] << 8;
+                prv[done] = head[key];
+                head[key] = (int)done;
+            }
+            if (at + 1 >= n)
+            {
+                continue;
+            }
+            for (j = head[u[at] | u[at + 1] << 8]; j >= 0 && at - j <= 0x1FFF; j = prv[j])
+            {
+                long L = 2;
+                while (L < 256 && at + L < n && u[j + L] == u[at + L])
+                {
+                    L++;
+                }
+                if (L > len[t])
+                {
+                    len[t] = L;
+                    dist[t] = at - j;
+                    if (L == 256)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (len[t] == 2 && dist[t] > 256)
+            {
+                len[t] = 0;
+            }
+            if (t == 0 && (len[0] == 0 || lazy))
+            {
+                break;
+            }
+        }
+        if (len[0] && !lazy && len[1] >= len[0] + 2)
+        {
+            len[0] = 0;
+            lazy = 1;
+        }
+        else
+        {
+            lazy = 0;
+        }
+        if (len[0] == 0)
+        {
+            SAT_PUT(1);
+            buf_u8(out, u[i++]);
+            continue;
+        }
+        if (len[0] <= 5 && dist[0] <= 256)
+        {
+            SAT_PUT(0);
+            SAT_PUT(0);
+            SAT_PUT((len[0] - 2) >> 1);
+            SAT_PUT((len[0] - 2) & 1);
+            buf_u8(out, (int)(256 - dist[0]));
+        }
+        else
+        {
+            UINT w = (UINT)(0x2000 - dist[0]) << 3;
+            SAT_PUT(0);
+            SAT_PUT(1);
+            if (len[0] <= 9)
+            {
+                w |= (UINT)(len[0] - 2);
+                buf_u16(out, (int)w);
+            }
+            else
+            {
+                buf_u16(out, (int)w);
+                buf_u8(out, (int)(len[0] - 1));
+            }
+        }
+        i += len[0];
+    }
+    SAT_PUT(0);
+    SAT_PUT(1);
+    buf_u16(out, 0);
+#undef SAT_PUT
+    free(head);
+    free(prv);
+    if (sat_unpack(out->p, out->n, &chk) != out->n || chk.n != n || memcmp(chk.p, u, (size_t)n))
+    {
+        buf_free(&chk);
+        buf_free(out);
+        return fail("the packed room does not unpack to the room");
+    }
+    buf_free(&chk);
+    return out->n;
 }
 
 /* A Saturn room: the packed stream unpacks to an RE1 RDT. */

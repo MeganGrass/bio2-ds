@@ -325,6 +325,8 @@ typedef struct
     int raw_events;             /* events written as one raw(...) function */
     int raw_items;              /* raw(...) statements inside the other events */
     int event_data;             /* event sections written as sce_event_data bytes */
+    int packed;                 /* 1: a packed (Saturn) room; it was packed again and the stream verified */
+    int repack_same;            /* 1: the packed room is byte-identical to the original file */
 } ScdRoundtrip;
 
 /*
