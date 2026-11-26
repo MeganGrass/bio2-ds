@@ -11019,7 +11019,7 @@ static const char* const re1nds_spec[] = {
     "54 Sce_work_ck 4 1.1.u.compare 2.1.u.value 3.1.x.00",                                    /* 020B2434 */
     "55 Sce_em_set2 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set", /* 020B2C04 */
     "56 Item_aot_set2 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle", /* 020B2CF0 */
-    "57 Sce_op57 16 1.1.u.kind 2.2.u.d02 4.2.u.d04 6.2.u.d06 8.2.u.d08 10.2.u.d0A 12.2.u.d0C 14.2.u.d0E", /* 020B23FC */
+    "57 Sce_op57 16 1.1.u.kind 2.2.u.d02 4.2.u.d04 6.2.u.count 8.2.u.d08 10.2.u.d0A 12.2.u.d0C 14.2.u.d0E", /* 020B23FC */
     "58 Se_off 4 1.1.u.bank 2.1.u.key 3.1.x.00",                                         /* 020B23B0 */
     "59 Item_have_ck 2 1.1.u.item",                                            /* 020B2360 */
     "F1=28 Enemy_prop_set4 4 1.1.x.00 2.1.u.slot 3.1.u.mode",
@@ -11161,7 +11161,7 @@ static const char* const re1oct_spec[] = {
     "09 Cut_chg 2 1.1.u.cut",
     "0A Cut_old 2 1.1.x.00",
     "0B Message_on 4 1.1.u.type 2.2.u.message",
-    "0C Door_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.key_item 11.1.u.d0B 12.2.u.next_room 14.2.u.d0E 16.2.u.d10 18.2.u.d12 20.2.u.d14 22.1.u.lock 23.1.u.d17",
+    "0C Door_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.key_item 11.1.u.next_stage_room 12.2.u.flags 14.2.s.next_x 16.2.s.next_y 18.2.s.next_z 20.2.u.next_dir 22.1.u.lock 23.1.u.unused",
     "0D Aot_set 14 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.type 11.1.u.flags 12.2.u.value",
     "0E Player_walk 2 1.1.u.mode",
     "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",
@@ -11173,13 +11173,13 @@ static const char* const re1oct_spec[] = {
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 4 1.1.x.00 2.1.u.edt 3.1.u.se",
-    "18 Item_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags",
+    "18 Item_aot_set 24 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.x.00",
     "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",
     "1A Keep_Item_ck 2 1.1.u.item",
     "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set",
     "1C Aot_value_set 4 1.1.u.slot 2.1.u.value 3.1.x.00",
     "1D Equipped_item_ck 2 1.1.u.item",
-    "1E Xa_on 6 1.1.u.cmd 2.2.u.clip 4.2.u.d04",
+    "1E Xa_on 6 1.1.u.cmd 2.2.u.clip 4.2.u.unused",
     "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z",
     "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
     "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
