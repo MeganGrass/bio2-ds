@@ -414,9 +414,20 @@ void scd_buf_free(ScdBuf* b)
     }
 }
 
+static const char* builtin_header(const char* name);
+
 /* Reads a whole file; NULL when it cannot be opened or is too large. The result has a terminating zero. */
 static UCHAR* read_file_all(const char* path, long* out_size)
 {
+    if (!strncmp(path, "<builtin>\\", 10) && builtin_header(path + 10))
+    {
+        const char* t = builtin_header(path + 10);
+        size_t k = strlen(t);
+        UCHAR* c = (UCHAR*)xrealloc(NULL, k + 1);
+        memcpy(c, t, k + 1);
+        *out_size = (long)k;
+        return c;
+    }
     FILE* f = fopen(path, "rb");
     long size;
     UCHAR* buf;
@@ -2059,6 +2070,142 @@ static long long file_mtime(const char* path)
     return stat(path, &st) == 0 ? (long long)st.st_mtime : 0;
 }
 
+/*
+    Headers scd.exe carries itself, used when no file of that name is found: the RE1 scripts include SCD_RE1.H,
+    which then works without a header folder. The path of a built-in header is "<builtin>\\NAME".
+*/
+/* BEGIN generated from Bio2/prog/def/SCD_RE1.H */
+static const char kBuiltinScdRe1[] =
+    "/*\n"
+    " *  Resident Evil (1996) room scripts: named operand values for tools\\scd.exe\n"
+    " *\n"
+    " *  Included by every decompiled RE1 script (\"#pragma scd game re1\", re1pc, re1sat, re1nds, re1oct ...).\n"
+    " *  The decompiler writes these names for the operands bound to their group (scd_core.c, re1_use); a number\n"
+    " *  is always valid in their place. scd.exe has a copy of this file built in for when it is not found.\n"
+    " *  The values follow the handlers of the RE1 interpreter (re1-clean: scd.c, sce_at.c, re1_flags.h).\n"
+    " */\n"
+    "\n"
+    "#ifndef SCD_RE1_H\n"
+    "#define SCD_RE1_H\n"
+    "\n"
+    "/* Ck / Set: the flag bank (high byte of the first halfword). */\n"
+    "// @scd FLG_BANK enum\n"
+    "#define FLG_SCENARIO        0   /* scenario flags */\n"
+    "#define FLG_SCENARIO2       1   /* scenario flags, second set */\n"
+    "#define FLG_LOCK            2   /* door locks */\n"
+    "#define FLG_ENEMY           3   /* enemies killed */\n"
+    "#define FLG_SYSTEM          4   /* g_SysFlags */\n"
+    "#define FLG_GAME            5   /* g_GameStateFlags */\n"
+    "#define FLG_UPDATE          6   /* g_UpdateFlags */\n"
+    "#define FLG_ROOM_ITEM       7   /* items still in their room */\n"
+    "#define FLG_ROOM            8   /* room flags */\n"
+    "#define FLG_ITEM_USE        9   /* item use */\n"
+    "#define FLG_PLAYER_BUSY     10  /* Ck only: the player is busy (hit state bit 7); no bank */\n"
+    "\n"
+    "/* Set: what is done to the bit; Sce_espr_control: what is done to the effects' draw flags. */\n"
+    "// @scd SET_OP enum\n"
+    "#define SET_ON              0\n"
+    "#define SET_OFF             1\n"
+    "#define SET_TOGGLE          2\n"
+    "\n"
+    "/* Byte_ck, Cmp, Item_count_ck, Obj_field_ck (and the DS Sce_work_ck): current value <op> operand. */\n"
+    "// @scd CMP enum\n"
+    "#define CMP_EQ              0\n"
+    "#define CMP_GT              1\n"
+    "#define CMP_GE              2\n"
+    "#define CMP_LT              3\n"
+    "#define CMP_LE              4\n"
+    "#define CMP_NE              5\n"
+    "#define CMP_AND             6   /* DS Sce_work_ck only: (current & operand) != 0 */\n"
+    "\n"
+    "/* Sce_key_ck: game action bits of g_PadHeld (re1_flags.h). */\n"
+    "// @scd PAD flags\n"
+    "#define PAD_FORWARD         0x1\n"
+    "#define PAD_RIGHT           0x2\n"
+    "#define PAD_BACK            0x4\n"
+    "#define PAD_LEFT            0x8\n"
+    "#define PAD_AIM_UP          0x10\n"
+    "#define PAD_AIM_DOWN        0x20\n"
+    "#define PAD_FIRE            0x40\n"
+    "#define PAD_ACTION          0x80\n"
+    "#define PAD_AIM             0x100\n"
+    "#define PAD_RUN             0x200\n"
+    "#define PAD_CONFIRM         0x4000\n"
+    "#define PAD_CANCEL          0x8000\n"
+    "\n"
+    "/* Aot_set, Aot_reset, Aot_arm, Aot_on, Sce_Item_get: the area handler (Sce_at_jump_tbl index). */\n"
+    "// @scd AOT_TYPE enum\n"
+    "#define AOT_NONE            0\n"
+    "#define AOT_DOOR            1   /* Sce_Door */\n"
+    "#define AOT_MESSAGE         2   /* Sce_Message */\n"
+    "#define AOT_KEY             3   /* include_key: needs the equipped item */\n"
+    "#define AOT_ITEM            4   /* Sce_Item */\n"
+    "#define AOT_STAIRS_X        5   /* staircase along x */\n"
+    "#define AOT_STAIRS_Z        6   /* staircase along z */\n"
+    "#define AOT_FLAG_CHG        7   /* Sce_Flg_chg */\n"
+    "#define AOT_ITEMBOX         8   /* Sce_Itembox */\n"
+    "#define AOT_EVENT           9   /* Sce_Event: starts an event script */\n"
+    "#define AOT_NORMAL          10  /* Sce_Normal */\n"
+    "#define AOT_WATER           11  /* Sce_Water */\n"
+    "#define AOT_LADDER          12  /* set_ladder_zone */\n"
+    "#define AOT_ROOM_FLAG       13  /* set_room_event_flag */\n"
+    "#define AOT_DRAWER          14  /* Sce_Hikidashi */\n"
+    "#define AOT_KEY_PICKUP      15  /* pickup_key_event */\n"
+    "#define AOT_SAVE            16  /* Sce_Save: typewriter */\n"
+    "#define AOT_SLOPE           17  /* slope_height_update */\n"
+    "\n"
+    "/* Sce_fade_set: the colour channels the fade keeps. */\n"
+    "// @scd FADE_MASK flags\n"
+    "#define FADE_B              0x1\n"
+    "#define FADE_G              0x2\n"
+    "#define FADE_R              0x4\n"
+    "\n"
+    "/* Mirror_set: g_GameStateFlags bits 0-1. */\n"
+    "// @scd MIRROR flags\n"
+    "#define MIRROR_ON           0x1\n"
+    "#define MIRROR_AXIS         0x2\n"
+    "\n"
+    "/* Se_on: where the sound plays. */\n"
+    "// @scd SE_WHERE enum\n"
+    "#define SE_AT_XZ            0   /* at the x / z operands */\n"
+    "#define SE_AT_PLAYER        1\n"
+    "#define SE_AT_ENEMY         2   /* at the enemy of the slot operand */\n"
+    "#define SE_NO_POSITION      3\n"
+    "\n"
+    "/* Player_dist_ck: what the distance is measured to. */\n"
+    "// @scd DIST_TARGET enum\n"
+    "#define DIST_ENEMY          0\n"
+    "#define DIST_OBJECT         1\n"
+    "#define DIST_ITEM_MODEL     2\n"
+    "\n"
+    "/* Obj_flag_set: which model table. */\n"
+    "// @scd MODEL_TABLE enum\n"
+    "#define MODEL_OBJECT        0\n"
+    "#define MODEL_ITEM          1\n"
+    "\n"
+    "/* Item_record_transfer: the direction. */\n"
+    "// @scd ITEM_XFER enum\n"
+    "#define XFER_TO_BYTE        0   /* record count -> state byte */\n"
+    "#define XFER_TO_RECORD      1   /* state byte -> record */\n"
+    "#define XFER_FROM_INVENTORY 2   /* inventory -> both */\n"
+    "\n"
+    "/* Cut_auto: the camera lock. */\n"
+    "// @scd ONOFF enum\n"
+    "#define OFF                 0\n"
+    "#define ON                  1\n"
+    "\n"
+    "#endif\n";
+/* END generated */
+
+static const char* builtin_header(const char* name)
+{
+    if (!_stricmp(name, "SCD_RE1.H"))
+    {
+        return kBuiltinScdRe1;
+    }
+    return NULL;
+}
+
 static int find_header(const char* name, const char* fromdir, char* out, size_t cap)
 {
     int i;
@@ -2088,6 +2235,11 @@ static int find_header(const char* name, const char* fromdir, char* out, size_t 
                 return 1;
             }
         }
+    }
+    if (builtin_header(name))
+    {
+        snprintf(out, cap, "<builtin>\\%s", name);
+        return 1;
     }
     return 0;
 }
@@ -5766,6 +5918,36 @@ static const ParamUse g_use[] = {
 };
 
 #define NUSE_RE2 ((int)(sizeof(g_use) / sizeof(g_use[0])))
+
+/* RE1: operands named from the groups of SCD_RE1.H; rows whose opcode or field a version lacks are skipped. */
+static const ParamUse re1_use[] = {
+    {"Ck,Set", "bank", "FLG_BANK", R_ENUM},
+    {"Set,Sce_espr_control", "op", "SET_OP", R_ENUM},
+    {"Byte_ck,Cmp,Item_count_ck,Obj_field_ck,Sce_work_ck", "compare", "CMP", R_ENUM},
+    {"Sce_key_ck", "keys", "PAD", R_MASK},
+    {"Aot_set,Aot_reset,Aot_arm,Aot_on,Sce_Item_get,Aot_type_set,Aot_masked_type_set", "type", "AOT_TYPE", R_ENUM},
+    {"Sce_fade_set", "mask", "FADE_MASK", R_MASK},
+    {"Mirror_set", "mode", "MIRROR", R_MASK},
+    {"Se_on,Se_on6", "where", "SE_WHERE", R_ENUM},
+    {"Player_dist_ck", "kind", "DIST_TARGET", R_ENUM},
+    {"Obj_flag_set", "kind", "MODEL_TABLE", R_ENUM},
+    {"Item_record_transfer", "mode", "ITEM_XFER", R_ENUM},
+    {"Cut_auto", "lock", "ONOFF", R_ENUM}
+};
+
+#define NUSE_RE1 ((int)(sizeof(re1_use) / sizeof(re1_use[0])))
+
+/* The 1995 samples: as re1_use, but their area handler tables differ from retail, so the types stay numbers. */
+static const ParamUse re1s_use[] = {
+    {"Ck,Set", "bank", "FLG_BANK", R_ENUM},
+    {"Set", "op", "SET_OP", R_ENUM},
+    {"Byte_ck,Cmp,Item_count_ck", "compare", "CMP", R_ENUM},
+    {"Mirror_set", "mode", "MIRROR", R_MASK},
+    {"Cut_auto", "lock", "ONOFF", R_ENUM}
+};
+
+#define NUSE_RE1S ((int)(sizeof(re1s_use) / sizeof(re1s_use[0])))
+static const char* const re1_inc[] = {"SCD_RE1.H"};
 #define NUSE     (g_game->nuse)
 
 static int g_use_grp[128];
@@ -5794,6 +5976,10 @@ static void bind_uses(void)
                 s++;
             }
             o = find_op(name);
+            if (!o && g_game->use != g_use)
+            {
+                continue;       /* RE1: this version has no such opcode */
+            }
             if (!o)
             {
                 scd_die("opcode %s of the naming table does not exist", name);
@@ -5806,7 +5992,7 @@ static void bind_uses(void)
                     found = 1;
                 }
             }
-            if (!found)
+            if (!found && g_game->use == g_use)
             {
                 scd_die("%s has no field %s", name, g_game->use[u].field);
             }
@@ -6429,6 +6615,9 @@ static int name_value(const FCtx* c, const Field* f, int v, Buf* out)
     return ok;
 }
 
+/* RE1: the event scripts of the room being decompiled that are functions (the first table entry of each offset). */
+static char g_ev_owner[256];
+
 static void print_field(PR* pr, const OpInfo* o, const Field* f, int pos)
 {
     int v = field_val(pr->d, f, pos);
@@ -6436,6 +6625,19 @@ static void print_field(PR* pr, const OpInfo* o, const Field* f, int pos)
     c.d = pr->d;
     c.pos = pos;
     c.o = o;
+    if (f->kind == 'e' && g_game->slot_ev)
+    {
+        /* RE1: an event script number, written as its function when the room's event table has one */
+        if (v >= 0 && v < 256 && g_ev_owner[v])
+        {
+            buf_fmt(pr->out, "sce_event_%02d", v);
+        }
+        else
+        {
+            buf_fmt(pr->out, "%d", v);
+        }
+        return;
+    }
     if (f->kind == 'e')
     {
         if (v >= 0 && v < pr->nscr[pr->blk])
@@ -6932,6 +7134,41 @@ static int events_of(const UCHAR* d, long n, const int reg[2][2], int r[2])
         return sz[2] > 0;
     }
     return ev_region(d, n, reg, r);
+}
+
+/* Marks the event scripts of a room (or RE1 bare SCD) that the decompiler writes as functions. */
+static void ev_owners_set(const UCHAR* d, long n, const int reg[2][2])
+{
+    int r[2];
+    int size;
+    int nent;
+    int i;
+    int j;
+    UINT first;
+    memset(g_ev_owner, 0, sizeof(g_ev_owner));
+    if (!events_of(d, n, reg, r) || r[1] - r[0] < 4)
+    {
+        return;
+    }
+    size = r[1] - r[0];
+    first = rd32(d + r[0]);
+    nent = (int)(first / 4);
+    if (!first || (first & 3) || nent > 256 || 4 * nent > size)
+    {
+        return;
+    }
+    for (i = 0; i < nent; i++)
+    {
+        UINT v = rd32(d + r[0] + 4 * i);
+        if (v < (UINT)(4 * nent) || v >= (UINT)size)
+        {
+            continue;
+        }
+        for (j = 0; j < i && rd32(d + r[0] + 4 * j) != v; j++)
+        {
+        }
+        g_ev_owner[i] = j == i;
+    }
 }
 
 /* Split a bare SCD (init block, then the optional event block) into block regions. */
@@ -9101,6 +9338,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
     }
     if (rc == 0)
     {
+        ev_owners_set(d, n, reg);
         rc = decompile_regions(d, reg, srcname ? srcname : "", text, st, nscr);
         if (rc == 0)
         {
@@ -9382,6 +9620,10 @@ static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_sc
     if (rc == 0 && rdt_regions(d, n, reg) < 0)
     {
         rc = -1;
+    }
+    if (rc == 0)
+    {
+        ev_owners_set(d, n, reg);
     }
     if (rc == 0 && decompile_regions(d, reg, "", &text, st, nscr) < 0)
     {
@@ -10089,7 +10331,7 @@ static const char* const re1_spec[] = {
     "11 Picked_item_ck 2 1.1.u.item",
     "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",
     "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
-    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.e.event",
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",
@@ -10180,7 +10422,7 @@ static const char* const re1pc_spec[] = {
     "11 Picked_item_ck 2 1.1.u.item",
     "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",
     "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
-    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.e.event",
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",
@@ -10704,8 +10946,8 @@ static const GameProfile g_prof_re1 =
     -1, -1,
     2, 1, 1, 0,
     re1_pred,
-    NULL, 0,
-    NULL, 0,
+    re1_use, NUSE_RE1,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
@@ -10725,8 +10967,8 @@ static const GameProfile g_prof_re1pc =
     -1, -1,
     2, 1, 1, 0,
     re1pc_pred,
-    NULL, 0,
-    NULL, 0,
+    re1_use, NUSE_RE1,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x60, 0x64, 19, 0, NULL,
     re1pc_variant,
@@ -10973,8 +11215,8 @@ static const GameProfile g_prof_re1sat =
     -1, -1,
     2, 1, 1, 0,
     re1_pred,
-    NULL, 0,
-    NULL, 0,
+    re1_use, NUSE_RE1,
+    re1_inc, 1,
     {"init", "main"},
     1, 1, 0x60, 0x64, 19, 0, NULL,
     re1_variant,
@@ -11018,7 +11260,7 @@ static const char* const re1nds_spec[] = {
     "11 Picked_item_ck 2 1.1.u.item",                                          /* 020B2FB0 */
     "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",          /* 020B2F4C */
     "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",                                        /* 020B2F00 */
-    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",                                       /* 020B2EC8 */
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.e.event",                                       /* 020B2EC8 */
     "15 Bgm_play 2 1.1.u.seq",                                                /* record: length 2 */
     "16 Bgm_stop 2 1.1.u.seq",                                                /* 020B2E60 */
     "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",              /* 020B2D20 */
@@ -11191,8 +11433,8 @@ static const GameProfile g_prof_re1nds =
     -1, -1,
     2, 1, 1, 0,
     re1nds_pred,
-    NULL, 0,
-    NULL, 0,
+    re1_use, NUSE_RE1,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x58, 0x5C, 8, 0, NULL,
     re1nds_variant,
@@ -11228,7 +11470,7 @@ static const char* const re1oct_spec[] = {
     "11 Picked_item_ck 2 1.1.u.item",
     "12 Aot_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
     "13 Aot_masked_type_set 4 1.1.u.slot 2.1.u.type 3.1.x.00",
-    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.e.event",
     "15 Bgm_play 2 1.1.u.seq",
     "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 4 1.1.x.00 2.1.u.edt 3.1.u.se",
@@ -11266,8 +11508,8 @@ static const GameProfile g_prof_re1oct =
     -1, -1,
     2, 1, 1, 0,
     re1oct_pred,
-    NULL, 0,
-    NULL, 0,
+    re1s_use, NUSE_RE1S,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x60, 0x64, 21, 0, NULL,
     re1oct_variant,
@@ -11283,8 +11525,8 @@ static const GameProfile g_prof_re1oct2 =
     -1, -1,
     2, 1, 1, 0,
     re1oct_pred,
-    NULL, 0,
-    NULL, 0,
+    re1s_use, NUSE_RE1S,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x68, 0x6C, 21, 0, NULL,
     re1oct_variant,
@@ -11342,8 +11584,8 @@ static const GameProfile g_prof_re1aug =
     -1, -1,
     2, 1, 1, 0,
     re1aug_pred,
-    NULL, 0,
-    NULL, 0,
+    re1s_use, NUSE_RE1S,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x90, 0x94, 17, 0x78, re1aug_tail,
     re1aug_variant,
@@ -11358,8 +11600,8 @@ static const GameProfile g_prof_re1aug2 =
     -1, -1,
     2, 1, 1, 0,
     re1aug_pred,
-    NULL, 0,
-    NULL, 0,
+    re1s_use, NUSE_RE1S,
+    re1_inc, 1,
     {"init", "main"},
     1, 0, 0x98, 0x9C, 17, 0x78, re1aug_tail,
     re1aug_variant,
