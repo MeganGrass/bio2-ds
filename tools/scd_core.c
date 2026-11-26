@@ -8147,10 +8147,41 @@ static void preserve_check(const UCHAR* old, long on, const UCHAR* nw, long nn, 
     si->preserved = si->nonscd_diff == 0 && si->ptr_bad == 0;
 }
 
-static int splice_info(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const UCHAR* rp, long rn, ScdSpliceInfo* si)
+static void preserve_check_re1(const UCHAR* old, long on, const UCHAR* nw, long nn, const Buf* b1, const Buf* b2, const Buf* b3,
+                               ScdSpliceInfo* si);
+static int re1_new_main(const UCHAR* rp, long rn);
+
+static int splice_info(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const Buf* b3, const UCHAR* rp, long rn, ScdSpliceInfo* si)
 {
     RdtInfo r;
     memset(si, 0, sizeof(*si));
+    if (g_game != profile_re2ds())
+    {
+        /* RE1 rooms: the scripts are the init and main chains (and the event section when b3 is given) */
+        int reg[2][2];
+        si->old_size = bn;
+        si->new_size = rn;
+        si->delta = rn - bn;
+        si->new_init = b1->n;
+        si->new_event = b2->n;
+        si->new_scd = (long)b1->n + b2->n;
+        si->old_sum = scd_checksum8(base, bn);
+        si->new_sum = scd_checksum8(rp, rn);
+        si->old_sectors = scd_sectors(bn);
+        si->new_sectors = scd_sectors(rn);
+        if (g_game->regions(base, bn, reg) < 0)
+        {
+            return -1;
+        }
+        si->pscdx = reg[0][0];
+        si->old_pscd = reg[1][0];
+        si->old_bend = reg[1][1];
+        si->old_scd = reg[1][1] - reg[0][0];
+        si->new_bend = reg[0][0] + b1->n + b2->n;
+        si->new_pscd = re1_new_main(rp, rn);
+        preserve_check_re1(base, bn, rp, rn, b1, b2, b3, si);
+        return 0;
+    }
     if (rdt_info(base, bn, &r) < 0)
     {
         return -1;
@@ -8202,7 +8233,7 @@ int scd_preserve_check(const unsigned char* old_rdt, long on, const unsigned cha
     }
     if (rc == 0)
     {
-        rc = splice_info(old_rdt, on, init_blk, event_blk, new_rdt, nn, info);
+        rc = splice_info(old_rdt, on, init_blk, event_blk, NULL, new_rdt, nn, info);
     }
     API_END();
     return rc < 0 ? SCD_E_FAIL : SCD_OK;
@@ -8717,7 +8748,7 @@ int scd_splice_ev(const unsigned char* base, long bn, const ScdBuf* init_blk, co
     {
         ScdSpliceInfo local;
         ScdSpliceInfo* si = info ? info : &local;
-        splice_info(base, bn, init_blk, event_blk, out->p, out->n, si);
+        splice_info(base, bn, init_blk, event_blk, events, out->p, out->n, si);
         if (!si->preserved)
         {
             diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
@@ -8772,7 +8803,7 @@ int scd_insert(const unsigned char* bare, long n, const unsigned char* base, lon
     {
         ScdSpliceInfo local;
         ScdSpliceInfo* si = info ? info : &local;
-        splice_info(base, bn, &b1, &b2, out->p, out->n, si);
+        splice_info(base, bn, &b1, &b2, NULL, out->p, out->n, si);
         if (!si->preserved)
         {
             diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
@@ -10023,6 +10054,183 @@ static void re1_shift(Buf* out, long at, int from, long delta)
 static int rdt_regions_re1nds(const UCHAR* d, long n, int reg[2][2]);
 
 /*
+    RE1 rooms: the old file with up to two regions replaced (init + main scripts, and the event section
+    when b3 is given). The check maps every old offset through the regions and does not use the splice
+    code: the regions hold the compiled bytes, every header slot is its old value moved by the map (the
+    main script slot: the new init block's end), and every other byte is the old byte at its mapped place
+    unless it is part of a 4-aligned word holding an old file offset moved by the map that still reaches
+    the same bytes (camera masks, model TMD / TIM offsets). Slots 2 and 3 point at the object and item
+    model tables, whose entries are such moved offsets: they are checked word by word, not by bytes.
+*/
+typedef struct
+{
+    long s[2];
+    long e[2];
+    long d[2];
+    int n;
+} Re1Map;
+
+static long re1_map(const Re1Map* m, long v)
+{
+    long w = v;
+    int i;
+    for (i = 0; i < m->n; i++)
+    {
+        if (v >= m->e[i])
+        {
+            w += m->d[i];
+        }
+    }
+    return w;
+}
+
+static int re1_in_region(const Re1Map* m, long v)
+{
+    int i;
+    for (i = 0; i < m->n; i++)
+    {
+        if (v >= m->s[i] && v < m->e[i])
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void preserve_check_re1(const UCHAR* old, long on, const UCHAR* nw, long nn, const Buf* b1, const Buf* b2, const Buf* b3,
+                               ScdSpliceInfo* si)
+{
+    int reg[2][2];
+    int er[2];
+    Re1Map m;
+    long want_n;
+    long k;
+    int i;
+    int slot_main = RE1_BASE + 4 * RE1_SMAIN;
+    memset(&m, 0, sizeof(m));
+    si->nonscd_diff = 0;
+    si->ptr_bad = 0;
+    si->n_slot = 0;
+    si->n_omodel = 0;
+    si->note[0] = 0;
+    if (g_game->regions(old, on, reg) < 0)
+    {
+        si->nonscd_diff = 1;
+        note_first(si, "the old file is not an RDT of %s", g_game->name);
+        si->preserved = 0;
+        return;
+    }
+    m.s[0] = reg[0][0];
+    m.e[0] = reg[1][1];
+    m.d[0] = (long)b1->n + b2->n - (m.e[0] - m.s[0]);
+    m.n = 1;
+    if (b3 && b3->n)
+    {
+        if (!ev_region(old, on, reg, er))
+        {
+            si->nonscd_diff = 1;
+            note_first(si, "the old file has no event section");
+            si->preserved = 0;
+            return;
+        }
+        m.s[1] = er[0];
+        m.e[1] = er[1];
+        m.d[1] = (long)b3->n - (er[1] - er[0]);
+        m.n = 2;
+        if (m.s[1] < m.s[0])
+        {
+            long t;
+            t = m.s[0]; m.s[0] = m.s[1]; m.s[1] = t;
+            t = m.e[0]; m.e[0] = m.e[1]; m.e[1] = t;
+            t = m.d[0]; m.d[0] = m.d[1]; m.d[1] = t;
+        }
+    }
+    want_n = on + m.d[0] + (m.n > 1 ? m.d[1] : 0);
+    if (nn != want_n)
+    {
+        si->nonscd_diff++;
+        note_first(si, "the new file size does not match the new blocks");
+        si->preserved = 0;
+        return;
+    }
+    /* the regions hold the compiled bytes */
+    {
+        long ps = re1_map(&m, reg[0][0]);
+        if ((b1->n && memcmp(nw + ps, b1->p, (size_t)b1->n)) || (b2->n && memcmp(nw + ps + b1->n, b2->p, (size_t)b2->n)))
+        {
+            si->nonscd_diff++;
+            note_first(si, "the scripts in the new file differ from the compiled blocks");
+        }
+        if (b3 && b3->n && memcmp(nw + re1_map(&m, er[0]), b3->p, (size_t)b3->n))
+        {
+            si->nonscd_diff++;
+            note_first(si, "the event section in the new file differs from the compiled one");
+        }
+    }
+    /* header slots */
+    for (i = 0; i < RE1_NSLOTS; i++)
+    {
+        int o = RE1_BASE + 4 * i;
+        UINT v = rd32(old + o);
+        UINT w = rd32(nw + o);
+        UINT want = o == slot_main ? (UINT)(re1_map(&m, reg[0][0]) + b1->n) : v ? (UINT)re1_map(&m, (long)v) : 0;
+        if (w != want)
+        {
+            si->ptr_bad++;
+            note_first(si, "header slot +0x%X is 0x%X, expected 0x%X", o, w, want);
+        }
+        else if (w && o != slot_main && i != 2 && i != 3 && !re1_in_region(&m, (long)v) && v != (UINT)m.s[0] && (m.n < 2 || v != (UINT)m.s[1])
+                 && !target_same(old, on, v, nw, nn, w))
+        {
+            si->ptr_bad++;
+            note_first(si, "header slot +0x%X does not reach the bytes it reached before", o);
+        }
+        if (w != v && si->n_slot < 24)
+        {
+            ScdSlotChange* sc = &si->slot[si->n_slot++];
+            sc->index = o / 4;
+            snprintf(sc->name, sizeof(sc->name), "+0x%02X", o);
+            sc->old_v = v;
+            sc->new_v = w;
+        }
+    }
+    /* every other byte: unchanged at its mapped place, or part of a moved file offset */
+    for (k = 0; k < on; k++)
+    {
+        long nk;
+        if (re1_in_region(&m, k) || (k >= RE1_BASE && k < RE1_BASE + 4 * RE1_NSLOTS))
+        {
+            continue;
+        }
+        nk = re1_map(&m, k);
+        if (old[k] != nw[nk])
+        {
+            long w0 = k & ~3L;
+            UINT v = w0 + 4 <= on && !re1_in_region(&m, w0) && !re1_in_region(&m, w0 + 3) ? rd32(old + w0) : 0;
+            UINT w = v ? rd32(nw + re1_map(&m, w0)) : 0;
+            if (v && v < (UINT)on && (long)w == re1_map(&m, (long)v) && target_same(old, on, v, nw, nn, w))
+            {
+                si->n_omodel++;
+                k = w0 + 3;
+                continue;
+            }
+            if (!si->nonscd_diff)
+            {
+                note_first(si, "byte 0x%lX outside the scripts changed", k);
+            }
+            si->nonscd_diff++;
+        }
+    }
+    si->preserved = si->nonscd_diff == 0 && si->ptr_bad == 0;
+}
+
+/* The main script slot of a spliced RE1 file, 0 when the file is too short. */
+static int re1_new_main(const UCHAR* rp, long rn)
+{
+    return rn >= RE1_BASE + 4 * RE1_NSLOTS ? (int)rd32(rp + RE1_BASE + 4 * RE1_SMAIN) : 0;
+}
+
+/*
     The RE1 event section: [r[0], r[1]) from the profile's event slot to the next section, when the slot
     is set and the section lies outside the init / main script regions reg.
 */
@@ -10550,7 +10758,7 @@ static const GameProfile g_prof_re1nds =
     NULL, 0,
     NULL, 0,
     {"init", "main"},
-    1, 0, 0x60, 0x64, 8, 0, NULL,
+    1, 0, 0x58, 0x5C, 8, 0, NULL,
     re1nds_variant,
     is_rdt_re1nds, rdt_regions_re1nds, splice_rdt_re1nds,
     0x60, 3
