@@ -10010,182 +10010,182 @@ void scd_free_mem(void* p)
     entries Se_on6, Enemy_prop_set4 / Enemy_prop_set8 and Player_prop_set2.
 */
 static const char* const re1_spec[] = {
-    "00 Evt_end 2 1.1.u.P1",
+    "00 Evt_end 2 1.1.x.00",
     "01 Ifel_ck 2 1.1.u.Ofs",
     "02 Else_ck 2 1.1.u.Ofs",
     "03 Endif 2 1.1.x.00",
-    "04 Ck 4 1.1.u.P1 2.2.u.W2",
-    "05 Set 4 1.1.u.P1 2.2.u.W2",
-    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
-    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
-    "09 Cut_chg 2 1.1.u.P1",
-    "0A Cut_old 2 1.1.u.P1",
-    "0B Message_on 4 1.1.u.P1 2.2.u.W2",
-    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
-    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16",
-    "0E Nop 2 1.1.u.P1",
-    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "10 Used_item_ck 2 1.1.u.P1",
-    "11 Picked_item_ck 2 1.1.u.P1",
-    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
-    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
-    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
-    "15 Bgm_play 2 1.1.u.P1",
-    "16 Bgm_stop 2 1.1.u.P1",
-    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
-    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
-    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
-    "1A Keep_Item_ck 2 1.1.u.P1",
-    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
-    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "1D Equipped_item_ck 2 1.1.u.P1",
-    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",
-    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
-    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
-    "23 Cut_auto 2 1.1.u.P1",
-    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
-    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
-    "26 Sep_pause 2 1.1.u.P1",
-    "27 Bgm_fade_set 2 1.1.u.P1",
-    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "29 Movie_on 2 1.1.u.P1",
-    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",
-    "2C Sce_Item_lost 2 1.1.u.P1",
-    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",
-    "2E Nop_2e 2 1.1.u.P1",
-    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",
-    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "31 Save 4 1.1.u.P1 2.2.u.W2",
-    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",
-    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",
-    "34 Col_chg_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",
-    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",
-    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",
-    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",
-    "39 Enemy_flags_get 2 1.1.u.P1",
-    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",
-    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "3E Sce_espr_kill 2 1.1.u.P1",
-    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14",
-    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",
-    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",
-    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",
-    "44 Evt_kill 2 1.1.u.P1",
-    "45 Player_posy_add 2 1.1.u.P1",
-    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42",
-    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "48 Effect_pool_clear 2 1.1.u.P1",
-    "49 Room_sprite_hide 2 1.1.u.P1",
-    "4A Bgm_restore 2 1.1.u.P1",
-    "4B Bgm_stop_all 2 1.1.u.P1",
-    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",
-    "4D Player_joint_tint 2 1.1.u.P1",
-    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",
-    "4F Vib_set0 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "50 Vib_set1 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "51 Vib_fade_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "52 Vibrate_stop 2 1.1.u.P1",
-    "F0=17 Se_on6 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
-    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "F3=33 Player_prop_set2 2 1.1.u.P1",
+    "04 Ck 4 1.1.u.bank 2.1.u.flag 3.1.u.value",
+    "05 Set 4 1.1.u.bank 2.1.u.flag 3.1.u.op",
+    "06 Byte_ck 4 1.1.u.index 2.1.u.compare 3.1.u.value",
+    "07 Cmp 6 1.1.x.00 2.1.u.index 3.1.u.compare 4.2.u.value",
+    "08 Byte_set 4 1.1.u.index 2.2.u.value",
+    "09 Cut_chg 2 1.1.u.cut",
+    "0A Cut_old 2 1.1.x.00",
+    "0B Message_on 4 1.1.u.type 2.2.u.message",
+    "0C Door_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.anim_id 11.1.u.snd_bank 12.1.u.tex_index 13.1.u.anim_type 14.1.u.lock 15.1.u.next_stage_room 16.2.s.next_x 18.2.s.next_y 20.2.s.next_z 22.2.s.next_dir 24.1.u.key_item 25.1.u.flags",
+    "0D Aot_set 18 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.type 11.1.u.flags 12.2.u.data0 14.2.u.data1 16.2.u.data2",
+    "0E Nop 2 1.1.u.arg",
+    "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",
+    "10 Used_item_ck 2 1.1.u.item",
+    "11 Picked_item_ck 2 1.1.u.item",
+    "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",
+    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "15 Bgm_play 2 1.1.u.seq",
+    "16 Bgm_stop 2 1.1.u.seq",
+    "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",
+    "18 Item_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle",
+    "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",
+    "1A Keep_Item_ck 2 1.1.u.item",
+    "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set",
+    "1C Sce_fade_set 6 1.1.u.mode 2.2.s.level 4.2.u.mask",
+    "1D Equipped_item_ck 2 1.1.u.item",
+    "1E Xa_on 4 1.1.u.cmd 2.2.u.clip",
+    "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z",
+    "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "22 Item_count_ck 4 1.1.u.item 2.1.u.compare 3.1.u.value",
+    "23 Cut_auto 2 1.1.u.lock",
+    "24 Aot_on 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "25 Room_sprite_set 4 1.1.x.00 2.1.u.sprite 3.1.u.hide",
+    "26 Sep_pause 2 1.1.u.seq",
+    "27 Bgm_fade_set 2 1.1.u.seq",
+    "28 Enemy_prop_set 6 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value",
+    "29 Movie_on 2 1.1.u.movie",
+    "2A Sce_espr_on 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg",
+    "2B Attack_anim_set 4 1.1.u.behavior 2.1.u.anim 3.1.u.frame",
+    "2C Sce_Item_lost 2 1.1.u.item",
+    "2D Sce_Item_get 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "2E Nop_2e 2 1.1.u.seq",
+    "2F Snd_pan_vol_set 4 1.1.u.seq 2.1.u.left 3.1.u.right",
+    "30 Sca_id_set 12 1.1.u.table 2.1.u.index 3.1.u.floor 4.2.u.x_min 6.2.u.z_min 8.2.u.x_max 10.2.u.z_max",
+    "31 Save 4 1.1.u.index 2.2.u.value",
+    "32 Obj_clut_set 4 1.1.u.obj 2.1.u.tpage 3.1.u.clut",
+    "33 Player_prop_set 4 1.1.u.mode 2.2.u.value",
+    "34 Col_chg_set 8 1.1.u.op 2.1.u.bias 3.1.u.c 4.1.u.d 5.1.u.e 6.1.u.f 7.1.u.g",
+    "35 Obj_flag_set 4 1.1.u.kind 2.1.u.index 3.1.u.value",
+    "36 Obj_field_ck 4 1.1.u.obj 2.1.u.compare 3.1.u.value",
+    "37 Sce_bgmtbl_set 4 1.1.u.table 2.1.u.index 3.1.u.value",
+    "38 Sce_key_ck 4 1.1.u.negate 2.2.u.keys",
+    "39 Enemy_flags_get 2 1.1.u.slot",
+    "3A Cut_replace 4 1.1.u.zone 2.1.u.cam_from 3.1.u.cam_to",
+    "3B Obj_rotation_set 6 1.1.u.obj 2.2.u.rot_x 4.2.u.angle_z",
+    "3C Player_dist_ck 6 1.1.x.00 2.1.u.kind 3.1.u.index 4.2.u.distance",
+    "3D Sce_espr_on2 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg",
+    "3E Sce_espr_kill 2 1.1.x.00",
+    "3F Dir_ck 6 1.1.x.00 2.2.u.angle_from 4.2.u.angle_to",
+    "40 Light_param_set 16 1.1.u.index 2.2.s.vpx 4.2.s.vpy 6.2.s.vpz 8.2.s.vrx 10.2.s.vry 12.2.s.vrz 14.2.u.fov",
+    "41 Entity_posy_set 4 1.1.u.target 2.2.s.y",
+    "42 Sce_espr_kill2 4 1.1.u.effect 2.1.u.parent 3.1.x.00",
+    "43 Bgm_volume_ramp 4 1.1.u.seq 2.1.s.volume 3.1.u.time",
+    "44 Evt_kill 2 1.1.u.task",
+    "45 Player_posy_add 2 1.1.s.dy",
+    "46 Room_lights_set 44 1.1.x.00 2.2.s.l0_x 4.2.s.l0_y 6.2.s.l0_z 8.1.u.l0_r 9.1.u.l0_g 10.1.u.l0_b 11.1.u.l0_type 12.2.u.l0_radius 14.2.s.l1_x 16.2.s.l1_y 18.2.s.l1_z 20.1.u.l1_r 21.1.u.l1_g 22.1.u.l1_b 23.1.u.l1_type 24.2.u.l1_radius 26.2.s.l2_x 28.2.s.l2_y 30.2.s.l2_z 32.1.u.l2_r 33.1.u.l2_g 34.1.u.l2_b 35.1.u.l2_type 36.2.u.l2_radius 38.2.u.ambient_r 40.2.u.ambient_g 42.2.u.ambient_b",
+    "47 Obj_transform_set 14 1.1.u.obj 2.2.s.rot_x 4.2.s.angle 6.2.s.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "48 Effect_pool_clear 2 1.1.x.00",
+    "49 Room_sprite_hide 2 1.1.u.sprite",
+    "4A Bgm_restore 2 1.1.x.00",
+    "4B Bgm_stop_all 2 1.1.x.00",
+    "4C Item_record_transfer 4 1.1.u.mode 2.1.u.slot 3.1.u.byte",
+    "4D Player_joint_tint 2 1.1.x.00",
+    "4E Sce_espr_control 4 1.1.u.op 2.2.u.value",
+    "4F Vib_set0 6 1.1.u.strength 2.2.u.duration 4.2.u.delay",
+    "50 Vib_set1 6 1.1.u.strength 2.2.u.duration 4.2.u.delay",
+    "51 Vib_fade_set 8 1.1.u.init 2.1.u.from 3.1.u.to 4.2.u.duration 6.2.u.delay",
+    "52 Vibrate_stop 2 1.1.x.00",
+    "F0=17 Se_on6 6 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot",
+    "F1=28 Enemy_prop_set4 4 1.1.x.00 2.1.u.slot 3.1.u.mode",
+    "F2=28 Enemy_prop_set8 8 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value 6.2.u.value2",
+    "F3=33 Player_prop_set2 2 1.1.u.mode",
 };
 
 /* RE1 PC: 0x4F Sce_costume_set and 0x50 Sce_costume_ck replace the Dual Shock vibration opcodes. */
 static const char* const re1pc_spec[] = {
-    "00 Evt_end 2 1.1.u.P1",
+    "00 Evt_end 2 1.1.x.00",
     "01 Ifel_ck 2 1.1.u.Ofs",
     "02 Else_ck 2 1.1.u.Ofs",
     "03 Endif 2 1.1.x.00",
-    "04 Ck 4 1.1.u.P1 2.2.u.W2",
-    "05 Set 4 1.1.u.P1 2.2.u.W2",
-    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
-    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
-    "09 Cut_chg 2 1.1.u.P1",
-    "0A Cut_old 2 1.1.u.P1",
-    "0B Message_on 4 1.1.u.P1 2.2.u.W2",
-    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
-    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16",
-    "0E Nop 2 1.1.u.P1",
-    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "10 Used_item_ck 2 1.1.u.P1",
-    "11 Picked_item_ck 2 1.1.u.P1",
-    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
-    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
-    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
-    "15 Bgm_play 2 1.1.u.P1",
-    "16 Bgm_stop 2 1.1.u.P1",
-    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",
-    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24",
-    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
-    "1A Keep_Item_ck 2 1.1.u.P1",
-    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
-    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "1D Equipped_item_ck 2 1.1.u.P1",
-    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",
-    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
-    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
-    "23 Cut_auto 2 1.1.u.P1",
-    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
-    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
-    "26 Sep_pause 2 1.1.u.P1",
-    "27 Bgm_fade_set 2 1.1.u.P1",
-    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "29 Movie_on 2 1.1.u.P1",
-    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",
-    "2C Sce_Item_lost 2 1.1.u.P1",
-    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",
-    "2E Nop_2e 2 1.1.u.P1",
-    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",
-    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "31 Save 4 1.1.u.P1 2.2.u.W2",
-    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",
-    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",
-    "34 Col_chg_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",
-    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",
-    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",
-    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",
-    "39 Enemy_flags_get 2 1.1.u.P1",
-    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",
-    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10",
-    "3E Sce_espr_kill 2 1.1.u.P1",
-    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14",
-    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",
-    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",
-    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",
-    "44 Evt_kill 2 1.1.u.P1",
-    "45 Player_posy_add 2 1.1.u.P1",
-    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42",
-    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "48 Effect_pool_clear 2 1.1.u.P1",
-    "49 Room_sprite_hide 2 1.1.u.P1",
-    "4A Bgm_restore 2 1.1.u.P1",
-    "4B Bgm_stop_all 2 1.1.u.P1",
-    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",
-    "4D Player_joint_tint 2 1.1.u.P1",
-    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",
-    "4F Sce_costume_set 2 1.1.u.P1",
-    "50 Sce_costume_ck 2 1.1.u.P1",
-    "F0=17 Se_on6 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
-    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "F3=33 Player_prop_set2 2 1.1.u.P1",
+    "04 Ck 4 1.1.u.bank 2.1.u.flag 3.1.u.value",
+    "05 Set 4 1.1.u.bank 2.1.u.flag 3.1.u.op",
+    "06 Byte_ck 4 1.1.u.index 2.1.u.compare 3.1.u.value",
+    "07 Cmp 6 1.1.x.00 2.1.u.index 3.1.u.compare 4.2.u.value",
+    "08 Byte_set 4 1.1.u.index 2.2.u.value",
+    "09 Cut_chg 2 1.1.u.cut",
+    "0A Cut_old 2 1.1.x.00",
+    "0B Message_on 4 1.1.u.type 2.2.u.message",
+    "0C Door_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.anim_id 11.1.u.snd_bank 12.1.u.tex_index 13.1.u.anim_type 14.1.u.lock 15.1.u.next_stage_room 16.2.s.next_x 18.2.s.next_y 20.2.s.next_z 22.2.s.next_dir 24.1.u.key_item 25.1.u.flags",
+    "0D Aot_set 18 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.type 11.1.u.flags 12.2.u.data0 14.2.u.data1 16.2.u.data2",
+    "0E Nop 2 1.1.u.arg",
+    "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",
+    "10 Used_item_ck 2 1.1.u.item",
+    "11 Picked_item_ck 2 1.1.u.item",
+    "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",
+    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "15 Bgm_play 2 1.1.u.seq",
+    "16 Bgm_stop 2 1.1.u.seq",
+    "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",
+    "18 Item_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle",
+    "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",
+    "1A Keep_Item_ck 2 1.1.u.item",
+    "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set",
+    "1C Sce_fade_set 6 1.1.u.mode 2.2.s.level 4.2.u.mask",
+    "1D Equipped_item_ck 2 1.1.u.item",
+    "1E Xa_on 4 1.1.u.cmd 2.2.u.clip",
+    "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z",
+    "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "22 Item_count_ck 4 1.1.u.item 2.1.u.compare 3.1.u.value",
+    "23 Cut_auto 2 1.1.u.lock",
+    "24 Aot_on 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "25 Room_sprite_set 4 1.1.x.00 2.1.u.sprite 3.1.u.hide",
+    "26 Sep_pause 2 1.1.u.seq",
+    "27 Bgm_fade_set 2 1.1.u.seq",
+    "28 Enemy_prop_set 6 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value",
+    "29 Movie_on 2 1.1.u.movie",
+    "2A Sce_espr_on 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg",
+    "2B Attack_anim_set 4 1.1.u.behavior 2.1.u.anim 3.1.u.frame",
+    "2C Sce_Item_lost 2 1.1.u.item",
+    "2D Sce_Item_get 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "2E Nop_2e 2 1.1.u.seq",
+    "2F Snd_pan_vol_set 4 1.1.u.seq 2.1.u.left 3.1.u.right",
+    "30 Sca_id_set 12 1.1.u.table 2.1.u.index 3.1.u.floor 4.2.u.x_min 6.2.u.z_min 8.2.u.x_max 10.2.u.z_max",
+    "31 Save 4 1.1.u.index 2.2.u.value",
+    "32 Obj_clut_set 4 1.1.u.obj 2.1.u.tpage 3.1.u.clut",
+    "33 Player_prop_set 4 1.1.u.mode 2.2.u.value",
+    "34 Col_chg_set 8 1.1.u.op 2.1.u.bias 3.1.u.c 4.1.u.d 5.1.u.e 6.1.u.f 7.1.u.g",
+    "35 Obj_flag_set 4 1.1.u.kind 2.1.u.index 3.1.u.value",
+    "36 Obj_field_ck 4 1.1.u.obj 2.1.u.compare 3.1.u.value",
+    "37 Sce_bgmtbl_set 4 1.1.u.table 2.1.u.index 3.1.u.value",
+    "38 Sce_key_ck 4 1.1.u.negate 2.2.u.keys",
+    "39 Enemy_flags_get 2 1.1.u.slot",
+    "3A Cut_replace 4 1.1.u.zone 2.1.u.cam_from 3.1.u.cam_to",
+    "3B Obj_rotation_set 6 1.1.u.obj 2.2.u.rot_x 4.2.u.angle_z",
+    "3C Player_dist_ck 6 1.1.x.00 2.1.u.kind 3.1.u.index 4.2.u.distance",
+    "3D Sce_espr_on2 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg",
+    "3E Sce_espr_kill 2 1.1.x.00",
+    "3F Dir_ck 6 1.1.x.00 2.2.u.angle_from 4.2.u.angle_to",
+    "40 Light_param_set 16 1.1.u.index 2.2.s.vpx 4.2.s.vpy 6.2.s.vpz 8.2.s.vrx 10.2.s.vry 12.2.s.vrz 14.2.u.fov",
+    "41 Entity_posy_set 4 1.1.u.target 2.2.s.y",
+    "42 Sce_espr_kill2 4 1.1.u.effect 2.1.u.parent 3.1.x.00",
+    "43 Bgm_volume_ramp 4 1.1.u.seq 2.1.s.volume 3.1.u.time",
+    "44 Evt_kill 2 1.1.u.task",
+    "45 Player_posy_add 2 1.1.s.dy",
+    "46 Room_lights_set 44 1.1.x.00 2.2.s.l0_x 4.2.s.l0_y 6.2.s.l0_z 8.1.u.l0_r 9.1.u.l0_g 10.1.u.l0_b 11.1.u.l0_type 12.2.u.l0_radius 14.2.s.l1_x 16.2.s.l1_y 18.2.s.l1_z 20.1.u.l1_r 21.1.u.l1_g 22.1.u.l1_b 23.1.u.l1_type 24.2.u.l1_radius 26.2.s.l2_x 28.2.s.l2_y 30.2.s.l2_z 32.1.u.l2_r 33.1.u.l2_g 34.1.u.l2_b 35.1.u.l2_type 36.2.u.l2_radius 38.2.u.ambient_r 40.2.u.ambient_g 42.2.u.ambient_b",
+    "47 Obj_transform_set 14 1.1.u.obj 2.2.s.rot_x 4.2.s.angle 6.2.s.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "48 Effect_pool_clear 2 1.1.x.00",
+    "49 Room_sprite_hide 2 1.1.u.sprite",
+    "4A Bgm_restore 2 1.1.x.00",
+    "4B Bgm_stop_all 2 1.1.x.00",
+    "4C Item_record_transfer 4 1.1.u.mode 2.1.u.slot 3.1.u.byte",
+    "4D Player_joint_tint 2 1.1.x.00",
+    "4E Sce_espr_control 4 1.1.u.op 2.2.u.value",
+    "4F Sce_costume_set 2 1.1.u.costume",
+    "50 Sce_costume_ck 2 1.1.u.costume",
+    "F0=17 Se_on6 6 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot",
+    "F1=28 Enemy_prop_set4 4 1.1.x.00 2.1.u.slot 3.1.u.mode",
+    "F2=28 Enemy_prop_set8 8 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value 6.2.u.value2",
+    "F3=33 Player_prop_set2 2 1.1.u.mode",
 };
 
 static int re1_variant_n(const UCHAR* d, int pos, int end, int nop)
@@ -10940,91 +10940,91 @@ static const GameProfile g_prof_re1sat =
     comment after each entry.
 */
 static const char* const re1nds_spec[] = {
-    "00 Evt_end 2 1.1.u.P1",                                                 /* 020B3778 */
+    "00 Evt_end 2 1.1.x.00",                                                 /* 020B3778 */
     "01 Ifel_ck 2 1.1.u.Ofs",                                                /* 020B3728 */
     "02 Else_ck 2 1.1.u.Ofs",                                                /* 020B36F0 */
     "03 Endif 2 1.1.x.00",                                                   /* 020B36BC */
-    "04 Ck 4 1.1.u.P1 2.2.u.W2",                                             /* 020B364C */
-    "05 Set 4 1.1.u.P1 2.2.u.W2",                                            /* 020B34D8 */
-    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",                                        /* 020B3368 */
-    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                                   /* 020B329C */
-    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",                                       /* 020B325C */
-    "09 Cut_chg 2 1.1.u.P1",                                                 /* 020B3200 */
-    "0A Cut_old 2 1.1.u.P1",                                                 /* 020B31AC */
-    "0B Message_on 4 1.1.u.P1 2.2.u.W2",                                     /* 020B3084 */
-    "0C Door_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B3140 */
-    "0D Aot_set 18 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16", /* 020B30BC */
-    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",                   /* 020B3018 */
-    "10 Used_item_ck 2 1.1.u.P1",                                            /* 020B2FE4 */
-    "11 Picked_item_ck 2 1.1.u.P1",                                          /* 020B2FB0 */
-    "12 Aot_reset 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",          /* 020B2F4C */
-    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",                                        /* 020B2F00 */
-    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",                                       /* 020B2EC8 */
-    "15 Bgm_play 2 1.1.u.P1",                                                /* record: length 2 */
-    "16 Bgm_stop 2 1.1.u.P1",                                                /* 020B2E60 */
-    "17 Se_on 10 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8",              /* 020B2D20 */
-    "18 Item_aot_set 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B2CF0 */
-    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",                                 /* 020B2CAC */
-    "1A Keep_Item_ck 2 1.1.u.P1",                                            /* 020B2C6C */
-    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20", /* 020B2C04 */
-    "1C Sce_fade_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                          /* 020B2A80 */
-    "1E Xa_on 4 1.1.u.P1 2.2.u.W2",                                          /* 020B2A2C */
-    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26", /* 020B27E8 */
-    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: length 14 */
-    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: 020B1F88 returns 14 */
-    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",                                  /* 020B4CB0 */
-    "23 Cut_auto 2 1.1.u.P1",                                                /* 020B4C68 */
-    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",                                         /* 020B4C1C */
-    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",                                /* record: length 4 */
-    "27 Bgm_fade_set 2 1.1.u.P1",                                            /* 020B2784 */
-    "28 Enemy_prop_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                        /* record: 020B1F50, table 02122550 */
-    "29 Movie_on 2 1.1.u.P1",                                                /* 020B2720 */
-    "2A Sce_espr_on 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B472C */
-    "2B Attack_anim_set 4 1.1.u.P1 2.2.u.W2",                                /* record: length 4 */
-    "2C Sce_Item_lost 2 1.1.u.P1",                                           /* 020B43CC */
-    "2D Sce_Item_get 4 1.1.u.P1 2.2.u.W2",                                   /* 020B4394 -> 020B4C1C */
-    "2F Snd_pan_vol_set 4 1.1.u.P1 2.2.u.W2",                                /* 020B2704 */
-    "30 Sca_id_set 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B42EC */
-    "31 Save 4 1.1.u.P1 2.2.u.W2",                                           /* 020B26AC */
-    "32 Obj_clut_set 4 1.1.u.P1 2.2.u.W2",                                   /* 020B42D0 */
-    "33 Player_prop_set 4 1.1.u.P1 2.2.u.W2",                                /* record: 020B1F30, table 0212255C */
+    "04 Ck 4 1.1.u.bank 2.1.u.flag 3.1.u.value",                                             /* 020B364C */
+    "05 Set 4 1.1.u.bank 2.1.u.flag 3.1.u.op",                                            /* 020B34D8 */
+    "06 Byte_ck 4 1.1.u.index 2.1.u.compare 3.1.u.value",                                        /* 020B3368 */
+    "07 Cmp 6 1.1.x.00 2.1.u.index 3.1.u.compare 4.2.u.value",                                   /* 020B329C */
+    "08 Byte_set 4 1.1.u.index 2.2.u.value",                                       /* 020B325C */
+    "09 Cut_chg 2 1.1.u.cut",                                                 /* 020B3200 */
+    "0A Cut_old 2 1.1.x.00",                                                 /* 020B31AC */
+    "0B Message_on 4 1.1.u.type 2.2.u.message",                                     /* 020B3084 */
+    "0C Door_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.anim_id 11.1.u.snd_bank 12.1.u.tex_index 13.1.u.anim_type 14.1.u.lock 15.1.u.next_stage_room 16.2.s.next_x 18.2.s.next_y 20.2.s.next_z 22.2.s.next_dir 24.1.u.key_item 25.1.u.flags", /* 020B3140 */
+    "0D Aot_set 18 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.type 11.1.u.flags 12.2.u.data0 14.2.u.data1 16.2.u.data2", /* 020B30BC */
+    "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",                   /* 020B3018 */
+    "10 Used_item_ck 2 1.1.u.item",                                            /* 020B2FE4 */
+    "11 Picked_item_ck 2 1.1.u.item",                                          /* 020B2FB0 */
+    "12 Aot_reset 10 1.1.u.slot 2.1.u.type 3.1.u.flags 4.2.u.data0 6.2.u.data1 8.2.u.data2",          /* 020B2F4C */
+    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",                                        /* 020B2F00 */
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",                                       /* 020B2EC8 */
+    "15 Bgm_play 2 1.1.u.seq",                                                /* record: length 2 */
+    "16 Bgm_stop 2 1.1.u.seq",                                                /* 020B2E60 */
+    "17 Se_on 10 1.1.u.bank 2.1.u.sound 3.1.s.arg 4.1.u.where 5.1.u.slot 6.2.s.x 8.2.s.z",              /* 020B2D20 */
+    "18 Item_aot_set 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle", /* 020B2CF0 */
+    "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",                                 /* 020B2CAC */
+    "1A Keep_Item_ck 2 1.1.u.item",                                            /* 020B2C6C */
+    "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set", /* 020B2C04 */
+    "1C Sce_fade_set 6 1.1.u.mode 2.2.s.level 4.2.u.mask",                          /* 020B2A80 */
+    "1E Xa_on 4 1.1.u.cmd 2.2.u.clip",                                          /* 020B2A2C */
+    "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z", /* 020B27E8 */
+    "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z", /* record: length 14 */
+    "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z", /* record: 020B1F88 returns 14 */
+    "22 Item_count_ck 4 1.1.u.item 2.1.u.compare 3.1.u.value",                                  /* 020B4CB0 */
+    "23 Cut_auto 2 1.1.u.lock",                                                /* 020B4C68 */
+    "24 Aot_on 4 1.1.u.slot 2.1.u.type 3.1.u.flags",                                         /* 020B4C1C */
+    "25 Room_sprite_set 4 1.1.x.00 2.1.u.sprite 3.1.u.hide",                                /* record: length 4 */
+    "27 Bgm_fade_set 2 1.1.u.seq",                                            /* 020B2784 */
+    "28 Enemy_prop_set 6 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value",                        /* record: 020B1F50, table 02122550 */
+    "29 Movie_on 2 1.1.u.movie",                                                /* 020B2720 */
+    "2A Sce_espr_on 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg", /* 020B472C */
+    "2B Attack_anim_set 4 1.1.u.behavior 2.1.u.anim 3.1.u.frame",                                /* record: length 4 */
+    "2C Sce_Item_lost 2 1.1.u.item",                                           /* 020B43CC */
+    "2D Sce_Item_get 4 1.1.u.slot 2.1.u.type 3.1.u.flags",                                   /* 020B4394 -> 020B4C1C */
+    "2F Snd_pan_vol_set 4 1.1.u.seq 2.1.u.left 3.1.u.right",                                /* 020B2704 */
+    "30 Sca_id_set 12 1.1.u.table 2.1.u.index 3.1.u.floor 4.2.u.x_min 6.2.u.z_min 8.2.u.x_max 10.2.u.z_max", /* 020B42EC */
+    "31 Save 4 1.1.u.index 2.2.u.value",                                           /* 020B26AC */
+    "32 Obj_clut_set 4 1.1.u.obj 2.1.u.tpage 3.1.u.clut",                                   /* 020B42D0 */
+    "33 Player_prop_set 4 1.1.u.mode 2.2.u.value",                                /* record: 020B1F30, table 0212255C */
     "34 Col_chg_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                           /* record: 020B1F10 returns 6 */
-    "35 Obj_flag_set 4 1.1.u.P1 2.2.u.W2",                                   /* record: 020B1ED8 returns 4 */
-    "36 Obj_field_ck 4 1.1.u.P1 2.2.u.W2",                                   /* 020B40CC */
-    "37 Sce_bgmtbl_set 4 1.1.u.P1 2.2.u.W2",                                 /* 020B2664 */
-    "38 Sce_key_ck 4 1.1.u.P1 2.2.u.W2",                                     /* 020B407C */
-    "39 Enemy_flags_get 2 1.1.u.P1",                                         /* 020B4038 */
-    "3A Cut_replace 4 1.1.u.P1 2.2.u.W2",                                    /* 020B3FD4 */
-    "3B Obj_rotation_set 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                      /* 020B3F7C */
-    "3C Player_dist_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                        /* 020B3ED4 */
-    "3D Sce_espr_on2 12 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10", /* 020B464C */
-    "3E Sce_espr_kill 2 1.1.u.P1",                                           /* 020B45E8 */
-    "3F Dir_ck 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",                                /* 020B3E8C */
-    "40 Light_param_set 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14", /* 020B3E18 */
-    "41 Entity_posy_set 4 1.1.u.P1 2.2.u.W2",                                /* 020B3DC8 */
-    "42 Sce_espr_kill2 4 1.1.u.P1 2.2.u.W2",                                 /* 020B45A4 */
-    "43 Bgm_volume_ramp 4 1.1.u.P1 2.2.u.W2",                                /* 020B2648 */
-    "44 Evt_kill 2 1.1.u.P1",                                                /* 020B2600 */
-    "45 Player_posy_add 2 1.1.u.P1",                                         /* 020B3D84 */
-    "46 Room_lights_set 44 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26 28.2.u.W28 30.2.u.W30 32.2.u.W32 34.2.u.W34 36.2.u.W36 38.2.u.W38 40.2.u.W40 42.2.u.W42", /* record: length 44 */
-    "47 Obj_transform_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12", /* record: 020B1EBC returns 14 */
-    "48 Effect_pool_clear 2 1.1.u.P1",                                       /* 020B4550 */
-    "49 Room_sprite_hide 2 1.1.u.P1",                                        /* 020B3BA8 */
-    "4A Bgm_restore 2 1.1.u.P1",                                             /* 020B25D0 */
-    "4B Bgm_stop_all 2 1.1.u.P1",                                            /* 020B25A0 */
-    "4C Item_record_transfer 4 1.1.u.P1 2.2.u.W2",                           /* 020B3AE0 */
-    "4D Player_joint_tint 2 1.1.u.P1",                                       /* record: 020B1EA8 returns 2 */
-    "4E Sce_espr_control 4 1.1.u.P1 2.2.u.W2",                               /* record: length 4 */
+    "35 Obj_flag_set 4 1.1.u.kind 2.1.u.index 3.1.u.value",                                   /* record: 020B1ED8 returns 4 */
+    "36 Obj_field_ck 4 1.1.u.obj 2.1.u.compare 3.1.u.value",                                   /* 020B40CC */
+    "37 Sce_bgmtbl_set 4 1.1.u.table 2.1.u.index 3.1.u.value",                                 /* 020B2664 */
+    "38 Sce_key_ck 4 1.1.u.negate 2.2.u.keys",                                     /* 020B407C */
+    "39 Enemy_flags_get 2 1.1.u.slot",                                         /* 020B4038 */
+    "3A Cut_replace 4 1.1.u.zone 2.1.u.cam_from 3.1.u.cam_to",                                    /* 020B3FD4 */
+    "3B Obj_rotation_set 6 1.1.u.obj 2.2.u.rot_x 4.2.u.angle_z",                      /* 020B3F7C */
+    "3C Player_dist_ck 6 1.1.x.00 2.1.u.kind 3.1.u.index 4.2.u.distance",                        /* 020B3ED4 */
+    "3D Sce_espr_on2 12 1.1.u.effect 2.1.u.type 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.arg", /* 020B464C */
+    "3E Sce_espr_kill 2 1.1.x.00",                                           /* 020B45E8 */
+    "3F Dir_ck 6 1.1.x.00 2.2.u.angle_from 4.2.u.angle_to",                                /* 020B3E8C */
+    "40 Light_param_set 16 1.1.u.index 2.2.s.vpx 4.2.s.vpy 6.2.s.vpz 8.2.s.vrx 10.2.s.vry 12.2.s.vrz 14.2.u.fov", /* 020B3E18 */
+    "41 Entity_posy_set 4 1.1.u.target 2.2.s.y",                                /* 020B3DC8 */
+    "42 Sce_espr_kill2 4 1.1.u.effect 2.1.u.parent 3.1.x.00",                                 /* 020B45A4 */
+    "43 Bgm_volume_ramp 4 1.1.u.seq 2.1.s.volume 3.1.u.time",                                /* 020B2648 */
+    "44 Evt_kill 2 1.1.u.task",                                                /* 020B2600 */
+    "45 Player_posy_add 2 1.1.s.dy",                                         /* 020B3D84 */
+    "46 Room_lights_set 44 1.1.x.00 2.2.s.l0_x 4.2.s.l0_y 6.2.s.l0_z 8.1.u.l0_r 9.1.u.l0_g 10.1.u.l0_b 11.1.u.l0_type 12.2.u.l0_radius 14.2.s.l1_x 16.2.s.l1_y 18.2.s.l1_z 20.1.u.l1_r 21.1.u.l1_g 22.1.u.l1_b 23.1.u.l1_type 24.2.u.l1_radius 26.2.s.l2_x 28.2.s.l2_y 30.2.s.l2_z 32.1.u.l2_r 33.1.u.l2_g 34.1.u.l2_b 35.1.u.l2_type 36.2.u.l2_radius 38.2.u.ambient_r 40.2.u.ambient_g 42.2.u.ambient_b", /* record: length 44 */
+    "47 Obj_transform_set 14 1.1.u.obj 2.2.s.rot_x 4.2.s.angle 6.2.s.angle_z 8.2.s.x 10.2.s.y 12.2.s.z", /* record: 020B1EBC returns 14 */
+    "48 Effect_pool_clear 2 1.1.x.00",                                       /* 020B4550 */
+    "49 Room_sprite_hide 2 1.1.u.sprite",                                        /* 020B3BA8 */
+    "4A Bgm_restore 2 1.1.x.00",                                             /* 020B25D0 */
+    "4B Bgm_stop_all 2 1.1.x.00",                                            /* 020B25A0 */
+    "4C Item_record_transfer 4 1.1.u.mode 2.1.u.slot 3.1.u.byte",                           /* 020B3AE0 */
+    "4D Player_joint_tint 2 1.1.x.00",                                       /* record: 020B1EA8 returns 2 */
+    "4E Sce_espr_control 4 1.1.u.op 2.2.u.value",                               /* record: length 4 */
     "53 Sce_work_set 4 1.1.u.P1 2.2.u.W2",                                   /* 020B24F4 */
     "54 Sce_work_ck 4 1.1.u.P1 2.2.u.W2",                                    /* 020B2434 */
-    "55 Sce_em_set2 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20", /* 020B2C04 */
-    "56 Item_aot_set2 26 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24", /* 020B2CF0 */
+    "55 Sce_em_set2 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set", /* 020B2C04 */
+    "56 Item_aot_set2 26 1.1.u.slot 2.2.s.x 4.2.s.z 6.2.s.w 8.2.s.d 10.1.u.item 11.1.u.count 12.1.u.model 13.1.u.parent 14.2.s.pos_x 16.2.s.pos_y 18.2.s.pos_z 20.2.u.angle 22.1.u.flag 23.1.u.flags 24.2.u.sparkle", /* 020B2CF0 */
     "57 Sce_op57 16 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14", /* 020B23FC */
     "58 Se_off 4 1.1.u.P1 2.2.u.W2",                                         /* 020B23B0 */
     "59 Item_have_ck 2 1.1.u.P1",                                            /* 020B2360 */
-    "F1=28 Enemy_prop_set4 4 1.1.u.P1 2.2.u.W2",
-    "F2=28 Enemy_prop_set8 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "F3=33 Player_prop_set2 2 1.1.u.P1",
+    "F1=28 Enemy_prop_set4 4 1.1.x.00 2.1.u.slot 3.1.u.mode",
+    "F2=28 Enemy_prop_set8 8 1.1.x.00 2.1.u.slot 3.1.u.mode 4.2.u.value 6.2.u.value2",
+    "F3=33 Player_prop_set2 2 1.1.u.mode",
 };
 
 static int re1nds_variant(const UCHAR* d, int pos, int end)
@@ -11149,46 +11149,46 @@ static const GameProfile g_prof_re1nds =
     reads +0x60 / +0x64, re1oct2 reads +0x68 / +0x6C.
 */
 static const char* const re1oct_spec[] = {
-    "00 Evt_end 2 1.1.u.P1",
+    "00 Evt_end 2 1.1.x.00",
     "01 Ifel_ck 2 1.1.u.Ofs",
     "02 Else_ck 2 1.1.u.Ofs",
     "03 Endif 2 1.1.x.00",
-    "04 Ck 4 1.1.u.P1 2.2.u.W2",
-    "05 Set 4 1.1.u.P1 2.2.u.W2",
-    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
-    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
-    "09 Cut_chg 2 1.1.u.P1",
-    "0A Cut_old 2 1.1.u.P1",
+    "04 Ck 4 1.1.u.bank 2.1.u.flag 3.1.u.value",
+    "05 Set 4 1.1.u.bank 2.1.u.flag 3.1.u.op",
+    "06 Byte_ck 4 1.1.u.index 2.1.u.compare 3.1.u.value",
+    "07 Cmp 6 1.1.x.00 2.1.u.index 3.1.u.compare 4.2.u.value",
+    "08 Byte_set 4 1.1.u.index 2.2.u.value",
+    "09 Cut_chg 2 1.1.u.cut",
+    "0A Cut_old 2 1.1.x.00",
     "0B Message_on 2 1.1.u.P1",
     "0C Door_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
     "0D Aot_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "0E Nop 2 1.1.u.P1",
-    "0F Mirror_set 8 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6",
-    "10 Used_item_ck 2 1.1.u.P1",
-    "11 Picked_item_ck 2 1.1.u.P1",
+    "0E Nop 2 1.1.u.arg",
+    "0F Mirror_set 8 1.1.u.mode 2.2.u.range_min 4.2.u.range_max 6.2.u.plane",
+    "10 Used_item_ck 2 1.1.u.item",
+    "11 Picked_item_ck 2 1.1.u.item",
     "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
-    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
-    "14 Evt_exec 4 1.1.u.P1 2.2.u.W2",
-    "15 Bgm_play 2 1.1.u.P1",
-    "16 Bgm_stop 2 1.1.u.P1",
+    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "14 Evt_exec 4 1.1.x.00 2.1.u.task 3.1.u.event",
+    "15 Bgm_play 2 1.1.u.seq",
+    "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 4 1.1.u.P1 2.2.u.W2",
     "18 Item_aot_set 24 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22",
-    "19 Model_flag_set 4 1.1.u.P1 2.2.u.W2",
-    "1A Keep_Item_ck 2 1.1.u.P1",
-    "1B Sce_em_set 22 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20",
+    "19 Model_flag_set 4 1.1.u.index 2.1.u.value 3.1.x.00",
+    "1A Keep_Item_ck 2 1.1.u.item",
+    "1B Sce_em_set 22 1.1.u.id 2.1.u.behavior 3.1.u.killed 4.1.u.no_restore 5.1.u.sca_count 6.2.u.rot_x 8.2.u.angle 10.2.u.angle_z 12.2.s.x 14.2.s.y 16.2.s.z 18.1.u.slot 19.1.u.anim_id 20.1.u.anim_frame 21.1.u.sound_set",
     "1C Sce_fade_set 4 1.1.u.P1 2.2.u.W2",
-    "1D Equipped_item_ck 2 1.1.u.P1",
+    "1D Equipped_item_ck 2 1.1.u.item",
     "1E Xa_on 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "1F Obj_model_set 28 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12 14.2.u.W14 16.2.u.W16 18.2.u.W18 20.2.u.W20 22.2.u.W22 24.2.u.W24 26.2.u.W26",
-    "20 Player_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "21 Enemy_pos_set 14 1.1.u.P1 2.2.u.W2 4.2.u.W4 6.2.u.W6 8.2.u.W8 10.2.u.W10 12.2.u.W12",
-    "22 Item_count_ck 4 1.1.u.P1 2.2.u.W2",
-    "23 Cut_auto 2 1.1.u.P1",
-    "24 Aot_on 4 1.1.u.P1 2.2.u.W2",
-    "25 Room_sprite_set 4 1.1.u.P1 2.2.u.W2",
-    "26 Sep_pause 2 1.1.u.P1",
-    "27 Bgm_fade_set 2 1.1.u.P1",
+    "1F Obj_model_set 28 1.1.u.id 2.1.u.flags 3.1.u.parent 4.2.s.x 6.2.s.y 8.2.s.z 10.2.u.angle 12.2.s.probe1_x 14.2.s.probe1_z 16.2.s.probe2_x 18.2.s.probe2_z 20.2.u.radius 22.2.u.half_height 24.2.u.half_x 26.2.u.half_z",
+    "20 Player_pos_set 14 1.1.x.00 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "21 Enemy_pos_set 14 1.1.u.slot 2.2.u.rot_x 4.2.u.angle 6.2.u.angle_z 8.2.s.x 10.2.s.y 12.2.s.z",
+    "22 Item_count_ck 4 1.1.u.item 2.1.u.compare 3.1.u.value",
+    "23 Cut_auto 2 1.1.u.lock",
+    "24 Aot_on 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
+    "25 Room_sprite_set 4 1.1.x.00 2.1.u.sprite 3.1.u.hide",
+    "26 Sep_pause 2 1.1.u.seq",
+    "27 Bgm_fade_set 2 1.1.u.seq",
 };
 
 static const unsigned char re1oct_pred[] = { 0x04, 0x06, 0x07, 0x10, 0x11, 0x1A, 0x1D, 0x22, 0xFF };
@@ -11241,28 +11241,28 @@ static const GameProfile g_prof_re1oct2 =
     enter), picked by the sign of the game state word: re1aug reads +0x90 / +0x94, re1aug2 +0x98 / +0x9C.
 */
 static const char* const re1aug_spec[] = {
-    "00 Evt_end 2 1.1.u.P1",
+    "00 Evt_end 2 1.1.x.00",
     "01 Ifel_ck 2 1.1.u.Ofs",
     "02 Else_ck 2 1.1.u.Ofs",
     "03 Endif 2 1.1.x.00",
-    "04 Ck 4 1.1.u.P1 2.2.u.W2",
-    "05 Set 4 1.1.u.P1 2.2.u.W2",
-    "06 Byte_ck 4 1.1.u.P1 2.2.u.W2",
-    "07 Cmp 6 1.1.u.P1 2.2.u.W2 4.2.u.W4",
-    "08 Byte_set 4 1.1.u.P1 2.2.u.W2",
-    "09 Cut_chg 2 1.1.u.P1",
-    "0A Cut_old 2 1.1.u.P1",
+    "04 Ck 4 1.1.u.bank 2.1.u.flag 3.1.u.value",
+    "05 Set 4 1.1.u.bank 2.1.u.flag 3.1.u.op",
+    "06 Byte_ck 4 1.1.u.index 2.1.u.compare 3.1.u.value",
+    "07 Cmp 6 1.1.x.00 2.1.u.index 3.1.u.compare 4.2.u.value",
+    "08 Byte_set 4 1.1.u.index 2.2.u.value",
+    "09 Cut_chg 2 1.1.u.cut",
+    "0A Cut_old 2 1.1.x.00",
     "0C Door_aot_set 2 1.1.u.P1",
     "0D Aot_set 2 1.1.u.P1",
-    "0E Nop 2 1.1.u.P1",
+    "0E Nop 2 1.1.u.arg",
     "0F Mirror_set 2 1.1.u.P1",
-    "10 Used_item_ck 2 1.1.u.P1",
-    "11 Picked_item_ck 2 1.1.u.P1",
+    "10 Used_item_ck 2 1.1.u.item",
+    "11 Picked_item_ck 2 1.1.u.item",
     "12 Aot_reset 4 1.1.u.P1 2.2.u.W2",
-    "13 Aot_arm 4 1.1.u.P1 2.2.u.W2",
+    "13 Aot_arm 4 1.1.u.slot 2.1.u.type 3.1.u.flags",
     "14 Evt_exec 2 1.1.u.P1",
-    "15 Bgm_play 2 1.1.u.P1",
-    "16 Bgm_stop 2 1.1.u.P1",
+    "15 Bgm_play 2 1.1.u.seq",
+    "16 Bgm_stop 2 1.1.u.seq",
     "17 Se_on 4 1.1.u.P1 2.2.u.W2",
 };
 
