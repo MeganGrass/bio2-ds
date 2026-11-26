@@ -3799,11 +3799,36 @@ static int ev_one_op(Ps* p, Fn* t)
     return 0;
 }
 
+/* The statement map entries m0..end of a nested compile move by delta (their bytes went into the parent at delta). */
+static void map_shift_to(Ps* p, int m0, int m1, int delta)
+{
+    int i;
+    if (!p->cc || !p->cc->want_map)
+    {
+        return;
+    }
+    for (i = m0; i < m1 && i < p->cc->nmap; i++)
+    {
+        p->cc->map[i].off += delta;
+    }
+}
+
+static int map_mark(Ps* p)
+{
+    return p->cc ? p->cc->nmap : 0;
+}
+
+static void map_shift(Ps* p, int m0, int delta)
+{
+    map_shift_to(p, m0, map_mark(p), delta);
+}
+
 /* Evt_scd { block { statements } ... } -> 06 len chain 00 00 */
 static int ev_scd(Ps* p, Fn* f)
 {
     Buf ch;
     int total;
+    int m_all = map_mark(p);
     memset(&ch, 0, sizeof(ch));
     p->pos++;
     if (expect_p(p, "{") < 0)
@@ -3825,6 +3850,7 @@ static int ev_scd(Ps* p, Fn* f)
             return -1;
         }
         memset(&in, 0, sizeof(in));
+        in.map0 = map_mark(p);
         while (!is_p(p, "}"))
         {
             if (CUR(p).kind == T_EOF)
@@ -3847,6 +3873,7 @@ static int ev_scd(Ps* p, Fn* f)
             buf_free(&in.out);
             return -1;
         }
+        map_shift(p, in.map0, 2 + ch.n + 2);     /* relative to the 06: header, chain so far, block length */
         buf_u16(&ch, in.out.n + 2);
         buf_put(&ch, in.out.p, in.out.n);
         buf_free(&in.out);
@@ -3859,6 +3886,7 @@ static int ev_scd(Ps* p, Fn* f)
         buf_free(&ch);
         return perr(p, "the Evt_scd chain is %d bytes long; at most 252 fit", ch.n);
     }
+    map_shift(p, m_all, f->out.n);
     buf_u8(&f->out, 0x06);
     buf_u8(&f->out, total - 1);
     buf_put(&f->out, ch.p, ch.n);
@@ -3972,6 +4000,8 @@ static int ev_stmt_(Ps* p, Fn* f, int* fall)
     {
         Fn body;
         Fn cond;
+        int mb = map_mark(p);
+        int mc;
         memset(&body, 0, sizeof(body));
         p->pos++;
         if (ev_stmt(p, &body, fall) < 0)
@@ -3985,6 +4015,7 @@ static int ev_stmt_(Ps* p, Fn* f, int* fall)
             return perr(p, "expected 'while' after the do body");
         }
         p->pos++;
+        mc = map_mark(p);
         if (expect_p(p, "(") < 0 || ev_one_op(p, &cond) < 0)
         {
             buf_free(&body.out);
@@ -3996,6 +4027,8 @@ static int ev_stmt_(Ps* p, Fn* f, int* fall)
             buf_free(&cond.out);
             return -1;
         }
+        map_shift_to(p, mb, mc, f->out.n + 2 + cond.out.n);
+        map_shift(p, mc, f->out.n + 2);
         buf_u8(&f->out, 0xFC);
         buf_u8(&f->out, 2 + cond.out.n);
         buf_put(&f->out, cond.out.p, cond.out.n);
@@ -4023,6 +4056,7 @@ static int ev_stmt_(Ps* p, Fn* f, int* fall)
     {
         Fn o;
         long len;
+        int mo = map_mark(p);
         p->pos++;
         if (expect_p(p, "(") < 0 || ev_one_op(p, &o) < 0)
         {
@@ -4052,6 +4086,7 @@ static int ev_stmt_(Ps* p, Fn* f, int* fall)
             buf_free(&o.out);
             return -1;
         }
+        map_shift(p, mo, f->out.n + 2);
         buf_u8(&f->out, 0x07);
         buf_u8(&f->out, (int)len);
         buf_put(&f->out, o.out.p, o.out.n);
@@ -4184,6 +4219,8 @@ static int ev_function(Ps* p, const Tok* nt, int idx, Prog* pr)
     Scr* s = &eb->s[idx];
     Fn f;
     int fall = 0;
+    int m0 = map_mark(p);
+    int i;
     if (s->present)
     {
         return err_at(p->file, nt->line, nt->col, nt->len, "script '%s' defined twice", nt->s);
@@ -4215,6 +4252,11 @@ static int ev_function(Ps* p, const Tok* nt, int idx, Prog* pr)
     s->col = nt->col;
     eb->fall[idx] = fall;
     eb->order[eb->norder++] = idx;
+    for (i = m0; p->cc && i < p->cc->nmap; i++)
+    {
+        p->cc->map[i].blk = 2;
+        p->cc->map[i].idx = idx;
+    }
     return 0;
 }
 
@@ -4807,7 +4849,7 @@ static int assemble_block(Blk* b, Buf* out)
             {
                 return fail("script %d is larger than 64 KiB", i);
             }
-            b->s[i].boff = out->n - start;
+            b->s[i].boff = out->n - start + 2;      /* the script itself, after its length */
             buf_u16(out, b->s[i].len + 2);
             buf_put(out, b->s[i].d, b->s[i].len);
         }
@@ -8785,6 +8827,16 @@ int scd_probe(const unsigned char* d, long n, ScdContainer* out, ScdDiagList* dg
     return rc;
 }
 
+const char* scd_block_label(int blk)
+{
+    ensure_init();
+    if (blk == 0 || blk == 1)
+    {
+        return g_game->blk[blk];
+    }
+    return blk == 2 && g_game->slot_ev ? "event" : NULL;
+}
+
 int scd_bare(const ScdCompiled* c, ScdBuf* out)
 {
     int rc = 0;
@@ -9226,11 +9278,11 @@ int scd_compile(const char* src, int len, const char* file, ScdCompiled* out)
             }
         }
         /* the scripts that compiled, with their place in the blocks when the blocks were built */
-        for (b = 0; b < 2; b++)
+        for (b = 0; b < 3; b++)
         {
-            for (i = 0; i < pr.b[b].count; i++)
+            for (i = 0; i < (b < 2 ? pr.b[b].count : MAX_SCR); i++)
             {
-                if (pr.b[b].s[i].present)
+                if ((b < 2 ? &pr.b[b].s[i] : &pr.ev.s[i])->present)
                 {
                     out->n_scripts++;
                 }
@@ -9240,11 +9292,11 @@ int scd_compile(const char* src, int len, const char* file, ScdCompiled* out)
         {
             int k = 0;
             out->scripts = (ScdScriptInfo*)xrealloc(NULL, (size_t)out->n_scripts * sizeof(ScdScriptInfo));
-            for (b = 0; b < 2; b++)
+            for (b = 0; b < 3; b++)
             {
-                for (i = 0; i < pr.b[b].count; i++)
+                for (i = 0; i < (b < 2 ? pr.b[b].count : MAX_SCR); i++)
                 {
-                    const Scr* s = &pr.b[b].s[i];
+                    const Scr* s = b < 2 ? &pr.b[b].s[i] : &pr.ev.s[i];
                     ScdScriptInfo* si;
                     if (!s->present)
                     {
@@ -9252,9 +9304,16 @@ int scd_compile(const char* src, int len, const char* file, ScdCompiled* out)
                     }
                     si = &out->scripts[k++];
                     memset(si, 0, sizeof(*si));
-                    si->blk = b;
+                    si->blk = b;      /* 2: an RE1 event script; off is its offset in the event section */
                     si->idx = i;
-                    script_fn_name(si->name, b, i);
+                    if (b < 2)
+                    {
+                        script_fn_name(si->name, b, i);
+                    }
+                    else
+                    {
+                        snprintf(si->name, sizeof(si->name), "sce_event_%02d", i);
+                    }
                     si->line_first = s->line;
                     si->line_last = s->line_last;
                     si->off = rc == 0 ? s->boff : -1;

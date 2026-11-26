@@ -54,7 +54,7 @@
 /* ----------------------------------------------------------------------------- commands */
 
 #define CMD_LIST(X)                                                                                                    \
-    X(ID_FILE_NEW) X(ID_FILE_OPEN) X(ID_FILE_SAVE) X(ID_FILE_SAVEAS) X(ID_FILE_SAVEAS_RDT) X(ID_FILE_SAVEAS_SCD)       \
+    X(ID_FILE_NEW) X(ID_FILE_NEW_RE1) X(ID_FILE_OPEN) X(ID_FILE_SAVE) X(ID_FILE_SAVEAS) X(ID_FILE_SAVEAS_RDT) X(ID_FILE_SAVEAS_SCD)       \
     X(ID_FILE_SAVEAS_C) X(ID_EXPORT_SCD) X(ID_EXPORT_C) X(ID_EXPORT_HEX) X(ID_EXPORT_FLOC) X(ID_FILE_REVERT)          \
     X(ID_FILE_EXIT) X(ID_RECENT_0) X(ID_RECENT_1) X(ID_RECENT_2) X(ID_RECENT_3) X(ID_RECENT_4) X(ID_RECENT_5)          \
     X(ID_RECENT_6) X(ID_RECENT_7) X(ID_RECENT_8) X(ID_RECENT_9) X(ID_EDIT_UNDO) X(ID_EDIT_REDO) X(ID_EDIT_CUT)         \
@@ -308,6 +308,7 @@ void check_schedule(void);
 void check_now(void);
 void doc_update_title(void);
 int doc_new(void);
+int doc_new_re1(void);
 int doc_open(const char* path);
 int doc_save(void);
 int doc_save_as(const char* path, const char* kind, const char* base);

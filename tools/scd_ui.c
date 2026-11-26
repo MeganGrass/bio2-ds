@@ -610,8 +610,16 @@ void status_refresh(void)
     }
     if (A.cur && A.cur->ok && !A.doc.plain)
     {
-        commas(A.cur->blk[0].n + A.cur->blk[1].n, a, sizeof(a));
-        snprintf(b, sizeof(b), "SCD %s B (init %d + event %d)", a, A.cur->blk[0].n, A.cur->blk[1].n);
+        commas(A.cur->blk[0].n + A.cur->blk[1].n + A.cur->evt.n, a, sizeof(a));
+        if (A.cur->evt.n)
+        {
+            snprintf(b, sizeof(b), "SCD %s B (%s %d + %s %d + %s %d)", a, scd_block_label(0), A.cur->blk[0].n, scd_block_label(1),
+                     A.cur->blk[1].n, scd_block_label(2), A.cur->evt.n);
+        }
+        else
+        {
+            snprintf(b, sizeof(b), "SCD %s B (%s %d + %s %d)", a, scd_block_label(0), A.cur->blk[0].n, scd_block_label(1), A.cur->blk[1].n);
+        }
     }
     else
     {
@@ -684,6 +692,7 @@ static HMENU build_menu(void)
     HMENU sub;
     m = CreatePopupMenu();
     add_item(m, ID_FILE_NEW, L"&New\tCtrl+N");
+    add_item(m, ID_FILE_NEW_RE1, L"New R&E1 room script");
     add_item(m, ID_FILE_OPEN, L"&Open...\tCtrl+O");
     sub = CreatePopupMenu();
     AppendMenuW(m, MF_POPUP, (UINT_PTR)sub, L"Open &Recent");
@@ -1563,6 +1572,9 @@ void cmd_dispatch(int id)
 {
     switch (id)
     {
+    case ID_FILE_NEW_RE1:
+        doc_new_re1();
+        break;
     case ID_FILE_NEW:
         doc_new();
         break;

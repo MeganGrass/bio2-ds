@@ -603,6 +603,10 @@ void headers_prompt(void)
     char found[MAXP];
     char dir[MAXP];
     char msg[MAXP + 600];
+    if (strcmp(scd_game(), "re2ds"))
+    {
+        return;     /* the RE1 games have no shared headers */
+    }
     if (scd_find_header("SCD_OP.H", NULL, found, sizeof(found)))
     {
         return;

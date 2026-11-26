@@ -276,7 +276,7 @@ int scd_decompile(const unsigned char* d, long n, const char* srcname, const cha
 
 typedef struct
 {
-    int blk;                    /* 0 init block, 1 event block */
+    int blk;                    /* 0 init block, 1 event block (RE1: main), 2 RE1 event script */
     int idx;                    /* table index */
     char name[24];              /* sce_init, sce_init_NN, sce_event_NN */
     int line_first;             /* line of the function name and of the closing brace */
@@ -318,6 +318,12 @@ void scd_compiled_free(ScdCompiled* c);
     (32-byte header "SCD1", u32 sizes of the init, main and event sections, the game name, the sections).
 */
 int scd_bare(const ScdCompiled* c, ScdBuf* out);
+
+/*
+    The name of script block blk in the current game, as in the function names sce_<label>_NN: RE2 "init" /
+    "event"; RE1 "init" / "main" / "event" (2: the event scripts). NULL when the game has no such block.
+*/
+const char* scd_block_label(int blk);
 
 /* ---------------------------------------------------------------------- round trip check */
 

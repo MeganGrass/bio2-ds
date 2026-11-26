@@ -780,13 +780,13 @@ static void build_candidates(const Ctx* c)
         {
             int n;
             const wchar_t* t = ed_text(&n);
-            snprintf(nm, sizeof(nm), "sce_event_%02d", i);
+            snprintf(nm, sizeof(nm), "sce_%s_%02d", scd_block_label(1), i);
             {
                 wchar_t wn[40];
                 u8w(nm, wn, 40);
                 if (!wcsstr(t, wn))
                 {
-                    add_item(nm, nm, "next free event script", 0);
+                    add_item(nm, nm, "next free script of the second block", 0);
                     break;
                 }
             }
@@ -1342,7 +1342,7 @@ void ed_new_script(int event)
     }
     if (event)
     {
-        snprintf(name, sizeof(name), "sce_event_%02d", max_ev + 1);
+        snprintf(name, sizeof(name), "sce_%s_%02d", scd_block_label(1), max_ev + 1);
     }
     else if (max_in < 0)
     {
@@ -1673,12 +1673,12 @@ static void describe_word(int a, int b, Tip* tip)
                 u8w(sg, tip->sig, 300);
                 if (A.fn[i].bytes >= 0)
                 {
-                    snprintf(body, sizeof(body), "%s script %d, %d bytes, defined at line %d", A.fn[i].kind ? "event" : "init", idx, A.fn[i].bytes,
+                    snprintf(body, sizeof(body), "%s script %d, %d bytes, defined at line %d", scd_block_label(A.fn[i].kind) ? scd_block_label(A.fn[i].kind) : "event", idx, A.fn[i].bytes,
                              A.fn[i].line);
                 }
                 else
                 {
-                    snprintf(body, sizeof(body), "%s script %d, defined at line %d", A.fn[i].kind ? "event" : "init", idx, A.fn[i].line);
+                    snprintf(body, sizeof(body), "%s script %d, defined at line %d", scd_block_label(A.fn[i].kind) ? scd_block_label(A.fn[i].kind) : "event", idx, A.fn[i].line);
                 }
                 u8w(body, tip->body, 2000);
                 return;

@@ -241,6 +241,52 @@ int doc_new(void)
     return 1;
 }
 
+/* A new Resident Evil (RE1) room: the game pragma selects the RE1 opcode table; RE1 needs no headers. */
+static const char kTemplateRe1[] =
+    "/*\n"
+    " * New room script (Resident Evil)\n"
+    " */\n"
+    "\n"
+    "#pragma scd game re1\n"
+    "\n"
+    "void sce_init(void);\n"
+    "void sce_main_00(void);\n"
+    "void sce_event_00(void);\n"
+    "\n"
+    "void sce_init(void)\n"
+    "{\n"
+    "    Evt_end();\n"
+    "}\n"
+    "\n"
+    "void sce_main_00(void)\n"
+    "{\n"
+    "    Evt_end();\n"
+    "}\n"
+    "\n"
+    "const void* sce_event_table[] = { sce_event_00 };\n"
+    "\n"
+    "void sce_event_00(void)\n"
+    "{\n"
+    "    Evt_sleep(1);\n"
+    "    return;\n"
+    "}\n";
+
+int doc_new_re1(void)
+{
+    if (!doc_confirm_discard())
+    {
+        return 0;
+    }
+    doc_clear();
+    A.doc.kind = DOC_NEW;
+    A.doc.rt_ok = 1;
+    set_doc_text(kTemplateRe1, (int)sizeof(kTemplateRe1) - 1);
+    check_now();
+    doc_update_title();
+    out_printf("New RE1 document (#pragma scd game re1; re1pc, re1nds, re1sat ... for the other versions)");
+    return 1;
+}
+
 static int load_rdt(const char* path, int as_scd)
 {
     unsigned char* d;
@@ -296,7 +342,15 @@ static int load_rdt(const char* path, int as_scd)
     scd_buf_free(&text);
     check_now();
     A.doc.rt_ok = A.live.identical;
-    out_printf("Opened %s: %ld bytes, init %d + event %d scripts, %d raw", path_name(path), n, di.n_init, di.n_event, di.raw);
+    if (scd_block_label(2))
+    {
+        out_printf("Opened %s: %ld bytes, %s %d + %s %d scripts, %d event scripts, %d raw (%d raw events)", path_name(path), n,
+                   scd_block_label(0), di.n_init, scd_block_label(1), di.n_event, di.events, di.raw, di.raw_events);
+    }
+    else
+    {
+        out_printf("Opened %s: %ld bytes, init %d + event %d scripts, %d raw", path_name(path), n, di.n_init, di.n_event, di.raw);
+    }
     out_printf("  from a shell: scd -d \"%s\" <out.c>", path);
     for (i = 0; i < di.n_raw_names && i < 64; i++)
     {
@@ -598,7 +652,7 @@ static void lint_script_ends(const ScdCompiled* c, const char* label)
         {
             ni++;
         }
-        else
+        else if (c->scripts[i].blk == 1)
         {
             ne++;
         }
@@ -608,7 +662,7 @@ static void lint_script_ends(const ScdCompiled* c, const char* label)
         const ScdScriptInfo* s = &c->scripts[i];
         ScdInsn* ins = NULL;
         int cnt = 0;
-        if (s->len <= 0)
+        if (s->len <= 0 || s->blk > 1)      /* RE1 event scripts are no SCD instructions */
         {
             continue;
         }
@@ -739,15 +793,12 @@ void check_now(void)
         }
         else if (A.doc.kind == DOC_SCD)
         {
-            long total = (long)c->blk[0].n + c->blk[1].n;
-            unsigned char* both = (unsigned char*)malloc((size_t)total + 1);
-            if (both)
+            ScdBuf bare;
+            if (scd_bare(c, &bare) == 0)
             {
-                memcpy(both, c->blk[0].p, (size_t)c->blk[0].n);
-                memcpy(both + c->blk[0].n, c->blk[1].p, (size_t)c->blk[1].n);
                 A.live.valid = 1;
-                A.live.identical = bytes_equal(both, total, A.doc.orig, A.doc.orig_n);
-                free(both);
+                A.live.identical = bytes_equal(bare.p, bare.n, A.doc.orig, A.doc.orig_n);
+                scd_buf_free(&bare);
             }
         }
     }
@@ -756,7 +807,10 @@ void check_now(void)
     if (c->ok && !A.doc.plain)
     {
         lint_events(label);
-        lint_script_ends(c, label);
+        if (!scd_block_label(2))
+        {
+            lint_script_ends(c, label);     /* RE2 only: an RE1 block may end with any instruction */
+        }
     }
     pn_check_done();
     ed_set_marks();
@@ -1099,14 +1153,15 @@ static int save_scd_to(const char* path)
     {
         return 0;
     }
-    total = (long)A.cur->blk[0].n + A.cur->blk[1].n;
-    both = (unsigned char*)malloc((size_t)total + 1);
-    if (!both)
     {
-        return 0;
+        ScdBuf bare;
+        if (scd_bare(A.cur, &bare) != 0)
+        {
+            return 0;
+        }
+        both = bare.p;      /* the bare SCD of the game: RE2 init + event block, RE1 the SCD1 file */
+        total = bare.n;
     }
-    memcpy(both, A.cur->blk[0].p, (size_t)A.cur->blk[0].n);
-    memcpy(both + A.cur->blk[0].n, A.cur->blk[1].p, (size_t)A.cur->blk[1].n);
     if (A.doc.kind != DOC_SCD && A.doc.kind != DOC_RDT && A.cur->blk[1].n == 0)
     {
         free(both);
@@ -1136,7 +1191,8 @@ static int save_scd_to(const char* path)
     A.doc.rt_ok = 1;
     finish_save(path);
     check_now();
-    out_printf("Saved bare SCD %s: %ld bytes (init %d + event %d)", path, total, A.cur->blk[0].n, A.cur->blk[1].n);
+    out_printf("Saved bare SCD %s: %ld bytes (%s %d + %s %d%s)", path, total, scd_block_label(0), A.cur->blk[0].n, scd_block_label(1),
+               A.cur->blk[1].n, A.cur->evt.n ? " + event section" : "");
     return 1;
 }
 
@@ -1327,16 +1383,17 @@ int doc_export(const char* kind, const char* path)
         {
             return 0;
         }
-        total = (long)A.cur->blk[0].n + A.cur->blk[1].n;
-        both = (unsigned char*)malloc((size_t)total + 1);
-        if (!both)
         {
-            return 0;
+            ScdBuf bare;
+            if (scd_bare(A.cur, &bare) != 0)
+            {
+                return 0;
+            }
+            both = bare.p;
+            total = bare.n;
+            ok = file_write_atomic(path, both, total);
+            scd_buf_free(&bare);
         }
-        memcpy(both, A.cur->blk[0].p, (size_t)A.cur->blk[0].n);
-        memcpy(both + A.cur->blk[0].n, A.cur->blk[1].p, (size_t)A.cur->blk[1].n);
-        ok = file_write_atomic(path, both, total);
-        free(both);
         out_printf(ok ? "Exported bare SCD to %s (%ld bytes)" : "Cannot write %s", path, total);
         return ok;
     }

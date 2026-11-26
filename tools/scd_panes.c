@@ -523,6 +523,7 @@ void pn_update_outline(void)
     int ni = 0;
     int ne = 0;
     int no = 0;
+    int nv = 0;
     char t[120];
     char keep[64] = "";
     int order[256];
@@ -560,25 +561,29 @@ void pn_update_outline(void)
         {
             ne++;
         }
+        else if (A.fn[i].kind == 2)
+        {
+            nv++;
+        }
         else
         {
             no++;
         }
     }
-    for (kind = 0; kind < 3; kind++)
+    /* groups: block 0, block 1 (RE2 event / RE1 main), RE1 event scripts, other functions */
+    for (kind = 0; kind < 4; kind++)
     {
-        int k = kind == 2 ? -1 : kind;
+        int k = kind == 3 ? -1 : kind;
         HTREEITEM root;
-        int cnt = kind == 0 ? ni : kind == 1 ? ne : no;
+        int cnt = kind == 0 ? ni : kind == 1 ? ne : kind == 2 ? nv : no;
         int pass;
-        if (!cnt)
+        const char* l1 = scd_block_label(1);
+        if (!cnt && kind >= 2)
         {
-            if (kind == 2)
-            {
-                break;
-            }
+            continue;
         }
-        snprintf(t, sizeof(t), "%s (%d)", kind == 0 ? "Init block" : kind == 1 ? "Event block" : "Other functions", cnt);
+        snprintf(t, sizeof(t), "%s (%d)", kind == 0 ? "Init block" : kind == 1 ? (l1 && !strcmp(l1, "main") ? "Main block" : "Event block")
+                 : kind == 2 ? "Event scripts" : "Other functions", cnt);
         root = tree_add(TVI_ROOT, t, -1);
         if (kind == 0)
         {
@@ -723,7 +728,7 @@ static void outline_dup(void)
             max = A.fn[i].idx;
         }
     }
-    snprintf(nn, sizeof(nn), kind ? "sce_event_%02d" : "sce_init_%02d", max + 1);
+    snprintf(nn, sizeof(nn), "sce_%s_%02d", scd_block_label(kind) ? scd_block_label(kind) : "event", max + 1);
     t = ed_text(&n);
     a = ed_line_start(A.fn[f].line - 1);
     b = ed_line_start(A.fn[f].line_end - 1) + ed_line_len(A.fn[f].line_end - 1);
@@ -1764,17 +1769,19 @@ void pn_bytes_update(void)
             {
                 ni++;
             }
-            else
+            else if (A.good->scripts[k].blk == 1)
             {
                 ne++;
             }
         }
-        snprintf(hdr, sizeof(hdr), "%s - %s block, script %d - SCD offset 0x%04X, %d bytes (0x%X)%s", si->name, si->blk ? "event" : "init",
-                 si->idx, (si->blk ? blk0 : 0) + si->off, si->len, si->len, A.cur_ok ? "" : "    (from last successful check)");
+        snprintf(hdr, sizeof(hdr), "%s - %s block, script %d - SCD offset 0x%04X, %d bytes (0x%X)%s", si->name,
+                 scd_block_label(si->blk) ? scd_block_label(si->blk) : "event", si->idx,
+                 (si->blk == 2 ? blk0 + A.good->blk[1].n : si->blk ? blk0 : 0) + si->off, si->len, si->len,
+                 A.cur_ok ? "" : "    (from last successful check)");
         u8w(hdr, wh, 400);
         SetWindowTextW(A.bytes_hdr, wh);
         g_bytes_script = sk;
-        if (scd_disasm(A.good->blk[si->blk].p + si->off, si->len, si->blk, ni, ne, &g_insn, &g_ninsn) == 0 && g_insn)
+        if (si->blk < 2 && scd_disasm(A.good->blk[si->blk].p + si->off, si->len, si->blk, ni, ne, &g_insn, &g_ninsn) == 0 && g_insn)
         {
             for (i = 0; i < g_ninsn; i++)
             {
