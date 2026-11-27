@@ -4,7 +4,7 @@
  *  Included by every decompiled RE1 script ("#pragma scd game re1", re1pc, re1sat, re1nds, re1oct ...).
  *  The decompiler writes these names for the operands bound to their group (scd_core.c, re1_use); a number
  *  is always valid in their place. scd.exe has a copy of this file built in for when it is not found.
- *  The values follow the handlers of the RE1 interpreter (re1-clean: scd.c, sce_at.c, re1_flags.h).
+ *  The values follow the handlers of the RE1 interpreter in the game executables.
  */
 
 #ifndef SCD_RE1_H
@@ -40,7 +40,7 @@
 #define CMP_NE              5
 #define CMP_AND             6   /* DS Sce_work_ck only: (current & operand) != 0 */
 
-/* Sce_key_ck: game action bits of g_PadHeld (re1_flags.h). */
+/* Sce_key_ck: game action bits of g_PadHeld. */
 // @scd PAD flags
 #define PAD_FORWARD         0x1
 #define PAD_RIGHT           0x2
@@ -117,8 +117,8 @@
 #define ON                  1
 
 /* Item ids (Used_item_ck, Picked_item_ck, Keep_Item_ck, Equipped_item_ck, Item_count_ck, Sce_Item_lost,
-   Item_aot_set, the key of Door_aot_set). 0x01..0x31 and 0x3E..0x4B are the canonical names of re1-clean
-   src-pc/include/re1_flags.h; the keys 0x32..0x3D and the files are named after the item name table of the
+   Item_aot_set, the key of Door_aot_set). 0x01..0x31 and 0x3E..0x4B are the canonical names of the game's
+   item flag table; the keys 0x32..0x3D and the files are named after the item name table of the
    PlayStation releases (the game shows g_ItemNames[id - 1]). */
 // @scd ITEM enum
 #define ITEM_NONE                  0x00
@@ -214,7 +214,7 @@
 #define ITEM_PASS_CODE03           0x6D    /* PASS CODE03 */
 #define ITEM_BOTANY_BOOK           0x6E    /* BOTANY BOOK */
 
-/* Sce_em_set: the enemy / NPC table index (Em_tbl, re1_flags.h). */
+/* Sce_em_set: the enemy / NPC table index (Em_tbl). */
 // @scd EM_ID enum
 #define EM_ID_ZOMBIE_0             0x00
 #define EM_ID_ZOMBIE_1             0x01
