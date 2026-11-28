@@ -14,24 +14,49 @@
 #include "DEF\TYPES.H"
 
 /*
-    tests a route to Dest_area; returns 1 when the route reached the
-    target area, or 2 while still routing toward it
+    sets pEm->Dest_x/Dest_z, the point pEm steers for. the goal is Dest's x/z,
+    or the centre of area Dest_area when Mode is nonzero. each call counts
+    Root_ck_cnt down, cycling through 6..0; while its bit 7 is clear, the call
+    also sets Status_flg bit 0x800 if the line between pEm's and the player's
+    neck parts is clear, and clears the bit if not. the cases, in order:
+    - Type bit 0x1000: copies Dest's x/z (whatever Mode is); returns 2
+    - Type bit 0x4000, or Root_ck_cnt bit 7: writes no point; returns 2
+    - Mode is 0 and pEm or Dest is outside every area: writes no point; there
+      is no return statement on this path, and the value that comes back is 0
+    - pEm is in the goal's area: writes the goal; returns 1
+    - G.pEm->Root_ck_cnt is not 0: keeps the old point; returns 2
+    - otherwise: kara_rootck2 writes a waypoint; returns 1
+    the last two cases rely on pEm being G.pEm
 */
 UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode);
 
 /*
-    picks a random area from the current room's area block table
+    picks a random area number of the current room; returns 0xFF when the room
+    has no areas
 */
 UCHAR Rnd_area(VOID);
 
 /*
-    tests a target point against the current room's area blocks
+    returns the number of the current room's area that contains the point (the
+    highest number if several do), or 0xFF if none does. an area's upper x and
+    z edges are outside it. the room must have at least one area
 */
 UCHAR Guide_check(SHORT target_x, SHORT target_z);
 
 /*
-    route helper that finds the shortest neighbour-area path from the
-    main body area to the target area
+    searches the neighbour-area paths from hontai_area (G.pEm's area) to
+    target_area and keeps the one with the lowest length score: x plus z
+    distances from the enemy through the edge points up to the next-to-last,
+    then 1/8 of the straight-line distances from there to the last edge point
+    and on to (target_x, target_z). writes G.pEm->Dest_x/Dest_z: the midpoint of
+    the path's first shared edge, moved 800 off the edge toward the enemy's side
+    when the enemy would approach it at a shallow angle; or the following point
+    (the next edge's midpoint, else the target) when the straight line through
+    the enemy and that point passes between the ends of the first edge, each end
+    inset by 800. recording a new best path also overwrites the current search
+    area with that path's first area, so a further descent from the same depth
+    measures its edge from the wrong area. if no path reaches target_area, the
+    point written comes from uninitialised locals
 */
 VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT target_z);
 

@@ -11,16 +11,17 @@
 
 // Em30 work variables kept in the enemy's generic Free[] area
 #define EF    ((EM30_FREE*)ENEMY_FREE(pEm))
-// per-part work kept in the PARTS_W generic Free[] area
+// view of a part's PARTS_W Free[] area; not used in this file
 #define PF    ((EM30_PARTS_FREE*)pP_ptr->Free)
 
 extern GLOBAL G;             // global game state
 extern MATRIX GsIDMATRIX;    // identity matrix
-extern LONG Ground_in_flg;   // set while a ground check is in progress
+extern LONG Ground_in_flg;   // ground/ceiling overlap flags, set by Sca_get_ground
 
 // ---- data ----
-static USHORT Em23_life = 0x12C;         // Em23 starting life, normal difficulty
-static USHORT Em23_life_easy = 0x12C;    // Em23 starting life, easy difficulty
+// the Em23, Em2a and Em2b life values below, in both sets, are not read in EM30.C
+static USHORT Em23_life = 0x12C;         // Em23 life, normal difficulty
+static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy difficulty
 static USHORT Em2a_life[10] =
 {
     0xFA,    // 0 //
@@ -33,7 +34,7 @@ static USHORT Em2a_life[10] =
     0x12C,   // 7 //
     0x190,   // 8 //
     0x15E    // 9 //
-};    // Em2a starting life by Type, normal difficulty
+};    // Em2a life table, normal difficulty
 static USHORT Em2a_life_easy[10] =
 {
     0xB4,    // 0 //
@@ -46,10 +47,10 @@ static USHORT Em2a_life_easy[10] =
     0xF0,    // 7 //
     0x136,   // 8 //
     0x12C    // 9 //
-};    // Em2a starting life by Type, easy difficulty
-static USHORT Em2b_life = 0xFA;         // Em2b starting life, normal difficulty
-static USHORT Em2b_life_easy = 0xC8;    // Em2b starting life, easy difficulty
-// second life set; unused by this build's code paths
+};    // Em2a life table, easy difficulty
+static USHORT Em2b_life = 0xFA;         // Em2b life, normal difficulty
+static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy difficulty
+// second life set
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
 static USHORT Em2a_life_flg40[10] =
@@ -91,11 +92,13 @@ static CODE_PTR Em30_routine_0[8] =
     0,                 // 6 //
     &Em30_Dead         // 7 //
 };
+// flee points (x, z) for rooms other than Room_no 3
 static SHORT Em30_dest[2][2] =
 {
     { -8800, -8000 },    // 0 //
     { -8800, 1200 }      // 1 //
 };
+// flee points (x, z) for Room_no 3
 static SHORT Em30_dest303[5][2] =
 {
     { -25000, -25400 },    // 0 //
@@ -104,6 +107,8 @@ static SHORT Em30_dest303[5][2] =
     { -23600, -14500 },    // 3 //
     { -12300, -14500 }     // 4 //
 };
+// flee exit rectangles for Hani_ck (x, z, width, depth): Em30_hani for other rooms,
+// Em30_hani303 for Room_no 3
 static SHORT Em30_hani[2][4] =
 {
     { -12000, -17000, 6200, 19400 },    // 0 //
@@ -117,6 +122,8 @@ static SHORT Em30_hani303[5][4] =
     { -25300, -15600, 3900, 2400 },    // 3 //
     { -14500, -15600, 3400, 2700 }     // 4 //
 };
+// eye gaze, tate = vertical, yoko = horizontal: position, speed (_mv), acceleration (_a)
+// and destination (_d)
 static SCHAR Em30_me_tate = 0;
 static SCHAR Em30_me_yoko = 0;
 static SHORT Em30_me_tate_mv = 0;
@@ -168,8 +175,10 @@ static CODE_PTR Em30_mv_type00[14] =
     &Em30_mv0b,    // 12 //
     &Em30_mv0c     // 13 //
 };
-static CODE_PTR Em30_mv_br_type01[] = { };
-static CODE_PTR Em30_mv_type01[] = { };
+static CODE_PTR Em30_mv_br_type01[] = { };    // empty
+static CODE_PTR Em30_mv_type01[] = { };       // empty
+// heading to turn to inside each flee exit rectangle: Em30_dir for Em30_hani,
+// Em30_dir303 for Em30_hani303
 static SHORT Em30_dir[2] =
 {
     0, 0
@@ -182,6 +191,7 @@ static SHORT Em30_dir303[5] =
     1024,   // 3 //
     1024    // 4 //
 };
+// breathing curve (signed values), indexed by Iki_timer
 static CHAR Em30_iki[64] =
 {
     12,    // 0 //
@@ -249,6 +259,7 @@ static CHAR Em30_iki[64] =
     -10,   // 62 //
     0      // 63 //
 };
+// mouth sequences for Em30_kuchi_mv: (shape, hold time) pairs, ended by shape 0xFF
 static UCHAR Em30_kuchi_mv09[12] =
 {
     0,      // 0 //
@@ -285,7 +296,8 @@ static CODE_PTR Em30_san_tbl[3] =
     &Em30_san_mv01,   // 1 //
     &Em30_san_mv02    // 2 //
 };
-static CODE_PTR Em30_dm[][9] = { };
+static CODE_PTR Em30_dm[][9] = { };    // empty
+// flinch points added to Dm_cnt, indexed by damage type (Routine_1) - 1
 static UCHAR Em30_Dm_cnt[18] =
 {
     1,      // 0 //
@@ -307,8 +319,8 @@ static UCHAR Em30_Dm_cnt[18] =
     0x14,   // 16 //
     2       // 17 //
 };
-static CODE_PTR Em30_die[][9] = { };
-static CODE_PTR Em30_sce[] = { };
+static CODE_PTR Em30_die[][9] = { };    // empty
+static CODE_PTR Em30_sce[] = { };       // empty
 static CODE_PTR Pldamage_Em30_tbl[2] =
 {
     &Em30_pldm00, &Em30_pldm00
@@ -444,7 +456,7 @@ static VOID Em30_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Down_cnt = 0;
     pEm->Damage_cnt = 0;
 
-    // second life set, selected by System_flg bit SYS_ALT_DATA_SET; both arms set the same values
+    // SYS_ALT_DATA_SET selects a branch, but both branches set the same values
     if (G.System_flg & SYS_ALT_DATA_SET)
     {
         pEm->Life = 500;
@@ -895,12 +907,12 @@ static VOID Em30_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
     SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
     MATRIX M;    // hand world matrix from Em30_hand
-    UCHAR Ck;    // 1 when the player is on the +0x400 side of the swipe; selects the knock-back reaction
-    SHORT Dir;    // direction from the enemy to the player, less 0x400
+    UCHAR Ck;    // 1 when the player's facing is within a quarter turn of Dir, inverted on the follow-up swing; selects the knock-back reaction
+    SHORT Dir;    // direction from the enemy to the player, less 0x400 (less a further 0x800 on the follow-up swing)
     PARTS_W* pP_ptr;    // hand part (6), origin of the impact effect
-    UCHAR Em30_mv02_end[2] = { 30, 20 };    // frame limit for homing on the player, indexed by attack variant (Timer2)
+    UCHAR Em30_mv02_end[2] = { 30, 20 };    // end frame of the early homing and give-up check, indexed by attack variant (Timer2)
 
-    USHORT Em30_mv02_ikari[4][3] =    // {sequence id, move id, Joint_move rate} per anger state (rows 2-3 = second attack variant)
+    USHORT Em30_mv02_ikari[4][3] =    // {Hokan_flg, start frame, Joint_move rate} per anger state; rows 2-3 are the variant, whose rate column is not read
     {
         { 15, 0, 256 },    // 0 //
         { 3, 33, 1024 },    // 1 //
@@ -1165,7 +1177,7 @@ static VOID Em30_mv04_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;    // hand part (6), or the player's parts for the grab effects
+    PARTS_W* pP_ptr;    // hand part (6), or the player's parts for the effects in step 7
     SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
     SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
     MATRIX M;    // hand world matrix from Em30_hand
@@ -1659,7 +1671,7 @@ static VOID Em30_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PARTS_W* pP_ptr;    // part being resized or swapped
     ULONG i;
     ULONG* pTmp;    // swap temp for the model and packet pointers of parts 6 and 16
-    SVECTOR Sv;    // Esp_call offset for the shell-burst effects
+    SVECTOR Sv;    // Esp_call offset for the effects spawned in step 4
 
     if (pEm->Routine_2 < 4)
     {
@@ -2423,7 +2435,7 @@ static VOID Em30_mv0b_br(ENEMY_WORK* pEm)
 
 static VOID Em30_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;    // shell part (1, then 2) driven by the breathing table
+    PARTS_W* pP_ptr;    // part (1, then 2) driven by the breathing table
 
     switch (pEm->Routine_2)
     {
@@ -2893,7 +2905,7 @@ static VOID Em30_dm_type17(ENEMY_WORK* pEm)
 
 static VOID Em30_spdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;    // Esp_call velocity offset, re-randomised per call
+    SVECTOR Sv;    // Esp_call offset, re-randomised for each of the first seven calls
     PARTS_W* pP_ptr;    // part whose matrix anchors each Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
@@ -3137,8 +3149,8 @@ static VOID Em30_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0;    // claw hit-test offset, near end (hand-local)
     SVECTOR Sv1;    // claw hit-test offset, far end (hand-local)
     MATRIX M;    // hand world matrix from Em30_hand
-    SHORT Dir;    // direction from the enemy to the player, less 0x400
-    UCHAR Ck;    // 1 when the player is on the +0x400 side of the swipe; selects the knock-back reaction
+    SHORT Dir;    // direction from the enemy to the player, less 0x400 (less a further 0x800 after the switch to motion 8)
+    UCHAR Ck;    // 1 when the player's facing is within a quarter turn of Dir, inverted after the switch to motion 8; selects the knock-back reaction
 
     pEm->Life = 0;
 
@@ -3397,7 +3409,7 @@ static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     extern VOID Pad_vib_set0();
     extern VOID Pad_vib_set1();
     extern VOID Pad_vib_fade_set();
-    register UCHAR Ofs;    // Dual Shock vibration strength offset
+    register UCHAR Ofs;    // frames taken off the vibration start delays (15 under SYS_ALT_DEATH_FX)
 
     switch (pEm->Routine_2)
     {
@@ -3467,20 +3479,20 @@ static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[7] =    // texture vertex indices of the lower-eye triangles that are scrolled
+    UCHAR Me3[7] =    // Texture_Move_GT3 list: a count, then the eye triangles that are scrolled
     {
         6, 48, 55, 59, 62,    // 0 //
         64, 79                // 5 //
     };
 
-    UCHAR Me4[15] =    // texture vertex indices of the lower-eye quads that are scrolled
+    UCHAR Me4[15] =    // Texture_Move_GT4 list: a count, then the eye quads that are scrolled
     {
         14, 19, 22, 24, 25,    // 0 //
         26, 27, 35, 36, 37,    // 5 //
         38, 39, 40, 42, 50     // 10 //
     };
-    register SHORT Tmp_t;    // previous vertical eye offset; later the previous Em30_me_tate value
-    register SHORT Tmp_y;    // previous horizontal eye offset; later the horizontal texture delta
+    register SHORT Tmp_t;    // Em30_me_tate_a on entry; later the previous Em30_me_tate value
+    register SHORT Tmp_y;    // Em30_me_yoko_a on entry; later the previous Em30_me_yoko, then the horizontal texture delta
     SHORT Dt;    // vertical texture delta since the last frame
 
     Tmp_t = Em30_me_tate_a;
@@ -3568,12 +3580,12 @@ static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em30_kuchi_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr, UCHAR* pSeq)
 {
-    UCHAR Me3[5] =    // texture vertex indices of the mouth triangles that are scrolled
+    UCHAR Me3[5] =    // Texture_Move_GT3 list: a count, then the mouth triangles that are scrolled
     {
         4, 32, 85, 92, 104    // 0 //
     };
 
-    UCHAR Me4[3] = { 2, 9, 22 };    // texture vertex indices of the mouth quads that are scrolled
+    UCHAR Me4[3] = { 2, 9, 22 };    // Texture_Move_GT4 list: a count, then the mouth quads that are scrolled
 
     UCHAR Za[3][2] =    // U/V position of each mouth shape (index 0-2)
     {

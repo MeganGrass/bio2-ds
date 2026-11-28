@@ -19,9 +19,10 @@
 #include "PLAYER.H"
 #include "SCA.H"
 
-// ---- types migrated from data.h ----
-/* Shadow ("kage") work for one enemy: an offset/half-size footprint around Pos, drawn as Prim[2]
- * (two POLY_FT4 quads). Be_flg is the work flag and Dir_y is the shadow's Y direction. */
+/*
+    shadow ("kage") work: an offset/half-size footprint following pPos, with
+    one POLY_FT4 per display buffer in Prim[2]
+ */
 struct tagKAGE_WORK
 {
     SHORT Off_x;        // shadow x offset from pPos (written as one 32-bit word with Off_z)
@@ -29,16 +30,18 @@ struct tagKAGE_WORK
     SHORT Half_x;       // shadow quad half-width, x
     SHORT Half_z;       // shadow quad half-width, z
     SHORT Pos_x;        // computed shadow x position (MulKage)
-    SHORT Pos_y;        // computed shadow y position
+    SHORT Pos_y;        // shadow y position, MulKage's Grand argument
     SHORT Pos_z;        // computed shadow z position (MulKage)
-    UCHAR Be_flg;       // work flag: nonzero = slot in use, &4 drawn, &8 local-matrix mode
+    UCHAR Be_flg;       // work flag: nonzero = slot in use, &4 drawn, &8 skipped by Kage_work_sort
     SHORT Dir_y;        // shadow Y rotation direction
-    VECTOR* pPos;       // enemy world position this shadow follows
-    POLY_FT4 Prim[2];   // the two shadow quad draw primitives
+    VECTOR* pPos;       // world position this shadow follows
+    POLY_FT4 Prim[2];   // shadow quad primitive, one per display buffer
 };
 
-/* Shadow work for the 9-shadow variant: same footprint fields as tagKAGE_WORK, with pKw_top
- * pointing at a KAGE_WORK. */
+/*
+    shadow work for the 9-tile variant: same leading fields as tagKAGE_WORK;
+    the nine tile primitives live in nine consecutive KAGE_WORKs at pKw_top
+ */
 struct tagKAGE_WORK9
 {
     SHORT Off_x;        // shadow x offset from pPos (written as one 32-bit word with Off_z)
@@ -48,10 +51,10 @@ struct tagKAGE_WORK9
     SHORT Pos_x;        // computed shadow x position
     SHORT Pos_y;        // computed shadow y position
     SHORT Pos_z;        // computed shadow z position
-    UCHAR Be_flg;       // work flag: nonzero = slot in use
+    UCHAR Be_flg;       // work flag: nonzero = slot in use, &4 drawn
     SHORT Dir_y;        // shadow Y rotation direction
-    VECTOR* pPos;       // enemy world position this shadow follows
-    KAGE_WORK* pKw_top; // KAGE_WORK slot this 9-shadow entry maps to
+    VECTOR* pPos;       // world position this shadow follows
+    KAGE_WORK* pKw_top; // first of the nine tile KAGE_WORKs
 };
 
 struct tagENEMY_WORK
@@ -62,17 +65,17 @@ struct tagENEMY_WORK
     UCHAR Routine_2;     // motion-routine state, byte 2 (sub-step counter)
     UCHAR Routine_3;     // motion-routine state, byte 3
     UCHAR Id;            // enemy id number (ID_* table index)
-    UCHAR Sc_id;         // scenario/stage id this enemy was placed for
+    UCHAR Sc_id;         // collision id, passed shifted left 8 to Sca_get_ground (GAME.C)
     UCHAR At_obj_no;     // index into G.Ob_model of the object model attached to this enemy, 0xFF = none
     UCHAR At_sce_no;     // AOT scene id attached to this enemy
-    UCHAR Work_no;       // this enemy's own slot index in G.pEnemy
-    UCHAR At_em_no;      // index of the enemy attached to/targeting this one, 0xFF = none
-    USHORT At_em_flg;    // attachment bit flag (OBA)
+    UCHAR Work_no;       // work number set by the spawning code (Set_enemy_work does not store the G.pEnemy index)
+    UCHAR At_em_no;      // Work_no of the enemy whose Oba collision check last hit this one, 0xFF = none
+    USHORT At_em_flg;    // set by Oba_ck_em2: bit 0x8000 >> G.pEnemy index for each work that pushed this one
     ULONG Attribute;          // MODEL_WORK-compatible attribute flags (this struct is cast to MODEL_WORK* from here)
-    ULONG* pTmd;              // main TMD model pointer
-    ULONG* pPacket;           // main TMD's GPU packet buffer
-    ULONG* pTmd2;             // secondary/head TMD model pointer
-    ULONG* pPacket2;          // secondary TMD's GPU packet buffer
+    ULONG* pTmd;              // GT3 TMD header
+    ULONG* pPacket;           // GT3 primitive packet buffer
+    ULONG* pTmd2;             // GT4 TMD header
+    ULONG* pPacket2;          // GT4 primitive packet buffer
     SHORT M[3][3];            // current rotation matrix (model-space)
     LONG Pos_x;                // world position, x
     LONG Pos_y;                // world position, y
@@ -80,9 +83,9 @@ struct tagENEMY_WORK
     SHORT Old_x;               // previous-frame world position, x
     SHORT Old_y;               // previous-frame world position, y
     SHORT Old_z;               // previous-frame world position, z
-    SHORT Old_x2;              // second previous-frame/neck rotation x
-    SHORT Old_y2;              // second previous-frame/neck rotation y
-    SHORT Old_z2;              // second previous-frame/neck rotation z
+    SHORT Old_x2;              // previous-frame Atd[0].X (GAME.C)
+    SHORT Old_y2;              // previous-frame Atd[0].Y
+    SHORT Old_z2;              // previous-frame Atd[0].Z
     USHORT dummy00;            // alignment pad
     MATRIX Workm;              // working transform matrix for this frame
     SHORT Cdir_x;              // current facing direction, x
@@ -108,23 +111,23 @@ struct tagENEMY_WORK
     SHORT Spd_x;               // current movement speed, x
     SHORT Spd_y;               // current movement speed, y
     SHORT Spd_z;               // current movement speed, z
-    UCHAR In_screen;           // nonzero while the enemy is visible on screen
-    UCHAR Model_Tex_type;      // model/texture variant selector
+    UCHAR In_screen;           // cleared at set-up; no reader found
+    UCHAR Model_Tex_type;      // no C code accesses it by name
     UCHAR Move_no;             // current animation/motion number
     UCHAR Move_cnt;            // frame counter within the current motion
     UCHAR Hokan_flg;           // interpolation ("hokan") flag
-    UCHAR Mplay_flg;           // motion-play state flag
-    UCHAR Root_ck_cnt;         // root-joint collision check counter
-    SCHAR D_life_u;      // damage life threshold, upper
-    SCHAR D_life_c;      // damage life threshold, center
-    SCHAR D_life_d;      // damage life threshold, lower
-    USHORT Status_flg;         // enemy status bit flags, see STATUS_FLG_* below -- this is the same physical slot as PLAYER_WORK.Status_flg (PLAYER.H), not a separate field; tagPLAYER_WORK and tagENEMY_WORK share this layout
+    UCHAR Mplay_flg;           // fourth byte of the Move_no word; no access by name found
+    UCHAR Root_ck_cnt;         // Root_ck countdown; with bit 7 set Root_ck skips the line-of-sight test and routing
+    SCHAR D_life_u;      // upper hit-zone damage life, reduced by weapon SubDamage and held at -1 once negative
+    SCHAR D_life_c;      // center hit-zone damage life
+    SCHAR D_life_d;      // lower hit-zone damage life
+    USHORT Status_flg;         // status bit flags, see STATUS_FLG_* below; same slot as PLAYER_WORK.Status_flg (PLAYER.H), since the two structs share this layout
     SHORT Life;                // current life/HP
     SHORT Timer0;              // general-purpose work timer 0
     SHORT Timer1;              // general-purpose work timer 1
-    SHORT Fpos_x;              // fine (sub-pixel) position, x
-    SHORT Fpos_y;              // fine (sub-pixel) position, y
-    SHORT Fpos_z;              // fine (sub-pixel) position, z
+    SHORT Fpos_x;              // front point x, set by Set_front_pos
+    SHORT Fpos_y;              // not written by Set_front_pos; SELECT.C uses it as a target Cdir_y
+    SHORT Fpos_z;              // front point z, set by Set_front_pos
     SHORT Max_life;            // maximum life/HP
     SHORT Base_pos_x;          // placement/base position, x
     SHORT Base_pos_y;          // placement/base position, y
@@ -135,7 +138,7 @@ struct tagENEMY_WORK
     SHORT Neck_point_x;        // neck joint target point, x
     SHORT Neck_point_y;        // neck joint target point, y
     SHORT Neck_point_z;        // neck joint target point, z
-    SHORT Size;                 // collision/hit size
+    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while Be_flg bit 11 is set
     ULONG* pNow_seq;           // currently playing sequence data pointer
     ULONG* pSeq_t_ptr;         // current animation Seq table pointer
     ULONG* pSub0_kan_t_ptr;    // sub-motion 0 Kan table pointer
@@ -145,25 +148,25 @@ struct tagENEMY_WORK
     ULONG* pRoom_kan_t_ptr;    // room-specific motion Kan table pointer
     ULONG* pRoom_seq_t_ptr;    // room-specific motion Seq table pointer
     PARTS_W* pSin_parts_ptr;   // body-part work array (indexed per joint)
-    ULONG* pParts_tmd;         // body-part TMD model pointer
-    ULONG* pParts_packet;      // body-part TMD's GPU packet buffer
-    ULONG* pM_char_ptr;        // character model data pointer
-    ULONG* pM_option_tmd;      // optional/accessory TMD model pointer
-    ULONG* pM_option_packet;   // optional/accessory TMD's GPU packet buffer
-    ULONG* pM_Kage_work;       // optional model's KAGE_WORK shadow-work slot
-    ULONG* pEnemy_ptr;         // back-pointer to this ENEMY_WORK (used by attached attack work)
-    ULONG* pEnemy_neck;        // pointer used by the neck-rotation routines
-    ULONG* pSa_dat;            // SA (motion-trans) data pointer
+    ULONG* pParts_tmd;         // no C code accesses it by name
+    ULONG* pParts_packet;      // no C code accesses it by name
+    ULONG* pM_char_ptr;        // mirror-image parts work (Mirror_model_cp)
+    ULONG* pM_option_tmd;      // no C code accesses it by name
+    ULONG* pM_option_packet;   // no C code accesses it by name
+    ULONG* pM_Kage_work;       // no C code accesses it by name
+    ULONG* pEnemy_ptr;         // linked work: grabber, look-at target of Rot_neck_em, or parent enemy
+    ULONG* pEnemy_neck;        // look-at target work of Rot_neck
+    ULONG* pSa_dat;            // morph (SA) data pointer
     UCHAR Neck_flg;            // neck-rotation mode bits, see NECK_FLG_* below -- this is the same physical slot as PLAYER_WORK.Neck_flg (PLAYER.H), not a separate field
     UCHAR Neck_no;             // neck joint index
     SHORT Ground;              // ground height under this enemy
     SHORT Dest_x;               // destination position, x
     SHORT Dest_z;               // destination position, z
-    USHORT Down_cnt;           // knock-down counter
-    UCHAR At_hit_flg;          // attack-hit flag
-    UCHAR Set_flg_no;          // placement/set flag number
+    USHORT Down_cnt;           // only ever cleared; no reader found
+    UCHAR At_hit_flg;          // no C code accesses it by name
+    UCHAR Set_flg_no;          // G.SaveData.Room_flg number turned on when a scripted move finishes (SPL_SCE.C)
     USHORT Sce_flg;            // sub-player/scripted-event movement flags, see SCE_FLG_* below
-    UCHAR Em_set_flg;          // enemy placement-set flag
+    UCHAR Em_set_flg;          // placement's enemy-dead flag number (Em_dead_flg_on)
     UCHAR Model_type;          // model variant type
     USHORT Damage_flg;         // low byte: hit-angle classification, see DAMAGE_FLG_* below; high byte: caller-computed hit_flg payload (not fixed bits)
     UCHAR Damage_no;           // current damage/hit-reaction number
@@ -172,27 +175,27 @@ struct tagENEMY_WORK
     SHORT Sce_free1;           // scene-event scratch word 1
     SHORT Sce_free2;           // scene-event scratch word 2
     SHORT Sce_free3;           // scene-event scratch word 3
-    SHORT Spl_flg;              // sub-player-link flag
-    SHORT Parts0_pos_y;        // part 0 Y position (used for water/Y checks)
-    SCA_DATA* pT_xz;           // SCA data for XZ-plane collision target
+    SHORT Spl_flg;              // only ever cleared; no reader found
+    SHORT Parts0_pos_y;        // 4.12 scale that JOINT.C applies to the motion's root y position
+    SCA_DATA* pT_xz;           // no C code accesses it by name
     OBJ_MODEL_WORK* pOn_om;    // object-model this enemy is riding/standing on
-    ULONG nOba;                // obstacle-object index
+    ULONG nOba;                // number of Atd[] boxes used by the Oba collision checks
     UCHAR Attw_timer;          // attack-work timer
     UCHAR Attw_seq_no;         // attack-work sequence number
-    SHORT Eff_at_r;             // attack-effect radius
-    ULONG L_pl;                 // squared distance to the player
-    ULONG L_spl;                // squared distance to the sub-player
+    SHORT Eff_at_r;             // extra target radius; a quarter is added to a weapon's attack box (PL_WEP.C)
+    ULONG L_pl;                 // XZ distance to the player
+    ULONG L_spl;                // XZ distance to the sub-player; SPL_AUTO.C ranks the 3 nearest visible live enemies (1-3) in bits 30-31
     SHORT Dir_spl;              // direction to the sub-player
-    CHAR Se_type;                // sound-effect type
-    UCHAR Area_no;              // current area number
+    CHAR Se_type;                // sound type, copied from the placement record's Sound_flg
+    UCHAR Area_no;              // no C code accesses it by name
     ULONG Tmp_routine;          // temporary saved routine state
-    PARTS_W* pBow_hit_parts;    // +0x200 bow parts that hit this enemy (pl_bow)
-    VOID* pTbefore_func;        // callback run before the enemy's texture/motion update
-    VOID* pTafter_func;         // callback run after the enemy's texture/motion update
+    PARTS_W* pDamage_work;      // +0x200 bow parts that hit this enemy (pl_bow)
+    VOID* pTbefore_func;        // callback the GAME.C draw loop runs before Joint_trans2
+    VOID* pTafter_func;         // callback the GAME.C draw loop runs after the enemy is drawn
     SHORT Spd_base_x;           // base movement speed, x
     SHORT Spd_base_y;           // base movement speed, y
     SHORT Spd_base_z;           // base movement speed, z
-    SHORT Kage_ofs;             // shadow Y offset
+    SHORT Kage_ofs;             // player shadow offset along the facing direction (GAME.C)
     ULONG Free[12];              // enemy-specific scratch area, reinterpreted per EMxx_FREE struct
     UCHAR Stride_pad[4];    // pads to EM_WORK_SIZE (0x248); never read
 };
@@ -202,34 +205,34 @@ struct tagENEMY_WORK
 
 // tagENEMY_WORK.Be_flg bits
 #define EM_BE_ENABLED       (1UL << 0)   // master active/alive gate; set alone on spawn, cleared to fully deactivate, tested before processing an enemy slot
-#define EM_BE_DYING         (1UL << 1)   // a death/dying sequence has begun; excludes the enemy from certain collision/interaction checks
-#define EM_BE_FALLING       (1UL << 2)   // set when a fall starts, cleared on landing
-#define EM_BE_HITBOX_OFF    (1UL << 3)   // hitbox/attack data temporarily disabled
-// bits 4-5 (0x10/0x20): unused
-#define EM_BE_OBJ_INTERACT  (1UL << 6)   // gates object-push/collision interaction eligibility (Oma_pull family)
-// bits 7-9 (0x80/0x100/0x200): unused
-#define EM_BE_SHADOW_ALT    (1UL << 10)  // selects an alternate shadow-blend mode, consumed as (Be_flg & EM_BE_SHADOW_ALT) >> 9 into MulKage
-#define EM_BE_JOINT_EXTRA   (1UL << 11)  // gates extra per-joint transform processing
-#define EM_BE_GRAPPLE_OK    (1UL << 12)  // mutual precondition: set on both enemies before a grab/combo interaction is allowed between them
-#define EM_BE_SND_RELATED   (1UL << 13)  // tested in sound code; exact effect unclear beyond the gate itself
-#define EM_BE_TERRAIN       (1UL << 14)  // collision/terrain-related; set in SCA.C, cleared in OBA.C
-// bit 15 (0x8000): unused
-// bit 16 (0x10000): only used as part of a composite with the pose-state field below
-#define EM_BE_SCRIPTED      (1UL << 17)  // set only in scripted-event (SCE_AT.C) code
-#define EM_BE_ONE_SHOT      (1UL << 18)  // gates a one-time action, preventing it from repeating
-#define EM_BE_DIEDEMO_GRACE (1UL << 19)  // death-demo/post-hit-grace state, set repeatedly during the death demo, acts as a hit-immunity-adjacent gate
-#define EM_BE_EM37_STATE    (1UL << 20)  // EM37.C-specific state toggle
-// bit 21 (0x200000): unused
+#define EM_BE_DYING         (1UL << 1)   // set by death and similar sequences; Oba_ck_em skips a pair if either work has it
+#define EM_BE_FALLING       (1UL << 2)   // while set, Oba_ck_hit never pushes this work (as its pEm2); it can still push others
+#define EM_BE_HITBOX_OFF    (1UL << 3)   // Sca_ck_em skips the scenery collision check while set
+// bits 4-5 (0x10/0x20): no separate use found
+#define EM_BE_OBJ_INTERACT  (1UL << 6)   // Oma object-model collision checks return early while set
+// bits 7-9 (0x80/0x100/0x200): no separate use found
+#define EM_BE_SHADOW_ALT    (1UL << 10)  // hides the shadow: passed to MulKage as (Be_flg & bit) >> 9, and a nonzero Flg clears the drawn bit
+#define EM_BE_JOINT_EXTRA   (1UL << 11)  // Joint_trans2 scales the model uniformly by Size while set
+#define EM_BE_GRAPPLE_OK    (1UL << 12)  // Oba_ck_em skips a pair when both works have it
+#define EM_BE_SND_RELATED   (1UL << 13)  // Snd_se_enem adds 0x10 to the sound number; ESP_R.C also picks another stage sound
+#define EM_BE_TERRAIN       (1UL << 14)  // set in SCA.C when its check moves the work in z; cleared by Sca_ck_em (OBA.C)
+// bit 15 (0x8000): no use found
+// bit 16 (0x10000): only seen set as part of a composite constant
+#define EM_BE_SCRIPTED      (1UL << 17)  // set only in SCE_AT.C
+#define EM_BE_ONE_SHOT      (1UL << 18)  // Op_PartsSort05/06 skip rebuilding M from Cdir while set
+#define EM_BE_DIEDEMO_GRACE (1UL << 19)  // hides the model: Aida_Jh_sort and Jh_sort draw nothing, and Joint_trans2 passes only parts with Be_flg bit 12 or 15 to its drawing routine
+#define EM_BE_EM37_STATE    (1UL << 20)  // toggled by EM37.C; Oba_ck_hit also limits the push-out when the pushing work (its pEm1) has it
+// bit 21 (0x200000): no use found
 // bits 22-23 (0x400000/0x800000): a 2-bit effect-variant selector, not independent flags -- extracted as (Be_flg >> 0x13 & 0x18) to offset into an Esp_call blood/hit-effect base
-#define EM_BE_EM29_CLEARED  (1UL << 24)  // EM29.C-specific, only ever cleared there
-#define EM_BE_DIE_POSE      (1UL << 25)  // set alongside the pose-state field at death-sequence start
-// bits 26-28 (0x4000000/0x8000000/0x10000000): a 3-bit pose/render-state value, not independent flags -- always written as (Be_flg & ~0x1C000000) | <value>
+#define EM_BE_EM29_CLEARED  (1UL << 24)  // with bit 25, Joint_trans2 also passes the translation through pSuper; set and cleared by EM29.C
+#define EM_BE_DIE_POSE      (1UL << 25)  // Joint_trans2 and Oba_set_ofs compose the work's rotation with the pSuper matrix
+// bits 26-28 (0x4000000/0x8000000/0x10000000): target hit-zone mask, read by PL_WEP.C as (Be_flg >> 0x1A) & 7 and tested against W_at_ck
 // bits 29-31: the 3-bit gun joint-target index (Jtg_no), not independent flags -- mirrored in from Status_flg bits 13-15 and consumed as Be_flg >> 0x1D
 
 // tagENEMY_WORK.Type bits (high bits only -- the low 12 bits, 0xFFF, are a per-overlay motion sub-type code whose meaning differs by enemy and is not globally nameable)
-#define EM_TYPE_SUB_PLAYER_OWNED (1U << 12)  // marks this enemy slot as controlled/escorted by the sub-player (Sherry/Ada)
-// bit 13 (0x2000): an init-stage marker set early in a few overlays' init functions, before EM_TYPE_INIT_DONE
-#define EM_TYPE_INIT_DONE        (1U << 14)  // set unconditionally near the end of the per-enemy one-time init function, across 11+ overlays
+#define EM_TYPE_SUB_PLAYER_OWNED (1U << 12)  // set by SPL.C and Spl_Scenario; Root_ck then copies the target to Dest without routing
+// bit 13 (0x2000): set by several enemy overlays; SPL_AUTO.C, PLAYER.C and EM10 target searches skip works that have it
+#define EM_TYPE_INIT_DONE        (1U << 14)  // set by many enemy overlays during or after init; Root_ck does no routing while set
 // bit 15 (0x8000): tested read-only (GAME.C) alongside the enemy's own alive flag; no setter found in Bio2\prog
 
 // Sce_flg bits (tagENEMY_WORK and tagPLAYER_WORK, shared slot -- sub-player/scripted-event movement state, SCE2.C/SPL_SCE.C)
@@ -240,15 +243,15 @@ struct tagENEMY_WORK
 #define SCE_FLG_SKIP_GATE   (1UL << 4)   // paired with SCE_FLG_SKIP_TOGGLE: with both set, Spl_Scenario skips the Routine_1 dispatch for this call
 #define SCE_FLG_SKIP_TOGGLE (1UL << 5)   // XORed every Spl_Scenario call; with SCE_FLG_SKIP_GATE also set, this makes the dispatch run only every other call
 #define SCE_FLG_NO_HOKAN    (1UL << 6)   // forces Hokan_flg to 0 (no interpolation) instead of 7 at the start of Spl_sce_mv00/04
-#define SCE_FLG_JOINT_HI    (1UL << 7)   // shifted into bit 16 of the Joint_move flags argument, and selects the Spd_get mode argument, in Spl_sce_mv00/04
+#define SCE_FLG_JOINT_HI    (1UL << 7)   // becomes bit 16 of the Joint_move flags in Spl_sce_mv00/04, and is the Spd_get R_flg in mv04
 #define SCE_FLG_SPD_INIT    (1UL << 8)   // triggers one extra Spd_get call before the loop starts in Spl_sce_mv04
 
 // tagENEMY_WORK.Status_flg bits (shared slot with tagPLAYER_WORK.Status_flg, see above)
-#define STATUS_FLG_TAMA_CK   (1U << 0)   // Tama_ck_i-related marker, set/cleared around a weapon-check path
-#define STATUS_FLG_JUST_HIT  (1U << 1)   // set when the player/enemy has just been hit
-// bits 2-10: unused
-#define STATUS_FLG_ROOT_CK   (1U << 11)  // set/cleared via a root-check routine; gates a near-player/grounded-adjacent check in several enemy move functions
-#define STATUS_FLG_NEAR_DEATH (1U << 12) // near-death state, confirmed on the player path (Pl_life_down/up)
+#define STATUS_FLG_TAMA_CK   (1U << 0)   // set and cleared by PL_WEP2.C firing code, also set by STATUS.C
+#define STATUS_FLG_JUST_HIT  (1U << 1)   // set by PLAYER.C damage routines
+// bits 2-10: no use found
+#define STATUS_FLG_ROOT_CK   (1U << 11)  // Root_ck sets it when the neck-to-neck line to the player is clear, else clears it
+#define STATUS_FLG_NEAR_DEATH (1U << 12) // near-death state on the player path (PLAYER.C)
 // bits 13-15 (0xE000, >> 0xD): the 3-bit Jtg_no gun joint-target index, mirrored into ENEMY_WORK.Be_flg bits 29-31;
 // pl_mv05_w1_t1/pl_mv_w2 (PL_WEP.C) only ever write it as one of the 3 single-bit states below (never a general 0-7 index)
 #define STATUS_FLG_AIM_DOWN  (1U << 13) // 0x2000, Jtg_no 1 -- gun joint-target: aiming down (KEY_AIM_DOWN held)
@@ -259,12 +262,12 @@ struct tagENEMY_WORK
 // Rot_neck/Rot_neck_em/Rot_neck_em_n/Op_PartsSort05 (EM_SUB.C)
 #define NECK_FLG_DISABLE         (1UL << 0)  // master disable: skip neck rotation processing entirely
 #define NECK_FLG_LOCK_BODY_YAW   (1UL << 1)  // lock yaw to the body's facing direction, overriding the look-at target
-#define NECK_FLG_CUSTOM_TARGET   (1UL << 2)  // aim at the explicit Neck_point_x/y/z point instead of the linked enemy's position (a 0x8000 sentinel in Neck_point_y redirects through G.pEnemy[Neck_point_x])
+#define NECK_FLG_CUSTOM_TARGET   (1UL << 2)  // aim at the explicit Neck_point_x/y/z point instead of the linked enemy's position (a 0x8000 sentinel in Neck_point_y aims at the neck of G.pEnemy[Neck_point_x]; index 0x15 selects the work's own neck)
 #define NECK_FLG_FIXED_ANGLE     (1UL << 3)  // use a fixed yaw/pitch taken directly from Neck_point_y/z, bypassing the look-at calc (vx forced to 0)
 #define NECK_FLG_FREEZE_PITCH    (1UL << 4)  // freeze pitch (vz) at the joint's current Cdir_z
-#define NECK_FLG_PITCH_TURN_AWAY (1UL << 5)  // one-shot pitch turn-away animation, timed via Neck_point_x/y as scratch state; cleared to (NECK_FLG_LOCK_BODY_YAW|NECK_FLG_FREEZE_PITCH) when it finishes
-#define NECK_FLG_YAW_TURN_AWAY   (1UL << 6)  // one-shot yaw turn-away animation, timed via Neck_point_x/y as scratch state; cleared to (NECK_FLG_LOCK_BODY_YAW|NECK_FLG_FREEZE_PITCH) when it finishes
-#define NECK_FLG_SCE_SPEED       (1UL << 7)  // use the cutscene (Sce_add_dir/Sce-speed-limit) turn-rate tables instead of the normal ones; also suppresses Rot_neck's default self-target override
+#define NECK_FLG_PITCH_TURN_AWAY (1UL << 5)  // nodding pitch animation: Neck_point_x counts swings, Neck_point_y is the goal, Neck_point_z nonzero once started; ends as (NECK_FLG_LOCK_BODY_YAW|NECK_FLG_FREEZE_PITCH)
+#define NECK_FLG_YAW_TURN_AWAY   (1UL << 6)  // side-to-side yaw animation using Neck_point_x/y/z the same way; ends as (NECK_FLG_LOCK_BODY_YAW|NECK_FLG_FREEZE_PITCH)
+#define NECK_FLG_SCE_SPEED       (1UL << 7)  // use the Sce_add_dir_y/z turn steps instead of the normal ones; also suppresses Rot_neck's default self-target override
 
 // tagENEMY_WORK.Damage_flg bits (shared slot with tagPLAYER_WORK.Damage_flg, see PLAYER.H), low byte --
 // the high byte (0xFF00) is a caller-computed, per-hit hit_flg payload ORed in fresh at each attack check
@@ -282,38 +285,38 @@ struct tagENEMY_WORK
 #define SCA_INFO_HIT  (1UL << 0)  // currently colliding with terrain/SCA; the whole field is a direct copy of Sca_ck_hit's return value, so this bit mirrors that function's own hit/no-hit result
 // the high 16 bits are Sca_ck_hit's own packed return structure, reused as-is (not independently
 // nameable from this field's call sites alone -- see Sca_ck_hit's own return-value packing, e.g.
-// its high word's bit 4, tested at PLAYER.C:546/683/826/1292 via a (USHORT*)&Sca_info + 1 cast)
+// its high word's bit 4, which PLAYER.C tests through a (USHORT*)&Sca_info cast, element [1])
 
 struct tagEM20_FREE
 {
     UCHAR Area_keep;    // held room-area number for this zombie's wander target
     UCHAR Jump_flg;     // jump/lunge-attack in-progress flag
     SHORT Stress;       // stress level; past 450 forces Spin_flg
-    UCHAR Spin_flg;     // spin/stagger-turn flag
+    UCHAR Spin_flg;     // requests Routine_2 = 2, then cleared
     UCHAR Fix_cnt;      // frames remaining fixed on the current destination
-    UCHAR Hit_type;     // last hit-reaction type
-    UCHAR Blood;        // blood-decal timer/table index
-    UCHAR Em_next;      // "move to next state" flag
+    UCHAR Hit_type;     // attack hit-check result: 0 no hit yet, else 1 or 2 by hit kind
+    UCHAR Blood;        // number of blood effects Set_blood may still spawn
+    UCHAR Em_next;      // one-shot latch used by several states
     UCHAR Kage_routine; // shadow-draw routine selector
-    UCHAR Bang_ok;      // gunshot-reaction allowed flag
-    UCHAR Combo_flg;    // combo-attack flag
+    UCHAR Bang_ok;      // tested with Jump_flg in a damage check
+    UCHAR Combo_flg;    // combo-reaction counter/flags; bit 7 blocks another combo
     SHORT Dash_turn;    // turn-rate limit while dashing
-    UCHAR Kill_ok;      // death allowed flag
+    UCHAR Kill_ok;      // no access found in EM20.C
     UCHAR Target_pl;    // 0 = target G.Player, nonzero = target the sub-player
     SHORT Yori_fx;      // "approach" target offset, x
     SHORT Yori_fz;      // "approach" target offset, z
-    UCHAR No_hit;       // temporary hit-immunity flag
-    UCHAR House_flg;    // indoors flag
-    UCHAR Outside;      // outdoors flag
+    UCHAR No_hit;       // while nonzero Atck_hit_ck reports no hit
+    UCHAR House_flg;    // set by spawn types 7 and 8; blocks the combo reaction
+    UCHAR Outside;      // set by spawn type 9
     UCHAR No_atck;      // attack-cooldown counter
-    UCHAR Stay;         // frames spent stationary at the destination
+    UCHAR Stay;         // consecutive updates with XZ unchanged or At_em_no set (pushed by another work)
     UCHAR No_voice;     // voice/scream-cooldown counter
     UCHAR No_fire;      // fire/burn-immunity counter
 };
 
 struct tagEM20_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix instead of at its world position
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Dir;     // random direction-spread range around the target's facing
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -325,12 +328,12 @@ struct tagEM21F
     UCHAR Cnt;              // general-purpose work counter
     UCHAR Cnt2;             // general-purpose work counter 2
     UCHAR Cnt3;             // general-purpose work counter 3
-    UCHAR Na_cnt;           // "na" (voice/cry) cooldown counter
-    UCHAR Sca_cnt;          // SCA collision-check counter, reset when the enemy moves
-    UCHAR Obj_cnt;          // object-model interaction counter
+    UCHAR Na_cnt;           // while nonzero, counts down and Em21_attack_ck starts no attack; set to 30 on fleeing
+    UCHAR Sca_cnt;          // counts updates spent in SCA contact (Sca_info bit 0); cleared otherwise and by some moves
+    UCHAR Obj_cnt;          // counts updates spent with At_em_no == 0; cleared otherwise
     UCHAR Idly_flg;         // idle wander target area
     UCHAR Idly_cnt;         // idle wander frame counter
-    SCHAR Pl_dead_cnt; // frames since the player's life went negative
+    SCHAR Pl_dead_cnt; // countdown started at 120 by EM21_FLG_PLAYER_KILLED, decremented while the player's life is negative
     USHORT Dummy1;          // alignment pad
     SHORT Tmp_0;            // general-purpose scratch word 0
     SHORT Tmp_1;            // general-purpose scratch word 1
@@ -363,9 +366,9 @@ struct tagBLOOD_DATA
 struct tagWEP_BLOOD
 {
     UCHAR Num;      // number of blood hit points to spawn (Blood_move)
-    UCHAR Ofs_f;    // row offset into the shared blood-point table, front hit
-    UCHAR Ofs_b;    // row offset into the shared blood-point table, back hit
-    UCHAR Range;    // random direction-spread range
+    UCHAR Ofs_f;    // first blood-point row used when Blood_move's Front_flg is 0
+    UCHAR Ofs_b;    // first blood-point row used when Front_flg is nonzero
+    UCHAR Range;    // number of rows to pick from at random (power of two)
     UCHAR Id;       // blood-effect id for Esp_call
     UCHAR Type;     // blood-effect sub-type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -387,8 +390,8 @@ struct tagEM22_FREE
     UCHAR Sence_lv;         // sense/alert level used by the search routine
     UCHAR Tongue_Rno;       // tongue-attack routine step
     UCHAR Kage_Rno;         // shadow-draw routine selector
-    USHORT Kage_x;          // shadow x offset (packed into Kage_work_set's Half/Off word)
-    USHORT Kage_z;          // shadow z offset (packed into Kage_work_set's Half/Off word)
+    USHORT Kage_x;          // shadow base half-width x (low half of Kage_work_set's Half word)
+    USHORT Kage_z;          // shadow base half-width z (high half of Kage_work_set's Half word)
     SCA_DATA* pSca_dat;     // SCA wall/floor data this enemy is colliding against
     SCA_DATA* pDest_wall;   // SCA data for the destination wall
     ENEMY_WORK* pTarget;    // target enemy/player this enemy is tracking
@@ -396,53 +399,53 @@ struct tagEM22_FREE
     UCHAR At_cnt;           // attack-cooldown counter
     UCHAR Wep_no;           // current weapon-hit-zone number (Wep_blood_tbl index)
     UCHAR Wall_at;          // turn step applied while backing away from a wall
-    UCHAR Wep_bak;          // backup copy of Wep_no
+    UCHAR Wep_bak;          // no access found in EM22.C or EM22_SUB.C
     UCHAR Gun_area;         // current "gun area" distance state
     UCHAR Dm_eff_rtn;       // damage-effect routine step
     SHORT Dest_x;            // wall-target destination position, x
     SHORT Dest_y;            // wall-target destination position, y
     SHORT Dest_z;            // wall-target destination position, z
     SHORT Sca_ofs;           // SCA probe offset along x used for wall checks
-    VOID* Dm_eff_func;       // damage-effect callback, run from Routine_2
-    UCHAR Tongue_cnt;        // tongue-attack counter: start delay frames, then index of the tongue segment being extended
+    VOID* Dm_eff_func;       // damage-effect callback, called each update while non-null
+    UCHAR Tongue_cnt;       // tongue-attack counter: start delay frames, then index of the tongue segment being extended
     SCHAR Spd_x_add;         // signed per-frame increment added to Spd_x during the leap
     SHORT Spd_y_add;         // per-frame increment added to Spd_y during the leap (gravity)
     SHORT Ground_y;          // Pos_y saved when the leap starts; floor height landed back on
 };
 
-#define EM22_ATTR_DM_RECOVER       0x0001  // Em22_damage_after_ck/Em22_dm_no: latches across a nested Em22_mv dispatch so Em22_mv0f's attack-decision switch steers back into the tongue-attack branch instead of rolling a fresh random choice; cleared at Em22_mv0f's exit label and right after the nested dispatch call
+#define EM22_ATTR_DM_RECOVER       0x0001  // Em22_damage_after_ck/Em22_dm_no: latches across a nested Em22_mv dispatch so Em22_mv0f's attack-decision switch steers back into the tongue-attack branch instead of rolling a fresh random choice; cleared at Em22_mv0f's exit label and right after the nested dispatch call. While set, Em22_search_lv0/lv1 (past their early exits) return the player
 #define EM22_ATTR_MOVING           0x0002  // a chase/approach Move_no is currently playing; Em22_mv08/Em22_mv09 test it to skip the Mot_play2 blend transition on re-entry, and Em22_mv0a clears it once the pounce-jump windup replaces the chase motion
 #define EM22_ATTR_MUTE_SEQ_SOUND   0x0004  // Em22_mv12: scripted-event ("Sce_free0") pose; disables EM_MAIN's per-frame Em_seq_sound call while set
-#define EM22_ATTR_WALL_XZ_DONE     0x0010  // Wall_turning: the XZ approach to Dest_x/Dest_z has reached its target
-#define EM22_ATTR_WALL_Y_DONE      0x0020  // Wall_turning: the Y approach to Dest_y has reached its target
-#define EM22_ATTR_WALL_CLIMB_UP    0x0040  // Em22_mv0f: climbing onto the wall during the Wall_turn sequence; Em22_damage_ck makes the enemy immune to damage (Damage_no 0) while set, and Em22_die_ck forces a dedicated death reaction (Damage_no 3)
-#define EM22_ATTR_WALL_CLIMB_DOWN  0x0080  // Em22_mv0f: descending off the wall at the end of the Wall_turn sequence; Em22_damage_ck/Em22_die_ck pick an alternate wall-fall damage reaction (Damage_no 5) and death reaction (Damage_no 4) while set
-#define EM22_ATTR_SKIP_SCA_CK      0x0100  // Em22_mv0a: snapped onto the wall surface by Sca_get_pos; skips EM_MAIN's Sca_ck_em collision check for one frame, restoring Sca_old_x/z instead
+#define EM22_ATTR_WALL_XZ_DONE     0x0010  // Wall_turning skips the XZ approach while set; set on reaching Dest_x/Dest_z, on reaching Dest_y, or by Wall_turn_init
+#define EM22_ATTR_WALL_Y_DONE      0x0020  // Wall_turning skips the Y approach while set; only Wall_turn_init sets it (reaching Dest_y sets WALL_XZ_DONE instead)
+#define EM22_ATTR_WALL_CLIMB_UP    0x0040  // Em22_mv01: set with CLIMB_DOWN at the first wall turn and cleared when that turn ends; Em22_damage_ck picks Damage_no 0 and Em22_die_ck Damage_no 3 while set
+#define EM22_ATTR_WALL_CLIMB_DOWN  0x0080  // Em22_mv01: set with CLIMB_UP, cleared when the second wall turn ends; for a work on a wall or above ground, Em22_damage_ck picks Damage_no 5 and Em22_die_ck Damage_no 4
+#define EM22_ATTR_SKIP_SCA_CK      0x0100  // Em22_mv07: snapped onto the wall surface by Sca_get_pos; skips EM_MAIN's Sca_ck_em collision check for one frame, restoring Sca_old_x/z instead
 #define EM22_ATTR_JUMP_FALL        0x0200  // Em22_mv0a: airborne during the pounce-jump drop; Em22_damage_ck/Em22_die_ck pick the mid-air damage reaction (Damage_no 7) and death reaction (Damage_no 5) while set
 
 struct tagEM23_FREE
 {
     USHORT Attribute;      // behavior bit flags, see EM23_ATTR_* below
     UCHAR Turn_cnt;        // scripted-turn step counter
-    UCHAR Blood_rtn;       // blood-effect routine step
+    UCHAR Blood_rtn;       // no access found in EM23.C
     SHORT Def_x;           // scripted destination offset, x
     SHORT Def_z;           // scripted destination offset, z
-    ULONG Rno_bak;         // saved Routine_0..3 word, restored by Mot_play_init
-    CHAR Mouse_rtn;        // mouth-motion routine step
+    ULONG Rno_bak;         // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
+    CHAR Mouse_rtn;       // mouth-motion routine step
     CHAR Turn_flg;         // turn-in-progress flag
     UCHAR Gget_rtn;        // scripted-event ("get") routine step
-    UCHAR Earthquake_ctr;  // earthquake-effect trigger counter
+    UCHAR Earthquake_ctr;  // Earthquake_move step, 0 = idle
     SHORT Mouse_ctr;       // mouth joint rotation offset
     SHORT Neck_ctr;        // neck joint rotation offset
     UCHAR Stumble_cnt;     // stumble/stagger frame counter
     UCHAR Head_rtn;        // head-motion routine step
-    UCHAR Dm_timer;        // damage-reaction timer
-    UCHAR Dm_flg;          // damage-reaction flag
+    UCHAR Dm_timer;        // countdown; while nonzero the random damage reaction (Damage_no 4) is skipped
+    UCHAR Dm_flg;          // only cleared at init in EM23.C
     UCHAR Dm_rtn_type;     // damage-reaction routine type
     UCHAR Dm_eff_rtn;      // damage-effect routine step
-    UCHAR Roar_cnt;        // roar-animation frame counter
-    UCHAR Rensha_cnt;      // rapid-attack ("rensha") counter
-    VOID* Dm_eff_func;     // damage-effect callback, run from Routine_2
+    UCHAR Roar_cnt;        // countdown started by a motion sequence flag
+    UCHAR Rensha_cnt;      // rapid-hit ("rensha") window; a hit inside it reuses the previous blood table row
+    VOID* Dm_eff_func;     // damage-effect callback, called each update while non-null
     UCHAR Bite_wait_cnt;     // frames remaining before the enemy may chase or bite again
 };
 
@@ -450,7 +453,7 @@ struct tagEM23_FREE
 #define EM23_ATTR_CINE        0x02  // busy/scripted-sequence lock, set whenever the enemy enters a cutscene or grabs the player; skips the grab/stumble check while set
 #define EM23_ATTR_NECK_TRACK  0x04  // enables head/neck tracking of the player during normal movement; disabled during cutscenes
 #define EM23_ATTR_ESCAPE_SET  0x08  // set once during the scripted escape/grab sequence; no read site found in this file
-#define EM23_ATTR_LAST_FORM   0x10  // reached the scripted final-turn/last-form point; combined with a specific cutscene id to pick the special low-life death animation
+#define EM23_ATTR_LAST_FORM   0x10  // reached the scripted final-turn/last-form point; combined with camera cut 8 to pick the special low-life death animation
 #define EM23_ATTR_LOW_LIFE    0x20  // critically low life; halves bite damage dealt and alters the aggro-distance check
 #define EM23_ATTR_CAM_SWAP    0x40  // remembers whether the cutscene camera was swapped, so it can be restored
 
@@ -463,21 +466,22 @@ struct tagEM23_ESP
     ULONG Parts;    // body-part/joint index this effect is drawn against
 };
 
+// not referenced by any C code
 struct tagEM23_WEP_ESP
 {
-    UCHAR Id;       // weapon blood-effect id for Esp_call (matches WEP_BLOOD family)
-    UCHAR Type;     // weapon blood-effect sub-type for Esp_call
-    USHORT Zoom;    // blood-decal scale/zoom for Esp_call
+    UCHAR Id;       // same leading fields as tagWEP_BLOOD
+    UCHAR Type;     // effect sub-type
+    USHORT Zoom;    // effect scale
 };
 
 struct tagEM25_FREE
 {
     SHORT at_cnt;        // attack-cooldown counter
     SHORT Flip;          // left/right mirror-turn amount added to Cdir_y
-    SHORT sch_flg;       // scream-check flag
-    SHORT sc_timer;      // scream-check timer
+    SHORT sch_flg;       // tested by EM25.C but never written there; while nonzero sc_timer counts
+    SHORT sc_timer;      // counts while sch_flg is set; otherwise cleared and the Rno*_bak copies refreshed
     UCHAR Foot_flg;      // per-foot "already played step sound" bit flags
-    UCHAR Foot_cnt;      // footstep frame counter
+    UCHAR Foot_cnt;      // starts at 8; each new foot effect takes one while it is 3 or more
     UCHAR Place;         // current place/motion state index (Em25_move_tbl)
     UCHAR Jump_flg;      // jump-in-progress flag
     UCHAR Die_weak;       // "weak death" (non-redie) flag
@@ -491,7 +495,7 @@ struct tagEM25_FREE
     UCHAR Rno1_bak;      // saved Routine_1
     UCHAR Rno2_bak;      // saved Routine_2
     UCHAR Rno3_bak;      // saved Routine_3
-    UCHAR Cont_flg;      // motion-continue flag
+    UCHAR Cont_flg;      // set by wall moves; damage handlers then resume the routine saved in Rno*_bak
     UCHAR Target_pl;     // 0 = target G.Player, nonzero = target the sub-player
     UCHAR Foot_se;       // footstep sound-effect id
     UCHAR No_redie;      // suppresses the weak-death reaction when set
@@ -507,9 +511,9 @@ struct tagEM25_FREE
 
 struct tagEM25_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix instead of at its world position
     UCHAR Type;     // blood-effect sub-type for Esp_call
-    USHORT Dir;     // random direction-spread range around the target's facing
+    USHORT Dir;     // not read by EM25_S0.C
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
@@ -518,24 +522,25 @@ struct tagEM26_FREE
     PLAYER_WORK* pTarget_pl;    // target (G.Player or sub-player) this enemy is chasing
     SHORT No_catch_cnt;         // frames remaining before another catch attempt is allowed
     SCHAR kasakasarot;   // side-to-side "scuttle" turn step, sign flips each frame
-    SCHAR Catch_dir;     // catch-attack approach direction
-    UCHAR First_catch;         // first-catch-attempt flag
-    UCHAR Atck_flg;            // attack-in-progress flag
+    SCHAR Catch_dir;     // no access found in EM26.C
+    UCHAR First_catch;         // no access found in EM26.C
+    UCHAR Atck_flg;            // set once the current attack has hit; blocks a second hit
     UCHAR Jump_flg;            // jump/lunge-in-progress flag
     SCHAR Chase_rot;     // turn-rate limit while chasing
 };
 
 struct tagEM26_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // blood-effect id for Esp_call
     UCHAR Type;     // blood-effect sub-type for Esp_call
-    USHORT Dir;     // random direction-spread range around the target's facing
+    USHORT Dir;     // fixed offset added to the target's Cdir_y
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
+// not referenced by any C code
 struct tagEM26_CATCH_TBL
 {
-    USHORT Id;    // catch-pose/part id (unused)
+    USHORT Id;    // catch-pose/part id
     SHORT fx;     // catch-hold position offset, x
     SHORT fy;     // catch-hold position offset, y
     SHORT fz;     // catch-hold position offset, z
@@ -543,16 +548,16 @@ struct tagEM26_CATCH_TBL
 
 struct tagEM27_FREE
 {
-    SHORT Drf_0;        // Cdir_y history ring buffer, slot 0 (newest)
-    SHORT Drf_1;        // Cdir_y history ring buffer, slot 1
-    SHORT Drf_2;        // Cdir_y history ring buffer, slot 2
-    SHORT Drf_3;        // Cdir_y history ring buffer, slot 3
-    SHORT Drf_4;        // Cdir_y history ring buffer, slot 4
-    SHORT Drf_5;        // Cdir_y history ring buffer, slot 5
-    SHORT Drf_6;        // Cdir_y history ring buffer, slot 6
-    SHORT Drf_7;        // Cdir_y history ring buffer, slot 7 (oldest, fed by current Cdir_y)
-    SHORT Dir_h;        // heading toward the player, relative to the player's facing
-    SHORT Hajiki;       // "flick"/recoil countdown
+    SHORT Drf_0;        // Cdir_y delay line output, used as the drift heading; takes Drf_1
+    SHORT Drf_1;        // delay line, takes Drf_2
+    SHORT Drf_2;        // delay line, takes Drf_3
+    SHORT Drf_3;        // ends each shift holding Drf_6
+    SHORT Drf_4;        // the shift assigns it to Drf_3 and straight back, so its value never changes
+    SHORT Drf_5;        // not touched by the shift
+    SHORT Drf_6;        // delay line, takes Drf_7
+    SHORT Drf_7;        // delay line input, takes the current Cdir_y
+    SHORT Dir_h;        // direction from the player to this enemy, relative to the player's facing, then adjusted
+    SHORT Hajiki;       // grab countdown, reduced by 16 times Em27_gacha_ch; below 0 breaks the grab
     USHORT Etc_flg;     // misc motion bit flags, see EM27_EF_* below
 };
 
@@ -561,9 +566,9 @@ struct tagEM27_FREE
 
 struct tagEM28_FREE
 {
-    USHORT Ko_timer;        // knock-down/stun timer
-    USHORT Re_timer;        // recovery timer since the last reaction
-    UCHAR Kudure_t;         // "kudure" (collapse) countdown before the collapse motion
+    USHORT Ko_timer;        // frames before the offspring-spawn routine (0x601) may start again
+    USHORT Re_timer;        // counts while roughly facing the player; high enough starts routine 0x201
+    UCHAR Kudure_t;         // set to a random count and decremented; no code acts on it
     UCHAR At_timer;         // attack-cooldown timer
     USHORT Etc_flg;         // misc motion bit flags, see EM28_EF_* below
     SCHAR Ude_life;   // arm hit points
@@ -583,7 +588,7 @@ struct tagEM28_FREE
 #define EM28_EF_GROW_16XZ    0x0020  // Em28_mv08: pSin_parts_ptr+16 X/Z growth finished
 #define EM28_EF_GROW_18Y     0x0040  // Em28_mv08: pSin_parts_ptr+18 Y growth finished
 #define EM28_EF_GROW_18XZ    0x0080  // Em28_mv08: pSin_parts_ptr+18 X/Z growth finished
-#define EM28_EF_BREATH       0x0100  // breathing-sway animation active (Em28_core_me_mv)
+#define EM28_EF_BREATH       0x0100  // breathing-sway animation of part 1 active (EM_MAIN)
 #define EM28_EF_KNOCKBACK    0x0200  // Em28_dm00: knockback slide in progress
 #define EM28_EF_SPAWNED      0x0400  // Em28_mv06: offspring enemy slot cleared once
 #define EM28_EF_KNOCKBACK2   0x1000  // Em28_dm01/Em28_dm02: knockback reaction in progress
@@ -592,7 +597,7 @@ struct tagEM28_FREE
 
 struct tagEM28_P_FREE
 {
-    UCHAR _R0;    // per-part routine-step counter (PARTS_W Free area)
+    UCHAR R0;     // per-part routine-step counter (PARTS_W Free area)
 };
 
 struct tagEM29_FREE
@@ -610,10 +615,10 @@ struct tagEM29_FREE
 };
 
 // EM29_FREE.Attribute bits (EM29.C)
-#define EM29_ATTR_GRAB_ACTIVE  0x0001  // Em29_hold: approaching/holding a grab target; cleared on abort (Em29_hold case 2) or on landing from a dropped grab (Em29_fall)
-#define EM29_ATTR_GRAB_HIT     0x0002  // Em29_hold: the grab has landed on the player; latches off the approach movement so the enemy just falls in place until the timer forces an abort
-#define EM29_ATTR_FOOT_KILLED  0x0004  // Em29_Move: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
-#define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the Em29_Move position clamp and foot-stomp check; cleared once a grab lands
+#define EM29_ATTR_GRAB_ACTIVE  0x0001  // Em29_fly: approaching/holding a grab target; cleared on abort (in Em29_fly) or on landing from a dropped grab (Em29_fall)
+#define EM29_ATTR_GRAB_HIT     0x0002  // Em29_fly: set on getting within 200 of the hold point; homing is skipped while set, and the outer radius check aborts and clears it
+#define EM29_ATTR_FOOT_KILLED  0x0004  // EM_MAIN: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
+#define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the EM_MAIN position clamp and foot-stomp check; cleared once a grab lands
 
 struct tagHOLD_TBL
 {
@@ -628,10 +633,10 @@ struct tagHOLD_TBL
 
 struct tagEM2A_FREE
 {
-    ULONG Rno_bak;          // saved Routine_0..3 word, restored by Mot_play_init
+    ULONG Rno_bak;          // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
     SHORT Pold_x;           // previous-frame position used for pushback, x
     SHORT Pold_z;           // previous-frame position used for pushback, z
-    VOID* Dm_eff_func;      // damage-effect callback, run from Routine_2
+    VOID* Dm_eff_func;      // damage-effect callback, called each update while non-null
     USHORT Attribute;       // behavior bit flags, see EM2A_ATTR_* below
     USHORT Old_dis;         // distance moved since the last frame
     UCHAR Dm_eff_rtn;       // damage-effect routine step
@@ -640,19 +645,17 @@ struct tagEM2A_FREE
     UCHAR Cfpunch_wait;     // charge/front punch attack cooldown
     UCHAR Att_w_wait;        // frames before Em2a_att_w may be entered again
     UCHAR Att_c_wait;        // frames before Em2a_att_c may be entered again
-    UCHAR Damage_no;        // current damage-reaction table index
-    UCHAR Damage_old;       // saved Damage_no, restored after a forced damage replay
+    UCHAR Damage_no;        // no access found; the overlay uses ENEMY_WORK.Damage_no
+    UCHAR Damage_old;       // saves ENEMY_WORK.Damage_no across a damage-effect step
     DM_ESP2* pEsp2;         // current entry in Spark_tbl for Dm_eff_spark
     ULONG Buf0;             // S_rnd seed state, word 0
     ULONG Buf1;             // S_rnd seed state, word 1
 };
 
-// EM2A_FREE.Attribute bits (EM2A.C); only these two bits have a confirmed single-bit consumer in this
-// file -- the rest of the field is only ever written as part of the 0x06/0x4B/0x1A type-variant
-// composites in Em2a_Init, or toggled write-only (bit 0x20 in Em2a_brain), with no isolated test
-// anywhere in the overlay to confirm an individual meaning, so they are left as raw literals
-#define EM2A_ATTR_VARIANT2      0x0040  // Em2a_Init: tags a case-2 (Type&0x300==0x200) enemy; Em2a_brain uses it for a 50% chance to skip setting bit 0x20 when queuing the close-range punch
-#define EM2A_ATTR_SND_SUPPRESS  0x0080  // Em2a_Move: when set, skips the per-frame Em_seq_sound call; not observed being set within this file
+// EM2A_FREE.Attribute bits (EM2A.C). Only these two are tested on their own; the others are written
+// by the 0x06/0x4B/0x1A type composites in Em2a_Init, or (bit 0x20, Em2a_brain) never tested
+#define EM2A_ATTR_VARIANT2      0x0040  // Em2a_Init: tags a case-2 (Type&0x300==0x200) enemy; Em2a_brain then clears bit 0x20 instead of setting it half the time when queuing the close-range punch
+#define EM2A_ATTR_SND_SUPPRESS  0x0080  // Em12a: when set, skips the per-frame Em_seq_sound call; no setter found
 
 struct tagDM_ESP
 {
@@ -663,35 +666,37 @@ struct tagDM_ESP
     ULONG Parts;    // body-part/joint index this effect is drawn against
 };
 
+// not referenced by any C code
 struct tagDM_ESP3
 {
-    UCHAR Id;           // blood/damage-effect id for Esp_call (matches DM_ESP/DM_ESP2 family)
-    UCHAR Type;         // effect sub-type for Esp_call
-    UCHAR Parts;        // body-part/joint index this effect is drawn against
-    UCHAR Next_flg;     // chain/skip flag, same convention as DM_ESP2.Next_flg
-    SHORT X;            // effect local position offset, x
-    SHORT Y;            // effect local position offset, y
-    SHORT Z;            // effect local position offset, z
-    SHORT Dir_y;        // direction offset added to the enemy's Cdir_y
+    UCHAR Id;           // effect id
+    UCHAR Type;         // effect sub-type
+    UCHAR Parts;        // part index
+    UCHAR Next_flg;     // name matches DM_ESP2.Next_flg
+    SHORT X;            // offset x
+    SHORT Y;            // offset y
+    SHORT Z;            // offset z
+    SHORT Dir_y;        // direction offset
 };
 
+// not referenced by any C code
 struct tagDM_WEP_ESP
 {
-    UCHAR Id;       // weapon blood-effect id for Esp_call (matches WEP_BLOOD family)
-    UCHAR Type;     // weapon blood-effect sub-type for Esp_call
-    USHORT Zoom;    // blood-decal scale/zoom for Esp_call
+    UCHAR Id;       // same leading fields as tagWEP_BLOOD
+    UCHAR Type;     // effect sub-type
+    USHORT Zoom;    // effect scale
 };
 
 struct tagEM2B_FREE
 {
-    ULONG Rno_bak;          // saved Routine_0..3 word, restored by Mot_play_init
+    ULONG Rno_bak;          // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
     USHORT Attribute;       // behavior bit flags, see EM2B_ATTR_* below
     SCHAR Breast_Rno; // chest-attack routine step
     SCHAR Dm_wep;     // weapon type that caused the current damage, from Routine_1
-    VOID* Dm_eff_func;      // damage-effect callback, run from Routine_2
-    VOID* At_eff_func;      // attack-effect callback
+    VOID* Dm_eff_func;      // damage-effect callback, called each update while non-null
+    VOID* At_eff_func;      // attack-effect callback, called while non-null; only ever cleared
     UCHAR Dm_eff_rtn;       // damage-effect routine step
-    SCHAR At_eff_rtn; // attack-effect routine step
+    SCHAR At_eff_rtn; // only cleared at init
     SCHAR At_wait;    // attack-cooldown timer
     SCHAR Old_dir;    // previous-frame direction to the player
     SHORT Pold_x;           // previous arm/limb position used for pushback, x
@@ -699,12 +704,12 @@ struct tagEM2B_FREE
     SHORT Bak_x;            // backed-up position, x
     SHORT Bak_z;            // backed-up position, z
     USHORT Escape_cnt;      // frames since the last successful hit/escape
-    UCHAR Fire_light_flg;    // 1 while the flame light is applied to the current cut
+    UCHAR Fire_light_flg;    // while nonzero Em2b_fire_light_set is called each update
 };
 
 // tagEM2B_FREE.Attribute bits
 #define EM2B_ATTR_DASH     0x01  // dash attack in progress; suppresses the normal hit-reaction/pain-animation roll while set
-#define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; always set from spawn and never cleared in this build, so the gate is currently permanently open
+#define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; set at spawn and never cleared, so the gate is always open
 #define EM2B_ATTR_DEAD     0x04  // death sequence has begun; stops the chest/"breast" appendage idle animation
 #define EM2B_ATTR_HOLD     0x08  // player has been fatally grabbed; switches to pulling the dying player in for the kill animation instead of applying more incremental damage
 
@@ -733,23 +738,23 @@ struct tagEM2d_FREE
 struct tagEM2F_FREE
 {
     UCHAR Hand_no;      // this hand/vine's slot index
-    UCHAR Att;          // attack-request bitmask from the parent plant
-    SHORT Set_fx;       // target position vector, x
-    SHORT Set_fy;       // target position vector, y
-    SHORT Set_fz;       // target position vector, z
+    UCHAR Att;          // attribute bits from Hand_tbl, matched against the parent's Req_att
+    SHORT Set_fx;       // attach offset from the parent's part, x (from Hand_tbl)
+    SHORT Set_fy;       // attach offset from the parent's part, y
+    SHORT Set_fz;       // attach offset from the parent's part, z
     SHORT Set_dir;      // computed target direction this frame
     UCHAR No_atck;      // attack-cooldown counter
-    UCHAR Act_type;     // current action-type state
+    UCHAR Act_type;     // action type; spawned as 1 on one randomly picked hand, else 0
     SHORT Base_dir;     // base rest direction for this hand
     SHORT Set_dirz;     // computed target pitch/elevation this frame
-    UCHAR On_flg;       // this hand is active/deployed flag
+    UCHAR On_flg;       // only cleared at init
     UCHAR Hit_flg;       // attack-hit-already-checked flag for the current swing
     UCHAR Col_flg;      // collision-with-target flag
     UCHAR Sick_flg;     // poison/sick-attack flag
     UCHAR Set60A;       // initial-aim-set flag
     UCHAR Rno2_stk;     // saved Routine_2
     UCHAR Rno3_stk;     // saved Routine_3
-    UCHAR Em_keep;      // saved countdown kept across the attack motion
+    UCHAR Em_keep;      // attack repeats left: set to 2, zeroed after a hit, else counted down per attack
 };
 
 struct tagEM2E_FREE
@@ -757,7 +762,7 @@ struct tagEM2E_FREE
     UCHAR Target_pl;        // 0 = target G.Player, nonzero = target the sub-player
     UCHAR Twins_flg;        // nonzero while a linked twin plant (pTg_em) is still alive
     UCHAR Nomove_flg;       // suppresses normal movement while an attack is playing
-    UCHAR Atck_type;        // current attack-type selector
+    UCHAR Atck_type;        // no access found in EM2E.C or EM2F.C
     UCHAR Flower_flg;       // flower bloom draw-active flag
     UCHAR Dmg_point;        // damage amount dealt by the current attack
     SHORT Flower_rate;      // flower bloom amount, 0..0x100
@@ -765,7 +770,7 @@ struct tagEM2E_FREE
     UCHAR No_catch;         // catch-attack-cooldown counter
     UCHAR No_poison;        // poison-attack-cooldown counter
     UCHAR Stick_cnt;        // frames remaining stuck/rooted after an attack
-    UCHAR Em_next;          // next motion routine to switch to (saved Flower_flg)
+    UCHAR Em_next;          // scratch: saved Flower_flg, or a poison effect number
     UCHAR Hand_req;         // requested hand-attack bitmask, sent to the EM2F hands
     UCHAR Hand_rest;        // per-hand "resting" bitmask
     UCHAR Req_att;          // requested attack-type bitmask, matched against each hand's Att
@@ -792,7 +797,7 @@ struct tagEM2E_FREE
 
 struct tagEM2E_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix instead of at its world position
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -800,24 +805,24 @@ struct tagEM2E_BLOOD_TBL
 
 struct tagEM2E_HITSIZE
 {
-    USHORT No;    // body-part/joint index to hit-check (Arm_hit_ck)
+    USHORT No;    // body-part/joint index to hit-check (Arm_ck_main)
     SHORT R;      // hit-check radius for that part
 };
 
 struct tagEM2E_HAND
 {
-    UCHAR No;    // hand/flower slot index
-    UCHAR Att;   // attribute/attach flag for this hand entry
-    SHORT Fx;    // flower-set local position offset, x
-    SHORT Fy;    // flower-set local position offset, y
-    SHORT Fz;    // flower-set local position offset, z
+    UCHAR No;    // spawned hand's Type is No + 1
+    UCHAR Att;   // copied to the hand's EM2F_FREE.Att
+    SHORT Fx;    // copied to the hand's Set_fx
+    SHORT Fy;    // copied to the hand's Set_fy
+    SHORT Fz;    // copied to the hand's Set_fz
 };
 
 struct tagEM2F_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // blood-effect id for Esp_call, spawned on the part matrix
     UCHAR Type;     // blood-effect sub-type for Esp_call
-    USHORT Dir;     // random direction-spread range around the target's facing
+    USHORT Dir;     // not read by EM2F.C
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
@@ -835,7 +840,7 @@ struct tagEM30_FREE
     SHORT Me_timer0;        // core "me" sub-motion SA-offset step value
     UCHAR K_timer;          // claw-attack sequence timer
     UCHAR K_seq;            // claw-attack sequence table index
-    UCHAR K_zan;            // claw-attack "zan" (slash) reach value
+    UCHAR K_zan;            // previous mouth-shape row, used to form the texture delta to the next one
     UCHAR Mg_rout0;         // breath/smoke-effect routine step
     SCHAR Mg_timer0;  // breath/smoke-effect step timer
     SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
@@ -852,10 +857,11 @@ struct tagEM30_FREE
 #define EM30_EF_IKI            0x0040  // Em30_mv09: breathing/idle "iki" animation active; suppresses EM_MAIN's per-frame Em_seq_sound
 #define EM30_EF_DM00           0x0080  // Em30_dm00: knockback reaction in progress; Em30_Damage re-enters dm00's tail while set
 
+// view of a PARTS_W Free area; EM30.C defines the PF macro for it but uses neither member
 struct tagEM30_PARTS_FREE
 {
-    UCHAR r0;    // per-part routine-step counter (PARTS_W Free area)
-    UCHAR r1;    // per-part routine-step counter, second byte
+    UCHAR r0;    // first byte
+    UCHAR r1;    // second byte
 };
 
 struct tagEM31_FREE
@@ -871,8 +877,8 @@ struct tagEM31_FREE
     UCHAR Me_r_1;           // core "me" sub-motion state step
     SHORT Me_timer0;        // core "me" sub-motion SA-offset step value
     USHORT life_timer;      // frames left during which low-life regeneration is active
-    UCHAR Yane_cnt;         // ceiling-grab routine counter
-    UCHAR Yane_no;          // ceiling-grab hold-point index
+    UCHAR Yane_cnt;         // only cleared at init
+    UCHAR Yane_no;          // cleared at init and has bit 4 randomly ORed in; no reader found
     UCHAR ikaku_num;        // threat/intimidation-display repeat counter
     UCHAR Mg_rout0;         // breath/smoke-effect routine step
     SCHAR Mg_timer0;  // breath/smoke-effect step timer
@@ -890,11 +896,11 @@ struct tagEM33_FREE
     UCHAR Rno2_stk;         // saved Routine_2
     UCHAR Rno3_stk;         // saved Routine_3
     UCHAR Jump_flg;         // jump-in-progress flag
-    UCHAR Jump_on;          // jump-attack-enabled flag
+    UCHAR Jump_on;          // no access found in EM33.C
     UCHAR No_fire;          // fire/burn-immunity counter
     UCHAR Turn_on;          // turn-in-progress flag
     UCHAR Stay;             // frames spent stationary
-    SHORT Dmg_stk;          // saved damage amount
+    SHORT Dmg_stk;          // stagger threshold, 40, reduced per hit; 0 or less starts a stagger
     UCHAR Core_rno0;        // exposed-core motion routine step
     UCHAR Core_rno1;        // exposed-core motion sub-state
     UCHAR Core_free;        // core pulse/glow animation counter
@@ -905,8 +911,8 @@ struct tagEM33_FREE
     SCHAR Turn_keep;  // last scripted-turn direction, compared to detect oscillation
     UCHAR Turn_rev;         // consecutive-same-direction turn counter
     UCHAR Yure_time;        // screen-shake effect duration
-    UCHAR Yure_type;        // screen-shake effect type id
-    UCHAR No_yoro;          // stagger-reaction suppression counter
+    UCHAR Yure_type;        // shake type: sets G.Status_flg bit 0x80000000 >> Yure_type
+    UCHAR No_yoro;          // flag: nonzero suppresses the stagger reaction
     UCHAR Padd00;           // alignment pad
     SHORT Spdx_stk;         // saved Spd_x
     SHORT Spdy_stk;         // saved Spd_y
@@ -918,7 +924,7 @@ struct tagEM33_FREE
 
 struct tagEM33_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix instead of at its world position
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -944,32 +950,32 @@ struct tagEM34_FREE
     SHORT Kuchi_t1;          // mouth jaw target amount
     CHAR Kuchi_t2;           // mouth-motion wait counter
     SCHAR Kuchi_t3;    // mouth-motion one-shot direction-change flag
-    SHORT Kubi_dir_z;        // neck/head rotation, z
+    SHORT Kubi_dir_z;        // only cleared at init
     UCHAR J_timer0;          // jump-attack step timer
     UCHAR J_timer1;          // jump-attack secondary step timer
     UCHAR Kuchi_no;          // upper-jaw SA-entry index
     UCHAR Kuchi_no1;         // lower-jaw SA-entry index
     UCHAR Jump_num;          // number of jumps queued
-    UCHAR Kin_cnt;           // idle/"kin" (muscle twitch) frame counter
+    UCHAR Kin_cnt;           // counts frames with the player near; past 150, with Cu_cnt >= 2, starts routine 0xB01
     USHORT Etc_timer;        // general-purpose motion timer
     UCHAR Cu_cnt;            // attack-choice cooldown counter
-    UCHAR Up_cnt;            // frames spent looking/rearing up
+    UCHAR Up_cnt;            // times routine 0x501 was chosen; 5 or more can start the jump routine
 };
 
 // EM34_FREE.Etc_flg bits (EM34.C)
-#define EM34_EF_DM_REACT       0x0001  // Em34_after: damage-reaction timer (Dm_timer0/Dm_cnt) is counting down
+#define EM34_EF_DM_REACT       0x0001  // EM_MAIN: damage-reaction timer (Dm_timer0/Dm_cnt) is counting down
 #define EM34_EF_ATK_HIT        0x0002  // this attack has already landed on the player once; blocks a second hit until the routine restarts
 #define EM34_EF_JUMPING        0x0004  // a leap/dive attack is in progress; cleared when the enemy enters the wall/ceiling-dismount routine (Em34_mv06)
 #define EM34_EF_WALL_REDIR     0x0008  // the fall has already been redirected into the wall-climb routine (Routine_0 = 0x701); blocks re-triggering it
 #define EM34_EF_FALLING        0x0010  // past the jump's apex (Spd_y has turned positive); switches in the falling animation and widens the turn-toward-player rate
 #define EM34_EF_ON_LEDGE       0x0020  // landed with Ground == -3600 (a raised ledge); narrows the attack hitbox and changes target/area selection in several routines
-#define EM34_EF_WIDE_CK        0x0040  // requests the wider 0x600 Sca_ck_em collision radius for this frame; read once and cleared in Em34_after
-#define EM34_EF_JUMP_PEND      0x0080  // Em34_Damage_33: a leap/dive attack just launched; redirects the damage dispatcher into Tmp_routine, then clears once that jump lands
-#define EM34_EF_JUMP_SWAPPED   0x0100  // one-shot: the EM34_EF_JUMP_PEND redirect has fired once; once set with that bit clear, Em34_Move forces Routine_0 to the death transition
+#define EM34_EF_WIDE_CK        0x0040  // requests the wider 0x600 Sca_ck_em collision radius for this frame; read once and cleared in EM_MAIN
+#define EM34_EF_JUMP_PEND      0x0080  // set when a leap/dive attack launches, cleared by the landing code; while set, Em34_die00 returns to the Tmp_routine attack and runs Em34_Move instead of continuing the death
+#define EM34_EF_JUMP_SWAPPED   0x0100  // that Em34_die00 redirect has fired; once this is set and EM34_EF_JUMP_PEND is clear, Em34_Move forces Routine_0 to the death transition
 #define EM34_EF_DM_FRAME       0x0200  // set only around the Em34_Move call made from the damage path; lets Em34_mv04 trigger its recoil reaction for the hit just taken
 #define EM34_EF_DM_POSE        0x0400  // Em34_dm00's knockback pose is running; gates Em34_Damage_33 from re-dispatching the normal hit reaction while it plays
-#define EM34_EF_EYE_FIXED      0x0800  // the death pose has fixed the eye-core targets; disables the random eye-wander destination updates in Em34_after
-#define EM34_EF_ATK_FULL       0x1000  // the attack hitbox is already full size; disables the gradual Atd width ramp-up in Em34_after
+#define EM34_EF_EYE_FIXED      0x0800  // the death pose has fixed the eye-core targets; disables the random eye-wander destination updates in EM_MAIN
+#define EM34_EF_ATK_FULL       0x1000  // the attack hitbox is already full size; disables the gradual Atd width ramp-up in EM_MAIN
 
 struct tagMEDAMA
 {
@@ -981,8 +987,8 @@ struct tagMEDAMA
     SHORT Yoko_mv;         // horizontal eye movement speed
     SHORT Tate_a;          // vertical eye acceleration direction (-1/0/1)
     SHORT Yoko_a;          // horizontal eye acceleration direction (-1/0/1)
-    UCHAR* pMe3;           // eye-texture poly index for Texture_Move_GT3
-    UCHAR* pMe4;           // eye-texture poly index for Texture_Move_GT4
+    UCHAR* pMe3;           // eye-texture polygon list for Texture_Move_GT3
+    UCHAR* pMe4;           // eye-texture polygon list for Texture_Move_GT4
     UCHAR Parts_no;        // eye body-part index
     CHAR T_max;            // vertical eye position clamp, max
     CHAR T_min;            // vertical eye position clamp, min
@@ -992,25 +998,25 @@ struct tagMEDAMA
 
 struct tagEM36_FREE
 {
-    UCHAR _R0;              // motion routine-step dispatch index
-    UCHAR _R1;              // motion routine sub-state
-    UCHAR _R2;              // motion routine scratch state
+    UCHAR R0;               // motion routine-step dispatch index
+    UCHAR R1;               // motion routine sub-state
+    UCHAR R2;               // motion routine scratch state
     CHAR T1;                // one-shot countdown/flag, accessed signed via EF_T1S
     SHORT T0;               // SA-offset step value, general motion
     SHORT T2;               // SA-offset step value, secondary motion
-    CHAR T3;                // Em37_K_mv03_tbl animation step index
+    CHAR T3;                // decreasing reload value for T1 in one motion; Em37_K_mv03_tbl step index in another
     UCHAR Dm_timer0;        // damage-reaction step timer
     UCHAR Dm_cnt;           // damage-reaction hit counter
-    UCHAR Q0_t;             // tentacle-motion step timer 0
-    UCHAR Q1_t;             // tentacle-motion step timer 1
-    UCHAR Q_timer;          // tentacle-attack sequence timer
+    UCHAR Q0_t;             // small-quake request bits: STAT_QUAKE_SMALL is on while nonzero
+    UCHAR Q1_t;             // large-quake request bits: STAT_QUAKE_LARGE is on while nonzero
+    UCHAR Q_timer;          // quake countdown (Em36_mv_quake)
     USHORT Etc_flg;         // misc motion bit flags
-    UCHAR Syoku_flg;        // per-tentacle "feeding"/attached bit flags
+    UCHAR Syoku_flg;        // per-tentacle bit flags; EM37.C sets and clears bit No + 4
     UCHAR Kuchi_at_timer;   // mouth-attack cooldown timer
 };
 
 // tagEM37_FREE.etc_flg bits
-#define EM37_SIZE_HOLD  0x01    // a move state is driving each part's Size_x directly; Em37_Move's per-frame resync to the base segment's Size_x is skipped while set
+#define EM37_SIZE_HOLD  0x01    // a move state is driving each part's Size_x directly; EM_MAIN's per-frame resync to the base segment's Size_x is skipped while set
 #define EM37_ATK_HIT    0x02    // Em37_ob_at's attack-check test found this tentacle overlapping the player; each move state runs its own reaction (push/vibration, or life damage in some states)
 #define EM37_ATK_HIT1   0x04    // set together with EM37_ATK_HIT by Em37_ob_at1 (the previous tentacle's attack-check, stored on this tentacle); consumed independently for a life-damage reaction
 
@@ -1018,11 +1024,11 @@ struct tagEM37_FREE
 {
     UCHAR No;           // this tentacle's slot index (0..6)
     UCHAR Nemoto_no;    // root-attachment mode selector
-    SHORT Pos_x;        // target/base x position used for relative-offset checks
-    SHORT Size_x;       // tentacle extension/size amount
+    SHORT Pos_x;        // x span or target x used to scale Size_x down as the tentacle moves
+    SHORT Size_x;       // saved part Size_x that the scaling starts from
     SHORT Px;           // saved base part x position
     SHORT etc_flg;      // misc motion bit flags (EM37_SIZE_HOLD / EM37_ATK_HIT / EM37_ATK_HIT1)
-    UCHAR Q_timer;      // tentacle-attack sequence timer
+    UCHAR Q_timer;      // quake countdown (Em37_hari_quake)
     UCHAR Part4_state;  // part 4 show/hide step: 0 idle, 1 show, 2 hold, 3 hide
     USHORT Part4_timer; // frames remaining in the part 4 reveal hold
 };
@@ -1040,7 +1046,7 @@ struct tagEM3A_FREE
     UCHAR Wroutine_0;       // wing-motion routine step (wing_move_tbl index)
     UCHAR Wroutine_1;       // wing-motion sub-state
     UCHAR Jump_flg;         // jump/launch-in-progress flag
-    UCHAR Wing_flg;         // &1 wings currently flapping/flying
+    UCHAR Wing_flg;         // &1 wings flying; &0x80 runs the wing_move_tbl routine
     UCHAR Fly_type;         // current flight-pattern selector
     SCHAR Turn_rate;  // turn-rate limit while flying
     UCHAR Rno1_stk;         // saved Routine_1
@@ -1053,8 +1059,8 @@ struct tagEM3A_FREE
     UCHAR Atck_ok;          // attack allowed flag
     UCHAR No_catch;         // catch-attack-cooldown counter
     UCHAR Esc_limit;        // escape-attempt limit
-    UCHAR Dmg_free;         // damage-reaction free-countdown
-    SCHAR Burn_cnt;   // fire/burn-reaction counter
+    UCHAR Dmg_free;         // no access found in EM3A.C
+    SCHAR Burn_cnt;   // wing burn level: starts at 30, lowered by burning, picks the wing colour; 0 = burnt out
     UCHAR Fire_cnt;         // fire/burn-effect frame counter
     UCHAR Kage_routine;     // shadow-draw routine selector
     UCHAR No_fire;          // fire/burn-immunity counter
@@ -1073,7 +1079,7 @@ struct tagEM3A_FREE
 
 struct tagEM3A_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix instead of at its world position
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -1081,23 +1087,23 @@ struct tagEM3A_BLOOD_TBL
 
 struct tagEM3B_FREE
 {
-    UCHAR Target_pl;    // 0 = target G.Player, nonzero = target the sub-player
-    UCHAR No_set;       // frames before another linked bat can be placed
+    UCHAR Target_pl;    // no access found in EM3B.C
+    UCHAR No_set;       // countdown, decremented each update while nonzero
     UCHAR Set_cnt;      // number of linked bats currently placed
     UCHAR Ck_cnt;       // interval counter before re-checking Set_cnt against Set_max
     UCHAR No_atck;      // attack-cooldown counter
     UCHAR Em_keep;      // number of swarm points left to scatter this step
-    SHORT Keep_x;       // scattered swarm-point base position, x
-    SHORT Keep_z;       // scattered swarm-point base position, z
+    SHORT Keep_x;       // scattered swarm-point base x; also reused as a turn step or saved position
+    SHORT Keep_z;       // scattered swarm-point base z; also reused as a saved position
     UCHAR Set_max;      // maximum number of linked bats allowed (set_max_tbl)
-    UCHAR Area_type;    // placement-area type selector
+    UCHAR Area_type;    // no access found in EM3B.C
     UCHAR Flgset;       // placement-done flag
-    UCHAR Em_next;       // next motion routine to switch to
+    UCHAR Em_next;       // no access found in EM3B.C
 };
 
 struct tagEM3B_BLOOD_TBL
 {
-    UCHAR Id;       // blood-effect id for Esp_call (bit 0x80 selects the Esp_call path)
+    UCHAR Id;       // blood-effect id for Esp_call; bit 0x80 is masked off
     UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
     USHORT Pal;     // palette offset added to Type for Esp_call
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
@@ -1111,32 +1117,35 @@ struct tagTEX_MOVE_SEQ
 
 // Externs
 
-extern JH_HEAD Pl_jh_head;          // player jelly-hair head, used by Pl_jh_init / Pl_jh_move
-extern JH_TBL Aida_jh0_tbl[73]; // Aida jelly-hair vertex table, group 0
-extern JH_HEAD Aida_jh0_head;       // Aida jelly-hair head, group 0
-extern JH_TBL Aida_jh1_tbl[23]; // Aida jelly-hair vertex table, group 1
-extern JH_HEAD Aida_jh1_head;       // Aida jelly-hair head, group 1
-extern JH_TBL Aida_jh2_tbl[23]; // Aida jelly-hair vertex table, group 2
-extern JH_HEAD Aida_jh2_head;       // Aida jelly-hair head, group 2
-extern JH_TBL Aida_jh4_tbl[18]; // Aida jelly-hair vertex table, group 4
-extern JH_HEAD Aida_jh4_head;       // Aida jelly-hair head, group 4
-extern JH_TBL Aida_jh5_tbl[18]; // Aida jelly-hair vertex table, group 5
-extern JH_HEAD Aida_jh5_head;       // Aida jelly-hair head, group 5
-extern JH_TBL Kg_jh0_tbl[52];       // Kg jelly-hair vertex table, group 0
-extern JH_HEAD Kg_jh0_head;     // Kg jelly-hair head, group 0
+extern JH_HEAD Pl_jh_head;          // vertex-blend head used by Pl_jh_init / Pl_jh_move
+extern JH_TBL Aida_jh0_tbl[73]; // Aida vertex-blend table, group 0
+extern JH_HEAD Aida_jh0_head;       // Aida vertex-blend head, group 0
+extern JH_TBL Aida_jh1_tbl[23]; // Aida vertex-blend table, group 1
+extern JH_HEAD Aida_jh1_head;       // Aida vertex-blend head, group 1
+extern JH_TBL Aida_jh2_tbl[23]; // Aida vertex-blend table, group 2
+extern JH_HEAD Aida_jh2_head;       // Aida vertex-blend head, group 2
+extern JH_TBL Aida_jh4_tbl[18]; // Aida vertex-blend table, group 4
+extern JH_HEAD Aida_jh4_head;       // Aida vertex-blend head, group 4
+extern JH_TBL Aida_jh5_tbl[18]; // Aida vertex-blend table, group 5
+extern JH_HEAD Aida_jh5_head;       // Aida vertex-blend head, group 5
+extern JH_TBL Kg_jh0_tbl[52];       // Kg vertex-blend table, group 0
+extern JH_HEAD Kg_jh0_head;     // Kg vertex-blend head, group 0
 
 // Prototypes
 
 /*
-    checks whether pV's x/z lies within the box given by pPxzhw (x origin,
-    z origin, x extent, z extent); returns 1 if inside
+    returns 1 when pV's x/z lies within the box pPxzhw (x origin, z origin,
+    x extent, z extent), edges included, else 0. Each axis is one unsigned
+    compare of (pos - origin) with the extent, so a position below the
+    origin wraps to a large value and fails
  */
 ULONG Hani_ck(VECTOR* pV, SHORT* pPxzhw);
 
 /*
     advances pEm along its current XZ speed, rotated by Cdir_y + muki, and
-    adds the result to Pos_x/Pos_z; takes two or three arguments depending
-    on the caller, see Mot_play_sp
+    adds the result to Pos_x/Pos_z. declared without a parameter list: the
+    definition takes (pEm, muki), and some callers also pass a third
+    argument, which it does not read
  */
 VOID Add_speedXZ();
 
@@ -1154,23 +1163,27 @@ VOID Add_speedXYZsuper(ENEMY_WORK* pEm, LONG muki_y, LONG muki_z);
 
 /*
     returns the 0..0xFFF direction angle from (Hontai_x,Hontai_z) to
-    (Target_x,Target_z)
+    (Target_x,Target_z), using the low 16 bits of each coordinate (0x400
+    when both differences are 0). The LONG return type is part of the call
+    sites' code generation
  */
 LONG Direction_ck(LONG Hontai_x, LONG Hontai_z, LONG Target_x, LONG Target_z);
 
 /*
-    turns pEm's Cdir_y toward the point (Vec_x,Vec_z) by up to Add_dir
+    turns pEm's Cdir_y toward the point (Vec_x,Vec_z) by Add_dir, snapping
+    to it when within one step; a negative Add_dir turns toward the
+    opposite direction, i.e. away from the point
  */
 VOID Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir);
 
 /*
-    returns the turn step (0, Add_dir, or -Add_dir) needed to face pEm
-    toward (Vec_x,Vec_z), without applying it
+    returns the turn step toward (Vec_x,Vec_z) without applying it: 0 when
+    the heading is within one step, else Add_dir or -Add_dir
  */
 LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir);
 
 /*
-    turns pEm's Cdir_y toward the absolute direction Dir by up to Add_dir
+    as Goto00, turning toward the absolute direction Dir
  */
 VOID Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir);
 
@@ -1181,8 +1194,8 @@ VOID Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir);
 LONG Goto01_ck(ENEMY_WORK* pEm, LONG Dir, LONG Add_dir);
 
 /*
-    returns 1 when pP lies outside the Hani_dir-wide cone centered on
-    Hed_dir as seen from pV, 0 when inside
+    returns 0 when the direction from pV to pP lies in the cone from
+    Hed_dir - Hani_dir (included) to Hed_dir + Hani_dir (excluded), else 1
  */
 LONG Dir_pos_ck(VECTOR* pV, VECTOR* pP, SHORT Hed_dir, SHORT Hani_dir);
 
@@ -1210,38 +1223,45 @@ UCHAR Cdir_ck(ENEMY_WORK* pEm, ENEMY_WORK* pT);
 UCHAR Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT);
 
 /*
-    returns nonzero when any of the button-mash input bits are set in
-    G.Key_trg this frame
+    returns 1 when G.Key_trg has any of the aim, run, aim-fire or direction
+    key bits set, else 0
  */
 ULONG Gacha_ch(VOID);
 
 /*
-    returns 1 if pTa lies within the Han-wide sight wedge extending from
-    pEm toward pAi
+    sight test of pTa against a box running from pEm toward pAi (length =
+    their XZ distance, half-width Han), by two dot-product sign
+    comparisons; returns 1 when both pairs of signs differ. The along-axis
+    pair uses a third point that comes out as a world position (pEm + side
+    offset - forward offset), not an offset to pTa
  */
 ULONG Sikai_ck(ENEMY_WORK* pEm, VECTOR* pTa, LONG Han, VECTOR* pAi);
 
 /*
-    derives Base_pos_x/y/z for the current player (G.pEm) from the Kan/Seq
-    motion's null point, and copies the result into pEm
+    sets G.pEm's Base_pos to its position minus the motion frame's null
+    point (rotated by its Cdir_y), and copies that Base_pos into pEm
  */
 VOID Set_base_pos(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 
 /*
-    sets pEm->Pos_x/y/z from its Base_pos plus the Kan/Seq motion's null
-    point, rotated by pEm->Cdir_y
+    sets pEm->Pos to its Base_pos plus the motion frame's null point rotated
+    by pEm->Cdir_y; the frame is picked from G.pEm's motion counters
  */
 VOID Null_pos_set(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 
 /*
-    fills pSv with the null-position vector of the current (or, if R_flg,
-    previous) frame of the Kan/Seq motion for G.pEm
+    fills pSv with the null-point vector of the Kan/Seq frame selected by
+    G.pEm's Move_no and Move_cnt (counted from the end of the sequence when
+    R_flg is set), skipping entries flagged 0x8000
  */
 VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq);
 
 /*
-    reads the per-frame speed values from the Kan/Seq motion data and
-    updates pEm->Spd_x/y/z (and Spd_base on the first frame)
+    reads the current frame's motion vector, sets pEm->Spd to its change
+    from Spd_base and keeps it as the new Spd_base. On frame 0 the base
+    starts at zero or, with R_flg (reverse playback), at this vector plus
+    the sequence's first listed frame. The final packed store ORs the
+    sign-extended x into the word, so a negative x leaves Spd_base_y at -1
  */
 VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 
@@ -1251,28 +1271,31 @@ VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 UCHAR Rnd(VOID);
 
 /*
-    plays the sound effect encoded in pEm's current animation frame, if
-    the sound bit is set
+    when pEm's current sequence word has bit 0x8000000 set, plays the enemy
+    sound numbered by its top four bits
  */
 VOID Em_seq_sound(ENEMY_WORK* pEm);
 
 /*
-    advances a texture-animation sequence by one frame once its timer
-    reaches zero, drawing the resulting texture-move primitive
+    counts *Set_timer down; when it is already 0, first steps *Set_seq_no to
+    the next T_seq entry (wrapping at a 0xFF row), reloads the timer and
+    queues that entry's VRAM rectangle move, offset by G.pEm's Tpage
  */
 VOID Tex_Ani_move(TEX_MOVE_DATA* T_data, TEX_MOVE_SEQ* T_seq, DR_MOVE* Prim,
                   UCHAR* Set_timer, UCHAR* Set_seq_no);
 
 /*
-    computes the world matrix of the given foot's end joint, then either
-    repositions pEm->Pos_x/z to keep the foot's old world position
-    (Mode 0) or stores the resulting travel distance in Spd_x (Mode nonzero)
+    rebuilds pEm->M and composes the matrix down to foot Foot_no's end part
+    (parts 0, 1 and Foot_no * 3 + 2..4), then compares it with that part's
+    previous Workm: Mode 0 shifts Pos_x/z so the foot stays put, otherwise
+    the distance moved is stored in Spd_x
  */
 VOID Foot_set_pl(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no);
 
 /*
-    initializes all 50 KAGE_WORK shadow slots: clears Be_flg and sets up
-    each slot's draw primitive from the player's texture page/CLUT
+    initializes all 50 KAGE_WORK shadow slots: clears Be_flg and builds a
+    grey semi-transparent quad using the player's texture page/CLUT in
+    Prim[0], then copies it to Prim[1]
  */
 VOID Kage_work_init(VOID);
 
@@ -1282,33 +1305,39 @@ VOID Kage_work_init(VOID);
 VOID Kage_work9_init(VOID);
 
 /*
-    allocates a free KAGE_WORK slot for *pK, storing Off/Half/pPos and the
-    shadow color
+    claims the first free KAGE_WORK slot, stores it in *pK (0 if all 50 are
+    used) and sets Off/Half (x low, z high), pPos and the color (0 means
+    grey 0x808080). Be_flg becomes 5, so the drawn bit is set at once
  */
 VOID Kage_work_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos);
 
 /*
-    allocates a free KAGE_WORK9 slot (and its 9 backing KAGE_WORK entries)
-    for *pK, storing Off/Half/pPos, the shadow color, and each entry's UV
-    rect
+    claims a free KAGE_WORK9 slot and nine KAGE_WORK tiles starting at the
+    first free one among slots 0..40 (the following eight are not checked),
+    sets Off/Half/pPos, gives each tile its UV rect and a nonzero Color (0
+    keeps the tile's old color), and stores the slot in *pK. *pK is zeroed
+    when no tile slot is free, but left unchanged when no KAGE_WORK9 slot
+    is free
  */
 VOID Kage_work9_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos);
 
 /*
-    recomputes a KAGE_WORK's screen position from its offset, Dir_y
-    rotation and pPos, and sets/clears the drawn flag per Flg
+    recomputes a shadow's world position from pPos plus its offset rotated
+    by Dir_y, with height Grand, and marks it drawn; a nonzero Flg clears
+    the drawn bit instead. does nothing for a NULL or unused slot
  */
 VOID MulKage(KAGE_WORK* pKw, SHORT Grand, SHORT Dir_y, ULONG Flg);
 
 /*
-    transforms and clips each active, non-local-matrix KAGE_WORK's quad
-    and links it into the current frame's ordering table
+    for each KAGE_WORK with bit 4 set and bit 8 clear, projects its quad
+    (spanning -Half - 2 to Half on each axis) and, if the position passes
+    Hit_ck_point4, links it into the current ordering table
  */
 VOID Kage_work_sort(VOID);
 
 /*
-    as Kage_work_sort, for the 9-shadow KAGE_WORK9 entries, splitting each
-    shadow into its 9 sub-quads
+    as Kage_work_sort for the KAGE_WORK9 entries with bit 4 set, drawing
+    each as a 3x3 grid of tiles, depth biased 0x20 nearer
  */
 VOID Kage_work9_sort(VOID);
 
@@ -1325,160 +1354,183 @@ VOID Kage_work_color_set(ULONG* pK, ULONG Color);
 VOID Kage_work9_color_set(ULONG* pK, ULONG Color);
 
 /*
-    scrolls the UV of every GT3/GT4 polygon in pMw's two TMD packets by
-    mvmu, and retargets their texture page/CLUT
+    adds mvmu (u in the low byte, v from bit 16) to the UVs of every GT3
+    and GT4 packet of pMw, both buffers, sets their texture page to
+    tex_page and replaces the CLUT y field with clut_plus
  */
 VOID Texture_Move(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus);
 
 /*
-    as Texture_Move, but only for the GT3 polygon pairs listed by index in
-    pPoly_no
+    as Texture_Move, but only for the GT3 packet pairs listed in pPoly_no
+    (a count byte followed by polygon indices)
  */
 VOID Texture_Move_GT3(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus, UCHAR* pPoly_no);
 
 /*
-    as Texture_Move, but only for the GT4 polygon pairs listed by index in
-    pPoly_no, using per-byte UV deltas
+    as Texture_Move_GT3, for the GT4 packet pairs, with byte-wide UV deltas
  */
 VOID Texture_Move_GT4(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus, UCHAR* pPoly_no);
 
 /*
-    rescales the UV of the listed GT4 polygon pairs by 1/Late around the
-    offset Ouv
+    divides each UV of the listed GT4 packet pairs by Late and adds an
+    offset that keeps the point Ouv (u in the low half, v in the high)
+    fixed; the already modified UVs are what gets scaled
  */
 VOID Texture_Move_GT4_up(MODEL_WORK* pMw, ULONG Late, ULONG Ouv, UCHAR* pPoly_no);
 
 /*
-    computes the Y (yaw) and Z (pitch) rotation needed for pSv0 to face
-    pSv1
+    computes the yaw (pRot->vy) and pitch (pRot->vz) from point pSv0 to
+    point pSv1; vx is not written, Front_dir_y is not used, and no value is
+    returned despite the ULONG type (the callers ignore it). vy is left
+    unwritten when both x and z deltas are 0, vz when the y delta and the
+    planar distance are both 0
  */
 ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y);
 
 /*
-    updates pPm's neck joint rotation to track its neck target (or a
-    linked enemy's), subject to Neck_flg's mode bits and each axis's
-    turn-rate/angle limits
+    steps the neck part's stored yaw/pitch offsets toward the pEnemy_neck
+    work's neck (or the point chosen by the Neck_flg bits), within the
+    part's turn steps and angle limits; the offsets are applied to the
+    part's matrix only, and Cdir is restored. Cdir_y is added to the body
+    facing
  */
 VOID Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y);
 
 /*
-    as Rot_neck, for an enemy tracking another enemy's neck joint
-    (pEnemy_ptr), applying the result directly to the part's Cdir_y
+    yaw-only form of Rot_neck that tracks the pEnemy_ptr work's neck, using
+    only the DISABLE, LOCK_BODY_YAW and SCE_SPEED bits
  */
 VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y);
 
 /*
-    as Rot_neck_em, but returns the computed step through *pDir instead of
-    applying it
+    as Rot_neck_em, but only returns the updated neck yaw offset through
+    *pDir, leaving the part's matrix alone; *pDir is untouched when neck
+    rotation is disabled
  */
 VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir);
 
 /*
-    rebuilds the parent-relative matrices for pEm's 3-part hair/cloth
-    chain and runs its spring physics through Kami_rot05
+    rebuilds pEm->M and runs the Kami_rot05 spring physics on the single
+    hair/cloth part 9, parented on part 0
  */
 VOID Op_PartsSort00(ENEMY_WORK* pEm);
 
 /*
-    as Op_PartsSort00, for the 4-part hair/cloth chain variant, with an
-    optional Neck_flg-based rotation offset
+    runs Kami_rot05 on the chain of parts 15..18 hanging from part 8,
+    adding part 8's neck yaw offset to the heading unless NECK_FLG_DISABLE
+    is set; pEm->M is rebuilt unless Be_flg bit 18 is set
  */
 VOID Op_PartsSort05(ENEMY_WORK* pEm);
 
 /*
-    as Op_PartsSort00, for a single-part hair/cloth chain
+    as Op_PartsSort00, for part 15 parented on part 0, whose Workm is
+    updated; pEm->M is rebuilt unless Be_flg bit 18 is set
  */
 VOID Op_PartsSort06(ENEMY_WORK* pEm);
 
 /*
-    advances one hair/cloth-physics part: computes its upper/lower joint
-    lag against the previous frame, derives spring-damped Z/X free
-    angles, and rebuilds the part's rotation matrix
+    advances one hair/cloth physics part under parent matrix opw: places it,
+    takes new Z and X angles from how far it lags two points offset from its
+    previous position, springs and damps the two free angles, and rebuilds
+    its Workm with heading now_y. It also rewrites the player's part 8
+    Workm. The packed position and lag words OR the shifted x into the
+    low bits of y.
+    Packed words are stored in two forms: the three *(LONG*)& stores cast
+    the member's address, and the three ((VECTOR*)&Sv)->vx stores use a
+    struct-lvalue cast. The two forms produce different alias dependencies
+    even though each writes 4 bytes. The 11 scalar parameters must stay
+    SHORT -- widening them to int would change the generated code
  */
 VOID Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw,
                 SHORT jyu, SHORT mg, SHORT ow, SHORT air_u, SHORT z_under,
                 SHORT jyu_x, SHORT mg_x, SHORT ow_x, SHORT air_u_x, SHORT x_under, SHORT now_y);
 
 /*
-    returns the Z-axis spring angle from a lag vector (rxz,ry), biased
-    0xC00 by sign
+    Z-axis angle of lag (rxz, ry): catan(rxz / -ry), plus 0x800 when -ry is
+    negative; for ry == 0 returns 0xC00 (rxz negative) or 0x1400
  */
 SHORT W_rot(SHORT rxz, SHORT ry);
 
 /*
-    as W_rot, biased 0x400 instead, for the X-axis spring angle
+    X-axis angle of lag (rxz, ry): catan(rxz / -ry), negated when -ry is
+    negative; for ry == 0 returns 0x400 (rxz negative) or 0xC00
  */
 SHORT W_rot_x(SHORT rxz, SHORT ry);
 
 /*
-    assigns each room-bound-jump (Rbj) record's motion data to the player
-    or matching enemies, selecting the record's bit by life state,
-    special-run mode, or room default
+    gives the room's pRbj motion records to the player and enemies as their
+    room kan/seq data. A record's flag bits select the targets: the player
+    by bit 0 (in EX Battle by bit 0 or 1 according to Player_life, in a
+    special run by bit 31), then active G.pEnemy works by the higher bits
  */
 VOID Rbj_set(VOID);
 
 /*
     marks pEm's Em_set_flg bit as killed in Enemy_flg, or Enemy_flg2 once
-    Stage_no reaches 3 or a special run is active
+    Stage_no reaches 3 or a special run (STAT_SPECIAL_RUN) is active
  */
 VOID Em_dead_flg_on(ENEMY_WORK* pEm);
 
 /*
-    allocates Aida's five jelly-hair groups' work buffers from Mem_top,
-    returning the next free address
+    allocates the work buffers of Aida's five vertex-blend groups from
+    Mem_top, returning the next free address
  */
 ULONG Aida_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top);
 
 /*
-    updates and sorts Aida's jelly-hair groups each frame, and again
-    through the mirror matrix when a mirror is in view
+    rebuilds the part matrices the groups use, blends Aida's five
+    vertex-blend groups into part 0's TMD and draws it, and repeats with
+    the mirror parts and matrix when a mirror is in view
  */
 VOID Aida_Jh_move(ENEMY_WORK* pEm);
 
 /*
-    allocates Kg's single jelly-hair group's work buffer from Mem_top,
-    returning the next free address
+    allocates the work buffer of Kg's single vertex-blend group (on part 2)
+    from Mem_top, returning the next free address
  */
 ULONG Kg_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top);
 
 /*
-    updates and sorts Kg's jelly-hair group each frame
+    blends Kg's vertex-blend group into part 2's TMD and draws that part
  */
 VOID Kg_Jh_move(ENEMY_WORK* pEm);
 
 /*
-    allocates the player's jelly-hair work buffer from Mode (used as a
+    allocates the Pl_jh_head vertex-blend work buffer from Mode (used as a
     memory-top address), returning the next free address
  */
 ULONG Pl_jh_init(ENEMY_WORK* pEm, ULONG Mode);
 
 /*
-    updates and sorts the player's jelly hair each frame, and again
-    through the mirror matrix when a mirror is in view
+    blends the Pl_jh_head vertices into pEm's part 0 and draws that part,
+    and repeats with the mirror parts and matrix when a mirror is in view
  */
 VOID Pl_jh_move(ENEMY_WORK* pEm);
 
 /*
-    builds a jelly-hair group's work buffers (vectors/normals, both
-    parts' originals) from Mem_top, returning the next free address
+    lays out a vertex-blend group's seven SVECTOR work arrays from Mem_top and
+    fills the originals (pH_parts' listed vertices plus each part offset,
+    and the listed normals); returns the next free address
  */
 ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top);
 
 /*
-    transforms a jelly-hair group's vertices/normals by its two parts'
-    matrices and blends them per vertex by JH_TBL.Per
+    transforms a group's vertices/normals by each of its two parts' world
+    matrices and writes the blend into pH_parts' TMD vertex and normal
+    tables; JH_TBL.Per (0x1000 = all) is the weight of the Parts0_no result
  */
 VOID MulJh(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh);
 
 /*
-    sorts and draws Aida's head jelly-hair polygons when its part is
-    visible
+    draws part 0's GT3/GT4 polygons with an identity model matrix when
+    pEm's position passes Hit_ck_point4 and Be_flg bit 19 is clear
  */
 VOID Aida_Jh_sort(ENEMY_WORK* pEm);
 
 /*
-    sorts and draws a jelly-hair group's polygons when its part is active
-    and visible, applying any scale/offset flags first
+    as Aida_Jh_sort for part pP_ptr, only when that part is present; part
+    Be_flg bit 0x400 scales it by Size in its own frame, bit 0x2000 scales
+    it about its position along the world axes
  */
 VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 

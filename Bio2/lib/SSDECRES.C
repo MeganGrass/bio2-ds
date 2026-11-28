@@ -1,11 +1,14 @@
-/* ssdecres.c - LIBSND member SSDECRES (no PSY-Q archive member matches whole).
- * _SsSndSetDecres follows the 4.1/4.2 SSDECRES body; SsSeqSetDecrescendo and
- * SsSepSetDecrescendo are byte-identical to the 3.3 VOL member's wrappers.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* ssdecres.c - LIBSND member SSDECRES: decrescendo setup.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndSetVolData(short sep_access_num, short seq_num, short vol, long v_time);
 
+/*
+    start a decrescendo of amount vol over v_time: limit vol to the current left volume if that is
+    smaller, else to the right volume if that is smaller (the right one is not checked once the
+    left one applied), pass it to _SsSndSetVolData, set flags bit 0x20 and clear 0x10
+ */
 void _SsSndSetDecres(short sep_access_num, short seq_num, short vol, long v_time)
 {
     unsigned short voll;   // current left volume
@@ -25,11 +28,17 @@ void _SsSndSetDecres(short sep_access_num, short seq_num, short vol, long v_time
     _ss_score[sep_access_num][seq_num].flags &= ~0x10;
 }
 
+/*
+    start a decrescendo on sep 0 of a sequence (_SsSndSetDecres)
+ */
 void SsSeqSetDecrescendo(short seq_access_num, short vol, long v_time)
 {
     _SsSndSetDecres(seq_access_num, 0, vol, v_time);
 }
 
+/*
+    start a decrescendo on one sequence of a SEP (_SsSndSetDecres)
+ */
 void SsSepSetDecrescendo(short sep_access_num, short seq_num, short vol, long v_time)
 {
     _SsSndSetDecres(sep_access_num, seq_num, vol, v_time);

@@ -1,11 +1,10 @@
-/* vm_pb.c - LIBSND member VM_PB (3.7/4.0 VM_PB differs only by the voice
- * record stride).
- *   _SsVmPBVoice   like 3.7 VM_PB plus 8 differences (sll stride: 0x36 records)
- *   _SsVmPitchBend identical to 3.7 VM_PB
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* vm_pb.c - LIBSND member VM_PB: pitch bend.
+ *   _SsVmPBVoice   bend one voice
+ *   _SsVmPitchBend bend all matching voices
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-extern unsigned short note2pitch2(unsigned short note, unsigned short fine); /* VM_N2P */
+extern unsigned short note2pitch2(unsigned short note, unsigned short fine);
 
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend)
 {
@@ -48,6 +47,10 @@ short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsig
     return 0;
 }
 
+/*
+    set up the VAB program and apply _SsVmPBVoice to every voice below _SsVmMaxVoice (the
+    _SsVmVSetUp result is not checked).  returns the number of voices bent
+ */
 int _SsVmPitchBend(short seq_sep_no, short vabId, short prog, short pbend)
 {
     short voice;

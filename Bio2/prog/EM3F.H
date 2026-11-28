@@ -30,23 +30,36 @@
 #define EM_MAIN    Em13f
 #endif
 
-// ---- functions of EM3F.C ----
+// functions of EM3F.C
 
-// per-frame update: dispatches to the current Routine_0 state, then switches to the final
-// routine once Sce_free0 is set
+/*
+    unless STOP_ENEMY_MOVE is set: runs the Routine_0 handler, then goes to
+    Em3f_pose_reset (routine word 3) when Sce_free0 is 1, clearing it
+ */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
-// sets up the initial routine state, pose, shadow, and flags for a freshly spawned enemy
+/*
+    first-frame setup: goes to Routine_0 2, applies motion 0, sets Neck_no to
+    0, disables the collision boxes (nOba 0) and shadow, and sets Be_flg bits
+    0xA and EM_TYPE_INIT_DONE
+ */
 static VOID Em3f_init(ENEMY_WORK* pEm);
 
-// runs the joint motion and adjusts several parts' heights as the motion advances
+/*
+    plays motion 0 while moving the y of parts 1, 2, 4, 6, 8 and 10 by fixed
+    steps in set frame ranges; goes to Routine_0 2 when it ends
+ */
 static VOID Em3f_main(ENEMY_WORK* pEm);
 
-// empty; no behavior
+/*
+    empty; the Routine_0 2 idle state
+ */
 static VOID Em3f_wait(ENEMY_WORK* pEm);
 
-// routine 3, entered from EM_MAIN when Sce_free0 is set: sets the parts' final heights,
-// plays motion 0x3B00, then runs the joint motion until it finishes
+/*
+    sets the y of parts 1, 2, 4, 6, 8 and 10 to fixed values, plays motion 0
+    from frame 0x3B until it ends, then goes to Routine_0 2
+ */
 static VOID Em3f_pose_reset(ENEMY_WORK* pEm);
 
 #endif    // EM3F_H

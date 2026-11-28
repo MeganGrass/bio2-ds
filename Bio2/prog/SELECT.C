@@ -33,7 +33,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
 
-SELECT_SPRT_DEF Select_sprt_def[12] =    // scenery sprite rectangles (Select_sprt_init)
+SELECT_SPRT_DEF Select_sprt_def[12] =    // rectangles of sprite slots 0..11: background pieces and cursor arrows 8, 9
 {
     { 0, 151, 256, 9, 0, 176, 0, 1 },      // 0 //
     { 256, 151, 64, 9, 64, 144, 0, 1 },    // 1 //
@@ -49,7 +49,7 @@ SELECT_SPRT_DEF Select_sprt_def[12] =    // scenery sprite rectangles (Select_sp
     { 160, 232, 160, 10, 0, 120, 0, 1 },   // 11 //
 };
 
-SELECT_PL_INIT Select_pl_init[4] =    // starting camera-relative placement per scenario (Select_pl_set)
+SELECT_PL_INIT Select_pl_init[4] =    // starting position, direction and character id per scenario
 {
     { 0, 0, -2250, 0, 0, 0, 0x0E, 0x00 },     // 0 //
     { 2250, 0, 0, 0, 3584, 0, 0x00, 0x00 },   // 1 //
@@ -57,7 +57,7 @@ SELECT_PL_INIT Select_pl_init[4] =    // starting camera-relative placement per 
     { -2250, 0, 0, 0, 2048, 0, 0x0B, 0x00 },  // 3 //
 };
 
-ULONG Select_moji_tbl[161][4] =    // glyph template per character, copied by Select_moji_init
+ULONG Select_moji_tbl[161][4] =    // initial message-window records (SELECT_MOJI_REC layout); Select_moji_init copies the first 141
 {
     { 0x00000000, 0x000A0008, 0x00000AE0, 0x00800200 },    // 0 //
     { 0x009E000E, 0x000A0008, 0x00000000, 0x00800201 },    // 1 //
@@ -222,7 +222,7 @@ ULONG Select_moji_tbl[161][4] =    // glyph template per character, copied by Se
     { 0x00E600A6, 0x000A0008, 0x00000000, 0x00800201 },    // 160 //
 };
 
-UCHAR Select_str[4][7][30] =    // 7 message lines per scenario (name, three items, ink ribbon, F.Aid Spray, extra)
+UCHAR Select_str[4][7][30] =    // 7 message strings per scenario: name, three weapons, Ink Ribbon, two further item lines
 {
     {    // 0: Ada //
         { 'A', 'd', 'a', ' ', 'W', 'o', 'n', 'g', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                  // 0 //
@@ -336,7 +336,7 @@ USHORT Select_pl_cd[4] =    // CD file of each model
     PL0BCH_PLD,  // 3 //
 };
 
-USHORT Select_tim_cd[4] =    // CD file of each texture
+USHORT Select_tim_cd[4] =    // PLW file whose TIM is loaded into each model's texture (Select_pl_tim_load)
 {
     PL0EW0D_PLW,  // 0 //
     PL00W02_PLW,  // 1 //
@@ -364,8 +364,8 @@ VOID* Select_light_proc_tbl[4] =    // Select_light_ctrl state routines
 
 ULONG Select_moji_end = 0;    // message print finished flag
 
-// uninitialized PSY-Q alignment-pad garbage between Select_moji_end and Select_view; given an explicit initializer so cc1psx places these bytes as real .data content
-// instead of silently zero-filling them as ordinary .bss
+// filler bytes between Select_moji_end and Select_view, not referenced by code. the explicit initializer makes cc1psx
+// emit them as .data content (the values differ between the disc builds) for the matching build
 #ifdef DISC2
 UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
 {
@@ -535,7 +535,7 @@ VOID Select_sprt_init(VOID)
         for (k = 0; k < 8; k++)
         {
             pSp = &pW->Prim[k].Sp[cb];
-            pDr = &pW->Prim[k].Dr[cb];
+            pDr = &pW->Prim[k].Dm[cb];
             *(ULONG*)&pSp->r0 = 0x808080;
             pSp->x0 = Select_sprt_def[k].X;
             pSp->y0 = Select_sprt_def[k].Y;
@@ -553,7 +553,7 @@ VOID Select_sprt_init(VOID)
         for (k = 8; k < 10; k++)
         {
             pSp = &pW->Prim[k].Sp[cb];
-            pDr = &pW->Prim[k].Dr[cb];
+            pDr = &pW->Prim[k].Dm[cb];
             *(ULONG*)&pSp->r0 = 0;
             pSp->x0 = Select_sprt_def[k].X;
             pSp->y0 = Select_sprt_def[k].Y;
@@ -571,7 +571,7 @@ VOID Select_sprt_init(VOID)
         for (k = 10; k < 12; k++)
         {
             pSp = &pW->Prim[k].Sp[cb];
-            pDr = &pW->Prim[k].Dr[cb];
+            pDr = &pW->Prim[k].Dm[cb];
             *(ULONG*)&pSp->r0 = 0;
             pSp->x0 = Select_sprt_def[k].X;
             pSp->y0 = Select_sprt_def[k].Y;
@@ -589,7 +589,7 @@ VOID Select_sprt_init(VOID)
         for (k = 12; k < 18; k++)
         {
             pSp = &pW->Prim[k].Sp[cb];
-            pDr = &pW->Prim[k].Dr[cb];
+            pDr = &pW->Prim[k].Dm[cb];
             *(ULONG*)&pSp->r0 = 0x808080;
             pSp->x0 = Select_sprt_pos[k - 12].X;
             pSp->y0 = Select_sprt_pos[k - 12].Y;
@@ -605,7 +605,7 @@ VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
 {
     TIM_IMAGE tim; // TIM header filled in by ReadTIM
     TIM_IMAGE* pT; // TIM image descriptor returned by ReadTIM (aliases tim)
-    LONG* piVar;   // model file header words (word 3 is the TIM offset)
+    LONG* piVar;   // PLW file header words (word 3 is the TIM offset)
 
     Cd_read(Select_tim_cd[Select_wk.Cursor_no], pWork, 0, (UCHAR*)"PLW");
 
@@ -654,7 +654,7 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
     pEm->pTmd = pTmd + 3;
     pEm->pTmd2 = pTmd + 10;
 
-    // The parts work goes over the TIM; Ada (Id 14) keeps 0x2800 bytes of it for Aida_Jh_init
+    // The parts work goes over the TIM; for Ada (Id 14) the first 0x2800 bytes there are set aside for Aida_Jh_init
     pWork = (ULONG*)((UCHAR*)pWork + pHdr[3]);
     if (pEm->Id == 14)
     {
@@ -701,6 +701,8 @@ VOID Select_mapping_tim(ULONG* pTim)
         G.Cclut += pT->crect->h;
     }
 
+    // one VRAM row below the same CLUT rect, upload a further CLUT taken from pTim + 0x4088 words; this runs
+    // even when the TIM has no CLUT of its own
     pT->crect->y++;
     pT->caddr = pTim + 0x4088;
     LoadImage(pT->crect, pTim + 0x4088);
@@ -709,7 +711,7 @@ VOID Select_mapping_tim(ULONG* pTim)
 
 VOID Select_bg_load(VOID)
 {
-    Cd_read(SELECT_B_TIM, (ULONG*)0x80198000, 0, (UCHAR*)"Select BG");
+    Cd_read(SELECT_B_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Select BG");
     Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR*)"Select\0\0\0\0\0");
 
     *(USHORT*)&G.Ctpage = 0x0F1A; // Ctpage 0x1A and Cclut 0x0F packed into one halfword store
@@ -719,7 +721,7 @@ VOID Select_bg_load(VOID)
 VOID Select_claire_set(ENEMY_WORK* pEm)
 {
     register PARTS_W* pP;    // walks the model parts (base of the parts array)
-    register PARTS_W* pRoot; // root part of the model, parent of part 0x13
+    register PARTS_W* pRoot; // root part of the model; part 0x13's pOya_parts points at its Pos_x
 
     pEm->Atd[0].At_w = 0x15E;
     pEm->Atd[0].Ofs_y = -0x546;
@@ -873,7 +875,7 @@ VOID Select_cursor_move(VOID)
 
         if ((G.Padd1 & PAD_LEFT) != 0)
         {
-            // Up is refused for cursor 1 with lock bit 1, and for cursor 0 with lock bit 2
+            // Left is refused for cursor 1 with LOCK_CURSOR0, and for cursor 0 with LOCK_CURSOR3 (the right test is skipped too)
             if (((Select_wk.Cursor_no == 1) && ((Select_wk.Flg & SELECT_FLG_LOCK_CURSOR0) != 0)) || ((Select_wk.Cursor_no == 0) && ((Select_wk.Flg & SELECT_FLG_LOCK_CURSOR3) != 0)))
             {
                 goto update_rot;
@@ -888,7 +890,7 @@ VOID Select_cursor_move(VOID)
             Snd_se_stad(0x4040000, (VECTOR*)0);
         }
 
-        // Down is refused for cursor 2 with lock bit 2
+        // Right is refused for cursor 2 with LOCK_CURSOR3
         if (((G.Padd1 & PAD_RIGHT) != 0) && !((pSel->Cursor_no == 2) && ((pSel->Flg & SELECT_FLG_LOCK_CURSOR3) != 0)))
         {
             cVar = pSel->Cursor_no + 1;
@@ -940,7 +942,7 @@ VOID Select_sprt_disp(VOID)
     ULONG k;                                 // sprite slot index
     ULONG cb;                                // draw buffer index
     SPRT* pSp;                               // sprite packet of the current slot
-    SELECT_PRIM* pPrim;                      // primitive pair (sprite + draw mode) of the current slot
+    SPRT2* pPrim;                            // primitive pair (sprite + draw mode) of the current slot
     DR_MODE* pDr;                            // draw-mode packet of the current slot
 
     // Slots 0..7: grey sprites
@@ -949,7 +951,7 @@ VOID Select_sprt_disp(VOID)
         pPrim = &pSel->Prim[k];
         cb = G.Cbuf_id;
         pSp = &pPrim->Sp[cb];
-        pDr = &pPrim->Dr[cb];
+        pDr = &pPrim->Dm[cb];
         pSp->r0 = pSp->g0 = pSp->b0 = 0x80;
         AddPrim(&G.Ot1[G.Cbuf_id][2], pSp);
         AddPrim(&G.Ot1[G.Cbuf_id][2], pDr);
@@ -961,13 +963,13 @@ VOID Select_sprt_disp(VOID)
         pPrim = &pSel->Prim[k];
         cb = G.Cbuf_id;
         pSp = &pPrim->Sp[cb];
-        pDr = &pPrim->Dr[cb];
+        pDr = &pPrim->Dm[cb];
         pSp->r0 = pSp->g0 = pSp->b0 = 0;
         AddPrim(&G.Ot1[G.Cbuf_id][3], pSp);
         AddPrim(&G.Ot1[G.Cbuf_id][3], pDr);
     }
 
-    // Cursor blink, only while the scenario cursor is shown (Main_no 0..2)
+    // Cursor arrows, only while Main_no is 0..2; while the models rotate the blink is reset and no arrow is drawn
     if (Select_wk.Main_no <= 2)
     {
         if ((pSel->Flg & SELECT_FLG_ROTATING) != 0)
@@ -994,8 +996,8 @@ VOID Select_sprt_disp(VOID)
                 }
             }
 
-            /* Slots 8,9: cursor arrows, skipped when the cursor is locked: slot 8 for cursor 1
-             * with lock bit 1 and for cursor 0 with lock bit 2, slot 9 for cursor 2 with lock bit 2. */
+            /* Slots 8,9: cursor arrows, skipped when that move is locked: slot 8 for cursor 1
+               with LOCK_CURSOR0 and for cursor 0 with LOCK_CURSOR3, slot 9 for cursor 2 with LOCK_CURSOR3 */
             for (k = 8; k < 10; k++)
             {
                 if (k == 8)
@@ -1018,7 +1020,7 @@ VOID Select_sprt_disp(VOID)
                 }
                 cb = G.Cbuf_id;
                 pSp = &pSel->Prim[k].Sp[cb];
-                pDr = &pSel->Prim[k].Dr[cb];
+                pDr = &pSel->Prim[k].Dm[cb];
                 pSp->r0 = pSp->g0 = pSp->b0 = pSel->Blink_cnt;
                 pSp->x0 = Select_cur_x[pSel->Cursor_no][k - 8];
                 SetSemiTrans(pSp, 1);
@@ -1034,7 +1036,7 @@ VOID Select_sprt_disp(VOID)
 
 VOID Select_name_disp(SELECT_WORK* pSel)
 {
-    UCHAR* pIdx;  // name sprite indices for the current cursor (0xFF = unused slot)
+    UCHAR* pIdx;  // Select_name_uv index of each name sprite for the current cursor (0xFF = unused slot)
     UCHAR k;      // sprite slot, 12..17
     ULONG cb;     // draw buffer index
     SPRT* pSp;    // sprite packet of the current slot
@@ -1048,7 +1050,7 @@ VOID Select_name_disp(SELECT_WORK* pSel)
         {
             cb = G.Cbuf_id;
             pSp = &pSel->Prim[k].Sp[cb];
-            pDr = &pSel->Prim[k].Dr[cb];
+            pDr = &pSel->Prim[k].Dm[cb];
             pSp->r0 = pSp->g0 = pSp->b0 = 0x80;
             pSp->w = Select_name_uv[pIdx[k - 12]].W;
             pSp->h = Select_name_uv[pIdx[k - 12]].H;
@@ -1299,7 +1301,7 @@ VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol)
 
 VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
 {
-    MATRIX M; // unused, kept only so sp offsets line up with Joint_trans2, which this is cut down from
+    MATRIX M; // unused, kept only so sp offsets line up for the matching build
     VECTOR v; // unused, same reason
     UCHAR n;                           // parts left to process
     SELECT_VIEW* pView = &Select_view; // local alias for global Select_view camera
@@ -1333,7 +1335,7 @@ VOID Select_pl_main(VOID)
     ULONG i;    // loop counter
     ENEMY_WORK* pEm; // current model, stepping through the four blocks
 
-    // steps through the four ENEMY_WORK records that follow G.pEnemy[0]
+    // steps through the four consecutive ENEMY_WORK records starting at G.pEnemy[0]
     pEm = G.pEnemy[0];
     for (i = 0; i < 4; i++)
     {
@@ -1628,8 +1630,6 @@ VOID Select_moji_dm_set(VOID)
     SELECT_MOJI* pM; // message window work
     LONG i;    // loop counter
 
-    /* Eight DR_MODE packets per buffer at sizeof(SELECT_MOJI) past pM (stride 0x60 per buffer, 0xC per
-     * packet), filled from the last one down */
     pM = Select_wk.pMoji;
     i = 8;
     do
@@ -1845,9 +1845,9 @@ VOID Select_moji_update(LONG Disp)
 
     pM = Select_wk.pMoji;
 
-    /* Records 1..140 are the text characters (Text[k] -> Rec[k + 1]). GetClut is called
-     * inside the loop, once per drawn character. The loop compares the visible-flag address
-     * (Rec + 15) against Rec[141] + 15. */
+    /* Records 1..140 are the text characters (Text[k] -> Rec[k + 1]); the record of a space is left as it
+       is, and Attr is not read. GetClut is called inside the loop, once per drawn character. The loop
+       compares the visible-flag address (Rec + 15) against Rec[141] + 15 */
     pText = pM->Text;
     pEnd = &pM->Rec[141];
     pRec = &pM->Rec[1];
@@ -1890,10 +1890,8 @@ VOID Select_moji_trans(LONG Num)
     SPRT* pSp;           // next SPRT packet to fill
     ULONG ofs;           // byte offset of this draw buffer packets inside the work
 
-    /* The glyph packets are SPRTs (5 words each) behind the 141 records of the message work, one buffer
-     * per draw buffer. Record bytes: R is added to the SPRT code byte 0x64, G is copied into
-     * r0, g0 and b0. The buffer offset is computed before adding the work address. */
     pM = Select_wk.pMoji;
+    // the buffer offset is computed before adding the work address
     ofs = G.Cbuf_id * 0xB04 + 0xAB8;
     pSp = (SPRT*)((UCHAR*)pM + ofs);
     pR = &pM->Rec[0];

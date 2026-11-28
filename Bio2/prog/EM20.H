@@ -23,430 +23,644 @@
 
 #include "DEF\KR_PROTO.H"
 
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                               // PAD.H; starts a fixed-strength Dual Shock vibration
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                   // PAD.H; starts a variable-strength Dual Shock vibration
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr); // PAD.H; starts a Dual Shock vibration that fades between two strengths
+extern VOID Pad_vib_set0(LONG Time, LONG Attr);                               // PAD.H; queues a small-motor vibration, Attr = delay
+extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                   // PAD.H; queues a large-motor vibration at Power, Attr = delay
+extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr); // PAD.H; queues a large-motor power fade, Attr = delay
 
-extern VOID Em_dead_flg_on(ENEMY_WORK* pEm);               // EM_SUB.H; marks the enemy's kill flag in Enemy_flg
+extern VOID Em_dead_flg_on(ENEMY_WORK* pEm);               // EM_SUB.H; sets the enemy's bit in Enemy_flg or Enemy_flg2
 extern VOID Em_seq_sound(ENEMY_WORK* pEm);                 // EM_SUB.H; plays the sound effect encoded in the current animation frame
 extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);    // JOINT.H; advances the motion sequencer one frame
 extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);       // OBA.H; collision against the room's SCA (static collision) data
 
 /*
-    per-frame update: ticks the damage and no-fire cooldowns, dispatches to
-    the current routine, runs the obstacle and scale/collision checks, and
-    tracks how long the dog has stayed in one place
+    per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
+    Damage_cnt and No_fire, runs the Routine_0 handler and the collision
+    checks, and counts in Stay the consecutive updates in which the dog
+    has not moved in XZ or has At_em_no set
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    sets up a freshly spawned dog: clears its overlay work area, rolls life
-    from a difficulty table, inits attack-hitbox and shadow fields,
-    special-cases several sub-types for starting pose/flags, and registers
-    the player-damage/death callback
+    sets up a freshly spawned dog: clears 12 words of work area from Free[1]
+    (the last past Free[]), rolls Life from the difficulty tables, sets
+    shadow, Atd box and neck data (the At_w width goes to Atd[1], not
+    Atd[0]), picks the starting move and motion by Type, and registers the
+    player-death handler. type 7's own motion is overwritten by type 8's
  */
 static VOID Em20_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current movement sub-state via em20_move_tbl, then plays a bark sound on a sequence flag
+/*
+    runs the Routine_1 movement handler, then plays enemy sound 8 when the
+    current animation frame has bit 0x40000
+ */
 static VOID Em20_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    random-wander state machine: picks a destination, waits out a timer,
-    walks there, and loops; advances the joint move, aims the neck, and
-    occasionally spawns a blood timer
+    random wander: walks straight until scenery contact, picks a random
+    room area (1 time in 32 standing for 90 frames first) and heads for it
+    until out of contact. returns Root_ck's result on frames that call it,
+    else 0
  */
 static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// advances the random wander, then switches to chase or alert once the player is close, visible, or the room state calls for it
+/*
+    wanders; on the player's floor, starts the approach (move 1) when the
+    player is within 4000, Root_ck returned 1 or ROOM_EF_ALERT is set, else
+    runs (move 2) on Room_player_flg bit 0
+ */
 static VOID Em20_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    chase-and-circle: tracks the player with an offset destination, steers
-    toward it, builds up or resets an idle timer by distance and room
-    flags, and switches to run or lie-in-wait once the timer or turn angle
-    crosses a threshold; also aims the neck, checks the floor and death
-    state, and occasionally spawns blood
+    approach: walks toward the target plus a random offset. within 3000 it
+    attacks when facing the target from over 600. a counter built up by
+    nearness and Room_player_flg bit 2 starts a run, as do Room_player_flg
+    bit 0 and ROOM_EF_ALERT
  */
 static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the run sub-state table, aims the neck, and checks the floor and death state
+/*
+    runs the Routine_2 run step, poses the joints and neck, then checks the
+    floor and ROOM_EF_COMBAT
+ */
 static VOID Em20_Move_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// run start: resets the hit/jump/house flags and dash-turn angle (randomized near another enemy), jumping straight to circling when outside
+/*
+    run start: sets the run motion and turn step (random if another active
+    enemy with id 0x20 exists) and goes to the chase step, or to the
+    area-running step when Outside is set
+ */
 static VOID Em20_Mv_run00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    closes on the target at run speed, steering toward it unless fixed in
-    place; checks the attack range, raising stress or picking a new
-    approach angle, switching routines, or stopping once an attack opens
-    up
+    chase: runs at the target (holding its heading while Fix_cnt counts
+    down). acts on Atck_range_ck: adds Stress on a negative result, escapes
+    on -2, attacks on 1. a result of -4 or Stress over 450 starts the
+    skid turn. with Fix_cnt running, the target pointer read for the
+    Stress reset is uninitialised
  */
 static VOID Em20_Mv_run10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// leap-in approach: ramps speed up then down toward the target, steers by direction delta, and returns to run once off course or no longer turning
+/*
+    skid turn: turns toward the target while still moving along the old
+    heading, slowing to 10 and then speeding back up. returns to the chase
+    step once turned half a circle or aligned
+ */
 static VOID Em20_Mv_run20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    circling at range: alternates between a tracked destination and an
-    idle heading, periodically re-picks the circling area, and switches
-    to attack once in range and facing the target
+    runs between random room areas, veering for 30 frames when stuck, and
+    attacks when No_atck is 0 and Atck_range_ck is nonzero (negative codes
+    included) or the target is straight ahead. that straight-ahead test
+    passes the target's Pos_y as its z
  */
 static VOID Em20_Mv_run30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the attack sub-state table, aims the neck, and spawns blood at the head
+/*
+    runs the Routine_2 attack step, aims the neck and calls
+    Set_blood(pEm, 4, 0)
+ */
 static VOID Em20_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// leap-attack takeoff: sets the jump speed and turn for a double bite, then launches at the countdown, flagging the hitbox open
+/*
+    leap-attack wind-up: after 8 frames launches and raises ROOM_EF_ALERT.
+    its 0x20 turn for motions 12 and 13 never happens, since Jump_set has
+    already changed Move_no
+ */
 static VOID Em20_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// sets a jump's horizontal/vertical speed, countdown timer, and animation, and clears the overlay work area's hit-type/blood fields
+/*
+    sets the jump speeds, an 8-frame timer, motion 20 and the hit-zone
+    bits, and clears Hit_type and Blood
+ */
 static VOID Jump_set(ENEMY_WORK* pEm, LONG spd_x, LONG spd_y);
 
-// leap/bite in flight: on landing sets the damage vibration pattern, or on a miss returns to retreat and raises stress
+/*
+    attack leap: vibrates the pad on a hit. once it stops rising, starts
+    the critical bite if Hit_type is 2, else switches to the landing step
+ */
 static VOID Em20_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    common jump-arc stepper used by the bite/leap attacks: applies
-    gravity, checks for a hit while still rising, and advances the joint
-    move while airborne; returns whether the leap hit, missed, or is
-    still in progress
+    one leap frame with gravity and hit test. returns 1 when
+    Atck_hit_ck reports hit type 1, -1 once no longer rising without it,
+    else 0
  */
 static LONG Em20_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// second leap-attack landing: returns to chase and clears the fix/hit-type state once the jump finishes
+/*
+    attack landing: runs the landing step, then returns to running and
+    clears Fix_cnt and Hit_type
+ */
 static VOID Em20_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    common landing stepper: applies gravity until the dog reaches the
-    ground (playing the landing sound and clearing the jump flag), then
-    decelerates and runs the joint move until it finishes
+    shared landing: falls to the ground (sound 10), then slides while
+    slowing toward speed 240. returns 1 when the landing motion ends, else 0
  */
 static LONG Em20_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    third attack jump: launches, applies gravity until landing, continues
-    the joint move, then returns to chase with a random retry delay once
-    it finishes; eases the turn rate back toward zero throughout
+    rebound after a hit: falls with its motion turned half a circle while
+    rotating up to half a circle, then returns to running with a random
+    Fix_cnt
  */
 static VOID Em20_Mv_atck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the sleep sub-state table
+/*
+    runs the Routine_2 sleep step
+ */
 static VOID Em20_Move_sleep(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// sleep-wake check: switches to waking once the player is close or the room/enemy flags call for it, otherwise arms a random wait timer
+/*
+    asleep: wakes when L_pl is within 3500 (5000 while the target's
+    Routine_0/1 word is 0x201). on Room_player_flg bit 0 or ROOM_EF_ALERT,
+    the first dog wakes at once and sets ROOM_EF_LATCH_B; later ones wake
+    after a random delay
+ */
 static VOID Em20_Mv_sleep00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// waits out the sleep timer, then switches to waking up
+/*
+    counts down Timer0, then starts waking
+ */
 static VOID Em20_Mv_sleep10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// plays the wake-up animation, then marks the dog dead-flagged and clears its sub-type bit once it finishes
+/*
+    when the wake motion ends, sets Be_flg bit 27, clears Type bit 13 and
+    goes to the last sleep step
+ */
 static VOID Em20_Mv_sleep20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// alert/bark loop: barks for a random duration, then returns to random wander; aims the neck throughout
+/*
+    plays motion 0 for a random time, then starts the approach (move 1)
+ */
 static VOID Em20_Mv_sleep30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    startled bark: barks, advances through a short animation sequence
-    (barking again partway through), then switches to the died routine;
-    aims the neck and spawns blood
+    threat display: plays motion 3 then 4 (with sound 4), then starts
+    running
  */
 static VOID Em20_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// retreat: accelerates away from the target (decelerating near the end), then switches to the died routine once the animation finishes
+/*
+    backs away while turning toward the target for 15 motion frames, then
+    starts running when the motion ends
+ */
 static VOID Em20_Move_back(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the critical-bite start or hold sub-state depending on whether it has begun
+/*
+    runs the first critical-bite stage while Routine_2 is 0, else the second
+ */
 static VOID Em20_Move_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    critical bite start/hold: on the first frame, locks the player into
-    the bite animation with a Dual Shock vibration pattern, and sets up
-    shared timers; afterward tracks the player's position and advances
-    the bite, applying blood effects at specific frames, until the timer
-    or the player's invulnerability expires and it transitions to the
-    knockdown jump
+    critical bite on the main player: first puts the player in routine 6
+    with a vibration sequence, then keeps both posed, marking parts at
+    motion frames 0x62 and 0x66, until the motion ends. once Timer2 runs
+    out (at once if the player's Id is odd) it also sets the death and game
+    over flags and ROOM_EF_COMBAT and lets the dog fall
  */
 static VOID Em20_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// knockdown jump following a critical bite: advances the jump, then on landing switches to recovery once its timer runs out
+/*
+    after the bite: plays motion 24, then motion 25 twice, and starts eating
+ */
 static VOID Em20_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// flees to a random area, then switches to alert and clears the fix counter once the retreat timer runs out; also raises stress
+/*
+    escape: adds 300 Stress and runs toward a random area for a random
+    time, then returns to running
+ */
 static VOID Em20_Move_escape(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// brief pause after falling off the floor: waits out a timer, then returns to random wander
+/*
+    used while the player is on another floor (Ck_Floor): stands for 60
+    frames, then wanders
+ */
 static VOID Em20_Move_floorout(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// advances the random wander (used after escaping), then switches to alert once the player is close, visible, or the room state calls for it
+/*
+    wanders (the starting move of type 4); on the player's floor, runs when
+    within 4000 or on ROOM_EF_ALERT or Room_player_flg bit 0
+ */
 static VOID Em20_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    chase-and-wait loop used once the dog or its linked enemy has died:
-    picks a target (the player, unless a dead linked enemy exists), moves
-    toward it, and switches to the idle-wait sub-state once close or hit
+    used once ROOM_EF_COMBAT is set: walks to the player, or to an active
+    sub player whose Life is 0, and stops when close and facing or when
+    At_em_no is set
  */
 static VOID Em20_Move_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the eating start or the shared sleep-timeout step depending on whether it has begun
+/*
+    runs the eating step while Routine_2 is 0, else the last sleep step
+ */
 static VOID Em20_Move_eat(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    eating loop: starts a random eating animation, then waits for the
-    player to approach or a room flag to trigger (or counts down a
-    timer) before switching to wake up; plays a bite sound and spawns
-    blood on certain animation flags
+    eats (motion 14) until the player is close or Room_player_flg bit 0
+    disturbs it (after a random delay once ROOM_EF_LATCH_B is set); frame
+    bits trigger blood effects. does not react while the player's life is
+    negative
  */
 static VOID Em20_mv_eat00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the kennel-entry or circling sub-state depending on whether it has begun
+/*
+    house move: runs the motion step while Routine_2 is 0, else the
+    running step; then aims the neck
+ */
 static VOID Em20_Move_house(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// enters the kennel: plays a random entry animation, repicking it until the countdown expires, then switches to circling
+/*
+    plays 1-4 random picks of motion 11 or 26, moving only during 11, then
+    starts the running step
+ */
 static VOID Em20_mv_house00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    kennel-area circling: runs for a timed duration, then circles toward
-    a target heading, switching to the pounce routine on a chance or
-    back to holding once aligned, then exits once scale info clears
+    runs in a tight turn for a random time, until the heading is within
+    0x780-0x880. then either (7 in 16) starts the body-slam leap or runs
+    straight until scenery contact and returns to the motion step
  */
 static VOID Em20_mv_house10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the rush sub-state table, then aims the neck
+/*
+    runs the Routine_2 rush step, then aims the neck
+ */
 static VOID Em20_Move_rush(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// rush start: clears the hit/house flags and raises the grab flag, sets the leap jump/turn, and launches once the countdown finishes
+/*
+    leap wind-up for rush and body slam: waits with Damage_cnt bit 7 set
+    while Routine_3 is 0; from Routine_3 1 it sets the jump and launches
+    after 8 frames
+ */
 static VOID Em20_Mv_rush00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// rush leap in flight: on a missed hit, returns to retreat; otherwise advances the common jump stepper
+/*
+    leap with hits disabled (also used by jump-in): switches to the landing
+    step once it stops rising
+ */
 static VOID Em20_Mv_rush10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// rush landing: returns to chase and clears the hit/fix state once the landing stepper finishes
+/*
+    rush landing: then starts running, clearing Damage_cnt bit 7, Fix_cnt
+    and No_hit
+ */
 static VOID Em20_Mv_rush20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the body-slam sub-state table, then aims the neck
+/*
+    runs the Routine_2 body-slam step, then aims the neck
+ */
 static VOID Em20_Move_bodyatck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// body-slam leap in flight: on a missed hit, switches to retreat; on a scale-info hit, switches to knockback with reversed speed
+/*
+    body-slam leap with hits disabled: lands once it stops rising; on
+    scenery contact reverses and halves its speed, sets Sce_free0 to 1 and
+    goes to the rebound step
+ */
 static VOID Em20_Mv_bodyatck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// body-slam landing: returns to wake up and clears the damage cooldown once the landing stepper finishes
+/*
+    body-slam landing: then goes to the running step of the house move and
+    clears Damage_cnt bit 7
+ */
 static VOID Em20_Mv_bodyatck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    body-slam knockback: launches and falls until grounded, holding
-    speed briefly then stopping it; once grounded advances the joint
-    move, returning to wake up when it finishes; eases the turn rate
-    toward zero throughout
+    body-slam rebound: falls to the ground while turning up to a quarter
+    circle; when the motion ends, goes to the running step of the house move
  */
 static VOID Em20_Mv_bodyatck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the jump-in sub-state table
+/*
+    runs the Routine_2 jump-in step
+ */
 static VOID Em20_Move_jumpin(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// jump-in takeoff: on the first frame sets the leap jump/turn and raises the grab/no-outside flags, then launches at the countdown
+/*
+    jump-in wind-up: sets the jump with scenery collision off, clears
+    Outside and launches after 8 frames
+ */
 static VOID Em20_Mv_jumpin00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    jump-in landing: clears the grab flag once descending past the leap
-    offset, then returns to chase, clearing the hit/fix state and
-    syncing the dog's floor to the player's, once the landing stepper
-    finishes
+    jump-in landing: re-enables scenery collision (the height test compares
+    Pos_y with itself plus a negative offset, so it passes at once). when
+    the landing ends, takes the player's floor number and starts running,
+    clearing Damage_cnt bit 7, Fix_cnt and No_hit
  */
 static VOID Em20_Mv_jumpin20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the per-damage-type table, or to the combo-hit handler while a combo is in progress
+/*
+    runs the combo handler while Combo_flg bit 7 is set, else the handler
+    for damage type Routine_1
+ */
 static VOID Em20_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the normal-hit sub-state table
+/*
+    runs the Routine_2 normal-hit step
+ */
 static VOID Em20_Dmg_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal-hit start: computes the knockback direction from the facing
-    delta plus a random offset, clears the house/sub-type flags, and
-    switches to a jump or ground knockback depending on whether the dog
-    was airborne; plays the hit sound, sets the hit motion and timers,
-    and spawns blood
+    hit start: picks the knockback direction from the player's heading plus
+    a random offset. with Combo_flg set outside the house state, continues
+    as a combo; else knocks back in the air or on the ground, with the hit
+    motion and blood. plays sound 1 only in the damage routine
  */
 static VOID Em20_Dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    knockback in flight: applies gravity, and on landing clears the
-    jump flag, applies the hit knockback, and plays a yelp or bark
-    before switching to the recovery sub-state
+    knockback fall: on landing plays sound 11 and goes to the recovery
+    step, or at random (2 in 16, if alive and not in a combo or house
+    state) sound 10 and the quick recovery
  */
 static VOID Em20_Dmg_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    knockback recovery: decelerates (unless already in the next combo
-    hit) and advances the recovery animation, then resets the combo
-    flag, arms a short recovery timer, or clears the hit and routes to
-    the player-damage, idle, or chase routine by target distance
+    recovery: while Em_next is 0 slides while slowing to 0 (the hit start
+    clears it; a knockback landing, or a further hit that goes straight to
+    the combo recovery, sets it). plays the recovery motions, then ends the
+    reaction: back to the house move, a threat display if facing the
+    target, else backing away
  */
 static VOID Em20_Dmg_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// combo-hit recovery: plays the recovery animation, then clears the hit/combo flags and switches to chase once it finishes
+/*
+    quick recovery: plays motion 22 from frame 15, then restores the
+    full-height box and starts running
+ */
 static VOID Em20_Dmg_nml30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// airborne-hit recovery: rerolls life on the first frame and clears the sub-type/cooldown flags
+/*
+    once: re-rolls Life from the standard tables (ignoring
+    SYS_ALT_DATA_SET), clears the hit-zone bits and sets Damage_cnt bit 7
+ */
 static VOID Em20_Dmg_nml40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the combo-hit sub-state table, then spawns blood at several random points
+/*
+    runs the Routine_2 combo step, then makes three Set_blood calls on
+    random parts
+ */
 static VOID Em20_Dmg_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    combo-hit start: adds blood for a mid-combo hit (occasionally extra,
-    with an effect), or plays the hit sound for the first hit; continues
-    the jump/ground knockback or switches to the recovery wait depending
-    on the combo count, arming the next combo hit
+    a further hit during a reaction: adds blood (more for damage types 15
+    and 18; otherwise with sound 1), then continues in the air or on the
+    ground after the first hit, or goes to the combo recovery
  */
 static VOID Em20_Dmg_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// combo knockback takeoff: on the first frame applies a randomized horizontal kick and turn, then continues the ground-knockback handler
+/*
+    airborne combo step: on the first frame moves one randomized step and
+    turns a little, then runs the knockback fall
+ */
 static VOID Em20_Dmg_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// combo knockback recovery: decelerates and randomizes the turn on the first frame, then resets the combo state and routes to the next hit once the animation finishes
+/*
+    ground combo step: slides (turning a little at first); when the motion
+    ends, goes to the combo recovery
+ */
 static VOID Em20_Dmg_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// combo recovery wait: nudges speed and turn once per hit, then continues the normal-hit recovery handler, clearing a combo flag bit once advanced far enough
+/*
+    combo recovery: once per hit, except damage type 12, nudges and turns
+    the dog; then runs the normal recovery, clearing Combo_flg bit 6 from
+    Routine_3 2 on
+ */
 static VOID Em20_Dmg_combo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// gory-hit handler: spawns blood scaled by remaining damage stage, then falls through to the normal-hit handler
+/*
+    sets Blood to 2 - Damage_no / 3 and spawns effects (the loop also sees
+    Set_blood lower Blood), then switches to the normal hit
+ */
 static VOID Em20_Dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// fire-hit handler: spawns blood scaled by remaining damage stage, darkens every part, raises the cooldown flag, then falls through to the normal-hit handler
+/*
+    as Em20_Dmg_gnml with 4 - Damage_no / 3, and sets Damage_cnt bit 7
+ */
 static VOID Em20_Dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// acid-hit handler: darkens a random part and spawns an acid blood effect there, then falls through to the normal-hit handler
+/*
+    acid hit: recolors a random part, spawns the blood_id_tbl[9] effect
+    there, then switches to the normal hit
+ */
 static VOID Em20_Dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// electric-hit handler: on the first frame runs the normal-hit start and arms a spark-effect timer; otherwise dispatches through the normal-hit table and spawns a periodic spark effect
+/*
+    electric hit: runs the hit start once, then the normal-hit steps every
+    frame, adding two spark effects every third frame
+ */
 static VOID Em20_Dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the airborne normal-hit sub-state table
+/*
+    runs the Routine_2 step of the second normal-hit table
+ */
 static VOID Em20_Dmg_nml2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// airborne normal-hit start: adds an upward/forward kick when airborne and not already jumping, then runs the normal-hit start
+/*
+    if Be_flg bit 27 or 28 is set and the dog is not jumping, pops it into
+    the air; then runs the normal hit start
+ */
 static VOID Em20_Dmg_nml2_00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// sets the attack hitbox's vertical offset and height, smaller for a light hit and larger for a heavy one, and sets the matching knockback flag
+/*
+    sets the Atd[0] box height: Type 0 a 500-high box with hit-zone bit 26
+    only (bits 27, 28 cleared), else a 1000-high box setting bits 26 and 27
+ */
 static VOID Set_dmghit(ENEMY_WORK* pEm, ULONG Type);
 
-// dispatches to the per-damage-type death table
+/*
+    runs the death handler for damage type Routine_1
+ */
 static VOID Em20_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the death-start or death-recovery table depending on whether it has begun
+/*
+    normal death: uses die_nml_init (by Routine_1) while Routine_2 is 0,
+    else die_nml_tbl (by Routine_2)
+ */
 static VOID Em20_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// death start: marks the dog dead, resets the combo flag, runs the normal-hit start, plays the death cry unless silenced, and zeroes speed for one combo case
+/*
+    death start: sets the kill flag and runs the hit start with Combo_flg
+    cleared, plays sound 7 unless No_voice, and stops the dog if the combo
+    count was 2
+ */
 static VOID Em20_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// death-fall recovery: decelerates and advances the recovery animation, then arms the recovery timer or marks the death finished once it ends
+/*
+    death finish: while Em_next is 0 (no fall landing) slides while slowing
+    to 0. when the current motion ends plays motion 18, and when that ends
+    enters the dead routine
+ */
 static VOID Em20_Die_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// exploding-head death: dispatches to the head-bomb sub-state table, then spawns blood
+/*
+    head-burst death: runs the Routine_2 step and calls Set_blood on parts
+    3 and 2
+ */
 static VOID Em20_Die_bang(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    exploding-head start: on a chance (only while airborne and below max
-    damage), triggers the head-bomb effect and damages the player if not
-    its target; otherwise falls back to the normal death; sets blood and
-    the hit motion either way
+    bursts the head only for a jumping dog with Bang_ok, Damage_no below 3,
+    and a 3 in 4 roll; if its target is the main player, that player also
+    takes the damage reaction. otherwise dies normally
  */
 static VOID Em20_Die_bang00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// spawns the head-bomb gore effect on each listed body part
+/*
+    disables neck tracking and sets the break-apart flags, motion
+    parameters and color on 7 parts from bang_parts_no
+ */
 static VOID Set_head_bomb(ENEMY_WORK* pEm);
 
-// exploding-head knockback: applies gravity while airborne until landing, then advances the joint move, routing to the recovery timer or finishing the death once it ends
+/*
+    head-burst fall: falls (stopping forward motion within 1400 of the
+    player) until landed, then finishes with motion 18 and enters the dead
+    routine
+ */
 static VOID Em20_Die_bang10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// gory death: dispatches to the gory-death sub-state table, then spawns blood
+/*
+    gory death: runs the Routine_2 step from die_gnml_tbl and calls
+    Set_blood on parts 3 and 2
+ */
 static VOID Em20_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    gory-death start: falls back to the normal death once near max
-    damage; otherwise silences the death cry, runs the normal death,
-    triggers the head-bomb effect, and for one sub-type adds extra blood
-    to an undamaged part
+    damage type 9 with Damage_no 3 or more dies normally. otherwise dies
+    without the death cry and bursts the head parts; type 9 also tries one
+    effect on a random part not already broken off
  */
 static VOID Em20_Die_gnml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// fire death: runs the normal death, then below max damage (or for one sub-type) spawns a burst of blood and darkens every part
+/*
+    fire death: dies normally; if Damage_no is below 3 or the damage type is
+    16, adds 6 effects and recolors 17 parts dark
+ */
 static VOID Em20_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// acid death: runs the normal death, then below max damage darkens every part and spawns two acid blood effects
+/*
+    acid death: dies normally; if Damage_no is below 3, recolors 17 parts
+    and adds two effects
+ */
 static VOID Em20_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// electric death: dispatches to the spark-death sub-state table, then spawns a periodic spark effect
+/*
+    electric death: runs the Routine_2 step, adding two spark effects every
+    other frame
+ */
 static VOID Em20_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// electric-death start: runs the normal death, recolors every part, and spawns the spark/finish blood effects
+/*
+    electric death start: dies normally, recolors 17 parts and spawns spark
+    effects
+ */
 static VOID Em20_Die_spark00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no scripted behavior
+/*
+    empty
+ */
 static VOID Em20_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// post-death corpse state: marks the enemy dead on the first frame, then advances the shadow-growth animation
+/*
+    dead routine: sets Be_flg bit 1 once, then updates the blood pool
+ */
 static VOID Em20_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// grows the shadow prim colors on death, then expands the shadow over a fixed duration before settling
+/*
+    recolors the shadow, then grows it by 8 per frame for 90 frames
+ */
 static VOID Em20_Blood_move(ENEMY_WORK* pEm);
 
 /*
-    player-death reaction: on the first frame sets the lying-dead motion
-    and the neck-tracking flag; then holds the player's position offset
-    by a fixed angle until the joint move finishes, advancing to the
-    hold state
+    player death by this enemy (pEm is the player): starts the death motion
+    with neck tracking off, then positions the player from the motion
+    (facing reversed for that step, Pos_y on the ground) until it ends
  */
 VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// aims the dog's neck twice (two neck slots) toward its current heading
+/*
+    runs Rot_neck_em on parts 2 and 3, leaving Neck_no 2
+ */
 static VOID Dog_rot_neck(ENEMY_WORK* pEm);
 
-// ramps speed toward a limit by a fixed rate, clamping at the limit
+/*
+    raises Spd_x by g up to limit; does nothing at or above limit
+ */
 static VOID Rate_speed_up(ENEMY_WORK* pEm, LONG g, LONG limit);
 
-// decays speed toward a limit by a fixed rate, clamping at the limit
+/*
+    lowers Spd_x by g down to limit; does nothing at or below limit
+ */
 static VOID Rate_speed_down(ENEMY_WORK* pEm, LONG g, LONG limit);
 
-// picks the run/turn/idle animation by turn direction, and raises the motion-blend priority on a change
+/*
+    picks the run motion by the sign of the turn step d_tmp; on a change,
+    sets Hokan_flg to 15 if it was below 7
+ */
 static VOID Set_run_motion(ENEMY_WORK* pEm, SHORT d_tmp);
 
 /*
-    attack-range check: returns a negative code for a dead target,
-    too-close stress, or a stun window; 1 when in range and facing, -1
-    when in range but not facing, or 0 when out of range
+    returns -2 for a dead target; for a target within 4000 on the same
+    floor: -1 if not facing it, -4 if its Damage_cnt bit 7 is set, -2 if its
+    Life is 20 or less, Cdir_ck passes and Stress is below 600, else 1.
+    returns 0 otherwise
  */
 static LONG Atck_range_ck(ENEMY_WORK* pEm);
 
 /*
-    melee hit check for one target: applies damage (lesser at low target
-    life) when the dog is close, grounded, and the target isn't already
-    hit, and on a knockdown that isn't deflected sets up the grapple
-    hold; otherwise switches to retreat and applies the player-damage or
-    player-death reaction
+    bite test against the player (pl 0) or sub player. a hit needs no hit
+    recorded yet, the target's Damage_cnt bit 7 clear, part 4 close enough
+    in XZ (1000, or 700 at target Life 20 or less), the dog less than 1800
+    above its ground and the same floor; it clears Stress and takes 20 life.
+    a kill with Cdir_ck failing, Target_pl 0 (tested instead of pl) and
+    target Id not 15 sets Hit_type 2 (the critical bite); else sets
+    Hit_type 1, Routine_2 3 (the rebound step) and the target's damage or
+    death routine. returns Hit_type
  */
 static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl);
 
-// runs the melee hit check against the player, then against a linked enemy if one exists, returning whichever hit-type resulted
+/*
+    unless No_hit, runs the bite test on the player and, if it has no hit,
+    on an active sub player; returns Hit_type or 0
+ */
 static ULONG Atck_hit_ck(ENEMY_WORK* pEm);
 
-// spawns a blood/gore particle effect on a body part, picked from the blood-effect table by type, and decrements the remaining blood count
+/*
+    if Blood is nonzero, spawns one blood_id_tbl[type] effect on a part of
+    this dog (of the main player for type 4) and lowers Blood by 1. the
+    direction is the facing plus (Rnd() & (Dir * 2 - 1)) - Dir; with Dir 0
+    the mask is all ones, so the whole Rnd() value is added
+ */
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type);
 
-// sets the player into the damage reaction for the given direction
+/*
+    puts the player (pl 0) or sub player into the damage routine with
+    Routine_1 dir + 2, and sets Damage_cnt bit 7
+ */
 static VOID Em20_Pl_to_dmg(ULONG pl, UCHAR dir);
 
-// sets the player into the death reaction
+/*
+    puts the player (pl 0) or sub player into the death routine
+ */
 static VOID Em20_Pl_to_die(ULONG pl);
 
-// switches to the floor-fall routine when the dog's floor no longer matches the player's
+/*
+    when the player is on another floor, switches to the floor-out move and
+    clears ROOM_EF_ALERT
+ */
 static VOID Ck_Floor(ENEMY_WORK* pEm);
 
-// switches to the died routine when the room's died flag is set
+/*
+    switches to move 11 (Em20_Move_died) when ROOM_EF_COMBAT is set
+ */
 static VOID Ck_Died(ENEMY_WORK* pEm);
 
-// picks the current target: the player by default, or a linked enemy when scale info marks it as the target or the closer one
+/*
+    returns the target and records it in Target_pl: the player, or an active
+    sub player when L_spl's top two bits are 1, or are 2 with the sub player
+    nearer than the player and its Life above 20
+ */
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
 
 #endif    // EM20_H

@@ -1,0 +1,35 @@
+# Resident Evil 2 DUAL SHOCK Version (1998)
+# Complete Decompilation (MIPS R3000A ASM -> C)
+#
+# Sony PlayStation (1994)
+# SLUS-00748 (Leon), SLUS-00756 (Claire)
+#
+# tools\sdk_members.txt
+#
+# Read by tools\sdklibbuild.exe (setup.bat, "make sdklib"). Each row names one PSY-Q library member that is
+# built from project source and spliced into the library's archive at the original member's position.
+#
+# MEMBER   LIBRARY   SOURCE
+SSVOL      LIBSND    Bio2\lib\SSVOL.C
+SSDECRES   LIBSND    Bio2\lib\SSDECRES.C
+MIDINOTE   LIBSND    Bio2\lib\MIDINOTE.C
+UT_VVOL    LIBSND    Bio2\lib\UT_VVOL.C
+UT_KEY     LIBSND    Bio2\lib\UT_KEY.C
+UT_KEYV    LIBSND    Bio2\lib\UT_KEYV.C
+VM_ALOC1   LIBSND    Bio2\lib\VM_ALOC1.C
+VM_KEY     LIBSND    Bio2\lib\VM_KEY.C
+VM_PB      LIBSND    Bio2\lib\VM_PB.C
+VM_NOWOF   LIBSND    Bio2\lib\VM_NOWOF.C
+VM_NOWON   LIBSND    Bio2\lib\VM_NOWON.S
+VM_SEQ     LIBSND    Bio2\lib\VM_SEQ.S
+PLAYMODE   LIBSND    Bio2\lib\PLAYMODE.C
+CRES       LIBSND    Bio2\lib\CRES.C
+DECRES     LIBSND    Bio2\lib\DECRES.C
+MIDIREAD   LIBSND    Bio2\lib\MIDIREAD.C
+VM_ALOC2   LIBSND    Bio2\lib\VM_ALOC2.C
+S_SAV      LIBSPU    Bio2\lib\S_SAV.C
+VM_F       LIBSND    Bio2\lib\VM_F.C
+VM_INIT    LIBSND    Bio2\lib\VM_INIT.C
+PADMAIN    LIBPAD    Bio2\lib\PADMAIN.S
+PADIF      LIBPAD    Bio2\lib\PADIF.S
+VM_NO1     LIBSND    Bio2\lib\VM_NO1.S

@@ -9,11 +9,10 @@
  */
 
 /*
-    enemy 33 overlay, linked into two runtime overlay slots (0x17 and 0x35);
-    the build compiles this source once per slot with -DOVL_17 / -DOVL_35,
-    the only per-slot difference being the name of the three exported entry
-    points (Em1xx for slot 0, Em2xx for slot 1). Engine routines are called
-    without prototypes, as implicit declarations.
+    enemy 33 overlay. the build compiles this source twice: -DOVL_17 makes
+    EM3301 with the three exported entry points named *_Em133, -DOVL_35
+    makes EM3300 with them named *_Em233; OVL_17 also adds the trailing pad
+    byte. many engine routines are called without prototypes.
  */
 #include "EM33.H"
 
@@ -23,15 +22,16 @@ extern MATRIX GsIDMATRIX;
 // the module's private work in ENEMY_WORK.Free[]
 #define EF(p)   ((EM33_FREE*)ENEMY_FREE(p))
 
+// none of the life tables below is read in this file
 static USHORT Em23_life = 300;                 // Em23 life, normal difficulty
 static USHORT Em23_life_easy = 300;             // Em23 life, easy difficulty
-// Em2a life per instance, normal difficulty
+// Em2a life values, normal difficulty
 static USHORT Em2a_life[10] =
 {
     250, 450, 300, 300, 220,    // 0 //
     300, 400, 300, 400, 350     // 5 //
 };
-// Em2a life per instance, easy difficulty
+// Em2a life values, easy difficulty
 static USHORT Em2a_life_easy[10] =
 {
     180, 340, 220, 240, 175,    // 0 //
@@ -39,16 +39,16 @@ static USHORT Em2a_life_easy[10] =
 };
 static USHORT Em2b_life = 250;                  // Em2b life, normal difficulty
 static USHORT Em2b_life_easy = 200;             // Em2b life, easy difficulty
-// alternate life table; not read by any code in this file
+// alternate (_flg40) set of the same tables
 static USHORT Em23_life_flg40 = 240;             // Em23 alternate life, normal difficulty
 static USHORT Em23_life_easy_flg40 = 240;        // Em23 alternate life, easy difficulty
-// Em2a alternate life per instance, normal difficulty
+// Em2a alternate life values, normal difficulty
 static USHORT Em2a_life_flg40[10] =
 {
     250, 450, 300, 300, 220,    // 0 //
     300, 400, 300, 400, 350     // 5 //
 };
-// Em2a alternate life per instance, easy difficulty
+// Em2a alternate life values, easy difficulty
 static USHORT Em2a_life_easy_flg40[10] =
 {
     180, 340, 220, 240, 175,    // 0 //
@@ -56,14 +56,15 @@ static USHORT Em2a_life_easy_flg40[10] =
 };
 static USHORT Em2b_life_flg40 = 250;             // Em2b alternate life, normal difficulty
 static USHORT Em2b_life_easy_flg40 = 200;        // Em2b alternate life, easy difficulty
-static SCHAR Em33_me_tate = 0;       // core melee vertical position
-static SCHAR Em33_me_yoko = 0;       // core melee horizontal position
-static SHORT Em33_me_tate_mv = 0;    // core melee vertical speed
-static SHORT Em33_me_yoko_mv = 0;    // core melee horizontal speed
-static SHORT Em33_me_tate_a = 0;     // core melee vertical accel
-static SHORT Em33_me_yoko_a = 0;     // core melee horizontal accel
-static SCHAR Em33_me_tate_d = 0;     // core melee vertical direction
-static SCHAR Em33_me_yoko_d = 0;     // core melee horizontal direction
+static SCHAR Em33_me_tate = 0;       // eye current vertical angle
+static SCHAR Em33_me_yoko = 0;       // eye current horizontal angle
+static SHORT Em33_me_tate_mv = 0;    // eye vertical speed
+static SHORT Em33_me_yoko_mv = 0;    // eye horizontal speed
+static SHORT Em33_me_tate_a = 0;     // eye vertical accel
+static SHORT Em33_me_yoko_a = 0;     // eye horizontal accel
+static SCHAR Em33_me_tate_d = 0;     // eye vertical destination angle
+static SCHAR Em33_me_yoko_d = 0;     // eye horizontal destination angle
+// (part number, XZ radius) pairs for the attack hit tests, indexed by attack type
 static SHORT touch_tbl[10] =
 {
     13,      // 0 //
@@ -77,6 +78,7 @@ static SHORT touch_tbl[10] =
     6,       // 8 //
     1200     // 9 //
 };
+// heading to turn to, indexed by the enemy's Guide_check area (stuck walk and death)
 static SHORT esc_rot_tbl[12] =
 {
     2048,    // 0 //
@@ -92,6 +94,7 @@ static SHORT esc_rot_tbl[12] =
     3072,    // 10 //
     0        // 11 //
 };
+// blood_id_tbl row per damage type (Routine_1 - 1)
 static UCHAR dieblood_type_tbl[20] =
 {
     0, 0, 0, 0, 1,    // 0 //
@@ -99,6 +102,7 @@ static UCHAR dieblood_type_tbl[20] =
     1, 1, 1, 1, 1,    // 10 //
     2, 1, 0, 0, 0     // 15 //
 };
+// blood part number indexed by Damage_no % 3 (the last entry is not indexed)
 static UCHAR blood_pos_tbl[4] =
 {
     24,    // 0 //
@@ -106,11 +110,13 @@ static UCHAR blood_pos_tbl[4] =
     3,     // 2 //
     0      // 3 //
 };
+// part numbers picked at random for blood sprays
 static UCHAR blood_rnd[12] =
 {
     23, 25, 26, 27, 2, 4,    // 0 //
     17, 11, 2, 3, 2, 3       // 6 //
 };
+// parts whose morph weight the entrance sets with Set_sabun
 static UCHAR Mof_parts[8] =
 {
     2, 3, 6, 9, 10,    // 0 //
@@ -171,14 +177,15 @@ static CODE_PTR Mv_jump_tbl[3] =
     &Em33_Mv_jump10,    // 1 //
     &Em33_Mv_jump20     // 2 //
 };
-// guide destination areas, per floor area index
+// room block Em33_Mv_jump20 jumps down to, indexed by the player's Guide_check area
 static CHAR down_dest_tbl[11] =
 {
     0, 2, 2, 10, 5,    // 0 //
     5, 6, 10, 8, 8,    // 5 //
     10                 // 10 //
 };
-// per-area jump destination flags, 11 columns per source area row
+// two 11x11 tables indexed [enemy area][player area]; callers of jump_ck_main
+// allow a jump when the entry is 0
 static CHAR jump_dest_tbl[242] =
 {
     1,      // 0 //
@@ -446,6 +453,7 @@ static CODE_PTR em33_dmg_init[19] =
     &Em33_dmg_combo,    // 17 //
     &Em33_dmg_fire      // 18 //
 };
+// Dmg_stk reduction per damage type, used while Life is at or above 600 (500 easy)
 static UCHAR yoro_tbl00[20] =
 {
     10, 10, 10, 10, 20,    // 0 //
@@ -453,6 +461,7 @@ static UCHAR yoro_tbl00[20] =
     10, 10, 10, 20, 4,     // 10 //
     4, 40, 4, 10, 10       // 15 //
 };
+// the same, used below that Life
 static UCHAR yoro_tbl01[20] =
 {
     10, 10, 10, 10, 20,    // 0 //
@@ -475,6 +484,7 @@ static CODE_PTR pldamage_tbl[4] =
     &Em33_pldmg_combo1,    // 2 //
     &Em33_pldmg_combo1     // 3 //
 };
+// holder part the player follows in Em33_pldmg_combo1, indexed by sequence bits 20-23 minus 1
 static UCHAR catch_parts_tbl[4] =
 {
     9,     // 0 //
@@ -488,6 +498,7 @@ static CODE_PTR Mv_core_tbl[3] =
     &Em33_Mv_core10,    // 1 //
     &Em33_Mv_core20     // 2 //
 };
+// blood effect parameters indexed by the Set_blood type
 static EM33_BLOOD_TBL blood_id_tbl[10] =
 {
     { 0, 1, 0, 6144 },      // 0 //
@@ -582,7 +593,7 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Damage_flg = 0;
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
-    for (i = 0; i < 12; i++) // clears all 12 Free words
+    for (i = 0; i < 12; i++) // clears the first 12 Free words
     {
         ENEMY_FREE(pEm)[i] = 0;
     }
@@ -776,7 +787,7 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
     register ULONG i;
-    register ULONG chr_type; // current sequence phase code
+    register ULONG chr_type; // high half of the current sequence word
 
     switch (pEm->Routine_3)
     {
@@ -1128,7 +1139,7 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 {
     register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
     register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
-    register SHORT dir;   // remaining angle to the player (0 when facing them)
+    register SHORT dir;   // turn step toward the player, 0 when within 0x300 of facing them
     register SHORT range; // attack range for the chosen arm
     register SHORT cnt;   // attack cooldown for the chosen arm
 
@@ -1202,7 +1213,7 @@ static VOID Em33_Mv_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
     register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
     register SHORT dir; // turn direction, -1 or 1
-    register SHORT d2; // scratch angle delta
+    register SHORT d2; // turn step still needed toward the player, 0 when facing
     pTg = &G.Player;
     pFp = EF(pEm);
 
@@ -1263,7 +1274,7 @@ static VOID Mv_turn_ck(ENEMY_WORK* pEm)
 
 static VOID Em33_Mv_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0; // part number of the attacking arm in the touch table
+    register ULONG d0; // the part after the attacking arm's touch_tbl part
 
     Mv_atck_tbl[pEm->Routine_2](pEm, Kan, Seq);
 
@@ -1312,7 +1323,7 @@ static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
     register PLAYER_WORK* pTg; // local alias for the player (G.Player), the enemy's target
     register ULONG chr_type; // current sequence word (frame event flags)
-    register ULONG d0;       // part number of the attacking arm in the touch table
+    register ULONG d0;       // the part after the attacking arm's touch_tbl part
 
     pTg = &G.Player;
     pFp = EF(pEm);
@@ -1556,6 +1567,7 @@ static VOID Em33_Mv_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer3--;
     }
 
+    // indexes by Timer2, not Timer2 - 1 as above, so it tests the next entry's part
     Arm_spark_ck(pEm, touch_tbl[(SCHAR)pEm->Timer2 * 2] + 1);
 }
 
@@ -2059,7 +2071,7 @@ static LONG jump_ck_main(ENEMY_WORK* pEm, LONG Type)
 
 static VOID Mv_jump_ck(ENEMY_WORK* pEm)
 {
-    register ULONG lim; // difficulty-dependent range
+    register ULONG lim; // Life threshold by difficulty; below it the second jump table is used
 
     if (G.Player.Life < 0)
     {
@@ -2166,7 +2178,7 @@ static VOID Em33_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM33_FREE* pFp; // local alias for this enemy's private work (Free[])
-    register LONG lim; // difficulty threshold
+    register LONG lim; // Life threshold that selects the yoro table
 
     pFp = EF(pEm);
 
@@ -2282,7 +2294,7 @@ static VOID Em33_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG i;
     register ULONG max; // number of blood sprays
-    register ULONG add; // blood_rnd base offset chosen by the damage number
+    register ULONG add; // 0 or 4 by damage number; added before the & 7, so it does not change the range
     register ULONG rno; // damage routine number (Routine_1)
 
     rno = pEm->Routine_1;
@@ -2460,7 +2472,7 @@ static LONG Die_move_rot(ENEMY_WORK* pEm, SHORT rot)
 
 static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG d0; // angle remaining to the escape direction, then the floor Y limit
+    register LONG d0; // angle remaining to the escape direction, then the Y that ends the fall
 
     switch (pEm->Routine_2)
     {
@@ -2749,7 +2761,7 @@ static VOID Em33_sce10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_sce20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG d0; // part number of the attacking arm in the touch table
+    register ULONG d0; // the part after touch_tbl entry 0's part
 
     if (pEm->Routine_2 == 0)
     {
@@ -2908,11 +2920,6 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register ENEMY_WORK* pG3; // the enemy holding the player (pEnemy_ptr)
     register PARTS_W* pP_ptr; // walking pointer into this enemy's part work table
     register ULONG d0;        // grab part selector from the holder's sequence word (0 = none)
-    // move_selector: __real__ holds pEm->Routine_1 (the saved move/routine selector); __imag__ is
-    // never assigned. The complex-packing is needed so the value survives, in the same register,
-    // across the cast-and-store below -- *(ULONG*)&pEm->Move_no = __real__ move_selector + 0xF0001 --
-    // where register pressure from pEm, Kan, Seq and the pointer cast otherwise forces a reload.
-    __complex__ unsigned long move_selector;
 
     Kan = (ULONG)pEm->pKan_t_ptr;
     Seq = (ULONG)pEm->pSeq_t_ptr;
@@ -2920,9 +2927,8 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (pEm->Routine_2 == 0)
     {
         pEm->Routine_2 = 1;
-        __real__ move_selector = pEm->Routine_1;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
-        *(ULONG*)&pEm->Move_no = __real__ move_selector + 0xF0001;
+        *(ULONG*)&pEm->Move_no = pEm->Routine_1 + 0xF0001;
         Joint_move(pEm, Kan, Seq, 0x100);
         Snd_se_stad(((pEm->Timer0 + 1) << 16) | 0x4000001, &pEm->Pos_x);
     }
@@ -2953,7 +2959,7 @@ VOID Pldie_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register ENEMY_WORK* pTg; // the enemy holding the player (pEnemy_ptr)
     register ULONG chr_type;  // current sequence word (frame event flags)
     register ULONG i;
-    register UCHAR Ofs; // Dual Shock vibration strength offset
+    register UCHAR Ofs; // subtracted from most vibration start delays
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -3318,7 +3324,7 @@ static LONG Arm_touch_ck(ENEMY_WORK* pEm, ULONG Type)
     {
         if (L_pos_ckXZ(&pTg->Pos_x, pPt->Workm.t, touch_tbl[Type * 2 + 1]))
         {
-            if (abs(pEm->Pos_y - pPt->Workm.t[1]) < 3300)
+            if (abs(pEm->Pos_y - pPt->Workm.t[1]) < 3300) // the enemy's own height, not the player's
             {
                 return 1;
             }
@@ -3402,9 +3408,9 @@ static LONG Ck_schit(ENEMY_WORK* pEm, ULONG no, LONG r)
 
 static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[3] = { 2, 46, 54 }; // index list passed to Texture_Move_GT3
+    UCHAR Me3[3] = { 2, 46, 54 }; // count, then the eye GT3 polygon indices for Texture_Move_GT3
 
-    // index list passed to Texture_Move_GT4
+    // count, then the eye GT4 polygon indices for Texture_Move_GT4
     UCHAR Me4[15] =
     {
         14,   // 0 //
@@ -3423,9 +3429,9 @@ static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         49,   // 13 //
         52    // 14 //
     };
-    register SHORT Tmp_t; // previous vertical accel, then previous vertical position
-    register SHORT Tmp_y; // previous horizontal accel, then previous/delta horizontal position
-    SHORT Dt;             // vertical position delta this frame
+    register SHORT Tmp_t; // previous vertical accel, then previous vertical angle
+    register SHORT Tmp_y; // previous horizontal accel, then previous angle, then its movement
+    SHORT Dt;             // vertical eye movement this frame
 
     Tmp_t = Em33_me_tate_a;
     Tmp_y = Em33_me_yoko_a;

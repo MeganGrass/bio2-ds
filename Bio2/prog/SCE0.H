@@ -19,40 +19,40 @@ struct tagMODEL_LINK_INFO
 };
 
 /*
-    One scenario (event script) task. Data is the script read position, Lstack/Lbreak/Lcnt and Ifel_ctr/
-    Loop_ctr track nested blocks, and Stack/pS_SP hold the subroutine return stack. The Spd/Dspd/Aspd fields
-    are the speed and its change for the enemy the script drives (pWork).
+    One scenario (event script) task. Data is the script read position; Lstack/Lbreak/Lcnt and Ifel_ctr/
+    Loop_ctr track nested blocks, Stack/pS_SP hold the jump targets of open if blocks and Ret_addr the
+    subroutine return addresses. The speed fields are applied to the work the script drives (pWork).
  */
 struct tagSCE_TASK
 {
-    UCHAR Routine0;                    // current opcode handler index, reset to 0 by Event_init
+    UCHAR Routine0;                    // zeroed by Event_init; no reader found
     UCHAR Status;                      // 0 = task idle, nonzero = running
-    SCHAR Sub_ctr;                      // nested Gosub depth, indexes Stack/Ret_addr/Ifel_ctr/Loop_ctr
-    UCHAR Task_level;                  // task slot index (room script 0-9, door scene 10-13)
+    SCHAR Sub_ctr;                      // nested Gosub depth, indexes the per-level arrays below
+    UCHAR Task_level;                  // slot number written at setup (Sce_test_init writes it reversed); no reader found
     SCHAR Ifel_ctr[4];                  // per-Sub_ctr nested if/else depth, -1 = no open block
-    SCHAR Loop_ctr[4];                  // per-Sub_ctr nested loop depth, -1 = no open loop
-    CHAR Loop_if_class[4][4];           // saved Ifel_ctr per loop level, restored when the loop exits
+    SCHAR Loop_ctr[4];                  // per-Sub_ctr nested loop/switch/sleep depth, -1 = none open
+    CHAR Loop_if_class[4][4];           // Ifel_ctr saved when a loop or switch opens, restored by Break
     UCHAR* Data;                        // current script read position
-    UCHAR* Lstack[4][4];                // loop body start position per Sub_ctr/Loop_ctr level
-    UCHAR* Lbreak[4][4];                // loop exit (break) position per Sub_ctr/Loop_ctr level
-    SHORT Lcnt[4][4];                   // remaining iteration count per Sub_ctr/Loop_ctr level
-    ULONG Stack[4][8];                  // Gosub return-address stack per Sub_ctr level
+    UCHAR* Lstack[4][4];                // position a loop returns to (For/Do: body start, While: the While opcode)
+    UCHAR* Lbreak[4][4];                // loop or switch exit position, used by Break
+    SHORT Lcnt[4][4];                   // remaining loop passes or sleep frames per Sub_ctr/Loop_ctr level
+    ULONG Stack[4][8];                  // per-Sub_ctr stack of if-block jump targets
     ULONG* pS_SP;                       // current write position into Stack
     UCHAR* Ret_addr[4];                 // Gosub return address per Sub_ctr level
-    ENEMY_WORK* pWork;                  // enemy/object/door work this task drives
-    SHORT Spd_x;                        // pWork speed, X
-    SHORT Spd_y;                        // pWork speed, Y
-    SHORT Spd_z;                        // pWork speed, Z
-    SHORT Dspd_x;                       // pWork speed delta, X
-    SHORT Dspd_y;                       // pWork speed delta, Y
-    SHORT Dspd_z;                       // pWork speed delta, Z
-    SHORT Aspd_x;                       // pWork angular speed, X
-    SHORT Aspd_y;                       // pWork angular speed, Y
-    SHORT Aspd_z;                       // pWork angular speed, Z
-    SHORT Adspd_x;                      // pWork angular speed delta, X
-    SHORT Adspd_y;                      // pWork angular speed delta, Y
-    SHORT Adspd_z;                      // pWork angular speed delta, Z
-    ULONG R_no_bak;                     // saved Routine_0..3 of pWork, pushed/popped by Plc_stop
+    ENEMY_WORK* pWork;                  // player/enemy/object/door work this task drives
+    SHORT Spd_x;                        // speed added to pWork position, X
+    SHORT Spd_y;                        // speed added to pWork position, Y
+    SHORT Spd_z;                        // speed added to pWork position, Z
+    SHORT Dspd_x;                       // rotation speed added to pWork Cdir_x
+    SHORT Dspd_y;                       // rotation speed added to pWork Cdir_y
+    SHORT Dspd_z;                       // rotation speed added to pWork Cdir_z
+    SHORT Aspd_x;                       // acceleration added to Spd_x
+    SHORT Aspd_y;                       // acceleration added to Spd_y
+    SHORT Aspd_z;                       // acceleration added to Spd_z
+    SHORT Adspd_x;                      // rotation acceleration added to Dspd_x
+    SHORT Adspd_y;                      // rotation acceleration added to Dspd_y
+    SHORT Adspd_z;                      // rotation acceleration added to Dspd_z
+    ULONG R_no_bak;                     // Routine_0..3 of pWork, saved and restored by Plc_stop
 };
 
 // SCE opcode handler (entries of Sce_jmp_tbl, copied to the ScratchPad)
@@ -74,161 +74,157 @@ struct tagSCENARIO
     UCHAR C_id;                         // Id of the enemy whose model is cached in pC_em
     UCHAR C_model_type;                 // Model_type of the enemy cached in pC_em
     UCHAR C_kind;                       // kind value of the enemy cached in pC_em
-    UCHAR Mizu_div_max;                 // water subdivision count for the current effect
-    UCHAR Mizu_div_ctr;                 // water subdivision in-progress counter
-    UCHAR Rbj_reset_flg;                // rigid body joint reset flag
+    UCHAR Mizu_div_max;                 // limit on water subdivisions per frame (MIZU_SYS.C)
+    UCHAR Mizu_div_ctr;                 // water subdivisions used so far, cleared by Sce_work_clr
+    UCHAR Rbj_reset_flg;                // set by the Rbj_reset opcode, cleared by Sce_work_clr_set; no reader found
     UCHAR Se_tmp0;                      // first sound-effect lookup key (em_se_tbl)
     UCHAR Se_tmp1;                      // second sound-effect lookup key (em_se_tbl)
-    UCHAR Se_vol;                       // sound effect volume
+    UCHAR Se_vol;                       // Volume_Se saved by the Se_vol opcode, 0xFF = nothing saved
 };
 
 extern SCENARIO Sce;                    // scenario state, sizeof(SCENARIO) 5236; zero-initialised
 extern ULONG Padd2_mode;                // pad2 input mode; unused in this source tree
 extern UCHAR em_se_tbl[200];            // enemy sound-effect pair table, read by Sce_se_set
-extern SCE_JMP_FUNC Sce_jmp_tbl[143];   // script opcode handler table, copied to the ScratchPad each frame
+extern SCE_JMP_FUNC Sce_jmp_tbl[143];   // script opcode handler table; the room schedulers copy it to the ScratchPad
 extern UCHAR Em_kind_tbl[];             // enemy Id -> kind byte lookup table, searched by Em_kind_search
 
 /*
-    Sce_test_init
-    Initialises all 14 SCE task slots and sets the script random seed.
-    Note: Task_level is stored in descending order (13..0) across Sce_task[0..13].
+    sets up all 14 task slots as idle with no open blocks and seeds
+    Sce.Random_base. Task_level is written in descending order, 13 down to 0
  */
 VOID Sce_test_init(VOID);
 
 /*
-    Sce_rnd_item_set
-    Seeds Rnd() from the VSync counter, then builds a random 8-bit mask with
-    exactly four bits set (four "hits" out of eight). The mask is stored in
-    the low byte of Item_flg[7] and its complement in the low byte of ExData0[7].
-    Called from Title_game_init.
+    calls Rnd() VSync(-1) % 512 times, then builds a random 8-bit mask with
+    exactly four bits set; stores it in the low byte of Item_flg[7] and its
+    complement in the low byte of ExData0[7]
  */
 VOID Sce_rnd_item_set(VOID);
 
 /*
-    Em_kind_search
-    Searches Em_kind_tbl (Id, kind byte pairs) for Id and returns the kind.
-    Returns 0x80 if not found.
-    Note: the loop only continues while the next Id byte is 0xFF, so only
-    the first entry is actually tested.
+    returns the kind byte paired with Id in Em_kind_tbl, or 0x80 if not
+    found. the loop continues only while the next Id byte is 0xFF, so only
+    the first pair is tested
  */
 ULONG Em_kind_search(ULONG Id);
 
 /*
-    Sce_se_set
-    Looks up the Se_tmp0/Se_tmp1 pair in em_se_tbl. If found, the index is
-    stored in G.Em_se_set_no and BE_FLG 0x2000 is set on the live enemies
-    whose Se_type matches the second member of the pair.
+    finds the em_se_tbl pair that holds Se_tmp0 (and Se_tmp1 when that is
+    nonzero), in either order, stores its index in G.Em_se_set_no and sets
+    Be_flg 0x2000 on the live enemies (G.pEnemy[1] on) whose Se_type is the
+    key matching the pair's second member. G.Em_se_set_no is 0xFF when both
+    keys are 0 or no pair matches
  */
 VOID Sce_se_set(VOID);
 
 /*
-    Sce_rnd_set
-    Updates the script random number each frame.
-    Uses Rnd() in debug mode (System_flg 0x1000000), otherwise steps the
-    Random_base generator.
+    stores a new value in G.SaveData.Sce_random: from Rnd() when
+    SYS_EX_BATTLE is set, otherwise by stepping Sce.Random_base
  */
 VOID Sce_rnd_set(VOID);
 
 /*
-    Sce_model_init
-    Clears the 32 object model slots and assigns tpage/clut for each room
-    object model, mapping its TIM if it differs from the previous one.
+    clears Be_flg and Free0 of the 32 object model slots, then gives each
+    room object model the current tpage/clut and maps its TIM. a model with
+    the same TIM as the previous one copies that slot's tpage/clut; one whose
+    TIM pointer equals the room base gets Be_flg 0x80000000 instead
  */
 VOID Sce_model_init(VOID);
 
 /*
-    Sce_work_clr
-    Clears per-frame work variables (atari flags, use flags, mizu counter).
+    sets F_atari, U_atari, Use_id and Get_id to -1 and clears Room_flg[1],
+    G.Use_flg and Sce.Mizu_div_ctr
  */
 VOID Sce_work_clr(VOID);
 
 /*
-    Sce_work_clr_at
-    Resets At_obj_no / At_sce_no to 0xFF for the player, all live enemies and
-    all live object models.
+    sets At_obj_no and At_sce_no to 0xFF for the player, the live enemies
+    from G.pEnemy[2] on and the live room object models
  */
 VOID Sce_work_clr_at(VOID);
 
 /*
-    Sce_work_clr_set
-    Full room-change work reset: task slots 0..9, AOT list, flags,
-    enemy/model state, priority Be_flg table.
+    room-change reset: idles task slots 0..9, empties the AOT list, resets
+    the room flags, the enemy model and sound caches, the colour-change count
+    and Cd.Vol, sets all Pri_be_flg words to ones, and clears player Be_flg
+    0x400 and the high four Type bits
  */
 VOID Sce_work_clr_set(VOID);
 
 /*
-    Sce_aot_init
-    Clears the G.Sce_aot pointer array and resets G.nSce_aot.
+    clears the 32 G.Sce_aot pointers and G.nSce_aot
  */
 VOID Sce_aot_init(VOID);
 
 /*
-    Event_init
-    Initialises a SCE task to run event Evt_no of the current script.
+    marks a task running at the start of event Evt_no of Sce.pCScd: resets
+    pS_SP to the current Sub_ctr level's stack and sets Ifel_ctr[0] and
+    Loop_ctr[0] to -1 (always level 0)
  */
 VOID Event_init(SCE_TASK* pSce, ULONG Evt_no);
 
 /*
-    Event_exec
-    Starts event Evt_no on task Task_level. A Task_level outside the
-    normal range selects the first free task (2..9 for room scripts,
-    10..13 otherwise); if all are busy the last one is reused.
+    starts event Evt_no on task slot Task_level, clearing its Sub_ctr and
+    speed fields. a Task_level of 10 or more for a room script (14 or more
+    for a door scene) picks the first idle slot of 2..9 (10..13); if all
+    are busy the last one is reused
  */
 VOID Event_exec(ULONG Task_level, ULONG Evt_no);
 
 /*
-    Sce_col_chg_init
-    Initialises colour/texture change work for all active CC_WORK entries.
+    for each of the Cc_work.Ccol_no colour-change records, calls
+    Col_chg_init when Cc_ctr bit 0x80 is set, else Tex_chg_init when bit
+    0x40 is set
  */
 VOID Sce_col_chg_init(VOID);
 
 /*
-    Sce_mirror_init
-    Builds the mirror (reflected) player model if the mirror flag is set.
+    when STAT_MIRROR_MATRIX is set, builds the mirrored copy of the player
+    model and weapon in the work area, restoring body part 11's own model
+    pointers before copying and re-attaching the weapon afterwards
  */
 VOID Sce_mirror_init(VOID);
 
 /*
-    Sce_kirakira_set
-    Spawns the sparkle (kirakira) effect on live object models whose Free0
-    (the Item_aot_set action byte) has bit 0x80 set; bits 0x60 select the
-    effect size (0 -> 1).
+    spawns the sparkle effect on the live room object models whose Free0
+    (the item action byte) has bit 0x80 set; bits 0x60 select the effect
+    type for size 1..3 (0 counts as 1)
  */
 VOID Sce_kirakira_set(VOID);
 
 /*
-    Sce_fade_chk
-    Re-applies the room fade while Status_flg 0x80000 is set.
+    while STAT_ROOM_FADE is set, sets up fade slot 2 again at level 0x800
  */
 VOID Sce_fade_chk(VOID);
 
 /*
-    Stage_room_to_mapno
-    Returns the Map_flg bit index for (Stage_no, Room_no).
-    Note: there is no default case. For Stage_no > 6 the jump-table bound
-    check branches straight to the return with Base never written, so the
-    result is whatever Base held plus Room_no. Stage_no is always 0..6 in play.
+    returns the Map_flg bit index of a room: the stage's base number plus
+    Room_no. there is no default case, so the base is uninitialised for a
+    Stage_no outside 0..6
  */
 INT Stage_room_to_mapno(INT Stage_no, INT Room_no);
 
 /*
-    Sce_scheduler_set
-    Room-init scheduler: resets work, runs the init (Scdx) and main (Scd)
-    scripts once, then runs the post-init helpers.
+    room load: when SYS_EX_BATTLE is set, sets or clears Common_flg bit 0xFF
+    according to whether the room's Map_flg bit is clear. then resets the
+    scenario work, runs event 0 of the init script (pScdx, task 0) and of the
+    main script (pScd, task 1) for one scheduler pass, and runs the sound,
+    colour-change, mirror and sparkle setup
  */
 VOID Sce_scheduler_set(VOID);
 
 /*
-    Sce_scheduler
-    Per-frame scheduler: runs event 1 of the room script and all live tasks.
+    per frame: re-applies the room fade, then, unless Stop_flg bit 0x2000000
+    is set, starts event 1 of the room script on task 0 and runs the tasks
  */
 VOID Sce_scheduler(VOID);
 
 /*
-    Sce_scheduler_main
-    Runs tasks 0..9 through the opcode jump table copied to the ScratchPad.
-    An opcode returns 1 to continue, 2 to yield; any other value pops the
-    script return address (end of a nested if/else block) and continues.
+    runs each active task 0..9 through the opcode table in the ScratchPad.
+    a handler returns 1 to run the next opcode and 2 to yield; any other
+    value pops the innermost if block's jump target into Data and continues,
+    or ends the task's turn when no if block is open. then clears the
+    per-frame work and the At numbers
  */
 VOID Sce_scheduler_main(VOID);
 

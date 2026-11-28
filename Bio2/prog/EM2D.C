@@ -16,12 +16,15 @@
 extern GLOBAL G; // shared game-global state
 
 // ---- data ----
-static UCHAR Se_call; // frames remaining before the next enemy sound effect may play
+static UCHAR Se_call; // sound 4 cooldown; counted down once per update by each hand with Type bit 4
 
-static USHORT Em23_life = 0x12C;      // Em23 base life, normal difficulty
-static USHORT Em23_life_easy = 0x12C; // Em23 base life, easy difficulty
+// the Em23, Em2a and Em2b life values below are not read in this file;
+// EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked
 
-// Em2a base life by sub-type, normal difficulty
+static USHORT Em23_life = 0x12C;
+static USHORT Em23_life_easy = 0x12C;
+
+// Em2a life, ten entries
 static USHORT Em2a_life[10] =
 {
     0xFA,  // 0 //
@@ -36,7 +39,6 @@ static USHORT Em2a_life[10] =
     0x15E  // 9 //
 };
 
-// Em2a base life by sub-type, easy difficulty
 static USHORT Em2a_life_easy[10] =
 {
     0xB4,  // 0 //
@@ -51,13 +53,13 @@ static USHORT Em2a_life_easy[10] =
     0x12C  // 9 //
 };
 
-static USHORT Em2b_life = 0xFA;      // Em2b base life, normal difficulty
-static USHORT Em2b_life_easy = 0xC8; // Em2b base life, easy difficulty
+static USHORT Em2b_life = 0xFA;
+static USHORT Em2b_life_easy = 0xC8;
 
-static USHORT Em23_life_flg40 = 0xF0;      // Em23 base life, normal difficulty, alternate life set
-static USHORT Em23_life_easy_flg40 = 0xF0; // Em23 base life, easy difficulty, alternate life set
+// the _flg40 values: second set, used by those files when SYS_ALT_DATA_SET is set
+static USHORT Em23_life_flg40 = 0xF0;
+static USHORT Em23_life_easy_flg40 = 0xF0;
 
-// Em2a base life by sub-type, normal difficulty, alternate life set
 static USHORT Em2a_life_flg40[10] =
 {
     0xFA,  // 0 //
@@ -72,7 +74,6 @@ static USHORT Em2a_life_flg40[10] =
     0x15E  // 9 //
 };
 
-// Em2a base life by sub-type, easy difficulty, alternate life set
 static USHORT Em2a_life_easy_flg40[10] =
 {
     0xB4,  // 0 //
@@ -87,10 +88,10 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x12C  // 9 //
 };
 
-static USHORT Em2b_life_flg40 = 0xFA;      // Em2b base life, normal difficulty, alternate life set
-static USHORT Em2b_life_easy_flg40 = 0xC8; // Em2b base life, easy difficulty, alternate life set
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
 
-// hand part indices by side (0 = right, 1 = left)
+// part indices of the two hands; the row used is Type bit 0
 static UCHAR P_hand[2][7] =
 {
     { 1, 2, 3, 4, 5, 6, 7 },     // 0 //
@@ -335,9 +336,9 @@ static VOID Em2d_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_mv00_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // turn needed to face the player within the narrow 0x2F8 cone
+    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 0x2F8 of the facing
     register ULONG LL;      // distance to the player
-    SHORT Ck; // blocked-path flag from Goto00_ck
+    SHORT Ck; // Goto00_ck result: 0 when the player is within 0x400 of the facing
     LL = pEm->L_pl;
 
     Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x400);
@@ -573,7 +574,7 @@ static VOID Em2d_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Timer1 = 150;
 
-        if (G.Player.Life > 100)
+        if (G.Player.Life > 100)    // stores the same value as above, so the test has no effect
         {
             pEm->Timer1 = 150;
         }
@@ -653,7 +654,7 @@ static VOID Em2d_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em2d_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(); // repeats the file-scope Joint_move prototype at block scope
+    extern ULONG Joint_move(); // repeats the file-scope Joint_move declaration at block scope
 
     switch (pEm->Routine_2)
     {
@@ -803,7 +804,7 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2d_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pAi;       // enemy that grabbed the player (the attacker)
-    register UCHAR Cdir_ck_flg;     // Cdir_ck result: whether the two face each other and need a half turn
+    register UCHAR Cdir_ck_flg;     // Cdir_ck result: nonzero when the two face within a quarter turn of each other
 
     pAi = pEm->pEnemy_ptr;
 

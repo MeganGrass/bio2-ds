@@ -31,227 +31,434 @@
 #define Sca_get_dir ((LONG (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
 /*
-    per-frame update: ticks the damage cooldown, checks line of sight to the
-    player to arm/disarm the peck hitbox, pulls the hitbox down while
-    perched low, dispatches to the current routine, updates the shadow and
-    lock-on state, and runs the obstacle and scale/collision checks
+    per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
+    Damage_cnt, records whether the line to the player is clear, raises the
+    Atd[0] box by 350 while the player is within 900, runs the Routine_0
+    handler, sizes the shadow, releases the attack lock when due, and runs
+    enemy and scenery collision
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
-// scales the shadow down with height above ground, except while in the dedicated flight routine
+/*
+    unless dead (Routine_0 7), sets both shadow half-sizes: 400 at or below
+    250 over the ground, smaller the higher the crow is above that
+ */
 static VOID Em21_kage_set(ENEMY_WORK* pEm);
 
 /*
-    sets up a freshly spawned crow: clears its overlay work area, inits the
-    joint move and neck/attack-hitbox fields, computes ground height and
-    shadow, special-cases the flock and perched sub-types, and registers
-    the player-damage callback
+    sets up a freshly spawned crow: clears its work area, poses the joints,
+    sets neck, attack box, ground height and shadow, and registers the
+    player-damage handler. Type bit 14 (then cleared) sets
+    EM21_FLG_TIMED_WAKE, starts it in the scenario routine (sub-state
+    Type & 0xF) and runs that at once; Type bit 6 turns scenery
+    collision off and sets Damage_cnt 0x80
  */
 static VOID Em21_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// picks the idle flutter timer, then dispatches to the indoor or outdoor branch/move tables by Type
+/*
+    sometimes picks a random room area to wander to, counts Pl_dead_cnt
+    down while the player's life is negative, runs Root_ck toward that area
+    or the player, then runs the Routine_1 branch check and move (Type bit
+    7 selects the outdoor tables, which match the indoor ones). it wanders
+    only while Idly_cnt is nonzero, and only if EM21_FLG_GROUP_HOLD is
+    clear (player alive) or Pl_dead_cnt is nonzero (player dead). the test
+    that would clear Idly_flg when the timer runs out never passes
+ */
 static VOID Em21_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// branch check from perched wait: switches to takeoff when the player closes in, a room flag is set, or the idle timer runs out
+/*
+    perched wait check: goes to the pre-takeoff wait (move 1) when the
+    player is within 1800, on Room_player_flg bit 2 within 5400 or bit 0 at
+    any range, or, once EM21_FLG_TIMED_WAKE is set, when Timer0 runs out.
+    does nothing near a dead player after Pl_dead_cnt expires
+ */
 static VOID Em21_br_wait_i(ENEMY_WORK* pEm);
 
-// perched wait: cycles through idle/peck/takeoff animation picks by a small randomized state machine
+/*
+    perched wait: after a random pause picks one of several idle motions
+    (some with sound 6, one replayed backwards after a hold, and a rare one
+    that moves the crow and then restores its position), then pauses again
+ */
 static VOID Em21_mv_wait_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_go_wait_i(ENEMY_WORK* pEm);
 
-// counts down, then switches to a flight or perched-wait variant by Type
+/*
+    waits 0-7 frames, then glides (Type bit 6 set) or takes off
+ */
 static VOID Em21_mv_go_wait_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_take_off_i(ENEMY_WORK* pEm);
 
-// take-off launch: picks an initial climb speed/sound/feather burst by sub-state, then steers toward the player while climbing until the joint move finishes
+/*
+    take-off: steps through timed vertical speeds with sounds and feathers
+    while accelerating forward, then flies once the motion ends. each frame
+    it turns toward either the player or, at random, the point given by the
+    player's offset from the crow
+ */
 static VOID Em21_mv_take_off_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_glide_i(ENEMY_WORK* pEm);
 
-// glide toward the player, accelerating, then transitions to flight once the joint move finishes
+/*
+    glide: moves straight for 13 frames, then turns collision back on,
+    clears Damage_cnt bit 7 and descends while turning toward the player;
+    flies once the motion ends
+ */
 static VOID Em21_mv_glide_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    branch check during flight: switches to perch when far from the
-    player, periodically rolls a random timer to switch to ascend or
-    descend, runs the scale-wall avoidance check, and runs the player-dead
-    or attack/retreat checks
+    flight checks: beyond 7200 from the player picks landing or quick turn
+    at random. 1 frame in 16 sets a random Timer0 and climbs if less than
+    3600 above the player's ground, else descends. then runs the wall check
+    and either the dead-player check or the attack and flee checks. later
+    checks override earlier choices
  */
 static VOID Em21_br_flight_i(ENEMY_WORK* pEm);
 
-// flight movement: picks a flap animation/climb speed, steers toward the current destination, and loops until the timer runs out
+/*
+    flight: plays one of two flapping motions for a random time while
+    turning toward Dest and accelerating, then picks again
+ */
 static VOID Em21_mv_flight_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// branch check while ascending: switches to flight once past the ceiling or the timer runs out, and runs the scale-wall and attack/retreat checks
+/*
+    climb checks: flies level once more than 4800 above the player's ground
+    or when Timer0 runs out; then the same checks as in flight
+ */
 static VOID Em21_br_up_i(ENEMY_WORK* pEm);
 
-// ascend movement: climbs toward the destination, picking up speed
+/*
+    climbs (Spd_y -40) while turning toward Dest and accelerating
+ */
 static VOID Em21_mv_up_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// branch check while descending: switches to flight once past the floor or the timer runs out, and runs the scale-wall and attack/retreat checks
+/*
+    descent checks: flies level once less than 1800 above the player's
+    ground or when Timer0 runs out; then the same checks as in flight
+ */
 static VOID Em21_br_down_i(ENEMY_WORK* pEm);
 
-// descend movement: dives toward the destination, picking up speed
+/*
+    descends (Spd_y 40) while turning toward Dest and accelerating
+ */
 static VOID Em21_mv_down_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_landing_i(ENEMY_WORK* pEm);
 
-// landing sequence: settles toward the ground, then steps through a short touchdown animation before switching to perch
+/*
+    landing: descends toward 250 above the ground, runs a short touchdown
+    sequence and a turn toward Dest, then takes off again, or waits if the
+    player is dead and Pl_dead_cnt has expired
+ */
 static VOID Em21_mv_landing_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// run-away check only
+/*
+    runs only the flee check
+ */
 static VOID Em21_br_quick_turn_i(ENEMY_WORK* pEm);
 
-// quick turn: banks toward the destination while braking, then switches to flight once realigned or the timer runs out
+/*
+    quick turn: turns toward Dest at 0x60 per frame, adding the leftover
+    EF->Tmp value to the heading, then flies once aligned or after a random
+    time
+ */
 static VOID Em21_mv_quick_turn_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_jump_i(ENEMY_WORK* pEm);
 
-// short hop toward the destination, then switches to perched wait once the joint move finishes
+/*
+    turns toward Dest while playing motion 8 (no speed is applied), then
+    waits with a random Timer0
+ */
 static VOID Em21_mv_jump_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no transition logic
+/*
+    empty
+ */
 static VOID Em21_br_fall_i(ENEMY_WORK* pEm);
 
-// startled fall: plays the cry/impact sounds, applies gravity, settles on landing, then switches to a crash routine
+/*
+    fall: plays sound 3, drops under gravity, lies for a random time with
+    sound 5 on landing, then gets up into move 9
+ */
 static VOID Em21_mv_fall_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// switches to flight once off the player or the peck hitbox is closed, and runs the run-away check
+/*
+    crash-dive checks: flies on if not facing the player or the line to the
+    player is blocked; then the flee check
+ */
 static VOID Em21_br_crash_f_i(ENEMY_WORK* pEm);
 
-// forced crash-dive on the player: climbs/dives to match the player's height while closing in, then switches to peck once near or stays locked on
+/*
+    crash dive: turns toward the player, speeding up, while closing on a
+    height 2700 above the player's ground (the climb or descent direction
+    is fixed at the start). it advances only while At_em_no is nonzero;
+    while it is 0 and within 360 of that height, it switches to the crash
+    if faster than 230, else quick-turns away. sound 1's repeat timer
+    reloads Cnt2 instead of Cnt, so it replays only when Cnt wraps
+ */
 static VOID Em21_mv_crash_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// run-away check only
+/*
+    runs only the flee check
+ */
 static VOID Em21_br_crash_i(ENEMY_WORK* pEm);
 
-// crash landing: sets the pad-vibration pattern and crash sound, falls under gravity, settles, then switches to peck or perched wait
+/*
+    crash into the player: starts the player's damage routine (side by
+    facing) with vibration, then the crow falls, lies for a random time and
+    goes to move 9 if facing Dest, else to waiting
+ */
 static VOID Em21_mv_crash_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// closes the peck hitbox and switches to flight once off the player, then runs the run-away check
+/*
+    peck-dive checks: if not facing the player or the line to the player is
+    blocked, restores the 350 attack box and flies; then the flee check
+ */
 static VOID Em21_br_peck_f_i(ENEMY_WORK* pEm);
 
-// forced peck-dive on the player: closes to peck range while matching the player's height, then switches to the peck attack
+/*
+    peck dive: homes on the player (turning and accelerating differently if
+    EM21_FLG_GRABBED_PLAYER is clear) toward a fixed height over the
+    player's ground, shrinking the attack box within 900. within 650 it
+    stops advancing, and pecks once also within 100 of that height. sound 1
+    has the same repeat quirk as the crash dive
+ */
 static VOID Em21_mv_peck_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// run-away check only
+/*
+    runs only the flee check
+ */
 static VOID Em21_br_peck_i(ENEMY_WORK* pEm);
 
 /*
-    peck attack: dives onto the player and locks them into the grab/peck
-    animation (with Dual Shock vibration), applies damage over a flutter
-    loop, releases either into a recoil hold or back to perched wait, and
-    on release locks the player into the hit reaction
+    peck attack: the crow holding EM21_FLG_GRABBED_PLAYER puts the player
+    into this overlay's damage reaction, flags the other crows, and takes 5
+    life with vibration on every pass of a bobbing loop. it ends when the
+    hold timer (drained faster while Gacha_ch is true) goes negative or the
+    damage call reports a death or near-death; it then flies off and, if it
+    held the player, releases them and tells the other crows to flee
  */
 static VOID Em21_mv_peck_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// root check, then dispatches to the current damage sub-handler by Routine_1
+/*
+    runs Root_ck toward the player, then the Routine_1 damage handler
+ */
 static VOID Em21_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// light knockback: plays the hit sound, spawns blood/feathers, pushes back and arcs under gravity, lands, then dies or recovers by life
+/*
+    knocked down: falls while rolling and sliding away from the player,
+    shedding blood and feathers. on landing it dies if Life is negative,
+    else lies a while and gets up
+ */
 static VOID Em21_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// heavy hit: scatters every body part into a randomized bounce or fall, spawns a burst of blood and feathers, then marks the crow dead
+/*
+    blown apart: sets each of parts 0-12 to one of two break-apart motions
+    (randomly for most), spawns blood and feathers, marks the crow dead and
+    enters dead state 1
+ */
 static VOID Em21_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// sets one body part to tumble with a bounce
+/*
+    sets Be_flg bits 0x4A, the Free[] parameters (heading B_y) and the color
+    of a part for the first break-apart motion
+ */
 static VOID Em21_parts_bobm_set(PARTS_W* pP_ptr, LONG B_y);
 
-// sets one body part to tumble and fall away
+/*
+    sets Be_flg bits 0x1062 and randomized motion parameters (around D_y) of
+    a part for the second break-apart motion
+ */
 static VOID Em21_parts_fall_set(PARTS_W* pP_ptr, LONG D_y);
 
-// light fall damage: plays the hit cry, spawns blood/feathers, slows and tumbles under gravity, lands and settles
+/*
+    fatal hit: falls on its remaining velocity, then slides to a stop and
+    enters dead state 0; touching scenery on the way instead tilts it and
+    enters dead state 2
+ */
 static VOID Em21_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// heavy fall damage: plays the hit cry, spawns blood/feathers, and arcs/slides to a stop on landing before settling
+/*
+    fatal hit that flings the crow along the player's heading: on landing it
+    slides into dead state 3; hitting scenery bounces it back to fall into
+    that state
+ */
 static VOID Em21_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no scripted death behavior
+/*
+    empty; not referenced (Routine_0 3 also uses Em21_Damage)
+ */
 static VOID Em21_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// root check, then dispatches to the current scripted sub-state by Routine_1
+/*
+    runs Root_ck toward the player, then the Routine_1 scenario handler
+ */
 static VOID Em21_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// runs the perched-wait step, then advances a scripted waiting state machine that toggles a sequencer flag until the script trigger fires
+/*
+    scenario perched wait: runs the normal wait and leaves for move 1 when
+    Sce_free0 bit 0 is set. while Routine_3 is 0 or 1 sound 6 is muted; from
+    2 on it is allowed and Room_player_flg bit 0 also triggers the exit
+ */
 static VOID Em21_sce_wait(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// scripted dive-bombing run: launches at the player through two fixed waypoints, then returns to perched wait
+/*
+    scripted flight: on Sce_free0 bit 1 flies toward two fixed points in
+    turn, then resumes normal flight
+ */
 static VOID Em21_sce_rush(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// scripted forced crash: launches, then decelerates into a crash landing
+/*
+    scripted entrance: stays hidden without scenery collision until
+    Sce_free0 bit 2, then flies forward while slowing for 7 frames, turns
+    collision on and resumes normal flight
+ */
 static VOID Em21_sce_crash(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current post-death sub-state by Routine_1
+/*
+    runs the Routine_1 dead-state handler
+ */
 static VOID Em21_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// post-death corpse: pulses the shadow color and sways through a crumple animation for a random duration, then settles
+/*
+    corpse: recolors the shadow and grows it for 60 frames, and twitches
+    with lengthening pauses until it stays still
+ */
 static VOID Em21_dead_normal(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// marks the shadow transparent on the first frame
+/*
+    on the first frame turns the shadow off and sets Be_flg bit 1 and
+    Damage_cnt 0x80
+ */
 static VOID Em21_dead_bomb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// post-death corpse: pulses the shadow color through a crumple animation, then falls under gravity and settles on landing
+/*
+    corpse with no shadow: twitches with lengthening pauses, then drops to
+    the ground, plays the landing motion and stays there
+ */
 static VOID Em21_dead_bow(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// post-death corpse: pulses the shadow color and holds its pose for a fixed duration, then settles
+/*
+    corpse: plays 11 frames of motion 11 while a recolored shadow grows for
+    60 frames, then stays still
+ */
 static VOID Em21_dead_instant(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// recomputes position so a trailing body part's world point stays anchored while the body rotates
+/*
+    shifts Pos_x/Pos_z so that part 11, posed from the current matrices,
+    stays at its previous world position
+ */
 static VOID Em21_foot_set(ENEMY_WORK* pEm);
 
-// sets Routine_0/Routine_1 and resets Routine_2
+/*
+    sets Routine_0 and Routine_1 and clears Routine_2/Routine_3
+ */
 static VOID Em21_r0_set(ENEMY_WORK* pEm, ULONG Rno0, ULONG Rno1);
 
-// sets Routine_1 and resets Routine_2
+/*
+    sets Routine_1 and clears Routine_2/Routine_3
+ */
 static VOID Em21_r1_set(ENEMY_WORK* pEm, ULONG Rno1);
 
-// obstacle-avoidance check: turns away from an approaching scale wall while moving fast, and switches to ascend/descend after lingering in scale info too long
+/*
+    while in scenery contact (Sca_info bit 0): a fast crow heading into the
+    face on its first contact frame falls; after more than 10 frames it goes
+    to landing (1 in 128) or quick turn. also slows it and counts the frames
+ */
 static VOID Em21_sca_avoid_ck(ENEMY_WORK* pEm);
 
-// attack trigger check: forces a crash dive on a scale wall, gates the peck dive by room/approach state, and otherwise cycles perch on a random timer
+/*
+    with the player alive: a notified crow with a clear line joins with a
+    peck dive. otherwise, after the no-attack delay, a crow facing a player
+    900-7200 away takes the attack lock and starts a peck or (1 in 16) crash
+    dive. failing that, while At_em_no is 0 it may crash into the player or,
+    after more than 10 such frames, quick-turn away
+ */
 static VOID Em21_attack_ck(ENEMY_WORK* pEm);
 
-// flees to perched wait when the flee flag is set, resetting the idle/no-attack timers
+/*
+    on EM21_FLG_FLEE: restores the attack box, picks a wander area, delays
+    attacks for 30 frames, resumes flight and clears the flock flags
+ */
 static VOID Em21_run_away_ck(ENEMY_WORK* pEm);
 
-// switches to flight when the player is dead and close enough
+/*
+    goes to landing when within 1800 of the player (called when the player
+    is dead)
+ */
 static VOID Em21_pl_dead_ck(ENEMY_WORK* pEm);
 
-// clears the player lock-on once out of peck range, and restarts the post-hit invulnerability timer
+/*
+    releases the attack lock once Routine_1 leaves the attack moves 11-14,
+    and on EM21_FLG_PLAYER_KILLED starts Pl_dead_cnt at 120
+ */
 static VOID Em21_lock_off_ck(ENEMY_WORK* pEm);
 
-// sets a flag bit on every other active crow not already locked onto the player
+/*
+    sets Mask and clears the wander state on every work from G.pEnemy[2] on
+    with Id 0x21 that does not hold the player; Be_flg is not tested
+ */
 static VOID Em21_set_flg_all(ULONG Mask);
 
-// spawns a blood-splatter effect at a random offset from the crow's position
+/*
+    spawns effect 0x12800 up to 128 units from the crow on each axis
+ */
 static VOID Em_21_blood_call(ENEMY_WORK* pEm);
 
-// spawns a blood-splatter effect at the crow's exact position
+/*
+    spawns effect 0x50C00 at the crow's position; no code calls it
+ */
 static VOID Em_21_blood_call2(ENEMY_WORK* pEm);
 
-// spawns Num feather particle effects at random offsets from the crow's position
+/*
+    spawns Num copies of effect 0xC000800 (feathers) at random offsets
+ */
 static VOID Em_21_feather_call(ENEMY_WORK* pEm, LONG Num);
 
-// sets the attack hitbox's width and depth
+/*
+    sets the width and depth of the Atd[0] box
+ */
 static VOID Em21_atd_set(ENEMY_WORK* pEm, LONG Size);
 
-// dispatches to the current player-damage reaction by Routine_1
+/*
+    player-damage handler for this enemy: runs the reaction selected by the
+    player's Routine_1
+ */
 VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// grab-and-peck reaction: holds the player through the damage animation, repeats a brief flutter loop while draining their life, then releases and resets them
+/*
+    the player's reaction to being pecked (pEm is the player): plays the
+    start motion, then the struggle motion until the crow sets Routine_2 to
+    3; then dies if Life is negative, else plays the release motion and
+    returns to normal. it takes no life itself
+ */
 static VOID Em21_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; placeholder for the branch table
+/*
+    empty; not referenced by any table
+ */
 static VOID Em21_dummy_br(ENEMY_WORK* pEm);
 
-// empty; placeholder for the move table
+/*
+    empty; not referenced by any table
+ */
 static VOID Em21_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 #endif    // EM21_H

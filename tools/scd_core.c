@@ -14,7 +14,7 @@
 
 /*
     Headers. A decompiled script starts with #include "SCENARIO.H", "SCD_DEF.H" and "SCD_OP.H"
-    (Bio2\prog\def): SCENARIO.H and SCD_DEF.H hold the named constants, SCD_OP.H the prototype
+    (Bio2\def): SCENARIO.H and SCD_DEF.H hold the named constants, SCD_OP.H the prototype
     of every opcode. The tool reads them: every object-like #define becomes a name the compiler
     accepts and the decompiler prints, and a "// @scd <group> <enum|flags>" line above a block of
     defines makes the block a group the decompiler uses for the operands that take it (Cmp
@@ -31,7 +31,7 @@
     scd_flag_* functions are the interface for a front end.
 
     A header is searched in the directory of the file being compiled or decompiled, then in each
-    -I directory, then in ..\Bio2\prog\def next to the directory of scd.exe. Nested #include lines
+    -I directory, then in ..\Bio2\def next to the directory of scd.exe. Nested #include lines
     of a header are followed the same way.
 
     -c checks the SCD_OP.H it finds against the opcode table and warns about an opcode whose
@@ -1668,7 +1668,7 @@ static int ex_const(Ps* p, long* out)
 
     A header is found in the directory of the including file (for the source being compiled or
     decompiled, the directory of that file), then in each -I directory, then in the default
-    directory ..\Bio2\prog\def next to the directory of scd.exe.
+    directory ..\Bio2\def next to the directory of scd.exe.
 */
 
 typedef struct

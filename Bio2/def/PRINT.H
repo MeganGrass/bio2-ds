@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\print.h
+ *  D:\Bio2\def\print.h
  */
 
 #ifndef PRINT_H
@@ -16,9 +16,9 @@
 #define ASCII_TRIANGLE 0x7C
 #define ASCII_CIRCLE   0x7D
 
-#define PRINT_GREY     0      // argv[2] of Print8() and Print14() functions
-#define PRINT_GREEN    1      // argv[2] of Print8() and Print14() functions
-#define PRINT_RED      2      // argv[2] of Print8() and Print14() functions
-#define PRINT_BLUE     4      // argv[2] of Print8() and Print14() functions
+#define PRINT_GREY     0      // colour argument c of Print8() and Print14()
+#define PRINT_GREEN    1      // colour argument c of Print8() and Print14()
+#define PRINT_RED      2      // colour argument c of Print8() and Print14()
+#define PRINT_BLUE     4      // colour argument c of Print8() and Print14()
 
 #endif      // PRINT_H

@@ -14,11 +14,11 @@
 
 #include "DEF\KR_PROTO.H"
 
-extern VOID Pad_vib_set0();      // sets a DualShock vibration pattern
-extern VOID Pad_vib_set1();      // sets a DualShock vibration pattern
-extern VOID Pad_vib_fade_set();  // fades a DualShock vibration pattern out
-extern ULONG Joint_move();       // advances the enemy through its joint-motion table
-extern ULONG Joint_move2();      // advances the enemy through its joint-motion table (variant)
+extern VOID Pad_vib_set0();      // queues a small-motor vibration (time, delay)
+extern VOID Pad_vib_set1();      // queues a large-motor vibration (time, power, delay)
+extern VOID Pad_vib_fade_set();  // queues a large-motor power fade (time, start, end, delay)
+extern ULONG Joint_move();       // steps the current motion one frame; nonzero when it ends
+extern ULONG Joint_move2();      // variant of Joint_move
 
 #ifdef OVL_2B
 #define EM_MAIN     Em228
@@ -31,262 +31,303 @@ extern ULONG Joint_move2();      // advances the enemy through its joint-motion 
 #endif
 
 
-// EM28-specific bits reused in PARTS_W.Be_flg (JOINT.H); file-local since that field's bit
-// meaning is defined per overlay. These particular bits are also given generic meaning by the
-// shared joint engine (JOINT.C's ko_joint_trans2/J_seq, EM_SUB.C's Jh_sort) -- see those
-// files for the mechanism.
-#define EM28_PARTS_BE_MANUAL_XFORM 0x0040  // ko_joint_trans2 skips its auto world-transform rebuild; Em28_ude positions the severed arm (part 9) by hand
-#define EM28_PARTS_BE_FIXED_ROT    0x0200  // J_seq skips its auto rotation-matrix rebuild, freezing M; used on the arm debris parts (10-12) while Em28_ude animates them
-#define EM28_PARTS_BE_SELF_SCALE   0x0400  // Jh_sort/Joint render: scale this part by its own Size_x/y/z, rotated with the part; set as each regrown arm segment grows from zero
-#define EM28_PARTS_BE_PARENT_SCALE 0x0800  // ko_joint_trans2's "parent scale": also scale by the parent part's Size_x/y/z; set with EM28_PARTS_BE_SELF_SCALE on every regrown arm segment but the first, so the chain tapers together
-#define EM28_PARTS_BE_AXIS_SCALE   0x2000  // Jh_sort render: scale this part by its own Size_x/y/z without its rotation (axis-aligned); used for the arm-regrow burst and the death/explosion size reset
-#define EM28_PARTS_BE_SPIT_GROW    0x4000  // Em28_mv08/Em28_ude: part is inflating/regrowing from near-zero size; cleared once that part's growth timer passes its threshold (no generic engine reader of this bit was found in this file)
+// PARTS_W.Be_flg bits used by EM28.C; the shared joint code (JOINT.C's ko_joint_trans2 and
+// J_seq, and for the two own-scale bits also EM_SUB.C's Jh_sort) acts on them
+#define EM28_PARTS_BE_MANUAL_XFORM 0x0040  // ko_joint_trans2 does not rebuild Workm; set on part 9, which Em28_ude moves by hand
+#define EM28_PARTS_BE_FIXED_ROT    0x0200  // J_seq does not rebuild the rotation matrix M; set on parts 10-12 from Em28_dm00 until Em28_ude resets them
+#define EM28_PARTS_BE_SELF_SCALE   0x0400  // the part is drawn scaled by its own Size_x/y/z, turning with the part; used while parts grow
+#define EM28_PARTS_BE_PARENT_SCALE 0x0800  // ko_joint_trans2 rebuilds Workm with the part's offset scaled by its parent's Size_x/y/z; set on follower parts of a growing chain
+#define EM28_PARTS_BE_AXIS_SCALE   0x2000  // the part is drawn scaled by its own Size_x/y/z along world axes; used by the arm debris (Em28_ude) and the death collapse (Em28_die00)
+#define EM28_PARTS_BE_SPIT_GROW    0x4000  // ko_joint_trans2 does not draw the part; set on part 2 by Em28_Init (never cleared here) and on parts 4 and 13-15 by Em28_mv08, which clears it on 13-15 as they start to grow and on 4 when parts 2 and 3 do
 
 extern ENEMY_WORK* Set_enemy_work();
 
 /*
-    runs the overlay's per-frame enemy update: movement, attacks, neck
-    tracking and hit checks against the player
+    per-frame entry: sets the route point toward the player (Root_ck); then,
+    unless G.Stop_flg bit 29 is set, counts down the timers, runs the
+    Routine_0 handler, moves the eye texture (part 1), applies the breathing
+    morph, the pending Em28_mgdm effect and the arm sequence, adds a third of
+    the eased neck yaw toward the player to each of parts 2-4 (unless
+    NECK_LOCK), places the boxes, pushes this work out of other enemies and
+    checks scenery collision
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    advances the jiggle-bone (Kg_Jh) simulation after the main pose update
+    pTafter_func callback: Kg_Jh_move, which applies and draws the joint
+    mesh on part 2
  */
 static VOID Em28_after(ENEMY_WORK* pEm);
 
 /*
-    initialises enemy state, life, attack boxes and joint pose for a new
-    instance
+    sets Life (600; in easy mode 450 with SYS_ALT_DATA_SET, else 400), the
+    three boxes, EF and eye state, part scales, handlers and the after-draw
+    callback. Type low bits 1 start walking (routine 1) with breathing; any
+    other value shrinks parts, sets Type bit 0x4000 and starts routine 8
  */
 static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches to the move handler for the enemy's current type
+    runs the Em28_Move_type entry for the low six bits of Type
  */
 static VOID Em28_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs the breakout check then the move routine for Routine_1 under type 0
+    runs the Routine_1 branch check, then the move handler for the Routine_1
+    that results
  */
 static VOID Em28_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs the breakout check then the move routine for Routine_1 under type 1
+    as Em28_Move_type00 with the type-1 tables, which are empty
  */
 static VOID Em28_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 0: checks distance to the player and
-    may switch Routine_0 to the approach routine
+    always switches to routine 1; two Goto00_ck results are discarded
  */
 static VOID Em28_mv00_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 0: idle wander before engaging the player
+    plays motion 0 from a random frame; Em28_mv00_br leaves routine 0 before
+    this handler is dispatched through the type tables
  */
 static VOID Em28_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 1: switches Routine_0 to flee, lunge or
-    grab depending on distance, facing and obstruction
+    from walking, picks the turn-around (routine 2: player within 6000 and
+    more than 0x4C8 off the facing, with Re_timer above 60; Re_timer counts
+    while the player is more than 0x400 off), the spawn (6: Ko_timer 0, under
+    5 enemies, point 2000 ahead clear), the arm swipe (3: player ahead within
+    3500, its Damage_cnt and At_timer 0) or the backward walk (9: ahead within
+    2000); the later tests win. also counts down Kudure_t
  */
 static VOID Em28_mv01_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 1: approaches the player, clearing collision stalls
+    walks forward with root motion, turning toward the route point while the
+    speed is above 10; adds 50 to the frame's speed when it is outside the
+    current camera cut's quad
  */
 static VOID Em28_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 2 (no state change)
+    empty
  */
 static VOID Em28_mv02_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 2: lunge attack toward the player
+    turn-around: plays motion 8 while turning away from the player, then adds
+    a half turn to the facing and walks. sets DIE_RESTORE (a hit clears it,
+    see Em28_Damage), and meanwhile keeps Dm_cnt set and the arm points above
+    0
  */
 static VOID Em28_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 3 (no state change)
+    empty
  */
 static VOID Em28_mv03_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 3: melee attack that grabs and drags the player when hit,
-    with DualShock vibration
+    arm swipe: aims during the early frames (giving up if the player gets away)
+    and on frames 54-75 hits once if the arm reaches the player: 30 damage,
+    the player goes to the enemy-damage or death routine, with vibration,
+    sound and effects. turns 0x400 when the motion ends. meanwhile keeps
+    Dm_cnt set, the arm points above 0 and At_timer at 15
  */
 static VOID Em28_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 4 (no state change)
+    empty
  */
 static VOID Em28_mv04_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 4: returns to the base routine once its joint motion
-    completes
+    plays motion 2 with its root motion, then switches to routine 5
  */
 static VOID Em28_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 5 (no state change)
+    empty
  */
 static VOID Em28_mv05_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 5: returns to the base routine once its joint motion
-    completes
+    plays motion 3 with its root motion, then switches to routine 1
  */
 static VOID Em28_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 6 (no state change)
+    empty
  */
 static VOID Em28_mv06_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 6: spawns offspring enemies (type 0x27) over time while
-    advancing the joint motion
+    spawns up to three enemy 0x27 works (Type 2) at part 4 during motion 5
+    (the first without checking the enemy count; the first use also frees the
+    work in G.pEnemy[3]), then sets the spawn cooldown and goes to routine 1,
+    or to the swipe if the player is within 4000 with Damage_cnt 0
  */
 static VOID Em28_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 7 (no state change)
+    empty
  */
 static VOID Em28_mv07_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 7: settles for a randomized duration before reverting
+    plays motion 10 with its root motion, then switches to routine 1
  */
 static VOID Em28_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 8 (no state change)
+    empty
  */
 static VOID Em28_mv08_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 8: spit/vomit attack sequence, growing and shrinking body
-    parts over several timers
+    start-up sequence: waits for Sce_free0 bit 0, twitches, then grows the
+    shrunken parts toward full size while reducing the part 1 morph from
+    0x1000 to 0 (breathing starts when it gets there), with effects; finally
+    clears Type bit 0x4000 and walks
  */
 static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    breakout check for move routine 9: switches Routine_0 by distance to
-    the player
+    returns to walking when the player is beyond 3500, which overrides the
+    other tests. else swipes when the player is ahead (Damage_cnt and At_timer
+    0) with Timer0 under 30, or turns around when Re_timer is above 90 and the
+    player is more than 0x5F4 off the facing. Re_timer gains 2 a frame while
+    the player is more than 0x400 off
  */
 static VOID Em28_mv09_br(ENEMY_WORK* pEm);
 
 /*
-    move routine 9: dash toward the player for a random duration
+    moves backwards at speed 10 for 130-161 frames, then walks. Spd_x stays
+    10, so neither turn toward the player is reached
  */
 static VOID Em28_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    fire-type damage effect burst
+    hit effects for weapon numbers 10 and 16
  */
 static VOID Em28_firedm(ENEMY_WORK* pEm);
 
 /*
-    breath-type damage effect burst
+    hit effects for weapon number 11, also used by Em28_dm02 for 17
  */
 static VOID Em28_ryudm(ENEMY_WORK* pEm);
 
 /*
-    explosion damage effect burst
+    hit effects for weapon number 9
  */
 static VOID Em28_bomdm(ENEMY_WORK* pEm);
 
 /*
-    larger explosion damage effect burst used for damage type 17
+    hit effects for weapon number 17
  */
 static VOID Em28_bom2dm(ENEMY_WORK* pEm);
 
 /*
-    spit-type damage effect burst across several body parts
+    hit effects for weapon number 14 on several parts; nonzero Flg adds two
+    more
  */
 static VOID Em28_spdm(ENEMY_WORK* pEm, UCHAR Flg);
 
 /*
-    fires a projectile burst toward the player over several frames
+    while Mg_rout0 is set (weapon numbers 5 and 6), spawns four effects a
+    frame for four frames (and one more on the first), along a line running
+    from the enemy away from the direction the player was in when it started
  */
 static VOID Em28_mgdm(ENEMY_WORK* pEm);
 
 /*
-    entry point for the damage reaction: plays the hit effect then
-    dispatches to the per-type reaction routine
+    damage routine (Routine_1 = weapon number). first call: hit effects, arm
+    damage (the arm points reach 0 only with the player on one side) and
+    DIE_RESTORE cleared. if EF->Dm_cnt is set, the saved routine is restored
+    and carries on with no new reaction. otherwise, or when the restored
+    routine is itself a damage routine, runs Em28_dm00 if the arm points are
+    0, else the Em28_dm entry for the weapon and Damage_no
  */
 static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    default damage reaction: staggers then resumes the saved routine
+    arm-loss reaction: detaches the arm and staggers about for 180 frames,
+    then signals the regrowth, plays motions 11 and 3 and walks with 6 arm
+    points again
  */
 static VOID Em28_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    arm-part knockoff and regrowth effect state machine
+    arm sequence, pP_ptr = part 9, called every frame: after ARM_LOST the arm
+    falls and bounces, flattens and fades; once part 9's Timer0 reads 255,
+    parts 12 down to 9 grow back one at a time
  */
 static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    damage reaction 1: knockback
+    flinch: plays motion 6 with its root motion, then walks
  */
 static VOID Em28_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage reaction 2: knockback that also spawns a damage-type effect for
-    specific damage types
+    heavy flinch (weapon numbers 11, 14 and 17): motion 6, then effects and
+    motion 10, then walks; 14 also repeats the Em28_spdm effects. sets
+    KNOCKBACK2 and, unlike Em28_dm01, never clears it
  */
 static VOID Em28_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    entry point for death: restores the saved routine instead of dying
-    while flagged
+    death routine: with DIE_RESTORE set, puts Life at 0 and carries on with the
+    saved routine; otherwise runs Em28_die00
  */
 static VOID Em28_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // Em28_die00 has no prototype: Em28_Die calls it through an implicit declaration
 
 /*
-    dispatches to the scenario handler for Routine_1
+    calls the Em28_sce entry for Routine_1; the table is empty
  */
 static VOID Em28_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scenario handler 0 (no-op)
+    empty
  */
 static VOID Em28_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    post-death idle handler (no-op)
+    empty: Routine_0 7 does nothing
  */
 static VOID Em28_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the player-damage callback for Routine_1
+    player-side handler while held by this enemy (pEm is the player work):
+    runs the Pldamage_Em28_tbl entry for Routine_1; both are Em28_pldm00
  */
 VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player-damage reaction 0: knockback with a damage sound
+    hit player: plays motion Routine_1 and its sound with root motion, then
+    returns the player to routine 1
  */
 static VOID Em28_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player-damage reaction 1: a multi-stage knockback slide
+    backward slide of the player through two motions with falling speed, then
+    back to routine 1 with neck rotation left disabled. not referenced
  */
 static VOID Em28_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the player-death callback for Routine_1
+    calls the Pldie_Em28_tbl entry for Routine_1; the table is empty
  */
 VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    eases the head's vertical/horizontal sway toward its target and applies
-    the resulting texture-scroll offsets
+    eases the eye texture offsets (v within 3, u within 15) toward their
+    targets and shifts the listed polygons of part pP_ptr by this frame's
+    change
  */
 static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 

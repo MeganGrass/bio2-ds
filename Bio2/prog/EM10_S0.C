@@ -46,7 +46,7 @@ static VOID Em10_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
 
-    if (!(FREE_US(2) & 0x4000))    // counts each zombie death once (the counter is G_Zonbi_cnt)
+    if (!(FREE_US(2) & 0x4000))    // counts each zombie death once in G.SaveData.Zonbi_cnt
     {
     {
         G.SaveData.Zonbi_cnt++;
@@ -299,7 +299,7 @@ static VOID Em10_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_die01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    UCHAR Em10_mv06_mot[2] = { 1, 2 };    // motion id offset, indexed by Timer2
+    UCHAR Em10_mv06_mot[2] = { 1, 2 };    // not read in this function
     SVECTOR Sv;                  // Esp_call spawn offset
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
 
@@ -365,7 +365,7 @@ static VOID Em10_die02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SHORT Spd[2] = { -450, 250 };    // launch x-speed, indexed by DAMAGE_FLG_HIT_FRONT
     register PARTS_W* pP_ptr;        // walking enemy-part pointer, reused per section below
     register PARTS_W* pO;            // root part, for the TMD/packet swap from part 16
-    register PARTS_W* pS_ptr;    // parts base for the 9..13 blocks
+    register PARTS_W* pS_ptr;    // parts base for the arm parts 9..13
     SVECTOR Sv;                      // Esp_call spawn offset
     UCHAR Em10_die02_mot[2] = { 2, 1 };    // motion id offset, indexed by Timer3
 
@@ -429,9 +429,10 @@ static VOID Em10_die02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Esp_call(0xBB8, Rnd() << 4, &pP_ptr->Workm, 0);
         Esp_kill(5, 3, &pP_ptr->Workm);
 
-        /* parts 9/10 only while Free flag 0x20 is clear, otherwise parts 9-11 are switched
-           off and their effects killed; parts 12/13 get the same treatment as 9/10 at random
-           unless Free flag 0x40 */
+        /* while Free flag 0x20 is clear, part 9 is detached and part 10 tinted; otherwise
+           parts 9-11 are switched off and the effects on 10 and 11 killed. at random, unless
+           Free flag 0x40 is set, part 12 is detached and part 13 tinted. part 11 is tinted
+           in either case */
         pS_ptr = pEm->pSin_parts_ptr;
         if (!(FREE_US(2) & 0x20))
         {
@@ -579,7 +580,7 @@ static VOID Em10_die03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     UCHAR Em10_mv06_mot[2] = { 1, 2 };    // motion id offset, indexed by Timer2
     SVECTOR Sv;                  // Esp_call spawn offset
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
-    register SHORT Dir;          // direction toward the player, used for the Esp_call/debris angle
+    register SHORT Dir;          // direction to the player, used for one effect and the head's flight
 
     switch (pEm->Routine_2)
     {
@@ -720,7 +721,7 @@ static VOID Em10_die04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pP_ptr = (PARTS_W*)pEm->pBow_hit_parts;
+            pP_ptr = (PARTS_W*)pEm->pDamage_work;
             pEm->Timer2 = ((UCHAR*)pP_ptr->Free)[1];
             pP_ptr = &pEm->pSin_parts_ptr[(SCHAR)pEm->Timer2];
             Esp_call(0x17D0, pEm->Timer0, &pP_ptr->Workm, 0);
@@ -792,6 +793,7 @@ static VOID Em10_die04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_die05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
+    // rows by Free[0x1C]: { threshold frame, motion number below it, motion number from it on }
     UCHAR Em10_die05_tbl[3][3] =
     {
         { 55, 22, 1 },    // 0 //
@@ -945,7 +947,7 @@ static VOID Em10_sce01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_sce02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pAt;    // grabbed/target enemy, from G.pEnemy[Sce_free3]
+    register ENEMY_WORK* pAt;    // the actor to attack, G.pEnemy[Sce_free3]
 
     pAt = G.pEnemy[pEm->Sce_free3];
 
@@ -1016,7 +1018,7 @@ static VOID Em10_sce03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     };
 
     SVECTOR Sv;                  // Esp_call spawn offset
-    register ENEMY_WORK* pAt;    // grabbed/target enemy, from G.pEnemy[Sce_free3]
+    register ENEMY_WORK* pAt;    // the actor to turn toward, G.pEnemy[Sce_free3]
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
 
     pAt = G.pEnemy[pEm->Sce_free3];
@@ -1057,7 +1059,7 @@ static VOID Em10_sce03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_sce04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    UCHAR Em10_mv06_mot[2] = { 1, 2 };    // motion id offset, indexed by Timer2
+    UCHAR Em10_mv06_mot[2] = { 1, 2 };    // not read in this function
     SVECTOR Sv;                  // Esp_call spawn offset
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
 
@@ -1119,7 +1121,7 @@ static VOID Em10_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register KAGE_WORK* pKage;   // this enemy's shadow work (pEm->pKage_work)
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
-    register ULONG i;            // fade-out loop counter over all 16 parts
+    register ULONG i;            // darkening loop counter, 15 parts (0..14)
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -1152,7 +1154,7 @@ static VOID Em10_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 0;
 
         Em_dead_flg_on(pEm);
-        // the same part flags are set at once
+        // enables cut culling on parts 3, 4, 6, 7 and 8, as Em10_Die does
         pP_ptr = &pEm->pSin_parts_ptr[3];
         pP_ptr->Be_flg |= PARTS_BE_CUT_CK;
         pP_ptr = &pEm->pSin_parts_ptr[4];
@@ -1227,7 +1229,7 @@ static VOID Em10_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Routine_1 = 7;
 
-            // parts 3,4,6,7,8 only
+            // sets the cut-culling flag on parts 3, 4, 6, 7 and 8 again
             pP_ptr = &pEm->pSin_parts_ptr[3];
             pP_ptr->Be_flg |= PARTS_BE_CUT_CK;
             pP_ptr = &pEm->pSin_parts_ptr[4];
@@ -1339,12 +1341,12 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pAi;    // grabbed player/sub-player (pEm->pEnemy_ptr)
-    register ENEMY_WORK* pT;     // secondary enemy bitten this frame, from G.pEnemy[i]
+    register ENEMY_WORK* pAi;    // the biting zombie (pEm->pEnemy_ptr); pEm is the player
+    register ENEMY_WORK* pT;     // another enemy in contact, G.pEnemy[i], to be shoved
     SVECTOR Sv;                  // Esp_call spawn offset (bite/blood effect)
     register ULONG i;            // G.pEnemy scan index while testing At_em_flg bits (starts at 2)
     register SHORT Ck_flg;       // At_em_flg, shifted left each iteration for the bit-15 test
-    register PARTS_W* pP_ptr;    // mouth/bite part, reused per section below
+    register PARTS_W* pP_ptr;    // part the blood effect is attached to
 
     UCHAR Em10_pldm00_mot[2] = { 0, 3 };    // motion id offset, indexed by Routine_1
 
@@ -1448,6 +1450,8 @@ static VOID Em10_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             i = 2;
             while (Ck_flg)
             {
+                // Timer1 collects raw At_em_flg values (slot 0 in bit 15) but is tested at bit i,
+                // so the "already shoved" test reads the bit belonging to slot 15 - i
                 if ((Ck_flg & 0x8000) && !((pEm->Timer1 >> i) & 1))
                 {
                     pT = G.pEnemy[i];
@@ -1484,9 +1488,9 @@ static VOID Em10_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_pldm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pAi;    // grabbed player/sub-player (pEm->pEnemy_ptr)
+    register ENEMY_WORK* pAi;    // the biting zombie (pEm->pEnemy_ptr); pEm is the player
     SVECTOR Sv;                  // Esp_call spawn offset (bite/blood effect)
-    register PARTS_W* pP_ptr;    // bite part, reused per section below
+    register PARTS_W* pP_ptr;    // bitten part the blood effect is attached to
 
     UCHAR Em10_pldm02_mot[2] = { 6, 10 };    // motion id offset, indexed by Routine_1 - 2
 
@@ -1563,7 +1567,7 @@ static VOID Em10_pldm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(LONG*)&pEm->Move_no = Em10_pldm02_mot[pEm->Routine_1 - 2] + 0x70002;
         pEm->Routine_2 = 5;
 
-        goto damage_continue;    // skip case6 initialization on this path; direct case6 dispatch remains reachable
+        goto damage_continue;    // skips case 6's setup below; the switch still enters case 6 directly
         {
     case 6:
         *(LONG*)&pEm->Move_no = 9;
@@ -1577,7 +1581,7 @@ static VOID Em10_pldm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
     case 5:
-    case 7: damage_continue: switch (0) default: ;    // common case continuation without an added debug label
+    case 7: damage_continue: switch (0) default: ;    // shared by cases 4, 5 and 7; the empty switch is part of the code shape needed to match
         pEm->Cdir_y += pEm->Timer0;
         Null_pos_set(pEm, Kan, Seq, 0);
 
@@ -1618,9 +1622,9 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;    // mouth/bite part, reused per section below
+    register PARTS_W* pP_ptr;    // part the effects and colour tint are applied to
     SVECTOR Sv;                   // Esp_call spawn offset
-    register UCHAR Ofs;    // Dual Shock strength offset
+    register UCHAR Ofs;    // taken off the vibration start delays
 
     UCHAR Em10_pldie00_mot[2] = { 13, 15 };    // motion id offset, indexed by Routine_1
 
@@ -1729,12 +1733,12 @@ static VOID Em10_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_Kahannsin_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    JOINT_P Em10_Jp0 = { 0, 0, 0, 0, 0x7E };    // shared joint-move progress record, mirrored to/from the Free bytes
+    JOINT_P Em10_Jp0 = { 0, 0, 0, 0, 0x7E };    // Joint_move_p record for parts 1..6 with part 0 as root; motion state kept in Free[4..6]
     register SHORT Tmp;          // saved Cdir_y, restored after building the fixed-facing rotation below
-    SVECTOR Spd;                 // walk speed vector, before rotation into world space
+    SVECTOR Spd;                 // reused: heading angles, then the walk speed before rotation
     SVECTOR Sv;                  // Spd rotated into world space, added onto Super_matrix.t
-    MATRIX M;                    // fixed-facing (FREE_US(8)) rotation matrix
-    register KAGE_WORK* pKage;   // this enemy's shadow work
+    MATRIX M;                    // reused: heading (FREE_US(8)) rotation, then the CompM result copied to Super_matrix
+    register KAGE_WORK* pKage;   // the lower body's own shadow work (ENEMY_FREE(pEm)[3])
     register PARTS_W* pP_ptr;    // walking enemy-part pointer, reused per section below
 
     if (!(FREE_US(2) & 1))
@@ -1910,9 +1914,9 @@ static VOID Em10_Kahannsin_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
 {
-    MATRIX M;                        // head-bounce rotation, then combined into the head's Workm
+    MATRIX M;                        // yaw matrix for the launch velocity, then the per-frame spin
 
-    SVECTOR TMP_SV = { 300, -300, 0 };    // initial pop-off offset, rotated by Cdir_y+0x800
+    SVECTOR TMP_SV = { 300, -300, 0 };    // launch velocity, rotated by Cdir_y+0x800 into Old_x/y/z
     register SHORT Ground;           // ground height under the severed head, from Sca_get_ground
     VECTOR Tv0;                       // head position before this frame's move, restored on a wall hit
     register PARTS_W* pP_ptr;         // severed head part (pSin_parts_ptr[8])
@@ -1942,7 +1946,7 @@ static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
     RotMatrixZ(0x80, &M);
     RotMatrixX(0x40, &M);
     CompM(&pP_ptr->Workm, &M, &pP_ptr->Workm);
-    Tv0 = *(VECTOR*)pP_ptr->Workm.t;
+    Tv0 = *(VECTOR*)pP_ptr->Workm.t;    // 16-byte copy: one word more than the three-word t[]
     pP_ptr->Workm.t[0] += pP_ptr->Old_x;
     pP_ptr->Workm.t[1] += pP_ptr->Old_y;
     pP_ptr->Workm.t[2] += pP_ptr->Old_z;
@@ -1958,7 +1962,8 @@ static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
         pP_ptr->Old_z = pP_ptr->Old_z * -1;
         Esp_call(1000, Rnd() << 4, &pP_ptr->Workm, 0);
 
-        // the head is removed after its last bounce or when it is still inside a wall
+        // the head is removed once Timer1 runs out (wall and ground hits both count it down)
+        // or when it is still inside a wall
         if ((UCHAR)pP_ptr->Timer1-- == 0)
         {
             FREE_US(2) &= 0xFEFF;
@@ -1984,7 +1989,7 @@ static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
         pP_ptr->Old_z >>= 1;
         Tmp = pP_ptr->Old_y;
         pP_ptr->Old_y = -(Tmp >> 2);
-        Tv0.vx = Tv0.vy = Tv0.vz = 0;
+        Tv0.vx = Tv0.vy = Tv0.vz = 0;    // Tv0 is not read again
         Esp_call(1000, Rnd() << 4, &pP_ptr->Workm, 0);
 
         Snd_se_enem(7, pEm);
@@ -2001,7 +2006,7 @@ static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
 static VOID Em10_water(ENEMY_WORK* pEm)
 {
     SVECTOR Sv;                  // splash position at the root part
-    SVECTOR Sv1;                 // reused: forward-offset splash position, then its Esp_call copy
+    SVECTOR Sv1;                 // (300,0,0) rotated by pEm->M, then added to Sv for the offset splash position
     register PARTS_W* pP_ptr;    // root part, for the splash position
     pP_ptr = pEm->pSin_parts_ptr;
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
@@ -2029,15 +2034,15 @@ static VOID Em10_water(ENEMY_WORK* pEm)
 
 static VOID Em10_ude_down(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;                  // dropped-arm Esp_call spawn offset
-    MATRIX M;                    // dropped-arm world matrix relative to the player, scratch
-    register PARTS_W* pP_ptr;    // dropped-arm part group base (9 or 12, by FREE_UB(0x25) side)
+    SVECTOR Sv;                  // reused: jitter rotation, then an Esp_call spawn offset
+    MATRIX M;                    // arm end part relative to the player's root, then the jitter rotation
+    register PARTS_W* pP_ptr;    // first part of the torn arm (9 or 12, by FREE_UB(0x25) bit 1)
 
     pP_ptr = &pEm->pSin_parts_ptr[(FREE_UB(0x25) >> 1) * 3 + 9];
 
     switch (FREE_UB(0x24))
     {
-    case 1:
+    case 1:    // the two Free writes are repeated, and the later Be_flg |= 0x80 adds nothing
         *(LONG*)&pP_ptr->Free[0] = 0x30;
         *(LONG*)&pP_ptr->Free[2] = 0x101020;
         *(LONG*)&pP_ptr->Free[0] = 0x30;

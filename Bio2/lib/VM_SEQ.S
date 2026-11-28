@@ -1,37 +1,16 @@
 # VM_SEQ.S - LIBSND member VM_SEQ: _SsVmSetSeqVol and the _SsVmGetSeq*Vol / _SsVmSeqKeyOff helpers.
 # Resident Evil 2 Dual Shock (SLUS-00748) decompilation.
 #
-# Assembler source for the same reason as VM_NO1.S: in _SsVmSetSeqVol this revision makes two local
-# register-allocation choices CC1PSX 2.7.2 will not reproduce from any size-preserving C shape (18 source
-# variants tried, all left the choice unchanged; an inline-asm register bind cascades 14->35 bytes):
-#   cluster A (the (unk8*vol[])/0x7F*0x3FFF chain): the /0x7F quotient stays in a0 and the *0x3FFF temp
+# Assembler source because _SsVmSetSeqVol needs two local register allocations that CC1PSX 2.7.2
+# does not produce from the C form (an inline-asm register bind changes more code than it fixes):
+#   cluster A (the (unk8*vol[])/0x7F*0x3FFF chain): the /0x7F quotient is in a0 and the *0x3FFF temp
 #             in v0; CC1PSX swaps them into v0/a0.
-#   cluster B (vol_r = (vol*volr)/0x7F): the shared vol value stays in a1 and volr in v1; CC1PSX uses
-#             v1 and a0.
-# Apart from those two clusters the CC1PSX output is unchanged, so this file is the
-# compiler-emitted assembly for the C body with ONLY those register fields rewritten
-# (6 instructions in cluster A, 4 in cluster B).
-# _SsVmSetSeqVol is 335 words; the other helpers are unchanged compiler output.
+#   cluster B (right = (base * score volr) / 0x7F): the shared base value is in a1 and the score's
+#             volr in v1; CC1PSX uses v1 and a0.
+# The file is the compiler-emitted assembly for the C body with only those register fields
+# rewritten.
 # Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB.
 	.file   1 "Bio2/prog/asm/VM_SEQ.C"
-
-
-
- # GNU C 2.7.2.SN32.3.7 Build 0001 [AL 1.1, MM 40] Sony Playstation compiled by CC
-
-
-
- # Cc1 defaults:
-
- # -mgas -msoft-float
-
-
-
- # Cc1 arguments (-G value = 0, Cpu = 3000, ISA = 1):
-
- # -quiet -O2 -G0 -membedded-data -Wall -o
-
-
 
 gcc2_compiled.:
 
@@ -41,6 +20,16 @@ __gnu_compiled_c:
 
 	.align  2
 
+# short _SsVmSetSeqVol(seq_sep_no, voll, volr, arg3): stores voll / volr as the volume of score
+# _ss_score[low byte][high byte], each capped at 127.  Then, for every voice below _SsVmMaxVoice
+# keyed with seq_sep_no, calls _SsVmVSetUp(record vabId, record unk10) and recomputes its volume:
+#   base = unk8 * score vol[unkc] / 127 * (_svm_vh->mvol * 0x3FFF) / (127 * 127),
+#          then * program mvol * tone vol / (127 * 127)
+#   left / right = base * score voll / volr / 127
+# The tone pan, program pan and key-on pan (record unka) each attenuate one side by pan / 63 (below
+# 64) or (127 - pan) / 63; with _svm_stereo_mono == 1 both sides take the larger value; each side is
+# squared and divided by 0x3FFF, put in the voice's register shadow and marked dirty (bits 3).
+# arg3 is ignored.  Returns seq_sep_no.
 	.globl  _SsVmSetSeqVol
 
 	.ent    _SsVmSetSeqVol
@@ -853,6 +842,9 @@ $L5:
 
 	.align  2
 
+# short _SsVmGetSeqVol(seq_sep_no, short *voll, short *volr): latches seq_sep_no in
+# _svm_cur.seq_sep_no, copies the score's left / right volume to *voll / *volr and returns
+# seq_sep_no.
 	.globl  _SsVmGetSeqVol
 
 	.ent    _SsVmGetSeqVol
@@ -911,6 +903,8 @@ _SsVmGetSeqVol:
 
 	.align  2
 
+# short _SsVmGetSeqLVol(seq_sep_no): latches seq_sep_no in _svm_cur.seq_sep_no and returns the
+# score's left volume.
 	.globl  _SsVmGetSeqLVol
 
 	.ent    _SsVmGetSeqLVol
@@ -955,6 +949,8 @@ _SsVmGetSeqLVol:
 
 	.align  2
 
+# short _SsVmGetSeqRVol(seq_sep_no): latches seq_sep_no in _svm_cur.seq_sep_no and returns the
+# score's right volume.
 	.globl  _SsVmGetSeqRVol
 
 	.ent    _SsVmGetSeqRVol
@@ -999,6 +995,8 @@ _SsVmGetSeqRVol:
 
 	.align  2
 
+# void _SsVmSeqKeyOff(seq_sep_no): for every voice below _SsVmMaxVoice keyed with seq_sep_no, sets
+# _svm_cur.voice to it and calls _SsVmKeyOffNow(0).
 	.globl  _SsVmSeqKeyOff
 
 	.ent    _SsVmSeqKeyOff

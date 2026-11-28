@@ -15,7 +15,7 @@
 #include "MONITOR.H"
 #include "DOOR.H"
 
-// stage 3 BS stream sizes: 14 rows of 16 words, one row per BS load group; unused slots hold 0x0008
+// stage 3 BS background read sizes in bytes, indexed [Room_no][Cut_no]. unused slots hold 0x0008
 USHORT Bs_size3[14][16] =
 {
     { 0x7868, 0xA8F0, 0x866C, 0x609C, 0x6354, 0x64E8, 0x4E68, 0x6394, 0x72E8, 0x9398, 0x6508, 0xA2C0, 0x0008, 0x0008, 0x0008, 0x0008 },    // 0 //

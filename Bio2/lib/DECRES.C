@@ -1,14 +1,8 @@
-/* decres.c - LIBSND member DECRES: _SsSndDecrescendo (940 bytes; the 4.0 member is 700).
- * Reconstructed from the linked instructions: no PSY-Q archive holds this revision.
- * Mirror of CRES for the decrescendo bit (0x20) of the score flags: it ramps the sequence
- * volume down to 0 and stops at zero (the "voll == 0 || volr == 0" tests clear the bit
- * instead of stepping below zero).  unk4C is the step rate (sign selects the ramp), vol_r
- * (0x4A) the step counter, vol_l (0x48) the volume budget, v_time_l/v_time_r (0x9C/0xA0)
- * the total and remaining ticks.  _SsVmSetSeqVol gets 1 as fourth argument.
+/* decres.c - LIBSND member DECRES: _SsSndDecrescendo.
  * Source shape as in CRES: the two "vol_r >= 0" else-arms are identical and cross-jump
  * into one block after the ramp code.  The step>0 test is written as
  * !(x - 1 < x - vol_r && ...) because that is the operand order the compiler must evaluate.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndDecrescendo(short sep_access_num, short seq_num)

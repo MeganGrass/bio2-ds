@@ -28,60 +28,42 @@
 #include "MAIN.H"
 #include "DEF\FLAG.H"
 
-// status display primitive pools have no pointer variable in .data: each is addressed as a
-// constant. pool, fixed address and element type:
-//   St_pool_c000      0x8019C000  ST_POOL_C000
-//   St_num_sprt       0x80199600  SPRT
-//   St_prim_e         0x80198100  SPRT
-//   St_prim_f         0x80198180  LINE_F2
-//   St_face_sprt      0x80198700  SPRT
-//   St_face_sprt2     0x80198A00  SPRT
-//   St_frame_f4       0x80198C00  POLY_F4
-//   St_frame_sprt     0x80198C80  SPRT
-//   St_prim_d         0x80199200  SPRT
-//   St_equip_sprt     0x8019A600  SPRT
-//   St_itemlist_sprt  0x8019AC00  SPRT
-//   St_message_f4     0x8019B200  POLY_F4
-//   St_message_sprt   0x8019B280  SPRT
-//   St_menu0_sprt     0x8019B800  SPRT
-//   St_menu1_sprt     0x8019BA00  SPRT
-//   St_cursol0_sprt   0x8019BC00  SPRT
-//   St_cursol1_sprt   0x8019BD00  SPRT
-//   St_pool_c100      0x8019C100  SPRT
-//   St_itp_sprt       0x8019C200  SPRT
-//   St_itemget_sprt   0x8019C228  SPRT
+// item mix, item data and map tables, also used outside this file.
+// a mix entry is { partner item id, Mix_type, result item id, Mixed_pix_no }. Item_data_tbl gives each
+// item its table; the held item is the main cursor, the partner the second cursor. Mix_type is the
+// St_com_mix step: 4 main becomes the result and the partner is removed, 5 stack the partner's count
+// into main, 6 stack main's count into the partner, 7 and 8 exchange a weapon's load (7 weapon held,
+// 8 ammunition held), 11 as 4 after a confirmation message
+ITEM_MIX_DATA Mix_nodata = { 0x00, 0x00, 0x00, 0x00 };  // all-zero entry of the items with no combinations
 
-// item mix, item data and stage map tables also used by ST_SUB02.C, STATUS.C and ST_SUB00.C
-ITEM_MIX_DATA Mix_nodata = { 0x00, 0x00, 0x00, 0x00 };  // no item-mix result
-
-// beretta pickup mixes
+// items 2, 3, 4, 13 and 19 (only item 2 uses entry 1)
 ITEM_MIX_DATA Mix_beretta[2] =
 {
     { 0x14, 0x05, 0x02, -1 }, // 0 //
     { 0x20, 0x04, 0x04, 0x00 } // 1 //
 };
 
-// magnum pickup mixes
+// items 5 and 6 (only item 5 uses entry 1)
 ITEM_MIX_DATA Mix_magnam[2] =
 {
     { 0x16, 0x05, 0x05, -1 }, // 0 //
     { 0x21, 0x04, 0x06, 0x01 } // 1 //
 };
 
-// shotgun pickup mixes
+// items 7 and 8 (only item 7 uses entry 1)
 ITEM_MIX_DATA Mix_shotgun[2] =
 {
     { 0x15, 0x05, 0x07, -1 }, // 0 //
     { 0x22, 0x04, 0x08, 0x02 } // 1 //
 };
 
-ITEM_MIX_DATA Mix_machinegun = { 0x1B, 0x05, 0x0F, -1 };  // submachine gun pickup mix
+ITEM_MIX_DATA Mix_machinegun = { 0x1B, 0x05, 0x0F, -1 };  // item 15: reload from item 0x1B
 
-ITEM_MIX_DATA Mix_fire = { 0x17, 0x05, 0x10, -1 };  // flamethrower pickup mix
+ITEM_MIX_DATA Mix_fire = { 0x17, 0x05, 0x10, -1 };  // item 16: reload from item 0x17
 
-ITEM_MIX_DATA Mix_bowgun = { 0x1D, 0x05, 0x0C, -1 };  // bowgun pickup mix
+ITEM_MIX_DATA Mix_bowgun = { 0x1D, 0x05, 0x0C, -1 };  // item 12: reload from item 0x1D
 
-// handgun bullet + normal gunpowder mixes
+// item 9: reload from item 0x18, or change its load to item 0x19 or 0x1A
 ITEM_MIX_DATA Mix_g_n[3] =
 {
     { 0x18, 0x05, 0x09, -1 }, // 0 //
@@ -89,7 +71,7 @@ ITEM_MIX_DATA Mix_g_n[3] =
     { 0x1A, 0x07, 0x09, 0x03 } // 2 //
 };
 
-// handgun bullet + flame gunpowder mixes
+// item 10: reload from item 0x19, or change its load to item 0x18 or 0x1A
 ITEM_MIX_DATA Mix_g_f[3] =
 {
     { 0x19, 0x05, 0x0A, -1 }, // 0 //
@@ -97,7 +79,7 @@ ITEM_MIX_DATA Mix_g_f[3] =
     { 0x1A, 0x07, 0x0A, 0x04 } // 2 //
 };
 
-// handgun bullet + acid gunpowder mixes
+// item 11: reload from item 0x1A, or change its load to item 0x18 or 0x19
 ITEM_MIX_DATA Mix_g_a[3] =
 {
     { 0x1A, 0x05, 0x0B, -1 }, // 0 //
@@ -105,9 +87,9 @@ ITEM_MIX_DATA Mix_g_a[3] =
     { 0x19, 0x07, 0x0B, 0x05 } // 2 //
 };
 
-ITEM_MIX_DATA Mix_spark = { 0x1C, 0x05, 0x0E, -1 };  // spark shot pickup mix
+ITEM_MIX_DATA Mix_spark = { 0x1C, 0x05, 0x0E, -1 };  // item 14: reload from item 0x1C
 
-// handgun bullet pickup mixes
+// item 0x14: load into items 2, 3, 4, 13 or 19, or stack
 ITEM_MIX_DATA Mix_bullet[6] =
 {
     { 0x02, 0x06, 0x02, -1 }, // 0 //
@@ -118,14 +100,14 @@ ITEM_MIX_DATA Mix_bullet[6] =
     { 0x14, 0x05, 0x14, -1 } // 5 //
 };
 
-// .380 ammo pickup mixes
+// item 0x1B: load into item 15, or stack
 ITEM_MIX_DATA Mix_dot380[2] =
 {
     { 0x0F, 0x06, 0x0F, -1 }, // 0 //
     { 0x1B, 0x05, 0x1B, -1 } // 1 //
 };
 
-// shotgun shell pickup mixes
+// item 0x15: load into item 7 or 8, or stack
 ITEM_MIX_DATA Mix_shot_dan[3] =
 {
     { 0x07, 0x06, 0x07, -1 }, // 0 //
@@ -133,14 +115,14 @@ ITEM_MIX_DATA Mix_shot_dan[3] =
     { 0x15, 0x05, 0x15, -1 } // 2 //
 };
 
-// bowgun bolt pickup mixes
+// item 0x1D: load into item 12, or stack
 ITEM_MIX_DATA Mix_arrow[2] =
 {
     { 0x0C, 0x06, 0x0C, -1 }, // 0 //
     { 0x1D, 0x05, 0x1D, -1 } // 1 //
 };
 
-// magnum bullet pickup mixes
+// item 0x16: load into item 5 or 6, or stack
 ITEM_MIX_DATA Mix_mag_dan[3] =
 {
     { 0x05, 0x06, 0x05, -1 }, // 0 //
@@ -148,21 +130,21 @@ ITEM_MIX_DATA Mix_mag_dan[3] =
     { 0x16, 0x05, 0x16, -1 } // 2 //
 };
 
-// fuel pickup mixes
+// item 0x17: load into item 16, or stack
 ITEM_MIX_DATA Mix_nen[2] =
 {
     { 0x10, 0x06, 0x10, -1 }, // 0 //
     { 0x17, 0x05, 0x17, -1 } // 1 //
 };
 
-// battery pickup mixes
+// item 0x1C: load into item 14, or stack
 ITEM_MIX_DATA Mix_battley[2] =
 {
     { 0x0E, 0x06, 0x0E, -1 }, // 0 //
     { 0x1C, 0x05, 0x1C, -1 } // 1 //
 };
 
-// normal gunpowder mixes
+// item 0x18: load into item 9, swap it into item 10 or 11, or stack
 ITEM_MIX_DATA Mix_g_normal[4] =
 {
     { 0x09, 0x06, 0x09, -1 }, // 0 //
@@ -171,7 +153,7 @@ ITEM_MIX_DATA Mix_g_normal[4] =
     { 0x18, 0x05, 0x18, -1 } // 3 //
 };
 
-// flame gunpowder mixes
+// item 0x19: load into item 10, swap it into item 9 or 11, or stack
 ITEM_MIX_DATA Mix_g_fire[4] =
 {
     { 0x0A, 0x06, 0x0A, -1 }, // 0 //
@@ -180,7 +162,7 @@ ITEM_MIX_DATA Mix_g_fire[4] =
     { 0x19, 0x05, 0x19, -1 } // 3 //
 };
 
-// acid gunpowder mixes
+// item 0x1A: load into item 11, swap it into item 9 or 10, or stack
 ITEM_MIX_DATA Mix_g_acid[4] =
 {
     { 0x0B, 0x06, 0x0B, -1 }, // 0 //
@@ -189,21 +171,21 @@ ITEM_MIX_DATA Mix_g_acid[4] =
     { 0x1A, 0x05, 0x1A, -1 } // 3 //
 };
 
-ITEM_MIX_DATA Mix_ink_ribbon = { 0x1E, 0x05, 0x1E, -1 };  // ink ribbon mix
+ITEM_MIX_DATA Mix_ink_ribbon = { 0x1E, 0x05, 0x1E, -1 };  // item 0x1E (ink ribbon): stack
 
-ITEM_MIX_DATA Mix_parts_a = { 0x02, 0x04, 0x04, 0x00 };  // part A mix
+ITEM_MIX_DATA Mix_parts_a = { 0x02, 0x04, 0x04, 0x00 };  // item 0x20: with item 2 makes item 4
 
-ITEM_MIX_DATA Mix_parts_b = { 0x05, 0x04, 0x06, 0x01 };  // part B mix
+ITEM_MIX_DATA Mix_parts_b = { 0x05, 0x04, 0x06, 0x01 };  // item 0x21: with item 5 makes item 6
 
-// part C mixes
-ITEM_MIX_DATA Mix_parts_c[3] =
-{
-    { 0x07, 0x04, 0x08, 0x02 }, // 0 //
-    { 0x18, 0x0A, 0x19, 0x04 }, // 1 //
-    { 0x18, 0x0A, 0x1A, 0x05 } // 2 //
-};
+// item 0x22: with item 7 makes item 8
+ITEM_MIX_DATA Mix_parts_c = { 0x07, 0x04, 0x08, 0x02 };
 
-// 'G' sample mixes
+// two entries no Item_data_tbl row references
+ITEM_MIX_DATA Mix_m_a = { 0x18, 0x0A, 0x19, 0x04 };
+
+ITEM_MIX_DATA Mix_m_b = { 0x18, 0x0A, 0x1A, 0x05 };
+
+// item 0x26 (green herb)
 ITEM_MIX_DATA Mix_g[5] =
 {
     { 0x27, 0x0B, 0x2A, 0x08 }, // 0 //
@@ -213,14 +195,14 @@ ITEM_MIX_DATA Mix_g[5] =
     { 0x2B, 0x0B, 0x2D, 0x0C } // 4 //
 };
 
-// 'R' sample mixes
+// item 0x27 (red herb)
 ITEM_MIX_DATA Mix_r[2] =
 {
     { 0x26, 0x0B, 0x2A, 0x08 }, // 0 //
     { 0x2B, 0x0B, 0x2E, 0x0D } // 1 //
 };
 
-// 'B' sample mixes
+// item 0x28 (blue herb)
 ITEM_MIX_DATA Mix_b[3] =
 {
     { 0x26, 0x0B, 0x2B, 0x0A }, // 0 //
@@ -228,31 +210,31 @@ ITEM_MIX_DATA Mix_b[3] =
     { 0x29, 0x0B, 0x2D, 0x0C } // 2 //
 };
 
-ITEM_MIX_DATA Mix_gr = { 0x28, 0x0B, 0x2E, 0x0D };  // G + R sample mix
+ITEM_MIX_DATA Mix_gr = { 0x28, 0x0B, 0x2E, 0x0D };  // item 0x2A (green + red mix)
 
-// G + G sample mixes
+// item 0x29 (green + green mix)
 ITEM_MIX_DATA Mix_gg[2] =
 {
     { 0x28, 0x0B, 0x2D, 0x0C }, // 0 //
     { 0x26, 0x0B, 0x2C, 0x0B } // 1 //
 };
 
-// G + B sample mixes
+// item 0x2B (green + blue mix)
 ITEM_MIX_DATA Mix_gb[2] =
 {
     { 0x27, 0x0B, 0x2E, 0x0D }, // 0 //
     { 0x26, 0x0B, 0x2D, 0x0C } // 1 //
 };
 
-ITEM_MIX_DATA Mix_p_bomb = { 0x40, 0x04, 0x42, 0x06 };  // pipe bomb mix
+ITEM_MIX_DATA Mix_p_bomb = { 0x40, 0x04, 0x42, 0x06 };  // item 0x41: with item 0x40 makes item 0x42
 
-ITEM_MIX_DATA Mix_fuse = { 0x41, 0x04, 0x42, 0x06 };  // fuse mix
+ITEM_MIX_DATA Mix_fuse = { 0x41, 0x04, 0x42, 0x06 };  // item 0x40: with item 0x41 makes item 0x42
 
-ITEM_MIX_DATA Mix_Jaguar_a = { 0x39, 0x04, 0x37, 0x07 };  // jaguar emblem A mix
+ITEM_MIX_DATA Mix_Jaguar_a = { 0x39, 0x04, 0x37, 0x07 };  // item 0x38: with item 0x39 makes item 0x37
 
-ITEM_MIX_DATA Mix_Jaguar_b = { 0x38, 0x04, 0x37, 0x07 };  // jaguar emblem B mix
+ITEM_MIX_DATA Mix_Jaguar_b = { 0x38, 0x04, 0x37, 0x07 };  // item 0x39: with item 0x38 makes item 0x37
 
-// item icon/size/mix data, indexed by item id
+// per item id: { Item_max, Item_attribute, Item_num_col, Item_mix_num, Item_mix_data }
 ITEM_DATA Item_data_tbl[101] =
 {
     { 0x00, 0x00, 0x04, 0x00, &Mix_nodata }, // 0 //
@@ -289,7 +271,7 @@ ITEM_DATA Item_data_tbl[101] =
     { 0xFA, 0x00, 0x00, 0x00, &Mix_nodata }, // 31 //
     { 0x01, 0x00, 0x04, 0x01, &Mix_parts_a }, // 32 //
     { 0x01, 0x00, 0x04, 0x01, &Mix_parts_b }, // 33 //
-    { 0x01, 0x00, 0x04, 0x01, Mix_parts_c }, // 34 //
+    { 0x01, 0x00, 0x04, 0x01, &Mix_parts_c }, // 34 //
     { 0x01, 0x00, 0x04, 0x00, &Mix_nodata }, // 35 //
     { 0x01, 0x00, 0x04, 0x00, &Mix_nodata }, // 36 //
     { 0x01, 0x00, 0x04, 0x00, &Mix_nodata }, // 37 //
@@ -358,7 +340,7 @@ ITEM_DATA Item_data_tbl[101] =
     { 0x01, 0x00, 0x04, 0x00, &Mix_nodata } // 100 //
 };
 
-// save-file page height and room-count data, indexed by file tag
+// per document (file tag): { Page_max, Back_h }
 FILE_DATA File_data[25] =
 {
     { 0x0005, 0x0070 }, // 0 //
@@ -388,7 +370,7 @@ FILE_DATA File_data[25] =
     { 0x0002, 0x0050 } // 24 //
 };
 
-// stage 1 room-map set 0
+// room sprites of map page 0
 MAP_DATA Map_stage1_0[8] =
 {
     { 0x00, 0x30, 0x6D, 0x56, 0x0069, 0x001B, 0x0056, 0x0063, 0x00, 0x00, 0x00, 0x00 }, // 0 //
@@ -401,7 +383,7 @@ MAP_DATA Map_stage1_0[8] =
     { 0x48, 0xC8, 0x48, 0x1C, 0x0078, 0x00BF, 0x0055, 0x00D7, 0x1B, 0x00, 0x00, 0x00 } // 7 //
 };
 
-// stage 1 room-map set 1
+// room sprites of map page 1
 MAP_DATA Map_stage1_1[4] =
 {
     { 0x00, 0x48, 0x7E, 0x1E, 0x003D, 0x0043, 0x0036, 0x005B, 0x04, 0x00, 0x00, 0x00 }, // 0 //
@@ -410,7 +392,7 @@ MAP_DATA Map_stage1_1[4] =
     { 0xA0, 0x10, 0x31, 0x4A, 0x00DF, 0x005F, 0x00C0, 0x00A4, 0x07, 0x00, 0x00, 0x00 } // 3 //
 };
 
-// stage 1 room-map set 2
+// room sprites of map page 3
 MAP_DATA Map_stage1_2[15] =
 {
     { 0x90, 0x38, 0x36, 0x39, 0x00E3, 0x004B, 0x00DB, 0x0082, 0x08, 0x00, 0x00, 0x00 }, // 0 //
@@ -430,7 +412,7 @@ MAP_DATA Map_stage1_2[15] =
     { 0xA0, 0x10, 0x30, 0x1D, 0x00B3, 0x004B, 0x00AC, 0x0064, 0x39, 0x02, 0x01, 0x00 } // 14 //
 };
 
-// stage 1 room-map set 3
+// room sprites of map page 4
 MAP_DATA Map_stage1_3[3] =
 {
     { 0x00, 0x20, 0x07, 0x5A, 0x00A8, 0x004B, 0x00A1, 0x00A1, 0x17, 0x00, 0x00, 0x00 }, // 0 //
@@ -438,7 +420,7 @@ MAP_DATA Map_stage1_3[3] =
     { 0x08, 0x20, 0x33, 0x26, 0x0078, 0x0066, 0x0072, 0x0087, 0x80, 0x00, 0x00, 0x00 } // 2 //
 };
 
-// stage 2 room-map set 0
+// room sprites of map page 2
 MAP_DATA Map_stage2_0[18] =
 {
     { 0x00, 0x70, 0x5C, 0x5A, 0x007F, 0x005C, 0x0076, 0x00A9, 0x1E, 0x00, 0x00, 0x00 }, // 0 //
@@ -461,7 +443,7 @@ MAP_DATA Map_stage2_0[18] =
     { 0xC0, 0xA0, 0x13, 0x12, 0x00FB, 0x009C, 0x00E8, 0x00AA, 0x82, 0x00, 0x00, 0x00 } // 17 //
 };
 
-// stage 2 room-map set 1
+// room sprites of map page 5
 MAP_DATA Map_stage2_1[11] =
 {
     { 0x50, 0x60, 0x16, 0x1E, 0x008C, 0x004A, 0x0071, 0x0078, 0x3A, 0x00, 0x03, 0x03 }, // 0 //
@@ -477,7 +459,7 @@ MAP_DATA Map_stage2_1[11] =
     { 0x58, 0x90, 0x1F, 0x25, 0x004B, 0x0076, 0x002F, 0x00AC, 0x38, 0x00, 0x00, 0x01 } // 10 //
 };
 
-// stage 3 room-map set 0
+// room sprites of map page 6
 #ifdef DISC2
 MAP_DATA Map_stage3_0[11] =
 {
@@ -510,7 +492,7 @@ MAP_DATA Map_stage3_0[11] =
 };
 #endif
 
-// stage 4 room-map set 0
+// room sprites of map page 7
 MAP_DATA Map_stage4_0[6] =
 {
     { 0xB0, 0x38, 0x2E, 0x1D, 0x00E8, 0x00BE, 0x00E2, 0x00D6, 0x48, 0x00, 0x03, 0x00 }, // 0 //
@@ -521,7 +503,7 @@ MAP_DATA Map_stage4_0[6] =
     { 0x78, 0x40, 0x2D, 0x0A, 0x009E, 0x0091, 0x0097, 0x0096, 0x53, 0x00, 0x03, 0x03 } // 5 //
 };
 
-// stage 4 room-map set 1
+// room sprites of map page 8
 MAP_DATA Map_stage4_1[13] =
 {
     { 0xB0, 0x38, 0x28, 0x16, 0x00EE, 0x00BE, 0x00E2, 0x00D8, 0x48, 0x00, 0x03, 0x00 }, // 0 //
@@ -539,7 +521,7 @@ MAP_DATA Map_stage4_1[13] =
     { 0x80, 0x38, 0x22, 0x24, 0x0078, 0x00A2, 0x003C, 0x00CD, 0x58, 0x00, 0x00, 0x00 } // 12 //
 };
 
-// stage 5 room-map set 0
+// room sprites of map page 9
 MAP_DATA Map_stage5_0[4] =
 {
     { 0x40, 0x20, 0x1D, 0x0D, 0x0055, 0x0071, 0x004F, 0x0079, 0x59, 0x00, 0x00, 0x00 }, // 0 //
@@ -548,7 +530,7 @@ MAP_DATA Map_stage5_0[4] =
     { 0x80, 0x10, 0x37, 0x3F, 0x00AD, 0x0057, 0x00A6, 0x0091, 0x61, 0x00, 0x00, 0x00 } // 3 //
 };
 
-// stage 5 room-map set 1
+// room sprites of map page 10
 MAP_DATA Map_stage5_1[3] =
 {
     { 0x00, 0x20, 0x1A, 0x13, 0x008A, 0x007D, 0x0084, 0x008B, 0x5C, 0x00, 0x00, 0x00 }, // 0 //
@@ -556,7 +538,7 @@ MAP_DATA Map_stage5_1[3] =
     { 0x28, 0x20, 0x1C, 0x0A, 0x00B6, 0x006D, 0x00A7, 0x0072, 0x5E, 0x00, 0x00, 0x00 } // 2 //
 };
 
-// stage 5 room-map set 2
+// room sprites of map page 11
 MAP_DATA Map_stage5_2[3] =
 {
     { 0x00, 0x20, 0x1A, 0x13, 0x008F, 0x0071, 0x0089, 0x007F, 0x5C, 0x00, 0x00, 0x00 }, // 0 //
@@ -564,14 +546,14 @@ MAP_DATA Map_stage5_2[3] =
     { 0x28, 0x20, 0x18, 0x29, 0x00A9, 0x007B, 0x00A3, 0x00A3, 0x60, 0x00, 0x00, 0x00 } // 2 //
 };
 
-// stage 5 room-map set 3
+// room sprites of map page 12
 MAP_DATA Map_stage5_3[2] =
 {
     { 0xB0, 0x10, 0x60, 0x30, 0x0078, 0x005A, 0x0042, 0x0085, 0x62, 0x00, 0x00, 0x00 }, // 0 //
     { 0x28, 0x20, 0x1C, 0x0A, 0x0087, 0x006D, 0x0078, 0x0073, 0x5E, 0x00, 0x00, 0x00 } // 1 //
 };
 
-// stage 6 room-map set 0
+// room sprites of map page 13
 MAP_DATA Map_stage6_0[6] =
 {
     { 0x78, 0x50, 0x3F, 0x30, 0x0082, 0x0031, 0x005A, 0x005C, 0x63, 0x00, 0x00, 0x00 }, // 0 //
@@ -582,19 +564,19 @@ MAP_DATA Map_stage6_0[6] =
     { 0x00, 0x58, 0x1C, 0x0A, 0x009F, 0x0044, 0x0090, 0x0049, 0x5E, 0x00, 0x00, 0x00 } // 5 //
 };
 
-// stage 6 room-map set 1
+// room sprites of map page 14
 MAP_DATA Map_stage6_1[1] =
 {
     { 0x80, 0x10, 0x42, 0x3A, 0x005C, 0x006A, 0x0057, 0x009F, 0x88, 0x00, 0x00, 0x00 } // 0 //
 };
 
-// stage 6 room-map set 2
+// room sprites of map page 15
 MAP_DATA Map_stage6_2[1] =
 {
     { 0x00, 0x20, 0x4E, 0x34, 0x0080, 0x005A, 0x007C, 0x0089, 0x68, 0x00, 0x00, 0x00 } // 0 //
 };
 
-// stage 6 room-map set 3
+// room sprites of map page 16
 MAP_DATA Map_stage6_3[13] =
 {
     { 0x80, 0x10, 0x57, 0x31, 0x007E, 0x0027, 0x006E, 0x0052, 0x69, 0x00, 0x00, 0x00 }, // 0 //
@@ -612,24 +594,19 @@ MAP_DATA Map_stage6_3[13] =
     { 0x00, 0xA8, 0x1C, 0x0A, 0x00B3, 0x003A, 0x00A4, 0x003F, 0x5E, 0x00, 0x00, 0x00 } // 12 //
 };
 
-// stage 6 room-map set 4
-MAP_DATA Map_stage6_4[4] =
+// room sprites of map page 17
+MAP_DATA Map_stage6_4[7] =
 {
     { 0x80, 0x10, 0x36, 0x36, 0x0082, 0x0044, 0x0079, 0x0076, 0x75, 0x00, 0x00, 0x00 }, // 0 //
     { 0x50, 0x30, 0x25, 0x1A, 0x0049, 0x003A, 0x0042, 0x0051, 0x76, 0x00, 0x00, 0x00 }, // 1 //
     { 0x00, 0x58, 0x45, 0x42, 0x003E, 0x003A, 0x0038, 0x0077, 0x77, 0x00, 0x00, 0x00 }, // 2 //
-    { 0x00, 0x20, 0x42, 0x2C, 0x004E, 0x0068, 0x0047, 0x0090, 0x78, 0x00, 0x00, 0x00 } // 3 //
+    { 0x00, 0x20, 0x42, 0x2C, 0x004E, 0x0068, 0x0047, 0x0090, 0x78, 0x00, 0x00, 0x00 }, // 3 //
+    { 0x50, 0x58, 0x5F, 0x47, 0x007E, 0x0078, 0x0078, 0x00BA, 0x79, 0x07, 0x00, 0x00 }, // 4 //
+    { 0xC0, 0x10, 0x2E, 0x3A, 0x00BF, 0x0061, 0x00B1, 0x0096, 0x7A, 0x00, 0x02, 0x02 }, // 5 //
+    { 0xC0, 0x58, 0x17, 0x25, 0x0084, 0x0093, 0x007E, 0x00D4, 0x8A, 0x00, 0x00, 0x00 } // 6 //
 };
 
-// stage 6 room-map set 5
-MAP_DATA Map_stage6_5[3] =
-{
-    { 0x50, 0x58, 0x5F, 0x47, 0x007E, 0x0078, 0x0078, 0x00BA, 0x79, 0x07, 0x00, 0x00 }, // 0 //
-    { 0xC0, 0x10, 0x2E, 0x3A, 0x00BF, 0x0061, 0x00B1, 0x0096, 0x7A, 0x00, 0x02, 0x02 }, // 1 //
-    { 0xC0, 0x58, 0x17, 0x25, 0x0084, 0x0093, 0x007E, 0x00D4, 0x8A, 0x00, 0x00, 0x00 } // 2 //
-};
-
-// stage 7 room-map set 0
+// room sprites of map page 18
 MAP_DATA Map_stage7_0[6] =
 {
     { 0x78, 0x50, 0x39, 0x5A, 0x00BC, 0x0021, 0x0085, 0x009A, 0x7B, 0x00, 0x00, 0x00 }, // 0 //
@@ -640,14 +617,14 @@ MAP_DATA Map_stage7_0[6] =
     { 0x40, 0x20, 0x10, 0x0F, 0x00BB, 0x005F, 0x0050, 0x0079, 0x64, 0x00, 0x00, 0x00 } // 5 //
 };
 
-// stage 7 room-map set 1
+// room sprites of map page 19
 MAP_DATA Map_stage7_1[2] =
 {
     { 0xC0, 0x58, 0x3F, 0x12, 0x00AE, 0x0079, 0x00A6, 0x0086, 0x7E, 0x00, 0x00, 0x00 }, // 0 //
     { 0x80, 0x10, 0x6B, 0x12, 0x0043, 0x0079, 0x003D, 0x0086, 0x7F, 0x00, 0x00, 0x00 } // 1 //
 };
 
-// per-stage room-map set, texture page and stage index, indexed by G.Status_flg stage order
+// per map page (St.Map_no, Check_map_no): { room table, room count, Map_i_flg bit, maps_floc index }
 MAP_STAGE_INFO Map_info[20] =
 {
     { Map_stage1_0, 0x08, 0x00, 0x0000 }, // 0 //
@@ -1092,7 +1069,8 @@ ECG_POINT Ecg_poison_tbl[80] =
     { 0x0F, 0x00 } // 79 //
 };
 
-// number sprite position table, indexed by item slot
+// number positions for St_disp_num: 0..10 item slots, 11 equipped item, 12 item box row scrolling in,
+// 13..17 visible item box rows
 static SHORT N_pos[18][2] =
 {
     {6, 24}, // 0 //
@@ -1114,14 +1092,14 @@ static SHORT N_pos[18][2] =
     {-67, 42}, // 16 //
     {-67, 62} // 17 //
 };
-// cursor 0 texture rects (u, v, w, h) per state
+// cursor 0 texture rects (u, v, w, h) of its three sprites
 static UCHAR Cursol0_char_tbl[3][4] =
 {
     {208, 0, 22, 34}, // 0 //
     {210, 0, 40, 34}, // 1 //
     {230, 0, 22, 34} // 2 //
 };
-// cursor 0 sprite offsets, indexed by state and sprite
+// cursor 0 sprite offsets, indexed by item Size * 3 + sprite
 static SHORT Cursol0_pos_tbl[9][2] =
 {
     {3, 1}, // 0 //
@@ -1134,14 +1112,14 @@ static SHORT Cursol0_pos_tbl[9][2] =
     {-15, 1}, // 7 //
     {25, 1} // 8 //
 };
-// cursor 1 texture rects (u, v, w, h) per state
+// cursor 1 texture rects (u, v, w, h) per sprite; only the first two are used
 static UCHAR Cursol1_char_tbl[3][4] =
 {
     {160, 0, 22, 30}, // 0 //
     {180, 0, 22, 30}, // 1 //
     {236, 36, 20, 20} // 2 //
 };
-// cursor 1 sprite offsets, indexed by state and sprite
+// cursor 1 sprite offsets, indexed by item Size * 3 + sprite (0 or 1; every third entry is unused)
 static SHORT Cursol1_pos_tbl[9][2] =
 {
     {5, 3}, // 0 //
@@ -1412,7 +1390,8 @@ ECG_POINT* Ecg_line_tbl[5] =
     Ecg_poison_tbl // 4 //
 };
 
-// ECG frame sprite texture rects (u, v, w, h)
+// ECG panel texture rects (u, v, w, h): row 0 the panel frame, row 1 the condition label (St_disp_ECG
+// replaces its u and v)
 static UCHAR ECG_char_tbl[2][4] =
 {
     {0, 92, 99, 46}, // 0 //
@@ -1431,7 +1410,7 @@ static UCHAR Itemget_char[8][4] =
     {98, 218, 12, 19} // 7 //
 };
 
-// item-get sprite offsets; not read by any main-executable code path
+// item-get sprite offsets; not read
 static SHORT Itemget_pos_tbl[8][2] __attribute__((unused)) =
 {
     {148, 90}, // 0 //
@@ -1443,14 +1422,14 @@ static SHORT Itemget_pos_tbl[8][2] __attribute__((unused)) =
     {182, 130}, // 6 //
     {190, 130} // 7 //
 };
-static LONG v_p[3] = {0, 550, 1600};   // model-space view position for ST_Om_trans
-static LONG v_r[3] = {0, 0, 0};        // model-space view rotation for ST_Om_trans
-static VECTOR pp = {0, 0, 0, 0};       // file model world position
+static LONG v_p[3] = {0, 550, 1600};   // view point passed to Set_view by ST_Om_trans, which rewrites [1]
+static LONG v_r[3] = {0, 0, 0};        // view reference point passed to Set_view by ST_Om_trans
+static VECTOR pp = {0, 0, 0, 0};       // origin added to the file-book model positions
 
-// combines x (high half) and y (low half) into one position word for print_num
+// combines x (high half) and y (low half) into one position word for print_num; not used
 #define St_num_pos(x, y) ((ULONG)((x) * 0x10000 + y))
 
-// combines an item's Num_col with 10 in bits 16-23 when Num_col bit 7 is set, into a mode word for print_num
+// print_num mode word: an Item_num_col value, plus 10 in bits 16-23 when its bit 7 is set; not used
 #define St_num_mode(col) ((ULONG)(col) | ((-((ULONG)(col) >> 7) & 10) << 16))
 
 VOID St_init_disp_num(VOID)
@@ -1458,7 +1437,7 @@ VOID St_init_disp_num(VOID)
     register SPRT* sp;  // digit sprite pool cursor
     register ULONG i;  // sprite count remaining, counted down
 
-    sp = (SPRT*)0x80199600; // St_num_sprt
+    sp = St_num_sprt;
     i = 160;
     do
     {
@@ -1484,7 +1463,7 @@ VOID St_disp_num(VOID)
     register ULONG per;  // suffix glyph selector: 10 when Item_num_col bit 7 is set, passed in bits 16-23 of the print mode
     register LONG add;  // y offset of the item-box row scrolling in (0x52 below the list, -0x26 above it)
 
-    sp = (SPRT*)0x80199600; // St_num_sprt
+    sp = St_num_sprt;
     pSt = &St;
     i_data = Item_data_tbl;
     i = 13;
@@ -1492,9 +1471,10 @@ VOID St_disp_num(VOID)
 
     if (G.Cbuf_id != 0)
     {
-        sp = (SPRT*)0x80199600 + 1; // St_num_sprt + 1
+        sp = St_num_sprt + 1;
     }
-    // Slots 12 down to 0: Item_work has 11 entries, so slots 11 and 12 read the first two Item_boxwork entries.
+    // Slots 12 down to 0: Item_work has 11 entries, so slots 11 and 12 read the first two Item_boxwork
+    // entries; their numbers are not drawn, since i is at least Max_item_num.
     do
     {
         i--;
@@ -1572,7 +1552,7 @@ ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
     {
         return (ULONG)(sp + 8);
     }
-    if (in != 255) // 255 shows the dash pair
+    if (in != 255) // 255 draws the two-glyph pair at u 0x58 and 0x60 instead of digits
     {
         num[3] = in / 100;
         num[2] = in % 100 / 10;
@@ -1639,7 +1619,7 @@ VOID St_init_disp_cursol0(VOID)
     register ULONG i;  // sprite index, counted down over Cursol0_char_tbl
     register ULONG j;  // copy counter, counted down from 2
 
-    sp = (SPRT*)0x8019BC00; // St_cursol0_sprt
+    sp = St_cursol0_sprt;
     pSt = &St;
     clut = GetClut(0x100, 0x1EB);
     i = 3;
@@ -1683,7 +1663,7 @@ VOID St_disp_cursol0(register ULONG type)
     // im keeps Icursol_main zero-extended in one register for the compare, mask and shift below
     register ULONG im;  // cursor slot copied from Icursol_main
 
-    sp = (SPRT*)0x8019BC00; // St_cursol0_sprt
+    sp = St_cursol0_sprt;
     i = 3;
     ot = &G.Ot0[G.Cbuf_id][2];
     pSt = &St;
@@ -1748,7 +1728,7 @@ VOID St_init_disp_cursol1(VOID)
     register ULONG i;  // sprite index, counted down over Cursol1_char_tbl
     register ULONG j;  // copy counter, counted down from 2
 
-    sp = (SPRT*)0x8019BD00; // St_cursol1_sprt
+    sp = St_cursol1_sprt;
     clut = GetClut(0x100, 0x1EB);
     pSt = &St;
     i = 2;
@@ -1792,7 +1772,7 @@ VOID St_disp_cursol1(register ULONG type)
     // im keeps Icursol_sub zero-extended in one register for the compare, mask and shift below
     register ULONG im;  // cursor slot copied from Icursol_sub
 
-    sp = (SPRT*)0x8019BD00; // St_cursol1_sprt
+    sp = St_cursol1_sprt;
     i = 2;
     ot = &G.Ot0[G.Cbuf_id][2];
     pSt = &St;
@@ -1852,7 +1832,7 @@ VOID St_init_disp_face(VOID)
     register ULONG i;  // sprite index, counted down over Face_char_tbl
     register ULONG j;  // copy counter, counted down from 2
 
-    sp = (SPRT*)0x80198700; // St_face_sprt
+    sp = St_face_sprt;
     clut = GetClut(0, 0x1E4);
     i = 13;
     if (G.Player.Id == 13)
@@ -1907,7 +1887,7 @@ VOID St_init_disp_face(VOID)
             j--;
         } while (j != 0);
     } while (i != 0);
-    sp = (SPRT*)0x80198A00; // St_face_sprt2
+    sp = St_face_sprt2;
     i = 10;
     do
     {
@@ -1942,8 +1922,8 @@ VOID St_disp_face(VOID)
     register LONG x1;  // sub-face origin x (Sub_pos_x plus sx)
     register LONG y1;  // sub-face origin y (Sub_pos_y plus sy plus 6)
 
-    sp = (SPRT*)0x80198700; // St_face_sprt
-    sp2 = (SPRT*)0x80198A00; // St_face_sprt2
+    sp = St_face_sprt;
+    sp2 = St_face_sprt2;
     j = 13;
     k = 10;
     ot = &G.Ot0[G.Cbuf_id][6];
@@ -1953,7 +1933,7 @@ VOID St_disp_face(VOID)
     y1 = St.Sub_pos_y + sy + 6;
     if (G.Cbuf_id != 0)
     {
-        sp = (SPRT*)0x80198714;
+        sp = St_face_sprt + 1;
     }
     do
     {
@@ -2008,8 +1988,8 @@ VOID St_init_disp_message(VOID)
     register LONG i;  // sprite index, counted down over Message_char_tbl
     register LONG j;  // copy counter, counted down from 2
 
-    pf4 = (POLY_F4*)0x8019B200; // St_message_f4
-    sp = (SPRT*)0x8019B280; // St_message_sprt
+    pf4 = St_message_f4;
+    sp = St_message_sprt;
     pSt = &St;
     clut = GetClut(0, 0x1E4);
     i = 17;
@@ -2059,12 +2039,12 @@ VOID St_disp_message(VOID)
     x = St.Message_pos_x;
     y = St.Message_pos_y;
     ot = &G.Ot0[G.Cbuf_id][6];
-    pf4 = (POLY_F4*)0x8019B200; // St_message_f4
-    sp = (SPRT*)0x8019B280; // St_message_sprt
+    pf4 = St_message_f4;
+    sp = St_message_sprt;
     if (G.Cbuf_id != 0)
     {
-        pf4 = (POLY_F4*)0x8019B218;
-        sp = (SPRT*)0x8019B294;
+        pf4 = St_message_f4 + 1;
+        sp = St_message_sprt + 1;
     }
     j = 17;
     do
@@ -2097,8 +2077,8 @@ VOID St_init_disp_frame(ULONG type)
     register STATUS* status;  // local alias for global St status state
 
     status = &St;
-    pf4 = (POLY_F4*)0x80198C00; // St_frame_f4
-    sp = (SPRT*)0x80198C80; // St_frame_sprt
+    pf4 = St_frame_f4;
+    sp = St_frame_sprt;
     clut = GetClut(0, 0x1E4);
     i = 6;
     if (type != 0)
@@ -2147,10 +2127,10 @@ VOID St_disp_frame(ULONG type)
     register ULONG i;  // sprite count remaining, counted down
     register ULONG x;  // frame origin x
     register ULONG y;  // frame origin y
-    register ULONG h_add;  // backdrop height: 0x5A for the normal frame, 0x93 for the tall one
+    register ULONG h_add;  // backdrop height: 0x5A for the short frame; the tall frame sets 0x93 but never adds the backdrop
 
-    pf4 = (POLY_F4*)0x80198C00;
-    sp = (SPRT*)0x80198C80;
+    pf4 = St_frame_f4;
+    sp = St_frame_sprt;
     i = 6;
     x = St.Frame_pos_x;
     y = St.Frame_pos_y;
@@ -2202,7 +2182,7 @@ VOID St_init_disp_menu0(VOID)
     register LONG i;  // sprite index, counted down over Menu0_char_tbl
     register LONG j;  // copy counter, counted down from 2
 
-    sp = (SPRT*)0x8019B800; // St_menu0_sprt
+    sp = St_menu0_sprt;
     pSt = &St;
     clut = GetClut(0, 0x1E4);
     i = 8;
@@ -2241,7 +2221,7 @@ VOID St_disp_menu0(VOID)
     x = St.Menu0_pos_x;
     y = St.Menu0_pos_y;
     ot = &G.Ot0[G.Cbuf_id][2];
-    sp = (SPRT*)0x8019B800; // St_menu0_sprt
+    sp = St_menu0_sprt;
     i = 8;
     if (G.Cbuf_id != 0)
     {
@@ -2303,12 +2283,12 @@ VOID St_disp_menu0(VOID)
 VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
 {
     register SPRT* sp;  // menu 1 sprite pool cursor
-    register ULONG clut;  // CLUT for the current sprite group (frame first, then cursor buttons)
+    register ULONG clut;  // CLUT for the current sprite group (entries 4 and up first, then command entries 0..3)
     register ULONG i;  // sprite index, counted down over Menu1_char_tbl
     register ULONG j;  // copy counter, counted down from 2
-    register ULONG code;  // SPRT code byte for the cursor loop
+    register ULONG code;  // SPRT code byte for the command entry loop
 
-    sp = (SPRT*)0x8019BA00; // St_menu1_sprt
+    sp = St_menu1_sprt;
     clut = GetClut(0, 0x1E4);
     i = (wtype != 0) ? 9 : 8;
     if ((ctype & 1) != 0)
@@ -2349,7 +2329,7 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
         } while (j != 0);
     } while (i > 4);
     clut = GetClut(0x100, 0x1EA);
-    code = 0x64; // SPRT code byte kept in a register for the cursor loop
+    code = 0x64; // SPRT code byte kept in a register for the command entry loop
     do
     {
         i--;
@@ -2391,13 +2371,13 @@ VOID St_disp_menu1(register ULONG wtype)
     register ULONG i;  // sprite count remaining, counted down
     register LONG x;  // menu origin x
     register LONG y;  // menu origin y
-    register ULONG cursol;  // highlighted button index (Mcursol1)
+    register ULONG cursol;  // selected command entry (Mcursol1), drawn darker
 
     x = St.Menu1_pos_x;
     y = St.Menu1_pos_y;
     cursol = St.Mcursol1;
     ot = &G.Ot0[G.Cbuf_id][6];
-    sp = (SPRT*)0x8019BA00; // St_menu1_sprt
+    sp = St_menu1_sprt;
     if (wtype != 0)
     {
         Menu1_pos_tbl[0][1] = 0x4D;
@@ -2453,7 +2433,7 @@ VOID St_init_disp_itemlist(VOID)
     register ULONG j;  // copy counter, counted down from 2
 
     pSt = &St;
-    sp = (SPRT*)0x8019AC00; // St_itemlist_sprt
+    sp = St_itemlist_sprt;
     clut = GetClut(0, 0x1E4);
     i = 7;
     if (G.Player.Id >= 0xE)
@@ -2496,7 +2476,7 @@ VOID St_disp_itemlist(VOID)
     register LONG y;  // item list origin y
     register ULONG max_num;  // inventory slot count, sets the panel height
 
-    sp = (SPRT*)0x8019AC00; // St_itemlist_sprt
+    sp = St_itemlist_sprt;
     ot = &G.Ot0[G.Cbuf_id][5];
     x = St.Itemlist_pos_x;
     y = St.Itemlist_pos_y;
@@ -2566,7 +2546,7 @@ VOID St_init_disp_equip(VOID)
     register LONG i;  // sprite index, counted down over Equip_char_tbl
     register LONG j;  // copy counter, counted down from 2
 
-    sp = (SPRT*)0x8019A600; // St_equip_sprt
+    sp = St_equip_sprt;
     clut = GetClut(0, 0x1E4);
     i = 7;
     do
@@ -2599,42 +2579,41 @@ VOID St_disp_equip(VOID)
     register ULONG equip_no;  // inventory slot of the equipped item, reused as the icon cell index
     register ULONG size;  // Size of the equipped item slot: 0 draws the narrow 0x28 wide icon, non-zero the full 0x50 wide one
     register ULONG i;  // sprite count remaining, counted down
-    __complex__ unsigned long equip_field;  // holds the equipment address, then its byte, consumed out of order
-    __complex__ unsigned long input_values;  // holds the prologue inputs, consumed out of order
-    __complex__ unsigned long y_value;  // imag holds the equip-item byte (equip_no), real holds Itemlist_pos_y-41 (y); two unrelated values share one register pair
-    __complex__ unsigned long type_field;  // holds the St_type address, then its byte, consumed out of order
-    __complex__ unsigned short clut_value;  // holds the clut result
+    register ULONG cbuf_id;  // index of the current draw buffer
+    register ULONG equip_load;  // address of St.Equip_item_no, then the byte read from it for equip_no
+    register ULONG list_x;  // address of St.Itemlist_pos_x, then its value
+    register ULONG list_y;  // address of St.Itemlist_pos_y, then the panel origin y (that value - 41)
+    register USHORT equip_clut;  // CLUT id for the equipped item icon
+    register ULONG icon_ref;  // address of St.Equip_item_no, then the icon sprite passed to AddPrim
+    register ULONG equip_item_no;  // St.Equip_item_no, re-read for the 0x80 (nothing equipped) test
 
-    sp = (SPRT*)0x8019A600; // St_equip_sprt pool
+    sp = St_equip_sprt;
     i = 7;
-    __real__ input_values = G.Cbuf_id;
-    pOt = &G.Ot0[__real__ input_values][4];
-    __imag__ y_value = (ULONG)&St.Equip_item_no;
-    __imag__ y_value = *(UCHAR*)__imag__ y_value;
-    equip_no = __imag__ y_value;
+    cbuf_id = G.Cbuf_id;
+    pOt = &G.Ot0[cbuf_id][4];
+    equip_load = (ULONG)&St.Equip_item_no;
+    equip_load = *(UCHAR*)equip_load;
+    equip_no = equip_load;
     equip_no = -(-(equip_no + 256UL) + 256UL);
-    __imag__ input_values = (ULONG)&St.Itemlist_pos_x;
-    __imag__ input_values = (ULONG)*(SHORT*)__imag__ input_values;
+    list_x = (ULONG)&St.Itemlist_pos_x;
+    list_x = (ULONG)*(SHORT*)list_x;
     do
     {
-        __real__ y_value = (ULONG)&St.Itemlist_pos_y;
-        __real__ y_value = (ULONG)*(SHORT*)__real__ y_value - 41;
+        list_y = (ULONG)&St.Itemlist_pos_y;
+        list_y = (ULONG)*(SHORT*)list_y - 41;
     } while (0);
-    y = __real__ y_value;
+    y = list_y;
     size = G.SaveData.Item_work[equip_no].Size;
-    x = __imag__ input_values - 52;
-    if (__real__ input_values != 0)
+    x = list_x - 52;
+    if (cbuf_id != 0)
     {
         sp++;
     }
-    __real__ type_field = (ULONG)&St.St_type;
-    __imag__ type_field = *(UCHAR*)__real__ type_field;
-    __real__ type_field = (ULONG)sp;
-    if (__imag__ type_field == 1)
+    if (St.St_type == 1)
     {
         i = 6;
-        x = __imag__ input_values;
-        sp = (SPRT*)__real__ type_field + 2;
+        x = list_x;
+        sp += 2;
     }
     x = -(-(x + 256UL) + 256UL);
     pOt = (ULONG*)-(-((ULONG)pOt + 256UL) + 256UL);
@@ -2664,14 +2643,14 @@ VOID St_disp_equip(VOID)
         setWH(sp, 0x28, 0x1E);
     }
     setUV0(sp, (equip_no % 2) * 40, (equip_no >> 1) * 30);
-    __real__ clut_value = GetClut(0, 0x1E5);
-    do { sp->clut = __real__ clut_value; } while (0);
-    __real__ equip_field = (ULONG)&St.Equip_item_no;
-    __imag__ equip_field = *(UCHAR*)__real__ equip_field;
-    __real__ equip_field = (ULONG)sp;
-    if (__imag__ equip_field != 0x80)
+    equip_clut = GetClut(0, 0x1E5);
+    do { sp->clut = equip_clut; } while (0);
+    icon_ref = (ULONG)&St.Equip_item_no;
+    equip_item_no = *(UCHAR*)icon_ref;
+    icon_ref = (ULONG)sp;
+    if (equip_item_no != 0x80)
     {
-        AddPrim(pOt, (SPRT*)__real__ equip_field);
+        AddPrim(pOt, (SPRT*)icon_ref);
     }
     sp += 2;
     sp->x0 = Equip_pos_tbl[1][0] + x;
@@ -2688,7 +2667,7 @@ VOID St_init_disp_wall(VOID)
     register ULONG i;  // sprite count remaining, counted down
 
     clut = GetClut(0, 0x1E5); // kept zero-extended in one register through the loop
-    sp = (SPRT*)0x80199200; // St_prim_d pool
+    sp = St_prim_d;
     i = 0x46;
     do
     {
@@ -2713,7 +2692,7 @@ VOID St_disp_wall(VOID)
     register ULONG i;  // tile row
     register ULONG j;  // tile column
 
-    sp = (SPRT*)0x80199200; // St_prim_d
+    sp = St_prim_d;
     ot = &G.Ot0[G.Cbuf_id][7];
     i = 5;
 
@@ -2746,8 +2725,8 @@ VOID St_init_disp_ECG(VOID)
     register ULONG j;  // copy counter, counted down from 2
     register STATUS* pSt;  // local alias for global St status state
 
-    sp = (SPRT*)0x80198100;
-    lf = (LINE_F2*)0x80198180;
+    sp = St_prim_e;
+    lf = St_prim_f;
     pSt = &St;
     clut = GetClut(0, 0x1E4);
 
@@ -2795,7 +2774,7 @@ VOID St_init_disp_ECG(VOID)
 VOID St_disp_ECG(register ULONG type)
 {
     LINE_F2* lf;  // trace line cursor, two LINE_F2 slots per segment
-    register LONG diff;  // distance of this segment from the sweep head (Ecg_x, Heal_x or Cure_y minus the segment index)
+    register LONG diff;  // position of this segment: the sweep head (Ecg_x, Heal_x or Cure_y) minus the segment index
     ULONG* ot;  // ordering table slot the ECG primitives are linked into
     STATUS* pSt;  // local alias for global St status state
     register USHORT x;  // x of the current heal sweep line, stored to both line ends
@@ -2805,21 +2784,21 @@ VOID St_disp_ECG(register ULONG type)
     register ECG_POINT* pTbl;  // waveform table for this condition type
     SHORT y;  // y of the current trace segment
 
-    sp = (SPRT*)0x80198100;
-    lf = (LINE_F2*)0x80198180;
+    sp = St_prim_e;
+    lf = St_prim_f;
     pTbl = Ecg_line_tbl[type];
     pSt = &St;
     ot = &G.Ot0[G.Cbuf_id][2];
     i = 32;
     if (G.Cbuf_id != 0)
     {
-        lf = (LINE_F2*)0x80198190;
-        sp = (SPRT*)0x80198114;
+        lf = St_prim_f + 1;
+        sp = St_prim_e + 1;
     }
     St.Ecg_x = (St.Ecg_x + 1) & 0x7F;
     switch (St.Recover_type)
     {
-    case 0: // normal trace: 32 fading segments behind Ecg_x
+    case 0: // condition trace: up to 32 fading segments behind Ecg_x
         do
         {
             i--;
@@ -2907,7 +2886,7 @@ VOID St_disp_ECG(register ULONG type)
             pSt->Ecg_rtn = 1;
         }
         break;
-    case 3: // heal: yellow sweep from left to right
+    case 3: // heal with poison cure: yellow sweep from left to right
         if (St.Ecg_rtn != 0)
         {
             St.Heal_x = 10;
@@ -2970,9 +2949,9 @@ VOID St_init_disp_itp(register ULONG type)
     register UCHAR clen;
     register UCHAR ccode;
 
-    pft4 = (POLY_FT4*)0x8019C000; // St_pool_c000->ft4
+    pft4 = St_pool_c000->ft4;
     k = 2;
-    sp = (SPRT*)0x8019C200; // St_itp_sprt
+    sp = St_itp_sprt;
     j = 2;
     do
     {
@@ -2989,7 +2968,7 @@ VOID St_init_disp_itp(register ULONG type)
         sp->clut = GetClut(0, 0x1E8);
         sp++;
     } while (j != 0);
-    sp = (SPRT*)0x8019C228; // St_itemget_sprt
+    sp = St_itemget_sprt;
     if (type != 0)
     {
         do
@@ -3052,15 +3031,15 @@ VOID St_disp_itp(register ULONG type)
     register ULONG y;  // polygon origin y: frame origin plus f_y
 
     pOt = &G.Ot0[G.Cbuf_id][3];
-    sp = (SPRT*)0x8019C200; // St_itp_sprt
-    pft4 = (POLY_FT4*)0x8019C000; // St_pool_c000 ft4
-    // Frame_pos_x and Frame_pos_y are read as St members: reading Frame_pos_y through a pointer alias builds its address separately and changes the bytes
+    sp = St_itp_sprt;
+    pft4 = St_pool_c000->ft4;
+    // Frame_pos_x and Frame_pos_y must be read as St members: a pointer alias for Frame_pos_y builds its address separately and changes the emitted code
     x = St.Frame_pos_x + f_x;
     y = St.Frame_pos_y + f_y;
 
     if (G.Cbuf_id)
     {
-        sp = (SPRT*)0x8019C214; // second St_itp_sprt entry
+        sp = St_itp_sprt + 1;
     }
     if (type)
     {
@@ -3095,8 +3074,7 @@ VOID St_init_disp_filesel(VOID)
     register ULONG j;  // copy counter, counted down from 2
     register USHORT clut;  // CLUT of the arrow sprites
 
-    // sprite pool at fixed address 0x8019C000, formed as a constant (lui/ori)
-    sp = (SPRT*)0x8019C000;
+    sp = St_pool_c000->sp;
     i = 2;
 
     do
@@ -3127,7 +3105,7 @@ VOID St_disp_filesel(VOID)
     register ULONG* ot;  // ordering table slot the arrow sprites are linked into
     register ULONG i;  // sprite index, counted down
 
-    sp = (SPRT*)0x8019C000; // sprite pool at fixed address 0x8019C000
+    sp = St_pool_c000->sp;
     ot = &G.Ot0[G.Cbuf_id][5];
     i = 2;
 
@@ -3165,7 +3143,7 @@ VOID St_init_disp_file(VOID)
     i = 2;
     j = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
     h = File_data[j].Back_h;
-    sp = (SPRT*)0x8019C100; // St_pool_c100
+    sp = St_pool_c100;
     do
     {
         setSprt(sp);
@@ -3217,7 +3195,8 @@ VOID St_disp_file(VOID)
     register ULONG page_max;  // last page number of the selected file
     register ULONG file_no;  // file tag of the selected file
 
-    sp = (SPRT*)0x8019C100; // St_pool_c100
+    // Sub_rtn1 13 and 14 tested below are the St_menu0_file page-view and end-of-file steps
+    sp = St_pool_c100;
     pOt = &G.Ot0[G.Cbuf_id][5];
     pSt = &St;
 
@@ -3298,10 +3277,13 @@ VOID ST_Om_trans(VOID)
     no_00 = 3;
     SetGeomOffset(0x72, St.Frame_pos_y + 0x46);
     Set_view(v_p, v_r);
+    // written after Set_view, so a new Goffset_add takes effect on the next call
     v_p[1] = 0x226 - St.Goffset_add;
     do
     {
         no_00--;
+        // book model St.Fmodel[no_00 * 10] (0x488 = 10 MODEL_WORKs), addressed relative to Cd:
+        // Cd.Work_buf + 0x910 reaches St.Fmodel only while St is linked 0x8F0 bytes after Cd
         model_disp((MODEL_WORK*)(Cd.Work_buf + no_00 * 0x488 + 0x910), 0, no_00);
         no = 8;
         do

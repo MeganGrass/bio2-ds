@@ -16,278 +16,351 @@
 #include "PL_WEP.H"
 
 /*
-    Bow attack hit table: for each of the four hit frames, the parts
-    index (HitN_parts) and the ren4 index (HitN_ren4) that the hit
-    test checks.
+    bow target table row: four candidate parts of an enemy, from which
+    Bow_goto_parts_no picks the nearest. no use of the HitN_ren4 bytes
+    found
  */
 struct tagBOW_HIT_PARTS
 {
-    UCHAR Hit0_parts;   // frame 0 parts index
-    UCHAR Hit0_ren4;    // frame 0 ren4 index
-    UCHAR Hit1_parts;   // frame 1 parts index
-    UCHAR Hit1_ren4;    // frame 1 ren4 index
-    UCHAR Hit2_parts;   // frame 2 parts index
-    UCHAR Hit2_ren4;    // frame 2 ren4 index
-    UCHAR Hit3_parts;   // frame 3 parts index
-    UCHAR Hit3_ren4;    // frame 3 ren4 index
+    UCHAR Hit0_parts;   // candidate 0 part index
+    UCHAR Hit0_ren4;    // no use found
+    UCHAR Hit1_parts;   // candidate 1 part index
+    UCHAR Hit1_ren4;    // no use found
+    UCHAR Hit2_parts;   // candidate 2 part index
+    UCHAR Hit2_ren4;    // no use found
+    UCHAR Hit3_parts;   // candidate 3 part index
+    UCHAR Hit3_ren4;    // no use found
 };
 
 // pl_mv05_t2_init and pl_mv05_t2_spr (declared in PL_WEP.H) are the per-weapon t2 routine tables used here
 
 /*
-    Player weapon-motion dispatcher. Status_flg bits 0xC0 are set first
-    (weapon in use), then the handler for the weapon type (Type & 0xFFF)
-    runs. When the player is standing still (Spd_x == 0) a footstep is
-    played (Foot_set_pl); its third argument is bit 7 of
-    Pl_weapon_kyan[Type - 1][Id & 1]. The low 7 bits of the same bytes
-    are the Move_cnt limits that the weapon handlers compare against.
+    player weapon motion: set STAT_PL_BUSY and STAT_BG_HOLD and run
+    pl_mv05_w_tbl for the weapon (Kan and Seq are replaced by the
+    weapon's own motion tables). then, if Spd_x is 0 and Routine_2 is
+    nonzero or Hokan_flg is 0, keep a foot planted with Foot_set_pl;
+    the foot number is bit 7 of Pl_weapon_kyan[weapon - 1][Id & 1]
  */
 VOID pl_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// t2 weapon init table
+// t2 weapon init table: attack set-up per weapon
 
 /*
-    No per-equip init for weapon type 1.
-*/
+    weapon 1 attack set-up: nothing
+ */
 VOID pl_w01_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 2: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 2 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w02_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 3: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 3 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w03_t2_init(ENEMY_WORK* pEm);
 
 /*
-    No per-equip init for weapon type 4.
-*/
+    weapon 4 attack set-up: nothing (pl_mv05_w4_t2 consumes the ammo)
+ */
 VOID pl_w04_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 5: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 5 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w05_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 6: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 6 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w06_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 7: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 7 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w07_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 8: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 8 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w08_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 9: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 9 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w09_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 0xA: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 10 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w0a_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 0xB: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 11 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w0b_t2_init(ENEMY_WORK* pEm);
 
-/* Init for the bow (weapon type 0xC): inits all three bow parts (pl_bow_init)
-   and decrements ammo three times (Tama_decrease_i). */
+/*
+    weapon 12 (bow) attack set-up: clear bit 0 of G.Room_player_flg,
+    ready three arrows (pl_bow_init 0-2) and call Tama_decrease_i three
+    times
+ */
 VOID pl_w0c_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 0xD: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 13 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w0d_t2_init(ENEMY_WORK* pEm);
 
 /*
-    No per-equip init for weapon type 0xE.
-*/
+    weapon 14 attack set-up: nothing
+ */
 VOID pl_w0e_t2_init(ENEMY_WORK* pEm);
 
 /*
-    No per-equip init for weapon type 0xF.
-*/
+    weapon 15 attack set-up: nothing
+ */
 VOID pl_w0f_t2_init(ENEMY_WORK* pEm);
 
 /*
-    No per-equip init for weapon type 0x10.
-*/
+    weapon 16 attack set-up: nothing
+ */
 VOID pl_w10_t2_init(ENEMY_WORK* pEm);
 
 /*
-    Init for weapon type 0x11: calls Tama_decrease_i for this weapon type.
-*/
+    weapon 17 attack set-up: consume ammo with Tama_decrease_i
+ */
 VOID pl_w11_t2_init(ENEMY_WORK* pEm);
 
 /*
-    No per-equip init for weapon type 0x12.
-*/
+    weapon 18 attack set-up: nothing
+ */
 VOID pl_w12_t2_init(ENEMY_WORK* pEm);
 
-// t2 weapon move table
+// t2 weapon move table: attack per-frame routine per weapon.
+// effects are placed relative to body part 11 unless noted
+
 /*
-    Plays the sound for this motion frame when the frame word has bit
-    0x100000 set; the sound number is the frame's 0xF0000 nibble on top
-    of the 0x1000001 base.
+    weapon 1: when the sequence word has bit 0x100000, play sound
+    0x1000001 combined with the word's 0xF0000 bits (the "frame sound")
  */
 VOID pl_w01_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-2 per-frame ESP: muzzle dust at Move_cnt 1 and 3.
-*/
+    weapon 2: spawn effects at Move_cnt 1 and 3
+ */
 VOID pl_w02_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-3 per-frame ESP: muzzle dust at Move_cnt 1 and 3.
-*/
+    weapon 3: as weapon 2, with another offset at Move_cnt 3
+ */
 VOID pl_w03_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-4 per-frame ESP: muzzle dust at Move_cnt 1/4/7 and 3/6/10.
-*/
+    weapon 4: spawn one effect set at Move_cnt 1, 4 and 7 and another
+    at 3, 6 and 10
+ */
 VOID pl_w04_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-5 per-frame ESP: muzzle dust at Move_cnt 1 and 4.
-*/
+    weapon 5: spawn effects at Move_cnt 1 and 4
+ */
 VOID pl_w05_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-6 per-frame ESP: muzzle dust at Move_cnt 1 and 4; clears STAT_BG_HOLD.
-*/
+    weapon 6: spawn effects at Move_cnt 1 and 4; clear STAT_BG_HOLD on
+    every call
+ */
 VOID pl_w06_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-7 per-frame ESP: muzzle dust at Move_cnt 1/26/27, plus the shared
-   frame-sound check. */
+/*
+    weapon 7: spawn effects at Move_cnt 1, 26 and 27; frame sound
+ */
 VOID pl_w07_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-8 per-frame ESP: muzzle dust at Move_cnt 1/5/6; clears STAT_BG_HOLD.
-*/
+    weapon 8: spawn effects at Move_cnt 1, 5 and 6; clear STAT_BG_HOLD
+    on every call
+ */
 VOID pl_w08_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-9 per-frame ESP: five staggered muzzle-flash puffs at Move_cnt 1,
-   gatling-start rotation/vibration at a Move_no-dependent frame, and the
-   shared frame-sound check. */
+/*
+    weapon 9: at Move_cnt 1 spawn one effect plus five with their
+    speeds overwritten (the x speed set depends on whether
+    G.Player.Status_flg bit 15, aim up, is set); at 8, if out of ammo,
+    return to state 1 and zero the speed; at 10 (9 for Move_no 12) call
+    G_rot_st and vibrate; frame sound
+ */
 VOID pl_w09_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-0xA per-frame ESP: muzzle flash at Move_cnt 1, ammo-empty speed
-   clear at Move_cnt 8, gatling-start rotation/vibration, and the shared
-   frame-sound check. */
+/*
+    weapon 10: spawn effects at Move_cnt 1; at 8, if out of ammo,
+    return to state 1 and zero the speed; at 10 (9 for Move_no 12) call
+    G_rot_st and vibrate; frame sound
+ */
 VOID pl_w0a_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Same per-frame handling as pl_w0a_t2_move for weapon 0xB.
-*/
+    weapon 11: same steps as pl_w0a_t2_move
+ */
 VOID pl_w0b_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Bow per-frame handling: only the shared frame-sound check.
-*/
+    weapon 12 (bow): frame sound only
+ */
 VOID pl_w0c_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-0xD per-frame ESP at Move_cnt 2.
-*/
+    weapon 13: spawn effects at Move_cnt 2
+ */
 VOID pl_w0d_t2_move(ENEMY_WORK* pEm);
 
 /*
-    No per-frame handling for weapon 0xE.
-*/
+    weapon 14: nothing
+ */
 VOID pl_w0e_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-0xF per-frame ESP and vibration at Move_cnt % 3 == 1, plus a second
-   ESP at Move_cnt % 6 == 1. */
+/*
+    weapon 15: effects and Pl_weapon_vib when Move_cnt % 3 == 1,
+    another effect when Move_cnt % 6 == 1
+ */
 VOID pl_w0f_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-0x10 (flashlight) per-frame ESP and Plight_flg at Move_cnt % 3 == 1,
-   plus sound at Move_cnt 1 and 11. */
+/*
+    weapon 16: effect and Game.Plight_flg = 1 when Move_cnt % 3 == 1;
+    sound and Pl_weapon_vib at Move_cnt 1, sound at 11
+ */
 VOID pl_w10_t2_move(ENEMY_WORK* pEm);
 
 /*
-    Weapon-0x11 per-frame ESP at Move_cnt 1.
-*/
+    weapon 17: spawn effects at Move_cnt 1
+ */
 VOID pl_w11_t2_move(ENEMY_WORK* pEm);
 
-/* Weapon-0x12 (gatling) per-frame ESP/vibration at Move_cnt % 3 == 1, plus a
-   randomized second ESP at Move_cnt % 6 == 1. */
+/*
+    weapon 18: effects and Pl_weapon_vib when Move_cnt % 3 == 1; when
+    Move_cnt % 6 == 1 (tested twice) two more, the second with a
+    random heading
+ */
 VOID pl_w12_t2_move(ENEMY_WORK* pEm);
 
 // pl_mv05 weapon state sub-routines
 
-/* Weapon-mode-1 state 3 (crossbow/bow water wade): plays water ESP effects
-   near the feet, then steers toward the target and runs Joint_move. */
+/*
+    state 3, lowering the weapon: play motion 9 through Joint_move with
+    flags 0x10100 (nonzero high half: sequence read backwards), allow
+    turning and splash in water; at the end clear the routine bytes,
+    the neck flags set on raising and STAT_BG_HOLD
+ */
 VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-1 state 4 (reload): runs Joint_move, then on its finish frame
-   either sets up the next magazine/ammo pickup or starts Tama_reload. */
+/*
+    state 4, reload: play motion 16, return to state 1 at its end.
+    sequence word bits: 0x100000 frame sound; 0x200000, if Status_flg
+    bit 0 is set, drop the magazine (weapon 13: an effect instead) and
+    clear the bit; 0x400000 Tama_reload and set the bit
+ */
 VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-1 state 5 (homing follow): picks a target via pl_mv05_sub, goes
-   toward it with Goto00 while a timer runs, then advances to the finish state. */
+/*
+    state 5, change target: pick one with pl_mv05_sub and turn toward
+    it until Goto00_ck reports it faced or Timer3 (12) runs out, then
+    return to state 1 (at once if there is none)
+ */
 VOID pl_mv05_w1_t5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Picks the next enemy target for pl_mv05_w1_t5 by scanning the enemy list
-   for the closest valid, visible target not already engaged. */
+/*
+    cycle pEm->pEnemy_ptr: scan the enemies in slot order from after the
+    current target, keeping those alive, within Goto00_ck's 0x400 of the
+    facing, in line of sight (the target's part pEm->Neck_no is used)
+    and without Type bits 0xC000. takes the last one found; when that is
+    the current target (scanned last), takes the one found before it,
+    if any. stores pEm if none
+ */
 VOID pl_mv05_sub(ENEMY_WORK* pEm);
 
 // bow subsystem
 
-/* Allocates and places one of the bow's six arrow parts (reusing a free one
-   if any, else the next in round-robin order) for shot slot No. */
+/*
+    ready an arrow (two parts) on body part 11, No 1 / 2 offsetting it
+    by +100 / -100 in z: use the first of the six slots marked free and
+    return 1; if none, reuse the next of the first three slots in turn
+    and return 0
+ */
 UCHAR pl_bow_init(ENEMY_WORK* pEm, ULONG No);
 
 /*
-    Resets all six of the bow's arrow parts to their unused, parked state.
-*/
+    mark all six arrow slots free, hide them, put them back on body
+    part 11 and clear part 11's Timer0 (the slot index). returns 0
+ */
 UCHAR pl_bow_clr(ENEMY_WORK* pEm);
 
-/* Finds the nearest valid enemy target within Lim of pV, along direction Dir
-   from Cdir_y, for the bow to aim at. */
+/*
+    return the enemy nearest to pV (ground distance below Lim) among
+    those alive, without Type bits 0xE000, whose direction from pV is
+    within Dir of Cdir_y; G.pEm if none
+ */
 ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir);
 
-/* Runs one frame of each active bow arrow's state machine: launch, flight and
-   homing, ground/wall impact, stick-in-target, and removal. */
+/*
+    one frame of each of the six arrow slots (two parts each): launch,
+    homing flight with enemy hit and water splashes, wobble after
+    hitting scenery, removal, and sticking in the enemy hit. a launch
+    that is already on the ground returns at once, skipping the later
+    slots. Rnd() is read as a full word through Rnd_s32() in the water
+    and stuck-arrow effects, whose nonzero headings are written as
+    (SHORT)((USHORT)x +/- 0x800)
+ */
 VOID pl_bow(ENEMY_WORK* pEm);
 
 // 3D aiming helpers
 
-/* Steps Pdir by Add_dir toward Tdir, snapping straight to Tdir when already
-   within one step; stores the result through pDir. */
+/*
+    if Tdir is within Add_dir of Pdir, store Tdir through pDir and
+    return 0; else store Pdir moved one Add_dir step toward it and
+    return 1
+ */
 LONG Goto_pro(LONG Tdir, LONG Pdir, LONG Add_dir, SHORT* pDir);
 
 /*
-    Converts a 3D offset vector pTs into yaw/pitch angles in pRot.
-*/
+    convert the offset pTs into rotation angles: pRot->vy = heading,
+    pRot->vz = elevation minus 0x400 (12-bit), pRot->vx = 0
+ */
 VOID Bow_3D(SVECTOR* pTs, SVECTOR* pRot);
 
 /*
-    Computes the arctangent-based direction angle for a 2D offset (Vx, Vz).
-*/
+    return the 12-bit angle of (Vx, Vz): 0 along +x, 0x400 along -z.
+    for Vx == 0 returns 0xC00 if Vz > 0, else 0x400
+ */
 SHORT Rot_3D(LONG Vx, LONG Vz);
 
-/* Scans the enemy list for an attack-box hit at pP/Cdir_y and applies W_no's
-   damage to the first (or, with bit 0x10000 set, the matching) target. */
+/*
+    test attack box pAtw at pP, heading Cdir_y, against the enemies
+    from G.pEnemy[2]. W_no: bits 0-15 weapon number, 28-31 damage
+    level. Damage_no is level * 3 plus a height part: 1, or with
+    0x20000 0-2 by hit height; 0x40000 forces the height part to 0 for
+    an enemy on G.pEm's floor. normally damages the first enemy hit;
+    with 0x10000 damages every one hit (ignoring 0x40000). returns the
+    enemy damaged (the last, with 0x10000) or 0. pAtw stays widened by
+    the Eff_at_r of each enemy hit
+ */
 ULONG Pos_em_at_ck(VECTOR* pP, SHORT Cdir_y, ATTACK_WORK* pAtw, ULONG W_no);
 
-/* Scans the enemy list for a target within Len of pP and applies Down_life
-   either to that enemy (co-op partner) or to the player's own life. */
+/*
+    test the player (and the sub-player with STAT_SUB_PLAYER) against
+    point pP, ground range Len and the target's height band, and set the
+    damage routine on a hit. the player takes Down_life through
+    Pl_life_down; the sub-player loses it from Life and from
+    G.SaveData.Dummy[0]. a death sets routine 3. returns the last one
+    hit or 0
+ */
 ULONG Pos_pl_at_ck(VECTOR* pP, ULONG Len, LONG Down_life);
 
 /*
-    Finds which of pTa's four bow-hit parts (from pBow_t) is closest to pM.
-*/
+    of the four parts listed in pBow_t[pTa->Id - 0x10], find the one
+    nearest pM (|dy| + ground distance). returns the part index with
+    the candidate number in bits 16 and up; 0 for Id below 0x10
+ */
 ULONG Bow_goto_parts_no(ENEMY_WORK* pTa, MATRIX* pM, BOW_HIT_PARTS* pBow_t);
 
 // Dispatch function type for the pl_mv05 tables (ENEMY_WORK from TYPES.H)
@@ -305,68 +378,95 @@ extern PL_MV05_FN pl_mv05_w5_tbl[];    // index Routine_2
 // pl_mv05 weapon-mode dispatchers
 
 /*
-    Dispatches to pl_mv05_w2_tbl[Routine_2] for weapon-mode group 2.
-*/
+    run pl_mv05_w2_tbl[Routine_2] (weapons 15 and 16)
+ */
 VOID pl_mv05_w2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Weapon-mode-2 aim/ready state: handles weapon-switch and reload keys,
-    steers the player, and runs Joint_move.
-*/
+    aiming state of the w2, w3 and w5 tables: play the idle motion of
+    the aim angle, follow up/down (not weapons 14 and 18) and turning.
+    releasing aim goes to state 3, L1 to state 5 (not with Weapon_mugen
+    bit 0 or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX), fire with
+    ammo to state 2; a fire trigger without ammo goes to reload state 4
+    or plays the 0x1010001 sound
+ */
 VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Weapon-mode-2 firing state: inits the weapon on entry, fires its
-    reach/at-check and per-frame routine, and handles the weapon-switch,
-    reload and fire-release keys across its sub-states.
-*/
+    continuous-fire state (weapons 15 and 16): sub-states 0 and 1 set up
+    and fall into 2, which each frame consumes ammo (weapon 15 calls
+    only when Move_cnt % 3 == 0), runs Weapon_at_ck and the t2 routine,
+    and follows the aim angle. in sub-state 2, releasing the fire key
+    or running out of ammo goes to sub-states 3-5 and releasing aim
+    goes to state 3. sub-states 3-5 play the ending motion (fire can
+    resume or reload) and return to state 1
+ */
 VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Weapon-mode-2 reload/recovery state: runs Joint_move and, on its finish
-    frame, sets up the magazine swap.
-*/
+    reload state of the w2 table: play motion 19 and return to state 1.
+    sequence word bits: 0x100000 frame sound; 0x200000, if Status_flg
+    bit 0 is set, Mag_set and clear the bit; 0x400000 Tama_reload and
+    set the bit
+ */
 VOID pl_mv05_w2_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Dispatches to pl_mv05_w3_tbl[Routine_2] for weapon-mode group 3.
-*/
+    run pl_mv05_w3_tbl[Routine_2] (weapon 14)
+ */
 VOID pl_mv05_w3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-3 (shotgun-style) firing state: inits and fires the weapon's
-   at-check across two hit slots, plays its ESP effects, and steers the
-   player while water-wading. */
+/*
+    weapon 14 firing state: look for a target with Weapon_at_ck (no
+    damage) at aim angle index 2, then 1, and keep it in Sce_free2.
+    with a target, at Move_cnt 4 switch to motion 11, consume ammo again
+    and vibrate; spawn the shot effects and handle turning, water and
+    the return to state 1
+ */
 VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Dispatches to pl_mv05_w4_tbl[Routine_2] for weapon-mode group 4.
-*/
+    run pl_mv05_w4_tbl[Routine_2] (weapon 4)
+ */
 VOID pl_mv05_w4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Weapon-mode-4 firing state: inits the weapon, fires its at-check and
-    per-frame routine, and steers the player while water-wading.
-*/
+    weapon 4 firing state: fire a shot at Move_cnt 0, 3 and 6 (the
+    later ones need the fire key and ammo, else skip to frame 10; with
+    Common_flg bit 0x7E set, frame 3 always skips to 10). run
+    Weapon_at_ck every frame, the t2 routine, turning and water, and
+    return to state 1 at the motion's end or on aim release after the
+    Pl_weapon_kyan[][2] frame (that release frame skips the motion,
+    water and t2 routine)
+ */
 VOID pl_mv05_w4_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    Dispatches to pl_mv05_w5_tbl[Routine_2] for weapon-mode group 5.
-*/
+    run pl_mv05_w5_tbl[Routine_2] (weapon 18)
+ */
 VOID pl_mv05_w5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-/* Weapon-mode-5 (gatling) firing state: inits and spins up the gatling gun,
-   fires its at-check and per-frame routine, and handles the reload and
-   fire-release keys across its sub-states. */
+/*
+    weapon 18 firing state, at the level aim table: spin up (motion
+    10), fire each frame (motion 11) with Weapon_at_ck and the t2
+    routine, then wind down (motion 13), from where fire can resume or
+    reload; releasing aim while firing goes to state 3. no ammo is
+    consumed or checked while firing
+ */
 VOID pl_mv05_w5_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-// Globals defined in PL_WEP2.C
-extern ATTACK_WORK3 Pl_w011[5];                // weapon 01 attack-work table, variant 1
-extern ATTACK_SEQ Pl_w01_s1[7];                // weapon 01 attack-sequence table 1
-extern ATTACK_SEQ Pl_w01_s0[7];                // weapon 01 attack-sequence table 0
-extern ATTACK_WORK3 Pl_w012[5];                // weapon 01 attack-work table, variant 2
-extern ATTACK_SEQ Pl_w01_s2[7];                // weapon 01 attack-sequence table 2
-extern BOW_HIT_PARTS Pl_bow_hit_parts[48];     // bow hit-frame parts/ren4 index table
-extern UCHAR Pl_weapon_kyan[19][3];            // per-weapon flags, row (Type & 0xFFF) - 1: [Id & 1] Foot_set_pl flag (bit 7) + volume (low 7 bits), [2] kyan-timer threshold
-extern UCHAR Gun_jtg_bit[5];                   // Pl_weapon_tbl column select for a gun's judgement state
-extern SHORT Bow_Room509[4];                   // stage 0x90004 bow aim-correction box, checked by Hani_ck
+// Globals defined in PL_WEP.C
+extern ATTACK_WORK3 Pl_w011[5];                // weapon 1 attack-work table, Pl_weapon_tbl column 1
+extern ATTACK_SEQ Pl_w01_s1[7];                // weapon 1 attack sequence, column 1
+extern ATTACK_SEQ Pl_w01_s0[7];                // weapon 1 attack sequence, column 2 (with Pl_w010)
+extern ATTACK_WORK3 Pl_w012[5];                // weapon 1 attack-work table, Pl_weapon_tbl column 0
+extern ATTACK_SEQ Pl_w01_s2[7];                // weapon 1 attack sequence, column 0
+extern BOW_HIT_PARTS Pl_bow_hit_parts[48];     // bow target parts, by enemy Id - 0x10
+extern UCHAR Pl_weapon_kyan[19][3];            // row weapon - 1. [0]/[1] low 7 bits: Move_cnt after which
+                                               // raising can be cut to aim down/up; [Id & 1] bit 7: pl_mv05
+                                               // foot number; [2] low 7 bits: Move_cnt after which releasing
+                                               // aim ends an attack
+extern UCHAR Gun_jtg_bit[5];                   // Pl_weapon_tbl column by aim-angle index (1, 2, 4 give 0, 1, 2)
+extern SHORT Bow_Room509[4];                   // Hani_ck box: while Stage_no/Room_no word is 0x90004, a wobbling arrow outside it
+                                               // has 180 subtracted from its y each frame
 #endif // PL_WEP2_H

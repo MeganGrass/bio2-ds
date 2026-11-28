@@ -15,8 +15,9 @@
 
 extern MATRIX GsIDMATRIX; // PsyQ libgs identity matrix
 
-static USHORT Em23_life = 0x12C;                 // Em23's life (normal difficulty)
-static USHORT Em23_life_easy = 0x12C;             // Em23's life (easy difficulty)
+// the Em23, Em2a and Em2b life values below, in both sets, are not read in EM2E.C
+static USHORT Em23_life = 0x12C;                 // Em23 life, normal difficulty
+static USHORT Em23_life_easy = 0x12C;             // Em23 life, easy difficulty
 static USHORT Em2a_life[10] =
 {
     0xFA,  // 0 //
@@ -29,7 +30,7 @@ static USHORT Em2a_life[10] =
     0x12C, // 7 //
     0x190, // 8 //
     0x15E  // 9 //
-}; // Em2a's life per scenario (normal difficulty)
+}; // Em2a life table, normal difficulty
 static USHORT Em2a_life_easy[10] =
 {
     0xB4,  // 0 //
@@ -42,9 +43,9 @@ static USHORT Em2a_life_easy[10] =
     0xF0,  // 7 //
     0x136, // 8 //
     0x12C  // 9 //
-}; // Em2a's life per scenario (easy difficulty)
-static USHORT Em2b_life = 0xFA;                   // Em2b's life (normal difficulty)
-static USHORT Em2b_life_easy = 0xC8;              // Em2b's life (easy difficulty)
+}; // Em2a life table, easy difficulty
+static USHORT Em2b_life = 0xFA;                   // Em2b life, normal difficulty
+static USHORT Em2b_life_easy = 0xC8;              // Em2b life, easy difficulty
 static USHORT Em2e_life[16] =
 {
     0x61, // 0 //
@@ -63,7 +64,7 @@ static USHORT Em2e_life[16] =
     0x5A, // 13 //
     0x59, // 14 //
     0x77  // 15 //
-}; // Em2e's life per random roll (normal difficulty)
+}; // base life picked by Rnd() & 0xF, normal difficulty
 static USHORT Em2e_life_easy[16] =
 {
     0x59, // 0 //
@@ -82,9 +83,9 @@ static USHORT Em2e_life_easy[16] =
     0x3B, // 13 //
     0x3B, // 14 //
     0x45  // 15 //
-}; // Em2e's life per random roll (easy difficulty)
-static USHORT Em23_life_flg40 = 0xF0;              // Em23's life (normal difficulty), second set selected by G.System_flg & 0x40
-static USHORT Em23_life_easy_flg40 = 0xF0;         // Em23's life (easy difficulty), second set
+}; // base life, easy difficulty
+static USHORT Em23_life_flg40 = 0xF0;              // Em23 life, second set, normal difficulty
+static USHORT Em23_life_easy_flg40 = 0xF0;         // Em23 life, second set, easy difficulty
 static USHORT Em2a_life_flg40[10] =
 {
     0xFA,  // 0 //
@@ -97,7 +98,7 @@ static USHORT Em2a_life_flg40[10] =
     0x12C, // 7 //
     0x190, // 8 //
     0x15E  // 9 //
-}; // Em2a's life per scenario (normal difficulty), second set
+}; // Em2a life table, second set, normal difficulty
 static USHORT Em2a_life_easy_flg40[10] =
 {
     0xB4,  // 0 //
@@ -110,9 +111,9 @@ static USHORT Em2a_life_easy_flg40[10] =
     0xF0,  // 7 //
     0x136, // 8 //
     0x12C  // 9 //
-}; // Em2a's life per scenario (easy difficulty), second set
-static USHORT Em2b_life_flg40 = 0xFA;              // Em2b's life (normal difficulty), second set
-static USHORT Em2b_life_easy_flg40 = 0xC8;         // Em2b's life (easy difficulty), second set
+}; // Em2a life table, second set, easy difficulty
+static USHORT Em2b_life_flg40 = 0xFA;              // Em2b life, second set, normal difficulty
+static USHORT Em2b_life_easy_flg40 = 0xC8;         // Em2b life, second set, easy difficulty
 static USHORT Em2e_life_flg40[16] =
 {
     0x6B, // 0 //
@@ -131,7 +132,7 @@ static USHORT Em2e_life_flg40[16] =
     0x64, // 13 //
     0x63, // 14 //
     0x81  // 15 //
-}; // Em2e's life per random roll (normal difficulty), second set
+}; // base life while SYS_ALT_DATA_SET is set, normal difficulty
 static USHORT Em2e_life_easy_flg40[16] =
 {
     0x63, // 0 //
@@ -150,7 +151,7 @@ static USHORT Em2e_life_easy_flg40[16] =
     0x45, // 13 //
     0x45, // 14 //
     0x4F  // 15 //
-}; // Em2e's life per random roll (easy difficulty), second set
+}; // base life while SYS_ALT_DATA_SET is set, easy difficulty
 static EM2E_HITSIZE Arm_hit_size[4] =
 {
     { 0x15, 0x3E8 }, // 0 //
@@ -168,7 +169,7 @@ static EM2E_HAND Hand_tbl[8] =
     { 5, 1, 0, 0, 0 },          // 5 //
     { 9, 2, 0, -0xA, -0x64 },   // 6 //
     { 10, 1, 0, -0x14, 0x96 }   // 7 //
-}; // hand-enemy type and spawn offset per hand slot
+}; // per hand slot: followed part (the hand's Type is it plus 1), Att bits and offset from the part
 static UCHAR Hand_set_tbl[16] =
 {
     2, // 0 //
@@ -187,7 +188,7 @@ static UCHAR Hand_set_tbl[16] =
     2, // 13 //
     6, // 14 //
     7  // 15 //
-}; // which four Hand_tbl slots are spawned together, picked in rows of four
+}; // four rows of four Hand_tbl slots; one random row supplies the hands spawned
 static UCHAR fire_rnd_tbl[16] =
 {
     0,  // 0 //
@@ -206,7 +207,7 @@ static UCHAR fire_rnd_tbl[16] =
     15, // 13 //
     3,  // 14 //
     9   // 15 //
-}; // random body part picked for fire/spark-type blood marks
+}; // body parts for the fire, acid and spark effects, picked from a random index
 static CODE_PTR Em2e_routine_0[8] =
 {
     &Em2e_Init,     // 0 //
@@ -254,13 +255,13 @@ static UCHAR no_atck_rnd[8] =
     30, // 5 //
     60, // 6 //
     45  // 7 //
-}; // random no-attack cooldown length
+}; // random No_atck length; plus 30 it is also used for No_poison after an arm strike
 static CODE_PTR Mv_struck00_tbl[3] =
 {
     &Em2e_Mv_struck000, // 0 //
     &Em2e_Mv_struck001, // 1 //
     &Em2e_Mv_struck002  // 2 //
-}; // per-Routine_2 hit-reaction dispatch
+}; // per-Routine_2 arm-strike dispatch
 static CODE_PTR mv_poison_tbl[4] =
 {
     &Em2e_Mv_poison00, // 0 //
@@ -278,7 +279,7 @@ static CHAR poison_time_tbl[8] =
     0,  // 5 //
     15, // 6 //
     30  // 7 //
-}; // random poison cooldown length
+}; // random extra added to the 60-frame poison cooldown
 static CODE_PTR mv_neck_tbl[3] =
 {
     &Em2e_Mv_neck00, // 0 //
@@ -334,7 +335,7 @@ static UCHAR combo_mark_rnd[8] =
     1,  // 5 //
     5,  // 6 //
     21  // 7 //
-}; // random blood mark for combo hits
+}; // random body part for combo-hit blood marks
 static CODE_PTR em2e_die_tbl[19] =
 {
     &Em2e_Die_nml,    // 0 //
@@ -388,7 +389,7 @@ static EM2E_BLOOD_TBL blood_id_tbl[11] =
     { 132, 7, 8, 0x1400 },    // 8 //
     { 134, 0, 0, 0x1000 },    // 9 //
     { 132, 12, 0, 0x1800 }    // 10 //
-}; // blood/damage effect id, type, pal and zoom per type
+}; // per effect type: id (bit 7 = attach to the part), type and pal (added together) and zoom
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
@@ -444,13 +445,13 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em2e_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr; // neck part 9 setup, then each of the 26 parts
+    register PARTS_W* pP_ptr; // neck part 9, then each of the 26 parts, then part 10 for the shadow
     register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
     register EM2E_HAND* handset; // Hand_tbl row for the hand enemy being spawned
     register ENEMY_WORK* pSet; // spawned hand enemy (id 0x2F) work
     register UCHAR i;    // loop index
     register UCHAR* tbl; // cursor into the chosen row of four Hand_set_tbl slots
-    register UCHAR act; // which of the four hands is the active attacker (random 0-3)
+    register UCHAR act; // random 0-3: the hand with this index gets Act_type 1 (none does if only three spawn and it is 3)
     register SHORT dec; // life reduction for Common_flg 0xA4
 
     *(LONG*)&pEm->Routine_0 = (Type_rno_tbl[pEm->Type & 0xF] << 8) + 1;
@@ -460,7 +461,7 @@ static VOID Em2e_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Damage_flg = 0;
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
-    for (i = 0; i < 12; i++) // clears all 12 words of this overlay's private work area
+    for (i = 0; i < 12; i++) // clears 48 bytes from the start of this overlay's private work area
     {
         ((ULONG*)EF(pEm))[i] = 0;
     }
@@ -869,9 +870,9 @@ static VOID Em2e_atck_ck(ENEMY_WORK* pEm)
     register PLAYER_WORK*pTg; // current target: the sub-player or the main player
     register PARTS_W* pP_ptr; // neck part, source of the neck yaw
     register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
-    register SHORT neck; // neck part yaw relative to the body
+    register SHORT neck; // neck part yaw (Cdir_y)
     register SHORT sa; // turn result toward the target (0 when facing it)
-    register SHORT sb; // signed turn from part 11 to the player, tells which side the neck faces
+    register SHORT sb; // +-1 turn step from part 11 toward the player (0 within 1), tells which side the player is on
     register LONG dist; // distance to the current target
     LONG range; // distance from part 11 to the player, written by Parts_to_pl
     register EM2E_FREE* pTfp; // the twin's private work area
@@ -1738,9 +1739,9 @@ static VOID Em2e_Mv_catch00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2e_Mv_catch10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
-    register ULONG d0; // Pl_life_down result: 0 = hurt, 1 = hurt and room flag set, 2 = killed
+    register ULONG d0; // Pl_life_down result: 0 = hurt, 1 = left at 0 life (sets Room_enemy_flg 0x20), 2 = killed
     SVECTOR sv; // offset of the bite effect from part 11
-    register PARTS_W* pP_ptr; // the arm part the bite effect is spawned from
+    register PARTS_W* pP_ptr; // part 11, which the bite effect is spawned from
 
     pPl = &G.Player;
 
@@ -2460,7 +2461,7 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2e_Pl_dmg00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pTg; // the enemy that grabbed this player
-    register LONG Ofs; // distance in front of the enemy's neck at which the player is placed
+    register LONG Ofs; // easing distance added to 1471
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -2495,7 +2496,7 @@ static VOID Em2e_Pl_dmg00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2e_Pl_dmg10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pTg; // the enemy that grabbed this player
-    register LONG Ofs; // distance in front of the enemy's neck at which the player is placed
+    register LONG Ofs; // easing distance added to 1187
 
     pTg = (ENEMY_WORK*)pEm->pEnemy_ptr;
 
@@ -2724,7 +2725,7 @@ static VOID Em2e_Mv_flower20(ENEMY_WORK* pEm, EM2E_FREE* pFp)
 
 static PLAYER_WORK*Get_target_pl(ENEMY_WORK* pEm)
 {
-    register PLAYER_WORK*pTg; // chosen target, main player unless the sub-player is closer
+    register PLAYER_WORK*pTg; // chosen target, the main player by default
     register LONG dst0; // distance to the main player
     register LONG dst1; // distance to the sub-player (low 30 bits of L_spl)
 
@@ -2752,7 +2753,7 @@ static PLAYER_WORK*Get_target_pl(ENEMY_WORK* pEm)
 static LONG Arm_ck_main(ENEMY_WORK* pEm, PLAYER_WORK*pTg, ULONG No, LONG R)
 {
     register PARTS_W*pPt; // arm part being tested
-    register LONG ck; // life-down result: 0 = hurt, 1 = hurt and room flag set, 2 = killed
+    register LONG ck; // life-down result: 0 = hurt, 1 = also set Room_enemy_flg 0x20, 2 = killed
     register LONG flg; // nonzero once Die_cnt bit 15 is set, passed to the life-down call
 
     pPt = &pEm->pSin_parts_ptr[No];
@@ -2888,7 +2889,7 @@ static ULONG Hand_atck_ck(ENEMY_WORK* pEm)
     register PLAYER_WORK*pTg; // current target: the sub-player or the main player
     register EM2E_FREE* pFp; // alias for this overlay's private work area (EF(pEm))
     register LONG range; // distance to the current target
-    register SHORT att; // hand slot to attack with (1 or 2), chosen by turn direction
+    register SHORT att; // hand Att bit to request: 1 if rot is negative, else 2
     register SHORT rot; // goto00's sign-extended turn result
 
     pFp = EF(pEm);
@@ -3050,7 +3051,7 @@ static SHORT Parts_to_pl(ENEMY_WORK* pEm, ULONG No, SHORT Rot, LONG* Dist)
     register LONG zz; // saved Pos_z, restored on exit
     register LONG rr; // saved Cdir_y, restored on exit
     register PLAYER_WORK*pPl; // local alias for the main player work (G.Player)
-    register LONG dir; // turned direction, returned to the caller
+    register LONG dir; // turn step toward the player, returned to the caller
 
     xx = pEm->Pos_x;
     zz = pEm->Pos_z;

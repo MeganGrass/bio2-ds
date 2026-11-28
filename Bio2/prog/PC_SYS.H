@@ -24,9 +24,9 @@ struct tagSP_WORK
     UCHAR V;         // texture v coordinate
     USHORT Clut;     // texture CLUT id
     UCHAR Pri;       // ordering-table priority slot
-    UCHAR Semi;      // semi-transparency rate
-    UCHAR Col;       // sprite color/brightness
-    UCHAR Be_flg;    // sprite enabled/display flag
+    UCHAR Semi;      // added to the SPRT code byte 0x64 (the table uses 0 or 2, 2 = semi-transparent)
+    UCHAR Col;       // brightness, used for all of r, g and b
+    UCHAR Be_flg;    // nonzero: Sprite_Trans draws the entry
 };
 
 struct tagCOM_WORK
@@ -37,20 +37,20 @@ struct tagCOM_WORK
     SCHAR Ky;                     // keyboard grid row, wraps 0-2
     UCHAR Con_buf[12][30];        // console character buffer
     UCHAR Con_col_buf[12][30];    // console character color buffer
-    UCHAR Disp_wait;              // display wait counter
-    UCHAR Cursor_disp;            // console cursor blink phase
-    UCHAR Wait;                   // Cprint per-character wait counter
+    UCHAR Disp_wait;              // no use found
+    UCHAR Cursor_disp;            // console cursor blink counter 0-31, the cursor shows while bit 4 is set
+    UCHAR Wait;                   // calls left until Cprint next advances
     UCHAR Ccol;                   // current console text color
     UCHAR nMoji;                  // number of characters buffered in In_buf
-    UCHAR Moji_code;              // current key's glyph code
+    UCHAR Moji_code;              // Keyboard's key code: 0 none, 1 cancel, 2-0x1B letters, 0x1C confirm, 0x1D backspace
     UCHAR Kcursor_disp;           // keyboard cursor sprite's blink value, 0x40-0x60
     SCHAR Kcursor_add;            // signed step added to Kcursor_disp each frame
-    UCHAR Key_timer;              // Wframe_move's animation step, 0-12
-    UCHAR Cut_no_old;             // previous cut number
-    UCHAR Key_input_flg;          // set when a key was read this frame
-    UCHAR Keta;                   // digit count
-    ULONG Num;                    // numeric value
-    UCHAR In_buf[17];             // buffered input glyph codes, null-terminated
+    UCHAR Key_timer;              // Wframe_move's animation step, 0-13
+    UCHAR Cut_no_old;             // G.Next_cut_no saved by Computer_init, restored by Computer_exit
+    UCHAR Key_input_flg;          // set by Keyboard_Input on a key; the next Keyboard call draws the cursor 1 line shorter
+    UCHAR Keta;                   // no use found
+    ULONG Num;                    // no use found
+    UCHAR In_buf[17];             // key codes while typing, ASCII and null-terminated once the entry is confirmed
     UCHAR* pMess_start;           // start of the message Cprint is printing
     UCHAR* pMess;                 // Cprint's current read position in the message
     SP_WORK Sp_work[364];         // sprite work table for the window, console and cursor
@@ -59,114 +59,140 @@ struct tagCOM_WORK
     LINE_F2 Line_work[2][4];      // window-frame line primitives, double-buffered
 };
 
-extern SP_WORK Init_work_tbl[];                 // SP_WORK template table
-extern const UCHAR s_Pc_sys_msg_80010ba4[8];    // message string passed to Cprint from Keyboard_Input
+// sprite templates: 0 keyboard, 1 keyboard cursor, 2 console cursor, 3 enabled with the console text, 4-363 text cells
+extern SP_WORK Init_work_tbl[];
+extern const UCHAR s_Pc_sys_msg_80010ba4[8];    // "]" (console new line), printed by Keyboard_Input
 
 /*
-    PC window task. Task slot 0 is suspended while it runs and the
-    screen fades in. Each frame it runs the computer screen for
-    Window_no: 0 shows the Computer200 screen, 1 shows Computer613,
-    and any other value ends the task and signals slot 0 back on.
+    PC window task: suspends task 0 and stops fade 0, then once a
+    frame runs Computer200 (G.Window_no & 3 == 0) or Computer613
+    (== 1). any other value signals task 0 and exits the task
  */
 VOID Windows(VOID);
 
 /*
-    Reads one keyboard event into the console input buffer. Flg
-    selects how the key is mapped (free text, or a fixed Y/N or
-    A-D choice list); Length limits the number of characters.
-    Returns 1 once Enter confirms the entry, 0 otherwise.
+    run Keyboard once and apply its key to In_buf and the console.
+    Length != 0: type up to Length characters (echoed as typed when
+    Flg is 0, else as '*'), with backspace and confirm.
+    Length == 0: a single key ends the entry: Y or N (Flg 0), A-D
+    (Flg 1) or any key (Flg 2; the key is not stored, so In_buf[0]
+    is whatever was there before, converted like a key code).
+    the cancel code also ends the entry, with an empty string.
+    returns 1 when the entry ends (new line printed, In_buf turned
+    into ASCII), else 0
  */
 ULONG Keyboard_Input(ULONG Length, ULONG Flg);
 
 /*
-    Initializes the console input-line sprite (position, size and
-    color) and resets the keyboard cursor to its home grid cell.
+    set the keyboard sprite (entry 0: Be_flg, Col, W, H, position at
+    the template's plus (0x30, 0x8E)), set the cursor sprite's
+    Be_flg, move the keyboard cursor to column 1, row 0 and clear
+    Key_input_flg
  */
 VOID Keyboard_set(ULONG Be_flg, ULONG W, ULONG H, ULONG Col);
 
 /*
-    PC keyboard screen: one frame of cursor movement and key entry.
-    Keyboard_Input turns the pad key code into a character for the
-    message being typed (Get_moji_code maps the key index to the
-    glyph code).
+    one frame of the on-screen keyboard (10 x 3 grid): set the pad
+    repeat, move the cursor with the d-pad (only while SYS_PAD_REPEAT
+    is set), update the cursor sprite and return the key code (also
+    left in Moji_code): 0 none, 1 cancel (KEY_CANCEL or KEY_CONFIRM
+    on grid cell 0), 2-0x1B letters, 0x1C confirm, 0x1D backspace.
+    in column 9, row 0 is backspace; rows 1 and 2 form one tall key
+    that returns confirm.  plays a sound on a cursor move and on
+    KEY_CONFIRM
  */
 ULONG Keyboard(VOID);
 
 /*
-    Drives the console/keyboard window open and close animation
-    state machine (G.Up_key_rtn), opening either the Computer200
-    input window or the Computer613 window and the matching
-    keyboard, or closing them in reverse. Returns 1 while the
-    animation is still running, 0 once it is idle.
+    run the window frame request in G.Up_key_rtn, one frame per call:
+    1 open and 2 close the frame at (0x30, 0x8E), size 0xF7 x 0x57,
+    showing the keyboard once open and hiding it before closing;
+    3 open and 4 close the frame at (0x10, 0x15), size 0xF0 x 0x78.
+    requests 1-4 play a sound and become states 5-8. returns 1 while
+    animating; otherwise clears Up_key_rtn and returns 0
  */
 ULONG Wframe_in_out(VOID);
 
 /*
-    Builds the four lines that outline the console window at
-    (X, Y)-(X2, Y2) and queues them for drawing in the current buffer.
+    build four white lines outlining the rectangle (X, Y)-(X2, Y2)
+    and add them to slot 0 of the current buffer's Ot1
  */
 VOID Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2);
 
 /*
-    Steps the console window border through its 13-frame open or
-    close animation (G.Up_wnd_rtn selects direction), shrinking or
-    growing the outline drawn by Wframe_set each call. Returns 1
-    while still animating, 0 once finished.
+    one step of the frame animation: G.Up_wnd_rtn 0 grows the outline
+    from the corner (X, Y) towards size W x H (ends at 12 * (W / 12)
+    by 12 * (H / 12)), 1 shrinks it from W x H to nothing. returns 1
+    for 13 calls; the next call draws nothing, resets Key_timer and
+    Up_wnd_rtn and returns 0. no return value for other Up_wnd_rtn
  */
 ULONG Wframe_move(ULONG X, ULONG Y, ULONG W, ULONG H);
 
 /*
-    Converts a keyboard grid index into its console glyph code.
+    convert a keyboard key code to its character by adding 0x3F
+    (codes 2-0x1B give 'A'-'Z')
  */
 ULONG Get_moji_code(UCHAR Moji);
 
 /*
-    Typewriter-style print of pMess into the console. Speed is the
-    frame wait between steps, and a "[nnn]" control code in the
-    text sets a longer wait. The read position is kept in pCom so
-    a message continues over several calls.
+    typewriter-print pMess into the console, resuming across calls
+    (position kept in pCom_work; a different pMess restarts).
+    with nonzero Speed, a call returns after one printed character
+    and the next step comes Speed calls later; 0 prints without
+    pausing. codes: ']' new line, "[nnn" wait nnn calls (kept in a
+    byte), "^nn" move the cursor left nn, "|n" text color n.
+    the cursor wraps after column 29 and the console scrolls past
+    row 11; every character or code except "[" plays a sound.
+    at the end of the string sets *Mend and returns 1, else 0; does
+    nothing while *Mend is nonzero
  */
 ULONG Cprint(ULONG Speed, UCHAR* pMess, ULONG* Mend);
 
 /*
-    Writes one character at the console cursor's current cell.
+    write one character at the console cursor's cell; the cursor does
+    not move and the cell's color is unchanged
  */
 VOID Console_put(UCHAR Moji);
 
 /*
-    Scrolls the console text buffer up one line, clearing the new
-    bottom line.
+    scroll the console text and color buffers up one line, filling the
+    bottom line with spaces in color 0
  */
 VOID Console_roll_up(VOID);
 
 /*
-    Clears the console text and color buffers and resets the
-    cursor to the top-left cell.
+    fill the text and color buffers with spaces and color 0, set the
+    text color to 0 and move the cursor to the top-left cell
  */
 VOID Console_clr(VOID);
 
 /*
-    Builds the sprite work entries for the console's 360 character
-    cells from the text and color buffers, and updates the
-    blinking cursor sprite's position and color.
+    update the glyph, color and Be_flg of the 360 text cell sprites
+    (entries 4-363) from the console buffers, place and blink the
+    console cursor sprite (entry 2, hidden when Be_flg is 0) and set
+    entry 3's Be_flg
  */
 VOID Console_trans(ULONG Be_flg);
 
 /*
-    Converts the first nPacket active entries of the sprite work
-    table into sprite primitives and queues them for drawing.
+    build a SPRT for each enabled one of the first nPacket sprite work
+    entries (at least one entry is examined), add it to Ot1 at the
+    entry's Pri, then call Dr_mode_set
  */
 VOID Sprite_Trans(ULONG nPacket);
 
 /*
-    Copies a sprite work template into pSp's slot, adding the
-    template's CLUT offset.
+    copy the template pSw into pSp as four words. pSw->Clut + 0x7B40
+    is added to the U/V/Clut word, which already holds Clut, so the
+    result is 2 * Clut + 0x7B40 (every Init_work_tbl Clut is 0). the
+    Pri/Semi/Col/Be_flg word is built from the four bytes and stored
+    as one word
  */
 VOID Set_sp_work(SP_WORK* pSp, SP_WORK* pSw);
 
 /*
-    Queues the draw-mode primitives used by the PC window sprites
-    for the current buffer.
+    add a draw-mode primitive (texture page 0x85) to each of slots 0-7
+    of the current buffer's Ot1
  */
 VOID Dr_mode_set(VOID);
 

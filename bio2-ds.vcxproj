@@ -115,65 +115,70 @@
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>WIN32;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>WIN32;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|Win32'">
     <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
     <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>WIN32;DISC2;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|Win32'">
     <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>WIN32;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>WIN32;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|Win32'">
     <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
     <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>WIN32;DISC2;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|x64'">
     <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 2|x64'">
     <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
     <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>DISC2;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>DISC2;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 1|x64'">
     <NMakeOutput>OBJ\PSX\DS\DISC1\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Disc 2|x64'">
     <NMakeOutput>OBJ\PSX\DS\DISC2\SLUS_007.56</NMakeOutput>
     <NMakeBuildCommandLine>make DISC=2</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>make DISC=2 rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 clean</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>DISC2;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakePreprocessorDefinitions>DISC2;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
   </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Disc 1|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -224,6 +229,7 @@
     <None Include="makefile" />
     <None Include="makefile.link" />
     <None Include="setup.bat" />
+    <None Include="tools\build_scd.bat" />
     <None Include="tools\sdkroot.ini" />
   </ItemGroup>
   <ItemGroup>
@@ -249,8 +255,7 @@
     <ClCompile Include="Bio2\prog\ASM.S" />
     <ClCompile Include="Bio2\prog\CD.C" />
     <ClCompile Include="Bio2\prog\CONFIG.C" />
-    <ClCompile Include="Bio2\prog\def\CONFIG_TAIL0.C" />
-    <ClCompile Include="Bio2\prog\def\DIE.C" />
+    <ClCompile Include="Bio2\def\DIE.C" />
     <ClCompile Include="Bio2\prog\DIEDEMO.C" />
     <ClCompile Include="Bio2\prog\DIESPR.C" />
     <ClCompile Include="Bio2\prog\DOOR.C" />
@@ -299,7 +304,7 @@
     <ClCompile Include="Bio2\prog\MAIN.C" />
     <ClCompile Include="Bio2\prog\MD_SUB.C" />
     <ClCompile Include="Bio2\prog\MEM_CARD.C" />
-    <ClCompile Include="Bio2\prog\def\MEM_OVL.C" />
+    <ClCompile Include="Bio2\def\MEM_OVL.C" />
     <ClCompile Include="Bio2\prog\MIZU_SYS.C" />
     <ClCompile Include="Bio2\prog\MOJIDISP.C" />
     <ClCompile Include="Bio2\prog\MONITOR.C" />
@@ -312,7 +317,7 @@
     <ClCompile Include="Bio2\prog\PC_EVENT.C" />
     <ClCompile Include="Bio2\prog\PC_SYS.C" />
     <ClCompile Include="Bio2\prog\PLAYER.C" />
-    <ClCompile Include="Bio2\prog\def\PL_WEAPON.C" />
+    <ClCompile Include="Bio2\def\PL_WEAPON.C" />
     <ClCompile Include="Bio2\prog\PL_WEP.C" />
     <ClCompile Include="Bio2\prog\PL_WEP2.C" />
     <ClCompile Include="Bio2\prog\POLY_SUB.C" />
@@ -354,6 +359,19 @@
     <ClCompile Include="tools\gen_serial.c" />
     <ClCompile Include="tools\lf2crlf.c" />
     <ClCompile Include="tools\projcheck.c" />
+    <ClCompile Include="tools\scd_apitest.c" />
+    <ClCompile Include="tools\scd_assist.c" />
+    <ClCompile Include="tools\scd_cli.c" />
+    <ClCompile Include="tools\scd_core.c" />
+    <ClCompile Include="tools\scd_dlg.c" />
+    <ClCompile Include="tools\scd_doc.c" />
+    <ClCompile Include="tools\scd_docs.c" />
+    <ClCompile Include="tools\scd_edit.c" />
+    <ClCompile Include="tools\scd_floc.c" />
+    <ClCompile Include="tools\scd_main.c" />
+    <ClCompile Include="tools\scd_panes.c" />
+    <ClCompile Include="tools\scd_test.c" />
+    <ClCompile Include="tools\scd_ui.c" />
     <ClCompile Include="tools\sdklibbuild.c" />
     <ClCompile Include="tools\sld.c" />
   </ItemGroup>
@@ -362,11 +380,13 @@
     <ClInclude Include="Bio2\lib\libspu_private.h" />
     <ClInclude Include="Bio2\prog\CD.H" />
     <ClInclude Include="Bio2\prog\CONFIG.H" />
-    <ClInclude Include="Bio2\prog\def\CONTROLLER.H" />
-    <ClInclude Include="Bio2\prog\def\RND.H" />
+    <ClInclude Include="Bio2\def\CONTROLLER.H" />
+    <ClInclude Include="Bio2\def\RND.H" />
+    <ClInclude Include="Bio2\def\SCD_DEF.H" />
+    <ClInclude Include="Bio2\def\SCD_OP.H" />
     <ClInclude Include="Bio2\prog\DIEDEMO.H" />
     <ClInclude Include="Bio2\prog\DIESPR.H" />
-    <ClInclude Include="Bio2\prog\def\DIV_CK.H" />
+    <ClInclude Include="Bio2\def\DIV_CK.H" />
     <ClInclude Include="Bio2\prog\DOOR.H" />
     <ClInclude Include="Bio2\prog\EM10.H" />
     <ClInclude Include="Bio2\prog\EM20.H" />
@@ -400,22 +420,22 @@
     <ClInclude Include="Bio2\prog\ENDING.H" />
     <ClInclude Include="Bio2\prog\ESP.H" />
     <ClInclude Include="Bio2\prog\ESP_R.H" />
-    <ClInclude Include="Bio2\prog\def\FILECODE.H" />
-    <ClInclude Include="Bio2\prog\def\FILE_LOC.H" />
-    <ClInclude Include="Bio2\prog\def\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\prog\def\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\prog\def\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\prog\def\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\prog\def\FLAG.H" />
+    <ClInclude Include="Bio2\def\FILECODE.H" />
+    <ClInclude Include="Bio2\def\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\FLAG.H" />
     <ClInclude Include="Bio2\prog\GAME.H" />
-    <ClInclude Include="Bio2\prog\def\GTE_OPS.H" />
+    <ClInclude Include="Bio2\def\GTE_OPS.H" />
     <ClInclude Include="Bio2\prog\JOINT.H" />
-    <ClInclude Include="Bio2\prog\def\KR_PROTO.H" />
+    <ClInclude Include="Bio2\def\KR_PROTO.H" />
     <ClInclude Include="Bio2\prog\LINE_SCR.H" />
     <ClInclude Include="Bio2\prog\MAIN.H" />
     <ClInclude Include="Bio2\prog\MD_SUB.H" />
     <ClInclude Include="Bio2\prog\MEM_CARD.H" />
-    <ClInclude Include="Bio2\prog\def\MEM_MAP.H" />
+    <ClInclude Include="Bio2\def\MEM_MAP.H" />
     <ClInclude Include="Bio2\prog\MIZU_SYS.H" />
     <ClInclude Include="Bio2\prog\MOJIDISP.H" />
     <ClInclude Include="Bio2\prog\MONITOR.H" />
@@ -431,7 +451,7 @@
     <ClInclude Include="Bio2\prog\PL_WEP.H" />
     <ClInclude Include="Bio2\prog\PL_WEP2.H" />
     <ClInclude Include="Bio2\prog\POLY_SUB.H" />
-    <ClInclude Include="Bio2\prog\def\PRINT.H" />
+    <ClInclude Include="Bio2\def\PRINT.H" />
     <ClInclude Include="Bio2\prog\PSP.H" />
     <ClInclude Include="Bio2\prog\RESULT.H" />
     <ClInclude Include="Bio2\prog\ROOM.H" />
@@ -442,9 +462,9 @@
     <ClInclude Include="Bio2\prog\SCE1.H" />
     <ClInclude Include="Bio2\prog\SCE2.H" />
     <ClInclude Include="Bio2\prog\SCE_AT.H" />
-    <ClInclude Include="Bio2\prog\def\SCENARIO.H" />
+    <ClInclude Include="Bio2\def\SCENARIO.H" />
     <ClInclude Include="Bio2\prog\SELECT.H" />
-    <ClInclude Include="Bio2\prog\def\SERIAL.H" />
+    <ClInclude Include="Bio2\def\SERIAL.H" />
     <ClInclude Include="Bio2\prog\SLD.H" />
     <ClInclude Include="Bio2\prog\SND.H" />
     <ClInclude Include="Bio2\prog\SPL.H" />
@@ -468,13 +488,15 @@
     <ClInclude Include="Bio2\prog\STAGE6.H" />
     <ClInclude Include="Bio2\prog\STAGE7.H" />
     <ClInclude Include="Bio2\prog\EM_SUB2.H" />
-    <ClInclude Include="Bio2\prog\def\TYPES.H" />
+    <ClInclude Include="Bio2\def\TYPES.H" />
+    <ClInclude Include="tools\scd_core.h" />
+    <ClInclude Include="tools\scd_gui.h" />
     <ClInclude Include="tools\sdkroot.h" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="FUNCTION_MAP.MD" />
     <Text Include="tools\enemy_overlays.txt" />
     <Text Include="tools\gte_map.txt" />
+    <Text Include="tools\sdk_members.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

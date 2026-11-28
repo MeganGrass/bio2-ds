@@ -134,7 +134,7 @@ VOID Aida(register ENEMY_WORK* pEm)
 static VOID Aida_move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     USHORT type_old;    // Type & 0xF before the position re-check
-    ULONG type_bits;    // new position bits from Spl_em_pos_ck
+    ULONG type_bits;    // new move type from Spl_em_pos_ck
     USHORT flg;    // working copy of SPL_FREE Flg
 
     Spl_enemy_ck(pEm);
@@ -450,7 +450,7 @@ static VOID Aida_mv00_br(register ENEMY_WORK* pEm)
     USHORT dist;    // distance to the current goal (SPL_FREE Dist)
     ENEMY_WORK* pNear0;    // nearest enemy (pSpl_near_em[0]); NULL if none
     LONG cdir_ck;    // Cdir_ck2 result for the player (0 lets the routine switch to 0x0301)
-    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the target is reached)
+    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the heading is within one step of the target)
     INT life_shift;    // Life << 12, the fixed-point dividend
     INT life_max;    // Max_life, the divisor
     INT life_rate;    // Life / Max_life in 1/4096 units; picks D_life_u
@@ -539,7 +539,7 @@ static VOID Aida_mv00_br_1(register ENEMY_WORK* pEm)
 {
     USHORT dist;    // distance to the current goal (SPL_FREE Dist)
     ENEMY_WORK* pNear0;    // nearest enemy (pSpl_near_em[0]); NULL if none
-    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the target is reached)
+    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the heading is within one step of the target)
     ULONG routine;    // routine word handed to SPL_SET_ROUTINE
     INT life_shift;    // Life << 12, the fixed-point dividend
     INT life_max;    // Max_life, the divisor
@@ -596,7 +596,7 @@ static VOID Aida_mv00_br_1(register ENEMY_WORK* pEm)
 
 static VOID Aida_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    USHORT Pl_taiki_mot[3] = { 2, 5, 8 };  // initialiser template for Spl_mv_taiki_rom
+    USHORT Pl_taiki_mot[3] = { 2, 5, 8 };  // idle motion numbers, indexed by D_life_u
     ULONG move;    // motion number picked from Pl_taiki_mot by D_life_u
 
     switch (pEm->Routine_2)
@@ -853,8 +853,8 @@ dist_ck:
 static VOID Aida_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     SHORT s_work;    // Spd_x scratch for the wading slow-down
-    LONG m_work;    // lh result of the Mot table read
-    SHORT Mot[3] = { 0, 3, 6 };  // initialiser template for Spl_mv01_rom
+    LONG m_work;    // motion number read from Mot
+    SHORT Mot[3] = { 0, 3, 6 };  // walk motion numbers, indexed by D_life_u
 
     switch (pEm->Routine_2)
     {
@@ -1035,7 +1035,7 @@ static VOID Aida_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
     UCHAR mv_no;    // run motion number picked from Pl_run_mot by D_life_u
     SHORT spd_x;    // Spd_x scratch for the wading slow-down
     USHORT lr;    // Snd_se_walk foot index: 4 or 7 from the sequence foot bit
-    UCHAR Pl_run_mot[3] = { 1, 4, 7 };  // initialiser template for Spl_mv02_rom
+    UCHAR Pl_run_mot[3] = { 1, 4, 7 };  // run motion numbers, indexed by D_life_u
 
     switch (pEm->Routine_2)
     {
@@ -1060,7 +1060,7 @@ static VOID Aida_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
     }
     if ((INT)pEm->Water < pEm->Ground - 500)
     {
-        // x - ((x * 0x55555556) >> 32) - (x >> 31) computes truncating x / 3 for every SHORT x.
+        // takes a truncated third off Spd_x
         spd_x = pEm->Spd_x;
         pEm->Spd_x = spd_x - spd_x / 3;
     }
@@ -1069,10 +1069,6 @@ static VOID Aida_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Aida_mv03_br(register ENEMY_WORK* pEm)
 {
-    /*
-        The Goto00_ck result is scaled straight into Timer1 with no separate local; the zero test reads
-        the SHORT just stored. Timer2 is read signed, so both Timer2 tests cast to SCHAR.
-    */
     if (pEm->Routine_2 == 0)
     {
         if ((pEm->Timer1 = Goto00_ck((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 1) * 0x60) == 0)
@@ -1096,7 +1092,7 @@ static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 {
     UCHAR mv_no;    // back-walk motion number picked from Pl_backwalk_mot by D_life_u
     USHORT lr;    // Snd_se_walk foot index: 4 or 7 from the sequence foot bit
-    UCHAR Pl_backwalk_mot[3] = { 0, 9, 9 };  // initialiser template for Spl_mv03_rom
+    UCHAR Pl_backwalk_mot[3] = { 0, 9, 9 };  // back-walk motion numbers, indexed by D_life_u
 
     switch (pEm->Routine_2)
     {
@@ -1130,10 +1126,6 @@ static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Aida_mv04_br(register ENEMY_WORK* pEm)
 {
-    /*
-        G.Player is read directly rather than through a pointer local, since both Goto00_ck and
-        Goto00 end up reading Pos_x and Pos_z as separate absolute loads either way.
-    */
     if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x50) == 0)
     {
         SPL_SET_ROUTINE(pEm, 0x0001);
@@ -1146,14 +1138,14 @@ static VOID Aida_mv04_br(register ENEMY_WORK* pEm)
 
 static VOID Aida_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    SHORT Pl_rot_mot[3] = { 0, 3, 6 };  // initialiser template for Spl_mv01_rom
+    SHORT Pl_rot_mot[3] = { 0, 3, 6 };  // motion numbers, indexed by D_life_u
     UINT mv_no;    // rotate motion number picked from Pl_rot_mot by D_life_u
 
     if (pEm->Routine_2 != 0)
     {
         if (pEm->Routine_2 == 1)
         {
-            // Routine 1 is the running motion: skip the start-up block and go to the joint move.
+            // Routine_2 1: the motion is already started, go straight to the joint move
             goto Joint_run;
         }
         return;
@@ -1165,7 +1157,7 @@ static VOID Aida_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
         pEm->Spd_z = *(ULONG*)&pEm->Spd_x = 0;
         SPL_SET_MOVE(pEm, (ULONG)(mv_no + 0x70000));
     }
-    // Joint_run: target of the routine 1 jump; the start-up block above is skipped.
+    // Joint_run: target of the Routine_2 1 jump; the start-up block above is skipped.
 Joint_run:
     Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
     if ((*pEm->pNow_seq & 0x4000) != 0)
@@ -1199,8 +1191,8 @@ static VOID Aida_mv05_w1_t0_br(VOID)
 
 static VOID Aida_mv05_w1_t0(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    LONG water;    // Water level, nonzero when the enemy stands in water
-    ENEMY_WORK* pTarget;    // enemy to walk toward (pEnemy_ptr)
+    LONG water;    // water surface height (Water), 0 = none
+    ENEMY_WORK* pTarget;    // enemy to turn toward (pEnemy_ptr)
     ULONG joint_res;    // Joint_move result: nonzero when the motion finished
 
     switch (pEm->Routine_3)
@@ -1293,7 +1285,7 @@ static VOID Aida_mv05_w1_t1(register ENEMY_WORK* pEm, register ULONG Kan, regist
     UINT move_no;    // packed move number: 0x70000 plus the Gun_taiki_mot entry
     register SHORT timer0_new;    // Timer0 after the countdown step
     USHORT mot_idx;    // Status_flg >> 13: target state index into Gun_taiki_mot
-    // initialiser template for Spl_mv05_t1_rom
+    // aiming-pose motion numbers, indexed by Status_flg >> 13 (1 down, 2 level, 4 up)
     SHORT Gun_taiki_mot[5] =
     {
         0,     // 0 //
@@ -1328,8 +1320,8 @@ static VOID Aida_mv05_w1_t2(register ENEMY_WORK* pEm, register ULONG Kan, regist
 {
     UCHAR Tmp_id;    // saved Id; Id is set to 1 only for the Hand_ck call
     ULONG Ck;    // Weapon_at_ck result; 0 and 0xFF mean no hit
-    MATRIX* pmat;    // work matrix of part 11 (hand) the muzzle effects attach to
-    // initialiser template for Spl_mv05_t2_rom
+    MATRIX* pmat;    // work matrix of part 11, which the two effects attach to
+    // firing motion numbers
     struct mv_tbl
     {
         SHORT w[5];    // motion id per Status_flg >> 13
@@ -1343,7 +1335,7 @@ static VOID Aida_mv05_w1_t2(register ENEMY_WORK* pEm, register ULONG Kan, regist
             12,    // 4 //
         }
     };
-    SVECTOR Sv;    // Esp_call offset for the muzzle effects
+    SVECTOR Sv;    // Esp_call offset for the two effects
 
     if (pEm->Routine_3 == 0)
     {
@@ -1501,7 +1493,7 @@ VOID Aida_mv07(register ENEMY_WORK* pEm)
     ULONG res;    // Joint_move result: nonzero when the motion finished
     UCHAR nfloor_new;    // nFloor after the first floor step
     UCHAR Mot[2] = { 0, 3 };    // motion numbers, indexed by Timer2
-    USHORT lr;    // Snd_se_walk foot index: 4 or 7 from the sequence foot bit; USHORT matches Spl_sce_mv01's form
+    USHORT lr;    // Snd_se_walk foot index: 4 or 7 from the sequence foot bit; USHORT is kept for code generation
 
     switch (pEm->Routine_2)
     {
@@ -1597,6 +1589,7 @@ VOID Aida_mv08(register ENEMY_WORK* pEm)
     {
     case 0:
         pEm->Routine_3 = 1;
+        // the Move_no, Hokan_flg and Move_cnt stores here are all overwritten by SPL_SET_MOVE
         pEm->Move_no = 6;
         if ((pEm->Routine_2 & 2) != 0)
         {
@@ -1694,20 +1687,17 @@ VOID Aida_mv08(register ENEMY_WORK* pEm)
     case 4:
         if (((G.Status_flg & STAT_SUB_PLAYER) == 0) || (pEm != G.pEnemy[1]))
         {
-            // next_state: __real__-only; both if/else branches store the new Routine_1 value into the
-            // same register through next_state's real half, so the single read below reuses that
-            // register for the store back to Routine_1 instead of re-deriving it per branch.
-            __complex__ unsigned char next_state;
+            UCHAR next_state;    // new Routine_1 value, stored again after the if/else
 
             if (pEm->Routine_1 == 0x16)
             {
-                __real__ next_state = (pEm->Routine_1 = 4);
+                next_state = (pEm->Routine_1 = 4);
             }
             else
             {
-                __real__ next_state = (pEm->Routine_1 = 5);
+                next_state = (pEm->Routine_1 = 5);
             }
-            pEm->Routine_1 = __real__ next_state;
+            pEm->Routine_1 = next_state;
         }
         else
         {
@@ -1730,10 +1720,7 @@ static VOID Aida_mv09_br(VOID)
 
 VOID Aida_mv09(register ENEMY_WORK* pEm)
 {
-    // next_state: __real__-only; case 6's if/else branches both store the new Routine_1 value into the
-    // same register through next_state's real half, so the single read after the if/else reuses that
-    // register for the store back to Routine_1 instead of re-deriving it per branch.
-    __complex__ unsigned char next_state;
+    UCHAR next_state;    // new Routine_1 value in case 6, stored again after the if/else
     UCHAR cnt;    // Move_cnt read after Joint_move
     SHORT tick;    // Timer0 before the increment; scales the fall step
     UCHAR tgt;    // Move_cnt value at which the descent starts: 0x1D for the Sherry set, else 0x0E
@@ -1833,13 +1820,13 @@ VOID Aida_mv09(register ENEMY_WORK* pEm)
         {
             if (pEm->Routine_1 == 0x17)
             {
-                __real__ next_state = (pEm->Routine_1 = 4);
+                next_state = (pEm->Routine_1 = 4);
             }
             else
             {
-                __real__ next_state = (pEm->Routine_1 = 5);
+                next_state = (pEm->Routine_1 = 5);
             }
-            pEm->Routine_1 = __real__ next_state;
+            pEm->Routine_1 = next_state;
         }
         else
         {
@@ -1861,10 +1848,6 @@ static VOID Aida_mv_nop_br(VOID)
 
 static VOID Aida_mv0a(register ENEMY_WORK* pEm)
 {
-    /*
-        A pointer local caches the address of the player's Cdir_y for the whole routine rather than
-        reading G.Player.Cdir_y directly before each call.
-    */
     register SHORT* pCdir = &G.Player.Cdir_y; // local alias for the player's Cdir_y
 
     if (Goto01_ck(pEm, *pCdir, 0x50) == 0)
@@ -1879,11 +1862,12 @@ static VOID Aida_mv0a(register ENEMY_WORK* pEm)
 
 static VOID Aida_mv0b_br(register ENEMY_WORK* pEm)
 {
-    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the target is reached)
+    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the heading is within one step of the target)
 
     /*
         Cdir_y + 0x800 is passed with no narrowing to a halfword, so both calls go through function-
-        pointer casts with LONG direction arguments; Goto01 and Goto01_ck still narrow them themselves.
+        pointer casts with LONG direction arguments; Goto01 takes the argument as a SHORT and
+        Goto01_ck keeps only the low 12 bits of its heading-error sum.
     */
     goto_res = ((LONG (*)(ENEMY_WORK*, LONG, LONG))Goto01_ck)(pEm, G.Player.Cdir_y + 0x800, 0x50);
     if (goto_res == 0)
@@ -1982,7 +1966,7 @@ static VOID Aida_mv0b(register ENEMY_WORK* pEm)
 
 static VOID Aida_mv0c_br(register ENEMY_WORK* pEm)
 {
-    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the target is reached)
+    LONG goto_res;    // Goto00_ck/Goto01_ck result (0 once the heading is within one step of the target)
 
     goto_res = Goto00_ck(pEm, SPL_FREE(pEm)->Goal_x, SPL_FREE(pEm)->Goal_z, 0x50);
     if (goto_res == 0)
@@ -1998,7 +1982,7 @@ static VOID Aida_mv0c_br(register ENEMY_WORK* pEm)
 static VOID Sherry_move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     UCHAR Type;    // Type & 0xF before the position re-check
-    ULONG type_bits;    // new position bits from Spl_em_pos_ck
+    ULONG type_bits;    // new move type from Spl_em_pos_ck
     USHORT flg;    // working copy of SPL_FREE Flg
 
     Spl_enemy_ck(pEm);
@@ -2172,7 +2156,7 @@ static VOID Sherry_mv00_br(register ENEMY_WORK* pEm)
 {
     ENEMY_WORK* pNear0;    // nearest enemy (pSpl_near_em[0]); NULL if none
     USHORT L;    // distance to the nearest enemy (Em_l[0])
-    LONG goto_res;    // Goto00_ck result toward the goal (nonzero while not there)
+    LONG goto_res;    // Goto00_ck result toward the goal (nonzero when the heading is more than one step off)
     INT life_shift;    // Life << 12, the fixed-point dividend
     INT life_max;    // Max_life, the divisor
     INT life_rate;    // Life / Max_life in 1/4096 units; picks D_life_u
@@ -2270,7 +2254,7 @@ static VOID Sherry_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register U
     LONG goto_res;    // Goto00_ck result toward the player; its sign picks the turn-side motion
     UCHAR neck_flg;    // Neck_flg with the lock bits cleared
     ULONG res;    // Joint_move result: nonzero when the motion finished
-    USHORT Mot[3] = { 2, 5, 8 };  // initialiser template for Spl_mv_taiki_rom
+    USHORT Mot[3] = { 2, 5, 8 };  // idle motion numbers, indexed by D_life_u
 
     switch (pEm->Routine_2)
     {
@@ -2585,10 +2569,6 @@ static VOID Sherry_mv06_br(register ENEMY_WORK* pEm, register ULONG Kan, registe
 
 static VOID Sherry_mv06(register ENEMY_WORK* pEm)
 {
-    /*
-        The direction is read through a pointer local caching the address of G.Player.Cdir_y, rather than
-        reading the field directly before each of the two calls.
-    */
     register SHORT* pDir = &G.Player.Cdir_y; // local alias for the player's Cdir_y
 
     if (Goto01_ck(pEm, *pDir, 0x50) == 0)
@@ -2633,8 +2613,8 @@ static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm)
             SPL_SET_ROUTINE(pEm, 0x0D01);
         }
         /*
-            Near enemy within 1500 (Em_l[0], read at entry) and Sca_info bit 0 clear: head for the near
-            enemy X with own Z, turn step 0x30. Otherwise head for Dest_x/Dest_z with turn step -0x30.
+            Em_l[0] (read at entry) under 1500 and Sca_info bit 0 clear: turn toward the point (near
+            enemy x, own z), step 0x30. Otherwise turn away from Dest_x/Dest_z (step -0x30).
         */
         if ((em_l0 < 0x5DC) && ((pEm->Sca_info & 1) == 0))
         {
@@ -2677,7 +2657,7 @@ VOID Spl_dm00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 VOID Spl_dm01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     ULONG res;    // Joint_move result: nonzero when the motion finished
-    LONG v;    // packed Spd_x/Spd_y: sideways speed of -200 or +200 by Routine_1 parity
+    LONG v;    // packed Spd_x/Spd_y: Spd_x -200 or +200 by Routine_1 parity; for -200, Spd_y gets -1
 
     switch (pEm->Routine_2)
     {
@@ -2791,7 +2771,6 @@ ULONG Spl_soba_pos_set(SHORT ll, SHORT dir, SHORT dir2, SVECTOR* pPos)
 
 VOID Spl_enemy_ck(register ENEMY_WORK* pEm)
 {
-    // Finds the three living enemies nearest to pEm; L0max to L2max hold their distances, nearest first.
     GLOBAL* pG = &G;    // local alias for the global game state G
     ENEMY_WORK** ppEm;    // walks the enemy slot pointers from G.pEnemy[2]
     LONG x;    // X offset from pEm to the scanned enemy
@@ -2811,7 +2790,7 @@ VOID Spl_enemy_ck(register ENEMY_WORK* pEm)
     if (pG->Enemy_num != 0)
     {
         ppEm = &pG->pEnemy[2];
-        // ppEm is incremented inside each of the three update arms below, and once more on the common path.
+        // every path through the loop body, including both skips and the three ranking arms, advances ppEm once
         do
         {
             pAem = *ppEm;
@@ -2901,7 +2880,7 @@ VOID Spl_enemy_ck(register ENEMY_WORK* pEm)
 
 ULONG Spl_em_pos_ck(register ENEMY_WORK* pEm, register ULONG Lim)
 {
-    LONG goto_res;    // Goto00_ck result toward the near enemy (0 when in range)
+    LONG goto_res;    // Goto00_ck result toward the near enemy (0 when within one step of the heading)
     ENEMY_WORK* pNear;    // near enemy being tested
     ULONG ret_bits;    // result bits: 1/2 from the player test, 0x10000/0x20000 from the pEm test
     ULONG near_cnt;    // number of non-NULL pSpl_near_em slots
@@ -2977,15 +2956,16 @@ ULONG Spl_em_pos_ck(register ENEMY_WORK* pEm, register ULONG Lim)
 ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm)
 {
     // Ok_lim/Ng_lim are kept in named locals rather than compared against literal constants directly.
-    register UINT Ok_lim = 0x7FFFFFFF;    // distance limit for the clear-path candidate
-    register UINT Ng_lim = 0x7FFFFFFF;    // distance limit for the blocked candidate
-    LONG goto_res;    // Goto00_ck result toward the near enemy (0 when clear)
+    // neither is ever lowered, so both distance tests always pass and a later slot replaces an earlier one
+    register UINT Ok_lim = 0x7FFFFFFF;    // distance limit for the ahead candidate
+    register UINT Ng_lim = 0x7FFFFFFF;    // distance limit for the other candidate
+    LONG goto_res;    // Goto00_ck result toward the near enemy (0 when within one step of the heading)
     ENEMY_WORK* pNear;    // near enemy being tested
     USHORT* pDist;    // walks Em_l in step with ppNear
     ENEMY_WORK** ppNear;    // walks pSpl_near_em
     INT idx;    // loop counter
-    ENEMY_WORK* pCdirOk;    // last near enemy found with a clear path
-    ENEMY_WORK* pCdirNg;    // last near enemy found with a blocked path
+    ENEMY_WORK* pCdirOk;    // last near enemy with goto_res 0
+    ENEMY_WORK* pCdirNg;    // last near enemy with goto_res nonzero
 
     pCdirOk = NULL;
     pCdirNg = NULL;
@@ -3021,7 +3001,7 @@ ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm)
             break;
         }
     } while (idx-- != 0);
-    // The clear-path (Ok) enemy wins; otherwise the blocked (Ng) one, which may be NULL.
+    // The ahead (Ok) enemy wins; otherwise the other (Ng) one, which may be NULL.
     if (pCdirOk != NULL)
     {
         return (ULONG)pCdirOk;
@@ -3132,7 +3112,7 @@ VOID* Aida_Move_type[11] =
     (VOID*)Aida_Move_type0a,  // 10 //
 };
 
-// 11 one-byte start states, OR'd into the sprite flag; the declared extent is 11.
+// goal-mode bits per move type, OR'd into SPL_FREE Flg when the type changes; the declared extent is 11.
 UCHAR Aida_St_pos[11] =
 {
     0x00,    // 0 //
@@ -3368,7 +3348,7 @@ VOID* Aida_mv_br_type0a[] =
 
 /*
     Aida attack selector per enemy, indexed by enemy Id - 0x10. 0 = em10 handler, 1 = em25 (Id 0x25),
-    2 = em26 (Id 0x26).
+    2 = em26 (Id 0x26). Aida_em_at05 has only two entries, so selector 2 indexes past it.
 */
 UCHAR E_A_at_tbl[48] =
 {

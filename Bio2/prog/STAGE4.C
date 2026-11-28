@@ -21,7 +21,7 @@ VOID Stage4(VOID)
     Task_exit();
 }
 
-// Stage 4 BS stream sizes: 17 rows of 16 words, one row per BS load group. Unused slots hold 0x0008.
+// stage 4 BS background read sizes in bytes, indexed [Room_no][Cut_no]. unused slots hold 0x0008
 USHORT Bs_size4[17][16] =
 {
     { 0xD874, 0xAB58, 0xA060, 0xB3A0, 0x50B4, 0x47F0, 0x6748, 0xAAE8, 0x6B38, 0x52F8, 0xAFDC, 0x0008, 0x0008, 0x0008, 0x0008, 0x0008 },  // 0 //

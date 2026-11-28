@@ -12,9 +12,10 @@
 #define EF ((EM31_FREE*)ENEMY_FREE(pEm)) // Em31 work kept in the enemy's generic Free[] area
 
 extern GLOBAL G; // global game/player state
-extern LONG Ground_in_flg; // set by Sca_get_ground() when the probed point lands on ground
+extern LONG Ground_in_flg; // ground/ceiling overlap flags set by Sca_get_ground()
 extern MATRIX GsIDMATRIX; // shared libgte identity matrix
 
+// none of the life tables below is read in this file
 static USHORT Em23_life = 300; // enemy 0x23 life, normal
 static USHORT Em23_life_easy = 300; // enemy 0x23 life, easy
 static USHORT Em2a_life[10] =
@@ -29,7 +30,7 @@ static USHORT Em2a_life[10] =
     300,   // 7 //
     400,   // 8 //
     350    // 9 //
-}; // enemy 0x2A life per subtype, normal
+}; // enemy 0x2A life values, normal
 static USHORT Em2a_life_easy[10] =
 {
     180,   // 0 //
@@ -42,10 +43,10 @@ static USHORT Em2a_life_easy[10] =
     240,   // 7 //
     310,   // 8 //
     300    // 9 //
-}; // enemy 0x2A life per subtype, easy
+}; // enemy 0x2A life values, easy
 static USHORT Em2b_life = 250; // enemy 0x2B life, normal
 static USHORT Em2b_life_easy = 200; // enemy 0x2B life, easy
-// second life set, unused by this overlay's code (_flg40 naming, as in em10/em20/em25)
+// second (_flg40) set of the same tables
 static USHORT Em23_life_flg40 = 240;
 static USHORT Em23_life_easy_flg40 = 240;
 static USHORT Em2a_life_flg40[10] =
@@ -87,7 +88,7 @@ static CODE_PTR Em31_routine_0[8] =
     0,                // 6 //
     &Em31_Dead        // 7 //
 };
-// breathing curve (Iki_timer 0..63)
+// breathing curve, indexed 0..63 by Iki_timer (by Timer2 in Em31_mv0a)
 static CHAR Em31_iki[64] =
 {
     12,     // 0 //
@@ -155,8 +156,8 @@ static CHAR Em31_iki[64] =
     -10,    // 62 //
     0       // 63 //
 };
-static SCHAR Em31_me_tate = 0; // eye look-up/down target angle
-static SCHAR Em31_me_yoko = 0; // eye look-left/right target angle
+static SCHAR Em31_me_tate = 0; // eye current vertical angle
+static SCHAR Em31_me_yoko = 0; // eye current horizontal angle
 static SHORT Em31_me_tate_mv = 0; // eye vertical move speed
 static SHORT Em31_me_yoko_mv = 0; // eye horizontal move speed
 static SHORT Em31_me_tate_a = 0; // eye vertical acceleration
@@ -226,6 +227,7 @@ static CODE_PTR Em31_mv_type02[2] =
     &Em31_mv08,   // 0 //
     &Em31_mv09    // 1 //
 };
+// X, Z positions used by Em31_mv08_br and Em31_mv08
 static SHORT Em31_mv08_pod[6][2] =
 {
     { -25056, -22878 },   // 0 //
@@ -235,12 +237,14 @@ static SHORT Em31_mv08_pod[6][2] =
     { -22014, -25200 },   // 4 //
     { -15948, -25596 }    // 5 //
 };
+// not read in this file
 static UCHAR Em31_mv08_no[2][4] =
 {
     { 0, 1, 2, 3 },   // 0 //
     { 0, 2, 1, 3 }    // 1 //
 };
-static CODE_PTR Em31_dm[][9] = { }; // unused per-type damage-effect table
+static CODE_PTR Em31_dm[][9] = { }; // empty and unused
+// flinch count added per hit, indexed by damage type (Routine_1) - 1
 static UCHAR Em31_Dm_cnt[18] =
 {
     1,    // 0 //
@@ -262,8 +266,8 @@ static UCHAR Em31_Dm_cnt[18] =
     20,   // 16 //
     2     // 17 //
 };
-static CODE_PTR Em31_die[][9] = { }; // unused per-type death-animation table
-static CODE_PTR Em31_sce[] = { }; // unused scripted-scenario table
+static CODE_PTR Em31_die[][9] = { }; // empty and unused
+static CODE_PTR Em31_sce[] = { }; // empty, although Em31_Scenario indexes it
 static CODE_PTR Pldamage_Em31_tbl[2] =
 {
     &Em31_pldm00,   // 0 //
@@ -287,7 +291,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
     VECTOR Dv; // copy of the player position passed to Root_ck
 
     SHORT Max_life[2] = { 500, 0 }; // life cap for the regeneration, indexed by Type & 1
-    PARTS_W* pP; // body part whose Sa animation data is edited for the breathing
+    PARTS_W* pP; // parts 1 and 2 for the breathing morph, then neck part 3
     Dv = *(VECTOR*)&G.Player.Pos_x;
 
     Root_ck(pEm, &Dv, 0, 0);
@@ -375,7 +379,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         Dir &= 0xFFF;
         if (Dir > 0x800)
         {
-            Dir -= 0xFFF;
+            Dir -= 0xFFF; // one short of a full turn (0x1000)
         }
         pP = &pEm->pSin_parts_ptr[3];
         pP->Cdir_y += Dir;
@@ -429,7 +433,7 @@ static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Down_cnt = 0;
     pEm->Damage_cnt = 0;
 
-    // the "System_flg & SYS_ALT_DATA_SET" second life set (as Em10/Em28_Init) has identical arms here
+    // both arms of the SYS_ALT_DATA_SET test set the same life values
     if (G.System_flg & SYS_ALT_DATA_SET)
     {
         pEm->Life = 700;
@@ -848,7 +852,7 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
     MATRIX M; // hand matrix from Em31_hand
     UCHAR Ck; // knock-down direction flag (which way the player falls)
-    SHORT Dir; // value lives only in a temporary
+    SHORT Dir; // direction from the boss to the player, minus 0x400
 
     switch (pEm->Routine_2)
     {
@@ -1119,8 +1123,8 @@ static VOID Em31_mv04_br(ENEMY_WORK* pEm)
 static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     PARTS_W* pP_ptr; // hand part; its Workm carries the hand matrix to Esp_call
-    SVECTOR Sv0; // grab probe offset; later reused as the Esp_call offset
-    SVECTOR Sv1; // second grab probe offset (+500 in Y)
+    SVECTOR Sv0; // grab and swipe probe offset; later reused as the Esp_call offset
+    SVECTOR Sv1; // second swipe probe offset (+500 in Y)
     MATRIX M; // hand matrix from Em31_hand (Em31_hand_left for the grab)
 
     EF->Etc_flg |= EM31_ETC_NO_FLINCH;
@@ -1551,7 +1555,7 @@ static VOID Em31_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 Pl_life_down(5, 0);
 
-                if (Pl_life_down(5, 0) == 2)
+                if (Pl_life_down(5, 0) == 2) // a second 5 damage; only this result is tested
                 {
                     *(LONG*)&G.Player.Routine_0 = 3;
                 }
@@ -1732,7 +1736,7 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_mv08_br(ENEMY_WORK* pEm)
 {
-    SHORT No; // combined into its use
+    SHORT No; // pod position index
 
     if (pEm->Sce_free0 & 0x10)
     {
@@ -1746,7 +1750,7 @@ static VOID Em31_mv08_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SHORT No; // combined into its single use
+    SHORT No; // random pod position index, 0..2
     ULONG Joint_move(); // block-scope declaration
     pEm->Damage_cnt |= 0x80;
 
@@ -1793,7 +1797,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SVECTOR Sv0; // hit probe offset; later reused as the Esp_call offset
     MATRIX M; // hand matrix from Em31_hand
-    PARTS_W* pP_ptr; // folded into each address
+    PARTS_W* pP_ptr; // part being changed or emitting effects
 
     if ((pEm->Damage_cnt & 0x7F) && pEm->Routine_2 >= 2 && pEm->Routine_2 < 4)
     {
@@ -1980,7 +1984,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer3)
         {
             (pEm->Timer3)--;
-            if (!(pEm->Sce_free0 & 0x20)) // Sce_free0 0x20 sinks the corpse slowly instead
+            if (!(pEm->Sce_free0 & 0x20)) // with Sce_free0 0x20 only the slow Pos_y -= 10 below applies
             {
                 pEm->Pos_y -= 300;
             }
@@ -2587,7 +2591,7 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0; // unused; kept to reserve this stack slot
     SVECTOR Sv1; // unused; kept to reserve this stack slot
     MATRIX M; // unused; kept to reserve this stack slot
-    PARTS_W* pP_ptr; // folded into each address
+    PARTS_W* pP_ptr; // part being darkened, hidden or shown
 
     switch (pEm->Routine_2)
     {
@@ -2694,7 +2698,7 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static INT Em31_Tume_color(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr; // folded into each address
+    PARTS_W* pP_ptr; // claw parts 6-8 in turn
 
     if (!(EF->Etc_flg & EM31_ETC_TUME_ARMED))
     {
@@ -2722,7 +2726,7 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0; // blood spray position, second emitter
     SHORT Ck; // direction from the enemy to the player (12-bit angle)
     MATRIX M; // rotation matrix for that direction
-    PARTS_W* pP_ptr; // folded into each address
+    PARTS_W* pP_ptr; // part the blood sprays from
 
     if (!pEm->Routine_2)
     {
@@ -2763,7 +2767,7 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv);
 
                 Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv0);
-                Sv.vy += 0x40 - (Rnd() & 0x3F);
+                Sv.vy += 0x40 - (Rnd() & 0x3F); // changes Sv, not Sv0, so the next spray is not jittered
                 Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv0);
 
                 if (pEm->Routine_1 != 1)
@@ -2835,7 +2839,7 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Etc_flg |= EM31_ETC_LIFE_LOW_LATCH;
         }
 
-        if (EF->Etc_flg & EM31_ETC_FLINCHING) // already flinching: restore the routine and jump straight back into Em31_dm00
+        if (EF->Etc_flg & EM31_ETC_FLINCHING) // flinch flag still set: restore the routine and run Em31_dm00
         {
             *(ULONG*)&pEm->Routine_0 = pEm->Tmp_routine;
             Em31_dm00(pEm, Kan, Seq);
@@ -3030,8 +3034,8 @@ static VOID Em31_mgdm(ENEMY_WORK* pEm)
     SVECTOR Sv1; // spray start offset, rotated by the spray direction
     SVECTOR Sv2; // per-step spacing along the spray line
     MATRIX M; // rotation matrix for the spray direction
-    SHORT Dir; // copy of the stored value, propagated
-    PARTS_W* pP_ptr; // folded into the address
+    SHORT Dir; // spray direction (EF->Mg_dir)
+    PARTS_W* pP_ptr; // part 2, which gives the spray height
 
     switch (EF->Mg_rout0)
     {
@@ -3170,10 +3174,10 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0; // unused; kept to reserve this stack slot
     SVECTOR Sv1; // unused; kept to reserve this stack slot
     MATRIX M; // rotation matrix for the blood direction
-    UCHAR Ck; // direction from the enemy to the player (12-bit angle)
+    UCHAR Ck; // direction from the enemy to the player; UCHAR keeps only the low 8 bits of the 12-bit angle
     KAGE_WORK* pKage; // local alias for the shadow work of this enemy (pKage_work)
     SVECTOR Sv; // blood spawn position and Esp_call offset
-    PARTS_W* pP_ptr; // folded into each address
+    PARTS_W* pP_ptr; // part emitting effects
 
     pKage = (KAGE_WORK*)pEm->pKage_work;
 
@@ -3474,9 +3478,9 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em31_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[3] = { 2, 46, 54 }; // polygon indices of the eye GT3 faces for Texture_Move_GT3
+    UCHAR Me3[3] = { 2, 46, 54 }; // count, then the eye GT3 polygon indices for Texture_Move_GT3
 
-    // polygon indices of the eye GT4 faces for Texture_Move_GT4
+    // count, then the eye GT4 polygon indices for Texture_Move_GT4
     UCHAR Me4[15] =
     {
         14,   // 0 //
@@ -3495,9 +3499,9 @@ static VOID Em31_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         46,   // 13 //
         48    // 14 //
     };
-    register SHORT Tmp_t; // saved vertical eye acceleration, later reused as the vertical UV offset
-    register SHORT Tmp_y; // saved horizontal eye acceleration, later reused as the horizontal UV offset
-    SHORT Dt; // narrowed temporary combined away, as EM28.C
+    register SHORT Tmp_t; // previous vertical eye acceleration, later the previous vertical angle
+    register SHORT Tmp_y; // previous horizontal acceleration, later the previous angle, then the horizontal UV offset
+    SHORT Dt; // vertical eye movement this frame (vertical UV offset)
 
     Tmp_t = Em31_me_tate_a;
     Tmp_y = Em31_me_yoko_a;
@@ -3560,9 +3564,8 @@ static VOID Em31_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     if ((SCHAR)Em31_me_tate < -17)
     {
-        // a plain assignment folds the -17 constant through the unsigned char
-        // destination type (-D__CHAR_UNSIGNED__); a signed char temporary keeps
-        // the intended encoding.
+        // code generation: -17 is stored through a signed char temporary, not a
+        // plain assignment, to keep the intended encoding of the constant.
         SCHAR _t17 = -17;    // clamp value as a signed byte
         Em31_me_tate = _t17;
     }

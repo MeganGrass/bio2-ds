@@ -5,18 +5,18 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\FILECODE.H
+ *  D:\Bio2\def\FILE_LOC.H
  *
  *  note: this file is auto-generated before executable build process
  */
 
-#ifndef _FILECODE_H_
-#define _FILECODE_H_
+#ifndef _FILE_LOC_H_
+#define _FILE_LOC_H_
 
 #ifdef DISC2
-#include "DEF\CLAIRE\FILECODE.H"
+#include "DEF\CLAIRE\FILE_LOC.H"
 #else
-#include "DEF\LEON\FILECODE.H"
+#include "DEF\LEON\FILE_LOC.H"
 #endif
 
-#endif      // _FILECODE_H_
+#endif      // _FILE_LOC_H_

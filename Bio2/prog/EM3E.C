@@ -9,17 +9,15 @@
  */
 
 /*
-    enemy 3E overlay. Linked into two overlays from the same source, 0x1F
-    and 0x3D, differing only in the overlay-specific entry name
-    (Em13e/Em23e), selected by OVL_3D. Routine_0..3 and Move_no..Mplay_flg
-    are written together as one word (*(ULONG*)&...).
+    enemy 3E overlay. Built into two overlays from the same source, EM3E01
+    and EM3E00 (OVL_3D), differing only in the overlay entry name
+    (Em13e/Em23e). Routine_0..3 and Move_no..Mplay_flg are written together
+    as one word (*(ULONG*)&...).
  */
 #include "EM3E.H"
 
 // objects defined elsewhere
 extern GLOBAL G;    // shared game state
-
-// Joint_move and Kage_work_set are called through an implicit declaration (arguments unnarrowed, implicit int)
 
 // objects of this file
 static CODE_PTR Em3e_routine_0[4] =
@@ -71,6 +69,7 @@ static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3e_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
+    // ENEMY_FREE words: [0] = reverse-playback flag, [1] = motion played second
     switch (pEm->Routine_1)
     {
     case 10:

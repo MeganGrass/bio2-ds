@@ -22,7 +22,7 @@
 */
 extern VOID Stage7(VOID);
 
-extern USHORT Bs_size7[5][16];        // 160 bytes: 5 rows of 16 BS stream sizes
+extern USHORT Bs_size7[5][16];        // 160 bytes: BS background read sizes, [Room_no][Cut_no]
 extern UCHAR Bs_check_sum7[5][16];    // 80 bytes: checksum per Bs_size7 entry
 extern USHORT Xa_sector07[16][3];     // 96 bytes: XA {channel, offset, length} table
 

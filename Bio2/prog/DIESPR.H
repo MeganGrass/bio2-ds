@@ -15,39 +15,40 @@
 
 struct tagDIESPR
 {
-    USHORT Rno;                  // state index into Die_spr_tbl
-    USHORT Free2;                // frame counter; meaning depends on state
-    UCHAR Free4;                 // 0x0F at init
-    UCHAR Free5;                 // 1 at init
-    USHORT Ctr;                  // frame counter; progress = 100 - Ctr
-    POLY_GT4 Pgt4[2][256];       // 16x16 quads per group
-    SVECTOR Pos[17][17];         // grid vertices: vx, vy (=0x212), vz
-    SHORT Dist[17][17];          // distance from grid origin (SquareRoot0)
+    USHORT Rno;                  // state index into pDie_spr_tbl
+    USHORT Ctr;                  // frame counter; meaning depends on state
+    UCHAR Addpos;                // grid vy step per frame in Die_spr_move_main, 0x0F at init
+    UCHAR Addctr;                // frames until Addpos steps down, 1 at init
+    USHORT Ctr2;                 // blood frame counter; progress = 100 - Ctr2
+    POLY_GT4 Pgt4[2][256];       // 16x16 quads for each display buffer
+    SVECTOR Pos[17][17];         // grid vertices [column][row]; vy is 0x212 at init
+    SHORT Dist[17][17];          // distance in the xz plane from point (240, 88) (SquareRoot0)
     USHORT Pad7352;              // alignment pad
     POLY_FT4 Blood[3][2][16][8]; // blood sprites [group][Cbuf][row][col]
-    USHORT Move_start;           // frame count for erase: 0x16 or 0x34
-    USHORT Blood_flg;            // set when the blood sprite fades out
+    USHORT Move_start;           // Ctr value at which the grid starts moving: 0x16, or 0x34 with SYS_DIE_BLOOD
+    USHORT Free;                 // cleared at init, set to 1 by Die_move_main and the fading blood; no reader found
 };
 
 /*
-    maps the TIM into Bg_img_buf, sets pDiespr to Die_spr_work, resets Rno
-    and Ctr, builds the main grid via Die_spr_move_init, and builds the
-    blood particles via Die_blood_move_init when the death-blood flag is clear
+    uploads the TIM at TIMFile to VRAM (texture page 0x15, CLUT row 0x1F),
+    sets pDiespr to Die_spr_work, resets Rno and Ctr2, builds the grid via
+    Die_spr_move_init, and builds the blood particles via Die_blood_move_init
+    when SYS_ALT_DEATH_FX is clear
  */
 VOID Die_spr_init(VOID);
 
 /*
     per-frame dispatcher: installs the camera view matrix and GTE rotation/
     translation matrices, calls the current state handler through
-    Die_spr_tbl[pDiespr->Rno], then runs Die_blood_move_main while the
+    pDie_spr_tbl[pDiespr->Rno], then runs Die_blood_move_main while the
     death-blood flag is set
  */
 VOID Die_spr_move(VOID);
 
 /*
-    builds the 2 x 17 x 17 Pos/Dist grid and the 16x16 POLY_GT4 primitives
-    for both buffers, then resets Free2, Free4, Free5, Blood_flg and sets
-    Move_start from the death-blood flag
+    builds the 17 x 17 Pos/Dist grid and the 16x16 POLY_GT4 primitives for
+    both buffers, then resets Ctr, Addpos, Addctr, Free and sets Move_start
+    from SYS_DIE_BLOOD
  */
 VOID Die_spr_move_init(VOID);
 
@@ -58,47 +59,56 @@ VOID Die_spr_move_init(VOID);
 VOID Die_blood_move_init(VOID);
 
 /*
-    main grid state: vertices fall by Free4, which steps down on the Free5
-    cycle; each 16x16 quad is projected with the GTE and its vertex colours
-    brighten with distance, then it is added to the OT. Free2 counts frames
-    from the Die_spr_move_init start; after Move_start + 48 frames it resets
-    Free2 and advances Rno to the hold state
+    main grid state: does nothing until Ctr reaches Move_start. Then each
+    frame adds Addpos (which steps down on the Addctr cycle) to every vertex
+    vy, projects the 16x16 quads with the GTE, raises each vertex red value
+    (more for a smaller Dist, capped at 250) in both buffers and adds the
+    current buffer's quads to the OT. Once Ctr exceeds Move_start + 48 it
+    resets Ctr and advances Rno to the hold state
  */
 VOID Die_spr_move_main(VOID);
 
 /*
-    hold state: wobbles the grid vz values, projects the 16x16 quads of
-    buffer Cbuf_id into the OT, then counts Free2 frames and advances Rno
-    after 61
+    hold state: randomly adds 0 or 1 to some grid vz values, projects the
+    16x16 quads of buffer Cbuf_id into the OT, and advances Rno when Ctr
+    reaches 61
  */
 VOID Die_spr_move_hold(VOID);
 
 /*
-    erase state: rebuilds the grid heights with rsin(), darkens and
-    projects the 16x16 quads of buffer Cbuf_id; Free2 above
-    DIE_ERASE_LAST_FRAME advances Rno
+    erase state: sets the grid vy values to an rsin() wave that grows with
+    Ctr, darkens the red of the 16x16 quads of buffer Cbuf_id and draws them;
+    Ctr above DIE_ERASE_LAST_FRAME advances Rno
  */
 VOID Die_spr_move_erase(VOID);
 
 /*
-    end state: counts Free2 frames; at 181 it resets Free2 and Rno to 0
+    end state: counts Ctr frames; at 181 it resets Ctr and Rno to 0
  */
 VOID Die_spr_move_end(VOID);
 
 /*
-    per-frame blood particle update: projects the blood quads via the GTE
-    and fades them by Ctr, then adds them to the OT. Progress percent is
-    100 - Ctr
+    per-frame blood update, progress = 100 - Ctr2; plays sound 0x4000000
+    while progress is 100 and no SPU transfer is pending. With SYS_ALT_DEATH_FX
+    clear, draws three blood layers (starting at Ctr2 1, 5 and 10) over the
+    grid, brightening each at its start, rippling them after Ctr2 20 and
+    fading them once progress is below 41; returns early, without counting,
+    once progress is negative. Otherwise only counts Ctr2
  */
 VOID Die_blood_move_main(VOID);
 
 /*
-    loads the death sprite file from the CD, chosen by the player/enemy type
+    reads a DIEDxx.DIE file to TIMFile, chosen by the player Id; with
+    SYS_DIE_BLOOD clear, a sub-player present and G.pEnemy[1] in Routine_0 3,
+    selects DIED0E or DIED0F and sets Diedemo.Free2 to 1
  */
 VOID Die_spr_load(VOID);
 
 /*
-    copies the VAB header and opens the sound bank for death sounds
+    copies the Size byte death sound EDT/VAB header block from Die_vh_src to
+    Arms_edt_buf, points pEdt_adr[4] and pVh_tbl[4] into it, reopens VAB slot 4
+    from it (retrying until it opens) and starts the transfer of the sample data
+    at Die_vb_buf
  */
 VOID Die_snd_trans(ULONG Size);
 

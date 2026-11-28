@@ -47,7 +47,7 @@ ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut)
 {
     ULONG* pOfs;    // offset table at the head of the PLD data
     ULONG* pTmd_top;    // TMD header base before the +3 / +10 word skips
-    ULONG  Mem;    // end of the TIM block, where the PartsWork area starts
+    ULONG  Mem;    // start of the TIM block, where the parts work is built after the TIM upload
 
     pOfs = (ULONG*)(pData + *(ULONG*)pData);
     pEm->pSeq_t_ptr = (ULONG*)(pData + pOfs[0]);
@@ -90,15 +90,15 @@ USHORT Pld_no[16] =    // PLxx_PLD names (FILECODE.H), by enemy Id
     PL0F_PLD     // 15 //
 };
 
-UCHAR Pl_neck_timer = 0x2D;    // neck-animation retrigger countdown
+UCHAR Pl_neck_timer = 0x2D;    // calls left before Pl_neck picks a new target
 
 UCHAR Pl_poison_tint = 0x00;   // poison tint level (0..0x40)
 
-UCHAR Pld_name[40] = "d:/bio2/pl0/pld/pl00ch.pld";    // player model file path buffer
+UCHAR Pld_name[40] = "d:/bio2/pl0/pld/pl00ch.pld";    // player model file path string; no reference found
 
 // Routine_0 dispatch table. Slot 8 holds the word 0x80700FB8, not a function address (it lies
-// beyond the 2 MB of RAM); no code ever sets Routine_0 to 8, so the slot is never read.
-PL_FUNC Pl_routine[9] =
+// beyond the 2 MB of RAM); no store of 8 into the player's Routine_0 was found.
+PL_FUNC Pl_routine_0[9] =
 {
     Pl_init,                // 0 //
     Pl_move,                // 1 //
@@ -158,7 +158,7 @@ VOID Player_set(ENEMY_WORK* pEm)
     pTmd_top = pEm->pTmd;
     pEm->pTmd = pTmd_top + 3;
     pEm->pTmd2 = pTmd_top + 10;
-    // Player 0x0E (Aida) and 0x0A (Jh) get their work area carved out of Mem, ahead of the shared PartsWork area.
+    // Ids 14 and 10 get 0x2800 bytes of vertex-blend work carved out of Mem, ahead of the shared PartsWork area.
     Tim_ofs = pTbl->Tim_ofs;
     Mem = Cd_top + Tim_ofs;
     if ((pEm->Id == 14) || (pEm->Id == 10))
@@ -275,7 +275,7 @@ VOID Player_move(ENEMY_WORK* pEm)
 {
     BOOL tick;    // true on the frame the poison countdown (Poison_down) expires
     INT Life;    // Life scaled by 1 << 15 for the fixed-point divide
-    UINT life_col;    // life fraction 0..255, used as the colour channel
+    UINT life_col;    // life fraction, 0x80 at full life, used as the green and blue channels
     INT Max_life;    // Max_life widened for the divide
     PARTS_W* pParts;    // player parts array
     SVECTOR unused_vec;    // unused; reserves this stack slot
@@ -337,7 +337,7 @@ VOID Player_move(ENEMY_WORK* pEm)
             }
         }
     }
-    PL_TBL_FN(Pl_routine, pEm->Routine_0)(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr);
+    PL_TBL_FN(Pl_routine_0, pEm->Routine_0)(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr);
     Pl_neck(pEm, 7000, 1500);
     Rot_neck(pEm, pEm->Cdir_y);
     if ((pEm->Type & 0xFFF) == 0xC)
@@ -578,7 +578,7 @@ VOID pl_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     ULONG jnt_ret;    // Joint_move return value (nonzero when the motion finished)
     USHORT u_tmp;    // weapon id (Type & 0xFFF)
     USHORT mot_no;    // motion number picked from taiki_mot by life class
-    USHORT taiki_mot[3] = { 2, 5, 8 };    // local copy of Pl_taiki_mot
+    USHORT taiki_mot[3] = { 2, 5, 8 };    // idle motion numbers by life class
 
     switch (pEm->Routine_2)
     {
@@ -628,7 +628,7 @@ VOID pl_mv01_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     ULONG ck_res;    // Oma_pl_updown_ck result
     ULONG* pStatus_flg;    // alias for G.Status_flg
     INT i_tmp;    // turn amount per frame (walk speed x stick scale)
-    UCHAR walk_spd[3] = { 0x28, 0x20, 0x10 };    // local copy of Pl_walk_spd
+    UCHAR walk_spd[3] = { 0x28, 0x20, 0x10 };    // walking turn speed by life class
 
     if ((pEm->Routine_2 == 0) || (pEm->Move_cnt == 0))
     {
@@ -714,7 +714,7 @@ VOID pl_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     INT s_tmp;    // walk motion number
     SHORT spd_x;    // Spd_x copy, damped while wading
     PARTS_W* pParts;    // player parts array
-    SHORT walk_mot[3] = { 0, 3, 6 };    // local copy of Pl_walk_mot
+    SHORT walk_mot[3] = { 0, 3, 6 };    // walk motion numbers by life class
     SVECTOR esp_ofs;    // splash offset passed to Esp_call
 
     switch (pEm->Routine_2)
@@ -769,7 +769,7 @@ VOID pl_mv02_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     LONG life;    // current Life
     INT i_tmp;    // turn amount per frame (run speed x stick scale)
     ULONG ck_res;    // Oma_pl_updown_ck result
-    UCHAR run_spd_tbl[3] = { 0x38, 0x30, 0x18 };    // local copy of Pl_run_spd
+    UCHAR run_spd_tbl[3] = { 0x38, 0x30, 0x18 };    // running turn speed by life class
 
     if ((pEm->Routine_2 == 0) || (pEm->Move_cnt == 0))
     {
@@ -815,15 +815,11 @@ VOID pl_mv02_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     {
         if ((Key & 2) != 0)
         {
-            // mult-high divide by 0x50 / 0x69 without the sign fix-up; the dividend is a product of two
-            // unsigned bytes, so the compiler knows it is non-negative and drops the fix-up itself
             i_tmp = (INT)run_spd_tbl[pEm->D_life_u] * (INT)Pad_speed_scale_tbl[(SCHAR)Ana_mode];
             pEm->Cdir_y = ((*(SCHAR*)&Pl_stk_in != 0) ? i_tmp / 0x69 : i_tmp / 0x50) + (SHORT)pEm->Cdir_y;
         }
         if ((Key & 8) != 0)
         {
-            // mult-high divide by 0x50 / 0x69 without the sign fix-up; the dividend is a product of two
-            // unsigned bytes, so the compiler knows it is non-negative and drops the fix-up itself
             i_tmp = (INT)run_spd_tbl[pEm->D_life_u] * (INT)Pad_speed_scale_tbl[(SCHAR)Ana_mode];
             pEm->Cdir_y = (SHORT)pEm->Cdir_y - ((*(SCHAR*)&Pl_stk_in != 0) ? i_tmp / 0x69 : i_tmp / 0x50);
         }
@@ -859,7 +855,7 @@ VOID pl_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SHORT spd_x;    // Spd_x copy, damped while wading
     PARTS_W* pParts;    // player parts array
     PARTS_W* pParts2;    // player parts array, source of the Id 13 effect position
-    UCHAR mot_tbl[3] = { 1, 4, 7 };    // local copy of Pl_run_mot
+    UCHAR mot_tbl[3] = { 1, 4, 7 };    // run motion numbers by life class
     SVECTOR esp_ofs;    // effect offset passed to Esp_call
 
     switch (pEm->Routine_2)
@@ -871,7 +867,7 @@ VOID pl_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         G.Status_flg &= ~STAT_BG_HOLD;
         G.Status_flg &= ~STAT_PL_BUSY;
         G.Room_player_flg |= 4;
-        // falls through: the first call runs the walking code as well
+        // falls through: the first call runs the running code as well
     case 1:
         Spd_get(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0);
         Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
@@ -914,7 +910,7 @@ VOID pl_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if ((INT)pEm->Water < pEm->Ground + -500)
     {
         spd_x = pEm->Spd_x;
-        pEm->Spd_x = spd_x - spd_x / 3;    // mult-high divide by 3 with the sign fix-up taken from bit 15 of the 16-bit value
+        pEm->Spd_x = spd_x - spd_x / 3;    // two thirds of the speed in deep water
     }
     Add_speedXZ(pEm, 0);
     return;
@@ -926,7 +922,7 @@ VOID pl_mv03_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     SCHAR* pLife_u = &pEm->D_life_u;    // alias for D_life_u (life class: 0 fine, 1 caution, 2 danger)
     LONG life;    // current Life
     INT i_tmp;    // turn amount per frame (backwalk speed x stick scale)
-    UCHAR bw_spd[3] = { 0x28, 0x10, 0x10 };    // local copy of Pl_backwalk_spd
+    UCHAR bw_spd[3] = { 0x28, 0x10, 0x10 };    // back-walk turn speed by life class
 
     if ((pEm->Routine_2 == 0) || (pEm->Move_cnt == 0))
     {
@@ -1007,10 +1003,10 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     UINT b_tmp;    // Move_cnt snapshot taken before the motion is reset
     UCHAR mot_no;    // backwalk motion number
     SHORT spd_x;    // Spd_x copy, damped while wading
-    UCHAR u_tmp;    // Move_cnt value restored after the Spd_get priming call
+    UCHAR u_tmp;    // Move_cnt value written back between the two Spd_get calls of a motion switch
     ULONG ck_res;    // Lim_dir_ck result (nonzero when an enemy is in the limit cone)
     PARTS_W* pParts;    // player parts array
-    UCHAR backwalk_mot[3] = { 0x00, 0x09, 0x09 };    // local copy, indexed by D_life_u
+    UCHAR backwalk_mot[3] = { 0x00, 0x09, 0x09 };    // back-walk motion numbers by life class
     SVECTOR esp_ofs;    // splash offset passed to Esp_call
 
     switch (pEm->Routine_2)
@@ -1024,7 +1020,7 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer2 = 0;
         pEm->Timer3 = 0;
         G.Room_player_flg |= 2;
-        // falls through: the first call runs the walking code as well
+        // falls through: the first call runs the back-walk code as well
     case 1:
         if ((pEm->Timer3 == 0) && (pEm->D_life_u == 0))
         {
@@ -1095,12 +1091,12 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir)
 {
     register GLOBAL* pG = &G;    // register alias for G
-    LONG cdir_res;    // Cdir_ck result (nonzero when the candidate is outside the facing cone)
+    LONG cdir_res;    // Cdir_ck result (nonzero when the candidate's heading is within a quarter turn of pEm's)
     INT dx;    // X distance to the candidate
     INT dz;    // Z distance to the candidate
     UINT dist;    // horizontal distance to the candidate
     ULONG line_res;    // Sca_ck_line result (nonzero when a wall blocks the line of sight)
-    LONG goto_res;    // Goto00_ck result
+    LONG goto_res;    // Goto00_ck result (nonzero when the candidate is more than Dir off pEm's heading)
     ENEMY_WORK* pAem;    // enemy being tested
     ENEMY_WORK** ppEm;    // cursor into the enemy pointer table
     ENEMY_WORK* pNear;    // nearest valid enemy so far
@@ -1240,7 +1236,7 @@ VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     LONG life;    // current Life
     INT i_tmp;    // turn amount per frame (rotate speed x stick scale)
     ULONG ck_res;    // Oma_pl_updown_ck result
-    UCHAR rot_spd_tbl[3] = { 0x50, 0x30, 0x20 };    // local copy of Pl_rot_spd
+    UCHAR rot_spd_tbl[3] = { 0x50, 0x30, 0x20 };    // turn-in-place speed by life class
 
     if ((pEm->Routine_2 == 0) || (pEm->Move_cnt == 0))
     {
@@ -1282,15 +1278,11 @@ VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     }
     if ((Key & 2) != 0)
     {
-        // mult-high divide by 100 / 0x69 without the sign fix-up; the dividend is a product of two
-        // unsigned bytes, so the compiler knows it is non-negative and drops the fix-up itself
         i_tmp = (INT)rot_spd_tbl[pEm->D_life_u] * (INT)Pad_speed_scale_tbl[(SCHAR)Ana_mode];
         pEm->Cdir_y = ((*(SCHAR*)&Pl_stk_in != 0) ? i_tmp / 0x69 : i_tmp / 0x64) + (SHORT)pEm->Cdir_y;
     }
     if ((Key & 8) != 0)
     {
-        // mult-high divide by 100 / 0x69 without the sign fix-up; the dividend is a product of two
-        // unsigned bytes, so the compiler knows it is non-negative and drops the fix-up itself
         i_tmp = (INT)rot_spd_tbl[pEm->D_life_u] * (INT)Pad_speed_scale_tbl[(SCHAR)Ana_mode];
         pEm->Cdir_y = (SHORT)pEm->Cdir_y - ((*(SCHAR*)&Pl_stk_in != 0) ? i_tmp / 0x69 : i_tmp / 0x64);
     }
@@ -1323,7 +1315,7 @@ VOID pl_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     LONG mot_no;    // walk motion number
     LONG rnd;    // Rnd_s32 result, scales the splash effect id
     PARTS_W* pParts;    // player parts array
-    SHORT walk_mot[3] = { 0, 3, 6 };    // local copy of Pl_walk_mot
+    SHORT walk_mot[3] = { 0, 3, 6 };    // walk motion numbers by life class
     SVECTOR esp_ofs;    // splash offset passed to Esp_call
 
     switch (pEm->Routine_2)
@@ -1414,14 +1406,9 @@ VOID pl_mv07_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     return;
 }
 
-/*
-    Timer2 is declared plain CHAR, which is unsigned on this toolchain. The six zero-test reads below
-    use an explicit *(SCHAR*)&pEm->Timer2 pointer cast to force a signed byte read. Timer2 itself must
-    stay unsigned: SPL_SP.C's Spl_sp40_00 and Spl_sp44_00 rely on its bare read for their own Tmr/-1 idiom.
-*/
 VOID pl_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    UCHAR pl_mv07_mot[2] = { 0, 3 };    // motion number base indexed by the side in Timer2
+    UCHAR pl_mv07_mot[2] = { 0, 3 };    // stair motion number base indexed by Timer2 (0 = up, 1 = down)
     SVECTOR Sv = { 0, 0, 0, 0 };    // offset vector (X is the slide along the player's side), rotated by M
     register PARTS_W* pP_ptr;    // player parts array
 
@@ -1609,8 +1596,8 @@ VOID pl_mv08_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
 VOID pl_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     USHORT cdir_y;    // Cdir_y copy used for the turn-to-face step
-    UCHAR rnd;    // Rnd result; a nonzero low two bits pick the alternate Id 15 motion
-    UINT cnt_tgt;    // Move_cnt at which the jump sequence ends
+    UCHAR rnd;    // Rnd result; for Id 15, nonzero low two bits jump the motion to Move_cnt 86
+    UINT cnt_tgt;    // Move_cnt at which Damage_cnt bit 7 and Be_flg 0x4 and 0x8 are cleared
     ULONG jnt_ret;    // Joint_move return value (nonzero when the motion finished)
     UINT mv_cnt;    // Move_cnt snapshot
 
@@ -1618,6 +1605,8 @@ VOID pl_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         pEm->Routine_3 = 1;
+        // these Move_no, Hokan_flg and Move_cnt stores are all overwritten by the word store below,
+        // so the 6 / 7 choice has no effect
         pEm->Move_no = 6;
         if ((pEm->Routine_2 & 2) != 0)
         {
@@ -1819,7 +1808,7 @@ VOID pl_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Joint_move(pEm, (ULONG)pEm->pRoom_kan_t_ptr, (ULONG)pEm->pRoom_seq_t_ptr, 0x200);
         if (pEm->Water < pEm->Ground && (pEm->Timer3 == 0))
         {
-            pEm->Timer3 = -123;    // stored as signed char so the value is -123
+            pEm->Timer3 = -123;    // 0x85: count of 5 in the low bits; bit 7 stays set, so this runs once
         }
         if (pEm->Timer3 & 0x7F)    // while the low seven bits of Timer3 are set: count down and call Pl_water
         {
@@ -1890,7 +1879,7 @@ VOID pl_mv0a_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
 VOID pl_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     USHORT cdir_y;    // Cdir_y copy used for the turn-to-face step
-    SHORT walk_mot[3] = { 0, 3, 6 };    // local copy of Pl_walk_mot
+    SHORT walk_mot[3] = { 0, 3, 6 };    // walk motion numbers by life class
 
     switch (pEm->Routine_2)
     {
@@ -2077,7 +2066,7 @@ VOID pl_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = 1;
         pEm->Spd_z = 0;
         *(UINT*)&pEm->Move_no = (pEm->Routine_1 & 1) + 0x30003;
-        *(UINT*)&pEm->Spd_x = (pEm->Routine_1 & 1) * 400 + -200;
+        *(UINT*)&pEm->Spd_x = (pEm->Routine_1 & 1) * 400 + -200;    // word store: with -200, Spd_y becomes -1
         pEm->Damage_cnt |= 0x80;
         Snd_se_stad(((pEm->Routine_1 & 1) + 1) * 0x10000 | 0x4000001, (VECTOR*)&pEm->Pos_x);
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
@@ -2245,6 +2234,7 @@ VOID pl_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Be_flg &= 0xFFFFFFFB;
         // fall through
     case 1:
+        // Hokan_flg is read from G.Player, not through pEm
         if ((pEm->Move_cnt == 5) && (G.Player.Hokan_flg == 3))
         {
             Snd_se_stad(0x4020001, (VECTOR*)&pEm->Pos_x);
@@ -2425,7 +2415,8 @@ ULONG Pl_life_down(LONG Down_life, ULONG Mode)
 {
     register PLAYER_WORK* pPl = &G.Player;    // local alias for the global player work
 
-    // Small hits are scaled by 1.5 while SYS_ALT_DATA_SET is set or life is above 120, and Sce_timer 3 multiplies them again.
+    // Hits under 41 grow by half while SYS_ALT_DATA_SET is set or life is above 120; while Sce_timer is 3,
+    // the result is then multiplied by 5 if under 30, or doubled if under 60.
     if (((G.System_flg & SYS_ALT_DATA_SET) || G.Player.Life > 120) && Down_life < 41)
     {
         Down_life += Down_life >> 1;
@@ -2484,9 +2475,9 @@ ULONG Pl_life_up(LONG Up_life)
     }
 }
 
-VECTOR pl_water = { 0 };    // unreferenced water vector
+VECTOR pl_water = { 0 };    // no reference found
 
-VECTOR Wat_vec00 = { 0 };    // unreferenced water vector
+VECTOR Wat_vec00 = { 0 };    // no reference found
 
 VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
 {
@@ -2494,17 +2485,17 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
     LONG      view_no;    // camera-view table number (1-based; 0 means none)
     LONG      idx;    // index into Pl_view_ofs_tbl
     SHORT     Dir;    // camera yaw
-    SHORT     Ofs_dist;    // Ofs_dist column of Pl_view_ofs_tbl (view-edge distance)
-    SHORT     Ofs_height;    // Ofs_height column of Pl_view_ofs_tbl (view-edge height)
+    SHORT     Ofs_dist;    // Ofs_dist column of Pl_view_ofs_tbl (test point offset)
+    SHORT     Ofs_height;    // Ofs_height column of Pl_view_ofs_tbl (test point height)
     INT       Dvx;    // camera X look vector component
     INT       Dvz;    // camera Z look vector component
-    SVECTOR   Dist;    // side offset before rotation
+    SVECTOR   Dist;    // side offset before rotation, then the point 512 ahead of the camera
     MATRIX    Rot;    // rotation matrix about Y
-    SVECTOR   Svec;    // rotated offset, then reused as the effect position
+    SVECTOR   Svec;    // rotated offset, then the table's direction, then each effect position
     VECTOR    Dir_vec;    // camera look direction
-    VECTOR    Left;    // left frustum edge relative to the player
-    VECTOR    Right;    // right frustum edge relative to the player
-    VECTOR    Norm;    // view plane normal
+    VECTOR    Left;    // vector from pParts to one test point, then its cross product with Norm
+    VECTOR    Right;    // the same for the other test point
+    VECTOR    Norm;    // the table's direction rotated by pParts->Workm
     ULONG     Sign;    // sign bit mask
     volatile UCHAR Reserved[8];    // padding to extend the stack frame; never read or written
 
@@ -2528,7 +2519,7 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
     Dist.vx = Ofs_dist;
     Dist.vy = 0;
     Dist.vz = 0;
-    // Clears the identity matrix with five word stores (the last also clears the pad halfword after m[2][2])
+    // builds the identity matrix with five word stores (the last also clears the pad halfword after m[2][2])
     *(LONG*)&Rot.m[0][0] = 0x1000;
     *(LONG*)&Rot.m[0][2] = 0;
     *(LONG*)&Rot.m[1][1] = 0x1000;
@@ -2608,7 +2599,7 @@ PL_FUNC Pl_die_t[1] =
     pl_die00     // 0 //
 };
 
-UCHAR Pl_view_no_tbl[20] =    // indexed by Type & 0xFFF
+UCHAR Pl_view_no_tbl[20] =    // by Type & 0xFFF: Pl_view_ofs_tbl row + 1, 0 = none
 {
     0x00,    // 0 //
     0x00,    // 1 //
@@ -2632,22 +2623,22 @@ UCHAR Pl_view_no_tbl[20] =    // indexed by Type & 0xFFF
     0x01     // 19 //
 };
 
-PL_VIEW_OFS Pl_view_ofs_tbl[3] =    // camera-view table, indexed in step with Pl_view_no_tbl
+PL_VIEW_OFS Pl_view_ofs_tbl[3] =    // camera-view table, rows selected through Pl_view_no_tbl
 {
     { 100, 0, 4096, 120 },     // 0 //
     { 400, 0, 4096, 150 },     // 1 //
     { 400, 3120, 5320, 0 }     // 2 //
 };
 
-// Analog-stick deflection class, the index into the pad speed scale Pad_speed_scale_tbl: 0 with the analog
-// stick centred, deflection / 8 (1..10) while it is tilted, 10 at full tilt, for the digital pad and
-// while Pl_stk_in is set.
+// Turn-input strength set by PAD.C, the index into Pad_speed_scale_tbl: on the analog pad 0 with the
+// stick X centred, its excess past the dead zone / 8 (0..9) while tilted and 10 at full tilt; 10 for
+// left/right keys without stick action and while Pl_stk_in is set.
 CHAR Ana_mode;
 
-ULONG (*gpPl_pac_ptr)[1];     // player TMD packet pointer
+ULONG (*gpPl_pac_ptr)[1];     // part 11's pPacket, saved by Player_set
 
-ULONG (*gpPl_tmd_ptr)[1];     // player TMD pointer
+ULONG (*gpPl_tmd_ptr)[1];     // part 11's pTmd, saved by Player_set
 
-ULONG (*gpPl_pac2_ptr)[1];    // sub-model TMD packet pointer
+ULONG (*gpPl_pac2_ptr)[1];    // part 11's pPacket2, saved by Player_set
 
-ULONG (*gpPl_tmd2_ptr)[1];    // sub-model TMD pointer
+ULONG (*gpPl_tmd2_ptr)[1];    // part 11's pTmd2, saved by Player_set

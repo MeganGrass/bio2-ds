@@ -510,7 +510,7 @@ ULONG Keyboard_Input(ULONG Length, ULONG Flg)
         Confirm:
             Cprint(0, s_Pc_sys_msg_80010ba4, &Mend);
 
-            // convert every buffered key to its glyph code; In_buf[nMoji] becomes the terminator
+            // convert every buffered key code to its character; In_buf[nMoji] becomes the terminator
             for (i = 0; i < pCom->nMoji; i++)
             {
                 pCom->In_buf[i] = (UCHAR)Get_moji_code(pCom->In_buf[i]);
@@ -1057,9 +1057,6 @@ VOID Sprite_Trans(ULONG nPacket)
 
 VOID Set_sp_work(SP_WORK* pSp, SP_WORK* pSw)
 {
-    // the first 8 bytes are copied as two words; Clut + 0x7B40 is added into
-    // the high half of the U/V/Clut word, and the Pri/Semi/Col/Be_flg word
-    // is built from byte values and stored as one word
     *(ULONG*)&pSp->Pos_x = *(ULONG*)&pSw->Pos_x;
     *(ULONG*)&pSp->W = *(ULONG*)&pSw->W;
     *(ULONG*)&pSp->U = *(ULONG*)&pSw->U + ((ULONG)pSw->Clut + 0x7B40) * 0x10000;

@@ -19,8 +19,8 @@
 
 
 # Desld_init
-# Starts a stream. dst (a0) goes to Desld_st+0x00, src is set to scratchpad + 6 (skipping the 6-byte
-# header of the first chunk), end to scratchpad + 0x400, the copy base to Desld_copy (+0x1c), and
+# Starts a stream. dst (a0) goes to Desld_st+0x00, src is set to scratchpad + 6 (skipping the first
+# 6 bytes of the first chunk), end to scratchpad + 0x400, the copy base (+0x1c) to Desld_copy, and
 # state to 0 (DESLD_ST_START).
     .globl	Desld_init
 Desld_init:
@@ -56,8 +56,8 @@ Desld_init:
     lui     $1,0x0
 
 # pre_desld
-# Second entry point with no caller in this tree. Expects $8 to hold the Desld_st base and clears
-# Desld_st+0x0c, which the decoder does not read.
+# Second entry point with no caller in this tree. Expects $1 to be 0 and $8 to hold the Desld_st
+# base, clears Desld_st+0x0c, which the decoder does not read, and falls through into Desld_proc.
     .globl	pre_desld
 pre_desld:
     addiu   $1,$1,0xc
@@ -67,8 +67,8 @@ pre_desld:
 # Desld_proc
 # Decoder entry, called by MAIN.C after each 0x400-byte window is copied to the scratchpad. Saves s0 through
 # s7 into Desld_st.saved_regs (+0x20 to +0x3c), keeps the return address in s6, loads s3 from Desld_st+0x1c
-# (the copy base), sets s2 to 32 (the block size), loads the dst, src and end cursors, and dispatches on
-# Desld_st.state through the resume table.
+# (the copy base), sets s2 to 32 (the block size), loads the dst and end cursors (each resume target
+# sets the input cursor itself), and dispatches on Desld_st.state through the resume table.
     .globl	Desld_proc
 Desld_proc:
     lui     $8,0x8001
@@ -141,12 +141,17 @@ Desld_proc:
 # FUN_80010184
 # Token decoder, the body of Desld_proc (0x354 bytes). Registers: t1 input cursor, t2 chunk
 # end, t3 output cursor, s4 control byte or count, s5 match source. Token formats:
-#   bit 4 clear: back-reference. Length is (c & 0xf) + 3, plus 15 + one extra byte when the nibble is 15.
+#   bit 4 clear: back-reference. Length is (c & 0xf) + 3; when the nibble is 15 one extra byte,
+#                following the offset byte, is added too (18 + extra).
 #                Source is the output cursor + (off - 2048), where off = ((c & 0xe0) << 3) | next byte.
 #   bit 4 set, c != 0xff: literal run of 16 - (c & 0xf) bytes; when the nibble is 0 the count is
 #                16 + one extra byte.
 #   c == 0xff: end of stream, returns 0xffff.
-# When the chunk ends inside a token, the position is saved in Desld_st, the state is set, and 0 is returned.
+# At the end of a chunk, inside or between tokens, the dst cursor is saved, the state is set and 0 is
+# returned. Between tokens, src is also set back to the scratchpad base. A token cut short saves any
+# value its resume needs: the control byte or the remaining literal count in pending, or the match
+# source in the src field (nothing extra before a literal run's length byte). One case does not write
+# the state: a literal run that ends exactly at the chunk end leaves its previous value.
     .globl	FUN_80010184
 FUN_80010184:
     lui     $1,0x0
@@ -350,14 +355,14 @@ L_8001046C:
     jal     FUN_80010560
     add     $21,$9,$0
     addu    $9,$9,$20
-    beq     $9,$10,L_800104A4
+    beq     $9,$10,L_800104A4      # run ends at the chunk end: this path skips the state store
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
     addu    $1,$1,$8
     sw      $0,0x0($1)
     j       L_800101A4
     nop
-    lui     $1,0x0
+    lui     $1,0x0                 # unreachable: follows the jump, and no label or table entry leads here
     addiu   $1,$1,0x10             # Desld_st.state
     addu    $1,$1,$8
     sw      $0,0x0($1)
@@ -377,7 +382,8 @@ L_800104A4:
     addiu   $2,$0,0x0
 
 # FUN_800104d8
-# Exit path of the decoder. Loads s1 from Desld_st.saved_regs[1] (+0x24) and falls into FUN_800104e8.
+# Called by the decoder before each return of 0. Loads s1 from Desld_st.saved_regs[1] (+0x24) and
+# falls into FUN_800104e8.
     .globl	FUN_800104d8
 FUN_800104d8:
     lui     $1,0x0
@@ -427,8 +433,9 @@ FUN_800104e8:
 # FUN_80010560
 # Loop head for Desld_copy. s0 is the number of bytes still to copy (set from s4 on entry), s2 is the
 # block size (32 bytes), and s3 is the jump base of the unrolled copy. Each pass works out how many
-# bytes it copies, then jumps into Desld_copy at the matching byte. Desld_copy comes back to the loop
-# head while s0 is not zero.
+# bytes it copies (the smaller of s0 and 32), then jumps into Desld_copy at the matching byte, with
+# s5 and t3 moved back by the number of skipped pairs. Desld_copy comes back to the loop head while
+# s0 is not zero.
     .globl	FUN_80010560
 FUN_80010560:
     addu    $16,$20,$0
@@ -451,7 +458,7 @@ L_8001057C:
 # Desld_copy
 # Unrolled byte copy: 32 lbu/sb pairs from s5 (source) to t3 (destination). Each byte takes 12 bytes of
 # code, so the entry point selects the first byte to copy. Afterwards the source and destination advance
-# by the bytes copied and s0 drops by the block size. The copy is forward, one byte at a time, so an
+# by the bytes copied and s0 drops by the same count. The copy is forward, one byte at a time, so an
 # overlapping back-reference gives the same result as a byte loop.
     .globl	Desld_copy
 Desld_copy:
@@ -585,7 +592,7 @@ L_8001077C:
     nop
 
 # setexmask
-# Exception-mask hook: break 0x406, then return.
+# Executes break 0x406, then returns. No caller found in this tree.
     .globl	setexmask
 setexmask:
     break   0x406

@@ -5,16 +5,18 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\SERIAL.H
+ *  D:\Bio2\def\FILECODE.H
  *
  *  note: this file is auto-generated before executable build process
  */
 
-#ifndef SERIAL_H
-#define SERIAL_H
+#ifndef _FILECODE_H_
+#define _FILECODE_H_
 
-// UCHAR Serial_no[35] = "CAPCOM-Jul 21 1998-12:41:47-CAPCOM";
+#ifdef DISC2
+#include "DEF\CLAIRE\FILECODE.H"
+#else
+#include "DEF\LEON\FILECODE.H"
+#endif
 
-UCHAR Serial_no[35] = "CAPCOM-Nov 23 2026-09:42:22-CAPCOM";
-
-#endif // SERIAL_H
+#endif      // _FILECODE_H_

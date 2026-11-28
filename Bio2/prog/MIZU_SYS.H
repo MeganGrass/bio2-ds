@@ -13,26 +13,28 @@
 
 #include "DEF\TYPES.H"
 
-extern UCHAR Mizu_size_tbl[15][2];    // cells X, Z per water type
-extern UCHAR Mizu_tbl[15];            // row index into struct tbl
-extern USHORT Mizu_struct_tbl[125];   // per-row cell presence bits
-extern UCHAR Div_prim_coord[13][8];   // subdivision quad coords
+extern UCHAR Mizu_size_tbl[15][2];    // grid size in cells {X, Z} per water Type
+extern UCHAR Mizu_tbl[15];            // first Mizu_struct_tbl row of each water Type
+extern USHORT Mizu_struct_tbl[125];   // one word per Z row, bit 15 = first cell: cell present
+extern UCHAR Div_prim_coord[13][8];   // 13 quads of 4 {x, z} corners within a cell, in units of 100
 
 /*
-    sort the water-surface GT4 packets, then enable or hide each cell
-    depending on whether it lies in the current cut
+    sort the water-surface GT4 packets (toumei = semi-transparency on/off),
+    then enable or hide each cell's packet depending on whether the cell
+    centre lies in the quad G.Cccut, and run Mizu_div_ck
  */
 VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei);
 
 /*
-    run the ripple subdivision for the player, the partner (if active),
-    every active Id 2 object model and every active enemy
+    run Mizu_div_main for pEnemy[0], for pEnemy[1] if active, for every
+    active Id 2 object model and for every other active enemy
  */
 VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z);
 
 /*
-    if pEwork stands on a visible water cell, hide that cell and emit a
-    13-prim subdivided replacement into Sce.pMizu_div
+    if the XZ position of pEwork is over a present, still visible water cell
+    and fewer than Sce.Mizu_div_max subdivisions are in use, hide that cell
+    and draw a 13-quad replacement from Sce.pMizu_div with its clut and tpage
  */
 VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WORK* pEwork);
 

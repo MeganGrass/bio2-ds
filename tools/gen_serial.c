@@ -9,7 +9,7 @@
  */
 
 /*
-    Writes Bio2\prog\def\SERIAL.H, defining Serial_no with the current build's date/time in place
+    Writes Bio2\def\SERIAL.H, defining Serial_no with the current build's date/time in place
     of the frozen retail value ("CAPCOM-Jul 21 1998-12:41:47-CAPCOM", the literal bytes in
     SLUS_007.48 -- the real build pipeline substituted its own timestamp here before the final
     gold-master link, the same way this tool does now). Runs once at the start of every `make`
@@ -41,13 +41,12 @@ int main(void)
         MONTH[t->tm_mon], t->tm_mday, t->tm_year + 1900, t->tm_hour, t->tm_min, t->tm_sec);
 
     _mkdir("Bio2");
-    _mkdir("Bio2\\prog");
-    _mkdir("Bio2\\prog\\def");
+    _mkdir("Bio2\\def");
 
-    FILE* o = fopen("Bio2\\prog\\def\\SERIAL.H", "wb");
+    FILE* o = fopen("Bio2\\def\\SERIAL.H", "wb");
     if (!o)
     {
-        fprintf(stderr, "gen_serial: cannot write Bio2\\prog\\def\\SERIAL.H\n");
+        fprintf(stderr, "gen_serial: cannot write Bio2\\def\\SERIAL.H\n");
         return 1;
     }
     fprintf(o,
@@ -58,7 +57,7 @@ int main(void)
         " *  Sony PlayStation (1994)\n"
         " *  SLUS-00748 (Leon), SLUS-00756 (Claire)\n"
         " *\n"
-        " *  D:\\Bio2\\prog\\def\\SERIAL.H\n"
+        " *  D:\\Bio2\\def\\SERIAL.H\n"
         " *\n"
         " *  note: this file is auto-generated before executable build process\n"
         " */\n"

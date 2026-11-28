@@ -597,12 +597,12 @@ static void usage(void)
             "                                             (messages go to its own window only; the process ends within 30 s)\n"
             "\n"
             "headers (SCENARIO.H, SCD_DEF.H, SCD_OP.H) are searched in the directory of the input file,\n"
-            "then in each -I directory (at most %d), then in ..\\Bio2\\prog\\def relative to the directory\n"
-            "of scd.exe; a scd.exe kept outside tools\\ needs -I <path to Bio2\\prog\\def>.\n",
+            "then in each -I directory (at most %d), then in ..\\Bio2\\def relative to the directory\n"
+            "of scd.exe; a scd.exe kept outside tools\\ needs -I <path to Bio2\\def>.\n",
             SCD_MAX_INC);
 }
 
-/* The default header directory is ..\Bio2\prog\def relative to the directory of scd.exe. */
+/* The default header directory is ..\Bio2\def relative to the directory of scd.exe. */
 static void default_dir(const char* argv0, char* out, size_t cap)
 {
     char exe[MAX_PATH_S];
@@ -618,7 +618,7 @@ static void default_dir(const char* argv0, char* out, size_t cap)
     }
 #endif
     dir_of(exe, dir, sizeof(dir));
-    snprintf(out, cap, "%s%s..\\Bio2\\prog\\def", dir, dir[0] ? "\\" : "");
+    snprintf(out, cap, "%s%s..\\Bio2\\def", dir, dir[0] ? "\\" : "");
 }
 
 int scd_cli_main(int argc, char** argv)

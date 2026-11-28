@@ -85,6 +85,12 @@ TILE Curtain[2][2] =
 // main work area (struct tagMAIN, MAIN.H); zero-initialised, allocated as a common symbol in .bss
 tagMAIN Main;
 
+TILE Pause[2] =
+{
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },   // 0 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }    // 1 //
+};
+
 VOID main(VOID)
 {
     register tagMAIN* pMain; // local alias for global Main work area
@@ -122,6 +128,7 @@ VOID main(VOID)
         }
         do
         {
+            // pause: entered by the Start trigger below or by pad 1 reporting 0xFF while in game
             if ((G.System_flg & SYS_IN_GAME) != 0 && Main.Bg_chg_flg == 0 && Game.Doordemo_flg == DOORDEMO_IDLE &&
                 *(USHORT*)&Cd.Cd_rtn_no == 0 && (G.Stop_flg & 0x1000000) == 0 &&
                 (G.System_flg & (SYS_DOOR_PROCESS | SYS_ENDING | SYS_DEMO_MODE | SYS_STR_MOVIE)) == 0 &&
@@ -145,6 +152,8 @@ VOID main(VOID)
                 }
                 else
                 {
+                    // rows 2 and 3 hold, as halfwords, the pad 1 buttons held and newly pressed
+                    // while paused; bit 0x400 also counts as Start (0x800)
                     *(USHORT*)Main.Padoff_stop_flg[3] = *(USHORT*)Main.Padoff_stop_flg[2];
                     *(USHORT*)Main.Padoff_stop_flg[2] = ~((pG->Padd_data[0][2] << 8) | pG->Padd_data[0][3]);
                     if ((*(USHORT*)Main.Padoff_stop_flg[2] & 0x400) != 0)
@@ -164,8 +173,8 @@ VOID main(VOID)
                     goto frame_start;
                 frame_reset:
                     {
-                        // ClearImageRect initialiser template
-                        RECT rect = { 0x0000, 0x0000, 0x0140, 0x01E0 };    // VRAM area handed to ClearImageRect
+                        // soft reset, reached only from the SYS_RESET test above
+                        RECT rect = { 0x0000, 0x0000, 0x0140, 0x01E0 };    // VRAM area handed to ClearImage
 
                         pG->Padd1 = 0;
                         DrawSync(0);
@@ -261,7 +270,7 @@ VOID Init_system(VOID)
     pMain = &Main;
     Init_scheduler();
     pG = &G;
-    pG->System_flg |= 0x40;
+    pG->System_flg |= 0x40; // SYS_ALT_DATA_SET
     ResetCallback();
     SetGraphDebug(0);
     InitGeom();
@@ -350,9 +359,9 @@ VOID Init_main(VOID)
         SetTile(&Pause[i]);
         SetSemiTrans(&Pause[i], 1);
     }
-    Cd_read(TEX_TIM, (ULONG*)0x8011A000, 1, (UCHAR*)"TEX TIM");
+    Cd_read(TEX_TIM, (ULONG*)RDTFile, 1, (UCHAR*)"TEX TIM");
     *(USHORT*)&G.Ctpage = 28;
-    Mapping_tim((ULONG*)0x8011A000);
+    Mapping_tim((ULONG*)RDTFile);
     G.Dummy8[0] = 0;
     G.Sound_mode = 0;
     Snd_sys_stereo(0);
@@ -362,13 +371,12 @@ VOID Init_main(VOID)
     Task_lchain(0);
 }
 
-static LONG Scrl_h;    // height of the visible scroll block
-static LONG Scrl_ofs_y;    // scroll offset of the visible block
-static RECT Scrl_rect;    // rectangle Swap_Cbuff sends to LoadImage
-static LONG Scrl_flg;    // unused word
-
 VOID Swap_Cbuff(VOID)
 {
+    static LONG Scrl_h = 240;                    // height of the scrolled band, never changed from 240
+    static LONG Scrl_ofs_y = 0;                  // first screen row of the scrolled band, never changed from 0
+    static RECT Rect = { 0, 0, 320, 240 };       // rectangle sent to LoadImage
+    static LONG Scrl_flg = 0;                    // unused word
     register tagMAIN* pMain = &Main; // local alias for global Main work area
     register tagGLOBAL* pG = &G; // local alias for global G state
 
@@ -414,17 +422,17 @@ VOID Swap_Cbuff(VOID)
             goto no_draw;
         }
         {
-            register ULONG* pAdr; // scroll buffer holding the current frame's rows
-            register ULONG* pAdr2; // scroll buffer holding the other rows (swapped by Scrl_flg bit 0)
+            register ULONG* pAdr; // buffer for the screen rows from Scrl_y down
+            register ULONG* pAdr2; // buffer whose last Scrl_y rows go on top (G.Scrl_flg bit 0 swaps the two)
 
             if (pG->Scrl_flg & 1)
             {
                 pAdr = pG->pRoom->pScrl;
-                pAdr2 = (ULONG*)0x80198000;
+                pAdr2 = SCRL_BUF;
             }
             else
             {
-                pAdr = (ULONG*)0x80198000;
+                pAdr = SCRL_BUF;
                 pAdr2 = pG->pRoom->pScrl;
             }
             if (pMain->Scrl_type)
@@ -433,21 +441,21 @@ VOID Swap_Cbuff(VOID)
             }
             if (Scrl_ofs_y)
             {
-                Scrl_rect.y = pMain->pDb->Draw.ofs[1];
-                Scrl_rect.h = Scrl_ofs_y;
-                LoadImage(&Scrl_rect, pAdr);
+                Rect.y = pMain->pDb->Draw.ofs[1];
+                Rect.h = Scrl_ofs_y;
+                LoadImage(&Rect, pAdr);
             }
-            Scrl_rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y;
-            Scrl_rect.h = pG->Scrl_y;
-            LoadImage(&Scrl_rect, pAdr2 + (Scrl_ofs_y + Scrl_h - pG->Scrl_y) * 160);
-            Scrl_rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + pG->Scrl_y;
-            Scrl_rect.h = Scrl_h - pG->Scrl_y;
-            LoadImage(&Scrl_rect, pAdr + Scrl_ofs_y * 160);
+            Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y;
+            Rect.h = pG->Scrl_y;
+            LoadImage(&Rect, pAdr2 + (Scrl_ofs_y + Scrl_h - pG->Scrl_y) * 160);
+            Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + pG->Scrl_y;
+            Rect.h = Scrl_h - pG->Scrl_y;
+            LoadImage(&Rect, pAdr + Scrl_ofs_y * 160);
             if (Scrl_h != 240)
             {
-                Scrl_rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + Scrl_h;
-                Scrl_rect.h = 240 - (Scrl_ofs_y + Scrl_h);
-                LoadImage(&Scrl_rect, pAdr + (Scrl_ofs_y + Scrl_h) * 160);
+                Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + Scrl_h;
+                Rect.h = 240 - (Scrl_ofs_y + Scrl_h);
+                LoadImage(&Rect, pAdr + (Scrl_ofs_y + Scrl_h) * 160);
             }
         }
     }
@@ -488,6 +496,7 @@ VOID Bg_set_mode(ULONG Mode, ULONG Rgb)
 
 VOID Bg_draw(VOID)
 {
+    static RECT Rect = { 0, 0, 16, 240 };    // background strip rectangle in VRAM
     register tagGLOBAL* pG = &G; // local alias for global G state
     register LONG i;    // loop counter
     register UCHAR* pBuf; // byte offset into the BS buffer, advanced 0x400 per chunk
@@ -525,7 +534,7 @@ VOID Bg_draw(VOID)
         goto tim_desld;
     }
 
-    Cd.Check_sum_flg = 2;
+    Cd.Check_sum_flg = 2; // Cd_read skips the checksum test only for 1, so the BS read is still verified
     Cd.Fsize = pBsize[pG->SaveData.Room_no][pG->SaveData.Cut_no];
     Cd.Fno = ((SHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no] - RDT_BSS_OFS;
     Cd.Fsum = ((UCHAR (*)[16])pG->pBs_check_sum)[pG->SaveData.Room_no][pG->SaveData.Cut_no];
@@ -552,8 +561,8 @@ tim_desld:
         }
     }
 redraw:
-    Rect_bg.x = 0;
-    Rect_bg.y = Main.Rect.y = Main.pDb->Draw.ofs[1];
+    Rect.x = 0;
+    Rect.y = Main.Rect.y = Main.pDb->Draw.ofs[1];
 
     DecDCTReset(0);
     DecDCToutCallback((VOID (*)())0x0);
@@ -564,8 +573,8 @@ redraw:
     {
         DecDCTout((ULONG*)BG_IMG_BUF, 0x780);
         DecDCToutSync(0);
-        LoadImage(&Rect_bg, (ULONG*)BG_IMG_BUF);
-        Rect_bg.x += 16;
+        LoadImage(&Rect, (ULONG*)BG_IMG_BUF);
+        Rect.x += 16;
     }
 
     StoreImage((RECT*)&Main.Rect, (ULONG*)BG_IMG_BUF);
@@ -727,7 +736,7 @@ VOID Init_global(VOID)
     Main.Fade[3].Kido = -1;
     G.SaveData.Cut_no_old = -1;
     G.SaveData.Room_no_old = -1;
-    // each pad table row is {0, 0, 0xFF, 0xFF}
+    // the first four bytes of each pad data block become {0, 0, 0xFF, 0xFF}
     *(ULONG*)&G.Padd_data[0][0] = 0xFFFF0000;
     *(ULONG*)&G.Padd_data[1][0] = 0xFFFF0000;
     Moji.Mess_flg = 0;
@@ -802,6 +811,8 @@ ULONG Hit_ck_point4(VECTOR* p, VCUT* cp)
     {
         return 0;
     }
+    // same wedge test from the opposite corner: x/y become relative to corner 2, a/b the edge
+    // 2->1 and c/d the edge 2->3
     x -= cp->Xz[2][0] - e;
     y -= cp->Xz[2][1] - f;
     a -= cp->Xz[2][0] - e;
@@ -849,7 +860,7 @@ VOID Logo(VOID)
 {
     Main.Scrl_type = 1;
     Bg_set_mode(0, 0);
-    Cd_read(GWARNING_TIM, (ULONG*)0x80198000, 0, (UCHAR*)"Warning");
+    Cd_read(GWARNING_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Warning");
     Fade_set(0x200, -0x400, 7, 0);
     while (Fade_status(0) == 0)
     {
@@ -871,25 +882,6 @@ VOID Logo(VOID)
     Task_exit();
 }
 
-TILE Pause[2] =
-{
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },   // 0 //
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }    // 1 //
-};
-
-// height of the visible scroll block
-static LONG Scrl_h = 240;
-
-// scroll offset of the visible block
-static LONG Scrl_ofs_y = 0;
-
-// the RECT Swap_Cbuff sends to LoadImage
-static RECT Scrl_rect = { 0, 0, 320, 240 };
-
-static LONG Scrl_flg = 0; // unused word
-
-RECT Rect_bg = { 0x0000, 0x0000, 0x0010, 0x00F0 };    // background strip rectangle in VRAM
-
 // global work area
 tagGLOBAL G;
 
@@ -897,23 +889,23 @@ tagGLOBAL G;
 MATRIX GsWSMATRIX;
 MATRIX GsMWSMATRIX;    // GS model-world-screen matrix
 
-// card event handle 0
+// SwCARD I/O end event
 ULONG Ev0;
 
-// card event handle 1
+// SwCARD time-out event
 ULONG Ev1;
 
-// card event handle 2
+// SwCARD new-card event
 ULONG Ev2;
 
-// card event handle 3
+// SwCARD error event
 ULONG Ev3;
 
-// card event handle 10
+// HwCARD I/O end event
 ULONG Ev10;
 
-// card event handle 11
+// HwCARD time-out event
 ULONG Ev11;
 
-// card event handle 13
+// HwCARD error event
 ULONG Ev13;

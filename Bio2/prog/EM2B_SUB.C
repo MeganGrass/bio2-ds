@@ -178,7 +178,7 @@ static VOID Em2b_parts_fly_end(ENEMY_WORK* pEm, SHORT x, SHORT z)
         pP_fly = &Parts_fly[i];
         pParts = pEm->pSin_parts_ptr + pP_fly->Parts_no;
 
-        // re-centres this part: x/z plus (its offset from the parked enemy at (-0x38D3, -0x392C))
+        // moves the part from around (-0x38D3, -0x392C), where Em2b_dead put the enemy, to around (x, z)
         pParts->Workm.t[0] = x + (pParts->Workm.t[0] + 0x38D3);
         pParts->Workm.t[2] = z + (pParts->Workm.t[2] + 0x392C);
         Vec.vx = pParts->Workm.t[0];
@@ -196,8 +196,8 @@ static VOID Em2b_parts_fly_end(ENEMY_WORK* pEm, SHORT x, SHORT z)
 static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis, ULONG At_w)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
-    register ULONG Dis;     // reach of the swing: average of current and previous part distance plus margin
-    register LONG Dir0;     // start of the swept arc, then reused as the arc start relative to the player
+    register ULONG Dis;     // reach: half the sum of the current and previous part distances, 500 and At_w
+    register LONG Dir0;     // start of the swept arc
     register LONG Dir1;     // far edge of the swept arc, then its width
     register LONG Dir2;     // swap scratch, then the player's bearing relative to the arc start
     register SHORT Old_x;   // part's previous X position
@@ -278,7 +278,7 @@ static VOID Set_tri(SVECTOR* pP1, SVECTOR* pP2, SVECTOR* pP3)
         { 0, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0 }  // 1 //
     };
     register POLY_F3* pTri;     // triangle primitive for the current draw buffer
-    LONG p;                     // average depth returned by RotAverage3 (unused)
+    LONG p;                     // depth-cue value written by RotAverage3 (unused)
     LONG flg;                   // GTE flag word returned by RotAverage3 (unused)
 
     pTri = &Tri[G.Cbuf_id];
@@ -407,7 +407,7 @@ static ULONG Em2b_add_dm(ULONG Att)
 
 static VOID Breast_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pParts = pEm->pSin_parts_ptr + 5;     // breast part whose animation is driven
+    register PARTS_W* pParts = pEm->pSin_parts_ptr + 5;     // part 5, whose morph weight is cycled
     static ULONG Time;      // frame counter of the current expand/contract phase
 
     switch (*(SCHAR*)&EF(pEm)->Breast_Rno)
@@ -628,7 +628,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 
             pEsp2++;
         } while (Next);
-        if (EF(pEm)->Dm_eff_rtn == 21)
+        if (EF(pEm)->Dm_eff_rtn == 21)    // stops after 21 entries, so the spark in entry 22 is never spawned
         {
             EF(pEm)->Dm_eff_func = 0;
         }
@@ -656,7 +656,7 @@ static VOID Em_explosion_set(ENEMY_WORK* pEm, ULONG Parts_no)
 
     pP_ptr->Be_flg |= 0x4A;
     pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
-    *(USHORT*)&pP_ptr->Free[4] = 0x8000;    // writes only the low 16 bits; the upper half is left unchanged
+    *(USHORT*)&pP_ptr->Free[4] = 0x8000;    // blast frame 0, Bomb_tbl row 1
     pP_ptr->Free[2] = 0;
     pP_ptr->Free[1] = -10;
     pP_ptr->Free[3] = 0;

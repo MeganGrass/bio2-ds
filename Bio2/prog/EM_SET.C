@@ -27,7 +27,7 @@
 #include "DOOR.H"
 #include "DEF\FILECODE.H"
 
-// EMD position / size table, Leon disc
+// CDEMD0_EMS position / size table (Leon-side players; also the enemy overlays unless DISC2)
 DATA_POS cdemd0_pos[300] =
 {
     { 0x0, 0xCF4C },       // 0 //
@@ -332,7 +332,7 @@ DATA_POS cdemd0_pos[300] =
     { 0x1511, 0x130F0 }    // 299 //
 };
 
-// EMD checksum table, Leon disc
+// CDEMD0_EMS checksum table
 #ifdef DISC2
 UCHAR cdemd0_sum[300] =
 {
@@ -943,7 +943,7 @@ UCHAR cdemd0_sum[300] =
 };
 #endif
 
-// EMD position / size table, Claire disc
+// CDEMD1_EMS position / size table (Claire-side players; also the enemy overlays with DISC2)
 DATA_POS cdemd1_pos[300] =
 {
     { 0x0, 0xCF4C },       // 0 //
@@ -1248,7 +1248,7 @@ DATA_POS cdemd1_pos[300] =
     { 0x1534, 0x130F0 }    // 299 //
 };
 
-// EMD checksum table, Claire disc
+// CDEMD1_EMS checksum table
 #ifdef DISC2
 UCHAR cdemd1_sum[300] =
 {
@@ -1859,7 +1859,7 @@ UCHAR cdemd1_sum[300] =
 };
 #endif
 
-// EMD position / size table, archive variant 2
+// a third EMD position / size table; not referenced by any code
 DATA_POS cdemd2_pos[300] =
 {
     { 0x0, 0x0 },         // 0 //
@@ -2164,7 +2164,7 @@ DATA_POS cdemd2_pos[300] =
     { 0x4A8, 0x130F0 }    // 299 //
 };
 
-// EMD checksum table, archive variant 2
+// checksum table paired with cdemd2_pos; not referenced by any code
 UCHAR cdemd2_sum[300] =
 {
     0,     // 0 //
@@ -2469,7 +2469,7 @@ UCHAR cdemd2_sum[300] =
     246    // 299 //
 };
 
-// EMD position / size table, archive variant 3
+// a fourth EMD position / size table (184 entries); not referenced by any code
 DATA_POS cdemd3_pos[184] =
 {
     { 0x0, 0xCFA8 },      // 0 //
@@ -2658,7 +2658,7 @@ DATA_POS cdemd3_pos[184] =
     { 0x0, 0x0 }          // 183 //
 };
 
-// EMD checksum table, archive variant 3
+// checksum table paired with cdemd3_pos; not referenced by any code
 UCHAR cdemd3_sum[184] =
 {
     38,    // 0 //
@@ -2847,10 +2847,10 @@ UCHAR cdemd3_sum[184] =
     0      // 183 //
 };
 
-// EMD model filename template
+// EMD model filename template; not referenced by any code
 UCHAR Emd_name[50] = "d:/bio2/room/emd/em000.emd";
 
-// EMD texture filename template
+// EMD texture filename template; not referenced by any code
 UCHAR Emd_tim_name[50] = "d:/bio2/room/emd/em000.tim";
 
 // room 0x100 enemy placement table
@@ -2942,7 +2942,7 @@ ROOM_ENEMY_TBL Room_705[5] =
     { 17722, 0, 9434, 2048, 0, 6, 16, 0, 0, 0 }    // 4 //
 };
 
-// per-room enemy table pointers, stage 1
+// per-room enemy table pointers, stage 1 (room 0x17 names Room_117 with a count of 0)
 SET_EM_JMP Em_stbl_st1[28] =
 {
     { 2, Room_100 },   // 0 //
@@ -3021,7 +3021,7 @@ SET_EM_JMP Em_stbl_st7[6] =
     { 5, Room_705 }    // 5 //
 };
 
-// per-stage enemy table pointer array
+// per-stage enemy table pointer array; not referenced by any code
 SET_EM_JMP* Room_Enemy_tbl[8] =
 {
     Em_stbl_st1,   // 0 //
@@ -3037,10 +3037,7 @@ SET_EM_JMP* Room_Enemy_tbl[8] =
 // Size of one ENEMY_WORK
 #define EM_WORK_SIZE 0x248
 
-// Enemy overlay load area: two 0xD000-byte banks at a fixed address.
-#define EM_OV_LOAD_BASE ((UCHAR (*)[0xD000])0x80100000)
-
-// Enemy overlay bank size (two banks at Em_ov_bank)
+// Enemy overlay bank size (two banks at EM_OV_LOAD_BASE)
 #define EM_OV_BANK_SIZE 0xD000
 
 VOID Enemy_work_set(VOID)
@@ -3049,7 +3046,7 @@ VOID Enemy_work_set(VOID)
     ULONG Em_num;           // remaining enemy-work slots to assign
     tagGLOBAL* pG = &G;     // local alias for &G
     ULONG Em_size = EM_WORK_SIZE;    // size of one ENEMY_WORK slot
-    LONG i;                 // slot index, -1-based; ends at Em_num - 1
+    LONG i;                 // slot index, starts at -1; ends at G.Enemy_num - 1
 
     Em_num = pG->Enemy_num;
     i = -1;
@@ -3076,17 +3073,17 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
     tagGLOBAL* pG = &G;     // local alias for &G
     ULONG nEm;              // enemy Id remapped for zapping-dependent alternate models
     ULONG* Head;            // loaded TMD's base address
-    ULONG End;              // Mapping_tmd's returned end address, rounded down to the packet boundary
-    ULONG Tmdmem;           // end address of the loaded model/animation file
-    LONG Zensin;            // nEm - 0x10, the model/animation file table index
-    LONG Shift;             // word distance the base animation block moves up
-    LONG* Chg_id;           // offset table at the head of the loaded block
+    ULONG End;              // Mapping_tmd's return (the TMD block's first word), rounded down to 4, less 0xC
+    ULONG Tmdmem;           // size in bytes of the loaded model/animation file
+    LONG Zensin;            // nEm - 0x10, the enemy's group of four file table entries
+    LONG Shift;             // word distance the later blocks move down
+    LONG* Chg_id;           // offset table inside the loaded block
     LONG Tmd_size;          // bytes from the TMD offset to the end of the loaded file
 
     nEm = pEm->Id;
 
-    // Zombie range 0x50..0x5A: zapping-dependent alternate models. Even Ids pick 0x58 or 0x5A from
-    // Zapping_flg bits 5 and 0xF; odd Ids pick 0x59 from bit 6.
+    // Ids 0x50..0x5A: zapping-dependent alternate models. Even Ids switch to 0x58 or 0x5A from
+    // Zapping_flg bits 5 and 0xF; odd Ids switch to 0x59 from bit 6.
     if (nEm - 0x50 < 0xB)
     {
         if ((nEm & 1) != 0)
@@ -3117,8 +3114,8 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
     Mapping_tim((ULONG*)Mem_top);
     Task_sleep(1);
 
-    // Model / animation data. Chg_id[] is the offset table at the head of the block: entries 0..7 hold
-    // the byte offsets of the animation sequences and the TMD relative to Mem_top.
+    // Model / animation data. The first word of the block is the offset of the table Chg_id[]; its
+    // entries 0..7 are byte offsets from Mem_top of the Sa data, three seq/kan pairs and the TMD.
     Tmdmem = Emd_load_file((Zensin << 2) | 3, (ULONG*)Mem_top);
 
     Chg_id = (LONG*)(Mem_top + *(LONG*)Mem_top);
@@ -3167,7 +3164,7 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
 
 ENEMY_WORK* Set_enemy_work(UCHAR Id)
 {
-    LONG i;             // reused: free-slot scan countdown (starts at 0x20), then this work's index
+    LONG i;             // free-slot scan countdown (starts at 0x20); its remainder becomes Work_no
     LONG Flg;           // 1 if ppEnemy_end was advanced to grow the live-enemy range
     ENEMY_WORK* pEm;    // the new (or reused) enemy work
     ENEMY_WORK* pMoto;  // existing enemy of the same Id, source for the model/animation clone
@@ -3202,7 +3199,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
     if (pMoto == NULL)
         return NULL;
 
-    // Pass 2: first unused pointer slot from G.pEnemy[2] (32 slots)
+    // Pass 2: first of the 32 slots from G.pEnemy[2] whose work is inactive
     i = 0x20;
     pEm = NULL;
     ppEm = &pG->pEnemy[2];
@@ -3349,12 +3346,12 @@ VOID Kill_enemy_work(ENEMY_WORK* pEm)
 
 VOID Em_move_tbl_set(VOID)
 {
-    VOID* p_b0_2c0; // value stored in a register and written several times
+    VOID* p_b0_2c0;  // bank-0 offset 0x2C0 dispatch address, shared by slots 0x00-0x0F
     VOID* p_b0_4;    // bank-0 offset 0x004 dispatch address, shared by several mtbl slots
     VOID* p_b1_2c0;  // bank-1 offset 0x2C0 dispatch address, shared by several mtbl slots
     VOID* p_b1_4;    // bank-1 offset 0x004 dispatch address, shared by several mtbl slots
-    VOID* p_b0_18;   // bank-0 offset 0x018 dispatch address, shared by several mtbl slots
-    VOID* p_b1_18;   // bank-1 offset 0x018 dispatch address, shared by several mtbl slots
+    VOID* p_b0_18;   // bank-0 offset 0x018 dispatch address, stored to slot 0x1D
+    VOID* p_b1_18;   // bank-1 offset 0x018 dispatch address, stored to slot 0x1D
 
     G.Em_bin_info[0].Id = 0xFF; EM_BARRIER();
     G.Em_bin_info[1].Id = 0xFF; EM_BARRIER();
@@ -3458,7 +3455,7 @@ VOID Em_bin_load(ULONG Id)
 {
     LONG i;             // chosen overlay bank index (0 or 1), or -1/2 for "none free"
     ULONG Em_id;        // Id normalized: groups 0x10-0x1F collapse to 0x10
-    ULONG nEm;          // cdemd0_pos entry index for the chosen bank
+    ULONG nEm;          // overlay file table entry index for the chosen bank
     tagGLOBAL* pG = &G;    // local alias for &G
 
     if (G.Em_ov_mtbl[0][Id - 0x10] == NULL)
@@ -3514,8 +3511,8 @@ VOID Em_bin_load(ULONG Id)
         // else: i == 2
     }
 
-    // Load the overlay for the chosen bank. nEm indexes the cdemd0_pos table: four overlay entries
-    // per Id group, with the bank index subtracted so each bank takes its own entry.
+    // Load the overlay for the chosen bank. nEm indexes the file table (cdemd1_pos with DISC2):
+    // each Id has four entries, +0 the bank-1 overlay, +1 the bank-0 overlay, +2 texture, +3 model.
     pG->Em_bin_info[i].Use = 1;
     pG->Em_bin_info[i].Id = (USHORT)Em_id;
     pG->Em_move_tbl[Id - 0x10] = pG->Em_ov_mtbl[i][Id - 0x10];

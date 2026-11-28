@@ -15,12 +15,12 @@
 
 struct tagSCE_AOT
 {
-    UCHAR Id;       // trigger id (opcode-specific; SCE_NOTHING marks it inert)
-    UCHAR Type;     // flags; bit SCE_POINT4 marks the four-point variant
-    UCHAR nFloor;   // floor number the trigger is active on
-    UCHAR Super;    // superimposed-trigger flag
-    SHORT X;        // trigger center X
-    SHORT Z;        // trigger center Z
+    UCHAR Id;       // handler number SCE_* (index into Sce_at_jump_tbl); SCE_NOTHING marks it inert
+    UCHAR Type;     // trigger attribute bits: who triggers it, SCE_MANUAL, SCE_FRONT, SCE_UNDER, SCE_POINT4
+    UCHAR nFloor;   // floor number the trigger is active on; bit 7 set = any floor
+    UCHAR Super;    // bit 7: X/Z are relative to a work; bit 6: enemy (else object model); bits 0-5: its number
+    SHORT X;        // trigger box corner X (with SCE_POINT4, the four X/Z points start here)
+    SHORT Z;        // trigger box corner Z
     USHORT W;       // trigger box width
     USHORT D;       // trigger box depth
     USHORT Data[0]; // +0x0C: AOT data, zero-length array
@@ -32,9 +32,11 @@ extern ULONG* Flg_addr[];
 VOID Replace_rdt(VOID);                            // ROOM.C
 INT Stage_room_to_mapno(INT Stage_no, INT Room_no); // SCE0.C
 
-/* Event script opcode handlers (SCE1.C, one per opcode of Sce_jmp_tbl). Groups: control flow (if/else,
+/* Event script opcode handlers of Sce_jmp_tbl in SCE1.C, plus their helpers. Groups: control flow (if/else,
     loops, switch, goto/gosub/return), variables (set, calc, compare, copy), cuts and messages, action
-    object (AOT) setup, enemy speed and position, and member access. Each returns the interpreter status. */
+    object (AOT) setup, work speed and position, and member access. A handler returns 1 to continue,
+    2 to yield; the condition opcodes return the test result, where 0 makes the scheduler take the
+    innermost if block's jump target. */
 
 /*
     breakpoint opcode: advances past it and continues.
@@ -72,51 +74,61 @@ ULONG Evt_exec(SCE_TASK* pSce);
 ULONG Evt_kill(SCE_TASK* pSce);
 
 /*
-    evaluates an if/elseif condition record and pushes its jump target for a later Else_ck/Endif.
+    opens an if block: pushes the jump target (record end + offset) taken if a following
+    condition opcode returns 0, and continues with that condition.
 */
 ULONG Ifel_ck(SCE_TASK* pSce);
 
 /*
-    takes the else branch of an if/elseif block, jumping past the if branch.
+    reached at the end of a taken if branch: pops the block and jumps by the record's offset,
+    counted from this opcode, past the else branch.
 */
 ULONG Else_ck(SCE_TASK* pSce);
 
 /*
-    closes an if/elseif block.
+    closes an if block, popping its jump target.
 */
 ULONG Endif(SCE_TASK* pSce);
 
 /*
-    pushes a timed-sleep level: the record's count is stored in the new loop level's Lcnt slot.
+    pushes a timed-sleep level, stores the record's count in its Lcnt slot and advances one
+    byte, to the Sleeping opcode.
 */
 ULONG Sleep(SCE_TASK* pSce);
 
 /*
-    counts down the current timed-sleep level each frame until it reaches zero.
+    counts down the current timed-sleep level, yielding each call; at zero it pops the level
+    and steps over its 3 bytes.
 */
 ULONG Sleeping(SCE_TASK* pSce);
 
 /*
-    waits one frame at this point in the script.
+    pushes a wait level and continues at the following Wsleeping opcode.
 */
 ULONG Wsleep(SCE_TASK* pSce);
 
 /*
-    ends a Wsleep wait once no message or XA voice is active.
+    yields each call; once no XA voice is streaming and Mess_flg bit 0x80 is clear, also
+    advances past this opcode and pops the Wsleep level.
 */
 ULONG Wsleeping(SCE_TASK* pSce);
 
-/* opens a counted loop: a zero count skips the body, otherwise a new loop level records the
-    count, body start and break target. */
+/*
+    opens a counted loop: a zero count skips the body, otherwise a new loop level records the
+    count, body start and break target.
+*/
 ULONG For(SCE_TASK* pSce);
 
 /*
-    opens a counted loop whose count comes from a save-data word, otherwise the same as For.
+    as For, but the count is the save-data halfword whose number, counted from F_atari, is at
+    record byte 5.
 */
 ULONG For2(SCE_TASK* pSce);
 
 /*
-    closes a For loop body: returns to the loop start while the count remains, otherwise pops the loop level.
+    closes a For loop body: decrements the innermost loop's pass count, Lcnt[Sub][Loop]; while it is
+    not zero, Data returns to the saved loop start, otherwise Data steps past this 2-byte opcode and
+    the loop level is popped.
 */
 ULONG Next(SCE_TASK* pSce);
 
@@ -126,7 +138,8 @@ ULONG Next(SCE_TASK* pSce);
 ULONG While(SCE_TASK* pSce);
 
 /*
-    closes a While loop body, returning to the saved loop start.
+    closes a While loop body: returns to the While opcode and pops the level, which While
+    pushes again.
 */
 ULONG Ewhile(SCE_TASK* pSce);
 
@@ -141,12 +154,14 @@ ULONG Do(SCE_TASK* pSce);
 ULONG Edwhile(SCE_TASK* pSce);
 
 /*
-    evaluates a chained while/do condition expression, combining each term with its logic operator.
+    runs the condition opcodes in the Ofs bytes from pData, ORing (operator nonzero) or ANDing
+    each later result into the first, and returns the result.
 */
 ULONG While_main(SCE_TASK* pSce, UCHAR* pData, UCHAR Ofs);
 
 /*
-    opens a switch block and jumps to the matching Case, or to Default/Eswitch if none matches.
+    opens a switch block on a save-data halfword and continues in the body of the matching Case
+    or of Default; on reaching Eswitch it pops the block and continues after it.
 */
 ULONG Switch(SCE_TASK* pSce);
 
@@ -166,12 +181,14 @@ ULONG Default(SCE_TASK* pSce);
 ULONG Eswitch(SCE_TASK* pSce);
 
 /*
-    jumps to a label elsewhere in the script, restoring the if/loop depth recorded at the label.
+    jumps by the record's offset and sets the if and loop depths to the values in the record.
+    the if depth byte is read unsigned, so 0xFF places pS_SP at stack index 256.
 */
 ULONG Goto(SCE_TASK* pSce);
 
 /*
-    calls a script subroutine, saving the return address for this task level.
+    calls script event record[1] as a subroutine: saves the return address, goes one Sub_ctr
+    level deeper with no open blocks and jumps to the event.
 */
 ULONG Gosub(SCE_TASK* pSce);
 
@@ -181,32 +198,37 @@ ULONG Gosub(SCE_TASK* pSce);
 ULONG Return(SCE_TASK* pSce);
 
 /*
-    breaks out of the innermost loop to its break target.
+    leaves the innermost loop or switch: jumps to its break target and restores the saved if
+    depth. pS_SP is not moved.
 */
 ULONG Break(SCE_TASK* pSce);
 
 /*
-    copies a save-data word into the script, as a byte or a halfword.
+    writes a save-data halfword into the script bytes after this record, as a byte or a
+    halfword.
 */
 ULONG Work_copy(SCE_TASK* pSce);
 
 /*
-    resets the room's background-swap state and replaces the current room data.
+    calls Replace_rdt, which compacts the room's RBJ entries according to Rbj_set_flg, and sets
+    Sce.Rbj_reset_flg.
 */
 ULONG Rbj_reset(SCE_TASK* pSce);
 
 /*
-    tests a bit in one of the GLOBAL flag words named in Flg_addr, optionally inverted.
+    returns whether a bit of a flag array listed in Flg_addr is set, or clear when the
+    selector's high byte is 0.
 */
 ULONG Ck(SCE_TASK* pSce);
 
 /*
-    sets, clears or toggles a bit in one of the GLOBAL flag words named in Flg_addr.
+    clears, sets or toggles a bit of a flag array listed in Flg_addr.
 */
 ULONG Set(SCE_TASK* pSce);
 
 /*
-    compares a save-data word against an immediate value.
+    compares a save-data word against an immediate value and returns the result. there is no
+    default return for an unknown operator.
 */
 ULONG Cmp(SCE_TASK* pSce);
 
@@ -236,17 +258,18 @@ ULONG Calc2(SCE_TASK* pSce);
 VOID Calc_branch(ULONG Exp, SHORT* Ans, LONG Num);
 
 /*
-    reseeds the script's random number generator.
+    generates a new script random number (Sce_rnd_set).
 */
 ULONG Sce_rnd(SCE_TASK* pSce);
 
 /*
-    changes the active camera cut, locking the camera during the switch.
+    changes the camera cut and leaves the camera locked; bit 7 of the cut operand clears
+    Bg_chg_flg afterwards.
 */
 ULONG Cut_chg(SCE_TASK* pSce);
 
 /*
-    restores the previous camera cut.
+    restores the previous camera cut and unlocks the camera.
 */
 ULONG Cut_old(SCE_TASK* pSce);
 
@@ -261,17 +284,19 @@ VOID Cut_chg_main(ULONG Cut_no);
 ULONG Cut_auto(SCE_TASK* pSce);
 
 /*
-    swaps two camera cut numbers throughout the room's cut graph.
+    swaps two camera cut numbers in the from and to fields of the room's cut table, then
+    changes to the second if the entry at G.Cccut_next starts from the first.
 */
 ULONG Cut_replace(SCE_TASK* pSce);
 
 /*
-    sets the visibility flag of one of a camera cut's linked cuts.
+    sets Be_flg of the cut table entry a given number of entries after the first one with the
+    given from-cut. the search has no end check.
 */
 ULONG Cut_be_set(SCE_TASK* pSce);
 
 /*
-    displays a message box and arms the message-wait stop flag.
+    displays a room message and ORs the record's value (as the high half) into G.Stop_flg.
 */
 ULONG Message_on(SCE_TASK* pSce);
 
@@ -296,12 +321,16 @@ ULONG Door_aot_set(SCE_TASK* pSce);
 ULONG Door_aot_set_4p(SCE_TASK* pSce);
 
 /*
-    registers an item's AOT entry and, once its pickup flag is already set, marks the linked object model collected.
+    registers an item's AOT entry. if its taken flag is set, makes the AOT SCE_NOTHING and
+    gives the item's object model Be_flg 0x80000000 and Free0 0; otherwise stores the action
+    byte in the model's Free0, hiding the model the same way when ITEM_ACTION_BE_FLG is set.
 */
 ULONG Item_aot_set(SCE_TASK* pSce);
 
 /*
-    registers an item's AOT entry, randomly choosing between two flag sets when the room's map flag isn't yet set.
+    as Item_aot_set, but while the room's Map_flg bit is clear it first rolls: with the
+    record's percent chance it sets the item's bit in ExData0/ExData1 (by stage), otherwise
+    it sets the taken flag.
 */
 ULONG Item_aot_set2(SCE_TASK* pSce);
 
@@ -311,40 +340,51 @@ ULONG Item_aot_set2(SCE_TASK* pSce);
 ULONG Item_aot_set_4p(SCE_TASK* pSce);
 
 /*
-    rewrites an existing AOT entry's id, type and position fields.
+    rewrites an existing AOT entry's id, type (keeping SCE_POINT4) and the first three
+    halfwords of its data part.
 */
 ULONG Aot_reset(SCE_TASK* pSce);
 
 /*
-    calls the AOT handler for an existing entry's type (Sce_at_jump_tbl).
+    calls the handler for an existing entry's Id (Sce_at_jump_tbl) with its data part.
 */
 ULONG Aot_on(SCE_TASK* pSce);
 
 /*
-    initialises an object-model slot: id, position, direction, offsets, collision parts and super matrix.
+    initialises an object-model slot: id, floor, type, attribute, position, direction,
+    collision box, parent matrix, model and optional colour-change record. a slot whose Be_flg
+    is already nonzero gets Be_flg 0 instead of the record's value with OM_ENABLED.
 */
 ULONG Obj_model_set(SCE_TASK* pSce);
 
-/* attaches an enemy's super matrix to the player, another enemy, or an object model, then applies
-    its position and direction. */
+/*
+    parents the task's work to the identity matrix, the player, an enemy or an object model (or
+    one of their parts), then sets its position and direction from the record. the enemy number
+    indexes G.pEnemy directly.
+*/
 ULONG Super_set(SCE_TASK* pSce);
 
 /*
-    like Super_set, but also computes the enemy's world position and direction through the chosen super matrix.
+    places the task's work in world space at the record's position and rotation relative to a
+    parent chosen as in Super_set (object models have no parts); pSuper is not changed.
 */
 ULONG Super_on(SCE_TASK* pSce);
 
 /*
-    detaches an enemy's super matrix, keeping its current world position, and applies a new direction.
+    detaches the task's work from its parent, keeping its current world position, and applies a
+    new direction.
 */
 ULONG Super_reset(SCE_TASK* pSce);
 
-/* selects which work structure this task controls (player, sub-player, enemy, object or door)
-    and clears its speed fields. */
+/*
+    selects which work this task controls (player, sub-player, enemy, object or door) and
+    clears the task's speed fields.
+*/
 ULONG Work_set(SCE_TASK* pSce);
 
 /*
-    sets one field of a linked parts work (visibility flag, poly color, or rotation axis).
+    sets one field of a part of the task's work: half of Be_flg, color bytes of Poly_rgb, or a
+    rotation angle.
 */
 ULONG Parts_set(SCE_TASK* pSce);
 
@@ -354,12 +394,12 @@ ULONG Parts_set(SCE_TASK* pSce);
 ULONG Speed_set(SCE_TASK* pSce);
 
 /*
-    applies the task's speed and rotation-speed fields to its work structure.
+    adds the task's Spd fields to its work's position and the Dspd fields to its direction.
 */
 ULONG Add_speed(SCE_TASK* pSce);
 
 /*
-    applies the task's acceleration fields to its speed fields.
+    adds the Aspd fields to the Spd fields and the Adspd fields to the Dspd fields.
 */
 ULONG Add_aspeed(SCE_TASK* pSce);
 
@@ -384,22 +424,27 @@ ULONG Member_set(SCE_TASK* pSce);
 ULONG Member_set2(SCE_TASK* pSce);
 
 /*
-    writes D0 into one named member field of an enemy/object work structure.
+    writes D0, truncated to the field's width, into the member numbered MEMBER_* of a work
+    structure; an unknown number does nothing.
 */
 VOID Member_set_branch(ENEMY_WORK* pW, ULONG Member, LONG D0);
 
 /*
     copies one member field of the controlled work structure into a save-data word.
+    the record is { opcode, destination, member }; the destination selects
+    G.SaveData.Sce_work[destination - 4] directly.
 */
 ULONG Member_copy(SCE_TASK* pSce);
 
 /*
-    compares one member field of the controlled work structure against an immediate value.
+    compares one member field of the controlled work structure against an immediate value and
+    returns the result (0 for an unknown operator).
 */
 ULONG Member_cmp(SCE_TASK* pSce);
 
 /*
-    reads one named member field of an enemy/object work structure.
+    returns the value of the member numbered MEMBER_* of a work structure, or 0 for an unknown
+    number.
 */
 LONG Load_member_branch(ENEMY_WORK* pW, ULONG Member);
 
@@ -414,12 +459,14 @@ ULONG Member_calc(SCE_TASK* pSce);
 ULONG Member_calc2(SCE_TASK* pSce);
 
 /*
-    returns the address of one named member field of an enemy/object work structure.
+    returns the address of the member numbered MEMBER_* of a work structure, or null for an
+    unknown number. Member_calc writes a halfword there whatever the field's width.
 */
 SHORT* Load_member_addr_branch(ENEMY_WORK* pW, ULONG Member);
 
 /*
-    tests whether the controlled work structure is facing within a given angle of a direction.
+    returns 1 when the controlled work faces the point (Vec_x, Vec_z) within the record's angle
+    (Goto00_ck returns 0).
 */
 ULONG Dir_ck(SCE_TASK* pSce);
 

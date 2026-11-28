@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon)
  *
- *  D:\Bio2\prog\def\LEON\FILE_LOC.H
+ *  D:\Bio2\def\LEON\FILE_LOC.H
  *
  *  note: this file is auto-generated before executable build process
  */

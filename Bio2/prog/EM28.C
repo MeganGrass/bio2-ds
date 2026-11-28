@@ -9,9 +9,10 @@
  */
 
 /*
-    linked into two overlays built from this one source file: enemy 0x0D and
-    enemy 0x2B. only the enemy-number-specific entry names differ (Em128 vs
-    Em228, Pldamege_Em128 vs 228, Pldie_Em128 vs 228), selected by OVL_2B.
+    enemy 0x28, built into two overlays from this one source file: EM2801
+    (linked at 0x80100000) and EM2800 (linked at 0x8010D000, with OVL_2B).
+    the entry names differ (Em128 vs Em228, Pldamege_Em128 vs 228,
+    Pldie_Em128 vs 228)
  */
 #include "EM28.H"
 #include "DEF\FLAG.H"
@@ -22,14 +23,16 @@
 // per-part work kept in the PARTS_W generic Free[] area (Em28_ude)
 #define PF ((EM28_P_FREE*)pP_ptr->Free)
 
-// treats a USHORT/ULONG field as a signed byte
+// accesses the first byte of x as a signed byte
 #define S8(x) (*(SCHAR*)&(x))
 
 extern GLOBAL G;             // main game state
 extern MATRIX GsIDMATRIX;    // identity matrix constant
 
-static USHORT Em23_life = 0x12C;        // base life
-static USHORT Em23_life_easy = 0x12C;   // easy-mode life
+// the Em23, Em2a and Em2b life values below are not read in this file;
+// EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked
+static USHORT Em23_life = 0x12C;
+static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
 {
     0xFA,    // 0 //
@@ -56,10 +59,11 @@ static USHORT Em2a_life_easy[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life = 0xFA;             // base life
-static USHORT Em2b_life_easy = 0xC8;        // easy-mode life
-static USHORT Em23_life_flg40 = 0xF0;       // base life while G.System_flg & 0x40
-static USHORT Em23_life_easy_flg40 = 0xF0;  // easy-mode life while G.System_flg & 0x40
+static USHORT Em2b_life = 0xFA;
+static USHORT Em2b_life_easy = 0xC8;
+// the _flg40 values: second set, used by those files when SYS_ALT_DATA_SET is set
+static USHORT Em23_life_flg40 = 0xF0;
+static USHORT Em23_life_easy_flg40 = 0xF0;
 static USHORT Em2a_life_flg40[10] =
 {
     0xFA,    // 0 //
@@ -86,8 +90,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;             // base life while G.System_flg & 0x40
-static USHORT Em2b_life_easy_flg40 = 0xC8;        // easy-mode life while G.System_flg & 0x40
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
 static CODE_PTR Em28_routine_0[8] =
 {
     &Em28_Init,       // 0 //
@@ -99,6 +103,7 @@ static CODE_PTR Em28_routine_0[8] =
     0,                // 6 //
     &Em28_Dead        // 7 //
 };
+// breathing cycle: EM_MAIN subtracts 5 times the entry at Iki_timer from a part 1 morph value
 static CHAR Em28_iki[64] =
 {
     12,    // 0 //
@@ -166,14 +171,14 @@ static CHAR Em28_iki[64] =
     -10,   // 62 //
     0      // 63 //
 };
-static SCHAR Em28_me_tate = 0;      // current vertical head-sway angle
-static SCHAR Em28_me_yoko = 0;      // current horizontal head-sway angle
-static SHORT Em28_me_tate_mv = 0;   // vertical head-sway angular velocity
-static SHORT Em28_me_yoko_mv = 0;   // horizontal head-sway angular velocity
-static SHORT Em28_me_tate_a = 0;    // vertical head-sway acceleration direction
-static SHORT Em28_me_yoko_a = 0;    // horizontal head-sway acceleration direction
-static SCHAR Em28_me_tate_d = 0;    // vertical head-sway target angle
-static SCHAR Em28_me_yoko_d = 0;    // horizontal head-sway target angle
+static SCHAR Em28_me_tate = 0;      // current eye texture offset, v (vertical)
+static SCHAR Em28_me_yoko = 0;      // current eye texture offset, u (horizontal)
+static SHORT Em28_me_tate_mv = 0;   // v velocity
+static SHORT Em28_me_yoko_mv = 0;   // u velocity
+static SHORT Em28_me_tate_a = 0;    // v acceleration, -1, 0 or 1
+static SHORT Em28_me_yoko_a = 0;    // u acceleration, -1, 0 or 1
+static SCHAR Em28_me_tate_d = 0;    // target v offset
+static SCHAR Em28_me_yoko_d = 0;    // target u offset
 static CODE_PTR Em28_Move_type[2] =
 {
     &Em28_Move_type00,   // 0 //
@@ -228,6 +233,7 @@ static CODE_PTR Em28_dm[18][9] =
     { &Em28_dm02, &Em28_dm02, 0, &Em28_dm02, &Em28_dm02, 0, &Em28_dm02, &Em28_dm02, 0 },   // 16 //
     { &Em28_dm01, &Em28_dm01, 0, &Em28_dm01, &Em28_dm01, 0, &Em28_dm01, &Em28_dm01, 0 }    // 17 //
 };
+// by weapon number - 1: [0] above 3 adds a second hit effect, [1] is taken from the arm points
 static UCHAR Em28_Dm_cnt[18][2] =
 {
     { 2, 3 },     // 0 //
@@ -261,10 +267,10 @@ static CODE_PTR Pldie_Em28_tbl[] = { };
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
     SHORT Dir;                          // neck-turn angle toward the player
-    register SHORT Tmp;                 // saved breath-sway offset, restored after the parts update
+    register SHORT Tmp;                 // saved part 1 morph value, restored after the breathing morph is applied
     register PARTS_W* pP_ptr;           // part being updated
     SVECTOR Sv;                         // unused; reserves a stack slot
-    register ENEMY_WORK* pEm2;          // other enemy tested for hit
+    register ENEMY_WORK* pEm2;          // other enemy that this one is pushed out of
     register ENEMY_WORK** ppEm;         // cursor over G.pEnemy[]
 
     Root_ck(pEm, &G.Player.Pos_x, 0, 0);
@@ -330,6 +336,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
             Dir &= 0xFFF;
             if (Dir > 0x800)
             {
+                // wraps by 0xFFF, one short of a full turn
                 Dir -= 0xFFF;
             }
             Dir /= 3;
@@ -677,13 +684,13 @@ static VOID Em28_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_mv01_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // Goto00_ck result at the 0x338 limit (facing player)
+    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 0x338 of the facing
     register ULONG LL;      // distance to the player
     SVECTOR Sv;             // local-space probe offset (2000, 0, 0)
     VECTOR V;               // world-space probe point ahead of the enemy
     MATRIX M;               // enemy rotation matrix
-    SHORT Ck0;              // Goto00_ck result at the 0x4C8 limit (attack range)
-    SHORT Ck1;              // Goto00_ck result at the 0x400 limit (counts Re_timer)
+    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 0x4C8 off the facing
+    SHORT Ck1;              // Goto00_ck result: nonzero when more than 0x400 off (counts Re_timer)
 
     LL = pEm->L_pl;
 
@@ -924,7 +931,7 @@ static VOID Em28_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        EF->At_timer = 30;
+        EF->At_timer = 30;  // nothing in this routine sets Routine_2 to 2
     }
 }
 
@@ -984,7 +991,7 @@ static VOID Em28_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em28_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pKo;   // spawned child enemy (0x27)
+    register ENEMY_WORK* pKo;   // spawned enemy 0x27 work
     SVECTOR Sv;                 // random spread offset for Esp_call
     register PARTS_W* pP;       // part the child spawns from
 
@@ -1118,7 +1125,7 @@ static VOID Em28_mv08_br(ENEMY_WORK* pEm)
 
 static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;   // part emitting the effect
+    register PARTS_W* pP_ptr;   // part being changed or emitting an effect
     SVECTOR Sv;                 // random offset for Esp_call
 
     SHORT Em28_mv08_hen[32] =   // per-frame scale offsets indexed by Timer2, applied x3
@@ -1591,13 +1598,13 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_mv09_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // Goto00_ck result at the 0x338 limit (facing player)
+    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 0x338 of the facing
     register ULONG LL;      // distance to the player
-    SVECTOR Sv;             // local-space probe offset (2000, 0, 0)
-    VECTOR V;               // world-space probe point ahead of the enemy
-    MATRIX M;               // enemy rotation matrix
-    SHORT Ck0;              // Goto00_ck result at the 0x5F4 limit (attack range)
-    SHORT Ck1;              // Goto00_ck result at the 0x400 limit (counts Re_timer)
+    SVECTOR Sv;             // unused
+    VECTOR V;               // unused
+    MATRIX M;               // unused
+    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 0x5F4 off the facing
+    SHORT Ck1;              // Goto00_ck result: nonzero when more than 0x400 off (counts Re_timer)
 
     LL = pEm->L_pl;
 
@@ -1791,9 +1798,9 @@ static VOID Em28_spdm(ENEMY_WORK* pEm, UCHAR Flg)
 
 static VOID Em28_mgdm(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;   // muzzle part
+    register PARTS_W* pP_ptr;   // part 0, supplies the effect height
     SVECTOR Sv0;                // Esp_call position / rotation scratch
-    SVECTOR Sv1;                // rotated muzzle offset
+    SVECTOR Sv1;                // rotated start offset
     SVECTOR Sv2;                // rotated per-step spacing
     MATRIX M;                   // rotation about Mg_dir
     SHORT Dir;                  // Mg_dir copy used as the effect angle
@@ -1861,7 +1868,7 @@ static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     MATRIX M;                   // rotation toward the player
     register PARTS_W* pP;       // part the effect is spawned from
     SHORT Dir;                  // angle from enemy to player
-    SHORT Ck;                   // Goto00_ck result at range 450
+    SHORT Ck;                   // Goto00_ck result: 0 within 450 (angle) of the facing turned by -0x23E
     LONG Ofs;                   // angular spread (0x200)
 
     if (!pEm->Routine_2)
@@ -2113,17 +2120,17 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         EF->Etc_flg |= EM28_EF_ARM_REGROW;
         EF->Etc_flg &= ~EM28_EF_ARM_LOST;
 
-        PF->_R0 = 0;
+        PF->R0 = 0;
     }
 
     if (EF->Etc_flg & EM28_EF_ARM_REGROW)
     {
         pO = pEm->pSin_parts_ptr + 1;
         pPos = (VECTOR*)pP_ptr->Workm.t;
-        switch (PF->_R0)
+        switch (PF->R0)
         {
         case 0:
-            PF->_R0 = 1;
+            PF->R0 = 1;
 
             pP_ptr->Timer0 = 100;
             pP_ptr->Timer2 = 4;
@@ -2170,14 +2177,14 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
                 if (!S8(pP_ptr->Timer2))
                 {
-                    PF->_R0 = 2;
+                    PF->R0 = 2;
                 }
             }
 
             break;
 
         case 2:
-            PF->_R0 = 3;
+            PF->R0 = 3;
             i = 4;
             do
             {
@@ -2217,7 +2224,7 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
             if (pP_ptr->Size_y < 40)
             {
-                PF->_R0 = 4;
+                PF->R0 = 4;
             }
 
             break;
@@ -2233,7 +2240,7 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             }
             while (--i);
 
-            PF->_R0 = 5;
+            PF->R0 = 5;
 
         case 5:
             if (pP_ptr->Poly_rgb & 0xFF)
@@ -2258,7 +2265,7 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 break;
             }
 
-            PF->_R0 = 6;
+            PF->R0 = 6;
             break;
 
         case 6:
@@ -2282,14 +2289,14 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 pO->Size_z = 0x1000;
             }
             while (--i);
-            PF->_R0 = 7;
+            PF->R0 = 7;
 
             pP_ptr->Timer0 = 0;
 
         case 7:
             if (pP_ptr->Timer0 == 255)
             {
-                PF->_R0 = 8;
+                PF->R0 = 8;
                 pP_ptr->Timer2 = 4;
 
                 pP_ptr->Timer0 = 0;
@@ -2341,7 +2348,7 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 pEm->Timer3 = 0;
                 if (!S8(pP_ptr->Timer2))
                 {
-                    PF->_R0 = 9;
+                    PF->R0 = 9;
                 }
             }
 
@@ -2486,15 +2493,22 @@ static VOID Em28_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Em28_die00(pEm, Kan, Seq);
 }
 
+/*
+    death: marks the enemy dead, plays the death motion with weapon effects,
+    then collapses (flattening the parts, shrinking the boxes, changing colour
+    and shadow). finally hides every part but part 1, spawns enemy 0x27 works
+    until the enemy count reaches 4, twitches part 1 for 500 frames and then
+    stops the breathing animation
+ */
 static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;   // part being updated
     register ULONG i;    // loop index
-    register ULONG j;           // part index inside the fade loop
+    register ULONG j;           // part index inside the loop that sets the axis scales
     SVECTOR Sv;                 // random offset for Esp_call
     register KAGE_WORK* pKage;  // shadow work of this enemy
-    SHORT n;                    // number of child enemies still to spawn
-    ENEMY_WORK* pWk;            // spawned child enemy (0x27)
+    SHORT n;                    // number of enemy 0x27 works still to spawn
+    ENEMY_WORK* pWk;            // spawned enemy 0x27 work
 
     SHORT Em28_die00_hen[8] =
     {
@@ -2741,7 +2755,7 @@ static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Esp_call(((Rnd() << 3) + 0x830) | 0x90000, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
         pEm->Timer0++;
-        if (pEm->Move_cnt & 0x100)
+        if (pEm->Move_cnt & 0x100)  // never true: Move_cnt is a byte
         {
             Rnd();
         }
@@ -2768,7 +2782,7 @@ static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = pEm->pSin_parts_ptr + 1;
         pP_ptr->Be_flg = 1;
 
-        // spawns small spiders (enemy 0x27) up to a total of 4 enemies
+        // spawns enemy 0x27 works (Type 3) up to a total of 4 enemies
         n = 4 - G.Enemy_num;
         if (n < 0)
         {
@@ -2938,7 +2952,7 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    UCHAR Me3[17] =   // texture-move vertex ids for the GT3 prims
+    UCHAR Me3[17] =   // Texture_Move_GT3 list: a count (16), then GT3 polygon numbers
     {
         16,    // 0 //
         12,    // 1 //
@@ -2958,7 +2972,7 @@ static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         154,   // 15 //
         158    // 16 //
     };
-    UCHAR Me4[13] =   // texture-move vertex ids for the GT4 prims
+    UCHAR Me4[13] =   // Texture_Move_GT4 list: a count (12), then GT4 polygon numbers
     {
         12,   // 0 //
         1,    // 1 //
@@ -2974,9 +2988,9 @@ static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         25,   // 11 //
         26    // 12 //
     };
-    register SHORT Tmp_t;       // previous vertical sway / acceleration
-    register SHORT Tmp_y;       // previous horizontal sway / acceleration
-    SHORT Dt;                   // vertical sway delta this frame
+    register SHORT Tmp_t;       // previous v acceleration, then previous v offset
+    register SHORT Tmp_y;       // previous u acceleration, then previous u offset, then this frame's u change
+    SHORT Dt;                   // this frame's v change
 
     Tmp_t = Em28_me_tate_a;
     Tmp_y = Em28_me_yoko_a;

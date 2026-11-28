@@ -45,9 +45,9 @@ VOID Poly_eff2_init(VOID)
         pPe->Rgb5 = 0x808080;
         pPe++;
         pPew->Be_flg = 0;
-        pPew->_R0 = 0;
-        pPew->_R1 = 0;
-        pPew->_R2 = 0;
+        pPew->R0 = 0;
+        pPew->R1 = 0;
+        pPew->R2 = 0;
         pPew->Timer0 = 0;
         pPew->Timer1 = 0;
         pPew++;
@@ -74,7 +74,7 @@ VOID Move_poly_eff2(VOID)
     pPe = Poly_eff2;
     pPew = &Poly2_work[0];
     pPew->Be_flg = 1;
-    switch ((SCHAR)Poly2_work[0]._R0)
+    switch ((SCHAR)Poly2_work[0].R0)
     {
     case 0:
         do
@@ -130,7 +130,8 @@ VOID Move_poly_eff2(VOID)
             pPe++;
             i--;
         } while (i != 0);
-        pPew->_R0 = 1;
+        // pPe stays at slot 8, so the placement below fills slots 8-15 on this call
+        pPew->R0 = 1;
         i = 8;
         break;
     case 1:
@@ -162,7 +163,7 @@ VOID Move_poly_eff2(VOID)
         pPe->Sv2.vx = Psv1.vx;
         pPe->Sv2.vy = Psv1.vy;
         pPe->Sv2.vz = Psv1.vz;
-        // Sv4 is (x, x+200, x)
+        // Sv4 is (x, x+200, x): all three components come from the base x
         pPe->Sv4.vx = Psv1.vx;
         pPe->Sv4.vy = Psv1.vx + 200;
         pPe->Sv4.vz = Psv1.vx;
@@ -189,7 +190,7 @@ VOID Sort_poly_eff2(VOID)
     POLY_EFF2* pPe;    // effect slot being sorted
     POLY_GT4* pGt40;    // first quad of the slot in the current draw buffer
     POLY_GT4* pGt41;    // second quad of the slot in the current draw buffer
-    ULONG otz;    // averaged depth of the four projected corners, clamped to 0x1FFF
+    ULONG otz;    // averaged depth of the last four projected corners (Sv2-Sv5), clamped to 0x1FFF
     ULONG* ot;    // ordering table slot for this depth
     ULONG* ot_base;    // ordering table of the current draw buffer
     ULONG i;    // loop counter
@@ -225,7 +226,9 @@ VOID Sort_poly_eff2(VOID)
             otz = 0x1FFF;
         }
 
-        // colour words: keep each word's code byte (mask, then or in the gradient RGB)
+        // colour words: the mask keeps each word's top byte (the code byte in r0) and ORs in the RGB.
+        // the second quad's r0 ORs in the first quad's whole r2 word, and its r1 is a whole copy of
+        // the first quad's r3 word
         *(ULONG*)&pGt40->r0 &= 0xFF000000;
         *(ULONG*)&pGt40->r0 |= pPe->Rgb0;
         *(ULONG*)&pGt40->r1 &= 0xFF000000;
@@ -261,9 +264,9 @@ VOID Poly_eff_init(VOID)
     do
     {
         pEff->Be_flg = 0;
-        pEff->_R0 = 0;
-        pEff->_R1 = 0;
-        pEff->_R2 = 0;
+        pEff->R0 = 0;
+        pEff->R1 = 0;
+        pEff->R2 = 0;
         pEff->Rgb = 0x808080;
         SetPolyGT4((POLY_GT4*)pEff->Prim);
         SetPolyGT4(&pEff->Prim[1]);
@@ -361,7 +364,7 @@ SVECTOR Poly_test4[4] =
 
 CHAR ascii_tbl2[20] = "123456789abcdefg"; // 16 characters plus NUL terminator
 
-// 16 entries of 12 bytes; Poly_eff2_init below steps 32 entries, running past this array's bounds, but no
+// 16 entries of 12 bytes; Poly_eff2_init steps 32 entries, running past this array's bounds, but no
 // code in the main executable or in any overlay calls it. Move_poly_eff2 only ever touches entry 0.
 POLY_EFF2_WORK Poly2_work[16];
 

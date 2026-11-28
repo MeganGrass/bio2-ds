@@ -13,7 +13,7 @@
 
     Expected files: everything under Bio2 (recursively); in tools the source, header, text and ini
     files (not built .exe files or the custom-sdk directory); in the project root the makefiles,
-    batch files and .MD documents.
+    batch files and .MD documents, except FUNCTION_MAP.MD, which does not belong in the project.
 
     Reported, with exit code 1 if any line is printed:
       - a file on disk that the vcxproj does not list
@@ -269,13 +269,20 @@ int main(int argc, char** argv)
     scan("Bio2", 1, NULL, &ondisk);
     scan("tools", 0, "c,h,txt,ini,s,inc", &ondisk);
     scan(".", 0, "bat,md", &ondisk);
+    int kept = 0;
     for (int i = 0; i < ondisk.count; i++)
     {
         if (strncmp(ondisk.item[i], ".\\", 2) == 0)
         {
             memmove(ondisk.item[i], ondisk.item[i] + 2, strlen(ondisk.item[i]) - 1);
         }
+        if (_stricmp(ondisk.item[i], "FUNCTION_MAP.MD") != 0)
+        {
+            ondisk.item[kept] = ondisk.item[i];
+            kept++;
+        }
     }
+    ondisk.count = kept;
     list_add(&ondisk, "makefile");
     list_add(&ondisk, "makefile.link");
 

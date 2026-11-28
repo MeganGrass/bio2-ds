@@ -22,44 +22,43 @@
 #include "SCA.H"
 #include "SCE0.H"
 
-// types migrated from DATA.H
-
 struct tagMOJIDISP
 {
-    DR_MODE Moji_mode[2][16];   // message-box GPU draw mode primitives, double buffered
-    SPRT Prim_sprt[2][256];     // glyph sprite primitives, double buffered
-    SPRT_8 Prim_sprt_8[2][384]; // 8bpp CLUT glyph sprite primitives, double buffered (0x1800 bytes per CLUT bank)
-    SPRT* pPrim14_cur;          // current write position in Prim_sprt
-    SPRT_8* pPrim8_cur;         // current write position in Prim_sprt_8
-    UCHAR Moji_buff[768];       // glyph bitmap work buffer
+    DR_MODE Moji_mode[2][16];   // text draw mode primitives, double buffered
+    SPRT Prim_sprt[2][256];     // 14-dot glyph sprite primitives, double buffered
+    SPRT_8 Prim_sprt_8[2][384]; // 8x8 glyph sprite primitives, double buffered (0x1800 bytes per buffer)
+    SPRT* pSprt_keep;           // current write position in Prim_sprt
+    SPRT_8* pSprt_8_keep;       // current write position in Prim_sprt_8
+    UCHAR Moji_buff[768];       // queued text packets (x, y, attribute, string) from Print_main
     UCHAR* pBuff_ptr;           // current write position in Moji_buff
     UCHAR Mess_flg;             // message display state, see MESS_FLG_* below
-    UCHAR Mess_r_no0;           // room number the message was shown for
-    UCHAR Mess_type;            // message box type
-    UCHAR Mess_item;            // item id associated with the message
-    UCHAR Mess_wait;            // frames to wait before advancing
-    SCHAR Mess_time;            // frames remaining the message stays on screen
-    UCHAR Mcol_init;            // initial message box color
-    UCHAR Mcol_next;            // next message box color
-    UCHAR* Mess_top;            // pointer to the start of the message text
-    UCHAR* Mess_end;            // pointer to the end of the message text
-    UCHAR* Mess_svp;            // saved text pointer (resume position)
-    USHORT Mess_pos_x;          // message box X position
-    USHORT Mess_pos_y;          // message box Y position
-    USHORT Pos_x_def;           // default message box X position
-    USHORT Pos_y_def;           // default message box Y position
-    USHORT Mess_attr;           // message box draw attribute flags
-    SCHAR Timer;                // message display timer
-    UCHAR dummy0;               // unused
-    ULONG Stop_keep;            // saved frame-stop state
-    ULONG Stop_data;            // frame-stop data value
+    UCHAR Mess_r_no0;           // Mess_disp state number
+    UCHAR Mess_type;            // nonzero: holding confirm or cancel speeds up the text
+    UCHAR Mess_item;            // item id used when the text's item name code carries id 0
+    UCHAR Mess_wait;            // reload value for Mess_time between text steps
+    SCHAR Mess_time;            // countdown to the next text step or timeout; also times the cursor blink
+    UCHAR Mcol_init;            // set from Mcol_next when text resumes; no reader found
+    UCHAR Mcol_next;            // operand of the last 0xF9 (color) code
+    UCHAR* Mess_top;            // start of the displayed message text
+    UCHAR* Mess_end;            // end of the text revealed so far
+    UCHAR* Mess_svp;            // position of the last 0xF8 item name code, used to resume after the name
+    USHORT Mess_pos_x;          // x where mess_trans stopped; read by Branch_disp
+    USHORT Mess_pos_y;          // current text line y
+    USHORT Pos_x_def;           // message left x
+    USHORT Pos_y_def;           // message top y
+    USHORT Mess_attr;           // message draw attribute flags
+    SCHAR Timer;                // frames before a branch prompt accepts confirm
+    UCHAR dummy0;               // no use found
+    ULONG Stop_keep;            // G.Stop_flg saved when the message was set
+    ULONG Stop_data;            // bits ORed into G.Stop_flg when the message starts
 };
 
 // tagMOJIDISP.Mess_flg bits
 #define MESS_FLG_SEL_MASK   0x0F  // low nibble: chosen branch-dialogue option index (a value, not independent flags)
-#define MESS_FLG_MORE_TEXT  0x40  // more message text remains after the current chunk; keeps the display advancing
+#define MESS_FLG_MORE_TEXT  0x40  // set once the text scan consumes a nonzero code; only then are steps counted
 #define MESS_FLG_ACTIVE     0x80  // master flag: message/branch box is active; gates pad input and cutscene behavior in several other files
 
+// no code uses this struct
 struct tagKO_TBL
 {
     USHORT ko_num;   // entry count
@@ -70,45 +69,45 @@ struct tagSCE_EM_SET_WORK
 {
     UCHAR Com;        // scene script opcode
     UCHAR Nop;        // padding byte (no-op)
-    SCHAR Em_no;      // enemy slot index (signed)
+    SCHAR Em_no;      // signed; the work slot is Em_no + 2
     UCHAR Id;         // enemy id
     USHORT Type;      // enemy type
     UCHAR nFloor;     // floor number
-    UCHAR Sound_flg;  // enemy sound flag
+    UCHAR Sound_flg;  // stored as the enemy's Se_type
     UCHAR Model_type; // enemy model type
-    UCHAR Em_set_flg; // enemy spawn flags
+    UCHAR Em_set_flg; // bit in the enemy flag array that blocks the spawn when set; 0xFF = none
     SHORT Pos_x;      // spawn position x
     SHORT Pos_y;      // spawn position y
     SHORT Pos_z;      // spawn position z
     SHORT Cdir_y;     // spawn direction
-    SHORT Motion;     // initial motion id
-    SHORT Ctr_flg;    // initial counter/flag value
+    SHORT Motion;     // stored as the enemy's Timer0
+    SHORT Ctr_flg;    // stored as the enemy's Timer1
     UCHAR _pad16;     // spawn chance in percent, read by Sce_em_set2
 };
 
 // structures
 
 /*
-    per-door instance work area (0x14C bytes); offsets follow the Door_init,
-    Door_Trans, DoorSort, Door_model_set and Door_model_init disassembly.
-    0x010..0x083 is laid out like MODEL_WORK and is passed as such to
-    DoorSort / PresetObjectGT3_neo
+    per-door instance work area (0x14C bytes). 0x010..0x083 is laid out like
+    MODEL_WORK and is passed as such to DoorSort / PresetObjectGT3_neo. a slot
+    can also be selected as a script work object (WORK_TYPE_DOOR, SCE1.C).
+    members without a comment are not accessed by name in DOOR.C
  */
 struct tagDOOR_WORK
 {
-    ULONG Be_flg;         // door active flag, set by the scene script
-    UCHAR Routine_0;      // per-slot routine state byte
-    UCHAR Routine_1;      // per-slot routine state byte
-    UCHAR Routine_2;      // per-slot routine state byte
-    UCHAR Routine_3;      // per-slot routine state byte
-    UCHAR Id;             // door identifier
-    UCHAR Sc_id;          // scene id
-    UCHAR At_obj_no;      // AOT object number this door responds to
-    UCHAR At_sce_no;      // AOT scene id
-    UCHAR Work_no;        // work slot number
-    UCHAR At_em_no;       // AOT enemy number
-    USHORT At_em_flg;     // AOT enemy flags
-    ULONG Attribute;      // door attribute flags; MODEL_WORK starts here
+    ULONG Be_flg;         // nonzero: Door_Trans draws this slot; set by Door_model_set
+    UCHAR Routine_0;
+    UCHAR Routine_1;
+    UCHAR Routine_2;
+    UCHAR Routine_3;
+    UCHAR Id;             // set by Door_model_set
+    UCHAR Sc_id;
+    UCHAR At_obj_no;
+    UCHAR At_sce_no;
+    UCHAR Work_no;
+    UCHAR At_em_no;
+    USHORT At_em_flg;
+    ULONG Attribute;      // model attribute word; MODEL_WORK starts here
     ULONG* pTmd;          // TMD model data pointer
     ULONG* pPacket;       // GPU packet buffer pointer
     ULONG* pTmd2;         // secondary TMD model data pointer
@@ -118,36 +117,35 @@ struct tagDOOR_WORK
     LONG Pos_x;           // world position x
     LONG Pos_y;           // world position y
     LONG Pos_z;           // world position z
-    SHORT Old_x;          // previous frame position x
-    SHORT Old_y;          // previous frame position y
-    SHORT Old_z;          // previous frame position z
-    SHORT Old_x2;         // previous-previous frame position x
-    SHORT Old_y2;         // previous-previous frame position y
-    SHORT Old_z2;         // previous-previous frame position z
-    USHORT dummy00;       // unused
+    SHORT Old_x;
+    SHORT Old_y;
+    SHORT Old_z;
+    SHORT Old_x2;
+    SHORT Old_y2;
+    SHORT Old_z2;
+    USHORT dummy00;
     USHORT _pad52;        // alignment pad
     MATRIX Workm;         // working world transform matrix
-    SHORT Cdir_x;         // direction vector x
-    SHORT Cdir_y;         // direction vector y
-    SHORT Cdir_z;         // direction vector z
-    USHORT dummy01;       // unused
+    SHORT Cdir_x;         // rotation angle x
+    SHORT Cdir_y;         // rotation angle y
+    SHORT Cdir_z;         // rotation angle z
+    USHORT dummy01;
     ULONG Poly_rgb;       // CVECTOR: r, g, b, code
     ULONG* pSuper;        // parent MATRIX
-    AT_DATA Atd[4];       // AOT trigger data for this slot
-    UCHAR Tpage;          // texture page
-    UCHAR Clut;           // CLUT index
-    UCHAR nFloor;         // floor number
-    UCHAR Parts_num;      // TMD part count
-    ULONG* pKan_t_ptr;    // joint table pointer
-    SHORT Water;          // water-surface flag/height
-    USHORT Type;          // Ctr2 value that toggles OT mode (attr 0x400)
-    USHORT Sca_info_lo;   // collision info, low word
-    USHORT Sca_info_hi;   // door timer compared with DOOR.Ctr2 (DoorSort)
-    VOID* pSca_hit_data;  // collision hit data pointer
-    SHORT Sca_old_x;      // previous collision position x
-    SHORT Sca_old_z;      // previous collision position z
-    MATRIX Super_matrix;  // parent-relative transform matrix
-    SVECTOR Super_vector; // parent-relative translation vector
+    AT_DATA Atd[4];
+    UCHAR Tpage;
+    UCHAR Clut;
+    UCHAR nFloor;
+    UCHAR Parts_num;
+    ULONG* pKan_t_ptr;
+    SHORT Water;
+    USHORT Type;          // Ctr2 value that changes the OT select (Attribute2 0x400)
+    ULONG Sca_info;
+    VOID* pSca_hit_data;
+    SHORT Sca_old_x;
+    SHORT Sca_old_z;
+    MATRIX Super_matrix;
+    SVECTOR Super_vector;
     USHORT Attribute2;    // door model flags, see DOOR_ATTR2_* below
     USHORT Model_no;      // TMD model index
     USHORT Free;          // brightness ramp counter (attr 0x100)
@@ -155,52 +153,53 @@ struct tagDOOR_WORK
 };
 
 // tagDOOR_WORK.Attribute2 bits
-// bits 0-4 (0x1-0x10): unused -- no reference found in Bio2\prog
+// bit 4 (0x10): Door_model_set parents the slot to the Workm of slot (bits 0-3) instead of GsWSMATRIX
 #define DOOR_ATTR2_SUBDIV_ACTIVE   0x0020  // enables vertex subdivision (DivideGT3) for this door's polygons
-// bits 6-7 (0x40/0x80) form a 2-bit OT-layer select, not independent flags: 0x40 = far layer (G.pOt2);
-// 0x80 = near-entry layer (G.pOt1); 0xC0 = direct layer (G.pOt1); auto-toggled between 0xC0 and 0x80
-// by the DOOR_ATTR2_ANIM_CLAMP_GATE logic below
+// bits 6-7 (0x40/0x80) form a 2-bit ordering table select: 0x40 = G.pOt2 at OTZ >> 12; 0x80 = G.pOt1
+// from entry 511 at OTZ >> 7; 0xC0 = G.pOt1 at OTZ >> 7; DoorSort sets no table pointer for 0x00
 #define DOOR_ATTR2_FRAME_ANIM      0x0100  // enables the Free/Free2 triangle-wave brightness animation counter
-// bit 9 (0x200): unused -- no reference found in Bio2\prog
-#define DOOR_ATTR2_ANIM_CLAMP_GATE 0x0400  // when set and Ctr2==Type, engages the OT-layer clamp that toggles the 0xC0/0x80 field above
+// bit 9 (0x200): no reference found in Bio2\prog
+#define DOOR_ATTR2_ANIM_CLAMP_GATE 0x0400  // when set and Ctr2==Type, clears bit 0x80 if bits 6-7 are 0xC0, else sets it
+// bit 11 (0x800): Door_model_set sets pDoor->Sound_flg
 #define DOOR_ATTR2_BRIGHT_AMBIENT  0x1000  // selects a brighter (0x88,0x88,0x88) vs dimmer (0x44,0x44,0x44) ambient back color
-#define DOOR_ATTR2_PERSPECTIVE_WARP 0x2000 // applies a Z-scale warp to the GTE vertices before projection
-#define DOOR_ATTR2_COLOR_ALT       0x4000  // selects an alternate polygon color code; consumed only as (Attribute2 >> 13) & 2, never a raw & 0x4000 test
-#define DOOR_ATTR2_VLOOP_GATE      0x8000  // when clear, forces Main.Vloop = 0
+#define DOOR_ATTR2_PERSPECTIVE_WARP 0x2000 // scales vertex z by Sce_work[0] / 256, in the TMD vertex table
+#define DOOR_ATTR2_COLOR_ALT       0x4000  // semi-transparent polygon code (0x36, not 0x34); read as (Attribute2 >> 13) & 2
+#define DOOR_ATTR2_VLOOP_GATE      0x8000  // when clear in slot 0, Door_move sets Main.Vloop = 0
 
 // main door object (0x24C bytes)
 struct tagDOOR
 {
-    ULONG* pPrepacket;    // double-buffered GPU packet area
+    // GPU packet area; Door_model_init advances it past each model's packets, and Door_Trans uses the
+    // space from there on as the two subdivision packet buffers, 0x5000 bytes apart
+    ULONG* pPrepacket;
     ULONG* pTmd_adr;      // door TMD data
-    POLY_GT3* pPackettop; // current packet write position
+    POLY_GT3* pPackettop; // subdivision packet write position
     DIVPOLYGON3 Divp;     // DivideGT3 subdivision parameters
-    ULONG* pEdh_offset;   // not referenced in this file pair
-    ULONG* pVb_offset;    // not referenced in this file pair
-    USHORT Ctr1;          // back-face culled polygon count (DoorSort)
+    ULONG* pEdh_offset;   // no reference found
+    ULONG* pVb_offset;    // no reference found
+    USHORT Ctr1;          // triangles DoorSort has processed this frame, culled or not
     USHORT Ctr2;          // per-frame animation counter
     SVECTOR V0;           // saved vertex 0 for DivideGT3
     SVECTOR V1;           // saved vertex 1 for DivideGT3
     SVECTOR V2;           // saved vertex 2 for DivideGT3
     USHORT Sound_flg;     // door-close sound pending flag
-    USHORT Div_max;       // not referenced in this file pair
+    USHORT Div_max;       // no reference found
 };
 
 // per-texture-type CD layout (12 bytes)
 struct tagDOOR_INFO
 {
-    USHORT Sound_size;   // door sound bank size in bytes
+    USHORT Sound_size;   // door sound bank size in bytes, at the start of the file
     USHORT Data_size;    // door texture/model data size in bytes
-    ULONG Sector_offset; // sound bank sector offset within the file
+    ULONG Sector_offset; // sector offset of the texture/model data within the file
     UCHAR Sound_sum;     // door sound bank checksum
     UCHAR Data_sum;      // door texture/model data checksum
-    USHORT Free;         // unused
+    USHORT Free;         // no use found
 };
 
 /*
-    door data file header, loaded to the fixed Door_data buffer by
-    Door_texture_load; the two words are file-relative offsets, relocated by
-    Door_init
+    door data file header, loaded to DOOR_DATA_ADDR by Door_texture_load; the
+    two words are file-relative offsets, relocated by Door_init
  */
 struct tagDOOR_DATA
 {
@@ -209,7 +208,7 @@ struct tagDOOR_DATA
     UCHAR Scd[1]; // door scenario script (Sce.pCScd)
 };
 
-// EDT/VH block copied to Door_snd_head before opening the door VAB (0xC38 bytes)
+// EDT/VH block copied to DOOR_SND_HEAD_ADDR before opening a VAB in slot 0 (0xC38 bytes)
 struct tagDOOR_SND_HEAD
 {
     UCHAR Edt[0xC30]; // EDT table
@@ -247,7 +246,7 @@ extern DOOR_INFO Dinfo[55];   // per-texture-type CD layout for Dtex_file, index
 
 // fixed work memory addresses; each is reached through a constant rather than a pointer variable
 
-// the door file header followed immediately by the texture and sound block (81,336 bytes, the largest DOOR*_DO2 file)
+// views of the door data loaded at DOOR_DATA_ADDR; raw is 81,336 bytes, the size of the largest DOOR*_DO2 file
 typedef union
 {
     DOOR_DATA hdr;      // file header view
@@ -260,7 +259,8 @@ extern const RCUT Door_camera; // Door_init camera initialiser (rodata)
 
 /*
     Extreme Battle clear-sequence state (one 0x4C-byte object); Set_door
-    (GAME.C) reads Door_exb_work.rno
+    (GAME.C) zeroes Door_exb_work.rno before starting the sequence and then
+    polls it for 4
  */
 typedef struct
 {
@@ -276,7 +276,9 @@ typedef struct
     UCHAR cnt;        // frames left in current phase
     UCHAR cnt_max;    // frames in current phase
     UCHAR rno;        // index into pDoor_proc_tbl_ex
-    UCHAR flg;        // 0x40 zapping, 0x80 fade done
+    // 0x40 stage hand-over; otherwise bit 0 is set if Stage_no != 5, and 0x80 once the first result
+    // line is complete (the one-time background and fade 3 setup is done)
+    UCHAR flg;
     LONG cx;          // orbit centre x
     LONG cz;          // orbit centre z
     ULONG clear_time; // clear time in frames
@@ -303,70 +305,87 @@ extern const UCHAR StgNxt[]; // Cd_read message string for the clear-screen file
 // prototypes
 
 /*
-    iterates the door process table and calls each registered handler
+    calls each handler in pDoor_proc_tbl in order; the NULL entry after the last handler
+    ends the walk
  */
 VOID Door_main(VOID);
 
 /*
-    initialises the door system: loads texture, sets up DOOR_WORK array,
-    maps TMD, configures view and saves door type in DSce_work
+    initialises the door sequence: loads the door data, sets SYS_DOOR_PROCESS,
+    clears the DOOR_WORK slots, maps its TIM and TMD, resets script task slots
+    10-13 and starts event 0 of the door script in slot 10, sets the view and
+    black background, and saves the door parameters in DSce_work
  */
 VOID Door_init(VOID);
 
 /*
-    main door update loop: waits for vblank, drives scene scheduler, renders
-    door, optionally prints lock text, then sleeps one frame
+    waits while SYS_FADE_OUT is set and clears Main.Vloop if slot 0 has
+    Attribute2 bit 0x8000 clear; then, while script task 10 is active, runs the
+    door script and draws the door once a frame, zeroing DSce_work[1] whenever
+    STAT_DOOR_LOAD is clear; prints the lock message for Dtex_type 0x32 / 0x34
+    during part of the animation
  */
 VOID Door_move(VOID);
 
 /*
-    drives the door scene script interpreter for slots 10-13
+    runs each active door script task (slots 10-13) until it yields for this
+    frame
  */
 VOID Door_scheduler_main(VOID);
 
 /*
-    tears down the door task: waits for fade, triggers fade-out, plays
-    door-close sound, signals main loop, clears system flag
+    waits for fade 0 to finish, blacks the screen, plays the door sound if one
+    is pending, sets Main.Vloop to 2, clears SYS_DOOR_PROCESS and ends the task
  */
 VOID Door_exit(VOID);
 
 /*
-    builds each active door's lighting/world transform matrices and calls
-    DoorSort to sort its polygons
+    selects this frame's subdivision packet buffer and zeroes Ctr1; then for
+    each active door slot, builds the rotation M, sets the back colour and
+    light matrices (the light matrix uses Workm as left by the previous
+    update), steps the brightness animation, rebuilds Workm from the parent
+    matrix and calls DoorSort to sort its polygons
  */
 static VOID Door_Trans(VOID);
 
 /*
     GTE polygon transform, back-face cull, lighting and OT sort for one door
-    model; handles subdivision (DivideGT3) when the flag is set
+    model; front faces with OTZ below 64 are not linked. handles subdivision
+    (DivideGT3) and the vertex z scale when their Attribute2 flags are set, and
+    toggles the OT select bits for flag 0x400
  */
 VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd);
 
 /*
-    binds a DOOR_WORK slot to a TMD model and allocates packet memory
+    binds a DOOR_WORK slot to TMD model Model_no, sets its colour to grey 0x80
+    and builds its packets at pDoor->pPrepacket, advancing that pointer
  */
 VOID Door_model_init(DOOR_WORK* pTmpDwork, ULONG Model_no);
 
 /*
-    scene-script opcode handler: reads model parameters from script data and
-    configures the corresponding DOOR_WORK slot
+    scene-script opcode handler: configures a DOOR_WORK slot from the 22-byte
+    record at the script cursor, initialises its model and returns 1
  */
 ULONG Door_model_set(SCE_TASK* pSce);
 
 /*
-    loads the door sound bank from CD into the SPU and opens it as a VAB;
-    retries on timeout, and defers Bg_set_mode until the data is ready
+    reads the door sound bank from CD, copies its EDT/VH block to
+    DOOR_SND_HEAD_ADDR, reopens VAB slot 0 and transfers the sample body to the
+    SPU, restarting on a timeout; blacks the background once if SYS_FADE_OUT is
+    clear. STAT_DOOR_LOAD is set while it runs
  */
 VOID Door_snd_trans(VOID);
 
 /*
-    issues a CD read for the door texture data into the work buffer
+    sets STAT_DOOR_LOAD and reads the active door's texture/model data to
+    DOOR_DATA_ADDR
  */
 VOID Door_texture_load(VOID);
 
 /*
-    once 7 or more of the item flags 0xF8..0xFF are set, sets Common_flg
-    0xFC and unlocks the extra BGM table entries
+    if Common_flg 0xFC is clear and 7 or more of the item flags 0xF8..0xFF are
+    set, sets Common_flg 0xFC and patches the BGM room table through
+    Snd_bgm_tbl_set
  */
 VOID Bgm_unlock_ck(VOID);
 
@@ -381,20 +400,27 @@ u_long* DivideGT3(SVECTOR* v0, SVECTOR* v1, SVECTOR* v2, u_long* uv0, u_long* uv
 VOID Door_main_ex(VOID);
 
 /*
-    phase 0: records the clear time, starts the player's end motion, loads
-    the clear logo / sound data (scenario clear only) and sets up the
-    cinematic camera and light
+    phase 0: records the clear time in frames, starts a player motion and saves
+    the time, rounded down to whole seconds, in ExData / ExData3. when the low
+    byte of Item_flg[7] is 0xFF it additionally only flags a stage hand-over;
+    otherwise it fades the BGM, loads the clear screen files and sound, plays
+    XA and sets up the logo sprite. then sets up the camera and light
  */
 VOID Door_proc_ex_init(VOID);
 
 /*
-    phase 1: plays the exit motion while the camera orbits, fading in
+    phase 1: for the remaining cnt frames animates and draws the player while
+    the camera orbits, with fades 0 and 3 held at level 0x400; then sets cnt to
+    60
  */
 VOID Door_proc_ex_move(VOID);
 
 /*
-    phase 2: holds the final pose and fades out; scenario clear sets up the
-    two result text lines, zapping jumps straight to the next stage
+    phase 2: draws the held pose for cnt frames, starting a fade when 15
+    remain. a stage hand-over then sets the next stage, clears SYS_DOOR_PROCESS
+    and Zapping_flg bit 0x3F, toggles the low byte of Item_flg[7] and ends the
+    sequence; otherwise sets up the two result text lines. turns fade 3 off in
+    both cases
  */
 VOID Door_proc_ex_end(VOID);
 
@@ -404,8 +430,10 @@ VOID Door_proc_ex_end(VOID);
 VOID Door_proc_ex_xa_wait(VOID);
 
 /*
-    phase 4: types out the clear time and rank lines character by character,
-    then waits for a button press
+    phase 4: formats the clear time, types out the time line and the second
+    message line character by character, then blinks the prompt until a pad
+    button is pressed; restarts the play time reference and clears
+    SYS_DOOR_PROCESS and Zapping_flg bit 0x3F
  */
 VOID Door_proc_ex_result(VOID);
 
@@ -416,8 +444,9 @@ VOID Door_proc_ex_result(VOID);
 VOID Door_proc_ex_rcut(VOID);
 
 /*
-    per-frame camera update: orbits around the player while easing the
-    orbit centre / target towards the player's root part
+    per-frame camera update: orbits around the player while easing the orbit
+    centre / target towards the player's root part, reduces ViewR while ViewR
+    >> 7 exceeds 0xD0, and installs the view matrix
  */
 VOID Door_proc_ex_Set_View(VOID);
 
@@ -428,25 +457,30 @@ VOID Door_proc_ex_Set_View(VOID);
 VOID Door_proc_ex_vcut(VOID);
 
 /*
-    rebuilds the current cut's lighting: white ambient, lights 1-2 off,
-    light 0 white (L 4000) just above the player's head (parts[8])
+    rebuilds the current cut's lighting: ambient 0x80, light 1-2 colours zero,
+    light 0 grey 0x78 (L 4000) 400 above parts[8] of the player; its z position
+    is taken from the part's x translation
  */
 VOID Door_proc_ex_lit(VOID);
 
 /*
-    zapping hand-over: points the pending AOT at stage 6 room 0 start
+    stage hand-over: points the pending door AOT at stage 6 room 0 with a fixed
+    start position and direction
  */
 VOID Door_proc_ex_next_set(VOID);
 
 /*
-    copies the EDT/VH block out of the clear-screen data (file 0xDC, offset
-    0x2A20) to Door_snd_head and opens it as VAB slot 0
+    copies the EDT/VH block out of the clear-screen data (file STG_NXT, offset
+    0x2A20) to DOOR_SND_HEAD_ADDR, opens it as VAB slot 0 and transfers the
+    sample body that follows, waiting for the transfer to finish
  */
 VOID Door_proc_ex_snd_load(VOID);
 
 /*
-    zooms the clear logo sprite in by 2 px per frame, then holds it opaque;
-    always adds it to OT level 5
+    shrinks the clear logo sprite, 2 px of extra half-width per frame, until
+    that extra reaches -2, then keeps that size and switches to the opaque
+    code; sets fade 0 to level 0x400 (without the blue mask while shrinking)
+    and always adds the sprite to G.pOt0 entry 5
  */
 VOID Door_proc_ex_ft4_trans(POLY_FT4* pFt4);
 

@@ -5,13 +5,13 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\TYPES.H
+ *  D:\Bio2\def\TYPES.H
  */
 
 #ifndef TYPES_H
 #define TYPES_H
 
-// place a large RAM buffer in its own section; the address is set in Makefile.link (group bss,org(...))
+// place a variable in the named section; makefile.link decides where the section goes
 #define RAM_SECTION(s) __attribute__ ((section (s)))
 
 #include "MEM_MAP.H"
@@ -275,6 +275,12 @@ typedef struct tag_CARD _CARD;
 typedef struct tag_TIM4 _TIM4;
 
 #include <SYS/TYPES.H>
+// ASM.H (also reached through KERNEL.H) names the registers R0, R1 and R2 as macros, and those are member
+// names in this project. No C code uses the macros; the include guard keeps a later include from redefining them.
+#include <ASM.H>
+#undef R0
+#undef R1
+#undef R2
 #include <LIBGTE.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>

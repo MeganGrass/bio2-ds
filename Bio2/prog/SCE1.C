@@ -85,7 +85,7 @@ ULONG Evt_exec(SCE_TASK* pSce)
 {
     UCHAR* pData; // local alias for the opcode record at the script cursor
     UCHAR Evt_no; // event number to start
-    UCHAR Task_level; // task level (slot priority) to start the event on
+    UCHAR Task_level; // task slot to start the event on
 
     pData = pSce->Data;
     Task_level = pData[1];
@@ -104,18 +104,18 @@ ULONG Evt_kill(SCE_TASK* pSce)
 
 /*
     Forward-jump record of Ifel_ck and Else_ck: the USHORT jump offset is at +2;
-    the opcode byte and the byte after it are not read here.
+    the opcode byte and the byte after it are not read.
 */
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
-    USHORT Ofs; // jump offset from the end of this record
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
+    USHORT Ofs; // jump offset: from the record end (Ifel_ck) or its start (Else_ck)
 } SCE_JMP_REC;
 
 ULONG Ifel_ck(SCE_TASK* pSce)
 {
     UCHAR* pData; // local alias for the opcode record at the script cursor
-    ULONG D0; // absolute address of the else/endif target, pushed on the if/else stack
+    ULONG D0; // absolute address of the jump target, pushed on the if/else stack
 
     pData = pSce->Data;
     pSce->Data = pData + 4;
@@ -148,14 +148,13 @@ ULONG Endif(SCE_TASK* pSce)
 // Sleep record: the USHORT count is at +2
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Sleep_cnt; // frames to sleep
 } SCE_SLEEP_REC;
 
 ULONG Sleep(SCE_TASK* pSce)
 {
-    // Sub_idx is a full-width signed index read from the signed Sub_ctr byte
-    LONG Sub_idx;    // full-width signed index read from the signed Sub_ctr byte
+    LONG Sub_idx;   // full-width signed index read from the signed Sub_ctr byte
     UCHAR Loop_cnt; // new loop level after pushing the sleep counter
     UCHAR* pData; // local alias for the opcode record at the script cursor
 
@@ -202,7 +201,7 @@ ULONG Wsleeping(SCE_TASK* pSce)
 // Loop-header record of For: SHORT break offset at +2 and SHORT loop count at +4.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Brk_ofs; // offset to the break target from the end of this record
     SHORT Lcnt; // loop count
 } SCE_FOR_REC;
@@ -210,7 +209,7 @@ typedef struct
 // Loop-header record of For2 and While and Do: SHORT break offset at +2.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Brk_ofs; // offset to the break target from the end of this record
 } SCE_BRK_REC;
 
@@ -274,10 +273,6 @@ ULONG Next(SCE_TASK* pSce)
     ULONG Sub_idx; // current subroutine nesting level
     ULONG Loop_idx; // innermost loop level of that subroutine
 
-    /*
-        Lcnt[Sub][Loop] counts the passes of the innermost loop: while it is not zero, Data returns to the saved
-        loop start; otherwise Data steps past this 2-byte opcode and the loop level is popped.
-    */
     Sub_idx = pSce->Sub_ctr;
     Loop_idx = pSce->Loop_ctr[Sub_idx];
     if (--pSce->Lcnt[Sub_idx][Loop_idx])
@@ -381,7 +376,7 @@ ULONG Edwhile(SCE_TASK* pSce)
 */
 typedef struct
 {
-    SHORT Logic_op; // logic operator joining this term to the next (0 = and, nonzero = or)
+    SHORT Logic_op; // logic operator joining the following term to the result so far (0 = and, nonzero = or)
     UCHAR Op; // opcode of the next condition term
 } SCE_COND_REC;
 
@@ -419,7 +414,7 @@ ULONG While_main(SCE_TASK* pSce, UCHAR* pData, UCHAR Ofs)
 // Switch head record: USHORT break offset at +2
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Brk_ofs; // offset to the break target from the end of this record
 } SCE_SWITCH_REC;
 
@@ -429,7 +424,7 @@ typedef struct
 */
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Ofs; // jump offset from the end of this record
     SHORT Val; // case value to compare against
 } SCE_CASE_REC;
@@ -504,17 +499,13 @@ ULONG Eswitch(SCE_TASK* pSce)
 // Goto record: SHORT jump offset at +4; the bytes at +1 and +2 are read individually
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
     SHORT Jmp_ofs; // jump offset from this record
 } SCE_GOTO_REC;
 
-/*
-    The task level index is a ULONG holding the sign-extended Sub_ctr byte (lb), as in the prototype's ULONG Sub_ctr local;
-    the jump offset is a LONG local loaded with lh, and the stack slot is Stack[level] + (Ifel_ctr + 1).
-*/
 ULONG Goto(SCE_TASK* pSce)
 {
-    ULONG Sub_idx; // current subroutine nesting level (sign-extended)
+    ULONG Sub_idx; // current subroutine nesting level: a ULONG holding the sign-extended Sub_ctr byte
     UCHAR Ifel_val; // if/else depth to restore at the target
     UCHAR Loop_val; // loop level to restore at the target
     LONG Jmp_ofs; // signed jump offset from the record start
@@ -526,6 +517,8 @@ ULONG Goto(SCE_TASK* pSce)
     Loop_val = pData[2];
     Jmp_ofs = ((SCE_GOTO_REC*)pData)->Jmp_ofs;
     pSce->Ifel_ctr[Sub_idx] = Ifel_val;
+    // the stack slot is Stack[level] + (Ifel_ctr + 1); Ifel_val is unsigned, so a stored
+    // 0xFF (-1) gives index 256, past the stack
     pSce->pS_SP = pSce->Stack[Sub_idx] + (Ifel_val + 1);
     pSce->Loop_ctr[Sub_idx] = Loop_val;
     pSce->Data = pData + Jmp_ofs;
@@ -573,7 +566,7 @@ ULONG Break(SCE_TASK* pSce)
     Loop_idx = pSce->Loop_ctr[Sub_idx];
     pSce->Data = pSce->Lbreak[Sub_idx][Loop_idx];
     pSce->Ifel_ctr[Sub_idx] = pSce->Loop_if_class[Sub_idx][Loop_idx];
-    pSce->Loop_ctr[Sub_idx] = Loop_idx - 1;
+    pSce->Loop_ctr[Sub_idx] = Loop_idx - 1;    // pS_SP is left where it is
     return 1;
 }
 
@@ -603,17 +596,16 @@ ULONG Work_copy(SCE_TASK* pSce)
 
 ULONG Rbj_reset(SCE_TASK* pSce)
 {
-    /*
-        Replace_rdt is called through a LONG-returning cast rather than its own void prototype,
-        matching the implicit-int-return convention used for interpreter opcode calls.
-    */
+    // Replace_rdt is called through a LONG-returning cast, not its void prototype, for code
+    // generation; the result is not used.
     ((LONG (*)(VOID))Replace_rdt)();
     Sce.Rbj_reset_flg = 1;
     pSce->Data++;
     return 1;
 }
 
-// addresses of GLOBAL (G) flag words, indexed by Ck/Set's Flg_addr index operand (Flg_no)
+// addresses of the flag arrays (in G, plus Moji.Mess_flg), indexed by FLAG_* numbers such as the
+// Ck/Set operand; bit 0 of an array is the top bit of its first word
 ULONG* Flg_addr[40] =
 {
     (ULONG*)&G.System_flg,                // 0 //
@@ -664,7 +656,7 @@ ULONG* Flg_addr[40] =
 */
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Bit; // flag bit selector
 } SCE_CK_REC;
 
@@ -736,7 +728,7 @@ ULONG Set(SCE_TASK* pSce)
 // Compare record: USHORT comparison word at +2 and USHORT value at +4.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Cmp_word; // comparison operator and variable number, packed
     SHORT Cmp_val; // value to compare against
 } SCE_CMP_REC;
@@ -777,7 +769,7 @@ ULONG Cmp(SCE_TASK* pSce)
 // Save record: SHORT value at +2
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Set_val; // value to store
 } SCE_SAVE_REC;
 
@@ -812,7 +804,7 @@ ULONG Copy(SCE_TASK* pSce)
 // Calc record (also used by Member_calc): USHORT command word at +2 and SHORT immediate at +4.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Cmd_word; // operation and destination variable number, packed
     SHORT Imm; // immediate operand
 } SCE_CALC_REC;
@@ -833,10 +825,7 @@ ULONG Calc(SCE_TASK* pSce)
 
 ULONG Calc2(SCE_TASK* pSce)
 {
-    /*
-        With LONG locals the Sce_work read is a single halfword load passed straight to Calc_branch,
-        and the frame has 32 bytes with no extra stack slots.
-    */
+    // the LONG types of these locals are kept for code generation
     LONG Op_no; // calculation operation number
     LONG Dst_no; // destination Sce_work variable number
     LONG Src_val; // operand read from a Sce_work variable
@@ -1014,7 +1003,7 @@ ULONG Cut_replace(SCE_TASK* pSce)
 
 ULONG Cut_be_set(register SCE_TASK* pSce)
 {
-    register ULONG D0; // from-cut number to find, then the entry offset
+    register ULONG D0; // from-cut number to find (no end-of-table check), then the entry offset
     register ULONG Be_val; // Be_flg value to store
     register VCUT* pCcut = G.pRoom->pVcut; // cursor over the room cut table
 
@@ -1036,7 +1025,7 @@ ULONG Cut_be_set(register SCE_TASK* pSce)
 // Message record: USHORT stop data at +4
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
     USHORT Stop_hi; // high half of the message stop-flag mask
 } SCE_MESSAGE_REC;
 
@@ -1123,13 +1112,13 @@ ULONG Door_aot_set_4p(SCE_TASK* pSce)
 // Item_aot record (Item_aot_set and Item_aot_set2): USHORT flag word at +18; the other bytes of the record are read as bytes by the handler.
 typedef struct
 {
-    UCHAR Dummy[18]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[18]; // opcode/operand bytes, not accessed through this struct
     USHORT Flg_bit; // flag bit selector
 } SCE_ITEM_AOT_REC;
 
 ULONG Item_aot_set(SCE_TASK* pSce)
 {
-    // reserved to match the function's frame size; never read
+    // never read; kept to give the function its frame size
     volatile INT Rsv[2];    // unused stack padding
     UCHAR Work_a; // AOT slot number, then the item action flags
     USHORT Flg_bit; // flag bit selector of the item
@@ -1190,7 +1179,7 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
     register ULONG Om_no; // object-model slot of the item (32 or more means none)
     register ULONG* A0; // item flag array for the current stage
     register ULONG* A1; // extra-data flag array for the current stage
-    register ULONG Rate; // percent chance of the alternate item
+    register ULONG Rate; // percent chance of setting the extra-data bit instead of the taken bit
     register UCHAR* pData; // local alias for the opcode record at the script cursor
     register tagGLOBAL* pG; // local alias for the global work area G
     SVECTOR Svec; // unused; reserved to match the function's frame size
@@ -1260,13 +1249,13 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
 // Item_aot_set_4p record: USHORT flag word at +26
 typedef struct
 {
-    UCHAR Dummy[26]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[26]; // opcode/operand bytes, not accessed through this struct
     USHORT Flg_bit; // flag bit selector
 } SCE_ITEM_AOT4_REC;
 
 ULONG Item_aot_set_4p(SCE_TASK* pSce)
 {
-    // reserved to match the function's frame size; never read
+    // never read; kept to give the function its frame size
     volatile INT Rsv[2];    // unused stack padding
     UCHAR Work_a; // AOT slot number, then the item action flags
     USHORT Flg_bit; // flag bit selector of the item
@@ -1323,21 +1312,21 @@ ULONG Item_aot_set_4p(SCE_TASK* pSce)
 
 /*
     Aot_reset record: three signed halfwords at +4, +6 and +8 that are copied to +0, +2 and +4 of the data part of the
-    aot entry.
+    aot entry. Their meaning depends on the AOT's handler.
 */
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
-    SHORT Id_type; // new Id/Type pair for the AOT entry
-    SHORT nFloor; // new floor number for the AOT entry
-    SHORT X_s; // new X position for the AOT entry
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
+    SHORT Id_type; // new data part halfword 0
+    SHORT nFloor; // new data part halfword 1
+    SHORT X_s; // new data part halfword 2
 } SCE_AOT_RESET_REC;
 
 ULONG Aot_reset(SCE_TASK* pSce)
 {
-    register ULONG D0; // old AOT type, then the new Id/Type pair
-    register ULONG D1; // new floor number
-    register ULONG D2; // new X position
+    register ULONG D0; // old AOT type, then new data part halfword 0
+    register ULONG D1; // new data part halfword 1
+    register ULONG D2; // new data part halfword 2
     register SHORT* A0; // data part of the AOT entry being rewritten
     register SCE_AOT* pAot; // AOT entry being reset
     register UCHAR* pData; // local alias for the opcode record at the script cursor
@@ -1370,30 +1359,30 @@ ULONG Aot_on(SCE_TASK* pSce)
     SCE_AOT* pArg; // data part of the AOT passed to its handler
 
     pCAot = G.Sce_aot[pSce->Data[1]];
-    // +0x14: W field of the data part
+    // four-point data part at +0x14: the address of W in an SCE_AOT overlaid on Data
     pArg = (SCE_AOT*)&((SCE_AOT*)&pCAot->Data)->W;
     if ((pCAot->Type & SCE_POINT4) == 0)
     {
         // +0xC: data part
         pArg = (SCE_AOT*)&pCAot->Data;
     }
-    // Called through the table's own SCE_AT_FUNC type (ULONG return, result unused), as SCE_AT.C does.
+    // the handler's result is not used
     Sce_at_jump_tbl[pCAot->Id](pArg);
     pSce->Data += 2;
     return 1;
 }
 
 /*
-    Object-model record of Obj_model_set (0x26 bytes). Bytes 0..7 are still read as bytes by the handler;
-    at +0x20..+0x24 the record is read with the same unsigned halfword load as the earlier fields.
+    Object-model record of Obj_model_set (0x26 bytes). Bytes 1..7 are read as bytes by the handler:
+    slot, Id, colour-change control, wait and count, floor, parent selector.
 */
 typedef struct
 {
-    UCHAR Dummy[8]; // unused opcode/operand bytes, already consumed by index
-    USHORT Work_d;      // 0x08
+    UCHAR Dummy[8]; // opcode/operand bytes, not accessed through this struct
+    USHORT Work_d;      // 0x08: Type
     USHORT Be_flg;      // 0x0A
-    SHORT Work_a;       // 0x0C
-    SHORT Work_b;       // 0x0E
+    SHORT Work_a;       // 0x0C: Attribute
+    SHORT Work_b;       // 0x0E: Pos_x
     SHORT Pos_y_s;      // 0x10
     SHORT Pos_z;        // 0x12
     SHORT Cdir_x;       // 0x14
@@ -1486,7 +1475,7 @@ ULONG Obj_model_set(SCE_TASK* pSce)
     pOm->Parts.Be_flg = 1;
 
     Sup_mode = Sup_flg & 0xC0;
-    // a switch on the two high bits of the super flag
+    // parent matrix by the two high bits of the super flag
     switch (Sup_mode)
     {
     case SUPER_WORK_TYPE_IDMATRIX:
@@ -1541,7 +1530,7 @@ ULONG Obj_model_set(SCE_TASK* pSce)
 // Super_set record: SHORT position at +4..+8 and SHORT direction at +10..+14.
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
     SHORT Pos_x; // new X position
     SHORT Pos_y; // new Y position
     SHORT Pos_z; // new Z position
@@ -1619,7 +1608,7 @@ work_params:
 // Super_on record: SHORT location t[] at +4..+8 and SHORT rotation vx, vy, vz at +10..+14.
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
     SHORT t[3]; // new local-matrix position
     SHORT vx; // new rotation X
     SHORT vy; // new rotation Y
@@ -1707,7 +1696,7 @@ ULONG Super_on(SCE_TASK* pSce)
 // Super_reset record: SHORT Cdir_x at +2 and SHORT Dir_y_s, Dir_z_s at +4, +6.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Cdir_x; // new direction X
     SHORT Dir_y_s; // new direction Y
     SHORT Dir_z_s; // new direction Z
@@ -1786,7 +1775,7 @@ ULONG Work_set(SCE_TASK* pSce)
 // Parts record: SHORT value at +4
 typedef struct
 {
-    UCHAR Dummy[4]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[4]; // opcode/operand bytes, not accessed through this struct
     SHORT Parts_v; // value to store in the parts field
 } SCE_PARTS_REC;
 
@@ -1830,7 +1819,7 @@ ULONG Parts_set(SCE_TASK* pSce)
 // Speed record: USHORT value at +2
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Spd_val; // speed value
 } SCE_SPEED_REC;
 
@@ -1888,7 +1877,7 @@ ULONG Add_aspeed(SCE_TASK* pSce)
 // Pos_set record: SHORT Pos_x at +2, SHORT Pos_y_s and Pos_z_s at +4, +6.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Pos_x; // new X position
     SHORT Pos_y_s; // new Y position
     SHORT Pos_z_s; // new Z position
@@ -1918,7 +1907,7 @@ ULONG Pos_set(SCE_TASK* pSce)
 // Dir_set record: SHORT Cdir_x at +2, SHORT Dir_y_s and Dir_z_s at +4, +6.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT Cdir_x; // new direction X
     SHORT Dir_y_s; // new direction Y
     SHORT Dir_z_s; // new direction Z
@@ -1947,7 +1936,7 @@ ULONG Dir_set(SCE_TASK* pSce)
 // Member_set record: SHORT value at +2
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     SHORT D0; // value to store in the member field
 } SCE_MEMBER_SET_REC;
 
@@ -2018,15 +2007,12 @@ VOID Member_set_branch(ENEMY_WORK* pW, ULONG Member, LONG D0)
 
 ULONG Member_copy(SCE_TASK* pSce)
 {
-    /*
-        The SCE record is { opcode, destination, member }. Both operand bytes are read signed; plain
-        char is unsigned in this build, so the record pointer is signed char. The destination selects
-        Sce_work[Dst_no - 4] directly.
-    */
     ULONG Dst_no; // destination Sce_work variable number
     ULONG Mem_no; // member number to read
     SCHAR* pData; // local alias for the opcode record at the script cursor
 
+    // both operand bytes are read signed; plain char is unsigned in this build, so the record
+    // pointer is signed char
     pData = (SCHAR*)pSce->Data;
     Dst_no = pData[1];
     Mem_no = pData[2];
@@ -2038,7 +2024,7 @@ ULONG Member_copy(SCE_TASK* pSce)
 // Member_cmp record: USHORT comparison word at +2 and SHORT value at +4.
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
     USHORT Cmp_word; // comparison operator and variable number, packed
     SHORT Cmp_val; // value to compare against
 } SCE_MEMBER_CMP_REC;
@@ -2221,9 +2207,9 @@ SHORT* Load_member_addr_branch(ENEMY_WORK* pW, ULONG Member)
 // Dir_ck record: SHORT Vec_x at +2, SHORT Vec_z at +4 and SHORT Add_dir at +6
 typedef struct
 {
-    UCHAR Dummy[2]; // unused opcode/operand bytes, already consumed by index
-    SHORT Vec_x; // facing vector X
-    SHORT Vec_z; // facing vector Z
+    UCHAR Dummy[2]; // opcode/operand bytes, not accessed through this struct
+    SHORT Vec_x; // target point X
+    SHORT Vec_z; // target point Z
     SHORT Add_dir; // angular tolerance
 } SCE_DIR_CK_REC;
 

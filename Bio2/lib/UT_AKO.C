@@ -1,14 +1,6 @@
-/* ut_ako.c - reconstruction of the LIBSND member UT_AKO (no PSY-Q archive member
- * matches).  Two functions:
- *   SsUtAllKeyOff  all-voice key off; builds a SpuVoiceAttr and
- *                  calls the setter below instead of writing the SPU
- *                  voice registers itself (archive UT_AKO 4.1/4.2).
- *   sub_8007F478   voice-attribute setter (no symbol for it; the name is a
- *                  placeholder).  Role: a member-private
- *                  copy of the pre-4.0 SpuSetVoiceAttr body (24-voice
- *                  loop over attr->voice, no min/max/nowait), writing
- *                  the SPU through libspu's _spu_RXX.  Also called by
- *                  _SsVmFlush and _SsVmInit.
+/* ut_ako.c - LIBSND member UT_AKO.  Two functions:
+ *   SsUtAllKeyOff  silences and keys off the voices through a voice-attribute setter
+ *   sub_8007F478   that setter, which writes the SPU voice registers
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
@@ -22,7 +14,7 @@ void SsUtAllKeyOff(short mode)
     attr.pitch = 0x1000;
     attr.addr = 0x1000;
     attr.adsr1 = 0x80FF;
-    /* volume is stored before adsr2: the stores to 0x18/0x1A must precede the one to 0x4C */
+    // volume is assigned before adsr2: the stack stores to sp+0x18/0x1A must precede the one to sp+0x4C
     attr.volume.left = 0;
     attr.volume.right = 0;
     attr.adsr2 = 0x4000;
@@ -161,7 +153,7 @@ void sub_8007F478(SpuVoiceAttr* attr)
             _spu_RXX->raw[pos + 5] = attr->adsr2;
         }
 
-        /* ADSR fields: read, mask, then OR the new bits as separate statements
+        /* AR, DR, SR and RR: read, mask, then OR the new bits as separate statements
          * (a single fused expression would OR the new bits first). */
         if (bSetAll || mask & SPU_VOICE_ADSR_AR)
         {

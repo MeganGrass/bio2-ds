@@ -32,9 +32,7 @@
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
 
-// Result overlay work table (declared extern in RESULT.H)
-
-// Result_str_buf
+// 0xFF-terminated strings of Result_glyph indices; Result_time_moji_set rewrites strings 0-11
 UCHAR Result_str_buf[164] =
 {
     0x1A,   // 0 //
@@ -204,7 +202,7 @@ UCHAR Result_str_buf[164] =
 
 };
 
-// Result_str_ofs
+// byte offset of each string in Result_str_buf
 USHORT Result_str_ofs[28] =
 {
     0x0000,   // 0 //
@@ -238,13 +236,13 @@ USHORT Result_str_ofs[28] =
 
 };
 
-// Result_row_y
+// rank page: Y of record block 0 by Variant
 USHORT Result_row_y[3] = { 0x0060, 0x003C, 0x0030 };
 
-// Result_row_y2
+// rank page: Y of record block 1 by Variant
 USHORT Result_row_y2[3] = { 0x0000, 0x0092, 0x006A };
 
-// Result_time_ofs
+// rank page: Y offsets of the second time, third time, divider and total rows, by Variant
 USHORT Result_time_ofs[12] =
 {
     0x0012,   // 0 //
@@ -262,7 +260,7 @@ USHORT Result_time_ofs[12] =
 
 };
 
-// Result_glyph
+// texture rectangle of each glyph: u, v, width, height
 UCHAR Result_glyph[66][4] =
 {
     { 0x00, 0x00, 0x0D, 0x0E }, // 0 //
@@ -333,7 +331,7 @@ UCHAR Result_glyph[66][4] =
     { 0x00, 0x98, 0x99, 0x14 }, // 65 //
 };
 
-// Result_state_tbl
+// state handlers, by Result_ctl.State
 VOID* Result_state_tbl[4] =
 {
     (VOID*)Result_init,        // 0 //
@@ -342,7 +340,7 @@ VOID* Result_state_tbl[4] =
     (VOID*)Result_exit,        // 3 //
 };
 
-// Result_sel_tbl
+// main-state handlers, by Result_ctl.Sel
 VOID* Result_sel_tbl[4] =
 {
     (VOID*)Result_sel_rtn,     // 0 //
@@ -399,11 +397,11 @@ VOID Result_init(VOID)
         pMoji--;
     } while (pMoji != &Result_moji[-1]);
     Bg_set_mode(2, 0);
-    Cd_read(RESULT_TIM, (ULONG*)0x80198000, 0, (UCHAR*)"Result");
+    Cd_read(RESULT_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Result");
     Task_sleep(1);
-    Cd_read(RES_MOJI_TIM, (ULONG*)0x8011A000, 0, (UCHAR*)"Result Moji");
+    Cd_read(RES_MOJI_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Result Moji");
     *(USHORT*)&G.Ctpage = 0x1B15;
-    Mapping_tim((ULONG*)0x8011A000);
+    Mapping_tim((ULONG*)RDTFile);
     Task_sleep(1);
     Fade_set(0x200, -0x200, 7, 1);
     Main.Scrl_type = 1;
@@ -543,11 +541,12 @@ VOID Result_exit(VOID)
 VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode)
 {
     RESULT_MOJI* pMoji; // candidate slot in the text table
-    RESULT_MOJI* pEnd; // last slot, used when no slot is free
+    RESULT_MOJI* pEnd; // slot 31, taken when slots 0-30 are all in use
 
     pMoji = Result_moji;
     pEnd = pMoji + 31;
-    // Bottom-tested search for a free slot (Flg == 0); when all 31 are in use the walk ends at pEnd.
+    // search for a free slot (Flg == 0); the walk stops at pEnd without testing it, and that slot
+    // is then overwritten even if it is in use
 Loop:
     if (pMoji->Flg != 0)
     {
@@ -592,7 +591,7 @@ Loop:
 VOID Result_moji_draw(VOID)
 {
     RESULT_MOJI* pMoji; // current text slot
-    RESULT_MOJI* pEnd; // address of the last slot, loop terminator
+    RESULT_MOJI* pEnd; // slot 31, the loop terminator; that slot is never drawn
     UCHAR* pStr; // current character in Result_str_buf
     SHORT x; // glyph left edge on screen
     SHORT y; // glyph top edge on screen
@@ -613,6 +612,7 @@ VOID Result_moji_draw(VOID)
     {
         if (pMoji->Flg != 0)
         {
+            // continue skips the pMoji++ below: a nonzero Flg without the USE bit would loop forever
             if ((pMoji->Flg & RESULT_MOJI_USE) == 0)
             {
                 continue;
@@ -747,8 +747,8 @@ ULONG Result_rank_timeline(VOID)
 VOID Result_rank_name_set(VOID)
 {
     GLOBAL* pG; // local alias for global G state
-    UCHAR name[3]; // rank glyph per record row
-    UCHAR label[3]; // record-number label glyph per row
+    UCHAR name[3]; // name string number of each record's stored Rank
+    UCHAR label[3]; // label string number of each record block
     ULONG i;    // loop counter
     USHORT y0; // Y of the first record block
     USHORT y1; // Y of the second record block
@@ -849,9 +849,9 @@ ULONG Result_score_timeline(VOID)
     ULONG rec_total; // total time of the stored record
     ULONG run_total; // total time of the run just finished
     ULONG i;    // loop counter
-    UCHAR mode_glyph; // glyph for the game mode
-    LONG rec_glyph; // record-number label glyph
-    LONG rank_glyph; // rank glyph of the stored record
+    UCHAR mode_glyph; // name string number for the current run's Mode
+    LONG rec_glyph; // label string number for Cur_rec
+    LONG rank_glyph; // name string number of the stored record's Rank
     UCHAR idx; // zero-based record index (Cur_rec - 1)
 
     pG = &G;
@@ -867,8 +867,7 @@ ULONG Result_score_timeline(VOID)
         run_total += ((RESULT_EX*)pG->ExData)->Run[i];
     }
 
-    // mode_glyph is intentionally left unset when Mode > 3; the switch has no
-    // default case.
+    // mode_glyph is left unset when Mode > 3; the switch has no default case
     switch (((RESULT_EX*)G.ExData)->Mode)
     {
     case 0:
@@ -1047,8 +1046,8 @@ ULONG Result_time_moji_set(ULONG Time, ULONG Slot)
     return Slot;
 }
 
-// The trailing 3 bytes (0x33, 0x07, 0x80) are genuine retained data, not
-// filler -- keep this array exactly as given, do not shorten or zero it.
+// The 3 bytes after the terminator differ between the builds (0x33, 0x07, 0x80, or zeros
+// under DISC2). They are part of the matching image: keep both arrays exactly as given.
 #ifdef DISC2
 static const UCHAR init_tbl_mess[12] =    // result table initialiser message
 {
@@ -1085,6 +1084,6 @@ static const UCHAR init_tbl_mess[12] =    // result table initialiser message
 
 VOID Result_inittbl_load(VOID)
 {
-    Cd_read(INIT_TBL_DAT, (ULONG*)0x8011A000, 0, (UCHAR*)init_tbl_mess);
+    Cd_read(INIT_TBL_DAT, (ULONG*)RDTFile, 0, (UCHAR*)init_tbl_mess);
     memcpy16((ULONG*)&G.SaveData, RESULT_SAVE_INIT_SRC, 0x798);
 }

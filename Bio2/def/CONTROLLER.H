@@ -5,13 +5,14 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\CONTROLLER.H
+ *  D:\Bio2\def\CONTROLLER.H
  */
 
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
-// G.Padd -- raw PS1 digital-pad button bits (SIO protocol byte order; 0x200/0x400 are L3/R3, absent on this pad)
+// G.Padd -- PS1 pad button bits in SIO byte order, inverted so a pressed button reads 1 (the high
+// halfword holds the second pad; 0x200/0x400 are L3/R3 and have no define here)
 #define PAD_L2        0x0001
 #define PAD_R2        0x0002
 #define PAD_L1        0x0004
@@ -35,7 +36,7 @@
 #define KEY_AIM_UP      0x0010  // D-pad Up while aiming
 #define KEY_AIM_DOWN    0x0020  // D-pad Down while aiming
 #define KEY_AIM_FIRE    0x0040
-#define KEY_INSPECT     0x0080  // same raw pad mask as KEY_AIM_FIRE; context-dependent reuse
+#define KEY_INSPECT     0x0080  // same raw pad mask as KEY_AIM_FIRE in every Key_type row
 #define KEY_AIM         0x0100
 #define KEY_RUN         0x0200
 #define KEY_PREV        0x0400
@@ -43,6 +44,6 @@
 #define KEY_CONFIRM     0x1000
 #define KEY_CANCEL      0x2000
 #define KEY_STATUS      0x4000
-#define KEY_NULL        0x8000  // no button; always zero across every Key_type row
+#define KEY_NULL        0x8000  // no button: its Key_type entry is 0 in every row
 
 #endif      // CONTROLLER_H

@@ -1,10 +1,10 @@
-/* ut_vvol.c - LIBSND member UT_VVOL (no PSY-Q archive member matches whole).
- * SsUtGetDetVVol is byte-identical to the 4.1-4.5 UT_VVOL member,
- * SsUtSetDetVVol / SsUtSetVVol to the 3.5 VMANAGER bodies (plain *0x81 scale,
- * no squaring), SsUtGetVVol to the 4.6/4.7 UT_VVOL3 body except the epilogue.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* ut_vvol.c - LIBSND member UT_VVOL: read and set a voice's volume.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
+/*
+    read a voice's SPU volume unscaled (SpuGetVoiceVolume).  returns 0, or -1 for a bad voice
+ */
 short SsUtGetDetVVol(short voice, short* voll, short* volr)
 {
     if (voice >= 0 && voice < NUM_VOICES)
@@ -15,6 +15,10 @@ short SsUtGetDetVVol(short voice, short* voll, short* volr)
     return -1;
 }
 
+/*
+    put unscaled volumes in the voice's register shadow and mark them dirty, for _SsVmFlush to
+    write.  returns 0, or -1 for a bad voice
+ */
 short SsUtSetDetVVol(short voice, short voll, short volr)
 {
     if (voice >= 0 && voice < NUM_VOICES)
@@ -27,10 +31,13 @@ short SsUtSetDetVVol(short voice, short voll, short volr)
     return -1;
 }
 
+/*
+    read a voice's SPU volume divided by 129.  returns 0, or -1 for a bad voice
+ */
 short SsUtGetVVol(short voice, short* voll, short* volr)
 {
-    short l;   // left volume as read from or written to the SPU
-    short r;   // right volume as read from or written to the SPU
+    short l;   // left volume as read from the SPU
+    short r;   // right volume as read from the SPU
 
     if (voice >= 0 && voice < NUM_VOICES)
     {
@@ -42,10 +49,14 @@ short SsUtGetVVol(short voice, short* voll, short* volr)
     return -1;
 }
 
+/*
+    put the volumes, multiplied by 129, in the voice's register shadow and mark them dirty.
+    returns 0, or -1 for a bad voice
+ */
 short SsUtSetVVol(short voice, short voll, short volr)
 {
-    short l;   // left volume as read from or written to the SPU
-    short r;   // right volume as read from or written to the SPU
+    short l;   // scaled left volume
+    short r;   // scaled right volume
 
     if (voice >= 0 && voice < NUM_VOICES)
     {

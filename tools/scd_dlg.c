@@ -555,7 +555,7 @@ void options_dialog(void)
     INT_PTR r;
     g_edit = A.S;
     dlg_begin(&d, L"Options", 0, 0, 310, 254);
-    dlg_ctrl(&d, NULL, STC, L"Header directory (empty: ..\\Bio2\\prog\\def next to scd.exe):", 100, 8, 6, 294, 10, SS_LEFT);
+    dlg_ctrl(&d, NULL, STC, L"Header directory (empty: ..\\Bio2\\def next to scd.exe):", 100, 8, 6, 294, 10, SS_LEFT);
     dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 18, 250, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
     dlg_ctrl(&d, NULL, BTN, L"Browse...", 115, 262, 17, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Include directories (the -I option, searched before the header directory):", 116, 8, 36, 294, 10, SS_LEFT);
@@ -609,7 +609,7 @@ void headers_prompt(void)
     }
     snprintf(msg, sizeof(msg),
              "scd cannot find its shared headers (SCD_OP.H, SCD_DEF.H, SCENARIO.H, FLAG.H). Without them a script cannot be checked, and the "
-             "opcode and constant lists stay empty.\n\nThey are in Bio2\\prog\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
+             "opcode and constant lists stay empty.\n\nThey are in Bio2\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
              "folder that holds them now? It can be changed later in Tools > Options.",
              A.S.defdir[0] ? A.S.defdir : A.default_def);
     if (ui_msg(msg, "scd - header folder", MB_YESNO | MB_ICONWARNING) != IDYES || !browse_folder(A.hwnd, dir, sizeof(dir)))

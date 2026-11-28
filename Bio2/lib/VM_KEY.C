@@ -1,17 +1,11 @@
-/* vm_key.c - LIBSND member VM_KEY (no PSY-Q archive member matches as a whole).  Five functions:
- *   _SsVmKeyOn    differs from the 4.0 VM_KEY (338 words): it calls
- *                 _SsVmKeyOff/_SsVmSelectToneAndVag/_SsVmKeyOnNow and
- *                 stores the score channel volume in the voice record
- *   _SsVmKeyOff   like 3.7 VM_KEY except 4 words (the 0x36 voice stride)
- *   _SsVmSeKeyOn  identical to 3.7 VM_KEY
- *   _SsVmSeKeyOff identical to 3.7 VM_KEY
- *   KeyOnCheck    empty
- * Library flags: -O2 -G0 -funsigned-char, no debug records.
+/* vm_key.c - LIBSND member VM_KEY: _SsVmKeyOn, _SsVmKeyOff, _SsVmSeKeyOn, _SsVmSeKeyOff
+ * and KeyOnCheck.
+ * Library flags: -O2 -G0 -funsigned-char.
  * Uses the 0x36-byte voice record (libsnd_private.h). */
 #include "libsnd_private.h"
 
 extern unsigned char _SsVmSelectToneAndVag(unsigned char* toneIdx, unsigned char* vagIdx);
-extern unsigned short note2pitch(void); /* VM_N2P */
+extern unsigned short note2pitch(void);
 
 int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     unsigned short voll, unsigned short volr)
@@ -129,6 +123,10 @@ int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
     return count;
 }
 
+/*
+    sound-effect note on: turn voll/volr into a volume and pan and call _SsVmKeyOn with
+    seq_sep_no 0x21.  pitch is ignored
+ */
 void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
     unsigned short voll, unsigned short volr)
 {
@@ -153,6 +151,9 @@ void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
     _SsVmKeyOn(0x21, vabId, prog, note, vol, pan);
 }
 
+/*
+    sound-effect note off: _SsVmKeyOff with seq_sep_no 0x21
+ */
 void _SsVmSeKeyOff(short vabId, short prog, unsigned short note)
 {
     _SsVmKeyOff(0x21, vabId, prog, note);

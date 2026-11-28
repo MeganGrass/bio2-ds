@@ -103,15 +103,15 @@ VOID Mapping_tim(ULONG* pTim_Adr)
 
 ULONG Mapping_tmd(ULONG Mode, ULONG* pTmd_adr, ULONG Ctp, ULONG Ccl)
 {
-    register ULONG* pPrim;  // primitive cursor for the object being walked
-    register ULONG* pPrim2; // start of the TMD primitive area (source of the relocation copy)
+    register ULONG* pPrim;  // texture record cursor for the object being walked
+    register ULONG* pPrim2; // first object's texture records (source of the relocation copy)
     register ULONG* pTmd;   // TMD object table
     register ULONG i;  // object index within the TMD
     register ULONG nObj;    // object count
-    register ULONG nPoly;   // remaining primitives in the current object
-    register ULONG Length;  // words per primitive of this object (3 or 4, alternating by object index)
-    register ULONG Psize;   // total primitive data size in bytes
-    register ULONG* pNp;    // object table entries: primitive count and primitive pointer, 7 words per object
+    register ULONG nPoly;   // remaining records in the current object
+    register ULONG Length;  // words per record of this object (3 or 4, alternating by object index)
+    register ULONG Psize;   // total texture record size in bytes
+    register ULONG* pNp;    // object table + 5 words: record count and record pointer, 7 words per object
     ULONG tmd_id;           // TMD id word, returned
 
     tmd_id = *pTmd_adr;
@@ -150,7 +150,7 @@ ULONG Mapping_tmd(ULONG Mode, ULONG* pTmd_adr, ULONG Ctp, ULONG Ccl)
 
     if (Mode == 0)
     {
-        // relocate the primitive data into the Prim_work_buf scratch area (top at 0x8018FFF0)
+        // copy the texture records to the block ending at 0x8018FFF0
         pPrim = (ULONG*)(0x8018FFF0 - Psize);
         memcpy16(pPrim, pPrim2, Psize);
 
@@ -185,7 +185,7 @@ VOID Set_view(LONG* pVp, LONG* pVr)
     Dy = pVr[1] - pVp[1];
     Dz = pVr[2] - pVp[2];
 
-    // pitch: sine/cosine of the angle to the view point in the y/xz plane
+    // pitch: sine/cosine of the elevation of the view-to-reference direction
     F1 = SquareRoot0(Dx * Dx + Dy * Dy + Dz * Dz);
     DIV_S(Sx, Dy << 12, F1);
     F2 = SquareRoot0(Dx * Dx + Dz * Dz);
@@ -200,7 +200,7 @@ VOID Set_view(LONG* pVp, LONG* pVr)
 
     if (F2 != 0)
     {
-        // yaw: sine/cosine of the angle to the view point in the xz plane
+        // yaw: sine/cosine of the view-to-reference heading in the xz plane
         DIV_S(Sx, Dx << 12, F2);
         DIV_S(Cx, Dz << 12, F2);
         Mat = GsIDMATRIX;
@@ -221,8 +221,8 @@ VOID Set_light(VECTOR* pV)
 {
     register LONG i;  // light index
     register LONG Dis;               // xz distance to the light, then the remaining attenuation range
-    auto VECTOR Vec;                 // light position relative to pV (mode 0) or the light direction
-    auto UCHAR Col[4];               // attenuated RGBA of the light
+    auto VECTOR Vec;                 // pV minus the light position, / 16 (mode 0), or the light direction
+    auto UCHAR Col[4];               // attenuated RGB of a point light; byte 3 is written only by the L == 0 clear
     register LIGHT_CUT_DATA* pLight; // light data of the current cut
 
     pLight = (G.pRoom)->pLight + G.SaveData.Cut_no;
@@ -329,16 +329,16 @@ VOID Rot_vector_super(SHORT dir, MATRIX* pM, SVECTOR* p, SVECTOR* q)
 
 VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
 {
-    auto MATRIX Mat;   // rotation built from Add_dir, then from the recovered pDir
+    auto MATRIX Mat;   // rotation built from Add_dir, then from the recovered x and y angles (z = 0)
     auto MATRIX Mat2;  // transpose of Mat
     auto SVECTOR Svec; // first column of pM
     auto VECTOR Vec;   // Svec rotated into the recovered frame, used to derive the Z rotation
     LONG ang;          // angle returned by ratan2
     INT m02;           // pM element [0][2]
     INT m12;           // pM element [1][2]
-    INT ySq;           // square of the pitch sine
+    INT ySq;           // square of the y-angle sine
     INT x;             // pM element [2][2]
-    INT sv_y;          // squared length, then the pitch sine
+    INT sv_y;          // squared length, then the y-angle sine
 
     Mat.t[0] = pPos[0];
     Mat.t[1] = pPos[1];
@@ -350,7 +350,7 @@ VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
     m02 = (INT)pM->m[0][2];
     m12 = (INT)pM->m[1][2];
     x = (INT)pM->m[2][2];
-    // sv_y holds the squared length first, then the quotient used as the pitch sine below
+    // sv_y holds the squared length first, then the quotient used as the y-angle sine below
     sv_y = m02 * m02;
     sv_y += m12 * m12;
     sv_y += x * x;
@@ -387,7 +387,7 @@ VOID Set_front_pos(ENEMY_WORK* pEm)
 {
     static SVECTOR Svec;     // scratch front offset vector
     register SVECTOR* pSvec; // alias for Svec
-    INT Tmp;                 // front offset length in world units (Atd[0].W scaled)
+    INT Tmp;                 // front offset length (Atd[0].W * 0xB3 / 128)
 
     pSvec = &Svec;
     Tmp = (INT)((UINT)pEm->Atd[0].W * 0xB3) >> 7;
@@ -398,11 +398,7 @@ VOID Set_front_pos(ENEMY_WORK* pEm)
     pEm->Fpos_z = Svec.vz + (SHORT)pEm->Pos_z;
 }
 
-// these four functions switch the stack pointer between the main stack and the scratchpad; moving $sp
-// itself can't be expressed in C, so each function stays inline asm with no C locals and no calls, so the
-// epilogue never reloads sp from a frame built on the old stack
-
-// saved main stack pointer; set by SetSpadStack, restored by ResetSpadStack
+// saved main stack pointer: set by SetSpadStack, loaded back by ResetSpadStack and SetSpadStack2
 static ULONG* pStack_bak;
 
 VOID SetSpadStack(VOID)

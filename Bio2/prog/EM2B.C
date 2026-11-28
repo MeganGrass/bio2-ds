@@ -10,7 +10,7 @@
 #include "EM2B.H"
 #include "DEF\CONTROLLER.H"
 
-// dispatch tables (defined further below)
+// forward declarations: the dispatch tables are defined below, Blood_tbl in EM2B_SUB.C
 static CODE_PTR Em2b_routine_0[4];
 static CODE_PTR Em2b_mv_br[9];
 static CODE_PTR Em2b_mv[9];
@@ -20,8 +20,9 @@ static CODE_PTR Em2b_pldm_tbl[3];
 static DM_ESP Blood_tbl[36];
 #include "EM2B_SUB.C"
 
-static USHORT Em23_life = 300;  // Em23's life, normal mode (unused here, kept for table layout)
-static USHORT Em23_life_easy = 300; // Em23's life, easy mode (unused here, kept for table layout)
+// only the four Em2b_life scalars are read here; the rest are unreferenced data
+static USHORT Em23_life = 300;  // not referenced in this overlay
+static USHORT Em23_life_easy = 300; // not referenced in this overlay
 static USHORT Em2a_life[10] =
 {
     250,    // 0 //
@@ -34,7 +35,7 @@ static USHORT Em2a_life[10] =
     300,    // 7 //
     400,    // 8 //
     350 // 9 //
-};  // Em2a's life per room id, normal mode (unused here, kept for table layout)
+};  // not referenced in this overlay
 static USHORT Em2a_life_easy[10] =
 {
     180,    // 0 //
@@ -47,12 +48,12 @@ static USHORT Em2a_life_easy[10] =
     240,    // 7 //
     310,    // 8 //
     300 // 9 //
-};  // Em2a's life per room id, easy mode (unused here, kept for table layout)
-static USHORT Em2b_life = 250;  // this enemy's life, normal mode
-static USHORT Em2b_life_easy = 200; // this enemy's life, easy mode
-static USHORT D_80104C68 = 240; // unused duplicate, kept for table layout
-static USHORT Em23_life_easy_flg40 = 240; // unused duplicate, kept for table layout
-static USHORT D_80104C6C[10] =
+};  // not referenced in this overlay
+static USHORT Em2b_life = 250;  // used when SYS_EASY_MODE is set
+static USHORT Em2b_life_easy = 200; // used when SYS_EASY_MODE is clear
+static USHORT Em23_life_flg40 = 240; // not referenced in this overlay
+static USHORT Em23_life_easy_flg40 = 240; // not referenced in this overlay
+static USHORT Em2a_life_flg40[10] =
 {
     250,    // 0 //
     450,    // 1 //
@@ -64,7 +65,7 @@ static USHORT D_80104C6C[10] =
     300,    // 7 //
     400,    // 8 //
     350 // 9 //
-};  // unused duplicate, kept for table layout
+};  // not referenced in this overlay
 static USHORT Em2a_life_easy_flg40[10] =
 {
     180,    // 0 //
@@ -77,9 +78,9 @@ static USHORT Em2a_life_easy_flg40[10] =
     240,    // 7 //
     310,    // 8 //
     300 // 9 //
-};  // unused duplicate, kept for table layout
-static USHORT D_80104C94 = 250; // this enemy's life, normal mode (used when G.System_flg & 0x40)
-static USHORT Em2b_life_easy_flg40 = 200; // this enemy's life, easy mode (used when G.System_flg & 0x40)
+};  // not referenced in this overlay
+static USHORT Em2b_life_flg40 = 250; // used when SYS_ALT_DATA_SET and SYS_EASY_MODE are set
+static USHORT Em2b_life_easy_flg40 = 200; // used when SYS_ALT_DATA_SET is set and SYS_EASY_MODE is clear
 
 static CODE_PTR Em2b_routine_0[4] =
 {
@@ -130,7 +131,7 @@ static CODE_PTR Em2b_pldm_tbl[3] =
 };
 static VOID Em2b_fire_light_set(ENEMY_WORK* pEm)
 {
-    register LIGHT_CUT_DATA* pLc = &G.pRoom->pLight[G.SaveData.Cut_no];    // light data of the current camera cut; slot 2 is the fire light
+    register LIGHT_CUT_DATA* pLc = &G.pRoom->pLight[G.SaveData.Cut_no];    // light data of the current camera cut; light 2 is overwritten here
 
     if (G.Cbuf_id)
     {
@@ -263,7 +264,7 @@ static VOID Em2b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         if (G.System_flg & SYS_EASY_MODE)
         {
-            pEm->Life = D_80104C94 + 20000;
+            pEm->Life = Em2b_life_flg40 + 20000;
         }
         else
         {
@@ -386,6 +387,7 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (abs(Dir) < 400)
             {
+                // Old_dir holds only the low byte of the previous update's Dir
                 if (*(SCHAR*)&EF(pEm)->Old_dir < Dir && (Rnd() & 3) < 3)
                 {
                     *(ULONG*)&pEm->Routine_0 = 0x301;
@@ -440,7 +442,7 @@ static VOID Em2a_att_t_br(ENEMY_WORK* pEm)
 static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register SHORT Dir;                 // bearing to the player relative to this enemy's facing
-    SVECTOR Svec = { 100, 0, 200, 0 };  // hold offset in front of the enemy, rotated by its facing
+    SVECTOR Svec = { 100, 0, 200, 0 };  // hold offset from the enemy, rotated by its facing
     VECTOR Vec;                         // world position the held player is pulled toward
 
     Dir = Get_dir_pl(pEm);
@@ -539,6 +541,7 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF(pEm)->Pold_x = R_old_x;
         EF(pEm)->Pold_z = R_old_z;
 
+        // a left-hand hit sets Timer0, so this check can then only save the part position
         Tmp |= Em2b_att_ck2(pEm, 16, 15, 19, 170, G.Player.Atd[0].At_w * 3) << 1;
         if (Tmp)
         {
@@ -672,8 +675,8 @@ static VOID Em2a_att_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PLAYER_WORK* pPl = &G.Player;  // local alias for the global player state
 
-    SVECTOR Svec = { 900, 0, -180, 0 };     // swing target offset in front of the enemy, rotated by its facing
-    static VECTOR Vec;                      // world position of the swing target
+    SVECTOR Svec = { 900, 0, -180, 0 };     // offset from the enemy, rotated by its facing
+    static VECTOR Vec;                      // world position a held player is pulled toward
 
     switch (pEm->Routine_2)
     {
@@ -713,6 +716,7 @@ static VOID Em2a_att_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Approach(&pPl->Pos_x, &Vec, 200);
         }
+        // the distance is computed and discarded
         SquareRoot0((pEm->Pos_x - Vec.vx) * (pEm->Pos_x - Vec.vx) + (pEm->Pos_z - Vec.vz) * (pEm->Pos_z - Vec.vz));
 
         if (pEm->Move_cnt == 41 && (EF(pEm)->Attribute & EM2B_ATTR_HOLD))
@@ -885,7 +889,7 @@ static VOID Em2a_opening(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 4: // hold 6 frames, then a looped motion
+    case 4: // wait 6 updates, then case 5 plays motion 10 in reverse
         if (++pEm->Timer0 >= 6)
         {
             pEm->Routine_2++;
@@ -925,10 +929,11 @@ static VOID Em2b_damage_ck(ENEMY_WORK* pEm)
     case 4:
 
         Dm_eff_blood(pEm, 1, 0, 6, 0x2000, 3);
-    case 12: rnd_adv_one: switch (0) default: Rnd_adv = 1;  // case 12 owns the shared one-step outcome; 2..4 fall through into it
+    // 2..4 fall through into case 12 and case 15 jumps here; the label and switch (0) shape is for code generation
+    case 12: rnd_adv_one: switch (0) default: Rnd_adv = 1;
         break;
 
-    case 5: // same body as case 13 below; the compiler cross-jumps the two copies
+    case 5: // same body as case 13 below, written twice for code generation
     case 6:
         Dm_eff_blood(pEm, 1, 0, 6, 0x2000, 3);
         break;
@@ -953,7 +958,7 @@ static VOID Em2b_damage_ck(ENEMY_WORK* pEm)
         Rnd_adv = 1;
     case 16:
         pEm->Damage_no = 0;
-        break;    // 10 falls into 16
+        break;    // 10 falls into 16; Damage_no is always set again below
     case 11:
         Dm_eff_blood(pEm, 3, 4, 9, 0x1100, 7);
         Rnd_adv = 2;
@@ -1351,7 +1356,7 @@ VOID Em12b_Pldm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2b_pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;       // spark offset from the root part; vx alternates side to side
+    SVECTOR Svec;       // effect offset from the root part; case 2 sets vx only every second update, alternating sides, and uses it unset on the others
     register PARTS_W* pParts = pEm->pSin_parts_ptr;     // root part, effect attach point
 
     Svec.vy = -300;
@@ -1366,7 +1371,7 @@ static VOID Em2b_pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vx = 250;
         Esp_call(0x62300, 0, &pParts->Workm, &Svec);
         Esp_call(0x62300, 0, &pParts->Workm, &Svec);
-        Svec.vx = 250;
+        Svec.vx = 250;    // the same offset as the first pair
         Esp_call(0x62300, 0x800, &pParts->Workm, &Svec);
         Esp_call(0x62300, 0x800, &pParts->Workm, &Svec);
         pEm->Routine_2++;
@@ -1520,7 +1525,7 @@ static VOID Em2b_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(LONG*)&pEm->Move_no = 0x30005;
         pEm->Routine_2++;
 
-        pEm->Timer0 = 0;
+        pEm->Timer0 = 0;    // so the first pass of case 8 already goes negative and moves on
 
     case 8:
         Joint_move(pEm, pEm->pSub1_kan_t_ptr, pEm->pSub1_seq_t_ptr, 0x10400);

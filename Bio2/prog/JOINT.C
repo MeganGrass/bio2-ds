@@ -114,12 +114,6 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
 // A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
 typedef struct { ULONG w[5]; } MAT_ROT_W;
 
-/*
-    keeps the variable reuse needed for the GTE ldclmv/stclmv sequences,
-    gte_MulMatrix0() for the lighting block, pointer-arithmetic packet
-    indexing, and five separate word stores (not one struct copy) for the
-    be_flg&0x800 parent-scale MAT_ROT_W fill
- */
 VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 {
     MATRIX lm; // scratch matrix: parent-scaled local, then lighting, then the screen-space matrix
@@ -495,7 +489,7 @@ Loop1:
 
 VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 {
-    MATRIX lm; // screen-space matrix of the part
+    MATRIX lm; // screen-space matrix of the part; written but not used afterwards
     MATRIX* pSuper; // parent matrix of this part
     MATRIX* pM; // rotation matrix of this part
     VECTOR v; // unused; reserves a stack slot
@@ -887,7 +881,7 @@ VOID Joint_pos_trans(ENEMY_WORK* pEm)
 VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
 {
     ENEMY_WORK* pEm = G.pEm; // enemy that owns the falling part
-    MATRIX M; // rotation from the initial velocity angles
+    MATRIX M; // yaw rotation applied to the launch velocity
     SVECTOR Sv; // scratch angles / velocity vector
     MATRIX M0[3]; // tumble target rotation (only element 0 is used)
     LONG floor_y; // ground height under the part
@@ -899,6 +893,7 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
 
     if (pP_ptr->Timer3 == 0)
     {
+        // on entry Old_x is the launch yaw, Old_y the vertical speed and Old_z the speed turned by that yaw
         Sv.vy = pP_ptr->Old_x;
         Sv.vz = 0;
         Sv.vx = 0;
@@ -971,7 +966,7 @@ VOID Parts_bomb(PARTS_W* pP_ptr)
     MATRIX M; // rotation from the part heading
     SVECTOR Sv; // velocity/rotation angles, then the unrotated horizontal step
     SVECTOR Sv1; // horizontal step rotated by the part heading
-    SHORT new_cnt; // updated Y offset (Free[1] plus the Free[3] step)
+    SHORT new_cnt; // updated vertical speed (Free[1] plus Free[3])
     USHORT r; // updated horizontal speed (Free[2] plus Free[6])
 
     if (((UINT)pP_ptr->Free[4] & 0x7FFF) >= 0x1D)
@@ -1005,8 +1000,8 @@ VOID Parts_bomb(PARTS_W* pP_ptr)
 
 VOID Parts_ryu(PARTS_W* pP_ptr)
 {
-    SHORT dx; // X step from the signed byte at Free+4
-    SHORT dy; // Y step from the signed byte at Free+5
+    SHORT dx; // step added to Free[0]: signed low byte of Free[2]
+    SHORT dy; // step added to Free[1]: signed high byte of Free[2]
 
     if ((pP_ptr->Free[3] & 0x7FFF) != 0)
     {
@@ -1032,7 +1027,7 @@ VOID Parts_ryu(PARTS_W* pP_ptr)
 
 VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 {
-    SVECTOR Sv0; // scratch row triple for the GPF/GPL blend
+    SVECTOR Sv0; // scratch for m[1][0], m[2][1], m[2][2] in the GPF/GPL blend
     // LoadAverageShort12 on m[0][0..2] (GPF12/GPL12 weighted average, writes only those three shorts)
     gte_LoadAverageShort12((SVECTOR*)pM0->m, (SVECTOR*)pM1->m, 0x1000 - Late, Late, (SVECTOR*)pM2->m);
 
@@ -1063,10 +1058,9 @@ VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
     MatrixNormal_0(pM2, pM2);
 }
 
-// Translation is t[0..2] (offset 0x14), each lerped as a signed short.
 VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
 {
-    SVECTOR Sv0; // scratch row/translation triple for the GPF/GPL blend
+    SVECTOR Sv0; // scratch for the last three matrix elements, then the translation, in the GPF/GPL blend
     ULONG inv; // 0x1000 - Late, the weight of pM0
     SVECTOR* pSv; // pointer to Sv0 for the GTE loads/stores
     inv = 0x1000 - Late;
@@ -1102,7 +1096,7 @@ VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
     pM2->m[2][2] = Sv0.vz;
     MatrixNormal_2(pM2, pM2);
 
-    // lerp translation (low 16 bits of each t[] word)
+    // lerp translation t[0..2] (offset 0x14), each as a signed short (low 16 bits of each t[] word)
     Sv0.vx = (SHORT)pM0->t[0];
     Sv0.vy = (SHORT)pM0->t[1];
     Sv0.vz = (SHORT)pM0->t[2];
@@ -1126,27 +1120,36 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
     register POLY_GT3* pGt3; // GT3 packet cursor
     register POLY_GT4* pGt4; // GT4 packet cursor
     register ULONG i;  // polygon countdown, also added and subtracted in the cancelling terms
-    __complex__ unsigned long red1;             // GT4 r1 before / after blending
-    __complex__ unsigned long green1;           // GT4 g1 before / after blending
-    __complex__ unsigned long blue1;            // GT4 b1 before / after blending
-    __complex__ unsigned long red2;             // GT4 r2 before / after blending
-    __complex__ unsigned long green2;           // GT4 g2 before / after blending
-    __complex__ unsigned long blue2;            // GT3 b2 before / after blending
-    __complex__ unsigned long gt3_red;          // GT3 r2 before / after blending
-    __complex__ unsigned long gt3_green;        // GT3 g2 before / after blending
-    __complex__ unsigned long count3;           // GT3 polygon loop counter
-    __complex__ unsigned long count4;           // GT4 polygon loop counter
-    __complex__ unsigned long gt4_blue;         // GT4 b2 before / after blending
-    __complex__ unsigned long gt4_copy_green;   // green byte of Pluscolor_1
-    __complex__ unsigned long gt4_copy_blue;    // blue byte of Pluscolor_1
-    __complex__ unsigned long gt4_mask_green;   // green byte of Pluscolor_2
-    __complex__ unsigned long gt4_mask_blue;    // blue byte of Pluscolor_2
-    __complex__ unsigned long gt4_green_work;   // gt4_mask_green re-derived through the cancelling term
-    __complex__ unsigned long gt4_green_sum;    // clamped sum of green2 and gt4_green_work
-    __complex__ unsigned long gt4_red_work;     // red byte of Pluscolor_1
-    __complex__ unsigned long gt4_destination;  // address of the GT4 b3 field, offset back to b2 at the store
+    ULONG red1;                 // GT4 r1 before blending
+    ULONG red1_mix;             // blended GT4 r1
+    ULONG green1;               // GT4 g1 before blending
+    ULONG green1_mix;           // blended GT4 g1
+    ULONG blue1;                // GT4 b1 before blending
+    ULONG blue1_mix;            // blended GT4 b1
+    ULONG red2;                 // GT4 r2 before blending
+    ULONG red2_mix;             // blended GT4 r2
+    ULONG green2;               // GT4 g2 before blending
+    ULONG green2_mix;           // blended GT4 g2
+    ULONG blue2;                // GT4 b2 before blending
+    ULONG blue2_mix;            // blended GT4 b2
+    ULONG gt3_red;              // GT3 r2 before blending
+    ULONG gt3_red_mix;          // blended GT3 r2
+    ULONG gt3_green;            // GT3 g2 before blending
+    ULONG gt3_green_mix;        // blended GT3 g2
+    ULONG gt3_blue;             // GT3 b2 before blending
+    ULONG gt3_blue_mix;         // blended GT3 b2
+    ULONG gt3_left;             // GT3 polygon loop test value
+    ULONG gt4_left;             // GT4 polygon loop test value
+    ULONG copy_red;             // red byte of Pluscolor_1
+    ULONG copy_green;           // Pluscolor_1 >> 8, low byte is its green
+    ULONG copy_blue;            // Pluscolor_1 >> 16, low byte is its blue
+    ULONG mix_green;            // green byte of Pluscolor_2
+    ULONG mix_blue;             // blue byte of Pluscolor_2
+    ULONG green2_addend;        // mix_green with i added and subtracted
+    ULONG green2_sum;           // g2 plus green2_addend, before halving
+    ULONG b3_addr;              // address of the GT4 b3 field, offset back to b2 at the store
 
-    // consumed unsigned recovery of the input color word.
+    // identity expression (the value is unchanged), kept for code generation, as are the later ones like it
     Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
 
     i = ((TMD_MEM*)pMw->pTmd)->n_poly;
@@ -1156,22 +1159,13 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
     {
         do
         {
-            // count3: __real__ holds the live descending GT3 polygon-loop counter, consumed only by the
-            // trailing while(__real__ count3 > 0); __imag__ half is never assigned.
             do
             {
-                __real__ count3 = i--;
+                gt3_left = i--;
                 // order preserved: moving this capture after the channel reads changes register allocation here
-                // gt3_red: __real__ holds GT3's existing r2 (red) value before blending; __imag__ receives
-                // the blended result written back to pGt3->r2 below.
-                // gt3_green: __real__ holds GT3's existing g2 (green) value; __imag__ receives the blended
-                // result written back to pGt3->g2 below.
-                // blue2: __real__ holds GT3's existing b2 (blue) value; __imag__ receives the blended result
-                // written back to pGt3->b2 below (named blue2, not gt3_blue, so it doesn't clash with the
-                // GT4 loop's own blue variables further down).
-                __real__ gt3_red = pGt3->r2;
-                __real__ gt3_green = pGt3->g2;
-                __real__ blue2 = pGt3->b2;
+                gt3_red = pGt3->r2;
+                gt3_green = pGt3->g2;
+                gt3_blue = pGt3->b2;
             } while (0);
             // order preserved: the GT3 input phase must stay before the color-copy phase
             pGt3->r1 = Pluscolor_1;
@@ -1180,116 +1174,85 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
 
             do
             {
-                __imag__ gt3_red = (__real__ gt3_red + (Pluscolor_2 & 0xFF)) >> 1;
+                gt3_red_mix = (gt3_red + (Pluscolor_2 & 0xFF)) >> 1;
                 do
                 {
-                    __imag__ gt3_green = (__real__ gt3_green + ((Pluscolor_2 >> 8) & 0xFF)) >> 1;
+                    gt3_green_mix = (gt3_green + ((Pluscolor_2 >> 8) & 0xFF)) >> 1;
                     do
                     {
-                        __imag__ blue2 = (__real__ blue2 + ((Pluscolor_2 >> 16) & 0xFF)) >> 1;
+                        gt3_blue_mix = (gt3_blue + ((Pluscolor_2 >> 16) & 0xFF)) >> 1;
                         pMw = (MODEL_WORK*)(-(-((ULONG)pMw + sizeof(MODEL_WORK)) + sizeof(MODEL_WORK)));
                     } while (0);
                 } while (0);
             } while (0);
             // order preserved: the averaging phase must finish before the channel stores
-            pGt3->r2 = __imag__ gt3_red;
-            pGt3->g2 = __imag__ gt3_green;
-            pGt3->b2 = __imag__ blue2;
+            pGt3->r2 = gt3_red_mix;
+            pGt3->g2 = gt3_green_mix;
+            pGt3->b2 = gt3_blue_mix;
 
             pGt3 += 2;
-        } while (__real__ count3 > 0);
+        } while (gt3_left > 0);
     }
 
     i = ((TMD_MEM*)pMw->pTmd2)->n_poly;
     pGt4 = (POLY_GT4*)pMw->pPacket2 + G.Cbuf_id;
 
-    // gt4_copy_green: __real__ holds Pluscolor_1's green byte (>>8), reused both as the pGt4->g3
-    // copy value below and inside the green1 averaging further down; __imag__ is never assigned.
-    // gt4_copy_blue: __real__ holds Pluscolor_1's blue byte (>>16), reused as the pGt4->b3 copy
-    // value below and inside the blue1 averaging further down; __imag__ is never assigned.
-    // gt4_mask_green: __real__ holds Pluscolor_2's green byte (>>8 & 0xFF), consumed only to build
-    // gt4_green_work further down; __imag__ is never assigned.
-    // gt4_mask_blue: __real__ holds Pluscolor_2's blue byte (>>16 & 0xFF), consumed only in the
-    // gt4_blue averaging near the end of the loop; __imag__ is never assigned.
     if (i-- > 0)
     {
-        __real__ gt4_copy_green = Pluscolor_1 >> 8;
-        __real__ gt4_copy_blue = Pluscolor_1 >> 16;
-        __real__ gt4_mask_green = (Pluscolor_2 >> 8) & 0xFF;
-        __real__ gt4_mask_blue = (Pluscolor_2 >> 16) & 0xFF;
+        copy_green = Pluscolor_1 >> 8;
+        copy_blue = Pluscolor_1 >> 16;
+        mix_green = (Pluscolor_2 >> 8) & 0xFF;
+        mix_blue = (Pluscolor_2 >> 16) & 0xFF;
         do
         {
-            // count4: __real__ holds the live descending GT4 polygon-loop counter, consumed only by the
-            // trailing while(__real__ count4 > 0); __imag__ half is never assigned.
             do
             {
-                __real__ count4 = i--;
+                gt4_left = i--;
             } while (0);
             // order preserved: the GT4 continuation capture must precede the five-channel read phase
-            // red1: __real__ holds GT4's existing r1 value before blending; __imag__ receives the
-            // blended result written back to pGt4->r1 further down.
-            // green1: __real__ holds GT4's existing g1 value; __imag__ receives the blended result
-            // written back to pGt4->g1 further down.
-            // blue1: __real__ holds GT4's existing b1 value; __imag__ receives the blended result
-            // written back to pGt4->b1 further down.
-            // red2: __real__ holds GT4's existing r2 value; __imag__ receives the blended result
-            // written back to pGt4->r2 further down.
-            // green2: __real__ holds GT4's existing g2 value; __imag__ receives gt4_green_sum's real
-            // half shifted down, written back to pGt4->g2 further down.
             do
             {
-                __real__ red1 = pGt4->r1;
-                __real__ green1 = pGt4->g1;
-                __real__ blue1 = pGt4->b1;
+                red1 = pGt4->r1;
+                green1 = pGt4->g1;
+                blue1 = pGt4->b1;
 
-                __real__ red2 = pGt4->r2;
-                __real__ green2 = pGt4->g2;
+                red2 = pGt4->r2;
+                green2 = pGt4->g2;
             } while (0);
-            __real__ gt4_green_work = -(-(__real__ gt4_mask_green + i) + i);
+            green2_addend = -(-(mix_green + i) + i);
             // order preserved: the red mask must stay after the five-channel read region
-            // gt4_green_work: __real__ holds the unsigned-recovery identity of gt4_mask_green (value
-            // unchanged, the +i/-i cancel), consumed only inside the gt4_green_sum computation below;
-            // __imag__ is never assigned.
-            // gt4_red_work: __real__ holds Pluscolor_1's red byte (& 0xFF), consumed only in the red1
-            // averaging below; __imag__ is never assigned.
             do
             {
-                __real__ gt4_red_work = Pluscolor_1 & 0xFF;
+                copy_red = Pluscolor_1 & 0xFF;
             } while (0);
 
             pGt4->r3 = Pluscolor_1;
-            pGt4->g3 = __real__ gt4_copy_green;
-            pGt4->b3 = __real__ gt4_copy_blue;
+            pGt4->g3 = copy_green;
+            pGt4->b3 = copy_blue;
             // order preserved: the RGB3 copy phase must precede the nested averages
             do
             {
                 Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
-                __imag__ red1 = (ULONG)(-(-(__real__ red1 + __real__ gt4_red_work) + 0x100UL) + 0x100UL) >> 1;
+                red1_mix = (ULONG)(-(-(red1 + copy_red) + 0x100UL) + 0x100UL) >> 1;
                 do
                 {
-                    __imag__ green1 = (ULONG)(-(-(__real__ green1 + ((-(-(__real__ gt4_copy_green + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                    green1_mix = (ULONG)(-(-(green1 + ((-(-(copy_green + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
                     do
                     {
-                        __imag__ blue1 = (ULONG)(-(-(__real__ blue1 + ((-(-(__real__ gt4_copy_blue + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                        blue1_mix = (ULONG)(-(-(blue1 + ((-(-(copy_blue + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
 
                         do
                         {
-                            __imag__ red2 = (ULONG)(-(-(__real__ red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
-                            // gt4_green_sum: __real__ holds the clamped sum of green2's real half and gt4_green_work,
-                            // consumed only to produce green2's __imag__ half (shifted right below); gt4_green_sum
-                            // itself has no __imag__ use.
+                            red2_mix = (ULONG)(-(-(red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
                             do
                             {
-                                __real__ gt4_green_sum = (ULONG)(-(-(__real__ green2 + __real__ gt4_green_work) + 0x100UL) + 0x100UL);
-                                // gt4_blue: __real__ holds GT4's existing b2 (blue) value; __imag__ receives the blended
-                                // result, which is stored to pGt4->b2 below through a pointer computed from &pGt4->b3 (see
-                                // gt4_destination).
+                                green2_sum = (ULONG)(-(-(green2 + green2_addend) + 0x100UL) + 0x100UL);
                                 do
                                 {
-                                    __real__ gt4_blue = pGt4->b2;
+                                    blue2 = pGt4->b2;
                                 } while (0);
                                 // order preserved: the blue read must sit between the green sum and its shift
-                                __imag__ green2 = __real__ gt4_green_sum >> 1;
+                                green2_mix = green2_sum >> 1;
                                 Pluscolor_1 = -(-((ULONG)Pluscolor_1 + 0x100UL) + 0x100UL);
                             } while (0);
                         } while (0);
@@ -1299,28 +1262,26 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
             // order preserved: the arithmetic regions must close before the five channel stores
             do
             {
-                pGt4->r1 = __imag__ red1;
-                pGt4->g1 = __imag__ green1;
-                pGt4->b1 = __imag__ blue1;
+                pGt4->r1 = red1_mix;
+                pGt4->g1 = green1_mix;
+                pGt4->b1 = blue1_mix;
 
-                pGt4->r2 = __imag__ red2;
-                pGt4->g2 = __imag__ green2;
+                pGt4->r2 = red2_mix;
+                pGt4->g2 = green2_mix;
             } while (0);
-            // gt4_destination: __real__ holds the address of pGt4->b3; the pointer arithmetic below
-            // cancels the b3/b2 member offset against it, so the store below actually lands on
-            // pGt4->b2 (the blended gt4_blue value); __imag__ is never assigned.
             do
             {
                 do
                 {
-                    __imag__ gt4_blue = (ULONG)(-(-(__real__ gt4_blue + __real__ gt4_mask_blue) + 0x100UL) + 0x100UL) >> 1;
+                    blue2_mix = (ULONG)(-(-(blue2 + mix_blue) + 0x100UL) + 0x100UL) >> 1;
                 } while (0);
             } while (0);
-            __real__ gt4_destination = (ULONG)&pGt4->b3;
-            *(UCHAR*)(-(-(__real__ gt4_destination + i) + (i + (ULONG)&((POLY_GT4*)0)->b3 - (ULONG)&((POLY_GT4*)0)->b2))) = __imag__ gt4_blue;
+            // i cancels out and the b3 - b2 member offset comes off b3_addr, so the store lands on pGt4->b2
+            b3_addr = (ULONG)&pGt4->b3;
+            *(UCHAR*)(-(-(b3_addr + i) + (i + (ULONG)&((POLY_GT4*)0)->b3 - (ULONG)&((POLY_GT4*)0)->b2))) = blue2_mix;
 
             pGt4 += 2;
-        } while (__real__ count4 > 0);
+        } while (gt4_left > 0);
     }
 }
 
@@ -1647,14 +1608,14 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
     ULONG j; // part count, kept for the matrix pass
     ULONG hokan; // interpolation frames remaining (Hokan_flg)
     VECTOR TV0; // unused; reserves a stack slot
-    LONG Pos_y; // blend weight (Late_flg low half)
+    LONG Pos_y; // scratch: scaled root Y, later the blend weight (Late_flg low half)
     ULONG ck; // X delta between the two rotations, biased by 0x800
     ULONG ck1; // Y delta, biased by 0x800
     ULONG ck2; // Z delta, biased by 0x800
     ULONG f_num; // frame count of the move
     ENEMY_WORK* pEm; // enemy being animated (G.pEm)
     ULONG* pSeq_ptr; // sequence entry of the current frame
-    ULONG k; // parts left before the P0 part; -1 once it has been captured
+    ULONG k; // P0_parts_no, never counted down: P0 is captured (then k = -1) only if it is 0
     ULONG Jp_flg; // On_parts_flg shifted per part; bit 0 set means the part is updated
 
     pSeq_ptr = (ULONG*)Seq_t_ptr + pJp->Move_no;
@@ -1864,7 +1825,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
             Jp_flg >>= 1;
             pP_ptr1++;
 
-            pJp->Hokan_flg--;
+            pJp->Hokan_flg--;   // inside the loop: counted down once per part, not once per frame
         } while (--j);
     }
 
@@ -1895,7 +1856,6 @@ ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
     return J_seq2(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
 
-// Parts are 0xAC bytes apart, so M advances with pP_ptr.
 ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 {
     ULONG TV0_old[3];    // Old_x/y/z save
@@ -1909,7 +1869,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     UINT Mask_fff0000;
     register UINT* pRot_w; // cursor through the packed rotation words
     ENEMY_WORK* pEm; // enemy being animated (G.pEm)
-    PARTS_W* pP_ptr;    // part whose matrix is blended; advances with pP_ptr
+    PARTS_W* pP_ptr;    // part whose matrix is blended; parts are 0xAC bytes apart, so its M advances with it
     register INT Parts_left; // parts left to unpack
     register INT Ipol_w; // scratch: scaled root Y, later the blend weight
     register INT Fr_w; // first word of the frame (root X and Y)

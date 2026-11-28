@@ -14,6 +14,7 @@
 extern GLOBAL G;        // game-global state
 extern MATRIX GsIDMATRIX;   // identity rotation matrix
 
+// none of the Em23/Em2a/Em2b life values below is read in EM3A.C; Em3a_Init sets life itself
 static USHORT Em23_life = 0x12C;
 static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
@@ -42,7 +43,6 @@ static USHORT Em2a_life_easy[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-// second life-table set, selected by G.System_flg & SYS_ALT_DATA_SET, unused by EM3A code
 static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 static USHORT Em23_life_flg40 = 0xF0;
@@ -712,6 +712,7 @@ static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
 
+    // the grab test below always checks the main player, even when pTg is the sub-player
     if (__builtin_abs(pEm->Spd_y) < pEm->Timer0 * 2)
     {
         if (EF->Wall_ok)
@@ -882,7 +883,7 @@ static VOID Em3a_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y = 40;
 
         pEm->Timer0 = pEm->Cdir_y;
-        *(SCHAR*)&pEm->Timer2 = (Rnd() & 0x100) - 128;  // only the low byte (-128) reaches the char Timer2
+        *(SCHAR*)&pEm->Timer2 = (Rnd() & 0x100) - 128;  // only the low byte is stored, so Timer2 is -128 either way
 
         *(LONG*)&pEm->Move_no = 0xF0004;
 
@@ -1014,7 +1015,6 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Em_seq_sound(pEm);
 }
 
-// steering/speed helper shared by the walk-family move routines; Kan and Seq are unused
 static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
@@ -1040,7 +1040,7 @@ static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
     register LONG dist; // distance to the current target (sub-player when Target_pl is set)
-    register SHORT dir; // never assigned after the steering block moved to Em3a_steer_update; the !dir test below reads it uninitialized
+    register SHORT dir; // never assigned; the !dir test below reads it uninitialized
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
     dist = pFp->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl;
@@ -1300,6 +1300,7 @@ static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vy = pEm->Pos_y;
             Sv.vz = pEm->Pos_z;
             Sv2.vx = 0x400 - (Rnd() << 4);
+            // this offset includes Ground, and Set_smoke then adds it to Sv (the enemy position)
             Sv2.vy = pEm->Ground - 50 - (Rnd() & 0x1F) * 8;
             Sv2.vz = (Rnd() << 4) - 0x600;
             Set_smoke(pEm, 5, &Sv, &Sv2);
@@ -1475,6 +1476,7 @@ static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 1:
+        // Em_keep is half of (Pos_y - Ground) at the apex, compared here with the absolute Pos_y
         if (pEm->Pos_y >= EF->Em_keep)
         {
             pEm->Routine_3 = 2;
@@ -1582,7 +1584,6 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Ck_esc_set(pEm);
 }
 
-// extended walk (Timer0 450) entered from Em3a_Mv_newfly30 after three landings near the take-off point
 static VOID Em3a_Move_walk3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
@@ -1825,6 +1826,7 @@ static VOID Em3a_dmg_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Burn_cnt = 0;
         }
 
+        // reached only with Burn_cnt 0, so the colour is always wing_rgb_tbl[0]
         if (!*(SCHAR*)&EF->Burn_cnt)
         {
             for (i = 3; i < 7; i++)
@@ -1861,7 +1863,7 @@ static VOID Em3a_dmg_fire20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG i;
     register PARTS_W* pP_ptr;   // current body-part work entry (or the hidden source part 13-16)
-    register PARTS_W* pQ_ptr;   // wing part (3-6) being restored from the hidden source part
+    register PARTS_W* pQ_ptr;   // wing part (3-6) receiving the model data of the hidden source part
     register EM3A_FREE* pFp;    // local alias for this enemy's EM3A_FREE work area
 
     pFp = (EM3A_FREE*)ENEMY_FREE(pEm);
@@ -2108,7 +2110,7 @@ static VOID Em3a_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;   // body-part work entry being edited
     register ULONG i;
-    register ULONG Dmg; // damage type that killed it (Routine_1 index into the dmg tables)
+    register ULONG Dmg; // damage type that killed it (Routine_1, die table index + 1)
 
     Dmg = pEm->Routine_1;
 
@@ -2492,6 +2494,11 @@ static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp)
     pFp->Bwing_ang = pFp->Fwing_ang;
 }
 
+/*
+    set Target_pl and return the target: the sub-player when STAT_SUB_PLAYER is
+    set, the top two bits of L_spl are 01 and its distance is below L_pl,
+    otherwise the main player
+ */
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 {
     register ENEMY_WORK* pTg;   // chosen target (main player, or sub-player when it is closer)

@@ -31,7 +31,7 @@
 RCUT Camera = { 0, 0x683C, { 240, 1008, 88 }, { 240, -792, 88 }, 0 }; // Die_spr_move passes View_p/View_r to Set_view
 
 // sprite state dispatch table, indexed by pDiespr->Rno
-static VOID (*Die_spr_tbl[4])(VOID) =
+static VOID (*pDie_spr_tbl[4])(VOID) =
 {
     Die_spr_move_main,   // state 0 //
     Die_spr_move_hold,   // state 1 //
@@ -47,10 +47,10 @@ VOID Die_spr_init(VOID)
 {
     // one halfword store sets both adjacent UCHAR fields Ctpage/Cclut
     *(USHORT*)&G.Ctpage = 0x1F15;
-    Mapping_tim((ULONG*)0x80198000);
+    Mapping_tim((ULONG*)TIMFile);
     pDiespr = (DIESPR*)Die_spr_work;
     pDiespr->Rno = 0;
-    pDiespr->Ctr = 0;
+    pDiespr->Ctr2 = 0;
     Die_spr_move_init();
     if ((G.System_flg & SYS_ALT_DEATH_FX) == 0)
     {
@@ -64,7 +64,7 @@ VOID Die_spr_move(VOID)
     SetGeomScreen(0xD0);
     gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
     gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
-    (*Die_spr_tbl[pDiespr->Rno])();
+    (*pDie_spr_tbl[pDiespr->Rno])();
     if ((G.System_flg & SYS_DIE_BLOOD) != 0)
     {
         Die_blood_move_main();
@@ -79,15 +79,15 @@ VOID Die_spr_move_init(VOID)
 {
     SHORT Ctr1;         // grid column (x)
     SHORT Ctr2;         // grid row (z)
-    SHORT Ctr3;         // outer pass: 0 builds the quad geometry only, 1 also sets Pos[]/Dist[]
+    SHORT Ctr3;         // outer pass, builds the quads of Pgt4[Ctr3]; pass 1 also sets Pos[]/Dist[]
     SHORT Wx;           // accumulated texture u origin for this quad
     SHORT Wy;           // accumulated texture v origin for this row
     UCHAR Tx;           // this quad's texture width (narrower on the last column)
     UCHAR Ty;           // this quad's texture height (narrower on the last row)
     POLY_GT4* pPgt4;    // next quad slot in pDiespr->Pgt4[Ctr3]
-    SHORT Dx;           // grid vertex's x distance from the screen center
-    SHORT Dz;           // grid vertex's z distance from the screen center
-    SHORT Dist;         // combined distance from center, stored for the lighting falloff
+    SHORT Dx;           // grid vertex's x distance from 0xF0
+    SHORT Dz;           // vertex vz, then its z distance from 0x58
+    SHORT Dist;         // distance from point (0xF0, 0x58), stored for the colour changes
 
     for (Ctr3 = 0; Ctr3 < 2; Ctr3++)
     {
@@ -102,6 +102,7 @@ VOID Die_spr_move_init(VOID)
                 {
                     pDiespr->Pos[Ctr1][Ctr2].vx = Ctr1 * 0x1E;
                     pDiespr->Pos[Ctr1][Ctr2].vz = Ctr2 * 11;
+                    // Ctr1 << 12 is a whole number of turns, so every column adds the same 8
                     Dz = (pDiespr->Pos[Ctr1][Ctr2].vz += rcos(Ctr1 << 12) >> 9);
                     pDiespr->Pos[Ctr1][Ctr2].vy = 0x212;
                     Dx = 0xF0 - Ctr1 * 0x1E;
@@ -136,10 +137,10 @@ VOID Die_spr_move_init(VOID)
         }
     }
 
-    pDiespr->Free2 = 0;
-    pDiespr->Blood_flg = 0;
-    pDiespr->Free4 = 0x0F;
-    pDiespr->Free5 = 1;
+    pDiespr->Ctr = 0;
+    pDiespr->Free = 0;
+    pDiespr->Addpos = 0x0F;
+    pDiespr->Addctr = 1;
     pDiespr->Move_start = (G.System_flg & SYS_DIE_BLOOD) ? 0x34 : 0x16;
 }
 
@@ -196,14 +197,14 @@ VOID Die_spr_move_main(VOID)
     SVECTOR V[4];       // current quad's four corner vectors
     SHORT Row;          // grid row
     SHORT Col;          // grid column
-    SHORT r0;           // frames since Move_start; scales the staged vz offsets below
+    SHORT r0;           // frames since Move_start; used only by the unread vz offsets below
     LONG v;             // blended red-channel value, before clamping into b
     UCHAR b;            // clamped red-channel value written to both buffers' quads
     POLY_GT4* pPgt4;    // this frame's quad slot, in the buffer being drawn
     POLY_GT4* pPgt4_u;  // the other display buffer's matching quad slot, updated in step
 
-    pDiespr->Free2++;
-    if ((SHORT)pDiespr->Free2 < (SHORT)pDiespr->Move_start)
+    pDiespr->Ctr++;
+    if ((SHORT)pDiespr->Ctr < (SHORT)pDiespr->Move_start)
     {
         return;
     }
@@ -212,32 +213,32 @@ VOID Die_spr_move_main(VOID)
     {
         for (Col = 0; Col < DIE_SPR_GRID_VERTS; Col++)
         {
-            if (pDiespr->Free4 != 0)
+            if (pDiespr->Addpos != 0)
             {
-                pDiespr->Pos[Col][Row].vy += pDiespr->Free4;
+                pDiespr->Pos[Col][Row].vy += pDiespr->Addpos;
             }
         }
     }
 
-    if (--pDiespr->Free5 == 0)
+    if (--pDiespr->Addctr == 0)
     {
-        switch (pDiespr->Free4)
+        switch (pDiespr->Addpos)
         {
         case 4:
-            pDiespr->Free5 = 3;
+            pDiespr->Addctr = 3;
             break;
         case 3:
-            pDiespr->Free5 = 5;
+            pDiespr->Addctr = 5;
             break;
         case 2:
-            pDiespr->Free5 = 8;
+            pDiespr->Addctr = 8;
             break;
         default:
-            pDiespr->Free5 = 1;
+            pDiespr->Addctr = 1;
             break;
         }
-        // Free4 steps down to 0
-        pDiespr->Free4 = (pDiespr->Free4 != 0) ? (pDiespr->Free4 - 1) : 0;
+        // Addpos steps down to 0
+        pDiespr->Addpos = (pDiespr->Addpos != 0) ? (pDiespr->Addpos - 1) : 0;
     }
 
     pPgt4 = &pDiespr->Pgt4[G.Cbuf_id][0];
@@ -255,8 +256,9 @@ VOID Die_spr_move_main(VOID)
 
             gte_ldv3(&V[0], &V[1], &V[2]);
             gte_rtpt();
-            // r0 = frames since Move_start; scales the vz offsets of the staged vertices below
-            r0 = (SHORT)(pDiespr->Free2 - pDiespr->Move_start);
+            // r0 = frames since Move_start. The vz offsets it scales change only the local V[]
+            // copies after all four corners are loaded into the GTE, so they have no effect
+            r0 = (SHORT)(pDiespr->Ctr - pDiespr->Move_start);
             gte_stsxy3((LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
             gte_ldv0(&V[3]);
             gte_rtps();
@@ -267,7 +269,7 @@ VOID Die_spr_move_main(VOID)
             V[2].vz += (r0 * (Row + 1)) >> 1;
             V[3].vz += (r0 * (Row + 1)) >> 1;
 
-            // each vertex colour is written to the current and the other buffer
+            // each vertex red value is written to the current and the other buffer
             v = (255 - pDiespr->Dist[Col][Row]) / 28 + pPgt4->r0;
             b = (UCHAR)v;
             if ((SHORT)v > 250)
@@ -307,9 +309,9 @@ VOID Die_spr_move_main(VOID)
         }
     }
 
-    if ((SHORT)pDiespr->Free2 > (SHORT)pDiespr->Move_start + DIE_SPR_MAIN_END_FRAMES)
+    if ((SHORT)pDiespr->Ctr > (SHORT)pDiespr->Move_start + DIE_SPR_MAIN_END_FRAMES)
     {
-        pDiespr->Free2 = 0;
+        pDiespr->Ctr = 0;
         pDiespr->Rno++;
     }
 }
@@ -329,7 +331,7 @@ VOID Die_spr_move_hold(VOID)
     pPgt4 = pDiespr->Pgt4[G.Cbuf_id];
 
     // row 15 (odd Col) gets vz += Rnd()&1 at Pos[Col][15]. Row 12 (even Col)
-    // gets vz += Rnd()&1 at Pos[Col][12..16] when Free2 is odd
+    // gets vz += Rnd()&1 at Pos[Col][12..16] when Ctr is odd
     for (Ctr2 = 0; Ctr2 < 17; Ctr2++)
     {
         for (Ctr1 = 0; Ctr1 < 17; Ctr1++)
@@ -338,7 +340,7 @@ VOID Die_spr_move_hold(VOID)
             {
                 pDiespr->Pos[Ctr1][Ctr2].vz += (Rnd() & 1);
             }
-            if ((Ctr2 == 12) && ((Ctr1 & 1) == 0) && ((pDiespr->Free2 & 1) != 0))
+            if ((Ctr2 == 12) && ((Ctr1 & 1) == 0) && ((pDiespr->Ctr & 1) != 0))
             {
                 for (Ctr3 = Ctr2; Ctr3 < 17; Ctr3++)
                 {
@@ -370,17 +372,17 @@ VOID Die_spr_move_hold(VOID)
         }
     }
 
-    // Free2 counts frames; at 61 it resets and Rno advances to the next state
-    pDiespr->Free2++;
-    if ((SHORT)pDiespr->Free2 >= 61)
+    // Ctr counts frames; at 61 it resets and Rno advances to the next state
+    pDiespr->Ctr++;
+    if ((SHORT)pDiespr->Ctr >= 61)
     {
-        pDiespr->Free2 = 0;
+        pDiespr->Ctr = 0;
         pDiespr->Rno++;
     }
 }
 
 #define DIE_ERASE_WAVE_BIAS 0x29F // added to the wave quotient
-#define DIE_ERASE_LAST_FRAME 200  // Free2 above this advances Rno
+#define DIE_ERASE_LAST_FRAME 200  // Ctr above this advances Rno
 
 VOID Die_spr_move_erase(VOID)
 {
@@ -389,15 +391,15 @@ VOID Die_spr_move_erase(VOID)
     LONG Dist;          // grid distance value of the current vertex
     LONG Tvy;           // wave height added to the vertex vy
     LONG Rgb;           // vertex red value after darkening, before clamping
-    LONG Sub;           // amount subtracted from the vertex colour
-    UCHAR b;            // clamped vertex colour
+    LONG Sub;           // amount subtracted from the vertex red value
+    UCHAR b;            // clamped vertex red value
     SVECTOR p0;         // grid vertex (column, row) of the current quad
     SVECTOR p1;         // grid vertex (column + 1, row)
     SVECTOR p2;         // grid vertex (column, row + 1)
     SVECTOR p3;         // grid vertex (column + 1, row + 1)
     POLY_GT4* pPgt4;    // next quad primitive of the current buffer
 
-    // wave height: vy += (rsin(Dist*0x40 + Free2*-0x80) >> 6) * Free2 /
+    // wave height: vy = (rsin(Dist*0x40 + Ctr*-0x80) >> 6) * Ctr /
     // (Dist*0x14/0xFF + 0x50) + 0x29F
     for (Ctr2 = 0; Ctr2 < 17; Ctr2++)
     {
@@ -405,8 +407,8 @@ VOID Die_spr_move_erase(VOID)
         {
             pDiespr->Pos[Ctr1][Ctr2].vy = 0;
             Dist = pDiespr->Dist[Ctr1][Ctr2];
-            Tvy = rsin((Dist * 0x40) + ((SHORT)pDiespr->Free2 * -0x80)) >> 6;
-            Tvy *= (SHORT)pDiespr->Free2;
+            Tvy = rsin((Dist * 0x40) + ((SHORT)pDiespr->Ctr * -0x80)) >> 6;
+            Tvy *= (SHORT)pDiespr->Ctr;
             Tvy /= (Dist * 20 / 255) + 80;
             Tvy += DIE_ERASE_WAVE_BIAS;
             pDiespr->Pos[Ctr1][Ctr2].vy += Tvy;
@@ -430,7 +432,8 @@ VOID Die_spr_move_erase(VOID)
             gte_rtps();
             gte_stsxy((LONG*)&pPgt4->x3);
 
-            // darken each vertex colour by its grid distance, clamped at 0
+            // darken each vertex red value by (255 - Dist) >> 5, clamped at 0. Dist above 255
+            // (the two far corners of row 16) gives -1, which raises red, with no upper clamp
             Sub = (255 - pDiespr->Dist[Ctr1][Ctr2]) >> 5;
             Rgb = pPgt4->r0 - Sub;
             b = (UCHAR)Rgb;
@@ -469,27 +472,27 @@ VOID Die_spr_move_erase(VOID)
         }
     }
 
-    pDiespr->Free2++;
-    if ((SHORT)pDiespr->Free2 > DIE_ERASE_LAST_FRAME)
+    pDiespr->Ctr++;
+    if ((SHORT)pDiespr->Ctr > DIE_ERASE_LAST_FRAME)
     {
-        pDiespr->Free2 = 0;
+        pDiespr->Ctr = 0;
         pDiespr->Rno++;
     }
 }
 
 VOID Die_spr_move_end(VOID)
 {
-    pDiespr->Free2++;
-    if ((SHORT)pDiespr->Free2 >= 181)
+    pDiespr->Ctr++;
+    if ((SHORT)pDiespr->Ctr >= 181)
     {
-        pDiespr->Free2 = 0;
+        pDiespr->Ctr = 0;
         pDiespr->Rno = 0;
     }
 }
 
 VOID Die_blood_move_main(VOID)
 {
-    SHORT Ctr;    // progress percent: 100 - pDiespr->Ctr
+    SHORT Ctr;    // progress percent: 100 - pDiespr->Ctr2
     SHORT Ctr1;   // column of the 16x16 grid, step 2
     SHORT Ctr2;   // row
     SHORT Ctr3;   // blood group, 0 to 2
@@ -501,7 +504,7 @@ VOID Die_blood_move_main(VOID)
     POLY_FT4* pBlood;   // next blood quad primitive of the current group and buffer
     LONG Amp;     // wave amplitude from two rcos terms
 
-    Ctr = (SHORT)(100 - pDiespr->Ctr);
+    Ctr = (SHORT)(100 - pDiespr->Ctr2);
     if ((SsVabTransCompleted(0) != 0) && (Ctr == 100))
     {
         Snd_se_stad(0x4000000, (VECTOR*)0x0);
@@ -528,10 +531,10 @@ VOID Die_blood_move_main(VOID)
                     switch (Ctr3)
                     {
                     case 0:
-                        if ((SHORT)pDiespr->Ctr < 5)
+                        if ((SHORT)pDiespr->Ctr2 < 5)
                         {
-                            pBlood->r0 = (UCHAR)((SHORT)pDiespr->Ctr * 40);
-                            Tvy = (SHORT)pDiespr->Ctr * (SHORT)pDiespr->Ctr * 14 + 360;
+                            pBlood->r0 = (UCHAR)((SHORT)pDiespr->Ctr2 * 40);
+                            Tvy = (SHORT)pDiespr->Ctr2 * (SHORT)pDiespr->Ctr2 * 14 + 360;
                         }
                         else
                         {
@@ -546,7 +549,7 @@ VOID Die_blood_move_main(VOID)
                     case 1:
                     {
                         // each case keeps its own block-local progress value
-                        LONG t1 = (SHORT)(pDiespr->Ctr - 4);   // frames since the second blood group started
+                        LONG t1 = (SHORT)(pDiespr->Ctr2 - 4);  // frames since the second blood group started
                         if (t1 >= 0)
                         {
                             if (t1 < 5)
@@ -572,7 +575,7 @@ VOID Die_blood_move_main(VOID)
                     }
                     case 2:
                     {
-                        LONG t2 = (SHORT)(pDiespr->Ctr - 9);   // frames since the third blood group started
+                        LONG t2 = (SHORT)(pDiespr->Ctr2 - 9);  // frames since the third blood group started
                         if (t2 >= 0)
                         {
                             if (t2 < 3)
@@ -609,14 +612,14 @@ VOID Die_blood_move_main(VOID)
                         p2.vz *= 2;
                         p3.vz *= 2;
 
-                        if ((SHORT)pDiespr->Ctr > 20)
+                        if ((SHORT)pDiespr->Ctr2 > 20)
                         {
-                            // 0x1000 is added to the second rcos result; written as
-                            // (a + 0x1000) + b, not a + (b + 0x1000)
+                            // 0x1000 is added to the first rcos result before the second
+                            // is added: keep the (a + 0x1000) + b grouping, not a + (b + 0x1000)
                             Amp = (rcos(Ctr3 * 0x10000 + Ctr1 * 0x40) + 0x1000)
                                 + rcos((Ctr3 * 7 + Ctr1) * 0x100);
                             Amp = Amp / 320;
-                            Amp *= (SHORT)pDiespr->Ctr - 20;
+                            Amp *= (SHORT)pDiespr->Ctr2 - 20;
                             switch ((Ctr1 >> 1) & 3)
                             {
                             case 0:
@@ -658,7 +661,7 @@ VOID Die_blood_move_main(VOID)
                             pBlood->r0 = (UCHAR)(Ctr * 6);
                             if (Ctr < 20)
                             {
-                                pDiespr->Blood_flg = 1;
+                                pDiespr->Free = 1;
                                 pBlood->tpage = 0xB5;
                                 pBlood->r0 = (UCHAR)(Ctr * 3);
                             }
@@ -671,17 +674,17 @@ VOID Die_blood_move_main(VOID)
             }
         }
     }
-    pDiespr->Ctr++;
+    pDiespr->Ctr2++;
 }
 
 VOID Die_spr_load(VOID)
 {
-    UCHAR die_type;     // death-demo sprite set id, from the player or the sub-player enemy
+    UCHAR die_type;     // death-demo sprite set id: the player Id, or 0x0E/0x0F for the sub-player
 
     die_type = G.Player.Id;
     if (((G.System_flg & SYS_DIE_BLOOD) == 0) && ((G.Status_flg & STAT_SUB_PLAYER) != 0) && (G.pEnemy[1]->Routine_0 == 3))
     {
-        Diedemo.Phase = 1;
+        Diedemo.Free2 = 1;
         die_type = 0x0E;
         if ((G.pEnemy[1]->Id & 4) != 0)
         {
@@ -695,32 +698,32 @@ VOID Die_spr_load(VOID)
     switch (die_type)
     {
     case 0x00:
-        Cd_read(DIED00_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED00.DIE");
         break;
     case 0x01:
     case 0x03:
     case 0x05:
     case 0x07:
     case 0x09:
-        Cd_read(DIED01_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED01.DIE");
+        Cd_read(DIED01_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED01.DIE");
         break;
     case 0x0E:
-        Cd_read(DIED0E_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED0E.DIE");
+        Cd_read(DIED0E_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0E.DIE");
         break;
     case 0x0F:
-        Cd_read(DIED0F_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED0F.DIE");
+        Cd_read(DIED0F_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0F.DIE");
         break;
     case 0x0C:
-        Cd_read(DIED0C_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED0C.DIE");
+        Cd_read(DIED0C_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0C.DIE");
         break;
     case 0x0D:
-        Cd_read(DIED0D_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED0D.DIE");
+        Cd_read(DIED0D_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0D.DIE");
         break;
     case 0x0B:
-        Cd_read(DIED0B_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED0B.DIE");
+        Cd_read(DIED0B_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0B.DIE");
         break;
     default:
-        Cd_read(DIED00_DIE, (ULONG*)0x80198000, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED00.DIE");
         break;
     }
 }
@@ -729,7 +732,7 @@ VOID Die_snd_trans(ULONG Size)
 {
     CHAR* pVab_id4;     // Vab_id slot 4, tested for a loaded VAB
 
-    memcpy(Arms_edt_buf, (UCHAR*)0x801A4220, Size);
+    memcpy(Arms_edt_buf, Die_vh_src, Size);
     pVab_id4 = &Vab_id[4];
     pVh_tbl[4] = (ULONG*)(Arms_edt_buf + EDT_VAB_OFS(Arms_edt_buf, Size));
     if (-1 < (SCHAR)*pVab_id4)
@@ -743,5 +746,5 @@ VOID Die_snd_trans(ULONG Size)
     {
         Vab_id[4] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[4], 4, 0x1020);
     } while ((SCHAR)Vab_id[4] == -1);
-    SsVabTransBody((UCHAR*)0x801A4E88, (SHORT)(SCHAR)Vab_id[4]);
+    SsVabTransBody(Die_vb_buf, (SHORT)(SCHAR)Vab_id[4]);
 }

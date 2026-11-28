@@ -16,13 +16,10 @@
 #include "ROOM.H"
 #include "DEF\FLAG.H"
 
-/* Bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay's parts work; JOINT.C's
- * generic ko_joint_trans2 reads these same bit values directly off be_flg, so the
- * meaning below is the true cross-overlay one, not a guess from this file alone --
- * still kept file-local per the per-overlay naming convention. */
-#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // (0x400) applies this part's own Size_x/y/z as a scale matrix in ko_joint_trans2 instead of the default joint scale; set on the wing parts (3-6) in Em3a_dmg_fire20 while they are shrunk frame-by-frame for the burn-away effect, cleared on the pQ_ptr copy once the burned replacement model (parts 13-16) is swapped in and no longer needs the per-frame resize
-#define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // (0x4000) skips the normal SortGT3_neo/SortGT4_neo draw path in ko_joint_trans2; set once at Init on parts 13-16, the hidden spare burned-wing models that only ever serve as a pTmd/pTmd2/pPacket/Poly_rgb copy source for Em3a_dmg_fire20's case 2, never drawn themselves
-#define EM3A_PARTS_BE_RYU         (1UL << 4)   // (0x10) enables the Parts_ryu flowing/falling overlay in ko_joint_trans2; set on part 1 in Em3a_Die_H2SO4 alongside Free[] writes that match JOINT.H's documented Parts_ryu scratch-field reuse, giving the dissolving acid-death part a dripping/falling animation
+// bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay, as read by ko_joint_trans2 (JOINT.C)
+#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // scale the part's draw matrix by its Size_x/y/z; set on parts 3-6 by Em3a_dmg_fire20 (when Burn_cnt is 0), on parts 0-12 by Em3a_Die_H2SO4 and, inside the literal 0x44A, on part 2 by Em3a_Die_gnml
+#define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // do not draw the part; set at init on parts 13-16, the source of the model data Em3a_dmg_fire20 copies over parts 3-6
+#define EM3A_PARTS_BE_RYU         (1UL << 4)   // draw with the Ryu_Parts sorts and run Parts_ryu; set on part 1 by Em3a_Die_H2SO4
 
 #define Cdir_ck ((LONG (*)())Cdir_ck)   // called here with an int result, not EM_SUB.H's narrower one
 #define Rnd ((LONG (*)())Rnd)   // called here with an int result, not EM_SUB.H's narrower one
@@ -40,395 +37,482 @@ extern VOID Pad_vib_set0();
 extern VOID Pad_vib_set1();
 
 /*
-    per-frame enemy-overlay entry point: dispatches Routine_0 and runs the
-    scale/attack-box and shadow checks common to every state
+    per-frame enemy-overlay entry point, idle while Stop_flg bit 0x20000000 is
+    set: counts down the damage and flame timers, dispatches Routine_0, animates
+    the wings, emits shock sparks while Biri_cnt runs, picks Be_flg bits for
+    airborne or grounded and runs the Oba and Sca collision checks
 */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    initializes spawn state: life, hit boxes, wings and starting move
+    set up a spawn: clear the work area, life 150 (100 in easy mode), shadow,
+    hit box, hidden parts 13-16 and wings; start waiting, or clinging to a
+    wall when Type bit 0x10 is set; register the player-damage handler
 */
 static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the Routine_1 movement state and caches its scratch fields
+    choose the target, run the Routine_1 move and save its routine numbers and
+    speeds for Em3a_dmg_nml to restore; Room_enemy_flg bit 0x20 holds off the
+    grab for 60 frames
 */
 static VOID Em3a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    idles, then picks the next move once the wait timer expires
+    stand for 30-61 frames (20 when Wait_short is set), then go to
+    Em3a_Move_select
 */
 static VOID Em3a_Move_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    picks the fly, walk or attack routine based on distance to the target
+    pick the next move: beyond 6000 from the target (or while No_catch runs) a
+    walk or turn with the flight attack enabled; closer, a turn or threat
+    display with the mid-air grab enabled. Without wings the far choice is
+    walk2 and the near one a turn. Fly_type is 0 beyond 10000, 1 for the rest
+    of the far case and 2 when near
 */
 static VOID Em3a_Move_select(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    switches to the escape routine once wing damage calls for it
+    unless Type bit 0 is set, switch to the escape turn when Dmg_set is set and
+    the wings remain
 */
 static VOID Ck_esc_set(ENEMY_WORK* pEm);
 
 /*
-    dispatches the flight sub-state and plays its sound
+    run the flight step, advance the motion and play its sequence sounds
 */
 static VOID Em3a_Move_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    launches the enemy into the air
+    take off: rise with growing upward speed until Spd_y passes the Fly_type
+    threshold in fly_spd_tbl, then set the forward speed and go to the arc step;
+    the first frame saves the take-off x/z and raises ground smoke
 */
 static VOID Em3a_Mv_fly00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    spawns the ground smoke effects under the enemy
+    spawn six smoke effects on the ground around the enemy
 */
 static VOID Set_under_smoke(ENEMY_WORK* pEm);
 
 /*
-    rising flight toward the target with a body-slam attack check
+    flight arc with Timer0 as gravity: with Atck_ok, each frame until a body
+    attack connects, steer at the target and test for one. Near the apex it
+    can switch to the wall move (Wall_ok and a wall contact) or grab the main
+    player (Catch_ok); once falling close to the ground it goes to
+    Routine_2 2. Also used by the knock-back, burning and death falls
 */
 static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    falling flight until landing
+    touch down: snap to the ground, hop once more while slowing forward, and
+    go to Routine_2 3 on the second landing
 */
 static VOID Em3a_Mv_fly20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    brief ground pause before the next attack or death check
+    pause 15-30 frames on the ground, then reselect a move (walk2 if the player
+    is dead); the escape check runs every frame
 */
 static VOID Em3a_Mv_fly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the attack sub-state
+    run the grab-attack step
 */
 static VOID Em3a_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    starts the grab attack on the player
+    start the grab on the main player: switch the player to Routine_0 5 with
+    this enemy's motion data and set the approach speed
 */
 static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    holds and damages the grabbed player over time
+    close in during the opening motion, then cling and bob, taking 3 life every
+    fourth frame, until button mashing or the duration timer ends the grab or
+    the player dies
 */
 static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    falls from the grab attack back to the ground
+    let go: spin while backing off and falling; after landing reselect a move,
+    waiting 30 frames first when the wings are gone, and hold off the next grab
 */
 static VOID Em3a_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    turns toward the target before resuming movement
+    turn toward the target (away if it is dead) in bursts with pauses, for up
+    to 60 frames or until facing it, then go to newfly, or walk2 without wings
+    or with the main player dead; without wings it can also grab on contact
 */
 static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    steers and moves toward the current destination; Kan and Seq are unused
-*/
+    walk-family steering shared by Em3a_Move_walk and Em3a_Move_walk3: route to
+    the main player with Root_ck, turn toward Dest (away if the player is dead),
+    sway and step forward; Kan and Seq are unused
+ */
 static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walks toward the target, switching routine once close or blocked
+    walk for Timer0 frames (half the target distance / 50), or until the
+    never-assigned local dir reads 0; then advance Fly_type and go to newfly,
+    or back to move select if the target is still in the far band Fly_type
+    names. Fly_type 1 ending in newfly swaps the flight attack for the grab
 */
 static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    turns to face away from the target before escaping
+    turn to the quarter heading nearest to directly away from the target, then
+    launch newfly with wall landing allowed
 */
 static VOID Em3a_Move_escturn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the wall-crawl sub-state
+    run the wall step
 */
 static VOID Em3a_Move_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    lands on and attaches to the wall
+    switch to the wall hit box and play the wall-landing motion; when it ends,
+    set Be_flg bit 2, move 783 forward, tilt 0x400 onto the wall and go to the
+    cling step
 */
 static VOID Em3a_Mv_wall00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    waits on the wall until damaged or timed out
+    cling to the wall for 135-165 frames or until Dmg_set is raised
 */
 static VOID Em3a_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    drops off the wall back to the ground
+    drop off the wall, spinning and untilting; on landing restore the standing
+    hit box and go to the wait move, or to Routine_2 2 when Routine_0 is not 1
+    (burn-away after Em3a_dmg_fire30)
 */
 static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays a threat display before resuming movement
+    threat display: rise to 783 above the ground, bob for six half cycles with
+    smoke from the second on, then descend and go to move select
 */
 static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walks toward the player, attacking on contact
+    walk toward the main player along Root_ck points with random pauses, going
+    to the turn move when Timer0 runs out; grab on contact unless No_catch or
+    Room_enemy_flg bit 0x20 blocks it
 */
 static VOID Em3a_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the scripted wall-set sub-state
+    run the spawn-on-wall step; its last step is Em3a_Mv_wall20
 */
 static VOID Em3a_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    attaches to a scripted wall position
+    place a wall-spawned enemy: move 783 forward and tilt it onto the wall
 */
 static VOID Em3a_Mv_wallset00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    holds the scripted wall position until released
+    cling until Sce_free0 is nonzero or Dmg_set is raised
 */
 static VOID Em3a_Mv_wallset10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the extended-flight sub-state
+    run the second flight pattern (take-off, swoop, touch down, run-out),
+    advance the motion and play its sequence sounds
 */
 static VOID Em3a_Move_newfly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    climbs and falls while attacking, used by the extended flight
+    swoop: like Em3a_Mv_fly10, but after the apex it reverses gravity past the
+    saved height Em_keep and then sinks at a constant speed; the height test
+    compares Pos_y with a ground-relative value. Wall and grab checks apply
+    only in the first two phases
 */
 static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    cruises toward a landing point, escaping after repeated short hops
+    after landing, run forward for up to 15 frames or until a wall, pause, then
+    reselect a move (walk2 if the player is dead); the third landing in a row
+    within 800 in x and z of the take-off point starts walk3
 */
 static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    extended walk toward the target before resuming normal movement
-*/
+    walk with Em3a_steer_update for 450 frames, or until the target is within
+    1700, then return to move select; entered from Em3a_Mv_newfly30 after three
+    landings near the take-off point
+ */
 static VOID Em3a_Move_walk3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the damage-reaction routine for the current attack type
+    run the damage reaction for the damage type in Routine_1 (1-19)
 */
 static VOID Em3a_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal hit reaction: blood/fire effect, then resumes the move routine
+    light hit reaction: blood or fire effect and cry, escape check, then restore
+    the saved move routine and speeds and run it in the same frame
 */
 static VOID Em3a_dmg_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    lowers the life threshold that triggers the escape routine
+    raise Dmg_set when hit on a wall, or, with wings and Esc_limit left, when
+    life is below Esc_limit thirds of full life (using up one Esc_limit)
 */
 static VOID Esc_dmg_ck(ENEMY_WORK* pEm);
 
 /*
-    dispatches the stagger/fall sub-state from a lethal-class hit
+    run the knock-down step and save the speeds
 */
 static VOID Em3a_dmg_ftl(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    knocks the enemy down, or switches to a wall/ground recovery
+    heavy hit, with a cry: on the ground, twitch the wings and return to the
+    wait move; on a wall, react as Em3a_dmg_nml; in the air, bleed, play the
+    cry a second time unless No_snd is set and start a knock-down fall
 */
 static VOID Em3a_dmg_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flies backward away from the target after being knocked down
+    set up a hit fall in the arc step: no forward speed, vertical speed taken
+    from the saved Spdy_stk (40 if that is upward, i.e. negative), gravity 40,
+    heading turned up to 0x100 away from the target, attacks and wall landing
+    disabled, and the escape check
 */
 static VOID Dmg_ftl00_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays a blood-effect combo hit, then falls back to the normal reaction
+    add blood on part 0 or 1, then react as Em3a_dmg_nml
 */
 static VOID Em3a_dmg_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grounded normal hit reaction
+    Em3a_dmg_ftl00 with an extra blood effect on its first frame, then the
+    knock-down steps
 */
 static VOID Em3a_dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the burning sub-state
+    run the burning step and save the speeds
 */
 static VOID Em3a_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    catches fire, lighting the wings or falling if ungrounded
+    fire hit: without wings, change the damage type to 7; otherwise lower
+    Burn_cnt by 15, darken the wing parts once it is 0, and go to the grounded
+    burn, wall drop or burning fall step
 */
 static VOID Em3a_dmg_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    burning variant of the rising-flight reaction
+    Em3a_Mv_fly10 fall with a flame on a random part each frame
 */
 static VOID Em3a_dmg_fire10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    shrinks and fades the burning wings
+    on the ground, flap while stepping the sizes of parts 3-6 down (drawn scaled
+    only when Burn_cnt is 0); then, if burnt out, copy the model data of parts
+    13-16 over them and clear Wing_flg, else keep burning 16 frames; return to
+    move select
 */
 static VOID Em3a_dmg_fire20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    burning variant of the falling-flight reaction
+    Em3a_Mv_wall20 drop with a flame on a random part each frame
 */
 static VOID Em3a_dmg_fire30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    acid-splash hit reaction
+    acid hit: Em3a_dmg_ftl00 with two extra effects on its first frame, then the
+    knock-down steps
 */
 static VOID Em3a_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    electrified hit reaction
+    electric hit: Em3a_dmg_ftl00 plus 20 frames of sparks, then the knock-down
+    steps
 */
 static VOID Em3a_dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the second burning sub-state
+    run the second burning step and save the speeds
 */
 static VOID Em3a_dmg_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    catches fire a second time, scaling the burn severity
+    weaker fire hit: lower Burn_cnt by 6; while it stays above 0 or without
+    wings, add a flame (at most every 15 frames) and react as Em3a_dmg_nml;
+    once burnt out, darken the wing parts and branch as Em3a_dmg_fire00
 */
 static VOID Em3a_dmg_fire200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the death routine for the current attack type
+    run the death routine for the damage type in Routine_1 and set the enemy's
+    dead flag
 */
 static VOID Em3a_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the normal death-fall sub-state
+    run the plain death step
 */
 static VOID Em3a_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the death blood/sound and begins falling
+    death blood and cry; on the ground start the final motion at once, else
+    start a fall (leaving the wall first)
 */
 static VOID Em3a_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flight-style fall during death
+    fall with Em3a_Mv_fly10
 */
 static VOID Em3a_Die_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    finishes the death fall on the ground
+    snap to the ground and play the death motion, then enter the dead state
 */
 static VOID Em3a_Die_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grounded death reaction with extra blood/fire on a killing blow
+    plain death with extra blood; unless the damage type is 9 with Damage_no 3
+    or more, part 2 is thrown off with effects (and for types 9, 17 and 19 the
+    body is tinted)
 */
 static VOID Em3a_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches the burning-death sub-state
+    run the burning death step
 */
 static VOID Em3a_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    burns the body on death
+    spawn flames, darken parts 0-12, then start the plain death
 */
 static VOID Em3a_Die_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    acid-dissolve death reaction
+    acid death: effects, tint and size scaling on parts 0-12 and Parts_ryu on
+    part 1, then the plain death; while Wing_flg is nonzero, each of parts 3-6
+    shrinks by 0x40 a frame as long as its Size_x is above 0xC00
 */
 static VOID Em3a_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    electrified death reaction
+    electric death: blood, 45 frames of sparks and a body tint, then the plain
+    death
 */
 static VOID Em3a_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scenario-triggered routine; the body is empty
+    Routine_0 4 handler; the body is empty
 */
 static VOID Em3a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    settles the corpse and moves its shadow
+    dead state: the first call sets Be_flg bits 0x42 and clears Room_enemy_flg
+    bit 0x20; every call updates the shadow
 */
 static VOID Em3a_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grows and recolors the shadow sprite after death
+    recolour the shadow quads, then widen them over 90 frames
 */
 static VOID Em3a_kage_move(ENEMY_WORK* pEm);
 
 /*
-    runs the player-damage reaction sequence with Dual Shock vibration
+    player-side handler for this enemy's grab, called with the player work:
+    start, held (random blood and vibration) and, once the enemy sets Routine_1
+    3, the release motion that returns control; a nonzero Routine_2 plays a
+    sound once
 */
 VOID PLDAMAGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    rotates a wing part to the given angle
+    set the rotation of part No & 0x3F to (-Rx, -Ry) and of the part two above
+    to (Rx, Ry); bit 0x40 of No skips the first and bit 0x80 the second
 */
 static VOID Wing_set(ENEMY_WORK* pEm, ULONG No, SHORT Rx, SHORT Ry);
 
 /*
-    advances the wing animation and sparks each frame
+    while Fire_cnt runs, flame the winged enemy every other frame; while
+    Wing_flg bit 0x80 is set, run the wing routine Wroutine_0
 */
 static VOID Em3a_Wing(ENEMY_WORK* pEm);
 
 /*
-    flaps the wings rapidly from a wing hit
+    flap parts 3-6 for 12 frames, then stop the wing routine
 */
 static VOID Em3a_Wing_dmg(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
 /*
-    flaps the wings continuously
+    flap parts 3-6 until Wing_flg bit 0x80 is cleared elsewhere
 */
 static VOID Em3a_Wing_cont(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
 /*
-    flaps the wings to recover upright
+    flap parts 3 and 4 only through one stroke up and down, then stop the wing
+    routine; no code here sets Wroutine_0 to select it
 */
 static VOID Em3a_Wing_right(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
 /*
-    steps the fast wing-flap angle state machine
+    step the wing angle between -0x100 and 0x300 by 0x200 a frame, using the
+    same value for Fwing_ang and Bwing_ang
 */
 static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
 // Get_target_pl has no prototype here: Em3a_Move calls it through an implicit declaration by design
 
 /*
-    checks whether the target is in range and facing to be hit
+    return 1 if the player (Pl set: the sub-player) is nearer than Range, within
+    Dir of the heading, alive and without Damage_cnt bit 0x80, else 0
 */
 static ULONG Touch_ck_main(ENEMY_WORK* pEm, ULONG Pl, LONG Range, SHORT Dir);
 
 /*
-    checks and applies a body-slam hit on the player or sub-player
+    body attack: hit the main player, else the sub-player, if touching, for 20
+    damage; return 0 for no hit, 1 for a hit and 2 for a kill
 */
 static ULONG Bodyatck_ck(ENEMY_WORK* pEm);
 
 /*
-    switches the player into its damage routine
+    put the player (pl set: the sub-player) into Routine_0 2 with Routine_1
+    dir + 2 and set Damage_cnt bit 0x80
 */
 static VOID Em3a_Pl_to_dmg(ULONG pl, UCHAR dir);
 
 /*
-    switches the player into its death routine
+    put the player (pl set: the sub-player) into Routine_0 3
 */
 static VOID Em3a_Pl_to_die(ULONG pl);
 
 /*
-    spawns a blood effect on a body part
+    spawn the blood_id_tbl[type] effect on part parts, turned toward the target:
+    attached to the part if Id bit 0x80 is set, else at its world position
 */
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type);
 
 /*
-    spawns a fire or smoke effect at a body part
+    spawn the blood_id_tbl[Type & 0x7F] effect at the part and offset in row Tbl
+    of fire_ofs_tbl; with Type bit 0x80 it is placed through Set_smoke at ground
+    height below the part
 */
 static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl);
 
 /*
-    spawns a smoke effect offset from the enemy
+    spawn the blood_id_tbl[Type & 0x7F] effect at pBs plus pOf rotated by the
+    enemy's angles
 */
 static VOID Set_smoke(ENEMY_WORK* pEm, ULONG Type, SVECTOR* pBs, SVECTOR* pOf);
 
 /*
-    resizes the enemy's hit box for climbing or standing
+    set the Atd[0] box: Type 0 standing (800 x 1400, At_h 1000), otherwise the
+    wall form (4 x 4, At_h 2000, no Y offset)
 */
 static VOID Set_schit(ENEMY_WORK* pEm, ULONG Type);
 

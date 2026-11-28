@@ -384,12 +384,12 @@ void recent_add(const char* path)
     }
 }
 
-/* The header directory next to the executable: ..\Bio2\prog\def. */
+/* The header directory next to the executable: ..\Bio2\def. */
 void make_default_def(void)
 {
     char rel[MAXP];
     char full[MAXP];
-    snprintf(rel, sizeof(rel), "%s\\..\\Bio2\\prog\\def", A.exe_dir);
+    snprintf(rel, sizeof(rel), "%s\\..\\Bio2\\def", A.exe_dir);
     if (GetFullPathNameA(rel, sizeof(full), full, NULL))
     {
         snprintf(A.default_def, sizeof(A.default_def), "%s", full);

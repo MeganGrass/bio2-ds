@@ -1,9 +1,5 @@
-/* ssvol.c - LIBSND member SSVOL (no PSY-Q archive member matches as a whole).
- * _SsSndSetVol / SsSeqSetVol / SsSepSetVol: the 4.6/4.7 revision (SSVOL_2):
- * when the score's flags word is exactly 1 the volume goes to the voice
- * manager with arg3 = 1, otherwise it is only latched in voll/volr.
- * SsSeqGetVol is byte-identical to the 3.5 SSVOL member.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* ssvol.c - LIBSND member SSVOL: set and get the volume of a sequence.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndSetVol(short sep_access_num, short seq_num, short voll, short volr)
@@ -51,6 +47,9 @@ void SsSepSetVol(short sep_access_num, short seq_num, short voll, short volr)
     }
 }
 
+/*
+    copy the left/right volume of sequence access_num, sep seq_num to *voll / *volr
+ */
 void SsSeqGetVol(short access_num, short seq_num, short* voll, short* volr)
 {
     _SsVmGetSeqVol(access_num | (seq_num << 8), voll, volr);

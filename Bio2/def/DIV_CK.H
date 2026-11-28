@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\DIV_CK.H
+ *  D:\Bio2\def\DIV_CK.H
  */
 
 #ifndef DIV_CK_H
@@ -20,8 +20,7 @@
     `break 0x1C00` and `break 0x1800` assemble to 0x0007000D and 0x0006000D, the words the compiler emits.
     The PSY-Q 4.0 compiler (GNU C 2.7.2.SN32.3.7) writes a C division as that 3-operand macro, `div res,num,den`,
     and ASPSX 2.56 expands it to exactly the sequence above, so the plain C operators give those words.
-    (GNU C 2.95.2, which the CCPSX driver picks up through PSYQ_PATH when it is not pointed at the 4.0 compiler,
-    emits its own shorter check with break 7 instead.)
+    (GNU C 2.95.2 emits its own shorter check with break 7 instead, so the match depends on the 4.0 compiler.)
     Divides by constants are not affected (they use multiply-high).
     Use DIV_S / MOD_S for signed operands, DIV_U / MOD_U for unsigned ones. res must be an lvalue.
  */

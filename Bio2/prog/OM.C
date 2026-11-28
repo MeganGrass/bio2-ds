@@ -30,13 +30,13 @@
 
 CC_WORK Cc_work;                  // colour/texture-change animation state for all parts
 
-SHORT Om_fall_old_dir_x;          // write-only: facing saved when the fall direction was chosen
+SHORT Om_fall_old_dir_x;          // write-only: box Cdir_x saved when the fall direction was chosen
 SHORT Om_fall_old_dir_y;          // unused
-SHORT Om_fall_old_dir_z;          // write-only: facing saved when the fall direction was chosen
+SHORT Om_fall_old_dir_z;          // write-only: box Cdir_z saved when the fall direction was chosen
 
-SHORT Om_fall_dir_x;              // falling-box direction (+1/-1) along X
+SHORT Om_fall_dir_x;              // falling-box direction along X: -1, 0 or +1
 SHORT Om_fall_dir_y;              // unused
-SHORT Om_fall_dir_z;              // falling-box direction (+1/-1) along Z
+SHORT Om_fall_dir_z;              // falling-box direction along Z: -1, 0 or +1
 
 SHORT Om_fall_dir;                // unused
 
@@ -46,7 +46,7 @@ VOID Om_init(ULONG Om_no, ULONG* pTmd_adr)
     MODEL_WORK* pMw;        // generic model view of pOm, starting at its Attribute field for the packet presets
 
     pOm = &G.Ob_model[Om_no];
-    // the TMD is mapped to VRAM only when it differs from the last one mapped (G.pOld_tmd)
+    // the TMD's texture page and CLUT are mapped only when it differs from the last one mapped (G.pOld_tmd)
     if (G.pOld_tmd != pTmd_adr)
     {
         G.pOld_tmd = pTmd_adr;
@@ -66,7 +66,7 @@ VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
     ULONG Poly_num;         // polygon count of the TMD block being patched
     ULONG Clut;             // CLUT id for the colour-change row (VRAM x 0x130, y 0x1E0 + Col_wk_no)
     ULONG i;    // loop counter
-    ULONG D0;               // original CLUT y (left unset if the model has no polygons)
+    ULONG D0;               // packet CLUT y before patching, GT4 over GT3 (unset if the model has no polygons)
     ULONG* p;               // walks the packets, one polygon per step
     ULONG* pPkt;            // first packet of the GT3 / GT4 block
     OBJ_MODEL_WORK* pMw;    // object model that owns the colour-change part
@@ -148,7 +148,7 @@ VOID Tex_ctr(VOID)
     ULONG (*pOt)[16];       // ordering table of the current draw buffer
     ULONG i;    // loop counter
     ULONG D0;               // current draw buffer id (G.Cbuf_id)
-    ULONG D1;               // number of colour-change parts
+    ULONG D1;               // number of colour/texture-change parts
     ULONG x;                // VRAM destination x of the copy
     ULONG y;                // VRAM destination y of the copy
     UCHAR Ctr;              // part control byte: bit 7 colour change, bit 6 texture change, low bits the mode
@@ -344,7 +344,7 @@ VOID Om_move(VOID)
                 Oma_pull((ENEMY_WORK*)&pG->Player, pOm);
             }
 
-            // falling box: start the fall when pushed off a ledge
+            // falling box: start the fall when Sca_ck_hit_om returns bit 4 for an idle box
             if ((pOm->Id == 2) && (pOm->Routine_0 == 0) && ((Sca_ck_hit_om(pOm, 0x4000, 0x100) & 4) != 0))
             {
                 Om_set_fall_dir(pOm);
@@ -354,7 +354,10 @@ VOID Om_move(VOID)
         pOm->Water = 0;
     }
 
-    // player pushes a single pushable object
+    // player pushes a single pushable object: Push_cnt counts the frames, and from the 6th on the
+    // move is tested against the room, the enemies and the other objects. the 6th frame only sets
+    // STAT_PUSH_OBJ and restores the position; from the 7th an unblocked move is kept. a blocked
+    // move restores the position and resets Push_cnt
     if ((Hit_cnt == 1) && (pHit_om != NULL))
     {
         pOm = pHit_om;
@@ -509,9 +512,6 @@ VOID Om_trans(VOID)
     }
 }
 
-// re-reads Pos_x/Pos_z from the model for each splash store (volatile read)
-#define Vm(p) ((volatile OBJ_MODEL_WORK*)(p))
-
 VOID Om_move_box(OBJ_MODEL_WORK* pOm)
 {
     static SHORT Pos_spd;           // horizontal speed along the fall direction
@@ -519,7 +519,7 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
     static SHORT Dir_spd;           // tilt speed of the box
     static SHORT Dir_spd_add;       // tilt acceleration per frame
     static SHORT Fall_spd;          // vertical fall speed
-    static SHORT Dir_sum;           // total tilt applied so far, capped at 0x400 (a quarter turn)
+    static SHORT Dir_sum;           // tilt total; the step passing 0x400 (a quarter turn) is trimmed, Dir_sum is not
     static SHORT Ground;            // ground height under the box, read once when the drop starts
     static SVECTOR Add_dir;         // rotation added to the box this frame
     static UCHAR In_water_flg;      // set once the box has entered the water
@@ -577,7 +577,7 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
 
             if (pOm->Routine_1 == 13)
             {
-                // unprototyped call: the callee's third argument is never set
+                // unprototyped call with three arguments: the callee's fourth (Flg) is never set
                 Ground = ((LONG (*)())Sca_get_ground)((VECTOR*)pOm->Atd, 450, 0x4000);
                 pOm->Old_x = pOm->Pos_x;
                 pOm->Old_z = pOm->Pos_z;
@@ -665,8 +665,6 @@ VOID Om_set_fall_dir(OBJ_MODEL_WORK* pOm)
     SHORT Dx;    // object X minus player X
     SHORT Dz;    // object Z minus player Z
 
-    // the object falls along the axis on which it is farther from the player: within 900 units in X
-    // it falls along Z (toward the side it is on), otherwise along X (away from the player)
     Dx = (SHORT)(pOm->Pos_x - G.Player.Pos_x);
     Dz = (SHORT)(pOm->Pos_z - G.Player.Pos_z);
     if (((Dx >= 0) ? Dx : -Dx) < 900)

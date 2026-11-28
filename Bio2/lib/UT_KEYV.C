@@ -1,13 +1,16 @@
-/* ut_keyv.c - LIBSND member UT_KEYV (no PSY-Q archive member matches whole).
- * Same bodies as the 3.7/4.0 UT_KEYV member; the only differences are the
- * 0x36-byte _svm_voice stride (struct SpuVoice).
- * SsUtKeyOffV is byte-identical to the 3.7 member.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* ut_keyv.c - LIBSND member UT_KEYV: key on / key off a given voice.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
-/* note2pitch2 and sub_80083638 are the linked symbols (defined by VM_NOWOF; the stock VM_NOFF member is not linked). */
+
 unsigned short note2pitch2(unsigned short note, unsigned short fine);
 void sub_80083638(char voice);
 
+/*
+    like SsUtKeyOn but on the caller's voice: _SsVmAlloc is not called, so the voice's priority is
+    left as it was and the other voices are not aged (the voice's own age is still zeroed).
+    returns the voice number, or -1 when _snd_ev_flag is 1, voice is out of range, setup fails or
+    the tone has no VAG
+ */
 short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
          short fine, short voll, short volr)
 {
@@ -88,6 +91,9 @@ short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
     return voice;
 }
 
+/*
+    key off a voice with _SsVmKeyOffNow.  returns 0, or -1 when busy or voice is out of range
+ */
 short SsUtKeyOffV(short voice)
 {
     if (_snd_ev_flag == 1)

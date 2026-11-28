@@ -27,20 +27,18 @@
 #include "DOOR.H"
 #include "DEF\FILECODE.H"
 
-// St_prim_a, St_prim_b, St_prim_c and St_prim_d are fixed-RAM screen buffers, addressed below by cast
-
-SHORT Move_x;   // item box shimmer offset
-USHORT sw;      // shimmer direction flag
+SHORT Move_x;   // pulse value 0..0x3F that colours the item box highlight lines
+USHORT sw;      // pulse direction of Move_x, non-zero = falling
 
 VOID St_init01(VOID)
 {
     register STATUS* pSt;   // local alias for global St status-screen state
     register GLOBAL* pG;    // local alias for global G game state
-    register ULONG i;  // item box slot index, counted down
+    register ULONG i;  // visible item box row, counted down
 
     pSt = &St;
 
-    Cd_read(ITEMALL_PIX, (ULONG*)0x8019C000, 0, (UCHAR*)"ITEM_ALL");
+    Cd_read(ITEMALL_PIX, (ULONG*)St_item_img, 0, (UCHAR*)"ITEM_ALL");
     pSt->Main_rtn = 1;
     St.Sub_rtn0 = 3;
 
@@ -54,7 +52,7 @@ VOID St_init01(VOID)
 
     pG = &G;
     Pix_trans_pl(7, pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id,
-        (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id * 0x4B0));
+        (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id * 0x4B0));
 
     Move_x = 1;
     sw = 0;
@@ -64,7 +62,7 @@ VOID St_init01(VOID)
     {
         i--;
         Pix_trans_pl(i * 3 + 10, pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id,
-            (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id * 0x4B0));
+            (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id * 0x4B0));
     } while (i != 0);
 
     Fade_set(0x200, -0x1800, 7, 1);
@@ -125,9 +123,9 @@ VOID St_select_item_m(VOID)
 {
     register STATUS* pSt;   // local alias for global St status-screen state
     register GLOBAL* pG;    // local alias for global G game state
-    register ULONG c_old;   // item-list cursor slot before this frame's d-pad move (10 = left the list)
-    register LONG i;  // scratch: item slot index
-    ULONG nsel;             // new Ibox_sel (item box top slot) after a 5-slot page scroll
+    register ULONG c_old;   // item-list cursor before this frame's d-pad move; set to 10 when up leaves the list
+    register LONG i;  // visible item box row
+    ULONG nsel;             // new Ibox_sel (item box top slot) after a one-step up scroll or a five-slot jump
     ULONG id;               // item id whose icon image is being transferred
 
     pSt = &St;
@@ -151,7 +149,7 @@ VOID St_select_item_m(VOID)
             {
                 if (pG->SaveData.Item_work[(ULONG)pSt->Icursol_main].Size == 2)
                 {
-                    UCHAR tmp;  // partner half-slot of a 2-slot item, used to land on the item's first slot
+                    UCHAR tmp;  // cursor value before the decrement below: the 2-slot item's first slot, or 2 when on slot 1 (which stays on slot 1)
 
                     if ((ULONG)pSt->Icursol_main == 1)
                     {
@@ -206,6 +204,7 @@ VOID St_select_item_m(VOID)
         else if ((G.Key_trg & KEY_STATUS) != 0 && St.Exit_flg == 1)
         {
             Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            // state 1 is St_fade_out_wait, so St_fade_out_set is skipped and no fade-out is started
             St.Sub_rtn0 = 1;
         }
         break;
@@ -364,7 +363,7 @@ VOID Exchange_item(VOID)
     register STATUS* pSt;       // local alias for global St status-screen state
     register GLOBAL* pG;        // local alias for global G game state
     ITEM_WORK bk_work;          // backup of the carried item entry before it is overwritten by the swap
-    register LONG space_num;    // free slot index in the carried item list (Search_item result)
+    register LONG space_num;    // Search_item result: first empty carried slot, or the empty-slot count in swap case 1
     register ULONG sel;         // item box slot being exchanged (Ibox_sel + 2, wrapped to 64 slots)
     register ULONG main_idx;    // carried item list slot under the cursor
     register ULONG type;        // swap case: bit1 = carried item is 2-slot, bit0 = box item is 2-slot
@@ -434,7 +433,7 @@ num_add:
                         pG->SaveData.Item_boxwork[sel].Num = 0;
                         pG->SaveData.Item_boxwork[sel].Size = 0;
 
-                        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+                        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
                         return;
                     }
                 }
@@ -465,8 +464,8 @@ num_add:
         pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
         pG->SaveData.Item_boxwork[sel].Size = bk_work.Size;
 
-        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-        Pix_trans(main_idx / 2 + main_idx, (ULONG*)(0x8019C000 + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+        Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
 
         Sort_item();
         break;
@@ -507,9 +506,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = bk_work.Size;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(0, (ULONG*)(0x8019C000 + pG->SaveData.Item_work[0].Id * 0x4B0));
-            Pix_trans(1, (ULONG*)(0x8019C000 + (pG->SaveData.Item_work[0].Id + 0x56) * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(0, (ULONG*)(St_item_img + pG->SaveData.Item_work[0].Id * 0x4B0));
+            Pix_trans(1, (ULONG*)(St_item_img + (pG->SaveData.Item_work[0].Id + 0x56) * 0x4B0));
         }
         break;
 
@@ -553,8 +552,8 @@ no_space:
         pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
         pG->SaveData.Item_boxwork[sel].Size = 3;
 
-        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-        Pix_trans(space_num / 2 + space_num, (ULONG*)(0x8019C000 + pG->SaveData.Item_work[space_num].Id * 0x4B0));
+        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+        Pix_trans(space_num / 2 + space_num, (ULONG*)(St_item_img + pG->SaveData.Item_work[space_num].Id * 0x4B0));
         break;
 
     case 3:
@@ -575,9 +574,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = 3;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(0x8019C000 + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
-            Pix_trans((main_idx + 1) / 2 + main_idx + 1, (ULONG*)(0x8019C000 + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+            Pix_trans((main_idx + 1) / 2 + main_idx + 1, (ULONG*)(St_item_img + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
         }
         else
         {
@@ -596,9 +595,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = 3;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(0x8019C000 + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(0x8019C000 + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
-            Pix_trans((main_idx - 1) / 2 + main_idx - 1, (ULONG*)(0x8019C000 + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
+            Pix_trans((main_idx - 1) / 2 + main_idx - 1, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
         }
         break;
     }
@@ -640,16 +639,16 @@ VOID St_init_itembox(VOID)
     auto LINE_F2* lf2;          // write cursor in the St_prim_c line buffer
     register SPRT* sp;          // write cursor in the St_prim_d sprite buffer
     register ULONG clut;        // CLUT id shared by the item box sprites
-    register ULONG i;  // sprite index, counted down
+    register ULONG i;  // sprite, quad or line index, counted down
     register ULONG j;  // copy counter, counted down from 2
 
-    pft4 = (POLY_FT4*)0x80198000;   // St_prim_a
-    pf4 = (POLY_F4*)0x80198800;     // St_prim_b
-    lf2 = (LINE_F2*)0x80199000;     // St_prim_c
-    sp = (SPRT*)0x80199200;         // St_prim_d
+    pft4 = St_prim_a;
+    pf4 = St_prim_b;
+    lf2 = St_prim_c;
+    sp = St_prim_d;
     clut = GetClut(0, 0x1E7);
 
-    // init item box icon sprites
+    // init the item box frame and button sprites
     for (i = 25; i > 0; )
     {
         i--;
@@ -668,7 +667,7 @@ VOID St_init_itembox(VOID)
         }
     }
 
-    // init item box poly-FT4 cells
+    // init the item icon quads: one for the row scrolling in and five for the visible rows
     for (i = 6; i > 0; )
     {
         i--;
@@ -725,15 +724,15 @@ VOID St_init_itembox(VOID)
 }
 
 // 4 x {y offset, r, g, b} for the POLY_F4 rows
-static UCHAR St_ibox_f4_tbl[4][4] =
+static UCHAR f4_tbl[4][4] =
 {
     {26, 48, 48, 48},     // 0 //
     {46, 48, 48, 48},     // 1 //
     {87, 48, 48, 48},     // 2 //
     {107, 48, 48, 48}     // 3 //
 };
-// 25 x {x, y} item box positions
-static SHORT St_ibox_pos_tbl[25][2] =
+// {x, y} of each of the 25 item box sprites, relative to the box origin
+static SHORT Ibox_pos_tbl[25][2] =
 {
     {3, 0},       // 0 //
     {3, 149},     // 1 //
@@ -764,27 +763,27 @@ static SHORT St_ibox_pos_tbl[25][2] =
 
 VOID St_disp_itembox(VOID)
 {
-    register POLY_FT4* pft4;    // cursor in the St_prim_a poly-FT4 buffer (2 entries per frame)
+    register POLY_FT4* pft4;    // cursor in the St_prim_a poly-FT4 buffer (2 entries per quad, one per draw buffer)
     register POLY_F4* pf4;      // cursor in the St_prim_b poly-F4 buffer
     register LINE_F2* lf2;      // cursor in the St_prim_c line buffer
     register SPRT* sp;          // cursor in the St_prim_d sprite buffer
     register ULONG* pOt;        // ordering table slot for the box frame and sprites
-    register ULONG* pOt2;       // ordering table slot for the box name plates, drawn above pOt
+    register ULONG* pOt2;       // ordering table slot (6) for the box item icon quads; the frame and sprites use slot 2
     register ULONG x;           // item box screen origin X (Ibox_pos_x)
     register ULONG y;           // item box screen origin Y (Ibox_pos_y)
-    register ULONG i;  // polygon index, counted down
-    register LONG add_x;        // name plate width: 0x30 for a 2-slot item, 0x18 otherwise
-    register LONG add_y;        // vertical offset of the scrolling plate: -20 scrolling up, 100 scrolling down
-    register LONG sel;          // box slot offset from Ibox_sel of the plate being scrolled in
+    register ULONG i;  // loop index of each draw loop, counted down
+    register LONG add_x;        // icon quad width minus 1: 0x30 for a 2-slot item, 0x18 otherwise
+    register LONG add_y;        // vertical offset of the incoming icon quad: -20 scrolling up, 100 scrolling down
+    register LONG sel;          // box slot offset from Ibox_sel of the row being scrolled in
     register GLOBAL* pG;        // local alias for global G game state
     register STATUS* pSt;       // local alias for global St status-screen state
 
     pG = &G;
     pSt = &St;
-    pft4 = (POLY_FT4*)0x80198000;   // St_prim_a
-    pf4 = (POLY_F4*)0x80198800;     // St_prim_b
-    lf2 = (LINE_F2*)0x80199000;     // St_prim_c
-    sp = (SPRT*)0x80199200;         // St_prim_d
+    pft4 = St_prim_a;
+    pf4 = St_prim_b;
+    lf2 = St_prim_c;
+    sp = St_prim_d;
 
     pOt = &G.Ot0[pG->Cbuf_id][2];
     pOt2 = &G.Ot0[pG->Cbuf_id][6];
@@ -799,7 +798,7 @@ VOID St_disp_itembox(VOID)
         pf4++;
     }
 
-    // animate shimmer
+    // ramp the Move_x pulse between 0 and 0x3F
     if (sw)
     {
         Move_x -= 2;
@@ -823,13 +822,14 @@ VOID St_disp_itembox(VOID)
     do
     {
         i--;
-        setXY4(pf4, x + 6, St_ibox_f4_tbl[i][0] + y, x + 0xC5, St_ibox_f4_tbl[i][0] + y, x + 6, St_ibox_f4_tbl[i][0] + y + 20, x + 0xC5, St_ibox_f4_tbl[i][0] + y + 20);
-        setRGB0(pf4, St_ibox_f4_tbl[i][1], St_ibox_f4_tbl[i][2], St_ibox_f4_tbl[i][3]);
+        setXY4(pf4, x + 6, f4_tbl[i][0] + y, x + 0xC5, f4_tbl[i][0] + y, x + 6, f4_tbl[i][0] + y + 20, x + 0xC5, f4_tbl[i][0] + y + 20);
+        setRGB0(pf4, f4_tbl[i][1], f4_tbl[i][2], f4_tbl[i][3]);
         AddPrim(pOt, pf4);
         pf4 += 2;
     } while (i);
 
-    setXY0(sp, St_ibox_pos_tbl[24][0] + x, St_ibox_pos_tbl[24][1] + y);
+    // sprite 24, lit while Sub_rtn0 is 2 (St_select_menu_m)
+    setXY0(sp, Ibox_pos_tbl[24][0] + x, Ibox_pos_tbl[24][1] + y);
     sp->clut = GetClut(0x100, 0x1F0);
     if (pSt->Sub_rtn0 == 2)
     {
@@ -843,14 +843,14 @@ VOID St_disp_itembox(VOID)
     sp += 2;
     AddPrim(pOt, &St.Dmode[11][pG->Cbuf_id]);
 
-    setXY0(sp, St_ibox_pos_tbl[23][0] + x, St_ibox_pos_tbl[23][1] + y);
+    setXY0(sp, Ibox_pos_tbl[23][0] + x, Ibox_pos_tbl[23][1] + y);
     sp->clut = GetClut(0, 0x1E4);
     AddPrim(pOt, sp);
     sp += 2;
     AddPrim(pOt, &St.Dmode[1][pG->Cbuf_id]);
 
     // down arrow
-    setXY0(sp, St_ibox_pos_tbl[22][0] + x, St_ibox_pos_tbl[22][1] + y);
+    setXY0(sp, Ibox_pos_tbl[22][0] + x, Ibox_pos_tbl[22][1] + y);
     if ((pG->Padd1 & 0x4008) && pSt->Sub_rtn1)
     {
         setUV0(sp, 0x12, 0x64);
@@ -863,7 +863,7 @@ VOID St_disp_itembox(VOID)
     sp += 2;
 
     // up arrow
-    setXY0(sp, St_ibox_pos_tbl[21][0] + x, St_ibox_pos_tbl[21][1] + y);
+    setXY0(sp, Ibox_pos_tbl[21][0] + x, Ibox_pos_tbl[21][1] + y);
     if ((pG->Padd1 & 0x1004) && pSt->Sub_rtn1)
     {
         setUV0(sp, 0x12, 0x3C);
@@ -875,11 +875,12 @@ VOID St_disp_itembox(VOID)
     AddPrim(pOt, sp);
     sp += 2;
 
+    // sprites 20..16: five marks whose y follows the box slot numbers in view
     i = 5;
     do
     {
         i--;
-        setXY0(sp, St_ibox_pos_tbl[20 - i][0] + x, St_ibox_pos_tbl[20 - i][1] + y + ((pSt->Ibox_sel + i) & 0x3F) * 2);
+        setXY0(sp, Ibox_pos_tbl[20 - i][0] + x, Ibox_pos_tbl[20 - i][1] + y + ((pSt->Ibox_sel + i) & 0x3F) * 2);
         AddPrim(pOt, sp);
         sp += 2;
     } while (i);
@@ -888,7 +889,7 @@ VOID St_disp_itembox(VOID)
     do
     {
         i--;
-        setXY0(sp, St_ibox_pos_tbl[i][0] + x, St_ibox_pos_tbl[i][1] + y);
+        setXY0(sp, Ibox_pos_tbl[i][0] + x, Ibox_pos_tbl[i][1] + y);
         AddPrim(pOt, sp);
         sp += 2;
     } while (i);
@@ -921,7 +922,7 @@ VOID St_disp_itembox(VOID)
     }
     pft4 += 2;
 
-    // visible box items with names
+    // five visible box rows: icon quad and name (name 100 for an empty slot)
     i = 5;
     do
     {
@@ -950,7 +951,7 @@ VOID St_disp_itembox(VOID)
         }
     } while (i);
 
-    // separator line
+    // line marking where the box list wraps from slot 63 to 0, drawn when that point is near the view
     setXY2(lf2, x + 6, y + 7 + (0x3F - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe, x + 0xC4, y + 7 + (0x3F - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe);
     if ((ULONG)((pSt->Ibox_sel + 2) & 0x3F) < 5 || ((pSt->Ibox_sel + 2) & 0x3F) == 0x3F)
     {

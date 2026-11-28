@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\DIE.C
+ *  D:\Bio2\def\DIE.C
  */
 
 // DIEDEMO.C and DIESPR.C build as one single object

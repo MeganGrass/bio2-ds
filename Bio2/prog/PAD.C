@@ -23,12 +23,12 @@
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
 
-// PAD's whole .bss block (object statics come before the commons), so it is a file static
+// a file static so that it sits in PAD's .bss block, which is placed before the commons
 static UCHAR Pad_type_old;   // Pad_device_now from the previous frame, detects a pad-mode change
 
-UCHAR Pl_stk_in;   // set when pad activity is seen this frame
+UCHAR Pl_stk_in;   // set while d-pad left/right is held, or in demo mode
 
-UCHAR Pad_device_now;   // pad mode of port 1 (4 digital, 7 analog); zero at start
+UCHAR Pad_device_now;   // pad mode of port 1 (4 digital, 7 analog, 0 none or other)
 
 VIB_REQ Vib_stack0[33];   // small-motor vibration request queue
 VIB_REQ Vib_stack1[33];   // large-motor vibration request queue
@@ -36,8 +36,8 @@ VIB_REQ Vib_stack1[33];   // large-motor vibration request queue
 static VIB_REQ* Vib_cur0 = Vib_stack0;   // last request slot handed out, small motor
 static VIB_REQ* Vib_cur1 = Vib_stack1;   // last request slot handed out, large motor
 
-// pad speed scale, indexed by Ana_mode; read by the PLAYER.C walk, run,
-// back-walk and turn routines
+// turn speed scale, indexed by Ana_mode; the PLAYER.C walk, run, back-walk and
+// turn routines multiply their turn speed by it
 UCHAR Pad_speed_scale_tbl[12] =
 {
     0x00, // 0 //
@@ -64,7 +64,7 @@ USHORT Key_type[3][16] =
 
 VOID Pad_set(VOID)
 {
-    static INT Stp_bak = 0;      // G.Stop_flg saved while the game is stopped
+    static INT Stp_bak = 0;      // G.Stop_flg saved while STOP_PAD_LOCK (bit 24) is set
     static UCHAR Key_wait = 1;   // key-repeat countdown
 
     ULONG Pad_new;        // value stored to G.Padd by the shared store at padd_store: normal mode or demo playback
@@ -73,7 +73,7 @@ VOID Pad_set(VOID)
     UCHAR Cnt;            // key-bit loop counter
     UCHAR Stk_x = Stk_x;      // analog stick X, Padd_data[0][6] (mode 7 only; unset otherwise)
     UCHAR Stk_y = Stk_y;      // analog stick Y, Padd_data[0][7] (mode 7 only; unset otherwise)
-    UCHAR Stk_act = Stk_act;  // stick pushed outside centre this frame
+    UCHAR Stk_act = Stk_act;  // stick X outside the centre range this frame
     LONG Stk_div;         // Stk_x as a signed int for the divide by 8
     LONG Stk_div2;        // same for the right-hand divide
     UCHAR Pow0;           // small-motor power from SetPadActData
@@ -91,7 +91,7 @@ VOID Pad_set(VOID)
             Vib_ok_id = 0;
         }
 
-        // no flag for "pad mode accepted": mode 4 or 7 jumps over the reset below
+        // modes 4 and 7 skip the reset below through the goto pad_accepted
         if (Pad_device_now == 4)
         {
         }
@@ -298,6 +298,9 @@ padd_store:
         }
     }
 
+    // analog stick X in use: G.Key already holds the direction; the LEFT/RIGHT bits are then
+    // removed from G.Padd and the previous-frame copy in G.Padd_trg, except for the side the
+    // stick is fully deflected to (Stk_x was rescaled above; 0 and 0xFF are the full ends)
     if (((G.System_flg & SYS_DEMO_MODE) == 0) && (Pad_device_now == 7))
     {
         if (Stk_act != 0)
@@ -492,8 +495,8 @@ ULONG Pad_vib_count(VIB_REQ* pReq)
     return Cnt;
 }
 
-UCHAR Vib_ok_id;   // vibration-accepted state for the current pad mode
+UCHAR Vib_ok_id;   // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
 
-UCHAR Act_mtr_lv[2];   // PSY-Q pad driver buffer: small and large motor power
+UCHAR Act_mtr_lv[2];   // actuator buffer passed to PadSetAct: small and large motor power
 
-UCHAR Ex_demo_skip;   // demo playback skip flag
+UCHAR Ex_demo_skip;   // while set, Pad_set ignores the demo-ending press and end-of-data

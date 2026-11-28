@@ -20,8 +20,8 @@
 // Attack structs used by the weapon tables declared in PL_WEP.H and PL_WEP2.H
 struct tagATTACK_SEQ
 {
-    UCHAR Tbl_no;   // row index into the attack-work table
-    UCHAR Timer;    // active frame count for this attack
+    UCHAR Tbl_no;   // At_work_top row; 0xFF = no hit check on this step, 0xFE = restart at step 0
+    UCHAR Timer;    // Attw_timer value loaded when the step starts; Weapon_at_ck does nothing while it is 0xFF
 };
 
 struct tagATTACK_WEAPON_TBL
@@ -33,9 +33,9 @@ struct tagATTACK_WEAPON_TBL
 struct tagATTACK_WORK3
 {
     UCHAR Status;        // status flag; unused in this source tree
-    UCHAR Ck_kin;        // near-range hit check
-    UCHAR Ck_tyu;        // mid-range hit check
-    UCHAR Ck_en;         // far-range hit check
+    UCHAR Ck_kin;        // near box check mode for Set_MinMax; 0 = box not tested
+    UCHAR Ck_tyu;        // mid box check mode, as Ck_kin
+    UCHAR Ck_en;         // far box check mode, as Ck_kin
     SHORT Off0_x;        // near-range hit box X offset
     SHORT Off0_z;        // near-range hit box Z offset
     SHORT R0_x;          // near-range hit box X radius
@@ -52,18 +52,18 @@ struct tagATTACK_WORK3
 
 struct tagPLAYER_WORK
 {
-    ULONG Be_flg;         // "being" flag: slot-active/state bits (&1, &0x40000, &0x80000, &0x80000000, ...)
+    ULONG Be_flg;         // "being" flag: slot-active/state bits, see EM_BE_* (EM_SUB.H)
     UCHAR Routine_0;      // motion-routine state, byte 0 (often written with 1-3 as one 32-bit word)
     UCHAR Routine_1;      // motion-routine state, byte 1
     UCHAR Routine_2;      // motion-routine state, byte 2 (sub-step counter)
     UCHAR Routine_3;      // motion-routine state, byte 3
     UCHAR Id;             // player character id (selects the PLD file and per-character branches)
-    UCHAR Sc_id;          // scenario/stage id (also the high byte of the Oma_ob_pull2 pull id in pl_mv08/09)
+    UCHAR Sc_id;          // collision id (Player_set stores 0x80); passed shifted left 8 to Sca_get_ground and, in pl_mv08/09, to Oma_ob_pull2
     UCHAR At_obj_no;      // index into G.Ob_model of the object model attached to this player, 0xFF = none
     UCHAR At_sce_no;      // AOT scene id attached to this player
-    UCHAR Work_no;        // this player's own slot index in G.pEnemy
-    UCHAR At_em_no;       // index of the enemy attached to/targeting this player, 0xFF = none
-    USHORT At_em_flg;     // attachment bit flag (OBA)
+    UCHAR Work_no;        // work number, as ENEMY_WORK.Work_no
+    UCHAR At_em_no;       // Work_no of the work whose Oba collision check last hit this one, 0xFF = none
+    USHORT At_em_flg;     // set by Oba_ck_em2, one bit per G.pEnemy index that pushed this work
     ULONG Attribute;          // MODEL_WORK-compatible attribute flags (this struct is cast to MODEL_WORK* from here)
     ULONG* pTmd;              // main TMD model pointer
     ULONG* pPacket;           // main TMD's GPU packet buffer
@@ -76,25 +76,25 @@ struct tagPLAYER_WORK
     SHORT Old_x;               // previous-frame world position, x
     SHORT Old_y;               // previous-frame world position, y
     SHORT Old_z;               // previous-frame world position, z
-    SHORT Old_x2;              // second previous-frame/neck rotation x
-    SHORT Old_y2;              // second previous-frame/neck rotation y
-    SHORT Old_z2;              // second previous-frame/neck rotation z
+    SHORT Old_x2;              // previous-frame Atd[0].X (GAME.C)
+    SHORT Old_y2;              // previous-frame Atd[0].Y
+    SHORT Old_z2;              // previous-frame Atd[0].Z
     USHORT dummy00;            // alignment pad
     MATRIX Workm;              // working transform matrix for this frame
     SHORT Cdir_x;              // current facing direction, x
     SHORT Cdir_y;              // current facing direction, y (heading)
     SHORT Cdir_z;              // current facing direction, z
     USHORT dummy01;            // alignment pad
-    ULONG Poly_rgb;            // packed poly color (CVECTOR cd/r/g/b), set per state (e.g. Sherry's poison tint)
+    ULONG Poly_rgb;            // packed poly color (CVECTOR cd/r/g/b)
     ULONG* pSuper;             // parent MATRIX this player's parts are superimposed on
     AT_DATA Atd[4];            // per-part attack/hit-detection data
     UCHAR Tpage;               // texture page for Texture_Move
     UCHAR Clut;                // CLUT index for Texture_Move
-    UCHAR nFloor;              // current floor/room number
+    UCHAR nFloor;              // current floor level (one level is -1800 in y)
     UCHAR Parts_num;           // number of body parts in pSin_parts_ptr
     ULONG* pKan_t_ptr;         // current animation Kan (joint) table pointer
     SHORT Water;               // water-surface Y level under the player (0 = not in water)
-    USHORT Type;                // equipped-weapon type bit flags (G.Player.Type & 0xFFF selects the weapon)
+    USHORT Type;                // low 12 bits (0xFFF) are the equipped weapon id; the upper bits are flags
     ULONG Sca_info;            // collision/SCA attribute flags
     SCA_DATA* pSca_hit_data;   // SCA data this player is currently colliding against
     SHORT Sca_old_x;           // previous-frame SCA check position, x
@@ -104,36 +104,37 @@ struct tagPLAYER_WORK
     SHORT Spd_x;               // current movement speed, x
     SHORT Spd_y;               // current movement speed, y
     SHORT Spd_z;               // current movement speed, z
-    UCHAR In_screen;           // nonzero while the player is visible on screen
-    UCHAR Model_Tex_type;      // model/texture variant selector
+    UCHAR In_screen;           // cleared at enemy set-up; no reader found
+    UCHAR Model_Tex_type;      // no C code accesses it by name
     UCHAR Move_no;             // current animation/motion number
     UCHAR Move_cnt;            // frame counter within the current motion
-    UCHAR Hokan_flg;           // interpolation ("hokan") flag
-    UCHAR Mplay_flg;           // motion-play state flag
-    UCHAR Root_ck_cnt;         // root-joint collision check counter
-    SCHAR D_life_u;    // damage life threshold, upper
-    SCHAR D_life_c;    // damage life threshold, center
-    SCHAR D_life_d;    // damage life threshold, lower
+    UCHAR Hokan_flg;           // interpolation ("hokan") frames remaining
+    UCHAR Mplay_flg;           // fourth byte of the Move_no word; no access by name found
+    UCHAR Root_ck_cnt;         // Root_ck countdown; bit 7 disables its route search
+    SCHAR D_life_u;    // player: life class that picks the motion tables, 0 = fine, 1 = Life <= 100 or poisoned,
+                       // 2 = Life <= 20 (same slot as ENEMY_WORK.D_life_u)
+    SCHAR D_life_c;    // same slot as ENEMY_WORK.D_life_c
+    SCHAR D_life_d;    // same slot as ENEMY_WORK.D_life_d
     USHORT Status_flg;         // player status bit flags; this is the same physical slot as ENEMY_WORK.Status_flg
                                // (EM_SUB.H, see STATUS_FLG_* there) -- tagPLAYER_WORK and tagENEMY_WORK share this layout
     SHORT Life;                // current life/HP
     SHORT Timer0;              // general-purpose work timer 0
     SHORT Timer1;              // general-purpose work timer 1
-    SHORT Fpos_x;              // fine (sub-pixel) position, x
-    SHORT Fpos_y;              // fine (sub-pixel) position, y
-    SHORT Fpos_z;              // fine (sub-pixel) position, z
+    SHORT Fpos_x;              // front point x, set by Set_front_pos
+    SHORT Fpos_y;              // not written by Set_front_pos
+    SHORT Fpos_z;              // front point z, set by Set_front_pos
     SHORT Max_life;            // maximum life/HP (200, or 400 for player Id 13)
     SHORT Base_pos_x;          // placement/base position, x
     SHORT Base_pos_y;          // placement/base position, y
     SHORT Base_pos_z;          // placement/base position, z
-    CHAR Timer2;                // general-purpose work timer 2 (read unsigned; see pl_mv07's cast note in PLAYER.C)
+    CHAR Timer2;                // general-purpose work timer 2 (plain CHAR, unsigned on this toolchain)
     SCHAR Timer3;              // general-purpose work timer 3
     ULONG* pKage_work;         // this player's KAGE_WORK9 shadow-work slot
     SHORT Neck_point_x;        // neck joint target point, x
     SHORT Neck_point_y;        // neck joint target point, y
     SHORT Neck_point_z;        // neck joint target point, z
-    SHORT Size;                 // collision/hit size
-    ULONG* pNow_seq;           // currently playing sequence data pointer
+    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while Be_flg bit 11 is set
+    ULONG* pNow_seq;          // currently playing sequence data pointer
     ULONG* pSeq_t_ptr;         // current animation Seq table pointer
     ULONG* pSub0_kan_t_ptr;    // sub-motion 0 Kan table pointer
     ULONG* pSub0_seq_t_ptr;    // sub-motion 0 Seq table pointer
@@ -142,13 +143,14 @@ struct tagPLAYER_WORK
     ULONG* pRoom_kan_t_ptr;    // room-specific motion Kan table pointer
     ULONG* pRoom_seq_t_ptr;    // room-specific motion Seq table pointer
     PARTS_W* pSin_parts_ptr;   // body-part work array (indexed per joint)
-    ULONG* pParts_tmd;         // body-part TMD model pointer
-    ULONG* pParts_packet;      // body-part TMD's GPU packet buffer
-    ULONG* pM_char_ptr;        // character model data pointer
-    ULONG* pM_option_tmd;      // optional/accessory TMD model pointer
-    ULONG* pM_option_packet;   // optional/accessory TMD's GPU packet buffer
-    ULONG* pM_Kage_work;       // optional model's KAGE_WORK shadow-work slot
-    ULONG* pEnemy_ptr;         // nearest/targeted enemy, set by Lim_dir_ck (self if none found)
+    ULONG* pParts_tmd;         // no C code accesses it by name
+    ULONG* pParts_packet;      // no C code accesses it by name
+    ULONG* pM_char_ptr;        // mirror-image parts work (used by Pl_jh_move)
+    ULONG* pM_option_tmd;      // no C code accesses it by name
+    ULONG* pM_option_packet;   // no C code accesses it by name
+    ULONG* pM_Kage_work;       // no C code accesses it by name
+    ULONG* pEnemy_ptr;         // linked enemy: the target Lim_dir_ck found (self if none), also stored by enemy
+                               // code; Pl_Em_damage/Pl_Em_die pick their handler by its Id
     ULONG* pEnemy_neck;        // enemy the neck aims at, set by Pl_neck (self if none found)
     ULONG* pSa_dat;            // SA (motion-trans) data pointer
     UCHAR Neck_flg;            // neck-rotation mode bits, see NECK_FLG_* (EM_SUB.H) -- this is the same physical slot as ENEMY_WORK.Neck_flg, not a separate field
@@ -156,337 +158,397 @@ struct tagPLAYER_WORK
     SHORT Ground;              // ground height under the player
     SHORT Dest_x;               // destination position, x
     SHORT Dest_z;               // destination position, z
-    USHORT Down_cnt;           // knock-down counter
-    UCHAR At_hit_flg;          // attack-hit flag
-    UCHAR Set_flg_no;          // placement/set flag number
+    USHORT Down_cnt;           // only ever cleared; no reader found
+    UCHAR At_hit_flg;          // no C code accesses it by name
+    UCHAR Set_flg_no;          // G.SaveData.Room_flg number turned on when a scripted move finishes (SPL_SCE.C)
     USHORT Sce_flg;            // sub-player/scripted-event movement flags, see EM_SUB.H's SCE_FLG_*
-    UCHAR Em_set_flg;          // enemy placement-set flag
+    UCHAR Em_set_flg;          // placement's enemy-dead flag number (Em_dead_flg_on)
     UCHAR Model_type;          // model variant type
     USHORT Damage_flg;         // low byte: hit-angle classification, see EM_SUB.H's DAMAGE_FLG_*; high byte: caller-computed hit_flg payload (not fixed bits)
     UCHAR Damage_no;           // current damage/hit-reaction number
-    UCHAR Damage_cnt;          // damage-reaction frame counter (&0x80 set while reacting; counts down otherwise)
+    UCHAR Damage_cnt;          // bit 7 is set during damage reactions and some moves; Player_move counts the low
+                               // 7 bits down once a frame
     SHORT Sce_free0;           // scene-event scratch word 0
     SHORT Sce_free1;           // scene-event scratch word 1
     SHORT Sce_free2;    // low word of the Sce_free2/Sce_free3 pair; see PL_Hit_em below
     SHORT Sce_free3;     // high word of the Sce_free2/Sce_free3 pair; see PL_Hit_em below
-    SHORT Spl_flg;              // sub-player-link flag
-    SHORT Parts0_pos_y;        // part 0 Y position (used for the water/Esp-splash checks in pl_mv01..pl_mv04)
+    SHORT Spl_flg;              // only ever cleared; no reader found
+    SHORT Parts0_pos_y;        // 4.12 scale that JOINT.C applies to the motion's root y position
     SCA_DATA* pT_xz;           // SCA data for XZ-plane collision target; unused in this source tree
-    OBJ_MODEL_WORK* pOn_om;    // object-model the player is riding/standing on (set in pl_mv09, used by pl_mv08/09)
-    ULONG nOba;                // obstacle-object index (always 1 for the player; set once in Player_set)
+    OBJ_MODEL_WORK* pOn_om;    // object-model the player is riding/standing on (set by Oma_pl_updown_ck and
+                               // pl_mv09, among others; used by pl_mv08/09)
+    ULONG nOba;                // number of Atd[] boxes used by the Oba collision checks (Player_set stores 1)
     UCHAR Attw_timer;          // attack-weapon timer
     UCHAR Attw_seq_no;         // attack-weapon sequence number
-    SHORT Eff_at_r;             // attack-effect radius
-    ULONG L_pl;                 // squared distance to the player, as in ENEMY_WORK;
+    SHORT Eff_at_r;             // extra target radius; a quarter is added to a weapon's attack box (PL_WEP.C)
+    ULONG L_pl;                 // XZ distance to the player, as in ENEMY_WORK;
                                  // unused for G.Player's own slot
-    ULONG L_spl;                // squared distance to the sub-player, as in ENEMY_WORK;
+    ULONG L_spl;                // XZ distance to the sub-player, as in ENEMY_WORK;
                                  // same caveat as L_pl
     SHORT Dir_spl;              // direction to the sub-player, as in ENEMY_WORK; same caveat
     CHAR Se_type;                // sound-effect type
-    UCHAR Area_no;              // current area number
+    UCHAR Area_no;              // no C code accesses it by name
     ULONG Tmp_routine;          // temporary saved routine state
-    ULONG* pDamage_work;       // damage-effect work pointer
+    ULONG* pDamage_work;       // same slot as ENEMY_WORK.pDamage_work (used by pl_bow)
     VOID* pTbefore_func;        // pre-motion callback (Pl_before)
     VOID* pTafter_func;         // post-motion callback (Pl_after)
     SHORT Spd_base_x;           // base movement speed, x
     SHORT Spd_base_y;           // base movement speed, y
     SHORT Spd_base_z;           // base movement speed, z
-    SHORT Kage_ofs;             // shadow Y offset
+    SHORT Kage_ofs;             // player shadow offset along the facing direction (GAME.C)
     USHORT Step_cdir_y;     // facing saved when a step up/down check succeeds (Oma_Spl_updown_ck); Aida_mv08 loads it into Cdir_y
-    USHORT Step_pad;        // upper half of the step word; never read or written, keeps Poison_timer at offset 218
-    USHORT Poison_timer;    // poison status countdown; nonzero while poisoned, drains Life every 30 frames
-    UCHAR Poison_down;      // 30-frame subtick for Poison_timer's life drain (counts down, reloads at 0)
+    USHORT Step_pad;        // upper half of the step word; no access by name, keeps Poison_timer at offset 0x218
+    USHORT Poison_timer;    // nonzero while poisoned; Player_move only tests it and never counts it down
+    UCHAR Poison_down;      // frames until the next poison Life drain; counts down and reloads with 30 after
+                            // reaching 0, so a drain happens every 31 frames
 };
 
-/* Hit-enemy pointer kept in the Sce_free2/Sce_free3 pair.
- * Pos_em_at_ck() returns the enemy pointer for the enemy it hits; PL_WEP.C and PL_WEP2.C
- * store that 32-bit value into Sce_free2 (low) / Sce_free3 (high). Esp_0e reads it as the
- * enemy pointer and uses its Atd[0] X/Y/Z.
- * Use the pair as one pointer: PL_Hit_em(&G.Player). */
+/*
+    hit-enemy pointer kept in the Sce_free2 (low half) / Sce_free3 (high half) pair.
+    PL_WEP.C stores a Pos_em_at_ck result there and PL_WEP2.C a Weapon_at_ck result,
+    both of which are the hit enemy's address on a normal hit. Esp_0e reads the pair
+    as the enemy pointer and uses its Atd[0] X/Y/Z.
+ */
 #define PL_Hit_em(pPl)    (*(ENEMY_WORK**)&(pPl)->Sce_free2)
 
-/* Player routine / damage / die dispatch. All Pl_* dispatch tables hold 32-bit code
-   addresses and are called with (pEm, Kan, Seq) (or (pEm, Key, Key_trg) for the *_pad tables).
-   The owner headers declare them as pointer-to-array; PL_TBL_FN takes the address of the
-   symbol and indexes it as an array of function pointers. */
+/* Player routine / damage / die dispatch. The Pl_* dispatch tables hold 32-bit code
+   addresses and are called with (pEm, Kan, Seq) (or (pEm, Key, Key_trg) for Pl_mv_pad).
+   PL_TBL_FN takes the address of the table symbol and indexes it as an array of
+   function pointers; it is also used for G.pPldamage_Em and G.pPldie_Em. */
 typedef VOID (*PL_FUNC)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 #define PL_TBL_FN(tbl, idx)    (((PL_FUNC*)&(tbl))[idx])
 
 // Function prototypes
 /*
-    load the player's PLD (model/TIM/TMD/parts), wire up dispatch hooks,
-    set the initial attack box and max life, and equip the starting weapon
+    load the PLD file for pEm->Id (TIM, TMD, motion tables, parts work),
+    set max life, the first attack box and the before/after draw callbacks,
+    take the equipped weapon from St and load it, seed G.Random, and set
+    Status_flg bit 0 when Tama_ck_i is nonzero for that weapon. also clears
+    G.Player.Water and the poison tint, and for Id 0 or 2 with Common_flg
+    0x3E set runs Texture_Move on part 0
  */
 VOID Player_set(ENEMY_WORK* pEm);
 
 /*
-    pre-move hook: sorts parts for odd-numbered player models, and runs
-    Aida's/Sherry's extra per-frame hook, before Player_move runs
+    pTbefore_func callback, run before the player is drawn: for odd Ids
+    below 10 while G.Stop_flg bit 31 is clear, runs Op_PartsSort05;
+    otherwise runs Aida_Jh_move for Id 14, and Op_PartsSort06 for Id 15
+    when Common_flg 0xFF is set
  */
 VOID Pl_before(ENEMY_WORK* pEm);
 
 /*
-    post-move hook: runs Pl_jh_move for player Id 10 (Sherry's Jh companion)
+    pTafter_func callback, run after the player is drawn: runs Pl_jh_move
+    (vertex blend into part 0) for player Id 10
  */
 VOID Pl_after(ENEMY_WORK* pEm);
 
 /*
-    per-frame player update: ages damage/poison timers, tints Sherry's model
-    by poison level, dispatches through the Routine_0 table, then updates
-    neck aim, body rotation, and the gun-arm bow pose
+    per-frame player update, skipped while G.Stop_flg bit 31 is set: clears
+    STAT_BG_HOLD and the low five bits of G.Room_player_flg, counts
+    Damage_cnt down, tints part 0 of player Id 13 by remaining life and
+    poison, drains Life while poisoned (never below 1), dispatches the
+    Routine_0 table, aims the neck, runs pl_bow for weapon 12, then G_rot,
+    Gat_rot and Mag_down
  */
 VOID Player_move(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 1 entry: one-time setup of neck/attack-box geometry per
-    player Id, shadow work, and bow clear
+    Routine_0 0: one-time setup that switches to Routine_0 1; poses the
+    start motion, sets the neck limits, the attack box and extra parts by
+    player Id, creates the shadow if Kage9 slot 0 is free, and clears the
+    bow for weapon 12
  */
 VOID Pl_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 1 continuation: dispatches pad input then motion through
-    the Pl_mv_pad/Pl_mv tables, indexed by Routine_1
+    Routine_0 1: runs the Routine_1 pad handler (Pl_mv_pad) and then the
+    Routine_1 motion handler (Pl_mv)
  */
 VOID Pl_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    standing-still pad handler: refreshes D_life_u from life/poison, and
-    switches Routine_0 into run/walk/backwalk/turn/inspect from the pad keys
+    standing pad handler: while Routine_2 or Move_cnt is 0, re-evaluates the
+    life class D_life_u (a change resets Routine_2, restarting the motion;
+    the walk, run, back-walk and turn pad handlers do the same). switches
+    Routine_1 to turn, back-walk, walk or run from the d-pad, to the aim
+    routine 5 when armed, and on the inspect key tries stairs or a climb
+    up/down, else sets STAT_INSPECT on the trigger frame
  */
 VOID pl_mv00_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    standing-still motion: plays the idle animation picked by D_life_u, and
-    for player 11 times out into an impatience animation
+    standing motion: plays the idle motion picked by D_life_u; player Id 11
+    holding weapon 0, 1, 8 or 19 goes to motions 17 and 18 after 300 frames
  */
 VOID pl_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walking pad handler: refreshes D_life_u, turns while walking, and
-    switches Routine_0 to stop/run/backwalk/push/inspect
+    walking pad handler: re-evaluates D_life_u; without up, switches to
+    stand, turn or back-walk and returns; otherwise steers, and switches to
+    run, push (STAT_PUSH_OBJ) or aim, or handles the inspect key as
+    pl_mv00_pad does
  */
 VOID pl_mv01_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    walking motion: starts the walk animation, applies walk speed, plays the
-    footstep sound and water-splash Esp effects, decelerates in water
+    walking motion: plays the walk motion for D_life_u and moves by its
+    speed, with footstep sounds and water splashes at parts 11 and 14;
+    Spd_x loses a third while Water is less than Ground - 500 (water over 500
+    deep; Water is not tested for 0 here)
  */
 VOID pl_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    running pad handler: refreshes D_life_u, turns while running above a
-    speed threshold, and switches Routine_0 to stop/backwalk/walk/inspect
+    running pad handler: re-evaluates D_life_u; unless up and run are both
+    held, switches to stand, turn, back-walk or walk and returns; otherwise
+    steers while Spd_x is above 50, and handles the inspect and aim keys
  */
 VOID pl_mv02_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    running motion: like pl_mv01 but at run speed/animation, plus Sherry's
-    motorcycle exhaust Esp effect every few frames
+    running motion: as pl_mv01 with the run motions; takes a further 17 off
+    Spd_x when D_life_u is below 2, and for player Id 13 spawns an effect
+    every 8th frame
  */
 VOID pl_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    backward-walk pad handler: refreshes D_life_u, turns while backing up,
-    and switches Routine_0 to stop/run/walk/inspect
+    back-walk pad handler: re-evaluates D_life_u; without down, switches to
+    stand, turn or walk; otherwise steers, sets STAT_INSPECT on the inspect
+    trigger (no stairs or climb check) and switches to aim when armed
  */
 VOID pl_mv03_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    backward-walk motion: like pl_mv01 but reversed, with an extra
-    directional check that swaps in a sidestep animation
+    back-walk motion with footsteps and splashes as pl_mv01. while D_life_u
+    is 0, checks every 15 frames with Lim_dir_ck(5000, 800) and plays motion
+    1 while an enemy is found, motion 0 otherwise
  */
 VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    finds the nearest live, line-of-sight, correctly-facing non-enemy target
-    within Lim distance and records it in pEnemy_ptr
+    searches G.pEnemy from slot 2 for the nearest live enemy closer than Lim,
+    without Type bits 0xE000, that has a clear neck-to-neck line, lies within
+    Dir of pEm's heading and whose own heading is not within a quarter turn
+    of pEm's; stores it (or pEm itself) in pEnemy_ptr and returns 1 if one
+    was found, else 0
  */
 ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir);
 
 /*
-    retriggers every 0x2D frames: picks the nearest valid enemy (or, failing
-    that, the nearest sub-target) to aim the player's neck at, via pEnemy_neck
+    every 46th call (unless NECK_FLG_DISABLE is set), picks the neck target
+    for pEnemy_neck from G.pEnemy slot 1 up: live works without Type bits
+    0xC000, with a clear line and within Dir of the heading, taking the nearest one closer than Lim that
+    lacks Type bit 0x2000, else the nearest one with it (no distance
+    limit), else pEm itself
  */
 VOID Pl_neck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir);
 
 /*
-    turning-in-place pad handler: refreshes D_life_u, rotates Cdir_y by the
-    pad-speed table while held, and switches Routine_0 to run/backwalk/walk/inspect
+    turn-in-place pad handler: re-evaluates D_life_u, turns Cdir_y while
+    left/right are held (stand when released), switches to back-walk, walk,
+    run or aim, and handles the inspect key as pl_mv00_pad does
  */
 VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    turning-in-place motion: plays the turn animation and the walk
-    footstep/splash effects while stationary
+    turn-in-place motion: plays the walk motion for D_life_u with the speed
+    cleared and no movement, with footstep sounds and water splashes
  */
 VOID pl_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    unused no-op pad handler for the status-screen routine
+    no-op pad handler for move 6
  */
 VOID pl_mv06_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    opens the status/inventory screen: plays the open animation, waits with
-    the screen up, then closes and returns control to Routine_0
+    move 6, set by Sce_Item for kneeling item pickups: plays motion 6, opens
+    the status screen (St_type 2) and waits at step 3; from step 4 plays
+    motion 6 backwards and returns to standing
  */
 VOID pl_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    unused no-op pad handler for the ladder-climb routine
+    no-op pad handler for move 7
  */
 VOID pl_mv07_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    ladder-climb sequence: steps through the climb animation states, tracks
-    a separate shadow position (Pl_kage_pos) while off the floor, and
-    returns control to Routine_0 on completion
+    stair walk, set up by Sca_hit_stairs (Timer0 = heading, Timer1 = step
+    count, Timer2 nonzero = going down): turns to the stairs, changes nFloor,
+    plays Timer1 cycles of the room's stair motion, then steps off and
+    returns to standing. meanwhile the shadow follows Pl_kage_pos, slid
+    sideways from part 0. ENEMY_WORK.Timer2 is plain CHAR, unsigned on this
+    toolchain; the six zero tests read it through *(SCHAR*)&pEm->Timer2 to
+    force a signed byte read. the field's type itself must stay plain CHAR:
+    Spl_sp40_00 and Spl_sp44_00 (SPL_SP.C) count it down through a bare read
  */
 VOID pl_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    unused no-op pad handler for the push/fall routine
+    no-op pad handler for move 8
  */
 VOID pl_mv08_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    push-object / fall-off-ledge sequence: turns to face the push/fall
-    direction, then runs the fall/landing animation while pulling the
-    ridden object (with a one-off position offset for Sherry, Id 15)
+    move 8, set by Oma_pl_updown_ck: turns to the nearest quarter heading,
+    then switches to move 9 (drop) if Routine_2 bit 1 is set; otherwise
+    plays the room's climb-up motion, raising nFloor and moving forward and
+    up one level partway (different frames and distance for Id 15), while
+    Oma_ob_pull2 draws the player within pOn_om's bounds
  */
 VOID pl_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    unused no-op pad handler for the jump-down routine
+    no-op pad handler for move 9
  */
 VOID pl_mv09_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    jump-down-from-ledge sequence: falls under gravity, checks the landing
-    ground/riding object, applies pad vibration and timed water splashes,
-    then plays the landing animation
+    jump down a level: plays the take-off motion, then falls with growing
+    speed, noting in pOn_om an object whose top is the ground; calls Pl_water
+    for up to 5 frames of the fall once the ground is below the water surface,
+    vibrates the pad on nearing the ground, plays the landing motion and returns to standing
  */
 VOID pl_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    push-object pad handler: releases the push state (with pad vibration)
-    once the push key is released or blocked while in Routine_2 state 5
+    push pad handler: during the push loop (Routine_2 5), when d-pad up is
+    released or STAT_PUSH_OBJ is clear, goes to step 6 (reverse of motion 7),
+    plays a sound and cancels pad vibration
  */
 VOID pl_mv0a_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    push-object sequence: turns to face the object, plays the push animation
-    with pad vibration and footstep cues, then returns control to Routine_0
+    push-object sequence: turns to the nearest quarter heading, plays motion
+    7, loops motion 8 (sound and vibration at frame 1, Foot_set_pl on flagged
+    frames, moving by the speed), then motion 7 backwards and back to standing
  */
 VOID pl_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    unused no-op pad handler for the busy-wait routine
+    no-op pad handler for move 11
  */
 VOID pl_mv0b_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
-    busy-wait sequence: turns to face, then counts Timer0 down before
-    returning control to Routine_0
+    turns to the nearest quarter heading, then moves forward with motion 0
+    for 46 frames and returns to standing, with footstep sounds. sets
+    STAT_PL_BUSY and Damage_cnt bit 7 and does not clear them here
  */
 VOID pl_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 2 entry: dispatches to the pl_dm table by Routine_1
+    Routine_0 2: sets STAT_PL_BUSY and dispatches Pl_dm by Routine_1
  */
 VOID Pl_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    basic hit reaction: plays the stagger animation with a sound cued by
-    Routine_1, then clears damage state and marks Status_flg
+    hit reaction in place: plays motion 5 with a sound picked by whether
+    Routine_1 is 0, then clears the damage state, returns to standing and
+    sets Status_flg bit 1
  */
 VOID pl_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    directional stagger reaction (front/back by Routine_1 bit 0): knocks
-    back, plays the stagger animation, then clears damage state
+    stagger reaction: Routine_1 bit 0 picks motion 3 or 4, the sound, and
+    Spd_x -200 or +200; slides while Hokan_flg is nonzero, then returns to
+    standing and sets Status_flg bit 1
  */
 VOID pl_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    heavy knockdown reaction: knocks back, falls, gets back up, with a
-    recovery delay (Timer0) scaled by remaining life
+    knock-back: slides backwards and returns to standing. if Sca_info bit 0
+    is set while still in the first phase, instead falls, lies for a Timer0
+    that grows as Life drops (Gacha_ch input shortens it), and gets up
  */
 VOID pl_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    lighter knockdown reaction: forward-facing variant of pl_dm02's
-    knockdown/get-up sequence
+    knockdown with a forward slide (positive Spd_x): falls, lies for a Timer0
+    that grows as Life drops (Gacha_ch input shortens it, less than in
+    pl_dm02), gets up and returns to standing
  */
 VOID pl_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 3 entry: dispatches to the single-entry pl_die_t table
+    Routine_0 3: sets STAT_PL_BUSY and dispatches Pl_die_t by Routine_1
  */
 VOID Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    death animation: plays the collapse animation with sound and pad
-    vibration, then stops (Routine_0 7) once it finishes
+    death: plays motion 2 with sound and pad vibration, disables neck
+    rotation, calls Foot_set_pl while Hokan_flg is 0, then sets Routine_0 7
  */
 VOID pl_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 5 entry: forwards a hit taken from the ridden/possessed
-    enemy to that enemy's own damage handler, via G.pPldamage_Em
+    Routine_0 5: sets STAT_PL_BUSY, clears Be_flg 0x4 and calls the
+    G.pPldamage_Em handler for the Id of the enemy in pEnemy_ptr
  */
 VOID Pl_Em_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 6 entry: forwards death from the ridden/possessed enemy
-    to that enemy's own die handler, via G.pPldie_Em
+    Routine_0 6: sets STAT_PL_BUSY, clears Be_flg 0x4 and calls the
+    G.pPldie_Em handler for the Id of the enemy in pEnemy_ptr
  */
 VOID Pl_Em_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 7: grows the shadow and counts down a short delay after
-    death, advancing Routine_1 when it expires
+    Routine_0 7: at Routine_1 0, recolours the shadow and starts a Timer0 of
+    60; then widens the shadow every frame until Timer0 runs out (61 frames)
+    and Routine_1 becomes 2, after which it does nothing
  */
 VOID Pl_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    applies incoming damage to the player's life, with difficulty/scenario
-    scaling; Mode 1 reports a plain zero-crossing, Mode 0 also allows a
-    near-death grace margin and flags SYS_GAME_OVER on a real death
+    subtract damage from G.Player.Life. hits under 41 grow by half while
+    SYS_ALT_DATA_SET is set or Life is over 120; while Sce_timer is 3, hits
+    under 30 are then multiplied by 5 and hits under 60 doubled. on Life < 0:
+    Mode 1 sets it to 0, sets the near-death flag (Status_flg 0x1000) and
+    returns 1; Mode 0 does the same if Life is at least -14 and the flag was
+    clear, else sets Damage_cnt bit 7 and SYS_GAME_OVER and returns 2 (Life
+    stays negative). returns 0 otherwise; any
+    other Mode returns no defined value
  */
 ULONG Pl_life_down(LONG Down_life, ULONG Mode);
 
 /*
-    heals the player by Up_life, clears the near-death flag, and clamps
-    the result to Max_life
+    add Up_life to G.Player.Life, clear the near-death flag and clamp to
+    Max_life. declared ULONG but returns no value
  */
 ULONG Pl_life_up(LONG Up_life);
 
 /*
-    camera-view Esp spawn (only while G.Enemy_num < 3); pParts is part 11 of
-    the player (pSin_parts_ptr + 11), whose Workm is the view matrix
+    does nothing with 3 or more enemies or a weapon with no Pl_view_no_tbl
+    entry. otherwise, if the entry's direction, rotated by pParts->Workm,
+    passes between two points either side of the camera, spawns Esp
+    0x70002C8 at jittered positions 512 ahead of the camera: one, plus five
+    for entries after the first. the firing code passes part 11 as pParts
  */
 VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts);
 
 /*
-    Model/TIM/TMD loader; returns the data address past the TIM block. pData
-    is a block whose first words are UCHAR offsets to: [0] seq table, [1] kan
-    table, [2] TMD, [3] TIM (then parts data). Unused: no caller anywhere in
-    this codebase
+    set up pEm's model from a data block whose first word is the byte offset
+    of a table of byte offsets: [0] seq table, [1] kan table, [2] TMD,
+    [3] TIM. returns the TIM block's address, where the parts work is built
+    after the TIM is uploaded. unused: no caller anywhere in this codebase
  */
 ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut);
 
 // Camera-view Esp table records, 8 bytes each
 struct tagPL_VIEW_OFS
 {
-    SHORT Ofs_dist;      // +0x00 left/right view distance offset
-    SHORT Dir_vx;        // +0x02 view direction vector, x
-    SHORT Dir_vy;        // +0x04 view direction vector, y
-    SHORT Ofs_height;    // +0x06 view height offset
+    SHORT Ofs_dist;      // +0x00 offset of the two test points from the camera, sideways and vertically
+    SHORT Dir_vx;        // +0x02 direction in the part's local space, x
+    SHORT Dir_vy;        // +0x04 direction in the part's local space, y
+    SHORT Ofs_height;    // +0x06 subtracted from the test points' y
 };
 
-extern UCHAR       Pl_view_no_tbl[];    // indexed by Type & 0xFFF
-extern PL_VIEW_OFS Pl_view_ofs_tbl[];   // camera-view table, indexed in step with Pl_view_no_tbl
+extern UCHAR       Pl_view_no_tbl[];    // by Type & 0xFFF: Pl_view_ofs_tbl row + 1, 0 = none
+extern PL_VIEW_OFS Pl_view_ofs_tbl[];   // camera-view table, rows selected through Pl_view_no_tbl
 
 // Cross-module (owners: EM_SUB.C, PAD.C)
 ULONG Pl_jh_init(ENEMY_WORK* pEm, ULONG Mode);
@@ -496,19 +558,18 @@ VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);
 VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
 VOID Pad_vib_init(VOID);
 
-/* Player move tables are the initialiser templates of the local copies in pl_mv00,
-   pl_mv01_pad, pl_mv01, pl_mv02_pad, pl_mv02, pl_mv03_pad and pl_mv04_pad (indexed by D_life_u: 0 = healthy,
-   1 = caution, 2 = danger); they have no global name. The zero SVECTOR template is the
-   initialiser of the local Sv in pl_mv07 and of dummy_sv in pl_mv0b; the compiler shares one copy. */
+/* The per-life-class motion and speed tables are initialised locals of the pl_mv* routines,
+   indexed by D_life_u (0 = fine, 1 = caution, 2 = danger). The zero SVECTOR initialisers
+   of Sv in pl_mv07 and dummy_sv in pl_mv0b share one compiler-generated copy. */
 
 // Player-side work / flags
 extern UCHAR Pl_poison_tint;    // poison tint level (0..0x40)
-extern UCHAR Pl_stk_in;         // pad flag written by PAD.C
+extern UCHAR Pl_stk_in;         // set by PAD.C when d-pad left/right is held, or in demo mode
 
-/* Model load buffer (Player_set): read into Font_tim_buf (PLDFile in TYPES.H; no pointer
- * variable for it), then copied into the player-file buffer. */
-/* Word table at Font_tim_buf + Font_tim_buf[0] (Player_set). Offsets: Seq/Kan/Tmd from
- * the Pl_model_copy_buf base, Tim from the Font_tim_buf base. */
+/* Section-offset table of a PLD file. Player_set reads the file to PLDFile (MEM_MAP.H);
+   the table sits at the byte offset held in the file's first word. Seq/Kan/Tmd offsets are
+   applied to the copy at Pl_model_copy_buf, the Tim offset to PLDFile itself. Player_set
+   copies the Tim_ofs bytes before the TIM to that copy. */
 struct tagPL_DATA_TBL
 {
     INT Seq_ofs;    // Seq table offset
@@ -517,23 +578,23 @@ struct tagPL_DATA_TBL
     INT Tim_ofs;    // TIM offset
 };
 typedef struct tagPL_DATA_TBL PL_DATA_TBL;
-// View into Font_tim_buf: the model copy sits inside the player-file buffer, +0xDA00
+// the model copy, 0xDA00 bytes into the PLDFile buffer
 #define Pl_model_copy_buf ((UCHAR*)PLDFile + 0xDA00)
 extern const UCHAR s_PLD_80010ec8[4];    // Cd_read file name (.rdata)
 
 // Globals defined in PLAYER.C
 extern USHORT  Pld_no[16];              // PLxx_PLD names (FILECODE.H), by enemy Id
-extern UCHAR   Pl_neck_timer;           // neck-animation retrigger countdown
-extern UCHAR   Pld_name[40];            // player model file path buffer
-extern PL_FUNC Pl_routine[9];           // Routine_0 dispatch table
+extern UCHAR   Pl_neck_timer;           // calls left before Pl_neck picks a new target
+extern UCHAR   Pld_name[40];            // player model file path string; no reference found
+extern PL_FUNC Pl_routine_0[9];         // Routine_0 dispatch table
 extern PL_FUNC Pl_mv_pad[12];           // pad-input move dispatch table
 extern PL_FUNC Pl_mv[12];               // move dispatch table
 extern VECTOR  Pl_kage_pos;             // shadow (Kage) position
 extern PL_FUNC Pl_dm[6];                // damage dispatch table
 extern PL_FUNC Pl_die_t[1];             // die dispatch table
-extern ULONG (*gpPl_pac_ptr)[1];        // player TMD packet pointer
-extern ULONG (*gpPl_tmd_ptr)[1];        // player TMD pointer
-extern ULONG (*gpPl_pac2_ptr)[1];       // sub-model TMD packet pointer
-extern CHAR    Ana_mode;                // analog-stick deflection class, index into Pad_speed_scale_tbl
-extern ULONG (*gpPl_tmd2_ptr)[1];       // sub-model TMD pointer
+extern ULONG (*gpPl_pac_ptr)[1];        // part 11's pPacket, saved by Player_set
+extern ULONG (*gpPl_tmd_ptr)[1];        // part 11's pTmd, saved by Player_set
+extern ULONG (*gpPl_pac2_ptr)[1];       // part 11's pPacket2, saved by Player_set
+extern CHAR    Ana_mode;                // turn-input strength, index into Pad_speed_scale_tbl
+extern ULONG (*gpPl_tmd2_ptr)[1];       // part 11's pTmd2, saved by Player_set
 #endif // PLAYER_H

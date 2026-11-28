@@ -25,94 +25,104 @@ extern USHORT Xa_sector06[60][3];        // stage 6 XA sector table
 extern USHORT Xa_sector06[66][3];        // stage 6 XA sector table
 #endif
 
-extern UCHAR Stage6_poly_tbl[];        // flash object sprite table: tpage, clut, uv, size (10 bytes per entry)
+extern UCHAR Stage6_poly_tbl[];        // flash object sprite table: tpage, clut, uv, uv size, screen size (10 bytes per entry)
 extern UCHAR* Stage6_msg_ptr_tbl[];        // pointers to each message line (entries 3 and 18 are the blank line)
 extern UCHAR Stage6_msg_buf_w[];        // message print buffer
-extern UCHAR Stage6_rnd_tbl[];        // random clut index table
-extern UCHAR Stage6_msg_len_tbl[];        // chars per message line
+extern UCHAR Stage6_rnd_tbl[];        // CLUT offsets for the random flicker
+extern UCHAR Stage6_msg_len_tbl[];        // per-character typing delay (value + 1 frames)
 extern USHORT Stage6_file_tbl[];        // CD file numbers for the 3 stage TIM loads
 extern UCHAR Stage6_obj_tbl[];        // flash object table (8 bytes per entry)
 extern UCHAR* Stage6_obj_adr_top;        // current object table pointer
-extern ULONG Stage6_flash_flg;        // visibility bits for the flash sequence
+extern ULONG Stage6_flash_flg;        // object select mask for Stage6_set_visi
 extern USHORT Stage6_flash_timer_end;        // flash sequence frame counter
 extern SHORT Stage6_object_num;        // number of objects
 extern USHORT Stage6_flash_ph_0;        // 0: timed sequence, 1: random flicker
-extern UCHAR Stage6_rnd_clut_p;        // random clut index
-extern UCHAR Stage6_rnd_prev_0;        // previous random clut index
-extern SHORT Stage6_fade_step_mode;        // fade step
-extern SHORT Stage6_fade_value;        // fade value
-extern UCHAR Stage6_fade_num_0;        // Fade_status id
-extern UCHAR Stage6_exit_req_type;        // exit requested
+extern UCHAR Stage6_rnd_clut_p;        // current random CLUT offset
+extern UCHAR Stage6_rnd_prev_0;        // previous random CLUT offset
+extern SHORT Stage6_fade_step_mode;        // fade level step per frame
+extern SHORT Stage6_fade_value;        // level of fade slot 0
+extern UCHAR Stage6_fade_num_0;        // fade slot tested by Stage6_exit
+extern UCHAR Stage6_exit_req_type;        // nonzero: the next finished fade-out exits
 extern UCHAR Stage6_dmy_type;        // unreferenced padding byte
-extern UCHAR Stage6_cut_sel_0;        // next cut number
-extern LIGHT_CUT_DATA* Stage6_light_bak_w;        // saved room light data
-extern ULONG Stage6_msg_state_type0;        // message state machine
-extern ULONG Stage6_msg_timer;        // message char timer
-extern ULONG Stage6_mess_line;        // message line index
+extern UCHAR Stage6_cut_sel_0;        // cut number to restore on exit
+extern LIGHT_CUT_DATA* Stage6_light_bak_w;        // saved room pLight pointer
+extern ULONG Stage6_msg_state_type0;        // message state machine step
+extern ULONG Stage6_msg_timer;        // character delay and pause timer
+extern ULONG Stage6_mess_line;        // line index on the current page
 extern ULONG Stage6_msg_chr_t;        // char index in line
 extern ULONG Stage6_msg_cnt;        // loop index for message draw
-extern UCHAR Stage6_msg_bs;        // message table base
-extern ULONG Stage6_msg_idx_a;        // message length table index
+extern UCHAR Stage6_msg_bs;        // first message line of the current page
+extern ULONG Stage6_msg_idx_a;        // Stage6_msg_len_tbl index
 extern LONG Stage6_f_cnt;        // frame counter
-extern UCHAR Stage6_unused_bcdc_min;        // unused
-extern UCHAR Stage6_unused_bcd8_end0;        // unused
-extern UCHAR Stage6_unused_bcec;        // unused
+extern UCHAR Stage6_unused_bcdc_min;        // written, never read
+extern UCHAR Stage6_unused_bcd8_end0;        // written, never read
+extern UCHAR Stage6_unused_bcec;        // written, never read
 #ifndef DISC2
-extern UCHAR Stage6_data_tail[4];        // trailing image bytes, not read by any code
+extern UCHAR Stage6_data_tail[4];        // initialised image bytes, not read by any code
 #endif
 extern UCHAR Stage6_dmy_b[34];        // unreferenced padding
 extern ULONG Stage6_unused;        // unreferenced
-extern USHORT Stage6_unused_bce2;        // unused
-extern USHORT Stage6_unused_bc6e_id0;        // unused
+extern USHORT Stage6_unused_bce2;        // written, never read
+extern USHORT Stage6_unused_bc6e_id0;        // written, never read
 
-// stage main hook word in the image, set in STAGE6.C
+// task entry GAME.C starts; Stage6 stores Stage6_main here
 extern CODE_PTR pStage6_sce;
 
 /*
-    stage 6 main hook: initialises the stage, then runs the per-frame
-    update loop (never returns normally).
+    stage 6 task entry: initialises the stage, then runs the per-frame
+    update loop, which ends the task through Stage6_exit.
 */
 static VOID Stage6_main(VOID);
 
 /*
-    initialises stage 6: suspends the task, sets geometry and screen
-    modes, resets the work data, loads the stage's TIM files, plays
-    the stage 7 XA cutscene, fades all buffers to black, then starts
-    the fade in.
+    initialises stage 6: suspends task 0, sets stop flags, background
+    mode and geometry, resets the work data, loads the three TIM files,
+    starts XA segment 2, turns fade slots 0-3 off, waits 90 frames, then
+    sets up fade slot 0 at level 0 (rate 2, all colours, no step).
 */
 static VOID Stage6_init(VOID);
 
 /*
-    waits for the fade to finish and the XA voice to stop, saves the
-    exit cut and the room light data back to the room, restores the
-    scene's geometry, background and BGM, then ends the task.
+    waits one frame only if the fade is unfinished and Cd.Vol is 0 (the
+    call from Stage6_update comes after the fade has finished), calls
+    Xa_error if XA is still playing, restores the room's pLight pointer,
+    the saved cut, geometry, background mode and BGM, clears Stop_flg,
+    signals task 0 and ends the task.
 */
 static VOID Stage6_exit(VOID);
 
 /*
-    runs the flash sequence for the stage's flashing objects: phase 0
-    shows or hides object sets at fixed frame counts, phase 1 flickers
-    between random clut indices.
+    advances the flash sequence by one frame. phase 0 calls
+    Stage6_set_visi at fixed frame counts for objects 0-11; none of those
+    is type 16, so they all stay hidden. after frame 0x9DD, phase 1 picks
+    a new random CLUT offset every frame and blinks objects 12-19 on a
+    fixed schedule (sound at frame 1), leaving 12-19 on from frame 0x3C.
 */
 static VOID Stage6_flash_ctrl(VOID);
 
 /*
-    runs the per-frame stage update: drives the fade, the message
-    print state machine and the flash sequence; pressing pad 0x800
-    during the timed flash phase starts the exit fade.
+    main loop, one pass per frame: START during flash phase 0 begins a
+    fade-out (step 0x400) with exit requested; adds the fade step to the
+    level of fade slot 0; types the current 10-line message page and
+    redraws its finished lines; runs the flash sequence and draws. 60
+    frames after a page is done a fade-out starts if none is running
+    (step 0x400, or 0x80 when exit is requested). when the level goes
+    negative it calls Stage6_exit if exit is requested, otherwise it
+    restarts with the second page and requests exit.
 */
 static VOID Stage6_update(VOID);
 
 /*
-    builds a POLY_FT4 for each visible flash object and adds it to
-    this frame's display list.
+    builds a POLY_FT4 for each object whose visibility bit 0 is set and
+    links it into this frame's Moji ordering table. type bit 0x10 selects
+    the 8-bit texture page and adds the random CLUT offset.
 */
 static VOID Stage6_draw(VOID);
 
 /*
-    shows or hides the flash objects: Stage6_flash_flg bit idx selects
-    vis_val for object idx, or clears it when clr_flg is set; objects
-    whose type byte isn't 16 are always hidden.
+    for each object: writes vis_val to its visibility byte if its
+    Stage6_flash_flg bit is set, else clears it if clr_flg is nonzero;
+    then hides any object whose type byte isn't 16.
 */
 static VOID Stage6_set_visi(UCHAR vis_val, CHAR clr_flg);
 

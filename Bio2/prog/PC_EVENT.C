@@ -32,7 +32,7 @@
 const UCHAR s_Computer200_header_msg[52] = "DOOR LOCK SERVICE]------------------------------\0\0\0";
 const UCHAR s_Computer200_hall_doors_released_msg[36] = "Hall side doors:      |2RELEASED|0]";    // doors released message
 const UCHAR s_Computer200_hall_doors_locked_msg[36] = "Hall side doors:      |2LOCKED|0]\0\0";    // doors locked message
-const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48] = "]The doors can be unlocked]by a |2CARD KEY|0.]\0"; // ends where s_Pc_event_msg_80010c78 begins
+const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48] = "]The doors can be unlocked]by a |2CARD KEY|0.]\0"; // card key hint message
 
 const UCHAR s_Pc_event_msg_80010c78[4] =
 {
@@ -46,172 +46,22 @@ const UCHAR s_Pc_event_checking_id_card_msg[44] = "]Checking up ID CARD[025.[025
 const UCHAR s_Pc_event_doors_lock_released_msg[36] = "]OK!]Hall side doors lock released.";    // doors lock released message
 const UCHAR Pc_event_press_any_key_msg[16] = "press any key]>";    // press any key prompt
 
-// packed message continuation bytes shared by Computer200's messages, indexed via pc_mes_ofs
+// byte data indexed via pc_mes_ofs; Computer200 stores pointers into it that are never read
 UCHAR pc_mes_data[160] =
 {
-    0x00,    // 0 //
-    0x00,    // 1 //
-    0x00,    // 2 //
-    0x00,    // 3 //
-    0x09,    // 4 //
-    0xE3,    // 5 //
-    0xA7,    // 6 //
-    0xD1,    // 7 //
-    0xEE,    // 8 //
-    0x0C,    // 9 //
-    0xAE,    // 10 //
-    0xB1,    // 11 //
-    0x3B,    // 12 //
-    0xE5,    // 13 //
-    0xB3,    // 14 //
-    0x0A,    // 15 //
-    0xFE,    // 16 //
-    0x00,    // 17 //
-    0x00,    // 18 //
-    0x09,    // 19 //
-    0xC4,    // 20 //
-    0x3B,    // 21 //
-    0xCF,    // 22 //
-    0x6F,    // 23 //
-    0xE3,    // 24 //
-    0xA7,    // 25 //
-    0xFE,    // 26 //
-    0x00,    // 27 //
-    0x00,    // 28 //
-    0x00,    // 29 //
-    0x00,    // 30 //
-    0x00,    // 31 //
-    0x00,    // 32 //
-    0x00,    // 33 //
-    0x00,    // 34 //
-    0x00,    // 35 //
-    0x00,    // 36 //
-    0x00,    // 37 //
-    0x00,    // 38 //
-    0x00,    // 39 //
-    0xD1,    // 40 //
-    0xEE,    // 41 //
-    0x0C,    // 42 //
-    0xAE,    // 43 //
-    0xEF,    // 44 //
-    0x5E,    // 45 //
-    0xF0,    // 46 //
-    0x45,    // 47 //
-    0x0A,    // 48 //
-    0xFE,    // 49 //
-    0x00,    // 50 //
-    0x00,    // 51 //
-    0x09,    // 52 //
-    0xC4,    // 53 //
-    0x3B,    // 54 //
-    0xCF,    // 55 //
-    0x6F,    // 56 //
-    0xE3,    // 57 //
-    0xA7,    // 58 //
-    0xFE,    // 59 //
-    0x00,    // 60 //
-    0x00,    // 61 //
-    0x00,    // 62 //
-    0x00,    // 63 //
-    0x00,    // 64 //
-    0x00,    // 65 //
-    0x00,    // 66 //
-    0x00,    // 67 //
-    0x00,    // 68 //
-    0x00,    // 69 //
-    0x00,    // 70 //
-    0x00,    // 71 //
-    0x00,    // 72 //
-    0x00,    // 73 //
-    0xD1,    // 74 //
-    0xEE,    // 75 //
-    0x0C,    // 76 //
-    0xAE,    // 77 //
-    0xEF,    // 78 //
-    0x5B,    // 79 //
-    0x0A,    // 80 //
-    0xFE,    // 81 //
-    0x00,    // 82 //
-    0x00,    // 83 //
-    0x00,    // 84 //
-    0x00,    // 85 //
-    0x09,    // 86 //
-    0xAC,    // 87 //
-    0x3B,    // 88 //
-    0xE3,    // 89 //
-    0xAD,    // 90 //
-    0x3B,    // 91 //
-    0x92,    // 92 //
-    0xE3,    // 93 //
-    0xA7,    // 94 //
-    0x6F,    // 95 //
-    0xFE,    // 96 //
-    0x00,    // 97 //
-    0x00,    // 98 //
-    0x00,    // 99 //
-    0x00,    // 100 //
-    0x00,    // 101 //
-    0xD1,    // 102 //
-    0xEE,    // 103 //
-    0x0C,    // 104 //
-    0xAE,    // 105 //
-    0x83,    // 106 //
-    0xEF,    // 107 //
-    0x5E,    // 108 //
-    0xF0,    // 109 //
-    0x45,    // 110 //
-    0x92,    // 111 //
-    0x5D,    // 112 //
-    0x75,    // 113 //
-    0x63,    // 114 //
-    0x0A,    // 115 //
-    0xFE,    // 116 //
-    0x00,    // 117 //
-    0x00,    // 118 //
-    0x00,    // 119 //
-    0x00,    // 120 //
-    0x09,    // 121 //
-    0xAC,    // 122 //
-    0x3B,    // 123 //
-    0xE3,    // 124 //
-    0xB7,    // 125 //
-    0xEE,    // 126 //
-    0x07,    // 127 //
-    0xEE,    // 128 //
-    0x0C,    // 129 //
-    0xAE,    // 130 //
-    0xEF,    // 131 //
-    0x5B,    // 132 //
-    0x3C,    // 133 //
-    0x3C,    // 134 //
-    0x3C,    // 135 //
-    0x0A,    // 136 //
-    0xFE,    // 137 //
-    0x00,    // 138 //
-    0x00,    // 139 //
-    0x00,    // 140 //
-    0x09,    // 141 //
-    0xD1,    // 142 //
-    0xEE,    // 143 //
-    0x0C,    // 144 //
-    0xAE,    // 145 //
-    0x85,    // 146 //
-    0xEF,    // 147 //
-    0x5E,    // 148 //
-    0xF0,    // 149 //
-    0x45,    // 150 //
-    0x61,    // 151 //
-    0x80,    // 152 //
-    0x75,    // 153 //
-    0x62,    // 154 //
-    0x66,    // 155 //
-    0x0A,    // 156 //
-    0xFE,    // 157 //
-    0x00,    // 158 //
-    0x00     // 159 //
+    0x00, 0x00, 0x00, 0x00, 0x09, 0xE3, 0xA7, 0xD1, 0xEE, 0x0C, 0xAE, 0xB1, 0x3B, 0xE5, 0xB3, 0x0A, 0xFE, 0x00,   // 0 //
+    0x00, 0x09, 0xC4, 0x3B, 0xCF, 0x6F, 0xE3, 0xA7, 0xFE, 0x00,   // 1 //
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xD1, 0xEE, 0x0C, 0xAE, 0xEF, 0x5E, 0xF0, 0x45, 0x0A, 0xFE, 0x00,   // 2 //
+    0x00, 0x09, 0xC4, 0x3B, 0xCF, 0x6F, 0xE3, 0xA7, 0xFE, 0x00,   // 3 //
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xD1, 0xEE, 0x0C, 0xAE, 0xEF, 0x5B, 0x0A, 0xFE, 0x00,   // 4 //
+    0x00, 0x00, 0x00, 0x09, 0xAC, 0x3B, 0xE3, 0xAD, 0x3B, 0x92, 0xE3, 0xA7, 0x6F, 0xFE, 0x00,   // 5 //
+    0x00, 0x00, 0x00, 0x00, 0xD1, 0xEE, 0x0C, 0xAE, 0x83, 0xEF, 0x5E, 0xF0, 0x45, 0x92, 0x5D, 0x75, 0x63, 0x0A, 0xFE, 0x00,   // 6 //
+    0x00, 0x00, 0x00, 0x09, 0xAC, 0x3B, 0xE3, 0xB7, 0xEE, 0x07, 0xEE, 0x0C, 0xAE, 0xEF, 0x5B, 0x3C, 0x3C, 0x3C, 0x0A, 0xFE, 0x00,   // 7 //
+    0x00, 0x00, 0x09, 0xD1, 0xEE, 0x0C, 0xAE, 0x85, 0xEF, 0x5E, 0xF0, 0x45, 0x61, 0x80, 0x75, 0x62, 0x66, 0x0A, 0xFE, 0x00,   // 8 //
+    0x00    // unused //
 };
 
-// byte offsets into pc_mes_data for each Computer200 message's continuation text
+// byte offsets into pc_mes_data used by Computer200
 USHORT pc_mes_ofs[10] =
 {
     0x0000, // 0 //
@@ -236,16 +86,16 @@ VOID Computer200(VOID)
     INT i;    // loop counter
     static CHAR Id_card_work;    // ID card item slot, stored in the init state but never read
     static CHAR Wait;            // never read or written
-    static UCHAR* pM1;           // continuation text of the first line, only written, never read
-    static UCHAR* pM2;           // continuation text of the current line, only written, never read
+    static UCHAR* pM1;           // pc_mes_data pointer or NULL; only written, never read
+    static UCHAR* pM2;           // pc_mes_data pointer or NULL; only written, never read
     static ULONG Kend = 0;      // key-end flag, set to 1 when the player ends the current text page with a button or key press
     static ULONG Mend = 0;      // message-end flag, filled in by Cprint through its out parameter when the text page has been drawn completely
-    static UCHAR Key_mode = 0;  // 0: keyboard input, 1: wait for any pad button (PAD.H owns Key_type[][16])
+    static UCHAR Key_type = 0;  // how a page is ended: 0 KEY_CONFIRM, 1 any face or shoulder button (hides PAD's Key_type table here)
 
     pCom = pCom_work;
     if (Wframe_in_out() == 0)
     {
-        switch (Key_mode)
+        switch (Key_type)
         {
         case 0:
             if ((Mend != 0) && ((G.Key & KEY_CONFIRM) != 0))
@@ -467,12 +317,12 @@ VOID Computer200(VOID)
         case 9:
             pM2 = pc_mes_data + pc_mes_ofs[9];
             Cprint(1, (UCHAR*)Pc_event_press_any_key_msg, &Mend);
-            Key_mode = 1;
+            Key_type = 1;
             if ((Mend & Kend) != 0)
             {
                 Console_clr();
                 G.Up_eve_rtn = 11;
-                Key_mode = 0;
+                Key_type = 0;
             }
             break;
 
@@ -531,14 +381,14 @@ VOID Computer613(VOID)
     static CHAR Wait;            // never read or written
     static UCHAR M1;             // only cleared, never read
     static UCHAR M2;             // only cleared, never read
-    static ULONG Kend = 0;       // own copy; Computer200 keeps another one
-    static ULONG Mend = 0;       // own copy; Computer200 keeps another one
-    static UCHAR Key_mode = 0;   // never written, so always 0
+    static ULONG Kend = 0;       // set when the player ends the current text page (separate from Computer200's)
+    static ULONG Mend = 0;       // set by Cprint when the text page is fully drawn (separate from Computer200's)
+    static UCHAR Key_type = 0;   // never written, so always 0
 
     pCom = pCom_work;
     if (Wframe_in_out() == 0)
     {
-        switch (Key_mode)
+        switch (Key_type)
         {
         case 0:
             if ((Mend != 0) && ((G.Key & KEY_CONFIRM) != 0))

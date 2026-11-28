@@ -18,7 +18,7 @@
 #include "MAIN.H"
 #include "DEF\FILECODE.H"
 
-static const CHAR ExecuteStr[8] = "execute";    // Cd_read debug message string
+static const CHAR ExecuteStr[8] = "execute";    // Task_lexecute's Cd_read message string (Cd_read does not use it)
 
 // overlay entry functions named in Ld_task_tbl (each defined in its own overlay source file)
 extern VOID Title(VOID);          // TITLE.BIN
@@ -42,45 +42,46 @@ extern VOID Stage7(VOID);         // STAGE7.BIN
     Ld_task_tbl[].Ld_adr takes their address. The cells are defined in MEM_OVL.C,
     included right after ASM.S so the table lands after it
  */
-extern ULONG* pTitle_adr;      // TITLE.BIN load destination
+extern ULONG* Title_adr;       // TITLE.BIN load destination
 extern ULONG* Diedemo_adr;     // DIEDEMO.BIN load destination
-extern ULONG* pEnding_adr;     // ENDING.BIN load destination
-extern ULONG* pMemCard_adr;    // MEM_CARD.BIN load destination
-extern ULONG* pSelect_adr;     // SELECT.BIN load destination
-extern ULONG* pConfig_adr;     // CONFIG.BIN load destination
-extern ULONG* pOpening_adr;    // OPENING.BIN load destination
-extern ULONG* pResult_adr;     // RESULT.BIN load destination
-extern ULONG* pStage_adr;      // STAGE1..STAGE7.BIN load destination
+extern ULONG* Ending_adr;      // ENDING.BIN load destination
+extern ULONG* Mem_card_adr;    // MEM_CARD.BIN load destination
+extern ULONG* Select_adr;      // SELECT.BIN load destination
+extern ULONG* Config_adr;      // CONFIG.BIN load destination
+extern ULONG* Opening_adr;     // OPENING.BIN load destination
+extern ULONG* Result_adr;      // RESULT.BIN load destination
+extern ULONG* Stage_adr;       // STAGE1..STAGE7.BIN load destination
 
-static const CHAR ChainStr[8] = "chain";    // Cd_read debug message string
+static const CHAR ChainStr[8] = "chain";    // Task_lchain's Cd_read message string (Cd_read does not use it)
 
 // overlay task table: File_no indexes FILECODE.H, Func is the overlay's task entry point,
 // Ld_adr is the address of its load-destination cell
 static LOADTASK Ld_task_tbl[15] =
 {
-    { TITLE_BIN,    Title,       &pTitle_adr   },    // 0 //
-    { MEM_CARD_BIN, Mem_card,    &pMemCard_adr },    // 1 //
+    { TITLE_BIN,    Title,       &Title_adr   },     // 0 //
+    { MEM_CARD_BIN, Mem_card,    &Mem_card_adr },    // 1 //
     { DIEDEMO_BIN,  Die_demo,    &Diedemo_adr  },    // 2 //
-    { SELECT_BIN,   Select_main, &pSelect_adr  },    // 3 //
-    { CONFIG_BIN,   Config,      &pConfig_adr  },    // 4 //
-    { OPENING_BIN,  Opening,     &pOpening_adr },    // 5 //
-    { ENDING_BIN,   Ending,      &pEnding_adr  },    // 6 //
-    { RESULT_BIN,   Result_task, &pResult_adr  },    // 7 //
-    { STAGE1_BIN,   Stage1,      &pStage_adr   },    // 8 //
-    { STAGE2_BIN,   Stage2,      &pStage_adr   },    // 9 //
-    { STAGE3_BIN,   Stage3,      &pStage_adr   },    // 10 //
-    { STAGE4_BIN,   Stage4,      &pStage_adr   },    // 11 //
-    { STAGE5_BIN,   Stage5,      &pStage_adr   },    // 12 //
-    { STAGE6_BIN,   Stage6,      &pStage_adr   },    // 13 //
-    { STAGE7_BIN,   Stage7,      &pStage_adr   },    // 14 //
+    { SELECT_BIN,   Select_main, &Select_adr  },     // 3 //
+    { CONFIG_BIN,   Config,      &Config_adr  },     // 4 //
+    { OPENING_BIN,  Opening,     &Opening_adr },     // 5 //
+    { ENDING_BIN,   Ending,      &Ending_adr  },     // 6 //
+    { RESULT_BIN,   Result_task, &Result_adr  },     // 7 //
+    { STAGE1_BIN,   Stage1,      &Stage_adr   },     // 8 //
+    { STAGE2_BIN,   Stage2,      &Stage_adr   },     // 9 //
+    { STAGE3_BIN,   Stage3,      &Stage_adr   },     // 10 //
+    { STAGE4_BIN,   Stage4,      &Stage_adr   },     // 11 //
+    { STAGE5_BIN,   Stage5,      &Stage_adr   },     // 12 //
+    { STAGE6_BIN,   Stage6,      &Stage_adr   },     // 13 //
+    { STAGE7_BIN,   Stage7,      &Stage_adr   },     // 14 //
 };
 
 MONITOR Monitor;    // task scheduler state: the three task slots and the current-slot pointer
 
 static ULONG* pPc;    // return address of the last Task_sleep caller
 
-// kernel table-of-tables base address, its TCB-array entry index, the TCB register
-// index holding SR, and the SR value given to new TCBs (IEc|IM2)
+// kernel table-of-tables base address, the ULONG index of its TCB-array entry, the TCB register
+// index holding SR, the SR value written to each task TCB (0x404: IEp, and interrupt mask bit 10),
+// and the size of one TCB (TCB_SIZE is not used)
 #define KERNEL_TOT_ADDR 0x100
 #define KERNEL_TCB_BASE_IDX 4
 #define TCB_SR_REG_IDX 35
@@ -98,7 +99,7 @@ VOID Init_scheduler(VOID)
         Monitor.Task[i].Tcb_status = 0;
         // TCB array base is the head word of table entry 2 (0x110); the array is indexed by i + 1
         Monitor.Task[i].pTcb = &((struct TCB*)pToT[KERNEL_TCB_BASE_IDX])[i + 1];
-        Monitor.Task[i].pTcb->reg[TCB_SR_REG_IDX] = TCB_SR_INIT;    // SR: IEc|IM2
+        Monitor.Task[i].pTcb->reg[TCB_SR_REG_IDX] = TCB_SR_INIT;    // SR: IEp | IM bit 10
         Monitor.Task[i].Tcb_exec.gp = GetGp();
     }
 

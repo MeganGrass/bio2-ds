@@ -1,12 +1,15 @@
-/* ut_key.c - LIBSND member UT_KEY (no PSY-Q archive member matches whole).
- * Same bodies as the 3.7/4.0 UT_KEY member; the only differences are the
- * 0x36-byte _svm_voice stride (struct SpuVoice).
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* ut_key.c - LIBSND member UT_KEY: direct key on / key off.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
-/* note2pitch2 and sub_80083638 are the linked symbols (defined by VM_NOWOF; the stock VM_NOFF member is not linked). */
+
 unsigned short note2pitch2(unsigned short note, unsigned short fine);
 void sub_80083638(char voice);
 
+/*
+    key on one tone of a VAB program on a voice from _SsVmAlloc, with voll/volr turned into a
+    volume and pan; VAG index 0xFF starts a noise voice.  returns the voice number, or -1 when
+    _snd_ev_flag is 1, setup fails, the tone has no VAG or no voice is available
+ */
 short SsUtKeyOn(short vabId, short prog, short tone, short note, short fine,
         short voll, short volr)
 {
@@ -94,6 +97,11 @@ short SsUtKeyOn(short vabId, short prog, short tone, short note, short fine,
     return voice;
 }
 
+/*
+    key off a voice and clear its auto-volume / auto-pan flags.  vabId/prog/tone/note do not
+    filter: only a matching noise voice goes through sub_80083638, anything else (including a
+    mismatch) goes through _SsVmKeyOffNow.  returns 0, or -1 when busy or voice is out of range
+ */
 short SsUtKeyOff(short voice, short vabId, short prog, short tone, short note)
 {
     if (_snd_ev_flag != 1)

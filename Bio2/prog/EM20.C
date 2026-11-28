@@ -56,11 +56,10 @@ static USHORT Em20_life_easy[16] =
     0x45     // 15 //
 };
 
-// Em23 life, normal/easy difficulty
+// no code in this file reads the Em23, Em2a or Em2b life values
 static USHORT Em23_life = 0x12C;
 static USHORT Em23_life_easy = 0x12C;
 
-// Em2a life, normal difficulty
 static USHORT Em2a_life[10] =
 {
     0xFA,     // 0 //
@@ -75,7 +74,6 @@ static USHORT Em2a_life[10] =
     0x15E     // 9 //
 };
 
-// Em2a life, easy difficulty
 static USHORT Em2a_life_easy[10] =
 {
     0xB4,     // 0 //
@@ -90,11 +88,10 @@ static USHORT Em2a_life_easy[10] =
     0x12C     // 9 //
 };
 
-// Em2b life, normal/easy difficulty
 static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 
-// selected instead of the tables above when G.System_flg & 0x40 is set
+// Em20_Init uses these instead of Em20_life/Em20_life_easy when G.System_flg & 0x40 is set
 static USHORT Em20_life_flg40[16] =
 {
     0x81,    // 0 //
@@ -135,8 +132,8 @@ static USHORT Em20_life_easy_flg40[16] =
     0x4F     // 15 //
 };
 
-static USHORT Em23_life_flg40 = 0xF0;    // Em23 life, normal mode, alternate data set
-static USHORT Em23_life_easy_flg40 = 0xF0;    // Em23 life, easy mode, alternate data set
+static USHORT Em23_life_flg40 = 0xF0;
+static USHORT Em23_life_easy_flg40 = 0xF0;
 
 static USHORT Em2a_life_flg40[10] =
 {
@@ -166,10 +163,11 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x12C     // 9 //
 };
 
-static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
-static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
 
-// random wait-timer durations, indexed by Rnd() & 7
+// random counts and durations, indexed by Rnd() & 7:
+// tbl00 for Blood and Fix_cnt, tbl01 for Timer0, tbl02 for Timer0 and No_atck
 static UCHAR em20_time_tbl00[8] =
 {
     7,     // 0 //
@@ -278,7 +276,7 @@ static CODE_PTR move_run_tbl[4] =
     &Em20_Mv_run30     // 3 //
 };
 
-// Dash_turn angle, indexed by Rnd() & 7, when near another enemy
+// Dash_turn angle, indexed by Rnd() & 7, used when another active enemy with id 0x20 exists
 static USHORT dash_turn_rnd[8] =
 {
     0x20,    // 0 //
@@ -309,7 +307,7 @@ static CODE_PTR move_sleep_tbl[4] =
     &Em20_Mv_sleep30     // 3 //
 };
 
-// player part indices burned by the critical bite's gore effect
+// player part indices marked (Be_flg bit 7) during the critical bite
 static UCHAR pl_chi_parts[4] =
 {
     8,     // 0 //
@@ -318,7 +316,7 @@ static UCHAR pl_chi_parts[4] =
     12     // 3 //
 };
 
-// kennel-entry animation, indexed by Rnd() & 7
+// Em20_mv_house00 motion number, indexed by Rnd() & 7
 static UCHAR house_mot_rnd[8] =
 {
     11,    // 0 //
@@ -390,7 +388,7 @@ static CODE_PTR dmg_nml_tbl[5] =
     &Em20_Dmg_nml40     // 4 //
 };
 
-// Timer0 knockback-direction correction, indexed by hit direction (0-7)
+// random offset added to the knockback direction in Timer0, indexed by Rnd() & 7
 static SHORT dir_hosei[8] =
 {
     0x80,      // 0 //
@@ -486,7 +484,7 @@ static CODE_PTR die_bang_tbl[2] =
     &Em20_Die_bang10     // 1 //
 };
 
-// body-part indices for the head-bomb gore effect
+// body parts broken off by Set_head_bomb, which uses the first 7 entries
 static UCHAR bang_parts_no[8] =
 {
     2,     // 0 //
@@ -517,7 +515,8 @@ static CODE_PTR die_spark_tbl[4] =
     &Em20_Dmg_nml40       // 3 //
 };
 
-// run/turn/idle animation, indexed by Set_run_motion's turn-direction code
+// run motion numbers for Set_run_motion: [0] negative turn, [1] no turn, [2] positive turn;
+// [3] is never indexed
 static UCHAR mot_tbl[4] =
 {
     13,    // 0 //
@@ -526,7 +525,7 @@ static UCHAR mot_tbl[4] =
     0      // 3 //
 };
 
-// blood/gore particle effect, indexed by Set_blood's type argument
+// { Id, Type, Dir, Zoom } particle effect settings, indexed by Set_blood's type argument
 static EM20_BLOOD_TBL blood_id_tbl[13] =
 {
     { 0, 1, 0, 0x1000 },        // 0 //
@@ -587,7 +586,7 @@ static VOID Em20_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Damage_flg = 0;
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
-    for (i = 0; i < 12; i++)
+    for (i = 0; i < 12; i++) // the last of the 12 words is past Free[]
     {
         ENEMY_FREE(pEm)[i] = 0;
     }
@@ -762,7 +761,7 @@ static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG ck;   // Em20_rndwalk's Root_ck result (1 = reached the room block edge)
+    register ULONG ck;   // Em20_rndwalk's result: Root_ck's return if it called it, else 0
 
     ck = Em20_rndwalk(pEm, Kan, Seq);
 
@@ -786,7 +785,7 @@ static VOID Em20_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pTg;   // target player, viewed as an enemy
-    VECTOR targ;                 // circling root-check target: the player plus a randomized offset
+    VECTOR targ;                 // Root_ck goal: the target's position plus the Yori_fx/Yori_fz offset
     SHORT d;                     // this frame's turn step toward Dest_x/z, applied to Cdir_y
 
     if (pEm->Routine_2 == 0)
@@ -1028,7 +1027,7 @@ static VOID Em20_Mv_run30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PLAYER_WORK* pTg;      // target player (main or sub, by Target_pl)
     register LONG ck;               // reused: Root_ck's result, then Area_keep's previous value
     register LONG d0;               // turn step toward Dest_x/z, applied to Cdir_y
-    register LONG d1;               // turn step toward pTg, used for the attack-range gate
+    register LONG d1;               // turn step toward (pTg Pos_x, Pos_y taken as z); 0 allows an attack
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     pTg = (pFp->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
@@ -1158,7 +1157,7 @@ static VOID Jump_set(ENEMY_WORK* pEm, LONG spd_x, LONG spd_y)
 
 static VOID Em20_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG ck;    // Em20_Mv_jump10's result (>0 landed hit, <0 landed on ground)
+    register LONG ck;    // Em20_Mv_jump10's result (>0 hit, <0 stopped rising without a hit)
 
     ck = Em20_Mv_jump10(pEm, Kan, Seq);
 
@@ -1188,7 +1187,7 @@ static VOID Em20_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static LONG Em20_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG d0;    // 1 if the bite hit this frame, -1 once grounded with no hit, else 0
+    register LONG d0;    // 1 if Atck_hit_ck returns 1, -1 once Spd_y >= 0 without it, else 0
 
     Add_speedXYZ(pEm, 0, 0);
     pEm->Spd_y += 40;
@@ -1318,7 +1317,7 @@ static VOID Em20_Move_sleep(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em20_Mv_sleep00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PLAYER_WORK* pPl;   // target player (main or sub)
-    register ULONG range;        // wake-up distance, wider while the player is crouched/prone
+    register ULONG range;        // wake-up distance, wider while the player's Routine_0/1 word is 0x201
 
     pPl = (((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
 
@@ -1469,7 +1468,7 @@ static VOID Em20_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
     register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
     register ULONG i;    // loop index
-    register UCHAR Ofs;    // Dual Shock vibration strength offset
+    register UCHAR Ofs;    // subtracted from the last argument of the Pad_vib_set0/set1 and later fade calls
 
     pPl = &G.Player;
 
@@ -1735,8 +1734,8 @@ static VOID Em20_Move_eat(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em20_mv_eat00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG chr_type;   // *pEm->pNow_seq, tested for the eating-sound/blood bits
-    register ULONG range;      // wake-up distance, wider while the player is crouched/prone
+    register ULONG chr_type;   // *pEm->pNow_seq, tested for the blood-effect bits 0x10000/0x20000
+    register ULONG range;      // wake-up distance, wider while the player's Routine_0/1 word is 0x201
 
     switch (pEm->Routine_3)
     {
@@ -2658,7 +2657,7 @@ static VOID Em20_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em20_Die_gnml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;   // walking enemy-part pointer, reused per section below
-    register ULONG d0;          // random part index (0-15) for the gas-death blood effect
+    register ULONG d0;          // random part index (0-15) for the damage type 9 effect
 
     if (pEm->Routine_1 == 9 && pEm->Damage_no >= 3)
     {
@@ -2868,7 +2867,7 @@ static VOID Rate_speed_down(ENEMY_WORK* pEm, LONG g, LONG limit)
 
 static VOID Set_run_motion(ENEMY_WORK* pEm, SHORT d_tmp)
 {
-    register UCHAR t_tmp;   // run-motion id for straight/left-turn/right-turn, from mot_tbl
+    register UCHAR t_tmp;   // run motion number from mot_tbl, chosen by the sign of d_tmp
 
     t_tmp = mot_tbl[d_tmp ? ((d_tmp > 0) ? 2 : 0) : 1];
 
@@ -2924,7 +2923,7 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
     register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
     register PARTS_W* pPt;          // bite part (pSin_parts_ptr[4])
     register PLAYER_WORK* pPl;   // target player (main or sub, by pl)
-    register LONG range;            // hit radius, widened when the player's Life is above 20
+    register LONG range;            // hit radius: 1000 when the target's Life is above 20, else 700
     register LONG life;              // target player's Life snapshot
     register LONG ck;                // Pl_life_down/Spl_life_down result (2 = killed)
 
@@ -3011,8 +3010,8 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     register PARTS_W* pP_ptr;   // blood-effect part (pTg->pSin_parts_ptr[parts])
     register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
     register ENEMY_WORK* pTg;   // effect origin: the player (type 4) or this enemy, viewed as an enemy
-    SVECTOR Sv;                      // Esp_call spawn offset
-    register LONG dir;               // blood-effect direction, randomized within tbl->Dir of pTg's facing
+    SVECTOR Sv;                      // Esp_call position, or a zero offset with the part matrix
+    register LONG dir;              // blood-effect direction: pTg's facing plus a random spread from tbl->Dir
     register LONG Id;                 // blood_id_tbl entry's effect id (low 7 bits of tbl->Id)
     register EM20_BLOOD_TBL* tbl;    // blood_id_tbl[type] row for this blood kind
 

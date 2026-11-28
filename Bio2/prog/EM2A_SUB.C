@@ -355,7 +355,7 @@ static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT E
 static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis, ULONG At_w)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
-    register ULONG Dis;    // averaged distance from the enemy to the part's current and previous positions
+    register ULONG Dis;    // reach limit compared with L_pl
     register LONG Dir0;    // swing arc start direction
     register LONG Dir1;    // swing arc width
     register LONG Dir2;    // scratch for swapping, then direction to the player
@@ -414,7 +414,7 @@ static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, 
 
 static VOID Em2a_add_dm(ULONG Att)
 {
-    register LONG Pl_life;    // player's remaining life after this hit
+    register LONG Pl_life;    // Pl_life_down result code; bit 1 set on a death
 
     Pl_life = Pl_life_down(Att, 0);
 
@@ -426,7 +426,7 @@ static VOID Em2a_add_dm(ULONG Att)
 
 static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2)
 {
-    register LONG Ck;    // sign bit selects the hit result
+    register LONG Ck;    // the bit word before the shift; its sign bit is the result
 
     if (*pBuf > 32 || !--*pBuf)
     {
@@ -684,16 +684,16 @@ static VOID Goto00_r(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
 {
     register SHORT Dir;    // direction from pEm toward the point opposite the target
     USHORT Sa;             // heading error biased by Add_dir, tested against the turn window
-    __complex__ unsigned long shifted_step;  // Add_dir << 16
-    __complex__ long recovered_step;      // shifted_step arithmetic-shifted back down by 16
+    ULONG shifted_step;    // Add_dir << 16
+    LONG recovered_step;   // shifted_step shifted back down: the signed Add_dir
 
     Dir = (Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xFFF;
 
-    __real__ shifted_step = (ULONG)Add_dir << 16;
-    __real__ recovered_step = (LONG)__real__ shifted_step >> 16;
-    if ((SCHAR)((WORK_LH){ __real__ shifted_step >> 16 }).hi.h < 0)
+    shifted_step = (ULONG)Add_dir << 16;
+    recovered_step = (LONG)shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
-        Add_dir = -__real__ recovered_step;
+        Add_dir = -recovered_step;
         Dir = (Dir + 0x800) & 0xFFF;
     }
 
@@ -707,7 +707,7 @@ static VOID Goto00_r(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
         pEm->Cdir_y -= Add_dir;
         if ((Sa & 0xFFF) < 0x801)
         {
-            pEm->Cdir_y = (__complex__ unsigned short)pEm->Cdir_y + ((__complex__ unsigned short)Add_dir + (__complex__ unsigned short)Add_dir);
+            pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
     }
 }

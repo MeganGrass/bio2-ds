@@ -1,39 +1,33 @@
 # PADIF.S - LIBPAD module PADIF: the pad interrupt state table padIntFunc and its five states (SLUS-00748)
 # Resident Evil 2 (SLUS-00748) decompilation
-# 376 code words (1504 bytes) and 8 data words. Assembled with ASPSX 2.56 (-G0) and used in place of the stock PADIF member
-# of the PSY-Q 4.2 LIBPAD archive, so the member keeps its archive position.
+# Assembled with ASPSX 2.56 (-G0) and used in place of the PADIF member of LIBPAD, at its archive position.
 #
 # What the module is
-#   The pad driver is PSY-Q's LIBPAD (PadInitDirect / PadInitMtap). PADMAIN's SIO0 interrupt routine
-#   (_padPortStep) calls padIntFunc[_padSioState++], one state per interrupt, and PADIF holds those states. A state puts
-#   the next byte (padState4: all the remaining bytes) of the polling packet on the port with _padSioRW / _padSioRW2 and
-#   returns the byte it received (>= 0) or a negative code; the interrupt routine answers a negative code by going on to the
-#   next port (_padFuncNextPort). The codes: -2 and -20 come back from _padSioRW2 / _padSioRW (the byte could not be
-#   exchanged), -3 is padState4's "no acknowledge" (_padClrIntSio0 timed out), -9 is a reply that does not fit the protocol.
+#   The pad driver is PSY-Q's LIBPAD. PADMAIN's vsync handler steps each port through _padPortStep, which calls
+#   padIntFunc[_padSioState++], one state per call, and PADIF holds those states. A state puts the next byte
+#   (padState4: all the remaining bytes) of the polling packet on the port with _padSioRW / _padSioRW2 and returns
+#   a value >= 0 on success or a negative code; _padPortStep answers a negative code by calling _padFuncNextPort with
+#   it. The codes: -2 and -20 come back from _padSioRW2 / _padSioRW (the byte could not be exchanged), -3 is
+#   padState4's "no acknowledge" (_padClrIntSio0 timed out), -9 is a reply that does not fit the protocol.
 #
 #     state  routine    job
 #       0    padState0  SendAuto on the channel, then start the packet (the 0x01 address byte)
 #       1    padState1  light-gun hook, auto-info of ports A and B, command byte (0x42, or the port's mode byte)
-#       2    padState2  auto-info of ports C and D, second command byte (multitap select); the reply is the id
-#                       byte, whose low nibble gives the byte count padByteCount
-#       3    padState3  next byte out, the reply must be 0x5A
+#       2    padState2  auto-info of ports C and D, second command byte (multitap select); the byte this exchange
+#                       returns is the id byte, whose low nibble gives the byte count padByteCount
+#       3    padState3  next byte out, the byte returned must be 0x5A or 0
 #       4    padState4  multitap preamble, bookkeeping for the other channel, the remaining bytes; the reply to
 #                       the last byte is read straight from the SIO0 data register
 #
 # Data (.data): padByteCount (bytes of the packet still to move), padData (pointer to the SIO0 data
 #   register, 0x1F801040), padSendFlag (result of SendAuto in state 0), then the exported table padIntFunc[5]. The five
-#   routines and the three variables are file-local; only padIntFunc is exported (the member header of the
-#   archive keeps that export list). _padFunc*, _padSioChan, _padChanStart, _padGunExec, _padModeMtap, _padInfoDir and
-#   _padFixResult belong to PADMAIN; PadInitDirect / PadInitMtap and the sequence modules PADSEQD / PADSEQM point each
-#   _padFunc* at the direct or the multitap flavour of the routine.
+#   routines and the three variables are file-local; only padIntFunc is exported. _padFunc*, _padSioChan, _padChanStart,
+#   _padGunExec, _padModeMtap, _padInfoDir and _padFixResult are defined by PADMAIN; the _padFunc* pointers are filled
+#   in at run time by code outside these two members.
 #
 # Why assembly
-#   This revision of PADIF is in no PSY-Q archive (4.2: 1472 bytes, 4.3: 1520, this one: 1504). Against the 4.2 module it
-#   has the 0x5A / 0 tests of the reply in padState3 (+5 words) and the _padModeMtap test in padState4 (+5 words), and lacks
-#   the two padding words at the end of the module. No compiler or assembler on hand reproduces the code: many
-#   branch delay slots hold a store, a load or the release of the stack frame, which the 4.0 compiler (it writes the
-#   release as its own instruction, one word more per routine) and ASPSX 2.56 (it never fills a delay slot) do not do. A member
-#   that the C compiler cannot reproduce is kept as assembly source, and PADIF is one of them.
+#   Many branch delay slots hold a store, a load or the release of the stack frame. The 4.0 compiler writes the
+#   release as its own instruction and ASPSX 2.56 never fills a delay slot, so C source does not give this code.
 #
 # Source conventions (ASPSX 2.56; sdklibbuild gives it a CRLF copy)
 #   - Registers are numeric except $sp (ASPSX 2.56 knows no $v0, $a0, $s0 or $ra): $1 at, $2-$3 v0-v1, $4-$5 a0-a1,
@@ -47,10 +41,6 @@
 #     with the hi expression, and the branch and the store are .word values: the comment on the line names the
 #     instruction, the branch offset is computed from the labels, and the store takes the low half of the address of
 #     padByteCount from the linker. These two sites (four words) are the only instructions not written as mnemonics.
-#
-# Layout
-#   - The relocation fields of the 101 words that carry one hold what the link's own symbol addresses require; the table
-#     padIntFunc holds the offsets (0x000, 0x040, 0x118, 0x1D8, 0x264) from the start of the code.
 
 	.set    noreorder
 
@@ -58,7 +48,7 @@
 	.equ    CH_INFO,0x0c                # char *info: the port info records of the channel, INFO_SIZE bytes each (ports A..D)
 	.equ    CH_MODE,0x36                # u_char mode: command byte of the port, 0 = plain poll (sent as 0x42)
 	.equ    CH_RX,0x3c                  # u_char *rx: receive buffer of the packet
-	.equ    CH_RXCNT,0x44               # u_char rxcnt: number of bytes received so far
+	.equ    CH_RXCNT,0x44               # u_char: next index into rx (rxPos in PADMAIN), 0xFF after the first byte
 	.equ    INFO_SIZE,240               # size of one info record
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -166,7 +156,7 @@ padState1_send:
 #           (*_padFuncSendAuto)(p->info + 2 * INFO_SIZE);
 #           (*_padFuncSendAuto)(p->info + 3 * INFO_SIZE);
 #       }
-#       r = _padSioRW2(p, p->mode == 0 ? _padModeMtap : 0);     /* second command byte; the reply is the id byte */
+#       r = _padSioRW2(p, p->mode == 0 ? _padModeMtap : 0);     /* second command byte; r is the id byte */
 #       if (r < 0) return r;
 #       if ((r & 0xf0) == 0) return -9;                         /* high nibble 0: no usable id */
 #       padByteCount = (r & 0x0f) << 1;                         /* low nibble = 16-bit words that follow */
@@ -230,7 +220,7 @@ padState2_ret:
 #       int mtap = 0, r;
 #       if ((*p->rx >> 4) == 8)                                 /* id nibble 8 in the first received byte: multitap */
 #           mtap = (p->mode == 0);
-#       r = _padSioRW2(p, (*_padFuncGetTxd)(p, mtap) & 0xff);   /* next byte out; the reply should be 0x5A */
+#       r = _padSioRW2(p, (*_padFuncGetTxd)(p, mtap) & 0xff);   /* next byte out; r should be 0x5A (0 passes too) */
 #       if (r == 0x5a) return r;
 #       if (r == 0) return r;
 #       if (r >= 0) return -9;

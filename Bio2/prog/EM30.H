@@ -22,22 +22,15 @@
 // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
 #define Rnd()    (((INT (*)())Rnd)())
 
-// Bits of PARTS_W.Be_flg (JOINT.H), file-local to this overlay's parts -- JOINT.H documents that
-// field's meaning as per-overlay
-// set at init as the baseline grown-size state on most of the 16 main parts (Em30_Init); cleared
-// per-part once its Size_z passes 0x1000 as the body grows to full size (Em30_mv00 case 4, line
-// 1619), and likewise set/cleared around part 17's own grow-in (Em30_Init Type 2 setup, lines
-// 423/483). Never isolated-tested in this file, but the per-part clear-on-full-size pattern matches
-// EM31.C's identically-shaped, isolation-tested bit
+// bits of PARTS_W.Be_flg (JOINT.H)
+
+// ko_joint_trans2 (JOINT.C) scales the part by Size_x/y/z. Em30_Init sets it on the shrunk
+// start-up parts and on parts 17 and 18 for Type 2; Em30_mv09 clears it once a part's Size_z
+// passes 0x1000
 #define EM30_PARTS_BE_SHELL_CLOSED    (1UL << 10)
 
-// set broadly on all 16 main parts at several routine entries (Em30_Init Type 5, line 527; Em30_mv0a
-// case 0, line 1828; the Em30_mv0b-style block at line 2361), then immediately cleared on a specific
-// active subset (legs/jaw parts 4,5,6,10-15) within those same blocks; also toggled as a clean
-// set/clear pair on the tongue part by Em30_san_mv00/mv01 -- set by default, cleared while the tongue
-// extends (Dm_cnt case 0), set again once it fully retracts (Dm_cnt case 3). That tongue toggle is
-// the clearest evidence for this bit in this file; it is never isolated-tested, so its exact effect
-// is unconfirmed
+// ko_joint_trans2 does not draw the part while set. used to hide all but parts 4-6 and 10-15
+// (Em30_mv0a, Em30_mv0c), all 16 main parts (Type 5), and parts 16 and 18
 #define EM30_PARTS_BE_STOWED          (1UL << 14)
 
 #ifdef OVL_33
@@ -52,199 +45,376 @@
 
 // ---- functions of EM30.C ----
 
-// per-frame update: ticks counters, dispatches to the current Routine_0 state, rotates the neck
-// toward the player, runs the core (torso) move/scale updates, then the sound and obstacle checks
+/*
+    per-frame entry point. aims Root_ck at the player, or the flee point while EM30_EF_NIGE
+    is set; then, unless G.Stop_flg & 0x20000000, ticks the counters, runs the Routine_0
+    handler and the Em30_mgdm spray, turns part 3 toward the player, updates the eye gaze
+    and morph on part 4, plays sequence sounds (not under EM30_EF_IKI) and does collision
+*/
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
-// unused; empty
+/*
+    does nothing; no reference in EM30.C
+*/
 static VOID Em30_after(ENEMY_WORK* pEm);
 
-// sets up a freshly spawned enemy: clears its overlay work area, picks life by difficulty, sets its
-// attack hitbox and body/parts sizes, and registers the player-damage/die callbacks
+/*
+    Routine_0 0: sets life (500, or 400 in easy mode), resets the work fields and eye gaze,
+    sets the collision box, shadow and player callbacks, and picks the start Routine_1 and
+    part setup from Type & 0xFFF. all but types 1 and 3 also get a shrunk body with parts
+    6 and 16 swapping models and, if G.pEnemy[2] is active, part 18 attached to its part 8
+    (type 5 re-attaches it to its own part 0)
+*/
 static VOID Em30_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current movement group routine by a derived Move_type index
+/*
+    Routine_0 1: runs the Em30_Move_type entry for Type & 0x3F
+*/
 static VOID Em30_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// common movement group: picks the next Routine_0 attack/approach state, then runs the current
-// Em30_mvXX move routine for this frame
+/*
+    runs the Routine_1 branch check, then the Routine_1 movement routine
+*/
 static VOID Em30_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// movement group variant of Em30_Move_type00
+/*
+    as Em30_Move_type00 through the type01 tables, which are empty. not in Em30_Move_type
+*/
 static VOID Em30_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// movement group variant of Em30_Move_type00, used by the scripted Room_no 3 encounter
+/*
+    movement for Type 5: only pulses the morph of part 18 (Em30_syoku)
+*/
 static VOID Em30_Move_type05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// idle/approach check for Em30_mv00: picks the next attack/approach state by distance to the target
+/*
+    calls Goto00_ck twice and discards both results, so it changes nothing
+*/
 static VOID Em30_mv00_br(ENEMY_WORK* pEm);
 
-// idle patrol toward the current destination point
+/*
+    Routine_1 0: plays motion 0 while all 16 parts' sizes, the root height and the morph
+    weights of parts 1, 2, 4 and 5 swing back and forth
+*/
 static VOID Em30_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// approach check for Em30_mv01: picks the next attack/approach state by distance to the target
+/*
+    from walking, may pick the next routine from the player's distance, facing, At_timer,
+    Damage_cnt, the anger and queue flags and random rolls: backing away (mv05), the short
+    swipe (mv03), the claw swipe or its variant (mv02) or the finishing attack (mv04)
+*/
 static VOID Em30_mv01_br(ENEMY_WORK* pEm);
 
-// closes toward the destination point, playing a sound on footstep frames
+/*
+    Routine_1 1, walk toward Dest (angry motion under EM30_EF_IKARI), turning faster when
+    far off line; adds 40 to the x speed outside the G.Cccut quad and plays sound 7 at
+    random when the motion ends
+*/
 static VOID Em30_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv02
+/*
+    does nothing
+*/
 static VOID Em30_mv02_br(ENEMY_WORK* pEm);
 
-// close-range attack approach, slowing and preparing an attack as the target comes into range
+/*
+    Routine_1 2 and 7 (variant), claw swipe with a possible follow-up swing: homes on the
+    player early on, giving up if it gets out of range or arc, and hits for 30
+    non-lethal damage. the claw striking scenery switches to the recoil (mv06)
+*/
 static VOID Em30_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv03
+/*
+    does nothing
+*/
 static VOID Em30_mv03_br(ENEMY_WORK* pEm);
 
-// close-range attack routine
+/*
+    Routine_1 3, short swipe: hits for 20 non-lethal damage with a knockback, then walks
+*/
 static VOID Em30_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv04
+/*
+    does nothing
+*/
 static VOID Em30_mv04_br(ENEMY_WORK* pEm);
 
-// secondary attack routine
+/*
+    Routine_1 4, finishing attack: walks backwards facing the player until the spacing is
+    right (after at least 60 frames), then swings; at the timeout it also swings if the
+    spacing was ever right, else walks or goes to mv07. a hit calls Pl_life_down(500) and
+    starts the player's death; a missed swing ends in walking or mv07, and a swing into
+    scenery in the recoil. after a hit it walks backwards, swings again with effects on the
+    player, then finally walks turning away from Dest
+*/
 static VOID Em30_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// branch check for Em30_mv05: picks the next attack/approach state by distance to the target
+/*
+    walks again once the player is beyond 2500 and within the 0x400 turn step
+*/
 static VOID Em30_mv05_br(ENEMY_WORK* pEm);
 
-// retreat/reposition routine
+/*
+    Routine_1 5: walks backwards while turning toward the player for 61 frames, then walks
+*/
 static VOID Em30_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv06
+/*
+    does nothing
+*/
 static VOID Em30_mv06_br(ENEMY_WORK* pEm);
 
-// alternate attack routine
+/*
+    Routine_1 6, recoil after the claw strikes scenery: queues the swipe variant, then
+    walks, or at random goes to mv07 or straight into the finishing swing
+*/
 static VOID Em30_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv07
+/*
+    does nothing
+*/
 static VOID Em30_mv07_br(ENEMY_WORK* pEm);
 
-// alternate attack routine
+/*
+    Routine_1 8: plays motion 0x11, sets EM30_EF_IKARI, then walks
+*/
 static VOID Em30_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv08
+/*
+    does nothing
+*/
 static VOID Em30_mv08_br(ENEMY_WORK* pEm);
 
-// attack routine using the mouth/tongue joint parts
+/*
+    Routine_1 9, flee: picks the nearest flee point, walks until inside an exit rectangle,
+    turns to its heading and walks until it faces it and touches a wall (outside Room_no 3
+    also x >= -8499), then plays motion 0x10 with Life -1. Life is held at 0 before that
+*/
 static VOID Em30_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv09
+/*
+    does nothing
+*/
 static VOID Em30_mv09_br(ENEMY_WORK* pEm);
 
-// breathing/idle animation routine, driven by Em30_iki
+/*
+    Routine_1 10, scripted change of form, started by Sce_free0 bit 0: walks, restores the
+    models of parts 6 and 16, grows the body to full size while the morphs, eye and mouth
+    animate, then walks and clears Type bit 0x4000
+*/
 static VOID Em30_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv0a
+/*
+    does nothing
+*/
 static VOID Em30_mv0a_br(ENEMY_WORK* pEm);
 
-// attack/lunge routine
+/*
+    Routine_1 11 (Type 2), scripted: shows only parts 4-6 and 10-15, grows part 17, tilts
+    it, then drops it from a fixed room position to bounce on the floor and waits,
+    oscillating its morph. Sce_free0 bits drive the start, walking, the part 4 morph and
+    the eye gaze; also runs the part 18 routine and breathing
+*/
 static VOID Em30_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current San (tongue/mouth sub-part) movement routine
+/*
+    runs the Em30_san_tbl routine for part 18, selected by Dm_timer0
+*/
 static VOID Em30_san(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// San sub-movement variant
+/*
+    hides the part
+*/
 static VOID Em30_san_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// San sub-movement variant
+/*
+    shows the part and oscillates its morph with random effects; after the timed steps in
+    Dm_cnt shrinks Size_x below 0 and hides it again
+*/
 static VOID Em30_san_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// San sub-movement variant
+/*
+    does nothing
+*/
 static VOID Em30_san_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// empty; no branch check for Em30_mv0b
+/*
+    does nothing
+*/
 static VOID Em30_mv0b_br(ENEMY_WORK* pEm);
 
-// attack routine
+/*
+    Routine_1 12 (Type 3), scripted walk stepped by Sce_free0 bits 0-2: waits for bit 0,
+    walks, then plays room motion 0, then walks again; breathes throughout
+*/
 static VOID Em30_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no branch check for Em30_mv0c
+/*
+    does nothing
+*/
 static VOID Em30_mv0c_br(ENEMY_WORK* pEm);
 
-// attack routine
+/*
+    Routine_1 13 (Type 4), scripted: shows only parts 4-6 and 10-15 and steps through
+    walking, room motion 0 and walking again on Sce_free0 bits 0, 1, 2 and 4 (the room
+    motion step ends with the motion), then stops on motion 0; bits 3 and 5-8 drive the
+    part 4 morph and eye gaze; breathes throughout
+*/
 static VOID Em30_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// root check, then dispatches to the current damage sub-handler by Damage_no
+/*
+    Routine_0 2: on a new hit spawns effects by damage type (Routine_1), starts the eye
+    hit reaction (Em30_core_mv01) and latches EM30_EF_LOW_LIFE below 200 life, setting
+    Dm_cnt to 50. during a knockback it resumes that knockback. else it adds flinch points
+    to Dm_cnt unless angry (type 9: half, twice if Damage_no < 3); under 12 the saved
+    routine continues, otherwise the knockback runs
+*/
 static VOID Em30_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// damage reaction: plays the hit effect/sound, counts down Dm_cnt, then returns to the saved routine
+/*
+    knockback motion chosen by Cdir_ck against the player; then goes to mv07
+*/
 static VOID Em30_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// spawns the fire-damage spray effects
+/*
+    spawns the damage type 10 and 16 effects on parts 0, 2, 5 and 15
+*/
 static VOID Em30_firedm(ENEMY_WORK* pEm);
 
-// spawns the acid/liquid-damage spray effects
+/*
+    spawns the damage type 11 effects on parts 0, 2, 3 (twice), 5, 7, 10 and 15
+*/
 static VOID Em30_ryudm(ENEMY_WORK* pEm);
 
-// spawns the explosive-damage spray effects
+/*
+    spawns the damage type 9 effects, two sets on parts 0, 2 and 15
+*/
 static VOID Em30_bomdm(ENEMY_WORK* pEm);
 
-// spawns the spray effects used by damage type 17
+/*
+    spawns the damage type 17 effects on parts 0-3, 5 and 8
+*/
 static VOID Em30_dm_type17(ENEMY_WORK* pEm);
 
-// spawns a blood-spray effect for a weapon hit
+/*
+    spawns the damage type 14 effects: seven at random offsets and three more on parts 1,
+    4 and 10
+*/
 static VOID Em30_spdm(ENEMY_WORK* pEm);
 
-// scripted muzzle-flash/gunfire effect sequence, driven by Mg_rout0
+/*
+    while Mg_rout0 is set (damage types 5 and 6), spawns eight effects per frame along a
+    line running from the enemy away from the player (two more at the first step); stops
+    after three frames
+*/
 static VOID Em30_mgdm(ENEMY_WORK* pEm);
 
-// root check, then dispatches to the current secondary damage sub-handler
+/*
+    does nothing; no reference in EM30.C
+*/
 static VOID Em30_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// root check, then dispatches to the current death sub-handler by Damage_no
+/*
+    Routine_0 3: for a new hit after the death has started, spawns the hit effects and
+    restores the saved routine; if that is the flee (0x901) it runs Em30_mv08. in every
+    other case it runs Em30_die00
+*/
 static VOID Em30_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// death reaction: plays the death effect/sound, then settles
+/*
+    death sequence with Life held at 0: sets the dead flag and EM30_EF_DIE_FX, plays the
+    knockback, motion 0x11 and a last claw swipe, then switches to the flee movement
+*/
 static VOID Em30_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// root check, then dispatches to the current scripted sub-state by Routine_1
+/*
+    Routine_0 4: calls Em30_sce[Routine_1]; the table is empty
+*/
 static VOID Em30_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// scripted sub-state used by the Room_no 3 encounter
+/*
+    does nothing; no reference in EM30.C
+*/
 static VOID Em30_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// empty; no post-death behavior
+/*
+    Routine_0 7: does nothing
+*/
 static VOID Em30_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current player-damage reaction by a derived index
+/*
+    player-damage callback: dispatches on the player's Routine_1; both table entries are
+    Em30_pldm00. pEm is the player work
+*/
 VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// player-damage reaction variant
+/*
+    plays player motion 0 or 1 (Routine_1) with the player locked and invulnerable, then
+    returns the player to normal
+*/
 static VOID Em30_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// player-damage reaction variant
+/*
+    throws the player backwards at a decaying speed through two motions, then returns the
+    player to normal. not in Pldamage_Em30_tbl
+*/
 static VOID Em30_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the current player-death reaction
+/*
+    player-death callback: dispatches on the player's Routine_1 (one entry)
+*/
 VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// player-death reaction: plays the kill sound/vibration script
+/*
+    player death: sets Life -1, plays motion 7 with sounds, blood effects, tinting of parts
+    0 and 8 and a vibration schedule
+*/
 static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// per-frame update of the core (torso) joint part's movement
+/*
+    moves the eye gaze toward its destination with acceleration, damping and limits of -17
+    to 20, and scrolls the listed eye polygons on pP_ptr by the change
+*/
 static VOID Em30_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// steps the mouth/tongue animation sequence for one part
+/*
+    steps pSeq, pairs of mouth shape and hold time: when the hold runs out, scrolls the
+    mouth polygons on pP_ptr to the next shape. shape 0xFF stops; time 0xFF restarts
+*/
 static VOID Em30_kuchi_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr, UCHAR* pSeq);
 
-// per-frame texture-scroll update of the core (torso) joint part
+/*
+    runs the eye morph routine selected by Me_r_0
+*/
 static VOID Em30_core_me_sa(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// core (torso) texture-scroll sub-state variant
+/*
+    does nothing (no eye morph)
+*/
 static VOID Em30_core_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// core (torso) texture-scroll sub-state variant
+/*
+    hit reaction: raises the part's morph weight to 0x1000, picks a random gaze, then
+    lowers the weight to 0 with increasing speed, recentres the gaze and ends
+*/
 static VOID Em30_core_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// core (torso) texture-scroll sub-state variant
+/*
+    death: raises the morph weight to 0xC00, then swings it by 500 per frame, reversing
+    every 4 frames, with a new random gaze every frame
+*/
 static VOID Em30_core_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// steps a mouth/throat part's own animation timers
+/*
+    pulses the part's morph weight up past 0x624 and down below 0x200 with a ramping step
+    (Timer0); uses pEm->Routine_1 as its state
+*/
 static VOID Em30_syoku(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
-// builds a hand/claw part's matrix from the given base matrix
+/*
+    builds the matrix of part 6 into pM by chaining parts 0, 1, 2, 4, 5 and 6 from pEm->M,
+    after refreshing its rotation
+*/
 static VOID Em30_hand(ENEMY_WORK* pEm, MATRIX* pM);
 
 #endif    // EM30_H

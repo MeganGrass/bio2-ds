@@ -9,20 +9,18 @@
  */
 
 /*
-    a cut-down licker variant of EM22.C, missing the moves/damage/death states EM22 has (their
-    routine-table entries are 0). Linked into both enemy slots, selected by OVL_EM24_S0:
-    Em124/Em124_Pldm for one slot, Em224/Em224_Pldm for the other. Wall_turn_ck, Wall_turn_init,
-    Wall_turning, Wall_turn_end, Set_esp_w, Set_esp_s and Get_dir_pl are the shared helpers also
-    used by EM2B.
+    enemy 0x24: a variant of the licker in EM22.C with fewer move and death states (the missing
+    Em24_mv and Em24_die entries are 0). Built into both enemy slots: Em224/Em224_Pldm with
+    OVL_EM24_S0 defined, Em124/Em124_Pldm without it.
 */
 #include "EM24.H"
 
-// ---- objects defined in other translation units ----
+// defined in another translation unit
 extern MATRIX GsIDMATRIX;
 
-// ---- objects of this file ----
-static SVECTOR Add_dir;
-static ULONG Tongue_flg;
+// objects of this file
+static SVECTOR Add_dir;      // rotation step for the super matrix; zeroed each frame, applied by EM_MAIN when nonzero
+static ULONG Tongue_flg;     // Work_no of the enemy using the tongue, 0 = free
 static CODE_PTR Em24_routine_0[4];
 static CODE_PTR Em24_mv[24];
 static CODE_PTR Em24_dm[7];
@@ -30,11 +28,12 @@ static CODE_PTR Em24_die[6];
 static CODE_PTR Em24_pldm_tbl[];
 
 /*
-    two life tables, each a pair of 16-entry blocks; Em24_Init picks one block by
-    G.System_flg bits 0x40 / 0x20
+    two sets of life tables. Only the four Em24 tables are read: Em24_Init picks one of them by
+    G.System_flg bits 0x40 / 0x20: with 0x40 set, Em24_life (0x20 set) or Em24_life_alt;
+    with 0x40 clear, Em24_life_easy (0x20 set) or Em24_life_alt_easy
 */
-static USHORT Em23_life = 300;  // Em23's life, normal mode (unused here, kept for table layout)
-static USHORT D_80105946 = 300;    // Em23 life, easy mode
+static USHORT Em23_life = 300;  // unused here; part of this file's data layout
+static USHORT Em23_life_easy = 300;  // unused here
 static USHORT Em24_life[16] =
 {
     130,    // 0 //
@@ -86,7 +85,7 @@ static USHORT Em2a_life[10] =
     400,    // 8 //
     350     // 9 //
 };
-static USHORT D_8010599C[10] =
+static USHORT Em2a_life_easy[10] =
 {
     180,    // 0 //
     340,    // 1 //
@@ -99,10 +98,10 @@ static USHORT D_8010599C[10] =
     310,    // 8 //
     300     // 9 //
 };
-static USHORT Em2b_life = 250;    // Em2b life, normal mode
-static USHORT Em2b_life_easy = 200;    // Em2b life, easy mode
-static USHORT D_801059B4 = 240;    // Em23 life, normal mode, alternate data set
-static USHORT D_801059B6 = 240;    // Em23 life, easy mode, alternate data set
+static USHORT Em2b_life = 250;    // unused here
+static USHORT Em2b_life_easy = 200;    // unused here
+static USHORT Em23_life_flg40 = 240;  // unused here
+static USHORT Em23_life_easy_flg40 = 240;  // unused here
 static USHORT Em24_life_easy[16] =
 {
     140,    // 0 //
@@ -141,7 +140,7 @@ static USHORT Em24_life_alt_easy[16] =
     115,    // 14 //
     125     // 15 //
 };
-static USHORT D_801059F8[10] =
+static USHORT Em2a_life_flg40[10] =
 {
     250,    // 0 //
     450,    // 1 //
@@ -154,7 +153,7 @@ static USHORT D_801059F8[10] =
     400,    // 8 //
     350     // 9 //
 };
-static USHORT D_80105A0C[10] =
+static USHORT Em2a_life_easy_flg40[10] =
 {
     180,    // 0 //
     340,    // 1 //
@@ -167,15 +166,15 @@ static USHORT D_80105A0C[10] =
     310,    // 8 //
     300     // 9 //
 };
-static USHORT D_80105A20 = 250;    // Em2b life, normal mode, alternate data set
-static USHORT D_80105A22 = 200;    // Em2b life, easy mode, alternate data set
+static USHORT Em2b_life_flg40 = 250;      // unused here
+static USHORT Em2b_life_easy_flg40 = 200; // unused here
 static UCHAR Normal_type_set[4] =
 {
     0,       // 0 //
     0x17,    // 1 //
     0xB,     // 2 //
     0x17     // 3 //
-};  // Routine_1 by enemy type (indexed by Type & 0xF); there is no Scenario_type_set table
+};  // initial Routine_1, indexed by Type & 0xF (not bounds checked)
 
 #define EF  ((EM24_FREE*)((CHAR*)pEm->Free + 4))  // this overlay's work data, 4 bytes into the generic Free[] area
 
@@ -194,7 +193,7 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 {
     VECTOR Vec;  // probe position in world space: enemy position plus the rotated probe offset
     SVECTOR Svec;  // pSv rotated into world orientation by the enemy's super matrix
-    register SHORT Gnd;  // ground height under the probe (floor-axis case)
+    register SHORT Gnd;  // ground height under the probe (used when Get_axis is nonzero)
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, pSv, &Svec);
     Vec.vx = pEm->Pos_x + Svec.vx;
@@ -236,9 +235,9 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 
 static VOID Wall_turn_init(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;  // direction index (0-3) of the wall being climbed onto; Dir ^ 2 is stored as the new wall direction
+    register SHORT Dir;  // direction index (0-3), stored XORed with 2; left unset when no hit data and Get_axis is 0
 
-    SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };  // step carrying the enemy around the wall corner, rotated by the wall direction
+    SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };  // offset from the wall point, rotated in place by Dir (used with hit data)
     VECTOR Vec;  // enemy position snapped onto the wall by Sca_get_pos_super
 
     if (G.pSca_hit_data[0])
@@ -326,7 +325,7 @@ static VOID Wall_turning(ENEMY_WORK* pEm)
 
 static VOID Wall_turn_end(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };  // corner offset (x = 0x898, y = -0x69D) rotated into the new wall's frame
+    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };  // corner offset (x = 0x898, y = -0x69D), rotated by Cdir_y and the super matrix
     LONG Axis;  // Get_axis2 index (0-5) of the super matrix, selects the Axis_add_tbl row
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
@@ -420,7 +419,7 @@ static ULONG Em24_tongue_move(ENEMY_WORK* pEm)
 
     switch (EF->Tongue_Rno)
     {
-    // cases 1-2 are a delay before the tongue extend/retract sequence in cases 3-6
+    // cases 1-2 are a 17-frame delay before the SA weight sequence in cases 3-6
     case 0:
         break;
     case 1:
@@ -675,7 +674,7 @@ static VOID Em24_Atd_set_1(ENEMY_WORK* pEm)
     pEm->Atd[1].At_h = 0x180;
     pEm->Atd[1].D = 0x180;
     pEm->Atd[1].At_d = 0x180;
-}  // the caller clears Be_flg's 8 bit, not this function
+}
 
 static VOID Em24_Atd_set_2(ENEMY_WORK* pEm)
 {
@@ -847,7 +846,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
     register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;  // parts array of the model
     register MATRIX* pMat;  // world matrix of the spark's parts
     static DM_ESP2* pEsp2;  // cursor into Spark_tbl, kept between frames
-    __complex__ unsigned long next_flag;  // carries the Next_flg bit 0 (another point follows) across the loop
+    ULONG has_next;         // Next_flg bit 0 of the current point: another point follows
 
     if (EF->Dm_eff_rtn == 0)
     {
@@ -864,11 +863,11 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
             pMat = &pParts[pEsp2->Parts].Workm;
             Esp_call(0x6000000 | (Rnd() * 2 + 0x1000), 0, pMat, pEsp2);
         }
-        __real__ next_flag = pEsp2->Next_flg & 1;
+        has_next = pEsp2->Next_flg & 1;
 
         pEsp2++;
     }
-    while (__real__ next_flag);
+    while (has_next);
     if (EF->Dm_eff_rtn == 16)
     {
         EF->Dm_eff_func = 0;
@@ -919,6 +918,7 @@ static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
     }
 }
 
+// tongue reach by attack frame count, indexed by Routine_3 - 17 in Em24_mv08 (entries 1-8 used)
 static USHORT Tongue_hit_l[9] =
 {
     2500,    // 0 //
@@ -931,7 +931,7 @@ static USHORT Tongue_hit_l[9] =
     2500,    // 7 //
     2000     // 8 //
 };
-static WEP_BLOOD Wep_blood_tbl[20];    // blood-effect offsets, indexed by EF->Wep_no
+static WEP_BLOOD Wep_blood_tbl[20];    // Blood_move parameters, indexed by EF->Wep_no
 
 static ULONG Em24_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg)
 {
@@ -946,8 +946,8 @@ static ULONG Em24_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg)
 
     if (G.pSca_hit_data[0])
     {
-        register LONG Dir;  // wall direction turned into a heading facing away from the wall
-        register LONG Cdir;  // heading difference; its sign picks the turn direction
+        register LONG Dir;  // wall direction from Sca_get_dir as an angle, plus 0x800
+        register LONG Cdir;  // heading minus Dir; only zero or nonzero picks the turn direction, not the sign
 
         if (EF->Wall_at == 0)
         {
@@ -1235,8 +1235,6 @@ static VOID Em24_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             break;
         }
 
-        // no long-range option
-
         Spd_get(pEm, Kan, Seq, 1);
 
         Add_speedXZ(pEm, 0);
@@ -1277,11 +1275,11 @@ static VOID Em24_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             break;
         }
         Tongue_flg = pEm->Work_no;
-        EF->Tongue_Rno = 1;  // the hit flag is pEm->Timer0, checked below
+        EF->Tongue_Rno = 1;
         *(ULONG*)&pEm->Move_no = 0x30007;
         EF->Attribute &= ~EM24_ATTR_ATTACK_MOVE;
         EF->Gun_area = 3;
-        pEm->Timer0 = 0;
+        pEm->Timer0 = 0;  // set once the tongue has hit, checked below
         *(USHORT*)&pEm->Routine_2 = 2;
 
     case 2:
@@ -1340,7 +1338,7 @@ static VOID Em24_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SHORT Hit;  // Goto00_ck facing check, then reused for the Pl_life_down result
 
-    register PARTS_W* pParts = &pEm->pSin_parts_ptr[13];  // claw part, source of the blood effect position
+    register PARTS_W* pParts = &pEm->pSin_parts_ptr[13];  // part 13, source of the blood effect position
 
     switch (pEm->Routine_2)
     {
@@ -1380,7 +1378,7 @@ static VOID Em24_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 if (!Hit && pEm->L_pl < 2800 && EF->pTarget->Life >= 0)
                 {  // target must be alive
 
-                    SVECTOR Bpos;  // blood effect position: claw part origin, 200 units lower
+                    SVECTOR Bpos;  // blood effect position: part 13 origin, 200 units lower
 
                     EF->pTarget->pEnemy_ptr = pEm;
                     *(ULONG*)&EF->pTarget->Routine_0 = 2;
@@ -1777,7 +1775,7 @@ static VOID Em24_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PARTS_W* pP;  // part being initialised: neck (8), tongue (22), then parts 0 and 1
 
     *(ULONG*)&pEm->Move_no = 1;
-    Joint_move(pEm, Kan, Seq, 0x1000);  // Joint_move, not Joint_move2
+    Joint_move(pEm, Kan, Seq, 0x1000);
     G.pPldamage_Em[20] = EM_PLDM;
     pEm->Be_flg |= 0x1C000000;
 
@@ -2054,7 +2052,7 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Dm_eff_bite_blood(ENEMY_WORK* pEm)
 {
-    SVECTOR Pos[4] =    // four blood-effect offsets relative to the player, rotated in place by the bite heading
+    SVECTOR Pos[4] =    // four blood-effect offsets on the player, rotated in place by G.Player.Timer0 << 11
     {
         { 350, -400,  400, 0 },    // 0 //
         { 350, -300,  250, 0 },    // 1 //
@@ -2088,7 +2086,7 @@ static VOID Em24_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Joint_move2(pEm, Kan, Seq, 0x1000);
 
         if ((pEm->Type & 0xF) == 1)
-        {  // scenario type 1 waits for Sce_free0
+        {  // Type low nibble 1 waits for Sce_free0
             if (pEm->Sce_free0)
             {
                 EF->Gun_area = 5;
@@ -2150,7 +2148,7 @@ static VOID Em24_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em24_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;  // angle to the target relative to the heading, folded to 0..0x800, then a Branch band 0-3 (front to behind)
+    register SHORT Dir;  // angle to the target off the heading, folded to 0..0x800, then a Branch band: 0 ahead .. 3 behind
 
     if (EF->pTarget->Life < 0 || pEm->Routine_0 == 7)
     {
@@ -2331,7 +2329,7 @@ static VOID Em24_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Damage_no)
         {
             pEm->Be_flg &= ~0xE;
-            EF->Attribute &= ~(EM24_ATTR_WALL_XZ_DONE | EM24_ATTR_WALL_Y_DONE | EM24_ATTR_DAMAGE_IMMUNE | 0x80 | EM24_ATTR_LEAP_FALLING);  // 0x80 has no known single-bit meaning in this file
+            EF->Attribute &= ~(EM24_ATTR_WALL_XZ_DONE | EM24_ATTR_WALL_Y_DONE | EM24_ATTR_DAMAGE_IMMUNE | 0x80 | EM24_ATTR_LEAP_FALLING);  // bit 0x80 is not set or tested anywhere else in this file
         }
     }
 
@@ -2340,7 +2338,7 @@ static VOID Em24_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em24_damage_ck(ENEMY_WORK* pEm)
 {
-    register ULONG Dir;  // Cdir_ck result: nonzero when the hit came from the front
+    register ULONG Dir;  // Cdir_ck result: nonzero when the target's heading is within 0x400 of this enemy's
 
     if (!(EF->Attribute & EM24_ATTR_DAMAGE_IMMUNE))
     {
@@ -2354,7 +2352,7 @@ static VOID Em24_damage_ck(ENEMY_WORK* pEm)
 
             switch (EF->Wep_no)
             {
-            case 5: case 6: case 7: case 8: case 9:  // random light flinch
+            case 5: case 6: case 7: case 8: case 9:  // reaction 4 or 3 by the heading test
                 if (Dir)
                 {
                     pEm->Damage_no = 4;
@@ -2696,7 +2694,7 @@ static VOID Em24_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y = pEm->Spd_z = 0;
         Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, (SVECTOR*)&pEm->Spd_x);
         Goto01(pEm, EF->pTarget->Cdir_y + 0x800, 0x80);
-        pEm->Timer0 = Rnd() & 0x11;  // random hold time
+        pEm->Timer0 = Rnd() & 0x11;  // random hold: the mask allows only 0, 1, 16 or 17
 
         pEm->Atd[2].Ofs_x = -0x2A0;
         pEm->Atd[2].Ofs_z = 0;
@@ -2729,7 +2727,7 @@ static VOID Em24_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         *(ULONG*)&pEm->Move_no = 0x30010;
 
-        pEm->Timer0 = 0;  // no fall-through into case 3
+        pEm->Timer0 = 0;
         pEm->Routine_3 = 3;
         break;
     case 3:
@@ -3131,7 +3129,7 @@ static CODE_PTR Em24_die[6] =
     0,                 // 4 //
     Em24_die_wall_v    // 5 //
 };
-static CODE_PTR Em24_pldm_tbl[] = { };  // empty: Em24_Pl00 is gone from this overlay
+static CODE_PTR Em24_pldm_tbl[] = { };  // empty, so Em124_Pldm/Em224_Pldm index past its end
 
 static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
@@ -3154,7 +3152,7 @@ static VOID Set_esp_s(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG C
 
 static LONG Get_dir_pl(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;  // signed angle from the enemy's heading to the player (-0x800..0x800)
+    register SHORT Dir;  // signed angle from the enemy's heading to the player (-0x7FF..0x800)
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
     Dir = (Dir - pEm->Cdir_y) & 0xFFF;

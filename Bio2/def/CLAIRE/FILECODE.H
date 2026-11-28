@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\CLAIRE\FILECODE.H
+ *  D:\Bio2\def\CLAIRE\FILECODE.H
  *
  *  note: this file is auto-generated before executable build process
  */

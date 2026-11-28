@@ -1,20 +1,11 @@
-/* vm_aloc2.c - LIBSND member VM_ALOC2 (PsyQ 4.0 object FILE record:
- * C:\PSX\SRC\SND\VM\VM_ALOC2.C).  No PSY-Q archive holds this revision: the
- * 4.0 member differs only in the voice-record stride (0x34 -> 0x36,
- * see struct SpuVoice in libsnd_private.h), which also changes the order of the
- * instructions that scale the voice index (voice * 27 halfwords).
- * Built like the library (-O2 -G0 -funsigned-char).
- *
- * _SsVmDoAllocate reads _svm_cur byte 0x07 (field_7_fake_program), the shadow
- * program field, rather than byte 0x06 (prog); all three reads here use the shadow field. */
+/* vm_aloc2.c - LIBSND member VM_ALOC2: _SsVmDoAllocate.  Uses the 0x36-byte voice
+ * record (struct SpuVoice in libsnd_private.h).
+ * Built like the library (-O2 -G0 -funsigned-char). */
 #include "libsnd_private.h"
 
-extern unsigned long _svm_envx_hist[16]; /* per-channel voice bit masks */
+extern unsigned long _svm_envx_hist[16]; // per _SsVmFlush call: mask of voices whose envelope read 0
 extern unsigned short _svm_damper;
 
-/* Set up the SPU register shadow of the voice chosen by _SsVmAlloc
- * from the current program/tone (start address, ADSR1/ADSR2 + damper) and mark
- * the voice as allocated. */
 void _SsVmDoAllocate(void)
 {
     int i;
@@ -26,6 +17,7 @@ void _SsVmDoAllocate(void)
     {
         _svm_envx_hist[i] &= ~(1 << _svm_cur.voice);
     }
+    // sample start address: halfword at +12 (odd VAG index) or +14 (even) of 16-byte _svm_pg record (vag - 1) / 2
     if ((int)(_svm_cur.tone_vag_idx & 1) >= 1)
     {
         _svm_sreg_buf[_svm_cur.voiceOffset + 3] = *(unsigned short*)((char*)_svm_pg + ((_svm_cur.tone_vag_idx - 1) / 2) * 16 + 12);

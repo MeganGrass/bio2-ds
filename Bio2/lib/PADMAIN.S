@@ -1,4 +1,4 @@
-# PADMAIN.S - PSY-Q LIBPAD member PADMAIN, later-build revision, as ASPSX assembly source
+# PADMAIN.S - PSY-Q LIBPAD member PADMAIN, as ASPSX assembly source
 #
 # WHAT IT IS
 #   The core of the pad library: the vsync interrupt handler that polls both pad ports over the SIO0
@@ -10,38 +10,22 @@
 #       _padIsVsync        static   interrupt verifier: is a vsync pending?
 #       _padIntPad         static   the interrupt handler
 #       _padChkVsync       public   read and clear "the handler ran"
-#       _padStartCom       public   install the handler (PadStartCom in later libraries)
-#       _padStopCom        public   remove it (PadStopCom)
+#       _padStartCom       public   install the handler
+#       _padStopCom        public   remove it
 #       _padInitSioMode    public   program SIO0 for a port, deliver pending results
 #       _padPortStep       static   one step of the protocol state machine
-#       _padSioRW          public   exchange one byte, kernel-style time-out
-#       _padSioRW2         public   exchange one byte, timer-2 polling time-out
+#       _padSioRW          public   exchange one byte, chkRC2wait() time-out
+#       _padSioRW2         public   exchange one byte, inline timer-2 time-out
 #       _padClrIntSio0     public   acknowledge the SIO0 interrupt, wait for /ACK to go idle
 #       _padWaitRXready    public   wait for a received byte
 #
-#   then the library state: .data (revision stamp, the hook pointers the init modules fill in, the
+#   then the library state: .data (revision stamp, the hook pointers set at run time, the
 #   channel and state variables, two register pointers) and .bss (the interrupt record, two counters).
-#   The names are the library's own where a later PSY-Q library exports them (4.6 PDRESRES: _padIntPad,
-#   _padIsVsync, _padVsyncParam, _padRestPeriod, _padCalledIntPad); _padPortStep, _padIStat and _padSio0
-#   are ours (the originals are not exported).
 #
-# SIZE AND ORIGIN
-#   .text  760 words (3040 bytes), between PADENTRY and LIBAPI's SysEnqIntRP
-#   .data  0x80 bytes     (the first 8 bytes are the revision stamp)
-#   .bss   0x20 bytes
-#   The member is the PSY-Q 4.2 PADMAIN (756 words) in a later build of the same lineage.  Against
-#   the stock 4.2 member 14 of its 760 words differ, none of them relocated:
-#       _padSioRW    5 words   builds the timer-2 counter address (0x1F801120) once, in $2, in front
-#                              of the branch that selects the baud divisor, and reads the counter
-#                              through it                                                        +1 word
-#       _padSioRW2   8 words   masks the counter halfword into a second register (andi 0xFFFF) and
-#                              reads the timer-2 target register twice, as WAITRC2's chkRC2wait
-#                              does; three branch offsets move with it                           +2 words
-#       final nop    1 word    padding: every section of the original object is a multiple of
-#                              16 bytes (text 3040, data 0x80, bss 0x20)                         +1 word
-#   No C source reproduces these bytes with the project's compiler (CC1PSX 4.0 + ASPSX 2.56 neither
-#   schedules the delay slots nor splits address macros around them the way the original library
-#   was assembled), which is why this member is assembly.
+# WHY ASSEMBLY
+#   The project's compiler and assembler (CC1PSX 4.0 + ASPSX 2.56) neither schedule the delay slots
+#   nor split address macros around them the way this code does, so C source does not give it.
+#   Every section is a multiple of 16 bytes (.text 3040, .data 0x80, .bss 0x20), padding included.
 #
 # HOW IT IS BUILT
 #   This file is assembled with ASPSX -q -G0 (exit 2 = warnings only) and put into
@@ -60,14 +44,14 @@
 #     addiu) in the delay slot.  ASPSX 2.56 has no %hi/%lo and cannot put a symbolic displacement in a
 #     lone load or store, so there the lui and the addiu use the arithmetic form of %hi/%lo
 #         HI(x) = ((x+0x8000)>>16)        LO(x) = ((((x)&0xffff)^0x8000)-0x8000)
-#     (the same rewrite tools\ccps.pl applies to compiler output) and a store is a .word whose low
+#     and a store is a .word whose low
 #     16 bits the linker fills with the low half of the symbol:  0xac220000+((x)&0xffff)  is
-#     "sw $2,lo(x)($1)".  The spelled-out instruction is in the comment.  These stretches sit in
-#     .set noat ... .set at.  Because ASPSX does not count a .word as filling a delay slot it warns
+#     "sw $2,lo(x)($1)".  The spelled-out instruction is in the comment.  The stretches that use $1
+#     sit in .set noat ... .set at.  Because ASPSX does not count a .word as filling a delay slot it warns
 #     "Multi-word instruction cannot fit into delay slot" at the two macros that follow such a
 #     .word (a la and a lw); the object is not affected.
 #   * Local labels are not symbols in the object; only the .globl names are exported.
-#   * Lines end in CR LF (ASPSX rejects a bare LF).
+#   * ASPSX rejects a bare LF: the source is LF, and sdklibbuild assembles a CR LF copy of it.
 #
 # HARDWARE USED
 #   SIO0     0x1F801040 +0 DATA (byte)  +4 STAT (half)  +8 MODE  +0xA CTRL  +0xE BAUD
@@ -80,19 +64,14 @@
 #
 # PORT RECORD (PADPORT, 0xF0 bytes, two of them from _padInfoDir; the fields touched here)
 #   +0x0C  base    pointer _padInitSioMode addresses record n from (base + n * 0xF0)
-#   +0x36  flag    byte, see _padInitSioMode
+#   +0x36  mode    byte, PADIF's command byte (0 = plain poll); also tested by _padInitSioMode
 #   +0x3C  rx      receive buffer (bytes read back from the pad)
 #   +0x40  tx      transmit buffer
 #   +0x44  rxPos   next index into rx
 #   +0x45  rxCnt   number of bytes exchanged
 #   +0x50  flag    byte, see _padInitSioMode
-#   +0xE8  type    byte, 8 selects the shorter time-out in _padInitSioMode
-#
-# CONTENT
-#   * the assembled object is 760 words (3040 bytes) and defines the stock member's 33 exports; apart
-#     from relocated fields the 14 words listed above are the only ones that differ from the stock member
-#   * 122 relocated sites (28 jal/j, 94 hi/lo pairs); the 0x80-byte .data block carries the revision
-#     stamp 50 73 0c 22 8b 99 42 10 and .bss is 0x20 bytes
+#   +0xE8  type    byte, 8 selects the shorter time-out in _padInitSioMode; any other value lets
+#                  _padSioRW2 add its extra wait
 #
 	.text
 	.align  2
@@ -258,7 +237,7 @@ _padIsVsync_ret:
 #       - counts _padRestPeriod[ch] up to 150 for each channel that is off;
 #       - when _padIntExec is set and at least one channel is on: initialises SIO0 for the first
 #         channel (_padInitSioMode; if that returns 0 it calls _padFuncNextPort(0xFFFF)), clears
-#         _padTotalCurr, runs _padPortStep for every channel from _padChanStart to _padChanStop
+#         _padTotalCurr, calls _padPortStep repeatedly until _padSioChan has passed _padChanStop
 #         and sets the SIO0 baud register back to 0x88.
 #
 # $3 = _padChanStart, later _padSioChan   $2 = _padChanStop   $4 = rest counter / port record
@@ -332,7 +311,8 @@ _padIntPad_range:
 	bne     $2,$0,_padIntPad_baud
 	  nop
 	# do { _padPortStep(_padInfoDir + _padSioChan); } while (_padSioChan <= _padChanStop);
-	# (_padPortStep moves _padSioChan on)
+	# (neither _padPortStep nor the PADIF states write _padSioChan: the loop ends only when code behind
+	# a hook such as _padFuncNextPort changes it)
 _padIntPad_step:
 	sll     $4,$3,4
 	subu    $4,$4,$3
@@ -702,7 +682,7 @@ _padPortStep_ret:
 #         elapsed, and writes ~data.
 #     data >= 0: baud divisor $6 = 0x22 when the port's first received byte has the high nibble 8
 #         and rxPos is 9 or more, else 0x88.  setRC2wait(430) is done inline (_startTime = timer-2
-#         counter, _waitTime = 430).  After a byte has been received it is read, BAUD is set, and
+#         counter, _waitTime = 430); the wait for the received byte has no time-out.  Then it is read, BAUD is set, and
 #         the function waits for the SIO0 interrupt (I_STAT bit 7); chkRC2wait() != 0 meanwhile
 #         gives up with -20.  Then data is sent, rxCnt++ and rx[rxPos++] = the received byte.
 #
@@ -766,7 +746,7 @@ _padSioRW_xfer:
 	nop
 	sltiu   $2,$2,9
 	bne     $2,$0,_padSioRW_timer
-	  lui   $2,0x1f80               # delay slot (4.2: nop); the fall-through path repeats it
+	  lui   $2,0x1f80               # delay slot; the fall-through path executes the lui again
 	li      $6,34
 _padSioRW_std:
 	lui     $2,0x1f80
@@ -849,7 +829,8 @@ _padSioRW_ret:
 #       - wait for I_STAT bit 7; meanwhile the timer-2 test (an inline chkRC2wait): elapsed =
 #         counter - _startTime, plus the target (0x10000 when it is 0) if the counter wrapped; time
 #         out when elapsed >= _waitTime if timer-2 mode bit 9 is set, else when elapsed / 8 >= _waitTime;
-#       - a port that is not of type 8 in state 2 waits setRC2wait(60) / chkRC2wait() first;
+#       - for a port that is not of type 8, while _padSioState == 2 (it is advanced before the state
+#         runs, so this is padState1's exchange), it first waits setRC2wait(60) / chkRC2wait();
 #       - DATA = data;  rxCnt++;  rx[rxPos] = byte unless rxPos == 0xFF;  rxPos++.
 #
 # $3 = _padSio0, later the counter   $9 = 0x1F801120 (counter)   $6 = 0x1F801128 (target)
@@ -930,7 +911,7 @@ _padSioRW2_irqwait:
 	lw      $4,_startTime
 	lw      $5,_waitTime
 	# $3 = counter = *(unsigned short *)$9 & 0xFFFF;   if (counter < _startTime) counter += target ? target : 0x10000;
-	# (the target register is read again before adding it; 4.2 read it once)
+	# (the target register is read once for the zero test and again before adding it)
 _padSioRW2_poll:
 	lhu     $2,0($9)                # timer-2 counter
 	nop
@@ -1091,18 +1072,15 @@ _padWaitRXready_loop:
 # ==============================================================================================
 # .data   0x80 bytes
 #   Every symbol from _padFuncNextPort to _padFixResult is exported (the stock member's export
-#   list).  The hooks are zero in the file and are filled in at run time by the pad init code:
-#   PadInitDirect writes _padFuncNextPort, _padFuncClrInfo, _padFuncClrCmdNo, _padInfoDir,
-#   _padIntExec and _padModeMtap, and _padInitDirSeq writes _padFuncRecvAuto.
+#   list).  The hooks are zero in the file; nothing in this member or PADIF writes them.
 # ==============================================================================================
 	.data
 
-# library revision stamp: bytes 50 73 0c 22 8b 99 42 10  (stock 4.2: 50 73 0c 21 ad 48 42 00,
-# 4.3: 50 73 0c 25 9b 53 43 00)
+# library revision stamp: bytes 50 73 0c 22 8b 99 42 10
 _padRevision:
 	.word   0x220c7350,0x1042998b
 
-# hooks, written by the init code.  This member calls _padFuncNextPort, _padFuncClrInfo,
+# hooks, set at run time.  This member calls _padFuncNextPort, _padFuncClrInfo,
 # _padFuncRecvAuto, _padFuncClrCmdNo and _padFuncIntGun; the others are for other members.
 	.globl  _padFuncNextPort
 _padFuncNextPort:                               # void (*)(long)        advance to the next port / report an error code

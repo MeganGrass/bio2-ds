@@ -29,7 +29,7 @@
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
 
-// overlay data: ROM items take the OPENING.BIN bytes; runtime variables are zero-initialised
+// OPENING overlay data tables, followed by the zero-initialised runtime variables
 VOID* Opening_draw_tbl[4] =
 {
     (VOID*)Opening_bg_fade_in,     // 0 //
@@ -161,9 +161,9 @@ OP_WORK Opening_sprite_s3[18] =
     { 0x06, 0x18, 0x10, 0x15, 0x0020, 0x00C4, 0x00000000 }   // 17 //
 };
 
-// Cd_read file codes. [0..3] TIM loads at the top of Opening_init; the
-// scene branches load [4], [5], [7], [8] as TIM and [6], [9] into
-// Opening_scene_tim_buf.
+// Cd_read file codes. Opening_init loads and maps [0..3] as TIMs first; its
+// scene branches also load and map [4] (scene 3), and load [5], [7], [8] into
+// OPENING_TEX_BUF and [6], [9] into Opening_scene_tim_buf.
 USHORT Opening_cd_no[10] =
 {
     OPEN00_TIM,    // 0 //
@@ -190,18 +190,18 @@ SHORT Opening_sprite_num = 0;    // sprite count of the current scene
 UCHAR Opening_draw_mode = 0;    // index into Opening_draw_tbl
 USHORT Opening_timer = 0;    // scene timer
 USHORT Opening_scene_no = 0;    // current scene number
-UCHAR Opening_trans_phase = 0;    // transition phase
+UCHAR Opening_trans_phase = 0;    // skip-transition phase (see OPENING.H)
 POLY_FT4 Opening_prim[2][32] = { 0 };    // sprite packets, two draw buffers
 OP_WORK* Opening_sprite_cur = 0;    // sprite work entry being drawn
-SHORT Opening_scroll_dy = 0;    // background scroll delta Y
-SHORT Opening_blink_dy = 0;    // background blink delta Y
-USHORT Opening_scroll_cnt = 0;    // scroll counter
-USHORT Opening_blink_cnt = 0;    // blink counter
+SHORT Opening_scroll_dy = 0;    // this frame's Y step for scrolling moji sprites
+SHORT Opening_blink_dy = 0;    // this frame's size step for zooming moji sprites
+USHORT Opening_scroll_cnt = 0;    // frames until the next scroll step
+USHORT Opening_blink_cnt = 0;    // frames until the next zoom step
 UCHAR Opening_bg_flg = 0;    // background crossfade flags (see OPENING.H)
 ULONG Opening_vis_mask = 0;    // bit mask of the visible sprites
 
-// local 5-byte table; Opening_init copies two such tables from .rdata (one all zero and unread,
-// the other the Ctpage values 05 0A 15 18 18) and indexes the second one
+// local 5-byte table; Opening_init has two such initialised locals (one all zero and unread,
+// the other holding the Ctpage values 05 0A 15 18 18) and indexes the second one
 typedef struct
 {
     UCHAR t[5];    // Ctpage values
@@ -298,9 +298,9 @@ VOID Opening_init(VOID)
 {
     // 40-byte stack gap below the ctpage copy, never read
     volatile UCHAR frame_gap[40];    // unused stack gap
-    ULONG cd_ret;       // Cd_read result, retried while 0xFFFFFFFF (read not accepted)
+    ULONG cd_ret;       // Cd_read result; the read is repeated while it is 0xFFFFFFFF
     UCHAR* pFree_bak;   // G.pFree_work saved around the BGM load so the work area can be released
-    // unused; reserves this stack slot for a clut table that is never read
+    // all zero and never read; it only reserves this stack slot
     OP_CTPAGE_TBL cclut =
     {
         {
@@ -311,7 +311,7 @@ VOID Opening_init(VOID)
             0,  // 4 //
         }
     };
-    // per-disc-section texture page value copied to G.Ctpage
+    // G.Ctpage value set before mapping each TIM, indexed by its Opening_cd_no slot (0..4)
     OP_CTPAGE_TBL ctpage =
     {
         {
@@ -595,7 +595,6 @@ VOID Opening_bg_fade_out(VOID)
 
 VOID Opening_draw_idle(VOID)
 {
-    // empty draw handler
 }
 
 VOID Opening_timeline_a(VOID)
@@ -1310,7 +1309,7 @@ VOID Opening_sprite_draw(VOID)
     SHORT y2;           // bottom screen Y (y + h)
     USHORT y;           // top screen Y
     OP_MOJI_TBL* pTbl;  // source rectangle and size of the current sprite image
-    SHORT tpage_add;    // semi-transparency bits added to the sprite tpage
+    SHORT tpage_add;    // semi-transparency and colour-depth bits added to the sprite tpage
     USHORT x;           // left screen X
     INT v2;             // bottom texture V (v + vh)
     ULONG code_rgb;     // packed POLY_FT4 code byte and RGB modulation
@@ -1351,8 +1350,11 @@ VOID Opening_sprite_draw(VOID)
         flg = pSpr->flg;
         if ((flg & 1) != 0)
         {
-            // types 3..15 reach the draw block without setting pTbl, x, y, tpage_add
-            // or code_rgb: the binary uses whatever the previous sprite left behind
+            // a type with high nibble above 2 sets none of pTbl, x, y, tpage_add or
+            // code_rgb, so the draw block uses the values left over (or never set). a
+            // type with bit 4 set (every odd high nibble, so every type 1 picture) has
+            // flg cleared above: only even nibbles 4..14 get that far, and the picture
+            // case is never reached
             switch (pSpr->type >> 4)
             {
             case 0:
@@ -1386,7 +1388,7 @@ VOID Opening_sprite_draw(VOID)
                 y = pSpr->y;
                 break;
             case 1:
-                // picture: fixed grey, moved by x/y directly
+                // picture: opaque fixed grey at x/y; flg bit 3 clears the sprite
                 pSpr->rgb = 0x00808080;
                 pTbl = &Opening_pict_tbl[pSpr->no];
                 if ((pSpr->flg & 8) != 0)
@@ -1399,7 +1401,8 @@ VOID Opening_sprite_draw(VOID)
                 code_rgb = (ULONG)pSpr->rgb + 0x2C000000;
                 break;
             case 2:
-                // zoom moji: fade on rgb, w/h scaled by blink_dy, centred on screen
+                // zoom moji: fade on rgb, the table entry's w/h stepped in place by 2 * blink_dy,
+                // centred on screen
                 pTbl = &Opening_moji_tbl[pSpr->no];
                 if ((pSpr->flg & 4) != 0)
                 {
@@ -1497,8 +1500,8 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
 VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos)
 {
     OP_FADE* pF;        // fade entry selected by Fade_no
-    ULONG wh_pack;      // packed width/height written to the second fade triangle
-    ULONG rgb_code;     // packed code byte and RGB colour for both fade triangles
+    ULONG wh_pack;      // packed width/height written to the second fade tile
+    ULONG rgb_code;     // packed code byte and RGB colour for both fade tiles
 
     pF = (OP_FADE*)((UCHAR*)Main.Fade + Fade_no * sizeof(OP_FADE));
     rgb_code = Col | ((ULONG)pF->T[0].code << 24);

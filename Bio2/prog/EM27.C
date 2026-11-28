@@ -12,15 +12,21 @@
 #include "DEF\CONTROLLER.H"
 
 #define EF  ((EM27_FREE*)ENEMY_FREE(pEm))     // this enemy's work variables, kept in its generic Free[] area
-#define S8(x)   (*(SCHAR*)&(x))             // reads Timer2/Timer3 as signed bytes
+#define S8(x)   (*(SCHAR*)&(x))             // accesses Timer2/Timer3 as signed bytes
 
 extern GLOBAL G;   // shared game state
 
-/* every call to a routine outside this translation unit is made through an implicit
-    declaration (plain int result, unnarrowed arguments); none of them are prototyped here */
+/*
+    Rnd, Cdir_ck, Goto00, Joint_move and Joint_move2 get no prototype here
+    (DEF\KR_PROTO.H renames them away), so their calls pass arguments
+    unnarrowed and take a plain int result
+ */
 
-static USHORT Em23_life = 0x12C;    // Em23 life, normal mode
-static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy mode
+// the Em23, Em2a and Em2b life values below are not read in this file;
+// EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked
+
+static USHORT Em23_life = 0x12C;
+static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
 {
     0xFA,   // 0 //
@@ -47,10 +53,10 @@ static USHORT Em2a_life_easy[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
-static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
+static USHORT Em2b_life = 0xFA;
+static USHORT Em2b_life_easy = 0xC8;
 
-// second life set, selected by G.System_flg & 0x40; unreferenced by this overlay's own code
+// the _flg40 values: second set, used by those files when SYS_ALT_DATA_SET is set
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
 static USHORT Em2a_life_flg40[10] =
@@ -79,8 +85,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
-static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
 
 static CODE_PTR Em27_routine_0[8] =
 {
@@ -159,6 +165,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
         Em27_routine_0[pEm->Routine_0](pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
 
+        // facing delay line: Drf_4 is copied out and straight back, so it never changes; Drf_5 is skipped
         EF->Drf_0 = EF->Drf_1;
         EF->Drf_1 = EF->Drf_2;
         EF->Drf_2 = EF->Drf_3;
@@ -329,7 +336,7 @@ static VOID Em27_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em27_mv01_br(ENEMY_WORK* pEm)
 {
     register ULONG LL;   // distance to the player (L_pl)
-    SHORT Ck;            // turn step from Goto00_ck; 0 once facing the player
+    SHORT Ck;            // Goto00_ck result: 0 when the player is within 0x80 of the facing
 
     LL = pEm->L_pl;
 
@@ -434,6 +441,7 @@ static VOID Em27_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         if (Add < 0)
         {
+            // not a mirror of the branch above: the first test is > -0x40, so the extra -8 also applies near zero
             pEm->Timer1 -= 4;
             if (pEm->Timer1 > -0x40)
             {
@@ -755,7 +763,7 @@ static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_x -= 40;
         }
 
-        Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);   // result unused
 
         Sv.vx = 0;
         Sv.vy = EF->Drf_0;
@@ -782,10 +790,10 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register USHORT Rot;   // height difference to the player's part (abs), reused as an angle in case 6
     register LONG x;   // saved player X, restored after Em27_pl_on
     register LONG z;   // saved player Z, restored after Em27_pl_on
-    register LONG i;   // unused; reserves a register
+    register LONG i;   // part loop counter (case 12)
     register PARTS_W* pP_ptr;   // walking part pointer
 
-    UCHAR Em27_kam[4] =   // enemy sound-effect ids for the bite, picked at random with Rnd() % 4
+    UCHAR Em27_kam[4] =   // sound numbers used during the attack on the player, picked with Rnd() % 4
     {
         0,  // 0 //
         8,  // 1 //
@@ -1208,7 +1216,7 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static ULONG Em27_gacha_ch(VOID)
 {
-    register ULONG R;   // result: 1 on any key press, +3 while the room-player flag has bit 1 set
+    register ULONG R;   // result: 1 on a struggle key trigger, +3 while G.Room_player_flg bit 1 is set
 
     if (G.Key_trg & (KEY_AIM | KEY_RUN | KEY_AIM_FIRE | KEY_UP | KEY_RIGHT | KEY_DOWN | KEY_LEFT))
     {
@@ -1233,7 +1241,7 @@ static VOID Em27_mv05_br(ENEMY_WORK* pEm)
 
 static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    LONG Ck;   // turn step from Goto00_ck; 0 once facing the player
+    LONG Ck;   // Goto00_ck result: 0 when the player is within the tested angle of the facing
 
     if (pEm->L_pl < 400 && (G.Room_player_flg & 6))
     {
@@ -1274,6 +1282,7 @@ static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
+        // Timer2 is cleared every frame, so it turns only while more than 0x200 off; the 0x20 test never matters
         pEm->Timer2 = 0;
         Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x200);
         if (Ck)

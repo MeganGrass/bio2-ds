@@ -16,8 +16,9 @@ extern GLOBAL G; // shared game state
 // its Free[] area holds an EM2E_FREE.
 #define PARENT_FREE(p) ((EM2E_FREE*)ENEMY_FREE((ENEMY_WORK*)(p)->pEnemy_ptr))
 
-static USHORT Em23_life = 0x12C;    // Em23 life, normal mode
-static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy mode
+// none of the life values below, up to Em2b_life_easy_flg40, is read by this overlay's code
+static USHORT Em23_life = 0x12C;
+static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
 {
     0xFA,    // 0 //
@@ -44,9 +45,8 @@ static USHORT Em2a_life_easy[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
-static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
-// second life-value set, present in the data but unread by this overlay's code
+static USHORT Em2b_life = 0xFA;
+static USHORT Em2b_life_easy = 0xC8;
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
 static USHORT Em2a_life_flg40[10] =
@@ -75,9 +75,11 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x136,   // 8 //
     0x12C    // 9 //
 };
-static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
-static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
-static ULONG Em2f_die_nml_cnt = 0; // normal-death counter; Em2f_Init clears it, Em2f_Die_nml counts it to 4 then sets Room_flg bit 0x14
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
+// Em2f_Die_nml call count: cleared by the Type 0 part's Em2f_Init and counted up to 4;
+// every later call sets Room_flg bit 0x14
+static ULONG Em2f_die_nml_cnt = 0;
 static CODE_PTR Em2f_routine_0[8] =
 {
     &Em2f_Init,       // 0 //
@@ -108,6 +110,7 @@ static CODE_PTR move_atck_tbl[3] =
     &move_atck10,   // 1 //
     &move_atck20    // 2 //
 };
+// not referenced in this overlay
 static UCHAR atck_wait_tbl[8] =
 {
     8,    // 0 //
@@ -133,6 +136,7 @@ static CODE_PTR dmg_omake_tbl[2] =
     &Em2f_dmg_omake00,   // 0 //
     &Em2f_dmg_omake10    // 1 //
 };
+// indexed by Routine_1 - 1; entries 9 and 15 (Routine_1 10 and 16) are the fire death
 static CODE_PTR em2f_die_tbl[19] =
 {
     &Em2f_Die_nml,    // 0 //
@@ -204,7 +208,7 @@ static JH_HEAD Iv_jh1_head[1] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    USHORT pPm;    // write-only; pEnemy_ptr is narrowed into this slot
+    USHORT pPm;    // never read; the store of pEnemy_ptr is kept for code generation
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -309,7 +313,7 @@ static VOID Em2f_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if ((UCHAR)pEm->Type < 0x20)
         {
             pEm->Type |= 0x4000;
-            // direction set here rather than on the common path
+            // random rest heading, 0..510
             ((EM2F_FREE*)ENEMY_FREE(pEm))->Base_dir = pEm->Cdir_y = (Rnd() & 0xFF) << 1;
             On_Ivyparts(pEm, 0);
         }
@@ -351,8 +355,8 @@ static VOID Em2f_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_Mv_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register UCHAR req;    // routine requested by the plant body (Hand_req low 7 bits, minus 1)
-    USHORT pPm;    // write-only; pEnemy_ptr is narrowed into this slot
+    register UCHAR req;    // Set_req code from the plant body: Hand_req low 7 bits, minus 1
+    USHORT pPm;    // never read; the store of pEnemy_ptr is kept for code generation
 
     Mv_move_tbl[pEm->Routine_1](pEm, Kan, Seq);
 
@@ -584,7 +588,7 @@ static VOID Em2f_move_dmg(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_color(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // local declaration kept here, not hoisted to the header
+    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
 
     ((EM2F_FREE*)ENEMY_FREE(pEm))->Col_flg = 1;
 
@@ -606,7 +610,7 @@ static VOID Em2f_move_color(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_ivyfall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // local declaration kept here, not hoisted to the header
+    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
 
     Joint_move(pEm, Kan, Seq, 0x200);
 
@@ -679,7 +683,7 @@ static VOID Em2f_move_hole00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_hole10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // local declaration kept here, not hoisted to the header
+    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
 
     if (!pEm->Routine_3)
     {
@@ -714,7 +718,7 @@ static VOID Em2f_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2f_dmg_down(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pIv;    // the plant body (parent enemy), source of the ground height
-    USHORT pPp; // unread; the store below narrows the value for the Workm.t load in case 2
+    USHORT pPp; // never read; the store in case 2 is kept for code generation
 
     switch (pEm->Routine_2)
     {
@@ -875,7 +879,7 @@ static VOID Em2f_dmg_omake00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG chr_type;    // current sequence word (0x20000 = hit window, 0x10000 = swing end)
-    SHORT Dir;    // signed Set_dirz distance to the 0x800 swing target
+    SHORT Dir;    // signed difference from Set_dirz to the 0x800 swing target
 
     switch (pEm->Routine_3)
     {
@@ -984,7 +988,7 @@ static VOID Em2f_dmg_oki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;    // ivy part being recoloured / released
+    register PARTS_W* pP_ptr;    // ivy part being tinted, later set up to drip
     register ULONG i;    // loop index
 
     switch (pEm->Routine_2)
@@ -1155,7 +1159,7 @@ static VOID On_Ivyparts(ENEMY_WORK* pEm, ULONG mode)
 {
     register PARTS_W* pP_ptr;    // plant body part this ivy part follows
     register ENEMY_WORK* pTg;    // the plant body (parent enemy)
-    SVECTOR sv;    // body part position, then its rotation, then the rotated offset (output)
+    SVECTOR sv;    // body part position, then its rotation, then the rotated offset, which is never read
     SVECTOR sv2;    // Set_fx/fy/fz offset before rotation
     MATRIX M;    // body part rotation matrix
 
@@ -1332,7 +1336,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 {
     register PARTS_W* pP_ptr;    // part the blood effect attaches to
     SVECTOR Sv;    // zero offset passed to Esp_call
-    register LONG dir;    // plant body facing passed to Esp_call
+    register LONG dir;    // this ivy part's Cdir_y, passed to Esp_call
     register EM2F_BLOOD_TBL* tbl;    // blood effect table entry for this type
 
     tbl = &blood_id_tbl[type];
@@ -1355,7 +1359,7 @@ static ULONG Iv_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID Iv_Jh_move(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;    // base of the plant body's part array
+    register PARTS_W* pP_ptr;    // base of this ivy part's part array
 
     if (((EM2F_FREE_R*)ENEMY_FREE(pEm))->Cut_flg)
     {

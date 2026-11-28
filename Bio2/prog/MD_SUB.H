@@ -14,10 +14,7 @@
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
-
-// GTE commands issued as the real cop2 words with no nop padding (INLINE_C.H gte_rtps/gte_rtpt add two nops)
-#define Gte_rtps_cop2() __asm__ volatile ("cop2 0x0180001")
-#define Gte_rtpt_cop2() __asm__ volatile ("cop2 0x0280030")
+#include "DEF\GTE_OPS.H"
 
 struct tagTMD_MEM
 {
@@ -27,7 +24,9 @@ struct tagTMD_MEM
     ULONG n_nor;     // normal count (unused by any caller in this tree)
     ULONG* prim_top; // primitive/packet table pointer (relocated TMD data)
     ULONG n_poly;    // primitive count
-    ULONG scale;     // TMD fixed-point scale (unused by any caller in this tree)
+    ULONG scale;     // 7th header word, never accessed by this name: mapModelingData relocates it and
+                     // PresetObjectGT3_neo/GT4_neo use it as the pointer to the per-polygon uv words,
+                     // then may replace it with the tagged address of the built packets
 };
 
 struct tagMODEL_WORK
@@ -48,13 +47,14 @@ struct tagMODEL_WORK
     SHORT Old_y2;        // Y position two frames back
     SHORT Old_z2;        // Z position two frames back
     USHORT dummy00;      // alignment padding
-    MATRIX Workm;        // composed world/screen matrix
-    SHORT Cdir_x;        // current facing direction, X component
-    SHORT Cdir_y;        // current facing direction, Y component
-    SHORT Cdir_z;        // current facing direction, Z component
+    MATRIX Workm;        // composed world matrix
+    SHORT Cdir_x;        // current rotation angle about X
+    SHORT Cdir_y;        // current rotation angle about Y
+    SHORT Cdir_z;        // current rotation angle about Z
     USHORT dummy01;      // alignment padding
     ULONG Poly_rgb;      // packet base colour for lit models
-    ULONG* pSuper;       // parent part's matrix pointer, or &GsIDMATRIX at the root
+    ULONG* pSuper;       // parent matrix (PartsWork_link: a part's Workm, the actor's M for part 0,
+                         // or &GsIDMATRIX once the link table is used up)
 };
 
 struct tagRCUT
@@ -69,19 +69,22 @@ struct tagRCUT
 extern ULONG* m_pl_weapon_parts;   // mirrored player weapon PARTS_W block
 extern ULONG* m_pl_weapon_tmd;     // mirrored weapon TMD work area
 extern ULONG* m_pl_weapon_packet;  // mirrored weapon packet area
-extern ULONG* m_pl_w00_tmd;        // player parts[11] pTmd backup
-extern ULONG* m_pl_w00_packet;     // player parts[11] pPacket backup
-extern ULONG* m_pl_w00_tmd2;       // player parts[11] pTmd2 backup
-extern ULONG* m_pl_w00_packet2;    // player parts[11] pPacket2 backup
+extern ULONG* m_pl_w00_tmd;        // mirror model parts[11] pTmd saved by Init_mirror_weapon, never read
+extern ULONG* m_pl_w00_packet;     // same for pPacket, never read
+extern ULONG* m_pl_w00_tmd2;       // same for pTmd2, never read
+extern ULONG* m_pl_w00_packet2;    // same for pPacket2, never read
 
-extern SHORT Bomb_tbl[2][30]; // explode distance per frame, indexed [Free[4] >> 15][Free[4] & 0x7FFF]
+// exploding-part push distance per frame, indexed [Free[4] >> 15][Free[4] & 0x7FFF];
+// EM23.C multiplies row 0 by 6 and later restores it
+extern SHORT Bomb_tbl[2][30];
 
 // GsWSMATRIX and GsIDMATRIX are declared in LIBGS.H
 extern MATRIX GsMWSMATRIX; // mirrored world/screen matrix, built by Mirror_matrix_set
 
 /*
     build the double-buffered POLY_GT3 packets (2 * 0x28 bytes per polygon)
-    for pMw->pTmd; Flg == 0 caches the first build (pTmd[6] is replaced by
+    for pMw->pTmd at G_packet, point pMw->pPacket there and return the end
+    address; Flg == 0 caches the first build (pTmd[6] is replaced by
     0xFF000000 | packet address so later calls only memcpy16 the image)
  */
 ULONG PresetObjectGT3_neo(MODEL_WORK* pMw, ULONG* G_packet, ULONG Flg);
@@ -92,7 +95,11 @@ ULONG PresetObjectGT3_neo(MODEL_WORK* pMw, ULONG* G_packet, ULONG Flg);
 ULONG PresetObjectGT4_neo(MODEL_WORK* pMw, ULONG* G_packet, ULONG Flg);
 
 /*
-    m2 = m0 * m1 (rotation and translation), done column by column on the GTE
+    m2 = m0 * m1 (rotation and translation), done column by column on the
+    GTE: loads m0 as the GTE rotation and translation, rotates each column
+    of m1 (ldclmv + rtir) and stores it into m2; m2->t is m1->t transformed
+    by m0 (ldlv0 + rt + stlvnl).  gte_ldlv0 passes only the low 16 bits of
+    each m1->t component
  */
 VOID CompM(MATRIX* m0, MATRIX* m1, MATRIX* m2);
 
@@ -108,8 +115,10 @@ VOID mapModelingData(ULONG* pHead);
 VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm);
 
 /*
-    light-less GT3 sort: back-face culled, colour/code word = Cv with
-    code (D0 << 1 | 0x34) (D0 = semi-transparency on/off)
+    light-less GT3 sort: projects each polygon, skips back faces, writes Cv
+    with code (D0 << 1 | 0x34) (D0 = semi-transparency on/off) as the first
+    colour word and links the packet; every sorter declared here (_lno,
+    Bomb and Ryu) links into G.Ot1[G.Cbuf_id]
  */
 VOID SortGT3_lno(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0);
 
@@ -119,9 +128,10 @@ VOID SortGT3_lno(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0);
 VOID SortGT4_lno(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0);
 
 /*
-    exploding-part GT3 sort: every polygon is pushed out along its normal
-    by Bomb_tbl[Tb_no >> 15][Tb_no & 0x7FFF] (Tb_no = pP_ptr->Free[4]); the
-    offset for the next polygon is computed while the current one is being
+    exploding-part GT3 sort, no back-face culling: every polygon is pushed
+    out along its first normal by Bomb_tbl[n >> 15][n & 0x7FFF]
+    (n = pP_ptr->Free[4]) and drawn flat in the part's Poly_rgb; the offset
+    for the next polygon is computed while the current one is being
     processed (bbm0 = original rotation/translation, bbm1.t = shifted
     translation)
  */
@@ -133,9 +143,12 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr);
 VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr);
 
 /*
-    lit (NCCT) GT3 sort for dripping/flowing parts: vertex 0 of every front
-    facing polygon is re-projected T (= pP_ptr->Free[0]) units lower, clamped
-    to the enemy's ground height g
+    lit (NCCT) GT3 sort for parts with a vertical stretch: all polygons are
+    linked.  vertex 0 of each front-facing one is then re-projected with
+    GsWSMATRIX's rotation in place of the part's, plus a Y offset of
+    T (= pP_ptr->Free[0], positive = down), reduced when part Y + vertex y +
+    T would exceed the current enemy's ground height.  D0 is ignored
+    (overwritten by the polygon count)
  */
 VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0);
 
@@ -173,14 +186,16 @@ VOID mirror_PACKET_GT4(ULONG* tmd_top, POLY_GT4* p_top);
 ULONG Mirror_model_cp(ENEMY_WORK* pEm, ULONG Mem);
 
 /*
-    reserve the weapon mirror work areas at Mem and back up the player's
-    parts[11] (weapon) pointers of the mirror model
+    reserve the weapon mirror TMD (0x3000 bytes) and packet (0x2200 bytes)
+    areas at Mem, save the mirror model's parts[11] pointers and return the
+    next free address
  */
 ULONG Init_mirror_weapon(ENEMY_WORK* pEm, ULONG Mem);
 
 /*
     rebuild the mirrored weapon parts (TMD + packets) after a weapon change
-    and hook them into the mirror model's parts[11]
+    and give the mirror model's parts[11] the TMD and packet pointers of the
+    first one
  */
 VOID Mirror_weapon_cp(ENEMY_WORK* pEm);
 
@@ -196,28 +211,33 @@ VOID Parts_work_cp(ENEMY_WORK* pEm);
 VOID Mirror_view(RCUT* pV0, RCUT* pV1, UCHAR flg, SHORT mxz);
 
 /*
-    is pos visible in the mirror from camera pV0? ck = flg & 0x7F selects
-    the mirror axis (0: plane Z = Mirror_pos, 1: plane X = Mirror_pos); the
-    ray from the camera to pos must cross the plane between Mirror_min and
-    Mirror_max; returns 0 or 1 as a full word
+    is pos visible in the mirror from camera pV0? flg & 0x7F selects the
+    mirror axis (0: plane Z = Mirror_pos, 1: plane X = Mirror_pos).  pos
+    and the camera must be on the same side of the plane, and the line from
+    the camera to the reflection of pos must cross it in
+    [Mirror_min, Mirror_max); returns 0 or 1 as a full word.  flg 2 is not
+    handled: it makes the reads start before pos and pV0
  */
 ULONG Mirror_in_view(RCUT* pV0, UCHAR flg, VECTOR* pos);
 
 /*
-    transform the mirror model of pEm with the mirrored world/screen matrix
+    unless the mirror axis is X or Z and pEm is not visible in the mirror,
+    copy its part state to the mirror model and, with GsWSMATRIX temporarily
+    replaced by GsMWSMATRIX, run Mirror_parts_view_ck and Joint_trans2 on it
  */
 VOID Mirror_trans(ENEMY_WORK* pEm);
 
 /*
     for every mirror part with bit 0x8000 set: clear the 0x4000 (hidden) bit
-    and set it again when the part's position is not visible in the mirror
+    and set it again when the part's position is not visible in the mirror.
+    there is no guard for axis 2, which Mirror_in_view does not handle
  */
 VOID Mirror_parts_view_ck(ENEMY_WORK* pEm);
 
 /*
     GsMWSMATRIX = (axis flip) * world/screen matrix of the reflected camera;
-    GsWSMATRIX is preserved; the axis flip multiplies the GsIDMATRIX element
-    by -1
+    GsWSMATRIX is preserved.  the flip negates X, or Y when G.Mirror_flg
+    is 2
  */
 VOID Mirror_matrix_set(VOID);
 

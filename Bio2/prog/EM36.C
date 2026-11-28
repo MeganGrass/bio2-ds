@@ -8,10 +8,11 @@
  *  D:\Bio2\prog\EM36.C
  */
 /*
-    this overlay links into two overlay slots from the same source, 0x19 and
-    0x37; only the enemy-number-specific entry names differ (Em136/Em236,
+    the same source builds two overlays, EM3601 and EM3600; only the
+    enemy-number-specific entry names differ (Em136/Em236,
     Pldamege_Em136/Pldamege_Em236, Pldie_Em136/Pldie_Em236), selected by
-    OVL_37. several byte fields are written together as one word
+    OVL_37 (defined for EM3600). several byte fields are written together
+    as one word
 */
 #include "EM36.H"
 
@@ -24,10 +25,9 @@
 extern GLOBAL G;
 extern MATRIX GsIDMATRIX;
 
-// ---- functions of this translation unit ----
-
 // ---- data ----
-static SHORT Em36_pos_y;
+static SHORT Em36_pos_y;    // parts[0] Pos_y saved when the Em36_mv02 sequence starts
+// two sets of life values; no code in this unit references any of them
 static USHORT Em23_life = 300;
 static USHORT Em23_life_easy = 300;
 static USHORT Em2a_life[10] =
@@ -56,8 +56,6 @@ static USHORT Em2a_life_easy[10] =
     310,   // 8 //
     300    // 9 //
 };
-// a second complete life-value set follows (selected by G.System_flg & SYS_ALT_DATA_SET);
-// second-set names are unverified; none is referenced by this unit
 static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 static USHORT Em23_life_flg40 = 0xF0;
@@ -101,6 +99,7 @@ static CODE_PTR Em36_routine_0[8] =
     0,                // 6 //
     &Em36_Dead        // 7 //
 };
+// eye polygon lists for Texture_Move_GT3/GT4: a count, then polygon indices
 static UCHAR Em36_Me3_0[10] =
 {
     9,     // 0 //
@@ -140,6 +139,7 @@ static UCHAR Em36_Me4_1[5] =
     91,   // 3 //
     92    // 4 //
 };
+// scroll state of the two eyes, both on parts[2], clamped to +-15
 static MEDAMA Em36_Me[2] =
 {
     { 0, 0, 0, 0, 0, 0, 0, 0, Em36_Me3_0, Em36_Me4_0, 2, 15, -15, 15, -15 },   // 0 //
@@ -162,7 +162,8 @@ static CODE_PTR Em36_mv_type00[5] =
     &Em36_mv03,   // 3 //
     &Em36_mv04    // 4 //
 };
-// Em36_set_em37_1set mode per Timer3 row and random column
+// tentacle routine word for Em36_set_em37_1set: random row (Timer2 in Em36_mv00,
+// Timer3 in Em36_mv03; row 0 when the player is near) and random column
 static ULONG Em36_mv03_set_tbl[8][2] =
 {
     { 0x301, 0x301 },   // 0 //
@@ -174,6 +175,7 @@ static ULONG Em36_mv03_set_tbl[8][2] =
     { 0xD01, 0xD01 },   // 6 //
     { 0x301, 0xD01 }    // 7 //
 };
+// stagger points per damage number, indexed by Routine_1 - 1
 static UCHAR Em36_Dm_cnt[18] =
 {
     5,    // 0 //
@@ -195,7 +197,7 @@ static UCHAR Em36_Dm_cnt[18] =
     20,   // 16 //
     1     // 17 //
 };
-// Em36_die00 effect spline points (x, y, z, pad)
+// Em36_die00 effect path points (x, y, z, pad), joined by straight segments
 static SHORT Em36_die_pos_tbl[4][4] =
 {
     { 1903, -1046, -2310, 0 },   // 0 //
@@ -419,6 +421,7 @@ static JH_HEAD G5a_jh1_head[1] =
 {
     { 1, 3, 13, 0, 0, 0, 0, { -2146, -807, 0, 0 }, 0, 0, 0, 0, { -800, -500, 0, 0 }, G5a_jh1_tbl }    // 0 //
 };
+// not referenced by any code in this unit
 static CHAR Em36_iki[64] =
 {
     12,    // 0 //
@@ -494,7 +497,8 @@ static CODE_PTR Em37_K_tbl[6] =
     &Em37_K_mv03,   // 3 //
     &Em37_K_mv04,   // 4 //
     &Em37_K_mv05    // 5 //
-};    // sixth state
+};
+// Em37_K_mv03 curve: morph weight [6] is set to 8000 - value * 24
 static SHORT Em37_K_mv03_tbl[110] =
 {
     -15, // 0   //
@@ -611,9 +615,9 @@ static SHORT Em37_K_mv03_tbl[110] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    SHORT Dir;    // head-turn angle toward the player, 12-bit angle (4096 = full turn)
-    SVECTOR Sv;    // unused stack slot
-    PARTS_W* pP_ptr;    // head part (parts[1]); folded away: no distinct instruction touches this pointer
+    SHORT Dir;    // neck yaw toward the player from Rot_neck_em_n (4096 = full turn)
+    SVECTOR Sv;    // unused; reserves a stack slot
+    PARTS_W* pP_ptr;    // neck part (parts[1])
 
     if (!(G.Stop_flg & 0x20000000))
     {
@@ -675,7 +679,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         Dir &= 0xFFF;
         if (Dir > 0x800)
         {
-            Dir -= 0xFFF;
+            Dir -= 0xFFF;    // subtracts 0xFFF, one less than a full turn
         }
         pP_ptr = pEm->pSin_parts_ptr + 1;
         pP_ptr->Cdir_y += Dir;
@@ -699,8 +703,8 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     PARTS_W* pP_ptr;    // part being initialised
     PARTS_W* pO_ptr;    // parent part the current part is attached to
-    SVECTOR Sv;    // unused stack slot
-    MATRIX M;    // unused stack slot; folded away: no distinct instruction touches this pointer
+    SVECTOR Sv;    // unused; reserves a stack slot
+    MATRIX M;    // unused; reserves a stack slot
     *(LONG*)&pEm->Routine_0 = 1;
 
     pEm->Damage_flg = 0;
@@ -708,8 +712,9 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Down_cnt = 0;
     pEm->Damage_cnt = 0;
 
-    // 600, 400 in easy mode, inside the System_flg & SYS_ALT_DATA_SET second life set with identical arms;
-    // the two-armed if/else ends the CSE path so no G-relative base register survives into the body
+    // life is 600, or 400 in easy mode. both SYS_ALT_DATA_SET arms are identical; the two-armed
+    // if/else is kept for code generation (it ends the CSE path, so no G-relative base register
+    // stays live into the code below)
     if (G.System_flg & SYS_ALT_DATA_SET)
     {
         pEm->Life = 600;
@@ -735,6 +740,8 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr = pEm->pSin_parts_ptr + 1;
     pEm->Neck_flg = NECK_FLG_DISABLE;
     pEm->Neck_no = 1;
+    // neck turn work: Rot_neck_em_n reads Free[0] (yaw offset), [2] (turn step) and
+    // [4] (yaw limit); it does not read [1], [3] or [5]
     pP_ptr->Free[0] = 0;
     pP_ptr->Free[1] = 0;
     pP_ptr->Free[2] = 8;
@@ -742,9 +749,9 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr->Free[4] = 0xD4;
     pP_ptr->Free[5] = 0xD4;
 
-    EF->_R0 = 0;
-    EF->_R1 = 0;
-    EF->_R2 = 0;
+    EF->R0 = 0;
+    EF->R1 = 0;
+    EF->R2 = 0;
     EF->T0 = 0;
     EF->T1 = 0;
     EF->Q0_t = 0;
@@ -890,7 +897,7 @@ static VOID Em36_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em36_mv00_br(ENEMY_WORK* pEm)
 {
     ULONG LL;    // distance to the player (pEm->L_pl)
-    SHORT Ck;    // Goto00_ck result for the player's position; folded away: no distinct instruction touches this value
+    SHORT Ck;    // Goto00_ck result: 0 when the player is within 0x80 of straight ahead
     LL = pEm->L_pl;
 
     Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80);
@@ -900,8 +907,8 @@ static VOID Em36_mv00_br(ENEMY_WORK* pEm)
         *(LONG*)&pEm->Routine_0 = 0x401;
         Pl_life_down(500, 0);
         G.Player.Damage_cnt |= 0x80;
-        EF->_R0 = 4;
-        EF->_R1 = 0;
+        EF->R0 = 4;
+        EF->R1 = 0;
         G.System_flg |= SYS_DIE_BLOOD;
     }
 }
@@ -921,7 +928,7 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = (Rnd() & 0x1F) + 120;
         pEm->Timer3 = 0;
 
-        if (pEm->Pos_x < 8000 || pEm->L_pl > 11000)    // also when far away
+        if (pEm->Pos_x < 8000 || pEm->L_pl > 11000)    // far back in x, or the player is far
         {
             i = 4;
             j = 0;
@@ -1049,7 +1056,6 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_mv01_br(ENEMY_WORK* pEm)
 {
-    // empty; no branch/transition logic
 }
 
 static VOID Em36_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -1168,10 +1174,10 @@ static VOID Em36_mv02_br(ENEMY_WORK* pEm)
 
 static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;    // part whose Sa morph data is driven by the current state
+    PARTS_W* pP_ptr;    // body part, or the commanded tentacle's parts
     ENEMY_WORK* pKem;    // tentacle (EM37) enemy being commanded
     GLOBAL* pG;    // local alias for the global state G
-    LONG Ck;    // scaled height offset written into the morph data
+    LONG Ck;    // scaled change in parts[0] height, written into morph weight [8] of parts[2]
     pG = &G;
 
     switch (pEm->Routine_2)
@@ -1197,8 +1203,8 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr = pEm->pSin_parts_ptr;
             Em36_pos_y = pP_ptr->Pos_y;
 
-            EF->_R0 = 3;
-            EF->_R1 = 0;
+            EF->R0 = 3;
+            EF->R1 = 0;
 
             Snd_se_enem(10, pEm);
         }
@@ -1259,7 +1265,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = pEm->pSin_parts_ptr;
         Ck = pP_ptr->Pos_y - Em36_pos_y;
 
-        Ck = (ULONG)(Ck * 8830) >> 12;    // unsigned shift (srl); case 6 uses a signed shift (sra)
+        Ck = (ULONG)(Ck * 8830) >> 12;    // the cast makes this a logical shift; case 6 shifts arithmetically
 
         ((SHORT*)pP_ptr[2].pSa_dat_head)[8] = Ck;
 
@@ -1466,8 +1472,8 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(LONG*)&pEm->Move_no = 0x1F0000;
         pEm->Routine_2 = 14;
 
-        EF->_R0 = 0;
-        EF->_R1 = 0;
+        EF->R0 = 0;
+        EF->R1 = 0;
 
         pEm->Timer0 = 60;
 
@@ -1495,7 +1501,6 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_mv03_br(ENEMY_WORK* pEm)
 {
-    // empty; no branch/transition logic
 }
 
 static VOID Em36_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -1594,14 +1599,12 @@ static VOID Em36_mv04_br(ENEMY_WORK* pEm)
 static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SVECTOR Sv0;    // random effect spawn offset
-    PARTS_W* pP_ptr;    // part the effects are attached to (parts[4] or parts[2]); folded away: no distinct instruction touches this pointer
+    PARTS_W* pP_ptr;    // parts[4] for the effects, then parts[2] for its morph weight
     switch (pEm->Routine_2)
     {
     case 0:
         *(LONG*)&pEm->Move_no = 0x70009;
         pEm->Routine_2 = 1;
-
-        // no Goto00 turn toward the player here
 
         G.Player.pEnemy_ptr = (ULONG*)pEm;
         Set_base_pos(&G.Player, Kan, Seq, 0);
@@ -1661,8 +1664,8 @@ static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = pEm->pSin_parts_ptr + 2;
         if (!pEm->Timer1 && ((SHORT*)pP_ptr->pSa_dat_head)[6] < 6000)
         {
-            EF->_R0 = 0;
-            EF->_R1 = 0;
+            EF->R0 = 0;
+            EF->R1 = 0;
         }
     }
 }
@@ -1709,8 +1712,8 @@ static VOID Em36_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_firedm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
-    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to parts[2]
+    PARTS_W* pP_ptr;    // parts[2]
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1743,8 +1746,8 @@ static VOID Em36_firedm(ENEMY_WORK* pEm)
 
 static VOID Em36_ryudm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
-    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to parts[2]
+    PARTS_W* pP_ptr;    // parts[2]
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1770,8 +1773,8 @@ static VOID Em36_ryudm(ENEMY_WORK* pEm)
 
 static VOID Em36_bomdm(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to the head part
-    PARTS_W* pP_ptr;    // head part (parts[2]); folded away: no distinct instruction touches this pointer
+    SVECTOR Sv0;    // effect spawn offset: weapon hit point relative to parts[2]
+    PARTS_W* pP_ptr;    // parts[2]
     pP_ptr = pEm->pSin_parts_ptr + 2;
     Sv0.vx = G.Wep_hit_pos.vx - pP_ptr->Workm.t[0];
     Sv0.vy = G.Wep_hit_pos.vy - pP_ptr->Workm.t[1];
@@ -1818,12 +1821,11 @@ static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0;    // effect spawn position on the creature's front
     SHORT Ck;    // direction from the creature toward the player (Direction_ck), used as the effect angle
     MATRIX M;    // rotation matrix of the player's facing
-    ULONG Hit;    // hit-in-mouth flag
-    // the hit point is projected along the player's facing onto the creature's front,
-    // and the bomb damage does not require Damage_no < 3
+    ULONG Hit;    // set when the projected hit point has z between -24000 and -22500
+
     if (!pEm->Routine_2)
     {
-        Hit = 0;    // hit-in-mouth flag
+        Hit = 0;
 
         Sv.vx = 0;
         Sv.vy = G.Player.Cdir_y;
@@ -1838,6 +1840,7 @@ static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = (Sv.vz * (pEm->Pos_x - -(-G.Player.Pos_x + 3183))) / Sv.vx;
             Sv0.vx = pEm->Pos_x + 3183;
             Sv0.vy = -1400;
+            // these two set Sv.vy, not Sv0.vy: the effect height stays -1400
             if (!(pEm->Damage_no % 3))
             {
                 Sv.vy = -700;
@@ -1881,7 +1884,7 @@ static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vy = pEm->Atd[1].Y;
             Sv0.vz = pEm->Atd[1].Z;
             Esp_call((Rnd() << 3) + 0x1FA0, Ck, &GsIDMATRIX, &Sv0);
-            Sv.vx += 500;
+            Sv.vx += 500;    // changes Sv, so the second effect spawns at the same Sv0 point
             Esp_call(((Rnd() << 3) + 0x1FA0) | 0x10000, Ck, &GsIDMATRIX, &Sv0);
 
             if (pEm->Routine_1 != Hit)
@@ -1985,7 +1988,7 @@ static VOID Em36_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;    // part the burst effects are attached to
+    PARTS_W* pP_ptr;    // part used for effects, and later darkened (parts[0]) or morphed (parts[2])
     SVECTOR Sv0;    // effect spawn position
     SVECTOR Sv;    // player facing direction vector (scratch rotation input/output)
     SHORT Ck;    // direction from the creature toward the player (Direction_ck), used as the effect angle
@@ -1994,14 +1997,11 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     ULONG j;    // tentacle index being scanned (bit number in Syoku_flg)
     UCHAR Ok_no[4];    // indices of the tentacles that may be activated
     UCHAR Ok_num;    // number of entries in Ok_no
-    ULONG Hit;    // hit-in-mouth flag (as Em36_Damage)
-    LONG k;    // spline segment
+    ULONG Hit;    // central-band hit flag (as in Em36_Damage)
+    LONG k;    // effect path segment (Timer3 / 16)
     PARTS_W* pQ_ptr;    // parts array base; its [2] entry has its size reset
     PARTS_W* pR_ptr;    // parts array base; its [2] entry has its colour darkened while sinking
 
-    // the hit block of Em36_Damage, then a six-state death: 1 effects along a
-    // 4-point spline (Em36_die_pos_tbl), 2 struggle for 250 frames, 3/4 sink while the body
-    // darkens and the mouth closes, 5 done
     switch (pEm->Routine_2)
     {
     case 0:
@@ -2021,6 +2021,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vx = pEm->Pos_x + 3183;
             Sv0.vy = -1400;
 
+            // these two set Sv.vy, not Sv0.vy: the effect height stays -1400
             if (!(pEm->Damage_no % 3))
             {
                 Sv.vy = -700;
@@ -2064,7 +2065,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vy = pEm->Atd[1].Y;
             Sv0.vz = pEm->Atd[1].Z;
             Esp_call((Rnd() << 3) + 0x1FA0, Ck, &GsIDMATRIX, &Sv0);
-            Sv.vx += 500;
+            Sv.vx += 500;    // changes Sv, so the second effect spawns at the same Sv0 point
             Esp_call(((Rnd() << 3) + 0x1FA0) | 0x10000, Ck, &GsIDMATRIX, &Sv0);
 
             if (pEm->Routine_1 != Hit)
@@ -2130,8 +2131,8 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr++;
         } while (--i);
 
-        EF->_R0 = 5;
-        EF->_R1 = 0;
+        EF->R0 = 5;
+        EF->R1 = 0;
         pEm->Timer3 = 0;
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW;
         Snd_se_enem(13, pEm);
@@ -2366,7 +2367,7 @@ static VOID Em36_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    PARTS_W* pP_ptr;    // unused declaration; opens the empty block
+    PARTS_W* pP_ptr;    // unused
 }
 
 VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -2376,7 +2377,7 @@ VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em36_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Sv0;    // unused stack slot
+    SVECTOR Sv0;    // unused; reserves a stack slot
     switch (pEm->Routine_2)
     {
     case 0:
@@ -2424,10 +2425,10 @@ static ULONG G5a_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
 
 static VOID G5a_Jh_move(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;    // body root part (parts[0]) of the joint hierarchy
-    MATRIX Wm;    // unused: no instruction touches these bytes
+    PARTS_W* pP_ptr;    // body root part (parts[0])
+    MATRIX Wm;    // unused; reserves a stack slot
     pP_ptr = pEm->pSin_parts_ptr;
-    // the body and first-row part matrices are rebuilt here
+    // rebuild the world matrices of parts[0..3]
     RotMatrix(&pEm->Cdir_x, pEm->M);
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
     CompM(&pP_ptr->Workm, (MATRIX*)pP_ptr[1].M, &pP_ptr[1].Workm);
@@ -2440,17 +2441,17 @@ static VOID G5a_Jh_move(ENEMY_WORK* pEm)
 
 static VOID Em37_K(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    Em37_K_tbl[EF->_R0](pEm, pP_ptr);
+    Em37_K_tbl[EF->R0](pEm, pP_ptr);
 
     Sa_morph_trans(pEm, pP_ptr, pP_ptr->pTmd, pP_ptr->pSa_dat_head);
 }
 
 static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    switch (EF->_R1)
+    switch (EF->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = (Rnd() & 0x1F) + 180;
         EF->T2 = 6;
         EF->T1 = 0;
@@ -2478,7 +2479,7 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             EF->T2 -= 6;
             if (EF->T2 < 0)
             {
-                EF->_R1 = 2;
+                EF->R1 = 2;
 
                 EF->T2 = 8;
                 EF->T1 = 0;
@@ -2505,7 +2506,7 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             EF->T2 -= 8;
             if (EF->T2 < 0)
             {
-                EF->_R1 = 1;
+                EF->R1 = 1;
 
                 EF->T2 = 6;
                 EF->T1 = 0;
@@ -2517,21 +2518,20 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         return;
     }
 
-    // the bite check runs after both swim phases, with a facing test and the
-    // EM36_ETC_DYING guard, and does not drain life first
+    // bite check, run after either swing state (R1 1 or 2)
     if (pEm->L_pl < 6000 && !EF->Kuchi_at_timer && !Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80)
      && !G.Player.Damage_cnt && !(EF->Etc_flg & EM36_ETC_DYING))
     {
-        EF->_R0 = 1;
-        EF->_R1 = 0;
+        EF->R0 = 1;
+        EF->R1 = 0;
 
         if (G.Player.Life <= 0 && pEm->Life >= 0)
         {
             *(LONG*)&pEm->Routine_0 = 0x401;
             Pl_life_down(500, 0);
             G.Player.Damage_cnt |= 0x80;
-            EF->_R0 = 4;
-            EF->_R1 = 0;
+            EF->R0 = 4;
+            EF->R1 = 0;
             G.System_flg |= SYS_DIE_BLOOD;
         }
     }
@@ -2540,12 +2540,11 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
     SVECTOR Sv0;    // random effect spawn offset
-    // faster pull-back, a grab check that also catches a player already being
-    // bitten (Routine 5/<2), a shaking state 3 and a release as state 4
-    switch (EF->_R1)
+
+    switch (EF->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = 0;
 
         EF->T2 = 0;
@@ -2561,7 +2560,7 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] < -4048)
         {
-            EF->_R1 = 2;
+            EF->R1 = 2;
         }
 
         ((SHORT*)pP_ptr->pSa_dat_head)[12] += EF->T0 >> 1;
@@ -2579,7 +2578,7 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[12] += EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[12] > 5572)
         {
-            EF->_R1 = 3;
+            EF->R1 = 3;
             EF->T2 = 15;
 
             Snd_se_enem(6, pEm);
@@ -2628,7 +2627,7 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     case 3:
         if ((USHORT)EF->T2-- == 0)
         {
-            EF->_R1 = 4;
+            EF->R1 = 4;
         }
         ((SHORT*)pP_ptr->pSa_dat_head)[12] += 0x40 - ((EF->T2 & 1) << 8);
         break;
@@ -2645,8 +2644,8 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         if (((SHORT*)pP_ptr->pSa_dat_head)[12] < 0)
         {
             ((SHORT*)pP_ptr->pSa_dat_head)[12] = 0;
-            EF->_R0 = 0;
-            EF->_R1 = 0;
+            EF->R0 = 0;
+            EF->R1 = 0;
 
             EF->Kuchi_at_timer = 5;
         }
@@ -2683,11 +2682,11 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
 static VOID Em37_K_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register EM36_FREE* pFp;    // local alias for this enemy's free-work block (EF); gcc folds it into every use
-    switch ((pFp = EF)->_R1)
+    register EM36_FREE* pFp;    // assigned EF in the switch expression and not read again
+    switch ((pFp = EF)->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = 36;
 
         EF->T1 = 10;
@@ -2704,7 +2703,7 @@ static VOID Em37_K_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             CHAR _t1 = EF->T1;    // temp decouples read from decrement: GCC 2.7.2 mis-encodes the fused form's -1 as +255 on this CHAR field
 
             EF->T1 = _t1 - 1;
-            if ((UCHAR)_t1 != 0)
+            if ((UCHAR)_t1 != 0)    // reload only once the count has run out
             {
                 break;
             }
@@ -2715,18 +2714,18 @@ static VOID Em37_K_mv02(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         if (!EF_T1S)
         {
-            EF->_R0 = 0;
-            EF->_R1 = 0;
+            EF->R0 = 0;
+            EF->R1 = 0;
         }
     }
 }
 
 static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    switch (EF->_R1)
+    switch (EF->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = (Rnd() & 0x1F) + 30;
 
         EF->T2 = 6;
@@ -2755,7 +2754,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             EF->T2 -= 6;
             if (EF->T2 < 0)
             {
-                EF->_R1 = 2;
+                EF->R1 = 2;
 
                 EF->T2 = 8;
                 EF->T1 = 0;
@@ -2782,7 +2781,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             EF->T2 -= 8;
             if (EF->T2 < 0)
             {
-                EF->_R1 = 1;
+                EF->R1 = 1;
 
                 EF->T2 = 6;
                 EF->T1 = 0;
@@ -2791,7 +2790,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] > 0 && ((SHORT*)pP_ptr->pSa_dat_head)[6] < 2048)
         {
-            EF->_R1 = 6;
+            EF->R1 = 6;
         }
 
         if (EF->T0)
@@ -2803,7 +2802,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     case 3:
         EF->T1 = (Rnd() & 3) + 7;
-        EF->_R1 = 4;
+        EF->R1 = 4;
 
         EF->T2 = 0;
 
@@ -2816,7 +2815,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         }
         EF->T2 = 2;
 
-        EF->_R1 = 5;
+        EF->R1 = 5;
         break;
 
     case 5:
@@ -2826,7 +2825,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         {
             break;
         }
-        EF->_R1 = 4;
+        EF->R1 = 4;
         EF->T2 = 0;
 
         {
@@ -2839,12 +2838,12 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             }
         }
 
-        EF->_R1 = 0;
+        EF->R1 = 0;
         break;
 
     case 6:
         EF->T3 = 0;
-        EF->_R1 = 7;
+        EF->R1 = 7;
 
     case 7:
         ((SHORT*)pP_ptr->pSa_dat_head)[6] = 8000 - Em37_K_mv03_tbl[*(SCHAR*)&EF->T3] * 24;
@@ -2852,7 +2851,7 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         EF->T3++;
         if ((SCHAR)EF->T3 == 110)
         {
-            EF->_R1 = 6;
+            EF->R1 = 6;
         }
     }
 }
@@ -2860,10 +2859,10 @@ static VOID Em37_K_mv03(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
     SVECTOR Sv0;    // random effect spawn offset
-    switch (EF->_R1)
+    switch (EF->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = 0;
 
         EF->T2 = 0;
@@ -2882,7 +2881,7 @@ static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] < -4048)
         {
-            EF->_R1 = 2;
+            EF->R1 = 2;
         }
 
         EF->T0 += 32;
@@ -2893,7 +2892,7 @@ static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] += EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] > 10000)
         {
-            EF->_R1 = 3;
+            EF->R1 = 3;
             EF->T1 = (Rnd() & 0x3F) + 64;
 
             EF->T0 = 0;
@@ -2921,25 +2920,23 @@ static VOID Em37_K_mv04(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] < EF->T2)
         {
-            EF->_R1 = 2;
+            EF->R1 = 2;
             EF->T0 = (Rnd() << 2) + 0x800;
         }
         EF->T0 += EF_T1S;
     }
 }
 
-// Em37_K_tbl[5], a jaw sequence (retract, shake with
-// effects, open, close)
 static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    register ULONG Ef;    // effect id base
-    PARTS_W* pQ_ptr;    // parts array base of the parent EM36 body
+    register ULONG Ef;    // base of the Esp_call magnitude (low half of its first argument)
+    PARTS_W* pQ_ptr;    // this body's parts array
     SVECTOR Sv0;    // random effect spawn offset
 
-    switch (EF->_R1)
+    switch (EF->R1)
     {
     case 0:
-        EF->_R1 = 1;
+        EF->R1 = 1;
         EF->T0 = 0;
         EF->T2 = 0;
         EF->T1 = 0;
@@ -2953,7 +2950,7 @@ static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= EF->T0;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] < -4048)
         {
-            EF->_R1 = 2;
+            EF->R1 = 2;
         }
         EF->T0 += 32;
         break;
@@ -2971,7 +2968,7 @@ static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         if (++EF->T2 > 300)
         {
-            EF->_R1 = 3;
+            EF->R1 = 3;
         }
 
         Ef = 0x1FA0;
@@ -2998,7 +2995,7 @@ static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] += 64;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] > 12000)
         {
-            EF->_R1 = 4;
+            EF->R1 = 4;
         }
         break;
 
@@ -3006,7 +3003,7 @@ static VOID Em37_K_mv05(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         ((SHORT*)pP_ptr->pSa_dat_head)[6] -= 128;
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] < 0)
         {
-            EF->_R1 = 5;
+            EF->R1 = 5;
         }
         break;
 
@@ -3083,7 +3080,7 @@ static INT Em36_mv_quake(ENEMY_WORK* pEm)
 
 static VOID Em36_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y)
 {
-    MEDAMA* pMe;    // eye/core texture-scroll state selected by No
+    MEDAMA* pMe;    // eye texture-scroll state selected by No
     pMe = &Em36_Me[No];
 
     pMe->Tate_d = D_x;
@@ -3093,9 +3090,9 @@ static VOID Em36_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y)
 static VOID Em36_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
 {
     PARTS_W* pP_ptr;    // part carrying the scrolled texture (pMe->Parts_no)
-    SHORT Tmp_t;    // saved vertical scroll value, later the vertical scroll delta
-    SHORT Tmp_y;    // saved horizontal scroll value, later the horizontal scroll delta
-    MEDAMA* pMe;    // eye/core texture-scroll state selected by No
+    SHORT Tmp_t;    // previous vertical acceleration, then the old position, then the scroll delta
+    SHORT Tmp_y;    // previous horizontal acceleration, then the old position, then the scroll delta
+    MEDAMA* pMe;    // eye texture-scroll state selected by No
     pMe = &Em36_Me[No];
 
     pP_ptr = pEm->pSin_parts_ptr + pMe->Parts_no;
@@ -3178,7 +3175,7 @@ static VOID Em36_core_me_mv(ENEMY_WORK* pEm, UCHAR No)
     Tmp_t = (SCHAR)pMe->Tate - Tmp_t;
     Tmp_y = (SCHAR)pMe->Yoko - Tmp_y;
 
-    Texture_Move_GT3(&pP_ptr->Attribute, pEm->Tpage + 3, (Tmp_t << 16) | (USHORT)Tmp_y, pEm->Clut + 0x1E2, pMe->pMe3);    // packed offset and first-argument spelling; the (USHORT) cast reproduces the Tmp_t/Tmp_y register homes
+    Texture_Move_GT3(&pP_ptr->Attribute, pEm->Tpage + 3, (Tmp_t << 16) | (USHORT)Tmp_y, pEm->Clut + 0x1E2, pMe->pMe3);    // v delta in the high half, u in the low; the (USHORT) cast is needed for matching register use
 
     Texture_Move_GT4(&pP_ptr->Attribute, pEm->Tpage + 3, (Tmp_t << 16) | (USHORT)Tmp_y, pEm->Clut + 0x1E2, pMe->pMe4);
 }
@@ -3187,7 +3184,7 @@ static VOID Em36_die_wait(ENEMY_WORK* pEm)
 {
     PARTS_W* pP_ptr;    // parts array base used to index the effect parts
     SVECTOR Sv0;    // random effect spawn offset
-    // one random offset per frame; fixed parts 0/4/5 update every 8th frame, 6/1 update on frame 4
+
     if ((EF->Etc_flg & (EM36_ETC_ROUTINE_BUSY | EM36_ETC_DYING)) == (EM36_ETC_ROUTINE_BUSY | EM36_ETC_DYING))
     {
         Sv0.vx = 0x80 - Rnd();

@@ -24,114 +24,207 @@
 
 #include "DEF\KR_PROTO.H"
 
-extern VOID Pad_vib_set0();        // Dual Shock vibration: pattern + start frame
-extern VOID Pad_vib_set1();        // Dual Shock vibration: pattern + strength + start frame
-extern VOID Pad_vib_fade_set();    // Dual Shock vibration fade-out envelope
+extern VOID Pad_vib_set0();        // queues a small-motor vibration (time, delay)
+extern VOID Pad_vib_set1();        // queues a large-motor vibration (time, power, delay)
+extern VOID Pad_vib_fade_set();    // queues a large-motor power fade (time, start, end, delay)
 
-// PARTS_W.Be_flg bits used by EM27.C (file-local meaning, per the per-overlay note on this field in
-// JOINT.H; pP_ptr here always addresses one of this overlay's own pSin_parts_ptr[0..9] entries).
-// 0x0080/0x2000/0x4000 are also read generically by JOINT.C's Joint_trans2 for every overlay (part
-// colour-blend, fixed-scale/identity-rotation, and draw-cull respectively), so what each bit DOES is
-// shared engine behaviour -- it is only the choice of when EM27.C sets/clears it that is file-local.
-#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Em27_pldm00: enables Joint_trans2's Model_color_plus blend on this part, using the Free[0]/Free[2] words set alongside it as the colour/alpha params (neck-stump wound tint); write-only in this file
-#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // Em27_die00: switches Joint_trans2 to its fixed-scale/identity-rotation path (Size_x/y/z applied in place, bone rotation ignored) for the post-death shrink-and-fade loop; write-only in this file
-#define EM27_PARTS_BE_HIDDEN        0x4000  // excludes this part from Joint_trans2's draw dispatch entirely; toggled across Em27_Init/Em27_mv03/Em27_mv06/Em27_pldm00 to hide the leader's own body parts while the attached-head enemy rides them, then reveal them again once the head detaches
+// PARTS_W.Be_flg bits used by EM27.C. JOINT.C acts on all three when it draws a part
+#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Model_color_plus is applied with the Free[0] and Free[2] words as its two colour arguments; set by Em27_pldm00
+#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // the part is drawn scaled by Size_x/y/z along world axes; set by Em27_die00
+#define EM27_PARTS_BE_HIDDEN        0x4000  // the part is not drawn; set or cleared by Em27_Init, Em27_mv03, Em27_mv04 and Em27_mv06
 
 // ---- functions of EM27.C ----
 
-// per-frame overlay update: runs the routine table, shifts the direction-history buffer,
-// plays the footstep/hit sound, and updates the offset collision box
+/*
+    per-frame entry: sets the route point toward the player (Root_ck); then,
+    unless G.Stop_flg bit 29 is set, counts down Damage_cnt, runs the
+    Routine_0 handler, shifts the facing history (Drf_*), plays the motion
+    sound and does the box placement and scenery collision
+ */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
-// sets up a freshly spawned enemy: clears its damage/timer state, builds its attack box, and
-// branches its setup by Type (0: default zombie, 1: dog-pack leader, 2: attached head, 3: alternate life roll)
+/*
+    sets Life 1-2, the attack box and shadow, then by the low 12 bits of Type:
+    0 is hidden and stays in the empty routine 0; 1 is hidden, hands its sub1
+    motions to G.pEnemy[2] and starts in routine 3, which later rides it;
+    2 starts shrunken and partly hidden on part 4 of
+    G.pEnemy[2] (routine 6); 3 starts in routine 1 with Life 2-3. registers
+    the player-damage and player-death handlers
+ */
 static VOID Em27_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the Type-00 movement handler
+/*
+    calls Em27_Move_type00 for every Type
+ */
 static VOID Em27_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// runs this routine's border check then its movement handler, indexed by Routine_1
+/*
+    runs the Routine_1 branch check, then the move handler
+ */
 static VOID Em27_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 0 (idle, no-op)
+/*
+    empty
+ */
 static VOID Em27_mv00_br(ENEMY_WORK* pEm);
 
-// movement routine 0 (idle)
+/*
+    empty
+ */
 static VOID Em27_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 1: switches to the grab approach once close enough and not turning
+/*
+    switches to the leap (routine 2) when the player is within 3000 and 0x80
+    of the facing
+ */
 static VOID Em27_mv01_br(ENEMY_WORK* pEm);
 
-// movement routine 1: wanders near the player with a wavering speed and heading, firing the
-// grab attack when close
+/*
+    crawls with a pulsing speed and a swaying turn toward the route point
+    (one frame in four it may also turn 0x20 away from the player), moving
+    along the delayed facing Drf_0; each time Timer0 expires it may
+    switch to routine 5 or 7. dies (stomped) if the player is within 400 with
+    G.Room_player_flg bit 1 or 2 set
+ */
 static VOID Em27_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 2 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv02_br(ENEMY_WORK* pEm);
 
-// movement routine 2: jump arc toward the player, lands and switches to walking or the grab approach
+/*
+    leaps toward the player under gravity and on landing goes to routine 1 or
+    7; coming within 700 while the player's Damage_cnt is 0 latches on
+    (routine 4)
+ */
 static VOID Em27_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 3 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv03_br(ENEMY_WORK* pEm);
 
-// movement routine 3 (dog-pack leader): rides the leader's body parts through a multi-stage
-// attach/detach sequence
+/*
+    sequence carried on G.pEnemy[2]: Sce_free0 bit 0 sets that actor's
+    Routine_0 to 8 and shows parts 5-9; later steps (some entered only by a
+    Routine_2 written outside this file) hide or show parts, move along the
+    actor's part 0, leap off, and crawl toward (Sce_free0, Sce_free1)
+ */
 static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 4 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv04_br(ENEMY_WORK* pEm);
 
-// movement routine 4 (grab attack): tracks and grabs the player, holds them, then throws them and lands
+/*
+    attack on the player: spirals up and circles them, puts the player into
+    the grabbed routine, moves to player part 8 and attacks (Pl_life_down 10)
+    at the cost of one point of its own Life, then leaps off; it dies on
+    landing if that Life went below 0. before the attack, struggle input wears
+    down Hajiki, and below 0 forces the leap off; G.Room_enemy_flg bit 0 or
+    the player's Damage_cnt bit 7 forces it at any earlier stage, the attack
+    included. leaping off sets Room_enemy_flg bit 0 until motion frame 1 and,
+    if Damage_cnt bit 7 is clear, puts the player into the release stage even
+    if never grabbed. if the damage kills the player, plays the death sequence
+ */
 static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// returns the struggle-input strength: 1 for a struggle key press, plus 3 while in the struggle room state
+/*
+    returns the struggle strength: 1 for an aim, run, aim-fire or direction
+    key trigger, plus 3 while G.Room_player_flg bit 1 is set
+ */
 static ULONG Em27_gacha_ch(VOID);
 
-// border check for routine 5 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv05_br(ENEMY_WORK* pEm);
 
-// movement routine 5: slows to a stop near the player, pauses, then walks away
+/*
+    crawls at the player while slowing, then waits, turning only while far
+    off the player's direction; then either returns to routine 1 or turns
+    away while speeding up to 100 before returning. can be stomped as in
+    Em27_mv01
+ */
 static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 6 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv06_br(ENEMY_WORK* pEm);
 
-// movement routine 6 (attached-head arrival): flies in from the leader's parts, lands, grows,
-// then settles into routine 1
+/*
+    emergence from part 4 of G.pEnemy[2]: slides out along it, showing hidden
+    parts, drops to the ground, then jitters while growing and darkening, and
+    goes to routine 1. can be stomped in that last stage
+ */
 static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// border check for routine 7 (no-op)
+/*
+    empty
+ */
 static VOID Em27_mv07_br(ENEMY_WORK* pEm);
 
-// movement routine 7: walks and slows, then either grabs the player or switches to walking by distance
+/*
+    crawls at the player while slowing to a stop and waits; if the player is
+    within 2500 it plays motion 13 while moving forward, else returns to
+    routine 1 when the wait ends. can be stomped as in Em27_mv01
+ */
 static VOID Em27_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// positions the enemy at distance L from the player along heading Dir
+/*
+    sets the enemy's x/z to distance L from the player along heading Dir
+ */
 static VOID Em27_pl_on(ENEMY_WORK* pEm, ULONG L, SHORT Dir);
 
-// damage routine (no-op)
+/*
+    empty
+ */
 static VOID Em27_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches to the death routine indexed by Routine_1
+/*
+    runs the Em27_die entry for Routine_1 - 1
+ */
 static VOID Em27_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// death sequence: fires an explosion effect, fades the body and its shadow, then falls to the ground
+/*
+    death: spawns effects (extra ones for Routine_1 9-11, 14, 16 and 17),
+    slides to a stop, then flattens the parts while changing their colour and
+    the shadow, and goes to Em27_Dead. while above the ground it also drops
+    100 per frame
+ */
 static VOID Em27_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// scenario routine (no-op)
+/*
+    empty
+ */
 static VOID Em27_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// post-death routine: fades the corpse out, then frees the enemy work slot
+/*
+    fades the body (semi-transparent from frame 31) and the shadow, then frees
+    the enemy work and the shadow
+ */
 static VOID Em27_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches the grab-attack damage routine indexed by Routine_1
+/*
+    player-side handler while grabbed (pEm is the player work): runs the
+    Pldamage_Em27_tbl entry for Routine_1
+ */
 VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// grab-attack sequence: lifts, drags, and releases the player; drives the attached neck parts and effects
+/*
+    grabbed player: plays the motion for each stage of the player's Routine_2,
+    started by Em27_mv04 and advanced here: struggle, release (ends in
+    Routine_0 1), and the death stages, which tint parts 0 and 8, spawn
+    effects and end in Routine_0 7
+ */
 static VOID Em27_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// dispatches the grab-attack death routine indexed by Routine_1 (table is empty; unused)
+/*
+    calls the Pldie_Em27_tbl entry for Routine_1; the table is empty
+ */
 VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 #endif // EM27_H

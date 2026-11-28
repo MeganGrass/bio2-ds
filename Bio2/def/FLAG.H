@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\FLAG.H
+ *  D:\Bio2\def\FLAG.H
  */
 
 #ifndef FLAG_H

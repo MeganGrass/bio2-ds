@@ -12,17 +12,13 @@
 
 #define EF ((EM26_FREE*)EM_FREE_AREA(pEm)) // this enemy's EM26_FREE work area
 
-// ---- objects defined in other translation units ----
 extern GLOBAL G; // global game state
 extern MATRIX GsIDMATRIX; // identity matrix, used as the blood effect's orientation
 
-/* ---- functions of other translation units ----
- * EM26.C calls every external routine through an implicit declaration,
- * so none of them are prototyped here and their arguments pass unnarrowed. */
+/* Oba_ck_em, Sca_ck_em, Snd_se_enem and Esp_call are called through implicit
+ * declarations, so their arguments pass unnarrowed. */
 
-// ---- functions of this translation unit ----
-
-// ---- data ----
+// top-level routines, indexed by Routine_0; entries 5 and 6 are null
 static CODE_PTR Em26_routine_0[8] =
 {
     &Em26_Init, // 0 //
@@ -35,6 +31,7 @@ static CODE_PTR Em26_routine_0[8] =
     &Em26_Dead, // 7 //
 };
 
+// starting movement routine (Routine_1), indexed by the low byte of Type
 static UCHAR routine_tbl[6] =
 {
     0, // 0 //
@@ -45,6 +42,7 @@ static UCHAR routine_tbl[6] =
     2, // 5 //
 };
 
+// movement routines, indexed by Routine_1
 static CODE_PTR em26_move_tbl[5] =
 {
     &Em26_Mv_dummy, // 0 //
@@ -54,12 +52,14 @@ static CODE_PTR em26_move_tbl[5] =
     &Em26_Mv_swim, // 4 //
 };
 
+// walk sub-states, indexed by Routine_2
 static CODE_PTR mv_walk_tbl[2] =
 {
     &Em26_Mv_walk00, // 0 //
     &Em26_Mv_walk10, // 1 //
 };
 
+// Set_blood type used on death, indexed by Routine_1 - 1
 static UCHAR dieblood_type_tbl[20] =
 {
     0, // 0 //
@@ -84,6 +84,7 @@ static UCHAR dieblood_type_tbl[20] =
     0, // 19 //
 };
 
+// { Id, Type, Dir, Zoom } effect settings, indexed by Set_blood type & 0x7F
 static EM26_BLOOD_TBL blood_id_tbl[5] =
 {
     { 0, 25, 0, 4096 }, // 0 //
@@ -123,7 +124,7 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Damage_flg = 0;
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
-    for (i = 0; i < 12; i++) // clears the 12-word Free[] work area
+    for (i = 0; i < 12; i++) // clears 12 words from Free[1]; the last is past Free[]
     {
         ((ULONG*)EM_FREE_AREA(pEm))[i] = 0;
     }
@@ -205,7 +206,7 @@ static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PLAYER_WORK* pTg; // player currently being chased
     register LONG Dir0; // Goto00_ck turn result; 0 once facing the target
-    register LONG dist; // distance to the chased player
+    register LONG dist; // distance to the chased player (L_spl unmasked for the sub player)
 
     mv_walk_tbl[pEm->Routine_2](pEm, Kan, Seq);
 
@@ -344,7 +345,7 @@ static VOID Em26_Mv_walk10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG hit; // Get_sc_hit result: 0 airborne, 1 landed on ground, negative water surface Y
+    register LONG hit; // Get_sc_hit result: 0 airborne, 1 on ground, negative water surface Y
 
     if (!pEm->Routine_2)
     {
@@ -395,7 +396,7 @@ static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG hit; // Get_sc_hit result: 0 airborne, 1 landed on ground, negative water surface Y
+    register LONG hit; // Get_sc_hit result: 0 airborne, 1 on ground, negative water surface Y
     register EM26_FREE* pFp; // local alias for this enemy's EM26_FREE work area
 
     pFp = (EM26_FREE*)EM_FREE_AREA(pEm);
@@ -545,7 +546,7 @@ static VOID Em26_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register KAGE_WORK* pKage; // this enemy's shadow work, recoloured on death
+    register KAGE_WORK* pKage; // this enemy's shadow work, recolored on death unless Jump_flg is set
 
     if (!pEm->Routine_2)
     {

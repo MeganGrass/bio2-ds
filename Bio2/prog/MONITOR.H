@@ -19,10 +19,10 @@ struct tagTASK
     SHORT Tcb_sleep_ctr;    // sleep countdown, scheduler passes
     LONG (*pTcb_pc)(VOID);  // task entry point
     ULONG Tcb_th;           // kernel thread handle
-    struct TCB* pTcb;       // kernel TCB bound to this slot
+    struct TCB* pTcb;       // kernel TCB array entry slot + 1; Init_scheduler writes its SR
     ULONG Tcb_init_sp;      // initial stack pointer passed to OpenTh
-    struct EXEC Tcb_exec;   // EXEC block (entry point/gp) passed to OpenTh
-    ULONG* pPc;             // caller return address captured by Task_sleep
+    struct EXEC Tcb_exec;   // EXEC block; only gp is used (set by Init_scheduler, passed to OpenTh)
+    ULONG* pPc;             // caller return address captured by Task_sleep (no reader found)
     USHORT R_no[6];         // unused
     SHORT Ctr[8];           // unused
     UCHAR Free[16];         // unused
@@ -43,10 +43,11 @@ struct tagLOADTASK
 };
 
 /*
-    capture the caller's return address into dst; Task_sleep uses it to save
-    the address its task should resume at. PSX builds store $ra directly;
-    other builds use the compiler's return-address intrinsic, which is only
-    valid when inlined into Task_sleep
+    capture the caller's return address into dst. the PSX form stores $ra
+    directly, but Task_sleep has its own asm for PSX builds and uses this
+    macro only in other builds, where it expands to the compiler's
+    return-address intrinsic; expanded inside Task_sleep, that gives the
+    address Task_sleep returns to
  */
 #if defined(__mips__) || defined(__psx__) || defined(__R3000__)
 #define STORE_RA(dst) __asm__ volatile ("sw $31, 0(%0)" : : "r"(&(dst)) : "memory")
@@ -62,7 +63,8 @@ VOID* _ReturnAddress(VOID);    // MSVC intrinsic, declared here so IntelliSense 
 extern MONITOR Monitor;    // task scheduler state: the three task slots and the current-slot pointer
 
 /*
-    bind each task slot to kernel TCB i + 1 and set its stack pointer and gp
+    mark the three task slots free, point slot i at kernel TCB i + 1, write
+    that TCB's SR, and set each slot's initial stack pointer and gp
  */
 VOID Init_scheduler(VOID);
 
@@ -75,9 +77,9 @@ VOID Init_scheduler(VOID);
 VOID Scheduler(VOID);
 
 /*
-    load the overlay for Task_no from the CD into its load cell, waiting for
-    the transfer, then start its entry function as a new task on Level;
-    returns the number of bytes read
+    load the overlay for Task_no from the CD to the address held in its load
+    cell, waiting for the transfer, then set its entry function to start as a
+    task on Level; returns the number of bytes read
  */
 ULONG Task_lexecute(ULONG Level, ULONG Task_no);
 
@@ -94,9 +96,10 @@ VOID Task_lchain(ULONG Task_no);
 VOID Task_execute(ULONG Level, VOID* pFuncall);
 
 /*
-    put the current task to sleep for Sleep_counter scheduler passes; the
-    caller's return address is saved so the task resumes after this call,
-    and control returns to the main thread
+    put the current task to sleep until the Sleep_counter'th scheduler pass
+    from now (0 and 1 both resume on the next pass) and switch to the main
+    thread; the thread switch is what resumes it after this call. the
+    caller's return address is also saved in the slot's pPc
  */
 VOID Task_sleep(ULONG Sleep_counter);
 
@@ -111,18 +114,21 @@ VOID Task_exit(VOID);
 VOID Task_kill(ULONG Level);
 
 /*
-    replace the current task's entry point with pFuncall, closing its old
-    thread first
+    restart the current task slot at pFuncall: sets its entry point and the
+    start status, closes its current thread and switches to the main thread
  */
 VOID Task_chain(VOID* pFuncall);
 
 /*
-    set the 0x40 suspend bit on a task's status; Task_signal clears it again
+    set the 0x40 suspend bit on a task's status; Task_signal clears it again.
+    the running status 0x7F already contains that bit
  */
 VOID Task_suspend(ULONG Level);
 
 /*
-    clear the suspend bit set by Task_suspend
+    clear the 0x40 suspend bit set by Task_suspend. the bit is cleared
+    unconditionally, so a running status 0x7F becomes 0x3F, which Scheduler
+    does not handle
  */
 VOID Task_signal(ULONG Level);
 

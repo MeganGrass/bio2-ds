@@ -2,20 +2,15 @@
 # Resident Evil 2 (SLUS-00748) decompilation
 # Source: D:\Bio2\prog\VM_NO1.S
 #
-# 311 words, 1244 bytes. The member defines vmNoiseOn and nothing else. It calls
-# SpuSetNoiseClock (LIBSPU S_SNC, linked directly behind this member) and SpuSetNoiseVoice (LIBSPU S_SNV).
-# The fields the linker fills in (the lui and low-half pairs that address
-# data, and the j and jal targets) are written with symbols, so they follow the link layout.
+# The member defines vmNoiseOn and nothing else. It calls SpuSetNoiseClock (LIBSPU S_SNC) and SpuSetNoiseVoice
+# (LIBSPU S_SNV). Data addresses and jump targets are written with symbols, so the linker supplies them.
 #
-# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB in place of the PSY-Q 4.0 Ver 2 member of the same
-# name, at its archive position. The object defines vmNoiseOn only, like the stock member.
+# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB in place of the library member of the same name, at its
+# archive position.
 #
-# Why this member is assembler source: it is a revision of vmNoiseOn that no PSY-Q archive holds. The 4.0 member
-# (1220 bytes) patches the noise clock bits and the noise-on registers itself, with stores through the SPU register
-# pointer _svm_sreg, and never calls the libspu functions. This revision calls SpuSetNoiseClock and SpuSetNoiseVoice. Written
-# as C the function compiles to 1240 bytes: this revision keeps the byte-masked voice number in the saved register s0 across
-# the SpuSetNoiseClock call (frame of 0x30 bytes, saved s0 to s3 and ra), while CC1PSX 2.7.2 keeps it in a0 (frame
-# of 0x28 bytes). Assembler source reproduces the required words exactly.
+# Why this member is assembler source: this code keeps the byte-masked voice number in the saved register s0 after the
+# SpuSetNoiseClock call (frame of 0x30 bytes, saved s0 to s3 and ra), while CC1PSX 2.7.2 compiles the C form
+# differently, with a0 and a frame of 0x28 bytes.
 #
 # Who calls it (all three test _svm_cur.tone_vag_idx == 0xFF, the VAG index that marks a noise tone, instead of
 # starting a sample with _SsVmKeyOnNow):
@@ -67,7 +62,7 @@
 #   $4 a0             scratch; argument of SpuSetNoiseClock and of SpuSetNoiseVoice
 #   $5 a1             left product, later chL; keyon1 from the key-on bit mask on; second argument of SpuSetNoiseVoice
 #   $6 a2             divide constant, loop counter i
-#   $7 a3             right product, later chR; keyon2 from the key-on bit mask on
+#   $7 a3             volr * 129 and right-chain temporary, later chR; keyon2 from the key-on bit mask on
 #   $16 s0            voice & 0xFF, set after the SpuSetNoiseClock call
 #   $17 s1            right channel volume chR2
 #   $18 s2            left channel volume chL2
@@ -425,7 +420,7 @@ reverb_done:
 
 # SpuSetNoiseVoice(1, ((keyon2 & 0xFF) << 16) | keyon1): switch the noise generator on for the voice. keyon1 is a
 # signed short in the source, so it is sign-extended before the or: for voice 15 (keyon1 = 0x8000, keyon2 = 0) the
-# argument is 0xFFFF8000.
+# argument is 0xFFFF8000, which has the bits of voices 16 to 31 set as well as that of voice 15.
 	andi    $2,$7,0xff
 	sll     $2,$2,16                        # v0 = (keyon2 & 0xFF) << 16
 	sll     $5,$5,16

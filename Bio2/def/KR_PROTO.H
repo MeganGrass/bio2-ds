@@ -5,12 +5,17 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\KR_PROTO.H
+ *  D:\Bio2\def\KR_PROTO.H
  */
 
 #ifndef KR_PROTO_H
 #define KR_PROTO_H
 
+/*
+    includes the game headers with the prototypes of the functions below renamed to *_owner, so
+    that a file including this header has no prototype for the real names and its calls pass the
+    arguments unnarrowed
+ */
 #define Rnd Rnd_owner
 #define Pad_vib_set0 Pad_vib_set0_owner
 #define Pad_vib_set1 Pad_vib_set1_owner

@@ -41,7 +41,7 @@
       sub-expressions
       pstr = one length byte then that many bytes, no terminator.
 
-    usage: sdklibbuild [SDK_MEMBERS_TXT]   (default tmp\sdk_members.txt)
+    usage: sdklibbuild [SDK_MEMBERS_TXT]   (default tools\sdk_members.txt)
     Writes into OBJ\PSX\SDKLIB by default, or SDKLIB_DIR if that environment variable is set (the
     Makefile's "sdklib" target, run once by setup.bat, sets it to tools\custom-sdk -- a persistent
     location so the custom library survives a clean and is built once, not on every compile; the
@@ -234,8 +234,8 @@ static BUF lib_find_obj(const BUF* lib, const char* name)
 /*
     Replaces member name's OBJ bytes with new_obj (same export list, so objoff is unchanged),
     growing or shrinking the buffer as needed and shifting every later member down. Verifies the
-    member's current OBJ bytes equal old_obj first; on a mismatch it prints a warning and leaves
-    the library untouched.
+    member's current OBJ bytes equal old_obj first; a missing member or a mismatch ends the build
+    with an error.
 */
 static void lib_patch(BUF* lib, const char* name, const BUF* old_obj, const BUF* new_obj, const char* label)
 {
@@ -243,15 +243,15 @@ static void lib_patch(BUF* lib, const char* name, const BUF* old_obj, const BUF*
     long pos = lib_find(lib, name, &objoff, &rec);
     if (pos < 0)
     {
-        printf("  %s: PARSE FAILED - member not found\n", label);
-        return;
+        fprintf(stderr, "sdklibbuild: %s: PARSE FAILED - member not found\n", label);
+        exit(1);
     }
     size_t obj_off_abs = (size_t)pos + objoff;
     size_t obj_len = rec - objoff;
     if (obj_len != old_obj->len || memcmp(lib->data + obj_off_abs, old_obj->data, obj_len) != 0)
     {
-        printf("  %s: content mismatch - not patched\n", label);
-        return;
+        fprintf(stderr, "sdklibbuild: %s: content mismatch - not patched\n", label);
+        exit(1);
     }
     long delta = (long)new_obj->len - (long)old_obj->len;
     size_t new_len = lib->len + delta;
@@ -284,14 +284,14 @@ static void patch_stamp8(BUF* buf, const u8 old8[8], const u8 new8[8], const cha
     }
     if (count != 1)
     {
-        printf("  %s stamp: expected exactly 1 occurrence, found %zu - NOT patched\n", label, count);
-        return;
+        fprintf(stderr, "sdklibbuild: %s stamp: expected exactly 1 occurrence, found %zu - NOT patched\n", label, count);
+        exit(1);
     }
     memcpy(buf->data + hit, new8, 8);
     printf("  %s stamp: patched\n", label);
 }
 
-/* ---------------- tmp\sdk_members.txt ---------------- */
+/* ---------------- tools\sdk_members.txt ---------------- */
 
 typedef struct
 {
@@ -321,6 +321,12 @@ static int load_rows(const char* path, ROW** out)
         char member[32], lib[16], src[260];
         if (sscanf(line, "%31s %15s %259s", member, lib, src) == 3)
         {
+            /* a row naming any other library would be built and then spliced into nothing */
+            if (strcmp(lib, "LIBSND") != 0 && strcmp(lib, "LIBSPU") != 0 && strcmp(lib, "LIBPAD") != 0)
+            {
+                fprintf(stderr, "sdklibbuild: unknown library %s for member %s in %s\n", lib, member, path);
+                exit(1);
+            }
             strcpy(rows[n].member, member);
             strcpy(rows[n].lib, lib);
             strcpy(rows[n].src, src);
@@ -338,6 +344,11 @@ static int load_rows(const char* path, ROW** out)
         }
     }
     fclose(f);
+    if (n == 0)
+    {
+        fprintf(stderr, "sdklibbuild: no member rows in %s\n", path);
+        exit(1);
+    }
     *out = rows;
     return n;
 }
@@ -841,8 +852,27 @@ static BUF padportd_extend_data(const BUF* in)
 
 /* ---------------- main ---------------- */
 
+static int g_complete;
+
+/*
+    Every error ends the program through exit(1). A failed build leaves partly patched libraries behind, so this
+    removes LIBSND.LIB, the file the Makefile checks for: the next "make" then stops and asks for setup.bat
+    instead of linking against them.
+*/
+static void discard_failed_build(void)
+{
+    if (!g_complete)
+    {
+        char* p = sdklib_path("\\LIBSND.LIB");
+        remove(p);
+        free(p);
+        fprintf(stderr, "sdklibbuild: FAILED - the custom SDK in %s is incomplete\n", g_sdklib_dir);
+    }
+}
+
 int main(int argc, char** argv)
 {
+    setvbuf(stdout, NULL, _IONBF, 0);   /* keeps progress lines and error messages in order when redirected */
     {
         const char* dir = getenv("SDKLIB_DIR");
         if (dir && *dir)
@@ -852,6 +882,7 @@ int main(int argc, char** argv)
         }
     }
     printf("SDKLIB_DIR = %s\n", g_sdklib_dir);
+    atexit(discard_failed_build);
 
     sdkroot_load(&g_sdk);
     printf("PSYQ_4_0 = %s\n", g_sdk.psyq_4_0);
@@ -860,7 +891,7 @@ int main(int argc, char** argv)
     printf("PSYQ_4_3 = %s\n", g_sdk.psyq_4_3);
     printf("PSYQ_4_0_VER_2 = %s\n", g_sdk.psyq_4_0_ver2);
 
-    const char* members_txt = argc > 1 ? argv[1] : "tmp\\sdk_members.txt";
+    const char* members_txt = argc > 1 ? argv[1] : "tools\\sdk_members.txt";
     ROW* rows;
     int nrows = load_rows(members_txt, &rows);
 
@@ -958,21 +989,16 @@ int main(int argc, char** argv)
         new.len = old.len;
         new.data = malloc(old.len);
         memcpy(new.data, old.data, old.len);
-        int ok = 1;
         for (int i = 0; i < NP; i++)
         {
-            if (memcmp(new.data + PATCHES[i].off, PATCHES[i].oldb, 4) != 0)
+            if (PATCHES[i].off + 4 > new.len || memcmp(new.data + PATCHES[i].off, PATCHES[i].oldb, 4) != 0)
             {
-                printf("VM_VOL patch MISMATCH at 0x%04zx - SKIPPED\n", PATCHES[i].off);
-                ok = 0;
-                break;
+                fprintf(stderr, "sdklibbuild: VM_VOL patch MISMATCH at 0x%04zx - not patched\n", PATCHES[i].off);
+                exit(1);
             }
             memcpy(new.data + PATCHES[i].off, PATCHES[i].newb, 4);
         }
-        if (ok)
-        {
-            lib_patch(&libsnd, "VM_VOL", &old, &new, "VM_VOL");
-        }
+        lib_patch(&libsnd, "VM_VOL", &old, &new, "VM_VOL");
         free(new.data);
     }
     _mkdir(g_sdklib_dir);
@@ -1027,25 +1053,8 @@ int main(int argc, char** argv)
         BUF sini = read_file(p_sini);
         static const u8 old_stamp[8] = {0x50, 0x73, 0x11, 0x15, 0x9c, 0xb4, 0x40, 0x00};
         static const u8 new_stamp[8] = {0x50, 0x73, 0x11, 0x17, 0x7c, 0x4d, 0x40, 0x30};
-        size_t hit = (size_t)-1, count = 0;
-        for (size_t i = 0; i + 8 <= sini.len; i++)
-        {
-            if (memcmp(sini.data + i, old_stamp, 8) == 0)
-            {
-                count++;
-                hit = i;
-            }
-        }
-        if (count != 1)
-        {
-            printf("  S_INI stamp: expected exactly 1 occurrence, found %zu - NOT patched\n", count);
-        }
-        else
-        {
-            memcpy(sini.data + hit, new_stamp, 8);
-            write_file(p_sini, sini.data, sini.len);
-            printf("  S_INI stamp: patched\n");
-        }
+        patch_stamp8(&sini, old_stamp, new_stamp, "S_INI");
+        write_file(p_sini, sini.data, sini.len);
         free(p_sini);
         free(sini.data);
     }
@@ -1130,6 +1139,7 @@ int main(int argc, char** argv)
         }
     }
 
+    g_complete = 1;
     printf("sdklibbuild: done\n");
     return 0;
 }

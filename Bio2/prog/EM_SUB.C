@@ -50,21 +50,17 @@ typedef struct tagKAN_BONE_REC
 #define PKT_GET8(p)     (*(CHAR*)(p))
 #define PKT_SET8(p, v)  (*(CHAR*)(p) = (CHAR)(v))
 
-// copy one SVECTOR as two 32-bit words (lw/sw pairs, not lwl/lwr)
+// copy one SVECTOR as two 32-bit words (lw/sw pairs, not lwl/lwr); not used in this file
 #define COPY_SV8(d, s)  (((ULONG*)(d))[0] = ((ULONG*)(s))[0], ((ULONG*)(d))[1] = ((ULONG*)(s))[1])
 
-// VECTOR.pad packs two 16-bit words: low = x, high = y
+// pack two 16-bit values into one word: low = x, high = y; not used in this file
 #define PAD_XY(x, y)        ((LONG)((ULONG)(USHORT)(x) | ((ULONG)(USHORT)(y) << 16)))
 
-// 32-bit field of a MATRIX at byte offset ofs (MATRIX fields are addressed this way)
+// 32-bit access to a MATRIX at byte offset ofs; not used in this file
 #define MTX_L(m, ofs)       (*(LONG*)((UCHAR*)(m) + (ofs)))
 
 ULONG Hani_ck(VECTOR* pV, SHORT* pPxzhw)
 {
-    // pPxzhw is four SHORTs: x origin, z origin, x extent, z extent. Each axis is one unsigned compare:
-    // (ULONG)(pos - origin) > (ULONG)extent is true when pos lies below the origin (the difference wraps to a
-    // large unsigned value) or beyond origin + extent. Both axes are tested in one || condition with no result
-    // local: any out-of-range test returns 0 and only the in-range fall-through returns 1.
     if ((ULONG)(pV->vx - pPxzhw[0]) > (ULONG)pPxzhw[2] || (ULONG)(pV->vz - pPxzhw[1]) > (ULONG)pPxzhw[3])
     {
         return 0;
@@ -118,9 +114,6 @@ VOID Add_speedXYZsuper(ENEMY_WORK* pEm, LONG muki_y, LONG muki_z)
     pEm->Pos_z = pEm->Pos_z + (INT)Sv.vz;
 }
 
-// Returns long: callers that keep the result in a long use it directly; callers that store it
-// in a short narrow it themselves. This signature is relied on by call sites throughout the
-// file and must not be changed.
 LONG Direction_ck(LONG Hontai_x, LONG Hontai_z, LONG Target_x, LONG Target_z)
 {
     SHORT Kakudo;   // computed direction (atan2 of ZZ/XX, in 0-0xFFF units)
@@ -151,21 +144,17 @@ void Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
 {
     register SHORT Dir;    // direction from pEm toward the target point
     USHORT Sa;             // heading error biased by Add_dir, tested against the turn window
-    __complex__ unsigned long shifted_step;  // Add_dir << 16
-    __complex__ long recovered_step;      // shifted_step arithmetic-shifted back down by 16
-    // shifted_step holds Add_dir << 16 so its sign byte can be read back through the WORK_LH .hi.h
-    // cast below; recovered_step holds that same value arithmetic-shifted back down by 16, recovering
-    // the original signed Add_dir for the negation. Only __real__ of each is ever used -- declaring
-    // them as __complex__ rather than plain scalars pins each one to its own dedicated register pair
-    // for this shift/sign-test sequence.
+    ULONG shifted_step;    // Add_dir << 16
+    LONG recovered_step;   // shifted_step shifted back down: the signed Add_dir
+    // The WORK_LH .hi.h cast below reads the sign byte of Add_dir back out of shifted_step.
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z);
 
-    __real__ shifted_step = (ULONG)Add_dir << 16;
-    __real__ recovered_step = (LONG)__real__ shifted_step >> 16;
-    if ((SCHAR)((WORK_LH){ __real__ shifted_step >> 16 }).hi.h < 0)
+    shifted_step = (ULONG)Add_dir << 16;
+    recovered_step = (LONG)shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
-        Add_dir = -__real__ recovered_step;
+        Add_dir = -recovered_step;
         Dir = (Dir + 0x800) & 0xFFF;
     }
 
@@ -179,7 +168,7 @@ void Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
         pEm->Cdir_y -= Add_dir;
         if ((Sa & 0xFFF) < 0x801)
         {
-            pEm->Cdir_y = (__complex__ unsigned short)pEm->Cdir_y + ((__complex__ unsigned short)Add_dir + (__complex__ unsigned short)Add_dir);
+            pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
     }
 }
@@ -192,7 +181,7 @@ LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
     Tgt_dir = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)Vec_x, (SHORT)Vec_z);
     // Angle from the current heading to the target, biased by Add_dir and wrapped to 0..0xFFF.
     Ang_err = (USHORT)(Add_dir + (Tgt_dir - pEm->Cdir_y)) & 0xFFF;
-    // Within twice the turn step of the target: no turn needed.
+    // Biased error below twice the step: within one step either side, no turn needed.
     if ((LONG)Ang_err < Add_dir * 2)
     {
         return 0;
@@ -208,17 +197,15 @@ LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
 void Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir)
 {
     USHORT Sa;    // heading error biased by Add_dir, tested against the turn window
-    __complex__ unsigned long shifted_step;    // Add_dir << 16
-    __complex__ long recovered_step;         // shifted_step arithmetic-shifted back down by 16
-    // Same packing as Goto00 above: shifted_step holds Add_dir << 16 for the WORK_LH .hi.h sign test,
-    // recovered_step holds it shifted back down to recover signed Add_dir for the negation. Only
-    // __real__ of each is used; the __complex__ declaration pins each to its own register pair.
+    ULONG shifted_step;    // Add_dir << 16
+    LONG recovered_step;   // shifted_step shifted back down: the signed Add_dir
+    // As in Goto00, the WORK_LH .hi.h cast reads the sign byte of Add_dir back out of shifted_step.
 
-    __real__ shifted_step = (ULONG)Add_dir << 16;
-    __real__ recovered_step = (LONG)__real__ shifted_step >> 16;
-    if ((SCHAR)((WORK_LH){ __real__ shifted_step >> 16 }).hi.h < 0)
+    shifted_step = (ULONG)Add_dir << 16;
+    recovered_step = (LONG)shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
-        Add_dir = -__real__ recovered_step;
+        Add_dir = -recovered_step;
         Dir = (Dir + 0x800) & 0xFFF;
     }
 
@@ -232,7 +219,7 @@ void Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir)
         pEm->Cdir_y -= Add_dir;
         if ((Sa & 0xFFF) < 0x801)
         {
-            pEm->Cdir_y = (__complex__ unsigned short)pEm->Cdir_y + ((__complex__ unsigned short)Add_dir + (__complex__ unsigned short)Add_dir);
+            pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
     }
 }
@@ -244,7 +231,7 @@ LONG Goto01_ck(ENEMY_WORK* pEm, LONG Dir, LONG Add_dir)
     // Angle from the current heading to Dir, offset by Add_dir and wrapped to 0..0xFFF.
     // Only the low 12 bits of the sum are kept.
     Rot = (Add_dir + (Dir - (USHORT)pEm->Cdir_y)) & 0xFFF;
-    // Within Add_dir of Dir on the positive side: no turn needed.
+    // Biased error below twice Add_dir: within Add_dir either side of Dir, no turn needed.
     if ((LONG)Rot < (SHORT)Add_dir * 2)
     {
         return 0;
@@ -331,13 +318,13 @@ ULONG Sikai_ck(ENEMY_WORK* pEm, VECTOR* pTa, LONG Han, VECTOR* pAi)
     ULONG z;            // z distance from pEm to pAi
     ULONG L;            // planar distance from pEm to pAi
     SVECTOR Sv;         // scratch rotation-input vector
-    MATRIX M;           // reused: sight rotation matrix, then the corner cross-product matrix
-    MATRIX M1;          // target-corner matrix for the cross-product containment test
-    SVECTOR Sck0;       // sight hitbox's far-edge offset (L rotated along facing)
-    SVECTOR Sck1;       // sight hitbox's half-width offset (Han rotated along facing)
-    SVECTOR Tp0;        // target position relative to hitbox corner 0
-    SVECTOR Tp1;        // target position relative to hitbox corner 1
-    SVECTOR Tp2;        // target position relative to hitbox corner 2
+    MATRIX M;           // reused: sight rotation, then rows Sck0/Sck1, then the dot products with M1
+    MATRIX M1;          // columns Tp0, Tp2, Tp1 (x and z) for the sign tests
+    SVECTOR Sck0;       // sight box's length vector (L along the facing)
+    SVECTOR Sck1;       // sight box's half-width vector (Han, across the facing)
+    SVECTOR Tp0;        // target position relative to near corner pEm + Sck1
+    SVECTOR Tp1;        // target position relative to near corner pEm - Sck1
+    SVECTOR Tp2;        // pTa - (Tp0 + Sck0), which equals the point pEm + Sck1 - Sck0
 
     Dir = (SHORT)Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)pAi->vx, (SHORT)pAi->vz);
     x = pEm->Pos_x - pAi->vx;
@@ -390,7 +377,7 @@ VOID Set_base_pos(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
     SVECTOR sv;         // null-point offset, rotated in place into world space
     SVECTOR* pSv;       // alias for &sv
     MATRIX* pM;         // alias for &m
-    ENEMY_WORK* pPm;    // grabbing enemy (G.pEm), whose base position is being set
+    ENEMY_WORK* pPm;    // current work (G.pEm), whose base position is being set
 
     pPm = G.pEm;
     pSv = &sv;
@@ -427,11 +414,11 @@ VOID Null_pos_set(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
 
 VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq)
 {
-    ENEMY_WORK* pEm;    // grabbing enemy (G.pEm)
-    ULONG* pSeq_ptr;    // current/next frame's sequence record
+    ENEMY_WORK* pEm;    // current work (G.pEm)
+    ULONG* pSeq_ptr;    // selected frame's sequence entry
     ULONG no;           // unused; reserves a register
     ULONG f_num;        // this sequence's frame count
-    UINT Rec_hi;        // bone-record stride (words), from the Kan header
+    UINT Rec_hi;        // frame record size in bytes from the Kan header, >> 2 for words
     INT Bone_adr;       // this frame's bone record address, for its Null_pos field
 
     pEm = G.pEm;
@@ -460,11 +447,11 @@ VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq)
 VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
 {
     ULONG* pSeq_t_ptr;      // this motion's sequence table base
-    ULONG* pSeq_ptr;        // current/next frame's sequence record
+    ULONG* pSeq_ptr;        // selected frame's sequence entry
     ULONG f_num;            // this sequence's frame count
-    SHORT Spd_x;            // this frame's raw x speed, from the keyframe data
-    SHORT Spd_y;            // this frame's raw y speed, from the keyframe data
-    SHORT Spd_z;            // this frame's raw z speed, from the keyframe data
+    SHORT Spd_x;            // this frame's motion vector x, from the keyframe data
+    SHORT Spd_y;            // this frame's motion vector y, from the keyframe data
+    SHORT Spd_z;            // this frame's motion vector z, from the keyframe data
     ULONG Ws;               // keyframe record stride (words), from the Kan header
     ULONG* pData_ptr;       // keyframe data pointer for this sequence's frame
 
@@ -506,14 +493,15 @@ VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
     pEm->Spd_x = Spd_x - pEm->Spd_base_x;
     pEm->Spd_y = Spd_y - pEm->Spd_base_y;
     pEm->Spd_z = Spd_z - pEm->Spd_base_z;
+    // packed store of x and y; a negative Spd_x sign-extends over the y half
     *(LONG*)&pEm->Spd_base_x = Spd_x | (Spd_y << 0x10);
     pEm->Spd_base_z = Spd_z;
 }
 
 UCHAR Rnd(VOID)
 {
-    WORK_LH Work0;    // random word viewed as low/high halves
-    USHORT c;         // byte taken from the random word, added into the low half and stored to the high half
+    WORK_LH Work0;    // low 16 bits of G.Random, also viewed as two bytes
+    USHORT c;         // bits 7-14 of G.Random, added to the low byte and stored as the high byte
     Work0.l = G.Random;
 
     Work0.hi.low += (c = (G.Random >> 7) & 0xFF);
@@ -533,10 +521,10 @@ VOID Em_seq_sound(ENEMY_WORK* pEm)
 
 VOID Tex_Ani_move(TEX_MOVE_DATA* T_data, TEX_MOVE_SEQ* T_seq, DR_MOVE* Prim, UCHAR* Set_timer, UCHAR* Set_seq_no)
 {
-    UCHAR Timer_val;        // frame delay counter until the next texture-move step
+    UCHAR Timer_val;        // the frame delay counter; also holds the old sequence index while stepping
     TEX_MOVE_DATA* Td;      // this step's texture-move data row (T_data[T_seq[...].Tbl_no])
     UINT Tpage;             // reused: base texture page, then widened with the Saki offset
-    UINT Off_v;             // v-coordinate/CLUT offset for the alternate (0x10+) page range
+    UINT Off_v;             // VRAM y offset, 0x100 when G.pEm's Tpage is 0x10 or above
     RECT Rect;              // source rect for the SetDrawMove upload
 
     Timer_val = *Set_timer;
@@ -562,7 +550,7 @@ VOID Tex_Ani_move(TEX_MOVE_DATA* T_data, TEX_MOVE_SEQ* T_seq, DR_MOVE* Prim, UCH
         Rect.y = (USHORT)Td->Mo_v + (SHORT)Off_v;
         Rect.w = (SHORT)Td->Mo_w;
         Rect.h = (SHORT)Td->Mo_h;
-        // Tpage is not read after this point, so the Saki page offset is added into it first
+        // Tpage becomes the destination page x for SetDrawMove
         Tpage += Td->Saki_tpage * 0x40;
         SetDrawMove((DR_MOVE*)Prim, &Rect, Tpage + (UINT)Td->Sa_u, Td->Sa_v | Off_v);
         addPrim(G.Ot2[G.Cbuf_id], Prim);
@@ -610,7 +598,6 @@ VOID Kage_work_init(VOID)
     POLY_FT4* p;            // this slot's template primitive (Prim[0])
     USHORT      Vram_id;    // GetTPage/GetClut result for the primitive
 
-    // One KAGE_WORK per shadow: Prim[0] is the template, Prim[1] gets a copy.
     pK = G.Kage;
     i = 0x32;
     // Tpage is at [0], Clut at [1].
@@ -720,7 +707,8 @@ VOID Kage_work9_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos)
     }
     pK9->Be_flg = 7;
 
-    // first free KAGE_WORK entry (0..40); on failure release the KAGE_WORK9 entry
+    // first free KAGE_WORK entry (0..40), the following 8 are not checked; on failure
+    // release the KAGE_WORK9 entry
     i = 41;
     pKw = G.Kage;
     while (pKw->Be_flg != 0)
@@ -849,7 +837,7 @@ VOID Kage_work_sort(VOID)
         {
             if (!(pKw->Be_flg & 8))
             {
-                // local matrix: RotY(Dir_y) with the shadow position as translation; 0x1000 is the matrix unit (held in s6)
+                // local matrix: RotY(Dir_y) with the shadow position as translation; 0x1000 is the matrix unit
                 *(LONG*)&Mx.m[0][0] = 0x1000;
                 *(LONG*)&Mx.m[0][2] = 0;
                 *(LONG*)&Mx.m[1][1] = 0x1000;
@@ -863,7 +851,8 @@ VOID Kage_work_sort(VOID)
                 SetRotMatrix(&M2);
                 SetTransMatrix(&M2);
 
-                // quad corners; the x corners are stored as 32-bit words (vy = sign of vx)
+                // quad corners; the x corners are stored as 32-bit words (vy = sign of vx).
+                // ~h - 1 is -h - 2, so the negative edges sit 2 units further out
                 Hx = pKw->Half_x;
                 *(LONG*)&P0.vx = ~Hx - 1;
                 P0.vz = pKw->Half_z;
@@ -925,10 +914,10 @@ VOID Kage_work9_sort(VOID)
     register LONG x1;            // one-third interpolated x, dividing the shadow into 3x3 sub-tiles
     register LONG x2;            // two-thirds interpolated x
     register LONG x3;            // outer shadow quad's right x
-    register LONG z0;            // outer shadow quad's near z
+    register LONG z0;            // outer shadow quad's +Half_z edge
     register LONG z1;            // one-third interpolated z
     register LONG z2;            // two-thirds interpolated z
-    register LONG z3;            // outer shadow quad's far z
+    register LONG z3;            // outer shadow quad's -Half_z - 2 edge
     register ULONG otz;          // this sub-tile's ordering-table depth entry
     ULONG p;                     // unused RotAverage4 output slot (passed twice as a dummy)
     ULONG* ot;                   // current display buffer's ordering table base (G.Ot1[Cbuf_id])
@@ -1210,23 +1199,22 @@ VOID Texture_Move_GT4(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_p
     }
 }
 
-// Scale the UV coords of selected GT4 polys (by index list pPoly_no) by 1/Late around the
-// offset Ouv (u in the low half, v in the high).
 VOID Texture_Move_GT4_up(MODEL_WORK* pMw, ULONG Late, ULONG Ouv, UCHAR* pPoly_no)
 {
     ULONG Ov;           // Ouv's v component (high 16 bits)
     ULONG Ovm;          // Ov scaled by 1/Late (12-bit fixed point)
     ULONG Ou;           // Ouv's u component (low 16 bits)
     ULONG Oum;          // Ou scaled by 1/Late (12-bit fixed point)
-    ULONG Du;           // rounding remainder added back to each scaled u
-    ULONG Dv;           // rounding remainder added back to each scaled v
+    ULONG Du;           // offset added to each divided u
+    ULONG Dv;           // offset added to each divided v
     UINT Poly_cnt;      // remaining index-list entries, counts down
     UINT Poly_n;        // total index-list entry count, used only for the initial zero check
     UINT Prev_cnt;      // loop continuation flag: count before this iteration's decrement
     POLY_GT4* gt4;      // this index's GT4 primitive (double-buffered pair)
     ULONG* pPkt;        // packet base (pMw->pPacket2)
 
-    // Du/Dv: rounding remainder of the original UV after the 1/Late scale (12-bit fixed point)
+    // Du/Dv: Ou - Ou / Late and Ov - Ov / Late, the offsets that keep (Ou, Ov) fixed
+    // while each UV is divided by Late (computed through 12-bit fixed point)
     Ov = Ouv >> 16;
     Ovm = (Ov << 12) / Late;
     Ou = Ouv & 0xFFFF;
@@ -1275,16 +1263,14 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
     PARTS_W* pEm_p_ptr;                // look-at target's neck part
     SVECTOR Rot;                       // look-at rotation toward V_point, clamped per axis below
     SHORT Add_dir;                     // per-axis max turn step, from the neck's Free data
-    SHORT Hani;                        // reused: per-axis turn-range limit, then the clamped turn-step test value
+    SHORT Hani;                        // reused: per-axis turn-range limit, then the turn-step test value (12 bits)
     SHORT* pNow_rot;                   // per-axis accumulated neck rotation (PARTS_NECK_FREE_WORK N_rot_*)
     SHORT Sin_y;                       // this enemy's own root Cdir_y (pPm->pSin_parts_ptr->Cdir_y)
     ENEMY_WORK* pEm;                   // look-at target enemy (pPm->pEnemy_neck)
     VECTOR V_point;                    // look-at target point (target's neck, or a custom point)
-    __complex__ long signed_values;    // __real__ is reused in sequence as a scratch term (first
-    // Cdir_y+0x80, then Sin_y); __imag__ latches Neck_point_y minus the real term computed at that
-    // point, held for reuse later in the same expression (line ~1371) -- packing both into one
-    // register pair carries the two scratch values through the chain of reassignments without a
-    // second local
+    LONG yaw_base;                     // YAW_TURN_AWAY retarget: Cdir_y + 0x80
+    LONG yaw_offset;                   // YAW_TURN_AWAY retarget: Neck_point_y - yaw_base
+    LONG mirror_yaw;                   // YAW_TURN_AWAY retarget: Sin_y - yaw_offset
 
     if (pPm->Neck_flg & NECK_FLG_DISABLE)
     {
@@ -1393,7 +1379,22 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
                 pPm->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
             }
 
-            do { __real__ signed_values = Cdir_y; } while (0); do { __imag__ signed_values = pPm->Neck_point_y; __real__ signed_values += 0x80; __imag__ signed_values -= __real__ signed_values; } while (0); do { __real__ signed_values = Sin_y; } while (0); __real__ signed_values -= __imag__ signed_values; pPm->Neck_point_y = Sin_y + (Cdir_y + __real__ signed_values);
+            do
+            {
+                yaw_base = Cdir_y;
+            } while (0);
+            do
+            {
+                yaw_offset = pPm->Neck_point_y;
+                yaw_base += 0x80;
+                yaw_offset -= yaw_base;
+            } while (0);
+            do
+            {
+                mirror_yaw = Sin_y;
+            } while (0);
+            mirror_yaw -= yaw_offset;
+            pPm->Neck_point_y = Sin_y + (Cdir_y + mirror_yaw);
         }
     }
 
@@ -1476,16 +1477,16 @@ VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y)
     USHORT Body_dir_y;          // pPm's root body facing (pOwn_parts->Cdir_y)
     PARTS_W* pEn_parts;         // look-at target's parts array
     PARTS_W* pEn_p;             // look-at target's neck part
-    SHORT Vel;                  // reused: Free[4] turn velocity, then the Free[0]-Spd_lim scratch
+    SHORT Vel;                  // reused: Free[4] (L_rot_y, yaw range limit), then the Free[0]-Spd_lim scratch
     PARTS_W* pOwn_parts;        // pPm's parts array
     PARTS_W* pOwn_p;            // pPm's neck part
-    UINT Ang_dif;               // look-at yaw turn needed, relative to the current facing
-    SHORT Free_dif;             // turn-step-vs-limit test value (wrapped to 12 bits below)
+    UINT Ang_dif;               // look-at yaw relative to the body facing
+    SHORT Free_dif;             // turn-step test value (wrapped to 12 bits below)
     UINT Free_dif12;            // Free_dif masked to 12 bits
-    UINT Spd_lim;               // neck turn-speed limit (Free[2], or Free[6] under NECK_FLG_SCE_SPEED)
+    UINT Spd_lim;               // neck turn step (Free[2], or Free[6] under NECK_FLG_SCE_SPEED)
     ENEMY_WORK* pNeck_enemy;    // look-at target enemy (pPm->pEnemy_ptr)
     SHORT Dir_sum;              // Cdir_y + Body_dir_y, the combined world facing offset
-    SVECTOR Neck_rot;           // computed look-at rotation (yaw/pitch), clamped per axis below
+    SVECTOR Neck_rot;           // computed look-at rotation; only the yaw is applied
     VECTOR Neck_tgt;            // look-at target world position (target's neck part)
 
     if ((pPm->Neck_flg & NECK_FLG_DISABLE) == 0)
@@ -1553,16 +1554,16 @@ VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
     USHORT Body_dir_y;          // pPm's root body facing (pOwn_parts->Cdir_y)
     PARTS_W* pEn_parts;         // look-at target's parts array
     PARTS_W* pEn_p;             // look-at target's neck part
-    SHORT Vel;                  // reused: Free[4] turn velocity, then the Free[0]-Spd_lim scratch
+    SHORT Vel;                  // reused: Free[4] (L_rot_y, yaw range limit), then the Free[0]-Spd_lim scratch
     PARTS_W* pOwn_parts;        // pPm's parts array
     PARTS_W* pOwn_p;            // pPm's neck part
-    UINT Ang_dif;               // look-at yaw turn needed, relative to the current facing
-    SHORT Free_dif;             // turn-step-vs-limit test value (wrapped to 12 bits below)
+    UINT Ang_dif;               // look-at yaw relative to the body facing
+    SHORT Free_dif;             // turn-step test value (wrapped to 12 bits below)
     UINT Free_dif12;            // Free_dif masked to 12 bits
-    UINT Spd_lim;               // neck turn-speed limit (Free[2], or Free[6] under NECK_FLG_SCE_SPEED)
+    UINT Spd_lim;               // neck turn step (Free[2], or Free[6] under NECK_FLG_SCE_SPEED)
     ENEMY_WORK* pNeck_enemy;    // look-at target enemy (pPm->pEnemy_ptr)
     SHORT Dir_sum;              // Cdir_y + Body_dir_y, the combined world facing offset
-    SVECTOR Neck_rot;           // computed look-at rotation (yaw/pitch), clamped per axis below
+    SVECTOR Neck_rot;           // computed look-at rotation; only the yaw is used
     VECTOR Neck_tgt;            // look-at target world position (target's neck part)
 
     if ((pPm->Neck_flg & NECK_FLG_DISABLE) == 0)
@@ -1621,14 +1622,13 @@ VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
     }
 }
 
-// Compute Z/Y rotation angles to face pSv0 toward pSv1.
 ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
 {
     LONG Dist;      // planar distance from pSv0 to pSv1
     INT Ang_y;      // computed yaw (pRot->vy), via catan of Dz/x
     ULONG Ang_z;    // computed pitch (pRot->vz), via catan of Dy/Dist
     UINT Dz;        // z distance from pSv0 to pSv1
-    UINT Dy;        // y distance from pSv0 to pSv1 (pSv0 above pSv1 when positive)
+    UINT Dy;        // pSv0->vy - pSv1->vy
     UINT Side;      // 0/1 sign pick for the axis-aligned (x==0 or Dist==0) fallback angle
     LONG x;         // x distance from pSv0 to pSv1
 
@@ -1652,7 +1652,7 @@ ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
     {
         DIV_S(Ang_y, (INT)(Dz * 0x1000), x);
         Ang_y = catan(Ang_y);
-        // Ang_y is reused for the Y term: subtract the angle from 0x1000 before subtracting the x term.
+        // Ang_y is reused: 0x1000 minus the catan result, then minus 0x800 when x is negative.
         Ang_y = 0x1000 - Ang_y;
         Ang_y -= (USHORT)((UINT)x >> 0x14) & 0x800;
         Ang_y &= 0xFFF;
@@ -1677,18 +1677,17 @@ ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
         Ang_z = catan((INT)Ang_z);
         pRot->vz = (0x1000U - Ang_z) & 0xFFF;
     }
-    // no return value is set; the callers ignore it.
 }
 
 VOID Op_PartsSort00(ENEMY_WORK* pEm)
 {
-    // 32-byte reservation; filled by pTmp_m below but never read
+    // 32-byte reservation; never read
     volatile INT Rsv[8];
-    SHORT rot_y;             // world Y rotation of the hair part
+    SHORT rot_y;             // body plus root-part Y rotation, the hair part's heading
     PARTS_W* pP_ptr;         // first (root) part of the chain
     PARTS_W* pKami_parts;    // first hair part of the chain
-    MATRIX tmp_m[3];         // composed matrices for the hair chain
-    MATRIX* pTmp_m;          // cursor into tmp_m
+    MATRIX tmp_m[3];         // only [0] is used: the root part's composed matrix
+    MATRIX* pTmp_m;          // &tmp_m[0]
 
     pKami_parts = pEm->pSin_parts_ptr;
     pP_ptr = pKami_parts;
@@ -1708,9 +1707,9 @@ VOID Op_PartsSort05(ENEMY_WORK* pEm)
     SHORT rot_y;             // world Y rotation of the hair part
     INT now_y;               // rot_y widened for the Kami_rot05 calls
     PARTS_W* pP_ptr;         // first (root) part of the chain
-    PARTS_W* pP_ptr8;        // ninth part of the chain, parent of the hair parts
+    PARTS_W* pP_ptr8;        // part 8, parent of the first hair part
     PARTS_W* pKami_parts;    // first hair part of the chain
-    MATRIX tmp_m[3];         // composed matrices for the hair chain
+    MATRIX tmp_m[3];         // only [0] is used: the root part's composed matrix
 
     pKami_parts = pEm->pSin_parts_ptr;
     pP_ptr = pKami_parts;
@@ -1756,32 +1755,24 @@ VOID Op_PartsSort06(ENEMY_WORK* pEm)
     Kami_rot05(pKami_parts, &pP_ptr->Workm, 400, 100, 0x30, 4, 0, 0x32, 0, 0x30, 6, 0, rot_y);
 }
 
-// Hair/cloth spring physics rotation for parts type 5. The exact forms below are all load-bearing:
-// (1) the three packed-word stores use the address-of-member cast form, not a (VECTOR*) struct-lvalue
-// cast, because the two forms produce different alias dependencies even though both write the same
-// 4 bytes; (2) parts_address is a __complex__ unsigned long, recomputed mid-expression to
-// &pSin_parts_ptr[8].Workm for the MulLMatrix call, not a plain PARTS_W pointer local; (3)
-// restoring_term is a __complex__ long (__real__ for the N_rot_y block, __imag__ for N_rot_z), not
-// two separate ints; (4) the N_rot_y/N_rot_z divide-assign uses the DIV_S macro with a separate output
-// temp, not a plain compound divide-assign. The 13 scalar parameters must stay SHORT -- widening them
-// to int would change the generated code.
 void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHORT air_u, SHORT z_under, SHORT jyu_x, SHORT mg_x, SHORT ow_x, SHORT air_u_x, SHORT x_under, SHORT now_y)
 {
     MATRIX* Wm;                                 // this part's world matrix (&pP_ptr->Workm), rebuilt at the end
     MATRIX M1;                                  // scratch rotation matrix, reused across the joint/angle calculations
     SVECTOR Sv;                                 // scratch GTE input vector, reused per section below
-    VECTOR Pa;                                  // upper joint's world position
-    VECTOR Pb;                                  // lower joint's world position
+    VECTOR Pa;                                  // first lag point: jyu offset from the previous position, plus mg on y
+    VECTOR Pb;                                  // second lag point: the same with jyu_x and mg_x
     VECTOR Vc;                                  // scratch GTE/ApplyMatrix output, reused per section below
-    SHORT Rz;                                   // new Z-axis joint angle, from the upper joint's lag
-    SHORT Rx;                                   // new X-axis joint angle, from the lower joint's lag
-    MATRIX Mtmp;                                // scratch: player-relative part-8 matrix, then the translated identity for MulLMatrix
+    SHORT Rz;                                   // new Z-axis joint angle, from the lag behind Pa
+    SHORT Rx;                                   // new X-axis joint angle, from the lag behind Pb
+    MATRIX Mtmp;                                // scratch: player root-part matrix, then the translated identity for MulLMatrix
     MATRIX Mchk;                                // dead result, never read
-    __complex__ unsigned long parts_address;    // holds pSin_parts_ptr, then is recomputed to
-    // &pSin_parts_ptr[8].Workm for MulLMatrix below; __real__ only, no __imag__ use
-    __complex__ long restoring_term;   // __real__ holds the Y-block restoring term, __imag__ the Z-block one
+    PARTS_W* pPl_parts;                         // player part array (G.Player.pSin_parts_ptr)
+    LONG restore_y;                             // spring restoring term for N_rot_y
+    LONG restore_z;                             // spring restoring term for N_rot_z
 
-    // upper joint offset: (0, jyu, 0) through RotY(Cdir_y)
+    // first lag offset: (0, jyu, 0) through RotYXZ of the part's X/Z angles plus the
+    // free angles (N_rot_z on X, N_rot_y on Z), then RotY(Cdir_y)
     ((VECTOR*)&Sv)->vx = (USHORT)(pP_ptr->Cdir_x + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z);
     Sv.vz = pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
     RotMatrixYXZ(&Sv, &M1);
@@ -1794,7 +1785,7 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     gte_rtv0();
     gte_stlvnl(&Pa);
 
-    // lower joint offset: (0, jyu_x, 0) through the same rotation
+    // second lag offset: (0, jyu_x, 0) through the same rotation
     Sv.vy = jyu_x;
     gte_ldv0(&Sv);
     gte_rtv0();
@@ -1804,20 +1795,20 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     gte_stlvnl(&Pb);
 
     // pSin_parts_ptr[8].Workm = (Player.M * pSin.M) * pSin[8].M; Mchk is a dead result, never read.
-    __real__ parts_address = (ULONG)G.Player.pSin_parts_ptr;
-    CompM((MATRIX*)G.Player.M, (MATRIX*)((PARTS_W*)__real__ parts_address)->M, &Mtmp);
-    CompM(&Mtmp, (MATRIX*)((PARTS_W*)__real__ parts_address)[8].M, &((PARTS_W*)__real__ parts_address)[8].Workm);
-    __real__ parts_address = (ULONG)&((PARTS_W*)__real__ parts_address)[8].Workm;
+    pPl_parts = G.Player.pSin_parts_ptr;
+    CompM((MATRIX*)G.Player.M, (MATRIX*)pPl_parts->M, &Mtmp);
+    CompM(&Mtmp, (MATRIX*)pPl_parts[8].M, &pPl_parts[8].Workm);
     Mtmp = GsIDMATRIX;
     Mtmp.t[0] = Pa.vx;
     Mtmp.t[1] = Pa.vy;
     Mtmp.t[2] = Pa.vz;
-    MulLMatrix((MATRIX*)__real__ parts_address, &Mtmp, &Mchk);
+    MulLMatrix(&pPl_parts[8].Workm, &Mtmp, &Mchk);
     Pb.vx += pP_ptr->Workm.t[0];
     Pb.vy += pP_ptr->Workm.t[1] + mg_x;
     Pb.vz += pP_ptr->Workm.t[2];
 
-    // translation of this part: parent translation + (opw * position) / 16
+    // translation of this part: parent translation + (opw * position) / 16;
+    // the packed word ORs the top bits of Pos_x << 4 into the low bits of vy
     *(LONG*)&Sv.vx = ((USHORT)pP_ptr->Pos_x << 4) | ((USHORT)pP_ptr->Pos_y << 20);
     Sv.vz = pP_ptr->Pos_z << 4;
     ApplyMatrix(opw, &Sv, &Vc);
@@ -1825,7 +1816,8 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     pP_ptr->Workm.t[1] = (Vc.vy >> 4) + opw->t[1];
     pP_ptr->Workm.t[2] = (Vc.vz >> 4) + opw->t[2];
 
-    // Z angle from the upper joint lag
+    // Z angle from the lag behind Pa; in the packed word the top 2 bits of dx << 2
+    // are ORed into the low bits of vy (also in the X angle below)
     M1 = GsIDMATRIX;
     RotMatrixY(-pP_ptr->Cdir_y, &M1);
     ((VECTOR*)&Sv)->vx = ((pP_ptr->Workm.t[1] - Pa.vy) << 18) | (((pP_ptr->Workm.t[0] - Pa.vx) & 0xFFFF) << 2);
@@ -1833,7 +1825,7 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     ApplyMatrix(&M1, &Sv, &Vc);
     Rz = W_rot((SHORT)Vc.vx, (SHORT)Vc.vy);
 
-    // X angle from the lower joint lag
+    // X angle from the lag behind Pb
     ((VECTOR*)&Sv)->vx = ((pP_ptr->Workm.t[1] - Pb.vy) << 18) | (((pP_ptr->Workm.t[0] - Pb.vx) & 0xFFFF) << 2);
     Sv.vz = (pP_ptr->Workm.t[2] - Pb.vz) << 2;
     RotMatrixZ(-(pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y), &M1);
@@ -1841,17 +1833,17 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     Rx = W_rot_x((SHORT)-Vc.vz, (SHORT)Vc.vy);
 
     // spring the free angles (damped toward zero, driven by the sin of the lag)
-    __real__ restoring_term = (ow * rsin(Rz - z_under)) >> 12;
+    restore_y = (ow * rsin(Rz - z_under)) >> 12;
     ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y / air_u;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y - __real__ restoring_term) & 0xFFF;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y - restore_y) & 0xFFF;
     if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y & 0x800)
     {
         ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= 0x1000;
     }
 
-    __imag__ restoring_term = (ow_x * rsin(Rx - x_under)) >> 12;
+    restore_z = (ow_x * rsin(Rx - x_under)) >> 12;
     ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z / air_u_x;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z - __imag__ restoring_term) & 0xFFF;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z - restore_z) & 0xFFF;
     if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z & 0x800)
     {
         ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= 0x1000;
@@ -1934,10 +1926,10 @@ SHORT W_rot_x(SHORT rxz, SHORT ry)
 
 VOID Rbj_set(VOID)
 {
-    ULONG* pRbj_rec;    // current room-bind-joint record (flag word + kan offset)
+    ULONG* pRbj_rec;    // current record: target flag word, followed by its kan data
     ENEMY_WORK* pEm;    // enemy slot being bound, from G.pEnemy[Em_no+1]
     UINT Flg_bits;      // this record's target mask, shifted right as each bit is consumed
-    ULONG* pRbj;        // room-bind-joint table base (pRoom->pRbj)
+    ULONG* pRbj;        // room motion (Rbj) table base (pRoom->pRbj)
     INT* pSeq_ofs;      // this record's seq-table offset slot
     UINT Em_no;         // target index within the record's mask (player slot, then enemy slots)
     INT* pKan_ofs;      // this record's kan-table offset slot
@@ -2019,8 +2011,6 @@ VOID Rbj_set(VOID)
 
 VOID Em_dead_flg_on(ENEMY_WORK* pEm)
 {
-    // Stage_no 3 and above, or a run with STAT_SPECIAL_RUN set, records the kill in Enemy_flg2;
-    // otherwise the kill goes to Enemy_flg. The bit number is the enemy's Em_set_flg.
     if (G.SaveData.Stage_no >= 3)
     {
         Flg_on(G.SaveData.Enemy_flg2, pEm->Em_set_flg);
@@ -2210,7 +2200,7 @@ ULONG Pl_jh_init(ENEMY_WORK* pEm, ULONG Mode)
 
 VOID Pl_jh_move(ENEMY_WORK* pEm)
 {
-    PARTS_W* pH_parts;    // head part of the player
+    PARTS_W* pH_parts;    // player part 0, whose TMD receives the blended vertices
     PARTS_W* pPl;         // saved part chain while the mirror image is drawn
     MATRIX Save_ws;       // saved world-screen matrix
 
@@ -2236,13 +2226,13 @@ VOID Pl_jh_move(ENEMY_WORK* pEm)
 
 ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top)
 {
-    ULONG* pTmd;      // TMD header words of the head part: [0] vertex table, [2] normal table
+    ULONG* pTmd;      // pH_parts' TMD header words: [0] vertex table, [2] normal table
     ULONG i;          // loop counter, counts down to zero
-    ULONG Num;        // vertex count of the jelly-hair table
+    ULONG Num;        // vertex count of the blend table
     SVECTOR* pSv0;    // write pointer of the array being filled
     SVECTOR* pSv1;    // next free SVECTOR of the work buffer
     SVECTOR* pOff;    // part offset added to the copied vertices
-    JH_TBL* pJt;      // jelly-hair table entry (Point = vertex index)
+    JH_TBL* pJt;      // blend table entry (Point = vertex index)
     SVECTOR* pVtx;    // TMD vertex or normal table indexed by Point
 
     pJt = pJhh->pJh;
@@ -2261,7 +2251,7 @@ ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top)
     pJhh->p1Nor = pSv1;
     pSv1 += Num;
 
-    // original vertices of part 0 plus its offset
+    // set 0 originals: pH_parts' TMD vertices plus Parts0_off
     i = Num;
     pSv0 = pSv1;
     pJhh->p0Ovec = pSv0;
@@ -2277,7 +2267,7 @@ ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top)
         pJt++;
     } while (i != 0);
 
-    // original vertices of part 1 plus its offset
+    // set 1 originals: the same TMD vertices plus Parts1_off
     i = Num;
     pSv0 = pSv1;
     pOff = &pJhh->Parts1_off;
@@ -2295,7 +2285,7 @@ ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top)
         pJt++;
     } while (i != 0);
 
-    // original normals of part 0
+    // original normals from pH_parts' TMD, one copy that MulJh uses for both sets
     i = Num;
     pSv0 = pSv1;
     pJhh->p0Onor = pSv0;
@@ -2461,7 +2451,7 @@ VOID Aida_Jh_sort(ENEMY_WORK* pEm)
     ULONG* tmd2;            // this part's GT4 packet base (pPacket2)
     TMD_MEM* pT_head;       // this part's GT4 TMD header (pTmd2)
     ULONG rgb;              // this part's base colour (Poly_rgb)
-    ULONG Att;              // this part's semi-transparency bit (Attribute bit 1)
+    ULONG Att;              // Attribute bit 1, passed to SortGT3_neo/SortGT4_neo
     MATRIX M;               // world transform matrix (GsWSMATRIX composed with identity)
     MATRIX M1;              // storage for m2
 
@@ -2497,13 +2487,13 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     ULONG* tmd2;         // this part's GT4 packet base (pPacket2)
     TMD_MEM* pT_head;    // this part's GT4 TMD header (pTmd2)
     ULONG rgb;           // this part's base colour (Poly_rgb)
-    ULONG Att;           // this part's semi-transparency bit (Attribute bit 1)
+    ULONG Att;           // Attribute bit 1, passed to SortGT3_neo/SortGT4_neo
     MATRIX* m2;          // &M1, the light transform matrix (LIGHTMATRIX composed with identity)
-    MATRIX M;            // world transform matrix, rebuilt per Be_flg scale/billboard case below
+    MATRIX M;            // world transform matrix, rebuilt for the Be_flg scale cases below
     MATRIX M1;           // storage for m2
-    MATRIX M2;           // scratch: scaled copy of Workm, or the billboard's translated identity
-    MATRIX M3;           // scratch: de-rotated/negated-translation matrix for the scale compose
-    MATRIX M4;           // scratch: negated-translation identity for the scale compose
+    MATRIX M2;           // scratch: scaled copy of Workm, or scaled identity at the part position
+    MATRIX M3;           // scratch: inverse rotation, or negated-translation identity
+    MATRIX M4;           // scratch: negated-translation identity for the first scale case
     MATRIX M5;           // unused, kept for stack layout
     MATRIX M6;           // unused, kept for stack layout
     VECTOR V;            // part scale (Size_x/y/z), passed to ScaleMatrix
@@ -2841,7 +2831,7 @@ JH_HEAD Kg_jh0_head =
     Kg_jh0_tbl                            // pJh
 };
 
-// Player jelly-hair data; Jh_set fills the pointer fields of Pl_jh_head at run time.
+// Vertex-blend data used by Pl_jh_init/Pl_jh_move; Jh_set fills the pointer fields of Pl_jh_head at run time.
 JH_TBL Pl_jh_tbl[73] =
 {
     { 5, 0x1000 },    // 0 //

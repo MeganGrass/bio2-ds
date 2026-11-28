@@ -17,119 +17,197 @@
 struct tagBRANCH_TBL
 {
     UCHAR Select_num;  // number of selectable entries
-    UCHAR Mess_ofs;    // x position of the first entry (non-centered layout)
+    UCHAR Mess_ofs;    // x of the first entry when branch byte bit 0x80 is clear
     UCHAR Skip_size;   // x spacing between entries
-    UCHAR Home_pos;    // home position; unused
-    USHORT Str_no;     // index into branch_ofs/branch_data for the first entry's strings
+    UCHAR Home_pos;    // 0 in every table row; no reader found
+    USHORT Str_no;     // first entry's string pair: entry i uses branch_ofs[(Str_no + i) * 2 + Mode]
 };
 
 /*
-    print a string with the 8-dot font
+    queue a string for this frame in the 8-dot font: passes c << 4 | p (colour,
+    draw priority) to Print_main as the attribute word, adding no font flag, and
+    returns what Print_main returns
  */
 LONG Print8(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr);
 
 /*
-    print a string with the 14-dot font
+    queue a string for this frame in the 14-dot font: differs from Print8 only in
+    adding 0x200 to the attribute word, which selects the 14-dot glyph set;
+    returns what Print_main returns
  */
 LONG Print14(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr);
 
 typedef LONG (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr, ...);   // Print14 called with extra printf-style args
 
 /*
-    shared printf-style formatter behind Print8/Print14; writes a packet header plus the
-    expanded string into the Moji text buffer and returns the printed length
+    shared printf-style formatter behind Print8/Print14. pSave is the address of
+    the format pointer argument; the variadic arguments are read from the words
+    after it. appends a Moji_buff packet (x, y, attribute halfwords, expanded
+    string, NUL) and returns the expanded length without the NUL. handles %%, %s,
+    %c and %d with an optional decimal width; every one, %% included, consumes
+    an argument. %d pads with spaces on the left; a nonzero width too small for
+    the digits (plus the '-' of a negative value) cuts off low digits, and a
+    negative value with width 1 prints only the '-'. any other conversion
+    character sets the read cursor to a small integer (the earlier argument
+    count) instead of a position in the string. there is no return value for an
+    empty format string or when the write pointer is already 0x2C0 or more bytes
+    into the buffer; the string length is not bounds-checked
  */
 LONG Print_main(ULONG x, ULONG y, ULONG attr, UCHAR** pSave);
 
 /*
-    queue a message for display; fails if a message is already on screen
+    start a message: returns -1 and changes nothing if one is active, else sets it
+    up, saves G.Stop_flg, sets STAT_PL_BUSY and returns 0. Attr bits 0x300 pick a
+    preset position, draw attribute and text table (0x100 mess_tbl, 0x200
+    mess_sub, 0x300 room message, where Attr bit 0 also turns on proportional
+    spacing); presets always let confirm/cancel speed up the text. when bits
+    0x300 are 0, Pos_xy gives x (low half) and y (high half), Attr becomes the
+    draw attribute, its bit 0x8000 enables the speed-up, and bits 0xC00 pick the
+    source: 0 mess_tbl, 0x400 mess_sub, 0x800 room message, 0xC00 Mess_no is the
+    text pointer. Stop_data is ORed into G.Stop_flg when Mess_disp starts the
+    message
  */
 LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data);
 
 /*
-    per-frame message driver; advances the active message and flushes the glyph buffer
+    per-frame text driver: runs Mess_disp while a message is active, turns the
+    queued Print8/Print14 packets into sprites, then clears Moji_buff
  */
 VOID Moji_trans_main(VOID);
 
 /*
-    state machine that steps the queued message through its text, waits and branch prompts
+    state machine that steps the queued message through its text, waits and branch
+    prompts. Mess_r_no0 selects the state: 0 starts a new message (clearing
+    STAT_PL_BUSY and ORing Stop_data into G.Stop_flg) and runs on into 1, which
+    reveals more text each time Mess_time runs out until a control code asks for
+    a key wait, a timed pause, a branch prompt or the end of the message. 2 waits
+    for the confirm key (blinking the next-page mark) and 3 holds a timed pause;
+    both then make the saved position the new start of the displayed text. 4 runs
+    a branch prompt, 5 holds the message on screen until confirm or cancel, 6
+    holds it until a timeout. except on the frame where state 5 or 6 closes the
+    message, the revealed text is then drawn with mess_trans. when Main.Vloop is
+    0 the delays are doubled, and the first delay after a timed pause is doubled
+    again because Mess_wait is already scaled. the text scan has no case for
+    codes 0xF1-0xF4, 0xF6 and 0xFF and would loop forever on one
  */
 VOID Mess_disp(MOJIDISP* pMoji);
 
 /*
-    draw a branch selection prompt and track the cursor/input for it
+    draw a branch selection prompt (blinking cursor and option labels) and handle
+    its input: KEY_PREV and KEY_NEXT move the cursor among pBtbl->Select_num
+    options, wrapping. once pMoji->Timer has run out, confirm clears Mess_flg bit
+    0x80, restores G.Stop_flg and returns without drawing; the chosen option
+    stays in Mess_flg's low nibble. confirm plays a sound only if Mess_attr bit
+    0x2000 or one of Flg bits 0x60 is set: 0x4050000 for option 1, otherwise
+    0x4060000, except that option 0 is silent when Flg bit 0x20 is set. Flg is
+    the byte after the 0xFB code; its bit 0x80 places the options at
+    Mess_pos_x/Mess_pos_y. Mode (0 or 1) picks the string of each branch_ofs
+    pair, and Mode 1 turns on proportional spacing
  */
 VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode);
 
 /*
-    look up the display name string for an item, accounting for its combined form
+    return the name glyph string for Item_id, from namelist_u_data when the
+    alternate text source is selected, else namelist_data. if the item's
+    Item_attribute is nonzero and that bit of SaveData.Item_c_flg is set, returns
+    name number 0x81 + Item_attribute instead. Item_id indexes Item_data_tbl
+    without a range check
  */
 UCHAR* name_ptr_set(UCHAR Item_id);
 
 /*
-    convert the queued message text into 14-dot glyph sprites for the current frame
+    convert the message text from Mess_top to Mess_end into 14-dot glyph sprites
+    for the current frame, applying line break, colour and item name codes, and
+    leave the final x and line y in Mess_pos_x/Mess_pos_y. 0xFA, 0xFD and 0xFE
+    reset only Mess_pos_y, not the draw position, and 0xF5 advances 14 pixels
+    without drawing. a sprite cursor already at the bank end on entry is not
+    caught
  */
 VOID mess_trans(MOJIDISP* pMoji);
 
 /*
-    draw an item name string with the 14-dot font
+    draw an item name with the 14-dot font; the string comes from name_ptr_set and
+    ends at code 0xF7. Attr bits 0-2 are the draw priority (0 is replaced by 3),
+    bits 4-5 the colour, 0x4000 proportional spacing. a sprite cursor already at
+    the bank end on entry is not caught
  */
 VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id);
 
 /*
-    draw a plain message string with the 14-dot font
+    draw a message string ending at code 0xFE with the 14-dot font (used for
+    branch option labels, among others). Attr bits 0-2 are the draw priority,
+    bits 4-7 the colour, 0x4000 proportional spacing; 0xF5 is skipped and 0xF6
+    advances 7 pixels. a 0xF7 code also ends the string, but that return does not
+    save Moji.pSprt_keep, so later text reuses the sprites. a sprite cursor
+    already at the bank end on entry is not caught
  */
 VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr);
 
 /*
-    walk the queued Moji_buff packets and dispatch each to moji_trans_8 or moji_trans_14
+    turn every queued Moji_buff packet into sprites: a packet with attribute bit
+    0x200 goes to moji_trans_14, any other to moji_trans_8. does nothing when the
+    buffer is empty and does not clear it
  */
 VOID moji_trans_main(MOJIDISP* pMoji);
 
 /*
-    convert one queued text packet into 8-dot glyph sprites
+    convert one queued text packet into 8-dot glyph sprites at Pos (x | y << 16),
+    skipping spaces. pBuff0 points at the packet's attribute halfword. returns the
+    next packet's address, or pMoji->pBuff_ptr (the end of the queued text) if the
+    sprite bank is already full. if the bank fills during the string, the returned
+    address is computed from the unfinished position. the first string byte is
+    processed even if it is the NUL
  */
 UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 
 /*
-    convert one queued text packet into 14-dot glyph sprites
+    14-dot counterpart of moji_trans_8: a character's code selects its cell in an
+    18-column sheet, and attribute bit 0x4000 turns on proportional spacing (codes
+    0x24-0x7A, indexed into Prop_tbl from 0x24, and spaces). returns the same
+    way, with the same bank-fills-midway and first-byte behaviour
  */
 UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 
 /*
-    reset the Moji text buffer write pointer
+    zero the 0x300-byte Moji_buff and reset its write pointer to the start
  */
 VOID Moji_buff_init(VOID);
 
 /*
-    one-time setup of the Moji text display state
+    set up every draw-mode pair (texture pages at x 0x300 and 0x340, y 0x100) and
+    the tag and colour/code words of all glyph sprites, then call Moji_buff_init
+    and Moji_mode_init
  */
 VOID Moji_init(VOID);
 
 /*
-    reset the per-frame drawing-mode table used by the message sprites
+    link the current buffer's first 8 draw-mode pairs, one pair per entry, into the
+    8 entries of G.Ot0, and rewind both sprite cursors to the start of that
+    buffer's banks
  */
 VOID Moji_mode_init(VOID);
 
 extern const UCHAR s_Moji_next_mark_80010a1c[8]; // blinking next-page mark string (Print14)
 extern const UCHAR s_Moji_sel_cursor_80010a40[4]; // selection cursor string (Print14)
 
-extern SCHAR msg_space[264];          // per-glyph {width, advance} pairs for the 14-dot font, then a branch-table block
-extern UCHAR namelist_tbl_data[1276]; // item name glyph strings (normal text source)
-extern USHORT namelist_tbl_ofs[140];  // byte offsets into namelist_tbl_data, one per item id
+extern SCHAR Prop_tbl[174];           // per-glyph {left trim, width} pairs for the 14-dot font
+extern BRANCH_TBL Branch_tbl[7];      // branch-prompt layouts (normal text source)
+extern BRANCH_TBL Branch_u_tbl[7];    // branch-prompt layouts (alternate text source)
+extern UCHAR namelist_data[1276];     // item name glyph strings (normal text source)
+extern USHORT namelist_ofs[140];      // byte offsets into namelist_data by name number; 0x82-0x8B are the Item_attribute alternates
 extern UCHAR namelist_u_data[1628];   // item name glyph strings (alternate text source)
-extern USHORT namelist_u_ofs[140];    // byte offsets into namelist_u_data, one per item id
-extern UCHAR mess_tbl_data[728];      // message box glyph strings (upper box, normal text source)
+extern USHORT namelist_u_ofs[140];    // byte offsets into namelist_u_data, numbered like namelist_ofs
+extern UCHAR mess_tbl_data[728];      // message strings, Mess_set table mess_tbl (normal text source)
 extern USHORT mess_tbl_ofs[24];       // byte offsets into mess_tbl_data
-extern UCHAR mess_u_data[924];        // message box glyph strings (upper box, alternate text source)
+extern UCHAR mess_u_data[924];        // message strings, Mess_set table mess_tbl (alternate text source)
 extern USHORT mess_u_ofs[24];         // byte offsets into mess_u_data
-extern UCHAR mess_sub_data[4828];     // message box glyph strings (lower box, normal text source)
+extern UCHAR mess_sub_data[4828];     // message strings, Mess_set table mess_sub (normal text source)
 extern USHORT mess_sub_ofs[116];      // byte offsets into mess_sub_data
-extern UCHAR mess_etc_data[5920];     // message box glyph strings (lower box, alternate text source)
-extern USHORT mess_etc_ofs[116];      // byte offsets into mess_etc_data
-extern UCHAR branch_data[220];        // branch-prompt option glyph strings
-extern USHORT branch_ofs[42];         // byte offsets into branch_data
-extern CHAR ascii_tbl[2][17];         // ASCII digit glyph codes for Print_main's decimal formatting
+extern UCHAR mess_sub_u_data[5920];   // message strings, Mess_set table mess_sub (alternate text source)
+extern USHORT mess_sub_u_ofs[116];    // byte offsets into mess_sub_u_data
+extern UCHAR branch_data[220];        // branch-prompt option glyph strings, each ending in 0xFE
+extern USHORT branch_ofs[42];         // byte offsets into branch_data, in pairs indexed by Mode
+extern CHAR ascii_tbl[2][17];         // ASCII 0-9 A-F and 0-9 a-f; Print_main's %d reads row 0 only
 extern MOJIDISP Moji;                 // message/glyph display state
 
 #endif // MOJIDISP_H

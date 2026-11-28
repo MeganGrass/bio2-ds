@@ -14,13 +14,13 @@
 
 extern GLOBAL G;             // global game state
 extern MATRIX GsIDMATRIX;    // identity matrix constant
-extern LONG Ground_in_pos;   // ground height at the player's position
+extern LONG Ground_in_pos;   // from Sca_get_ground: smallest top y of the volumes holding the queried point, 0 if none
 
 static ULONG Hold_info;      // bitmask of in-use hold-point slots
 static ULONG Hold_num;       // number of roaches currently holding the player
-static ULONG Critical_flg;   // set once the hold damage becomes lethal
-static ULONG Hold_time;      // frames the player has been held at 3 or more roaches
-static ULONG Em29_vib_cnt;   // frames of the hold vibration since the player's death
+static ULONG Critical_flg;   // set when a new hold kills the player
+static ULONG Hold_time;      // +1 per holding roach per frame while 3 or more hold; cleared while fewer
+static ULONG Em29_vib_cnt;   // vibration frames since the player's death; at 160 the grab and crush pulses stop
 
 static HOLD_TBL Hold_tbl[32];    // grab-point table, indexed by target slot
 static CODE_PTR Em29_routine_0[8];    // routine dispatch, indexed by Routine_0
@@ -28,7 +28,8 @@ static CODE_PTR Em29_mv_br[5];    // movement branch routines, indexed by Routin
 static CODE_PTR Em29_mv[5];    // movement routines
 static CODE_PTR Em29_die[2];    // death routines
 
-// [0..30] motor-1 power per number of holding roaches, [31] fade enable, [32] the fading power after the player's death
+// large-motor power indexed by Hold_num; [31] being nonzero also enables the fade,
+// and [32] is the fading power used after the player's death
 static ULONG Em29_vib_pow[33] =
 {
     0,     // 0 //
@@ -392,7 +393,7 @@ static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         pEm->Cdir_y += Ck;
         Rot_vector(pEm->Cdir_y, &Spd, &Spd);
-        EF->Spd_r = Spd.vz * 409600 / 1130400;
+        EF->Spd_r = Spd.vz * 409600 / 1130400;  // z step to angle: 4096 per circumference of the radius-1800 circle
 
         EF->R = (EF->R + EF->Spd_r) & 0xFFF;
         pEm->Pos_x += Spd.vx;
@@ -551,6 +552,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             break;
         }
 
+        // GRAB_HIT survives hold and fall, so the first flight after a hold does not home
         if (!(EF->Attribute & EM29_ATTR_GRAB_HIT) && pEm->Timer0 < 90)
         {
             Goto00(pEm, EF->Dest_x, EF->Dest_z, 64);
@@ -647,11 +649,11 @@ static VOID Em29_fall_br(ENEMY_WORK* pEm)
 
 static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Gnd;                                  // ground height under the roach, capped by Ground_in_pos
+    register SHORT Gnd;                                  // smaller of Sca_get_ground's result and Ground_in_pos
     register PARTS_W* pParts = pEm->pSin_parts_ptr;      // this roach's own part array
 
     SVECTOR Vec = { 20, 0, 0, 0 };                       // unused; reserves a stack slot
-    SHORT Dir;                                           // direction from the roach to the player, for the throw-off speed
+    SHORT Dir;                                           // direction from the player to the roach, for the throw-off speed
 
     switch (pEm->Routine_2)
     {
@@ -698,6 +700,7 @@ static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += pEm->Timer0 += 2;
         pEm->Pos_y += pEm->Spd_y;
 
+        // each step moves vz away from 0xC00, so it keeps turning instead of settling there
         if (__builtin_abs(pEm->Super_vector.vz - 0xC00) > 16)
         {
             if (pEm->Super_vector.vz < 0xC00)
@@ -765,7 +768,7 @@ static VOID Em29_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pParts;   // this roach's own part array (pSin_parts_ptr)
-    register SHORT Gnd;         // ground height under the roach, capped by Ground_in_pos
+    register SHORT Gnd;         // smaller of Sca_get_ground's result and Ground_in_pos
 
     pParts = pEm->pSin_parts_ptr;
 
@@ -780,6 +783,7 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += pEm->Timer0 += 2;
         pEm->Pos_y += pEm->Spd_y;
 
+        // as in Em29_fall, each step moves vz away from 0xC00
         if (__builtin_abs(pEm->Super_vector.vz - 0xC00) > 16)
         {
             if (pEm->Super_vector.vz < 0xC00)

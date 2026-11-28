@@ -1,14 +1,10 @@
-/* vm_aloc1.c - LIBSND member VM_ALOC1 (PsyQ 4.0 object FILE record:
- * C:\PSX\SRC\SND\VM\VM_ALOC1.C).  No PSY-Q archive holds this revision: the
- * 4.0 member differs only in the voice-record stride (0x34 -> 0x36,
- * see struct SpuVoice in libsnd_private.h).  Built like the library
+/* vm_aloc1.c - LIBSND member VM_ALOC1: _SsVmAlloc.  Uses the 0x36-byte voice
+ * record (struct SpuVoice in libsnd_private.h).  Built like the library
  * (-O2 -G0 -funsigned-char). */
 #include "libsnd_private.h"
 
 extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
 
-/* Pick a free voice, else the oldest voice of the lowest
- * priority; returns the voice number (_SsVmMaxVoice when none). */
 char _SsVmAlloc(void)
 {
     unsigned char count;

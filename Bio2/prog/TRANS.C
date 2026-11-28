@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\TRANS.C
  */
 
+#define _TRANS_C_
 #include "DEF\TYPES.H"
 #include "CONFIG.H"
 #include "ROOM.H"
@@ -26,9 +27,9 @@
 #include "DEF\DIV_CK.H"
 
 
-TRANS Trans; // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer; all zero at file start
+TRANS Trans; // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
 
-ULONG Poly_ft4_count = 0; // high-water mark of POLY_FT4 entries used this frame, written by Prim_trans
+ULONG Poly_ft4_count = 0; // most POLY_FT4 entries used in any frame, written by Prim_trans
 
 VOID Prim_trans(VOID)
 {
@@ -54,7 +55,6 @@ VOID Trans_pointer_set(VOID)
     Trans.pPoly_ft4_keep = Trans.Prim_poly_ft4[G.Cbuf_id];
 }
 
-// sets the GTE rotation and translation matrices to the world-space matrix
 static inline VOID Trans_ws_set(VOID)
 {
     SetRotMatrix(&GsWSMATRIX);
@@ -71,41 +71,45 @@ VOID Eff_sprt_trans(VOID)
     register ULONG nSpr;         // sprite count of the current animation frame
     ULONG* pOt;                  // ordering table of the current draw buffer
     LONG Proj;                   // projection distance derived from the cut's ViewR
-    register ULONG D0;           // scratch: effect X position, then packet code (0x2E semi-transparent, 0x2C opaque)
+    register ULONG D0;           // scratch: draw buffer index, effect X position, then packet code (0x2E semi-transparent, 0x2C opaque)
     register ULONG D1;           // scratch: effect Y position, then default sprite size (Twh)
     register ULONG D2;           // scratch: effect Z position, then sprite geometry offset (pGp)
     register ULONG Be_flg;       // copy of the effect's Be_flg
-    ULONG Flg;                   // nonzero while the GTE holds a per-effect or mirror matrix instead of GsWSMATRIX
+    ULONG Flg;                   // nonzero while the GTE holds a per-effect or mirror matrix instead of GsWSMATRIX; not initialised before its first test
     MATRIX m;                    // effect matrix composed with the world matrix, loaded into the GTE
     MATRIX workm;                // effect position, then its rotation matrix
     MATRIX workm2;               // effect local matrix before composition with the world matrix
     VECTOR Vec;                  // effect position for the mirror visibility test
-    __complex__ unsigned long matrix_address; // selector/matrix address encoding and packet-row/table displacement, via address-XOR aliasing
-    __complex__ unsigned long global_address; // immutable G address consumed by table setup and final cursor decoding
+    ULONG cbuf_id_code;          // XOR-encoded address of G.Cbuf_id
+    ULONG prim_offset;           // byte offset of this frame's buffer within Trans.Prim_poly_ft4
+    ULONG view_r;                // ViewR of the current camera cut
+    ULONG ot_offset;             // byte offset of this frame's ordering table within G
+    ULONG g_addr;                // address of G, used for pOt and to XOR the final cursor
+    ULONG ws_matrix_code;        // XOR-encoded address of GsWSMATRIX
 
     pP = Trans.pPoly_ft4_keep;
 
-    __real__ matrix_address = ((ULONG)&G.Cbuf_id + 0x20000UL) ^ (ULONG)&Esp[96];
-    D0 = *(UCHAR*)((__real__ matrix_address ^ (ULONG)&Esp[96]) - 0x20000UL);
-    __imag__ matrix_address = D0 << 4;
-    __imag__ matrix_address -= D0;
-    __imag__ matrix_address <<= 10;
-    pP_limit = (POLY_FT4*)((ULONG)&Trans.Prim_poly_ft4[0][384] + __imag__ matrix_address);
+    cbuf_id_code = ((ULONG)&G.Cbuf_id + 0x20000UL) ^ (ULONG)&Esp[96];
+    D0 = *(UCHAR*)((cbuf_id_code ^ (ULONG)&Esp[96]) - 0x20000UL);
+    prim_offset = D0 << 4;
+    prim_offset -= D0;
+    prim_offset <<= 10;
+    pP_limit = (POLY_FT4*)((ULONG)&Trans.Prim_poly_ft4[0][384] + prim_offset);
 
-    __real__ matrix_address = (G.pRoom)->Cut[G.SaveData.Cut_no].ViewR;
-    Proj = __real__ matrix_address >> 7;
+    view_r = (G.pRoom)->Cut[G.SaveData.Cut_no].ViewR;
+    Proj = view_r >> 7;
 
     pCcut = G.Cccut;
-    __real__ matrix_address = D0 * sizeof(G.Ot1[0]);
-    __real__ matrix_address += (ULONG)&((tagGLOBAL*)0)->Ot1;
-    __real__ global_address = (ULONG)&G;
-    pOt = (ULONG*)(__real__ global_address + __real__ matrix_address);
+    ot_offset = D0 * sizeof(G.Ot1[0]);
+    ot_offset += (ULONG)&((tagGLOBAL*)0)->Ot1;
+    g_addr = (ULONG)&G;
+    pOt = (ULONG*)(g_addr + ot_offset);
 
     pEff = &Esp[96];
 
     SetRotMatrix(&GsWSMATRIX);
-    __real__ matrix_address = ((ULONG)&GsWSMATRIX + 0x10000UL) ^ (ULONG)pEff;
-    SetTransMatrix((MATRIX*)((__real__ matrix_address ^ (ULONG)pEff) - 0x10000UL));
+    ws_matrix_code = ((ULONG)&GsWSMATRIX + 0x10000UL) ^ (ULONG)pEff;
+    SetTransMatrix((MATRIX*)((ws_matrix_code ^ (ULONG)pEff) - 0x10000UL));
 
 loop_start:
     pEff--;
@@ -232,8 +236,8 @@ loop_check:
         goto loop_start;
     }
     pP_limit = (POLY_FT4*)((ULONG)pP + 0x100UL);
-    pP_limit = (POLY_FT4*)((ULONG)pP_limit ^ __real__ global_address);
-    Trans.pPoly_ft4_keep = (POLY_FT4*)(((ULONG)pP_limit ^ __real__ global_address) - 0x100UL);
+    pP_limit = (POLY_FT4*)((ULONG)pP_limit ^ g_addr);
+    Trans.pPoly_ft4_keep = (POLY_FT4*)(((ULONG)pP_limit ^ g_addr) - 0x100UL);
 }
 
 VOID Esp_trans_main(register POLY_FT4* pP, register ESP_WORK* pEff, register ULONG Def_size, register ULONG nSpr, LONG Projection, register ULONG* pOt, register ULONG H_clarity, register ULONG pG_offset)
@@ -245,7 +249,7 @@ VOID Esp_trans_main(register POLY_FT4* pP, register ESP_WORK* pEff, register ULO
     LONG D0;                   // scratch: sprite count, then packed screen XY, then screen scale, then sprite X
     LONG D1;                   // scratch: screen depth (SZ), then sprite Y
     register LONG D2;          // scratch: projection numerator, then sprite coordinates
-    register LONG D3;          // scratch: packet address, then sprite coordinates
+    register LONG D3;          // scratch: effect Mag, then packet address, then sprite coordinates
     register ULONG Clut;       // CLUT id in the high halfword
     register ULONG Tpage;      // texture page id in the high halfword
     register LONG Hot_x;       // effect origin screen X, packed in the high halfword
@@ -342,7 +346,7 @@ VOID Esp_trans_3d(register POLY_FT4* pP, register ESP_WORK* pEff, register ULONG
     register LONG D3;         // scratch: far corner Y, then far texture V
     register ULONG Clut;      // CLUT id in the high halfword
     register ULONG Tpage;     // texture page id in the high halfword
-    ULONG Otz;                // average depth of the sprite, ordering table index
+    ULONG Otz;                // first corner's depth / 4, selects the ordering table slot
     SVECTOR Svec[4];          // sprite quad corners in effect space
     register ULONG* A0;       // pOt entry of the polygon
     register LONG Mag_x;      // horizontal magnification (12-bit fixed point)
@@ -414,7 +418,7 @@ loop_start:
     // RTPT transforms vertices 1 to 3
     gte_rtpt_b();
 
-    // depths below 128 are inside the near clip plane: the sprite is not drawn
+    // Otz below 128: return without linking this quad or building the remaining ones
     if ((Otz >> 7) == 0)
     {
         return;

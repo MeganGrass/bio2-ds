@@ -27,7 +27,7 @@
 #include "DEF\FLAG.H"
 #include "SPL_TBL.H"
 
-// SPL's wound-sprite primitive buffer, drawn through by Spl_kizu00
+// VRAM copy primitive used only by Spl_kizu00, which has no caller
 static DR_MOVE EM40_Prim;
 
 VOID* Spl_routine_0[9] =
@@ -177,10 +177,10 @@ static VOID Spl_mv42(register ENEMY_WORK* pEm)
 static VOID Spl_mv41(register ENEMY_WORK* pEm)
 {
     PARTS_W* pParts;        // this enemy's parts array
-    ULONG* pPacket2Save;    // part 0xF's original pPacket2, restored into part 0xB
-    ULONG* pPacketSave;     // part 0xF's original pPacket, restored into part 0xB
-    ULONG* pTmd2Save;       // part 0xF's original pTmd2, restored into part 0xB
-    ULONG* pTmdSave;        // part 0xF's original pTmd, restored into part 0xB
+    ULONG* pPacket2Save;    // part 0xF's original pPacket2, moved to part 0xB
+    ULONG* pPacketSave;     // part 0xF's original pPacket, moved to part 0xB
+    ULONG* pTmd2Save;       // part 0xF's original pTmd2, moved to part 0xB
+    ULONG* pTmdSave;        // part 0xF's original pTmd, moved to part 0xB
     ULONG* pCopy;           // temporary for moving part 0xB's model pointers into part 0xF
 
     if ((pEm->Type & 0x800) != 0)
@@ -275,9 +275,9 @@ static VOID Spl_mv00(register ENEMY_WORK* pEm)
 static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     PARTS_W* pParts;        // this enemy's parts array
-    USHORT parts0_pos_y;    // part 0 base height for this Id, taken from parts0_y_tbl
-    ULONG id_a;             // copy of pEm->Id used for the player-form Id compare
-    USHORT parts0_y_tbl[28] =    // part 0 base height, indexed by Id - 0x40
+    USHORT parts0_pos_y;    // Parts0_pos_y value for this Id, taken from parts0_y_tbl
+    ULONG id_a;             // copy of pEm->Id compared against 0x41, 0x43, 0x45 and 0x4F
+    USHORT parts0_y_tbl[28] =    // Parts0_pos_y (4.12 scale of the motion's root y), indexed by Id - 0x40
     {
         4219,   // 0 //
         4178,   // 1 //
@@ -308,7 +308,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
         4096,   // 26 //
         4096    // 27 //
     };
-    struct    // attack-collision tables, indexed by Id - 0x40
+    struct    // collision-box (Atd[0]) tables, indexed by Id - 0x40
     {
         USHORT ofs_y[28];    // Atd Ofs_y/At_h basis
         USHORT at[28];       // Atd At_w/At_d/W/D size
@@ -594,7 +594,7 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
     ULONG* pTmd2Save;       // part 0xF's original pTmd2
     ULONG* pTmdSave;        // part 0xF's original pTmd
     ULONG* pCopy;           // temporary for moving part 0xB's model pointers into part 0xF
-    USHORT life;            // saved player life (SaveData.Dummy[0]) restored when this enemy is the sub-player
+    USHORT life;            // saved sub-player life (SaveData.Dummy[0]), loaded while STAT_SUB_PLAYER is on
 
     if ((pEm->Type & 0x400) != 0)
     {
@@ -722,7 +722,7 @@ static VOID Spl_in44(register ENEMY_WORK* pEm)
 
 static VOID Spl_in45(register ENEMY_WORK* pEm)
 {
-    USHORT life;            // saved player life (SaveData.Dummy[0]) restored when this enemy is the sub-player
+    USHORT life;            // saved sub-player life (SaveData.Dummy[0]), loaded while STAT_SUB_PLAYER is on
     ULONG be_flg;           // part 0xF's Be_flg before the 0x40 bit is added
     ULONG flg;              // Common_flg test result gating part 0xF's visibility
     PARTS_W* pParts;        // this enemy's parts array
@@ -814,8 +814,8 @@ static VOID Spl_in4a(ENEMY_WORK* pEm)
         pPartA->Be_flg = 1;
     }
     idx = 7;
-    // when either form bit (0x100 or 0x200) is set, each table entry copies the partner part into its
-    // slot without swapping, and the Type form bits are then cleared
+    // when either form bit (0x100 or 0x200) is set, each table entry's first part takes the partner's
+    // model pointers without swapping, and the Type form bits are then cleared
     if ((pEm->Type & 0x100) || (pEm->Type & 0x200))
     {
         do
@@ -1133,8 +1133,8 @@ static VOID Spl_chenge03(ENEMY_WORK* pEm)
 
 static VOID Spl_kizu00(ENEMY_WORK* pEm)
 {
-    DR_MOVE* Prim;      // alias for the static wound-sprite VRAM copy primitive EM40_Prim
-    RECT Rect;          // source VRAM rectangle of the wound texture
+    DR_MOVE* Prim;      // alias for the static VRAM copy primitive EM40_Prim
+    RECT Rect;          // source VRAM rectangle of the copy
     ULONG Tpage;        // enemy texture page, reduced to 0-15 within its half of VRAM
     ULONG Off_v;        // VRAM V offset of the texture page half (0 or 0x100)
 
@@ -1176,9 +1176,6 @@ static VOID Spl_chenge02(register ENEMY_WORK* pEm)
     }
 }
 
-// poly-id lists for Spl_chenge04/05/06/07/08/09/10 (Texture_Move_GT3/GT4 pPoly_no: byte 0 is the
-// poly count, followed by that many poly ids)
-
 static VOID Spl_chenge04(register ENEMY_WORK* pEm)
 {
     PARTS_W* pParts;        // this enemy's parts array
@@ -1187,6 +1184,8 @@ static VOID Spl_chenge04(register ENEMY_WORK* pEm)
     ULONG* pPacket2Save;    // part 0x10's pPacket2, handed to part 1
     ULONG* pTmdSave;        // part 0x10's pTmd, handed to part 1
     ULONG* pMw;             // part 8's model-work base (Attribute) for the Texture_Move_GT3/GT4 calls
+    // poly-id lists for Spl_chenge04/05/06/07/08/09/10 (Texture_Move_GT3/GT4 pPoly_no: byte 0 is the
+    // poly count, followed by that many poly ids)
     UCHAR kuchi3[] =    // GT3 (triangle) polygon indices retextured by Texture_Move_GT3
     {
         0x20,   // 0 //
@@ -1817,14 +1816,14 @@ static VOID Spl_chenge08(register ENEMY_WORK* pEm)
         0x3E,   // 12 //
         0x42    // 13 //
     };
-    UCHAR kubi4[] =
+    UCHAR kubi4[] =    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
     {
         0x04,   // 0 //
         0x03,   // 1 //
         0x05,   // 2 //
         0x0F,   // 3 //
         0x23    // 4 //
-    };    // GT4 (quad) polygon indices retextured by Texture_Move_GT4
+    };
 
     Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
     pMw = &pEm->pSin_parts_ptr[8].Attribute;

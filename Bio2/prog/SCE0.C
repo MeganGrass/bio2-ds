@@ -246,7 +246,7 @@ UCHAR em_se_tbl[200] =
 };
 
 // Script opcode handler table, 143 entries (opcodes 0x00..0x8E). Sce_scheduler_set/Sce_scheduler copy it
-// into the ScratchPad each frame before running any task.
+// into the ScratchPad before running tasks; the copy size 0x400 is larger than the 0x23C-byte table.
 SCE_JMP_FUNC Sce_jmp_tbl[143] =
 {
     (SCE_JMP_FUNC)Nop,              // 0 //
@@ -516,7 +516,7 @@ UCHAR Em_kind_tbl[116] =
 
 };
 
-// scenario state, sizeof(SCENARIO) 5236; the file bytes are all zero
+// scenario state, sizeof(SCENARIO) 5236
 SCENARIO Sce;
 
 VOID Sce_test_init(VOID)
@@ -669,7 +669,7 @@ VOID Sce_rnd_set(VOID)
         D0 = ((Sce.Random_base + (D1 >> 16)) & 0xFFFF) + (D1 & 0xFFFF0000);
         Sce.Random_base = D0;
     }
-    G.SaveData.Sce_random = (SHORT)D0;
+    G.SaveData.Sce_random = (SHORT)D0;    // low halfword only
 }
 
 VOID Sce_model_init(VOID)
@@ -843,9 +843,7 @@ VOID Event_init(SCE_TASK* pSce, ULONG Evt_no)
     pSce->Status = 1;
     pSce->Routine0 = 0;
     pSce->pS_SP = pSce->Stack[(SCHAR)pSce->Sub_ctr];
-    /* Loop_ctr is CHAR (unsigned in this build); the stored value loads as -1 (0xFFFF),
-       where an unsigned char gives 0xFF. The signed char store and the byte written
-       (0xFF) are the same either way. */
+    // only level 0 is reset, whatever Sub_ctr is
     pSce->Ifel_ctr[0] = -1;
     pSce->Loop_ctr[0] = -1;
     pSce->Data = pScd + D0;
@@ -873,6 +871,7 @@ VOID Event_exec(ULONG Task_level, ULONG Evt_no)
                 Task_level++;
                 pTask++;
 
+                // never true: the loop condition stops at 9
                 if (Task_level >= 10) return;
             }
         }
@@ -888,6 +887,7 @@ VOID Event_exec(ULONG Task_level, ULONG Evt_no)
             {
                 Task_level++;
 
+                // never true: the loop condition stops at 13
                 if (Task_level >= 14) return;
             }
         }
@@ -908,8 +908,7 @@ VOID Event_exec(ULONG Task_level, ULONG Evt_no)
 
 VOID Sce_col_chg_init(VOID)
 {
-    /* the frame holds one 8-byte local slot above the 16-byte argument area, never read;
-       one INT rounds up to that 8-byte slot. */
+    // never read; reserves one 8-byte stack slot to keep the frame size
     volatile INT Rsv[1];  // unused; reserves this stack slot
     ULONG D0;             // number of colour-change entries (Ccol_no)
     ULONG i;              // entry being initialised

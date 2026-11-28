@@ -320,10 +320,10 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
 VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
 {
     ENEMY_WORK* pEw;      // current actor being tested against the water
-    ENEMY_WORK* pEw2;     // end of the object-model array
+    ENEMY_WORK* pEw2;     // end of the room's object models
     ENEMY_WORK** ppEw;    // cursor into the enemy pointer list
 
-    // the player (pEnemy[0]) is always subdivided; the partner (pEnemy[1]) only while its Be_flg bit 0 is set
+    // the player (pEnemy[0]) is always tested; the partner (pEnemy[1]) only while its Be_flg bit 0 is set
     Mizu_div_main(pOwork, Size_x, Size_z, G.pEnemy[0]);
 
     if (G.pEnemy[1]->Be_flg & 1)
@@ -331,7 +331,7 @@ VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
         Mizu_div_main(pOwork, Size_x, Size_z, G.pEnemy[1]);
     }
 
-    // object models (stride sizeof(OBJ_MODEL_WORK))
+    // the room's first nOmodel object models (stride sizeof(OBJ_MODEL_WORK))
     pEw = (ENEMY_WORK*)G.Ob_model;
     pEw2 = (ENEMY_WORK*)(G.Ob_model + G.pRoom->nOmodel);
     for (; pEw < pEw2; pEw = (ENEMY_WORK*)((OBJ_MODEL_WORK*)pEw + 1))
@@ -367,7 +367,7 @@ VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WOR
     SVECTOR Svec[4];       // corners of the sub-polygon being projected
     MATRIX m;              // rotation, then the combined world-to-screen matrix
     MATRIX workm;          // water model's local-to-world matrix
-    LONG otz[2];           // OTZ words of the two stszotz calls
+    LONG otz[2];           // OTZ words of the two stszotz calls; only otz[0] (first corner) picks the OT slot
     POLY_GT4* pP0;         // original cell polygon, then the subdivision polygons
     USHORT* A0;            // cell-occupancy bitmask row (bit 15 = first cell)
     UCHAR* A1;             // current row of Div_prim_coord
@@ -479,7 +479,7 @@ loop_out:
         i++;
         gte_stsxy3((LONG*)&pP0->x1, (LONG*)&pP0->x2, (LONG*)&pP0->x3);
         gte_stszotz(&otz[1]);
-        A3 = (ULONG*)(((otz[0] >> 3) << 2) + (LONG)A2); // byte offset (otz >> 3) * 4, added to the OT base A2
+        A3 = (ULONG*)(((otz[0] >> 3) << 2) + (LONG)A2); // OT base A2 + (otz >> 3) entries, with no clamp or mask
         addPrim(A3, pP0);
         pP0 += 2;
     }

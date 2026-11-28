@@ -1,9 +1,5 @@
-/* midinote.c - LIBSND member MIDINOTE (no PSY-Q archive member matches).
- * Same logic as the 4.1-4.7 MIDINOTE member: note-on with velocity 0 is a
- * key-off; otherwise the key-on is skipped while the channel's bit is set in
- * the halfword channel mask at score+0x80.  This member reads the VAB id at +0x26
- * unsigned (lbu; the 4.1 member sign-extends it).
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* midinote.c - LIBSND member MIDINOTE: _SsNoteOn.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsNoteOn(short sep_no, short seq_no, unsigned char note, unsigned char vol)

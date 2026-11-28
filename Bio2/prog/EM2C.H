@@ -31,24 +31,26 @@
 #endif
 
 /*
-    dispatches the enemy main routine by Routine_0
-*/
+    runs Em2c_Init when Routine_0 is 0 and Em2c_Move when it is 1
+ */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    sets up the enemy on first entry and starts its joint motion
-*/
+    first-frame setup: sets the routine word to 1, steps the joint motion,
+    sets Damage_cnt to 0x80 and Be_flg bits 0x44A, claims a shadow slot and
+    spawns the effects
+ */
 static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    advances the enemy's joint motion once it is clear to move
-*/
+    waits until Sce_free0 is nonzero, then plays motion 0 once and stays idle
+ */
 static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs three particle effects on parts 0-2; the first vector setup is
-    overwritten before use
-*/
+    spawns one effect on each of parts 0-2; the second offset assignment
+    (y 500) is overwritten before it is used
+ */
 static VOID Em2c_esp_set(ENEMY_WORK* pEm);
 
 #endif // EM2C_H

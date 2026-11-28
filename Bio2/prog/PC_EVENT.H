@@ -13,6 +13,7 @@
 
 #include "DEF\TYPES.H"
 
+// no code references the MES_*, DUMMY*, E1_* or E2_* enumerators below
 enum
 {
     MES_A00,
@@ -79,26 +80,38 @@ enum
 };
 
 /*
-    per-frame handler for the DOOR LOCK SERVICE terminal
+    per-frame handler for the DOOR LOCK SERVICE terminal, stepped by
+    G.Up_eve_rtn: shows whether the hall side doors are locked, offers to use
+    the ID card (item 0x35), and on use consumes it, sets Common_flg bit 0x46
+    and plays the unlock cuts. draws the console and window each frame
  */
 VOID Computer200(VOID);
 
 /*
-    per-frame handler for the fingerprint and guest-registration terminal
+    per-frame handler for the fingerprint and guest-registration terminal,
+    stepped by G.Up_eve_rtn: user name entry, where "GUEST" sets
+    STAT_GUEST_REG and Common_flg bit 0x5B; when entered with STAT_GUEST_REG
+    set it shows the registration-complete pages and clears that flag. draws
+    the console and window each frame
  */
 VOID Computer613(VOID);
 
 /*
-    opens a computer terminal window and resets the shared work area
+    reset the console, sprites and keyboard cursor in pCom_work, save
+    G.Next_cut_no, switch to cut Cut_no and sleep one frame; with Open_flg,
+    play a sound and animate the window frame open, sleeping until done
  */
 VOID Computer_init(ULONG Cut_no, ULONG Open_flg);
 
 /*
-    closes the current computer terminal window and restores the previous background
+    end the terminal: with Close_flg, play a sound and animate the frame
+    closed; then clear the event state, release the work area, restore the
+    saved cut, resume task 0 and end this task
  */
 VOID Computer_exit(ULONG Close_flg);
 
-// message bytes passed to Cprint by Computer200 (case 5, missing/used-up ID card)
+// "]" (new line), passed to Cprint by Computer200 state 5 when the ID card is not held or
+// Moji.Mess_flg bit 0 is set after the prompt
 extern const UCHAR s_Pc_event_msg_80010c78[4];
 
 // Computer200 and Computer613 message strings
@@ -121,10 +134,10 @@ extern const UCHAR s_Please_wait_025__025__025__025___80010e24[40];     // "Plea
 extern const UCHAR s_Registration_complete____80010e4c[28];             // "Registration complete.]]"
 extern const UCHAR s_C613_guest_reg_valid_24h_msg[44];    // "Guest registration is valid]for 24 hours.]"
 
-// packed message continuation bytes shared by Computer200's messages, indexed via pc_mes_ofs
+// byte data indexed via pc_mes_ofs; Computer200 stores pointers into it that are never read
 extern UCHAR pc_mes_data[160];
 
-// byte offsets into pc_mes_data for each Computer200 message's continuation text
+// byte offsets into pc_mes_data used by Computer200
 extern USHORT pc_mes_ofs[10];
 
 // Computer200 state values

@@ -38,7 +38,7 @@
 
 #define CNF_SE(id) Snd_se_stad((id), (VECTOR*)0)
 
-// first sprite (Cnf_spr index) and sprite count of each option row
+// first sprite (Cnf_work index) and sprite count of each option row
 MODE Cnf_st[CNF_ROW_COUNT] =
 {
     { 0x00, 14 },   // 0 //
@@ -50,7 +50,7 @@ MODE Cnf_st[CNF_ROW_COUNT] =
 };
 
 // glyph u, v, w, h in the CONFIG TIM page; 72 glyphs
-UCHAR Cnf_uv[72][4] =
+UCHAR Cnf_char[72][4] =
 {
     { 0x00, 0x00, 13, 14 }, // 0 //
     { 0x0F, 0x00, 13, 14 }, // 1 //
@@ -127,7 +127,7 @@ UCHAR Cnf_uv[72][4] =
 };
 
 // flags, row, otz, glyph sequence, x, y; rows 6-8 are the background tiles and the scrolling marquee rows
-CNF_SPR Cnf_spr[CNF_SPR_COUNT] =
+CNF_SPR Cnf_work[CNF_SPR_COUNT] =
 {
     { 0x27, 0, 10, 0x11,   37,  77 },   // 0 //
     { 0x05, 0, 10, 0x37,   37,  95 },   // 1 //
@@ -223,7 +223,7 @@ CNF_SPR Cnf_spr[CNF_SPR_COUNT] =
     { 0x01, 8, 20, 0x0F,  300, 191 }    // 91 //
 };
 
-// glyph sequences (Cnf_uv ids), each ended by 0xFF
+// glyph sequences (Cnf_char ids), each ended by 0xFF
 UCHAR Mojiretu[235] =
 {
     0x38,   // 0 //
@@ -493,25 +493,25 @@ ULONG Cnf_unused_word RAM_SECTION("CONFIG.data") = 0;   // no code reads this
 ULONG Cnf_unused_word = 0xAA867000;   // no code reads this
 #endif
 
-UCHAR Cnf_status;   // screen flags (bit 3 = partial fade)
+UCHAR Cnf_status;   // screen flags, bit list in CONFIG.H
 UCHAR Bak_cut;      // Cut_no saved on entry
-UCHAR Cnf_fo_frame; // fade toggle
-UCHAR Cnf_se_chg_x; // volume step, 1 or 10 while held
-UCHAR Cnf_se_ctr_c; // frames the volume key has been held
-UCHAR Cnf_lit;      // LRGB file index
+UCHAR Cnf_fo_frame; // set on the first Config_fade_out_set frame
+UCHAR Cnf_se_chg_x; // volume step, 1 or 10 once a volume key stays held
+UCHAR Cnf_se_ctr_c; // volume changes made while left/right is held
+UCHAR Cnf_lit;      // index into the TIM file table of Config_lrgb
 UCHAR Cnf_cur[3] RAM_SECTION("CONFIG.curs") = {0, 0, 0};
 UCHAR Cnf_cursorx0 RAM_SECTION("CONFIG.curs") = 0;   // row 3 cursor
 UCHAR Cnf_cursorx1 RAM_SECTION("CONFIG.curs") = 0;   // row 4 cursor
 UCHAR Cnf_cursorx2 RAM_SECTION("CONFIG.curs") = 0;   // row 5 cursor; also Cnf_cdd, the key-config working copy
 UCHAR Cnf_mode_naw RAM_SECTION("CONFIG.curs") = 0;   // current option row (0-5)
-UCHAR Cnf_cheat_sw RAM_SECTION("CONFIG.curs") = 0;   // counts pad bit 0x80 presses while bit 8 is held
+UCHAR Cnf_cheat_sw RAM_SECTION("CONFIG.curs") = 0;   // counts Square presses while R1 is held
 UCHAR Cnf_scrl_old RAM_SECTION("CONFIG.curs") = 0;   // saved Main.Scrl_type
-UCHAR Cnf_kido RAM_SECTION("CONFIG.curs") = 0;       // animation counter
+UCHAR Cnf_kido RAM_SECTION("CONFIG.curs") = 0;       // frame counter for the colour pulse
 UCHAR Cnf_ecltpad[4] RAM_SECTION("CONFIG.curs") = {0, 0, 0, 0};   // alignment padding
-USHORT Cnf_eclt[512] RAM_SECTION("CONFIG.curs") = {0};   // second CLUT row of CONFIG.TIM, 256 x 2 pixels
+USHORT Cnf_eclt[512] RAM_SECTION("CONFIG.curs") = {0};   // saved VRAM rows 510-511, 256 x 2 pixels
 UCHAR Cnf_r_no RAM_SECTION("CONFIG.curs") = 0;       // state index (0-5), dispatched by Config_tblj
 UCHAR Cnf_pad_md_sw RAM_SECTION("CONFIG.curs") = 0;  // copy of Pad_device_now
-UCHAR Cnf_mode_next RAM_SECTION("CONFIG.curs") = 0;  // pending option / mode
+UCHAR Cnf_mode_next RAM_SECTION("CONFIG.curs") = 0;  // option row to switch to
 UCHAR Cnf_rgbpad RAM_SECTION("CONFIG.curs") = 0;     // alignment padding
 ULONG B_rgb RAM_SECTION("CONFIG.curs") = 0;          // pulse colour (RGBC)
 VOID* pBak_light RAM_SECTION("CONFIG.curs") = (VOID*)0;   // saved pRoom->pLight
@@ -554,7 +554,7 @@ VOID Config_fade_in_wait(VOID)
 
 VOID Config_fade_out_set(VOID)
 {
-    RECT rect;          // VRAM rectangle passed to Fade_adjust as the fade area
+    RECT rect;          // screen rectangle passed to Fade_adjust as the fade area
 
     if ((Cnf_status & 8) != 0)
     {
@@ -588,7 +588,7 @@ VOID Config_fade_out_set(VOID)
 
 VOID Config_fade_out_wait(VOID)
 {
-    RECT rect;          // VRAM rectangle passed to Fade_adjust as the fade area
+    RECT rect;          // screen rectangle passed to Fade_adjust as the fade area
 
     if (Fade_status(0) == 0)
     {
@@ -605,7 +605,7 @@ VOID Config_fade_out_wait(VOID)
         {
             if (Cnf_mode_next == 4 || Cnf_mode_next == 1)
             {
-                // leave to the colour-TIM reload (state 5)
+                // entering row 1 or 4: load that screen's TIM (state 5)
                 Bg_set_mode(2, 0);
                 Cnf_status |= 1;
                 Bg_set_mode(0, 0);
@@ -628,7 +628,7 @@ VOID Config_fade_out_wait(VOID)
             }
             else
             {
-                // back to the option list with the mode bit cleared
+                // leaving row 1 or 4: clear Cnf_status bit 0 and go to state 0
                 Bg_set_mode(2, 0);
                 Cnf_r_no = 0;
                 Cnf_status &= 0xFE;
@@ -637,7 +637,7 @@ VOID Config_fade_out_wait(VOID)
         }
         else
         {
-            // sub-screen case: stay on the same option screen, just return to state 0
+            // neither row is 1 or 4: fade back in over the partial area and go to state 0
             *(ULONG*)&rect.x = 0x300000;
             *(ULONG*)&rect.w = 0x8F0140;
             Fade_adjust(0, 0x7FFF, 0xFFFFFF, &rect);
@@ -656,7 +656,7 @@ VOID Config_fade_out_wait(VOID)
 VOID Config_init(VOID)
 {
     RECT rect0;         // VRAM destination rectangle for the CONFIG TIM pixel data
-    RECT rect1;         // VRAM rectangle for the saved palette row, then the CLUT upload
+    RECT rect1;         // VRAM rows 510-511: saved to Cnf_eclt, then reused to upload two CLUT rows
     TIM_IMAGE tim_image; // parsed header of the loaded CONFIG TIM
     TIM_IMAGE* ptim;    // Cd_read result, then the ReadTIM result
     UCHAR cbuf_save;    // G.Cbuf_id saved while both draw buffers are cleared
@@ -709,13 +709,13 @@ VOID Config_init(VOID)
     StoreImage(&rect1, (ULONG*)Cnf_eclt);
     DrawSync(0);
 
-    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, (ULONG*)0x80198000, 1, (UCHAR*)"CONFIG_TIM_LD");
+    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, (ULONG*)TIMFile, 1, (UCHAR*)"CONFIG_TIM_LD");
     if ((LONG)ptim == -1)
     {
         Cnf_debug |= 1;
     }
 
-    if (OpenTIM((ULONG*)0x80198000) != 0)
+    if (OpenTIM((ULONG*)TIMFile) != 0)
     {
         Cnf_debug |= 2;
     }
@@ -750,11 +750,11 @@ VOID Config_init(VOID)
 
 VOID Config_exit(VOID)
 {
-    ULONG ret;          // Cd_read result; 0xFFFFFFFF means the load failed
+    ULONG ret;          // Cd_read result, tested against 0xFFFFFFFF, which Cd_read never returns
     RECT rect0;         // VRAM destination rectangle for the restored CORE01 TIM and palette
     TIM_IMAGE tim_image;   // unused; reserves stack space
 
-    ret = Cd_read(CORE01_TIM, (ULONG*)0x80198000, 1, (UCHAR*)"CORE01_TIM_LD");
+    ret = Cd_read(CORE01_TIM, (ULONG*)TIMFile, 1, (UCHAR*)"CORE01_TIM_LD");
     Bg_set_mode(2, 0);
 
     if (ret == 0xFFFFFFFF)
@@ -764,7 +764,7 @@ VOID Config_exit(VOID)
 
     *(ULONG*)&rect0.x = 0x1000380;
     *(ULONG*)&rect0.w = 0x1000080;
-    LoadImage(&rect0, (ULONG*)0x80198000);
+    LoadImage(&rect0, (ULONG*)TIMFile);
     DrawSync(0);
 
     *(ULONG*)&rect0.x = 0x1FE0000;
@@ -874,10 +874,10 @@ VOID Config_padd_opt(VOID)
                 }
                 pSt1 = &Cnf_st[1];
                 Cnf_cdd = Cnf_cur[1] = G.SaveData.Key_idx;   // one chained assignment of Cnf_cursorx2 and Cnf_cur[1], not two
-                Cnf_spr[pSt1->Moji_tbl_top + 0].Be_flg = 0;
-                Cnf_spr[pSt1->Moji_tbl_top + 1].Be_flg = 0;
-                Cnf_spr[pSt1->Moji_tbl_top + 2].Be_flg = 0;
-                Cnf_spr[pSt1->Moji_tbl_top + Cnf_cdd].Be_flg = 5;
+                Cnf_work[pSt1->Moji_tbl_top + 0].Be_flg = 0;
+                Cnf_work[pSt1->Moji_tbl_top + 1].Be_flg = 0;
+                Cnf_work[pSt1->Moji_tbl_top + 2].Be_flg = 0;
+                Cnf_work[pSt1->Moji_tbl_top + Cnf_cdd].Be_flg = 5;
                 while (Pad_device_now == 0)
                 {
                     Task_sleep(1);
@@ -886,7 +886,7 @@ VOID Config_padd_opt(VOID)
                 return;
 
             case 2:
-                // sound-type sub-option (stereo / mono)
+                // vibration sub-screen: Sound_mode bit 0x80 means vibration off (cursor 1)
                 if ((G.Sound_mode & 0x80) != 0)
                 {
                     CNF_GET_SPR(2, 0).Be_flg = 5;
@@ -914,7 +914,7 @@ VOID Config_padd_opt(VOID)
                     Cnf_cur[Cnf_mode_next] = 4;
                     return;
                 }
-                // stereo off: falls through to the cursor reset of cases 4 and 5
+                // stereo selected (bit 0 clear): falls through to the cursor reset of cases 4 and 5
             case 4:
             case 5:
                 Cnf_cur[Cnf_mode_next] = 0;
@@ -924,7 +924,7 @@ VOID Config_padd_opt(VOID)
     }
     else
     {
-        // cursor move (left / right) on the option list
+        // cursor move (up / down) on the option list
         if ((G.System_flg & SYS_PAD_REPEAT) == 0)
         {
             return;
@@ -965,7 +965,7 @@ VOID Config_padd_con(VOID)
 {
     if ((G.System_flg & SYS_IN_GAME) != 0)
     {
-        // held Select (0x8) with the cheat code button (0x80) counts up
+        // with R1 (0x8) held, Square (0x80) as the only new press counts up; the tenth toggles the cheat state
         if ((G.Padd & 8) != 0 && G.Padd_trg == 0x80)
         {
             Cnf_cheat_sw++;
@@ -993,8 +993,8 @@ VOID Config_padd_con(VOID)
         }
     }
 
-    // pad type changed underneath us (controller plugged / unplugged): reopen the key-config screen;
-    // an unchanged, connected pad type is stored back
+    // a change to a different connected pad mode reopens the key-config screen (a disconnect is ignored);
+    // an unchanged, connected pad mode is stored back
     if (Cnf_pad_md_sw == Pad_device_now)
     {
         if (Pad_device_now != 0)
@@ -1027,7 +1027,8 @@ VOID Config_padd_con(VOID)
 
     if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
-        // accept: store the selected key-config index and the stereo bit
+        // accept: store the key-config index; Weapon_mugen bit 0 is cleared for index 2 and set
+        // otherwise. the sound played is the cancel one
         if (Cnf_cdd == 2)
         {
             G.SaveData.Weapon_mugen &= 0xFFFFFFFE;
@@ -1113,7 +1114,7 @@ VOID Config_padd_con(VOID)
         }
     }
 
-    // arrow sprite updates (always run when the key block above is skipped)
+    // arrow sprites: 4/6 replace 5/7 while Left/Right is held and the cursor is not on entry 3
     CNF_GET_SPR(Cnf_mode_naw, 4).Be_flg = 0;
     CNF_GET_SPR(Cnf_mode_naw, 5).Be_flg = 1;
     CNF_GET_SPR(Cnf_mode_naw, 6).Be_flg = 0;
@@ -1227,12 +1228,12 @@ VOID Config_padd_vib(VOID)
 VOID Config_padd_snd(VOID)
 {
     UCHAR cur_now;      // current cursor row of the active menu
-    ULONG mode;         // working copy of G.Sound_mode while the stereo bit is cleared
+    ULONG mode;         // working copy of G.Sound_mode while its mono bit (bit 0) is cleared or set
 
     Config_suuji(0, Volume_Bgm, Cnf_mode_naw);
     Config_suuji(3, Volume_Se, Cnf_mode_naw);
 
-    // cancel (Triangle), or Circle on the exit entry
+    // the cancel key, or the confirm key on the exit entry
     if ((G.Key_trg & KEY_CANCEL) != 0 || ((G.Key_trg & KEY_CONFIRM) != 0 && Cnf_cur[Cnf_mode_naw] == 3))
     {
         Cnf_r_no = 2;
@@ -1345,7 +1346,7 @@ VOID Config_padd_snd(VOID)
                 Config_suuji(0, Volume_Bgm, Cnf_mode_naw);
                 CNF_GET_SPR(Cnf_mode_naw, 7).Be_flg = 1;
                 // Seq_no is a sign-extended byte, so a closed slot passes -1.
-                // The volume is a signed INT division by 100 (mult/sra).
+                // The volume is a signed INT division by 100.
                 SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[0].Seq_no, (SHORT)((Seq_ctr[0].Vol.left * Volume_Bgm) / 100), (SHORT)((Seq_ctr[0].Vol.right * Volume_Bgm) / 100));
                 SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[1].Seq_no, (SHORT)((Seq_ctr[1].Vol.left * Volume_Bgm) / 100), (SHORT)((Seq_ctr[1].Vol.right * Volume_Bgm) / 100));
                 SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[2].Seq_no, (SHORT)((Seq_ctr[2].Vol.left * Volume_Bgm) / 100), (SHORT)((Seq_ctr[2].Vol.right * Volume_Bgm) / 100));
@@ -1436,7 +1437,8 @@ VOID Config_padd_snd(VOID)
         }
     }
 
-    // arrow sprite updates
+    // arrow sprites: reset all, then light the held direction on the BGM or SE entry
+    // (this overwrites the sprite flags set in the Left/Right cases above)
     CNF_GET_SPR(Cnf_mode_naw, 7).Be_flg = 0;
     CNF_GET_SPR(Cnf_mode_naw, 8).Be_flg = 1;
     CNF_GET_SPR(Cnf_mode_naw, 9).Be_flg = 0;
@@ -1579,22 +1581,22 @@ VOID Config_padd_res(VOID)
 
 VOID Config_move(VOID)
 {
-    UINT r0;        // key-config bit index into Botan_offset[Cnf_cdd], counts down from 0x11
-    UINT base1;     // Cnf_spr base index for the key-config glyph row
+    UINT r0;        // key-config bit index into Botan_offset[Cnf_cdd], runs 16 down to 0
+    UINT base1;     // Cnf_work index of the first of those 17 sprites
 
     switch (Cnf_mode_naw)
     {
     case 0:
-        Cnf_spr[6].Be_flg = 0x40;
-        Cnf_spr[7].Be_flg = 0x40;
-        Cnf_spr[8].Be_flg = 0x40;
-        Cnf_spr[9].Be_flg = 0x40;
-        Cnf_spr[10].Be_flg = 0x40;
-        Cnf_spr[11].Be_flg = 0x40;
-        Cnf_spr[12].Be_flg = 0x40;
-        Cnf_spr[G.SaveData.Key_idx + 6].Be_flg = 0x41;
-        Cnf_spr[(G.Sound_mode & 1) + 9].Be_flg = 0x41;
-        Cnf_spr[(G.Sound_mode >> 7) + 0xB].Be_flg = 0x41;
+        Cnf_work[6].Be_flg = 0x40;
+        Cnf_work[7].Be_flg = 0x40;
+        Cnf_work[8].Be_flg = 0x40;
+        Cnf_work[9].Be_flg = 0x40;
+        Cnf_work[10].Be_flg = 0x40;
+        Cnf_work[11].Be_flg = 0x40;
+        Cnf_work[12].Be_flg = 0x40;
+        Cnf_work[G.SaveData.Key_idx + 6].Be_flg = 0x41;
+        Cnf_work[(G.Sound_mode & 1) + 9].Be_flg = 0x41;
+        Cnf_work[(G.Sound_mode >> 7) + 0xB].Be_flg = 0x41;
         break;
     case 1:
         base1 = Cnf_st[1].Moji_tbl_top + 8;
@@ -1602,8 +1604,8 @@ VOID Config_move(VOID)
         do
         {
             r0--;
-            Cnf_spr[base1 + r0].Be_flg = 0;
-            Cnf_spr[base1 + r0].Be_flg =
+            Cnf_work[base1 + r0].Be_flg = 0;
+            Cnf_work[base1 + r0].Be_flg =
                 (UCHAR)((Botan_offset[Cnf_cdd] >> r0) & 1);
         } while (r0 != 0);
         break;
@@ -1639,25 +1641,25 @@ VOID Config_move(VOID)
 VOID Config_main_trans(VOID)
 {
     UINT row;           // sprite's row id, read via pb[-5]
-    UINT cnt;           // glyph-sequence index while scanning past prior sequences in Mojiretu
+    UINT cnt;           // count of sequence ends passed while scanning Mojiretu
     UINT glyph;         // glyph-sequence index to stop at, from pb[-3]
     UCHAR otz;          // ordering-table (depth) layer for this sprite, from pb[-4]
     UCHAR u1;           // right texel coord of the current glyph
     UCHAR v2;           // bottom texel coord of the current glyph
     USHORT flg;         // CLUT id to draw with; 0 means skip drawing this sprite
     ULONG rgb;          // primitive colour (RGBC)
-    SHORT px;           // draw x of the first glyph
+    SHORT px;           // draw x of the current glyph, advanced by each glyph's width
     SHORT py;           // draw y of the first glyph
     SHORT x1;           // bottom-right screen x of the current glyph quad
     SHORT y2;           // bottom-right screen y of the current glyph quad
-    UCHAR* uv;          // glyph metrics row from Cnf_uv (u, v, w, h)
+    UCHAR* uv;          // glyph metrics row from Cnf_char (u, v, w, h)
     UCHAR* pChars;      // cursor into the Mojiretu glyph-id stream
-    CNF_SPR* pc;        // walking pointer over Cnf_spr[]
+    CNF_SPR* pc;        // walking pointer over Cnf_work[]
     SHORT* ps;          // aliases pc's row/otz/glyph/x/y fields, see comment below
     UCHAR* pb;          // byte view of ps, used to reach the fields before it
     POLY_FT4* pPoly;    // next free primitive slot (from pOprim)
 
-    pc = Cnf_spr;
+    pc = Cnf_work;
     if ((Cnf_kido & 0x20) != 0)
     {
         B_rgb += 0x20202;
@@ -1678,23 +1680,23 @@ VOID Config_main_trans(VOID)
             flg = 0;
             if (row == Cnf_mode_naw)
             {
-                Cnf_spr[Cnf_st[row].Moji_tbl_top + Cnf_cur[row]].Be_flg |= 0x22;
+                Cnf_work[Cnf_st[row].Moji_tbl_top + Cnf_cur[row]].Be_flg |= 0x22;
                 rgb = 0x2C808080;
                 if ((pc->Be_flg & 4) != 0)
                 {
                     rgb = 0x2EA07070;
                 }
-                if (((G.System_flg & SYS_ALT_DATA_SET) != 0) && (pc == &Cnf_spr[37]))
+                if (((G.System_flg & SYS_ALT_DATA_SET) != 0) && (pc == &Cnf_work[37]))
                 {
                     rgb = 0x2C505050;
                 }
                 if ((Cnf_status & 0x20) != 0)
                 {
-                    if (pc == &Cnf_spr[37])
+                    if (pc == &Cnf_work[37])
                     {
                         rgb = 0x2C0000A0;
                     }
-                    if (pc == &Cnf_spr[38])
+                    if (pc == &Cnf_work[38])
                     {
                         rgb = 0x2C0000A0;
                     }
@@ -1717,7 +1719,7 @@ VOID Config_main_trans(VOID)
                     flg = 0x7FC0;
                     if (G.Cbuf_id != 0)
                     {
-                        // scrolling marquee rows (7 right, 8 left)
+                        // scrolling rows (7 moves right, 8 left, with wrap), stepped only when Cbuf_id is nonzero
                         if (row == 7)
                         {
                             ps[-1]++;
@@ -1764,7 +1766,7 @@ VOID Config_main_trans(VOID)
                 while (*pChars != 0xFF)
                 {
                     pPoly = (POLY_FT4*)pOprim;
-                    uv = Cnf_uv[*pChars];
+                    uv = Cnf_char[*pChars];
                     u1 = uv[0] + uv[2];
                     v2 = uv[1] + uv[3];
                     x1 = px + (USHORT)uv[2];
@@ -1797,7 +1799,7 @@ VOID Config_main_trans(VOID)
             }
         }
         pc++;
-    } while (pc != &Cnf_spr[CNF_SPR_COUNT]);
+    } while (pc != &Cnf_work[CNF_SPR_COUNT]);
 }
 
 VOID Config_suuji_trans(VOID)
@@ -1807,7 +1809,7 @@ VOID Config_suuji_trans(VOID)
     UCHAR u1;           // bottom-right texel x of the current digit
     UCHAR v2;           // bottom-right texel y of the current digit
     INT i;              // digit slot index into Suuji[]/pos_x[]/pos_y[], counts down from 5
-    UCHAR* uv;          // glyph metrics row from Cnf_uv (u, v, w, h)
+    UCHAR* uv;          // glyph metrics row from Cnf_char (u, v, w, h)
     POLY_FT4* pPoly;    // next free primitive slot (from pOprim)
 
     // draw x of each digit slot
@@ -1842,7 +1844,7 @@ VOID Config_suuji_trans(VOID)
         else
         {
             pPoly = (POLY_FT4*)pOprim;
-            uv = Cnf_uv[Suuji[i]];
+            uv = Cnf_char[Suuji[i]];
             u1 = uv[0] + uv[2];
             v2 = uv[1] + uv[3];
             x1 = pos_x[i] + (USHORT)uv[2];
@@ -1876,7 +1878,7 @@ VOID Config_suuji_trans(VOID)
 VOID Config_lrgb(VOID)
 {
     USHORT lrgb_file[3] = { PADDU_TIM, COLOR_TIM, PADDDSU_TIM };   // TIM file numbers
-    ULONG ret;          // Cd_read result; 0xFFFFFFFF means the load failed
+    ULONG ret;          // Cd_read result, tested against 0xFFFFFFFF, which Cd_read never returns
     // the trailing bytes after the NUL are alignment padding
 #ifdef DISC2
     static const UCHAR color_tim_ld_mess[16] =
@@ -1920,7 +1922,7 @@ VOID Config_lrgb(VOID)
     };
 #endif
 
-    ret = Cd_read((UINT)lrgb_file[Cnf_lit], (ULONG*)0x80198000, 0, (UCHAR*)color_tim_ld_mess);
+    ret = Cd_read((UINT)lrgb_file[Cnf_lit], (ULONG*)TIMFile, 0, (UCHAR*)color_tim_ld_mess);
     if (ret == 0xFFFFFFFF)
     {
         Cnf_debug |= 1;
@@ -1930,8 +1932,8 @@ VOID Config_lrgb(VOID)
 
 VOID Config_suuji(INT channel, UINT vol, INT option)
 {
-    INT spr_idx;    // Cnf_spr index of this channel's volume-label glyph
-    INT on;             // Be_flg value that shows the volume-label glyph
+    INT spr_idx;    // Cnf_work index of this channel's zero-volume sprite
+    INT on;             // Be_flg value that shows that sprite
 
     if (vol != 0)
     {
@@ -1955,7 +1957,7 @@ VOID Config_suuji(INT channel, UINT vol, INT option)
         {
             spr_idx = Cnf_st[option].Moji_tbl_top + 5;
         }
-        Cnf_spr[spr_idx].Be_flg = 0;
+        Cnf_work[spr_idx].Be_flg = 0;
     }
     else
     {
@@ -1972,6 +1974,6 @@ VOID Config_suuji(INT channel, UINT vol, INT option)
             spr_idx = Cnf_st[option].Moji_tbl_top + 5;
             on = 1;
         }
-        Cnf_spr[spr_idx].Be_flg = on;
+        Cnf_work[spr_idx].Be_flg = on;
     }
 }

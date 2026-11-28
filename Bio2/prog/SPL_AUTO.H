@@ -21,16 +21,18 @@
 
 extern ULONG Oma_Spl_updown_ck(register ENEMY_WORK* pEm);
 extern VOID Aida_Jh_move(register ENEMY_WORK* pEm);
-extern USHORT Up_add_Spl_tbl[];    // index Id + 0x10
-extern SHORT Down_add_Spl_tbl[];   // index Id + 0x10
-extern SHORT Down_add_tbl[];       // index Id + 8
+extern USHORT Up_add_Spl_tbl[];    // index Id + 0x10 when Id < 0x10, otherwise Id - 0x40
+extern SHORT Down_add_Spl_tbl[];   // index Id + 0x10 when Id < 0x10, otherwise Id - 0x40
+extern SHORT Down_add_tbl[];       // SPL_AUTO.C does not use it
 
-// Route points for the sub-player AI, one row per character ([1] is Sherry).
+// two (length, angle, angle) triples per row for Spl_soba_pos_set: goal mode 0, then goal mode 2
+// ([1] is the row for Ids 0x45/0x4F)
 extern SHORT Spl_r_pos[2][6];
 
-// Dispatch tables (filled by the game at link time); defined in SPL_AUTO.C. Aida_Move_type and
-// Sherry_Move_type index the per-move-type branch tables (mv_br_type00..0a), which pick the motion
-// for each AI state. The St_pos tables give the starting position for each character.
+// statically initialised dispatch tables, defined in SPL_AUTO.C. Aida_Move_type and Sherry_Move_type
+// are indexed by the move type (Type & 0xF); each entry runs its mv_br_type table (decision step,
+// indexed by Routine_1) and then the motion step for Routine_1. the St_pos tables give the goal-mode
+// bits OR'd into SPL_FREE Flg when the move type changes.
 extern VOID* Aida_Move_type[11];
 extern VOID* Aida_mv_br_type00[];
 extern VOID* Aida_mv_br_type01[];
@@ -67,386 +69,478 @@ extern VOID* Sherry_mv_br_type0a[];
 extern UCHAR Sherry_St_pos[12];
 
 /*
-    sets the sub-player's route target. Sherry (Ids 0x45, 0x4F) uses the second row of Spl_r_pos; the
-    sub-player walks to the Spl_r_pos point for its mode, or to the player when there is no guide
-    point. Root_ck then steps toward the goal, and Dist keeps the distance to it.
+    runs Root_ck for pEm. unless STAT_SUB_PLAYER is on and pEm is G.pEnemy[1], the target
+    is Sce_free2/Sce_free3 and nothing else is done. otherwise SPL_FREE Flg bits 0-1 pick the goal: 0 or 2 stores a
+    Spl_soba_pos_set point from the first or second Spl_r_pos triple (row 1 for Ids
+    0x45/0x4F), 1 reuses Goal_x/Goal_z, and 3 uses the local vector without setting it. a
+    goal outside every room area is replaced by the player's position. then sets Dist to
+    the XZ distance to Goal and pEnemy_neck to the player
 */
 extern VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm);
 
 /*
-    runs the per-frame sub-player AI. While At_em_flg bit 0x8000 is set, Blink counts up on its low 7
-    bits and sets bit 0x80 above 0x3C; Cool counts down toward zero. Sherry (Ids 0x45, 0x4F) runs
-    Sherry_move; everyone else runs Aida_move.
+    Routine_0 1: per-frame sub-player AI. while At_em_flg bit 0x8000 is set, Blink counts
+    frames in its low 7 bits (wrapping) with bit 0x80 set while the count is above 0x3C,
+    else Blink is cleared. counts Cool down, then runs Sherry_move for Ids 0x45/0x4F and
+    Aida_move for the others
 */
 extern VOID Spl_Auto(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    empty; kept as a placeholder entry point
+    empty; no caller in Bio2
 */
 extern VOID Aida(register ENEMY_WORK* pEm);
 
 /*
-    runs Aida_Jh_move before the sub-player's own move routine
+    pTbefore_func callback installed by Spl_in41: runs Aida_Jh_move
 */
 extern VOID Aida_before(register ENEMY_WORK* pEm);
 
 /*
-    empty
+    empty pTafter_func callback
 */
 extern VOID Aida_after(register ENEMY_WORK* pEm);
 
 /*
-    picks the nearer of two candidate positions (turned by dir, then by dir2 from pEm's own facing by
-    ll) and writes it to pPos; returns that candidate's distance
+    makes two points at distance ll from the player, at the player's Cdir_y plus dir and
+    plus dir2; writes the x and z of the one nearer to G.pEm (the first on a tie) to pPos,
+    leaving vy unwritten, and returns its XZ distance from G.pEm
 */
 extern ULONG Spl_soba_pos_set(register SHORT ll, register SHORT dir, register SHORT dir2, register SVECTOR* pPos);
 
 /*
-    finds the three living enemies nearest to pEm and fills pSpl_near_em/Em_l, nearest first
+    clears pSpl_near_em; when Enemy_num is nonzero, scans the slots from G.pEnemy[2],
+    skipping inactive ones and Type bits 0xC000, and stores each one's XZ distance from
+    pEm in L_spl. the three nearest with Life >= 0 and a clear neck-to-neck line go to
+    pSpl_near_em, nearest first, with Em_l (0xFFFF for an empty slot) and Em_dir; their
+    L_spl bits 30-31 get the rank 1-3 and Dir_spl the direction back toward pEm
 */
 extern VOID Spl_enemy_ck(register ENEMY_WORK* pEm);
 
 /*
-    checks pEm's position against the near enemies found by Spl_enemy_ck and returns a bit-flag/type
-    result bounded by Lim
+    returns the move type 0-10 for the near enemies. a point is "ahead" when Goto00_ck
+    with step 0x400 returns 0. with no near enemy: 0. with any closer than Lim, judged
+    from pEm: exactly one such gives 1 (ahead) or 3 (not); two or more give 5 (all
+    ahead), 7 (none ahead) or 9 (mixed). with none closer than Lim, judged from the
+    player: one near enemy gives 2 or 4; two or more give 6, 8 or 10
 */
 extern ULONG Spl_em_pos_ck(register ENEMY_WORK* pEm, register ULONG Lim);
 
 /*
-    among the near enemies, picks the one with the clearest line (Ok) or, failing that, a blocked one
-    (Ng); returns whichever is found, or 0
+    returns the last (farthest) near enemy for which pEm's Goto00_ck with step 0x400
+    returns 0; failing that the last of the other near enemies; or 0 with none
 */
 extern ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm);
 
 /*
-    returns the near enemy to lock onto that is not pYo, falling back to the player if only the player
-    is near
+    returns the last near enemy that is neither pYo nor the player's current target
+    (G.Player.pEnemy_ptr); failing that the player's target if it is among the near
+    enemies; else 0. pEm is not used
 */
 extern ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo);
 
 /*
-    applies Down_life to the player's damage count/life and sets routine 3 on death
+    damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
+    nonzero, only returns that count. otherwise takes Down_life from its Life and from
+    SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
+    plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
+    with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
+    Mode values reach no return statement
 */
 extern ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode);
 
 // Aida move routines also called directly from Spl_sce[0x16..0x1A] (SPL_SCE.C).
 
 /*
-    Aida's dive/grab attack: routine 2 scales and falls (nFloor from Pos_y), routine 3 steps the ground
-    catch and hit test, routine 4 runs the room-exit joint move
+    stair walk (Spl_sce[0x1A]; Sca_hit_stairs sets Timer0 = heading, Timer1 = step count,
+    Timer2 nonzero = going down): turns to the heading, changes nFloor by Timer1 (added,
+    or subtracted if Timer2 is nonzero), plays the room's first stair motion, its cycle
+    motion Timer1 - 1 times (none when Timer1 is 1) and its step-off motion, then turns bit 3 of Be_flg and bit 7 of Damage_cnt off, sets
+    Room_flg Set_flg_no and goes to Routine_1 6
 */
 extern VOID Aida_mv07(register ENEMY_WORK* pEm);
 
 /*
-    Aida's climb/mount attack state machine (Routine_3 cases 0-5)
+    climb up one level, stepped by Routine_3: sets Cdir_y from SPL_FREE Step, then eases
+    it each frame to a quarter turn (until Cdir_y & 0x3E0 is 0, then clears its low
+    byte); then, if Routine_2 bit 1 is set, goes on to the next Routine_1 (the drop).
+    otherwise plays the room's climb motion and part way through moves pEm forward, up
+    0x708 and one floor (at later motion frames for Ids 0x45/0x4F). at the end
+    Routine_1 becomes 0 for the sub-player, else 4 (from 0x16) or 5
 */
 extern VOID Aida_mv08(register ENEMY_WORK* pEm);
 
 /*
-    Aida's drag/carry attack state machine (Routine_3 cases 0-5); case 6's next_state uses the same
-    __complex__ unsigned char / __real__ idiom as Aida_mv08's case 4: both if/else branches write the
-    new Routine_1 value into next_state's real half so they share one register, which the later read
-    then reuses for the store back to Routine_1
+    jump down one level, stepped by Routine_3: take-off motion, a step forward off the
+    edge, a fall with growing speed until within 300 of the ground, then the landing
+    motion. at the end Routine_1 becomes 0 for the sub-player (STAT_SUB_PLAYER and
+    G.pEnemy[1]), else 4 (from 0x17) or 5
 */
 extern VOID Aida_mv09(register ENEMY_WORK* pEm);
 
 /*
-    Aida movement step. Spl_pos_ck_timer counts down; every 16th frame (timer reset to 0xF) the
-    position is re-checked. When the position check changes the low type nibble, the new start state
-    is loaded from Aida_St_pos with the 0x8000 flag set. The move routine for the low type nibble runs
-    every frame.
+    per-frame AI for Ids other than 0x45/0x4F. runs Spl_enemy_ck. when Spl_pos_ck_timer
+    is 0, clears the low byte of Type, ORs in a new move type (Type & 0xF) from
+    Spl_em_pos_ck with limit 3000, clears
+    Flg bit 0x8000 and, if the type changed, replaces Flg bits 0-1 with Aida_St_pos and
+    sets 0x8000; the timer restarts at 0xF, otherwise it counts down. then runs
+    Aida_Move_type for the move type
 */
 static VOID Aida_move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 00 step
+    move type 0: Aida_mv_br_type00 then Aida_mv_type00, both by Routine_1
 */
 static VOID Aida_Move_type00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 01 step
+    move type 1: as Aida_Move_type00 with Aida_mv_br_type01
 */
 static VOID Aida_Move_type01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 02 step
+    move type 2: as Aida_Move_type00 with Aida_mv_br_type02
 */
 static VOID Aida_Move_type02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 03 step
+    move type 3: as Aida_Move_type00 with Aida_mv_br_type03
 */
 static VOID Aida_Move_type03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 04 step
+    move type 4: as Aida_Move_type00 with Aida_mv_br_type04
 */
 static VOID Aida_Move_type04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 05 step
+    move type 5: as Aida_Move_type00 with Aida_mv_br_type05
 */
 static VOID Aida_Move_type05(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 06 step
+    move type 6: as Aida_Move_type00 with Aida_mv_br_type06
 */
 static VOID Aida_Move_type06(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 07 step
+    move type 7: as Aida_Move_type00 with Aida_mv_br_type07
 */
 static VOID Aida_Move_type07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 08 step
+    move type 8: as Aida_Move_type00 with Aida_mv_br_type08
 */
 static VOID Aida_Move_type08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 09 step
+    move type 9: as Aida_Move_type00 with Aida_mv_br_type09
 */
 static VOID Aida_Move_type09(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move-type 0a step
+    move type 10: as Aida_Move_type00 with Aida_mv_br_type0a
 */
 static VOID Aida_Move_type0a(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    em10's attack-00 handler for Aida_em_at00_pl (Type selects the branch)
+    Aida_em_at00_pl entry for selector 0: while Cool is 0, may start the shot
+    (Routine_1 5) at the nearest enemy, or in move type 10 at the Spl_em_cdir_ck enemy
+    (replaced through Spl_pllock_get if dead or Type bit 0x2000). aims level; an enemy
+    with Type bit 0x2000 is shot, aiming down, only with Type bit 0 and Be_flg bit
+    0x4000000 set
 */
 static VOID Aida_em10_at00_pl(register ENEMY_WORK* pEm, register ULONG Type);
 
 /*
-    em10's attack-00 handler for Aida_em_at00_spl
+    Aida_em_at00_spl entry for selector 0: as Aida_em10_at00_pl on the nearest enemy,
+    else on the second nearest if it is under 3000 away and without Type bit 0x2000.
+    after starting the aim-down shot on the nearest it still tests the second, which
+    can replace the target
 */
 static VOID Aida_em10_at00_spl(register ENEMY_WORK* pEm);
 
 /*
-    em25's attack-00 handler for Aida_em_at00_pl (Type selects the branch)
+    Aida_em_at00_pl entry for selector 1: picks the target as Aida_em10_at00_pl does
+    (without testing Cool or Type bit 0x2000). if it is alive, Em_l[0] is under 1500
+    and its Pos_y is within -4999..1999 of pEm's, starts the shot: aim up for
+    -4999..-2001, aim down for -499..1999, else level
 */
 static VOID Aida_em25_at00_pl(register ENEMY_WORK* pEm, register ULONG Type);
 
 /*
-    em25's attack-00 handler for Aida_em_at00_spl
+    Aida_em_at00_spl entry for selector 1: shoots the nearest enemy (any distance), else
+    the second nearest if under 2000 away, requiring Life >= 0, no Type bit 0x2000 and
+    the same height window and aim choice as Aida_em25_at00_pl
 */
 static VOID Aida_em25_at00_spl(register ENEMY_WORK* pEm);
 
 /*
-    em26's attack-00 handler for Aida_em_at00_pl; empty
+    Aida_em_at00_pl entry for selector 2: empty
 */
 static VOID Aida_em26_at00_pl(VOID);
 
 /*
-    em26's attack-00 handler for Aida_em_at00_spl; empty
+    Aida_em_at00_spl entry for selector 2: empty
 */
 static VOID Aida_em26_at00_spl(VOID);
 
 /*
-    branch table target for Aida move 00's Routine_1 (Aida_mv_br_type00 entry 0)
+    Routine_1 0 decision (even move types): on Routine_2 0 sets D_life_u; calls the
+    Aida_em_at00_pl handler for the nearest enemy, if any, when Room_player_flg bit 0 is
+    set. goes to routine 12 or 1
+    (Goto00_ck on the goal nonzero or zero) when Flg bit 0x8000 is set, in move type 10
+    over 500 from the goal, or over 3000 from it; this overrides a shot the handler
+    just started. the following 13/2 branch cannot be reached. otherwise goes to
+    routine 3 if G.Player.Routine_1 is 2 with L_pl under 4000, or 1 with L_pl under
+    1000, and both Cdir_ck2(pEm, player) and Goto00_ck toward the player (step 0x200)
+    return 0
 */
 static VOID Aida_mv00_br(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 00's Routine_1, alternate entry (Aida_mv_br_type00 entry 1)
+    Routine_1 0 decision (odd move types): on Routine_2 0 sets D_life_u; calls the
+    Aida_em_at00_spl handler for the nearest enemy; over 3000 from the goal goes to
+    routine 12 or 1, overriding a shot just started. the 13/2 branch cannot be reached
 */
 static VOID Aida_mv00_br_1(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 00 step: dispatches through Aida_mv_br_type00/Aida_mv_type00 on Routine_1
+    Routine_1 0 motion: starts the idle motion picked by D_life_u, then plays it
 */
 static VOID Aida_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    em10's attack-01 handler
+    Aida_em_at01 entry for selector 0: while Cool is 0, shoots the living nearest enemy:
+    level if it has no Type bit 0x2000 and is under 2500 away; otherwise, aiming down,
+    if its Type bit 0 and Be_flg bit 0x4000000 are set (at any distance)
 */
 static VOID Aida_em10_at01(register ENEMY_WORK* pEm);
 
 /*
-    em25's attack-01 handler
+    Aida_em_at01 entry for selector 1: shoots the living nearest enemy without Type bit
+    0x2000 under 2500 away and inside the height window of Aida_em25_at00_pl
 */
 static VOID Aida_em25_at01(register ENEMY_WORK* pEm);
 
 /*
-    em26's attack-01 handler; empty
+    Aida_em_at01 entry for selector 2: empty
 */
 static VOID Aida_em26_at01(VOID);
 
 /*
-    branch table target for Aida move 01's Routine_1 (Aida_mv_br_type01 entry 1)
+    Routine_1 1 decision (move types 1-10): after more than 60 blocked frames starts a
+    30-frame turn and runs it out. otherwise calls the Aida_em_at01 handler for the
+    nearest enemy, if any (once if D_life_u is nonzero, and again for an enemy under 2000 and nearer than the player),
+    goes to routine 11 under 300 from the goal, 2 over 5000, or 3 by the Cdir_ck2 test
+    on the player; else turns away from a near enemy ahead or toward Dest and calls
+    Oma_Spl_updown_ck. the distance routines override a shot just started
 */
 static VOID Aida_mv01_br(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 01's Routine_1, alternate entry
+    Routine_1 1 decision (move type 0): as Aida_mv01_br without the enemy handlers and
+    enemy avoidance
 */
 static VOID Aida_mv01_br_1(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 01 step: the "random turn" state machine shared with Aida_mv02
+    Routine_1 1 motion: walks with the motion picked by D_life_u and footstep sounds.
+    goes to routine 4 after 60 frames blocked within 1500 of the goal, or 60 frames
+    within 1500 of the player. takes a third off Spd_x when the water surface is more
+    than 500 above the ground, and moves by the speed
 */
 static VOID Aida_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Aida move 02's Routine_1 (Aida_mv_br_type02 entry 2)
+    Routine_1 2 decision (move types 1-10): after more than 60 blocked frames starts a
+    15-frame turn and runs it out. otherwise goes to routine 1 under 3000 from the
+    goal, else turns away from an enemy under 2000 ahead or toward Dest and calls
+    Oma_Spl_updown_ck
 */
 static VOID Aida_mv02_br(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 02's Routine_1, alternate entry
+    Routine_1 2 decision (move type 0): as Aida_mv02_br without enemy avoidance
 */
 static VOID Aida_mv02_br_1(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 02 step: the other half of the "random turn" state machine started in Aida_mv01
+    Routine_1 2 motion: runs with the motion picked by D_life_u and footstep sounds,
+    halving Spd_x while Hokan_flg is nonzero and slowing it in water as Aida_mv01 does
 */
 static VOID Aida_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Aida move 03's Routine_1
+    Routine_1 3 decision: on Routine_2 0 sets Timer1 to a turn step of +-0x60 and clears
+    Timer2; adds Timer1 to Cdir_y every frame, going to routine 0 once within 0x200 of
+    the player's heading after more than 5 frames, or after more than 120. Aida_mv03
+    resets Timer1 to +-0x80 on the first frame, after only one +-0x60 step. for code
+    generation the Goto00_ck result is scaled straight into Timer1 and the zero test
+    reads the stored SHORT; the Timer2 tests cast to SCHAR for a signed read
 */
 static VOID Aida_mv03_br(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 03 step
+    motion for Routine_1 3 and 12: starts the back-walk motion picked by D_life_u, setting
+    Timer1 to +-0x80, Timer0 to 0x3C and Timer2 to 0; then plays it with footstep sounds,
+    counting Timer2 up, halving Spd_x while Hokan_flg is nonzero, and moves by the speed
 */
 static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Aida move 04's Routine_1; reads G.Player.Pos_x/Pos_z directly rather than
-    through a pointer local
+    Routine_1 4 decision: turns toward the player by 0x50 and goes to routine 0 once
+    within that step
 */
 static VOID Aida_mv04_br(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 04 step
+    motion for Routine_1 4, 11 and 13: zeroes the speed, starts the motion picked by
+    D_life_u, then plays it with footstep sounds
 */
 static VOID Aida_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Aida move 05's Routine_1
+    Routine_1 5 decision: calls Aida_mv05_w1_br_tbl[Routine_2]
 */
 static VOID Aida_mv05_br(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 05 step
+    Routine_1 5 motion (the shot): runs Aida_mv05_w1 with the Sub0 motion tables, then
+    Foot_set_pl for foot 1 unless Routine_2 is 0 and Hokan_flg is nonzero
 */
 static VOID Aida_mv05(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05, weapon-1 branch: dispatches through Aida_mv05_w1_br_tbl/Aida_mv05_w1_tbl
+    calls Aida_mv05_w1_tbl[Routine_2]
 */
 static VOID Aida_mv05_w1(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05/weapon-1 sub-state 0 branch target; empty
+    shot step 0 decision: empty
 */
 static VOID Aida_mv05_w1_t0_br(VOID);
 
 /*
-    Aida move 05/weapon-1 sub-state 0: aims the gun motion from Gun_at_mot[Status_flg >> 13]
+    shot step 0: plays the raise motion (9) while turning toward pEnemy_ptr (unless it
+    is pEm), locking the neck, setting Flg bit 0x4000 and calling Pl_water in water;
+    when the motion ends goes to step 1
 */
 static VOID Aida_mv05_w1_t0(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    em10's attack-05 handler, shared by Aida_em_at05 entries 0 and 1
+    Aida_em_at05 entry used for selectors 0 and 1. if the target has Damage_cnt 0 and
+    Life >= 0: without target Type bit 0x2000, goes to step 2 (fire), resetting Timer3
+    to 13 when its countdown goes negative; with that bit, does the same only if pEm's
+    own Type bit 0 and Status_flg aim-down bit are set. otherwise goes to step 3 (the
+    last test repeats earlier ones and never returns early)
 */
 static VOID Aida_em10_at05(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 05/weapon-1 sub-state 1 branch target
+    shot step 1 decision: goes to step 3 when Flg bit 0x4000 is clear; otherwise, when
+    aiming level or Hokan_flg is 0, calls the Aida_em_at05 handler for the target
 */
 static VOID Aida_mv05_w1_t1_br(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 05/weapon-1 sub-state 1
+    shot step 1: holds the aiming pose chosen by Status_flg bits 13-15 for 30 frames,
+    then goes to step 3
 */
 static VOID Aida_mv05_w1_t1(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05/weapon-1 sub-state 2 branch target; empty
+    shot step 2 decision: empty
 */
 static VOID Aida_mv05_w1_t2_br(VOID);
 
 /*
-    Aida move 05/weapon-1 sub-state 2
+    shot step 2 (fire): on entry starts the firing motion for the aim, sets the hand
+    height bits (Hand_ck), starts the weapon attack, clears Flg bit 0x4000 and spawns two
+    effects at part 0xB. every frame runs Weapon_at_ck, setting bit 0x4000 again on a
+    hit; returns to step 1 when the motion ends
 */
 static VOID Aida_mv05_w1_t2(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05/weapon-1 sub-state 3 branch target; empty
+    shot step 3 decision: empty
 */
 static VOID Aida_mv05_w1_t3_br(VOID);
 
 /*
-    Aida move 05/weapon-1 sub-state 3
+    shot step 3 (end): plays motion 9 with Joint_move flags 0x10100, then goes to
+    routine 0, sets Cool to 30 and unlocks the neck
 */
 static VOID Aida_mv05_w1_t3(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05/weapon-1 sub-state 4 branch target; empty
+    shot step 4 decision: empty
 */
 static VOID Aida_mv05_w1_t4_br(VOID);
 
 /*
-    Aida move 05/weapon-1 sub-state 4
+    shot step 4: plays motion 0x10, then goes to step 1. no code in this file selects
+    step 4
 */
 static VOID Aida_mv05_w1_t4(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Aida move 05/weapon-1 sub-state 5 branch target; empty
+    shot step 5 decision: empty
 */
 static VOID Aida_mv05_w1_t5_br(VOID);
 
 /*
-    Aida move 05/weapon-1 sub-state 5
+    shot step 5: sets motion 9 without advancing it and turns toward the target until
+    within 0x10, then goes to step 1. no code in this file selects step 5
 */
 static VOID Aida_mv05_w1_t5(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 06's Routine_1; empty
+    Routine_1 6 decision: empty
 */
 static VOID Aida_mv06_br(VOID);
 
 /*
-    Aida move 06 step
+    Routine_1 6 motion: stops, plays motion 6 forward, restarts it and plays it with
+    Joint_move flags 0x10200 (backwards), then goes to routine 0
 */
 static VOID Aida_mv06(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Aida move 07's Routine_1; empty
+    Routine_1 7 decision: empty
 */
 static VOID Aida_mv07_br(VOID);
 
 /*
-    branch table target for Aida move 08's Routine_1; empty
+    Routine_1 8 decision: empty
 */
 static VOID Aida_mv08_br(VOID);
 
 /*
-    branch table target for Aida move 09's Routine_1; empty
+    Routine_1 9 decision: empty
 */
 static VOID Aida_mv09_br(VOID);
 
 /*
-    branch table target for Aida move 0a's Routine_1; empty
+    Routine_1 10 decision: empty
 */
 static VOID Aida_mv0a_br(VOID);
 
 /*
-    empty routine
+    Routine_1 10 motion (Aida_mv_type00 entry 10): empty
 */
 static VOID Aida_mv_nop_br(VOID);
 
 /*
-    Aida move 0a step: direction-locked approach/attack toward the player using a cached Cdir_y pointer
+    Routine_1 11 decision (move types 0, 1, 2, 5, 6): turns toward the player's heading
+    and goes to routine 0 once within 0x50. the pointer local for G.Player.Cdir_y is
+    kept for code generation
 */
 static VOID Aida_mv0a(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 0b's Routine_1: approach/attack toward the player, direction
-    passed as LONG through function-pointer casts to Goto01/Goto01_ck
+    Routine_1 11 decision (move types 3, 4, 7-10): turns toward the player's heading
+    plus 0x800 and goes to routine 0 once within 0x50
 */
 static VOID Aida_mv0b_br(register ENEMY_WORK* pEm);
 
@@ -456,134 +550,165 @@ static VOID Aida_mv0b_br(register ENEMY_WORK* pEm);
 static VOID Aida_mv0b_nop(VOID);
 
 /*
-    branch table target for Aida move 0b's Routine_1, alternate entry: tracks the nearest enemy
-    (pSpl_near_em[0]) and heads for it or for Dest_x/Dest_z depending on distance/Sca_info
+    Routine_1 12 decision (move types 1-10): as Aida_mv0b, but when Em_l[0] is under 1500
+    and pEm is not blocked it turns toward (nearest enemy x, own z) instead of away
+    from Dest
 */
 static VOID Aida_mv0b_br_1(register ENEMY_WORK* pEm);
 
 /*
-    Aida move 0b step
+    Routine_1 12 decision (move type 0), with a 60-frame count in Timer0: goes to routine
+    11 under 200 from the goal, or routine 13 over 1000 from it with under 30 frames
+    left. otherwise turns away from Dest, also going to routine 13 when over 700 from
+    the goal while the player's Spd_x exceeds 100, or at count 0
 */
 static VOID Aida_mv0b(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Aida move 0c's Routine_1
+    Routine_1 13 decision: turns toward the goal, going to routine 1 once within 0x50
 */
 static VOID Aida_mv0c_br(register ENEMY_WORK* pEm);
 
 /*
-    per-frame Sherry AI: mirrors Aida_move's state-change/start-state logic using Sherry's own tables
+    per-frame AI for Ids 0x45/0x4F: as Aida_move with Sherry_St_pos and Sherry_Move_type
 */
 static VOID Sherry_move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 00 step
+    move type 0: Sherry_mv_br_type00 by Routine_1, then Sherry_mv00 for Routine_1 0 or
+    the Aida_mv_type00 entry otherwise
 */
 static VOID Sherry_Move_type00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 01 step
+    move type 1: as Sherry_Move_type00 with Sherry_mv_br_type01 (same entries)
 */
 static VOID Sherry_Move_type01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 02 step
+    move type 2: as Sherry_Move_type00 with Sherry_mv_br_type02 (same entries)
 */
 static VOID Sherry_Move_type02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 03 step
+    move type 3: as Sherry_Move_type00 with Sherry_mv_br_type03 (same entries)
 */
 static VOID Sherry_Move_type03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 04 step
+    move type 4: as Sherry_Move_type00 with Sherry_mv_br_type04 (same entries)
 */
 static VOID Sherry_Move_type04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 05 step
+    move type 5: as Sherry_Move_type00 with Sherry_mv_br_type05 (same entries)
 */
 static VOID Sherry_Move_type05(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 06 step
+    move type 6: as Sherry_Move_type00 with Sherry_mv_br_type06 (same entries)
 */
 static VOID Sherry_Move_type06(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 07 step
+    move type 7: as Sherry_Move_type00 with Sherry_mv_br_type07 (same entries)
 */
 static VOID Sherry_Move_type07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 08 step
+    move type 8: as Sherry_Move_type00 with Sherry_mv_br_type08 (same entries)
 */
 static VOID Sherry_Move_type08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 09 step
+    move type 9: as Sherry_Move_type00 with Sherry_mv_br_type09 (same entries)
 */
 static VOID Sherry_Move_type09(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move-type 0a step
+    move type 10: as Sherry_Move_type00 with Sherry_mv_br_type0a (same entries)
 */
 static VOID Sherry_Move_type0a(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Sherry move 00's Routine_1
+    Sherry Routine_1 0 decision: on Routine_2 0 sets D_life_u. with Flg bit 0x2000,
+    goes to routine 1 for an enemy under 6000, and under 3000 from the goal moves
+    motion step 5 to 6, or ends the state at step 1. otherwise a distance of 8000 or
+    more sets bit 0x2000; 1501-7999 goes to routine 12 or 1 (the routine 13/2 test for
+    over 2000 that follows cannot be reached). under 200 selects motion step 2, over
+    400 returns from step 2 or later to step 0
 */
 static VOID Sherry_mv00_br(register ENEMY_WORK* pEm);
 
 /*
-    Sherry move 00 step
+    Sherry Routine_1 0 motion, stepped by Routine_2: idle by D_life_u (steps 0-1); turn
+    motion chosen by the player's side, advancing Move_no once when it ends (2-3).
+    with Flg bit 0x2000 (and not in deep water) plays motion 6 with the neck locked (4),
+    in step 5 rewrites the motion word to frame 0 of motion 6 each frame without calling
+    Joint_move (neck locked only when over 6000 from the goal), plays it backwards (6)
+    and clears the bit (7). in deep water the neck stays locked while it idles
 */
 static VOID Sherry_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    branch table target for Sherry move 01's Routine_1
+    Sherry Routine_1 1 decision: after more than 60 blocked frames picks a turn heading
+    (toward the nearest enemy if under 3000) and goes to routine 2. with Flg bit
+    0x2000, goes to routine 2 or 0 by enemy distance, turning away between, and clears
+    the bit under 4000 from the goal. otherwise goes to routine 0 (setting 0x2000) over
+    8000 from the goal, 11 under 150, 2 over 2000, or 3 under 2000 by the player test;
+    else steers (away from an enemy under 1500 ahead, or toward Dest) and calls
+    Oma_Spl_updown_ck
 */
 static VOID Sherry_mv01_br(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Sherry move 02's Routine_1
+    Sherry Routine_1 2 decision: blocked handling as Sherry_mv01_br, then runs the turn
+    to Turn_dir while Flg bit 0x1000 and Timer4 are set. with bit 0x2000 turns away
+    from the enemy, going to routine 0 beyond 7000, and clears the bit under 3000 from
+    the goal. otherwise goes to routine 0 (setting 0x2000) over 8000 from the goal or
+    1 under 1000, else steers and calls Oma_Spl_updown_ck
 */
 static VOID Sherry_mv02_br(register ENEMY_WORK* pEm);
 
 /*
-    empty routine
+    Sherry Routine_1 6 decision: empty
 */
 static VOID Spl_nop_br(VOID);
 
 /*
-    branch table target for Sherry move 06's Routine_1
+    steps motion 6 forward and then backwards with the given motion tables like
+    Aida_mv06; no table or call refers to it
 */
 static VOID Sherry_mv06_br(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Sherry move 06 step: direction-locked approach/attack toward the player using a cached Cdir_y pointer
+    Sherry Routine_1 11 decision: same behaviour as Aida_mv0a; the pointer local for
+    G.Player.Cdir_y is kept for code generation
 */
 static VOID Sherry_mv06(register ENEMY_WORK* pEm);
 
 /*
-    branch table target for Sherry move 0b's Routine_1: tracks the nearest enemy and heads for it or
-    for Dest_x/Dest_z depending on distance/Sca_info, mirroring Aida_mv0b_br_1
+    Sherry Routine_1 12 decision, like Aida_mv0b_br_1 with routine 11 under 100 from the
+    goal and without the player-speed test. it starts the Timer0 count at 50, but
+    Aida_mv03 resets it to 60 on the first frame
 */
 static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm);
 
 /*
-    Spl death-motion step 0
+    damage reaction for Routine_1 0/1: stops, plays motion 5 with sound, with the neck
+    locked and Damage_cnt bit 0x80 set; then returns to AI routine 0
 */
 extern VOID Spl_dm00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Spl death-motion step 1
+    damage reaction for Routine_1 2/3: as Spl_dm00 with motion 3 or 4 and Spd_x -200 or
+    200 by Routine_1 parity, moving while Hokan_flg is nonzero
 */
 extern VOID Spl_dm01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    Spl death routine, state 0
+    death: plays motion 2 with sound, disables neck rotation, sets SYS_GAME_OVER and goes
+    to Routine_0 7 when the motion ends; calls Foot_set_pl while Hokan_flg is 0
 */
 extern VOID Spl_die00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 

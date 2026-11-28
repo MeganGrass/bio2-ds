@@ -15,128 +15,133 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
+// The seven structs from MODEL to BOXLINE are not used by any code in the tree.
 struct tagMODEL
 {
-    UCHAR Be_flg;          // active flag
-    UCHAR Free0;           // unused
-    SHORT speed;           // movement speed
-    SHORT speedy;          // vertical speed
-    SHORT cdir_y;          // current y direction
-    SHORT m[3][3];         // rotation matrix
-    LONG Pos_x;            // world x position
-    LONG Pos_y;            // world y position
-    LONG Pos_z;            // world z position
-    SHORT Old_x;           // previous x position
-    SHORT Old_y;           // previous y position
-    SHORT Old_z;           // previous z position
-    MATRIX workm;          // GTE work matrix
-    LINE_F2 prim[2][308];  // line primitives, per draw buffer
+    UCHAR Be_flg;
+    UCHAR Free0;
+    SHORT speed;
+    SHORT speedy;
+    SHORT cdir_y;
+    SHORT m[3][3];
+    LONG Pos_x;
+    LONG Pos_y;
+    LONG Pos_z;
+    SHORT Old_x;
+    SHORT Old_y;
+    SHORT Old_z;
+    MATRIX workm;
+    LINE_F2 prim[2][308];  // two sets of 308 line primitives
 };
 
 struct tagPSP_DATA
 {
-    USHORT nPrim;      // primitive count
-    USHORT Padd0;      // padding/alignment
-    ULONG pData_adr;   // primitive buffer address
+    USHORT nPrim;
+    USHORT Padd0;
+    ULONG pData_adr;
 };
 
 struct tagPXPY
 {
-    USHORT x;  // x coordinate
-    USHORT y;  // y coordinate
+    USHORT x;
+    USHORT y;
 };
 
 struct tagGROUPWK
 {
-    USHORT Nsprite;  // sprite count
-    USHORT Cba;      // CLUT/bank address
-    USHORT Hot_x;    // hotspot x offset
-    USHORT Hot_y;    // hotspot y offset
+    USHORT Nsprite;
+    USHORT Cba;
+    USHORT Hot_x;
+    USHORT Hot_y;
 };
 
 struct tagPARTSWK
 {
-    UCHAR U;      // texture u coordinate
-    UCHAR V;      // texture v coordinate
-    UCHAR Ofs_x;  // x offset
-    UCHAR Ofs_y;  // y offset
-    USHORT Z;     // ordering table index
-    USHORT Flag;  // sprite flags
-    USHORT W;     // width
-    USHORT H;     // height
+    UCHAR U;
+    UCHAR V;
+    UCHAR Ofs_x;
+    UCHAR Ofs_y;
+    USHORT Z;
+    USHORT Flag;
+    USHORT W;
+    USHORT H;
 };
 
 struct tagPARTSST
 {
-    ULONG Be_flg;        // active flags
-    USHORT Id;           // part id
-    USHORT No;           // part number
-    SHORT Tbl_x;         // table x offset
-    SHORT Tbl_y;         // table y offset
-    USHORT Super;        // superimpose flag
-    USHORT mennseki;     // projected area
-    USHORT Hot_x_old;    // previous hotspot x
-    USHORT Hot_y_old;    // previous hotspot y
-    UCHAR Mag_x;         // x magnification
-    UCHAR Mag_y;         // y magnification
-    UCHAR Size_x;        // x size
-    UCHAR Size_y;        // y size
-    USHORT Nsprite;      // sprite count
-    USHORT Cba;          // CLUT/bank address
-    USHORT Hot_x;        // hotspot x offset
-    USHORT Hot_y;        // hotspot y offset
-    UCHAR U;             // texture u coordinate
-    UCHAR V;             // texture v coordinate
-    UCHAR Ofs_x;         // x offset
-    UCHAR Ofs_y;         // y offset
-    USHORT Z;            // ordering table index
-    USHORT Flag;         // sprite flags
-    USHORT W;            // width
-    USHORT H;            // height
+    ULONG Be_flg;
+    USHORT Id;
+    USHORT No;
+    SHORT Tbl_x;
+    SHORT Tbl_y;
+    USHORT Super;
+    USHORT mennseki;
+    USHORT Hot_x_old;
+    USHORT Hot_y_old;
+    UCHAR Mag_x;
+    UCHAR Mag_y;
+    UCHAR Size_x;
+    UCHAR Size_y;
+    USHORT Nsprite;
+    USHORT Cba;
+    USHORT Hot_x;
+    USHORT Hot_y;
+    UCHAR U;
+    UCHAR V;
+    UCHAR Ofs_x;
+    UCHAR Ofs_y;
+    USHORT Z;
+    USHORT Flag;
+    USHORT W;
+    USHORT H;
 };
 
 struct tagBOXLINE
 {
-    LINE_F3 Line0;  // first box edge
-    LINE_F3 Line1;  // second box edge
+    LINE_F3 Line0;
+    LINE_F3 Line1;
 };
 
 // Sprite work entry (4 bytes, array at pPsp_work)
 struct PSP
 {
-    UCHAR be_flg;  // bit 0: active, set by Psp_set/Psp_ctr
+    UCHAR be_flg;  // bit 0: active; set by Psp_set, replaced by Psp_ctr
     UCHAR id;      // sprite group id (matched against Pri_be_flg)
     SHORT otz;     // ordering table index
 };
 
 extern PSP* pPsp_work;         // sprite work table for the current room cut
-extern TSPRT* pPsp_prim[2];    // active-sprite primitive buffers, one per draw buffer
+extern TSPRT* pPsp_prim[2];    // sprite primitive buffers, one per draw buffer
 
 /*
-    Psp_init0 and Psp_init1 reset the sprite tables, Psp_set activates a
-    sprite, Psp_ctr updates the state of one group (matched by psp_id), and
-    Psp_trans draws the active sprites
+    reserves the sprite work table (nSprite_max 4-byte entries) from the
+    free work area
  */
 VOID Psp_init0(VOID);
 
 /*
-    reserves the two primitive buffers from the free work area
+    reserves the two primitive buffers (nSprite_max TSPRTs each) from the
+    free work area
  */
 VOID Psp_init1(VOID);
 
 /*
-    builds the active sprite work entries and primitives for the current
-    room cut from the cut sprite table
+    reads the current cut's sprite table: sets pRoom->nSprite (0 if the table
+    starts with 0xFFFFFFFF), then fills the work entries as active, with
+    their otz and a group id that counts down from the group count (first
+    group) to 1, and writes each sprite's colour, position, uv and size into
+    both primitive buffers
  */
 VOID Psp_set(VOID);
 
 /*
-    draws the active sprites matched against Pri_be_flg
+    sets the geometry offset to (160, 120) and adds to the OT every active
+    sprite whose group bit is set in the current cut's Pri_be_flg
  */
 VOID Psp_trans(VOID);
 
 /*
-    sets the active flag of every sprite in group psp_id to st
+    sets be_flg of every sprite in group psp_id to st. no caller found
  */
 VOID Psp_ctr(UCHAR psp_id, UCHAR st);
 

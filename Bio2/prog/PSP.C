@@ -17,7 +17,7 @@
 #include "ESP_R.H"
 #include "SUB.H"
 
-TSPRT* pPsp_prim[2];  // active-sprite primitive buffers, one per draw buffer
+TSPRT* pPsp_prim[2];  // sprite primitive buffers, one per draw buffer
 
 PSP* pPsp_work;  // sprite work table for the current room cut
 
@@ -37,13 +37,6 @@ VOID Psp_init1(VOID)
     G.pFree_work = (UCHAR*)(pPrim1 + G.pRoom->nSprite_max);
 }
 
-// Cut sprite table layout (USHORT stream):
-//   [0]              group count
-//   [1]              (high half of first word) total sprite count
-//   group header x4: [0] sprite count, [1] unused, [2] x offset, [3] y offset
-//   sprite records:  uv, xy (x low byte, y high byte), otz, wh
-//                    wh == 0 -> 6-word record: uv, xy, otz, 0, w, h
-//                    otherwise w = h = wh
 VOID Psp_set(VOID)
 {
     register PSP* pSprite;    // sprite work entry being filled, walks down from the end of the table
@@ -51,12 +44,19 @@ VOID Psp_set(VOID)
     register UCHAR* pGrp;    // current group header in the cut table
     register ULONG spr_cnt;    // sprites left in the current group
     register ULONG xy;    // packed screen position: x in the low half, y in the high half
-    register ULONG uvc;    // packed uv word with the 0x78000000 attribute bits
+    register ULONG uvc;    // packed uv word: u,v in the low half, CLUT id 0x7800 in the high half
     register ULONG wh;    // packed width (low half) and height (high half)
     register ULONG idx;    // sprite work index, counts down
     register ULONG grp_cnt;    // groups left, also the group id stored in each sprite
     register ULONG* pPrim;    // word pointer into the primitive being written
 
+    // Cut sprite table layout (USHORT stream):
+    //   [0]              group count
+    //   [1]              (high half of first word) total sprite count
+    //   group headers, 4 halfwords each: [0] sprite count, [1] unused, [2] x offset, [3] y offset
+    //   sprite records:  uv, xy (x low byte, y high byte), otz, wh
+    //                    wh == 0 -> 6-halfword record: uv, xy, otz, 0, w, h
+    //                    otherwise w = h = wh
     pGrp = (UCHAR*)G.pRoom->pRcut[G.SaveData.Cut_no].pSp;
 
     if (*(ULONG*)pGrp == 0xFFFFFFFF)
@@ -92,7 +92,7 @@ VOID Psp_set(VOID)
             pSprite->id = grp_cnt;
             pSprite->otz = *(USHORT*)(pRec + 4);
 
-            // uv word, with the 0x78000000 attribute bits added
+            // uv word, with CLUT id 0x7800 added in the high half
             uvc = *(USHORT*)pRec + 0x78000000;
 
             // x = record byte 2 + group x offset (low half); y = record byte 3 + group y offset (high half)
@@ -112,7 +112,8 @@ VOID Psp_set(VOID)
                 pRec += 8;
             }
 
-            // both primitive buffers get the same sprite: word 1 is the 0x65 textured sprite command with neutral RGB, word 2 xy, word 3 uv, word 4 wh
+            // both primitive buffers get the same sprite: word 1 is code 0x65 with neutral RGB (Psp_trans's
+            // SetSprt later rewrites the code byte), word 2 xy, word 3 uv and CLUT, word 4 wh
             pPrim = (ULONG*)&pPsp_prim[0][idx].sprt;
             pPrim[1] = 0x65808080;
             pPrim[2] = xy;

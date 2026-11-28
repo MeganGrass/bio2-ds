@@ -1,29 +1,27 @@
-# VM_NOWON.S - LIBSND member VM_NOWON: _SsVmKeyOnNow, start a sample voice for a sequence note.
+# VM_NOWON.S - LIBSND member VM_NOWON: _SsVmKeyOnNow, start a sample voice.
 # Resident Evil 2 Dual Shock (SLUS-00748) decompilation.
 #
-# This member is assembler source for the same reason as VM_NO1.S: this revision keeps a 16-byte
-# stack frame (addiu sp,sp,-0x10) while CC1PSX 2.7.2 allocates only 8 bytes for the identical body.
-# The 8 extra bytes are a dead, never-referenced stack slot; no C source shape forces
-# the compiler to reserve it without also perturbing the instruction schedule (an inline-asm pad bumps
-# the frame but its scheduling barrier cascades ~1036 bytes).  Apart from those two sp immediates the
-# CC1PSX output is unchanged, so this file is the compiler-emitted assembly for
-# the C body with ONLY the prologue/epilogue sp adjustment changed 8 -> 16.
-# 307 words.
+# This member is assembler source because it needs a 16-byte stack frame, while CC1PSX 2.7.2
+# allocates only 8 bytes for the same C body.  The extra 8 bytes are a stack slot that is never
+# referenced; forcing it from C (an inline-asm pad) also disturbs the instruction schedule.  The
+# file is the compiler-emitted assembly with only the two sp adjustments changed from 8 to 16.
 # Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB, like the C members.
 	.file   1 "Bio2/prog/asm/VM_NOWON.C"
-
- # GNU C 2.7.2.SN32.3.7 Build 0001 [AL 1.1, MM 40] Sony Playstation compiled by CC
-
- # Cc1 defaults:
- # -mgas -msoft-float
-
- # Cc1 arguments (-G value = 0, Cpu = 3000, ISA = 1):
- # -quiet -O2 -G0 -membedded-data -Wall -o
 
 gcc2_compiled.:
 __gnu_compiled_c:
 	.text
 	.align  2
+
+# void _SsVmKeyOnNow(vagCount, pitch): starts sample voice _svm_cur.voice.  vagCount (a0) is ignored.
+#   base = _svm_cur.volume * (_svm_vh->mvol * 0x3FFF) / (127 * 127), then * _svm_cur.mvol * tone_vol / (127 * 127).
+#   left and right start at base; unless _svm_cur.seq_sep_no is 0x21 they are multiplied by the score's voll / volr
+#   and divided by 127.  The tone pan, program pan and key-on pan each attenuate one side by pan / 63 (below 64) or
+#   (127 - pan) / 63.  With _svm_stereo_mono == 1 both sides take the larger value.  For sequence notes (not 0x21)
+#   each side is then squared and divided by 0x3FFF.
+#   Left, right and pitch go to the voice's register shadow (dirty bits 7) and pitch also to the voice record's
+#   unk04; the voice's reverb bit is set or cleared from tone_mode & 4; its key on is queued and cancels a pending
+#   key off.
 	.globl  _SsVmKeyOnNow
 	.ent    _SsVmKeyOnNow
 _SsVmKeyOnNow:

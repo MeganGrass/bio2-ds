@@ -27,391 +27,478 @@
 #endif
 
 #define Cdir_ck ((LONG (*)())Cdir_ck)            // EM_SUB.H's prototype narrows this to UCHAR
-#define Rot_neck_em ((CODE_PTR)Rot_neck_em)      // EM_SUB.H's prototype narrows this call's return
-#define Goto00_ck ((LONG (*)())Goto00_ck)        // EM_SUB.H's prototype narrows this to UCHAR
+#define Rot_neck_em ((CODE_PTR)Rot_neck_em)      // no parameter list: the angle is passed without narrowing to SHORT
+#define Goto00_ck ((LONG (*)())Goto00_ck)        // no parameter list: Add_dir is passed without narrowing to SHORT
 #define Rnd ((LONG (*)())Rnd)                    // EM_SUB.H's prototype narrows this to UCHAR
 
 // functions owned elsewhere
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                                               // starts a single vibration pulse
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                                   // starts a vibration pulse at a given power
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);                 // starts a vibration pulse that fades between two power levels
-extern ENEMY_WORK *Set_enemy_work(UCHAR Id);                                                  // allocates and initialises a new enemy work slot
-extern ULONG Spl_life_down(ENEMY_WORK *pEm, LONG Down_life, ULONG Mode);                      // applies damage to a twin's sub-player enemy
+extern VOID Pad_vib_set0(LONG Time, LONG Attr);                                               // queues a small-motor vibration; Attr is the start delay
+extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                                   // queues a large-motor vibration at Power; Attr is the start delay
+extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);                 // queues a large-motor vibration fading from Pow_st to Pow_ed; Attr is the start delay
+extern ENEMY_WORK *Set_enemy_work(UCHAR Id);                                                  // activates an enemy work for Id, NULL on failure
+extern ULONG Spl_life_down(ENEMY_WORK *pEm, LONG Down_life, ULONG Mode);                      // applies damage from pEm to the sub-player (G.pEnemy[1])
 extern ULONG Joint_move(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);   // advances the joint animation, returns nonzero at sequence end
 extern ULONG Flg_ck(ULONG* p, ULONG x);                                                       // tests a bit in a scenario flag word
 
 /*
-    this overlay's own entry point
+    per-frame entry point, skipped while G.Stop_flg & 0x20000000. clears the hand request,
+    counts down Damage_cnt and No_fire, runs the Routine_0 handler, adds spark effects while
+    Biri_cnt runs, does enemy and room collision, rebuilds part matrices and counts the
+    frames the x/z position has not changed (Stay, a byte)
 */
 VOID EM_MAIN(ENEMY_WORK *pEm);
 
 /*
-    clears per-instance state and sets up life, hands and the initial move table for a new Ivy
+    Routine_0 0: picks Routine_1 from Type, clears the private work area, rolls life
+    (lowered by 20 in easy mode, else 50, if Common_flg 0xA4 is set), sets the collision
+    box, tries to spawn four hands (id 0x2F; three with Type bit 4), installs the player
+    callbacks and sets the shadow and, except for Type 6, the start motion
 */
 static VOID Em2e_Init(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    per-frame think: runs the current movement routine, rotates the neck and updates the flower bloom
+    Routine_0 1: counts down the cooldowns, picks the target, runs the Routine_1 movement,
+    the hand-attack check, the flower, neck turn and petal pose, saves the routine numbers,
+    drops Twins_flg when the twin's life is negative and clears Room_enemy_flg 0x20 while
+    the player's life is above 0
 */
 static VOID Em2e_Move(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    idle routine: raises up from rest, then waits for the target to come close before standing
+    movement 0, idle (Type 0x6002 first waits for Sce_free0): waits for a living target
+    within 10000, then switches to walking 30 frames later; also checks for the
+    mouth-open switch and fire death
 */
 static VOID Em2e_Mv_taiki(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    switches to the gas-death or open-mouth routine once the fire death counter saturates
+    when Die_cnt is exactly 0x8000 and the player is alive: starts the fire death
+    (Routine_0 3, Routine_1 10), or goes straight to the dead state if Sick_flg is set
 */
 static VOID Fire_die_ck(ENEMY_WORK *pEm);
 
 /*
-    walk routine: paths toward the target, then settles and re-paths on a timer
+    movement 1, walk toward the target along a Root_ck route (Type 0x6002 first waits for
+    Sce_free0). when Stick_cnt is 0 it plays the walk and turns without moving for 90
+    frames with No_atck held at 0, then walks again; Stay over 120 in the moving step
+    switches to the turn movement
 */
 static VOID Em2e_Mv_walk(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    shared walk tail: checks for a grab or an attack opportunity once close enough
+    shared tail of walk and turn: plays sequence sounds, starts a reversal when the target
+    is within 3000 behind the head side and No_rev is 0, goes idle if the target is dead,
+    then runs the attack, mouth-open and fire-death checks
 */
 static VOID Mv_walk00(ENEMY_WORK *pEm);
 
 /*
-    chooses the next attack routine (neck grab, catch, bite or poison) based on range and state
+    may start an attack movement from range and facing: neck grab (6) on a main player at 0
+    life, catch (10), arm strike (4) or poison breath (5). nothing for a dead target; when
+    Room_enemy_flg 0x80 is set it only holds No_atck and No_catch at 30. while 0x20 is set,
+    an unreversed enemy targeting the main player (Die_cnt bit 15 clear) can only neck
+    grab, and nothing is started while a linked twin is unreversed
 */
 static VOID Em2e_atck_ck(ENEMY_WORK *pEm);
 
 /*
-    reverse routine: dispatches to the lean-back or spin-around sub-routine
+    movement 2, reversal: runs Em2e_Mv_rev00 while Routine_2 is 0, else Em2e_Mv_rev10
+    (nothing in EM2E.C enters this movement with Routine_2 nonzero)
 */
 static VOID Em2e_Mv_reverse(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    leans away from the target, then settles back once the lean animation ends
+    plays the moving reversal motion, offsetting the collision box against the x speed, and
+    runs the reversal finish when the motion ends
 */
 static VOID Em2e_Mv_rev00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flips the facing side and clears the attack cooldowns after a reversal
+    reversal finish: toggles Rev_flg, mirrors the collision box offset, sets No_rev, goes
+    to walking, may switch to mouth-open or (at random, if the target's Routine_0 is 1 and
+    Routine_1 is 2) to poison breath, and zeroes No_poison, No_atck and No_catch
 */
 static VOID Mv_rev00_0(ENEMY_WORK *pEm);
 
 /*
-    spins to face the other way, then runs the shared reversal finish
+    reversal on motion 5, sliding the collision box 43 per frame; at the end sets a random
+    No_atck, which the reversal finish then zeroes
 */
 static VOID Em2e_Mv_rev10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    turns in place toward the target by a timed rotation, then resumes walking
+    movement 3, used when walking stays stuck: rotates away from the target side by 6 per
+    frame for 171 frames (about a quarter turn) without translating, then walks; runs the
+    walk tail every frame
 */
 static VOID Em2e_Mv_turn(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    struck routine: dispatches to the current hit-reaction sub-routine, then checks for fire death
+    movement 4, arm strike attack: runs the Routine_2 step, then checks for fire death
 */
 static VOID Em2e_Mv_struck(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    enters the hit-reaction animation and stops in place
+    starts the arm strike: motion 2, Dmg_point 15, zero x/z speed, sets Room_enemy_flg
+    0x40, clears the hit flag (Timer2)
 */
 static VOID Em2e_Mv_struck000(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    arm-swing hit reaction: paths toward the target and checks for an arm hit each swing
+    advances the strike with its motion speed. the 0x10000 sequence bit tests the arm hit
+    boxes until one hits; the 0x20000 bit clears Room_enemy_flg 0x40, bumps both hand
+    cooldowns and switches to step 2 if part 0x11 or 0x17 hits room collision. ends the
+    strike when the motion ends. the target turn tests here discard their results
 */
 static VOID Em2e_Mv_struck001(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    rolls fresh attack cooldowns and returns to walking once a hit reaction ends
+    ends an arm strike: random No_atck and No_poison, No_catch 15 if it hit (else 0),
+    restores the collision box offset, walks, then runs the mouth-open check
 */
 static VOID Mv_struck001_0(ENEMY_WORK *pEm);
 
 /*
-    lunging hit reaction: advances until the lunge animation ends, then checks for an arm hit
+    follow-up strike on motion 6 after the arm hits room collision: moves with the motion speed,
+    tests the arm hit boxes on the 0x10000 sequence bit and ends the strike with the motion
 */
 static VOID Em2e_Mv_struck002(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    poison routine: dispatches to the current poison-breath sub-routine
+    movement 5, poison breath: runs the Routine_2 step
 */
 static VOID Em2e_Mv_poison(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    sets up the poison-breath animation, skipping the charge phase if no flower is attached
+    picks the poison effect number (Poison_type, plus 8 unless Id is 0x2E) and goes to
+    step 1; if the flower is not open (Flower_flg 0) it goes to step 2 and starts opening it
 */
 static VOID Em2e_Mv_poison00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grows the attached flower, then fires the poison cloud once the charge animation signals
+    open-flower breath: spawns the poison cloud at part 11 on the 0x10000 sequence bit and
+    ends the attack on a later frame with the 0x20000 bit
 */
 static VOID Em2e_Mv_poison10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    same growth-then-fire sequence as Em2e_Mv_poison10, for the case with no flower yet attached
+    closed-flower breath: once the flower has opened, spawns the cloud at part 11 and
+    starts closing it; ends the attack when it has closed
 */
 static VOID Em2e_Mv_poison20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    rolls the poison cooldown and returns to walking after the poison cloud is released
+    ends the breath: No_poison = 60 plus a random extra, zeroes x/z speed and walks
 */
 static VOID Em2e_Mv_poison30(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    neck-grab routine: dispatches to the current neck-grab sub-routine, then locks out other attacks
+    movement 6, neck grab: runs the Routine_2 step and holds both hand cooldowns at 1
 */
 static VOID Em2e_Mv_neck(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    drags the grabbed player along until they are both close and facing, then begins the finisher
+    puts the player into its grabbed-death state, then turns it to face the enemy and pulls
+    it in until L_pl is 1500 or less; goes to step 1 once both are done
 */
 static VOID Em2e_Mv_neck00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the neck-grab finisher animation and vibration cues
+    neck-grab finisher: turns round if Rev_flg is set, closes the flower, anchors the
+    player to this enemy, flags game over with death blood, queues vibration and plays
+    motions 8 and 9, then goes to the neck snap
 */
 static VOID Em2e_Mv_neck10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the neck snap, applies its damage and blood effects, then starts the flower regrowing
+    neck snap: on sequence bits hides player part 8 (and 15-18 if the player Id is odd),
+    adds blood, sound and vibration; afterwards loops motion 0 with the flower fully open
 */
 static VOID Em2e_Mv_neck20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    mouth-open routine: opens the mouth, drops occasional blood, then returns to combat once it closes
+    movement 7: opens the flower with occasional blood; once fully open, walks again and
+    clears Damage_cnt bit 7
 */
 static VOID Em2e_Mv_open(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    fall routine: dispatches to the current fall sub-routine, then locks out other attacks
+    movement 8, drop from above: runs the Routine_2 step and holds both hand cooldowns at 1
 */
 static VOID Em2e_Mv_fall(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    enters the fall, choosing to land soon or wait depending on range and target state
+    waits with the neck disabled, facing the target; starts the fall on Sce_free0 for Type
+    0x6005, otherwise when a living target is within 4000
 */
 static VOID Em2e_Mv_fall00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    free-falls under gravity until the enemy reaches the ground
+    falls with y speed growing from 0xF0 (plus 0x50 per frame, capped at 0x280) until
+    Pos_y reaches Ground, then lands with a sound
 */
 static VOID Em2e_Mv_fall10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the landing and recovery animation after a fall
+    re-enables the neck, plays the current motion and then motion 12 reversed, both at two
+    steps per frame; the 0x20000 sequence bit returns to walking
 */
 static VOID Em2e_Mv_fall20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    gas-cloud routine: breathes an expanding and contracting gas cloud
+    movement 9: sets Sick_flg, holds the flower at 0x60 and pulses the model Size between
+    0x1000 and 0x1100 by 4 per frame; holds both hand cooldowns and checks for fire death
 */
 static VOID Em2e_Mv_gas(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    catch routine: dispatches to the current catch sub-routine, then locks out other attacks
+    movement 10, catch: runs the Routine_2 step and holds both hand cooldowns at 1
 */
 static VOID Em2e_Mv_catch(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grabs the player into the catch hold
+    puts the player into its enemy-held state, closes the flower (saving Flower_flg) and
+    turns the player toward this enemy until the grab motion ends, then sets the player's
+    facing opposite the head side and goes to the hold
 */
 static VOID Em2e_Mv_catch00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    holds the player and periodically bites, applying damage until the hold ends
+    hold loop of bite cycles, each calling Pl_life_down(20) (which may scale it); Gacha_ch
+    input counts down Timer0 to break free. Catch_cnt starts with 3 and the release comes
+    as it reaches 0, before a third bite, so at most two bites happen. a bite that leaves
+    the player at 0 life sets Room_enemy_flg 0x20; if it is set and Rev_flg is 0 when the
+    next bite is due, the neck snap and game over replace it. a killing bite starts the
+    player's death and goes to the release step
 */
 static VOID Em2e_Mv_catch10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    releases the player from the catch hold and resumes walking
+    plays the release motion with the saved Flower_flg restored; at its end walks again,
+    sets attack cooldowns and clears Room_enemy_flg 0x80
 */
 static VOID Em2e_Mv_catch20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    move routine: dispatches to its two sub-routines
+    movement 11: runs the Routine_2 step
 */
 static VOID Em2e_Mv_0b(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    move sub-routine: waits for a scenario flag before continuing
+    poses motion 12 once, played reversed, and waits until Common_flg 0x5F is set
 */
 static VOID Em2e_Mv_0b00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    move sub-routine: plays a timed animation, then an idle loop until a scenario trigger
+    plays motion 12 reversed (sending hand request 4 for up to the first 0x33 frames), then
+    loops motion 0 until Sce_free0 is set, then walks with No_poison 45
 */
 static VOID Em2e_Mv_0b10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage dispatch: runs the damage-type routine, then updates neck rotation and flower bloom
+    Routine_0 2: runs the damage-type routine, the hand-attack check, the flower, neck turn
+    and petal pose
 */
 static VOID Em2e_Damage(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal hit reaction: plays a blood mark, a hit sound, and resumes the interrupted routine
+    normal hit reaction: hand request 6 (unless Sick_flg), blood (not for Routine_1 1) and
+    a hit sound (not for Routine_1 16), then at once resumes the saved routine in
+    Routine_0 1, or walks if the saved Routine_1 was 0
 */
 static VOID Em2e_dmg_nml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    fatal-class hit reaction: knocks back before resuming the interrupted routine
+    knockback hit reaction: plays a knockback motion chosen by Cdir_ck against the player,
+    with blood, sound 11 and hand request 6, then walks. with Sick_flg set it is just the
+    normal reaction
 */
 static VOID Em2e_dmg_ftl(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    combo hit reaction: plays combo blood marks and a hit sound
+    combo hit reaction: hand request 6 (unless Sick_flg), one random blood mark (two for
+    Routine_1 0x12) and a hit sound, then resumes the saved routine numbers
 */
 static VOID Em2e_dmg_combo(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab-vulnerable hit reaction: plays a head blood mark, then the normal hit reaction
+    gnml hit reaction: adds a type-2 blood effect on part 11 or 5, then the normal reaction
 */
 static VOID Em2e_dmg_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scatters a run of fire-mark blood effects starting from a random table offset
+    spawns max effects of the given blood type on consecutive fire_rnd_tbl parts from a
+    random start of 0-7
 */
 static VOID Set_dmg_fire(ENEMY_WORK *pEm, ULONG type, LONG max);
 
 /*
-    fire hit reaction: adds fire marks, then the normal hit reaction
+    fire hit reaction: adds six type-2 effects, then the normal reaction
 */
 static VOID Em2e_dmg_fire(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    acid hit reaction: the normal hit reaction, plus a hand request and fire marks
+    acid hit reaction: the normal reaction, then a hand request addressed to one random
+    hand of 0-3 and two type-7 effects
 */
 static VOID Em2e_dmg_H2SO4(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    electric hit reaction: sparking blood marks, a shock timer, then the normal hit reaction
+    electric hit reaction: two spark effects and a 15-frame spark timer, then the normal
+    reaction
 */
 static VOID Em2e_dmg_spark(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    second fire hit reaction: adds fire marks once per cooldown, then the normal hit reaction
+    second fire hit reaction: adds six type-2 effects at most once per 60 frames, then the
+    normal reaction
 */
 static VOID Em2e_dmg_fire2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    death dispatch: runs the death-type routine, rotates the neck, then marks the enemy dead
+    Routine_0 3: runs the death-type routine, turns the neck and sets the enemy's save-data
+    dead flag
 */
 static VOID Em2e_Die(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal death: enters the death pose, then plays its ending animation
+    normal death: starts the death motion (with blood on part 10 unless Routine_1 is then
+    1), then plays it out
 */
 static VOID Em2e_Die_nml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    enters the death pose and clears any pending twin-enemy grab state
+    releases a held player, then starts death motion 12, or goes straight to the dead state
+    if Sick_flg is set
 */
 static VOID Em2e_Die_nml00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the death pose's animation out to its final hand-position signal
+    plays the death motion with its speed and sounds, sending hand requests (6, or 0x41 on
+    the 0x10000 sequence bit); enters the dead state when it ends
 */
 static VOID Em2e_Die_nml10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    marks a run of parts as breakable debris with an outward launch velocity
+    detaches parts st to ed - 1 as flying debris: sets their launch values and tint and
+    stops cut culling on them
 */
 static VOID Break_parts(ENEMY_WORK *pEm, ULONG st, ULONG ed);
 
 /*
-    fatal-class death: the normal death pose, plus a blood mark and breaking parts
+    death for Routine_1 5-8: the normal death plus blood, breaking parts 12-13 or 6-8 when
+    Damage_no < 3 or the entry Routine_1 was 6 or 8
 */
 static VOID Em2e_Die_ftl(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab-vulnerable death: the shared gnml death body, plus a hand request
+    gnml death: the shared gnml start plus hand request 0x46 with Req_att a random 0-2
+    or'ed with 0x80 (Hand_req bit 7 is clear, so it is matched against the hands' Att bits
+    and 0x80 matches neither), then plays the death motion
 */
 static VOID Em2e_Die_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    shared death body for the grab-vulnerable deaths: the normal death pose, a blood mark and breaking parts
+    gnml death start: the normal death start with the neck disabled, two blood effects and
+    parts 12-13 or 6-8 broken off
 */
 static VOID Em2e_Die_gnml00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    fire death: burns with fire marks, fading its color, with a longer fade when already sick
+    fire death: adds fire effects, sets Die_cnt and fades the parts. without Sick_flg it
+    plays the normal death motion; with it, enters the dead state after 120 frames
 */
 static VOID Em2e_Die_fire(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    acid death: the normal death pose, a hand request, fire marks and a color change on all parts
+    acid death: the normal death plus a hand request, four type-8 effects and a tint on all
+    26 parts
 */
 static VOID Em2e_Die_H2SO4(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    electric death: the normal death pose, sparking blood marks and a color change on all parts
+    electric death: the normal death plus spark effects, a 45-frame spark timer and a grey
+    tint on all 26 parts; keeps Die_cnt at 1
 */
 static VOID Em2e_Die_spark(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    fades every part's color toward black by one step
+    lowers each colour byte of all 26 parts' Poly_rgb by one, stopping at 0
 */
 static VOID Pcolor_dec(ENEMY_WORK *pEm);
 
 /*
-    second grab-vulnerable death: the shared gnml death body, plus a random choice of parts to break
+    death for Routine_1 17 and 19: the gnml death start and hand request 0x46, then also
+    breaks off parts 14-19 or 20-25 at random with blood, and plays the death motion
 */
 static VOID func_801042AC(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scenario routine: no-op
+    Routine_0 4: does nothing
 */
 static VOID Em2e_Scenario(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player-damage callback: dispatches to the current damage-to-player sub-routine
+    player callback while held by this enemy: runs the pldmg_tbl step for the player's
+    Routine_1. pEm is the player work
 */
 VOID PLDAMEGE_EM(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damages the player with an impaling lunge whose offset eases toward the target
+    player side of the catch start: places the player in front of the grabbing enemy at
+    1471 plus 7/8 down to 0/8 of the starting excess distance, and goes to step 1 when the
+    motion ends
 */
 static VOID Em2e_Pl_dmg00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damages the player with a slower lunge, then applies a hit effect partway through
+    player side of the hold: eases the distance from 1471 to 1187 over 31 frames; each time
+    Routine_2 is set to 2 (a bite) plays the bite sound, blood and vibration
 */
 static VOID Em2e_Pl_dmg10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damages the player by flinging them away along the enemy's facing direction
+    player side of the release: moves the player backwards with the motion, clears Be_flg
+    bits 0x42 once Timer0 reaches 1850, and returns the player to normal at the end
 */
 static VOID Em2e_Pl_dmg20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player-death callback: dispatches to the current death-of-player sub-routine
+    player callback while killed by this enemy: runs the pldie_tbl step for the player's
+    Routine_1. pEm is the player work
 */
 static VOID PLDIE_EM(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the player's death-by-impale animation
+    player death step 0, used during the neck-grab pull-in: disables the neck and plays
+    motion 3
 */
 static VOID Em2e_Pl_die00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the player's death-by-lunge animation in two timed phases
+    player death step 1, neck-grab finisher: plays motions 0 and 1 positioned from the
+    base position, then goes to step 2
 */
 static VOID Em2e_Pl_die10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays the player's death-by-fling animation
+    player death step 2, neck snap: plays motion 2 positioned from the base position and
+    adds Joint_move's end result to Routine_1, which moves it past the end of pldie_tbl
 */
 static VOID Em2e_Pl_die20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dead-state think: clears the fire death counter and moves the shadow
+    Routine_0 7, dead: sets Be_flg bits 0x42, clears Die_cnt and updates the shadow
 */
 static VOID Em2e_Dead(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grows the dead enemy's shadow for a short time after death
+    recolours the shadow, then widens it by 8 per axis each frame for 90 frames
 */
 static VOID Em2e_kage_move(ENEMY_WORK *pEm);
 
 /*
-    flower think: dispatches to the current flower growth-state sub-routine
+    runs the flower routine selected by Flower_r0
 */
 static VOID Em2e_Move_flower(ENEMY_WORK *pEm);
 
@@ -421,92 +508,110 @@ static VOID Em2e_Move_flower(ENEMY_WORK *pEm);
 static VOID Em2e_Mv_flower00(ENEMY_WORK *pEm, EM2E_FREE *pFp);
 
 /*
-    grows the flower bloom rate toward fully open
+    while Flower_r1 is 0, sets Flower_flg and adds Flower_free to Flower_rate; at 0x100 it
+    clamps and sets Flower_r1
 */
 static VOID Em2e_Mv_flower10(ENEMY_WORK *pEm, EM2E_FREE *pFp);
 
 /*
-    shrinks the flower bloom rate back toward closed, then clears the bloom flag
+    while Flower_r1 is 0, sets Flower_flg and subtracts Flower_free from Flower_rate; at 0
+    it clamps, sets Flower_r1 and clears Flower_flg
 */
 static VOID Em2e_Mv_flower20(ENEMY_WORK *pEm, EM2E_FREE *pFp);
 
 /*
-    picks the nearer player or twin enemy as this enemy's current target
+    sets Target_pl and returns the target: the sub-player only when present, one of the two
+    distances exceeds 6000, L_spl bits 30-31 are 1 and it is nearer; else the main player
 */
 static PLAYER_WORK *Get_target_pl(ENEMY_WORK *pEm);
 
 /*
-    applies an arm hit's damage to one target if it is within range and eligible
+    if pTg is within R (x/z) of part No, on the same floor and its Damage_cnt bit 7 is
+    clear: if alive, takes Dmg_point life and starts its hit reaction or death; then plays
+    the hit sound and returns 1. else returns 0
 */
 static LONG Arm_ck_main(ENEMY_WORK *pEm, PLAYER_WORK *pTg, ULONG No, LONG R);
 
 /*
-    checks every arm hit box against both players, applying damage on the first hit found
+    tests the four arm hit boxes against the player and any sub-player; returns 1 at the
+    first hit
 */
 static LONG Arm_hit_ck(ENEMY_WORK *pEm);
 
 /*
-    puts the player into their hit-by-enemy reaction state
+    puts pPl into Routine_0 2 with Routine_1 = dir + 2, makes it invulnerable and queues
+    vibration
 */
 static VOID Em2e_Pl_to_dmg(PLAYER_WORK *pPl, UCHAR dir);
 
 /*
-    puts the player into their killed-by-enemy state
+    puts pPl into Routine_0 3 (death), step 0
 */
 static VOID Em2e_Pl_to_die(PLAYER_WORK *pPl);
 
 /*
-    orients the three flower parts' petals by the current bloom rate
+    while Flower_flg is set, rotates parts 11-13 by Flower_rate
 */
 static VOID Set_flower(ENEMY_WORK *pEm);
 
 /*
-    switches to the mouth-open routine once life drops below half, if eligible
+    if life is 0 to Life_half, the flower is closed, the player is alive and Room_enemy_flg
+    0x80 is clear, switches to the mouth-open movement and returns 1
 */
 static ULONG Head_open_ck(ENEMY_WORK *pEm);
 
 /*
-    starts a hand swipe at the target once in range and off cooldown
+    once a living target has stayed within 1500 for Stick_cnt frames, sends hand request 4
+    to hands with Att bit 1 or 2 (1 if the turn step toward the target from Cdir_y is
+    negative, ignoring Rev_flg) if that cooldown is 0 and Room_enemy_flg 0x80 is clear,
+    setting the cooldown to 15; returns 1 if sent
 */
 static ULONG Hand_atck_ck(ENEMY_WORK *pEm);
 
 /*
-    spawns a blood or damage effect of the given type at a body part
+    spawns the blood_id_tbl effect of the given type at a part, either at its world
+    position or attached to its matrix, passing the direction to the current target. some
+    callers pass the player work as pEm; its bytes at the Target_pl offset then choose
+    the target
 */
 static VOID Set_blood(ENEMY_WORK *pEm, UCHAR parts, UCHAR type);
 
 /*
-    cuts off one of the attached hand enemies by its slot id, if not already gone
+    if hand Id is still marked in Hand_rest, sends it hand request 0xC2, clears the bit and
+    returns 0; else returns 1. no caller in EM2E.C
 */
 static LONG Cut_hand(ENEMY_WORK *pEm, ULONG Id);
 
 /*
-    tests whether a body part's position is within range of either player's hit check
+    room-collision test (Sca_ck_hit) of radius r at part no on the enemy's floor
 */
 static LONG Ck_schit_parts(ENEMY_WORK *pEm, ULONG no, LONG r);
 
 /*
-    turns the enemy toward a destination, compensating for the current facing reversal
+    returns Goto00_ck's turn step toward (dx, dz) with the facing turned half round while
+    Rev_flg is set; Cdir_y is left unchanged
 */
 static SHORT Em2e_goto00_ck(ENEMY_WORK *pEm, LONG dx, LONG dz, SHORT rot);
 
 /*
-    rebuilds the composed world matrices for this enemy's body-part chain
+    rebuilds the world matrices of parts 0, 1, 5, 9, 10, 14, 15, 20 and 21
 */
 static VOID Get_workm(ENEMY_WORK *pEm);
 
 /*
-    places the enemy at a fixed offset from the twin enemy currently holding it
+    sets pEm's x/z (the held player) to Ofs from enemy pTg along its neck direction
 */
 static VOID Catch_pos_set(ENEMY_WORK *pEm, ENEMY_WORK *pTg, LONG Ofs);
 
 /*
-    turns the enemy to face the player from a given body part's position, returning the distance
+    measures from part No (adding the neck turn when No > 8): stores the distance to the
+    main player in *Dist and returns the turn step toward it; position and facing are restored
 */
 static SHORT Parts_to_pl(ENEMY_WORK* pEm, ULONG No, SHORT Rot, LONG* Dist);
 
 /*
-    obstacle check variant used while this enemy must not be pushed by other enemies
+    like Oba_ck_em, but pushes pEm only out of active enemies from G.pEnemy[2] on,
+    skipping slots 0 and 1; used while Nomove_flg is set
 */
 static VOID Oba_ck_em2e(ENEMY_WORK *pEm);
 

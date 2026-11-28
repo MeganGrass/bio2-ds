@@ -30,9 +30,10 @@
 #include "DEF\CONTROLLER.H"
 
 /* Message text: each line is a run of font codes ending at the 0xFE terminator (Stage6_update
-   copies the line and stops at 0xFE); the 0x00 bytes inside a line are word breaks. The lines are
-   stored back to back, each followed by a NUL; Stage6_msg_ptr_tbl points at the start of each
-   line. Entries 3 and 18 of the pointer table are the blank line Stage6_msg_empty. */
+   copies one more character of the line at a time until it reaches 0xFE); the 0x00 bytes inside
+   a line are word breaks. The lines are stored back to back, each followed by a NUL;
+   Stage6_msg_ptr_tbl points at the start of each line. Entries 3 and 18 of the pointer table are
+   the blank line Stage6_msg_empty. */
 UCHAR Stage6_msg_text[368] =
     "\035\000D=V=N@KQO\000RENQO\000D=O\376\000"
     ">AAJ\000@APA\077PA@\000EJOE@A\376\000"
@@ -53,7 +54,7 @@ UCHAR Stage6_msg_text[368] =
     "=\077PEKJ\001\001\376\000"
     "#++ \000(1\037'\032\376";
 
-// Byte offset of each message line in Stage6_msg_text.
+// byte offset of each message line in Stage6_msg_text; not read by any code
 USHORT Stage6_msg_ofs_tbl[18] =
 {
     0,    // 0 //
@@ -104,7 +105,7 @@ UCHAR* Stage6_msg_ptr_tbl[20] =
     Stage6_msg_text + 0x164         // 19 //
 };
 
-// chars per message line
+// typing delay of each character, indexed by Stage6_msg_idx_a: a character stays the newest one for value + 1 frames
 UCHAR Stage6_msg_len_tbl[332] =
 {
     0x05,    // 0 //
@@ -441,7 +442,8 @@ UCHAR Stage6_msg_len_tbl[332] =
     0x00,    // 331 //
 };
 
-// flash object sprite table: tpage, clut, uv, size (10 bytes per entry)
+// flash object sprite table, 10 bytes per entry: texture page x, CLUT x / 16, CLUT y (16 bits), u, v,
+// texture width, texture height, screen width, screen height
 UCHAR Stage6_poly_tbl[140] =
 {
     // entry 0
@@ -600,7 +602,8 @@ UCHAR Stage6_poly_tbl[140] =
     0x78    // 139 //
 };
 
-// flash object table (8 bytes per entry)
+// flash object table, 8 bytes per entry: visibility (bit 0 = drawn), type, one byte no code reads,
+// Stage6_poly_tbl index, screen x (16 bits), screen y (16 bits)
 UCHAR Stage6_obj_tbl[160] =
 {
     // entry 0
@@ -785,7 +788,7 @@ UCHAR Stage6_obj_tbl[160] =
     0x00    // 159 //
 };
 
-// random clut index table
+// CLUT offsets (in 16-pixel steps) the random flicker phase picks from
 UCHAR Stage6_rnd_tbl[8] =
 {
     0x00,    // 0 //
@@ -997,8 +1000,8 @@ USHORT Xa_sector06[66][3] =
 #endif
 
 #ifndef DISC2
-/* trailing image bytes, left over from the source data; not part of the uninitialised work
-   block below and not read by any code */
+/* initialised bytes, not part of the uninitialised work block below and not read by any code;
+   kept as part of the overlay image */
 UCHAR Stage6_data_tail[4] =
 {
     0x06,    // 0 //
@@ -1012,58 +1015,58 @@ UCHAR Stage6_data_tail[4] =
 
 UCHAR Stage6_dmy_type;        // unreferenced padding byte
 
-UCHAR Stage6_cut_sel_0;        // next cut number
+UCHAR Stage6_cut_sel_0;        // cut number saved by Stage6_init and restored by Stage6_exit
 
-UCHAR Stage6_exit_req_type;        // exit requested
+UCHAR Stage6_exit_req_type;        // nonzero: the next finished fade-out calls Stage6_exit
 
-ULONG Stage6_flash_flg;        // visibility bits for the flash sequence
+ULONG Stage6_flash_flg;        // object select mask for Stage6_set_visi, bit n = object n
 
-ULONG Stage6_msg_idx_a;        // message length table index
+ULONG Stage6_msg_idx_a;        // Stage6_msg_len_tbl index: characters typed on the current page
 
-SHORT Stage6_fade_step_mode;        // fade step
+SHORT Stage6_fade_step_mode;        // added to Stage6_fade_value every frame
 
-USHORT Stage6_unused_bc6e_id0;        // unused
+USHORT Stage6_unused_bc6e_id0;        // set to 0xFF3D by Stage6_init, never read
 
 ULONG Stage6_msg_chr_t;        // char index in line
 
 UCHAR Stage6_msg_buf_w[32];        // message print buffer
 
-ULONG Stage6_mess_line;        // message line index
+ULONG Stage6_mess_line;        // line index on the current page
 
-ULONG Stage6_msg_timer;        // message char timer
+ULONG Stage6_msg_timer;        // frame timer for the character delay and the line and page-end pauses
 
-UCHAR Stage6_fade_num_0;        // Fade_status id
+UCHAR Stage6_fade_num_0;        // fade slot Stage6_exit tests with Fade_status (set to 0)
 
 USHORT Stage6_flash_ph_0;        // 0: timed sequence, 1: random flicker
 
-UCHAR Stage6_rnd_prev_0;        // previous random clut index
+UCHAR Stage6_rnd_prev_0;        // previous random CLUT offset
 
-LONG Stage6_f_cnt;        // frame counter
+LONG Stage6_f_cnt;        // frame counter, steps from -2 back to -2 instead of reaching -1; not otherwise read
 
-// unreferenced padding; a 4-byte alignment gap after Stage6_f_cnt precedes it
+// unreferenced padding
 UCHAR Stage6_dmy_b[34];
 
-SHORT Stage6_fade_value;        // fade value
+SHORT Stage6_fade_value;        // level written to fade slot 0 every frame
 
-ULONG Stage6_msg_state_type0;        // message state machine
+ULONG Stage6_msg_state_type0;        // message state machine step
 
-UCHAR Stage6_unused_bcd8_end0;        // unused
+UCHAR Stage6_unused_bcd8_end0;        // set to 1 by Stage6_init, never read
 
 SHORT Stage6_object_num;        // number of objects
 
-UCHAR Stage6_unused_bcdc_min;        // unused
+UCHAR Stage6_unused_bcdc_min;        // set to 1 by Stage6_init, never read
 
 USHORT Stage6_flash_timer_end;        // flash sequence frame counter
 
-UCHAR Stage6_rnd_clut_p;        // random clut index
+UCHAR Stage6_rnd_clut_p;        // current random CLUT offset
 
-USHORT Stage6_unused_bce2;        // unused
+USHORT Stage6_unused_bce2;        // cleared by Stage6_init, never read
 
-UCHAR Stage6_msg_bs;        // message table base
+UCHAR Stage6_msg_bs;        // first Stage6_msg_ptr_tbl entry of the current page (0 or 10)
 
-LIGHT_CUT_DATA* Stage6_light_bak_w;        // saved room light data
+LIGHT_CUT_DATA* Stage6_light_bak_w;        // room's pLight pointer saved by Stage6_init
 
-UCHAR Stage6_unused_bcec;        // unused
+UCHAR Stage6_unused_bcec;        // cleared by Stage6_init, never read
 
 UCHAR* Stage6_obj_adr_top;        // current object table pointer
 
@@ -1088,7 +1091,7 @@ static VOID Stage6_init(VOID)
     USHORT i;                // texture slot index, then frame countdown
     SHORT saveStageNo;       // stage number saved around the stage 7 XA playback
     UCHAR saveCbuf;          // draw buffer index saved while both buffers are faded
-    UCHAR* pClut;            // alias for G.Cclut, which is lowered before the XA playback
+    UCHAR* pClut;            // alias for G.Cclut, which is lowered by 3 before the XA playback and not raised again here
 
     Task_suspend(0);
     G.Stop_flg |= 0x2000000;
@@ -1122,15 +1125,15 @@ static VOID Stage6_init(VOID)
     Stage6_cut_sel_0 = (UCHAR)G.SaveData.Cut_no;
     for (i = 0; i < 3; i++)
     {
-        while (Cd_read(Stage6_file_tbl[i], (ULONG*)0x80198000, 1, (UCHAR*)"OP_TIM_LD") == -1)
+        while (Cd_read(Stage6_file_tbl[i], (ULONG*)TIMFile, 1, (UCHAR*)"OP_TIM_LD") == -1)
         {
             ;
         }
         G.Ctpage = i + 12;
-        Mapping_tim((ULONG*)0x80198000);
+        Mapping_tim((ULONG*)TIMFile);
         Task_sleep(1);
     }
-    // plays the stage 7 XA cutscene, then restores the stage number
+    // starts XA segment 2 with Stage_no temporarily 7, which makes Xa_play use its special Xa_sector00 table and Xa_no[8]
     pClut = &G.Cclut;
     saveStageNo = G.SaveData.Stage_no;
     G.SaveData.Stage_no = 7;
@@ -1163,6 +1166,9 @@ static VOID Stage6_init(VOID)
 static VOID Stage6_exit(VOID)
 {
     ULONG fadeSt;                // fade status read in the loop condition
+
+    // the loop runs only while the fade is unfinished and Cd.Vol is 0, and its body makes Cd.Vol nonzero, so it
+    // can wait at most one frame. Stage6_update calls this only after Fade_status(0) has returned nonzero
 
     while ((fadeSt = Fade_status((UINT)Stage6_fade_num_0), fadeSt == 0 && (Cd.Vol == 0)))
     {

@@ -10,19 +10,20 @@
 #include "EM23.H"
 
 extern MATRIX GsIDMATRIX;    // identity matrix
-extern SHORT Bomb_tbl[2][30];    // shared bomb-throw table, scaled while this enemy uses it
+extern SHORT Bomb_tbl[2][30];    // per-frame blast distances for exploding parts (MD_SUB.C)
 
 #define EF(p) ((EM23_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's private work starts 4 bytes into Free[]
 #define S8(x) (*(SCHAR*)&(x))                           // reads a field as a signed byte
 
 static CODE_PTR Em23_routine_0[8];    // routine dispatch, indexed by Routine_0
-static CODE_PTR Em23_mv_br[8];    // movement branch routines, indexed by Routine_1
+static CODE_PTR Em23_mv_br[8];    // movement branch checks, indexed by Routine_1
 static CODE_PTR Em23_mv[8];    // movement routines
 static CODE_PTR Em23_damage[5];    // damage routines
-static CODE_PTR Em23_die[];    // death routines
+static CODE_PTR Em23_die[];    // death routines; the definition below is empty
 static CODE_PTR Em23_pldm_tbl[4];    // player-damage routines
-static USHORT Em23_life = 300;    // Em23 life, normal mode
-static USHORT Em23_life_easy = 300;    // Em23 life, easy mode
+static USHORT Em23_life = 300;    // life value Em23_Init uses in easy mode
+static USHORT Em23_life_easy = 300;    // life value used outside easy mode, despite the name
+// the Em2a and Em2b life values are not read in this overlay
 static USHORT Em2a_life[10] =
 {
     250,    // 0 //
@@ -51,8 +52,8 @@ static USHORT Em2a_life_easy[10] =
 };
 static USHORT Em2b_life = 250;    // Em2b life, normal mode
 static USHORT Em2b_life_easy = 200;    // Em2b life, easy mode
-static USHORT Em23_life_flg40 = 240;    // Em23 life, normal mode, alternate data set
-static USHORT Em23_life_easy_flg40 = 240;    // Em23 life, easy mode, alternate data set
+static USHORT Em23_life_flg40 = 240;    // alternate data set: used in easy mode
+static USHORT Em23_life_easy_flg40 = 240;    // alternate data set: used outside easy mode, despite the name
 static USHORT Em2a_life_flg40[10] =
 {
     250,    // 0 //
@@ -198,7 +199,7 @@ VOID Em123(ENEMY_WORK* pEm)
         {
             register ENEMY_WORK* pEm2; // other enemy tested against this one's hit boxes
             register ENEMY_WORK** ppEm; // cursor over G.pEnemy[]
-            VECTOR Vec; // world position of the mouth part (parts[7]), origin for Oba_set_ofs
+            VECTOR Vec; // world position of parts[7], origin for Oba_set_ofs
             SVECTOR Dir_bak; // saved Cdir_x/y/z, restored after Oba_set_ofs
 
             Em23_routine_0[pEm->Routine_0](pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
@@ -489,7 +490,7 @@ static VOID Em23_ent(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_walk_br(ENEMY_WORK* pEm)
 {
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object the neck is pointed at
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1]; its z is used for the neck target
 
     Em23_Bite(pEm);
 
@@ -557,11 +558,12 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
                 *(ULONG*)&pEm->Routine_0 = 0x201;
             }
 
-            // skipped while Bite_wait_cnt runs
+            // the L_pl check is skipped while Bite_wait_cnt runs
             if (EF(pEm)->Bite_wait_cnt)
             {
                 return;
             }
+            // both arms use the same threshold, so EM23_ATTR_LOW_LIFE changes nothing here
             if (EF(pEm)->Attribute & EM23_ATTR_LOW_LIFE)
             {
                 if (pEm->L_pl > 100)
@@ -576,6 +578,7 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
         }
         else if (!EF(pEm)->Stumble_cnt)
         {
+            // never true here: the enclosing test already limits Gget_rtn to 0 or 7
             if (EF(pEm)->Gget_rtn != 0 && EF(pEm)->Gget_rtn != 7)
             {
                 *(ULONG*)&pEm->Routine_0 = 0x101;
@@ -611,7 +614,7 @@ static VOID Em23_run_br(ENEMY_WORK* pEm)
         *(ULONG*)&pEm->Routine_0 = 0x101;
     }
 
-    // fixed distance 90, gated by the Bite_wait_cnt timer
+    // two independent tests: back to walking when L_pl is under 90, or while Bite_wait_cnt runs
     if (pEm->L_pl < 90)
     {
         *(ULONG*)&pEm->Routine_0 = 0x101;
@@ -716,7 +719,7 @@ static VOID Em23_Chit(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         G.Status_flg |= STAT_CAM_LOCK;
-        // cuts to the Zapping-aware or default cutscene camera
+        // camera cut 14 in scenario B with Zapping_flg 16 set, else 7
         Cut_change(((G.Status_flg & STAT_SCENARIO_B) && Flg_ck(G.SaveData.Zapping_flg, 16)) ? 14 : 7);
         Main.Bg_chg_flg = 1;
 
@@ -838,6 +841,7 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 {
     SVECTOR Svec; // unused; reserves a stack slot
 
+    // 1-2 and 3 move the offsets one way (accelerating, then decelerating); 4 and 5 move them back
     switch (S8(EF(pEm)->Mouse_rtn))
     {
     case 0:
@@ -1023,6 +1027,8 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
         }
         break;
 
+    // from case 2 on, the curves are called with Timer1 = 0 .. R-1, so Em23_get_spd stops one step short
+    // and Em23_get_spd_r's step 0 adds the whole of Dir at once
     case 3:
         EF(pEm)->Neck_ctr += Em23_get_spd(6, pEm->Timer1, -0x8C);
         EF(pEm)->Mouse_ctr += Em23_get_spd(6, pEm->Timer1, -0x3C);
@@ -1115,7 +1121,7 @@ static LONG Em23_get_spd(LONG Rtime, LONG Ntime, LONG Dir)
 
 static LONG Em23_get_spd_r(LONG Rtime, LONG Ntime, LONG Dir)
 {
-    register LONG Ntime2; // unused; reserves a register (Ntime - 1 is computed inline)
+    register LONG Ntime2; // unused (Ntime - 1 is computed inline)
 
     if (!Ntime)
     {
@@ -1239,6 +1245,7 @@ static VOID Em23_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
+    // the masked upper half of this word is Roar_cnt and Rensha_cnt
     if (!(*(ULONG*)&EF(pEm)->Dm_rtn_type & 0xFFFF0000))
     {
         Snd_se_enem(5, pEm);
@@ -1258,8 +1265,8 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
     register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object blown free by the explosion
     SVECTOR Svec = { 0, 0, 0, 0 }; // zero rotation offset for Rot_add_matrix
-    static INT Dir; // heading the enemy is driven toward while it is thrown back (persists across frames)
-    static SHORT Spd_add; // forward speed increment, starts at 0x28 and decays by 2 per frame
+    static INT Dir; // heading the enemy turns toward while thrown back; also picks the X or Z approach
+    static SHORT Spd_add; // added to Spd_x each frame; starts at 0x28 and drops by 2 to 0
 
     switch (pEm->Routine_2)
     {
@@ -1516,7 +1523,7 @@ static VOID Em23_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         G.Player.Be_flg |= 0x80400;
-        // cuts to the Zapping-aware or default cutscene camera
+        // camera cut 14 in scenario B with Zapping_flg 16 set, else 7
         Cut_change(((G.Status_flg & STAT_SCENARIO_B) && Flg_ck(G.SaveData.Zapping_flg, 16)) ? 14 : 7);
         Main.Bg_chg_flg = 1;
         pEm->Routine_2++;
@@ -1647,8 +1654,8 @@ static VOID Em23_Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em23_Pl_stumble(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ENEMY_WORK* pWani = (ENEMY_WORK*)pEm->pEnemy_ptr; // pEnemy_ptr target (G.Player, set in Em123) viewed as an ENEMY_WORK
-    register SHORT Dir; // heading from that target toward this enemy
+    register ENEMY_WORK* pWani = (ENEMY_WORK*)pEm->pEnemy_ptr; // pEm is the player; this is the enemy holding it (set in Player_stumble_ck)
+    register SHORT Dir; // heading from that enemy to the player
 
     switch (pEm->Routine_2)
     {
@@ -1799,9 +1806,9 @@ static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Gas_explosion(ENEMY_WORK* pEm, ULONG Rtn)
 {
-    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], the object the gas burst is attached to
+    register OBJ_MODEL_WORK* pOm = &G.Ob_model[1]; // local alias for G.Ob_model[1], whose matrix the effects use
 
-    SVECTOR Ob_vec[6] = // gas burst spawn offsets relative to pOm
+    SVECTOR Ob_vec[6] = // effect offsets relative to pOm
     {
         {    0, -2800,    0, 0 },    // 0 //
         {  300, -2100,    0, 0 },    // 1 //
@@ -1852,7 +1859,7 @@ static VOID Pl_stumble_blood(ULONG Rtn)
 static VOID Em23_Head_flying(ENEMY_WORK* pEm)
 {
     register PARTS_W* pParts = &pEm->pSin_parts_ptr[7]; // the head part (parts[7]) that is flung off
-    static SHORT Spd_z; // horizontal speed along the heading toward the player
+    static SHORT Spd_z; // horizontal speed along the heading to the player (negative: moves away)
     static SHORT Spd_y; // vertical speed of the head
     static SHORT Sp_add_y; // gravity added to Spd_y each frame
     static SHORT Cspd_z; // head roll (Cdir_z) speed
@@ -1927,7 +1934,7 @@ static VOID Em23_Bomb_tbl_reset(VOID)
 
 static VOID Em23_add_dm(ULONG Att)
 {
-    register LONG Pl_life; // Pl_life_down result bitmask: bit 0 hit reaction, bit 1 player died
+    register LONG Pl_life; // Pl_life_down result: 1 = life ran out within the grace margin, 2 = game over
 
     Pad_vib_set0(3, 0);
     Pad_vib_fade_set(14, 210, 40, 2);
@@ -2061,8 +2068,8 @@ static VOID Dm_eff_3handgun(ENEMY_WORK* pEm)
 
 static VOID Bite_blood(ENEMY_WORK* pEm)
 {
-    register SHORT Dir; // heading from the player toward this enemy, spreads the blood away from the bite
-    SVECTOR Svec; // blood spawn position near the player's chest, with random jitter
+    register SHORT Dir; // heading from the player to this enemy, base of the effect direction
+    SVECTOR Svec; // effect position 0x320 above the player's origin, with random jitter
     register PLAYER_WORK* pPl = &G.Player; // local alias for the global player
 
     switch (EF(pEm)->Dm_eff_rtn)
@@ -2142,7 +2149,7 @@ static VOID Explosion_blood(ENEMY_WORK* pEm)
 static VOID Dm_eff_Frame(ENEMY_WORK* pEm, ULONG Id, ULONG Type)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
-    SVECTOR Svec; // spark spawn offset in the head part's space
+    SVECTOR Svec; // effect offset in part 7's space
 
     Svec.vx = (SCHAR)Rnd() << 1;
     Svec.vy = -0x190;
@@ -2167,7 +2174,7 @@ static VOID Dm_eff_Frame(ENEMY_WORK* pEm, ULONG Id, ULONG Type)
 
 static VOID Dm_eff_shotgun(ENEMY_WORK* pEm, ULONG Num)
 {
-    static ULONG Limit; // number of frames the shotgun blood burst lasts (kept across frames)
+    static ULONG Limit; // number of calls that spawn blood (kept across frames)
 
     if (!EF(pEm)->Dm_eff_rtn)
     {
@@ -2203,7 +2210,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr; // this enemy's body parts array
     register MATRIX* pMat; // world matrix of the part a spark attaches to
-    static DM_ESP2* pEsp2; // cursor into Spark_tbl, kept across frames
+    static DM_ESP2* pEsp2; // cursor into Spark_tbl, kept across frames; runs past the 21 entries
     register ULONG Next;    // whether the spark loop continues to the next table entry
 
     if (!EF(pEm)->Dm_eff_rtn)

@@ -165,7 +165,7 @@ VOID pl_w01_t2_move(ENEMY_WORK* pEm)
 
 VOID pl_w02_t2_move(ENEMY_WORK* pEm)
 {
-    PARTS_W* pParts;    // weapon-muzzle part (pSin_parts_ptr[0xB]), reused below as its Workm matrix
+    PARTS_W* pParts;    // parts array, then reused as part 0xB's Workm matrix
     SVECTOR esp_vec;    // particle-effect spawn offset, set per Move_cnt frame below
 
     if (pEm->Move_cnt == 1)
@@ -414,16 +414,16 @@ VOID pl_w08_t2_move(ENEMY_WORK* pEm)
 
 VOID pl_w09_t2_move(ENEMY_WORK* pEm)
 {
-    SHORT spd_x;        // this particle's x speed, from mv_tbl[Pl_idx][...]
+    SHORT spd_x;        // this effect's x speed, from mv_tbl[Pl_idx][...]
     UCHAR esp_idx;      // Esp_call's returned effect-slot id (narrowed)
     ULONG tama_ck;      // Tama_ck_i result: nonzero while ammo remains
     UINT trg_cnt;       // Move_cnt frame that triggers G_rot_st/vibration (9 or 10)
-    MATRIX* pMtx;       // weapon-muzzle matrix (pSin_parts_ptr[0xB].Workm)
+    MATRIX* pMtx;       // part 0xB's matrix (pSin_parts_ptr[0xB].Workm)
     ULONG esp_no;       // esp_idx widened, for the 0xFF (no slot) sentinel check
-    UCHAR Pl_idx;       // active player skin index (0 Leon/1 Claire), selects mv_tbl's row
+    UCHAR Pl_idx;       // bit 15 of G.Player.Status_flg (STATUS_FLG_AIM_UP), selects mv_tbl's row
     SVECTOR esp_vec;    // particle-effect spawn offset
     // 12-byte initialiser template in .rdata, block-copied into the local (lwl/lwr pairs)
-    SHORT mv_tbl[2][3] =    // x speed per particle step, by player skin (row) and move count (column)
+    SHORT mv_tbl[2][3] =    // effect x speed: row Pl_idx, column by effect (first; 2nd and 3rd; 4th and 5th)
     {
         { 0, -120, -240 },    // 0 //
         { 250, 200, 150 }    // 1 //
@@ -519,7 +519,7 @@ VOID pl_w09_t2_move(ENEMY_WORK* pEm)
 VOID pl_w0a_t2_move(ENEMY_WORK* pEm)
 {
     UCHAR mv_cnt;       // Move_cnt frame that triggers G_rot_st/vibration (9 or 10)
-    MATRIX* pMtx;       // weapon-muzzle matrix (pSin_parts_ptr[0xB].Workm)
+    MATRIX* pMtx;       // part 0xB's matrix (pSin_parts_ptr[0xB].Workm)
     SVECTOR esp_vec;    // particle-effect spawn offset
 
     if (pEm->Move_cnt == 1)
@@ -535,7 +535,7 @@ VOID pl_w0a_t2_move(ENEMY_WORK* pEm)
     if ((pEm->Move_cnt == 8) && Tama_ck_i(pEm->Type & 0xFFF) == 0)
     {
         *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
-        *(ULONG*)&pEm->Spd_x = 0; // Spd_x and Spd_y, one sw at +0x144
+        *(ULONG*)&pEm->Spd_x = 0; // Spd_x and Spd_y, one word store
         pEm->Spd_z = 0;
     }
     mv_cnt = 10;
@@ -559,7 +559,7 @@ VOID pl_w0a_t2_move(ENEMY_WORK* pEm)
 VOID pl_w0b_t2_move(ENEMY_WORK* pEm)
 {
     UCHAR mv_cnt;       // Move_cnt frame that triggers G_rot_st/vibration (9 or 10)
-    MATRIX* pMtx;       // weapon-muzzle matrix (pSin_parts_ptr[0xB].Workm)
+    MATRIX* pMtx;       // part 0xB's matrix (pSin_parts_ptr[0xB].Workm)
     SVECTOR esp_vec;    // particle-effect spawn offset
 
     if (pEm->Move_cnt == 1)
@@ -575,7 +575,7 @@ VOID pl_w0b_t2_move(ENEMY_WORK* pEm)
     if ((pEm->Move_cnt == 8) && (Tama_ck_i(pEm->Type & 0xFFF) == 0))
     {
         *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
-        *(ULONG*)&pEm->Spd_x = 0; // Spd_x and Spd_y, one sw at +0x144
+        *(ULONG*)&pEm->Spd_x = 0; // Spd_x and Spd_y, one word store
         pEm->Spd_z = 0;
     }
     mv_cnt = 10;
@@ -607,9 +607,9 @@ VOID pl_w0c_t2_move(ENEMY_WORK* pEm)
 
 VOID pl_w0d_t2_move(ENEMY_WORK* pEm)
 {
-    MATRIX* pMtx;       // weapon-muzzle matrix (pSin_parts_ptr[0xB].Workm)
+    MATRIX* pMtx;       // part 0xB's matrix (pSin_parts_ptr[0xB].Workm)
     SVECTOR esp_vec;    // particle-effect spawn offset
-    SVECTOR esp_rot;    // Esp_call3D's rotation vector (yaw only)
+    SVECTOR esp_rot;    // Esp_call3D's rotation vector
 
     if (pEm->Move_cnt == 2)
     {
@@ -641,8 +641,8 @@ VOID pl_w0e_t2_move(ENEMY_WORK* pEm)
 
 VOID pl_w0f_t2_move(ENEMY_WORK* pEm)
 {
-    MATRIX* pMat;       // weapon-muzzle matrix (pParts->Workm)
-    PARTS_W* pParts;    // weapon-muzzle part (pSin_parts_ptr[0xB])
+    MATRIX* pMat;       // part 0xB's matrix (pParts->Workm)
+    PARTS_W* pParts;    // part 0xB (pSin_parts_ptr[0xB])
     SVECTOR svec;       // particle-effect spawn offset
 
     if ((ULONG)pEm->Move_cnt % 3 == 1)
@@ -726,11 +726,11 @@ VOID pl_w11_t2_move(ENEMY_WORK* pEm)
 
 VOID pl_w12_t2_move(ENEMY_WORK* pEm)
 {
-    LONG rnd_r;         // random step added to the muzzle-flash spread angle
-    MATRIX* pMtx;       // weapon-muzzle matrix (pP_ptr[0xB].Workm)
+    LONG rnd_r;         // Rnd() result; (rnd_r % 10) * 0x14 is added to the effect heading
+    MATRIX* pMtx;       // part 0xB's matrix (pP_ptr[0xB].Workm)
     PARTS_W* pP_ptr;    // this enemy's parts array
     SVECTOR esp_vec;    // particle-effect spawn offset
-    SVECTOR esp_rot;    // Esp_call3D's rotation vector (yaw only)
+    SVECTOR esp_rot;    // Esp_call3D's rotation vector
 
     if ((ULONG)pEm->Move_cnt % 3 == 1)
     {
@@ -775,7 +775,7 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     LONG rnd_r;         // random value fed into the Esp_call splash-effect id
     ULONG ck_ret;       // Joint_move return code
-    PARTS_W* pP_ptr;    // this enemy's parts array (muzzle parts for the splash check)
+    PARTS_W* pP_ptr;    // this enemy's parts array (parts 0xB and 0xE for the splash check)
     SVECTOR esp_vec;    // splash-effect spawn offset (fixed, reused per call)
 
     if (pEm->Routine_3 == 0)
@@ -823,7 +823,7 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     ULONG ck_ret;       // Joint_move return code
-    PARTS_W* pP_ptr;    // this enemy's parts array (muzzle part for the ejection effect)
+    PARTS_W* pP_ptr;    // this enemy's parts array (part 0xB for the weapon 13 effect)
     SVECTOR esp_vec;    // particle-effect spawn offset
 
     if (pEm->Routine_3 == 0)
@@ -867,7 +867,7 @@ VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 VOID pl_mv05_w1_t5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     CHAR tmr_old;       // Timer3 before this frame's decrement, used to detect its expiry (was nonzero, now 0)
-    LONG ck_ret;        // Goto00_ck arrival-check result (0 = arrived)
+    LONG ck_ret;        // Goto00_ck turn step toward the target (0 = already facing it)
     ENEMY_WORK* pTgt;   // tracked enemy from pEm->pEnemy_ptr
 
     switch (pEm->Routine_3)
@@ -907,13 +907,13 @@ VOID pl_mv05_sub(ENEMY_WORK* pEm)
 {
     register ULONG Num;     // remaining enemy count for the current scan pass, counts down to 0
     register ULONG Max;     // total live enemy count (G.Enemy_num), re-used as the second pass's Num seed
-    register ULONG i = 2;   // index into G.pEnemy, wraps to 2 at G.ppEnemy_end
+    register ULONG i = 2;   // index into G.pEnemy; the second pass also reads the G.ppEnemy_end slot before wrapping to 2
     register ULONG Ok = 0;  // live-enemy count seen in the first pass
     register ULONG No = 0;  // chosen target's G.pEnemy index (0 = none found yet)
     register ULONG Mok = 0; // previous No, kept as a fallback if the chosen target is also the current one
-    register ULONG W_num;   // G.pEnemy index where the current target was found in the first pass
+    register ULONG W_num;   // index where the first pass stopped (the current target when it was found)
     register ENEMY_WORK* pE;    // enemy being tested this iteration
-    VECTOR V;               // candidate's neck position, for the line-of-sight test
+    VECTOR V;               // line-of-sight test point: candidate's Atd[0] x/z, y of its part pEm->Neck_no
 
     Num = G.Enemy_num;
 
@@ -994,7 +994,7 @@ UCHAR pl_bow_init(ENEMY_WORK* pEm, ULONG No)
 {
     PARTS_W* pO;        // bow-arrow part slot being searched, then claimed
     PARTS_W* pOya;      // parent part (0xB) the claimed arrow hangs off
-    PARTS_W* pHand;     // hand part (0xB); its Timer0 is the round-robin free-slot index
+    PARTS_W* pHand;     // part 0xB; its Timer0 holds the last slot used (round robin over slots 0-2 when none is free)
     ULONG loop_cnt = 6;  // free-slot search counter (6 arrow slots)
     ULONG bow_idx;       // slot index within the free-slot scan, stored into pHand->Timer0 on success
 
@@ -1081,15 +1081,12 @@ UCHAR pl_bow_init(ENEMY_WORK* pEm, ULONG No)
     return 0;
 }
 
-// pSuper and pOya_parts are two addresses (pSin_parts_ptr + 0x7AC and pSin_parts_ptr + 0x764) computed
-// from the same base pointer and stored in that order; pP_base is advanced in place (pP_base += 0xB)
-// right after pSuper's statement.
 UCHAR pl_bow_clr(ENEMY_WORK* pEm)
 {
     PARTS_W* pP_base;   // base of this enemy's parts array (for part 0xB's links)
     MATRIX* m0;         // bow-arrow part's current pSuper, re-applied after the reset below
     PARTS_W* pP_ptr;    // bow-arrow part slot being cleared
-    INT loop_cnt;       // free-slot scan counter (6 arrow slots)
+    INT loop_cnt;       // arrow-slot counter (6 slots)
 
     loop_cnt = 6;
     pP_ptr = pEm->pSin_parts_ptr + 0x14;
@@ -1110,6 +1107,9 @@ UCHAR pl_bow_clr(ENEMY_WORK* pEm)
         *(ULONG*)&pP_ptr->M[2][2] = 0x1000;
         CompM(m0, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
         pP_ptr->Rot_y = pEm->Cdir_y;
+        // pSuper and pOya_parts are two addresses (pSin_parts_ptr + 0x7AC and pSin_parts_ptr + 0x764)
+        // computed from the same base pointer and stored in that order; pP_base is advanced in place
+        // (pP_base += 0xB) right after pSuper's statement.
         pP_base = pEm->pSin_parts_ptr;
         pP_ptr->pSuper = (ULONG*)&pP_base[0xB].Workm;
         pP_base += 0xB;
@@ -1175,15 +1175,7 @@ ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir)
     return G.pEm;
 }
 
-// pl_bow walks the bow parts two at a time through pP_bow; pBow_w, pBow_wm and pBow_pos alias the Free area, the world matrix and its translation of *pP_bow.
-#define pBow_w ((SHORT*)pP_bow->Free)
-#define pBow_wm (&pP_bow->Workm)
-#define pBow_pos ((VECTOR*)((INT)(pP_bow->Workm).t))
-
-// BF accesses the PARTS_BOW_FREE_WORK overlay of pP_ptr->Free. The water and hit-effect Esp_call sites
-// use Rnd_s32() (defined above, #undef'd below this function) so the Rnd() result is not masked, and
-// pass directions as (SHORT)((USHORT)x +/- 0x800). pP_ptr->Timer2 is a plain CHAR (unsigned), so the
-// water-block check reads it through the SCHAR lvalue *(SCHAR*)&pP_ptr->Timer2 to get a signed byte.
+// BF accesses the PARTS_BOW_FREE_WORK overlay of pP_ptr->Free.
 #define BF ((PARTS_BOW_FREE_WORK*)pP_ptr->Free)
 VOID pl_bow(ENEMY_WORK* pEm)
 {
@@ -1191,11 +1183,11 @@ VOID pl_bow(ENEMY_WORK* pEm)
     register PARTS_W* pP_tgt;      // homing target's hit part (pTgt->pSin_parts_ptr + rng_no)
     register PARTS_W* pO;          // reused: parent part (0xB) on reset (case 4), or the struck enemy's hit part (case 5/6)
     register ULONG loop_cnt = 6;   // arrow-slot scan counter (6 slots)
-    SVECTOR spd_vec;        // launch/vertical-drop velocity vector
+    SVECTOR spd_vec;        // scratch: launch and wobble angles, velocities, effect offsets
     SVECTOR dpos_vec;       // this frame's position delta, applied to the arrow's Workm translation
     MATRIX mtx_rot;         // launch-direction rotation matrix
-    UCHAR add_flg = 1;      // 0 skips re-applying dpos_vec for this arrow's first drop frame
-    SVECTOR dir_vec;        // vector toward the homing target's hit part, scaled for one frame's turn
+    UCHAR add_flg = 1;      // 0 undoes the flight step on a launch frame; never reset, so later slots in the same call do not move either
+    SVECTOR dir_vec;        // vector toward the target's hit part (divided by 8 in flight)
     // unused; removing it shifts every later local's stack slot
     SVECTOR dead_vec;    // unused
     SVECTOR ang_tgt;        // Bow_3D: facing angle toward the homing target
@@ -1355,7 +1347,7 @@ VOID pl_bow(ENEMY_WORK* pEm)
                 if (water_h < pP_ptr->Workm.t[1])
                 {
                     // ang_cur.vy is reloaded for each of the four calls and narrowed as (SHORT)((USHORT)ang_cur.vy + 0x800);
-                    // Rnd() goes through Rnd_s32() (see its #define above pl_bow) so its result is not masked
+                    // Rnd() goes through Rnd_s32() (DEF\RND.H) so its result is not masked
                     Esp_call(0x1A000000 | (Rnd_s32() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, 0);
 
                     spd_vec.vy = 200;
@@ -1384,7 +1376,7 @@ VOID pl_bow(ENEMY_WORK* pEm)
                 BF->R_0 = 5;
                 BF->Hit_no = rng_no;
 
-                BF->pAe->pBow_hit_parts = pP_ptr;
+                BF->pAe->pDamage_work = pP_ptr;
                 if (BF->pAe->Id == 33)
                 {
                     BF->pAe->Spd_x = dpos_vec.vx;
@@ -1410,7 +1402,8 @@ VOID pl_bow(ENEMY_WORK* pEm)
             pP_ptr[1].Be_flg = 0;
 
             pP_ptr->Timer3 = pP_ptr->Workm.t[1];
-            // Timer1 is a signed counter; the field is declared plain CHAR, so it is accessed through SCHAR lvalues.
+            // until here Timer1 nonzero (left the +/-30000 bounds) mutes the sound above; from here
+            // it is the wobble sign, flipped every frame
             pP_ptr->Timer1 = -1;
 
             spd_vec.vx = 0;
@@ -1536,10 +1529,6 @@ VOID pl_bow(ENEMY_WORK* pEm)
     } while (--loop_cnt);
 }
 
-#undef pBow_w
-#undef pBow_wm
-#undef pBow_pos
-
 LONG Goto_pro(LONG Tdir, LONG Pdir, LONG Add_dir, SHORT* pDir)
 {
     LONG ang_diff;    // direction difference, wrapped to 12 bits
@@ -1603,11 +1592,11 @@ ULONG Pos_em_at_ck(VECTOR* pP, SHORT Cdir_y, ATTACK_WORK* pAtw, ULONG W_no)
 {
     tagGLOBAL* pG = &G;         // local alias for &G
     ENEMY_WORK** ppTgt;         // walking cursor over G.pEnemy, from slot 2 to G.ppEnemy_end
-    ULONG dmg_lv;               // damage-table column, from W_no bits 28-31 (0 near/1 mid/2 far)
-    ENEMY_WORK* pHit = 0;       // first/closest target the attack connected with
+    ULONG dmg_lv;               // damage-table column, from W_no bits 28-31
+    ENEMY_WORK* pHit = 0;       // target hit: the first in slot order, or the latest with W_no bit 0x10000
     ENEMY_WORK* pTgt;           // target under test
-    ULONG Ck;                   // target's attack-box top minus pP's height, tested against the hit-box span
-    LONG ang_dif;               // reused: half the target's Ofs_y for the hit-side test, then its facing offset
+    ULONG Ck;                   // pP's height above the lower end of the target's padded height span, tested against the span
+    LONG ang_dif;               // reused: half the target's Ofs_y for the hit-height test, then hit direction minus its facing
     ATTACK_WEAPON_EM* pAwe;     // hit target's damage-table row
 
     if (G.Enemy_num)
@@ -1617,7 +1606,7 @@ ULONG Pos_em_at_ck(VECTOR* pP, SHORT Cdir_y, ATTACK_WORK* pAtw, ULONG W_no)
         do
         {
             pTgt = *ppTgt;
-            // the five target tests are separate branches to the skip block
+            // the four target tests are separate branches to the skip block
             if (!(pTgt->Be_flg & 1))
             {
                 ppTgt++;
@@ -1923,7 +1912,7 @@ VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     };
     USHORT wep_type;    // pEm->Type & 0xFFF
     ULONG tama_ck;      // Tama_ck_i result: nonzero while ammo remains
-    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload started
+    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload is possible
 
     mv_idx = pEm->Status_flg >> 0xD;
     if (pEm->Routine_3 == 0)
@@ -1999,8 +1988,8 @@ VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     USHORT mv_no_tp;    // starting Move_no, from mv_tbl[Status_flg aim index]
-    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload started
-    ULONG ck_ret;       // Tama_decrease_i result: 0 means out of ammo
+    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload is possible
+    ULONG ck_ret;       // reused: Tama_decrease_i (0 = out of ammo), Joint_move and Tama_ck_i results
     ULONG wep_type;     // pEm->Type & 0xFFF
     ULONG wep_no;       // pEm->Type & 0xFFF, indexes Pl_weapon_tbl/Gun_jtg_bit
     UCHAR jtg_idx;      // aim-angle index from Be_flg bits 29-31
@@ -2202,15 +2191,15 @@ VOID pl_mv05_w3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 
 VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-    UCHAR sub_st;       // grenade hit-slot index, counts down from 2 to 1
+    UCHAR sub_st;       // jtg_tbl index, 2 then 1 (entry 0 is never read)
     ULONG ck_ret;       // Joint_move / Weapon_at_ck return code, reused across calls
-    INT hit_res;        // Sce_free2 snapshot: Weapon_at_ck's packed hit result, read at Move_cnt 4
-    INT hit_res2;       // Sce_free2 snapshot: Weapon_at_ck's packed hit result, read at Move_cnt 1
-    ATTACK_WEAPON_TBL* At_tbl_top;     // this grenade slot's weapon-table row
+    INT hit_res;        // Sce_free2 snapshot: target found by Weapon_at_ck (0 = none), read at Move_cnt 4
+    INT hit_res2;       // Sce_free2 snapshot of the same target, read at Move_cnt 1
+    ATTACK_WEAPON_TBL* At_tbl_top;     // weapon-table entry for the aim angle being tried
     SVECTOR esp_vec;    // particle-effect spawn offset
     // 3-byte initialiser template in .rdata, byte-copied (lb/sb) into the local; indexed by sub_st
     UCHAR jtg_tbl[3] = { 4, 1, 2 };    // aim-angle index per sub_st
-    UCHAR jtg_sel;      // jtg_tbl[sub_st]: aim-angle index used for this slot's hit check
+    UCHAR jtg_sel;      // jtg_tbl[sub_st]: aim-angle index used for this hit check
 
     switch (pEm->Routine_3)
     {
@@ -2423,10 +2412,10 @@ VOID pl_mv05_w5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 
 VOID pl_mv05_w5_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload started
+    ULONG reload_ck;    // Tama_reload_ck result: nonzero if a reload is possible
     ULONG wep_type;     // pEm->Type & 0xFFF
     ULONG ck_ret;       // Joint_move / Tama_ck_i return code, reused across calls
-    UCHAR jtg_idx;      // fixed aim-angle index for the gatling gun (always 2: level)
+    UCHAR jtg_idx;      // fixed aim-angle index (always 2: level)
 
     jtg_idx = 2;
     switch(pEm->Routine_3)

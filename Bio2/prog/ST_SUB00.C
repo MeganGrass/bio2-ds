@@ -32,11 +32,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-// St_tmd_a (0x64C bytes) and St_tmd_b (0x8C bytes) are fixed RAM, not .bss objects: St_menu0_file copies
-// into them and maps them through their literal addresses; St_sprt_b, the map sprite pool, is likewise
-// addressed by constant with no pointer variable of its own
-
-static UCHAR shot; // St_menu0_item's own cross-step flag: set when the selected item is the cure (id 4), to pick its wider Mcursol1 range
+static UCHAR shot; // St_menu0_item's cross-step flag: set when the selected item is id 4, whose submenu has a fourth command (Mcursol1 0..3 instead of 1..3)
 
 fpos maps_floc[20] =
 {
@@ -385,8 +381,8 @@ VOID St_main00(VOID)
 
 VOID St_menu0_select(VOID)
 {
-    register STATUS* pSt;               // 4208 bytes
-    register GLOBAL* pG;                // 35412 bytes
+    register STATUS* pSt;               // local alias for global St (status-screen state)
+    register GLOBAL* pG;                // local alias for global G
     register ULONG c_old;  // menu cursor before this frame's input, to detect a move for the cursor SE
 
     pSt = &St;
@@ -449,10 +445,10 @@ VOID St_menu0_item(VOID)
     STATUS* pSt = &St;  // local alias for global St (status-screen state)
     tagGLOBAL* pG = &G;  // local alias for global G
     UCHAR c_old;  // item cursor before this frame's input, to detect a move for the cursor SE
-    UCHAR new_cur;  // item cursor slot after stepping over a two-slot item
+    UCHAR new_cur;  // new cursor slot, for the two-slot step on a left move and for up moves
     UCHAR item_id;  // ID of the item under the cursor
-    ULONG tmp_u;  // scratch: sub-menu option mask, or the Common_flg 0x7E test result for item 4
-    ULONG tmp_v;  // copy of the item cursor slot, used to test the slot's item size
+    ULONG tmp_u;  // scratch: sub-menu option mask, or the Common_flg 0x7E test result
+    ULONG tmp_v;  // cursor slot for the item size test; in the Common_flg 0x7E toggle, the new option bit (0 or 2)
 
     switch (pSt->Sub_rtn1)
     {
@@ -812,11 +808,11 @@ VOID St_com_mix(VOID)
     tagGLOBAL* pG = &G;  // local alias for global G
     register ULONG id_main;  // ID of the item at the main cursor
     register ULONG id_sub;  // ID of the item at the sub cursor (mix partner)
-    UCHAR tmp_c;  // sub cursor slot after stepping over a two-slot item
+    UCHAR tmp_c;  // new sub cursor slot, for the two-slot step on a left move and for up moves
     LONG empty_cnt;  // number of empty item slots (Search_item(1))
     ULONG idx_sub;  // copy of the sub cursor slot, used to test the slot's item size
     ULONG tmp_v;  // slot following the first empty slot, to be shifted down into it
-    UCHAR mix_id; // left unset on entry; cases 9 and 10 assign it only for items 0x24 and 0x25
+    UCHAR mix_id; // swap temporary in cases 7 and 8; the converted id in cases 9 and 10, which assign it only for items 0x24 and 0x25 (else it is unset)
     register ULONG sum_num;  // combined quantity of the main and sub items
     ULONG old_cur;  // sub cursor before this frame's input, to detect a move for the cursor SE
     ULONG mv_idx;  // first empty item slot (Search_item(0)), the compaction target
@@ -1136,6 +1132,7 @@ VOID St_com_mix(VOID)
         Check_cursol_distance(1);
         break;
     case 9:
+        // no Item_data_tbl row yields Mix_type 9; type 10 appears only in the unreferenced Mix_m_a and Mix_m_b
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x24)
         {
@@ -1235,9 +1232,9 @@ VOID St_com_inspect(VOID)
         Cd.Fsector = (floc[ITPS_ITP].sec_high << 16) + floc[ITPS_ITP].sector;
         Cd.Fsector += G.SaveData.Item_work[pSt->Icursol_main].Id * 6;
         Cd.Fsum = Itp_check_sum[G.SaveData.Item_work[pSt->Icursol_main].Id];
-        Cd_read(ITPS_ITP, (ULONG*)0x801A0000, 2, (UCHAR*)"ITP");
+        Cd_read(ITPS_ITP, (ULONG*)St_load_buf, 2, (UCHAR*)"ITP");
         *(USHORT*)&G.Ctpage = 0x817;
-        Mapping_tim((ULONG*)0x801A0000);
+        Mapping_tim((ULONG*)St_load_buf);
         St_init_disp_frame(0);
         St_init_disp_itp(0);
         pSt->Frame_pos_y = 0x102;
@@ -1340,6 +1337,7 @@ VOID St_com_inspect(VOID)
 
 VOID St_menu0_file(VOID)
 {
+    // File_pos_x step for each frame of the page-turn slide
     static UCHAR add[12] =
     {
         1,  // 0 //
@@ -1359,11 +1357,11 @@ VOID St_menu0_file(VOID)
     register GLOBAL* pG;  // local alias for global G
     register STATUS* pSt;  // local alias for global St (status-screen state)
     register ULONG* pw;  // write cursor into the St_tmd_c model buffer
-    register ULONG page_max;  // page count of the selected file (File_data Page_max)
+    register ULONG page_max;  // last page number of the selected file (File_data Page_max)
     register ULONG old_file;  // selected file before this frame's input, to detect a move for the cursor SE
-    register ULONG i;  // row counter, counted down
-    register ULONG j;  // column counter, counted down
-    __complex__ unsigned long page_address; // consumed second-upload address encoding
+    register ULONG i;  // book index, counted down
+    register ULONG j;  // file slot index within the book, counted down
+    register ULONG ctpage_code;  // XOR-encoded address of G.Ctpage for the second image upload
 
     pG = &G;
     pSt = &St;
@@ -1379,11 +1377,11 @@ VOID St_menu0_file(VOID)
         *(USHORT*)&G.Ctpage = 0x0917;
         Mapping_tim((ULONG*)St_load_buf);
 
-        Memcpy((UCHAR*)0x8019C300, (St_load_buf + 0x4E20), 0x64C);
-        Mapping_tmd(1, (ULONG*)0x8019C300, 0x17, 9);
+        Memcpy(St_tmd_a, (St_load_buf + 0x4E20), 0x64C);
+        Mapping_tmd(1, (ULONG*)St_tmd_a, 0x17, 9);
 
-        Memcpy((UCHAR*)0x8019C94C, (St_load_buf + 0x546C), 0x8C);
-        Mapping_tmd(1, (ULONG*)0x8019C94C, 0x17, 9);
+        Memcpy(St_tmd_b, (St_load_buf + 0x546C), 0x8C);
+        Mapping_tmd(1, (ULONG*)St_tmd_b, 0x17, 9);
 
         i = 3;
         while (i)
@@ -1391,8 +1389,8 @@ VOID St_menu0_file(VOID)
             i--;
             pOm = &St.Fmodel[i * 10];
 
-            pOm->pTmd = (ULONG*)0x8019C30C;
-            pOm->pTmd2 = (ULONG*)0x8019C328;
+            pOm->pTmd = (ULONG*)(St_tmd_a + 0xC);
+            pOm->pTmd2 = (ULONG*)(St_tmd_a + 0x28);
             pOm->Poly_rgb = 0x808080;
 
             pOm->Old_x = pOm->Pos_x = 0;
@@ -1417,8 +1415,8 @@ VOID St_menu0_file(VOID)
                 j--;
                 pOm = &St.Fmodel[i * 10 + j + 1];
 
-                pOm->pTmd = (ULONG*)0x8019C958;
-                pOm->pTmd2 = (ULONG*)0x8019C974;
+                pOm->pTmd = (ULONG*)(St_tmd_b + 0xC);
+                pOm->pTmd2 = (ULONG*)(St_tmd_b + 0x28);
                 pOm->Poly_rgb = 0x808080;
 
                 pOm->Cdir_x = pOm->Old_x = pOm->Pos_x = 0;
@@ -1651,8 +1649,8 @@ VOID St_menu0_file(VOID)
             }
             *(USHORT*)&G.Ctpage = 0x0917;
             Mapping_tim((ULONG*)St_load_buf);
-            __real__ page_address = ((ULONG)&G.Ctpage + 0x10000UL) ^ (ULONG)pSt;
-            *(USHORT*)((__real__ page_address ^ (ULONG)pSt) - 0x10000UL) = 0x0A17;
+            ctpage_code = ((ULONG)&G.Ctpage + 0x10000UL) ^ (ULONG)pSt;
+            *(USHORT*)((ctpage_code ^ (ULONG)pSt) - 0x10000UL) = 0x0A17;
             Mapping_tim((ULONG*)St_load_buf2);
             pSt->Sub_rtn1 = 16;
             pSt->Sub_rtn2 = 0;
@@ -1880,7 +1878,7 @@ VOID file_moji_load(VOID)
         0x9D, // 23 //
         0xAE  // 24 //
     };
-    ULONG tmp;  // index into fits_floc: file base offset, advanced to the page entry when reading a page
+    ULONG tmp;  // index into fits_floc: the document's first entry, moved to the page entry when reading a page
     ULONG idx;  // first page entry of the file (base + 1)
 
     tmp = (UINT)File_offset[G.SaveData.File_tag_bk[St.F_sel_book * 8 + (INT)St.F_sel_file]];
@@ -1976,10 +1974,14 @@ UCHAR map_up_floor[24] =
     0x00  // 23 //
 };
 
-// the 24 down-floor links (one per map page), then the 14 eight-byte door records that St_init_map_floor
-// and St_disp_map_floor read through map_down_floor + tbl_ofs (St_map_tbl_start / St_map_tbl_end walk the
-// Flag bytes). record = { Key_flg, Map_no, Flag (0x40 / 0x80 select the scenario), Tex, X (16-bit LE), Y (16-bit LE) };
-// the field meanings come from how the two functions use the bytes
+// 24 down-floor links indexed by map page, then 14 eight-byte door records read by St_init_map_floor
+// and St_disp_map_floor. record = { Key_flg, Map_no, Flag, Tex, X (16-bit LE), Y (16-bit LE) }:
+//   Key_flg  SaveData.Key_flg bit; the marker is drawn only while it is clear
+//   Map_no   map page the marker belongs to
+//   Flag     bits 0-1 pick the sprite u; 0x40 hides it in scenario A, and in scenario B when
+//            Status_flg bit 31 (STAT_PLAYER) is set; 0x80 hides it in scenario B
+//   Tex      non-zero: u = (Flag & 3) * 8, else that + 0x20
+//   X, Y     sprite screen position
 UCHAR map_down_floor[136] =
 {
     0x00, // 0 //
@@ -2134,7 +2136,7 @@ UCHAR map_down_floor[136] =
     0x00  // 135 //
 };
 
-// indexed by [row 0 = far corner, row 1 = near corner][sprite corner]; filled from the map-page page-sprite layout
+// { u, v, w, h } of the two corner sprites; St_disp_map and St_disp_map_rooms put sprite i at (i * 240 + 10, i * 5 + 16)
 static UCHAR Map_char_tbl[2][4] =
 {
     { 0x00, 0x00, 0x60, 0x20 }, // 0 //
@@ -2270,7 +2272,7 @@ VOID St_init_map_floor(VOID)
 {
     SPRT* sp;  // sprite cursor into the St_sprt_a pool
     UCHAR* pMapTbl;  // walks the Flag bytes of the map_down_floor door records, last record first
-    INT tbl_ofs;  // byte offset of the current door record within map_down_floor
+    INT tbl_ofs;  // byte offset of the current door record from the first one, at map_down_floor + 0x18
     INT col_cnt;  // sprites left for this record (two, one per frame buffer)
     UCHAR map_bits;  // record Flag byte; its low two bits pick the sprite u
     SHORT sz;  // sprite width and height (8)
@@ -2330,7 +2332,7 @@ VOID St_disp_map_floor(VOID)
     SPRT* sp;  // sprite cursor into the St_sprt_a pool
     ULONG* ot;  // ordering-table slot the door sprites are added to
     ULONG rem_cnt;  // door records left to draw (14 down to 0)
-    ULONG idx;  // byte offset of the current door record (rem_cnt * 8)
+    ULONG idx;  // byte offset of the current door record from the first one, at map_down_floor + 0x18 (rem_cnt * 8)
 
     ot = G.Ot0[G.Cbuf_id] + 4;
     sp = (SPRT*)St_sprt_a;
@@ -2350,6 +2352,7 @@ VOID St_disp_map_floor(VOID)
         {
             setRGB0(sp, 0x50, 0x50, 0x50);
         }
+        // tests the Map_i_flg bit numbered St.Map_no; St_disp_map tests bit Map_info[].Map, which differs on pages 7 and 8
         if (Flg_ck(&G.SaveData.Map_i_flg, St.Map_no) != 0)
         {
             idx = rem_cnt * 8;
@@ -2392,7 +2395,7 @@ VOID St_init_disp_map(VOID)
     ULONG room_cnt;  // rooms left to set up (counts down to 0)
 
     no = St.Map_no;
-    sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
+    sp = St_sprt_b;
     j = 2;
     do
     {
@@ -2485,9 +2488,9 @@ VOID St_disp_map(VOID)
     ULONG now_room;  // index of the player's room within the displayed map page
     ULONG now_map;  // map page the player is currently on
     register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
-    register ULONG i;  // player facing sector, then blink brightness
+    register ULONG i;  // player facing sector, then blink brightness, then sprite loop index
 
-    sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
+    sp = St_sprt_b;
     pOt = G.Ot0[G.Cbuf_id] + 5;
     pSt = &St;
     now_map = Check_map_no(G.SaveData.Stage_no, G.SaveData.Room_no);
@@ -2567,6 +2570,8 @@ VOID St_disp_map(VOID)
     {
         i--;
         setXY0(sp, pMap_data[i].C_pos_x + pSt->Map_offset_x, pMap_data[i].C_pos_y + pSt->Map_offset_y);
+        // page 2 room 14 picks its own u/v and CLUT. with the player in room 14 and Map_c_flg[1] bits 8 and 9
+        // both clear, neither is set here, so col keeps the previous pass's value
         if (pSt->Map_no == 2 && i == 14)
         {
             if (G.SaveData.Room_no == 14)
@@ -3117,7 +3122,7 @@ VOID St_disp_map_rooms(VOID)
     register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
     register ULONG i;  // map sprite index, counted down
 
-    sp = (SPRT*)0x8019D000; // St_sprt_b: the map sprite pool, addressed by constant
+    sp = St_sprt_b;
     pOt = G.Ot0[G.Cbuf_id] + 5;
     do {} while (0);  // scheduling barrier: keeps the blink-test load from being issued ahead of pOt
     pSt = &St;         // CSE folds each access to its own absolute address
@@ -3164,6 +3169,8 @@ VOID St_disp_map_rooms(VOID)
     {
         i--;
         setXY0(sp, pMap_data[i].C_pos_x + St.Map_offset_x, pMap_data[i].C_pos_y + St.Map_offset_y);
+        // special case for page 2 room 14, as in St_disp_map (col likewise keeps the previous pass's value),
+        // except that with the player elsewhere only Map_flg bit 0x2C makes it visible here (Map_i_flg is not tested)
         if (St.Map_no == 2 && i == 14)
         {
             if (G.SaveData.Room_no == 14)

@@ -15,7 +15,7 @@
     functions, using EM22.C's statics, so the two files build as one
     translation unit and one data block.
  */
-#ifndef EM22_C    // standalone build
+#ifndef EM22_C    // only without EM22.C; there is no EM22_SUB.H in the tree
 #include "EM22_SUB.H"
 #endif
 
@@ -82,7 +82,7 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 
 static VOID Wall_turn_init(ENEMY_WORK* pEm)
 {
-    register SHORT Dir;    // new wall direction (0..3) the enemy turns toward
+    register SHORT Dir;    // quarter-turn direction (0..3) of the surface met; Wall_dir_new is its opposite
 
     SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };    // step off the hit wall, rotated to the wall's facing before use
     VECTOR Vec;    // enemy position snapped onto the hit wall; base for the turn destination
@@ -178,8 +178,8 @@ static VOID Wall_turning(ENEMY_WORK* pEm)
 
 static VOID Wall_turn_end(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };    // offset from the turn destination to the new resting position, rotated in place into the new wall frame
-    LONG Axis;    // axis index of the new wall (Get_axis2); selects the Axis_add_tbl row
+    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };    // offset to the new resting position (x/z from the turn destination, y from Pos_y), rotated in place through the current super matrix
+    LONG Axis;    // Get_axis2 of the current super matrix; selects the Axis_add_tbl row
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
     pEm->Pos_x = EF->Dest_x + Svec.vx;
@@ -277,7 +277,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
     pP_ptr = &pEm->pSin_parts_ptr[22];
 
     switch (EF->Tongue_Rno)
-    {    // two leading delay steps before the tongue-extend sequence
+    {    // 1 and 2 are a 17-frame delay, 3-5 extend the tongue, 6 retracts it
     case 0:
         break;
     case 1:
@@ -532,7 +532,7 @@ static VOID Em22_Atd_set_1(ENEMY_WORK* pEm)
     pEm->Atd[1].At_h = 0x180;
     pEm->Atd[1].D = 0x180;
     pEm->Atd[1].At_d = 0x180;
-} // Be_flg &= ~8 is cleared by the callers, not here
+}
 
 static VOID Em22_Atd_set_2(ENEMY_WORK* pEm)
 {
@@ -622,7 +622,7 @@ static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg)
     register BLOOD_DATA* pBd;    // chosen Blood_point_tbl entry
     register ULONG No;    // blood effects left to spawn
     register ULONG Range;    // size of the point group to pick from (power of two)
-    register ULONG Ofs;    // first Blood_point_tbl row of the group (front or back, per Front_flg)
+    register ULONG Ofs;    // first Blood_point_tbl row of the group (Ofs_b when Front_flg is set, else Ofs_f)
 
     No = pWb->Num;
     Range = pWb->Range;
@@ -702,7 +702,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
     register PARTS_W* pParts = (PARTS_W*)pEm->pSin_parts_ptr;    // base of the parts array
     register MATRIX* pMat;    // world matrix of the spark point's part
     static DM_ESP2* pEsp2;    // cursor into Spark_tbl, kept across frames while the effect runs
-    __complex__ unsigned long next_flag;    // holds the current spark point's next-entry flag
+    ULONG has_next;           // Next_flg bit 0 of the current spark point: another one follows
 
     if (EF->Dm_eff_rtn == 0)
     {
@@ -719,11 +719,11 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
             pMat = &pParts[pEsp2->Parts].Workm;
             Esp_call(0x6000000 | (Rnd() * 2 + 0x1000), 0, pMat, pEsp2);
         }
-        __real__ next_flag = pEsp2->Next_flg & 1;
+        has_next = pEsp2->Next_flg & 1;
 
         pEsp2++;
     }
-    while (__real__ next_flag);
+    while (has_next);
     if (EF->Dm_eff_rtn == 16)
     {
         EF->Dm_eff_func = 0;

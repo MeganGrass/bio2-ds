@@ -29,144 +29,179 @@
 #define EM_PLDM Em129_Pldm
 #endif
 
-extern VOID Pad_vib_set0();      // starts a fixed-pattern vibration pulse
-extern VOID Pad_vib_set1();      // sets the motor-1 vibration power
-extern VOID Pad_vib_fade_set();  // schedules a vibration fade-out
-extern VOID Snd_se_stad();       // plays a positioned sound effect
+extern VOID Pad_vib_set0();      // queues a small-motor vibration (time, delay)
+extern VOID Pad_vib_set1();      // queues a large-motor vibration (time, power, delay)
+extern VOID Pad_vib_fade_set();  // queues a large-motor power fade (time, start, end, delay)
+extern VOID Snd_se_stad();       // queues a stationary-bank sound effect at a position
 
 /*
-    drives the per-frame roach update: hold vibration, hold-point pinning,
-    routine dispatch, and the foot-crush clamp/death check
+    per-frame roach update. even while stopped: while any roach holds, the one
+    in G.pEnemy[2] drives the vibration, and a holding roach is pinned to its
+    hold point. unless G.Stop_flg bit 29 is set, it then counts down
+    Damage_cnt and runs the routine and motion sound. while EM29_ATTR_FLYING
+    is set (idle, run and fly set it; a landed grab clears it) it clamps x to
+    -27000..-7300 and the roach can die underfoot (player within 550 with
+    Routine_1 1-4, roach y greater than the player's y - 32). after the
+    killing hold, a roach without GRAB_ACTIVE is forced into the fly state,
+    dead ones included. finally runs the delayed spark effect and places the
+    attack box
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    initializes a roach enemy instance and its hold state
+    sets up a roach with Life 10: registers the player-damage handler, resets
+    the shared hold variables, hides parts 2 and 3, places it on the orbit
+    circle with a random facing, and sets up its attack box and shadow
  */
 static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dispatches to the current movement state's border check then its action routine
+    runs the Routine_1 branch check, then the move handler
  */
 static VOID Em29_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    border check for the idle movement state
+    empty
  */
 static VOID Em29_taiki_br(ENEMY_WORK* pEm);
 
 /*
-    idle movement state: waits, then rolls to switch to the run state
+    idle: plays motion 1; when it ends, either switches to run or moves to
+    Routine_2 1. while motion 0 has not ended, that state lasts one call: it
+    switches to run or goes back to motion 1
  */
 static VOID Em29_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    border check for the run movement state
+    empty
  */
 static VOID Em29_run_br(ENEMY_WORK* pEm);
 
 /*
-    run movement state: picks a direction and advances along it
+    crawls around the circle: at random returns to idle (or, from above
+    y -1800, sometimes takes off), else picks a heading near its facing,
+    accelerates to speed 140 and turns toward it, moving along x and around
+    the circle; once on the heading it chooses again
  */
 static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    border check for the fly-to-hold movement state
+    empty
  */
 static VOID Em29_fly_br(ENEMY_WORK* pEm);
 
 /*
-    fly-to-hold movement state: flies the roach onto the player and starts a hold
+    takes off and flies at a hold point on the player, kept within 1800 of the
+    circle's axis. within 200 of the point (XZ distance and height) it joins
+    the holders; if the player's Damage_cnt is 0 it also puts the player into
+    the grabbed routine, or kills the player instead once Hold_time has
+    reached 226. it returns to idle when it is outside that radius after 90
+    frames or with GRAB_HIT still set
  */
 static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    border check for the hold movement state
+    empty
  */
 static VOID Em29_hold_br(ENEMY_WORK* pEm);
 
 /*
-    hold movement state: pins the roach to its hold point and counts down the hold timer
+    clings to a player part for 90-105 frames (8 counted per frame with a new
+    pad press), then falls unless Critical_flg is set; the last one off returns
+    the player to routine 1. advances Hold_time while 3 or more hold
  */
 static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    border check for the fall movement state
+    empty
  */
 static VOID Em29_fall_br(ENEMY_WORK* pEm);
 
 /*
-    fall movement state: drops the roach off the player and lands it on the ground
+    detaches at the hold point, moves away from the player while falling, and
+    on reaching the ground frees its hold slot, returns to the circle and idles
  */
 static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    sets the death animation index based on whether the kill was a foot-crush
+    sets Damage_no to 1 if the roach was killed underfoot, else 0
  */
 static VOID Em29_die_ck(ENEMY_WORK* pEm);
 
 /*
-    runs the weapon's damage effect once, then dispatches to the selected death animation
+    on the first call spawns the hit effect for the number in Routine_1, sets
+    Routine_1 to 0xFF and picks Damage_no; every call runs that death handler
  */
 static VOID Em29_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scenario routine; no behavior for this enemy
+    empty
  */
 static VOID Em29_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dead routine; no behavior for this enemy
+    empty
  */
 static VOID Em29_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal death animation: falls, lands, then plays the death motion
+    normal death: falls until it reaches the ground (ground heights of -7200
+    or less are ignored), shows parts 2 and 3, plays motion 4 and is
+    re-projected onto the circle each frame until its z stops changing
  */
 static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    foot-crush death animation
+    underfoot death: plays sound 2, shows parts 2 and 3, spawns an effect at
+    the roach and holds the first frame of motion 4
  */
 static VOID Em29_die1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player-damage-motion entry point; dispatches by the player's current character
+    player-side handler while grabbed (pEm is the player work): Em29_Pl0f when
+    G.Player.Id is 15, else Em29_Pl00
  */
 VOID EM_PLDM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    default player-damage motion
+    plays player motion 0 with a sound, then motion 1 repeatedly
  */
 static VOID Em29_Pl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    alternate player-damage motion
+    plays motion 15 from the room motion tables with a sound
  */
 static VOID Em29_Pl0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    repositions the roach on its idle orbit and faces it along the orbit tangent
+    projects the roach onto the radius-1800 circle centred at y -1800,
+    z -25200 (setting the orbit angle R from its current y/z) and rotates its
+    super matrix to match
  */
 static VOID Em29_Dir_set(ENEMY_WORK* pEm);
 
 /*
-    picks a free hold-point slot at random
+    claims a free hold slot (0-31) in Hold_info: up to 32 random tries, then
+    the first free one. the second path ORs the slot number, not its bit, into
+    Hold_info. returns no value if every slot is in use
  */
 static ULONG Em29_sel_hold(VOID);
 
 /*
-    dispatches a damage effect by weapon number
+    spawns the hit effect for weapon number Wep_no: none for 1, 12 or numbers
+    outside 1-19, and 14 only starts Spark_timer. returns no value
  */
 static ULONG Dm_eff(ENEMY_WORK* pEm, ULONG Wep_no);
 
 /*
-    spawns a positioned damage-effect sprite
+    spawns effect Id << 24 | Type << 16 | Z on part 0 with a random yaw.
+    returns no value
  */
 static ULONG Dm_eff_disp(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Z);
 
 /*
-    sets up an explosion effect on a parts-work entry
+    sets Be_flg bits 0x4A and the Free[] parameters on a part, which includes
+    the part-explosion bit 0x08. not called; returns no value
  */
 static ULONG Dm_eff_explosion(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 

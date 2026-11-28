@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\prog\def\PL_WEAPON.C
+ *  D:\Bio2\def\PL_WEAPON.C
  */
 
 // PL_WEP.C and PL_WEP2.C build as one single object

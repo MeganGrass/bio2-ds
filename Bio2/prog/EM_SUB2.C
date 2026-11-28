@@ -20,7 +20,7 @@
 #include "SUB.H"
 #include "DEF\DIV_CK.H"
 
-// forward unit vector used by the super-matrix turning helpers
+// local +x front vector (length 0x7FFF) used by the super-matrix turning helpers
 static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };
 
 ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
@@ -33,8 +33,8 @@ ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
     Add.vy = 0;
 
     // remember the sign bit of each delta (X in bit 31, Z in bit 30) before
-    // stepping; if either delta changes sign the enemy has overshot, so the
-    // position is snapped onto the destination below
+    // stepping; if either delta changes sign the step passed the destination, so
+    // the position is snapped onto it below
     Pos_info = ((pPos->vx - pDest->vx) & 0x80000000) |
                (((pPos->vz - pDest->vz) & 0x80000000) >> 1);
 
@@ -58,7 +58,7 @@ ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd)
     ULONG Pos_info;  // sign bit of (*pX - Dx), before and after the step
 
     // step toward Dx: the sign bit of (*pX - Dx) picks the direction
-    // (0 means *pX is still above Dx)
+    // (0 means *pX is at or above Dx, so step down)
     Pos_info = (*pX - Dx) & 0x80000000;
     if (Pos_info != 0)
     {
@@ -69,8 +69,8 @@ ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd)
         *pX -= Spd;
     }
 
-    // same sign as before the step: still short of Dx; otherwise snap onto
-    // it and report arrival
+    // same sign bit as before the step: report not arrived (this includes a
+    // step down that lands exactly on Dx); otherwise snap and report arrival
     Pos_info ^= (*pX - Dx) & 0x80000000;
     if (Pos_info != 0)
     {
@@ -84,9 +84,6 @@ ULONG Mot_play(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
 {
     ULONG Div;          // blend step, 0x1000 / (Hokan + 1)
 
-    // a new motion number restarts the counter; Div = 0x1000 / (Hokan + 1)
-    // sets the blend step from Hokan, and Flg is packed into the high half
-    // of the argument passed to Joint_move
     if (pEm->Move_no != No)
     {
         pEm->Move_no = (UCHAR)No;
@@ -115,9 +112,6 @@ ULONG Mot_play_init(ENEMY_WORK* pEm, ULONG Routine_bak)
 {
     ULONG Ret;          // return value, always 0xFF
 
-    // only Routine_0..Routine_2 take part (low three bytes, Routine_0 in
-    // the lowest); Routine_3 is masked out of both words. Ret is 0xFF on
-    // either path, but the mismatch path also restarts the motion
     if ((*(ULONG*)&pEm->Routine_0 & 0xFFFFFF) != (Routine_bak & 0xFFFFFF))
     {
         Ret = 0xFF;
@@ -250,9 +244,9 @@ VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
 {
     LONG Dir;        // facing-relative turn direction toward pVec, in the super's local axis
     LONG Rot;        // Dir biased by Add_dir, wrapped to 0..0xFFF, tested against the turn step
-    SVECTOR Svec;    // super's local "front" axis, rotated into world space
-    // Direction_ck's result is always in 0..0xFFF and is used here exactly
-    // as returned, unsigned, with no narrowing in between
+    SVECTOR Svec;    // front vector turned by Cdir_y and the super matrix
+    // Direction_ck's result is always in 0..0xFFF and is used here as
+    // returned (LONG), with no narrowing in between
 
     Svec = Super_front;
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
@@ -302,9 +296,9 @@ VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
 VOID Goto01_super(ENEMY_WORK* pEm, LONG Dir, SHORT Add_dir)
 {
     LONG Rot;        // Dir biased by Add_dir, wrapped to 0..0xFFF, tested against the turn step
-    SVECTOR Svec;    // super's local "front" axis, rotated into world space
-    // Direction_ck's result is always in 0..0xFFF and is used here exactly
-    // as returned, unsigned, with no narrowing in between
+    SVECTOR Svec;    // front vector turned by Cdir_y and the super matrix
+    // Direction_ck's result is always in 0..0xFFF and is used here as
+    // returned (LONG), with no narrowing in between
 
     Svec = Super_front;
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);

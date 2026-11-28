@@ -33,12 +33,12 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-// RDT list index offset to the alternate block (Font_type != 0): every room's A-prefixed
-// alternate RDT file sits this many FILECODE.H slots after its normal one, e.g.
-// ROOMA000_RDT - ROOM1000_RDT, confirmed the same for every stage.
+// file number offset to the alternate RDT block (Font_type != 0): Set_room adds it to the
+// Rdt_tbl entry to load the room's A-prefixed file instead
 #define RDT_ALT_OFS (ROOMA000_RDT - ROOM1000_RDT)
 
-// ROOMxxxx_RDT names (FILECODE.H), room list 1
+// ROOMxxxx_RDT names (FILECODE.H), room list 1. in lists 2-5 and 7, some room numbers hold
+// CONFIG_BIN instead of an RDT
 USHORT Rdt_tbl1[30] =
 {
     ROOM1000_RDT,   // 0 //
@@ -230,7 +230,8 @@ ULONG* Rdt_tbl[7] =
     (ULONG*)Rdt_tbl7  // 6 //
 };
 
-// enemy routine, called as G.pEnemy[Id + 0x12](pEm)
+// enemy routine, called as G.pEnemy[Id + 0x12](pEm): indexing past pEnemy[34] reaches
+// G.Em_move_tbl[Id - 0x10]
 typedef VOID (*EM_ROUTINE)(ENEMY_WORK* pEm);
 
 VOID Set_room(VOID)
@@ -246,7 +247,7 @@ VOID Set_room(VOID)
     pEm = (ENEMY_WORK*)&pG->Player;
     pG->Rbj_set_flg = 0;
     pG->Player.pOn_om = (OBJ_MODEL_WORK*)0;
-    // clears every STAT_ bit except these (0x01104000: unnamed bits 24, 20, 14)
+    // keeps STAT_ bit 14 and bits 20-31, clears all the others
     pG->Status_flg &= 0xFFF04000;
     pG->Player.Status_flg &= 0xF9FF;
     pG->pFree_work = pG->pFree_work_head;
@@ -263,6 +264,7 @@ VOID Set_room(VOID)
     pG->Em_bin_info[0].Use = 0;
     pG->Em_bin_info[1].Use = 0;
     pG->pObj_work_end = pG->Ob_model;
+    // the index is fixed at 0: only Ob_model[0].Be_flg is cleared, 32 times
     for (i = 0; i < 32; i++)
     {
         pG->Ob_model[0].Be_flg = 0;
@@ -312,7 +314,7 @@ VOID Set_room(VOID)
             pG->Player.Poison_timer = pG->SaveData.Pl_poison_timer;
         }
         St.Pl_chenge_flg = 1;
-        // the signed halfword is passed unnarrowed (lh, no andi), as if called without a prototype
+        // cast: the signed halfword is passed unnarrowed, as if called without a prototype
         ((VOID (*)(LONG, LONG))Snd_sys_core_set)(pG->SaveData.Change_player, 1);
     }
 
@@ -322,11 +324,11 @@ VOID Set_room(VOID)
     if (pG->SaveData.Stage_no != (UINT)pG->Dummy8[0])
     {
         pG->Dummy8[0] = (UCHAR)pG->SaveData.Stage_no;
-        // Dummy8[0] is read back here (lbu masks to 0xFF) rather than re-masking Stage_no directly
-        Cd_read((ULONG)pG->Dummy8[0] + ST1_FONT_TIM, ((ULONG*)0x801BFA14), 1, (UCHAR*)"FONT TIM");
+        // Dummy8[0] is read back here, giving the byte-truncated stage number, rather than re-masking Stage_no
+        Cd_read((ULONG)pG->Dummy8[0] + ST1_FONT_TIM, (ULONG*)PLDFile, 1, (UCHAR*)"FONT TIM");
         // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
         *(USHORT*)&G.Ctpage = 0x001D;
-        Mapping_tim(((ULONG*)0x801BFA14));
+        Mapping_tim((ULONG*)PLDFile);
         Task_sleep(1);
         Pl_set_packet();
     }
@@ -356,7 +358,7 @@ VOID Set_room(VOID)
         pRcut++;
     } while (pRcut < (ULONG**)(pG->pRoom)->Cut);
 
-    // byte offsets in the RDT become absolute (pG->pRoom itself is added, not 4 * pG->pRoom)
+    // each cut's pSp byte offset becomes absolute (added as integers, not by pointer arithmetic)
     for (i = 0; i < (pG->pRoom)->nCut; i++)
     {
         (pG->pRoom)->pRcut[i].pSp = (ULONG*)((INT)(pG->pRoom)->pRcut[i].pSp + (INT)pG->pRoom);
@@ -412,7 +414,7 @@ VOID Replace_rdt(VOID)
 {
     GLOBAL* pG = &G; // local alias for global game state G
     ULONG Ent_ofs;   // start offset of the entry being examined
-    ULONG Next_ofs;  // size of the entry's data (next entry offset minus this one) or the next entry's offset
+    ULONG Next_ofs;  // the next entry's Seq_ofs (for the copy size), then the distance to advance Dst_ofs by
     ULONG Keep_num;  // entries kept after the flag filter
     ULONG Rbj_num;   // number of RBJ entries (pRbj[1])
     ULONG Dst_ofs;   // running destination offset for kept data
@@ -444,6 +446,7 @@ VOID Replace_rdt(VOID)
                 }
                 else
                 {
+                    // +12 is the next entry's Seq_ofs, while the advance below uses its Data_ofs (+8)
                     Next_ofs = *(ULONG*)((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] + 12);
                     Size = Next_ofs - Ent_ofs;
                 }
@@ -492,8 +495,9 @@ VOID Em_init_move(VOID)
     BOOL Stop_save;              // set when the stop-flag bit was cleared here and must be restored
     USHORT Type_save;            // enemy Type as found, including the high flag bit
     USHORT Type_hi;              // high flag bit of Type, put back after the init calls
-    LONG Timer0_save;            // Timer0 as found; non-zero requests a second call with a restored routine
-    UINT Routine;                // routine bytes rebuilt from Timer0_save
+    LONG Timer0_save;            // Timer0 as found; non-zero requests a second call with Routine_0 set to 4
+    UINT Routine;                // routine word: Routine_0 = 4, Routine_1 = Timer0 high byte - 1; a zero
+                                 // high byte leaves Routine_1 to Routine_3 all 0xFF
     ENEMY_WORK* pEm;             // enemy being initialised
     ENEMY_WORK** ppEm;           // walks the enemy pointer table
     ENEMY_WORK** ppEm_cur;       // points at G.pEm, the current-enemy slot
@@ -543,4 +547,4 @@ VOID Em_init_move(VOID)
     }
 }
 
-UCHAR Room_set_task_wait; // wait flag polled by Set_room's Task_sleep loop
+UCHAR Room_set_task_wait; // Set_room clears it and later sleeps while nonzero; no nonzero store found

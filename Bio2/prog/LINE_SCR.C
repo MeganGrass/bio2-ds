@@ -507,7 +507,7 @@ VOID line_mode_set(ULONG Ot_no, ULONG Prio)
     pG = &G;
     pLine = &Line;
     Id = G.Cbuf_id;
-    // the slot is relative to G (Ot0 and the other buffers that follow it)
+    // there is no default case, so pOt is uninitialised if Ot_no is above 2
     switch (Ot_no)
     {
     case 0:

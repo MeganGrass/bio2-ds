@@ -9,11 +9,12 @@
  */
 
 /*
-    enemy 25: damage, death, scenario and helper routines. EM25.C #includes
-    this file: its static tables point at the static functions here and vice versa,
-    and both files' code and data form one object. Compiled on its own (the EM25_C
-    gate undefined) the guarded block below supplies the declarations EM25.C would
-    otherwise provide. Linked into overlays 0x0A and 0x28.
+    enemy 0x25: damage, death, scenario and helper routines. EM25.C #includes
+    this file: its routine table points at static functions here, functions here call
+    static functions of EM25.C, and both files' code and data form one object. With the
+    EM25_C gate undefined,
+    the guarded block below supplies the headers and externs EM25.C would otherwise
+    provide.
 */
 #ifndef EM25_C  // standalone build
 #include "EM25.H"
@@ -21,13 +22,11 @@
 
 extern GLOBAL G;    // global game state
 extern MATRIX GsIDMATRIX;    // identity matrix
-
-// ---- functions of this file ----
-
-// ---- functions of D:\Bio2\prog\EM25.C (static there) ----
 #endif
 
-// ---- data (EM25_S0.C) ----
+// data of EM25_S0.C
+
+// damage handlers, indexed by Routine_1 - 1
 static CODE_PTR Em25_dm[19] =
 {
     &Em25_dm_nml,   // 0 //
@@ -57,6 +56,7 @@ static CODE_PTR dmg_nml_tbl[4] =
     &Em25_dm_nml20, // 2 //
     &Em25_dm_nml20  // 3 //
 };
+// random Routine_1 values after a light stagger (Em25_dm_nml00)
 static UCHAR next_rtn_tbl[8] =
 {
     0x1,    // 0 //
@@ -77,6 +77,7 @@ static CODE_PTR dmg_ftl_tbl[4] =
 };
 static CODE_PTR dm_ftl11_tbl[3] = { &Em25_dm_ftl110, &Em25_dm_ftl111, &Em25_dm_ftl112 };
 static CODE_PTR dm_ftl21_tbl[3] = { &Em25_dm_ftl210, &Em25_dm_ftl211, &Em25_dm_ftl112 };
+// random part numbers for Em25_dm_combo's blood
 static UCHAR hitmark_tbl00[4] =
 {
     0x0,    // 0 //
@@ -84,6 +85,7 @@ static UCHAR hitmark_tbl00[4] =
     0x2,    // 2 //
     0x13    // 3 //
 };
+// death handlers, indexed by Routine_1 - 1
 static CODE_PTR em25_die_tbl[19] =
 {
     &Em25_Die_nml,      // 0 //
@@ -114,6 +116,7 @@ static CODE_PTR die_nml_tbl[4] =
     &Em25_Die_nml20     // 3 //
 };
 static CODE_PTR die_nml10_tbl[3] = { &Em25_Die_nml100, &Em25_Die_nml101, &Em25_Die_nml102 };
+// X/Z offsets of the landing splashes
 static SVECTOR shibuki_tbl[8] =
 {
     { 0, 0, 0, 0 },         // 0 //
@@ -134,6 +137,7 @@ static CODE_PTR die_ftl_tbl[4] =
     &Em25_Die_ftl20     // 3 //
 };
 static CODE_PTR die_ftl20_tbl[3] = { &Em25_Die_ftl200, &Em25_Die_nml201, &Em25_Die_nml102 };
+// bobbing offsets of a floating body
 static UCHAR float_fy[8] =
 {
     0x0,    // 0 //
@@ -145,6 +149,7 @@ static UCHAR float_fy[8] =
     0x8,    // 6 //
     0x0     // 7 //
 };
+// Set_blood effects: { Id, Type, Dir, Zoom }
 static EM25_BLOOD_TBL blood_id_tbl[11] =
 {
     { 0, 25, 0, 8192 },     // 0 //
@@ -159,6 +164,7 @@ static EM25_BLOOD_TBL blood_id_tbl[11] =
     { 134, 0, 0, 4096 },    // 9 //
     { 132, 12, 0, 4096 }    // 10 //
 };
+// footstep sound numbers, indexed by Foot_se (cycles 0-2)
 static UCHAR foot_se_tbl[4] =
 {
     0x0,    // 0 //
@@ -166,6 +172,7 @@ static UCHAR foot_se_tbl[4] =
     0x9,    // 2 //
     0x8     // 3 //
 };
+// part numbers for the spark effect
 static UCHAR biripos_tbl[8] =
 {
     0x0,    // 0 //
@@ -716,9 +723,9 @@ static VOID Em25_Die_nml101(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_nml1010(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;   // walking part pointer over the first 8 parts
+    register PARTS_W* pP_ptr;   // part 0; never advanced, so all splashes are placed around it
     SVECTOR Sv;                 // splash position at the water surface
-    register ULONG i;  // foot-part splash loop index
+    register ULONG i;  // splash index into shibuki_tbl
 
     if (EF->Cont_flg)
     {
@@ -966,7 +973,7 @@ static VOID Em25_Die_ftl30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Die_break_set(ENEMY_WORK* pEm)
 {
     register ULONG i;    // loop index
-    register PARTS_W* pP_ptr;  // broken neck-part pointer
+    register PARTS_W* pP_ptr;  // part 19, set up to break off
 
     pEm->Neck_flg |= NECK_FLG_DISABLE;
 
@@ -1043,7 +1050,7 @@ static VOID Em25_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;  // broken neck-part pointer
+    register PARTS_W* pP_ptr;  // part 19
 
     if (!pEm->Routine_2 && !EF->Die_weak)
     {
@@ -1182,7 +1189,7 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
 
     if (!pEm->Water)
     {
-        // no water here: sink straight to the ground and clear the floating state
+        // no water here: put the body on the ground and clear Water_flt (Water_rno is kept)
         pFp->Hitline = 1;
         pFp->Water_flt = 0;
         pEm->Pos_y = pEm->Ground;
@@ -1197,7 +1204,7 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
             pFp->Float_ofs = 0;
 
         case 2:
-            // bob around the water surface
+            // sink below the water line, then rise back to the surface
             pFp->Float_ofs += pEm->Spd_y;
             pEm->Pos_y = pEm->Water + 70 + pFp->Float_ofs;
             pEm->Spd_y -= 15;
@@ -1227,7 +1234,7 @@ static VOID Em25_float_move(ENEMY_WORK* pEm)
 
 static VOID Em25_foot_set(ENEMY_WORK* pEm, UCHAR Flg)
 {
-    register PARTS_W* pP_ptr;   // foot part (first part, then the selected foot)
+    register PARTS_W* pP_ptr;   // part 0, then the selected foot part
     register UCHAR no;          // Foot_flg bit of the selected foot (Flg * 4)
     MATRIX Tm;                  // accumulated foot matrix in world space
     register SHORT dx;      // X movement of the foot part since the last frame
@@ -1466,7 +1473,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     SVECTOR Sv;                     // effect origin / rotated offset
     SVECTOR Sv2;                    // unrotated offset from the part
     register EM25_BLOOD_TBL* tbl;   // blood_id_tbl row for the requested type
-    register LONG dir;              // effect direction
+    register LONG dir;              // effect direction: both Direction_ck points are this enemy, so it is constant
     register LONG Id;               // Esp effect id (tbl->Id without the 0x80 attach flag)
     MATRIX M;                       // rotation by dir
 
@@ -1519,7 +1526,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 
 static VOID Set_poison(ENEMY_WORK* pEm, ULONG Type, SHORT Dir)
 {
-    register PARTS_W* pP_ptr;   // head part the poison is spat from
+    register PARTS_W* pP_ptr;   // part 0, the base of the spit position
     SVECTOR sv;     // effect origin / rotated offset
     SVECTOR sv2;    // unrotated muzzle offset
     MATRIX M;       // rotation by the enemy's Cdir

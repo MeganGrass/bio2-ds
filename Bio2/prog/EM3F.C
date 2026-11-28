@@ -9,17 +9,14 @@
  */
 
 /*
-    enemy 3F overlay. Linked into two overlays from this one source, 0x20
-    and 0x3E, differing only in the overlay-specific entry name (Em13f vs
-    Em23f), selected by OVL_3E.
+    enemy 3F overlay. Built into two overlays from this one source, EM3F01
+    and EM3F00 (OVL_3E), differing only in the overlay entry name (Em13f vs
+    Em23f).
  */
 #include "EM3F.H"
 
 // objects defined elsewhere
 extern GLOBAL G;    // shared game state
-
-// Joint_move and Kage_work_set are called through implicit declarations
-// (unprototyped, implicit int return)
 
 // objects of this file
 static CODE_PTR Em3f_routine_0[4] =

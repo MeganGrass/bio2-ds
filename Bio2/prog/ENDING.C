@@ -44,17 +44,13 @@
 #include "DEF\FLAG.H"
 
 UCHAR Ending_inittbl_area_0[0x2D90];     // INIT_TBL.DAT load area
-POLY_FT4 Ending_ft4_l[2][200];           // flat-shaded quad primitive pool
-// Copy of the save block, typed as SAVE_COPY (ENDING.H) and accessed through its
-// named fields directly at every use site below, instead of raw-array byte-offset
-// arithmetic over a ULONG[0x598/4].
+POLY_FT4 Ending_ft4_l[2][200];           // double-buffered textured quad pool
+// copy of the save block from G.SaveData.Game_play_time on (SAVE_COPY, ENDING.H)
 SAVE_COPY Ending_save_copy_0;
-// Fixed load area used by Ending_init for END00.TIM (0x41020 bytes, the largest load; END19.TIM
-// is 0x8040) and then ROOM800.SND (0x9C4C bytes, over the same start). The later END1x.TIM and
-// INIT_TBL.DAT loads go to Bg_img_buf and Ending_inittbl_area_0. Every reference to this area is
-// the literal pointer cast (UCHAR*)0x8012A000, so no named global is declared for it here.
+// Ending_init loads END00.TIM or END19.TIM to ENDING_LOAD_BUF (MEM_MAP.H) and then ROOM800.SND
+// over the same start. The later END1x.TIM loads go to TIMFile and INIT_TBL.DAT to
+// Ending_inittbl_area_0.
 
-// Glyph/record tables used by Ending_draw_score, Ending_draw_rank, Ending_moji_draw.
 // Ending message text: one packed array, each line a run of font codes ending at the 0xFE
 // terminator and followed by a 0x00 byte (Ending_main copies a line up to the 0xFE). The 0x00
 // bytes inside a line are word breaks. Line offsets are in Ending_msg_ofs_tbl; Ending_msg_row_tbl
@@ -398,7 +394,7 @@ UCHAR Ending_msg_text[335] =
     0x00    // 334 //
 };
 
-// Offset of each of the 17 lines in Ending_msg_text; unreferenced outside this file.
+// Offset of each of the 17 lines in Ending_msg_text; no code reads this table.
 USHORT Ending_msg_ofs_tbl[17] =
 {
     0x0000,   // 0 //
@@ -470,7 +466,8 @@ ENDING_STAT_GLYPH Ending_stat_glyph_tbl[14] =
 // 12 stat-display records of 8 bytes (0x60 bytes). Ending_moji_draw and
 // Ending_stat_flg_set walk them through Ending_stat_work in steps of 8: byte +0 is the shown
 // flag, byte +1 bit 0x20 disables the record, +3 is the glyph index, +4 and +6 the screen x
-// and y. Byte +2 is never read.
+// and y. Byte +2 is never read. Every record has bit 0x20 set (0x20 and 0x21 alike), so
+// Ending_stat_flg_set always leaves the shown flag 0 and no record is drawn.
 typedef struct
 {
     UCHAR Flg;    // +0
@@ -522,7 +519,8 @@ UCHAR* Ending_msg_row_tbl[22] =
     Ending_msg_row_fe,         // 20 //
     Ending_msg_text + 0x13D    // 21 //
 };
-// Typing delay per message character. Indexed by Ending_msg_row_cnt in Ending_main.
+// Typing delay per message character: Ending_main moves to the next character once its frame
+// count exceeds the entry. Indexed by Ending_msg_row_cnt.
 UCHAR Ending_msg_char_cnt_tbl[300] =
 {
     0x05,   // 0 //
@@ -834,12 +832,13 @@ typedef struct
 } ENDING_EXDATA_COPY;
 
 // G.SaveData.ExData3 from word 8 on: three 16-byte ranking records then three run times (the
-// copy of G.ExData[4..63]). The view starts at G so that the field offsets stay constant.
+// save-data counterpart of G.ExData[4..63]). The view starts at G so that the field offsets stay
+// constant.
 typedef struct
 {
-    USHORT Rank;     // difficulty/mode value recorded with this run, used later to pick the rank-letter glyph
-    SHORT Recorded;  // clear/recorded flag for the slot
-    ULONG Time[3];   // recorded run time, one word per field
+    USHORT Rank;     // low byte: the G.ExData[3] mode value RESULT.C stored with the run
+    SHORT Recorded;  // set to 1 by RESULT.C once a run is stored
+    ULONG Time[3];   // the three time counters of the stored run
 } ENDING_EX_REC;
 typedef struct
 {
@@ -866,15 +865,17 @@ typedef struct
 
 // Result-screen record (12 bytes) of Ending_result_rec_tbl, walked by Ending_draw_score and
 // Ending_result_flg_set:
-//   flg     bit 0 draw, bit 2 colour fades in, bit 3 colour fades out.
+//   flg     bit 0 draw, bit 2 colour fades in, bit 3 colour fades out (no code sets bit 3).
 //           Ending_result_flg_set stores Val (0, 1 or 5) and Ending_fade_unk stores 0 or 5 (draw + fade in).
 //   attr    bit 0x20 keeps the record off (its flg is cleared every frame).
 //   ot      ordering-table index, the quads go to G.pOt1 + ot.
 //   row     row number in Ending_glyph_idx_tbl (the row starts after `row` 0xFF bytes).
 //   x       screen x of the first glyph; each glyph advances it by its w.
 //   y       screen y.
-//   colour  RGB added to the POLY_FT4 code word. The fades step it by Ending_scrl_spd
-//           and stop at 0 (faded out) or 0x808080 (faded in).
+//   colour  RGB added to the POLY_FT4 code word. The fades step it by Ending_scrl_spd.
+//           Fade in ends once it exceeds 0xF0F0EF and then sets it to 0x808080, so it passes
+//           0x808080 on the way. Fade out ends, with flg and colour 0, only when the signed
+//           value exceeds 0x80807F after a step.
 // Natural alignment gives these offsets (no padding); sizeof is 12, and the INT member keeps the
 // array 4-aligned, so the halfword and word accesses are aligned.
 typedef struct
@@ -908,8 +909,8 @@ typedef struct
 // Ending_glyph_idx_tbl. Ending_glyph_idx_tbl holds glyphs 0..56 (largest 0x38, row 29), and
 // Ending_draw_rank reads glyphs 23..38 through the time digits (Ending_score_set stores
 // digit + 23, 32, 28, 0x24 and 0x26). No code writes the index list, so nothing else can be drawn.
-// The letters were decoded from the rows of Ending_glyph_idx_tbl, which spell words with one
-// consistent map; the digits follow from Ending_score_set (glyph = digit + 23).
+// The letters noted below are the ones the rows of Ending_glyph_idx_tbl spell; for the digits,
+// glyph = digit + 23.
 //      tpage   clut    u     v     uw    vh    w     h
 ENDING_GLYPH Ending_glyph_Tbl[62] =
 {
@@ -979,8 +980,10 @@ ENDING_GLYPH Ending_glyph_Tbl[62] =
 
 // The 33 records of the result screen. Ending_draw_score walks records 0..0x20, and
 // Ending_result_flg_set covers records 0..30 (one slot-mask bit each); records 31 and
-// 32 are set by number.
-//      flg   attr  ot  row   x    y    colour
+// 32 are set by number. Records 2, 3, 22, 25, 26, 29 and 30 have attr bit 0x20 and are never
+// shown, including where the slot masks of cases 9, 12, 15, 18 and 20 of Ending_fade_unk name
+// them.
+//      flg  attr  ot  row   x    y    colour
 ENDING_RESULT_REC Ending_result_rec_tbl[33] =
 {
     { 0x00, 0x00, 10, 16,  32,  90, 0x00000000 },   // 0: row 16, image glyph 43
@@ -1229,21 +1232,9 @@ UCHAR Ending_glyph_idx_tbl[173] =
     0x12,   // 171 //
     0xFF    // 172 //
 };
-// TIM sector-table, 12 USHORT entries indexed by Tim_no & 0xFF.
-// Entries 0-8 are FILECODE TIM ids (FILECODE.H END10_TIM..END18_TIM); entries 9-11 are raw
-// values, not file codes. Call sites pass Tim_no 0-8 (largest index 8).
-//   [0]  0x009A  END10_TIM (154)
-//   [1]  0x009B  END11_TIM (155)
-//   [2]  0x009C  END12_TIM (156)
-//   [3]  0x009D  END13_TIM (157)
-//   [4]  0x009E  END14_TIM (158)
-//   [5]  0x009F  END15_TIM (159)
-//   [6]  0x00A0  END16_TIM (160)
-//   [7]  0x00A1  END17_TIM (161)
-//   [8]  0x00A2  END18_TIM (162)
-//   [9]  0xF0D2  raw value, not a file code
-//   [10] 0x0014  raw value, not a file code
-//   [11] 0x0000  raw value, not a file code
+// File numbers read by Ending_tim_load, indexed by Tim_no & 0xFF. Entries 0-8 are
+// END10_TIM..END18_TIM (FILECODE.H). Call sites pass Tim_no 0-8 only, so entries 9-11 are never
+// selected; they are zero on disc 2 and differ in the other build.
 #ifdef DISC2
 USHORT Ending_tim_sect_tbl[12] =
 {
@@ -1278,61 +1269,68 @@ USHORT Ending_tim_sect_tbl[12] =
 };
 #endif
 
-// Result/score display state. The members record 0 .y, END_REC_CONGRATS .flg and .colour,
-// END_REC_ITEM_A/B/C .colour and END_REC_HUNK/END_REC_TOFU .flg double as scratch scalars
-// for the timeline step, colour fades and scroll position.
-SHORT Ending_scroll_step_0;      // timeline step increment
-INT Ending_scrl_spd;              // stat scroll speed
-INT Ending_msg_col_0;             // message column index
-UCHAR Ending_msg_line_work[32];   // message line buffer
-UINT Ending_msg_line0;            // message row index
+// message and result display state
+SHORT Ending_scroll_step_0;      // added to Ending_fade_of_y every frame by Ending_main
+INT Ending_scrl_spd;              // colour step of the result record fades
+INT Ending_msg_col_0;             // character being typed in the current message line
+UCHAR Ending_msg_line_work[32];   // partially typed line, 0xFE terminated
+UINT Ending_msg_line0;            // line number within the current message page
 
 // Overlay runtime state
-UINT Ending_type_cnt_type;         // text typewriter counter
-INT Ending_disp_mode_tbl2;         // display mode
-UINT Ending_result_slot_mask_a;    // result slot mask
+UINT Ending_type_cnt_type;         // frame counter for typing and the pauses between lines/pages
+INT Ending_disp_mode_tbl2;         // scene number of Ending_fade_unk
+UINT Ending_result_slot_mask_a;    // result records Ending_fade_out switches on when state bit 0x1000 is set
 // 32 bytes of unused padding, kept so every later COMMON symbol lands at its correct link-time offset.
 UCHAR Ending_gap07[32];
-SHORT Ending_fade_of_y;            // scroll/fade offset
-INT Ending_msg_state_tbl0;         // message state (switch selector)
+SHORT Ending_fade_of_y;            // fade 0 level set by Ending_main
+INT Ending_msg_state_tbl0;         // message typing state of Ending_main
 // ROOM_WORK block that Ending_init hands to Snd_sys_room_set through G.pRoom.
 // The member pointers point into the fixed load area used by Ending_init.
 ROOM_WORK Ending_room_wrk0;
-UCHAR Ending_fade_flg_0;           // fade direction state
+UCHAR Ending_fade_flg_0;           // current Ending_fade_tbl handler
 UINT Ending_tline_cnt;             // timeline frame counter
-UCHAR Ending_msg_col_base_a0;      // message table column base
-UCHAR Ending_load_err_flag_0;      // load error flags (byte store)
-// One real array, with a macro for each digit/label-char name so every call site keeps
-// reading/writing the same field under the same name while the storage stays one COMMON object.
+UCHAR Ending_msg_col_base_a0;      // first Ending_msg_row_tbl entry of the message page (0 or 11)
+UCHAR Ending_load_err_flag_0;      // bit 0 set by Ending_tim_load on a -1 read result, never read
+// glyph codes of the clear time and save count drawn by Ending_draw_rank (digit + 23); one
+// array object, with a macro naming each element
 UCHAR Ending_time_dgt_0[10];
-#define Ending_time_dig_d10 Ending_time_dgt_0[0] // time/score digit 0
-#define Ending_time_dig_d1  Ending_time_dgt_0[1] // time/score digit 1
-#define Ending_label_chr_a  Ending_time_dgt_0[2] // label char
-#define Ending_time_dig_h10 Ending_time_dgt_0[3] // time digit (tens, hour)
-#define Ending_time_dig_h1  Ending_time_dgt_0[4] // time digit (ones, hour)
-#define Ending_label_chr_b  Ending_time_dgt_0[5] // label char
-#define Ending_time_dig_m10 Ending_time_dgt_0[6] // time digit (tens, minute)
-#define Ending_time_dig_m1  Ending_time_dgt_0[7] // time digit (ones, minute)
-#define Ending_bonus_dig_10 Ending_time_dgt_0[8] // bonus digit (tens)
-#define Ending_bonus_dig_1  Ending_time_dgt_0[9] // bonus digit (ones)
-UCHAR* Ending_stat_work;          // stat-display record pointer
-USHORT Ending_rank_sel_0;         // final rank index
-UCHAR Ending_score_item_pos;      // score component (item/ammo)
-UCHAR Ending_score_lif0;          // score component (health)
-UCHAR Ending_score_time_sts;      // score component (time)
-INT Ending_msg_draw_i;            // message draw index
-POLY_FT4* Ending_packet_ptr;      // next free POLY_FT4 in OT buffer
-ULONG Ending_state_flg_0;         // ending state flag word
-// The copy of G.SaveData from Game_play_time holds the flag words the ending tests:
-// Item_flg, Zapping_flg[0] and Zapping_flg[1].
-UCHAR Ending_step_f;         // sub-step done flag
-UCHAR Ending_ex_req;         // exit-request flag
+#define Ending_time_dig_d10 Ending_time_dgt_0[0] // hours, tens
+#define Ending_time_dig_d1  Ending_time_dgt_0[1] // hours, ones
+#define Ending_label_chr_a  Ending_time_dgt_0[2] // hour/minute separator
+#define Ending_time_dig_h10 Ending_time_dgt_0[3] // minutes, tens
+#define Ending_time_dig_h1  Ending_time_dgt_0[4] // minutes, ones
+#define Ending_label_chr_b  Ending_time_dgt_0[5] // minute/second separator
+#define Ending_time_dig_m10 Ending_time_dgt_0[6] // seconds, tens
+#define Ending_time_dig_m1  Ending_time_dgt_0[7] // seconds, ones
+#define Ending_bonus_dig_10 Ending_time_dgt_0[8] // save count, tens (blank in the special run)
+#define Ending_bonus_dig_1  Ending_time_dgt_0[9] // save count, ones (blank in the special run)
+UCHAR* Ending_stat_work;          // first stat-display record (Ending_stat_rec_tbl)
+USHORT Ending_rank_sel_0;         // rank 0 (best) to 4; holds the score total while Ending_score_set computes it
+UCHAR Ending_score_item_pos;      // score component from the cure-item use count
+UCHAR Ending_score_lif0;          // score component from the save count
+UCHAR Ending_score_time_sts;      // score component from the clear time
+INT Ending_msg_draw_i;            // message line draw index
+POLY_FT4* Ending_packet_ptr;      // next free quad in Ending_ft4_l
+/* ending state bits:
+     0x1 fade-in from black running, 0x2 fade to black running
+     0x4 select Ending_exit after the fade to black (never set)
+     0x8 select the scene handler after the fade to black
+     0x10/0x20/0x40 put reward item 15/17/18 in the next game's item box
+     0x80 a reward item was not already owned
+     0x100/0x200 Zapping_flg bit 0x13/0x14 was set by this clear
+     0x400 scenario B, Zapping_flg bit 0x12 set and Item_flg bit 0x9C clear
+     0x800 the next fade-in uses background mode 0
+     0x1000 the next fade-in switches on the Ending_result_slot_mask_a records
+     0x2000 clear the result records when the fade to black ends
+     0x10000 Zapping_flg bit 0x15 was set by this clear */
+ULONG Ending_state_flg_0;
+UCHAR Ending_step_f;         // step of a timed scene: set once its first screen has been handled
+UCHAR Ending_ex_req;         // set by Ending_main for the second message page; the next page end exits
 UCHAR Ending_t_hour;         // time-digit scratch (hours)
 UCHAR Ending_time_min_no;    // time-digit scratch (minutes)
-INT Ending_msg_row_cnt;      // message row counter
+INT Ending_msg_row_cnt;      // characters typed so far, index into Ending_msg_char_cnt_tbl
 UCHAR Ending_time_sc;        // time-digit scratch (seconds)
-UCHAR Ending_bonus_v;        // bonus-digit scratch
-// The shared TIM load buffer is Bg_img_buf (DIESPR.C).
+UCHAR Ending_bonus_v;        // low byte of the save count
 
 VOID Ending(VOID)
 {
@@ -1367,7 +1365,7 @@ static VOID Ending_init(VOID)
     Pad_rep_set(0xF01C, 0x308);
     SetGeomScreen(200);
     SetGeomOffset(0, 0);
-    G.pFree_work = (UCHAR*)0x8012A000;
+    G.pFree_work = ENDING_LOAD_BUF;
     Main.Vloop = 0;
     Ending_load_err_flag_0 = 0;
     if ((G.System_flg & SYS_EX_BATTLE) != 0)
@@ -1397,9 +1395,9 @@ static VOID Ending_init(VOID)
     // The load area holds the EDT at its start, the VH at +0xC0 and the VB at +0xCE0 of
     // ROOM800.SND, and G.pFree_work then advances by the read size.
     Ending_room_wrk0.Reverb_lv = 0;
-    Ending_room_wrk0.pEdt0 = (ULONG*)0x8012A000;
-    Ending_room_wrk0.pVh0 = (ULONG*)0x8012A0C0;
-    Ending_room_wrk0.pVb0 = (ULONG*)0x8012ACE0;
+    Ending_room_wrk0.pEdt0 = (ULONG*)ENDING_LOAD_BUF;
+    Ending_room_wrk0.pVh0 = (ULONG*)(ENDING_LOAD_BUF + 0xC0);
+    Ending_room_wrk0.pVb0 = (ULONG*)(ENDING_LOAD_BUF + 0xCE0);
     pFree = &G.pFree_work;
     G.pRoom = &Ending_room_wrk0;
     *pFree += read_size;
@@ -1427,6 +1425,8 @@ static VOID Ending_init(VOID)
     Ending_tline_cnt = 0;
     Ending_state_flg_0 = 0x2000;
     Ending_result_slot_mask_a = 0;
+    // memcpy16 copies whole 16-byte units, so 0x5A0 bytes move: 8 past the 0x598-byte block
+    // (the later copies back into G.SaveData overrun it the same way)
     memcpy16((ULONG*)&Ending_save_copy_0, &G.SaveData.Game_play_time, 0x598);
     Ending_rank_sel_0 = 0;
     Ending_score_time_sts = 0;
@@ -1485,7 +1485,7 @@ static VOID Ending_exit(VOID)
 
 static VOID Ending_fade_out(VOID)
 {
-    ULONG fade_sts;     // Fade_status's result (nonzero once the fade-out completes)
+    ULONG fade_sts;     // Fade_status's result (nonzero once fade 0 completes)
 
     if ((Ending_state_flg_0 & 1) != 0)
     {
@@ -1522,9 +1522,9 @@ static VOID Ending_fade_out(VOID)
 
 static VOID Ending_fade_in(VOID)
 {
-    ULONG fade_sts;     // Fade_status's result (nonzero once the fade-in completes)
-    UINT old_state;     // Ending_state_flg_0 before clearing bit 1
-    UINT new_state;     // Ending_state_flg_0 with bit 1 cleared, tested for the chained transition
+    ULONG fade_sts;     // Fade_status's result (nonzero once fade 0 completes)
+    UINT old_state;     // Ending_state_flg_0 before clearing bit 0x2
+    UINT new_state;     // Ending_state_flg_0 with bit 0x2 cleared, tested for the next handler
 
     if ((Ending_state_flg_0 & 2) != 0)
     {
@@ -1827,6 +1827,8 @@ static VOID Ending_fade_unk(VOID)
         break;
 
     case 8:
+        // cases 8 and 11 both leave Ending_step_f at 1, so the count-40 tests of cases 9 and 12
+        // never pass
         if ((Ending_state_flg_0 & 0x100) != 0)
         {
             Ending_tim_load(2);
@@ -2060,6 +2062,9 @@ static VOID Ending_fade_unk(VOID)
         break;
 
     case 19:
+        // before the page is up START jumps to count 480; once it has been up for 300 frames
+        // START jumps to 1201, past the fade started at 1200, and while it is held the count is
+        // reset to 1201 every frame
         if ((G.Padd1 & PAD_START) != 0)
         {
             if (Ending_tline_cnt < 300)
@@ -2165,15 +2170,15 @@ static VOID Ending_draw_score(VOID)
 {
     UCHAR ot_idx;       // this record's ordering-table layer (pRec->ot)
     UCHAR ch_idx;       // current glyph id from the row's index stream
-    USHORT y_pos;       // this record's draw y, advances only per-glyph width in x
+    USHORT y_pos;       // this record's draw y, the same for all its glyphs
     USHORT x_end;       // current glyph's bottom-right screen x
     USHORT y_end;       // current glyph's bottom-right screen y
     UCHAR u_end;        // current glyph's bottom-right texel u
     UCHAR v_end;        // current glyph's bottom-right texel v
     POLY_FT4* p;        // next primitive slot (Ending_packet_ptr)
     UINT row_no;        // row index reached while scanning Ending_glyph_idx_tbl's 0xFF separators
-    INT scroll_pos;     // pRec->colour snapshot, tested against the scroll fade-out/in thresholds
-    INT col_word;       // primitive colour (RGBC), built from the fade/scroll state
+    INT scroll_pos;     // pRec->colour after a fade step, tested against the end thresholds
+    INT col_word;       // primitive colour (RGBC), built from the fade state
     INT rem_cnt;        // remaining result records to draw (starts at 0x21)
     USHORT x_pos;       // this record's draw x, advances per glyph width
     ENDING_RESULT_REC* pRec;    // walking result-record pointer
@@ -2286,8 +2291,8 @@ static VOID Ending_draw_rank(VOID)
 {
     POLY_FT4* p;            // next primitive slot (Ending_packet_ptr)
     UINT col_code;          // primitive colour (RGBC), built from the congrats record's fade state
-    ENDING_GLYPH* pGlyph;   // current rank digit's glyph metrics
-    INT dig_idx;            // rank digit index, counts down from 9
+    ENDING_GLYPH* pGlyph;   // current time/save-count glyph metrics
+    INT dig_idx;            // Ending_time_dgt_0 index, counts down from 9
     USHORT x_end;           // current glyph's bottom-right screen x
     USHORT y_end;           // current glyph's bottom-right screen y
     UCHAR u_end;            // current glyph's bottom-right texel u
@@ -2396,10 +2401,10 @@ static VOID Ending_score_set(VOID)
         0x0063,   // 3 //
         0x0000    // 4 //
     };
-    ULONG Time;     // total elapsed game time (VSync ticks)
-    ULONG t;        // threshold accumulator, stepped up and compared against Time
+    ULONG Time;     // clear time in 1/60 s: play time, or Count_down_timer * 60 in the special run
+    ULONG t;        // time scratch, then the threshold stepped up and compared against Time
     ULONG n;        // reused bucket/rank index, result of each threshold walk below
-    USHORT rank_idx;    // final rank bucket index (copy of n), tested for the bonus-item checks
+    USHORT rank_idx;    // final rank (copy of n), tested for the reward item B check
     INT ret_val;        // Ending_item_ck's result
     ULONG flg_res;      // Flg_ck's result, reused per zapping/item flag test below
 
@@ -2411,6 +2416,9 @@ static VOID Ending_score_set(VOID)
     {
         t = Time = G.SaveData.Game_play_time + VSync(-1) - G.Game_time_offset;
     }
+    // ' ' is 32, the glyph for '9', and 28 is the glyph for '5': past 198:59:59 the display
+    // reads 99:59:59, and an hour count of 99 or more reads 99. The save count is cut to its
+    // low byte first; 99 reads when that byte is 99 or more
     if (t > 0x28FE204)
     {
         Ending_time_dig_d10 = ' ';
@@ -2525,7 +2533,7 @@ static VOID Ending_score_set(VOID)
             Ending_rank_sel_0 = 0;
         }
     }
-    n = 0; // walks rank_thr[] to find the first threshold the play time is under
+    n = 0; // walks rank_thr[] to find the first threshold the score total reaches
     while (Ending_rank_sel_0 < rank_thr[n])
     {
         n++;
@@ -2664,9 +2672,6 @@ static INT Ending_item_ck(CHAR Item_id)
 {
     INT idx;    // reused: Item_work scan index (11 slots), then Item_boxwork scan index (64 slots)
 
-    // Item_work[11] and Item_boxwork[64] are real ITEM_WORK arrays (Id then Num, 4 bytes
-    // each), searched from the last entry down; a key item (ids 17 and 15) only counts
-    // when its Num byte is 0xFF.
     idx = 11;
     do
     {
@@ -2696,11 +2701,11 @@ static INT Ending_item_ck(CHAR Item_id)
 
 static VOID Ending_next_set(VOID)
 {
-    BOOL ex_save;       // true when the Extreme Battle save slot is active
+    BOOL ex_save;       // true when STAT_EX_SAVE is set on entry
     register GLOBAL* pG = &G;  // local alias for &G
-    ULONG flg_res;      // STAT_EX_SAVE bit, tested to set ex_save
+    ULONG flg_res;      // STAT_EX_SAVE bit, tested to set ex_save; later Flg_ck results
     ULONG status;       // snapshot of G.Status_flg
-    INT cnt;            // Extreme Battle record-reset loop counter (3 slots)
+    INT cnt;            // Extreme Battle record-reset loop counter, later the next item box slot
     // per-Dummy8[1]-case save-area id
     UCHAR save_area[6] =
     {
@@ -2798,8 +2803,8 @@ static VOID Ending_next_set(VOID)
         }
         else
         {
-            // Next_cut_no/Cut_no/Pos_y/Cdir_y are duplicated into both arms rather than factored
-            // out after the if/else; each arm ends with its own literal Cdir_y store.
+            // Next_cut_no/Cut_no/Pos_y/Cdir_y stay duplicated in both arms for code generation;
+            // each arm ends with its own literal Cdir_y store.
             if ((G.Status_flg & STAT_SCENARIO_B) != 0)
             {
                 pG->SaveData.Room_no = 4;
@@ -2852,6 +2857,7 @@ static VOID Ending_next_set(VOID)
     pG->SaveData.Dummy16 = Ending_save_copy_0.Save_cnt;
     pG->SaveData.Status_bak = pG->Status_flg & (STAT_PLAYER | STAT_SCENARIO_B | STAT_EASY_MODE);
     pG->Status_flg = pG->SaveData.Status_bak;
+    // Flg_on counts from the top bit: 6 is STAT_SPECIAL_RUN, 0x11 is STAT_EX_SAVE
     if ((G.System_flg & SYS_TIMER) != 0)
     {
         Flg_on(&pG->Status_flg, 6);
@@ -2933,9 +2939,9 @@ static VOID Ending_inittbl_load(VOID)
 
 static VOID Ending_tim_load(UINT Tim_no)
 {
-    ULONG read_ret;     // Cd_read's result (0xFFFFFFFF on failure)
+    ULONG read_ret;     // Cd_read's result, compared with 0xFFFFFFFF
 
-    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), (ULONG*)0x80198000, 0, (UCHAR*)"END_TIM_LD");
+    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), (ULONG*)TIMFile, 0, (UCHAR*)"END_TIM_LD");
     if (read_ret == 0xFFFFFFFF)
     {
         Ending_load_err_flag_0 |= 1;
@@ -3050,7 +3056,7 @@ static VOID Ending_timeline(VOID)
 
 static VOID Ending_main(VOID)
 {
-    ULONG Se;   // sound-effect id for the current message state's Snd_se_stad call
+    ULONG Se;   // sound-effect code for a newly typed character
 top:
     {
         while (1)

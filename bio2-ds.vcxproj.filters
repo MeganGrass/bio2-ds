@@ -3,7 +3,6 @@
   <ItemGroup>
     <None Include="makefile" />
     <None Include="makefile.link" />
-    <None Include="tools\sdkroot.ini" />
     <None Include="setup.bat" />
     <None Include="Bio2\lib\PADIF.S">
       <Filter>Bio2\lib</Filter>
@@ -21,6 +20,12 @@
       <Filter>Bio2\lib</Filter>
     </None>
     <None Include="build.bat" />
+    <None Include="tools\sdkroot.ini">
+      <Filter>Tools\lib</Filter>
+    </None>
+    <None Include="tools\build_scd.bat">
+      <Filter>Tools\event</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Bio2">
@@ -29,13 +34,13 @@
     <Filter Include="Bio2\prog">
       <UniqueIdentifier>{2245c273-938e-4a21-a2b5-29d2eb9bf338}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Bio2\prog\def">
+    <Filter Include="Bio2\def">
       <UniqueIdentifier>{7a1c9e4d-3f52-4b8e-9c1a-5e2d8f014abc}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Bio2\prog\def\CLAIRE">
+    <Filter Include="Bio2\def\CLAIRE">
       <UniqueIdentifier>{c4a7e2b1-6d38-4f95-8a0c-3b9e5d71f2a6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Bio2\prog\def\LEON">
+    <Filter Include="Bio2\def\LEON">
       <UniqueIdentifier>{e8b3d5f9-1a72-4c46-b7d0-9f2c6a834e15}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tools">
@@ -43,6 +48,18 @@
     </Filter>
     <Filter Include="Bio2\lib">
       <UniqueIdentifier>{8d6f6636-1e16-4483-8a63-90f875acb192}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\lib">
+      <UniqueIdentifier>{d32d759b-d16f-41e5-9460-542d5677bba9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\build">
+      <UniqueIdentifier>{564b1570-b7ba-4e45-8773-896984dc3d35}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\event">
+      <UniqueIdentifier>{ef733366-ef3b-46be-b1d3-bd9dd39ae3eb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\compression">
+      <UniqueIdentifier>{934d27bb-3386-4bb0-8fe6-700eb9c7ca4e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -52,14 +69,11 @@
     <ClCompile Include="Bio2\prog\CONFIG.C">
       <Filter>Bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\def\CONFIG_TAIL0.C">
-      <Filter>Bio2\prog\def</Filter>
-    </ClCompile>
     <ClCompile Include="Bio2\prog\DIEDEMO.C">
       <Filter>Bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\def\DIE.C">
-      <Filter>Bio2\prog\def</Filter>
+    <ClCompile Include="Bio2\def\DIE.C">
+      <Filter>Bio2\def</Filter>
     </ClCompile>
     <ClCompile Include="Bio2\prog\DIESPR.C">
       <Filter>Bio2\prog</Filter>
@@ -139,8 +153,8 @@
     <ClCompile Include="Bio2\prog\PL_WEP2.C">
       <Filter>Bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\def\PL_WEAPON.C">
-      <Filter>Bio2\prog\def</Filter>
+    <ClCompile Include="Bio2\def\PL_WEAPON.C">
+      <Filter>Bio2\def</Filter>
     </ClCompile>
     <ClCompile Include="Bio2\prog\PLAYER.C">
       <Filter>Bio2\prog</Filter>
@@ -187,8 +201,8 @@
     <ClCompile Include="Bio2\prog\OPENING.C">
       <Filter>Bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\def\MEM_OVL.C">
-      <Filter>Bio2\prog\def</Filter>
+    <ClCompile Include="Bio2\def\MEM_OVL.C">
+      <Filter>Bio2\def</Filter>
     </ClCompile>
     <ClCompile Include="Bio2\prog\SPL.C">
       <Filter>Bio2\prog</Filter>
@@ -346,33 +360,6 @@
     <ClCompile Include="Bio2\prog\DOOR_EX.C">
       <Filter>Bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="tools\ccps.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\cpe2exe.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\gen_linkscript.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\gen_overlay_id.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\gen_serial.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\lf2crlf.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\projcheck.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\sdklibbuild.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
-    <ClCompile Include="tools\sld.c">
-      <Filter>Tools</Filter>
-    </ClCompile>
     <ClCompile Include="Bio2\lib\CRES.C">
       <Filter>Bio2\lib</Filter>
     </ClCompile>
@@ -430,10 +417,76 @@
     <ClCompile Include="Bio2\lib\VM_PB.C">
       <Filter>Bio2\lib</Filter>
     </ClCompile>
+    <ClCompile Include="tools\scd_apitest.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_assist.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_cli.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_core.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_dlg.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_doc.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_docs.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_edit.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_floc.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_main.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_panes.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_test.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd_ui.c">
+      <Filter>Tools\event</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\ccps.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\cpe2exe.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\gen_linkscript.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\gen_overlay_id.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\gen_serial.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\sld.c">
+      <Filter>Tools\compression</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\projcheck.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\lf2crlf.c">
+      <Filter>Tools\build</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\sdklibbuild.c">
+      <Filter>Tools\lib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Bio2\prog\def\MEM_MAP.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\MEM_MAP.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\CD.H">
       <Filter>Bio2\prog</Filter>
@@ -444,14 +497,14 @@
     <ClInclude Include="Bio2\prog\DIEDEMO.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\DIV_CK.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\DIV_CK.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\DOOR.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\KR_PROTO.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\KR_PROTO.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\EM_SET.H">
       <Filter>Bio2\prog</Filter>
@@ -549,29 +602,29 @@
     <ClInclude Include="Bio2\prog\OPENING.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\GTE_OPS.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\GTE_OPS.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\TYPES.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\TYPES.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\CONTROLLER.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\CONTROLLER.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\EM_SUB2.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\FLAG.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\FLAG.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\PRINT.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\PRINT.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\SCENARIO.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\SCENARIO.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\SERIAL.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\SERIAL.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\SPL.H">
       <Filter>Bio2\prog</Filter>
@@ -714,17 +767,29 @@
     <ClInclude Include="Bio2\prog\EM36.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="tools\sdkroot.h">
-      <Filter>Tools</Filter>
-    </ClInclude>
     <ClInclude Include="Bio2\lib\libsnd_private.h">
       <Filter>Bio2\lib</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\lib\libspu_private.h">
       <Filter>Bio2\lib</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\RND.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\RND.H">
+      <Filter>Bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\SCD_DEF.H">
+      <Filter>Bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\SCD_OP.H">
+      <Filter>Bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\scd_core.h">
+      <Filter>Tools\event</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\scd_gui.h">
+      <Filter>Tools\event</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\sdkroot.h">
+      <Filter>Tools\lib</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -746,23 +811,23 @@
     <ClInclude Include="Bio2\prog\ESP_R.H">
       <Filter>Bio2\prog</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\FILECODE.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\FILECODE.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\FILE_LOC.H">
-      <Filter>Bio2\prog\def</Filter>
+    <ClInclude Include="Bio2\def\FILE_LOC.H">
+      <Filter>Bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\CLAIRE\FILECODE.H">
-      <Filter>Bio2\prog\def\CLAIRE</Filter>
+    <ClInclude Include="Bio2\def\CLAIRE\FILECODE.H">
+      <Filter>Bio2\def\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\CLAIRE\FILE_LOC.H">
-      <Filter>Bio2\prog\def\CLAIRE</Filter>
+    <ClInclude Include="Bio2\def\CLAIRE\FILE_LOC.H">
+      <Filter>Bio2\def\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\LEON\FILECODE.H">
-      <Filter>Bio2\prog\def\LEON</Filter>
+    <ClInclude Include="Bio2\def\LEON\FILECODE.H">
+      <Filter>Bio2\def\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\def\LEON\FILE_LOC.H">
-      <Filter>Bio2\prog\def\LEON</Filter>
+    <ClInclude Include="Bio2\def\LEON\FILE_LOC.H">
+      <Filter>Bio2\def\LEON</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\GAME.H">
       <Filter>Bio2\prog</Filter>
@@ -775,12 +840,14 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="FUNCTION_MAP.MD" />
     <Text Include="tools\enemy_overlays.txt">
       <Filter>Tools</Filter>
     </Text>
     <Text Include="tools\gte_map.txt">
       <Filter>Tools</Filter>
+    </Text>
+    <Text Include="tools\sdk_members.txt">
+      <Filter>Tools\lib</Filter>
     </Text>
   </ItemGroup>
 </Project>

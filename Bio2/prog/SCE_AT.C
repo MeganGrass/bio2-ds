@@ -60,8 +60,8 @@ SCE_AT_FUNC Sce_at_jump_tbl[15] =
 /*
     AOT ("at" trigger) data layout used by this file:
     SCE_AOT: Id, Type, nFloor, Super, X, Z, W, D, Data[] (header 0x0C)
-    4-point AOTs (Type & SCE_POINT4) carry X1,Z1,X2,Z2 after D, so their data
-    starts at +0x14 instead of +0x0C.
+    4-point AOTs (Type & SCE_POINT4, SCE_AOT2) hold four X/Z pairs from +0x04,
+    8 bytes more than X, Z, W, D, so their data starts at +0x14 instead of +0x0C.
     The AOT handlers receive a pointer to the data part.
 */
 
@@ -76,7 +76,7 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
     register ULONG Hit_flg;     // result of the last point/box hit test
     register ULONG i;           // number of live AOT slots visited so far
     register ULONG D0;          // cached G.nSce_aot (live AOT count)
-    // [0..1] base x/z, [2..9] X,Z,W,D,X1,Z1,X2,Z2
+    // [0..1] base x/z, [2..9] four x/z points, or X,Z,W,D in [2..5] for a box
     SHORT Work[10];             // AOT area, base-relative
     register SCE_AOT* pAot;     // AOT currently tested
     ULONG j;                    // index into G.Sce_aot[] (includes empty slots)
@@ -361,8 +361,8 @@ ULONG Sce_Normal(VOID* pAot)
 
 ULONG Sce_Message(VOID* pAot)
 {
-    // no prototype in scope for Mess_set here: pDat[1] + 0x300 is passed as a full word,
-    // without the USHORT narrowing a real prototype would add.
+    // local declaration without a parameter list, kept for code generation: pDat[1] + 0x300 is
+    // passed as a full word, without USHORT narrowing
     LONG Mess_set();
     USHORT* pDat;   // message AOT data passed to Mess_set (3 USHORT words)
 
@@ -430,8 +430,8 @@ ULONG Sce_Save(VOID* pAot)
     pAot2 = pCAot;
     G.Back_func = Save_entrance;
     G.Back_func_rtn = 0;
-    // the save-area number is read from the AOT data before Stop_flg is copied to
-    // Game.Stop_bak, so this store happens first.
+    // the position of this store, before the Stop_bak copy, is kept for code generation;
+    // the data is read at +0x0C, also for a four-point AOT
     G.SaveData.Save_area = (UCHAR)pAot2->Data[0];
     Game.Stop_bak = G.Stop_flg;
     G.Stop_flg |= 0xFF000000;
@@ -493,7 +493,7 @@ ULONG Sce_Itembox(VOID* pAot)
 
 VOID Item_box_entrance(VOID)
 {
-    static SHORT Dir_spd;    // lid rotation speed
+    static SHORT Dir_spd;    // lid rotation speed; frame counter in step 3
     static SHORT Spd_add;    // lid rotation acceleration
     // pointer to the item box OBJ_MODEL_WORK (G.Ob_model[Ibox_Futa_no]); the lid
     // rotation is its Cdir_z.
@@ -519,8 +519,8 @@ VOID Item_box_entrance(VOID)
         if (pOwork->Cdir_z < -399)
         {
             pG->Back_func_rtn = 2;
-            // reverses the acceleration; multiplying by -1 (not negating) matches the
-            // sign-extended reload used here.
+            // reverses the acceleration; written as a multiply by -1 (not a negation) for
+            // code generation
             Spd_add *= -1;
         }
         break;
@@ -540,7 +540,7 @@ VOID Item_box_entrance(VOID)
         pG->Status_flg |= STAT_STATUS_SCREEN;
         // fall through
     case 3:
-        // wait a few frames, then close the lid
+        // wait a few frames, then set the lid angle back to 0
         Dir_spd++;
         if (Dir_spd < 5)
         {
@@ -558,8 +558,8 @@ VOID Item_box_entrance(VOID)
 
 ULONG Sce_Damage(VOID* pAot)
 {
-    USHORT* pDat;   // damage AOT data: [0] enemy hit routine, [1] damage amount
-    LONG Dir;       // knockback direction relative to the entity's facing
+    USHORT* pDat;   // damage AOT data: [0] Routine_1 of the hit routine, [1] damage amount
+    LONG Dir;       // knockback direction relative to the entity's facing; the centre uses pCAot's X/Z/W/D
 
     if ((G.pEm->Damage_cnt & 0x80) != 0)
     {
@@ -681,7 +681,7 @@ VOID Hikidashi_entrance(VOID)
     tagGLOBAL* pG = &G;               // local alias for global state G
     static LONG Key_work;             // Item_work index of the key being consumed
     static SCE_ITEM_DATA* pItem_dat;  // item AOT data inside the drawer
-    static SCE_AOT* pAot;             // AOT of the drawer being opened
+    static SCE_AOT* pAot;             // AOT of the drawer being opened; stored in step 5, never read
     USHORT* pDat;                     // drawer AOT data: [0] key flag, [1] item AOT index
 
     pDat = pG->pAot_data->Data;
@@ -769,7 +769,7 @@ ULONG Sce_Windows(VOID* pAot)
     ULONG b2;   // window number high part (byte 2 of the AOT data)
     ULONG b0;   // window number low part (byte 0 of the AOT data)
 
-    // both script bytes are read before Doordemo_flg is set
+    // reading both bytes before Doordemo_flg is set is kept for code generation
     b2 = ((UCHAR*)pAot)[2];
     b0 = ((UCHAR*)pAot)[0];
     Game.Doordemo_flg = DOORDEMO_EXIT_WINDOWS;
@@ -885,7 +885,7 @@ typedef struct
     BOX Box;        // area checked against (check_x, check_z)
     UCHAR Type;     // floor (sound) type returned on a hit
     UCHAR Dummy;    // unused
-    SHORT Floor;    // floor number this record applies to, high bit means "any floor"
+    SHORT Floor;    // floor number this record applies to; a record with bit 7 set is skipped
 } FLOOR_REC;
 
 UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor)

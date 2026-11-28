@@ -15,16 +15,15 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
-// types migrated from DATA.H
-
+// no code uses this struct
 struct tagT_WORK
 {
-    ULONG tag;  // ordering-table link/length tag word
-    UCHAR D0;   // work byte 0
-    UCHAR D1;   // work byte 1
-    UCHAR D2;   // work byte 2
-    UCHAR Code; // primitive code byte
-    MATRIX M;   // transform matrix
+    ULONG tag;  // +0x00
+    UCHAR D0;   // +0x04
+    UCHAR D1;   // +0x05
+    UCHAR D2;   // +0x06
+    UCHAR Code; // +0x07
+    MATRIX M;   // +0x08
 };
 
 // polygon transform buffers: two frames of POLY_FT4 quads, double-buffered by Cbuf_id, and the keep
@@ -39,11 +38,11 @@ struct TRANS
 };
 
 extern TRANS Trans;          // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
-extern ULONG Poly_ft4_count; // high-water mark of POLY_FT4 entries used this frame, written by Prim_trans
+extern ULONG Poly_ft4_count; // most POLY_FT4 entries used in any frame; written by Prim_trans, not used elsewhere
 
 /*
-    per-frame transform step: runs the effect sprite pass, then records the high-water mark of
-    polygons used this frame in Poly_ft4_count
+    per-frame transform step: runs the effect sprite pass, then raises Poly_ft4_count to the
+    number of quads used in this frame's buffer if that is larger
  */
 VOID Prim_trans(VOID);
 
@@ -53,24 +52,42 @@ VOID Prim_trans(VOID);
 VOID Trans_pointer_set(VOID);
 
 /*
-    effect sprite pass: turns each active ESP work item into POLY_FT4 quads via Esp_trans_main or
-    Esp_trans_3d, depending on the item's animation sequence
+    effect sprite pass over Esp[95] down to Esp[0]: for each entry with Be_flg bits 0xA000 set,
+    visible in the current cut and with sprites in its current frame, builds quads with
+    Esp_trans_3d (Be_flg 0x200) or Esp_trans_main, a second time for the mirror when it applies.
+    an entry whose quads do not fit in the buffer has Be_flg cleared
  */
 VOID Eff_sprt_trans(VOID);
 
 /*
-    builds POLY_FT4 quads for a run of 2D effect sprites and links them into the ordering table
+    screen-aligned sprites: projects only the effect position and lays the nSpr quads out
+    around it in screen space, scaled by depth, Mag and Transx/Transy. all go into one
+    ordering-table slot; nothing is linked when the depth is below 512. H_clarity is the packet
+    code byte, pG_offset the first sprite geometry index
  */
 VOID Esp_trans_main(POLY_FT4* pP, ESP_WORK* pEff, ULONG Def_size, ULONG nSpr, LONG Projection, ULONG* pOt, ULONG H_clarity, ULONG pG_offset);
 
 /*
-    builds POLY_FT4 quads for a run of GTE-projected effect sprites and links them into the ordering table
+    sprites in effect space: builds each quad's four corners in the z = 0 plane and projects them
+    with the matrices loaded in the GTE, one ordering-table slot per quad by the first corner's
+    depth. when that depth / 4 is below 128 it returns at once, dropping the remaining quads.
+    parameters as for Esp_trans_main
  */
 VOID Esp_trans_3d(POLY_FT4* pP, ESP_WORK* pEff, ULONG Def_size, ULONG nSpr, LONG Projection, ULONG* pOt, ULONG H_clarity, ULONG pG_offset);
 
 /*
-    clears both POLY_FT4 buffers to their default tag, colour and code, then resets the keep pointer
+    sets the tag length, colour and code of every quad in both POLY_FT4 buffers, then resets the
+    keep pointer
  */
 VOID Trans_work_init(VOID);
+
+#ifdef _TRANS_C_
+
+/*
+    sets the GTE rotation and translation matrices to the world-space matrix. no caller
+ */
+static inline VOID Trans_ws_set(VOID);
+
+#endif      // _TRANS_C_
 
 #endif /* TRANS_H */

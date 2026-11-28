@@ -21,7 +21,7 @@ VOID Stage5(VOID)
     Task_exit();
 }
 
-// Bs_size5: BS stream sizes, 10 rows of 16 words, one row per BS load group. Unused slots hold 0x0008.
+// stage 5 BS background read sizes in bytes, indexed [Room_no][Cut_no]. unused slots hold 0x0008
 USHORT Bs_size5[10][16] =
 {
     { 0x95A0, 0xB9B0, 0x85A4, 0x8618, 0xA4AC, 0xA194, 0xB328, 0xB1C8, 0x6120, 0xA9D4, 0x0008, 0x0008, 0x0008, 0x0008, 0x0008, 0x0008 },  // 0 //

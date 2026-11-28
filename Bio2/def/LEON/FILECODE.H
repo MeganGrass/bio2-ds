@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon)
  *
- *  D:\Bio2\prog\def\LEON\FILECODE.H
+ *  D:\Bio2\def\LEON\FILECODE.H
  *
  *  note: this file is auto-generated before executable build process
  */

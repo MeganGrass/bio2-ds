@@ -44,7 +44,7 @@ const SHORT Xa_no[10] =
 
 #include "DEF\FILE_LOC.H"   // position of this include fixes the data order within the object
 
-// XA file 00 sector table: stage row, then start/end sector
+// XA file 00 segment table: {channel, start, length} per entry (see Xa_play)
 #ifdef DISC2
 USHORT Xa_sector00[18][3] =
 {
@@ -97,16 +97,16 @@ ULONG Unknown_cd_01 = 0;    // unused
 ULONG Unknown_cd_02 = 0;    // unused
 
 static ULONG Cd_time_out_clr = 0;   // cleared on timeout (write-only)
-static INT Cd_time_out = 0;         // polls with DsSystemStatus() != 1
+static INT Cd_time_out = 0;         // Cd_read polls with the drive not ready, over 600 fails the attempt
 
 tagCD Cd;   // global CD/XA transfer state
 
-ULONG Cd_wait_busy;     // SsVabTransCompleted stall counter, reset per ring slot
+ULONG Cd_wait_busy;     // SsVabTransCompleted stall counter, reset before each wait in Cd_read_s
 
 VOID Cd_init(VOID)
 {
     ULONG i;            // ring-slot index being cleared
-    static UCHAR cdmode = DslModeSpeed;    // CD read-speed mode flag for DsCommand(DslSetmode)
+    static UCHAR cdmode = DslModeSpeed;    // double-speed mode for DsCommand(DslSetmode)
     tagCD* pCd = &Cd;                      // local alias for global Cd state
 
     for (i = CD_RING_BUFFERS; i != 0; )
@@ -148,9 +148,9 @@ typedef struct { USHORT no[9]; } XA_NO_COPY;
 VOID Xa_play(ULONG mode, ULONG no)
 {
     ULONG file_no;      // XA file code resolved into floc[]
-    USHORT* pwd;        // pointer to the sector-table row (stage/start/count) for this voice
-    XA_NO_COPY Xa_file; // local copy of the per-voice file-code table pointed to by Xa_no
-    static UCHAR xa_cdmode = DslModeSpeed | DslModeRT | DslModeSF;     // CD mode flags for XA streaming
+    USHORT* pwd;        // pointer to the {channel, start, length} entry for segment 'no'
+    XA_NO_COPY Xa_file; // local copy of the first 9 entries of Xa_no
+    static UCHAR cdmode = DslModeSpeed | DslModeRT | DslModeSF;        // CD mode flags for XA streaming
     tagCD* pCd = &Cd;   // local alias for global Cd state
 
     Xa_file = *(XA_NO_COPY*)Xa_no;
@@ -207,7 +207,7 @@ VOID Xa_play(ULONG mode, ULONG no)
 
     while (DsCommand(DslPause, NULL, NULL, -1) == 0);
     while (DsCommand(DslSetfilter, &Cd.Filter.file, NULL, -1) == 0);
-    while (DsCommand(DslSetmode, &xa_cdmode, NULL, -1) == 0);
+    while (DsCommand(DslSetmode, &cdmode, NULL, -1) == 0);
     while (DsCommand(DslSeekL, &Cd.Fpos.minute, NULL, -1) == 0);
     while (DsCommand(DslReadS, &Cd.Fpos.minute, NULL, -1) == 0);
 }
@@ -315,7 +315,7 @@ VOID Xa_ready_cb(UCHAR intr, UCHAR* result)
 
 VOID Xa_control_play(VOID)
 {
-    static UCHAR xacontrol_cdmode = 0;     // toggled every call; issues DslGetlocP on alternate ticks
+    static UCHAR xacontrol_cdmode = 0;     // toggled on each ready poll; DslGetlocP is issued when it becomes 1
 
     if (DsSystemStatus() == DslReady)
     {
@@ -363,7 +363,7 @@ ULONG Cd_read(ULONG File_no, ULONG* Address, ULONG Mode, UCHAR* Mess)
 {
     static UCHAR cdmode = DslModeSpeed | DslModeSize1;     // CD read-speed/sector-size mode flags
     tagCD* pCd = &Cd;   // local alias for global Cd state
-    INT Ret;            // DsCommand return value; 0 means the command was not accepted and is reissued
+    INT Ret;            // DsCommand return value (0: not accepted, reissued), later the DsSystemStatus result
     ULONG Old_mode;     // caller's original Mode, restored on each retry since Mode is consumed below
 
     Old_mode = Mode;
@@ -651,10 +651,10 @@ VOID Cd_cdsync_cb(UCHAR intr, UCHAR* result)
 VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
 {
     tagCD* pCd = &Cd;   // local alias for global Cd state
-    ULONG read_num;     // snapshot of pCd->Read_ctr: ring slot completing this sector
+    ULONG read_num;     // snapshot of pCd->Read_ctr: ring slot that receives this sector
     ULONG* sum_ck;      // walking pointer used to XOR-checksum the sector data just read
     ULONG i;            // count of 0x200-byte chunks left to checksum in this sector
-    ULONG Size;         // byte count of the final partial sector read into this ring slot
+    ULONG Size;         // byte count of the file's last sector, read into this ring slot
 
     i = 4;
     read_num = pCd->Read_ctr;

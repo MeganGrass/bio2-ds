@@ -12,14 +12,16 @@
 #define SPL_TBL_H
 #include "DEF\TYPES.H"
 
-// included by OMA.C, PLAYER.C, SCA.C, SCE1.C, SCE2.C, SPL.C, SPL_AUTO.C, SPL_SCE.C, SPL_SP.C, and TITLE.C,
-// after each file's other headers. The tables are static, so every including file gets its own copy at
-// the start of its .data: Subpl_walk, Subpl_back, Subpl_dir, Subpl_ato, Subpl_run (UCHAR[32][2] each) and
-// Em4a_zobiparts_tbl (UCHAR[7][2]) sit back to back in that order, word-aligned after the last one. A file
-// that does not use every table still carries the whole copy, so each definition is marked
+// included by DIEDEMO.C, EM10.C, OMA.C, PLAYER.C, SCA.C, SCE1.C, SCE2.C, SPL.C, SPL_AUTO.C, SPL_SCE.C,
+// SPL_SP.C, and TITLE.C. The tables are static, so every including file gets its own copy in its .data,
+// placed by where the include sits: Subpl_walk, Subpl_back, Subpl_dir, Subpl_ato, Subpl_run (UCHAR[32][2]
+// each) and Em4a_zobiparts_tbl (UCHAR[7][2]) sit back to back in that order, word-aligned after the last
+// one. A file that does not use every table still carries the whole copy, so each definition is marked
 // __attribute__ ((unused)) to keep -Wall quiet about the ones it skips.
 
-// Subpl_walk: forward-walk speed/distance pairs, indexed by sub-player motion state
+// Subpl_walk: forward-walk {speed, turn step} pairs. the row is the enemy Id + 0x10 for Id < 0x10,
+// else Id - 0x40. column 0 is loaded into Spd_x (SPL_SCE.C), column 1 into Sce_free0 (SCE2.C
+// Plc_dest), which the walking routines pass to Goto00 as the turn step
 static UCHAR Subpl_walk[32][2] __attribute__ ((unused)) =
 {
     { 0x14, 0x10 },   // 0 //
@@ -56,7 +58,7 @@ static UCHAR Subpl_walk[32][2] __attribute__ ((unused)) =
     { 0x32, 0x30 },   // 31 //
 };
 
-// Subpl_back: backward-walk speed/distance pairs, same indexing as Subpl_walk
+// Subpl_back: backward-walk {speed, turn step} pairs, same indexing as Subpl_walk
 static UCHAR Subpl_back[32][2] __attribute__ ((unused)) =
 {
     { 0x19, 0x10 },   // 0 //
@@ -93,7 +95,7 @@ static UCHAR Subpl_back[32][2] __attribute__ ((unused)) =
     { 0x23, 0x30 },   // 31 //
 };
 
-// Subpl_dir: turn-rate pairs, same indexing as Subpl_walk
+// Subpl_dir: pairs for Plc_dest mode 9, same indexing as Subpl_walk; only column 1 (turn step) is read
 static UCHAR Subpl_dir[32][2] __attribute__ ((unused)) =
 {
     { 0x00, 0x20 },   // 0 //
@@ -130,7 +132,7 @@ static UCHAR Subpl_dir[32][2] __attribute__ ((unused)) =
     { 0x00, 0x50 },   // 31 //
 };
 
-// Subpl_ato: strafe speed/distance pairs, same indexing as Subpl_walk
+// Subpl_ato: slow-backward (PLC_BACKWARD_SLOW) {speed, turn step} pairs, same indexing as Subpl_walk
 static UCHAR Subpl_ato[32][2] __attribute__ ((unused)) =
 {
     { 0x0A, 0x08 },   // 0 //
@@ -167,7 +169,7 @@ static UCHAR Subpl_ato[32][2] __attribute__ ((unused)) =
     { 0x1E, 0x28 },   // 31 //
 };
 
-// Subpl_run: run speed/distance pairs, same indexing as Subpl_walk
+// Subpl_run: run {speed, turn step} pairs, same indexing as Subpl_walk
 static UCHAR Subpl_run[32][2] __attribute__ ((unused)) =
 {
     { 0x1E, 0x1E },   // 0 //
@@ -204,7 +206,8 @@ static UCHAR Subpl_run[32][2] __attribute__ ((unused)) =
     { 0x78, 0x40 },   // 31 //
 };
 
-// Em4a_zobiparts_tbl: Em4a zombie torn-part model-ID pairs
+// Em4a_zobiparts_tbl: pairs of pSin_parts_ptr indices {part, partner} for Id 0x4A; SPL.C copies or swaps
+// the partner's model pointers into the first part
 static UCHAR Em4a_zobiparts_tbl[7][2] __attribute__ ((unused)) =
 {
     { 0x08, 0x11 },   // 0 //

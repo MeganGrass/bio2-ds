@@ -166,7 +166,7 @@ DOOR_EX_MESS Door_ex_mess =
     }
 };
 
-// Door_init/Door_move/Door_exit-style dispatch table for the Extreme Battle door phases
+// Extreme Battle door phase handlers, indexed by Door_exb_work.rno; NULL ends the sequence
 static DOOR_PROC pDoor_proc_tbl_ex[6] =
 {
     Door_proc_ex_init,
@@ -177,10 +177,10 @@ static DOOR_PROC pDoor_proc_tbl_ex[6] =
     NULL
 };
 
-// result text being revealed; static, kept in this object's own .bss alongside Door_ex_buf1
+// first result line as revealed so far; static, kept in this object's own .bss alongside Door_ex_buf1
 static UCHAR Door_ex_buf0[0x18];
 
-// result text being revealed
+// second result line as revealed so far
 static UCHAR Door_ex_buf1[0x20];
 
 // Extreme Battle door sequence: clear time, clear logo and result
@@ -193,13 +193,13 @@ VCUT Ex_battle_cam1;    // zero at start
 typedef struct
 {
     POLY_FT4 Ft4;       // sprite
-    SHORT Dx;           // zoom (x)
-    SHORT Dy;           // zoom (y)
+    SHORT Dx;           // extra half-width while zooming; negative once done
+    SHORT Dy;           // extra half-height, Dx >> 2
 } DOOR_EX_LOGO;
 DOOR_EX_LOGO Door_ex_mark_state;    // zero at start
 
-// the two result text lines, two separate objects; declared without a size first since they are
-// addressed through full address registers, not gp-relative
+// the two result text lines, two separate objects; declared without a size first so they are
+// addressed through full 32-bit addresses, not gp-relative
 extern DOOR_EX_LINE Door_line0[];    // first result text line (see DOOR_EX_LINE)
 extern DOOR_EX_LINE Door_line1[];    // second result text line (see DOOR_EX_LINE)
 DOOR_EX_LINE Door_line0[1];    // first result text line (see DOOR_EX_LINE)
@@ -228,7 +228,7 @@ VOID Door_proc_ex_init(VOID)
 
     if ((UCHAR)G.SaveData.Item_flg[7] == 0xFF)
     {
-        // zapping hand-over: no clear screen, just the exit motion
+        // stage hand-over: no clear screen, just the player motion
         pEx->flg |= 0x40;
         *(UINT*)&pEm->Move_no = 0x70001;     // Move_no 1, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
         Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
@@ -241,17 +241,17 @@ VOID Door_proc_ex_init(VOID)
         if ((pEx->flg = (G.SaveData.Stage_no != 5)))
         {
             *(ULONG*)&G.ExData[56] = G.SaveData.ExData3[0x15] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR1_PIX, (ULONG*)0x80198000, 0, (UCHAR*)"clear1.tim");
+            Cd_read(CLEAR1_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"clear1.tim");
         }
         else
         {
             *(ULONG*)&G.ExData[52] = G.SaveData.ExData3[0x14] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR2_PIX, (ULONG*)0x80198000, 0, (UCHAR*)"clear2.tim");
+            Cd_read(CLEAR2_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"clear2.tim");
         }
         *(UINT*)&pEm->Move_no = 0x2;     // Move_no 2, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
         Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x100);
 
-        Cd_read(STG_NXT, (ULONG*)0x80190000, 0, (UCHAR*)StgNxt);
+        Cd_read(STG_NXT, (ULONG*)DOOR_EX_DATA_ADDR, 0, (UCHAR*)StgNxt);
         Door_proc_ex_snd_load();
 
         Stage_no = G.SaveData.Stage_no;
@@ -259,7 +259,7 @@ VOID Door_proc_ex_init(VOID)
         Xa_play(0, 0);
         *(USHORT*)&G.Ctpage = 0x1F15;     // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
         G.SaveData.Stage_no = Stage_no;
-        Mapping_tim((ULONG*)0x80190000);
+        Mapping_tim((ULONG*)DOOR_EX_DATA_ADDR);
 
         SetPolyFT4(&Door_ex_mark_state.Ft4);
         Door_ex_mark_state.Ft4.u0 = 0;
@@ -288,7 +288,7 @@ const UCHAR StgNxt[8] = "stg.nxt";     // Cd_read message string for the clear-s
 
 VOID Door_proc_ex_move(VOID)
 {
-    register ENEMY_WORK* pEm; // extreme-battle enemy slot 0, mirrored into G.pEm
+    register ENEMY_WORK* pEm; // the player (G.pEnemy[0]), mirrored into G.pEm
     DOOR_EX_WORK* pEx = &Door_exb_work; // extreme-battle door work block
 
     pEm = G.pEnemy[0];
@@ -340,7 +340,7 @@ VOID Door_proc_ex_move(VOID)
 
 VOID Door_proc_ex_end(VOID)
 {
-    ENEMY_WORK* pEm;    // extreme-battle enemy slot 0, mirrored into G.pEm
+    ENEMY_WORK* pEm;    // the player (G.pEnemy[0]), mirrored into G.pEm
     DOOR_EX_WORK* pEx = &Door_exb_work; // extreme-battle door work block
     pEm = G.pEnemy[0];
     G.pEm = pEm;
@@ -541,7 +541,7 @@ VOID Door_proc_ex_rcut(VOID)
     RCUT* pRcut;            // room's saved cut, source copied into Door_exb_work.rcut
     PARTS_W* pParts;        // player's root part
     MATRIX* pWork;          // player's world matrix
-    LONG Cdir;              // player facing minus 300, added into the camera direction below
+    LONG Cdir;              // player facing minus 300, added to the camera direction to form dir_add
     LONG View_py;           // saved View_p[1], zeroed out during the XZ-only distance calc
     LONG View_ry;           // saved View_r[1], zeroed out during the XZ-only distance calc
     DOOR_EX_WORK* pEx;      // local alias for &Door_exb_work
@@ -597,11 +597,11 @@ VOID Door_proc_ex_Set_View(VOID)
     MATRIX* pWork;          // player's world matrix
     RCUT* pRcut;            // local alias for &Door_exb_work.rcut
     DOOR_EX_WORK* pEx;      // local alias for &Door_exb_work
-    LONG Ang;               // ease progress angle, -0x400..0x400 over the cut
-    LONG Tmp;               // DIV_S result: progress through the cut, 0..0x800
+    LONG Ang;               // ease progress angle, -0x400..0x400 over the phase
+    LONG Tmp;               // DIV_S result: progress through the phase, 0..0x800
     LONG Rate;              // 0..0x2000 ease-curve value (rsin(Ang) + 0x1000)
     ULONG Dir;              // this frame's camera direction
-    LONG Cs;                // cos term easing the orbit-mode distance
+    LONG Cs;                // cos term easing the distance in a stage hand-over
 
     pRcut = &Door_exb_work.rcut;
     pEx = &Door_exb_work;
@@ -667,7 +667,7 @@ VOID Door_proc_ex_vcut(VOID)
 VOID Door_proc_ex_lit(VOID)
 {
     LIGHT_CUT_DATA* pLit; // light data for the current camera cut
-    MATRIX* pHead;      // head joint matrix of enemy 0, the light position source
+    MATRIX* pHead;      // parts[8] matrix of the player (G.pEnemy[0]), the light position source
     SHORT i;            // light index
     SHORT j;            // colour channel index
 
@@ -693,7 +693,7 @@ VOID Door_proc_ex_lit(VOID)
     pLit->Mode[0] = 0;
     pLit->Pos[0][0] = (SHORT)pHead->t[0];
     pLit->Pos[0][1] = (SHORT)pHead->t[1] - 400;
-    pLit->Pos[0][2] = (SHORT)pHead->t[0];     // sic: binary stores t[0] (x) here too
+    pLit->Pos[0][2] = (SHORT)pHead->t[0];     // z is set from t[0] (x), not t[2]
 }
 
 VOID Door_proc_ex_next_set(VOID)
@@ -708,11 +708,11 @@ VOID Door_proc_ex_next_set(VOID)
     G.pSce_aot_on->Next_room = 0;
 }
 
-// clear-screen file (Door_ex_data, file 0xDC, addressed by constant); the EDT/VH block copied to
-// Door_snd_head starts at file offset 0x2A20, the bytes before it are not decoded
+// clear-screen file (STG_NXT, loaded at DOOR_EX_DATA_ADDR): Door_proc_ex_init maps the TIM at its
+// start; the EDT/VH block copied to DOOR_SND_HEAD_ADDR is at offset 0x2A20, the sample body follows it
 typedef struct
 {
-    UCHAR Unk_0000[0x2A20];        // undecoded
+    UCHAR Unk_0000[0x2A20];        // bytes before the sound block (starts with the TIM)
     DOOR_SND_HEAD Snd_head;        // EDT/VH block
 } DOOR_EX_FILE;
 
@@ -720,7 +720,7 @@ VOID Door_proc_ex_snd_load(VOID)
 {
     typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
 
-    // the 0xC38-byte block is copied as an inlined word loop plus a tail, not a call to memcpy
+    // struct assignment: the 0xC38-byte block compiles to an inline word loop plus a tail, not a memcpy call
     *(SND_RAW*)DOOR_SND_HEAD_ADDR = *(SND_RAW*)&((DOOR_EX_FILE*)DOOR_EX_DATA_ADDR)->Snd_head;
     pVh_tbl[0] = (ULONG*)(DOOR_SND_HEAD_ADDR->Vh_offset + (ULONG)DOOR_SND_HEAD_ADDR);
 

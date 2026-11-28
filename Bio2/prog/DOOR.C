@@ -42,8 +42,8 @@
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
 
-// the door buffers Door_data, Door_mem and Door_snd_head have no pointer variable: each is addressed as a
-// constant (DOOR_DATA_ADDR / DOOR_MEM_ADDR / DOOR_SND_HEAD_ADDR in DOOR.H)
+// the door data, work and sound header buffers have no pointer variable: each is addressed as a
+// constant (DOOR_DATA_ADDR / DOOR_MEM_ADDR / DOOR_SND_HEAD_ADDR in DEF\MEM_MAP.H)
 
 // packed lock-message glyph strings (see door_msg_ptr)
 UCHAR door_msg[0x3C] =
@@ -277,7 +277,6 @@ VOID Door_main(VOID)
 {
     register LONG i;    // index into pDoor_proc_tbl
 
-    // calls each handler in pDoor_proc_tbl in order; the NULL entry after the last handler ends the walk
     i = 0;
     while (pDoor_proc_tbl[i] != NULL)
     {
@@ -288,8 +287,8 @@ VOID Door_main(VOID)
 
 VOID Door_init(VOID)
 {
-    register LONG Ctr;         // slot/task index, reused across the three init loops
-    register SHORT* a0;        // walking pointer zeroing each DOOR_WORK slot's 16-bit head
+    register LONG Ctr;         // slot index, then task index
+    register SHORT* a0;        // halfword pointer that zeroes the DOOR_WORK slots
     DOOR_DATA_BUF* pDoor_data;     // door data file header (DOOR_DATA_ADDR)
     ULONG* pTim_off;            // &header's TIM offset field, relocated to an absolute address
     ULONG* pTmd;                // door TMD data address, from the relocated header
@@ -309,7 +308,8 @@ VOID Door_init(VOID)
         pDwork[Ctr] = (DOOR_WORK*)((UCHAR*)DOOR_MEM_ADDR + sizeof(DOOR) + Ctr * sizeof(DOOR_WORK));
     }
 
-    // zero the 16-bit head of every DOOR_WORK slot up to pDwork[9]->Model_no
+    // zero all ten DOOR_WORK slots a halfword at a time, ending at pDwork[9]->Model_no
+    // (the last slot's Free and Free2 are not cleared)
     for (a0 = (SHORT*)pDwork[0]; (UCHAR*)a0 <= (UCHAR*)&pDwork[9]->Model_no; a0++)
     {
         *a0 = 0;
@@ -317,7 +317,8 @@ VOID Door_init(VOID)
 
     *(USHORT*)&G.Ctpage = 0x1F15;     // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
 
-    // relocate the door data header (file-relative offsets) and set up the pre-packet buffer pointer
+    // relocate the door data header (file-relative offsets); the pre-packet area starts at the TIM's
+    // address, which is reused once the TIM has been mapped to VRAM
     pTim_off = &DOOR_DATA_ADDR->hdr.pTim;
     pDoor_data = DOOR_DATA_ADDR;
     *pTim_off += (ULONG)pDoor_data;
@@ -372,7 +373,7 @@ VOID Door_move(VOID)
 {
     register UINT System_flg; // G.System_flg & SYS_FADE_OUT while waiting for the fade
 
-    // wait for any pending system mode transition
+    // wait while SYS_FADE_OUT is set
     while ((System_flg = G.System_flg & SYS_FADE_OUT) != 0)
     {
         Task_sleep(1);
@@ -414,7 +415,7 @@ VOID Door_move(VOID)
 
 VOID Door_scheduler_main(VOID)
 {
-    LONG Ifel_idx;      // this task's open if/else nesting depth (Sub_ctr snapshot)
+    LONG Ifel_idx;      // snapshot of Sub_ctr (Gosub depth), indexes Ifel_ctr
     ULONG Op_result;    // reused: current opcode's run result, then the popped task-stack address
     SCE_TASK* pSce;     // scene task slot being run (10-13)
     ULONG Task_idx;     // scene task slot index (10-13)
@@ -442,8 +443,8 @@ VOID Door_scheduler_main(VOID)
             {
                 break;
             }
-            // any other result: a negative if/else counter ends the slot; otherwise pop a saved address
-            // from the task stack (pS_SP), resume the script there and decrement the open if/else counter
+            // any other result: a negative Ifel_ctr (no open block) ends this slot's run; otherwise pop a saved
+            // address from the task stack (pS_SP), resume the script there and decrement Ifel_ctr
             if ((SCHAR)pSce->Ifel_ctr[(SCHAR)pSce->Sub_ctr] < 0)
             {
                 break;
@@ -514,7 +515,7 @@ static VOID Door_Trans(VOID)
     {
         if (pCdwork->Be_flg)
         {
-            // direction vector is the Cdir_x, Cdir_y, Cdir_z block
+            // Cdir_x, Cdir_y, Cdir_z are the rotation angles; the matrix goes to M
             RotMatrix((SVECTOR*)&pCdwork->Cdir_x, pMtx_tmp = (MATRIX*)pCdwork->M);
 
             // set ambient light colour
@@ -543,7 +544,7 @@ static VOID Door_Trans(VOID)
             gte_stclmv((MATRIX*)&pMtx_work->m[0][2]);
             gte_SetLightMatrix(pMtx_work);
 
-            // animate door frame counter if animated flag set
+            // step the brightness animation if flag 0x100 is set
             if (pCdwork->Attribute2 & 0x100)
             {
                 pCdwork->Free += 8;
@@ -557,6 +558,7 @@ static VOID Door_Trans(VOID)
                 {
                     pCdwork->Free2 = pCdwork->Free & 0xFF;
                 }
+                // at the peak (Free2 == 0x100) the packed bytes overlap: r = 0, g = 1, b = 1
                 pCdwork->Poly_rgb = (pCdwork->Free2 << 16) | (pCdwork->Free2 << 8) | pCdwork->Free2;
             }
 
@@ -587,11 +589,11 @@ static VOID Door_Trans(VOID)
     }
 }
 
-#define DOOR_OT_NEAR_ENTRY 511     // entry index of the 0x80 near band in G.Ot1 (0x7FC byte offset / 4)
+#define DOOR_OT_NEAR_ENTRY 511     // base entry in G.pOt1 for OT select 0x80 (0x7FC byte offset / 4)
 
 VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 {
-    register POLY_GT3* pPoly_cur;      // next output packet slot (two POLY_GT3 per triangle: front/back)
+    register POLY_GT3* pPoly_cur;      // this buffer's packet; two POLY_GT3 per triangle, one per display buffer
     register SVECTOR* pVer_base;       // TMD vertex table base
     register SVECTOR* pNor_base;       // TMD normal table base
     register SHORT* pPrim_iter;             // prim_top iteration pointer (six halfwords per triangle)
@@ -605,10 +607,10 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
     register ULONG Vz_temp;            // vertex z, rescaled for the optional perspective warp
     ULONG Ot_work;             // receives the average Z, then the old OT link entry
     LONG Nclip_z;               // gte_nclip's result; negative means a back face
-    UCHAR poly_code;            // Attribute2 bits 13-14, selects the base polygon colour code
+    UCHAR poly_code;            // Attribute2 >> 13; only its bit 1 (Attribute2 bit 14) goes into the colour code
     ULONG Tag_word;              // fixed OT-link tag bits ORed into each linked packet word
 
-    // clamp animation counter
+    // when Ctr2 reaches Type: OT select 0xC0 loses bit 0x80, any other value gains it
     if (((pDoorwork->Attribute2 & 0x400) != 0) && (pDoor->Ctr2 == pDoorwork->Type))
     {
         if ((pDoorwork->Attribute2 & 0xC0) == 0xC0)
@@ -641,7 +643,8 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 
     while (Poly_left != 0)
     {
-        // optional Z-scale for perspective warp
+        // optional z scale of the three vertices; the result is written back into the TMD vertex
+        // table, so it accumulates over frames
         if ((pDoorwork->Attribute2 & 0x2000) != 0)
         {
             Vz_temp = s1->vz;
@@ -727,7 +730,7 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 
             if ((pDoorwork->Attribute2 & 0x20) != 0)
             {
-                // subdivided polygon via DivideGT3
+                // subdivided polygon via DivideGT3; all three colour arguments are vertex 0's colour
                 pDoor->pPackettop = (POLY_GT3*)DivideGT3(
                     &pDoor->V0, &pDoor->V1, &pDoor->V2,
                     (u_long*)&pPoly_cur->u0, (u_long*)&pPoly_cur->u1, (u_long*)&pPoly_cur->u2,
@@ -765,10 +768,10 @@ VOID Door_model_init(DOOR_WORK* pTmpDwork, ULONG Model_no)
 }
 
 // Door_model_set script record (22 bytes), read in place from pSce->Data; field names mirror the DOOR_WORK fields
-// the bytes are copied into (Unk_00 is unused, Unk_01 selects the pDwork slot)
+// the bytes are copied into (Unk_00 is not read here, Unk_01 selects the pDwork slot)
 typedef struct
 {
-    UCHAR Unk_00;       // unused
+    UCHAR Unk_00;       // the byte at the script cursor (opcode position); not read here
     UCHAR Unk_01;       // pDwork slot index
     UCHAR Id;           // stored as DOOR_WORK Id
     UCHAR Unk_03;       // stored as DOOR_WORK Type
@@ -851,13 +854,13 @@ VOID Door_snd_trans(VOID)
     pCd = &Cd;
     Door_no = (G.pSce_aot_on)->Dtex_type;
 
-    // the three timeout exits jump back here; there is no outer loop
+    // the two timeout exits jump back here; there is no outer loop
 retry:
     SpuSetTransferMode(0);
     pDoor_info = &Dinfo[(G.pSce_aot_on)->Dtex_type];
     G.Status_flg |= STAT_DOOR_LOAD;
 
-    // wait for previous texture DMA
+    // wait until Door_init has mapped the door TIM and TMD
     while (Door_init_flg != 0)
     {
         Task_sleep(1);
@@ -974,7 +977,7 @@ VOID Bgm_unlock_ck(VOID)
 {
     ULONG Flg_cnt;      // number of Item_flg bits 0xF8-0xFF set
     ULONG Flg_no;       // Item_flg bit index being counted
-    ULONG Bgm_no;       // BGM table entry being unlocked
+    ULONG Bgm_no;       // entry index (bits 16-23 of the Snd_bgm_tbl_set code) being patched
 
     Flg_cnt = 0;
     if (Flg_ck(G.SaveData.Common_flg, 0xFC) == 0)

@@ -25,59 +25,60 @@ struct tagSPRITEGp
     SCHAR Ofsy;     // Y offset from the hotspot
 };
 
+// no code uses this struct
 struct tagESPECT_BASE
 {
-    USHORT Be_flg;          // behaviour/state flags
-    UCHAR Wk_no;            // work slot index
-    SCHAR Padd0;            // alignment pad
-    UCHAR Id;               // effect id
-    UCHAR Id2;              // secondary effect id
-    UCHAR Type;             // effect type
-    UCHAR Mov_cnt;          // movement frame counter
-    UCHAR Anm_time;         // animation timer
-    UCHAR Anm_cnt;          // animation frame counter
-    SHORT DirY;             // Y-axis direction/rotation
-    SHORT Mov_x;            // per-frame X movement delta
-    SHORT Mov_y;            // per-frame Y movement delta
-    SHORT Mov_z;            // per-frame Z movement delta
-    USHORT Tpage;           // texture page
-    SHORT Hot_x;            // hotspot X offset
-    SHORT Hot_y;            // hotspot Y offset
-    SHORT Hot_z;            // hotspot Z offset
-    USHORT Clut;            // CLUT id
-    SHORT Pos_x;            // world X position
-    SHORT Pos_y;            // world Y position
-    SHORT Pos_z;            // world Z position
-    USHORT Mag;             // sprite magnification/scale
-    SHORT Old_x;            // previous-frame X position
-    SHORT Old_y;            // previous-frame Y position
-    SHORT Old_z;            // previous-frame Z position
-    SHORT Padd1;            // alignment pad
-    SHORT Cdir_x;           // camera-relative X direction
-    SHORT Cdir_y;           // camera-relative Y direction
-    SHORT Cdir_z;           // camera-relative Z direction
-    SHORT Padd2;            // alignment pad
-    SHORT m[3][3];          // rotation matrix
-    SHORT Padd3;            // alignment pad
-    LONG t[3];              // translation vector
-    MATRIX* pMat;           // associated matrix
-    SSEQUENCE* pAnmseq;     // animation sequence
-    SPRITEGp* pSprg;        // sprite geometry
-    MSEQUENCE* pMoveseq;    // movement sequence
+    USHORT Be_flg;
+    UCHAR Wk_no;
+    SCHAR Padd0;
+    UCHAR Id;
+    UCHAR Id2;
+    UCHAR Type;
+    UCHAR Mov_cnt;
+    UCHAR Anm_time;
+    UCHAR Anm_cnt;
+    SHORT DirY;
+    SHORT Mov_x;
+    SHORT Mov_y;
+    SHORT Mov_z;
+    USHORT Tpage;
+    SHORT Hot_x;
+    SHORT Hot_y;
+    SHORT Hot_z;
+    USHORT Clut;
+    SHORT Pos_x;
+    SHORT Pos_y;
+    SHORT Pos_z;
+    USHORT Mag;
+    SHORT Old_x;
+    SHORT Old_y;
+    SHORT Old_z;
+    SHORT Padd1;
+    SHORT Cdir_x;
+    SHORT Cdir_y;
+    SHORT Cdir_z;
+    SHORT Padd2;
+    SHORT m[3][3];
+    SHORT Padd3;
+    LONG t[3];
+    MATRIX* pMat;
+    SSEQUENCE* pAnmseq;
+    SPRITEGp* pSprg;
+    MSEQUENCE* pMoveseq;
 };
 
 struct tagDIEDEMO
 {
-    SHORT Addpos;           // camera height step per frame (Cam_step)
-    USHORT Rno;             // state index, indexes Die_move_tbl
-    SHORT Ctr;              // frame counter, meaning depends on state
-    SHORT Free;             // fade position counter (Die_move_wait)
+    SHORT Addpos;           // camera height step per frame; fade ramp acceleration in Die_move_wait
+    USHORT Rno;             // state index, indexes pDie_move_tbl
+    SHORT Ctr;              // frame counter; fade ramp speed in Die_move_wait
+    SHORT Free;             // fade level (Die_move_wait)
     RCUT Rcut;              // camera view position/target (View_p/View_r)
     LONG Radius;            // spiral radius
     SHORT Theta;            // spiral angle
     USHORT Prad;            // theta step per frame
     LONG P_radius;          // radius decrement per frame
-    UCHAR Phase;            // three-frame phase counter (0, 1, 2, wraps); handlers test bit 0
+    UCHAR Free2;            // three-frame phase counter (0, 1, 2, wraps); later bit 0 selects the sub-player
     UCHAR S_trans_flg;      // death sound transfer started flag
     USHORT Daddpos;         // Addpos increment per frame
     SHORT Wait_ctr;         // signed countdown; Rno advances once it goes below 0 (Die_move_delay)
@@ -88,16 +89,16 @@ struct tagCUTINFO
 {
     LONG Radius;            // initial spiral radius
     LONG P_radius;          // radius decrement per frame
-    SHORT Addpos;           // initial camera height step (Cam_step)
+    SHORT Addpos;           // initial camera height step
     SHORT Prad;             // theta step (Cdir_ck != 0)
     SHORT P_theta;          // theta offset (Cdir_ck != 0)
     SHORT Mrad;             // theta step (Cdir_ck == 0)
     SHORT M_theta;          // theta offset (Cdir_ck == 0)
-    SHORT P_viewp;          // view point height offset (Cam_ly)
+    SHORT P_viewp;          // view point y offset from the look-at part
     USHORT Wait_ctr;        // Die_move_pause frame count
-    SHORT R_obj;            // look-at object: 0 player, 1 enemy, else none
+    SHORT R_obj;            // look-at object: 0 player or sub-player (Free2 bit 0), 1 killing enemy
     SHORT R_ptr;            // parts index of the look-at object
-    SHORT Free;             // unused padding field
+    SHORT Free;             // nonzero in some table rows, not read
 };
 
 /*
@@ -107,14 +108,16 @@ struct tagCUTINFO
 VOID Die_demo(VOID);
 
 /*
-    per-frame dispatcher; calls the current state handler through Die_move_tbl[Diedemo.Rno]
+    per-frame dispatcher; calls the current state handler through pDie_move_tbl[Diedemo.Rno]
  */
 VOID Die_demo_move(VOID);
 
 /*
-    state 0; cut setup. Resets the camera work, picks Wait_ctr from Die_wait_tbl by enemy
-    type when SYS_DIE_BLOOD is set, sets STAT_PL_BUSY and STAT_CAM_LOCK, starts the
-    timer-expired XA and pad vibration or clears STAT_TIMER, then advances Rno
+    state 0; resets the Diedemo counters, picks Wait_ctr from Die_wait_tbl by the
+    killing enemy's Id (and Type) when SYS_DIE_BLOOD is set, sets stop bit
+    0x02000000, STAT_PL_BUSY and STAT_CAM_LOCK, starts the timer-expired XA and pad
+    vibration or clears STAT_TIMER. Goes to state 1 if SYS_ALT_DEATH_FX and
+    SYS_DIE_BLOOD are both set, else to state 2
  */
 VOID Die_move_fade_out(VOID);
 
@@ -124,51 +127,74 @@ VOID Die_move_fade_out(VOID);
 VOID Die_move_delay(VOID);
 
 /*
-    state 2; ramps the fade while Diedemo.Free < 0x7FFF. Once the fade finishes, loads the
-    death sprites, updates the enemy/room flags, and sets the camera cut
+    state 2; ramps the fade while Diedemo.Free < 0x7FFF (held just below the end while
+    the timer-expired XA voice plays), setting G.Stop_flg bits and calling
+    Snd_bgm_ctr every third frame. On the next call after that, loads the death
+    sprites, kills effects, sets model flags and the camera cut, starts a fade back
+    and goes to state 3 (SYS_DIE_BLOOD set) or 4
  */
 VOID Die_move_wait(VOID);
 
 /*
-    sets up the camera cut info for the current enemy type
+    camera cut for SYS_DIE_BLOOD: picks the Cutinfo row for the killing enemy's Id,
+    sets the spiral parameters and look-at point from it, then sets up the vcut,
+    enemy flags, lights and camera
  */
 VOID Die_move_set_cut(VOID);
 
 /*
-    sets up the default camera cut, used when there is no specific enemy type
+    camera cut when SYS_DIE_BLOOD is clear: fixed spiral parameters, starting
+    around the player's first part, then sets up the vcut, enemy flags, lights and
+    camera. pCutinfo is set to row 0, so Spiral_move follows the first part of
+    the player, or of the sub-player when Free2 bit 0 is set
  */
 VOID Die_move_set_cut_usual(VOID);
 
 /*
-    marks enemies near the death point as visible and updates their Be_flg
+    sets Be_flg bits 0x80000 / 8 on the active enemies from G.pEnemy[1] on. With
+    SYS_TIMER_EXPIRED all of them and the player get 0x80000; otherwise enemies
+    with any Type bit of 0xC400 get 0x80000, those within 7200 (XZ) of the dead
+    player or sub-player get 8, the others 0x80000 unless Id is 41; then the object
+    that G.Player.pEnemy_ptr (or G.pEnemy[1]->pEnemy_ptr) points at loses 0x80000
+    and gains 8. In the sub-player case (Free2 bit 0) the player also gets 0x80000
+    and G.pEnemy[1] loses it
  */
 VOID Die_enemy_set(VOID);
 
 /*
-    sets up the lighting for the current cut
+    rewrites the current cut's lights: light 2 offset from the camera look-at point,
+    light 0 at the player's first part, light 1 black
  */
 VOID Die_light_set(VOID);
 
 /*
-    initialises G.Cccut's vcut data from the system flags
+    fills the death-demo VCUT (+/-1 corner pairs with SYS_ALT_DEATH_FX, else zeros)
+    and points G.Cccut at it
  */
 VOID Die_vcut_set(VOID);
 
 /*
     state 3; starts the death sound transfer once the CD read is idle, runs the spiral
-    camera, and counts Diedemo.Ctr up to pCam_cutinfo->Wait_ctr before advancing to state 4
+    camera, and counts Diedemo.Ctr until it exceeds Diedemo.pCutinfo->Wait_ctr, then
+    stops the camera steps and advances to state 4
  */
 VOID Die_move_pause(VOID);
 
 /*
-    state 4; per-frame light fade of the current cut while SYS_DIE_BLOOD is set, runs the
-    sprite and spiral camera, and advances to state 5 at Ctr == 0xAA
+    state 4; on its first frame waits for the CD, starts the death sound if
+    SYS_DIE_BLOOD is set and it has not started, and inits the death sprites. Each
+    frame moves the sprites and camera, sets pDiespr->Free to 1 and light 0 to
+    grey 60; with SYS_DIE_BLOOD light 2 is pure red on frames 6-9, then on frames
+    10-20 loses red and L while gaining green and blue. At Ctr == 0xAA restarts the
+    camera steps (Addpos 10, Daddpos 2, Prad 0x10), clears Ctr and advances to
+    state 5
  */
 VOID Die_move_main(VOID);
 
 /*
-    state 5; runs the sprite and spiral camera, starts the screen fade-in at Ctr == 0x6E,
-    advances to state 6 after Ctr > 0xA2, and darkens the current cut's first light entry
+    state 5; runs the sprites and spiral camera, starts a screen fade (rate +0x200) at
+    Ctr == 0x6E, advances to state 6 once Ctr > 0xA2, and each frame dims the current
+    cut's light 0 (colour by 1, L by 100 while above 100)
  */
 VOID Die_move_out(VOID);
 
@@ -179,7 +205,8 @@ VOID Die_move_out(VOID);
 VOID Die_move_end(VOID);
 
 /*
-    computes the spiral camera position for the current frame and installs the view matrix
+    steps the spiral camera (radius, height, angle), orbits the look-at part, eases the
+    view reference point toward it and installs the view matrix
  */
 VOID Spiral_move(VOID);
 

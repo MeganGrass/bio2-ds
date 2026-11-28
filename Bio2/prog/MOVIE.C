@@ -34,7 +34,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-extern volatile INT StCdIntrFlag;  // CD interrupt pending flag, defined by the LIBDS library
+extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 
 // per-movie playback parameters; Pos = x | (y << 16)
 #ifdef DISC2
@@ -83,8 +83,7 @@ MOVIE_TBL Movie_tbl[] =
 };
 #endif
 
-// movie work data: these are given a zero initialiser so each one keeps its
-// place in .data; an uninitialised global would go to bss and move
+// movie work data: no initialisers, so all of it is placed in bss
 DslFILTER Channel;      // XA channel/pad filter setting
 
 VM_DISP Vm_disp;         // active movie display state
@@ -99,28 +98,30 @@ UCHAR* pMovie_result;    // command result byte, points into Ret_Value
 
 UCHAR Ret_Value[8];      // command result staging buffer
 
-DslATV* pAtv;            // mix/volume handle, placed right after pFile
+DslATV* pAtv;            // CD audio mix levels passed to DsMix
 
-DslFILE* pFile;          // file handle, placed right after pVm_frm
+DslFILE* pFile;          // set by Init_movie_work, never read
 
 VOID Init_movie_work(ULONG Id)
 {
-    ULONG* pBuff; // base of the memory used for the movie frame buffers (chosen by Work_top)
-    ULONG width; // display strip width in pixels: 16 for 16-bit, 24 for RGB24
+    ULONG* pBuff; // base of the memory used for the movie work buffers (chosen by Work_top)
+    ULONG width; // VRAM width of one 16-pixel strip in 16-bit units: 16 for 16-bit, 24 for RGB24
     MOVIE_TBL* pMovie_tbl; // table row for movie Id
     VM_WORK* pWork = &Vm_work; // local alias for global Vm_work playback state
     VM_DISP* pDisp = &Vm_disp; // local alias for global Vm_disp display state
 
     pMovie_tbl = &Movie_tbl[Id];
 
+    // Work_top picks the memory for the work buffers: 0 = MOVIE_FRAME_BUF0, 1 = MOVIE_FRAME_BUF1,
+    // 2 = the free work area. Any other value leaves pBuff unset.
     switch (pMovie_tbl->Work_top)
     {
     case 0:
-        pBuff = (ULONG*)0x80198000;  // Bg_img_buf, addressed by constant
+        pBuff = MOVIE_FRAME_BUF0;
         break;
 
     case 1:
-        pBuff = (ULONG*)0x8014FC20;
+        pBuff = MOVIE_FRAME_BUF1;
         break;
 
     case 2:
@@ -128,8 +129,6 @@ VOID Init_movie_work(ULONG Id)
         break;
     }
 
-    // Work_top picks the memory for the frame buffers: 0 = background image buffer, 1 = 0x8014FC20,
-    // 2 = the free work area. Any other value leaves pBuff unset.
     pVm_frm = (VM_FRAME*)pBuff;
     G.Movie_id = Id;
     G.Movie_Isrgb24 = pMovie_tbl->Isrgb24;
@@ -155,7 +154,7 @@ VOID Init_movie_work(ULONG Id)
     {
         if (pWork->Eom == 2)
         {
-            // previous movie of a chain was skipped: skip this one too
+            // the previous movie was skipped or timed out (Eom 2): mark this one ended
             pWork->Eom = 1;
             Main.Padoff_stop_flg[1][1] = 2;
             pDisp->Attribute = (pDisp->Attribute & ~0x80) | 0x40;
@@ -172,8 +171,8 @@ VOID Init_movie_work(ULONG Id)
     }
 
     // movie volume is the table volume scaled by the BGM volume setting (percent). The USHORT and UCHAR
-    // operands promote to int, so the division by 100 is signed (mult by 0x51EB851F, sra 5); the product
-    // is at most 65535 * 255, so it is never negative and the quotient equals the unsigned one.
+    // operands promote to int, so the division by 100 is signed; the product is at most 65535 * 255, so
+    // it is never negative and the quotient equals the unsigned one.
     pWork->Movie_volume = pMovie_tbl->Volume * Volume_Bgm / 100;
     pWork->Frame = 0;
     pWork->Free0 = 0;
@@ -182,8 +181,6 @@ VOID Init_movie_work(ULONG Id)
     Pad_vib_init();
 }
 
-// Vm_work.Rno selects init (0), main (1) or exit (2); the loop runs until Rno reaches 2. The draw
-// buffer flips after any frame that was drawn (Vm_work.Frame != 0).
 VOID Movie(VOID)
 {
     static VOID (*pMovie_proc_tbl[5])(VOID) =
@@ -214,14 +211,13 @@ static VOID Movie_init(VOID)
 {
     VM_DISP* pDisp = &Vm_disp; // local alias for global Vm_disp display state
     VM_WORK* pWork = &Vm_work; // local alias for global Vm_work playback state
-    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM area saved under the movie (left part)
-    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM area saved under the movie (second piece, bit 4 case)
+    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM area saved under the movie (all of it, or the first piece with flag 4)
+    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM area saved under the movie (second piece, flag 4 only)
 
-    // Attribute bit 8 draws the movie over the game screen. The VRAM under it is saved first, in two
-    // pieces when bit 4 is set on an RGB24 movie, so it can be restored afterwards.
+    // Attribute flag 8 draws the movie over the game screen. For an RGB24 movie the VRAM under it is
+    // saved first, in two pieces with flag 4, so Movie_exit can restore it.
     if (pDisp->Attribute & 8)
     {
-        // movie drawn over the game screen: save the VRAM it will overwrite
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
         if (pDisp->Isrgb24 == 1)
@@ -331,8 +327,8 @@ static VOID Movie_main(VOID)
     pWork->Frame++;
     Eom = (SHORT)Play_movie();
 
-    // if neither the stream status nor the MDEC sync flag is set yet,
-    // this is a branch-to-self and never re-reads the flags
+    // Movie_sync is not volatile: if Status is 0 and Movie_sync is still 0 here, the
+    // compiled wait is a branch to itself that never re-reads the flag
     if (pWork->Status == 0)
     {
         while (pWork->Movie_sync == 0);
@@ -349,7 +345,7 @@ static VOID Movie_main(VOID)
         {
             break;
         }
-        // cancelled with the START/skip button: handled like a stream error
+        // cancelled with the START button: handled like a stream time-out
     default:
         pWork->Eom = 2;
         Main.Padoff_stop_flg[1][1] = 2;
@@ -409,11 +405,11 @@ static VOID Movie_end(VOID)
 static VOID Movie_exit(VOID)
 {
     VM_DISP* pDisp = &Vm_disp; // local alias for global Vm_disp display state
-    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM area restored under the movie (left part)
-    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM area restored under the movie (second piece, bit 4 case)
+    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM area restored under the movie (all of it, or the first piece with flag 4)
+    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM area restored under the movie (second piece, flag 4 only)
     VM_WORK* pWork = &Vm_work; // local alias for global Vm_work playback state
 
-    // the Free0 tests are compare chains (switch)
+    // the Free0 tests are written as switches so that they compile to compare chains
     if (pDisp->Attribute & 8)
     {
         if (pDisp->Isrgb24)
@@ -470,7 +466,6 @@ static VOID Movie_exit(VOID)
     pWork->Free0++;
 }
 
-// returns 0 when the first frame was received, 1 on time-out
 ULONG Open_movie(ULONG Movie_id)
 {
     VM_WORK* pWork = &Vm_work; // local alias for global Vm_work playback state
@@ -519,7 +514,7 @@ ULONG Open_movie(ULONG Movie_id)
     pChannel = &Channel;
     Channel.chan = 1;
     pChannel->file = 1;
-    Param[0] = 0xA8;  // double speed | XA real-time | filter
+    Param[0] = 0xA8;  // double speed | 2340-byte sectors | filter
     DsCommand(DslPause, NULL, NULL, -1);
     DsCommand(DslSetmode, Param, NULL, -1);
     DsCommand(DslSetfilter, (UCHAR*)pChannel, NULL, -1);
@@ -549,14 +544,13 @@ ULONG Open_movie(ULONG Movie_id)
     return 0;
 }
 
-// returns 0 while playing, 1 at end of movie, 2 on stream time-out
 ULONG Play_movie(VOID)
 {
     register VM_WORK* pVm_work; // local alias for global Vm_work playback state
     register VM_DISP* pVm_disp; // local alias for global Vm_disp display state
     ULONG* pBs_buff; // bitstream data of the stream frame just received
     StHEADER* pRead_header; // header of the stream frame just received
-    register ULONG Ret; // return value: 1 when the frame counter passes the end or goes backwards
+    register ULONG Ret; // 1 when the frame number reaches End_frame or goes backwards, else 0
     register ULONG Time_out; // VSync count waiting for the next frame
 
     Time_out = 0;
@@ -631,7 +625,6 @@ static VOID RuntoImage(VOID)
     DecDCTinSync(0);
 }
 
-// uploads one decoded 16/24-bit pixel column strip and requests the next
 static VOID Mdec_callback(VOID)
 {
     VM_DISP* pDisp; // local alias for global Vm_disp display state
@@ -657,7 +650,6 @@ static VOID Mdec_callback(VOID)
     }
 }
 
-// fades the movie audio in
 static VOID Movie_xa_start(VOID)
 {
     LONG Ctr;    // current volume step
@@ -668,7 +660,6 @@ static VOID Movie_xa_start(VOID)
     }
 }
 
-// fades the movie audio out
 static VOID Movie_xa_stop(VOID)
 {
     LONG Ctr;    // current volume step
@@ -696,7 +687,6 @@ static VOID Set_movie_volume2(ULONG Volume)
     DsMix(pAtv);
 }
 
-// sets the CD mode and seeks back to the first file; returns 1 on success, 0 on time-out
 static LONG CdReset2(LONG Mode)
 {
     UCHAR Param; // set-mode parameter byte
@@ -710,7 +700,7 @@ static LONG CdReset2(LONG Mode)
     }
     else
     {
-        Param = 0xA8;  // double speed | XA real-time | filter
+        Param = 0xA8;  // double speed | 2340-byte sectors | filter
     }
     // the SetMode command and the status read are one block, reached on entry and from every continue
     for (DsControlB(DslSetmode, &Param, pMovie_result), Status = *pMovie_result;

@@ -1,11 +1,7 @@
-/* vm_nowof.c - LIBSND member VM_NOWOF (no PSY-Q archive member matches as a whole).
- *   sub_80083638   key off a noise voice (clears the voice's pitch/state and
- *                  switches the SPU noise voices off); called by _SsVmKeyOff for
- *                  a voice whose vag index is 0xFF.  Not part of any PSY-Q member;
- *                  the name is a placeholder.
- *   _SsVmKeyOffNow like the 4.1/4.2 VM_NOWOF member except for the 0x36 voice
- *                  stride (27*2, subu where 0x34 is addu).
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* vm_nowof.c - LIBSND member VM_NOWOF: voice key off.
+ *   sub_80083638   stop a noise voice
+ *   _SsVmKeyOffNow queue the key off of _svm_cur.voice
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);

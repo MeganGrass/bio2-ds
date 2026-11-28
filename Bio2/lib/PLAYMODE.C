@@ -1,9 +1,13 @@
-/* playmode.c - LIBSND member PLAYMODE (no PSY-Q archive member matches).
- * The 4.0 PLAYMODE body except that the voice manager volume call passes
- * arg3 = 1 (`li a3,1`; 4.0 has `move a3,zero`), as the SSVOL setters do.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* playmode.c - LIBSND member PLAYMODE: Snd_SetPlayMode.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
+/*
+    rewind the score to the sequence start, clear flags 0x200 and 4 and set the play count
+    (low byte of l_count, 0 = endless).  play_mode 1 sets flags bit 0x1, zeroes the completed-play
+    count, starts playing and applies the score volume; 0 sets flags bit 0x2; other values do
+    nothing more
+ */
 void Snd_SetPlayMode(short sep_access_num, short seq_num, unsigned char play_mode, short l_count)
 {
     struct SeqStruct* score = &_ss_score[sep_access_num][seq_num];

@@ -29,10 +29,8 @@
 #include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
 
-// the file-select header uses St_pool_c100 (BUFFERS.C), the same buffer that St_init_disp_file fills
-
 UCHAR timer; // frame counter for the item pickup animation
-SHORT yy;    // item/cursor animation Y coordinate (xx is the X counterpart)
+SHORT yy;    // height of the item picture quad, shrunk during the pickup animation (xx is the width)
 
 VOID St_init02(VOID)
 {
@@ -147,7 +145,7 @@ VOID St_get_check(VOID)
     slot = 0;
     pAot = G.pAot_data;
 
-    // data part at offset 0xC (SCE_AOT is 0xC bytes, so +1 would be wrong)
+    // the item data is at +0xC (Data), or at +0x14 when Type bit 7 is set (four-point area, 8 bytes longer)
     if ((pAot->Type & 0x80) != 0)
     {
         pData = (SCE_AOT*)&((SCE_AOT*)&pAot->Data)->W;
@@ -406,16 +404,16 @@ case_18:
 
 VOID St_disp_file2(VOID)
 {
-    register SPRT* sp;                  // next sprite of the file-select header pool
+    register SPRT* sp;                  // next document page or arrow sprite in St_pool_c100
     register ULONG* pOt;                // ordering table list the sprites and draw modes are added to
     register STATUS* pSt;               // local alias for the global St state
     register ULONG page_max;            // last page number of the selected file
 
-    sp = (SPRT*)0x8019C100; // St_pool_c100: file-select header sprites
+    sp = St_pool_c100;    // document page sprites built by St_init_disp_file
     pOt = &G.Ot0[G.Cbuf_id][5];
     pSt = &St;
 
-    // page count of the selected file
+    // last page number of the selected file
     page_max = File_data[G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file]].Page_max;
 
     if (G.Cbuf_id)
@@ -637,7 +635,8 @@ check_prev:
     St_disp_file2();
     return;
 
-    // item pickup (case 6): runs after the dispatch below, which ends cases 0..5 with the St_disp_file2 call; no display call here
+    // case 6: once the message closes, record the file pickup and leave the screen. cases 0..5 end in the
+    // St_disp_file2 call above; nothing is drawn here
 get_item:
     if ((Moji.Mess_flg & 0x80) == 0)
     {
@@ -666,7 +665,7 @@ get_item:
             pG->Ob_model[Om_no].Be_flg = 0;
         }
         {
-            UCHAR extra = ((UCHAR*)pData)[7];   // extra flag byte of the pickup entry; bit 7 requests the Esp_kill below, bits 5-6 select its argument
+            UCHAR extra = ((UCHAR*)pData)[7];   // effect byte; bit 7 requests the Esp_kill below, bits 5-6 select its argument (0 is not mapped to 1 as in St_get_item)
             if ((extra & 0x80) != 0)
             {
                 Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX*)G.Ob_model[Om_no].M);
@@ -678,6 +677,6 @@ get_item:
 }
 
 LONG add_y;   // per-frame Y step applied while an item moves to its pickup slot
-SHORT xx;     // item/cursor animation X coordinate (yy is the Y counterpart)
-SHORT f_x;    // item/cursor sprite X position during the pickup animation
-SHORT f_y;    // item/cursor sprite Y position during the pickup animation
+SHORT xx;     // width of the item picture quad (yy is the height)
+SHORT f_x;    // item picture quad X offset from Frame_pos_x
+SHORT f_y;    // item picture quad Y offset from Frame_pos_y

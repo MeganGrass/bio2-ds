@@ -1,0 +1,153 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  D:\Bio2\def\SCD_DEF.H
+ */
+
+/*
+    Constants of the room-script language (SCD): the operators, the flag banks, the variable
+    numbers and the operand values that the opcodes of SCD_OP.H take. Every room script
+    decompiled by tools\scd.exe includes SCENARIO.H, this file and SCD_OP.H.
+
+    The constants are split by owner:
+
+        SCENARIO.H     compiled into the game; the Aot Ids and types, the flag banks (FLAG_*),
+                       the comparison operators (CMP_*), the arithmetic operators (CALC_*), the
+                       work kinds, members and speed registers, the sound, door, item, BGM, fade
+                       and sub-player values
+        this file      what only scripts need and the game never names; the Set operators
+                       (SET_*), the on/off values (SCE_OFF, SCE_ON), the task slot (TASK_*), the
+                       scenario variable numbers (VAR_*) and the sub-player flags (SCE_FLG_*)
+        FLAG.H         the bit names of the flag banks FLAG_SYSTEM, FLAG_STATUS, FLAG_STOP,
+                       FLAG_ROOM_ENEMY and FLAG_ZAPPING (SYS_*, STAT_*, STOP_*, ROOM_EF_*,
+                       ROOM_PF_*, ZAPPING_EVENT_*)
+        CONTROLLER.H   the pad key masks (KEY_*) of Sce_key_ck and Sce_trg_ck
+
+    "// @scd <group> <enum|flags>" starts a group of constants; tools\scd.exe reads these lines.
+    An enum group is matched by exact value, a flags group is a bit mask that is written as its
+    members OR'ed together. A value that no member covers stays a plain number, and any number is
+    valid in place of a name.
+
+    Bit numbers. Ck and Set take a bit index counted from the most significant bit: index n tests
+    the mask (0x80000000 >> n) of a 32-bit word, so STOP_PAD_LOCK (1UL << 24) is bit 7 of
+    FLAG_STOP. The names in FLAG.H are masks, so a script converts one with BIT(mask):
+
+        Ck(FLAG_STOP, BIT(STOP_PAD_LOCK), SCE_ON)      the same as Ck(FLAG_STOP, 7, SCE_ON)
+        Set(FLAG_STATUS, BIT(STAT_CINESCO), SET_SET)   the same as Set(FLAG_STATUS, 27, SET_SET)
+
+    BIT is a constant expression of the compiler and of tools\scd.exe alike, so the script is plain
+    C. It takes a mask with exactly one of the 32 low bits set, a name or a number (BIT(0x40)).
+    The names a script can use, by bank:
+
+        FLAG_SYSTEM      SYS_*            BIT(SYS_ALT_DATA_SET)
+        FLAG_STATUS      STAT_*           BIT(STAT_CINESCO)
+        FLAG_STOP        STOP_*           BIT(STOP_PAD_LOCK)
+        FLAG_ROOM_ENEMY  ROOM_EF_*        BIT(ROOM_EF_ALERT)           Room_enemy_flg, the low half of the word
+                         ROOM_PF_*        BIT(ROOM_PF_LANDED << 16)    Room_player_flg, the high half
+        FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index already: ZAPPING_EVENT_5, no BIT
+
+    The argument of BIT is always the mask of the whole 32-bit word, which is why the ROOM_PF_* masks
+    (the bits of a 16-bit field) are shifted into the high half.
+
+    The same bit operand appears in the payload of a SCE_FLAG_CHG trigger area (Data0 is the bank,
+    Data1 the bit). tools\scd.exe checks that a name belongs to the bank of its operand and refuses
+    a mask name written without BIT(), because that would be taken as an index. A bit without a
+    name in FLAG.H, and every bit of the other banks, is written as a number.
+*/
+
+#ifndef SCD_DEF_H
+#define SCD_DEF_H
+
+#include "SCENARIO.H"
+#include "FLAG.H"
+#include "CONTROLLER.H"
+
+// Bit index of a flag mask, counted from the most significant bit of the 32-bit word: BIT(1UL << 31) is 0,
+// BIT(1UL << 0) is 31. The mask must have exactly one bit set. Ck, Set and the SCE_FLAG_CHG payload take the result.
+#define BIT(mask) (31 - (((mask) & 0xAAAAAAAAUL) != 0) - 2 * (((mask) & 0xCCCCCCCCUL) != 0) \
+                      - 4 * (((mask) & 0xF0F0F0F0UL) != 0) - 8 * (((mask) & 0xFF00FF00UL) != 0) \
+                      - 16 * (((mask) & 0xFFFF0000UL) != 0))
+
+// Set operators (Set: Operator; the Data2 operand of a SCE_FLAG_CHG Aot). The bit selected by Flag and Bit is
+// cleared, set or inverted. The Aot handler treats every nonzero Data2 as SET_SET.
+// @scd SET_OP enum
+#define SET_CLEAR  0 // clear the bit
+#define SET_SET    1 // set the bit
+#define SET_TOGGLE 7 // invert the bit
+
+// On/off values (Ck: OnOff, Cut_auto, Flr_set). Ck tests for the bit being set when OnOff is nonzero and
+// for it being clear when OnOff is 0. Cut_auto: 1 clears STAT_CAM_LOCK (automatic camera cuts), any other
+// value sets it.
+// @scd ONOFF enum
+#define SCE_OFF 0 // off, or test for clear
+#define SCE_ON  1 // on, or test for set
+
+// Script task slot (Evt_exec: Task_level). Slots 0-9 are the room script tasks; slots 0 and 1 are
+// the per-frame and the room-entry task and are never picked automatically.
+// @scd TASK_LEVEL enum
+#define TASK_ANY 0xFF // the first free slot of 2-9 (the last one is reused when all are busy)
+
+// Scenario variables (Cmp, Save, Copy, Calc, Calc2, Work_copy, Member_set2, Member_copy, Member_calc2, Switch,
+// For2: the Flag and Work_no operands). The number indexes one run of SHORTs that starts at
+// G.SaveData.F_atari (the order of the fields of the save data in MEM_CARD.H). Switch and For2 index
+// from F_atari; the other handlers address the cell as Sce_work[number - 4], so numbers 0-3 reach the
+// four SHORTs in front of Sce_work.
+// All variables are signed 16 bit.
+// @scd SCE_VAR enum
+#define VAR_F_ATARI          0x00 // F_atari: front collision of the last Aot test, reset to -1 every frame
+#define VAR_U_ATARI          0x01 // U_atari: collision at the actor position, reset to -1 every frame
+#define VAR_USE_ID           0x02 // Use_id: item Id the player used on the area, reset to -1 every frame
+#define VAR_GET_ID           0x03 // Get_id: item Id the player picked up, reset to -1 every frame
+#define VAR_SCE_WORK_0       0x04 // Sce_work[0]: general script variable
+#define VAR_SCE_WORK_1       0x05 // Sce_work[1]
+#define VAR_SCE_WORK_2       0x06 // Sce_work[2]
+#define VAR_SCE_WORK_3       0x07 // Sce_work[3]
+#define VAR_SCE_WORK_4       0x08 // Sce_work[4]
+#define VAR_SCE_WORK_5       0x09 // Sce_work[5]
+#define VAR_SCE_WORK_6       0x0A // Sce_work[6]
+#define VAR_SCE_WORK_7       0x0B // Sce_work[7]
+#define VAR_DSCE_WORK_0      0x0C // DSce_work[0]: door scene variable; DOOR.C loads [0]-[3] from the door record
+#define VAR_DSCE_WORK_1      0x0D // DSce_work[1]
+#define VAR_DSCE_WORK_2      0x0E // DSce_work[2]
+#define VAR_DSCE_WORK_3      0x0F // DSce_work[3]
+#define VAR_TMP_0            0x10 // Sce_tmp_work[0]: scratch variable
+#define VAR_TMP_1            0x11 // Sce_tmp_work[1]
+#define VAR_TMP_2            0x12 // Sce_tmp_work[2]
+#define VAR_TMP_3            0x13 // Sce_tmp_work[3]
+#define VAR_TMP_4            0x14 // Sce_tmp_work[4]
+#define VAR_TMP_5            0x15 // Sce_tmp_work[5]
+#define VAR_TMP_6            0x16 // Sce_tmp_work[6]
+#define VAR_TMP_7            0x17 // Sce_tmp_work[7]
+#define VAR_STAGE_NO         0x18 // Stage_no: current stage
+#define VAR_ROOM_NO          0x19 // Room_no: current room
+#define VAR_CUT_NO           0x1A // Cut_no: current camera cut
+#define VAR_ROOM_NO_OLD      0x1B // Room_no_old: room the player came from
+#define VAR_CUT_NO_OLD       0x1C // Cut_no_old: previous camera cut
+#define VAR_RANDOM           0x1D // Sce_random: new random value every frame and on every Sce_rnd
+#define VAR_PLAYER_LIFE      0x1E // Player_life: in Extreme Battle the life class that selects the starting item set
+#define VAR_TIMER            0x1F // Sce_timer: not counted by engine code; TITLE.C, RESULT.C, ENDING.C store a level number
+#define VAR_CHANGE_PLAYER    0x20 // Change_player: player Id ROOM.C switches to at room load
+#define VAR_DEF_EM_SET       0x21 // Def_em_set: set to -1 at room start; no other engine use
+#define VAR_DEF_AOT_SET      0x22 // Def_aot_set: set to -1 at room start; no other engine use
+#define VAR_COUNT_DOWN_TIMER 0x23 // Count_down_timer: game timer in seconds, counted by Game_loop
+
+// Sub-player movement flags (Plc_motion: Sce_flg; Plc_flg: Num). They are bits of the Sce_flg word
+// of the sub-player work and are the same constants as in EM_SUB.H, which cannot be included on its own.
+// @scd SCE_FLG flags
+#ifndef SCE_FLG_FOOT_PL0
+#define SCE_FLG_FOOT_PL0    (1UL << 0) // Spl_Scenario calls Foot_set_pl(pEm, 0, 0) on every call
+#define SCE_FLG_FOOT_PL1    (1UL << 1) // Spl_Scenario calls Foot_set_pl(pEm, 0, 1) on every call
+#define SCE_FLG_HOLD_STEP   (1UL << 2) // holds the current movement step; the routine chain does not advance
+#define SCE_FLG_DUAL_MOVE   (1UL << 3) // second Joint_move pass when the first has not reached its target
+#define SCE_FLG_SKIP_GATE   (1UL << 4) // with SCE_FLG_SKIP_TOGGLE: skips the Routine_1 dispatch of this call
+#define SCE_FLG_SKIP_TOGGLE (1UL << 5) // inverted on every call; with SCE_FLG_SKIP_GATE the dispatch runs every other call
+#define SCE_FLG_NO_HOKAN    (1UL << 6) // Hokan_flg 0 (no interpolation) instead of 7 at the start of a move
+#define SCE_FLG_JOINT_HI    (1UL << 7) // joint move flag bit 16 and the Spd_get mode of a move
+#define SCE_FLG_SPD_INIT    (1UL << 8) // one extra Spd_get call before the loop of Spl_sce_mv04
+#endif
+
+#endif      // SCD_DEF_H

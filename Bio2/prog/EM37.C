@@ -9,12 +9,13 @@
  */
 
 /*
-    linked into two overlays from the same source, 0x1A and 0x38; only the
+    the same source builds two overlays, EM3701 and EM3700; only the
     enemy-number-specific entry names differ (Em137/Em237, Pldamege_Em137/237,
-    Pldie_Em137/237), selected by OVL_38.  parts pointers written as
-    `pSin_parts_ptr + N` (Em137, Em37_Init, Em37_mv02, Em37_mv09, Em37_mv0b,
-    Em37_ob_at/_ob_at1) are folded into the loaded base by common-subexpression
-    elimination, which puts the base in its own register across the following call
+    Pldie_Em137/237), selected by OVL_38 (defined for EM3700).  parts pointers
+    written as `pSin_parts_ptr + N` (EM_MAIN, Em37_Init, Em37_mv02, Em37_mv09,
+    Em37_mv0b, Em37_ob_at/_ob_at1) are folded into the loaded base by
+    common-subexpression elimination, which puts the base in its own register
+    across the following call
 */
 #include "EM37.H"
 
@@ -23,6 +24,7 @@
 
 extern GLOBAL G;   // the game's global work area
 
+// two sets of life values; no code in this unit references any of them
 static USHORT Em23_life = 0x12C;
 static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
@@ -51,7 +53,6 @@ static USHORT Em2a_life_easy[10] =
     0x136,  // 8 //
     0x12C   // 9 //
 };
-// a second complete life-table set, selected by G.System_flg & SYS_ALT_DATA_SET; unreferenced by this unit
 static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 static USHORT Em23_life_flg40 = 0xF0;
@@ -84,6 +85,7 @@ static USHORT Em2a_life_easy_flg40[10] =
 };
 static USHORT Em2b_life_flg40 = 0xFA;
 static USHORT Em2b_life_easy_flg40 = 0xC8;
+// per-slot root offset from the body (x, y, z, pad)
 static SHORT Em37_pos_xyz[4][4] =
 {
     { 965, -2243, -1933, 0 },     // 0 //
@@ -148,11 +150,14 @@ static CODE_PTR Em37_mv_type00[16] =
 };
 static CODE_PTR Em37_mv_br_type01[] = { };
 static CODE_PTR Em37_mv_type01[] = { };
+// Em37_mv03 Move_cnt windows (exclusive bounds) per strike motion: [0]-[1] turn Cdir_z
+// by 8, [2]-[3] turn it by 4 and test for a hit
 static UCHAR Em37_mv03_tbl[2][4] =
 {
     { 30, 55, 60, 70 },   // 0 //
     { 38, 50, 52, 60 }    // 1 //
 };
+// per-slot Cdir_x for Em37_mv03 and (less 0x400) Em37_mv0c
 static SHORT Em37_mv03_dir_tbl[4] =
 {
     896,   // 0 //
@@ -160,6 +165,7 @@ static SHORT Em37_mv03_dir_tbl[4] =
     2976,  // 2 //
     3200   // 3 //
 };
+// per-slot Cdir_x/y/z: columns 0-2 for Em37_mv0a, 3-5 for Em37_mv09
 static SHORT Em37_mv08_tbl[4][6] =
 {
     { 768, 0, 32, 2304, 0, 128 },    // 0 //
@@ -167,6 +173,7 @@ static SHORT Em37_mv08_tbl[4][6] =
     { 2560, 0, 32, 64, 0, -64 },     // 2 //
     { 3584, 0, 32, 1920, 0, 128 }    // 3 //
 };
+// Em37_mv0b start Cdir_x/y/z (4th unused); row = slot + random group of 4
 static SHORT Em37_mv0b_tbl[16][4] =
 {
     { 1920, 0, 128, 0 },   // 0 //
@@ -186,7 +193,7 @@ static SHORT Em37_mv0b_tbl[16][4] =
     { 64, 0, -64, 0 },     // 14 //
     { 1920, 0, 128, 0 }    // 15 //
 };
-// per-tentacle move offset, start Cdir_z, spare
+// Em37_mv0d per slot: motion number, start Cdir_z, third value unused
 static SHORT Em37_mv0d_tbl[4][3] =
 {
     { 0x17, -0x80, 0x22 },    // 0 //
@@ -195,6 +202,7 @@ static SHORT Em37_mv0d_tbl[4][3] =
     { 0x17, -0x80, 0x22 }     // 3 //
 };
 static CODE_PTR Em37_dm[][9] = { };
+// not referenced by any code in this unit
 static UCHAR Em37_Dm_cnt[18][2] =
 {
     { 1, 2 },    // 0 //
@@ -317,7 +325,7 @@ static JH_HEAD G5s_jh2_head[1] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;  // parent (enemy 2) parts while following it, then this enemy's own parts for the size sync
+    register PARTS_W* pP_ptr;  // body (G.pEnemy[2]) parts[2] while following it, then this enemy's own parts for the size sync
     SVECTOR Sv;                // this tentacle's slot offset from the parent joint, rotated into world space
 
     if (!(G.Stop_flg & 0x20000000))
@@ -548,7 +556,7 @@ static VOID Em37_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->pTafter_func = Em37_after;
 
-    if (!(pEm->Type & 0xFFF))  // only for the base tentacle type
+    if (!(pEm->Type & 0xFFF))  // only when the low 12 Type bits are 0
     {
         Sv = *(SVECTOR*)Em37_pos_xyz[i - 3];
 
@@ -623,9 +631,9 @@ static VOID Em37_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
     register PARTS_W* pTa;     // player's parts (aim target)
-    register LONG X;           // horizontal distance to the player in the y/z plane
-    register LONG Z;           // player z offset, squared into the distance
-    register LONG L;           // player x offset, divisor for the elevation angle
+    register LONG X;           // player y offset, then its distance in the y/z plane
+    register LONG Z;           // player z offset
+    register LONG L;           // player x offset, divisor for Cdir_z (not checked for 0)
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -701,8 +709,8 @@ static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
     register PARTS_W* pTa;     // player's parts (aim target)
-    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF to pick the shrink phase
-    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
+    register LONG X;           // summed z rotation, wrapped to 0..0xFFF; past 0x800 ends the curl
+    SVECTOR Sv0;               // tip probe: 1500 along parts[3]; only vy and vz get its world position added
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -944,7 +952,7 @@ static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(LONG*)&pEm->Move_no = pEm->Timer3 + 0x1F0007;
         }
 
-        if (pP_ptr->Size_x > 2024)  // swing-up
+        if (pP_ptr->Size_x > 2024)  // turn Cdir_z toward its cap of 32
         {
             pEm->Cdir_z += 32;
             if (pEm->Cdir_z > 32)
@@ -989,7 +997,7 @@ static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Cdir_z += 4;
 
-            if ((EF->etc_flg & EM37_ATK_HIT1) && !G.Player.Damage_cnt && G.pEnemy[2]->Life >= 0)  // core still alive
+            if ((EF->etc_flg & EM37_ATK_HIT1) && !G.Player.Damage_cnt && G.pEnemy[2]->Life >= 0)  // body still alive
             {
                 if (Pl_life_down(15, 0) == 2)
                 {
@@ -1063,7 +1071,7 @@ static VOID Em37_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if ((USHORT)pEm->Timer1-- == 0)
         {
             *(LONG*)&pEm->Move_no = 0x3F0009 + ((Rnd() % 90) << 8) + (Rnd() % 3);
-            pEm->Timer0 = (Rnd() & 0xF) + 60;
+            pEm->Timer0 = (Rnd() & 0xF) + 60;    // Timer1 is not reloaded and wraps
         }
     }
 }
@@ -1315,8 +1323,8 @@ static VOID Em37_mv09_br(ENEMY_WORK* pEm)
 static VOID Em37_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
-    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF to pick the shrink phase
-    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
+    register LONG X;           // summed z rotation, wrapped to 0..0xFFF; past 0x800 ends the curl
+    SVECTOR Sv0;               // tip probe: 1500 along parts[3]; only vy and vz get its world position added
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1595,9 +1603,9 @@ static VOID Em37_mv0b_br(ENEMY_WORK* pEm)
 static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
-    register LONG X;           // summed segment z rotation, wrapped to 0..0xFFF; also the size-scaling input
+    register LONG X;           // summed z rotation (wrapped to 0..0xFFF); in states 6-8 the x distance left to EF->Pos_x
     register LONG Ck;          // random start-pose row group (0, 4, 8 or 12) added to the slot number in Em37_mv0b_tbl
-    SVECTOR Sv0;               // tip position probe: 1500 along the segment, then rotated/offset into world space
+    SVECTOR Sv0;               // tip probe: 1500 along parts[3]; only vy and vz get its world position added
 
     pP_ptr = pEm->pSin_parts_ptr;
 
@@ -1715,7 +1723,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Snd_se_enem(2, pEm);
 
         EF->Q_timer = 7;
-        EF->Part4_state = 1;  // starts Em37_part4_reveal_toggle's toggle state
+        EF->Part4_state = 1;  // read only by Em37_part4_reveal_toggle, which nothing calls
 
     case 5:
         if ((USHORT)pEm->Timer0-- == 0)
@@ -1921,8 +1929,6 @@ static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
 
-    // the tentacle tracks the player while it rises and grabs (Routine 0x305)
-    // or re-grabs a held player (0x405) on frames 26..32
     pP_ptr = pEm->pSin_parts_ptr;
 
     switch (pEm->Routine_2)
@@ -2038,10 +2044,8 @@ static VOID Em37_mv0e_br(ENEMY_WORK* pEm)
 static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;  // this enemy's parts array
-    SVECTOR Sv0;               // random spray-effect velocity jitter passed to Esp_call
+    SVECTOR Sv0;               // random spawn offset for the Esp_call spray effects
 
-    // rise with spray effects, hold, drop and bounce on the floor (vibration),
-    // then darken and shrink away (states 0..7)
     pP_ptr = pEm->pSin_parts_ptr;
 
     switch (pEm->Routine_2)
@@ -2275,7 +2279,7 @@ static VOID Em37_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em37_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR Em37_die[][9];  // the dispatch table this block calls through
+    extern CODE_PTR Em37_die[][9];  // redeclares the file's empty dispatch table
 
     Em37_die[pEm->Routine_1 - 1][pEm->Damage_no](pEm, Kan, Seq);
 }
@@ -2304,8 +2308,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;       // rotation facing the parent, used to build the knock-back velocity
-    SVECTOR Sv0;    // facing angle (vy) then the knock-back speed vector (vx = 800)
+    MATRIX M;       // rotation toward the body, used to build the push velocity
+    SVECTOR Sv0;    // heading to the body (vy), then the speed vector (vx = 800)
 
     switch (pEm->Routine_2)
     {
@@ -2423,8 +2427,8 @@ static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;   // rotation facing the parent, used to build the knock-back velocity
-    SVECTOR Sv; // facing angle (vy) then the knock-back speed vector (vx = 600)
+    MATRIX M;   // rotation toward the body, used to build the push velocity
+    SVECTOR Sv; // heading to the body (vy), then the speed vector (vx = 600)
 
     switch (pEm->Routine_2)
     {
@@ -2490,8 +2494,8 @@ static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em37_pldm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    MATRIX M;   // rotation facing the parent, used to build the knock-back velocity
-    SVECTOR Sv; // facing angle (vy) then the knock-back speed vector (vx = 600)
+    MATRIX M;   // rotation toward the body, used to build the push velocity
+    SVECTOR Sv; // heading to the body (vy), then the speed vector (vx = 600)
 
     switch (pEm->Routine_2)
     {
@@ -2601,7 +2605,7 @@ static VOID G5s_Jh_move(ENEMY_WORK* pEm)
 
 static VOID Goto00_x(ENEMY_WORK* pEm, LONG Vec_y, LONG Vec_z, SHORT Add_dir)
 {
-    register SHORT Dir;  // angle from this enemy to the target (Direction_ck)
+    register SHORT Dir;  // y/z-plane angle from this enemy to the target (Direction_ck)
     USHORT Sa;           // angle error plus one step, tested against two steps to decide snap vs. turn
 
     Dir = Direction_ck(pEm->Pos_y, -pEm->Pos_z, Vec_y, -Vec_z);
@@ -2623,7 +2627,7 @@ static VOID Goto00_x(ENEMY_WORK* pEm, LONG Vec_y, LONG Vec_z, SHORT Add_dir)
 
 static VOID Em37_ob_at(ENEMY_WORK* pEm)
 {
-    SVECTOR Sv;            // vector from attack point 0 to attack point 1, subdivided for points 2 and 3
+    SVECTOR Sv;            // vector from attack point 0 to attack point 1; points 2 and 3 are 1/4 and 1/2 along it
     register PARTS_W* pP;  // walks parts 1 then 0 for the attack points; CSE folds base + 1 away
 
     pP = pEm->pSin_parts_ptr + 1;
@@ -2651,13 +2655,13 @@ static VOID Em37_ob_at(ENEMY_WORK* pEm)
 
     EF->etc_flg &= ~(EM37_ATK_HIT | EM37_ATK_HIT1);
 
-    EF->etc_flg |= Oba_ck_hit((ENEMY_WORK*)&G.Player, pEm) << 1;  // << 1 is the EM37_ATK_HIT bit position, not its literal value -- left as a shift, not a mask substitution
+    EF->etc_flg |= Oba_ck_hit((ENEMY_WORK*)&G.Player, pEm) << 1;  // moves the 0/1 result into the EM37_ATK_HIT bit
 }
 
 static VOID Em37_ob_at1(ENEMY_WORK* pEm)
 {
     SVECTOR Sv;            // vector from attack point 2 to attack point 1, halved for point 3
-    register ENEMY_WORK* pO;  // previous slot's enemy (EF->No - 1) whose parts carry the attack points
+    register ENEMY_WORK* pO;  // owning tentacle, G.pEnemy[EF->No - 1], whose parts carry the attack points
     register PARTS_W* pP;  // walks that enemy's parts 3, 2, 1; CSE folds base + 3 away
 
     pO = G.pEnemy[EF->No - 1];
@@ -2693,7 +2697,7 @@ static VOID Em37_ob_at1(ENEMY_WORK* pEm)
 
 static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto)
 {
-    register LONG i;                // remaining free-slot scan count; becomes the new enemy's Work_no
+    register LONG i;                // remaining scan count (32 down), not the table index; stored in Work_no
     register LONG Flg = 0;          // 1 if the enemy table end was extended and must be rolled back on failure
     register ENEMY_WORK* pEm;       // the new enemy work area
     register ENEMY_WORK** ppEm;     // table slot being scanned / claimed

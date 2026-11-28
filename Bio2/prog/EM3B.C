@@ -8,7 +8,7 @@
  *  D:\Bio2\prog\EM3B.C
  */
 
-// enemy 3B; linked into two overlays from the same source, 0x1E and 0x3C,
+// enemy 3B; linked into two overlays from the same source (EM3B01 and EM3B00),
 // only the enemy-number-specific entry name differs (Em13b/Em23b), selected
 // by OVL_3C
 #include "EM3B.H"
@@ -18,6 +18,8 @@
 extern GLOBAL G;             // game-global state
 extern MATRIX GsIDMATRIX;    // identity rotation matrix
 
+// life tables named for enemies 23, 2A and 2B (and a second _flg40 set); no
+// code in this file reads them
 static USHORT Em23_life = 0x12C;
 static USHORT Em23_life_easy = 0x12C;
 static USHORT Em2a_life[10] =
@@ -79,7 +81,7 @@ static USHORT Em2a_life_easy_flg40[10] =
 static USHORT Em2b_life_flg40 = 0xFA;
 static USHORT Em2b_life_easy_flg40 = 0xC8;
 
-static CODE_PTR Em3b_routine_0[8] =
+static CODE_PTR Em3b_routine_0[8] =    // indexed by Routine_0
 {
     &Em3b_Init,        // 0 //
     &Em3b_Move,        // 1 //
@@ -91,7 +93,7 @@ static CODE_PTR Em3b_routine_0[8] =
     &Em3b_Dead         // 7 //
 };
 
-static UCHAR init_routine_tbl[12] =
+static UCHAR init_routine_tbl[12] =    // starting Routine_1, indexed by Type & 0xF
 {
     0,    // 0 //
     1,    // 1 //
@@ -106,6 +108,7 @@ static UCHAR init_routine_tbl[12] =
     0,    // 10 //
     0     // 11 //
 };
+// a parent's Set_max, indexed by the number of other active enemy 0x3A works
 static UCHAR set_max_tbl[4] =
 {
     24,    // 0 //
@@ -114,7 +117,7 @@ static UCHAR set_max_tbl[4] =
     0      // 3 //
 };
 
-static CODE_PTR em3b_move_tbl[6] =
+static CODE_PTR em3b_move_tbl[6] =    // indexed by Routine_1
 {
     &Em3b_Move_move,    // 0 //
     &Em3b_Move_fall,    // 1 //
@@ -124,14 +127,14 @@ static CODE_PTR em3b_move_tbl[6] =
     &Em3b_Move_loop     // 5 //
 };
 
-static CODE_PTR move_oya_tbl[3] =
+static CODE_PTR move_oya_tbl[3] =    // indexed by Routine_2
 {
     &Em3b_mv_oya00,    // 0 //
     &Em3b_mv_oya10,    // 1 //
     &Em3b_mv_oya20     // 2 //
 };
 
-static UCHAR set_int_tbl[8] =
+static UCHAR set_int_tbl[8] =    // random delay in frames after each child spawn (0 = none)
 {
     0,    // 0 //
     2,    // 1 //
@@ -143,13 +146,15 @@ static UCHAR set_int_tbl[8] =
     0     // 7 //
 };
 
-static CODE_PTR move_oya2_tbl[3] =
+static CODE_PTR move_oya2_tbl[3] =    // indexed by Routine_2
 {
     &Em3b_mv_oya200,    // 0 //
     &Em3b_mv_oya10,     // 1 //
     &Em3b_mv_oya220     // 2 //
 };
 
+// both indexed by Routine_1 - 1, Routine_1 being the value Em3b_Die starts
+// with: the blood_id_tbl entry, and the frames Em3b_Dead waits before shrinking
 static UCHAR dieblood_type_tbl[20] =
 {
     0,    // 0 //
@@ -197,7 +202,7 @@ static UCHAR die_time_tbl[20] =
     5      // 19 //
 };
 
-static EM3B_BLOOD_TBL blood_id_tbl[5] =
+static EM3B_BLOOD_TBL blood_id_tbl[5] =    // { Id, Type, Pal, Zoom } for Set_blood
 {
     { 0, 1, 8, 0x1800 },    // 0 //
     { 0, 1, 0, 0x1000 },    // 1 //
@@ -227,7 +232,7 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register EM3B_FREE* pFp;    // local alias for this enemy's EM3B_FREE block
     register ULONG i;
 
-    *(LONG*)&pEm->Routine_0 = (init_routine_tbl[pEm->Type & 0xF] << 8) + 1;
+    *(LONG*)&pEm->Routine_0 = (init_routine_tbl[pEm->Type & 0xF] << 8) + 1;    // Routine_0 1
 
     pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
 
@@ -235,7 +240,7 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
     for (i = 0; i < 12; i++)
-    {
+    { // 12 words from 4 bytes into Free[]: the last one lands in Stride_pad, past Free[]
         ENEMY_FREE(pEm)[i] = 0;
     }
 
@@ -274,7 +279,7 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg |= 0x400000;
     switch (pEm->Type)
     {
-    case 0x6001:    // child type 0x2001 -> 0x6001 (Set_child callers)
+    case 0x6001:    // child spawned by Em3b_mv_oya10; Spd_x/z arrive holding Keep_x/z
         pEm->Be_flg |= 0x400;
         pEm->Old_x = pEm->Spd_x;
         pEm->Old_z = pEm->Spd_z;
@@ -283,7 +288,7 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y = Rnd() << 4;
         break;
 
-    case 0x6002:
+    case 0x6002:    // parent; the count is not limited to the table's 4 entries
 
         pEm->Be_flg |= 0x80400;
         pFp->Set_max = set_max_tbl[Ck_em_id(pEm, 0, 0x3A, 0)];
@@ -333,7 +338,7 @@ static VOID Em3b_Init_wall(ENEMY_WORK* pEm, SHORT rx, SHORT ry, SHORT rz)
     EF->Flgset = 1;
 
     if (G.Player.Pos_y - 3600 < pEm->Pos_y)
-    {
+    { // less than 3600 above the player; Em3b_Init has already set this bit
         pEm->Be_flg |= 0x4000000;
     }
 }
@@ -362,7 +367,7 @@ static VOID Em3b_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_Move_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (Flg_ck(G.SaveData.Room_flg, 0x1F))    // room-flag guard
+    if (Flg_ck(G.SaveData.Room_flg, 0x1F))
     {
         return;
     }
@@ -407,7 +412,7 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:
+    case 2:    // no code in this file sets Routine_3 to 2 for this state
 
         goal.vy = 0;
         Root_ck(pEm, &goal, 0, 0);
@@ -484,7 +489,7 @@ static VOID Em3b_mv_move10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3b_Move_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (Flg_ck(G.SaveData.Room_flg, 0x1F))    // room-flag guard
+    if (Flg_ck(G.SaveData.Room_flg, 0x1F))
     {
         return;
     }
@@ -505,7 +510,7 @@ static VOID Em3b_Move_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += 40;
     }
 
-    Add_speedXYZ(pEm, 0, -pEm->Cdir_z);
+    Add_speedXYZ(pEm, 0, -pEm->Cdir_z);    // -Cdir_z cancels the roll, leaving only the yaw
 
     if (pEm->Pos_y >= pEm->Ground)
     {
@@ -578,7 +583,7 @@ static VOID Em3b_mv_oya10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!pEm->Routine_3)
     {
         while (pFp->Em_keep-- > 0)
-        {
+        { // the final failing test wraps the UCHAR Em_keep to 255
             x = pFp->Keep_x + (((Rnd() & 0xF) - 7) << 4);
             z = pFp->Keep_z + (((Rnd() & 0xF) - 7) << 4);
             if ((pWk = Set_child(pEm, 0x6001, x, z)))
@@ -662,7 +667,7 @@ static VOID Em3b_Move_loop(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 0x1000;
     }
 
-    if (G.Player.Type == 0x11)    // hit-box adjustment
+    if (G.Player.Type == 0x11)    // collision box 0 depends on the player's Type
     {
         pEm->Atd[0].Ofs_y = pEm->Pos_y;
         pEm->Atd[0].At_h = -pEm->Pos_y;
@@ -757,7 +762,7 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 < 0x100)
         {
             *(LONG*)&pEm->Routine_0 = (pEm->Routine_1 << 8) + 7;
-            pEm->Timer0 = 0x1000;
+            pEm->Timer0 = 0x1000;    // overwritten by Em3b_Dead before any use
         }
     }
 }
@@ -781,7 +786,7 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = die_time_tbl[pEm->Routine_1 - 1];
 
     case 1:
-        if (G.Stop_flg & 0x80000000)    // pause guard
+        if (G.Stop_flg & 0x80000000)    // STOP_ALL pauses the sequence
         {
             break;
         }
@@ -793,7 +798,7 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        if (G.Stop_flg & 0x80000000)    // pause guard
+        if (G.Stop_flg & 0x80000000)    // STOP_ALL pauses the sequence
         {
             break;
         }

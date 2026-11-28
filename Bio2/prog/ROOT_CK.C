@@ -19,18 +19,13 @@
 #include "ESP_R.H"
 #include "DEF\DIV_CK.H"
 
-/*
-    room block layout per area (6 SHORTs): [0] area count (first SHORT
-    only), [2] x0, [3] z0, [4] x1, [5] z1, [7] neighbour bit mask
-*/
-
 UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
 {
     UINT from_area;     // area the enemy stands in (0xFF if none)
     UCHAR to_area;      // area containing Dest (0xFF if none)
     UINT area;          // area to route to: to_area, or Dest_area when Mode is set
     ULONG line_hit;     // result of the line-of-sight test to the player (0 = clear)
-    UCHAR cnt;          // line-of-sight recheck counter, decremented every call
+    UCHAR cnt;          // Root_ck_cnt after this call's decrement; bit 7 skips the line-of-sight test
     SHORT* pBlock;      // block entry of the target area
     LONG target_x;      // x the enemy heads for
     LONG target_z;      // z the enemy heads for
@@ -71,6 +66,10 @@ UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
         if (Mode != 0)
         {
             area = Dest_area;
+            /*
+                room block layout per area (6 SHORTs): [0] area count (first SHORT
+                only), [2] x0, [3] z0, [4] x1, [5] z1, [7] neighbour bit mask
+            */
             pBlock = (G.pRoom)->pBlock + area * 6;
             target_x = (pBlock[2] + pBlock[4]) >> 1;
             target_z = (pBlock[3] + pBlock[5]) >> 1;
@@ -88,8 +87,8 @@ UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
         kara_rootck2(from_area, (UCHAR)area, (SHORT)target_x, (SHORT)target_z);
         return 1;
     }
-    // Mode == 0 with no area match falls through here with no explicit
-    // return, using the result of the area/mode test above
+    // Mode == 0 with either point outside every area ends here with no
+    // return statement; the 0 left over from the Mode test is what comes back
 }
 
 UCHAR Rnd_area(VOID)
@@ -130,9 +129,6 @@ UCHAR Guide_check(SHORT target_x, SHORT target_z)
     return 0xFF;
 }
 
-// radius carries the consumed edge radius (real part, 800); edge_check
-// carries the shared edge test and neighbour-mask value (real and
-// imaginary parts); pA and pB are the consumed edge-base views
 VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT target_z)
 {
     USHORT tnari_st[16];    // per-depth stack of neighbour-area masks still to try
@@ -152,8 +148,8 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
     UCHAR root[16];         // area numbers along the current path, one per depth
     UCHAR deep;             // current search depth
     SHORT* pBlock;          // the room's area block table
-    SHORT* pA;              // x0 of the area being left (base of its edge fields)
-    SHORT* pB;              // x0 of the area being entered (base of its edge fields)
+    SHORT* pA;              // x0 of the area being left (base of its edge fields, for the shared edge being evaluated)
+    SHORT* pB;              // x0 of the area being entered (base of its edge fields, for the same shared edge)
     VECTOR Tv;              // vector from the enemy to the next waypoint
     VECTOR Tv0;             // best edge's min corner, then its cross product with Tv
     VECTOR Tv1;             // best edge's max corner, then its cross product with Tv
@@ -173,18 +169,13 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
     LONG next_z;            // z of the second waypoint of the best path
     ENEMY_WORK* pEm;        // the enemy being routed (G.pEm)
     LONG Ck;                // slope of the path to dest as a 4.12 ratio, absolute value
-    LONG Em_r_x;            // delta used for the slope, then the x half-extent of the edge ends
-    LONG Em_r_z;            // z half-extent of the edge ends
-    // radius is __real__ only, holding the fixed 800 edge radius used to undo the dest_x/dest_z
-    // pull-back below; no __imag__ use. edge_check's __real__ holds the pA[3]-pB[1] edge-side
-    // test shared by both branches of the area-walk loop; its __imag__ is reused, earlier in the
-    // loop's neighbouring-area branch, for the unrelated ~(1 << area_no) neighbour-bit mask that
-    // clears *tnari_pt. The two halves hold unrelated, non-overlapping short-lived values packed
-    // into one register pair instead of two.
-    __complex__ long radius;    // fixed 800 edge radius (see above)
-    __complex__ long edge_check;    // pA[3] - pB[1] edge-side test, __imag__ also the neighbour-bit mask
+    LONG Em_r_x;            // delta used for the slope, then the x inset of the edge ends
+    LONG Em_r_z;            // z inset of the edge ends
+    LONG edge_radius;       // edge radius (800); added twice to flip a -800 dest offset to +800
+    LONG edge_side;         // pA[3] - pB[1]; zero when pA's max z meets pB's min z
+    LONG area_mask;         // ~(1 << area_no), clears the chosen area from *tnari_pt
 
-    __real__ radius = 800;
+    edge_radius = 800;
 
     pBlock = G.pRoom->pBlock;
 
@@ -234,14 +225,14 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             pA = pBlock + area_no * 6 + 2;
             pB = pBlock + target_area * 6 + 2;
 
-            __real__ edge_check = pA[3] - pB[1];
+            edge_side = pA[3] - pB[1];
             Min_z = pA[1];
-            if (Min_z == pB[3] || !__real__ edge_check)
+            if (Min_z == pB[3] || !edge_side)
             {
                 do
                 {
                     D1 = pA[1];
-                    if (!__real__ edge_check)
+                    if (!edge_side)
                     {
                         do
                         {
@@ -280,7 +271,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
                 {
                     Min_z = pB[1];
                 }
-                Min_z |= Min_z & 3;
+                Min_z |= Min_z & 3;    // no effect on the value; the matching branch below lacks it
                 Max_z = pA[3];
                 if (pB[3] < Max_z)
                 {
@@ -309,6 +300,8 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             {
                 D6 = D7;
 
+                // overwrites the current search area, which is not restored until a pop; any further
+                // descent from this depth takes root[1] as the area being left
                 area_no = root[1];
                 dest_x = poxz_st[2];
                 dest_z = poxz_st[3];
@@ -334,23 +327,23 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             pMM += 4;
             do
             {
-                __imag__ edge_check = 1 << area_no;
-                __imag__ edge_check = ~__imag__ edge_check;
+                area_mask = 1 << area_no;
+                area_mask = ~area_mask;
             } while (0);
-            *tnari_pt &= __imag__ edge_check;
+            *tnari_pt &= area_mask;
             pSf++;
 
             pA = pBlock + D7 * 6 + 2;
             pB = pBlock + area_no * 6 + 2;
 
-            __real__ edge_check = pA[3] - pB[1];
+            edge_side = pA[3] - pB[1];
             Min_z = pA[1];
-            if (Min_z == pB[3] || !__real__ edge_check)
+            if (Min_z == pB[3] || !edge_side)
             {
                 do
                 {
                     D1 = pA[1];
-                    if (!__real__ edge_check)
+                    if (!edge_side)
                     {
                         do
                         {
@@ -439,7 +432,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             dest_z -= 800;
             if (Em_r_x < 0)
             {
-                dest_z += __real__ radius * 2;
+                dest_z += edge_radius * 2;
             }
         }
 
@@ -468,7 +461,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
             dest_x -= 800;
             if (Em_r_x < 0)
             {
-                dest_x += __real__ radius * 2;
+                dest_x += edge_radius * 2;
             }
         }
 

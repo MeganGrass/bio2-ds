@@ -1,5 +1,5 @@
-/* libspu_private.h - private declarations shared by the LIBSPU member
- * reconstructions (S_SAV).  Names follow PsyQ 4.0 libspu. */
+/* libspu_private.h - private declarations for the project's LIBSPU member
+ * (S_SAV). */
 #ifndef LIBSPU_PRIVATE_H
 #define LIBSPU_PRIVATE_H
 
@@ -23,5 +23,13 @@ extern unsigned short _spu_RQ[10]; /* register 0xC4 */
 extern volatile long _spu_RQmask;
 
 #define SPUR_RQ(idx) (((volatile unsigned short *)(_spu_RQ - 0xC4))[idx])
+
+/*
+    set (on_off 1), clear (0) or assign (8) the voice bits voice_bit in the 24-bit mask held in
+    the register pair lo_reg/hi_reg, directly in the SPU registers or, when _spu_env & 1, in the
+    request queue (marking the register dirty in _spu_RQmask).  any other on_off writes nothing.
+    returns the resulting 24-bit mask
+ */
+unsigned long _SpuSetAnyVoice(long on_off, unsigned long voice_bit, int lo_reg, int hi_reg);
 
 #endif

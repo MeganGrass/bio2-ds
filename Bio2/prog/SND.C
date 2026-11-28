@@ -47,7 +47,8 @@ extern SHORT SsUtSetDetVVol(SHORT vc, SHORT detvoll, SHORT detvolr);
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
 
-// per-enemy-type SE CD file location table
+// CD locations of the enemy SE banks inside ENEMSE_VBS: two entries per set (EDT file, then VB), indexed by
+// G.Em_se_set_no * 2; sector numbers are relative to the file's start
 tagfpos EnemSE_floc[146] =
 {
     { 0x00000CA8, 0x0000, 0x00, 0x00 },   // 0 //
@@ -200,7 +201,7 @@ tagfpos EnemSE_floc[146] =
 
 ULONG Cd_watchdog_cnt = 0;    // CD stall counter, bumped by Snd_cd_watchdog
 
-// left/right volume table, indexed by direction
+// volume of the attenuated side in Snd_se_3D, indexed by the off-axis angle / 8
 UCHAR LRVT[128] =
 {
     0x7F,   // 0 //
@@ -333,7 +334,7 @@ UCHAR LRVT[128] =
     0x12    // 127 //
 };
 
-// pan attenuation table, indexed by 3D distance index
+// volume subtracted in Snd_se_3D, indexed by the distance index Sesz (Snd_bgm_tbl_set also indexes it, past its end)
 UCHAR PANVT[128] =
 {
     0x00,   // 0 //
@@ -607,8 +608,8 @@ VOID Snd_sys_init2(VOID)
     RoomVbSize = 0;
     MainVbSize = 0;
     Reverb_flg = 0;
-    /* Release the three sequence slots: a slot in use (Flg set) is stopped if SsIsEos reports it still playing
-       and its Flg is cleared; an open slot (Seq_no >= 0) is closed and marked free with -1. */
+    /* release the three sequence slots: a slot with Flg set is stopped if SsIsEos reports it still playing
+       and its Flg is cleared; an open slot (Seq_no >= 0) is closed and marked free with -1 */
     for (cnt0 = 0; cnt0 < 3; cnt0++)
     {
         if (Seq_ctr[cnt0].Flg != 0)
@@ -650,7 +651,7 @@ VOID Snd_sys_init_sub(VOID)
 {
     INT i;  // Se_pri entry index, counted down
 
-    Snd_fade_state = 0;
+    Fade_rtn = 0;
     Fade_time = 0;
     Snd_sys_once = 0;
     Snd_cd_on = 0;
@@ -670,14 +671,14 @@ VOID Snd_sys_init_sub(VOID)
     {
         i--;
         *(USHORT*)&Se_pri[i] = 0;
-        *(ULONG*)(sel_no + i * 0x20) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 4) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 8) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 12) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 16) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 20) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 24) = 0;
-        *(ULONG*)(sel_no + i * 0x20 + 28) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 4) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 8) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 12) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 16) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 20) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 24) = 0;
+        *(ULONG*)((UCHAR*)Entory + i * 0x20 + 28) = 0;
     } while (i != 0);
     pEdt_adr[0] = (EDT_TABLE_WORK*)0x801FB700;    // door sound bank buffer, addressed by a fixed-RAM constant
     pEdt_adr[1] = (EDT_TABLE_WORK*)Arms_edt_buf;
@@ -690,9 +691,9 @@ VOID Snd_sys_init_sub(VOID)
 VOID Snd_key_off_all(VOID)
 {
     INT i;  // voice index, counted down
-    INT Ofs;    // byte offset of record i in sel_no (i * 0x20)
+    INT Ofs;    // byte offset of record i in Entory (i * 0x20)
     ULONG voice_bit;    // SPU voice mask for voice i
-    SpuVoiceAttr Voice_info;    // SPU attribute readback for the voice; its start address is tested against the VAB area
+    SpuVoiceAttr Voice_info;    // SPU attribute readback for the voice; only its start address is used
 
     i = 24;
     do
@@ -703,24 +704,25 @@ VOID Snd_key_off_all(VOID)
         {
             Voice_info.voice = voice_bit;
             SpuGetVoiceAttr(&Voice_info);
-            // Voice_info.addr: SPU start address field
+            // key off voices whose sample starts in SPU RAM 0x14441..0x3DC4F, where the room and enemy VABs are loaded
             if ((ULONG)(Voice_info.addr - 0x14441) < 169999)
             {
                 SpuSetKey(0, voice_bit);
             }
         }
     } while (i != 0);
-    /* Second walk over the 24 sel_no request records (0x20 bytes each), from record 23 down to record 0.
-       Each field is reached as sel_no + field + offset. */
+    /* second walk over the 24 Entory request records (0x20 bytes each), from record 23 down to record 0:
+       Be_flg and flg_3D are cleared in every record except those with Vid 4 and SENo 3.
+       each field is reached as Entory + record offset + field offset */
     i = 24;
     do
     {
         i--;
         Ofs = i * 0x20;
-        if ((*(SHORT*)(sel_no + Ofs + 4) != 4) || (sel_no[Ofs + 1] != 3))
+        if ((*(SHORT*)((UCHAR*)Entory + Ofs + 4) != 4) || (((UCHAR*)Entory)[Ofs + 1] != 3))
         {
-            sel_no[Ofs] = 0;
-            *(SHORT*)(sel_no + Ofs + 0x12) = 0;
+            ((UCHAR*)Entory)[Ofs] = 0;
+            *(SHORT*)((UCHAR*)Entory + Ofs + 0x12) = 0;
         }
     } while (i != 0);
     return;
@@ -789,8 +791,8 @@ VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
 {
     register ULONG Size;    // byte size returned by Cd_read for the EDH file; locates the trailer words
     register UCHAR* pData;    // load buffer (Core_edt_buf) holding the EDH data and VAB header
-    register ULONG Retry;    // VAB header open failure count (gives up at 8)
-    register ULONG Retry2;    // VAB body transfer failure count (gives up at 8)
+    register ULONG Retry;    // VAB header open failure count (gives up at 8; cleared on each successful open)
+    register ULONG Retry2;    // VAB body transfer failure count, SsVabTransBody path only (gives up at 8)
 
     Snd_cd_on = 1;
     Retry = 0;
@@ -822,15 +824,15 @@ retry:
     Retry = 0;
     if (sw == 4)
     {
-        Cd_read(Core_vbd[core_type_no], (ULONG*)0x80198000, 0, (UCHAR*)"              CORE VBD");
-        if (SsVabTransBody((UCHAR*)0x80198000, ((SCHAR*)Vab_id)[4]) == -1)
+        Cd_read(Core_vbd[core_type_no], (ULONG*)TIMFile, 0, (UCHAR*)"              CORE VBD");
+        if (SsVabTransBody((UCHAR*)TIMFile, ((SCHAR*)Vab_id)[4]) == -1)
         {
             Retry2++;
             Snd_vab_close(((SCHAR*)Vab_id)[4], 0x1020);
             if (Retry2 != 8) goto retry;
 give_up:
             Task_sleep(1);
-            return;
+            return;    // Snd_cd_on stays set
         }
         Cd_watchdog_cnt = 0;
         while (SsVabTransCompleted(0) == 0)
@@ -841,15 +843,13 @@ give_up:
     }
     else
     {
-        if (Cd_read_s(Core_vbd[core_type_no], 0, (ULONG*)0x801BFA14, ((SCHAR*)Vab_id)[4], (UCHAR*)"              CORE VBD") == -1) goto retry;
+        if (Cd_read_s(Core_vbd[core_type_no], 0, (ULONG*)VBFile, ((SCHAR*)Vab_id)[4], (UCHAR*)"              CORE VBD") == -1) goto retry;
         Pl_set_packet();
     }
     Task_sleep(1);
     Snd_cd_on = 0;
 }
 
-/* The oversize-VAB wait loop reuses VbSize itself as its own countdown, keeping it live
-   across the Task_sleep call in a callee-saved register. */
 VOID Snd_sys_arms_set(UCHAR arms_type_no)
 {
     SHORT sts;    // SPU VAB transfer/open status
@@ -874,10 +874,14 @@ retry:
     vab_off = EDT_VAB_OFS(pData, cd_ret);
     pVh_tbl[1] = (ULONG*)(pData + vab_off);
     VbSize = ((VabHdr*)pVh_tbl[1])->fsize;
+    // the header size is taken as 0xA10 + ps * 512 here; the other bank loaders subtract 0xA20 + ps * 512
     VbSize -= 0xA10 + ((UINT)((VabHdr*)pVh_tbl[1])->ps << 9);
     VbSize &= 0xFFFFFFF0;
     if (36000 < VbSize)
     {
+        /* a body over 36000 bytes is not loaded: wait 150 frames and return with Snd_cd_on still set.
+           the wait loop reuses VbSize as its countdown, keeping it live across the Task_sleep call in a
+           callee-saved register */
         VbSize = 0x96;
         do
         {
@@ -905,7 +909,7 @@ retry:
         goto retry;
     }
     retry_cnt = 0;
-    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, (ULONG*)0x801BFA14, (INT)(SCHAR)Vab_id[1], (UCHAR*)"              ARMS VBD");    // 0x801BFA14 is the Font_tim_buf scratch buffer
+    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, (ULONG*)VBFile, (INT)(SCHAR)Vab_id[1], (UCHAR*)"              ARMS VBD");
     if (cd_ret != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -916,9 +920,6 @@ retry:
     goto retry;
 }
 
-/* The header loads for Reverb_flg and RoomVbSize come first, then the room EDT pointer goes to
-   pEdt_adr[2] and pEdt_adr[5] (two stores of one value, slot 5 first), then the VAB header pointer
-   to pVh_tbl[2]. */
 VOID Snd_sys_room_set(VOID)
 {
     SHORT sts;    // SPU VAB transfer/open status
@@ -947,6 +948,7 @@ retry:
         RoomVbSize = 0;
         return;
     }
+    // the room EDT pointer goes to both pEdt_adr[2] and pEdt_adr[5]
     Reverb_flg = (G.pRoom)->Reverb_lv << 2;
     RoomVbSize = ((VabHdr*)(G.pRoom)->pVh0)->fsize;
     RoomVbSize -= 0xA20 + (((VabHdr*)(G.pRoom)->pVh0)->ps << 9);
@@ -994,7 +996,7 @@ VOID Snd_sys_enem_set(VOID)
     SHORT sts;    // SPU VAB transfer/open status
     ULONG cd_ret;    // Cd_read result: enemy EDT byte size
     ULONG snd_buf;    // SPU destination address for the enemy VAB (0x14440 + RoomVbSize), then the VBD read result (0xFFFFFFFF = failed)
-    UINT enem_type_no;    // enemy SE set index from G.Em_se_set_no (0xFF = none)
+    UINT enem_type_no;    // enemy SE set index from G.Em_se_set_no (0xFF = none: returns after closing the bank, Snd_cd_on still set)
     INT retry_cnt;    // VAB open failure count (gives up at 8)
 
     Snd_cd_on = 1;
@@ -1011,14 +1013,14 @@ retry:
         *((SCHAR*)&Vab_id[3]) = -1;
     }
     if (enem_type_no == 0xFF) return;
-    pEdt_adr[3] = (EDT_TABLE_WORK*)0x801F8E10;    // Enemy_edt, fixed RAM
+    pEdt_adr[3] = (EDT_TABLE_WORK*)Enemy_edt_buf;
     Cd.Fsize = EnemSE_floc[enem_type_no * 2].size;
     Cd.Fno = ENEMSE_VBS;
     Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
                  ((UINT)EnemSE_floc[enem_type_no * 2].sector + (UINT)EnemSE_floc[enem_type_no * 2].sec_high * 0x10000);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2].sum;
-    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)0x801F8E10, 3, (UCHAR*)"              ENEM EDT");    // Enemy_edt, fixed RAM
-    pVh_tbl[3] = (ULONG*)((UCHAR*)0x801F8E10 + EDT_VAB_OFS((UCHAR*)0x801F8E10, cd_ret));    // Enemy_edt, fixed RAM
+    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)Enemy_edt_buf, 3, (UCHAR*)"              ENEM EDT");
+    pVh_tbl[3] = (ULONG*)(Enemy_edt_buf + EDT_VAB_OFS(Enemy_edt_buf, cd_ret));
     do
     {
         Task_sleep(1);
@@ -1043,7 +1045,7 @@ retry:
     Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
                  ((UINT)EnemSE_floc[enem_type_no * 2 | 1].sector + (UINT)EnemSE_floc[enem_type_no * 2 | 1].sec_high * 0x10000);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2 | 1].sum;
-    snd_buf = Cd_read_s(ENEMSE_VBS, 1, (ULONG*)0x801BFA14, (INT)(SCHAR)Vab_id[3], (UCHAR*)"              ENEM VBD");    // 0x801BFA14 is the Font_tim_buf scratch buffer
+    snd_buf = Cd_read_s(ENEMSE_VBS, 1, (ULONG*)VBFile, (INT)(SCHAR)Vab_id[3], (UCHAR*)"              ENEM VBD");
     if (snd_buf != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -1080,7 +1082,7 @@ VOID Snd_sys_pset(VOID)
 
 VOID Snd_bgm_data(USHORT* pTbl)
 {
-    USHORT* pDst;    // write cursor into the save-data F_atari block (walks backwards)
+    USHORT* pDst;    // write cursor, walks backwards from &G.SaveData.F_atari and so fills Bgm_tbl, which precedes it
     USHORT* pSrc;    // read cursor into the BGM data table (walks backwards)
     INT cnt0;  // remaining table entries, counted down
 
@@ -1100,7 +1102,7 @@ VOID Snd_bgm_data(USHORT* pTbl)
 VOID Snd_bgm_set(VOID)
 {
     UCHAR bgm_Main;    // Main BGM byte of the new room (low 6 bits track, top 2 bits mode)
-    USHORT bgm_Sub;    // Sub BGM word of the new room (low 6 bits track, bits 6 and 7 per-sequence control)
+    USHORT bgm_Sub;    // Sub BGM byte of the new room, zero-extended (low 6 bits track, bit 6 and bit 7 control for Seq_ctr[1] and [2])
     BOOL changed;    // 1 when the main track changed and was reloaded
     SCHAR res;    // BGM load result (nonzero = load failed)
     USHORT vol16;    // sequence volume scaled by Volume_Bgm
@@ -1111,12 +1113,12 @@ VOID Snd_bgm_set(VOID)
         pBgm = pBgm + G.SaveData.Room_no;
         bgm_Main = pBgm->Main;
         bgm_Sub = pBgm->Sub;
-        if (Snd_fade_state != 0)
+        if (Fade_rtn != 0)
         {
             do
             {
                 Task_sleep(1);
-            } while (Snd_fade_state != 0);
+            } while (Fade_rtn != 0);
         }
         if ((bgm_Main & 0x3F) != (Bgm.Main & 0x3F))
         {
@@ -1186,7 +1188,7 @@ VOID Snd_bgm_set(VOID)
 
 VOID Snd_bgm_ck(VOID)
 {
-    INT wait_cnt;    // frames left in the 90-frame wait
+    INT wait_cnt;    // frames left in the 90-frame wait, run whenever the main track is unchanged (even if the sub track is too)
 
     if ((G.System_flg & SYS_DEMO_MODE) == 0)
     {
@@ -1464,6 +1466,7 @@ sub_bgm_retry:
         snd_buf += MainVbSize;
         if (snd_buf > 0x38800)
         {
+            // unlike the Snd_bgm_main wait, this countdown does not sleep
             snd_buf = 0x96;
             do
             {
@@ -1528,7 +1531,7 @@ VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode)
 {
     if ((G.System_flg & SYS_DEMO_MODE) == 0)
     {
-        Snd_fade_state = 1;
+        Fade_rtn = 1;
         Fade_mode = mode;
         Fade_time = time;
         if (Seq_ctr[0].Flg == 1)
@@ -1553,7 +1556,7 @@ static VOID Snd_bgm_fade(VOID)
 
     if ((G.System_flg & SYS_DEMO_MODE) == 0)
     {
-        switch (Snd_fade_state)
+        switch (Fade_rtn)
         {
         case 0:
             if (Seq_ctr[0].Flg >= 6)
@@ -1618,7 +1621,7 @@ static VOID Snd_bgm_fade(VOID)
                     *(LONG*)&Main_vol = 0x7F007F;
                     SsSetMVol(Main_vol.left, Main_vol.right);
                 }
-                Snd_fade_state = 2;
+                Fade_rtn = 2;
             }
             break;
         case 2:
@@ -1627,30 +1630,11 @@ static VOID Snd_bgm_fade(VOID)
             {
             }
             Fade_time = 0;
-            Snd_fade_state = 0;
+            Fade_rtn = 0;
             break;
         }
     }
 }
-
-// VAB header view used by Snd_bgm_ctr (ProgAtr[] is 0x10 bytes each, program numbers are 1-based).
-typedef struct
-{
-    UCHAR Unk_00;       // +0x00 unused
-    UCHAR Mvol;         // +0x01 program volume
-    UCHAR Unk_02[2];    // +0x02 unused
-    UCHAR Pan;          // +0x04 program pan
-    UCHAR Unk_05[11];   // +0x05 unused
-} SND_PROG_ATR;
-
-typedef struct
-{
-    UCHAR Unk_00[0x18];       // +0x00 unused
-    UCHAR Mvol;               // +0x18 main volume
-    UCHAR Pan;                // +0x19 main pan
-    UCHAR Unk_1a[6];          // +0x1A unused
-    SND_PROG_ATR Prog[16];    // +0x20 per-program attribute table
-} SND_VAB_HDR;
 
 VOID Snd_bgm_ctr(ULONG code)
 {
@@ -1661,7 +1645,7 @@ VOID Snd_bgm_ctr(ULONG code)
     UCHAR vol;    // volume byte, code bits 8-15 (stored +1; 0 = no change)
     UCHAR pan;    // pan byte, code bits 0-7 (stored +1; 0 = no change)
     ULONG* pVh;    // VAB header of the channel's bank (pVh_tbl[5] main, pVh_tbl[6] sub)
-    SND_PROG_ATR* pVh_prog;    // program attribute table of that VAB header
+    ProgAtr* pVh_prog;         // program attribute table of that VAB header
 
     if ((G.System_flg & SYS_DEMO_MODE) != 0)
     {
@@ -1690,7 +1674,7 @@ VOID Snd_bgm_ctr(ULONG code)
     }
     switch (cmd)
     {
-    // the jump table has an entry for index 0; it leads to the same exit as the end of the switch
+    // the explicit case 0 gives the jump table an entry for index 0, which leaves the switch
     case 0:
         break;
     case 1:
@@ -1731,26 +1715,26 @@ VOID Snd_bgm_ctr(ULONG code)
     if (vol != 0)
     {
         vol--;
-        pVh_prog = ((SND_VAB_HDR*)pVh)->Prog;
+        pVh_prog = (ProgAtr*)((VabHdr*)pVh + 1);
         if (idx != 0)
         {
-            pVh_prog[idx - 1].Mvol = vol;
+            pVh_prog[idx - 1].mvol = vol;
         }
         else
         {
-            ((SND_VAB_HDR*)pVh)->Mvol = vol;
+            ((VabHdr*)pVh)->mvol = vol;
         }
     }
     if (pan != 0)
     {
-        pVh_prog = ((SND_VAB_HDR*)pVh)->Prog;
+        pVh_prog = (ProgAtr*)((VabHdr*)pVh + 1);
         if (idx != 0)
         {
-            pVh_prog[idx - 1].Pan = pan - 1;
+            pVh_prog[idx - 1].mpan = pan - 1;
         }
         else
         {
-            ((SND_VAB_HDR*)pVh)->Pan = pan - 1;
+            ((VabHdr*)pVh)->pan = pan - 1;
         }
     }
     return;
@@ -1758,33 +1742,15 @@ VOID Snd_bgm_ctr(ULONG code)
 
 VOID Snd_bgm_tbl_set(ULONG code)
 {
-    BGMCTR* pTbl;    // row of Bgm_room_tbl being patched
+    BGMCTR* pTbl;    // first Bgm_room_tbl entry of the stage being patched
 
+    // the index runs past the end of PANVT: nroom follows PANVT in memory, so for a top byte of 1..8 this reads
+    // nroom[top byte - 1] (a top byte of 0 reads PANVT[127])
     pTbl = &Bgm_room_tbl[PANVT[(code >> 0x18) + 0x7F]];
     // BGMCTR is 2 bytes: entry n starts at byte offset n << 1, with n = (code >> 16) & 0xFF.
     *(SHORT*)((UCHAR*)pTbl + ((code >> 0x10 & 0xFF) << 1)) = (SHORT)code;
     return;
 }
-
-/* Sound-effect request record: 0x20 bytes, one per SE channel. sel_no holds 24 of them;
-   channel ch_idx is at sel_no + ch_idx * 0x20. */
-typedef struct
-{
-    CHAR active;        // +0x00 channel active flag
-    CHAR se_no;         // +0x01 SE number
-    UCHAR Unk_02[2];    // +0x02 not read by Snd_se_call
-    SHORT vab_type;     // +0x04 vab type (read as INT, SHORT and USHORT views)
-    SHORT Pno;          // +0x06 program number, SsUtKeyOn arg 2
-    SHORT Tno;          // +0x08 tone number, SsUtKeyOn arg 3
-    SHORT note;         // +0x0A note, SsUtKeyOn arg 4
-    SHORT Fine;       // +0x0C SsUtKeyOn arg 5 (fine tune)
-    USHORT pan_left;    // +0x0E pan volume left
-    USHORT pan_right;   // +0x10 pan volume right
-    SHORT flg_3D;       // +0x12 0 = use pan, else Snd_se_3D flag
-    LONG Pos_x;         // +0x14 position x for Snd_se_3D
-    LONG Pos_y;         // +0x18 position y
-    LONG Pos_z;         // +0x1C position z
-} SND_SEL_REC;
 
 VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
 {
@@ -1795,14 +1761,14 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
     register ULONG Tno;    // tone number from the EDT entry
     register ULONG extra_cnt;    // number of extra consecutive tones to start
     register ULONG vch;    // voice channel, advanced for each extra tone
-    register ULONG pri_lo;    // priority nibble from the EDT entry (bit 3 = wins ties)
+    register ULONG pri_lo;    // priority nibble from the EDT entry (bits 0-2 priority, bit 3: dropped on a tie)
     register LONG vab_type;    // VAB id of the bank (the EDT id_check overrides it when bit 7 is set)
     register ULONG vab_flg;    // VagAtr mode flags, with reverb applied, copied to the extra tones
     register VagAtr* pVag;    // tone attribute of the SE inside the VAB header
     register UCHAR* pVh;    // VAB header base of the bank
     register EDT_TABLE_WORK* pEdt_ent;    // EDT entry of the requested SE
     register ULONG ofs_a;    // scratch: the active flag, then the tone attribute offset
-    register SND_SEL_REC* pRec;    // request record being filled
+    register REQUEST* pRec;        // request record being filled
 
     bank = bits >> 24;
     if (((SCHAR*)Vab_id)[bank] == -1) return;
@@ -1855,22 +1821,22 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
     ofs_a = 1;
     Se_pri[vch].Pri = pri_lo & 7;
     Se_pri[vch].Vch = vch;
-    pRec = (SND_SEL_REC*)sel_no + vch;
+    pRec = &Entory[vch];
     do
     {
-        pRec->se_no = SENo_b;
+        pRec->SENo = SENo_b;
     } while (0);
-    pRec->active = ofs_a;
-    pRec->vab_type = vab_type;
+    pRec->Be_flg = ofs_a;
+    pRec->Vid = vab_type;
     do
     {
         pRec->Pno = Pno;
         pRec->Tno = Tno;
     } while (0);
-    pRec->note = pVag->min;
-    pRec->Fine = pVag->shift;
-    pRec->pan_left = pVag->vol;
-    pRec->pan_right = pVag->vol;
+    pRec->Not = pVag->min;
+    pRec->Fin = pVag->shift;
+    pRec->Vol = pVag->vol;
+    pRec->Vor = pVag->vol;
     pRec->Pos_x = pVec->vx;
     pRec->Pos_y = pVec->vy;
     pRec->Pos_z = pVec->vz;
@@ -1886,16 +1852,16 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
         pVag->mode = vab_flg;
         Se_pri[vch].Pri = pri_lo & 7;
         Se_pri[vch].Vch = vch;
-        pRec = (SND_SEL_REC*)sel_no + vch;
-        pRec->se_no = SENo_b;
-        pRec->active = 1;
-        pRec->vab_type = vab_type;
+        pRec = &Entory[vch];
+        pRec->SENo = SENo_b;
+        pRec->Be_flg = 1;
+        pRec->Vid = vab_type;
         pRec->Pno = Pno;
         pRec->Tno = Tno;
-        pRec->note = pVag->min;
-        pRec->Fine = pVag->shift;
-        pRec->pan_left = pVag->vol;
-        pRec->pan_right = pVag->vol;
+        pRec->Not = pVag->min;
+        pRec->Fin = pVag->shift;
+        pRec->Vol = pVag->vol;
+        pRec->Vor = pVag->vol;
         pRec->Pos_x = pVec->vx;
         pRec->Pos_y = pVec->vy;
         pRec->Pos_z = pVec->vz;
@@ -1909,12 +1875,12 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     register ULONG Tno;    // tone number from the EDT entry
     register ULONG extra_cnt;    // number of extra consecutive tones to start
     register ULONG vch;    // voice channel, advanced for each extra tone
-    register ULONG pri_lo;    // priority nibble from the EDT entry (bit 3 = wins ties)
+    register ULONG pri_lo;    // priority nibble from the EDT entry (bits 0-2 priority, bit 3: dropped on a tie)
     register LONG vab_type;    // VAB id of the enemy bank (Vab_id[3]; the EDT id_check overrides it when bit 7 is set)
     register VagAtr* pVag;    // tone attribute of the SE inside the VAB header
     register EDT_TABLE_WORK* pEdt_ent;    // EDT entry of the requested SE
     register ULONG ofs_a;    // tone attribute offset inside the VAB header
-    register SND_SEL_REC* pRec;    // VAB header base of the enemy bank, then the request record being filled
+    register REQUEST* pRec;        // VAB header base of the enemy bank, then the request record being filled
 
     if (pEm->Be_flg & 0x2000)
     {
@@ -1931,7 +1897,7 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     pri_lo = pEdt_ent->tone_pri & 0xF;
     vch = pEdt_ent->monopoly & 0x1F;
     if (Snd_se_pri_ck((UCHAR)vch, pri_lo)) return;
-    pRec = (SND_SEL_REC*)pVh_tbl[3];
+    pRec = (REQUEST*)pVh_tbl[3];
     Pno = pEdt_ent->pan_prog & 0x7F;
     Tno = pEdt_ent->tone_pri >> 4;
     extra_cnt = pEdt_ent->monopoly >> 5;
@@ -1947,16 +1913,16 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     }
     Se_pri[vch].Pri = pri_lo & 7;
     Se_pri[vch].Vch = vch;
-    pRec = (SND_SEL_REC*)sel_no + vch;
-    pRec->se_no = SENo;
-    pRec->active = 1;
-    pRec->vab_type = vab_type;
+    pRec = &Entory[vch];
+    pRec->SENo = SENo;
+    pRec->Be_flg = 1;
+    pRec->Vid = vab_type;
     pRec->Pno = Pno;
     pRec->Tno = Tno;
-    pRec->note = pVag->min;
-    pRec->Fine = pVag->shift;
-    pRec->pan_left = pVag->vol;
-    pRec->pan_right = pVag->vol;
+    pRec->Not = pVag->min;
+    pRec->Fin = pVag->shift;
+    pRec->Vol = pVag->vol;
+    pRec->Vor = pVag->vol;
     pRec->Pos_x = pEm->Pos_x;
     pRec->Pos_y = pEm->Pos_y;
     pRec->Pos_z = pEm->Pos_z;
@@ -1966,7 +1932,7 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
         extra_cnt--;
         vch++;
         Tno++;
-        pRec = (SND_SEL_REC*)pVh_tbl[3];
+        pRec = (REQUEST*)pVh_tbl[3];
         ofs_a = (Tno << 5) + 0x820;
         pVag = (VagAtr*)((UCHAR*)pRec + ((Pno << 9) + ofs_a));
         if (Reverb_flg)
@@ -1979,16 +1945,16 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
         }
         Se_pri[vch].Pri = pri_lo & 7;
         Se_pri[vch].Vch = vch;
-        pRec = (SND_SEL_REC*)sel_no + vch;
-        pRec->se_no = SENo;
-        pRec->active = 1;
-        pRec->vab_type = vab_type;
+        pRec = &Entory[vch];
+        pRec->SENo = SENo;
+        pRec->Be_flg = 1;
+        pRec->Vid = vab_type;
         pRec->Pno = Pno;
         pRec->Tno = Tno;
-        pRec->note = pVag->min;
-        pRec->Fine = pVag->shift;
-        pRec->pan_left = pVag->vol;
-        pRec->pan_right = pVag->vol;
+        pRec->Not = pVag->min;
+        pRec->Fin = pVag->shift;
+        pRec->Vol = pVag->vol;
+        pRec->Vor = pVag->vol;
         pRec->Pos_x = pEm->Pos_x;
         pRec->Pos_y = pEm->Pos_y;
         pRec->Pos_z = pEm->Pos_z;
@@ -1997,7 +1963,8 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
 }
 
 
-// Floor_check is called undeclared (implicit int), so its UCHAR result is used without a byte mask.
+// calls Floor_check through an INT-returning function pointer cast (SCE_AT.H declares it UCHAR),
+// so the result is used without a byte mask
 #define FLOOR_CHECK_INT(x, z, n)    (((INT (*)(LONG, LONG, ULONG))Floor_check)((x), (z), (n)))
 
 VOID Snd_se_walk(no, lr, pEm)
@@ -2005,7 +1972,7 @@ USHORT no;
 USHORT lr;
 ENEMY_WORK* pEm;
 {
-    register USHORT kutu;    // floor material index (11 for Id 0x0D, 0x1A in water)
+    register USHORT kutu;    // base EDT entry: Floor_check result (11 for Id 0x0D without Floor_check, 0x1A when Water is nonzero)
     register ULONG Pno;    // program number from the EDT entry
     register ULONG Tno;    // tone number from the EDT entry
     register ULONG Sch;    // SE channel (voice) used for this step
@@ -2015,9 +1982,9 @@ ENEMY_WORK* pEm;
     register UCHAR* pVh;    // VAB header base of the footstep bank
     register VagAtr* pVag;    // tone attribute of the SE inside the VAB header
     register EDT_TABLE_WORK* pSseff;    // EDT entry table of the footstep bank, then the selected entry
-    register SND_SEL_REC* pReq;    // request record being filled
-    register PARTS_W* pParts;    // foot part of the enemy used as the splash origin
-    USHORT floor_mask;    // kutu & 0x7F: row of the footstep sounds
+    register REQUEST* pReq;        // request record being filled
+    register PARTS_W* pParts;    // part 1 of the work, used as the splash origin for either foot
+    USHORT floor_mask;    // kutu & 0x7F, added to the step number no to pick the EDT entry (entry 6 is used instead while pOn_om is set)
 
     if (pEm->Id == 0x0D)
     {
@@ -2042,6 +2009,8 @@ ENEMY_WORK* pEm;
             Sch = (lr != 4);
         }
     }
+    // in water: room bank, pad vibration and splash effects. the effects take their direction from G.Player.Cdir_y
+    // whichever work is stepping
     if (pEm->Water)
     {
         kutu = 0x1A;
@@ -2139,6 +2108,7 @@ ENEMY_WORK* pEm;
     if (*(LONG*)pSseff == -1 || Vid == -1) return;
     Pri = pSseff->tone_pri & 0xF;
     Pri--;
+    // a step refused on its own channel goes to channel 23
     if (Snd_se_pri_ck(Sch, Pri & 0xFF))
     {
         Sch = 0x17;
@@ -2157,16 +2127,16 @@ ENEMY_WORK* pEm;
     }
     Se_pri[Sch].Pri = Pri & 7;
     Se_pri[Sch].Vch = Sch;
-    pReq = (SND_SEL_REC*)sel_no + Sch;
-    pReq->se_no = no;
-    pReq->active = 1;
-    pReq->vab_type = Vid;
+    pReq = &Entory[Sch];
+    pReq->SENo = no;
+    pReq->Be_flg = 1;
+    pReq->Vid = Vid;
     pReq->Pno = Pno;
     pReq->Tno = Tno;
-    pReq->note = pVag->min + Rnd_s32() % 2;
-    pReq->Fine = pVag->shift;
-    pReq->pan_left = pVag->vol;
-    pReq->pan_right = pVag->vol;
+    pReq->Not = pVag->min + Rnd_s32() % 2;
+    pReq->Fin = pVag->shift;
+    pReq->Vol = pVag->vol;
+    pReq->Vor = pVag->vol;
     pReq->Pos_x = pEm->Pos_x;
     pReq->Pos_y = pEm->Pos_y;
     pReq->Pos_z = pEm->Pos_z;
@@ -2175,25 +2145,26 @@ ENEMY_WORK* pEm;
 
 VOID Snd_se_call(VOID)
 {
-    register ULONG cnt;  // voice index, counted down
-    register SND_SEL_REC* pR;    // request record being processed
+    register ULONG cnt;  // channel index, counted down
+    register REQUEST* pR;        // request record being processed
     register LONG Status;    // SPU key status of voice cnt
     SpuVoiceAttr Attr;    // unused, reserves 0x40 bytes of frame
     SHORT Vol_l;    // left volume read back from the voice
     SHORT Vol_r;    // right volume read back from the voice
 
     cnt = 24;
-    pR = (SND_SEL_REC*)sel_no + cnt;
+    pR = &Entory[cnt];
     do
     {
         pR--;
         cnt--;
-        if (pR->active)
+        if (pR->Be_flg)
         {
             if (pR->flg_3D)
             {
                 Snd_se_3D((VECTOR*)&pR->Pos_x, pR->flg_3D);
-                if (*(LONG*)&pR->vab_type == 1)
+                // the word read covers Vid and Pno, so the boost applies only when Vid is 1 and Pno is 0
+                if (*(LONG*)&pR->Vid == 1)
                 {
                     Pan_vol.left += 10;
                     if (Pan_vol.left > 0x7F)
@@ -2209,8 +2180,8 @@ VOID Snd_se_call(VOID)
             }
             else
             {
-                Pan_vol.left = pR->pan_left;
-                Pan_vol.right = pR->pan_right;
+                Pan_vol.left = pR->Vol;
+                Pan_vol.right = pR->Vor;
             }
             if (Volume_Se)
             {
@@ -2218,30 +2189,30 @@ VOID Snd_se_call(VOID)
                 Pan_vol.right = Pan_vol.right * Volume_Se / 100;
                 if (Se_pri[cnt].Vch < 0x10)
                 {
-                    SsUtKeyOn(pR->vab_type, pR->Pno, pR->Tno, pR->note, pR->Fine, Pan_vol.left, Pan_vol.right);
-                    pR->active = 0;
+                    SsUtKeyOn(pR->Vid, pR->Pno, pR->Tno, pR->Not, pR->Fin, Pan_vol.left, Pan_vol.right);
+                    pR->Be_flg = 0;
                 }
-                else if (pR->vab_type == 2 && pR->se_no == 0)
+                else if (pR->Vid == 2 && pR->SENo == 0)
                 {
                     SsUtGetDetVVol(Se_pri[cnt].Vch, &Vol_l, &Vol_r);
                     Vol_l = Vol_l * 90 / 100;
                     Vol_r = Vol_r * 90 / 100;
                     SsUtSetDetVVol(Se_pri[cnt].Vch, Vol_l, Vol_r);
-                    if (++pR->active == 16)
+                    if (++pR->Be_flg == 16)
                     {
-                        pR->active = 0;
+                        pR->Be_flg = 0;
                     }
                     Se_pri[cnt].Pri = 0;
                 }
                 else
                 {
-                    SsUtKeyOnV(Se_pri[cnt].Vch, pR->vab_type, pR->Pno, pR->Tno, pR->note, pR->Fine, Pan_vol.left, Pan_vol.right);
-                    pR->active = 0;
+                    SsUtKeyOnV(Se_pri[cnt].Vch, pR->Vid, pR->Pno, pR->Tno, pR->Not, pR->Fin, Pan_vol.left, Pan_vol.right);
+                    pR->Be_flg = 0;
                 }
             }
             else
             {
-                pR->active = 0;
+                pR->Be_flg = 0;
             }
         }
         if (cnt < 0x16)
@@ -2262,7 +2233,7 @@ VOID Snd_se_call(VOID)
 
 UCHAR Snd_se_pri_ck(UCHAR Sv_ch, UCHAR Sv_pri)
 {
-    BOOL preempt;    // 1 when the new SE may take over the channel
+    BOOL preempt;    // 1 when the new request must be dropped (every caller treats nonzero as refused)
 
     if ((Sv_pri & 7) < Se_pri[Sv_ch].Pri)
     {
@@ -2286,8 +2257,8 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
 {
     register LONG ck_flg0;    // 1 when the right channel is attenuated (Sedir bit 0x800)
     register LONG ck_flg1;    // 1 when the left channel is attenuated
-    register LONG vol0;    // angle camera to SE source relative to camera origin, later full volume (0x7F)
-    register LONG vol1;    // angle camera to look-at relative to camera origin, later the attenuated volume (LRVT)
+    register LONG vol0;    // angle camera to SE source, minus the angle world origin to camera; later full volume (0x7F)
+    register LONG vol1;    // angle camera to look-at, minus the same base angle; later the attenuated volume (LRVT)
     register RCUT* pView;    // camera of the current cut
     VECTOR Pos;    // absolute camera-to-source distance, later the line-of-sight end point
 
@@ -2336,6 +2307,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
         {
             Sedir = 0x800 - Sedir;
         }
+        // an angle of exactly 0x400 gives index 128, one past LRVT (the next byte is PANVT[0], 0)
         Sedir /= 8;
         vol0 = 0x7F;
         vol1 = LRVT[Sedir];
@@ -2344,6 +2316,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
     }
     Sedir2 = Sedir;
 
+    // a side whose volume is not above the distance attenuation keeps its volume unchanged
     if (Pan_vol.left > PANVT[Sesz])
     {
         Pan_vol.left -= PANVT[Sesz];
@@ -2615,7 +2588,7 @@ USHORT Sub_bgm[64] =
     SUB_00_BGM    // 63 //
 };
 
-UCHAR Reverb_flg;    // room reverb depth, shifted into pVag->mode
+UCHAR Reverb_flg;    // room Reverb_lv << 2, ORed into SE tone modes (VagAtr.mode)
 
 SHORT Snd_sys_once;    // sound-system one-time init guard
 
@@ -2627,37 +2600,35 @@ ULONG RoomVbSize;    // room VAB body size
 
 SHORT Sedir;    // current 3D SE direction value
 
-SHORT Sedir2;    // last computed 3D SE direction value
+SHORT Sedir2;    // copy of Sedir stored by Snd_se_3D; no reader found
 
-UCHAR* BgmSadr;    // unused leftover global; no code references it
+UCHAR* BgmSadr;    // no code references it
 
-UCHAR Bgm_sw;    // unused leftover global; sound calls are guarded by G.System_flg & SYS_DEMO_MODE instead
+UCHAR Bgm_sw;    // no code references it
 
-SndVolume Seqvol[3];    // unused leftover global; no code references it
+SndVolume Seqvol[3];    // no code references it
 
 SndVolume Cd_vol;    // CD audio volume
 
 SEENTRY Se_pri[24];    // per-channel SE priority/voice-channel table
 
-SndVolume Pan_vol;    // current SE pan volume (left/right)
+SndVolume Pan_vol;    // left/right volume of the SE request being processed
 
-SndVolume Rev_vol;    // reverb volume
+SndVolume Rev_vol;    // reverb volume (SsSetRVol)
 
-BGMCTR Bgm;    // currently playing BGM main/sub id pair
+BGMCTR Bgm;    // BGMCTR last applied by Snd_bgm_set
 
-SndVolume RevD_vol;    // reverb depth volume
+SndVolume RevD_vol;    // reverb depth (SsUtSetReverbDepth)
 
-SndVolume Main_vol;    // BGM main volume
+SndVolume Main_vol;    // master volume (SsSetMVol)
 
 ULONG Snd_cd_on;    // set while a sound-bank CD transfer is in progress
 
 CHAR Seq_table[528];    // SS_SEQ_TABSIZ (176) * 3 sequences * 1 track, the size SsSetTableSize(Seq_table, 3, 1) needs
 
-// Enemy_edt (0xEA8 bytes) is fixed RAM, not a .bss object: Snd_sys_enem_set addresses it through the literal 0x801F8E10.
+SCHAR Vab_id[7];    // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
 
-SCHAR Vab_id[7];    // per-bank VAB slot id (-1 = closed), one per pEdt_adr bank
-
-UCHAR sel_no[0x300];    // 24 SE request records of 0x20 bytes each
+REQUEST Entory[24];     // 24 SE request records of 0x20 bytes each
 
 ULONG* pVh_tbl[8];    // per-bank VAB header pointers
 

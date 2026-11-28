@@ -90,8 +90,7 @@ build:
 	tools\gen_serial.exe
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -o$(OUT)\CD.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -o$(OUT)\CONFIG.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\def\CONFIG_TAIL0.C -o$(OUT)\CONFIG_TAIL0.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\def\DIE.C -o$(OUT)\DIEDEMO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\def\DIE.C -o$(OUT)\DIEDEMO.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR.C -o$(OUT)\DOOR.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR_EX.C -o$(OUT)\DOOR_EX.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1001 Bio2\prog\EM10.C -o$(OUT)\EM1001.OBJ
@@ -172,7 +171,7 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_EVENT.C -o$(OUT)\PC_EVENT.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_SYS.C -o$(OUT)\PC_SYS.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PLAYER.C -o$(OUT)\PLAYER.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\PL_WEAPON.C -o$(OUT)\PL_WEP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\def\PL_WEAPON.C -o$(OUT)\PL_WEP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\POLY_SUB.C -o$(OUT)\POLY_SUB.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PSP.C -o$(OUT)\PSP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)RESULT Bio2\prog\RESULT.C -o$(OUT)\RESULT.OBJ
@@ -189,7 +188,7 @@ build:
 ## CRLF build-only copy first (never written back to the source).
 	tools\lf2crlf.exe Bio2\prog\ASM.S $(OUT)\ASM_crlf.s
 	aspsx -q -G0 $(OUT)\ASM_crlf.s -o$(OUT)\ASM.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\def\MEM_OVL.C -o$(OUT)\MEM_OVL.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\def\MEM_OVL.C -o$(OUT)\MEM_OVL.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SND.C -o$(OUT)\SND.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL.C -o$(OUT)\SPL.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_AUTO.C -o$(OUT)\SPL_AUTO.OBJ
@@ -305,6 +304,9 @@ build:
 ## Makefile.link explains why that position gives DS's module order.
 sdklib:
 	if not exist $(CUSTOM_SDK) mkdir $(CUSTOM_SDK)
+## LIBSND.LIB is removed first and written by the last step, so a build that stops anywhere leaves none behind,
+## and "make" then asks for setup.bat instead of linking against partly built libraries.
+	if exist $(CUSTOM_SDK)\LIBSND.LIB del $(CUSTOM_SDK)\LIBSND.LIB
 	copy /Y $(PSYQ_4_0)\PSX\LIB\LIBSPU.LIB $(CUSTOM_SDK)\LIBSPU.LIB
 	attrib -R $(CUSTOM_SDK)\LIBSPU.LIB
 	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBSPU.LIB S_GVA&& PSYLIB /u LIBSPU.LIB S_GVA.OBJ
@@ -316,7 +318,7 @@ sdklib:
 ##   then tools\sdklibbuild.exe replaces the 4.0_Ver_2 UT_AKO member in place, at its archive position.
 	set CCPS_FLAGS=-O2 -G 0 -membedded-data -funsigned-char&& tools\ccps.exe Bio2\lib\UT_AKO.C -o$(CUSTOM_SDK)\UT_AKO.OBJ
 ## SSCLOSE and VOL from PSY-Q 4.0 LIBSND, included explicitly by Makefile.link (VOL = DS's 4.0 member). SSDECRES.OBJ comes from
-## tmp\sdk_members.txt (built from C, by tools\sdklibbuild.exe below).
+## tools\sdk_members.txt (built from C, by tools\sdklibbuild.exe below).
 	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_4_0)\PSX\LIB\LIBSND.LIB SSCLOSE&& PSYLIB /x $(PSYQ_4_0)\PSX\LIB\LIBSND.LIB VOL
 ## LIBPAD: the 4.2 library with the 4.3 WAITRC2 module updated in (DS's setRC2wait/chkRC2wait match 4.3).
 	copy /Y $(PSYQ_4_2)\LIB\LIBPAD.LIB $(CUSTOM_SDK)\LIBPAD.LIB
@@ -326,7 +328,7 @@ sdklib:
 ## The five LIBCARD 3.7 modules DS links into the MEM_CARD overlay (renamed to MEM_CARD.* below so the MEM_CARD
 ## group of Makefile.link can include them).
 	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBCARD.LIB C171 C172 CARD A78 A80
-## tools\sdklibbuild.exe - builds every tmp\sdk_members.txt member, writes $(CUSTOM_SDK)\LIBSND.LIB, patches the LIBSPU/LIBPAD
+## tools\sdklibbuild.exe - builds every tools\sdk_members.txt member, writes $(CUSTOM_SDK)\LIBSND.LIB, patches the LIBSPU/LIBPAD
 ## rows and the PADPORTD .data fix (disc 1) into the libraries copied above, writes LIBPAD_D2.LIB (the same LIBPAD with the
 ## stock PADPORTD, for disc 2), GTEREFS.OBJ and LIBCARD.LIB, and renames the five LIBCARD members' sections to MEM_CARD.*
 	set SDKLIB_DIR=$(CUSTOM_SDK)&& tools\sdklibbuild.exe

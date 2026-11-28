@@ -1,15 +1,8 @@
-/* cres.c - LIBSND member CRES: _SsSndCrescendo (800 bytes; the 4.0 member is 764).
- * Reconstructed from the linked instructions: no PSY-Q archive holds this revision.
- * Called once per tick for a score whose flags carry the crescendo bit (0x10):
- * unk4C is the step rate (its sign selects the ramp), vol_r (0x4A) the step counter,
- * vol_l (0x48) the volume budget, v_time_l/v_time_r (0x9C/0xA0) the total and the
- * remaining ticks.  This revision differs from the 4.0 member in the extra flags clear
- * after the 0x7F/0x7F set on the step<0 path, in "vol_r <= 0" (4.0: "== 0") in the final
- * test, and in passing 1 as the fourth argument of _SsVmSetSeqVol.
+/* cres.c - LIBSND member CRES: _SsSndCrescendo.
  * Source shape: the two "vol_r >= 0" else-arms are identical, so gcc cross-jumps them
  * into one block placed after the ramp code; writing the test as ">= 0"
  * with the 0x7F arm in the else is what puts that block last.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndCrescendo(short sep_access_num, short seq_num)

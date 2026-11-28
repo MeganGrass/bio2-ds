@@ -21,15 +21,15 @@
 #include "SABUN.H"
 #include "SPL_TBL.H"
 
-// SA (skeletal-animation) frame header found at PARTS_W.pSa_dat_head. Words 0..2 are unused by these
-// functions; Blk[0] and Blk[1] hold Spl_sp40_00's and Spl_sp44_00's per-part SA weight blend values.
+// per-part SA (morph) header found at PARTS_W.pSa_dat_head: three header words, then one word per
+// morph block. Spl_sp40_00 animates the weight in Blk[1] and Spl_sp44_00 the weight in Blk[0].
 typedef struct
 {
-    ULONG Hdr[3];       // unused header words
+    ULONG Hdr[3];       // frame data offset, frame length and block count; read by Sa_parts_allmv
     struct
     {
-        SHORT Weight;   // SA blend weight, animated by these state machines
-        SHORT Hi;       // unused
+        SHORT Weight;   // morph blend weight, animated by these state machines
+        SHORT Hi;       // frame index, read by Sa_parts_allmv; not accessed here
     } Blk[2];
 } SA_HEAD;
 
@@ -44,7 +44,7 @@ VOID Spl_Sp_Move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Se
 static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     register PARTS_W* pP_ptr;    // walking pointer to the part currently being updated
-    SVECTOR Sv0;                 // offset passed to Esp_call for the blood spray effect
+    SVECTOR Sv0;                 // offset passed to Esp_call
     UCHAR Kuchi3[33] =
     {
         0x20,    // 0 //
@@ -192,7 +192,7 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
                     ((SA_HEAD*)pP_ptr->pSa_dat_head)->Blk[1].Weight -= 80;
                     Sa_parts_allmv(pEm, pP_ptr);
                 }
-                // Timer2 is decremented as a signed byte and the old value is what gets tested
+                // count Timer2 down, reloading 5 when the value before the decrement is 0
                 Tmr = pEm->Timer2;
                 pEm->Timer2 = Tmr - 1;
                 if (Tmr == 0)
@@ -344,7 +344,7 @@ static VOID* Spl_sp[24][8] =
 static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
     register PARTS_W* pP_ptr;    // walking pointer to the part currently being updated
-    SVECTOR Sv0;                 // offset passed to Esp_call for the blood spray effect
+    SVECTOR Sv0;                 // offset passed to Esp_call
     UCHAR Kuchi3[26] =
     {
         0x19,    // 0 //
@@ -495,7 +495,7 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
                     ((SA_HEAD*)pP_ptr->pSa_dat_head)->Blk[0].Weight -= 80;
                     Sa_parts_allmv(pEm, pP_ptr);
                 }
-                // Timer2 is decremented as a signed byte and the old value is what gets tested
+                // count Timer2 down, reloading 5 when the value before the decrement is 0
                 Tmr = pEm->Timer2;
                 pEm->Timer2 = Tmr - 1;
                 if (Tmr == 0)

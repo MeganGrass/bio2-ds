@@ -16,10 +16,12 @@
 extern GLOBAL G;    // global game state
 extern MATRIX GsIDMATRIX;    // identity matrix
 
-// every other external routine is called through an implicit declaration (unnarrowed arguments, implicit int)
+// Esp_call, Oba_ck_em, Rnd_area, Root_ck, Sca_ck_em and Snd_se_enem are called through
+// implicit declarations (unnarrowed arguments, implicit int)
 
-static USHORT Em23_life = 0x12C;    // Em23 life, normal mode
-static USHORT Em23_life_easy = 0x12C;    // Em23 life, easy mode
+// no code in this file reads the Em23, Em2a or Em2b life values below
+static USHORT Em23_life = 0x12C;
+static USHORT Em23_life_easy = 0x12C;
 
 static USHORT Em2a_life[10] =
 {
@@ -49,10 +51,10 @@ static USHORT Em2a_life_easy[10] =
     0x12C     // 9 //
 };
 
-static USHORT Em2b_life = 0xFA;    // Em2b life, normal mode
-static USHORT Em2b_life_easy = 0xC8;    // Em2b life, easy mode
+static USHORT Em2b_life = 0xFA;
+static USHORT Em2b_life_easy = 0xC8;
 
-// second life table present in the image, never referenced by code in this overlay
+// second set of the life values above
 static USHORT Em23_life_flg40 = 0xF0;
 static USHORT Em23_life_easy_flg40 = 0xF0;
 
@@ -84,8 +86,8 @@ static USHORT Em2a_life_easy_flg40[10] =
     0x12C     // 9 //
 };
 
-static USHORT Em2b_life_flg40 = 0xFA;    // Em2b life, normal mode, alternate data set
-static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b life, easy mode, alternate data set
+static USHORT Em2b_life_flg40 = 0xFA;
+static USHORT Em2b_life_easy_flg40 = 0xC8;
 
 // Routine_0 state dispatch table
 static CODE_PTR Em21_routine_0[8] =
@@ -140,7 +142,7 @@ static CODE_PTR Em21_indoor_mv[15] =
     &Em21_mv_peck_i          // 14 //
 };
 
-// outdoor branch-check dispatch, indexed by Routine_1 (same table as indoor)
+// outdoor branch-check dispatch, indexed by Routine_1 (same entries as indoor)
 static CODE_PTR Em21_outdoor_br[15] =
 {
     &Em21_br_wait_i,         // 0 //
@@ -160,7 +162,7 @@ static CODE_PTR Em21_outdoor_br[15] =
     &Em21_br_peck_i          // 14 //
 };
 
-// outdoor movement dispatch, indexed by Routine_1 (same table as indoor)
+// outdoor movement dispatch, indexed by Routine_1 (same entries as indoor)
 static CODE_PTR Em21_outdoor_mv[15] =
 {
     &Em21_mv_wait_i,         // 0 //
@@ -229,8 +231,8 @@ static CODE_PTR Pldamage_Em21_tbl[1] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    static LONG D0;       // unused; reserves a stack slot
-    VECTOR Vec0;           // attacker (pEm) position, for the line-of-sight check
+    static LONG D0;       // unused static; occupies static storage
+    VECTOR Vec0;           // pEm position, for the line-of-sight check
     VECTOR Vec1;           // player position, for the line-of-sight check
 
     if (!(G.Stop_flg & 0x20000000))
@@ -277,7 +279,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em21_kage_set(ENEMY_WORK* pEm)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
 
     if (pEm->Routine_0 != 7)
     {
@@ -297,7 +299,7 @@ static VOID Em21_kage_set(ENEMY_WORK* pEm)
 
 static VOID Em21_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register PARTS_W* pP_ptr;   // beak/head part (pSin_parts_ptr[2]), for the alignment-pad reset
+    register PARTS_W* pP_ptr;   // body part pSin_parts_ptr[2], whose Free[] words are preset below
 
     *(LONG*)&pEm->Routine_0 = 1;
 
@@ -370,7 +372,7 @@ static VOID Em21_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG Flg;    // set when the idle-wander route toward Idly_flg should be followed this frame
+    register ULONG Flg;    // set when Root_ck should head for the wander area Idly_flg this frame
 
     Flg = 0;
     if (EF->Idly_cnt == 0)
@@ -406,7 +408,7 @@ static VOID Em21_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (Flg)
     {
         Root_ck(pEm, &G.Player.Pos_x, EF->Idly_flg, 1);
-        if (EF->Idly_cnt-- <= 0)
+        if (EF->Idly_cnt-- <= 0) // never true: Flg is set only while Idly_cnt is nonzero
         {
             EF->Idly_flg = 0;
         }
@@ -430,7 +432,7 @@ static VOID Em21_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_br_wait_i(ENEMY_WORK* pEm)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
     D0 = 0;
 
     if (G.Player.Life < 0 && (SCHAR)EF->Pl_dead_cnt <= 0 && pEm->L_pl < 1800)
@@ -618,7 +620,7 @@ static VOID Em21_br_take_off_i(ENEMY_WORK* pEm)
 static VOID Em21_mv_take_off_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SVECTOR Svec;   // unused; reserves a stack slot
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -706,7 +708,7 @@ static VOID Em21_br_glide_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_glide_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
 
     switch (pEm->Routine_2)
     {
@@ -942,8 +944,8 @@ static VOID Em21_br_landing_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_landing_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
+    register LONG D0;   // scratch value
+    SVECTOR Svec;   // filled with pEm's position, never read
 
     switch (pEm->Routine_2)
     {
@@ -1113,8 +1115,8 @@ static VOID Em21_br_fall_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_fall_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    SVECTOR Svec;   // filled with pEm's position, never read
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1176,7 +1178,7 @@ static VOID Em21_br_crash_f_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_crash_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
 
     switch (pEm->Routine_2)
     {
@@ -1252,8 +1254,8 @@ static VOID Em21_br_crash_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_crash_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    SVECTOR Svec;   // filled with pEm's position, never read
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1333,8 +1335,8 @@ static VOID Em21_br_peck_f_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_peck_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // initial height offset to the target peck altitude (EF->Tmp_0 - Pos_y), then reused per branch as direction/turn-step/timer
-    register LONG D1;    // per-frame height offset to the target peck altitude, clamped to +-60
+    register LONG D0;   // height offset to the target peck altitude (EF->Tmp_0 - Pos_y)
+    register LONG D1;    // per-frame height offset; beyond +-60, Pos_y steps 60 toward the target
 
     switch (pEm->Routine_2)
     {
@@ -1426,8 +1428,8 @@ static VOID Em21_br_peck_i(ENEMY_WORK* pEm)
 
 static VOID Em21_mv_peck_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
+    register LONG D0;   // scratch value
+    SVECTOR Svec;   // effect position; read only where it is passed to Esp_call
 
     if (G.Player.Life <= 0)
     {
@@ -1571,8 +1573,8 @@ static VOID Em21_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    SVECTOR Svec;   // filled with pEm's position, never read
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1697,8 +1699,8 @@ static VOID Em21_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    SVECTOR Svec;   // unused; reserves a stack slot
+    register LONG D0;   // scratch value
     register ULONG Rnd0;   // random pick, selects which parts bob vs. fall
 
     pEm->Spd_y = 0;
@@ -1804,7 +1806,7 @@ static VOID Em21_parts_fall_set(PARTS_W* pP_ptr, LONG D_y)
 static VOID Em21_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SVECTOR Svec;   // unused; reserves a stack slot
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -1886,7 +1888,7 @@ static VOID Em21_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em21_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SVECTOR Svec;   // unused; reserves a stack slot
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
     switch (pEm->Routine_2)
     {
     case 0:
@@ -2083,7 +2085,7 @@ static VOID Em21_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_dead_normal(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register ULONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register ULONG D0;   // scratch value
 
     switch (pEm->Routine_2)
     {
@@ -2183,7 +2185,7 @@ static VOID Em21_dead_bomb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_dead_bow(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register LONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register LONG D0;   // scratch value
 
     switch (pEm->Routine_2)
     {
@@ -2349,7 +2351,7 @@ static VOID Em21_r1_set(ENEMY_WORK* pEm, ULONG Rno1)
 
 static VOID Em21_sca_avoid_ck(ENEMY_WORK* pEm)
 {
-    register ULONG D0;   // Sca_get_dir's avoidance turn direction
+    register ULONG D0;   // Sca_get_dir result: quadrant 0..3 of pEm against the collision box
     SVECTOR Svec;         // pEm's position, passed to Sca_get_dir
     register ULONG Cdir_y;   // pEm->Cdir_y masked to 12 bits
 
@@ -2496,7 +2498,7 @@ static VOID Em21_pl_dead_ck(ENEMY_WORK* pEm)
 
 static VOID Em21_lock_off_ck(ENEMY_WORK* pEm)
 {
-    register ULONG D0;   // scratch value, reused per branch below (direction/turn-step/timer/etc.)
+    register ULONG D0;   // scratch value
     if (EF->Flg & EM21_FLG_GRABBED_PLAYER)
     {
         D0 = pEm->Routine_1;
@@ -2516,7 +2518,7 @@ static VOID Em21_lock_off_ck(ENEMY_WORK* pEm)
 
 static VOID Em21_set_flg_all(ULONG Mask)
 {
-    register ENEMY_WORK* pEm;    // enemy being tested this iteration (must be read through EF)
+    register ENEMY_WORK* pEm;    // enemy being tested this iteration (named pEm so EF refers to it)
     register ENEMY_WORK** ppEm;  // walking cursor over G.pEnemy, from slot 2 to G.ppEnemy_end
 
     for (ppEm = &G.pEnemy[2]; ppEm != G.ppEnemy_end; ppEm++)
@@ -2533,7 +2535,7 @@ static VOID Em21_set_flg_all(ULONG Mask)
 
 static VOID Em_21_blood_call(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
+    SVECTOR Svec;   // effect position; read only where it is passed to Esp_call
     Svec.vx = (SCHAR)Rnd() + pEm->Pos_x;
     Svec.vy = (SCHAR)Rnd() + pEm->Pos_y;
     Svec.vz = (SCHAR)Rnd() + pEm->Pos_z;
@@ -2542,7 +2544,7 @@ static VOID Em_21_blood_call(ENEMY_WORK* pEm)
 
 static VOID Em_21_blood_call2(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
+    SVECTOR Svec;   // effect position; read only where it is passed to Esp_call
     Svec.vx = pEm->Pos_x;
     Svec.vy = pEm->Pos_y;
     Svec.vz = pEm->Pos_z;
@@ -2551,7 +2553,7 @@ static VOID Em_21_blood_call2(ENEMY_WORK* pEm)
 
 static VOID Em_21_feather_call(ENEMY_WORK* pEm, LONG Num)
 {
-    SVECTOR Svec;   // Esp_call spawn offset (particle/blood/feather effect)
+    SVECTOR Svec;   // effect position; read only where it is passed to Esp_call
     while (Num-- > 0U)    // unsigned test: the loop runs via copy-then-decrement, not a -1 rewrite
     {
         Svec.vx = pEm->Pos_x + ((SCHAR)Rnd() << 2);

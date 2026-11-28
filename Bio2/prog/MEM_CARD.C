@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\MEM_CARD.C
  */
 
+#define _MEM_CARD_C_
 #include "DEF\TYPES.H"
 #include <KERNEL.H>
 #include <LIBCD.H>
@@ -40,10 +41,10 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-// Mess_text through Mcard are declared inline here, rather than grouped as a separate
+// card_mes_data through Mcard are declared inline here, rather than grouped as a separate
 // data block, to keep the emission order of this overlay's .rdata/.bss.
 
-UCHAR Mess_text[1092] =
+UCHAR card_mes_data[1092] =
 {
     0x20,   // 0 //
     0x4B,   // 1 //
@@ -1139,7 +1140,7 @@ UCHAR Mess_text[1092] =
     0x00    // 1091 //
 };
 
-USHORT Mess_offs[76] =
+USHORT card_mes_ofs[76] =
 {
     0x0000,   // 0 //
     0x000D,   // 1 //
@@ -1220,7 +1221,7 @@ USHORT Mess_offs[76] =
 };
 
 // byte table, 34 entries; the 2 zero bytes after it are alignment before pMwork
-UCHAR Mc_wait_tbl[34] =
+UCHAR Input_wait_tbl[34] =
 {
     0x0A,   // 0 //
     0x10,   // 1 //
@@ -1260,7 +1261,7 @@ UCHAR Mc_wait_tbl[34] =
 
 MWORK* pMwork = &Mcard;    // memory card work area
 
-UCHAR Mc_area_name[21][29] =
+UCHAR Save_area[21][29] =
 {
     { 0x82, 0x76, 0x82, 0x81, 0x82, 0x89, 0x82, 0x94, 0x82, 0x89, 0x82, 0x8E, 0x82, 0x87, 0x81, 0x40, 0x82, 0x71, 0x82, 0x8F, 0x82, 0x8F, 0x82, 0x8D, 0x81, 0x40, 0x00, 0x00, 0x00 },   // 0 //
     { 0x82, 0x67, 0x82, 0x81, 0x82, 0x8C, 0x82, 0x8C, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x81, 0x40, 0x00, 0x00, 0x00 },   // 1 //
@@ -1316,10 +1317,10 @@ UCHAR Mc_slot_ofs[16] =
 };
 
 #ifdef DISC2
-static UCHAR Mc_prev_slot; // uninitialised; the first byte of the overlay .bss, ahead of Mcard
+static UCHAR Cursor_x_old; // uninitialised; the first byte of the overlay .bss, ahead of Mcard
 #else
-// Stale words in the alignment gaps around Mc_prev_slot: the 4 bytes that close .data, then the 3 + 4
-// bytes between Mc_prev_slot and Mcard. Initialising them keeps them in .data, so Mc_prev_slot starts
+// Stale words in the alignment gaps around Cursor_x_old: the 4 bytes that close .data, then the 3 + 4
+// bytes between Cursor_x_old and Mcard. Initialising them keeps them in .data, so Cursor_x_old starts
 // at 0 and sits right after Mc_data_pad.
 UCHAR Mc_data_pad[4] =
 {
@@ -1329,7 +1330,7 @@ UCHAR Mc_data_pad[4] =
     0x8F    // 3 //
 };
 
-static UCHAR Mc_prev_slot = 0; // Msg_idx of the previous frame, ahead of Mcard
+static UCHAR Cursor_x_old = 0; // Cursor_x of the previous frame, ahead of Mcard
 
 static UCHAR Mc_gap0 = 0;
 static UCHAR Mc_gap1 = 0;
@@ -1344,11 +1345,11 @@ UCHAR Mc_bss_pad[4] =
 };
 #endif
 
-MWORK Mcard; // memory card work block, the last item of the overlay file
+MWORK Mcard; // memory card work block that pMwork points at
 
 VOID Mem_card(VOID)
 {
-    ULONG Level;  // task level signalled back to the scheduler on exit (0 or 2)
+    ULONG Level;  // suspended task slot to signal on exit (0 or 2)
 
     if (Task_status(0) == 1)
     {
@@ -1371,9 +1372,6 @@ VOID Mem_card(VOID)
     Task_exit();
 }
 
-// Walks message Msg: sums glyph advances (msg_space width for codes below 0x57 when Mode != 0,
-// otherwise a fixed 14 px advance). Control codes listed in Mess_ctrl skip their operand bytes;
-// code 0 ends the string. Returns the left X origin that centres the text in 320 px.
 static INT Mess_center_x(INT Msg, INT Mode)
 {
     INT Width;      // accumulated text width in pixels
@@ -1382,7 +1380,7 @@ static INT Mess_center_x(INT Msg, INT Mode)
     UCHAR* pChar;   // read position in the message string
 
     Width = 0;
-    pChar = &Mess_text[Mess_offs[Msg]];
+    pChar = &card_mes_data[card_mes_ofs[Msg]];
     for (;;)
     {
         Ch = *pChar;
@@ -1405,7 +1403,7 @@ static INT Mess_center_x(INT Msg, INT Mode)
         {
             if (Mode != 0 && Ch < 0x57)
             {
-                Width += (SCHAR)msg_space[Ch * 2 + 1];
+                Width += (SCHAR)Prop_tbl[Ch * 2 + 1];
             }
             else
             {
@@ -1418,7 +1416,6 @@ Done:
     return (SHORT)((0x140 - Width) >> 1);
 }
 
-// Return pixel width of message Msg (same walk as Mess_center_x).
 static INT Mess_width(INT Msg)
 {
     INT Width;      // accumulated text width in pixels
@@ -1427,7 +1424,7 @@ static INT Mess_width(INT Msg)
     UCHAR* pChar;   // read position in the message string
 
     Width = 0;
-    pChar = &Mess_text[Mess_offs[Msg]];
+    pChar = &card_mes_data[card_mes_ofs[Msg]];
     for (;;)
     {
         Ch = *pChar;
@@ -1450,7 +1447,7 @@ static INT Mess_width(INT Msg)
         {
             if (Ch < 0x57)
             {
-                Width += (SCHAR)msg_space[Ch * 2 + 1];
+                Width += (SCHAR)Prop_tbl[Ch * 2 + 1];
             }
             else
             {
@@ -1463,7 +1460,6 @@ Done:
     return (SHORT)Width;
 }
 
-// Main memory card menu state machine.
 VOID Card_access(VOID)
 {
     register UCHAR Rno;           // current menu state
@@ -1477,13 +1473,13 @@ VOID Card_access(VOID)
     UCHAR cursor_prev;            // cursor row last frame, restarts the blink on change
     CHAR Card_mess[72];           // save header text built by Card_mess_make
     UCHAR item_bak[48];           // item work backup, restored if the card write fails
-    UCHAR equip_bak;              // equipped item count backup, restored if the card write fails
+    UCHAR equip_bak;              // Equip_no backup, restored if the card write fails
     UCHAR Mode;                   // 0 = save, 1 = load (from System_flg bit 10)
     UCHAR i;                      // title clear loop counter
     UCHAR sel_cursor;             // row confirmed in FILE_SEL
-    CHAR title_bak[24];           // copy of the selected file title taken before it is rewritten
+    CHAR title_bak[24];           // copy of the selected file name taken before it is rewritten, never read
     SAVE_BLOCK* pSave_info;       // save summary of the slot picked for loading
-    BOOL ready;                   // Card_poll result, nonzero when the card event fired
+    BOOL ready;                   // Card_poll result, nonzero when the previous poll timed out
     INT i_tmp;                    // scratch: message X origin, then card event / VSync count
     UINT res;                     // card access result code
     register ULONG X;             // System_flg with SYS_TOFU_SURVIVOR cleared (LOAD2)
@@ -1549,7 +1545,7 @@ VOID Card_access(VOID)
                             Rno = SCRL_UP;
                             blink_cnt = 0;
                             pMc->Scrl_ofs--;
-                            pMc->Scrl_slide_y = -20;
+                            pMc->Scrl_cnt = -20;
                             Snd_se_stad(0x4040000, (VECTOR*)0x0);
                             goto cursor_range;
                         }
@@ -1604,7 +1600,7 @@ cursor_range:
             {
                 cursor = cursor_max;
             }
-            pMc->Blink_phase = 0;
+            pMc->Cdisp = 0;
             goto pad_done;
 rpt_dec:
             rpt_cnt--;
@@ -1615,13 +1611,13 @@ pad_done:
             blink_cnt = 0;
         }
         blink_cnt = (blink_cnt + 1) & 0x1F;
-        pMc->Blink_phase = (CHAR)(blink_cnt >> 4);
+        pMc->Cdisp = (CHAR)(blink_cnt >> 4);
         cursor_prev = cursor;
         switch (Rno)
         {
         case SLOT_CHECK:
             {
-                ULONG X;  // Wslot_check result, bit 0 = slot 1 flag and bit 1 = slot 2 flag; exactly one set picks Port = X & 1
+                ULONG X;  // Wslot_check result: bit 0 = slot 1 failed, bit 1 = slot 2 failed; if exactly one, Port = X & 1 is the other
                 X = Wslot_check();
                 if (X == 1 || X == 2)
                 {
@@ -1706,7 +1702,7 @@ pad_done:
                 Snd_se_stad(0x4050000, (VECTOR*)0x0);
                 Rno = USE_CARD;
                 pMc->Pad_stop = 0;
-                pMc->Scrl_slide_y = 0;
+                pMc->Scrl_cnt = 0;
                 pMc->Scrl_ofs = 0;
                 pMc->Unk_11d5 = 0;
                 break;
@@ -1717,10 +1713,10 @@ pad_done:
             break;
         case NOW_CHECKING:
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, Mess_text + Mess_offs[7], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[7], 0x4002);
             Rno = CARD_CHECK;
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, Mess_text + Mess_offs[75], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
             Task_sleep(1);
             break;
         case CARD_CHECK:
@@ -1749,7 +1745,7 @@ pad_done:
                 {
                     err_code = Check_card(pMc->F_num);
                     Card_search(pMc->Port, &File_info, "");
-                    pMc->Card_total_size = File_info.total_size;
+                    pMc->Total_size = File_info.total_size;
                 }
                 switch (err_code)
                 {
@@ -1772,7 +1768,7 @@ pad_done:
                         if (pMc->File_info.num == 0)
                         {
                             Rno = ERR_MESS;
-                            if (pMc->Card_total_size == 0x1E000)
+                            if (pMc->Total_size == 0x1E000)
                             {
                                 err_code = 2;
                                 break;
@@ -1891,18 +1887,18 @@ pad_done:
                 Rno = OVERWRITE;
                 if (pMc->F_num[cursor + pMc->Scrl_ofs] < 0xF)
                 {
-                    pMc->Sel_row_bk = cursor;
+                    pMc->Cursor_old = cursor;
                     cursor = 1;
                     pMc->Pad_stop = 0;
                 }
                 else
                 {
                     Rno = SAVE_MESS;
-                    if (pMc->Card_total_size == 0x1E000)
+                    if (pMc->Total_size == 0x1E000)
                     {
                         err_code = 2;
                         Rno = ERR_MESS2;
-                        pMc->Sel_row_bk = cursor;
+                        pMc->Cursor_old = cursor;
                     }
                 }
                 break;
@@ -1912,7 +1908,7 @@ pad_done:
                 err_code = 3;
                 Rno = ERR_MESS2;
                 pMc->Pad_stop = 0;
-                pMc->Sel_row_bk = cursor;
+                pMc->Cursor_old = cursor;
                 break;
             }
             pSave_info = (SAVE_BLOCK*)((UCHAR*)pMc->Save_info + (cursor + pMc->Scrl_ofs) * 0x80);
@@ -1923,7 +1919,7 @@ pad_done:
                     Rno = ERR_MESS2;
                     err_code = 10;
                     pMc->Pad_stop = 0;
-                    pMc->Sel_row_bk = cursor;
+                    pMc->Cursor_old = cursor;
                     break;
                 }
             }
@@ -1939,28 +1935,28 @@ pad_done:
                 err_code = 7;
 #endif
                 pMc->Pad_stop = 0;
-                pMc->Sel_row_bk = cursor;
+                pMc->Cursor_old = cursor;
                 break;
             }
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xBA, Mess_text + Mess_offs[16], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xBA, card_mes_data + card_mes_ofs[16], 0x4002);
             Rno = LOAD;
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xCA, Mess_text + Mess_offs[75], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xCA, card_mes_data + card_mes_ofs[75], 0x4002);
             break;
         case SAVE_MESS:
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, Mess_text + Mess_offs[74], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], 0x4002);
             Rno = SAVE_MESS2;
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, Mess_text + Mess_offs[75], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
             break;
         case SAVE_MESS2:
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, Mess_text + Mess_offs[74], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], 0x4002);
             Rno = SAVE;
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, Mess_text + Mess_offs[75], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
             break;
         case SAVE:
             {
@@ -1993,21 +1989,21 @@ pad_done:
                 break;
             }
             pMc->F_num[cursor + pMc->Scrl_ofs] = 0;
-            pMc->Msg_idx = -1;
-            pMc->Anim_step = 0;
+            pMc->Cursor_x = -1;
+            pMc->Wait_cnt = 0;
             Rno = SAVE_DEMO;
-            pMc->Anim_wait = Mc_wait_tbl[0] >> 1;
+            pMc->Input_wait = Input_wait_tbl[0] >> 1;
         case SAVE_DEMO:
-            pMc->Anim_wait--;
-            if (pMc->Anim_wait == 0)
+            pMc->Input_wait--;
+            if (pMc->Input_wait == 0)
             {
-                pMc->Msg_idx++;
-                if ((SCHAR)pMc->Msg_idx < 0)
+                pMc->Cursor_x++;
+                if ((SCHAR)pMc->Cursor_x < 0)
                 {
                     goto exit_card;
                 }
-                pMc->Anim_step++;
-                pMc->Anim_wait = Mc_wait_tbl[pMc->Anim_step] >> 1;
+                pMc->Wait_cnt++;
+                pMc->Input_wait = Input_wait_tbl[pMc->Wait_cnt] >> 1;
             }
             break;
         case LOAD:
@@ -2015,16 +2011,16 @@ pad_done:
             break;
         case LOAD2:
             cursor = sel_cursor;
-            res = Card_read(&pMc->Card_save, pMc->File_info.title[pMc->F_num[cursor + pMc->Scrl_ofs]], 0x800, 0);
+            res = Card_read(&pMc->Card, pMc->File_info.title[pMc->F_num[cursor + pMc->Scrl_ofs]], 0x800, 0);
             if ((res & 0xFF) != 0)
             {
                 err_code = 6;
                 Rno = ERR_MESS2;
-                pMc->Sel_row_bk = cursor;
+                pMc->Cursor_old = cursor;
                 pMc->Pad_stop = 0;
                 break;
             }
-            memcpy16((ULONG*)&G.SaveData, (ULONG*)&pMc->Card_save, 0x798);
+            memcpy16((ULONG*)&G.SaveData, (ULONG*)&pMc->Card, 0x798);
             if (G.SaveData.Pl_id == 0xC || G.SaveData.Pl_id == 0xD)
             {
                 X = G.System_flg & ~SYS_TOFU_SURVIVOR;
@@ -2134,18 +2130,18 @@ load_pop_exit:
                 if (err_code == 2)
                 {
                     Rno = USE_CARD;
-                    pMc->Scrl_slide_y = 0;
+                    pMc->Scrl_cnt = 0;
                     pMc->Scrl_ofs = 0;
                 }
                 else
                 {
-                    cursor_max = pMc->Sel_row_bk;
+                    cursor_max = pMc->Cursor_old;
                     cursor = cursor_max;
                     blink_cnt = 0;
                 }
             }
             i_tmp = Mess_center_x(err_code + 0x14, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC4, Mess_text + Mess_offs[20 + err_code], 0x4012);
+            Mess_print((INT)(SHORT)i_tmp, 0xC4, card_mes_data + card_mes_ofs[20 + err_code], 0x4012);
             ready = Card_poll(pMc->Port);
             if (ready != 0)
             {
@@ -2171,7 +2167,7 @@ load_pop_exit:
                     Rno = FILE_SEL;
                     blink_cnt = 0;
                 }
-                cursor_max = pMc->Sel_row_bk;
+                cursor_max = pMc->Cursor_old;
                 cursor = cursor_max;
                 break;
             }
@@ -2179,7 +2175,7 @@ load_pop_exit:
             {
                 Snd_se_stad(0x4050000, (VECTOR*)0x0);
                 Rno = FILE_SEL;
-                cursor_max = pMc->Sel_row_bk;
+                cursor_max = pMc->Cursor_old;
                 cursor = cursor_max;
                 blink_cnt = 0;
             }
@@ -2192,18 +2188,18 @@ load_pop_exit:
             }
             break;
         case SCRL_UP:
-            pMc->Scrl_slide_y += 0x14;
-            if (pMc->Scrl_slide_y == 0)
+            pMc->Scrl_cnt += 0x14;
+            if (pMc->Scrl_cnt == 0)
             {
                 Rno = FILE_SEL;
                 blink_cnt = 0;
             }
             break;
         case SCRL_DOWN:
-            pMc->Scrl_slide_y -= 0x14;
-            if (pMc->Scrl_slide_y == -0x14)
+            pMc->Scrl_cnt -= 0x14;
+            if (pMc->Scrl_cnt == -0x14)
             {
-                pMc->Scrl_slide_y = 0;
+                pMc->Scrl_cnt = 0;
                 Rno = FILE_SEL;
                 blink_cnt = 0;
             }
@@ -2214,8 +2210,8 @@ load_pop_exit:
             pMc->Pad_stop = 0;
             break;
         case OTHER_SLOT:
-            // check the other slot (Port ^ 1): if a card answers there the menu
-            // returns to the slot select (state 0), otherwise it leaves
+            // check the other slot (Port ^ 1): if Card_check returns 0 the menu goes
+            // back to the slot check (state 0), otherwise it leaves
             res = Card_check(pMc->Port ^ 1);
             if (res != 0)
             {
@@ -2325,7 +2321,7 @@ VOID Cardaccess_init(CHAR Mode)
     Fade_adjust(3, 0, 0, (RECT*)0);
     Memclr(pMw, 0x47B);
     Main.Vloop = 2;
-    Cd_read(TYPE00_PIX, (ULONG*)0x80198000, 0, (UCHAR*)"MEMORY CARD BG");
+    Cd_read(TYPE00_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"MEMORY CARD BG");
     Bg_set_mode(0, 0);
     Fade_set(0x200, -0x1800, 7, 1);
     while (Status = Fade_status(0), Status == 0)
@@ -2333,7 +2329,10 @@ VOID Cardaccess_init(CHAR Mode)
         Task_sleep(1);
     }
 
-    // Four draw-move records: Scrl_mask[row][col]
+    // four VRAM moves, Scrl_mask[strip][buffer]: each copies the strip above or below the file
+    // list from the other display buffer into the one being drawn, over the sliding rows.
+    // Card_mess_disp links them only while Scrl_cnt is non-zero, which no path leaves it at when
+    // the screen is drawn
     Width = Mess_width(0x22);
     Rect.x = (SHORT)((0x68 - (SHORT)Width) / 2);
     Width = Mess_width(0x22);
@@ -2374,8 +2373,8 @@ VOID Cardaccess_init(CHAR Mode)
     pMw->Mark_step = 1;
     pMw->Win_show_flg = 1;
     pMw->Scrl_ofs = 0;
-    pMw->Scrl_slide_y = 0;
-    pMw->Arrow_tmr = 0;
+    pMw->Scrl_cnt = 0;
+    pMw->Scrl_disp = 0;
     pMw->Pad_stop = 0;
     pMw->Unk_11d5 = 0;
     pMw->Mark_pulse = 0;
@@ -2459,7 +2458,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         Mess_print((SHORT)Mess_center_x(0x46, 1) - 5, 0x8C, MESS_STR(72), 0x4002);
         Mess_print((SHORT)Mess_center_x(0x46, 1) - 5, 0xA0, MESS_STR(73), 0x4002);
         Win_flg = 1;
-        if (pMwork->Blink_phase == 0)
+        if (pMwork->Cdisp == 0)
         {
             if (Cursor != 0)
             {
@@ -2476,7 +2475,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         Mess_print(0x8B, 0xC4, MESS_STR(9), 0x4002);
         Mess_print(0x8B, 0xD6, MESS_STR(10), 0x4002);
         Cursor_disp(0x7B, Cursor * 0x12 + 0xC4);
-        ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Sel_row_bk * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
+        ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
     case FILE_SEL:
     case READY:
     case SAVE_MESS:
@@ -2488,7 +2487,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     case SCRL_UP:
     case SCRL_DOWN:
         Card_blink_head(Mode);
-        for (i = 0; (Lim = i, (p->Scrl_slide_y != 0) ? Lim < 6 : Lim < 5); i++)
+        for (i = 0; (Lim = i, (p->Scrl_cnt != 0) ? Lim < 6 : Lim < 5); i++)
         {
             if (Rno == SCRL_DOWN)
             {
@@ -2510,10 +2509,10 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
             }
             Mess_work[1] = (No + 1) % 10 + 12;
             Mess_work[2] = 0xFE;
-            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 2, p->Scrl_slide_y + (Row = i * 0x14 + 0x38), Mess_work, 0x4002);
+            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 2, p->Scrl_cnt + (Row = i * 0x14 + 0x38), Mess_work, 0x4002);
             Mess_work[0] = 1;
             Mess_work[1] = 0xFE;
-            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x19, p->Scrl_slide_y + Row, Mess_work, 2);
+            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x19, p->Scrl_cnt + Row, Mess_work, 2);
             if (p->F_num[No] < 0xF)
             {
                 pSave_info = &p->Save_info[No];
@@ -2574,7 +2573,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                         // reuses pMes as a pointer instead of indexing Mess_work directly
                         pMes = Mess_work;
                         pMes += Mc_slot_ofs[pSave_info->Pl_id];
-                        *pMes += pSave_info->Dummy16_lo;
+                        *pMes += (UCHAR)pSave_info->Dummy16;
                     }
                     Col = 1;
                 }
@@ -2595,7 +2594,8 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                     pMes++;
                     Disp_ofs++;
                 }
-                // x = (0x68 - W) / 2 + 0x25 + W
+                // append the save count and area name; this part is printed one list-name width
+                // right of the character name
                 Memcpy(&Mess_work[Disp_ofs], MESS_STR(42), 4);
                 Mess_work[Disp_ofs + 1] += pSave_info->Save_cnt / 10;
                 Mess_work[Disp_ofs + 2] += pSave_info->Save_cnt % 10;
@@ -2603,59 +2603,59 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 if ((Rno == SAVE_DEMO) && (i == Cursor))
                 {
                     End_flg = 0;
-                    if (p->Anim_wait == 1)
+                    if (p->Input_wait == 1)
                     {
-                        End_flg = (Mess_work[p->Msg_idx + 1] == 0xFE);
+                        End_flg = (Mess_work[p->Cursor_x + 1] == 0xFE);
                     }
-                    if (p->Msg_idx >= 0)
+                    if (p->Cursor_x >= 0)
                     {
-                        if (((UCHAR)(Mess_work[p->Msg_idx] + 0x12) < 2) || (Mess_work[p->Msg_idx] == 0xF0))
+                        if (((UCHAR)(Mess_work[p->Cursor_x] + 0x12) < 2) || (Mess_work[p->Cursor_x] == 0xF0))
                         {
-                            p->Msg_idx = p->Msg_idx + 1;
+                            p->Cursor_x = p->Cursor_x + 1;
                         }
-                        if (Mc_prev_slot != p->Msg_idx)
+                        if (Cursor_x_old != p->Cursor_x)
                         {
-                            if (Mess_work[p->Msg_idx] != 0)
+                            if (Mess_work[p->Cursor_x] != 0)
                             {
                                 Snd_se_stad(0x2220000, (VECTOR*)0);
                             }
                             else
                             {
                                 Snd_se_stad(0x2240000, (VECTOR*)0);
-                                p->Anim_wait = 10;
+                                p->Input_wait = 10;
                             }
                         }
-                        Mess_work[p->Msg_idx + 1] = 0xFE;
+                        Mess_work[p->Cursor_x + 1] = 0xFE;
                     }
                     else
                     {
                         Mess_work[0] = 0xFE;
                     }
-                    if (Disp_ofs <= p->Msg_idx)
+                    if (Disp_ofs <= p->Cursor_x)
                     {
-                        Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25 + (SHORT)Mess_width(0x22), (p->Scrl_slide_y + 0x38) + i * 0x14, &Mess_work[Disp_ofs], 0x4002);
+                        Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25 + (SHORT)Mess_width(0x22), (p->Scrl_cnt + 0x38) + i * 0x14, &Mess_work[Disp_ofs], 0x4002);
                     }
                     if (End_flg)
                     {
-                        p->Msg_idx = -2;
+                        p->Cursor_x = -2;
                     }
                 }
                 else
                 {
-                    Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25 + (SHORT)Mess_width(0x22), (p->Scrl_slide_y + 0x38) + i * 0x14, &Mess_work[Disp_ofs], 0x4002);
+                    Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25 + (SHORT)Mess_width(0x22), (p->Scrl_cnt + 0x38) + i * 0x14, &Mess_work[Disp_ofs], 0x4002);
                 }
                 Mess_work[Disp_ofs] = 0xFE;
                 Mess_work[Disp_ofs + 1] = 0;
             }
             else
             {
-                if (p->Card_total_size == 0x1E000)
+                if (p->Total_size == 0x1E000)
                 {
                     Col = 3;
                 }
                 Memcpy(Mess_work, MESS_STR(17), 0xF);
             }
-            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25, (p->Scrl_slide_y + 0x38) + i * 0x14, Mess_work, Col << 4 | 0x4002);
+            Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25, (p->Scrl_cnt + 0x38) + i * 0x14, Mess_work, Col << 4 | 0x4002);
         }
         if (p->Port == 0)
         {
@@ -2671,12 +2671,12 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         }
         if ((Rno == ERR_MESS2) && ((Err_code == 2) || (Err_code == 3) || (Err_code == 7) || (Err_code == 8)))
         {
-            ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Sel_row_bk * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
+            ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
         }
         Kido_flg = 1;
         if (Rno != SAVE_DEMO)
         {
-            if (p->Scrl_slide_y != 0)
+            if (p->Scrl_cnt != 0)
             {
                 if (Main.pDb->Draw.ofs[1] == 0xF0)
                 {
@@ -2691,12 +2691,12 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
             }
             Mess_work[0] = 0xFE;
             Mess_work[1] = 0xFE;
-            p->Arrow_tmr++;
-            if (p->Arrow_tmr > 0x1F)
+            p->Scrl_disp++;
+            if (p->Scrl_disp > 0x1F)
             {
-                p->Arrow_tmr = 0;
+                p->Scrl_disp = 0;
             }
-            if ((p->Arrow_tmr < 0x10) || (p->Scrl_slide_y != 0))
+            if ((p->Scrl_disp < 0x10) || (p->Scrl_cnt != 0))
             {
                 if (p->Scrl_ofs != 0)
                 {
@@ -2778,7 +2778,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     {
         p->Win_kido = 0;
     }
-    Mc_prev_slot = p->Msg_idx;
+    Cursor_x_old = p->Cursor_x;
     Fade_adjust(1, p->Win_kido << 7, 0, &p->Win_rect[0]);
     Fade_adjust(2, p->Win_kido << 7, 0, &p->Win_rect[1]);
     Fade_adjust(3, p->Bg_kido << 7, 0, &p->Bg_rect);
@@ -2786,7 +2786,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
 
 VOID Cursor_disp(ULONG X, ULONG Y)
 {
-    if (pMwork->Blink_phase == 0)
+    if (pMwork->Cdisp == 0)
     {
         ((PRINT14_VA)Print14)(X, Y, 0, 0, (UCHAR*)"&", 0);
     }
@@ -2835,11 +2835,11 @@ INT Check_card(UCHAR* F_num)
         {
             if (F_num[i] != 0xF)
             {
-                if (Card_read(&p->Card_save.Game_play_time, p->File_info.title[F_num[i]], 0x80, 0x200) != 0)
+                if (Card_read(&p->Card.Game_play_time, p->File_info.title[F_num[i]], 0x80, 0x200) != 0)
                 {
                     goto Failed;
                 }
-                Memcpy(&p->Save_info[i], &p->Card_save.Game_play_time, 0x80);
+                Memcpy(&p->Save_info[i], &p->Card.Game_play_time, 0x80);
             }
         }
         return 0;
@@ -2872,11 +2872,11 @@ VOID Card_blink_head(ULONG Mode)
     }
     if (pMw->Ident_sel != 0)
     {
-        Mess_print(0x16, ((INT)((UINT)pMw->Mark_pulse << 24) >> 27) + 0x24, &Mess_text[Mess_offs[67]], 0x44002);
+        Mess_print(0x16, ((INT)((UINT)pMw->Mark_pulse << 24) >> 27) + 0x24, &card_mes_data[card_mes_ofs[67]], 0x44002);
     }
     else
     {
-        Mess_print(0x16, ((INT)((UINT)pMw->Mark_pulse << 24) >> 27) + 0x24, &Mess_text[Mess_offs[66]], 0x44002);
+        Mess_print(0x16, ((INT)((UINT)pMw->Mark_pulse << 24) >> 27) + 0x24, &card_mes_data[card_mes_ofs[66]], 0x44002);
     }
 }
 
@@ -2906,7 +2906,9 @@ UINT Wslot_check(VOID)
     return Slot0 | ((Slot1 & 1) << 1);
 }
 
-// Memory card save header: 0x26 bytes of icon/status, then the 0x1B-byte save area name
+// Memory card save title: 0x26 bytes of Shift-JIS text (game name, file number, character, save
+// count), then the 0x1B-byte save area name. The area names hold 26 text bytes, so with its NUL the
+// string is 65 bytes: Card_write's strcpy into the 64-byte _CARD.title puts the NUL in reserve[0]
 #define MC_HDR_NAME_OFS 0x26
 
 VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor)
@@ -3004,7 +3006,7 @@ VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor)
     ((UCHAR*)Mess)[0x0D] = ((UCHAR*)Mess)[0x0D] + (UCHAR)Cursor % 10;
     ((UCHAR*)Mess)[0x21] = ((UCHAR*)Mess)[0x21] + (CHAR)(pG->SaveData.Save_cnt / 10);
     ((UCHAR*)Mess)[0x23] = ((UCHAR*)Mess)[0x23] + (CHAR)(pG->SaveData.Save_cnt % 10);
-    Memcpy((UCHAR*)Mess + MC_HDR_NAME_OFS, Mc_area_name[pG->SaveData.Save_area], 0x1B);
+    Memcpy((UCHAR*)Mess + MC_HDR_NAME_OFS, Save_area[pG->SaveData.Save_area], 0x1B);
 }
 
 VOID Save_push(VOID)
@@ -3299,7 +3301,7 @@ UINT Card_format(INT Port)
 
 ULONG Get_card_event(VOID)
 {
-    INT Tries;  // remaining event polls before reporting a timeout
+    INT Tries;  // remaining event polls before giving up with 3
 
     Tries = 249999;
     do
@@ -3322,7 +3324,7 @@ ULONG Get_card_event(VOID)
 
 ULONG Get_card_event2(VOID)
 {
-    INT Tries;  // remaining event polls before reporting a timeout
+    INT Tries;  // remaining event polls before giving up with 3
 
     for (Tries = 249999; Tries != 0; Tries--)
     {
@@ -3364,8 +3366,8 @@ INT Card_clear(INT Port)
     return Event;
 }
 
-// Card file name template, "bu00" plus 2 bytes of port/slot digits: 6 content bytes
-// followed by 2 uninitialized alignment-pad bytes left by the assembler.
+// Card device path template "bu00:" (6 bytes with the NUL; byte 2 is bumped by the port number),
+// followed by 2 alignment pad bytes whose values are spelled out per disc.
 #ifdef DISC2
 const UCHAR Mc_fname_tmpl[8] =
 {

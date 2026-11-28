@@ -593,14 +593,14 @@ ATTACK_WEAPON_EM Em3b_damage_tbl[19] =
     { 0x00F03C0F, 0x078F1E0A, -5000, -2000, -3500, 5000, -1300, 2000 } // 18 //
 };
 
-ATTACK_WORK3 PLW00_W[3] =
+ATTACK_WORK3 Pl_w00[3] =
 {
     { 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 },
     { 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 },
     { 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }
 };
 
-ATTACK_SEQ PLW00_S[2] =
+ATTACK_SEQ Pl_w00_s[2] =
 {
     { 0x00, 0xFF },    // 0 //
     { 0x00, 0x00 }     // 1 //
@@ -686,40 +686,40 @@ ATTACK_SEQ Pl_w01_s2[7] =
     { 0x00, 0xFF }     // 6 //
 };
 
-ATTACK_WORK3 PLW02_W[3] =
+ATTACK_WORK3 Pl_w02[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x0177, 0x1004, 0x0000, 0x03E8, 0x01F4, 0x1FA4, 0x0000, 0x09C4, 0x0271 },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x0177, 0x1068, 0x0000, 0x03E8, 0x01F4, 0x2008, 0x0000, 0x1D4C, 0x0271 },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x03E8, 0x0177, 0x1004, 0x0000, 0x03E8, 0x01F4, 0x2008, 0x0000, 0x09C4, 0x0271 }     // 2 //
 };
 
-ATTACK_SEQ PLW02_S[2] =
+ATTACK_SEQ Pl_w02_s[2] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0x00, 0xFF }     // 1 //
 };
 
-ATTACK_WORK3 PLW05_W[3] =
+ATTACK_WORK3 Pl_w05[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x007D, 0x1004, 0x0000, 0x03E8, 0x0096, 0x1FA4, 0x0000, 0x09C4, 0x00AF },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x007D, 0x1068, 0x0000, 0x03E8, 0x0096, 0x1C20, 0x0000, 0x1D4C, 0x00AF },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x03E8, 0x007D, 0x1004, 0x0000, 0x03E8, 0x0096, 0x1FA4, 0x0000, 0x09C4, 0x00AF }     // 2 //
 };
 
-ATTACK_SEQ PLW05_S[2] =
+ATTACK_SEQ Pl_w05_s[2] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0x00, 0xFF }     // 1 //
 };
 
-ATTACK_WORK3 PLW13_W[3] =
+ATTACK_WORK3 Pl_w06[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x007D, 0x1004, 0x0000, 0x03E8, 0x0096, 0x1FA4, 0x0000, 0x09C4, 0x00AF },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x007D, 0x1068, 0x0000, 0x03E8, 0x0096, 0x1C20, 0x0000, 0x1D4C, 0x00AF },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x03E8, 0x007D, 0x1004, 0x0000, 0x03E8, 0x0096, 0x1FA4, 0x0000, 0x09C4, 0x00AF }     // 2 //
 };
 
-ATTACK_SEQ PLW13_S[4] =
+ATTACK_SEQ Pl_w06_s[4] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0x00, 0x01 },    // 1 //
@@ -727,14 +727,14 @@ ATTACK_SEQ PLW13_S[4] =
     { 0x00, 0xFF }     // 3 //
 };
 
-ATTACK_WORK3 PLW07_W[3] =
+ATTACK_WORK3 Pl_w07[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x01F4, 0x1004, 0x0000, 0x03E8, 0x02EE, 0x1FA4, 0x0000, 0x09C4, 0x03E8 },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x0271, 0x1068, 0x0000, 0x03E8, 0x036B, 0x2008, 0x0000, 0x1D4C, 0x0465 },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x02EE, 0x01F4, 0x0C1C, 0x0000, 0x05DC, 0x02EE, 0x238C, 0x0000, 0x09C4, 0x03E8 }     // 2 //
 };
 
-ATTACK_SEQ PLW07_S[7] =
+ATTACK_SEQ Pl_w07_s[7] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0xFF, 0x01 },    // 1 //
@@ -745,14 +745,14 @@ ATTACK_SEQ PLW07_S[7] =
     { 0x00, 0xFF }     // 6 //
 };
 
-ATTACK_WORK3 PLW08_W[3] =
+ATTACK_WORK3 Pl_w08[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x01F4, 0x1004, 0x0000, 0x03E8, 0x036B, 0x1FA4, 0x0000, 0x09C4, 0x0465 },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x0271, 0x1068, 0x0000, 0x03E8, 0x03E8, 0x2008, 0x0000, 0x1D4C, 0x04E2 },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x02EE, 0x01F4, 0x0C1C, 0x0000, 0x03E8, 0x036B, 0x1BBC, 0x0000, 0x09C4, 0x0465 }     // 2 //
 };
 
-ATTACK_SEQ PLW08_S[9] =
+ATTACK_SEQ Pl_w08_s[9] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0xFF, 0x01 },    // 1 //
@@ -765,41 +765,41 @@ ATTACK_SEQ PLW08_S[9] =
     { 0x00, 0xFF }     // 8 //
 };
 
-ATTACK_WORK3 PLW0E_W[3] =
+ATTACK_WORK3 Pl_w0e[3] =
 {
     { 0x00, 0x04, 0x00, 0x00, 0x00C8, 0x0000, 0x0DAC, 0x01F4, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 },    // 0 //
     { 0x00, 0x08, 0x00, 0x00, 0x00C8, 0x0000, 0x0DAC, 0x01F4, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 },    // 1 //
     { 0x00, 0x10, 0x00, 0x00, 0x00C8, 0x0000, 0x0DAC, 0x01F4, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }     // 2 //
 };
 
-ATTACK_SEQ PLW0E_S[2] =
+ATTACK_SEQ Pl_w0e_s[2] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0x00, 0xFF }     // 1 //
 };
 
-ATTACK_WORK3 PLW0F_W[3] =
+ATTACK_WORK3 Pl_w0f[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x0177, 0x1004, 0x0000, 0x03E8, 0x01F4, 0x1FA4, 0x0000, 0x09C4, 0x0271 },    // 0 //
     { 0x00, 0x08, 0x08, 0x08, 0x00C8, 0x0000, 0x03E8, 0x0177, 0x1068, 0x0000, 0x03E8, 0x01F4, 0x2008, 0x0000, 0x1D4C, 0x0271 },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x03E8, 0x0177, 0x1004, 0x0000, 0x03E8, 0x01F4, 0x2008, 0x0000, 0x09C4, 0x0271 }     // 2 //
 };
 
-ATTACK_SEQ PLW0F_S[3] =
+ATTACK_SEQ Pl_w0f_s[3] =
 {
     { 0x00, 0x01 },    // 0 //
     { 0xFF, 0x02 },    // 1 //
     { 0xFE, 0xFF }     // 2 //
 };
 
-ATTACK_WORK3 PLW12_W[3] =
+ATTACK_WORK3 Pl_w12[3] =
 {
     { 0x00, 0x04, 0x02, 0x01, 0x0064, 0x0000, 0x03E8, 0x01F4, 0x1004, 0x0000, 0x03E8, 0x0271, 0x1FA4, 0x0000, 0x09C4, 0x0271 },    // 0 //
     { 0x00, 0x08, 0x04, 0x10, 0x00C8, 0x0000, 0x1D4C, 0x01F4, 0x00C8, 0x0000, 0x1D4C, 0x01F4, 0x00C8, 0x0000, 0x1D4C, 0x01F4 },    // 1 //
     { 0x00, 0x10, 0x20, 0x40, 0x0064, 0x0000, 0x03E8, 0x0177, 0x1004, 0x0000, 0x03E8, 0x01F4, 0x2008, 0x0000, 0x09C4, 0x0271 }     // 2 //
 };
 
-ATTACK_SEQ PLW12_S[3] =
+ATTACK_SEQ Pl_w12_s[3] =
 {
     { 0x00, 0x02 },    // 0 //
     { 0xFF, 0x01 },    // 1 //
@@ -809,24 +809,24 @@ ATTACK_SEQ PLW12_S[3] =
 ATTACK_WEAPON_TBL Pl_weapon_tbl[19][3] =
 {
     { { Pl_w012, Pl_w01_s2 }, { Pl_w011, Pl_w01_s1 }, { Pl_w010, Pl_w01_s0 } },    // 0 //
-    { { PLW02_W, PLW02_S }, { &PLW02_W[1], PLW02_S }, { &PLW02_W[2], PLW02_S } },  // 1 //
-    { { PLW02_W, PLW02_S }, { &PLW02_W[1], PLW02_S }, { &PLW02_W[2], PLW02_S } },  // 2 //
-    { { PLW02_W, PLW02_S }, { &PLW02_W[1], PLW02_S }, { &PLW02_W[2], PLW02_S } },  // 3 //
-    { { PLW05_W, PLW05_S }, { &PLW05_W[1], PLW05_S }, { &PLW05_W[2], PLW05_S } },  // 4 //
-    { { PLW13_W, PLW13_S }, { &PLW13_W[1], PLW13_S }, { &PLW13_W[2], PLW13_S } },  // 5 //
-    { { PLW07_W, PLW07_S }, { &PLW07_W[1], PLW07_S }, { &PLW07_W[2], PLW07_S } },  // 6 //
-    { { PLW08_W, PLW08_S }, { &PLW08_W[1], PLW08_S }, { &PLW08_W[2], PLW08_S } },  // 7 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 8 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 9 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 10 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 11 //
-    { { PLW02_W, PLW02_S }, { &PLW02_W[1], PLW02_S }, { &PLW02_W[2], PLW02_S } },  // 12 //
-    { { PLW0E_W, PLW0E_S }, { &PLW0E_W[1], PLW0E_S }, { &PLW0E_W[2], PLW0E_S } },  // 13 //
-    { { PLW0F_W, PLW0F_S }, { &PLW0F_W[1], PLW0F_S }, { &PLW0F_W[2], PLW0F_S } },  // 14 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 15 //
-    { { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S }, { PLW00_W, PLW00_S } },  // 16 //
-    { { PLW12_W, PLW12_S }, { &PLW12_W[1], PLW12_S }, { &PLW12_W[2], PLW12_S } },  // 17 //
-    { { PLW02_W, PLW02_S }, { &PLW02_W[1], PLW02_S }, { &PLW02_W[2], PLW02_S } }   // 18 //
+    { { Pl_w02, Pl_w02_s }, { &Pl_w02[1], Pl_w02_s }, { &Pl_w02[2], Pl_w02_s } },  // 1 //
+    { { Pl_w02, Pl_w02_s }, { &Pl_w02[1], Pl_w02_s }, { &Pl_w02[2], Pl_w02_s } },  // 2 //
+    { { Pl_w02, Pl_w02_s }, { &Pl_w02[1], Pl_w02_s }, { &Pl_w02[2], Pl_w02_s } },  // 3 //
+    { { Pl_w05, Pl_w05_s }, { &Pl_w05[1], Pl_w05_s }, { &Pl_w05[2], Pl_w05_s } },  // 4 //
+    { { Pl_w06, Pl_w06_s }, { &Pl_w06[1], Pl_w06_s }, { &Pl_w06[2], Pl_w06_s } },  // 5 //
+    { { Pl_w07, Pl_w07_s }, { &Pl_w07[1], Pl_w07_s }, { &Pl_w07[2], Pl_w07_s } },  // 6 //
+    { { Pl_w08, Pl_w08_s }, { &Pl_w08[1], Pl_w08_s }, { &Pl_w08[2], Pl_w08_s } },  // 7 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 8 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 9 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 10 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 11 //
+    { { Pl_w02, Pl_w02_s }, { &Pl_w02[1], Pl_w02_s }, { &Pl_w02[2], Pl_w02_s } },  // 12 //
+    { { Pl_w0e, Pl_w0e_s }, { &Pl_w0e[1], Pl_w0e_s }, { &Pl_w0e[2], Pl_w0e_s } },  // 13 //
+    { { Pl_w0f, Pl_w0f_s }, { &Pl_w0f[1], Pl_w0f_s }, { &Pl_w0f[2], Pl_w0f_s } },  // 14 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 15 //
+    { { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s }, { Pl_w00, Pl_w00_s } },  // 16 //
+    { { Pl_w12, Pl_w12_s }, { &Pl_w12[1], Pl_w12_s }, { &Pl_w12[2], Pl_w12_s } },  // 17 //
+    { { Pl_w02, Pl_w02_s }, { &Pl_w02[1], Pl_w02_s }, { &Pl_w02[2], Pl_w02_s } }   // 18 //
 };
 
 // damage table per enemy, index Id - 0x10 (enemy Ids 0x10-0x3F).
@@ -935,7 +935,7 @@ BOW_HIT_PARTS Pl_bow_hit_parts[48] =
     { 0x00, 0x64, 0x03, 0x32, 0x06, 0x32, 0x08, 0x32 }     // 47 //
 };
 
-// PLxxWxx_PLW names (FILECODE.H), by enemy Id
+// base weapon file (FILECODE.H PLxxWxx_PLW) by player Id; Pl_weapon_ch adds to it
 USHORT Plw_no[16] =
 {
     PL00W00_PLW,    // 0 //
@@ -1298,12 +1298,12 @@ VOID Pl_weapon_ch(ENEMY_WORK* pEm)
     register ULONG* Head;           // weapon model header: seq/kan/TMD/TIM offset table
     TIM_IMAGE Tim_image;    // storage for the weapon TIM image info
     register TIM_IMAGE* pTim;       // loaded weapon TIM's image info
-    register ULONG* pT_head;        // pointer into the weapon's TMD polygon data, advanced per part
+    register ULONG* pT_head;        // weapon TMD object entry, advanced two entries (14 words) per part
     register ULONG Emd_top;         // base load address of the weapon model data
-    register ULONG Wparts_num;      // number of weapon parts to initialize, from the model header
+    register ULONG Wparts_num;      // number of weapon parts to initialize: half the TMD object count
     register ULONG Parts_no;        // running Parts_no assigned to each new weapon part
-    register PARTS_W* pO;           // body part that the weapon's root-part links are copied onto
-    register ULONG No_ofs;          // 0/1 weapon sub-id offset into Plw_no[] for the swim knife (Id 15)
+    register PARTS_W* pO;           // body part 11, given the first weapon part's model and packet pointers
+    register ULONG No_ofs;          // Id 15 only: 0/1 added to Plw_no[15] (1 when the weapon number is nonzero)
 
     pP_ptr = (PARTS_W*)G.pPl_emd_top;
 
@@ -1428,7 +1428,7 @@ VOID Plw02_init(ENEMY_WORK* pEm)
     PARTS_W* pO;    // weapon part being initialized
 
     // pP_ptr is part 0xB of the body, the part the weapon hangs from; the weapon part (part 0x10,
-    // or part 0x14 for odd Id below 10, one further for Id 14) and the pSuper/pOya_parts links derive from it
+    // part 0x14 for odd Id below 10, or part 0x11 for Id 14) and the pSuper/pOya_parts links derive from it
     pP_ptr = pEm->pSin_parts_ptr + 0xB;
     pO = pP_ptr + 5;
     if (((pEm->Id & 1) != 0) && (pEm->Id < 10))
@@ -1457,9 +1457,9 @@ VOID Plw02_init(ENEMY_WORK* pEm)
 
 VOID Plw09_init(ENEMY_WORK *pEm)
 {
-    PARTS_W* pO;    // holster part being initialized (part 0x14, or 0x11 for Id 14)
+    PARTS_W* pO;    // weapon part being initialized (from part 0x14, or 0x11 for Id 14)
     PARTS_W* pP_ptr;    // base of this enemy's parts array
-    PARTS_W* pO2;   // parent part (0xB) the holster parts hang off
+    PARTS_W* pO2;   // parent part (0xB) the two weapon parts hang off
 
     pP_ptr = pEm->pSin_parts_ptr;
     pO2 = pP_ptr + 0xB;
@@ -1487,9 +1487,9 @@ VOID Plw09_init(ENEMY_WORK *pEm)
 VOID Plw0c_init(ENEMY_WORK *pEm)
 {
     PARTS_W* pP_ptr;    // base of this enemy's parts array
-    MATRIX* pMat;       // parent part (0xB)'s Workm, shared pSuper for the new holster parts
-    PARTS_W* pO;        // holster part being initialized (part 0x14, or 0x11 for Id 14)
-    PARTS_W* pO2;       // parent part (0xB) the holster parts hang off
+    MATRIX* pMat;       // part 0xB's Workm, pSuper of the first part of each pair
+    PARTS_W* pO;        // first part of the pair being set up (pairs start at part 0x14, or 0x11 for Id 14)
+    PARTS_W* pO2;       // parent part (0xB) of each pair's first part
 
     pP_ptr = pEm->pSin_parts_ptr;
     pO = pP_ptr + 0x14;
@@ -1579,8 +1579,8 @@ VOID Plw0f_init(ENEMY_WORK *pEm)
     PARTS_W* pP_ptr;    // part 0xB of the body, the part the weapon hangs from
     PARTS_W* pO;    // weapon part being initialized
 
-    // pP_ptr is parts 11, the parent of the weapon part; the weapon part is parts 16 (pP_ptr + 5), or parts 20
-    // (pP_ptr + 9) for odd Id below 10, and one further for Id 14
+    // pP_ptr is parts 11, the parent of the weapon part; the weapon part is parts 16 (pP_ptr + 5), parts 20
+    // (pP_ptr + 9) for odd Id below 10, or parts 17 for Id 14
     pP_ptr = pEm->pSin_parts_ptr + 0xB;
     pO = pP_ptr + 5;
     if (((pEm->Id & 1) != 0) && (pEm->Id < 10))
@@ -1606,7 +1606,7 @@ VOID Plw0f_init(ENEMY_WORK *pEm)
 
 VOID Plw12_init(ENEMY_WORK *pEm)
 {
-    PARTS_W* pO;        // weapon part being initialized (part 0x10, or 0x14/0x15 for alt ids)
+    PARTS_W* pO;        // weapon part being initialized (part 0x10; 0x14 for odd Id below 10; 0x11 for Id 14)
     PARTS_W* pOya;      // parent part (0xB) the weapon part hangs off
     PARTS_W* pP_ptr;    // base of this enemy's parts array
 
@@ -1670,44 +1670,39 @@ VOID init_Weapon_at(ENEMY_WORK *pEm, ATTACK_WEAPON_TBL *At_tbl_top)
     }
 }
 
-// Weapon_at_ck uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type.
-
-// D_life_d/c/u are SCHAR fields in EM_SUB.H, so storing -1 already gives the correct encoding. The
-// subtraction-and-clamp below tests the sign through dl_tmp * 0x1000000 < 0, and the (UINT)(UCHAR) casts
-// widen the field to unsigned before each subtraction.
 ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
 {
     register UINT Enemy_num;    // snapshot of G.Enemy_num; zero means skip the whole check
     register UINT seq_tbl;      // At_seq_top[].Tbl_no, then reused post-scan as a Damage_cnt temp
-    register UINT hit_flg;      // this target's hit-kind+part code (0 = no hit)
+    register UINT hit_flg;      // this target's hit code: (part << 3) + box bit (1, 2 or 4); 0 = no hit
     UINT best_flg = 0;          // hit_flg of the closest target hit so far
     register ATTACK_WORK3* pAt_work;   // this attack sequence's hit-box/offset entry (At_work_top[seq_tbl])
     ENEMY_WORK** ppTgt;         // walking cursor over G.pEnemy, from slot 2 to G.ppEnemy_end
-    register LONG ang_dif;      // best target's facing angle relative to pEm, used to pick the hit side
+    register LONG ang_dif;      // direction from pEm to the best target minus its facing, used to pick the hit side
     register LONG dist_x;       // planar x distance from pEm to the current target
     register LONG dist_z;       // planar z distance from pEm to the current target
     ATTACK_WEAPON_EM* pAwe;         // current target's damage-table row
     ATTACK_WEAPON_EM* pBest_awe;    // closest hit target's damage-table row
     UINT best_dist = 0x7FFFFFFF;    // closest hit distance seen so far
     register UINT dist;             // current target's distance
-    register UINT tbl_no;           // damage-table column (0 near/1 mid/2 far)
+    register UINT tbl_no;           // damage-table column: which attack box hit (0, 1 or 2)
     register ENEMY_WORK* pBest_em = (ENEMY_WORK*)0x0;  // closest hit target
     register ENEMY_WORK* pTgt;      // target currently being tested
-    register UINT Hit_parts;    // part index of the best hit; Hit_parts + 1 is only used after a hit has set it
+    register UINT Hit_parts;    // part code of the latest part match on any target; the return value is this + 1
     UINT best_part;              // Hit_parts of the closest hit target
-    register UINT mm_rng; // MinMax_ck range (Min - Max), computed before the range test
-    LONG ck_min;                // Set_MinMax's lower height-band bound for the current check kind
-    LONG ck_max;                // Set_MinMax's upper height-band bound for the current check kind
-    register LONG step;         // Set_MinMax's per-band step for the current check kind
-    register UINT ck_idx;       // W_at_ck[][] row for this height band
-    register UINT ck_off;       // W_at_ck[][] column base for this height band
+    register UINT mm_rng; // height-band size (ck_min - ck_max), computed before the range test
+    LONG ck_min;                // Set_MinMax's *pMin: bottom (larger y) of the band
+    LONG ck_max;                // Set_MinMax's *pMax: top (smaller y) of the band
+    register LONG step;         // Set_MinMax's return: negative third of the band
+    register UINT ck_idx;       // W_at_ck[][] row, 1 when the box's Ck bit 3 is set
+    register UINT ck_off;       // W_at_ck[][] column base for the target's height within the band
     register UINT part_mask;    // target's hit-part bits
     register INT diff_y;        // target minus attacker height
-    UINT at_w;      // target's Atd[0].At_w, halved into the attack hit-box's R_z/R0_x offsets for this check
+    UINT at_w;      // target's Atd[0].At_w; a quarter widens the three boxes' Half_R_z for this check
     VECTOR* pNeck_pos;      // attacker's neck position
     VECTOR tgt_pt;          // target's line-of-sight test point
     VECTOR save_pos;        // target's x/z, restored after the Atd-based swap
-    SHORT rz_delta;     // half of at_w, added then subtracted around the hit-box test
+    SHORT rz_delta;     // a quarter of at_w, added then subtracted around the hit-box test
     INT dl_tmp; // D_life_* update after the scan; kept apart from diff_y, which is referenced only inside the scan loop
 
     Enemy_num = G.Enemy_num;
@@ -1989,6 +1984,9 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
     {
         *(ULONG*)&pBest_em->Routine_0 = 0x3; // Routine_0 3, Routine_1 0, Routine_2 0, Routine_3 0
     }
+    // part damage: the D_life of the hit part is reduced and held at -1 once negative. each
+    // subtraction-and-clamp tests the sign of the low byte through dl_tmp * 0x1000000 < 0, and the
+    // (UINT)(UCHAR) casts widen the field to unsigned before each subtraction.
     if ((best_part == 0) && (dl_tmp = (UINT)(UCHAR)pBest_em->D_life_d - (pBest_awe->SubDamage >> tbl_no * 3 & 7), pBest_em->D_life_d = (CHAR)dl_tmp, dl_tmp * 0x1000000 < 0))
     {
         pBest_em->D_life_d = -1;
@@ -2025,8 +2023,8 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
 
 LONG Set_MinMax(ATTACK_WEAPON_EM* pAwe, UCHAR Ck_flg, LONG* pMax, LONG* pMin)
 {
-    register ULONG Mode_no;     // bit index of the single set bit in Ck_flg; selects the height band
-    register LONG Sa;           // one-third of the band's height span; also the per-band step
+    register ULONG Mode_no;     // bit index of Ck_flg's lowest set bit; selects the height band
+    register LONG Sa;           // (top - bottom) / 3 of the base band (negative); also the per-band step
 
     Mode_no = 0;
     while (!(Ck_flg & 1))
@@ -2088,11 +2086,11 @@ ULONG Attack_r_ck0(MODEL_WORK* pOm, MODEL_WORK* pPm, ATTACK_WORK* pAt)
     SVECTOR Tsvm;       // scratch input vector for ApplyMatrixSV
     SVECTOR Tsvck0;     // hit-box corner offset along its R_x axis, rotated into world space
     SVECTOR Tsvck1;     // hit-box corner offset along its Half_R_z*2 axis, rotated into world space
-    SVECTOR Tsvp0;      // hit-box's near corner, relative to the target (then re-based on pPm's position)
-    SVECTOR Tsvp1;      // hit-box's second corner, relative to the target
-    SVECTOR Tsvp2;      // hit-box's third corner, relative to the target
-    MATRIX Tm1;         // scratch: attack offset transform, then the corner-edge matrix for the cross-product test
-    MATRIX Tm2;         // scratch: attacker-relative offset transform, then the target-corner matrix
+    SVECTOR Tsvp0;      // box base corner (quarter scale), then the target's position minus that corner
+    SVECTOR Tsvp1;      // corner at the end of the R_x edge, then the target minus it
+    SVECTOR Tsvp2;      // corner at the end of the Z edge, then the target minus it
+    MATRIX Tm1;         // scratch: attack offset transform, then the edge matrix for the dot-product test
+    MATRIX Tm2;         // scratch: composed offset transform, then the target-minus-corner matrix
 
     *(LONG*)&Tm1.m[0][0] = 0x1000;
     *(LONG*)&Tm1.m[0][2] = 0;
@@ -2154,11 +2152,11 @@ ULONG Attack_r_ck1(VECTOR* pH, SHORT Cdir_y, VECTOR* pT, ATTACK_WORK* pAt)
     SVECTOR Tsvm;       // scratch input vector for ApplyMatrixSV
     SVECTOR Tsvck0;     // hit-box corner offset along its R_x axis, rotated into world space
     SVECTOR Tsvck1;     // hit-box corner offset along its Half_R_z*2 axis, rotated into world space
-    SVECTOR Tsvp0;      // hit-box's near corner, relative to the target point pT
-    SVECTOR Tsvp1;      // hit-box's second corner, relative to the target point pT
-    SVECTOR Tsvp2;      // hit-box's third corner, relative to the target point pT
-    MATRIX Tm1;         // scratch: attack offset transform, then the corner-edge matrix for the cross-product test
-    MATRIX Tm2;         // scratch: attacker-relative offset transform, then the target-corner matrix
+    SVECTOR Tsvp0;      // box base corner (quarter scale), then pT minus that corner
+    SVECTOR Tsvp1;      // corner at the end of the R_x edge, then pT minus it
+    SVECTOR Tsvp2;      // corner at the end of the Z edge, then pT minus it
+    MATRIX Tm1;         // scratch: attack offset transform, then the edge matrix for the dot-product test
+    MATRIX Tm2;         // scratch: composed offset transform, then the target-minus-corner matrix
     MATRIX M;           // attacker-facing rotation (from Cdir_y), positioned at pH
     SVECTOR Sv;         // Euler angle (0, Cdir_y, 0) fed to RotMatrix to build M
 
@@ -2233,8 +2231,8 @@ ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
     ENEMY_WORK* pTgt;    // target being tested
     ENEMY_WORK** ppTgt;
     UINT min_dist;    // closest ordinary target distance
-    UINT min_dist_sp;    // closest sub-player-class target distance
-    ENEMY_WORK* pNear_sp;    // closest sub-player-class target
+    UINT min_dist_sp;    // closest distance among targets with Type bit 0x2000
+    ENEMY_WORK* pNear_sp;    // closest target with Type bit 0x2000
     ENEMY_WORK* pNear;    // closest ordinary target
     VECTOR tgt_pt;    // target neck position for the line-of-sight test
     tagGLOBAL* pG = &G;    // local alias for the global G state
@@ -2305,7 +2303,7 @@ self_set:
 
 VOID Hand_ck(ENEMY_WORK *pEm, LONG Ck_pos_y, SHORT Type)
 {
-    INT Base_pos_y;    // hand height: Ghand_len entry plus the enemy Y
+    INT Base_pos_y;    // hand height: Ghand_len entry plus the work's Y, then scaled by Parts0_pos_y
 
     pEm->Be_flg &= 0x1FFFFFFF;
     Base_pos_y = (INT)Ghand_len[Type - 1][(SCHAR)Mw_ck[pEm->Id] + 2] + pEm->Pos_y;
@@ -2382,10 +2380,10 @@ VOID Mag_set(ENEMY_WORK *pEm)
 
 VOID Mag_down(ENEMY_WORK* pEm)
 {
-    register PARTS_W* pP_ptr;    // magazine part being set up
-    register ULONG Type;    // weapon number, then its Pl_wep_mag_type entry
+    register PARTS_W* pP_ptr;    // magazine part being animated
+    register ULONG Type;    // weapon number, then its Pl_wep_mag_type entry, then the Pl_mag row index
 
-    // Type & 0xFFF is the weapon number; PL_WEP.H indexes Pl_wep_mag_type by it minus one
+    // Type & 0xFFF is the weapon number; Pl_wep_mag_type is indexed by it minus one
     Type = pEm->Type & 0xFFF;
     if (!Type)
     {
@@ -2414,7 +2412,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
             pP_ptr->Workm.t[1] += pP_ptr->Timer0;
             if (pP_ptr->Old_x < pP_ptr->Workm.t[1])
             {
-                // Timer1 is CHAR (unsigned in this build); read it as a signed byte
+                // Timer1 is the number of bounces left
                 if (pP_ptr->Timer1 != 0)
                 {
                     pP_ptr->Workm.t[1] = pP_ptr->Old_x;
@@ -2434,7 +2432,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
                 }
             }
 
-            // Timer3 bit 0 (0x1) selects the matrix placement while Timer1 is nonzero
+            // tumble and drift: before the bounce only when Timer3 bit 0 (0x1) is set, after it always
             if (pP_ptr->Timer1 != 0 && (pP_ptr->Timer3 & 1))
             {
                 pP_ptr->Cdir_x = 0x100;
@@ -2457,7 +2455,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
 
 VOID G_rot_st(ENEMY_WORK *pEm)
 {
-    PARTS_W* pP_ptr;    // Gatling barrel part (0x14, or 0x11 for Id 14)
+    PARTS_W* pP_ptr;    // rotating weapon part (0x14, or 0x11 for Id 14)
 
     pP_ptr = pEm->pSin_parts_ptr + 0x14;
     if (pEm->Id == 14)
@@ -2471,8 +2469,8 @@ VOID G_rot_st(ENEMY_WORK *pEm)
 
 VOID G_rot(ENEMY_WORK *pEm)
 {
-    USHORT rot_z;       // this frame's Gatling barrel rotation, from G_rot_data_z[Timer2]; 0x8000 ends the spin
-    PARTS_W* pP_ptr;    // Gatling barrel part (0x14, or 0x11 for Id 14)
+    USHORT rot_z;       // this frame's part angle, from G_rot_data_z[Timer2]; 0x8000 ends the rotation
+    PARTS_W* pP_ptr;    // rotating weapon part (0x14, or 0x11 for Id 14)
 
     if ((pEm->Type & 0xFFF) - 9U < 3)
     {
@@ -2501,7 +2499,7 @@ VOID G_rot(ENEMY_WORK *pEm)
 
 VOID Gat_lp_st(ENEMY_WORK *pEm)
 {
-    PARTS_W* pP_ptr;    // Gatling barrel part (0x10, or 0x14 for odd Id below 10)
+    PARTS_W* pP_ptr;    // gatling part (0x10; 0x14 for odd Id below 10; 0x11 for Id 14)
 
     pP_ptr = pEm->pSin_parts_ptr + 0x10;
     if (((pEm->Id & 1) != 0) && (pEm->Id < 10))
@@ -2519,7 +2517,7 @@ VOID Gat_rot(ENEMY_WORK *pEm)
 {
     USHORT dec_timer;    // Timer3 after the 8-step slow-down
     SHORT inc_timer;    // Timer3 after the 0x20-step spin-up
-    PARTS_W* pP_ptr;    // Gatling barrel part
+    PARTS_W* pP_ptr;    // gatling part; Timer2 = spin-up request, Timer3 = spin speed
 
     if ((pEm->Type & 0xFFF) == 0x12)
     {
@@ -2556,11 +2554,9 @@ VOID Gat_rot(ENEMY_WORK *pEm)
     }
 }
 
-// Pl_water uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type.
-
 VOID Pl_water(ENEMY_WORK* pEm)
 {
-    PARTS_W* pP_ptr;        // this enemy's root part (weapon muzzle/water-ripple origin)
+    PARTS_W* pP_ptr;        // this work's root part (part 0), whose x/z place the effects
     SVECTOR Sv;             // ripple spawn position, in world space
     MATRIX* pId_mtx;        // identity orientation passed to each Esp_call
 
@@ -2587,17 +2583,15 @@ VOID pl_mv05_w0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     pl_mv05_w0_tbl[pEm->Routine_2](pEm, Kan, Seq, Key);
 }
 
-// pl_mv05_w0_t2 uses the full-width Rnd() result (no byte mask after the call) in the Id 13 effect, so it calls Rnd through a LONG-returning type.
-
 VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     ULONG rnd_r;        // random value fed into the Esp_call splash-effect id
     ULONG ck_ret;       // Joint_move / Pos_em_at_ck return code, reused across both calls
-    ULONG hit_no;       // Pos_em_at_ck hit-kind id (bayonet vs non-bayonet)
-    LONG dir_off;       // random angle offset for the blood-splatter effect
+    ULONG hit_no;       // Pos_em_at_ck W_no: weapon 1 with height-based Damage_no, plus bit 0x40000 when aiming down
+    LONG dir_off;       // random heading offset for the Id 13 effect
     UINT be_masked;     // Be_flg with the upper status bits cleared, before OR-ing Status_flg back in
     SHORT (*m0)[3];     // this enemy's world rotation matrix (pEm->M)
-    PARTS_W* pP_ptr;    // this enemy's parts array (weapon/muzzle parts)
+    PARTS_W* pP_ptr;    // this enemy's parts array
     USHORT mv_tbl[5] =    // motion number per aim state
     {
         0,    // 0 //
@@ -2606,7 +2600,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
         0,    // 3 //
         12    // 4 //
     };
-    MATRIX mtx_acc;     // muzzle-to-world matrix, built by chaining CompM through the weapon parts
+    MATRIX mtx_acc;     // world matrix chained through parts 0, 9, 10 and 11; its translation is the attack point
     SVECTOR spd_vec;    // movement/ejection velocity vector, reused for several effects
     ATTACK_WORK atk_wk = { -200, 0, 250, 125 };    // attack box passed to Pos_em_at_ck
 
@@ -2748,15 +2742,13 @@ VOID pl_mv05_w1(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     pl_mv05_w1_tbl[pEm->Routine_2](pEm, Kan, Seq, Key);
 }
 
-// pl_mv05_w1_t0 uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type.
-
 VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     ULONG rnd_r;        // random value fed into the Esp_call splash-effect id
     UINT wep_type;      // pEm->Type & 0xFFF, indexes Pl_weapon_kyan
     ULONG lim;          // Joint_move return code, added onto Routine_3
     ENEMY_WORK* pTgt;   // tracked enemy from pEm->pEnemy_ptr, for the Goto00 aim-turn
-    PARTS_W* pP_ptr;    // this enemy's parts array (muzzle parts for the splash check)
+    PARTS_W* pP_ptr;    // this enemy's parts array (parts 0xB and 0xE for the splash check)
     SVECTOR esp_vec;    // splash-effect spawn offset (fixed, reused per call)
 
     switch (pEm->Routine_3)
@@ -2913,7 +2905,7 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     }
     else
     {
-        G.Status_flg |= STAT_TAMA_PENDING; // request a Tama_ck_i (bullet/weapon) check against the player
+        G.Status_flg |= STAT_TAMA_PENDING; // EM2B.C clears it when Tama_ck_i passes for the player's weapon
     }
 
     if (!(G.SaveData.Weapon_mugen & 1) && (G.System_flg & (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX)) != (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX))
@@ -2963,15 +2955,13 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     Joint_move(pEm, Kan, Seq, 0x200);
 }
 
-// pl_mv05_w1_t2 uses the full-width Rnd() result (no byte mask after the call), so it calls Rnd through a LONG-returning type.
-
 VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-    register PARTS_W* pP_ptr;    // unused; the compiler folds it away
-    register USHORT Jtg_no;    // unused; the compiler folds it away
+    register PARTS_W* pP_ptr;    // this work's parts array, for the water splash checks
+    register USHORT Jtg_no;    // Be_flg bits 29-31 as set by Hand_ck (1 below, 2 inside, 4 above), indexes Gun_jtg_bit
     ULONG rnd_r;        // random value fed into the Esp_call splash-effect id
     ULONG ck_ret;       // Joint_move return code
-    USHORT hand_tp;     // pEm->Type & 0xFFF, gates the hand Spd_get check
+    USHORT hand_tp;     // pEm->Type & 0xFFF, gates the Spd_get call
     SHORT mv_tbl[5] =    // motion number per Status_flg state
     {
         0,    // 0 //
@@ -3062,11 +3052,12 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     }
 }
 
-// The six bytes of the type's Pl_vib_tbl row are addressed as Pl_vib_tbl[0][row + n].
 VOID Pl_weapon_vib(ENEMY_WORK *pEm)
 {
-    UINT row;   // byte offset into Pl_vib_tbl[0]'s shared row for this weapon type
+    UINT row;   // byte offset of this weapon type's row from Pl_vib_tbl[0]
 
+    // The type's Pl_vib_tbl row is addressed as Pl_vib_tbl[0][row + n], except byte 2, which is read as
+    // Pl_vib_tbl[pEm->Type - 2][2].
     row = (UCHAR)(pEm->Type - 2) * 6;
     Pad_vib_set0(Pl_vib_tbl[0][row], 0);
     Pad_vib_set1(Pl_vib_tbl[0][row + 1], Pl_vib_tbl[pEm->Type - 2][2], 0);

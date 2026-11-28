@@ -9,7 +9,7 @@
  */
 
 /*
-    Reads the floc[] table of FILE_LOC.H (Bio2\prog\def\LEON and \CLAIRE): the size, disc sector and sector
+    Reads the floc[] table of FILE_LOC.H (Bio2\def\LEON and \CLAIRE): the size, disc sector and sector
     checksum the game expects of each file. Cd_read accepts a file only when its size and sum match, so the
     editor compares them with the room it has built.
 */

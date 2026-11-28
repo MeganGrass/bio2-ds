@@ -1,10 +1,6 @@
-/* vm_f.c - LIBSND member VM_F (_SsVmFlush).  The 4.0 member (948 bytes)
- * writes the SPU registers itself; this revision (1084
- * bytes) records the envelope history, frees finished voices, runs the
- * auto-volume / auto-pan callbacks and then pushes every dirty voice through
- * sub_8007F478 (the SpuSetVoiceAttr body in UT_AKO) and the key on/off and
- * reverb masks through SpuSetKey / SpuSetReverbVoice.
- * Library flags: -O2 -G0 -funsigned-char, no debug records. */
+/* vm_f.c - LIBSND member VM_F (_SsVmFlush).  The voice registers are written
+ * through sub_8007F478 (UT_AKO).
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
@@ -12,9 +8,8 @@ extern unsigned long SpuSetKey(long on_off, unsigned long voice_bit);
 extern unsigned long SpuSetReverbVoice(long on_off, unsigned long voice_bit);
 extern void SpuGetVoiceEnvelope(int vNum, short* envx);
 
-/* Uninitialised (common) symbols this member defines in the 4.0 library; the library header
- * lists them as members of VM_F, so the linker pulls VM_F in again for any of them that this
- * object does not define. */
+/* Uninitialised (common) symbols this member defines.  The library header lists them under
+ * VM_F, so the linker pulls VM_F in again for any of them that this object does not define. */
 struct SpuVoice _svm_voice[NUM_VOICES];
 short _svm_sreg_buf[NUM_VOICES * 8];
 char _svm_sreg_dirty[NUM_VOICES];
@@ -30,8 +25,8 @@ unsigned short _svm_orev2;
 void (*_autovol)(int);
 void (*_autopan)(int);
 
-/* _svm_sreg occupies 4 bytes of .sbss (the section totals 56 bytes).  Nothing linked reads the bare
- * pointer, so it carries no initialiser: .sbss holds uninitialised data only. */
+/* _svm_sreg occupies 4 bytes of .sbss.  None of the project's LIBSND/LIBSPU member sources reads
+ * it; it carries no initialiser because .sbss holds uninitialised data only. */
 unsigned short* _svm_sreg __attribute__ ((section (".sbss")));
 
 void _SsVmFlush(void)

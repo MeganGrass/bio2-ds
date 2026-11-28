@@ -21,12 +21,13 @@
     comes from the 4.2 include. LIBAPI.H, MCGUI.H and INLINE_S.H are no longer included.
     Preprocessing does not change code generation.
 
-    Bio2\prog\def holds headers/sources shared project-wide (TYPES.H, FLAG.H, etc.) separately from
-    the overlay-specific files that sit directly in Bio2\prog. Both directories are always added as
-    -I paths, ahead of the compiled file's own directory and the PSY-Q include dirs, regardless of
-    which one the compiled file itself lives in -- some Bio2\prog files quote-include a sibling now
-    in Bio2\prog\def and vice versa (e.g. PL_WEAPON.C, in Bio2\prog\def, #includes PL_WEP.C and
-    PL_WEP2.C, which stayed in Bio2\prog). This also keeps the PSY-Q SDK's own INCLUDE\SYS\TYPES.H
+    Bio2\def holds headers/sources shared project-wide (TYPES.H, FLAG.H, etc.) separately from
+    the overlay-specific files that sit directly in Bio2\prog. Bio2\def, Bio2\prog and Bio2 are
+    always added as -I paths, in that order, ahead of the compiled file's own directory and the
+    PSY-Q include dirs, regardless of which directory the compiled file itself lives in. Some files
+    in Bio2\prog and Bio2\def quote-include files from the other directory (e.g. PL_WEAPON.C, in
+    Bio2\def, #includes PL_WEP.C and PL_WEP2.C, which are in Bio2\prog), and the Bio2 root is what
+    resolves the #include "DEF\X.H" form. This also keeps the PSY-Q SDK's own INCLUDE\SYS\TYPES.H
     (same filename as the project's own TYPES.H) from shadowing the project's copy. The project's own
     TYPES.H reaches that SDK header explicitly as <SYS/TYPES.H>, not the ambiguous <TYPES.H>, since an
     unqualified <TYPES.H> there would now resolve back to itself (already mid-expansion, guarded by
@@ -513,8 +514,9 @@ int main(int argc, char** argv)
         av_push_split(&av, defs.data);
         {
             char tok[600];
-            av_push(&av, "-IBio2\\prog\\def");
+            av_push(&av, "-IBio2\\def");
             av_push(&av, "-IBio2\\prog");
+            av_push(&av, "-IBio2");
             snprintf(tok, sizeof tok, "-I%s", inc);
             av_push(&av, tok);
             snprintf(tok, sizeof tok, "-I%s/SYS", inc);
@@ -635,8 +637,9 @@ int main(int argc, char** argv)
         av_push(&av, "-nostdlib");
         {
             char tok[600];
-            av_push(&av, "-IBio2\\prog\\def");
+            av_push(&av, "-IBio2\\def");
             av_push(&av, "-IBio2\\prog");
+            av_push(&av, "-IBio2");
             snprintf(tok, sizeof tok, "-I%s", inc);
             av_push(&av, tok);
         }

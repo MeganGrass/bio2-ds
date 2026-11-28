@@ -80,8 +80,8 @@ in_loop:
                     y = ((LONG)pEm2->Old_y + (LONG)pAtd2->Ofs_y) - pAtd1->Y;
                     DIV_S(hosei_z, z * r, r2);
 
-                    // pEm2 was not overlapping vertically last frame:
-                    // if it crossed pEm1 this frame, push it back to the far side
+                    // pEm2 was not overlapping vertically last frame: on each axis where its
+                    // position crossed pEm1's this frame, push it back toward the side it came from
                     if ((y <= -h) || (h <= y))
                     {
                         if (((pEm2->Old_x < pEm1->Pos_x) && (pEm1->Pos_x < pEm2->Pos_x)) || ((pEm1->Pos_x < pEm2->Old_x) && (pEm2->Pos_x < pEm1->Pos_x)))
@@ -158,7 +158,7 @@ out_end:
 
 ULONG Oba_ck_em_at(SVECTOR* pPos, LONG R, LONG H)
 {
-    // unused function static, kept for layout parity with the enemy slot below
+    // unused; reserves a static slot ahead of nOb so the bss layout stays as is
     static LONG Oba_ck_em_at_pad;
     static LONG nOb;    // inner-loop box countdown
 

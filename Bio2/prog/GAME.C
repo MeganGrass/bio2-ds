@@ -44,7 +44,7 @@
 #include "TITLE.H"
 #include "DEF\FLAG.H"
 
-// Value passed as the last Print14 word of the running countdown display, indexed by the colour step.
+// Last printed digit of the count-up timer display (SYS_TIMER), indexed by Col % 9.
 static SCHAR Timer_col_tbl[9] =
 {
     0, // 0 //
@@ -62,9 +62,9 @@ VOID Game_loop(VOID)
 {
     register tagGLOBAL* pG = &G; // local alias for global G state
     static INT Stop_bak; // Stop_flg saved across a door/status transition and restored on fade-in
-    static ULONG Status_bak; // Status_flg from the previous frame
-    register SHORT Time_cnt; // frames elapsed in the current countdown second
-    register SHORT Col; // colour step of the countdown display (index into Timer_col_tbl)
+    static ULONG Status_bak; // Status_flg from the last frame that reached the normal update path
+    register SHORT Time_cnt; // frame count within the current timer second; also counts frames after SYS_TIMER_EXPIRED
+    register SHORT Col; // drives the timer's last digit: printed directly when counting down, a Timer_col_tbl index when counting up
 
     Title_game_init();
     Task_sleep(1);
@@ -511,7 +511,6 @@ exit_loop:
 
 VOID Game_pad_wait_task(VOID)
 {
-    // park until the pad-off stop flag is set, then clear it and end this task
     while (Main.Padoff_stop_flg[0][1] == 0)
     {
         Task_sleep(1);
@@ -653,8 +652,6 @@ VOID Gun_light_set(VOID)
 
 VOID Gun_light_reset(VOID)
 {
-    // restore the 0x28-byte light cut saved in Plight_bak into the current cut's slot; the
-    // active-light counters are cleared only when more than one light was used
     Memcpy(&G.pRoom->pLight[G.SaveData.Cut_no], Game.Plight_bak, 0x28);
     if (Game.Plight_cnt >= 2)
     {
@@ -665,6 +662,6 @@ VOID Gun_light_reset(VOID)
 
 tagGAME Game; // main game work area: door state, light work, move/doordemo flags
 
-PDEMO demo_tbl0; // demo playback table for the current stage
+PDEMO demo_tbl0; // demo playback record, read from a PDEMOxx.DAT file by TITLE.C
 
-UCHAR Key_idx_last_2; // input device index latched for the demo-mode transition
+UCHAR Key_idx_last_2; // key config index saved before a demo replaces it; restored when the demo times out

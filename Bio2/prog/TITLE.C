@@ -921,9 +921,8 @@ USHORT Open_msg_ptr[6] =
     0x0252    // 5 //
 };
 
-// --- Ex overlay sub-routines (Title_ex_main rtn table) ---
-
-// dispatch table of the extra-mode sub-routines, indexed by Ti.Ex_rtn in Title_ex_main
+// dispatch table of the extra-mode sub-routines: Title_ex_main indexes it by Ti.Sub_rtn0, and
+// Ex_rtn1 indexes entries 2-3 by Ti.Sub_rtn1
 static VOID* Title_ex_tbl[4] =
 {
     (VOID*)Ex_fade,       // 0 //
@@ -932,7 +931,8 @@ static VOID* Title_ex_tbl[4] =
     (VOID*)Ex_mode_wait,  // 3 //
 };
 
-// per-character starting life class for extra-mode battles
+// by Player.Id: the 0-3 value Title_game_init stores in SaveData.Player_life for extra battle; it
+// also selects the core sound bank there
 UCHAR Ex_battle_life[] =
 {
     0x00,   // 0 //
@@ -953,8 +953,7 @@ UCHAR Ex_battle_life[] =
     0x00    // 15 //
 };
 
-// the two moji background tiles, one pair per frame buffer; indexed as Moji_tile_tbl[i][j] in Title_init
-// and Moji_tile_tbl[0/1][Cbuf_id] in Title_moji_tile, with a row stride of 2 TILEs
+// two 320x40 tiles (row 0 at y 0, row 1 at y 200), one copy per frame buffer: [row][Cbuf_id]
 TILE Moji_tile_tbl[2][2] =
 {
     {
@@ -967,7 +966,7 @@ TILE Moji_tile_tbl[2][2] =
     }     // row 1 //
 };
 
-// per-cell layout for every Title_prim sprite, read by Moji_set_work
+// per-cell layout of the Title_prim sprites, read by Moji_set_work; the menu drawing code rereads y
 T_MOJI_TBL Moji_work_tbl[62] =
 {
     { 33, 132, 256, 16, 0x00, 0x20, 0x08, 0x1E, 0x01, 0x01 },    // 0 //
@@ -1034,22 +1033,9 @@ T_MOJI_TBL Moji_work_tbl[62] =
     { 32, 193, 256, 16, 0x00, 0xB0, 0x08, 0x1E, 0x01, 0x02 }     // 61 //
 };
 
-// Ex_mode_sel_flg, Ex_room_work, Sel_mode_flg, Rookie_flg_bak, Game_mode_flg and Sound_sel_flg are
-// function-local statics inside their owning functions (Ex_mode_sel, Title, Title_sel_mode x2,
-// Title_game_mode_sel, Title_sel_sound), not file-scope globals; see each owning function below.
-
-DR_MODE Frame_d[2][4];  // draw-mode packets for Info_tile
+DR_MODE Frame_d[2][4];  // draw-mode packets for Frame
 
 TITLE_WORK Ti;  // the Title overlay's per-frame work state
-
-// one 0x40-byte prim cell of the Title prim buffer; Spr[] holds the sprite primitives and Dr[] their
-// draw-mode packets, one of each per frame buffer
-struct TITLE_PRIM
-{
-    SPRT Spr[2];    // sprite primitives, one per frame buffer
-    DR_MODE Dr[2];  // draw-mode packets, one per frame buffer
-};
-typedef struct TITLE_PRIM TITLE_PRIM;
 
 VOID Title_ex_init(VOID)
 {
@@ -1058,13 +1044,13 @@ VOID Title_ex_init(VOID)
     Main.Vloop = 0;
     G.System_flg |= SYS_EX_BATTLE;
     Snd_sys_core_set(20, 0);
-    Cd_read(EXTITLE1_TIM, (ULONG*)0x8011A000 /* Tex_tim_buf */, 0, (UCHAR*)"Extitle1");
+    Cd_read(EXTITLE1_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Extitle1");
     *(USHORT*)&G.Ctpage = 0x1C0B;  // sets Ctpage 11 and Cclut 28 in one halfword store
-    Mapping_tim((ULONG*)0x8011A000 /* Tex_tim_buf */);
+    Mapping_tim((ULONG*)RDTFile);
     Main.Scrl_type = 1;
     Fade_set(0x203, 0, 7, 0);
     Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
-    Cd_read(EXTITLE_TIM, (ULONG*)0x80198000 /* Bg_img_buf */, 0, (UCHAR*)"Extitle");
+    Cd_read(EXTITLE_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Extitle");
     Moji_set_work();
     Ti.Kido = 0xF8;
     Ti.Disp_add = 2;
@@ -1212,8 +1198,8 @@ static VOID Ex_pl_sel(VOID)
 
 static VOID Ex_mode_sel(VOID)
 {
-    static ULONG Ex_mode_sel_flg;   // 1 while the selected mode is sliding back out
-    register LONG i;  // option row index
+    static ULONG Ex_mode_sel_flg;   // row slide direction: 0 on opening, set to 1 when the sub-menu closes
+    register LONG i;  // cell within an option's two-cell pair
     register LONG j;  // draw-buffer index
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
@@ -1236,9 +1222,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    ti->Prim[54 + i].Spr[j].x0 = 0x60;
-                    ti->Prim[56 + i].Spr[j].x0 = 0x90;
-                    ti->Prim[58 + i].Spr[j].x0 = 0xC0;
+                    ti->Prim[54 + i].Sp[j].x0 = 0x60;
+                    ti->Prim[56 + i].Sp[j].x0 = 0x90;
+                    ti->Prim[58 + i].Sp[j].x0 = 0xC0;
                 }
             }
         }
@@ -1248,9 +1234,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    ti->Prim[54 + i].Spr[j].x0 = 0x78;
-                    ti->Prim[56 + i].Spr[j].x0 = 0xA8;
-                    ti->Prim[58 + i].Spr[j].x0 = 0x140;
+                    ti->Prim[54 + i].Sp[j].x0 = 0x78;
+                    ti->Prim[56 + i].Sp[j].x0 = 0xA8;
+                    ti->Prim[58 + i].Sp[j].x0 = 0x140;
                 }
             }
         }
@@ -1407,10 +1393,7 @@ static VOID Ex_mode_wait(VOID)
 
 static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Disp_dir)
 {
-    // sets y positions, brightness, and queues primitives for each moji entry.
-    // Pass_mask selects which display passes are active (bit flags); Disp_dist is
-    // the displacement magnitude and Disp_dir its direction.
-    register ULONG i;  // mode text row index
+    register ULONG i;  // menu row index; in pass bit 0, the offset from cell 50 (or 52)
     ULONG j;  // column index within the row
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
     register ULONG Cnt;  // animation step 0-8 (Moji_move_cnt, or 8 minus it) fed to the quartic ease
@@ -1425,12 +1408,12 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
         {
             Ti.Timer--;
             disp_fp = Ti.Timer * (Ti.Timer << 7);
-            Title_prim[50].Spr[G.Cbuf_id].x0 = -(quotient = disp_fp / 0x400);
+            Title_prim[50].Sp[G.Cbuf_id].x0 = -(quotient = disp_fp / 0x400);
             coord = quotient;
-            Title_prim[51].Spr[G.Cbuf_id].x0 = 0xBC - (disp_fp / 0x400);
-            Title_prim[52].Spr[G.Cbuf_id].x0 = coord;
+            Title_prim[51].Sp[G.Cbuf_id].x0 = 0xBC - (disp_fp / 0x400);
+            Title_prim[52].Sp[G.Cbuf_id].x0 = coord;
             {
-                ULONG address = G.Cbuf_id * 5UL;  // byte offset of the current frame buffer (Cbuf_id * 20), then the address of Title_prim[53].Spr[Cbuf_id]
+                ULONG address = G.Cbuf_id * 5UL;  // byte offset of the current frame buffer (Cbuf_id * 20), then the address of Title_prim[53].Sp[Cbuf_id]
                 ULONG base;  // address of Title_prim[53]
                 ULONG negative;  // negated byte offset; base - negative is base + offset
                 USHORT timer;  // copy of Ti.Timer tested after the sprite store
@@ -1448,32 +1431,32 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
                 {
                     for (i = 0; i < 4; i++)
                     {
-                        ti->Prim[50 + i].Spr[G.Cbuf_id].x0 = ti->Prim[50 + i].Spr[G.Cbuf_id ^ 1].x0;
+                        ti->Prim[50 + i].Sp[G.Cbuf_id].x0 = ti->Prim[50 + i].Sp[G.Cbuf_id ^ 1].x0;
                     }
                 }
             }
             for (i = 0; i < 4; i++)
             {
-                ti->Prim[50 + i].Spr[G.Cbuf_id].r0 = ti->Prim[50 + i].Spr[G.Cbuf_id].g0 = ti->Prim[50 + i].Spr[G.Cbuf_id].b0 = 0x80;
+                ti->Prim[50 + i].Sp[G.Cbuf_id].r0 = ti->Prim[50 + i].Sp[G.Cbuf_id].g0 = ti->Prim[50 + i].Sp[G.Cbuf_id].b0 = 0x80;
             }
         }
         else
         {
-            if (Title_prim[52].Spr[G.Cbuf_id].r0 != 0)
+            if (Title_prim[52].Sp[G.Cbuf_id].r0 != 0)
             {
                 for (i = 0; i < 2; i++)
                 {
-                    ti->Prim[52 + i].Spr[G.Cbuf_id].r0 -= 8;
-                    ti->Prim[52 + i].Spr[G.Cbuf_id].g0 = ti->Prim[52 + i].Spr[G.Cbuf_id].b0 = ti->Prim[52 + i].Spr[G.Cbuf_id].r0;
-                    ti->Prim[52 + i].Spr[G.Cbuf_id ^ 1].r0 -= 8;
+                    ti->Prim[52 + i].Sp[G.Cbuf_id].r0 -= 8;
+                    ti->Prim[52 + i].Sp[G.Cbuf_id].g0 = ti->Prim[52 + i].Sp[G.Cbuf_id].b0 = ti->Prim[52 + i].Sp[G.Cbuf_id].r0;
+                    ti->Prim[52 + i].Sp[G.Cbuf_id ^ 1].r0 -= 8;
                 }
             }
         }
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[51].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[52].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[53].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Dr[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[51].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[52].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[53].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Dm[G.Cbuf_id]);
     }
 
     if ((ti->Timer == 0) && ((Pass_mask & 2) != 0))
@@ -1490,7 +1473,7 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
         {
             for (j = 0; j < 2; j++)
             {
-                pSp = &ti->Prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id];
+                pSp = &ti->Prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id];
                 pSp->y0 = Moji_work_tbl[i * 2 + 0x2A + j].y;
 
                 pSp->r0 = pSp->g0 = pSp->b0 = 0x80;
@@ -1520,33 +1503,33 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
                     {
                         if (j == 0)
                         {
-                            Title_prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         else
                         {
-                            Title_prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                     }
                     else
                     {
                         if (j == 0)
                         {
-                            Title_prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         else
                         {
-                            Title_prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         pSp->r0 = pSp->g0 = pSp->b0 = ti->Disp_cnt - 0x80;
                     }
                 }
                 else
                 {
-                    Title_prim[i * 2 + 0x2A + j].Spr[G.Cbuf_id].clut = 0x7F8C;
+                    Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F8C;
                 }
 
                 AddPrim(G.pOt1 + 1, (VOID*)pSp);
-                AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[i * 2 + 0x2A + j].Dr[G.Cbuf_id]);
+                AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[i * 2 + 0x2A + j].Dm[G.Cbuf_id]);
             }
         }
     }
@@ -1554,11 +1537,8 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
 
 static VOID Title_mode_disp(LONG Mode, LONG Sel_no)
 {
-    // draws the eight mode-menu moji (4 rows x 2 cells, Title_prim cells 54..61) with the base
-    // brightness Ti.Moji_kido2 and then highlights the selected cell: cell 54 + Sel_no * 2 for
-    // Mode 0, cell 60 otherwise (clut 0x7F80, brightness Moji_kido2 + Disp_cnt)
-    register ULONG i;  // column index within the row
-    register ULONG j;  // mode text row index
+    register ULONG i;  // cell within the two-cell entry
+    register ULONG j;  // entry index
     UCHAR kido2;  // copy of Moji_kido2 used for all three colour channels
     CHAR disp_col;  // highlight brightness, Moji_kido2 + Disp_cnt
     SPRT* pPrim;  // sprite currently being written
@@ -1570,24 +1550,24 @@ static VOID Title_mode_disp(LONG Mode, LONG Sel_no)
         for (i = 0; i < 2; i++)
         {
             kido2 = ti->Moji_kido2;
-            pPrim = &ti->Prim[j * 2 + 54 + i].Spr[G.Cbuf_id];
+            pPrim = &ti->Prim[j * 2 + 54 + i].Sp[G.Cbuf_id];
             pPrim->b0 = ti->Moji_kido2;
             pPrim->g0 = kido2;
             pPrim->r0 = kido2;
-            Title_prim[j * 2 + i + 54].Spr[G.Cbuf_id].clut = 0x7F8C;
-            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Spr[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Dr[G.Cbuf_id]);
+            Title_prim[j * 2 + i + 54].Sp[G.Cbuf_id].clut = 0x7F8C;
+            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Dm[G.Cbuf_id]);
         }
     }
     if (Mode != 0)
     {
-        Title_prim[60].Spr[G.Cbuf_id].clut = 0x7F80;
-        pPrim = &ti->Prim[60].Spr[G.Cbuf_id];
+        Title_prim[60].Sp[G.Cbuf_id].clut = 0x7F80;
+        pPrim = &ti->Prim[60].Sp[G.Cbuf_id];
     }
     else
     {
-        Title_prim[Sel_no * 2 + 54].Spr[G.Cbuf_id].clut = 0x7F80;
-        pPrim = &ti->Prim[Sel_no * 2 + 54].Spr[G.Cbuf_id];
+        Title_prim[Sel_no * 2 + 54].Sp[G.Cbuf_id].clut = 0x7F80;
+        pPrim = &ti->Prim[Sel_no * 2 + 54].Sp[G.Cbuf_id];
     }
     disp_col = ti->Moji_kido2 + ti->Disp_cnt;
     pPrim->b0 = disp_col;
@@ -1679,24 +1659,24 @@ VOID Title(VOID)
 
     Pad_rep_set(0xF000, 0x60A);
     Ti.Main_rtn = 0;
-    Title_prim = (TITLE_PRIM*)0x8018F040;  // Prim_work_buf, addressed by constant
+    Title_prim = (SPRT2*)0x8018F040;       // Prim_work_buf, addressed by constant
     Moji_set_work();
-    // ExData[0] set means the extra-mode data is present: start in the extra-mode result state and load
-    // the ROOM800.SND sound block into the free work area before the title runs; the read is repeated
+    // ENDING sets ExData[0] after an extra-battle run: start in Ex_battle_result and load the
+    // ROOM800.SND sound block into the free work area before the title runs; the read is repeated
     // while Cd_read returns 0xFFFFFFFF.
     if (G.ExData[0] != 0)
     {
         Ti.Main_rtn = 7;
         Snd_sys_core_set(17, 0);
-        G.pFree_work = (UCHAR*)0x80168000;
+        G.pFree_work = TITLE_ROOM_SND_BUF;
         do
         {
             read_size = Cd_read(ROOM800_SND, (ULONG*)G.pFree_work, 1, (UCHAR*)"ROOM800_SND_LD");
         } while (read_size == 0xFFFFFFFF);
         Ex_room_work.Reverb_lv = 0;
-        Ex_room_work.pEdt0 = (ULONG*)0x80168000;
-        Ex_room_work.pVh0 = (ULONG*)0x801680C0;
-        Ex_room_work.pVb0 = (ULONG*)0x80168CE0;
+        Ex_room_work.pEdt0 = (ULONG*)TITLE_ROOM_SND_BUF;
+        Ex_room_work.pVh0 = (ULONG*)(TITLE_ROOM_SND_BUF + 0xC0);
+        Ex_room_work.pVb0 = (ULONG*)(TITLE_ROOM_SND_BUF + 0xCE0);
         G.pFree_work += read_size;
         G.pRoom = &Ex_room_work;
         Snd_sys_room_set();
@@ -1752,21 +1732,21 @@ VOID Capcom_logo(VOID)
 
 VOID Title_bg_load(VOID)
 {
-    Cd_read(TIT_BG_TIM, (ULONG*)0x80132420 /* Title_bg_work_buf */, 0, (UCHAR*)"Title BG");
-    Cd_read(TMOJI_TIM, (ULONG*)0x8011A000 /* Tex_tim_buf */, 0, (UCHAR*)"Tmoji BG");
+    Cd_read(TIT_BG_TIM, TITLE_BG_WORK_BUF, 0, (UCHAR*)"Title BG");
+    Cd_read(TMOJI_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Tmoji BG");
     *(USHORT*)&G.Ctpage = 0x1E08;  // sets Ctpage 8 and Cclut 30 in one halfword store
-    Mapping_tim((ULONG*)0x8011A000 /* Tex_tim_buf */);
+    Mapping_tim((ULONG*)RDTFile);
 }
 
 VOID Title_bg_reload(VOID)
 {
-    memcpy16((ULONG*)0x80198000 /* Bg_img_buf */, (ULONG*)0x80132420 /* Title_bg_work_buf */, 0x25814);
+    memcpy16((ULONG*)TIMFile, TITLE_BG_WORK_BUF, 0x25814);
 }
 
 VOID Title_init(VOID)
 {
     ULONG i;  // tile row index
-    ULONG j;  // tile column index
+    ULONG j;  // frame buffer index
     TITLE_WORK* ti;  // local alias for the global title work state
 
     ti = &Ti;
@@ -1854,7 +1834,7 @@ VOID Title_main(VOID)
 // dispatch table of the spy-mode sub-routines, indexed by Ti.Sub_rtn0 in Title_spy_main
 static VOID* Title_spy_tbl[2] = { (VOID*)Spy_sub0, (VOID*)Spy_sel };
 
-TILE Info_tile[2][4] =
+TILE Frame[2][4] =
 {
     {
         { 0x00000000, 0x64, 0x64, 0x64, 0x00, 0, 24, 20, 195 },      // 0 //
@@ -1898,6 +1878,7 @@ VOID Title_main_wait(VOID)
         {
             goto fade_busy;
         }
+        // never true: the same bits were just tested clear and nothing here changes them
         if ((*pTrg & 0x9FF) != 0)
         {
             goto skip_fade;
@@ -2162,8 +2143,8 @@ VOID Title_sel_menu(VOID)
 
 VOID Title_sel_mode(VOID)
 {
-    static ULONG Sel_mode_flg;     // 1 while the selected difficulty is sliding back out
-    static ULONG Rookie_flg_bak;  // Rookie_flg backup while browsing the sub-menu, restored on cancel
+    static ULONG Flg;              // row slide direction: 0 on opening, set to 1 when the sub-menu closes
+    static ULONG Easy_flg;         // Rookie_flg backup while browsing the sub-menu, restored on cancel
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
     switch (ti->Sub_rtn2)
@@ -2174,9 +2155,9 @@ VOID Title_sel_mode(VOID)
         ti->Moji_move_cnt = 0;
         ti->Moji_kido2 = 0;
         ti->Disp_cnt = 0;
-        Sel_mode_flg = 0;
+        Flg = 0;
         ti->Sub_rtn2 = 1;
-        Rookie_flg_bak = ti->Rookie_flg;
+        Easy_flg = ti->Rookie_flg;
     case 1:
         ti->Moji_kido -= 16;
         ti->Moji_kido2 += 16;
@@ -2219,7 +2200,7 @@ VOID Title_sel_mode(VOID)
         {
             Snd_se_stad(0x4050000, (VECTOR*)0x0);
             ti->Sub_rtn2 = 3;
-            ti->Rookie_flg = Rookie_flg_bak;
+            ti->Rookie_flg = Easy_flg;
         }
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
         {
@@ -2246,7 +2227,7 @@ VOID Title_sel_mode(VOID)
         }
         break;
     case 3:
-        Sel_mode_flg = 1;
+        Flg = 1;
         ti->Disp_cnt = 0;
         ti->Moji_move_cnt--;
         ti->Moji_kido += 16;
@@ -2263,12 +2244,12 @@ VOID Title_sel_mode(VOID)
         break;
     }
     Moji_mode_disp((LONG)ti->Cur);
-    Moji_SelectMode(1, 1, 0x14, Sel_mode_flg);
+    Moji_SelectMode(1, 1, 0x14, Flg);
 }
 
 static VOID Title_game_mode_sel(VOID)
 {
-    static ULONG Game_mode_flg;   // 1 while the selected game mode is sliding back out
+    static ULONG Game_mode_flg;   // row slide direction: 0 on opening, set to 1 when the sub-menu closes
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
     switch (ti->Sub_rtn2)
@@ -2353,7 +2334,7 @@ static VOID Title_game_mode_sel(VOID)
 
 VOID Title_sel_sound(VOID)
 {
-    static ULONG Sound_sel_flg;   // 1 while the selected sound setting is sliding back out
+    static ULONG Flg;             // row slide direction: 0 on opening, set to 1 when the sub-menu closes
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
     switch (ti->Sub_rtn2)
@@ -2364,7 +2345,7 @@ VOID Title_sel_sound(VOID)
         ti->Moji_move_cnt = 0;
         ti->Moji_kido2 = 0;
         ti->Disp_cnt = 0;
-        Sound_sel_flg = 0;
+        Flg = 0;
         ti->Sub_rtn2 = 1;
     case 1:
         ti->Moji_kido -= 16;
@@ -2411,7 +2392,7 @@ VOID Title_sel_sound(VOID)
         {
             Snd_se_stad(0x4050000, (VECTOR*)0x0);
             ti->Sub_rtn2 = 3;
-            G.Sound_mode = ti->Stereo_bak;
+            G.Sound_mode = ti->Stereo_bak;  // Stereo_bak is never given G.Sound_mode, so this writes 0
         }
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
         {
@@ -2428,7 +2409,7 @@ VOID Title_sel_sound(VOID)
         }
         break;
     case 3:
-        Sound_sel_flg = 1;
+        Flg = 1;
         ti->Disp_cnt = 0;
         ti->Disp_add = 2;
         ti->Moji_move_cnt--;
@@ -2445,7 +2426,7 @@ VOID Title_sel_sound(VOID)
         break;
     }
     Moji_Sound((ULONG)ti->Cur);
-    Moji_SelectMode(2, 2, 0x2F, Sound_sel_flg);
+    Moji_SelectMode(2, 2, 0x2F, Flg);
 }
 
 VOID Title_main_load(VOID)
@@ -2497,8 +2478,6 @@ VOID Title_main_option(VOID)
     Ti.Main_rtn = 1;
 }
 
-// --- Title_spy (spy/tofu overlay) ---
-
 VOID Title_main_information(VOID)
 {
 }
@@ -2511,27 +2490,25 @@ VOID Title_spy_init(VOID)
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
         Snd_sys_core_set(19, 0);
-        // Tex_tim_buf, addressed by constant
-        Cd_read(TOFULOGO_TIM, (ULONG*)0x8011A000, 0, (UCHAR*)"Toufu logo");
+        Cd_read(TOFULOGO_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Toufu logo");
     }
     else
     {
         Snd_sys_core_set(18, 0);
-        Cd_read(SPY_LOGO_TIM, (ULONG*)0x8011A000, 0, (UCHAR*)"Spy logo");
+        Cd_read(SPY_LOGO_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Spy logo");
     }
     *(USHORT*)&G.Ctpage = 0x1C0B;  // sets Ctpage 11 and Cclut 28 in one halfword store
-    Mapping_tim((ULONG*)0x8011A000);
+    Mapping_tim((ULONG*)RDTFile);
     Main.Scrl_type = 1;
     Fade_set(0x203, 0, 7, 0);
     Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
-        // Bg_img_buf, addressed by constant
-        Cd_read(TITLE_O2_TIM, (ULONG*)0x80198000, 0, (UCHAR*)"Title_o2");
+        Cd_read(TITLE_O2_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Title_o2");
     }
     else
     {
-        Cd_read(TITLE_O_TIM, (ULONG*)0x80198000, 0, (UCHAR*)"Title_o");
+        Cd_read(TITLE_O_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Title_o");
     }
     Moji_set_work();
     ti->Disp_add = 2;
@@ -2605,7 +2582,7 @@ static VOID Spy_sub0(VOID)
     {
         Snd_se_stad(0x4060000, (VECTOR*)0x0);
         ti->Add = -0x1000;
-        ti->Sub_rtn0++;
+        ti->Sub_rtn0++;  // gives 2 if case 2 above has just set 1; Title_spy_tbl has entries 0 and 1 only
         if (ti->Kido == 0)
         {
             ti->Kido = 0x5A00;
@@ -2712,12 +2689,12 @@ static VOID Spy_sel(VOID)
 static VOID Title_information(VOID)
 {
     ULONG fade_sts;  // Fade_status result, nonzero once the fade has finished
-    LONG i;  // tile row index
-    LONG j;  // tile column index
+    LONG i;  // frame buffer index during setup, tile index in the draw loop
+    LONG j;  // tile index during setup
     LONG state;  // 0 fade-in wait, 1 input, 2 slide right, 3 slide left, 4 fade-out start, 5 fade-out wait, 6 movie
-    LONG choice;  // 0 none or cancel, 1 play the information movie, 2 set SYS_TIMER
+    LONG choice;  // 0 none or cancel, 1 play movie 5, 2 set SYS_TIMER
     LONG move_cnt;  // slide step counter 8..0 driving the quartic ease
-    LONG ofs_x;  // x offset of the two information tiles, 0 to 0x94
+    LONG ofs_x;  // shift of the edge between the two information tiles, 0 to 0x94
     LONG side;  // selected side, 0 left and 1 right
 
     Task_suspend(0);
@@ -2737,8 +2714,8 @@ static VOID Title_information(VOID)
         for (j = 0; j < 2; j++)
         {
             USHORT tpage;  // texture page for the semi-transparent tile draw mode
-            SetTile(&Info_tile[i][j]);
-            SetSemiTrans(&Info_tile[i][j], 1);
+            SetTile(&Frame[i][j]);
+            SetSemiTrans(&Frame[i][j], 1);
             tpage = GetTPage(1, 2, 0x200, 0);
             SetDrawMode(&Frame_d[i][j], 0, 0, (ULONG)tpage, (RECT*)0x0);
         }
@@ -2747,7 +2724,7 @@ static VOID Title_information(VOID)
 Title_info_restart:
     {
         Fade_set(0x200, -0x554, 7, 0);
-        Fade_adjust(0, 0, 0, (RECT*)0x0);
+        Fade_adjust(0, 0, 0, (RECT*)0x0);  // sets the level to 0, so this fade ends after one step
         side = 0;
         ofs_x = 0;
         state = 0;
@@ -2849,12 +2826,12 @@ Title_info_restart:
                 Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
                 goto Title_info_restart;
             }
-            Info_tile[G.Cbuf_id][0].w = ofs_x + 0x14;
-            Info_tile[G.Cbuf_id][1].x0 = ofs_x + 0x98;
-            Info_tile[G.Cbuf_id][1].w = 0xA8 - ofs_x;
+            Frame[G.Cbuf_id][0].w = ofs_x + 0x14;
+            Frame[G.Cbuf_id][1].x0 = ofs_x + 0x98;
+            Frame[G.Cbuf_id][1].w = 0xA8 - ofs_x;
             for (i = 0; i < 2; i++)
             {
-                AddPrim(G.pOt1 + 1, &Info_tile[G.Cbuf_id][i]);
+                AddPrim(G.pOt1 + 1, &Frame[G.Cbuf_id][i]);
                 AddPrim(G.pOt1 + 1, &Frame_d[G.Cbuf_id][i]);
             }
             Task_sleep(1);
@@ -2865,9 +2842,9 @@ Title_info_restart:
 VOID Init_tbl_load(VOID)
 {
     register GLOBAL* pG = &G;  // local alias for global G state
-    UCHAR (*Init_tbl)[0x798] = (UCHAR (*)[0x798])0x8018D270;  // save-data init table buffer
+    UCHAR (*Init_tbl)[0x798] = (UCHAR (*)[0x798])TITLE_INIT_TBL_BUF;  // save-data init table buffer
 
-    G.pFree_work = (UCHAR*)0x8011A000;  // Tex_tim_buf
+    G.pFree_work = TITLE_FREE_WORK_BASE;
     Cd_read(INIT_TBL_DAT, (ULONG*)Init_tbl, 0, (UCHAR*)"Init tbl");
     memcpy16((ULONG*)&pG->SaveData, (ULONG*)Init_tbl[G.Dummy8[1]], 0x798);
 }
@@ -2878,7 +2855,7 @@ VOID Moji_set_work(VOID)
     register ULONG j;  // draw-buffer index
     USHORT tpage;  // texture page of the current Moji_work_tbl entry
     SPRT* p;  // sprite of the entry being initialised
-    TITLE_PRIM* pp;  // Title_prim entry being initialised
+    SPRT2* pp;       // Title_prim entry being initialised
     DR_MODE* dr;  // draw-mode packet of that entry
 
     for (j = 0; j < 2; j++)
@@ -2886,8 +2863,8 @@ VOID Moji_set_work(VOID)
         for (i = 0; i < 0x3E; i++)
         {
             pp = &Title_prim[i];
-            p = &pp->Spr[j];
-            dr = &pp->Dr[j];
+            p = &pp->Sp[j];
+            dr = &pp->Dm[j];
             *(UINT*)&p->r0 = 0x808080;  // r0, g0, b0 = 0x80, code = 0, in one store
             p->x0 = Moji_work_tbl[i].x;
             p->y0 = Moji_work_tbl[i].y;
@@ -2897,18 +2874,18 @@ VOID Moji_set_work(VOID)
             p->v0 = Moji_work_tbl[i].v;
             p->clut = (Moji_work_tbl[i].clut_y + 0x1E0) * 0x40;
             SetSprt(p);
-            SetSemiTrans(p, (ULONG)Moji_work_tbl[i].flag);
+            SetSemiTrans(p, (ULONG)Moji_work_tbl[i].flg);
             tpage = GetTPage(1, (ULONG)Moji_work_tbl[i].rate, (ULONG)Moji_work_tbl[i].clut_x << 6, 0);
             SetDrawMode(dr, 0, 0, (ULONG)tpage, (RECT*)0x0);
         }
     }
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
-        TITLE_PRIM* pt = Title_prim;  // local alias for the Title prim buffer base
-        pt[34].Spr[0].x0 += 0x10;
-        pt[34].Spr[0].y0 = pt[34].Spr[0].y0 + -4;
-        pt[34].Spr[1].x0 += 0x10;
-        pt[34].Spr[1].y0 = pt[34].Spr[1].y0 + -4;
+        SPRT2* pt = Title_prim;       // local alias for the Title prim buffer base
+        pt[34].Sp[0].x0 += 0x10;
+        pt[34].Sp[0].y0 = pt[34].Sp[0].y0 + -4;
+        pt[34].Sp[1].x0 += 0x10;
+        pt[34].Sp[1].y0 = pt[34].Sp[1].y0 + -4;
     }
 }
 
@@ -2933,7 +2910,7 @@ VOID Moji_SelectMode(ULONG Mode, ULONG No, ULONG Dis, ULONG Flg)
     {
         for (col_idx = 0; col_idx < 2; col_idx++)
         {
-            p = &Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id];
+            p = &Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id];
             p->y0 = Moji_work_tbl[row_idx * 2 + col_idx].y;
             p->b0 = 0x80;
             p->g0 = 0x80;
@@ -2966,22 +2943,22 @@ VOID Moji_SelectMode(ULONG Mode, ULONG No, ULONG Dis, ULONG Flg)
                 {
                     if (col_idx == 0)
                     {
-                        Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id].clut = 0x7F80;
+                        Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id].clut = 0x7F80;
                     }
                     else
                     {
-                        Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id].clut = 0x7F80;
+                        Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id].clut = 0x7F80;
                     }
                 }
                 else
                 {
                     if (col_idx == 0)
                     {
-                        Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id].clut = 0x7F80;
+                        Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id].clut = 0x7F80;
                     }
                     else
                     {
-                        Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id].clut = 0x7F80;
+                        Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id].clut = 0x7F80;
                     }
                     disp_col = Ti.Disp_cnt + 0x80;
                     p->b0 = disp_col;
@@ -2991,19 +2968,19 @@ VOID Moji_SelectMode(ULONG Mode, ULONG No, ULONG Dis, ULONG Flg)
             }
             else
             {
-                Title_prim[row_idx * 2 + col_idx].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[row_idx * 2 + col_idx].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
             AddPrim(G.pOt1 + 1, p);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[row_idx * 2 + col_idx].Dr[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[row_idx * 2 + col_idx].Dm[G.Cbuf_id]);
         }
     }
 }
 
 static VOID Moji_mode_disp(LONG Mode)
 {
-    register ULONG i;  // row index
-    register ULONG j;  // column index within the row
-    register LONG k;  // row of the highlighted entry within the cell group, 0 to 2
+    register ULONG i;  // entry index
+    register ULONG j;  // cell within the two-cell entry
+    register LONG k;  // index of the highlighted entry within the cell group, 0 to 2
     register SPRT* pSp;  // sprite of the cell being updated
     UCHAR kido;  // copy of Moji_kido2 applied to all three colour channels
     CHAR disp_col;  // highlight brightness, Moji_kido2 + Disp_cnt
@@ -3015,14 +2992,15 @@ static VOID Moji_mode_disp(LONG Mode)
         for (j = 0; j < 2; j++)
         {
             cell = j + 8;
-            pSp = &Title_prim[i * 2 + cell].Spr[G.Cbuf_id];
+            pSp = &Title_prim[i * 2 + cell].Sp[G.Cbuf_id];
             kido = Ti.Moji_kido2;
             pSp->b0 = kido;
             pSp->g0 = kido;
             pSp->r0 = kido;
         }
     }
-    // the column test and cell expression are kept even though both arms are equal here; row is only set for Mode 0 and 1
+    // k is only set for Mode 0 and 1. In case 0 both arms of each column test are equal and the test
+    // is kept as written; in case 1 they differ: cell 12 gets CLUT 0x7F80 and cell 13 gets 0x7F8C
     for (j = 0; j < 2; j++)
     {
         switch (Mode)
@@ -3030,48 +3008,48 @@ static VOID Moji_mode_disp(LONG Mode)
         case 0:
             if (Ti.Rookie_flg == 1)
             {
-                Title_prim[j + 8].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 8].Sp[G.Cbuf_id].clut = 0x7F8C;
                 if (j == 0)
                 {
-                    Title_prim[j + 10].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 10].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 10].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 10].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 1;
             }
             else
             {
-                Title_prim[j + 10].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 10].Sp[G.Cbuf_id].clut = 0x7F8C;
                 if (j == 0)
                 {
-                    Title_prim[j + 8].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 8].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 8].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 8].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 0;
             }
-            Title_prim[j + 12].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 12].Sp[G.Cbuf_id].clut = 0x7F8C;
             break;
         case 1:
-            Title_prim[j + 8].Spr[G.Cbuf_id].clut = 0x7F8C;
-            Title_prim[j + 10].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 8].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 10].Sp[G.Cbuf_id].clut = 0x7F8C;
             if (j == 0)
             {
-                Title_prim[j + 12].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 12].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 12].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 12].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
             k = 2;
             break;
         }
     }
-    pSp = &Title_prim[k * 2 + 8].Spr[G.Cbuf_id];
+    pSp = &Title_prim[k * 2 + 8].Sp[G.Cbuf_id];
     disp_col = Ti.Moji_kido2 + Ti.Disp_cnt;
     pSp->b0 = disp_col;
     pSp->g0 = disp_col;
@@ -3082,8 +3060,8 @@ static VOID Moji_mode_disp(LONG Mode)
         {
             LONG c3 = j + 8;  // Title_prim cell of the column within the group
 
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Spr[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dr[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dm[G.Cbuf_id]);
         }
     }
 }
@@ -3104,14 +3082,16 @@ VOID Moji_Game_mode(register ULONG Mode)
         for (j = 0; j < 2; j++)
         {
             cell = j + 14;
-            pSp = &Title_prim[i * 2 + cell].Spr[G.Cbuf_id];
+            pSp = &Title_prim[i * 2 + cell].Sp[G.Cbuf_id];
             kido = Ti.Moji_kido2;
             pSp->b0 = kido;
             pSp->g0 = kido;
             pSp->r0 = kido;
         }
     }
-    // the column test and cell expression are kept even though both arms are equal here; row is only set for Mode 0 and 1
+    // k is only set for Mode 0 and 1. In case 0 both arms of the column test are equal and the test
+    // is kept as written; in case 1 the second arm indexes j + 14 instead of j + 16, so cell 15 gets
+    // CLUT 0x7F80 and cell 17 is not written
     for (j = 0; j < 2; j++)
     {
         switch (Mode)
@@ -3119,30 +3099,30 @@ VOID Moji_Game_mode(register ULONG Mode)
         case 0:
             if (j == 0)
             {
-                Title_prim[j + 14].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 14].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             k = 0;
-            Title_prim[j + 16].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 16].Sp[G.Cbuf_id].clut = 0x7F8C;
             break;
         case 1:
-            Title_prim[j + 14].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F8C;
             if (j == 0)
             {
-                Title_prim[j + 16].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 16].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 14].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             k = 1;
             break;
         }
     }
-    pSp = &Title_prim[k * 2 + 14].Spr[G.Cbuf_id];
+    pSp = &Title_prim[k * 2 + 14].Sp[G.Cbuf_id];
     disp_col = Ti.Moji_kido2 + Ti.Disp_cnt;
     pSp->b0 = disp_col;
     pSp->g0 = disp_col;
@@ -3153,17 +3133,17 @@ VOID Moji_Game_mode(register ULONG Mode)
         {
             LONG c3 = j + 14;  // Title_prim cell of the column within the group
 
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Spr[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dr[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dm[G.Cbuf_id]);
         }
     }
 }
 
 VOID Moji_Sound(register ULONG Mode)
 {
-    register ULONG i;  // row index
-    register ULONG j;  // column index within the row
-    register ULONG k;  // row of the highlighted entry within the cell group, 0 to 2
+    register ULONG i;  // entry index
+    register ULONG j;  // cell within the two-cell entry
+    register ULONG k;  // index of the highlighted entry within the cell group, 0 to 2
     register SPRT* pSp;  // sprite of the cell being updated
     UCHAR kido;  // copy of Moji_kido2 applied to all three colour channels
     CHAR disp_col;  // highlight brightness, Moji_kido2 + Disp_cnt
@@ -3175,28 +3155,29 @@ VOID Moji_Sound(register ULONG Mode)
         for (j = 0; j < 2; j++)
         {
             cell = j + 18;
-            pSp = &Title_prim[i * 2 + cell].Spr[G.Cbuf_id];
+            pSp = &Title_prim[i * 2 + cell].Sp[G.Cbuf_id];
             kido = Ti.Moji_kido2;
             pSp->b0 = kido;
             pSp->g0 = kido;
             pSp->r0 = kido;
         }
     }
-    // the column test and cell expression are kept even though both arms are equal here
+    // for Mode 0 both arms of each column test are equal and the test is kept as written; for other
+    // modes they differ: cell 22 gets CLUT 0x7F80 and cell 23 gets 0x7F8C
     for (j = 0; j < 2; j++)
     {
         if (Mode == 0)
         {
             if ((G.Sound_mode & 1) != 0)
             {
-                Title_prim[j + 18].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F8C;
                 if (j == 0)
                 {
-                    Title_prim[j + 20].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 20].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 1;
             }
@@ -3204,33 +3185,33 @@ VOID Moji_Sound(register ULONG Mode)
             {
                 if (j == 0)
                 {
-                    Title_prim[j + 18].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 18].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 0;
-                Title_prim[j + 20].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
-            Title_prim[j + 22].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F8C;
         }
         else
         {
-            Title_prim[j + 18].Spr[G.Cbuf_id].clut = 0x7F8C;
-            Title_prim[j + 20].Spr[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F8C;
             if (j == 0)
             {
-                Title_prim[j + 22].Spr[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 22].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
             k = 2;
         }
     }
-    pSp = &Title_prim[k * 2 + 18].Spr[G.Cbuf_id];
+    pSp = &Title_prim[k * 2 + 18].Sp[G.Cbuf_id];
     disp_col = Ti.Moji_kido2 + Ti.Disp_cnt;
     pSp->b0 = disp_col;
     pSp->g0 = disp_col;
@@ -3241,8 +3222,8 @@ VOID Moji_Sound(register ULONG Mode)
         {
             LONG c3 = j + 18;  // Title_prim cell of the column within the group
 
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Spr[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dr[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dm[G.Cbuf_id]);
         }
     }
 }
@@ -3254,7 +3235,7 @@ static VOID Moji_spy_disp(VOID)
     register SPRT* pSp;  // sprite of the cell being updated
     CHAR disp_col;  // highlight brightness, Disp_cnt + 0x80
 
-    // deliberately empty
+    // empty loop nest with no effect
     for (i = 0; i < 2; i++)
     {
         for (j = 0; j < 2; j++)
@@ -3266,7 +3247,7 @@ static VOID Moji_spy_disp(VOID)
     {
         for (j = 0; j < 2; j++)
         {
-            pSp = &Title_prim[i * 2 + 25 + j].Spr[G.Cbuf_id];
+            pSp = &Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id];
             pSp->b0 = 0x80;
             pSp->g0 = 0x80;
             pSp->r0 = 0x80;
@@ -3275,11 +3256,11 @@ static VOID Moji_spy_disp(VOID)
             {
                 if (j == 0)
                 {
-                    Title_prim[i * 2 + 25 + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[i * 2 + 25 + j].Spr[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 disp_col = Ti.Disp_cnt + 0x80;
                 pSp->b0 = disp_col;
@@ -3288,10 +3269,10 @@ static VOID Moji_spy_disp(VOID)
             }
             else
             {
-                Title_prim[i * 2 + 25 + j].Spr[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Spr[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Dr[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Dm[G.Cbuf_id]);
         }
     }
 }
@@ -3304,29 +3285,27 @@ static VOID Title_logo_disp(ULONG Kido_a, ULONG Kido_b, LONG Semi_trans)
     cnt = 0;
     do
     {
-        pPrim = &Title_prim[cnt + 30].Spr[G.Cbuf_id];
+        pPrim = &Title_prim[cnt + 30].Sp[G.Cbuf_id];
         pPrim->r0 = pPrim->g0 = pPrim->b0 = Kido_a;
         SetSemiTrans(pPrim, Semi_trans);
         AddPrim(G.pOt1 + 2, pPrim);
-        AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[cnt + 30].Dr[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[cnt + 30].Dm[G.Cbuf_id]);
         cnt++;
     } while (cnt < 4);
-    pPrim = &Title_prim[34].Spr[G.Cbuf_id];
+    pPrim = &Title_prim[34].Sp[G.Cbuf_id];
     pPrim->r0 = pPrim->g0 = pPrim->b0 = Kido_b;
     AddPrim(G.pOt1 + 2, pPrim);
-    AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[34].Dr[G.Cbuf_id]);
+    AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[34].Dm[G.Cbuf_id]);
 }
-
-// --- static display helpers ---
 
 VOID Moji_License(VOID)
 {
     // ppOt/ppPrim: reloaded once per AddPrim call below
     ULONG** ppOt = &G.pOt1;
-    TITLE_PRIM** ppPrim = &Ti.Prim;
+    SPRT2** ppPrim = &Ti.Prim;
 
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Spr[G.Cbuf_id]);
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Dr[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Sp[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Dm[G.Cbuf_id]);
     Moji_Sample();
 }
 
@@ -3334,19 +3313,16 @@ VOID Moji_Sample(VOID)
 {
     // ppOt/ppPrim: reloaded once per AddPrim call below
     ULONG** ppOt = &G.pOt1;
-    TITLE_PRIM** ppPrim = &Ti.Prim;
+    SPRT2** ppPrim = &Ti.Prim;
 
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Spr[G.Cbuf_id]);
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Dr[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Sp[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Dm[G.Cbuf_id]);
 }
 
 static VOID Title_bg_disp(VOID)
 {
-    // moves the three Title_prim tiles 35-37 up by 0x2E pixels (y0 = Ti.Bg_y + 0x4C, Bg_y 0 to -0x2E) while
-    // Ti.Bg_cnt counts down, then (Bg_cnt < 0 and Main.Fade[0].Kido < 1) steps the two fade levels
-    // Ti.Fade_val / Ti.Fade_val2 and queues the sprite pairs 38/39 and 40/41 with those brightness values
-    TITLE_PRIM* pPrim;  // base of the Title_prim array
-    TITLE_PRIM* pP;  // Title_prim[38], the first fade sprite
+    SPRT2* pPrim;       // base of the Title_prim array
+    SPRT2* pP;       // Title_prim[38], the first fade sprite
     LONG tmp_i;  // copy of Ti.Bg_cnt used for the ease
 
     if (Ti.Tile_kido != 0)
@@ -3359,15 +3335,15 @@ static VOID Title_bg_disp(VOID)
         tmp_i = Ti.Bg_cnt;
         Ti.Bg_y = (SHORT)((tmp_i * 0x2E * tmp_i) / 0x1E4) + -0x2E;
     }
-    Title_prim[35].Spr[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    Title_prim[36].Spr[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    Title_prim[37].Spr[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Spr[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Dr[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Spr[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Dr[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Spr[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Dr[G.Cbuf_id]);
+    Title_prim[35].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    Title_prim[36].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    Title_prim[37].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Dm[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Dm[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Dm[G.Cbuf_id]);
     if ((Ti.Bg_cnt < 0) && (Main.Fade[0].Kido < 1))
     {
         if (Ti.Fade_val < 0x100)
@@ -3394,27 +3370,24 @@ static VOID Title_bg_disp(VOID)
     pP = &pPrim[38];
     if (Ti.Fade_val > 0)
     {
-        pP->Spr[G.Cbuf_id].r0 = pP->Spr[G.Cbuf_id].g0 = pP->Spr[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
-        pPrim[39].Spr[G.Cbuf_id].r0 = pPrim[39].Spr[G.Cbuf_id].g0 = pPrim[39].Spr[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[39].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Dr[G.Cbuf_id]);
+        pP->Sp[G.Cbuf_id].r0 = pP->Sp[G.Cbuf_id].g0 = pP->Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
+        pPrim[39].Sp[G.Cbuf_id].r0 = pPrim[39].Sp[G.Cbuf_id].g0 = pPrim[39].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[39].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Dm[G.Cbuf_id]);
     }
     if (Ti.Fade_val2 > 0)
     {
-        pPrim[40].Spr[G.Cbuf_id].r0 = pPrim[40].Spr[G.Cbuf_id].g0 = pPrim[40].Spr[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
-        pPrim[41].Spr[G.Cbuf_id].r0 = pPrim[41].Spr[G.Cbuf_id].g0 = pPrim[41].Spr[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[41].Spr[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Dr[G.Cbuf_id]);
+        pPrim[40].Sp[G.Cbuf_id].r0 = pPrim[40].Sp[G.Cbuf_id].g0 = pPrim[40].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
+        pPrim[41].Sp[G.Cbuf_id].r0 = pPrim[41].Sp[G.Cbuf_id].g0 = pPrim[41].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[41].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Dm[G.Cbuf_id]);
     }
 }
 
 static VOID Title_moji_tile(VOID)
 {
-    // sets the brightness of the two Moji_tile_tbl tiles of the current frame buffer (row 0's
-    // [Cbuf_id] and row 1's [Cbuf_id]) and queues them, plus the DR_MODE packet of Ti.Moji0,
-    // when Ti.Tile_kido is positive
     UCHAR bright;  // Ti.Tile_kido narrowed to a byte brightness
     ULONG cbuf_idx;  // index of the current frame buffer
     TILE* pTile0;  // row 0 tile of the current frame buffer
@@ -3602,6 +3575,7 @@ VOID Title_game_init(VOID)
         }
         g->Player.Poison_timer = 0;
         g->Player.Poison_down = 0;
+        // both lines store to Sca_old_x: it ends up holding Pos_z, and Sca_old_z is not set here
         g->Player.Old_x = g->Player.Sca_old_x = (SHORT)g->Player.Pos_x;
         g->Player.Old_z = g->Player.Sca_old_x = (SHORT)g->Player.Pos_z;
         g->Player.Ground = (SHORT)g->Player.Pos_y;

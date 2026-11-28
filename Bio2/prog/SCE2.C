@@ -39,10 +39,10 @@
 #include "SCA.H"
 #include "SCE1.H"
 /*
-    Se_on calls Snd_se_stad with no prototype in scope (implicit int), not
-    SND.H's void form; the int return keeps the call's result live across
-    the call and reproduces its tail schedule (see SND.H).
-*/
+    Se_on calls Snd_se_stad through an unprototyped int declaration, not
+    SND.H's VOID prototype; the int return changes how the code around the
+    call is scheduled, so the matching build needs it (see SND.H).
+ */
 #define SCE2_TU_SND_SE_STAD_IMPLICIT_INT
 #include "SND.H"
 #include "SPL.H"
@@ -56,11 +56,9 @@
 #include "DEF\SCENARIO.H"
 #include "SPL_TBL.H"
 
-/* --------------------------------------------------------------------------
- *  File statics / globals owned by SCE2
- * ------------------------------------------------------------------------ */
+// globals owned by SCE2.C
 
-// item TIM checksums, indexed by item Id (used by Sce_Item_get)
+// checksums (Cd.Fsum) of the item TIM blocks in ITPS_ITP, indexed by item Id; read by Sce_Item_get, ST_SUB00.C and ST_SUB02.C
 UCHAR Itp_check_sum[100] =
 {
     0x2B, // 0 //
@@ -166,20 +164,20 @@ UCHAR Itp_check_sum[100] =
 };
 SCE_EM_SET_WORK* pSce_em;    // enemy-spawn record currently being applied
 
-/* --------------------------------------------------------------------------
- *  Script record layouts. The handlers below read these records in place
- *  (pSce->Data points at the record); each struct is the layout of one
- *  handler's record. Where a field is read as unsigned in one handler and
- *  signed in another (or the reverse), the field keeps the type the handler
- *  actually uses so the assembly stays identical.
- * ------------------------------------------------------------------------ */
+/*
+    script record layouts. pSce->Data points at the record, whose first byte is
+    the opcode. The handlers read some bytes and halfwords by raw offset rather
+    than through these fields, and some structs are not referenced at all.
+    Where a field is read as unsigned in one handler and signed in another, the
+    field keeps the type the handler uses so the generated code does not change.
+ */
 
-// Se_on's script record
+// Se_on's script record (not referenced: Se_on reads the raw offsets)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    SHORT D0;           // sound bits 24..31 (Type byte) / channel/bank
-    SHORT D1;           // work-type/index
+    UCHAR Dummy[2];    // [0] opcode, [1] SE bank
+    SHORT D0;           // low byte SE number, high byte 3D flag
+    SHORT D1;           // low byte work kind, high byte work number
     SHORT vx;           // position offset x
     SHORT vy;           // position offset y
     SHORT vz;           // position offset z
@@ -188,72 +186,68 @@ typedef struct
 // Sca_id_set's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT Id;          // upper 9 bits replace the target SCA_DATA.Id
+    UCHAR Dummy[2];    // [0] opcode, [1] SCA entry number
+    USHORT Id;          // bits 7..15 replace those of the target SCA_DATA.Id
 } SCE_SCA_ID_REC;
 
 // Sce_espr_on's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT D0;          // sprite kind bits
-    UCHAR Dummy1[2];   // unused
-    USHORT Bit;         // Esp_call flag bits
+    UCHAR Dummy[2];    // [0] opcode, [1] not read
+    USHORT D0;          // low byte effect id, high byte effect type
+    UCHAR Dummy1[2];   // Get_matrix work kind and number
+    USHORT Bit;         // low half of the Esp_call bit word (the sprite's Mag)
     SHORT vx;           // position x
     SHORT vy;           // position y
     SHORT vz;           // position z
     SHORT dir_y;        // Y direction, signed
 } SCE_ESPR_REC;
 
-// Sce_espr_on2's script record (as SCE_ESPR_REC but dir_y is unsigned)
+// Sce_espr_on2's script record (as SCE_ESPR_REC but byte 1 is read and dir_y is unsigned)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT D0;          // sprite kind bits
-    UCHAR Dummy1[2];   // unused
-    USHORT Bit;         // Esp_call flag bits
+    UCHAR Dummy[2];    // [0] opcode, [1] the sprite's Id2
+    USHORT D0;          // low byte effect id, high byte effect type
+    UCHAR Dummy1[2];   // Get_matrix work kind and number
+    USHORT Bit;         // low half of the Esp_call2 bit word (the sprite's Mag)
     SHORT vx;           // position x
     SHORT vy;           // position y
     SHORT vz;           // position z
     USHORT dir_y;       // Y direction, unsigned
 } SCE_ESPR2_REC;
 
-// Sce_espr3d_on's script record (SCE_ESPR_REC plus a second position and dir_y)
+// Sce_espr3d_on's script record (SCE_ESPR_REC with a second vector ahead of dir_y)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT D0;          // sprite kind bits
-    UCHAR Dummy1[2];   // unused
-    USHORT Bit;         // Esp_call3D flag bits
+    UCHAR Dummy[2];    // [0] opcode, [1] not read
+    USHORT D0;          // low byte effect id, high byte effect type
+    UCHAR Dummy1[2];   // Get_matrix work kind and number
+    USHORT Bit;         // low half of the Esp_call3D bit word (the sprite's Mag)
     SHORT vx;           // position x
     SHORT vy;           // position y
     SHORT vz;           // position z
-    SHORT Svec2[3];     // second position (vx, vy, vz)
+    SHORT Svec2[3];     // second vector, stored by Esp_call3D into the sprite's Cdir_x/y/z
     SHORT dir_y;        // Y direction, signed
 } SCE_ESPR3D_REC;
 
-// Sce_espr3d_on2's script record (as SCE_ESPR3D_REC but dir_y is unsigned)
+// Sce_espr3d_on2's script record (as SCE_ESPR3D_REC but byte 1 is read and dir_y is unsigned)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT D0;          // sprite kind bits
-    UCHAR Dummy1[2];   // unused
-    USHORT Bit;         // Esp_call3D2 flag bits
+    UCHAR Dummy[2];    // [0] opcode, [1] the sprite's Id2
+    USHORT D0;          // low byte effect id, high byte effect type
+    UCHAR Dummy1[2];   // Get_matrix work kind and number
+    USHORT Bit;         // low half of the Esp_call3D2 bit word (the sprite's Mag)
     SHORT vx;           // position x
     SHORT vy;           // position y
     SHORT vz;           // position z
-    SHORT Svec2[3];     // second position (vx, vy, vz)
+    SHORT Svec2[3];     // second vector, stored into the sprite's Cdir_x/y/z
     USHORT dir_y;       // Y direction, unsigned
 } SCE_ESPR3D2_REC;
 
-/*
-    Plc_dest's script record. Dest_x/Dest_z are kept signed. Dest indexes the
-    sub-player speed tables (SPL_TBL.H): Subpl_walk[Id][1] etc. give the
-    motion speed, at index Id + 0x10 for Id < 0x10 or Id - 0x40 otherwise.
-*/
+// Plc_dest's script record (Dest_x/Dest_z are kept signed)
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
+    UCHAR Dummy[4];    // [0] opcode, [1] not read, [2] Routine_1 value, [3] Set_flg_no
     SHORT Dest_x;       // destination x
     SHORT Dest_z;       // destination z
 } SCE_PLC_DEST_REC;
@@ -261,91 +255,88 @@ typedef struct
 // Plc_neck's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] neck mode (PLC_NECK_*)
     SHORT Px;           // neck target x (or work type, for PLC_NECK_TRACE)
     SHORT Py;           // neck target y (or enemy number, for PLC_NECK_TRACE)
     SHORT Pz;           // neck target z
     USHORT Attr;        // part-8 attribute halfword
 } SCE_PLC_NECK_REC;
 
-// the four bytes of SCE_TASK.R_no_bak, as one ULONG; Routine_0..3 are its byte lanes, low byte first
+// four routine bytes in word order, low byte first; not referenced
 typedef struct
 {
-    UCHAR Routine_0;    // current routine, byte 0 (low)
-    UCHAR Routine_1;    // current routine, byte 1
-    UCHAR Routine_2;    // current routine, byte 2
-    UCHAR Routine_3;    // current routine, byte 3 (high)
+    UCHAR Routine_0;    // byte 0 (low)
+    UCHAR Routine_1;    // byte 1
+    UCHAR Routine_2;    // byte 2
+    UCHAR Routine_3;    // byte 3 (high)
 } SCE_ROUT_BYTES;
 
 // Plc_flg's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] operation (PLC_FLG_*)
     USHORT Val;         // value to set/OR/XOR into Sce_flg
 } SCE_PLC_FLG_REC;
 
 // Plc_rot's script record (Val is kept signed)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] target (PLC_ROT_*)
     SHORT Val;          // value to store into Sce_free0 or Sce_free1
 } SCE_PLC_ROT_REC;
 
 /*
-    Layout of the ITPS_ITP file image that Sce_Item_get loads at
-    G.pFree_work. Set_item hands the table address to Pix_trans, which
-    uploads a 20x30 halfword rectangle and, for items that need two icons, a
-    second one 1200 bytes further in, so the table is two 20x30 16-bit
-    images. ST_SUB02.H's St_item_tbl is the same object. Only the table
-    offset and the file size are proven; the data before and after it is not
-    decoded.
-*/
+    layout of the 0x3000-byte ITPS_ITP block that Sce_Item_get loads at
+    G.pFree_work. Set_item hands the Item_img address to Pix_trans, which
+    uploads a rectangle 20 halfwords wide by 30 lines and, for items that take
+    two slots, a second one 1200 bytes further in. Only Item_img is used here.
+ */
 typedef struct
 {
-    UCHAR Head[0x21A0];                   // undecoded header
-    USHORT Item_img[2][30][20];           // two 20x30 16-bit icon images
-    UCHAR Tail[0x3000 - 0x21A0 - sizeof(USHORT) * 2 * 30 * 20];    // undecoded trailer
+    UCHAR Head[0x21A0];                   // not accessed through this struct
+    USHORT Item_img[2][30][20];           // two icon images of 20 x 30 halfwords
+    UCHAR Tail[0x3000 - 0x21A0 - sizeof(USHORT) * 2 * 30 * 20];    // not accessed through this struct
 } SCE_ITP_BUF;
 
 // Sce_key_ck and Sce_trg_ck's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] result when a masked key is set
     USHORT Mask;        // pad key mask to test
 } SCE_KEY_REC;
 
 // Sce_fade_set's script record
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
-    SHORT Add;          // fade adjust, sign-extended
+    UCHAR Dummy[4];    // [0] opcode, [1] fade channel, [2] Fade_set high byte (Hrate), [3] colour mask
+    SHORT Add;          // brightness step per frame, sign-extended
 } SCE_FADE_REC;
 
 // Sce_fade_adjust's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    SHORT Kido;         // fade intensity
+    UCHAR Dummy[2];    // [0] opcode, [1] fade channel
+    SHORT Kido;         // fade brightness
 } SCE_FADE_ADJ_REC;
 
 // Xa_on's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT no;          // XA track number
+    UCHAR Dummy[2];    // [0] opcode, [1] Xa_play mode
+    USHORT no;          // XA segment number
 } SCE_XA_REC;
 
 // Sce_line_start's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    USHORT Prio;        // line_mode_set priority
+    UCHAR Dummy[2];    // [0] opcode, [1] line_mode_set ordering table number
+    USHORT Prio;        // line_mode_set ordering table slot
 } SCE_LINE_START_REC;
 
 // Sce_line_main's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] screen line number
     SHORT Slide_ofs;    // line_trans slide offset
     SHORT Copy_ofs;     // line_trans copy offset
 } SCE_LINE_MAIN_REC;
@@ -353,39 +344,39 @@ typedef struct
 // Light_pos_set and Light_pos_set2's script record (Val is kept signed)
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
+    UCHAR Dummy[4];    // [0] opcode, [1] camera cut (Light_pos_set2 only), [2] light number, [3] axis
     USHORT Val;         // new axis position
 } SCE_LIGHT_POS_REC;
 
-// Sce_bgmtbl_set's script record; the Unk fields' meaning is not decoded
+// Sce_bgmtbl_set's script record (not referenced: Sce_bgmtbl_set reads the raw offsets)
 typedef struct
 {
-    UCHAR Unk_00[2];    // unused
-    USHORT Unk_02;       // forwarded to Snd_bgm_tbl_set, bits 16..31
-    USHORT Unk_04;       // forwarded to Snd_bgm_tbl_set, bits 0..7
-    USHORT Unk_06;       // forwarded to Snd_bgm_tbl_set, bits 8..15
+    UCHAR Unk_00[2];    // [0] opcode, [1] not read
+    USHORT Unk_02;       // bits 16..31 of the Snd_bgm_tbl_set code: stage + 1 (high byte), room (low byte)
+    USHORT Unk_04;       // ORed unshifted into code bits 0..15
+    USHORT Unk_06;       // ORed unshifted into code bits 0..15
 } SCE_BGMTBL_REC;
 
-// Kage_set's script record; the Unk fields' meaning is not decoded
+// Kage_set's script record (only its size is used; Kage_set reads the raw offsets)
 typedef struct
 {
-    UCHAR Unk_00;    // work-kind byte (switched on)
-    UCHAR Unk_01;    // enemy index, used when Unk_00 selects WORK_TYPE_ENEMY
-    UCHAR Unk_02;    // Kage_work_color_set colour byte 0
-    UCHAR Unk_03;    // Kage_work_color_set colour byte 1
-    UCHAR Unk_04;    // Kage_work_color_set colour byte 2
-    UCHAR Unk_05;    // unused padding byte, read but not forwarded
+    UCHAR Unk_00;    // opcode
+    UCHAR Unk_01;    // work kind (WORK_TYPE_*)
+    UCHAR Unk_02;    // signed enemy number, used for WORK_TYPE_ENEMY
+    UCHAR Unk_03;    // Kage_work_color_set colour byte 0
+    UCHAR Unk_04;    // Kage_work_color_set colour byte 1
+    UCHAR Unk_05;    // Kage_work_color_set colour byte 2
     USHORT Unk_06;    // shadow Half_x
     USHORT Unk_08;    // shadow Half_z
     USHORT Unk_0a;    // shadow Off_x
     USHORT Unk_0c;    // shadow Off_z
 } SCE_KAGE_REC;
 
-// Sce_parts_bomb's script record; the Unk fields' meaning is not decoded
+// Sce_parts_bomb's script record; the fields are named by the part member each one sets
 typedef struct
 {
-    UCHAR Unk_00;    // unused
-    UCHAR Unk_01;    // unused
+    UCHAR Unk_00;    // opcode
+    UCHAR Unk_01;    // not read
     UCHAR Unk_02;    // body-part index
     UCHAR Unk_03;    // colour byte 0
     UCHAR Unk_04;    // colour byte 1
@@ -400,75 +391,75 @@ typedef struct
 // Light_kido_set's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] light number
     USHORT Val;         // new light intensity
 } SCE_LIGHT_KIDO_REC;
 
 // Light_kido_set2's script record
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
+    UCHAR Dummy[4];    // [0] opcode, [1] not read, [2] camera cut, [3] light number
     USHORT Val;         // new light intensity
 } SCE_LIGHT_KIDO2_REC;
 
 // Sce_scr_move's script record (Scrl_y is kept signed)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] not read
     SHORT Scrl_y;       // new vertical scroll offset
 } SCE_SCR_MOVE_REC;
 
 // Mirror_set's script record (fields are kept signed)
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] G.Mirror_flg (mirror plane axis)
     SHORT Mirror_pos;   // mirror plane position
-    SHORT Mirror_min;   // mirror plane minimum
-    SHORT Mirror_max;   // mirror plane maximum
+    SHORT Mirror_min;   // mirror lower bound along its other horizontal axis
+    SHORT Mirror_max;   // mirror upper bound along its other horizontal axis
 } SCE_MIRROR_REC;
 
-// Sce_parts_down's script record; the +8 field is stored as a byte into Timer1
+// Sce_parts_down's script record; each field is named by the part member it sets, and the +8 field is stored as a byte
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
-    SHORT Old_x;        // fallen-off position x
-    SHORT Old_z;        // fallen-off position z
-    SHORT Old_y;        // fallen-off position y
+    UCHAR Dummy[2];    // [0] opcode, [1] body-part index
+    SHORT Old_x;        // part Old_x
+    SHORT Old_z;        // part Old_z
+    SHORT Old_y;        // part Old_y
     SHORT Timer1;       // stored into Timer1 as a byte
-    SHORT Old_x2;       // secondary fallen-off position x
-    SHORT Old_y2;       // secondary fallen-off position y
-    SHORT Old_z2;       // secondary fallen-off position z
+    SHORT Old_x2;       // part Old_x2
+    SHORT Old_y2;       // part Old_y2
+    SHORT Old_z2;       // part Old_z2
 } SCE_PARTS_DOWN_REC;
 
 // Sce_em_pos_ck's script record
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
+    UCHAR Dummy[4];    // [0] opcode, [1] and [2] G.pEnemy indices, [3] Sca_ck_line Flg
     USHORT Att;         // line-check attribute
 } SCE_EM_POS_REC;
 
 // Vib_set0 and Vib_set1's script record
 typedef struct
 {
-    UCHAR Dummy[2];    // unused
+    UCHAR Dummy[2];    // [0] opcode, [1] power (Vib_set1 only)
     USHORT Time;         // rumble duration
-    USHORT Attr;         // rumble attribute
+    USHORT Attr;         // start delay
 } SCE_VIB_REC;
 
 // Vib_fade_set's script record
 typedef struct
 {
-    UCHAR Dummy[4];    // unused
+    UCHAR Dummy[4];    // [0] opcode, [1] not read, [2] start power, [3] end power
     USHORT Time;         // ramp duration
-    USHORT Attr;         // ramp attribute
+    USHORT Attr;         // start delay
 } SCE_VIB_FADE_REC;
 
 ULONG Se_on(SCE_TASK* pSce)
 {
     register UCHAR* pData;    // script record being decoded (pSce->Data)
-    register ULONG D0;    // pData[1]: sound bits 24..31 (Type byte)
-    register ULONG D1;    // *(SHORT*)(pData+2): D0 field (channel/bank)
-    register ULONG D2;    // *(SHORT*)(pData+4): D1 field (work-type/index)
+    register ULONG D0;    // pData[1]: SE bank
+    register ULONG D1;    // halfword at +2: low byte SE number, high byte 3D flag
+    register ULONG D2;    // halfword at +4: low byte work kind, high byte work number
     register ULONG Pos_x;    // world X of the referenced work (0 for WORK_TYPE_POSITION), added to the record's x offset
     register ULONG Pos_y;    // world Y of the referenced work (0 for WORK_TYPE_POSITION), added to the record's y offset
     register ULONG Pos_z;    // world Z of the referenced work (0 for WORK_TYPE_POSITION), added to the record's z offset
@@ -519,7 +510,7 @@ ULONG Sca_id_set(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
     SCA_DATA* pSca;    // SCA_DATA record being modified
-    ULONG Slot;    // pData[1] + 1: index of the target SCA_DATA record
+    ULONG Slot;    // pData[1] + 1: index of the target SCA_DATA record (index 0 is the list header)
 
     pData = pSce->Data;
     Slot = pData[1] + 1;
@@ -532,8 +523,8 @@ ULONG Sca_id_set(SCE_TASK* pSce)
 ULONG Sce_espr_on(SCE_TASK* pSce)
 {
     register UCHAR* pData;    // script record being decoded (pSce->Data)
-    register ULONG D0;    // sprite kind bits (record +2)
-    register LONG D1;    // record +4 work selector, then reused for the Esp_call flag bits at +6
+    register ULONG D0;    // effect id and type (record +2)
+    register LONG D1;    // record +4 work selector, then reused for the halfword at +6 (Mag)
     SVECTOR Svec;    // sprite position offset
     MATRIX* pMat;    // matrix the sprite is attached to
 
@@ -558,9 +549,9 @@ ULONG Sce_espr_on(SCE_TASK* pSce)
 ULONG Sce_espr_on2(SCE_TASK* pSce)
 {
     register UCHAR* pData;    // script record being decoded (pSce->Data)
-    register ULONG D0;    // sprite kind bits (record +2)
-    register LONG D1;    // record +4 work selector, then reused for the Esp_call2 flag bits
-    ULONG Arg;    // Esp_call2 flag word
+    register ULONG D0;    // effect id and type (record +2)
+    register LONG D1;    // record +4 work selector, then reused for the halfword at +6 (Mag)
+    ULONG Arg;    // Esp_call2 bit word
     SVECTOR Svec;    // sprite position offset
     MATRIX* pMat;    // matrix the sprite is attached to
 
@@ -570,7 +561,7 @@ ULONG Sce_espr_on2(SCE_TASK* pSce)
 
     pMat = Get_matrix(D1 & 0xFF, D1 >> 8);
 
-    // reads Bit before vx, and builds the Esp_call2 flag word before the SVECTOR copy
+    // reads Bit before vx, and builds the Esp_call2 bit word before the SVECTOR copy
     D1 = ((SCE_ESPR2_REC*)pData)->Bit;
     Arg = (D0 << 24) | ((D0 >> 8) << 16) | D1;
     Svec.vx = (USHORT)((SCE_ESPR2_REC*)pData)->vx;
@@ -586,19 +577,19 @@ ULONG Sce_espr_on2(SCE_TASK* pSce)
 ULONG Sce_espr3d_on(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
-    ULONG D0;    // sprite kind bits (record +2)
+    ULONG D0;    // effect id and type (record +2)
     INT Mat;    // halfword at +4: low byte work kind, high byte work number
-    ULONG Arg;    // Esp_call3D flag word
+    ULONG Arg;    // Esp_call3D bit word
     MATRIX* pMat;    // matrix the sprite is attached to
-    SVECTOR Svec;    // first sprite position
-    SVECTOR Svec2;    // second sprite position
+    SVECTOR Svec;    // sprite position offset
+    SVECTOR Svec2;    // second vector, goes to the sprite's Cdir
 
     pData = pSce->Data;
     D0 = ((SCE_ESPR3D_REC*)pData)->D0;
     // reads the halfword at +4 once; the two Get_matrix arguments are its low byte and high byte
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
-    // builds the Esp_call3D flag word before the SVECTOR copies
+    // builds the Esp_call3D bit word before the SVECTOR copies
     Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_REC*)pData)->Bit;
     Svec.vx = ((SCE_ESPR3D_REC*)pData)->vx;
     Svec.vy = ((SCE_ESPR3D_REC*)pData)->vy;
@@ -614,19 +605,19 @@ ULONG Sce_espr3d_on(SCE_TASK* pSce)
 ULONG Sce_espr3d_on2(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
-    ULONG D0;    // sprite kind bits (record +2)
+    ULONG D0;    // effect id and type (record +2)
     INT Mat;    // halfword at +4: low byte work kind, high byte work number
-    ULONG Arg;    // Esp_call3D2 flag word
+    ULONG Arg;    // Esp_call3D2 bit word
     MATRIX* pMat;    // matrix the sprite is attached to
-    SVECTOR Svec;    // first sprite position
-    SVECTOR Svec2;    // second sprite position
+    SVECTOR Svec;    // sprite position offset
+    SVECTOR Svec2;    // second vector, goes to the sprite's Cdir
 
     pData = pSce->Data;
     D0 = ((SCE_ESPR3D2_REC*)pData)->D0;
     // reads the halfword at +4 once; the two Get_matrix arguments are its low byte and high byte
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
-    // builds the Esp_call3D2 flag word before the SVECTOR copies
+    // builds the Esp_call3D2 bit word before the SVECTOR copies
     Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D2_REC*)pData)->Bit;
     Svec.vx = ((SCE_ESPR3D2_REC*)pData)->vx;
     Svec.vy = ((SCE_ESPR3D2_REC*)pData)->vy;
@@ -662,7 +653,7 @@ ULONG Sce_espr_task(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
     MATRIX* pMat;    // matrix whose sprites are killed
-    ESP_WORK* pEsp;    // sprite slot being examined
+    ESP_WORK* pEsp;    // sprite slot being examined (0x60 slots)
     ULONG Kind;    // work kind byte (record +1), WORK_TYPE_ALL kills every sprite
     ULONG i;    // loop counter
 
@@ -748,11 +739,11 @@ ULONG Plc_motion(SCE_TASK* pSce)
     ENEMY_WORK* pEm;    // work being commanded
     UINT Move_no;    // motion number (record +2)
     USHORT Flg;    // initial Sce_flg value (record +3)
-    UINT Mode;    // routine selector (record +1)
+    UINT Mode;    // new Routine_1 value (record +1)
 
     pData = pSce->Data;
     pEm = pSce->pWork;
-    // reads the three record bytes before the first store, and reloads pSce->Data for the advance
+    // the three record bytes are read before the first store; pSce->Data is reloaded for the advance
     Move_no = pData[2];
     Flg = pData[3];
     Mode = pData[1];
@@ -770,8 +761,8 @@ ULONG Plc_dest(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
     ENEMY_WORK* pEm;    // work being commanded
-    UINT Id;    // work Id; selects the Subpl speed table row
-    UINT Mode;    // movement routine (record +2)
+    UINT Id;    // work Id; selects the Subpl table row
+    UINT Mode;    // new Routine_1 value (record +2)
     UINT Rout;    // new Routine word
     UCHAR Set_no;    // flag number stored into Set_flg_no (record +3)
 
@@ -858,11 +849,6 @@ ULONG Plc_gun(SCE_TASK* pSce)
 
 ULONG Plc_gun_eff(SCE_TASK* pSce)
 {
-    /*
-        writes a small stack frame with nine dead stores, in this order,
-        and never reads it back. The stores are real volatile writes; the
-        0x25D, 0x91 and -0x32 values are loaded into registers ahead of them.
-    */
     volatile ULONG Dead[3];    // dead stack frame: written, never read
     ULONG v25d;    // constant 0x25D, loaded with inline asm ahead of its stores
     ULONG k91;    // constant 0x91, loaded with inline asm ahead of its stores
@@ -887,7 +873,7 @@ ULONG Plc_gun_eff(SCE_TASK* pSce)
 ULONG Plc_neck(SCE_TASK* pSce)
 {
     ENEMY_WORK* pEm;    // work being commanded
-    PARTS_W* pParts;    // part 8 (neck) of the work
+    PARTS_W* pParts;    // part 8 of the work
     ULONG Mode;    // neck mode (record +1)
     LONG Px;    // neck target x, or work type for PLC_NECK_TRACE
     LONG Py;    // neck target y, or enemy number for PLC_NECK_TRACE
@@ -904,7 +890,8 @@ ULONG Plc_neck(SCE_TASK* pSce)
     // the USHORT field is read through a SHORT lvalue, so it stays sign-extended
     Attr = *(SHORT*)&((SCE_PLC_NECK_REC*)pSce->Data)->Attr;
 
-    // case bodies are laid out as FRONT, ANGLE, YES, NO, COORD/TRACE, AUTO
+    // the case order here (FRONT, ANGLE, YES, NO, COORD/TRACE, AUTO) fixes the layout of the generated code;
+    // other modes leave only NECK_FLG_SCE_SPEED set
     switch (Mode)
     {
     case PLC_NECK_FRONT:
@@ -1000,10 +987,10 @@ ULONG Plc_flg(SCE_TASK* pSce)
     pData = pSce->Data;
     Val = ((SCE_PLC_FLG_REC*)pData)->Val;
     /*
-        the operation is tested against EQUAL, OR and XOR first, and the
-        three bodies run after the tests (OR, EQUAL, XOR), OR and XOR
-        sharing the final store; a switch or an if chain lays the code out
-        differently.
+        the operation is tested against EQUAL, OR and XOR in that order, with
+        the three bodies placed after the tests as OR, EQUAL, XOR; a switch or
+        an if chain would lay the code out differently. any other operation
+        value leaves Sce_flg unchanged.
     */
     if (pData[1] == PLC_FLG_EQUAL) goto equal;
     if (pData[1] == PLC_FLG_OR) goto or;
@@ -1029,7 +1016,6 @@ ULONG Plc_rot(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
-    // branches on the kind byte like a switch, and reloads pSce->Data for the advance
     switch (pData[1])
     {
     case PLC_ROT_SCE_FREE0:
@@ -1053,14 +1039,13 @@ ULONG Plc_cnt(SCE_TASK* pSce)
 ULONG Sce_em_set(SCE_TASK* pSce)
 {
     register tagGLOBAL* pG = &G;    // local alias for global G state
-    register LONG Em_no;    // work slot index: record Em_no + 2 (-1 selects the player slot)
+    register LONG Em_no;    // G.pEnemy index: record Em_no + 2 (-1 gives slot 1, the sub-player)
     register ULONG Mem_top;    // next free work address while the enemy is built
     register ULONG Kind;    // enemy kind from Em_kind_search
     register ENEMY_WORK* pEm;    // work being initialised
     register ENEMY_WORK* pT;    // work of the previous spawn (Sce.pC_em before it is reassigned)
     register ULONG* A0;    // spawn-flag array (Enemy_flg or Enemy_flg2)
 
-    // Spawn one enemy from the SCE_EM_SET record
     pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
 
     if (G.SaveData.Stage_no >= 3)
@@ -1102,7 +1087,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
     pEm->Be_flg = 1;
     pEm->Se_type = pSce_em->Sound_flg;
 
-    // Se_tmp0 / Se_tmp1 bookkeeping
+    // remember the Sound_flg values for Sce_se_set: the first nonzero one in Se_tmp0, the latest different one in Se_tmp1
     if (Sce.Se_tmp0 != pSce_em->Sound_flg)
     {
         if (Sce.Se_tmp0 != 0)
@@ -1242,15 +1227,15 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     ULONG* pExFlg; // ExData2 / ExData3
     ULONG* pTarget;    // flag array that receives the Flg_on
     ULONG Map;    // map number of the current stage and room
-    UCHAR Prob;    // spawn probability in percent (record _pad16)
+    UCHAR Prob;    // threshold for the roll, in percent (record _pad16)
     UCHAR Bit;    // Em_set_flg bit to set
-    LONG Rv;    // random roll scaled to 0..99
+    LONG Rv;    // Rnd() * 100; shifted right 8 gives 0..99
 
     pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
     /*
-        branches the same way Sce_em_set tests Stage_no/STAT_SPECIAL_RUN: a
-        duplicated-consequent if/else-if/else, both direct G.-accesses, not
-        one OR'd condition through pG.
+        written as in Sce_em_set, for code generation: an if/else-if/else with
+        a duplicated body and direct G. accesses, not one OR'd condition
+        through pG.
     */
     if (G.SaveData.Stage_no >= 3)
     {
@@ -1276,7 +1261,8 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
         {
             Rv += 0xFF;
         }
-        // each branch reloads pSce_em and Em_set_flg, and reaches one shared Flg_on call
+        // a roll below Prob sets the bit in the ExData array, otherwise in the enemy flag array (which blocks the
+        // spawn below). each branch reloads pSce_em and Em_set_flg and reaches one shared Flg_on call
         pTarget = pExFlg;
         if ((ULONG)(Rv >> 8) < (ULONG)Prob)
         {
@@ -1294,7 +1280,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
         {
             // Spawn one enemy from the SCE_EM_SET record
             UCHAR* pNext;    // free-work cursor while the enemy is built
-            INT Id;    // work slot index: record Em_no + 2
+            INT Id;    // G.pEnemy index: record Em_no + 2
             UCHAR Ty;    // enemy Id, selects the Sc_id
             UCHAR Se;    // Sound_flg of the record
             ULONG Rv;    // Em_kind_search result, then the PartsWork_set result
@@ -1303,7 +1289,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             SCE_EM_SET_WORK* pRec;    // alias of the spawn record pSce_em
 
             Em_bin_load(pSce_em->Id);
-            Id = pSce_em->Em_no + 2; // -1 selects the player slot; work slot = Em_no + 2
+            Id = pSce_em->Em_no + 2; // -1 gives slot 1, the sub-player, which is not counted in Enemy_num
             if (Id != 1)
             {
                 pG->Enemy_num++;
@@ -1320,7 +1306,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Be_flg = 1;
             pEw->Se_type = pRec->Sound_flg;
 
-            // Se_tmp0 / Se_tmp1 bookkeeping
+            // same Se_tmp0 / Se_tmp1 bookkeeping as Sce_em_set
             Se = pSce_em->Sound_flg;
             if (Sce.Se_tmp0 != Se)
             {
@@ -1431,7 +1417,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Move_no = 0;
             pEw->Timer0 = pSce_em->Motion;
             pEw->Timer1 = pSce_em->Ctr_flg;
-            if ((pEw->Type & 0x4000) != 0) // Type 0x4000: locks yaw/pitch and switches to cutscene turn speed
+            if ((pEw->Type & 0x4000) != 0) // Type 0x4000: neck starts with yaw locked, pitch frozen, script speed
             {
                 pEw->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
             }
@@ -1444,7 +1430,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
 ULONG Sce_key_ck(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
-    ULONG Res;    // result when the key test passes (record +1)
+    ULONG Res;    // result when the key test passes (record +1), inverted in bit 0 otherwise
     ULONG Ret;    // return value
     ULONG Mask;    // pad key mask to test
 
@@ -1496,9 +1482,9 @@ ULONG Sce_bgm_control(SCE_TASK* pSce)
 
 ULONG Sce_bgmtbl_set(SCE_TASK* pSce)
 {
-    register ULONG D0;    // record +2, bits 16..31 of the Snd_bgm_tbl_set argument
-    register ULONG D1;    // record +4, bits 0..7 of the argument
-    register ULONG D2;    // record +6, bits 8..15 of the argument
+    register ULONG D0;    // record +2, bits 16..31 of the Snd_bgm_tbl_set code
+    register ULONG D1;    // record +4, ORed into the code unshifted
+    register ULONG D2;    // record +6, ORed into the code unshifted
 
     D0 = *(USHORT*)(pSce->Data + 2);
     D1 = *(USHORT*)(pSce->Data + 4);
@@ -1515,7 +1501,7 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
     UINT Idx;    // fade channel index (record +1)
-    SHORT Add;    // fade adjust amount, signed
+    SHORT Add;    // brightness step per frame, signed
     USHORT Add_u;    // Add reinterpreted as unsigned
     SHORT* pFade;    // intensity of the fade channel just set
     RECT Rc;    // full-screen rectangle (320x240) for Fade_adjust
@@ -1597,9 +1583,9 @@ ULONG Se_vol(SCE_TASK* pSce)
 ULONG Sce_shake_on(SCE_TASK* pSce)
 {
     register LONG i;    // loop counter
-    register LONG D0;    // shake slide offset (record +1, signed)
-    register LONG D1;    // shake copy offset (record +2, signed)
-    register LONG Ofs;    // Y offset of the back buffer's draw environment
+    register LONG D0;    // horizontal slide (record +1, signed)
+    register LONG D1;    // source line offset (record +2, signed)
+    register LONG Ofs;    // Y offset of the current draw environment (Main.pDb->Draw)
 
     D0 = *(SCHAR*)(pSce->Data + 1);
     D1 = *(SCHAR*)(pSce->Data + 2);
@@ -1624,8 +1610,8 @@ ULONG Sce_shake_on(SCE_TASK* pSce)
 ULONG Sce_line_start(SCE_TASK* pSce)
 {
     /*
-        line_mode_set is called through an int-returning function type, as
-        Sce_espr_kill2 does with Esp_kill2; the value is ignored.
+        line_mode_set is VOID but is called through an int-returning function
+        type; the value is ignored.
     */
     ((LONG (*)(ULONG, ULONG))line_mode_set)((UINT)pSce->Data[1], (UINT)((SCE_LINE_START_REC*)pSce->Data)->Prio);
     pSce->Data += 4;
@@ -1659,7 +1645,7 @@ ULONG Mizu_div_set(SCE_TASK* pSce)
     UINT Div_num;    // number of division primitive sets (record +1)
     INT i;    // loop counter
     INT j;    // loop counter
-    ULONG Ret;    // pSce->Data first, then the return value
+    ULONG Ret;    // pSce->Data first, then 1; stays the script pointer when Div_num is 0
 
     Ret = (ULONG)pSce->Data;
     Div_num = ((UCHAR*)Ret)[1];
@@ -1675,8 +1661,8 @@ ULONG Mizu_div_set(SCE_TASK* pSce)
             {
                 for (j = 2; j != 0; j--)
                 {
-                    // fills one GT4 division primitive from an 8-byte coord row: a fixed header
-                    // and rgb, with u = x*0x7F/0x12 and v = y*7 per vertex
+                    // fills one GT4 division primitive from an 8-byte coord row (x, z for 4 corners): a fixed
+                    // tag, code and grey rgb, with u = x*0x7F/0x12 and v = z*7 per vertex
                     ((POLY_GT4*)pPrim0)->tag = 0x0C000000;
                     *(ULONG*)&((POLY_GT4*)pPrim0)->r0 = 0x3E808080;
                     ((POLY_GT4*)pPrim0)->u0 = (UCHAR)(((INT)Div_prim_coord[i][0] * 0x7F) / 0x12);
@@ -1719,7 +1705,7 @@ ULONG Sce_Item_cmp(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
     UCHAR Num;    // quantity of the equipped item (0 if none)
     UCHAR Val;    // comparison operand (record +2)
-    ULONG Res;    // comparison result
+    ULONG Res;    // result of "Num op Val", op = record +1 (CMP_*); 1 for any other op
 
     pData = pSce->Data;
     if ((St.Equip_item_no & 0x80) == 0)
@@ -1837,7 +1823,7 @@ ULONG Sce_Item_get(SCE_TASK* pSce)
     Cd.Fsize = 0x3000;
     Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + Id * 6;
     Cd.Fsum = Itp_check_sum[Id];
-    Cd_read(ITPS_ITP, (ULONG*)G.pFree_work, 2, (UCHAR*)"ITP"); // "ITP" is the last item of SCE2's .rdata
+    Cd_read(ITPS_ITP, (ULONG*)G.pFree_work, 2, (UCHAR*)"ITP");
     Set_item(Id, (UINT)pSce->Data[2], (ULONG*)((SCE_ITP_BUF*)G.pFree_work)->Item_img);
     pSce->Data += 3;
     return 1;
@@ -1863,9 +1849,9 @@ ULONG Kage_set(SCE_TASK* pSce)
         break;
     }
     /*
-        the shadow pointer is left unassigned for kinds 0 and >3 (no NULL
-        initialiser); pSce->Data is reloaded before every field, since
-        stores through pKage may alias it.
+        the shadow pointer is left unassigned for any kind other than 1..3 (no
+        NULL initialiser) and is still written through; pSce->Data is reloaded
+        before every field, since stores through pKage may alias it.
     */
     D0 = pSce->Data[3];
     D1 = pSce->Data[4];
@@ -1883,6 +1869,7 @@ ULONG Kage_set(SCE_TASK* pSce)
     pKage->Half_z = *(USHORT*)(pSce->Data + 8);
     pKage->Off_x = *(USHORT*)(pSce->Data + 10);
     pKage->Off_z = *(USHORT*)(pSce->Data + 12);
+    // both arms of this test are identical
     if (pKage->Half_x)
     {
         pSce->Data += sizeof(SCE_KAGE_REC);
@@ -1904,7 +1891,6 @@ ULONG Light_pos_set(SCE_TASK* pSce)
     pData = pSce->Data;
     pPos_work = (G.pRoom)->pLight[G.SaveData.Cut_no].Pos + pData[2];
     Axis = pData[3];
-    // 12 is tested first, then 11 or 13, with the bodies placed after the compares
     switch (Axis)
     {
     case MEMBER_POS_X:
@@ -1954,7 +1940,6 @@ ULONG Light_pos_set2(SCE_TASK* pSce)
     pData = pSce->Data;
     pPos_work = (G.pRoom)->pLight[pData[1]].Pos + pData[2];
     Axis = pData[3];
-    // 12 is tested first, then 11 or 13, as in Light_pos_set
     switch (Axis)
     {
     case MEMBER_POS_X:
@@ -2004,14 +1989,14 @@ ULONG Sce_scr_move(SCE_TASK* pSce)
 
 ULONG Flr_set(SCE_TASK* pSce)
 {
-    USHORT* A0;    // floor entry flag word being edited
-    ULONG D0;    // floor number (record +1)
+    USHORT* A0;    // floor block, then the flag word being edited
+    ULONG D0;    // floor entry number (record +1)
 
     /*
-        Data[1] is the floor number, Data[2] the mode (1 clears bit 0x80,
-        anything else sets it). The floor block starts with a USHORT count;
-        entries are 12 bytes (6 USHORTs) and the flag word read here is at
-        +10 of the entry, i.e. +12 bytes from the block start for entry 0.
+        the floor block starts with a USHORT count; entries are 12 bytes
+        (6 USHORTs) and the flag word edited here is at +10 of the entry,
+        i.e. +12 bytes from the block start for entry 0. the double negation
+        in the address expression is a code-generation form.
     */
     A0 = (USHORT*)(G.pRoom)->pFloor;
     D0 = pSce->Data[1];
@@ -2045,7 +2030,7 @@ ULONG Movie_on(SCE_TASK* pSce)
 
 ULONG Splc_ret(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEw;    // sub-player work
+    ENEMY_WORK* pEw;    // the task's work
 
     pEw = pSce->pWork;
     *(UINT*)&pEw->Routine_0 = 0x1; // Routine_0 1, Routine_1 0, Routine_2 0, Routine_3 0, as one word store
@@ -2066,7 +2051,7 @@ ULONG Splc_ret(SCE_TASK* pSce)
 
 ULONG Splc_sce(SCE_TASK* pSce)
 {
-    ENEMY_WORK* pEw;    // sub-player work
+    ENEMY_WORK* pEw;    // the task's work
 
     pEw = pSce->pWork;
     *(UINT*)&pEw->Routine_0 = 0x604; // Routine_0 4, Routine_1 6, Routine_2 0, Routine_3 0, as one word store
@@ -2104,7 +2089,7 @@ ULONG Mirror_set(SCE_TASK* pSce)
 ULONG Sce_parts_bomb(SCE_TASK* pSce)
 {
     SCE_PARTS_BOMB_REC* pData;    // script record being decoded (pSce->Data)
-    PARTS_W* pP_ptr;    // body part being detonated
+    PARTS_W* pP_ptr;    // body part being set up
     UINT Rgb;    // polygon colour packed as r | g << 8 | b << 16
 
     pData = (SCE_PARTS_BOMB_REC*)pSce->Data;
@@ -2127,7 +2112,7 @@ ULONG Sce_parts_bomb(SCE_TASK* pSce)
 ULONG Sce_parts_down(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
-    PARTS_W* pP_ptr;    // body part that falls off
+    PARTS_W* pP_ptr;    // body part being set up
 
     pData = pSce->Data;
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData[1];
@@ -2197,7 +2182,7 @@ ULONG Sce_em_pos_ck(SCE_TASK* pSce)
     ENEMY_WORK** ppEm2;    // slot of the second work
     VECTOR Vec1;    // position of the first work
     VECTOR Vec2;    // position of the second work
-    ULONG Res;    // Sca_ck_line result (0 when the line is clear)
+    ULONG Res;    // Sca_ck_line result (0 when nothing blocks the line)
 
     pData = pSce->Data;
     ppEm1 = &G.pEnemy[pData[1]];
@@ -2246,9 +2231,8 @@ ULONG Vib_set1(SCE_TASK* pSce)
 
     pData = pSce->Data;
     /*
-        Pad_vib_set1 is called as a function with a return value, even
-        though it never sets one; the cast gives the call that
-        non-void return type, and the value is not used.
+        Pad_vib_set1 is VOID but is called through a value-returning function
+        type; the value is not used. the power is record byte 1.
     */
     ((UCHAR (*)(LONG, LONG, LONG))Pad_vib_set1)(((SCE_VIB_REC*)pData)->Time, pData[1], ((SCE_VIB_REC*)pData)->Attr);
     pSce->Data += 6;

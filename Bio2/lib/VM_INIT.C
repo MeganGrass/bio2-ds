@@ -1,11 +1,7 @@
-/* vm_init.c - LIBSND member VM_INIT (_SsVmInit).  The PsyQ 4.0 member is
- * 784 bytes and never calls a voice-attribute setter; this revision
- * (800 bytes) is the older one: for every voice it resets the
- * 0x36-byte voice record (see struct SpuVoice in libsnd_private.h), loads a
- * SpuVoiceAttr that silences the voice, hands it to the SPU voice-attribute
- * setter (sub_8007F478, UT_AKO) and calls _SsVmKeyOffNow.  Built like the
- * library (-O2 -G0 -funsigned-char).  The 272-byte record area given to
- * SpuInitMalloc is this member's own .bss (stock: _ss_spu_vm_rec). */
+/* vm_init.c - LIBSND member VM_INIT (_SsVmInit).  It silences the voices through
+ * sub_8007F478 (UT_AKO) and uses the 0x36-byte voice record (struct SpuVoice in
+ * libsnd_private.h).  The SpuInitMalloc record area is this member's own .bss.
+ * Built like the library (-O2 -G0 -funsigned-char). */
 #include "libsnd_private.h"
 
 extern long SpuInitMalloc(long num, char* top);
@@ -28,7 +24,7 @@ extern unsigned char _svm_auto_kof_mode;
 extern struct SpuRevAttr _svm_rattr;
 extern short kMaxPrograms;
 
-/* 272 bytes; the member hands SpuInitMalloc the table at +8 (the stock member's reference is .bss+8, so the first 8 bytes are never touched) */
+// SpuInitMalloc is given the table at +8; this member never touches the first 8 bytes
 static char _ss_spu_vm_rec[272];
 
 void _SsVmInit(voiceCount)

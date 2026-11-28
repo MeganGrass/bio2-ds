@@ -15,8 +15,8 @@
 
 struct tagBOX
 {
-    SHORT X;    // position
-    SHORT Z;    // position
+    SHORT X;    // corner X (smallest)
+    SHORT Z;    // corner Z (smallest)
     USHORT W;   // width
     USHORT D;   // depth
 };
@@ -27,120 +27,122 @@ struct tagIN_DOOR_WORK
     SHORT Next_pos_y;    // player position after the door
     SHORT Next_pos_z;    // player position after the door
     SHORT Next_cdir_y;   // player direction after the door
-    UCHAR Next_stage;    // room id after the door
-    UCHAR Next_room;     // room id after the door
+    UCHAR Next_stage;    // stage after the door (GAME.C takes it modulo 9)
+    UCHAR Next_room;     // room number after the door
     UCHAR Next_cut;      // camera cut after the door
     UCHAR Next_nfloor;   // floor number after the door
-    UCHAR Dtex_type;     // door texture type
-    UCHAR Door_type;     // door open/close style
-    UCHAR Knock_type;    // knock sound type
-    UCHAR Key_id;        // Key_flg bit (0x80 set = locked); usage-verified in Sce_Door
-    UCHAR Key_type;      // DOOR_KEY_TYPE_* or an item id; usage-verified in Sce_Door
+    UCHAR Dtex_type;     // door texture type (Dinfo index)
+    UCHAR Door_type;     // door style DOOR_*, bit 7 = DOOR_NOBU2
+    UCHAR Knock_type;    // not read by any C code in Bio2
+    UCHAR Key_id;        // bit 7: needs unlocking; bits 0-5: Key_flg bit that records it unlocked
+    UCHAR Key_type;      // DOOR_KEY_TYPE_* or the item id of the key
     UCHAR Free;          // padding
 };
 
 struct tagSCE_ITEM_DATA
 {
-    SHORT Data0;    // item id; usage-verified in Hikidashi_entrance
-    SHORT Data1;    // special-case value (2 for item 0x1E); usage-verified in Sce_Item
-    SHORT Data2;    // taken-flag index into Item_flg/Item_flg2; usage-verified in Sce_Hikidashi
-    UCHAR Om_no;    // index of the item's object model; usage-verified in Sce_Hikidashi
-    UCHAR Free;     // action flags (bit 0 = ITEM_ACTION_KNEEL); usage-verified in Sce_Item
+    SHORT Data0;    // item id
+    SHORT Data1;    // item count (Sce_Item forces 2 for item 0x1E under SYS_ALT_DATA_SET)
+    SHORT Data2;    // taken-flag index into Item_flg/Item_flg2
+    UCHAR Om_no;    // index of the item's object model
+    UCHAR Free;     // action flags (bit 0 = ITEM_ACTION_KNEEL)
 };
 
+// used only inside ATE, which no code in Bio2 uses
 struct tagAOT_DATA
 {
-    UCHAR Be_flg;        // enabled flags
-    UCHAR Ck_bit;        // check bit
-    UCHAR Stage_bak;     // saved stage number
-    UCHAR Room_bak;      // saved room number
-    ULONG Data[44];      // AOT-specific data words
+    UCHAR Be_flg;
+    UCHAR Ck_bit;
+    UCHAR Stage_bak;
+    UCHAR Room_bak;
+    ULONG Data[44];
 };
 
-/* action-trigger (ATE) work used by the scene at-trigger checks: a main routine and sub routines, the
-   selection state, and the menu position and view fields used by the screens it opens. */
+// no code in Bio2 uses this struct
 struct tagATE
 {
-    UCHAR Main_rtn;              // main routine state
-    UCHAR Sub_rtn0;              // sub-routine state
-    UCHAR Sub_rtn1;              // sub-routine state
-    UCHAR Sub_rtn2;              // sub-routine state
-    UCHAR Sub_rtn3;              // sub-routine state
-    UCHAR Sub_rtn4;              // sub-routine state
-    UCHAR Sub_rtn5;              // sub-routine state
-    CHAR At_no;                  // selected AOT index
-    UCHAR Base_pos_no;           // base position number
-    UCHAR View_mode;             // view mode
-    UCHAR View_rtn;              // view routine state
-    UCHAR Bit_no;                // selected flag bit
-    UCHAR List_no;               // selected list entry
-    UCHAR Win_rtn;               // window routine state
-    UCHAR Padd1;                 // padding
-    UCHAR Padd2;                 // padding
-    SHORT Menu_x;                // menu screen position
-    SHORT Menu_y;                // menu screen position
-    SHORT Menu_w;                // menu screen size
-    SHORT Menu_h;                // menu screen size
-    SHORT Y_h;                   // menu row height
-    SHORT Pos[4][2];             // menu entry positions
-    LONG Viewx;                  // view camera position
-    LONG Viewy;                  // view camera position
-    LONG Viewz;                  // view camera position
-    LONG Gx;                     // view look-at point
-    LONG Gy;                     // view look-at point
-    UCHAR Stage_no_old;          // saved stage number before the view
-    UCHAR Room_no_old;           // saved room number before the view
-    UCHAR Cut_no_old;            // saved camera cut before the view
-    UCHAR nFloor_old;            // saved floor number before the view
-    SHORT Pos_x_old;             // saved player position before the view
-    SHORT Pos_y_old;             // saved player position before the view
-    SHORT Pos_z_old;             // saved player position before the view
-    SHORT Cdir_y_old;            // saved player direction before the view
-    POLY_F4 Tview[32][2];        // view-mode selection polygons
-    POLY_F4 Point[2];            // selection-marker polygons
-    POLY_F4 Bottom[2];           // frame polygons
-    POLY_F4 Top[2];              // frame polygons
-    LINE_F2 Waku[2][2][4];       // frame outline lines
-    LINE_F2 Point2[2][4];        // selection-marker outline lines
-    DR_MODE Draw_mode[2];        // GPU draw mode for the menu
-    TILE Menu_prim[2];           // menu background tile
-    UCHAR Aot_data_be[16];       // enabled flags for CAot_data
-    AOT_DATA Aot_data[16][32];   // per-room AOT data
-    AOT_DATA CAot_data[32];      // current room's AOT data
-    AOT_DATA* pCAot;             // AOT data currently selected
+    UCHAR Main_rtn;
+    UCHAR Sub_rtn0;
+    UCHAR Sub_rtn1;
+    UCHAR Sub_rtn2;
+    UCHAR Sub_rtn3;
+    UCHAR Sub_rtn4;
+    UCHAR Sub_rtn5;
+    CHAR At_no;
+    UCHAR Base_pos_no;
+    UCHAR View_mode;
+    UCHAR View_rtn;
+    UCHAR Bit_no;
+    UCHAR List_no;
+    UCHAR Win_rtn;
+    UCHAR Padd1;
+    UCHAR Padd2;
+    SHORT Menu_x;
+    SHORT Menu_y;
+    SHORT Menu_w;
+    SHORT Menu_h;
+    SHORT Y_h;
+    SHORT Pos[4][2];
+    LONG Viewx;
+    LONG Viewy;
+    LONG Viewz;
+    LONG Gx;
+    LONG Gy;
+    UCHAR Stage_no_old;
+    UCHAR Room_no_old;
+    UCHAR Cut_no_old;
+    UCHAR nFloor_old;
+    SHORT Pos_x_old;
+    SHORT Pos_y_old;
+    SHORT Pos_z_old;
+    SHORT Cdir_y_old;
+    POLY_F4 Tview[32][2];
+    POLY_F4 Point[2];
+    POLY_F4 Bottom[2];
+    POLY_F4 Top[2];
+    LINE_F2 Waku[2][2][4];
+    LINE_F2 Point2[2][4];
+    DR_MODE Draw_mode[2];
+    TILE Menu_prim[2];
+    UCHAR Aot_data_be[16];
+    AOT_DATA Aot_data[16][32];
+    AOT_DATA CAot_data[32];
+    AOT_DATA* pCAot;
 };
 
+// no code in Bio2 uses this struct
 struct tagMACRO_TBL
 {
-    ULONG Offset;     // byte offset into the macro buffer
-    USHORT Length;    // entry length
-    USHORT Num;       // entry count
+    ULONG Offset;
+    USHORT Length;
+    USHORT Num;
 };
 
+// no code in Bio2 uses this struct
 struct tagMACRO_WORK
 {
-    USHORT nAt_id;          // entry count
-    USHORT nFlg;            // entry count
-    USHORT nEvt;            // entry count
-    USHORT nIid;            // entry count
-    USHORT nMap;            // entry count
-    USHORT nFile;           // entry count
-    USHORT nImax;           // entry count
-    USHORT nIflg;           // entry count
-    USHORT nDtex;           // entry count
-    USHORT nDtype;          // entry count
-    MACRO_TBL* pAt_id;      // table of AOT id macros
-    MACRO_TBL* pFlg;        // table of flag macros
-    MACRO_TBL* pEvt;        // table of event macros
-    MACRO_TBL* pIid;        // table of item id macros
-    MACRO_TBL* pMap;        // table of map macros
-    MACRO_TBL* pFile;       // table of file macros
-    MACRO_TBL* pImax;       // table of max-count macros
-    MACRO_TBL* pIflg;       // table of item-flag macros
-    MACRO_TBL* pDtex;       // table of door-texture macros
-    MACRO_TBL* pDtype;      // table of door-type macros
-    MACRO_TBL* pMtbl;       // overall macro table
-    UCHAR* pBuff;           // raw macro source buffer
+    USHORT nAt_id;
+    USHORT nFlg;
+    USHORT nEvt;
+    USHORT nIid;
+    USHORT nMap;
+    USHORT nFile;
+    USHORT nImax;
+    USHORT nIflg;
+    USHORT nDtex;
+    USHORT nDtype;
+    MACRO_TBL* pAt_id;
+    MACRO_TBL* pFlg;
+    MACRO_TBL* pEvt;
+    MACRO_TBL* pIid;
+    MACRO_TBL* pMap;
+    MACRO_TBL* pFile;
+    MACRO_TBL* pImax;
+    MACRO_TBL* pIflg;
+    MACRO_TBL* pDtex;
+    MACRO_TBL* pDtype;
+    MACRO_TBL* pMtbl;
+    UCHAR* pBuff;
 };
 
 // AOT handler (entries of Sce_at_jump_tbl); argument = AOT data part
@@ -152,11 +154,11 @@ extern ULONG Old_Uatari;                      // U_atari saved before the hit te
 extern SCE_AT_FUNC Sce_at_jump_tbl[15];       // AOT handler table, indexed by SCE_AOT.Id
 
 /*
-    tests every registered AOT whose type matches attribute against pEm. AOT type SCE_UNDER is
-    tested at pEm's position (sets U_atari); SCE_FRONT is tested 620 units in front (sets F_atari).
-    auto_flg selects SCE_MANUAL (action button) or 0: with auto_flg == 0, every hit's handler is
-    called and 0 is returned; with auto_flg != 0, only the first hit with a nonzero Id is handled
-    and its result is returned.
+    tests every registered AOT whose Type shares a bit with attribute, on pEm's floor, against
+    pEm (also stored in G.pEm). SCE_UNDER AOTs are tested at pEm's position (sets U_atari);
+    SCE_FRONT ones 620 units in front (sets F_atari). auto_flg selects SCE_MANUAL (action
+    button) or 0: with auto_flg == 0, every hit's handler is called and 0 is returned; with
+    auto_flg != 0, only the first hit with a nonzero Id is handled and its result is returned.
 */
 ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg);
 
@@ -166,14 +168,16 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg);
 ULONG Nothing(VOID* pAot);
 
 /*
-    door (AOT 0x01): starts the door demo if the door is already unlocked, otherwise tries to
-    unlock it with the required key.
+    door (AOT 0x01): starts the door demo if the door needs no key or is already unlocked.
+    otherwise unlocks it (without entering) when it opens from this side or the player has the
+    key, or shows the locked message. does nothing while the player stands on an object model,
+    and only shows message 8 while a live partner has bit 0x2000 set in Free[2]. returns 0.
 */
 ULONG Sce_Door(VOID* pAot);
 
 /*
-    front function for Sce_Door: decrements the used key and, once it runs out, asks whether
-    to discard it.
+    front function for Sce_Door: after the message, decrements the used key and, once it runs
+    out, asks whether to discard it; a refusal leaves a count of 1.
 */
 VOID Key_lost(VOID);
 
@@ -184,19 +188,19 @@ VOID Key_lost(VOID);
 ULONG Sce_Item(VOID* pAot);
 
 /*
-    no action (AOT 0x03).
+    does nothing and returns 0 (AOT 0x03).
 */
 ULONG Sce_Normal(VOID* pAot);
 
 /*
     shows a message (AOT 0x04): Data0 is the message number, Data1 the attribute (+0x300),
-    Data2 the mode.
+    Data2 the high half of the stop-flag mask.
 */
 ULONG Sce_Message(VOID* pAot);
 
 /*
-    starts a script event (AOT 0x05) on task level Data0, using the byte at offset 3 as the
-    event number.
+    starts a script event (AOT 0x05) on task slot Data0, using the byte at offset 3 as the
+    event number; does nothing while Stop_flg bit 0x2000000 is set.
 */
 ULONG Sce_Event(VOID* pAot);
 
@@ -207,7 +211,7 @@ ULONG Sce_Event(VOID* pAot);
 ULONG Sce_Flg_chg(VOID* pAot);
 
 /*
-    sets the water depth of the checked work (AOT 0x07).
+    sets the checked work's water-surface Y (Water) to Data0 (AOT 0x07).
 */
 ULONG Sce_Water(VOID* pAot);
 
@@ -217,30 +221,34 @@ ULONG Sce_Water(VOID* pAot);
 ULONG Sce_Move(VOID* pAot);
 
 /*
-    typewriter (AOT 0x09): starts Save_entrance as the back function.
+    typewriter (AOT 0x09): stores the save-area number, stops the game and starts
+    Save_entrance as the back function. reads pCAot->Data rather than the argument.
 */
 ULONG Sce_Save(VOID* pAot);
 
 /*
-    back function for Sce_Save: asks whether to save if an ink ribbon (item 0x1E) is carried.
+    back function for Sce_Save: asks whether to save if an ink ribbon (item 0x1E) is carried,
+    and on yes starts the fade and sets SYS_SAVE_GAME; otherwise restores Stop_flg.
 */
 VOID Save_entrance(VOID);
 
 /*
     item box (AOT 0x0A): Data0 is the lid object model, Data1 the tpage; starts
-    Item_box_entrance as the back function.
+    Item_box_entrance as the back function. reads pCAot->Data rather than the argument.
 */
 ULONG Sce_Itembox(VOID* pAot);
 
 /*
     back function for Sce_Itembox: opens the item box lid by rotating its object model, then
-    starts the status screen in item box mode.
+    starts the status screen in item box mode and, a few frames later, resets the lid angle.
 */
 VOID Item_box_entrance(VOID);
 
 /*
-    damages the checked work by Data1 (AOT 0x0B); Data0 is the damage type. Knocks the work
-    away from the AOT centre and rumbles the pad.
+    damages the checked work by Data1 (AOT 0x0B). if Life drops below 0 it goes to routine 3;
+    otherwise to routine 2 with Routine_1 = Data0, knocked away from the centre of pCAot's box,
+    with pad vibration. skipped while Damage_cnt bit 7 is set; Status_flg bit 1 absorbs one
+    hit. returns 1.
 */
 ULONG Sce_Damage(VOID* pAot);
 
@@ -251,14 +259,17 @@ ULONG Sce_Status(VOID* pAot);
 
 /*
     locked drawer or desk (AOT 0x0D): Data0 is the Key_flg bit that unlocks it, Data1 the
-    index of the item AOT inside, Data2 the close-up camera cut.
+    index of the item AOT inside, Data2 the close-up camera cut. once unlocked it shows the
+    close-up and starts the item pickup; while locked it offers the key if carried.
 */
 ULONG Sce_Hikidashi(VOID* pAot);
 
 /*
-    front function for Sce_Hikidashi: cases 1-2 ask whether to use the key and consume it;
-    cases 0x23 and up wait through the camera close-up, then open the status screen on the
-    item inside (5) or close the drawer again (4).
+    front function for Sce_Hikidashi: steps 1-2 ask whether to use the key and consume it
+    (nothing is consumed when Item_work[10] holds item 0x30). for the close-up, started at
+    0x23, other steps count down once per call to 5, which opens the status screen on the item
+    inside; step 4 waits for it to close, then unlocks the camera and clears the drawer
+    model's Be_flg bits 0x11.
 */
 VOID Hikidashi_entrance(VOID);
 
@@ -268,22 +279,23 @@ VOID Hikidashi_entrance(VOID);
 ULONG Sce_Windows(VOID* pAot);
 
 /*
-    runs the per-frame AOT checks for the player, every live enemy, every active object model
-    and the partner. The player also gets a manual check while the inspect status is on; each
-    owner's water flag is reset before its check so a stale flag can't survive into the next
-    frame.
+    unless the player is dead, runs the per-frame AOT checks for the player, every live enemy,
+    every enabled room object model and the partner. the player also gets a manual check first
+    while STAT_INSPECT is on. each work's Water is zeroed before its automatic checks (the
+    player's before both checks).
 */
 VOID Sce_at(VOID);
 
 /*
-    returns the water depth of the first water AOT (Id SCE_WATER) containing (Pos_x, Pos_z),
-    or 0.
+    returns Data0 (the water-surface Y) of the first water AOT (Id SCE_WATER) containing
+    (Pos_x, Pos_z), or 0. floor and Super are ignored.
 */
 LONG Water_ck(LONG Pos_x, LONG Pos_z);
 
 /*
     returns the floor (sound) type at (check_x, check_z) on floor nfloor, scanning the room's
-    floor table backwards; defaults to 0x1D.
+    floor table backwards; records with bit 7 of the floor field set are skipped. defaults to
+    0x1D.
 */
 UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor);
 

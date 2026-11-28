@@ -25,11 +25,6 @@
 #include "SUB.H"
 #include "DEF\DIV_CK.H"
 
-// GTE commands issued as the real cop2 words with no nop padding (INLINE_C.H adds two nops before the command word)
-#define Gte_rtv0tr_cop2() __asm__ volatile ("cop2 0x0480012")
-#define Gte_avsz3_cop2()  __asm__ volatile ("cop2 0x158002D")
-#define Gte_avsz4_cop2()  __asm__ volatile ("cop2 0x168002E")
-
 SHORT Bomb_tbl[2][30] =
 {
     {
@@ -101,14 +96,12 @@ SHORT Bomb_tbl[2][30] =
 ULONG* m_pl_weapon_parts;  // mirrored player weapon PARTS_W block
 ULONG* m_pl_weapon_tmd;    // mirrored weapon TMD work area
 ULONG* m_pl_weapon_packet; // mirrored weapon packet area
-ULONG* m_pl_w00_tmd;       // player parts[11] pTmd backup
-ULONG* m_pl_w00_packet;    // player parts[11] pPacket backup
-ULONG* m_pl_w00_tmd2;      // player parts[11] pTmd2 backup
-ULONG* m_pl_w00_packet2;   // player parts[11] pPacket2 backup
+ULONG* m_pl_w00_tmd;       // mirror model parts[11] pTmd saved by Init_mirror_weapon, never read
+ULONG* m_pl_w00_packet;    // same for pPacket, never read
+ULONG* m_pl_w00_tmd2;      // same for pTmd2, never read
+ULONG* m_pl_w00_packet2;   // same for pPacket2, never read
 
 MATRIX GsMWSMATRIX; // mirrored world/screen matrix, built by Mirror_matrix_set
-
-// OT used by all sorters below: G.Ot1[G.Cbuf_id]
 
 ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, register ULONG Flg)
 {
@@ -180,7 +173,8 @@ ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
     while (Poly_num-- != 0)
     {
         setPolyGT4(gt4);
-        // packet words 1-8 are stored in order: r0, u0, r1, u1, r2, u2, r3, u3
+        // packet words 1-8 are stored in order: r0, u0, r1, u1, r2, u2, r3, u3.  the r0 word replaces
+        // the GT4 code set by setPolyGT4 with 0x34, the GT3 code
         *(ULONG*)&gt4->r0 = 0x34808080;
         *(ULONG*)&gt4->u0 = pPrim_ptr[0];
         *(ULONG*)&gt4->r1 = 0x00808080;
@@ -201,8 +195,6 @@ ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
 
 VOID CompM(MATRIX* m0, MATRIX* m1, MATRIX* m2)
 {
-    // load m0 as the GTE rotation and translation, then rotate each column of m1 (ldclmv + rtir)
-    // and store it into m2; the last column is the translation (ldlv0 + rt + stlvnl)
     SHORT* src;     // column of m1 loaded next
     SHORT* dst1;    // column 1 of m2, stored after the next rotation
     SHORT* dst2;    // column 2 of m2, stored after the next rotation
@@ -359,7 +351,7 @@ VOID SortGT4_lno(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0)
     ULONG* ot;        // ordering table of the active buffer
     ULONG* tmp;       // ordering table slot receiving the packet
     LONG D2;          // NCLIP result, then the average Z
-    SVECTOR* s0;      // fourth vertex of the next quad
+    SVECTOR* s0;      // fourth vertex of the quad being drawn
     SVECTOR* s1;      // second vertex of the next quad
     SVECTOR* s2;      // third vertex of the next quad
     SVECTOR* s3;      // first vertex of the next quad
@@ -641,7 +633,7 @@ VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0
     SHORT* p_prim;    // primitive cursor (vertex and normal indices)
     ULONG* ot;        // ordering table of the active buffer
     ULONG* tmp;       // ordering table slot receiving the packet
-    SVECTOR* s0;      // first normal, then first vertex of the next triangle
+    SVECTOR* s0;      // first normal of the triangle
     SVECTOR* s1;      // second normal, then second vertex
     SVECTOR* s2;      // third normal, then third vertex
     SVECTOR* s3;      // first vertex of the triangle being drawn
@@ -767,7 +759,7 @@ VOID Ryu_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* bp, PARTS_W* pP_ptr, ULONG D0
     ULONG* tmp;       // ordering table slot receiving the packet
     LONG D2;          // average Z
     LONG D3;          // NCLIP result (negative = back-facing)
-    SVECTOR* s0;      // normals, then the fourth vertex of the quad
+    SVECTOR* s0;      // fourth vertex of the quad, then its fourth and first normals
     SVECTOR* s1;      // second normal, then second vertex
     SVECTOR* s2;      // third normal, then third vertex
     SVECTOR* s3;      // first vertex of the quad being drawn
@@ -958,7 +950,7 @@ VOID mirror_PACKET_GT4(ULONG* tmd_top, POLY_GT4* p_top)
 
     n = ((TMD_MEM*)tmd_top)->n_poly * 2;
     cnt = n - 1;
-    // n is twice the packet count, so bit 0 is clear and 0xFFFE tests the 16-bit count
+    // n is twice the polygon count, so bit 0 is clear and 0xFFFE tests the 16-bit count
     if ((n & 0xFFFE) != 0)
     {
         gt4 = p_top;
@@ -1213,9 +1205,9 @@ VOID Mirror_view(RCUT* pV0, RCUT* pV1, UCHAR flg, SHORT mxz)
 
 ULONG Mirror_in_view(RCUT* pV0, UCHAR flg, VECTOR* pos)
 {
-    ULONG ck;     // byte offset of the mirrored axis (flg * 8)
+    ULONG ck;     // (flg & 0x7F) * 8, the byte offset that picks the coordinates for the axis
     ULONG ret;    // 1 if the point is visible in the mirror
-    LONG D5;      // point projected onto the mirror plane
+    LONG D5;      // coordinate along the mirror where the sight line crosses its plane
     LONG Dp;      // signed distance of the point from the mirror
     LONG Dv;      // signed distance of the camera from the mirror
 
@@ -1238,7 +1230,6 @@ ULONG Mirror_in_view(RCUT* pV0, UCHAR flg, VECTOR* pos)
 
 VOID Mirror_trans(ENEMY_WORK* pEm)
 {
-    // m and M_cut are declared but not referenced below
     MATRIX m;                // unused; reserves this stack slot
     MATRIX T_Wsmatrix;       // saved world-to-screen matrix
     PARTS_W* pTmp;           // saved original part array pointer

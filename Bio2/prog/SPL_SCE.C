@@ -134,8 +134,7 @@ static VOID Spl_sce03(register ENEMY_WORK* pEm)
 
 static VOID Spl_sce04(register ENEMY_WORK* pEm)
 {
-    // 6-byte template shared by Spl_sce04/05/09/0e/12; only element 0 is read
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read, as the Move_no
 
     switch (pEm->Routine_2)
     {
@@ -361,8 +360,7 @@ static VOID Spl_sce_none11(VOID)
 
 static VOID Spl_sce0e(register ENEMY_WORK* pEm)
 {
-    // 6-byte template shared by Spl_sce04/05/09/0e/12; only element 0 is read
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; element 0 is the Move_no used
+    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read, as the Move_no
 
     switch (pEm->Routine_2)
     {

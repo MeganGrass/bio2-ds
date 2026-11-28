@@ -11,8 +11,9 @@
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
 
-static USHORT Em23_life = 300;         // normal-difficulty life, Type bits 0x300 == 0
-static USHORT Em23_life_easy = 300;    // easy-difficulty life, Type bits 0x300 == 0
+static USHORT Em23_life = 300;         // not referenced in this overlay
+static USHORT Em23_life_easy = 300;    // not referenced in this overlay
+// Em2a_Init adds 20000 to an entry: [0..2] by Type bits 0x300 = 1..3, [3..9] per-room overrides
 static USHORT Em2a_life[10] =
 {
     250,   // 0 //
@@ -40,11 +41,12 @@ static USHORT Em2a_life_easy[10] =
     300    // 9 //
 };
 
-// second life-table set, selected when G.System_flg & 0x40 is set
+// the Em2b and Em23 scalars below are not referenced in this overlay
 static USHORT Em2b_life = 250;
 static USHORT Em2b_life_easy = 200;
 static USHORT Em23_life_flg40 = 240;
 static USHORT Em23_life_easy_flg40 = 240;
+// the Em2a tables used instead when SYS_ALT_DATA_SET is set
 static USHORT Em2a_life_flg40[10] =
 {
     250,   // 0 //
@@ -71,21 +73,23 @@ static USHORT Em2a_life_easy_flg40[10] =
     310,   // 8 //
     300    // 9 //
 };
-static USHORT Em2b_life_flg40 = 250;    // Em2b life, normal mode, alternate data set
-static USHORT Em2b_life_easy_flg40 = 200;    // Em2b life, easy mode, alternate data set
+static USHORT Em2b_life_flg40 = 250;         // not referenced in this overlay
+static USHORT Em2b_life_easy_flg40 = 200;    // not referenced in this overlay
 
-// forward declarations: defined below, after EM2A_SUB.C's #include
+// forward declarations: the dispatch tables are defined after the #include of EM2A_SUB.C,
+// the three effect tables inside it
 static CODE_PTR Em2a_routine_0[8];    // Routine_0 dispatch table
 static CODE_PTR Em2a_mv_br[19];       // Routine_1 break-step dispatch table
 static CODE_PTR Em2a_mv[19];          // Routine_1 move dispatch table
 static CODE_PTR Em2a_damage[5];       // Damage_no dispatch table
-static CODE_PTR Em2a_die[];           // Damage_no death dispatch table
-static CODE_PTR Em2a_pldm_tbl[3];     // player-damage callback dispatch table
+static CODE_PTR Em2a_die[];           // Damage_no death dispatch table; has no entries
+static CODE_PTR Em2a_pldm_tbl[3];     // player reaction table, indexed by the player's Routine_1
 static DM_ESP Blood_tbl[36];           // blood-splatter effect positions
 static DM_ESP Flame_tbl[7];            // flame effect positions
 static DM_ESP2 Spark_tbl[24];          // spark effect positions
 #include "EM2A_SUB.C"
 
+// starting Routine_1 when Type bit 0x4000 is set, indexed by Type & 0xF
 static UCHAR Em2a_sce_rtn[8] =
 {
     9,     // 0 //
@@ -196,7 +200,7 @@ VOID Em12a(ENEMY_WORK* pEm)
     {
         EF(pEm)->Att_w_wait--;
     }
-    if (EF(pEm)->Att_c_wait)    // retry cooldown for Em2a_att_c
+    if (EF(pEm)->Att_c_wait)    // cooldown after Em2a_att_c gives up
     {
         EF(pEm)->Att_c_wait--;
     }
@@ -384,9 +388,9 @@ static VOID Em2a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2a_brain(ENEMY_WORK* pEm)
 {
     register SHORT Dir;    // direction to the player relative to the enemy facing
-    register SHORT Dir2;    // never assigned; read as the Rot_vector angle (register slot)
-    SVECTOR Svec;    // player-relative offset, rotated into world space
-    VECTOR Vec;    // world-space target point (player position plus Svec)
+    register SHORT Dir2;    // direction from the enemy to the player
+    SVECTOR Svec;    // offset from the player, rotated by Dir2
+    VECTOR Vec;    // collision probe point on the far side of the player from the enemy
 
     if (G.Player.Routine_0 == 5)
     {
@@ -620,7 +624,7 @@ static VOID Em2a_walkf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 > 60)
         {
             pEm->Cdir_y += Sca_escape(pEm) << 5;
-            if (pEm->Timer0 > 48)
+            if (pEm->Timer0 > 48)    // always true here, so the wall-escape turn lasts one update
             {
                 pEm->Timer0 = 0;
             }
@@ -636,7 +640,7 @@ static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
     SVECTOR Svec;    // hit point handed to Pl_dm_set (the part's previous position)
-    register SHORT Dir;    // local direction scratch, kept in a register
+    register SHORT Dir;    // direction to the player relative to the enemy facing
     register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
 
     switch (pEm->Routine_2)
@@ -650,6 +654,7 @@ static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (abs(Dir) >= 0x353 || pEm->L_pl >= 0x1069)
             {
+                // the Routine_0 word store below clears Routine_2 again, so case 3 is not reached from here
                 pEm->Routine_2 = 3;
                 EF(pEm)->Att_c_wait = 30;
                 *(ULONG*)&pEm->Routine_0 = 0x101;
@@ -684,7 +689,7 @@ static VOID Em2a_att_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Esp_call(0x2400, 0, &GsIDMATRIX, &Bpos);
             }
 
-            Em2a_add_dm(50);    // the grab only triggers when this damage kills
+            Em2a_add_dm(50);    // if this kills, the kill sequence below takes over
             if (G.Player.Life < 0)
             {
                 G.Player.Life = -1;
@@ -876,7 +881,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
     register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // the player, viewed as an ENEMY_WORK
-    SVECTOR Svec;    // hit point (the part's previous position)
+    SVECTOR Svec;    // the part's previous position; set but never read
 
     switch (pEm->Routine_2)
     {
@@ -1528,7 +1533,7 @@ static VOID Em2a_cri(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Bpos;    // world position of the claw part, used for the hit effect
     VECTOR Vec;    // world-space target point (enemy position plus Svec)
     register SHORT Dir;    // direction from the enemy to the player
-    register SHORT Front;    // whether the player faces the enemy
+    register SHORT Front;    // nonzero when the enemy's and player's headings are within 90 degrees
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
 
@@ -1671,7 +1676,7 @@ static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ENEMY_WORK* pEnemy = (ENEMY_WORK*)pEm->pEnemy_ptr;    // enemy that hit the player
-    register SHORT Dir;    // player direction relative to the enemy facing
+    register SHORT Dir;    // nonzero when the player's and enemy's headings are within 90 degrees
 
     Dir = Cdir_ck(pEm, pEnemy);
 

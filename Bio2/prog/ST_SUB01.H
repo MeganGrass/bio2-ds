@@ -13,49 +13,63 @@
 
 #include "DEF\TYPES.H"
 
-extern SHORT Move_x;   // item box shimmer offset
-extern USHORT sw;      // shimmer direction flag
+extern SHORT Move_x;   // pulse value 0..0x3F that colours the item box highlight lines
+extern USHORT sw;      // pulse direction of Move_x, non-zero = falling
 
 /*
-    load the item image set, set up the item box and item work, and fade
-    in while running the item box display
-*/
+    one-time entry into the item box screen: load the item images, build the
+    box primitives, upload the first box icons and fade in while drawing the
+    box, item list and cursor
+ */
 VOID St_init01(VOID);
 
 /*
-    run the current item-box sub-state, then draw the item box, item list,
-    count, equipped item and message line
-*/
+    set Exit_flg to 1 and run the current item-box sub-state, then draw the
+    item box, item list, counts, equipped item and message box
+ */
 VOID St_main01(VOID);
 
 /*
-    menu step of the item box: advance into the item list on confirm,
-    cancel back to the status screen menu
-*/
+    state with the cursor on the button above the item list: down moves into
+    the list at slot 1; confirm or cancel sets Sub_rtn0 0 to leave the screen
+ */
 VOID St_select_menu_m(VOID);
 
 /*
-    item-box selection state machine: cursor movement, scroll-by-five,
-    exchange and message wait states
-*/
+    item-box selection state machine (Sub_rtn1): 0 moves the item list cursor
+    (confirm goes to 1, up from the top row returns to St_select_menu_m,
+    cancel leaves the screen, as does the status key, which skips the
+    fade-out); 1 scrolls the box (up/down by one, L1/R1 by five, wrapping at
+    64 slots), confirm goes to 4 and cancel back to 0; 2 and 3 animate a
+    one-slot scroll; 4 exchanges the items; 5 waits for the message to close.
+    draws the item cursor and, except in 5, the cursor item's name
+ */
 VOID St_select_item_m(VOID);
 
 /*
-    move the item under the cursor to or from the item box, merging into
-    a matching stack when possible
-*/
+    exchange the item list cursor slot with box slot Ibox_sel + 2. for box ids
+    20..31 the counts are first stacked onto a matching cursor slot (the box
+    keeps any excess over Item_max; if the cursor stack is already full the
+    two counts are swapped) or, if the cursor slot is empty, added to a
+    matching carried stack with room for all of them; otherwise the entries
+    are swapped, rearranging the list for 2-slot items (a 2-slot box item
+    replacing a 1-slot entry goes into slots 0 and 1). shows message 8 and
+    sets Sub_rtn1 5 when that 2-slot item does not fit
+ */
 VOID Exchange_item(VOID);
 
 /*
     build the item box sprite, poly and line primitive templates and set
     the item box screen position
-*/
+ */
 VOID St_init_itembox(VOID);
 
 /*
-    draw the item box background, cursor, scroll arrows, item icons,
-    names and highlight bars
-*/
+    advance the highlight pulse and draw the item box: background bars, frame
+    sprites, scroll arrows and marks, the item icon quads and names of the
+    visible rows (plus the incoming icon while scrolling), the wrap line and
+    two highlight lines
+ */
 VOID St_disp_itembox(VOID);
 
 #endif // ST_SUB01_H
