@@ -29,8 +29,12 @@
 #include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
 
-UCHAR timer; // frame counter for the item pickup animation
-SHORT yy;    // height of the item picture quad, shrunk during the pickup animation (xx is the width)
+UCHAR timer;  // frame counter for the item pickup animation
+SHORT yy;     // height of the item picture quad, shrunk during the pickup animation (xx is the width)
+LONG add_y;   // per-frame Y step applied while an item moves to its pickup slot
+SHORT xx;     // width of the item picture quad (yy is the height)
+SHORT f_x;    // item picture quad X offset from Frame_pos_x
+SHORT f_y;    // item picture quad Y offset from Frame_pos_y
 
 VOID St_init02(VOID)
 {
@@ -675,8 +679,3 @@ get_item:
         pSt->Sub_rtn0 = 0;
     }
 }
-
-LONG add_y;   // per-frame Y step applied while an item moves to its pickup slot
-SHORT xx;     // width of the item picture quad (yy is the height)
-SHORT f_x;    // item picture quad X offset from Frame_pos_x
-SHORT f_y;    // item picture quad Y offset from Frame_pos_y

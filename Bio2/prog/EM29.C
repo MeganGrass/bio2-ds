@@ -9,6 +9,7 @@
  */
 #include "EM29.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 #define EF  ((EM29_FREE*)&pEm->Free[1]) // Em29 work variables kept in the enemy's generic Free[] area
 
@@ -869,7 +870,7 @@ static VOID Em29_Pl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         *(LONG*)&pEm->Move_no = 0;
-        Snd_se_stad(0x4000001, &pEm->Pos_x);
+        Snd_se_stad(0x4000001, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
     case 1:
@@ -891,7 +892,7 @@ static VOID Em29_Pl0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         *(LONG*)&pEm->Move_no = 15;
-        Snd_se_stad(0x4000001, &pEm->Pos_x);
+        Snd_se_stad(0x4000001, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
     case 1:

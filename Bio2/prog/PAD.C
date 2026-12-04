@@ -24,11 +24,9 @@
 #include "DEF\CONTROLLER.H"
 
 // a file static so that it sits in PAD's .bss block, which is placed before the commons
-static UCHAR Pad_type_old;   // Pad_device_now from the previous frame, detects a pad-mode change
-
-UCHAR Pl_stk_in;   // set while d-pad left/right is held, or in demo mode
-
-UCHAR Pad_device_now;   // pad mode of port 1 (4 digital, 7 analog, 0 none or other)
+static UCHAR Pad_type_old;  // Pad_device_now from the previous frame, detects a pad-mode change
+UCHAR Pl_stk_in;            // set while d-pad left/right is held, or in demo mode
+UCHAR Pad_device_now;       // pad mode of port 1 (4 digital, 7 analog, 0 none or other)
 
 VIB_REQ Vib_stack0[33];   // small-motor vibration request queue
 VIB_REQ Vib_stack1[33];   // large-motor vibration request queue
@@ -61,6 +59,10 @@ USHORT Key_type[3][16] =
     { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0090, 0x0020, 0x0000 }, // 1 //
     { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0010, 0x0020, 0x0000 }  // 2 //
 };
+
+UCHAR Vib_ok_id;        // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
+UCHAR Act_mtr_lv[2];    // actuator buffer passed to PadSetAct: small and large motor power
+UCHAR Ex_demo_skip;     // while set, Pad_set ignores the demo-ending press and end-of-data
 
 VOID Pad_set(VOID)
 {
@@ -494,9 +496,3 @@ ULONG Pad_vib_count(VIB_REQ* pReq)
     }
     return Cnt;
 }
-
-UCHAR Vib_ok_id;   // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
-
-UCHAR Act_mtr_lv[2];   // actuator buffer passed to PadSetAct: small and large motor power
-
-UCHAR Ex_demo_skip;   // while set, Pad_set ignores the demo-ending press and end-of-data

@@ -11,14 +11,18 @@
 #define EM28_H
 
 #include "DEF\TYPES.H"
+#include "PAD.H"
+#include "JOINT.H"
 
-#include "DEF\KR_PROTO.H"
+#include "MAIN.H"
+#include "EM_SUB.H"
+#include "PLAYER.H"
+#include "ROOM.H"
+#include "OMA.H"
+#include "SCA.H"
 
-extern VOID Pad_vib_set0();      // queues a small-motor vibration (time, delay)
-extern VOID Pad_vib_set1();      // queues a large-motor vibration (time, power, delay)
-extern VOID Pad_vib_fade_set();  // queues a large-motor power fade (time, start, end, delay)
-extern ULONG Joint_move();       // steps the current motion one frame; nonzero when it ends
-extern ULONG Joint_move2();      // variant of Joint_move
+// calls made without a parameter list (arguments are not narrowed), as the matching build needs
+#define Rnd ((INT (*)())Rnd)
 
 #ifdef OVL_2B
 #define EM_MAIN     Em228
@@ -40,7 +44,42 @@ extern ULONG Joint_move2();      // variant of Joint_move
 #define EM28_PARTS_BE_AXIS_SCALE   0x2000  // the part is drawn scaled by its own Size_x/y/z along world axes; used by the arm debris (Em28_ude) and the death collapse (Em28_die00)
 #define EM28_PARTS_BE_SPIT_GROW    0x4000  // ko_joint_trans2 does not draw the part; set on part 2 by Em28_Init (never cleared here) and on parts 4 and 13-15 by Em28_mv08, which clears it on 13-15 as they start to grow and on 4 when parts 2 and 3 do
 
-extern ENEMY_WORK* Set_enemy_work();
+struct tagEM28_FREE
+{
+    USHORT Ko_timer;        // frames before the offspring-spawn routine (0x601) may start again
+    USHORT Re_timer;        // counts while roughly facing the player; high enough starts routine 0x201
+    UCHAR Kudure_t;         // set to a random count and decremented; no code acts on it
+    UCHAR At_timer;         // attack-cooldown timer
+    USHORT Etc_flg;         // misc motion bit flags, see EM28_EF_* below
+    SCHAR Ude_life;   // arm hit points
+    UCHAR Iki_timer;        // breathing-animation step index
+    SCHAR Dm_cnt;     // damage-reaction counter/flag byte
+    UCHAR Mg_rout0;         // breath/smoke-effect routine step
+    SCHAR Mg_timer0;  // breath/smoke-effect step timer
+    SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
+    UCHAR Fire_c;           // fire/burn-reaction counter
+};
+
+// EM28_FREE.Etc_flg bits (EM28.C)
+#define EM28_EF_ARM_LOST     0x0001  // Em28_ude: arm just severed, starts the regrow effect
+#define EM28_EF_ARM_REGROW   0x0002  // Em28_ude: arm regrowth effect running
+#define EM28_EF_SHRINK_DONE  0x0008  // Em28_mv08: head shape has finished shrinking
+#define EM28_EF_GROW_16Y     0x0010  // Em28_mv08: pSin_parts_ptr+16 Y growth finished
+#define EM28_EF_GROW_16XZ    0x0020  // Em28_mv08: pSin_parts_ptr+16 X/Z growth finished
+#define EM28_EF_GROW_18Y     0x0040  // Em28_mv08: pSin_parts_ptr+18 Y growth finished
+#define EM28_EF_GROW_18XZ    0x0080  // Em28_mv08: pSin_parts_ptr+18 X/Z growth finished
+#define EM28_EF_BREATH       0x0100  // breathing-sway animation of part 1 active (EM_MAIN)
+#define EM28_EF_KNOCKBACK    0x0200  // Em28_dm00: knockback slide in progress
+#define EM28_EF_SPAWNED      0x0400  // Em28_mv06: offspring enemy slot cleared once
+#define EM28_EF_KNOCKBACK2   0x1000  // Em28_dm01/Em28_dm02: knockback reaction in progress
+#define EM28_EF_DIE_RESTORE  0x2000  // Em28_Die: death resumes the saved routine instead of dying
+#define EM28_EF_NECK_LOCK    0x4000  // disables the EM_MAIN neck turn
+
+struct tagEM28_P_FREE
+{
+    UCHAR R0;     // per-part routine-step counter (PARTS_W Free area)
+};
+
 
 /*
     per-frame entry: sets the route point toward the player (Root_ck); then,

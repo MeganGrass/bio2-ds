@@ -61,7 +61,8 @@ struct tagCOM_WORK
 
 // sprite templates: 0 keyboard, 1 keyboard cursor, 2 console cursor, 3 enabled with the console text, 4-363 text cells
 extern SP_WORK Init_work_tbl[];
-extern const UCHAR s_Pc_sys_msg_80010ba4[8];    // "]" (console new line), printed by Keyboard_Input
+
+extern COM_WORK* pCom_work;    // console and keyboard work buffer
 
 /*
     PC window task: suspends task 0 and stops fade 0, then once a
@@ -195,7 +196,5 @@ VOID Set_sp_work(SP_WORK* pSp, SP_WORK* pSw);
     of the current buffer's Ot1
  */
 VOID Dr_mode_set(VOID);
-
-extern COM_WORK* pCom_work;    // console and keyboard work buffer
 
 #endif // PC_SYS_H

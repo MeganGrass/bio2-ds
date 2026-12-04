@@ -32,335 +32,28 @@
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
 
-// 0xFF-terminated strings of Result_glyph indices; Result_time_moji_set rewrites strings 0-11
-UCHAR Result_str_buf[164] =
-{
-    0x1A,   // 0 //
-    0x1A,   // 1 //
-    0x27,   // 2 //
-    0x1A,   // 3 //
-    0x1A,   // 4 //
-    0x27,   // 5 //
-    0x1A,   // 6 //
-    0x1A,   // 7 //
-    0xFF,   // 8 //
-    0x1A,   // 9 //
-    0x1A,   // 10 //
-    0x27,   // 11 //
-    0x1A,   // 12 //
-    0x1A,   // 13 //
-    0x27,   // 14 //
-    0x1A,   // 15 //
-    0x1A,   // 16 //
-    0xFF,   // 17 //
-    0x1A,   // 18 //
-    0x1A,   // 19 //
-    0x27,   // 20 //
-    0x1A,   // 21 //
-    0x1A,   // 22 //
-    0x27,   // 23 //
-    0x1A,   // 24 //
-    0x1A,   // 25 //
-    0xFF,   // 26 //
-    0x1A,   // 27 //
-    0x1A,   // 28 //
-    0x27,   // 29 //
-    0x1A,   // 30 //
-    0x1A,   // 31 //
-    0x27,   // 32 //
-    0x1A,   // 33 //
-    0x1A,   // 34 //
-    0xFF,   // 35 //
-    0x1A,   // 36 //
-    0x1A,   // 37 //
-    0x27,   // 38 //
-    0x1A,   // 39 //
-    0x1A,   // 40 //
-    0x27,   // 41 //
-    0x1A,   // 42 //
-    0x1A,   // 43 //
-    0xFF,   // 44 //
-    0x1A,   // 45 //
-    0x1A,   // 46 //
-    0x27,   // 47 //
-    0x1A,   // 48 //
-    0x1A,   // 49 //
-    0x27,   // 50 //
-    0x1A,   // 51 //
-    0x1A,   // 52 //
-    0xFF,   // 53 //
-    0x1A,   // 54 //
-    0x1A,   // 55 //
-    0x27,   // 56 //
-    0x1A,   // 57 //
-    0x1A,   // 58 //
-    0x27,   // 59 //
-    0x1A,   // 60 //
-    0x1A,   // 61 //
-    0xFF,   // 62 //
-    0x1A,   // 63 //
-    0x1A,   // 64 //
-    0x27,   // 65 //
-    0x1A,   // 66 //
-    0x1A,   // 67 //
-    0x27,   // 68 //
-    0x1A,   // 69 //
-    0x1A,   // 70 //
-    0xFF,   // 71 //
-    0x1A,   // 72 //
-    0x1A,   // 73 //
-    0x27,   // 74 //
-    0x1A,   // 75 //
-    0x1A,   // 76 //
-    0x27,   // 77 //
-    0x1A,   // 78 //
-    0x1A,   // 79 //
-    0xFF,   // 80 //
-    0x1A,   // 81 //
-    0x1A,   // 82 //
-    0x27,   // 83 //
-    0x1A,   // 84 //
-    0x1A,   // 85 //
-    0x27,   // 86 //
-    0x1A,   // 87 //
-    0x1A,   // 88 //
-    0xFF,   // 89 //
-    0x1A,   // 90 //
-    0x1A,   // 91 //
-    0x27,   // 92 //
-    0x1A,   // 93 //
-    0x1A,   // 94 //
-    0x27,   // 95 //
-    0x1A,   // 96 //
-    0x1A,   // 97 //
-    0xFF,   // 98 //
-    0x1A,   // 99 //
-    0x1A,   // 100 //
-    0x27,   // 101 //
-    0x1A,   // 102 //
-    0x1A,   // 103 //
-    0x27,   // 104 //
-    0x1A,   // 105 //
-    0x1A,   // 106 //
-    0xFF,   // 107 //
-    0x0B,   // 108 //
-    0x04,   // 109 //
-    0x0E,   // 110 //
-    0x0D,   // 111 //
-    0xFF,   // 112 //
-    0x02,   // 113 //
-    0x0B,   // 114 //
-    0x00,   // 115 //
-    0x08,   // 116 //
-    0x11,   // 117 //
-    0x04,   // 118 //
-    0xFF,   // 119 //
-    0x00,   // 120 //
-    0x03,   // 121 //
-    0x00,   // 122 //
-    0xFF,   // 123 //
-    0x02,   // 124 //
-    0x07,   // 125 //
-    0x11,   // 126 //
-    0x08,   // 127 //
-    0x12,   // 128 //
-    0xFF,   // 129 //
-    0x0D,   // 130 //
-    0x0E,   // 131 //
-    0x29,   // 132 //
-    0x03,   // 133 //
-    0x00,   // 134 //
-    0x13,   // 135 //
-    0x00,   // 136 //
-    0xFF,   // 137 //
-    0x0B,   // 138 //
-    0x15,   // 139 //
-    0x1B,   // 140 //
-    0xFF,   // 141 //
-    0x0B,   // 142 //
-    0x15,   // 143 //
-    0x1C,   // 144 //
-    0xFF,   // 145 //
-    0x0B,   // 146 //
-    0x15,   // 147 //
-    0x1D,   // 148 //
-    0xFF,   // 149 //
-    0x2E,   // 150 //
-    0xFF,   // 151 //
-    0x2F,   // 152 //
-    0xFF,   // 153 //
-    0x30,   // 154 //
-    0xFF,   // 155 //
-    0x31,   // 156 //
-    0xFF,   // 157 //
-    0x3D,   // 158 //
-    0xFF,   // 159 //
-    0x3E,   // 160 //
-    0xFF,   // 161 //
-    0x41,   // 162 //
-    0xFF    // 163 //
-
-};
-
-// byte offset of each string in Result_str_buf
-USHORT Result_str_ofs[28] =
-{
-    0x0000,   // 0 //
-    0x0009,   // 1 //
-    0x0012,   // 2 //
-    0x001B,   // 3 //
-    0x0024,   // 4 //
-    0x002D,   // 5 //
-    0x0036,   // 6 //
-    0x003F,   // 7 //
-    0x0048,   // 8 //
-    0x0051,   // 9 //
-    0x005A,   // 10 //
-    0x0063,   // 11 //
-    0x006C,   // 12 //
-    0x0071,   // 13 //
-    0x0078,   // 14 //
-    0x007C,   // 15 //
-    0x0082,   // 16 //
-    0x008A,   // 17 //
-    0x008E,   // 18 //
-    0x0092,   // 19 //
-    0x0096,   // 20 //
-    0x0098,   // 21 //
-    0x009A,   // 22 //
-    0x009C,   // 23 //
-    0x009E,   // 24 //
-    0x00A0,   // 25 //
-    0x00A2,   // 26 //
-    0x0000    // 27 //
-
-};
-
-// rank page: Y of record block 0 by Variant
-USHORT Result_row_y[3] = { 0x0060, 0x003C, 0x0030 };
-
-// rank page: Y of record block 1 by Variant
-USHORT Result_row_y2[3] = { 0x0000, 0x0092, 0x006A };
-
-// rank page: Y offsets of the second time, third time, divider and total rows, by Variant
-USHORT Result_time_ofs[12] =
-{
-    0x0012,   // 0 //
-    0x0024,   // 1 //
-    0x0030,   // 2 //
-    0x003A,   // 3 //
-    0x000F,   // 4 //
-    0x001E,   // 5 //
-    0x0028,   // 6 //
-    0x0030,   // 7 //
-    0x000C,   // 8 //
-    0x0018,   // 9 //
-    0x0020,   // 10 //
-    0x0026    // 11 //
-
-};
-
-// texture rectangle of each glyph: u, v, width, height
-UCHAR Result_glyph[66][4] =
-{
-    { 0x00, 0x00, 0x0D, 0x0E }, // 0 //
-    { 0x0F, 0x00, 0x0D, 0x0E }, // 1 //
-    { 0x1D, 0x00, 0x0D, 0x0E }, // 2 //
-    { 0x2B, 0x00, 0x0D, 0x0E }, // 3 //
-    { 0x3A, 0x00, 0x0B, 0x0E }, // 4 //
-    { 0x47, 0x00, 0x0B, 0x0E }, // 5 //
-    { 0x54, 0x00, 0x0E, 0x0E }, // 6 //
-    { 0x71, 0x20, 0x0C, 0x0E }, // 7 //
-    { 0x66, 0x00, 0x06, 0x0E }, // 8 //
-    { 0x80, 0x20, 0x0A, 0x0E }, // 9 //
-    { 0x70, 0x00, 0x0D, 0x0E }, // 10 //
-    { 0x7F, 0x00, 0x0B, 0x0E }, // 11 //
-    { 0x8C, 0x00, 0x0E, 0x0E }, // 12 //
-    { 0x9A, 0x00, 0x0D, 0x0E }, // 13 //
-    { 0xA8, 0x00, 0x0E, 0x0E }, // 14 //
-    { 0xB7, 0x00, 0x0B, 0x0E }, // 15 //
-    { 0x8C, 0x20, 0x0E, 0x0E }, // 16 //
-    { 0xC5, 0x00, 0x0D, 0x0E }, // 17 //
-    { 0xD4, 0x00, 0x0A, 0x0E }, // 18 //
-    { 0xE1, 0x00, 0x0C, 0x0E }, // 19 //
-    { 0xEE, 0x00, 0x0D, 0x0E }, // 20 //
-    { 0x00, 0x0E, 0x0E, 0x0E }, // 21 //
-    { 0x0E, 0x0E, 0x0E, 0x0E }, // 22 //
-    { 0x1C, 0x0E, 0x0E, 0x0E }, // 23 //
-    { 0x2A, 0x0E, 0x0E, 0x0E }, // 24 //
-    { 0x9C, 0x20, 0x0A, 0x0E }, // 25 //
-    { 0x38, 0x0E, 0x0E, 0x0E }, // 26 //
-    { 0x46, 0x0E, 0x0E, 0x0E }, // 27 //
-    { 0x54, 0x0E, 0x0E, 0x0E }, // 28 //
-    { 0x62, 0x0E, 0x0E, 0x0E }, // 29 //
-    { 0x70, 0x0E, 0x0E, 0x0E }, // 30 //
-    { 0x7E, 0x0E, 0x0E, 0x0E }, // 31 //
-    { 0x8C, 0x0E, 0x0E, 0x0E }, // 32 //
-    { 0x9A, 0x0E, 0x0E, 0x0E }, // 33 //
-    { 0xA8, 0x0E, 0x0E, 0x0E }, // 34 //
-    { 0xB6, 0x0E, 0x0E, 0x0E }, // 35 //
-    { 0xC4, 0x0E, 0x0A, 0x0E }, // 36 //
-    { 0xD5, 0x0E, 0x08, 0x0E }, // 37 //
-    { 0xE0, 0x0E, 0x0E, 0x0E }, // 38 //
-    { 0xF0, 0x0E, 0x0A, 0x0E }, // 39 //
-    { 0x98, 0x20, 0x0A, 0x0E }, // 40 //
-    { 0xF1, 0x20, 0x08, 0x0E }, // 41 //
-    { 0x00, 0x20, 0x2A, 0x0E }, // 42 //
-    { 0x38, 0x20, 0x2A, 0x0E }, // 43 //
-    { 0x00, 0x2E, 0x2A, 0x0E }, // 44 //
-    { 0x2A, 0x30, 0x2A, 0x0E }, // 45 //
-    { 0x00, 0x4C, 0x68, 0x24 }, // 46 //
-    { 0x88, 0x50, 0x68, 0x14 }, // 47 //
-    { 0x54, 0x30, 0x8C, 0x08 }, // 48 //
-    { 0x00, 0x70, 0xC8, 0x18 }, // 49 //
-    { 0x01, 0x3E, 0x0B, 0x0B }, // 50 //
-    { 0x0E, 0x3E, 0x0B, 0x0B }, // 51 //
-    { 0x1D, 0x3E, 0x0B, 0x0B }, // 52 //
-    { 0x2C, 0x3E, 0x0B, 0x0B }, // 53 //
-    { 0x38, 0x3E, 0x0B, 0x0B }, // 54 //
-    { 0x47, 0x3E, 0x0B, 0x0B }, // 55 //
-    { 0x54, 0x3E, 0x0B, 0x0B }, // 56 //
-    { 0x62, 0x3E, 0x0B, 0x0B }, // 57 //
-    { 0x70, 0x3E, 0x0B, 0x0B }, // 58 //
-    { 0x7F, 0x3E, 0x0B, 0x0B }, // 59 //
-    { 0xF0, 0x10, 0x0A, 0x0C }, // 60 //
-    { 0x00, 0x88, 0x50, 0x0C }, // 61 //
-    { 0x50, 0x88, 0x48, 0x0C }, // 62 //
-    { 0xA6, 0x20, 0x0D, 0x0E }, // 63 //
-    { 0x8C, 0x3E, 0x0B, 0x0B }, // 64 //
-    { 0x00, 0x98, 0x99, 0x14 }, // 65 //
-};
+#include "DEF\SPR_RSLT.H"
 
 // state handlers, by Result_ctl.State
-VOID* Result_state_tbl[4] =
+CODE_PTR Result_state_tbl[4] =
 {
-    (VOID*)Result_init,        // 0 //
-    (VOID*)Result_fade_wait,   // 1 //
-    (VOID*)Result_main,        // 2 //
-    (VOID*)Result_exit,        // 3 //
+    Result_init,        // 0 //
+    Result_fade_wait,   // 1 //
+    Result_main,        // 2 //
+    Result_exit,        // 3 //
 };
 
 // main-state handlers, by Result_ctl.Sel
-VOID* Result_sel_tbl[4] =
+CODE_PTR Result_sel_tbl[4] =
 {
-    (VOID*)Result_sel_rtn,     // 0 //
-    (VOID*)Result_rank_main,   // 1 //
-    (VOID*)Result_score_main,  // 2 //
-    (VOID*)Result_bgm_end,     // 3 //
+    Result_sel_rtn,     // 0 //
+    Result_rank_main,   // 1 //
+    Result_score_main,  // 2 //
+    Result_bgm_end,     // 3 //
 };
 
 // Result_prim: 2 x 128 POLY_FT4, one buffer per G.Cbuf_id
 static POLY_FT4 Result_prim[2][128];
-
-// Timer/state/selector index of the result screen, packed into one struct so
-// the fields stay contiguous. Pad is unused filler kept only for its size.
-typedef struct
-{
-    SHORT Timer;    // current frame timer
-    UCHAR State;    // index into Result_state_tbl
-    UCHAR Sel;      // index into Result_sel_tbl
-    UCHAR Pad[4];   // unused
-} RESULT_CTL;
 
 // Timer/state/selector index of the result screen
 static RESULT_CTL Result_ctl;
@@ -368,6 +61,11 @@ static RESULT_CTL Result_ctl;
 // 32-entry overlay text work table
 static RESULT_MOJI Result_moji[32];
 
+/*
+    task entry point; suspends task 0, then each frame runs the
+    Result_state_tbl handler and draws the text until State reaches 4, signals
+    task 0 and exits
+ */
 VOID Result_task(VOID)
 {
     Result_ctl.Timer = 0;
@@ -376,7 +74,7 @@ VOID Result_task(VOID)
     Task_suspend(0);
     do
     {
-        ((VOID (*)(VOID))Result_state_tbl[Result_ctl.State])();
+        Result_state_tbl[Result_ctl.State]();
         Result_moji_draw();
         Task_sleep(1);
     } while (Result_ctl.State < 4);
@@ -419,7 +117,7 @@ VOID Result_fade_wait(VOID)
 
 VOID Result_main(VOID)
 {
-    ((VOID (*)(VOID))Result_sel_tbl[Result_ctl.Sel])();
+    Result_sel_tbl[Result_ctl.Sel]();
 }
 
 VOID Result_sel_rtn(VOID)
@@ -538,6 +236,10 @@ VOID Result_exit(VOID)
     }
 }
 
+/*
+    fills a text slot from X, Y, string number and Mode: the first free one
+    of slots 0-30, or slot 31 (not tested) when all of those are in use
+ */
 VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode)
 {
     RESULT_MOJI* pMoji; // candidate slot in the text table

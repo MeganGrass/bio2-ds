@@ -41,130 +41,9 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
+#include "DOOR_EX.H"
 
-DOOR_EX_MESS Door_ex_mess =
-{
-    // Time: "clear time" line
-    {
-        0x1F,   // 0 //
-        0x28,   // 1 //
-        0x21,   // 2 //
-        0x1D,   // 3 //
-        0x2E,   // 4 //
-        0x00,   // 5 //
-        0x30,   // 6 //
-        0x25,   // 7 //
-        0x29,   // 8 //
-        0x21,   // 9 //
-        0x00,   // 10 //
-        0x0C,   // 11 //
-        0x0C,   // 12 //
-        0x16,   // 13 //
-        0x0C,   // 14 //
-        0x0C,   // 15 //
-        0x16,   // 16 //
-        0x0C,   // 17 //
-        0x0C,   // 18 //
-        0xFE,   // 19 //
-        0x00    // 20 //
-    },
-    // Push: "press button" prompt
-    {
-        0x2C,   // 0 //
-        0x2E,   // 1 //
-        0x21,   // 2 //
-        0x2F,   // 3 //
-        0x2F,   // 4 //
-        0x00,   // 5 //
-        0x1D,   // 6 //
-        0x2A,   // 7 //
-        0x35,   // 8 //
-        0x00,   // 9 //
-        0x1E,   // 10 //
-        0x31,   // 11 //
-        0x30,   // 12 //
-        0x30,   // 13 //
-        0x2B,   // 14 //
-        0x2A,   // 15 //
-        0xFE,   // 16 //
-        0x00    // 17 //
-    },
-    // Line1a: second line, (Door_exb_work.flg & 0x1F) == 0
-    {
-        0x22,   // 0 //
-        0x45,   // 1 //
-        0x43,   // 2 //
-        0x44,   // 3 //
-        0x50,   // 4 //
-        0x00,   // 5 //
-        0x50,   // 6 //
-        0x4B,   // 7 //
-        0x00,   // 8 //
-        0x50,   // 9 //
-        0x44,   // 10 //
-        0x41,   // 11 //
-        0x00,   // 12 //
-        0x4C,   // 13 //
-        0x4B,   // 14 //
-        0x48,   // 15 //
-        0x45,   // 16 //
-        0x3F,   // 17 //
-        0x41,   // 18 //
-        0x00,   // 19 //
-        0x4C,   // 20 //
-        0x4E,   // 21 //
-        0x41,   // 22 //
-        0x3F,   // 23 //
-        0x45,   // 24 //
-        0x4A,   // 25 //
-        0x3F,   // 26 //
-        0x50,   // 27 //
-        0x1A,   // 28 //
-        0xFE,   // 29 //
-        0x00    // 30 //
-    },
-    // Line1b: second line, (Door_exb_work.flg & 0x1F) != 0
-    {
-        0x2B,   // 0 //
-        0x3E,   // 1 //
-        0x50,   // 2 //
-        0x3D,   // 3 //
-        0x45,   // 4 //
-        0x4A,   // 5 //
-        0x00,   // 6 //
-        0x50,   // 7 //
-        0x44,   // 8 //
-        0x41,   // 9 //
-        0x00,   // 10 //
-        0x10,   // 11 //
-        0x00,   // 12 //
-        0x4F,   // 13 //
-        0x4C,   // 14 //
-        0x41,   // 15 //
-        0x3F,   // 16 //
-        0x45,   // 17 //
-        0x3D,   // 18 //
-        0x48,   // 19 //
-        0x00,   // 20 //
-        0x3E,   // 21 //
-        0x4B,   // 22 //
-        0x49,   // 23 //
-        0x3E,   // 24 //
-        0x4F,   // 25 //
-        0x1A,   // 26 //
-        0xFE,   // 27 //
-        0x00,   // 28 //
-        0x00,   // 29 //
-        0x00,   // 30 //
-        0x00,   // 31 //
-        0x15,   // 32 //
-        0x00,   // 33 //
-        0x27,   // 34 //
-        0x00,   // 35 //
-        0x46,   // 36 //
-        0x00    // 37 //
-    }
-};
+#include "DEF\MSG_DOOR_EX.H"
 
 // Extreme Battle door phase handlers, indexed by Door_exb_work.rno; NULL ends the sequence
 static DOOR_PROC pDoor_proc_tbl_ex[6] =
@@ -185,17 +64,9 @@ static UCHAR Door_ex_buf1[0x20];
 
 // Extreme Battle door sequence: clear time, clear logo and result
 
-DOOR_EX_WORK Door_exb_work;    // Extreme Battle clear-sequence state; zero at start
+DOOR_EX_WORK Door_exb_work; // Extreme Battle clear-sequence state; zero at start
+VCUT Ex_battle_cam1;        // zero at start
 
-VCUT Ex_battle_cam1;    // zero at start
-
-// "clear" logo sprite and its zoom, one 0x2C byte object
-typedef struct
-{
-    POLY_FT4 Ft4;       // sprite
-    SHORT Dx;           // extra half-width while zooming; negative once done
-    SHORT Dy;           // extra half-height, Dx >> 2
-} DOOR_EX_LOGO;
 DOOR_EX_LOGO Door_ex_mark_state;    // zero at start
 
 // the two result text lines, two separate objects; declared without a size first so they are
@@ -708,18 +579,8 @@ VOID Door_proc_ex_next_set(VOID)
     G.pSce_aot_on->Next_room = 0;
 }
 
-// clear-screen file (STG_NXT, loaded at DOOR_EX_DATA_ADDR): Door_proc_ex_init maps the TIM at its
-// start; the EDT/VH block copied to DOOR_SND_HEAD_ADDR is at offset 0x2A20, the sample body follows it
-typedef struct
-{
-    UCHAR Unk_0000[0x2A20];        // bytes before the sound block (starts with the TIM)
-    DOOR_SND_HEAD Snd_head;        // EDT/VH block
-} DOOR_EX_FILE;
-
 VOID Door_proc_ex_snd_load(VOID)
 {
-    typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
-
     // struct assignment: the 0xC38-byte block compiles to an inline word loop plus a tail, not a memcpy call
     *(SND_RAW*)DOOR_SND_HEAD_ADDR = *(SND_RAW*)&((DOOR_EX_FILE*)DOOR_EX_DATA_ADDR)->Snd_head;
     pVh_tbl[0] = (ULONG*)(DOOR_SND_HEAD_ADDR->Vh_offset + (ULONG)DOOR_SND_HEAD_ADDR);

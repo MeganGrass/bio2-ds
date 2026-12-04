@@ -16,6 +16,8 @@
 #include "ROOM.H"
 #include "SPL.H"
 #include "DEF\FLAG.H"
+#include "OBA.H"
+#include "SND.H"
 
 /*
     tagPARTS_W.Be_flg bits used on this overlay's parts, with the meaning
@@ -46,21 +48,24 @@
 // cast to the signature this overlay calls Direction_ck with
 #define Direction_ck    ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)
 
-extern VOID Pad_vib_set0();            // queues a small-motor vibration (frames, delay)
-extern VOID Pad_vib_set1();            // queues a large-motor vibration (frames, power, delay)
-extern VOID Pad_vib_fade_set();        // queues a large-motor power ramp (frames, start, end, delay)
+// tagEM37_FREE.etc_flg bits
+#define EM37_SIZE_HOLD  0x01    // a move state is driving each part's Size_x directly; EM_MAIN's per-frame resync to the base segment's Size_x is skipped while set
+#define EM37_ATK_HIT    0x02    // Em37_ob_at's attack-check test found this tentacle overlapping the player; each move state runs its own reaction (push/vibration, or life damage in some states)
+#define EM37_ATK_HIT1   0x04    // set together with EM37_ATK_HIT by Em37_ob_at1 (the previous tentacle's attack-check, stored on this tentacle); consumed independently for a life-damage reaction
 
-extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);        // applies the current motion frame; added to Routine_2 here as the motion-end flag
-extern UCHAR Rnd(VOID);                                                                            // returns a random byte
-extern VOID Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir);                         // turns Cdir_y toward a point
-extern ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top);              // sets up a vertex-blend group's work arrays
-extern VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr);                                              // draws one part's polygons
-extern VOID MulJh(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh);                               // blends a vertex-blend group between two parts
-extern ULONG Oba_ck_hit(ENEMY_WORK* pEm1, ENEMY_WORK* pEm2);                                        // hit box test; pushes pEm2 out of pEm1
-extern ULONG PartsWork_set(ENEMY_WORK* pEm, ULONG work_top);                                        // allocates a model's parts work area
-extern VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm);                                                // plays an enemy sound effect
-extern ULONG Pl_life_down(LONG Down_life, ULONG Mode);                                               // subtracts from the player's life
-extern UCHAR Cdir_ck(ENEMY_WORK* pEm, ENEMY_WORK* pT);                                               // 1 if the two Cdir_y headings are within 0x400
+struct tagEM37_FREE
+{
+    UCHAR No;           // this tentacle's slot index (0..6)
+    UCHAR Nemoto_no;    // root-attachment mode selector
+    SHORT Pos_x;        // x span or target x used to scale Size_x down as the tentacle moves
+    SHORT Size_x;       // saved part Size_x that the scaling starts from
+    SHORT Px;           // saved base part x position
+    SHORT etc_flg;      // misc motion bit flags (EM37_SIZE_HOLD / EM37_ATK_HIT / EM37_ATK_HIT1)
+    UCHAR Q_timer;      // quake countdown (Em37_hari_quake)
+    UCHAR Part4_state;  // part 4 show/hide step: 0 idle, 1 show, 2 hold, 3 hide
+    USHORT Part4_timer; // frames remaining in the part 4 reveal hold
+};
+
 
 /*
     per-frame update, skipped while Stop_flg bit 29 is set. a Type 8 work (the

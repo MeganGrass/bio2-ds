@@ -7,6 +7,8 @@
  *
  *  D:\Bio2\prog\SPL_SCE.C
  */
+#define _SPL_SCE_C_
+
 #include "DEF\TYPES.H"
 #include "CD.H"
 #include "MAIN.H"
@@ -26,12 +28,12 @@
 #include "ESP_R.H"
 #include "DEF\RND.H"
 #include "SPL_AUTO.H"
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
 /* dispatch table for pEm->Routine_1 (33 entries). Entries 0x0E-0x11, 0x13 and 0x14 are empty handlers, 0x16-0x1A
     run the Aida movement routines, and 0x1B-0x1F have no handler. Spl_sce0e (entry 0x12) and Spl_sce12 (entry
     0x15) store their own entry number back into Routine_1. */
-static VOID* Spl_sce[33] =
+static CODE_PTR Spl_sce[33] =
 {
     &Spl_sce00,            // 0 //
     &Spl_sce01,            // 1 //
@@ -99,7 +101,7 @@ VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG S
             goto Skip;
         }
     }
-    ((CODE_PTR)(Spl_sce[pEm->Routine_1]))(pEm, Kan, Seq);
+    Spl_sce[pEm->Routine_1](pEm, Kan, Seq);
 Skip:
     pEm->Sce_flg ^= SCE_FLG_SKIP_TOGGLE;
     if ((pEm->Sce_flg & SCE_FLG_FOOT_PL0) != 0)
@@ -247,8 +249,8 @@ static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
     case 0:
         Idx = (UINT)pEm->Id;
         Idx = (Idx < 0x10) ? Idx + 0x10 : Idx - 0x40;
-        pEm->Spd_x = -(SHORT)Subpl_back[Idx][0];
-        __asm__ volatile("" : : );                 // compiler scheduling barrier
+        // the do/while(0) keeps this store ahead of the constant load for the Move_no word
+        do { pEm->Spd_x = -(SHORT)Subpl_back[Idx][0]; } while (0);
         *(UINT*)&pEm->Move_no = 0x70000;            // Move_no 0, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
         pEm->Spd_z = 0;
         pEm->Routine_2 = 1;
@@ -276,8 +278,8 @@ static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
     case 0:
         Idx = (UINT)pEm->Id;
         Idx = (Idx < 0x10) ? Idx + 0x10 : Idx - 0x40;
-        *(UINT*)&pEm->Spd_x = -(UINT)Subpl_ato[Idx][0];
-        __asm__ volatile("" : : );                 // compiler scheduling barrier
+        // the do/while(0) keeps this store ahead of the constant load for the Move_no word
+        do { *(UINT*)&pEm->Spd_x = -(UINT)Subpl_ato[Idx][0]; } while (0);
         *(UINT*)&pEm->Move_no = 0x70001;            // Move_no 1, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
         pEm->Spd_z = 0;
         pEm->Routine_2 = 1;

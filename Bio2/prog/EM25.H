@@ -13,6 +13,7 @@
 #include "DEF\TYPES.H"
 #include "MAIN.H"
 #include "EM_SUB.H"
+#include "OBA.H"
 
 // Em25 work kept in the enemy generic Free[] area; starts 4 bytes after ENEMY_WORK.Free.
 #define EF_OF(pE)   ((EM25_FREE*)&(pE)->Free[1])
@@ -27,16 +28,41 @@
 #define Rnd()       (((LONG (*)(VOID))Rnd)())  // call through this overlay's return type, not the project prototype
 #define Sca_get_dir (*(INT (*)())Sca_get_dir)  // called unprototyped
 
-// externs for functions of other files
-extern VOID Pad_vib_set0();  // PAD.C vibration call, declared without a parameter list
-extern VOID Pad_vib_set1();  // PAD.C vibration call, declared without a parameter list
-extern VOID Kage_work_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos);
-extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);
-extern ENEMY_WORK* Set_enemy_work();
-extern VOID Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir);
-extern VOID Em_seq_sound(ENEMY_WORK* pEm);
-extern LONG Water_ck(LONG Pos_x, LONG Pos_z);
-extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);
+struct tagEM25_FREE
+{
+    SHORT at_cnt;        // attack-cooldown counter
+    SHORT Flip;          // left/right mirror-turn amount added to Cdir_y
+    SHORT sch_flg;       // tested by EM25.C but never written there; while nonzero sc_timer counts
+    SHORT sc_timer;      // counts while sch_flg is set; otherwise cleared and the Rno*_bak copies refreshed
+    UCHAR Foot_flg;      // per-foot "already played step sound" bit flags
+    UCHAR Foot_cnt;      // starts at 8; each new foot effect takes one while it is 3 or more
+    UCHAR Place;         // current place/motion state index (Em25_move_tbl)
+    UCHAR Jump_flg;      // jump-in-progress flag
+    UCHAR Die_weak;       // "weak death" (non-redie) flag
+    UCHAR Kage_routine;  // shadow-draw routine selector
+    SHORT Sc_dir;        // scripted-turn target direction
+    SCA_DATA* pWall;     // SCA wall data this enemy is locked against
+    LONG Down_point;     // Y position to settle at when going down/underwater
+    UCHAR Wall_pos;      // wall-lock position index
+    UCHAR Em_next;       // next motion routine to switch to
+    UCHAR Nowall_cnt;     // frames since no wall was found nearby
+    UCHAR Rno1_bak;      // saved Routine_1
+    UCHAR Rno2_bak;      // saved Routine_2
+    UCHAR Rno3_bak;      // saved Routine_3
+    UCHAR Cont_flg;      // set by wall moves; damage handlers then resume the routine saved in Rno*_bak
+    UCHAR Target_pl;     // 0 = target G.Player, nonzero = target the sub-player
+    UCHAR Foot_se;       // footstep sound-effect id
+    UCHAR No_redie;      // suppresses the weak-death reaction when set
+    SCHAR Hitline; // hit-reaction side: negative = back hit, 0/positive = front hit
+    UCHAR Spark_cnt;     // spark-effect frame counter
+    UCHAR Dmg_type;      // damage-reaction type, copied from Routine_1
+    UCHAR No_fire;       // fire/burn-immunity counter
+    UCHAR Water_rno;     // underwater death/sink routine step
+    UCHAR Water_flt;         // floating-on-water flag, set once the corpse has gone down in water
+    ENEMY_WORK* pPartner;    // another Em25 found in the room at init, or 0 if none
+    SHORT Float_ofs;         // accumulated bob offset added to Water + 70 while floating
+};
+
 
 // functions of EM25.C. in the comments below, Place is 0 floor, 1 ceiling, 2 and 3 wall
 

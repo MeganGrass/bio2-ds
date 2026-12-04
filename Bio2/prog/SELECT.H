@@ -132,17 +132,14 @@ struct tagSELECT_WORK
     SELECT_LIGHT Light[4];    // per-model light state
 };
 
+#if defined(_MSC_VER)
+#pragma pack(pop)
+#endif
+
 // tagSELECT_WORK.Flg bits
 #define SELECT_FLG_ROTATING     (1U << 0)  // set while a cursor move is turning the models to face the new selection; blocks pad input in Select_cursor_move until Select_pl_rot clears it
 #define SELECT_FLG_LOCK_CURSOR0 (1U << 1)  // blocks moving left from cursor 1 to 0 and hides arrow slot 8 there; set when Select_init hides model 0
 #define SELECT_FLG_LOCK_CURSOR3 (1U << 2)  // blocks moving to cursor 3 (left from 0, right from 2) and hides that arrow; set when Select_init hides model 3
-
-/*
-    runs the select screen task: each frame calls the Select_main_proc_tbl
-    routine for Main_no, then animates and draws the models and the message
-    window. never returns here (Select_exit ends the task)
- */
-extern VOID Select_main(VOID);
 
 /*
     state 0: resets sound, starts the select BGM, loads the core sound bank, the
@@ -169,13 +166,6 @@ extern VOID Select_view_init(VOID);
 extern VOID Select_sprt_init(VOID);
 
 /*
-    reads the PLW file Select_tim_cd[Cursor_no] into pWork and uploads its TIM
-    image (0x1C x 0x20 halfwords, placed by the model's Tpage) and 16-colour
-    CLUT (row 0x1E1 + Clut)
- */
-extern VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork);
-
-/*
     reads model file Select_pl_cd[Cursor_no] into pWork, maps its TIM and TMD,
     builds the parts work over the TIM data, sets up Ada's vertex blend (Id 14)
     and loads the PLW texture. returns the next free address
@@ -183,30 +173,10 @@ extern VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork);
 extern ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut);
 
 /*
-    uploads a TIM at texture page G.Ctpage and its CLUT at row 480 + G.Cclut,
-    advancing both, then loads a second CLUT from word 0x4088 of the file one
-    row below
- */
-extern VOID Select_mapping_tim(ULONG* pTim);
-
-/*
     reads SELECT_B_TIM into TIMFile and SELECT_W_TIM into the heap base, and
     uploads the latter from texture page 0x1A, CLUT 0x0F
  */
 extern VOID Select_bg_load(VOID);
-
-/*
-    Claire model setup: sets the Atd[0] box, positions parts 0xF..0x12 and ORs
-    0x41 (present, keep Workm) into their Be_flg, and parents part 0x13 on part
-    0xB
- */
-extern VOID Select_claire_set(ENEMY_WORK* pEm);
-
-/*
-    Ada model setup: sets the Atd[0] box and re-parents part 0xF to the root
-    part with its Be_flg cleared
- */
-extern VOID Select_ada_set(ENEMY_WORK* pEm);
 
 /*
     initialises model No: clears work fields, sets part 8 neck values, applies
@@ -230,12 +200,6 @@ extern VOID Select_cursor_move(VOID);
 extern VOID Select_decide(VOID);
 
 /*
-    queues background slots 0..7, 10 and 11, in states 0..2 the blinking cursor
-    arrows (slots 8 and 9, not while rotating), and the name label
- */
-extern VOID Select_sprt_disp(VOID);
-
-/*
     queues the up to six name-label sprites of the current scenario
  */
 extern VOID Select_name_disp(SELECT_WORK* pSel);
@@ -246,30 +210,6 @@ extern VOID Select_name_disp(SELECT_WORK* pSel);
     signals task 0 and ends this task
  */
 extern VOID Select_exit(VOID);
-
-/*
-    lights and sorts the GT3 and GT4 polygons of Ada's root part (the
-    vertex-blended mesh, which has Be_flg 0x4000, do not draw)
- */
-extern VOID Select_ada_disp(ENEMY_WORK* pEm);
-
-/*
-    composes the matrices of Ada's parts 0, 1, 2, 5, 9 and 12, runs her five
-    vertex-blend groups (MulJh) and draws the result with Select_ada_disp
- */
-extern VOID Select_ada_sort(ENEMY_WORK* pEm);
-
-/*
-    runs the character's extra per-frame part step: Op_PartsSort05 for Claire
-    (Id 1), Select_ada_sort for Ada (Id 14)
- */
-extern VOID Select_pl_sort(ENEMY_WORK* pEm);
-
-/*
-    runs the light state routine of model Routine_0, moves its light beside the
-    model, recomputes it and loads its light and colour matrices
- */
-extern VOID Select_light_ctrl(ENEMY_WORK* pEm);
 
 /*
     light state 0 (off): goes to state 1 when the cursor is on this model
@@ -314,12 +254,6 @@ extern VOID Select_light_calc(LONG* pPos, ENEMY_WORK* pEm);
 extern VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol);
 
 /*
-    builds the model's root rotation, sets the select camera and projection and
-    draws its present parts with ko_joint_trans2. Be_flg and pPos are not used
- */
-extern VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos);
-
-/*
     for each of the four models updates the light, copies its parts pointer and
     matrix into G.Player, runs Select_pl_sort and draws it; then queues the
     sprites
@@ -358,34 +292,6 @@ extern VOID Select_pl_dir_set(VOID);
 extern VOID Select_pl_rot(VOID);
 
 /*
-    copies one 16-byte record template into a message-window record, adding the
-    CLUT of VRAM (0, 0x1EF) to Word2
- */
-extern VOID Select_moji_set(ULONG* pDst, ULONG* pSrc);
-
-/*
-    builds and queues eight DR_MODE packets (tpage 0x9A) in G.Ot1 slots 0..7.
-    they lie sizeof(SELECT_MOJI) past the message work (stride 0x60 per draw
-    buffer, 0xC per packet) and are filled from the last one down
- */
-extern VOID Select_moji_dm_set(VOID);
-
-/*
-    clears the message window and copies the record templates into its 141
-    records
- */
-extern VOID Select_moji_init(VOID);
-
-/*
-    types pStr into the message window, one printable character every Wait
-    calls (the whole string at once when Wait is 0). ']' starts a new line,
-    '[ddd' sets a pause of ddd calls, '|d' sets the colour number. returns 1
-    and sets *pEnd on the call that reaches the end, else 0; does nothing while
-    *pEnd is set
- */
-extern ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd);
-
-/*
     per-frame message script: clears the window, then types the current
     scenario's Select_str lines in turn (six for cursors 0 and 3), and draws
     the window
@@ -414,28 +320,7 @@ extern VOID Select_moji_update(LONG Disp);
  */
 extern VOID Select_moji_trans(LONG Num);
 
-extern SELECT_SPRT_DEF Select_sprt_def[12];    // rectangles of sprite slots 0..11, 144 bytes
-extern SELECT_PL_INIT Select_pl_init[4];    // starting placement per scenario, 80 bytes
-extern ULONG Select_moji_tbl[161][4];    // initial message record templates, 2576 bytes
-extern UCHAR Select_str[4][7][30];    // 7 message strings per scenario, 840 bytes
-extern ULONG Select_dir_L[4][4];    // [cursor][model] target L_spl, 64 bytes
-extern SHORT Select_dir_fpos[4][4];    // [cursor][model] target Fpos_y (facing, eased into Cdir_y), 32 bytes
-extern SELECT_NAME_UV Select_name_uv[16];    // name-label sprite sizes and UVs, 96 bytes
-extern SELECT_XY Select_sprt_pos[6];    // name label positions, 24 bytes
-extern USHORT Select_cur_x[4][2];    // [cursor][slot] cursor arrow x, 16 bytes
-extern UCHAR Select_name_idx[4][6];    // Select_name_uv index per scenario and label slot, 0xFF = none, 24 bytes
-extern USHORT Select_pl_cd[4];    // CD file of each model, 8 bytes
-extern USHORT Select_tim_cd[4];    // PLW file of each model's texture patch, 8 bytes
-extern VOID* Select_main_proc_tbl[6];    // main state routines, 24 bytes
-extern VOID* Select_light_proc_tbl[4];    // light state routines, 16 bytes
-extern ULONG Select_moji_end;    // message print finished flag
-extern SELECT_VIEW Select_view;    // camera for Set_view, 36 bytes
-extern SELECT_WORK Select_wk;    // overlay work block, 0x7D0 bytes
-extern MATRIX Select_light_mtx[4];    // light direction matrix, 128 bytes
-extern MATRIX Select_light_col[4];    // light colour matrix, 128 bytes
-
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
+// SELECT.BIN overlay entry point (Ld_task_tbl)
+VOID Select_main(VOID);
 
 #endif // SELECT_H

@@ -38,10 +38,6 @@ struct tagCC_WORK
 };
 
 extern CC_WORK Cc_work;             // colour/texture-change animation state for all parts
-extern SHORT Om_fall_dir_x;         // falling-box direction along X: -1, 0 or +1
-extern SHORT Om_fall_dir_z;         // falling-box direction along Z: -1, 0 or +1
-extern SHORT Om_fall_old_dir_x;     // write-only: box Cdir_x saved when the fall direction was chosen
-extern SHORT Om_fall_old_dir_z;     // write-only: box Cdir_z saved when the fall direction was chosen
 
 /*
     set up object slot Om_no for the model at pTmd_adr: map the TMD to the

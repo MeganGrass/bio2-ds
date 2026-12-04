@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM31.C
  */
 #include "EM31.H"
+#include "PAD.H"
 
 #define EF ((EM31_FREE*)ENEMY_FREE(pEm)) // Em31 work kept in the enemy's generic Free[] area
 
@@ -657,7 +658,6 @@ static VOID Em31_mv00_br(ENEMY_WORK* pEm)
 
 static VOID Em31_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    ULONG Joint_move();
 
     switch (pEm->Routine_2)
     {
@@ -1751,7 +1751,6 @@ static VOID Em31_mv08_br(ENEMY_WORK* pEm)
 static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     SHORT No; // random pod position index, 0..2
-    ULONG Joint_move(); // block-scope declaration
     pEm->Damage_cnt |= 0x80;
 
     switch (pEm->Routine_2)

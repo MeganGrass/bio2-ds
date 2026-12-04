@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM30.C
  */
 #include "EM30.H"
+#include "PAD.H"
 
 // Em30 work variables kept in the enemy's generic Free[] area
 #define EF    ((EM30_FREE*)ENEMY_FREE(pEm))
@@ -3406,9 +3407,6 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em30_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     PARTS_W* pP_ptr;    // part anchoring the effects and flags below
-    extern VOID Pad_vib_set0();
-    extern VOID Pad_vib_set1();
-    extern VOID Pad_vib_fade_set();
     register UCHAR Ofs;    // frames taken off the vibration start delays (15 under SYS_ALT_DEATH_FX)
 
     switch (pEm->Routine_2)

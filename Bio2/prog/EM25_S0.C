@@ -150,7 +150,7 @@ static UCHAR float_fy[8] =
     0x0     // 7 //
 };
 // Set_blood effects: { Id, Type, Dir, Zoom }
-static EM25_BLOOD_TBL blood_id_tbl[11] =
+static BLOOD_DIR_TBL blood_id_tbl[11] =
 {
     { 0, 25, 0, 8192 },     // 0 //
     { 0, 25, 0, 10240 },    // 1 //
@@ -1472,7 +1472,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     register PARTS_W* pP_ptr;       // part the effect is attached to
     SVECTOR Sv;                     // effect origin / rotated offset
     SVECTOR Sv2;                    // unrotated offset from the part
-    register EM25_BLOOD_TBL* tbl;   // blood_id_tbl row for the requested type
+    register BLOOD_DIR_TBL* tbl;   // blood_id_tbl row for the requested type
     register LONG dir;              // effect direction: both Direction_ck points are this enemy, so it is constant
     register LONG Id;               // Esp effect id (tbl->Id without the 0x80 attach flag)
     MATRIX M;                       // rotation by dir
@@ -1710,7 +1710,7 @@ static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt)
         }
         pWk->nOba = 1;
         pWk->Atd[0] = Em25_hit_tbl[3];
-        ((CODE_PTR)G.Em_move_tbl[pWk->Id - 0x10])(pWk); // run the new child once, immediately
+        G.Em_move_tbl[pWk->Id - 0x10](pWk);             // run the new child once, immediately
     }
 }
 

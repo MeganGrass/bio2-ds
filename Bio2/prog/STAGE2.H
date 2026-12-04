@@ -14,22 +14,11 @@
 #pragma pack(push, 1)
 #endif
 
-extern USHORT Bs_size2[28][16];        // 896 bytes
-extern UCHAR Bs_check_sum2[28][16];    // 448 bytes
-#ifdef DISC2
-extern USHORT Xa_sector02[45][3];      // 270 bytes
-#else
-extern USHORT Xa_sector02[33][3];      // 198 bytes
-#endif
-
-/*
-    stage 2 setup: points the BS size, checksum and XA tables at this
-    stage's data, then ends the task
-*/
-extern VOID Stage2(VOID);
-
 #if defined(_MSC_VER)
 #pragma pack(pop)
 #endif
+
+// STAGE2.BIN overlay entry point (Ld_task_tbl)
+VOID Stage2(VOID);
 
 #endif // STAGE2_H

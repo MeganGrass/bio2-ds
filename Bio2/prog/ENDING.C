@@ -8,6 +8,8 @@
  *  D:\Bio2\prog\ENDING.C
  */
 
+#define _ENDING_C_
+
 #include "DEF\TYPES.H"
 #include <ASM.H>
 #include <LIBCD.H>
@@ -51,378 +53,15 @@ SAVE_COPY Ending_save_copy_0;
 // over the same start. The later END1x.TIM loads go to TIMFile and INIT_TBL.DAT to
 // Ending_inittbl_area_0.
 
-// Ending message text: one packed array, each line a run of font codes ending at the 0xFE
-// terminator and followed by a 0x00 byte (Ending_main copies a line up to the 0xFE). The 0x00
-// bytes inside a line are word breaks. Line offsets are in Ending_msg_ofs_tbl; Ending_msg_row_tbl
-// points at the lines.
-UCHAR Ending_msg_text[335] =
-{
-    0x29,   // 0 //
-    0x45,   // 1 //
-    0x4F,   // 2 //
-    0x4F,   // 3 //
-    0x45,   // 4 //
-    0x4B,   // 5 //
-    0x4A,   // 6 //
-    0x00,   // 7 //
-    0x3F,   // 8 //
-    0x4B,   // 9 //
-    0x49,   // 10 //
-    0x4C,   // 11 //
-    0x48,   // 12 //
-    0x41,   // 13 //
-    0x50,   // 14 //
-    0x41,   // 15 //
-    0x1A,   // 16 //
-    0x1A,   // 17 //
-    0xFE,   // 18 //
-    0x00,   // 19 //
-    0x30,   // 20 //
-    0x44,   // 21 //
-    0x3D,   // 22 //
-    0x4A,   // 23 //
-    0x47,   // 24 //
-    0x4F,   // 25 //
-    0x00,   // 26 //
-    0x50,   // 27 //
-    0x4B,   // 28 //
-    0x00,   // 29 //
-    0x55,   // 30 //
-    0x4B,   // 31 //
-    0x51,   // 32 //
-    0x4E,   // 33 //
-    0x00,   // 34 //
-    0x41,   // 35 //
-    0x42,   // 36 //
-    0x42,   // 37 //
-    0x4B,   // 38 //
-    0x4E,   // 39 //
-    0x50,   // 40 //
-    0x4F,   // 41 //
-    0x18,   // 42 //
-    0xFE,   // 43 //
-    0x00,   // 44 //
-    0x50,   // 45 //
-    0x44,   // 46 //
-    0x41,   // 47 //
-    0x00,   // 48 //
-    0x44,   // 49 //
-    0x3D,   // 50 //
-    0x56,   // 51 //
-    0x3D,   // 52 //
-    0x4E,   // 53 //
-    0x40,   // 54 //
-    0x4B,   // 55 //
-    0x51,   // 56 //
-    0x4F,   // 57 //
-    0x00,   // 58 //
-    0x52,   // 59 //
-    0x45,   // 60 //
-    0x4E,   // 61 //
-    0x51,   // 62 //
-    0x4F,   // 63 //
-    0xFE,   // 64 //
-    0x00,   // 65 //
-    0x44,   // 66 //
-    0x3D,   // 67 //
-    0x4F,   // 68 //
-    0x00,   // 69 //
-    0x3E,   // 70 //
-    0x41,   // 71 //
-    0x41,   // 72 //
-    0x4A,   // 73 //
-    0x00,   // 74 //
-    0x41,   // 75 //
-    0x4E,   // 76 //
-    0x3D,   // 77 //
-    0x40,   // 78 //
-    0x45,   // 79 //
-    0x3F,   // 80 //
-    0x3D,   // 81 //
-    0x50,   // 82 //
-    0x41,   // 83 //
-    0x40,   // 84 //
-    0xFE,   // 85 //
-    0x00,   // 86 //
-    0x42,   // 87 //
-    0x4E,   // 88 //
-    0x4B,   // 89 //
-    0x49,   // 90 //
-    0x00,   // 91 //
-    0x4B,   // 92 //
-    0x51,   // 93 //
-    0x4E,   // 94 //
-    0x00,   // 95 //
-    0x53,   // 96 //
-    0x4B,   // 97 //
-    0x4E,   // 98 //
-    0x48,   // 99 //
-    0x40,   // 100 //
-    0x01,   // 101 //
-    0xFE,   // 102 //
-    0x00,   // 103 //
-    0x1D,   // 104 //
-    0x48,   // 105 //
-    0x48,   // 106 //
-    0x00,   // 107 //
-    0x4B,   // 108 //
-    0x42,   // 109 //
-    0x00,   // 110 //
-    0x44,   // 111 //
-    0x51,   // 112 //
-    0x49,   // 113 //
-    0x3D,   // 114 //
-    0x4A,   // 115 //
-    0x45,   // 116 //
-    0x50,   // 117 //
-    0x55,   // 118 //
-    0x00,   // 119 //
-    0x44,   // 120 //
-    0x3D,   // 121 //
-    0x4F,   // 122 //
-    0xFE,   // 123 //
-    0x00,   // 124 //
-    0x3E,   // 125 //
-    0x41,   // 126 //
-    0x41,   // 127 //
-    0x4A,   // 128 //
-    0x00,   // 129 //
-    0x4F,   // 130 //
-    0x3D,   // 131 //
-    0x52,   // 132 //
-    0x41,   // 133 //
-    0x40,   // 134 //
-    0x00,   // 135 //
-    0x42,   // 136 //
-    0x4E,   // 137 //
-    0x4B,   // 138 //
-    0x49,   // 139 //
-    0xFE,   // 140 //
-    0x00,   // 141 //
-    0x50,   // 142 //
-    0x44,   // 143 //
-    0x41,   // 144 //
-    0x00,   // 145 //
-    0x50,   // 146 //
-    0x41,   // 147 //
-    0x4E,   // 148 //
-    0x4E,   // 149 //
-    0x4B,   // 150 //
-    0x4E,   // 151 //
-    0x00,   // 152 //
-    0x4B,   // 153 //
-    0x42,   // 154 //
-    0x00,   // 155 //
-    0x50,   // 156 //
-    0x44,   // 157 //
-    0x45,   // 158 //
-    0x4F,   // 159 //
-    0xFE,   // 160 //
-    0x00,   // 161 //
-    0x1E,   // 162 //
-    0x45,   // 163 //
-    0x4B,   // 164 //
-    0x00,   // 165 //
-    0x24,   // 166 //
-    0x3D,   // 167 //
-    0x56,   // 168 //
-    0x3D,   // 169 //
-    0x4E,   // 170 //
-    0x40,   // 171 //
-    0x01,   // 172 //
-    0xFE,   // 173 //
-    0x00,   // 174 //
-    0x2F,   // 175 //
-    0x50,   // 176 //
-    0x4B,   // 177 //
-    0x4E,   // 178 //
-    0x45,   // 179 //
-    0x41,   // 180 //
-    0x4F,   // 181 //
-    0x00,   // 182 //
-    0x53,   // 183 //
-    0x45,   // 184 //
-    0x48,   // 185 //
-    0x48,   // 186 //
-    0x00,   // 187 //
-    0x3E,   // 188 //
-    0x41,   // 189 //
-    0xFE,   // 190 //
-    0x00,   // 191 //
-    0x50,   // 192 //
-    0x4B,   // 193 //
-    0x48,   // 194 //
-    0x40,   // 195 //
-    0x00,   // 196 //
-    0x42,   // 197 //
-    0x4B,   // 198 //
-    0x4E,   // 199 //
-    0x00,   // 200 //
-    0x43,   // 201 //
-    0x41,   // 202 //
-    0x4A,   // 203 //
-    0x41,   // 204 //
-    0x4E,   // 205 //
-    0x3D,   // 206 //
-    0x50,   // 207 //
-    0x45,   // 208 //
-    0x4B,   // 209 //
-    0x4A,   // 210 //
-    0x4F,   // 211 //
-    0x00,   // 212 //
-    0x50,   // 213 //
-    0x4B,   // 214 //
-    0xFE,   // 215 //
-    0x00,   // 216 //
-    0x3F,   // 217 //
-    0x4B,   // 218 //
-    0x49,   // 219 //
-    0x41,   // 220 //
-    0x00,   // 221 //
-    0x3D,   // 222 //
-    0x3E,   // 223 //
-    0x4B,   // 224 //
-    0x51,   // 225 //
-    0x50,   // 226 //
-    0x00,   // 227 //
-    0x55,   // 228 //
-    0x4B,   // 229 //
-    0x51,   // 230 //
-    0x4E,   // 231 //
-    0x00,   // 232 //
-    0x43,   // 233 //
-    0x4E,   // 234 //
-    0x41,   // 235 //
-    0x3D,   // 236 //
-    0x50,   // 237 //
-    0xFE,   // 238 //
-    0x00,   // 239 //
-    0x3D,   // 240 //
-    0x3F,   // 241 //
-    0x44,   // 242 //
-    0x45,   // 243 //
-    0x41,   // 244 //
-    0x52,   // 245 //
-    0x41,   // 246 //
-    0x49,   // 247 //
-    0x41,   // 248 //
-    0x4A,   // 249 //
-    0x50,   // 250 //
-    0xFE,   // 251 //
-    0x00,   // 252 //
-    0x4B,   // 253 //
-    0x42,   // 254 //
-    0x00,   // 255 //
-    0x4F,   // 256 //
-    0x45,   // 257 //
-    0x4A,   // 258 //
-    0x43,   // 259 //
-    0x48,   // 260 //
-    0x41,   // 261 //
-    0x44,   // 262 //
-    0x3D,   // 263 //
-    0x4A,   // 264 //
-    0x40,   // 265 //
-    0x41,   // 266 //
-    0x40,   // 267 //
-    0x48,   // 268 //
-    0x55,   // 269 //
-    0xFE,   // 270 //
-    0x00,   // 271 //
-    0x4B,   // 272 //
-    0x52,   // 273 //
-    0x41,   // 274 //
-    0x4E,   // 275 //
-    0x3F,   // 276 //
-    0x4B,   // 277 //
-    0x49,   // 278 //
-    0x45,   // 279 //
-    0x4A,   // 280 //
-    0x43,   // 281 //
-    0x00,   // 282 //
-    0x3D,   // 283 //
-    0x48,   // 284 //
-    0x48,   // 285 //
-    0x00,   // 286 //
-    0x3D,   // 287 //
-    0x40,   // 288 //
-    0x52,   // 289 //
-    0x41,   // 290 //
-    0x4E,   // 291 //
-    0x4F,   // 292 //
-    0x45,   // 293 //
-    0x50,   // 294 //
-    0x55,   // 295 //
-    0x01,   // 296 //
-    0xFE,   // 297 //
-    0x00,   // 298 //
-    0x00,   // 299 //
-    0x1F,   // 300 //
-    0x2B,   // 301 //
-    0x2A,   // 302 //
-    0x23,   // 303 //
-    0x2E,   // 304 //
-    0x1D,   // 305 //
-    0x30,   // 306 //
-    0x31,   // 307 //
-    0x28,   // 308 //
-    0x1D,   // 309 //
-    0x30,   // 310 //
-    0x25,   // 311 //
-    0x2B,   // 312 //
-    0x2A,   // 313 //
-    0x2F,   // 314 //
-    0xFE,   // 315 //
-    0x00,   // 316 //
-    0x00,   // 317 //
-    0x00,   // 318 //
-    0x00,   // 319 //
-    0x00,   // 320 //
-    0x00,   // 321 //
-    0x00,   // 322 //
-    0x00,   // 323 //
-    0x00,   // 324 //
-    0x00,   // 325 //
-    0x24,   // 326 //
-    0x21,   // 327 //
-    0x2E,   // 328 //
-    0x2B,   // 329 //
-    0x1A,   // 330 //
-    0x1A,   // 331 //
-    0xFE,   // 332 //
-    0x00,   // 333 //
-    0x00    // 334 //
-};
-
-// Offset of each of the 17 lines in Ending_msg_text; no code reads this table.
-USHORT Ending_msg_ofs_tbl[17] =
-{
-    0x0000,   // 0 //
-    0x0014,   // 1 //
-    0x002D,   // 2 //
-    0x0042,   // 3 //
-    0x0057,   // 4 //
-    0x0068,   // 5 //
-    0x007D,   // 6 //
-    0x008E,   // 7 //
-    0x00A2,   // 8 //
-    0x00AF,   // 9 //
-    0x00C0,   // 10 //
-    0x00D9,   // 11 //
-    0x00F0,   // 12 //
-    0x00FD,   // 13 //
-    0x0110,   // 14 //
-    0x012B,   // 15 //
-    0x013D    // 16 //
-};
+#include "DEF\MSG_ENDING.H"
 
 // Fade dispatch table, indexed by Ending_fade_flg_0.
-VOID* Ending_fade_tbl[4] =
+CODE_PTR Ending_fade_tbl[4] =
 {
-    (VOID*)Ending_fade_out, // 0 //
-    (VOID*)Ending_fade_unk, // 1 //
-    (VOID*)Ending_fade_in,  // 2 //
-    (VOID*)Ending_exit,     // 3 //
+    Ending_fade_out, // 0 //
+    Ending_fade_unk, // 1 //
+    Ending_fade_in,  // 2 //
+    Ending_exit,     // 3 //
 };
 
 // The lone terminator used for the blank message lines.
@@ -433,19 +72,7 @@ UCHAR Ending_msg_row_fe[1] =
 
 // 14 glyph records of the stat screen. Ending_moji_draw reads record n at
 // offset n * 10 (byte fields +0/+1, halfword +2, byte fields +4..+9).
-typedef struct
-{
-    UCHAR Tpage;   // +0, low four bits are the tpage number
-    UCHAR Clut_x;  // +1, CLUT x in 16-pixel units
-    USHORT Clut_y; // +2
-    UCHAR U;       // +4
-    UCHAR V;       // +5
-    UCHAR Uw;      // +6, texture width
-    UCHAR Vh;      // +7, texture height
-    UCHAR W;       // +8, screen width
-    UCHAR H;       // +9, screen height
-} ENDING_STAT_GLYPH;
-ENDING_STAT_GLYPH Ending_stat_glyph_tbl[14] =
+PAGE_SPR Ending_stat_glyph_tbl[14] =
 {
     { 0x0C, 0x00, 0x01F1, 0x00, 0x00, 0xFF, 0x20, 0xFF, 0x20 },   // 0 //
     { 0x0C, 0x00, 0x01F1, 0x00, 0x20, 0xFF, 0x20, 0xFF, 0x20 },   // 1 //
@@ -468,15 +95,6 @@ ENDING_STAT_GLYPH Ending_stat_glyph_tbl[14] =
 // flag, byte +1 bit 0x20 disables the record, +3 is the glyph index, +4 and +6 the screen x
 // and y. Byte +2 is never read. Every record has bit 0x20 set (0x20 and 0x21 alike), so
 // Ending_stat_flg_set always leaves the shown flag 0 and no record is drawn.
-typedef struct
-{
-    UCHAR Flg;    // +0
-    UCHAR Opt;    // +1
-    UCHAR Kind;   // +2, unread (0x02 in every record)
-    UCHAR Glyph;  // +3, index into Ending_stat_glyph_tbl
-    USHORT X;     // +4
-    USHORT Y;     // +6
-} ENDING_STAT_REC;
 ENDING_STAT_REC Ending_stat_rec_tbl[12] =
 {
     { 0x00, 0x20, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
@@ -496,28 +114,28 @@ ENDING_STAT_REC Ending_stat_rec_tbl[12] =
 // 22 row pointers in entry order; entries 1, 6, 17, 18 and 20 share Ending_msg_row_fe.
 UCHAR* Ending_msg_row_tbl[22] =
 {
-    Ending_msg_text,           // 0 //
-    Ending_msg_row_fe,         // 1 //
-    Ending_msg_text + 0x14,    // 2 //
-    Ending_msg_text + 0x2D,    // 3 //
-    Ending_msg_text + 0x42,    // 4 //
-    Ending_msg_text + 0x57,    // 5 //
-    Ending_msg_row_fe,         // 6 //
-    Ending_msg_text + 0x68,    // 7 //
-    Ending_msg_text + 0x7D,    // 8 //
-    Ending_msg_text + 0x8E,    // 9 //
-    Ending_msg_text + 0xA2,    // 10 //
-    Ending_msg_text + 0xAF,    // 11 //
-    Ending_msg_text + 0xC0,    // 12 //
-    Ending_msg_text + 0xD9,    // 13 //
-    Ending_msg_text + 0xF0,    // 14 //
-    Ending_msg_text + 0xFD,    // 15 //
-    Ending_msg_text + 0x110,   // 16 //
-    Ending_msg_row_fe,         // 17 //
-    Ending_msg_row_fe,         // 18 //
-    Ending_msg_text + 0x12B,   // 19 //
-    Ending_msg_row_fe,         // 20 //
-    Ending_msg_text + 0x13D    // 21 //
+    Ending_msg_text,           // 0: "Mission complete!!"
+    Ending_msg_row_fe,         // 1: (blank line)
+    Ending_msg_text + 0x14,    // 2: "Thanks to your efforts,"
+    Ending_msg_text + 0x2D,    // 3: "the hazardous virus"
+    Ending_msg_text + 0x42,    // 4: "has been eradicated"
+    Ending_msg_text + 0x57,    // 5: "from our world."
+    Ending_msg_row_fe,         // 6: (blank line)
+    Ending_msg_text + 0x68,    // 7: "All of humanity has"
+    Ending_msg_text + 0x7D,    // 8: "been saved from"
+    Ending_msg_text + 0x8E,    // 9: "the terror of this"
+    Ending_msg_text + 0xA2,    // 10: "Bio Hazard."
+    Ending_msg_text + 0xAF,    // 11: "Stories will be"
+    Ending_msg_text + 0xC0,    // 12: "told for generations to"
+    Ending_msg_text + 0xD9,    // 13: "come about your great"
+    Ending_msg_text + 0xF0,    // 14: "achievement"
+    Ending_msg_text + 0xFD,    // 15: "of singlehandedly"
+    Ending_msg_text + 0x110,   // 16: "overcoming all adversity."
+    Ending_msg_row_fe,         // 17: (blank line)
+    Ending_msg_row_fe,         // 18: (blank line)
+    Ending_msg_text + 0x12B,   // 19: "CONGRATULATIONS"
+    Ending_msg_row_fe,         // 20: (blank line)
+    Ending_msg_text + 0x13D    // 21: "HERO!!"
 };
 // Typing delay per message character: Ending_main moves to the next character once its frame
 // count exceeds the entry. Indexed by Ending_msg_row_cnt.
@@ -824,70 +442,10 @@ UCHAR Ending_msg_char_cnt_tbl[300] =
     0x04,   // 298 //
     0x03    // 299 //
 };
-// 16-byte word-aligned block: Ending_init copies SaveData.ExData3[8..19] into G.ExData[4..51]
-// with three structure assignments.
-typedef struct
-{
-    ULONG Word[4]; // one 16-byte ranking/run-time record, copied as a unit
-} ENDING_EXDATA_COPY;
 
-// G.SaveData.ExData3 from word 8 on: three 16-byte ranking records then three run times (the
-// save-data counterpart of G.ExData[4..63]). The view starts at G so that the field offsets stay
-// constant.
-typedef struct
-{
-    USHORT Rank;     // low byte: the G.ExData[3] mode value RESULT.C stored with the run
-    SHORT Recorded;  // set to 1 by RESULT.C once a run is stored
-    ULONG Time[3];   // the three time counters of the stored run
-} ENDING_EX_REC;
-typedef struct
-{
-    UCHAR Before[(INT)&((GLOBAL*)0)->SaveData.ExData3[8]]; // padding up to ExData3[8]
-    ENDING_EX_REC Rec[3];                                   // the three ranking records
-    ULONG Run[3];                                           // the three run-time words
-} ENDING_SAVE_EX_VIEW;
-
-// Glyph record (10 bytes) of Ending_glyph_Tbl, read by Ending_draw_score and Ending_draw_rank:
-// halfword tpage, halfword clut, byte fields u/v/uw/vh/w/h. uw/vh are the texture width/height,
-// w/h the screen width/height (equal except on the three reward images, glyphs 54..56).
-// Natural alignment gives these offsets; sizeof is 10.
-typedef struct
-{
-    USHORT tpage; // +0
-    USHORT clut;  // +2
-    UCHAR u;      // +4
-    UCHAR v;      // +5
-    UCHAR uw;     // +6
-    UCHAR vh;     // +7
-    UCHAR w;      // +8
-    UCHAR h;      // +9
-} ENDING_GLYPH;
-
-// Result-screen record (12 bytes) of Ending_result_rec_tbl, walked by Ending_draw_score and
-// Ending_result_flg_set:
-//   flg     bit 0 draw, bit 2 colour fades in, bit 3 colour fades out (no code sets bit 3).
-//           Ending_result_flg_set stores Val (0, 1 or 5) and Ending_fade_unk stores 0 or 5 (draw + fade in).
-//   attr    bit 0x20 keeps the record off (its flg is cleared every frame).
-//   ot      ordering-table index, the quads go to G.pOt1 + ot.
-//   row     row number in Ending_glyph_idx_tbl (the row starts after `row` 0xFF bytes).
-//   x       screen x of the first glyph; each glyph advances it by its w.
-//   y       screen y.
-//   colour  RGB added to the POLY_FT4 code word. The fades step it by Ending_scrl_spd.
-//           Fade in ends once it exceeds 0xF0F0EF and then sets it to 0x808080, so it passes
-//           0x808080 on the way. Fade out ends, with flg and colour 0, only when the signed
-//           value exceeds 0x80807F after a step.
-// Natural alignment gives these offsets (no padding); sizeof is 12, and the INT member keeps the
-// array 4-aligned, so the halfword and word accesses are aligned.
-typedef struct
-{
-    UCHAR flg;  // +0
-    UCHAR attr; // +1
-    UCHAR ot;   // +2
-    UCHAR row;  // +3
-    SHORT x;    // +4
-    SHORT y;    // +6
-    INT colour; // +8
-} ENDING_RESULT_REC;
+// Ending_glyph_Tbl rows (OP_MOJI_TBL, 10 bytes) are read by Ending_draw_score and Ending_draw_rank.
+// uw/vh are the texture width/height, w/h the screen width/height (equal except on the three
+// reward images, glyphs 54..56).
 
 // Records of Ending_result_rec_tbl that the code addresses by number. The text of each record is its
 // row in Ending_glyph_idx_tbl (see the table comments below).
@@ -912,7 +470,7 @@ typedef struct
 // The letters noted below are the ones the rows of Ending_glyph_idx_tbl spell; for the digits,
 // glyph = digit + 23.
 //      tpage   clut    u     v     uw    vh    w     h
-ENDING_GLYPH Ending_glyph_Tbl[62] =
+OP_MOJI_TBL Ending_glyph_Tbl[62] =
 {
     { 0x000E, 0x79C0, 0x00, 0x00, 0x0D, 0x0E, 0x0D, 0x0E },   // 0 'A'
     { 0x000E, 0x79C0, 0x0F, 0x00, 0x0D, 0x0E, 0x0D, 0x0E },   // 1 'B'
@@ -1342,7 +900,7 @@ VOID Ending(VOID)
     }
     do
     {
-        (((VOID (*)(VOID))Ending_fade_tbl[Ending_fade_flg_0])());
+        Ending_fade_tbl[Ending_fade_flg_0]();
         Ending_draw_score();
         Task_sleep(1);
     } while (1);
@@ -2182,7 +1740,7 @@ static VOID Ending_draw_score(VOID)
     INT rem_cnt;        // remaining result records to draw (starts at 0x21)
     USHORT x_pos;       // this record's draw x, advances per glyph width
     ENDING_RESULT_REC* pRec;    // walking result-record pointer
-    ENDING_GLYPH* pGlyph;       // current glyph's metrics (Ending_glyph_Tbl[ch_idx])
+    OP_MOJI_TBL* pGlyph;       // current glyph's metrics (Ending_glyph_Tbl[ch_idx])
     UCHAR* pIdx;        // walking cursor into this row's glyph-index stream
     UCHAR row_val;      // this record's row number (pRec->row)
     UCHAR tpage_ofs;    // tpage offset added to each glyph's tpage word
@@ -2291,7 +1849,7 @@ static VOID Ending_draw_rank(VOID)
 {
     POLY_FT4* p;            // next primitive slot (Ending_packet_ptr)
     UINT col_code;          // primitive colour (RGBC), built from the congrats record's fade state
-    ENDING_GLYPH* pGlyph;   // current time/save-count glyph metrics
+    OP_MOJI_TBL* pGlyph;   // current time/save-count glyph metrics
     INT dig_idx;            // Ending_time_dgt_0 index, counts down from 9
     USHORT x_end;           // current glyph's bottom-right screen x
     USHORT y_end;           // current glyph's bottom-right screen y
@@ -2827,7 +2385,6 @@ static VOID Ending_next_set(VOID)
                 pG->Player.Pos_y = 0;
                 pG->Player.Cdir_y = 0x800;
             }
-            __asm__ volatile (""); // keeps the Status_flg load behind the preceding Player stores
             pG->Player.Id = 0;
             pG->SaveData.Pl_id = 0;
             if ((G.Status_flg & STAT_PLAYER) != 0)
@@ -3200,7 +2757,7 @@ static VOID Ending_moji_draw(VOID)
     LONG rem_cnt;               // remaining status records to draw (starts at 0xC)
     ENDING_STAT_REC* pStat;     // walking status-record pointer
     POLY_FT4* pPrim;            // next primitive slot
-    ENDING_STAT_GLYPH* pGlyph;  // current record's glyph metrics
+    PAGE_SPR* pGlyph;  // current record's glyph metrics
     SHORT x_pos;                // this record's draw x
     SHORT y_pos;                // this record's draw y
     SHORT x_end;                // glyph's bottom-right screen x
@@ -3219,25 +2776,25 @@ static VOID Ending_moji_draw(VOID)
             pGlyph = &Ending_stat_glyph_tbl[pStat->Glyph];
             x_pos = pStat->X;
             y_pos = pStat->Y;
-            x_end = x_pos + pGlyph->W;
-            y_end = y_pos + pGlyph->H;
-            u_end = pGlyph->U + pGlyph->Uw;
-            v_end = pGlyph->V + pGlyph->Vh;
+            x_end = x_pos + pGlyph->w;
+            y_end = y_pos + pGlyph->h;
+            u_end = pGlyph->u + pGlyph->tw;
+            v_end = pGlyph->v + pGlyph->th;
             SetPolyFT4(pPrim);
             *(ULONG*)&pPrim->r0 = 0x2E808080;
             pPrim->x0 = x_pos;
             pPrim->y0 = y_pos;
-            pPrim->u0 = pGlyph->U;
-            pPrim->v0 = pGlyph->V;
+            pPrim->u0 = pGlyph->u;
+            pPrim->v0 = pGlyph->v;
             pPrim->x1 = x_end;
             pPrim->y1 = y_pos;
             pPrim->u1 = u_end;
-            pPrim->v1 = pGlyph->V;
-            pPrim->clut = GetClut(pGlyph->Clut_x * 16, pGlyph->Clut_y);
-            pPrim->tpage = pGlyph->Tpage & 0xF;
+            pPrim->v1 = pGlyph->v;
+            pPrim->clut = GetClut(pGlyph->clut_x * 16, pGlyph->clut_y);
+            pPrim->tpage = pGlyph->tpage & 0xF;
             pPrim->x2 = x_pos;
             pPrim->y2 = y_end;
-            pPrim->u2 = pGlyph->U;
+            pPrim->u2 = pGlyph->u;
             pPrim->v2 = v_end;
             pPrim->x3 = x_end;
             pPrim->y3 = y_end;

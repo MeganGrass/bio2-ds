@@ -9,6 +9,7 @@
  */
 #include "EM2F.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 extern GLOBAL G; // shared game state
 
@@ -159,7 +160,7 @@ static CODE_PTR em2f_die_tbl[19] =
     &Em2f_Die_nml,    // 17 //
     &Em2f_Die_nml     // 18 //
 };
-static EM2F_BLOOD_TBL blood_id_tbl[6] =
+static BLOOD_DIR_TBL blood_id_tbl[6] =
 {
     { 0, 17, 0, 0x1000 },   // 0 //
     { 0, 17, 0, 0x800 },    // 1 //
@@ -305,7 +306,7 @@ static VOID Em2f_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pP_ptr = pEm->pSin_parts_ptr;
         pP_ptr->Be_flg |= 0x4000;
-        pEm->pTafter_func = (VOID (*)())Em2f_after;
+        pEm->pTafter_func = Em2f_after;
 
         ((EM2F_FREE*)ENEMY_FREE(pEm))->Set60A = 0;
         ((EM2F_FREE_R*)ENEMY_FREE(pEm))->Cut_flg = 0;
@@ -588,8 +589,6 @@ static VOID Em2f_move_dmg(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_color(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
-
     ((EM2F_FREE*)ENEMY_FREE(pEm))->Col_flg = 1;
 
     Joint_move(pEm, Kan, Seq, 0x200);
@@ -610,8 +609,6 @@ static VOID Em2f_move_color(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_ivyfall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
-
     Joint_move(pEm, Kan, Seq, 0x200);
 
     ((EM2F_FREE*)ENEMY_FREE(pEm))->Set_dirz = 0x400;
@@ -683,8 +680,6 @@ static VOID Em2f_move_hole00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2f_move_hole10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // block-scope repeat of the EM2F.H declaration
-
     if (!pEm->Routine_3)
     {
         pEm->Routine_3 = 1;
@@ -1337,7 +1332,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     register PARTS_W* pP_ptr;    // part the blood effect attaches to
     SVECTOR Sv;    // zero offset passed to Esp_call
     register LONG dir;    // this ivy part's Cdir_y, passed to Esp_call
-    register EM2F_BLOOD_TBL* tbl;    // blood effect table entry for this type
+    register BLOOD_DIR_TBL* tbl;    // blood effect table entry for this type
 
     tbl = &blood_id_tbl[type];
 

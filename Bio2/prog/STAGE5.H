@@ -16,22 +16,11 @@
 #pragma pack(push, 1)
 #endif
 
-/*
-    points the BS size, checksum and XA sector tables at stage 5's
-    data, then ends the task
-*/
-extern VOID Stage5(VOID);
-
-extern USHORT Bs_size5[10][16];        // 320 bytes
-extern UCHAR Bs_check_sum5[10][16];    // 160 bytes
-#ifdef DISC2
-extern USHORT Xa_sector05[22][3];      // 132 bytes
-#else
-extern USHORT Xa_sector05[21][3];      // 126 bytes
-#endif
-
 #if defined(_MSC_VER)
 #pragma pack(pop)
 #endif
+
+// STAGE5.BIN overlay entry point (Ld_task_tbl)
+VOID Stage5(VOID);
 
 #endif // STAGE5_H

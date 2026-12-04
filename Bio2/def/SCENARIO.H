@@ -10,13 +10,13 @@
 
 /*
     Scenario-script constants: the named values of the operands of the room-script opcodes
-    (SCE0.C, SCE1.C, SCE2.C, SCE_AT.C). Compiled into the game, and read by tools\scd.exe, which
+    (SCE0.C, SCE1.C, SCE2.C, SCE_AT.C). Compiled into the game, and read by tools\scd\scd.exe, which
     uses it to name operands in decompiled room scripts and to resolve the names in scripts it
     compiles.
 
     Every "// @scd <group> <enum|flags>" line starts a group: the #define lines below it, up to
     the next tag, are its members. An enum group is matched by exact value; a flags group is a
-    bit mask, written as the members OR'ed together. tools\scd.exe attaches a group to the opcode
+    bit mask, written as the members OR'ed together. tools\scd\scd.exe attaches a group to the opcode
     parameters it applies to; the opcode prototypes with their parameters are in SCD_OP.H and the
     operators and variable numbers that are only used by scripts are in SCD_DEF.H.
 */

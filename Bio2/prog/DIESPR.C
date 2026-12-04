@@ -39,9 +39,14 @@ static VOID (*pDie_spr_tbl[4])(VOID) =
     Die_spr_move_end,    // state 3 //
 };
 
-// sprite work pointer. must stay a separate static global, not a plain
-// extern and not folded into another struct, to match the compiled layout
-static DIESPR* pDiespr;
+DIESPR* pDiespr; // sprite work, set to Die_spr_work by Die_spr_init
+
+#define DIE_SPR_GRID_VERTS 17
+#define DIE_SPR_GRID_QUADS 16
+#define DIE_SPR_MAIN_END_FRAMES 48
+
+#define DIE_ERASE_WAVE_BIAS 0x29F // added to the wave quotient
+#define DIE_ERASE_LAST_FRAME 200  // Ctr above this advances Rno
 
 VOID Die_spr_init(VOID)
 {
@@ -70,10 +75,6 @@ VOID Die_spr_move(VOID)
         Die_blood_move_main();
     }
 }
-
-#define DIE_SPR_GRID_VERTS 17
-#define DIE_SPR_GRID_QUADS 16
-#define DIE_SPR_MAIN_END_FRAMES 48
 
 VOID Die_spr_move_init(VOID)
 {
@@ -380,9 +381,6 @@ VOID Die_spr_move_hold(VOID)
         pDiespr->Rno++;
     }
 }
-
-#define DIE_ERASE_WAVE_BIAS 0x29F // added to the wave quotient
-#define DIE_ERASE_LAST_FRAME 200  // Ctr above this advances Rno
 
 VOID Die_spr_move_erase(VOID)
 {

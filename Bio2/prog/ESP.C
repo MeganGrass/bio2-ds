@@ -8,6 +8,8 @@
  *  D:\Bio2\prog\ESP.C
  */
 
+#define _ESP_C_
+
 #include "ESP.H"
 #include "DEF\TYPES.H"
 #include <GTEMAC.H>
@@ -29,113 +31,121 @@
 #include "DEF\FILECODE.H"
 
 // per-routine-index dispatch table for the ESP routine fields
-VOID* Esp_tblj[96] =
+CODE_PTR Esp_tblj[96] =
 {
-    (VOID*)Esp_00,    // 0 //
-    (VOID*)Esp_01,    // 1 //
-    (VOID*)Esp_02,    // 2 //
-    (VOID*)Esp_03,    // 3 //
-    (VOID*)Esp_04,    // 4 //
-    (VOID*)Esp_05,    // 5 //
-    (VOID*)Esp_06,    // 6 //
-    (VOID*)Esp_07,    // 7 //
-    (VOID*)Esp_08,    // 8 //
-    (VOID*)Esp_09,    // 9 //
-    (VOID*)Esp_0a,    // 10 //
-    (VOID*)Esp_0b,    // 11 //
-    (VOID*)Esp_0c,    // 12 //
-    (VOID*)Esp_0d,    // 13 //
-    (VOID*)Esp_0e,    // 14 //
-    (VOID*)Esp_0f,    // 15 //
-    (VOID*)Esp_10,    // 16 //
-    (VOID*)Esp_11,    // 17 //
-    (VOID*)Esp_12,    // 18 //
-    (VOID*)Esp_13,    // 19 //
-    (VOID*)Esp_14,    // 20 //
-    (VOID*)Esp_15,    // 21 //
-    (VOID*)Esp_16,    // 22 //
-    (VOID*)Esp_17,    // 23 //
-    (VOID*)Esp_18,    // 24 //
-    (VOID*)Esp_19,    // 25 //
-    (VOID*)Esp_1a,    // 26 //
-    (VOID*)Esp_1b,    // 27 //
-    (VOID*)Esp_1c,    // 28 //
-    (VOID*)Esp_1d,    // 29 //
-    (VOID*)Esp_1e,    // 30 //
-    (VOID*)Esp_1f,    // 31 //
-    (VOID*)Esp_20,    // 32 //
-    (VOID*)Esp_21,    // 33 //
-    (VOID*)Esp_22,    // 34 //
-    (VOID*)Esp_23,    // 35 //
-    (VOID*)Esp_24,    // 36 //
-    (VOID*)Esp_25,    // 37 //
-    (VOID*)Esp_26,    // 38 //
-    (VOID*)Esp_27,    // 39 //
-    (VOID*)Esp_28,    // 40 //
-    (VOID*)Esp_29,    // 41 //
-    (VOID*)Esp_2a,    // 42 //
-    (VOID*)Esp_2b,    // 43 //
-    (VOID*)Esp_2c,    // 44 //
-    (VOID*)Esp_2d,    // 45 //
-    (VOID*)Esp_2e,    // 46 //
-    (VOID*)Esp_2f,    // 47 //
-    (VOID*)Esp_30,    // 48 //
-    (VOID*)Esp_31,    // 49 //
-    (VOID*)Esp_32,    // 50 //
-    (VOID*)Esp_33,    // 51 //
-    (VOID*)Esp_34,    // 52 //
-    (VOID*)Esp_35,    // 53 //
-    (VOID*)Esp_36,    // 54 //
-    (VOID*)Esp_37,    // 55 //
-    (VOID*)Esp_38,    // 56 //
-    (VOID*)Esp_39,    // 57 //
-    (VOID*)Esp_3a,    // 58 //
-    (VOID*)Esp_3b,    // 59 //
-    (VOID*)Esp_3c,    // 60 //
-    (VOID*)Esp_3d,    // 61 //
-    (VOID*)Esp_3e,    // 62 //
-    (VOID*)Esp_3f,    // 63 //
-    (VOID*)Esp_40,    // 64 //
-    (VOID*)Esp_41,    // 65 //
-    (VOID*)Esp_42,    // 66 //
-    (VOID*)Esp_43,    // 67 //
-    (VOID*)Esp_44,    // 68 //
-    (VOID*)Esp_45,    // 69 //
-    (VOID*)Esp_46,    // 70 //
-    (VOID*)Esp_47,    // 71 //
-    (VOID*)Esp_48,    // 72 //
-    (VOID*)Esp_49,    // 73 //
-    (VOID*)Esp_4a,    // 74 //
-    (VOID*)Esp_4b,    // 75 //
-    (VOID*)Esp_4c,    // 76 //
-    (VOID*)Esp_4d,    // 77 //
-    (VOID*)Esp_4e,    // 78 //
-    (VOID*)Esp_4f,    // 79 //
-    (VOID*)Esp_50,    // 80 //
-    (VOID*)Esp_51,    // 81 //
-    (VOID*)Esp_52,    // 82 //
-    (VOID*)Esp_53,    // 83 //
-    (VOID*)Esp_54,    // 84 //
-    (VOID*)Esp_55,    // 85 //
-    (VOID*)Esp_56,    // 86 //
-    (VOID*)Esp_57,    // 87 //
-    (VOID*)Esp_58,    // 88 //
-    (VOID*)Esp_59,    // 89 //
-    (VOID*)Esp_5a,    // 90 //
-    (VOID*)Esp_5b,    // 91 //
-    (VOID*)Esp_5c,    // 92 //
-    (VOID*)Esp_5d,    // 93 //
-    (VOID*)Esp_5e,    // 94 //
-    (VOID*)Esp_5f,    // 95 //
+    Esp_00,    // 0 //
+    Esp_01,    // 1 //
+    Esp_02,    // 2 //
+    Esp_03,    // 3 //
+    Esp_04,    // 4 //
+    Esp_05,    // 5 //
+    Esp_06,    // 6 //
+    Esp_07,    // 7 //
+    Esp_08,    // 8 //
+    Esp_09,    // 9 //
+    Esp_0a,    // 10 //
+    Esp_0b,    // 11 //
+    Esp_0c,    // 12 //
+    Esp_0d,    // 13 //
+    Esp_0e,    // 14 //
+    Esp_0f,    // 15 //
+    Esp_10,    // 16 //
+    Esp_11,    // 17 //
+    Esp_12,    // 18 //
+    Esp_13,    // 19 //
+    Esp_14,    // 20 //
+    Esp_15,    // 21 //
+    Esp_16,    // 22 //
+    Esp_17,    // 23 //
+    Esp_18,    // 24 //
+    Esp_19,    // 25 //
+    Esp_1a,    // 26 //
+    Esp_1b,    // 27 //
+    Esp_1c,    // 28 //
+    Esp_1d,    // 29 //
+    Esp_1e,    // 30 //
+    Esp_1f,    // 31 //
+    Esp_20,    // 32 //
+    Esp_21,    // 33 //
+    Esp_22,    // 34 //
+    Esp_23,    // 35 //
+    Esp_24,    // 36 //
+    Esp_25,    // 37 //
+    Esp_26,    // 38 //
+    Esp_27,    // 39 //
+    Esp_28,    // 40 //
+    Esp_29,    // 41 //
+    Esp_2a,    // 42 //
+    Esp_2b,    // 43 //
+    Esp_2c,    // 44 //
+    Esp_2d,    // 45 //
+    Esp_2e,    // 46 //
+    Esp_2f,    // 47 //
+    Esp_30,    // 48 //
+    Esp_31,    // 49 //
+    Esp_32,    // 50 //
+    Esp_33,    // 51 //
+    Esp_34,    // 52 //
+    Esp_35,    // 53 //
+    Esp_36,    // 54 //
+    Esp_37,    // 55 //
+    Esp_38,    // 56 //
+    Esp_39,    // 57 //
+    Esp_3a,    // 58 //
+    Esp_3b,    // 59 //
+    Esp_3c,    // 60 //
+    Esp_3d,    // 61 //
+    Esp_3e,    // 62 //
+    Esp_3f,    // 63 //
+    Esp_40,    // 64 //
+    Esp_41,    // 65 //
+    Esp_42,    // 66 //
+    Esp_43,    // 67 //
+    Esp_44,    // 68 //
+    Esp_45,    // 69 //
+    Esp_46,    // 70 //
+    Esp_47,    // 71 //
+    Esp_48,    // 72 //
+    Esp_49,    // 73 //
+    Esp_4a,    // 74 //
+    Esp_4b,    // 75 //
+    Esp_4c,    // 76 //
+    Esp_4d,    // 77 //
+    Esp_4e,    // 78 //
+    Esp_4f,    // 79 //
+    Esp_50,    // 80 //
+    Esp_51,    // 81 //
+    Esp_52,    // 82 //
+    Esp_53,    // 83 //
+    Esp_54,    // 84 //
+    Esp_55,    // 85 //
+    Esp_56,    // 86 //
+    Esp_57,    // 87 //
+    Esp_58,    // 88 //
+    Esp_59,    // 89 //
+    Esp_5a,    // 90 //
+    Esp_5b,    // 91 //
+    Esp_5c,    // 92 //
+    Esp_5d,    // 93 //
+    Esp_5e,    // 94 //
+    Esp_5f,    // 95 //
 };
 
 // pEspdt / pEspmv: 64 entries each; Esp_init_C clears both tables to -1
 ULONG* pEspdt[64];
-ULONG* pEspmv[64];
+ULONG* pEspmv[64];    // per-ID effect move-table pointers
 
 ESP_WORK Esp[96];     // effect pool, 96 slots
 ESP_WORK* pESP;       // currently dispatched effect slot
 UCHAR Espid[16];      // loaded effect-data IDs (0xFF = unused)
+
+// ESP_WORK is written with word stores and word copies; ESP_WORD() views the 4 bytes starting at the named
+// member as one ULONG (Id/Id2/Type/Mov_cnt, Mov_x/Mov_y, Hot_x/Hot_y ... are each stored as a single word).
+// The MATRIX at ESP_WORK+0x4C (m and t) is copied by structure assignment.
+#define ESP_WORD(m) (*(ULONG*)&(m))
+
+// copies the 24-byte move entry at pMoveseq into the slot word by word
+#define ESP_MSEQ_COPY(e) do { ((ULONG*)(e))[0] = ((ULONG*)(e)->pMoveseq)[0]; ((ULONG*)(e))[1] = ((ULONG*)(e)->pMoveseq)[1]; ((ULONG*)(e))[2] = ((ULONG*)(e)->pMoveseq)[2]; ((ULONG*)(e))[3] = ((ULONG*)(e)->pMoveseq)[3]; ((ULONG*)(e))[4] = ((ULONG*)(e)->pMoveseq)[4]; ((ULONG*)(e))[5] = ((ULONG*)(e)->pMoveseq)[5]; } while (0)
 
 UCHAR Esp_init_C(VOID)
 {
@@ -251,19 +261,6 @@ UCHAR Esp_data_set0(UCHAR* ptr8, ULONG* ptr32, ULONG addr, ULONG type)
     return cnt0;
 }
 
-// ESP data block header: the first words of a pEspdt[] entry, read as ULONG words so the struct starts at the
-// entry address. Clut (+4) and Tpage (+6) are the values Esp_call* copy into ESP_WORK.Clut/Tpage. Anmseq[0] starts
-// at +8, so its Time byte is at +10, which Esp_call* copies into ESP_WORK.Anm_time. Ndat 8-byte animation entries
-// are followed by Unk_02 4-byte SPRITEGp entries, and then by the move table.
-typedef struct
-{
-    USHORT Ndat;           // number of animation entries
-    USHORT Unk_02;         // number of sprite group (SPRITEGp) entries after them
-    USHORT Clut;           // copied into ESP_WORK.Clut
-    USHORT Tpage;          // copied into ESP_WORK.Tpage
-    SSEQUENCE Anmseq[1];   // Anmseq[0].Time copied into ESP_WORK.Anm_time
-} ESP_DATA_HDR;
-
 static VOID Esp_data_set1(ULONG* plong, ULONG* ptr)
 {
     ULONG D0;               // TIM index
@@ -342,20 +339,6 @@ static VOID Esp_data_set1(ULONG* plong, ULONG* ptr)
         D0++;
     }
 }
-
-// ESP_WORK is written with word stores and word copies; ESP_WORD() views the 4 bytes starting at the named
-// member as one ULONG (Id/Id2/Type/Mov_cnt, Mov_x/Mov_y, Hot_x/Hot_y ... are each stored as a single word). ESP_BODY_W is
-// the part of ESP_WORK after the MSEQUENCE (from Be_flg on); assigning it copies the 0x64 bytes as one block,
-// which is how a child slot is made from its parent. The MATRIX at ESP_WORK+0x4C (m and t) is likewise copied
-// by structure assignment.
-#define ESP_WORD(m) (*(ULONG*)&(m))
-typedef struct
-{
-    ULONG w[(sizeof(ESP_WORK) - sizeof(MSEQUENCE)) / 4];   // raw words of the body
-} ESP_BODY_W;
-
-// copies the 24-byte move entry at pMoveseq into the slot word by word
-#define ESP_MSEQ_COPY(e) do { ((ULONG*)(e))[0] = ((ULONG*)(e)->pMoveseq)[0]; ((ULONG*)(e))[1] = ((ULONG*)(e)->pMoveseq)[1]; ((ULONG*)(e))[2] = ((ULONG*)(e)->pMoveseq)[2]; ((ULONG*)(e))[3] = ((ULONG*)(e)->pMoveseq)[3]; ((ULONG*)(e))[4] = ((ULONG*)(e)->pMoveseq)[4]; ((ULONG*)(e))[5] = ((ULONG*)(e)->pMoveseq)[5]; } while (0)
 
 UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 {
@@ -1024,12 +1007,21 @@ UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat)
     }
 }
 
+/*
+    set Routine0 for a single ESP slot by work-number index; returns
+    wk_no * sizeof(ESP_WORK), untruncated, which no caller in the project
+    uses
+ */
 ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn)
 {
     Esp[wk_no].Routine0 = (UCHAR)rtn;
     return wk_no * sizeof(ESP_WORK);
 }
 
+/*
+    set Transx = magx and Free2 = low byte of sinx on all slots matching id,
+    tp (and pmat, unless it is NULL); returns 0, the finished loop test
+ */
 UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
 {
     BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value
@@ -1075,6 +1067,10 @@ UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
     return moreSlots;
 }
 
+/*
+    set Transy = magy and Free3 = siny on all slots matching id, tp (and
+    pmat, unless it is NULL); returns 0, the finished loop test
+ */
 UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat)
 {
     BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value

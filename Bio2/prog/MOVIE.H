@@ -14,20 +14,35 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
-// unused struct; no field is referenced anywhere in the tree
-struct tagV_STR
+// not used in this build; used by the Japanese build
+struct tagCAPTION_TBL
 {
-    ULONG* Read_buff[2];
-    ULONG Start_frame;
-    ULONG End_frame;
-    LONG* Func1;
-    LONG* Func2;
-    DVECTOR Read_header[2];
-    ULONG Read_id;
-    LONG Fd;
-    ULONG Is_interleave;
-    ULONG Subheader[8];
-    ULONG Eof_flg;
+    USHORT Start_frame;
+    USHORT Disp_count;
+    USHORT No;
+    USHORT Height;
+    USHORT Pos_x;
+    USHORT Pos_y;
+};
+
+// not used in this build; used by the Japanese build
+struct tagCAPTION_ID
+{
+    CAPTION_TBL* pTbl_ptr;
+    ULONG Filecode;
+    ULONG CaptionBuffId;
+};
+
+// not used in this build; used by the Japanese build
+struct tagCAPTION
+{
+    CAPTION_TBL* pTbl_ptr;
+    UCHAR* pBuff;
+    UCHAR* pSuper_buff;
+    ULONG* pAdr;
+    USHORT End_of_jimaku;
+    USHORT Decomp_end;
+    ULONG Decomp_size;
 };
 
 // per-movie playback parameters, indexed by Movie_id
@@ -100,17 +115,6 @@ struct tagVM_FRAME
 };
 
 #define MOVIE_RING_SIZE 0x16  // CD stream ring buffer size, in sectors
-
-extern VM_WORK Vm_work;          // active movie playback work area
-extern VM_DISP Vm_disp;          // active movie display state
-extern VM_FRAME* pVm_frm;        // current frame header, in the reused frame-buffer memory
-extern DslFILE* pFile;           // set to the address right after *pVm_frm, never read
-extern DslATV* pAtv;             // CD audio mix levels for DsMix, 32 bytes after pVm_frm
-extern UCHAR* pMovie_result;     // command result byte, points into Ret_Value
-extern UCHAR Ret_Value[8];       // command result staging buffer
-extern DslFILTER Channel;        // XA channel/pad filter setting
-extern DslLOC Loc;               // disc location used by DsIntToPos/DsRead2
-extern MOVIE_TBL Movie_tbl[];    // per-movie playback parameter table
 
 /*
     prepares movie Id for playback: picks the work-buffer base, sets up the

@@ -15,6 +15,7 @@
     as one word
 */
 #include "EM36.H"
+#include "PAD.H"
 
 // Em36 work variables kept in the enemy's generic Free[] area
 #define EF ((EM36_FREE*)ENEMY_FREE(pEm))

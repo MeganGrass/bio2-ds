@@ -24,10 +24,10 @@
 #include "OMA.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
-// Height of one floor level in world units.
-#define SCA_LEVEL_H 0x708
+// Height of one floor level in world units, measured in nFloor units
+#define FLOOR_LEVEL (1800)
 
 // Hit handlers for the shape table below (defined further down).
 ULONG Sca_hit_box(ENEMY_WORK* pEm, LONG R, SCA_DATA* pScd);
@@ -43,7 +43,6 @@ ULONG Sca_hit_slope(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 ULONG Sca_hit_curve(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 
 // Hit handler per shape, indexed by Id & 0xF.
-typedef ULONG (*SCA_RTN_FN)(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 static SCA_RTN_FN Sca_rtn_tbl[14] =
 {
     Sca_hit_box,       // 0
@@ -84,21 +83,16 @@ static UCHAR Sca_no_ck_tbl[16] =
 };
 
 // Module statics.
-static SHORT Gnd_y;               // ground Y being accumulated and returned by Sca_get_ground
-static ULONG In_flg;              // Sca_ck_line: 3, toggled by the end-inside tests in X/Z and Z/Y
-static SCA_DATA Tmp_Scd[];        // scratch circle built by the koban functions; left unbounded so the compiler does not treat it as small data
-
-LONG Ground_in_flg;    // set by Sca_get_ground: bit 0 position Y > 0 or inside a box, bit 1 see SCA.H
-
-LONG Ground_in_pos;    // smallest (highest) top Y of the boxes that hold the position, 0 if none; set by Sca_get_ground
-
-LONG Ceiling;          // largest bottom Y of the entries with bottom at or above the position; set by Sca_get_ground
-
-LONG Ceiling_in_pos;   // largest bottom Y of the Ground_in_flg bit 1 boxes; set by Sca_get_ground
-
-ULONG Ceiling_wk_ofs;      // unreferenced
-
-UCHAR Ceiling_wk_ctr[136]; // unreferenced
+static SHORT Gnd_y;         // ground Y being accumulated and returned by Sca_get_ground
+static ULONG In_flg;        // Sca_ck_line: 3, toggled by the end-inside tests in X/Z and Z/Y
+static SCA_DATA Tmp_Scd[1]; // scratch circle built by the koban functions
+LONG Ground_in_flg;         // set by Sca_get_ground: bit 0 position Y > 0 or inside a box, bit 1 see SCA.H
+LONG Ground_in_pos;         // smallest (highest) top Y of the boxes that hold the position, 0 if none; set by Sca_get_ground
+LONG Ceiling;               // largest bottom Y of the entries with bottom at or above the position; set by Sca_get_ground
+LONG Ceiling_in_pos;        // largest bottom Y of the Ground_in_flg bit 1 boxes; set by Sca_get_ground
+ULONG Ceiling_wk_ofs;       // unreferenced
+UCHAR Ceiling_wk_ctr[136];  // unreferenced
+SCA_DATA* pStairs;          // last stairs entry hit by Sca_ck_hit
 
 ULONG Sca_get_area(LONG X, LONG Z, LONG Sx, LONG Sz)
 {
@@ -1464,7 +1458,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
     }
 
     // stair state: level count over the box and the stair routine number
-    Rise = (Sca_get_high(pT_xz) - Sca_get_low(pT_xz)) / -SCA_LEVEL_H;
+    Rise = (Sca_get_high(pT_xz) - Sca_get_low(pT_xz)) / -FLOOR_LEVEL;
 
     pEm->Routine_1 = 7;
 
@@ -1563,26 +1557,26 @@ ULONG Sca_hit_curve(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 
 LONG Sca_get_slope_high(LONG Pos_x, LONG Pos_z, LONG R, SCA_DATA* pT_xz)
 {
-    LONG Pos_y;   // minus (distance from one box edge * SCA_LEVEL_H)
+    LONG Pos_y;   // minus (distance from one box edge * FLOOR_LEVEL)
 
     // Each case takes the distance of the position from one box edge along its axis, scales it
     // by the level height and divides by that axis extent (W or D).
     switch ((pT_xz->Type & 0x30) >> 4)
     {
     case 0:
-        Pos_y = (Pos_x - (pT_xz->X + pT_xz->W)) * SCA_LEVEL_H;
+        Pos_y = (Pos_x - (pT_xz->X + pT_xz->W)) * FLOOR_LEVEL;
         DIV_S(R, -Pos_y, pT_xz->W);
         break;
     case 1:
-        Pos_y = (pT_xz->X - Pos_x) * SCA_LEVEL_H;
+        Pos_y = (pT_xz->X - Pos_x) * FLOOR_LEVEL;
         DIV_S(R, -Pos_y, pT_xz->W);
         break;
     case 2:
-        Pos_y = (Pos_z - (pT_xz->Z + pT_xz->D)) * SCA_LEVEL_H;
+        Pos_y = (Pos_z - (pT_xz->Z + pT_xz->D)) * FLOOR_LEVEL;
         DIV_S(R, -Pos_y, pT_xz->D);
         break;
     case 3:
-        Pos_y = (pT_xz->Z - Pos_z) * SCA_LEVEL_H;
+        Pos_y = (pT_xz->Z - Pos_z) * FLOOR_LEVEL;
         DIV_S(R, -Pos_y, pT_xz->D);
         break;
     }
@@ -1646,7 +1640,7 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Flg)
     ULONG Area;             // quadrant bit of the position within the room's collision area
     LONG Pos_x;       // pPos->vx read once at entry; the map-entry box test uses this copy
     LONG Pos_z;       // pPos->vz read once at entry; the map-entry box test uses this copy
-    LONG Low_y;       // -SCA_LEVEL_H for each empty floor bit below the lowest set bit of Tmp_floor
+    LONG Low_y;       // -FLOOR_LEVEL for each empty floor bit below the lowest set bit of Tmp_floor
     LONG High_y;      // top level of the entry from Type, then its surface Y
     LONG Tmp_floor;   // candidate ground Y of an object model; the floor bit mask shifted in the Low_y loop
 
@@ -1744,9 +1738,9 @@ loop2:
         Low_y = 0;
         for (Tmp_floor = pT_xz->Floor; (Tmp_floor & 1) == 0; Tmp_floor >>= 1)
         {
-            Low_y -= SCA_LEVEL_H;
+            Low_y -= FLOOR_LEVEL;
         }
-        High_y = ((pT_xz->Type >> 6) & 0x1F) * -SCA_LEVEL_H;
+        High_y = ((pT_xz->Type >> 6) & 0x1F) * -FLOOR_LEVEL;
 
         // Surface height by shape. Shapes 1..8 are tested first; a miss skips the entry. Case 10
         // is never reached: shape 10 was skipped above.
@@ -2210,12 +2204,12 @@ zy_ck:
         register LONG High_y;      // top level of the box
         register LONG Tmp_floor;   // Floor mask shifted while searching for the lowest set bit
 
-        for (Low_y = 0, Tmp_floor = pSca_dat->Floor; !(Tmp_floor & 1); Low_y -= SCA_LEVEL_H)
+        for (Low_y = 0, Tmp_floor = pSca_dat->Floor; !(Tmp_floor & 1); Low_y -= FLOOR_LEVEL)
         {
             Tmp_floor >>= 1;
         }
 
-        High_y = -(((pSca_dat->Type >> 6) & 0x1F) * SCA_LEVEL_H) + (pSca_dat->Type >> 11) * -100;
+        High_y = -(((pSca_dat->Type >> 6) & 0x1F) * FLOOR_LEVEL) + (pSca_dat->Type >> 11) * -100;
 
         if ((ULONG)(pV1->vy - High_y) < Low_y - High_y && (ULONG)(pV1->vz - pSca_dat->Z) < pSca_dat->D)
         {
@@ -2337,12 +2331,12 @@ LONG Sca_get_high(SCA_DATA* pSca_dat)
 {
     // Type: bits 6..10 = floor level count, bits 11..15 = extra steps (x100).
     USHORT Type;  // SCA_DATA type word
-    LONG Level;  // height of the floor levels: level count * SCA_LEVEL_H
+    LONG Level;  // height of the floor levels: level count * FLOOR_LEVEL
 
     // The level count is multiplied out first, then the step count, and the result is their
     // negated sum; holding the level height in its own local keeps that order.
     Type = pSca_dat->Type;
-    Level = ((Type >> 6) & 0x1F) * SCA_LEVEL_H;
+    Level = ((Type >> 6) & 0x1F) * FLOOR_LEVEL;
     return (Type >> 11) * -100 - Level;
 }
 
@@ -2354,7 +2348,7 @@ LONG Sca_get_low(SCA_DATA* pSca_dat)
     Low = 0;
     for (Floor = pSca_dat->Floor; (Floor & 1) == 0; Floor >>= 1)
     {
-        Low -= SCA_LEVEL_H;
+        Low -= FLOOR_LEVEL;
     }
     return Low;
 }
@@ -2407,8 +2401,3 @@ loop_end:
         goto loop2;
     }
 }
-
-// Completes the unsized Tmp_Scd declaration at the top of the file.
-static SCA_DATA Tmp_Scd[1];
-
-SCA_DATA* pStairs; // last stairs entry hit by Sca_ck_hit

@@ -16,6 +16,35 @@
 #include "DEF\TYPES.H"
 #include "DEF\GTE_OPS.H"
 
+// declared only: no code uses this type
+struct tagBOM_WORK
+{
+    UCHAR wk_no;
+};
+
+// PARTS_W.Free layout of an exploding part (Parts_bomb in JOINT.C, Bomb_Parts_SortGT3/GT4)
+struct tagPARTS_BOMB_FREE_WORK
+{
+    SHORT V0_x;     // heading (y rotation) of the horizontal motion
+    SHORT V0_y;     // vertical speed per frame
+    SHORT V0_z;     // horizontal speed per frame along the heading
+    SHORT G;        // added to V0_y every frame by Parts_bomb
+    USHORT Cnt0;    // bit 15: Bomb_tbl row; bits 0-14: frame count
+    SHORT Offset_y; // no use by this name found
+    SHORT Gxz;      // added to V0_z every frame by Parts_bomb, which clamps a negative result to 0
+};
+
+// PARTS_W.Free layout of a part drawn by Ryu_Parts_SortGT3/GT4 (updated by Parts_ryu)
+struct tagPARTS_RYU_FREE_WORK
+{
+    SHORT Gt3_y;    // vertical offset used by Ryu_Parts_SortGT3
+    SHORT Gt4_y;    // vertical offset used by Ryu_Parts_SortGT4
+    CHAR Gt3_gy;    // added to Gt3_y every frame while the timer runs
+    CHAR Gt4_gy;    // added to Gt4_y every frame while the timer runs
+    SHORT R_timer;  // counts down while bits 0-14 are non-zero; on reaching 0x8000 the part starts to fall
+    UCHAR Down_flg; // no use by this name found
+};
+
 struct tagTMD_MEM
 {
     ULONG* ver_top;  // vertex table pointer (relocated TMD data)
@@ -65,14 +94,6 @@ struct tagRCUT
     LONG View_r[3];  // camera look-at point
     ULONG* pSp;      // room background sprite group pointer
 };
-
-extern ULONG* m_pl_weapon_parts;   // mirrored player weapon PARTS_W block
-extern ULONG* m_pl_weapon_tmd;     // mirrored weapon TMD work area
-extern ULONG* m_pl_weapon_packet;  // mirrored weapon packet area
-extern ULONG* m_pl_w00_tmd;        // mirror model parts[11] pTmd saved by Init_mirror_weapon, never read
-extern ULONG* m_pl_w00_packet;     // same for pPacket, never read
-extern ULONG* m_pl_w00_tmd2;       // same for pTmd2, never read
-extern ULONG* m_pl_w00_packet2;    // same for pPacket2, never read
 
 // exploding-part push distance per frame, indexed [Free[4] >> 15][Free[4] & 0x7FFF];
 // EM23.C multiplies row 0 by 6 and later restores it
@@ -246,7 +267,5 @@ VOID Mirror_matrix_set(VOID);
  */
 VOID Late_set(MODEL_WORK* pMw, USHORT Late);
 
-// defined in JOINT.C; called from Mirror_trans with 4 arguments
-VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos);
 
 #endif // MD_SUB_H

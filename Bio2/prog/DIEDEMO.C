@@ -27,6 +27,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 // wait count table, indexed by the Critical_id index found by Die_move_fade_out
 // (0..14; 1 for enemy Ids below 32), or 15 for enemy Id 52 with Type bit 0 clear
@@ -104,11 +105,12 @@ static VOID (*pDie_move_tbl[7])(VOID) =
     Die_move_end,       // state 6 //
 };
 
-#include "SPL_TBL.H"  // static sub-player tables: no code here reads them, but they are part of this object's data
+#include "DEF\SPL_TBL.H"  // static sub-player tables: no code here reads them, but they are part of this object's data
 
 // death demo camera / state work; Spiral_move addresses it through a single
 // base pointer (one Diedemo object, one Diedemo.Rcut sub-object)
-static DIEDEMO Diedemo;
+DIEDEMO Diedemo;
+VCUT Dievcut;   // death vcut data
 
 VOID Die_demo(VOID)
 {
@@ -121,8 +123,6 @@ VOID Die_demo(VOID)
     }
 }
 
-static VCUT Dievcut;  // death vcut data
-
 VOID Die_demo_move(VOID)
 {
     (*pDie_move_tbl[Diedemo.Rno])();
@@ -131,7 +131,7 @@ VOID Die_demo_move(VOID)
 // MAIN.H's prototype for Fade_set takes a signed short second parameter, which narrows a
 // literal like 0xF444 before the call; calling through this old-style, prototype-less
 // function-pointer cast reaches Fade_set without that conversion
-#define Fade_set ((VOID (*)())Fade_set)
+#define Fade_set ((CODE_PTR)Fade_set)
 
 VOID Die_move_fade_out(VOID)
 {
@@ -616,10 +616,6 @@ VOID Die_move_pause(VOID)
         Diedemo.Rno++;
     }
 }
-
-// tentative declaration of the static pDiespr that DIESPR.C defines and Die_spr_init sets;
-// def/DIE.C compiles both files as one unit, so Die_move_main reads that pointer directly
-static DIESPR* pDiespr;
 
 VOID Die_move_main(VOID)
 {

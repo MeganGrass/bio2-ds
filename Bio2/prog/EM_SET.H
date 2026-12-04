@@ -15,89 +15,6 @@
 #include "DEF\TYPES.H"
 #include "DOOR.H"
 
-// Enemy placement table entry. Only tagT_EM_SET uses it, and no code uses that.
-struct tagEM_TBL
-{
-    UCHAR Be_flg;     // enemy work active flag
-    UCHAR Id;         // enemy type id
-    USHORT Type;      // enemy subtype
-    UCHAR nFloor;     // floor number
-    UCHAR Sound_flg;  // sound flag
-    UCHAR Model_type; // model load type flags
-    UCHAR Em_set_flg; // placement flags
-    SHORT Pos_x;      // x position
-    SHORT Pos_y;      // y position
-    SHORT Pos_z;      // z position
-    SHORT Cdir_y;     // current y rotation
-};
-
-// Work area holding a menu, enemy placement tables and marker primitives. Not used by any code in Bio2.
-struct tagT_EM_SET
-{
-    UCHAR R_no_0;                        // R_no byte 0
-    UCHAR R_no_1;                        // R_no byte 1
-    UCHAR R_no_2;                        // R_no byte 2
-    UCHAR R_no_3;                        // R_no byte 3
-    CHAR C_em_no;                        // current enemy number
-    UCHAR R1_bak;                        // R_no_1 backup
-    UCHAR List_no;                       // list index
-    UCHAR Trans_be;                      // Trans_be byte
-    SHORT Menu_x;                        // menu x position
-    SHORT Menu_y;                        // menu y position
-    SHORT Menu_w;                        // menu width
-    SHORT Menu_h;                        // menu height
-    SHORT Gx;                            // Gx value
-    SHORT Gy;                            // Gy value
-    LONG View_y;                         // view y value
-    EM_TBL* CEm_tbl;                     // current enemy table pointer
-    EM_TBL Em_tbl[34];                   // enemy placement table
-    EM_TBL Test_em_tbl[34];              // test enemy placement table
-    SCE_EM_SET_WORK* pTest_esd_tbl[16];  // test SCE work pointers
-    UCHAR Test_esd_num[16];              // test SCE work counts
-    DR_MODE Dr_mode[2];                  // draw mode per buffer
-    POLY_G3 Em_prim[2][34];              // enemy marker primitives
-    LINE_F2 Em_line_prim[2][34][3];      // enemy line primitives
-    TILE Menu_prim[2];                   // menu tile primitives
-};
-
-// Sight point entry. Only tagSIGHT_WORK uses it, and no code uses that.
-struct tagSIGHT_TBL
-{
-    SHORT Pos_x; // sight point x position
-    SHORT Pos_y; // sight point y position
-    SHORT Size;  // sight point size
-};
-
-// Sight-line display work area. Not used by any code in Bio2.
-struct tagSIGHT_WORK
-{
-    LONG Sight_num;                // number of active sight points
-    SIGHT_TBL Sight_tbl[20];       // sight point table
-    LINE_F2 Sight_line[2][20][4];  // sight line primitives
-};
-
-// Enemy placement entry for a room's static enemy table.
-struct tagROOM_ENEMY_TBL
-{
-    SHORT Pos_x;      // x position
-    SHORT Pos_y;      // y position
-    SHORT Pos_z;      // z position
-    SHORT Cdir_y;     // initial y rotation
-    SHORT Type;       // enemy subtype
-    UCHAR Work_no;    // work slot number
-    UCHAR Id;         // enemy type id
-    UCHAR nFloor;     // floor number
-    UCHAR Sound_flg;  // sound flag
-    UCHAR Model_type; // model load type flags
-};
-
-// One room's entry in the per-stage enemy jump table.
-struct tagSET_EM_JMP
-{
-    ULONG Num;             // number of entries in pAdr
-    ROOM_ENEMY_TBL* pAdr;  // room enemy table pointer
-};
-
 // Which enemy overlay is resident in an overlay bank.
 struct tagEM_BIN_INFO
 {
@@ -105,7 +22,7 @@ struct tagEM_BIN_INFO
     USHORT Use; // bank in-use flag
 };
 
-// CD sector offset / size of a file inside an archive.
+// CD sector offset / size of a file inside an archive
 struct tagDATA_POS
 {
     ULONG Offset; // CD sector offset
@@ -117,10 +34,6 @@ struct tagDATA_POS
 #define Em_ov_bank ((UCHAR (*)[0xD000])EM_BIN_0_id)
 
 extern UCHAR EM_BIN_0_id[];       // enemy overlay load area id object
-extern DATA_POS cdemd0_pos[300];  // CDEMD0_EMS position / size table
-extern UCHAR cdemd0_sum[300];     // CDEMD0_EMS checksum table
-extern DATA_POS cdemd1_pos[300];  // CDEMD1_EMS position / size table
-extern UCHAR cdemd1_sum[300];     // CDEMD1_EMS checksum table
 
 /*
     carves G.Enemy_num ENEMY_WORKs (must be nonzero) from G.pFree_work,

@@ -27,11 +27,13 @@
 #define PLDAMEGE_EM     Pldamege_Em12d
 #endif
 
-// ---- functions owned by other translation units ----
-extern ULONG Joint_move();                                      // declared without a parameter list; steps the motion, nonzero when it ends
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                 // queues a small-motor vibration; Attr is the start delay
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);     // queues a large-motor vibration at Power; Attr is the start delay
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr); // queues a large-motor fade from Pow_st to Pow_ed; Attr is the start delay
+struct tagEM2d_FREE
+{
+    SHORT Dir_y;        // saved spawn/base facing direction
+    LONG Pos_x;         // saved spawn/base position, x
+    LONG Pos_z;         // saved spawn/base position, z
+    SHORT Se_first;     // "first sound already played" flag
+};
 
 // ---- functions of EM2D.C ----
 

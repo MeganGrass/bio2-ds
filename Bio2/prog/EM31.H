@@ -19,7 +19,7 @@
 #include "SCA.H"
 #include "DEF\FLAG.H"
 
-/* Bits of tagEM31_FREE.Etc_flg (EM_SUB.H), this overlay's misc motion/state bitfield */
+/* Bits of tagEM31_FREE.Etc_flg, this overlay's misc motion/state bitfield */
 #define EM31_ETC_SKIP_DM_ACCRUAL    (1UL << 0)  // stops Em31_Damage adding to Dm_cnt; set by Em31_mv08 case 0 and at the death transition (Em31_die00), cleared when a hit from mv02, mv04 or mv0b lands on the player
 #define EM31_ETC_DM_COUNTDOWN       (1UL << 1)  // EM_MAIN is counting Dm_cnt down, one step each time Dm_timer0 expires
 #define EM31_ETC_LIFE_LOW_LATCH     (1UL << 2)  // set the first time Em31_Damage sees Life below 200, when it also sets Dm_cnt to 50
@@ -48,9 +48,27 @@
 #define EM_PLDIE     Pldie_Em131
 #endif
 
-extern VOID Pad_vib_set0(LONG Time, LONG Attr); // Dual Shock small motor; Attr is the request's start delay
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr); // Dual Shock large motor at Power; Attr is the start delay
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr); // large motor fading Pow_st to Pow_ed; Attr is the start delay
+struct tagEM31_FREE
+{
+    UCHAR Dm_timer0;        // damage-reaction step timer
+    UCHAR Dm_cnt;           // damage-reaction hit counter
+    UCHAR At_timer;         // attack-cooldown timer
+    UCHAR plus_life;        // regeneration tick counter while life is low and life_timer is active
+    USHORT Etc_flg;         // misc motion bit flags
+    SCHAR Iki_timer;  // breathing-animation step index
+    CHAR Me_timer1;         // core "me" sub-motion repeat counter
+    UCHAR Me_r_0;           // core "me" sub-motion dispatch index
+    UCHAR Me_r_1;           // core "me" sub-motion state step
+    SHORT Me_timer0;        // core "me" sub-motion SA-offset step value
+    USHORT life_timer;      // frames left during which low-life regeneration is active
+    UCHAR Yane_cnt;         // only cleared at init
+    UCHAR Yane_no;          // cleared at init and has bit 4 randomly ORed in; no reader found
+    UCHAR ikaku_num;        // threat/intimidation-display repeat counter
+    UCHAR Mg_rout0;         // breath/smoke-effect routine step
+    SCHAR Mg_timer0;  // breath/smoke-effect step timer
+    SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
+    UCHAR Fire_c;           // fire/burn-reaction counter
+};
 
 /*
     per-frame entry: calls Root_ck, then unless Stop_flg bit 0x20000000 is

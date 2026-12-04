@@ -60,8 +60,6 @@ VOID* _ReturnAddress(VOID);    // MSVC intrinsic, declared here so IntelliSense 
 #define STORE_RA(dst) ((dst) = (ULONG*)__builtin_return_address(0))    // host build stand-in
 #endif
 
-extern MONITOR Monitor;    // task scheduler state: the three task slots and the current-slot pointer
-
 /*
     mark the three task slots free, point slot i at kernel TCB i + 1, write
     that TCB's SR, and set each slot's initial stack pointer and gp
@@ -93,7 +91,7 @@ VOID Task_lchain(ULONG Task_no);
     set a task slot's entry point and mark it to start on the next scheduler
     pass
  */
-VOID Task_execute(ULONG Level, VOID* pFuncall);
+VOID Task_execute(ULONG Level, CODE_PTR pFuncall);
 
 /*
     put the current task to sleep until the Sleep_counter'th scheduler pass
@@ -117,7 +115,7 @@ VOID Task_kill(ULONG Level);
     restart the current task slot at pFuncall: sets its entry point and the
     start status, closes its current thread and switches to the main thread
  */
-VOID Task_chain(VOID* pFuncall);
+VOID Task_chain(CODE_PTR pFuncall);
 
 /*
     set the 0x40 suspend bit on a task's status; Task_signal clears it again.

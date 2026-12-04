@@ -17,29 +17,27 @@
 #include "DOOR.H"
 #include "MAIN.H"
 #include "DEF\FILECODE.H"
+#include "TITLE.H"
+#include "MEM_CARD.H"
+#include "DIEDEMO.H"
+#include "SELECT.H"
+#include "CONFIG.H"
+#include "OPENING.H"
+#include "RESULT.H"
+#include "ENDING.H"
+#include "STAGE1.H"
+#include "STAGE2.H"
+#include "STAGE3.H"
+#include "STAGE4.H"
+#include "STAGE5.H"
+#include "STAGE6.H"
+#include "STAGE7.H"
 
 static const CHAR ExecuteStr[8] = "execute";    // Task_lexecute's Cd_read message string (Cd_read does not use it)
 
-// overlay entry functions named in Ld_task_tbl (each defined in its own overlay source file)
-extern VOID Title(VOID);          // TITLE.BIN
-extern VOID Mem_card(VOID);       // MEM_CARD.BIN
-extern VOID Die_demo(VOID);       // DIEDEMO.BIN
-extern VOID Select_main(VOID);    // SELECT.BIN
-extern VOID Config(VOID);         // CONFIG.BIN
-extern VOID Opening(VOID);        // OPENING.BIN
-extern VOID Result_task(VOID);    // RESULT.BIN
-extern VOID Ending(VOID);         // ENDING.BIN
-extern VOID Stage1(VOID);         // STAGE1.BIN
-extern VOID Stage2(VOID);         // STAGE2.BIN
-extern VOID Stage3(VOID);         // STAGE3.BIN
-extern VOID Stage4(VOID);         // STAGE4.BIN
-extern VOID Stage5(VOID);         // STAGE5.BIN
-extern VOID Stage6(VOID);         // STAGE6.BIN
-extern VOID Stage7(VOID);         // STAGE7.BIN
-
 /*
     overlay load-address cells; each holds an overlay's load destination, and
-    Ld_task_tbl[].Ld_adr takes their address. The cells are defined in MEM_OVL.C,
+    Ld_task_tbl[].Ld_adr takes their address. The cells are defined in LOADTASK.C,
     included right after ASM.S so the table lands after it
  */
 extern ULONG* Title_adr;       // TITLE.BIN load destination
@@ -54,30 +52,10 @@ extern ULONG* Stage_adr;       // STAGE1..STAGE7.BIN load destination
 
 static const CHAR ChainStr[8] = "chain";    // Task_lchain's Cd_read message string (Cd_read does not use it)
 
-// overlay task table: File_no indexes FILECODE.H, Func is the overlay's task entry point,
-// Ld_adr is the address of its load-destination cell
-static LOADTASK Ld_task_tbl[15] =
-{
-    { TITLE_BIN,    Title,       &Title_adr   },     // 0 //
-    { MEM_CARD_BIN, Mem_card,    &Mem_card_adr },    // 1 //
-    { DIEDEMO_BIN,  Die_demo,    &Diedemo_adr  },    // 2 //
-    { SELECT_BIN,   Select_main, &Select_adr  },     // 3 //
-    { CONFIG_BIN,   Config,      &Config_adr  },     // 4 //
-    { OPENING_BIN,  Opening,     &Opening_adr },     // 5 //
-    { ENDING_BIN,   Ending,      &Ending_adr  },     // 6 //
-    { RESULT_BIN,   Result_task, &Result_adr  },     // 7 //
-    { STAGE1_BIN,   Stage1,      &Stage_adr   },     // 8 //
-    { STAGE2_BIN,   Stage2,      &Stage_adr   },     // 9 //
-    { STAGE3_BIN,   Stage3,      &Stage_adr   },     // 10 //
-    { STAGE4_BIN,   Stage4,      &Stage_adr   },     // 11 //
-    { STAGE5_BIN,   Stage5,      &Stage_adr   },     // 12 //
-    { STAGE6_BIN,   Stage6,      &Stage_adr   },     // 13 //
-    { STAGE7_BIN,   Stage7,      &Stage_adr   },     // 14 //
-};
+#include "DEF\LOADTASK.H"
 
 MONITOR Monitor;    // task scheduler state: the three task slots and the current-slot pointer
-
-static ULONG* pPc;    // return address of the last Task_sleep caller
+static ULONG* pPc;  // return address of the last Task_sleep caller
 
 // kernel table-of-tables base address, the ULONG index of its TCB-array entry, the TCB register
 // index holding SR, the SR value written to each task TCB (0x404: IEp, and interrupt mask bit 10),
@@ -155,7 +133,7 @@ VOID Task_lchain(ULONG Task_no)
     Task_chain(Ld_task_tbl[Task_no].Func);
 }
 
-VOID Task_execute(ULONG Level, VOID* pFuncall)
+VOID Task_execute(ULONG Level, CODE_PTR pFuncall)
 {
     Monitor.Task[Level].pTcb_pc = (LONG (*)(VOID))pFuncall;
     Monitor.Task[Level].Tcb_status = 2;
@@ -204,7 +182,7 @@ VOID Task_kill(ULONG Level)
     }
 }
 
-VOID Task_chain(VOID* pFuncall)
+VOID Task_chain(CODE_PTR pFuncall)
 {
     TASK* pCt;    // current task slot
 

@@ -13,9 +13,6 @@
 
 #include "DEF\TYPES.H"
 
-extern UCHAR Mizu_size_tbl[15][2];    // grid size in cells {X, Z} per water Type
-extern UCHAR Mizu_tbl[15];            // first Mizu_struct_tbl row of each water Type
-extern USHORT Mizu_struct_tbl[125];   // one word per Z row, bit 15 = first cell: cell present
 extern UCHAR Div_prim_coord[13][8];   // 13 quads of 4 {x, z} corners within a cell, in units of 100
 
 /*

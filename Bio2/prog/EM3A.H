@@ -32,9 +32,45 @@
 #define PLDAMAGE_EM Pldamage_Em13a
 #endif
 
-// resident Dual Shock vibration helpers
-extern VOID Pad_vib_set0();
-extern VOID Pad_vib_set1();
+struct tagEM3A_FREE
+{
+    UCHAR Target_pl;        // 0 = target G.Player, nonzero = target the sub-player
+    SCHAR Wing_free;  // wing-flap free-countdown used by the wing routine
+    SHORT Fwing_ang;        // front-wing flap angle
+    SHORT Bwing_ang;        // back-wing flap angle
+    UCHAR Wroutine_0;       // wing-motion routine step (wing_move_tbl index)
+    UCHAR Wroutine_1;       // wing-motion sub-state
+    UCHAR Jump_flg;         // jump/launch-in-progress flag
+    UCHAR Wing_flg;         // &1 wings flying; &0x80 runs the wing_move_tbl routine
+    UCHAR Fly_type;         // current flight-pattern selector
+    SCHAR Turn_rate;  // turn-rate limit while flying
+    UCHAR Rno1_stk;         // saved Routine_1
+    UCHAR Rno2_stk;         // saved Routine_2
+    UCHAR Rno3_stk;         // saved Routine_3
+    UCHAR Dmg_set;          // damage-reaction pending flag
+    UCHAR Wall_ok;          // landing-on-wall allowed flag
+    UCHAR On_wall;          // currently clinging to a wall flag
+    UCHAR Catch_ok;         // catch-attack allowed flag
+    UCHAR Atck_ok;          // attack allowed flag
+    UCHAR No_catch;         // catch-attack-cooldown counter
+    UCHAR Esc_limit;        // escape-attempt limit
+    UCHAR Dmg_free;         // no access found in EM3A.C
+    SCHAR Burn_cnt;   // wing burn level: starts at 30, lowered by burning, picks the wing colour; 0 = burnt out
+    UCHAR Fire_cnt;         // fire/burn-effect frame counter
+    UCHAR Kage_routine;     // shadow-draw routine selector
+    UCHAR No_fire;          // fire/burn-immunity counter
+    UCHAR Biri_cnt;         // electric-shock reaction counter
+    SHORT Spdx_stk;         // saved Spd_x
+    SHORT Spdy_stk;         // saved Spd_y
+    SHORT Spdz_stk;         // saved Spd_z
+    UCHAR Old_dmg;          // saved Routine_1 at the time of the last damage
+    UCHAR No_snd;           // "sound already played" suppression flag
+    SHORT Em_keep;          // saved value kept across routine steps (e.g. climb height)
+    SHORT Posx_stk;         // Pos_x saved at take-off, compared to detect the bat stuck in place
+    SHORT Posz_stk;         // Pos_z saved at take-off, compared to detect the bat stuck in place
+    UCHAR Stuck_cnt;        // consecutive attempts that ended near the saved position
+    UCHAR Wait_short;       // when nonzero, the next Timer0 wait in Em3a_Move_taiki is a fixed 20 frames
+};
 
 /*
     per-frame enemy-overlay entry point, idle while Stop_flg bit 0x20000000 is

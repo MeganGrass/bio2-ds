@@ -18,6 +18,7 @@
     across the following call
 */
 #include "EM37.H"
+#include "PAD.H"
 
 #define EF      ((EM37_FREE*)ENEMY_FREE(pEm))  // this enemy's work variables, in the generic Free[] area
 #define S8(x)   (*(SCHAR*)&(x))                // reads Timer2/Timer3 as a signed byte
@@ -2318,7 +2319,7 @@ static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = 1;
         pEm->Damage_cnt |= 0x80;
 
-        Snd_se_stad(((pEm->Routine_1 & 1) + 1) << 16 | 0x4000001, &pEm->Pos_x);
+        Snd_se_stad(((pEm->Routine_1 & 1) + 1) << 16 | 0x4000001, (VECTOR*)&pEm->Pos_x);
 
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
 
@@ -2367,7 +2368,7 @@ static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Be_flg |= 2;
 
-        Snd_se_stad(0x4010001, &pEm->Pos_x);
+        Snd_se_stad(0x4010001, (VECTOR*)&pEm->Pos_x);
         pEm->Timer2 = 5;
 
     case 1:
@@ -2385,8 +2386,8 @@ static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2 = 3;
             *(LONG*)&pEm->Move_no = 0x30000;
             pEm->Spd_x = 0;
-            Snd_se_stad(0x4020001, &pEm->Pos_x);
-            Snd_se_stad(0x2290001, &pEm->Pos_x);
+            Snd_se_stad(0x4020001, (VECTOR*)&pEm->Pos_x);
+            Snd_se_stad(0x2290001, (VECTOR*)&pEm->Pos_x);
             Pad_vib_set0(3, 0);  // Dual Shock vibration
             Pad_vib_set1(6, 250, 0);
         }
@@ -2436,7 +2437,7 @@ static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(LONG*)&pEm->Move_no = 0x70704;
         pEm->Routine_2 = 1;
         pEm->Damage_cnt |= 0x80;
-        Snd_se_stad(0x4020001, &pEm->Pos_x);
+        Snd_se_stad(0x4020001, (VECTOR*)&pEm->Pos_x);
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
 
         Sv.vy = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)G.pEnemy[2]->Pos_x, (SHORT)G.pEnemy[2]->Pos_z);
@@ -2503,7 +2504,7 @@ static VOID Em37_pldm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(LONG*)&pEm->Move_no = 0x70005;
         pEm->Routine_2 = 1;
         pEm->Damage_cnt |= 0x80;
-        Snd_se_stad(0x4020001, &pEm->Pos_x);
+        Snd_se_stad(0x4020001, (VECTOR*)&pEm->Pos_x);
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
 
         Sv.vy = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)G.pEnemy[2]->Pos_x, (SHORT)G.pEnemy[2]->Pos_z);
@@ -2732,7 +2733,7 @@ static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto)
     pEm = (ENEMY_WORK*)Mem_top;
     Mem_top += sizeof(ENEMY_WORK);
 
-    if (Mem_top > 0x8018FFFF)
+    if (Mem_top > EM_WORK_LIMIT - 1)
     {
         pEm->Be_flg = 0;
         if (Flg)

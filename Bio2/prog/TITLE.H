@@ -69,47 +69,7 @@ struct T_MOJI_TBL
     UCHAR rate;                 // semi-transparency rate passed to GetTPage
 };
 
-extern TITLE_WORK Ti;                // the Title overlay's per-frame work state
-
 #define Title_prim (Ti.Prim)          // pointer to the Title overlay's prim-cell buffer
-
-extern ULONG Padd2_mode;              // no definition or use found in Bio2 (SCE0.H declares it too)
-extern ULONG Card_head[128];          // memory card file header template (icon frames, title, CLUT, icon bitmaps); unread by this overlay
-extern T_MOJI_TBL Moji_work_tbl[62];  // per-cell layout of the Title_prim sprites; the menu drawing code rereads y
-extern TILE Frame[2][4];              // [Cbuf_id][0..1]: the information screen's two panel tiles
-
-extern USHORT Open_msg_ptr[6];   // byte offset into Open_msg_00 of each opening message
-extern UCHAR Open_msg_00[];      // packed opening-message text/control-code data
-extern UCHAR Ex_battle_life[];   // by Player.Id: the 0-3 value Title_game_init stores in SaveData.Player_life
-extern TILE Moji_tile_tbl[2][2]; // [row][Cbuf_id]: the top and bottom 320x40 tiles, one copy per frame buffer
-extern DR_MODE Frame_d[2][4];    // draw-mode packets for Frame
-extern VOID* Title_info_tbl[7];  // no definition or use found in Bio2
-
-/*
-    sets up the extra-mode title screen: sets SYS_EX_BATTLE, loads its images,
-    resets Ti, copies G.ExData[1] to SaveData.Dummy[1], sets fade slot 3 for the
-    fade in and advances Ti.Main_rtn
-*/
-extern VOID Title_ex_init(VOID);
-
-/*
-    dispatches to the extra-mode sub-routine selected by Ti.Sub_rtn0
-*/
-extern VOID Title_ex_main(VOID);
-
-/*
-    starts the RESULT overlay in task slot 2, sleeps one frame, then sets
-    Ti.Main_rtn to 5 (Title_ex_init) and clears Tile_kido and Bg_cnt
-*/
-extern VOID Ex_battle_result(VOID);
-
-/*
-    the Title overlay's task entry point.  When G.ExData[0] is set it first loads
-    the ROOM800.SND sound block and the title background and starts in
-    Ex_battle_result; then loops forever, calling Title_rtn_tbl[Ti.Main_rtn] once
-    per frame
-*/
-extern VOID Title(VOID);
 
 /*
     initialises sound and lets the boot logo task continue.  When
@@ -209,11 +169,6 @@ extern VOID Title_main_load(VOID);
 extern VOID Title_main_option(VOID);
 
 /*
-    empty function; no caller or table entry found
-*/
-extern VOID Title_main_information(VOID);
-
-/*
     sets up the SYS_TIMER ("spy" or tofu) screen: loads its sound bank, logo and
     background images, resets Ti's fields and advances Ti.Main_rtn
 */
@@ -233,12 +188,6 @@ extern VOID Title_spy_main(VOID);
     for the message and sets SYS_IN_GAME
 */
 extern VOID Title_game_init(VOID);
-
-/*
-    resets G.pFree_work, loads INIT_TBL.DAT and copies its record G.Dummy8[1]
-    (0x798 bytes) over G.SaveData
-*/
-extern VOID Init_tbl_load(VOID);
 
 /*
     builds both buffers' sprite and draw-mode packets of all 62 Title_prim cells
@@ -280,6 +229,8 @@ extern VOID Moji_License(VOID);
     right edge of the 320-pixel screen
 */
 extern VOID Moji_Sample(VOID);
+
+#ifdef _TITLE_C_
 
 // file-local helpers (TITLE.C)
 
@@ -423,5 +374,10 @@ static VOID Spy_sel(VOID);
     current task.  No caller or table entry found
 */
 static VOID Title_information(VOID);
+
+#endif      // _TITLE_C_
+
+// TITLE.BIN overlay entry point (Ld_task_tbl)
+VOID Title(VOID);
 
 #endif /* TITLE_H */

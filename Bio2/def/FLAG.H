@@ -126,7 +126,7 @@
 #define ROOM_PF_WEAPON_A    (1U << 3)   // weapon-related player state, always paired with ROOM_PF_WEAPON_B
 #define ROOM_PF_WEAPON_B    (1U << 4)   // weapon-related player state, always paired with ROOM_PF_WEAPON_A
 
-// Moji.Mess_flg -- see tagMOJIDISP in DOOR.H for MESS_FLG_* (declared with the struct)
+// Moji.Mess_flg -- see tagMOJIDISP in MOJIDISP.H for MESS_FLG_* (declared with the struct)
 
 // G.SaveData.Zapping_flg[2] -- a 64-bit Flg_on/Flg_off/Flg_ck bit-vector (SUB.C), not a plain word.
 // Gates Leon/Claire character-swap scenario transitions; per-index story meaning isn't fully

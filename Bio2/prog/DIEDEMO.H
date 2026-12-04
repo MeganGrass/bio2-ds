@@ -17,56 +17,6 @@
 #include "MAIN.H"
 #include "MD_SUB.H"
 
-struct tagSPRITEGp
-{
-    UCHAR U;        // sprite texture U coordinate
-    UCHAR V;        // sprite texture V coordinate
-    SCHAR Ofsx;     // X offset from the hotspot
-    SCHAR Ofsy;     // Y offset from the hotspot
-};
-
-// no code uses this struct
-struct tagESPECT_BASE
-{
-    USHORT Be_flg;
-    UCHAR Wk_no;
-    SCHAR Padd0;
-    UCHAR Id;
-    UCHAR Id2;
-    UCHAR Type;
-    UCHAR Mov_cnt;
-    UCHAR Anm_time;
-    UCHAR Anm_cnt;
-    SHORT DirY;
-    SHORT Mov_x;
-    SHORT Mov_y;
-    SHORT Mov_z;
-    USHORT Tpage;
-    SHORT Hot_x;
-    SHORT Hot_y;
-    SHORT Hot_z;
-    USHORT Clut;
-    SHORT Pos_x;
-    SHORT Pos_y;
-    SHORT Pos_z;
-    USHORT Mag;
-    SHORT Old_x;
-    SHORT Old_y;
-    SHORT Old_z;
-    SHORT Padd1;
-    SHORT Cdir_x;
-    SHORT Cdir_y;
-    SHORT Cdir_z;
-    SHORT Padd2;
-    SHORT m[3][3];
-    SHORT Padd3;
-    LONG t[3];
-    MATRIX* pMat;
-    SSEQUENCE* pAnmseq;
-    SPRITEGp* pSprg;
-    MSEQUENCE* pMoveseq;
-};
-
 struct tagDIEDEMO
 {
     SHORT Addpos;           // camera height step per frame; fade ramp acceleration in Die_move_wait
@@ -100,6 +50,8 @@ struct tagCUTINFO
     SHORT R_ptr;            // parts index of the look-at object
     SHORT Free;             // nonzero in some table rows, not read
 };
+
+extern DIEDEMO Diedemo; // death demo state (DIEDEMO.C)
 
 /*
     entry task, started by MONITOR.C; sets Diedemo.Rno = 0 and Diedemo.Ctr = 0,

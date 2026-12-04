@@ -39,7 +39,7 @@ typedef struct SPL_FREE_WORK SPL_FREE_WORK;
 typedef struct PSP PSP;
 typedef struct OP_WORK OP_WORK;
 typedef struct OP_MOJI_TBL OP_MOJI_TBL;
-typedef struct OP_FADE OP_FADE;
+typedef struct PAGE_SPR PAGE_SPR;
 typedef struct MSEQUENCE MSEQUENCE;
 typedef struct JH_TBL JH_TBL;
 typedef struct JH_HEAD JH_HEAD;
@@ -81,6 +81,8 @@ typedef struct tagAT_WORK AT_WORK;
 typedef struct tagBGMCTR BGMCTR;
 typedef struct tagBLOCK_DATA BLOCK_DATA;
 typedef struct tagBLOOD_DATA BLOOD_DATA;
+typedef struct tagBLOOD_DIR_TBL BLOOD_DIR_TBL;
+typedef struct tagBLOOD_PAL_TBL BLOOD_PAL_TBL;
 typedef struct tagBOM_WORK BOM_WORK;
 typedef struct tagBOW_HIT_PARTS BOW_HIT_PARTS;
 typedef struct tagBOX BOX;
@@ -101,30 +103,22 @@ typedef struct tagCORPSE_WORK CORPSE_WORK;
 typedef struct tagCUTINFO CUTINFO;
 typedef struct tagDATA_POS DATA_POS;
 typedef struct tagDBUF DBUF;
-typedef struct tagDB_WORK DB_WORK;
 typedef struct tagDIEDEMO DIEDEMO;
 typedef struct tagDIESPR DIESPR;
 typedef struct tagDISP_POLY DISP_POLY;
 typedef struct tagDM_ESP DM_ESP;
 typedef struct tagDM_ESP2 DM_ESP2;
-typedef struct tagDM_ESP3 DM_ESP3;
-typedef struct tagDM_WEP_ESP DM_WEP_ESP;
 typedef struct tagDOOR DOOR;
 typedef struct tagDOOR_INFO DOOR_INFO;
 typedef struct tagDOOR_WORK DOOR_WORK;
 typedef struct tagDVIEW DVIEW;
 typedef struct tagECG_POINT ECG_POINT;
 typedef struct tagEM10_FREE EM10_FREE;
-typedef struct tagEM20_BLOOD_TBL EM20_BLOOD_TBL;
 typedef struct tagEM20_FREE EM20_FREE;
 typedef struct tagEM21F EM21F;
 typedef struct tagEM22_FREE EM22_FREE;
-typedef struct tagEM23_ESP EM23_ESP;
 typedef struct tagEM23_FREE EM23_FREE;
-typedef struct tagEM23_WEP_ESP EM23_WEP_ESP;
-typedef struct tagEM25_BLOOD_TBL EM25_BLOOD_TBL;
 typedef struct tagEM25_FREE EM25_FREE;
-typedef struct tagEM26_BLOOD_TBL EM26_BLOOD_TBL;
 typedef struct tagEM26_CATCH_TBL EM26_CATCH_TBL;
 typedef struct tagEM26_FREE EM26_FREE;
 typedef struct tagEM27_FREE EM27_FREE;
@@ -133,35 +127,25 @@ typedef struct tagEM28_P_FREE EM28_P_FREE;
 typedef struct tagEM29_FREE EM29_FREE;
 typedef struct tagEM2A_FREE EM2A_FREE;
 typedef struct tagEM2B_FREE EM2B_FREE;
-typedef struct tagEM2E_BLOOD_TBL EM2E_BLOOD_TBL;
 typedef struct tagEM2E_FREE EM2E_FREE;
 typedef struct tagEM2E_HAND EM2E_HAND;
 typedef struct tagEM2E_HITSIZE EM2E_HITSIZE;
-typedef struct tagEM2F_BLOOD_TBL EM2F_BLOOD_TBL;
 typedef struct tagEM2F_FREE EM2F_FREE;
 typedef struct tagEM2d_FREE EM2d_FREE;
 typedef struct tagEM30_FREE EM30_FREE;
 typedef struct tagEM30_PARTS_FREE EM30_PARTS_FREE;
 typedef struct tagEM31_FREE EM31_FREE;
-typedef struct tagEM33_BLOOD_TBL EM33_BLOOD_TBL;
 typedef struct tagEM33_FREE EM33_FREE;
 typedef struct tagEM34_FREE EM34_FREE;
 typedef struct tagEM36_FREE EM36_FREE;
 typedef struct tagEM37_FREE EM37_FREE;
-typedef struct tagEM38_FREE EM38_FREE;
-typedef struct tagEM3A_BLOOD_TBL EM3A_BLOOD_TBL;
 typedef struct tagEM3A_FREE EM3A_FREE;
-typedef struct tagEM3B_BLOOD_TBL EM3B_BLOOD_TBL;
 typedef struct tagEM3B_FREE EM3B_FREE;
 typedef struct tagEM_BIN_INFO EM_BIN_INFO;
-typedef struct tagEM_TBL EM_TBL;
-typedef struct tagEND_SPR END_SPR;
 typedef struct tagENEMY_WORK ENEMY_WORK;
 typedef struct tagESPECT_BASE ESPECT_BASE;
 typedef struct tagFADE FADE;
 typedef struct tagFILE_DATA FILE_DATA;
-typedef struct tagFLAG_DISP_TBL FLAG_DISP_TBL;
-typedef struct tagFLG_VIEW FLG_VIEW;
 typedef struct tagFLOOR_DATA FLOOR_DATA;
 typedef struct tagGROUPWK GROUPWK;
 typedef struct tagHOLD_TBL HOLD_TBL;
@@ -173,9 +157,6 @@ typedef struct tagITEM_WORK ITEM_WORK;
 typedef struct tagJOINT_P JOINT_P;
 typedef struct tagKAGE_WORK KAGE_WORK;
 typedef struct tagKAGE_WORK9 KAGE_WORK9;
-typedef struct tagKI KI;
-typedef struct tagKI2 KI2;
-typedef struct tagKI2_LINE_F3 KI2_LINE_F3;
 typedef struct tagKO_TBL KO_TBL;
 typedef struct tagLIGHT_CUT_DATA LIGHT_CUT_DATA;
 typedef struct tagLIGHT_DATA LIGHT_DATA;
@@ -197,7 +178,6 @@ typedef struct tagMONITOR MONITOR;
 typedef struct tagMOVIE_TBL MOVIE_TBL;
 typedef struct tagMWORK MWORK;
 typedef struct tagOBJ_MODEL_WORK OBJ_MODEL_WORK;
-typedef struct tagOM_PARTS_WORK OM_PARTS_WORK;
 typedef struct tagPARTSST PARTSST;
 typedef struct tagPARTSWK PARTSWK;
 typedef struct tagPARTS_BOMB_FREE_WORK PARTS_BOMB_FREE_WORK;
@@ -224,9 +204,7 @@ typedef struct tagRCUT RCUT;
 typedef struct tagREQUEST REQUEST;
 typedef struct tagROOM_ENEMY_TBL ROOM_ENEMY_TBL;
 typedef struct tagROOM_HEAD ROOM_HEAD;
-typedef struct tagROOM_POS ROOM_POS;
 typedef struct tagROOM_WORK ROOM_WORK;
-typedef struct tagSAB SAB;
 typedef struct tagSAVE_DATA SAVE_DATA;
 typedef struct tagSCA_DATA SCA_DATA;
 typedef struct tagSCA_HEAD SCA_HEAD;
@@ -242,8 +220,6 @@ typedef struct tagSEARCH_AOT SEARCH_AOT;
 typedef struct tagSEENTRY SEENTRY;
 typedef struct tagSEQCTR SEQCTR;
 typedef struct tagSET_EM_JMP SET_EM_JMP;
-typedef struct tagSIGHT_TBL SIGHT_TBL;
-typedef struct tagSIGHT_WORK SIGHT_WORK;
 typedef struct tagSNDEFF SNDEFF;
 typedef struct tagSPL_FREE SPL_FREE;
 typedef struct tagSPRITEGp SPRITEGp;
@@ -257,18 +233,10 @@ typedef struct tagTEX_MOVE_SEQ TEX_MOVE_SEQ;
 typedef struct tagTMD_MEM TMD_MEM;
 typedef struct tagTPOLY TPOLY;
 typedef struct tagTSPRT TSPRT;
-typedef struct tagT_EM_SET T_EM_SET;
-typedef struct tagT_WORK T_WORK;
-typedef struct tagUTILS UTILS;
 typedef struct tagVCUT VCUT;
-typedef struct tagVIEW_CTR VIEW_CTR;
-typedef struct tagVIEW_ENV VIEW_ENV;
-typedef struct tagVIEW_WORK VIEW_WORK;
 typedef struct tagVM_DISP VM_DISP;
 typedef struct tagVM_FRAME VM_FRAME;
 typedef struct tagVM_WORK VM_WORK;
-typedef struct tagVRAMVIEW VRAMVIEW;
-typedef struct tagV_STR V_STR;
 typedef struct tagWEP_BLOOD WEP_BLOOD;
 typedef struct tagWOUND_WORK WOUND_WORK;
 typedef struct tag_CARD _CARD;
@@ -370,6 +338,33 @@ struct tagPRIM_LINE_F3
     LINE_F3 prim; // flat-shaded line primitive
 };
 
+// sprite source rectangle and size (10 bytes): opening moji/picture tiles and ending glyphs
+struct OP_MOJI_TBL
+{
+    USHORT tpage;       // texture page
+    USHORT clut;        // CLUT id
+    UCHAR u;            // source U origin
+    UCHAR v;            // source V origin
+    UCHAR uw;           // source U span (u1 = u + uw)
+    UCHAR vh;           // source V span (v1 = v + vh)
+    UCHAR w;            // destination width
+    UCHAR h;            // destination height
+};
+
+// sprite definition (10 bytes) with page and CLUT position: stage 6 sprites and ending status glyphs
+struct PAGE_SPR
+{
+    UCHAR tpage;        // texture page x, in 64-pixel units (low four bits)
+    UCHAR clut_x;       // CLUT x / 16
+    USHORT clut_y;      // CLUT y
+    UCHAR u;            // source U origin
+    UCHAR v;            // source V origin
+    UCHAR tw;           // texture area width
+    UCHAR th;           // texture area height
+    UCHAR w;            // screen width
+    UCHAR h;            // screen height
+};
+
 struct tag_TIM4
 {
     LONG id;          // TIM image magic id
@@ -386,17 +381,6 @@ struct tag_TIM4
     SHORT pw;         // pixel data width in VRAM
     SHORT ph;         // pixel data height in VRAM
     UCHAR image[2];   // pixel data (variable length)
-};
-
-struct tag_CARD
-{
-    UCHAR magic[2];     // block header magic ("SC")
-    UCHAR type;         // block type
-    UCHAR blockEntry;   // linked block number
-    UCHAR title[64];    // save title text
-    UCHAR reserve[28];  // reserved, unused
-    UCHAR clut[32];     // icon clut data
-    UCHAR icon[3][128]; // icon pixel data, up to 3 frames
 };
 
 struct tagTCB2

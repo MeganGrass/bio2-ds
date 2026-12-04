@@ -39,9 +39,128 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
-const UCHAR s_PLD_80010ec8[4] = "PLD";    // Cd_read file name (.rdata)
+const UCHAR PldStr[4] = "PLD";    // Cd_read file name (.rdata)
+
+#include "DEF\FILE_PLD.H"
+
+UCHAR Pl_neck_timer = 0x2D;                         // calls left before Pl_neck picks a new target
+UCHAR Pl_poison_tint = 0x00;                        // poison tint level (0..0x40)
+UCHAR Pld_name[40] = "d:/bio2/pl0/pld/pl00ch.pld";  // player model file path string; no reference found
+
+// Routine_0 dispatch table. Slot 8 holds the word 0x80700FB8, not a function address (it lies
+// beyond the 2 MB of RAM); no store of 8 into the player's Routine_0 was found.
+PL_FUNC Pl_routine_0[9] =
+{
+    Pl_init,                          // 0 //
+    Pl_move,                          // 1 //
+    Pl_damage,                        // 2 //
+    Pl_die,                           // 3 //
+    Spl_Scenario,                     // 4 //
+    Pl_Em_damage,                     // 5 //
+    Pl_Em_die,                        // 6 //
+    Pl_dead,                          // 7 //
+    (PL_FUNC)PL_ROUTINE_SLOT8_WORD    // 8 //
+};
+
+PL_FUNC Pl_mv_pad[12] =    // pad-input move dispatch table
+{
+    pl_mv00_pad,    // 0 //
+    pl_mv01_pad,    // 1 //
+    pl_mv02_pad,    // 2 //
+    pl_mv03_pad,    // 3 //
+    pl_mv04_pad,    // 4 //
+    pl_mv05_pad,    // 5 //
+    pl_mv06_pad,    // 6 //
+    pl_mv07_pad,    // 7 //
+    pl_mv08_pad,    // 8 //
+    pl_mv09_pad,    // 9 //
+    pl_mv0a_pad,    // 10 //
+    pl_mv0b_pad     // 11 //
+};
+
+// move dispatch table
+PL_FUNC Pl_mv[12] =
+{
+    pl_mv00,    // 0 //
+    pl_mv01,    // 1 //
+    pl_mv02,    // 2 //
+    pl_mv03,    // 3 //
+    pl_mv04,    // 4 //
+    pl_mv05,    // 5 //
+    pl_mv06,    // 6 //
+    pl_mv07,    // 7 //
+    pl_mv08,    // 8 //
+    pl_mv09,    // 9 //
+    pl_mv0a,    // 10 //
+    pl_mv0b     // 11 //
+};
+
+VECTOR Pl_kage_pos = { 0 }; // shadow position
+VECTOR pl_water = { 0 };    // no reference found
+VECTOR Wat_vec00 = { 0 };   // no reference found
+
+// damage dispatch table
+PL_FUNC Pl_dm[6] =
+{
+    pl_dm00,    // 0 //
+    pl_dm00,    // 1 //
+    pl_dm01,    // 2 //
+    pl_dm01,    // 3 //
+    pl_dm02,    // 4 //
+    pl_dm03     // 5 //
+};
+
+// die dispatch table
+PL_FUNC Pl_die_t[1] =
+{
+    pl_die00     // 0 //
+};
+
+UCHAR Pl_view_no_tbl[20] =    // by Type & 0xFFF: Pl_view_ofs_tbl row + 1, 0 = none
+{
+    0x00,    // 0 //
+    0x00,    // 1 //
+    0x01,    // 2 //
+    0x01,    // 3 //
+    0x01,    // 4 //
+    0x01,    // 5 //
+    0x01,    // 6 //
+    0x02,    // 7 //
+    0x03,    // 8 //
+    0x00,    // 9 //
+    0x00,    // 10 //
+    0x00,    // 11 //
+    0x00,    // 12 //
+    0x01,    // 13 //
+    0x00,    // 14 //
+    0x00,    // 15 //
+    0x00,    // 16 //
+    0x00,    // 17 //
+    0x00,    // 18 //
+    0x01     // 19 //
+};
+
+PL_VIEW_OFS Pl_view_ofs_tbl[3] =    // camera-view table, rows selected through Pl_view_no_tbl
+{
+    { 100, 0, 4096, 120 },     // 0 //
+    { 400, 0, 4096, 150 },     // 1 //
+    { 400, 3120, 5320, 0 }     // 2 //
+};
+
+// Turn-input strength set by PAD.C, the index into Pad_speed_scale_tbl: on the analog pad 0 with the
+// stick X centred, its excess past the dead zone / 8 (0..9) while tilted and 10 at full tilt; 10 for
+// left/right keys without stick action and while Pl_stk_in is set.
+CHAR Ana_mode;
+
+ULONG (*gpPl_pac_ptr)[1];     // part 11's pPacket, saved by Player_set
+
+ULONG (*gpPl_tmd_ptr)[1];     // part 11's pTmd, saved by Player_set
+
+ULONG (*gpPl_pac2_ptr)[1];    // part 11's pPacket2, saved by Player_set
+
+ULONG (*gpPl_tmd2_ptr)[1];    // part 11's pTmd2, saved by Player_set
 
 ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut)
 {
@@ -70,63 +189,6 @@ ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut)
     return pData;
 }
 
-USHORT Pld_no[16] =    // PLxx_PLD names (FILECODE.H), by enemy Id
-{
-    PL00_PLD,    // 0 //
-    PL01_PLD,    // 1 //
-    PL02_PLD,    // 2 //
-    PL03_PLD,    // 3 //
-    PL04_PLD,    // 4 //
-    PL05_PLD,    // 5 //
-    PL06_PLD,    // 6 //
-    PL07_PLD,    // 7 //
-    PL08_PLD,    // 8 //
-    PL09_PLD,    // 9 //
-    PL0A_PLD,    // 10 //
-    PL0B_PLD,    // 11 //
-    PL0C_PLD,    // 12 //
-    PL0D_PLD,    // 13 //
-    PL0E_PLD,    // 14 //
-    PL0F_PLD     // 15 //
-};
-
-UCHAR Pl_neck_timer = 0x2D;    // calls left before Pl_neck picks a new target
-
-UCHAR Pl_poison_tint = 0x00;   // poison tint level (0..0x40)
-
-UCHAR Pld_name[40] = "d:/bio2/pl0/pld/pl00ch.pld";    // player model file path string; no reference found
-
-// Routine_0 dispatch table. Slot 8 holds the word 0x80700FB8, not a function address (it lies
-// beyond the 2 MB of RAM); no store of 8 into the player's Routine_0 was found.
-PL_FUNC Pl_routine_0[9] =
-{
-    Pl_init,                // 0 //
-    Pl_move,                // 1 //
-    Pl_damage,              // 2 //
-    Pl_die,                 // 3 //
-    Spl_Scenario,           // 4 //
-    Pl_Em_damage,           // 5 //
-    Pl_Em_die,              // 6 //
-    Pl_dead,                // 7 //
-    (PL_FUNC)0x80700FB8     // 8 //
-};
-
-PL_FUNC Pl_mv_pad[12] =    // pad-input move dispatch table
-{
-    pl_mv00_pad,    // 0 //
-    pl_mv01_pad,    // 1 //
-    pl_mv02_pad,    // 2 //
-    pl_mv03_pad,    // 3 //
-    pl_mv04_pad,    // 4 //
-    pl_mv05_pad,    // 5 //
-    pl_mv06_pad,    // 6 //
-    pl_mv07_pad,    // 7 //
-    pl_mv08_pad,    // 8 //
-    pl_mv09_pad,    // 9 //
-    pl_mv0a_pad,    // 10 //
-    pl_mv0b_pad     // 11 //
-};
-
 VOID Player_set(ENEMY_WORK* pEm)
 {
     INT tbl_ofs;    // byte offset of the PL_DATA_TBL inside the PLD file
@@ -137,10 +199,10 @@ VOID Player_set(ENEMY_WORK* pEm)
     ULONG ck_res;    // Flg_ck result
     UCHAR* Jh_top;    // work area of the Jh sub-model, carved out of Mem for Id 14 and 10 only
     UCHAR* Mem = (UCHAR*)PLDFile;    // load buffer: word table, then data
-    UCHAR* Cd_top = (UCHAR*)(PLDFile + 0xDA00);    // copy of the buffer, used as the data base
+    UCHAR* Cd_top = Pl_model_copy_buf;    // copy of the buffer, used as the data base
     PL_DATA_TBL* pTbl;    // section-offset table at the head of the PLD file
 
-    Cd_read((UINT)Pld_no[pEm->Id], (ULONG*)PLDFile, 1, (UCHAR*)s_PLD_80010ec8);
+    Cd_read((UINT)Pld_no[pEm->Id], (ULONG*)PLDFile, 1, (UCHAR*)PldStr);
     tbl_ofs = *(INT*)PLDFile;
     pTbl = (PL_DATA_TBL*)(Mem + tbl_ofs);
     pEm->pSeq_t_ptr = (ULONG*)(Cd_top + pTbl->Seq_ofs);
@@ -982,22 +1044,6 @@ VOID pl_mv03_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
     return;
 }
 
-PL_FUNC Pl_mv[12] =
-{
-    pl_mv00,    // 0 //
-    pl_mv01,    // 1 //
-    pl_mv02,    // 2 //
-    pl_mv03,    // 3 //
-    pl_mv04,    // 4 //
-    pl_mv05,    // 5 //
-    pl_mv06,    // 6 //
-    pl_mv07,    // 7 //
-    pl_mv08,    // 8 //
-    pl_mv09,    // 9 //
-    pl_mv0a,    // 10 //
-    pl_mv0b     // 11 //
-};
-
 VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     UINT b_tmp;    // Move_cnt snapshot taken before the motion is reset
@@ -1226,8 +1272,6 @@ VOID Pl_neck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir)
 
     pEm->pEnemy_neck = &pEm->Be_flg;
 }
-
-VECTOR Pl_kage_pos = { 0 };    // shadow position
 
 VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
 {
@@ -2475,10 +2519,6 @@ ULONG Pl_life_up(LONG Up_life)
     }
 }
 
-VECTOR pl_water = { 0 };    // no reference found
-
-VECTOR Wat_vec00 = { 0 };    // no reference found
-
 VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
 {
     RCUT*     pCut;    // current room camera cut
@@ -2583,62 +2623,3 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
         }
     }
 }
-
-PL_FUNC Pl_dm[6] =
-{
-    pl_dm00,    // 0 //
-    pl_dm00,    // 1 //
-    pl_dm01,    // 2 //
-    pl_dm01,    // 3 //
-    pl_dm02,    // 4 //
-    pl_dm03     // 5 //
-};
-
-PL_FUNC Pl_die_t[1] =
-{
-    pl_die00     // 0 //
-};
-
-UCHAR Pl_view_no_tbl[20] =    // by Type & 0xFFF: Pl_view_ofs_tbl row + 1, 0 = none
-{
-    0x00,    // 0 //
-    0x00,    // 1 //
-    0x01,    // 2 //
-    0x01,    // 3 //
-    0x01,    // 4 //
-    0x01,    // 5 //
-    0x01,    // 6 //
-    0x02,    // 7 //
-    0x03,    // 8 //
-    0x00,    // 9 //
-    0x00,    // 10 //
-    0x00,    // 11 //
-    0x00,    // 12 //
-    0x01,    // 13 //
-    0x00,    // 14 //
-    0x00,    // 15 //
-    0x00,    // 16 //
-    0x00,    // 17 //
-    0x00,    // 18 //
-    0x01     // 19 //
-};
-
-PL_VIEW_OFS Pl_view_ofs_tbl[3] =    // camera-view table, rows selected through Pl_view_no_tbl
-{
-    { 100, 0, 4096, 120 },     // 0 //
-    { 400, 0, 4096, 150 },     // 1 //
-    { 400, 3120, 5320, 0 }     // 2 //
-};
-
-// Turn-input strength set by PAD.C, the index into Pad_speed_scale_tbl: on the analog pad 0 with the
-// stick X centred, its excess past the dead zone / 8 (0..9) while tilted and 10 at full tilt; 10 for
-// left/right keys without stick action and while Pl_stk_in is set.
-CHAR Ana_mode;
-
-ULONG (*gpPl_pac_ptr)[1];     // part 11's pPacket, saved by Player_set
-
-ULONG (*gpPl_tmd_ptr)[1];     // part 11's pTmd, saved by Player_set
-
-ULONG (*gpPl_pac2_ptr)[1];    // part 11's pPacket2, saved by Player_set
-
-ULONG (*gpPl_tmd2_ptr)[1];    // part 11's pTmd2, saved by Player_set

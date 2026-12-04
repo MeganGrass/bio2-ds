@@ -44,16 +44,56 @@
 // Type, Em34_mv00 sub-steps 5 and 6); cleared by Em34_Init for spawn Type 0
 #define EM34_PARTS_BE_HEAD_GONE  0x4000
 
+struct tagEM34_FREE
+{
+    SHORT Kabe_dir;          // wall-following target direction (Em34_mv05_dir)
+    USHORT Etc_flg;          // misc motion bit flags, see EM34_EF_* below
+    UCHAR Dm_timer0;         // damage-reaction step timer
+    UCHAR Dm_cnt;            // damage-reaction hit counter
+    UCHAR At_timer;          // attack-cooldown timer
+    UCHAR Kabe_no;           // wall-following SCA direction index
+    UCHAR Mg_rout0;          // breath/smoke-effect routine step
+    SCHAR Mg_timer0;   // breath/smoke-effect step timer
+    SHORT Mg_dir;            // breath/smoke-effect direction, toward the player
+    SHORT Jyu;               // fall-acceleration ramp subtracted from the gravity add
+    UCHAR Tj_r;              // jump/trajectory routine selector
+    UCHAR Iki;               // breathing-animation step index
+    UCHAR Kuchi_r0;          // mouth-motion routine step
+    UCHAR Kuchi_r1;          // mouth-motion sub-state
+    SHORT Kuchi_t0;          // mouth jaw-open SA-offset step value
+    SHORT Kuchi_t1;          // mouth jaw target amount
+    CHAR Kuchi_t2;           // mouth-motion wait counter
+    SCHAR Kuchi_t3;    // mouth-motion one-shot direction-change flag
+    SHORT Kubi_dir_z;        // only cleared at init
+    UCHAR J_timer0;          // jump-attack step timer
+    UCHAR J_timer1;          // jump-attack secondary step timer
+    UCHAR Kuchi_no;          // upper-jaw SA-entry index
+    UCHAR Kuchi_no1;         // lower-jaw SA-entry index
+    UCHAR Jump_num;          // number of jumps queued
+    UCHAR Kin_cnt;           // counts frames with the player near; past 150, with Cu_cnt >= 2, starts routine 0xB01
+    USHORT Etc_timer;        // general-purpose motion timer
+    UCHAR Cu_cnt;            // attack-choice cooldown counter
+    UCHAR Up_cnt;            // times routine 0x501 was chosen; 5 or more can start the jump routine
+};
+
+// EM34_FREE.Etc_flg bits (EM34.C)
+#define EM34_EF_DM_REACT       0x0001  // EM_MAIN: damage-reaction timer (Dm_timer0/Dm_cnt) is counting down
+#define EM34_EF_ATK_HIT        0x0002  // this attack has already landed on the player once; blocks a second hit until the routine restarts
+#define EM34_EF_JUMPING        0x0004  // a leap/dive attack is in progress; cleared when the enemy enters the wall/ceiling-dismount routine (Em34_mv06)
+#define EM34_EF_WALL_REDIR     0x0008  // the fall has already been redirected into the wall-climb routine (Routine_0 = 0x701); blocks re-triggering it
+#define EM34_EF_FALLING        0x0010  // past the jump's apex (Spd_y has turned positive); switches in the falling animation and widens the turn-toward-player rate
+#define EM34_EF_ON_LEDGE       0x0020  // landed with Ground == -3600 (a raised ledge); narrows the attack hitbox and changes target/area selection in several routines
+#define EM34_EF_WIDE_CK        0x0040  // requests the wider 0x600 Sca_ck_em collision radius for this frame; read once and cleared in EM_MAIN
+#define EM34_EF_JUMP_PEND      0x0080  // set when a leap/dive attack launches, cleared by the landing code; while set, Em34_die00 returns to the Tmp_routine attack and runs Em34_Move instead of continuing the death
+#define EM34_EF_JUMP_SWAPPED   0x0100  // that Em34_die00 redirect has fired; once this is set and EM34_EF_JUMP_PEND is clear, Em34_Move forces Routine_0 to the death transition
+#define EM34_EF_DM_FRAME       0x0200  // set only around the Em34_Move call made from the damage path; lets Em34_mv04 trigger its recoil reaction for the hit just taken
+#define EM34_EF_DM_POSE        0x0400  // Em34_dm00's knockback pose is running; gates Em34_Damage_33 from re-dispatching the normal hit reaction while it plays
+#define EM34_EF_EYE_FIXED      0x0800  // the death pose has fixed the eye-core targets; disables the random eye-wander destination updates in EM_MAIN
+#define EM34_EF_ATK_FULL       0x1000  // the attack hitbox is already full size; disables the gradual Atd width ramp-up in EM_MAIN
+
 // the declarations below with no parameter list, and the callees left with no
 // prototype in scope (arguments passed unnarrowed), are part of the matching
 // build; keep them as written
-extern UCHAR Rnd(VOID);     // returns a pseudo-random byte
-extern ULONG Joint_move();  // old-style declaration, no parameter list
-extern ULONG Jh_set();      // old-style declaration, no parameter list
-extern VOID Add_speedXZ();  // old-style declaration, no parameter list
-extern VOID Goto01();       // old-style declaration, no parameter list
-extern VOID Goto00();       // old-style declaration, no parameter list
-extern LONG Goto00_ck();    // old-style declaration, no parameter list
 
 /*
     per-frame entry point. sets Dest (Root_ck toward the player; the player's

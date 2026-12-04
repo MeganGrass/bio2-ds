@@ -41,6 +41,8 @@
 // extension a short return type adds (the callee returns 0 to 0xFFF)
 #define Snd_se_dir_ck_s32(Bx, Bz, Tx, Tz) (((LONG (*)(LONG, LONG, LONG, LONG))Snd_se_dir_ck)(Bx, Bz, Tx, Tz))
 
+const ATTACK_WORK Esp_aw_0e = { -200, 0, 100, 50 };    // Esp_0e attack box
+
 VOID Esp_00(VOID)
 {
     return;
@@ -290,8 +292,6 @@ VOID Esp_0d(VOID)
     pESP->Routine0 = 0;
 }
 
-const ATTACK_WORK Esp_aw_0e = { -200, 0, 100, 50 };
-
 VOID Esp_0e(VOID)
 {
     SVECTOR svec;       // spark spawn position (Hot_*); per spark y += 0x1B0 and x -= step_x
@@ -395,7 +395,7 @@ next:
     pESP->Free0++;
 }
 
-const ATTACK_WORK Esp_aw_0f = { -1400, 0, 350, 250 };
+const ATTACK_WORK Esp_aw_0f = { -1400, 0, 350, 250 };    // Esp_0f attack box
 
 VOID Esp_0f(VOID)
 {
@@ -601,7 +601,7 @@ VOID Esp_17(VOID)
     Esp_call3(0x30A1800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
-const ATTACK_WORK Esp_aw_18 = { -800, 0, 400, 200 };
+const ATTACK_WORK Esp_aw_18 = { -800, 0, 400, 200 };    // Esp_18 attack box
 
 VOID Esp_18(VOID)
 {
@@ -995,7 +995,7 @@ VOID Esp_27(VOID)
     Esp_call3((ULONG)pESP->Mag | 0x14000000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
-const ATTACK_WORK Esp_aw_28 = { -600, 0, 300, 150 };
+const ATTACK_WORK Esp_aw_28 = { -600, 0, 300, 150 };    // Esp_28 attack box
 
 VOID Esp_28(VOID)
 {
@@ -1090,11 +1090,7 @@ VOID Esp_2e(VOID)
     pESP->Free3 &= 0xFFFE;
 }
 
-typedef struct
-{
-    ATTACK_WORK Tbl[2]; // two-element ATTACK_WORK table as one 16-byte block, copied whole
-} ATTACK_WORK_PAIR;
-
+// Esp_2f attack boxes, copied to the stack since Pos_em_at_ck changes R_x/Half_R_z; only [0] is used
 const ATTACK_WORK Esp_aw_2f[2] =
 {
     { -2000, 0, 1000, 500 },   // 0 //
@@ -1166,6 +1162,7 @@ VOID Esp_2f(VOID)
     }
 }
 
+// Esp_30/Esp_31 attack boxes
 const ATTACK_WORK Esp_aw_30[2] =
 {
     { -1200, 0, 600, 300 },   // 0 //
@@ -1973,7 +1970,7 @@ VOID Esp_45(VOID)
     }
 }
 
-const ATTACK_WORK Esp_aw_46 = { -1400, 0, 400, 200 };
+const ATTACK_WORK Esp_aw_46 = { -1400, 0, 400, 200 };    // Esp_46 attack box
 
 VOID Esp_46(VOID)
 {

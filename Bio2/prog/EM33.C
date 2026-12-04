@@ -15,6 +15,7 @@
     byte. many engine routines are called without prototypes.
  */
 #include "EM33.H"
+#include "PAD.H"
 
 extern GLOBAL G;
 extern MATRIX GsIDMATRIX;
@@ -499,7 +500,7 @@ static CODE_PTR Mv_core_tbl[3] =
     &Em33_Mv_core20     // 2 //
 };
 // blood effect parameters indexed by the Set_blood type
-static EM33_BLOOD_TBL blood_id_tbl[10] =
+static BLOOD_PAL_TBL blood_id_tbl[10] =
 {
     { 0, 1, 0, 6144 },      // 0 //
     { 0, 1, 0, 8192 },      // 1 //
@@ -3226,7 +3227,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     SVECTOR Sv;                    // spawn position or offset of the blood effect
     register LONG dir;             // direction from the enemy toward the player
     register LONG Id;              // effect id from the blood table (low 7 bits)
-    register EM33_BLOOD_TBL* tbl;  // blood table row for this type
+    register BLOOD_PAL_TBL* tbl;  // blood table row for this type
 
     tbl = &blood_id_tbl[type];
 
@@ -3257,7 +3258,7 @@ static VOID Set_blood_ofs(ENEMY_WORK* pEm, UCHAR parts, UCHAR type, SVECTOR* pOf
     SVECTOR Sv;                    // spawn position or offset of the blood effect
     register LONG dir;             // direction from the enemy toward the player
     register LONG Id;              // effect id from the blood table (low 7 bits)
-    register EM33_BLOOD_TBL* tbl;  // blood table row for this type
+    register BLOOD_PAL_TBL* tbl;  // blood table row for this type
 
     tbl = &blood_id_tbl[type];
 

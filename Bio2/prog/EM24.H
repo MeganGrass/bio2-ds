@@ -25,34 +25,6 @@
 #include "SUB.H"
 #include "DEF\FLAG.H"
 
-typedef struct {
-    UCHAR Wall_dir_new;       // wall direction chosen by Wall_turn_init (XORed with 2), read by Wall_turning/Wall_turn_end
-    UCHAR Sence_lv;           // sense level: 1 or 2, 0 when cleared
-    UCHAR Tongue_Rno;         // Em24_tongue_move state
-    UCHAR Kage_Rno;           // Shadow_move state
-    USHORT Kage_x;            // shadow half-width at full size
-    USHORT Kage_z;            // shadow half-depth at full size
-    SCA_DATA* pSca_dat;       // wall collision data stored by the wall functions; nonzero selects damage/death state 5
-    SCA_DATA* pDest_wall;     // unused in this overlay
-    ENEMY_WORK* pTarget;      // current target, usually the player
-    USHORT Attribute;         // state bits, see EM24_ATTR_*
-    UCHAR At_cnt;             // attack cooldown, ticked down once per frame in EM_MAIN
-    UCHAR Wep_no;             // Routine_1 value of the hit being reacted to (indexes Wep_blood_tbl)
-    UCHAR Wall_at;            // signed Cdir_y step used by Em24_Wall_escape, 0 = not chosen
-    UCHAR Wep_bak;            // unused in this overlay
-    UCHAR Gun_area;           // hit-area selector passed to Gunarea_chg
-    UCHAR Dm_eff_rtn;         // step counter for the function in Dm_eff_func
-    SHORT Dest_x;             // wall-turn destination X
-    SHORT Dest_y;             // wall-turn destination Y
-    SHORT Dest_z;             // wall-turn destination Z
-    SHORT Sca_ofs;            // forward offset from part 1 to EM_MAIN's scenery collision anchor
-    CODE_PTR Dm_eff_func;    // damage-effect function run once per frame while set
-    UCHAR Tongue_cnt;          // tongue counter: start delay frames, then SA weight index (4..10, 11 = done)
-    SCHAR Leap_spd_x_step;          // leap: signed Spd_x step added each frame
-    SHORT Leap_spd_y_step;          // leap: Spd_y step added each frame (gravity)
-    SHORT Leap_ground_y;          // Pos_y saved when the leap starts; height to land on
-} EM24_FREE;
-
 #define EM24_ATTR_DISPATCH_LOCK    0x0001  // set by Em24_damage_after_ck (mv13 branch) and around Em24_dm_no's move call, cleared there and at the end of Em24_mv0f; makes Em24_search_lv0/lv1 return the player and blocks Em24_mv0f's far-ahead leap/tongue roll
 #define EM24_ATTR_ATTACK_MOVE      0x0002  // posture flag, mostly set with Gun_area 4 and cleared with 3; Em24_mv08/mv09/mv0a test it to choose whether motion 6 plays first
 #define EM24_ATTR_MUTE_SEQ_SOUND   0x0004  // EM_MAIN: suppresses the per-frame Em_seq_sound call; never set in this overlay
@@ -74,10 +46,6 @@ typedef struct {
 #define Rot_vector ((CODE_PTR)Rot_vector)                                // called through a CODE_PTR cast
 #define Sca_get_dir ((INT (*)())Sca_get_dir)                             // called through an unprototyped function pointer
 #define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // called with halfword arguments
-
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                         // PAD.C
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);  // PAD.C
-extern ULONG Flg_ck(ULONG* p, ULONG x);                                 // SUB.C
 
 /*
     probes the point at offset pSv. when Get_axis of the super matrix is 0, returns whether
@@ -353,7 +321,7 @@ static VOID Em24_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     damage state 2: knocked along X or Z by Timer3 direction. it falls while the next step
-    stays above y 0 (otherwise Pos_y = Ground); once Pos_y reaches Leap_ground_y, restores the
+    stays above y 0 (otherwise Pos_y = Ground); once Pos_y reaches Ground_y, restores the
     floor hitboxes and gets up. with Life < 0 it then increments Routine_2 instead
 */
 static VOID Em24_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -378,7 +346,7 @@ static VOID Em24_dm_lb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage state 5: falls to Leap_ground_y, restores the floor hitboxes and gets up; with
+    damage state 5: falls to Ground_y, restores the floor hitboxes and gets up; with
     Life < 0 it increments Routine_2 instead (used by Em24_die_wall_v)
 */
 static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);

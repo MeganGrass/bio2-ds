@@ -14,6 +14,7 @@
 #include "MAIN.H"
 #include "SPL.H"
 #include "DEF\FLAG.H"
+#include "SABUN.H"
 
 // EM36_FREE.Etc_flg bits (struct declared in EM_SUB.H)
 #define EM36_ETC_DM_TIMER       0x01    // Dm_timer0/Dm_cnt damage-accumulation countdown is running
@@ -35,17 +36,6 @@
 // returns LONG); each call site casts its arguments to SHORT
 #define Direction_ck ((SHORT (*)())Direction_ck)
 
-/*
-    old-style declarations with no parameter list; callees with no declaration
-    in scope are implicit int
-*/
-extern UCHAR Sa_morph_trans(); // blends a part's morph frames into its TMD vertices
-extern VOID Pad_vib_set0();    // queues a small-motor vibration (frames, delay)
-extern VOID Pad_vib_set1();    // queues a large-motor vibration (frames, power, delay)
-extern VOID Pad_vib_fade_set(); // queues a large-motor power ramp (frames, start, end, delay)
-extern UCHAR Rnd();            // returns a pseudo-random byte
-extern ULONG Joint_move();     // old-style declaration, no parameter list
-extern ULONG Jh_set();         // old-style declaration, no parameter list
 
 /*
     per-frame update, skipped while Stop_flg bit 29 is set: runs the damage

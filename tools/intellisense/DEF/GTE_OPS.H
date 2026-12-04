@@ -20,9 +20,6 @@
 
 #define Gte_rtps_cop2()   ((void)0)
 #define Gte_rtpt_cop2()   ((void)0)
-#define Gte_rtv0tr_cop2() ((void)0)
-#define Gte_avsz3_cop2()  ((void)0)
-#define Gte_avsz4_cop2()  ((void)0)
 #define Gte_gpf12_cop2()  ((void)0)
 #define Gte_gpl12_cop2()  ((void)0)
 

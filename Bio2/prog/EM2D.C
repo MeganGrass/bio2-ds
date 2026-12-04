@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM2D.C
  */
 #include "EM2D.H"
+#include "PAD.H"
 
 // Em2d work variables kept in the enemy's generic Free[] area
 #define EF ((EM2d_FREE*)EM_FREE_AREA(pEm))
@@ -654,7 +655,6 @@ static VOID Em2d_mv06_br(ENEMY_WORK* pEm)
 
 static VOID Em2d_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern ULONG Joint_move(); // repeats the file-scope Joint_move declaration at block scope
 
     switch (pEm->Routine_2)
     {

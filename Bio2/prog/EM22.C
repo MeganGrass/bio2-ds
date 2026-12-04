@@ -22,6 +22,7 @@
  */
 #define EM22_C
 #include "EM22.H"
+#include "PAD.H"
 
 // objects defined elsewhere
 extern MATRIX GsIDMATRIX;
@@ -1014,7 +1015,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
     if (EF->Dm_eff_func)
     {
-        ((CODE_PTR)EF->Dm_eff_func)(pEm);
+        EF->Dm_eff_func(pEm);
     }
 
     {

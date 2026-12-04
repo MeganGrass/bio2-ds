@@ -12,25 +12,10 @@
 #define SCE1_H
 
 #include "DEF\TYPES.H"
+#include "DEF\BYTECODE.H"
 
-struct tagSCE_AOT
-{
-    UCHAR Id;       // handler number SCE_* (index into Sce_at_jump_tbl); SCE_NOTHING marks it inert
-    UCHAR Type;     // trigger attribute bits: who triggers it, SCE_MANUAL, SCE_FRONT, SCE_UNDER, SCE_POINT4
-    UCHAR nFloor;   // floor number the trigger is active on; bit 7 set = any floor
-    UCHAR Super;    // bit 7: X/Z are relative to a work; bit 6: enemy (else object model); bits 0-5: its number
-    SHORT X;        // trigger box corner X (with SCE_POINT4, the four X/Z points start here)
-    SHORT Z;        // trigger box corner Z
-    USHORT W;       // trigger box width
-    USHORT D;       // trigger box depth
-    USHORT Data[0]; // +0x0C: AOT data, zero-length array
-};
-
-// Flg_addr: pointer table (4-byte entries), defined in SCE1.C
+// Flg_addr: pointer table (4-byte entries), defined in FLG_ADDR.H
 extern ULONG* Flg_addr[];
-
-VOID Replace_rdt(VOID);                            // ROOM.C
-INT Stage_room_to_mapno(INT Stage_no, INT Room_no); // SCE0.C
 
 /* Event script opcode handlers of Sce_jmp_tbl in SCE1.C, plus their helpers. Groups: control flow (if/else,
     loops, switch, goto/gosub/return), variables (set, calc, compare, copy), cuts and messages, action

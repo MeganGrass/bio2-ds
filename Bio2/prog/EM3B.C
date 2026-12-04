@@ -202,7 +202,7 @@ static UCHAR die_time_tbl[20] =
     5      // 19 //
 };
 
-static EM3B_BLOOD_TBL blood_id_tbl[5] =    // { Id, Type, Pal, Zoom } for Set_blood
+static BLOOD_PAL_TBL blood_id_tbl[5] =    // { Id, Type, Pal, Zoom } for Set_blood
 {
     { 0, 1, 8, 0x1800 },    // 0 //
     { 0, 1, 0, 0x1000 },    // 1 //
@@ -844,7 +844,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     register PARTS_W* pP_ptr;    // part the blood effect spawns from
     SVECTOR Sv;    // world position of that part, Esp_call offset
     register LONG Id;    // effect id (table Id masked to 7 bits)
-    register EM3B_BLOOD_TBL* tbl;    // blood effect table entry for this type
+    register BLOOD_PAL_TBL* tbl;    // blood effect table entry for this type
     LONG Dir;    // direction from this enemy to the player, passed to Esp_call
 
     tbl = &blood_id_tbl[type];

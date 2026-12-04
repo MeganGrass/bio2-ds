@@ -30,6 +30,39 @@
 #define Gacha_ch    ((LONG (*)())Gacha_ch)        // EM_SUB.H declares Gacha_ch returning ULONG; this overlay calls it signed
 #define Sca_get_dir ((LONG (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
+struct tagEM21F
+{
+    UCHAR Tmp;              // general-purpose scratch value, per motion state
+    UCHAR Cnt;              // general-purpose work counter
+    UCHAR Cnt2;             // general-purpose work counter 2
+    UCHAR Cnt3;             // general-purpose work counter 3
+    UCHAR Na_cnt;           // while nonzero, counts down and Em21_attack_ck starts no attack; set to 30 on fleeing
+    UCHAR Sca_cnt;          // counts updates spent in SCA contact (Sca_info bit 0); cleared otherwise and by some moves
+    UCHAR Obj_cnt;          // counts updates spent with At_em_no == 0; cleared otherwise
+    UCHAR Idly_flg;         // idle wander target area
+    UCHAR Idly_cnt;         // idle wander frame counter
+    SCHAR Pl_dead_cnt; // countdown started at 120 by EM21_FLG_PLAYER_KILLED, decremented while the player's life is negative
+    USHORT Dummy1;          // alignment pad
+    SHORT Tmp_0;            // general-purpose scratch word 0
+    SHORT Tmp_1;            // general-purpose scratch word 1
+    SHORT Tmp_2;            // general-purpose scratch word 2
+    USHORT Flg;             // motion-state bit flags, see EM21_FLG_* below
+    ULONG Padd1;            // unused padding
+    ULONG Padd2;            // unused padding
+    ULONG Padd3;            // unused padding
+    ULONG Padd4;            // unused padding
+};
+
+// EM21F.Flg bits (EM21.C)
+#define EM21_FLG_TIMED_WAKE     0x0001  // latched once this crow has taken flight (takeoff/glide launch, or spawned already airborne); Em21_br_wait_i then also wakes it on the Timer0 countdown instead of only proximity/room triggers
+#define EM21_FLG_SIGHT_CLEAR    0x0002  // EM_MAIN: the line to the player is unobstructed (Sca_ck_line); gates starting and continuing the crash/peck dive
+#define EM21_FLG_GRABBED_PLAYER 0x0004  // the peck attack has grabbed the player; drives the damage loop in Em21_mv_peck_i and blocks this crow from being told to flee or hold off
+#define EM21_FLG_NOTIFIED       0x0008  // set with EM21_FLG_GROUP_HOLD on every other crow when this one's peck grab lands; not otherwise tested in EM21.C
+#define EM21_FLG_FLEE           0x0010  // tells this crow to break off its attack routine and return to perched wait (Em21_run_away_ck); set on every other crow once this one's peck attack finishes
+#define EM21_FLG_SCE_MUTE       0x0020  // suppresses the random idle caw sound (Em21_mv_wait_i case 10) during the first phase of the scripted perched wait (Em21_sce_wait)
+#define EM21_FLG_GROUP_HOLD     0x0040  // set on every other crow when this one grabs the player; blocks them from closing in on the player in Em21_Move until cleared
+#define EM21_FLG_PLAYER_KILLED  0x0080  // set on every other crow when this one's peck attack kills the player; Em21_lock_off_ck consumes it to start their own Pl_dead_cnt countdown
+
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
     Damage_cnt, records whether the line to the player is clear, raises the

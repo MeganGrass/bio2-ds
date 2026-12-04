@@ -83,10 +83,7 @@ struct tagSCENARIO
 };
 
 extern SCENARIO Sce;                    // scenario state, sizeof(SCENARIO) 5236; zero-initialised
-extern ULONG Padd2_mode;                // pad2 input mode; unused in this source tree
-extern UCHAR em_se_tbl[200];            // enemy sound-effect pair table, read by Sce_se_set
 extern SCE_JMP_FUNC Sce_jmp_tbl[143];   // script opcode handler table; the room schedulers copy it to the ScratchPad
-extern UCHAR Em_kind_tbl[];             // enemy Id -> kind byte lookup table, searched by Em_kind_search
 
 /*
     sets up all 14 task slots as idle with no open blocks and seeds

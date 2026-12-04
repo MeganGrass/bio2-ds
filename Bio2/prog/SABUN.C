@@ -18,14 +18,6 @@
 #include "JOINT.H"
 #include "TITLE.H"
 
-// 6-byte vector record, the layout of one frame entry; the code below does not use this type
-typedef struct
-{
-    SHORT vx; // x
-    SHORT vy; // y
-    SHORT vz; // z
-} SA_VEC;
-
 VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 {
     ULONG* pBits;     // bitmask of the parts that have SA data

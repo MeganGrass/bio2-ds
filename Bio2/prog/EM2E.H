@@ -15,6 +15,7 @@
 #include "EM_SUB.H"
 #include "PLAYER.H"
 #include "ROOM.H"
+#include "SPL_AUTO.H"
 
 #ifdef OVL_31
 #define EM_MAIN      Em22e            // overlay 0x31's entry point
@@ -31,14 +32,21 @@
 #define Goto00_ck ((LONG (*)())Goto00_ck)        // no parameter list: Add_dir is passed without narrowing to SHORT
 #define Rnd ((LONG (*)())Rnd)                    // EM_SUB.H's prototype narrows this to UCHAR
 
-// functions owned elsewhere
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                                               // queues a small-motor vibration; Attr is the start delay
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                                   // queues a large-motor vibration at Power; Attr is the start delay
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);                 // queues a large-motor vibration fading from Pow_st to Pow_ed; Attr is the start delay
-extern ENEMY_WORK *Set_enemy_work(UCHAR Id);                                                  // activates an enemy work for Id, NULL on failure
-extern ULONG Spl_life_down(ENEMY_WORK *pEm, LONG Down_life, ULONG Mode);                      // applies damage from pEm to the sub-player (G.pEnemy[1])
-extern ULONG Joint_move(ENEMY_WORK *pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);   // advances the joint animation, returns nonzero at sequence end
-extern ULONG Flg_ck(ULONG* p, ULONG x);                                                       // tests a bit in a scenario flag word
+struct tagEM2E_HITSIZE
+{
+    USHORT No;    // body-part/joint index to hit-check (Arm_ck_main)
+    SHORT R;      // hit-check radius for that part
+};
+
+struct tagEM2E_HAND
+{
+    UCHAR No;    // spawned hand's Type is No + 1
+    UCHAR Att;   // copied to the hand's EM2F_FREE.Att
+    SHORT Fx;    // copied to the hand's Set_fx
+    SHORT Fy;    // copied to the hand's Set_fy
+    SHORT Fz;    // copied to the hand's Set_fz
+};
+
 
 /*
     per-frame entry point, skipped while G.Stop_flg & 0x20000000. clears the hand request,

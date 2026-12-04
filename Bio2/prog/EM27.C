@@ -16,11 +16,8 @@
 
 extern GLOBAL G;   // shared game state
 
-/*
-    Rnd, Cdir_ck, Goto00, Joint_move and Joint_move2 get no prototype here
-    (DEF\KR_PROTO.H renames them away), so their calls pass arguments
-    unnarrowed and take a plain int result
- */
+// Rnd and Goto00 are called without a parameter list (casts in EM27.H), so their arguments are
+// passed unnarrowed and take a plain int result
 
 // the Em23, Em2a and Em2b life values below are not read in this file;
 // EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked

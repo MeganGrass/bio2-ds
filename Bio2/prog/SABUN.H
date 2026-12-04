@@ -22,17 +22,6 @@
     index)
  */
 
-// not used by any code in the tree
-struct tagSAB
-{
-    SHORT org_vx;
-    SHORT org_vy;
-    SHORT org_vz;
-    SHORT sa_vx;
-    SHORT sa_vy;
-    SHORT sa_vz;
-};
-
 /*
     store pSa in pEm->pSa_dat and, if its part bitmask is nonzero, set each
     part's pSa_dat_head to its header in the data (0 for parts without one)

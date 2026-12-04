@@ -30,8 +30,21 @@
 #define EM_MAIN    Em13b
 #endif
 
-extern ENEMY_WORK* Set_enemy_work();    // gets a work for a new enemy of the given id, NULL on failure
-extern VOID Kill_enemy_work();          // deactivates an enemy work
+struct tagEM3B_FREE
+{
+    UCHAR Target_pl;    // no access found in EM3B.C
+    UCHAR No_set;       // countdown, decremented each update while nonzero
+    UCHAR Set_cnt;      // number of linked bats currently placed
+    UCHAR Ck_cnt;       // interval counter before re-checking Set_cnt against Set_max
+    UCHAR No_atck;      // attack-cooldown counter
+    UCHAR Em_keep;      // number of swarm points left to scatter this step
+    SHORT Keep_x;       // scattered swarm-point base x; also reused as a turn step or saved position
+    SHORT Keep_z;       // scattered swarm-point base z; also reused as a saved position
+    UCHAR Set_max;      // maximum number of linked bats allowed (set_max_tbl)
+    UCHAR Area_type;    // no access found in EM3B.C
+    UCHAR Flgset;       // placement-done flag
+    UCHAR Em_next;       // no access found in EM3B.C
+};
 
 /*
     per-frame entry point: unless Stop_flg bit 29 is set, counts down

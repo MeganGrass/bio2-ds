@@ -63,14 +63,19 @@ struct tagRESULT_EX
     ULONG Run[3];       // ExData[52] current run times
 };
 
-extern USHORT Result_str_ofs[28];      // offset into Result_str_buf, one per string
-extern UCHAR Result_str_buf[164];      // 0xFF-terminated glyph strings
-extern USHORT Result_row_y[3];         // Y of record block 0 by Variant
-extern USHORT Result_row_y2[3];        // Y of record block 1 by Variant
-extern USHORT Result_time_ofs[12];     // rank page row Y offsets within a block [Variant * 4 + row]
-extern UCHAR Result_glyph[66][4];      // {u, v, w, h} per glyph
-extern VOID* Result_state_tbl[4];      // state handlers (Result_ctl.State)
-extern VOID* Result_sel_tbl[4];        // selector handlers (Result_ctl.Sel)
+#if defined(_MSC_VER)
+#pragma pack(pop)
+#endif
+
+// Timer/state/selector index of the result screen, packed into one struct so
+// the fields stay contiguous. Pad is unused filler kept only for its size.
+typedef struct
+{
+    SHORT Timer;    // current frame timer
+    UCHAR State;    // index into Result_state_tbl
+    UCHAR Sel;      // index into Result_sel_tbl
+    UCHAR Pad[4];   // unused
+} RESULT_CTL;
 
 /*
     Result_prim (2 x 128 POLY_FT4), Result_ctl (8 bytes: Timer, State, Sel and
@@ -79,13 +84,6 @@ extern VOID* Result_sel_tbl[4];        // selector handlers (Result_ctl.Sel)
  */
 
 // Result_state_tbl[0] = Result_init, Result_sel_tbl[0] = Result_sel_rtn.
-
-/*
-    task entry point; suspends task 0, then each frame runs the
-    Result_state_tbl handler and draws the text until State reaches 4, signals
-    task 0 and exits
- */
-extern VOID Result_task(VOID);
 
 /*
     clears the text slots, loads the result screen TIM and glyph TIM, maps the
@@ -137,12 +135,6 @@ extern VOID Result_bgm_end(VOID);
     clears the text slots. then moves to state 4
  */
 extern VOID Result_exit(VOID);
-
-/*
-    fills a text slot from X, Y, string number and Mode: the first free one
-    of slots 0-30, or slot 31 (not tested) when all of those are in use
- */
-extern VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode);
 
 /*
     for each used entry of slots 0-30 (slot 31 is never drawn): steps its
@@ -198,8 +190,7 @@ extern ULONG Result_time_moji_set(ULONG Time, ULONG Slot);
  */
 extern VOID Result_inittbl_load(VOID);
 
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
+// RESULT.BIN overlay entry point (Ld_task_tbl)
+VOID Result_task(VOID);
 
 #endif // RESULT_H

@@ -12,8 +12,9 @@
     Checks that bio2-ds.vcxproj and bio2-ds.vcxproj.filters list exactly the files in the tree.
 
     Expected files: everything under Bio2 (recursively); in tools the source, header, text and ini
-    files (not built .exe files or the custom-sdk directory); in the project root the makefiles,
-    batch files and .MD documents, except FUNCTION_MAP.MD, which does not belong in the project.
+    files, and in tools\scd and tools\sld also the batch files (not built .exe files or the custom-sdk
+    directory); in the project root the makefiles, batch files and .MD documents, except
+    FUNCTION_MAP.MD, which does not belong in the project.
 
     Reported, with exit code 1 if any line is printed:
       - a file on disk that the vcxproj does not list
@@ -268,6 +269,8 @@ int main(int argc, char** argv)
 
     scan("Bio2", 1, NULL, &ondisk);
     scan("tools", 0, "c,h,txt,ini,s,inc", &ondisk);
+    scan("tools\\scd", 1, "c,h,txt,ini,s,inc,bat", &ondisk);
+    scan("tools\\sld", 1, "c,h,txt,ini,s,inc,bat", &ondisk);
     scan(".", 0, "bat,md", &ondisk);
     int kept = 0;
     for (int i = 0; i < ondisk.count; i++)

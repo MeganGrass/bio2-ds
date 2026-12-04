@@ -12,34 +12,18 @@
 #define ESP_R_H
 
 #include "DEF\TYPES.H"
+#include "PL_WEP.H"
 
-struct tagATTACK_WORK
+typedef struct
 {
-    SHORT Off_x;    // local X of the box's near edge (Attack_r_ck1; the box turns with Cdir_y)
-    SHORT Off_z;    // negated local Z of the box centre
-    SHORT R_x;      // a quarter of the box length along local X, from Off_x
-    SHORT Half_R_z; // a quarter of the box half width along local Z
-};
+    ATTACK_WORK Tbl[2]; // two-element ATTACK_WORK table as one 16-byte block, copied whole
+} ATTACK_WORK_PAIR;
 
 // dispatch through the routine table: Esp_tblj[idx]()
-#define ESP_TBLJ_CALL(idx) (((VOID (*)(VOID))Esp_tblj[(idx)])())
+#define ESP_TBLJ_CALL(idx) (Esp_tblj[(idx)]())
 
 // ground height cached in the 4-byte word at ESP_WORK+0x14
 #define ESP_GROUND_Y(p) (*(LONG*)&(p)->Free4)
-
-extern const ATTACK_WORK Esp_aw_0e;    // Esp_0e attack box
-extern const ATTACK_WORK Esp_aw_0f;    // Esp_0f attack box
-extern const ATTACK_WORK Esp_aw_18;    // Esp_18 attack box
-extern const ATTACK_WORK Esp_aw_28;    // Esp_28 attack box
-extern const ATTACK_WORK Esp_aw_2f[2]; // Esp_2f attack boxes, copied to the stack since Pos_em_at_ck changes R_x/Half_R_z; only [0] is used
-extern const ATTACK_WORK Esp_aw_30[2]; // Esp_30/Esp_31 attack boxes
-extern const ATTACK_WORK Esp_aw_46;    // Esp_46 attack box
-
-extern ULONG Oba_ck_em_at(SVECTOR* pPos, LONG R, LONG H);
-extern ULONG Flg_ck(ULONG* p, ULONG x);
-
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
 
 /*
     no-op

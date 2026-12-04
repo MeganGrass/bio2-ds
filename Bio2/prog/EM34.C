@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM34.C
  */
 #include "EM34.H"
+#include "PAD.H"
 
 /*
     linked into two overlays from the same source; only the enemy-number-specific
@@ -18,8 +19,8 @@
 // objects defined in other translation units
 extern GLOBAL G;
 extern MATRIX GsIDMATRIX;
-extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];    // PL_WEP.H: ATTACK_WEAPON_EM[19]
-extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];    // PL_WEP.H: ATTACK_WEAPON_EM[19]
+extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];    // ATTACK.H: ATTACK_WEAPON_EM[19]
+extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];    // ATTACK.H: ATTACK_WEAPON_EM[19]
 extern UCHAR* pEnemy_damage_tbl[];    // PL_WEP.C: ATTACK_WEAPON_EM *[48]
 
 extern LONG Ground_in_flg, Ground_in_pos;    // set by Sca_get_ground (SCA.C)

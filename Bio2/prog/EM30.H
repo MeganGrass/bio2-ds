@@ -43,6 +43,44 @@
 #define PLDIE_EM       Pldie_Em130
 #endif
 
+struct tagEM30_FREE
+{
+    UCHAR Dm_timer0;        // damage-reaction step timer
+    UCHAR Dm_cnt;           // damage-reaction hit counter
+    UCHAR At_timer;         // attack-cooldown timer
+    UCHAR Nige;             // flee-destination index (Em30_dest/Em30_dest303)
+    USHORT Etc_flg;         // misc motion bit flags, see EM30_EF_* below
+    SCHAR Iki_timer;  // breathing-animation step index
+    CHAR Me_timer1;         // core "me" sub-motion repeat counter
+    UCHAR Me_r_0;           // core "me" sub-motion dispatch index (Em30_core_me_sa_tbl)
+    UCHAR Me_r_1;           // core "me" sub-motion state step
+    SHORT Me_timer0;        // core "me" sub-motion SA-offset step value
+    UCHAR K_timer;          // claw-attack sequence timer
+    UCHAR K_seq;            // claw-attack sequence table index
+    UCHAR K_zan;            // previous mouth-shape row, used to form the texture delta to the next one
+    UCHAR Mg_rout0;         // breath/smoke-effect routine step
+    SCHAR Mg_timer0;  // breath/smoke-effect step timer
+    SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
+    UCHAR Fire_c;           // fire/burn-reaction counter
+};
+
+// EM30_FREE.Etc_flg bits (EM30.C)
+#define EM30_EF_IKARI          0x0001  // Em30_mv01/02/03/04/05: selects the aggressive "ikari" attack animation/voice; forced on every frame by EM30_EF_LOW_LIFE; cleared in Em30_mv02/03/04 once the grab attack lands
+#define EM30_EF_DM_HIT         0x0002  // Em30_Damage: hit-flinch active, Dm_cnt counting down via Dm_timer0 in EM_MAIN
+#define EM30_EF_LOW_LIFE       0x0004  // Em30_Damage: latches once Life drops below 200; forces EM30_EF_IKARI on every frame in EM_MAIN
+#define EM30_EF_NIGE           0x0008  // Em30_mv08: fleeing to the chosen Nige destination (Em30_dest/Em30_dest303), read by EM_MAIN's root check
+#define EM30_EF_DIE_FX         0x0010  // Em30_die00: set entering death; gates the one-shot spray/transition block in Em30_Die
+#define EM30_EF_ATK07_QUEUE    0x0020  // Em30_mv06: queues an immediate transition into the Routine_1==7 attack from Em30_mv01_br; consumed in Em30_mv02
+#define EM30_EF_IKI            0x0040  // Em30_mv09: breathing/idle "iki" animation active; suppresses EM_MAIN's per-frame Em_seq_sound
+#define EM30_EF_DM00           0x0080  // Em30_dm00: knockback reaction in progress; Em30_Damage re-enters dm00's tail while set
+
+// view of a PARTS_W Free area; EM30.C defines the PF macro for it but uses neither member
+struct tagEM30_PARTS_FREE
+{
+    UCHAR r0;    // first byte
+    UCHAR r1;    // second byte
+};
+
 // ---- functions of EM30.C ----
 
 /*

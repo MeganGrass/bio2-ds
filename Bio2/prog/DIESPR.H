@@ -29,6 +29,8 @@ struct tagDIESPR
     USHORT Free;                 // cleared at init, set to 1 by Die_move_main and the fading blood; no reader found
 };
 
+extern DIESPR* pDiespr; // sprite work (DIESPR.C)
+
 /*
     uploads the TIM at TIMFile to VRAM (texture page 0x15, CLUT row 0x1F),
     sets pDiespr to Die_spr_work, resets Rno and Ctr2, builds the grid via

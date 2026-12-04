@@ -40,24 +40,7 @@
 
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
 
-// LIBGS unit matrix; defined here in MAIN.C so PSYLINK does not pull GS_123 from LIBGS.LIB
-MATRIX GsIDMATRIX =
-{
-    { { 4096, 0, 0 }, { 0, 4096, 0 }, { 0, 0, 4096 } },
-    { 0, 0, 0 }
-};
-
-MATRIX LIGHTMATRIX =
-{
-    { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } },
-    { 0, 0, 0 }
-};
-
-MATRIX COLORMATRIX =
-{
-    { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } },
-    { 0, 0, 0 }
-};
+#include "DEF\MATRIX.H"
 
 // actuator alignment table for PadSetActAlign (PAD.C Pad_set)
 UCHAR Pad_act_align[6] =
@@ -70,6 +53,7 @@ UCHAR Pad_act_align[6] =
     0xFF, // 5 //
 };
 
+// curtain tiles, [top/bottom strip][display buffer]
 TILE Curtain[2][2] =
 {
     {
@@ -85,11 +69,40 @@ TILE Curtain[2][2] =
 // main work area (struct tagMAIN, MAIN.H); zero-initialised, allocated as a common symbol in .bss
 tagMAIN Main;
 
+// pause overlay tiles, per display buffer
 TILE Pause[2] =
 {
     { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },   // 0 //
     { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }    // 1 //
 };
+
+// global work area
+tagGLOBAL G;
+
+// LIBGS world-screen matrices; defined here so PSYLINK does not pull GS_123 from LIBGS.LIB
+MATRIX GsWSMATRIX;
+MATRIX GsMWSMATRIX;    // GS model-world-screen matrix
+
+// SwCARD I/O end event
+ULONG Ev0;
+
+// SwCARD time-out event
+ULONG Ev1;
+
+// SwCARD new-card event
+ULONG Ev2;
+
+// SwCARD error event
+ULONG Ev3;
+
+// HwCARD I/O end event
+ULONG Ev10;
+
+// HwCARD time-out event
+ULONG Ev11;
+
+// HwCARD error event
+ULONG Ev13;
 
 VOID main(VOID)
 {
@@ -565,7 +578,7 @@ redraw:
     Rect.y = Main.Rect.y = Main.pDb->Draw.ofs[1];
 
     DecDCTReset(0);
-    DecDCToutCallback((VOID (*)())0x0);
+    DecDCToutCallback((CODE_PTR)0x0);
     DecDCTvlc((ULONG*)BG_BS_BUF, (ULONG*)BG_DCT_IN_BUF);
     DecDCTin((ULONG*)BG_DCT_IN_BUF, 0);
 
@@ -881,31 +894,3 @@ VOID Logo(VOID)
     Main.Padoff_stop_flg[0][1] = 0;
     Task_exit();
 }
-
-// global work area
-tagGLOBAL G;
-
-// LIBGS world-screen matrices; defined here so PSYLINK does not pull GS_123 from LIBGS.LIB
-MATRIX GsWSMATRIX;
-MATRIX GsMWSMATRIX;    // GS model-world-screen matrix
-
-// SwCARD I/O end event
-ULONG Ev0;
-
-// SwCARD time-out event
-ULONG Ev1;
-
-// SwCARD new-card event
-ULONG Ev2;
-
-// SwCARD error event
-ULONG Ev3;
-
-// HwCARD I/O end event
-ULONG Ev10;
-
-// HwCARD time-out event
-ULONG Ev11;
-
-// HwCARD error event
-ULONG Ev13;

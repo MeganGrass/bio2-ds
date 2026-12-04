@@ -15,6 +15,15 @@
 #include "PLAYER.H"
 #include "PL_WEP.H"
 
+// PARTS_W.Free layout of a bow arrow (PL_WEP2.C)
+struct tagPARTS_BOW_FREE_WORK
+{
+    UCHAR R_0;        // routine index
+    UCHAR Hit_no;     // index of the hit part in pAe->pSin_parts_ptr
+    SHORT Dir_y;      // arrow direction y
+    ENEMY_WORK* pAe;  // enemy the arrow hit (NULL if none)
+};
+
 /*
     bow target table row: four candidate parts of an enemy, from which
     Bow_goto_parts_no picks the nearest. no use of the HitN_ren4 bytes
@@ -32,7 +41,13 @@ struct tagBOW_HIT_PARTS
     UCHAR Hit3_ren4;    // no use found
 };
 
-// pl_mv05_t2_init and pl_mv05_t2_spr (declared in PL_WEP.H) are the per-weapon t2 routine tables used here
+// pl_mv05_t2_init and pl_mv05_t2_spr (defined in PL_WEP.C) are the per-weapon t2 routine tables used here
+
+// Dispatch function type for the pl_mv05 tables (ENEMY_WORK from TYPES.H)
+typedef VOID (*PL_MV05_FN)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
+
+// Globals defined in PL_WEP.C
+extern UCHAR Gun_jtg_bit[5];                   // Pl_weapon_tbl column by aim-angle index (1, 2, 4 give 0, 1, 2)
 
 /*
     player weapon motion: set STAT_PL_BUSY and STAT_BG_HOLD and run
@@ -363,18 +378,6 @@ ULONG Pos_pl_at_ck(VECTOR* pP, ULONG Len, LONG Down_life);
  */
 ULONG Bow_goto_parts_no(ENEMY_WORK* pTa, MATRIX* pM, BOW_HIT_PARTS* pBow_t);
 
-// Dispatch function type for the pl_mv05 tables (ENEMY_WORK from TYPES.H)
-typedef VOID (*PL_MV05_FN)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
-
-// pl_mv05 dispatch tables
-extern PL_MV05_FN pl_mv05_w_tbl[20];   // index (Type & 0xFFF) - 1
-extern PL_MV05_FN pl_mv05_w2_tbl[];    // index Routine_2
-extern PL_MV05_FN pl_mv05_w3_tbl[];    // index Routine_2
-extern PL_MV05_FN pl_mv05_w0_tbl[7];   // index Routine_2
-extern PL_MV05_FN pl_mv05_w1_tbl[6];   // index Routine_2
-extern PL_MV05_FN pl_mv05_w4_tbl[];    // index Routine_2
-extern PL_MV05_FN pl_mv05_w5_tbl[];    // index Routine_2
-
 // pl_mv05 weapon-mode dispatchers
 
 /*
@@ -455,18 +458,4 @@ VOID pl_mv05_w5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
  */
 VOID pl_mv05_w5_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-// Globals defined in PL_WEP.C
-extern ATTACK_WORK3 Pl_w011[5];                // weapon 1 attack-work table, Pl_weapon_tbl column 1
-extern ATTACK_SEQ Pl_w01_s1[7];                // weapon 1 attack sequence, column 1
-extern ATTACK_SEQ Pl_w01_s0[7];                // weapon 1 attack sequence, column 2 (with Pl_w010)
-extern ATTACK_WORK3 Pl_w012[5];                // weapon 1 attack-work table, Pl_weapon_tbl column 0
-extern ATTACK_SEQ Pl_w01_s2[7];                // weapon 1 attack sequence, column 0
-extern BOW_HIT_PARTS Pl_bow_hit_parts[48];     // bow target parts, by enemy Id - 0x10
-extern UCHAR Pl_weapon_kyan[19][3];            // row weapon - 1. [0]/[1] low 7 bits: Move_cnt after which
-                                               // raising can be cut to aim down/up; [Id & 1] bit 7: pl_mv05
-                                               // foot number; [2] low 7 bits: Move_cnt after which releasing
-                                               // aim ends an attack
-extern UCHAR Gun_jtg_bit[5];                   // Pl_weapon_tbl column by aim-angle index (1, 2, 4 give 0, 1, 2)
-extern SHORT Bow_Room509[4];                   // Hani_ck box: while Stage_no/Room_no word is 0x90004, a wobbling arrow outside it
-                                               // has 180 subtracted from its y each frame
 #endif // PL_WEP2_H

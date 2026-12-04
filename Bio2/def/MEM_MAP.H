@@ -15,8 +15,15 @@
 
 // fixed RAM addresses; many buffers share or overlap an address
 
+// base of the cached RAM segment (KSEG0)
+#define KSEG0_BASE            0x80000000                       // ORed onto a 24-bit address to rebuild a RAM pointer
+
+// end of the 2 MB of RAM
+#define RAM_END               ((ULONG*)0x80200000)             // initial value of the LOADTASK.C pointer cells
+
 // scratchpad memory (0x400 bytes)
 #define ScratchPad            ((UCHAR*)0x1F800000)
+#define SPAD_STACK_TOP        0x1F8003FC                       // initial stack pointer while the stack is in the scratchpad
 
 // shared load buffers
 #define RDTFile               0x8011A000                       // free work area base and TIM/table loads; stage overlays also load here
@@ -26,6 +33,11 @@
 #define LZout                 0x801A5800                       // no code uses this name; same address as BG_TIM_BUF
 #define PLDFile               0x801BFA14                       // PLD buffer; the font TIM also loads here
 #define VBFile                0x801BFA14                       // VB buffer, same address as PLDFile
+#define Pl_model_copy_buf     ((UCHAR*)0x801CD414)             // player model copy, at PLDFile + 0xDA00
+
+// stored pointer values beyond the 2 MB of RAM
+#define LOADTASK_UNKNOWN_ADDR ((ULONG*)0x80703B50)             // LOADTASK.C pUnknown
+#define PL_ROUTINE_SLOT8_WORD 0x80700FB8                       // PLAYER.C Pl_routine_0 slot 8
 
 // initial stack tops of the three task threads
 #define TASK0_STACK_TOP       0x801FFB00
@@ -35,8 +47,11 @@
 // enemy overlay load area: two 0xD000-byte banks
 #define EM_OV_LOAD_BASE       ((UCHAR (*)[0xD000])0x80100000)
 
-// no code uses this name; same address as BG_BS_BUF
+// enemy and parts work built from the free work area must end below this; same address as BG_BS_BUF
 #define EM_WORK_LIMIT         0x80190000
+
+// SUB.C: TMD texture records
+#define TMD_TEX_END           0x8018FFF0                       // end of the block the records are copied to
 
 // MAIN.C: background decoding (Bg_draw)
 #define BG_BS_BUF             0x80190000                       // BS chunk
@@ -57,7 +72,7 @@
 // DOOR.C and DOOR_EX.C
 #define DOOR_DATA_ADDR        ((DOOR_DATA_BUF*)0x801A1000)     // door texture load; the door sound loads just below it
 #define DOOR_MEM_ADDR         ((DOOR*)0x801BD000)              // DOOR block, followed by 10 DOOR_WORK slots
-#define DOOR_SND_HEAD_ADDR    ((DOOR_SND_HEAD*)0x801FB700)     // EDT/VH staging block
+#define DOOR_SND_HEAD_ADDR    ((DOOR_SND_HEAD*)0x801FB700)     // EDT/VH staging block; SND.C also uses it as pEdt_adr[0]
 #define DOOR_EX_DATA_ADDR     ((UCHAR*)0x80190000)             // clear screen file buffer
 
 // ENDING.C
@@ -134,5 +149,6 @@
 #define TITLE_BG_WORK_BUF     ((ULONG*)0x80132420)             // TIT_BG.TIM, kept for Title_bg_reload
 #define TITLE_ROOM_SND_BUF    ((UCHAR*)0x80168000)             // ROOM800.SND
 #define TITLE_INIT_TBL_BUF    ((UCHAR*)0x8018D270)             // INIT_TBL.DAT, ends at 0x80190000
+#define TITLE_PRIM_BUF        ((SPRT2*)0x8018F040)             // Title_prim primitive buffer (Prim_work_buf)
 
 #endif      // MEM_MAP_H

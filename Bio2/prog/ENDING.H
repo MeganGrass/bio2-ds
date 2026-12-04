@@ -15,17 +15,7 @@
 #endif
 
 #include "DEF\TYPES.H"
-
-// Sprite record of the ending sequence, packed to the ENDING.BIN layout.
-struct tagEND_SPR
-{
-    UCHAR Be_flg; // visible/highlight flags
-    UCHAR Id;     // sprite owner index
-    UCHAR Otz;    // ordering table depth
-    UCHAR Chars;  // index of the first glyph sequence
-    SHORT Ofs_x;  // screen position x
-    SHORT Ofs_y;  // screen position y
-};
+#include "MAIN.H"
 
 #if defined(_MSC_VER)
 #pragma pack(pop)
@@ -109,10 +99,65 @@ typedef struct
     ULONG      Zero_clr_end[0];    // zero-size marker for the end of the block
 } SAVE_COPY;
 
-extern LONG mode;                           // declared only: ENDING.C neither defines nor uses it
-extern UCHAR Ending_inittbl_area_0[0x2D90]; // INIT_TBL.DAT load area
-extern POLY_FT4 Ending_ft4_l[2][200];       // double-buffered textured quad pool
-extern SAVE_COPY Ending_save_copy_0;        // private copy of the resident save block
+// stat-display record (8 bytes) of Ending_stat_rec_tbl
+typedef struct
+{
+    UCHAR Flg;    // +0
+    UCHAR Opt;    // +1
+    UCHAR Kind;   // +2, unread (0x02 in every record)
+    UCHAR Glyph;  // +3, index into Ending_stat_glyph_tbl
+    USHORT X;     // +4
+    USHORT Y;     // +6
+} ENDING_STAT_REC;
+
+// 16-byte word-aligned block: Ending_init copies SaveData.ExData3[8..19] into G.ExData[4..51]
+// with three structure assignments.
+typedef struct
+{
+    ULONG Word[4]; // one 16-byte ranking/run-time record, copied as a unit
+} ENDING_EXDATA_COPY;
+
+// G.SaveData.ExData3 from word 8 on: three 16-byte ranking records then three run times (the
+// save-data counterpart of G.ExData[4..63]). The view starts at G so that the field offsets stay
+// constant.
+typedef struct
+{
+    USHORT Rank;     // low byte: the G.ExData[3] mode value RESULT.C stored with the run
+    SHORT Recorded;  // set to 1 by RESULT.C once a run is stored
+    ULONG Time[3];   // the three time counters of the stored run
+} ENDING_EX_REC;
+typedef struct
+{
+    UCHAR Before[(INT)&((GLOBAL*)0)->SaveData.ExData3[8]]; // padding up to ExData3[8]
+    ENDING_EX_REC Rec[3];                                   // the three ranking records
+    ULONG Run[3];                                           // the three run-time words
+} ENDING_SAVE_EX_VIEW;
+
+// Result-screen record (12 bytes) of Ending_result_rec_tbl, walked by Ending_draw_score and
+// Ending_result_flg_set:
+//   flg     bit 0 draw, bit 2 colour fades in, bit 3 colour fades out (no code sets bit 3).
+//           Ending_result_flg_set stores Val (0, 1 or 5) and Ending_fade_unk stores 0 or 5 (draw + fade in).
+//   attr    bit 0x20 keeps the record off (its flg is cleared every frame).
+//   ot      ordering-table index, the quads go to G.pOt1 + ot.
+//   row     row number in Ending_glyph_idx_tbl (the row starts after `row` 0xFF bytes).
+//   x       screen x of the first glyph; each glyph advances it by its w.
+//   y       screen y.
+//   colour  RGB added to the POLY_FT4 code word. The fades step it by Ending_scrl_spd.
+//           Fade in ends once it exceeds 0xF0F0EF and then sets it to 0x808080, so it passes
+//           0x808080 on the way. Fade out ends, with flg and colour 0, only when the signed
+//           value exceeds 0x80807F after a step.
+// Natural alignment gives these offsets (no padding); sizeof is 12, and the INT member keeps the
+// array 4-aligned, so the halfword and word accesses are aligned.
+typedef struct
+{
+    UCHAR flg;  // +0
+    UCHAR attr; // +1
+    UCHAR ot;   // +2
+    UCHAR row;  // +3
+    SHORT x;    // +4
+    SHORT y;    // +6
+    INT colour; // +8
+} ENDING_RESULT_REC;
 
 /*
     overlay entry. Runs Ending_init, then unless SYS_EX_BATTLE is set it loops
@@ -121,6 +166,8 @@ extern SAVE_COPY Ending_save_copy_0;        // private copy of the resident save
     SYS_EX_BATTLE set it runs Ending_main once instead
  */
 VOID Ending(VOID);
+
+#ifdef _ENDING_C_
 
 /*
     set up the display, load the ending TIM and ROOM800 sound bank, pick the
@@ -263,5 +310,7 @@ static VOID Ending_moji_draw(VOID);
     0x20 are always zeroed
  */
 static VOID Ending_stat_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw);
+
+#endif      // _ENDING_C_
 
 #endif // ENDING_H

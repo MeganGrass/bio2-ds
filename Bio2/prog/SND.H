@@ -106,45 +106,15 @@ typedef struct BGM_FOOTER
  * with the arms buffer). */
 extern EDT_TABLE_WORK* pEdt_adr[6];    // per-bank EDT table pointers
 extern UCHAR Fade_rtn;                 // BGM fade state (0 idle, 1 fading, 2 done)
-extern UCHAR Fade_time;                // BGM fade time countdown
-extern INT Sesz;                       // 3D SE distance index (0..0x7F)
 extern ULONG Cd_watchdog_cnt;          // CD stall counter, bumped by Snd_cd_watchdog
-extern ULONG* Bg_img_buf;              // no definition or use found
 
 // Globals defined in SND.C
-extern tagfpos EnemSE_floc[146];    // enemy SE bank CD locations, EDT and VB entry per set
-extern UCHAR LRVT[128];             // volume of the attenuated side, indexed by off-axis angle / 8
-extern UCHAR PANVT[128];            // volume subtracted by distance, indexed by Sesz
-extern UCHAR nroom[8];              // Bgm_room_tbl base index per stage
-extern USHORT Core_edh[24];         // COREnn_EDH names (FILECODE.H), by core_type_no
-extern USHORT Core_vbd[24];         // COREnn_VB names (FILECODE.H), by core_type_no
-extern USHORT Arms_edh[20];         // ARMSnn_EDH names (FILECODE.H), by arms_type_no
-extern USHORT Arms_vbd[20];         // ARMSnn_VB names (FILECODE.H), by arms_type_no
-extern USHORT Main_bgm[64];         // MAINnn_BGM names (FILECODE.H), by pBgm->Main
-extern USHORT Sub_bgm[64];          // SUB_nn_BGM names (FILECODE.H), by pBgm->Sub
-extern UCHAR Reverb_flg;            // room Reverb_lv << 2, ORed into SE tone modes (VagAtr.mode)
-extern SHORT Sedir2;                // copy of Sedir stored by Snd_se_3D; no reader found
 extern SCHAR Vab_id[7];             // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
-extern SndVolume Cd_vol;            // CD audio volume
-extern SEENTRY Se_pri[24];          // per-channel SE priority/voice-channel table
-extern REQUEST Entory[24];          // 24 SE request records of 0x20 bytes each
-extern SndVolume Pan_vol;           // left/right volume of the SE request being processed
 extern ULONG* pVh_tbl[8];           // per-bank VAB header pointers, indexed like Vab_id
 extern SEQCTR Seq_ctr[3];           // BGM sequencer channel control (0 = main, 1/2 = sub)
-extern SndVolume Rev_vol;           // reverb volume (SsSetRVol)
 extern UCHAR Volume_Se;             // SE master volume (percent)
 extern UCHAR Volume_Bgm;            // BGM master volume (percent)
-extern SHORT Snd_sys_once;          // cleared by Snd_sys_init_sub; no reader found
-extern BGMCTR Bgm;                  // BGMCTR last applied by Snd_bgm_set
-extern SndVolume RevD_vol;          // reverb depth (SsUtSetReverbDepth)
-extern SndVolume Main_vol;          // master volume (SsSetMVol)
-extern UCHAR Fade_mode;             // BGM fade mode; 0x18 also fades the master volume
 extern BGMCTR* pBgm;                // BGM entry the loaders read: the room's table entry or a caller's own
-extern ULONG Snd_cd_on;             // set by the sound loaders; some of their early returns leave it set
-extern CHAR Seq_table[528];         // SsSetTableSize work area (3 sequences, 1 track each)
-extern ULONG MainVbSize;            // main BGM VAB body size
-extern ULONG RoomVbSize;            // room VAB body size
-extern SHORT Sedir;                 // current 3D SE direction value
 
 /*
     resets sound state with Snd_sys_init_sub, then initialises libsnd, the
@@ -287,16 +257,6 @@ LONG Snd_bgm_sub(VOID);
 VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode);
 
 /*
-    per-frame BGM fade step, called from Snd_se_call (nothing in demo mode).
-    idle: counts down fading Seq_ctr.Flg values and stops those sequences.
-    fading: runs Fade_time down to 1 (scaling the master volume by 98/100 per
-    call in mode 0x18), then stops the sequences and restores the master
-    volume. done: keys off all voices, clears the reverb work area and goes
-    idle
- */
-static VOID Snd_bgm_fade(VOID);
-
-/*
     outside demo mode, applies a BGM control code to a channel that is enabled
     and open: bits 28-31 channel, 24-27 command (1 play, 2 stop, 3 resume,
     4 pause, 5 decrescendo), 16-23 program (0 = whole VAB), 8-15 volume + 1 and
@@ -384,5 +344,19 @@ VOID Snd_bgm_pause(INT Resume);
     command-completed event (0xF0000009, 0x20)
  */
 VOID Snd_cd_watchdog(VOID);
+
+#ifdef _SND_C_
+
+/*
+    per-frame BGM fade step, called from Snd_se_call (nothing in demo mode).
+    idle: counts down fading Seq_ctr.Flg values and stops those sequences.
+    fading: runs Fade_time down to 1 (scaling the master volume by 98/100 per
+    call in mode 0x18), then stops the sequences and restores the master
+    volume. done: keys off all voices, clears the reverb work area and goes
+    idle
+ */
+static VOID Snd_bgm_fade(VOID);
+
+#endif // _SND_C_
 
 #endif // SND_H

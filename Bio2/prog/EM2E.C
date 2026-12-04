@@ -9,6 +9,7 @@
  */
 #include "EM2E.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 // this overlay's private work area in ENEMY_WORK.Free[]
 #define EF(p) ((EM2E_FREE*)((UCHAR*)(p)->Free + 4))
@@ -376,7 +377,7 @@ static CODE_PTR move_flower_tbl[3] =
     &Em2e_Mv_flower10, // 1 //
     &Em2e_Mv_flower20  // 2 //
 }; // per-Flower_r0 flower-growth dispatch
-static EM2E_BLOOD_TBL blood_id_tbl[11] =
+static BLOOD_PAL_TBL blood_id_tbl[11] =
 {
     { 0, 1, 0x10, 0x1800 },   // 0 //
     { 0, 1, 0x10, 0x1000 },   // 1 //
@@ -2934,7 +2935,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     SVECTOR Sv; // effect position (part translation or zero offset)
     register LONG dir; // direction from the enemy to its target
     register LONG Id; // effect id with the part-attached flag (bit 7) stripped
-    register EM2E_BLOOD_TBL* tbl; // blood_id_tbl row for this type
+    register BLOOD_PAL_TBL* tbl; // blood_id_tbl row for this type
 
     tbl = &blood_id_tbl[type];
 

@@ -11,7 +11,7 @@
 /*
     Constants of the room-script language (SCD): the operators, the flag banks, the variable
     numbers and the operand values that the opcodes of SCD_OP.H take. Every room script
-    decompiled by tools\scd.exe includes SCENARIO.H, this file and SCD_OP.H.
+    decompiled by tools\scd\scd.exe includes SCENARIO.H, this file and SCD_OP.H.
 
     The constants are split by owner:
 
@@ -27,7 +27,7 @@
                        ROOM_PF_*, ZAPPING_EVENT_*)
         CONTROLLER.H   the pad key masks (KEY_*) of Sce_key_ck and Sce_trg_ck
 
-    "// @scd <group> <enum|flags>" starts a group of constants; tools\scd.exe reads these lines.
+    "// @scd <group> <enum|flags>" starts a group of constants; tools\scd\scd.exe reads these lines.
     An enum group is matched by exact value, a flags group is a bit mask that is written as its
     members OR'ed together. A value that no member covers stays a plain number, and any number is
     valid in place of a name.
@@ -39,7 +39,7 @@
         Ck(FLAG_STOP, BIT(STOP_PAD_LOCK), SCE_ON)      the same as Ck(FLAG_STOP, 7, SCE_ON)
         Set(FLAG_STATUS, BIT(STAT_CINESCO), SET_SET)   the same as Set(FLAG_STATUS, 27, SET_SET)
 
-    BIT is a constant expression of the compiler and of tools\scd.exe alike, so the script is plain
+    BIT is a constant expression of the compiler and of tools\scd\scd.exe alike, so the script is plain
     C. It takes a mask with exactly one of the 32 low bits set, a name or a number (BIT(0x40)).
     The names a script can use, by bank:
 
@@ -54,7 +54,7 @@
     (the bits of a 16-bit field) are shifted into the high half.
 
     The same bit operand appears in the payload of a SCE_FLAG_CHG trigger area (Data0 is the bank,
-    Data1 the bit). tools\scd.exe checks that a name belongs to the bank of its operand and refuses
+    Data1 the bit). tools\scd\scd.exe checks that a name belongs to the bank of its operand and refuses
     a mask name written without BIT(), because that would be taken as an index. A bit without a
     name in FLAG.H, and every bit of the other banks, is written as a number.
 */

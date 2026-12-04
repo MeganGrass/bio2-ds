@@ -615,7 +615,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
             if (!(pEsp2->Next_flg & 2))
             {
                 pMat = &pParts[pEsp2->Parts].Workm;
-                Esp_call(0x6001400 | Rnd() << 1, 0, pMat, pEsp2);
+                Esp_call(0x6001400 | Rnd() << 1, 0, pMat, (SVECTOR*)pEsp2);
             }
             if (pEsp2->Next_flg & 1)
             {

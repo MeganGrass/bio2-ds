@@ -21,6 +21,26 @@
 #include "MD_SUB.H"
 #include "ESP_R.H"
 
+// base quad used by Set_poly_eff/Sort_poly_eff
+SVECTOR Poly_test4[4] =
+{
+    { -1000, -1000, 0x0000, 0x0000 }, // 0 //
+    { 0x03E8, -1000, 0x0000, 0x0000 }, // 1 //
+    { -1000, 0x03E8, 0x0000, 0x0000 }, // 2 //
+    { 0x03E8, 0x03E8, 0x0000, 0x0000 } // 3 //
+};
+
+CHAR ascii_tbl2[20] = "123456789abcdefg"; // 16 characters plus NUL terminator
+
+// 16 entries of 12 bytes; Poly_eff2_init steps 32 entries, running past this array's bounds, but no
+// code in the main executable or in any overlay calls it. Move_poly_eff2 only ever touches entry 0.
+POLY_EFF2_WORK Poly2_work[16];
+POLY_EFF Poly_eff[32];      // 32-slot array; only slot 0 is ever used (see Poly_eff_init/Set_poly_eff/Sort_poly_eff)
+POLY_EFF2 Poly_eff2[32];    // 32-slot polygon effect array driven by Poly2_work
+
+// updates a GT4 colour word's RGB bits while preserving its code byte
+#define PE_SET_RGB(f, v) (*(ULONG*)&(f) = (*(ULONG*)&(f) & 0xFF000000) | (v))
+
 VOID Poly_eff2_init(VOID)
 {
     ULONG i;    // loop counter
@@ -274,9 +294,6 @@ VOID Poly_eff_init(VOID)
     } while (i != 0);
 }
 
-// updates a GT4 colour word's RGB bits while preserving its code byte
-#define PE_SET_RGB(f, v) (*(ULONG*)&(f) = (*(ULONG*)&(f) & 0xFF000000) | (v))
-
 VOID Set_poly_eff(VOID)
 {
     SetSemiTrans(Poly_eff[0].Prim, 1);
@@ -352,22 +369,3 @@ VOID Sort_poly_eff(VOID)
     }
     addPrim(ot + (otz >> 3), pGt4);
 }
-
-// base quad used by Set_poly_eff/Sort_poly_eff
-SVECTOR Poly_test4[4] =
-{
-    { -1000, -1000, 0x0000, 0x0000 }, // 0 //
-    { 0x03E8, -1000, 0x0000, 0x0000 }, // 1 //
-    { -1000, 0x03E8, 0x0000, 0x0000 }, // 2 //
-    { 0x03E8, 0x03E8, 0x0000, 0x0000 } // 3 //
-};
-
-CHAR ascii_tbl2[20] = "123456789abcdefg"; // 16 characters plus NUL terminator
-
-// 16 entries of 12 bytes; Poly_eff2_init steps 32 entries, running past this array's bounds, but no
-// code in the main executable or in any overlay calls it. Move_poly_eff2 only ever touches entry 0.
-POLY_EFF2_WORK Poly2_work[16];
-
-POLY_EFF Poly_eff[32]; // 32-slot array; only slot 0 is ever used (see Poly_eff_init/Set_poly_eff/Sort_poly_eff)
-
-POLY_EFF2 Poly_eff2[32]; // 32-slot polygon effect array driven by Poly2_work

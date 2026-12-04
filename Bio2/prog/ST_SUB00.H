@@ -22,12 +22,6 @@
 #define St_map_tbl_end ((UCHAR*)(map_down_floor + 0x1A))
 
 
-extern UCHAR St_room_tbl[5];                         // room number per value of St.dm00, used by St_disp_map_rooms
-extern fpos maps_floc[20];                           // map page images within MAPS_PIX, indexed by Map_info[].File_no
-extern fpos fits_floc[191];                          // document (file item) images within FILES_TIM, indexed through File_offset
-extern UCHAR map_up_floor[24];                       // next map page up from each map page, by floor-change link
-extern UCHAR map_down_floor[136];                    // 24 down-floor links, then 14 eight-byte door records (Key_flg, Map_no, Flag, Tex, X, Y)
-extern VOID (*Status_direct_map_proc_tbl2[3])(VOID); // fade-out/cancel dispatch for the map-rooms sub-page
 extern MAP_STAGE_INFO Map_info[20];                  // per-map-page file and room table, indexed by Map_no
 
 /*

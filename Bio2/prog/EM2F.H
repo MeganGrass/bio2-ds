@@ -13,6 +13,9 @@
 #include "DEF\TYPES.H"
 #include "MAIN.H"
 #include "SPL.H"
+#include "JOINT.H"
+#include "ESP.H"
+#include "OBA.H"
 
 // same layout as EM2F_FREE, with one added byte at offset 0x18 from ENEMY_FREE
 typedef struct
@@ -47,21 +50,6 @@ typedef struct
 
 #define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck) // takes/returns 16-bit values here, unlike EM_SUB.H's declaration
 
-extern VOID Em_seq_sound(ENEMY_WORK* pEm); // plays the sound flagged in the current sequence word
-extern VOID Em_dead_flg_on(ENEMY_WORK* pEm); // sets this enemy's saved death flag
-extern ULONG Esp_call(); // spawns an effect
-extern ULONG Jh_set(); // sets up one JH_HEAD's blend arrays at Mem_top, returns the next free address
-extern VOID MulJh(); // blends the vertices and normals of one JH_HEAD
-extern VOID Aida_Jh_sort(); // queues the part 0 mesh for drawing
-extern LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir); // turn step toward a position: 0, Add_dir or -Add_dir
-extern UCHAR Rnd(VOID); // pseudo-random byte
-extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg); // advances the joint/sequence animation
-extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id); // collision against the room's SCA data
-extern VOID Kage_work_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos); // claims and sets up a shadow slot
-extern VOID Oba_ck_em(ENEMY_WORK* pEm); // pushes this enemy out of other live enemies
-extern VOID Pad_vib_set0(); // queues a small-motor vibration: (time, delay)
-extern VOID Pad_vib_set1(); // queues a large-motor vibration: (time, power, delay)
-extern VOID Flg_on(); // sets a bit in a flag array
 
 /*
     per-frame entry point of one ivy; does nothing while G.Stop_flg bit 29

@@ -21,13 +21,13 @@ struct tagMODE
     UCHAR Moji_Nobj;    // number of sprites in the row
 };
 
-// no code uses this struct
+// one glyph of Cnf_char[]
 struct tagP_XY
 {
-    UCHAR Hot_x;
-    UCHAR Hot_y;
-    UCHAR W;
-    UCHAR H;
+    UCHAR Hot_x; // texture u
+    UCHAR Hot_y; // texture v
+    UCHAR W;     // glyph width
+    UCHAR H;     // glyph height
 };
 
 struct tagCNF_SPR
@@ -42,51 +42,16 @@ struct tagCNF_SPR
     SHORT Ofs_y;  // screen position y
 };
 
-#define CNF_SPR_COUNT 92
-#define CNF_ROW_COUNT 6
-
 #define CNF_GET_SPR(r, off) (Cnf_work[Cnf_st[(r)].Moji_tbl_top + (off)])
 #define Cnf_cdd Cnf_cursorx2
 
-extern UCHAR Cnf_r_no;             // state index (0-5), dispatched by Config_tblj, see CNF_STATE_* below
-extern UCHAR Cnf_pad_md_sw;        // copy of Pad_device_now
-extern UCHAR Cnf_mode_next;        // option row that Config_fade_out_wait switches to
-extern ULONG B_rgb;                // pulse colour (RGBC)
-extern VOID* pBak_light;           // saved pRoom->pLight
-extern UCHAR Cnf_debug;            // load error bits: 1 Cd_read, 2 OpenTIM, 4 ReadTIM (no reader found)
-extern POLY_FT4 Cnf_Oprim[2][120]; // double buffer, one 120-primitive list per display buffer
-extern UCHAR Suuji[6];             // volume digit glyph ids
-extern VOID* pOprim;               // current prim pointer
-extern UCHAR Pad_device_now;       // port-1 pad mode from the pad driver (4 digital, 7 analog)
 /*
-    screen flags:
+    Cnf_status screen flags:
     0x01 draw only the current row's sprites       0x02 hide the current row (never set here)
     0x04 leaving from the option list              0x08 changing option row (partial fade out/in)
     0x10 soft reset requested                      0x20 cheat state on
     0x40 copy of Weapon_mugen bit 0 (not read)     0x80 vibration-off selected
  */
-extern UCHAR Cnf_status;
-extern UCHAR Bak_cut;              // Cut_no saved on entry
-extern UCHAR Cnf_fo_frame;         // set on the first Config_fade_out_set frame; the second advances the state
-extern UCHAR Cnf_se_chg_x;         // volume step, 1 or 10 once a volume key stays held
-extern UCHAR Cnf_se_ctr_c;         // volume repeats while left/right is held; above 9 it is stepped back and the step becomes 10
-extern UCHAR Cnf_lit;              // index into the TIM file table of Config_lrgb
-extern UCHAR Cnf_cur[3];           // cursor of rows 0-2; Cnf_cur[3..5] reaches the three bytes below
-extern UCHAR Cnf_cursorx0;         // row 3 cursor
-extern UCHAR Cnf_cursorx1;         // row 4 cursor
-extern UCHAR Cnf_cursorx2;         // row 5 cursor; also Cnf_cdd, the key-config working copy
-extern UCHAR Cnf_mode_naw;         // current option row (0-5), dispatched by Config_padd, see CNF_ROW_* below
-extern UCHAR Cnf_cheat_sw;         // counts Square presses while R1 is held
-extern UCHAR Cnf_scrl_old;         // saved Main.Scrl_type
-extern UCHAR Cnf_kido;             // frame counter; bit 5 selects the direction of the colour pulse
-extern USHORT Cnf_eclt[512];       // saved VRAM rows 510-511 (x 0-255), restored by Config_exit
-extern MODE Cnf_st[CNF_ROW_COUNT];     // first sprite index and sprite count of each option row
-extern UCHAR Cnf_char[72][4];          // glyph u, v, w, h in the CONFIG TIM page; 72 glyphs
-extern CNF_SPR Cnf_work[CNF_SPR_COUNT]; // flags, row, otz, glyph sequence, x, y
-extern UCHAR Mojiretu[235];            // glyph sequences (Cnf_char ids), each ended by 0xFF
-extern ULONG Botan_offset[3];          // key-config sprite visibility bits, one word per Key_idx
-extern VOID (*Config_tblj[6])(VOID);   // state jump table, indexed by Cnf_r_no
-extern VOID (*Config_padd[6])(VOID);   // row jump table, indexed by Cnf_mode_naw
 
 // Cnf_r_no state values (Config_tblj[] index)
 #define CNF_STATE_FADE_IN_WAIT   0  // Config_fade_in_wait

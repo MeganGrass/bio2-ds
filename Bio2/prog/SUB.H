@@ -13,28 +13,12 @@
 
 #include "DEF\TYPES.H"
 
-// light setup for one room cut, stored in the room's light table
-struct tagLIGHT_CUT_DATA
-{
-    UCHAR Mag;         // scale applied to every normalised light direction (negated)
-    UCHAR Mode[3];     // per-light mode: 0 = point light, else fixed direction
-    UCHAR Col[3][3];   // per-light RGB colour
-    UCHAR Ambient[3];  // ambient RGB colour
-    SHORT Pos[3][3];   // per-light position (point mode) or direction (fixed mode)
-    USHORT L[3];       // per-light falloff distance (point mode)
-};
-
 // one entry of the free-work allocation table: the block address and its size
 struct tagMEMORY_MANAGE
 {
     VOID* pAddress; // allocated block address, NULL when the slot is free
     ULONG Size;     // allocated block size in bytes
 };
-
-// externs
-
-extern MEMORY_MANAGE Mem_man[8];    // free-work allocation table, filled by Get_work and searched by Free_work
-extern MEMORY_MANAGE* pCmem_man;    // next free slot in Mem_man
 
 // prototypes
 

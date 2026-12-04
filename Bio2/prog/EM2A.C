@@ -10,6 +10,7 @@
 #include "EM2A.H"
 #include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
+#include "PAD.H"
 
 static USHORT Em23_life = 300;         // not referenced in this overlay
 static USHORT Em23_life_easy = 300;    // not referenced in this overlay
@@ -207,7 +208,7 @@ VOID Em12a(ENEMY_WORK* pEm)
 
     if (EF(pEm)->Dm_eff_func)
     {
-        ((VOID (*)())EF(pEm)->Dm_eff_func)(pEm);
+        EF(pEm)->Dm_eff_func(pEm);
     }
 
     if (!(EF(pEm)->Attribute & EM2A_ATTR_SND_SUPPRESS))

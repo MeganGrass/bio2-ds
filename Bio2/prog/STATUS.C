@@ -37,11 +37,9 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-UCHAR bk_cut;                   // camera-cut index saved while the status screen is up, restored by St_exit
-
-STATUS St;                      // status-screen state: equipment, cursors, task sub-state
-
-LIGHT_CUT_DATA* bk_light;       // room light-cut pointer saved while the status screen is up
+UCHAR bk_cut;               // camera-cut index saved while the status screen is up, restored by St_exit
+STATUS St;                  // status-screen state: equipment, cursors, task sub-state
+LIGHT_CUT_DATA* bk_light;   // room light-cut pointer saved while the status screen is up
 
 VOID Status_init(VOID)
 {
@@ -520,8 +518,6 @@ VOID Status_init_m(VOID)
     }
 }
 
-extern VOID St_exit(VOID);
-
 VOID Status(VOID)
 {
     // [St_type][Main_rtn] state handlers; St_map_hint sets St_type 4
@@ -659,6 +655,12 @@ VOID Status(VOID)
     } while (1);
 }
 
+/*
+    leaves the status screen: stores the equipment away for key items 0x32/0x43/0x4B, reloads
+    the player's weapon if needed, applies an equipment change to Player.Type, restores the
+    player texture VRAM area, background, geometry, cut and light, wakes task 0 and ends the
+    task
+*/
 VOID St_exit(VOID)
 {
     register STATUS* pSt;               // local alias for the global St state
@@ -897,7 +899,7 @@ VOID pl_tim_load(register ENEMY_WORK* pEm)
     pTbl = (PL_DATA_TBL*)(Buf_top + *St_img_buf);
     pEm->Clut  = 1;
     pEm->Tpage = 0x17;
-    pBase      = (ULONG*)((UCHAR*)0x801CD414 + pTbl->Tmd_ofs);
+    pBase      = (ULONG*)(Pl_model_copy_buf + pTbl->Tmd_ofs);
     pEm->pTmd  = pBase + 3;
     pEm->pTmd2 = pBase + 10;
     G.Cclut  = 1;

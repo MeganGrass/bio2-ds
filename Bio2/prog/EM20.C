@@ -526,7 +526,7 @@ static UCHAR mot_tbl[4] =
 };
 
 // { Id, Type, Dir, Zoom } particle effect settings, indexed by Set_blood's type argument
-static EM20_BLOOD_TBL blood_id_tbl[13] =
+static BLOOD_DIR_TBL blood_id_tbl[13] =
 {
     { 0, 1, 0, 0x1000 },        // 0 //
     { 9, 0, 0x200, 0x800 },     // 1 //
@@ -2568,7 +2568,7 @@ static VOID Em20_Die_bang00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!((EM20_FREE*)ENEMY_FREE(pEm))->Target_pl)
         {
-            Em20_Pl_to_dmg(0, Cdir_ck(pEm, &G.Player));
+            Em20_Pl_to_dmg(0, Cdir_ck(pEm, (ENEMY_WORK*)&G.Player));
         }
 
         ((EM20_FREE*)ENEMY_FREE(pEm))->Blood = 0x12;
@@ -2950,7 +2950,7 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
                 ck = Spl_life_down(pEm, 20, 0);
             }
 
-            if (ck == 2 && !Cdir_ck(pEm, pPl) && !pFp->Target_pl && pPl->Id != 15)
+            if (ck == 2 && !Cdir_ck(pEm, (ENEMY_WORK*)pPl) && !pFp->Target_pl && pPl->Id != 15)
             {
                 pFp->Hit_type = 2;
                 pEm->Spd_x = 0;
@@ -2968,7 +2968,7 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
 
                 if (pPl->Life >= 0)
                 {
-                    Em20_Pl_to_dmg(pl, Cdir_ck(pEm, pPl));
+                    Em20_Pl_to_dmg(pl, Cdir_ck(pEm, (ENEMY_WORK*)pPl));
                 }
                 else
                 {
@@ -3013,7 +3013,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     SVECTOR Sv;                      // Esp_call position, or a zero offset with the part matrix
     register LONG dir;              // blood-effect direction: pTg's facing plus a random spread from tbl->Dir
     register LONG Id;                 // blood_id_tbl entry's effect id (low 7 bits of tbl->Id)
-    register EM20_BLOOD_TBL* tbl;    // blood_id_tbl[type] row for this blood kind
+    register BLOOD_DIR_TBL* tbl;    // blood_id_tbl[type] row for this blood kind
 
     pFp = (EM20_FREE*)ENEMY_FREE(pEm);
     if (pFp->Blood)

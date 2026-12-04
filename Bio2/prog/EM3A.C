@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM3A.C
  */
 #include "EM3A.H"
+#include "PAD.H"
 // Em3a work variables kept in the enemy's generic Free[] area
 #define EF  ((EM3A_FREE*)ENEMY_FREE(pEm))
 
@@ -346,7 +347,7 @@ static CODE_PTR wing_move_tbl[3] =
     &Em3a_Wing_cont,    // 1 //
     &Em3a_Wing_right    // 2 //
 };
-static EM3A_BLOOD_TBL blood_id_tbl[14] =
+static BLOOD_PAL_TBL blood_id_tbl[14] =
 {
     { 0, 1, 0x18, 0x2000 }, // 0 //
     { 0, 1, 0x18, 0x2800 }, // 1 //
@@ -2348,7 +2349,7 @@ VOID PLDAMAGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_1 = 4;
         *(LONG*)&pEm->Move_no = 0xF0003;
         Pad_vib_set1(3, 120, 0);        // Dual Shock vibration
-        ((VOID (*)())Pad_vib_set1)(10, 120, 0, 3);  // calls the unprototyped Pad_vib_set1 with a 4th argument
+        ((CODE_PTR)Pad_vib_set1)(10, 120, 0, 3);    // calls the unprototyped Pad_vib_set1 with a 4th argument
 
     case 4:
         if (Joint_move(pEm, Kan, Seq, 0x100))
@@ -2619,7 +2620,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
     SVECTOR Sv;                 // effect position (part world position, or zero for a part-attached effect)
     register LONG dir;          // direction from the enemy to the player
     register LONG Id;           // effect id (low 7 bits of the table Id)
-    register EM3A_BLOOD_TBL* tbl;   // blood_id_tbl row selected by type
+    register BLOOD_PAL_TBL* tbl;   // blood_id_tbl row selected by type
 
     tbl = &blood_id_tbl[type];
 
@@ -2649,7 +2650,7 @@ static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type)
 static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl)
 {
     register SHORT* pTbl;       // cursor into the fire_ofs_tbl row (part, then x/y/z offsets)
-    register EM3A_BLOOD_TBL* pTbl2; // blood_id_tbl row selected by Type
+    register BLOOD_PAL_TBL* pTbl2; // blood_id_tbl row selected by Type
     register PARTS_W* pP_ptr;   // body part the flame/smoke is attached to
     SVECTOR Sv;                 // effect position
     SVECTOR Sv2;                // smoke offset (only used for the ground-smoke variant)
@@ -2681,7 +2682,7 @@ static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl)
 
 static VOID Set_smoke(ENEMY_WORK* pEm, ULONG Type, SVECTOR* pBs, SVECTOR* pOf)
 {
-    register EM3A_BLOOD_TBL* pTbl;  // blood_id_tbl row selected by Type
+    register BLOOD_PAL_TBL* pTbl;  // blood_id_tbl row selected by Type
     SVECTOR Sv;     // rotated offset plus base position
     MATRIX M;       // enemy orientation used to rotate the offset
 

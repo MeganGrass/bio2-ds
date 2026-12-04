@@ -27,14 +27,31 @@
 #define Cdir_ck      ((LONG (*)())Cdir_ck)                                 // called here for its full-word result
 #define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck) // called here with SHORT arguments and result
 
-extern MATRIX GsIDMATRIX;            // identity matrix used by the ESP calls
-extern VOID Pad_vib_set0();          // queues a small-motor vibration: (time, delay)
-extern VOID Pad_vib_set1();          // queues a large-motor vibration: (time, power, delay)
-extern VOID Pad_vib_fade_set();      // queues a fading large-motor vibration: (time, start power, end power, delay)
-extern ULONG Jh_set();       // sets up one JH_HEAD's blend arrays at Mem_top, returns the next free address
-extern UCHAR Rnd();          // returns a random byte
-extern VOID Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir);  // turns Cdir_y toward a point
-extern VOID Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir);               // turns Cdir_y toward a direction
+struct tagEM2A_FREE
+{
+    ULONG Rno_bak;          // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
+    SHORT Pold_x;           // previous-frame position used for pushback, x
+    SHORT Pold_z;           // previous-frame position used for pushback, z
+    CODE_PTR Dm_eff_func;   // damage-effect callback, called each update while non-null
+    USHORT Attribute;       // behavior bit flags, see EM2A_ATTR_* below
+    USHORT Old_dis;         // distance moved since the last frame
+    UCHAR Dm_eff_rtn;       // damage-effect routine step
+    UCHAR Dm_wep;           // weapon type that caused the current damage, from Routine_1
+    UCHAR LRpunch_wait;     // left/right punch attack cooldown
+    UCHAR Cfpunch_wait;     // charge/front punch attack cooldown
+    UCHAR Att_w_wait;        // frames before Em2a_att_w may be entered again
+    UCHAR Att_c_wait;        // frames before Em2a_att_c may be entered again
+    UCHAR Damage_no;        // no access found; the overlay uses ENEMY_WORK.Damage_no
+    UCHAR Damage_old;       // saves ENEMY_WORK.Damage_no across a damage-effect step
+    DM_ESP2* pEsp2;         // current entry in Spark_tbl for Dm_eff_spark
+    ULONG Buf0;             // S_rnd seed state, word 0
+    ULONG Buf1;             // S_rnd seed state, word 1
+};
+
+// EM2A_FREE.Attribute bits (EM2A.C). Only these two are tested on their own; the others are written
+// by the 0x06/0x4B/0x1A type composites in Em2a_Init, or (bit 0x20, Em2a_brain) never tested
+#define EM2A_ATTR_VARIANT2      0x0040  // Em2a_Init: tags a case-2 (Type&0x300==0x200) enemy; Em2a_brain then clears bit 0x20 instead of setting it half the time when queuing the close-range punch
+#define EM2A_ATTR_SND_SUPPRESS  0x0080  // Em12a: when set, skips the per-frame Em_seq_sound call; no setter found
 
 // ---- functions of EM2A.C ----
 

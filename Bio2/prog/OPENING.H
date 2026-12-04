@@ -12,23 +12,11 @@
 #define OPENING_H
 
 #include "DEF\TYPES.H"
+#include "SND.H"
 
 #if defined(_MSC_VER)
 #pragma pack(push, 1)
 #endif
-
-// sprite definition (10 bytes): text / picture tile of the opening TIMs
-struct OP_MOJI_TBL
-{
-    USHORT tpage;       // texture page
-    USHORT clut;        // CLUT id
-    UCHAR u;            // source U origin
-    UCHAR v;            // source V origin
-    UCHAR uw;           // source U span (u1 = u + uw)
-    UCHAR vh;           // source V span (v1 = v + vh)
-    UCHAR w;            // destination width
-    UCHAR h;            // destination height
-};
 
 // sprite work entry (12 bytes): one per displayed sprite of a scene
 struct OP_WORK
@@ -42,59 +30,32 @@ struct OP_WORK
     LONG rgb;           // packed fade colour (r,g,b,0)
 };
 
-// local view of one Main.Fade[] entry (76 bytes), laid out to match its real field offsets
-struct OP_FADE
-{
-    SHORT Kido;             // current fade level, -1 when idle
-    SHORT Add;              // per-frame fade delta
-    UCHAR Mask;             // semi-transparency rate
-    UCHAR Rgb_mask[3];      // red/green/blue channel masks
-    UCHAR Pri;              // ordering-table priority
-    UCHAR Dummy[3];         // padding
-    TILE T[2];              // fade overlay tile, one per display buffer
-    DR_MODE Dr_mode[2];     // fade draw mode, one per display buffer
-    RECT Rect;              // screen rect written by Fade_set and Fade_adjust
-};
+#if defined(_MSC_VER)
+#pragma pack(pop)
+#endif
 
-extern USHORT Opening_cd_no[10];       // Cd_read file codes for Opening_init
-extern VOID* Opening_draw_tbl[4];      // draw-mode dispatch table
-extern VOID* Opening_scene_tbl[5];     // scene dispatch table
-
-extern UCHAR Opening_fade_no;          // Main.Fade[] slot used by the background fades and waited on by Opening_exit
-extern USHORT Opening_seq_no;          // current step of the active timeline
-extern ULONG Opening_frame_cnt;        // frame counter for the skip gate; zeroed during skip phase 1, wraps to 0x191
-extern USHORT Opening_scene_saved;     // scene to resume after the skip transition
-extern UCHAR Opening_skip_ok;          // nonzero while the pad skip is allowed
-extern SHORT Opening_sprite_num;       // number of entries in Opening_sprite_cur
-extern UCHAR Opening_draw_mode;        // index into Opening_draw_tbl
-extern USHORT Opening_timer;           // per-timeline frame counter
-extern USHORT Opening_scene_no;        // index into Opening_scene_tbl
-// skip-transition phase: 0 none, 1 skip fade running, 2 fade over or end-of-timeline fade started
+// Opening_trans_phase, the skip-transition phase: 0 none, 1 skip fade running, 2 fade over or end-of-timeline fade started
 // (a held START can now leave, once Opening()'s frame-count and skip_ok gate passes), 3 leaving
-extern UCHAR Opening_trans_phase;
 
-extern POLY_FT4 Opening_prim[2][32];   // double-buffered sprite primitive list
-
-extern OP_MOJI_TBL Opening_moji_tbl[14]; // moji (text) sprite tiles, indexed by OP_WORK.no
-extern OP_MOJI_TBL Opening_pict_tbl[22]; // picture sprite tiles, indexed by OP_WORK.no
-
-extern OP_WORK Opening_sprite_s1[28];  // scene 0/1 sprite list
-extern OP_WORK Opening_sprite_s2[12];  // scene 2 sprite list
-extern OP_WORK Opening_sprite_s3[18];  // scene 3 sprite list
-
-extern OP_WORK* Opening_sprite_cur;    // active scene's sprite list
-extern SHORT Opening_scroll_dy;        // per-frame scroll delta for scrolling moji sprites
-extern SHORT Opening_blink_dy;         // per-frame size delta for zoom moji sprites
-extern USHORT Opening_scroll_cnt;      // scroll phase counter
-extern USHORT Opening_blink_cnt;       // blink/zoom phase counter
 // bits of Opening_bg_flg, the background crossfade state
 #define OPENING_BG_FADE_IN          (1UL << 0)  // fade-in active
 #define OPENING_BG_FADE_OUT         (1UL << 1)  // fade-out active
 #define OPENING_BG_HIDE_SPRITES     (1UL << 2)  // on fade-out end hide sprites and take draw mode 3 (exit); never set
 #define OPENING_BG_KEEP_IDLE_DRAW   (1UL << 3)  // end the fade-out in idle draw mode 1 instead of mode 0
 
-extern UCHAR Opening_bg_flg;           // OPENING_BG_* bits
-extern ULONG Opening_vis_mask;         // bitmask of sprite indices affected by the next Opening_vis_set call
+// local 5-byte table; Opening_init has two such initialised locals (one all zero and unread,
+// the other holding the Ctpage values 05 0A 15 18 18) and indexes the second one
+typedef struct
+{
+    UCHAR t[5];    // Ctpage values
+} OP_CTPAGE_TBL;
+
+// Opening_init's loop index and BGM request, which occupy the same 2-byte stack slot
+typedef union
+{
+    BGMCTR bgm;    // BGM request
+    USHORT idx;    // loop index
+} OP_BGM_IDX;
 
 /*
     OPENING task entry: runs Opening_init, then every frame calls the current
@@ -192,9 +153,5 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw);
     full 320x240 screen when pPos is NULL
  */
 VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos);
-
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
 
 #endif // OPENING_H

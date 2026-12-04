@@ -12,16 +12,6 @@
 #define SCE2_H
 #include "DEF\TYPES.H"
 
-// globals owned by SCE2.C
-extern UCHAR Itp_check_sum[100];          // item TIM checksums, indexed by item Id
-extern SCE_EM_SET_WORK* pSce_em;          // enemy-spawn record last read by Sce_em_set / Sce_em_set2
-
-// functions owned elsewhere, referenced by SCE2.C
-VOID Esp_kill_all(VOID);
-VOID Pad_vib_set0(LONG Time, LONG Attr);
-VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);
-VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
-
 /*
     script opcode handlers (entries of Sce_jmp_tbl, SCE0.C). pSce->Data points
     at the opcode byte; "byte n" and "halfword +n" below are offsets from it.
@@ -123,8 +113,8 @@ ULONG Plc_gun(SCE_TASK* pSce);
 
 /*
     skips the one-byte opcode with no other effect than nine volatile stores to
-    a local array that is never read. the stores, and the inline asm that loads
-    0x25D, 0x91 and -0x32 into registers ahead of them, are needed for the
+    a local array that is never read. the stores, and the do/while(0) that
+    keeps the loads of 0x25D and 0x91 ahead of them, are needed for the
     matching build
  */
 ULONG Plc_gun_eff(SCE_TASK* pSce);

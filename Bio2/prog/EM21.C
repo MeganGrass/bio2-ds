@@ -9,6 +9,7 @@
  */
 
 #include "EM21.H"
+#include "PAD.H"
 
 // Em21 work variables kept in the enemy's generic Free[] area
 #define EF ((EM21F*)ENEMY_FREE(pEm))

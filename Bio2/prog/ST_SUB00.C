@@ -19,6 +19,7 @@
 #include "EM_SUB.H"
 #include "ESP_R.H"
 #include "GAME.H"
+#include "DEF\ITEM.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
@@ -34,224 +35,9 @@
 
 static UCHAR shot; // St_menu0_item's cross-step flag: set when the selected item is id 4, whose submenu has a fourth command (Mcursol1 0..3 instead of 1..3)
 
-fpos maps_floc[20] =
-{
-    { 0x00008000, 0x0000, 0x00, 0x50 },  // 0 //
-    { 0x00008000, 0x0010, 0x00, 0x60 },  // 1 //
-    { 0x00008000, 0x0020, 0x00, 0x49 },  // 2 //
-    { 0x00008000, 0x0030, 0x00, 0x3D },  // 3 //
-    { 0x00008000, 0x0040, 0x00, 0x0E },  // 4 //
-    { 0x00008000, 0x0050, 0x00, 0x86 },  // 5 //
-    { 0x00008000, 0x0060, 0x00, 0xC4 },  // 6 //
-    { 0x00008000, 0x0070, 0x00, 0x44 },  // 7 //
-    { 0x00008000, 0x0080, 0x00, 0x27 },  // 8 //
-    { 0x00008000, 0x0090, 0x00, 0xBE },  // 9 //
-    { 0x00008000, 0x00A0, 0x00, 0x8D },  // 10 //
-    { 0x00008000, 0x00B0, 0x00, 0x8D },  // 11 //
-    { 0x00008000, 0x00C0, 0x00, 0xC9 },  // 12 //
-    { 0x00008000, 0x00D0, 0x00, 0xF4 },  // 13 //
-    { 0x00008000, 0x00E0, 0x00, 0xF0 },  // 14 //
-    { 0x00008000, 0x00F0, 0x00, 0xF0 },  // 15 //
-    { 0x00008000, 0x0100, 0x00, 0xB0 },  // 16 //
-    { 0x00008000, 0x0110, 0x00, 0xF4 },  // 17 //
-    { 0x00008000, 0x0120, 0x00, 0x07 },  // 18 //
-    { 0x00008000, 0x0130, 0x00, 0x00 }  // 19 //
-};
+#include "DEF\FPOS_MAP.H"
 
-fpos fits_floc[191] =
-{
-    { 0x0000CA60, 0x0000, 0x00, 0x36 },  // 0 //
-    { 0x00004840, 0x001A, 0x00, 0x98 },  // 1 //
-    { 0x00004840, 0x0024, 0x00, 0x83 },  // 2 //
-    { 0x00004840, 0x002E, 0x00, 0xF7 },  // 3 //
-    { 0x00004840, 0x0038, 0x00, 0x30 },  // 4 //
-    { 0x00004840, 0x0042, 0x00, 0x53 },  // 5 //
-    { 0x00004840, 0x004C, 0x00, 0x48 },  // 6 //
-    { 0x0000DA60, 0x0056, 0x00, 0x79 },  // 7 //
-    { 0x00005840, 0x0072, 0x00, 0xAF },  // 8 //
-    { 0x00005840, 0x007E, 0x00, 0x73 },  // 9 //
-    { 0x00005840, 0x008A, 0x00, 0xC0 },  // 10 //
-    { 0x00005840, 0x0096, 0x00, 0x65 },  // 11 //
-    { 0x00005840, 0x00A2, 0x00, 0xC6 },  // 12 //
-    { 0x00005840, 0x00AE, 0x00, 0x3B },  // 13 //
-    { 0x0000DA60, 0x00BA, 0x00, 0x4F },  // 14 //
-    { 0x00005840, 0x00D6, 0x00, 0x00 },  // 15 //
-    { 0x00005840, 0x00E2, 0x00, 0xED },  // 16 //
-    { 0x0000DA60, 0x00EE, 0x00, 0x28 },  // 17 //
-    { 0x00005840, 0x010A, 0x00, 0xF3 },  // 18 //
-    { 0x00005840, 0x0116, 0x00, 0xB4 },  // 19 //
-    { 0x00005840, 0x0122, 0x00, 0x10 },  // 20 //
-    { 0x0000DA60, 0x012E, 0x00, 0x1F },  // 21 //
-    { 0x00005840, 0x014A, 0x00, 0xA3 },  // 22 //
-    { 0x00005840, 0x0156, 0x00, 0x1F },  // 23 //
-    { 0x00005840, 0x0162, 0x00, 0x14 },  // 24 //
-    { 0x00005840, 0x016E, 0x00, 0x84 },  // 25 //
-    { 0x00005840, 0x017A, 0x00, 0x24 },  // 26 //
-    { 0x00005840, 0x0186, 0x00, 0xD8 },  // 27 //
-    { 0x00005840, 0x0192, 0x00, 0x96 },  // 28 //
-    { 0x00005840, 0x019E, 0x00, 0xDF },  // 29 //
-    { 0x00005840, 0x01AA, 0x00, 0x67 },  // 30 //
-    { 0x00005840, 0x01B6, 0x00, 0xD0 },  // 31 //
-    { 0x0000DA60, 0x01C2, 0x00, 0x7F },  // 32 //
-    { 0x00005840, 0x01DE, 0x00, 0x90 },  // 33 //
-    { 0x00005840, 0x01EA, 0x00, 0x6F },  // 34 //
-    { 0x00005840, 0x01F6, 0x00, 0xF0 },  // 35 //
-    { 0x00005840, 0x0202, 0x00, 0x19 },  // 36 //
-    { 0x00005840, 0x020E, 0x00, 0xF2 },  // 37 //
-    { 0x00005840, 0x021A, 0x00, 0xA9 },  // 38 //
-    { 0x00005840, 0x0226, 0x00, 0x14 },  // 39 //
-    { 0x00005840, 0x0232, 0x00, 0x88 },  // 40 //
-    { 0x00005840, 0x023E, 0x00, 0x10 },  // 41 //
-    { 0x00005840, 0x024A, 0x00, 0x15 },  // 42 //
-    { 0x0000DA60, 0x0256, 0x00, 0xF2 },  // 43 //
-    { 0x00005840, 0x0272, 0x00, 0x90 },  // 44 //
-    { 0x00005840, 0x027E, 0x00, 0x6F },  // 45 //
-    { 0x00005840, 0x028A, 0x00, 0xF0 },  // 46 //
-    { 0x00005840, 0x0296, 0x00, 0x19 },  // 47 //
-    { 0x00005840, 0x02A2, 0x00, 0xF2 },  // 48 //
-    { 0x00005840, 0x02AE, 0x00, 0xA9 },  // 49 //
-    { 0x00005840, 0x02BA, 0x00, 0x14 },  // 50 //
-    { 0x00005840, 0x02C6, 0x00, 0x88 },  // 51 //
-    { 0x00005840, 0x02D2, 0x00, 0x10 },  // 52 //
-    { 0x00005840, 0x02DE, 0x00, 0x15 },  // 53 //
-    { 0x0000CA60, 0x02EA, 0x00, 0x96 },  // 54 //
-    { 0x00004840, 0x0304, 0x00, 0x18 },  // 55 //
-    { 0x00004840, 0x030E, 0x00, 0x44 },  // 56 //
-    { 0x00004840, 0x0318, 0x00, 0x89 },  // 57 //
-    { 0x00004840, 0x0322, 0x00, 0x4C },  // 58 //
-    { 0x00004840, 0x032C, 0x00, 0x10 },  // 59 //
-    { 0x00004840, 0x0336, 0x00, 0xF3 },  // 60 //
-    { 0x00004840, 0x0340, 0x00, 0x4B },  // 61 //
-    { 0x0000CA60, 0x034A, 0x00, 0xC3 },  // 62 //
-    { 0x00004840, 0x0364, 0x00, 0x18 },  // 63 //
-    { 0x00004840, 0x036E, 0x00, 0xF3 },  // 64 //
-    { 0x00004840, 0x0378, 0x00, 0x78 },  // 65 //
-    { 0x00004840, 0x0382, 0x00, 0xC8 },  // 66 //
-    { 0x00004840, 0x038C, 0x00, 0x10 },  // 67 //
-    { 0x0000DA60, 0x0396, 0x00, 0x1F },  // 68 //
-    { 0x00005840, 0x03B2, 0x00, 0xA3 },  // 69 //
-    { 0x00005840, 0x03BE, 0x00, 0x80 },  // 70 //
-    { 0x00005840, 0x03CA, 0x00, 0xC6 },  // 71 //
-    { 0x00005840, 0x03D6, 0x00, 0x20 },  // 72 //
-    { 0x00005840, 0x03E2, 0x00, 0xF8 },  // 73 //
-    { 0x00005840, 0x03EE, 0x00, 0x03 },  // 74 //
-    { 0x00005840, 0x03FA, 0x00, 0xC0 },  // 75 //
-    { 0x0000C260, 0x0406, 0x00, 0xB5 },  // 76 //
-    { 0x00004040, 0x041F, 0x00, 0x10 },  // 77 //
-    { 0x00004040, 0x0428, 0x00, 0x26 },  // 78 //
-    { 0x0000BA60, 0x0431, 0x00, 0x65 },  // 79 //
-    { 0x00003840, 0x0449, 0x00, 0x98 },  // 80 //
-    { 0x00003840, 0x0451, 0x00, 0x10 },  // 81 //
-    { 0x00003840, 0x0459, 0x00, 0x10 },  // 82 //
-    { 0x0000BA60, 0x0461, 0x00, 0xEC },  // 83 //
-    { 0x00003840, 0x0479, 0x00, 0x98 },  // 84 //
-    { 0x00003840, 0x0481, 0x00, 0x10 },  // 85 //
-    { 0x00003840, 0x0489, 0x00, 0x74 },  // 86 //
-    { 0x00003840, 0x0491, 0x00, 0xC9 },  // 87 //
-    { 0x0000BA60, 0x0499, 0x00, 0x32 },  // 88 //
-    { 0x00003840, 0x04B1, 0x00, 0x98 },  // 89 //
-    { 0x00003840, 0x04B9, 0x00, 0x10 },  // 90 //
-    { 0x00003840, 0x04C1, 0x00, 0xA8 },  // 91 //
-    { 0x0000CA60, 0x04C9, 0x00, 0x03 },  // 92 //
-    { 0x00004840, 0x04E3, 0x00, 0xA3 },  // 93 //
-    { 0x00004840, 0x04ED, 0x00, 0xFB },  // 94 //
-    { 0x00004840, 0x04F7, 0x00, 0x6C },  // 95 //
-    { 0x00004840, 0x0501, 0x00, 0xE3 },  // 96 //
-    { 0x0000DA60, 0x050B, 0x00, 0x04 },  // 97 //
-    { 0x00005840, 0x0527, 0x00, 0x95 },  // 98 //
-    { 0x00005840, 0x0533, 0x00, 0x43 },  // 99 //
-    { 0x00005840, 0x053F, 0x00, 0xDB },  // 100 //
-    { 0x00005840, 0x054B, 0x00, 0x48 },  // 101 //
-    { 0x00005840, 0x0557, 0x00, 0x63 },  // 102 //
-    { 0x00005840, 0x0563, 0x00, 0x06 },  // 103 //
-    { 0x00005840, 0x056F, 0x00, 0x49 },  // 104 //
-    { 0x00005840, 0x057B, 0x00, 0xB3 },  // 105 //
-    { 0x00005840, 0x0587, 0x00, 0x58 },  // 106 //
-    { 0x0000DA60, 0x0593, 0x00, 0x6A },  // 107 //
-    { 0x00005840, 0x05AF, 0x00, 0x93 },  // 108 //
-    { 0x00005840, 0x05BB, 0x00, 0x31 },  // 109 //
-    { 0x00005840, 0x05C7, 0x00, 0x34 },  // 110 //
-    { 0x00005840, 0x05D3, 0x00, 0x6D },  // 111 //
-    { 0x00005840, 0x05DF, 0x00, 0x29 },  // 112 //
-    { 0x00005840, 0x05EB, 0x00, 0xE1 },  // 113 //
-    { 0x00005840, 0x05F7, 0x00, 0x8A },  // 114 //
-    { 0x0000DA60, 0x0603, 0x00, 0x18 },  // 115 //
-    { 0x00005840, 0x061F, 0x00, 0xB6 },  // 116 //
-    { 0x00005840, 0x062B, 0x00, 0x03 },  // 117 //
-    { 0x00005840, 0x0637, 0x00, 0xF8 },  // 118 //
-    { 0x00005840, 0x0643, 0x00, 0x94 },  // 119 //
-    { 0x00005840, 0x064F, 0x00, 0x59 },  // 120 //
-    { 0x00005840, 0x065B, 0x00, 0xB8 },  // 121 //
-    { 0x00005840, 0x0667, 0x00, 0xBF },  // 122 //
-    { 0x00005840, 0x0673, 0x00, 0xE3 },  // 123 //
-    { 0x00005840, 0x067F, 0x00, 0xDC },  // 124 //
-    { 0x00005840, 0x068B, 0x00, 0xC0 },  // 125 //
-    { 0x0000DA60, 0x0697, 0x00, 0x71 },  // 126 //
-    { 0x00005840, 0x06B3, 0x00, 0x95 },  // 127 //
-    { 0x00005840, 0x06BF, 0x00, 0xE2 },  // 128 //
-    { 0x00005840, 0x06CB, 0x00, 0x4C },  // 129 //
-    { 0x00005840, 0x06D7, 0x00, 0x80 },  // 130 //
-    { 0x00005840, 0x06E3, 0x00, 0x84 },  // 131 //
-    { 0x00005840, 0x06EF, 0x00, 0x88 },  // 132 //
-    { 0x0000BA60, 0x06FB, 0x00, 0xB1 },  // 133 //
-    { 0x00003840, 0x0713, 0x00, 0x24 },  // 134 //
-    { 0x00003840, 0x071B, 0x00, 0x10 },  // 135 //
-    { 0x0000DA60, 0x0723, 0x00, 0x50 },  // 136 //
-    { 0x00005840, 0x073F, 0x00, 0x8E },  // 137 //
-    { 0x00005840, 0x074B, 0x00, 0x23 },  // 138 //
-    { 0x00005840, 0x0757, 0x00, 0x34 },  // 139 //
-    { 0x00005840, 0x0763, 0x00, 0x82 },  // 140 //
-    { 0x00005840, 0x076F, 0x00, 0x27 },  // 141 //
-    { 0x00005840, 0x077B, 0x00, 0xFE },  // 142 //
-    { 0x00005840, 0x0787, 0x00, 0x18 },  // 143 //
-    { 0x0000DA60, 0x0793, 0x00, 0xCA },  // 144 //
-    { 0x00005840, 0x07AF, 0x00, 0xA3 },  // 145 //
-    { 0x00005840, 0x07BB, 0x00, 0x12 },  // 146 //
-    { 0x00005840, 0x07C7, 0x00, 0x75 },  // 147 //
-    { 0x00005840, 0x07D3, 0x00, 0x2B },  // 148 //
-    { 0x00005840, 0x07DF, 0x00, 0x5A },  // 149 //
-    { 0x00005840, 0x07EB, 0x00, 0x8B },  // 150 //
-    { 0x0000DA60, 0x07F7, 0x00, 0x4C },  // 151 //
-    { 0x00005840, 0x0813, 0x00, 0x57 },  // 152 //
-    { 0x00005840, 0x081F, 0x00, 0x54 },  // 153 //
-    { 0x00005840, 0x082B, 0x00, 0x7B },  // 154 //
-    { 0x00005840, 0x0837, 0x00, 0xB8 },  // 155 //
-    { 0x00005840, 0x0843, 0x00, 0xD5 },  // 156 //
-    { 0x0000DA60, 0x084F, 0x00, 0xD1 },  // 157 //
-    { 0x00005840, 0x086B, 0x00, 0x93 },  // 158 //
-    { 0x00005840, 0x0877, 0x00, 0x91 },  // 159 //
-    { 0x00005840, 0x0883, 0x00, 0xC2 },  // 160 //
-    { 0x00005840, 0x088F, 0x00, 0xF8 },  // 161 //
-    { 0x00005840, 0x089B, 0x00, 0x8B },  // 162 //
-    { 0x00005840, 0x08A7, 0x00, 0x14 },  // 163 //
-    { 0x00005840, 0x08B3, 0x00, 0x18 },  // 164 //
-    { 0x00005840, 0x08BF, 0x00, 0xF7 },  // 165 //
-    { 0x00005840, 0x08CB, 0x00, 0x2D },  // 166 //
-    { 0x00005840, 0x08D7, 0x00, 0xD9 },  // 167 //
-    { 0x00005840, 0x08E3, 0x00, 0xB0 },  // 168 //
-    { 0x00005840, 0x08EF, 0x00, 0x51 },  // 169 //
-    { 0x00005840, 0x08FB, 0x00, 0x52 },  // 170 //
-    { 0x00005840, 0x0907, 0x00, 0xA3 },  // 171 //
-    { 0x00005840, 0x0913, 0x00, 0x10 },  // 172 //
-    { 0x00005840, 0x091F, 0x00, 0x33 },  // 173 //
-    { 0x0000DA60, 0x092B, 0x00, 0xD1 },  // 174 //
-    { 0x00005840, 0x0947, 0x00, 0x93 },  // 175 //
-    { 0x00005840, 0x0953, 0x00, 0x43 },  // 176 //
-    { 0x00005840, 0x095F, 0x00, 0xF8 },  // 177 //
-    { 0x00005840, 0x096B, 0x00, 0x91 },  // 178 //
-    { 0x00005840, 0x0977, 0x00, 0x5C },  // 179 //
-    { 0x00005840, 0x0983, 0x00, 0x8F },  // 180 //
-    { 0x00005840, 0x098F, 0x00, 0xAF },  // 181 //
-    { 0x00005840, 0x099B, 0x00, 0x29 },  // 182 //
-    { 0x00005840, 0x09A7, 0x00, 0x59 },  // 183 //
-    { 0x00005840, 0x09B3, 0x00, 0x75 },  // 184 //
-    { 0x00005840, 0x09BF, 0x00, 0x52 },  // 185 //
-    { 0x00005840, 0x09CB, 0x00, 0x3D },  // 186 //
-    { 0x00005840, 0x09D7, 0x00, 0xA3 },  // 187 //
-    { 0x00005840, 0x09E3, 0x00, 0x10 },  // 188 //
-    { 0x00005840, 0x09EF, 0x00, 0x52 },  // 189 //
-    { 0x00005840, 0x09FB, 0x00, 0x10 }  // 190 //
-};
+#include "DEF\FPOS_FITS.H"
 
 VOID St_init00(VOID)
 {
@@ -828,7 +614,7 @@ VOID St_com_mix(VOID)
     pSt->Exit_flg = 0;
     switch (pSt->Sub_rtn3)
     {
-    case 0:
+    case ITEM_MIX_NONE:
         old_cur = pSt->Icursol_sub;
         if ((INT)G.System_flg < 0)
         {
@@ -901,12 +687,12 @@ VOID St_com_mix(VOID)
             Snd_se_stad(0x4050000, (VECTOR*)0);
             pSt->Sub_rtn1 = 1;
             pSt->Sub_rtn2 = 0;
-            pSt->Sub_rtn3 = 0;
+            pSt->Sub_rtn3 = ITEM_MIX_NONE;
         }
         St_disp_cursol1(pG->SaveData.Item_work[pSt->Icursol_sub].Size);
         St_disp_name(0x10, 0xAF, 2, pG->SaveData.Item_work[pSt->Icursol_sub].Id);
         break;
-    case 1:
+    case ITEM_MIX_SLIDE:
         if (pSt->Sub_rtn4++ < 10)
         {
             pSt->X0 += pSt->Add_cp_x0;
@@ -921,7 +707,7 @@ VOID St_com_mix(VOID)
             {
                 pSt->Icursol_main = pSt->Icursol_sub;
             }
-            pSt->Sub_rtn3++;
+            pSt->Sub_rtn3++;  // advance ITEM_MIX_SLIDE -> ITEM_MIX_PACK
             pSt->Y1 = 0;
             pSt->X1 = 0;
             pSt->Y0 = 0;
@@ -935,7 +721,7 @@ VOID St_com_mix(VOID)
             return;
         }
         break;
-    case 2:
+    case ITEM_MIX_PACK:
         pSt->Sub_rtn4++;
         if (pSt->Sub_rtn4 < 4)
         {
@@ -976,10 +762,10 @@ VOID St_com_mix(VOID)
         pSt->Sub_rtn1 = 4;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
-        pSt->Sub_rtn3 = 0;
+        pSt->Sub_rtn3 = ITEM_MIX_NONE;
         pSt->Sub_rtn2 = 0;
         break;
-    case 3:
+    case ITEM_MIX_REJECT:
         if (pSt->Sub_rtn4++ == 0)
         {
             Mess_set(0xAF0010, 0xE400, 2, 0);
@@ -989,13 +775,13 @@ VOID St_com_mix(VOID)
             if ((Moji.Mess_flg & 0x80) == 0)
             {
                 pSt->Sub_rtn4 = 0;
-                pSt->Sub_rtn3 = 0;
+                pSt->Sub_rtn3 = ITEM_MIX_NONE;
                 pSt->Sub_rtn2 = 0;
                 pSt->Sub_rtn1 = 0;
             }
         }
         break;
-    case 4:
+    case ITEM_MIX_CREATE:
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
         pG->SaveData.Item_work[pSt->Icursol_main].Id = pSt->Mixed_id;
@@ -1011,22 +797,22 @@ VOID St_com_mix(VOID)
         }
         Set_iwork(pSt->Icursol_sub, 0, 0, 0);
         Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         Check_cursol_distance(0);
         break;
-    case 5:
+    case ITEM_MIX_ADD_MAIN:
         if ((pG->SaveData.Item_work[pSt->Icursol_main].Num == Item_data_tbl[id_main].Item_max) &&
             (pG->SaveData.Item_work[pSt->Icursol_main].Id < 0x14))
         {
-            pSt->Sub_rtn3 = 3;
+            pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
         else if ((pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x0F) && (pG->SaveData.Item_work[pSt->Icursol_main].Num == 0xFF))
         {
-            pSt->Sub_rtn3 = 3;
+            pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
@@ -1041,22 +827,22 @@ VOID St_com_mix(VOID)
             Set_iwork_num(pSt->Icursol_main, Item_data_tbl[id_main].Item_max);
             pG->SaveData.Item_work[pSt->Icursol_sub].Num = sum_num - Item_data_tbl[id_main].Item_max;
         }
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         Check_cursol_distance(0);
         break;
-    case 6:
+    case ITEM_MIX_ADD_SUB:
         if ((pG->SaveData.Item_work[pSt->Icursol_sub].Num == Item_data_tbl[id_sub].Item_max) &&
             (pG->SaveData.Item_work[pSt->Icursol_sub].Id < 0x14))
         {
-            pSt->Sub_rtn3 = 3;
+            pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
         else if ((pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x0F) && (pG->SaveData.Item_work[pSt->Icursol_sub].Num == 0xFF))
         {
-            pSt->Sub_rtn3 = 3;
+            pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
@@ -1071,12 +857,12 @@ VOID St_com_mix(VOID)
             Set_iwork_num(pSt->Icursol_sub, Item_data_tbl[id_sub].Item_max);
             pG->SaveData.Item_work[pSt->Icursol_main].Num = sum_num - Item_data_tbl[id_sub].Item_max;
         }
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn4 = 0;
         pSt->Sub_rtn5 = 1;
         Check_cursol_distance(1);
         break;
-    case 7:
+    case ITEM_MIX_LOAD_MAIN:
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         mix_id = pG->SaveData.Item_work[pSt->Icursol_main].Id;
         pG->SaveData.Item_work[pSt->Icursol_main].Id = pG->SaveData.Item_work[pSt->Icursol_sub].Id - 15;
@@ -1098,12 +884,12 @@ VOID St_com_mix(VOID)
             Set_iwork(chg_idx, 0, 0, 0);
             Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         }
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         Check_cursol_distance(0);
         break;
-    case 8:
+    case ITEM_MIX_LOAD_SUB:
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
         mix_id = pG->SaveData.Item_work[pSt->Icursol_sub].Id;
@@ -1126,12 +912,12 @@ VOID St_com_mix(VOID)
             Set_iwork(chg_idx, 0, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
         }
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         Check_cursol_distance(1);
         break;
-    case 9:
+    case ITEM_MIX_CONV_MAIN:
         // no Item_data_tbl row yields Mix_type 9; type 10 appears only in the unreferenced Mix_m_a and Mix_m_b
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x24)
@@ -1157,11 +943,11 @@ VOID St_com_mix(VOID)
             Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
         }
         Check_cursol_distance(0);
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         break;
-    case 10:
+    case ITEM_MIX_CONV_SUB:
         Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
         if (pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x24)
         {
@@ -1186,11 +972,11 @@ VOID St_com_mix(VOID)
             Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
         }
         Check_cursol_distance(0);
-        pSt->Sub_rtn3 = 1;
+        pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
         pSt->Sub_rtn4 = 0;
         break;
-    case 11:
+    case ITEM_MIX_HERB:
         if (pSt->Sub_rtn4 == 0)
         {
             Mess_set(0xAF0010, 0xE400, 0xB, 0);
@@ -1200,13 +986,13 @@ VOID St_com_mix(VOID)
         {
             if ((Moji.Mess_flg & 1) == 0)
             {
-                pSt->Sub_rtn3 = 4;
+                pSt->Sub_rtn3 = ITEM_MIX_CREATE;
             }
             else
             {
                 pSt->Sub_rtn5 = 0;
                 pSt->Sub_rtn4 = 0;
-                pSt->Sub_rtn3 = 0;
+                pSt->Sub_rtn3 = ITEM_MIX_NONE;
             }
         }
         St_disp_cursol1(pG->SaveData.Item_work[pSt->Icursol_sub].Size);
@@ -1945,196 +1731,7 @@ next_file:
     }
 }
 
-// next map page up from each map page, by floor-change link
-UCHAR map_up_floor[24] =
-{
-    0x00, // 0 //
-    0x00, // 1 //
-    0x03, // 2 //
-    0x04, // 3 //
-    0x00, // 4 //
-    0x02, // 5 //
-    0x00, // 6 //
-    0x00, // 7 //
-    0x07, // 8 //
-    0x00, // 9 //
-    0x00, // 10 //
-    0x00, // 11 //
-    0x00, // 12 //
-    0x00, // 13 //
-    0x0D, // 14 //
-    0x0E, // 15 //
-    0x0F, // 16 //
-    0x10, // 17 //
-    0x00, // 18 //
-    0x00, // 19 //
-    0x00, // 20 //
-    0x00, // 21 //
-    0x00, // 22 //
-    0x00  // 23 //
-};
-
-// 24 down-floor links indexed by map page, then 14 eight-byte door records read by St_init_map_floor
-// and St_disp_map_floor. record = { Key_flg, Map_no, Flag, Tex, X (16-bit LE), Y (16-bit LE) }:
-//   Key_flg  SaveData.Key_flg bit; the marker is drawn only while it is clear
-//   Map_no   map page the marker belongs to
-//   Flag     bits 0-1 pick the sprite u; 0x40 hides it in scenario A, and in scenario B when
-//            Status_flg bit 31 (STAT_PLAYER) is set; 0x80 hides it in scenario B
-//   Tex      non-zero: u = (Flag & 3) * 8, else that + 0x20
-//   X, Y     sprite screen position
-UCHAR map_down_floor[136] =
-{
-    0x00, // 0 //
-    0x00, // 1 //
-    0x05, // 2 //
-    0x02, // 3 //
-    0x03, // 4 //
-    0x00, // 5 //
-    0x00, // 6 //
-    0x08, // 7 //
-    0x00, // 8 //
-    0x00, // 9 //
-    0x00, // 10 //
-    0x00, // 11 //
-    0x00, // 12 //
-    0x0E, // 13 //
-    0x0F, // 14 //
-    0x10, // 15 //
-    0x11, // 16 //
-    0x00, // 17 //
-    0x00, // 18 //
-    0x00, // 19 //
-    0x00, // 20 //
-    0x00, // 21 //
-    0x00, // 22 //
-    0x00, // 23 //
-    // record 0
-    0x04, // 24 //
-    0x02, // 25 //
-    0x03, // 26 //
-    0x01, // 27 //
-    0xF4, // 28 //
-    0x00, // 29 //
-    0x87, // 30 //
-    0x00, // 31 //
-    // record 1
-    0x13, // 32 //
-    0x02, // 33 //
-    0x02, // 34 //
-    0x01, // 35 //
-    0xF4, // 36 //
-    0x00, // 37 //
-    0x5B, // 38 //
-    0x00, // 39 //
-    // record 2
-    0x0C, // 40 //
-    0x02, // 41 //
-    0x02, // 42 //
-    0x00, // 43 //
-    0xD3, // 44 //
-    0x00, // 45 //
-    0x7A, // 46 //
-    0x00, // 47 //
-    // record 3
-    0x0D, // 48 //
-    0x02, // 49 //
-    0x01, // 50 //
-    0x00, // 51 //
-    0xC9, // 52 //
-    0x00, // 53 //
-    0x52, // 54 //
-    0x00, // 55 //
-    // record 4
-    0x08, // 56 //
-    0x02, // 57 //
-    0x01, // 58 //
-    0x00, // 59 //
-    0x65, // 60 //
-    0x00, // 61 //
-    0x6C, // 62 //
-    0x00, // 63 //
-    // record 5
-    0x05, // 64 //
-    0x02, // 65 //
-    0x00, // 66 //
-    0x00, // 67 //
-    0x37, // 68 //
-    0x00, // 69 //
-    0x8C, // 70 //
-    0x00, // 71 //
-    // record 6
-    0x09, // 72 //
-    0x03, // 73 //
-    0x80, // 74 //
-    0x00, // 75 //
-    0x40, // 76 //
-    0x00, // 77 //
-    0x9F, // 78 //
-    0x00, // 79 //
-    // record 7
-    0x0E, // 80 //
-    0x05, // 81 //
-    0x02, // 82 //
-    0x01, // 83 //
-    0xF7, // 84 //
-    0x00, // 85 //
-    0x89, // 86 //
-    0x00, // 87 //
-    // record 8
-    0x0E, // 88 //
-    0x05, // 89 //
-    0x02, // 90 //
-    0x01, // 91 //
-    0xF9, // 92 //
-    0x00, // 93 //
-    0x89, // 94 //
-    0x00, // 95 //
-    // record 9
-    0x16, // 96 //
-    0x0D, // 97 //
-    0x01, // 98 //
-    0x00, // 99 //
-    0xB0, // 100 //
-    0x00, // 101 //
-    0x7B, // 102 //
-    0x00, // 103 //
-    // record 10
-    0x16, // 104 //
-    0x0D, // 105 //
-    0x01, // 106 //
-    0x00, // 107 //
-    0xB0, // 108 //
-    0x00, // 109 //
-    0x7D, // 110 //
-    0x00, // 111 //
-    // record 11
-    0x18, // 112 //
-    0x10, // 113 //
-    0x42, // 114 //
-    0x00, // 115 //
-    0x94, // 116 //
-    0x00, // 117 //
-    0x35, // 118 //
-    0x00, // 119 //
-    // record 12
-    0x15, // 120 //
-    0x10, // 121 //
-    0x00, // 122 //
-    0x01, // 123 //
-    0xCB, // 124 //
-    0x00, // 125 //
-    0xAC, // 126 //
-    0x00, // 127 //
-    // record 13
-    0x17, // 128 //
-    0x11, // 129 //
-    0x00, // 130 //
-    0x00, // 131 //
-    0x47, // 132 //
-    0x00, // 133 //
-    0x3C, // 134 //
-    0x00  // 135 //
-};
+#include "DEF\MAP_FLOOR.H"
 
 // { u, v, w, h } of the two corner sprites; St_disp_map and St_disp_map_rooms put sprite i at (i * 240 + 10, i * 5 + 16)
 static UCHAR Map_char_tbl[2][4] =
@@ -2317,7 +1914,7 @@ VOID St_init_map_floor(VOID)
             sz = 8;
             sp->w = sz;
             sp->h = sz;
-            asm("" : "=r" (sz) : "0" (sz)); // barrier: forces sz to reload on the next pass instead of being hoisted out of the loop
+            sz = 0;    // never read: a second assignment stops the load of 8 being hoisted out of the loop
             sp->clut = GetClut(0x100, 0x1FC);
             sp++;
             col_cnt--;
@@ -3112,6 +2709,16 @@ VOID St_main03(VOID)
     St_disp_wall();
 }
 
+// room number per value of St.dm00, used by St_disp_map_rooms
+UCHAR St_room_tbl[5] =
+{
+    0x16, // 0 //
+    0x0A, // 1 //
+    0x1A, // 2 //
+    0x07, // 3 //
+    0x08  // 4 //
+};
+
 VOID St_disp_map_rooms(VOID)
 {
     register SPRT* sp;  // sprite cursor into the map sprite pool
@@ -3314,15 +2921,7 @@ next:
     }
 }
 
-UCHAR St_room_tbl[5] =
-{
-    0x16, // 0 //
-    0x0A, // 1 //
-    0x1A, // 2 //
-    0x07, // 3 //
-    0x08  // 4 //
-};
-
+// fade-out/cancel dispatch for the map-rooms sub-page
 VOID (*Status_direct_map_proc_tbl2[3])(VOID) =
 {
     St_fade_out_set,  // 0 //

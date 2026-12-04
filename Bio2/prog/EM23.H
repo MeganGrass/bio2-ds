@@ -25,13 +25,39 @@
 #define Cdir_ck ((LONG (*)())Cdir_ck)                                  // this file's callers use the full-word result
 #define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // this file's callers pass and read short values
 
-extern VOID Pad_vib_set0();        // Dual Shock vibration helper
-extern VOID Pad_vib_fade_set();    // Dual Shock vibration helper, fades over time
-extern VOID Em_seq_sound(ENEMY_WORK* pEm);  // plays this enemy's sequence sound
-extern VOID Set_base_pos();        // sets G.pEm's base position from the motion's null point and copies it to the given work
-extern VOID Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir);  // turns toward a target direction
-extern VOID Cut_change(ULONG Fc);  // changes the camera cut
-extern UCHAR Rnd();                // returns a random byte
+struct tagEM23_FREE
+{
+    USHORT Attribute;      // behavior bit flags, see EM23_ATTR_* below
+    UCHAR Turn_cnt;        // scripted-turn step counter
+    UCHAR Blood_rtn;       // no access found in EM23.C
+    SHORT Def_x;           // scripted destination offset, x
+    SHORT Def_z;           // scripted destination offset, z
+    ULONG Rno_bak;         // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
+    CHAR Mouse_rtn;       // mouth-motion routine step
+    CHAR Turn_flg;         // turn-in-progress flag
+    UCHAR Gget_rtn;        // scripted-event ("get") routine step
+    UCHAR Earthquake_ctr;  // Earthquake_move step, 0 = idle
+    SHORT Mouse_ctr;       // mouth joint rotation offset
+    SHORT Neck_ctr;        // neck joint rotation offset
+    UCHAR Stumble_cnt;     // stumble/stagger frame counter
+    UCHAR Head_rtn;        // head-motion routine step
+    UCHAR Dm_timer;        // countdown; while nonzero the random damage reaction (Damage_no 4) is skipped
+    UCHAR Dm_flg;          // only cleared at init in EM23.C
+    UCHAR Dm_rtn_type;     // damage-reaction routine type
+    UCHAR Dm_eff_rtn;      // damage-effect routine step
+    UCHAR Roar_cnt;        // countdown started by a motion sequence flag
+    UCHAR Rensha_cnt;      // rapid-hit ("rensha") window; a hit inside it reuses the previous blood table row
+    CODE_PTR Dm_eff_func;  // damage-effect callback, called each update while non-null
+    UCHAR Bite_wait_cnt;     // frames remaining before the enemy may chase or bite again
+};
+
+// tagEM23_FREE.Attribute bits
+#define EM23_ATTR_CINE        0x02  // busy/scripted-sequence lock, set whenever the enemy enters a cutscene or grabs the player; skips the grab/stumble check while set
+#define EM23_ATTR_NECK_TRACK  0x04  // enables head/neck tracking of the player during normal movement; disabled during cutscenes
+#define EM23_ATTR_ESCAPE_SET  0x08  // set once during the scripted escape/grab sequence; no read site found in this file
+#define EM23_ATTR_LAST_FORM   0x10  // reached the scripted final-turn/last-form point; combined with camera cut 8 to pick the special low-life death animation
+#define EM23_ATTR_LOW_LIFE    0x20  // critically low life; halves bite damage dealt and alters the aggro-distance check
+#define EM23_ATTR_CAM_SWAP    0x40  // remembers whether the cutscene camera was swapped, so it can be restored
 
 // functions of EM23.C
 

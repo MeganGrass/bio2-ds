@@ -12,6 +12,148 @@
 #include "DEF\TYPES.H"
 #include "EM_SUB.H"
 
+// declared only: no code uses this type
+struct tagSUBPLAY_WORK
+{
+    ULONG Be_flg;
+    UCHAR Routine_0;
+    UCHAR Routine_1;
+    UCHAR Routine_2;
+    UCHAR Routine_3;
+    UCHAR Id;
+    UCHAR Sc_id;
+    UCHAR At_obj_no;
+    UCHAR At_sce_no;
+    UCHAR Work_no;
+    UCHAR At_em_no;
+    USHORT At_em_flg;
+    ULONG Attribute;
+    ULONG* pTmd;
+    ULONG* pPacket;
+    ULONG* pTmd2;
+    ULONG* pPacket2;
+    SHORT M[3][3];
+    LONG Pos_x;
+    LONG Pos_y;
+    LONG Pos_z;
+    SHORT Old_x;
+    SHORT Old_y;
+    SHORT Old_z;
+    SHORT Old_x2;
+    SHORT Old_y2;
+    SHORT Old_z2;
+    USHORT dummy00;
+    MATRIX Workm;
+    SHORT Cdir_x;
+    SHORT Cdir_y;
+    SHORT Cdir_z;
+    USHORT dummy01;
+    ULONG Poly_rgb;
+    ULONG* pSuper;
+    AT_DATA Atd[4];
+    UCHAR Tpage;
+    UCHAR Clut;
+    UCHAR nFloor;
+    UCHAR Parts_num;
+    ULONG* pKan_t_ptr;
+    SHORT Water;
+    USHORT Type;
+    ULONG Sca_info;
+    SCA_DATA* pSca_hit_data;
+    SHORT Sca_old_x;
+    SHORT Sca_old_z;
+    MATRIX Super_matrix;
+    SVECTOR Super_vector;
+    SHORT Spd_x;
+    SHORT Spd_y;
+    SHORT Spd_z;
+    UCHAR In_screen;
+    UCHAR Model_Tex_type;
+    UCHAR Move_no;
+    UCHAR Move_cnt;
+    UCHAR Hokan_flg;
+    UCHAR Mplay_flg;
+    UCHAR Root_ck_cnt;
+    CHAR D_life_u;
+    CHAR D_life_c;
+    CHAR D_life_d;
+    USHORT Status_flg;
+    SHORT Life;
+    SHORT Timer0;
+    SHORT Timer1;
+    SHORT Fpos_x;
+    SHORT Fpos_y;
+    SHORT Fpos_z;
+    SHORT Max_life;
+    SHORT Base_pos_x;
+    SHORT Base_pos_y;
+    SHORT Base_pos_z;
+    CHAR Timer2;
+    SCHAR Timer3;
+    ULONG* pKage_work;
+    SHORT Neck_point_x;
+    SHORT Neck_point_y;
+    SHORT Neck_point_z;
+    SHORT Size;
+    ULONG* pNow_seq;
+    ULONG* pSeq_t_ptr;
+    ULONG* pSub0_kan_t_ptr;
+    ULONG* pSub0_seq_t_ptr;
+    ULONG* pSub1_kan_t_ptr;
+    ULONG* pSub1_seq_t_ptr;
+    ULONG* pRoom_kan_t_ptr;
+    ULONG* pRoom_seq_t_ptr;
+    PARTS_W* pSin_parts_ptr;
+    ULONG* pParts_tmd;
+    ULONG* pParts_packet;
+    ULONG* pM_char_ptr;
+    ULONG* pM_option_tmd;
+    ULONG* pM_option_packet;
+    ULONG* pM_Kage_work;
+    ULONG* pEnemy_ptr;
+    ULONG* pEnemy_neck;
+    ULONG* pSa_dat;
+    UCHAR Neck_flg;
+    UCHAR Neck_no;
+    SHORT Ground;
+    SHORT Dest_x;
+    SHORT Dest_z;
+    USHORT Down_cnt;
+    UCHAR At_hit_flg;
+    UCHAR Set_flg_no;
+    USHORT Sce_flg;
+    UCHAR Em_set_flg;
+    UCHAR Model_type;
+    USHORT Damage_flg;
+    UCHAR Damage_no;
+    UCHAR Damage_cnt;
+    SHORT Sce_free0;
+    SHORT Sce_free1;
+    SHORT Sce_free2;
+    SHORT Sce_free3;
+    SHORT Spl_flg;
+    SHORT Parts0_pos_y;
+    SCA_DATA* pT_xz;
+    OBJ_MODEL_WORK* pOn_om;
+    ULONG nOba;
+    UCHAR Attw_timer;
+    UCHAR Attw_seq_no;
+    SHORT Eff_at_r;
+    ULONG L_pl;
+    ULONG L_spl;
+    SHORT Dir_spl;
+    CHAR Se_type;
+    UCHAR Area_no;
+    ULONG Tmp_routine;
+    ULONG* pDamage_work;
+    CODE_PTR pTbefore_func;
+    CODE_PTR pTafter_func;
+    SHORT Spd_base_x;
+    SHORT Spd_base_y;
+    SHORT Spd_base_z;
+    SHORT Kage_ofs;
+};
+
 // only the SPL_FREE typedef (DEF\TYPES.H) names this struct; no code uses it or its fields.
 // the sub-player AI reads the scratch area through SPL_FREE_WORK below
 struct tagSPL_FREE
@@ -24,45 +166,6 @@ struct tagSPL_FREE
     UCHAR Em_pos_flg;       // no use found
     SHORT Sake_timer;       // no use found
     SHORT Back_spd;         // no use found
-};
-
-// one VRAM rectangle copy for Tex_Ani_move; pages are 64 VRAM pixels wide and are counted from
-// G.pEm's Tpage
-struct TEX_MOVE_DATA
-{
-    UCHAR Mo_u;         // source rect x within the source page
-    UCHAR Mo_v;         // source rect y
-    UCHAR Mo_w;         // source rect width
-    UCHAR Mo_h;         // source rect height
-    UCHAR Moto_tpage;   // source page offset
-    UCHAR Saki_tpage;   // destination page offset
-    UCHAR Sa_u;         // destination x within the destination page
-    UCHAR Sa_v;         // destination y
-};
-
-struct JH_TBL
-{
-    USHORT Point;   // index into the part's TMD vertex and normal tables
-    USHORT Per;     // weight of the Parts0_no result (0x1000 scale; 0x1000 = Parts0_no only, 0 = Parts1_no only)
-};
-
-// one vertex-blend group between two body parts; Jh_set fills the work pointers at run time
-struct JH_HEAD
-{
-    UCHAR Parts0_no;       // part whose world matrix transforms set 0
-    UCHAR Parts1_no;       // part whose world matrix transforms set 1
-    USHORT Vn_num;         // vertex count
-    SVECTOR* p0Vec;        // set 0 transformed vertices
-    SVECTOR* p0Nor;        // set 0 transformed normals
-    SVECTOR* p0Ovec;       // set 0 original vertices (TMD vertices plus Parts0_off)
-    SVECTOR* p0Onor;       // original normals, used for both sets
-    SVECTOR Parts0_off;    // set 0 vertex offset
-    SVECTOR* p1Vec;        // set 1 transformed vertices
-    SVECTOR* p1Nor;        // set 1 transformed normals
-    SVECTOR* p1Ovec;       // set 1 original vertices (TMD vertices plus Parts1_off)
-    SVECTOR* p1Onor;       // neither Jh_set nor MulJh uses it
-    SVECTOR Parts1_off;    // set 1 vertex offset
-    JH_TBL* pJh;           // per-vertex blend table
 };
 
 /*
@@ -98,24 +201,19 @@ struct SPL_FREE_WORK
 */
 #define SPL_SET_MOVE(p, v)     (*(ULONG*)&(p)->Move_no = (ULONG)(v))
 
-/*
-    per-frame update of a Spl enemy: runs Spl_Root_ck_sys, then, unless its G.Stop_flg bit
-    is set (0x40000000 for G.pEnemy[1], else 0x20000000), the Routine_0 handler, neck
-    rotation, the per-Id Spl_mv handler, the Oba collision check and the SCA collision check
-*/
-extern VOID Spl(register ENEMY_WORK* pEm);
+// collision-box (Atd[0]) tables, indexed by Id - 0x40
+typedef struct
+{
+    USHORT ofs_y[28];    // Atd Ofs_y/At_h basis
+    USHORT at[28];       // Atd At_w/At_d/W/D size
+} SPL_ATD_TBL;
 
-/*
-    defined in EM_SUB.C: sets up the Pl_jh_head vertex-blend work arrays from address Mode
-    and returns the next free address
-*/
-extern ULONG Pl_jh_init(register ENEMY_WORK* pEm, register ULONG Mode);
-
-/*
-    defined in EM_SUB.C: blends the Pl_jh_head vertices into part 0's model and draws it,
-    again for the mirror image when one is in view
-*/
-extern VOID Pl_jh_move(register ENEMY_WORK* pEm);
+// shadow size tables, indexed by Id - 0x40
+typedef struct
+{
+    SHORT lo[28];    // low half of the Kage_work_set size argument
+    SHORT hi[28];    // high half of the Kage_work_set size argument
+} SPL_KAGE_TBL;
 
 /*
     installs Spl as the move routine in G.Em_move_tbl entries 0x30-0x4B; the table is
@@ -123,68 +221,7 @@ extern VOID Pl_jh_move(register ENEMY_WORK* pEm);
 */
 extern VOID Spl_set(VOID);
 
-extern ENEMY_WORK* pSpl_near_em[3];    // nearest 3 enemies found by the proximity scan
-extern SHORT Em_dir[3];                // direction from the scanning enemy to each near enemy
-extern USHORT Em_l[3];                 // distance to each near enemy (low 16 bits), same index as pSpl_near_em
-
 // Subpl_walk/back/dir/ato/run and Em4a_zobiparts_tbl are static tables in SPL_TBL.H (one copy per including file)
-
-extern VOID* Spl_routine_0[9];     // Spl's per-state routine dispatch table, indexed by Routine_0
-extern VOID* Spl_mv[28];           // Spl's per-Id per-frame handlers, run after the routine handler, indexed by Id - 0x40
-extern VOID* Spl_in[28];           // Spl's per-Id init dispatch table, indexed by Id - 0x40
-extern CODE_PTR Spl_dm[4];         // Spl_Damage's dispatch table, indexed by Routine_1
-extern CODE_PTR Spl_die[1];        // Spl_Die's dispatch table, indexed by Routine_1
-extern VOID* Spl_dead[1];          // Spl_Dead's dispatch table, indexed by Routine_1
-
-extern SHORT Spl_r_pos[2][6];      // two (length, angle, angle) triples for Spl_soba_pos_set (row 0 normal, row 1 Sherry)
-
-/*
-    declarations only: Bio2 has no definition of or reference to these _rom arrays. the
-    Spl_chenge functions pass local literal tables to Texture_Move_GT3/GT4; byte 0 of each
-    of those is the polygon count, followed by that many polygon indices. the byte counts
-    noted below are the lengths of the local tables of the matching names.
-*/
-extern UCHAR Spl_kuchi3_rom[];                 // 33 bytes
-extern UCHAR Spl_kuchi4_rom[];                 // 12 bytes
-extern UCHAR Spl_kubi3_rom[];                  // 12 bytes
-extern UCHAR Spl_kubi4_rom[];                  // 5 bytes
-extern UCHAR Spl_chenge08_kubi3_rom[];         // 14 bytes
-extern UCHAR Spl_chenge05_kuchi3_rom[];        // 26 bytes
-extern UCHAR Spl_chenge05_kuchi4_rom[];        // 6 bytes
-extern UCHAR Spl_chenge05_kubi3_rom[];         // 4 bytes
-extern UCHAR Spl_chenge05_kubi4_rom[];         // 5 bytes
-extern UCHAR Spl_chenge05_me3_rom[];           // 9 bytes
-extern UCHAR Spl_chenge05_me4_rom[];           // 14 bytes
-extern UCHAR Spl_chenge06_body3_rom[];         // 32 bytes
-extern UCHAR Spl_chenge06_body4_rom[];         // 14 bytes
-extern UCHAR Spl_chenge06_kao3_rom[];          // 12 bytes
-extern UCHAR Spl_chenge06_kao4_rom[];          // 5 bytes
-extern UCHAR Spl_chenge06_atama4_rom[];        // 10 bytes
-extern UCHAR Spl_chenge07_body3_rom[];         // 67 bytes
-extern UCHAR Spl_chenge07_body4_rom[];         // 36 bytes
-extern UCHAR Spl_chenge07_kao3_rom[];          // 32 bytes
-extern UCHAR Spl_chenge07_kao4_rom[];
-extern UCHAR Spl_chenge07_sub3_rom[];
-extern UCHAR Spl_chenge07_sub4_rom[];
-extern UCHAR Spl_chenge07_mune3_rom[];         // 6 bytes
-extern UCHAR Spl_chenge07_mune4_rom[];         // 6 bytes
-extern UCHAR Spl_chenge09_body3_rom[];
-extern UCHAR Spl_chenge09_body4_rom[];
-extern UCHAR Spl_chenge09_kao3_rom[];
-extern UCHAR Spl_chenge09_kao4_rom[];
-extern UCHAR Spl_chenge10_body3_rom[];
-extern UCHAR Spl_chenge10_body4_rom[];
-
-// declarations only: Bio2 has no definition of or reference to these; Spl_Init uses local per-Id tables
-extern SHORT Spl_init_parts0_y_rom[];
-extern SHORT Spl_init_ofs_y_rom[];
-extern USHORT Spl_init_at_rom[];
-extern SHORT Spl_init_kage_lo_rom[];
-extern SHORT Spl_init_kage_hi_rom[];
-
-extern VOID Spl_dm00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);  // SPL_AUTO.C: Spl_dm[0,1]
-extern VOID Spl_dm01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);  // SPL_AUTO.C: Spl_dm[2,3]
-extern VOID Spl_die00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq); // SPL_AUTO.C: Spl_die[0]
 
 // doc comments for SPL.C's own (static) functions
 

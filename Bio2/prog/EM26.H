@@ -13,6 +13,7 @@
 #include "DEF\TYPES.H"
 #include "MAIN.H"
 #include "EM_SUB.H"
+#include "SPL_AUTO.H"
 
 #define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1]) // the overlay's EM26_FREE starts one word (4 bytes) past ENEMY_WORK.Free
 
@@ -24,10 +25,27 @@
 #define PLDAMAGE_EM Pldamage_Em126
 #endif
 
-extern VOID Pad_vib_set0(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
-extern VOID Pad_vib_set1(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
-extern VOID Pad_vib_fade_set(); // Dual Shock vibration; unprototyped, passes ints unnarrowed
-extern ULONG Spl_life_down(); // damages the sub player (attacker pEm, Down_life, Mode); unprototyped here
+struct tagEM26_FREE
+{
+    PLAYER_WORK* pTarget_pl;    // target (G.Player or sub-player) this enemy is chasing
+    SHORT No_catch_cnt;         // frames remaining before another catch attempt is allowed
+    SCHAR kasakasarot;   // side-to-side "scuttle" turn step, sign flips each frame
+    SCHAR Catch_dir;     // no access found in EM26.C
+    UCHAR First_catch;         // no access found in EM26.C
+    UCHAR Atck_flg;            // set once the current attack has hit; blocks a second hit
+    UCHAR Jump_flg;            // jump/lunge-in-progress flag
+    SCHAR Chase_rot;     // turn-rate limit while chasing
+};
+
+// not referenced by any C code
+struct tagEM26_CATCH_TBL
+{
+    USHORT Id;    // catch-pose/part id
+    SHORT fx;     // catch-hold position offset, x
+    SHORT fy;     // catch-hold position offset, y
+    SHORT fz;     // catch-hold position offset, z
+};
+
 
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down

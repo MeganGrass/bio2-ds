@@ -35,6 +35,9 @@
 #include "DEF\DIV_CK.H"
 #include "DEF\CONTROLLER.H"
 
+// BF accesses the PARTS_BOW_FREE_WORK overlay of pP_ptr->Free.
+#define BF ((PARTS_BOW_FREE_WORK*)pP_ptr->Free)
+
 VOID pl_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     G.Status_flg |= STAT_PL_BUSY | STAT_BG_HOLD;
@@ -1175,8 +1178,6 @@ ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir)
     return G.pEm;
 }
 
-// BF accesses the PARTS_BOW_FREE_WORK overlay of pP_ptr->Free.
-#define BF ((PARTS_BOW_FREE_WORK*)pP_ptr->Free)
 VOID pl_bow(ENEMY_WORK* pEm)
 {
     register PARTS_W* pP_ptr;      // arrow part being updated this iteration

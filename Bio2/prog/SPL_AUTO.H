@@ -19,54 +19,16 @@
 #define SPL_FLG(p)              (*(USHORT*)&SPL_FREE(p)->Flg)
 #define SPL_DIST(p)             (*(USHORT*)&SPL_FREE(p)->Dist)
 
-extern ULONG Oma_Spl_updown_ck(register ENEMY_WORK* pEm);
-extern VOID Aida_Jh_move(register ENEMY_WORK* pEm);
-extern USHORT Up_add_Spl_tbl[];    // index Id + 0x10 when Id < 0x10, otherwise Id - 0x40
-extern SHORT Down_add_Spl_tbl[];   // index Id + 0x10 when Id < 0x10, otherwise Id - 0x40
-extern SHORT Down_add_tbl[];       // SPL_AUTO.C does not use it
+// motion numbers indexed by Status_flg >> 13
+typedef struct
+{
+    SHORT w[5];    // motion id per Status_flg >> 13
+} mv_tbl;
 
-// two (length, angle, angle) triples per row for Spl_soba_pos_set: goal mode 0, then goal mode 2
-// ([1] is the row for Ids 0x45/0x4F)
-extern SHORT Spl_r_pos[2][6];
-
-// statically initialised dispatch tables, defined in SPL_AUTO.C. Aida_Move_type and Sherry_Move_type
-// are indexed by the move type (Type & 0xF); each entry runs its mv_br_type table (decision step,
-// indexed by Routine_1) and then the motion step for Routine_1. the St_pos tables give the goal-mode
-// bits OR'd into SPL_FREE Flg when the move type changes.
-extern VOID* Aida_Move_type[11];
-extern VOID* Aida_mv_br_type00[];
-extern VOID* Aida_mv_br_type01[];
-extern VOID* Aida_mv_br_type02[];
-extern VOID* Aida_mv_br_type03[];
-extern VOID* Aida_mv_br_type04[];
-extern VOID* Aida_mv_br_type05[];
-extern VOID* Aida_mv_br_type06[];
-extern VOID* Aida_mv_br_type07[];
-extern VOID* Aida_mv_br_type08[];
-extern VOID* Aida_mv_br_type09[];
-extern VOID* Aida_mv_br_type0a[];
-extern VOID* Aida_mv_type00[];
-extern VOID* Aida_mv05_w1_tbl[];
-extern VOID* Aida_mv05_w1_br_tbl[];
-extern VOID* Aida_em_at00_pl[];
-extern VOID* Aida_em_at00_spl[];
-extern VOID* Aida_em_at01[];
-extern VOID* Aida_em_at05[];
-extern UCHAR E_A_at_tbl[48];       // Aida attack selector, indexed by enemy Id - 0x10
-extern UCHAR Aida_St_pos[11];
-extern VOID* Sherry_Move_type[11];
-extern VOID* Sherry_mv_br_type00[];
-extern VOID* Sherry_mv_br_type01[];
-extern VOID* Sherry_mv_br_type02[];
-extern VOID* Sherry_mv_br_type03[];
-extern VOID* Sherry_mv_br_type04[];
-extern VOID* Sherry_mv_br_type05[];
-extern VOID* Sherry_mv_br_type06[];
-extern VOID* Sherry_mv_br_type07[];
-extern VOID* Sherry_mv_br_type08[];
-extern VOID* Sherry_mv_br_type09[];
-extern VOID* Sherry_mv_br_type0a[];
-extern UCHAR Sherry_St_pos[12];
+/*
+    applies damage from pEm to the sub-player (G.pEnemy[1])
+ */
+extern ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode);
 
 /*
     runs Root_ck for pEm. unless STAT_SUB_PLAYER is on and pEm is G.pEnemy[1], the target
@@ -85,11 +47,6 @@ extern VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm);
     Aida_move for the others
 */
 extern VOID Spl_Auto(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
-
-/*
-    empty; no caller in Bio2
-*/
-extern VOID Aida(register ENEMY_WORK* pEm);
 
 /*
     pTbefore_func callback installed by Spl_in41: runs Aida_Jh_move
@@ -139,16 +96,6 @@ extern ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm);
 */
 extern ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo);
 
-/*
-    damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
-    nonzero, only returns that count. otherwise takes Down_life from its Life and from
-    SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
-    plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
-    with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
-    Mode values reach no return statement
-*/
-extern ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode);
-
 // Aida move routines also called directly from Spl_sce[0x16..0x1A] (SPL_SCE.C).
 
 /*
@@ -177,6 +124,8 @@ extern VOID Aida_mv08(register ENEMY_WORK* pEm);
     G.pEnemy[1]), else 4 (from 0x17) or 5
 */
 extern VOID Aida_mv09(register ENEMY_WORK* pEm);
+
+#ifdef _SPL_AUTO_C_
 
 /*
     per-frame AI for Ids other than 0x45/0x4F. runs Spl_enemy_ck. when Spl_pos_ck_timer
@@ -693,6 +642,8 @@ static VOID Sherry_mv06(register ENEMY_WORK* pEm);
     Aida_mv03 resets it to 60 on the first frame
 */
 static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm);
+
+#endif      // _SPL_AUTO_C_
 
 /*
     damage reaction for Routine_1 0/1: stops, plays motion 5 with sound, with the neck

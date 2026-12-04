@@ -17,6 +17,7 @@
 #define EM25_C  // EM25_S0.C is #included below: one object from two source files
 #include "EM25.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 // defined in other translation units
 extern GLOBAL G;

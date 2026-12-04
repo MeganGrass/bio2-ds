@@ -15,17 +15,6 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
-// no code uses this struct
-struct tagT_WORK
-{
-    ULONG tag;  // +0x00
-    UCHAR D0;   // +0x04
-    UCHAR D1;   // +0x05
-    UCHAR D2;   // +0x06
-    UCHAR Code; // +0x07
-    MATRIX M;   // +0x08
-};
-
 // polygon transform buffers: two frames of POLY_FT4 quads, double-buffered by Cbuf_id, and the keep
 // pointer marking the next free quad in the current frame
 struct TRANS
@@ -36,9 +25,6 @@ struct TRANS
     // never read or written; keeps the struct's extent so the next global lands at its fixed offset
     UCHAR Unknown_tail[4];
 };
-
-extern TRANS Trans;          // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
-extern ULONG Poly_ft4_count; // most POLY_FT4 entries used in any frame; written by Prim_trans, not used elsewhere
 
 /*
     per-frame transform step: runs the effect sprite pass, then raises Poly_ft4_count to the

@@ -27,9 +27,6 @@
 // GTE commands issued as the real cop2 words with no nop padding (the INLINE_C.H macros add nops or leave a placeholder word)
 #define Gte_rtps_cop2()   __asm__ volatile ("cop2 0x0180001")
 #define Gte_rtpt_cop2()   __asm__ volatile ("cop2 0x0280030")
-#define Gte_rtv0tr_cop2() __asm__ volatile ("cop2 0x0480012")
-#define Gte_avsz3_cop2()  __asm__ volatile ("cop2 0x158002D")
-#define Gte_avsz4_cop2()  __asm__ volatile ("cop2 0x168002E")
 #define Gte_gpf12_cop2()  __asm__ volatile ("cop2 0x198003D")
 #define Gte_gpl12_cop2()  __asm__ volatile ("cop2 0x1A8003E")
 

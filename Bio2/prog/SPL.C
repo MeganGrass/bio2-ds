@@ -25,90 +25,92 @@
 #include "PLAYER.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
 // VRAM copy primitive used only by Spl_kizu00, which has no caller
 static DR_MOVE EM40_Prim;
 
-VOID* Spl_routine_0[9] =
+// Spl's per-state routine dispatch table, indexed by Routine_0
+CODE_PTR Spl_routine_0[9] =
 {
-    (VOID*)Spl_Init,       // 0 //
-    (VOID*)Spl_Auto,       // 1 //
-    (VOID*)Spl_Damage,     // 2 //
-    (VOID*)Spl_Die,        // 3 //
-    (VOID*)Spl_Scenario,   // 4 //
-    0,                     // 5 (unused) //
-    0,                     // 6 (unused) //
-    (VOID*)Spl_Dead,       // 7 //
-    (VOID*)Spl_Sp_Move,    // 8 //
+    Spl_Init,       // 0 //
+    Spl_Auto,       // 1 //
+    Spl_Damage,     // 2 //
+    Spl_Die,        // 3 //
+    Spl_Scenario,   // 4 //
+    0,              // 5 (unused) //
+    0,              // 6 (unused) //
+    Spl_Dead,       // 7 //
+    Spl_Sp_Move,    // 8 //
 };
 
 // indexed by Id - 0x40
-VOID* Spl_mv[28] =
+CODE_PTR Spl_mv[28] =
 {
-    (VOID*)Spl_mv40,    // 0 //
-    (VOID*)Spl_mv41,    // 1 //
-    (VOID*)Spl_mv42,    // 2 //
-    (VOID*)Spl_mv41,    // 3 //
-    (VOID*)Spl_mv44,    // 4 //
-    (VOID*)Spl_mv45,    // 5 //
-    (VOID*)Spl_mv44,    // 6 //
-    (VOID*)Spl_mv47,    // 7 //
-    (VOID*)Spl_mv48,    // 8 //
-    (VOID*)Spl_mv49,    // 9 //
-    (VOID*)Spl_mv4a,    // 10 //
-    (VOID*)Spl_mv4b,    // 11 //
-    (VOID*)Spl_mv00,    // 12 //
-    (VOID*)Spl_mv00,    // 13 //
-    (VOID*)Spl_mv00,    // 14 //
-    (VOID*)Spl_mv45,    // 15 //
-    (VOID*)Spl_mv50,    // 16 //
-    (VOID*)Spl_mv51,    // 17 //
-    (VOID*)Spl_mv50,    // 18 //
-    (VOID*)Spl_mv51,    // 19 //
-    (VOID*)Spl_mv50,    // 20 //
-    (VOID*)Spl_mv51,    // 21 //
-    (VOID*)Spl_mv50,    // 22 //
-    (VOID*)Spl_mv51,    // 23 //
-    (VOID*)Spl_mv50,    // 24 //
-    (VOID*)Spl_mv51,    // 25 //
-    (VOID*)Spl_mv50,    // 26 //
-    (VOID*)Spl_mv51,    // 27 //
+    Spl_mv40,    // 0 //
+    Spl_mv41,    // 1 //
+    Spl_mv42,    // 2 //
+    Spl_mv41,    // 3 //
+    Spl_mv44,    // 4 //
+    Spl_mv45,    // 5 //
+    Spl_mv44,    // 6 //
+    Spl_mv47,    // 7 //
+    Spl_mv48,    // 8 //
+    Spl_mv49,    // 9 //
+    Spl_mv4a,    // 10 //
+    Spl_mv4b,    // 11 //
+    Spl_mv00,    // 12 //
+    Spl_mv00,    // 13 //
+    Spl_mv00,    // 14 //
+    Spl_mv45,    // 15 //
+    Spl_mv50,    // 16 //
+    Spl_mv51,    // 17 //
+    Spl_mv50,    // 18 //
+    Spl_mv51,    // 19 //
+    Spl_mv50,    // 20 //
+    Spl_mv51,    // 21 //
+    Spl_mv50,    // 22 //
+    Spl_mv51,    // 23 //
+    Spl_mv50,    // 24 //
+    Spl_mv51,    // 25 //
+    Spl_mv50,    // 26 //
+    Spl_mv51,    // 27 //
 };
 
 // indexed by Id - 0x40
-VOID* Spl_in[28] =
+CODE_PTR Spl_in[28] =
 {
-    (VOID*)Spl_in40,            // 0 //
-    (VOID*)Spl_in41,            // 1 //
-    (VOID*)Spl_in42,            // 2 //
-    (VOID*)Spl_in41,            // 3 //
-    (VOID*)Spl_in44,            // 4 //
-    (VOID*)Spl_in45,            // 5 //
-    (VOID*)Spl_in44,            // 6 //
-    (VOID*)Spl_in47,            // 7 //
-    (VOID*)Spl_in48,            // 8 //
-    (VOID*)Spl_in47,            // 9 //
-    (VOID*)Spl_in4a,            // 10 //
-    (VOID*)Spl_in4b,            // 11 //
-    (VOID*)Spl_in00,            // 12 //
-    (VOID*)Spl_in00,            // 13 //
-    (VOID*)Spl_in00,            // 14 //
-    (VOID*)Spl_in45,            // 15 //
-    (VOID*)Spl_in50,            // 16 //
-    (VOID*)Spl_in51,            // 17 //
-    (VOID*)Spl_in50,            // 18 //
-    (VOID*)Spl_in51,            // 19 //
-    (VOID*)Spl_in50,            // 20 //
-    (VOID*)Spl_in51,            // 21 //
-    (VOID*)Spl_in50,            // 22 //
-    (VOID*)Spl_in51,            // 23 //
-    (VOID*)Spl_in50,            // 24 //
-    (VOID*)Spl_in51,            // 25 //
-    (VOID*)Spl_in_jelly_hair,   // 26 //
-    (VOID*)Spl_in51,            // 27 //
+    Spl_in40,            // 0 //
+    Spl_in41,            // 1 //
+    Spl_in42,            // 2 //
+    Spl_in41,            // 3 //
+    Spl_in44,            // 4 //
+    Spl_in45,            // 5 //
+    Spl_in44,            // 6 //
+    Spl_in47,            // 7 //
+    Spl_in48,            // 8 //
+    Spl_in47,            // 9 //
+    Spl_in4a,            // 10 //
+    Spl_in4b,            // 11 //
+    Spl_in00,            // 12 //
+    Spl_in00,            // 13 //
+    Spl_in00,            // 14 //
+    Spl_in45,            // 15 //
+    Spl_in50,            // 16 //
+    Spl_in51,            // 17 //
+    Spl_in50,            // 18 //
+    Spl_in51,            // 19 //
+    Spl_in50,            // 20 //
+    Spl_in51,            // 21 //
+    Spl_in50,            // 22 //
+    Spl_in51,            // 23 //
+    Spl_in50,            // 24 //
+    Spl_in51,            // 25 //
+    Spl_in_jelly_hair,   // 26 //
+    Spl_in51,            // 27 //
 };
 
+// Spl_Damage's dispatch table, indexed by Routine_1
 CODE_PTR Spl_dm[4] =
 {
     Spl_dm00,   // 0 //
@@ -116,13 +118,19 @@ CODE_PTR Spl_dm[4] =
     Spl_dm01,   // 2 //
     Spl_dm01    // 3 //
 };
-CODE_PTR Spl_die[1] = { Spl_die00 };
+CODE_PTR Spl_die[1] = { Spl_die00 };    // Spl_Die's dispatch table, indexed by Routine_1
 
-VOID* Spl_dead[1] =
+// Spl_Dead's dispatch table, indexed by Routine_1
+CODE_PTR Spl_dead[1] =
 {
-    (VOID*)Spl_dead00,
+    Spl_dead00,
 };
 
+/*
+    per-frame update of a Spl enemy: runs Spl_Root_ck_sys, then, unless its G.Stop_flg bit
+    is set (0x40000000 for G.pEnemy[1], else 0x20000000), the Routine_0 handler, neck
+    rotation, the per-Id Spl_mv handler, the Oba collision check and the SCA collision check
+*/
 VOID Spl(register ENEMY_WORK* pEm)
 {
     ULONG stop_mask;    // G.Stop_flg bit that freezes this enemy slot (0x40000000 for slot 1, else 0x20000000)
@@ -145,9 +153,9 @@ VOID Spl(register ENEMY_WORK* pEm)
     }
     if ((flg & stop_mask) == 0)
     {
-        ((CODE_PTR)(Spl_routine_0[pEm->Routine_0]))(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
+        Spl_routine_0[pEm->Routine_0](pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
         Rot_neck(pEm, pEm->Cdir_y);
-        ((CODE_PTR)(Spl_mv[pEm->Id - 0x40]))(pEm);
+        Spl_mv[pEm->Id - 0x40](pEm);
         Oba_ck_em(pEm);
         if ((pEm->Id == 0x45) || (pEm->Id == 0x4F))
         {
@@ -308,11 +316,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
         4096,   // 26 //
         4096    // 27 //
     };
-    struct    // collision-box (Atd[0]) tables, indexed by Id - 0x40
-    {
-        USHORT ofs_y[28];    // Atd Ofs_y/At_h basis
-        USHORT at[28];       // Atd At_w/At_d/W/D size
-    } atd_tbl =
+    SPL_ATD_TBL atd_tbl =
     {
         {
             85,   // 0 //
@@ -375,11 +379,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
             450    // 27 //
         }
     };
-    struct    // shadow size tables, indexed by Id - 0x40
-    {
-        SHORT lo[28];    // low half of the Kage_work_set size argument
-        SHORT hi[28];    // high half of the Kage_work_set size argument
-    } kage_tbl =
+    SPL_KAGE_TBL kage_tbl =
     {
         {
             500,   // 0 //
@@ -501,7 +501,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
         pEm->Routine_0 = 4;
         pEm->Routine_1 = 6;
     }
-    ((CODE_PTR)(Spl_in[pEm->Id - 0x40]))(pEm);
+    Spl_in[pEm->Id - 0x40](pEm);
 }
 
 static VOID Spl_in40(register ENEMY_WORK* pEm)
@@ -934,17 +934,17 @@ static VOID Spl_in00(register ENEMY_WORK* pEm)
 
 static VOID Spl_Damage(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ((CODE_PTR)(Spl_dm[pEm->Routine_1]))(pEm, Kan, Seq);
+    Spl_dm[pEm->Routine_1](pEm, Kan, Seq);
 }
 
 static VOID Spl_Die(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ((CODE_PTR)(Spl_die[pEm->Routine_1]))(pEm, Kan, Seq);
+    Spl_die[pEm->Routine_1](pEm, Kan, Seq);
 }
 
 static VOID Spl_Dead(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ((CODE_PTR)(Spl_dead[pEm->Routine_1]))(pEm, Kan, Seq);
+    Spl_dead[pEm->Routine_1](pEm, Kan, Seq);
 }
 
 static VOID Spl_dead00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)

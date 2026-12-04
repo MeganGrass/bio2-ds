@@ -27,9 +27,8 @@
 #include "DEF\DIV_CK.H"
 
 
-TRANS Trans; // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
-
-ULONG Poly_ft4_count = 0; // most POLY_FT4 entries used in any frame, written by Prim_trans
+TRANS Trans;                // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
+ULONG Poly_ft4_count = 0;   // most POLY_FT4 entries used in any frame, written by Prim_trans
 
 VOID Prim_trans(VOID)
 {

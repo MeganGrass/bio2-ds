@@ -14,6 +14,7 @@
     OVL_EM24_S0 defined, Em124/Em124_Pldm without it.
 */
 #include "EM24.H"
+#include "PAD.H"
 
 // defined in another translation unit
 extern MATRIX GsIDMATRIX;
@@ -21,11 +22,6 @@ extern MATRIX GsIDMATRIX;
 // objects of this file
 static SVECTOR Add_dir;      // rotation step for the super matrix; zeroed each frame, applied by EM_MAIN when nonzero
 static ULONG Tongue_flg;     // Work_no of the enemy using the tongue, 0 = free
-static CODE_PTR Em24_routine_0[4];
-static CODE_PTR Em24_mv[24];
-static CODE_PTR Em24_dm[7];
-static CODE_PTR Em24_die[6];
-static CODE_PTR Em24_pldm_tbl[];
 
 /*
     two sets of life tables. Only the four Em24 tables are read: Em24_Init picks one of them by
@@ -176,7 +172,7 @@ static UCHAR Normal_type_set[4] =
     0x17     // 3 //
 };  // initial Routine_1, indexed by Type & 0xF (not bounds checked)
 
-#define EF  ((EM24_FREE*)((CHAR*)pEm->Free + 4))  // this overlay's work data, 4 bytes into the generic Free[] area
+#define EF  ((EM22_FREE*)((CHAR*)pEm->Free + 4))  // this overlay's work data, 4 bytes into the generic Free[] area
 
 // per axis (Get_axis2) and wall direction: the Add_dir step
 static SHORT Axis_add_tbl[6][4][3] =
@@ -188,6 +184,149 @@ static SHORT Axis_add_tbl[6][4][3] =
     { { -1024, 0, 0 }, { 0, -1024, 0 }, { 1024, 0, 0 }, { 0, 1024, 0 } },  // 4 //
     { { 1024, 0, 0 }, { 0, 1024, 0 }, { -1024, 0, 0 }, { 0, -1024, 0 } }   // 5 //
 };
+
+// hit points for the blood effect: offset from parts Parts_no (Wep_blood_tbl Ofs_f/Ofs_b select the row)
+static BLOOD_DATA Blood_point_tbl[24] =
+{
+    { -300, 0, 0, 7 },          // 0 //
+    { 0, -200, 0, 4 },          // 1 //
+    { 0, 200, 200, 6 },         // 2 //
+    { 0, -300, 0, 8 },          // 3 //
+    { -300, 0, 0, 10 },         // 4 //
+    { 300, 100, 0, 11 },        // 5 //
+    { 0, 200, 200, 6 },         // 6 //
+    { 0, -300, 0, 13 },         // 7 //
+    { 300, -100, 0, 5 },        // 8 //
+    { -200, -600, 0, 6 },       // 9 //
+    { 300, 400, 0, 12 },        // 10 //
+    { 0, 0, -100, 13 },         // 11 //
+    { 0, 0, -400, 0 },          // 12 //
+    { -400, 0, -300, 0 },       // 13 //
+    { -300, 0, 200, 2 },        // 14 //
+    { -300, 0, -200, 2 },       // 15 //
+    { -500, -300, 200, 2 },     // 16 //
+    { -200, -600, -400, 2 },    // 17 //
+    { -200, 600, -200, 14 },    // 18 //
+    { 0, 600, 200, 18 },        // 19 //
+    { 0, 0, 0, 16 },            // 20 //
+    { 0, 0, 0, 20 },            // 21 //
+    { -400, 200, 0, 18 },       // 22 //
+    { -100, 400, -200, 18 }     // 23 //
+};
+
+// spark points (parts + offset); Next_flg bit 0 = another point follows in this frame, bit 1 = skip
+static DM_ESP2 Spark_tbl[16] =
+{
+    { 0, 0, 0, 0, 0, 2 },             // 0 //
+    { 0, 0, 0, 0, 0, 2 },             // 1 //
+    { 0, 0, 0, 0, 0, 2 },             // 2 //
+    { 0, 0, 0, 0, 0, 2 },             // 3 //
+    { 0, 100, 100, 0, 6, 0 },         // 4 //
+    { 0, 0, 0, 0, 0, 2 },             // 5 //
+    { -100, 0, -100, 0, 15, 0 },      // 6 //
+    { 0, 0, 0, 0, 0, 2 },             // 7 //
+    { -200, 0, 200, 0, 1, 0 },        // 8 //
+    { 0, 0, 0, 0, 0, 2 },             // 9 //
+    { 0, 0, 0, 0, 0, 2 },             // 10 //
+    { -300, -600, -200, 0, 2, 0 },    // 11 //
+    { 0, 0, 0, 0, 0, 2 },             // 12 //
+    { 0, 0, 0, 0, 0, 2 },             // 13 //
+    { 0, 0, 0, 0, 0, 2 },             // 14 //
+    { 0, 0, 0, 0, 20, 0 }             // 15 //
+};
+
+// tongue reach by attack frame count, indexed by Routine_3 - 17 in Em24_mv08 (entries 1-8 used)
+static USHORT Tongue_hit_l[9] =
+{
+    2500,    // 0 //
+    3500,    // 1 //
+    4600,    // 2 //
+    4500,    // 3 //
+    4200,    // 4 //
+    3500,    // 5 //
+    3000,    // 6 //
+    2500,    // 7 //
+    2000     // 8 //
+};
+
+// Blood_move parameters, indexed by EF->Wep_no
+static WEP_BLOOD Wep_blood_tbl[20] =
+{
+    { 0, 0, 0, 0, 0, 6, 8192 },      // 0 //
+    { 0, 0, 12, 12, 0, 6, 8192 },    // 1 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 2 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 3 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 4 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 5 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 6 //
+    { 5, 0, 0, 24, 0, 6, 8192 },     // 7 //
+    { 8, 0, 0, 24, 0, 6, 8192 },     // 8 //
+    { 4, 0, 12, 12, 5, 4, 5120 },    // 9 //
+    { 6, 0, 0, 24, 5, 4, 6144 },     // 10 //
+    { 4, 0, 0, 24, 4, 9, 10240 },    // 11 //
+    { 0, 0, 12, 12, 0, 6, 8192 },    // 12 //
+    { 1, 0, 12, 12, 0, 6, 8192 },    // 13 //
+    { 0, 0, 12, 12, 6, 0, 4096 },    // 14 //
+    { 1, 0, 0, 24, 0, 6, 8192 },     // 15 //
+    { 6, 0, 0, 24, 5, 4, 6144 },     // 16 //
+    { 1, 0, 8, 12, 5, 6, 8192 },     // 17 //
+    { 1, 0, 8, 12, 0, 6, 8192 },     // 18 //
+    { 1, 0, 12, 12, 0, 6, 8192 }     // 19 //
+};
+static CODE_PTR Em24_routine_0[4] =
+{
+    Em24_Init,      // 0 //
+    Em24_Move,      // 1 //
+    Em24_Damage,    // 2 //
+    Em24_Die        // 3 //
+};
+static CODE_PTR Em24_mv[24] =
+{
+    Em24_mv00,    // 0 //
+    0,            // 1 //
+    Em24_mv02,    // 2 //
+    Em24_mv03,    // 3 //
+    Em24_mv04,    // 4 //
+    Em24_mv05,    // 5 //
+    Em24_mv06,    // 6 //
+    0,            // 7 //
+    Em24_mv08,    // 8 //
+    Em24_mv09,    // 9 //
+    Em24_mv0a,    // 10 //
+    Em24_mv0b,    // 11 //
+    Em24_mv0c,    // 12 //
+    0,            // 13 //
+    Em24_mv0e,    // 14 //
+    Em24_mv0f,    // 15 //
+    0,            // 16 //
+    0,            // 17 //
+    0,            // 18 //
+    Em24_mv13,    // 19 //
+    Em24_mv14,    // 20 //
+    0,            // 21 //
+    0,            // 22 //
+    Em24_mv17     // 23 //
+};
+static CODE_PTR Em24_dm[7] =
+{
+    Em24_dm_no,      // 0 //
+    Em24_dm_s,       // 1 //
+    Em24_dm_fall,    // 2 //
+    Em24_dm_lf,      // 3 //
+    Em24_dm_lb,      // 4 //
+    Em24_dm_up,      // 5 //
+    Em24_dm_flame    // 6 //
+};
+static CODE_PTR Em24_die[6] =
+{
+    Em24_die_f,        // 0 //
+    Em24_die_b,        // 1 //
+    0,                 // 2 //
+    0,                 // 3 //
+    0,                 // 4 //
+    Em24_die_wall_v    // 5 //
+};
+static CODE_PTR Em24_pldm_tbl[] = { };  // empty, so Em124_Pldm/Em224_Pldm index past its end
 
 static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv)
 {
@@ -729,35 +868,6 @@ static VOID Em24_Foot_set(ENEMY_WORK* pEm, ULONG Foot_no)
     pEm->Pos_z -= M.t[2] - pP_ptr->Workm.t[2];
 }
 
-// hit points for the blood effect: offset from parts Parts_no (Wep_blood_tbl Ofs_f/Ofs_b select the row)
-static BLOOD_DATA Blood_point_tbl[24] =
-{
-    { -300, 0, 0, 7 },          // 0 //
-    { 0, -200, 0, 4 },          // 1 //
-    { 0, 200, 200, 6 },         // 2 //
-    { 0, -300, 0, 8 },          // 3 //
-    { -300, 0, 0, 10 },         // 4 //
-    { 300, 100, 0, 11 },        // 5 //
-    { 0, 200, 200, 6 },         // 6 //
-    { 0, -300, 0, 13 },         // 7 //
-    { 300, -100, 0, 5 },        // 8 //
-    { -200, -600, 0, 6 },       // 9 //
-    { 300, 400, 0, 12 },        // 10 //
-    { 0, 0, -100, 13 },         // 11 //
-    { 0, 0, -400, 0 },          // 12 //
-    { -400, 0, -300, 0 },       // 13 //
-    { -300, 0, 200, 2 },        // 14 //
-    { -300, 0, -200, 2 },       // 15 //
-    { -500, -300, 200, 2 },     // 16 //
-    { -200, -600, -400, 2 },    // 17 //
-    { -200, 600, -200, 14 },    // 18 //
-    { 0, 600, 200, 18 },        // 19 //
-    { 0, 0, 0, 16 },            // 20 //
-    { 0, 0, 0, 20 },            // 21 //
-    { -400, 200, 0, 18 },       // 22 //
-    { -100, 400, -200, 18 }     // 23 //
-};
-
 static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg)
 {
     register UCHAR Bp_no;  // random row within the Range-sized group
@@ -819,27 +929,6 @@ static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg)
         break;
     }
 }
-
-// spark points (parts + offset); Next_flg bit 0 = another point follows in this frame, bit 1 = skip
-static DM_ESP2 Spark_tbl[16] =
-{
-    { 0, 0, 0, 0, 0, 2 },             // 0 //
-    { 0, 0, 0, 0, 0, 2 },             // 1 //
-    { 0, 0, 0, 0, 0, 2 },             // 2 //
-    { 0, 0, 0, 0, 0, 2 },             // 3 //
-    { 0, 100, 100, 0, 6, 0 },         // 4 //
-    { 0, 0, 0, 0, 0, 2 },             // 5 //
-    { -100, 0, -100, 0, 15, 0 },      // 6 //
-    { 0, 0, 0, 0, 0, 2 },             // 7 //
-    { -200, 0, 200, 0, 1, 0 },        // 8 //
-    { 0, 0, 0, 0, 0, 2 },             // 9 //
-    { 0, 0, 0, 0, 0, 2 },             // 10 //
-    { -300, -600, -200, 0, 2, 0 },    // 11 //
-    { 0, 0, 0, 0, 0, 2 },             // 12 //
-    { 0, 0, 0, 0, 0, 2 },             // 13 //
-    { 0, 0, 0, 0, 0, 2 },             // 14 //
-    { 0, 0, 0, 0, 20, 0 }             // 15 //
-};
 
 static VOID Dm_eff_spark(ENEMY_WORK* pEm)
 {
@@ -917,21 +1006,6 @@ static VOID Color_chg(ENEMY_WORK* pEm, ULONG Num, ULONG r, ULONG g, ULONG b)
         pParts[i].Poly_rgb = (pParts[i].Poly_rgb & 0xFF000000) | (b << 16 | g << 8 | r);
     }
 }
-
-// tongue reach by attack frame count, indexed by Routine_3 - 17 in Em24_mv08 (entries 1-8 used)
-static USHORT Tongue_hit_l[9] =
-{
-    2500,    // 0 //
-    3500,    // 1 //
-    4600,    // 2 //
-    4500,    // 3 //
-    4200,    // 4 //
-    3500,    // 5 //
-    3000,    // 6 //
-    2500,    // 7 //
-    2000     // 8 //
-};
-static WEP_BLOOD Wep_blood_tbl[20];    // Blood_move parameters, indexed by EF->Wep_no
 
 static ULONG Em24_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg)
 {
@@ -1946,10 +2020,10 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 0;
         pEm->Spd_z = 0;
         pEm->Spd_y = 0;
-        EF->Leap_spd_x_step = 0;
-        EF->Leap_spd_y_step = 0;
+        EF->Spd_x_add = 0;
+        EF->Spd_y_add = 0;
         pEm->Timer0 = 0;
-        EF->Leap_ground_y = pEm->Pos_y;
+        EF->Ground_y = pEm->Pos_y;
         if (!(EF->Attribute & EM24_ATTR_ATTACK_MOVE))
         {
             pEm->Routine_2 = 2;
@@ -1963,8 +2037,8 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 2:
     jump:
         EF->Gun_area = 3;
-        EF->Leap_spd_x_step = -10;
-        EF->Leap_spd_y_step = 0;
+        EF->Spd_x_add = -10;
+        EF->Spd_y_add = 0;
         EF->Attribute &= ~EM24_ATTR_ATTACK_MOVE;
         Snd_se_enem(8, pEm);
         pEm->Routine_2++;
@@ -1975,8 +2049,8 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 4:
         pEm->Spd_x = 550;
         pEm->Spd_y = -245;
-        EF->Leap_spd_x_step = -8;
-        EF->Leap_spd_y_step = 35;
+        EF->Spd_x_add = -8;
+        EF->Spd_y_add = 35;
         pEm->Pos_y -= 0x72F;
         EF->Attribute |= EM24_ATTR_LEAP_FALLING;
         pEm->Routine_2++;
@@ -2022,14 +2096,14 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
     case 6:
         *(ULONG*)&pEm->Move_no = 0x1C18;
-        if (pEm->Pos_y <= EF->Leap_ground_y - 0x60F)
+        if (pEm->Pos_y <= EF->Ground_y - 0x60F)
         {
             break;
         }
-        EF->Leap_spd_x_step = -60;
+        EF->Spd_x_add = -60;
         pEm->Spd_y = 0;
-        EF->Leap_spd_y_step = 0;
-        pEm->Pos_y = EF->Leap_ground_y;
+        EF->Spd_y_add = 0;
+        pEm->Pos_y = EF->Ground_y;
         EF->Attribute &= ~EM24_ATTR_LEAP_FALLING;
         pEm->Routine_2++;
     case 7:
@@ -2041,11 +2115,11 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Pos_y += pEm->Spd_y;
     Add_speedXZ(pEm, 0);
-    pEm->Spd_x += EF->Leap_spd_x_step;
-    pEm->Spd_y += EF->Leap_spd_y_step;
+    pEm->Spd_x += EF->Spd_x_add;
+    pEm->Spd_y += EF->Spd_y_add;
     if (pEm->Spd_x < 0)
     {
-        EF->Leap_spd_x_step = 0;
+        EF->Spd_x_add = 0;
         pEm->Spd_x = 0;
     }
 }
@@ -2607,7 +2681,7 @@ static VOID Em24_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(ULONG*)&pEm->Move_no = 0x13;
         Joint_move2(pEm, Kan, Seq, 0x400);
 
-        if (pEm->Pos_y >= EF->Leap_ground_y)
+        if (pEm->Pos_y >= EF->Ground_y)
         {
             EF->pSca_dat = 0;
             Em24_Atd_set_1(pEm);
@@ -2897,7 +2971,7 @@ static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 1:
         Joint_move2(pEm, Kan, Seq, 0x1000);
         pEm->Move_cnt = 0;
-        if (pEm->Pos_y < EF->Leap_ground_y)
+        if (pEm->Pos_y < EF->Ground_y)
         {
             break;
         }
@@ -2930,7 +3004,7 @@ static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Em24_damage_after_ck(pEm);
     }
 
-    if (pEm->Pos_y + pEm->Spd_y + 0x48 < EF->Leap_ground_y)
+    if (pEm->Pos_y + pEm->Spd_y + 0x48 < EF->Ground_y)
     {
         pEm->Spd_y += 0x30;
         pEm->Pos_y += pEm->Spd_y;
@@ -2939,7 +3013,7 @@ static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
     else
     {
-        pEm->Pos_y = EF->Leap_ground_y;
+        pEm->Pos_y = EF->Ground_y;
     }
 }
 
@@ -3052,84 +3126,6 @@ VOID EM_PLDM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     Em24_pldm_tbl[pEm->Routine_1](pEm, Kan, Seq);
 }
-
-static WEP_BLOOD Wep_blood_tbl[20] =
-{
-    { 0, 0, 0, 0, 0, 6, 8192 },      // 0 //
-    { 0, 0, 12, 12, 0, 6, 8192 },    // 1 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 2 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 3 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 4 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 5 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 6 //
-    { 5, 0, 0, 24, 0, 6, 8192 },     // 7 //
-    { 8, 0, 0, 24, 0, 6, 8192 },     // 8 //
-    { 4, 0, 12, 12, 5, 4, 5120 },    // 9 //
-    { 6, 0, 0, 24, 5, 4, 6144 },     // 10 //
-    { 4, 0, 0, 24, 4, 9, 10240 },    // 11 //
-    { 0, 0, 12, 12, 0, 6, 8192 },    // 12 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 13 //
-    { 0, 0, 12, 12, 6, 0, 4096 },    // 14 //
-    { 1, 0, 0, 24, 0, 6, 8192 },     // 15 //
-    { 6, 0, 0, 24, 5, 4, 6144 },     // 16 //
-    { 1, 0, 8, 12, 5, 6, 8192 },     // 17 //
-    { 1, 0, 8, 12, 0, 6, 8192 },     // 18 //
-    { 1, 0, 12, 12, 0, 6, 8192 }     // 19 //
-};
-static CODE_PTR Em24_routine_0[4] =
-{
-    Em24_Init,      // 0 //
-    Em24_Move,      // 1 //
-    Em24_Damage,    // 2 //
-    Em24_Die        // 3 //
-};
-static CODE_PTR Em24_mv[24] =
-{
-    Em24_mv00,    // 0 //
-    0,            // 1 //
-    Em24_mv02,    // 2 //
-    Em24_mv03,    // 3 //
-    Em24_mv04,    // 4 //
-    Em24_mv05,    // 5 //
-    Em24_mv06,    // 6 //
-    0,            // 7 //
-    Em24_mv08,    // 8 //
-    Em24_mv09,    // 9 //
-    Em24_mv0a,    // 10 //
-    Em24_mv0b,    // 11 //
-    Em24_mv0c,    // 12 //
-    0,            // 13 //
-    Em24_mv0e,    // 14 //
-    Em24_mv0f,    // 15 //
-    0,            // 16 //
-    0,            // 17 //
-    0,            // 18 //
-    Em24_mv13,    // 19 //
-    Em24_mv14,    // 20 //
-    0,            // 21 //
-    0,            // 22 //
-    Em24_mv17     // 23 //
-};
-static CODE_PTR Em24_dm[7] =
-{
-    Em24_dm_no,      // 0 //
-    Em24_dm_s,       // 1 //
-    Em24_dm_fall,    // 2 //
-    Em24_dm_lf,      // 3 //
-    Em24_dm_lb,      // 4 //
-    Em24_dm_up,      // 5 //
-    Em24_dm_flame    // 6 //
-};
-static CODE_PTR Em24_die[6] =
-{
-    Em24_die_f,        // 0 //
-    Em24_die_b,        // 1 //
-    0,                 // 2 //
-    0,                 // 3 //
-    0,                 // 4 //
-    Em24_die_wall_v    // 5 //
-};
-static CODE_PTR Em24_pldm_tbl[] = { };  // empty, so Em124_Pldm/Em224_Pldm index past its end
 
 static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {

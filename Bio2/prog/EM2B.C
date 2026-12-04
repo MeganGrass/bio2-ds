@@ -9,6 +9,7 @@
  */
 #include "EM2B.H"
 #include "DEF\CONTROLLER.H"
+#include "PAD.H"
 
 // forward declarations: the dispatch tables are defined below, Blood_tbl in EM2B_SUB.C
 static CODE_PTR Em2b_routine_0[4];
@@ -129,6 +130,13 @@ static CODE_PTR Em2b_pldm_tbl[3] =
     &Em2b_pl_dm_f,  // 1 //
     &Em2b_pl_dm_b   // 2 //
 };
+
+static SHORT Bak_pos_x; // player's X position, saved before the death cutscene and restored after
+static SHORT Bak_pos_z; // player's Z position, saved before the death cutscene and restored after
+static SHORT Bak_dir_y; // player's facing, saved before the death cutscene and restored after
+static SHORT Bak_cut_no;    // the cut (camera) number active before the death cutscene, restored after
+static ULONG Rand;  // saves the random seed before the explosion sequence; never read back
+
 static VOID Em2b_fire_light_set(ENEMY_WORK* pEm)
 {
     register LIGHT_CUT_DATA* pLc = &G.pRoom->pLight[G.SaveData.Cut_no];    // light data of the current camera cut; light 2 is overwritten here
@@ -217,11 +225,11 @@ VOID Em12b(ENEMY_WORK* pEm)
 
         if (EF(pEm)->Dm_eff_func)
         {
-            ((VOID (*)())EF(pEm)->Dm_eff_func)(pEm);
+            EF(pEm)->Dm_eff_func(pEm);
         }
         if (EF(pEm)->At_eff_func)
         {
-            ((VOID (*)())EF(pEm)->At_eff_func)(pEm);
+            EF(pEm)->At_eff_func(pEm);
         }
 
         Oba_ck_em(pEm);
@@ -1080,12 +1088,6 @@ static VOID Em2b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     Em2b_die[0](pEm, Kan, Seq);
 }
-
-static SHORT Bak_pos_x; // player's X position, saved before the death cutscene and restored after
-static SHORT Bak_pos_z; // player's Z position, saved before the death cutscene and restored after
-static SHORT Bak_dir_y; // player's facing, saved before the death cutscene and restored after
-static SHORT Bak_cut_no;    // the cut (camera) number active before the death cutscene, restored after
-static ULONG Rand;  // saves the random seed before the explosion sequence; never read back
 
 static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {

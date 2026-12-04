@@ -24,6 +24,47 @@
 #include "SCA.H"
 #include "OMA.H"
 #include "JOINT.H"
+#include "ROOT_CK.H"
+#include "OBA.H"
+#include "SPL_SCE.H"
+
+// calls made without a parameter list (arguments are not narrowed), as the matching build needs
+#define Root_ck ((UCHAR (*)())Root_ck)
+#define Guide_check ((UCHAR (*)())Guide_check)
+
+// declared only: no code uses this type
+struct tagEM10_FREE
+{
+    UCHAR Walk_no;
+    UCHAR Kahan_r0;
+    USHORT Etc_flg;
+    UCHAR K_move_no;
+    UCHAR K_move_cnt;
+    UCHAR K_hokan_flg;
+    UCHAR K_timer0;
+    SHORT K_dir_y;
+    UCHAR Dm_r0;
+    CHAR Dm_cnt;
+    ULONG* pK_kage;
+    ULONG Old_r;
+    ULONG Next_r;
+    UCHAR Hanare_cnt;
+    UCHAR Die_r0;
+    SHORT Ground;
+    UCHAR Mot_dm;
+    UCHAR Rnd_area;
+    USHORT A_timer;
+    UCHAR W_timer;
+    UCHAR Dam_s;
+    UCHAR Fire_c;
+    UCHAR Ude_down;
+    UCHAR Ude_down_r0;
+    UCHAR Ude_flg;
+    SHORT Dummy;
+    SHORT U_pos_x;
+    SHORT U_pos_y;
+    SHORT U_pos_z;
+};
 
 // no use of this struct or its fields is found in EM10.C or EM10_S0.C; SPL.H declares a different
 // layout under the same name
@@ -56,26 +97,6 @@ struct SPL_FREE_WORK
 #define Dir_pos_ck ((INT (*)())Dir_pos_ck)
 #define Cdir_ck ((INT (*)())Cdir_ck)
 #define Texture_Move ((INT (*)())Texture_Move)
-extern ULONG Pl_life_down(LONG Down_life, ULONG Mode);    // PLAYER.H; applies incoming damage to the player's life
-extern ULONG Gacha_ch(VOID);                              // EM_SUB.H; returns nonzero on a button-mash input this frame
-extern UCHAR Rnd_area(VOID);                              // ROOT_CK.H; picks a random area number of the current room
-extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);    // JOINT.H; advances the motion sequencer one frame
-extern UCHAR Root_ck();    // unprototyped: passes Mode as a full word; Root_ck tests only its low byte
-extern VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y);    // EM_SUB.H; turns pPm's neck toward the neck of pPm->pEnemy_ptr
-extern VOID Em_seq_sound(ENEMY_WORK* pEm);                 // EM_SUB.H; plays the sound effect encoded in the current animation frame
-extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);       // OBA.H; collision against the room's SCA (static collision) data
-extern VOID Spl_Scenario();                                // SPL_SCE.H; runs a sub-player enemy's scenario step
-extern UCHAR Guide_check();    // ROOT_CK.C; unprototyped: passes the long coordinates unnarrowed
-extern VOID MulLMatrix(MATRIX* lwm, MATRIX* klwm, MATRIX* nlm);    // MD_SUB.C; used by Em10_ude_down
-/*
-    advances the motion one frame without posing the parts, returning 1 at
-    the end of the cycle; Em10_mv01 and Em10_mv02 call it after Joint_move
-    on some frames to step an extra frame
- */
-extern ULONG Joint_move_skip(ENEMY_WORK* pEm, ULONG Seq_t_ptr);
-extern VOID Pad_vib_set0();        // Dual Shock vibration; unprototyped, passes ints unnarrowed
-extern VOID Pad_vib_set1();        // Dual Shock vibration; unprototyped, passes ints unnarrowed
-extern VOID Pad_vib_fade_set();    // Dual Shock vibration; unprototyped, passes ints unnarrowed
 
 /*
     per-frame entry point: has Root_ck set Dest_x/z toward the player (or

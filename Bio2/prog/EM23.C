@@ -8,6 +8,7 @@
  *  D:\Bio2\prog\EM23.C
  */
 #include "EM23.H"
+#include "PAD.H"
 
 extern MATRIX GsIDMATRIX;    // identity matrix
 extern SHORT Bomb_tbl[2][30];    // per-frame blast distances for exploding parts (MD_SUB.C)
@@ -131,7 +132,7 @@ static CODE_PTR Em23_pldm_tbl[4] =
     &Em2a_pl_dm_f,    // 2 //
     &Em2a_pl_dm_b     // 3 //
 };
-static EM23_ESP Blood_tbl[24] =
+static DM_ESP Blood_tbl[24] =
 {
     { 2300, -300,  400, -2500, 7 },    // 0 //
     { 1900, -500,  400, -2500, 7 },    // 1 //
@@ -298,7 +299,7 @@ VOID Em123(ENEMY_WORK* pEm)
 
         if (EF(pEm)->Dm_eff_func)
         {
-            ((VOID (*)())EF(pEm)->Dm_eff_func)(pEm);
+            EF(pEm)->Dm_eff_func(pEm);
         }
 
         if (EF(pEm)->Rensha_cnt)
@@ -1829,7 +1830,7 @@ static VOID Gas_explosion(ENEMY_WORK* pEm, ULONG Rtn)
 static VOID Pl_stumble_blood(ULONG Rtn)
 {
     register PARTS_W* pParts; // player's body parts array, offset to the part this stage uses
-    EM23_ESP Pos_tbl[9] = // blood effect offsets, three entries per Rtn stage
+    DM_ESP Pos_tbl[9] = // blood effect offsets, three entries per Rtn stage
     {
         {    0,    0,   0, 2128, 4 },    // 0 //
         {    0,    0,   0, 1920, 7 },    // 1 //
@@ -2029,7 +2030,7 @@ static ULONG Dm_eff(ENEMY_WORK* pEm)
 
 static ULONG Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, ULONG Flg)
 {
-    register EM23_ESP* pEsp; // randomly picked Blood_tbl entry giving offset, direction and part
+    register DM_ESP* pEsp; // randomly picked Blood_tbl entry giving offset, direction and part
 
     while (No-- > 0)
     {
@@ -2049,7 +2050,7 @@ static ULONG Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG
 static VOID Dm_eff_3handgun(ENEMY_WORK* pEm)
 {
     static UCHAR Cnt; // unused; reserves a static slot
-    register EM23_ESP* pEsp; // Blood_tbl entry giving offset, direction and part
+    register DM_ESP* pEsp; // Blood_tbl entry giving offset, direction and part
     SVECTOR Svec; // blood spawn offset: the table entry plus random jitter
     static ULONG Tbl_no; // Blood_tbl index, rerolled when a burst starts and kept for the follow-up frames
 

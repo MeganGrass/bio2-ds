@@ -67,36 +67,6 @@ struct SeqStruct
 extern struct SeqStruct* _ss_score[32];
 extern long _snd_ev_flag; // SsUtKeyOn/Off(V) return -1 while it is 1, and hold it at 1 while they run
 
-/*
-    store voll/volr as the score volume (each capped at 127), then recompute the left/right volume
-    shadow registers of every voice below _SsVmMaxVoice that was keyed with seq_sep_no, and mark
-    them dirty.  calls _SsVmVSetUp for each such voice, passing the record's vabId and unk10 (not
-    prog), and ignores the result.  arg3 is ignored.  returns seq_sep_no
- */
-short _SsVmSetSeqVol(short seq_sep_no, unsigned short voll, unsigned short volr, short arg3);
-
-/*
-    latch seq_sep_no in _svm_cur and copy the score volume to *voll / *volr.  returns seq_sep_no
- */
-short _SsVmGetSeqVol(short seq_sep_no, short* voll, short* volr);
-
-/*
-    latch seq_sep_no in _svm_cur and return the score's left volume
- */
-short _SsVmGetSeqLVol(short seq_sep_no);
-
-/*
-    latch seq_sep_no in _svm_cur and return the score's right volume
- */
-short _SsVmGetSeqRVol(short seq_sep_no);
-
-/*
-    call _SsVmKeyOffNow for every voice below _SsVmMaxVoice that was keyed with seq_sep_no
- */
-void _SsVmSeqKeyOff(short seq_sep_no);
-
-/* voice manager (VM_ALOC1/VM_ALOC2/VM_F/VM_INIT) */
-
 // voice-manager record (_svm_voice), 0x36 bytes
 struct SpuVoice
 {
@@ -167,45 +137,6 @@ extern struct SpuVoice _svm_voice[NUM_VOICES];
 extern struct struct_svm _svm_cur;
 extern char _SsVmMaxVoice;
 
-/*
-    pick a free voice; otherwise, among the voices of the lowest priority not above the current
-    tone's priority, the one with the smallest envelope level (on a tie, the greatest age).
-    returns the voice number (_SsVmMaxVoice when none).  a picked voice gets age 0 and the tone's
-    priority (all others age by 1), and SPU noise is switched off if it was the noise voice.
-    auto_pan of the returned index is cleared even when none was picked (with _SsVmMaxVoice 24
-    that index is past the end of _svm_voice).  UT_KEY and VM_KEY pass an argument, which is
-    ignored
- */
-char _SsVmAlloc();
-
-/*
-    prepare voice _svm_cur.voice (picked by _SsVmAlloc, or given to SsUtKeyOnV): preset its
-    envelope level to 0x7FFF, remove it from the envelope history, and put the sample start
-    address and ADSR1 / ADSR2 + _svm_damper in the register shadow.  also stores voice * 8 in
-    _svm_cur.voiceOffset and the _svm_tn index in field_0x1E.  the tone is looked up with
-    _svm_cur.field_7_fake_program (byte 0x07), not prog (byte 0x06)
- */
-void _SsVmDoAllocate(void);
-
-/*
-    read every voice's envelope and log which are zero and, when _svm_auto_kof_mode is 0, free
-    those silent in history entries 0..14 (entry 15 is not tested); drop pending key-ons that also
-    have a key off pending; run the auto-volume / auto-pan callbacks; write the dirty shadow
-    registers through sub_8007F478; then send the key-off, key-on and reverb masks to SpuSetKey /
-    SpuSetReverbVoice and clear the key-off and key-on masks
- */
-void _SsVmFlush(void);
-
-/*
-    initialise the voice manager for voiceCount voices (at most 24): clear the register shadow and
-    VAB bookkeeping, call SpuInitMalloc, then for each voice reset its record, load silent SPU
-    attributes through sub_8007F478 and call _SsVmKeyOffNow.  finally reset the key and reverb
-    masks (_svm_okof2 is not cleared) and mode variables, and call _SsVmFlush
- */
-void _SsVmInit();
-
-/* voice-manager key on/off, pitch bend (VM_KEY/VM_NOWOF/VM_NOWON/VM_PB) */
-
 /* PsyQ LIBSND.H VAB attribute records (sizes 0x20 / 0x10 / 0x20) */
 typedef struct VabHdr
 {
@@ -275,57 +206,6 @@ extern unsigned short _svm_orev2;
 extern short _svm_sreg_buf[NUM_VOICES * 8]; /* SPU voice register shadow, 8 halfwords per voice */
 extern char _svm_sreg_dirty[NUM_VOICES];
 
-/*
-    not defined in these members.  SsUtKeyOn, SsUtKeyOnV and _SsVmKeyOn treat a nonzero return as
-    failure, and on success go on to read the VAB tables and _svm_cur for vabId / prog;
-    _SsVmPitchBend and _SsVmSetSeqVol ignore the result
- */
-int _SsVmVSetUp(short vabId, short prog);
-
-/*
-    note on: key each tone chosen by _SsVmSelectToneAndVag on a voice from _SsVmAlloc.  voll is the
-    volume, scaled by the score's channel volume unless seq_sep_no is 0x21; volr is used as the
-    pan.  voll == 0 does _SsVmKeyOff instead.  returns the mask of voices keyed, or -1 on setup
-    failure, a bad program index or when a tone gets no voice; for voll == 0, the _SsVmKeyOff count
- */
-int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note, unsigned short voll, unsigned short volr);
-
-/*
-    key off every voice whose note, prog, seq_sep_no and vabId all match (noise voices through
-    sub_80083638).  returns the number of voices matched
- */
-int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note);
-
-/*
-    start sample voice _svm_cur.voice: compute left/right volume from the VAB, program, tone and
-    pans (for seq_sep_no other than 0x21 also scaled by the score volume, then squared), put the
-    volumes and pitch in the register shadow (pitch also in the record's unk04), set or clear the
-    voice's reverb bit from the tone mode and queue its key on, cancelling a pending key off.
-    vagCount is ignored
- */
-void _SsVmKeyOnNow(unsigned char vagCount, unsigned short pitch);
-
-/*
-    key off voice _svm_cur.voice: clear its state, pitch and VAG index, queue the key off and
-    cancel pending key-ons that have a queued key off.  mode is ignored
- */
-void _SsVmKeyOffNow(int mode);
-
-/*
-    if the voice was keyed with this seq_sep_no, vabId and prog, set its shadow pitch for bend
-    value pbend (0x40 = none; range from the tone's pbmax / pbmin) and return 1, else return 0.
-    the tone is looked up with the current _svm_cur.field_7_fake_program, not the record's unk10;
-    on a match _svm_cur.tone and voice are also set
- */
-short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend);
-
-/*
-    does nothing
- */
-void KeyOnCheck(void);
-
-/* SPU voice attributes (UT_AKO) */
-
 /* PsyQ libspu.h SpuVolume / SpuVoiceAttr (0x40 bytes) and its mask bits */
 #ifndef SPU_VOICE_ATTR_DEFINED
 #define SPU_VOICE_ATTR_DEFINED
@@ -390,6 +270,126 @@ union SpuUnion
 };
 extern union SpuUnion* _spu_RXX;
 extern unsigned short _spu_voice_centerNote[];
+
+/*
+    store voll/volr as the score volume (each capped at 127), then recompute the left/right volume
+    shadow registers of every voice below _SsVmMaxVoice that was keyed with seq_sep_no, and mark
+    them dirty.  calls _SsVmVSetUp for each such voice, passing the record's vabId and unk10 (not
+    prog), and ignores the result.  arg3 is ignored.  returns seq_sep_no
+ */
+short _SsVmSetSeqVol(short seq_sep_no, unsigned short voll, unsigned short volr, short arg3);
+
+/*
+    latch seq_sep_no in _svm_cur and copy the score volume to *voll / *volr.  returns seq_sep_no
+ */
+short _SsVmGetSeqVol(short seq_sep_no, short* voll, short* volr);
+
+/*
+    latch seq_sep_no in _svm_cur and return the score's left volume
+ */
+short _SsVmGetSeqLVol(short seq_sep_no);
+
+/*
+    latch seq_sep_no in _svm_cur and return the score's right volume
+ */
+short _SsVmGetSeqRVol(short seq_sep_no);
+
+/*
+    call _SsVmKeyOffNow for every voice below _SsVmMaxVoice that was keyed with seq_sep_no
+ */
+void _SsVmSeqKeyOff(short seq_sep_no);
+
+/* voice manager (VM_ALOC1/VM_ALOC2/VM_F/VM_INIT) */
+
+/*
+    pick a free voice; otherwise, among the voices of the lowest priority not above the current
+    tone's priority, the one with the smallest envelope level (on a tie, the greatest age).
+    returns the voice number (_SsVmMaxVoice when none).  a picked voice gets age 0 and the tone's
+    priority (all others age by 1), and SPU noise is switched off if it was the noise voice.
+    auto_pan of the returned index is cleared even when none was picked (with _SsVmMaxVoice 24
+    that index is past the end of _svm_voice).  UT_KEY and VM_KEY pass an argument, which is
+    ignored
+ */
+char _SsVmAlloc();
+
+/*
+    prepare voice _svm_cur.voice (picked by _SsVmAlloc, or given to SsUtKeyOnV): preset its
+    envelope level to 0x7FFF, remove it from the envelope history, and put the sample start
+    address and ADSR1 / ADSR2 + _svm_damper in the register shadow.  also stores voice * 8 in
+    _svm_cur.voiceOffset and the _svm_tn index in field_0x1E.  the tone is looked up with
+    _svm_cur.field_7_fake_program (byte 0x07), not prog (byte 0x06)
+ */
+void _SsVmDoAllocate(void);
+
+/*
+    read every voice's envelope and log which are zero and, when _svm_auto_kof_mode is 0, free
+    those silent in history entries 0..14 (entry 15 is not tested); drop pending key-ons that also
+    have a key off pending; run the auto-volume / auto-pan callbacks; write the dirty shadow
+    registers through sub_8007F478; then send the key-off, key-on and reverb masks to SpuSetKey /
+    SpuSetReverbVoice and clear the key-off and key-on masks
+ */
+void _SsVmFlush(void);
+
+/*
+    initialise the voice manager for voiceCount voices (at most 24): clear the register shadow and
+    VAB bookkeeping, call SpuInitMalloc, then for each voice reset its record, load silent SPU
+    attributes through sub_8007F478 and call _SsVmKeyOffNow.  finally reset the key and reverb
+    masks (_svm_okof2 is not cleared) and mode variables, and call _SsVmFlush
+ */
+void _SsVmInit();
+
+/* voice-manager key on/off, pitch bend (VM_KEY/VM_NOWOF/VM_NOWON/VM_PB) */
+
+/*
+    not defined in these members.  SsUtKeyOn, SsUtKeyOnV and _SsVmKeyOn treat a nonzero return as
+    failure, and on success go on to read the VAB tables and _svm_cur for vabId / prog;
+    _SsVmPitchBend and _SsVmSetSeqVol ignore the result
+ */
+int _SsVmVSetUp(short vabId, short prog);
+
+/*
+    note on: key each tone chosen by _SsVmSelectToneAndVag on a voice from _SsVmAlloc.  voll is the
+    volume, scaled by the score's channel volume unless seq_sep_no is 0x21; volr is used as the
+    pan.  voll == 0 does _SsVmKeyOff instead.  returns the mask of voices keyed, or -1 on setup
+    failure, a bad program index or when a tone gets no voice; for voll == 0, the _SsVmKeyOff count
+ */
+int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note, unsigned short voll, unsigned short volr);
+
+/*
+    key off every voice whose note, prog, seq_sep_no and vabId all match (noise voices through
+    sub_80083638).  returns the number of voices matched
+ */
+int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note);
+
+/*
+    start sample voice _svm_cur.voice: compute left/right volume from the VAB, program, tone and
+    pans (for seq_sep_no other than 0x21 also scaled by the score volume, then squared), put the
+    volumes and pitch in the register shadow (pitch also in the record's unk04), set or clear the
+    voice's reverb bit from the tone mode and queue its key on, cancelling a pending key off.
+    vagCount is ignored
+ */
+void _SsVmKeyOnNow(unsigned char vagCount, unsigned short pitch);
+
+/*
+    key off voice _svm_cur.voice: clear its state, pitch and VAG index, queue the key off and
+    cancel pending key-ons that have a queued key off.  mode is ignored
+ */
+void _SsVmKeyOffNow(int mode);
+
+/*
+    if the voice was keyed with this seq_sep_no, vabId and prog, set its shadow pitch for bend
+    value pbend (0x40 = none; range from the tone's pbmax / pbmin) and return 1, else return 0.
+    the tone is looked up with the current _svm_cur.field_7_fake_program, not the record's unk10;
+    on a match _svm_cur.tone and voice are also set
+ */
+short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend);
+
+/*
+    does nothing
+ */
+void KeyOnCheck(void);
+
+/* SPU voice attributes (UT_AKO) */
 
 /*
     not defined in these members.  sub_8007F478 passes it a voice's start-address (pos | 3) or

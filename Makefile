@@ -90,7 +90,8 @@ build:
 	tools\gen_serial.exe
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -o$(OUT)\CD.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -o$(OUT)\CONFIG.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\def\DIE.C -o$(OUT)\DIEDEMO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\DIEDEMO.C -o$(OUT)\DIEDEMO.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\DIESPR.C -o$(OUT)\DIESPR.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR.C -o$(OUT)\DOOR.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\DOOR_EX.C -o$(OUT)\DOOR_EX.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)EM1001 Bio2\prog\EM10.C -o$(OUT)\EM1001.OBJ
@@ -188,7 +189,7 @@ build:
 ## CRLF build-only copy first (never written back to the source).
 	tools\lf2crlf.exe Bio2\prog\ASM.S $(OUT)\ASM_crlf.s
 	aspsx -q -G0 $(OUT)\ASM_crlf.s -o$(OUT)\ASM.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\def\MEM_OVL.C -o$(OUT)\MEM_OVL.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\def\LOADTASK.C -o$(OUT)\LOADTASK.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SND.C -o$(OUT)\SND.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL.C -o$(OUT)\SPL.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\SPL_AUTO.C -o$(OUT)\SPL_AUTO.OBJ

@@ -361,13 +361,12 @@ ULONG Sce_Normal(VOID* pAot)
 
 ULONG Sce_Message(VOID* pAot)
 {
-    // local declaration without a parameter list, kept for code generation: pDat[1] + 0x300 is
-    // passed as a full word, without USHORT narrowing
-    LONG Mess_set();
     USHORT* pDat;   // message AOT data passed to Mess_set (3 USHORT words)
 
     pDat = (USHORT*)pAot;
-    Mess_set(0, pDat[1] + 0x300, pDat[0], pDat[2] << 16);
+    // cast to an unprototyped call, needed for code generation: pDat[1] + 0x300 is passed as a full
+    // word, without USHORT narrowing
+    ((LONG (*)())Mess_set)(0, pDat[1] + 0x300, pDat[0], pDat[2] << 16);
     return 0;
 }
 
@@ -879,14 +878,6 @@ LONG Water_ck(LONG Pos_x, LONG Pos_z)
     }
     return 0;
 }
-
-typedef struct
-{
-    BOX Box;        // area checked against (check_x, check_z)
-    UCHAR Type;     // floor (sound) type returned on a hit
-    UCHAR Dummy;    // unused
-    SHORT Floor;    // floor number this record applies to; a record with bit 7 set is skipped
-} FLOOR_REC;
 
 UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor)
 {

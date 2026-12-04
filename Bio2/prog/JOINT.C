@@ -32,6 +32,10 @@
 #include "ST_SUB00.H"
 #include "SUB.H"
 
+// Rot_x and Rot_y are written together as one 32-bit word.
+#define ROT_XY(p) (*(UINT*)&(p)->Rot_x)
+#define CDIR_XY(p) (*(UINT*)&(p)->Cdir_x)
+
 VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
 {
     VECTOR v; // uniform scale vector built from pEm->Size
@@ -110,9 +114,6 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
         pP_ptr++;
     } while (--i != 0);
 }
-
-// A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
-typedef struct { ULONG w[5]; } MAT_ROT_W;
 
 VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 {
@@ -1302,10 +1303,6 @@ ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
     }
     return J_seq(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
-
-// Rot_x and Rot_y are written together as one 32-bit word.
-#define ROT_XY(p) (*(UINT*)&(p)->Rot_x)
-#define CDIR_XY(p) (*(UINT*)&(p)->Cdir_x)
 
 ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 {

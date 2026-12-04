@@ -38,6 +38,7 @@
 #include <KERNEL.H>
 #include "MEM_CARD.H"
 #include <LIBSPU.H>
+#include "PAD.H"
 
 // byte at offset o in pEm's Free[] work area, unsigned
 #define FREE_UB(o)    (((UCHAR*)ENEMY_FREE(pEm))[o])
@@ -206,7 +207,7 @@ static USHORT Em2b_life_flg40 = 0xFA;              // Em2b life, flg40 variant (
 static USHORT Em2b_life_easy_flg40 = 0xC8;         // Em2b life, easy difficulty, flg40 variant (not referenced in this object)
 
 // this object's copy of the SPL_TBL.H tables sits here, after the life tables and before the routine tables
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
 // Routine_0 state dispatch table
 static CODE_PTR Em10_routine_0[9] =

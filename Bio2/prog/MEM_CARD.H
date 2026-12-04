@@ -112,6 +112,17 @@ struct tagCFILE_INFO
     ULONG size[15];
 };
 
+struct tag_CARD
+{
+    UCHAR magic[2];     // block header magic ("SC")
+    UCHAR type;         // block type
+    UCHAR blockEntry;   // linked block number
+    UCHAR title[64];    // save title text
+    UCHAR reserve[28];  // reserved, unused
+    UCHAR clut[32];     // icon clut data
+    UCHAR icon[3][128]; // icon pixel data, up to 3 frames
+};
+
 // Save image written to the memory card: the card header, play-time counters, the player and
 // option settings and the saved game state. ENDING.H's SAVE_COPY mirrors the part from
 // Game_play_time through ExData3.
@@ -268,16 +279,7 @@ struct tagMWORK
     RECT Win_rect[2];             // Fade_adjust(1) and (2) rects
 };
 
-extern MWORK* pMwork;                     // current card work block
-extern UCHAR card_mes_data[1092];         // message string pool
-extern USHORT card_mes_ofs[76];           // per-message pool offsets
-extern UCHAR Mess_ctrl[6];                // string control codes, [0] = end
-extern UCHAR Input_wait_tbl[34];          // per-character wait counts (halved) of the SAVE_DEMO typing
-extern UCHAR Mc_slot_ofs[16];             // by Pl_id: offset in the file list name of the digit that
-                                          // Dummy16 is added to (Extreme Battle saves)
-extern MWORK Mcard;                       // memory card work block
 extern const UCHAR Mc_fname_tmpl[8];      // device path "bu00:" with its NUL, then 2 pad bytes
-extern UCHAR Save_area[21][29];           // save area names, 29-byte rows
 
 // Message index n -> pointer into card_mes_data
 #define MESS_STR(n)        (&card_mes_data[card_mes_ofs[n]])

@@ -14,6 +14,58 @@
 #include "MAIN.H"
 #include "PL_WEP2.H"
 
+// box tested by Attack_r_ck0 / Attack_r_ck1
+struct tagATTACK_WORK
+{
+    SHORT Off_x;    // local X of the box's near edge (Attack_r_ck1; the box turns with Cdir_y)
+    SHORT Off_z;    // negated local Z of the box centre
+    SHORT R_x;      // a quarter of the box length along local X, from Off_x
+    SHORT Half_R_z; // a quarter of the box half width along local Z
+};
+
+// Attack structs used by the weapon tables (Pl_weapon_tbl and the data in def\ATTACK.H)
+struct tagATTACK_SEQ
+{
+    UCHAR Tbl_no;   // At_work_top row; 0xFF = no hit check on this step, 0xFE = restart at step 0
+    UCHAR Timer;    // Attw_timer value loaded when the step starts; Weapon_at_ck does nothing while it is 0xFF
+};
+
+struct tagATTACK_WEAPON_TBL
+{
+    ATTACK_WORK3* At_work_top;   // weapon's attack-work table
+    ATTACK_SEQ* At_seq_top;      // weapon's attack-sequence table
+};
+
+struct tagATTACK_WORK3
+{
+    UCHAR Status;        // status flag; unused in this source tree
+    UCHAR Ck_kin;        // near box check mode for Set_MinMax; 0 = box not tested
+    UCHAR Ck_tyu;        // mid box check mode, as Ck_kin
+    UCHAR Ck_en;         // far box check mode, as Ck_kin
+    SHORT Off0_x;        // near-range hit box X offset
+    SHORT Off0_z;        // near-range hit box Z offset
+    SHORT R0_x;          // near-range hit box X radius
+    SHORT Half0_R_z;     // near-range hit box half Z radius
+    SHORT Off1_x;        // mid-range hit box X offset
+    SHORT Off1_z;        // mid-range hit box Z offset
+    SHORT R1_x;          // mid-range hit box X radius
+    SHORT Half1_R_z;     // mid-range hit box half Z radius
+    SHORT Off2_x;        // far-range hit box X offset
+    SHORT Off2_z;        // far-range hit box Z offset
+    SHORT R2_x;          // far-range hit box X radius
+    SHORT Half2_R_z;     // far-range hit box half Z radius
+};
+
+// ejected magazine settings (Pl_mag, PL_WEP.C)
+struct tagPL_MAG_TBL
+{
+    UCHAR Parts_no; // player model part that is ejected
+    CHAR V_y;       // initial vertical speed
+    UCHAR V_xz;     // initial horizontal speed
+    UCHAR Flg;      // bounce/placement flags, stored into the part's Timer3
+    SHORT Dir;      // heading offset added to the player's Cdir_y
+};
+
 struct tagATTACK_WEAPON_EM
 {
     ULONG Damage;       // three 10-bit damage values at bit n * 10. n: for Weapon_at_ck the attack box
@@ -27,6 +79,22 @@ struct tagATTACK_WEAPON_EM
     SHORT Ge_ue;         // upper edge of the bottom (ge) height band
     SHORT Ge_ge;         // lower edge of the bottom (ge) height band
 };
+
+// declared only: no code uses this type
+struct tagATTACK_WEAPON_EM_REN
+{
+    SHORT Tyu_ue;
+    SHORT Tyu_ge;
+};
+
+// partial-field access at byte offset 'off'
+#define PL_AT(T, p, off)    (*(T*)((CHAR*)(p) + (off)))
+
+typedef VOID (*PL_WEP_FN)(ENEMY_WORK* pEm);
+
+// Globals defined in PL_WEP.C
+
+extern ATTACK_WEAPON_TBL Pl_weapon_tbl[19][3];     // index (Type & 0xFFF) - 1, then Gun_jtg_bit[..]
 
 /*
     load the model file of the player's weapon after the first 20 parts
@@ -276,21 +344,6 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
  */
 VOID pl_mv05_w1_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
-extern UCHAR Pl_vib_tbl[18][6];    // pad-vibration table, row (Type & 0xFFF) - 2
-
-// partial-field access at byte offset 'off'
-#define PL_AT(T, p, off)    (*(T*)((CHAR*)(p) + (off)))
-
-typedef VOID (*PL_WEP_FN)(ENEMY_WORK* pEm);
-extern PL_WEP_FN Pl_weapon_init[20];       // weapon-equip init dispatch table, index Type & 0xFFF
-extern PL_WEP_FN pl_mv05_t2_init[19];      // attack set-up routine per weapon, index (Type & 0xFFF) - 1
-extern PL_WEP_FN pl_mv05_t2_spr[19];       // attack per-frame routine per weapon, index (Type & 0xFFF) - 1
-extern const CHAR s_WEP_DATA_80010fe4[];   // Cd_read file name string (.rdata)
-
-VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts);    // PLAYER.C
-VOID Pad_vib_set0(LONG Time, LONG Attr);                   // PAD.C
-VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);       // PAD.C
-VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);    // PAD.C
 
 /*
     queue the weapon's Pl_vib_tbl row: a small-motor vibration, a
@@ -299,62 +352,4 @@ VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);    // PAD
  */
 VOID Pl_weapon_vib(ENEMY_WORK* pEm);
 
-// Globals defined in PL_WEP.C
-
-// EmXX_damage_tbl: what enemy XX takes from the player's weapons, row = weapon number - 1
-extern ATTACK_WEAPON_EM Em10_damage_tbl[19];       // used by Em10 (and the other Ids listed in PL_WEP.C)
-extern ATTACK_WEAPON_EM Em15_damage_tbl[19];       // Em15 damage taken
-extern ATTACK_WEAPON_EM Em20_damage_tbl[19];       // Em20 damage taken
-extern ATTACK_WEAPON_EM Em21_damage_tbl[19];       // Em21 damage taken
-extern ATTACK_WEAPON_EM Em22_damage_tbl[19];       // Em22 damage taken
-extern ATTACK_WEAPON_EM Em24_damage_tbl[19];       // Em24 damage taken
-extern ATTACK_WEAPON_EM Em23_damage_tbl[19];       // Em23 damage taken
-extern ATTACK_WEAPON_EM Em25_damage_tbl[19];       // Em25 damage taken
-extern ATTACK_WEAPON_EM Em27_damage_tbl[19];       // Em27 damage taken
-extern ATTACK_WEAPON_EM Em28_damage_tbl[19];       // Em28 damage taken
-extern ATTACK_WEAPON_EM Em29_damage_tbl[19];       // Em29 damage taken
-extern ATTACK_WEAPON_EM Em2d_damage_tbl[19];       // Em2d damage taken
-extern ATTACK_WEAPON_EM Em2a_damage_tbl[19];       // Em2a damage taken
-extern ATTACK_WEAPON_EM Em2b_damage_tbl[19];       // Em2b damage taken
-extern ATTACK_WEAPON_EM Em2e_damage_tbl[19];       // Em2e damage taken
-extern ATTACK_WEAPON_EM Em30_damage_tbl[19];       // Em30 damage taken
-extern ATTACK_WEAPON_EM Em31_damage_tbl[19];       // Em31 damage taken
-extern ATTACK_WEAPON_EM Em33_damage_tbl[19];       // Em33 damage taken
-extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];      // Em34 damage taken, variant 0
-extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];      // Em34 damage taken, variant 1
-extern ATTACK_WEAPON_EM Em36_damage_tbl[19];       // Em36 damage taken
-extern ATTACK_WEAPON_EM Em3a_damage_tbl[19];       // Em3a damage taken
-extern ATTACK_WEAPON_EM Em3b_damage_tbl[19];       // Em3b damage taken
-extern ATTACK_WORK3 Pl_w00[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w00_s[2];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w0111[5];                   // attack-work table, no use found
-extern ATTACK_SEQ Pl_w0111_s1[7];                  // attack-sequence table, no use found
-extern ATTACK_WORK3 Pl_w02[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w02_s[2];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w05[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w05_s[2];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w06[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w06_s[4];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w07[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w07_s[7];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w08[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w08_s[9];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w0e[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w0e_s[2];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w0f[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w0f_s[3];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WORK3 Pl_w12[3];                     // weapon attack-work table used by Pl_weapon_tbl
-extern ATTACK_SEQ Pl_w12_s[3];                     // weapon attack-sequence table used by Pl_weapon_tbl
-extern ATTACK_WEAPON_TBL Pl_weapon_tbl[19][3];     // index (Type & 0xFFF) - 1, then Gun_jtg_bit[..]
-extern ATTACK_WEAPON_EM* pEnemy_damage_tbl[48];    // index Id - 0x10
-extern ATTACK_WORK3 Pl_w010[5];                    // weapon attack-work table used by Pl_weapon_tbl
-extern USHORT Plw_no[16];                          // base weapon file (FILECODE.H PLxxWxx_PLW), by player Id
-extern UCHAR W_at_ck[3][9];                        // Weapon_at_ck target part bits: row 1 if the box's Ck bit 3 is set, else 0;
-                                                   // three priority-ordered entries per height third
-extern SHORT Ghand_len[19][4];                     // Hand_ck, index (Type & 0xFFF) - 1: [0]/[1] window top/bottom offsets,
-                                                   // [2]/[3] hand height chosen by Mw_ck
-extern CHAR Mw_ck[16];                             // by player Id: Hand_ck uses Ghand_len column 2 + this
-extern UCHAR Pl_wep_mag_type[21];                  // magazine kind per weapon, index (Type & 0xFFF) - 1
-extern PL_MAG_TBL Pl_mag[4];                       // dropped-magazine part and motion settings
-extern SHORT G_rot_data_z[20];                     // G_rot Cdir_z angle per frame, ended by -32768
 #endif // PL_WEP_H

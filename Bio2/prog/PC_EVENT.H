@@ -79,6 +79,22 @@ enum
     E2_EXIT2,
 };
 
+// Computer200 state values
+enum
+{
+    C200_INIT = 0x0,
+    C200_EXIT_1 = 0xB,
+};
+
+// Computer613 state values
+enum
+{
+    C613_ENTER_USER_NAME = 0x4,
+    C613_KEYBOARD_NAME = 0x5,
+    C613_EXIT_1 = 0xB,
+    C613_EXIT_0 = 0xC,
+};
+
 /*
     per-frame handler for the DOOR LOCK SERVICE terminal, stepped by
     G.Up_eve_rtn: shows whether the hall side doors are locked, offers to use
@@ -110,51 +126,4 @@ VOID Computer_init(ULONG Cut_no, ULONG Open_flg);
  */
 VOID Computer_exit(ULONG Close_flg);
 
-// "]" (new line), passed to Cprint by Computer200 state 5 when the ID card is not held or
-// Moji.Mess_flg bit 0 is set after the prompt
-extern const UCHAR s_Pc_event_msg_80010c78[4];
-
-// Computer200 and Computer613 message strings
-extern const UCHAR s_Computer200_header_msg[52];     // "DOOR LOCK SERVICE]..."
-extern const UCHAR s_Computer200_hall_doors_released_msg[36];       // "Hall side doors: |2RELEASED|0]"
-extern const UCHAR s_Computer200_hall_doors_locked_msg[36];         // "Hall side doors: |2LOCKED|0]"
-extern const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48];    // "The doors can be unlocked by a |2CARD KEY|0."
-extern const UCHAR s_Pc_event_checking_id_card_msg[44];     // "Checking up ID CARD[025.[025.[025.[025."
-extern const UCHAR s_Pc_event_doors_lock_released_msg[36];     // "OK! Hall side doors lock released."
-extern const UCHAR Pc_event_press_any_key_msg[16];                      // "press any key]>"
-extern const UCHAR s_Register_your_fingerprint___80010d0c[28];          // "Register your fingerprint.]"
-extern const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56];     // "UMBRELLA \"RODEM\" SYSTEM] ... Ver 5.0]"
-extern const UCHAR s_C613_staff_registry_title_msg[44];     // "Culture Experiment Room Staff Registry.]]"
-extern const UCHAR s_C613_accessing_msg[40];     // "Accessing[020.[020.[020.[020.[020.]]"
-extern const UCHAR s_C613_enter_user_name_msg[24];                // "Enter your user name.]>"
-extern const UCHAR s_GUEST_80010dcc[8];                                 // "GUEST"
-extern const UCHAR s_Pc_event_name_not_registered_msg[52];     // "|1This name is not in the]researcher data base.|0]"
-extern const UCHAR s_Register_your_fingerprint__80010e08[28];           // "Register your fingerprint."
-extern const UCHAR s_Please_wait_025__025__025__025___80010e24[40];     // "Please wait[025.[025.[025.[025.[025.]"
-extern const UCHAR s_Registration_complete____80010e4c[28];             // "Registration complete.]]"
-extern const UCHAR s_C613_guest_reg_valid_24h_msg[44];    // "Guest registration is valid]for 24 hours.]"
-
-// byte data indexed via pc_mes_ofs; Computer200 stores pointers into it that are never read
-extern UCHAR pc_mes_data[160];
-
-// byte offsets into pc_mes_data used by Computer200
-extern USHORT pc_mes_ofs[10];
-
-// Computer200 state values
-enum
-{
-    C200_INIT = 0x0,
-    C200_EXIT_1 = 0xB,
-};
-
-// Computer613 state values
-enum
-{
-    C613_ENTER_USER_NAME = 0x4,
-    C613_KEYBOARD_NAME = 0x5,
-    C613_EXIT_1 = 0xB,
-    C613_EXIT_0 = 0xC,
-};
-
 #endif // PC_EVENT_H
-

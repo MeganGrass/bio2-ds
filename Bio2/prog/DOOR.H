@@ -22,71 +22,6 @@
 #include "SCA.H"
 #include "SCE0.H"
 
-struct tagMOJIDISP
-{
-    DR_MODE Moji_mode[2][16];   // text draw mode primitives, double buffered
-    SPRT Prim_sprt[2][256];     // 14-dot glyph sprite primitives, double buffered
-    SPRT_8 Prim_sprt_8[2][384]; // 8x8 glyph sprite primitives, double buffered (0x1800 bytes per buffer)
-    SPRT* pSprt_keep;           // current write position in Prim_sprt
-    SPRT_8* pSprt_8_keep;       // current write position in Prim_sprt_8
-    UCHAR Moji_buff[768];       // queued text packets (x, y, attribute, string) from Print_main
-    UCHAR* pBuff_ptr;           // current write position in Moji_buff
-    UCHAR Mess_flg;             // message display state, see MESS_FLG_* below
-    UCHAR Mess_r_no0;           // Mess_disp state number
-    UCHAR Mess_type;            // nonzero: holding confirm or cancel speeds up the text
-    UCHAR Mess_item;            // item id used when the text's item name code carries id 0
-    UCHAR Mess_wait;            // reload value for Mess_time between text steps
-    SCHAR Mess_time;            // countdown to the next text step or timeout; also times the cursor blink
-    UCHAR Mcol_init;            // set from Mcol_next when text resumes; no reader found
-    UCHAR Mcol_next;            // operand of the last 0xF9 (color) code
-    UCHAR* Mess_top;            // start of the displayed message text
-    UCHAR* Mess_end;            // end of the text revealed so far
-    UCHAR* Mess_svp;            // position of the last 0xF8 item name code, used to resume after the name
-    USHORT Mess_pos_x;          // x where mess_trans stopped; read by Branch_disp
-    USHORT Mess_pos_y;          // current text line y
-    USHORT Pos_x_def;           // message left x
-    USHORT Pos_y_def;           // message top y
-    USHORT Mess_attr;           // message draw attribute flags
-    SCHAR Timer;                // frames before a branch prompt accepts confirm
-    UCHAR dummy0;               // no use found
-    ULONG Stop_keep;            // G.Stop_flg saved when the message was set
-    ULONG Stop_data;            // bits ORed into G.Stop_flg when the message starts
-};
-
-// tagMOJIDISP.Mess_flg bits
-#define MESS_FLG_SEL_MASK   0x0F  // low nibble: chosen branch-dialogue option index (a value, not independent flags)
-#define MESS_FLG_MORE_TEXT  0x40  // set once the text scan consumes a nonzero code; only then are steps counted
-#define MESS_FLG_ACTIVE     0x80  // master flag: message/branch box is active; gates pad input and cutscene behavior in several other files
-
-// no code uses this struct
-struct tagKO_TBL
-{
-    USHORT ko_num;   // entry count
-    USHORT ko_t_off; // table offset
-};
-
-struct tagSCE_EM_SET_WORK
-{
-    UCHAR Com;        // scene script opcode
-    UCHAR Nop;        // padding byte (no-op)
-    SCHAR Em_no;      // signed; the work slot is Em_no + 2
-    UCHAR Id;         // enemy id
-    USHORT Type;      // enemy type
-    UCHAR nFloor;     // floor number
-    UCHAR Sound_flg;  // stored as the enemy's Se_type
-    UCHAR Model_type; // enemy model type
-    UCHAR Em_set_flg; // bit in the enemy flag array that blocks the spawn when set; 0xFF = none
-    SHORT Pos_x;      // spawn position x
-    SHORT Pos_y;      // spawn position y
-    SHORT Pos_z;      // spawn position z
-    SHORT Cdir_y;     // spawn direction
-    SHORT Motion;     // stored as the enemy's Timer0
-    SHORT Ctr_flg;    // stored as the enemy's Timer1
-    UCHAR _pad16;     // spawn chance in percent, read by Sce_em_set2
-};
-
-// structures
-
 /*
     per-door instance work area (0x14C bytes). 0x010..0x083 is laid out like
     MODEL_WORK and is passed as such to DoorSort / PresetObjectGT3_neo. a slot
@@ -228,6 +163,11 @@ struct tagDOOR_EX_LINE
 typedef VOID (*DOOR_PROC)(VOID);
 typedef VOID (*EM_TRANS_FUNC)(ENEMY_WORK* pEm);
 
+typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: the second half starts 0x1400 ULONGs (0x5000 bytes) into pPrepacket
+
+// DOOR_SND_HEAD as raw bytes, for copying the block by structure assignment
+typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
+
 // externs
 
 /*
@@ -237,13 +177,6 @@ typedef VOID (*EM_TRANS_FUNC)(ENEMY_WORK* pEm);
  */
 extern DOOR_WORK* pDwork[10]; // door work slot pointers, set by Door_init
 
-extern UCHAR door_msg[0x3C];  // packed lock-message glyph strings (see door_msg_ptr)
-extern USHORT door_msg_ptr[]; // offsets into door_msg for the three lock messages; sized at the definition in DOOR.C
-extern MATRIX D_LIGHTMATRIX;  // light transform matrix for door lighting (Door_Trans)
-extern MATRIX D_COLORMATRIX;  // color transform matrix for door lighting (Door_Trans)
-extern USHORT Dtex_file[56];  // FILECODE indices of the DOOR*_DO2 texture/sound files, by Dtex_type
-extern DOOR_INFO Dinfo[55];   // per-texture-type CD layout for Dtex_file, indexed by Dtex_type
-
 // fixed work memory addresses; each is reached through a constant rather than a pointer variable
 
 // views of the door data loaded at DOOR_DATA_ADDR; raw is 81,336 bytes, the size of the largest DOOR*_DO2 file
@@ -252,8 +185,6 @@ typedef union
     DOOR_DATA hdr;      // file header view
     UCHAR raw[0x13DB8]; // raw byte view
 } DOOR_DATA_BUF;
-
-extern const RCUT Door_camera; // Door_init camera initialiser (rodata)
 
 // Extreme Battle door sequence (DOOR_EX.C)
 
@@ -285,7 +216,6 @@ typedef struct
 } DOOR_EX_WORK;
 
 extern DOOR_EX_WORK Door_exb_work; // Extreme Battle clear-sequence state
-extern VCUT Ex_battle_cam1;        // Extreme Battle camera-switch cut
 
 /*
     the four result-screen messages, packed with no padding between them
@@ -296,9 +226,8 @@ typedef struct
     UCHAR Time[0x15];   // "clear time" line; digits patched at [0xB..0x12]
     UCHAR Push[0x12];   // "press button" prompt
     UCHAR Line1a[0x1F]; // second line, shown when (Door_exb_work.flg & 0x1F) == 0
-    UCHAR Line1b[0x26]; // second line, shown when (Door_exb_work.flg & 0x1F) != 0
+    UCHAR Line1b[0x1E]; // second line, shown when (Door_exb_work.flg & 0x1F) != 0
 } DOOR_EX_MESS;
-extern DOOR_EX_MESS Door_ex_mess; // the four result-screen messages (see DOOR_EX_MESS)
 
 extern const UCHAR StgNxt[]; // Cd_read message string for the clear-screen file ("stg.nxt")
 
@@ -338,15 +267,6 @@ VOID Door_scheduler_main(VOID);
     is pending, sets Main.Vloop to 2, clears SYS_DOOR_PROCESS and ends the task
  */
 VOID Door_exit(VOID);
-
-/*
-    selects this frame's subdivision packet buffer and zeroes Ctr1; then for
-    each active door slot, builds the rotation M, sets the back colour and
-    light matrices (the light matrix uses Workm as left by the previous
-    update), steps the brightness animation, rebuilds Workm from the parent
-    matrix and calls DoorSort to sort its polygons
- */
-static VOID Door_Trans(VOID);
 
 /*
     GTE polygon transform, back-face cull, lighting and OT sort for one door
@@ -391,99 +311,17 @@ VOID Bgm_unlock_ck(VOID);
 
 u_long* DivideGT3(SVECTOR* v0, SVECTOR* v1, SVECTOR* v2, u_long* uv0, u_long* uv1, u_long* uv2, CVECTOR* rgb0, CVECTOR* rgb1, CVECTOR* rgb2, POLY_GT3* s, u_long* ot, DIVPOLYGON3* divp); // libgte function, not declared in LIBGTE.H
 
-// Extreme Battle door sequence (DOOR_EX.C)
+#ifdef _DOOR_C_
 
 /*
-    Extreme Battle door sequence driver: walks pDoor_proc_tbl_ex until a
-    NULL entry and then exits the task
+    selects this frame's subdivision packet buffer and zeroes Ctr1; then for
+    each active door slot, builds the rotation M, sets the back colour and
+    light matrices (the light matrix uses Workm as left by the previous
+    update), steps the brightness animation, rebuilds Workm from the parent
+    matrix and calls DoorSort to sort its polygons
  */
-VOID Door_main_ex(VOID);
+static VOID Door_Trans(VOID);
 
-/*
-    phase 0: records the clear time in frames, starts a player motion and saves
-    the time, rounded down to whole seconds, in ExData / ExData3. when the low
-    byte of Item_flg[7] is 0xFF it additionally only flags a stage hand-over;
-    otherwise it fades the BGM, loads the clear screen files and sound, plays
-    XA and sets up the logo sprite. then sets up the camera and light
- */
-VOID Door_proc_ex_init(VOID);
-
-/*
-    phase 1: for the remaining cnt frames animates and draws the player while
-    the camera orbits, with fades 0 and 3 held at level 0x400; then sets cnt to
-    60
- */
-VOID Door_proc_ex_move(VOID);
-
-/*
-    phase 2: draws the held pose for cnt frames, starting a fade when 15
-    remain. a stage hand-over then sets the next stage, clears SYS_DOOR_PROCESS
-    and Zapping_flg bit 0x3F, toggles the low byte of Item_flg[7] and ends the
-    sequence; otherwise sets up the two result text lines. turns fade 3 off in
-    both cases
- */
-VOID Door_proc_ex_end(VOID);
-
-/*
-    phase 3: shows the zooming clear logo until the XA track ends
- */
-VOID Door_proc_ex_xa_wait(VOID);
-
-/*
-    phase 4: formats the clear time, types out the time line and the second
-    message line character by character, then blinks the prompt until a pad
-    button is pressed; restarts the play time reference and clears
-    SYS_DOOR_PROCESS and Zapping_flg bit 0x3F
- */
-VOID Door_proc_ex_result(VOID);
-
-/*
-    copies the current room cut into Door_exb_work.rcut and computes the
-    orbit parameters for the clear cinematic
- */
-VOID Door_proc_ex_rcut(VOID);
-
-/*
-    per-frame camera update: orbits around the player while easing the orbit
-    centre / target towards the player's root part, reduces ViewR while ViewR
-    >> 7 exceeds 0xD0, and installs the view matrix
- */
-VOID Door_proc_ex_Set_View(VOID);
-
-/*
-    clears the four switch-zone points of Ex_battle_cam1 and makes it the
-    current camera-switch cut
- */
-VOID Door_proc_ex_vcut(VOID);
-
-/*
-    rebuilds the current cut's lighting: ambient 0x80, light 1-2 colours zero,
-    light 0 grey 0x78 (L 4000) 400 above parts[8] of the player; its z position
-    is taken from the part's x translation
- */
-VOID Door_proc_ex_lit(VOID);
-
-/*
-    stage hand-over: points the pending door AOT at stage 6 room 0 with a fixed
-    start position and direction
- */
-VOID Door_proc_ex_next_set(VOID);
-
-/*
-    copies the EDT/VH block out of the clear-screen data (file STG_NXT, offset
-    0x2A20) to DOOR_SND_HEAD_ADDR, opens it as VAB slot 0 and transfers the
-    sample body that follows, waiting for the transfer to finish
- */
-VOID Door_proc_ex_snd_load(VOID);
-
-/*
-    shrinks the clear logo sprite, 2 px of extra half-width per frame, until
-    that extra reaches -2, then keeps that size and switches to the opaque
-    code; sets fade 0 to level 0x400 (without the blue mask while shrinking)
-    and always adds the sprite to G.pOt0 entry 5
- */
-VOID Door_proc_ex_ft4_trans(POLY_FT4* pFt4);
-
-extern DOOR_PROC pDoor_proc_tbl[4]; // Door_init/Door_move/Door_exit dispatch table (DOOR.C)
+#endif // _DOOR_C_
 
 #endif // DOOR_H

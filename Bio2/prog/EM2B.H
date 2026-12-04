@@ -24,6 +24,8 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "OBA.H"
+#include "ESP.H"
 
 #define EF(p) ((EM2B_FREE*)((CHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
 
@@ -37,16 +39,46 @@
 #define Gacha_ch ((INT (*)())Gacha_ch)  // no prototype: the project prototype returns ULONG
 #define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // called with halfword args and result: the project prototype uses LONG
 
-extern VOID Pad_vib_set0(LONG Time, LONG Attr); // queues a small-motor vibration, Attr being its delay
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr); // queues a large-motor vibration at Power
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);   // queues a large-motor vibration fading from Pow_st to Pow_ed
-extern MATRIX GsIDMATRIX;   // PlayStation identity matrix
-extern SHORT Bomb_tbl[2][30];   // per-frame blast distances for exploding parts (MD_SUB.C)
-extern VOID Em_seq_sound(ENEMY_WORK* pEm);  // plays the sound flagged in the current sequence word
-extern VOID Oba_ck_em(ENEMY_WORK* pEm); // pushes this enemy out of other live enemies
-extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);    // collision against the room's SCA data
-extern VOID Em_dead_flg_on(ENEMY_WORK* pEm);    // sets this enemy's saved death flag
-extern UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec);    // Esp_call with DirY and Id2 packed in one word
+struct tagEM2B_FREE
+{
+    ULONG Rno_bak;          // last update's Routine_0..3 word; Mot_play_init compares it to force a motion restart
+    USHORT Attribute;       // behavior bit flags, see EM2B_ATTR_* below
+    SCHAR Breast_Rno; // chest-attack routine step
+    SCHAR Dm_wep;     // weapon type that caused the current damage, from Routine_1
+    CODE_PTR Dm_eff_func;   // damage-effect callback, called each update while non-null
+    CODE_PTR At_eff_func;   // attack-effect callback, called while non-null; only ever cleared
+    UCHAR Dm_eff_rtn;       // damage-effect routine step
+    SCHAR At_eff_rtn; // only cleared at init
+    SCHAR At_wait;    // attack-cooldown timer
+    SCHAR Old_dir;    // previous-frame direction to the player
+    SHORT Pold_x;           // previous arm/limb position used for pushback, x
+    SHORT Pold_z;           // previous arm/limb position used for pushback, z
+    SHORT Bak_x;            // backed-up position, x
+    SHORT Bak_z;            // backed-up position, z
+    USHORT Escape_cnt;      // frames since the last successful hit/escape
+    UCHAR Fire_light_flg;    // while nonzero Em2b_fire_light_set is called each update
+};
+
+// tagEM2B_FREE.Attribute bits
+#define EM2B_ATTR_DASH     0x01  // dash attack in progress; suppresses the normal hit-reaction/pain-animation roll while set
+#define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; set at spawn and never cleared, so the gate is always open
+#define EM2B_ATTR_DEAD     0x04  // death sequence has begun; stops the chest/"breast" appendage idle animation
+#define EM2B_ATTR_HOLD     0x08  // player has been fatally grabbed; switches to pulling the dying player in for the kill animation instead of applying more incremental damage
+
+struct tagPARTS_FLY
+{
+    USHORT Parts_no;    // body-part index of the flying/detached part
+    SHORT Dir_y;        // flight direction offset added to the enemy's Cdir_y
+    SHORT Spd;          // horizontal flight speed
+    SHORT Add;          // per-frame acceleration added to Spd
+    SHORT Spd_y;        // vertical (fall/bounce) speed
+    SHORT Timer;        // frames since launch, drives the gravity/bounce curve
+    SHORT Cdirspd;      // part spin speed (Cdir_z)
+    SHORT Cdiradd;      // per-frame acceleration added to Cdirspd (bounce direction)
+    SHORT Cflg;         // which half-turn the spin is currently in
+    SHORT Smoke_flg;    // smoke-trail effect enable flag
+};
+
 
 // functions of EM2B.C
 

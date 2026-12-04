@@ -222,49 +222,10 @@ ULONG Select_moji_tbl[161][4] =    // initial message-window records (SELECT_MOJ
     { 0x00E600A6, 0x000A0008, 0x00000000, 0x00800201 },    // 160 //
 };
 
-UCHAR Select_str[4][7][30] =    // 7 message strings per scenario: name, three weapons, Ink Ribbon, two further item lines
-{
-    {    // 0: Ada //
-        { 'A', 'd', 'a', ' ', 'W', 'o', 'n', 'g', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                  // 0 //
-        { '[', '0', '0', '7', 'C', 'o', 'l', 't', '.', 'S', '.', 'A', '.', 'A', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 1 //
-        { '[', '0', '0', '5', 'M', 'A', 'C', '1', '1', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                // 2 //
-        { '[', '0', '0', '5', 'B', 'o', 'w', ' ', 'G', 'u', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                            // 3 //
-        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
-        { '[', '0', '0', '5', 'M', 'i', 'x', 'e', 'd', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                        // 5 //
-        { ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                                  // 6 //
-    },
-    {    // 1: Leon //
-        { 'L', 'e', 'o', 'n', ' ', 'S', '.', 'K', 'e', 'n', 'n', 'e', 'd', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 0 //
-        { '[', '0', '0', '7', 'H', '&', 'K', ' ', 'V', 'P', '7', '0', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                        // 1 //
-        { '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 't', 'o', 'n', ' ', 'M', '1', '1', '0', '0', '-', 'P', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0 },        // 2 //
-        { '[', '0', '0', '5', 'D', 'e', 's', 'e', 'r', 't', ' ', 'E', 'a', 'g', 'l', 'e', ' ', '5', '0', 'A', '.', 'E', '.', ']', 0, 0, 0, 0, 0, 0 },    // 3 //
-        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
-        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 5 //
-        { '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                          // 6 //
-    },
-    {    // 2: Claire //
-        { 'C', 'l', 'a', 'i', 'r', 'e', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 0 //
-        { '[', '0', '0', '7', 'M', '7', '9', ' ', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'L', 'a', 'u', 'n', 'c', 'h', 'e', 'r', 0, 0, 0, 0, 0, 0 },    // 1 //
-        { '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'F', 'l', 'a', 'm', 'e', ' ', 'R', 'o', 'u', 'n', 'd', 's', 0, 0, 0, 0, 0, 0 },    // 2 //
-        { '[', '0', '0', '5', 'G', 'r', 'e', 'n', 'a', 'd', 'e', ' ', 'A', 'c', 'i', 'd', ' ', 'R', 'o', 'u', 'n', 'd', 's', ']', 0, 0, 0, 0, 0, 0 },    // 3 //
-        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
-        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                    // 5 //
-        { '[', '0', '0', '5', 'B', 'l', 'u', 'e', ' ', 'H', 'a', 'r', 'b', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                          // 6 //
-    },
-    {    // 3: Chris //
-        { 'C', 'h', 'r', 'i', 's', ' ', 'R', 'e', 'd', 'f', 'i', 'e', 'l', 'd', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 0 //
-        { '[', '0', '0', '7', 'B', 'e', 'r', 'e', 't', 't', 'a', '-', 'M', '9', '2', 'F', 'S', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },              // 1 //
-        { '[', '0', '0', '5', 'R', 'e', 'm', 'i', 'n', 'g', 't', 'o', 'n', ' ', 'M', '1', '1', '0', '0', '.', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0 },          // 2 //
-        { '[', '0', '0', '5', 'R', 'o', 'c', 'k', 'e', 't', ' ', 'L', 'a', 'u', 'n', 'c', 'h', 'e', 'r', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },            // 3 //
-        { '[', '0', '0', '5', 'I', 'n', 'k', ' ', 'R', 'i', 'b', 'b', 'o', 'n', ']', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 4 //
-        { '[', '0', '0', '5', 'F', '.', 'A', 'i', 'd', ' ', 'S', 'p', 'r', 'a', 'y', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      // 5 //
-        { ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                                  // 6 //
-    },
-};
+#include "DEF\MSG_SEL.H"
 
-MATRIX Select_light_mtx[4] = { 0 };    // per-model light direction matrix
-
-MATRIX Select_light_col[4] = { 0 };    // per-model light colour matrix
+MATRIX Select_light_mtx[4] = { 0 }; // per-model light direction matrix
+MATRIX Select_light_col[4] = { 0 }; // per-model light colour matrix
 
 ULONG Select_dir_L[4][4] =    // [current cursor][model] target L_spl for the turntable
 {
@@ -344,22 +305,22 @@ USHORT Select_tim_cd[4] =    // PLW file whose TIM is loaded into each model's t
     PL0BW08_PLW,  // 3 //
 };
 
-VOID* Select_main_proc_tbl[6] =    // Select_main state routines
+CODE_PTR Select_main_proc_tbl[6] = // Select_main state routines
 {
-    (VOID*)Select_init,         // 0 //
-    (VOID*)Select_fade_in,      // 1 //
-    (VOID*)Select_cursor_move,  // 2 //
-    (VOID*)Select_decide,       // 3 //
-    (VOID*)Select_fade_out,     // 4 //
-    (VOID*)Select_exit,         // 5 //
+    Select_init,         // 0 //
+    Select_fade_in,      // 1 //
+    Select_cursor_move,  // 2 //
+    Select_decide,       // 3 //
+    Select_fade_out,     // 4 //
+    Select_exit,         // 5 //
 };
 
-VOID* Select_light_proc_tbl[4] =    // Select_light_ctrl state routines
+CODE_PTR Select_light_proc_tbl[4] = // Select_light_ctrl state routines
 {
-    (VOID*)Select_light_wait,  // 0 //
-    (VOID*)Select_light_up,    // 1 //
-    (VOID*)Select_light_on,    // 2 //
-    (VOID*)Select_light_down,  // 3 //
+    Select_light_wait,  // 0 //
+    Select_light_up,    // 1 //
+    Select_light_on,    // 2 //
+    Select_light_down,  // 3 //
 };
 
 ULONG Select_moji_end = 0;    // message print finished flag
@@ -385,9 +346,13 @@ UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end
 #endif
 
 SELECT_VIEW Select_view;    // camera used by Select_view_init and Select_pl_trans
+SELECT_WORK Select_wk;      // overlay work block
 
-SELECT_WORK Select_wk;    // overlay work block
-
+/*
+    runs the select screen task: each frame calls the Select_main_proc_tbl
+    routine for Main_no, then animates and draws the models and the message
+    window. never returns here (Select_exit ends the task)
+ */
 VOID Select_main(VOID)
 {
     Select_wk.Main_no = 0;
@@ -397,7 +362,7 @@ VOID Select_main(VOID)
 
     do
     {
-        ((VOID (*)(VOID))Select_main_proc_tbl[Select_wk.Main_no])();
+        Select_main_proc_tbl[Select_wk.Main_no]();
         Select_pl_move();
         Select_pl_main();
         Select_moji_ctrl();
@@ -601,6 +566,11 @@ VOID Select_sprt_init(VOID)
     }
 }
 
+/*
+    reads the PLW file Select_tim_cd[Cursor_no] into pWork and uploads its TIM
+    image (0x1C x 0x20 halfwords, placed by the model's Tpage) and 16-colour
+    CLUT (row 0x1E1 + Clut)
+ */
 VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
 {
     TIM_IMAGE tim; // TIM header filled in by ReadTIM
@@ -677,6 +647,11 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
     return pWork;
 }
 
+/*
+    uploads a TIM at texture page G.Ctpage and its CLUT at row 480 + G.Cclut,
+    advancing both, then loads a second CLUT from word 0x4088 of the file one
+    row below
+ */
 VOID Select_mapping_tim(ULONG* pTim)
 {
     TIM_IMAGE tim; // TIM header filled in by ReadTIM
@@ -718,6 +693,11 @@ VOID Select_bg_load(VOID)
     Select_mapping_tim(SELECT_HEAP_BASE);
 }
 
+/*
+    Claire model setup: sets the Atd[0] box, positions parts 0xF..0x12 and ORs
+    0x41 (present, keep Workm) into their Be_flg, and parents part 0x13 on part
+    0xB
+ */
 VOID Select_claire_set(ENEMY_WORK* pEm)
 {
     register PARTS_W* pP;    // walks the model parts (base of the parts array)
@@ -768,6 +748,10 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     pP[0x13].pOya_parts = (ULONG*)&pRoot->Pos_x;
 }
 
+/*
+    Ada model setup: sets the Atd[0] box and re-parents part 0xF to the root
+    part with its Be_flg cleared
+ */
 VOID Select_ada_set(ENEMY_WORK* pEm)
 {
     PARTS_W* pP; // base of the model parts array
@@ -936,6 +920,10 @@ VOID Select_decide(VOID)
     Select_wk.Main_no = 4;
 }
 
+/*
+    queues background slots 0..7, 10 and 11, in states 0..2 the blinking cursor
+    arrows (slots 8 and 9, not while rotating), and the name label
+ */
 VOID Select_sprt_disp(VOID)
 {
     register SELECT_WORK* pSel = &Select_wk; // local alias for global Select_wk state
@@ -1077,6 +1065,10 @@ VOID Select_exit(VOID)
     Task_exit();
 }
 
+/*
+    lights and sorts the GT3 and GT4 polygons of Ada's root part (the
+    vertex-blended mesh, which has Be_flg 0x4000, do not draw)
+ */
 VOID Select_ada_disp(ENEMY_WORK* pEm)
 {
     MATRIX mtx1;     // world-screen matrix copy used as the rotation/translation
@@ -1109,6 +1101,10 @@ VOID Select_ada_disp(ENEMY_WORK* pEm)
     SortGT4_neo(pTmd2, pPkt2, Cv, D0);
 }
 
+/*
+    composes the matrices of Ada's parts 0, 1, 2, 5, 9 and 12, runs her five
+    vertex-blend groups (MulJh) and draws the result with Select_ada_disp
+ */
 VOID Select_ada_sort(ENEMY_WORK* pEm)
 {
     MATRIX M; // unused, kept only so sp offsets line up
@@ -1138,6 +1134,10 @@ VOID Select_ada_sort(ENEMY_WORK* pEm)
     Select_ada_disp(pEm);
 }
 
+/*
+    runs the character's extra per-frame part step: Op_PartsSort05 for Claire
+    (Id 1), Select_ada_sort for Ada (Id 14)
+ */
 VOID Select_pl_sort(ENEMY_WORK* pEm)
 {
     if (pEm->Id == 0x01)
@@ -1150,12 +1150,16 @@ VOID Select_pl_sort(ENEMY_WORK* pEm)
     }
 }
 
+/*
+    runs the light state routine of model Routine_0, moves its light beside the
+    model, recomputes it and loads its light and colour matrices
+ */
 VOID Select_light_ctrl(ENEMY_WORK* pEm)
 {
     SELECT_LIGHT* pLt; // light state of this model
 
     pLt = &Select_wk.Light[pEm->Routine_0];
-    ((VOID (*)(ENEMY_WORK*, ULONG*))Select_light_proc_tbl[pLt->Wait])(pEm, (ULONG*)&pLt->Wait);
+    Select_light_proc_tbl[pLt->Wait](pEm, (ULONG*)&pLt->Wait);
 
     pLt->X = (SHORT)pEm->Pos_x + 0x4B0;
     pLt->Y = (SHORT)pEm->Pos_y - 1000;
@@ -1299,6 +1303,10 @@ VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol)
     pCl->m[2][0] = pCol[2] << 4;
 }
 
+/*
+    builds the model's root rotation, sets the select camera and projection and
+    draws its present parts with ko_joint_trans2. Be_flg and pPos are not used
+ */
 VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
 {
     MATRIX M; // unused, kept only so sp offsets line up for the matching build
@@ -1611,6 +1619,10 @@ VOID Select_pl_rot(VOID)
     }
 }
 
+/*
+    copies one 16-byte record template into a message-window record, adding the
+    CLUT of VRAM (0, 0x1EF) to Word2
+ */
 VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
 {
     SELECT_MOJI_REC* pD; // destination record
@@ -1625,6 +1637,11 @@ VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
     pDst[3] = pS->Ot + (pS->R << 8) + (pS->G << 16) + (pS->Vis << 24);
 }
 
+/*
+    builds and queues eight DR_MODE packets (tpage 0x9A) in G.Ot1 slots 0..7.
+    they lie sizeof(SELECT_MOJI) past the message work (stride 0x60 per draw
+    buffer, 0xC per packet) and are filled from the last one down
+ */
 VOID Select_moji_dm_set(VOID)
 {
     SELECT_MOJI* pM; // message window work
@@ -1640,6 +1657,10 @@ VOID Select_moji_dm_set(VOID)
     } while (i != 0);
 }
 
+/*
+    clears the message window and copies the record templates into its 141
+    records
+ */
 VOID Select_moji_init(VOID)
 {
     SELECT_MOJI* pM; // message window work
@@ -1654,6 +1675,13 @@ VOID Select_moji_init(VOID)
     pM->Blink = 0;
 }
 
+/*
+    types pStr into the message window, one printable character every Wait
+    calls (the whole string at once when Wait is 0). ']' starts a new line,
+    '[ddd' sets a pause of ddd calls, '|d' sets the colour number. returns 1
+    and sets *pEnd on the call that reaches the end, else 0; does nothing while
+    *pEnd is set
+ */
 ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
 {
     register SELECT_MOJI* pM; // message window work

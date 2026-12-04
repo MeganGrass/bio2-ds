@@ -14,6 +14,9 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
+// A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
+typedef struct { ULONG w[5]; } MAT_ROT_W;
+
 // Animation table header at Kan.
 typedef struct tagKAN_HEAD
 {

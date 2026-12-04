@@ -13,6 +13,7 @@
 #include "DEF\TYPES.H"
 #include "MAIN.H"
 #include "EM_SUB.H"
+#include "SND.H"
 
 /*
     this overlay calls Rnd() as a plain int-returning function, with no andi
@@ -29,10 +30,37 @@
 #define EM_PLDM Em129_Pldm
 #endif
 
-extern VOID Pad_vib_set0();      // queues a small-motor vibration (time, delay)
-extern VOID Pad_vib_set1();      // queues a large-motor vibration (time, power, delay)
-extern VOID Pad_vib_fade_set();  // queues a large-motor power fade (time, start, end, delay)
-extern VOID Snd_se_stad();       // queues a stationary-bank sound effect at a position
+struct tagEM29_FREE
+{
+    SHORT R;               // orbit angle around the perch point
+    SHORT Spd_r;           // orbit angular speed
+    SHORT Dest_dir;        // destination flight direction
+    USHORT Attribute;      // behavior bit flags, see EM29_ATTR_* below
+    SHORT Dest_x;          // hold-target destination position, x
+    SHORT Dest_y;          // hold-target destination position, y
+    SHORT Dest_z;          // hold-target destination position, z
+    UCHAR Target_no;       // index into Hold_tbl for the current hold point
+    UCHAR Foot_die_flg;    // "killed by foot" death flag
+    UCHAR Spark_timer;     // spark-effect frame timer
+};
+
+// EM29_FREE.Attribute bits (EM29.C)
+#define EM29_ATTR_GRAB_ACTIVE  0x0001  // Em29_fly: approaching/holding a grab target; cleared on abort (in Em29_fly) or on landing from a dropped grab (Em29_fall)
+#define EM29_ATTR_GRAB_HIT     0x0002  // Em29_fly: set on getting within 200 of the hold point; homing is skipped while set, and the outer radius check aborts and clears it
+#define EM29_ATTR_FOOT_KILLED  0x0004  // EM_MAIN: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
+#define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the EM_MAIN position clamp and foot-stomp check; cleared once a grab lands
+
+struct tagHOLD_TBL
+{
+    USHORT Parts_no;    // player body-part index this hold point attaches to
+    SHORT Pos_x;         // hold local position offset, x
+    SHORT Pos_y;         // hold local position offset, y
+    SHORT Pos_z;         // hold local position offset, z
+    SHORT Dir_x;         // hold local rotation, x
+    SHORT Dir_y;         // hold local rotation, y
+    SHORT Dir_z;         // hold local rotation, z
+};
+
 
 /*
     per-frame roach update. even while stopped: while any roach holds, the one

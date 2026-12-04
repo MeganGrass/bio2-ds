@@ -9,6 +9,7 @@
  */
 #include "EM26.H"
 #include "DEF\FLAG.H"
+#include "PAD.H"
 
 #define EF ((EM26_FREE*)EM_FREE_AREA(pEm)) // this enemy's EM26_FREE work area
 
@@ -85,7 +86,7 @@ static UCHAR dieblood_type_tbl[20] =
 };
 
 // { Id, Type, Dir, Zoom } effect settings, indexed by Set_blood type & 0x7F
-static EM26_BLOOD_TBL blood_id_tbl[5] =
+static BLOOD_DIR_TBL blood_id_tbl[5] =
 {
     { 0, 25, 0, 4096 }, // 0 //
     { 0, 1, 2048, 2048 }, // 1 //
@@ -651,7 +652,7 @@ static VOID Set_blood(ENEMY_WORK* pTg, UCHAR parts, UCHAR type)
     register PARTS_W* pP_ptr; // body part the blood spawns from
     SVECTOR Sv; // blood effect spawn position
     register LONG dir; // blood effect direction
-    register EM26_BLOOD_TBL* tbl; // blood_id_tbl entry for this blood type
+    register BLOOD_DIR_TBL* tbl; // blood_id_tbl entry for this blood type
 
     tbl = &blood_id_tbl[type & 0x7F];
 

@@ -111,17 +111,42 @@ struct ESP_WORK
 #pragma pack(pop)
 #endif
 
+struct tagSPRITEGp
+{
+    UCHAR U;        // sprite texture U coordinate
+    UCHAR V;        // sprite texture V coordinate
+    SCHAR Ofsx;     // X offset from the hotspot
+    SCHAR Ofsy;     // Y offset from the hotspot
+};
+
+// ESP data block header: the first words of a pEspdt[] entry, read as ULONG words so the struct starts at the
+// entry address. Clut (+4) and Tpage (+6) are the values Esp_call* copy into ESP_WORK.Clut/Tpage. Anmseq[0] starts
+// at +8, so its Time byte is at +10, which Esp_call* copies into ESP_WORK.Anm_time. Ndat 8-byte animation entries
+// are followed by Unk_02 4-byte SPRITEGp entries, and then by the move table.
+typedef struct
+{
+    USHORT Ndat;           // number of animation entries
+    USHORT Unk_02;         // number of sprite group (SPRITEGp) entries after them
+    USHORT Clut;           // copied into ESP_WORK.Clut
+    USHORT Tpage;          // copied into ESP_WORK.Tpage
+    SSEQUENCE Anmseq[1];   // Anmseq[0].Time copied into ESP_WORK.Anm_time
+} ESP_DATA_HDR;
+
+// the part of ESP_WORK after the MSEQUENCE (from Be_flg on); assigning it copies the 0x64 bytes as one block,
+// which is how a child slot is made from its parent
+typedef struct
+{
+    ULONG w[(sizeof(ESP_WORK) - sizeof(MSEQUENCE)) / 4];   // raw words of the body
+} ESP_BODY_W;
+
 // ESP_PM_MATW/VRES/TMP (used by Esp_pos_matrix; Gun_light_set also uses TMP) sit in the PS1 ScratchPad: matw at 0x1F800000, vres at 0x1F800020, tmp at 0x1F80002C.
 #define ESP_PM_MATW ((MATRIX*)(ScratchPad + 0x00))
 #define ESP_PM_VRES ((VECTOR*)(ScratchPad + 0x20))
 #define ESP_PM_TMP  ((SVECTOR*)(ScratchPad + 0x2C))
 
 extern ESP_WORK* pESP;         // currently dispatched effect slot
-extern UCHAR Espid[16];        // loaded effect-data IDs, 0..7 core and 8..15 room (0xFF = unused)
-extern ULONG* pEspdt[64];      // per-ID effect data-table pointers
-extern ULONG* pEspmv[64];      // per-ID effect move-table pointers
 extern ESP_WORK Esp[96];       // effect sprite slot pool
-extern VOID* Esp_tblj[96];     // per-routine-index dispatch table
+extern CODE_PTR Esp_tblj[96];  // per-routine-index dispatch table
 
 /*
     reads up to 8 effect ids from ptr8 (stopping at 0xFF) into Espid[type..]
@@ -131,12 +156,16 @@ extern VOID* Esp_tblj[96];     // per-routine-index dispatch table
  */
 extern UCHAR Esp_data_set0(UCHAR* ptr8, ULONG* ptr32, ULONG addr, ULONG type);
 
+#ifdef _ESP_C_
+
 /*
     loads the room effect TIMs (offsets read backwards from plong, relative
     to ptr) into VRAM, stores each CLUT and the low byte of the texture page
     in the effect's data header and adds the VRAM y to its sprite group V
  */
 static VOID Esp_data_set1(ULONG* plong, ULONG* ptr);
+
+#endif      // _ESP_C_
 
 /*
     clears Be_flg of all effect slots and resets the id and table arrays, reads
@@ -206,25 +235,6 @@ extern VOID Esp_die(VOID);
     no return value is set, and the callers discard it
  */
 extern UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat);
-
-/*
-    set Routine0 for a single ESP slot by work-number index; returns
-    wk_no * sizeof(ESP_WORK), untruncated, which no caller in the project
-    uses
- */
-extern ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn);
-
-/*
-    set Transx = magx and Free2 = low byte of sinx on all slots matching id,
-    tp (and pmat, unless it is NULL); returns 0, the finished loop test
- */
-extern UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat);
-
-/*
-    set Transy = magy and Free3 = siny on all slots matching id, tp (and
-    pmat, unless it is NULL); returns 0, the finished loop test
- */
-extern UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat);
 
 /*
     per-frame ESP update: first runs Routine0 of slots with Be_flg bit 15 (a

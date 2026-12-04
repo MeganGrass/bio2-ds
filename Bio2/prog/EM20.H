@@ -12,6 +12,9 @@
 #define EM20_H
 
 #include "DEF\TYPES.H"
+#include "PAD.H"
+#include "JOINT.H"
+#include "OBA.H"
 
 #ifdef OVL_24
 #define EM_MAIN     Em220
@@ -21,16 +24,45 @@
 #define PLDIE_EM    Pldie_Em120
 #endif
 
-#include "DEF\KR_PROTO.H"
+#include "MAIN.H"
+#include "EM_SUB.H"
+#include "PLAYER.H"
+#include "ROOM.H"
+#include "OMA.H"
+#include "SCA.H"
 
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                               // PAD.H; queues a small-motor vibration, Attr = delay
-extern VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);                   // PAD.H; queues a large-motor vibration at Power, Attr = delay
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr); // PAD.H; queues a large-motor power fade, Attr = delay
+// calls made without a parameter list (arguments are not narrowed), as the matching build needs
+#define Rnd ((INT (*)())Rnd)
+#define Cdir_ck ((INT (*)())Cdir_ck)
 
-extern VOID Em_dead_flg_on(ENEMY_WORK* pEm);               // EM_SUB.H; sets the enemy's bit in Enemy_flg or Enemy_flg2
-extern VOID Em_seq_sound(ENEMY_WORK* pEm);                 // EM_SUB.H; plays the sound effect encoded in the current animation frame
-extern ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);    // JOINT.H; advances the motion sequencer one frame
-extern VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id);       // OBA.H; collision against the room's SCA (static collision) data
+struct tagEM20_FREE
+{
+    UCHAR Area_keep;    // held room-area number for this zombie's wander target
+    UCHAR Jump_flg;     // jump/lunge-attack in-progress flag
+    SHORT Stress;       // stress level; past 450 forces Spin_flg
+    UCHAR Spin_flg;     // requests Routine_2 = 2, then cleared
+    UCHAR Fix_cnt;      // frames remaining fixed on the current destination
+    UCHAR Hit_type;     // attack hit-check result: 0 no hit yet, else 1 or 2 by hit kind
+    UCHAR Blood;        // number of blood effects Set_blood may still spawn
+    UCHAR Em_next;      // one-shot latch used by several states
+    UCHAR Kage_routine; // shadow-draw routine selector
+    UCHAR Bang_ok;      // tested with Jump_flg in a damage check
+    UCHAR Combo_flg;    // combo-reaction counter/flags; bit 7 blocks another combo
+    SHORT Dash_turn;    // turn-rate limit while dashing
+    UCHAR Kill_ok;      // no access found in EM20.C
+    UCHAR Target_pl;    // 0 = target G.Player, nonzero = target the sub-player
+    SHORT Yori_fx;      // "approach" target offset, x
+    SHORT Yori_fz;      // "approach" target offset, z
+    UCHAR No_hit;       // while nonzero Atck_hit_ck reports no hit
+    UCHAR House_flg;    // set by spawn types 7 and 8; blocks the combo reaction
+    UCHAR Outside;      // set by spawn type 9
+    UCHAR No_atck;      // attack-cooldown counter
+    UCHAR Stay;         // consecutive updates with XZ unchanged or At_em_no set (pushed by another work)
+    UCHAR No_voice;     // voice/scream-cooldown counter
+    UCHAR No_fire;      // fire/burn-immunity counter
+};
+
+
 
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down

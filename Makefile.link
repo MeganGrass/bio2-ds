@@ -17,7 +17,7 @@ text	group	obj(0x80010000)
 	section .bss,text
 
 	include	"@OUT@\ASM.OBJ"
-	include	"@OUT@\MEM_OVL.OBJ"
+	include	"@OUT@\LOADTASK.OBJ"
 	include	"@OUT@\CD.OBJ"
 	include	"@OUT@\DOOR.OBJ"
 	include	"@OUT@\EM_SUB.OBJ"
@@ -281,6 +281,7 @@ DIEDEMO	group	obj(0x80190000),file("@OUTX@\\DIEDEMO.BIN")
 	section DIEDEMO.sbss,DIEDEMO
 	section DIEDEMO.bss,DIEDEMO
 	include	"@OUTX@\\DIEDEMO.OBJ"
+	include	"@OUTX@\\DIESPR.OBJ"
 
 OPENING	group	obj(0x801BFA18),file("@OUTX@\\OPENING.BIN")
 	section .id_OPENING,OPENING
@@ -319,11 +320,6 @@ CONFIG	group	obj(0x801BFA18),file("@OUTX@\\CONFIG.BIN")
 	section CONFIG.sdata,CONFIG
 	section CONFIG.sbss,CONFIG
 	section CONFIG.bss,CONFIG
-	section CONFIG.curs,CONFIG
-	section CONFIG.tail1,CONFIG
-	section CONFIG.tail2,CONFIG
-	section CONFIG.tail3,CONFIG
-	section CONFIG.tail4,CONFIG
 	include	"@OUTX@\\CONFIG.OBJ"
 
 MEM_CARD	group	obj(0x801BFA18),file("@OUTX@\\MEM_CARD.BIN")

@@ -36,71 +36,18 @@
 
 extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 
-// per-movie playback parameters; Pos = x | (y << 16)
-#ifdef DISC2
-MOVIE_TBL Movie_tbl[] =
-{
-    { TITLEL_STR, 851, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x5800, 0x0080, 110, 0, 0 },    // 0 //
-    { R200_STR, 250, 0x00FF, 0x09F0, 320, 1, 0, 0x00000000, 0, 0xC800, 0x0041, 40, 0, 0 },       // 1 //
-    { R200_STR, 146, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0xB000, 0x0041, 40, 0, 0 },       // 2 //
-    { OPN1STL_STR, 4079, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 127, 0, 0 },  // 3 //
-    { R10B_STR, 150, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 60, 0, 0 },       // 4 //
-    { R200_STR, 90, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },       // 5 //
-    { R505_STR, 598, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },      // 6 //
-    { R505_STR, 598, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 407, 0 },    // 7 //
-    { R108L_STR, 1326, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x5800, 0x0008, 110, 0, 0 },    // 8 //
-    { R109_STR, 676, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },      // 9 //
-    { R204L_STR, 500, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x5800, 0x0008, 110, 0, 0 },     // 10 //
-    { R409_STR, 4287, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },     // 11 //
-    { R700L_STR, 3043, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 110, 0, 0 },    // 12 //
-    { R703L_STR, 2345, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x000C, 110, 0, 0 },    // 13 //
-    { R704L_STR, 9187, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 110, 0, 0 },    // 14 //
-    { OPN2NDL_STR, 3003, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0043, 125, 0, 0 },  // 15 //
-    { OPN2NDRL_STR, 3003, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0043, 110, 0, 0 }, // 16 //
-    { R704L_STR, 9247, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 0, 4589, 0 },   // 17 //
-};
-#else
-MOVIE_TBL Movie_tbl[] =
-{
-    { TITLEL_STR, 851, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x5800, 0x0080, 110, 0, 0 },    // 0 //
-    { R200_STR, 250, 0x00FF, 0x09F0, 320, 1, 0, 0x00000000, 0, 0xC800, 0x0041, 40, 0, 0 },       // 1 //
-    { R200_STR, 146, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0xB000, 0x0041, 40, 0, 0 },       // 2 //
-    { OPN1STL_STR, 4167, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 110, 0, 0 },  // 3 //
-    { R10B_STR, 150, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 60, 0, 0 },       // 4 //
-    { R200_STR, 90, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },       // 5 //
-    { R505_STR, 598, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },      // 6 //
-    { R505_STR, 598, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 407, 0 },    // 7 //
-    { R108L_STR, 1326, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x5800, 0x0008, 110, 0, 0 },    // 8 //
-    { R109_STR, 676, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },      // 9 //
-    { R204L_STR, 500, 0x00FF, 0x09F0, 320, 0, 0, 0x00280000, 0, 0x5800, 0x0008, 110, 0, 0 },     // 10 //
-    { R409_STR, 4287, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0008, 110, 0, 0 },     // 11 //
-    { R700L_STR, 2125, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 110, 0, 0 },    // 12 //
-    { R703L_STR, 3115, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x000C, 110, 0, 0 },    // 13 //
-    { R704L_STR, 9187, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 110, 0, 0 },    // 14 //
-    { OPN2NDL_STR, 3003, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0043, 110, 0, 0 },  // 15 //
-    { OPN2NDRL_STR, 3003, 0x00FF, 0x09F0, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0043, 125, 0, 0 }, // 16 //
-    { R704L_STR, 9247, 0x00FF, 0x0000, 320, 1, 0, 0x00280000, 0, 0x6000, 0x0041, 0, 4589, 0 },   // 17 //
-};
-#endif
+#include "DEF\MOVIE_TBL.H"
 
 // movie work data: no initialisers, so all of it is placed in bss
 DslFILTER Channel;      // XA channel/pad filter setting
-
-VM_DISP Vm_disp;         // active movie display state
-
-VM_FRAME* pVm_frm;       // current frame header, in the reused frame-buffer memory
-
-VM_WORK Vm_work;         // active movie playback work area
-
-DslLOC Loc;              // disc location used by DsIntToPos/DsRead2
-
-UCHAR* pMovie_result;    // command result byte, points into Ret_Value
-
-UCHAR Ret_Value[8];      // command result staging buffer
-
-DslATV* pAtv;            // CD audio mix levels passed to DsMix
-
-DslFILE* pFile;          // set by Init_movie_work, never read
+VM_DISP Vm_disp;        // active movie display state
+VM_FRAME* pVm_frm;      // current frame header, in the reused frame-buffer memory
+VM_WORK Vm_work;        // active movie playback work area
+DslLOC Loc;             // disc location used by DsIntToPos/DsRead2
+UCHAR* pMovie_result;   // command result byte, points into Ret_Value
+UCHAR Ret_Value[8];     // command result staging buffer
+DslATV* pAtv;           // CD audio mix levels passed to DsMix
+DslFILE* pFile;         // set by Init_movie_work, never read
 
 VOID Init_movie_work(ULONG Id)
 {

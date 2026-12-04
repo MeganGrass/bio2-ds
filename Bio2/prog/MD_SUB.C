@@ -25,73 +25,7 @@
 #include "SUB.H"
 #include "DEF\DIV_CK.H"
 
-SHORT Bomb_tbl[2][30] =
-{
-    {
-        0x001E,   // 0 //
-        0x003B,   // 1 //
-        0x0057,   // 2 //
-        0x0072,   // 3 //
-        0x008C,   // 4 //
-        0x00A5,   // 5 //
-        0x00BD,   // 6 //
-        0x00D4,   // 7 //
-        0x00EA,   // 8 //
-        0x00FF,   // 9 //
-        0x0113,   // 10 //
-        0x0126,   // 11 //
-        0x0138,   // 12 //
-        0x0149,   // 13 //
-        0x0159,   // 14 //
-        0x0168,   // 15 //
-        0x0176,   // 16 //
-        0x0183,   // 17 //
-        0x018F,   // 18 //
-        0x019A,   // 19 //
-        0x01A4,   // 20 //
-        0x01AD,   // 21 //
-        0x01B5,   // 22 //
-        0x01BC,   // 23 //
-        0x01C2,   // 24 //
-        0x01C7,   // 25 //
-        0x01CB,   // 26 //
-        0x01CE,   // 27 //
-        0x01D0,   // 28 //
-        0x01D1    // 29 //
-    },
-    {
-        0x00B4,   // 0 //
-        0x0162,   // 1 //
-        0x020A,   // 2 //
-        0x02AC,   // 3 //
-        0x0348,   // 4 //
-        0x03DE,   // 5 //
-        0x046E,   // 6 //
-        0x04F8,   // 7 //
-        0x057C,   // 8 //
-        0x05FA,   // 9 //
-        0x0672,   // 10 //
-        0x06E4,   // 11 //
-        0x0750,   // 12 //
-        0x07B6,   // 13 //
-        0x0816,   // 14 //
-        0x0870,   // 15 //
-        0x08C4,   // 16 //
-        0x0912,   // 17 //
-        0x095A,   // 18 //
-        0x099C,   // 19 //
-        0x09D8,   // 20 //
-        0x0A0E,   // 21 //
-        0x0A3E,   // 22 //
-        0x0A68,   // 23 //
-        0x0A8C,   // 24 //
-        0x0AAA,   // 25 //
-        0x0AC2,   // 26 //
-        0x0AD4,   // 27 //
-        0x0AE0,   // 28 //
-        0x0AE6    // 29 //
-    },
-};
+#include "DEF\BOMB_TBL.H"
 
 ULONG* m_pl_weapon_parts;  // mirrored player weapon PARTS_W block
 ULONG* m_pl_weapon_tmd;    // mirrored weapon TMD work area
@@ -100,8 +34,6 @@ ULONG* m_pl_w00_tmd;       // mirror model parts[11] pTmd saved by Init_mirror_w
 ULONG* m_pl_w00_packet;    // same for pPacket, never read
 ULONG* m_pl_w00_tmd2;      // same for pTmd2, never read
 ULONG* m_pl_w00_packet2;   // same for pPacket2, never read
-
-MATRIX GsMWSMATRIX; // mirrored world/screen matrix, built by Mirror_matrix_set
 
 ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, register ULONG Flg)
 {
@@ -121,7 +53,7 @@ ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
     {
         if (((ULONG)pPrim_ptr & 0xFF000000) == 0xFF000000)
         {
-            memcpy16((ULONG*)gt3, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | 0x80000000), Poly_num * 0x50);
+            memcpy16((ULONG*)gt3, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 0x50);
             return (ULONG)G_packet;
         }
         p[6] = ((ULONG)gt3 & 0x00FFFFFF) | 0xFF000000;
@@ -164,7 +96,7 @@ ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
     {
         if (((ULONG)pPrim_ptr & 0xFF000000) == 0xFF000000)
         {
-            memcpy16((ULONG*)gt4, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | 0x80000000), Poly_num * 0x68);
+            memcpy16((ULONG*)gt4, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 0x68);
             return (ULONG)G_packet;
         }
         p[6] = ((ULONG)gt4 & 0x00FFFFFF) | 0xFF000000;

@@ -14,8 +14,6 @@
 #include <LIBGPU.H>
 #include "DEF\TYPES.H"
 
-// Types migrated from DATA.H.
-
 struct tagSCA_DATA
 {
     SHORT X;                // box left edge, world X
@@ -36,75 +34,17 @@ struct tagSCA_HEAD
     ULONG Dummy;            // unused
 };
 
-// no code in Bio2 uses this struct
-struct tagDISP_POLY
-{
-    SHORT Xmax;
-    SHORT Ymax;
-    SHORT Xmin;
-    SHORT Ymin;
-    UCHAR Atari;
-    UCHAR Area;
-    USHORT Id;
-    UCHAR High;
-    UCHAR Shape;
-    USHORT Dummy16;
-    ULONG Floor;
-    POLY_G3 Poly[10];
-};
-
-// no code in Bio2 uses this struct
-struct tagSC_UTIL
-{
-    LONG Max;
-    CHAR Rno_0;
-    CHAR Rno_1;
-    CHAR Rno_2;
-    CHAR Rno_3;
-    CHAR Rno_4;
-    CHAR Rno_5;
-    CHAR Rno_6;
-    CHAR Rno_7;
-    LONG Viewx;
-    LONG Viewy;
-    LONG Viewz;
-    LONG Gx;
-    LONG Gy;
-    LONG Dxmax;
-    LONG Dxmin;
-    LONG Dymax;
-    LONG Dymin;
-    LONG Bg_bak;
-    SHORT No;
-    SHORT Sort_flr;
-    SHORT Aspd;
-    CHAR Timer;
-    CHAR Comp_sw;
-    SHORT Cent_X;
-    SHORT Cent_Y;
-    SHORT Num[4];
-    SHORT StoreXmax;
-    SHORT StoreYmax;
-    SHORT StoreXmin;
-    SHORT StoreYmin;
-    LINE_F2 Line[4][3];
-    UCHAR LineDispFlg[4];
-    UCHAR Ldisp_flg;
-    UCHAR Bk_ldisp_flg;
-    UCHAR Ddisp_flg;
-    UCHAR Adisp_flg;
-    CHAR Ceil_M10;
-    CHAR Ceil_M1;
-    CHAR Ceil_CM10;
-    CHAR Ceil_CM1;
-    LONG Ceil_height;
-};
+// shape hit handler (entries of Sca_rtn_tbl)
+typedef ULONG (*SCA_RTN_FN)(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 
 // Cross-module globals, defined in SCA.C. World Y grows downward.
 extern LONG Ceiling;            // largest bottom Y of the entries with bottom at or above the position, from the room header's Ceiling; set by Sca_get_ground
 extern LONG Ground_in_flg;      // set by Sca_get_ground: bit 0 position Y > 0 or inside a box, bit 1 position above the bottom of a box that holds it or tops out at it
 extern LONG Ground_in_pos;      // smallest (highest) top Y of the boxes that hold the position, 0 if none; set by Sca_get_ground
 extern LONG Ceiling_in_pos;     // largest bottom Y of the bit 1 boxes, from the room header's Ceiling; set by Sca_get_ground
+
+// Global defined in SCA.C.
+extern SCA_DATA* pStairs;      // last shape 12 (stairs) entry matched by Sca_ck_hit with Flg >> 16 zero
 
 /*
     returns the one-bit area mask (1, 2, 4 or 8) of the quadrant of (X, Z)
@@ -412,8 +352,5 @@ LONG Sca_get_low(SCA_DATA* pSca_dat);
     when the terminator has been written one past the 32-entry list
 */
 VOID Sca_search(ULONG Area, LONG Att, ULONG Floor);
-
-// Global defined in SCA.C.
-extern SCA_DATA* pStairs;      // last shape 12 (stairs) entry matched by Sca_ck_hit with Flg >> 16 zero
 
 #endif // SCA_H

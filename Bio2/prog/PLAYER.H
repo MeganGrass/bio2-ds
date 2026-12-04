@@ -17,39 +17,6 @@
 #include "OMA.H"
 #include "SCA.H"
 
-// Attack structs used by the weapon tables declared in PL_WEP.H and PL_WEP2.H
-struct tagATTACK_SEQ
-{
-    UCHAR Tbl_no;   // At_work_top row; 0xFF = no hit check on this step, 0xFE = restart at step 0
-    UCHAR Timer;    // Attw_timer value loaded when the step starts; Weapon_at_ck does nothing while it is 0xFF
-};
-
-struct tagATTACK_WEAPON_TBL
-{
-    ATTACK_WORK3* At_work_top;   // weapon's attack-work table
-    ATTACK_SEQ* At_seq_top;      // weapon's attack-sequence table
-};
-
-struct tagATTACK_WORK3
-{
-    UCHAR Status;        // status flag; unused in this source tree
-    UCHAR Ck_kin;        // near box check mode for Set_MinMax; 0 = box not tested
-    UCHAR Ck_tyu;        // mid box check mode, as Ck_kin
-    UCHAR Ck_en;         // far box check mode, as Ck_kin
-    SHORT Off0_x;        // near-range hit box X offset
-    SHORT Off0_z;        // near-range hit box Z offset
-    SHORT R0_x;          // near-range hit box X radius
-    SHORT Half0_R_z;     // near-range hit box half Z radius
-    SHORT Off1_x;        // mid-range hit box X offset
-    SHORT Off1_z;        // mid-range hit box Z offset
-    SHORT R1_x;          // mid-range hit box X radius
-    SHORT Half1_R_z;     // mid-range hit box half Z radius
-    SHORT Off2_x;        // far-range hit box X offset
-    SHORT Off2_z;        // far-range hit box Z offset
-    SHORT R2_x;          // far-range hit box X radius
-    SHORT Half2_R_z;     // far-range hit box half Z radius
-};
-
 struct tagPLAYER_WORK
 {
     ULONG Be_flg;         // "being" flag: slot-active/state bits, see EM_BE_* (EM_SUB.H)
@@ -190,8 +157,8 @@ struct tagPLAYER_WORK
     UCHAR Area_no;              // no C code accesses it by name
     ULONG Tmp_routine;          // temporary saved routine state
     ULONG* pDamage_work;       // same slot as ENEMY_WORK.pDamage_work (used by pl_bow)
-    VOID* pTbefore_func;        // pre-motion callback (Pl_before)
-    VOID* pTafter_func;         // post-motion callback (Pl_after)
+    CODE_PTR pTbefore_func;     // pre-motion callback (Pl_before)
+    CODE_PTR pTafter_func;      // post-motion callback (Pl_after)
     SHORT Spd_base_x;           // base movement speed, x
     SHORT Spd_base_y;           // base movement speed, y
     SHORT Spd_base_z;           // base movement speed, z
@@ -217,6 +184,36 @@ struct tagPLAYER_WORK
    function pointers; it is also used for G.pPldamage_Em and G.pPldie_Em. */
 typedef VOID (*PL_FUNC)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 #define PL_TBL_FN(tbl, idx)    (((PL_FUNC*)&(tbl))[idx])
+
+// Camera-view Esp table records, 8 bytes each
+struct tagPL_VIEW_OFS
+{
+    SHORT Ofs_dist;      // +0x00 offset of the two test points from the camera, sideways and vertically
+    SHORT Dir_vx;        // +0x02 direction in the part's local space, x
+    SHORT Dir_vy;        // +0x04 direction in the part's local space, y
+    SHORT Ofs_height;    // +0x06 subtracted from the test points' y
+};
+
+/* Section-offset table of a PLD file. Player_set reads the file to PLDFile (MEM_MAP.H);
+   the table sits at the byte offset held in the file's first word. Seq/Kan/Tmd offsets are
+   applied to the copy at Pl_model_copy_buf, the Tim offset to PLDFile itself. Player_set
+   copies the Tim_ofs bytes before the TIM to that copy. */
+struct tagPL_DATA_TBL
+{
+    INT Seq_ofs;    // Seq table offset
+    INT Kan_ofs;    // Kan table offset
+    INT Tmd_ofs;    // TMD offset
+    INT Tim_ofs;    // TIM offset
+};
+typedef struct tagPL_DATA_TBL PL_DATA_TBL;
+
+// Globals defined in PLAYER.C
+extern USHORT  Pld_no[16];              // PLxx_PLD names (FILECODE.H), by enemy Id
+extern ULONG (*gpPl_pac_ptr)[1];        // part 11's pPacket, saved by Player_set
+extern ULONG (*gpPl_tmd_ptr)[1];        // part 11's pTmd, saved by Player_set
+extern ULONG (*gpPl_pac2_ptr)[1];       // part 11's pPacket2, saved by Player_set
+extern CHAR    Ana_mode;                // turn-input strength, index into Pad_speed_scale_tbl
+extern ULONG (*gpPl_tmd2_ptr)[1];       // part 11's pTmd2, saved by Player_set
 
 // Function prototypes
 /*
@@ -538,63 +535,8 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts);
  */
 ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut);
 
-// Camera-view Esp table records, 8 bytes each
-struct tagPL_VIEW_OFS
-{
-    SHORT Ofs_dist;      // +0x00 offset of the two test points from the camera, sideways and vertically
-    SHORT Dir_vx;        // +0x02 direction in the part's local space, x
-    SHORT Dir_vy;        // +0x04 direction in the part's local space, y
-    SHORT Ofs_height;    // +0x06 subtracted from the test points' y
-};
-
-extern UCHAR       Pl_view_no_tbl[];    // by Type & 0xFFF: Pl_view_ofs_tbl row + 1, 0 = none
-extern PL_VIEW_OFS Pl_view_ofs_tbl[];   // camera-view table, rows selected through Pl_view_no_tbl
-
-// Cross-module (owners: EM_SUB.C, PAD.C)
-ULONG Pl_jh_init(ENEMY_WORK* pEm, ULONG Mode);
-VOID Pl_jh_move(ENEMY_WORK* pEm);
-VOID Pad_vib_set0(LONG Time, LONG Attr);
-VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr);
-VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);
-VOID Pad_vib_init(VOID);
-
 /* The per-life-class motion and speed tables are initialised locals of the pl_mv* routines,
    indexed by D_life_u (0 = fine, 1 = caution, 2 = danger). The zero SVECTOR initialisers
    of Sv in pl_mv07 and dummy_sv in pl_mv0b share one compiler-generated copy. */
 
-// Player-side work / flags
-extern UCHAR Pl_poison_tint;    // poison tint level (0..0x40)
-extern UCHAR Pl_stk_in;         // set by PAD.C when d-pad left/right is held, or in demo mode
-
-/* Section-offset table of a PLD file. Player_set reads the file to PLDFile (MEM_MAP.H);
-   the table sits at the byte offset held in the file's first word. Seq/Kan/Tmd offsets are
-   applied to the copy at Pl_model_copy_buf, the Tim offset to PLDFile itself. Player_set
-   copies the Tim_ofs bytes before the TIM to that copy. */
-struct tagPL_DATA_TBL
-{
-    INT Seq_ofs;    // Seq table offset
-    INT Kan_ofs;    // Kan table offset
-    INT Tmd_ofs;    // TMD offset
-    INT Tim_ofs;    // TIM offset
-};
-typedef struct tagPL_DATA_TBL PL_DATA_TBL;
-// the model copy, 0xDA00 bytes into the PLDFile buffer
-#define Pl_model_copy_buf ((UCHAR*)PLDFile + 0xDA00)
-extern const UCHAR s_PLD_80010ec8[4];    // Cd_read file name (.rdata)
-
-// Globals defined in PLAYER.C
-extern USHORT  Pld_no[16];              // PLxx_PLD names (FILECODE.H), by enemy Id
-extern UCHAR   Pl_neck_timer;           // calls left before Pl_neck picks a new target
-extern UCHAR   Pld_name[40];            // player model file path string; no reference found
-extern PL_FUNC Pl_routine_0[9];         // Routine_0 dispatch table
-extern PL_FUNC Pl_mv_pad[12];           // pad-input move dispatch table
-extern PL_FUNC Pl_mv[12];               // move dispatch table
-extern VECTOR  Pl_kage_pos;             // shadow (Kage) position
-extern PL_FUNC Pl_dm[6];                // damage dispatch table
-extern PL_FUNC Pl_die_t[1];             // die dispatch table
-extern ULONG (*gpPl_pac_ptr)[1];        // part 11's pPacket, saved by Player_set
-extern ULONG (*gpPl_tmd_ptr)[1];        // part 11's pTmd, saved by Player_set
-extern ULONG (*gpPl_pac2_ptr)[1];       // part 11's pPacket2, saved by Player_set
-extern CHAR    Ana_mode;                // turn-input strength, index into Pad_speed_scale_tbl
-extern ULONG (*gpPl_tmd2_ptr)[1];       // part 11's pTmd2, saved by Player_set
 #endif // PLAYER_H

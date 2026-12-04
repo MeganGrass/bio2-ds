@@ -30,11 +30,6 @@ struct tagLINE_SCR
     ULONG Null_prim[2];         // per-buffer empty primitive that heads the chain
 };
 
-extern LINE_SCR Line;              // screen line effect work area
-extern SCHAR sin_tbl[256];         // one sine period, peak 127, read by Scr_rasta
-extern UCHAR quake_tbl1[32];       // amplitude-1 quake (X, Y) offset pairs, one per quake step
-extern UCHAR quake_tbl2[32];       // amplitude-2 quake (X, Y) offset pairs, one per quake step
-
 /*
     run the screen quake from G.Status_flg: STAT_QUAKE_SMALL selects
     amplitude 1 and STAT_QUAKE_LARGE amplitude 2 (small wins when both are

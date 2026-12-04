@@ -16,33 +16,7 @@
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
-// Polygon effect work blocks. KI, KI2 and KI2_LINE_F3 are not instantiated anywhere in the
-// tree; POLY_EFF and POLY_EFF2 are the polygon effects handled in POLY_SUB.C.
-struct tagKI
-{
-    SVECTOR v0;      // corner vector 0
-    SVECTOR v1;      // corner vector 1
-    SVECTOR v2;      // corner vector 2
-    SVECTOR v3;      // corner vector 3
-    POLY_F4 prim[2]; // flat quad primitives
-};
-
-struct tagKI2
-{
-    PRIM_F4 prim[2];  // flat quad primitives, first set
-    PRIM_F4 prim1[2]; // flat quad primitives, second set
-    MATRIX wm0;       // world matrix 0
-    MATRIX wm1;       // world matrix 1
-    MATRIX wm2;       // world matrix 2
-    SVECTOR off0;     // offset 0
-    SVECTOR off1;     // offset 1
-};
-
-struct tagKI2_LINE_F3
-{
-    PRIM_LINE_F3 prim[2]; // line primitives
-};
-
+// Polygon effect work blocks: POLY_EFF and POLY_EFF2 are the polygon effects handled in POLY_SUB.C.
 struct tagPOLY_EFF
 {
     SVECTOR* pSv4;    // base quad's four corner vectors, set by Set_poly_eff to Poly_test4
@@ -100,12 +74,6 @@ struct tagPOLY_EFF2_WORK
     UCHAR Use_Pe_num; // no access found
     USHORT dummy00;   // unused padding word
 };
-
-extern SVECTOR Poly_test4[4];         // base quad used by Set_poly_eff/Sort_poly_eff
-extern CHAR ascii_tbl2[20];           // 16 characters, the rest zero; no reference found
-extern POLY_EFF2_WORK Poly2_work[16]; // Move_poly_eff2 state; only entry 0 is used by it
-extern POLY_EFF Poly_eff[32];         // polygon effect; only slot 0 is accessed
-extern POLY_EFF2 Poly_eff2[32];       // 32-slot two-quad polygon effect array
 
 /*
     clears 32 POLY_EFF2 slots (Be_flg, four GT4 primitives, six colour words

@@ -24,11 +24,41 @@
 #define Cdir_ck         ((LONG (*)())Cdir_ck)       // call unprototyped, taking the result as a LONG
 #define Rnd             ((LONG (*)())Rnd)           // call unprototyped, taking the result as a LONG
 
-extern ULONG Joint_move();                              // advances and poses the motion one frame; returns 1 when it ends
-extern VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y);  // turns pPm's neck yaw toward the neck of pPm->pEnemy_ptr
-extern VOID Pad_vib_set0();     // Dual Shock small motor (time, start delay)
-extern VOID Pad_vib_set1();     // Dual Shock large motor (time, power, start delay)
-extern VOID Pad_vib_fade_set(); // large motor fade (time, start power, end power, start delay)
+struct tagEM33_FREE
+{
+    UCHAR Status;           // current motion-state selector (Move_no table base)
+    UCHAR Biri_cnt;         // electric-shock reaction counter
+    SHORT Em_keep;          // saved turn amount/attack-arm selector, reused across routine steps
+    UCHAR No_atck[2];       // per-arm attack-cooldown counters
+    UCHAR Rno1_stk;         // saved Routine_1
+    UCHAR Rno2_stk;         // saved Routine_2
+    UCHAR Rno3_stk;         // saved Routine_3
+    UCHAR Jump_flg;         // jump-in-progress flag
+    UCHAR Jump_on;          // no access found in EM33.C
+    UCHAR No_fire;          // fire/burn-immunity counter
+    UCHAR Turn_on;          // turn-in-progress flag
+    UCHAR Stay;             // frames spent stationary
+    SHORT Dmg_stk;          // stagger threshold, 40, reduced per hit; 0 or less starts a stagger
+    UCHAR Core_rno0;        // exposed-core motion routine step
+    UCHAR Core_rno1;        // exposed-core motion sub-state
+    UCHAR Core_free;        // core pulse/glow animation counter
+    UCHAR No_jump;          // jump-attack-cooldown counter
+    UCHAR Heart_rno0;       // heart-pulse animation routine step
+    UCHAR Heart_stop;       // heart-pulse animation paused flag
+    SHORT Heart_size;       // heart-pulse animation current scale
+    SCHAR Turn_keep;  // last scripted-turn direction, compared to detect oscillation
+    UCHAR Turn_rev;         // consecutive-same-direction turn counter
+    UCHAR Yure_time;        // screen-shake effect duration
+    UCHAR Yure_type;        // shake type: sets G.Status_flg bit 0x80000000 >> Yure_type
+    UCHAR No_yoro;          // flag: nonzero suppresses the stagger reaction
+    UCHAR Padd00;           // alignment pad
+    SHORT Spdx_stk;         // saved Spd_x
+    SHORT Spdy_stk;         // saved Spd_y
+    SHORT Spdz_stk;         // saved Spd_z
+    UCHAR Mg_r0;            // breath/smoke-effect routine step
+    UCHAR Mg_t0;            // breath/smoke-effect step timer
+    SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
+};
 
 /*
     per-frame entry: unless Stop_flg bit 0x20000000 is set, counts the

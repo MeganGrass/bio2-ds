@@ -13,9 +13,6 @@
 
 #include "DEF\TYPES.H"
 
-extern SHORT Move_x;   // pulse value 0..0x3F that colours the item box highlight lines
-extern USHORT sw;      // pulse direction of Move_x, non-zero = falling
-
 /*
     one-time entry into the item box screen: load the item images, build the
     box primitives, upload the first box icons and fade in while drawing the

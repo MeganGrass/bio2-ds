@@ -17,9 +17,8 @@
 #include "ESP_R.H"
 #include "SUB.H"
 
-TSPRT* pPsp_prim[2];  // sprite primitive buffers, one per draw buffer
-
-PSP* pPsp_work;  // sprite work table for the current room cut
+TSPRT* pPsp_prim[2];    // sprite primitive buffers, one per draw buffer
+PSP* pPsp_work;         // sprite work table for the current room cut
 
 VOID Psp_init0(VOID)
 {

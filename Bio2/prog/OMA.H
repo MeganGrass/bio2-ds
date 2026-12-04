@@ -13,59 +13,9 @@
 
 #include <LIBGTE.H>
 #include "DEF\TYPES.H"
+#include "DEF\BYTECODE.H"
 #include "JOINT.H"
 #include "SCA.H"
-
-// hit box ("atari") of an object or character: centre X/Y/Z, the half-sizes used by the
-// collision tests, and the offsets that place the centre relative to the owner's position
-struct tagAT_DATA
-{
-    LONG X;         // hit-box centre X
-    LONG Y;         // hit-box centre Y
-    LONG Z;         // hit-box centre Z
-    USHORT W;       // half-width on X; objects: At_w or At_d by rotation. Sca_ck_em passes it as the radius
-    USHORT D;       // half-width on Z
-    SHORT Ofs_x;    // local X offset from the owner's position to the centre, before rotation
-    SHORT Ofs_z;    // local Z offset, before rotation
-    SHORT Ofs_y;    // local Y offset
-    USHORT At_w;    // objects: unrotated half-width; characters: radius in character and object checks
-    USHORT At_d;    // objects: unrotated half-depth
-    USHORT At_h;    // half-height
-    SHORT Atw_x;    // current X offset from the owner's position to the centre, rotation applied
-    SHORT Atw_z;    // current Z offset, rotation applied
-};
-
-// type of OBJ_MODEL_WORK.pSin_parts_ptr; no code accesses these fields
-struct tagOM_PARTS_WORK
-{
-    ULONG be_flg;
-    ULONG Attribute;
-    ULONG* pTmd;
-    ULONG* pPacket;
-    ULONG* pTmd2;
-    ULONG* pPacket2;
-    SHORT M[3][3];
-    LONG Pos_x;
-    LONG Pos_y;
-    LONG Pos_z;
-    SHORT Old_x;
-    SHORT Old_y;
-    SHORT Old_z;
-    SHORT Old_x2;
-    SHORT Old_y2;
-    SHORT Old_z2;
-    USHORT dummy00;         // padding
-    MATRIX Workm;
-    SHORT Cdir_x;
-    SHORT Cdir_y;
-    SHORT Cdir_z;
-    USHORT dummy01;         // padding
-    ULONG Poly_rgb;
-    ULONG* pSuper;
-    UCHAR parts_no;
-    CHAR timer;
-    SHORT dummy03;          // padding
-};
 
 // a placed object model: position, collision box(es), display data and one effect part. its leading
 // fields line up with ENEMY_WORK, and some code accesses objects through an ENEMY_WORK pointer
@@ -122,12 +72,10 @@ struct tagOBJ_MODEL_WORK
     SVECTOR Super_vector;           // no direct access found
     UCHAR Push_cnt;                 // push frame counter (Om_move)
     UCHAR Free0;                    // item pickup action byte (ITEM_ACTION_*); 0x80 = sparkle
-    OM_PARTS_WORK* pSin_parts_ptr;  // no direct access found
+    PARTS_W* pSin_parts_ptr;        // no direct access found
     PARTS_W Parts;                  // part work used for the bomb effect
 };
 
-extern SHORT Up_add_tbl[20];          // player climb-up probe distance, index player Id + 4
-extern SHORT Down_add_tbl[20];        // player jump-down probe distance, index player Id + 4
 // Oma_Spl_updown_ck uses Spl table entry Id+0x10 when Id < 0x10; otherwise it indexes the player
 // tables (Up_add_tbl[Id-4], Down_add_tbl[Id+8]), which for ids from 0x40 runs on into Spl entry Id-0x40
 extern USHORT Up_add_Spl_tbl[32];     // sub-player/enemy climb-up probe distance

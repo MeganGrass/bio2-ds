@@ -43,6 +43,7 @@
 #include "TRANS.H"
 #include "TITLE.H"
 #include "DEF\FLAG.H"
+#include "DOOR_EX.H"
 
 // Last printed digit of the count-up timer display (SYS_TIMER), indexed by Col % 9.
 static SCHAR Timer_col_tbl[9] =
@@ -57,6 +58,10 @@ static SCHAR Timer_col_tbl[9] =
     5, // 7 //
     9  // 8 //
 };
+
+tagGAME Game;           // main game work area: door state, light work, move/doordemo flags
+PDEMO demo_tbl0;        // demo playback record, read from a PDEMOxx.DAT file by TITLE.C
+UCHAR Key_idx_last_2;   // key config index saved before a demo replaces it; restored when the demo times out
 
 VOID Game_loop(VOID)
 {
@@ -78,7 +83,7 @@ VOID Game_loop(VOID)
     }
     if (!Flg_ck(G.SaveData.Common_flg, 0xFE))
     {
-        Task_execute(1, (VOID*)pStage6_sce);
+        Task_execute(1, pStage6_sce);
         Flg_on(G.SaveData.Common_flg, 0xFE);
     }
     goto first;
@@ -318,7 +323,7 @@ VOID Game_loop(VOID)
         Status_bak = pG->Status_flg;
         if (pG->Front_func)
         {
-            ((CODE_PTR)(pG->Front_func))();
+            pG->Front_func();
         }
         if (!(G.Status_flg & STAT_CAM_LOCK))
         {
@@ -371,7 +376,7 @@ VOID Game_loop(VOID)
                     x = pEm->Pos_x - pPl->Pos_x;
                     z = pEm->Pos_z - pPl->Pos_z;
                     pEm->L_pl = SquareRoot0(x * x + z * z);
-                    ((CODE_PTR)pG->Em_move_tbl[pEm->Id - 0x10])(pEm);
+                    pG->Em_move_tbl[pEm->Id - 0x10](pEm);
                 }
             }
             pG->pEm = pEm = (ENEMY_WORK*)&pG->Player;
@@ -391,7 +396,7 @@ VOID Game_loop(VOID)
         Sce_at();
         if (pG->Back_func)
         {
-            ((CODE_PTR)(pG->Back_func))();
+            pG->Back_func();
         }
         ResetSpadStack();
     ev_check:
@@ -441,7 +446,7 @@ VOID Game_loop(VOID)
                     }
                     if (pEm->pTbefore_func)
                     {
-                        ((CODE_PTR)(pEm->pTbefore_func))(pEm);
+                        pEm->pTbefore_func(pEm);
                     }
                     Joint_trans2(pEm, pEm->pSin_parts_ptr, pEm->Be_flg, (VECTOR*)&pEm->Pos_x);
                     if (G.Status_flg & STAT_MIRROR_MATRIX)
@@ -451,7 +456,7 @@ VOID Game_loop(VOID)
                     MulKage(pKage, pEm->Ground, pEm->Cdir_y, (pEm->Be_flg & 0x400) >> 9);
                     if (pEm->pTafter_func)
                     {
-                        ((CODE_PTR)(pEm->pTafter_func))(pEm);
+                        pEm->pTafter_func(pEm);
                     }
                     pEm->Old_x = pEm->Pos_x;
                     pEm->Old_y = pEm->Pos_y;
@@ -659,9 +664,3 @@ VOID Gun_light_reset(VOID)
         Game.Plight_cnt = 0;
     }
 }
-
-tagGAME Game; // main game work area: door state, light work, move/doordemo flags
-
-PDEMO demo_tbl0; // demo playback record, read from a PDEMOxx.DAT file by TITLE.C
-
-UCHAR Key_idx_last_2; // key config index saved before a demo replaces it; restored when the demo times out

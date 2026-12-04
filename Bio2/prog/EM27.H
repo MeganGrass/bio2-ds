@@ -11,6 +11,7 @@
 #define EM27_H
 
 #include "DEF\TYPES.H"
+#include "PAD.H"
 
 #ifdef OVL_2A
 #define EM_MAIN         Em227
@@ -22,16 +23,40 @@
 #define PLDIE_EM        Pldie_Em127
 #endif
 
-#include "DEF\KR_PROTO.H"
+#include "MAIN.H"
+#include "EM_SUB.H"
+#include "PLAYER.H"
+#include "ROOM.H"
+#include "OMA.H"
+#include "SCA.H"
 
-extern VOID Pad_vib_set0();        // queues a small-motor vibration (time, delay)
-extern VOID Pad_vib_set1();        // queues a large-motor vibration (time, power, delay)
-extern VOID Pad_vib_fade_set();    // queues a large-motor power fade (time, start, end, delay)
+// calls made without a parameter list (arguments are not narrowed), as the matching build needs
+#define Rnd ((INT (*)())Rnd)
+#define Goto00 ((INT (*)())Goto00)
 
 // PARTS_W.Be_flg bits used by EM27.C. JOINT.C acts on all three when it draws a part
 #define EM27_PARTS_BE_COLOR_TINT    0x0080  // Model_color_plus is applied with the Free[0] and Free[2] words as its two colour arguments; set by Em27_pldm00
 #define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // the part is drawn scaled by Size_x/y/z along world axes; set by Em27_die00
 #define EM27_PARTS_BE_HIDDEN        0x4000  // the part is not drawn; set or cleared by Em27_Init, Em27_mv03, Em27_mv04 and Em27_mv06
+
+struct tagEM27_FREE
+{
+    SHORT Drf_0;        // Cdir_y delay line output, used as the drift heading; takes Drf_1
+    SHORT Drf_1;        // delay line, takes Drf_2
+    SHORT Drf_2;        // delay line, takes Drf_3
+    SHORT Drf_3;        // ends each shift holding Drf_6
+    SHORT Drf_4;        // the shift assigns it to Drf_3 and straight back, so its value never changes
+    SHORT Drf_5;        // not touched by the shift
+    SHORT Drf_6;        // delay line, takes Drf_7
+    SHORT Drf_7;        // delay line input, takes the current Cdir_y
+    SHORT Dir_h;        // direction from the player to this enemy, relative to the player's facing, then adjusted
+    SHORT Hajiki;       // grab countdown, reduced by 16 times Em27_gacha_ch; below 0 breaks the grab
+    USHORT Etc_flg;     // misc motion bit flags, see EM27_EF_* below
+};
+
+// EM27_FREE.Etc_flg bits (EM27.C)
+#define EM27_EF_FATAL        0x0001  // Em27_mv04: Life dropped below 0 during the grab attack; forces the harder release toss and the death-landing routine (0x103) instead of the normal recovery (0x101)
+
 
 // ---- functions of EM27.C ----
 

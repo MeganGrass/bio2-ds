@@ -13,144 +13,19 @@
 #include "DEF\TYPES.H"
 #include "SCE1.H"
 
-struct tagBOX
-{
-    SHORT X;    // corner X (smallest)
-    SHORT Z;    // corner Z (smallest)
-    USHORT W;   // width
-    USHORT D;   // depth
-};
-
-struct tagIN_DOOR_WORK
-{
-    SHORT Next_pos_x;    // player position after the door
-    SHORT Next_pos_y;    // player position after the door
-    SHORT Next_pos_z;    // player position after the door
-    SHORT Next_cdir_y;   // player direction after the door
-    UCHAR Next_stage;    // stage after the door (GAME.C takes it modulo 9)
-    UCHAR Next_room;     // room number after the door
-    UCHAR Next_cut;      // camera cut after the door
-    UCHAR Next_nfloor;   // floor number after the door
-    UCHAR Dtex_type;     // door texture type (Dinfo index)
-    UCHAR Door_type;     // door style DOOR_*, bit 7 = DOOR_NOBU2
-    UCHAR Knock_type;    // not read by any C code in Bio2
-    UCHAR Key_id;        // bit 7: needs unlocking; bits 0-5: Key_flg bit that records it unlocked
-    UCHAR Key_type;      // DOOR_KEY_TYPE_* or the item id of the key
-    UCHAR Free;          // padding
-};
-
-struct tagSCE_ITEM_DATA
-{
-    SHORT Data0;    // item id
-    SHORT Data1;    // item count (Sce_Item forces 2 for item 0x1E under SYS_ALT_DATA_SET)
-    SHORT Data2;    // taken-flag index into Item_flg/Item_flg2
-    UCHAR Om_no;    // index of the item's object model
-    UCHAR Free;     // action flags (bit 0 = ITEM_ACTION_KNEEL)
-};
-
-// used only inside ATE, which no code in Bio2 uses
-struct tagAOT_DATA
-{
-    UCHAR Be_flg;
-    UCHAR Ck_bit;
-    UCHAR Stage_bak;
-    UCHAR Room_bak;
-    ULONG Data[44];
-};
-
-// no code in Bio2 uses this struct
-struct tagATE
-{
-    UCHAR Main_rtn;
-    UCHAR Sub_rtn0;
-    UCHAR Sub_rtn1;
-    UCHAR Sub_rtn2;
-    UCHAR Sub_rtn3;
-    UCHAR Sub_rtn4;
-    UCHAR Sub_rtn5;
-    CHAR At_no;
-    UCHAR Base_pos_no;
-    UCHAR View_mode;
-    UCHAR View_rtn;
-    UCHAR Bit_no;
-    UCHAR List_no;
-    UCHAR Win_rtn;
-    UCHAR Padd1;
-    UCHAR Padd2;
-    SHORT Menu_x;
-    SHORT Menu_y;
-    SHORT Menu_w;
-    SHORT Menu_h;
-    SHORT Y_h;
-    SHORT Pos[4][2];
-    LONG Viewx;
-    LONG Viewy;
-    LONG Viewz;
-    LONG Gx;
-    LONG Gy;
-    UCHAR Stage_no_old;
-    UCHAR Room_no_old;
-    UCHAR Cut_no_old;
-    UCHAR nFloor_old;
-    SHORT Pos_x_old;
-    SHORT Pos_y_old;
-    SHORT Pos_z_old;
-    SHORT Cdir_y_old;
-    POLY_F4 Tview[32][2];
-    POLY_F4 Point[2];
-    POLY_F4 Bottom[2];
-    POLY_F4 Top[2];
-    LINE_F2 Waku[2][2][4];
-    LINE_F2 Point2[2][4];
-    DR_MODE Draw_mode[2];
-    TILE Menu_prim[2];
-    UCHAR Aot_data_be[16];
-    AOT_DATA Aot_data[16][32];
-    AOT_DATA CAot_data[32];
-    AOT_DATA* pCAot;
-};
-
-// no code in Bio2 uses this struct
-struct tagMACRO_TBL
-{
-    ULONG Offset;
-    USHORT Length;
-    USHORT Num;
-};
-
-// no code in Bio2 uses this struct
-struct tagMACRO_WORK
-{
-    USHORT nAt_id;
-    USHORT nFlg;
-    USHORT nEvt;
-    USHORT nIid;
-    USHORT nMap;
-    USHORT nFile;
-    USHORT nImax;
-    USHORT nIflg;
-    USHORT nDtex;
-    USHORT nDtype;
-    MACRO_TBL* pAt_id;
-    MACRO_TBL* pFlg;
-    MACRO_TBL* pEvt;
-    MACRO_TBL* pIid;
-    MACRO_TBL* pMap;
-    MACRO_TBL* pFile;
-    MACRO_TBL* pImax;
-    MACRO_TBL* pIflg;
-    MACRO_TBL* pDtex;
-    MACRO_TBL* pDtype;
-    MACRO_TBL* pMtbl;
-    UCHAR* pBuff;
-};
-
 // AOT handler (entries of Sce_at_jump_tbl); argument = AOT data part
 typedef ULONG (*SCE_AT_FUNC)(VOID* pAot);
 
+// floor (sound) area record
+typedef struct
+{
+    BOX Box;        // area checked against (check_x, check_z)
+    UCHAR Type;     // floor (sound) type returned on a hit
+    UCHAR Dummy;    // unused
+    SHORT Floor;    // floor number this record applies to; a record with bit 7 set is skipped
+} FLOOR_REC;
+
 extern SCE_AOT* pCAot;                        // AOT currently being handled by an at-trigger function
-extern ULONG Old_Fatari;                      // F_atari saved before the hit test, restored by Nothing
-extern ULONG Old_Uatari;                      // U_atari saved before the hit test, restored by Nothing
 extern SCE_AT_FUNC Sce_at_jump_tbl[15];       // AOT handler table, indexed by SCE_AOT.Id
 
 /*

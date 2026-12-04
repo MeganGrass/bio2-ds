@@ -18,6 +18,29 @@
 #include "SCE0.H"
 #include "SUB.H"
 
+// cut region record of the room's pVcut table (Ccut_search, Cut_check, Hit_ck_point4).
+// the records sharing one Fcut are contiguous: Cut_check skips the first and treats the
+// following ones as camera switch regions
+struct tagVCUT
+{
+    UCHAR Be_flg;   // Cut_check ignores a switch region while this is zero
+    UCHAR nFloor;   // player floor the switch region applies to, 0xFF for all floors
+    UCHAR Fcut;     // cut number the record belongs to
+    UCHAR Tcut;     // cut switched to when the player is inside the region
+    SHORT Xz[4][2]; // region quad, x/z pairs
+};
+
+// light setup for one room cut, stored in the room's light table
+struct tagLIGHT_CUT_DATA
+{
+    UCHAR Mag;         // scale applied to every normalised light direction (negated)
+    UCHAR Mode[3];     // per-light mode: 0 = point light, else fixed direction
+    UCHAR Col[3][3];   // per-light RGB colour
+    UCHAR Ambient[3];  // ambient RGB colour
+    SHORT Pos[3][3];   // per-light position (point mode) or direction (fixed mode)
+    USHORT L[3];       // per-light falloff distance (point mode)
+};
+
 // Room block (G.pRoom->pRbj): word 0 = byte offset of the entry table from pRbj,
 // word 1 = entry count. Each 8-byte entry is one block: Data_ofs points at the
 // block flags word (kan_t_ptr = that + 4), Seq_ofs at the sequence data.
@@ -66,112 +89,15 @@ struct tagROOM_WORK
     RCUT Cut[1];                       // first camera-cut record
 };
 
-// BLOCK_DATA, FLOOR_DATA and LIGHT_DATA are not used by any code in the tree.
-struct tagBLOCK_DATA
-{
-    UCHAR Disp_flg;
-    UCHAR Dir;
-    UCHAR Sel;
-    UCHAR Sel_bit;
-    CHAR Be_flg[16];
-    SHORT Pos_x[16][2];
-    SHORT Pos_z[16][2];
-    USHORT Dir_bit[16];
-    USHORT Abut[16];
-    CHAR Main_rtn;
-    CHAR Routine_0;
-    CHAR Routine_1;
-    CHAR Routine_2;
-    USHORT Header;
-    USHORT Dummy;
-    USHORT Clut_id;
-    LONG Viewx;
-    LONG Viewy;
-    LONG Viewz;
-    LONG Gx;
-    LONG Gy;
-    UCHAR BIts[16];
-    USHORT Io_buff[98];
-    POLY_F4 Area[16];
-    LINE_F2 Waku[4];
-};
-
-struct tagFLOOR_DATA
-{
-    UCHAR Disp_flg;
-    UCHAR Sel;
-    UCHAR Dir;
-    CHAR Be_flg[16];
-    SHORT Pos_x[16][2];
-    SHORT Pos_z[16][2];
-    USHORT Size_x[16];
-    USHORT Size_z[16];
-    USHORT Se_no[16];
-    USHORT Floor_height[16];
-    USHORT Header;
-    USHORT Io_buff[98];
-    USHORT Clut_id;
-    CHAR Main_rtn;
-    CHAR Routine_0;
-    CHAR Routine_1;
-    UCHAR Dummy00;
-    USHORT Dummy01;
-    LONG Viewx;
-    LONG Viewy;
-    LONG Viewz;
-    LONG Gx;
-    LONG Gy;
-    POLY_F4 Area[16];
-    LINE_F2 Waku[4];
-};
-
-struct tagLIGHT_DATA
-{
-    CHAR Main_rtn;
-    UCHAR Mode;
-    UCHAR Disp_flg;
-    UCHAR Input_mode;
-    UCHAR Timer1;
-    UCHAR Timer2;
-    UCHAR Copy_no;
-    UCHAR dm0;
-    UCHAR Cur_0;
-    UCHAR Cur_1;
-    UCHAR Cur_2;
-    UCHAR Cur_3;
-    UCHAR Rtn_0;
-    UCHAR Rtn_1;
-    UCHAR Rtn_2;
-    UCHAR Rtn_3;
-    SHORT Add;
-    USHORT dm01;
-    LONG Viewx;
-    LONG Viewy;
-    LONG Viewz;
-    LONG Gx;
-    LONG Gy;
-    LIGHT_CUT_DATA* pCut;
-    POLY_F4 Dispwin[2];
-    POLY_F4 Mainpwin[2];
-    POLY_F4 Point[4][2];
-    POLY_F4 Subwin[4][2];
-    POLY_F4 Colwin[3][2];
-    DR_MODE Draw_mode[2];
-};
-
 // base of the free work area: the stage overlay loads at RDTFile, and Set_stage sets
 // pFree_work_head just past its size rounded up to a word
 #define Free_work_base ((UCHAR*)RDTFile)
 
-extern USHORT Rdt_tbl1[30];  // ROOMxxxx_RDT names (FILECODE.H), room list 1
-extern USHORT Rdt_tbl2[28];  // ROOMxxxx_RDT names (FILECODE.H), room list 2
-extern USHORT Rdt_tbl3[16];  // ROOMxxxx_RDT names (FILECODE.H), room list 3
-extern USHORT Rdt_tbl4[20];  // ROOMxxxx_RDT names (FILECODE.H), room list 4
-extern USHORT Rdt_tbl5[12];  // ROOMxxxx_RDT names (FILECODE.H), room list 5
-extern USHORT Rdt_tbl6[24];  // ROOMxxxx_RDT names (FILECODE.H), room list 6
-extern USHORT Rdt_tbl7[8];   // ROOMxxxx_RDT names (FILECODE.H), room list 7
+// enemy routine, called as G.pEnemy[Id + 0x12](pEm): indexing past pEnemy[34] reaches
+// G.Em_move_tbl[Id - 0x10]
+typedef VOID (*EM_ROUTINE)(ENEMY_WORK* pEm);
+
 extern ULONG* Rdt_tbl[7];    // RDT table: 7 pointers, indexed by stage, to Rdt_tbl1..7
-extern UCHAR Room_set_task_wait; // Set_room sleeps while this is nonzero
 
 /*
     load the current save-data room: reset enemy, status and work state,

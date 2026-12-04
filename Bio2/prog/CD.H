@@ -66,17 +66,11 @@ struct tagCD
     USHORT Ring_size[CD_RING_BUFFERS];  // byte count of data in each ring slot
 };
 
+typedef struct { USHORT no[9]; } XA_NO_COPY;
+
 extern tagCD Cd; // global CD/XA transfer state
 
 extern fpos floc[]; // CD file location table (size/sector/checksum per file), defined in FILE_LOC.H
-
-extern const SHORT Xa_no[10]; // XA voice file codes (see Xa_play for the index used)
-
-#ifdef DISC2
-extern USHORT Xa_sector00[18][3]; // XA file 00 segment table: {channel, start, length} per entry
-#else
-extern USHORT Xa_sector00[16][3]; // XA file 00 segment table: {channel, start, length} per entry
-#endif
 
 /*
     clear the ring-buffer slots, initialise the CD-ROM library with no

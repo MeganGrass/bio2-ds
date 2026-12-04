@@ -19,26 +19,40 @@
 #include "JOINT.H"
 #include "MD_SUB.H"
 #include "SABUN.H"
-#include "SPL_TBL.H"
+#include "DEF\SPL_TBL.H"
 
-// per-part SA (morph) header found at PARTS_W.pSa_dat_head: three header words, then one word per
-// morph block. Spl_sp40_00 animates the weight in Blk[1] and Spl_sp44_00 the weight in Blk[0].
-typedef struct
+// dispatch table for Spl_Sp_Move, indexed [Id - 0x40][Routine_1]
+static CODE_PTR Spl_sp[24][8] =
 {
-    ULONG Hdr[3];       // frame data offset, frame length and block count; read by Sa_parts_allmv
-    struct
-    {
-        SHORT Weight;   // morph blend weight, animated by these state machines
-        SHORT Hi;       // frame index, read by Sa_parts_allmv; not accessed here
-    } Blk[2];
-} SA_HEAD;
-
-// dispatch table for Spl_Sp_Move, indexed [Id - 0x40][Routine_1]; defined below
-static VOID* Spl_sp[24][8];
+    { Spl_sp40_00, 0, 0, 0, 0, 0, 0, 0 },            // 0 (Id 0x40) //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 1 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 2 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 3 //
+    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            // 4 (Id 0x44) //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 5 //
+    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            // 6 (Id 0x46) //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 7 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 8 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 9 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 10 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 11 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 12 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 13 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 14 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 15 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 16 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 17 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 18 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 19 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 20 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 21 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 22 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 23 //
+};
 
 VOID Spl_Sp_Move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ((CODE_PTR)(Spl_sp[pEm->Id - 0x40][pEm->Routine_1]))(pEm, Kan, Seq);
+    Spl_sp[pEm->Id - 0x40][pEm->Routine_1](pEm, Kan, Seq);
 }
 
 static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
@@ -311,35 +325,6 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         break;
     }
 }
-
-// dispatch table for Spl_Sp_Move, indexed [Id - 0x40][Routine_1]
-static VOID* Spl_sp[24][8] =
-{
-    { (VOID*)Spl_sp40_00, 0, 0, 0, 0, 0, 0, 0 },    // 0 (Id 0x40) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 1 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 2 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 3 //
-    { (VOID*)Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },    // 4 (Id 0x44) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 5 //
-    { (VOID*)Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },    // 6 (Id 0x46) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 7 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 8 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 9 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 10 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 11 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 12 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 13 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 14 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 15 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 16 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 17 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 18 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 19 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 20 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 21 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 22 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 23 //
-};
 
 static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {

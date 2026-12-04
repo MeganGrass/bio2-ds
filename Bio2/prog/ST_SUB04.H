@@ -20,14 +20,6 @@ typedef union
     SPRT sp[4];         // file select display: 2 x 2 sprites
 } ST_POOL_C000;
 
-extern ECG_POINT Ecg_normal_tbl[80];       // normal ECG trace waveform
-extern ECG_POINT Ecg_caution0_tbl[80];     // caution ECG trace waveform, variant 0
-extern ECG_POINT Ecg_caution1_tbl[80];     // caution ECG trace waveform, variant 1
-extern ECG_POINT Ecg_danger_tbl[80];       // danger ECG trace waveform
-extern ECG_POINT Ecg_poison_tbl[80];       // poison ECG trace waveform
-extern UCHAR Ecg_col_tbl[5][6];            // per trace type: r, g, b, then the amount each drops per trailing segment
-extern ECG_POINT* Ecg_line_tbl[5];         // ECG trace tables, indexed by trace type
-
 /*
     set up the 160 number sprites: grey tint and an 8 x 9 pixel size
  */

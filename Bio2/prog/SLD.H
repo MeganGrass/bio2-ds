@@ -43,8 +43,6 @@ struct DesldState
 #define DESLD_ST_MATCH_LEN   0x0C    // chunk ended before a back-reference's extra length byte
 #define DESLD_ST_LONG_LEN    0x10    // chunk ended before a literal run's extra length byte
 
-extern DESLD_STATE Desld_st;   // decompressor state
-
 /*
     starts a new decompression into pBuf; input starts 6 bytes into the
     first scratchpad window, past the stream header

@@ -7,6 +7,8 @@
  *
  *  D:\Bio2\prog\SND.C
  */
+#define _SND_C_
+
 #include "DEF\TYPES.H"
 extern SCHAR Vab_id[];    // no size here: CCPSX then keeps Vab_id addresses in registers across neighbouring accesses
 #include <LIBCD.H>
@@ -16,9 +18,6 @@ extern SCHAR Vab_id[];    // no size here: CCPSX then keeps Vab_id addresses in 
 #include <LIBGTE.H>
 #include <LIBSND.H>
 #include <LIBSPU.H>
-// Detailed voice-volume calls, not declared by LIBSND.H
-extern SHORT SsUtGetDetVVol(SHORT vc, SHORT* detvoll, SHORT* detvolr);
-extern SHORT SsUtSetDetVVol(SHORT vc, SHORT detvoll, SHORT detvolr);
 #include "CONFIG.H"
 #include "SND.H"
 #include "PAD.H"
@@ -47,425 +46,11 @@ extern SHORT SsUtSetDetVVol(SHORT vc, SHORT detvoll, SHORT detvolr);
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
 
-// CD locations of the enemy SE banks inside ENEMSE_VBS: two entries per set (EDT file, then VB), indexed by
-// G.Em_se_set_no * 2; sector numbers are relative to the file's start
-tagfpos EnemSE_floc[146] =
-{
-    { 0x00000CA8, 0x0000, 0x00, 0x00 },   // 0 //
-    { 0x00011FE0, 0x0002, 0x00, 0x09 },   // 1 //
-    { 0x00000CA8, 0x0026, 0x00, 0x00 },   // 2 //
-    { 0x000128E0, 0x0028, 0x00, 0x36 },   // 3 //
-    { 0x00000CA8, 0x004E, 0x00, 0x00 },   // 4 //
-    { 0x00012810, 0x0050, 0x00, 0x1B },   // 5 //
-    { 0x00000CA8, 0x0076, 0x00, 0x00 },   // 6 //
-    { 0x00012ED0, 0x0078, 0x00, 0x5F },   // 7 //
-    { 0x00000CA8, 0x009E, 0x00, 0x00 },   // 8 //
-    { 0x00011B90, 0x00A0, 0x00, 0x75 },   // 9 //
-    { 0x00000CA8, 0x00C4, 0x00, 0x00 },   // 10 //
-    { 0x000124C0, 0x00C6, 0x00, 0x7A },   // 11 //
-    { 0x00000CA8, 0x00EB, 0x00, 0x00 },   // 12 //
-    { 0x0000F8F0, 0x00ED, 0x00, 0x7E },   // 13 //
-    { 0x00000CA8, 0x010D, 0x00, 0x00 },   // 14 //
-    { 0x0000BCF0, 0x010F, 0x00, 0x38 },   // 15 //
-    { 0x00000CA8, 0x0127, 0x00, 0x00 },   // 16 //
-    { 0x00015150, 0x0129, 0x00, 0x26 },   // 17 //
-    { 0x00000CA8, 0x0154, 0x00, 0x00 },   // 18 //
-    { 0x00015150, 0x0156, 0x00, 0x26 },   // 19 //
-    { 0x00000CA8, 0x0181, 0x00, 0x00 },   // 20 //
-    { 0x00007E50, 0x0183, 0x00, 0x5E },   // 21 //
-    { 0x00000CA8, 0x0193, 0x00, 0x00 },   // 22 //
-    { 0x000096D0, 0x0195, 0x00, 0x77 },   // 23 //
-    { 0x00000CA8, 0x01A8, 0x00, 0x00 },   // 24 //
-    { 0x00006880, 0x01AA, 0x00, 0x20 },   // 25 //
-    { 0x00000CA8, 0x01B8, 0x00, 0x00 },   // 26 //
-    { 0x000180E0, 0x01BA, 0x00, 0x56 },   // 27 //
-    { 0x00000CA8, 0x01EB, 0x00, 0x00 },   // 28 //
-    { 0x0000F0C0, 0x01ED, 0x00, 0x24 },   // 29 //
-    { 0x00000CA8, 0x020C, 0x00, 0x00 },   // 30 //
-    { 0x00016400, 0x020E, 0x00, 0x3E },   // 31 //
-    { 0x00000EA8, 0x023B, 0x00, 0x00 },   // 32 //
-    { 0x000094A0, 0x023D, 0x00, 0x53 },   // 33 //
-    { 0x00000CA8, 0x0250, 0x00, 0x00 },   // 34 //
-    { 0x0000F430, 0x0252, 0x00, 0x12 },   // 35 //
-    { 0x00000CA8, 0x0271, 0x00, 0x00 },   // 36 //
-    { 0x000102C0, 0x0273, 0x00, 0x1C },   // 37 //
-    { 0x00000CA8, 0x0294, 0x00, 0x00 },   // 38 //
-    { 0x0001ECC0, 0x0296, 0x00, 0x5C },   // 39 //
-    { 0x00000CA8, 0x02D4, 0x00, 0x00 },   // 40 //
-    { 0x0001DD20, 0x02D6, 0x00, 0x1A },   // 41 //
-    { 0x00000CA8, 0x0312, 0x00, 0x00 },   // 42 //
-    { 0x0001FE00, 0x0314, 0x00, 0x72 },   // 43 //
-    { 0x00000CA8, 0x0354, 0x00, 0x00 },   // 44 //
-    { 0x0000DA70, 0x0356, 0x00, 0x10 },   // 45 //
-    { 0x00000EA8, 0x0372, 0x00, 0x00 },   // 46 //
-    { 0x0001D8B0, 0x0374, 0x00, 0x1F },   // 47 //
-    { 0x00000EA8, 0x03B0, 0x00, 0x00 },   // 48 //
-    { 0x00019530, 0x03B2, 0x00, 0x25 },   // 49 //
-    { 0x00000EA8, 0x03E5, 0x00, 0x00 },   // 50 //
-    { 0x00017A10, 0x03E7, 0x00, 0x2A },   // 51 //
-    { 0x00000CA8, 0x0417, 0x00, 0x00 },   // 52 //
-    { 0x0000D950, 0x0419, 0x00, 0x63 },   // 53 //
-    { 0x00000CA8, 0x0435, 0x00, 0x00 },   // 54 //
-    { 0x000014A0, 0x0437, 0x00, 0x2C },   // 55 //
-    { 0x00000EA8, 0x043A, 0x00, 0xFF },   // 56 //
-    { 0x00005E50, 0x043C, 0x00, 0x3B },   // 57 //
-    { 0x00000EA8, 0x0448, 0x00, 0xFF },   // 58 //
-    { 0x00005E30, 0x044A, 0x00, 0x01 },   // 59 //
-    { 0x00000EA8, 0x0456, 0x00, 0xFF },   // 60 //
-    { 0x00007100, 0x0458, 0x00, 0x04 },   // 61 //
-    { 0x00000EA8, 0x0467, 0x00, 0xFF },   // 62 //
-    { 0x00006130, 0x0469, 0x00, 0x22 },   // 63 //
-    { 0x00000EA8, 0x0476, 0x00, 0x00 },   // 64 //
-    { 0x0001D1A0, 0x0478, 0x00, 0x28 },   // 65 //
-    { 0x00000EA8, 0x04B3, 0x00, 0x00 },   // 66 //
-    { 0x0001C770, 0x04B5, 0x00, 0x67 },   // 67 //
-    { 0x00000EA8, 0x04EE, 0x00, 0x00 },   // 68 //
-    { 0x0001C770, 0x04F0, 0x00, 0x67 },   // 69 //
-    { 0x00000EA8, 0x0529, 0x00, 0x00 },   // 70 //
-    { 0x00019D50, 0x052B, 0x00, 0x32 },   // 71 //
-    { 0x00000EA8, 0x055F, 0x00, 0x00 },   // 72 //
-    { 0x0001D890, 0x0561, 0x00, 0x66 },   // 73 //
-    { 0x00000EA8, 0x059D, 0x00, 0x00 },   // 74 //
-    { 0x000191A0, 0x059F, 0x00, 0x1F },   // 75 //
-    { 0x00000EA8, 0x05D2, 0x00, 0x00 },   // 76 //
-    { 0x000180E0, 0x05D4, 0x00, 0x3B },   // 77 //
-    { 0x00000EA8, 0x0605, 0x00, 0x00 },   // 78 //
-    { 0x0001C1B0, 0x0607, 0x00, 0x4E },   // 79 //
-    { 0x00000EA8, 0x0640, 0x00, 0x00 },   // 80 //
-    { 0x0001C770, 0x0642, 0x00, 0x67 },   // 81 //
-    { 0x00000EA8, 0x067B, 0x00, 0x00 },   // 82 //
-    { 0x0001DD80, 0x067D, 0x00, 0x0A },   // 83 //
-    { 0x00000EA8, 0x06B9, 0x00, 0x00 },   // 84 //
-    { 0x0001DFB0, 0x06BB, 0x00, 0x2A },   // 85 //
-    { 0x00000EA8, 0x06F7, 0x00, 0x00 },   // 86 //
-    { 0x00019AA0, 0x06F9, 0x00, 0x0B },   // 87 //
-    { 0x00000EA8, 0x072D, 0x00, 0x00 },   // 88 //
-    { 0x000189E0, 0x072F, 0x00, 0x3E },   // 89 //
-    { 0x00000EA8, 0x0761, 0x00, 0x00 },   // 90 //
-    { 0x0001C770, 0x0763, 0x00, 0x67 },   // 91 //
-    { 0x00000EA8, 0x079C, 0x00, 0x00 },   // 92 //
-    { 0x00013850, 0x079E, 0x00, 0x20 },   // 93 //
-    { 0x00000CA8, 0x07C6, 0x00, 0x00 },   // 94 //
-    { 0x00012810, 0x07C8, 0x00, 0x1B },   // 95 //
-    { 0x00000EA8, 0x07EE, 0x00, 0x00 },   // 96 //
-    { 0x0001BEB0, 0x07F0, 0x00, 0x64 },   // 97 //
-    { 0x00000EA8, 0x0828, 0x00, 0x00 },   // 98 //
-    { 0x0001D1A0, 0x082A, 0x00, 0x28 },   // 99 //
-    { 0x00000EA8, 0x0865, 0x00, 0x00 },   // 100 //
-    { 0x0001D1A0, 0x0867, 0x00, 0x28 },   // 101 //
-    { 0x00000EA8, 0x08A2, 0x00, 0x00 },   // 102 //
-    { 0x0001D2D0, 0x08A4, 0x00, 0x7E },   // 103 //
-    { 0x00000EA8, 0x08DF, 0x00, 0x00 },   // 104 //
-    { 0x0001D3A0, 0x08E1, 0x00, 0x53 },   // 105 //
-    { 0x00000EA8, 0x091C, 0x00, 0x00 },   // 106 //
-    { 0x00019D50, 0x091E, 0x00, 0x34 },   // 107 //
-    { 0x00000EA8, 0x0952, 0x00, 0x00 },   // 108 //
-    { 0x00018C90, 0x0954, 0x00, 0x02 },   // 109 //
-    { 0x00000EA8, 0x0986, 0x00, 0x00 },   // 110 //
-    { 0x00018530, 0x0988, 0x00, 0x03 },   // 111 //
-    { 0x00000EA8, 0x09B9, 0x00, 0x00 },   // 112 //
-    { 0x0001BC60, 0x09BB, 0x00, 0x20 },   // 113 //
-    { 0x00000EA8, 0x09F3, 0x00, 0x00 },   // 114 //
-    { 0x00017C90, 0x09F5, 0x00, 0x6F },   // 115 //
-    { 0x00000EA8, 0x0A25, 0x00, 0x00 },   // 116 //
-    { 0x000185C0, 0x0A27, 0x00, 0x6D },   // 117 //
-    { 0x00000EA8, 0x0A58, 0x00, 0x00 },   // 118 //
-    { 0x0001F710, 0x0A5A, 0x00, 0x0F },   // 119 //
-    { 0x00000EA8, 0x0A99, 0x00, 0x00 },   // 120 //
-    { 0x0000C980, 0x0A9B, 0x00, 0x52 },   // 121 //
-    { 0x00000EA8, 0x0AB5, 0x00, 0x00 },   // 122 //
-    { 0x0001CA00, 0x0AB7, 0x00, 0x65 },   // 123 //
-    { 0x00000EA8, 0x0AF1, 0x00, 0x00 },   // 124 //
-    { 0x00014C30, 0x0AF3, 0x00, 0x31 },   // 125 //
-    { 0x00000EA8, 0x0B1D, 0x00, 0x00 },   // 126 //
-    { 0x00013B70, 0x0B1F, 0x00, 0x3C },   // 127 //
-    { 0x00000EA8, 0x0B47, 0x00, 0x00 },   // 128 //
-    { 0x00011E20, 0x0B49, 0x00, 0x58 },   // 129 //
-    { 0x00000EA8, 0x0B6D, 0x00, 0x00 },   // 130 //
-    { 0x00010890, 0x0B6F, 0x00, 0x3F },   // 131 //
-    { 0x00000EA8, 0x0B91, 0x00, 0x00 },   // 132 //
-    { 0x0000F7D0, 0x0B93, 0x00, 0x4D },   // 133 //
-    { 0x00000CA8, 0x0BB2, 0x00, 0x00 },   // 134 //
-    { 0x0000F430, 0x0BB4, 0x00, 0x12 },   // 135 //
-    { 0x00000CA8, 0x0BD3, 0x00, 0x00 },   // 136 //
-    { 0x0000F430, 0x0BD5, 0x00, 0x12 },   // 137 //
-    { 0x00000EA8, 0x0BF4, 0x00, 0x00 },   // 138 //
-    { 0x00012DF0, 0x0BF6, 0x00, 0x60 },   // 139 //
-    { 0x00000EA8, 0x0C1C, 0x00, 0x00 },   // 140 //
-    { 0x0001D5C0, 0x0C1E, 0x00, 0x30 },   // 141 //
-    { 0x00000EA8, 0x0C59, 0x00, 0x00 },   // 142 //
-    { 0x0001C500, 0x0C5B, 0x00, 0x12 },   // 143 //
-    { 0x00000EA8, 0x0C94, 0x00, 0xFF },   // 144 //
-    { 0x00017060, 0x0C96, 0x00, 0x37 }    // 145 //
-};
+#include "DEF\FPOS_EMSE.H"
 
 ULONG Cd_watchdog_cnt = 0;    // CD stall counter, bumped by Snd_cd_watchdog
 
-// volume of the attenuated side in Snd_se_3D, indexed by the off-axis angle / 8
-UCHAR LRVT[128] =
-{
-    0x7F,   // 0 //
-    0x7F,   // 1 //
-    0x7F,   // 2 //
-    0x7F,   // 3 //
-    0x7F,   // 4 //
-    0x7F,   // 5 //
-    0x7E,   // 6 //
-    0x7E,   // 7 //
-    0x7E,   // 8 //
-    0x7E,   // 9 //
-    0x7E,   // 10 //
-    0x7D,   // 11 //
-    0x7D,   // 12 //
-    0x7D,   // 13 //
-    0x7D,   // 14 //
-    0x7C,   // 15 //
-    0x7C,   // 16 //
-    0x7C,   // 17 //
-    0x7B,   // 18 //
-    0x7B,   // 19 //
-    0x7B,   // 20 //
-    0x7A,   // 21 //
-    0x7A,   // 22 //
-    0x79,   // 23 //
-    0x79,   // 24 //
-    0x78,   // 25 //
-    0x77,   // 26 //
-    0x76,   // 27 //
-    0x75,   // 28 //
-    0x74,   // 29 //
-    0x73,   // 30 //
-    0x72,   // 31 //
-    0x71,   // 32 //
-    0x70,   // 33 //
-    0x6F,   // 34 //
-    0x6E,   // 35 //
-    0x6D,   // 36 //
-    0x6C,   // 37 //
-    0x6B,   // 38 //
-    0x6A,   // 39 //
-    0x69,   // 40 //
-    0x68,   // 41 //
-    0x67,   // 42 //
-    0x66,   // 43 //
-    0x65,   // 44 //
-    0x64,   // 45 //
-    0x63,   // 46 //
-    0x62,   // 47 //
-    0x61,   // 48 //
-    0x60,   // 49 //
-    0x5F,   // 50 //
-    0x5E,   // 51 //
-    0x5D,   // 52 //
-    0x5C,   // 53 //
-    0x5B,   // 54 //
-    0x5A,   // 55 //
-    0x59,   // 56 //
-    0x58,   // 57 //
-    0x57,   // 58 //
-    0x56,   // 59 //
-    0x55,   // 60 //
-    0x54,   // 61 //
-    0x53,   // 62 //
-    0x52,   // 63 //
-    0x51,   // 64 //
-    0x50,   // 65 //
-    0x4F,   // 66 //
-    0x4E,   // 67 //
-    0x4D,   // 68 //
-    0x4C,   // 69 //
-    0x4B,   // 70 //
-    0x4A,   // 71 //
-    0x49,   // 72 //
-    0x48,   // 73 //
-    0x47,   // 74 //
-    0x46,   // 75 //
-    0x45,   // 76 //
-    0x44,   // 77 //
-    0x43,   // 78 //
-    0x42,   // 79 //
-    0x41,   // 80 //
-    0x40,   // 81 //
-    0x3F,   // 82 //
-    0x3E,   // 83 //
-    0x3D,   // 84 //
-    0x3C,   // 85 //
-    0x3B,   // 86 //
-    0x3A,   // 87 //
-    0x39,   // 88 //
-    0x38,   // 89 //
-    0x37,   // 90 //
-    0x36,   // 91 //
-    0x35,   // 92 //
-    0x34,   // 93 //
-    0x33,   // 94 //
-    0x32,   // 95 //
-    0x31,   // 96 //
-    0x30,   // 97 //
-    0x2F,   // 98 //
-    0x2E,   // 99 //
-    0x2D,   // 100 //
-    0x2C,   // 101 //
-    0x2B,   // 102 //
-    0x2A,   // 103 //
-    0x29,   // 104 //
-    0x28,   // 105 //
-    0x27,   // 106 //
-    0x26,   // 107 //
-    0x25,   // 108 //
-    0x24,   // 109 //
-    0x23,   // 110 //
-    0x22,   // 111 //
-    0x21,   // 112 //
-    0x20,   // 113 //
-    0x1F,   // 114 //
-    0x1E,   // 115 //
-    0x1D,   // 116 //
-    0x1C,   // 117 //
-    0x1B,   // 118 //
-    0x1A,   // 119 //
-    0x19,   // 120 //
-    0x18,   // 121 //
-    0x17,   // 122 //
-    0x16,   // 123 //
-    0x15,   // 124 //
-    0x14,   // 125 //
-    0x13,   // 126 //
-    0x12    // 127 //
-};
-
-// volume subtracted in Snd_se_3D, indexed by the distance index Sesz (Snd_bgm_tbl_set also indexes it, past its end)
-UCHAR PANVT[128] =
-{
-    0x00,   // 0 //
-    0x02,   // 1 //
-    0x04,   // 2 //
-    0x06,   // 3 //
-    0x08,   // 4 //
-    0x0A,   // 5 //
-    0x0C,   // 6 //
-    0x0E,   // 7 //
-    0x10,   // 8 //
-    0x11,   // 9 //
-    0x12,   // 10 //
-    0x13,   // 11 //
-    0x14,   // 12 //
-    0x15,   // 13 //
-    0x16,   // 14 //
-    0x17,   // 15 //
-    0x18,   // 16 //
-    0x19,   // 17 //
-    0x1A,   // 18 //
-    0x1B,   // 19 //
-    0x1C,   // 20 //
-    0x1D,   // 21 //
-    0x1E,   // 22 //
-    0x1F,   // 23 //
-    0x20,   // 24 //
-    0x21,   // 25 //
-    0x22,   // 26 //
-    0x23,   // 27 //
-    0x23,   // 28 //
-    0x24,   // 29 //
-    0x24,   // 30 //
-    0x25,   // 31 //
-    0x25,   // 32 //
-    0x26,   // 33 //
-    0x26,   // 34 //
-    0x27,   // 35 //
-    0x27,   // 36 //
-    0x28,   // 37 //
-    0x28,   // 38 //
-    0x29,   // 39 //
-    0x29,   // 40 //
-    0x29,   // 41 //
-    0x2A,   // 42 //
-    0x2A,   // 43 //
-    0x2A,   // 44 //
-    0x2B,   // 45 //
-    0x2B,   // 46 //
-    0x2B,   // 47 //
-    0x2C,   // 48 //
-    0x2C,   // 49 //
-    0x2C,   // 50 //
-    0x2D,   // 51 //
-    0x2D,   // 52 //
-    0x2D,   // 53 //
-    0x2E,   // 54 //
-    0x2E,   // 55 //
-    0x2E,   // 56 //
-    0x2F,   // 57 //
-    0x2F,   // 58 //
-    0x2F,   // 59 //
-    0x30,   // 60 //
-    0x30,   // 61 //
-    0x30,   // 62 //
-    0x31,   // 63 //
-    0x31,   // 64 //
-    0x31,   // 65 //
-    0x32,   // 66 //
-    0x32,   // 67 //
-    0x32,   // 68 //
-    0x33,   // 69 //
-    0x33,   // 70 //
-    0x33,   // 71 //
-    0x34,   // 72 //
-    0x34,   // 73 //
-    0x34,   // 74 //
-    0x35,   // 75 //
-    0x35,   // 76 //
-    0x35,   // 77 //
-    0x36,   // 78 //
-    0x36,   // 79 //
-    0x36,   // 80 //
-    0x37,   // 81 //
-    0x37,   // 82 //
-    0x37,   // 83 //
-    0x38,   // 84 //
-    0x38,   // 85 //
-    0x38,   // 86 //
-    0x39,   // 87 //
-    0x39,   // 88 //
-    0x39,   // 89 //
-    0x3A,   // 90 //
-    0x3A,   // 91 //
-    0x3A,   // 92 //
-    0x3B,   // 93 //
-    0x3B,   // 94 //
-    0x3B,   // 95 //
-    0x3C,   // 96 //
-    0x3C,   // 97 //
-    0x3C,   // 98 //
-    0x3D,   // 99 //
-    0x3D,   // 100 //
-    0x3D,   // 101 //
-    0x3E,   // 102 //
-    0x3E,   // 103 //
-    0x3E,   // 104 //
-    0x3F,   // 105 //
-    0x3F,   // 106 //
-    0x3F,   // 107 //
-    0x40,   // 108 //
-    0x40,   // 109 //
-    0x40,   // 110 //
-    0x41,   // 111 //
-    0x41,   // 112 //
-    0x41,   // 113 //
-    0x42,   // 114 //
-    0x42,   // 115 //
-    0x42,   // 116 //
-    0x43,   // 117 //
-    0x43,   // 118 //
-    0x43,   // 119 //
-    0x44,   // 120 //
-    0x44,   // 121 //
-    0x44,   // 122 //
-    0x45,   // 123 //
-    0x45,   // 124 //
-    0x45,   // 125 //
-    0x45,   // 126 //
-    0x46    // 127 //
-};
+#include "DEF\SND_3D.H"
 
 // Bgm_room_tbl base index per stage
 UCHAR nroom[8] =
@@ -480,93 +65,47 @@ UCHAR nroom[8] =
     0x00    // 7 //
 };
 
-// COREnn_EDH names (FILECODE.H), by core_type_no
-USHORT Core_edh[24] =
-{
-    CORE00_EDH,   // 0 //
-    CORE01_EDH,   // 1 //
-    CORE00_EDH,   // 2 //
-    CORE01_EDH,   // 3 //
-    CORE00_EDH,   // 4 //
-    CORE01_EDH,   // 5 //
-    CORE00_EDH,   // 6 //
-    CORE01_EDH,   // 7 //
-    CORE00_EDH,   // 8 //
-    CORE01_EDH,   // 9 //
-    CORE00_EDH,   // 10 //
-    CORE0B_EDH,   // 11 //
-    CORE0C_EDH,   // 12 //
-    CORE0D_EDH,   // 13 //
-    CORE0E_EDH,   // 14 //
-    CORE0F_EDH,   // 15 //
-    CORE10_EDH,   // 16 //
-    CORE11_EDH,   // 17 //
-    CORE12_EDH,   // 18 //
-    CORE13_EDH,   // 19 //
-    CORE14_EDH,   // 20 //
-    CORE15_EDH,   // 21 //
-    CORE00_EDH,   // 22 //
-    CORE00_EDH    // 23 //
-};
-
-// COREnn_VB names (FILECODE.H), by core_type_no
-USHORT Core_vbd[24] =
-{
-    CORE00_VB,   // 0 //
-    CORE01_VB,   // 1 //
-    CORE00_VB,   // 2 //
-    CORE01_VB,   // 3 //
-    CORE00_VB,   // 4 //
-    CORE01_VB,   // 5 //
-    CORE00_VB,   // 6 //
-    CORE01_VB,   // 7 //
-    CORE00_VB,   // 8 //
-    CORE01_VB,   // 9 //
-    CORE00_VB,   // 10 //
-    CORE0B_VB,   // 11 //
-    CORE0C_VB,   // 12 //
-    CORE0D_VB,   // 13 //
-    CORE0E_VB,   // 14 //
-    CORE0F_VB,   // 15 //
-    CORE10_VB,   // 16 //
-    CORE11_VB,   // 17 //
-    CORE12_VB,   // 18 //
-    CORE13_VB,   // 19 //
-    CORE14_VB,   // 20 //
-    CORE15_VB,   // 21 //
-    CORE00_VB,   // 22 //
-    CORE00_VB    // 23 //
-};
-
-// ARMSnn_EDH names (FILECODE.H), by arms_type_no
-USHORT Arms_edh[20] =
-{
-    ARMS01_EDH,   // 0 //
-    ARMS01_EDH,   // 1 //
-    ARMS02_EDH,   // 2 //
-    ARMS03_EDH,   // 3 //
-    ARMS04_EDH,   // 4 //
-    ARMS05_EDH,   // 5 //
-    ARMS06_EDH,   // 6 //
-    ARMS07_EDH,   // 7 //
-    ARMS08_EDH,   // 8 //
-    ARMS09_EDH,   // 9 //
-    ARMS0A_EDH,   // 10 //
-    ARMS0B_EDH,   // 11 //
-    ARMS0C_EDH,   // 12 //
-    ARMS0D_EDH,   // 13 //
-    ARMS0E_EDH,   // 14 //
-    ARMS0F_EDH,   // 15 //
-    ARMS10_EDH,   // 16 //
-    ARMS11_EDH,   // 17 //
-    ARMS12_EDH,   // 18 //
-    ARMS13_EDH    // 19 //
-};
+#include "DEF\FILE_SND.H"
 
 UCHAR Fade_rtn;    // BGM fade state (0 idle, 1 fading, 2 done)
 EDT_TABLE_WORK* pEdt_adr[6];    // per-bank EDT table pointers (zero until each bank loads)
 UCHAR Fade_time;    // BGM fade time countdown
 INT Sesz;    // 3D SE distance index (0..0x7F)
+
+#include "DEF\SND_ARMS.H"
+
+#include "DEF\FILE_BGM.H"
+
+UCHAR Reverb_flg;       // room Reverb_lv << 2, ORed into SE tone modes (VagAtr.mode)
+SHORT Snd_sys_once;     // sound-system one-time init guard
+UCHAR Fade_mode;        // active BGM fade mode
+ULONG MainVbSize;       // main BGM VAB body size
+ULONG RoomVbSize;       // room VAB body size
+SHORT Sedir;            // current 3D SE direction value
+SHORT Sedir2;           // copy of Sedir stored by Snd_se_3D; no reader found
+UCHAR* BgmSadr;         // no code references it
+UCHAR Bgm_sw;           // no code references it
+SndVolume Seqvol[3];    // no code references it
+SndVolume Cd_vol;       // CD audio volume
+SEENTRY Se_pri[24];     // per-channel SE priority/voice-channel table
+SndVolume Pan_vol;      // left/right volume of the SE request being processed
+SndVolume Rev_vol;      // reverb volume (SsSetRVol)
+BGMCTR Bgm;             // BGMCTR last applied by Snd_bgm_set
+SndVolume RevD_vol;     // reverb depth (SsUtSetReverbDepth)
+SndVolume Main_vol;     // master volume (SsSetMVol)
+ULONG Snd_cd_on;        // set while a sound-bank CD transfer is in progress
+CHAR Seq_table[528];    // SS_SEQ_TABSIZ (176) * 3 sequences * 1 track, the size SsSetTableSize(Seq_table, 3, 1) needs
+SCHAR Vab_id[7];        // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
+REQUEST Entory[24];     // 24 SE request records of 0x20 bytes each
+ULONG* pVh_tbl[8];      // per-bank VAB header pointers
+SEQCTR Seq_ctr[3];      // BGM sequencer channel control (0 = main, 1/2 = sub)
+BGMCTR* pBgm;           // current room's BGM table entry
+UCHAR Volume_Se;        // SE master volume (percent)
+UCHAR Volume_Bgm;       // BGM master volume (percent)
+
+// calls Floor_check through an INT-returning function pointer cast (SCE_AT.H declares it UCHAR),
+// so the result is used without a byte mask
+#define FLOOR_CHECK_INT(x, z, n)    (((INT (*)(LONG, LONG, ULONG))Floor_check)((x), (z), (n)))
 
 VOID Snd_sys_init(VOID)
 {
@@ -680,7 +219,7 @@ VOID Snd_sys_init_sub(VOID)
         *(ULONG*)((UCHAR*)Entory + i * 0x20 + 24) = 0;
         *(ULONG*)((UCHAR*)Entory + i * 0x20 + 28) = 0;
     } while (i != 0);
-    pEdt_adr[0] = (EDT_TABLE_WORK*)0x801FB700;    // door sound bank buffer, addressed by a fixed-RAM constant
+    pEdt_adr[0] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;    // door sound bank buffer, addressed by a fixed-RAM constant
     pEdt_adr[1] = (EDT_TABLE_WORK*)Arms_edt_buf;
     pEdt_adr[5] = 0;
     pEdt_adr[3] = 0;
@@ -1963,10 +1502,6 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
 }
 
 
-// calls Floor_check through an INT-returning function pointer cast (SCE_AT.H declares it UCHAR),
-// so the result is used without a byte mask
-#define FLOOR_CHECK_INT(x, z, n)    (((INT (*)(LONG, LONG, ULONG))Floor_check)((x), (z), (n)))
-
 VOID Snd_se_walk(no, lr, pEm)
 USHORT no;
 USHORT lr;
@@ -2424,218 +1959,3 @@ VOID Snd_cd_watchdog(VOID)
     }
     return;
 }
-
-// ARMSnn_VB names (FILECODE.H), by arms_type_no
-USHORT Arms_vbd[20] =
-{
-    ARMS01_VB,   // 0 //
-    ARMS01_VB,   // 1 //
-    ARMS02_VB,   // 2 //
-    ARMS03_VB,   // 3 //
-    ARMS04_VB,   // 4 //
-    ARMS05_VB,   // 5 //
-    ARMS06_VB,   // 6 //
-    ARMS07_VB,   // 7 //
-    ARMS08_VB,   // 8 //
-    ARMS09_VB,   // 9 //
-    ARMS0A_VB,   // 10 //
-    ARMS0B_VB,   // 11 //
-    ARMS0C_VB,   // 12 //
-    ARMS0D_VB,   // 13 //
-    ARMS0E_VB,   // 14 //
-    ARMS0F_VB,   // 15 //
-    ARMS10_VB,   // 16 //
-    ARMS11_VB,   // 17 //
-    ARMS12_VB,   // 18 //
-    ARMS13_VB    // 19 //
-};
-
-// MAINnn_BGM names (FILECODE.H), by pBgm->Main
-USHORT Main_bgm[64] =
-{
-    MAIN00_BGM,   // 0 //
-    MAIN01_BGM,   // 1 //
-    MAIN02_BGM,   // 2 //
-    MAIN03_BGM,   // 3 //
-    MAIN04_BGM,   // 4 //
-    MAIN05_BGM,   // 5 //
-    MAIN06_BGM,   // 6 //
-    MAIN07_BGM,   // 7 //
-    MAIN08_BGM,   // 8 //
-    MAIN09_BGM,   // 9 //
-    MAIN0A_BGM,   // 10 //
-    MAIN0B_BGM,   // 11 //
-    MAIN0C_BGM,   // 12 //
-    MAIN0D_BGM,   // 13 //
-    MAIN0E_BGM,   // 14 //
-    MAIN0F_BGM,   // 15 //
-    MAIN10_BGM,   // 16 //
-    MAIN11_BGM,   // 17 //
-    MAIN12_BGM,   // 18 //
-    MAIN13_BGM,   // 19 //
-    MAIN14_BGM,   // 20 //
-    MAIN15_BGM,   // 21 //
-    MAIN16_BGM,   // 22 //
-    MAIN17_BGM,   // 23 //
-    MAIN18_BGM,   // 24 //
-    MAIN19_BGM,   // 25 //
-    MAIN1A_BGM,   // 26 //
-    MAIN1B_BGM,   // 27 //
-    MAIN1C_BGM,   // 28 //
-    MAIN1D_BGM,   // 29 //
-    MAIN1E_BGM,   // 30 //
-    MAIN1F_BGM,   // 31 //
-    MAIN20_BGM,   // 32 //
-    MAIN21_BGM,   // 33 //
-    MAIN22_BGM,   // 34 //
-    MAIN23_BGM,   // 35 //
-    MAIN24_BGM,   // 36 //
-    MAIN25_BGM,   // 37 //
-    MAIN26_BGM,   // 38 //
-    MAIN27_BGM,   // 39 //
-    MAIN28_BGM,   // 40 //
-    MAIN29_BGM,   // 41 //
-    MAIN2A_BGM,   // 42 //
-    MAIN2B_BGM,   // 43 //
-    MAIN2C_BGM,   // 44 //
-    MAIN2D_BGM,   // 45 //
-    MAIN2E_BGM,   // 46 //
-    MAIN2F_BGM,   // 47 //
-    MAIN30_BGM,   // 48 //
-    MAIN31_BGM,   // 49 //
-    MAIN00_BGM,   // 50 //
-    MAIN33_BGM,   // 51 //
-    MAIN34_BGM,   // 52 //
-    MAIN35_BGM,   // 53 //
-    MAIN36_BGM,   // 54 //
-    MAIN37_BGM,   // 55 //
-    MAIN38_BGM,   // 56 //
-    MAIN39_BGM,   // 57 //
-    MAIN3A_BGM,   // 58 //
-    MAIN00_BGM,   // 59 //
-    MAIN00_BGM,   // 60 //
-    MAIN00_BGM,   // 61 //
-    MAIN00_BGM,   // 62 //
-    MAIN00_BGM    // 63 //
-};
-
-// SUB_nn_BGM names (FILECODE.H), by pBgm->Sub
-USHORT Sub_bgm[64] =
-{
-    SUB_00_BGM,   // 0 //
-    SUB_01_BGM,   // 1 //
-    SUB_02_BGM,   // 2 //
-    SUB_03_BGM,   // 3 //
-    SUB_04_BGM,   // 4 //
-    SUB_05_BGM,   // 5 //
-    SUB_06_BGM,   // 6 //
-    SUB_07_BGM,   // 7 //
-    SUB_08_BGM,   // 8 //
-    SUB_09_BGM,   // 9 //
-    SUB_0A_BGM,   // 10 //
-    SUB_0B_BGM,   // 11 //
-    SUB_0C_BGM,   // 12 //
-    SUB_0D_BGM,   // 13 //
-    SUB_0E_BGM,   // 14 //
-    SUB_0F_BGM,   // 15 //
-    SUB_10_BGM,   // 16 //
-    SUB_11_BGM,   // 17 //
-    SUB_12_BGM,   // 18 //
-    SUB_13_BGM,   // 19 //
-    SUB_14_BGM,   // 20 //
-    SUB_15_BGM,   // 21 //
-    SUB_16_BGM,   // 22 //
-    SUB_17_BGM,   // 23 //
-    SUB_18_BGM,   // 24 //
-    SUB_19_BGM,   // 25 //
-    SUB_1A_BGM,   // 26 //
-    SUB_1B_BGM,   // 27 //
-    SUB_1C_BGM,   // 28 //
-    SUB_1D_BGM,   // 29 //
-    SUB_1E_BGM,   // 30 //
-    SUB_1F_BGM,   // 31 //
-    SUB_20_BGM,   // 32 //
-    SUB_21_BGM,   // 33 //
-    SUB_22_BGM,   // 34 //
-    SUB_23_BGM,   // 35 //
-    SUB_24_BGM,   // 36 //
-    SUB_25_BGM,   // 37 //
-    SUB_26_BGM,   // 38 //
-    SUB_27_BGM,   // 39 //
-    SUB_28_BGM,   // 40 //
-    SUB_29_BGM,   // 41 //
-    SUB_2A_BGM,   // 42 //
-    SUB_2B_BGM,   // 43 //
-    SUB_2C_BGM,   // 44 //
-    SUB_2D_BGM,   // 45 //
-    SUB_2E_BGM,   // 46 //
-    SUB_2F_BGM,   // 47 //
-    SUB_30_BGM,   // 48 //
-    SUB_31_BGM,   // 49 //
-    SUB_32_BGM,   // 50 //
-    SUB_33_BGM,   // 51 //
-    SUB_34_BGM,   // 52 //
-    SUB_35_BGM,   // 53 //
-    SUB_36_BGM,   // 54 //
-    SUB_37_BGM,   // 55 //
-    SUB_00_BGM,   // 56 //
-    SUB_00_BGM,   // 57 //
-    SUB_00_BGM,   // 58 //
-    SUB_00_BGM,   // 59 //
-    SUB_00_BGM,   // 60 //
-    SUB_00_BGM,   // 61 //
-    SUB_00_BGM,   // 62 //
-    SUB_00_BGM    // 63 //
-};
-
-UCHAR Reverb_flg;    // room Reverb_lv << 2, ORed into SE tone modes (VagAtr.mode)
-
-SHORT Snd_sys_once;    // sound-system one-time init guard
-
-UCHAR Fade_mode;    // active BGM fade mode
-
-ULONG MainVbSize;    // main BGM VAB body size
-
-ULONG RoomVbSize;    // room VAB body size
-
-SHORT Sedir;    // current 3D SE direction value
-
-SHORT Sedir2;    // copy of Sedir stored by Snd_se_3D; no reader found
-
-UCHAR* BgmSadr;    // no code references it
-
-UCHAR Bgm_sw;    // no code references it
-
-SndVolume Seqvol[3];    // no code references it
-
-SndVolume Cd_vol;    // CD audio volume
-
-SEENTRY Se_pri[24];    // per-channel SE priority/voice-channel table
-
-SndVolume Pan_vol;    // left/right volume of the SE request being processed
-
-SndVolume Rev_vol;    // reverb volume (SsSetRVol)
-
-BGMCTR Bgm;    // BGMCTR last applied by Snd_bgm_set
-
-SndVolume RevD_vol;    // reverb depth (SsUtSetReverbDepth)
-
-SndVolume Main_vol;    // master volume (SsSetMVol)
-
-ULONG Snd_cd_on;    // set while a sound-bank CD transfer is in progress
-
-CHAR Seq_table[528];    // SS_SEQ_TABSIZ (176) * 3 sequences * 1 track, the size SsSetTableSize(Seq_table, 3, 1) needs
-
-SCHAR Vab_id[7];    // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
-
-REQUEST Entory[24];     // 24 SE request records of 0x20 bytes each
-
-ULONG* pVh_tbl[8];    // per-bank VAB header pointers
-
-SEQCTR Seq_ctr[3];    // BGM sequencer channel control (0 = main, 1/2 = sub)
-
-BGMCTR* pBgm;    // current room's BGM table entry
-
-UCHAR Volume_Se;    // SE master volume (percent)
-
-UCHAR Volume_Bgm;    // BGM master volume (percent)

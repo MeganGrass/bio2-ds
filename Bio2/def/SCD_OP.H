@@ -9,7 +9,7 @@
  */
 
 /*
-    Prototypes of the opcodes of the room-script bytecode (SCD), 0x00-0x8E, as tools\scd.exe
+    Prototypes of the opcodes of the room-script bytecode (SCD), 0x00-0x8E, as tools\scd\scd.exe
     reads and writes them. A room script is a C function (sce_init for the init block,
     sce_init_NN and sce_event_NN for the scripts of the init and event blocks, NN is the table index);
     every opcode is a call with its parameters in the order of the bytes in the record. Constant
@@ -99,13 +99,13 @@
 // placeholder: the real counter is on the loop stack of the task.
 extern int sce_i;
 
-// Emits the given bytes verbatim. The decompiler writes a script that does not decompile into
-// the structured forms as one function of raw calls; the retail room scripts need none.
-void raw(int byte, ...);
-
 // A Goto whose three constant bytes are not the canonical 0xFF, 0xFF, 0x00: goto_ex(L, Ifel_ctr,
 // Loop_ctr, Nop) keeps them (19 uses in retail, for example goto_ex(L_004C, 1, 255, 0)).
 #define goto_ex(Label, Ifel_ctr, Loop_ctr, Nop) goto Label
+
+// Emits the given bytes verbatim. The decompiler writes a script that does not decompile into
+// the structured forms as one function of raw calls; the retail room scripts need none.
+void raw(int byte, ...);
 
 // The bytes after the last script of a block are kept as
 //     const unsigned char sce_init_pad[] = { 0x00, 0x00 };

@@ -1,0 +1,7554 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *
+ *  tools\scd\scd_core.c
+ *
+ *  The room-script compiler and decompiler behind tools\scd\scd.exe: the interface is scd_core.h, the
+ *  command line is scd_cli.c, the comments of the headers are read by scd_docs.c. Build with
+ *  tools\scd\build_scd.bat.
+ */
+
+/*
+    Headers. A decompiled script starts with #include "SCENARIO.H", "SCD_DEF.H" and "SCD_OP.H"
+    (Bio2\def): SCENARIO.H and SCD_DEF.H hold the named constants, SCD_OP.H the prototype
+    of every opcode. The tool reads them: every object-like #define becomes a name the compiler
+    accepts and the decompiler prints, and a "// @scd <group> <enum|flags>" line above a block of
+    defines makes the block a group the decompiler uses for the operands that take it (Cmp
+    operators, flag banks, members ...). Editing a header changes the names in the next decompile.
+    A value without a name stays a number; every number is valid in place of a name.
+
+    Flag bits. Ck, Set and the bit operand of a SCE_FLAG_CHG area take a bit index counted from the
+    most significant bit of the flag word, while FLAG.H names masks. The decompiler prints a named
+    bit as BIT(mask name), for example Ck(FLAG_SYSTEM, BIT(SYS_ALT_DATA_SET), SCE_OFF); the
+    compiler evaluates BIT() as the constant expression 31 - log2(mask), so a number, BIT(0x40) and
+    BIT(SYS_ALT_DATA_SET) are interchangeable, and SCD_DEF.H defines BIT the same way for a C
+    compiler. The names of FLAG_ZAPPING (ZAPPING_EVENT_n) are indexes already. The compiler refuses
+    a mask name outside BIT() and a name that belongs to another bank than the operand's. The
+    scd_flag_* functions are the interface for a front end.
+
+    A header is searched in the directory of the file being compiled or decompiled, then in each
+    -I directory, then in ..\..\Bio2\def next to the directory of scd.exe. Nested #include lines
+    of a header are followed the same way.
+
+    -c checks the SCD_OP.H it finds against the opcode table and warns about an opcode whose
+    declared return type or number of parameters differs from what the compiler takes, and about
+    an opcode without a declaration. -g writes the exact declaration list of the opcode table and
+    -v (and -t) require the declarations of SCD_OP.H, comments aside, to be exactly that list.
+*/
+
+/*
+    SCD is the room-script bytecode inside an RDT room file: two blocks, the init block (pScdx,
+    header +0x48) and the event block (pScd, +0x4C). A block is a u16 offset table (no count
+    field; count = first entry / 2) followed by the scripts back to back and, when the end is not
+    4-aligned, two pad bytes. A bare SCD file is the init block followed by the event block.
+
+    Source layout. One C function per script: sce_init, sce_init_01, ... for the init block and
+    sce_event_00, sce_event_01, ... for the event block (the number is the table index; indices
+    must be contiguous from 0). Every opcode is a call with the field names of the bytecode
+    structs as arguments, in field order; always-zero padding bytes and chained opcode bytes
+    are implicit. Control flow is real C:
+
+        if (Ck(...) && Cmp(...)) { } else if (...) { } else { }    Ifel_ck / Else_ck / Endif
+        for (sce_i = 0; sce_i < N; sce_i++) { }                    For / Next
+        while (term && term || term) { }  do { } while (term);     While / Ewhile, Do / Edwhile
+        switch (W) { case V: ... default: ... }                    Switch / Case / Default / Eswitch
+        goto L_xxxx;  L_xxxx:  return;  break;                     Goto, Return, Break
+
+    The compiler computes every relative offset, condition length and table offset. While and Do
+    conditions are chained left to right (&& is logic word 0, || is 1), ignoring C precedence.
+    Event numbers (Evt_exec, Evt_chain, Gosub) are written as the function name of the callee.
+    Numbers are always valid in place of names.
+
+    Exactness. Anything that is not canonical retail form is kept verbatim: raw(b, ...) emits
+    bytes, goto_ex(L, Ifel_ctr, Loop_ctr, Nop) keeps non-standard Goto bytes, and
+    const unsigned char sce_init_pad[] / sce_event_pad[] hold the bytes after a block's last
+    script. A script whose structure cannot be reproduced is written as a single raw(...)
+    function. Every script is verified by compiling it again before it is written.
+
+    RDT splice. The old tail after the event block is copied unchanged; every header offset and
+    Omodel pointer at or beyond the old block end is shifted by the size change and pScd is
+    recomputed. The new size, 8-bit sector checksum and sector count are printed, because
+    Cd_read verifies them against FILE_LOC.H.
+*/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdarg.h>
+#include <setjmp.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <malloc.h>
+#endif
+
+#include "scd_core.h"
+
+typedef unsigned char UCHAR;
+typedef unsigned int UINT;
+
+#define MAX_SCR     256
+#define MAX_TERM    8
+#define MAX_LBL     4096
+#define MAX_DEPTH   200
+
+#if defined(_MSC_VER)
+#define SCD_NORETURN __declspec(noreturn)
+#else
+#define SCD_NORETURN
+#endif
+
+/* ------------------------------------------------------------------ utilities */
+
+/*
+    The last error of the failing call. g_e holds the parts (message, file, position of the token the
+    message is about), g_err the same as one line, "file:line: message". fail() records an error that
+    has no position; err_at() and perr() record one that has.
+*/
+typedef struct
+{
+    char msg[400];
+    char file[260];
+    int line;
+    int col;
+    int len;
+    int hint_line;
+    int hint_col;
+} ErrRec;
+
+static ErrRec g_e;
+static char g_err[640];
+static unsigned g_serial;       /* counts the errors recorded, to tell a new one from one already reported */
+
+static void err_clear(void)
+{
+    memset(&g_e, 0, sizeof(g_e));
+    g_err[0] = 0;
+}
+
+static int fail(const char* fmt, ...)
+{
+    va_list ap;
+    g_serial++;
+    memset(&g_e, 0, sizeof(g_e));
+    va_start(ap, fmt);
+    vsnprintf(g_e.msg, sizeof(g_e.msg), fmt, ap);
+    va_end(ap);
+    snprintf(g_err, sizeof(g_err), "%s", g_e.msg);
+    return -1;
+}
+
+static int err_at(const char* file, int line, int col, int len, const char* fmt, ...)
+{
+    va_list ap;
+    g_serial++;
+    memset(&g_e, 0, sizeof(g_e));
+    va_start(ap, fmt);
+    vsnprintf(g_e.msg, sizeof(g_e.msg), fmt, ap);
+    va_end(ap);
+    snprintf(g_e.file, sizeof(g_e.file), "%s", file ? file : "");
+    g_e.line = line;
+    g_e.col = col;
+    g_e.len = len;
+    snprintf(g_err, sizeof(g_err), "%s:%d: %s", g_e.file, line, g_e.msg);
+    return -1;
+}
+
+/* Allocation: every heap block of the library is counted, so that a test can prove that a call leaks nothing. */
+
+static jmp_buf g_jmp;
+static int g_depth;
+static int g_lockcount;
+static char g_fatal[200];
+static long g_live;
+
+SCD_NORETURN static void scd_die(const char* fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(g_fatal, sizeof(g_fatal), fmt, ap);
+    va_end(ap);
+    if (g_depth > 0)
+    {
+        longjmp(g_jmp, 1);
+    }
+    abort();
+}
+
+static long long g_live_bytes;
+
+static size_t block_size(void* p)
+{
+#ifdef _WIN32
+    return _msize(p);
+#else
+    (void)p;
+    return 0;
+#endif
+}
+
+static long g_fail_after = -1;
+
+void scd_test_fail_alloc(long after)
+{
+    g_fail_after = after;
+}
+
+void* scd_xrealloc(void* p, size_t n)
+{
+    size_t before = p ? block_size(p) : 0;
+    void* q;
+    if (g_fail_after >= 0 && g_fail_after-- == 0)
+    {
+        scd_die("out of memory (injected)");
+    }
+    q = realloc(p, n ? n : 1);
+    if (!q)
+    {
+        scd_die("out of memory");
+    }
+    if (!p)
+    {
+        g_live++;
+    }
+    g_live_bytes += (long long)block_size(q) - (long long)before;
+    return q;
+}
+
+void scd_xfree(void* p)
+{
+    if (p)
+    {
+        g_live--;
+        g_live_bytes -= (long long)block_size(p);
+        free(p);
+    }
+}
+
+#define free(p)     scd_xfree(p)
+
+const char* scd_last_fatal(void)
+{
+    return g_fatal;
+}
+
+long scd_mem_live(void)
+{
+    return g_live;
+}
+
+long long scd_mem_bytes(void)
+{
+    return g_live_bytes;
+}
+
+static void* xrealloc(void* p, size_t n)
+{
+    return scd_xrealloc(p, n);
+}
+
+/* The library lock: recursive, so an exported function may call another one. */
+
+#ifdef _WIN32
+static CRITICAL_SECTION g_cs;
+static volatile LONG g_cs_state;
+
+static void cs_ready(void)
+{
+    if (g_cs_state == 2)
+    {
+        return;
+    }
+    if (InterlockedCompareExchange(&g_cs_state, 1, 0) == 0)
+    {
+        InitializeCriticalSection(&g_cs);
+        g_cs_state = 2;
+        return;
+    }
+    while (g_cs_state != 2)
+    {
+        Sleep(0);
+    }
+}
+#endif
+
+void scd_lock(void)
+{
+#ifdef _WIN32
+    cs_ready();
+    EnterCriticalSection(&g_cs);
+#endif
+    g_lockcount++;
+}
+
+void scd_unlock(void)
+{
+    if (g_lockcount > 0)
+    {
+        g_lockcount--;
+#ifdef _WIN32
+        LeaveCriticalSection(&g_cs);
+#endif
+    }
+}
+
+static int rd16(const UCHAR* p)
+{
+    return p[0] | (p[1] << 8);
+}
+
+static int rds16(const UCHAR* p)
+{
+    return (int)(short)(p[0] | (p[1] << 8));
+}
+
+static UINT rd32(const UCHAR* p)
+{
+    return (UINT)p[0] | ((UINT)p[1] << 8) | ((UINT)p[2] << 16) | ((UINT)p[3] << 24);
+}
+
+static void wr16(UCHAR* p, int v)
+{
+    p[0] = (UCHAR)(v & 255);
+    p[1] = (UCHAR)((v >> 8) & 255);
+}
+
+static void wr32(UCHAR* p, UINT v)
+{
+    wr16(p, (int)(v & 0xFFFF));
+    wr16(p + 2, (int)(v >> 16));
+}
+
+typedef ScdBuf Buf;
+
+static void buf_need(Buf* b, int add)
+{
+    if (add < 0 || b->n > 0x7FFFFFFF - add - 1)
+    {
+        scd_die("buffer larger than 2 GiB");
+    }
+    if (b->n + add + 1 > b->cap)
+    {
+        int c = b->cap ? b->cap : 256;
+        while (c < b->n + add + 1)
+        {
+            if (c > 0x3FFFFFFF)
+            {
+                c = b->n + add + 1;
+                break;
+            }
+            c *= 2;
+        }
+        b->p = (UCHAR*)xrealloc(b->p, (size_t)c);
+        b->cap = c;
+    }
+}
+
+static void buf_put(Buf* b, const void* s, int n)
+{
+    buf_need(b, n);
+    if (n > 0)
+    {
+        memcpy(b->p + b->n, s, (size_t)n);
+    }
+    b->n += n;
+}
+
+static void buf_u8(Buf* b, int v)
+{
+    UCHAR c = (UCHAR)v;
+    buf_put(b, &c, 1);
+}
+
+static void buf_u16(Buf* b, int v)
+{
+    buf_u8(b, v & 255);
+    buf_u8(b, (v >> 8) & 255);
+}
+
+static void buf_str(Buf* b, const char* s)
+{
+    buf_put(b, s, (int)strlen(s));
+}
+
+static void buf_fmt(Buf* b, const char* fmt, ...)
+{
+    char tmp[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(tmp, sizeof(tmp), fmt, ap);
+    va_end(ap);
+    buf_str(b, tmp);
+}
+
+static void buf_indent(Buf* b, int level)
+{
+    int i;
+    for (i = 0; i < level; i++)
+    {
+        buf_str(b, "    ");
+    }
+}
+
+static void buf_free(Buf* b)
+{
+    free(b->p);
+    b->p = NULL;
+    b->n = 0;
+    b->cap = 0;
+}
+
+void scd_buf_free(ScdBuf* b)
+{
+    if (b)
+    {
+        buf_free(b);
+    }
+}
+
+/* Reads a whole file; NULL when it cannot be opened or is too large. The result has a terminating zero. */
+static UCHAR* read_file_all(const char* path, long* out_size)
+{
+    FILE* f = fopen(path, "rb");
+    long size;
+    UCHAR* buf;
+    if (!f)
+    {
+        return NULL;
+    }
+    fseek(f, 0, SEEK_END);
+    size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (size < 0 || size > SCD_MAX_FILE)
+    {
+        fclose(f);
+        return NULL;
+    }
+    buf = (UCHAR*)xrealloc(NULL, (size_t)(size > 0 ? size : 1) + 1);
+    if (size > 0 && fread(buf, 1, (size_t)size, f) != (size_t)size)
+    {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    buf[size] = 0;
+    *out_size = size;
+    return buf;
+}
+
+/* Diagnostics. The sink is the list of the call in progress; messages with no sink are dropped. */
+
+static ScdDiagList* g_sink;
+
+void scd_diag_free(ScdDiagList* d)
+{
+    if (d)
+    {
+        free(d->v);
+        memset(d, 0, sizeof(*d));
+    }
+}
+
+void scd_diag_clear(ScdDiagList* d)
+{
+    if (d)
+    {
+        d->n = 0;
+        d->dropped = 0;
+    }
+}
+
+int scd_diag_count(const ScdDiagList* d, ScdSeverity sev)
+{
+    int i;
+    int n = 0;
+    for (i = 0; d && i < d->n; i++)
+    {
+        n += d->v[i].sev == sev;
+    }
+    return n;
+}
+
+int scd_diag_format(const ScdDiag* d, char* out, size_t cap)
+{
+    static const char* const sevname[] = {"error", "warning", "note"};
+    char pos[64];
+    pos[0] = 0;
+    if (d->line > 0 && d->col > 0)
+    {
+        snprintf(pos, sizeof(pos), ":%d:%d", d->line, d->col);
+    }
+    else if (d->line > 0)
+    {
+        snprintf(pos, sizeof(pos), ":%d", d->line);
+    }
+    return snprintf(out, cap, "%s%s%s%s: %s", d->file, pos, d->file[0] || pos[0] ? ": " : "", sevname[d->sev >= 0 && d->sev <= 2 ? d->sev : 0], d->msg);
+}
+
+static ScdDiag* diag_new(ScdDiagList* dg, ScdSeverity sev)
+{
+    ScdDiag* d;
+    if (!dg)
+    {
+        return NULL;
+    }
+    if (dg->n >= SCD_MAX_DIAG)
+    {
+        dg->dropped++;
+        return NULL;
+    }
+    if (dg->n >= dg->cap)
+    {
+        dg->cap = dg->cap ? dg->cap * 2 : 16;
+        dg->v = (ScdDiag*)xrealloc(dg->v, (size_t)dg->cap * sizeof(ScdDiag));
+    }
+    d = &dg->v[dg->n++];
+    memset(d, 0, sizeof(*d));
+    d->sev = sev;
+    return d;
+}
+
+static void diag_add(ScdDiagList* dg, ScdSeverity sev, const char* file, int line, int col, int len, const char* fmt, ...)
+{
+    ScdDiag* d = diag_new(dg, sev);
+    va_list ap;
+    if (!d)
+    {
+        return;
+    }
+    snprintf(d->file, sizeof(d->file), "%s", file ? file : "");
+    d->line = line;
+    d->col = col;
+    d->len = len;
+    va_start(ap, fmt);
+    vsnprintf(d->msg, sizeof(d->msg), fmt, ap);
+    va_end(ap);
+}
+
+/* The error the last failing function recorded, as a diagnostic of the given list. */
+static void diag_from_err(ScdDiagList* dg, const char* deffile)
+{
+    ScdDiag* d = diag_new(dg, SCD_SEV_ERROR);
+    if (!d)
+    {
+        return;
+    }
+    snprintf(d->file, sizeof(d->file), "%s", g_e.file[0] ? g_e.file : deffile ? deffile : "");
+    d->line = g_e.line;
+    d->col = g_e.col;
+    d->len = g_e.len;
+    d->hint_line = g_e.hint_line;
+    d->hint_col = g_e.hint_col;
+    snprintf(d->msg, sizeof(d->msg), "%s", g_e.msg[0] ? g_e.msg : g_err[0] ? g_err : "failed");
+}
+
+static void sink_warn(const char* file, int line, const char* fmt, ...)
+{
+    ScdDiag* d = diag_new(g_sink, SCD_SEV_WARNING);
+    va_list ap;
+    if (!d)
+    {
+        return;
+    }
+    snprintf(d->file, sizeof(d->file), "%s", file ? file : "");
+    d->line = line;
+    va_start(ap, fmt);
+    vsnprintf(d->msg, sizeof(d->msg), fmt, ap);
+    va_end(ap);
+}
+
+/* Bump allocator for the decompiler's tree; released as a whole per script. */
+
+typedef struct ArBlk
+{
+    struct ArBlk* next;
+    size_t used;
+    size_t cap;
+} ArBlk;
+
+static ArBlk* g_arena;
+
+static void* ar_alloc(size_t n)
+{
+    n = (n + 15) & ~(size_t)15;
+    if (!g_arena || g_arena->used + n > g_arena->cap)
+    {
+        size_t cap = n > 0x100000 ? n : 0x100000;
+        ArBlk* b = (ArBlk*)xrealloc(NULL, sizeof(ArBlk) + cap);
+        b->next = g_arena;
+        b->used = 0;
+        b->cap = cap;
+        g_arena = b;
+    }
+    {
+        void* p = (UCHAR*)(g_arena + 1) + g_arena->used;
+        g_arena->used += n;
+        memset(p, 0, n);
+        return p;
+    }
+}
+
+static void ar_reset(void)
+{
+    while (g_arena)
+    {
+        ArBlk* n = g_arena->next;
+        free(g_arena);
+        g_arena = n;
+    }
+}
+
+/*
+    Entry guard of every exported function. The first (outermost) call takes the library lock and
+    sets the point an internal failure (out of memory, a broken built-in table) jumps back to; the
+    function then returns its failure value and the library is reset to a usable state. Calls nested
+    inside an exported function only count the depth.
+*/
+
+static void reset_headers(void);
+
+static void api_recover(void)
+{
+    g_sink = NULL;
+    ar_reset();
+    g_depth = 0;
+    reset_headers();
+    while (g_lockcount > 0)
+    {
+        scd_unlock();
+    }
+}
+
+#define API_BEGIN(failret)                  \
+    scd_lock();                             \
+    if (g_depth == 0 && setjmp(g_jmp))      \
+    {                                       \
+        api_recover();                      \
+        return failret;                     \
+    }                                       \
+    g_depth++
+
+#define API_BEGIN_VOID()                    \
+    scd_lock();                             \
+    if (g_depth == 0 && setjmp(g_jmp))      \
+    {                                       \
+        api_recover();                      \
+        return;                             \
+    }                                       \
+    g_depth++
+
+#define API_END()                           \
+    g_depth--;                              \
+    scd_unlock()
+
+/* -------------------------------------------------------------- opcode table */
+
+/*
+    One row per opcode: "<hex op> <name> <length> <fields...>". A field is
+    <offset>.<size>.<kind>.<name>: kind u/s = unsigned/signed argument, x = implicit constant
+    byte (name is the hex value), e = event number (printed as the callee function). Opcode
+    byte 0 is implicit. While and Edwhile are variable length and are handled by the control
+    flow code; the length in the table is the fixed header part.
+*/
+
+typedef struct
+{
+    int off;
+    int size;
+    char kind;
+    int cv;
+    int use;
+    char name[24];
+} Field;
+
+#define MAX_FIELD   40
+
+typedef struct
+{
+    int valid;
+    int op;
+    int len;
+    int nf;
+    char name[28];
+    Field f[MAX_FIELD];
+} OpInfo;
+
+static OpInfo g_ops[256];
+
+static const char* const op_spec[] = {
+    "00 Nop 1",
+    "01 Evt_end 2 1.1.x.00",
+    "02 Evt_next 1",
+    "03 Evt_chain 4 1.1.x.00 2.1.x.18 3.1.e.Evt_no",
+    "04 Evt_exec 4 1.1.u.Task_level 2.1.x.18 3.1.e.Evt_no",
+    "05 Evt_kill 2 1.1.u.Evt_no",
+    "06 Ifel_ck 4 1.1.x.00 2.2.u.Ofs",
+    "07 Else_ck 4 1.1.x.00 2.2.u.Ofs",
+    "08 Endif 2 1.1.x.00",
+    "09 Sleep 4 1.1.x.0A 2.2.u.Lcnt",
+    "0A Sleeping 3 1.2.u.Lcnt",
+    "0B Wsleep 1",
+    "0C Wsleeping 1",
+    "0D For 6 1.1.x.00 2.2.s.Ofs 4.2.s.Lcnt",
+    "0E Next 2 1.1.x.00",
+    "0F While 4 1.1.u.ConditionLen 2.2.s.Ofs",
+    "10 Ewhile 2 1.1.x.00",
+    "11 Do 4 1.1.x.00 2.2.s.Ofs",
+    "12 Edwhile 2 1.1.u.ConditionLen",
+    "13 Switch 4 1.1.u.Work_no 2.2.u.Ofs",
+    "14 Case 6 1.1.x.00 2.2.u.Ofs 4.2.s.Expression",
+    "15 Default 2 1.1.x.00",
+    "16 Eswitch 2 1.1.x.00",
+    "17 Goto 6 1.1.u.Ifel_ctr 2.1.u.Loop_ctr 3.1.x.00 4.2.s.Ofs",
+    "18 Gosub 2 1.1.e.Evt_no",
+    "19 Return 2 1.1.x.00",
+    "1A Break 2 1.1.x.00",
+    "1B For2 6 1.1.x.00 2.2.s.Ofs 4.1.x.00 5.1.u.Flag",
+    "1C Break_point 1",
+    "1D Work_copy 4 1.1.u.Work_no 2.1.u.Work_dest 3.1.u.DataType",
+    "1E Nop_1E 1",
+    "1F Nop_1F 1",
+    "20 Nop_20 1",
+    "21 Ck 4 1.1.u.Flag 2.1.u.Bit 3.1.u.OnOff",
+    "22 Set 4 1.1.u.Flag 2.1.u.Bit 3.1.u.Operator",
+    "23 Cmp 6 1.1.x.00 2.1.u.Flag 3.1.u.Operator 4.2.s.Num",
+    "24 Save 4 1.1.u.Flag 2.2.s.Num",
+    "25 Copy 3 1.1.u.Flag0 2.1.u.Flag1",
+    "26 Calc 6 1.1.x.00 2.1.u.Operator 3.1.u.Flag 4.2.s.Num",
+    "27 Calc2 4 1.1.u.Operator 2.1.u.Flag0 3.1.u.Flag1",
+    "28 Sce_rnd 1",
+    "29 Cut_chg 2 1.1.u.Cut_no",
+    "2A Cut_old 1",
+    "2B Message_on 6 1.1.x.00 2.1.u.Mess_no 3.1.u.Attr 4.2.u.Stop_data",
+    "2C Aot_set 20 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.Data0 16.2.u.Data1 18.2.u.Data2",
+    "2D Obj_model_set 38 1.1.u.Om_no 2.1.u.Id 3.1.u.Cc_ctr 4.1.u.Cc_wait 5.1.u.Cc_num 6.1.u.nFloor 7.1.u.Super 8.2.u.Type 10.2.u.Be_flg 12.2.s.Attribute 14.2.s.Pos_x 16.2.s.Pos_y 18.2.s.Pos_z 20.2.s.Cdir_x 22.2.s.Cdir_y 24.2.s.Cdir_z 26.2.s.Ofs_x 28.2.s.Ofs_y 30.2.s.Ofs_z 32.2.s.At_w 34.2.s.At_h 36.2.s.At_d",
+    "2E Work_set 3 1.1.u.Work_type 2.1.s.Work_no",
+    "2F Speed_set 4 1.1.u.Spd_type 2.2.u.Num",
+    "30 Add_speed 1",
+    "31 Add_aspeed 1",
+    "32 Pos_set 8 1.1.x.00 2.2.s.Pos_x 4.2.s.Pos_y 6.2.s.Pos_z",
+    "33 Dir_set 8 1.1.x.00 2.2.s.Cdir_x 4.2.s.Cdir_y 6.2.s.Cdir_z",
+    "34 Member_set 4 1.1.u.Member 2.2.s.Num",
+    "35 Member_set2 3 1.1.u.Member 2.1.u.Flag",
+    "36 Se_on 12 1.1.u.VAB 2.2.s.EDT 4.2.s.Work_type 6.2.s.Pos_x 8.2.s.Pos_y 10.2.s.Pos_z",
+    "37 Sca_id_set 4 1.1.u.Col_no 2.2.u.Id",
+    "38 Flr_set 3 1.1.u.Flr_no 2.1.u.OnOff",
+    "39 Dir_ck 8 1.1.x.00 2.2.s.Vec_x 4.2.s.Vec_z 6.2.s.Add_dir",
+    "3A Sce_espr_on 16 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.u.Work_kind 5.1.u.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.u.Dir_y",
+    "3B Door_aot_set 32 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.s.Next_pos_x 16.2.s.Next_pos_y 18.2.s.Next_pos_z 20.2.s.Next_cdir_y 22.1.u.Next_stage 23.1.u.Next_room 24.1.u.Next_cut 25.1.u.Next_nfloor 26.1.u.Dtex_type 27.1.u.Door_type 28.1.u.Knock_type 29.1.u.Key_id 30.1.u.Key_type 31.1.u.Free",
+    "3C Cut_auto 2 1.1.u.OnOff",
+    "3D Member_copy 3 1.1.s.Flag 2.1.s.Member",
+    "3E Member_cmp 6 1.1.x.00 2.1.u.Member 3.1.u.Operator 4.2.s.Num",
+    "3F Plc_motion 4 1.1.u.Routine_0 2.1.u.Move_no 3.1.u.Sce_flg",
+    "40 Plc_dest 8 1.1.x.00 2.1.u.Routine_0 3.1.u.Set_flg_no 4.2.s.Dest_x 6.2.s.Dest_z",
+    "41 Plc_neck 10 1.1.u.Neck_flg 2.2.s.Neck_point_x 4.2.s.Neck_point_y 6.2.s.Neck_point_z 8.2.s.Free",
+    "42 Plc_ret 1",
+    "43 Plc_flg 4 1.1.u.Operator 2.2.u.Num",
+    "44 Sce_em_set 22 1.1.x.00 2.1.s.Em_no 3.1.u.Id 4.2.u.Type 6.1.u.nFloor 7.1.u.Sound_flg 8.1.u.Model_type 9.1.u.Em_set_flg 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_y 18.2.s.Motion 20.2.s.Ctr_flg",
+    "45 Col_chg_set 5 1.1.u.Cc_ctr 2.1.u.Cc_cnt 3.1.u.Cc_wait 4.1.u.Cc_num",
+    "46 Aot_reset 10 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.2.u.Data0 6.2.u.Data1 8.2.u.Data2",
+    "47 Aot_on 2 1.1.u.Aot",
+    "48 Super_set 16 1.1.x.00 2.1.u.Work_type 3.1.u.Work_no 4.2.s.Pos_x 6.2.s.Pos_y 8.2.s.Pos_z 10.2.s.Cdir_x 12.2.s.Cdir_y 14.2.s.Cdir_z",
+    "49 Super_reset 8 1.1.x.00 2.2.s.Cdir_x 4.2.s.Cdir_y 6.2.s.Cdir_z",
+    "4A Plc_gun 2 1.1.u.Routine_1",
+    "4B Cut_replace 3 1.1.u.Fcut 2.1.u.Tcut",
+    "4C Sce_espr_kill 5 1.1.u.Esp_id 2.1.u.Esp_type 3.1.s.Work_kind 4.1.s.Work_no",
+    "4D Door_model_set 22 1.1.u.Work_no 2.1.u.Id 3.1.u.Type 4.1.u.Be_flg 5.1.u.Model_no 6.2.u.Attribute2 8.2.s.Attribute 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_x 18.2.u.Cdir_y 20.2.u.Cdir_z",
+    "4E Item_aot_set 22 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.iItem 16.2.u.nItem 18.2.u.Item_flg 20.1.u.Om_no 21.1.u.Action",
+    "4F Sce_key_ck 4 1.1.u.Flag 2.2.u.Mask",
+    "50 Sce_trg_ck 4 1.1.u.Flag 2.2.u.Mask",
+    "51 Sce_bgm_control 6 1.1.u.Work_no 2.1.u.Op 3.1.u.Data0 4.1.u.Data1 5.1.u.Data2",
+    "52 Sce_espr_control 6 1.1.u.Esp_id 2.1.u.Esp_type 3.1.u.Esp_rtn 4.1.s.Work_kind 5.1.s.Work_no",
+    "53 Sce_fade_set 6 1.1.u.Work_no 2.1.u.Hrate 3.1.u.Mask_rgb 4.2.s.Add",
+    "54 Sce_espr3d_on 22 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.s.Dir_y",
+    "55 Member_calc 6 1.1.x.00 2.1.u.Operator 3.1.u.Member 4.2.s.Num",
+    "56 Member_calc2 4 1.1.u.Operator 2.1.u.Member 3.1.u.Work_no",
+    "57 Sce_bgmtbl_set 8 1.1.x.00 2.1.u.Stage 3.1.u.Room 4.1.u.Main 5.1.u.Sub 6.2.u.PANVT",
+    "58 Plc_rot 4 1.1.u.Free_no 2.2.s.Sce_free",
+    "59 Xa_on 4 1.1.u.Mode 2.2.u.Num",
+    "5A Weapon_chg 2 1.1.u.Plw_no",
+    "5B Plc_cnt 2 1.1.u.Move_cnt",
+    "5C Sce_shake_on 3 1.1.s.Slide_ofs 2.1.s.Copy_ofs",
+    "5D Mizu_div_set 2 1.1.u.Div_max",
+    "5E Keep_Item_ck 2 1.1.u.Item_no",
+    "5F Xa_vol 2 1.1.u.Cd_vol",
+    "60 Kage_set 14 1.1.u.Work_type 2.1.s.Work_no 3.1.u.R 4.1.u.G 5.1.u.B 6.2.u.Half_x 8.2.u.Half_z 10.2.u.Off_x 12.2.u.Off_z",
+    "61 Cut_be_set 4 1.1.u.Fcut 2.1.u.Vcut_num 3.1.u.Be_flg",
+    "62 Sce_Item_lost 2 1.1.u.Item_no",
+    "63 Plc_gun_eff 1",
+    "64 Sce_espr_on2 16 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.u.Dir_y_id1",
+    "65 Sce_espr_kill2 2 1.1.u.Esp_id",
+    "66 Plc_stop 1",
+    "67 Aot_set_4p 28 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X0 8.2.s.Z0 10.2.s.X1 12.2.s.Z1 14.2.s.X2 16.2.s.Z2 18.2.s.X3 20.2.s.Z3 22.2.u.Data0 24.2.u.Data1 26.2.u.Data2",
+    "68 Door_aot_set_4p 40 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X0 8.2.s.Z0 10.2.s.X1 12.2.s.Z1 14.2.s.X2 16.2.s.Z2 18.2.s.X3 20.2.s.Z3 22.2.s.Next_pos_x 24.2.s.Next_pos_y 26.2.s.Next_pos_z 28.2.s.Next_cdir_y 30.1.u.Next_stage 31.1.u.Next_room 32.1.u.Next_cut 33.1.u.Next_nfloor 34.1.u.Dtex_type 35.1.u.Door_type 36.1.u.Knock_type 37.1.u.Key_id 38.1.u.Key_type 39.1.u.Free",
+    "69 Item_aot_set_4p 30 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X0 8.2.s.Z0 10.2.s.X1 12.2.s.Z1 14.2.s.X2 16.2.s.Z2 18.2.s.X3 20.2.s.Z3 22.2.u.iItem 24.2.u.nItem 26.2.u.Item_flg 28.1.u.Om_no 29.1.u.Action",
+    "6A Light_pos_set 6 1.1.x.00 2.1.u.Pos_no 3.1.u.XYZ 4.2.s.Position",
+    "6B Light_kido_set 4 1.1.u.Brit_no 2.2.u.Brightness",
+    "6C Rbj_reset 1",
+    "6D Sce_scr_move 4 1.1.x.00 2.2.s.Scrl_y",
+    "6E Parts_set 6 1.1.x.00 2.1.s.Ptr 3.1.u.Work_type 4.2.s.Num",
+    "6F Movie_on 2 1.1.u.Str_num",
+    "70 Splc_ret 1",
+    "71 Splc_sce 1",
+    "72 Super_on 16 1.1.x.00 2.1.u.Work_type 3.1.u.Work_no 4.2.s.Mat_x 6.2.s.Mat_y 8.2.s.Mat_z 10.2.s.Rot_x 12.2.s.Rot_y 14.2.s.Rot_z",
+    "73 Mirror_set 8 1.1.u.Flag 2.2.s.Position 4.2.s.Min 6.2.s.Max",
+    "74 Sce_fade_adjust 4 1.1.u.No 2.2.s.Brightness",
+    "75 Sce_espr3d_on2 22 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.u.Dir_y_id1",
+    "76 Sce_Item_get 3 1.1.u.Item_no 2.1.u.Num",
+    "77 Sce_line_start 4 1.1.u.Ot_no 2.2.u.Prio",
+    "78 Sce_line_main 6 1.1.u.Line_no 2.2.s.Slide_ofs 4.2.s.Copy_ofs",
+    "79 Sce_line_end 1",
+    "7A Sce_parts_bomb 16 1.1.x.00 2.1.u.Ptr 3.1.u.Poly_R 4.1.u.Poly_G 5.1.u.Poly_B 6.2.s.Free0 8.2.s.Free2 10.2.s.Free6 12.2.s.Free1 14.2.s.Free3",
+    "7B Sce_parts_down 16 1.1.u.Ptr 2.2.s.Old_x 4.2.s.Old_z 6.2.s.Old_y 8.2.s.Timer1 10.2.s.Old_x2 12.2.s.Old_y2 14.2.s.Old_z2",
+    "7C Light_color_set 6 1.1.u.Col_no 2.1.u.R 3.1.u.G 4.1.u.B 5.1.x.00",
+    "7D Light_pos_set2 6 1.1.u.Lit_no 2.1.u.Pos_no 3.1.u.XYZ 4.2.s.Position",
+    "7E Light_kido_set2 6 1.1.x.00 2.1.u.Lit_no 3.1.u.Brit_no 4.2.u.Brightness",
+    "7F Light_color_set2 6 1.1.u.Lit_no 2.1.u.Col_no 3.1.u.R 4.1.u.G 5.1.u.B",
+    "80 Se_vol 2 1.1.u.Volume_Se",
+    "81 Sce_Item_cmp 3 1.1.u.Operator 2.1.u.Num",
+    "82 Sce_espr_task 3 1.1.u.Work_kind 2.1.u.Work_no",
+    "83 Plc_heal 1",
+    "84 St_map_hint 2 1.1.u.Tag",
+    "85 Sce_em_pos_ck 6 1.1.u.Em_no0 2.1.u.Em_no1 3.1.u.Flg 4.2.u.Att",
+    "86 Poison_ck 1",
+    "87 Poison_clr 1",
+    "88 Sce_Item_lost2 3 1.1.u.Item_no 2.1.u.Num",
+    "89 Evt_next2 1",
+    "8A Vib_set0 6 1.1.x.00 2.2.u.data0 4.2.u.data1",
+    "8B Vib_set1 6 1.1.u.Id 2.2.u.data0 4.2.u.data1",
+    "8C Vib_fade_set 8 1.1.x.00 2.1.u.data0 3.1.u.data1 4.2.u.data2 6.2.u.data3",
+    "8D Item_aot_set2 24 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.iItem 16.2.u.nItem 18.2.u.Flag 20.1.u.Om_no 21.1.u.Action 22.1.u.Rnd_flg 23.1.x.00",
+    "8E Sce_em_set2 24 1.1.x.00 2.1.s.Em_no 3.1.u.Id 4.2.u.Type 6.1.u.nFloor 7.1.u.Sound_flg 8.1.u.Model_type 9.1.u.Em_set_flg 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_y 18.2.s.Motion 20.2.s.Ctr_flg 22.1.u.Rnd_flg 23.1.x.00",
+};
+
+#define OP_NOP      0x00
+#define OP_EVT_END  0x01
+#define OP_IFEL     0x06
+#define OP_ELSE     0x07
+#define OP_ENDIF    0x08
+#define OP_FOR      0x0D
+#define OP_NEXT     0x0E
+#define OP_WHILE    0x0F
+#define OP_EWHILE   0x10
+#define OP_DO       0x11
+#define OP_EDWHILE  0x12
+#define OP_SWITCH   0x13
+#define OP_CASE     0x14
+#define OP_DEFAULT  0x15
+#define OP_ESWITCH  0x16
+#define OP_GOTO     0x17
+#define OP_WORK_COPY 0x1D
+#define OP_RETURN   0x19
+#define OP_BREAK    0x1A
+
+static int is_ctl_op(int op)
+{
+    return (op >= 0x06 && op <= 0x08) || (op >= 0x0D && op <= 0x17) || op == OP_RETURN || op == OP_BREAK;
+}
+
+static int is_pred_op(int op)
+{
+    switch (op)
+    {
+    case 0x21: case 0x23: case 0x39: case 0x3E: case 0x4F: case 0x50:
+    case 0x5E: case 0x81: case 0x85: case 0x86:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static void init_ops(void)
+{
+    size_t i;
+    memset(g_ops, 0, sizeof(g_ops));
+    for (i = 0; i < sizeof(op_spec) / sizeof(op_spec[0]); i++)
+    {
+        const char* s = op_spec[i];
+        int op;
+        int len;
+        int used = 0;
+        char name[40];
+        OpInfo* o;
+        if (sscanf(s, "%x %39s %d%n", &op, name, &len, &used) < 3)
+        {
+            scd_die("bad op spec %s", s);
+        }
+        o = &g_ops[op & 255];
+        o->valid = 1;
+        o->op = op;
+        o->len = len;
+        strncpy(o->name, name, sizeof(o->name) - 1);
+        s += used;
+        for (;;)
+        {
+            int off;
+            int size;
+            char kind;
+            char fname[32];
+            int n2 = 0;
+            Field* f;
+            while (*s == ' ')
+            {
+                s++;
+            }
+            if (!*s)
+            {
+                break;
+            }
+            if (sscanf(s, "%d.%d.%c.%31s%n", &off, &size, &kind, fname, &n2) < 4 || o->nf >= MAX_FIELD)
+            {
+                scd_die("bad field spec %s", s);
+            }
+            f = &o->f[o->nf++];
+            f->off = off;
+            f->size = size;
+            f->kind = kind;
+            if (kind == 'x')
+            {
+                f->cv = (int)strtol(fname, NULL, 16);
+            }
+            else
+            {
+                strncpy(f->name, fname, sizeof(f->name) - 1);
+            }
+            s += n2;
+        }
+    }
+}
+
+static const OpInfo* find_op(const char* name)
+{
+    int i;
+    for (i = 0; i < 256; i++)
+    {
+        if (g_ops[i].valid && !strcmp(g_ops[i].name, name))
+        {
+            return &g_ops[i];
+        }
+    }
+    return NULL;
+}
+
+/* ------------------------------------------------------------- named constants */
+
+/*
+    Symbols for the expression evaluator. Every object-like #define of the headers a script
+    includes (SCENARIO.H, SCD_DEF.H and what they include) is a symbol, and so is every #define and
+    enum of the source being compiled. A symbol defined later shadows an earlier one of the same
+    name. Symbols from headers stay for the whole run; the ones from a source are dropped before
+    the next source is compiled. A header symbol that was declared under a "// @scd <group>" tag
+    also belongs to that group, which is how the decompiler finds the name of a value.
+*/
+
+typedef struct
+{
+    char name[48];
+    long val;
+    int grp;
+} Sym;
+
+#define SYM_HASH    65536
+
+static Sym* g_sym;
+static int g_nsym;
+static int g_capsym;
+static int g_nsym_builtin;
+static int g_symhash[SYM_HASH];
+
+static unsigned sym_hash(const char* s)
+{
+    unsigned h = 5381;
+    while (*s)
+    {
+        h = h * 33 + (UCHAR)*s++;
+    }
+    return h & (SYM_HASH - 1);
+}
+
+/* The table is an open-addressing set of symbol indexes; the latest definition of a name wins. */
+static void sym_index(int i)
+{
+    unsigned h = sym_hash(g_sym[i].name);
+    while (g_symhash[h] && strcmp(g_sym[g_symhash[h] - 1].name, g_sym[i].name))
+    {
+        h = (h + 1) & (SYM_HASH - 1);
+    }
+    g_symhash[h] = i + 1;
+}
+
+static void sym_rehash(void)
+{
+    int i;
+    memset(g_symhash, 0, sizeof(g_symhash));
+    for (i = 0; i < g_nsym; i++)
+    {
+        sym_index(i);
+    }
+}
+
+static int sym_add(const char* name, long val, int grp)
+{
+    if (strlen(name) >= sizeof(g_sym[0].name))
+    {
+        return -1;
+    }
+    if (g_nsym >= SYM_HASH / 2)
+    {
+        sink_warn("", 0, "too many symbols, '%s' skipped", name);
+        return -1;
+    }
+    if (g_nsym >= g_capsym)
+    {
+        g_capsym = g_capsym ? g_capsym * 2 : 256;
+        g_sym = (Sym*)xrealloc(g_sym, (size_t)g_capsym * sizeof(Sym));
+    }
+    strcpy(g_sym[g_nsym].name, name);
+    g_sym[g_nsym].val = val;
+    g_sym[g_nsym].grp = grp;
+    sym_index(g_nsym);
+    g_nsym++;
+    return g_nsym - 1;
+}
+
+/* Drops the symbols of the previous source; the symbols of the headers stay. */
+static void sym_reset(void)
+{
+    if (g_nsym != g_nsym_builtin)
+    {
+        g_nsym = g_nsym_builtin;
+        sym_rehash();
+    }
+}
+
+static int sym_lookup(const char* name)
+{
+    unsigned h = sym_hash(name);
+    while (g_symhash[h])
+    {
+        if (!strcmp(g_sym[g_symhash[h] - 1].name, name))
+        {
+            return g_symhash[h] - 1;
+        }
+        h = (h + 1) & (SYM_HASH - 1);
+    }
+    return -1;
+}
+
+static int sym_find(const char* name, long* val)
+{
+    int i = sym_lookup(name);
+    if (i < 0)
+    {
+        return 0;
+    }
+    *val = g_sym[i].val;
+    return 1;
+}
+
+
+/*
+    Script function names. sce_init -> init block 0, sce_init_NN -> init block NN,
+    sce_event_NN -> event block NN. Returns the block (0 init, 1 event) or -1.
+*/
+static int script_name(const char* s, int* idx)
+{
+    char* end;
+    if (!strcmp(s, "sce_init"))
+    {
+        *idx = 0;
+        return 0;
+    }
+    if (!strncmp(s, "sce_init_", 9) && isdigit((UCHAR)s[9]))
+    {
+        *idx = (int)strtol(s + 9, &end, 10);
+        return *end ? -1 : 0;
+    }
+    if (!strncmp(s, "sce_event_", 10) && isdigit((UCHAR)s[10]))
+    {
+        *idx = (int)strtol(s + 10, &end, 10);
+        return *end ? -1 : 1;
+    }
+    return -1;
+}
+
+/* --------------------------------------------------------------------- lexer */
+
+enum
+{
+    T_EOF,
+    T_ID,
+    T_NUM,
+    T_P,
+    T_DEFINE,
+    T_EOL,
+    T_PRAGMA
+};
+
+/* A token. line and col (1-based) are where it starts in the source text, len its length there. */
+typedef struct
+{
+    int kind;
+    long val;
+    int line;
+    int col;
+    int len;
+    char s[72];
+} Tok;
+
+typedef struct Cc Cc;
+
+typedef struct
+{
+    Tok* t;
+    int n;
+    int cap;
+    int pos;
+    int depth;
+    const char* file;
+    Cc* cc;
+} Ps;
+
+static void tok_add(Ps* p, int kind, long val, int line, int col, const char* s, int slen)
+{
+    Tok* t;
+    if (p->n >= p->cap)
+    {
+        p->cap = p->cap ? p->cap * 2 : 1024;
+        p->t = (Tok*)xrealloc(p->t, (size_t)p->cap * sizeof(Tok));
+    }
+    t = &p->t[p->n++];
+    t->kind = kind;
+    t->val = val;
+    t->line = line;
+    t->col = col;
+    t->len = slen;
+    if (slen > (int)sizeof(t->s) - 1)
+    {
+        slen = (int)sizeof(t->s) - 1;
+    }
+    memcpy(t->s, s, (size_t)slen);
+    t->s[slen] = 0;
+}
+
+/* An error at the current token; the end of the token before it is kept as the hint of a missing token. */
+static int perr(Ps* p, const char* fmt, ...)
+{
+    char msg[400];
+    va_list ap;
+    int at = p->pos < p->n ? p->pos : p->n - 1;
+    const Tok* t = &p->t[at];
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    err_at(p->file, t->line, t->col, t->len, "%s", msg);
+    if (at > 0 && p->t[at - 1].kind != T_EOL && p->t[at - 1].kind != T_PRAGMA)
+    {
+        g_e.hint_line = p->t[at - 1].line;
+        g_e.hint_col = p->t[at - 1].col + p->t[at - 1].len;
+    }
+    return -1;
+}
+
+/* An error at a given token of the stream, not the current one. */
+static int perr_tok(Ps* p, const Tok* t, const char* fmt, ...)
+{
+    char msg[400];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    return err_at(p->file, t->line, t->col, t->len, "%s", msg);
+}
+
+static void lex_abort(Ps* p)
+{
+    free(p->t);
+    p->t = NULL;
+    p->n = 0;
+    p->cap = 0;
+}
+
+/*
+    Splits source text into tokens. Comments and preprocessor lines other than #define and #pragma are
+    dropped. line and col0 are the position of the first character of src; the body of a #define is
+    lexed by a nested call that starts at the column of the body.
+*/
+static int lex_text(const char* src, Ps* p, int line, int col0, const char* file)
+{
+    const char* c = src;
+    const char* ls = src;
+    int bol = 1;
+    memset(p, 0, sizeof(*p));
+    p->file = file;
+    while (*c)
+    {
+        if (*c == '\n')
+        {
+            line++;
+            bol = 1;
+            c++;
+            ls = c;
+            col0 = 1;
+            continue;
+        }
+        if (*c == ' ' || *c == '\t' || *c == '\r')
+        {
+            c++;
+            continue;
+        }
+        if (c[0] == '/' && c[1] == '/')
+        {
+            while (*c && *c != '\n')
+            {
+                c++;
+            }
+            continue;
+        }
+        if (c[0] == '/' && c[1] == '*')
+        {
+            int cl = line;
+            int cc = col0 + (int)(c - ls);
+            c += 2;
+            while (*c && !(c[0] == '*' && c[1] == '/'))
+            {
+                if (*c == '\n')
+                {
+                    line++;
+                    ls = c + 1;
+                    col0 = 1;
+                }
+                c++;
+            }
+            if (!*c)
+            {
+                err_at(file, cl, cc, 2, "unterminated comment");
+                lex_abort(p);
+                return -1;
+            }
+            c += 2;
+            continue;
+        }
+        if (*c == '#' && bol)
+        {
+            const char* e = c + 1;
+            int hcol = col0 + (int)(c - ls);
+            while (*e == ' ' || *e == '\t')
+            {
+                e++;
+            }
+            if (!strncmp(e, "define", 6) && (e[6] == ' ' || e[6] == '\t'))
+            {
+                tok_add(p, T_DEFINE, 0, line, hcol, "#define", 7);
+                c = e + 6;
+                bol = 0;
+                /* the rest of the line is lexed normally and closed by T_EOL below */
+                {
+                    const char* le = c;
+                    while (*le && *le != '\n')
+                    {
+                        le++;
+                    }
+                    /* lex the define body in a nested call into the same stream */
+                    {
+                        char* body = (char*)xrealloc(NULL, (size_t)(le - c) + 1);
+                        Ps sub;
+                        int i;
+                        memcpy(body, c, (size_t)(le - c));
+                        body[le - c] = 0;
+                        if (lex_text(body, &sub, line, col0 + (int)(c - ls), file) < 0)
+                        {
+                            free(body);
+                            lex_abort(p);
+                            return -1;
+                        }
+                        for (i = 0; i < sub.n - 1; i++)
+                        {
+                            tok_add(p, sub.t[i].kind, sub.t[i].val, line, sub.t[i].col, sub.t[i].s, sub.t[i].len);
+                        }
+                        free(sub.t);
+                        free(body);
+                    }
+                    tok_add(p, T_EOL, 0, line, col0 + (int)(le - ls), "", 0);
+                    c = le;
+                }
+                continue;
+            }
+            if (!strncmp(e, "pragma", 6))
+            {
+                const char* le = e;
+                while (*le && *le != '\n')
+                {
+                    le++;
+                }
+                tok_add(p, T_PRAGMA, 0, line, hcol, e + 6, (int)(le - e - 6));
+                c = le;
+                continue;
+            }
+            while (*c && *c != '\n')
+            {
+                c++;
+            }
+            continue;
+        }
+        bol = 0;
+        if (isalpha((UCHAR)*c) || *c == '_')
+        {
+            const char* s = c;
+            int scol = col0 + (int)(c - ls);
+            while (isalnum((UCHAR)*c) || *c == '_')
+            {
+                c++;
+            }
+            if ((int)(c - s) > (int)sizeof(((Tok*)0)->s) - 1)
+            {
+                err_at(file, line, scol, (int)(c - s), "identifier '%.*s...' is too long", 16, s);
+                lex_abort(p);
+                return -1;
+            }
+            tok_add(p, T_ID, 0, line, scol, s, (int)(c - s));
+            continue;
+        }
+        if (isdigit((UCHAR)*c))
+        {
+            char* end;
+            unsigned long long v64 = strtoull(c, &end, 0);
+            long v = (long)(unsigned long)v64;
+            const char* s = c;
+            int scol = col0 + (int)(c - ls);
+            if (c[0] == '0' && (c[1] == 'x' || c[1] == 'X') && !isxdigit((UCHAR)c[2]))
+            {
+                /* strtoull stops before the x (or, in some libraries, makes no progress at all) */
+                err_at(file, line, scol, 2, "'%.2s' must be followed by hexadecimal digits", c);
+                lex_abort(p);
+                return -1;
+            }
+            if (end <= c)
+            {
+                err_at(file, line, scol, 1, "invalid number");
+                lex_abort(p);
+                return -1;
+            }
+            if (c[0] == '0' && isdigit((UCHAR)c[1]) && isdigit((UCHAR)*end))
+            {
+                const char* e = end;
+                while (isdigit((UCHAR)*e))
+                {
+                    e++;
+                }
+                err_at(file, line, scol, (int)(e - c), "'%.*s' is not a valid octal number: a number with a leading 0 is octal, so 8 and 9 are not digits", (int)(e - c), c);
+                lex_abort(p);
+                return -1;
+            }
+            if (v64 > 0xFFFFFFFFULL)
+            {
+                err_at(file, line, scol, (int)(end - c), "number '%.*s' does not fit in 32 bits", (int)(end - c), c);
+                lex_abort(p);
+                return -1;
+            }
+            c = end;
+            while (*c == 'u' || *c == 'U' || *c == 'l' || *c == 'L')
+            {
+                c++;
+            }
+            tok_add(p, T_NUM, v, line, scol, s, (int)(c - s));
+            continue;
+        }
+        if (*c == '\'' && c[1] && c[2] == '\'')
+        {
+            tok_add(p, T_NUM, (UCHAR)c[1], line, col0 + (int)(c - ls), c, 3);
+            c += 3;
+            continue;
+        }
+        {
+            static const char* const two[] = {"<<", ">>", "&&", "||", "==", "!=", "<=", ">=", "++", "--"};
+            size_t k;
+            int done = 0;
+            for (k = 0; k < sizeof(two) / sizeof(two[0]); k++)
+            {
+                if (c[0] == two[k][0] && c[1] == two[k][1])
+                {
+                    tok_add(p, T_P, 0, line, col0 + (int)(c - ls), c, 2);
+                    c += 2;
+                    done = 1;
+                    break;
+                }
+            }
+            if (done)
+            {
+                continue;
+            }
+        }
+        if (strchr("(){}[];,:+-*/%&|^~!<>=.", *c))
+        {
+            tok_add(p, T_P, 0, line, col0 + (int)(c - ls), c, 1);
+            c++;
+            continue;
+        }
+        if (isprint((UCHAR)*c))
+        {
+            err_at(file, line, col0 + (int)(c - ls), 1, "unexpected character '%c'", *c);
+        }
+        else
+        {
+            err_at(file, line, col0 + (int)(c - ls), 1, "unexpected character 0x%02X", (UCHAR)*c);
+        }
+        lex_abort(p);
+        return -1;
+    }
+    tok_add(p, T_EOF, 0, line, col0 + (int)(c - ls), "", 0);
+    return 0;
+}
+
+static int lex(const char* src, Ps* p, const char* file)
+{
+    return lex_text(src, p, 1, 1, file);
+}
+
+#define CUR(p)      ((p)->t[(p)->pos])
+
+static int is_p(const Ps* p, const char* s)
+{
+    return CUR(p).kind == T_P && !strcmp(CUR(p).s, s);
+}
+
+static int is_id(const Ps* p, const char* s)
+{
+    return CUR(p).kind == T_ID && !strcmp(CUR(p).s, s);
+}
+
+static int expect_p(Ps* p, const char* s)
+{
+    if (!is_p(p, s))
+    {
+        return perr(p, "expected '%s' but found '%s'", s, CUR(p).kind == T_EOF ? "end of file" : CUR(p).s);
+    }
+    p->pos++;
+    return 0;
+}
+
+/* ------------------------------------------------------- flag bit conversion */
+
+/*
+    Ck, Set and the SCE_FLAG_CHG area count the bits of a flag word from the most significant
+    end: index n selects the mask 0x80000000 >> n. The names of FLAG.H are masks, so a script
+    writes BIT(mask) to get the index, and BIT is the same conversion as these two functions.
+*/
+
+/* The index of a mask that has exactly one of its 32 bits set; -1 for any other value. */
+int scd_bit_of_mask(unsigned long mask)
+{
+    UINT u = (UINT)(mask & 0xFFFFFFFFUL);
+    int n;
+    if (u == 0 || (u & (u - 1)))
+    {
+        return -1;
+    }
+    for (n = 0; !(u & 0x80000000U); n++)
+    {
+        u <<= 1;
+    }
+    return n;
+}
+
+/* The mask of bit index 0..31; 0 for an index of another word. */
+unsigned long scd_mask_of_bit(int bit)
+{
+    return bit >= 0 && bit < 32 ? (unsigned long)(0x80000000U >> bit) : 0UL;
+}
+
+/* ------------------------------------------------------- constant expressions */
+
+static int ex_bin(Ps* p, int minprec, long* out);
+static int ex_unary_(Ps* p, long* out);
+
+static int ex_unary(Ps* p, long* out)
+{
+    int rc;
+    if (p->depth >= MAX_DEPTH)
+    {
+        return perr(p, "expression nested too deeply");
+    }
+    p->depth++;
+    rc = ex_unary_(p, out);
+    p->depth--;
+    return rc;
+}
+
+static int ex_unary_(Ps* p, long* out)
+{
+    Tok* t = &CUR(p);
+    if (t->kind == T_NUM)
+    {
+        *out = t->val;
+        p->pos++;
+        return 0;
+    }
+    if (t->kind == T_ID && !strcmp(t->s, "BIT") && p->pos + 1 < p->n && p->t[p->pos + 1].kind == T_P && !strcmp(p->t[p->pos + 1].s, "("))
+    {
+        long mask;
+        int bit;
+        p->pos += 2;
+        if (ex_bin(p, 1, &mask) < 0 || expect_p(p, ")") < 0)
+        {
+            return -1;
+        }
+        bit = scd_bit_of_mask((unsigned long)mask);
+        if (bit < 0)
+        {
+            return perr(p, "BIT() needs a mask with exactly one bit set, not 0x%lX", (unsigned long)mask & 0xFFFFFFFFUL);
+        }
+        *out = bit;
+        return 0;
+    }
+    if (t->kind == T_ID)
+    {
+        int idx;
+        if (sym_find(t->s, out))
+        {
+            p->pos++;
+            return 0;
+        }
+        if (script_name(t->s, &idx) >= 0)
+        {
+            *out = idx;
+            p->pos++;
+            return 0;
+        }
+        return perr(p, "unknown name '%s'", t->s);
+    }
+    if (t->kind == T_P)
+    {
+        if (!strcmp(t->s, "("))
+        {
+            p->pos++;
+            if (ex_bin(p, 1, out) < 0)
+            {
+                return -1;
+            }
+            return expect_p(p, ")");
+        }
+        if (!strcmp(t->s, "-") || !strcmp(t->s, "+") || !strcmp(t->s, "~") || !strcmp(t->s, "!"))
+        {
+            char c = t->s[0];
+            p->pos++;
+            if (ex_unary(p, out) < 0)
+            {
+                return -1;
+            }
+            *out = c == '-' ? (long)(0UL - (unsigned long)*out) : c == '~' ? ~*out : c == '!' ? !*out : *out;
+            return 0;
+        }
+    }
+    return perr(p, "expected a value but found '%s'", t->kind == T_EOF ? "end of file" : t->s);
+}
+
+static int bin_prec(const Tok* t)
+{
+    if (t->kind != T_P)
+    {
+        return 0;
+    }
+    if (!strcmp(t->s, "|"))
+    {
+        return 1;
+    }
+    if (!strcmp(t->s, "^"))
+    {
+        return 2;
+    }
+    if (!strcmp(t->s, "&"))
+    {
+        return 3;
+    }
+    if (!strcmp(t->s, "<<") || !strcmp(t->s, ">>"))
+    {
+        return 4;
+    }
+    if (!strcmp(t->s, "+") || !strcmp(t->s, "-"))
+    {
+        return 5;
+    }
+    if (!strcmp(t->s, "*") || !strcmp(t->s, "/") || !strcmp(t->s, "%"))
+    {
+        return 6;
+    }
+    return 0;
+}
+
+static int ex_bin(Ps* p, int minprec, long* out)
+{
+    long lhs;
+    if (ex_unary(p, &lhs) < 0)
+    {
+        return -1;
+    }
+    for (;;)
+    {
+        int prec = bin_prec(&CUR(p));
+        char op0;
+        char op1;
+        long rhs;
+        if (prec == 0 || prec < minprec)
+        {
+            break;
+        }
+        op0 = CUR(p).s[0];
+        op1 = CUR(p).s[1];
+        p->pos++;
+        if (ex_bin(p, prec + 1, &rhs) < 0)
+        {
+            return -1;
+        }
+        switch (op0)
+        {
+        case '|': lhs |= rhs; break;
+        case '^': lhs ^= rhs; break;
+        case '&': lhs &= rhs; break;
+        case '<':
+        case '>':
+            if (rhs < 0 || rhs > 31)
+            {
+                return perr(p, "shift count %ld is out of range", rhs);
+            }
+            lhs = op0 == '<' ? (long)((unsigned long)lhs << rhs) : lhs >> rhs;
+            break;
+        case '+': lhs = (long)((unsigned long)lhs + (unsigned long)rhs); break;
+        case '-': lhs = (long)((unsigned long)lhs - (unsigned long)rhs); break;
+        case '*': lhs = (long)((unsigned long)lhs * (unsigned long)rhs); break;
+        case '/':
+        case '%':
+            if (rhs == 0)
+            {
+                return perr(p, "division by zero");
+            }
+            if (rhs == -1)
+            {
+                lhs = op0 == '/' ? (long)(0UL - (unsigned long)lhs) : 0;
+            }
+            else
+            {
+                lhs = op0 == '/' ? lhs / rhs : lhs % rhs;
+            }
+            break;
+        default:
+            (void)op1;
+            break;
+        }
+    }
+    *out = lhs;
+    return 0;
+}
+
+static int ex_const(Ps* p, long* out)
+{
+    return ex_bin(p, 1, out);
+}
+
+/* ------------------------------------------------------------ constant headers */
+
+/*
+    The named constants come from the headers a script includes. Reading a header means: follow
+    "#include" lines, take every object-like "#define NAME <constant expression>" as a symbol
+    (anything else, such as a function-like macro or a cast, is skipped), and honour the
+    "// @scd <group> <enum|flags>" tag lines that put the defines below them in a group. Include
+    guards and #if lines are ignored, so every define of a header is seen once (when a name is
+    defined in both branches of a conditional, the later define wins). A header is identified by
+    its base name, so two headers of the same name in different directories count as one. "//" and
+    "/*" inside string or character literals are not recognised; the headers contain none.
+
+    A header is found in the directory of the including file (for the source being compiled or
+    decompiled, the directory of that file), then in each -I directory, then in the default
+    directory ..\..\Bio2\def next to the directory of scd.exe.
+*/
+
+typedef struct
+{
+    char name[28];
+    int flags;
+    int* mem;
+    int n;
+    int cap;
+} Group;
+
+#define MAX_GROUP   64
+#define MAX_INC     SCD_MAX_INC
+#define MAX_LOADED  64
+#define MAX_PATH_S  600
+
+typedef struct
+{
+    char path[MAX_PATH_S];
+    long long mtime;
+} HFile;
+
+static Group g_grp[MAX_GROUP];
+static int g_ngrp;
+static char g_incdir[MAX_INC][MAX_PATH_S];
+static int g_ninc;
+static char g_defdir[MAX_PATH_S];
+static char g_loaded[MAX_LOADED][64];
+static HFile g_hfile[MAX_LOADED];
+static int g_nloaded;
+static char g_oppath[MAX_PATH_S];
+static int g_opchecked;
+static int g_finished = -1; /* g_nloaded at the last finish_headers, -1 before the first */
+static int g_hdr_gen;       /* changes whenever the header symbols change */
+
+static int group_find(const char* name)
+{
+    int i;
+    for (i = 0; i < g_ngrp; i++)
+    {
+        if (!strcmp(g_grp[i].name, name))
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int group_get(const char* name, int flags)
+{
+    int g = group_find(name);
+    if (g >= 0)
+    {
+        return g;
+    }
+    if (g_ngrp >= MAX_GROUP)
+    {
+        sink_warn("", 0, "too many constant groups, '%s' ignored", name);
+        return -1;
+    }
+    memset(&g_grp[g_ngrp], 0, sizeof(Group));
+    strncpy(g_grp[g_ngrp].name, name, sizeof(g_grp[0].name) - 1);
+    g_grp[g_ngrp].flags = flags;
+    return g_ngrp++;
+}
+
+static void group_add(int g, int sym)
+{
+    Group* gp = &g_grp[g];
+    if (gp->n >= gp->cap)
+    {
+        gp->cap = gp->cap ? gp->cap * 2 : 16;
+        gp->mem = (int*)xrealloc(gp->mem, (size_t)gp->cap * sizeof(int));
+    }
+    gp->mem[gp->n++] = sym;
+}
+
+/* A logical line of a header with its comments removed, and the text of a "@scd" tag line. */
+typedef struct
+{
+    char* text;
+    char* tag;
+    int line;
+} HLine;
+
+static char* dup_str(const char* s, size_t n)
+{
+    char* p = (char*)xrealloc(NULL, n + 1);
+    memcpy(p, s, n);
+    p[n] = 0;
+    return p;
+}
+
+static HLine* read_hlines(const char* path, int* count)
+{
+    long len;
+    UCHAR* txt = read_file_all(path, &len);
+    HLine* out = NULL;
+    int n = 0;
+    int cap = 0;
+    int in_block = 0;
+    Buf cur;
+    long pos = 0;
+    int cont = 0;
+    char* tag = NULL;
+    int lineno = 0;
+    int startline = 1;
+    if (!txt)
+    {
+        return NULL;
+    }
+    memset(&cur, 0, sizeof(cur));
+    while (pos < len)
+    {
+        long e = pos;
+        long i;
+        const char* ln;
+        int lnlen;
+        lineno++;
+        if (!cont)
+        {
+            startline = lineno;
+        }
+        while (e < len && txt[e] != '\n')
+        {
+            e++;
+        }
+        ln = (const char*)txt + pos;
+        lnlen = (int)(e - pos);
+        while (lnlen > 0 && ln[lnlen - 1] == '\r')
+        {
+            lnlen--;
+        }
+        pos = e + 1;
+        if (!in_block && !cont)
+        {
+            const char* t = ln;
+            while (t < ln + lnlen && (*t == ' ' || *t == '\t'))
+            {
+                t++;
+            }
+            if (t + 1 < ln + lnlen && t[0] == '/' && t[1] == '/')
+            {
+                t += 2;
+                while (t < ln + lnlen && (*t == ' ' || *t == '\t'))
+                {
+                    t++;
+                }
+                if (ln + lnlen - t >= 5 && !strncmp(t, "@scd ", 5))
+                {
+                    tag = dup_str(t + 5, (size_t)(ln + lnlen - t - 5));
+                }
+            }
+        }
+        for (i = 0; i < lnlen; i++)
+        {
+            if (in_block)
+            {
+                if (ln[i] == '*' && i + 1 < lnlen && ln[i + 1] == '/')
+                {
+                    in_block = 0;
+                    i++;
+                }
+                continue;
+            }
+            if (ln[i] == '/' && i + 1 < lnlen && ln[i + 1] == '*')
+            {
+                in_block = 1;
+                i++;
+                continue;
+            }
+            if (ln[i] == '/' && i + 1 < lnlen && ln[i + 1] == '/')
+            {
+                break;
+            }
+            buf_u8(&cur, (UCHAR)ln[i]);
+        }
+        if (in_block && cur.n == 0 && !cont)
+        {
+            continue;
+        }
+        /* a trailing backslash joins the next line */
+        while (cur.n > 0 && (cur.p[cur.n - 1] == ' ' || cur.p[cur.n - 1] == '\t'))
+        {
+            cur.n--;
+        }
+        if (!in_block && cur.n > 0 && cur.p[cur.n - 1] == '\\')
+        {
+            cur.n--;
+            cont = 1;
+            continue;
+        }
+        if (in_block)
+        {
+            continue;
+        }
+        cont = 0;
+        {
+            long a = 0;
+            while (a < cur.n && (cur.p[a] == ' ' || cur.p[a] == '\t'))
+            {
+                a++;
+            }
+            if (n >= cap)
+            {
+                cap = cap ? cap * 2 : 256;
+                out = (HLine*)xrealloc(out, (size_t)cap * sizeof(HLine));
+            }
+            out[n].text = dup_str((const char*)cur.p + a, (size_t)(cur.n - a));
+            out[n].tag = tag;
+            out[n].line = startline;
+            n++;
+            tag = NULL;
+            cur.n = 0;
+        }
+    }
+    buf_free(&cur);
+    free(txt);
+    *count = n;
+    return out;
+}
+
+static void free_hlines(HLine* h, int n)
+{
+    int i;
+    for (i = 0; i < n; i++)
+    {
+        free(h[i].text);
+        free(h[i].tag);
+    }
+    free(h);
+}
+
+static const char* base_name(const char* path);
+
+static void dir_of(const char* path, char* out, size_t cap)
+{
+    const char* b = base_name(path);
+    size_t n = (size_t)(b - path);
+    if (n >= cap)
+    {
+        n = cap - 1;
+    }
+    memcpy(out, path, n);
+    out[n] = 0;
+    if (n > 0 && (out[n - 1] == '\\' || out[n - 1] == '/'))
+    {
+        out[n - 1] = 0;
+    }
+}
+
+static int file_exists(const char* path)
+{
+    FILE* f = fopen(path, "rb");
+    if (f)
+    {
+        fclose(f);
+        return 1;
+    }
+    return 0;
+}
+
+static long long file_mtime(const char* path)
+{
+    struct stat st;
+    return stat(path, &st) == 0 ? (long long)st.st_mtime : 0;
+}
+
+static int find_header(const char* name, const char* fromdir, char* out, size_t cap)
+{
+    int i;
+    if (fromdir)
+    {
+        if (fromdir[0])
+        {
+            snprintf(out, cap, "%s\\%s", fromdir, name);
+        }
+        else
+        {
+            snprintf(out, cap, "%s", name);
+        }
+        if (file_exists(out))
+        {
+            return 1;
+        }
+    }
+    for (i = 0; i <= g_ninc; i++)
+    {
+        const char* dir = i < g_ninc ? g_incdir[i] : g_defdir;
+        if (dir[0])
+        {
+            snprintf(out, cap, "%s\\%s", dir, name);
+            if (file_exists(out))
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static int load_header_file(const char* name, const char* fromdir, int depth);
+static int op_header_check(const char* path, int exact, int* nwarn);
+
+static int eval_body(const char* body, long* out)
+{
+    Ps p;
+    int rc = -1;
+    if (lex(body, &p, "<header>") < 0)
+    {
+        err_clear();
+        return -1;
+    }
+    if (ex_const(&p, out) == 0 && CUR(&p).kind == T_EOF)
+    {
+        rc = 0;
+    }
+    free(p.t);
+    err_clear();
+    return rc;
+}
+
+static int is_idch(int c)
+{
+    return isalnum(c) || c == '_';
+}
+
+static int scan_header(const char* path, int depth)
+{
+    int n = 0;
+    int i;
+    int grp = -1;
+    char dir[MAX_PATH_S];
+    HLine* hl = read_hlines(path, &n);
+    if (!hl)
+    {
+        return -1;
+    }
+    dir_of(path, dir, sizeof(dir));
+    scd_docs_scan(path);
+    for (i = 0; i < n; i++)
+    {
+        const char* t = hl[i].text;
+        if (hl[i].tag)
+        {
+            char gname[28];
+            char kind[16];
+            int k = sscanf(hl[i].tag, "%27s %15s", gname, kind);
+            if (k >= 1 && strcmp(gname, "-"))
+            {
+                grp = group_get(gname, k >= 2 && !strcmp(kind, "flags"));
+            }
+            else
+            {
+                grp = -1;
+            }
+        }
+        if (*t != '#')
+        {
+            continue;
+        }
+        t++;
+        while (*t == ' ' || *t == '\t')
+        {
+            t++;
+        }
+        if (!strncmp(t, "include", 7) && depth < 16)
+        {
+            char name[200];
+            char close;
+            const char* s = t + 7;
+            size_t k = 0;
+            while (*s == ' ' || *s == '\t')
+            {
+                s++;
+            }
+            if (*s != '"' && *s != '<')
+            {
+                continue;
+            }
+            close = *s == '"' ? '"' : '>';
+            s++;
+            while (*s && *s != close && k < sizeof(name) - 1)
+            {
+                name[k++] = *s++;
+            }
+            name[k] = 0;
+            if (load_header_file(name, dir, depth + 1) < 0 && close == '"')
+            {
+                sink_warn(path, hl[i].line, "include file '%s' not found", name);
+            }
+        }
+        else if (!strncmp(t, "define", 6) && (t[6] == ' ' || t[6] == '\t'))
+        {
+            char name[64];
+            size_t k = 0;
+            long v;
+            const char* s = t + 6;
+            while (*s == ' ' || *s == '\t')
+            {
+                s++;
+            }
+            while (is_idch((UCHAR)*s) && k < sizeof(name) - 1)
+            {
+                name[k++] = *s++;
+            }
+            name[k] = 0;
+            if (k == 0 || *s == '(' || !*s)
+            {
+                continue;
+            }
+            if (eval_body(s, &v) == 0)
+            {
+                int si = sym_add(name, v, grp);
+                if (si >= 0 && grp >= 0)
+                {
+                    group_add(grp, si);
+                }
+            }
+        }
+    }
+    free_hlines(hl, n);
+    return 0;
+}
+
+static int load_header_file(const char* name, const char* fromdir, int depth)
+{
+    char path[MAX_PATH_S];
+    char key[64];
+    const char* b;
+    size_t i;
+    int k;
+    if (!find_header(name, fromdir, path, sizeof(path)))
+    {
+        return -1;
+    }
+    b = base_name(name);
+    for (i = 0; b[i] && i < sizeof(key) - 1; i++)
+    {
+        key[i] = (char)tolower((UCHAR)b[i]);
+    }
+    key[i] = 0;
+    for (k = 0; k < g_nloaded; k++)
+    {
+        if (!strcmp(g_loaded[k], key))
+        {
+            return 0;
+        }
+    }
+    if (g_nloaded >= MAX_LOADED)
+    {
+        sink_warn("", 0, "too many header files, '%s' skipped", name);
+        return 0;
+    }
+    snprintf(g_hfile[g_nloaded].path, sizeof(g_hfile[0].path), "%s", path);
+    g_hfile[g_nloaded].mtime = file_mtime(path);
+    strcpy(g_loaded[g_nloaded++], key);
+    if (!strcmp(key, "scd_op.h"))
+    {
+        snprintf(g_oppath, sizeof(g_oppath), "%s", path);
+    }
+    if (scan_header(path, depth) < 0)
+    {
+        sink_warn(path, 0, "cannot read the header");
+        return -1;
+    }
+    return 0;
+}
+
+/* ------------------------------------------------- opcode prototype list and check */
+
+#define PROTO_SCE_I     "extern int sce_i;"
+#define PROTO_RAW       "void raw(int byte, ...);"
+#define PROTO_GOTO_EX   "#define goto_ex(Label, Ifel_ctr, Loop_ctr, Nop) goto Label"
+
+static int is_proto_op(int op)
+{
+    return g_ops[op].valid && !is_ctl_op(op) && op != OP_WHILE && op != OP_EDWHILE;
+}
+
+static int is_int_op(int op)
+{
+    return is_pred_op(op) || op == OP_WORK_COPY;
+}
+
+static void proto_of(int op, Buf* b)
+{
+    const OpInfo* o = &g_ops[op];
+    int k;
+    int first = 1;
+    buf_fmt(b, "%s %s(", is_int_op(op) ? "int" : "void", o->name);
+    for (k = 0; k < o->nf; k++)
+    {
+        if (o->f[k].kind == 'x')
+        {
+            continue;
+        }
+        if (o->f[k].kind == 'e')
+        {
+            buf_fmt(b, "%svoid (*%s)(void)", first ? "" : ", ", o->f[k].name);
+        }
+        else
+        {
+            buf_fmt(b, "%sint %s", first ? "" : ", ", o->f[k].name);
+        }
+        first = 0;
+    }
+    buf_str(b, first ? "void);" : ");");
+}
+
+/* The declarations of SCD_OP.H as the tool expects them, one string per line, in opcode order. */
+static char** build_protos(int* count)
+{
+    char** l = (char**)xrealloc(NULL, 260 * sizeof(char*));
+    int n = 0;
+    int op;
+    l[n++] = dup_str(PROTO_SCE_I, strlen(PROTO_SCE_I));
+    l[n++] = dup_str(PROTO_GOTO_EX, strlen(PROTO_GOTO_EX));
+    l[n++] = dup_str(PROTO_RAW, strlen(PROTO_RAW));
+    for (op = 0; op < 256; op++)
+    {
+        Buf b;
+        if (!is_proto_op(op))
+        {
+            continue;
+        }
+        memset(&b, 0, sizeof(b));
+        proto_of(op, &b);
+        buf_u8(&b, 0);
+        l[n++] = (char*)b.p;
+    }
+    *count = n;
+    return l;
+}
+
+static void norm_ws(const char* s, Buf* out)
+{
+    int sp = 0;
+    for (; *s; s++)
+    {
+        if (*s == ' ' || *s == '\t')
+        {
+            sp = out->n > 0;
+            continue;
+        }
+        if (sp)
+        {
+            buf_u8(out, ' ');
+            sp = 0;
+        }
+        buf_u8(out, (UCHAR)*s);
+    }
+}
+
+/* The statements of a header without comments: declarations up to ';' and #define lines. */
+static char** read_decls(const char* path, int* count, int** lines_out)
+{
+    int n = 0;
+    int i;
+    int ns = 0;
+    int cap = 0;
+    int accline = 0;
+    char** out = NULL;
+    int* lines = NULL;
+    Buf acc;
+    HLine* hl = read_hlines(path, &n);
+    *count = 0;
+    *lines_out = NULL;
+    if (!hl)
+    {
+        return NULL;
+    }
+    memset(&acc, 0, sizeof(acc));
+    for (i = 0; i < n; i++)
+    {
+        const char* t = hl[i].text;
+        int push = 0;
+        Buf nb;
+        if (!*t)
+        {
+            continue;
+        }
+        memset(&nb, 0, sizeof(nb));
+        if (*t == '#')
+        {
+            if (!strncmp(t, "#define", 7) && strncmp(t + 7, " SCD_OP_H", 9))
+            {
+                norm_ws(t, &nb);
+                push = 1;
+            }
+        }
+        else
+        {
+            if (acc.n > 0)
+            {
+                buf_u8(&acc, ' ');
+            }
+            else
+            {
+                accline = hl[i].line;
+            }
+            buf_str(&acc, t);
+            if (t[strlen(t) - 1] == ';')
+            {
+                buf_u8(&acc, 0);
+                norm_ws((const char*)acc.p, &nb);
+                acc.n = 0;
+                push = 1;
+            }
+        }
+        if (push)
+        {
+            buf_u8(&nb, 0);
+            if (ns >= cap)
+            {
+                cap = cap ? cap * 2 : 256;
+                out = (char**)xrealloc(out, (size_t)cap * sizeof(char*));
+                lines = (int*)xrealloc(lines, (size_t)cap * sizeof(int));
+            }
+            lines[ns] = *t == '#' ? hl[i].line : accline;
+            out[ns++] = (char*)nb.p;
+        }
+        else
+        {
+            buf_free(&nb);
+        }
+    }
+    buf_free(&acc);
+    free_hlines(hl, n);
+    *count = ns;
+    *lines_out = lines;
+    return out;
+}
+
+static void free_strlist(char** l, int n)
+{
+    int i;
+    for (i = 0; l && i < n; i++)
+    {
+        free(l[i]);
+    }
+    free(l);
+}
+
+/* Name, return type and number of parameters of a "ret name(...);" declaration; -1 if it is not one. */
+static int decl_params(const char* d, char* name, size_t cap, char* ret, size_t rcap)
+{
+    const char* p = strchr(d, '(');
+    const char* e;
+    const char* s;
+    size_t rl;
+    int depth = 0;
+    int np = 0;
+    int any = 0;
+    if (!p)
+    {
+        return -1;
+    }
+    e = p;
+    while (e > d && e[-1] == ' ')
+    {
+        e--;
+    }
+    s = e;
+    while (s > d && is_idch((UCHAR)s[-1]))
+    {
+        s--;
+    }
+    if (s == e || (size_t)(e - s) >= cap)
+    {
+        return -1;
+    }
+    memcpy(name, s, (size_t)(e - s));
+    name[e - s] = 0;
+    rl = (size_t)(s - d);
+    while (rl > 0 && d[rl - 1] == ' ')
+    {
+        rl--;
+    }
+    if (rl >= rcap)
+    {
+        rl = rcap - 1;
+    }
+    memcpy(ret, d, rl);
+    ret[rl] = 0;
+    for (; *p; p++)
+    {
+        if (*p == '(')
+        {
+            depth++;
+        }
+        else if (*p == ')')
+        {
+            depth--;
+            if (depth == 0)
+            {
+                break;
+            }
+        }
+        else if (*p == ',' && depth == 1)
+        {
+            np++;
+        }
+        else if (depth == 1 && *p != ' ')
+        {
+            any = 1;
+        }
+    }
+    if (any)
+    {
+        np++;
+        if (!strncmp(strchr(d, '(') + 1, "void)", 5))
+        {
+            np = 0;
+        }
+    }
+    return np;
+}
+
+/*
+    Checks SCD_OP.H against the opcode table. exact = 1 compares the declarations line by line
+    with the list the tool generates (scd -g); exact = 0 only compares what a call needs: the
+    return type and the number of parameters of every opcode, and that no opcode is missing.
+    Reports one diagnostic per problem (at most 8 in exact mode) to the current sink and returns the
+    number of problems, -1 if the file is unreadable.
+*/
+static int op_header_check(const char* path, int exact, int* ndecl)
+{
+    int nd = 0;
+    int ne = 0;
+    int bad = 0;
+    int i;
+    int* lines = NULL;
+    char** have = read_decls(path, &nd, &lines);
+    char** want;
+    if (!have)
+    {
+        return -1;
+    }
+    want = build_protos(&ne);
+    *ndecl = nd;
+    if (exact)
+    {
+        for (i = 0; i < nd || i < ne; i++)
+        {
+            const char* a = i < nd ? have[i] : "(nothing)";
+            const char* b = i < ne ? want[i] : "(nothing)";
+            if (strcmp(a, b))
+            {
+                if (bad < 8)
+                {
+                    diag_add(g_sink, SCD_SEV_ERROR, path, i < nd ? lines[i] : 0, 0, 0,
+                             "declaration %d differs\n    header:   %s\n    expected: %s", i + 1, a, b);
+                }
+                bad++;
+            }
+        }
+    }
+    else
+    {
+        int op;
+        int seen[256];
+        memset(seen, 0, sizeof(seen));
+        for (i = 0; i < nd; i++)
+        {
+            char name[64];
+            char ret[64];
+            int np;
+            const OpInfo* o;
+            int nf = 0;
+            int k;
+            if (have[i][0] == '#' || !strncmp(have[i], "extern ", 7) || !strncmp(have[i], "void raw(", 9))
+            {
+                continue;
+            }
+            np = decl_params(have[i], name, sizeof(name), ret, sizeof(ret));
+            if (np < 0)
+            {
+                continue;
+            }
+            o = find_op(name);
+            if (!o)
+            {
+                sink_warn(path, lines[i], "declares %s, which is not an opcode", name);
+                bad++;
+                continue;
+            }
+            seen[o->op] = 1;
+            for (k = 0; k < o->nf; k++)
+            {
+                nf += o->f[k].kind != 'x';
+            }
+            if (np != nf)
+            {
+                sink_warn(path, lines[i], "declares %s with %d parameter(s), the compiler takes %d", name, np, nf);
+                bad++;
+            }
+            if (strcmp(ret, is_int_op(o->op) ? "int" : "void"))
+            {
+                sink_warn(path, lines[i], "declares %s returning %s", name, ret);
+                bad++;
+            }
+        }
+        for (op = 0; op < 256; op++)
+        {
+            if (is_proto_op(op) && !seen[op])
+            {
+                sink_warn(path, 0, "has no prototype for %s", g_ops[op].name);
+                bad++;
+            }
+        }
+    }
+    free_strlist(have, nd);
+    free_strlist(want, ne);
+    free(lines);
+    return bad;
+}
+
+/*
+    Loads the headers named by the "#include" lines of a source text. A header that cannot be found is
+    an error at its include line; every include line is tried, the first failure is left in g_e.
+*/
+static int load_includes_from_source(const char* src, const char* srcdir, const char* file, ScdDiagList* dg)
+{
+    const char* c = src;
+    int line = 1;
+    int rc = 0;
+    while (*c)
+    {
+        const char* e = c;
+        const char* t = c;
+        while (*e && *e != '\n')
+        {
+            e++;
+        }
+        while (t < e && (*t == ' ' || *t == '\t'))
+        {
+            t++;
+        }
+        if (t < e && *t == '#')
+        {
+            t++;
+            while (t < e && (*t == ' ' || *t == '\t'))
+            {
+                t++;
+            }
+            if (e - t > 7 && !strncmp(t, "include", 7))
+            {
+                char name[200];
+                size_t k = 0;
+                char close;
+                t += 7;
+                while (t < e && (*t == ' ' || *t == '\t'))
+                {
+                    t++;
+                }
+                if (t < e && (*t == '"' || *t == '<'))
+                {
+                    int ncol = (int)(t - c) + 2;
+                    close = *t == '"' ? '"' : '>';
+                    t++;
+                    while (t < e && *t != close && k < sizeof(name) - 1)
+                    {
+                        name[k++] = *t++;
+                    }
+                    name[k] = 0;
+                    if (load_header_file(name, srcdir, 0) < 0)
+                    {
+                        if (rc == 0)
+                        {
+                            err_at(file, line, ncol, (int)k, "cannot find include file '%s'", name);
+                        }
+                        if (dg)
+                        {
+                            ScdDiag* d = diag_new(dg, SCD_SEV_ERROR);
+                            if (d)
+                            {
+                                snprintf(d->file, sizeof(d->file), "%s", file);
+                                d->line = line;
+                                d->col = ncol;
+                                d->len = (int)k;
+                                snprintf(d->msg, sizeof(d->msg), "cannot find include file '%s'", name);
+                            }
+                        }
+                        rc = -1;
+                    }
+                }
+            }
+        }
+        c = *e ? e + 1 : e;
+        line++;
+    }
+    return rc;
+}
+
+/* ------------------------------------------------------------------ compiler */
+
+typedef struct
+{
+    UCHAR* d;
+    int len;
+    int present;
+    int boff;           /* offset in the assembled block, set by assemble_block */
+    int line;           /* line and column of the function name, line of its closing brace */
+    int col;
+    int line_last;
+} Scr;
+
+typedef struct
+{
+    Scr s[MAX_SCR];
+    int count;
+    UCHAR* pad;
+    int padlen;
+    int has_pad;
+} Blk;
+
+typedef struct
+{
+    Blk b[2];
+} Prog;
+
+static void prog_free(Prog* pr)
+{
+    int b;
+    int i;
+    for (b = 0; b < 2; b++)
+    {
+        for (i = 0; i < MAX_SCR; i++)
+        {
+            free(pr->b[b].s[i].d);
+        }
+        free(pr->b[b].pad);
+    }
+    memset(pr, 0, sizeof(*pr));
+}
+
+typedef struct
+{
+    char name[48];
+    int pos;
+} Lbl;
+
+typedef struct
+{
+    char name[48];
+    int at;
+    int base;
+    int line;
+    int col;
+    int len;
+} Fix;
+
+typedef struct
+{
+    Buf out;
+    int nlbl;
+    int nfix;
+    int map0;           /* first statement map entry of this function */
+} Fn;
+
+/*
+    What one compile collects besides the bytes. With dg set, an error in a function is recorded and
+    the compile goes on with the next function; without it the first error ends the compile.
+*/
+struct Cc
+{
+    ScdDiagList* dg;
+    int nerr;
+    unsigned last_serial;
+    int want_map;
+    ScdMapEntry* map;
+    int nmap;
+    int capmap;
+};
+
+static Lbl g_lbl[MAX_LBL];
+static Fix g_fix[MAX_LBL];
+
+/* Records the start of a statement or condition term: source position and script byte offset. */
+static void map_add(Ps* p, const Fn* f)
+{
+    Cc* cc = p->cc;
+    ScdMapEntry* m;
+    if (!cc || !cc->want_map)
+    {
+        return;
+    }
+    if (cc->nmap >= cc->capmap)
+    {
+        cc->capmap = cc->capmap ? cc->capmap * 2 : 256;
+        cc->map = (ScdMapEntry*)xrealloc(cc->map, (size_t)cc->capmap * sizeof(ScdMapEntry));
+    }
+    m = &cc->map[cc->nmap++];
+    m->line = CUR(p).line;
+    m->col = CUR(p).col;
+    m->blk = 0;
+    m->idx = 0;
+    m->off = f->out.n;
+}
+
+static int stmt(Ps* p, Fn* f);
+static int check_flag_arg(Ps* p, const OpInfo* o, const UCHAR* rec, const Field* f);
+
+static int check_range(Ps* p, long v, int size, const char* what)
+{
+    long lo = size == 1 ? -128 : -32768;
+    long hi = size == 1 ? 255 : 65535;
+    if (v < lo || v > hi)
+    {
+        return perr(p, "value %ld out of range for %s", v, what);
+    }
+    return 0;
+}
+
+static int patch_rel(Ps* p, Fn* f, int at, int target, int base, int is_signed)
+{
+    long ofs = (long)target - base;
+    if (is_signed ? (ofs < -32768 || ofs > 32767) : (ofs < 0 || ofs > 65535))
+    {
+        return perr(p, "relative offset %ld does not fit in 16 bits", ofs);
+    }
+    wr16(f->out.p + at, (int)ofs);
+    return 0;
+}
+
+/* Emit the record for plain opcode o; the current token is the '(' after its name. */
+static int call_op(Ps* p, Fn* f, const OpInfo* o)
+{
+    UCHAR rec[64];
+    int i;
+    int first = 1;
+    memset(rec, 0, sizeof(rec));
+    rec[0] = (UCHAR)o->op;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    for (i = 0; i < o->nf; i++)
+    {
+        const Field* fl = &o->f[i];
+        long v;
+        if (fl->kind == 'x')
+        {
+            v = fl->cv;
+        }
+        else
+        {
+            char what[64];
+            if (!first && expect_p(p, ",") < 0)
+            {
+                return -1;
+            }
+            if (is_p(p, ")"))
+            {
+                return perr(p, "%s expects more arguments (missing %s)", o->name, fl->name);
+            }
+            first = 0;
+            if (fl->use && check_flag_arg(p, o, rec, fl) < 0)
+            {
+                return -1;
+            }
+            if (ex_const(p, &v) < 0)
+            {
+                return -1;
+            }
+            snprintf(what, sizeof(what), "%s.%s", o->name, fl->name);
+            if (check_range(p, v, fl->size, what) < 0)
+            {
+                return -1;
+            }
+        }
+        if (fl->size == 1)
+        {
+            rec[fl->off] = (UCHAR)(v & 255);
+        }
+        else
+        {
+            wr16(rec + fl->off, (int)(v & 0xFFFF));
+        }
+    }
+    if (!is_p(p, ")"))
+    {
+        return perr(p, "%s takes fewer arguments", o->name);
+    }
+    p->pos++;
+    buf_put(&f->out, rec, o->len);
+    return 0;
+}
+
+static const OpInfo* plain_op_named(Ps* p)
+{
+    const OpInfo* o;
+    if (CUR(p).kind != T_ID)
+    {
+        return NULL;
+    }
+    o = find_op(CUR(p).s);
+    if (!o || is_ctl_op(o->op) || o->op == OP_WHILE || o->op == OP_EDWHILE)
+    {
+        return NULL;
+    }
+    return o;
+}
+
+static int term(Ps* p, Fn* f)
+{
+    const OpInfo* o = plain_op_named(p);
+    if (!o)
+    {
+        return perr(p, "expected an opcode call in the condition but found '%s'", CUR(p).kind == T_EOF ? "end of file" : CUR(p).s);
+    }
+    map_add(p, f);
+    p->pos++;
+    return call_op(p, f, o);
+}
+
+static int emit_head(Fn* f, int op, int b1, int w)
+{
+    int at = f->out.n;
+    buf_u8(&f->out, op);
+    buf_u8(&f->out, b1);
+    buf_u16(&f->out, w);
+    return at;
+}
+
+static int st_if(Ps* p, Fn* f)
+{
+    int at;
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    at = emit_head(f, OP_IFEL, 0, 0);
+    if (CUR(p).kind == T_NUM && CUR(p).val == 1 && p->t[p->pos + 1].kind == T_P && !strcmp(p->t[p->pos + 1].s, ")"))
+    {
+        p->pos++;
+    }
+    else
+    {
+        for (;;)
+        {
+            if (term(p, f) < 0)
+            {
+                return -1;
+            }
+            if (is_p(p, "&&"))
+            {
+                p->pos++;
+                continue;
+            }
+            if (is_p(p, "||"))
+            {
+                return perr(p, "'||' is only supported in while/do conditions");
+            }
+            break;
+        }
+    }
+    if (expect_p(p, ")") < 0 || stmt(p, f) < 0)
+    {
+        return -1;
+    }
+    if (is_id(p, "else"))
+    {
+        int pe;
+        p->pos++;
+        pe = emit_head(f, OP_ELSE, 0, 0);
+        if (patch_rel(p, f, at + 2, pe + 4, at + 4, 0) < 0 || stmt(p, f) < 0)
+        {
+            return -1;
+        }
+        buf_u8(&f->out, 0);
+        buf_u8(&f->out, 0);
+        return patch_rel(p, f, pe + 2, f->out.n, pe, 0);
+    }
+    buf_u8(&f->out, OP_ENDIF);
+    buf_u8(&f->out, 0);
+    return patch_rel(p, f, at + 2, f->out.n, at + 4, 0);
+}
+
+/* Condition area of While/Edwhile: terms joined by u16 logic words. */
+static int cond_area(Ps* p, Fn* f)
+{
+    int n = 0;
+    for (;;)
+    {
+        if (n > 0)
+        {
+            int logic;
+            if (is_p(p, "&&"))
+            {
+                logic = 0;
+            }
+            else if (is_p(p, "||"))
+            {
+                logic = 1;
+            }
+            else
+            {
+                break;
+            }
+            p->pos++;
+            buf_u16(&f->out, logic);
+        }
+        if (term(p, f) < 0)
+        {
+            return -1;
+        }
+        n++;
+    }
+    return 0;
+}
+
+static int st_while(Ps* p, Fn* f)
+{
+    int at;
+    int area;
+    int len;
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    at = emit_head(f, OP_WHILE, 0, 0);
+    area = f->out.n;
+    if (cond_area(p, f) < 0)
+    {
+        return -1;
+    }
+    len = f->out.n - area;
+    if (len > 255)
+    {
+        return perr(p, "while condition is longer than 255 bytes");
+    }
+    f->out.p[at + 1] = (UCHAR)len;
+    if (expect_p(p, ")") < 0 || stmt(p, f) < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, OP_EWHILE);
+    buf_u8(&f->out, 0);
+    return patch_rel(p, f, at + 2, f->out.n, at + 4, 1);
+}
+
+static int st_do(Ps* p, Fn* f)
+{
+    int at;
+    int e;
+    int area;
+    int len;
+    p->pos++;
+    at = emit_head(f, OP_DO, 0, 0);
+    if (stmt(p, f) < 0)
+    {
+        return -1;
+    }
+    if (!is_id(p, "while"))
+    {
+        return perr(p, "expected 'while' after do body");
+    }
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    e = f->out.n;
+    buf_u8(&f->out, OP_EDWHILE);
+    buf_u8(&f->out, 0);
+    area = f->out.n;
+    if (cond_area(p, f) < 0)
+    {
+        return -1;
+    }
+    len = f->out.n - area;
+    if (len > 255)
+    {
+        return perr(p, "do-while condition is longer than 255 bytes");
+    }
+    f->out.p[e + 1] = (UCHAR)len;
+    if (expect_p(p, ")") < 0 || expect_p(p, ";") < 0)
+    {
+        return -1;
+    }
+    return patch_rel(p, f, at + 2, f->out.n, at + 4, 1);
+}
+
+static int st_for(Ps* p, Fn* f)
+{
+    int at;
+    long cnt;
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    /* for (v = 0; v < COUNT; v++) */
+    if (CUR(p).kind != T_ID)
+    {
+        return perr(p, "expected loop variable");
+    }
+    p->pos++;
+    if (expect_p(p, "=") < 0)
+    {
+        return -1;
+    }
+    if (CUR(p).kind != T_NUM || CUR(p).val != 0)
+    {
+        return perr(p, "for loops must start at 0");
+    }
+    p->pos++;
+    if (expect_p(p, ";") < 0 || CUR(p).kind != T_ID)
+    {
+        return perr(p, "expected 'v < COUNT'");
+    }
+    p->pos++;
+    if (expect_p(p, "<") < 0 || ex_const(p, &cnt) < 0 || expect_p(p, ";") < 0)
+    {
+        return -1;
+    }
+    if (CUR(p).kind != T_ID)
+    {
+        return perr(p, "expected 'v++'");
+    }
+    p->pos++;
+    if (expect_p(p, "++") < 0 || expect_p(p, ")") < 0)
+    {
+        return -1;
+    }
+    if (check_range(p, cnt, 2, "for count") < 0)
+    {
+        return -1;
+    }
+    at = emit_head(f, OP_FOR, 0, 0);
+    buf_u16(&f->out, (int)(cnt & 0xFFFF));
+    if (stmt(p, f) < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, OP_NEXT);
+    buf_u8(&f->out, 0);
+    return patch_rel(p, f, at + 2, f->out.n, at + 6, 1);
+}
+
+static int st_switch(Ps* p, Fn* f)
+{
+    int at;
+    long w;
+    int casepos = -1;
+    p->pos++;
+    if (expect_p(p, "(") < 0 || ex_const(p, &w) < 0 || expect_p(p, ")") < 0 || expect_p(p, "{") < 0)
+    {
+        return -1;
+    }
+    if (check_range(p, w, 1, "switch value") < 0)
+    {
+        return -1;
+    }
+    at = emit_head(f, OP_SWITCH, (int)(w & 255), 0);
+    while (!is_p(p, "}"))
+    {
+        if (CUR(p).kind == T_EOF)
+        {
+            return perr(p, "unterminated switch");
+        }
+        if (is_id(p, "case") || is_id(p, "default"))
+        {
+            int is_case = is_id(p, "case");
+            long v = 0;
+            p->pos++;
+            if (is_case && ex_const(p, &v) < 0)
+            {
+                return -1;
+            }
+            if (expect_p(p, ":") < 0)
+            {
+                return -1;
+            }
+            if (casepos >= 0 && patch_rel(p, f, casepos + 2, f->out.n, casepos + 6, 0) < 0)
+            {
+                return -1;
+            }
+            if (is_case)
+            {
+                if (check_range(p, v, 2, "case value") < 0)
+                {
+                    return -1;
+                }
+                casepos = emit_head(f, OP_CASE, 0, 0);
+                buf_u16(&f->out, (int)(v & 0xFFFF));
+            }
+            else
+            {
+                casepos = -1;
+                buf_u8(&f->out, OP_DEFAULT);
+                buf_u8(&f->out, 0);
+            }
+            continue;
+        }
+        if (stmt(p, f) < 0)
+        {
+            return -1;
+        }
+    }
+    p->pos++;
+    if (casepos >= 0 && patch_rel(p, f, casepos + 2, f->out.n, casepos + 6, 0) < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, OP_ESWITCH);
+    buf_u8(&f->out, 0);
+    return patch_rel(p, f, at + 2, f->out.n, at + 4, 0);
+}
+
+static int add_fix(Ps* p, Fn* f, const Tok* label, int at, int base)
+{
+    Fix* x;
+    if (f->nfix >= MAX_LBL)
+    {
+        return perr(p, "too many gotos");
+    }
+    x = &g_fix[f->nfix++];
+    strncpy(x->name, label->s, sizeof(x->name) - 1);
+    x->name[sizeof(x->name) - 1] = 0;
+    x->at = at;
+    x->base = base;
+    x->line = label->line;
+    x->col = label->col;
+    x->len = label->len;
+    return 0;
+}
+
+static int st_goto(Ps* p, Fn* f, int ex)
+{
+    int at = f->out.n;
+    long b[3] = {255, 255, 0};
+    Tok label;
+    p->pos++;
+    if (ex && expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    if (CUR(p).kind != T_ID)
+    {
+        return perr(p, "expected a label name");
+    }
+    label = CUR(p);
+    p->pos++;
+    if (ex)
+    {
+        int i;
+        for (i = 0; i < 3; i++)
+        {
+            if (expect_p(p, ",") < 0 || ex_const(p, &b[i]) < 0 || check_range(p, b[i], 1, "goto_ex") < 0)
+            {
+                return -1;
+            }
+        }
+        if (expect_p(p, ")") < 0)
+        {
+            return -1;
+        }
+    }
+    if (expect_p(p, ";") < 0)
+    {
+        return -1;
+    }
+    buf_u8(&f->out, OP_GOTO);
+    buf_u8(&f->out, (int)(b[0] & 255));
+    buf_u8(&f->out, (int)(b[1] & 255));
+    buf_u8(&f->out, (int)(b[2] & 255));
+    buf_u16(&f->out, 0);
+    return add_fix(p, f, &label, at + 4, at);
+}
+
+static int st_raw(Ps* p, Fn* f)
+{
+    p->pos++;
+    if (expect_p(p, "(") < 0)
+    {
+        return -1;
+    }
+    if (!is_p(p, ")"))
+    {
+        for (;;)
+        {
+            long v;
+            if (ex_const(p, &v) < 0 || check_range(p, v, 1, "raw byte") < 0)
+            {
+                return -1;
+            }
+            buf_u8(&f->out, (int)(v & 255));
+            if (is_p(p, ","))
+            {
+                p->pos++;
+                continue;
+            }
+            break;
+        }
+    }
+    return expect_p(p, ")") < 0 || expect_p(p, ";") < 0 ? -1 : 0;
+}
+
+static int stmt_(Ps* p, Fn* f);
+
+static int stmt(Ps* p, Fn* f)
+{
+    int rc;
+    if (p->depth >= MAX_DEPTH)
+    {
+        return perr(p, "statements nested too deeply");
+    }
+    p->depth++;
+    rc = stmt_(p, f);
+    p->depth--;
+    return rc;
+}
+
+static int stmt_(Ps* p, Fn* f)
+{
+    Tok* t = &CUR(p);
+    const OpInfo* o;
+    if (t->kind == T_P)
+    {
+        if (!strcmp(t->s, "{"))
+        {
+            p->pos++;
+            while (!is_p(p, "}"))
+            {
+                if (CUR(p).kind == T_EOF)
+                {
+                    return perr(p, "unterminated block");
+                }
+                if (stmt(p, f) < 0)
+                {
+                    return -1;
+                }
+            }
+            p->pos++;
+            return 0;
+        }
+        if (!strcmp(t->s, ";"))
+        {
+            p->pos++;
+            return 0;
+        }
+        return perr(p, "unexpected '%s'", t->s);
+    }
+    if (t->kind != T_ID)
+    {
+        return perr(p, "unexpected %s", t->kind == T_EOF ? "end of file" : t->s);
+    }
+    if (p->t[p->pos + 1].kind == T_P && !strcmp(p->t[p->pos + 1].s, ":") && strcmp(t->s, "case") && strcmp(t->s, "default"))
+    {
+        int i;
+        for (i = 0; i < f->nlbl; i++)
+        {
+            if (!strcmp(g_lbl[i].name, t->s))
+            {
+                return perr(p, "label '%s' defined twice", t->s);
+            }
+        }
+        if (f->nlbl >= MAX_LBL)
+        {
+            return perr(p, "too many labels");
+        }
+        strncpy(g_lbl[f->nlbl].name, t->s, sizeof(g_lbl[0].name) - 1);
+        g_lbl[f->nlbl].name[sizeof(g_lbl[0].name) - 1] = 0;
+        g_lbl[f->nlbl].pos = f->out.n;
+        f->nlbl++;
+        p->pos += 2;
+        return 0;
+    }
+    map_add(p, f);
+    if (!strcmp(t->s, "if"))
+    {
+        return st_if(p, f);
+    }
+    if (!strcmp(t->s, "while"))
+    {
+        return st_while(p, f);
+    }
+    if (!strcmp(t->s, "do"))
+    {
+        return st_do(p, f);
+    }
+    if (!strcmp(t->s, "for"))
+    {
+        return st_for(p, f);
+    }
+    if (!strcmp(t->s, "switch"))
+    {
+        return st_switch(p, f);
+    }
+    if (!strcmp(t->s, "goto"))
+    {
+        return st_goto(p, f, 0);
+    }
+    if (!strcmp(t->s, "goto_ex"))
+    {
+        return st_goto(p, f, 1);
+    }
+    if (!strcmp(t->s, "raw"))
+    {
+        return st_raw(p, f);
+    }
+    if (!strcmp(t->s, "return") || !strcmp(t->s, "break"))
+    {
+        buf_u8(&f->out, t->s[0] == 'r' ? OP_RETURN : OP_BREAK);
+        buf_u8(&f->out, 0);
+        p->pos++;
+        return expect_p(p, ";");
+    }
+    if (!strcmp(t->s, "case") || !strcmp(t->s, "default"))
+    {
+        return perr(p, "'%s' outside a switch", t->s);
+    }
+    o = plain_op_named(p);
+    if (!o)
+    {
+        return perr(p, "unknown statement or opcode '%s'", t->s);
+    }
+    p->pos++;
+    if (call_op(p, f, o) < 0)
+    {
+        return -1;
+    }
+    return expect_p(p, ";");
+}
+
+/* Compiles the function whose name is the token at name_at; the current token is its '{'. */
+static int compile_function(Ps* p, int name_at, Prog* pr)
+{
+    Fn f;
+    int idx;
+    const Tok* nt = name_at >= 0 ? &p->t[name_at] : &CUR(p);
+    const char* name = name_at >= 0 ? nt->s : "";
+    int blk = script_name(name, &idx);
+    int i;
+    Blk* b;
+    Scr* s;
+    memset(&f, 0, sizeof(f));
+    f.map0 = p->cc ? p->cc->nmap : 0;
+    if (blk < 0 || idx >= MAX_SCR)
+    {
+        return err_at(p->file, nt->line, nt->col, nt->len, "'%s' is not a script name (expected sce_init[_N] or sce_event_N)", name);
+    }
+    b = &pr->b[blk];
+    s = &b->s[idx];
+    if (s->present)
+    {
+        return err_at(p->file, nt->line, nt->col, nt->len, "script '%s' defined twice", name);
+    }
+    if (expect_p(p, "{") < 0)
+    {
+        return -1;
+    }
+    while (!is_p(p, "}"))
+    {
+        if (CUR(p).kind == T_EOF)
+        {
+            buf_free(&f.out);
+            return perr(p, "unterminated function '%s'", name);
+        }
+        if (stmt(p, &f) < 0)
+        {
+            buf_free(&f.out);
+            return -1;
+        }
+    }
+    s->line_last = CUR(p).line;
+    p->pos++;
+    for (i = 0; i < f.nfix; i++)
+    {
+        int j;
+        for (j = 0; j < f.nlbl && strcmp(g_lbl[j].name, g_fix[i].name); j++)
+        {
+        }
+        if (j == f.nlbl)
+        {
+            err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "undefined label '%s' (not at a statement boundary)", g_fix[i].name);
+            buf_free(&f.out);
+            return -1;
+        }
+        {
+            long ofs = (long)g_lbl[j].pos - g_fix[i].base;
+            if (ofs < -32768 || ofs > 32767)
+            {
+                err_at(p->file, g_fix[i].line, g_fix[i].col, g_fix[i].len, "goto '%s' is too far", g_fix[i].name);
+                buf_free(&f.out);
+                return -1;
+            }
+            wr16(f.out.p + g_fix[i].at, (int)ofs);
+        }
+    }
+    s->d = f.out.p;
+    s->len = f.out.n;
+    s->present = 1;
+    s->line = nt->line;
+    s->col = nt->col;
+    if (idx + 1 > b->count)
+    {
+        b->count = idx + 1;
+    }
+    if (p->cc)
+    {
+        for (i = f.map0; i < p->cc->nmap; i++)
+        {
+            p->cc->map[i].blk = blk;
+            p->cc->map[i].idx = idx;
+        }
+    }
+    return 0;
+}
+
+static int skip_balanced(Ps* p, const char* open, const char* close)
+{
+    int depth = 0;
+    for (;;)
+    {
+        if (CUR(p).kind == T_EOF)
+        {
+            return perr(p, "unbalanced '%s'", open);
+        }
+        if (is_p(p, open))
+        {
+            depth++;
+        }
+        else if (is_p(p, close))
+        {
+            depth--;
+            if (depth == 0)
+            {
+                p->pos++;
+                return 0;
+            }
+        }
+        p->pos++;
+    }
+}
+
+static int parse_pad(Ps* p, Prog* pr, int blk)
+{
+    Buf b;
+    memset(&b, 0, sizeof(b));
+    /* current token is '{' */
+    p->pos++;
+    while (!is_p(p, "}"))
+    {
+        long v;
+        if (ex_const(p, &v) < 0 || check_range(p, v, 1, "pad byte") < 0)
+        {
+            buf_free(&b);
+            return -1;
+        }
+        buf_u8(&b, (int)(v & 255));
+        if (is_p(p, ","))
+        {
+            p->pos++;
+        }
+        else if (!is_p(p, "}"))
+        {
+            buf_free(&b);
+            return perr(p, "expected ',' or '}' in pad bytes");
+        }
+    }
+    p->pos++;
+    free(pr->b[blk].pad);
+    pr->b[blk].pad = b.p;
+    pr->b[blk].padlen = b.n;
+    pr->b[blk].has_pad = 1;
+    return expect_p(p, ";");
+}
+
+/*
+    With a diagnostic list the error of the last failing function is kept as a diagnostic and the compile
+    goes on after the damaged function or #define; returns 1 when it may go on, 0 when it must stop.
+*/
+static int cc_recover(Ps* p)
+{
+    Cc* cc = p->cc;
+    if (!cc || !cc->dg)
+    {
+        return 0;
+    }
+    diag_from_err(cc->dg, p->file);
+    cc->nerr++;
+    cc->last_serial = g_serial;
+    if (cc->nerr >= SCD_MAX_DIAG - 1)
+    {
+        diag_add(cc->dg, SCD_SEV_NOTE, p->file, 0, 0, 0, "too many errors, the rest of the source was not checked");
+        return 0;
+    }
+    return 1;
+}
+
+/*
+    Compiles source text into the scripts of a Prog. Returns 0, or -1 when an error was found (the first
+    one is in g_e; with cc->dg set every error is also in that list).
+*/
+static int compile_source(const char* src, const char* file, Prog* pr, Cc* cc)
+{
+    Ps p;
+    int rc = 0;
+    memset(pr, 0, sizeof(*pr));
+    sym_reset();
+    if (lex(src, &p, file) < 0)
+    {
+        if (cc && cc->dg)
+        {
+            diag_from_err(cc->dg, file);
+            cc->nerr++;
+        }
+        return -1;
+    }
+    p.cc = cc;
+    while (CUR(&p).kind != T_EOF)
+    {
+        Tok* t = &CUR(&p);
+        if (t->kind == T_DEFINE)
+        {
+            char name[48];
+            long v;
+            p.pos++;
+            if (CUR(&p).kind != T_ID)
+            {
+                rc = perr(&p, "expected a macro name");
+            }
+            else
+            {
+                strncpy(name, CUR(&p).s, sizeof(name) - 1);
+                name[sizeof(name) - 1] = 0;
+                p.pos++;
+                if (ex_const(&p, &v) < 0)
+                {
+                    rc = -1;
+                }
+                else if (CUR(&p).kind != T_EOL)
+                {
+                    rc = perr(&p, "macro '%s' is not a constant expression", name);
+                }
+                else
+                {
+                    p.pos++;
+                    sym_add(name, v, -1);
+                    continue;
+                }
+            }
+            if (!cc_recover(&p))
+            {
+                break;
+            }
+            rc = -1;
+            while (CUR(&p).kind != T_EOF && CUR(&p).kind != T_EOL)
+            {
+                p.pos++;
+            }
+            if (CUR(&p).kind == T_EOL)
+            {
+                p.pos++;
+            }
+            continue;
+        }
+        if (t->kind == T_PRAGMA)
+        {
+            if (strstr(t->s, "scd nopad init"))
+            {
+                pr->b[0].has_pad = 1;
+            }
+            else if (strstr(t->s, "scd nopad event"))
+            {
+                pr->b[1].has_pad = 1;
+            }
+            p.pos++;
+            continue;
+        }
+        if (t->kind == T_ID && !strcmp(t->s, "enum"))
+        {
+            long next = 0;
+            p.pos++;
+            if (CUR(&p).kind == T_ID)
+            {
+                p.pos++;
+            }
+            if (expect_p(&p, "{") < 0)
+            {
+                rc = -1;
+                break;
+            }
+            while (!is_p(&p, "}"))
+            {
+                char name[48];
+                if (CUR(&p).kind != T_ID)
+                {
+                    rc = perr(&p, "expected an enumerator name");
+                    break;
+                }
+                strncpy(name, CUR(&p).s, sizeof(name) - 1);
+                name[sizeof(name) - 1] = 0;
+                p.pos++;
+                if (is_p(&p, "="))
+                {
+                    p.pos++;
+                    if (ex_const(&p, &next) < 0)
+                    {
+                        rc = -1;
+                        break;
+                    }
+                }
+                sym_add(name, next++, -1);
+                if (is_p(&p, ","))
+                {
+                    p.pos++;
+                }
+                else if (!is_p(&p, "}"))
+                {
+                    rc = perr(&p, "expected ',' or '}' in enum");
+                    break;
+                }
+            }
+            if (rc < 0)
+            {
+                break;
+            }
+            p.pos++;
+            if (is_p(&p, ";"))
+            {
+                p.pos++;
+            }
+            continue;
+        }
+        /* declaration or definition: scan to the first '(' '[' or ';' */
+        {
+            char last[72] = "";
+            int lastat = -1;
+            while (CUR(&p).kind != T_EOF && !is_p(&p, "(") && !is_p(&p, "[") && !is_p(&p, ";") && !is_p(&p, "{"))
+            {
+                if (CUR(&p).kind == T_ID)
+                {
+                    strncpy(last, CUR(&p).s, sizeof(last) - 1);
+                    lastat = p.pos;
+                }
+                p.pos++;
+            }
+            if (CUR(&p).kind == T_EOF)
+            {
+                rc = perr(&p, "unexpected end of file");
+                break;
+            }
+            if (is_p(&p, ";"))
+            {
+                p.pos++;
+            }
+            else if (is_p(&p, "{"))
+            {
+                rc = perr(&p, "unexpected '{'");
+                break;
+            }
+            else if (is_p(&p, "["))
+            {
+                int idx;
+                int blk = -1;
+                if (!strcmp(last, "sce_init_pad"))
+                {
+                    blk = 0;
+                }
+                else if (!strcmp(last, "sce_event_pad"))
+                {
+                    blk = 1;
+                }
+                (void)idx;
+                if (skip_balanced(&p, "[", "]") < 0)
+                {
+                    rc = -1;
+                    break;
+                }
+                if (blk >= 0)
+                {
+                    if (expect_p(&p, "=") < 0)
+                    {
+                        rc = -1;
+                    }
+                    else if (!is_p(&p, "{"))
+                    {
+                        rc = perr(&p, "expected '= { bytes };'");
+                    }
+                    else if (parse_pad(&p, pr, blk) < 0)
+                    {
+                        rc = -1;
+                    }
+                    if (rc < 0)
+                    {
+                        break;
+                    }
+                }
+                else
+                {
+                    while (CUR(&p).kind != T_EOF && !is_p(&p, ";"))
+                    {
+                        p.pos++;
+                    }
+                    if (CUR(&p).kind != T_EOF)
+                    {
+                        p.pos++;
+                    }
+                }
+            }
+            else
+            {
+                if (skip_balanced(&p, "(", ")") < 0)
+                {
+                    rc = -1;
+                    break;
+                }
+                if (is_p(&p, ";"))
+                {
+                    p.pos++;
+                }
+                else if (is_p(&p, "{"))
+                {
+                    int open = p.pos;
+                    int map0 = cc ? cc->nmap : 0;
+                    if (compile_function(&p, lastat, pr) < 0)
+                    {
+                        rc = -1;
+                        if (cc)
+                        {
+                            cc->nmap = map0;
+                        }
+                        if (!cc_recover(&p) || CUR(&p).kind == T_EOF)
+                        {
+                            break;
+                        }
+                        p.pos = open;
+                        if (skip_balanced(&p, "{", "}") < 0)
+                        {
+                            cc->last_serial = g_serial;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    rc = perr(&p, "expected ';' or a function body");
+                    break;
+                }
+            }
+        }
+    }
+    free(p.t);
+    sym_reset();
+    if (rc < 0 && cc && cc->dg && g_serial != cc->last_serial)
+    {
+        diag_from_err(cc->dg, file);
+        cc->nerr++;
+        cc->last_serial = g_serial;
+    }
+    if (rc == 0 && cc && cc->nerr)
+    {
+        rc = -1;
+    }
+    return rc;
+}
+
+/* Build the bytes of one block (table + scripts + pad) from compiled scripts. */
+static int assemble_block(Blk* b, Buf* out)
+{
+    int i;
+    int start = out->n;
+    int pos;
+    if (b->count == 0)
+    {
+        return 0;
+    }
+    pos = 2 * b->count;
+    for (i = 0; i < b->count; i++)
+    {
+        if (!b->s[i].present)
+        {
+            return fail("script %d is missing (indices must be contiguous from 0)", i);
+        }
+        if (pos > 0xFFFF)
+        {
+            return fail("block is larger than 64 KiB");
+        }
+        b->s[i].boff = pos;
+        buf_u16(out, pos);
+        pos += b->s[i].len;
+    }
+    for (i = 0; i < b->count; i++)
+    {
+        buf_put(out, b->s[i].d, b->s[i].len);
+    }
+    /*
+        The pad bytes are kept verbatim while the block stays 4-aligned (or when an explicit
+        empty pad was requested); after an edit that breaks the alignment they become the
+        first bytes of a fresh filler, zero-extended.
+    */
+    if (b->has_pad && (((out->n - start) + b->padlen) & 3) == 0)
+    {
+        buf_put(out, b->pad, b->padlen);
+    }
+    else if (b->has_pad && b->padlen == 0)
+    {
+        return 0;
+    }
+    else
+    {
+        int k = (-(out->n - start)) & 3;
+        int j;
+        for (j = 0; j < k; j++)
+        {
+            buf_u8(out, j < b->padlen ? b->pad[j] : 0);
+        }
+    }
+    if (out->n - start > 0xFFFF)
+    {
+        return fail("block is larger than 64 KiB");
+    }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- decoding */
+
+typedef struct
+{
+    int pos;
+    int op;
+    int len;
+    int logic;
+} Term;
+
+typedef struct
+{
+    int pos;
+    int op;
+    int len;
+    int canon;
+    int nterm;
+    int condlen;
+    Term term[MAX_TERM];
+} Insn;
+
+static int field_val(const UCHAR* d, const Field* f, int pos)
+{
+    if (f->size == 1)
+    {
+        return f->kind == 's' ? (int)(signed char)d[pos + f->off] : d[pos + f->off];
+    }
+    return f->kind == 's' ? rds16(d + pos + f->off) : rd16(d + pos + f->off);
+}
+
+static int decode_one(const UCHAR* d, int pos, int end, Insn* in, int allow_ctl);
+
+/* While/Edwhile condition area: first term bare, further terms preceded by a u16 logic word. */
+static int parse_area(const UCHAR* d, Insn* in, int area, int end)
+{
+    int q = area;
+    int limit = area + in->condlen;
+    in->nterm = 0;
+    while (q < limit)
+    {
+        int logic = 0;
+        Insn t;
+        if (in->nterm >= MAX_TERM)
+        {
+            return -1;
+        }
+        if (in->nterm > 0)
+        {
+            if (q + 2 > limit)
+            {
+                return -1;
+            }
+            logic = rd16(d + q);
+            q += 2;
+        }
+        if (decode_one(d, q, limit < end ? limit : end, &t, 0) < 0 || !t.canon)
+        {
+            return -1;
+        }
+        in->term[in->nterm].pos = q;
+        in->term[in->nterm].op = t.op;
+        in->term[in->nterm].len = t.len;
+        in->term[in->nterm].logic = logic;
+        in->nterm++;
+        q += t.len;
+    }
+    return (q == limit && in->nterm >= 1) ? 0 : -1;
+}
+
+static int decode_one(const UCHAR* d, int pos, int end, Insn* in, int allow_ctl)
+{
+    const OpInfo* o;
+    int i;
+    memset(in, 0, sizeof(*in));
+    if (pos >= end)
+    {
+        return -1;
+    }
+    o = &g_ops[d[pos]];
+    if (!o->valid)
+    {
+        return -1;
+    }
+    in->pos = pos;
+    in->op = o->op;
+    in->canon = 1;
+    if (o->op == OP_WHILE || o->op == OP_EDWHILE)
+    {
+        int hdr = o->op == OP_WHILE ? 4 : 2;
+        if (!allow_ctl || pos + hdr > end)
+        {
+            return -1;
+        }
+        in->condlen = d[pos + 1];
+        in->len = hdr + in->condlen;
+        if (pos + in->len > end)
+        {
+            return -1;
+        }
+        return parse_area(d, in, pos + hdr, end);
+    }
+    if (is_ctl_op(o->op) && !allow_ctl)
+    {
+        return -1;
+    }
+    in->len = o->len;
+    if (pos + in->len > end)
+    {
+        return -1;
+    }
+    for (i = 0; i < o->nf; i++)
+    {
+        const Field* f = &o->f[i];
+        if (f->kind == 'x')
+        {
+            int v = f->size == 1 ? d[pos + f->off] : rd16(d + pos + f->off);
+            if (v != f->cv)
+            {
+                in->canon = 0;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Branch target of a control opcode, or -1. Bases follow the DS handlers. */
+static int insn_target(const UCHAR* d, const Insn* in)
+{
+    int p = in->pos;
+    switch (in->op)
+    {
+    case OP_IFEL: return p + 4 + rd16(d + p + 2);
+    case OP_ELSE: return p + rd16(d + p + 2);
+    case OP_FOR: return p + 6 + rds16(d + p + 2);
+    case OP_WHILE: return p + 4 + rds16(d + p + 2);
+    case OP_DO: return p + 4 + rds16(d + p + 2);
+    case OP_SWITCH: return p + 4 + rd16(d + p + 2);
+    case OP_CASE: return p + 6 + rd16(d + p + 2);
+    case OP_GOTO: return p + rds16(d + p + 4);
+    default: return -1;
+    }
+}
+
+/*
+    Decode [s, e) into instructions. With until_term, e is only a limit: the script ends at the
+    first Evt_end that lies at or beyond every branch target seen so far.
+*/
+static int decode_script(const UCHAR* d, int s, int e, int until_term, Insn** out, int* nout, int* endpos)
+{
+    int cap = 64;
+    int n = 0;
+    int pos = s;
+    int maxt = 0;
+    Insn* a = (Insn*)xrealloc(NULL, (size_t)cap * sizeof(Insn));
+    while (pos < e)
+    {
+        Insn* in;
+        int t;
+        if (n >= cap)
+        {
+            cap *= 2;
+            a = (Insn*)xrealloc(a, (size_t)cap * sizeof(Insn));
+        }
+        in = &a[n];
+        if (decode_one(d, pos, e, in, 1) < 0)
+        {
+            free(a);
+            return fail("undecodable opcode 0x%02X at 0x%X", d[pos], pos);
+        }
+        n++;
+        t = insn_target(d, in);
+        if (t > maxt)
+        {
+            maxt = t;
+        }
+        pos += in->len;
+        if (until_term && in->op == OP_EVT_END && pos >= maxt)
+        {
+            *out = a;
+            *nout = n;
+            *endpos = pos;
+            return 0;
+        }
+    }
+    if (until_term)
+    {
+        free(a);
+        return fail("script has no terminating Evt_end");
+    }
+    *out = a;
+    *nout = n;
+    *endpos = pos;
+    return 0;
+}
+
+/* ---------------------------------------------------------- structure builder */
+
+enum
+{
+    N_OP,
+    N_RAW,
+    N_IF,
+    N_WHILE,
+    N_DO,
+    N_FOR,
+    N_SWITCH,
+    N_CASE,
+    N_DEFAULT,
+    N_GOTO,
+    N_GOTOX
+};
+
+typedef struct Node Node;
+
+typedef struct
+{
+    Node** a;
+    int n;
+    int cap;
+    int endpos;
+} NList;
+
+struct Node
+{
+    int kind;
+    int pos;
+    int ins;
+    long val;
+    int target;
+    int nterm;
+    int has_else;
+    Term term[MAX_TERM];
+    NList body;
+    NList els;
+};
+
+typedef struct
+{
+    const UCHAR* d;
+    Insn* ins;
+    int n;
+    int i;
+    int ntgt;
+    int depth;
+    int tgt[1024];
+} PS;
+
+static Node* node_new(int kind, int pos)
+{
+    Node* nd = (Node*)ar_alloc(sizeof(Node));
+    nd->kind = kind;
+    nd->pos = pos;
+    return nd;
+}
+
+static void nl_push(NList* l, Node* nd)
+{
+    if (l->n >= l->cap)
+    {
+        int c = l->cap ? l->cap * 2 : 8;
+        Node** a = (Node**)ar_alloc((size_t)c * sizeof(Node*));
+        if (l->n)
+        {
+            memcpy(a, l->a, (size_t)l->n * sizeof(Node*));
+        }
+        l->a = a;
+        l->cap = c;
+    }
+    l->a[l->n++] = nd;
+}
+
+static int parse_seq(PS* s, NList* out, int limit);
+
+static int need_canon(const Insn* in)
+{
+    return in->canon ? 0 : fail("non-canonical control opcode 0x%02X at 0x%X", in->op, in->pos);
+}
+
+static int terms_ok(const Node* nd)
+{
+    int i;
+    for (i = 1; i < nd->nterm; i++)
+    {
+        if (nd->term[i].logic > 1)
+        {
+            return fail("condition logic word %d is not && or ||", nd->term[i].logic);
+        }
+    }
+    return 0;
+}
+
+static int parse_if(PS* s, NList* out)
+{
+    Insn* in = &s->ins[s->i];
+    int target;
+    Node* nd;
+    Insn* c;
+    if (need_canon(in) < 0)
+    {
+        return -1;
+    }
+    target = insn_target(s->d, in);
+    nd = node_new(N_IF, in->pos);
+    s->i++;
+    while (s->i < s->n && (is_pred_op(s->ins[s->i].op) || s->ins[s->i].op == OP_WORK_COPY) && s->ins[s->i].canon
+           && nd->nterm < MAX_TERM)
+    {
+        Insn* t = &s->ins[s->i++];
+        nd->term[nd->nterm].pos = t->pos;
+        nd->term[nd->nterm].op = t->op;
+        nd->term[nd->nterm].len = t->len;
+        nd->term[nd->nterm].logic = 0;
+        nd->nterm++;
+    }
+    /* Work_copy only joins the condition when a predicate follows it (it patches that operand). */
+    while (nd->nterm > 0 && nd->term[nd->nterm - 1].op == OP_WORK_COPY)
+    {
+        nd->nterm--;
+        s->i--;
+    }
+    if (parse_seq(s, &nd->body, -1) < 0)
+    {
+        return -1;
+    }
+    if (s->i >= s->n)
+    {
+        return fail("if at 0x%X is not closed", nd->pos);
+    }
+    c = &s->ins[s->i];
+    if (c->op == OP_ENDIF)
+    {
+        if (need_canon(c) < 0 || c->pos + 2 != target)
+        {
+            return fail("Endif at 0x%X does not match if at 0x%X", c->pos, nd->pos);
+        }
+        nd->body.endpos = c->pos;
+        s->i++;
+    }
+    else if (c->op == OP_ELSE)
+    {
+        int e;
+        if (need_canon(c) < 0 || c->pos + 4 != target)
+        {
+            return fail("Else_ck at 0x%X does not match if at 0x%X", c->pos, nd->pos);
+        }
+        e = insn_target(s->d, c);
+        nd->body.endpos = c->pos;
+        nd->has_else = 1;
+        s->i++;
+        if (parse_seq(s, &nd->els, e - 2) < 0)
+        {
+            return -1;
+        }
+        if (s->i + 1 >= s->n || s->ins[s->i].pos != e - 2 || s->ins[s->i].op != OP_NOP || s->ins[s->i + 1].op != OP_NOP
+            || s->ins[s->i + 1].pos != e - 1)
+        {
+            return fail("else of 0x%X does not end with Nop, Nop", nd->pos);
+        }
+        nd->els.endpos = e - 2;
+        s->i += 2;
+    }
+    else
+    {
+        return fail("if at 0x%X closed by opcode 0x%02X", nd->pos, c->op);
+    }
+    nl_push(out, nd);
+    return 0;
+}
+
+static int parse_loop(PS* s, NList* out, int kind)
+{
+    Insn* in = &s->ins[s->i];
+    Node* nd = node_new(kind, in->pos);
+    Insn* c;
+    int want = kind == N_WHILE ? OP_EWHILE : kind == N_DO ? 0 : OP_NEXT;
+    int i;
+    if (need_canon(in) < 0)
+    {
+        return -1;
+    }
+    nd->target = insn_target(s->d, in);
+    if (kind == N_FOR)
+    {
+        nd->val = rds16(s->d + in->pos + 4);
+    }
+    if (kind == N_WHILE)
+    {
+        nd->nterm = in->nterm;
+        for (i = 0; i < in->nterm; i++)
+        {
+            nd->term[i] = in->term[i];
+        }
+        if (terms_ok(nd) < 0)
+        {
+            return -1;
+        }
+    }
+    s->i++;
+    if (parse_seq(s, &nd->body, -1) < 0)
+    {
+        return -1;
+    }
+    if (s->i >= s->n)
+    {
+        return fail("loop at 0x%X is not closed", nd->pos);
+    }
+    c = &s->ins[s->i];
+    if (kind == N_DO)
+    {
+        if (c->op != OP_EDWHILE || c->pos + c->len != nd->target)
+        {
+            return fail("do at 0x%X has no matching Edwhile", nd->pos);
+        }
+        nd->nterm = c->nterm;
+        for (i = 0; i < c->nterm; i++)
+        {
+            nd->term[i] = c->term[i];
+        }
+        if (terms_ok(nd) < 0)
+        {
+            return -1;
+        }
+    }
+    else if (c->op != want || need_canon(c) < 0 || c->pos + 2 != nd->target)
+    {
+        return fail("loop at 0x%X has no matching end", nd->pos);
+    }
+    nd->body.endpos = c->pos;
+    s->i++;
+    nl_push(out, nd);
+    return 0;
+}
+
+static int parse_switch(PS* s, NList* out)
+{
+    Insn* in = &s->ins[s->i];
+    Node* nd = node_new(N_SWITCH, in->pos);
+    NList* cur = &nd->body;
+    int pending = -1;
+    if (need_canon(in) < 0)
+    {
+        return -1;
+    }
+    nd->target = insn_target(s->d, in);
+    nd->val = s->d[in->pos + 1];
+    s->i++;
+    for (;;)
+    {
+        Insn* c;
+        if (parse_seq(s, cur, -1) < 0)
+        {
+            return -1;
+        }
+        if (s->i >= s->n)
+        {
+            return fail("switch at 0x%X is not closed", nd->pos);
+        }
+        c = &s->ins[s->i];
+        if (c->op != OP_CASE && c->op != OP_DEFAULT && c->op != OP_ESWITCH)
+        {
+            return fail("switch at 0x%X closed by opcode 0x%02X", nd->pos, c->op);
+        }
+        if (need_canon(c) < 0)
+        {
+            return -1;
+        }
+        if (pending >= 0 && c->pos != pending)
+        {
+            return fail("case target mismatch at 0x%X", c->pos);
+        }
+        if (cur != &nd->body)
+        {
+            cur->endpos = c->pos;
+        }
+        if (c->op == OP_ESWITCH)
+        {
+            if (c->pos + 2 != nd->target)
+            {
+                return fail("Eswitch at 0x%X does not match switch at 0x%X", c->pos, nd->pos);
+            }
+            nd->body.endpos = c->pos;
+            s->i++;
+            break;
+        }
+        {
+            Node* cn = node_new(c->op == OP_CASE ? N_CASE : N_DEFAULT, c->pos);
+            if (c->op == OP_CASE)
+            {
+                cn->val = rds16(s->d + c->pos + 4);
+                pending = insn_target(s->d, c);
+            }
+            else
+            {
+                pending = -1;
+            }
+            nl_push(&nd->body, cn);
+            cur = &cn->body;
+            s->i++;
+        }
+    }
+    nl_push(out, nd);
+    return 0;
+}
+
+static int parse_seq_(PS* s, NList* out, int limit);
+
+static int parse_seq(PS* s, NList* out, int limit)
+{
+    int rc;
+    if (s->depth >= MAX_DEPTH)
+    {
+        return fail("control flow nested more than %d levels", MAX_DEPTH);
+    }
+    s->depth++;
+    rc = parse_seq_(s, out, limit);
+    s->depth--;
+    return rc;
+}
+
+static int parse_seq_(PS* s, NList* out, int limit)
+{
+    while (s->i < s->n)
+    {
+        Insn* in = &s->ins[s->i];
+        Node* nd;
+        if (limit >= 0)
+        {
+            if (in->pos == limit)
+            {
+                return 0;
+            }
+            if (in->pos > limit)
+            {
+                return fail("else block overruns its end at 0x%X", in->pos);
+            }
+        }
+        switch (in->op)
+        {
+        case OP_ENDIF:
+        case OP_ELSE:
+        case OP_NEXT:
+        case OP_EWHILE:
+        case OP_EDWHILE:
+        case OP_CASE:
+        case OP_DEFAULT:
+        case OP_ESWITCH:
+            return 0;
+        case OP_IFEL:
+            if (parse_if(s, out) < 0)
+            {
+                return -1;
+            }
+            break;
+        case OP_FOR:
+            if (parse_loop(s, out, N_FOR) < 0)
+            {
+                return -1;
+            }
+            break;
+        case OP_WHILE:
+            if (parse_loop(s, out, N_WHILE) < 0)
+            {
+                return -1;
+            }
+            break;
+        case OP_DO:
+            if (parse_loop(s, out, N_DO) < 0)
+            {
+                return -1;
+            }
+            break;
+        case OP_SWITCH:
+            if (parse_switch(s, out) < 0)
+            {
+                return -1;
+            }
+            break;
+        case OP_GOTO:
+            nd = node_new(N_GOTO, in->pos);
+            nd->ins = s->i;
+            if (!in->canon)
+            {
+                nd->kind = N_RAW;
+            }
+            else
+            {
+                nd->target = insn_target(s->d, in);
+                if (s->d[in->pos + 1] != 0xFF || s->d[in->pos + 2] != 0xFF)
+                {
+                    nd->kind = N_GOTOX;
+                }
+                if (s->ntgt >= 1024)
+                {
+                    return fail("too many goto targets");
+                }
+                s->tgt[s->ntgt++] = nd->target;
+            }
+            nl_push(out, nd);
+            s->i++;
+            break;
+        default:
+            if (in->op == OP_WHILE || in->op == OP_EDWHILE)
+            {
+                return fail("stray condition opcode");
+            }
+            nd = node_new(in->canon ? N_OP : N_RAW, in->pos);
+            nd->ins = s->i;
+            nl_push(out, nd);
+            s->i++;
+            break;
+        }
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------------ printing */
+
+typedef struct
+{
+    Buf* out;
+    const UCHAR* d;
+    int base;
+    int blk;
+    int nscr[2];
+    PS* ps;
+    char done[1024];
+} PR;
+
+static int is_target(const PR* pr, int pos)
+{
+    int i;
+    for (i = 0; i < pr->ps->ntgt; i++)
+    {
+        if (pr->ps->tgt[i] == pos)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The buffers that take a script function name hold at least this many characters. */
+#define SCRIPT_NAME_CAP 24
+
+static void script_fn_name(char* buf, int blk, int idx)
+{
+    if (blk == 0)
+    {
+        if (idx == 0)
+        {
+            strcpy(buf, "sce_init");
+        }
+        else
+        {
+            snprintf(buf, SCRIPT_NAME_CAP, "sce_init_%02d", idx);
+        }
+    }
+    else
+    {
+        snprintf(buf, SCRIPT_NAME_CAP, "sce_event_%02d", idx);
+    }
+}
+
+static void label_before(PR* pr, int pos, int indent, int at_end)
+{
+    int i;
+    for (i = 0; i < pr->ps->ntgt; i++)
+    {
+        if (pr->ps->tgt[i] == pos && !pr->done[i])
+        {
+            int j;
+            for (j = 0; j < pr->ps->ntgt; j++)
+            {
+                if (pr->ps->tgt[j] == pos)
+                {
+                    pr->done[j] = 1;
+                }
+            }
+            buf_indent(pr->out, indent > 0 ? indent - 1 : 0);
+            buf_fmt(pr->out, "L_%04X:%s\n", pos - pr->base, at_end ? " ;" : "");
+            return;
+        }
+    }
+}
+
+/* ------------------------------------------------------------ naming of values */
+
+/*
+    Which operands get names. Each row binds an operand of one or more opcodes to a constant
+    group of the headers (the "// @scd" tag) and a rule:
+
+        E   the value equals one member of an enum group
+        M   a flags group: one member, or members OR'ed together that cover every bit of the value
+        PARTS   Work_kind of the sprite opcodes: a work kind, or a body-part base | part index
+        SUPER   a matrix owner (SUPER_KIND base) | number
+        SUBPART SUPER_SUB_PART | part number, in Work_no of Super_set and Super_on
+        SEWORK  Se_on Work_type: a work kind | (number << 8)
+        DOOR    Door_type: a door model, | DOOR_NOBU2
+        BIT     the bit index of Ck and Set: BIT(name) of the FLAG.H mask, or a ZAPPING_EVENT_n
+                name for FLAG_ZAPPING
+        AOT     the payload of a SCE_FLAG_CHG trigger area (bank, bit, Set operator)
+
+    A value that no name covers stays a number, and so does every negative value of a signed
+    operand. Names are only printed; the compiler resolves them like any other symbol, and every
+    decompiled script is compiled again before it is written, so a name that did not give the
+    same bytes would turn into a raw script instead of a wrong name.
+*/
+
+enum
+{
+    R_ENUM = 1,
+    R_MASK,
+    R_PARTS,
+    R_SUPER,
+    R_SUBPART,
+    R_SEWORK,
+    R_DOOR,
+    R_BIT,
+    R_AOTBANK,
+    R_AOTBIT,
+    R_AOTSET
+};
+
+typedef struct
+{
+    const char* ops;
+    const char* field;
+    const char* group;
+    int rule;
+} ParamUse;
+
+#define AOT_ALL     "Aot_set,Aot_set_4p,Door_aot_set,Door_aot_set_4p,Item_aot_set,Item_aot_set_4p,Item_aot_set2,Aot_reset"
+#define AOT_DATA    "Aot_set,Aot_set_4p,Aot_reset"
+#define ITEM_AOT    "Item_aot_set,Item_aot_set_4p,Item_aot_set2"
+#define DOOR_AOT    "Door_aot_set,Door_aot_set_4p"
+#define ESPR_ON     "Sce_espr_on,Sce_espr_on2,Sce_espr3d_on,Sce_espr3d_on2,Sce_espr_kill,Sce_espr_control"
+
+static const ParamUse g_use[] = {
+    {"Ck", "Flag", "FLAG_BANK", R_ENUM},
+    {"Ck", "Bit", NULL, R_BIT},
+    {"Ck", "OnOff", "ONOFF", R_ENUM},
+    {"Set", "Flag", "FLAG_BANK", R_ENUM},
+    {"Set", "Bit", NULL, R_BIT},
+    {"Set", "Operator", "SET_OP", R_ENUM},
+    {"Cmp", "Flag", "SCE_VAR", R_ENUM},
+    {"Cmp", "Operator", "CMP", R_ENUM},
+    {"Save", "Flag", "SCE_VAR", R_ENUM},
+    {"Copy", "Flag0", "SCE_VAR", R_ENUM},
+    {"Copy", "Flag1", "SCE_VAR", R_ENUM},
+    {"Calc", "Flag", "SCE_VAR", R_ENUM},
+    {"Calc", "Operator", "CALC", R_ENUM},
+    {"Calc2", "Flag0", "SCE_VAR", R_ENUM},
+    {"Calc2", "Flag1", "SCE_VAR", R_ENUM},
+    {"Calc2", "Operator", "CALC", R_ENUM},
+    {"Work_copy", "Work_no", "SCE_VAR", R_ENUM},
+    {"Member_set,Member_set2,Member_copy,Member_cmp,Member_calc,Member_calc2", "Member", "MEMBER", R_ENUM},
+    {"Member_set2,Member_copy", "Flag", "SCE_VAR", R_ENUM},
+    {"Member_calc2", "Work_no", "SCE_VAR", R_ENUM},
+    {"Member_cmp,Sce_Item_cmp", "Operator", "CMP", R_ENUM},
+    {"Member_calc,Member_calc2", "Operator", "CALC", R_ENUM},
+    {AOT_ALL, "Id", "SCE_ID", R_ENUM},
+    {AOT_ALL, "Type", "SCE_TYPE", R_MASK},
+    {AOT_DATA, "Data0", NULL, R_AOTBANK},
+    {AOT_DATA, "Data1", NULL, R_AOTBIT},
+    {AOT_DATA, "Data2", NULL, R_AOTSET},
+    {ITEM_AOT, "Action", "ITEM_ACTION", R_MASK},
+    {DOOR_AOT, "Door_type", NULL, R_DOOR},
+    {DOOR_AOT, "Key_type", "DOOR_KEY", R_ENUM},
+    {"Obj_model_set", "Id", "OM_ID", R_ENUM},
+    {"Obj_model_set", "Be_flg", "OM_BE", R_MASK},
+    {"Obj_model_set", "Attribute", "OM_ATTR", R_MASK},
+    {"Obj_model_set", "Super", NULL, R_SUPER},
+    {"Work_set,Kage_set", "Work_type", "WORK_KIND", R_ENUM},
+    {"Sce_espr_task", "Work_kind", "WORK_KIND", R_ENUM},
+    {"Speed_set", "Spd_type", "SPEED", R_ENUM},
+    {"Se_on", "VAB", "SE_VAB", R_ENUM},
+    {"Se_on", "Work_type", NULL, R_SEWORK},
+    {ESPR_ON, "Work_kind", NULL, R_PARTS},
+    {"Parts_set", "Work_type", "PARTS_FIELD", R_ENUM},
+    {"Super_set,Super_on", "Work_type", NULL, R_SUPER},
+    {"Super_set,Super_on", "Work_no", NULL, R_SUBPART},
+    {"Plc_motion,Plc_dest", "Routine_0", "PLC_ROUTINE", R_ENUM},
+    {"Plc_gun", "Routine_1", "PLC_ROUTINE", R_ENUM},
+    {"Plc_motion", "Sce_flg", "SCE_FLG", R_MASK},
+    {"Plc_flg", "Operator", "PLC_FLG", R_ENUM},
+    {"Plc_flg", "Num", "SCE_FLG", R_MASK},
+    {"Plc_neck", "Neck_flg", "PLC_NECK", R_ENUM},
+    {"Plc_rot", "Free_no", "PLC_ROT", R_ENUM},
+    {"Sce_bgm_control", "Work_no", "BGM_CH", R_ENUM},
+    {"Sce_bgm_control", "Op", "BGM_OP", R_ENUM},
+    {"Sce_bgm_control", "Data0", "BGM_PROG", R_ENUM},
+    {"Sce_bgmtbl_set", "PANVT", "BGM_PAN", R_MASK},
+    {"Sce_fade_set", "Mask_rgb", "FADE_MASK", R_MASK},
+    {"Sce_fade_set", "Hrate", "FADE_BLEND", R_ENUM},
+    {"Xa_on", "Mode", "XA_MODE", R_ENUM},
+    {"Sce_key_ck,Sce_trg_ck", "Mask", "KEY", R_MASK},
+    {"Cut_auto,Flr_set", "OnOff", "ONOFF", R_ENUM},
+    {"Evt_exec", "Task_level", "TASK_LEVEL", R_ENUM}
+};
+
+#define NUSE    ((int)(sizeof(g_use) / sizeof(g_use[0])))
+
+static int g_use_grp[128];
+
+/* Attaches the rows of g_use to the fields of the opcode table. */
+static void bind_uses(void)
+{
+    int u;
+    for (u = 0; u < NUSE; u++)
+    {
+        const char* s = g_use[u].ops;
+        while (*s)
+        {
+            char name[40];
+            size_t k = 0;
+            const OpInfo* o;
+            int fi;
+            int found = 0;
+            while (*s && *s != ',' && k < sizeof(name) - 1)
+            {
+                name[k++] = *s++;
+            }
+            name[k] = 0;
+            if (*s == ',')
+            {
+                s++;
+            }
+            o = find_op(name);
+            if (!o)
+            {
+                scd_die("opcode %s of the naming table does not exist", name);
+            }
+            for (fi = 0; fi < o->nf; fi++)
+            {
+                if (o->f[fi].kind != 'x' && !strcmp(o->f[fi].name, g_use[u].field))
+                {
+                    g_ops[o->op].f[fi].use = u + 1;
+                    found = 1;
+                }
+            }
+            if (!found)
+            {
+                scd_die("%s has no field %s", name, g_use[u].field);
+            }
+        }
+    }
+}
+
+/*
+    Flag bit names. FLAG.H names the bits of the flag banks as masks, and the headers carry no group
+    tags for them, so they are found by prefix. A row of g_flagrows says which bank the names of one
+    prefix belong to and where the mask sits in the bank word:
+
+        FLAG_SYSTEM      SYS_*          (1UL << n) of G.System_flg, bit index 31 - n
+        FLAG_STATUS      STAT_*         (1UL << n) of G.Status_flg, bit index 31 - n
+        FLAG_STOP        STOP_*         (1UL << n) of G.Stop_flg, bit index 31 - n
+        FLAG_ROOM_ENEMY  ROOM_EF_*      (1U << n) of the low USHORT Room_enemy_flg, bit index 31 - n
+        FLAG_ROOM_ENEMY  ROOM_PF_*      (1U << n) of the high USHORT Room_player_flg, bit index 15 - n
+        FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index itself (Flg_ck on the 64-bit
+                                          Zapping_flg uses the same index as Ck)
+
+    A script writes a mask name as BIT(name), or BIT(name << 16) for the high half of a word, so that
+    the argument of BIT is always the mask of the 32-bit word. The bank numbers come from FLAG_BANK
+    in SCENARIO.H. The other banks have no names in the headers and stay numeric.
+*/
+#define SHIFT_INDEX (-1)
+
+typedef struct
+{
+    const char* bank;
+    const char* prefix;
+    int shift;
+} FlagRow;
+
+static const FlagRow g_flagrows[] = {
+    {"FLAG_SYSTEM", "SYS_", 0},
+    {"FLAG_STATUS", "STAT_", 0},
+    {"FLAG_STOP", "STOP_", 0},
+    {"FLAG_ROOM_ENEMY", "ROOM_EF_", 0},
+    {"FLAG_ROOM_ENEMY", "ROOM_PF_", 16},
+    {"FLAG_ZAPPING", "ZAPPING_EVENT_", SHIFT_INDEX}
+};
+
+#define NFLAGROW    ((int)(sizeof(g_flagrows) / sizeof(g_flagrows[0])))
+#define MAX_BANK    40
+#define MAX_BITS    64
+
+static int g_bitsym[MAX_BANK][MAX_BITS];
+static unsigned char g_bitrow[MAX_BANK][MAX_BITS];
+
+/* The bank and bit index of a FLAG.H name, from the row of its prefix. */
+static int flag_sym_bit(int si, int row, int* bank, int* bit)
+{
+    const FlagRow* r = &g_flagrows[row];
+    long b;
+    unsigned long v = (unsigned long)g_sym[si].val & 0xFFFFFFFFUL;
+    int idx;
+    if (strncmp(g_sym[si].name, r->prefix, strlen(r->prefix)) || !sym_find(r->bank, &b) || b < 0 || b >= MAX_BANK)
+    {
+        return 0;
+    }
+    if (r->shift == SHIFT_INDEX)
+    {
+        idx = g_sym[si].val >= 0 && g_sym[si].val < MAX_BITS ? (int)g_sym[si].val : -1;
+    }
+    else if (r->shift && (v >> (32 - r->shift)))
+    {
+        idx = -1;
+    }
+    else
+    {
+        idx = scd_bit_of_mask((v << r->shift) & 0xFFFFFFFFUL);
+    }
+    if (idx < 0)
+    {
+        return 0;
+    }
+    *bank = (int)b;
+    *bit = idx;
+    return 1;
+}
+
+static int pow2_bit(long v)
+{
+    UINT u = (UINT)v;
+    int n;
+    if (u == 0 || (u & (u - 1)))
+    {
+        return -1;
+    }
+    for (n = 0; !(u & 1); n++)
+    {
+        u >>= 1;
+    }
+    return n;
+}
+
+/* Which row a name belongs to, or -1 when it is no flag bit name. */
+static int flag_name_row(const char* name, int* bank, int* bit)
+{
+    int si = sym_lookup(name);
+    int row;
+    if (si < 0)
+    {
+        return -1;
+    }
+    for (row = 0; row < NFLAGROW; row++)
+    {
+        if (flag_sym_bit(si, row, bank, bit))
+        {
+            return row;
+        }
+    }
+    return -1;
+}
+
+static void finish_headers(void)
+{
+    int i;
+    int key;
+    int u;
+    g_nsym_builtin = g_nsym;
+    memset(g_bitsym, 0, sizeof(g_bitsym));
+    memset(g_bitrow, 0, sizeof(g_bitrow));
+    key = group_get("KEY", 1);
+    if (key >= 0)
+    {
+        g_grp[key].n = 0;
+    }
+    for (i = 0; i < g_nsym; i++)
+    {
+        const char* nm = g_sym[i].name;
+        int row;
+        int bank = 0;
+        int bit = 0;
+        for (row = 0; row < NFLAGROW; row++)
+        {
+            if (flag_sym_bit(i, row, &bank, &bit))
+            {
+                if (!g_bitsym[bank][bit])
+                {
+                    g_bitsym[bank][bit] = i + 1;
+                    g_bitrow[bank][bit] = (unsigned char)row;
+                }
+                break;
+            }
+        }
+        if (key >= 0 && row == NFLAGROW && !strncmp(nm, "KEY_", 4) && strcmp(nm, "KEY_NULL") && pow2_bit(g_sym[i].val) >= 0 && g_sym[i].grp < 0)
+        {
+            group_add(key, i);
+        }
+    }
+    for (u = 0; u < NUSE; u++)
+    {
+        g_use_grp[u] = g_use[u].group ? group_find(g_use[u].group) : -1;
+    }
+    g_finished = g_nloaded;
+    g_hdr_gen++;
+}
+
+/*
+    Public interface for the flag bit names (also used by the front end). The names are those of the
+    headers the last scd_load_headers or compile read. A bank is a FLAG_* number, a bit is the index
+    that Ck and Set take (0-31 counted from the most significant bit of a word; 0-63 for FLAG_ZAPPING).
+*/
+
+static int load_emit_headers(const char* dir);
+
+/* Loads SCENARIO.H, SCD_DEF.H (with FLAG.H) and SCD_OP.H; returns how many could not be found. */
+int scd_load_headers_ex(const char* dir, ScdDiagList* dg)
+{
+    int missing;
+    ScdDiagList* save;
+    API_BEGIN(-1);
+    save = g_sink;
+    g_sink = dg;
+    missing = load_emit_headers(dir);
+    g_sink = save;
+    API_END();
+    return missing;
+}
+
+int scd_load_headers(const char* dir)
+{
+    return scd_load_headers_ex(dir, NULL);
+}
+
+/*
+    The text that names a bit of a bank in a script: "BIT(STAT_CINESCO)", "BIT(ROOM_PF_LANDED << 16)",
+    or "ZAPPING_EVENT_5" for a bank whose names are indexes. Returns 1, or 0 (out untouched) when the
+    bit has no name.
+*/
+int scd_flag_bit_name(int bank, int bit, char* out, size_t cap)
+{
+    int si;
+    int shift;
+    int found = 0;
+    API_BEGIN(0);
+    if (bank >= 0 && bank < MAX_BANK && bit >= 0 && bit < MAX_BITS && (si = g_bitsym[bank][bit]) != 0)
+    {
+        found = 1;
+        shift = g_flagrows[g_bitrow[bank][bit]].shift;
+        if (shift == SHIFT_INDEX)
+        {
+            snprintf(out, cap, "%s", g_sym[si - 1].name);
+        }
+        else if (shift)
+        {
+            snprintf(out, cap, "BIT(%s << %d)", g_sym[si - 1].name, shift);
+        }
+        else
+        {
+            snprintf(out, cap, "BIT(%s)", g_sym[si - 1].name);
+        }
+    }
+    API_END();
+    return found;
+}
+
+/*
+    Resolves a FLAG.H name (SYS_*, STAT_*, STOP_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*) to its bank
+    and bit index. *shift is the left shift a script applies to the name inside BIT() (0, or 16 for
+    ROOM_PF_*), or -1 for a name that is already an index (ZAPPING_EVENT_*) and is written without
+    BIT. Returns 1, or 0 for any other name.
+*/
+int scd_flag_name_bit(const char* name, int* bank, int* bit, int* shift)
+{
+    int row;
+    API_BEGIN(0);
+    row = name ? flag_name_row(name, bank, bit) : -1;
+    if (row >= 0)
+    {
+        *shift = g_flagrows[row].shift;
+    }
+    API_END();
+    return row >= 0;
+}
+
+/*
+    Lists the names of a bank (bank -1: all banks) into out; returns how many exist (at most max are
+    stored). mask is the mask of the 32-bit word (0x80000000 >> bit), 0 for the index names.
+*/
+int scd_flag_names(int bank, ScdFlagName* out, int max)
+{
+    int i;
+    int n = 0;
+    API_BEGIN(0);
+    for (i = 0; i < g_nsym; i++)
+    {
+        int b;
+        int bit;
+        int row;
+        for (row = 0; row < NFLAGROW; row++)
+        {
+            if (flag_sym_bit(i, row, &b, &bit))
+            {
+                if (bank < 0 || bank == b)
+                {
+                    if (out && n < max)
+                    {
+                        snprintf(out[n].name, sizeof(out[n].name), "%s", g_sym[i].name);
+                        out[n].bank = b;
+                        out[n].bit = bit;
+                        out[n].shift = g_flagrows[row].shift;
+                        out[n].mask = g_flagrows[row].shift == SHIFT_INDEX ? 0UL : scd_mask_of_bit(bit);
+                    }
+                    n++;
+                }
+                break;
+            }
+        }
+    }
+    API_END();
+    return n;
+}
+
+static int name_enum(int g, long v, Buf* out)
+{
+    int i;
+    if (g < 0)
+    {
+        return 0;
+    }
+    for (i = 0; i < g_grp[g].n; i++)
+    {
+        const Sym* s = &g_sym[g_grp[g].mem[i]];
+        if (s->val == v)
+        {
+            buf_str(out, s->name);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int popcount32(UINT v)
+{
+    int n = 0;
+    while (v)
+    {
+        n += (int)(v & 1);
+        v >>= 1;
+    }
+    return n;
+}
+
+/* One member, or members with disjoint bits, that together are exactly v. */
+static int name_mask(int g, UINT v, Buf* out)
+{
+    int i;
+    int used[64];
+    UINT rem = v;
+    Buf t;
+    int first = 1;
+    if (g < 0)
+    {
+        return 0;
+    }
+    if (name_enum(g, (long)v, out))
+    {
+        return 1;
+    }
+    if (!v)
+    {
+        return 0;
+    }
+    memset(&t, 0, sizeof(t));
+    memset(used, 0, sizeof(used));
+    while (rem)
+    {
+        int best = -1;
+        int bestn = 0;
+        for (i = 0; i < g_grp[g].n && i < 64; i++)
+        {
+            UINT m = (UINT)g_sym[g_grp[g].mem[i]].val;
+            if (!used[i] && m && (m & ~rem) == 0 && popcount32(m) > bestn)
+            {
+                best = i;
+                bestn = popcount32(m);
+            }
+        }
+        if (best < 0)
+        {
+            buf_free(&t);
+            return 0;
+        }
+        used[best] = 1;
+        rem &= ~(UINT)g_sym[g_grp[g].mem[best]].val;
+        buf_fmt(&t, "%s%s", first ? "" : " | ", g_sym[g_grp[g].mem[best]].name);
+        first = 0;
+    }
+    buf_put(out, t.p, t.n);
+    buf_free(&t);
+    return 1;
+}
+
+static void put_num(Buf* b, long v)
+{
+    if (v < 10)
+    {
+        buf_fmt(b, "%ld", v);
+    }
+    else
+    {
+        buf_fmt(b, "0x%lX", v);
+    }
+}
+
+typedef struct
+{
+    const UCHAR* d;
+    int pos;
+    const OpInfo* o;
+} FCtx;
+
+static int field_val(const UCHAR* d, const Field* f, int pos);
+
+static int ctx_val(const FCtx* c, const char* field, int* v)
+{
+    int i;
+    for (i = 0; i < c->o->nf; i++)
+    {
+        if (c->o->f[i].kind != 'x' && !strcmp(c->o->f[i].name, field))
+        {
+            *v = field_val(c->d, &c->o->f[i], c->pos);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int flag_chg_area(const FCtx* c)
+{
+    int id;
+    long chg;
+    return ctx_val(c, "Id", &id) && sym_find("SCE_FLAG_CHG", &chg) && id == chg;
+}
+
+static int flag_chg_area_id(long id)
+{
+    long chg;
+    return sym_find("SCE_FLAG_CHG", &chg) && id == chg;
+}
+
+/* True when the token at p->pos + ahead is of the given kind (and text, for a punctuator). */
+static int tok_is(const Ps* p, int ahead, int kind, const char* s)
+{
+    const Tok* t;
+    if (p->pos + ahead >= p->n)
+    {
+        return 0;
+    }
+    t = &p->t[p->pos + ahead];
+    return t->kind == kind && (!s || !strcmp(t->s, s));
+}
+
+/*
+    The bank an operand that carries a bit index belongs to: the Flag operand of Ck and Set, or the
+    Data0 operand of a SCE_FLAG_CHG area. Returns 0 when the operand is no flag bit or the bank is
+    not known.
+*/
+static int bit_bank(const FCtx* c, int rule, int* bank)
+{
+    if (rule == R_BIT)
+    {
+        return ctx_val(c, "Flag", bank);
+    }
+    return rule == R_AOTBIT && flag_chg_area(c) && ctx_val(c, "Data0", bank);
+}
+
+/*
+    The compiler side of the flag bit names, called before the constant expression of such an operand
+    is read. A FLAG.H mask name outside BIT() would silently become a wrong index, so it is refused,
+    and so is a name of another bank than the operand's.
+*/
+static int check_flag_arg(Ps* p, const OpInfo* o, const UCHAR* rec, const Field* f)
+{
+    const ParamUse* u = &g_use[f->use - 1];
+    FCtx c;
+    int bank = 0;
+    int nbank = 0;
+    int nbit = 0;
+    int shift = 0;
+    int wrapped = 0;
+    int wshift = 0;
+    const Tok* t = &CUR(p);
+    if (u->rule != R_BIT && u->rule != R_AOTBIT)
+    {
+        return 0;
+    }
+    if (t->kind == T_ID && !strcmp(t->s, "BIT") && tok_is(p, 1, T_P, "(") && p->pos + 2 < p->n && p->t[p->pos + 2].kind == T_ID)
+    {
+        int k = 3;
+        t = &p->t[p->pos + 2];
+        if (tok_is(p, k, T_P, "<<") && p->pos + k + 1 < p->n && p->t[p->pos + k + 1].kind == T_NUM)
+        {
+            wshift = (int)p->t[p->pos + k + 1].val;
+            k += 2;
+        }
+        if (!tok_is(p, k, T_P, ")"))
+        {
+            return 0;
+        }
+        wrapped = 1;
+    }
+    else if (t->kind != T_ID || !(tok_is(p, 1, T_P, ",") || tok_is(p, 1, T_P, ")")))
+    {
+        return 0;
+    }
+    if (!scd_flag_name_bit(t->s, &nbank, &nbit, &shift))
+    {
+        return 0;
+    }
+    if (wrapped && shift == SHIFT_INDEX)
+    {
+        return perr_tok(p, t, "%s is already a bit index, write it without BIT()", t->s);
+    }
+    if (!wrapped && shift != SHIFT_INDEX)
+    {
+        return perr_tok(p, t, shift ? "%s is a mask, write BIT(%s << %d)" : "%s is a mask, write BIT(%s)", t->s, t->s, shift);
+    }
+    if (wrapped && wshift != shift)
+    {
+        return perr_tok(p, t, shift ? "%s sits in the high half of its word, write BIT(%s << %d)" : "%s needs no shift, write BIT(%s)", t->s, t->s, shift);
+    }
+    c.d = rec;
+    c.pos = 0;
+    c.o = o;
+    if (bit_bank(&c, u->rule, &bank) && bank != nbank)
+    {
+        Buf have;
+        Buf want;
+        int rc;
+        memset(&have, 0, sizeof(have));
+        memset(&want, 0, sizeof(want));
+        if (!name_enum(group_find("FLAG_BANK"), nbank, &have))
+        {
+            buf_fmt(&have, "bank %d", nbank);
+        }
+        if (!name_enum(group_find("FLAG_BANK"), bank, &want))
+        {
+            buf_fmt(&want, "bank %d", bank);
+        }
+        buf_u8(&have, 0);
+        buf_u8(&want, 0);
+        rc = perr_tok(p, t, "%s is a bit of %s, but this operand uses %s", t->s, (const char*)have.p, (const char*)want.p);
+        buf_free(&have);
+        buf_free(&want);
+        return rc;
+    }
+    return 0;
+}
+
+/* Appends the name for value v of field f to out; returns 0 (and appends nothing) when there is none. */
+static int name_value(const FCtx* c, const Field* f, int v, Buf* out)
+{
+    const ParamUse* u = &g_use[f->use - 1];
+    int g = g_use_grp[f->use - 1];
+    Buf t;
+    int ok = 0;
+    if (v < 0)
+    {
+        return 0;
+    }
+    memset(&t, 0, sizeof(t));
+    switch (u->rule)
+    {
+    case R_ENUM:
+        ok = name_enum(g, v, &t);
+        break;
+    case R_MASK:
+        ok = name_mask(g, (UINT)v, &t);
+        break;
+    case R_PARTS:
+        if (v < 0x80)
+        {
+            ok = name_enum(group_find("WORK_KIND"), v, &t);
+        }
+        else if (name_enum(group_find("WORK_PARTS"), v & 0xE0, &t))
+        {
+            ok = 1;
+            if (v & 0x1F)
+            {
+                buf_str(&t, " | ");
+                put_num(&t, v & 0x1F);
+            }
+        }
+        break;
+    case R_SUPER:
+        if (name_enum(group_find("SUPER_KIND"), v & 0xC0, &t))
+        {
+            ok = 1;
+            if (v & 0x3F)
+            {
+                buf_str(&t, " | ");
+                put_num(&t, v & 0x3F);
+            }
+        }
+        break;
+    case R_SUBPART:
+        {
+            int kind = 0;
+            if (v & 0x80 && ctx_val(c, "Work_type", &kind) && ((kind & 0xC0) == 0x40 || (kind & 0xC0) == 0x80) && name_enum(group_find("SUPER_SUB_PART"), 0x80, &t))
+            {
+                ok = 1;
+                if (v & 0x7F)
+                {
+                    buf_str(&t, " | ");
+                    put_num(&t, v & 0x7F);
+                }
+            }
+        }
+        break;
+    case R_SEWORK:
+        if (v <= 0x7FFF && (v & 0xFF) <= 4 && name_enum(group_find("WORK_KIND"), v & 0xFF, &t))
+        {
+            ok = 1;
+            if (v >> 8)
+            {
+                buf_fmt(&t, " | (%d << 8)", v >> 8);
+            }
+        }
+        break;
+    case R_DOOR:
+        if (name_enum(group_find("DOOR_TYPE"), v & 0x7F, &t))
+        {
+            ok = 1;
+            if (v & 0x80)
+            {
+                buf_str(&t, " | ");
+                ok = name_enum(group_find("DOOR_FLAG"), 0x80, &t);
+            }
+        }
+        break;
+    case R_AOTBANK:
+        ok = flag_chg_area(c) && name_enum(group_find("FLAG_BANK"), v, &t);
+        break;
+    case R_AOTSET:
+        ok = flag_chg_area(c) && name_enum(group_find("SET_OP"), v, &t);
+        break;
+    case R_BIT:
+    case R_AOTBIT:
+        {
+            int bank = 0;
+            char nm[80];
+            if (bit_bank(c, u->rule, &bank) && scd_flag_bit_name(bank, v, nm, sizeof(nm)))
+            {
+                buf_str(&t, nm);
+                ok = 1;
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    if (ok)
+    {
+        buf_put(out, t.p, t.n);
+    }
+    buf_free(&t);
+    return ok;
+}
+
+static void print_field(PR* pr, const OpInfo* o, const Field* f, int pos)
+{
+    int v = field_val(pr->d, f, pos);
+    FCtx c;
+    c.d = pr->d;
+    c.pos = pos;
+    c.o = o;
+    if (f->kind == 'e')
+    {
+        if (v >= 0 && v < pr->nscr[pr->blk])
+        {
+            char nb[32];
+            script_fn_name(nb, pr->blk, v);
+            buf_str(pr->out, nb);
+        }
+        else
+        {
+            buf_fmt(pr->out, "%d", v);
+        }
+        return;
+    }
+    if (f->use && name_value(&c, f, v, pr->out))
+    {
+        return;
+    }
+    if (f->kind == 's' || v < 10)
+    {
+        buf_fmt(pr->out, "%d", v);
+    }
+    else
+    {
+        buf_fmt(pr->out, "0x%X", v);
+    }
+}
+
+static void print_call(PR* pr, int pos, int op)
+{
+    const OpInfo* o = &g_ops[op];
+    int i;
+    int first = 1;
+    buf_str(pr->out, o->name);
+    buf_str(pr->out, "(");
+    for (i = 0; i < o->nf; i++)
+    {
+        if (o->f[i].kind == 'x')
+        {
+            continue;
+        }
+        if (!first)
+        {
+            buf_str(pr->out, ", ");
+        }
+        first = 0;
+        print_field(pr, o, &o->f[i], pos);
+    }
+    buf_str(pr->out, ")");
+}
+
+static void print_raw_bytes(PR* pr, int pos, int len, int indent)
+{
+    int i;
+    buf_indent(pr->out, indent);
+    buf_str(pr->out, "raw(");
+    for (i = 0; i < len; i++)
+    {
+        buf_fmt(pr->out, "%s0x%02X", i ? ", " : "", pr->d[pos + i]);
+    }
+    buf_str(pr->out, ");\n");
+}
+
+static void print_terms(PR* pr, const Term* t, int n)
+{
+    int i;
+    if (n == 0)
+    {
+        buf_str(pr->out, "1");
+        return;
+    }
+    for (i = 0; i < n; i++)
+    {
+        if (i)
+        {
+            buf_str(pr->out, t[i].logic ? " || " : " && ");
+        }
+        print_call(pr, t[i].pos, t[i].op);
+    }
+}
+
+static void print_list(PR* pr, NList* l, int indent);
+
+static void print_if(PR* pr, Node* nd, int indent, int elseif)
+{
+    Buf* o = pr->out;
+    if (!elseif)
+    {
+        buf_indent(o, indent);
+    }
+    buf_str(o, "if (");
+    print_terms(pr, nd->term, nd->nterm);
+    buf_str(o, ")\n");
+    buf_indent(o, indent);
+    buf_str(o, "{\n");
+    print_list(pr, &nd->body, indent + 1);
+    buf_indent(o, indent);
+    buf_str(o, "}\n");
+    if (nd->has_else)
+    {
+        buf_indent(o, indent);
+        buf_str(o, "else");
+        if (nd->els.n == 1 && nd->els.a[0]->kind == N_IF && !is_target(pr, nd->els.a[0]->pos) && !is_target(pr, nd->els.endpos))
+        {
+            buf_str(o, " ");
+            print_if(pr, nd->els.a[0], indent, 1);
+        }
+        else
+        {
+            buf_str(o, "\n");
+            buf_indent(o, indent);
+            buf_str(o, "{\n");
+            print_list(pr, &nd->els, indent + 1);
+            buf_indent(o, indent);
+            buf_str(o, "}\n");
+        }
+    }
+}
+
+static void print_node(PR* pr, Node* nd, int indent)
+{
+    Buf* o = pr->out;
+    int i;
+    switch (nd->kind)
+    {
+    case N_OP:
+        buf_indent(o, indent);
+        if (pr->d[nd->pos] == OP_RETURN)
+        {
+            buf_str(o, "return");
+        }
+        else if (pr->d[nd->pos] == OP_BREAK)
+        {
+            buf_str(o, "break");
+        }
+        else
+        {
+            print_call(pr, nd->pos, pr->d[nd->pos]);
+        }
+        buf_str(o, ";\n");
+        break;
+    case N_RAW:
+        print_raw_bytes(pr, nd->pos, pr->ps->ins[nd->ins].len, indent);
+        break;
+    case N_GOTO:
+        buf_indent(o, indent);
+        buf_fmt(o, "goto L_%04X;\n", nd->target - pr->base);
+        break;
+    case N_GOTOX:
+        buf_indent(o, indent);
+        buf_fmt(o, "goto_ex(L_%04X, %d, %d, %d);\n", nd->target - pr->base, pr->d[nd->pos + 1], pr->d[nd->pos + 2], pr->d[nd->pos + 3]);
+        break;
+    case N_IF:
+        print_if(pr, nd, indent, 0);
+        break;
+    case N_WHILE:
+        buf_indent(o, indent);
+        buf_str(o, "while (");
+        print_terms(pr, nd->term, nd->nterm);
+        buf_str(o, ")\n");
+        buf_indent(o, indent);
+        buf_str(o, "{\n");
+        print_list(pr, &nd->body, indent + 1);
+        buf_indent(o, indent);
+        buf_str(o, "}\n");
+        break;
+    case N_DO:
+        buf_indent(o, indent);
+        buf_str(o, "do\n");
+        buf_indent(o, indent);
+        buf_str(o, "{\n");
+        print_list(pr, &nd->body, indent + 1);
+        buf_indent(o, indent);
+        buf_str(o, "} while (");
+        print_terms(pr, nd->term, nd->nterm);
+        buf_str(o, ");\n");
+        break;
+    case N_FOR:
+        buf_indent(o, indent);
+        buf_fmt(o, "for (sce_i = 0; sce_i < %ld; sce_i++)\n", nd->val);
+        buf_indent(o, indent);
+        buf_str(o, "{\n");
+        print_list(pr, &nd->body, indent + 1);
+        buf_indent(o, indent);
+        buf_str(o, "}\n");
+        break;
+    case N_SWITCH:
+        buf_indent(o, indent);
+        buf_fmt(o, "switch (%ld)\n", nd->val);
+        buf_indent(o, indent);
+        buf_str(o, "{\n");
+        for (i = 0; i < nd->body.n; i++)
+        {
+            Node* c = nd->body.a[i];
+            if (c->kind == N_CASE || c->kind == N_DEFAULT)
+            {
+                if (c->kind == N_CASE)
+                {
+                    int k, dup = 0;
+                    for (k = 0; k < i; k++)
+                    {
+                        if (nd->body.a[k]->kind == N_CASE && nd->body.a[k]->val == c->val)
+                        {
+                            dup = 1;
+                        }
+                    }
+                    if (dup)
+                    {
+                        /* The game's Switch scan stops at the first matching Case, so a repeated value is
+                           never reached; a C compiler would still reject it (C2196), hence this note. */
+                        buf_indent(o, indent + 1);
+                        buf_str(o, "// retail data repeats this case value: the Switch scan never reaches this label\n");
+                    }
+                    buf_indent(o, indent + 1);
+                    buf_fmt(o, "case %ld:\n", c->val);
+                }
+                else
+                {
+                    buf_indent(o, indent + 1);
+                    buf_str(o, "default:\n");
+                }
+                print_list(pr, &c->body, indent + 2);
+            }
+            else
+            {
+                label_before(pr, c->pos, indent + 1, 0);
+                print_node(pr, c, indent + 1);
+            }
+        }
+        buf_indent(o, indent);
+        buf_str(o, "}\n");
+        break;
+    default:
+        break;
+    }
+}
+
+static void print_list(PR* pr, NList* l, int indent)
+{
+    int i;
+    for (i = 0; i < l->n; i++)
+    {
+        label_before(pr, l->a[i]->pos, indent, 0);
+        print_node(pr, l->a[i], indent);
+    }
+    label_before(pr, l->endpos, indent, 1);
+}
+
+/* -------------------------------------------------------------- blocks and RDT */
+
+typedef struct
+{
+    int valid;
+    int start;
+    int end;
+    int n;
+    int off[MAX_SCR + 1];
+    int last_bad;
+} BMap;
+
+static int scan_block(const UCHAR* d, int start, int end, BMap* m)
+{
+    int o0;
+    int i;
+    int prev;
+    Insn* ins = NULL;
+    int nins;
+    int e;
+    memset(m, 0, sizeof(*m));
+    m->start = start;
+    m->end = end;
+    if (end - start < 4)
+    {
+        return fail("block too small");
+    }
+    o0 = rd16(d + start);
+    if ((o0 & 1) || o0 < 2 || o0 > 2 * MAX_SCR || start + o0 >= end)
+    {
+        return fail("bad script table at 0x%X", start);
+    }
+    m->n = o0 / 2;
+    prev = -1;
+    for (i = 0; i < m->n; i++)
+    {
+        int o = rd16(d + start + 2 * i);
+        if ((o & 1) || o <= prev || o < o0 || start + o >= end)
+        {
+            return fail("bad script table entry %d at 0x%X", i, start);
+        }
+        prev = o;
+        m->off[i] = start + o;
+    }
+    if (decode_script(d, m->off[m->n - 1], end, 1, &ins, &nins, &e) < 0)
+    {
+        m->last_bad = 1;
+        e = end;
+    }
+    else
+    {
+        free(ins);
+    }
+    m->off[m->n] = e;
+    m->valid = 1;
+    return 0;
+}
+
+static int plausible_table(const UCHAR* d, int start, int end)
+{
+    int o0;
+    int i;
+    int prev = -1;
+    if (end - start < 6)
+    {
+        return 0;
+    }
+    o0 = rd16(d + start);
+    if ((o0 & 1) || o0 < 2 || o0 > 2 * MAX_SCR || start + o0 >= end)
+    {
+        return 0;
+    }
+    for (i = 0; i < o0 / 2; i++)
+    {
+        int o = rd16(d + start + 2 * i);
+        if ((o & 1) || o <= prev || o < o0 || start + o >= end)
+        {
+            return 0;
+        }
+        prev = o;
+    }
+    return 1;
+}
+
+typedef struct
+{
+    int pscdx;
+    int pscd;
+    int bend;
+} RdtInfo;
+
+static int is_rdt(const UCHAR* d, long n)
+{
+    UINT a;
+    UINT b;
+    if (n < 0x64 || rd32(d + 0x24) != 0x64)
+    {
+        return 0;
+    }
+    a = rd32(d + 0x48);
+    b = rd32(d + 0x4C);
+    return a >= 0x64 && a < b && b < (UINT)n;
+}
+
+static int rdt_info(const UCHAR* d, long n, RdtInfo* r)
+{
+    int o;
+    int i;
+    UINT bend = (UINT)n;
+    UINT po;
+    if (!is_rdt(d, n))
+    {
+        return fail("not an RDT file");
+    }
+    r->pscdx = (int)rd32(d + 0x48);
+    r->pscd = (int)rd32(d + 0x4C);
+    for (o = 8; o < 0x64; o += 4)
+    {
+        UINT v = rd32(d + o);
+        if (v > (UINT)r->pscd && v < bend)
+        {
+            bend = v;
+        }
+    }
+    po = rd32(d + 0x30);
+    if (po && po <= (UINT)n && po + 8u * d[2] <= (UINT)n)
+    {
+        for (i = 0; i < d[2] * 2; i++)
+        {
+            UINT v = rd32(d + po + 4u * (UINT)i);
+            if (v > (UINT)r->pscd && v < bend)
+            {
+                bend = v;
+            }
+        }
+    }
+    r->bend = (int)bend;
+    return 0;
+}
+
+/* Split a bare SCD (init block, then the optional event block) into block regions. */
+static int bare_regions(const UCHAR* d, long n, int reg[2][2])
+{
+    BMap m;
+    int s2;
+    reg[0][0] = 0;
+    reg[0][1] = (int)n;
+    reg[1][0] = reg[1][1] = 0;
+    if (scan_block(d, 0, (int)n, &m) < 0)
+    {
+        return -1;
+    }
+    s2 = (m.off[m.n] + 3) & ~3;
+    if (!m.last_bad && s2 < n && plausible_table(d, s2, (int)n))
+    {
+        reg[0][1] = s2;
+        reg[1][0] = s2;
+        reg[1][1] = (int)n;
+    }
+    return 0;
+}
+
+static int rdt_regions(const UCHAR* d, long n, int reg[2][2])
+{
+    RdtInfo r;
+    if (rdt_info(d, n, &r) < 0)
+    {
+        return -1;
+    }
+    reg[0][0] = r.pscdx;
+    reg[0][1] = r.pscd;
+    reg[1][0] = r.pscd;
+    reg[1][1] = r.bend;
+    return 0;
+}
+
+/* ---------------------------------------------------------------- decompile */
+
+typedef struct
+{
+    int scripts;
+    int raw;
+    int n_raw_names;
+    char raw_names[64][32];
+} Stats;
+
+static void print_raw_function(Buf* out, const char* name, const UCHAR* d, int s, int e)
+{
+    int i;
+    buf_fmt(out, "void %s(void)\n{\n", name);
+    for (i = s; i < e; i += 12)
+    {
+        int j;
+        buf_str(out, i == s ? "    raw(" : "        ");
+        for (j = i; j < e && j < i + 12; j++)
+        {
+            buf_fmt(out, "0x%02X%s", d[j], j + 1 < e ? "," : "");
+            if (j + 1 < e && j + 1 < i + 12)
+            {
+                buf_str(out, " ");
+            }
+        }
+        buf_str(out, j >= e ? ");\n" : "\n");
+    }
+    buf_str(out, "}\n");
+}
+
+static int verify_function(const Buf* text, int blk, int idx, const UCHAR* d, int s, int e)
+{
+    Prog pr;
+    char* src = (char*)xrealloc(NULL, (size_t)text->n + 1);
+    int rc;
+    memcpy(src, text->p, (size_t)text->n);
+    src[text->n] = 0;
+    memset(&pr, 0, sizeof(pr));
+    rc = compile_source(src, "<verify>", &pr, NULL);
+    free(src);
+    if (rc == 0)
+    {
+        Scr* sc = &pr.b[blk].s[idx];
+        if (!sc->present || sc->len != e - s || memcmp(sc->d, d + s, (size_t)(e - s)))
+        {
+            rc = fail("recompiled bytes differ");
+        }
+    }
+    prog_free(&pr);
+    return rc;
+}
+
+static void decompile_script(const UCHAR* d, int blk, int idx, int s, int e, const int* nscr, Buf* out, Stats* st)
+{
+    char name[32];
+    Insn* ins = NULL;
+    int nins = 0;
+    int endpos = 0;
+    int ok;
+    Buf fx;
+    PS ps;
+    NList top;
+    PR pr;
+    script_fn_name(name, blk, idx);
+    memset(&fx, 0, sizeof(fx));
+    memset(&top, 0, sizeof(top));
+    memset(&pr, 0, sizeof(pr));
+    st->scripts++;
+    err_clear();
+    ok = decode_script(d, s, e, 0, &ins, &nins, &endpos) == 0;
+    if (ok)
+    {
+        PS* p2 = (PS*)xrealloc(NULL, sizeof(PS));
+        memset(p2, 0, sizeof(PS));
+        p2->d = d;
+        p2->ins = ins;
+        p2->n = nins;
+        ok = parse_seq(p2, &top, -1) == 0 && p2->i == p2->n;
+        if (!ok && g_err[0] == 0)
+        {
+            fail("unbalanced control flow");
+        }
+        if (ok)
+        {
+            ps = *p2;
+            top.endpos = e;
+            pr.out = &fx;
+            pr.d = d;
+            pr.base = s;
+            pr.blk = blk;
+            pr.nscr[0] = nscr[0];
+            pr.nscr[1] = nscr[1];
+            pr.ps = &ps;
+            buf_fmt(&fx, "void %s(void)\n{\n", name);
+            print_list(&pr, &top, 1);
+            buf_str(&fx, "}\n");
+            ok = verify_function(&fx, blk, idx, d, s, e) == 0;
+        }
+        free(p2);
+    }
+    if (ok)
+    {
+        buf_put(out, fx.p, fx.n);
+    }
+    else
+    {
+        diag_add(g_sink, SCD_SEV_NOTE, "", 0, 0, 0, "%s raw: %s", name, g_err);
+        if (st->n_raw_names < 64)
+        {
+            snprintf(st->raw_names[st->n_raw_names++], sizeof(st->raw_names[0]), "%s", name);
+        }
+        st->raw++;
+        print_raw_function(out, name, d, s, e);
+    }
+    free(ins);
+    buf_free(&fx);
+    err_clear();
+}
+
+/* The headers every decompiled script includes, in the order they are written and loaded. */
+static const char* const g_emit_inc[] = {"SCENARIO.H", "SCD_DEF.H", "SCD_OP.H"};
+
+static void print_includes(Buf* out)
+{
+    size_t i;
+    for (i = 0; i < sizeof(g_emit_inc) / sizeof(g_emit_inc[0]); i++)
+    {
+        buf_fmt(out, "#include \"%s\"\n", g_emit_inc[i]);
+    }
+    buf_str(out, "\n");
+}
+
+static void print_pad(Buf* out, int blk, const UCHAR* d, int from, int to, int start)
+{
+    int i;
+    if (to > from)
+    {
+        buf_fmt(out, "\nconst unsigned char %s_pad[] = {", blk ? "sce_event" : "sce_init");
+        for (i = from; i < to; i++)
+        {
+            buf_fmt(out, "%s0x%02X", i == from ? " " : ", ", d[i]);
+        }
+        buf_str(out, " };\n");
+    }
+    else if ((from - start) & 3)
+    {
+        buf_fmt(out, "\n#pragma scd nopad %s\n", blk ? "event" : "init");
+    }
+}
+
+static int decompile_regions(const UCHAR* d, const int reg[2][2], const char* srcname, Buf* text, Stats* st, int nscr[2])
+{
+    BMap m[2];
+    int b;
+    int i;
+    memset(m, 0, sizeof(m));
+    nscr[0] = nscr[1] = 0;
+    for (b = 0; b < 2; b++)
+    {
+        if (reg[b][1] > reg[b][0] && scan_block(d, reg[b][0], reg[b][1], &m[b]) < 0)
+        {
+            if (b == 0)
+            {
+                return -1;
+            }
+            memset(&m[b], 0, sizeof(m[b]));
+            err_clear();
+        }
+        nscr[b] = m[b].valid ? m[b].n : 0;
+    }
+    buf_fmt(text, "/*\n * SCD room script decompiled by scd from %s\n * init block: %d script(s), event block: %d script(s)\n */\n\n", srcname, nscr[0], nscr[1]);
+    print_includes(text);
+    for (b = 0; b < 2; b++)
+    {
+        for (i = 0; i < nscr[b]; i++)
+        {
+            char nm[32];
+            script_fn_name(nm, b, i);
+            buf_fmt(text, "void %s(void);\n", nm);
+        }
+    }
+    buf_str(text, "\n");
+    for (b = 0; b < 2; b++)
+    {
+        if (!m[b].valid)
+        {
+            continue;
+        }
+        for (i = 0; i < m[b].n; i++)
+        {
+            ar_reset();
+            decompile_script(d, b, i, m[b].off[i], m[b].off[i + 1], nscr, text, st);
+            buf_str(text, "\n");
+        }
+        print_pad(text, b, d, m[b].off[m[b].n], m[b].end, m[b].start);
+        buf_str(text, "\n");
+    }
+    ar_reset();
+    return 0;
+}
+
+
+/* ------------------------------------------------------------------- splice */
+
+int scd_checksum8(const unsigned char* d, long n)
+{
+    int x = 0;
+    long k;
+    for (k = 0; k < n; k += 0x200)
+    {
+        x ^= d[k];
+    }
+    return x;
+}
+
+long scd_sectors(long n)
+{
+    return (n + 2047) / 2048;
+}
+
+int scd_format_floc(const char* name, const ScdSpliceInfo* info, char* out, size_t cap)
+{
+    return snprintf(out, cap, "%s: size %ld (0x%lX), sum 0x%02X, sectors %ld (%+ld)", name, info->new_size, info->new_size,
+                    info->new_sum, info->new_sectors, info->new_sectors - info->old_sectors);
+}
+
+/*
+    Builds the new RDT: the head up to the SCD, the two blocks, the old tail. Every header offset and
+    Omodel pointer at or beyond the old block end moves by the size change and pScd is recomputed.
+*/
+static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
+{
+    RdtInfo r;
+    int o;
+    int i;
+    long delta;
+    UINT po;
+    if (rdt_info(base, bn, &r) < 0)
+    {
+        return -1;
+    }
+    delta = (long)b1->n + b2->n - (r.bend - r.pscdx);
+    if (delta & 3)
+    {
+        sink_warn("", 0, "block size changes by %ld bytes (not a multiple of 4)", delta);
+    }
+    buf_put(out, base, r.pscdx);
+    buf_put(out, b1->p, b1->n);
+    buf_put(out, b2->p, b2->n);
+    buf_put(out, base + r.bend, (int)(bn - r.bend));
+    for (o = 8; o < 0x64; o += 4)
+    {
+        UINT v = rd32(base + o);
+        if (o == 0x4C)
+        {
+            wr32(out->p + o, (UINT)(r.pscdx + b1->n));
+        }
+        else if (o != 0x48 && v && v >= (UINT)r.bend)
+        {
+            wr32(out->p + o, (UINT)((long)v + delta));
+        }
+    }
+    po = rd32(base + 0x30);
+    if (po && po <= (UINT)r.pscdx && po + 8u * base[2] <= (UINT)r.pscdx)
+    {
+        for (i = 0; i < base[2] * 2; i++)
+        {
+            UINT v = rd32(base + po + 4u * (UINT)i);
+            if (v && v >= (UINT)r.bend)
+            {
+                wr32(out->p + po + 4u * (UINT)i, (UINT)((long)v + delta));
+            }
+        }
+    }
+    return 0;
+}
+
+/* The names of the header words at 0x08, 0x0C ... 0x60 of an RDT. */
+static const char* const g_slotname[23] = {
+    "pEdt0", "pVh0", "pVb0", "padd0", "padd1", "pRbj_end", "pSca", "pRcut", "pVcut", "pLight", "pOmodel", "pFloor",
+    "pBlock", "pMessage", "pMessage_sub", "pScrl", "pScdx", "pScd", "pEsp_hed", "pEsp_end", "pEsp_tim",
+    "pEsp_tim_end", "pRbj"
+};
+
+static void note_first(ScdSpliceInfo* si, const char* fmt, ...)
+{
+    va_list ap;
+    if (si->note[0])
+    {
+        return;
+    }
+    va_start(ap, fmt);
+    vsnprintf(si->note, sizeof(si->note), fmt, ap);
+    va_end(ap);
+}
+
+/* True when the 16 bytes at the new target equal the 16 bytes at the old target (clamped at the file ends). */
+static int target_same(const UCHAR* old, long on, UINT v, const UCHAR* nw, long nn, UINT w)
+{
+    long len = 16;
+    if (v >= (UINT)on || w >= (UINT)nn)
+    {
+        return v >= (UINT)on && w >= (UINT)nn;
+    }
+    if (on - (long)v < len)
+    {
+        len = on - (long)v;
+    }
+    if (nn - (long)w < len)
+    {
+        len = nn - (long)w;
+    }
+    return memcmp(old + v, nw + w, (size_t)len) == 0;
+}
+
+/*
+    Checks a spliced RDT against the original without using the splice code: the head differs only in
+    pointer words that moved by the size change, the SCD is the compiled blocks, the tail is byte for
+    byte the old tail, and every pointer still reaches the same bytes it reached before.
+*/
+static void preserve_check(const UCHAR* old, long on, const UCHAR* nw, long nn, const RdtInfo* r,
+                           const Buf* b1, const Buf* b2, ScdSpliceInfo* si)
+{
+    long delta = nn - on;
+    long nbend = (long)r->pscdx + b1->n + b2->n;
+    UCHAR* cov;
+    long k;
+    int o;
+    int i;
+    UINT po = rd32(old + 0x30);
+    int nom = old[2] * 2;
+    UINT npo;
+    int om_ok;
+    si->nonscd_diff = 0;
+    si->ptr_bad = 0;
+    si->n_slot = 0;
+    si->n_omodel = 0;
+    si->note[0] = 0;
+    if (nn != on + (long)b1->n + b2->n - (r->bend - r->pscdx) || nbend > nn)
+    {
+        si->nonscd_diff++;
+        note_first(si, "the new file size does not match the new blocks");
+        si->preserved = 0;
+        return;
+    }
+    cov = (UCHAR*)xrealloc(NULL, (size_t)r->pscdx + 1);
+    memset(cov, 0, (size_t)r->pscdx + 1);
+    for (o = 8; o < 0x64; o += 4)
+    {
+        memset(cov + o, 1, 4);
+    }
+    om_ok = po && (long)po + 8L * old[2] <= on;
+    npo = po >= (UINT)r->bend ? (UINT)((long)po + delta) : po;
+    if (om_ok && (long)po + 8L * old[2] <= r->pscdx)
+    {
+        memset(cov + po, 1, (size_t)nom * 4);
+    }
+    /* head: everything outside the pointer words is unchanged */
+    for (k = 0; k < r->pscdx; k++)
+    {
+        if (!cov[k] && old[k] != nw[k])
+        {
+            if (!si->nonscd_diff)
+            {
+                note_first(si, "byte 0x%lX of the head changed outside the pointer words", k);
+            }
+            si->nonscd_diff++;
+        }
+    }
+    free(cov);
+    /* the SCD is exactly the compiled blocks */
+    if ((b1->n && memcmp(nw + r->pscdx, b1->p, (size_t)b1->n)) || (b2->n && memcmp(nw + r->pscdx + b1->n, b2->p, (size_t)b2->n)))
+    {
+        si->nonscd_diff++;
+        note_first(si, "the SCD in the new file differs from the compiled blocks");
+    }
+    /* the tail is the old tail */
+    for (k = 0; k < on - r->bend; k++)
+    {
+        if (old[r->bend + k] != nw[nbend + k])
+        {
+            if (!si->nonscd_diff)
+            {
+                note_first(si, "byte 0x%lX of the tail changed", (long)r->bend + k);
+            }
+            si->nonscd_diff++;
+        }
+    }
+    /* header slots */
+    for (o = 8; o < 0x64; o += 4)
+    {
+        UINT v = rd32(old + o);
+        UINT w = rd32(nw + o);
+        UINT want;
+        if (o == 0x4C)
+        {
+            want = (UINT)(r->pscdx + b1->n);
+        }
+        else if (o == 0x48)
+        {
+            want = v;
+        }
+        else
+        {
+            want = v && v >= (UINT)r->bend ? (UINT)((long)v + delta) : v;
+        }
+        if (w != want)
+        {
+            si->ptr_bad++;
+            note_first(si, "header slot %s is 0x%X, expected 0x%X", g_slotname[(o - 8) / 4], w, want);
+        }
+        else if (o != 0x48 && o != 0x4C && o != 0x30 && w && !target_same(old, on, v, nw, nn, w))
+        {
+            si->ptr_bad++;
+            note_first(si, "header slot %s does not reach the bytes it reached before", g_slotname[(o - 8) / 4]);
+        }
+        if (w != v && si->n_slot < 24)
+        {
+            ScdSlotChange* sc = &si->slot[si->n_slot++];
+            sc->index = o / 4;
+            snprintf(sc->name, sizeof(sc->name), "%s", g_slotname[(o - 8) / 4]);
+            sc->old_v = v;
+            sc->new_v = w;
+        }
+        if (w & 3)
+        {
+            note_first(si, "header slot %s is not 4-aligned", g_slotname[(o - 8) / 4]);
+        }
+    }
+    /* the Omodel pointer table, wherever it is */
+    if (om_ok && (long)npo + 8L * old[2] <= nn)
+    {
+        for (i = 0; i < nom; i++)
+        {
+            UINT v = rd32(old + po + 4u * (UINT)i);
+            UINT w = rd32(nw + npo + 4u * (UINT)i);
+            UINT want = v && v >= (UINT)r->bend ? (UINT)((long)v + delta) : v;
+            if (w != want)
+            {
+                si->ptr_bad++;
+                note_first(si, "Omodel pointer %d is 0x%X, expected 0x%X", i, w, want);
+            }
+            else if (w && !target_same(old, on, v, nw, nn, w))
+            {
+                si->ptr_bad++;
+                note_first(si, "Omodel pointer %d does not reach the bytes it reached before", i);
+            }
+            if (w != v)
+            {
+                si->n_omodel++;
+            }
+        }
+    }
+    si->preserved = si->nonscd_diff == 0 && si->ptr_bad == 0;
+}
+
+static int splice_info(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, const UCHAR* rp, long rn, ScdSpliceInfo* si)
+{
+    RdtInfo r;
+    memset(si, 0, sizeof(*si));
+    if (rdt_info(base, bn, &r) < 0)
+    {
+        return -1;
+    }
+    si->old_size = bn;
+    si->new_size = rn;
+    si->delta = rn - bn;
+    si->old_scd = r.bend - r.pscdx;
+    si->new_scd = (long)b1->n + b2->n;
+    si->new_init = b1->n;
+    si->new_event = b2->n;
+    si->pscdx = r.pscdx;
+    si->old_pscd = r.pscd;
+    si->new_pscd = rn >= 0x64 ? (int)rd32(rp + 0x4C) : 0;
+    si->old_bend = r.bend;
+    si->new_bend = r.pscdx + b1->n + b2->n;
+    si->old_sum = scd_checksum8(base, bn);
+    si->new_sum = scd_checksum8(rp, rn);
+    si->old_sectors = scd_sectors(bn);
+    si->new_sectors = scd_sectors(rn);
+    if (rn < 0x64)
+    {
+        si->nonscd_diff = 1;
+        snprintf(si->note, sizeof(si->note), "the new file is too small to be an RDT");
+        return 0;
+    }
+    preserve_check(base, bn, rp, rn, &r, b1, b2, si);
+    return 0;
+}
+
+static void ensure_init(void);
+static int check_input(const unsigned char* d, long n, const char* what);
+
+int scd_preserve_check(const unsigned char* old_rdt, long on, const unsigned char* new_rdt, long nn,
+                       const ScdBuf* init_blk, const ScdBuf* event_blk, ScdSpliceInfo* info)
+{
+    int rc;
+    API_BEGIN(SCD_E_FATAL);
+    ensure_init();
+    err_clear();
+    rc = check_input(old_rdt, on, "check");
+    if (rc == 0)
+    {
+        rc = check_input(new_rdt, nn, "check");
+    }
+    if (rc == 0 && (!init_blk || !event_blk || !info))
+    {
+        rc = fail("missing argument");
+    }
+    if (rc == 0)
+    {
+        rc = splice_info(old_rdt, on, init_blk, event_blk, new_rdt, nn, info);
+    }
+    API_END();
+    return rc < 0 ? SCD_E_FAIL : SCD_OK;
+}
+
+/* ------------------------------------------------------------ headers and sources */
+
+/* The headers every decompiled script includes are named in g_emit_inc, above. */
+
+/* Loads what the source includes and makes the header symbols permanent. */
+static int prepare_source(const char* src, const char* file, ScdDiagList* dg)
+{
+    char dir[MAX_PATH_S];
+    const char* dp = NULL;
+    int rc;
+    if (file && file[0] != '<')
+    {
+        dir_of(file, dir, sizeof(dir));
+        dp = dir;
+    }
+    rc = load_includes_from_source(src, dp, file ? file : "", dg);
+    if (g_nloaded != g_finished)
+    {
+        finish_headers();
+        if (g_oppath[0] && !g_opchecked)
+        {
+            int nd = 0;
+            g_opchecked = 1;
+            op_header_check(g_oppath, 0, &nd);
+        }
+    }
+    return rc;
+}
+
+/* Loads the headers a decompiled script includes, so the decompiler can name values. */
+static int load_emit_headers(const char* dir)
+{
+    size_t i;
+    int missing = 0;
+    for (i = 0; i < sizeof(g_emit_inc) / sizeof(g_emit_inc[0]); i++)
+    {
+        if (load_header_file(g_emit_inc[i], dir, 0) < 0)
+        {
+            sink_warn("", 0, "cannot find %s (use -I <dir>); values stay numeric", g_emit_inc[i]);
+            missing++;
+        }
+    }
+    if (g_nloaded != g_finished)
+    {
+        finish_headers();
+    }
+    return missing;
+}
+
+/* Compile source text to the two assembled blocks (first error only). */
+static int compile_blocks(const char* src, const char* file, Buf* b1, Buf* b2)
+{
+    Prog pr;
+    int rc;
+    memset(&pr, 0, sizeof(pr));
+    rc = prepare_source(src, file, NULL);
+    if (rc == 0)
+    {
+        rc = compile_source(src, file, &pr, NULL);
+    }
+    if (rc == 0)
+    {
+        rc = assemble_block(&pr.b[0], b1);
+    }
+    if (rc == 0)
+    {
+        rc = assemble_block(&pr.b[1], b2);
+    }
+    prog_free(&pr);
+    return rc;
+}
+
+static const char* base_name(const char* path)
+{
+    const char* s = strrchr(path, '\\');
+    const char* t = strrchr(path, '/');
+    if (t > s)
+    {
+        s = t;
+    }
+    return s ? s + 1 : path;
+}
+
+/* ------------------------------------------------------------------ the exported interface */
+
+static int g_ready;
+
+static void pub_ops_build(void);
+static void pub_syms_free(void);
+
+static void ensure_init(void)
+{
+    if (!g_ready)
+    {
+        init_ops();
+        bind_uses();
+        pub_ops_build();
+        g_finished = -1;
+        g_ready = 1;
+    }
+}
+
+int scd_init(void)
+{
+    API_BEGIN(SCD_E_FATAL);
+    ensure_init();
+    API_END();
+    return SCD_OK;
+}
+
+static void reset_headers(void)
+{
+    int i;
+    for (i = 0; i < g_ngrp; i++)
+    {
+        free(g_grp[i].mem);
+    }
+    memset(g_grp, 0, sizeof(g_grp));
+    g_ngrp = 0;
+    g_nsym = 0;
+    g_nsym_builtin = 0;
+    memset(g_symhash, 0, sizeof(g_symhash));
+    g_nloaded = 0;
+    memset(g_hfile, 0, sizeof(g_hfile));
+    g_oppath[0] = 0;
+    g_opchecked = 0;
+    memset(g_bitsym, 0, sizeof(g_bitsym));
+    memset(g_bitrow, 0, sizeof(g_bitrow));
+    g_finished = -1;
+    g_hdr_gen++;
+    pub_syms_free();
+    scd_docs_reset();
+}
+
+void scd_reset_headers(void)
+{
+    API_BEGIN_VOID();
+    reset_headers();
+    API_END();
+}
+
+int scd_configure(const ScdConfig* cfg)
+{
+    int i;
+    API_BEGIN(SCD_E_FATAL);
+    if (!cfg || cfg->n_inc < 0 || cfg->n_inc > SCD_MAX_INC)
+    {
+        API_END();
+        return SCD_E_FAIL;
+    }
+    g_ninc = 0;
+    for (i = 0; i < cfg->n_inc; i++)
+    {
+        if (cfg->inc_dir[i] && cfg->inc_dir[i][0])
+        {
+            snprintf(g_incdir[g_ninc++], MAX_PATH_S, "%s", cfg->inc_dir[i]);
+        }
+    }
+    snprintf(g_defdir, sizeof(g_defdir), "%s", cfg->def_dir ? cfg->def_dir : "");
+    reset_headers();
+    API_END();
+    return SCD_OK;
+}
+
+int scd_emit_header_count(void)
+{
+    return (int)(sizeof(g_emit_inc) / sizeof(g_emit_inc[0]));
+}
+
+const char* scd_emit_header_name(int i)
+{
+    return i >= 0 && i < scd_emit_header_count() ? g_emit_inc[i] : NULL;
+}
+
+int scd_header_files(ScdHeaderFile* out, int max)
+{
+    int i;
+    API_BEGIN(0);
+    for (i = 0; out && i < g_nloaded && i < max; i++)
+    {
+        snprintf(out[i].path, sizeof(out[i].path), "%s", g_hfile[i].path);
+        out[i].mtime = g_hfile[i].mtime;
+    }
+    i = g_nloaded;
+    API_END();
+    return i;
+}
+
+int scd_headers_stale(void)
+{
+    int i;
+    int stale = 0;
+    API_BEGIN(0);
+    for (i = 0; i < g_nloaded; i++)
+    {
+        if (file_mtime(g_hfile[i].path) != g_hfile[i].mtime)
+        {
+            stale = 1;
+        }
+    }
+    API_END();
+    return stale;
+}
+
+const char* scd_op_header_path(void)
+{
+    return g_oppath;
+}
+
+int scd_find_header(const char* name, const char* fromdir, char* out, size_t cap)
+{
+    int rc;
+    API_BEGIN(0);
+    rc = find_header(name, fromdir, out, cap);
+    API_END();
+    return rc;
+}
+
+int scd_check_op_header(const char* path, int exact, int* ndecl, ScdDiagList* dg)
+{
+    int rc;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    ensure_init();
+    rc = op_header_check(path, exact, ndecl);
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_protos(ScdBuf* text)
+{
+    char** l;
+    int n;
+    int i;
+    API_BEGIN(SCD_E_FATAL);
+    memset(text, 0, sizeof(*text));
+    ensure_init();
+    l = build_protos(&n);
+    for (i = 0; i < n; i++)
+    {
+        buf_fmt(text, "%s\n", l[i]);
+    }
+    free_strlist(l, n);
+    buf_need(text, 0);
+    text->p[text->n] = 0;
+    API_END();
+    return n;
+}
+
+/* Reports the failure the last call recorded and turns the result into a return code. */
+static int api_result(int rc, ScdDiagList* dg, const char* file)
+{
+    if (rc < 0)
+    {
+        diag_from_err(dg, file);
+        return SCD_E_FAIL;
+    }
+    return rc;
+}
+
+static int check_input(const unsigned char* d, long n, const char* what)
+{
+    if (!d || n < 0 || n > SCD_MAX_FILE)
+    {
+        return fail("%s: unusable input size", what);
+    }
+    return 0;
+}
+
+/* Zero terminates a text buffer without counting the terminator. */
+static void buf_term(Buf* b)
+{
+    buf_need(b, 0);
+    b->p[b->n] = 0;
+}
+
+int scd_probe(const unsigned char* d, long n, ScdContainer* out, ScdDiagList* dg)
+{
+    int rc = 0;
+    int reg[2][2];
+    int b;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    ensure_init();
+    memset(out, 0, sizeof(*out));
+    err_clear();
+    out->size = n;
+    rc = check_input(d, n, "probe");
+    if (rc == 0)
+    {
+        out->is_rdt = is_rdt(d, n);
+        rc = out->is_rdt ? rdt_regions(d, n, reg) : bare_regions(d, n, reg);
+    }
+    if (rc == 0)
+    {
+        BMap m;
+        RdtInfo r;
+        if (out->is_rdt && rdt_info(d, n, &r) == 0)
+        {
+            out->pscdx = r.pscdx;
+            out->pscd = r.pscd;
+            out->bend = r.bend;
+        }
+        out->init_start = reg[0][0];
+        out->init_end = reg[0][1];
+        out->event_start = reg[1][0];
+        out->event_end = reg[1][1];
+        out->scd_len = (reg[1][1] > reg[1][0] ? reg[1][1] : reg[0][1]) - reg[0][0];
+        for (b = 0; b < 2; b++)
+        {
+            int cnt = 0;
+            if (reg[b][1] > reg[b][0] && scan_block(d, reg[b][0], reg[b][1], &m) == 0 && m.valid)
+            {
+                cnt = m.n;
+            }
+            if (b == 0)
+            {
+                out->n_init = cnt;
+            }
+            else
+            {
+                out->n_event = cnt;
+            }
+        }
+        err_clear();
+        if (out->n_init == 0)
+        {
+            rc = fail("no readable init block");
+        }
+        else
+        {
+            out->valid = 1;
+        }
+    }
+    rc = api_result(rc, dg, "");
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_extract(const unsigned char* rdt, long n, ScdBuf* bare, ScdDiagList* dg)
+{
+    int rc;
+    RdtInfo r;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    memset(bare, 0, sizeof(*bare));
+    memset(&r, 0, sizeof(r));
+    ensure_init();
+    err_clear();
+    rc = check_input(rdt, n, "extract");
+    if (rc == 0)
+    {
+        rc = rdt_info(rdt, n, &r);
+    }
+    if (rc == 0)
+    {
+        buf_put(bare, rdt + r.pscdx, r.bend - r.pscdx);
+    }
+    rc = api_result(rc, dg, "");
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_splice(const unsigned char* base, long bn, const ScdBuf* init_blk, const ScdBuf* event_blk,
+               ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg)
+{
+    int rc;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    memset(out, 0, sizeof(*out));
+    ensure_init();
+    err_clear();
+    rc = check_input(base, bn, "splice");
+    if (rc == 0 && (!init_blk || !event_blk || init_blk->n == 0 || event_blk->n == 0))
+    {
+        rc = fail("the init block and the event block must both be present to splice into an RDT");
+    }
+    if (rc == 0)
+    {
+        rc = splice_rdt(base, bn, init_blk, event_blk, out);
+    }
+    if (rc == 0)
+    {
+        ScdSpliceInfo local;
+        ScdSpliceInfo* si = info ? info : &local;
+        splice_info(base, bn, init_blk, event_blk, out->p, out->n, si);
+        if (!si->preserved)
+        {
+            diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
+        }
+    }
+    else
+    {
+        buf_free(out);
+    }
+    rc = api_result(rc, dg, "");
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_insert(const unsigned char* bare, long n, const unsigned char* base, long bn,
+               ScdBuf* out, ScdSpliceInfo* info, ScdDiagList* dg)
+{
+    int rc;
+    int reg[2][2];
+    Buf b1;
+    Buf b2;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    memset(out, 0, sizeof(*out));
+    memset(&b1, 0, sizeof(b1));
+    memset(&b2, 0, sizeof(b2));
+    ensure_init();
+    err_clear();
+    rc = check_input(bare, n, "insert");
+    if (rc == 0)
+    {
+        rc = check_input(base, bn, "insert");
+    }
+    if (rc == 0)
+    {
+        rc = bare_regions(bare, n, reg);
+        if (rc == 0 && reg[1][1] == 0)
+        {
+            rc = fail("no event block found");
+        }
+    }
+    if (rc == 0)
+    {
+        buf_put(&b1, bare + reg[0][0], reg[0][1] - reg[0][0]);
+        buf_put(&b2, bare + reg[1][0], reg[1][1] - reg[1][0]);
+        rc = splice_rdt(base, bn, &b1, &b2, out);
+    }
+    if (rc == 0)
+    {
+        ScdSpliceInfo local;
+        ScdSpliceInfo* si = info ? info : &local;
+        splice_info(base, bn, &b1, &b2, out->p, out->n, si);
+        if (!si->preserved)
+        {
+            diag_add(dg, SCD_SEV_WARNING, "", 0, 0, 0, "the new RDT does not preserve the original: %s", si->note);
+        }
+    }
+    else
+    {
+        buf_free(out);
+    }
+    buf_free(&b1);
+    buf_free(&b2);
+    rc = api_result(rc, dg, "");
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+int scd_decompile(const unsigned char* d, long n, const char* srcname, const char* hdr_dir,
+                  ScdBuf* text, ScdDecompInfo* info, ScdDiagList* dg)
+{
+    int rc;
+    int reg[2][2];
+    int nscr[2];
+    Stats* st;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    memset(text, 0, sizeof(*text));
+    if (info)
+    {
+        memset(info, 0, sizeof(*info));
+    }
+    ensure_init();
+    err_clear();
+    st = (Stats*)xrealloc(NULL, sizeof(Stats));
+    memset(st, 0, sizeof(*st));
+    nscr[0] = nscr[1] = 0;
+    rc = check_input(d, n, "decompile");
+    if (rc == 0)
+    {
+        load_emit_headers(hdr_dir);
+        rc = is_rdt(d, n) ? rdt_regions(d, n, reg) : bare_regions(d, n, reg);
+    }
+    if (rc == 0)
+    {
+        rc = decompile_regions(d, reg, srcname ? srcname : "", text, st, nscr);
+    }
+    if (rc == 0)
+    {
+        buf_term(text);
+        if (info)
+        {
+            info->scripts = st->scripts;
+            info->raw = st->raw;
+            info->n_init = nscr[0];
+            info->n_event = nscr[1];
+            info->n_raw_names = st->n_raw_names;
+            memcpy(info->raw_names, st->raw_names, sizeof(info->raw_names));
+        }
+    }
+    else
+    {
+        buf_free(text);
+    }
+    free(st);
+    ar_reset();
+    rc = api_result(rc, dg, "");
+    g_sink = save;
+    API_END();
+    return rc;
+}
+
+/* Fills a missing-script diagnostic for the first gap of every block; returns how many gaps there are. */
+static int report_gaps(const Prog* pr, const char* file, ScdDiagList* dg)
+{
+    int b;
+    int i;
+    int gaps = 0;
+    for (b = 0; b < 2; b++)
+    {
+        for (i = 0; i < pr->b[b].count; i++)
+        {
+            if (!pr->b[b].s[i].present)
+            {
+                int j;
+                int line = 0;
+                int col = 0;
+                for (j = i + 1; j < pr->b[b].count; j++)
+                {
+                    if (pr->b[b].s[j].present)
+                    {
+                        line = pr->b[b].s[j].line;
+                        col = pr->b[b].s[j].col;
+                        break;
+                    }
+                }
+                diag_add(dg, SCD_SEV_ERROR, file, line, col, 0, "script %d is missing (indices must be contiguous from 0)", i);
+                gaps++;
+                break;
+            }
+        }
+    }
+    return gaps;
+}
+
+int scd_compile(const char* src, int len, const char* file, ScdCompiled* out)
+{
+    int rc = 0;
+    char* text = NULL;
+    Prog pr;
+    Cc cc;
+    int b;
+    int i;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    memset(out, 0, sizeof(*out));
+    memset(&pr, 0, sizeof(pr));
+    memset(&cc, 0, sizeof(cc));
+    g_sink = &out->diags;
+    ensure_init();
+    err_clear();
+    if (!file)
+    {
+        file = "<untitled>";
+    }
+    if (!src)
+    {
+        src = "";
+    }
+    if (len < 0)
+    {
+        len = (int)strlen(src);
+    }
+    if (len > SCD_MAX_SRC)
+    {
+        diag_add(&out->diags, SCD_SEV_ERROR, file, 0, 0, 0, "source text is larger than %d bytes", SCD_MAX_SRC);
+        rc = -1;
+    }
+    else
+    {
+        const char* z = (const char*)memchr(src, 0, (size_t)len);
+        if (z)
+        {
+            len = (int)(z - src);
+        }
+        text = (char*)xrealloc(NULL, (size_t)len + 1);
+        memcpy(text, src, (size_t)len);
+        text[len] = 0;
+    }
+    if (rc == 0 && prepare_source(text, file, &out->diags) < 0)
+    {
+        rc = -1;
+    }
+    if (rc == 0)
+    {
+        cc.dg = &out->diags;
+        cc.want_map = 1;
+        rc = compile_source(text, file, &pr, &cc);
+        if (rc == 0 && report_gaps(&pr, file, &out->diags))
+        {
+            rc = -1;
+        }
+        if (rc == 0)
+        {
+            for (b = 0; b < 2 && rc == 0; b++)
+            {
+                if (assemble_block(&pr.b[b], &out->blk[b]) < 0)
+                {
+                    diag_from_err(&out->diags, file);
+                    rc = -1;
+                }
+            }
+        }
+        if (rc < 0)
+        {
+            buf_free(&out->blk[0]);
+            buf_free(&out->blk[1]);
+        }
+        else
+        {
+            /*
+                The offset table holds even offsets only: a script of odd length puts the next one on an odd address,
+                and the game reads the USHORT operands of Ifel_ck, Else_ck and the other jump records through
+                that address (an address error on the R3000), so the room must not be written.
+            */
+            for (b = 0; b < 2; b++)
+            {
+                for (i = 0; i + 1 < pr.b[b].count; i++)
+                {
+                    const Scr* s = &pr.b[b].s[i];
+                    if (s->len & 1)
+                    {
+                        char nm[32];
+                        script_fn_name(nm, b, i);
+                        diag_add(&out->diags, SCD_SEV_ERROR, file, s->line, s->col, 0,
+                                 "%s is %d bytes long; the next script would start at an odd offset (end it with a Nop)", nm, s->len);
+                        rc = -1;
+                    }
+                }
+            }
+            if (rc < 0)
+            {
+                buf_free(&out->blk[0]);
+                buf_free(&out->blk[1]);
+            }
+        }
+        /* the scripts that compiled, with their place in the blocks when the blocks were built */
+        for (b = 0; b < 2; b++)
+        {
+            for (i = 0; i < pr.b[b].count; i++)
+            {
+                if (pr.b[b].s[i].present)
+                {
+                    out->n_scripts++;
+                }
+            }
+        }
+        if (out->n_scripts)
+        {
+            int k = 0;
+            out->scripts = (ScdScriptInfo*)xrealloc(NULL, (size_t)out->n_scripts * sizeof(ScdScriptInfo));
+            for (b = 0; b < 2; b++)
+            {
+                for (i = 0; i < pr.b[b].count; i++)
+                {
+                    const Scr* s = &pr.b[b].s[i];
+                    ScdScriptInfo* si;
+                    if (!s->present)
+                    {
+                        continue;
+                    }
+                    si = &out->scripts[k++];
+                    memset(si, 0, sizeof(*si));
+                    si->blk = b;
+                    si->idx = i;
+                    script_fn_name(si->name, b, i);
+                    si->line_first = s->line;
+                    si->line_last = s->line_last;
+                    si->off = rc == 0 ? s->boff : -1;
+                    si->len = s->len;
+                }
+            }
+        }
+        out->map = cc.map;
+        out->n_map = cc.nmap;
+        cc.map = NULL;
+    }
+    free(cc.map);
+    prog_free(&pr);
+    free(text);
+    out->ok = scd_diag_count(&out->diags, SCD_SEV_ERROR) == 0 && rc == 0;
+    if (!out->ok && scd_diag_count(&out->diags, SCD_SEV_ERROR) == 0)
+    {
+        diag_from_err(&out->diags, file);
+    }
+    g_sink = save;
+    API_END();
+    return out->ok ? SCD_OK : SCD_E_FAIL;
+}
+
+void scd_compiled_free(ScdCompiled* c)
+{
+    if (!c)
+    {
+        return;
+    }
+    buf_free(&c->blk[0]);
+    buf_free(&c->blk[1]);
+    free(c->scripts);
+    free(c->map);
+    scd_diag_free(&c->diags);
+    memset(c, 0, sizeof(*c));
+}
+
+/* decompile -> compile -> splice -> compare, on a buffer */
+static int roundtrip_buf(const UCHAR* d, long n, int* raw_scripts, int* total_scripts)
+{
+    int reg[2][2];
+    int nscr[2];
+    Buf text;
+    Buf b1;
+    Buf b2;
+    Buf res;
+    Stats* st = (Stats*)xrealloc(NULL, sizeof(Stats));
+    int rc = 0;
+    long i;
+    memset(&text, 0, sizeof(text));
+    memset(&b1, 0, sizeof(b1));
+    memset(&b2, 0, sizeof(b2));
+    memset(&res, 0, sizeof(res));
+    memset(st, 0, sizeof(*st));
+    err_clear();
+    if (!is_rdt(d, n))
+    {
+        fail("not an RDT file");
+        rc = -1;
+    }
+    if (rc == 0 && rdt_regions(d, n, reg) < 0)
+    {
+        rc = -1;
+    }
+    if (rc == 0 && decompile_regions(d, reg, "", &text, st, nscr) < 0)
+    {
+        rc = -1;
+    }
+    *raw_scripts = st->raw;
+    *total_scripts = st->scripts;
+    if (rc == 0)
+    {
+        buf_term(&text);
+        rc = compile_blocks((const char*)text.p, "<decompiled>", &b1, &b2);
+    }
+    if (rc == 0 && splice_rdt(d, n, &b1, &b2, &res) < 0)
+    {
+        rc = -1;
+    }
+    if (rc == 0)
+    {
+        if (res.n != n)
+        {
+            fail("size differs: %d vs %ld", res.n, n);
+            rc = -1;
+        }
+        else
+        {
+            for (i = 0; i < n; i++)
+            {
+                if (res.p[i] != d[i])
+                {
+                    fail("first difference at 0x%lX (%02X vs %02X)", i, res.p[i], d[i]);
+                    rc = -1;
+                    break;
+                }
+            }
+        }
+    }
+    if (rc == 0)
+    {
+        /* bare SCD round trip: the extracted bytes must equal the assembled blocks */
+        Buf bare;
+        memset(&bare, 0, sizeof(bare));
+        buf_put(&bare, b1.p, b1.n);
+        buf_put(&bare, b2.p, b2.n);
+        if (bare.n != reg[1][1] - reg[0][0] || memcmp(bare.p, d + reg[0][0], (size_t)bare.n))
+        {
+            fail("bare SCD differs from the extracted block bytes");
+            rc = -1;
+        }
+        else
+        {
+            int r2[2][2];
+            if (bare_regions(bare.p, bare.n, r2) < 0 || r2[1][0] != reg[1][0] - reg[0][0] || r2[1][1] != bare.n)
+            {
+                fail("bare SCD block split does not match");
+                rc = -1;
+            }
+        }
+        buf_free(&bare);
+    }
+    buf_free(&text);
+    buf_free(&b1);
+    buf_free(&b2);
+    buf_free(&res);
+    free(st);
+    ar_reset();
+    return rc;
+}
+
+int scd_roundtrip(const unsigned char* d, long n, const char* hdr_dir, ScdRoundtrip* out, ScdDiagList* dg)
+{
+    int rc;
+    ScdDiagList* save;
+    API_BEGIN(SCD_E_FATAL);
+    save = g_sink;
+    g_sink = dg;
+    memset(out, 0, sizeof(*out));
+    ensure_init();
+    err_clear();
+    rc = check_input(d, n, "round trip");
+    if (rc == 0)
+    {
+        load_emit_headers(hdr_dir);
+        rc = roundtrip_buf(d, n, &out->raw, &out->scripts);
+    }
+    out->ok = rc == 0;
+    if (rc < 0)
+    {
+        snprintf(out->err, sizeof(out->err), "%s", g_err);
+    }
+    g_sink = save;
+    API_END();
+    return SCD_OK;
+}
+
+/* --------------------------------------------------------- opcode table and browser tables */
+
+static ScdOpDesc g_pubop[256];
+static int g_pubop_idx[256];
+static int g_pubop_n;
+
+static const char* use_hint(int rule)
+{
+    switch (rule)
+    {
+    case R_BIT: return "BIT";
+    case R_AOTBANK: return "AOT_BANK";
+    case R_AOTBIT: return "AOT_BIT";
+    case R_AOTSET: return "AOT_SET";
+    case R_PARTS: return "PARTS";
+    case R_SUPER: return "SUPER";
+    case R_SUBPART: return "SUBPART";
+    case R_SEWORK: return "SEWORK";
+    case R_DOOR: return "DOOR";
+    default: return NULL;
+    }
+}
+
+static void pub_ops_build(void)
+{
+    int op;
+    g_pubop_n = 0;
+    memset(g_pubop, 0, sizeof(g_pubop));
+    for (op = 0; op < 256; op++)
+    {
+        const OpInfo* o = &g_ops[op];
+        ScdOpDesc* d;
+        int k;
+        g_pubop_idx[op] = -1;
+        if (!o->valid)
+        {
+            continue;
+        }
+        d = &g_pubop[g_pubop_n];
+        g_pubop_idx[op] = g_pubop_n++;
+        d->name = o->name;
+        d->op = op;
+        d->len = o->len;
+        d->is_pred = is_pred_op(op);
+        d->is_ctl = is_ctl_op(op) || op == OP_WHILE || op == OP_EDWHILE;
+        d->has_call = is_proto_op(op);
+        d->ret = is_int_op(op) ? "int" : "void";
+        for (k = 0; k < o->nf; k++)
+        {
+            const Field* f = &o->f[k];
+            ScdParam* p;
+            if (f->kind == 'x')
+            {
+                continue;
+            }
+            p = &d->param[d->nparam++];
+            p->name = f->name;
+            p->off = f->off;
+            p->size = f->size;
+            p->kind = f->kind;
+            p->group = f->use ? g_use[f->use - 1].group : NULL;
+            p->group_is_flags = f->use && g_use[f->use - 1].rule == R_MASK;
+            p->rule = f->use ? use_hint(g_use[f->use - 1].rule) : NULL;
+        }
+    }
+}
+
+int scd_op_count(void)
+{
+    int n;
+    API_BEGIN(0);
+    ensure_init();
+    n = g_pubop_n;
+    API_END();
+    return n;
+}
+
+const ScdOpDesc* scd_op_at(int i)
+{
+    const ScdOpDesc* d = NULL;
+    API_BEGIN(NULL);
+    ensure_init();
+    if (i >= 0 && i < g_pubop_n)
+    {
+        d = &g_pubop[i];
+    }
+    API_END();
+    return d;
+}
+
+const ScdOpDesc* scd_op_by_code(int op)
+{
+    const ScdOpDesc* d = NULL;
+    API_BEGIN(NULL);
+    ensure_init();
+    if (op >= 0 && op < 256 && g_pubop_idx[op] >= 0)
+    {
+        d = &g_pubop[g_pubop_idx[op]];
+    }
+    API_END();
+    return d;
+}
+
+const ScdOpDesc* scd_op_find(const char* name)
+{
+    const OpInfo* o;
+    const ScdOpDesc* d = NULL;
+    API_BEGIN(NULL);
+    ensure_init();
+    o = name ? find_op(name) : NULL;
+    if (o)
+    {
+        d = &g_pubop[g_pubop_idx[o->op]];
+    }
+    API_END();
+    return d;
+}
+
+int scd_script_kind(const char* name, int* idx)
+{
+    int dummy;
+    return script_name(name ? name : "", idx ? idx : &dummy);
+}
+
+/* The symbols of the headers, copied so that they survive the table growing. */
+
+static ScdSymbol* g_pubsym;
+static int g_npubsym;
+static int g_pubsym_gen = -1;
+
+static void pub_syms_free(void)
+{
+    free(g_pubsym);
+    g_pubsym = NULL;
+    g_npubsym = 0;
+    g_pubsym_gen = -1;
+}
+
+int scd_symbols(const ScdSymbol** out)
+{
+    int n;
+    API_BEGIN(0);
+    ensure_init();
+    if (g_pubsym_gen != g_hdr_gen)
+    {
+        int i;
+        free(g_pubsym);
+        g_npubsym = g_nsym_builtin;
+        g_pubsym = (ScdSymbol*)xrealloc(NULL, (size_t)(g_npubsym ? g_npubsym : 1) * sizeof(ScdSymbol));
+        for (i = 0; i < g_npubsym; i++)
+        {
+            ScdSymbol* s = &g_pubsym[i];
+            memset(s, 0, sizeof(*s));
+            snprintf(s->name, sizeof(s->name), "%s", g_sym[i].name);
+            s->val = g_sym[i].val;
+            s->group = g_sym[i].grp >= 0 && g_sym[i].grp < g_ngrp ? g_sym[i].grp : -1;
+            s->group_name = s->group >= 0 ? g_grp[s->group].name : NULL;
+            s->group_is_flags = s->group >= 0 && g_grp[s->group].flags;
+            s->doc = scd_const_doc(s->name);
+        }
+        g_pubsym_gen = g_hdr_gen;
+    }
+    if (out)
+    {
+        *out = g_pubsym;
+    }
+    n = g_npubsym;
+    API_END();
+    return n;
+}
+
+int scd_group_count(void)
+{
+    int n;
+    API_BEGIN(0);
+    n = g_ngrp;
+    API_END();
+    return n;
+}
+
+int scd_group_at(int i, ScdGroupInfo* out)
+{
+    int ok = 0;
+    API_BEGIN(0);
+    if (i >= 0 && i < g_ngrp && out)
+    {
+        memset(out, 0, sizeof(*out));
+        snprintf(out->name, sizeof(out->name), "%s", g_grp[i].name);
+        out->is_flags = g_grp[i].flags;
+        out->count = g_grp[i].n;
+        out->doc = scd_group_doc(g_grp[i].name);
+        ok = 1;
+    }
+    API_END();
+    return ok;
+}
+
+int scd_group_find(const char* name)
+{
+    int g;
+    API_BEGIN(-1);
+    g = name ? group_find(name) : -1;
+    API_END();
+    return g;
+}
+
+int scd_eval(const char* expr, long* v, ScdDiag* err)
+{
+    Ps p;
+    int rc = SCD_E_FAIL;
+    long val = 0;
+    API_BEGIN(SCD_E_FATAL);
+    ensure_init();
+    err_clear();
+    if (g_nloaded == 0)
+    {
+        load_emit_headers(NULL);
+    }
+    if (lex(expr ? expr : "", &p, "<expression>") == 0)
+    {
+        if (ex_const(&p, &val) == 0 && CUR(&p).kind == T_EOF)
+        {
+            rc = SCD_OK;
+        }
+        else if (g_err[0] == 0)
+        {
+            perr(&p, "unexpected '%s'", CUR(&p).s);
+        }
+        free(p.t);
+    }
+    if (rc == SCD_OK)
+    {
+        if (v)
+        {
+            *v = val;
+        }
+    }
+    else if (err)
+    {
+        memset(err, 0, sizeof(*err));
+        err->sev = SCD_SEV_ERROR;
+        snprintf(err->file, sizeof(err->file), "%s", g_e.file);
+        err->line = g_e.line;
+        err->col = g_e.col;
+        err->len = g_e.len;
+        snprintf(err->msg, sizeof(err->msg), "%s", g_e.msg);
+    }
+    API_END();
+    return rc;
+}
+
+/* Candidate lists for the argument of an opcode call. */
+
+static int cand_add(ScdCand* out, int max, int n, const char* text, const char* insert, long val, const char* group)
+{
+    if (out && n < max)
+    {
+        snprintf(out[n].text, sizeof(out[n].text), "%s", text);
+        snprintf(out[n].insert, sizeof(out[n].insert), "%s", insert);
+        out[n].val = val;
+        snprintf(out[n].group, sizeof(out[n].group), "%s", group ? group : "");
+    }
+    return n + 1;
+}
+
+static int cand_group(const char* gname, ScdCand* out, int max, int n)
+{
+    int g = group_find(gname);
+    int i;
+    for (i = 0; g >= 0 && i < g_grp[g].n; i++)
+    {
+        const Sym* s = &g_sym[g_grp[g].mem[i]];
+        n = cand_add(out, max, n, s->name, s->name, s->val, gname);
+    }
+    return n;
+}
+
+/* The index among the call parameters of the field called name, or -1. */
+static int param_index(const OpInfo* o, const char* name)
+{
+    int k;
+    int n = 0;
+    for (k = 0; k < o->nf; k++)
+    {
+        if (o->f[k].kind == 'x')
+        {
+            continue;
+        }
+        if (!strcmp(o->f[k].name, name))
+        {
+            return n;
+        }
+        n++;
+    }
+    return -1;
+}
+
+static int prev_value(const char* const* prev, int nprev, int i, long* v)
+{
+    ScdDiag e;
+    return i >= 0 && i < nprev && prev[i] && scd_eval(prev[i], v, &e) == SCD_OK;
+}
+
+int scd_field_candidates(const char* opname, int arg, const char* const* prev_args, int nprev, ScdCand* out, int max)
+{
+    const OpInfo* o;
+    const Field* f = NULL;
+    const ParamUse* u;
+    int k;
+    int cnt = 0;
+    int n = 0;
+    API_BEGIN(0);
+    ensure_init();
+    o = opname ? find_op(opname) : NULL;
+    for (k = 0; o && k < o->nf; k++)
+    {
+        if (o->f[k].kind == 'x')
+        {
+            continue;
+        }
+        if (cnt++ == arg)
+        {
+            f = &o->f[k];
+            break;
+        }
+    }
+    if (f && f->use)
+    {
+        u = &g_use[f->use - 1];
+        switch (u->rule)
+        {
+        case R_ENUM:
+        case R_MASK:
+            n = cand_group(u->group, out, max, n);
+            break;
+        case R_PARTS:
+            n = cand_group("WORK_KIND", out, max, n);
+            n = cand_group("WORK_PARTS", out, max, n);
+            break;
+        case R_SUPER:
+            n = cand_group("SUPER_KIND", out, max, n);
+            break;
+        case R_SUBPART:
+            n = cand_group("SUPER_SUB_PART", out, max, n);
+            break;
+        case R_SEWORK:
+            n = cand_group("WORK_KIND", out, max, n);
+            break;
+        case R_DOOR:
+            n = cand_group("DOOR_TYPE", out, max, n);
+            n = cand_group("DOOR_FLAG", out, max, n);
+            break;
+        case R_AOTBANK:
+            n = cand_group("FLAG_BANK", out, max, n);
+            break;
+        case R_AOTSET:
+            n = cand_group("SET_OP", out, max, n);
+            break;
+        case R_BIT:
+        case R_AOTBIT:
+            {
+                long bank = -1;
+                long id = -1;
+                int have_bank;
+                int bi = u->rule == R_BIT ? param_index(o, "Flag") : param_index(o, "Data0");
+                have_bank = prev_value(prev_args, nprev, bi, &bank);
+                if (u->rule == R_AOTBIT && !(prev_value(prev_args, nprev, param_index(o, "Id"), &id) && flag_chg_area_id(id)))
+                {
+                    have_bank = 0;
+                    break;
+                }
+                for (k = 0; k < g_nsym_builtin; k++)
+                {
+                    int b;
+                    int bit;
+                    int row;
+                    for (row = 0; row < NFLAGROW; row++)
+                    {
+                        if (flag_sym_bit(k, row, &b, &bit))
+                        {
+                            if (!have_bank || b == bank)
+                            {
+                                char nm[96];
+                                if (scd_flag_bit_name(b, bit, nm, sizeof(nm)))
+                                {
+                                    const char* gn = g_flagrows[row].bank;
+                                    char shown[64];
+                                    snprintf(shown, sizeof(shown), "%s", g_sym[k].name);
+                                    n = cand_add(out, max, n, shown, nm, bit, gn);
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    API_END();
+    return n;
+}
+
+/* ------------------------------------------------------------------------- disassembly */
+
+int scd_disasm(const unsigned char* script, int len, int blk, int nscr_init, int nscr_event, ScdInsn** out, int* n)
+{
+    ScdInsn* a = NULL;
+    int cnt = 0;
+    int cap = 0;
+    int pos = 0;
+    Buf t;
+    PR pr;
+    API_BEGIN(SCD_E_FATAL);
+    ensure_init();
+    *out = NULL;
+    *n = 0;
+    if (!script || len < 0)
+    {
+        API_END();
+        return SCD_E_FAIL;
+    }
+    memset(&pr, 0, sizeof(pr));
+    pr.out = &t;
+    pr.d = script;
+    pr.blk = blk ? 1 : 0;
+    pr.nscr[0] = nscr_init;
+    pr.nscr[1] = nscr_event;
+    memset(&t, 0, sizeof(t));
+    while (pos < len)
+    {
+        Insn in;
+        ScdInsn* r;
+        if (cnt >= cap)
+        {
+            cap = cap ? cap * 2 : 64;
+            a = (ScdInsn*)xrealloc(a, (size_t)cap * sizeof(ScdInsn));
+        }
+        r = &a[cnt++];
+        memset(r, 0, sizeof(*r));
+        r->off = pos;
+        r->target = -1;
+        t.n = 0;
+        if (decode_one(script, pos, len, &in, 1) < 0)
+        {
+            r->op = script[pos];
+            r->len = 1;
+            buf_fmt(&t, "raw(0x%02X)", script[pos]);
+        }
+        else
+        {
+            r->op = in.op;
+            r->len = in.len;
+            if (!in.canon)
+            {
+                int j;
+                buf_str(&t, "raw(");
+                for (j = 0; j < in.len; j++)
+                {
+                    buf_fmt(&t, "%s0x%02X", j ? ", " : "", script[pos + j]);
+                }
+                buf_str(&t, ")");
+            }
+            else if (in.op == OP_WHILE || in.op == OP_EDWHILE)
+            {
+                buf_fmt(&t, "%s(", g_ops[in.op].name);
+                print_terms(&pr, in.term, in.nterm);
+                buf_str(&t, ")");
+                r->target = insn_target(script, &in);
+            }
+            else if (is_ctl_op(in.op))
+            {
+                buf_str(&t, g_ops[in.op].name);
+                r->target = insn_target(script, &in);
+            }
+            else
+            {
+                print_call(&pr, pos, in.op);
+            }
+        }
+        if (r->target >= 0)
+        {
+            buf_fmt(&t, " -> 0x%04X", r->target);
+        }
+        buf_u8(&t, 0);
+        snprintf(r->text, sizeof(r->text), "%s", (const char*)t.p);
+        pos += r->len;
+    }
+    buf_free(&t);
+    *out = a;
+    *n = cnt;
+    API_END();
+    return SCD_OK;
+}
+
+void scd_free_mem(void* p)
+{
+    scd_xfree(p);
+}

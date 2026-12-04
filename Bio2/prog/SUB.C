@@ -28,6 +28,9 @@
 MEMORY_MANAGE Mem_man[8];           // free-work allocation table, filled by Get_work and searched by Free_work
 MEMORY_MANAGE* pCmem_man = Mem_man; // next free slot in Mem_man
 
+// saved main stack pointer: set by SetSpadStack, loaded back by ResetSpadStack and SetSpadStack2
+static ULONG* pStack_bak;
+
 VOID Vram_clr(USHORT x, USHORT y, USHORT w, USHORT h)
 {
     auto RECT Rect; // VRAM rectangle to clear
@@ -151,7 +154,7 @@ ULONG Mapping_tmd(ULONG Mode, ULONG* pTmd_adr, ULONG Ctp, ULONG Ccl)
     if (Mode == 0)
     {
         // copy the texture records to the block ending at 0x8018FFF0
-        pPrim = (ULONG*)(0x8018FFF0 - Psize);
+        pPrim = (ULONG*)(TMD_TEX_END - Psize);
         memcpy16(pPrim, pPrim2, Psize);
 
         for (i = 0; i < nObj; i++)
@@ -398,15 +401,12 @@ VOID Set_front_pos(ENEMY_WORK* pEm)
     pEm->Fpos_z = Svec.vz + (SHORT)pEm->Pos_z;
 }
 
-// saved main stack pointer: set by SetSpadStack, loaded back by ResetSpadStack and SetSpadStack2
-static ULONG* pStack_bak;
-
 VOID SetSpadStack(VOID)
 {
     G.System_flg |= SYS_SPAD_STACK;
 #if defined(__mips__) || defined(__psx__) || defined(__R3000__)
     __asm__ volatile ("move $8, %0\n\tsw $29, 0($8)" : : "r"(&pStack_bak) : "$8", "memory");
-    __asm__ volatile ("move $29, %0" : : "r"(0x1F8003FC));
+    __asm__ volatile ("move $29, %0" : : "r"(SPAD_STACK_TOP));
 #endif
 }
 

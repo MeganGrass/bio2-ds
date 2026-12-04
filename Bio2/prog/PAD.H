@@ -24,15 +24,12 @@ typedef struct VIB_REQ
     USHORT Pow_cur;   // power accumulator (power << 7)
 } VIB_REQ;
 
-extern USHORT Key_type[][16];   // button-mask table, 16 USHORT per Key_idx row
-
 extern UCHAR Pad_device_now;    // pad mode: 4 digital, 7 analog, 0 none or other (also used by CONFIG.C)
 extern UCHAR Pl_stk_in;         // set while d-pad left/right is held, or in demo mode (also used by PLAYER.C)
 extern UCHAR Pad_speed_scale_tbl[12];   // turn speed scale, indexed by Ana_mode (read by PLAYER.C)
 
 extern UCHAR Act_mtr_lv[];      // actuator buffer for PadSetAct, 2 bytes: small and large motor; declared unsized
 extern UCHAR Ex_demo_skip;      // while set, Pad_set ignores the demo-ending press and end-of-data
-extern UCHAR Vib_ok_id;         // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
 
 /*
     per-frame pad update: read the port 1 pad mode, set up and drive the

@@ -29,9 +29,15 @@
 #define EM_PLDM    Em122_Pldm
 #endif
 
-extern VOID Pad_vib_set0(LONG Time, LONG Attr);                                   // pad vibration: fixed power, small motor
-extern VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr);      // pad vibration: large motor, power fades from Pow_st to Pow_ed
-extern ULONG Flg_ck(ULONG* p, ULONG x);                                           // used by Em22_Init
+#define EM22_ATTR_DM_RECOVER       0x0001  // Em22_damage_after_ck/Em22_dm_no: latches across a nested Em22_mv dispatch so Em22_mv0f's attack-decision switch steers back into the tongue-attack branch instead of rolling a fresh random choice; cleared at Em22_mv0f's exit label and right after the nested dispatch call. While set, Em22_search_lv0/lv1 (past their early exits) return the player
+#define EM22_ATTR_MOVING           0x0002  // a chase/approach Move_no is currently playing; Em22_mv08/Em22_mv09 test it to skip the Mot_play2 blend transition on re-entry, and Em22_mv0a clears it once the pounce-jump windup replaces the chase motion
+#define EM22_ATTR_MUTE_SEQ_SOUND   0x0004  // Em22_mv12: scripted-event ("Sce_free0") pose; disables EM_MAIN's per-frame Em_seq_sound call while set
+#define EM22_ATTR_WALL_XZ_DONE     0x0010  // Wall_turning skips the XZ approach while set; set on reaching Dest_x/Dest_z, on reaching Dest_y, or by Wall_turn_init
+#define EM22_ATTR_WALL_Y_DONE      0x0020  // Wall_turning skips the Y approach while set; only Wall_turn_init sets it (reaching Dest_y sets WALL_XZ_DONE instead)
+#define EM22_ATTR_WALL_CLIMB_UP    0x0040  // Em22_mv01: set with CLIMB_DOWN at the first wall turn and cleared when that turn ends; Em22_damage_ck picks Damage_no 0 and Em22_die_ck Damage_no 3 while set
+#define EM22_ATTR_WALL_CLIMB_DOWN  0x0080  // Em22_mv01: set with CLIMB_UP, cleared when the second wall turn ends; for a work on a wall or above ground, Em22_damage_ck picks Damage_no 5 and Em22_die_ck Damage_no 4
+#define EM22_ATTR_SKIP_SCA_CK      0x0100  // Em22_mv07: snapped onto the wall surface by Sca_get_pos; skips EM_MAIN's Sca_ck_em collision check for one frame, restoring Sca_old_x/z instead
+#define EM22_ATTR_JUMP_FALL        0x0200  // Em22_mv0a: airborne during the pounce-jump drop; Em22_damage_ck/Em22_die_ck pick the mid-air damage reaction (Damage_no 7) and death reaction (Damage_no 5) while set
 
 // functions of EM22.C
 

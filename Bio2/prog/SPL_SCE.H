@@ -21,6 +21,8 @@
 */
 extern VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
+#ifdef _SPL_SCE_C_
+
 /*
     runs Spl_sce_mv00 with the room motion tables
 */
@@ -202,5 +204,7 @@ static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register
     Add_speedXYZ (twice on a dual-move frame) and plays footstep sounds
 */
 static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+
+#endif      // _SPL_SCE_C_
 
 #endif // SPL_SCE_H

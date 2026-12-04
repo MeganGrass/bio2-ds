@@ -8,6 +8,8 @@
  *  D:\Bio2\prog\DOOR.C
  */
 
+#define _DOOR_C_
+
 #include "DEF\TYPES.H"
 #include "ROOM.H"
 #include <ASM.H>
@@ -38,6 +40,7 @@
 #include "SUB.H"
 #include "CONFIG.H"
 #include "GAME.H"
+#include "DEF\BYTECODE.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
@@ -45,79 +48,7 @@
 // the door data, work and sound header buffers have no pointer variable: each is addressed as a
 // constant (DOOR_DATA_ADDR / DOOR_MEM_ADDR / DOOR_SND_HEAD_ADDR in DEF\MEM_MAP.H)
 
-// packed lock-message glyph strings (see door_msg_ptr)
-UCHAR door_msg[0x3C] =
-{
-    44,    // 0 //
-    72,    // 1 //
-    65,    // 2 //
-    61,    // 3 //
-    79,    // 4 //
-    65,    // 5 //
-    0,     // 6 //
-    83,    // 7 //
-    61,    // 8 //
-    69,    // 9 //
-    80,    // 10 //
-    0,     // 11 //
-    61,    // 12 //
-    0,     // 13 //
-    73,    // 14 //
-    69,    // 15 //
-    74,    // 16 //
-    81,    // 17 //
-    80,    // 18 //
-    65,    // 19 //
-    1,     // 20 //
-    254,   // 21 //
-    0,     // 22 //
-    48,    // 23 //
-    68,    // 24 //
-    65,    // 25 //
-    0,     // 26 //
-    79,    // 27 //
-    69,    // 28 //
-    64,    // 29 //
-    65,    // 30 //
-    0,     // 31 //
-    76,    // 32 //
-    61,    // 33 //
-    63,    // 34 //
-    71,    // 35 //
-    0,     // 36 //
-    69,    // 37 //
-    79,    // 38 //
-    0,     // 39 //
-    62,    // 40 //
-    65,    // 41 //
-    69,    // 42 //
-    74,    // 43 //
-    67,    // 44 //
-    254,   // 45 //
-    0,     // 46 //
-    65,    // 47 //
-    77,    // 48 //
-    81,    // 49 //
-    69,    // 50 //
-    76,    // 51 //
-    76,    // 52 //
-    65,    // 53 //
-    64,    // 54 //
-    1,     // 55 //
-    254,   // 56 //
-    0,     // 57 //
-    0,     // 58 //
-    0      // 59 //
-};
-
-// offsets into door_msg for the three lock messages
-USHORT door_msg_ptr[4] =
-{
-    0,    // 0 //
-    23,   // 1 //
-    47,   // 2 //
-    0     // 3 //
-};
+#include "DEF\MSG_DOOR.H"
 
 MATRIX D_LIGHTMATRIX = // light transform matrix for door lighting (Door_Trans)
 {
@@ -131,66 +62,7 @@ MATRIX D_COLORMATRIX = // color transform matrix for door lighting (Door_Trans)
     { 0, 0, 0 }
 };
 
-// FILECODE indices of the DOOR*_DO2 texture/sound files, by Dtex_type
-USHORT Dtex_file[56] =
-{
-    DOOR00_DO2,   // 0  //
-    DOOR01_DO2,   // 1  //
-    DOOR02_DO2,   // 2  //
-    DOOR03_DO2,   // 3  //
-    DOOR04_DO2,   // 4  //
-    DOOR05_DO2,   // 5  //
-    DOOR06_DO2,   // 6  //
-    DOOR07_DO2,   // 7  //
-    DOOR08_DO2,   // 8  //
-    DOOR09_DO2,   // 9  //
-    DOOR0A_DO2,   // 10 //
-    DOOR0B_DO2,   // 11 //
-    DOOR0C_DO2,   // 12 //
-    DOOR0D_DO2,   // 13 //
-    DOOR0E_DO2,   // 14 //
-    DOOR0F_DO2,   // 15 //
-    DOOR10_DO2,   // 16 //
-    DOOR11_DO2,   // 17 //
-    DOOR12_DO2,   // 18 //
-    DOOR13_DO2,   // 19 //
-    DOOR14_DO2,   // 20 //
-    DOOR15_DO2,   // 21 //
-    DOOR16_DO2,   // 22 //
-    DOOR17_DO2,   // 23 //
-    DOOR18_DO2,   // 24 //
-    DOOR19_DO2,   // 25 //
-    DOOR1A_DO2,   // 26 //
-    DOOR1B_DO2,   // 27 //
-    DOOR1C_DO2,   // 28 //
-    DOOR1D_DO2,   // 29 //
-    DOOR1E_DO2,   // 30 //
-    DOOR1F_DO2,   // 31 //
-    DOOR20_DO2,   // 32 //
-    DOOR21_DO2,   // 33 //
-    DOOR22_DO2,   // 34 //
-    DOOR23_DO2,   // 35 //
-    DOOR24_DO2,   // 36 //
-    DOOR25_DO2,   // 37 //
-    DOOR26_DO2,   // 38 //
-    DOOR27_DO2,   // 39 //
-    DOOR28_DO2,   // 40 //
-    DOOR29_DO2,   // 41 //
-    DOOR2A_DO2,   // 42 //
-    DOOR2B_DO2,   // 43 //
-    DOOR2C_DO2,   // 44 //
-    DOOR2D_DO2,   // 45 //
-    DOOR2E_DO2,   // 46 //
-    DOOR2F_DO2,   // 47 //
-    DOOR30_DO2,   // 48 //
-    DOOR31_DO2,   // 49 //
-    DOOR32_DO2,   // 50 //
-    DOOR33_DO2,   // 51 //
-    DOOR34_DO2,   // 52 //
-    DOOR35_DO2,   // 53 //
-    DOOR36_DO2,   // 54 //
-    DOOR00_DO2    // 55 //
-};
+#include "DEF\FILE_DO2.H"
 
 // pDoor and Door_init_flg are DOOR.C's own .bss block (object statics come before the commons); only DOOR.C uses them
 static DOOR* pDoor;             // current door memory block
@@ -272,6 +144,11 @@ DOOR_PROC pDoor_proc_tbl[4] =
     Door_exit,
     NULL
 };
+
+DOOR_WORK* pDwork[10];     // door work slot pointers, set by Door_init (all zero before that)
+UCHAR Fade_rtn;     // tentative definition (real definition is in SND.C)
+
+#define DOOR_OT_NEAR_ENTRY 511     // base entry in G.pOt1 for OT select 0x80 (0x7FC byte offset / 4)
 
 VOID Door_main(VOID)
 {
@@ -483,8 +360,6 @@ Door_exit_wait:
     Task_exit();
 }
 
-typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: the second half starts 0x1400 ULONGs (0x5000 bytes) into pPrepacket
-
 static VOID Door_Trans(VOID)
 {
     DOOR* pDoor_tmp;            // local alias for the global pDoor
@@ -588,8 +463,6 @@ static VOID Door_Trans(VOID)
         }
     }
 }
-
-#define DOOR_OT_NEAR_ENTRY 511     // base entry in G.pOt1 for OT select 0x80 (0x7FC byte offset / 4)
 
 VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 {
@@ -767,26 +640,6 @@ VOID Door_model_init(DOOR_WORK* pTmpDwork, ULONG Model_no)
     pDoor->pPrepacket = Tmd_adr;
 }
 
-// Door_model_set script record (22 bytes), read in place from pSce->Data; field names mirror the DOOR_WORK fields
-// the bytes are copied into (Unk_00 is not read here, Unk_01 selects the pDwork slot)
-typedef struct
-{
-    UCHAR Unk_00;       // the byte at the script cursor (opcode position); not read here
-    UCHAR Unk_01;       // pDwork slot index
-    UCHAR Id;           // stored as DOOR_WORK Id
-    UCHAR Unk_03;       // stored as DOOR_WORK Type
-    UCHAR Be_flg;       // stored as DOOR_WORK Be_flg
-    UCHAR Unk_05;       // stored as DOOR_WORK Model_no
-    USHORT Unk_06;      // stored as DOOR_WORK Attribute2
-    SHORT Attribute;    // stored as DOOR_WORK Attribute
-    SHORT Pos_x;        // stored as DOOR_WORK Pos_x
-    SHORT Pos_y;        // stored as DOOR_WORK Pos_y
-    SHORT Pos_z;        // stored as DOOR_WORK Pos_z
-    SHORT Cdir_x;       // stored as DOOR_WORK Cdir_x
-    USHORT Cdir_y;      // stored as DOOR_WORK Cdir_y
-    USHORT Cdir_z;      // stored as DOOR_WORK Cdir_z
-} DOOR_MODEL_SET_REC;
-
 ULONG Door_model_set(SCE_TASK* pSce)
 {
     USHORT Attribute2;      // this record's Attribute2 field, before zero-extension into Free_flg
@@ -837,7 +690,6 @@ ULONG Door_model_set(SCE_TASK* pSce)
 
 VOID Door_snd_trans(VOID)
 {
-    typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
     SHORT Bg_clr_sw;        // one-shot flag: background already cleared this call
     ULONG Sound_size;       // door sound data size, from Dinfo[]
     DOOR_INFO* pDoor_info;  // this door's Dinfo[] entry
@@ -1024,7 +876,3 @@ VOID Bgm_unlock_ck(VOID)
         }
     }
 }
-
-DOOR_WORK* pDwork[10];     // door work slot pointers, set by Door_init (all zero before that)
-
-UCHAR Fade_rtn;     // tentative definition (real definition is in SND.C)
