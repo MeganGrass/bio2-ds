@@ -7,33 +7,25 @@
  *
  *  D:\Bio2\prog\SCE_AT.C
  */
+
 #include "DEF\TYPES.H"
-#include <LIBCD.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include <STRINGS.H>
-#include "GAME.H"
-#include "CD.H"
-#include "ROOM.H"
 #include "SCE_AT.H"
-#include "DOOR.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
+#include "GAME.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "OMA.H"
 #include "PAD.H"
+#include "PLAYER.H"
+#include "ROOM.H"
 #include "SCE0.H"
 #include "SCE1.H"
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "GAME.H"
-#include "PLAYER.H"
-#include "PL_WEP.H"
-#include "SCE2.H"
 #include "DEF\FLAG.H"
 #include "DEF\SCENARIO.H"
 
@@ -339,9 +331,9 @@ ULONG Sce_Item(VOID* pAot)
     G.pAot_data = pCAot;
     if ((G.System_flg & SYS_ALT_DATA_SET) != 0 && G.Get_item_id == 0x1E)
     {
-        pItem->Data1 = 2;
+        pItem->nItem = 2;
     }
-    if ((pItem->Free & ITEM_ACTION_KNEEL) != 0)
+    if ((pItem->Action & ITEM_ACTION_KNEEL) != 0)
     {
         G.Player.Routine_1 = 6;
         G.Player.Routine_2 = 0;
@@ -626,9 +618,9 @@ ULONG Sce_Hikidashi(VOID* pAot)
             Flg_addr = pG->SaveData.Item_flg;
         }
 
-        // Data2 of the item AOT is the taken-flag index tested in Flg_addr
+        // Item_flg of the item AOT is the taken-flag index tested in Flg_addr
         pItem = (SCE_ITEM_DATA*)&pG->Sce_aot[pDat[1]]->Data;
-        if (!Flg_ck(Flg_addr, (USHORT)pItem->Data2))
+        if (!Flg_ck(Flg_addr, (USHORT)pItem->Item_flg))
         {
             if (!Flg_ck(pG->SaveData.Key_flg, pDat[0]))
             {
@@ -753,7 +745,7 @@ VOID Hikidashi_entrance(VOID)
         Cut_change(pG->SaveData.Cut_no_old);
         pG->SaveData.Cut_no = pG->SaveData.Cut_no_old;
         G.Status_flg |= STAT_CAM_LOCK;
-        pG->Get_item_id = Moji.Mess_item = pItem_dat->Data0;
+        pG->Get_item_id = Moji.Mess_item = pItem_dat->iItem;
         pG->Front_func_rtn--;
         break;
 

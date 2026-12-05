@@ -11,18 +11,15 @@
 #include "DEF\TYPES.H"
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include "CD.H"
 #include "PC_SYS.H"
+#include "MAIN.H"
+#include "MONITOR.H"
 #include "PAD.H"
 #include "PC_EVENT.H"
-#include "MAIN.H"
-#include "MEM_CARD.H"
-#include "MONITOR.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 // "]" (console new line), printed by Keyboard_Input
 const UCHAR PcStr[8] =
@@ -259,7 +256,7 @@ ULONG Keyboard(VOID)
         }
         if (Moved)
         {
-            Snd_se_stad(0x2100000, (VECTOR*)0);
+            Snd_se_stad(0x2100000, NULL);
         }
     }
 
@@ -288,7 +285,7 @@ ULONG Keyboard(VOID)
 
     if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
-        Snd_se_stad(0x2090000, (VECTOR*)0);
+        Snd_se_stad(0x2090000, NULL);
         Code = pCom->Kx + (SCHAR)pCom->Ky * 10;
         pCom->Moji_code = Code;
         if (Code == 9)
@@ -335,7 +332,7 @@ ULONG Wframe_in_out(VOID)
     switch (G.Up_key_rtn)
     {
     case 1:
-        Snd_se_stad(0x2060000, (VECTOR*)0);
+        Snd_se_stad(0x2060000, NULL);
         // fall through
     case 5:
         G.Up_wnd_rtn = 0;
@@ -349,7 +346,7 @@ ULONG Wframe_in_out(VOID)
         goto Done;
 
     case 2:
-        Snd_se_stad(0x2070000, (VECTOR*)0);
+        Snd_se_stad(0x2070000, NULL);
         // fall through
     case 6:
         Keyboard_set(0, 0, 0, 0x80);
@@ -362,7 +359,7 @@ ULONG Wframe_in_out(VOID)
         goto Move;
 
     case 3:
-        Snd_se_stad(0x2060000, (VECTOR*)0);
+        Snd_se_stad(0x2060000, NULL);
         // fall through
     case 7:
         X = 0x10;
@@ -374,7 +371,7 @@ ULONG Wframe_in_out(VOID)
         goto Move;
 
     case 4:
-        Snd_se_stad(0x2070000, (VECTOR*)0);
+        Snd_se_stad(0x2070000, NULL);
         // fall through
     case 8:
         X = 0x10;
@@ -551,7 +548,7 @@ ULONG Cprint(ULONG Speed, UCHAR* pMess, ULONG* Mend)
             pCom->Cy--;
             Console_roll_up();
         }
-        Snd_se_stad(0x2100000, (VECTOR*)0);
+        Snd_se_stad(0x2100000, NULL);
 
         pCom->pMess++;
         if ((Speed != 0) && (Ret_flg != 0))
@@ -560,7 +557,7 @@ ULONG Cprint(ULONG Speed, UCHAR* pMess, ULONG* Mend)
         }
     }
 
-    pCom->pMess_start = (UCHAR*)0;
+    pCom->pMess_start = NULL;
     *Mend = 1;
     return 1;
 }
@@ -712,7 +709,7 @@ VOID Dr_mode_set(VOID)
     do
     {
         Slot--;
-        SetDrawMode(&pCom->Dr_mode[G.Cbuf_id][Slot], 0, 0, 0x85, (RECT*)0);
+        SetDrawMode(&pCom->Dr_mode[G.Cbuf_id][Slot], 0, 0, 0x85, NULL);
         i--;
         AddPrim(&G.Ot1[G.Cbuf_id][Slot], &pCom->Dr_mode[G.Cbuf_id][Slot]);
     } while (i != 0);

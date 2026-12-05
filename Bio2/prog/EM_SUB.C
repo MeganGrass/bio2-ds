@@ -9,35 +9,22 @@
  */
 
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "DEF\GTE_OPS.H"
-#include "ROOM.H"
-#include <ASM.H>
 #include <INLINE_C.H>
-#include <LIBCD.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <MALLOC.H>
-#include <STDIO.H>
-#include <STRINGS.H>
-#include <TYPES.H>
 #include "EM_SUB.H"
 #include "JOINT.H"
-#include "LINE_SCR.H"
 #include "MAIN.H"
-#include "DEF\DIV_CK.H"
 #include "MD_SUB.H"
-#include "SCE1.H"
-#include "SND.H"
-#include "SPL_AUTO.H"
-#include "SUB.H"
-#include "ESP_R.H"
 #include "PLAYER.H"
-#include "SPL.H"
-#include "DEF\FLAG.H"
+#include "ROOM.H"
+#include "SND.H"
+#include "SUB.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\DIV_CK.H"
+#include "DEF\FLAG.H"
 
 // byte access into packed primitive words (UV / CLUT / tpage fields)
 #define PKT_GET8(p)     (*(CHAR*)(p))
@@ -272,7 +259,7 @@ LONG L_pos_ckXZM(MATRIX* pM, VECTOR* pP, ULONG Ll, SVECTOR* pSv)
     VECTOR V;       // Sv transformed by pM and translated, i.e. the tested world point
 
     // vx and vy are copied together as one word, vz separately.
-    if (pSv == (SVECTOR*)0x0)
+    if (pSv == NULL)
     {
         *(ULONG*)&Sv.vx = 0;
         Sv.vz = 0;
@@ -1932,7 +1919,7 @@ VOID Rbj_set(VOID)
 
     pRbj = (G.pRoom)->pRbj;
     Em_no = 0;
-    if (pRbj != (ULONG*)0x0)
+    if (pRbj != NULL)
     {
         Rec_cnt = (CHAR)pRbj[1];
         pKan_ofs = (INT*)((INT)pRbj + *pRbj);

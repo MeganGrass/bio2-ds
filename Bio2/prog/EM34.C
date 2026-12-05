@@ -7,23 +7,29 @@
  *
  *  D:\Bio2\prog\EM34.C
  */
+// ROOT_CK.H declares some functions for this file with an INT return type, which the matching build needs
+#define ROOT_CK_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
 #include "EM34.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "PL_WEP.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
 
 /*
     linked into two overlays from the same source; only the enemy-number-specific
     entry names differ (Em134/Em234, Pldamege_Em134/234, Pldie_Em134/234), selected
     by OVL_36
 */
-
-// objects defined in other translation units
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
-extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];    // ATTACK.H: ATTACK_WEAPON_EM[19]
-extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];    // ATTACK.H: ATTACK_WEAPON_EM[19]
-extern UCHAR* pEnemy_damage_tbl[];    // PL_WEP.C: ATTACK_WEAPON_EM *[48]
-
-extern LONG Ground_in_flg, Ground_in_pos;    // set by Sca_get_ground (SCA.C)
 
 // life tables named for enemies 23, 2A and 2B (and a second _flg40 set); no
 // code in this file reads them
@@ -5009,10 +5015,7 @@ static VOID Em34_Jh_move(ENEMY_WORK* pEm)
     Jh_sort(pEm, pP_ptr);
 }
 
-static VOID Em34_core_set_dest(No, D_x, D_y)
-UCHAR No;
-SHORT D_x;
-SHORT D_y;
+static VOID Em34_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y)
 {
     MEDAMA* pMe;    // eyeball state slot selected by No (Em34_Me[No])
 

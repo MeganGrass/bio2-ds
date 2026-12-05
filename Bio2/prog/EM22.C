@@ -21,11 +21,28 @@
     points.
  */
 #define EM22_C
+// EM_SUB2.H declares some functions for this file with an INT return type, which the matching build needs
+#define EM_SUB2_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_GOTO01_ALT_DECL
+#define SCA_TU_ALT_DECL
+#define SUB_TU_ALT_DECL
 #include "EM22.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
-
-// objects defined elsewhere
-extern MATRIX GsIDMATRIX;
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SND.H"
+#include "SUB.H"
+#include "DEF\FLAG.H"
 
 // objects of this file
 static SVECTOR Add_dir;

@@ -10,23 +10,19 @@
 
 #include "DEF\TYPES.H"
 #include <INLINE_C.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSND.H>
 #include <MEMORY.H>
 #include "DIESPR.H"
-#include "DIEDEMO.H"
 #include "CD.H"
-#include "SCE1.H"
-#include "SND.H"
-#include "ST_SUB00.H"
-#include "SUB.H"
+#include "DIEDEMO.H"
 #include "MAIN.H"
+#include "SND.H"
+#include "SUB.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
+#include "DEF\MEM_MAP.H"
 
 RCUT Camera = { 0, 0x683C, { 240, 1008, 88 }, { 240, -792, 88 }, 0 }; // Die_spr_move passes View_p/View_r to Set_view
 
@@ -39,7 +35,7 @@ static VOID (*pDie_spr_tbl[4])(VOID) =
     Die_spr_move_end,    // state 3 //
 };
 
-DIESPR* pDiespr; // sprite work, set to Die_spr_work by Die_spr_init
+DIESPR* pDiespr; // sprite work, set to DIE_SPR_WORK by Die_spr_init
 
 #define DIE_SPR_GRID_VERTS 17
 #define DIE_SPR_GRID_QUADS 16
@@ -52,8 +48,8 @@ VOID Die_spr_init(VOID)
 {
     // one halfword store sets both adjacent UCHAR fields Ctpage/Cclut
     *(USHORT*)&G.Ctpage = 0x1F15;
-    Mapping_tim((ULONG*)TIMFile);
-    pDiespr = (DIESPR*)Die_spr_work;
+    Mapping_tim(DIE_FILE_BUF);
+    pDiespr = (DIESPR*)DIE_SPR_WORK;
     pDiespr->Rno = 0;
     pDiespr->Ctr2 = 0;
     Die_spr_move_init();
@@ -505,7 +501,7 @@ VOID Die_blood_move_main(VOID)
     Ctr = (SHORT)(100 - pDiespr->Ctr2);
     if ((SsVabTransCompleted(0) != 0) && (Ctr == 100))
     {
-        Snd_se_stad(0x4000000, (VECTOR*)0x0);
+        Snd_se_stad(0x4000000, NULL);
     }
 
     if ((G.System_flg & SYS_ALT_DEATH_FX) == 0)
@@ -696,32 +692,32 @@ VOID Die_spr_load(VOID)
     switch (die_type)
     {
     case 0x00:
-        Cd_read(DIED00_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED00.DIE");
         break;
     case 0x01:
     case 0x03:
     case 0x05:
     case 0x07:
     case 0x09:
-        Cd_read(DIED01_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED01.DIE");
+        Cd_read(DIED01_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED01.DIE");
         break;
     case 0x0E:
-        Cd_read(DIED0E_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0E.DIE");
+        Cd_read(DIED0E_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0E.DIE");
         break;
     case 0x0F:
-        Cd_read(DIED0F_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0F.DIE");
+        Cd_read(DIED0F_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0F.DIE");
         break;
     case 0x0C:
-        Cd_read(DIED0C_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0C.DIE");
+        Cd_read(DIED0C_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0C.DIE");
         break;
     case 0x0D:
-        Cd_read(DIED0D_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0D.DIE");
+        Cd_read(DIED0D_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0D.DIE");
         break;
     case 0x0B:
-        Cd_read(DIED0B_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED0B.DIE");
+        Cd_read(DIED0B_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0B.DIE");
         break;
     default:
-        Cd_read(DIED00_DIE, (ULONG*)TIMFile, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED00.DIE");
         break;
     }
 }
@@ -730,19 +726,19 @@ VOID Die_snd_trans(ULONG Size)
 {
     CHAR* pVab_id4;     // Vab_id slot 4, tested for a loaded VAB
 
-    memcpy(Arms_edt_buf, Die_vh_src, Size);
+    memcpy(ARMS_EDT_BUF, DIE_VH_SRC, Size);
     pVab_id4 = &Vab_id[4];
-    pVh_tbl[4] = (ULONG*)(Arms_edt_buf + EDT_VAB_OFS(Arms_edt_buf, Size));
+    pVh_tbl[4] = (ULONG*)(ARMS_EDT_BUF + EDT_VAB_OFS(ARMS_EDT_BUF, Size));
     if (-1 < (SCHAR)*pVab_id4)
     {
         SsVabClose((SHORT)(SCHAR)*pVab_id4);
         *(SCHAR*)pVab_id4 = -1;
     }
     // pEdt_adr[4] is stored here, after the Vab_id test/SsVabClose block, not before it
-    pEdt_adr[4] = (EDT_TABLE_WORK*)Arms_edt_buf;
+    pEdt_adr[4] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
     do
     {
         Vab_id[4] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[4], 4, 0x1020);
     } while ((SCHAR)Vab_id[4] == -1);
-    SsVabTransBody(Die_vb_buf, (SHORT)(SCHAR)Vab_id[4]);
+    SsVabTransBody(DIE_VB_BUF, (SHORT)(SCHAR)Vab_id[4]);
 }

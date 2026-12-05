@@ -7,18 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE2.H
  */
+
 #ifndef STAGE2_H
 #define STAGE2_H
+
 #include "DEF\TYPES.H"
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
 
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
-// STAGE2.BIN overlay entry point (Ld_task_tbl)
+ /*
+	 stage 2 setup: points the BS size, checksum and XA tables at this
+	 stage's data, then ends the task
+ */
 VOID Stage2(VOID);
 
 #endif // STAGE2_H

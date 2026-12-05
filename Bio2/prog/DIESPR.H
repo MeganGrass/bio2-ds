@@ -32,8 +32,8 @@ struct tagDIESPR
 extern DIESPR* pDiespr; // sprite work (DIESPR.C)
 
 /*
-    uploads the TIM at TIMFile to VRAM (texture page 0x15, CLUT row 0x1F),
-    sets pDiespr to Die_spr_work, resets Rno and Ctr2, builds the grid via
+    uploads the TIM at DIE_FILE_BUF to VRAM (texture page 0x15, CLUT row 0x1F),
+    sets pDiespr to DIE_SPR_WORK, resets Rno and Ctr2, builds the grid via
     Die_spr_move_init, and builds the blood particles via Die_blood_move_init
     when SYS_ALT_DEATH_FX is clear
  */
@@ -100,17 +100,17 @@ VOID Die_spr_move_end(VOID);
 VOID Die_blood_move_main(VOID);
 
 /*
-    reads a DIEDxx.DIE file to TIMFile, chosen by the player Id; with
+    reads a DIEDxx.DIE file to DIE_FILE_BUF, chosen by the player Id; with
     SYS_DIE_BLOOD clear, a sub-player present and G.pEnemy[1] in Routine_0 3,
     selects DIED0E or DIED0F and sets Diedemo.Free2 to 1
  */
 VOID Die_spr_load(VOID);
 
 /*
-    copies the Size byte death sound EDT/VAB header block from Die_vh_src to
-    Arms_edt_buf, points pEdt_adr[4] and pVh_tbl[4] into it, reopens VAB slot 4
+    copies the Size byte death sound EDT/VAB header block from DIE_VH_SRC to
+    ARMS_EDT_BUF, points pEdt_adr[4] and pVh_tbl[4] into it, reopens VAB slot 4
     from it (retrying until it opens) and starts the transfer of the sample data
-    at Die_vb_buf
+    at DIE_VB_BUF
  */
 VOID Die_snd_trans(ULONG Size);
 

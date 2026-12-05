@@ -8,17 +8,24 @@
  *  D:\Bio2\prog\EM21.C
  */
 
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_GACHA_CH_ALT_DECL
+#define SCA_TU_ALT_DECL
 #include "EM21.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SCA.H"
+#include "SND.H"
 
 // Em21 work variables kept in the enemy's generic Free[] area
 #define EF ((EM21F*)ENEMY_FREE(pEm))
-
-extern GLOBAL G;    // global game state
-extern MATRIX GsIDMATRIX;    // identity matrix
-
-// Esp_call, Oba_ck_em, Rnd_area, Root_ck, Sca_ck_em and Snd_se_enem are called through
-// implicit declarations (unnarrowed arguments, implicit int)
 
 // no code in this file reads the Em23, Em2a or Em2b life values below
 static USHORT Em23_life = 0x12C;

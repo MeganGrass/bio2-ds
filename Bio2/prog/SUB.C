@@ -9,21 +9,18 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MONITOR.H"
-#include "ROOM.H"
-#include "SLD.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include "SUB.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
-#include "SELECT.H"
-#include "DEF\FLAG.H"
+#include "ROOM.H"
+#include "SLD.H"
 #include "DEF\DIV_CK.H"
+#include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 MEMORY_MANAGE Mem_man[8];           // free-work allocation table, filled by Get_work and searched by Free_work
 MEMORY_MANAGE* pCmem_man = Mem_man; // next free slot in Mem_man
@@ -95,7 +92,7 @@ VOID Mapping_tim(ULONG* pTim_Adr)
         tp_cnt = (INT)pTim->prect->w + 0x7E;
     }
     G.Ctpage += (CHAR)(tp_cnt >> 6);
-    if (pTim->caddr != (ULONG*)0)
+    if (pTim->caddr != NULL)
     {
         pTim->crect->y = G.Cclut + 0x1E0;
         LoadImage(pTim->crect, pTim->caddr);
@@ -451,7 +448,7 @@ ULONG Get_work(VOID** p, ULONG Size)
         do
         {
             pCmem_man++;
-        } while (pCmem_man->pAddress != (VOID*)0);
+        } while (pCmem_man->pAddress != NULL);
         return (ULONG)pCmem_man;
     }
     return 1;
@@ -474,9 +471,9 @@ ULONG Free_work(VOID** p)
     }
     else
     {
-        *p = (VOID*)0;
+        *p = NULL;
         isBefore = (pMem < pCmem_man);
-        pMem->pAddress = (VOID*)0;
+        pMem->pAddress = NULL;
         if (isBefore)
         {
             pCmem_man = pMem;

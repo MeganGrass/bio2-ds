@@ -9,22 +9,16 @@
  */
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
 #include <KERNEL.H>
-#include <STRINGS.H>
 #include "MONITOR.H"
 #include "CD.H"
-#include "DOOR.H"
-#include "MAIN.H"
-#include "DEF\FILECODE.H"
-#include "TITLE.H"
-#include "MEM_CARD.H"
-#include "DIEDEMO.H"
-#include "SELECT.H"
 #include "CONFIG.H"
+#include "DIEDEMO.H"
+#include "ENDING.H"
+#include "MEM_CARD.H"
 #include "OPENING.H"
 #include "RESULT.H"
-#include "ENDING.H"
+#include "SELECT.H"
 #include "STAGE1.H"
 #include "STAGE2.H"
 #include "STAGE3.H"
@@ -32,23 +26,11 @@
 #include "STAGE5.H"
 #include "STAGE6.H"
 #include "STAGE7.H"
+#include "TITLE.H"
+#include "DEF\FILECODE.H"
+#include "DEF\MEM_MAP.H"
 
 static const CHAR ExecuteStr[8] = "execute";    // Task_lexecute's Cd_read message string (Cd_read does not use it)
-
-/*
-    overlay load-address cells; each holds an overlay's load destination, and
-    Ld_task_tbl[].Ld_adr takes their address. The cells are defined in LOADTASK.C,
-    included right after ASM.S so the table lands after it
- */
-extern ULONG* Title_adr;       // TITLE.BIN load destination
-extern ULONG* Diedemo_adr;     // DIEDEMO.BIN load destination
-extern ULONG* Ending_adr;      // ENDING.BIN load destination
-extern ULONG* Mem_card_adr;    // MEM_CARD.BIN load destination
-extern ULONG* Select_adr;      // SELECT.BIN load destination
-extern ULONG* Config_adr;      // CONFIG.BIN load destination
-extern ULONG* Opening_adr;     // OPENING.BIN load destination
-extern ULONG* Result_adr;      // RESULT.BIN load destination
-extern ULONG* Stage_adr;       // STAGE1..STAGE7.BIN load destination
 
 static const CHAR ChainStr[8] = "chain";    // Task_lchain's Cd_read message string (Cd_read does not use it)
 

@@ -3,11 +3,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
-extern unsigned long SpuSetKey(long on_off, unsigned long voice_bit);
-extern unsigned long SpuSetReverbVoice(long on_off, unsigned long voice_bit);
-extern void SpuGetVoiceEnvelope(int vNum, short* envx);
-
 /* Uninitialised (common) symbols this member defines.  The library header lists them under
  * VM_F, so the linker pulls VM_F in again for any of them that this object does not define. */
 struct SpuVoice _svm_voice[NUM_VOICES];

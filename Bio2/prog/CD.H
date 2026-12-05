@@ -11,10 +11,8 @@
 #ifndef CD_H
 #define CD_H
 
-#include <LIBDS.H>
-#include <LIBSPU.H>
-#include <LIBSND.H>
 #include "DEF\TYPES.H"
+#include <LIBDS.H>
 
 struct fpos
 {

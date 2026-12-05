@@ -12,13 +12,17 @@
 #define ST_SUB04_H
 
 #include "DEF\TYPES.H"
-#include "GAME.H"
+#include "STATUS.H"
 
 typedef union
 {
     POLY_FT4 ft4[2];    // itp display: two item polygons
     SPRT sp[4];         // file select display: 2 x 2 sprites
 } ST_POOL_C000;
+
+extern ITEM_DATA Item_data_tbl[101];   // item attribute/mix table (def\ITEM_MIX.H)
+extern FILE_DATA File_data[25];        // document/file data table (def\FILEDATA.H)
+extern MAP_STAGE_INFO Map_info[20];    // per-map-page file and room table, indexed by Map_no (def\MAP_INFO.H)
 
 /*
     set up the 160 number sprites: grey tint and an 8 x 9 pixel size
@@ -172,7 +176,7 @@ VOID St_disp_ECG(ULONG type);
 
 /*
     set up the item picture sprites. when type is non-zero, also set up the
-    picture quads and the sprites at St_itemget_sprt and reset the pickup
+    picture quads and the sprites at ST_ITEMGET_SPRT and reset the pickup
     animation state (f_x, f_y, xx, yy, timer)
  */
 VOID St_init_disp_itp(ULONG type);

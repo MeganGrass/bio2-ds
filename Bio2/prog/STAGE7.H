@@ -7,20 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE7.H
  */
+
 #ifndef STAGE7_H
 #define STAGE7_H
 
 #include "DEF\TYPES.H"
 
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
-
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
-// STAGE7.BIN overlay entry point (Ld_task_tbl)
+ /*
+	 sets up stage 7: points the BS size, checksum and XA tables at
+	 this stage's data, then ends the task
+ */
 VOID Stage7(VOID);
 
 #endif // STAGE7_H

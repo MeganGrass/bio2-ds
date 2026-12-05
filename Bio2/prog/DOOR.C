@@ -11,39 +11,27 @@
 #define _DOOR_C_
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
 #include <ASM.H>
 #include <INLINE_C.H>
-#include <LIBCD.H>
-#include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
 #include <LIBSPU.H>
-#include <STDLIB.H>
 #include <STRINGS.H>
 #include "DOOR.H"
 #include "CD.H"
-#include "EM_SUB.H"
-#include "ESP_R.H"
-#include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
-#include "OMA.H"
 #include "SCE0.H"
-#include "SCE1.H"
 #include "SND.H"
-#include "STATUS.H"
 #include "SUB.H"
-#include "CONFIG.H"
-#include "GAME.H"
 #include "DEF\BYTECODE.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
+#include "DEF\MEM_MAP.H"
 
 // the door data, work and sound header buffers have no pointer variable: each is addressed as a
 // constant (DOOR_DATA_ADDR / DOOR_MEM_ADDR / DOOR_SND_HEAD_ADDR in DEF\MEM_MAP.H)
@@ -348,7 +336,7 @@ Door_exit_wait:
     }
 
     Fade_set(0x200, 0, 7, 1);
-    Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+    Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
 
     if (pDoor->Sound_flg != 0)
     {
@@ -645,18 +633,18 @@ ULONG Door_model_set(SCE_TASK* pSce)
     USHORT Attribute2;      // this record's Attribute2 field, before zero-extension into Free_flg
     ULONG Free_flg;         // Attribute2 zero-extended, tested below for the matrix/sound-flag bits
     MATRIX* pMat;           // chosen reference matrix (world, or a parent door slot's Workm)
-    DOOR_WORK* pDwork_slot; // door work slot being filled in (pDwork[Unk_01])
-    DOOR_MODEL_SET_REC* pData;     // this opcode's record, read in place from pSce->Data
+    DOOR_WORK* pDwork_slot; // door work slot being filled in (pDwork[Work_no])
+    DOOR_MODEL_SET* pData;         // this opcode's record, read in place from pSce->Data
 
-    pData = (DOOR_MODEL_SET_REC*)pSce->Data;
-    pDwork_slot = pDwork[pData->Unk_01];
+    pData = (DOOR_MODEL_SET*)pSce->Data;
+    pDwork_slot = pDwork[pData->Work_no];
 
     pDwork_slot->Id = pData->Id;
-    pDwork_slot->Type = (USHORT)pData->Unk_03;
+    pDwork_slot->Type = (USHORT)pData->Type;
     pDwork_slot->Be_flg = (UINT)pData->Be_flg;
-    pDwork_slot->Model_no = (USHORT)pData->Unk_05;
+    pDwork_slot->Model_no = (USHORT)pData->Model_no;
     // Attribute2 is zero-extended into Free_flg once, since the flag tests below share it
-    Attribute2 = pData->Unk_06;
+    Attribute2 = pData->Attribute2;
     pDwork_slot->Attribute2 = Attribute2;
     Free_flg = Attribute2;
     pDwork_slot->Attribute = (INT)pData->Attribute;

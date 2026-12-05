@@ -8,13 +8,17 @@
  *  D:\Bio2\prog\EM2D.C
  */
 #include "EM2D.H"
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SCE1.H"
+#include "SND.H"
 
 // Em2d work variables kept in the enemy's generic Free[] area
 #define EF ((EM2d_FREE*)EM_FREE_AREA(pEm))
-
-// ---- objects defined in other translation units ----
-extern GLOBAL G; // shared game-global state
 
 // ---- data ----
 static UCHAR Se_call; // sound 4 cooldown; counted down once per update by each hand with Type bit 4
@@ -714,8 +718,6 @@ static VOID Em2d_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR Em2d_die[]; // repeats the file-scope Em2d_die table declaration at block scope
-
     Em2d_die[pEm->Damage_no](pEm, Kan, Seq);
 }
 

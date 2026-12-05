@@ -18,10 +18,9 @@
 */
 #ifndef EM25_C  // standalone build
 #include "EM25.H"
+#include <LIBGPU.H>
+#include <LIBGS.H>
 #include "DEF\FLAG.H"
-
-extern GLOBAL G;    // global game state
-extern MATRIX GsIDMATRIX;    // identity matrix
 #endif
 
 // data of EM25_S0.C

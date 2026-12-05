@@ -7,6 +7,7 @@
  *
  *  D:\Bio2\prog\SPL_SCE.H
  */
+
 #ifndef SPL_SCE_H
 #define SPL_SCE_H
 
@@ -19,7 +20,7 @@
     SCE_FLG_SKIP_GATE and SCE_FLG_SKIP_TOGGLE are both set, toggles the latter, then
     calls Foot_set_pl for each SCE_FLG_FOOT_PL bit that is set
 */
-extern VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 #ifdef _SPL_SCE_C_
 
@@ -62,6 +63,19 @@ static VOID Spl_sce05(register ENEMY_WORK* pEm);
 static VOID Spl_sce06(register ENEMY_WORK* pEm);
 
 /*
+    back to Dest: sets a negative Subpl_back speed and motion 0, so Spl_sce_mv02 turns
+    away from Dest and moves backwards toward it. arrival as Spl_sce04;
+    SCE_FLG_HOLD_STEP stays in Routine_1 7
+*/
+static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+
+/*
+    as Spl_sce07 with the Subpl_ato speed and motion 1; SCE_FLG_HOLD_STEP stays in
+    Routine_1 8. the speed is stored as a word, so a nonzero value also sets Spd_y to -1
+*/
+static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+
+/*
     turn to face Dest with the walk motion; when Spl_sce_mv01 returns 1, sets Room_flg
     Set_flg_no and goes to Routine_1 6, or with SCE_FLG_HOLD_STEP to 9 at step 2, which
     does nothing
@@ -72,6 +86,11 @@ static VOID Spl_sce09(register ENEMY_WORK* pEm);
     runs Spl_sce_mv04 with the room motion tables
 */
 static VOID Spl_sce0a(register ENEMY_WORK* pEm);
+
+/*
+    runs Spl_sce_mv04 with the caller's Kan/Seq tables
+*/
+static VOID Spl_sce0b(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     runs Spl_sce_mv04 with the Sub0 motion tables
@@ -104,6 +123,13 @@ static VOID Spl_sce_none10(VOID);
 static VOID Spl_sce_none11(VOID);
 
 /*
+    entry 0x12: as Spl_sce04, but in place of Oma_Spl_updown_ck, when bit 4 of
+    Sca_info's high half is set and Sca_hit_stairs starts a stair walk, it returns
+    without moving; SCE_FLG_HOLD_STEP stays in Routine_1 0x12
+*/
+static VOID Spl_sce0e(register ENEMY_WORK* pEm);
+
+/*
     empty handler for Routine_1 0x13
 */
 static VOID Spl_sce_none13(VOID);
@@ -112,13 +138,6 @@ static VOID Spl_sce_none13(VOID);
     empty handler for Routine_1 0x14
 */
 static VOID Spl_sce_none14(VOID);
-
-/*
-    entry 0x12: as Spl_sce04, but in place of Oma_Spl_updown_ck, when bit 4 of
-    Sca_info's high half is set and Sca_hit_stairs starts a stair walk, it returns
-    without moving; SCE_FLG_HOLD_STEP stays in Routine_1 0x12
-*/
-static VOID Spl_sce0e(register ENEMY_WORK* pEm);
 
 /*
     entry 0x15: turns to the heading in Dest_x with the walk motion (Spl_sce_mv03); when
@@ -150,24 +169,6 @@ static VOID Spl_sce18(VOID);
     where it also sets Be_flg bit 0x80 and Free values on parts 8 and 0
 */
 static VOID Spl_sce20(register ENEMY_WORK* pEm);
-
-/*
-    back to Dest: sets a negative Subpl_back speed and motion 0, so Spl_sce_mv02 turns
-    away from Dest and moves backwards toward it. arrival as Spl_sce04;
-    SCE_FLG_HOLD_STEP stays in Routine_1 7
-*/
-static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
-
-/*
-    as Spl_sce07 with the Subpl_ato speed and motion 1; SCE_FLG_HOLD_STEP stays in
-    Routine_1 8. the speed is stored as a word, so a nonzero value also sets Spd_y to -1
-*/
-static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
-
-/*
-    runs Spl_sce_mv04 with the caller's Kan/Seq tables
-*/
-static VOID Spl_sce0b(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     plays the current motion once, with Hokan_flg 7 (0 with SCE_FLG_NO_HOKAN) and bit 16

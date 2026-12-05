@@ -9,19 +9,14 @@
  */
 
 #include "DEF\TYPES.H"
-#include <LIBGPU.H>
 #include <LIBPAD.H>
-#include <MALLOC.H>
-#include "MOJIDISP.H"
-#include "MAIN.H"
 #include "PAD.H"
-#include "CONFIG.H"
-#include "ESP_R.H"
+#include "GAME.H"
+#include "MAIN.H"
+#include "MOJIDISP.H"
 #include "PLAYER.H"
-#include "PL_WEP.H"
-#include "SCE2.H"
-#include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 // a file static so that it sits in PAD's .bss block, which is placed before the commons
 static UCHAR Pad_type_old;  // Pad_device_now from the previous frame, detects a pad-mode change

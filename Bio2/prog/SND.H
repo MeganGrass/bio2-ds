@@ -7,13 +7,12 @@
  *
  *  D:\Bio2\prog\SND.H
  */
+
 #ifndef SND_H
 #define SND_H
-#include <LIBGS.H>
-#include <LIBSND.H>
+
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "CONFIG.H"
+#include <LIBSND.H>
 
 struct tagEDT_TABLE_WORK
 {
@@ -22,7 +21,6 @@ struct tagEDT_TABLE_WORK
     UCHAR tone_pri; // high nibble: tone number; low nibble: priority (bits 0-2) and drop-on-tie (bit 3)
     UCHAR monopoly; // bits 0-4: SE channel (not used by Snd_se_walk); bits 5-7: extra consecutive tones (Snd_se_stad / Snd_se_enem)
 };
-typedef struct tagEDT_TABLE_WORK EDT_TABLE_WORK;
 
 struct tagSEQCTR
 {
@@ -80,13 +78,6 @@ struct tagSNDEFF
     SHORT LVOL;     // left volume
 };
 
-/* Per-room BGM table: index = nroom[Stage_no] + Room_no.
- * Alias of G.SaveData.Bgm_tbl. */
-#define Bgm_room_tbl ((BGMCTR*)G.SaveData.Bgm_tbl)
-
-// EDT file footer: the VAB header offset is the word 8 bytes before the end of the file (cd_ret = bytes read)
-#define EDT_VAB_OFS(buf, len)    (*(INT*)((UCHAR*)(buf) + (len) - 8))
-
 /*
     BGM file footer: three words counted back from the end of the file read by
     Cd_read. the main BGM footer starts at cd_ret-12; the sub BGM footer starts
@@ -100,6 +91,8 @@ typedef struct BGM_FOOTER
     INT vab_off;    // VAB header offset in the VH buffer
     INT seq_off;    // sequence offset in the VH buffer (the second sequence in a sub BGM)
 } BGM_FOOTER;
+
+typedef struct tagEDT_TABLE_WORK EDT_TABLE_WORK;
 
 /* pEdt_adr[6] holds one EDT table pointer per sound bank: [0] door bank, [1] arms bank, [2] room bank
  * and [5] its copy (G.pRoom->pEdt0), [3] enemy bank, [4] core bank (the death sound bank overwrites it
@@ -115,6 +108,13 @@ extern SEQCTR Seq_ctr[3];           // BGM sequencer channel control (0 = main, 
 extern UCHAR Volume_Se;             // SE master volume (percent)
 extern UCHAR Volume_Bgm;            // BGM master volume (percent)
 extern BGMCTR* pBgm;                // BGM entry the loaders read: the room's table entry or a caller's own
+
+/* Per-room BGM table: index = nroom[Stage_no] + Room_no.
+ * Alias of G.SaveData.Bgm_tbl. */
+#define Bgm_room_tbl ((BGMCTR*)G.SaveData.Bgm_tbl)
+
+// EDT file footer: the VAB header offset is the word 8 bytes before the end of the file (cd_ret = bytes read)
+#define EDT_VAB_OFS(buf, len)    (*(INT*)((UCHAR*)(buf) + (len) - 8))
 
 /*
     resets sound state with Snd_sys_init_sub, then initialises libsnd, the
@@ -173,8 +173,8 @@ VOID Snd_sys_stereo(UCHAR sorm);
 
 /*
     loads core sound bank core_type_no (EDT, then VB) into VAB slot 4. sw 4
-    reads the whole VB into TIMFile and transfers it; any other value streams
-    it with Cd_read_s through VBFile and then calls Pl_set_packet. gives up
+    reads the whole VB into CORE_VB_BUF and transfers it; any other value streams
+    it with Cd_read_s through VB_STREAM_BUF and then calls Pl_set_packet. gives up
     after 8 VAB failures; stream failures retry without limit
  */
 VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw);
@@ -256,6 +256,20 @@ LONG Snd_bgm_sub(VOID);
  */
 VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode);
 
+#ifdef _SND_C_
+
+/*
+    per-frame BGM fade step, called from Snd_se_call (nothing in demo mode).
+    idle: counts down fading Seq_ctr.Flg values and stops those sequences.
+    fading: runs Fade_time down to 1 (scaling the master volume by 98/100 per
+    call in mode 0x18), then stops the sequences and restores the master
+    volume. done: keys off all voices, clears the reverb work area and goes
+    idle
+ */
+static VOID Snd_bgm_fade(VOID);
+
+#endif      // _SND_C_
+
 /*
     outside demo mode, applies a BGM control code to a channel that is enabled
     and open: bits 28-31 channel, 24-27 command (1 play, 2 stop, 3 resume,
@@ -271,19 +285,20 @@ VOID Snd_bgm_ctr(ULONG code);
 VOID Snd_bgm_tbl_set(ULONG code);
 
 /*
-    SCE2.C defines SCE2_TU_SND_SE_STAD_IMPLICIT_INT to see an unprototyped int
-    declaration of Snd_se_stad, which its matching build needs; every other
-    file sees the VOID prototype
+	queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
+	SE number, 0-7 flg_3D; pVec is the source position. fills the request
+	record(s) of the entry's channel and any extra tones; does nothing when the
+	bank is closed, the entry is empty or the priority check refuses it
  */
-#ifdef SCE2_TU_SND_SE_STAD_IMPLICIT_INT
-int Snd_se_stad();
+#ifdef SCE2_TU_SND_SE_STAD_ALT_DECL
+INT Snd_se_stad(ULONG bits, VECTOR* pVec);
 #else
-/*
-    queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
-    SE number, 0-7 flg_3D; pVec is the source position. fills the request
-    record(s) of the entry's channel and any extra tones; does nothing when the
-    bank is closed, the entry is empty or the priority check refuses it
- */
+ /*
+	 queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
+	 SE number, 0-7 flg_3D; pVec is the source position. fills the request
+	 record(s) of the entry's channel and any extra tones; does nothing when the
+	 bank is closed, the entry is empty or the priority check refuses it
+  */
 VOID Snd_se_stad(ULONG bits, VECTOR* pVec);
 #endif
 
@@ -295,15 +310,14 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec);
 VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm);
 
 /*
-    Snd_se_walk(USHORT no, USHORT lr, ENEMY_WORK* pEm): queues footstep no of
-    pEm as a 3D sound with a random 0/1 added to the note. lr (4 or 7 from the
-    player and partner code) picks the channel and the splash side. the entry
-    depends on the floor, water or pOn_om; Id 0x0D uses the core bank when out
-    of water. in water it also spawns splash effects and, in shallow enough
-    water, rumbles the pad. old-style definition: callers pass the arguments
-    unnarrowed
+    queues footstep No of pEm as a 3D sound with a random 0/1 added to the
+    note. Lr (4 or 7 from the player and partner code) picks the channel and
+    the splash side. the entry depends on the floor, water or pOn_om; Id 0x0D
+    uses the core bank when out of water. in water it also spawns splash
+    effects and, in shallow enough water, rumbles the pad. No and Lr are
+    narrowed to USHORT on entry
  */
-VOID Snd_se_walk();
+VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm);
 
 /*
     per-frame SE dispatcher: keys on (or fades) every pending request, with 3D
@@ -331,7 +345,11 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D);
 /*
     returns the direction angle (0..0xFFF) from B to T in the x/z plane
  */
+#if defined(SND_TU_ALT_DECL)
+INT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z);
+#else
 SHORT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z);
+#endif
 
 /*
     with Resume 0, pauses the BGM sequences that are playing (Flg 5); otherwise
@@ -344,19 +362,5 @@ VOID Snd_bgm_pause(INT Resume);
     command-completed event (0xF0000009, 0x20)
  */
 VOID Snd_cd_watchdog(VOID);
-
-#ifdef _SND_C_
-
-/*
-    per-frame BGM fade step, called from Snd_se_call (nothing in demo mode).
-    idle: counts down fading Seq_ctr.Flg values and stops those sequences.
-    fading: runs Fade_time down to 1 (scaling the master volume by 98/100 per
-    call in mode 0x18), then stops the sequences and restores the master
-    volume. done: keys off all voices, clears the reverb work area and goes
-    idle
- */
-static VOID Snd_bgm_fade(VOID);
-
-#endif // _SND_C_
 
 #endif // SND_H

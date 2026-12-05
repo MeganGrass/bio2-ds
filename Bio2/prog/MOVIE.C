@@ -9,6 +9,7 @@
  */
 
 #define _MOVIE_C_
+
 #include "DEF\TYPES.H"
 #include <LIBCD.H>
 #include <LIBDS.H>
@@ -17,22 +18,16 @@
 #include <LIBGS.H>
 #include <LIBPRESS.H>
 #include <LIBSND.H>
-#include <LIBSPU.H>
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "DEF\CONTROLLER.H"
-#include "SND.H"
-#include "CD.H"
-#include "PAD.H"
 #include "MOVIE.H"
+#include "CD.H"
 #include "MAIN.H"
-#include "SCE1.H"
+#include "PAD.H"
+#include "SND.H"
 #include "STATUS.H"
-#include "TITLE.H"
-#include "GAME.H"
-#include "PLAYER.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 

@@ -11,21 +11,6 @@
 #define EM2A_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "SPL.H"
-
-#define EF(p) ((EM2A_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
-
-#ifdef OVL_2D
-#define Em12a          Em22a
-#define Em12a_Pldamage Em22a_Pldamage
-#endif
-
-#define Cdir_ck      ((LONG (*)())Cdir_ck)                                 // called here for its full-word result
-#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck) // called here with SHORT arguments and result
 
 struct tagEM2A_FREE
 {
@@ -48,6 +33,13 @@ struct tagEM2A_FREE
     ULONG Buf1;             // S_rnd seed state, word 1
 };
 
+#define EF(p) ((EM2A_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
+
+#ifdef OVL_2D
+#define Em12a          Em22a
+#define Em12a_Pldamage Em22a_Pldamage
+#endif
+
 // EM2A_FREE.Attribute bits (EM2A.C). Only these two are tested on their own; the others are written
 // by the 0x06/0x4B/0x1A type composites in Em2a_Init, or (bit 0x20, Em2a_brain) never tested
 #define EM2A_ATTR_VARIANT2      0x0040  // Em2a_Init: tags a case-2 (Type&0x300==0x200) enemy; Em2a_brain then clears bit 0x20 instead of setting it half the time when queuing the close-range punch
@@ -64,12 +56,6 @@ struct tagEM2A_FREE
     Old_x/Old_z
  */
 VOID Em12a(ENEMY_WORK* pEm);
-
-/*
-    player-damage entry point, called with the player's work as pEm: runs
-    the Em2a_pldm_tbl handler selected by the player's Routine_1
- */
-VOID Em12a_Pldamage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     post-motion callback (pTafter_func): blends the joint meshes and queues
@@ -99,41 +85,6 @@ static VOID Em2a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     while the player's Life is negative or its Routine_0/Routine_1 are 5/1
  */
 static VOID Em2a_brain(ENEMY_WORK* pEm);
-
-/*
-    sets Damage_no for a new hit: 3 (knockdown) when Life is below 20000;
-    otherwise 4 (no reaction) three calls in four, else 1 if Damage_flg has
-    DAMAGE_FLG_HIT_FRONT and 0 if not
- */
-static VOID Em2a_damage_ck(ENEMY_WORK* pEm);
-
-/*
-    Routine_0 = 2: for a new hit (Routine_1 not 0xFF) saves the weapon type,
-    starts its damage effect and picks Damage_no; then runs the Damage_no
-    reaction
- */
-static VOID Em2a_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    sets Damage_no to 0 on entering the death routine
- */
-static VOID Em2a_die_ck(ENEMY_WORK* pEm);
-
-/*
-    Routine_0 = 3: runs Em2a_die_ck once, then calls through
-    Em2a_die[Damage_no]; that table has no entries
- */
-static VOID Em2a_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    Routine_0 = 4: empty
- */
-static VOID Em2a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    Routine_0 = 7: empty
- */
-static VOID Em2a_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     idle break: does nothing
@@ -358,6 +309,27 @@ static VOID Em2a_where_br(ENEMY_WORK* pEm);
 static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    player reaction 2, the death started by Em2a_att_c: turns the player
+    toward or away from the enemy by their relative facing and plays a
+    sequence of motions with death sounds, with no exit
+ */
+static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    sets Damage_no for a new hit: 3 (knockdown) when Life is below 20000;
+    otherwise 4 (no reaction) three calls in four, else 1 if Damage_flg has
+    DAMAGE_FLG_HIT_FRONT and 0 if not
+ */
+static VOID Em2a_damage_ck(ENEMY_WORK* pEm);
+
+/*
+    Routine_0 = 2: for a new hit (Routine_1 not 0xFF) saves the weapon type,
+    starts its damage effect and picks Damage_no; then runs the Damage_no
+    reaction
+ */
+static VOID Em2a_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     Damage_no 0, hit without DAMAGE_FLG_HIT_FRONT: plays motion 4 or 5 at
     random while turning toward the player, then walks
  */
@@ -383,6 +355,23 @@ static VOID Em2a_dm_down(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    sets Damage_no to 0 on entering the death routine
+ */
+static VOID Em2a_die_ck(ENEMY_WORK* pEm);
+
+/*
+    Routine_0 = 3: runs Em2a_die_ck once, then calls through
+    Em2a_die[Damage_no]; that table has no entries
+ */
+static VOID Em2a_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    player-damage entry point, called with the player's work as pEm: runs
+    the Em2a_pldm_tbl handler selected by the player's Routine_1
+ */
+VOID Em12a_Pldamage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     player reaction 0, chosen by Pl_dm_set for a hit point not behind the
     way the player faces: slides backward on the enemy's sub1 motions 2 and
     3, then returns control
@@ -397,11 +386,14 @@ static VOID Em2a_pl_dm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player reaction 2, the death started by Em2a_att_c: turns the player
-    toward or away from the enemy by their relative facing and plays a
-    sequence of motions with death sounds, with no exit
+    Routine_0 = 4: empty
  */
-static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em2a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    Routine_0 = 7: empty
+ */
+static VOID Em2a_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 // ---- functions of EM2A_SUB.C ----
 

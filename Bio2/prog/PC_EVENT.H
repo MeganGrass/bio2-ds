@@ -13,7 +13,7 @@
 
 #include "DEF\TYPES.H"
 
-// no code references the MES_*, DUMMY*, E1_* or E2_* enumerators below
+// indices into pc_mes_ofs (def\MSG_PC.H)
 enum
 {
     MES_A00,
@@ -28,6 +28,7 @@ enum
     MES_PRESS,
 };
 
+// no code references these
 enum
 {
     DUMMY0,
@@ -44,6 +45,7 @@ enum
     MES_613_9,
 };
 
+// Computer200 states (G.Up_eve_rtn)
 enum
 {
     E1_INIT,
@@ -62,6 +64,7 @@ enum
     E1_EXIT3,
 };
 
+// Computer613 states (G.Up_eve_rtn)
 enum
 {
     E2_INIT,
@@ -77,22 +80,6 @@ enum
     E2_ENTRY_END3,
     E2_EXIT,
     E2_EXIT2,
-};
-
-// Computer200 state values
-enum
-{
-    C200_INIT = 0x0,
-    C200_EXIT_1 = 0xB,
-};
-
-// Computer613 state values
-enum
-{
-    C613_ENTER_USER_NAME = 0x4,
-    C613_KEYBOARD_NAME = 0x5,
-    C613_EXIT_1 = 0xB,
-    C613_EXIT_0 = 0xC,
 };
 
 /*

@@ -8,6 +8,9 @@
  *  D:\Bio2\prog\EM2C.C
  */
 #include "EM2C.H"
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "JOINT.H"
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {

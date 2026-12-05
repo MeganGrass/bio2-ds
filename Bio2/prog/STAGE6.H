@@ -7,15 +7,11 @@
  *
  *  D:\Bio2\prog\STAGE6.H
  */
+
 #ifndef STAGE6_H
 #define STAGE6_H
 
 #include "DEF\TYPES.H"
-#include "SUB.H"
-
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
 
 // Stage6_obj_tbl entry
 typedef struct
@@ -28,11 +24,8 @@ typedef struct
     USHORT y;
 } STAGE6_OBJ;
 
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
-// task entry GAME.C starts; Stage6 stores Stage6_main here
+// task entry GAME.C starts; Stage6 stores Stage6_main here. The cell is defined in def\LOADTASK.C and
+// declared here because def\LOADTASK.H holds a table that only MONITOR.C may include
 extern CODE_PTR pStage6_sce;
 
 #ifdef _STAGE6_C_
@@ -101,7 +94,10 @@ static VOID Stage6_set_disp(UCHAR disp, CHAR clr_other);
 
 #endif      // _STAGE6_C_
 
-// STAGE6.BIN overlay entry point (Ld_task_tbl)
+/*
+	overlay entry: points the BS size, checksum and XA tables at stage 6's data,
+	stores Stage6_main in pStage6_sce, then ends the task.
+*/
 VOID Stage6(VOID);
 
 #endif // STAGE6_H

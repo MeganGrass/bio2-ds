@@ -11,8 +11,6 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#include <LIBGS.H>
-#include <LIBSND.H>
 #include "DEF\TYPES.H"
 
 struct tagMODE
@@ -195,7 +193,7 @@ VOID Config_main_trans(VOID);
 VOID Config_suuji_trans(VOID);
 
 /*
-    state 5: load PADDU.TIM, COLOR.TIM or PADDDSU.TIM (by Cnf_lit) to TIMFile,
+    state 5: load PADDU.TIM, COLOR.TIM or PADDDSU.TIM (by Cnf_lit) to SCRL_BUF,
     then return to state 0
  */
 VOID Config_lrgb(VOID);

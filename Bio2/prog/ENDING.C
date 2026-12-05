@@ -11,47 +11,34 @@
 #define _ENDING_C_
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
-#include <LIBCD.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
-#include <LIBSPU.H>
 #include <MALLOC.H>
-#include <STDLIB.H>
 #include <STRINGS.H>
-#include "MAIN.H"
-#include "SLD.H"
 #include "ENDING.H"
 #include "CD.H"
-#include "CONFIG.H"
-#include "DEF\CONTROLLER.H"
-#include "ESP_R.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "MOVIE.H"
 #include "PAD.H"
 #include "ROOM.H"
-#include "SCE1.H"
+#include "SLD.H"
 #include "SND.H"
 #include "STATUS.H"
-#include "ST_SUB00.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "GAME.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 UCHAR Ending_inittbl_area_0[0x2D90];     // INIT_TBL.DAT load area
 POLY_FT4 Ending_ft4_l[2][200];           // double-buffered textured quad pool
 // copy of the save block from G.SaveData.Game_play_time on (SAVE_COPY, ENDING.H)
 SAVE_COPY Ending_save_copy_0;
-// Ending_init loads END00.TIM or END19.TIM to ENDING_LOAD_BUF (MEM_MAP.H) and then ROOM800.SND
-// over the same start. The later END1x.TIM loads go to TIMFile and INIT_TBL.DAT to
-// Ending_inittbl_area_0.
 
 #include "DEF\MSG_ENDING.H"
 
@@ -2267,12 +2254,12 @@ static VOID Ending_next_set(VOID)
     // per-Dummy8[1]-case save-area id
     UCHAR save_area[6] =
     {
-        0x0F,   // 0 //
-        0x10,   // 1 //
-        0x0F,   // 2 //
-        0x10,   // 3 //
-        0x11,   // 4 //
-        0x12    // 5 //
+        AREA_15,   // 0 //
+        AREA_16,   // 1 //
+        AREA_15,   // 2 //
+        AREA_16,   // 3 //
+        AREA_17,   // 4 //
+        AREA_18    // 5 //
     };
 
     status = G.Status_flg;
@@ -2498,7 +2485,7 @@ static VOID Ending_tim_load(UINT Tim_no)
 {
     ULONG read_ret;     // Cd_read's result, compared with 0xFFFFFFFF
 
-    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), (ULONG*)TIMFile, 0, (UCHAR*)"END_TIM_LD");
+    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), SCRL_BUF, 0, (UCHAR*)"END_TIM_LD");
     if (read_ret == 0xFFFFFFFF)
     {
         Ending_load_err_flag_0 |= 1;
@@ -2641,7 +2628,7 @@ top:
                     }
                     else
                     {
-                        Snd_se_stad(0x2230000, (VECTOR*)0x0);
+                        Snd_se_stad(0x2230000, NULL);
                         Ending_msg_state_tbl0 = 2;
                     }
                     break;
@@ -2656,7 +2643,7 @@ top:
                     {
                         Se = 0x2220000;
                     }
-                    Snd_se_stad(Se, (VECTOR*)0x0);
+                    Snd_se_stad(Se, NULL);
                     if (Ending_type_cnt_type == 0)
                     {
                         Ending_msg_line_work[Ending_msg_col_0] = 0xFE;

@@ -7,23 +7,15 @@
  *
  *  D:\Bio2\prog\SCE_AT.H
  */
+
 #ifndef SCE_AT_H
 #define SCE_AT_H
-#include <LIBGPU.H>
+
 #include "DEF\TYPES.H"
-#include "SCE1.H"
+#include "DEF\BYTECODE.H"
 
 // AOT handler (entries of Sce_at_jump_tbl); argument = AOT data part
 typedef ULONG (*SCE_AT_FUNC)(VOID* pAot);
-
-// floor (sound) area record
-typedef struct
-{
-    BOX Box;        // area checked against (check_x, check_z)
-    UCHAR Type;     // floor (sound) type returned on a hit
-    UCHAR Dummy;    // unused
-    SHORT Floor;    // floor number this record applies to; a record with bit 7 set is skipped
-} FLOOR_REC;
 
 extern SCE_AOT* pCAot;                        // AOT currently being handled by an at-trigger function
 extern SCE_AT_FUNC Sce_at_jump_tbl[15];       // AOT handler table, indexed by SCE_AOT.Id
@@ -172,6 +164,10 @@ LONG Water_ck(LONG Pos_x, LONG Pos_z);
     floor table backwards; records with bit 7 of the floor field set are skipped. defaults to
     0x1D.
 */
+#if defined(SCE_AT_TU_ALT_DECL)
+INT Floor_check(LONG check_x, LONG check_z, ULONG nfloor);
+#else
 UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor);
+#endif
 
 #endif // SCE_AT_H

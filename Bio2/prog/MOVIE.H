@@ -11,7 +11,6 @@
 #ifndef MOVIE_H
 #define MOVIE_H
 
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
 // not used in this build; used by the Japanese build
@@ -135,23 +134,6 @@ VOID Init_movie_work(ULONG Id);
  */
 VOID Movie(VOID);
 
-/*
-    opens the stream for Id, sets up the run-level/image buffers and waits
-    for the first frame; returns 0 on success, 1 on time-out
- */
-ULONG Open_movie(ULONG Movie_id);
-
-/*
-    decodes and displays the next stream frame; returns 0 while playing,
-    1 at end of movie, 2 on stream time-out
- */
-ULONG Play_movie(VOID);
-
-/*
-    stops the stream and XA audio and releases the CD-ROM callbacks
- */
-VOID Close_movie(VOID);
-
 #ifdef _MOVIE_C_
 
 /*
@@ -193,6 +175,27 @@ static VOID Movie_end(VOID);
     SYS_STR_MOVIE
  */
 static VOID Movie_exit(VOID);
+
+#endif      // _MOVIE_C_
+
+/*
+    opens the stream for Id, sets up the run-level/image buffers and waits
+    for the first frame; returns 0 on success, 1 on time-out
+ */
+ULONG Open_movie(ULONG Movie_id);
+
+/*
+    decodes and displays the next stream frame; returns 0 while playing,
+    1 at end of movie, 2 on stream time-out
+ */
+ULONG Play_movie(VOID);
+
+/*
+    stops the stream and XA audio and releases the CD-ROM callbacks
+ */
+VOID Close_movie(VOID);
+
+#ifdef _MOVIE_C_
 
 /*
     decodes the current run-level buffer into the image buffer and starts

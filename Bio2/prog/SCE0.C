@@ -7,38 +7,34 @@
  *
  *  D:\Bio2\prog\SCE0.C
  */
+
+#define EM_SUB_TU_RND_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include <ASM.H>
 #include <LIBETC.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include <MALLOC.H>
 #include <STRINGS.H>
-#include "ROOM.H"
-#include "SLD.H"
 #include "SCE0.H"
 #include "CD.H"
+#include "DOOR.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "OM.H"
 #include "OMA.H"
 #include "PL_WEP.H"
+#include "ROOM.H"
 #include "SCE1.H"
 #include "SCE2.H"
-#include "STATUS.H"
+#include "SLD.H"
 #include "SUB.H"
-#include "TITLE.H"
-#include "GAME.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 #include "DEF\SCENARIO.H"
-
 #include "DEF\EMSE_TBL.H"
 
 // Script opcode handler table, 143 entries (opcodes 0x00..0x8E). Sce_scheduler_set/Sce_scheduler copy it
@@ -335,9 +331,9 @@ VOID Sce_rnd_set(VOID)
 
     if (G.System_flg & SYS_EX_BATTLE)
     {
-        // the call goes through a ULONG-returning type with no truncation to a byte;
+        // Rnd() is declared int in this file, so the result is not truncated to a byte;
         // Rnd itself already returns 0..255.
-        D0 = Rnd_u32();
+        D0 = Rnd();
     }
     else
     {
@@ -724,7 +720,7 @@ VOID Sce_scheduler_set(VOID)
             Flg_off(G.SaveData.Common_flg, 0xFF);
         }
     }
-    memcpy16((ULONG*)ScratchPad, (ULONG*)Sce_jmp_tbl, 0x400);
+    memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
     Sce_rnd_set();
     Sce_work_clr();
     Sce_work_clr_set();
@@ -745,7 +741,7 @@ VOID Sce_scheduler(VOID)
     Sce_fade_chk();
     if ((G.Stop_flg & 0x2000000) == 0)
     {
-        memcpy16((ULONG*)ScratchPad, (ULONG*)Sce_jmp_tbl, 0x400);
+        memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
         Sce_rnd_set();
         Sce.Type = 0;
         Sce.pCScd = (UCHAR*)G.pRoom->pScd;
@@ -769,7 +765,7 @@ VOID Sce_scheduler_main(VOID)
         }
         while (1)
         {
-            D0 = ((SCE_JMP_FUNC*)ScratchPad)[*pSce->Data](pSce);
+            D0 = ((SCE_JMP_FUNC*)SCRATCHPAD)[*pSce->Data](pSce);
             if (D0 == 1)
             {
                 continue;

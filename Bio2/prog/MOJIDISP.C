@@ -11,32 +11,21 @@
 #include "DEF\TYPES.H"
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include <STRINGS.H>
-#include "GAME.H"
-#include "CONFIG.H"
-#include "DEF\CONTROLLER.H"
-#include "ROOM.H"
-#include "ST_SUB02.H"
 #include "MOJIDISP.H"
-#include "DOOR.H"
-#include "ESP_R.H"
+#include "MAIN.H"
 #include "MEM_CARD.H"
+#include "ROOM.H"
 #include "SND.H"
+#include "ST_SUB04.H"
 #include "SUB.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
-
 #include "DEF\MOJI_PROP.H"
-
 #include "DEF\BRANCH_TBL.H"
-
 #include "DEF\MSG_NAMELIST.H"
-
 #include "DEF\MSG_MESS.H"
-
 #include "DEF\MSG_SUB.H"
-
 #include "DEF\MSG_BRANCH.H"
-
 #include "DEF\MSG_ASCII.H"
 
 const UCHAR MojiMarkerStr[8] =
@@ -678,7 +667,7 @@ VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode)
                     return;
                 }
             }
-            Snd_se_stad(Se_no, (VECTOR*)0x0);
+            Snd_se_stad(Se_no, NULL);
             return;
         }
     }
@@ -686,7 +675,7 @@ VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode)
     {
         if ((G.Key_trg & KEY_NEXT) != 0)
         {
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
             if (Num - 1 == Sel_no)
             {
                 Sel_no = 0;
@@ -699,7 +688,7 @@ VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode)
         }
         if ((G.Key_trg & KEY_PREV) != 0)
         {
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
             if (Sel_no == 0)
             {
                 Sel_no = Num - 1;
@@ -1344,9 +1333,9 @@ VOID Moji_init(VOID)
     do
     {
         tpage = GetTPage(0, 0, 0x300, 0x100);
-        SetDrawMode(pDr_mode, 0, 0, tpage, (RECT*)0x0);
+        SetDrawMode(pDr_mode, 0, 0, tpage, NULL);
         tpage = GetTPage(0, 0, 0x340, 0x100);
-        SetDrawMode(pDr_mode + 1, 0, 0, tpage, (RECT*)0x0);
+        SetDrawMode(pDr_mode + 1, 0, 0, tpage, NULL);
         pDr_mode += 2;
         i--;
     } while (i != 0);

@@ -11,8 +11,6 @@
 #ifndef PSP_H
 #define PSP_H
 
-#include <LIBGPU.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
 
 // Sprite work entry (4 bytes, array at pPsp_work)

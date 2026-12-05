@@ -7,35 +7,30 @@
  *
  *  D:\Bio2\prog\STATUS.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "ROOM.H"
 #include <LIBGPU.H>
-#include <LIBGTE.H>
-#include <LIBSPU.H>
 #include "STATUS.H"
 #include "CD.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
-#include "GAME.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "PAD.H"
-#include "PL_WEP.H"
 #include "PLAYER.H"
-#include "SELECT.H"
+#include "PL_WEP.H"
+#include "ROOM.H"
 #include "SND.H"
 #include "ST_SUB00.H"
 #include "ST_SUB01.H"
 #include "ST_SUB02.H"
 #include "ST_SUB04.H"
 #include "SUB.H"
-#include "DOOR.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
+#include "DEF\MEM_MAP.H"
 
 UCHAR bk_cut;               // camera-cut index saved while the status screen is up, restored by St_exit
 STATUS St;                  // status-screen state: equipment, cursors, task sub-state
@@ -48,101 +43,101 @@ VOID Status_init(VOID)
     static UCHAR init_item_tbl[88][3] =
     {
         // Leon
-        { 0x02, 0x12, 0x00 },   // 0 //
-        { 0x01, 0x01, 0x00 },   // 1 //
-        { 0x00, 0x00, 0x00 },   // 2 //
-        { 0x00, 0x00, 0x00 },   // 3 //
-        { 0x00, 0x00, 0x00 },   // 4 //
-        { 0x00, 0x00, 0x00 },   // 5 //
-        { 0x00, 0x00, 0x00 },   // 6 //
-        { 0x00, 0x00, 0x00 },   // 7 //
-        { 0x00, 0x00, 0x00 },   // 8 //
-        { 0x00, 0x00, 0x00 },   // 9 //
-        { 0x2F, 0x01, 0x00 },   // 10 //
+        { ITEM_02, 0x12, 0x00 },   // 0 //
+        { ITEM_01, 0x01, 0x00 },   // 1 //
+        { ITEM_00, 0x00, 0x00 },   // 2 //
+        { ITEM_00, 0x00, 0x00 },   // 3 //
+        { ITEM_00, 0x00, 0x00 },   // 4 //
+        { ITEM_00, 0x00, 0x00 },   // 5 //
+        { ITEM_00, 0x00, 0x00 },   // 6 //
+        { ITEM_00, 0x00, 0x00 },   // 7 //
+        { ITEM_00, 0x00, 0x00 },   // 8 //
+        { ITEM_00, 0x00, 0x00 },   // 9 //
+        { ITEM_47, 0x01, 0x00 },   // 10 //
         // Claire
-        { 0x03, 0x0D, 0x00 },   // 11 //
-        { 0x01, 0x01, 0x00 },   // 12 //
-        { 0x00, 0x00, 0x00 },   // 13 //
-        { 0x00, 0x00, 0x00 },   // 14 //
-        { 0x00, 0x00, 0x00 },   // 15 //
-        { 0x00, 0x00, 0x00 },   // 16 //
-        { 0x00, 0x00, 0x00 },   // 17 //
-        { 0x00, 0x00, 0x00 },   // 18 //
-        { 0x00, 0x00, 0x00 },   // 19 //
-        { 0x00, 0x00, 0x00 },   // 20 //
-        { 0x30, 0x01, 0x00 },   // 21 //
+        { ITEM_03, 0x0D, 0x00 },   // 11 //
+        { ITEM_01, 0x01, 0x00 },   // 12 //
+        { ITEM_00, 0x00, 0x00 },   // 13 //
+        { ITEM_00, 0x00, 0x00 },   // 14 //
+        { ITEM_00, 0x00, 0x00 },   // 15 //
+        { ITEM_00, 0x00, 0x00 },   // 16 //
+        { ITEM_00, 0x00, 0x00 },   // 17 //
+        { ITEM_00, 0x00, 0x00 },   // 18 //
+        { ITEM_00, 0x00, 0x00 },   // 19 //
+        { ITEM_00, 0x00, 0x00 },   // 20 //
+        { ITEM_48, 0x01, 0x00 },   // 21 //
         // Hunk
-        { 0x02, 0x12, 0x00 },   // 22 //
-        { 0x07, 0x05, 0x00 },   // 23 //
-        { 0x05, 0x08, 0x00 },   // 24 //
-        { 0x14, 0x96, 0x00 },   // 25 //
-        { 0x15, 0x0F, 0x00 },   // 26 //
-        { 0x16, 0x08, 0x00 },   // 27 //
-        { 0x2B, 0x01, 0x00 },   // 28 //
-        { 0x2B, 0x01, 0x00 },   // 29 //
-        { 0x00, 0x00, 0x00 },   // 30 //
-        { 0x00, 0x00, 0x00 },   // 31 //
-        { 0x52, 0x01, 0x00 },   // 32 //
+        { ITEM_02, 0x12, 0x00 },   // 22 //
+        { ITEM_07, 0x05, 0x00 },   // 23 //
+        { ITEM_05, 0x08, 0x00 },   // 24 //
+        { ITEM_20, 0x96, 0x00 },   // 25 //
+        { ITEM_21, 0x0F, 0x00 },   // 26 //
+        { ITEM_22, 0x08, 0x00 },   // 27 //
+        { ITEM_43, 0x01, 0x00 },   // 28 //
+        { ITEM_43, 0x01, 0x00 },   // 29 //
+        { ITEM_00, 0x00, 0x00 },   // 30 //
+        { ITEM_00, 0x00, 0x00 },   // 31 //
+        { ITEM_82, 0x01, 0x00 },   // 32 //
         // ToFu
-        { 0x01, 0x01, 0x00 },   // 33 //
-        { 0x26, 0x01, 0x00 },   // 34 //
-        { 0x26, 0x01, 0x00 },   // 35 //
-        { 0x28, 0x01, 0x00 },   // 36 //
-        { 0x00, 0x00, 0x00 },   // 37 //
-        { 0x00, 0x00, 0x00 },   // 38 //
-        { 0x00, 0x00, 0x00 },   // 39 //
-        { 0x00, 0x00, 0x00 },   // 40 //
-        { 0x00, 0x00, 0x00 },   // 41 //
-        { 0x00, 0x00, 0x00 },   // 42 //
-        { 0x52, 0x01, 0x00 },   // 43 //
+        { ITEM_01, 0x01, 0x00 },   // 33 //
+        { ITEM_38, 0x01, 0x00 },   // 34 //
+        { ITEM_38, 0x01, 0x00 },   // 35 //
+        { ITEM_40, 0x01, 0x00 },   // 36 //
+        { ITEM_00, 0x00, 0x00 },   // 37 //
+        { ITEM_00, 0x00, 0x00 },   // 38 //
+        { ITEM_00, 0x00, 0x00 },   // 39 //
+        { ITEM_00, 0x00, 0x00 },   // 40 //
+        { ITEM_00, 0x00, 0x00 },   // 41 //
+        { ITEM_00, 0x00, 0x00 },   // 42 //
+        { ITEM_82, 0x01, 0x00 },   // 43 //
         // Leon extra mode
-        { 0x02, 0x12, 0x00 },   // 44 //
-        { 0x07, 0x05, 0x00 },   // 45 //
-        { 0x05, 0x08, 0x00 },   // 46 //
-        { 0x1E, 0xFF, 0x00 },   // 47 //
-        { 0x23, 0x01, 0x00 },   // 48 //
-        { 0x28, 0x01, 0x00 },   // 49 //
-        { 0x00, 0x00, 0x00 },   // 50 //
-        { 0x00, 0x00, 0x00 },   // 51 //
-        { 0x00, 0x00, 0x00 },   // 52 //
-        { 0x00, 0x00, 0x00 },   // 53 //
-        { 0x2F, 0x01, 0x00 },   // 54 //
+        { ITEM_02, 0x12, 0x00 },   // 44 //
+        { ITEM_07, 0x05, 0x00 },   // 45 //
+        { ITEM_05, 0x08, 0x00 },   // 46 //
+        { ITEM_30, 0xFF, 0x00 },   // 47 //
+        { ITEM_35, 0x01, 0x00 },   // 48 //
+        { ITEM_40, 0x01, 0x00 },   // 49 //
+        { ITEM_00, 0x00, 0x00 },   // 50 //
+        { ITEM_00, 0x00, 0x00 },   // 51 //
+        { ITEM_00, 0x00, 0x00 },   // 52 //
+        { ITEM_00, 0x00, 0x00 },   // 53 //
+        { ITEM_47, 0x01, 0x00 },   // 54 //
         // Claire extra mode
-        { 0x09, 0x06, 0x00 },   // 55 //
-        { 0x19, 0x06, 0x00 },   // 56 //
-        { 0x1A, 0x06, 0x00 },   // 57 //
-        { 0x1E, 0xFF, 0x00 },   // 58 //
-        { 0x23, 0x01, 0x00 },   // 59 //
-        { 0x28, 0x01, 0x00 },   // 60 //
-        { 0x00, 0x00, 0x00 },   // 61 //
-        { 0x00, 0x00, 0x00 },   // 62 //
-        { 0x00, 0x00, 0x00 },   // 63 //
-        { 0x00, 0x00, 0x00 },   // 64 //
-        { 0x30, 0x01, 0x00 },   // 65 //
+        { ITEM_09, 0x06, 0x00 },   // 55 //
+        { ITEM_25, 0x06, 0x00 },   // 56 //
+        { ITEM_26, 0x06, 0x00 },   // 57 //
+        { ITEM_30, 0xFF, 0x00 },   // 58 //
+        { ITEM_35, 0x01, 0x00 },   // 59 //
+        { ITEM_40, 0x01, 0x00 },   // 60 //
+        { ITEM_00, 0x00, 0x00 },   // 61 //
+        { ITEM_00, 0x00, 0x00 },   // 62 //
+        { ITEM_00, 0x00, 0x00 },   // 63 //
+        { ITEM_00, 0x00, 0x00 },   // 64 //
+        { ITEM_48, 0x01, 0x00 },   // 65 //
         // Ada extra mode
-        { 0x0F, 0x64, 0x01 },   // 66 //
-        { 0x0F, 0x64, 0x02 },   // 67 //
-        { 0x0D, 0x06, 0x00 },   // 68 //
-        { 0x1E, 0xFF, 0x00 },   // 69 //
-        { 0x0C, 0x12, 0x00 },   // 70 //
-        { 0x2E, 0x01, 0x00 },   // 71 //
-        { 0x00, 0x00, 0x00 },   // 72 //
-        { 0x00, 0x00, 0x00 },   // 73 //
-        { 0x00, 0x00, 0x00 },   // 74 //
-        { 0x00, 0x00, 0x00 },   // 75 //
-        { 0x57, 0x01, 0x00 },   // 76 //
+        { ITEM_15, 0x64, 0x01 },   // 66 //
+        { ITEM_15, 0x64, 0x02 },   // 67 //
+        { ITEM_13, 0x06, 0x00 },   // 68 //
+        { ITEM_30, 0xFF, 0x00 },   // 69 //
+        { ITEM_12, 0x12, 0x00 },   // 70 //
+        { ITEM_46, 0x01, 0x00 },   // 71 //
+        { ITEM_00, 0x00, 0x00 },   // 72 //
+        { ITEM_00, 0x00, 0x00 },   // 73 //
+        { ITEM_00, 0x00, 0x00 },   // 74 //
+        { ITEM_00, 0x00, 0x00 },   // 75 //
+        { ITEM_87, 0x01, 0x00 },   // 76 //
         // Chris extra mode
-        { 0x11, 0x05, 0x01 },   // 77 //
-        { 0x11, 0x05, 0x02 },   // 78 //
-        { 0x08, 0x07, 0x00 },   // 79 //
-        { 0x1E, 0xFF, 0x00 },   // 80 //
-        { 0x13, 0x0F, 0x00 },   // 81 //
-        { 0x23, 0x01, 0x00 },   // 82 //
-        { 0x00, 0x00, 0x00 },   // 83 //
-        { 0x00, 0x00, 0x00 },   // 84 //
-        { 0x00, 0x00, 0x00 },   // 85 //
-        { 0x00, 0x00, 0x00 },   // 86 //
-        { 0x2F, 0x01, 0x00 }    // 87 //
+        { ITEM_17, 0x05, 0x01 },   // 77 //
+        { ITEM_17, 0x05, 0x02 },   // 78 //
+        { ITEM_08, 0x07, 0x00 },   // 79 //
+        { ITEM_30, 0xFF, 0x00 },   // 80 //
+        { ITEM_19, 0x0F, 0x00 },   // 81 //
+        { ITEM_35, 0x01, 0x00 },   // 82 //
+        { ITEM_00, 0x00, 0x00 },   // 83 //
+        { ITEM_00, 0x00, 0x00 },   // 84 //
+        { ITEM_00, 0x00, 0x00 },   // 85 //
+        { ITEM_00, 0x00, 0x00 },   // 86 //
+        { ITEM_47, 0x01, 0x00 }    // 87 //
     };
 
     register STATUS* pSt;           // local alias for the global St state
@@ -222,13 +217,13 @@ VOID Status_init(VOID)
 
     if (G.System_flg & SYS_ARRANGE)
     {
-        i_work[0].Id = 15;
+        i_work[0].Id = ITEM_15;
         i_work[0].Num = 0xFF;
         i_work[0].Size = 1;
-        i_work[1].Id = 15;
+        i_work[1].Id = ITEM_15;
         i_work[1].Num = 0xFF;
         i_work[1].Size = 2;
-        pSt->Equip_item_id = 15;
+        pSt->Equip_item_id = ITEM_15;
         pSt->Equip_item_no = 0;
     }
 
@@ -238,14 +233,14 @@ VOID Status_init(VOID)
     do
     {
         i--;
-        i_work[i].Id = 0;
+        i_work[i].Id = ITEM_00;
         i_work[i].Num = 0;
         i_work[i].Size = 0;
     } while (i);
 
     G.SaveData.Max_item_num = 8;
     G.SaveData.Weapon_mugen = 0;
-    Flg_on(&G.SaveData.Weapon_mugen, 0x12);
+    Flg_on(&G.SaveData.Weapon_mugen, ITEM_18);
     Flg_off(G.SaveData.Common_flg, 0x7E);
 
     i = 24;
@@ -257,13 +252,13 @@ VOID Status_init(VOID)
 
     if (G.System_flg & SYS_EX_BATTLE)
     {
-        i_work[2].Id = 1;
+        i_work[2].Id = ITEM_01;
         i_work[2].Num = 1;
         i_work[2].Size = 0;
     }
 
     // easy mode: with SYS_ENDING and STAT_SCENARIO_B both clear, puts one File_data entry in the file list;
-    // then sets inventory slot 3 (item 20 x 120) and item-box slots 1..3 (item 35)
+    // then sets inventory slot 3 (ITEM_20 x 120) and item-box slots 1..3 (ITEM_35)
     if (G.Status_flg & STAT_EASY_MODE)
     {
         if (!(G.System_flg & SYS_ENDING) && !(G.Status_flg & STAT_SCENARIO_B))
@@ -278,47 +273,47 @@ VOID Status_init(VOID)
             G.SaveData.File_tag_bk[0] = 0x17;
 #endif
         }
-        G.SaveData.Item_work[3].Id = 20;
+        G.SaveData.Item_work[3].Id = ITEM_20;
         G.SaveData.Item_work[3].Num = 120;
         G.SaveData.Item_work[3].Size = 0;
-        i_work[1].Id = 35;
+        i_work[1].Id = ITEM_35;
         i_work[1].Num = 1;
         i_work[1].Size = 0;
-        i_work[2].Id = 35;
+        i_work[2].Id = ITEM_35;
         i_work[2].Num = 1;
         i_work[2].Size = 0;
-        i_work[3].Id = 35;
+        i_work[3].Id = ITEM_35;
         i_work[3].Num = 1;
         i_work[3].Size = 0;
     }
 
     if (G.System_flg & SYS_ARRANGE)
     {
-        G.SaveData.Item_work[3].Id = 0;
+        G.SaveData.Item_work[3].Id = ITEM_00;
         G.SaveData.Item_work[3].Num = 0;
         G.SaveData.Item_work[3].Size = 0;
-        i_work[0].Id = 18;
+        i_work[0].Id = ITEM_18;
         i_work[0].Num = 0xFF;
         i_work[0].Size = 3;
-        i_work[4].Id = 17;
+        i_work[4].Id = ITEM_17;
         i_work[4].Num = 0xFF;
         i_work[4].Size = 3;
-        i_work[5].Id = 1;
+        i_work[5].Id = ITEM_01;
         i_work[5].Num = 1;
         i_work[5].Size = 0;
         if (G.Status_flg & STAT_PLAYER)
         {
-            i_work[6].Id = 3;
+            i_work[6].Id = ITEM_03;
             i_work[6].Num = 13;
             i_work[6].Size = 0;
         }
         else
         {
-            i_work[6].Id = 2;
+            i_work[6].Id = ITEM_02;
             i_work[6].Num = 18;
             i_work[6].Size = 0;
         }
-        i_work[7].Id = 20;
+        i_work[7].Id = ITEM_20;
         i_work[7].Num = 120;
         i_work[7].Size = 0;
     }
@@ -343,52 +338,52 @@ VOID Status_init_m(VOID)
 #ifdef DISC2
         case 0:
         case 2:
-            Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
             break;
         case 1:
-            Cd_read(ST1_TIM, St_img_buf, 0, (UCHAR*)"ST1");
+            Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
             break;
 #else
         case 0:
-            Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
             break;
         case 1:
-            Cd_read(ST1_TIM, St_img_buf, 0, (UCHAR*)"ST1");
+            Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
             break;
         case 2:
-            Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
             break;
 #endif
         case 3:
-            Cd_read(ST1__TIM, St_img_buf, 0, (UCHAR*)"ST1");
+            Cd_read(ST1__TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
             break;
         }
     }
     else
     {
 #ifdef DISC2
-        Cd_read(ST1_TIM, St_img_buf, 0, (UCHAR*)"ST1");
+        Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
 #else
-        Cd_read(ST0_TIM, St_img_buf, 0, (UCHAR*)"ST0");
+        Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
 #endif
     }
 
     *(USHORT*)&G.Ctpage = 0x041A;         // Ctpage 0x1A, Cclut 0x04, stored as one halfword
-    Mapping_tim(St_img_buf);
+    Mapping_tim(ST_IMG_BUF);
     *(USHORT*)&G.Ctpage = 0x0A1B;         // Ctpage 0x1B, Cclut 0x0A
-    Mapping_tim(St_tim_buf2);
-    Cd_read(ITEMALL_PIX, St_img_buf, 0, (UCHAR*)"ITEM ALL");
+    Mapping_tim(ST_TIM_BUF2);
+    Cd_read(ITEMALL_PIX, ST_IMG_BUF, 0, (UCHAR*)"ITEM ALL");
 
     do
     {
         i--;
         if (pItem[i].Size == 0x02)
         {
-            Pix_trans((i >> 1) + i, St_img_buf + (pItem[i].Id + 0x56) * 300);
+            Pix_trans((i >> 1) + i, ST_IMG_BUF + (pItem[i].Id + 0x56) * 300);
         }
         else
         {
-            Pix_trans((i >> 1) + i, St_img_buf + pItem[i].Id * 300);
+            Pix_trans((i >> 1) + i, ST_IMG_BUF + pItem[i].Id * 300);
         }
     } while (i != 0);
 
@@ -397,8 +392,8 @@ VOID Status_init_m(VOID)
     do
     {
         i--;
-        SetDrawMode(&St.Dmode[i][0], 0, 0, 0x9B, (RECT*)0);
-        SetDrawMode(&St.Dmode[i][1], 0, 0, 0x9B, (RECT*)0);
+        SetDrawMode(&St.Dmode[i][0], 0, 0, 0x9B, NULL);
+        SetDrawMode(&St.Dmode[i][1], 0, 0, 0x9B, NULL);
     } while (i != 0);
 
     // St.Dmode slots 8..13, tpage 0x1B
@@ -406,8 +401,8 @@ VOID Status_init_m(VOID)
     do
     {
         i--;
-        SetDrawMode(&St.Dmode[i + 0x8][0], 0, 0, 0x1B, (RECT*)0);
-        SetDrawMode(&St.Dmode[i + 0x8][1], 0, 0, 0x1B, (RECT*)0);
+        SetDrawMode(&St.Dmode[i + 0x8][0], 0, 0, 0x1B, NULL);
+        SetDrawMode(&St.Dmode[i + 0x8][1], 0, 0, 0x1B, NULL);
     } while (i != 0);
 
     // St.Dmode slots 14..17, tpage 0x9A; slot 18 follows with tpage 0x97 and slots 21..23 with 0xB7, 0x17
@@ -416,18 +411,18 @@ VOID Status_init_m(VOID)
     do
     {
         i--;
-        SetDrawMode(&St.Dmode[i + 0xE][0], 0, 0, 0x9A, (RECT*)0);
-        SetDrawMode(&St.Dmode[i + 0xE][1], 0, 0, 0x9A, (RECT*)0);
+        SetDrawMode(&St.Dmode[i + 0xE][0], 0, 0, 0x9A, NULL);
+        SetDrawMode(&St.Dmode[i + 0xE][1], 0, 0, 0x9A, NULL);
     } while (i != 0);
 
-    SetDrawMode((DR_MODE*)&St.Dmode[0x12][0], 0, 0, 0x97, (RECT*)0);
-    SetDrawMode((DR_MODE*)&St.Dmode[0x12][1], 0, 0, 0x97, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x15][0], 0, 0, 0xB7, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x15][1], 0, 0, 0xB7, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x16][0], 0, 0, 0x17, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x16][1], 0, 0, 0x17, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x17][0], 0, 0, 0x1B, (RECT*)0);
-    SetDrawMode(&St.Dmode[0x17][1], 0, 0, 0x1B, (RECT*)0);
+    SetDrawMode((DR_MODE*)&St.Dmode[0x12][0], 0, 0, 0x97, NULL);
+    SetDrawMode((DR_MODE*)&St.Dmode[0x12][1], 0, 0, 0x97, NULL);
+    SetDrawMode(&St.Dmode[0x15][0], 0, 0, 0xB7, NULL);
+    SetDrawMode(&St.Dmode[0x15][1], 0, 0, 0xB7, NULL);
+    SetDrawMode(&St.Dmode[0x16][0], 0, 0, 0x17, NULL);
+    SetDrawMode(&St.Dmode[0x16][1], 0, 0, 0x17, NULL);
+    SetDrawMode(&St.Dmode[0x17][0], 0, 0, 0x1B, NULL);
+    SetDrawMode(&St.Dmode[0x17][1], 0, 0, 0x1B, NULL);
 
     pSt->St_type        = 0;
     pSt->Machinegun_trg = 0;
@@ -554,18 +549,18 @@ VOID Status(VOID)
 
     if (St.Pl_chenge_flg != 0)
     {
-        Cd_read(ITEMALL_PIX, St_img_buf, 0, (UCHAR*)"ITEM ALL");
+        Cd_read(ITEMALL_PIX, ST_IMG_BUF, 0, (UCHAR*)"ITEM ALL");
         i = 10;
         do
         {
             i--;
             if (pG->SaveData.Item_work[i].Size == 0x02)
             {
-                Pix_trans((i >> 1) + i, St_img_buf + (pG->SaveData.Item_work[i].Id + 0x56) * 300);
+                Pix_trans((i >> 1) + i, ST_IMG_BUF + (pG->SaveData.Item_work[i].Id + 0x56) * 300);
             }
             else
             {
-                Pix_trans((i >> 1) + i, St_img_buf + pG->SaveData.Item_work[i].Id * 300);
+                Pix_trans((i >> 1) + i, ST_IMG_BUF + pG->SaveData.Item_work[i].Id * 300);
             }
         } while (i != 0);
         pSt->Pl_chenge_flg = 0;
@@ -580,12 +575,12 @@ VOID Status(VOID)
 #else
     if (Flg_ck(G.SaveData.Scenario_flg, 0xA2) != 0)
     {
-        G.SaveData.Item_work[10].Id = 47;
+        G.SaveData.Item_work[10].Id = ITEM_47;
     }
 #endif
 
-    i = 1;
-    pNumCol = &Item_data_tbl[1].Item_num_col;
+    i = ITEM_01;
+    pNumCol = &Item_data_tbl[ITEM_01].Item_num_col;
     do
     {
         if (Flg_ck(&G.SaveData.Weapon_mugen, i) != 0)
@@ -598,7 +593,7 @@ VOID Status(VOID)
         }
         i++;
         pNumCol += 8;
-    } while (i < 0x14);
+    } while (i < ITEM_20);
 
     bk_light = (G.pRoom)->pLight;
     bk_cut = (UCHAR)G.SaveData.Cut_no;
@@ -631,7 +626,7 @@ VOID Status(VOID)
     if (pSt->Equip_pending_flg != 0)
     {
         pSt->Equip_item_no_old = 0x80;
-        pSt->Equip_item_id_old = 0;
+        pSt->Equip_item_id_old = ITEM_00;
         pSt->Equip_pending_flg = 0;
         pSt->Equip_item_no = pSt->Equip_pending_no;
         pSt->Equip_item_id = pSt->Equip_pending_id;
@@ -655,12 +650,6 @@ VOID Status(VOID)
     } while (1);
 }
 
-/*
-    leaves the status screen: stores the equipment away for key items 0x32/0x43/0x4B, reloads
-    the player's weapon if needed, applies an equipment change to Player.Type, restores the
-    player texture VRAM area, background, geometry, cut and light, wakes task 0 and ends the
-    task
-*/
 VOID St_exit(VOID)
 {
     register STATUS* pSt;               // local alias for the global St state
@@ -678,12 +667,12 @@ VOID St_exit(VOID)
 
     // key-item use: the equipment in the slot is kept in the pending fields (Equip_pending_no and
     // Equip_pending_id), the slot is cleared, and Equip_pending_flg is set
-    if ((G.SaveData.Use_id == 0x32) || (G.SaveData.Use_id == 0x4B) || (G.SaveData.Use_id == 0x43))
+    if ((G.SaveData.Use_id == ITEM_50) || (G.SaveData.Use_id == ITEM_75) || (G.SaveData.Use_id == ITEM_67))
     {
         equipNo = pSt->Equip_item_no;
         equipId = pSt->Equip_item_id;
         St.Equip_item_no = 0x80;
-        St.Equip_item_id = 0;
+        St.Equip_item_id = ITEM_00;
         pSt->Equip_pending_flg = 1;
         pSt->Equip_pending_no = equipNo;
         pSt->Equip_pending_id = equipId;
@@ -783,7 +772,7 @@ VOID St_fade_out_wait(VOID)
     if (fadeSt != 0)
     {
         Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0);
+        Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
         St.Main_rtn = 0x02;
     }
 }
@@ -794,29 +783,29 @@ VOID St_chenge_pl(register ULONG pl_id)
     static UCHAR init_item_tbl[22][3] =
     {
         // Ada
-        { 0x03, 0x0D, 0x00 },   // 0 //
-        { 0x14, 0x2D, 0x00 },   // 1 //
-        { 0x23, 0x01, 0x00 },   // 2 //
-        { 0x00, 0x00, 0x00 },   // 3 //
-        { 0x00, 0x00, 0x00 },   // 4 //
-        { 0x00, 0x00, 0x00 },   // 5 //
-        { 0x00, 0x00, 0x00 },   // 6 //
-        { 0x00, 0x00, 0x00 },   // 7 //
-        { 0x00, 0x00, 0x00 },   // 8 //
-        { 0x00, 0x00, 0x00 },   // 9 //
-        { 0x57, 0x0F, 0x00 },   // 10 //
+        { ITEM_03, 0x0D, 0x00 },   // 0 //
+        { ITEM_20, 0x2D, 0x00 },   // 1 //
+        { ITEM_35, 0x01, 0x00 },   // 2 //
+        { ITEM_00, 0x00, 0x00 },   // 3 //
+        { ITEM_00, 0x00, 0x00 },   // 4 //
+        { ITEM_00, 0x00, 0x00 },   // 5 //
+        { ITEM_00, 0x00, 0x00 },   // 6 //
+        { ITEM_00, 0x00, 0x00 },   // 7 //
+        { ITEM_00, 0x00, 0x00 },   // 8 //
+        { ITEM_00, 0x00, 0x00 },   // 9 //
+        { ITEM_87, 0x0F, 0x00 },   // 10 //
         // Sherry
-        { 0x23, 0x01, 0x00 },   // 11 //
-        { 0x00, 0x00, 0x00 },   // 12 //
-        { 0x00, 0x00, 0x00 },   // 13 //
-        { 0x00, 0x00, 0x00 },   // 14 //
-        { 0x00, 0x00, 0x00 },   // 15 //
-        { 0x00, 0x00, 0x00 },   // 16 //
-        { 0x00, 0x00, 0x00 },   // 17 //
-        { 0x00, 0x00, 0x00 },   // 18 //
-        { 0x00, 0x00, 0x00 },   // 19 //
-        { 0x00, 0x00, 0x00 },   // 20 //
-        { 0x31, 0x01, 0x00 }    // 21 //
+        { ITEM_35, 0x01, 0x00 },   // 11 //
+        { ITEM_00, 0x00, 0x00 },   // 12 //
+        { ITEM_00, 0x00, 0x00 },   // 13 //
+        { ITEM_00, 0x00, 0x00 },   // 14 //
+        { ITEM_00, 0x00, 0x00 },   // 15 //
+        { ITEM_00, 0x00, 0x00 },   // 16 //
+        { ITEM_00, 0x00, 0x00 },   // 17 //
+        { ITEM_00, 0x00, 0x00 },   // 18 //
+        { ITEM_00, 0x00, 0x00 },   // 19 //
+        { ITEM_00, 0x00, 0x00 },   // 20 //
+        { ITEM_49, 0x01, 0x00 }    // 21 //
     };
 
     register GLOBAL* pG;            // local alias for the global G state
@@ -836,13 +825,13 @@ VOID St_chenge_pl(register ULONG pl_id)
         offset = 11;
         if (pl_id == 0xE)
         {
-            St.Equip_item_id = 3;
+            St.Equip_item_id = ITEM_03;
             St.Equip_item_no = 0;
             offset = 0;
         }
         else
         {
-            St.Equip_item_id = 0;
+            St.Equip_item_id = ITEM_00;
             St.Equip_item_no = 0x80;
         }
         pG->SaveData.Max_item_num = 8;
@@ -875,9 +864,9 @@ VOID St_chenge_pl(register ULONG pl_id)
             }
             else
             {
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
-            pG->SaveData.Item_work[10].Id = ((pl_id & 1) != 0) ? 0x30 : 47;
+            pG->SaveData.Item_work[10].Id = ((pl_id & 1) != 0) ? ITEM_48 : ITEM_47;
             pG->SaveData.Item_work[10].Num  = 0x01;
             pG->SaveData.Item_work[10].Size = 0x00;
         }
@@ -894,12 +883,12 @@ VOID pl_tim_load(register ENEMY_WORK* pEm)
 
     (VOID)unused_slot;
 
-    Buf_top = (UCHAR*)St_img_buf;
-    Cd_read((ULONG)Pld_no[pEm->Id], St_img_buf, 1, (UCHAR*)"PLD");
-    pTbl = (PL_DATA_TBL*)(Buf_top + *St_img_buf);
+    Buf_top = (UCHAR*)ST_IMG_BUF;
+    Cd_read((ULONG)Pld_no[pEm->Id], ST_IMG_BUF, 1, (UCHAR*)"PLD");
+    pTbl = (PL_DATA_TBL*)(Buf_top + *ST_IMG_BUF);
     pEm->Clut  = 1;
     pEm->Tpage = 0x17;
-    pBase      = (ULONG*)(Pl_model_copy_buf + pTbl->Tmd_ofs);
+    pBase      = (ULONG*)(PL_MODEL_COPY_BUF + pTbl->Tmd_ofs);
     pEm->pTmd  = pBase + 3;
     pEm->pTmd2 = pBase + 10;
     G.Cclut  = 1;
@@ -1020,7 +1009,7 @@ ULONG Check_pl_life(VOID)
 
 ULONG Check_item_space(register ULONG id)
 {
-    if (id != 0x13)
+    if (id != ITEM_19)
     {
         return (ULONG)(id - 0xE < 6);
     }
@@ -1041,7 +1030,7 @@ ULONG Check_item_mix(VOID)
     id_s = G.SaveData.Item_work[pSt->Icursol_sub].Id;
     ctr = 0;
 
-    if ((pSt->Icursol_sub != pSt->Icursol_main) && (id_s != 0) && (Item_data_tbl[id_m].Item_mix_num != 0))
+    if ((pSt->Icursol_sub != pSt->Icursol_main) && (id_s != ITEM_00) && (Item_data_tbl[id_m].Item_mix_num != 0))
     {
         im_data  = Item_data_tbl[id_m].Item_mix_data;
         mix_max  = Item_data_tbl[id_m].Item_mix_num;
@@ -1072,7 +1061,7 @@ LONG Search_item(register ULONG type)
     rt  = 0;
     while (1)
     {
-        if (G.SaveData.Item_work[ctr].Id == 0)
+        if (G.SaveData.Item_work[ctr].Id == ITEM_00)
         {
             if (type == 0)
             {
@@ -1129,7 +1118,7 @@ VOID Sort_item(VOID)
     if (no == 9)
     {
         Pix_clear(13);
-        G.SaveData.Item_work[9].Id   = 0;
+        G.SaveData.Item_work[9].Id   = ITEM_00;
         G.SaveData.Item_work[9].Num  = 0;
         G.SaveData.Item_work[9].Size = 0;
     }
@@ -1155,7 +1144,7 @@ VOID Sort_item(VOID)
             ctr++;
         } while (ctr < pG->SaveData.Max_item_num);
         Pix_clear(((ctr - 1) >> 1) + (ctr - 1));
-        pG->SaveData.Item_work[ctr - 1].Id   = 0;
+        pG->SaveData.Item_work[ctr - 1].Id   = ITEM_00;
         pG->SaveData.Item_work[ctr - 1].Num  = 0;
         pG->SaveData.Item_work[ctr - 1].Size = 0;
     }
@@ -1200,15 +1189,15 @@ VOID Shift_item(register ULONG type)
             Pix_move(base + 3, base);
             i++;
         } while (i < pG->SaveData.Max_item_num - 2);
-        Set_iwork(pG->SaveData.Max_item_num - 1, 0, 0, 0);
+        Set_iwork(pG->SaveData.Max_item_num - 1, ITEM_00, 0, 0);
         Pix_clear(0xB);
-        Set_iwork(pG->SaveData.Max_item_num - 2, 0, 0, 0);
+        Set_iwork(pG->SaveData.Max_item_num - 2, ITEM_00, 0, 0);
         Pix_clear(0xC);
         if ((pSt->Equip_item_no < 2) || (pSt->Equip_item_no == 0x80))
         {
 fin:
             pSt->Equip_item_no = 0x80;
-            pSt->Equip_item_id = 0;
+            pSt->Equip_item_id = ITEM_00;
         }
         else
         {
@@ -1224,7 +1213,7 @@ VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr)
     ULONG* data_adr;                // icon pixel data uploaded into the cell
 
     work_no = Search_item(0);
-    if ((id != 0x13) && (id - 0xE <= 5))
+    if ((id != ITEM_19) && (id - 0xE <= 5))
     {
         Shift_item(1);
         Set_iwork(0, id, num, 1);
@@ -1265,7 +1254,7 @@ VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data
     rect.y = (set_no / 3) * 0x1E + 0x100;
     LoadImage(&rect, data_addr);
     DrawSync(0);
-    if ((id != 0x13) && (id - 0xE < 6))
+    if ((id != ITEM_19) && (id - 0xE < 6))
     {
         rect.x = (SHORT)((((set_no + 1) % 3) * 0x28 - 0x80) >> 1) + 0x200;
         rect.y = ((set_no + 1) / 3) * 0x1E + 0x100;
@@ -1319,11 +1308,11 @@ VOID St_pltex_operation(register ULONG type)
     rect.h = 0x100;
     if (type != 0)
     {
-        LoadImage(&rect, St_pltex_buf);
+        LoadImage(&rect, ST_PLTEX_BUF);
     }
     else
     {
-        StoreImage(&rect, St_pltex_buf);
+        StoreImage(&rect, ST_PLTEX_BUF);
     }
     DrawSync(0);
 }
@@ -1332,16 +1321,16 @@ ULONG Tama_ck_i(register ULONG id)
 {
     ULONG equip_no;                 // equipped slot number, or 0x80 for none
 
-    if ((id == 0x12) && (Flg_ck(&G.SaveData.Weapon_mugen, 0x12) != 0))
+    if ((id == ITEM_18) && (Flg_ck(&G.SaveData.Weapon_mugen, ITEM_18) != 0))
     {
         G.Status_flg |= STAT_INF_AMMO;
     }
-    if ((id == 0x0F) && (G.SaveData.Item_work[St.Equip_item_no].Num == 0xFF))
+    if ((id == ITEM_15) && (G.SaveData.Item_work[St.Equip_item_no].Num == 0xFF))
     {
         G.Status_flg |= STAT_INF_AMMO;
         return 1;
     }
-    if ((id == 0x11) && (G.SaveData.Item_work[St.Equip_item_no].Num == 0xFF))
+    if ((id == ITEM_17) && (G.SaveData.Item_work[St.Equip_item_no].Num == 0xFF))
     {
         G.Status_flg |= STAT_INF_AMMO;
         return 1;
@@ -1354,7 +1343,7 @@ ULONG Tama_ck_i(register ULONG id)
     }
 
     equip_no = 0x80;
-    if (id == 0x0E)
+    if (id == ITEM_14)
     {
         return (St.Equip_item_no != 0x80) && (G.SaveData.Item_work[St.Equip_item_no].Num >= 3);
     }
@@ -1376,7 +1365,7 @@ ULONG Tama_decrease_i(register ULONG id, register ULONG flag)
 
     if (num != 0xFF)
     {
-        if ((id == 0x0F) || (id == 0x12))
+        if ((id == ITEM_15) || (id == ITEM_18))
         {
             St.Machinegun_trg++;
             if ((SHORT)St.Machinegun_trg < 8)
@@ -1391,7 +1380,7 @@ ULONG Tama_decrease_i(register ULONG id, register ULONG flag)
             num--;
             Set_iwork_num(item_no, num);
         }
-        if (id == 0x10)
+        if (id == ITEM_16)
         {
             St.Machinegun_trg++;
             if ((SHORT)St.Machinegun_trg < 8)
@@ -1406,7 +1395,7 @@ ULONG Tama_decrease_i(register ULONG id, register ULONG flag)
             num--;
             Set_iwork_num(item_no, num);
         }
-        if (id == 0x0E)
+        if (id == ITEM_14)
         {
             if (flag != 0)
             {
@@ -1437,7 +1426,7 @@ LONG Tama_reload_ck(VOID)
     LONG itemIdx;                       // slot holding the ammo item, or -1
     tbl_ptr = Item_data_tbl[G.SaveData.Item_work[St.Equip_item_no].Id].Item_mix_data;
     itemIdx   = Search_item_id((ULONG)tbl_ptr->Object_item_id);
-    if (St.Equip_item_id != 0x11)
+    if (St.Equip_item_id != ITEM_17)
     {
         return (itemIdx >= 0);
     }
@@ -1462,7 +1451,7 @@ VOID Tama_reload(VOID)
     else
     {
         num = haveNum;
-        G.SaveData.Item_work[itemIdx].Id = 0;
+        G.SaveData.Item_work[itemIdx].Id = ITEM_00;
         Sort_item();
     }
     Set_iwork_num((ULONG)St.Equip_item_no, G.SaveData.Item_work[St.Equip_item_no].Num + num);

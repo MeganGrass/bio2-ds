@@ -9,13 +9,11 @@
  */
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
+#include <LIBSN.H>
 #include <LIBSND.H>
-#include "ROOM.H"
 #include "OM.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
@@ -23,8 +21,8 @@
 #include "MD_SUB.H"
 #include "MIZU_SYS.H"
 #include "OMA.H"
+#include "ROOM.H"
 #include "SCA.H"
-#include "ST_SUB00.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
 

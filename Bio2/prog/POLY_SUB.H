@@ -11,10 +11,10 @@
 #ifndef POLY_SUB_H
 #define POLY_SUB_H
 
+#include "DEF\TYPES.H"
 #include <ASM.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include "DEF\TYPES.H"
 
 // Polygon effect work blocks: POLY_EFF and POLY_EFF2 are the polygon effects handled in POLY_SUB.C.
 struct tagPOLY_EFF

@@ -11,8 +11,8 @@
 #ifndef JOINT_H
 #define JOINT_H
 
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
+#include <LIBGTE.H>
 
 // A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
 typedef struct { ULONG w[5]; } MAT_ROT_W;
@@ -94,20 +94,6 @@ struct tagPARTS_W
     SHORT Free[10];          // scratch fields: motion data in Parts_bomb/Parts_ryu, two colour words for Model_color_plus
 };
 
-// Be_flg bits as JOINT.C reads them (enemy overlay files also use this word):
-//   0x1 present; 0x8 Parts_bomb motion; 0x10 Parts_ryu motion; 0x20 Parts_down fall;
-//   0x40 keep Workm (no recompose); 0x80 Model_color_plus after sorting; 0x200 J_seq skips RotMatrix;
-//   0x400 scale the part by Size; 0x800 scale the offset by the parent Size; 0x1000 own light;
-//   0x2000 world-axis scale by Size; 0x4000 do not draw; 0x8000 cut visibility check
-//   0x8 and 0x10 also replace the normal sort in ko_joint_trans2
-#define PARTS_BE_PRESENT  (1UL << 0)  // part-present/active guard
-
-// bit 15 gates the cut visibility check: when a part with this bit is out of view, ko_joint_trans2()
-// (Hit_ck_point4) sets 0x4000 in its local copy of the flags, and Mirror_parts_view_ck() in MD_SUB.C
-// (Mirror_in_view) sets it in the mirrored part's Be_flg after clearing it; a part without this bit
-// skips that test
-#define PARTS_BE_CUT_CK  (1UL << 15)  // apply cut visibility culling to this part
-
 // Motion state for Joint_move_p, which animates a subset of the parts of G.pEm
 // independently of the enemy's own motion fields (used by EM10_S0.C).
 struct tagJOINT_P
@@ -121,40 +107,19 @@ struct tagJOINT_P
     SVECTOR P0_sv;          // +0x28 P0 rotation angles
 };
 
-/*
-    records the part count and the parts-work pointer, and returns the end
-    of the parts work area (one 0xAC-byte PARTS_W per part)
- */
-ULONG PartsWork_set(ENEMY_WORK* pEm, ULONG work_top);
+// Be_flg bits as JOINT.C reads them (enemy overlay files also use this word):
+//   0x1 present; 0x8 Parts_bomb motion; 0x10 Parts_ryu motion; 0x20 Parts_down fall;
+//   0x40 keep Workm (no recompose); 0x80 Model_color_plus after sorting; 0x200 J_seq skips RotMatrix;
+//   0x400 scale the part by Size; 0x800 scale the offset by the parent Size; 0x1000 own light;
+//   0x2000 world-axis scale by Size; 0x4000 do not draw; 0x8000 cut visibility check
+//   0x8 and 0x10 also replace the normal sort in ko_joint_trans2
+#define PARTS_BE_PRESENT  (1UL << 0)  // part-present/active guard
 
-/*
-    initialises every part of pEm from the kan data (position triples and
-    parent/child link table), presets the GT3/GT4 packets and returns the
-    next free packet address; pKan_t_ptr[0] low half = link-table offset
-    (& ~3), [1] low half = link entry count, position triples start at
-    kan+8
- */
-ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG Flg);
-
-/*
-    like PartsWork_link without the packet preset and the link table: ties
-    part 0 to pEm and sets identity matrices, defaults, Be_flg 1 and the kan
-    position triples on every part; TMD pointers and part numbers are not set
- */
-VOID Init_Parts_work(ENEMY_WORK* pEm);
-
-/*
-    like PartsWork_link for the kan data pKan, without setting the TMD
-    pointers or presetting packets: per-part defaults, part numbers, position
-    triples and parent/child links
- */
-VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan);
-
-/*
-    returns the sum over all parts of 12 + 20 * GT3 polygon count + 26 * GT4
-    polygon count
- */
-ULONG Mem_ck_Parts_work(ENEMY_WORK* pEm);
+// bit 15 gates the cut visibility check: when a part with this bit is out of view, ko_joint_trans2()
+// (Hit_ck_point4) sets 0x4000 in its local copy of the flags, and Mirror_parts_view_ck() in MD_SUB.C
+// (Mirror_in_view) sets it in the mirrored part's Be_flg after clearing it; a part without this bit
+// skips that test
+#define PARTS_BE_CUT_CK  (1UL << 15)  // apply cut visibility culling to this part
 
 /*
     builds pEm's root matrix (rotation, optional super matrix and Size scale),
@@ -195,6 +160,41 @@ VOID SortGT4_neo(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0);
 VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm);
 
 /*
+    records the part count and the parts-work pointer, and returns the end
+    of the parts work area (one 0xAC-byte PARTS_W per part)
+ */
+ULONG PartsWork_set(ENEMY_WORK* pEm, ULONG work_top);
+
+/*
+    initialises every part of pEm from the kan data (position triples and
+    parent/child link table), presets the GT3/GT4 packets and returns the
+    next free packet address; pKan_t_ptr[0] low half = link-table offset
+    (& ~3), [1] low half = link entry count, position triples start at
+    kan+8
+ */
+ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG Flg);
+
+/*
+    like PartsWork_link without the packet preset and the link table: ties
+    part 0 to pEm and sets identity matrices, defaults, Be_flg 1 and the kan
+    position triples on every part; TMD pointers and part numbers are not set
+ */
+VOID Init_Parts_work(ENEMY_WORK* pEm);
+
+/*
+    like PartsWork_link for the kan data pKan, without setting the TMD
+    pointers or presetting packets: per-part defaults, part numbers, position
+    triples and parent/child links
+ */
+VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan);
+
+/*
+    returns the sum over all parts of 12 + 20 * GT3 polygon count + 26 * GT4
+    polygon count
+ */
+ULONG Mem_ck_Parts_work(ENEMY_WORK* pEm);
+
+/*
     rebuilds the root rotation of pEm (with the Size scale when Be_flg &
     0x800) and runs ko_joint_trans3 on every part
  */
@@ -202,11 +202,13 @@ VOID Joint_pos_trans(ENEMY_WORK* pEm);
 
 /*
     moves a detached part: while Timer3 is 0, turns its launch values into a
-    velocity. while Timer3 > 1 applies gravity, bounces off the floor with
-    damping and an effect, and reverses off walls at a quarter speed. while
-    Timer2 is not negative blends its rotation toward the Old_*2 angles. it
-    clears the present bit at the second bounce, or at the first for parts
-    with Be_flg 0x10, which are also given a flattened scale
+    velocity (on entry Old_x is the launch yaw, Old_y the vertical speed and
+    Old_z the speed turned by that yaw). while Timer3 > 1 applies gravity,
+    bounces off the floor with damping and an effect, and reverses off walls
+    at a quarter speed. while Timer2 is not negative blends its rotation
+    toward the Old_*2 angles. it clears the present bit at the second bounce,
+    or at the first for parts with Be_flg 0x10, which are also given a
+    flattened scale
  */
 VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm);
 

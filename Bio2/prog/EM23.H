@@ -11,19 +11,6 @@
 #define EM23_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "DEF\FLAG.H"
-
-#ifdef OVL_27
-#define Em123       Em223
-#define Em123_Pldm  Em223_Pldm
-#endif
-
-#define Cdir_ck ((LONG (*)())Cdir_ck)                                  // this file's callers use the full-word result
-#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // this file's callers pass and read short values
 
 struct tagEM23_FREE
 {
@@ -50,6 +37,11 @@ struct tagEM23_FREE
     CODE_PTR Dm_eff_func;  // damage-effect callback, called each update while non-null
     UCHAR Bite_wait_cnt;     // frames remaining before the enemy may chase or bite again
 };
+
+#ifdef OVL_27
+#define Em123       Em223
+#define Em123_Pldm  Em223_Pldm
+#endif
 
 // tagEM23_FREE.Attribute bits
 #define EM23_ATTR_CINE        0x02  // busy/scripted-sequence lock, set whenever the enemy enters a cutscene or grabs the player; skips the grab/stumble check while set

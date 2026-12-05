@@ -13,11 +13,26 @@
     Em24_mv and Em24_die entries are 0). Built into both enemy slots: Em224/Em224_Pldm with
     OVL_EM24_S0 defined, Em124/Em124_Pldm without it.
 */
+// EM_SUB2.H declares some functions for this file with an INT return type, which the matching build needs
+#define EM_SUB2_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
+#define SCA_TU_ALT_DECL
+#define SUB_TU_ALT_DECL
 #include "EM24.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
-
-// defined in another translation unit
-extern MATRIX GsIDMATRIX;
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SND.H"
+#include "SUB.H"
 
 // objects of this file
 static SVECTOR Add_dir;      // rotation step for the super matrix; zeroed each frame, applied by EM_MAIN when nonzero

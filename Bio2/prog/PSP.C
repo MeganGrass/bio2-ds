@@ -9,12 +9,10 @@
  */
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
 #include <LIBGPU.H>
-#include <LIBGTE.H>
-#include <STRINGS.H>
 #include "PSP.H"
-#include "ESP_R.H"
+#include "MAIN.H"
+#include "ROOM.H"
 #include "SUB.H"
 
 TSPRT* pPsp_prim[2];    // sprite primitive buffers, one per draw buffer

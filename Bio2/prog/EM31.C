@@ -7,14 +7,24 @@
  *
  *  D:\Bio2\prog\EM31.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM31.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
 
 #define EF ((EM31_FREE*)ENEMY_FREE(pEm)) // Em31 work kept in the enemy's generic Free[] area
-
-extern GLOBAL G; // global game/player state
-extern LONG Ground_in_flg; // ground/ceiling overlap flags set by Sca_get_ground()
-extern MATRIX GsIDMATRIX; // shared libgte identity matrix
 
 // none of the life tables below is read in this file
 static USHORT Em23_life = 300; // enemy 0x23 life, normal
@@ -1041,12 +1051,12 @@ static VOID Em31_mv03_br(ENEMY_WORK* pEm)
     {
         if (!Dir2 && LL < 1500)
         {
-            if (G.Player.Spd_x > 0 && !((ULONG (*)())Cdir_ck)(pEm, &G.Player))
+            if (G.Player.Spd_x > 0 && !Cdir_ck(pEm, &G.Player))
             {
                 *(LONG*)&pEm->Routine_0 = 0x401;
                 EF->ikaku_num = 0;
             }
-            if (G.Player.Spd_x < 0 && ((ULONG (*)())Cdir_ck)(pEm, &G.Player))
+            if (G.Player.Spd_x < 0 && Cdir_ck(pEm, &G.Player))
             {
                 *(LONG*)&pEm->Routine_0 = 0x401;
                 EF->ikaku_num = 0;
@@ -3126,7 +3136,7 @@ static VOID Em31_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x30004 - ((ULONG (*)())Cdir_ck)(pEm, &G.Player);
+        *(ULONG*)&pEm->Move_no = 0x30004 - Cdir_ck(pEm, &G.Player);
         pEm->Routine_2 = 1;
         Snd_se_enem(9, pEm);
 

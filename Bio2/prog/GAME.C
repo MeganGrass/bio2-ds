@@ -9,17 +9,15 @@
  */
 
 #include "DEF\TYPES.H"
-#include "CONFIG.H"
-#include "DEF\CONTROLLER.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "GAME.H"
-#include "JOINT.H"
 #include "DOOR.H"
+#include "DOOR_EX.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
+#include "JOINT.H"
 #include "LINE_SCR.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
@@ -38,12 +36,11 @@
 #include "SND.H"
 #include "STAGE6.H"
 #include "STATUS.H"
-#include "ST_SUB00.H"
 #include "SUB.H"
-#include "TRANS.H"
 #include "TITLE.H"
+#include "TRANS.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
-#include "DOOR_EX.H"
 
 // Last printed digit of the count-up timer display (SYS_TIMER), indexed by Col % 9.
 static SCHAR Timer_col_tbl[9] =

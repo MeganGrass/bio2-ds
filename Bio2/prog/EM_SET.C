@@ -9,24 +9,20 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "SLD.H"
-#include <LIBCD.H>
 #include <LIBGS.H>
 #include <LIBSND.H>
-#include <LIBSPU.H>
 #include <MALLOC.H>
 #include "EM_SET.H"
 #include "CD.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "MONITOR.H"
 #include "SABUN.H"
+#include "SLD.H"
 #include "SUB.H"
-#include "DOOR.H"
 #include "DEF\FILECODE.H"
-
+#include "DEF\MEM_MAP.H"
 #include "DEF\CD_EMD.H"
 
 // EMD model filename template; not referenced by any code

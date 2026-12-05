@@ -11,26 +11,6 @@
 #define EM2E_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "SPL_AUTO.H"
-
-#ifdef OVL_31
-#define EM_MAIN      Em22e            // overlay 0x31's entry point
-#define PLDAMEGE_EM  Pldamage_Em22e   // overlay 0x31's player-damage callback
-#define PLDIE_EM     Pldie_Em22e      // overlay 0x31's player-death callback
-#else
-#define EM_MAIN      Em12e            // overlay 0x13's entry point
-#define PLDAMEGE_EM  Pldamage_Em12e   // overlay 0x13's player-damage callback
-#define PLDIE_EM     Pldie_Em12e      // overlay 0x13's player-death callback
-#endif
-
-#define Cdir_ck ((LONG (*)())Cdir_ck)            // EM_SUB.H's prototype narrows this to UCHAR
-#define Rot_neck_em ((CODE_PTR)Rot_neck_em)      // no parameter list: the angle is passed without narrowing to SHORT
-#define Goto00_ck ((LONG (*)())Goto00_ck)        // no parameter list: Add_dir is passed without narrowing to SHORT
-#define Rnd ((LONG (*)())Rnd)                    // EM_SUB.H's prototype narrows this to UCHAR
 
 struct tagEM2E_HITSIZE
 {
@@ -47,6 +27,15 @@ struct tagEM2E_HAND
     SHORT Fz;    // copied to the hand's Set_fz
 };
 
+#ifdef OVL_31
+#define EM_MAIN      Em22e            // overlay 0x31's entry point
+#define PLDAMEGE_EM  Pldamage_Em22e   // overlay 0x31's player-damage callback
+#define PLDIE_EM     Pldie_Em22e      // overlay 0x31's player-death callback
+#else
+#define EM_MAIN      Em12e            // overlay 0x13's entry point
+#define PLDAMEGE_EM  Pldamage_Em12e   // overlay 0x13's player-damage callback
+#define PLDIE_EM     Pldie_Em12e      // overlay 0x13's player-death callback
+#endif
 
 /*
     per-frame entry point, skipped while G.Stop_flg & 0x20000000. clears the hand request,

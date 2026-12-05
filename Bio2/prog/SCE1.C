@@ -7,17 +7,15 @@
  *
  *  D:\Bio2\prog\SCE1.C
  */
+
+#define EM_SUB_TU_RND_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include "MAIN.H"
-#include "CONFIG.H"
 #include "SCE1.H"
 #include "DOOR.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
@@ -28,14 +26,12 @@
 #include "ROOM.H"
 #include "SCE0.H"
 #include "SCE_AT.H"
-#include "DEF\SCENARIO.H"
-#include "STATUS.H"
 #include "SUB.H"
-#include "GAME.H"
-#include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
-#include "DEF\SPL_TBL.H"
 #include "DEF\BYTECODE.H"
+#include "DEF\DIV_CK.H"
+#include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
+#include "DEF\SPL_TBL.H"
 
 #include "DEF\FLG_ADDR.H"
 
@@ -116,7 +112,7 @@ ULONG Ifel_ck(SCE_TASK* pSce)
         The jump target (the record end plus the USHORT offset) is computed from the
         already-advanced Data pointer, before the Ifel counter is raised.
     */
-    D0 = (ULONG)pSce->Data + ((SCE_JMP_REC*)pData)->Ofs;
+    D0 = (ULONG)pSce->Data + ((IFEL_CK*)pData)->Ofs;
     pSce->Ifel_ctr[(SCHAR)pSce->Sub_ctr]++;
     *pSce->pS_SP++ = D0;
     return 1;
@@ -125,7 +121,7 @@ ULONG Ifel_ck(SCE_TASK* pSce)
 ULONG Else_ck(SCE_TASK* pSce)
 {
     pSce->pS_SP = pSce->pS_SP + -1;
-    pSce->Data = pSce->Data + ((SCE_JMP_REC*)pSce->Data)->Ofs;
+    pSce->Data = pSce->Data + ((ELSE_CK*)pSce->Data)->Ofs;
     pSce->Ifel_ctr[(SCHAR)pSce->Sub_ctr] = pSce->Ifel_ctr[(SCHAR)pSce->Sub_ctr] - 1;
     return 1;
 }
@@ -150,7 +146,7 @@ ULONG Sleep(SCE_TASK* pSce)
     Loop_cnt = pSce->Loop_ctr[Sub_idx] + 1;
     pSce->Loop_ctr[Sub_idx] = Loop_cnt;
     // Lcnt[Sub_idx] row at pSce + 0xA0 + Sub_idx * 8, column is the new loop level as a signed byte
-    pSce->Lcnt[Sub_idx][(SCHAR)Loop_cnt] = ((SCE_SLEEP_REC*)pData)->Sleep_cnt;
+    pSce->Lcnt[Sub_idx][(SCHAR)Loop_cnt] = ((SLEEP*)pData)->Lcnt;
     return 1;
 }
 
@@ -193,11 +189,11 @@ ULONG For(register SCE_TASK* pSce)
 
     pData = pSce->Data;
     Sub_ctr = (SCHAR)pSce->Sub_ctr;
-    if (((SCE_FOR_REC*)pData)->Lcnt != 0)
+    if (((FOR*)pData)->Lcnt != 0)
     {
         Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
-        D0 = ((SCE_FOR_REC*)pData)->Brk_ofs;
-        pSce->Lcnt[Sub_ctr][(SCHAR)Loop_ctr] = ((SCE_FOR_REC*)pData)->Lcnt;
+        D0 = ((FOR*)pData)->Ofs;
+        pSce->Lcnt[Sub_ctr][(SCHAR)Loop_ctr] = ((FOR*)pData)->Lcnt;
         pData += 6;
         pSce->Data = pData;
         pSce->Lbreak[Sub_ctr][(SCHAR)Loop_ctr] = pData + D0;
@@ -206,7 +202,7 @@ ULONG For(register SCE_TASK* pSce)
     }
     else
     {
-        D0 = ((SCE_FOR_REC*)pData)->Brk_ofs;
+        D0 = ((FOR*)pData)->Ofs;
         pSce->Data = pData + D0 + 6;
     }
     return 1;
@@ -224,7 +220,7 @@ ULONG For2(SCE_TASK* pSce)
     if ((&G.SaveData.F_atari)[pData[5]])
     {
         Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
-        D0 = ((SCE_BRK_REC*)pData)->Brk_ofs;
+        D0 = ((FOR2*)pData)->Ofs;
         pSce->Lcnt[Sub_ctr][Loop_ctr] = (&G.SaveData.F_atari)[pData[5]];
         pSce->Data = pData += 6;
         pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
@@ -233,7 +229,7 @@ ULONG For2(SCE_TASK* pSce)
     }
     else
     {
-        D0 = ((SCE_BRK_REC*)pData)->Brk_ofs;
+        D0 = ((FOR2*)pData)->Ofs;
         pSce->Data = pData + D0 + 6;
     }
     return 1;
@@ -268,7 +264,7 @@ ULONG While(register SCE_TASK* pSce)
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
     Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
-    D0 = ((SCE_BRK_REC*)pData)->Brk_ofs;
+    D0 = ((WHILE*)pData)->Ofs;
     pSce->Lstack[Sub_ctr][Loop_ctr] = pData;
     pData += 4;
     pSce->Data = pData;
@@ -306,7 +302,7 @@ ULONG Do(register SCE_TASK* pSce)
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
     Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
-    D0 = ((SCE_BRK_REC*)pData)->Brk_ofs;
+    D0 = ((DO*)pData)->Ofs;
     pData += 4;
     pSce->Data = pData;
     pSce->Lstack[Sub_ctr][Loop_ctr] = pData;
@@ -354,11 +350,11 @@ ULONG While_main(SCE_TASK* pSce, UCHAR* pData, UCHAR Ofs)
     pData = pSce->Data;
     while (pData != pEnd)
     {
-        Logic_op = ((SCE_COND_REC*)pData)->Logic_op;
+        Logic_op = ((SCE_COND*)pData)->Logic_op;
         pData += 2;
         pSce->Data = pData;
         // pData - 2 is the start of the term; its Op byte is the command opcode
-        Cmd_ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[((SCE_COND_REC*)(pData - 2))->Op]))(pSce);
+        Cmd_ret = ((SCE_JMP_FUNC)(Sce_jmp_tbl[((SCE_COND*)(pData - 2))->Op]))(pSce);
         pData = pSce->Data;
         if (Logic_op != 0)
         {
@@ -385,7 +381,7 @@ ULONG Switch(register SCE_TASK* pSce)
     pData = pSce->Data;
     Sub_ctr = pSce->Sub_ctr;
     Work_no = pData[1];
-    D0 = ((SCE_SWITCH_REC*)pData)->Brk_ofs;
+    D0 = ((SWITCH*)pData)->Ofs;
     Loop_ctr = ++pSce->Loop_ctr[Sub_ctr];
     pData += 4;
     pSce->Lbreak[Sub_ctr][Loop_ctr] = pData + D0;
@@ -407,8 +403,8 @@ ULONG Switch(register SCE_TASK* pSce)
             pData += 2;
             break;
         }
-        D0 = ((SCE_CASE_REC*)pData)->Ofs;
-        D1 = ((SCE_CASE_REC*)pData)->Val;
+        D0 = ((CASE*)pData)->Ofs;
+        D1 = ((CASE*)pData)->Expression;
         pData += 6;
         if (D2 == D1)
         {
@@ -451,7 +447,7 @@ ULONG Goto(SCE_TASK* pSce)
     pData = pSce->Data;
     Ifel_val = pData[1];
     Loop_val = pData[2];
-    Jmp_ofs = ((SCE_GOTO_REC*)pData)->Jmp_ofs;
+    Jmp_ofs = ((GOTO*)pData)->Ofs;
     pSce->Ifel_ctr[Sub_idx] = Ifel_val;
     // the stack slot is Stack[level] + (Ifel_ctr + 1); Ifel_val is unsigned, so a stored
     // 0xFF (-1) gives index 256, past the stack
@@ -550,7 +546,7 @@ ULONG Ck(SCE_TASK* pSce)
 
     pData = pSce->Data;
     D0 = pData[1];                  // Flg_addr index
-    D1 = ((SCE_CK_REC*)pData)->Bit; // bit selector; LONG so that D1 >> 8 is an arithmetic shift
+    D1 = ((CK*)pData)->Bit_OnOff; // bit selector; LONG so that D1 >> 8 is an arithmetic shift
     pSce->Data = pData + 4;
     // word (D1 >> 5) & 7 of the flag array
     pFlg = Flg_addr[D0] + ((D1 >> 5) & 7);
@@ -614,8 +610,8 @@ ULONG Cmp(SCE_TASK* pSce)
     UINT Var_no; // Sce_work variable number (variables start at 4)
 
     pData = pSce->Data;
-    Cmp_word = ((SCE_CMP_REC*)pData)->Cmp_word;
-    Cmp_val = ((SCE_CMP_REC*)pData)->Cmp_val;
+    Cmp_word = ((CMP*)pData)->Flag_Operator;
+    Cmp_val = ((CMP*)pData)->Num;
     pSce->Data = pData + 6;
     Var_no = Cmp_word & 0xFF;
     Var_val = G.SaveData.Sce_work[Var_no - 4];
@@ -646,7 +642,7 @@ ULONG Save(SCE_TASK* pSce)
 
     pData = pSce->Data;
     Var_no = pData[1];
-    Set_val = ((SCE_SAVE_REC*)pData)->Set_val;
+    Set_val = ((struct tagSAVE*)pData)->Num;
     pSce->Data = pData + 4;
     G.SaveData.Sce_work[Var_no - 4] = Set_val;
     return 1;
@@ -673,8 +669,8 @@ ULONG Calc(SCE_TASK* pSce)
     UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
-    Cmd_word = ((SCE_CALC_REC*)pData)->Cmd_word;
-    Imm = ((SCE_CALC_REC*)pData)->Imm;
+    Cmd_word = ((CALC*)pData)->Operator_Flag;
+    Imm = ((CALC*)pData)->Num;
     pSce->Data = pData + 6;
     Calc_branch(Cmd_word & 0xFF, G.SaveData.Sce_work + ((Cmd_word >> 8) - 4), (INT)Imm);
     return 1;
@@ -889,7 +885,7 @@ ULONG Message_on(SCE_TASK* pSce)
     pData = pSce->Data;
     Mess_no = pData[2];
     Attr_b = pData[3];
-    Stop_hi = ((SCE_MESSAGE_REC*)pData)->Stop_hi;
+    Stop_hi = ((MESSAGE_ON*)pData)->Stop_data;
     pSce->Data = pData + 6;
     Mess_set(0, Attr_b | 0x300, (UINT)Mess_no, (UINT)Stop_hi << 0x10);
     G.Stop_flg |= (UINT)Stop_hi << 0x10;
@@ -901,7 +897,7 @@ ULONG Aot_set(SCE_TASK* pSce)
     SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     ppAot = &G.Sce_aot[pSce->Data[1]];
-    if (*ppAot == (SCE_AOT*)0x0)
+    if (*ppAot == NULL)
     {
         G.nSce_aot++;
     }
@@ -915,7 +911,7 @@ ULONG Aot_set_4p(SCE_TASK* pSce)
     SCE_AOT** ppAot; // slot in G.Sce_aot for this AOT number
 
     ppAot = &G.Sce_aot[pSce->Data[1]];
-    if (*ppAot == (SCE_AOT*)0x0)
+    if (*ppAot == NULL)
     {
         G.nSce_aot++;
     }
@@ -934,7 +930,7 @@ ULONG Door_aot_set(SCE_TASK* pSce)
         empty-slot test and the store of the new AOT pointer.
     */
     ppAot = &G.Sce_aot[pSce->Data[1]];
-    if (*ppAot == (SCE_AOT*)0x0)
+    if (*ppAot == NULL)
     {
         G.nSce_aot++;
     }
@@ -949,7 +945,7 @@ ULONG Door_aot_set_4p(SCE_TASK* pSce)
 
     // The address of the Sce_aot slot is formed once and used for both the NULL test and the store.
     ppAot = &G.Sce_aot[pSce->Data[1]];
-    if (*ppAot == (SCE_AOT*)0x0)
+    if (*ppAot == NULL)
     {
         G.nSce_aot++;
     }
@@ -973,11 +969,11 @@ ULONG Item_aot_set(SCE_TASK* pSce)
 
     pG = &G;
     pData = pSce->Data;
-    Flg_bit = ((SCE_ITEM_AOT_REC*)pData)->Flg_bit;
+    Flg_bit = ((ITEM_AOT_SET*)pData)->Item_flg;
     Ob_no = (UINT)pData[0x14];
     pSce->Data = pData + 0x16;
     Work_a = pData[1];
-    if (pG->Sce_aot[Work_a] == (SCE_AOT*)0x0)
+    if (pG->Sce_aot[Work_a] == NULL)
     {
         pG->nSce_aot++;
     }
@@ -1055,7 +1051,7 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
     if (!Flg_ck(pG->SaveData.Map_flg, Stage_room_to_mapno(pG->SaveData.Stage_no, pG->SaveData.Room_no)))
     {
         Rate = pData[0x16];
-        if ((ULONG)((INT)Rnd_s32() * 100 / 256) < Rate)
+        if ((ULONG)((INT)Rnd() * 100 / 256) < Rate)
         {
             Flg_on(A1, Flg_no);
         }
@@ -1101,12 +1097,12 @@ ULONG Item_aot_set_4p(SCE_TASK* pSce)
 
     pG = &G;
     pData = pSce->Data;
-    Flg_bit = ((SCE_ITEM_AOT4_REC*)pData)->Flg_bit;
+    Flg_bit = ((ITEM_AOT_SET_4P*)pData)->Item_flg;
     Ob_no = (UINT)pData[0x1C];
     pData[3] |= SCE_POINT4;
     pSce->Data = pData + 0x1E;
     Work_a = pData[1];
-    if (pG->Sce_aot[Work_a] == (SCE_AOT*)0x0)
+    if (pG->Sce_aot[Work_a] == NULL)
     {
         pG->nSce_aot++;
     }
@@ -1166,9 +1162,9 @@ ULONG Aot_reset(SCE_TASK* pSce)
     {
         A0 = (SHORT*)&pAot->Data;
     }
-    D0 = ((SCE_AOT_RESET_REC*)pData)->Id_type;
-    D1 = ((SCE_AOT_RESET_REC*)pData)->nFloor;
-    D2 = ((SCE_AOT_RESET_REC*)pData)->X_s;
+    D0 = ((AOT_RESET*)pData)->Data0;
+    D1 = ((AOT_RESET*)pData)->Data1;
+    D2 = ((AOT_RESET*)pData)->Data2;
     A0[1] = D1;
     A0[0] = D0;
     A0[2] = D2;
@@ -1216,7 +1212,7 @@ ULONG Obj_model_set(SCE_TASK* pSce)
 
     Work_a = pData[2];
     Work_b = pData[6];
-    Work_d = ((SCE_OBJ_SET_REC*)pData)->Work_d;
+    Work_d = ((OBJ_MODEL_SET*)pData)->Type;
     pOm->Id = Work_a;
     pOm->nFloor = Work_b;
     pOm->Type = Work_d;
@@ -1228,7 +1224,7 @@ ULONG Obj_model_set(SCE_TASK* pSce)
     }
     else
     {
-        pOm->Be_flg = (SHORT)(((SCE_OBJ_SET_REC*)pData)->Be_flg | OM_ENABLED);
+        pOm->Be_flg = (SHORT)(((OBJ_MODEL_SET*)pData)->Be_flg | OM_ENABLED);
     }
 
     // pObj_work_end is updated whenever this slot extends past the current end of the object-model array
@@ -1237,10 +1233,10 @@ ULONG Obj_model_set(SCE_TASK* pSce)
         G.pObj_work_end = pOm + 1;
     }
 
-    Work_a = ((SCE_OBJ_SET_REC*)pData)->Work_a;
-    Work_b = ((SCE_OBJ_SET_REC*)pData)->Work_b;
-    Work_d = ((SCE_OBJ_SET_REC*)pData)->Pos_y_s;
-    Pos_z = ((SCE_OBJ_SET_REC*)pData)->Pos_z;
+    Work_a = ((OBJ_MODEL_SET*)pData)->Attribute;
+    Work_b = ((OBJ_MODEL_SET*)pData)->Pos_x;
+    Work_d = ((OBJ_MODEL_SET*)pData)->Pos_y;
+    Pos_z = ((OBJ_MODEL_SET*)pData)->Pos_z;
     pOm->Attribute = Work_a;
     pOm->Pos_x = Work_b;
     pOm->Pos_y = Work_d;
@@ -1251,22 +1247,22 @@ ULONG Obj_model_set(SCE_TASK* pSce)
         pOm->Be_flg &= ~OM_ENABLED;
     }
 
-    Work_a = ((SCE_OBJ_SET_REC*)pData)->Cdir_x;
-    Work_b = ((SCE_OBJ_SET_REC*)pData)->Cdir_y;
-    Work_d = ((SCE_OBJ_SET_REC*)pData)->Cdir_z;
+    Work_a = ((OBJ_MODEL_SET*)pData)->Cdir_x;
+    Work_b = ((OBJ_MODEL_SET*)pData)->Cdir_y;
+    Work_d = ((OBJ_MODEL_SET*)pData)->Cdir_z;
 
     pOm->Cdir_x = Work_a;
     pOm->Cdir_y = Work_b;
     pOm->Cdir_z = Work_d;
-    Work_a = ((SCE_OBJ_SET_REC*)pData)->Ofs_x;
-    Work_b = ((SCE_OBJ_SET_REC*)pData)->Ofs_y;
-    Work_d = ((SCE_OBJ_SET_REC*)pData)->Ofs_z;
+    Work_a = ((OBJ_MODEL_SET*)pData)->Ofs_x;
+    Work_b = ((OBJ_MODEL_SET*)pData)->Ofs_y;
+    Work_d = ((OBJ_MODEL_SET*)pData)->Ofs_z;
     pOm->Atd[0].Ofs_x = Work_a;
     pOm->Atd[0].Ofs_y = Work_b;
     pOm->Atd[0].Ofs_z = Work_d;
-    Work_a = ((SCE_OBJ_SET_REC*)pData)->At_w;
-    Work_b = ((SCE_OBJ_SET_REC*)pData)->Box_h;
-    Work_d = ((SCE_OBJ_SET_REC*)pData)->Box_d;
+    Work_a = ((OBJ_MODEL_SET*)pData)->At_w;
+    Work_b = ((OBJ_MODEL_SET*)pData)->At_h;
+    Work_d = ((OBJ_MODEL_SET*)pData)->At_d;
     pOm->Atd[0].At_w = Work_a;
     pOm->Atd[0].At_h = Work_b;
     pOm->Atd[0].At_d = Work_d;
@@ -1375,15 +1371,15 @@ ULONG Super_set(SCE_TASK* pSce)
     }
     pEm->pSuper = (ULONG*)pMat;
 work_params:
-    Work_a = ((SCE_SUPER_SET_REC*)pData)->Pos_x;
-    Work_b = ((SCE_SUPER_SET_REC*)pData)->Pos_y;
-    Work_c = ((SCE_SUPER_SET_REC*)pData)->Pos_z;
+    Work_a = ((SUPER_SET*)pData)->Pos_x;
+    Work_b = ((SUPER_SET*)pData)->Pos_y;
+    Work_c = ((SUPER_SET*)pData)->Pos_z;
     pEm->Pos_x = Work_a;
     pEm->Pos_y = Work_b;
     pEm->Pos_z = Work_c;
-    Work_a = ((SCE_SUPER_SET_REC*)pData)->Cdir_x;
-    Work_b = ((SCE_SUPER_SET_REC*)pData)->Cdir_y;
-    Work_c = ((SCE_SUPER_SET_REC*)pData)->Cdir_z;
+    Work_a = ((SUPER_SET*)pData)->Cdir_x;
+    Work_b = ((SUPER_SET*)pData)->Cdir_y;
+    Work_c = ((SUPER_SET*)pData)->Cdir_z;
     pEm->Cdir_x = Work_a;
     pEm->Cdir_y = Work_b;
     pEm->Cdir_z = Work_c;
@@ -1439,15 +1435,15 @@ ULONG Super_on(SCE_TASK* pSce)
         pMat = &G.Ob_model[Sup_val - 0xC0].Workm;
         break;
     }
-    Work_a = ((SCE_SUPER_ON_REC*)pData)->t[0];
-    Work_b = ((SCE_SUPER_ON_REC*)pData)->t[1];
-    Work_c = ((SCE_SUPER_ON_REC*)pData)->t[2];
+    Work_a = ((SUPER_ON*)pData)->Mat_x;
+    Work_b = ((SUPER_ON*)pData)->Mat_y;
+    Work_c = ((SUPER_ON*)pData)->Mat_z;
     Loc_mtx.t[0] = Work_a;
     Loc_mtx.t[1] = Work_b;
     Loc_mtx.t[2] = Work_c;
-    Work_a = ((SCE_SUPER_ON_REC*)pData)->vx;
-    Work_b = ((SCE_SUPER_ON_REC*)pData)->vy;
-    Work_c = ((SCE_SUPER_ON_REC*)pData)->vz;
+    Work_a = ((SUPER_ON*)pData)->Rot_x;
+    Work_b = ((SUPER_ON*)pData)->Rot_y;
+    Work_c = ((SUPER_ON*)pData)->Rot_z;
     Rot_v.vx = Work_a;
     Rot_v.vy = Work_b;
     Rot_v.vz = Work_c;
@@ -1489,9 +1485,9 @@ ULONG Super_reset(SCE_TASK* pSce)
     pEm->Pos_x = Wm_x;
     pEm->Pos_y = Wm_y;
     pEm->Pos_z = Wm_z;
-    Dir_y_s = ((SCE_SUPER_RESET_REC*)pData)->Dir_y_s;
-    Dir_z_s = ((SCE_SUPER_RESET_REC*)pData)->Dir_z_s;
-    Cdir_x = ((SCE_SUPER_RESET_REC*)pData)->Cdir_x;
+    Dir_y_s = ((SUPER_RESET*)pData)->Cdir_y;
+    Dir_z_s = ((SUPER_RESET*)pData)->Cdir_z;
+    Cdir_x = ((SUPER_RESET*)pData)->Cdir_x;
     pEm->Cdir_x = Cdir_x;
     pEm->Cdir_y = Dir_y_s;
     pEm->Cdir_z = Dir_z_s;
@@ -1546,7 +1542,7 @@ ULONG Parts_set(SCE_TASK* pSce)
     UCHAR* pData; // local alias for the opcode record at the script cursor
 
     pData = pSce->Data;
-    Parts_v = ((SCE_PARTS_REC*)pData)->Parts_v;
+    Parts_v = ((PARTS_SET*)pData)->Num;
     pParts = pSce->pWork->pSin_parts_ptr + (SCHAR)pData[2];
     switch ((SCHAR)pData[3])
     {
@@ -1584,7 +1580,7 @@ ULONG Speed_set(SCE_TASK* pSce)
 
     pData = pSce->Data;
     Spd_idx = pData[1];
-    Spd_val = ((SCE_SPEED_REC*)pData)->Spd_val;
+    Spd_val = ((SPEED_SET*)pData)->Num;
     pSce->Data = pData + 4;
     // Spd_x, Spd_y, Spd_z, Dspd_x ... Adspd_z are consecutive SHORTs in SCE_TASK
     ((SHORT*)&pSce->Spd_x)[Spd_idx] = (SHORT)Spd_val;
@@ -1637,9 +1633,9 @@ ULONG Pos_set(SCE_TASK* pSce)
 
     pData = pSce->Data;
     pEm = pSce->pWork;
-    S0 = ((SCE_POS_REC*)pData)->Pos_x;
-    S1 = ((SCE_POS_REC*)pData)->Pos_y_s;
-    S2 = ((SCE_POS_REC*)pData)->Pos_z_s;
+    S0 = ((POS_SET*)pData)->Pos_x;
+    S1 = ((POS_SET*)pData)->Pos_y;
+    S2 = ((POS_SET*)pData)->Pos_z;
     pData += 8;
     pEm->Pos_x = S0;
     pEm->Pos_y = S1;
@@ -1658,9 +1654,9 @@ ULONG Dir_set(SCE_TASK* pSce)
 
     pData = pSce->Data;
     pEm = pSce->pWork;
-    Dir_y_s = ((SCE_DIR_REC*)pData)->Dir_y_s;
-    Dir_z_s = ((SCE_DIR_REC*)pData)->Dir_z_s;
-    Cdir_x = ((SCE_DIR_REC*)pData)->Cdir_x;
+    Dir_y_s = ((DIR_SET*)pData)->Cdir_y;
+    Dir_z_s = ((DIR_SET*)pData)->Cdir_z;
+    Cdir_x = ((DIR_SET*)pData)->Cdir_x;
     pEm->Cdir_x = Cdir_x;
     pEm->Cdir_y = Dir_y_s;
     pEm->Cdir_z = Dir_z_s;
@@ -1670,7 +1666,7 @@ ULONG Dir_set(SCE_TASK* pSce)
 
 ULONG Member_set(SCE_TASK* pSce)
 {
-    Member_set_branch(pSce->pWork, (UINT)pSce->Data[1], (INT)((SCE_MEMBER_SET_REC*)pSce->Data)->D0);
+    Member_set_branch(pSce->pWork, (UINT)pSce->Data[1], (INT)((MEMBER_SET*)pSce->Data)->Num);
     pSce->Data += 4;
     return 1;
 }
@@ -1759,8 +1755,8 @@ ULONG Member_cmp(SCE_TASK* pSce)
     UINT Cmp_val; // value to compare against
 
     pData = pSce->Data;
-    Cmp_word = ((SCE_MEMBER_CMP_REC*)pData)->Cmp_word;
-    Cmp_val = (UINT)((SCE_MEMBER_CMP_REC*)pData)->Cmp_val;
+    Cmp_word = ((MEMBER_CMP*)pData)->Member_Operator;
+    Cmp_val = (UINT)((MEMBER_CMP*)pData)->Num;
     pSce->Data = pData + 6;
     // the do/while(0) keeps the copy of the call result ahead of the range test
     do { Mem_val = Load_member_branch(pSce->pWork, Cmp_word & 0xFF); } while (0);
@@ -1846,8 +1842,8 @@ ULONG Member_calc(SCE_TASK* pSce)
     USHORT Cmd_word; // packed operation (low byte) and member number (high byte)
     SHORT* Ans; // address of the member being updated
 
-    Cmd_word = ((SCE_CALC_REC*)pSce->Data)->Cmd_word;
-    Imm = ((SCE_CALC_REC*)pSce->Data)->Imm;
+    Cmd_word = ((MEMBER_CALC*)pSce->Data)->Operator_Member;
+    Imm = ((MEMBER_CALC*)pSce->Data)->Num;
     Ans = Load_member_addr_branch(pSce->pWork, (UINT)(Cmd_word >> 8));
     Calc_branch(Cmd_word & 0xFF, Ans, (INT)Imm);
     pSce->Data += 6;
@@ -1869,7 +1865,7 @@ SHORT* Load_member_addr_branch(ENEMY_WORK* pW, ULONG Member)
     ENEMY_WORK* pAddr; // address of the member; null for an unknown member number
 
     pAddr = (ENEMY_WORK*)(UINT)(Member < 0x2C);
-    if ((ENEMY_WORK*)(UINT)(Member < 0x2C) != (ENEMY_WORK*)0x0)
+    if ((ENEMY_WORK*)(UINT)(Member < 0x2C) != NULL)
     {
         switch (Member)
         {
@@ -1930,6 +1926,6 @@ ULONG Dir_ck(SCE_TASK* pSce)
 
     pData = pSce->Data;
     pSce->Data = pData + 8;
-    Ret = Goto00_ck(pSce->pWork, (INT)((SCE_DIR_CK_REC*)pData)->Vec_x, (INT)((SCE_DIR_CK_REC*)pData)->Vec_z, ((SCE_DIR_CK_REC*)pData)->Add_dir);
+    Ret = Goto00_ck(pSce->pWork, (INT)((DIR_CK*)pData)->Vec_x, (INT)((DIR_CK*)pData)->Vec_z, ((DIR_CK*)pData)->Add_dir);
     return (UINT)(Ret == 0);
 }

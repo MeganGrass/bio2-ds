@@ -5,6 +5,8 @@
 
 #define NUM_VOICES 24
 
+#ifndef SEQ_STRUCT_DEFINED
+#define SEQ_STRUCT_DEFINED
 // sequence score record, 0xB0 (11 * 16) bytes; _ss_score[sequence][sep]
 struct SeqStruct
 {
@@ -63,6 +65,7 @@ struct SeqStruct
     /* 0xA8 */ long unkA8;
     /* 0xAC */ long unkAC;
 };
+#endif
 
 extern struct SeqStruct* _ss_score[32];
 extern long _snd_ev_flag; // SsUtKeyOn/Off(V) return -1 while it is 1, and hold it at 1 while they run
@@ -206,60 +209,7 @@ extern unsigned short _svm_orev2;
 extern short _svm_sreg_buf[NUM_VOICES * 8]; /* SPU voice register shadow, 8 halfwords per voice */
 extern char _svm_sreg_dirty[NUM_VOICES];
 
-/* PsyQ libspu.h SpuVolume / SpuVoiceAttr (0x40 bytes) and its mask bits */
-#ifndef SPU_VOICE_ATTR_DEFINED
-#define SPU_VOICE_ATTR_DEFINED
-typedef struct
-{
-    short left;
-    short right;
-} SpuVolume;
-
-typedef struct
-{
-    /* 0x00 */ unsigned long voice;
-    /* 0x04 */ unsigned long mask;
-    /* 0x08 */ SpuVolume volume;
-    /* 0x0C */ SpuVolume volmode;
-    /* 0x10 */ SpuVolume volumex;
-    /* 0x14 */ unsigned short pitch;
-    /* 0x16 */ unsigned short note;
-    /* 0x18 */ unsigned short sample_note;
-    /* 0x1A */ short envx;
-    /* 0x1C */ unsigned long addr;
-    /* 0x20 */ unsigned long loop_addr;
-    /* 0x24 */ long a_mode;
-    /* 0x28 */ long s_mode;
-    /* 0x2C */ long r_mode;
-    /* 0x30 */ unsigned short ar;
-    /* 0x32 */ unsigned short dr;
-    /* 0x34 */ unsigned short sr;
-    /* 0x36 */ unsigned short rr;
-    /* 0x38 */ unsigned short sl;
-    /* 0x3A */ unsigned short adsr1;
-    /* 0x3C */ unsigned short adsr2;
-} SpuVoiceAttr;
-
-#define SPU_VOICE_VOLL        (1 << 0)
-#define SPU_VOICE_VOLR        (1 << 1)
-#define SPU_VOICE_VOLMODEL    (1 << 2)
-#define SPU_VOICE_VOLMODER    (1 << 3)
-#define SPU_VOICE_PITCH       (1 << 4)
-#define SPU_VOICE_NOTE        (1 << 5)
-#define SPU_VOICE_SAMPLE_NOTE (1 << 6)
-#define SPU_VOICE_WDSA        (1 << 7)
-#define SPU_VOICE_ADSR_AMODE  (1 << 8)
-#define SPU_VOICE_ADSR_SMODE  (1 << 9)
-#define SPU_VOICE_ADSR_RMODE  (1 << 10)
-#define SPU_VOICE_ADSR_AR     (1 << 11)
-#define SPU_VOICE_ADSR_DR     (1 << 12)
-#define SPU_VOICE_ADSR_SR     (1 << 13)
-#define SPU_VOICE_ADSR_RR     (1 << 14)
-#define SPU_VOICE_ADSR_SL     (1 << 15)
-#define SPU_VOICE_LSAX        (1 << 16)
-#define SPU_VOICE_ADSR_ADSR1  (1 << 17)
-#define SPU_VOICE_ADSR_ADSR2  (1 << 18)
-#endif
+#include <LIBSPU.H>
 
 /* libspu's SPU register block pointer (-> 0x1F801C00) and
  * per-voice centre notes.
@@ -310,7 +260,7 @@ void _SsVmSeqKeyOff(short seq_sep_no);
     that index is past the end of _svm_voice).  UT_KEY and VM_KEY pass an argument, which is
     ignored
  */
-char _SsVmAlloc();
+char _SsVmAlloc(int);
 
 /*
     prepare voice _svm_cur.voice (picked by _SsVmAlloc, or given to SsUtKeyOnV): preset its
@@ -336,7 +286,7 @@ void _SsVmFlush(void);
     attributes through sub_8007F478 and call _SsVmKeyOffNow.  finally reset the key and reverb
     masks (_svm_okof2 is not cleared) and mode variables, and call _SsVmFlush
  */
-void _SsVmInit();
+void _SsVmInit(unsigned char voiceCount);
 
 /* voice-manager key on/off, pitch bend (VM_KEY/VM_NOWOF/VM_NOWON/VM_PB) */
 
@@ -443,11 +393,6 @@ unsigned short note2pitch2(unsigned short note, unsigned short fine);
 void sub_80083638(char voice);
 
 /*
-    not defined in these members.  SsUtGetVVol and SsUtGetDetVVol read a voice's volume with it
- */
-void SpuGetVoiceVolume(int vNum, short* volL, short* volR);
-
-/*
     one crescendo tick for a score (flags bit 0x10).  v_time_r counts the remaining ticks.  rate
     unk4C > 0: every unk4C ticks lower vol_r by 1 and, if it is still above 0, raise the volume by
     1.  rate < 0: every tick add unk4C to vol_r and, unless it went below 0, raise the volume by
@@ -507,5 +452,12 @@ void _SsSeqGetEof(short seq, short sep, unsigned char dummy);
     are not handled: no data is consumed and the running status is unchanged
  */
 int _SsGetSeqData(short seq, short sep);
+
+// stock library functions that the project's members call
+long _SsReadDeltaValue(short seq, short sep);
+void _SsSndNextSep(short seq, short sep);
+void _SsSndSetVolData(short sep_access_num, short seq_num, short vol, long v_time);
+unsigned char _SsVmSelectToneAndVag(unsigned char* toneIdx, unsigned char* vagIdx);
+void _spu_setInTransfer(long flag);
 
 #endif

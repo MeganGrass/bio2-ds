@@ -15,19 +15,18 @@
 #include "ST_SUB02.H"
 #include "CD.H"
 #include "ESP.H"
-#include "GAME.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
-#include "SCE1.H"
+#include "SCE2.H"
 #include "SND.H"
 #include "STATUS.H"
 #include "ST_SUB00.H"
 #include "ST_SUB04.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FILECODE.H"
+#include "DEF\MEM_MAP.H"
 
 UCHAR timer;  // frame counter for the item pickup animation
 SHORT yy;     // height of the item picture quad, shrunk during the pickup animation (xx is the width)
@@ -53,10 +52,10 @@ VOID St_init02(VOID)
         pSt->File_flg = 0;
         Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + i * 6;
         Cd.Fsum = Itp_check_sum[i];
-        Cd_read(ITPS_ITP, (ULONG*)St_load_buf, 2, (UCHAR*)"ITP");
+        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
         // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
         *(USHORT*)&G.Ctpage = 0x0817;
-        Mapping_tim((ULONG*)St_load_buf);
+        Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_itp(1);
         St_init_disp_frame(0);
         Fade_set(0x200, -0x1800, 7, 1);
@@ -89,10 +88,10 @@ VOID St_init02(VOID)
         } while (Task_status(2) != 0);
         // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
         *(USHORT*)&G.Ctpage = 0x0917;
-        Mapping_tim((ULONG*)St_load_buf);
+        Mapping_tim((ULONG*)ST_LOAD_BUF);
         // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
         *(USHORT*)&G.Ctpage = 0x0A17;
-        Mapping_tim((ULONG*)St_load_buf2);
+        Mapping_tim((ULONG*)ST_LOAD_BUF2);
         Bg_set_mode(2, 0);
         St_init_disp_file();
         pSt->File_pos_x = 0x138;
@@ -105,7 +104,7 @@ VOID St_init02(VOID)
             Task_sleep(1);
             St_disp_file();
         } while (Fade_status(0) == 0);
-        Snd_se_stad(0x4080000, (VECTOR*)0x0);
+        Snd_se_stad(0x4080000, NULL);
     }
 }
 
@@ -261,7 +260,7 @@ VOID St_get_item(VOID)
                 if (G.Get_item_id == 82)
 #endif
                 {
-                    Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4060000, NULL);
                     w_no = 10;
                 }
                 f_x = (SHORT)(SCHAR)move_tbl[w_no][0];
@@ -347,7 +346,7 @@ VOID St_get_item(VOID)
             }
             else
             {
-                Set_item((UINT)G.Get_item_id, (UINT)pData[1], (ULONG*)St_item_tbl);
+                Set_item((UINT)G.Get_item_id, (UINT)pData[1], (ULONG*)ST_ITEM_TBL);
             }
         }
         G.SaveData.Get_id = pData[0];
@@ -382,7 +381,7 @@ VOID St_get_item(VOID)
         break;
     case 18:
 case_18:
-        Snd_se_stad(0x4050000, (VECTOR*)0x0);
+        Snd_se_stad(0x4050000, NULL);
         pSt->Sub_rtn0 = 0;
         break;
     case 19:
@@ -401,19 +400,19 @@ case_18:
         f_y = (SHORT)(SCHAR)move_tbl[10][1];
         add_y = (LONG)(SCHAR)move_tbl[10][2];
         pSt->Sub_rtn3 = move_tbl[10][3];
-        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+        Snd_se_stad(0x4060000, NULL);
         break;
     }
 }
 
 VOID St_disp_file2(VOID)
 {
-    register SPRT* sp;                  // next document page or arrow sprite in St_pool_c100
+    register SPRT* sp;                  // next document page or arrow sprite in ST_POOL_1
     register ULONG* pOt;                // ordering table list the sprites and draw modes are added to
     register STATUS* pSt;               // local alias for the global St state
     register ULONG page_max;            // last page number of the selected file
 
-    sp = St_pool_c100;    // document page sprites built by St_init_disp_file
+    sp = ST_POOL_1;    // document page sprites built by St_init_disp_file
     pOt = &G.Ot0[G.Cbuf_id][5];
     pSt = &St;
 
@@ -528,7 +527,7 @@ VOID St_get_file(VOID)
         {
             pSt->Sub_rtn1 = 6;
             Mess_set(0xAF0010, 0xE400, 10, 0);
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             break;
         }
         if ((INT)G.System_flg < 0 && (pG->Padd1 & 0xA000) != 0)
@@ -538,7 +537,7 @@ VOID St_get_file(VOID)
                 if (max_page <= (USHORT)pSt->F_page_no)
                 {
                     pSt->Sub_rtn1 = 1;
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                     goto check_prev;
                 }
                 pSt->F_page_no++;
@@ -554,7 +553,7 @@ check_prev:
                 pSt->F_page_no--;
                 pSt->Sub_rtn1 = 4;
             }
-            Snd_se_stad(0x4080000, (VECTOR*)0x0);
+            Snd_se_stad(0x4080000, NULL);
             pSt->Fread_char = 1;
             Task_execute(2, file_moji_load);
         }
@@ -570,7 +569,7 @@ check_prev:
         {
             pSt->Sub_rtn1 = 6;
             Mess_set(0xAF0010, 0xE400, 10, 0);
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
         }
         break;
     case 2:
@@ -586,7 +585,7 @@ check_prev:
                 }
                 // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
                 *(USHORT*)&G.Ctpage = 0xA17;
-                Mapping_tim((ULONG*)St_load_buf);
+                Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = 0x138;
                 pSt->Sub_rtn1 = 3;
             }
@@ -615,7 +614,7 @@ check_prev:
                 }
                 // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
                 *(USHORT*)&G.Ctpage = 0xA17;
-                Mapping_tim((ULONG*)St_load_buf);
+                Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = -0x106;
                 pSt->Sub_rtn1 = 5;
             }
@@ -675,7 +674,7 @@ get_item:
                 Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX*)G.Ob_model[Om_no].M);
             }
         }
-        Snd_se_stad(0x4050000, (VECTOR*)0x0);
+        Snd_se_stad(0x4050000, NULL);
         pSt->Sub_rtn0 = 0;
     }
 }

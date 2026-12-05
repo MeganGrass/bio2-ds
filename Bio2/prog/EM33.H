@@ -11,18 +11,7 @@
 #define EM33_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "ROOM.H"
-#include "DEF\FLAG.H"
-
-#ifdef OVL_35
-#define Em133           Em233
-#define Pldamage_Em133  Pldamage_Em233
-#define Pldie_Em133     Pldie_Em233
-#endif
-
-#define Cdir_ck         ((LONG (*)())Cdir_ck)       // call unprototyped, taking the result as a LONG
-#define Rnd             ((LONG (*)())Rnd)           // call unprototyped, taking the result as a LONG
+#include "STATUS.H"
 
 struct tagEM33_FREE
 {
@@ -59,6 +48,12 @@ struct tagEM33_FREE
     UCHAR Mg_t0;            // breath/smoke-effect step timer
     SHORT Mg_dir;           // breath/smoke-effect direction, toward the player
 };
+
+#ifdef OVL_35
+#define Em133           Em233
+#define Pldamage_Em133  Pldamage_Em233
+#define Pldie_Em133     Pldie_Em233
+#endif
 
 /*
     per-frame entry: unless Stop_flg bit 0x20000000 is set, counts the
@@ -485,6 +480,12 @@ static VOID Em33_Mv_heart(ENEMY_WORK* pEm, EM33_FREE* pFp);
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type);
 
 /*
+    as Set_blood with the offset pOfs: added to the part position, or passed
+    as the offset on the part matrix
+ */
+static VOID Set_blood_ofs(ENEMY_WORK* pEm, UCHAR parts, UCHAR type, SVECTOR* pOfs);
+
+/*
     puts the player in damage routine (Routine_0 2) number dir + 2
  */
 static VOID Em33_Pl_to_dmg(UCHAR dir);
@@ -541,11 +542,5 @@ static VOID Set_sabun(ENEMY_WORK* pEm, ULONG Parts, ULONG Ofs, SHORT Rate);
     clears the small and large quake bits
  */
 static VOID Em33_Yure_ck(ENEMY_WORK* pEm);
-
-/*
-    as Set_blood with the offset pOfs: added to the part position, or passed
-    as the offset on the part matrix
- */
-static VOID Set_blood_ofs(ENEMY_WORK* pEm, UCHAR parts, UCHAR type, SVECTOR* pOfs);
 
 #endif    // EM33_H

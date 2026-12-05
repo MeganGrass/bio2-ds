@@ -13,26 +13,6 @@
 
 // Font codes and the comment notation: see the legend in MSG_MESS.H.
 
-// Computer200 message strings
-const UCHAR s_Computer200_header_msg[52] = "DOOR LOCK SERVICE]------------------------------\0\0\0";
-const UCHAR s_Computer200_hall_doors_released_msg[36] = "Hall side doors:      |2RELEASED|0]";    // doors released message
-const UCHAR s_Computer200_hall_doors_locked_msg[36] = "Hall side doors:      |2LOCKED|0]\0\0";    // doors locked message
-const UCHAR s__The_doors_can_be_unlocked_by_a___80010c48[48] = "]The doors can be unlocked]by a |2CARD KEY|0.]\0"; // card key hint message
-
-// "]" (new line), passed to Cprint by Computer200 state 5 when the ID card is not held or
-// Moji.Mess_flg bit 0 is set after the prompt
-const UCHAR s_Pc_event_msg_80010c78[4] =
-{
-    93, // 0 //
-    0,  // 1 //
-    0,  // 2 //
-    0   // 3 //
-};
-
-const UCHAR s_Pc_event_checking_id_card_msg[44] = "]Checking up ID CARD[025.[025.[025.[025.\0\0\0";    // ID card check message
-const UCHAR s_Pc_event_doors_lock_released_msg[36] = "]OK!]Hall side doors lock released.";    // doors lock released message
-const UCHAR Pc_event_press_any_key_msg[16] = "press any key]>";    // press any key prompt
-
 // byte data indexed via pc_mes_ofs; Computer200 stores pointers into it that are never read
 UCHAR pc_mes_data[160] =
 {

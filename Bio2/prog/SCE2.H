@@ -10,7 +10,24 @@
 
 #ifndef SCE2_H
 #define SCE2_H
+
 #include "DEF\TYPES.H"
+
+/*
+    layout of the 0x3000-byte ITPS_ITP block that Sce_Item_get loads at
+    G.pFree_work. Set_item receives the Item_img address and uploads from it,
+    through Pix_trans, a rectangle 20 halfwords wide by 30 lines and, for items
+    that take two slots, a second one 1200 bytes further in. Only Item_img is
+    used through this type.
+ */
+typedef struct
+{
+    UCHAR Head[0x21A0];                   // not accessed through this struct
+    USHORT Item_img[2][30][20];           // two icon images of 20 x 30 halfwords
+    UCHAR Tail[0x3000 - 0x21A0 - sizeof(USHORT) * 2 * 30 * 20];    // not accessed through this struct
+} SCE_ITP_BUF;
+
+extern UCHAR Itp_check_sum[]; // checksum of each item picture, indexed by item id (def\ITP_SUM.H)
 
 /*
     script opcode handlers (entries of Sce_jmp_tbl, SCE0.C). pSce->Data points
@@ -120,8 +137,9 @@ ULONG Plc_gun(SCE_TASK* pSce);
 ULONG Plc_gun_eff(SCE_TASK* pSce);
 
 /*
-    sets the work's Neck_flg for neck mode byte 1, stores the neck target point
-    and the halfword for part 8's Free[6]. for PLC_NECK_TRACE the first two
+    sets the work's Neck_flg for neck mode byte 1, stores the three Neck_point
+    values (their meaning depends on the mode) and the neck turn steps in part
+    8's Free[6]. for PLC_NECK_TRACE the first two
     values are a work type and enemy number, turned into a G.pEnemy index in
     Neck_point_x, with Neck_point_y set to -0x8000
  */
@@ -155,7 +173,7 @@ ULONG Plc_rot(SCE_TASK* pSce);
 ULONG Plc_cnt(SCE_TASK* pSce);
 
 /*
-    creates an enemy work from the SCE_EM_SET_WORK record (22 bytes consumed)
+    creates an enemy work from the SCE_EM_SET record (22 bytes consumed)
     at G.pEnemy[Em_no + 2], loading or reusing its model, unless Em_set_flg is
     not 0xFF and its bit is set in Enemy_flg (Enemy_flg2 from stage index 3 or
     with STAT_SPECIAL_RUN)
@@ -304,7 +322,7 @@ ULONG Kage_set(SCE_TASK* pSce);
 ULONG Light_pos_set(SCE_TASK* pSce);
 
 /*
-    sets intensity L[byte 1] of the current camera cut's light data
+    sets falloff distance L[byte 1] of the current camera cut's light data
  */
 ULONG Light_kido_set(SCE_TASK* pSce);
 
@@ -319,7 +337,7 @@ ULONG Light_color_set(SCE_TASK* pSce);
 ULONG Light_pos_set2(SCE_TASK* pSce);
 
 /*
-    sets intensity L[byte 3] of camera cut byte 2 to the value at +4
+    sets falloff distance L[byte 3] of camera cut byte 2 to the value at +4
  */
 ULONG Light_kido_set2(SCE_TASK* pSce);
 

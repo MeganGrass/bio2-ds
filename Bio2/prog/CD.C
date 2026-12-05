@@ -9,21 +9,15 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include <LIBAPI.H>
-#include <LIBCD.H>
 #include <LIBDS.H>
 #include <LIBETC.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBSND.H>
-#include <LIBSPU.H>
 #include "CD.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "STATUS.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "GAME.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 

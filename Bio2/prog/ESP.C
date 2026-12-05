@@ -10,24 +10,18 @@
 
 #define _ESP_C_
 
-#include "ESP.H"
 #include "DEF\TYPES.H"
 #include <GTEMAC.H>
 #include <INLINE_C.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <STRINGS.H>
-#include "GAME.H"
+#include "ESP.H"
 #include "CD.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
 #include "ESP_R.H"
+#include "MAIN.H"
 #include "ROOM.H"
-#include "SCE1.H"
-#include "SELECT.H"
-#include "SCE2.H"
 #include "DEF\FILECODE.H"
 
 // per-routine-index dispatch table for the ESP routine fields
@@ -220,7 +214,7 @@ UCHAR Esp_init_R(VOID)
 
     // load the room ESP tables only when the room has a head and its first word is not the end mark
     ptr8 = (G.pRoom)->pEsp_hed;
-    if (ptr8 != (ULONG*)0x0 && *ptr8 != 0xFFFFFFFF)
+    if (ptr8 != NULL && *ptr8 != 0xFFFFFFFF)
     {
         Esp_data_set0((UCHAR*)ptr8, (G.pRoom)->pEsp_end, (ULONG)ptr8, 8);
         Esp_data_set1((G.pRoom)->pEsp_tim_end, (G.pRoom)->pEsp_tim);
@@ -1007,27 +1001,18 @@ UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat)
     }
 }
 
-/*
-    set Routine0 for a single ESP slot by work-number index; returns
-    wk_no * sizeof(ESP_WORK), untruncated, which no caller in the project
-    uses
- */
 ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn)
 {
     Esp[wk_no].Routine0 = (UCHAR)rtn;
     return wk_no * sizeof(ESP_WORK);
 }
 
-/*
-    set Transx = magx and Free2 = low byte of sinx on all slots matching id,
-    tp (and pmat, unless it is NULL); returns 0, the finished loop test
- */
 UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
 {
     BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value
     ULONG wk_no;    // pool index being scanned
 
-    if (pmat != (MATRIX*)0x0)
+    if (pmat != NULL)
     {
         wk_no = 0;
         do
@@ -1067,16 +1052,12 @@ UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat)
     return moreSlots;
 }
 
-/*
-    set Transy = magy and Free3 = siny on all slots matching id, tp (and
-    pmat, unless it is NULL); returns 0, the finished loop test
- */
 UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat)
 {
     BOOL moreSlots;   // loop-continue flag (index still below 0x60); also the return value
     ULONG wk_no;    // pool index being scanned
 
-    if (pmat != (MATRIX*)0x0)
+    if (pmat != NULL)
     {
         wk_no = 0;
         do

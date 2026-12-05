@@ -2113,7 +2113,7 @@ void pn_apply_theme(void)
 {
     HWND lists[4];
     int i;
-    const wchar_t* th = L"Explorer";
+    const wchar_t* th = A.dark ? L"DarkMode_Explorer" : L"Explorer";
     COLORREF bg = ed_color(0);
     COLORREF fg = ed_color(1);
     if (!A.tree)
@@ -2125,7 +2125,7 @@ void pn_apply_theme(void)
     SetWindowTheme(A.opdoc, th, NULL);
     SetWindowTheme(A.cfilter, th, NULL);
     SetWindowTheme(A.opfilter, th, NULL);
-    SetWindowTheme(A.cgroup, th, NULL);
+    SetWindowTheme(A.cgroup, A.dark ? L"DarkMode_CFD" : L"Explorer", NULL);
     SendMessageW(A.tree, TVM_SETBKCOLOR, 0, (LPARAM)bg);
     SendMessageW(A.tree, TVM_SETTEXTCOLOR, 0, (LPARAM)fg);
     lists[0] = A.oplist;

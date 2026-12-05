@@ -9,23 +9,19 @@
  */
 
 #define _TRANS_C_
+
 #include "DEF\TYPES.H"
-#include "CONFIG.H"
-#include "ROOM.H"
-#include <ASM.H>
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "TRANS.H"
-#include "DIEDEMO.H"
 #include "ESP.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
-#include "ST_SUB00.H"
-#include "DEF\FLAG.H"
+#include "ROOM.H"
 #include "DEF\DIV_CK.H"
-
+#include "DEF\FLAG.H"
 
 TRANS Trans;                // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer
 ULONG Poly_ft4_count = 0;   // most POLY_FT4 entries used in any frame, written by Prim_trans

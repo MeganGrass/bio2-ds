@@ -14,7 +14,20 @@
     the entry names differ (Em128 vs Em228, Pldamege_Em128 vs 228,
     Pldie_Em128 vs 228)
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
 #include "EM28.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
+#include "PAD.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
 #include "DEF\FLAG.H"
 
 // Em28 work variables kept in the enemy's generic Free[] area
@@ -25,9 +38,6 @@
 
 // accesses the first byte of x as a signed byte
 #define S8(x) (*(SCHAR*)&(x))
-
-extern GLOBAL G;             // main game state
-extern MATRIX GsIDMATRIX;    // identity matrix constant
 
 // the Em23, Em2a and Em2b life values below are not read in this file;
 // EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked
@@ -2482,7 +2492,6 @@ static VOID Em28_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    // a death while flagged EM28_EF_DIE_RESTORE restores the saved routine instead of dying
     if (EF->Etc_flg & EM28_EF_DIE_RESTORE)
     {
         pEm->Life = 0;
@@ -2493,13 +2502,6 @@ static VOID Em28_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Em28_die00(pEm, Kan, Seq);
 }
 
-/*
-    death: marks the enemy dead, plays the death motion with weapon effects,
-    then collapses (flattening the parts, shrinking the boxes, changing colour
-    and shadow). finally hides every part but part 1, spawns enemy 0x27 works
-    until the enemy count reaches 4, twitches part 1 for 500 frames and then
-    stops the breathing animation
- */
 static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register PARTS_W* pP_ptr;   // part being updated

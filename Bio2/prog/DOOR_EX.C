@@ -8,40 +8,32 @@
  *  D:\Bio2\prog\DOOR_EX.C
  */
 
+#define MAIN_TU_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <ASM.H>
 #include <INLINE_C.H>
-#include <LIBCD.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
-#include <LIBSPU.H>
-#include <STDLIB.H>
 #include <STRINGS.H>
-#include "DOOR.H"
+#include "DOOR_EX.H"
 #include "CD.H"
+#include "DOOR.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
-#include "OMA.H"
-#include "SCE0.H"
-#include "SCE1.H"
+#include "ROOM.H"
 #include "SND.H"
-#include "STATUS.H"
 #include "SUB.H"
-#include "CONFIG.H"
-#include "GAME.H"
+#include "DEF\DIV_CK.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
-#include "DOOR_EX.H"
+#include "DEF\MEM_MAP.H"
 
 #include "DEF\MSG_DOOR_EX.H"
 
@@ -69,10 +61,7 @@ VCUT Ex_battle_cam1;        // zero at start
 
 DOOR_EX_LOGO Door_ex_mark_state;    // zero at start
 
-// the two result text lines, two separate objects; declared without a size first so they are
-// addressed through full 32-bit addresses, not gp-relative
-extern DOOR_EX_LINE Door_line0[];    // first result text line (see DOOR_EX_LINE)
-extern DOOR_EX_LINE Door_line1[];    // second result text line (see DOOR_EX_LINE)
+// the two result text lines, two separate objects
 DOOR_EX_LINE Door_line0[1];    // first result text line (see DOOR_EX_LINE)
 DOOR_EX_LINE Door_line1[1];    // second result text line (see DOOR_EX_LINE)
 
@@ -112,12 +101,12 @@ VOID Door_proc_ex_init(VOID)
         if ((pEx->flg = (G.SaveData.Stage_no != 5)))
         {
             *(ULONG*)&G.ExData[56] = G.SaveData.ExData3[0x15] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR1_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"clear1.tim");
+            Cd_read(CLEAR1_PIX, SCRL_BUF, 0, (UCHAR*)"clear1.tim");
         }
         else
         {
             *(ULONG*)&G.ExData[52] = G.SaveData.ExData3[0x14] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR2_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"clear2.tim");
+            Cd_read(CLEAR2_PIX, SCRL_BUF, 0, (UCHAR*)"clear2.tim");
         }
         *(UINT*)&pEm->Move_no = 0x2;     // Move_no 2, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
         Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x100);
@@ -340,9 +329,9 @@ VOID Door_proc_ex_result(VOID)
             if (!(Door_exb_work.flg & 0x80))
             {
                 Bg_set_mode(0, 0);
-                // the function pointer cast makes Add a USHORT argument at this call site (zero-extended
-                // rather than sign-extended); Fade_set only reads its low 16 bits, so the value is unchanged
-                ((VOID (*)(USHORT, USHORT, ULONG, ULONG))Fade_set)(0x203, 0xFF00, 7, 3);
+                // Fade_set takes an INT Add here (MAIN_TU_ALT_DECL), so Add is not sign-extended from 16 bits;
+                // Fade_set only reads its low 16 bits, so the value is unchanged
+                Fade_set(0x203, 0xFF00, 7, 3);
                 Door_exb_work.flg |= 0x80;
             }
             if (Door_line1[0].Cnt)

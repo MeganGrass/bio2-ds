@@ -9,25 +9,20 @@
  */
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
-#include <LIBGTE.H>
 #include <LIBSND.H>
 #include "OPENING.H"
 #include "CD.H"
-#include "CONFIG.H"
-#include "DIESPR.H"
 #include "MAIN.H"
 #include "MONITOR.H"
 #include "MOVIE.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
+#include "DEF\MEM_MAP.H"
 
 // OPENING overlay data tables, followed by the zero-initialised runtime variables
 CODE_PTR Opening_draw_tbl[4] =
@@ -52,7 +47,7 @@ CODE_PTR Opening_scene_tbl[5] =
 
 // Cd_read file codes. Opening_init loads and maps [0..3] as TIMs first; its
 // scene branches also load and map [4] (scene 3), and load [5], [7], [8] into
-// OPENING_TEX_BUF and [6], [9] into Opening_scene_tim_buf.
+// OPENING_TEX_BUF and [6], [9] into OPENING_SCENE_TIM_BUF.
 USHORT Opening_cd_no[10] =
 {
     OPEN00_TIM,    // 0 //
@@ -261,7 +256,7 @@ VOID Opening_init(VOID)
     }
     else
     {
-        u.idx = G.SaveData.Save_area - 0xF;
+        u.idx = G.SaveData.Save_area - AREA_15;
         switch (u.idx)
         {
         case 0:
@@ -301,10 +296,10 @@ VOID Opening_init(VOID)
     {
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[u.idx], Opening_tim_load_buf, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[u.idx], OPENING_TIM_LOAD_BUF, 1, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         G.Ctpage = ctpage.t[u.idx];
-        Mapping_tim(Opening_tim_load_buf);
+        Mapping_tim(OPENING_TIM_LOAD_BUF);
         Task_sleep(1);
         u.idx++;
     } while (u.idx < 4);
@@ -330,7 +325,7 @@ VOID Opening_init(VOID)
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[6], Opening_scene_tim_buf, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[6], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     case 2:
@@ -351,17 +346,17 @@ VOID Opening_init(VOID)
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     case 3:
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[4], Opening_tim_load_buf, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[4], OPENING_TIM_LOAD_BUF, 1, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         G.Cclut--;
         G.Ctpage = ctpage.t[4];
-        Mapping_tim(Opening_tim_load_buf);
+        Mapping_tim(OPENING_TIM_LOAD_BUF);
         Task_sleep(1);
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
@@ -380,7 +375,7 @@ VOID Opening_init(VOID)
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[9], Opening_scene_tim_buf, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     }
@@ -579,7 +574,7 @@ VOID Opening_timeline_a(VOID)
         {
             goto next_timer;
         }
-        Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
+        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
         Opening_bg_fade_in();
         Opening_vis_mask = 0x7800;
         Opening_vis_set(0xB, 0);
@@ -829,7 +824,7 @@ VOID Opening_timeline_b(VOID)
         }
         Opening_vis_mask = 0x300;
         Opening_vis_set(0xB, 0);
-        Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
+        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
         Opening_bg_fade_in();
         Opening_timer = 0;
         Opening_seq_no = 6;
@@ -1073,7 +1068,7 @@ VOID Opening_timeline_c(VOID)
         {
             Opening_vis_mask = 0x3000;
             Opening_vis_set(0xB, 0);
-            Memcpy(OPENING_BG_BUF, Opening_scene_tim_buf, 0x25800);
+            Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
             Opening_bg_fade_in();
         }
         if (Opening_timer == 0x1C3)

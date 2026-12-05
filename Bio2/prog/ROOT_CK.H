@@ -28,20 +28,36 @@
     - otherwise: kara_rootck2 writes a waypoint; returns 1
     the last two cases rely on pEm being G.pEm
 */
+#if defined(ROOT_CK_TU_UCHAR_ALT_DECL)
+UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, INT Mode);
+#elif defined(ROOT_CK_TU_ALT_DECL)
+INT Root_ck(ENEMY_WORK* pEm, VOID* Dest, UCHAR Dest_area, UCHAR Mode);
+#else
 UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode);
+#endif
 
 /*
     picks a random area number of the current room; returns 0xFF when the room
     has no areas
 */
+#ifdef ROOT_CK_TU_ALT_DECL
+INT Rnd_area(VOID);
+#else
 UCHAR Rnd_area(VOID);
+#endif
 
 /*
     returns the number of the current room's area that contains the point (the
     highest number if several do), or 0xFF if none does. an area's upper x and
     z edges are outside it. the room must have at least one area
 */
+#if defined(ROOT_CK_TU_UCHAR_ALT_DECL)
+UCHAR Guide_check(INT target_x, INT target_z);
+#elif defined(ROOT_CK_TU_ALT_DECL)
+INT Guide_check(INT target_x, INT target_z);
+#else
 UCHAR Guide_check(SHORT target_x, SHORT target_z);
+#endif
 
 /*
     searches the neighbour-area paths from hontai_area (G.pEm's area) to

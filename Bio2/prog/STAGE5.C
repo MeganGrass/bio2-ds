@@ -7,20 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE5.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "STAGE5.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "DOOR.H"
 
 #include "DEF\STG5_BS.H"
 
 #include "DEF\STG5_XA.H"
 
-/*
-    points the BS size, checksum and XA sector tables at stage 5's
-    data, then ends the task
-*/
 VOID Stage5(VOID)
 {
     G.pBs_size = (USHORT*)Bs_size5;

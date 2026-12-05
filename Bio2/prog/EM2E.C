@@ -7,14 +7,28 @@
  *
  *  D:\Bio2\prog\EM2E.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_GOTO00_CK_ALT_DECL
+#define EM_SUB_TU_ALT_DECL
 #include "EM2E.H"
-#include "DEF\FLAG.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SCA.H"
+#include "SND.H"
+#include "SPL_AUTO.H"
+#include "SUB.H"
+#include "DEF\FLAG.H"
 
 // this overlay's private work area in ENEMY_WORK.Free[]
 #define EF(p) ((EM2E_FREE*)((UCHAR*)(p)->Free + 4))
-
-extern MATRIX GsIDMATRIX; // PsyQ libgs identity matrix
 
 // the Em23, Em2a and Em2b life values below, in both sets, are not read in EM2E.C
 static USHORT Em23_life = 0x12C;                 // Em23 life, normal difficulty

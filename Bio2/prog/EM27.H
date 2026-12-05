@@ -11,33 +11,6 @@
 #define EM27_H
 
 #include "DEF\TYPES.H"
-#include "PAD.H"
-
-#ifdef OVL_2A
-#define EM_MAIN         Em227
-#define PLDAMEGE_EM     Pldamege_Em227
-#define PLDIE_EM        Pldie_Em227
-#else
-#define EM_MAIN         Em127
-#define PLDAMEGE_EM     Pldamege_Em127
-#define PLDIE_EM        Pldie_Em127
-#endif
-
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-
-// calls made without a parameter list (arguments are not narrowed), as the matching build needs
-#define Rnd ((INT (*)())Rnd)
-#define Goto00 ((INT (*)())Goto00)
-
-// PARTS_W.Be_flg bits used by EM27.C. JOINT.C acts on all three when it draws a part
-#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Model_color_plus is applied with the Free[0] and Free[2] words as its two colour arguments; set by Em27_pldm00
-#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // the part is drawn scaled by Size_x/y/z along world axes; set by Em27_die00
-#define EM27_PARTS_BE_HIDDEN        0x4000  // the part is not drawn; set or cleared by Em27_Init, Em27_mv03, Em27_mv04 and Em27_mv06
 
 struct tagEM27_FREE
 {
@@ -54,9 +27,23 @@ struct tagEM27_FREE
     USHORT Etc_flg;     // misc motion bit flags, see EM27_EF_* below
 };
 
+#ifdef OVL_2A
+#define EM_MAIN         Em227
+#define PLDAMEGE_EM     Pldamege_Em227
+#define PLDIE_EM        Pldie_Em227
+#else
+#define EM_MAIN         Em127
+#define PLDAMEGE_EM     Pldamege_Em127
+#define PLDIE_EM        Pldie_Em127
+#endif
+
+// PARTS_W.Be_flg bits used by EM27.C. JOINT.C acts on all three when it draws a part
+#define EM27_PARTS_BE_COLOR_TINT    0x0080  // Model_color_plus is applied with the Free[0] and Free[2] words as its two colour arguments; set by Em27_pldm00
+#define EM27_PARTS_BE_SHRINK_SCALE  0x2000  // the part is drawn scaled by Size_x/y/z along world axes; set by Em27_die00
+#define EM27_PARTS_BE_HIDDEN        0x4000  // the part is not drawn; set or cleared by Em27_Init, Em27_mv03, Em27_mv04 and Em27_mv06
+
 // EM27_FREE.Etc_flg bits (EM27.C)
 #define EM27_EF_FATAL        0x0001  // Em27_mv04: Life dropped below 0 during the grab attack; forces the harder release toss and the death-landing routine (0x103) instead of the normal recovery (0x101)
-
 
 // ---- functions of EM27.C ----
 

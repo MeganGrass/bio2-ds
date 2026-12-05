@@ -24,8 +24,8 @@
 # state to 0 (DESLD_ST_START).
     .globl	Desld_init
 Desld_init:
-    lui     $8,0x8001
-    ori     $8,$8,0x738
+    lui     $8,(Desld_st>>16)
+    ori     $8,$8,(Desld_st&0xffff)
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
@@ -42,8 +42,8 @@ Desld_init:
     addiu   $1,$1,0x18             # Desld_st.end
     addu    $1,$1,$8
     sw      $10,0x0($1)
-    lui     $10,0x8001
-    addiu   $10,$10,0x598
+    lui     $10,((Desld_copy+0x8000)>>16)
+    addiu   $10,$10,(Desld_copy&0xffff)
     lui     $1,0x0
     addiu   $1,$1,0x1c             # Desld_st.copy_base
     addu    $1,$1,$8
@@ -71,8 +71,8 @@ pre_desld:
 # sets the input cursor itself), and dispatches on Desld_st.state through the resume table.
     .globl	Desld_proc
 Desld_proc:
-    lui     $8,0x8001
-    ori     $8,$8,0x738
+    lui     $8,(Desld_st>>16)
+    ori     $8,$8,(Desld_st&0xffff)
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
@@ -123,8 +123,8 @@ Desld_proc:
     addiu   $1,$1,0x10             # Desld_st.state
     addu    $1,$1,$8
     lw      $12,0x0($1)
-    lui     $13,0x8001
-    addiu   $13,$13,0x170
+    lui     $13,((Desld_resume_tbl+0x8000)>>16)
+    addiu   $13,$13,(Desld_resume_tbl&0xffff)
     addu    $13,$12,$13
     lw      $12,0x0($13)
     nop
@@ -132,11 +132,12 @@ Desld_proc:
     addiu   $17,$0,-256            # s1 = 0xffffff00, an OR-mask used below to build (off - 2048) without a subtract
 # Resume table, indexed by Desld_st.state (0, 4, 8, 12, 16). The entries are, in order:
 # DESLD_ST_START, DESLD_ST_SHORT_TAIL, DESLD_ST_LIT_TAIL, DESLD_ST_MATCH_LEN, DESLD_ST_LONG_LEN (SLD.H).
-    .word	0x80010184
-    .word	0x80010264
-    .word	0x80010380
-    .word	0x80010234
-    .word	0x8001035C
+Desld_resume_tbl:
+    .word	FUN_80010184
+    .word	L_80010264
+    .word	L_80010380
+    .word	L_80010234
+    .word	L_8001035C
 
 # FUN_80010184
 # Token decoder, the body of Desld_proc (0x354 bytes). Registers: t1 input cursor, t2 chunk
@@ -200,6 +201,7 @@ L_80010200:
     jr      $15
     ori     $1,$0,0xffff
     add     $2,$0,$1
+L_80010234:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -212,6 +214,7 @@ L_80010200:
     lw      $11,0x0($1)
     j       L_800102FC
     addiu   $20,$0,0xF
+L_80010264:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -277,6 +280,7 @@ L_80010308:
     sw      $9,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
+L_8001035C:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     addiu   $21,$9,0x1
@@ -286,6 +290,7 @@ L_80010308:
     lw      $11,0x0($1)
     j       L_800103FC
     addiu   $20,$0,0x10
+L_80010380:
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
@@ -566,6 +571,7 @@ Desld_copy:
     addu    $11,$11,$14
     jr      $31
     nop
+Desld_st:
     .space	64	# Desld_st, zero-initialised
 
 # memcpy16

@@ -11,7 +11,7 @@
 /*
     Shared declarations of the scd.exe editor: scd_ui.c (main window), scd_doc.c (document, check, save),
     scd_edit.c and scd_assist.c (editor control and its help), scd_panes.c (docked panes), scd_dlg.c (dialogs,
-    folder verification), scd_floc.c (FILE_LOC.H) and scd_test.c (automation). The editor is a single
+    folder verification), scd_floc.c (FILE_LOC.H), scd_dark.c (dark theme drawing) and scd_test.c (automation). The editor is a single
     document application; all state is in the one App record.
 */
 
@@ -274,6 +274,7 @@ int ui_msg(const char* text, const char* caption, UINT flags);
 void out_printf(const char* fmt, ...);
 void out_clear(void);
 void status_set(int part, const char* text);
+void status_caret(void);
 void status_refresh(void);
 const wchar_t* status_check_text(void);
 void doc_clear(void);
@@ -340,6 +341,15 @@ void goto_dialog(void);
 void goto_script_dialog(void);
 void about_dialog(void);
 void shortcuts_dialog(void);
+int message_dialog(const wchar_t* text, const wchar_t* caption, UINT flags);
+
+/* ----------------------------------------------------------------------------- scd_dark.c */
+
+int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res);
+LRESULT dark_toolbar_draw(NMTBCUSTOMDRAW* cd);
+void dark_popup_theme(HWND list);
+void dark_apply(void);
+void dark_dialog(HWND h);
 
 /* ------------------------------------------------------------------------------ scd_edit.c */
 

@@ -15,9 +15,8 @@
     as one word (*(ULONG*)&...).
  */
 #include "EM3E.H"
-
-// objects defined elsewhere
-extern GLOBAL G;    // shared game state
+#include "EM_SUB.H"
+#include "MAIN.H"
 
 // objects of this file
 static CODE_PTR Em3e_routine_0[4] =

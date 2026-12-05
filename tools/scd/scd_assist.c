@@ -1877,6 +1877,7 @@ void ed_assist_theme(void)
 {
     if (g_list)
     {
+        dark_popup_theme(g_list);
         InvalidateRect(g_list, NULL, TRUE);
     }
 }

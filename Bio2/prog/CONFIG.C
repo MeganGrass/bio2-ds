@@ -9,34 +9,24 @@
  */
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <ASM.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
-#include <STDLIB.H>
 #include <STRINGS.H>
 #include "CONFIG.H"
-#include "PAD.H"
-#include "SND.H"
-#include "MAIN.H"
 #include "CD.H"
-#include "ESP_R.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "SCE1.H"
-#include "SELECT.H"
-#include "ST_SUB00.H"
-#include "DOOR.H"
-#include "PLAYER.H"
-#include "PL_WEP.H"
-#include "SCE2.H"
+#include "PAD.H"
+#include "ROOM.H"
+#include "SND.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
+#include "DEF\MEM_MAP.H"
 
-#define CNF_SE(id) Snd_se_stad((id), (VECTOR*)0)
+#define CNF_SE(id) Snd_se_stad((id), NULL)
 
 #include "DEF\SPR_CNF.H"
 
@@ -90,11 +80,11 @@ UCHAR Cnf_r_no = 0;       // state index (0-5), dispatched by Config_tblj
 UCHAR Cnf_pad_md_sw = 0;  // copy of Pad_device_now
 UCHAR Cnf_mode_next = 0;  // option row to switch to
 ULONG B_rgb = 0;          // pulse colour (RGBC)
-VOID* pBak_light = (VOID*)0;   // saved pRoom->pLight
+VOID* pBak_light = NULL;   // saved pRoom->pLight
 UCHAR Cnf_debug = 0;     // load error bits
 POLY_FT4 Cnf_Oprim[2][120] = {0};   // double buffer, one 120-primitive list per display buffer
 UCHAR Suuji[6] = {0};    // volume digit glyph ids
-VOID* pOprim = (VOID*)0; // current prim pointer
+VOID* pOprim = NULL; // current prim pointer
 
 VOID Config(VOID)
 {
@@ -285,13 +275,13 @@ VOID Config_init(VOID)
     StoreImage(&rect1, (ULONG*)Cnf_eclt);
     DrawSync(0);
 
-    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, (ULONG*)TIMFile, 1, (UCHAR*)"CONFIG_TIM_LD");
+    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, CNF_TIM_BUF, 1, (UCHAR*)"CONFIG_TIM_LD");
     if ((LONG)ptim == -1)
     {
         Cnf_debug |= 1;
     }
 
-    if (OpenTIM((ULONG*)TIMFile) != 0)
+    if (OpenTIM(CNF_TIM_BUF) != 0)
     {
         Cnf_debug |= 2;
     }
@@ -330,7 +320,7 @@ VOID Config_exit(VOID)
     RECT rect0;         // VRAM destination rectangle for the restored CORE01 TIM and palette
     TIM_IMAGE tim_image;   // unused; reserves stack space
 
-    ret = Cd_read(CORE01_TIM, (ULONG*)TIMFile, 1, (UCHAR*)"CORE01_TIM_LD");
+    ret = Cd_read(CORE01_TIM, CNF_TIM_BUF, 1, (UCHAR*)"CORE01_TIM_LD");
     Bg_set_mode(2, 0);
 
     if (ret == 0xFFFFFFFF)
@@ -340,7 +330,7 @@ VOID Config_exit(VOID)
 
     *(ULONG*)&rect0.x = 0x1000380;
     *(ULONG*)&rect0.w = 0x1000080;
-    LoadImage(&rect0, (ULONG*)TIMFile);
+    LoadImage(&rect0, CNF_TIM_BUF);
     DrawSync(0);
 
     *(ULONG*)&rect0.x = 0x1FE0000;
@@ -1498,7 +1488,7 @@ VOID Config_lrgb(VOID)
     };
 #endif
 
-    ret = Cd_read((UINT)lrgb_file[Cnf_lit], (ULONG*)TIMFile, 0, (UCHAR*)color_tim_ld_mess);
+    ret = Cd_read((UINT)lrgb_file[Cnf_lit], SCRL_BUF, 0, (UCHAR*)color_tim_ld_mess);
     if (ret == 0xFFFFFFFF)
     {
         Cnf_debug |= 1;

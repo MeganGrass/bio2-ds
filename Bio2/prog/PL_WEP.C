@@ -12,28 +12,23 @@
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include "MAIN.H"
 #include "PL_WEP.H"
 #include "CD.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
 #include "PAD.H"
 #include "PLAYER.H"
 #include "PL_WEP2.H"
 #include "SCA.H"
-#include "SELECT.H"
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "GAME.H"
-#include "SCE2.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
 
 // Cd_read file name WEP DATA, padded to 16 bytes (used by Pl_weapon_ch)
 const CHAR WepDataStr[16] = "WEP DATA\0\0\0\0\0\0\0";
@@ -734,7 +729,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
     UINT best_dist = 0x7FFFFFFF;    // closest hit distance seen so far
     register UINT dist;             // current target's distance
     register UINT tbl_no;           // damage-table column: which attack box hit (0, 1 or 2)
-    register ENEMY_WORK* pBest_em = (ENEMY_WORK*)0x0;  // closest hit target
+    register ENEMY_WORK* pBest_em = NULL;  // closest hit target
     register ENEMY_WORK* pTgt;      // target currently being tested
     register UINT Hit_parts;    // part code of the latest part match on any target; the return value is this + 1
     UINT best_part;              // Hit_parts of the closest hit target
@@ -1014,7 +1009,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
     }
     if ((W_no >> 0x10) == 0x12)
     {
-        if (!((Rnd_s32() >> (Rnd_s32() & 3)) & 0xF))
+        if (!((Rnd() >> (Rnd() & 3)) & 0xF))
         {
             pBest_awe -= 14;
             W_no = 0x50000;
@@ -1286,9 +1281,9 @@ ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
     tagGLOBAL* pG = &G;    // local alias for the global G state
 
     min_dist = 0x7FFFFFFF;
-    pNear = (ENEMY_WORK*)0x0;
+    pNear = NULL;
     min_dist_sp = 0x7FFFFFFF;
-    pNear_sp = (ENEMY_WORK*)0x0;
+    pNear_sp = NULL;
     if (G.Enemy_num == 0)
     {
         goto self_set;
@@ -1333,12 +1328,12 @@ ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
             }
             ppTgt++;
         } while (ppTgt != pG->ppEnemy_end);
-        if (pNear != (ENEMY_WORK*)0x0)
+        if (pNear != NULL)
         {
             pEm->pEnemy_ptr = (ULONG*)pNear;
             return 1;
         }
-        if (pNear_sp == (ENEMY_WORK*)0x0)
+        if (pNear_sp == NULL)
         {
 self_set:
             pEm->pEnemy_ptr = (ULONG*)pEm;
@@ -1614,11 +1609,11 @@ VOID Pl_water(ENEMY_WORK* pEm)
     Sv.vy = pEm->Water;
     Sv.vz = (SHORT)pP_ptr->Workm.t[2];
     pId_mtx = (MATRIX*)&GsIDMATRIX;
-    Esp_call((Rnd_s32() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - Rnd_s32() * 4), pId_mtx, &Sv);
+    Esp_call((Rnd() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - Rnd() * 4), pId_mtx, &Sv);
     // Calls 2 to 4 subtract (Rnd() * 4 - offset) from Cdir_y. The offset stays on the Rnd term; added to Cdir_y first, the compiler orders the instructions differently.
-    Esp_call((Rnd_s32() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0x400)), pId_mtx, &Sv);
-    Esp_call((Rnd_s32() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0x800)), pId_mtx, &Sv);
-    Esp_call((Rnd_s32() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd_s32() * 4 - 0xC00)), pId_mtx, &Sv);
+    Esp_call((Rnd() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x400)), pId_mtx, &Sv);
+    Esp_call((Rnd() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x800)), pId_mtx, &Sv);
+    Esp_call((Rnd() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0xC00)), pId_mtx, &Sv);
 }
 
 VOID pl_mv05_pad(ENEMY_WORK *pEm, ULONG Key, ULONG Key_trg)
@@ -1703,8 +1698,8 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
                 }
                 if (pEm->Water < mtx_acc.t[1])
                 {
-                    rnd_r = Rnd_s32();
-                    Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, (MATRIX*)&mtx_acc, (SVECTOR*)0x0);
+                    rnd_r = Rnd();
+                    Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, (MATRIX*)&mtx_acc, NULL);
                     if ((SCHAR)pEm->Timer2 == 0)
                     {
                         pEm->Timer2 = 1;
@@ -1762,10 +1757,10 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
                 if ((pEm->Id == 13) && ((pEm->Move_cnt & 7) == 0))
                 {
                     pP_ptr = pEm->pSin_parts_ptr;
-                    spd_vec.vx = 256 - Rnd_s32() * 2;
-                    spd_vec.vy = -744 - Rnd_s32() * 2;
-                    spd_vec.vz = 256 - Rnd_s32() * 2;
-                    dir_off = Rnd_s32() * 2 - 0x900;
+                    spd_vec.vx = 256 - Rnd() * 2;
+                    spd_vec.vy = -744 - Rnd() * 2;
+                    spd_vec.vz = 256 - Rnd() * 2;
+                    dir_off = Rnd() * 2 - 0x900;
                     Esp_call(0x1262000, (SHORT)(((UINT)(USHORT)pEm->Cdir_y - dir_off) * 0x10000 >> 0x10), &pP_ptr->Workm, (SVECTOR*)&spd_vec);
                 }
                 pl_mv05_t2_spr[(pEm->Type & 0xFFF) - 1](pEm);
@@ -1836,13 +1831,13 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             esp_vec.vz = 0;
             if ((INT)pEm->Water < pP_ptr[0xB].Workm.t[1] + 300)
             {
-                rnd_r = Rnd_s32();
+                rnd_r = Rnd();
                 Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
             }
             pP_ptr = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pP_ptr[0xE].Workm.t[1] + 300)
             {
-                rnd_r = Rnd_s32();
+                rnd_r = Rnd();
                 Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
             }
         }
@@ -2085,13 +2080,13 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             esp_vec.vz = 0;
             if ((INT)pEm->Water < pP_ptr[0xB].Workm.t[1] + 300)
             {
-                rnd_r = Rnd_s32();
+                rnd_r = Rnd();
                 Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
             }
             pP_ptr = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pP_ptr[0xE].Workm.t[1] + 200)
             {
-                rnd_r = Rnd_s32();
+                rnd_r = Rnd();
                 Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
             }
         }

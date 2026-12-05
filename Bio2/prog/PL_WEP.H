@@ -7,12 +7,12 @@
  *
  *  D:\Bio2\prog\PL_WEP.H
  */
+
 #ifndef PL_WEP_H
 #define PL_WEP_H
+
 #include "DEF\TYPES.H"
-#include "PLAYER.H"
-#include "MAIN.H"
-#include "PL_WEP2.H"
+#include "STATUS.H"
 
 // box tested by Attack_r_ck0 / Attack_r_ck1
 struct tagATTACK_WORK
@@ -87,14 +87,18 @@ struct tagATTACK_WEAPON_EM_REN
     SHORT Tyu_ge;
 };
 
-// partial-field access at byte offset 'off'
-#define PL_AT(T, p, off)    (*(T*)((CHAR*)(p) + (off)))
-
 typedef VOID (*PL_WEP_FN)(ENEMY_WORK* pEm);
 
 // Globals defined in PL_WEP.C
 
 extern ATTACK_WEAPON_TBL Pl_weapon_tbl[19][3];     // index (Type & 0xFFF) - 1, then Gun_jtg_bit[..]
+extern ATTACK_WEAPON_EM Em34_damage_tbl0[19];      // first-form damage table, stored into pEnemy_damage_tbl by EM34
+extern ATTACK_WEAPON_EM Em34_damage_tbl1[19];      // second-form damage table, stored into pEnemy_damage_tbl by EM34
+extern ATTACK_WEAPON_EM* pEnemy_damage_tbl[48];    // per-enemy damage tables, indexed by Id - 0x10 (def\ATTACK.H)
+extern UCHAR Gun_jtg_bit[5];                       // Pl_weapon_tbl column by aim-angle index (1, 2, 4 give 0, 1, 2)
+
+// partial-field access at byte offset 'off'
+#define PL_AT(T, p, off)    (*(T*)((CHAR*)(p) + (off)))
 
 /*
     load the model file of the player's weapon after the first 20 parts
@@ -184,7 +188,7 @@ VOID init_Weapon_at(ENEMY_WORK* pEm, ATTACK_WEAPON_TBL* At_tbl_top);
     or row 1 at random, and Routine_1 is then set as for row 5 or row 2.
     returns 0 when idle (or no enemies), 0xFF on no hit, else the part
     code + 1 of the last part hit, which can belong to a farther enemy.
-    Rnd() is read as a full word through Rnd_s32()
+    Rnd() is read as a full word (declared int in this object)
  */
 ULONG Weapon_at_ck(ENEMY_WORK* pEm, ULONG W_no, ATTACK_WEAPON_TBL* At_tbl_top);
 
@@ -274,7 +278,7 @@ VOID Gat_rot(ENEMY_WORK* pEm);
 /*
     spawn four effects at height pEm->Water under part 0, heading
     Cdir_y minus a random amount and four different offsets.
-    Rnd() is read as a full word through Rnd_s32()
+    Rnd() is read as a full word (declared int in this object)
  */
 VOID Pl_water(ENEMY_WORK* pEm);
 
@@ -294,7 +298,7 @@ VOID pl_mv05_w0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     hit and (Id 13) other effects. if a point ahead of it meets the
     ground in Move_cnt 7-12, go to pl_mv05_w0_t6. ends in state 1 when
     the motion finishes or the aim key is released late enough.
-    Rnd() is read as a full word through Rnd_s32()
+    Rnd() is read as a full word (declared int in this object)
  */
 VOID pl_mv05_w0_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
@@ -317,7 +321,7 @@ VOID pl_mv05_w1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     are set. the aim-down trigger picks again once within 3000. allows
     turning and goes to state 1 at the motion's end; except for weapons
     14 and 17 up/down can cut it short. splashes in water.
-    Rnd() is read as a full word through Rnd_s32()
+    Rnd() is read as a full word (declared int in this object)
  */
 VOID pl_mv05_w1_t0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
@@ -340,10 +344,9 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     also move by the motion's speed. return to state 1 at the motion's
     end or on aim release after the Pl_weapon_kyan[][2] frame (that
     release frame skips the t2 routine and water effects).
-    Rnd() is read as a full word through Rnd_s32()
+    Rnd() is read as a full word (declared int in this object)
  */
 VOID pl_mv05_w1_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
-
 
 /*
     queue the weapon's Pl_vib_tbl row: a small-motor vibration, a

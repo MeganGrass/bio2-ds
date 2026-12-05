@@ -12,25 +12,7 @@
 #define EM10_H
 
 #include "DEF\TYPES.H"
-#include <LIBETC.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
-#include <LIBGTE.H>
-#include "CONFIG.H"
-#include "ROOM.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "SCA.H"
-#include "OMA.H"
-#include "JOINT.H"
 #include "ROOT_CK.H"
-#include "OBA.H"
-#include "SPL_SCE.H"
-
-// calls made without a parameter list (arguments are not narrowed), as the matching build needs
-#define Root_ck ((UCHAR (*)())Root_ck)
-#define Guide_check ((UCHAR (*)())Guide_check)
 
 // declared only: no code uses this type
 struct tagEM10_FREE
@@ -92,11 +74,6 @@ struct SPL_FREE_WORK
 #define PLDAMEGE_EM    Pldamege_Em110
 #define PLDIE_EM       Pldie_Em110
 #endif
-
-#define Rnd ((INT (*)())Rnd)
-#define Dir_pos_ck ((INT (*)())Dir_pos_ck)
-#define Cdir_ck ((INT (*)())Cdir_ck)
-#define Texture_Move ((INT (*)())Texture_Move)
 
 /*
     per-frame entry point: has Root_ck set Dest_x/z toward the player (or

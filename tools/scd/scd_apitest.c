@@ -7,7 +7,10 @@
  *
  *  tools\scd\scd_apitest.c
  *
- *  scd_apitest [-n <rooms per directory>] [-r <rounds>] [-all] <header dir> <rdt dir>...
+ *  scd_apitest [-n <rooms per directory>] [-r <rounds>] [-all] [-t <tool dir>] <header dir> <rdt dir>...
+ *
+ *  <header dir> is Bio2\def. <tool dir> holds SCD_DEF.H and SCD_OP.H; without -t it is ..\..\tools\scd
+ *  relative to the directory of the test program.
  *
  *  Tests the library interface of scd_core.h without a window or the command line tool, in one process:
  *  repeated decompile / compile / splice of several rooms with identical results and no growth of the
@@ -973,6 +976,8 @@ int main(int argc, char** argv)
     int rounds = 8;
     int all = 0;
     const char* def_dir = NULL;
+    const char* tool_dir = NULL;
+    char own_tool[1200];
     int ndir = 0;
     char* dirs[8];
     int d;
@@ -994,6 +999,10 @@ int main(int argc, char** argv)
         {
             all = 1;
         }
+        else if (!strcmp(argv[a], "-t") && a + 1 < argc)
+        {
+            tool_dir = argv[++a];
+        }
         else if (!def_dir)
         {
             def_dir = argv[a];
@@ -1005,10 +1014,28 @@ int main(int argc, char** argv)
     }
     if (!def_dir)
     {
-        fprintf(stderr, "usage: scd_apitest [-n <rooms per directory>] [-r <rounds>] [-all] <header dir> <rdt dir>...\n");
+        fprintf(stderr, "usage: scd_apitest [-n <rooms per directory>] [-r <rounds>] [-all] [-t <tool dir>] <header dir> <rdt dir>...\n");
         return 2;
     }
     cfg.def_dir = def_dir;
+    if (!tool_dir)
+    {
+        char exe[1024];
+        char* slash;
+        DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
+        if (len == 0 || len >= sizeof(exe))
+        {
+            exe[0] = 0;
+        }
+        slash = strrchr(exe, '\\');
+        if (slash)
+        {
+            *slash = 0;
+        }
+        snprintf(own_tool, sizeof(own_tool), "%s\\..\\..\\tools\\scd", exe);
+        tool_dir = own_tool;
+    }
+    cfg.tool_dir = tool_dir;
     CHECK(scd_init() == 0, "init");
     CHECK(scd_configure(&cfg) == 0, "configure");
     memset(&dg, 0, sizeof(dg));

@@ -7,62 +7,47 @@
  *
  *  D:\Bio2\prog\SCE2.C
  */
+
+#define EM_SUB_TU_RND_ALT_DECL
+#define SCE2_TU_SND_SE_STAD_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include <ASM.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
-#include "OM.H"
-#include "CONFIG.H"
-#include "ROOM.H"
-#include "ESP.H"        // Esp_call*, Esp_kill*, Esp_ctrl, Esp[]
-#include "SCE0.H"       // Em_kind_search, Stage_room_to_mapno
-#include "MIZU_SYS.H"   // Div_prim_coord
 #include "SCE2.H"
 #include "CD.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
 #include "EM_SET.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
+#include "ESP.H"        // Esp_call*, Esp_kill*, Esp_ctrl, Esp[]
+#include "GAME.H"
 #include "JOINT.H"
 #include "LINE_SCR.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
+#include "MIZU_SYS.H"   // Div_prim_coord
 #include "MOVIE.H"
+#include "OM.H"
 #include "PAD.H"
+#include "PLAYER.H"
 #include "PL_WEP.H"
+#include "ROOM.H"
 #include "SABUN.H"
 #include "SCA.H"
-#include "SCE1.H"
-#include "ESP.H"
-/*
-    Se_on calls Snd_se_stad through an unprototyped int declaration, not
-    SND.H's VOID prototype; the int return changes how the code around the
-    call is scheduled, so the matching build needs it (see SND.H).
- */
-#define SCE2_TU_SND_SE_STAD_IMPLICIT_INT
+#include "SCE0.H"       // Em_kind_search, Stage_room_to_mapno
 #include "SND.H"
-#include "SPL.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "GAME.H"
-#include "PLAYER.H"
-#include "SPL_SCE.H"
+#include "DEF\BYTECODE.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\SCENARIO.H"
 #include "DEF\SPL_TBL.H"
 
-#include "DEF\BYTECODE.H"
-
-// globals owned by SCE2.C
-
 #include "DEF\ITP_SUM.H"
-SCE_EM_SET_WORK* pSce_em;    // enemy-spawn record currently being applied
+
+SCE_EM_SET* pSce_em;    // enemy-spawn record currently being applied
 
 ULONG Se_on(SCE_TASK* pSce)
 {
@@ -125,7 +110,7 @@ ULONG Sca_id_set(SCE_TASK* pSce)
     pData = pSce->Data;
     Slot = pData[1] + 1;
     pSca = (SCA_DATA*)G.pRoom->pSca + Slot;
-    pSca->Id = (pSca->Id & 0x7F) | (((SCE_SCA_ID_REC*)pData)->Id & 0xFF80);
+    pSca->Id = (pSca->Id & 0x7F) | (((SCA_ID_SET*)pData)->Id & 0xFF80);
     pSce->Data = pData + 4;
     return 1;
 }
@@ -166,19 +151,19 @@ ULONG Sce_espr_on2(SCE_TASK* pSce)
     MATRIX* pMat;    // matrix the sprite is attached to
 
     pData = pSce->Data;
-    D0 = ((SCE_ESPR2_REC*)pData)->D0;
+    D0 = ((SCE_ESPR_ON2*)pData)->Esp_id_dt;
     D1 = *(USHORT*)(pData + 4);
 
     pMat = Get_matrix(D1 & 0xFF, D1 >> 8);
 
-    // reads Bit before vx, and builds the Esp_call2 bit word before the SVECTOR copy
-    D1 = ((SCE_ESPR2_REC*)pData)->Bit;
+    // reads Espmv before Svec_x, and builds the Esp_call2 bit word before the SVECTOR copy
+    D1 = ((SCE_ESPR_ON2*)pData)->Espmv;
     Arg = (D0 << 24) | ((D0 >> 8) << 16) | D1;
-    Svec.vx = (USHORT)((SCE_ESPR2_REC*)pData)->vx;
-    Svec.vy = (USHORT)((SCE_ESPR2_REC*)pData)->vy;
-    Svec.vz = (USHORT)((SCE_ESPR2_REC*)pData)->vz;
+    Svec.vx = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_x;
+    Svec.vy = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_y;
+    Svec.vz = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_z;
 
-    Esp_call2(Arg, ((ULONG)((SCE_ESPR2_REC*)pData)->dir_y << 16) | ((SCE_ESPR2_REC*)pData)->Dummy[1], pMat, &Svec);
+    Esp_call2(Arg, ((ULONG)((SCE_ESPR_ON2*)pData)->Dir_y_id1 << 16) | ((SCE_ESPR_ON2*)pData)->Dir_y_id0, pMat, &Svec);
 
     pSce->Data = pData + 16;
     return 1;
@@ -195,19 +180,19 @@ ULONG Sce_espr3d_on(SCE_TASK* pSce)
     SVECTOR Svec2;    // second vector, goes to the sprite's Cdir
 
     pData = pSce->Data;
-    D0 = ((SCE_ESPR3D_REC*)pData)->D0;
+    D0 = ((SCE_ESPR3D_ON*)pData)->Esp_id_dt;
     // reads the halfword at +4 once; the two Get_matrix arguments are its low byte and high byte
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
     // builds the Esp_call3D bit word before the SVECTOR copies
-    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_REC*)pData)->Bit;
-    Svec.vx = ((SCE_ESPR3D_REC*)pData)->vx;
-    Svec.vy = ((SCE_ESPR3D_REC*)pData)->vy;
-    Svec.vz = ((SCE_ESPR3D_REC*)pData)->vz;
-    Svec2.vx = ((SCE_ESPR3D_REC*)pData)->Svec2[0];
-    Svec2.vy = ((SCE_ESPR3D_REC*)pData)->Svec2[1];
-    Svec2.vz = ((SCE_ESPR3D_REC*)pData)->Svec2[2];
-    Esp_call3D(Arg, ((SCE_ESPR3D_REC*)pData)->dir_y, pMat, &Svec, &Svec2);
+    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_ON*)pData)->Espmv;
+    Svec.vx = ((SCE_ESPR3D_ON*)pData)->Svec_x;
+    Svec.vy = ((SCE_ESPR3D_ON*)pData)->Svec_y;
+    Svec.vz = ((SCE_ESPR3D_ON*)pData)->Svec_z;
+    Svec2.vx = ((SCE_ESPR3D_ON*)pData)->Dsv_x;
+    Svec2.vy = ((SCE_ESPR3D_ON*)pData)->Dsv_y;
+    Svec2.vz = ((SCE_ESPR3D_ON*)pData)->Dsv_z;
+    Esp_call3D(Arg, ((SCE_ESPR3D_ON*)pData)->Dir_y, pMat, &Svec, &Svec2);
     pSce->Data = pData + 22;
     return 1;
 }
@@ -223,19 +208,19 @@ ULONG Sce_espr3d_on2(SCE_TASK* pSce)
     SVECTOR Svec2;    // second vector, goes to the sprite's Cdir
 
     pData = pSce->Data;
-    D0 = ((SCE_ESPR3D2_REC*)pData)->D0;
+    D0 = ((SCE_ESPR3D_ON2*)pData)->Esp_id_dt;
     // reads the halfword at +4 once; the two Get_matrix arguments are its low byte and high byte
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
     // builds the Esp_call3D2 bit word before the SVECTOR copies
-    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D2_REC*)pData)->Bit;
-    Svec.vx = ((SCE_ESPR3D2_REC*)pData)->vx;
-    Svec.vy = ((SCE_ESPR3D2_REC*)pData)->vy;
-    Svec.vz = ((SCE_ESPR3D2_REC*)pData)->vz;
-    Svec2.vx = ((SCE_ESPR3D2_REC*)pData)->Svec2[0];
-    Svec2.vy = ((SCE_ESPR3D2_REC*)pData)->Svec2[1];
-    Svec2.vz = ((SCE_ESPR3D2_REC*)pData)->Svec2[2];
-    Esp_call3D2(Arg, ((ULONG)((SCE_ESPR3D2_REC*)pData)->dir_y << 16) | pData[1], pMat, &Svec, &Svec2);
+    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_ON2*)pData)->Espmv;
+    Svec.vx = ((SCE_ESPR3D_ON2*)pData)->Svec_x;
+    Svec.vy = ((SCE_ESPR3D_ON2*)pData)->Svec_y;
+    Svec.vz = ((SCE_ESPR3D_ON2*)pData)->Svec_z;
+    Svec2.vx = ((SCE_ESPR3D_ON2*)pData)->Dsv_x;
+    Svec2.vy = ((SCE_ESPR3D_ON2*)pData)->Dsv_y;
+    Svec2.vz = ((SCE_ESPR3D_ON2*)pData)->Dsv_z;
+    Esp_call3D2(Arg, ((ULONG)((SCE_ESPR3D_ON2*)pData)->Dir_y_id1 << 16) | pData[1], pMat, &Svec, &Svec2);
     pSce->Data = pData + 22;
     return 1;
 }
@@ -433,8 +418,8 @@ ULONG Plc_dest(SCE_TASK* pSce)
     pEm->Sce_flg = 0;
     pEm->Sce_free1 = 0;
     pEm->Set_flg_no = Set_no;
-    pEm->Dest_x = ((SCE_PLC_DEST_REC*)pData)->Dest_x;
-    pEm->Dest_z = ((SCE_PLC_DEST_REC*)pData)->Dest_z;
+    pEm->Dest_x = ((PLC_DEST*)pData)->Dest_x;
+    pEm->Dest_z = ((PLC_DEST*)pData)->Dest_z;
     pEm->Sce_free2 = pEm->Dest_x;
     pEm->Sce_free3 = pEm->Dest_z;
     pSce->Data = pData + 8;
@@ -487,20 +472,20 @@ ULONG Plc_neck(SCE_TASK* pSce)
     ENEMY_WORK* pEm;    // work being commanded
     PARTS_W* pParts;    // part 8 of the work
     ULONG Mode;    // neck mode (record +1)
-    LONG Px;    // neck target x, or work type for PLC_NECK_TRACE
-    LONG Py;    // neck target y, or enemy number for PLC_NECK_TRACE
-    LONG Pz;    // neck target z
-    LONG Attr;    // part-8 attribute halfword, sign-extended
+    LONG Px;    // Neck_point_x: meaning depends on the mode
+    LONG Py;    // Neck_point_y: meaning depends on the mode
+    LONG Pz;    // Neck_point_z: meaning depends on the mode
+    LONG Attr;    // neck turn steps (yaw low, pitch high), sign-extended
 
     pEm = pSce->pWork;
     Mode = pSce->Data[1];
     pParts = pEm->pSin_parts_ptr + 8;
     pEm->Neck_flg = NECK_FLG_SCE_SPEED;
-    Px = ((SCE_PLC_NECK_REC*)pSce->Data)->Px;
-    Py = ((SCE_PLC_NECK_REC*)pSce->Data)->Py;
-    Pz = ((SCE_PLC_NECK_REC*)pSce->Data)->Pz;
+    Px = ((PLC_NECK*)pSce->Data)->Neck_point_x;
+    Py = ((PLC_NECK*)pSce->Data)->Neck_point_y;
+    Pz = ((PLC_NECK*)pSce->Data)->Neck_point_z;
     // the USHORT field is read through a SHORT lvalue, so it stays sign-extended
-    Attr = *(SHORT*)&((SCE_PLC_NECK_REC*)pSce->Data)->Attr;
+    Attr = *(SHORT*)&((PLC_NECK*)pSce->Data)->Free;
 
     // the case order here (FRONT, ANGLE, YES, NO, COORD/TRACE, AUTO) fixes the layout of the generated code;
     // other modes leave only NECK_FLG_SCE_SPEED set
@@ -546,7 +531,7 @@ ULONG Plc_neck(SCE_TASK* pSce)
         }
         pEm->Neck_point_y = -0x8000;
     }
-    // stores the attribute halfword of part 8 as two bytes
+    // stores the two turn steps into part 8's Free[6] bytes
     ((UCHAR*)&pParts->Free[6])[0] = (UCHAR)Attr;
     ((UCHAR*)&pParts->Free[6])[1] = (UCHAR)((ULONG)Attr >> 8);
     pSce->Data += 10;
@@ -597,7 +582,7 @@ ULONG Plc_flg(SCE_TASK* pSce)
     USHORT Val;    // value to set/OR/XOR into Sce_flg
 
     pData = pSce->Data;
-    Val = ((SCE_PLC_FLG_REC*)pData)->Val;
+    Val = ((PLC_FLG*)pData)->Num;
     /*
         the operation is tested against EQUAL, OR and XOR in that order, with
         the three bodies placed after the tests as OR, EQUAL, XOR; a switch or
@@ -631,10 +616,10 @@ ULONG Plc_rot(SCE_TASK* pSce)
     switch (pData[1])
     {
     case PLC_ROT_SCE_FREE0:
-        pSce->pWork->Sce_free0 = ((SCE_PLC_ROT_REC*)pData)->Val;
+        pSce->pWork->Sce_free0 = ((PLC_ROT*)pData)->Sce_free;
         break;
     case PLC_ROT_SCE_FREE1:
-        pSce->pWork->Sce_free1 = ((SCE_PLC_ROT_REC*)pData)->Val;
+        pSce->pWork->Sce_free1 = ((PLC_ROT*)pData)->Sce_free;
         break;
     }
     pSce->Data += 4;
@@ -658,7 +643,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
     register ENEMY_WORK* pT;    // work of the previous spawn (Sce.pC_em before it is reassigned)
     register ULONG* A0;    // spawn-flag array (Enemy_flg or Enemy_flg2)
 
-    pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
+    pSce_em = (SCE_EM_SET*)pSce->Data;
 
     if (G.SaveData.Stage_no >= 3)
     {
@@ -839,11 +824,11 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     ULONG* pExFlg; // ExData2 / ExData3
     ULONG* pTarget;    // flag array that receives the Flg_on
     ULONG Map;    // map number of the current stage and room
-    UCHAR Prob;    // threshold for the roll, in percent (record _pad16)
+    UCHAR Prob;    // threshold for the roll, in percent (record Rnd_flg)
     UCHAR Bit;    // Em_set_flg bit to set
     LONG Rv;    // Rnd() * 100; shifted right 8 gives 0..99
 
-    pSce_em = (SCE_EM_SET_WORK*)pSce->Data;
+    pSce_em = (SCE_EM_SET*)pSce->Data;
     /*
         written as in Sce_em_set, for code generation: an if/else-if/else with
         a duplicated body and direct G. accesses, not one OR'd condition
@@ -867,8 +852,8 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     Map = Stage_room_to_mapno(pG->SaveData.Stage_no, pG->SaveData.Room_no);
     if (Flg_ck(pG->SaveData.Map_flg, Map) == 0)
     {
-        Prob = pSce_em->_pad16;
-        Rv = Rnd_s32() * 100;
+        Prob = pSce_em->Rnd_flg;
+        Rv = Rnd() * 100;
         if (Rv < 0)
         {
             Rv += 0xFF;
@@ -898,7 +883,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             ULONG Rv;    // Em_kind_search result, then the PartsWork_set result
             ENEMY_WORK* pEw;    // work being initialised
             ENEMY_WORK* pEm_prev;    // work of the previous spawn (Sce.pC_em before it is reassigned)
-            SCE_EM_SET_WORK* pRec;    // alias of the spawn record pSce_em
+            SCE_EM_SET* pRec;    // alias of the spawn record pSce_em
 
             Em_bin_load(pSce_em->Id);
             Id = pSce_em->Em_no + 2; // -1 gives slot 1, the sub-player, which is not counted in Enemy_num
@@ -1048,7 +1033,7 @@ ULONG Sce_key_ck(SCE_TASK* pSce)
 
     pData = pSce->Data;
     Res = pData[1];
-    Mask = ((SCE_KEY_REC*)pData)->Mask;
+    Mask = ((SCE_KEY_CK*)pData)->Key;
     pSce->Data = pData + 4;
     if ((G.Key & Mask) != 0)
     {
@@ -1069,7 +1054,7 @@ ULONG Sce_trg_ck(SCE_TASK* pSce)
 
     pData = pSce->Data;
     Res = pData[1];
-    Mask = ((SCE_KEY_REC*)pData)->Mask;
+    Mask = ((SCE_TRG_CK*)pData)->Key_trg;
     pSce->Data = pData + 4;
     if ((G.Key_trg & Mask) == 0)
     {
@@ -1102,7 +1087,7 @@ ULONG Sce_bgmtbl_set(SCE_TASK* pSce)
     D1 = *(USHORT*)(pSce->Data + 4);
     D2 = *(USHORT*)(pSce->Data + 6);
 
-    // called as an unprototyped int function, so its result stays live across the call
+    // called as an INT function, so its result stays live across the call
     ((LONG (*)(ULONG))Snd_bgm_tbl_set)((D0 << 16) | D1 | D2);
 
     pSce->Data += 8;
@@ -1120,7 +1105,7 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
 
     pData = pSce->Data;
     Idx = pData[1];
-    Add = ((SCE_FADE_REC*)pData)->Add;
+    Add = ((SCE_FADE_SET*)pData)->Add;
     Add_u = (USHORT)Add;
     Rc.w = 0x140;
     Rc.x = 0;
@@ -1149,14 +1134,14 @@ ULONG Sce_fade_adjust(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
-    Fade_adjust(pData[1], ((SCE_FADE_ADJ_REC*)pData)->Kido, 0, NULL);
+    Fade_adjust(pData[1], ((SCE_FADE_ADJUST*)pData)->Brightness, 0, NULL);
     pSce->Data = pData + 4;
     return 1;
 }
 
 ULONG Xa_on(SCE_TASK* pSce)
 {
-    Xa_play(pSce->Data[1], ((SCE_XA_REC*)pSce->Data)->no);
+    Xa_play(pSce->Data[1], ((XA_ON*)pSce->Data)->Num);
     G.Status_flg |= STAT_XA_VOICE;
     pSce->Data += 4;
     return 1;
@@ -1225,7 +1210,7 @@ ULONG Sce_line_start(SCE_TASK* pSce)
         line_mode_set is VOID but is called through an int-returning function
         type; the value is ignored.
     */
-    ((LONG (*)(ULONG, ULONG))line_mode_set)((UINT)pSce->Data[1], (UINT)((SCE_LINE_START_REC*)pSce->Data)->Prio);
+    ((LONG (*)(ULONG, ULONG))line_mode_set)((UINT)pSce->Data[1], (UINT)((SCE_LINE_START*)pSce->Data)->Prio);
     pSce->Data += 4;
     return 1;
 }
@@ -1239,7 +1224,7 @@ ULONG Sce_line_main(SCE_TASK* pSce)
         line_trans is VOID (LINE_SCR.C) but is called through an int-returning
         function type whose result is discarded.
     */
-    ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)((UINT)pData[1], (INT)((SCE_LINE_MAIN_REC*)pData)->Slide_ofs, (INT)((SCE_LINE_MAIN_REC*)pData)->Copy_ofs, (INT)(Main.pDb)->Draw.ofs[1]);
+    ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)((UINT)pData[1], (INT)((SCE_LINE_MAIN*)pData)->Slide_ofs, (INT)((SCE_LINE_MAIN*)pData)->Copy_ofs, (INT)(Main.pDb)->Draw.ofs[1]);
     pSce->Data += 6;
     return 1;
 }
@@ -1484,12 +1469,12 @@ ULONG Kage_set(SCE_TASK* pSce)
     // both arms of this test are identical
     if (pKage->Half_x)
     {
-        pSce->Data += sizeof(SCE_KAGE_REC);
+        pSce->Data += sizeof(KAGE_SET);
         return 1;
     }
     else
     {
-        pSce->Data += sizeof(SCE_KAGE_REC);
+        pSce->Data += sizeof(KAGE_SET);
         return 1;
     }
 }
@@ -1506,13 +1491,13 @@ ULONG Light_pos_set(SCE_TASK* pSce)
     switch (Axis)
     {
     case MEMBER_POS_X:
-        (*pPos_work)[0] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[0] = ((LIGHT_POS_SET*)pData)->Position;
         break;
     case MEMBER_POS_Y:
-        (*pPos_work)[1] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[1] = ((LIGHT_POS_SET*)pData)->Position;
         break;
     case MEMBER_POS_Z:
-        (*pPos_work)[2] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[2] = ((LIGHT_POS_SET*)pData)->Position;
         break;
     }
     pSce->Data = pData + 6;
@@ -1524,7 +1509,7 @@ ULONG Light_kido_set(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
-    (G.pRoom)->pLight[G.SaveData.Cut_no].L[pData[1]] = ((SCE_LIGHT_KIDO_REC*)pData)->Val;
+    (G.pRoom)->pLight[G.SaveData.Cut_no].L[pData[1]] = ((LIGHT_KIDO_SET*)pData)->Brightness;
     pSce->Data = pData + 4;
     return 1;
 }
@@ -1555,13 +1540,13 @@ ULONG Light_pos_set2(SCE_TASK* pSce)
     switch (Axis)
     {
     case MEMBER_POS_X:
-        (*pPos_work)[0] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[0] = ((LIGHT_POS_SET2*)pData)->Position;
         break;
     case MEMBER_POS_Y:
-        (*pPos_work)[1] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[1] = ((LIGHT_POS_SET2*)pData)->Position;
         break;
     case MEMBER_POS_Z:
-        (*pPos_work)[2] = ((SCE_LIGHT_POS_REC*)pData)->Val;
+        (*pPos_work)[2] = ((LIGHT_POS_SET2*)pData)->Position;
         break;
     }
     pSce->Data = pData + 6;
@@ -1573,7 +1558,7 @@ ULONG Light_kido_set2(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
-    (G.pRoom)->pLight[pData[2]].L[pData[3]] = ((SCE_LIGHT_KIDO2_REC*)pData)->Val;
+    (G.pRoom)->pLight[pData[2]].L[pData[3]] = ((LIGHT_KIDO_SET2*)pData)->Brightness;
     pSce->Data = pData + 6;
     return 1;
 }
@@ -1594,7 +1579,7 @@ ULONG Light_color_set2(SCE_TASK* pSce)
 
 ULONG Sce_scr_move(SCE_TASK* pSce)
 {
-    G.Scrl_y = ((SCE_SCR_MOVE_REC*)pSce->Data)->Scrl_y;
+    G.Scrl_y = ((SCE_SCR_MOVE*)pSce->Data)->Scrl_y;
     pSce->Data += 4;
     return 1;
 }
@@ -1691,33 +1676,33 @@ ULONG Mirror_set(SCE_TASK* pSce)
 {
     G.Status_flg |= STAT_MIRROR_MATRIX;
     G.Mirror_flg = pSce->Data[1];
-    G.Mirror_pos = ((SCE_MIRROR_REC*)pSce->Data)->Mirror_pos;
-    G.Mirror_min = ((SCE_MIRROR_REC*)pSce->Data)->Mirror_min;
-    G.Mirror_max = ((SCE_MIRROR_REC*)pSce->Data)->Mirror_max;
+    G.Mirror_pos = ((MIRROR_SET*)pSce->Data)->Position;
+    G.Mirror_min = ((MIRROR_SET*)pSce->Data)->Min;
+    G.Mirror_max = ((MIRROR_SET*)pSce->Data)->Max;
     pSce->Data += 8;
     return 1;
 }
 
 ULONG Sce_parts_bomb(SCE_TASK* pSce)
 {
-    SCE_PARTS_BOMB_REC* pData;    // script record being decoded (pSce->Data)
+    SCE_PARTS_BOMB* pData;    // script record being decoded (pSce->Data)
     PARTS_W* pP_ptr;    // body part being set up
     UINT Rgb;    // polygon colour packed as r | g << 8 | b << 16
 
-    pData = (SCE_PARTS_BOMB_REC*)pSce->Data;
-    pP_ptr = pSce->pWork->pSin_parts_ptr + pData->Unk_02;
+    pData = (SCE_PARTS_BOMB*)pSce->Data;
+    pP_ptr = pSce->pWork->pSin_parts_ptr + pData->Ptr;
     pP_ptr->Be_flg |= 0x4A;
-    Rgb = pData->Unk_03;
-    Rgb |= (UINT)pData->Unk_04 << 8;
-    Rgb |= (UINT)pData->Unk_05 << 16;
+    Rgb = pData->Poly_R;
+    Rgb |= (UINT)pData->Poly_G << 8;
+    Rgb |= (UINT)pData->Poly_B << 16;
     pP_ptr->Free[4] = 0;
     pP_ptr->Poly_rgb = Rgb;
-    pP_ptr->Free[0] = pData->Unk_06;
-    pP_ptr->Free[2] = pData->Unk_08;
-    pP_ptr->Free[6] = pData->Unk_0a;
-    pP_ptr->Free[1] = pData->Unk_0c;
-    pP_ptr->Free[3] = pData->Unk_0e;
-    pSce->Data += sizeof(SCE_PARTS_BOMB_REC);
+    pP_ptr->Free[0] = pData->Free0;
+    pP_ptr->Free[2] = pData->Free2;
+    pP_ptr->Free[6] = pData->Free6;
+    pP_ptr->Free[1] = pData->Free1;
+    pP_ptr->Free[3] = pData->Free3;
+    pSce->Data += sizeof(SCE_PARTS_BOMB);
     return 1;
 }
 
@@ -1730,13 +1715,13 @@ ULONG Sce_parts_down(SCE_TASK* pSce)
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData[1];
     pP_ptr->Timer3 = 0;
     pP_ptr->Be_flg |= 0x1062;
-    pP_ptr->Old_x = ((SCE_PARTS_DOWN_REC*)pData)->Old_x;
-    pP_ptr->Old_z = ((SCE_PARTS_DOWN_REC*)pData)->Old_z;
-    pP_ptr->Old_y = ((SCE_PARTS_DOWN_REC*)pData)->Old_y;
-    pP_ptr->Timer1 = (CHAR)((SCE_PARTS_DOWN_REC*)pData)->Timer1;
-    pP_ptr->Old_x2 = ((SCE_PARTS_DOWN_REC*)pData)->Old_x2;
-    pP_ptr->Old_y2 = ((SCE_PARTS_DOWN_REC*)pData)->Old_y2;
-    pP_ptr->Old_z2 = ((SCE_PARTS_DOWN_REC*)pData)->Old_z2;
+    pP_ptr->Old_x = ((SCE_PARTS_DOWN*)pData)->Old_x;
+    pP_ptr->Old_z = ((SCE_PARTS_DOWN*)pData)->Old_z;
+    pP_ptr->Old_y = ((SCE_PARTS_DOWN*)pData)->Old_y;
+    pP_ptr->Timer1 = (CHAR)((SCE_PARTS_DOWN*)pData)->Timer1;
+    pP_ptr->Old_x2 = ((SCE_PARTS_DOWN*)pData)->Old_x2;
+    pP_ptr->Old_y2 = ((SCE_PARTS_DOWN*)pData)->Old_y2;
+    pP_ptr->Old_z2 = ((SCE_PARTS_DOWN*)pData)->Old_z2;
     pSce->Data += 0x10;
     return 1;
 }
@@ -1806,7 +1791,7 @@ ULONG Sce_em_pos_ck(SCE_TASK* pSce)
     Vec2.vy = (*ppEm2)->Pos_y;
     Vec2.vz = (*ppEm2)->Pos_z;
     pSce->Data = pSce->Data + 6;
-    Res = Sca_ck_line(&Vec1, &Vec2, ((SCE_EM_POS_REC*)pData)->Att, pData[3]);
+    Res = Sca_ck_line(&Vec1, &Vec2, ((SCE_EM_POS_CK*)pData)->Att, pData[3]);
     return (Res == 0);
 }
 
@@ -1832,7 +1817,7 @@ ULONG Vib_set0(SCE_TASK* pSce)
         prototype were in scope); it actually returns nothing, so the
         value is unused here.
     */
-    ((INT (*)(LONG, LONG))Pad_vib_set0)(((SCE_VIB_REC*)pSce->Data)->Time, ((SCE_VIB_REC*)pSce->Data)->Attr);
+    ((INT (*)(LONG, LONG))Pad_vib_set0)(((VIB_SET0*)pSce->Data)->data0, ((VIB_SET0*)pSce->Data)->data1);
     pSce->Data += 6;
     return 1;
 }
@@ -1846,7 +1831,7 @@ ULONG Vib_set1(SCE_TASK* pSce)
         Pad_vib_set1 is VOID but is called through a value-returning function
         type; the value is not used. the power is record byte 1.
     */
-    ((UCHAR (*)(LONG, LONG, LONG))Pad_vib_set1)(((SCE_VIB_REC*)pData)->Time, pData[1], ((SCE_VIB_REC*)pData)->Attr);
+    ((UCHAR (*)(LONG, LONG, LONG))Pad_vib_set1)(((VIB_SET1*)pData)->data0, pData[1], ((VIB_SET1*)pData)->data1);
     pSce->Data += 6;
     return 1;
 }
@@ -1861,7 +1846,7 @@ ULONG Vib_fade_set(SCE_TASK* pSce)
         though PAD.H declares it VOID and it never sets a return value;
         the value is discarded.
     */
-    ((LONG (*)(LONG, LONG, LONG, LONG))Pad_vib_fade_set)(((SCE_VIB_FADE_REC*)pData)->Time, pData[2], pData[3], ((SCE_VIB_FADE_REC*)pData)->Attr);
+    ((LONG (*)(LONG, LONG, LONG, LONG))Pad_vib_fade_set)(((VIB_FADE_SET*)pData)->data2, pData[2], pData[3], ((VIB_FADE_SET*)pData)->data3);
     pSce->Data += 8;
     return 1;
 }

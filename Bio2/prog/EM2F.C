@@ -7,11 +7,18 @@
  *
  *  D:\Bio2\prog\EM2F.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
 #include "EM2F.H"
-#include "DEF\FLAG.H"
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
-
-extern GLOBAL G; // shared game state
+#include "SND.H"
+#include "SPL_AUTO.H"
+#include "SUB.H"
+#include "DEF\FLAG.H"
 
 // pEm->pEnemy_ptr points at the EM2E plant body that owns this ivy part;
 // its Free[] area holds an EM2E_FREE.
@@ -642,11 +649,11 @@ static VOID Em2f_move_hole(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        Em2f_move_hole00();
+        Em2f_move_hole00(pEm, Kan, Seq);
     }
     else
     {
-        Em2f_move_hole10(pEm);
+        Em2f_move_hole10(pEm, Kan, Seq);
     }
 
     ((EM2F_FREE*)ENEMY_FREE(pEm))->Rno2_stk = pEm->Routine_2;

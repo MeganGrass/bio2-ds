@@ -9,17 +9,14 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include <ASM.H>
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSND.H>
 #include "POLY_SUB.H"
 #include "EM_SUB.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
-#include "ESP_R.H"
 
 // base quad used by Set_poly_eff/Sort_poly_eff
 SVECTOR Poly_test4[4] =

@@ -14,10 +14,6 @@
 #include "DEF\TYPES.H"
 #include "SND.H"
 
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
-
 // sprite work entry (12 bytes): one per displayed sprite of a scene
 struct OP_WORK
 {
@@ -29,19 +25,6 @@ struct OP_WORK
     USHORT y;           // screen y position
     LONG rgb;           // packed fade colour (r,g,b,0)
 };
-
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
-// Opening_trans_phase, the skip-transition phase: 0 none, 1 skip fade running, 2 fade over or end-of-timeline fade started
-// (a held START can now leave, once Opening()'s frame-count and skip_ok gate passes), 3 leaving
-
-// bits of Opening_bg_flg, the background crossfade state
-#define OPENING_BG_FADE_IN          (1UL << 0)  // fade-in active
-#define OPENING_BG_FADE_OUT         (1UL << 1)  // fade-out active
-#define OPENING_BG_HIDE_SPRITES     (1UL << 2)  // on fade-out end hide sprites and take draw mode 3 (exit); never set
-#define OPENING_BG_KEEP_IDLE_DRAW   (1UL << 3)  // end the fade-out in idle draw mode 1 instead of mode 0
 
 // local 5-byte table; Opening_init has two such initialised locals (one all zero and unread,
 // the other holding the Ctpage values 05 0A 15 18 18) and indexes the second one
@@ -56,6 +39,15 @@ typedef union
     BGMCTR bgm;    // BGM request
     USHORT idx;    // loop index
 } OP_BGM_IDX;
+
+// Opening_trans_phase, the skip-transition phase: 0 none, 1 skip fade running, 2 fade over or end-of-timeline fade started
+// (a held START can now leave, once Opening()'s frame-count and skip_ok gate passes), 3 leaving
+
+// bits of Opening_bg_flg, the background crossfade state
+#define OPENING_BG_FADE_IN          (1UL << 0)  // fade-in active
+#define OPENING_BG_FADE_OUT         (1UL << 1)  // fade-out active
+#define OPENING_BG_HIDE_SPRITES     (1UL << 2)  // on fade-out end hide sprites and take draw mode 3 (exit); never set
+#define OPENING_BG_KEEP_IDLE_DRAW   (1UL << 3)  // end the fade-out in idle draw mode 1 instead of mode 0
 
 /*
     OPENING task entry: runs Opening_init, then every frame calls the current

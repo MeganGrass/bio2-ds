@@ -4,8 +4,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-extern unsigned short note2pitch2(unsigned short note, unsigned short fine);
-
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend)
 {
     short amount;

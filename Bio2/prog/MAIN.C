@@ -9,34 +9,29 @@
  */
 
 #include "DEF\TYPES.H"
-#include "CONFIG.H"
-#include "ROOM.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBPAD.H>
 #include <LIBPRESS.H>
-#include <LIBSND.H>
-#include <LIBSPU.H>
 #include "MAIN.H"
 #include "CD.H"
-#include "DIESPR.H"
+#include "GAME.H"
 #include "LINE_SCR.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "MOVIE.H"
 #include "PAD.H"
 #include "PSP.H"
-#include "SCE_AT.H"
+#include "ROOM.H"
+#include "SLD.H"
 #include "SND.H"
 #include "SUB.H"
 #include "TRANS.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
-#include "SLD.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
 
@@ -245,8 +240,8 @@ VOID main(VOID)
             {
                 DrawSync(0);
                 PutDispEnv((DISPENV*)&(pMain->pDb)->Disp);
-                SetDrawMode((DR_MODE*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id], 1, 0, 0x40, (RECT*)0x0);
-                Fade_adjust(0, 0x1F, 0x80808, (RECT*)0x0);
+                SetDrawMode((DR_MODE*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id], 1, 0, 0x40, NULL);
+                Fade_adjust(0, 0x1F, 0x80808, NULL);
             }
             AddPrim(pG->pOt0, (VOID*)&pMain->Fade[0].T[pG->Cbuf_id]);
             AddPrim(pG->pOt0, (VOID*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id]);
@@ -302,10 +297,10 @@ VOID Init_system(VOID)
     pG = &G;
     PadInitDirect((CHAR*)pG->Padd_data, (CHAR*)pG->Padd_data[1]);
     PadStartCom();
-    SetDrawMode((DR_MODE*)&pMain->Db[0].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pMain->Db[1].Curtain_Dm, 0, 0, 0xC0, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pMain->Db[0].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pMain->Db[1].Pause_Dm, 0, 0, 0x80, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&pMain->Db[0].Curtain_Dm, 0, 0, 0xC0, NULL);
+    SetDrawMode((DR_MODE*)&pMain->Db[1].Curtain_Dm, 0, 0, 0xC0, NULL);
+    SetDrawMode((DR_MODE*)&pMain->Db[0].Pause_Dm, 0, 0, 0x80, NULL);
+    SetDrawMode((DR_MODE*)&pMain->Db[1].Pause_Dm, 0, 0, 0x80, NULL);
     Init_global();
     G.Cbuf_id = 0;
     Volume_Se = 100;
@@ -372,9 +367,9 @@ VOID Init_main(VOID)
         SetTile(&Pause[i]);
         SetSemiTrans(&Pause[i], 1);
     }
-    Cd_read(TEX_TIM, (ULONG*)RDTFile, 1, (UCHAR*)"TEX TIM");
+    Cd_read(TEX_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX TIM");
     *(USHORT*)&G.Ctpage = 28;
-    Mapping_tim((ULONG*)RDTFile);
+    Mapping_tim(TEX_TIM_BUF);
     G.Dummy8[0] = 0;
     G.Sound_mode = 0;
     Snd_sys_stereo(0);
@@ -562,7 +557,7 @@ tim_desld:
         pBuf = (UCHAR*)i;
         do
         {
-            memcpy16((ULONG*)ScratchPad, (ULONG*)(pBuf + BG_BS_BUF), 0x400);
+            memcpy16((ULONG*)SCRATCHPAD, (ULONG*)(pBuf + BG_BS_BUF), 0x400);
             pBuf += 0x400;
         } while (!Desld_proc());
         {
@@ -623,8 +618,8 @@ VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri)
     {
         pF->Mask_b = 0;
     }
-    SetDrawMode((DR_MODE*)pF->Dr_mode, 1, 0, (UINT)pF->Hrate << 5, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&pF->Dr_mode[1], 1, 0, (UINT)pF->Hrate << 5, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)pF->Dr_mode, 1, 0, (UINT)pF->Hrate << 5, NULL);
+    SetDrawMode((DR_MODE*)&pF->Dr_mode[1], 1, 0, (UINT)pF->Hrate << 5, NULL);
     *(ULONG*)&pF->Rect.w = 0xF00140;
     *(ULONG*)&pF->Rect.x = 0;
     if (0 > (INT)((SHORT)(SHORT)Add << 0x10))
@@ -649,7 +644,7 @@ VOID Fade_adjust(ULONG No, ULONG Kido, ULONG Rgb, RECT* Rect)
     pF->Kido = (SHORT)Kido;
     Color = Rgb | (UINT)alpha << 0x18;
     *(ULONG*)&pF->T[G.Cbuf_id].r0 = Color;
-    if (Rect != (RECT*)0x0)
+    if (Rect != NULL)
     {
         *(ULONG*)&pF->Rect.x = *(ULONG*)&Rect->x;
         *(ULONG*)&pF->Rect.w = *(ULONG*)&Rect->w;
@@ -852,13 +847,13 @@ ULONG Hit_ck_box(VECTOR* p, BOX* q)
 VOID Card_event_set(VOID)
 {
     EnterCriticalSection();
-    Ev0 = OpenEvent(0xF4000001, 4, 0x2000, (LONG (*)())0x0);
-    Ev1 = OpenEvent(0xF4000001, 0x100, 0x2000, (LONG (*)())0x0);
-    Ev2 = OpenEvent(0xF4000001, 0x2000, 0x2000, (LONG (*)())0x0);
-    Ev3 = OpenEvent(0xF4000001, 0x8000, 0x2000, (LONG (*)())0x0);
-    Ev10 = OpenEvent(0xF0000011, 4, 0x2000, (LONG (*)())0x0);
-    Ev11 = OpenEvent(0xF0000011, 0x100, 0x2000, (LONG (*)())0x0);
-    Ev13 = OpenEvent(0xF0000011, 0x8000, 0x2000, (LONG (*)())0x0);
+    Ev0 = OpenEvent(0xF4000001, 4, 0x2000, NULL);
+    Ev1 = OpenEvent(0xF4000001, 0x100, 0x2000, NULL);
+    Ev2 = OpenEvent(0xF4000001, 0x2000, 0x2000, NULL);
+    Ev3 = OpenEvent(0xF4000001, 0x8000, 0x2000, NULL);
+    Ev10 = OpenEvent(0xF0000011, 4, 0x2000, NULL);
+    Ev11 = OpenEvent(0xF0000011, 0x100, 0x2000, NULL);
+    Ev13 = OpenEvent(0xF0000011, 0x8000, 0x2000, NULL);
     ExitCriticalSection();
     EnableEvent(Ev0);
     EnableEvent(Ev1);
@@ -873,7 +868,7 @@ VOID Logo(VOID)
 {
     Main.Scrl_type = 1;
     Bg_set_mode(0, 0);
-    Cd_read(GWARNING_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Warning");
+    Cd_read(GWARNING_TIM, SCRL_BUF, 0, (UCHAR*)"Warning");
     Fade_set(0x200, -0x400, 7, 0);
     while (Fade_status(0) == 0)
     {

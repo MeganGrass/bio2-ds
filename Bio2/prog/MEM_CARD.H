@@ -11,12 +11,11 @@
 #ifndef MEM_CARD_H
 #define MEM_CARD_H
 
-#include <LIBGPU.H>
-#include <LIBSPU.H>
 #include "DEF\TYPES.H"
+#include <LIBGPU.H>
 #include "STATUS.H"
 
-// Memory card message and area names. No code uses these names.
+// card_mes_ofs message indices
 enum
 {
     CMOJI_00,
@@ -37,6 +36,17 @@ enum
     CMOJI_15,
     CMOJI_16,
     CMOJI_17,
+    MESS_LEON = 27,     // no code uses the MESS_* names
+    MESS_CLAIRE,
+    MESS_LEON_R,
+    MESS_CLAIRE_R,
+    MESS_SPY,
+    MESS_SAVE_CNT,
+};
+
+// Card_access error numbers: message card_mes_ofs[20 + n]
+enum
+{
     EMESS_0,
     EMESS_1,
     EMESS_2,
@@ -46,12 +56,13 @@ enum
     EMESS_6,
     EMESS_7,
     EMESS_8,
-    MESS_LEON,
-    MESS_CLAIRE,
-    MESS_LEON_R,
-    MESS_CLAIRE_R,
-    MESS_SPY,
-    MESS_SAVE_CNT,
+    EMESS_9,
+    EMESS_10,
+};
+
+// save area numbers (SAVE_DATA.Save_area), rows of Save_area (def\MSG_SAVE.H)
+enum
+{
     AREA_0,
     AREA_1,
     AREA_2,
@@ -70,6 +81,9 @@ enum
     AREA_15,
     AREA_16,
     AREA_17,
+    AREA_18,
+    AREA_19,
+    AREA_20,
 };
 
 // Card_access state numbers (switch on Rno).
@@ -279,6 +293,8 @@ struct tagMWORK
     RECT Win_rect[2];             // Fade_adjust(1) and (2) rects
 };
 
+// declared ahead of its definition: MEM_CARD.C defines it after its last function, which fixes its
+// place in the read-only data
 extern const UCHAR Mc_fname_tmpl[8];      // device path "bu00:" with its NUL, then 2 pad bytes
 
 // Message index n -> pointer into card_mes_data
@@ -290,6 +306,25 @@ extern const UCHAR Mc_fname_tmpl[8];      // device path "bu00:" with its NUL, t
     case also clears Main.Bg_chg_flg); just returns if neither has status 1
  */
 VOID Mem_card(VOID);
+
+#ifdef _MEM_CARD_C_
+
+/*
+    walks message Msg and returns the left X origin that centres the text in
+    320 px.  sums glyph advances of codes below 0xEE: the Prop_tbl width for
+    codes below 0x57 when Mode != 0, otherwise a fixed 14 px advance.  codes
+    from 0xEE add no width: 0xFE (Mess_ctrl[0]) ends the string and the other
+    codes listed in Mess_ctrl also skip one operand byte
+ */
+static INT Mess_center_x(INT Msg, INT Mode);
+
+/*
+    returns the pixel width of message Msg, using the same walk as
+    Mess_center_x with Mode nonzero
+ */
+static INT Mess_width(INT Msg);
+
+#endif      // _MEM_CARD_C_
 
 /*
     runs the memory card save/load menu until it is left; SYS_CARD_LOAD on
@@ -444,24 +479,5 @@ ULONG Get_card_event2(VOID);
     returns 0 then, else the last event (2 if no request was accepted)
  */
 INT Card_clear(INT Port);
-
-#ifdef _MEM_CARD_C_
-
-/*
-    walks message Msg and returns the left X origin that centres the text in
-    320 px.  sums glyph advances of codes below 0xEE: the Prop_tbl width for
-    codes below 0x57 when Mode != 0, otherwise a fixed 14 px advance.  codes
-    from 0xEE add no width: 0xFE (Mess_ctrl[0]) ends the string and the other
-    codes listed in Mess_ctrl also skip one operand byte
- */
-static INT Mess_center_x(INT Msg, INT Mode);
-
-/*
-    returns the pixel width of message Msg, using the same walk as
-    Mess_center_x with Mode nonzero
- */
-static INT Mess_width(INT Msg);
-
-#endif      // _MEM_CARD_C_
 
 #endif // MEM_CARD_H

@@ -11,16 +11,11 @@
 #ifndef DOOR_H
 #define DOOR_H
 
-#include <KERNEL.H>
+#include "DEF\TYPES.H"
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include "DEF\TYPES.H"
 #include "MD_SUB.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "OMA.H"
-#include "SCA.H"
-#include "SCE0.H"
+#include "DEF\BYTECODE.H"
 
 /*
     per-door instance work area (0x14C bytes). 0x010..0x083 is laid out like
@@ -87,20 +82,6 @@ struct tagDOOR_WORK
     USHORT Free2;         // current brightness (0..0x100)
 };
 
-// tagDOOR_WORK.Attribute2 bits
-// bit 4 (0x10): Door_model_set parents the slot to the Workm of slot (bits 0-3) instead of GsWSMATRIX
-#define DOOR_ATTR2_SUBDIV_ACTIVE   0x0020  // enables vertex subdivision (DivideGT3) for this door's polygons
-// bits 6-7 (0x40/0x80) form a 2-bit ordering table select: 0x40 = G.pOt2 at OTZ >> 12; 0x80 = G.pOt1
-// from entry 511 at OTZ >> 7; 0xC0 = G.pOt1 at OTZ >> 7; DoorSort sets no table pointer for 0x00
-#define DOOR_ATTR2_FRAME_ANIM      0x0100  // enables the Free/Free2 triangle-wave brightness animation counter
-// bit 9 (0x200): no reference found in Bio2\prog
-#define DOOR_ATTR2_ANIM_CLAMP_GATE 0x0400  // when set and Ctr2==Type, clears bit 0x80 if bits 6-7 are 0xC0, else sets it
-// bit 11 (0x800): Door_model_set sets pDoor->Sound_flg
-#define DOOR_ATTR2_BRIGHT_AMBIENT  0x1000  // selects a brighter (0x88,0x88,0x88) vs dimmer (0x44,0x44,0x44) ambient back color
-#define DOOR_ATTR2_PERSPECTIVE_WARP 0x2000 // scales vertex z by Sce_work[0] / 256, in the TMD vertex table
-#define DOOR_ATTR2_COLOR_ALT       0x4000  // semi-transparent polygon code (0x36, not 0x34); read as (Attribute2 >> 13) & 2
-#define DOOR_ATTR2_VLOOP_GATE      0x8000  // when clear in slot 0, Door_move sets Main.Vloop = 0
-
 // main door object (0x24C bytes)
 struct tagDOOR
 {
@@ -160,24 +141,8 @@ struct tagDOOR_EX_LINE
     USHORT Cnt; // characters left
 };
 
-typedef VOID (*DOOR_PROC)(VOID);
-typedef VOID (*EM_TRANS_FUNC)(ENEMY_WORK* pEm);
-
-typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: the second half starts 0x1400 ULONGs (0x5000 bytes) into pPrepacket
-
 // DOOR_SND_HEAD as raw bytes, for copying the block by structure assignment
 typedef struct { UCHAR b[sizeof(DOOR_SND_HEAD)]; } SND_RAW;
-
-// externs
-
-/*
-    pDoor and Door_init_flg are DOOR.C file statics: Door_init_flg is 1 from
-    the start of Door_init until the door TMD is mapped, and Door_snd_trans
-    waits for it to clear
- */
-extern DOOR_WORK* pDwork[10]; // door work slot pointers, set by Door_init
-
-// fixed work memory addresses; each is reached through a constant rather than a pointer variable
 
 // views of the door data loaded at DOOR_DATA_ADDR; raw is 81,336 bytes, the size of the largest DOOR*_DO2 file
 typedef union
@@ -185,8 +150,6 @@ typedef union
     DOOR_DATA hdr;      // file header view
     UCHAR raw[0x13DB8]; // raw byte view
 } DOOR_DATA_BUF;
-
-// Extreme Battle door sequence (DOOR_EX.C)
 
 /*
     Extreme Battle clear-sequence state (one 0x4C-byte object); Set_door
@@ -215,8 +178,6 @@ typedef struct
     ULONG clear_time; // clear time in frames
 } DOOR_EX_WORK;
 
-extern DOOR_EX_WORK Door_exb_work; // Extreme Battle clear-sequence state
-
 /*
     the four result-screen messages, packed with no padding between them
     (each may start unaligned), so they form one object
@@ -229,9 +190,33 @@ typedef struct
     UCHAR Line1b[0x1E]; // second line, shown when (Door_exb_work.flg & 0x1F) != 0
 } DOOR_EX_MESS;
 
-extern const UCHAR StgNxt[]; // Cd_read message string for the clear-screen file ("stg.nxt")
+typedef VOID (*DOOR_PROC)(VOID);
+typedef VOID (*EM_TRANS_FUNC)(ENEMY_WORK* pEm);
 
-// prototypes
+typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: the second half starts 0x1400 ULONGs (0x5000 bytes) into pPrepacket
+
+// externs
+
+/*
+    pDoor and Door_init_flg are DOOR.C file statics: Door_init_flg is 1 from
+    the start of Door_init until the door TMD is mapped, and Door_snd_trans
+    waits for it to clear
+ */
+extern DOOR_WORK* pDwork[10]; // door work slot pointers, set by Door_init
+
+// tagDOOR_WORK.Attribute2 bits
+// bit 4 (0x10): Door_model_set parents the slot to the Workm of slot (bits 0-3) instead of GsWSMATRIX
+#define DOOR_ATTR2_SUBDIV_ACTIVE   0x0020  // enables vertex subdivision (DivideGT3) for this door's polygons
+// bits 6-7 (0x40/0x80) form a 2-bit ordering table select: 0x40 = G.pOt2 at OTZ >> 12; 0x80 = G.pOt1
+// from entry 511 at OTZ >> 7; 0xC0 = G.pOt1 at OTZ >> 7; DoorSort sets no table pointer for 0x00
+#define DOOR_ATTR2_FRAME_ANIM      0x0100  // enables the Free/Free2 triangle-wave brightness animation counter
+// bit 9 (0x200): no reference found in Bio2\prog
+#define DOOR_ATTR2_ANIM_CLAMP_GATE 0x0400  // when set and Ctr2==Type, clears bit 0x80 if bits 6-7 are 0xC0, else sets it
+// bit 11 (0x800): Door_model_set sets pDoor->Sound_flg
+#define DOOR_ATTR2_BRIGHT_AMBIENT  0x1000  // selects a brighter (0x88,0x88,0x88) vs dimmer (0x44,0x44,0x44) ambient back color
+#define DOOR_ATTR2_PERSPECTIVE_WARP 0x2000 // scales vertex z by Sce_work[0] / 256, in the TMD vertex table
+#define DOOR_ATTR2_COLOR_ALT       0x4000  // semi-transparent polygon code (0x36, not 0x34); read as (Attribute2 >> 13) & 2
+#define DOOR_ATTR2_VLOOP_GATE      0x8000  // when clear in slot 0, Door_move sets Main.Vloop = 0
 
 /*
     calls each handler in pDoor_proc_tbl in order; the NULL entry after the last handler
@@ -267,6 +252,19 @@ VOID Door_scheduler_main(VOID);
     is pending, sets Main.Vloop to 2, clears SYS_DOOR_PROCESS and ends the task
  */
 VOID Door_exit(VOID);
+
+#ifdef _DOOR_C_
+
+/*
+    selects this frame's subdivision packet buffer and zeroes Ctr1; then for
+    each active door slot, builds the rotation M, sets the back colour and
+    light matrices (the light matrix uses Workm as left by the previous
+    update), steps the brightness animation, rebuilds Workm from the parent
+    matrix and calls DoorSort to sort its polygons
+ */
+static VOID Door_Trans(VOID);
+
+#endif // _DOOR_C_
 
 /*
     GTE polygon transform, back-face cull, lighting and OT sort for one door
@@ -310,18 +308,5 @@ VOID Door_texture_load(VOID);
 VOID Bgm_unlock_ck(VOID);
 
 u_long* DivideGT3(SVECTOR* v0, SVECTOR* v1, SVECTOR* v2, u_long* uv0, u_long* uv1, u_long* uv2, CVECTOR* rgb0, CVECTOR* rgb1, CVECTOR* rgb2, POLY_GT3* s, u_long* ot, DIVPOLYGON3* divp); // libgte function, not declared in LIBGTE.H
-
-#ifdef _DOOR_C_
-
-/*
-    selects this frame's subdivision packet buffer and zeroes Ctr1; then for
-    each active door slot, builds the rotation M, sets the back colour and
-    light matrices (the light matrix uses Workm as left by the previous
-    update), steps the brightness animation, rebuilds Workm from the parent
-    matrix and calls DoorSort to sort its polygons
- */
-static VOID Door_Trans(VOID);
-
-#endif // _DOOR_C_
 
 #endif // DOOR_H

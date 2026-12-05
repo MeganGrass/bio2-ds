@@ -11,11 +11,9 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "JOINT.H"
-#include "OMA.H"
-#include "SCA.H"
+#include <LIBGTE.H>
+#include "DEF\BYTECODE.H"
 
 struct tagPLAYER_WORK
 {
@@ -170,21 +168,6 @@ struct tagPLAYER_WORK
                             // reaching 0, so a drain happens every 31 frames
 };
 
-/*
-    hit-enemy pointer kept in the Sce_free2 (low half) / Sce_free3 (high half) pair.
-    PL_WEP.C stores a Pos_em_at_ck result there and PL_WEP2.C a Weapon_at_ck result,
-    both of which are the hit enemy's address on a normal hit. Esp_0e reads the pair
-    as the enemy pointer and uses its Atd[0] X/Y/Z.
- */
-#define PL_Hit_em(pPl)    (*(ENEMY_WORK**)&(pPl)->Sce_free2)
-
-/* Player routine / damage / die dispatch. The Pl_* dispatch tables hold 32-bit code
-   addresses and are called with (pEm, Kan, Seq) (or (pEm, Key, Key_trg) for Pl_mv_pad).
-   PL_TBL_FN takes the address of the table symbol and indexes it as an array of
-   function pointers; it is also used for G.pPldamage_Em and G.pPldie_Em. */
-typedef VOID (*PL_FUNC)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-#define PL_TBL_FN(tbl, idx)    (((PL_FUNC*)&(tbl))[idx])
-
 // Camera-view Esp table records, 8 bytes each
 struct tagPL_VIEW_OFS
 {
@@ -194,9 +177,9 @@ struct tagPL_VIEW_OFS
     SHORT Ofs_height;    // +0x06 subtracted from the test points' y
 };
 
-/* Section-offset table of a PLD file. Player_set reads the file to PLDFile (MEM_MAP.H);
+/* Section-offset table of a PLD file. Player_set reads the file to PLD_LOAD_BUF (MEM_MAP.H);
    the table sits at the byte offset held in the file's first word. Seq/Kan/Tmd offsets are
-   applied to the copy at Pl_model_copy_buf, the Tim offset to PLDFile itself. Player_set
+   applied to the copy at PL_MODEL_COPY_BUF, the Tim offset to PLD_LOAD_BUF itself. Player_set
    copies the Tim_ofs bytes before the TIM to that copy. */
 struct tagPL_DATA_TBL
 {
@@ -205,6 +188,13 @@ struct tagPL_DATA_TBL
     INT Tmd_ofs;    // TMD offset
     INT Tim_ofs;    // TIM offset
 };
+
+/* Player routine / damage / die dispatch. The Pl_* dispatch tables hold 32-bit code
+   addresses and are called with (pEm, Kan, Seq) (or (pEm, Key, Key_trg) for Pl_mv_pad).
+   PL_TBL_FN takes the address of the table symbol and indexes it as an array of
+   function pointers; it is also used for G.pPldamage_Em and G.pPldie_Em. */
+typedef VOID (*PL_FUNC)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
 typedef struct tagPL_DATA_TBL PL_DATA_TBL;
 
 // Globals defined in PLAYER.C
@@ -214,6 +204,24 @@ extern ULONG (*gpPl_tmd_ptr)[1];        // part 11's pTmd, saved by Player_set
 extern ULONG (*gpPl_pac2_ptr)[1];       // part 11's pPacket2, saved by Player_set
 extern CHAR    Ana_mode;                // turn-input strength, index into Pad_speed_scale_tbl
 extern ULONG (*gpPl_tmd2_ptr)[1];       // part 11's pTmd2, saved by Player_set
+
+/*
+    hit-enemy pointer kept in the Sce_free2 (low half) / Sce_free3 (high half) pair.
+    PL_WEP.C stores a Pos_em_at_ck result there and PL_WEP2.C a Weapon_at_ck result,
+    both of which are the hit enemy's address on a normal hit. Esp_0e reads the pair
+    as the enemy pointer and uses its Atd[0] X/Y/Z.
+ */
+#define PL_Hit_em(pPl)    (*(ENEMY_WORK**)&(pPl)->Sce_free2)
+
+#define PL_TBL_FN(tbl, idx)    (((PL_FUNC*)&(tbl))[idx])
+
+/*
+    set up pEm's model from a data block whose first word is the byte offset
+    of a table of byte offsets: [0] seq table, [1] kan table, [2] TMD,
+    [3] TIM. returns the TIM block's address, where the parts work is built
+    after the TIM is uploaded. unused: no caller anywhere in this codebase
+ */
+ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut);
 
 // Function prototypes
 /*
@@ -526,14 +534,6 @@ ULONG Pl_life_up(LONG Up_life);
     for entries after the first. the firing code passes part 11 as pParts
  */
 VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts);
-
-/*
-    set up pEm's model from a data block whose first word is the byte offset
-    of a table of byte offsets: [0] seq table, [1] kan table, [2] TMD,
-    [3] TIM. returns the TIM block's address, where the parts work is built
-    after the TIM is uploaded. unused: no caller anywhere in this codebase
- */
-ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut);
 
 /* The per-life-class motion and speed tables are initialised locals of the pl_mv* routines,
    indexed by D_life_u (0 = fine, 1 = caution, 2 = danger). The zero SVECTOR initialisers

@@ -406,6 +406,7 @@ int reload_headers(void)
     int i;
     memset(&cfg, 0, sizeof(cfg));
     cfg.def_dir = A.S.defdir[0] ? A.S.defdir : A.default_def;
+    cfg.tool_dir = A.exe_dir;
     for (i = 0; i < A.S.n_inc && i < SCD_MAX_INC; i++)
     {
         cfg.inc_dir[cfg.n_inc++] = A.S.inc[i];
@@ -455,7 +456,8 @@ int ui_msg(const char* text, const char* caption, UINT flags)
         wchar_t wc[128];
         u8w(text, wt, 2048);
         u8w(caption, wc, 128);
-        return MessageBoxW(A.hwnd, wt, wc, flags);
+        /* the system message box has no dark form */
+        return A.dark ? message_dialog(wt, wc, flags) : MessageBoxW(A.hwnd, wt, wc, flags);
     }
 }
 
@@ -575,21 +577,42 @@ static int status_fits(const char* s3, const char* s4)
     return dp(130) + dp(90) + dp(90) + dp(28) + status_text_w(a, NULL) + status_text_w(b, NULL) <= rc.right - dp(220);
 }
 
-void status_refresh(void)
+/* the line and column part: the position of the caret (the end of a selection) in the current text */
+void status_caret(void)
 {
-    char b[300];
-    char a[32];
-    char c[32];
+    char b[64];
     int line;
     int col;
-    int ne;
+    int s;
+    int e;
     if (!A.status || !A.edit)
     {
         return;
     }
     line = ed_caret_line(&col);
-    snprintf(b, sizeof(b), "Ln %d, Col %d", line, col);
+    ed_sel(&s, &e);
+    if (e > s)
+    {
+        snprintf(b, sizeof(b), "Ln %d, Col %d (%d selected)", line, col, e - s);
+    }
+    else
+    {
+        snprintf(b, sizeof(b), "Ln %d, Col %d", line, col);
+    }
     status_set(1, b);
+}
+
+void status_refresh(void)
+{
+    char b[300];
+    char a[32];
+    char c[32];
+    int ne;
+    if (!A.status || !A.edit)
+    {
+        return;
+    }
+    status_caret();
     ne = A.cur ? scd_diag_count(&A.diags, SCD_SEV_ERROR) : 0;
     if (A.gen_checked != A.gen_edit && A.S.livecheck)
     {
@@ -1053,6 +1076,7 @@ void apply_theme(void)
     pn_apply_theme();
     SetWindowTheme(A.tabl, A.dark ? L"DarkMode_Explorer" : L"Explorer", NULL);
     SetWindowTheme(A.tabb, A.dark ? L"DarkMode_Explorer" : L"Explorer", NULL);
+    dark_apply();
     InvalidateRect(A.hwnd, NULL, TRUE);
     RedrawWindow(A.hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
 }
@@ -1970,7 +1994,7 @@ static void draw_status_part(DRAWITEMSTRUCT* d)
     w[63] = 0;
     if (!wcscmp(w, L"Checking..."))
     {
-        c = GetSysColor(COLOR_GRAYTEXT);
+        c = A.dark ? ed_color(10) : GetSysColor(COLOR_GRAYTEXT);
     }
     SetBkMode(d->hDC, TRANSPARENT);
     SetTextColor(d->hDC, c);
@@ -1980,6 +2004,11 @@ static void draw_status_part(DRAWITEMSTRUCT* d)
 
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
+    LRESULT drawn = 0;
+    if (dark_main_message(h, m, wp, lp, &drawn))
+    {
+        return drawn;
+    }
     switch (m)
     {
     case WM_CREATE:
@@ -2066,6 +2095,10 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         {
             toolbar_tip((NMTBGETINFOTIPW*)lp);
             return 0;
+        }
+        if (n->hwndFrom == A.tb && n->code == NM_CUSTOMDRAW)
+        {
+            return dark_toolbar_draw((NMTBCUSTOMDRAW*)lp);
         }
         if (n->hwndFrom == A.status)
         {

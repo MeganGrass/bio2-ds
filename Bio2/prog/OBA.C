@@ -9,15 +9,11 @@
  */
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include "MAIN.H"
 #include "OBA.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
-#include "OMA.H"
+#include "MAIN.H"
 #include "SCA.H"
 #include "DEF\DIV_CK.H"
 

@@ -12,16 +12,9 @@
 #define SCE1_H
 
 #include "DEF\TYPES.H"
-#include "DEF\BYTECODE.H"
 
 // Flg_addr: pointer table (4-byte entries), defined in FLG_ADDR.H
 extern ULONG* Flg_addr[];
-
-/* Event script opcode handlers of Sce_jmp_tbl in SCE1.C, plus their helpers. Groups: control flow (if/else,
-    loops, switch, goto/gosub/return), variables (set, calc, compare, copy), cuts and messages, action
-    object (AOT) setup, work speed and position, and member access. A handler returns 1 to continue,
-    2 to yield; the condition opcodes return the test result, where 0 makes the scheduler take the
-    innermost if block's jump target. */
 
 /*
     breakpoint opcode: advances past it and continues.
@@ -54,7 +47,8 @@ ULONG Evt_chain(SCE_TASK* pSce);
 ULONG Evt_exec(SCE_TASK* pSce);
 
 /*
-    stops another task level.
+    stops the script task whose slot number (task level) is record byte 1;
+    the operand is named Evt_no in SCD_OP.H but is not an event number
 */
 ULONG Evt_kill(SCE_TASK* pSce);
 

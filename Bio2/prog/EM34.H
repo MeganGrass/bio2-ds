@@ -11,38 +11,7 @@
 #define EM34_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "SPL.H"
-#include "DEF\FLAG.H"
-
-// start of this overlay's work area (EM34_FREE): 4 bytes into ENEMY_WORK.Free
-#define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1])
-
-// cooldown in frames before the grab attack (Em34_mv0f) can be chosen again: the
-// byte that follows the EM34_FREE struct in the work area
-#define EM34_GRAB_TIMER(pEm) (EM_FREE_AREA(pEm)[sizeof(EM34_FREE)])
-
-// the casts make the calls in this overlay narrow the four Direction_ck
-// arguments to 16 bits; the shared prototype takes LONG
-#define Direction_ck(Hx, Hz, Tx, Tz) Direction_ck((SHORT)(Hx), (SHORT)(Hz), (SHORT)(Tx), (SHORT)(Tz))
-
-#ifdef OVL_36
-#define EM_MAIN      Em234
-#define PLDAMEGE_EM  Pldamege_Em234
-#define PLDIE_EM     Pldie_Em234
-#else
-#define EM_MAIN      Em134
-#define PLDAMEGE_EM  Pldamege_Em134
-#define PLDIE_EM     Pldie_Em134
-#endif
-
-// bit of pEm->pSin_parts_ptr[26].Be_flg (part 26 is this enemy's neck part,
-// pEm->Neck_no). PARTS_W.Be_flg bit 0x4000 keeps ko_joint_trans2 from drawing a
-// part; part 26 is then drawn by the vertex-blend pass (Em34_after), which runs
-// while Type bit 0 is set. set with that bit (Em34_Init for a nonzero spawn
-// Type, Em34_mv00 sub-steps 5 and 6); cleared by Em34_Init for spawn Type 0
-#define EM34_PARTS_BE_HEAD_GONE  0x4000
+#include "SCE1.H"
 
 struct tagEM34_FREE
 {
@@ -76,6 +45,30 @@ struct tagEM34_FREE
     UCHAR Up_cnt;            // times routine 0x501 was chosen; 5 or more can start the jump routine
 };
 
+// start of this overlay's work area (EM34_FREE): 4 bytes into ENEMY_WORK.Free
+#define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1])
+
+// cooldown in frames before the grab attack (Em34_mv0f) can be chosen again: the
+// byte that follows the EM34_FREE struct in the work area
+#define EM34_GRAB_TIMER(pEm) (EM_FREE_AREA(pEm)[sizeof(EM34_FREE)])
+
+#ifdef OVL_36
+#define EM_MAIN      Em234
+#define PLDAMEGE_EM  Pldamege_Em234
+#define PLDIE_EM     Pldie_Em234
+#else
+#define EM_MAIN      Em134
+#define PLDAMEGE_EM  Pldamege_Em134
+#define PLDIE_EM     Pldie_Em134
+#endif
+
+// bit of pEm->pSin_parts_ptr[26].Be_flg (part 26 is this enemy's neck part,
+// pEm->Neck_no). PARTS_W.Be_flg bit 0x4000 keeps ko_joint_trans2 from drawing a
+// part; part 26 is then drawn by the vertex-blend pass (Em34_after), which runs
+// while Type bit 0 is set. set with that bit (Em34_Init for a nonzero spawn
+// Type, Em34_mv00 sub-steps 5 and 6); cleared by Em34_Init for spawn Type 0
+#define EM34_PARTS_BE_HEAD_GONE  0x4000
+
 // EM34_FREE.Etc_flg bits (EM34.C)
 #define EM34_EF_DM_REACT       0x0001  // EM_MAIN: damage-reaction timer (Dm_timer0/Dm_cnt) is counting down
 #define EM34_EF_ATK_HIT        0x0002  // this attack has already landed on the player once; blocks a second hit until the routine restarts
@@ -91,8 +84,8 @@ struct tagEM34_FREE
 #define EM34_EF_EYE_FIXED      0x0800  // the death pose has fixed the eye-core targets; disables the random eye-wander destination updates in EM_MAIN
 #define EM34_EF_ATK_FULL       0x1000  // the attack hitbox is already full size; disables the gradual Atd width ramp-up in EM_MAIN
 
-// the declarations below with no parameter list, and the callees left with no
-// prototype in scope (arguments passed unnarrowed), are part of the matching
+// the declarations below with no parameter list, and the callees declared without a
+// parameter list (arguments passed unnarrowed), are part of the matching
 // build; keep them as written
 
 /*
@@ -429,6 +422,15 @@ static VOID Em34_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em34_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    death: sets the enemy's death flag (Em_dead_flg_on) and replays the
+    second-form hit effects; if a jump is in progress, runs it first and defers
+    the death. otherwise sets Sce_free0 bit 2, plays the death motions with blood
+    effects, fades the shadow colour, shrinks eight parts, twitches a morph
+    weight of part 10 and finally holds the pose
+*/
+static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     Routine_0 case 4: dispatches Routine_1 through Pldamage_Em34_tbl, the
     player damage handlers, with this enemy's work
 */
@@ -445,6 +447,12 @@ static VOID Em34_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em34_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    handler this overlay registers in G.pPldamage_Em; pEm is the player.
+    dispatches its Routine_1 through Pldamage_Em34_tbl
+*/
+VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     player grab reaction (pEm is the player): slides to Base_pos while turning
     to Timer1, follows the motion's null point, is thrown with blood effects,
     gets up and returns to normal control
@@ -455,6 +463,12 @@ static VOID Em34_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     empty; nothing in EM34.C calls it
 */
 static VOID Em34_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    handler this overlay registers in G.pPldie_Em; pEm is the player.
+    dispatches its Routine_1 through Pldie_Em34_tbl
+*/
+VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     player death from an arm swipe (pEm is the player; Routine_1 is the arm, 0
@@ -471,6 +485,31 @@ static VOID Em34_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     motion from the player's own motion data
 */
 static VOID Em34_pldie01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    returns the heading along a wall nearer to Cdir_y: with base 0x400 when bit
+    0 of Ck is clear, else 0, returns base or base + 0x800
+*/
+static ULONG Em34_kabe_dir(ENEMY_WORK* pEm, SHORT Ck);
+
+/*
+    rebuilds pEm->M and composes into pM the matrix of part 18 through parts 0,
+    9, 10 and 15..18
+*/
+static VOID Em34_hand_right(ENEMY_WORK* pEm, MATRIX* pM);
+
+/*
+    rebuilds pEm->M and composes into pM the matrix of part 13 through parts 0,
+    9, 10 and 11..13
+*/
+static VOID Em34_hand_left(ENEMY_WORK* pEm, MATRIX* pM);
+
+/*
+    compares the freshly composed matrix of part 19 (Foot_no 0) or 14 with its
+    Workm: Mode 0 shifts Pos_x/z by the difference, otherwise its length is
+    stored in Spd_x. nothing in EM34.C calls it
+*/
+static VOID Foot_set_Em34(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no);
 
 /*
     while Type bit 0 is set, runs the Kuchi_r0 mouth handler on pP_ptr and
@@ -522,16 +561,16 @@ static VOID Em34_kuchi_mv5(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 static VOID Em34_kuchi_mv6(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    handler this overlay registers in G.pPldamage_Em; pEm is the player.
-    dispatches its Routine_1 through Pldamage_Em34_tbl
+    points pEnemy_ptr at the player and rebuilds the part 26 matrix with a yaw
+    toward the player and, while Type bit 0 is set, a Z tilt computed from four
+    morph weights of part 10
 */
-VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em34_kubi(ENEMY_WORK* pEm);
 
 /*
-    handler this overlay registers in G.pPldie_Em; pEm is the player.
-    dispatches its Routine_1 through Pldie_Em34_tbl
+    rotates the local speed pSpd by the yaw Dir into pEm->Spd_x/y/z
 */
-VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em34_dir_spd(ENEMY_WORK* pEm, SHORT Dir, SVECTOR* pSpd);
 
 /*
     sets up the vertex-blend group on part 26 (Jh_set with Em34_jh0_head) at
@@ -545,52 +584,6 @@ static ULONG Em34_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top);
 static VOID Em34_Jh_move(ENEMY_WORK* pEm);
 
 /*
-    points pEnemy_ptr at the player and rebuilds the part 26 matrix with a yaw
-    toward the player and, while Type bit 0 is set, a Z tilt computed from four
-    morph weights of part 10
-*/
-static VOID Em34_kubi(ENEMY_WORK* pEm);
-
-/*
-    death: sets the enemy's death flag (Em_dead_flg_on) and replays the
-    second-form hit effects; if a jump is in progress, runs it first and defers
-    the death. otherwise sets Sce_free0 bit 2, plays the death motions with blood
-    effects, fades the shadow colour, shrinks eight parts, twitches a morph
-    weight of part 10 and finally holds the pose
-*/
-static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    rotates the local speed pSpd by the yaw Dir into pEm->Spd_x/y/z
-*/
-static VOID Em34_dir_spd(ENEMY_WORK* pEm, SHORT Dir, SVECTOR* pSpd);
-
-/*
-    returns the heading along a wall nearer to Cdir_y: with base 0x400 when bit
-    0 of Ck is clear, else 0, returns base or base + 0x800
-*/
-static ULONG Em34_kabe_dir(ENEMY_WORK* pEm, SHORT Ck);
-
-/*
-    rebuilds pEm->M and composes into pM the matrix of part 18 through parts 0,
-    9, 10 and 15..18
-*/
-static VOID Em34_hand_right(ENEMY_WORK* pEm, MATRIX* pM);
-
-/*
-    rebuilds pEm->M and composes into pM the matrix of part 13 through parts 0,
-    9, 10 and 11..13
-*/
-static VOID Em34_hand_left(ENEMY_WORK* pEm, MATRIX* pM);
-
-/*
-    compares the freshly composed matrix of part 19 (Foot_no 0) or 14 with its
-    Workm: Mode 0 shifts Pos_x/z by the difference, otherwise its length is
-    stored in Spd_x. nothing in EM34.C calls it
-*/
-static VOID Foot_set_Em34(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no);
-
-/*
     steps eye No (Em34_Me) toward its destination, within its limits, and
     scrolls its texture UVs by this frame's movement
 */
@@ -598,10 +591,9 @@ static VOID Em34_core_me_mv(ENEMY_WORK* pEm, UCHAR No);
 
 /*
     sets the destination of eye No: D_x vertical (Tate_d), D_y horizontal
-    (Yoko_d). the old-style (K&R) declaration and definition are needed by the
-    matching build: the arguments are passed as unnarrowed ints
+    (Yoko_d)
 */
-static VOID Em34_core_set_dest();
+static VOID Em34_core_set_dest(UCHAR No, SHORT D_x, SHORT D_y);
 
 /*
     writes to pSv->vx/vz the point L from the player toward pEm and returns its

@@ -7,18 +7,15 @@
  *
  *  D:\Bio2\prog\STAGE1.H
  */
+
 #ifndef STAGE1_H
 #define STAGE1_H
+
 #include "DEF\TYPES.H"
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
 
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
-// STAGE1.BIN overlay entry point (Ld_task_tbl)
+ /*
+	 sets up stage 1: points the BS size, checksum, and XA sector tables at this stage's data, then ends the task
+ */
 VOID Stage1(VOID);
 
 #endif // STAGE1_H

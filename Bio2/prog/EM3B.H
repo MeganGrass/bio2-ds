@@ -11,24 +11,6 @@
 #define EM3B_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-
-/*
-    Rnd() is declared to return UCHAR, but this overlay keeps the
-    full register result instead of truncating it
- */
-#define Rnd()    (((INT (*)())Rnd)())
-
-#ifdef OVL_3C
-#define EM_MAIN    Em23b
-#else
-#define EM_MAIN    Em13b
-#endif
 
 struct tagEM3B_FREE
 {
@@ -45,6 +27,12 @@ struct tagEM3B_FREE
     UCHAR Flgset;       // placement-done flag
     UCHAR Em_next;       // no access found in EM3B.C
 };
+
+#ifdef OVL_3C
+#define EM_MAIN    Em23b
+#else
+#define EM_MAIN    Em13b
+#endif
 
 /*
     per-frame entry point: unless Stop_flg bit 29 is set, counts down

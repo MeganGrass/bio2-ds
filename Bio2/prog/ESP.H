@@ -12,10 +12,7 @@
 #define ESP_H
 
 #include "DEF\TYPES.H"
-
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
+#include "DEF\MEM_MAP.H"
 
 // move-sequence entry (24 bytes); overlays ESP_WORK offsets 0x00..0x17
 struct MSEQUENCE
@@ -107,10 +104,6 @@ struct ESP_WORK
     MSEQUENCE* pMoveseq;   // 0x78
 };
 
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
-
 struct tagSPRITEGp
 {
     UCHAR U;        // sprite texture U coordinate
@@ -139,14 +132,27 @@ typedef struct
     ULONG w[(sizeof(ESP_WORK) - sizeof(MSEQUENCE)) / 4];   // raw words of the body
 } ESP_BODY_W;
 
-// ESP_PM_MATW/VRES/TMP (used by Esp_pos_matrix; Gun_light_set also uses TMP) sit in the PS1 ScratchPad: matw at 0x1F800000, vres at 0x1F800020, tmp at 0x1F80002C.
-#define ESP_PM_MATW ((MATRIX*)(ScratchPad + 0x00))
-#define ESP_PM_VRES ((VECTOR*)(ScratchPad + 0x20))
-#define ESP_PM_TMP  ((SVECTOR*)(ScratchPad + 0x2C))
-
 extern ESP_WORK* pESP;         // currently dispatched effect slot
 extern ESP_WORK Esp[96];       // effect sprite slot pool
 extern CODE_PTR Esp_tblj[96];  // per-routine-index dispatch table
+
+// ESP_PM_MATW/VRES/TMP (used by Esp_pos_matrix; Gun_light_set also uses TMP) sit in the PS1 ScratchPad: matw at 0x1F800000, vres at 0x1F800020, tmp at 0x1F80002C.
+#define ESP_PM_MATW ((MATRIX*)(SCRATCHPAD + 0x00))
+#define ESP_PM_VRES ((VECTOR*)(SCRATCHPAD + 0x20))
+#define ESP_PM_TMP  ((SVECTOR*)(SCRATCHPAD + 0x2C))
+
+/*
+    clears Be_flg of all effect slots and resets the id and table arrays, reads
+    CORE00.ESP and registers its effects in Espid[0..7]; no return value is set
+ */
+UCHAR Esp_init_C(VOID);
+
+/*
+    clears Be_flg of all effect slots, unregisters the previous room effects and,
+    when the current room has effect data, registers it and loads its textures;
+    no return value is set, and the only caller discards it
+ */
+UCHAR Esp_init_R(VOID);
 
 /*
     reads up to 8 effect ids from ptr8 (stopping at 0xFF) into Espid[type..]
@@ -154,7 +160,7 @@ extern CODE_PTR Esp_tblj[96];  // per-routine-index dispatch table
     the block offsets are read backwards from ptr32 and added to addr.
     returns the count loaded
  */
-extern UCHAR Esp_data_set0(UCHAR* ptr8, ULONG* ptr32, ULONG addr, ULONG type);
+UCHAR Esp_data_set0(UCHAR* ptr8, ULONG* ptr32, ULONG addr, ULONG type);
 
 #ifdef _ESP_C_
 
@@ -168,73 +174,79 @@ static VOID Esp_data_set1(ULONG* plong, ULONG* ptr);
 #endif      // _ESP_C_
 
 /*
-    clears Be_flg of all effect slots and resets the id and table arrays, reads
-    CORE00.ESP and registers its effects in Espid[0..7]; no return value is set
- */
-extern UCHAR Esp_init_C(VOID);
-
-/*
-    clears Be_flg of all effect slots, unregisters the previous room effects and,
-    when the current room has effect data, registers it and loads its textures;
-    no return value is set, and the only caller discards it
- */
-extern UCHAR Esp_init_R(VOID);
-
-/*
     spawns an effect with Be_flg 0xA003, one slot per move group of the
     selected type; bit = Id << 24 | Type << 16 | Mag. returns the first slot,
     0xFF when no slot is free, or 0xFE when the pool runs out for a later group
  */
-extern UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec);
+UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec);
+
+/*
+    Esp_call plus Cdir_x/y/z taken from dsv
+ */
+UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv);
+
+/*
+    Esp_call3D with DirY / Id2 packed in dir_y_id2 (DirY high 16 bits, Id2 low 8 bits)
+ */
+UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv);
+
+/*
+    Esp_call with DirY / Id2 packed in dir_y_id2 (DirY high 16 bits, Id2 low 8 bits)
+ */
+UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec);
 
 /*
     Esp_call with Be_flg 0x4000: Esp_move changes it to 0xA003 and runs
     Routine0 in its second pass
  */
-extern UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec);
-
-/*
-    Esp_call with DirY / Id2 packed in dir_y_id2 (DirY high 16 bits, Id2 low 8 bits)
- */
-extern UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec);
-
-/*
-    Esp_call plus Cdir_x/y/z taken from dsv
- */
-extern UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv);
-
-/*
-    Esp_call3D with DirY / Id2 packed in dir_y_id2 (DirY high 16 bits, Id2 low 8 bits)
- */
-extern UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv);
+UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec);
 
 /*
     kill all ESP slots matching id, tp (and pmat, unless it is NULL); no
     return value is set, and the callers discard it
  */
-extern UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat);
+UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat);
 
 /*
     kill all ESP slots whose Id2 byte equals id2; no return value is
     set, and the callers discard it
  */
-extern UCHAR Esp_kill2(ULONG id2);
-
-/*
-    clear Routine0/Routine1/Be_flg of all 96 slots
- */
-extern VOID Esp_kill_all(VOID);
+UCHAR Esp_kill2(ULONG id2);
 
 /*
     clear every ESP slot except those with Id 0, or with Id 5 and Type 2 or 3
  */
-extern VOID Esp_die(VOID);
+VOID Esp_die(VOID);
+
+/*
+    clear Routine0/Routine1/Be_flg of all 96 slots
+ */
+VOID Esp_kill_all(VOID);
 
 /*
     set Routine0 for all ESP slots matching id, tp (and optionally pmat);
     no return value is set, and the callers discard it
  */
-extern UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat);
+UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat);
+
+/*
+    set Routine0 for a single ESP slot by work-number index; returns
+    wk_no * sizeof(ESP_WORK), untruncated, which no caller in the project
+    uses
+ */
+ULONG Esp_ctrl2(USHORT wk_no, USHORT rtn);
+
+/*
+    set Transx = magx and Free2 = low byte of sinx on all slots matching id,
+    tp (and pmat, unless it is NULL); returns 0, the finished loop test
+ */
+UCHAR Esp_ctrl3(UCHAR id, UCHAR tp, USHORT magx, USHORT sinx, MATRIX* pmat);
+
+/*
+    set Transy = magy and Free3 = siny on all slots matching id, tp (and
+    pmat, unless it is NULL); returns 0, the finished loop test
+ */
+UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat);
 
 /*
     per-frame ESP update: first runs Routine0 of slots with Be_flg bit 15 (a
@@ -244,20 +256,20 @@ extern UCHAR Esp_ctrl(UCHAR id, UCHAR tp, USHORT rtn, MATRIX* pmat);
     G.Stop_flg bit 28 set only Ids 0x15, 0x16, 0x1A, 0x1C, 0x28 run, plus
     Id 1 in the first pass
  */
-extern VOID Esp_move(VOID);
+VOID Esp_move(VOID);
 
 /*
     updates the current pESP slot (Run_rtn0 != 0 runs Routine0 first): places
     it, runs Routine1, then integrates motion (Be_flg bit 1) and steps the
     animation (Be_flg bit 0)
  */
-extern VOID Esp_pos(LONG Run_rtn0);
+VOID Esp_pos(LONG Run_rtn0);
 
 /*
     copies *pMat into the slot matrix when Be_flg & 0x800, saves Pos to Old and
     computes Pos through the GTE: with Be_flg & 0x400, m * (Hot + Mov) + t;
     otherwise (Mov rotated about Y by DirY) + m * Hot + t
  */
-extern VOID Esp_pos_matrix(VOID);
+VOID Esp_pos_matrix(VOID);
 
 #endif // ESP_H

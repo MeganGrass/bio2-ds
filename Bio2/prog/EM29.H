@@ -11,24 +11,6 @@
 #define EM29_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "SND.H"
-
-/*
-    this overlay calls Rnd() as a plain int-returning function, with no andi
-    after the jal, while EM_SUB.H declares it UCHAR; calling it through a
-    LONG-returning type reproduces the call without narrowing the result.
- */
-#define Rnd() (((LONG (*)(VOID))Rnd)())
-
-#ifdef OVL_2C
-#define EM_MAIN Em229
-#define EM_PLDM Em229_Pldm
-#else
-#define EM_MAIN Em129
-#define EM_PLDM Em129_Pldm
-#endif
 
 struct tagEM29_FREE
 {
@@ -44,12 +26,6 @@ struct tagEM29_FREE
     UCHAR Spark_timer;     // spark-effect frame timer
 };
 
-// EM29_FREE.Attribute bits (EM29.C)
-#define EM29_ATTR_GRAB_ACTIVE  0x0001  // Em29_fly: approaching/holding a grab target; cleared on abort (in Em29_fly) or on landing from a dropped grab (Em29_fall)
-#define EM29_ATTR_GRAB_HIT     0x0002  // Em29_fly: set on getting within 200 of the hold point; homing is skipped while set, and the outer radius check aborts and clears it
-#define EM29_ATTR_FOOT_KILLED  0x0004  // EM_MAIN: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
-#define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the EM_MAIN position clamp and foot-stomp check; cleared once a grab lands
-
 struct tagHOLD_TBL
 {
     USHORT Parts_no;    // player body-part index this hold point attaches to
@@ -61,6 +37,19 @@ struct tagHOLD_TBL
     SHORT Dir_z;         // hold local rotation, z
 };
 
+#ifdef OVL_2C
+#define EM_MAIN Em229
+#define EM_PLDM Em229_Pldm
+#else
+#define EM_MAIN Em129
+#define EM_PLDM Em129_Pldm
+#endif
+
+// EM29_FREE.Attribute bits (EM29.C)
+#define EM29_ATTR_GRAB_ACTIVE  0x0001  // Em29_fly: approaching/holding a grab target; cleared on abort (in Em29_fly) or on landing from a dropped grab (Em29_fall)
+#define EM29_ATTR_GRAB_HIT     0x0002  // Em29_fly: set on getting within 200 of the hold point; homing is skipped while set, and the outer radius check aborts and clears it
+#define EM29_ATTR_FOOT_KILLED  0x0004  // EM_MAIN: killed by the player's foot stomp; Em29_die_ck selects the alternate death reaction
+#define EM29_ATTR_FLYING       0x0008  // Em29_taiki/run/fly: set while idling/running/flying freely; gates the EM_MAIN position clamp and foot-stomp check; cleared once a grab lands
 
 /*
     per-frame roach update. even while stopped: while any roach holds, the one

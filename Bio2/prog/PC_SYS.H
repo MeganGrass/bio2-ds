@@ -11,8 +11,8 @@
 #ifndef PC_SYS_H
 #define PC_SYS_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
+#include <LIBGPU.H>
 
 struct tagSP_WORK
 {

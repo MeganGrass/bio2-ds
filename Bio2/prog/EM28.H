@@ -11,38 +11,6 @@
 #define EM28_H
 
 #include "DEF\TYPES.H"
-#include "PAD.H"
-#include "JOINT.H"
-
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-
-// calls made without a parameter list (arguments are not narrowed), as the matching build needs
-#define Rnd ((INT (*)())Rnd)
-
-#ifdef OVL_2B
-#define EM_MAIN     Em228
-#define PLDAMEGE_EM Pldamege_Em228
-#define PLDIE_EM    Pldie_Em228
-#else
-#define EM_MAIN     Em128
-#define PLDAMEGE_EM Pldamege_Em128
-#define PLDIE_EM    Pldie_Em128
-#endif
-
-
-// PARTS_W.Be_flg bits used by EM28.C; the shared joint code (JOINT.C's ko_joint_trans2 and
-// J_seq, and for the two own-scale bits also EM_SUB.C's Jh_sort) acts on them
-#define EM28_PARTS_BE_MANUAL_XFORM 0x0040  // ko_joint_trans2 does not rebuild Workm; set on part 9, which Em28_ude moves by hand
-#define EM28_PARTS_BE_FIXED_ROT    0x0200  // J_seq does not rebuild the rotation matrix M; set on parts 10-12 from Em28_dm00 until Em28_ude resets them
-#define EM28_PARTS_BE_SELF_SCALE   0x0400  // the part is drawn scaled by its own Size_x/y/z, turning with the part; used while parts grow
-#define EM28_PARTS_BE_PARENT_SCALE 0x0800  // ko_joint_trans2 rebuilds Workm with the part's offset scaled by its parent's Size_x/y/z; set on follower parts of a growing chain
-#define EM28_PARTS_BE_AXIS_SCALE   0x2000  // the part is drawn scaled by its own Size_x/y/z along world axes; used by the arm debris (Em28_ude) and the death collapse (Em28_die00)
-#define EM28_PARTS_BE_SPIT_GROW    0x4000  // ko_joint_trans2 does not draw the part; set on part 2 by Em28_Init (never cleared here) and on parts 4 and 13-15 by Em28_mv08, which clears it on 13-15 as they start to grow and on 4 when parts 2 and 3 do
 
 struct tagEM28_FREE
 {
@@ -60,6 +28,30 @@ struct tagEM28_FREE
     UCHAR Fire_c;           // fire/burn-reaction counter
 };
 
+struct tagEM28_P_FREE
+{
+    UCHAR R0;     // per-part routine-step counter (PARTS_W Free area)
+};
+
+#ifdef OVL_2B
+#define EM_MAIN     Em228
+#define PLDAMEGE_EM Pldamege_Em228
+#define PLDIE_EM    Pldie_Em228
+#else
+#define EM_MAIN     Em128
+#define PLDAMEGE_EM Pldamege_Em128
+#define PLDIE_EM    Pldie_Em128
+#endif
+
+// PARTS_W.Be_flg bits used by EM28.C; the shared joint code (JOINT.C's ko_joint_trans2 and
+// J_seq, and for the two own-scale bits also EM_SUB.C's Jh_sort) acts on them
+#define EM28_PARTS_BE_MANUAL_XFORM 0x0040  // ko_joint_trans2 does not rebuild Workm; set on part 9, which Em28_ude moves by hand
+#define EM28_PARTS_BE_FIXED_ROT    0x0200  // J_seq does not rebuild the rotation matrix M; set on parts 10-12 from Em28_dm00 until Em28_ude resets them
+#define EM28_PARTS_BE_SELF_SCALE   0x0400  // the part is drawn scaled by its own Size_x/y/z, turning with the part; used while parts grow
+#define EM28_PARTS_BE_PARENT_SCALE 0x0800  // ko_joint_trans2 rebuilds Workm with the part's offset scaled by its parent's Size_x/y/z; set on follower parts of a growing chain
+#define EM28_PARTS_BE_AXIS_SCALE   0x2000  // the part is drawn scaled by its own Size_x/y/z along world axes; used by the arm debris (Em28_ude) and the death collapse (Em28_die00)
+#define EM28_PARTS_BE_SPIT_GROW    0x4000  // ko_joint_trans2 does not draw the part; set on part 2 by Em28_Init (never cleared here) and on parts 4 and 13-15 by Em28_mv08, which clears it on 13-15 as they start to grow and on 4 when parts 2 and 3 do
+
 // EM28_FREE.Etc_flg bits (EM28.C)
 #define EM28_EF_ARM_LOST     0x0001  // Em28_ude: arm just severed, starts the regrow effect
 #define EM28_EF_ARM_REGROW   0x0002  // Em28_ude: arm regrowth effect running
@@ -74,12 +66,6 @@ struct tagEM28_FREE
 #define EM28_EF_KNOCKBACK2   0x1000  // Em28_dm01/Em28_dm02: knockback reaction in progress
 #define EM28_EF_DIE_RESTORE  0x2000  // Em28_Die: death resumes the saved routine instead of dying
 #define EM28_EF_NECK_LOCK    0x4000  // disables the EM_MAIN neck turn
-
-struct tagEM28_P_FREE
-{
-    UCHAR R0;     // per-part routine-step counter (PARTS_W Free area)
-};
-
 
 /*
     per-frame entry: sets the route point toward the player (Root_ck); then,
@@ -323,7 +309,14 @@ static VOID Em28_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
  */
 static VOID Em28_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
-// Em28_die00 has no prototype: Em28_Die calls it through an implicit declaration
+/*
+    death: marks the enemy dead, plays the death motion with weapon effects,
+    then collapses (flattening the parts, shrinking the boxes, changing colour
+    and shadow). finally hides every part but part 1, spawns enemy 0x27 works
+    until the enemy count reaches 4, twitches part 1 for 500 frames and then
+    stops the breathing animation
+ */
+static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     calls the Em28_sce entry for Routine_1; the table is empty

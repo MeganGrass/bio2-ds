@@ -12,8 +12,6 @@
 #define PL_WEP2_H
 
 #include "DEF\TYPES.H"
-#include "PLAYER.H"
-#include "PL_WEP.H"
 
 // PARTS_W.Free layout of a bow arrow (PL_WEP2.C)
 struct tagPARTS_BOW_FREE_WORK
@@ -45,9 +43,6 @@ struct tagBOW_HIT_PARTS
 
 // Dispatch function type for the pl_mv05 tables (ENEMY_WORK from TYPES.H)
 typedef VOID (*PL_MV05_FN)(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
-
-// Globals defined in PL_WEP.C
-extern UCHAR Gun_jtg_bit[5];                   // Pl_weapon_tbl column by aim-angle index (1, 2, 4 give 0, 1, 2)
 
 /*
     player weapon motion: set STAT_PL_BUSY and STAT_BG_HOLD and run
@@ -322,7 +317,7 @@ ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir);
     homing flight with enemy hit and water splashes, wobble after
     hitting scenery, removal, and sticking in the enemy hit. a launch
     that is already on the ground returns at once, skipping the later
-    slots. Rnd() is read as a full word through Rnd_s32() in the water
+    slots. Rnd() is read as a full word (declared int) in the water
     and stuck-arrow effects, whose nonzero headings are written as
     (SHORT)((USHORT)x +/- 0x800)
  */

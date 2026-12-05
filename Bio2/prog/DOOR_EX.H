@@ -11,8 +11,8 @@
 #ifndef DOOR_EX_H
 #define DOOR_EX_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
+#include <LIBGPU.H>
 #include "DOOR.H"
 
 // "clear" logo sprite and its zoom, one 0x2C byte object
@@ -30,6 +30,11 @@ typedef struct
     UCHAR Unk_0000[0x2A20];        // bytes before the sound block (starts with the TIM)
     DOOR_SND_HEAD Snd_head;        // EDT/VH block
 } DOOR_EX_FILE;
+
+extern DOOR_EX_WORK Door_exb_work; // Extreme Battle clear-sequence state
+// declared ahead of its definition: DOOR_EX.C defines it after Door_proc_ex_init, which reads it, and
+// that position fixes its place in the read-only data
+extern const UCHAR StgNxt[]; // Cd_read message string for the clear-screen file ("stg.nxt")
 
 /*
     Extreme Battle door sequence driver: walks pDoor_proc_tbl_ex until a

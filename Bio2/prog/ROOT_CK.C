@@ -8,16 +8,16 @@
  *  D:\Bio2\prog\ROOT_CK.C
  */
 
+#define EM_SUB_TU_RND_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include "ROOT_CK.H"
 #include "EM_SUB.H"
+#include "MAIN.H"
+#include "ROOM.H"
 #include "SCA.H"
-#include "ESP_R.H"
-#include "DEF\DIV_CK.H"
+#include "SCE1.H"
 
 UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
 {
@@ -101,7 +101,7 @@ UCHAR Rnd_area(VOID)
         return 0xFF;
     }
     // divides Rnd()'s return value as a full UINT, not masked, before the modulo
-    return (UCHAR)(((UINT (*)(VOID))Rnd)() % atari_ctr);
+    return (UCHAR)(Rnd() % atari_ctr);
 }
 
 UCHAR Guide_check(SHORT target_x, SHORT target_z)

@@ -10,24 +10,19 @@
 
 #include "DEF\TYPES.H"
 #include <LIBGTE.H>
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "PC_SYS.H"
 #include "PC_EVENT.H"
-#include "ESP_R.H"
+#include "MAIN.H"
 #include "MEM_CARD.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
-#include "PAD.H"
+#include "PC_SYS.H"
 #include "SCE1.H"
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "GAME.H"
-#include "DEF\FLAG.H"
 #include "DEF\CONTROLLER.H"
-
+#include "DEF\FLAG.H"
+#include "DEF\MSG_R200.H"
 #include "DEF\MSG_PC.H"
 
 VOID Computer200(VOID)
@@ -75,15 +70,15 @@ VOID Computer200(VOID)
 
         if (Kend != 0)
         {
-            pM2 = (UCHAR*)0;
-            pM1 = (UCHAR*)0;
+            pM2 = NULL;
+            pM1 = NULL;
         }
 
         Rtn_bak = G.Up_eve_rtn;
 
         switch (Rtn_bak)
         {
-        case C200_INIT:
+        case E1_INIT:
             pCom = pCom_work = (COM_WORK*)G.pFree_work;
             G.pFree_work = G.pFree_work + sizeof(COM_WORK);
             Computer_init((UINT)(G.Window_no >> 4), 1);
@@ -96,58 +91,58 @@ VOID Computer200(VOID)
             }
             Mend = 0;
             Kend = 0;
-            G.Up_eve_rtn = 1;
+            G.Up_eve_rtn = E1_A1;
             // fall through
 
-        case 1:
-            pM2 = pc_mes_data + pc_mes_ofs[0];
-            Cprint(1, (UCHAR*)s_Computer200_header_msg, &Mend);
+        case E1_A1:
+            pM2 = pc_mes_data + pc_mes_ofs[MES_A00];
+            Cprint(1, (UCHAR*)R200_msg_title, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 2;
+                G.Up_eve_rtn = E1_A3;
             }
             break;
 
-        case 2:
+        case E1_A3:
             Flg_ret = Flg_ck(G.SaveData.Common_flg, 0x46);
             if (Flg_ret != 0)
             {
-                pM1 = pc_mes_data + pc_mes_ofs[1];
-                pM2 = pc_mes_data + pc_mes_ofs[2];
-                Cprint(1, (UCHAR*)s_Computer200_hall_doors_released_msg, &Mend);
+                pM1 = pc_mes_data + pc_mes_ofs[MES_A10];
+                pM2 = pc_mes_data + pc_mes_ofs[MES_A11];
+                Cprint(1, (UCHAR*)R200_msg_status_released, &Mend);
                 if ((Mend & Kend) != 0)
                 {
-                    G.Up_eve_rtn = 11;
+                    G.Up_eve_rtn = E1_EXIT;
                 }
                 break;
             }
-            pM1 = pc_mes_data + pc_mes_ofs[3];
-            pM2 = pc_mes_data + pc_mes_ofs[4];
-            Cprint(1, (UCHAR*)s_Computer200_hall_doors_locked_msg, &Mend);
+            pM1 = pc_mes_data + pc_mes_ofs[MES_A20];
+            pM2 = pc_mes_data + pc_mes_ofs[MES_A21];
+            Cprint(1, (UCHAR*)R200_msg_status_locked, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 3;
+                G.Up_eve_rtn = E1_A8;
             }
             break;
 
-        case 3:
-            pM1 = pc_mes_data + pc_mes_ofs[5];
-            pM2 = pc_mes_data + pc_mes_ofs[6];
-            Cprint(1, (UCHAR*)s__The_doors_can_be_unlocked_by_a___80010c48, &Mend);
+        case E1_A8:
+            pM1 = pc_mes_data + pc_mes_ofs[MES_CARD00];
+            pM2 = pc_mes_data + pc_mes_ofs[MES_CARD01];
+            Cprint(1, (UCHAR*)R200_msg_card_key_hint, &Mend);
             if ((Mend & Kend) != 0)
             {
                 if (Flg_ck(G.SaveData.Common_flg, 0x46) != 0)
                 {
-                    G.Up_eve_rtn = 11;
+                    G.Up_eve_rtn = E1_EXIT;
                 }
                 else
                 {
-                    G.Up_eve_rtn = 4;
+                    G.Up_eve_rtn = E1_A9;
                 }
             }
             break;
 
-        case 4:
+        case E1_A9:
             Item = Search_item_id(0x35);
             if (Item >= 0)
             {
@@ -156,12 +151,12 @@ VOID Computer200(VOID)
             }
             else
             {
-                G.Up_eve_rtn = 11;  // overwritten by 5 just below when the card is missing
+                G.Up_eve_rtn = E1_EXIT;  // overwritten by E1_A10 just below when the card is missing
             }
-            G.Up_eve_rtn = 5;
+            G.Up_eve_rtn = E1_A10;
             break;
 
-        case 5:
+        case E1_A10:
             if ((Moji.Mess_flg & 0x80) == 0)
             {
                 Item = Search_item_id(0x35);
@@ -175,33 +170,33 @@ VOID Computer200(VOID)
                         G.SaveData.Item_work[Item].Num = 0;
                         G.SaveData.Item_work[Item].Size = 0;
                         Sort_item();
-                        G.Up_eve_rtn = 6;
+                        G.Up_eve_rtn = E1_A11;
                     }
                     else
                     {
-                        Cprint(0, s_Pc_event_msg_80010c78, &Mend);
+                        Cprint(0, R200_msg_new_line, &Mend);
                         Console_clr();
-                        G.Up_eve_rtn = 11;
+                        G.Up_eve_rtn = E1_EXIT;
                     }
                 }
                 else
                 {
-                    G.Up_eve_rtn = 11;
-                    Cprint(0, s_Pc_event_msg_80010c78, &Mend);
+                    G.Up_eve_rtn = E1_EXIT;
+                    Cprint(0, R200_msg_new_line, &Mend);
                 }
             }
             break;
 
-        case 6:
-            pM2 = pc_mes_data + pc_mes_ofs[7];
-            Cprint(1, (UCHAR*)s_Pc_event_checking_id_card_msg, &Mend);
+        case E1_A11:
+            pM2 = pc_mes_data + pc_mes_ofs[MES_CARD10];
+            Cprint(1, (UCHAR*)R200_msg_checking_card, &Mend);
             if (Mend != 0)
             {
-                G.Up_eve_rtn = 7;
+                G.Up_eve_rtn = E1_A12;
             }
             break;
 
-        case 7:
+        case E1_A12:
             Cut_old = G.SaveData.Cut_no;
             if (((G.Status_flg & STAT_SCENARIO_B) == 0) || (Flg_ck(G.SaveData.Key_flg, 0x11) == 0))
             {
@@ -213,7 +208,7 @@ VOID Computer200(VOID)
                     Task_sleep(1);
                     i++;
                 } while (i < 0x3C);
-                Snd_se_stad(0x2120000, (VECTOR*)0);
+                Snd_se_stad(0x2120000, NULL);
                 i = 0;
                 do
                 {
@@ -229,7 +224,7 @@ VOID Computer200(VOID)
                 Task_sleep(1);
                 i++;
             } while (i < 0x3C);
-            Snd_se_stad(0x2120000, (VECTOR*)0);
+            Snd_se_stad(0x2120000, NULL);
             i = 0;
             do
             {
@@ -246,7 +241,7 @@ VOID Computer200(VOID)
                     Task_sleep(1);
                     i++;
                 } while (i < 0x3C);
-                Snd_se_stad(0x2120000, (VECTOR*)0);
+                Snd_se_stad(0x2120000, NULL);
                 i = 0;
                 do
                 {
@@ -256,41 +251,41 @@ VOID Computer200(VOID)
             }
             Main.Bg_chg_flg = 1;
             G.Next_cut_no = (UCHAR)Cut_old;
-            G.Up_eve_rtn = 8;
+            G.Up_eve_rtn = E1_A13;
             break;
 
-        case 8:
-            pM2 = pc_mes_data + pc_mes_ofs[8];
-            Cprint(1, (UCHAR*)s_Pc_event_doors_lock_released_msg, &Mend);
+        case E1_A13:
+            pM2 = pc_mes_data + pc_mes_ofs[MES_CARD20];
+            Cprint(1, (UCHAR*)R200_msg_lock_released, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 11;
+                G.Up_eve_rtn = E1_EXIT;
             }
             break;
 
-        case 9:
-            pM2 = pc_mes_data + pc_mes_ofs[9];
-            Cprint(1, (UCHAR*)Pc_event_press_any_key_msg, &Mend);
+        case E1_PRESS_KEY:
+            pM2 = pc_mes_data + pc_mes_ofs[MES_PRESS];
+            Cprint(1, (UCHAR*)R200_msg_press_any_key, &Mend);
             Key_type = 1;
             if ((Mend & Kend) != 0)
             {
                 Console_clr();
-                G.Up_eve_rtn = 11;
+                G.Up_eve_rtn = E1_EXIT;
                 Key_type = 0;
             }
             break;
 
-        case 10:
+        case E1_PRESS_KEY2:
             Flg_ret = Keyboard_Input(0, 2);
             if (Flg_ret != 0)
             {
                 Console_clr();
                 G.Up_key_rtn = 2;
-                G.Up_eve_rtn = 11;
+                G.Up_eve_rtn = E1_EXIT;
             }
             break;
 
-        case C200_EXIT_1:
+        case E1_EXIT:
             Computer_exit(1);
             return;
         }
@@ -298,7 +293,7 @@ VOID Computer200(VOID)
         if (pCom->Moji_code == 1)
         {
             pCom->Moji_code = 0;
-            G.Up_eve_rtn = 11;
+            G.Up_eve_rtn = E1_EXIT;
         }
     }
 
@@ -306,25 +301,14 @@ VOID Computer200(VOID)
     {
         Mend = 0;
         Kend = 0;
-        pM2 = (UCHAR*)0;
-        pM1 = (UCHAR*)0;
+        pM2 = NULL;
+        pM1 = NULL;
     }
     Console_trans(1);
     Sprite_Trans(0x16C);
 }
 
-// Computer613 message strings (kept after Computer200's own strings)
-const UCHAR s_Register_your_fingerprint___80010d0c[28] = "Register your fingerprint.]";
-const UCHAR s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28[56] = "UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]\0";    // title banner
-const UCHAR s_C613_staff_registry_title_msg[44] = "Culture Experiment Room Staff Registry.]]\0\0";    // staff registry title message
-const UCHAR s_C613_accessing_msg[40] = "Accessing[020.[020.[020.[020.[020.]]\0\0\0";    // accessing message
-const UCHAR s_C613_enter_user_name_msg[24] = "Enter your user name.]>";    // user name prompt
-const UCHAR s_GUEST_80010dcc[8] = "GUEST\0\0";    // guest user name
-const UCHAR s_Pc_event_name_not_registered_msg[52] = "|1This name is not in the]researcher data base.|0]\0";    // name not registered message
-const UCHAR s_Register_your_fingerprint__80010e08[28] = "Register your fingerprint.\0";    // fingerprint registration prompt
-const UCHAR s_Please_wait_025__025__025__025___80010e24[40] = "Please wait[025.[025.[025.[025.[025.]\0\0";    // please wait message
-const UCHAR s_Registration_complete____80010e4c[28] = "Registration complete.]]\0\0\0";    // registration complete message
-const UCHAR s_C613_guest_reg_valid_24h_msg[44] = "Guest registration is valid]for 24 hours.]\0";    // guest registration validity message
+#include "DEF\MSG_R613.H"
 
 VOID Computer613(VOID)
 {
@@ -375,13 +359,13 @@ VOID Computer613(VOID)
         Rtn_bak = G.Up_eve_rtn;
         switch (Rtn_bak)
         {
-        case 0:
+        case E2_INIT:
             pCom = pCom_work = (COM_WORK*)G.pFree_work;
             G.pFree_work = G.pFree_work + sizeof(COM_WORK);
             if ((G.Status_flg & STAT_GUEST_REG) != 0)
             {
                 Computer_init((UINT)(G.Window_no >> 4), 0);
-                Cprint(0, (UCHAR*)s_Register_your_fingerprint___80010d0c, &Mend);
+                Cprint(0, (UCHAR*)R613_msg_return_fingerprint, &Mend);
             }
             else
             {
@@ -391,98 +375,98 @@ VOID Computer613(VOID)
             Kend = 0;
             if ((G.Status_flg & STAT_GUEST_REG) != 0)
             {
-                G.Up_eve_rtn = 8;
+                G.Up_eve_rtn = E2_ENTRY_END;
                 break;
             }
-            G.Up_eve_rtn = 1;
+            G.Up_eve_rtn = E2_SET_UP;
             // fall through
 
-        case 1:
-            Cprint(1, (UCHAR*)s_UMBRELLA__RODEM__SYSTEM__Ver_5_0_80010d28, &Mend);
+        case E2_SET_UP:
+            Cprint(1, (UCHAR*)R613_msg_title, &Mend);
             if (Mend != 0)
             {
-                G.Up_eve_rtn = 2;
+                G.Up_eve_rtn = E2_SET_UP2;
             }
             break;
 
-        case 2:
-            Cprint(1, (UCHAR*)s_C613_staff_registry_title_msg, &Mend);
+        case E2_SET_UP2:
+            Cprint(1, (UCHAR*)R613_msg_staff_registry, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 3;
+                G.Up_eve_rtn = E2_SET_UP3;
             }
             break;
 
-        case 3:
-            Cprint(1, (UCHAR*)s_C613_accessing_msg, &Mend);
+        case E2_SET_UP3:
+            Cprint(1, (UCHAR*)R613_msg_accessing, &Mend);
             if (Mend != 0)
             {
-                G.Up_eve_rtn = 4;
+                G.Up_eve_rtn = E2_INPUT1;
             }
             break;
 
-        case C613_ENTER_USER_NAME:
-            Cprint(1, (UCHAR*)s_C613_enter_user_name_msg, &Mend);
+        case E2_INPUT1:
+            Cprint(1, (UCHAR*)R613_msg_enter_name, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 5;
+                G.Up_eve_rtn = E2_INPUT2;
                 G.Up_key_rtn = 1;
             }
             break;
 
-        case C613_KEYBOARD_NAME:
+        case E2_INPUT2:
             Key_ret = Keyboard_Input(8, 0);
             if (Key_ret != 0)
             {
                 G.Up_key_rtn = 2;
-                if (strcmp((CHAR*)pCom->In_buf, s_GUEST_80010dcc) == 0)
+                if (strcmp((CHAR*)pCom->In_buf, R613_guest_name) == 0)
                 {
-                    G.Up_eve_rtn = 7;
+                    G.Up_eve_rtn = E2_GUEST;
                     Console_clr();
                 }
                 else
                 {
-                    G.Up_eve_rtn = 6;
+                    G.Up_eve_rtn = E2_NO_GUEST;
                 }
             }
             break;
 
-        case 6:
-            Cprint(1, (UCHAR*)s_Pc_event_name_not_registered_msg, &Mend);
+        case E2_NO_GUEST:
+            Cprint(1, (UCHAR*)R613_msg_not_registered, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 4;
+                G.Up_eve_rtn = E2_INPUT1;
             }
             break;
 
-        case 7:
-            Cprint(1, (UCHAR*)s_Register_your_fingerprint__80010e08, &Mend);
+        case E2_GUEST:
+            Cprint(1, (UCHAR*)R613_msg_guest_fingerprint, &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Status_flg |= STAT_GUEST_REG;
                 Flg_on(G.SaveData.Common_flg, 0x5B);
-                G.Up_eve_rtn = 12;
+                G.Up_eve_rtn = E2_EXIT2;
             }
             break;
 
-        case 8:
-            Cprint(1, (UCHAR*)s_Please_wait_025__025__025__025___80010e24, &Mend);
+        case E2_ENTRY_END:
+            Cprint(1, (UCHAR*)R613_msg_please_wait, &Mend);
             if (Mend != 0)
             {
-                G.Up_eve_rtn = 9;
+                G.Up_eve_rtn = E2_ENTRY_END2;
             }
             break;
 
-        case 9:
-            Cprint(1, (UCHAR*)s_Registration_complete____80010e4c, &Mend);
+        case E2_ENTRY_END2:
+            Cprint(1, (UCHAR*)R613_msg_reg_complete, &Mend);
             if ((Mend & Kend) != 0)
             {
-                G.Up_eve_rtn = 10;
+                G.Up_eve_rtn = E2_ENTRY_END3;
             }
             break;
 
-        case 10:
-            Cprint(1, (UCHAR*)s_C613_guest_reg_valid_24h_msg, &Mend);
+        case E2_ENTRY_END3:
+            Cprint(1, (UCHAR*)R613_msg_valid_24h, &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Status_flg &= ~STAT_GUEST_REG;
@@ -491,11 +475,11 @@ VOID Computer613(VOID)
             }
             break;
 
-        case C613_EXIT_1:
+        case E2_EXIT:
             Computer_exit(1);
             return;
 
-        case C613_EXIT_0:
+        case E2_EXIT2:
             Computer_exit(0);
             return;
         }
@@ -503,7 +487,7 @@ VOID Computer613(VOID)
         if (pCom->Moji_code == 1)
         {
             pCom->Moji_code = 0;
-            G.Up_eve_rtn = 11;
+            G.Up_eve_rtn = E2_EXIT;
         }
     }
 
@@ -545,7 +529,7 @@ VOID Computer_init(ULONG Cut_no, ULONG Open_flg)
 
     if (Open_flg != 0)
     {
-        Snd_se_stad(0x2060000, (VECTOR*)0);
+        Snd_se_stad(0x2060000, NULL);
         G.Up_wnd_rtn = 0;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {
@@ -562,7 +546,7 @@ VOID Computer_exit(ULONG Close_flg)
     pCom = pCom_work;
     if (Close_flg != 0)
     {
-        Snd_se_stad(0x2070000, (VECTOR*)0);
+        Snd_se_stad(0x2070000, NULL);
         G.Up_wnd_rtn = 1;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {

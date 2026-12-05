@@ -15,13 +15,23 @@
     EM25_S0.C is #included at the end of this file, after the last EM25.C function.
 */
 #define EM25_C  // EM25_S0.C is #included below: one object from two source files
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define SCA_TU_ALT_DECL
 #include "EM25.H"
-#include "DEF\FLAG.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
-
-// defined in other translation units
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
+#include "SCA.H"
+#include "SCE_AT.H"
+#include "SND.H"
+#include "SPL_AUTO.H"
+#include "DEF\BYTECODE.H"
+#include "DEF\FLAG.H"
 
 // data of EM25.C
 
@@ -1115,8 +1125,6 @@ static VOID Em25_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Move_walldown(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR move_wall_tbl[];  // block-scope declaration of the table used here
-
     move_wall_tbl[pEm->Routine_1](pEm, Kan, Seq);
 }
 
@@ -1577,8 +1585,6 @@ static SHORT Get_wallshot(ENEMY_WORK* pEm)
 
 static VOID Em25_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR move_wallset_tbl[];   // block-scope declaration of the table used here
-
     move_wallset_tbl[pEm->Routine_1](pEm, Kan, Seq);
 }
 

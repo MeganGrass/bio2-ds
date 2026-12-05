@@ -9,14 +9,12 @@
  */
 
 #include "DEF\TYPES.H"
-#include "GAME.H"
 #include <STRINGS.H>
 #include "ROOM.H"
 #include "CD.H"
 #include "EM_SET.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MONITOR.H"
@@ -27,11 +25,8 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "GAME.H"
-#include "SCE1.H"
 #include "DEF\FILECODE.H"
-#include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 #include "DEF\FILE_RDT.H"
 
@@ -49,7 +44,7 @@ VOID Set_room(VOID)
 
     pEm = (ENEMY_WORK*)&pG->Player;
     pG->Rbj_set_flg = 0;
-    pG->Player.pOn_om = (OBJ_MODEL_WORK*)0;
+    pG->Player.pOn_om = NULL;
     // keeps STAT_ bit 14 and bits 20-31, clears all the others
     pG->Status_flg &= 0xFFF04000;
     pG->Player.Status_flg &= 0xF9FF;
@@ -128,10 +123,10 @@ VOID Set_room(VOID)
     {
         pG->Dummy8[0] = (UCHAR)pG->SaveData.Stage_no;
         // Dummy8[0] is read back here, giving the byte-truncated stage number, rather than re-masking Stage_no
-        Cd_read((ULONG)pG->Dummy8[0] + ST1_FONT_TIM, (ULONG*)PLDFile, 1, (UCHAR*)"FONT TIM");
+        Cd_read((ULONG)pG->Dummy8[0] + ST1_FONT_TIM, FONT_TIM_BUF, 1, (UCHAR*)"FONT TIM");
         // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
         *(USHORT*)&G.Ctpage = 0x001D;
-        Mapping_tim((ULONG*)PLDFile);
+        Mapping_tim(FONT_TIM_BUF);
         Task_sleep(1);
         Pl_set_packet();
     }
@@ -154,7 +149,7 @@ VOID Set_room(VOID)
     pRcut = &(pG->pRoom)->pEdt0;
     do
     {
-        if (*pRcut != (ULONG*)0)
+        if (*pRcut != NULL)
         {
             *pRcut = (ULONG*)((INT)*pRcut + (INT)pG->pRoom);
         }
@@ -181,7 +176,7 @@ VOID Set_room(VOID)
     Sce_model_init();
     Snd_bgm_play_ck();
 
-    if ((pG->pRoom)->pVb0 != (ULONG*)0)
+    if ((pG->pRoom)->pVb0 != NULL)
     {
         pG->pFree_work = (UCHAR*)(pG->pRoom)->pVb0;
     }
@@ -209,7 +204,7 @@ VOID Set_stage(VOID)
     ULONG Fsize_read;  // size of the loaded stage file, in bytes
 
     Fsize_read = Task_lexecute(2, (INT)G.SaveData.Stage_no + 8);
-    G.pFree_work_head = Free_work_base + ((Fsize_read + 3) & 0xFFFFFFFC);
+    G.pFree_work_head = FREE_WORK_BASE + ((Fsize_read + 3) & 0xFFFFFFFC);
     Task_sleep(1);
 }
 

@@ -11,18 +11,6 @@
 #define EM2C_H
 
 #include "DEF\TYPES.H"
-#include <LIBETC.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
-#include <LIBGTE.H>
-#include "CONFIG.H"
-#include "ROOM.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "SCA.H"
-#include "OMA.H"
-#include "JOINT.H"
 
 #ifdef OVL_2F
 #define EM_MAIN    Em22c

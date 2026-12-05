@@ -9,23 +9,21 @@
  */
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include "SLD.H"
 #include <ASM.H>
 #include <INLINE_C.H>
-#include <LIBCD.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <MALLOC.H>
 #include "MD_SUB.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
-#include "SCE1.H"
+#include "MAIN.H"
+#include "ROOM.H"
+#include "SLD.H"
 #include "SUB.H"
 #include "DEF\DIV_CK.H"
-
 #include "DEF\BOMB_TBL.H"
+#include "DEF\MEM_MAP.H"
 
 ULONG* m_pl_weapon_parts;  // mirrored player weapon PARTS_W block
 ULONG* m_pl_weapon_tmd;    // mirrored weapon TMD work area

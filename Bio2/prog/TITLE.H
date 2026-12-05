@@ -69,170 +69,19 @@ struct T_MOJI_TBL
     UCHAR rate;                 // semi-transparency rate passed to GetTPage
 };
 
-#define Title_prim (Ti.Prim)          // pointer to the Title overlay's prim-cell buffer
+/*
+    sets up the extra-mode title screen: sets SYS_EX_BATTLE, loads its images,
+    resets Ti, copies G.ExData[1] to SaveData.Dummy[1], sets fade slot 3 for the
+    fade in and advances Ti.Main_rtn
+*/
+VOID Title_ex_init(VOID);
 
 /*
-    initialises sound and lets the boot logo task continue.  When
-    SYS_INTRO_PENDING is set, also waits for that task, plays movie 0, and clears
-    the flag if Padoff_stop_flg[1][1] ends as 2.  Loads the title background and
-    selects the next state: title, spy screen (SYS_TIMER) or extra mode
-    (SYS_EX_BATTLE)
+    dispatches to the extra-mode sub-routine selected by Ti.Sub_rtn0
 */
-extern VOID Capcom_logo(VOID);
-
-/*
-    loads TIT_BG.TIM into TITLE_BG_WORK_BUF, and loads TMOJI.TIM and uploads it
-    to VRAM
-*/
-extern VOID Title_bg_load(VOID);
-
-/*
-    copies the saved title background TIM from TITLE_BG_WORK_BUF to TIMFile
-*/
-extern VOID Title_bg_reload(VOID);
-
-/*
-    resets Ti for the main title screen, sets up the overlay tiles, draw modes and
-    sprite cells, and advances Ti.Main_rtn.  With SYS_INTRO_PENDING set (cleared
-    here) it sets a held additive fade (level 0x7F80) and enters Title_bg_init,
-    otherwise it sets a subtractive fade at 0x7C00, stepped by -0x400, and enters
-    Title_main_select.  Also adjusts SaveData.Weapon_mugen by Sound_mode bit 0x20
-*/
-extern VOID Title_init(VOID);
-
-/*
-    dispatches through Title_main_tbl on Ti.Sub_rtn0, then draws the scrolling background
-*/
-extern VOID Title_main(VOID);
-
-/*
-    chains the title task into Game_loop
-*/
-extern VOID Title_main_game(VOID);
-
-/*
-    Title_main_tbl entry 0 (nothing in TITLE.C leaves Sub_rtn0 at 0 when
-    Title_main runs): steps the screen fade and draws Moji_License; when a button
-    in mask 0x9FF is triggered or the fade has finished, switches to
-    Title_main_select
-*/
-extern VOID Title_main_wait(VOID);
-
-/*
-    runs the main menu.  After 1800 frames without a pad trigger it fades out
-    (a button in mask 0x9FF cancels this), loads the next of three player-demo
-    files and starts the game in demo mode.  Before that it runs the sub-menu
-    selected by Ti.Sub_rtn1; value 3 starts Title_main_tbl[Sel_mode + 2] after a
-    fade-out
-*/
-extern VOID Title_main_select(VOID);
-
-/*
-    draws the menu text during the fade-out: Moji_License, then the main-menu rows,
-    with the game-mode rows opened (SYS_ARRANGE set, or both SYS_ALT_DATA_SET
-    and SYS_ALT_DEATH_FX), else the difficulty entries opened (Sel_mode 1)
-*/
-extern VOID Moji_Sel(VOID);
-
-/*
-    runs and draws the four-row main menu.  Confirm acts by Cur: 0 load game,
-    1 difficulty sub-menu, 2 game-mode sub-menu, 3 option screen
-*/
-extern VOID Title_sel_menu(VOID);
-
-/*
-    runs the new-game difficulty sub-menu: row 0 chooses normal or rookie with
-    left/right and starts a new game; row 1 or cancel closes the sub-menu
-*/
-extern VOID Title_sel_mode(VOID);
-
-/*
-    runs the sound sub-menu: left/right on row 0 selects stereo or mono
-    (G.Sound_mode bit 0); confirm applies it; cancel writes Stereo_bak (always 0)
-    to G.Sound_mode.  Confirm or cancel closes it, back to main-menu row 2.
-    Nothing in TITLE.C sets Sub_rtn1 to 2, the value that selects this routine
-*/
-extern VOID Title_sel_sound(VOID);
-
-/*
-    runs the memory-card overlay in load mode.  If SYS_CARD_LOAD is set again
-    afterwards (menu cancelled, or an Extreme Battle or Hunk/Tofu save loaded),
-    clears it and goes to the spy screen (SYS_TIMER), the extra-mode screen
-    (SYS_EX_BATTLE) or the title; otherwise clears SYS_NEW_GAME and goes on to
-    start the game
-*/
-extern VOID Title_main_load(VOID);
-
-/*
-    runs the config overlay, then restores the background and returns to Title_init
-*/
-extern VOID Title_main_option(VOID);
-
-/*
-    sets up the SYS_TIMER ("spy" or tofu) screen: loads its sound bank, logo and
-    background images, resets Ti's fields and advances Ti.Main_rtn
-*/
-extern VOID Title_spy_init(VOID);
-
-/*
-    dispatches to the spy-screen sub-routine selected by Ti.Sub_rtn0
-*/
-extern VOID Title_spy_main(VOID);
-
-/*
-    prepares a run according to G.System_flg (new game, SYS_TIMER, extra battle,
-    demo or loaded save).  Starts the SELECT overlay for a new extra battle, and
-    the OPENING overlay when none of extra battle, demo and SYS_TIMER is set.
-    Queues the opening message (none for a new extra battle without SYS_TIMER),
-    sets the player and save state, loads sound, stage, player and room, waits
-    for the message and sets SYS_IN_GAME
-*/
-extern VOID Title_game_init(VOID);
-
-/*
-    builds both buffers' sprite and draw-mode packets of all 62 Title_prim cells
-    from Moji_work_tbl; with SYS_TOFU_SURVIVOR set, moves cell 34 by +16 in x and
-    -4 in y
-*/
-extern VOID Moji_set_work(VOID);
-
-/*
-    draws the four main-menu rows (cells 0-7), highlighting row Mode.  While
-    Ti.Moji_move_cnt is non-zero, row No is raised by up to Dis pixels along a
-    fourth-power curve (Flg selects the direction) and the other rows take
-    brightness Ti.Moji_kido
-*/
-extern VOID Moji_SelectMode(ULONG Mode, ULONG No, ULONG Dis, ULONG Flg);
-
-/*
-    draws the two rows of the game-mode sub-menu (cells 14-17), highlighting row
-    Mode (0 or 1).  For Mode 1, cell 15 gets the highlight CLUT and cell 17's
-    CLUT is left unchanged
-*/
-extern VOID Moji_Game_mode(register ULONG Mode);
-
-/*
-    draws the three entries of the sound sub-menu (cells 18-23, two cells each):
-    stereo and mono side by side and a third below.  Mode 0 highlights stereo or
-    mono by G.Sound_mode bit 0 (clear or set); any other Mode highlights the third
-    entry, where cell 23 gets the plain CLUT
-*/
-extern VOID Moji_Sound(register ULONG Mode);
-
-/*
-    queues the license sprite (cell 29), then calls Moji_Sample
-*/
-extern VOID Moji_License(VOID);
-
-/*
-    queues the "sample" sprite (cell 24); its table x of 320 is just past the
-    right edge of the 320-pixel screen
-*/
-extern VOID Moji_Sample(VOID);
+VOID Title_ex_main(VOID);
 
 #ifdef _TITLE_C_
-
-// file-local helpers (TITLE.C)
 
 /*
     fades the extra-mode screen in on fade slot 3, then advances Ti.Sub_rtn0.  A
@@ -287,6 +136,16 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
 */
 static VOID Title_mode_disp(LONG Mode, LONG Sel_no);
 
+#endif      // _TITLE_C_
+
+/*
+    starts the RESULT overlay in task slot 2, sleeps one frame, then sets
+    Ti.Main_rtn to 5 (Title_ex_init) and clears Tile_kido and Bg_cnt
+*/
+VOID Ex_battle_result(VOID);
+
+#ifdef _TITLE_C_
+
 /*
     steps a fade-out on fade slot 0 using Ti.Ex_rtn; returns 1 when it has
     finished, leaving the slot at full level, else 0.  Mirror 0: plays a sound
@@ -294,6 +153,65 @@ static VOID Title_mode_disp(LONG Mode, LONG Sel_no);
     rate-2 fade
 */
 static LONG Title_fade_wait(LONG Mirror);
+
+#endif      // _TITLE_C_
+
+/*
+	the Title overlay's task entry point.  When G.ExData[0] is set it first loads
+	the ROOM800.SND sound block and the title background and starts in
+	Ex_battle_result; then loops forever, calling Title_rtn_tbl[Ti.Main_rtn] once
+	per frame
+*/
+VOID Title(VOID);
+
+/*
+    initialises sound and lets the boot logo task continue.  When
+    SYS_INTRO_PENDING is set, also waits for that task, plays movie 0, and clears
+    the flag if Padoff_stop_flg[1][1] ends as 2.  Loads the title background and
+    selects the next state: title, spy screen (SYS_TIMER) or extra mode
+    (SYS_EX_BATTLE)
+*/
+VOID Capcom_logo(VOID);
+
+/*
+    loads TIT_BG.TIM into TITLE_BG_WORK_BUF, and loads TMOJI.TIM and uploads it
+    to VRAM
+*/
+VOID Title_bg_load(VOID);
+
+/*
+    copies the saved title background TIM from TITLE_BG_WORK_BUF to SCRL_BUF
+*/
+VOID Title_bg_reload(VOID);
+
+/*
+    resets Ti for the main title screen, sets up the overlay tiles, draw modes and
+    sprite cells, and advances Ti.Main_rtn.  With SYS_INTRO_PENDING set (cleared
+    here) it sets a held additive fade (level 0x7F80) and enters Title_bg_init,
+    otherwise it sets a subtractive fade at 0x7C00, stepped by -0x400, and enters
+    Title_main_select.  Also adjusts SaveData.Weapon_mugen by Sound_mode bit 0x20
+*/
+VOID Title_init(VOID);
+
+/*
+    dispatches through Title_main_tbl on Ti.Sub_rtn0, then draws the scrolling background
+*/
+VOID Title_main(VOID);
+
+/*
+    chains the title task into Game_loop
+*/
+VOID Title_main_game(VOID);
+
+/*
+    Title_main_tbl entry 0 (nothing in TITLE.C leaves Sub_rtn0 at 0 when
+    Title_main runs): steps the screen fade and draws Moji_License; when a button
+    in mask 0x9FF is triggered or the fade has finished, switches to
+    Title_main_select
+*/
+VOID Title_main_wait(VOID);
+
+#ifdef _TITLE_C_
 
 /*
     with Sub_rtn1 0, restarts the background slide and tile fade (Bg_y, Bg_cnt,
@@ -303,52 +221,85 @@ static LONG Title_fade_wait(LONG Mirror);
 */
 static VOID Title_bg_init(VOID);
 
+#endif      // _TITLE_C_
+
+/*
+    runs the main menu.  After 1800 frames without a pad trigger it fades out
+    (a button in mask 0x9FF cancels this), loads the next of three player-demo
+    files and starts the game in demo mode.  Before that it runs the sub-menu
+    selected by Ti.Sub_rtn1; value 3 starts Title_main_tbl[Sel_mode + 2] after a
+    fade-out
+*/
+VOID Title_main_select(VOID);
+
+/*
+    draws the menu text during the fade-out: Moji_License, then the main-menu rows,
+    with the game-mode rows opened (SYS_ARRANGE set, or both SYS_ALT_DATA_SET
+    and SYS_ALT_DEATH_FX), else the difficulty entries opened (Sel_mode 1)
+*/
+VOID Moji_Sel(VOID);
+
+/*
+    runs and draws the four-row main menu.  Confirm acts by Cur: 0 load game,
+    1 difficulty sub-menu, 2 game-mode sub-menu, 3 option screen
+*/
+VOID Title_sel_menu(VOID);
+
+/*
+    runs the new-game difficulty sub-menu: row 0 chooses normal or rookie with
+    left/right and starts a new game; row 1 or cancel closes the sub-menu
+*/
+VOID Title_sel_mode(VOID);
+
+#ifdef _TITLE_C_
+
 /*
     runs the game-mode sub-menu: row 0 starts a new game with SYS_ARRANGE and
     SYS_EASY_MODE; row 1 or cancel closes it, back to main-menu row 2
 */
 static VOID Title_game_mode_sel(VOID);
 
-/*
-    queues spy-screen logo cells 30-33 at brightness Kido_a with their
-    semi-transparency set to Semi_trans, and cell 34 at brightness Kido_b
-*/
-static VOID Title_logo_disp(ULONG Kido_a, ULONG Kido_b, LONG Semi_trans);
+#endif      // _TITLE_C_
 
 /*
-    updates and draws the title background each frame: lowers Ti.Tile_kido by 2
-    while non-zero; while Ti.Bg_cnt counts down, moves cells 35-37 (y0 =
-    Ti.Bg_y + 0x4C, Bg_y 0 to -0x2E).  Once Bg_cnt < 0 and Main.Fade[0].Kido < 1
-    it steps Ti.Fade_val / Ti.Fade_val2.  Cells 38/39 are queued at brightness
-    Fade_val and cells 40/41 at Fade_val2, each pair while its value is positive
+    runs the sound sub-menu: left/right on row 0 selects stereo or mono
+    (G.Sound_mode bit 0); confirm applies it; cancel writes Stereo_bak (always 0)
+    to G.Sound_mode.  Confirm or cancel closes it, back to main-menu row 2.
+    Nothing in TITLE.C sets Sub_rtn1 to 2, the value that selects this routine
 */
-static VOID Title_bg_disp(VOID);
+VOID Title_sel_sound(VOID);
 
 /*
-    sets the brightness of the current frame buffer's two Moji_tile_tbl tiles to
-    Ti.Tile_kido and, while it is positive, queues them and the current buffer's
-    draw-mode packet (Ti.Moji0 or Ti.Moji1)
+    runs the memory-card overlay in load mode.  If SYS_CARD_LOAD is set again
+    afterwards (menu cancelled, or an Extreme Battle or Hunk/Tofu save loaded),
+    clears it and goes to the spy screen (SYS_TIMER), the extra-mode screen
+    (SYS_EX_BATTLE) or the title; otherwise clears SYS_NEW_GAME and goes on to
+    start the game
 */
-static VOID Title_moji_tile(VOID);
+VOID Title_main_load(VOID);
 
 /*
-    draws the three entries of the difficulty sub-menu (cells 8-13, two cells
-    each): normal and rookie side by side and a third below.  Mode 0 highlights
-    normal or rookie by Ti.Rookie_flg (0 or 1); Mode 1 highlights the third entry,
-    where cell 13 gets the plain CLUT.  Other Mode values are not handled
+    runs the config overlay, then restores the background and returns to Title_init
 */
-static VOID Moji_mode_disp(LONG Mode);
+VOID Title_main_option(VOID);
 
 /*
-    draws the spy screen's two menu rows (cells 25-28), highlighting row Ti.Cur
+    empty function; no caller or table entry found
 */
-static VOID Moji_spy_disp(VOID);
+VOID Title_main_information(VOID);
 
 /*
-    adds Ti.Disp_add to Ti.Disp_cnt, reversing its sign when the count reaches 0
-    or exceeds 0x30; the count flickers the selected-row highlight
+    sets up the SYS_TIMER ("spy" or tofu) screen: loads its sound bank, logo and
+    background images, resets Ti's fields and advances Ti.Main_rtn
 */
-static VOID Title_disp_flicker(VOID);
+VOID Title_spy_init(VOID);
+
+/*
+    dispatches to the spy-screen sub-routine selected by Ti.Sub_rtn0
+*/
+VOID Title_spy_main(VOID);
+
+#ifdef _TITLE_C_
 
 /*
     fades the spy-screen logo in and runs a fade on slot 3, then moves to Spy_sel;
@@ -377,7 +328,118 @@ static VOID Title_information(VOID);
 
 #endif      // _TITLE_C_
 
-// TITLE.BIN overlay entry point (Ld_task_tbl)
-VOID Title(VOID);
+/*
+    resets G.pFree_work, loads INIT_TBL.DAT and copies its record G.Dummy8[1]
+    (0x798 bytes) over G.SaveData
+*/
+VOID Init_tbl_load(VOID);
 
-#endif /* TITLE_H */
+/*
+    builds both buffers' sprite and draw-mode packets of all 62 Title_prim cells
+    from Moji_work_tbl; with SYS_TOFU_SURVIVOR set, moves cell 34 by +16 in x and
+    -4 in y
+*/
+VOID Moji_set_work(VOID);
+
+/*
+    draws the four main-menu rows (cells 0-7), highlighting row Mode.  While
+    Ti.Moji_move_cnt is non-zero, row No is raised by up to Dis pixels along a
+    fourth-power curve (Flg selects the direction) and the other rows take
+    brightness Ti.Moji_kido
+*/
+VOID Moji_SelectMode(ULONG Mode, ULONG No, ULONG Dis, ULONG Flg);
+
+#ifdef _TITLE_C_
+
+/*
+    draws the three entries of the difficulty sub-menu (cells 8-13, two cells
+    each): normal and rookie side by side and a third below.  Mode 0 highlights
+    normal or rookie by Ti.Rookie_flg (0 or 1); Mode 1 highlights the third entry,
+    where cell 13 gets the plain CLUT.  Other Mode values are not handled
+*/
+static VOID Moji_mode_disp(LONG Mode);
+
+#endif      // _TITLE_C_
+
+/*
+    draws the two rows of the game-mode sub-menu (cells 14-17), highlighting row
+    Mode (0 or 1).  For Mode 1, cell 15 gets the highlight CLUT and cell 17's
+    CLUT is left unchanged
+*/
+VOID Moji_Game_mode(register ULONG Mode);
+
+/*
+    draws the three entries of the sound sub-menu (cells 18-23, two cells each):
+    stereo and mono side by side and a third below.  Mode 0 highlights stereo or
+    mono by G.Sound_mode bit 0 (clear or set); any other Mode highlights the third
+    entry, where cell 23 gets the plain CLUT
+*/
+VOID Moji_Sound(register ULONG Mode);
+
+#ifdef _TITLE_C_
+
+/*
+    draws the spy screen's two menu rows (cells 25-28), highlighting row Ti.Cur
+*/
+static VOID Moji_spy_disp(VOID);
+
+/*
+    queues spy-screen logo cells 30-33 at brightness Kido_a with their
+    semi-transparency set to Semi_trans, and cell 34 at brightness Kido_b
+*/
+static VOID Title_logo_disp(ULONG Kido_a, ULONG Kido_b, LONG Semi_trans);
+
+#endif      // _TITLE_C_
+
+/*
+    queues the license sprite (cell 29), then calls Moji_Sample
+*/
+VOID Moji_License(VOID);
+
+/*
+    queues the "sample" sprite (cell 24); its table x of 320 is just past the
+    right edge of the 320-pixel screen
+*/
+VOID Moji_Sample(VOID);
+
+#ifdef _TITLE_C_
+
+/*
+    updates and draws the title background each frame: lowers Ti.Tile_kido by 2
+    while non-zero; while Ti.Bg_cnt counts down, moves cells 35-37 (y0 =
+    Ti.Bg_y + 0x4C, Bg_y 0 to -0x2E).  Once Bg_cnt < 0 and Main.Fade[0].Kido < 1
+    it steps Ti.Fade_val / Ti.Fade_val2.  Cells 38/39 are queued at brightness
+    Fade_val and cells 40/41 at Fade_val2, each pair while its value is positive
+*/
+static VOID Title_bg_disp(VOID);
+
+/*
+    sets the brightness of the current frame buffer's two Moji_tile_tbl tiles to
+    Ti.Tile_kido and, while it is positive, queues them and the current buffer's
+    draw-mode packet (Ti.Moji0 or Ti.Moji1)
+*/
+static VOID Title_moji_tile(VOID);
+
+#endif      // _TITLE_C_
+
+/*
+    prepares a run according to G.System_flg (new game, SYS_TIMER, extra battle,
+    demo or loaded save).  Starts the SELECT overlay for a new extra battle, and
+    the OPENING overlay when none of extra battle, demo and SYS_TIMER is set.
+    Queues the opening message (none for a new extra battle without SYS_TIMER),
+    sets the player and save state, loads sound, stage, player and room, waits
+    for the message and sets SYS_IN_GAME
+*/
+VOID Title_game_init(VOID);
+
+#ifdef _TITLE_C_
+
+/*
+    adds Ti.Disp_add to Ti.Disp_cnt, reversing its sign when the count reaches 0
+    or exceeds 0x30; the count flickers the selected-row highlight
+*/
+static VOID Title_disp_flicker(VOID);
+
+#endif      // _TITLE_C_
+
+#endif      // TITLE_H

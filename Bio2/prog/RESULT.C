@@ -9,29 +9,23 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "SLD.H"
 #include <ASM.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
-#include <LIBGTE.H>
 #include <LIBSND.H>
 #include <MALLOC.H>
 #include "RESULT.H"
 #include "CD.H"
-#include "DIESPR.H"
 #include "MAIN.H"
 #include "MONITOR.H"
+#include "SCE1.H"
+#include "SLD.H"
 #include "SND.H"
-#include "ST_SUB00.H"
 #include "SUB.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
-
+#include "DEF\MEM_MAP.H"
 #include "DEF\SPR_RSLT.H"
 
 // state handlers, by Result_ctl.State
@@ -61,11 +55,6 @@ static RESULT_CTL Result_ctl;
 // 32-entry overlay text work table
 static RESULT_MOJI Result_moji[32];
 
-/*
-    task entry point; suspends task 0, then each frame runs the
-    Result_state_tbl handler and draws the text until State reaches 4, signals
-    task 0 and exits
- */
 VOID Result_task(VOID)
 {
     Result_ctl.Timer = 0;
@@ -95,11 +84,11 @@ VOID Result_init(VOID)
         pMoji--;
     } while (pMoji != &Result_moji[-1]);
     Bg_set_mode(2, 0);
-    Cd_read(RESULT_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Result");
+    Cd_read(RESULT_TIM, SCRL_BUF, 0, (UCHAR*)"Result");
     Task_sleep(1);
-    Cd_read(RES_MOJI_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Result Moji");
+    Cd_read(RES_MOJI_TIM, RESULT_MOJI_TIM_BUF, 0, (UCHAR*)"Result Moji");
     *(USHORT*)&G.Ctpage = 0x1B15;
-    Mapping_tim((ULONG*)RDTFile);
+    Mapping_tim(RESULT_MOJI_TIM_BUF);
     Task_sleep(1);
     Fade_set(0x200, -0x200, 7, 1);
     Main.Scrl_type = 1;
@@ -213,7 +202,7 @@ VOID Result_exit(VOID)
             pEx->Valid = 0;
             G.SaveData.Save_cnt = 0xFFFF;
             G.SaveData.Dummy[1] = pEx->Variant;
-            G.SaveData.Save_area = pEx->Variant + 0x12;
+            G.SaveData.Save_area = pEx->Variant + AREA_18;
             G.SaveData.Sce_timer = (pEx->Cur_rec == 1) ? 2 : 3;
             G.Player.Id = 0x10;
             Main.Scrl_type = 0;
@@ -236,10 +225,6 @@ VOID Result_exit(VOID)
     }
 }
 
-/*
-    fills a text slot from X, Y, string number and Mode: the first free one
-    of slots 0-30, or slot 31 (not tested) when all of those are in use
- */
 VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode)
 {
     RESULT_MOJI* pMoji; // candidate slot in the text table
@@ -786,6 +771,6 @@ static const UCHAR init_tbl_mess[12] =    // result table initialiser message
 
 VOID Result_inittbl_load(VOID)
 {
-    Cd_read(INIT_TBL_DAT, (ULONG*)RDTFile, 0, (UCHAR*)init_tbl_mess);
+    Cd_read(INIT_TBL_DAT, RESULT_INIT_TBL_BUF, 0, (UCHAR*)init_tbl_mess);
     memcpy16((ULONG*)&G.SaveData, RESULT_SAVE_INIT_SRC, 0x798);
 }

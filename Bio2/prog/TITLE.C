@@ -7,13 +7,10 @@
  *
  *  D:\Bio2\prog\TITLE.C
  */
+
 #define _TITLE_C_
 
 #include "DEF\TYPES.H"
-#include "GAME.H"
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "SLD.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
@@ -22,7 +19,8 @@
 #include "EM_SET.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
+#include "GAME.H"
+#include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "MOVIE.H"
@@ -30,17 +28,16 @@
 #include "PLAYER.H"
 #include "ROOM.H"
 #include "SCE0.H"
+#include "SLD.H"
 #include "SND.H"
 #include "SPL.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "PL_WEP.H"
-#include "SCE2.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 #include "DEF\SPL_TBL.H"
-#include "DEF\CONTROLLER.H"
 
 #include "DEF\CARD_HEAD.H"
 
@@ -60,35 +57,35 @@ static CODE_PTR Title_ex_tbl[4] =
 // also selects the core sound bank there
 UCHAR Ex_battle_life[] =
 {
-    0x00,   // 0 //
-    0x01,   // 1 //
-    0x00,   // 2 //
-    0x01,   // 3 //
-    0x00,   // 4 //
-    0x01,   // 5 //
-    0x00,   // 6 //
-    0x01,   // 7 //
-    0x00,   // 8 //
-    0x01,   // 9 //
-    0x00,   // 10 //
-    0x03,   // 11 //
-    0x00,   // 12 //
-    0x00,   // 13 //
-    0x02,   // 14 //
-    0x00    // 15 //
+    0x00,   //  0 // PL00
+	0x01,   //  1 // PL01
+	0x00,   //  2 // PL02
+	0x01,   //  3 // PL03
+	0x00,   //  4 // PL04
+	0x01,   //  5 // PL05
+	0x00,   //  6 // PL06
+	0x01,   //  7 // PL07
+	0x00,   //  8 // PL08
+	0x01,   //  9 // PL09
+	0x00,   // 10 // PL0A
+	0x03,   // 11 // PL0B
+	0x00,   // 12 // PL0C
+	0x00,   // 13 // PL0D
+	0x02,   // 14 // PL0E
+	0x00    // 15 // PL0F
 };
 
 // two 320x40 tiles (row 0 at y 0, row 1 at y 200), one copy per frame buffer: [row][Cbuf_id]
 TILE Moji_tile_tbl[2][2] =
 {
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 }     // 1 //
-    },    // row 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 },      // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 }       // 1 //
+    },
     {
         { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, 320, 40 },    // 0 //
         { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, 320, 40 }     // 1 //
-    }     // row 1 //
+    }
 };
 
 #include "DEF\SPR_TITLE.H"
@@ -96,11 +93,8 @@ TILE Moji_tile_tbl[2][2] =
 DR_MODE Frame_d[2][4];  // draw-mode packets for Frame
 TITLE_WORK Ti;          // the Title overlay's per-frame work state
 
-/*
-    sets up the extra-mode title screen: sets SYS_EX_BATTLE, loads its images,
-    resets Ti, copies G.ExData[1] to SaveData.Dummy[1], sets fade slot 3 for the
-    fade in and advances Ti.Main_rtn
-*/
+#define Title_prim (Ti.Prim)          // pointer to the Title overlay's prim-cell buffer
+
 VOID Title_ex_init(VOID)
 {
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
@@ -108,13 +102,13 @@ VOID Title_ex_init(VOID)
     Main.Vloop = 0;
     G.System_flg |= SYS_EX_BATTLE;
     Snd_sys_core_set(20, 0);
-    Cd_read(EXTITLE1_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Extitle1");
+    Cd_read(EXTITLE1_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Extitle1");
     *(USHORT*)&G.Ctpage = 0x1C0B;  // sets Ctpage 11 and Cclut 28 in one halfword store
-    Mapping_tim((ULONG*)RDTFile);
+    Mapping_tim(TITLE_TIM_BUF);
     Main.Scrl_type = 1;
     Fade_set(0x203, 0, 7, 0);
-    Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
-    Cd_read(EXTITLE_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Extitle");
+    Fade_adjust(3, 0x7C00, 0, NULL);
+    Cd_read(EXTITLE_TIM, SCRL_BUF, 0, (UCHAR*)"Extitle");
     Moji_set_work();
     Ti.Kido = 0xF8;
     Ti.Disp_add = 2;
@@ -140,12 +134,9 @@ VOID Title_ex_init(VOID)
     Fade_off(1);
     Fade_off(2);
     Fade_set(0x203, 0, 7, 0);
-    Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
+    Fade_adjust(3, 0x7C00, 0, NULL);
 }
 
-/*
-    dispatches to the extra-mode sub-routine selected by Ti.Sub_rtn0
-*/
 VOID Title_ex_main(VOID)
 {
     Title_ex_tbl[Ti.Sub_rtn0]();
@@ -155,7 +146,7 @@ static VOID Ex_fade(VOID)
 {
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
-    Fade_adjust(3, (LONG)ti->Kido << 7, 0, (RECT*)0x0);
+    Fade_adjust(3, (LONG)ti->Kido << 7, 0, NULL);
     if ((G.Padd1_trg & (PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE | PAD_SELECT)) != 0)
     {
         ti->Timer = 0x20;
@@ -206,12 +197,12 @@ static VOID Ex_pl_sel(VOID)
         {
             if (((G.Padd1 & PAD_UP) != 0) && (ti->Cur != 0))
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
                 ti->Cur--;
             }
             if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur < 3))
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
                 ti->Cur++;
             }
         }
@@ -231,17 +222,17 @@ static VOID Ex_pl_sel(VOID)
                 }
                 else
                 {
-                    Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4060000, NULL);
                     ti->Sub_rtn2 = 2;
                 }
                 break;
             case 3:
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn1 = 1;
                 ti->Sub_rtn2 = 0;
                 break;
             case 2:
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 ti->Sub_rtn1 = 1;
                 ti->Sub_rtn2 = 0;
                 break;
@@ -323,23 +314,23 @@ static VOID Ex_mode_sel(VOID)
         {
             if (((G.Padd1 & PAD_LEFT) != 0) && (ti->Ex_cur != 0))
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
                 ti->Ex_cur--;
             }
             if (((G.Padd1 & PAD_RIGHT) != 0) && (ti->Ex_cur < G.ExData[1]))
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
                 ti->Ex_cur++;
             }
         }
         if (((G.Padd1_trg & PAD_UP) != 0) && (ti->Cur != 0))
         {
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
             ti->Cur--;
         }
         if (((G.Padd1_trg & PAD_DOWN) != 0) && (ti->Cur == 0))
         {
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
             ti->Cur++;
         }
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
@@ -353,7 +344,7 @@ static VOID Ex_mode_sel(VOID)
             }
             else
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn3 = 3;
             }
         }
@@ -361,7 +352,7 @@ static VOID Ex_mode_sel(VOID)
         {
             if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn3 = 3;
             }
             Title_disp_flicker();
@@ -642,10 +633,6 @@ static VOID Title_mode_disp(LONG Mode, LONG Sel_no)
     pPrim->r0 = disp_col;
 }
 
-/*
-    starts the RESULT overlay in task slot 2, sleeps one frame, then sets
-    Ti.Main_rtn to 5 (Title_ex_init) and clears Tile_kido and Bg_cnt
-*/
 VOID Ex_battle_result(VOID)
 {
     Task_lexecute(2, 7);
@@ -664,7 +651,7 @@ static LONG Title_fade_wait(LONG Mirror)
         switch (Ti.Ex_rtn)
         {
         case 0:
-            Snd_se_stad(0x4000000, (VECTOR*)0x0);
+            Snd_se_stad(0x4000000, NULL);
             Fade_set(0x100, -0x800, 7, 1);
             Ti.Ex_rtn++;
         case 1:
@@ -675,13 +662,13 @@ static LONG Title_fade_wait(LONG Mirror)
             break;
         case 2:
             Fade_set(0x200, 0x80, 7, 1);
-            Fade_adjust(0, 0x1000, 0x101010, (RECT*)0x0);
+            Fade_adjust(0, 0x1000, 0x101010, NULL);
             Ti.Ex_rtn++;
         case 3:
             if (Fade_status(0) != 0)
             {
                 Fade_set(0x200, 0, 7, 1);
-                Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+                Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
                 return 1;
             }
             break;
@@ -693,13 +680,13 @@ static LONG Title_fade_wait(LONG Mirror)
         {
         case 0:
             Fade_set(0x200, 0x1800, 7, 1);
-            Fade_adjust(0, 0x200, 0x101010, (RECT*)0x0);
+            Fade_adjust(0, 0x200, 0x101010, NULL);
             Ti.Ex_rtn++;
         case 1:
             if (Fade_status(0) != 0)
             {
                 Fade_set(0x200, 0, 7, 1);
-                Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+                Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
                 return 1;
             }
             break;
@@ -708,12 +695,6 @@ static LONG Title_fade_wait(LONG Mirror)
     return 0;
 }
 
-/*
-    the Title overlay's task entry point.  When G.ExData[0] is set it first loads
-    the ROOM800.SND sound block and the title background and starts in
-    Ex_battle_result; then loops forever, calling Title_rtn_tbl[Ti.Main_rtn] once
-    per frame
-*/
 VOID Title(VOID)
 {
     // room-sound block that Title hands to Snd_sys_room_set through G.pRoom for the extra-mode result sound
@@ -810,14 +791,14 @@ VOID Capcom_logo(VOID)
 VOID Title_bg_load(VOID)
 {
     Cd_read(TIT_BG_TIM, TITLE_BG_WORK_BUF, 0, (UCHAR*)"Title BG");
-    Cd_read(TMOJI_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Tmoji BG");
+    Cd_read(TMOJI_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Tmoji BG");
     *(USHORT*)&G.Ctpage = 0x1E08;  // sets Ctpage 8 and Cclut 30 in one halfword store
-    Mapping_tim((ULONG*)RDTFile);
+    Mapping_tim(TITLE_TIM_BUF);
 }
 
 VOID Title_bg_reload(VOID)
 {
-    memcpy16((ULONG*)TIMFile, TITLE_BG_WORK_BUF, 0x25814);
+    memcpy16(SCRL_BUF, TITLE_BG_WORK_BUF, 0x25814);
 }
 
 VOID Title_init(VOID)
@@ -854,7 +835,7 @@ VOID Title_init(VOID)
         Bg_set_mode(2, 0);
         Title_bg_reload();
         Fade_set(0x100, 0, 7, 1);
-        Fade_adjust(0, 0x7F80, 0, (RECT*)0x0);
+        Fade_adjust(0, 0x7F80, 0, NULL);
         Ti.Bg_y = 0xF0;
         Ti.Sub_rtn0 = 6;
     }
@@ -863,7 +844,7 @@ VOID Title_init(VOID)
         Bg_set_mode(0, 0);
         Title_bg_reload();
         Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7C00, 0, (RECT*)0x0);
+        Fade_adjust(0, 0x7C00, 0, NULL);
         Ti.Add = -0x400;
         Ti.Kido = 0x7C00;
         Ti.Sub_rtn0 = 1;
@@ -876,8 +857,8 @@ VOID Title_init(VOID)
             SetSemiTrans(&Moji_tile_tbl[i][j], 1);
         }
     }
-    SetDrawMode((DR_MODE*)&ti->Moji0, 0, 0, 200, (RECT*)0x0);
-    SetDrawMode((DR_MODE*)&ti->Moji1, 0, 0, 200, (RECT*)0x0);
+    SetDrawMode((DR_MODE*)&ti->Moji0, 0, 0, 200, NULL);
+    SetDrawMode((DR_MODE*)&ti->Moji1, 0, 0, 200, NULL);
     Moji_set_work();
     ti->Main_rtn++;
     if ((G.Sound_mode & 0x20) != 0)
@@ -941,7 +922,7 @@ VOID Title_main_wait(VOID)
 
     ti->Kido += ti->Add;
     Fade_set(0x200, 0, 7, 1);
-    Fade_adjust(0, (LONG)ti->Kido, 0, (RECT*)0x0);
+    Fade_adjust(0, (LONG)ti->Kido, 0, NULL);
     fade_sts = Fade_status(0);
     if (fade_sts != 0)
     {
@@ -970,7 +951,7 @@ skip_fade:
         Ti.Fade_add = 0;
         if ((*pTrg & 0x9FF) != 0)
         {
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
         }
     }
     ti->Add = -0x1000;
@@ -1014,7 +995,7 @@ VOID Title_main_select(VOID)
     Ti.Kido += Ti.Add;
     Fade_set(0x200, 0, 7, 1);
     Kido = (ULONG)Ti.Kido;
-    Fade_adjust(0, Kido, 0, (RECT*)0x0);
+    Fade_adjust(0, Kido, 0, NULL);
     fade_sts = Fade_status(0);
     if (fade_sts != 0)
     {
@@ -1035,7 +1016,7 @@ VOID Title_main_select(VOID)
             if (fade_sts != 0)
             {
                 Fade_set(0x200, 0, 7, 1);
-                Fade_adjust(0, 0x7FFF, 0, (RECT*)0x0);
+                Fade_adjust(0, 0x7FFF, 0, NULL);
                 G.System_flg |= SYS_DEMO_MODE;
                 Cd_read(G.Dummy8[2] + PDEMO00_DAT, (ULONG*)&demo_tbl0, 0, (UCHAR*)"PDEM_DAT");
                 G.Dummy8[2]++;
@@ -1048,7 +1029,7 @@ VOID Title_main_select(VOID)
         }
         if ((G.Padd1_trg & (PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE | PAD_SELECT)) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             Ti.Timer = 0;
             Ti.Add = -0x1000;
             Ti.Sub_rtn2 = 0;
@@ -1081,7 +1062,7 @@ VOID Title_main_select(VOID)
             Ti.Sub_rtn0 = Ti.Sel_mode + 2;
             if (Ti.Sub_rtn0 != 5)
             {
-                Snd_se_stad(0x4000000, (VECTOR*)0x0);
+                Snd_se_stad(0x4000000, NULL);
                 Fade_set(0x100, -0x800, 7, 1);
                 while (fade_sts = Fade_status(0), fade_sts == 0)
                 {
@@ -1090,7 +1071,7 @@ VOID Title_main_select(VOID)
                     Task_sleep(1);
                 }
                 Fade_set(0x200, 0x80, 7, 1);
-                Fade_adjust(0, 0x200, 0x101010, (RECT*)0x0);
+                Fade_adjust(0, 0x200, 0x101010, NULL);
                 while (fade_sts = Fade_status(0), fade_sts == 0)
                 {
                     Moji_Sel();
@@ -1100,9 +1081,9 @@ VOID Title_main_select(VOID)
             }
             else
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 Fade_set(0x200, 0x1800, 7, 1);
-                Fade_adjust(0, 0x200, 0x101010, (RECT*)0x0);
+                Fade_adjust(0, 0x200, 0x101010, NULL);
                 while (1)
                 {
                     fade_sts = Fade_status(0);
@@ -1116,7 +1097,7 @@ VOID Title_main_select(VOID)
                 }
             }
             Fade_set(0x200, 0, 7, 1);
-            Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+            Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
             Task_sleep(1);
             break;
         }
@@ -1170,12 +1151,12 @@ VOID Title_sel_menu(VOID)
         if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur < 3))
         {
             ti->Cur++;
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
         }
         if (((G.Padd1 & PAD_UP) != 0) && (ti->Cur != 0))
         {
             ti->Cur--;
-            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+            Snd_se_stad(0x4040000, NULL);
         }
     }
     Title_disp_flicker();
@@ -1195,14 +1176,14 @@ VOID Title_sel_menu(VOID)
         Pad_vib_fade_set(4, 0xFF, 0x3C, 10);
         break;
     case 1:
-        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+        Snd_se_stad(0x4060000, NULL);
         ti->Cur = 0;
         ti->Sub_rtn1 = 1;
         ti->Sub_rtn2 = 0;
         ti->Rookie_cnt = 0;
         break;
     case 2:
-        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+        Snd_se_stad(0x4060000, NULL);
         ti->Sel_mode = 2;
         ti->Cur = 0;
         ti->Sub_rtn1 = 4;
@@ -1252,12 +1233,12 @@ VOID Title_sel_mode(VOID)
             if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur == 0))
             {
                 ti->Cur++;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
             if (((G.Padd1 & PAD_UP) != 0) && (ti->Cur != 0))
             {
                 ti->Cur--;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if (ti->Cur == 0)
@@ -1265,18 +1246,18 @@ VOID Title_sel_mode(VOID)
             if (((G.Padd1_trg & PAD_LEFT) != 0) && (ti->Rookie_flg == 1))
             {
                 ti->Rookie_flg = 0;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
             if (((G.Padd1_trg & PAD_RIGHT) != 0) && (ti->Rookie_flg == 0))
             {
                 ti->Rookie_flg = 1;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         Title_disp_flicker();
         if ((G.Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             ti->Sub_rtn2 = 3;
             ti->Rookie_flg = Easy_flg;
         }
@@ -1297,7 +1278,7 @@ VOID Title_sel_mode(VOID)
                 Pad_vib_fade_set(4, 0xFF, 0x3C, 10);
                 break;
             case 1:
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn2 = 3;
                 ti->Rookie_flg = 0;
                 break;
@@ -1356,18 +1337,18 @@ static VOID Title_game_mode_sel(VOID)
             if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur == 0))
             {
                 ti->Cur++;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
             if (((G.Padd1 & PAD_UP) != 0) && (ti->Cur != 0))
             {
                 ti->Cur--;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         Title_disp_flicker();
         if ((G.Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             ti->Sub_rtn2 = 3;
         }
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
@@ -1384,7 +1365,7 @@ static VOID Title_game_mode_sel(VOID)
             }
             else
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn2 = 3;
             }
         }
@@ -1441,7 +1422,7 @@ VOID Title_sel_sound(VOID)
             if (ti->Cur == 0)
             {
                 ti->Cur++;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if ((G.Padd1_trg & PAD_UP) != 0)
@@ -1449,7 +1430,7 @@ VOID Title_sel_sound(VOID)
             if (ti->Cur != 0)
             {
                 ti->Cur--;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if (ti->Cur == 0)
@@ -1457,18 +1438,18 @@ VOID Title_sel_sound(VOID)
             if (((G.Padd1_trg & PAD_LEFT) != 0) && ((G.Sound_mode & 1) != 0))
             {
                 G.Sound_mode &= 0xFE;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
             if (((G.Padd1_trg & PAD_RIGHT) != 0) && ((G.Sound_mode & 1) == 0))
             {
                 G.Sound_mode |= 1;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         Title_disp_flicker();
         if ((G.Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             ti->Sub_rtn2 = 3;
             G.Sound_mode = ti->Stereo_bak;  // Stereo_bak is never given G.Sound_mode, so this writes 0
         }
@@ -1477,11 +1458,11 @@ VOID Title_sel_sound(VOID)
             Snd_sys_stereo(G.Sound_mode);
             if (ti->Cur == 0)
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
             }
             else
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
             }
             ti->Sub_rtn2 = 3;
         }
@@ -1556,9 +1537,6 @@ VOID Title_main_option(VOID)
     Ti.Main_rtn = 1;
 }
 
-/*
-    empty function; no caller or table entry found
-*/
 VOID Title_main_information(VOID)
 {
 }
@@ -1571,25 +1549,25 @@ VOID Title_spy_init(VOID)
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
         Snd_sys_core_set(19, 0);
-        Cd_read(TOFULOGO_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Toufu logo");
+        Cd_read(TOFULOGO_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Toufu logo");
     }
     else
     {
         Snd_sys_core_set(18, 0);
-        Cd_read(SPY_LOGO_TIM, (ULONG*)RDTFile, 0, (UCHAR*)"Spy logo");
+        Cd_read(SPY_LOGO_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Spy logo");
     }
     *(USHORT*)&G.Ctpage = 0x1C0B;  // sets Ctpage 11 and Cclut 28 in one halfword store
-    Mapping_tim((ULONG*)RDTFile);
+    Mapping_tim(TITLE_TIM_BUF);
     Main.Scrl_type = 1;
     Fade_set(0x203, 0, 7, 0);
-    Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
+    Fade_adjust(3, 0x7C00, 0, NULL);
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
-        Cd_read(TITLE_O2_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Title_o2");
+        Cd_read(TITLE_O2_TIM, SCRL_BUF, 0, (UCHAR*)"Title_o2");
     }
     else
     {
-        Cd_read(TITLE_O_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Title_o");
+        Cd_read(TITLE_O_TIM, SCRL_BUF, 0, (UCHAR*)"Title_o");
     }
     Moji_set_work();
     ti->Disp_add = 2;
@@ -1623,7 +1601,7 @@ static VOID Spy_sub0(VOID)
 {
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
-    Fade_adjust(3, 0x7C00, 0, (RECT*)0x0);
+    Fade_adjust(3, 0x7C00, 0, NULL);
     switch (ti->Sub_rtn1)
     {
     case 0:
@@ -1649,10 +1627,10 @@ static VOID Spy_sub0(VOID)
     case 2:
         Title_logo_disp(0x80, 0x80, 1);
         ti->Kido += ti->Add;
-        Fade_adjust(3, ti->Kido, 0, (RECT*)0x0);
+        Fade_adjust(3, ti->Kido, 0, NULL);
         if (Fade_status(3) != 0)
         {
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
             ti->Kido = -1;
             ti->Add = 0;
             ti->Sub_rtn0 = 1;
@@ -1661,7 +1639,7 @@ static VOID Spy_sub0(VOID)
     }
     if ((G.Padd1_trg & (PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE | PAD_SELECT)) != 0)
     {
-        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+        Snd_se_stad(0x4060000, NULL);
         ti->Add = -0x1000;
         ti->Sub_rtn0++;  // gives 2 if case 2 above has just set 1; Title_spy_tbl has entries 0 and 1 only
         if (ti->Kido == 0)
@@ -1676,7 +1654,7 @@ static VOID Spy_sel(VOID)
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
 
     ti->Kido += ti->Add;
-    Fade_adjust(3, ti->Kido, 0, (RECT*)0x0);
+    Fade_adjust(3, ti->Kido, 0, NULL);
     if (Fade_status(3) != 0)
     {
         ti->Add = 0;
@@ -1705,7 +1683,7 @@ static VOID Spy_sel(VOID)
                     Pad_vib_set1(9, 0xFF, 0);
                     Pad_vib_fade_set(4, 0xFF, 0x3C, 10);
                 }
-                Snd_se_stad(0x4000000, (VECTOR*)0x0);
+                Snd_se_stad(0x4000000, NULL);
                 Fade_set(0x100, -0x800, 7, 1);
                 while (Fade_status(0) == 0)
                 {
@@ -1718,12 +1696,12 @@ static VOID Spy_sel(VOID)
             else
             {
                 ti->Main_rtn = 1;
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 G.System_flg &= ~SYS_TIMER;
                 G.System_flg &= ~SYS_TOFU_SURVIVOR;
                 Fade_set(0x200, 0x1800, 7, 1);
             }
-            Fade_adjust(0, 0x200, 0x101010, (RECT*)0x0);
+            Fade_adjust(0, 0x200, 0x101010, NULL);
             while (Fade_status(0) == 0)
             {
                 Title_logo_disp(0x80, 0x80, 0);
@@ -1731,7 +1709,7 @@ static VOID Spy_sel(VOID)
                 Task_sleep(1);
             }
             Fade_set(0x200, 0, 7, 1);
-            Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+            Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
             Task_sleep(1);
             if (ti->Cur != 0)
             {
@@ -1745,12 +1723,12 @@ static VOID Spy_sel(VOID)
     Title_disp_flicker();
     if (((G.Padd1_trg & PAD_UP) != 0) && (ti->Cur == 1))
     {
-        Snd_se_stad(0x4040000, (VECTOR*)0x0);
+        Snd_se_stad(0x4040000, NULL);
         ti->Cur = 0;
     }
     if (((G.Padd1_trg & PAD_DOWN) != 0) && (ti->Cur == 0))
     {
-        Snd_se_stad(0x4040000, (VECTOR*)0x0);
+        Snd_se_stad(0x4040000, NULL);
         ti->Cur = 1;
     }
     ti->Moji_kido += 16;
@@ -1780,7 +1758,7 @@ static VOID Title_information(VOID)
 
     Task_suspend(0);
     Fade_set(0x200, 0x555, 7, 0);
-    Fade_adjust(0, 0, 0, (RECT*)0x0);
+    Fade_adjust(0, 0, 0, NULL);
     while (1)
     {
         fade_sts = Fade_status(0);
@@ -1798,14 +1776,14 @@ static VOID Title_information(VOID)
             SetTile(&Frame[i][j]);
             SetSemiTrans(&Frame[i][j], 1);
             tpage = GetTPage(1, 2, 0x200, 0);
-            SetDrawMode(&Frame_d[i][j], 0, 0, (ULONG)tpage, (RECT*)0x0);
+            SetDrawMode(&Frame_d[i][j], 0, 0, (ULONG)tpage, NULL);
         }
     }
     // re-entered by goto below instead of looping; move_cnt is first assigned in state 1
 Title_info_restart:
     {
         Fade_set(0x200, -0x554, 7, 0);
-        Fade_adjust(0, 0, 0, (RECT*)0x0);  // sets the level to 0, so this fade ends after one step
+        Fade_adjust(0, 0, 0, NULL);  // sets the level to 0, so this fade ends after one step
         side = 0;
         ofs_x = 0;
         state = 0;
@@ -1825,31 +1803,31 @@ Title_info_restart:
                 move_cnt = 8;
                 if ((side == 0) && ((G.Padd1_trg & PAD_RIGHT) != 0))
                 {
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                     state = 2;
                 }
                 if ((side == 1) && ((G.Padd1_trg & PAD_LEFT) != 0))
                 {
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                     state = 3;
                 }
                 if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
                 {
                     if (side == 0)
                     {
-                        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                        Snd_se_stad(0x4060000, NULL);
                         choice = 1;
                     }
                     else
                     {
-                        Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                        Snd_se_stad(0x4060000, NULL);
                         choice = 2;
                     }
                     state = 4;
                 }
                 if ((G.Key_trg & KEY_CANCEL) != 0)
                 {
-                    Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4050000, NULL);
                     Ti.Main_rtn = 1;
                     state = 4;
                 }
@@ -1874,7 +1852,7 @@ Title_info_restart:
                 break;
             case 4:
                 Fade_set(0x200, 0x555, 7, 0);
-                Fade_adjust(0, 0, 0, (RECT*)0x0);
+                Fade_adjust(0, 0, 0, NULL);
                 state = 5;
                 /* fall through */
             case 5:
@@ -1904,7 +1882,7 @@ Title_info_restart:
                     Task_sleep(1);
                 }
                 Bg_set_mode(0, 0);
-                Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0x0);
+                Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
                 goto Title_info_restart;
             }
             Frame[G.Cbuf_id][0].w = ofs_x + 0x14;
@@ -1920,10 +1898,6 @@ Title_info_restart:
     }
 }
 
-/*
-    resets G.pFree_work, loads INIT_TBL.DAT and copies its record G.Dummy8[1]
-    (0x798 bytes) over G.SaveData
-*/
 VOID Init_tbl_load(VOID)
 {
     register GLOBAL* pG = &G;  // local alias for global G state
@@ -1961,7 +1935,7 @@ VOID Moji_set_work(VOID)
             SetSprt(p);
             SetSemiTrans(p, (ULONG)Moji_work_tbl[i].flg);
             tpage = GetTPage(1, (ULONG)Moji_work_tbl[i].rate, (ULONG)Moji_work_tbl[i].clut_x << 6, 0);
-            SetDrawMode(dr, 0, 0, (ULONG)tpage, (RECT*)0x0);
+            SetDrawMode(dr, 0, 0, (ULONG)tpage, NULL);
         }
     }
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
@@ -2494,7 +2468,7 @@ static VOID Title_moji_tile(VOID)
     {
         AddPrim(pg->pOt0 + 4, pTile0);
         AddPrim(pg->pOt0 + 4, pTile2);
-        SetDrawMode((DR_MODE*)(&Ti.Moji0 + pg->Cbuf_id), 0, 0, 200, (RECT*)0x0);
+        SetDrawMode((DR_MODE*)(&Ti.Moji0 + pg->Cbuf_id), 0, 0, 200, NULL);
         AddPrim(pg->pOt0 + 4, &Ti.Moji0 + pg->Cbuf_id);
     }
 }
@@ -2562,7 +2536,7 @@ VOID Title_game_init(VOID)
         {
             Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[3]], 0);
         }
-        else if ((ULONG)(g->SaveData.Save_area - 0xF) < 2)
+        else if ((ULONG)(g->SaveData.Save_area - AREA_15) < 2)
         {
             if ((G.Status_flg & STAT_SCENARIO_B) == 0)
             {

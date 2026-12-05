@@ -11,12 +11,8 @@
 #ifndef ROOM_H
 #define ROOM_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "MD_SUB.H"
-#include "SCE0.H"
-#include "SUB.H"
 
 // cut region record of the room's pVcut table (Ccut_search, Cut_check, Hit_ck_point4).
 // the records sharing one Fcut are contiguous: Cut_check skips the first and treats the
@@ -49,7 +45,13 @@ struct tagRBJ_ENTRY
     ULONG Data_ofs; // byte offset of the block flags word (kan_t_ptr = that + 4)
     ULONG Seq_ofs;  // byte offset of the block's sequence data
 };
-typedef struct tagRBJ_ENTRY RBJ_ENTRY;
+
+// one object model's entry in the room's link info table (ROOM_WORK.pOmodel)
+struct tagMODEL_LINK_INFO
+{
+    ULONG* Tim_adr;     // TIM (texture) address for the room object model
+    ULONG* Tmd_adr;     // TMD (mesh) address for the room object model
+};
 
 // header of the loaded room file (RDT) at G.pRoom: counts, then offsets that Set_room turns
 // into pointers
@@ -73,7 +75,7 @@ struct tagROOM_WORK
     RCUT* pRcut;                       // camera-cut record table
     VCUT* pVcut;                       // camera switch region table
     LIGHT_CUT_DATA* pLight;            // light-cut data table
-    MODEL_LINK_INFO* pOmodel;          // object-model link info table
+    struct tagMODEL_LINK_INFO* pOmodel; // object-model link info table
     SHORT* pFloor;                     // floor table
     SHORT* pBlock;                     // block table: count, then 6-halfword records (ROOT_CK.C)
     UCHAR* pMessage;                   // message text table
@@ -89,9 +91,8 @@ struct tagROOM_WORK
     RCUT Cut[1];                       // first camera-cut record
 };
 
-// base of the free work area: the stage overlay loads at RDTFile, and Set_stage sets
-// pFree_work_head just past its size rounded up to a word
-#define Free_work_base ((UCHAR*)RDTFile)
+typedef struct tagMODEL_LINK_INFO MODEL_LINK_INFO;
+typedef struct tagRBJ_ENTRY RBJ_ENTRY;
 
 // enemy routine, called as G.pEnemy[Id + 0x12](pEm): indexing past pEnemy[34] reaches
 // G.Em_move_tbl[Id - 0x10]

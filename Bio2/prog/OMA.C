@@ -9,17 +9,14 @@
  */
 
 #include "DEF\TYPES.H"
-#include <ASM.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include <STRINGS.H>
-#include "MAIN.H"
-#include "OBA.H"
 #include "OMA.H"
 #include "EM_SUB.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "SCA.H"
-#include "SPL_AUTO.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
 #include "DEF\SPL_TBL.H"

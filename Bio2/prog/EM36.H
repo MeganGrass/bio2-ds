@@ -11,10 +11,6 @@
 #define EM36_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "SPL.H"
-#include "DEF\FLAG.H"
-#include "SABUN.H"
 
 // EM36_FREE.Etc_flg bits (struct declared in EM_SUB.H)
 #define EM36_ETC_DM_TIMER       0x01    // Dm_timer0/Dm_cnt damage-accumulation countdown is running
@@ -31,11 +27,6 @@
 #define EM_PLDM     Pldamege_Em136
 #define EM_PLDIE    Pldie_Em136
 #endif
-
-// calls go through a cast that makes the result SHORT (the shared prototype
-// returns LONG); each call site casts its arguments to SHORT
-#define Direction_ck ((SHORT (*)())Direction_ck)
-
 
 /*
     per-frame update, skipped while Stop_flg bit 29 is set: runs the damage

@@ -12,13 +12,26 @@
     enemy 33 overlay. the build compiles this source twice: -DOVL_17 makes
     EM3301 with the three exported entry points named *_Em133, -DOVL_35
     makes EM3300 with them named *_Em233; OVL_17 also adds the trailing pad
-    byte. many engine routines are called without prototypes.
+    byte.
  */
+// ROOT_CK.H declares some functions for this file with an INT return type, which the matching build needs
+#define ROOT_CK_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM33.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
-
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
+#include "ROOM.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
 
 // the module's private work in ENEMY_WORK.Free[]
 #define EF(p)   ((EM33_FREE*)ENEMY_FREE(p))

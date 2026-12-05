@@ -11,15 +11,6 @@
 #define EM22_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "DEF\FLAG.H"
-
-#define Rnd()       (((LONG (*)(VOID))Rnd)())    // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
-#define Cdir_ck     (*(INT (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked
-#define Goto01      (*(INT (*)())Goto01)          // EM_SUB.H declares Goto01 with SHORT Dir/Add_dir params; this overlay calls it unnarrowed
-#define Rot_vector  (*(INT (*)())Rot_vector)       // SUB.H declares Rot_vector with a SHORT direction param; this overlay calls it unnarrowed
-#define Sca_get_dir (*(INT (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
 #ifdef OVL_26
 #define EM_MAIN    Em222
@@ -42,26 +33,23 @@
 // functions of EM22.C
 
 /*
-    per-frame update: Root_ck toward the player, then nothing more while
-    STOP_ENEMY_MOVE is set.  counts down Damage_cnt and At_cnt, runs the
-    Routine_0 handler, sets the weapon hit-zone bits, applies a pending
-    Add_dir rotation, updates the tongue, sequence sound and damage effect,
-    then does the enemy-contact and room (SCA) collision checks
+    probes 1800 units ahead; on an SCA hit adds the Wall_at turn step to
+    Cdir_y and returns 1, else clears Wall_at and returns 0.  a new step is
+    chosen while Wall_at is 0: -Spd only when the heading equals the facing
+    away from the wall, else Spd (the sign of the angle is not used); Flg
+    negates it
  */
-VOID EM_MAIN(ENEMY_WORK* pEm);
+static ULONG Em22_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg);
 
 /*
-    first-frame setup: sets up the neck and tongue parts, rolls Life (by
-    difficulty, data set and Common_flg 0xA4), resets the work fields, picks
-    the first move routine and the surface orientation and hit boxes from
-    Type, sets up the shadow and registers EM_PLDM in G.pPldamage_Em
+    sets PARTS_BE_CUT_CK on the first 22 parts; called by Em22_Die at death
  */
-static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em22_set_cut_ck(ENEMY_WORK* pEm);
 
 /*
-    runs the move routine selected by Routine_1
+    empty; no caller
  */
-static VOID Em22_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+static VOID Em22_no_br(ENEMY_WORK* pEm);
 
 /*
     patrol: plays motion 3 once (its second start is replaced in the same
@@ -70,15 +58,6 @@ static VOID Em22_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     is found, goes to Em22_mv0e (Sence_lv 1) or Em22_mv0f (Sence_lv 2)
  */
 static VOID Em22_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    heads for the centre of the nearest SCA wall found by Sca_search, turns
-    onto it when Wall_turn_ck hits, moves on until the next hit, turns again
-    and goes to Em22_mv15.  the 180-frame fallback to Em22_mv00 tests Timer0,
-    which this routine clears but never advances.  the wall list is read
-    before it is tested for being empty
- */
-static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     turns toward the target and creeps forward at a quarter of motion 2's
@@ -116,14 +95,6 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    crawls along a wall.  when the wall ahead faces the other axis it plays
-    motion 0x11 and moves onto it; when no wall is ahead it plays motion 0x10
-    and pivots around the end of the current one.  goes to Em22_mv0d when a
-    target is found or Em22_wall_hosei reports an entry without Id bit 0x200
- */
-static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
     tongue attack, given up for Em22_mv0f while Tongue_flg is nonzero: on
     Routine_3 counts 18-25, with the target's Damage_cnt 0, the heading
     within 0x100 and the target inside the Tongue_hit_l reach, hits once
@@ -140,6 +111,81 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    advance: plays motion 6 from frame 5, then repeats motion 0 while turning
+    toward the target.  closer than 2500 goes to Em22_mv0f; farther than 8000
+    when the motion ends goes to Em22_mv00 with Sence_lv 1.  nothing sets the
+    Routine_2 3 wait step
+ */
+static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    plays motion 4 in two steps and ends in Em22_mv04; from the 11th frame
+    searches with Em22_search_lv1 every frame and goes to Em22_mv0f once a
+    target is found
+ */
+static VOID Em22_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    moves at the target with motion 1: when the motion ends goes to Em22_mv0f;
+    farther than 4000 goes to Em22_mv14; closer than 2000 with no attack
+    cooldown goes to Em22_mv09
+ */
+static VOID Em22_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    moves with motion 0x1E, steering at random toward the target or Dest_x/z.
+    after 6 frames of SCA contact steers to Dest_x/z, and past 20 uses
+    Em22_Wall_escape.  goes to Em22_mv00 when Timer0 reaches 180 (it counts
+    double while blocked), or Em22_mv0f closer than 2200
+ */
+static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    drop like Em22_mv0b, but waits for Sce_free0 (with EM_TYPE_INIT_DONE set
+    while waiting) instead of searching; ends in Em22_mv00
+ */
+static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    per-frame update: Root_ck toward the player, then nothing more while
+    STOP_ENEMY_MOVE is set.  counts down Damage_cnt and At_cnt, runs the
+    Routine_0 handler, sets the weapon hit-zone bits, applies a pending
+    Add_dir rotation, updates the tongue, sequence sound and damage effect,
+    then does the enemy-contact and room (SCA) collision checks
+ */
+VOID EM_MAIN(ENEMY_WORK* pEm);
+
+/*
+    first-frame setup: sets up the neck and tongue parts, rolls Life (by
+    difficulty, data set and Common_flg 0xA4), resets the work fields, picks
+    the first move routine and the surface orientation and hit boxes from
+    Type, sets up the shadow and registers EM_PLDM in G.pPldamage_Em
+ */
+static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    runs the move routine selected by Routine_1
+ */
+static VOID Em22_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    heads for the centre of the nearest SCA wall found by Sca_search, turns
+    onto it when Wall_turn_ck hits, moves on until the next hit, turns again
+    and goes to Em22_mv15.  the 180-frame fallback to Em22_mv00 tests Timer0,
+    which this routine clears but never advances.  the wall list is read
+    before it is tested for being empty
+ */
+static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    crawls along a wall.  when the wall ahead faces the other axis it plays
+    motion 0x11 and moves onto it; when no wall is ahead it plays motion 0x10
+    and pivots around the end of the current one.  goes to Em22_mv0d when a
+    target is found or Em22_wall_hosei reports an entry without Id bit 0x200
+ */
+static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     leap attack: winds up (only if EM22_ATTR_MOVING was set), jumps at the
     target and on motion frames 11-14 hits once if its Damage_cnt is 0, its
     bearing is -199..711 and it is within 2200 (100 damage when its life is
@@ -149,19 +195,19 @@ static VOID Em22_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    Dm_eff_func set by the Em22_mv0a hit: on even steps rotates one of four
+    offsets by G.Player.Timer0 << 11 and spawns an effect on the player;
+    removes itself after 7 steps.  within this overlay only a killing hit
+    writes that Timer0
+ */
+static VOID func_80104204(ENEMY_WORK* pEm);
+
+/*
     waits with motion 3 until Sence_lv is 2 or a target is found, then drops
     under gravity, resets to floor orientation partway down, lands and goes
     to Em22_mv00
  */
 static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    advance: plays motion 6 from frame 5, then repeats motion 0 while turning
-    toward the target.  closer than 2500 goes to Em22_mv0f; farther than 8000
-    when the motion ends goes to Em22_mv00 with Sence_lv 1.  nothing sets the
-    Routine_2 3 wait step
- */
-static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     leaves a wall: higher than 0x903 above the ground, first repeats motion
@@ -172,13 +218,6 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     step
  */
 static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    plays motion 4 in two steps and ends in Em22_mv04; from the 11th frame
-    searches with Em22_search_lv1 every frame and goes to Em22_mv0f once a
-    target is found
- */
-static VOID Em22_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     chooses the next move routine from the target's distance, bearing and
@@ -211,21 +250,6 @@ static VOID Em22_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    moves at the target with motion 1: when the motion ends goes to Em22_mv0f;
-    farther than 4000 goes to Em22_mv14; closer than 2000 with no attack
-    cooldown goes to Em22_mv09
- */
-static VOID Em22_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    moves with motion 0x1E, steering at random toward the target or Dest_x/z.
-    after 6 frames of SCA contact steers to Dest_x/z, and past 20 uses
-    Em22_Wall_escape.  goes to Em22_mv00 when Timer0 reaches 180 (it counts
-    double while blocked), or Em22_mv0f closer than 2200
- */
-static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
     turns toward the target in the current surface plane while playing motion
     0; closer than 2500 or after 256 frames sets Sence_lv 2 and goes to
     Em22_mv0b, which then drops at once
@@ -238,12 +262,6 @@ static VOID Em22_mv15(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     clears EM_BE_HITBOX_OFF and Type bits 12-15 and goes to Em22_mv05
  */
 static VOID Em22_mv16(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    drop like Em22_mv0b, but waits for Sce_free0 (with EM_TYPE_INIT_DONE set
-    while waiting) instead of searching; ends in Em22_mv00
- */
-static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     on a new hit (Routine_1 is the weapon id): targets the player, frees the
@@ -364,12 +382,6 @@ static VOID Em22_die_climb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_die_wall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Em22_die[5], death during the leap: Em22_die_wall using Em22_dm_leap for
-    the fall
- */
-static VOID Em22_die_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
     empty
  */
 static VOID Em22_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -386,36 +398,10 @@ static VOID Em22_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID EM_PLDM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    probes 1800 units ahead; on an SCA hit adds the Wall_at turn step to
-    Cdir_y and returns 1, else clears Wall_at and returns 0.  a new step is
-    chosen while Wall_at is 0: -Spd only when the heading equals the facing
-    away from the wall, else Spd (the sign of the angle is not used); Flg
-    negates it
+    Em22_die[5], death during the leap: Em22_die_wall using Em22_dm_leap for
+    the fall
  */
-static ULONG Em22_Wall_escape(ENEMY_WORK* pEm, SHORT Spd, ULONG Flg);
-
-/*
-    sets PARTS_BE_CUT_CK on the first 22 parts; called by Em22_Die at death
- */
-static VOID Em22_set_cut_ck(ENEMY_WORK* pEm);
-
-/*
-    empty; no caller
- */
-static VOID Em22_no_br(ENEMY_WORK* pEm);
-
-/*
-    Dm_eff_func set by the Em22_mv0a hit: on even steps rotates one of four
-    offsets by G.Player.Timer0 << 11 and spawns an effect on the player;
-    removes itself after 7 steps.  within this overlay only a killing hit
-    writes that Timer0
- */
-static VOID func_80104204(ENEMY_WORK* pEm);
-
-/*
-    returns the player's bearing from the enemy's heading, -0x7FF..0x800
- */
-static LONG Get_dir_pl(ENEMY_WORK* pEm);
+static VOID Em22_die_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     transforms pSvec by part Parts_no's world matrix and spawns effect
@@ -427,6 +413,11 @@ static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG C
     spawns effect (Id, Type, Zoom) at pSvec on part Parts_no's world matrix
  */
 static VOID Set_esp_s(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec);
+
+/*
+    returns the player's bearing from the enemy's heading, -0x7FF..0x800
+ */
+static LONG Get_dir_pl(ENEMY_WORK* pEm);
 
 // functions of EM22_SUB.C
 

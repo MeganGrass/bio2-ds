@@ -9,20 +9,17 @@
  */
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include "DEF\DIV_CK.H"
-#include <ASM.H>
 #include <ABS.H>
-#include <LIBCD.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSND.H>
+#include <STDDEF.H>
 #include "SCA.H"
 #include "EM_SUB.H"
+#include "MAIN.H"
 #include "OM.H"
 #include "OMA.H"
+#include "ROOM.H"
 #include "SUB.H"
+#include "DEF\DIV_CK.H"
 #include "DEF\FLAG.H"
 #include "DEF\SPL_TBL.H"
 
@@ -225,7 +222,7 @@ loop2:
 
         *pSca_data = pT_xz;
         pSca_data++;
-        *pSca_data = (SCA_DATA*)0x0;
+        *pSca_data = NULL;
 
         if (Flg != 0)
         {

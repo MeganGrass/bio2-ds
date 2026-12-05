@@ -10,5 +10,7 @@
 
 // PL_WEP.C and PL_WEP2.C build as one single object
 
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
 #include "PL_WEP.C"
 #include "PL_WEP2.C"

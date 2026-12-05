@@ -2,9 +2,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-unsigned short note2pitch2(unsigned short note, unsigned short fine);
-void sub_80083638(char voice);
-
 /*
     like SsUtKeyOn but on the caller's voice: _SsVmAlloc is not called, so the voice's priority is
     left as it was and the other voices are not aged (the voice's own age is still zeroed).

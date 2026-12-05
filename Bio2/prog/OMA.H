@@ -11,11 +11,10 @@
 #ifndef OMA_H
 #define OMA_H
 
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "DEF\BYTECODE.H"
+#include <LIBGTE.H>
 #include "JOINT.H"
-#include "SCA.H"
+#include "DEF\BYTECODE.H"
 
 // a placed object model: position, collision box(es), display data and one effect part. its leading
 // fields line up with ENEMY_WORK, and some code accesses objects through an ENEMY_WORK pointer

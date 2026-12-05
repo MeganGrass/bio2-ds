@@ -7,9 +7,8 @@
  *
  *  D:\Bio2\prog\SELECT.C
  */
+
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <ASM.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -19,8 +18,6 @@
 #include <STRINGS.H>
 #include "SELECT.H"
 #include "CD.H"
-#include "CONFIG.H"
-#include "DIESPR.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
 #include "MAIN.H"
@@ -28,10 +25,9 @@
 #include "MONITOR.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DIEDEMO.H"
-#include "DOOR.H"
-#include "DEF\FILECODE.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FILECODE.H"
+#include "DEF\MEM_MAP.H"
 
 SELECT_SPRT_DEF Select_sprt_def[12] =    // rectangles of sprite slots 0..11: background pieces and cursor arrows 8, 9
 {
@@ -348,11 +344,6 @@ UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end
 SELECT_VIEW Select_view;    // camera used by Select_view_init and Select_pl_trans
 SELECT_WORK Select_wk;      // overlay work block
 
-/*
-    runs the select screen task: each frame calls the Select_main_proc_tbl
-    routine for Main_no, then animates and draws the models and the message
-    window. never returns here (Select_exit ends the task)
- */
 VOID Select_main(VOID)
 {
     Select_wk.Main_no = 0;
@@ -566,11 +557,6 @@ VOID Select_sprt_init(VOID)
     }
 }
 
-/*
-    reads the PLW file Select_tim_cd[Cursor_no] into pWork and uploads its TIM
-    image (0x1C x 0x20 halfwords, placed by the model's Tpage) and 16-colour
-    CLUT (row 0x1E1 + Clut)
- */
 VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
 {
     TIM_IMAGE tim; // TIM header filled in by ReadTIM
@@ -647,11 +633,6 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
     return pWork;
 }
 
-/*
-    uploads a TIM at texture page G.Ctpage and its CLUT at row 480 + G.Cclut,
-    advancing both, then loads a second CLUT from word 0x4088 of the file one
-    row below
- */
 VOID Select_mapping_tim(ULONG* pTim)
 {
     TIM_IMAGE tim; // TIM header filled in by ReadTIM
@@ -686,18 +667,13 @@ VOID Select_mapping_tim(ULONG* pTim)
 
 VOID Select_bg_load(VOID)
 {
-    Cd_read(SELECT_B_TIM, (ULONG*)TIMFile, 0, (UCHAR*)"Select BG");
+    Cd_read(SELECT_B_TIM, SCRL_BUF, 0, (UCHAR*)"Select BG");
     Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR*)"Select\0\0\0\0\0");
 
     *(USHORT*)&G.Ctpage = 0x0F1A; // Ctpage 0x1A and Cclut 0x0F packed into one halfword store
     Select_mapping_tim(SELECT_HEAP_BASE);
 }
 
-/*
-    Claire model setup: sets the Atd[0] box, positions parts 0xF..0x12 and ORs
-    0x41 (present, keep Workm) into their Be_flg, and parents part 0x13 on part
-    0xB
- */
 VOID Select_claire_set(ENEMY_WORK* pEm)
 {
     register PARTS_W* pP;    // walks the model parts (base of the parts array)
@@ -748,10 +724,6 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     pP[0x13].pOya_parts = (ULONG*)&pRoot->Pos_x;
 }
 
-/*
-    Ada model setup: sets the Atd[0] box and re-parents part 0xF to the root
-    part with its Be_flg cleared
- */
 VOID Select_ada_set(ENEMY_WORK* pEm)
 {
     PARTS_W* pP; // base of the model parts array
@@ -853,7 +825,7 @@ VOID Select_cursor_move(VOID)
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
         {
             pSel->Main_no = 3;
-            Snd_se_stad(0x4060000, (VECTOR*)0);
+            Snd_se_stad(0x4060000, NULL);
             return;
         }
 
@@ -871,7 +843,7 @@ VOID Select_cursor_move(VOID)
                 Select_wk.Cursor_no = 3;
             }
             Select_pl_dir_set();
-            Snd_se_stad(0x4040000, (VECTOR*)0);
+            Snd_se_stad(0x4040000, NULL);
         }
 
         // Right is refused for cursor 2 with LOCK_CURSOR3
@@ -884,7 +856,7 @@ VOID Select_cursor_move(VOID)
                 pSel->Cursor_no = 0;
             }
             Select_pl_dir_set();
-            Snd_se_stad(0x4040000, (VECTOR*)0);
+            Snd_se_stad(0x4040000, NULL);
         }
     }
 
@@ -920,10 +892,6 @@ VOID Select_decide(VOID)
     Select_wk.Main_no = 4;
 }
 
-/*
-    queues background slots 0..7, 10 and 11, in states 0..2 the blinking cursor
-    arrows (slots 8 and 9, not while rotating), and the name label
- */
 VOID Select_sprt_disp(VOID)
 {
     register SELECT_WORK* pSel = &Select_wk; // local alias for global Select_wk state
@@ -1065,10 +1033,6 @@ VOID Select_exit(VOID)
     Task_exit();
 }
 
-/*
-    lights and sorts the GT3 and GT4 polygons of Ada's root part (the
-    vertex-blended mesh, which has Be_flg 0x4000, do not draw)
- */
 VOID Select_ada_disp(ENEMY_WORK* pEm)
 {
     MATRIX mtx1;     // world-screen matrix copy used as the rotation/translation
@@ -1101,10 +1065,6 @@ VOID Select_ada_disp(ENEMY_WORK* pEm)
     SortGT4_neo(pTmd2, pPkt2, Cv, D0);
 }
 
-/*
-    composes the matrices of Ada's parts 0, 1, 2, 5, 9 and 12, runs her five
-    vertex-blend groups (MulJh) and draws the result with Select_ada_disp
- */
 VOID Select_ada_sort(ENEMY_WORK* pEm)
 {
     MATRIX M; // unused, kept only so sp offsets line up
@@ -1134,10 +1094,6 @@ VOID Select_ada_sort(ENEMY_WORK* pEm)
     Select_ada_disp(pEm);
 }
 
-/*
-    runs the character's extra per-frame part step: Op_PartsSort05 for Claire
-    (Id 1), Select_ada_sort for Ada (Id 14)
- */
 VOID Select_pl_sort(ENEMY_WORK* pEm)
 {
     if (pEm->Id == 0x01)
@@ -1150,10 +1106,6 @@ VOID Select_pl_sort(ENEMY_WORK* pEm)
     }
 }
 
-/*
-    runs the light state routine of model Routine_0, moves its light beside the
-    model, recomputes it and loads its light and colour matrices
- */
 VOID Select_light_ctrl(ENEMY_WORK* pEm)
 {
     SELECT_LIGHT* pLt; // light state of this model
@@ -1303,10 +1255,6 @@ VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol)
     pCl->m[2][0] = pCol[2] << 4;
 }
 
-/*
-    builds the model's root rotation, sets the select camera and projection and
-    draws its present parts with ko_joint_trans2. Be_flg and pPos are not used
- */
 VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
 {
     MATRIX M; // unused, kept only so sp offsets line up for the matching build
@@ -1619,10 +1567,6 @@ VOID Select_pl_rot(VOID)
     }
 }
 
-/*
-    copies one 16-byte record template into a message-window record, adding the
-    CLUT of VRAM (0, 0x1EF) to Word2
- */
 VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
 {
     SELECT_MOJI_REC* pD; // destination record
@@ -1637,11 +1581,6 @@ VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
     pDst[3] = pS->Ot + (pS->R << 8) + (pS->G << 16) + (pS->Vis << 24);
 }
 
-/*
-    builds and queues eight DR_MODE packets (tpage 0x9A) in G.Ot1 slots 0..7.
-    they lie sizeof(SELECT_MOJI) past the message work (stride 0x60 per draw
-    buffer, 0xC per packet) and are filled from the last one down
- */
 VOID Select_moji_dm_set(VOID)
 {
     SELECT_MOJI* pM; // message window work
@@ -1657,10 +1596,6 @@ VOID Select_moji_dm_set(VOID)
     } while (i != 0);
 }
 
-/*
-    clears the message window and copies the record templates into its 141
-    records
- */
 VOID Select_moji_init(VOID)
 {
     SELECT_MOJI* pM; // message window work
@@ -1675,13 +1610,6 @@ VOID Select_moji_init(VOID)
     pM->Blink = 0;
 }
 
-/*
-    types pStr into the message window, one printable character every Wait
-    calls (the whole string at once when Wait is 0). ']' starts a new line,
-    '[ddd' sets a pause of ddd calls, '|d' sets the colour number. returns 1
-    and sets *pEnd on the call that reaches the end, else 0; does nothing while
-    *pEnd is set
- */
 ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
 {
     register SELECT_MOJI* pM; // message window work
@@ -1742,7 +1670,7 @@ ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
             pM->Col = 0;
             pM->Row++;
         }
-        Snd_se_stad(0x4100000, (VECTOR*)0);
+        Snd_se_stad(0x4100000, NULL);
 
         pM->pCur++;
         if ((Wait != 0) && (printed != 0))

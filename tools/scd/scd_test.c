@@ -29,6 +29,8 @@
 #include <ctype.h>
 
 #include "scd_gui.h"
+#include <uxtheme.h>
+#include <vsstyle.h>
 
 typedef struct
 {
@@ -296,17 +298,33 @@ int png_write(const char* path, const unsigned char* bgra, int w, int h)
 
 static int g_screen_grab;
 
+/*
+    The pixels of a window as w x hh 32-bit rows. The client area is what the controls draw into a memory DC
+    (PrintWindow without flags: WM_PRINT), because the composed surface of a window that is off screen can
+    hold parts of an older picture or lack parts of it (blank tab strips, tree or editor lines) while the
+    controls draw correctly. The frame and title bar are drawn by the compositor, so they are read from the
+    composed surface; its first read can be out of date and is thrown away.
+*/
 static unsigned char* grab_window(HWND h, int* w, int* hh)
 {
     RECT r;
+    RECT client;
+    POINT org = {0, 0};
     BITMAPINFO bi;
     void* bits = NULL;
+    void* drawn = NULL;
     HDC dc;
     HDC mem;
     HBITMAP bmp;
+    HBITMAP bmp2;
     HGDIOBJ old;
     unsigned char* out;
     size_t sz;
+    int pass;
+    int x0;
+    int y0;
+    int cw;
+    int y;
     GetWindowRect(h, &r);
     *w = r.right - r.left;
     *hh = r.bottom - r.top;
@@ -324,15 +342,39 @@ static unsigned char* grab_window(HWND h, int* w, int* hh)
     dc = GetDC(NULL);
     mem = CreateCompatibleDC(dc);
     bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    bmp2 = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &drawn, NULL, 0);
     old = SelectObject(mem, bmp);
-    if (g_screen_grab)
+    for (pass = 0; pass < (g_screen_grab ? 1 : 2); pass++)
     {
-        BitBlt(mem, 0, 0, *w, *hh, dc, r.left, r.top, SRCCOPY);
+        DwmFlush();
+        Sleep(30);
+        DwmFlush();
+        if (g_screen_grab)
+        {
+            BitBlt(mem, 0, 0, *w, *hh, dc, r.left, r.top, SRCCOPY);
+        }
+        else
+        {
+            PrintWindow(h, mem, 2);
+        }
     }
-    else
+    GetClientRect(h, &client);
+    ClientToScreen(h, &org);
+    x0 = org.x - r.left;
+    y0 = org.y - r.top;
+    cw = client.right;
+    if (!g_screen_grab && bits && drawn && x0 >= 0 && y0 >= 0 && x0 + cw <= *w && y0 + client.bottom <= *hh)
     {
-        PrintWindow(h, mem, 2);
+        SelectObject(mem, bmp2);
+        PrintWindow(h, mem, 0);
+        GdiFlush();
+        for (y = y0; y < y0 + client.bottom; y++)
+        {
+            size_t at = ((size_t)y * (size_t)*w + (size_t)x0) * 4;
+            memcpy((unsigned char*)bits + at, (unsigned char*)drawn + at, (size_t)cw * 4);
+        }
     }
+    GdiFlush();
     sz = (size_t)*w * (size_t)*hh * 4;
     out = (unsigned char*)malloc(sz);
     if (out && bits)
@@ -341,6 +383,7 @@ static unsigned char* grab_window(HWND h, int* w, int* hh)
     }
     SelectObject(mem, old);
     DeleteObject(bmp);
+    DeleteObject(bmp2);
     DeleteDC(mem);
     ReleaseDC(NULL, dc);
     return out;
@@ -1215,6 +1258,192 @@ static int batch_roundtrip(const char* dir, const char* outdir, char* msg, size_
     return fail != 0;
 }
 
+/* ------------------------------------------------------------------------- theme looks */
+
+static INT_PTR CALLBACK look_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
+{
+    (void)h;
+    (void)m;
+    (void)wp;
+    (void)lp;
+    return FALSE;
+}
+
+/*
+    Shows the Find or Replace template of comdlg32 as an inert dialog, off screen and never activated, so that
+    its themed look can be taken: the real dialog is not created in the automation mode.
+*/
+static int finddlg_look(int replace, char* msg, size_t cap)
+{
+    HMODULE m = GetModuleHandleW(L"comdlg32.dll");
+    HRSRC r = m ? FindResourceW(m, MAKEINTRESOURCEW(replace ? 1541 : 1540), (LPCWSTR)RT_DIALOG) : NULL;
+    DWORD n = r ? SizeofResource(m, r) : 0;
+    unsigned char* t = n >= 18 ? (unsigned char*)malloc(n) : NULL;
+    DWORD style;
+    DWORD ex;
+    size_t at;
+    HWND h;
+    RECT o;
+    if (!t)
+    {
+        snprintf(msg, cap, "no template");
+        return 1;
+    }
+    memcpy(t, LockResource(LoadResource(m, r)), n);
+    /* DLGTEMPLATEEX keeps the styles after a signature, the classic template at its start */
+    at = ((WORD*)t)[1] == 0xFFFF ? 12 : 0;
+    memcpy(&style, t + at, 4);
+    style &= ~(DWORD)WS_VISIBLE;
+    memcpy(t + at, &style, 4);
+    at = at ? 8 : 4;
+    memcpy(&ex, t + at, 4);
+    ex |= WS_EX_NOACTIVATE;
+    memcpy(t + at, &ex, 4);
+    dlg_close_modeless();
+    h = CreateDialogIndirectParamW(A.hinst, (DLGTEMPLATE*)t, A.hwnd, look_proc, 0);
+    free(t);
+    if (!h)
+    {
+        snprintf(msg, cap, "cannot create the dialog");
+        return 1;
+    }
+    GetWindowRect(A.hwnd, &o);
+    SetWindowPos(h, NULL, o.left + 200, o.top + 150, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    SetDlgItemTextW(h, 1152, L"Sleep");
+    CheckDlgButton(h, 1041, BST_CHECKED);
+    CheckDlgButton(h, 1057, BST_CHECKED);
+    dark_dialog(h);
+    ShowWindow(h, SW_SHOWNOACTIVATE);
+    g_modeless = h;
+    return 0;
+}
+
+/* runs timers and painting for a while, so that a state transition the control animates has finished */
+static void settle(void)
+{
+    MSG m;
+    int i;
+    for (i = 0; i < 25; i++)
+    {
+        Sleep(20);
+        while (PeekMessageW(&m, NULL, WM_TIMER, WM_TIMER, PM_REMOVE))
+        {
+            DispatchMessageW(&m);
+        }
+        UpdateWindow(A.hwnd);
+    }
+}
+
+/*
+    Takes a screenshot with one item in its hover state: tb <command id index>, tbdown, tabl, tabb or header
+    (of the constant list). The state is set by messages to the control itself and the picture is taken before
+    the control's mouse-leave message is processed.
+*/
+static int hotshot(const char* what, int index, const char* path, char* msg, size_t cap)
+{
+    HWND h = NULL;
+    RECT r = {0, 0, 0, 0};
+    int ok;
+    if (!strcmp(what, "tb") || !strcmp(what, "tbdown"))
+    {
+        TBBUTTON b;
+        if (!SendMessageW(A.tb, TB_GETBUTTON, (WPARAM)index, (LPARAM)&b))
+        {
+            snprintf(msg, cap, "no button %d", index);
+            return 1;
+        }
+        SendMessageW(A.tb, TB_SETHOTITEM, (WPARAM)index, 0);
+        if (what[2])
+        {
+            SendMessageW(A.tb, TB_PRESSBUTTON, (WPARAM)b.idCommand, TRUE);
+        }
+        RedrawWindow(A.hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        settle();
+        ok = screenshot(path, NULL);
+        SendMessageW(A.tb, TB_PRESSBUTTON, (WPARAM)b.idCommand, FALSE);
+        SendMessageW(A.tb, TB_SETHOTITEM, (WPARAM)-1, 0);
+        settle();
+        return !ok;
+    }
+    if (!strcmp(what, "header"))
+    {
+        h = (HWND)SendMessageW(A.clist, LVM_GETHEADER, 0, 0);
+        ok = h && SendMessageW(h, HDM_GETITEMRECT, (WPARAM)index, (LPARAM)&r);
+    }
+    else
+    {
+        h = !strcmp(what, "tabl") ? A.tabl : A.tabb;
+        ok = (int)SendMessageW(h, TCM_GETITEMRECT, (WPARAM)index, (LPARAM)&r) != 0;
+    }
+    if (!ok)
+    {
+        snprintf(msg, cap, "no item %d", index);
+        return 1;
+    }
+    SendMessageW(h, WM_MOUSEMOVE, 0, MAKELPARAM((r.left + r.right) / 2, (r.top + r.bottom) / 2));
+    RedrawWindow(A.hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+    settle();
+    ok = screenshot(path, NULL);
+    SendMessageW(h, WM_MOUSELEAVE, 0, 0);
+    return !ok;
+}
+
+/*
+    A drop-down menu cannot be opened off screen (Windows moves it onto a monitor), so this draws the menu
+    background and item states of the theme data a popup menu uses into a picture.
+*/
+static int menushot(const char* path, char* msg, size_t cap)
+{
+    enum { W = 240, H = 96 };
+    BITMAPINFO bi;
+    void* bits = NULL;
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP bmp;
+    HGDIOBJ old;
+    HGDIOBJ oldf;
+    HTHEME th = OpenThemeData(A.hwnd, L"Menu");
+    static const int states[3] = {1, 2, 3};     /* normal, hot, disabled */
+    static const wchar_t* const names[3] = {L"Normal item", L"Hot item", L"Disabled item"};
+    RECT r = {0, 0, W, H};
+    int i;
+    int ok = 0;
+    memset(&bi, 0, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = W;
+    bi.bmiHeader.biHeight = -H;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    old = SelectObject(dc, bmp);
+    oldf = SelectObject(dc, A.ui_font);
+    if (th && bits)
+    {
+        DrawThemeBackground(th, dc, 9, 0, &r, NULL);            /* MENU_POPUPBACKGROUND */
+        for (i = 0; i < 3; i++)
+        {
+            RECT it = {4, 4 + i * 30, W - 4, 32 + i * 30};
+            DrawThemeBackground(th, dc, 14, states[i], &it, NULL);  /* MENU_POPUPITEM */
+            it.left += 24;
+            DrawThemeText(th, dc, 14, states[i], names[i], -1, DT_LEFT | DT_VCENTER | DT_SINGLELINE, 0, &it);
+        }
+        GdiFlush();
+        ok = png_write(path, (const unsigned char*)bits, W, H);
+    }
+    else
+    {
+        snprintf(msg, cap, "no menu theme");
+    }
+    if (th)
+    {
+        CloseThemeData(th);
+    }
+    SelectObject(dc, oldf);
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    return !ok;
+}
+
 /* ------------------------------------------------------------------------------ commands */
 
 int test_command(const char* line, char* msg, size_t cap)
@@ -1506,6 +1735,26 @@ int test_command(const char* line, char* msg, size_t cap)
     {
         SendMessageW(A.hwnd, WM_ACTIVATEAPP, TRUE, 0);
         return 0;
+    }
+    if (!strcmp(c, "msgdlg") && argc >= 3)
+    {
+        /* the message box of the dark theme with the flags and text given, left open for a screenshot */
+        wchar_t t[1000];
+        u8w(argv[2], t, 1000);
+        message_dialog(t, L"scd", (UINT)strtoul(argv[1], NULL, 0));
+        return 0;
+    }
+    if (!strcmp(c, "finddlg-look") && argc >= 2)
+    {
+        return finddlg_look(!strcmp(argv[1], "replace"), msg, cap);
+    }
+    if (!strcmp(c, "hotshot") && argc >= 4)
+    {
+        return hotshot(argv[1], atoi(argv[2]), argv[3], msg, cap);
+    }
+    if (!strcmp(c, "menushot") && argc >= 2)
+    {
+        return menushot(argv[1], msg, cap);
     }
     if (!strcmp(c, "dlginfo"))
     {

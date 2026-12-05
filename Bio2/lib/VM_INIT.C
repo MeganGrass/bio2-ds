@@ -4,9 +4,6 @@
  * Built like the library (-O2 -G0 -funsigned-char). */
 #include "libsnd_private.h"
 
-extern long SpuInitMalloc(long num, char* top);
-extern void _spu_setInTransfer(long flag);
-
 /* libspu reverb attribute (SpuReverbAttr, 0x14 bytes) */
 struct SpuRevAttr
 {
@@ -27,8 +24,7 @@ extern short kMaxPrograms;
 // SpuInitMalloc is given the table at +8; this member never touches the first 8 bytes
 static char _ss_spu_vm_rec[272];
 
-void _SsVmInit(voiceCount)
-unsigned char voiceCount;
+void _SsVmInit(unsigned char voiceCount)
 {
     SpuVoiceAttr attr;
     unsigned short i;

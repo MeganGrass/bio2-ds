@@ -11,9 +11,7 @@
 #ifndef EM_SET_H
 #define EM_SET_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
-#include "DOOR.H"
 
 // Which enemy overlay is resident in an overlay bank.
 struct tagEM_BIN_INFO
@@ -29,11 +27,11 @@ struct tagDATA_POS
     ULONG Size;   // file size in bytes
 };
 
+extern UCHAR EM_BIN_0_id[];       // enemy overlay load area id object
+
 // Enemy overlay load area: two 0xD000-byte banks, starting at the EM_BIN_0
 // id object linked by makefile.link.
 #define Em_ov_bank ((UCHAR (*)[0xD000])EM_BIN_0_id)
-
-extern UCHAR EM_BIN_0_id[];       // enemy overlay load area id object
 
 /*
     carves G.Enemy_num ENEMY_WORKs (must be nonzero) from G.pFree_work,

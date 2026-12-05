@@ -7,16 +7,11 @@
  *
  *  D:\Bio2\prog\SCE0.H
  */
+
 #ifndef SCE0_H
 #define SCE0_H
-#include "DEF\TYPES.H"
-#include "EM_SUB.H"
 
-struct tagMODEL_LINK_INFO
-{
-    ULONG* Tim_adr;     // TIM (texture) address for the room object model
-    ULONG* Tmd_adr;     // TMD (mesh) address for the room object model
-};
+#include "DEF\TYPES.H"
 
 /*
     One scenario (event script) task. Data is the script read position; Lstack/Lbreak/Lcnt and Ifel_ctr/
@@ -55,9 +50,6 @@ struct tagSCE_TASK
     ULONG R_no_bak;                     // Routine_0..3 of pWork, saved and restored by Plc_stop
 };
 
-// SCE opcode handler (entries of Sce_jmp_tbl, copied to the ScratchPad)
-typedef ULONG (*SCE_JMP_FUNC)(VOID*);
-
 /*
     Scenario state: the 14 script task slots (the first 10 are for the room script and slots 10..13 for the
     door scene), the current script (pCScd), and the per-room cut, enemy and sound bookkeeping.
@@ -81,6 +73,9 @@ struct tagSCENARIO
     UCHAR Se_tmp1;                      // second sound-effect lookup key (em_se_tbl)
     UCHAR Se_vol;                       // Volume_Se saved by the Se_vol opcode, 0xFF = nothing saved
 };
+
+// SCE opcode handler (entries of Sce_jmp_tbl, copied to the ScratchPad)
+typedef ULONG (*SCE_JMP_FUNC)(VOID*);
 
 extern SCENARIO Sce;                    // scenario state, sizeof(SCENARIO) 5236; zero-initialised
 extern SCE_JMP_FUNC Sce_jmp_tbl[143];   // script opcode handler table; the room schedulers copy it to the ScratchPad

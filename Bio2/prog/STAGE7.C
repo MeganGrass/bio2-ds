@@ -7,20 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE7.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "STAGE7.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "DOOR.H"
 
 #include "DEF\STG7_BS.H"
 
 #include "DEF\STG7_XA.H"
 
-/*
-    sets up stage 7: points the BS size, checksum and XA tables at
-    this stage's data, then ends the task
-*/
 VOID Stage7(VOID)
 {
     G.pBs_size = (USHORT*)Bs_size7;

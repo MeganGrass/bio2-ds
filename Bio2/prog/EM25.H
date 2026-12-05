@@ -11,22 +11,6 @@
 #define EM25_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "OBA.H"
-
-// Em25 work kept in the enemy generic Free[] area; starts 4 bytes after ENEMY_WORK.Free.
-#define EF_OF(pE)   ((EM25_FREE*)&(pE)->Free[1])
-#define EF          EF_OF(pEm)
-
-#ifdef OVL_28
-#define EM_MAIN     Em225
-#else
-#define EM_MAIN     Em125
-#endif
-
-#define Rnd()       (((LONG (*)(VOID))Rnd)())  // call through this overlay's return type, not the project prototype
-#define Sca_get_dir (*(INT (*)())Sca_get_dir)  // called unprototyped
 
 struct tagEM25_FREE
 {
@@ -63,6 +47,15 @@ struct tagEM25_FREE
     SHORT Float_ofs;         // accumulated bob offset added to Water + 70 while floating
 };
 
+// Em25 work kept in the enemy generic Free[] area; starts 4 bytes after ENEMY_WORK.Free.
+#define EF_OF(pE)   ((EM25_FREE*)&(pE)->Free[1])
+#define EF          EF_OF(pEm)
+
+#ifdef OVL_28
+#define EM_MAIN     Em225
+#else
+#define EM_MAIN     Em125
+#endif
 
 // functions of EM25.C. in the comments below, Place is 0 floor, 1 ceiling, 2 and 3 wall
 
@@ -325,6 +318,12 @@ static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_dm_ftl112(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    ceiling heavy damage with Type bit 0 set: spawns 1 or 2 children on the first frame, then runs
+    Em25_dm_ftl00
+*/
+static VOID Em25_dm_ftl12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     heavy damage on a wall: with Cont_flg set breaks a leg and resumes the saved move; else
     falls (dm_ftl21_tbl) or, with Type bit 0 set, breaks a leg, spawns children and goes to
     wall40 with Em_next 1
@@ -517,6 +516,12 @@ static VOID Em25_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    shadow state by Kage_routine: 0 shown unless over water, 1 hidden, 2-4 once dead and off
+    water, recolored and widened for 90 frames
+*/
+static VOID Em25_kage_move(ENEMY_WORK* pEm);
+
+/*
     while Water_rno is set: sinks the body below the water line, lets it rise to the surface,
     then bobs it. without water, puts it on the ground and clears Water_flt
 */
@@ -622,6 +627,12 @@ static VOID Em25_Pl_to_dmg(ULONG pl, UCHAR dir);
 static VOID Em25_Pl_to_die(ULONG pl);
 
 /*
+    sets Target_pl and returns the target: the sub-player if present, closer than the player and
+    ranked 1 in L_spl bits 30-31, else the player
+*/
+static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
+
+/*
     at sequence flag 0x100000 plays the next foot_se_tbl sound, or sound 10 if Water is nonzero
 */
 static VOID Set_foot_se(ENEMY_WORK* pEm);
@@ -637,24 +648,6 @@ static VOID Chg_modelcol(ENEMY_WORK* pEm, ULONG Rgb);
     else returns 0
 */
 static LONG Ck_land(ENEMY_WORK* pEm, LONG Fe, LONG Fg, LONG Fw);
-
-/*
-    ceiling heavy damage with Type bit 0 set: spawns 1 or 2 children on the first frame, then runs
-    Em25_dm_ftl00
-*/
-static VOID Em25_dm_ftl12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    shadow state by Kage_routine: 0 shown unless over water, 1 hidden, 2-4 once dead and off
-    water, recolored and widened for 90 frames
-*/
-static VOID Em25_kage_move(ENEMY_WORK* pEm);
-
-/*
-    sets Target_pl and returns the target: the sub-player if present, closer than the player and
-    ranked 1 in L_spl bits 30-31, else the player
-*/
-static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
 
 /*
     counts Spark_cnt down; on every other frame spawns spark effects on up to 3 random

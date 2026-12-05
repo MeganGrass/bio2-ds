@@ -11,9 +11,8 @@
 #ifndef TRANS_H
 #define TRANS_H
 
-#include <LIBGPU.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
+#include <LIBGPU.H>
 
 // polygon transform buffers: two frames of POLY_FT4 quads, double-buffered by Cbuf_id, and the keep
 // pointer marking the next free quad in the current frame
@@ -21,9 +20,7 @@ struct TRANS
 {
     POLY_FT4 Prim_poly_ft4[2][384]; // double-buffered POLY_FT4 work area
     POLY_FT4* pPoly_ft4_keep;       // next free quad in the current buffer
-
-    // never read or written; keeps the struct's extent so the next global lands at its fixed offset
-    UCHAR Unknown_tail[4];
+    UCHAR Unknown_tail[4];          // never read or written; keeps the struct's extent so the next global lands at its fixed offset
 };
 
 /*
@@ -36,6 +33,15 @@ VOID Prim_trans(VOID);
     sets the keep pointer to the head of the current frame's POLY_FT4 buffer
  */
 VOID Trans_pointer_set(VOID);
+
+#ifdef _TRANS_C_
+
+/*
+    sets the GTE rotation and translation matrices to the world-space matrix. no caller
+ */
+static inline VOID Trans_ws_set(VOID);
+
+#endif      // _TRANS_C_
 
 /*
     effect sprite pass over Esp[95] down to Esp[0]: for each entry with Be_flg bits 0xA000 set,
@@ -67,13 +73,4 @@ VOID Esp_trans_3d(POLY_FT4* pP, ESP_WORK* pEff, ULONG Def_size, ULONG nSpr, LONG
  */
 VOID Trans_work_init(VOID);
 
-#ifdef _TRANS_C_
-
-/*
-    sets the GTE rotation and translation matrices to the world-space matrix. no caller
- */
-static inline VOID Trans_ws_set(VOID);
-
-#endif      // _TRANS_C_
-
-#endif /* TRANS_H */
+#endif      // TRANS_H

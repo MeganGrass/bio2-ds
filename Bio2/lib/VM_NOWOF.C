@@ -4,8 +4,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
-
 void sub_80083638(char voice)
 {
     _svm_voice[voice].unk04 = 0;

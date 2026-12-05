@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\SCD_DEF.H
+ *  tools\scd\SCD_DEF.H
  */
 
 /*
@@ -13,7 +13,7 @@
     numbers and the operand values that the opcodes of SCD_OP.H take. Every room script
     decompiled by tools\scd\scd.exe includes SCENARIO.H, this file and SCD_OP.H.
 
-    The constants are split by owner:
+    The constants are split by owner (this file and SCD_OP.H are in tools\scd, the others in Bio2\def):
 
         SCENARIO.H     compiled into the game; the Aot Ids and types, the flag banks (FLAG_*),
                        the comparison operators (CMP_*), the arithmetic operators (CALC_*), the
@@ -62,9 +62,9 @@
 #ifndef SCD_DEF_H
 #define SCD_DEF_H
 
-#include "SCENARIO.H"
-#include "FLAG.H"
-#include "CONTROLLER.H"
+#include "../../Bio2/def/SCENARIO.H"
+#include "../../Bio2/def/FLAG.H"
+#include "../../Bio2/def/CONTROLLER.H"
 
 // Bit index of a flag mask, counted from the most significant bit of the 32-bit word: BIT(1UL << 31) is 0,
 // BIT(1UL << 0) is 31. The mask must have exactly one bit set. Ck, Set and the SCE_FLAG_CHG payload take the result.

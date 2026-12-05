@@ -9,23 +9,20 @@
  */
 
 #include "DEF\TYPES.H"
-#include "ST_SUB02.H"
 #include <ASM.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
 #include "ST_SUB01.H"
 #include "CD.H"
-#include "DEF\CONTROLLER.H"
-#include "GAME.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "SND.H"
 #include "STATUS.H"
-#include "ST_SUB00.H"
 #include "ST_SUB04.H"
-#include "DOOR.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
+#include "DEF\MEM_MAP.H"
 
 SHORT Move_x;   // pulse value 0..0x3F that colours the item box highlight lines
 USHORT sw;      // pulse direction of Move_x, non-zero = falling
@@ -38,7 +35,7 @@ VOID St_init01(VOID)
 
     pSt = &St;
 
-    Cd_read(ITEMALL_PIX, (ULONG*)St_item_img, 0, (UCHAR*)"ITEM_ALL");
+    Cd_read(ITEMALL_PIX, (ULONG*)ST_ITEM_IMG, 0, (UCHAR*)"ITEM_ALL");
     pSt->Main_rtn = 1;
     St.Sub_rtn0 = 3;
 
@@ -52,7 +49,7 @@ VOID St_init01(VOID)
 
     pG = &G;
     Pix_trans_pl(7, pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id,
-        (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id * 0x4B0));
+        (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[pSt->Ibox_sel].Id * 0x4B0));
 
     Move_x = 1;
     sw = 0;
@@ -62,7 +59,7 @@ VOID St_init01(VOID)
     {
         i--;
         Pix_trans_pl(i * 3 + 10, pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id,
-            (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id * 0x4B0));
+            (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id * 0x4B0));
     } while (i != 0);
 
     Fade_set(0x200, -0x1800, 7, 1);
@@ -107,13 +104,13 @@ VOID St_select_menu_m(VOID)
 
         St.Icursol_main = 1;
         (*pRtn)++;
-        Snd_se_stad(0x4040000, (VECTOR*)0x0);
+        Snd_se_stad(0x4040000, NULL);
     }
     else
     {
         if ((G.Key_trg & (KEY_CONFIRM | KEY_CANCEL)) != 0)
         {
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
             St.Sub_rtn0 = 0;
         }
     }
@@ -188,22 +185,22 @@ VOID St_select_item_m(VOID)
             }
             if (c_old != (ULONG)pSt->Icursol_main)
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
         {
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
             pSt->Sub_rtn1 = 1;
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 0;
         }
         else if ((G.Key_trg & KEY_STATUS) != 0 && St.Exit_flg == 1)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             // state 1 is St_fade_out_wait, so St_fade_out_set is skipped and no fade-out is started
             St.Sub_rtn0 = 1;
         }
@@ -214,42 +211,42 @@ VOID St_select_item_m(VOID)
         {
             if ((pG->Padd1 & 0x1000) != 0)
             {
-                Snd_se_stad(0x2140000, (VECTOR*)0x0);
+                Snd_se_stad(0x2140000, NULL);
                 pSt->Sub_rtn1 = 2;
                 id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;
-                Pix_trans_pl(7, id, (ULONG*)(St_item_img + id * 0x4B0));
+                Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
                 break;
             }
             if ((pG->Padd1 & 0x4000) != 0)
             {
-                Snd_se_stad(0x2140000, (VECTOR*)0x0);
+                Snd_se_stad(0x2140000, NULL);
                 pSt->Sub_rtn1 = 3;
                 id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;
-                Pix_trans_pl(7, id, (ULONG*)(St_item_img + id * 0x4B0));
+                Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
                 break;
             }
             // scrolling by five slots continues in case 2 at no_name_disp
             if ((pG->Padd1 & 4) != 0)
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 nsel = pSt->Ibox_sel - 5;
                 goto no_name_disp;
             }
             if ((pG->Padd1 & 8) != 0)
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 nsel = pSt->Ibox_sel + 5;
                 goto no_name_disp;
             }
         }
         if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0x0);
+            Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn1 = 0;
         }
         else if ((pG->Key_trg & KEY_CONFIRM) != 0)
         {
-            Snd_se_stad(0x4060000, (VECTOR*)0x0);
+            Snd_se_stad(0x4060000, NULL);
             pSt->Sub_rtn1 = 4;
         }
         break;
@@ -264,7 +261,7 @@ VOID St_select_item_m(VOID)
             }
             else
             {
-                Snd_se_stad(0x2140000, (VECTOR*)0x0);
+                Snd_se_stad(0x2140000, NULL);
             }
             pSt->Ibox_moxe = 0;
             pSt->Sub_rtn2 = 0;
@@ -273,11 +270,11 @@ no_name_disp:
             pSt->Ibox_sel = nsel & 0x3F;
             __asm__ volatile ("" : : : "memory");  // forces Ibox_sel to reload from memory after the masked store above
             id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;
-            Pix_trans_pl(7, id, (ULONG*)(St_item_img + id * 0x4B0));
+            Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
             for (i = 0; i < 5; i++)
             {
                 id = (ULONG)pG->SaveData.Item_boxwork[((ULONG)pSt->Ibox_sel + i) & 0x3F].Id;
-                Pix_trans_pl(10 + i * 3, id, (ULONG*)(St_item_img + id * 0x4B0));
+                Pix_trans_pl(10 + i * 3, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
             }
         }
         else
@@ -308,17 +305,17 @@ no_name_disp:
             }
             else
             {
-                Snd_se_stad(0x2140000, (VECTOR*)0x0);
+                Snd_se_stad(0x2140000, NULL);
             }
             pSt->Ibox_moxe = 0;
             pSt->Sub_rtn2 = 0;
             pSt->Ibox_sel = (pSt->Ibox_sel + 1) & 0x3F;
             id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;
-            Pix_trans_pl(7, id, (ULONG*)(St_item_img + id * 0x4B0));
+            Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
             for (i = 0; i < 5; i++)
             {
                 id = (ULONG)pG->SaveData.Item_boxwork[((ULONG)pSt->Ibox_sel + i) & 0x3F].Id;
-                Pix_trans_pl(10 + i * 3, id, (ULONG*)(St_item_img + id * 0x4B0));
+                Pix_trans_pl(10 + i * 3, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
             }
         }
         else
@@ -433,7 +430,7 @@ num_add:
                         pG->SaveData.Item_boxwork[sel].Num = 0;
                         pG->SaveData.Item_boxwork[sel].Size = 0;
 
-                        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+                        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
                         return;
                     }
                 }
@@ -464,8 +461,8 @@ num_add:
         pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
         pG->SaveData.Item_boxwork[sel].Size = bk_work.Size;
 
-        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-        Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+        Pix_trans(main_idx / 2 + main_idx, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
 
         Sort_item();
         break;
@@ -506,9 +503,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = bk_work.Size;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(0, (ULONG*)(St_item_img + pG->SaveData.Item_work[0].Id * 0x4B0));
-            Pix_trans(1, (ULONG*)(St_item_img + (pG->SaveData.Item_work[0].Id + 0x56) * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(0, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_work[0].Id * 0x4B0));
+            Pix_trans(1, (ULONG*)(ST_ITEM_IMG + (pG->SaveData.Item_work[0].Id + 0x56) * 0x4B0));
         }
         break;
 
@@ -552,8 +549,8 @@ no_space:
         pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
         pG->SaveData.Item_boxwork[sel].Size = 3;
 
-        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-        Pix_trans(space_num / 2 + space_num, (ULONG*)(St_item_img + pG->SaveData.Item_work[space_num].Id * 0x4B0));
+        Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+        Pix_trans(space_num / 2 + space_num, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_work[space_num].Id * 0x4B0));
         break;
 
     case 3:
@@ -574,9 +571,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = 3;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
-            Pix_trans((main_idx + 1) / 2 + main_idx + 1, (ULONG*)(St_item_img + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+            Pix_trans((main_idx + 1) / 2 + main_idx + 1, (ULONG*)(ST_ITEM_IMG + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
         }
         else
         {
@@ -595,9 +592,9 @@ no_space:
             pG->SaveData.Item_boxwork[sel].Num = bk_work.Num;
             pG->SaveData.Item_boxwork[sel].Size = 3;
 
-            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(St_item_img + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
-            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(St_item_img + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
-            Pix_trans((main_idx - 1) / 2 + main_idx - 1, (ULONG*)(St_item_img + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
+            Pix_trans_pl(16, pG->SaveData.Item_boxwork[sel].Id, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[sel].Id * 0x4B0));
+            Pix_trans(main_idx / 2 + main_idx, (ULONG*)(ST_ITEM_IMG + (pG->SaveData.Item_work[main_idx].Id + 0x56) * 0x4B0));
+            Pix_trans((main_idx - 1) / 2 + main_idx - 1, (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_work[main_idx].Id * 0x4B0));
         }
         break;
     }
@@ -634,18 +631,18 @@ VOID St_init_itembox(VOID)
         {0, 164, 55, 12},    // 23 //
         {144, 46, 47, 10}    // 24 //
     };
-    register POLY_FT4* pft4;    // write cursor in the St_prim_a poly-FT4 buffer
-    register POLY_F4* pf4;      // write cursor in the St_prim_b poly-F4 buffer
-    auto LINE_F2* lf2;          // write cursor in the St_prim_c line buffer
-    register SPRT* sp;          // write cursor in the St_prim_d sprite buffer
+    register POLY_FT4* pft4;    // write cursor in the ST_PRIM_A poly-FT4 buffer
+    register POLY_F4* pf4;      // write cursor in the ST_PRIM_B poly-F4 buffer
+    auto LINE_F2* lf2;          // write cursor in the ST_PRIM_C line buffer
+    register SPRT* sp;          // write cursor in the ST_PRIM_D sprite buffer
     register ULONG clut;        // CLUT id shared by the item box sprites
     register ULONG i;  // sprite, quad or line index, counted down
     register ULONG j;  // copy counter, counted down from 2
 
-    pft4 = St_prim_a;
-    pf4 = St_prim_b;
-    lf2 = St_prim_c;
-    sp = St_prim_d;
+    pft4 = ST_PRIM_A;
+    pf4 = ST_PRIM_B;
+    lf2 = ST_PRIM_C;
+    sp = ST_PRIM_D;
     clut = GetClut(0, 0x1E7);
 
     // init the item box frame and button sprites
@@ -763,10 +760,10 @@ static SHORT Ibox_pos_tbl[25][2] =
 
 VOID St_disp_itembox(VOID)
 {
-    register POLY_FT4* pft4;    // cursor in the St_prim_a poly-FT4 buffer (2 entries per quad, one per draw buffer)
-    register POLY_F4* pf4;      // cursor in the St_prim_b poly-F4 buffer
-    register LINE_F2* lf2;      // cursor in the St_prim_c line buffer
-    register SPRT* sp;          // cursor in the St_prim_d sprite buffer
+    register POLY_FT4* pft4;    // cursor in the ST_PRIM_A poly-FT4 buffer (2 entries per quad, one per draw buffer)
+    register POLY_F4* pf4;      // cursor in the ST_PRIM_B poly-F4 buffer
+    register LINE_F2* lf2;      // cursor in the ST_PRIM_C line buffer
+    register SPRT* sp;          // cursor in the ST_PRIM_D sprite buffer
     register ULONG* pOt;        // ordering table slot for the box frame and sprites
     register ULONG* pOt2;       // ordering table slot (6) for the box item icon quads; the frame and sprites use slot 2
     register ULONG x;           // item box screen origin X (Ibox_pos_x)
@@ -780,10 +777,10 @@ VOID St_disp_itembox(VOID)
 
     pG = &G;
     pSt = &St;
-    pft4 = St_prim_a;
-    pf4 = St_prim_b;
-    lf2 = St_prim_c;
-    sp = St_prim_d;
+    pft4 = ST_PRIM_A;
+    pf4 = ST_PRIM_B;
+    lf2 = ST_PRIM_C;
+    sp = ST_PRIM_D;
 
     pOt = &G.Ot0[pG->Cbuf_id][2];
     pOt2 = &G.Ot0[pG->Cbuf_id][6];

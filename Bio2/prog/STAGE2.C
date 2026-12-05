@@ -7,20 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE2.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "STAGE2.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "DOOR.H"
 
 #include "DEF\STG2_BS.H"
 
 #include "DEF\STG2_XA.H"
 
-/*
-    stage 2 setup: points the BS size, checksum and XA tables at this
-    stage's data, then ends the task
-*/
 VOID Stage2(VOID)
 {
     G.pBs_size = (USHORT*)Bs_size2;

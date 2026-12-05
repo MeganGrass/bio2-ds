@@ -7,16 +7,15 @@
  *
  *  D:\Bio2\prog\SPL_SP.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include <MEMORY.H>
+#include <STDDEF.H>
 #include "SPL_SP.H"
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
 #include "SABUN.H"
 #include "DEF\SPL_TBL.H"
@@ -24,16 +23,16 @@
 // dispatch table for Spl_Sp_Move, indexed [Id - 0x40][Routine_1]
 static CODE_PTR Spl_sp[24][8] =
 {
-    { Spl_sp40_00, 0, 0, 0, 0, 0, 0, 0 },            // 0 (Id 0x40) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 1 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 2 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 3 //
-    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            // 4 (Id 0x44) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 5 //
-    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            // 6 (Id 0x46) //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 7 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 8 //
-    { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 9 //
+    { Spl_sp40_00, 0, 0, 0, 0, 0, 0, 0 },            //  0 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  1 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  2 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  3 //
+    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            //  4 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  5 //
+    { Spl_sp44_00, 0, 0, 0, 0, 0, 0, 0 },            //  6 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  7 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  8 //
+    { 0, 0, 0, 0, 0, 0, 0, 0 },                      //  9 //
     { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 10 //
     { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 11 //
     { 0, 0, 0, 0, 0, 0, 0, 0 },                      // 12 //
@@ -253,7 +252,7 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         if (((UINT)(pEm->Move_cnt - 0x24) < 0x13) && ((pEm->Move_cnt & 3) == 0))
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR*)0);
+            Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, NULL);
         }
         if (pEm->Move_cnt == 70)
         {
@@ -311,7 +310,7 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
             if ((pEm->Timer0 & 7) == 0)
             {
                 pP_ptr = pEm->pSin_parts_ptr;
-                Esp_call(0x20FA0, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR*)0);
+                Esp_call(0x20FA0, pEm->Cdir_y, &pP_ptr->Workm, NULL);
             }
         }
         if (pEm->Timer0-- == 0)
@@ -527,7 +526,7 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         if (((UINT)(pEm->Move_cnt - 0x24) < 0x13) && ((pEm->Move_cnt & 3) == 0))
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, (SVECTOR*)0);
+            Esp_call(0x21770, pEm->Cdir_y, &pP_ptr->Workm, NULL);
         }
         if (pEm->Move_cnt == 70)
         {

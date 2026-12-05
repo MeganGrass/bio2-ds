@@ -11,19 +11,6 @@
 #define EM26_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "SPL_AUTO.H"
-
-#define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1]) // the overlay's EM26_FREE starts one word (4 bytes) past ENEMY_WORK.Free
-
-#ifdef OVL_29
-#define EM_MAIN     Em226
-#define PLDAMAGE_EM Pldamage_Em226
-#else
-#define EM_MAIN     Em126
-#define PLDAMAGE_EM Pldamage_Em126
-#endif
 
 struct tagEM26_FREE
 {
@@ -46,6 +33,15 @@ struct tagEM26_CATCH_TBL
     SHORT fz;     // catch-hold position offset, z
 };
 
+#define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1]) // the overlay's EM26_FREE starts one word (4 bytes) past ENEMY_WORK.Free
+
+#ifdef OVL_29
+#define EM_MAIN     Em226
+#define PLDAMAGE_EM Pldamage_Em226
+#else
+#define EM_MAIN     Em126
+#define PLDAMAGE_EM Pldamage_Em126
+#endif
 
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down

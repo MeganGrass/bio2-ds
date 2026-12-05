@@ -11,6 +11,18 @@
 #ifndef _LOADTASK_H_
 #define _LOADTASK_H_
 
+// overlay load-address cells, defined in LOADTASK.C; each holds an overlay's load destination, and
+// Ld_task_tbl[].Ld_adr takes their address
+extern ULONG* Title_adr;       // TITLE.BIN load destination
+extern ULONG* Diedemo_adr;     // DIEDEMO.BIN load destination
+extern ULONG* Ending_adr;      // ENDING.BIN load destination
+extern ULONG* Mem_card_adr;    // MEM_CARD.BIN load destination
+extern ULONG* Select_adr;      // SELECT.BIN load destination
+extern ULONG* Config_adr;      // CONFIG.BIN load destination
+extern ULONG* Opening_adr;     // OPENING.BIN load destination
+extern ULONG* Result_adr;      // RESULT.BIN load destination
+extern ULONG* Stage_adr;       // STAGE1..STAGE7.BIN load destination
+
 // overlay task table: File_no indexes FILECODE.H, Func is the overlay's task entry point,
 // Ld_adr is the address of its load-destination cell
 static LOADTASK Ld_task_tbl[15] =

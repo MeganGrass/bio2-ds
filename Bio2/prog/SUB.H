@@ -20,8 +20,6 @@ struct tagMEMORY_MANAGE
     ULONG Size;     // allocated block size in bytes
 };
 
-// prototypes
-
 /*
     clears a rectangle of VRAM to black
  */
@@ -91,7 +89,11 @@ ULONG Flg_ck(ULONG* p, ULONG x);
 /*
     rotates vector p by dir around the y axis into q
  */
+#if defined(SUB_TU_ALT_DECL)
+INT Rot_vector(INT dir, SVECTOR* p, SVECTOR* q);
+#else
 VOID Rot_vector(SHORT dir, SVECTOR* p, SVECTOR* q);
+#endif
 
 /*
     rotates vector p by dir around the y axis, then applies parent matrix
@@ -158,9 +160,5 @@ ULONG Get_work(VOID** p, ULONG Size);
     no caller found
  */
 ULONG Free_work(VOID** p);
-
-// SUB.C statics (no extern): Svec and Tmp_matrix (separate copies local to Rot_vector and to
-// Rot_vector_super), Svec local to Set_front_pos, and pStack_bak (saved stack pointer;
-// SetSpadStack stores sp there)
 
 #endif // SUB_H

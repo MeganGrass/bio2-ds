@@ -79,6 +79,7 @@ static HFONT g_gfont;
 static int g_gw;
 static CHARRANGE g_sel0;
 static int g_first0;
+static POINT g_scroll0;
 static int g_mod0;
 static int g_tom_undo_ok = 1;
 static unsigned long g_hl_ms;
@@ -652,6 +653,8 @@ void ed_set_utf8(const char* text, int len)
     ed_highlight(0);
     g_clean_hash = text_hash();
     snapshot_clean_lines();
+    /* no notifications are handled while the text is set */
+    status_caret();
     InvalidateRect(A.gutter, NULL, FALSE);
     layout();
 }
@@ -745,6 +748,7 @@ static void begin_format(void)
     SendMessageW(A.edit, WM_SETREDRAW, FALSE, 0);
     SendMessageW(A.edit, EM_EXGETSEL, 0, (LPARAM)&g_sel0);
     g_first0 = (int)SendMessageW(A.edit, EM_GETFIRSTVISIBLELINE, 0, 0);
+    SendMessageW(A.edit, EM_GETSCROLLPOS, 0, (LPARAM)&g_scroll0);
     SendMessageW(A.edit, EM_HIDESELECTION, TRUE, 0);
     if (g_tom)
     {
@@ -756,13 +760,21 @@ static void begin_format(void)
 static void end_format(void)
 {
     int first;
+    POINT pos;
     SendMessageW(A.edit, EM_EXSETSEL, 0, (LPARAM)&g_sel0);
+    SendMessageW(A.edit, EM_HIDESELECTION, FALSE, 0);
+    /* selecting the runs scrolls the view in both directions: put it back where it was */
+    SendMessageW(A.edit, EM_GETSCROLLPOS, 0, (LPARAM)&pos);
+    if (pos.x != g_scroll0.x || pos.y != g_scroll0.y)
+    {
+        SendMessageW(A.edit, EM_SETSCROLLPOS, 0, (LPARAM)&g_scroll0);
+    }
+    /* the first visible line is checked as well */
     first = (int)SendMessageW(A.edit, EM_GETFIRSTVISIBLELINE, 0, 0);
     if (first != g_first0)
     {
         SendMessageW(A.edit, EM_LINESCROLL, 0, g_first0 - first);
     }
-    SendMessageW(A.edit, EM_HIDESELECTION, FALSE, 0);
     if (g_tom)
     {
         long cnt = 0;
@@ -1731,6 +1743,8 @@ void ed_text_changed(void)
     }
     A.gen_edit++;
     g_linemod_valid = 0;
+    /* the control reports the new selection before the change: only now is the line table read again */
+    status_caret();
     ed_clear_squiggles();
     SetTimer(A.hwnd, TM_HL, 60, NULL);
     check_schedule();
@@ -1782,17 +1796,6 @@ void ed_caret_changed(void)
         }
     }
     status_refresh();
-    {
-        int a;
-        int b;
-        ed_sel(&a, &b);
-        if (b > a)
-        {
-            char t[64];
-            snprintf(t, sizeof(t), "Ln %d, Col %d (%d selected)", ed_line_of(b) + 1, b - ed_line_start(ed_line_of(b)) + 1, b - a);
-            status_set(1, t);
-        }
-    }
     ed_assist_selchange();
 }
 
@@ -2073,6 +2076,10 @@ void ed_find_command(int id)
     A.fr.lpstrReplaceWith = A.replbuf;
     A.fr.wReplaceWithLen = 256;
     A.find_dlg = id == ID_EDIT_REPLACE ? ReplaceTextW(&A.fr) : FindTextW(&A.fr);
+    if (A.find_dlg)
+    {
+        dark_dialog(A.find_dlg);
+    }
 }
 
 void ed_handle_findmsg(LPARAM lp)

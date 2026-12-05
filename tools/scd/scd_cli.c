@@ -596,14 +596,19 @@ static void usage(void)
             "                                             run a script of editor commands against a window kept off screen\n"
             "                                             (messages go to its own window only; the process ends within 30 s)\n"
             "\n"
-            "headers (SCENARIO.H, SCD_DEF.H, SCD_OP.H) are searched in the directory of the input file,\n"
-            "then in each -I directory (at most %d), then in ..\\..\\Bio2\\def relative to the directory\n"
-            "of scd.exe; a scd.exe kept outside tools\\scd\\ needs -I <path to Bio2\\def>.\n",
+            "headers are searched in the directory of the input file, then in each -I directory (at most\n"
+            "%d), then in ..\\..\\Bio2\\def relative to the directory of scd.exe (SCENARIO.H, FLAG.H,\n"
+            "CONTROLLER.H), then in the directory of scd.exe (SCD_DEF.H, SCD_OP.H). SCD_DEF.H includes the\n"
+            "Bio2\\def headers relative to tools\\scd\\. A scd.exe kept outside tools\\scd\\ needs\n"
+            "-I <path to Bio2\\def> -I <path to tools\\scd>.\n",
             SCD_MAX_INC);
 }
 
-/* The default header directory is ..\..\Bio2\def relative to the directory of scd.exe. */
-static void default_dir(const char* argv0, char* out, size_t cap)
+/*
+    The default header directory is ..\..\Bio2\def relative to the directory of scd.exe; the tool
+    directory is the directory of scd.exe.
+*/
+static void default_dirs(const char* argv0, char* out, size_t cap, char* tool, size_t toolcap)
 {
     char exe[MAX_PATH_S];
     char dir[MAX_PATH_S];
@@ -618,6 +623,7 @@ static void default_dir(const char* argv0, char* out, size_t cap)
     }
 #endif
     dir_of(exe, dir, sizeof(dir));
+    snprintf(tool, toolcap, "%s", dir[0] ? dir : ".");
     snprintf(out, cap, "%s%s..\\..\\Bio2\\def", dir, dir[0] ? "\\" : "");
 }
 
@@ -627,9 +633,11 @@ int scd_cli_main(int argc, char** argv)
     int n = 1;
     ScdConfig cfg;
     char defdir[MAX_PATH_S];
+    char tooldir[MAX_PATH_S];
     memset(&cfg, 0, sizeof(cfg));
-    default_dir(argv[0], defdir, sizeof(defdir));
+    default_dirs(argv[0], defdir, sizeof(defdir), tooldir, sizeof(tooldir));
     cfg.def_dir = defdir;
+    cfg.tool_dir = tooldir;
     /* -I <dir> and -I<dir> may appear anywhere; the remaining arguments are the command */
     for (a = 1; a < argc; a++)
     {

@@ -11,12 +11,20 @@
 // enemy 3B; linked into two overlays from the same source (EM3B01 and EM3B00),
 // only the enemy-number-specific entry name differs (Em13b/Em23b), selected
 // by OVL_3C
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
 #include "EM3B.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
+#include "ROOT_CK.H"
+#include "SND.H"
+#include "SUB.H"
 
 #define EF    ((EM3B_FREE*)ENEMY_FREE(pEm))    // this enemy's work variables, kept in its generic Free[] area
-
-extern GLOBAL G;             // game-global state
-extern MATRIX GsIDMATRIX;    // identity rotation matrix
 
 // life tables named for enemies 23, 2A and 2B (and a second _flg40 set); no
 // code in this file reads them

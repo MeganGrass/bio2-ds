@@ -8,11 +8,24 @@
  *  D:\Bio2\prog\EM20.C
  */
 
+// ROOT_CK.H declares some functions for this file with an INT return type, which the matching build needs
+#define ROOT_CK_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM20.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
+#include "PAD.H"
+#include "ROOM.H"
+#include "ROOT_CK.H"
+#include "SND.H"
+#include "SPL_AUTO.H"
 #include "DEF\FLAG.H"
-
-extern GLOBAL G;              // global game state
-extern MATRIX GsIDMATRIX;     // identity matrix used by the ESP calls
 
 // Em20 life, normal difficulty
 static USHORT Em20_life[16] =

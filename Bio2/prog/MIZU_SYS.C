@@ -13,16 +13,14 @@
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
-#include <STRINGS.H>
-#include "ROOM.H"
 #include "MIZU_SYS.H"
 #include "EM_SUB.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "OMA.H"
+#include "ROOM.H"
 #include "SCE0.H"
-#include "SCE_AT.H"
-
+#include "DEF\GTE_OPS.H"
 #include "DEF\MIZU_TBL.H"
 
 VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)

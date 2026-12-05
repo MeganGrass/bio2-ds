@@ -7,27 +7,26 @@
  *
  *  D:\Bio2\prog\SPL_SCE.C
  */
+
 #define _SPL_SCE_C_
 
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_GOTO00_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "MAIN.H"
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
 #include "SPL_SCE.H"
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "OMA.H"
 #include "ROOT_CK.H"
 #include "SCA.H"
 #include "SND.H"
 #include "SPL.H"
-#include "SUB.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "SPL_AUTO.H"
+#include "SUB.H"
 #include "DEF\SPL_TBL.H"
 
 /* dispatch table for pEm->Routine_1 (33 entries). Entries 0x0E-0x11, 0x13 and 0x14 are empty handlers, 0x16-0x1A
@@ -460,7 +459,7 @@ static VOID Spl_sce20(register ENEMY_WORK* pEm)
 {
     SVECTOR Sv;                                 // zero offset passed to Esp_call
     UCHAR Em10_pldie00_mot[2] = { 0xF, 0x11 };  // declared but never read
-    LONG Rnd_a;                                 // Rnd_s32 result, shifted into the Esp_call angle argument
+    LONG Rnd_a;                                 // Rnd() result, shifted into the Esp_call angle argument
     LONG Rt;                                    // Routine_2 widened so the compare is signed
 
     // compares the zero-extended byte as a signed value, hence the LONG copy
@@ -499,7 +498,7 @@ after_timer3:
         Sv.vx = 0;
         Sv.vy = 0;
         Sv.vz = 0;
-        Esp_call((Rnd_s32() << 3) + 0x400, Rnd_s32() << 4, &pP_ptr[8].Workm, &Sv);
+        Esp_call((Rnd() << 3) + 0x400, Rnd() << 4, &pP_ptr[8].Workm, &Sv);
     }
     if ((UINT)(pEm->Move_cnt - 100) < 5)
     {
@@ -508,7 +507,7 @@ after_timer3:
             Sv.vx = 0;
             Sv.vy = 0;
             Sv.vz = 0;
-            Rnd_a = Rnd_s32();
+            Rnd_a = Rnd();
             Esp_call(0x1000, Rnd_a << 4, &pP_ptr[8].Workm, &Sv);
         }
         {
@@ -516,7 +515,7 @@ after_timer3:
             Sv.vx = 0;
             Sv.vy = 0;
             Sv.vz = 0;
-            Rnd_a = Rnd_s32();
+            Rnd_a = Rnd();
             Esp_call(0x1400, Rnd_a << 4, &pP_ptr[8].Workm, &Sv);
         }
         {
@@ -604,9 +603,9 @@ static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register
     // footstep side for Snd_se_walk: 4 for one foot, 7 for the other, from bit 0x2000 of the current sequence word
     USHORT lr;  // foot-sound selector taken from the sequence word
 
-    // turn rate is Sce_free0, negated when Spd_x is negative; called through a LONG-typed function pointer so
-    // the unnarrowed product reaches Goto00
-    ((VOID (*)(ENEMY_WORK*, LONG, LONG, LONG))Goto00)(pEm, (LONG)pEm->Dest_x, (LONG)pEm->Dest_z, (1 - ((USHORT)pEm->Spd_x >> 0xF) * 2) * pEm->Sce_free0);
+    // turn rate is Sce_free0, negated when Spd_x is negative; Goto00 takes an INT Add_dir in this file, so the
+    // product is passed unnarrowed
+    Goto00(pEm, (LONG)pEm->Dest_x, (LONG)pEm->Dest_z, (1 - ((USHORT)pEm->Spd_x >> 0xF) * 2) * pEm->Sce_free0);
     Add_speedXZ(pEm, 0);
     if ((*pEm->pNow_seq & 0x4000) != 0)
     {

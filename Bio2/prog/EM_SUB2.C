@@ -9,13 +9,12 @@
  */
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "EM_SUB2.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "SCA.H"
 #include "SUB.H"
 #include "DEF\DIV_CK.H"

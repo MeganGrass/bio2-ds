@@ -11,11 +11,6 @@
 #define EM2F_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "SPL.H"
-#include "JOINT.H"
-#include "ESP.H"
-#include "OBA.H"
 
 // same layout as EM2F_FREE, with one added byte at offset 0x18 from ENEMY_FREE
 typedef struct
@@ -47,9 +42,6 @@ typedef struct
 #else
 #define EM_MAIN Em12f
 #endif
-
-#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck) // takes/returns 16-bit values here, unlike EM_SUB.H's declaration
-
 
 /*
     per-frame entry point of one ivy; does nothing while G.Stop_flg bit 29
@@ -173,19 +165,16 @@ static VOID Em2f_move_hole(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     floor-hole idle: plays motion 1 or 2; starts the attack when the player
-    is within 2000 and No_atck is 0, except for Type 0x2021. declared without
-    a prototype and called with no arguments, so pEm, Kan and Seq are what
-    is left in the argument registers from Em2f_move_hole
+    is within 2000 and No_atck is 0, except for Type 0x2021
  */
-static VOID Em2f_move_hole00();
+static VOID Em2f_move_hole00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     floor-hole attack: plays motion 4 at heading 0x400, checking for a
     1-damage hit; at its end returns to idle at heading 0x800 with a 30..45
-    cooldown. declared without a prototype and called with pEm only, so Kan
-    and Seq are what is left in the argument registers
+    cooldown
  */
-static VOID Em2f_move_hole10();
+static VOID Em2f_move_hole10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     Routine_0 = 2: runs the Em2f_dmg_tbl reaction for Routine_1

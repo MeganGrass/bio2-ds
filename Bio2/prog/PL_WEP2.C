@@ -9,31 +9,26 @@
  */
 
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "MAIN.H"
-#include <LIBCD.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "PL_WEP2.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
+#include "GAME.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
 #include "PAD.H"
 #include "PLAYER.H"
 #include "PL_WEP.H"
 #include "SCA.H"
+#include "SCE1.H"
 #include "SCE_AT.H"
 #include "SND.H"
 #include "STATUS.H"
-#include "GAME.H"
-#include "SCE2.H"
 #include "SUB.H"
-#include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 // BF accesses the PARTS_BOW_FREE_WORK overlay of pP_ptr->Free.
 #define BF ((PARTS_BOW_FREE_WORK*)pP_ptr->Free)
@@ -765,8 +760,8 @@ VOID pl_w12_t2_move(ENEMY_WORK* pEm)
             esp_vec.vy = 0x82;
             esp_vec.vx = -200;
             esp_vec.vz = 0x14;
-            // Rnd() is read through a LONG-returning type: the result is not masked, and % 10 is a signed divide
-            rnd_r = Rnd_s32();
+            // Rnd() is declared int in this object: the result is not masked, and % 10 is a signed divide
+            rnd_r = Rnd();
             // only the low 16 bits of the direction reach Esp_call, sign-extended by the (SHORT) cast
             Esp_call(0x2010A00, (SHORT)(G.Player.Cdir_y + 0xA00 + (rnd_r % 10) * 0x14), &pP_ptr[0xB].Workm, &esp_vec);
         }
@@ -794,14 +789,14 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         esp_vec.vz = 0;
         if ((INT)pEm->Water < pP_ptr[0xB].Workm.t[1] + 300)
         {
-            // Rnd() is read through a LONG-returning type, as in pl_mv05_w1_t2: the result is not masked
-            rnd_r = Rnd_s32();
+            // Rnd() is declared int in this object, as in pl_mv05_w1_t2: the result is not masked
+            rnd_r = Rnd();
             Esp_call((rnd_r * 4 + 0x60C) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
         }
         pP_ptr = pEm->pSin_parts_ptr;
         if ((INT)pEm->Water < pP_ptr[0xE].Workm.t[1] + 300)
         {
-            rnd_r = Rnd_s32();
+            rnd_r = Rnd();
             Esp_call((rnd_r * 4 + 0x60C) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
         }
     }
@@ -1139,7 +1134,7 @@ ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir)
     INT dif_xz[2];          // dif_xz[0] = dx, passed to Goto_pro as its SHORT* output slot
     tagGLOBAL* pG = &G;     // local alias for &G
 
-    pBest = (ENEMY_WORK*)0x0;
+    pBest = NULL;
     if (G.Enemy_num != 0)
     {
         best_dist = Lim;
@@ -1170,7 +1165,7 @@ ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir)
             }
             ppTgt++;
         } while (ppTgt != pG->ppEnemy_end);
-        if (pBest != (ENEMY_WORK*)0x0)
+        if (pBest != NULL)
         {
             return pBest;
         }
@@ -1348,17 +1343,17 @@ VOID pl_bow(ENEMY_WORK* pEm)
                 if (water_h < pP_ptr->Workm.t[1])
                 {
                     // ang_cur.vy is reloaded for each of the four calls and narrowed as (SHORT)((USHORT)ang_cur.vy + 0x800);
-                    // Rnd() goes through Rnd_s32() (DEF\RND.H) so its result is not masked
-                    Esp_call(0x1A000000 | (Rnd_s32() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, 0);
+                    // Rnd() is declared int in this object, so its result is not masked
+                    Esp_call(0x1A000000 | (Rnd() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, 0);
 
                     spd_vec.vy = 200;
-                    Esp_call(0x1A000000 | (Rnd_s32() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
+                    Esp_call(0x1A000000 | (Rnd() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
 
                     spd_vec.vy = 400;
-                    Esp_call(0x1A000000 | (Rnd_s32() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
+                    Esp_call(0x1A000000 | (Rnd() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
 
                     spd_vec.vy = 600;
-                    Esp_call(0x1A000000 | (Rnd_s32() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
+                    Esp_call(0x1A000000 | (Rnd() * 2 + 0x418), (SHORT)((USHORT)ang_cur.vy + 0x800), &pP_ptr->Workm, &spd_vec);
                 }
 
                 // PARTS_W.Timer2 is plain CHAR (unsigned), so a signed read needs the SCHAR lvalue form
@@ -1368,7 +1363,7 @@ VOID pl_bow(ENEMY_WORK* pEm)
                     spd_vec.vx = pP_ptr->Workm.t[0];
                     spd_vec.vy = water_h;
                     spd_vec.vz = pP_ptr->Workm.t[2];
-                    Esp_call(0x1A050000 | (Rnd_s32() * 2 + 0x418), 0, &GsIDMATRIX, &spd_vec);
+                    Esp_call(0x1A050000 | (Rnd() * 2 + 0x418), 0, &GsIDMATRIX, &spd_vec);
                 }
             }
 
@@ -1517,8 +1512,8 @@ VOID pl_bow(ENEMY_WORK* pEm)
                 spd_vec.vx = pP_ptr->Pos_x;
                 spd_vec.vy = pP_ptr->Pos_y;
                 spd_vec.vz = pP_ptr->Pos_z;
-                // direction narrowed as in case 5; Rnd_s32() leaves the Rnd() result unmasked, as in the case 1 water calls
-                Esp_call(((BF->pAe->Be_flg >> 19) & 0x18) << 16 | (Rnd_s32() + 0x200) * 2, (SHORT)((USHORT)BF->Dir_y - 0x800), &pO->Workm, &spd_vec);
+                // direction narrowed as in case 5; the int Rnd() result is not masked, as in the case 1 water calls
+                Esp_call(((BF->pAe->Be_flg >> 19) & 0x18) << 16 | (Rnd() + 0x200) * 2, (SHORT)((USHORT)BF->Dir_y - 0x800), &pO->Workm, &spd_vec);
             }
         }
         }
@@ -1776,7 +1771,7 @@ ULONG Pos_pl_at_ck(VECTOR* pP, ULONG Len, LONG Down_life)
     INT Pl_num;         // players left to scan (1, or 2 with a sub-player)
     INT idx;            // G.pEnemy index of the current test (0 = main player)
 
-    pHit = (ENEMY_WORK*)0x0;
+    pHit = NULL;
     idx = 0;
     Pl_num = 1;
     if ((G.Status_flg & STAT_SUB_PLAYER) != 0)

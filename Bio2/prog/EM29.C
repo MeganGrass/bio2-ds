@@ -7,15 +7,23 @@
  *
  *  D:\Bio2\prog\EM29.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
 #include "EM29.H"
-#include "DEF\FLAG.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "SUB.H"
+#include "DEF\FLAG.H"
 
 #define EF  ((EM29_FREE*)&pEm->Free[1]) // Em29 work variables kept in the enemy's generic Free[] area
-
-extern GLOBAL G;             // global game state
-extern MATRIX GsIDMATRIX;    // identity matrix constant
-extern LONG Ground_in_pos;   // from Sca_get_ground: smallest top y of the volumes holding the queried point, 0 if none
 
 static ULONG Hold_info;      // bitmask of in-use hold-point slots
 static ULONG Hold_num;       // number of roaches currently holding the player

@@ -12,7 +12,6 @@
 #define MOJIDISP_H
 
 #include "DEF\TYPES.H"
-#include "DOOR.H"
 
 struct tagBRANCH_TBL
 {
@@ -54,13 +53,6 @@ struct tagMOJIDISP
     ULONG Stop_data;            // bits ORed into G.Stop_flg when the message starts
 };
 
-// tagMOJIDISP.Mess_flg bits
-#define MESS_FLG_SEL_MASK   0x0F  // low nibble: chosen branch-dialogue option index (a value, not independent flags)
-#define MESS_FLG_MORE_TEXT  0x40  // set once the text scan consumes a nonzero code; only then are steps counted
-#define MESS_FLG_ACTIVE     0x80  // master flag: message/branch box is active; gates pad input and cutscene behavior in several other files
-
-typedef LONG (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr, ...);   // Print14 called with extra printf-style args
-
 // Layout of the header of each Moji_buff packet: SHORT X at +0, SHORT Y at +2, USHORT Attr
 // at +4; character codes follow from +6. Print_main writes these fields and moji_trans_main
 // and its callees read them through raw pointers; no code uses this type.
@@ -71,15 +63,26 @@ typedef struct
     USHORT Attr;    // bits 0-2 priority, 4-7 colour, 0x100 semi-transparent, 0x200 14-dot font, 0x4000 proportional
 } MOJI_ENTRY;
 
+typedef LONG (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr, ...);   // Print14 called with extra printf-style args
+
 extern SCHAR Prop_tbl[174];           // per-glyph {left trim, width} pairs for the 14-dot font
 extern MOJIDISP Moji;                 // message/glyph display state
+
+// tagMOJIDISP.Mess_flg bits
+#define MESS_FLG_SEL_MASK   0x0F  // low nibble: chosen branch-dialogue option index (a value, not independent flags)
+#define MESS_FLG_MORE_TEXT  0x40  // set once the text scan consumes a nonzero code; only then are steps counted
+#define MESS_FLG_ACTIVE     0x80  // master flag: message/branch box is active; gates pad input and cutscene behavior in several other files
 
 /*
     queue a string for this frame in the 8-dot font: passes c << 4 | p (colour,
     draw priority) to Print_main as the attribute word, adding no font flag, and
     returns what Print_main returns
  */
+#ifdef MOJIDISP_TU_ALT_DECL
+INT Print8();
+#else
 LONG Print8(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr);
+#endif
 
 /*
     queue a string for this frame in the 14-dot font: differs from Print8 only in
@@ -113,8 +116,11 @@ LONG Print_main(ULONG x, ULONG y, ULONG attr, UCHAR** pSave);
     0x300 are 0, Pos_xy gives x (low half) and y (high half), Attr becomes the
     draw attribute, its bit 0x8000 enables the speed-up, and bits 0xC00 pick the
     source: 0 mess_tbl, 0x400 mess_sub, 0x800 room message, 0xC00 Mess_no is the
-    text pointer. Stop_data is ORed into G.Stop_flg when Mess_disp starts the
-    message
+    text pointer. with SYS_ALT_DATA_SET set and SYS_ALT_DEATH_FX clear, table and
+    room text come from the alternate source (mess_u_data, mess_sub_u_data,
+    pMessage_sub) and attribute bit 0x4000 (proportional spacing) is set; a
+    caller-supplied text pointer is not switched. Stop_data is ORed into
+    G.Stop_flg when Mess_disp starts the message
  */
 LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data);
 

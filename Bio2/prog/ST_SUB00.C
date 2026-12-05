@@ -8,30 +8,30 @@
  *  D:\Bio2\prog\ST_SUB00.C
  */
 
+#define EM_SUB_TU_ALT_DECL
+
 #include "DEF\TYPES.H"
 #include <ASM.H>
 #include <LIBGPU.H>
+#include <LIBGS.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include "ST_SUB00.H"
 #include "CD.H"
-#include "DEF\CONTROLLER.H"
 #include "EM_SUB.H"
-#include "ESP_R.H"
-#include "GAME.H"
-#include "DEF\ITEM.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
+#include "SCE2.H"
 #include "SND.H"
 #include "STATUS.H"
 #include "ST_SUB04.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "ST_SUB02.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
+#include "DEF\MEM_MAP.H"
 
 static UCHAR shot; // St_menu0_item's cross-step flag: set when the selected item is id 4, whose submenu has a fourth command (Mcursol1 0..3 instead of 1..3)
 
@@ -188,7 +188,7 @@ VOID St_menu0_select(VOID)
         }
         if (c_old != pSt->Mcursol0)
         {
-            Snd_se_stad(0x4040000, (VECTOR*)0);
+            Snd_se_stad(0x4040000, NULL);
         }
     }
     if ((pG->Key_trg & KEY_CONFIRM) != 0)
@@ -206,22 +206,22 @@ VOID St_menu0_select(VOID)
             pSt->Sub_rtn5 = 0;
             pSt->Sub_rtn6 = 0;
             pSt->Icursol_main = 0;
-            Snd_se_stad(0x4060000, (VECTOR*)0);
+            Snd_se_stad(0x4060000, NULL);
             break;
         case 3:
             pSt->Sub_rtn0 = 0;
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
             break;
         }
     }
     if ((pG->Key_trg & KEY_CANCEL) != 0)
     {
-        Snd_se_stad(0x4050000, (VECTOR*)0);
+        Snd_se_stad(0x4050000, NULL);
         pSt->Sub_rtn0 = 0;
     }
     if (((G.Key_trg & KEY_STATUS) != 0) && (St.Exit_flg == 1))
     {
-        Snd_se_stad(0x4050000, (VECTOR*)0);
+        Snd_se_stad(0x4050000, NULL);
         St.Sub_rtn0 = 0;
     }
 }
@@ -282,7 +282,7 @@ VOID St_menu0_item(VOID)
             if (((pG->Padd1 & 0x1000) != 0) && (pSt->Icursol_main == 10))
             {
                 pSt->Sub_rtn0 = 2;
-                Snd_se_stad(0x4050000, (VECTOR*)0);
+                Snd_se_stad(0x4050000, NULL);
                 goto St_lbl_name;
             }
             if ((pG->Padd1 & 0x1000) != 0)
@@ -299,7 +299,7 @@ VOID St_menu0_item(VOID)
             }
             if (c_old != pSt->Icursol_main)
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if (((pG->Key_trg & KEY_CONFIRM) != 0) && (pG->SaveData.Item_work[pSt->Icursol_main].Id != 0))
@@ -325,19 +325,19 @@ VOID St_menu0_item(VOID)
             {
                 St_init_disp_menu1(0, 0);
             }
-            Snd_se_stad(0x4060000, (VECTOR*)0);
+            Snd_se_stad(0x4060000, NULL);
             pSt->Sub_rtn1 = 3;
             pSt->Sub_rtn2 = 0;
             pSt->Menu1_pos_x += 0x41;
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 2;
         }
         else if (((G.Key_trg & KEY_STATUS) != 0) && (St.Exit_flg == 1))
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
             St.Sub_rtn0 = 0;
         }
     St_lbl_name:
@@ -387,7 +387,7 @@ VOID St_menu0_item(VOID)
             }
             if ((pG->Padd1 & 0x5000) != 0)
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
@@ -396,13 +396,13 @@ VOID St_menu0_item(VOID)
             pSt->Sub_rtn3 = 0;
             pSt->Sub_rtn2 = pSt->Mcursol1;
             pSt->Icursol_sub = pSt->Icursol_main;
-            Snd_se_stad(0x4060000, (VECTOR*)0);
+            Snd_se_stad(0x4060000, NULL);
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
             pSt->Sub_rtn1 = 4;
             pSt->Sub_rtn2 = 0;
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
         }
         St_disp_menu1(shot);
         break;
@@ -668,7 +668,7 @@ VOID St_com_mix(VOID)
             }
             if (old_cur != pSt->Icursol_sub)
             {
-                Snd_se_stad(0x4040000, (VECTOR*)0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
@@ -680,11 +680,11 @@ VOID St_com_mix(VOID)
             {
                 se_bits = 0x4060000;
             }
-            Snd_se_stad(se_bits, (VECTOR*)0);
+            Snd_se_stad(se_bits, NULL);
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn1 = 1;
             pSt->Sub_rtn2 = 0;
             pSt->Sub_rtn3 = ITEM_MIX_NONE;
@@ -782,8 +782,8 @@ VOID St_com_mix(VOID)
         }
         break;
     case ITEM_MIX_CREATE:
-        Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
-        Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         pG->SaveData.Item_work[pSt->Icursol_main].Id = pSt->Mixed_id;
         pG->SaveData.Item_work[pSt->Icursol_main].Num = Item_data_tbl[pSt->Mixed_id].Item_max;
         if (pSt->Icursol_main == pSt->Equip_item_no)
@@ -863,7 +863,7 @@ VOID St_com_mix(VOID)
         Check_cursol_distance(1);
         break;
     case ITEM_MIX_LOAD_MAIN:
-        Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
         mix_id = pG->SaveData.Item_work[pSt->Icursol_main].Id;
         pG->SaveData.Item_work[pSt->Icursol_main].Id = pG->SaveData.Item_work[pSt->Icursol_sub].Id - 15;
         if (pSt->Equip_item_no == pSt->Icursol_main)
@@ -877,7 +877,7 @@ VOID St_com_mix(VOID)
         chg_idx = pSt->Icursol_sub;
         if (pG->SaveData.Item_work[chg_idx].Num != 0)
         {
-            Pix_trans((pSt->Icursol_sub >> 1) + chg_idx, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_sub >> 1) + chg_idx, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         }
         else
         {
@@ -890,8 +890,8 @@ VOID St_com_mix(VOID)
         Check_cursol_distance(0);
         break;
     case ITEM_MIX_LOAD_SUB:
-        Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
-        Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         mix_id = pG->SaveData.Item_work[pSt->Icursol_sub].Id;
         pG->SaveData.Item_work[pSt->Icursol_sub].Id = pG->SaveData.Item_work[pSt->Icursol_main].Id - 15;
         if (pSt->Equip_item_no == pSt->Icursol_sub)
@@ -905,7 +905,7 @@ VOID St_com_mix(VOID)
         chg_idx = pSt->Icursol_main;
         if (pG->SaveData.Item_work[chg_idx].Num != 0)
         {
-            Pix_trans((pSt->Icursol_main >> 1) + chg_idx, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_main >> 1) + chg_idx, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         }
         else
         {
@@ -919,7 +919,7 @@ VOID St_com_mix(VOID)
         break;
     case ITEM_MIX_CONV_MAIN:
         // no Item_data_tbl row yields Mix_type 9; type 10 appears only in the unreferenced Mix_m_a and Mix_m_b
-        Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
         if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x24)
         {
             mix_id = 0x19;
@@ -931,7 +931,7 @@ VOID St_com_mix(VOID)
         if (pG->SaveData.Item_work[pSt->Icursol_main].Num < 7)
         {
             pG->SaveData.Item_work[pSt->Icursol_main].Id = mix_id;
-            Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
             Set_iwork(pSt->Icursol_sub, 0, 0, 0);
             Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         }
@@ -940,7 +940,7 @@ VOID St_com_mix(VOID)
             pG->SaveData.Item_work[pSt->Icursol_main].Num -= 6;
             pG->SaveData.Item_work[pSt->Icursol_sub].Id = mix_id;
             pG->SaveData.Item_work[pSt->Icursol_sub].Num = 6;
-            Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         }
         Check_cursol_distance(0);
         pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
@@ -948,7 +948,7 @@ VOID St_com_mix(VOID)
         pSt->Sub_rtn4 = 0;
         break;
     case ITEM_MIX_CONV_SUB:
-        Cd_read(MIX_PIX, (ULONG*)St_load_buf, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
         if (pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x24)
         {
             mix_id = 0x19;
@@ -960,7 +960,7 @@ VOID St_com_mix(VOID)
         if (pG->SaveData.Item_work[pSt->Icursol_sub].Num < 7)
         {
             pG->SaveData.Item_work[pSt->Icursol_sub].Id = mix_id;
-            Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
             Set_iwork(pSt->Icursol_main, 0, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
         }
@@ -969,7 +969,7 @@ VOID St_com_mix(VOID)
             pG->SaveData.Item_work[pSt->Icursol_sub].Num -= 6;
             pG->SaveData.Item_work[pSt->Icursol_main].Id = mix_id;
             pG->SaveData.Item_work[pSt->Icursol_main].Num = 6;
-            Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)St_load_buf + pSt->Mixed_pix_no * 0x4B0));
+            Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         }
         Check_cursol_distance(0);
         pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
@@ -1018,9 +1018,9 @@ VOID St_com_inspect(VOID)
         Cd.Fsector = (floc[ITPS_ITP].sec_high << 16) + floc[ITPS_ITP].sector;
         Cd.Fsector += G.SaveData.Item_work[pSt->Icursol_main].Id * 6;
         Cd.Fsum = Itp_check_sum[G.SaveData.Item_work[pSt->Icursol_main].Id];
-        Cd_read(ITPS_ITP, (ULONG*)St_load_buf, 2, (UCHAR*)"ITP");
+        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
         *(USHORT*)&G.Ctpage = 0x817;
-        Mapping_tim((ULONG*)St_load_buf);
+        Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_frame(0);
         St_init_disp_itp(0);
         pSt->Frame_pos_y = 0x102;
@@ -1142,7 +1142,7 @@ VOID St_menu0_file(VOID)
     register MODEL_WORK* pOm;  // file-book model work being initialised
     register GLOBAL* pG;  // local alias for global G
     register STATUS* pSt;  // local alias for global St (status-screen state)
-    register ULONG* pw;  // write cursor into the St_tmd_c model buffer
+    register ULONG* pw;  // write cursor into the ST_TMD_C model buffer
     register ULONG page_max;  // last page number of the selected file (File_data Page_max)
     register ULONG old_file;  // selected file before this frame's input, to detect a move for the cursor SE
     register ULONG i;  // book index, counted down
@@ -1151,23 +1151,23 @@ VOID St_menu0_file(VOID)
 
     pG = &G;
     pSt = &St;
-    pw = (ULONG*)St_tmd_c;
+    pw = (ULONG*)ST_TMD_C;
 
     St.Exit_flg = 0;
 
     switch (St.Sub_rtn1)
     {
     case 0:
-        Cd_read(ST_FILE_TS, (ULONG*)St_load_buf, 0, (UCHAR*)"FILE TIM TM2");
+        Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
 
         *(USHORT*)&G.Ctpage = 0x0917;
-        Mapping_tim((ULONG*)St_load_buf);
+        Mapping_tim((ULONG*)ST_LOAD_BUF);
 
-        Memcpy(St_tmd_a, (St_load_buf + 0x4E20), 0x64C);
-        Mapping_tmd(1, (ULONG*)St_tmd_a, 0x17, 9);
+        Memcpy(ST_TMD_A, (ST_LOAD_BUF + 0x4E20), 0x64C);
+        Mapping_tmd(1, (ULONG*)ST_TMD_A, 0x17, 9);
 
-        Memcpy(St_tmd_b, (St_load_buf + 0x546C), 0x8C);
-        Mapping_tmd(1, (ULONG*)St_tmd_b, 0x17, 9);
+        Memcpy(ST_TMD_B, (ST_LOAD_BUF + 0x546C), 0x8C);
+        Mapping_tmd(1, (ULONG*)ST_TMD_B, 0x17, 9);
 
         i = 3;
         while (i)
@@ -1175,8 +1175,8 @@ VOID St_menu0_file(VOID)
             i--;
             pOm = &St.Fmodel[i * 10];
 
-            pOm->pTmd = (ULONG*)(St_tmd_a + 0xC);
-            pOm->pTmd2 = (ULONG*)(St_tmd_a + 0x28);
+            pOm->pTmd = (ULONG*)(ST_TMD_A + 0xC);
+            pOm->pTmd2 = (ULONG*)(ST_TMD_A + 0x28);
             pOm->Poly_rgb = 0x808080;
 
             pOm->Old_x = pOm->Pos_x = 0;
@@ -1193,7 +1193,7 @@ VOID St_menu0_file(VOID)
 
             pw = (ULONG*)PresetObjectGT4_neo(pOm, pw, 0);
 
-            ((INT (*)())Texture_Move)(pOm, 0x17, 0, i + 0x1E9);
+            Texture_Move(pOm, 0x17, 0, i + 0x1E9);
 
             j = 8;
             while (j)
@@ -1201,8 +1201,8 @@ VOID St_menu0_file(VOID)
                 j--;
                 pOm = &St.Fmodel[i * 10 + j + 1];
 
-                pOm->pTmd = (ULONG*)(St_tmd_b + 0xC);
-                pOm->pTmd2 = (ULONG*)(St_tmd_b + 0x28);
+                pOm->pTmd = (ULONG*)(ST_TMD_B + 0xC);
+                pOm->pTmd2 = (ULONG*)(ST_TMD_B + 0x28);
                 pOm->Poly_rgb = 0x808080;
 
                 pOm->Cdir_x = pOm->Old_x = pOm->Pos_x = 0;
@@ -1271,24 +1271,24 @@ VOID St_menu0_file(VOID)
             if (pG->Padd1 & 0x8000)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x040A0000, (VECTOR*)0);
+                Snd_se_stad(0x040A0000, NULL);
             }
             if (pG->Padd1 & 0x2000)
             {
                 pSt->Sub_rtn1 = 5;
-                Snd_se_stad(0x040A0000, (VECTOR*)0);
+                Snd_se_stad(0x040A0000, NULL);
             }
         }
         if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * 8] != 0xFF)
         {
             pSt->F_page_no = 0;
             pSt->Sub_rtn1 = 6;
-            Snd_se_stad(0x04060000, (VECTOR*)0);
+            Snd_se_stad(0x04060000, NULL);
         }
         else if (pG->Key_trg & KEY_CANCEL)
         {
             pSt->Sub_rtn1 = 2;
-            Snd_se_stad(0x04050000, (VECTOR*)0);
+            Snd_se_stad(0x04050000, NULL);
         }
         St_disp_filesel();
         ST_Om_trans();
@@ -1329,12 +1329,12 @@ VOID St_menu0_file(VOID)
             if (pG->Padd1 & 0x8000)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x040A0000, (VECTOR*)0);
+                Snd_se_stad(0x040A0000, NULL);
             }
             if (pG->Padd1 & 0x2000)
             {
                 pSt->Sub_rtn1 = 5;
-                Snd_se_stad(0x040A0000, (VECTOR*)0);
+                Snd_se_stad(0x040A0000, NULL);
             }
         }
         else
@@ -1405,7 +1405,7 @@ VOID St_menu0_file(VOID)
             }
             if (old_file != pSt->F_sel_file)
             {
-                Snd_se_stad(0x04040000, (VECTOR*)0);
+                Snd_se_stad(0x04040000, NULL);
             }
         }
         if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + pSt->F_sel_file] != 0xFF)
@@ -1415,12 +1415,12 @@ VOID St_menu0_file(VOID)
             St_init_disp_file();
             pSt->Fread_char = 0;
             Task_execute(2, file_moji_load);
-            Snd_se_stad(0x04060000, (VECTOR*)0);
+            Snd_se_stad(0x04060000, NULL);
         }
         else if (pG->Key_trg & KEY_CANCEL)
         {
             pSt->Sub_rtn1 = 9;
-            Snd_se_stad(0x04050000, (VECTOR*)0);
+            Snd_se_stad(0x04050000, NULL);
         }
         St_disp_name(0x10, 0xCB, 2, G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + pSt->F_sel_file] + 0x68);
         ST_Om_trans();
@@ -1434,14 +1434,14 @@ VOID St_menu0_file(VOID)
                 break;
             }
             *(USHORT*)&G.Ctpage = 0x0917;
-            Mapping_tim((ULONG*)St_load_buf);
+            Mapping_tim((ULONG*)ST_LOAD_BUF);
             ctpage_code = ((ULONG)&G.Ctpage + 0x10000UL) ^ (ULONG)pSt;
             *(USHORT*)((ctpage_code ^ (ULONG)pSt) - 0x10000UL) = 0x0A17;
-            Mapping_tim((ULONG*)St_load_buf2);
+            Mapping_tim((ULONG*)ST_LOAD_BUF2);
             pSt->Sub_rtn1 = 16;
             pSt->Sub_rtn2 = 0;
             pSt->File_pos_x = 0x138;
-            Snd_se_stad(0x04080000, (VECTOR*)0);
+            Snd_se_stad(0x04080000, NULL);
             Bg_set_mode(2, 0);
             break;
         }
@@ -1498,11 +1498,11 @@ RTN_8:
         }
         if (pG->Key_trg & KEY_CANCEL)
         {
-            Cd_read(ST_FILE_TS, (ULONG*)St_load_buf, 0, (UCHAR*)"FILE TIM TM2");
+            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
             *(USHORT*)&G.Ctpage = 0x0917;
-            Mapping_tim((ULONG*)St_load_buf);
+            Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = 12;
-            Snd_se_stad(0x04050000, (VECTOR*)0);
+            Snd_se_stad(0x04050000, NULL);
             goto RTN_8;
         }
         if (G.System_flg & SYS_PAD_REPEAT)
@@ -1521,7 +1521,7 @@ RTN_8:
                         }
                         {
                             pSt->Sub_rtn1 = 14;
-                            Snd_se_stad(0x04040000, (VECTOR*)0);
+                            Snd_se_stad(0x04040000, NULL);
                         }
                     }
                     if (pG->Padd1 & 0x8000 && pSt->F_page_no)
@@ -1529,7 +1529,7 @@ RTN_8:
                         pSt->F_page_no--;
                         pSt->Sub_rtn1 = 17;
 file_page_load:
-                        switch (0) default: Snd_se_stad(0x04080000, (VECTOR*)0);
+                        switch (0) default: Snd_se_stad(0x04080000, NULL);
                         pSt->Fread_char = 1;
                         Task_execute(2, file_moji_load);
                     }
@@ -1541,11 +1541,11 @@ file_page_load:
     case 14:
         if (pG->Key_trg & (KEY_CONFIRM | KEY_CANCEL))
         {
-            Cd_read(ST_FILE_TS, (ULONG*)St_load_buf, 0, (UCHAR*)"FILE TIM TM2");
+            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
             *(USHORT*)&G.Ctpage = 0x0917;
-            Mapping_tim((ULONG*)St_load_buf);
+            Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = 12;
-            Snd_se_stad(0x04060000, (VECTOR*)0);
+            Snd_se_stad(0x04060000, NULL);
             goto RTN_8;
         }
         if (G.System_flg & SYS_PAD_REPEAT && pG->Padd1 & 0x8000)
@@ -1568,7 +1568,7 @@ file_page_load:
                     goto W_EXIT;
                 }
                 *(USHORT*)&G.Ctpage = 0x0A17;
-                Mapping_tim((ULONG*)St_load_buf);
+                Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = 0x138;
                 pSt->Sub_rtn1 = 16;
             }
@@ -1605,7 +1605,7 @@ file_page_load:
                     goto W_EXIT;
                 }
                 *(USHORT*)&G.Ctpage = 0x0A17;
-                Mapping_tim((ULONG*)St_load_buf);
+                Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = -0x106;
                 pSt->Sub_rtn1 = 18;
             }
@@ -1678,7 +1678,7 @@ VOID file_moji_load(VOID)
     Cd.Fsize = fits_floc[tmp].size;
     Cd.Fsum = fits_floc[tmp].sum;
     Cd.Fsector += (ULONG)fits_floc[tmp].sec_high * 0x10000 + (ULONG)fits_floc[tmp].sector;
-    Cd_read(FILES_TIM, (ULONG*)St_load_buf, 3, (UCHAR*)"FILE ETC");
+    Cd_read(FILES_TIM, (ULONG*)ST_LOAD_BUF, 3, (UCHAR*)"FILE ETC");
     Task_exit();
 }
 
@@ -1761,12 +1761,12 @@ VOID St_menu0_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
-        Cd_read(MAPS_PIX, (ULONG*)St_load_buf, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
         rect.h = 0x100;
-        LoadImage(&rect, (ULONG*)St_load_buf);
+        LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         pSt->Sub_rtn1 = 1;
         pSt->Sub_rtn2 = 0;
@@ -1779,7 +1779,7 @@ VOID St_menu0_map(VOID)
         {
             pSt->Sub_rtn1 = 3;
             pSt->Sub_rtn2 = 0;
-            Snd_se_stad(0x4090000, (VECTOR*)0);
+            Snd_se_stad(0x4090000, NULL);
         }
         pSt->Status_pos_x -= 0x16;
         pSt->Menu0_pos_y -= 0x13;
@@ -1829,13 +1829,13 @@ VOID St_menu0_map(VOID)
             if (old_map != pSt->Map_no)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x4040000, (VECTOR*)0);
+                Snd_se_stad(0x4040000, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
             pSt->Sub_rtn1 = 2;
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
         }
         if (pSt->Sub_rtn1 == 3)
         {
@@ -1849,12 +1849,12 @@ VOID St_menu0_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
-        Cd_read(MAPS_PIX, (ULONG*)St_load_buf, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
         rect.h = 0x100;
-        LoadImage(&rect, (ULONG*)St_load_buf);
+        LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         St_init_disp_map();
         pSt->blink_timer0 = 2;
@@ -1867,7 +1867,7 @@ VOID St_menu0_map(VOID)
 
 VOID St_init_map_floor(VOID)
 {
-    SPRT* sp;  // sprite cursor into the St_sprt_a pool
+    SPRT* sp;  // sprite cursor into the ST_SPRT_A pool
     UCHAR* pMapTbl;  // walks the Flag bytes of the map_down_floor door records, last record first
     INT tbl_ofs;  // byte offset of the current door record from the first one, at map_down_floor + 0x18
     INT col_cnt;  // sprites left for this record (two, one per frame buffer)
@@ -1877,7 +1877,7 @@ VOID St_init_map_floor(VOID)
     register UCHAR grey;  // sprite colour modulation (0x80, neutral)
     register UCHAR tex_v;  // sprite v coordinate in the texture page (0xF8)
 
-    sp = (SPRT*)St_sprt_a;
+    sp = (SPRT*)ST_SPRT_A;
     ccode = 0x64;
     grey = 0x80;
     tex_v = 0xF8;
@@ -1920,19 +1920,19 @@ VOID St_init_map_floor(VOID)
             col_cnt--;
         } while (col_cnt != 0);
     } while (pMapTbl != (UCHAR*)St_map_tbl_end);
-    SetDrawMode((DR_MODE*)&St.Dmode[0x13][0], 0, 0, 0x17, (RECT*)0);
-    SetDrawMode((DR_MODE*)&St.Dmode[0x13][1], 0, 0, 0x17, (RECT*)0);
+    SetDrawMode((DR_MODE*)&St.Dmode[0x13][0], 0, 0, 0x17, NULL);
+    SetDrawMode((DR_MODE*)&St.Dmode[0x13][1], 0, 0, 0x17, NULL);
 }
 
 VOID St_disp_map_floor(VOID)
 {
-    SPRT* sp;  // sprite cursor into the St_sprt_a pool
+    SPRT* sp;  // sprite cursor into the ST_SPRT_A pool
     ULONG* ot;  // ordering-table slot the door sprites are added to
     ULONG rem_cnt;  // door records left to draw (14 down to 0)
     ULONG idx;  // byte offset of the current door record from the first one, at map_down_floor + 0x18 (rem_cnt * 8)
 
     ot = G.Ot0[G.Cbuf_id] + 4;
-    sp = (SPRT*)St_sprt_a;
+    sp = (SPRT*)ST_SPRT_A;
     rem_cnt = 0xE;
     if (G.Cbuf_id != 0)
     {
@@ -1992,7 +1992,7 @@ VOID St_init_disp_map(VOID)
     ULONG room_cnt;  // rooms left to set up (counts down to 0)
 
     no = St.Map_no;
-    sp = St_sprt_b;
+    sp = ST_SPRT_B;
     j = 2;
     do
     {
@@ -2087,7 +2087,7 @@ VOID St_disp_map(VOID)
     register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
     register ULONG i;  // player facing sector, then blink brightness, then sprite loop index
 
-    sp = St_sprt_b;
+    sp = ST_SPRT_B;
     pOt = G.Ot0[G.Cbuf_id] + 5;
     pSt = &St;
     now_map = Check_map_no(G.SaveData.Stage_no, G.SaveData.Room_no);
@@ -2626,13 +2626,13 @@ VOID St_menu1_map(VOID)
             if (old_map_no != pSt->Map_no)
             {
                 pSt->Sub_rtn1 = 1;
-                Snd_se_stad(0x4040000, (VECTOR*)0);
+                Snd_se_stad(0x4040000, NULL);
                 return;
             }
         }
         if (((G.Key_trg & KEY_STATUS) != 0) || ((pG->Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0))
         {
-            Snd_se_stad(0x4050000, (VECTOR*)0);
+            Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 0;
         }
         break;
@@ -2643,12 +2643,12 @@ VOID St_menu1_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
-        Cd_read(MAPS_PIX, (ULONG*)St_load_buf, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
         rect.h = 0x100;
-        LoadImage(&rect, (ULONG*)St_load_buf);
+        LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         St_init_disp_map();
         pSt->blink_sw0 = 0;
@@ -2672,12 +2672,12 @@ VOID St_init03(VOID)
     Cd.Fsize = maps_floc[file_no].size;
     Cd.Fsum = maps_floc[file_no].sum;
     Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
-    Cd_read(MAPS_PIX, (ULONG*)St_load_buf, 2, (UCHAR*)"MAP FILE");
+    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
     rect.x = 0x1C0;
     rect.y = 0x100;
     rect.w = 0x40;
     rect.h = 0x100;
-    LoadImage(&rect, (ULONG*)St_load_buf);
+    LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
     DrawSync(0);
     St.Map_offset_x = 0;
     St.Map_offset_y = 0;
@@ -2689,7 +2689,7 @@ VOID St_init03(VOID)
         St_disp_map();
         St_disp_wall();
     } while (Fade_status(0) == 0);
-    Snd_se_stad(0x4090000, (VECTOR*)0x0);
+    Snd_se_stad(0x4090000, NULL);
 }
 
 VOID St_main03(VOID)
@@ -2729,7 +2729,7 @@ VOID St_disp_map_rooms(VOID)
     register ULONG col;  // CLUT row (VRAM y) used to colour the room sprite
     register ULONG i;  // map sprite index, counted down
 
-    sp = St_sprt_b;
+    sp = ST_SPRT_B;
     pOt = G.Ot0[G.Cbuf_id] + 5;
     do {} while (0);  // scheduling barrier: keeps the blink-test load from being issued ahead of pOt
     pSt = &St;         // CSE folds each access to its own absolute address
@@ -2737,7 +2737,7 @@ VOID St_disp_map_rooms(VOID)
     {
         if (pSt->blink_timer0 < 10)
         {
-            Snd_se_stad(0x022B0000, (VECTOR*)0);
+            Snd_se_stad(0x022B0000, NULL);
             pSt->blink_sw0 = 0;
         }
         pSt->blink_timer0 -= 2;
@@ -2964,12 +2964,12 @@ VOID St_init_map_rooms(VOID)
     Cd.Fsize = maps_floc[File_no].size;
     Cd.Fsum = maps_floc[File_no].sum;
     Cd.Fsector += (ULONG)maps_floc[File_no].sec_high * 0x10000 + (ULONG)maps_floc[File_no].sector;
-    Cd_read(MAPS_PIX, (ULONG*)St_load_buf, 2, (UCHAR*)"MAP FILE");
+    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
     Rect.x = 0x1C0;
     Rect.y = 0x100;
     Rect.w = 0x40;
     Rect.h = 0x100;
-    LoadImage(&Rect, (ULONG*)St_load_buf);
+    LoadImage(&Rect, (ULONG*)ST_LOAD_BUF);
     DrawSync(0);
     St_init_disp_map();
     Fade_set(0x200, -0x1800, 7, 1);
@@ -2980,14 +2980,14 @@ VOID St_init_map_rooms(VOID)
         St_disp_wall();
         Fade_st = Fade_status(0);
     } while (Fade_st == 0);
-    Snd_se_stad(0x4090000, (VECTOR*)0);
+    Snd_se_stad(0x4090000, NULL);
 }
 
 VOID St_map_cancel(VOID)
 {
     if ((G.Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0)
     {
-        Snd_se_stad(0x4050000, (VECTOR*)0);
+        Snd_se_stad(0x4050000, NULL);
         St.Sub_rtn0 = 0;
     }
 }

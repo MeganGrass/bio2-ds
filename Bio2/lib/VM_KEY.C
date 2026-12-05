@@ -4,9 +4,6 @@
  * Uses the 0x36-byte voice record (libsnd_private.h). */
 #include "libsnd_private.h"
 
-extern unsigned char _SsVmSelectToneAndVag(unsigned char* toneIdx, unsigned char* vagIdx);
-extern unsigned short note2pitch(void);
-
 int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     unsigned short voll, unsigned short volr)
 {

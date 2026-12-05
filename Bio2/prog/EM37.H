@@ -11,13 +11,19 @@
 #define EM37_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "SPL.H"
-#include "DEF\FLAG.H"
-#include "OBA.H"
-#include "SND.H"
+
+struct tagEM37_FREE
+{
+    UCHAR No;           // this tentacle's slot index (0..6)
+    UCHAR Nemoto_no;    // root-attachment mode selector
+    SHORT Pos_x;        // x span or target x used to scale Size_x down as the tentacle moves
+    SHORT Size_x;       // saved part Size_x that the scaling starts from
+    SHORT Px;           // saved base part x position
+    SHORT etc_flg;      // misc motion bit flags (EM37_SIZE_HOLD / EM37_ATK_HIT / EM37_ATK_HIT1)
+    UCHAR Q_timer;      // quake countdown (Em37_hari_quake)
+    UCHAR Part4_state;  // part 4 show/hide step: 0 idle, 1 show, 2 hold, 3 hide
+    USHORT Part4_timer; // frames remaining in the part 4 reveal hold
+};
 
 /*
     tagPARTS_W.Be_flg bits used on this overlay's parts, with the meaning
@@ -45,27 +51,10 @@
 #define PLDIE_EM        Pldie_Em137
 #endif
 
-// cast to the signature this overlay calls Direction_ck with
-#define Direction_ck    ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)
-
 // tagEM37_FREE.etc_flg bits
 #define EM37_SIZE_HOLD  0x01    // a move state is driving each part's Size_x directly; EM_MAIN's per-frame resync to the base segment's Size_x is skipped while set
 #define EM37_ATK_HIT    0x02    // Em37_ob_at's attack-check test found this tentacle overlapping the player; each move state runs its own reaction (push/vibration, or life damage in some states)
 #define EM37_ATK_HIT1   0x04    // set together with EM37_ATK_HIT by Em37_ob_at1 (the previous tentacle's attack-check, stored on this tentacle); consumed independently for a life-damage reaction
-
-struct tagEM37_FREE
-{
-    UCHAR No;           // this tentacle's slot index (0..6)
-    UCHAR Nemoto_no;    // root-attachment mode selector
-    SHORT Pos_x;        // x span or target x used to scale Size_x down as the tentacle moves
-    SHORT Size_x;       // saved part Size_x that the scaling starts from
-    SHORT Px;           // saved base part x position
-    SHORT etc_flg;      // misc motion bit flags (EM37_SIZE_HOLD / EM37_ATK_HIT / EM37_ATK_HIT1)
-    UCHAR Q_timer;      // quake countdown (Em37_hari_quake)
-    UCHAR Part4_state;  // part 4 show/hide step: 0 idle, 1 show, 2 hold, 3 hide
-    USHORT Part4_timer; // frames remaining in the part 4 reveal hold
-};
-
 
 /*
     per-frame update, skipped while Stop_flg bit 29 is set. a Type 8 work (the

@@ -11,28 +11,15 @@
 #ifndef MAIN_H
 #define MAIN_H
 
-#include <LIBGPU.H>
-#include <LIBGS.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "EM_SUB.H"
-#include "JOINT.H"
-#include "MD_SUB.H"
-#include "OMA.H"
-#include "SCA.H"
-#include "SCE0.H"
-#include "SCE_AT.H"
-#include "STATUS.H"
-#include "SUB.H"
+#include <LIBGPU.H>
+#include <LIBGTE.H>
 #include "EM_SET.H"
+#include "EM_SUB.H"
 #include "MEM_CARD.H"
-
-// PSX break instruction
-#if defined(_MSC_VER)
-#define trap(code) ((VOID)0)
-#else
-#define trap(code) __asm__ volatile ("break %0" : : "i"(code))
-#endif // _MSC_VER
+#include "OMA.H"
+#include "PLAYER.H"
+#include "STATUS.H"
 
 struct tagFADE
 {
@@ -84,17 +71,6 @@ typedef struct tagBS_INFO
     INT ofs;   // offset in the chunk of the SLD-compressed TIM data
     INT flag;  // non-zero when the chunk carries TIM data
 } BS_INFO;
-
-extern MATRIX LIGHTMATRIX;         // light direction matrix, applied to a model matrix for SetLightMatrix
-extern MATRIX COLORMATRIX;         // light colour matrix passed to SetColorMatrix
-extern UCHAR Pad_act_align[6];     // PadSetActAlign table (PAD.C Pad_set)
-extern ULONG Ev0;                  // SwCARD I/O end event
-extern ULONG Ev1;                  // SwCARD time-out event
-extern ULONG Ev2;                  // SwCARD new-card event
-extern ULONG Ev3;                  // SwCARD error event
-extern ULONG Ev10;                 // HwCARD I/O end event
-extern ULONG Ev11;                 // HwCARD time-out event
-extern ULONG Ev13;                 // HwCARD error event
 
 // global work area G
 struct tagGLOBAL
@@ -210,16 +186,28 @@ struct tagGLOBAL
     UCHAR Pad[12];                     // no use by this name found
 };
 
-extern tagGLOBAL G; // global work area
+extern MATRIX LIGHTMATRIX;         // light direction matrix, applied to a model matrix for SetLightMatrix
+extern MATRIX COLORMATRIX;         // light colour matrix passed to SetColorMatrix
+extern MATRIX GsMWSMATRIX;         // mirrored world/screen matrix, built by Mirror_matrix_set
+extern UCHAR Pad_act_align[6];     // PadSetActAlign table (PAD.C Pad_set)
+extern ULONG Ev0;                  // SwCARD I/O end event
+extern ULONG Ev1;                  // SwCARD time-out event
+extern ULONG Ev2;                  // SwCARD new-card event
+extern ULONG Ev3;                  // SwCARD error event
+extern ULONG Ev10;                 // HwCARD I/O end event
+extern ULONG Ev11;                 // HwCARD time-out event
+extern ULONG Ev13;                 // HwCARD error event
 
-// Game and demo globals defined in GAME.C
-extern tagGAME Game;             // game-state globals
-extern PDEMO demo_tbl0;          // player-demo playback record
-extern UCHAR Key_idx_last_2;     // SaveData.Key_idx kept while a player demo uses its own
+extern tagGLOBAL G; // global work area
 
 extern tagMAIN Main; // main work area (struct tagMAIN above); defined in MAIN.C
 
-// Function prototypes
+// PSX break instruction
+#if defined(_MSC_VER)
+#define trap(code) ((VOID)0)
+#else
+#define trap(code) __asm__ volatile ("break %0" : : "i"(code))
+#endif // _MSC_VER
 
 /*
     runs Init_system, then the frame loop: pause handling (Start, or pad 1
@@ -282,7 +270,11 @@ VOID Bg_draw(VOID);
     or at Add + 0x8000 when Add is negative.  Mask bits 2, 1, 0 enable red,
     green, blue; Pri is the ordering-table entry
  */
+#if defined(MAIN_TU_ALT_DECL)
+INT Fade_set(USHORT A0, INT Add, ULONG Mask, ULONG Pri);
+#else
 VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri);
+#endif
 
 /*
     sets the level of fade slot No, writes Rgb to the current buffer's tile

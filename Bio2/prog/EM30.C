@@ -7,17 +7,27 @@
  *
  *  D:\Bio2\prog\EM30.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM30.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
 
 // Em30 work variables kept in the enemy's generic Free[] area
 #define EF    ((EM30_FREE*)ENEMY_FREE(pEm))
 // view of a part's PARTS_W Free[] area; not used in this file
 #define PF    ((EM30_PARTS_FREE*)pP_ptr->Free)
-
-extern GLOBAL G;             // global game state
-extern MATRIX GsIDMATRIX;    // identity matrix
-extern LONG Ground_in_flg;   // ground/ceiling overlap flags, set by Sca_get_ground
 
 // ---- data ----
 // the Em23, Em2a and Em2b life values below, in both sets, are not read in EM30.C
@@ -2806,7 +2816,7 @@ static VOID Em30_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
         case 0:
-        *(LONG*)&pEm->Move_no = 0x3000A - ((LONG (*)())Cdir_ck)(pEm, &G.Player);
+        *(LONG*)&pEm->Move_no = 0x3000A - Cdir_ck(pEm, &G.Player);
         pEm->Routine_2 = 1;
 
         EF->Etc_flg |= EM30_EF_DM00;
@@ -3158,7 +3168,7 @@ static VOID Em30_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
         case 0:
-        *(LONG*)&pEm->Move_no = 0x3000A - ((LONG (*)())Cdir_ck)(pEm, &G.Player);
+        *(LONG*)&pEm->Move_no = 0x3000A - Cdir_ck(pEm, &G.Player);
         pEm->Routine_2 = 1;
 
         pEm->Damage_cnt |= 0x80;

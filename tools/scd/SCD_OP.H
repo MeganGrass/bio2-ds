@@ -5,7 +5,7 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\SCD_OP.H
+ *  tools\scd\SCD_OP.H
  */
 
 /*
@@ -89,7 +89,7 @@
     block, also when the call is made from the init script.
 
     Units. Positions and sizes are world units (signed 16 bit), Y is negative upward (-1800 per
-    floor level, Nfloor). Angles are 4096 per turn (0x400 is 90 degrees). Times are game frames.
+    floor level, nFloor). Angles are 4096 per turn (0x400 is 90 degrees). Times are game frames.
 */
 
 #ifndef SCD_OP_H
@@ -1040,9 +1040,10 @@ void Dir_set(int Cdir_x, int Cdir_y, int Cdir_z);
  *  Writes a constant into one member of the current work area.
  *
  *  Parameters:
- *    Member (+1, u8): MEMBER_* number 0-43 (Be_flg0, Be_flg1, Routine0-3, Id, Type, At_obj_no,
- *        At_sce_no, Attribute, Pos, Cdir, nFloor, Status_flag, Ground, Dest_x/z, Sce_flag,
- *        Sce_free0-3, Spd, Hokan_flag, Atd offsets, Parts0_pos_y, Sca_old, Free, Damage_cnt).
+ *    Member (+1, u8): MEMBER_* number 0-43 (Be_flg halves, Routine_0-3, Id, Type, At_obj_no,
+ *        At_sce_no, Attribute, Pos, Cdir, nFloor, Status_flg, Ground, Dest_x/z, Sce_flg,
+ *        Sce_free0-3, Spd, Hokan_flg, Atd offsets and sizes, Parts0_pos_y, Sca_old_x/z, Free[1]
+ *        halves, Damage_cnt).
  *        Values above 43 are ignored. Constants: MEMBER_* (SCENARIO.H).
  *    Num (+2, s16): Value, signed 16 bit, truncated to the member's width.
  */
@@ -1153,7 +1154,7 @@ int Dir_ck(int Vec_x, int Vec_z, int Add_dir);
  *  0x3A  Sce_espr_on
  *
  *  Length: 16 bytes. Layout: opcode byte, +1 const 00, +2 u8 Esp_id, +3 u8 Esp_dt, +4 u8 Work_kind,
- *      +5 u8 Work_no, +6 u16 Espmv, +8 s16 Svec_x, +10 s16 Svec_y, +12 s16 Svec_z, +14 u16 Dir_y
+ *      +5 s8 Work_no, +6 u16 Espmv, +8 s16 Svec_x, +10 s16 Svec_y, +12 s16 Svec_z, +14 s16 Dir_y
  *  Handler: Sce_espr_on (SCE2.C); retail call sites: 2059
  *
  *  Creates an ESP sprite effect attached to a work matrix (Esp_call).
@@ -1169,14 +1170,14 @@ int Dir_ck(int Vec_x, int Vec_z, int Add_dir);
  *        (0xC0 | n etc.). WORK_TYPE_ALL (6) is accepted by Sce_espr_task only. Constants:
  *        WORK_TYPE_* for a whole body, or WORK_TYPE_PL_PARTS, WORK_TYPE_SPL_PARTS,
  *        WORK_TYPE_EM_PARTS | part index (SCENARIO.H).
- *    Work_no (+5, u8): enemy/object number for Work_kind 3/4 and for part selectors owned by an
+ *    Work_no (+5, s8): enemy/object number for Work_kind 3/4 and for part selectors owned by an
  *        enemy; enemy numbers are the Sce_em_set Em_no (G.pEnemy[Work_no + 2]); signed byte.
  *    Espmv (+6, u16): Low 16 bits of the Esp_call flag word, stored as the effect's Mag (its size
  *        value).
  *    Svec_x (+8, s16): effect offset X relative to the attached matrix, signed.
  *    Svec_y (+10, s16): effect offset Y relative to the attached matrix, signed.
  *    Svec_z (+12, s16): effect offset Z relative to the attached matrix, signed.
- *    Dir_y (+14, u16): effect heading (Esp_call direction argument), signed, 4096 units per turn.
+ *    Dir_y (+14, s16): effect heading (Esp_call direction argument), signed, 4096 units per turn.
  *
  *  Notes:
  *    - Layout 3A 00 id dt kind no mv(2) vx vy vz dir: flag word = Esp_id << 24 | Esp_dt << 16 |
@@ -1304,26 +1305,26 @@ int Member_cmp(int Member, int Operator, int Num);
 /*
  *  0x3F  Plc_motion
  *
- *  Length: 4 bytes. Layout: opcode byte, +1 u8 Routine_0, +2 u8 Move_no, +3 u8 Sce_flg
+ *  Length: 4 bytes. Layout: opcode byte, +1 u8 Routine_1, +2 u8 Move_no, +3 u8 Sce_flg
  *  Handler: Plc_motion (SCE2.C); retail call sites: 2209
  *
  *  Starts a scripted motion on the current work: sets Routine_0 = 4 (script control) and Routine_1
  *  = the motion routine, clears Move_cnt and Sce_free0/1.
  *
  *  Parameters:
- *    Routine_0 (+1, u8): Script routine, PLC_* from SCENARIO.H (0-3 motion playback, 4 walk, 5 run,
- *        6 idle ...). Despite the name it is stored as Routine_1; Routine_0 is forced to 4 and
- *        Routine_2 and Routine_3 to 0. Constants: PLC_* routines (SCENARIO.H).
+ *    Routine_1 (+1, u8): Script routine, PLC_* from SCENARIO.H (0-3 motion playback, 4 walk, 5 run,
+ *        6 idle ...). Stored as the work's Routine_1; Routine_0 is forced to 4 and Routine_2 and
+ *        Routine_3 to 0. Constants: PLC_* routines (SCENARIO.H).
  *    Move_no (+2, u8): Motion (animation) number stored in Move_no.
  *    Sce_flg (+3, u8): Initial Sce_flg value (byte). Constants: SCE_FLG_*, OR'ed together
  *        (SCD_DEF.H).
  */
-void Plc_motion(int Routine_0, int Move_no, int Sce_flg);
+void Plc_motion(int Routine_1, int Move_no, int Sce_flg);
 
 /*
  *  0x40  Plc_dest
  *
- *  Length: 8 bytes. Layout: opcode byte, +1 const 00, +2 u8 Routine_0, +3 u8 Set_flg_no, +4 s16
+ *  Length: 8 bytes. Layout: opcode byte, +1 const 00, +2 u8 Routine_1, +3 u8 Set_flg_no, +4 s16
  *      Dest_x, +6 s16 Dest_z
  *  Handler: Plc_dest (SCE2.C); retail call sites: 658
  *
@@ -1333,7 +1334,7 @@ void Plc_motion(int Routine_0, int Move_no, int Sce_flg);
  *  Sce_flg has SCE_FLG_HOLD_STEP and Routine_1 already holds the routine.
  *
  *  Parameters:
- *    Routine_0 (+2, u8): Movement routine, PLC_* (4/0x12 walk, 5 run, 7 backward, 8 slow backward,
+ *    Routine_1 (+2, u8): Movement routine, PLC_* (4/0x12 walk, 5 run, 7 backward, 8 slow backward,
  *        9 turn); stored as Routine_1 with Routine_0 forced to 4. Constants: PLC_* routines
  *        (SCENARIO.H).
  *    Set_flg_no (+3, u8): Stored verbatim in the work's Set_flg_no.
@@ -1343,7 +1344,7 @@ void Plc_motion(int Routine_0, int Move_no, int Sce_flg);
  *  Notes:
  *    - Layout 40 00 routine setflg x(2) z(2).
  */
-void Plc_dest(int Routine_0, int Set_flg_no, int Dest_x, int Dest_z);
+void Plc_dest(int Routine_1, int Set_flg_no, int Dest_x, int Dest_z);
 
 /*
  *  0x41  Plc_neck
@@ -1359,10 +1360,14 @@ void Plc_dest(int Routine_0, int Set_flg_no, int Dest_x, int Dest_z);
  *        (nod), 4 NO (shake), 5 TRACK (follow a work: Neck_point_x = work type, Neck_point_y =
  *        enemy number), 6 AUTO (Neck_flg = 0). PLC_NECK_FREE 7 and PLC_NECK_INIT 8 have no handler
  *        case. Constants: PLC_NECK_* (SCENARIO.H).
- *    Neck_point_x (+2, s16): Look-at point X (or the work type for mode 5), signed.
- *    Neck_point_y (+4, s16): Look-at point Y (or the enemy number for mode 5), signed.
- *    Neck_point_z (+6, s16): Look-at point Z, signed.
- *    Free (+8, s16): Attribute halfword stored in the part-8 (neck) Free[6] bytes.
+ *    Neck_point_x (+2, s16): Mode 1: look-at point X. Mode 5: work type. Modes 3 and 4: swing
+ *        count. Modes 0, 2 and 6 do not use it.
+ *    Neck_point_y (+4, s16): Mode 1: look-at point Y. Mode 5: enemy number. Mode 2: yaw relative
+ *        to the body, 4096 units per turn. Modes 3 and 4: overwritten with the swing goal.
+ *    Neck_point_z (+6, s16): Mode 1: look-at point Z. Mode 2: pitch. Modes 3 and 4: must be 0; the
+ *        neck code sets it to 1 when the swing starts.
+ *    Free (+8, s16): Not padding. Stored in the part-8 (neck) Free[6] bytes as the scripted turn
+ *        steps: low byte yaw, high byte pitch (used while NECK_FLG_SCE_SPEED is set).
  *
  *  Notes:
  *    - 10 bytes.
@@ -1616,8 +1621,8 @@ void Sce_espr_kill(int Esp_id, int Esp_type, int Work_kind, int Work_no);
  *    Pos_y (+12, s16): Door position Y, signed.
  *    Pos_z (+14, s16): Door position Z, signed.
  *    Cdir_x (+16, s16): Door rotation X, signed.
- *    Cdir_y (+18, u16): Door rotation Y, 4096 per turn (read unsigned).
- *    Cdir_z (+20, u16): Door rotation Z, 4096 per turn (read unsigned).
+ *    Cdir_y (+18, u16): Door rotation Y, 4096 per turn (stored into a SHORT member).
+ *    Cdir_z (+20, u16): Door rotation Z, 4096 per turn (stored into a SHORT member).
  *
  *  Notes:
  *    - 22 bytes. Handler is in DOOR.C. Never occurs in retail.
@@ -1678,34 +1683,34 @@ void Item_aot_set(int Aot, int Id, int Type, int nFloor, int Super, int X, int Z
 /*
  *  0x4F  Sce_key_ck
  *
- *  Length: 4 bytes. Layout: opcode byte, +1 u8 Flag, +2 u16 Mask
+ *  Length: 4 bytes. Layout: opcode byte, +1 u8 Flag, +2 u16 Key
  *  Handler: Sce_key_ck (SCE2.C); retail call sites: 2
  *
- *  Tests the pad keys: returns Flag when a key of Mask is held, Flag ^ 1 otherwise.
+ *  Tests the pad keys: returns Flag when a key of Key is held, Flag ^ 1 otherwise.
  *
  *  Parameters:
- *    Flag (+1, u8): Result when the key test passes: 1 = true when a key in Mask is held, 0 = true
+ *    Flag (+1, u8): Result when the key test passes: 1 = true when a key in Key is held, 0 = true
  *        when none is held.
- *    Mask (+2, u16): Pad key bit mask tested against G.Key (retail 0x0020). Constants: KEY_*, OR'ed
+ *    Key (+2, u16): Pad key bit mask tested against G.Key (retail 0x0020). Constants: KEY_*, OR'ed
  *        together (CONTROLLER.H).
  */
-int Sce_key_ck(int Flag, int Mask);
+int Sce_key_ck(int Flag, int Key);
 
 /*
  *  0x50  Sce_trg_ck
  *
- *  Length: 4 bytes. Layout: opcode byte, +1 u8 Flag, +2 u16 Mask
+ *  Length: 4 bytes. Layout: opcode byte, +1 u8 Flag, +2 u16 Key_trg
  *  Handler: Sce_trg_ck (SCE2.C); retail call sites: 4
  *
- *  Tests the pad key triggers (new presses this frame): returns Flag when a key of Mask was just
+ *  Tests the pad key triggers (new presses this frame): returns Flag when a key of Key_trg was just
  *  pressed, Flag ^ 1 otherwise.
  *
  *  Parameters:
  *    Flag (+1, u8): 1 = true on a new press, 0 = true when none was pressed.
- *    Mask (+2, u16): Pad key bit mask tested against G.Key_trg (retail 0x1000 or 0x3000).
+ *    Key_trg (+2, u16): Pad key bit mask tested against G.Key_trg (retail 0x1000 or 0x3000).
  *        Constants: KEY_*, OR'ed together (CONTROLLER.H).
  */
-int Sce_trg_ck(int Flag, int Mask);
+int Sce_trg_ck(int Flag, int Key_trg);
 
 /*
  *  0x51  Sce_bgm_control
@@ -1863,19 +1868,17 @@ void Member_calc2(int Operator, int Member, int Work_no);
 /*
  *  0x57  Sce_bgmtbl_set
  *
- *  Length: 8 bytes. Layout: opcode byte, +1 const 00, +2 u8 Stage, +3 u8 Room, +4 u8 Main, +5 u8
+ *  Length: 8 bytes. Layout: opcode byte, +1 const 00, +2 u8 Room, +3 u8 Stage, +4 u8 Main, +5 u8
  *      Sub, +6 u16 PANVT
  *  Handler: Sce_bgmtbl_set (SCE2.C); retail call sites: 256
  *
- *  Writes the BGM table entry (Main and Sub) of one room. The entry index is taken from the two
- *  bytes at +2 and +3 in the order below, which is the reverse of the prototype's parameter names.
+ *  Writes the BGM table entry (Main and Sub) of one room, selected by the bytes at +2 and +3.
  *
  *  Parameters:
- *    Stage (+2, u8): Despite the name, the room offset within the stage: added to the stage's first
- *        table entry.
- *    Room (+3, u8): Despite the name, the stage number counted from 1: Snd_bgm_tbl_set reads
- *        PANVT[value + 0x7F], which for 1 and up is nroom[value - 1], the stage's first entry
- *        (nroom is linked directly after PANVT).
+ *    Room (+2, u8): Room offset within the stage: added to the stage's first table entry.
+ *    Stage (+3, u8): Stage number counted from 1: Snd_bgm_tbl_set reads PANVT[value + 0x7F], which
+ *        for 1 and up is nroom[value - 1], the stage's first entry (nroom is linked directly after
+ *        PANVT).
  *    Main (+4, u8): Main BGM number (0x00-0x3F), low byte of the table value.
  *    Sub (+5, u8): Sub BGM number (0x00-0x3F), high byte of the table value.
  *    PANVT (+6, u16): Control bits OR'd into the value (BGM_PANVT_*). Retail uses 0x0000, 0x0040,
@@ -1885,7 +1888,7 @@ void Member_calc2(int Operator, int Member, int Work_no);
  *  Notes:
  *    - 8 bytes.
  */
-void Sce_bgmtbl_set(int Stage, int Room, int Main, int Sub, int PANVT);
+void Sce_bgmtbl_set(int Room, int Stage, int Main, int Sub, int PANVT);
 
 /*
  *  0x58  Plc_rot
@@ -1927,8 +1930,8 @@ void Xa_on(int Mode, int Num);
  *  Equips the weapon whose item Id is Plw_no (0 unequips) and reloads the player's weapon data.
  *
  *  Parameters:
- *    Plw_no (+1, u8): Item Id of the weapon to equip (not a file number); 0 = unequip. Stored in
- *        the low 12 bits of the player's Type.
+ *    Plw_no (+1, u8): Item Id of the weapon to equip; 0 = unequip. Stored in the low 12 bits of
+ *        the player's Type, from which PL_WEP.C also forms the player's PLW weapon file number.
  */
 void Weapon_chg(int Plw_no);
 
@@ -2027,6 +2030,7 @@ void Xa_vol(int Cd_vol);
  *    Half_z (+8, u16): Shadow half depth.
  *    Off_x (+10, u16): Shadow offset X.
  *    Off_z (+12, u16): Shadow offset Z.
+ *        The four values are stored into SHORT members, so the game treats them as signed.
  *
  *  Notes:
  *    - R, G, B are packed as R | G << 8 | B << 16 into one colour word for Kage_work_color_set.
@@ -2336,11 +2340,12 @@ void Light_pos_set(int Pos_no, int XYZ, int Position);
  *  Length: 4 bytes. Layout: opcode byte, +1 u8 Brit_no, +2 u16 Brightness
  *  Handler: Light_kido_set (SCE2.C); retail call sites: 149
  *
- *  Sets a light brightness of the current cut: pLight[Cut_no].L[Brit_no] = Brightness.
+ *  Sets a light's falloff distance in the current cut: pLight[Cut_no].L[Brit_no] = Brightness.
  *
  *  Parameters:
- *    Brit_no (+1, u8): Brightness slot 0-2.
- *    Brightness (+2, u16): 16-bit light brightness value (0x7530 = 30000 is typical full level).
+ *    Brit_no (+1, u8): Light number 0-2.
+ *    Brightness (+2, u16): Falloff distance of a point light (LIGHT_CUT_DATA L); 0x7530 = 30000
+ *        is a typical value.
  */
 void Light_kido_set(int Brit_no, int Brightness);
 
@@ -2675,8 +2680,9 @@ void Light_pos_set2(int Lit_no, int Pos_no, int XYZ, int Position);
  *  Parameters:
  *    Lit_no (+2, u8): light table index 0-15 (G.pRoom->pLight[Lit_no]); the non-"2" light opcodes
  *        use the current cut's table instead.
- *    Brit_no (+3, u8): Brightness slot 0-2.
- *    Brightness (+4, u16): 16-bit light brightness value (0x7530 = 30000 is typical full level).
+ *    Brit_no (+3, u8): Light number 0-2.
+ *    Brightness (+4, u16): Falloff distance of a point light (LIGHT_CUT_DATA L); 0x7530 = 30000
+ *        is a typical value.
  */
 void Light_kido_set2(int Lit_no, int Brit_no, int Brightness);
 
@@ -2733,7 +2739,7 @@ int Sce_Item_cmp(int Operator, int Num);
 /*
  *  0x82  Sce_espr_task
  *
- *  Length: 3 bytes. Layout: opcode byte, +1 u8 Work_kind, +2 u8 Work_no
+ *  Length: 3 bytes. Layout: opcode byte, +1 u8 Work_kind, +2 s8 Work_no
  *  Handler: Sce_espr_task (SCE2.C); retail call sites: 13
  *
  *  Kills every ESP effect attached to the matrix of Work_kind/Work_no; Work_kind WORK_TYPE_ALL (6)
@@ -2745,7 +2751,7 @@ int Sce_Item_cmp(int Operator, int Num);
  *        matrix: bits 5-6 = owner (0 player, 1 sub-player, 2 enemy Work_no), bits 0-4 = part index
  *        (0xC0 | n etc.). WORK_TYPE_ALL (6) is accepted by Sce_espr_task only. Constants:
  *        WORK_TYPE_* (SCENARIO.H).
- *    Work_no (+2, u8): enemy/object number for Work_kind 3/4 and for part selectors owned by an
+ *    Work_no (+2, s8): enemy/object number for Work_kind 3/4 and for part selectors owned by an
  *        enemy; enemy numbers are the Sce_em_set Em_no (G.pEnemy[Work_no + 2]); signed byte.
  */
 void Sce_espr_task(int Work_kind, int Work_no);
@@ -2867,7 +2873,7 @@ void Vib_set0(int data0, int data1);
  *  Queues a large-motor rumble: Pad_vib_set1(Time, Id, Attr).
  *
  *  Parameters:
- *    Id (+1, u8): Motor power 0-255.
+ *    Id (+1, u8): Large-motor power 0-255 (not an identifier).
  *    data0 (+2, u16): Duration in frames.
  *    data1 (+4, u16): Delay/attribute value.
  */
@@ -2897,12 +2903,12 @@ void Vib_fade_set(int data0, int data1, int data2, int data3);
  *  0x8D  Item_aot_set2
  *
  *  Length: 24 bytes. Layout: opcode byte, +1 u8 Aot, +2 u8 Id, +3 u8 Type, +4 u8 nFloor, +5 u8
- *      Super, +6 s16 X, +8 s16 Z, +10 u16 W, +12 u16 D, +14 u16 iItem, +16 u16 nItem, +18 u16 Flag,
- *      +20 u8 Om_no, +21 u8 Action, +22 u8 Rnd_flg, +23 const 00
+ *      Super, +6 s16 X, +8 s16 Z, +10 u16 W, +12 u16 D, +14 u16 iItem, +16 u16 nItem, +18 u16
+ *      Item_flg, +20 u8 Om_no, +21 u8 Action, +22 u8 Rnd_flg, +23 const 00
  *  Handler: Item_aot_set2 (SCE1.C); retail call sites: 518
  *
  *  Extreme Battle variant of Item_aot_set: while the room's Map_flg bit is clear, a random roll
- *  first sets bit Flag in either the ExData array or the taken-flag array.
+ *  first sets bit Item_flg in either the ExData array or the taken-flag array.
  *
  *  Parameters:
  *    Aot (+1, u8): AOT slot number 0-31 (G.Sce_aot[32]). The slot is pointed at this record's bytes
@@ -2929,7 +2935,7 @@ void Vib_fade_set(int data0, int data1, int data2, int data3);
  *    D (+12, u16): box depth along Z, unsigned world units.
  *    iItem (+14, u16): item Id given by the pickup.
  *    nItem (+16, u16): quantity given by the pickup.
- *    Flag (+18, u16): bit number in Item_flg / Item_flg2 recording "already taken" (see
+ *    Item_flg (+18, u16): bit number in Item_flg / Item_flg2 recording "already taken" (see
  *        Item_aot_set Item_flg).
  *    Om_no (+20, u8): Ob_model slot (0-31) of the item's visible model; 0xFF or any value >= 32
  *        means no model.
@@ -2942,11 +2948,11 @@ void Vib_fade_set(int data0, int data1, int data2, int data3);
  *  Notes:
  *    - 24 bytes. Extra fields Rnd_flg and a trailing 0x00. The flag arrays are Item_flg/EX_0 (stage
  *      0-3) and Item_flg2/EX_1. Occurs only in the Extreme Battle rooms.
- *    - The roll is made only while the room's Map_flg bit is clear, and sets bit Flag in one of the
- *      two arrays. The area is then disabled if the bit is set in Item_flg/Item_flg2, so on that
- *      pass the item remains only when the roll goes to the ExData array.
+ *    - The roll is made only while the room's Map_flg bit is clear, and sets bit Item_flg in one of
+ *      the two arrays. The area is then disabled if the bit is set in Item_flg/Item_flg2, so
+ *      on that pass the item remains only when the roll goes to the ExData array.
  */
-void Item_aot_set2(int Aot, int Id, int Type, int nFloor, int Super, int X, int Z, int W, int D, int iItem, int nItem, int Flag, int Om_no, int Action, int Rnd_flg);
+void Item_aot_set2(int Aot, int Id, int Type, int nFloor, int Super, int X, int Z, int W, int D, int iItem, int nItem, int Item_flg, int Om_no, int Action, int Rnd_flg);
 
 /*
  *  0x8E  Sce_em_set2

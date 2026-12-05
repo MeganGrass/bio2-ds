@@ -2,9 +2,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-unsigned short note2pitch2(unsigned short note, unsigned short fine);
-void sub_80083638(char voice);
-
 /*
     key on one tone of a VAB program on a voice from _SsVmAlloc, with voll/volr turned into a
     volume and pan; VAG index 0xFF starts a noise voice.  returns the voice number, or -1 when

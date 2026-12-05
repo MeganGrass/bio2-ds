@@ -7,17 +7,21 @@
  *
  *  D:\Bio2\prog\EM26.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
 #include "EM26.H"
-#include "DEF\FLAG.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "SCE_AT.H"
+#include "SND.H"
+#include "SPL_AUTO.H"
+#include "DEF\FLAG.H"
 
 #define EF ((EM26_FREE*)EM_FREE_AREA(pEm)) // this enemy's EM26_FREE work area
-
-extern GLOBAL G; // global game state
-extern MATRIX GsIDMATRIX; // identity matrix, used as the blood effect's orientation
-
-/* Oba_ck_em, Sca_ck_em, Snd_se_enem and Esp_call are called through implicit
- * declarations, so their arguments pass unnarrowed. */
 
 // top-level routines, indexed by Routine_0; entries 5 and 6 are null
 static CODE_PTR Em26_routine_0[8] =
@@ -267,7 +271,7 @@ static VOID Em26_Mv_walk00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         pEm->Routine_3 = 1;
 
-        pEm->Timer0 = ((*(INT (*)(VOID))Rnd)() + 0x1E) & (EF->Atck_flg * 30 + 0x3F);
+        pEm->Timer0 = (Rnd() + 0x1E) & (EF->Atck_flg * 30 + 0x3F);
         EF->Atck_flg = 0;
         *(SCHAR*)&EF->Chase_rot = ((0x1111 >> (Rnd() & 0xF)) & 1) ? -0x40 : 0x40;
 

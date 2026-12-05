@@ -137,7 +137,7 @@ static void center_dlg(HWND h)
     A dialog runs modal for a user. In the automation mode it is created modeless instead, so that a script
     can take its screenshot and close it with close-dialog; the dialog then counts as cancelled.
 */
-static INT_PTR run_dialog(DLGTEMPLATE* t, DLGPROC proc)
+static INT_PTR run_dialog(DLGTEMPLATE* t, DLGPROC proc, LPARAM param)
 {
     if (A.test_mode)
     {
@@ -147,7 +147,7 @@ static INT_PTR run_dialog(DLGTEMPLATE* t, DLGPROC proc)
             DestroyWindow(g_modeless);
             g_modeless = NULL;
         }
-        h = CreateDialogIndirectParamW(A.hinst, t, A.hwnd, proc, 0);
+        h = CreateDialogIndirectParamW(A.hinst, t, A.hwnd, proc, param);
         if (h)
         {
             ShowWindow(h, SW_SHOWNOACTIVATE);
@@ -155,7 +155,7 @@ static INT_PTR run_dialog(DLGTEMPLATE* t, DLGPROC proc)
         }
         return IDCANCEL;
     }
-    return DialogBoxIndirectParamW(A.hinst, t, A.hwnd, proc, 0);
+    return DialogBoxIndirectParamW(A.hinst, t, A.hwnd, proc, param);
 }
 
 void dlg_close_modeless(void)
@@ -165,6 +165,173 @@ void dlg_close_modeless(void)
         DestroyWindow(g_modeless);
         g_modeless = NULL;
     }
+}
+
+/* ----------------------------------------------------------------------------- message box */
+
+/*
+    The message box of the dark theme: the buttons, icon, sound, default button and Esc behaviour of
+    MessageBoxW for the flags scd uses, in a dialog that can be themed.
+*/
+typedef struct
+{
+    const wchar_t* text;
+    const wchar_t* caption;
+    UINT flags;
+} MsgBox;
+
+static int msg_buttons(UINT flags, int* ids)
+{
+    switch (flags & MB_TYPEMASK)
+    {
+    case MB_OKCANCEL:
+        ids[0] = IDOK;
+        ids[1] = IDCANCEL;
+        return 2;
+    case MB_YESNO:
+        ids[0] = IDYES;
+        ids[1] = IDNO;
+        return 2;
+    case MB_YESNOCANCEL:
+        ids[0] = IDYES;
+        ids[1] = IDNO;
+        ids[2] = IDCANCEL;
+        return 3;
+    default:
+        ids[0] = IDOK;
+        return 1;
+    }
+}
+
+static void msg_layout(HWND h, const MsgBox* mb)
+{
+    int ids[3];
+    int n = msg_buttons(mb->flags, ids);
+    int def = (int)((mb->flags & MB_DEFMASK) >> 8);
+    UINT icon = mb->flags & MB_ICONMASK;
+    int m = dp(14);
+    int bw = dp(80);
+    int bh = dp(26);
+    int iw = icon ? GetSystemMetrics(SM_CXICON) : 0;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = SelectObject(dc, (HFONT)SendMessageW(h, WM_GETFONT, 0, 0));
+    RECT t = {0, 0, 0, 0};
+    RECT win;
+    int tx = m + (icon ? iw + m : 0);
+    int cw;
+    int body;
+    int i;
+    t.right = dp(520);
+    DrawTextW(dc, mb->text, -1, &t, DT_CALCRECT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX | DT_EDITCONTROL);
+    SelectObject(dc, old);
+    ReleaseDC(h, dc);
+    cw = tx + t.right + m;
+    if (cw < n * (bw + dp(8)) + m * 2)
+    {
+        cw = n * (bw + dp(8)) + m * 2;
+    }
+    body = t.bottom > iw ? t.bottom : iw;
+    if (icon)
+    {
+        LPCWSTR name = icon == MB_ICONERROR ? (LPCWSTR)IDI_ERROR : icon == MB_ICONQUESTION ? (LPCWSTR)IDI_QUESTION :
+                       icon == MB_ICONWARNING ? (LPCWSTR)IDI_WARNING : (LPCWSTR)IDI_INFORMATION;
+        SendDlgItemMessageW(h, 301, STM_SETICON, (WPARAM)LoadIconW(NULL, name), 0);
+        SetWindowPos(GetDlgItem(h, 301), NULL, m, m, iw, iw, SWP_NOZORDER);
+    }
+    SetWindowPos(GetDlgItem(h, 302), NULL, tx, m, cw - tx - m, t.bottom, SWP_NOZORDER);
+    SetDlgItemTextW(h, 302, mb->text);
+    for (i = 0; i < n; i++)
+    {
+        SetWindowPos(GetDlgItem(h, ids[i]), NULL, cw - m - (n - i) * bw - (n - 1 - i) * dp(8), m + body + m, bw, bh, SWP_NOZORDER);
+    }
+    win.left = 0;
+    win.top = 0;
+    win.right = cw;
+    win.bottom = m + body + m + bh + m;
+    AdjustWindowRectEx(&win, (DWORD)GetWindowLongPtrW(h, GWL_STYLE), FALSE, (DWORD)GetWindowLongPtrW(h, GWL_EXSTYLE));
+    SetWindowPos(h, NULL, 0, 0, win.right - win.left, win.bottom - win.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    SendMessageW(h, DM_SETDEFID, (WPARAM)ids[def < n ? def : 0], 0);
+    if ((mb->flags & MB_TYPEMASK) == MB_YESNO)
+    {
+        /* there is no answer Esc or the close button could give */
+        EnableMenuItem(GetSystemMenu(h, FALSE), SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);
+    }
+    if (!A.test_mode)
+    {
+        SetFocus(GetDlgItem(h, ids[def < n ? def : 0]));
+    }
+}
+
+static INT_PTR CALLBACK message_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m)
+    {
+    case WM_INITDIALOG:
+    {
+        const MsgBox* mb = (const MsgBox*)lp;
+        SetWindowLongPtrW(h, DWLP_USER, (LONG_PTR)mb->flags);
+        SetWindowTextW(h, mb->caption);
+        msg_layout(h, mb);
+        center_dlg(h);
+        dark_dialog(h);
+        if (!A.test_mode)
+        {
+            MessageBeep(mb->flags & MB_ICONMASK);
+        }
+        return FALSE;
+    }
+    case WM_COMMAND:
+    {
+        /* the flags are kept in the window, so that a box opened over this one cannot change them */
+        int type = (int)((UINT)GetWindowLongPtrW(h, DWLP_USER) & MB_TYPEMASK);
+        int id = LOWORD(wp);
+        if (id == IDCANCEL && type == MB_YESNO)
+        {
+            return TRUE;
+        }
+        if (id == IDCANCEL && type == MB_OK)
+        {
+            id = IDOK;
+        }
+        if (id == IDOK || id == IDCANCEL || id == IDYES || id == IDNO)
+        {
+            EndDialog(h, id);
+            return TRUE;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return FALSE;
+}
+
+/* Runs the message box; in the automation mode it stays open modeless until close-dialog. */
+int message_dialog(const wchar_t* text, const wchar_t* caption, UINT flags)
+{
+    MsgBox mb;
+    DlgB d;
+    int ids[3];
+    int n = msg_buttons(flags, ids);
+    int i;
+    INT_PTR r;
+    mb.text = text;
+    mb.caption = caption;
+    mb.flags = flags;
+    dlg_begin(&d, L"", 0, 0, 200, 80);
+    if (flags & MB_ICONMASK)
+    {
+        dlg_ctrl(&d, NULL, STC, L"", 301, 0, 0, 20, 20, SS_ICON);
+    }
+    dlg_ctrl(&d, NULL, STC, L"", 302, 0, 0, 10, 10, SS_LEFT | SS_NOPREFIX | SS_EDITCONTROL);
+    for (i = 0; i < n; i++)
+    {
+        const wchar_t* label = ids[i] == IDOK ? L"OK" : ids[i] == IDCANCEL ? L"Cancel" : ids[i] == IDYES ? L"&Yes" : L"&No";
+        dlg_ctrl(&d, NULL, BTN, label, ids[i], 0, 0, 10, 10, BS_PUSHBUTTON | WS_TABSTOP);
+    }
+    r = run_dialog(dlg_finish(&d), message_proc, (LPARAM)&mb);
+    free(d.b);
+    return (int)r;
 }
 
 /* ------------------------------------------------------------------------------ go to line */
@@ -179,6 +346,7 @@ static INT_PTR CALLBACK goto_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG:
     {
         center_dlg(h);
+        dark_dialog(h);
         wchar_t w[64];
         swprintf(w, 64, L"%d", ed_caret_line(NULL));
         SetDlgItemTextW(h, 101, w);
@@ -219,7 +387,7 @@ void goto_dialog(void)
     dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 20, 134, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
     dlg_ctrl(&d, NULL, BTN, L"OK", IDOK, 38, 37, 50, 14, BS_DEFPUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Cancel", IDCANCEL, 92, 37, 50, 14, BS_PUSHBUTTON | WS_TABSTOP);
-    r = run_dialog(dlg_finish(&d), goto_proc);
+    r = run_dialog(dlg_finish(&d), goto_proc, 0);
     free(d.b);
     if (r == IDOK)
     {
@@ -245,6 +413,7 @@ static INT_PTR CALLBACK script_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG:
     {
         center_dlg(h);
+        dark_dialog(h);
         int i;
         for (i = 0; i < A.n_fn; i++)
         {
@@ -289,7 +458,7 @@ void goto_script_dialog(void)
     dlg_ctrl(&d, NULL, BTN, L"OK", IDOK, 78, 128, 50, 14, BS_DEFPUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Cancel", IDCANCEL, 132, 128, 50, 14, BS_PUSHBUTTON | WS_TABSTOP);
     g_script_pick = -1;
-    r = run_dialog(dlg_finish(&d), script_proc);
+    r = run_dialog(dlg_finish(&d), script_proc, 0);
     free(d.b);
     if (r == IDOK && g_script_pick >= 0 && g_script_pick < A.n_fn)
     {
@@ -301,14 +470,15 @@ void goto_script_dialog(void)
 
 void about_dialog(void)
 {
-    char t[800];
+    char t[800 + 2 * MAXP];
     snprintf(t, sizeof(t),
              "scd - room script editor for Resident Evil 2\n\n"
              "Opens an RDT, a bare SCD or a C file; edits the script as C; saves only the SCD of a room "
              "(every other byte of the RDT is kept, only the pointers that move with the script are fixed).\n\n"
              "The same executable is the command line tool: scd -d, -c, -x, -i, -t, -g, -v.\n"
-             "Headers: %s",
-             A.S.defdir[0] ? A.S.defdir : A.default_def);
+             "Game headers: %s\n"
+             "Script headers (SCD_DEF.H, SCD_OP.H): %s",
+             A.S.defdir[0] ? A.S.defdir : A.default_def, A.exe_dir);
     ui_msg(t, "About scd", MB_OK | MB_ICONINFORMATION);
 }
 
@@ -426,6 +596,7 @@ static INT_PTR CALLBACK options_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG:
     {
         center_dlg(h);
+        dark_dialog(h);
         wchar_t w[MAXP];
         u8w(g_edit.defdir, w, MAXP);
         SetDlgItemTextW(h, 101, w);
@@ -584,7 +755,7 @@ void options_dialog(void)
     dlg_ctrl(&d, NULL, BTN, L"Word wrap", 114, 120, 218, 100, 10, BS_AUTOCHECKBOX | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"OK", IDOK, 198, 234, 50, 14, BS_DEFPUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Cancel", IDCANCEL, 252, 234, 50, 14, BS_PUSHBUTTON | WS_TABSTOP);
-    r = run_dialog(dlg_finish(&d), options_proc);
+    r = run_dialog(dlg_finish(&d), options_proc, 0);
     free(d.b);
     if (r == IDOK)
     {
@@ -597,19 +768,31 @@ void options_dialog(void)
     }
 }
 
-/* At start: when the shared headers are not found, say where scd looked and offer to choose the folder. */
+/*
+    At start: when the headers are not found, say where scd looked. For the game headers it offers to
+    choose their folder; the script headers belong beside scd.exe or in an include directory.
+*/
 void headers_prompt(void)
 {
     char found[MAXP];
     char dir[MAXP];
     char msg[MAXP + 600];
-    if (scd_find_header("SCD_OP.H", NULL, found, sizeof(found)))
+    if (scd_find_header("SCENARIO.H", NULL, found, sizeof(found)))
     {
+        if (!scd_find_header("SCD_OP.H", NULL, found, sizeof(found)) || !scd_find_header("SCD_DEF.H", NULL, found, sizeof(found)))
+        {
+            snprintf(msg, sizeof(msg),
+                     "scd cannot find its script headers (SCD_OP.H, SCD_DEF.H). Without them a script cannot be checked, and the opcode "
+                     "list stays empty.\n\nThey are in tools\\scd of the decompilation tree. scd looked beside scd.exe:\n%s\n\nKeep "
+                     "scd.exe in tools\\scd, or add that folder to the include directories in Tools > Options.",
+                     A.exe_dir);
+            ui_msg(msg, "scd - header folder", MB_OK | MB_ICONWARNING);
+        }
         return;
     }
     snprintf(msg, sizeof(msg),
-             "scd cannot find its shared headers (SCD_OP.H, SCD_DEF.H, SCENARIO.H, FLAG.H). Without them a script cannot be checked, and the "
-             "opcode and constant lists stay empty.\n\nThey are in Bio2\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
+             "scd cannot find the game headers (SCENARIO.H, FLAG.H, CONTROLLER.H). Without them a script cannot be checked, and the "
+             "constant list stays empty.\n\nThey are in Bio2\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
              "folder that holds them now? It can be changed later in Tools > Options.",
              A.S.defdir[0] ? A.S.defdir : A.default_def);
     if (ui_msg(msg, "scd - header folder", MB_YESNO | MB_ICONWARNING) != IDYES || !browse_folder(A.hwnd, dir, sizeof(dir)))
@@ -618,9 +801,9 @@ void headers_prompt(void)
     }
     snprintf(A.S.defdir, sizeof(A.S.defdir), "%s", dir);
     reload_headers();
-    if (!scd_find_header("SCD_OP.H", NULL, found, sizeof(found)))
+    if (!scd_find_header("SCENARIO.H", NULL, found, sizeof(found)))
     {
-        ui_msg("SCD_OP.H is not in that folder. Use Tools > Options to choose another folder.", "scd - header folder", MB_OK | MB_ICONWARNING);
+        ui_msg("SCENARIO.H is not in that folder. Use Tools > Options to choose another folder.", "scd - header folder", MB_OK | MB_ICONWARNING);
         A.S.defdir[0] = 0;
         reload_headers();
         return;
@@ -876,6 +1059,7 @@ static INT_PTR CALLBACK verify_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     {
     case WM_INITDIALOG:
         center_dlg(h);
+        dark_dialog(h);
         return !A.test_mode;
     case WM_COMMAND:
         if (LOWORD(wp) == IDCANCEL)

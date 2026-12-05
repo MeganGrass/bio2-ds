@@ -8,26 +8,27 @@
  *  D:\Bio2\prog\DIEDEMO.C
  */
 
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define MAIN_TU_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "MONITOR.H"
-#include "CD.H"
-#include "ROOM.H"
 #include <INLINE_C.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <STRINGS.H>
 #include "DIEDEMO.H"
+#include "CD.H"
 #include "DIESPR.H"
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
 #include "MAIN.H"
-#include "SCE1.H"
+#include "MONITOR.H"
+#include "PAD.H"
+#include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
-#include "PAD.H"
 
 // wait count table, indexed by the Critical_id index found by Die_move_fade_out
 // (0..14; 1 for enemy Ids below 32), or 15 for enemy Id 52 with Type bit 0 clear
@@ -127,11 +128,6 @@ VOID Die_demo_move(VOID)
 {
     (*pDie_move_tbl[Diedemo.Rno])();
 }
-
-// MAIN.H's prototype for Fade_set takes a signed short second parameter, which narrows a
-// literal like 0xF444 before the call; calling through this old-style, prototype-less
-// function-pointer cast reaches Fade_set without that conversion
-#define Fade_set ((CODE_PTR)Fade_set)
 
 VOID Die_move_fade_out(VOID)
 {
@@ -337,11 +333,6 @@ VOID Die_move_wait(VOID)
         Fade_set(0x100, 0xF444, 7, 3);
     }
 }
-
-// callers use the full word Cdir_ck returns; EM_SUB.H declares a UCHAR
-// result, which would add a byte mask, so this reaches Cdir_ck through an
-// old-style, prototype-less function-pointer cast instead
-#define Cdir_ck ((LONG (*)())Cdir_ck)
 
 VOID Die_move_set_cut(VOID)
 {

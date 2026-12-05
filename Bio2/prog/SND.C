@@ -7,44 +7,35 @@
  *
  *  D:\Bio2\prog\SND.C
  */
+
 #define _SND_C_
 
+#define EM_SUB_TU_RND_ALT_DECL
+#define SCE_AT_TU_ALT_DECL
+
 #include "DEF\TYPES.H"
-extern SCHAR Vab_id[];    // no size here: CCPSX then keeps Vab_id addresses in registers across neighbouring accesses
-#include <LIBCD.H>
 #include <LIBDS.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
 #include <LIBSPU.H>
-#include "CONFIG.H"
 #include "SND.H"
-#include "PAD.H"
 #include "CD.H"
-#include "DIESPR.H"
-#include "DOOR.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MONITOR.H"
-#include "OMA.H"
+#include "PAD.H"
 #include "PLAYER.H"
+#include "ROOM.H"
 #include "SCA.H"
 #include "SCE_AT.H"
 #include "SUB.H"
-#include "DIEDEMO.H"
-#include "MOVIE.H"
-#include "PL_WEP.H"
-#include "ROOM.H"
-#include "SCE2.H"
+#include "DEF\DIV_CK.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
+#include "DEF\MEM_MAP.H"
 
 #include "DEF\FPOS_EMSE.H"
 
@@ -102,10 +93,6 @@ SEQCTR Seq_ctr[3];      // BGM sequencer channel control (0 = main, 1/2 = sub)
 BGMCTR* pBgm;           // current room's BGM table entry
 UCHAR Volume_Se;        // SE master volume (percent)
 UCHAR Volume_Bgm;       // BGM master volume (percent)
-
-// calls Floor_check through an INT-returning function pointer cast (SCE_AT.H declares it UCHAR),
-// so the result is used without a byte mask
-#define FLOOR_CHECK_INT(x, z, n)    (((INT (*)(LONG, LONG, ULONG))Floor_check)((x), (z), (n)))
 
 VOID Snd_sys_init(VOID)
 {
@@ -220,7 +207,7 @@ VOID Snd_sys_init_sub(VOID)
         *(ULONG*)((UCHAR*)Entory + i * 0x20 + 28) = 0;
     } while (i != 0);
     pEdt_adr[0] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;    // door sound bank buffer, addressed by a fixed-RAM constant
-    pEdt_adr[1] = (EDT_TABLE_WORK*)Arms_edt_buf;
+    pEdt_adr[1] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
     pEdt_adr[5] = 0;
     pEdt_adr[3] = 0;
     pEdt_adr[2] = 0;
@@ -329,7 +316,7 @@ VOID Snd_sys_stereo(UCHAR sorm)
 VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
 {
     register ULONG Size;    // byte size returned by Cd_read for the EDH file; locates the trailer words
-    register UCHAR* pData;    // load buffer (Core_edt_buf) holding the EDH data and VAB header
+    register UCHAR* pData;    // load buffer (CORE_EDT_BUF) holding the EDH data and VAB header
     register ULONG Retry;    // VAB header open failure count (gives up at 8; cleared on each successful open)
     register ULONG Retry2;    // VAB body transfer failure count, SsVabTransBody path only (gives up at 8)
 
@@ -344,7 +331,7 @@ retry:
         SsVabClose(((SCHAR*)Vab_id)[4]);
         ((SCHAR*)Vab_id)[4] = -1;
     }
-    pData = Core_edt_buf;
+    pData = CORE_EDT_BUF;
     pEdt_adr[4] = (EDT_TABLE_WORK*)pData;
     Size = Cd_read(Core_edh[core_type_no], (ULONG*)pData, 1, (UCHAR*)"              CORE EDH");
     pVh_tbl[4] = (ULONG*)(pData + *(ULONG*)(pData + Size - 8));
@@ -363,8 +350,8 @@ retry:
     Retry = 0;
     if (sw == 4)
     {
-        Cd_read(Core_vbd[core_type_no], (ULONG*)TIMFile, 0, (UCHAR*)"              CORE VBD");
-        if (SsVabTransBody((UCHAR*)TIMFile, ((SCHAR*)Vab_id)[4]) == -1)
+        Cd_read(Core_vbd[core_type_no], (ULONG*)CORE_VB_BUF, 0, (UCHAR*)"              CORE VBD");
+        if (SsVabTransBody(CORE_VB_BUF, ((SCHAR*)Vab_id)[4]) == -1)
         {
             Retry2++;
             Snd_vab_close(((SCHAR*)Vab_id)[4], 0x1020);
@@ -382,7 +369,7 @@ give_up:
     }
     else
     {
-        if (Cd_read_s(Core_vbd[core_type_no], 0, (ULONG*)VBFile, ((SCHAR*)Vab_id)[4], (UCHAR*)"              CORE VBD") == -1) goto retry;
+        if (Cd_read_s(Core_vbd[core_type_no], 0, VB_STREAM_BUF, ((SCHAR*)Vab_id)[4], (UCHAR*)"              CORE VBD") == -1) goto retry;
         Pl_set_packet();
     }
     Task_sleep(1);
@@ -395,7 +382,7 @@ VOID Snd_sys_arms_set(UCHAR arms_type_no)
     ULONG cd_ret;    // Cd_read result: EDT byte size, then the VBD read result (0xFFFFFFFF = failed)
     INT vab_off;    // offset of the VAB header inside the loaded EDT
     register ULONG VbSize;    // VAB body size in bytes; also reused as the wait countdown
-    register UCHAR* pData;    // EDT load buffer (Arms_edt_buf)
+    register UCHAR* pData;    // EDT load buffer (ARMS_EDT_BUF)
     INT retry_cnt;    // VAB open failure count (gives up at 8)
 
     Snd_cd_on = 1;
@@ -408,7 +395,7 @@ retry:
         SsVabClose((SHORT)(SCHAR)Vab_id[1]);
         *((SCHAR*)&Vab_id[1]) = -1;
     }
-    pData = Arms_edt_buf;
+    pData = ARMS_EDT_BUF;
     cd_ret = Cd_read((UINT)((USHORT*)Arms_edh)[arms_type_no], (ULONG*)pData, 1, (UCHAR*)"              ARMS EDT");
     vab_off = EDT_VAB_OFS(pData, cd_ret);
     pVh_tbl[1] = (ULONG*)(pData + vab_off);
@@ -448,7 +435,7 @@ retry:
         goto retry;
     }
     retry_cnt = 0;
-    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, (ULONG*)VBFile, (INT)(SCHAR)Vab_id[1], (UCHAR*)"              ARMS VBD");
+    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[1], (UCHAR*)"              ARMS VBD");
     if (cd_ret != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -482,7 +469,7 @@ retry:
         SsVabClose((SHORT)(SCHAR)Vab_id[3]);
         *((SCHAR*)&Vab_id[3]) = -1;
     }
-    if ((G.pRoom)->pVh0 == (ULONG*)0x0)
+    if ((G.pRoom)->pVh0 == NULL)
     {
         RoomVbSize = 0;
         return;
@@ -552,14 +539,14 @@ retry:
         *((SCHAR*)&Vab_id[3]) = -1;
     }
     if (enem_type_no == 0xFF) return;
-    pEdt_adr[3] = (EDT_TABLE_WORK*)Enemy_edt_buf;
+    pEdt_adr[3] = (EDT_TABLE_WORK*)ENEMY_EDT_BUF;
     Cd.Fsize = EnemSE_floc[enem_type_no * 2].size;
     Cd.Fno = ENEMSE_VBS;
     Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
                  ((UINT)EnemSE_floc[enem_type_no * 2].sector + (UINT)EnemSE_floc[enem_type_no * 2].sec_high * 0x10000);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2].sum;
-    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)Enemy_edt_buf, 3, (UCHAR*)"              ENEM EDT");
-    pVh_tbl[3] = (ULONG*)(Enemy_edt_buf + EDT_VAB_OFS(Enemy_edt_buf, cd_ret));
+    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)ENEMY_EDT_BUF, 3, (UCHAR*)"              ENEM EDT");
+    pVh_tbl[3] = (ULONG*)(ENEMY_EDT_BUF + EDT_VAB_OFS(ENEMY_EDT_BUF, cd_ret));
     do
     {
         Task_sleep(1);
@@ -584,7 +571,7 @@ retry:
     Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
                  ((UINT)EnemSE_floc[enem_type_no * 2 | 1].sector + (UINT)EnemSE_floc[enem_type_no * 2 | 1].sec_high * 0x10000);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2 | 1].sum;
-    snd_buf = Cd_read_s(ENEMSE_VBS, 1, (ULONG*)VBFile, (INT)(SCHAR)Vab_id[3], (UCHAR*)"              ENEM VBD");
+    snd_buf = Cd_read_s(ENEMSE_VBS, 1, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[3], (UCHAR*)"              ENEM VBD");
     if (snd_buf != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -864,16 +851,16 @@ main_bgm_retry:
         if (Size == 0xFFFFFFFF) return -1;
         pDatam = pDatam2 + Size;
         pDatam -= 4;
-        pSeqm = (ULONG*)Bgm_main_vh_buf;
+        pSeqm = (ULONG*)BGM_MAIN_VH_BUF;
         pSeqm = (ULONG*)(*(ULONG*)pDatam + (ULONG)pSeqm);
         pDatam -= 4;
-        pVhm = Bgm_main_vh_buf;
+        pVhm = BGM_MAIN_VH_BUF;
         pVhm = (UCHAR*)(*(ULONG*)pDatam + (ULONG)pVhm);
         pVh_tbl[5] = (ULONG*)pVhm;
         pDatam -= 4;
         pVbm = pDatam2;
         pVbm += *(ULONG*)pDatam;
-        Memcpy(Bgm_main_vh_buf, pDatam2, *(ULONG*)pDatam);
+        Memcpy(BGM_MAIN_VH_BUF, pDatam2, *(ULONG*)pDatam);
         MainVbSize = ((VabHdr*)pVh_tbl[5])->fsize;
         MainVbSize -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[5])->ps << 9);
         if (MainVbSize > 0x38800)
@@ -989,9 +976,9 @@ sub_bgm_retry:
         Size = Cd_read((UINT)((USHORT*)Sub_bgm)[pBgm->Sub & 0x3F], (ULONG*)pData2, 1, (UCHAR*)"              SUB BGM");
         if (Size == 0xFFFFFFFF) return -1;
         pData = pData2 + Size;
-        pSeq0 = (ULONG*)Bgm_sub_vh_buf;
+        pSeq0 = (ULONG*)BGM_SUB_VH_BUF;
         pData -= 8;
-        pSeq1 = (ULONG*)Bgm_sub_vh_buf;
+        pSeq1 = (ULONG*)BGM_SUB_VH_BUF;
         pSeq1 = (ULONG*)(*(ULONG*)pData + (ULONG)pSeq1);
         pData -= 4;
         pVh = (UCHAR*)(*(ULONG*)pData + (ULONG)pSeq0);
@@ -999,7 +986,7 @@ sub_bgm_retry:
         pData -= 4;
         pVb = pData2;
         pVb += *(ULONG*)pData;
-        Memcpy(Bgm_sub_vh_buf, pData2, *(ULONG*)pData);
+        Memcpy(BGM_SUB_VH_BUF, pData2, *(ULONG*)pData);
         snd_buf = ((VabHdr*)pVh_tbl[6])->fsize;
         snd_buf -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[6])->ps << 9);
         snd_buf += MainVbSize;
@@ -1501,12 +1488,10 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     }
 }
 
-
-VOID Snd_se_walk(no, lr, pEm)
-USHORT no;
-USHORT lr;
-ENEMY_WORK* pEm;
+VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
 {
+    USHORT no = No;    // footstep number, narrowed from No
+    USHORT lr = Lr;    // foot index, narrowed from Lr
     register USHORT kutu;    // base EDT entry: Floor_check result (11 for Id 0x0D without Floor_check, 0x1A when Water is nonzero)
     register ULONG Pno;    // program number from the EDT entry
     register ULONG Tno;    // tone number from the EDT entry
@@ -1531,7 +1516,7 @@ ENEMY_WORK* pEm;
     }
     else
     {
-        kutu = FLOOR_CHECK_INT(pEm->Pos_x, pEm->Pos_z, pEm->nFloor);
+        kutu = Floor_check(pEm->Pos_x, pEm->Pos_z, pEm->nFloor);
         pSseff = pEdt_adr[2];
         Vid = ((SCHAR*)Vab_id)[2];
         pVh = (UCHAR*)pVh_tbl[2];
@@ -1668,7 +1653,7 @@ ENEMY_WORK* pEm;
     pReq->Vid = Vid;
     pReq->Pno = Pno;
     pReq->Tno = Tno;
-    pReq->Not = pVag->min + Rnd_s32() % 2;
+    pReq->Not = pVag->min + Rnd() % 2;
     pReq->Fin = pVag->shift;
     pReq->Vol = pVag->vol;
     pReq->Vor = pVag->vol;

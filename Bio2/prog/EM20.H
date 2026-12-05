@@ -12,28 +12,6 @@
 #define EM20_H
 
 #include "DEF\TYPES.H"
-#include "PAD.H"
-#include "JOINT.H"
-#include "OBA.H"
-
-#ifdef OVL_24
-#define EM_MAIN     Em220
-#define PLDIE_EM    Pldie_Em220
-#else
-#define EM_MAIN     Em120
-#define PLDIE_EM    Pldie_Em120
-#endif
-
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-
-// calls made without a parameter list (arguments are not narrowed), as the matching build needs
-#define Rnd ((INT (*)())Rnd)
-#define Cdir_ck ((INT (*)())Cdir_ck)
 
 struct tagEM20_FREE
 {
@@ -62,7 +40,13 @@ struct tagEM20_FREE
     UCHAR No_fire;      // fire/burn-immunity counter
 };
 
-
+#ifdef OVL_24
+#define EM_MAIN     Em220
+#define PLDIE_EM    Pldie_Em220
+#else
+#define EM_MAIN     Em120
+#define PLDIE_EM    Pldie_Em120
+#endif
 
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down

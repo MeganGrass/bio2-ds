@@ -17,8 +17,8 @@
     Every "// @scd <group> <enum|flags>" line starts a group: the #define lines below it, up to
     the next tag, are its members. An enum group is matched by exact value; a flags group is a
     bit mask, written as the members OR'ed together. tools\scd\scd.exe attaches a group to the opcode
-    parameters it applies to; the opcode prototypes with their parameters are in SCD_OP.H and the
-    operators and variable numbers that are only used by scripts are in SCD_DEF.H.
+    parameters it applies to; the opcode prototypes with their parameters are in tools\scd\SCD_OP.H and
+    the operators and variable numbers that are only used by scripts are in tools\scd\SCD_DEF.H.
 */
 
 #ifndef SCENARIO_H
@@ -182,12 +182,12 @@
 
 // Work members (Member_set, Member_set2, Member_copy, Member_cmp, Member_calc, Member_calc2: Member).
 // @scd MEMBER enum
-#define MEMBER_BE_FLAG0     0  // Be_flg[0]
-#define MEMBER_BE_FLAG1     1  // Be_flg[1]
-#define MEMBER_ROUTINE0     2  // Routine[0]
-#define MEMBER_ROUTINE1     3  // Routine[1]
-#define MEMBER_ROUTINE2     4  // Routine[2]
-#define MEMBER_ROUTINE3     5  // Routine[3]
+#define MEMBER_BE_FLAG0     0  // Be_flg, low half
+#define MEMBER_BE_FLAG1     1  // Be_flg, high half
+#define MEMBER_ROUTINE0     2  // Routine_0
+#define MEMBER_ROUTINE1     3  // Routine_1
+#define MEMBER_ROUTINE2     4  // Routine_2
+#define MEMBER_ROUTINE3     5  // Routine_3
 #define MEMBER_ID           6  // Id
 #define MEMBER_TYPE         7  // Type
 #define MEMBER_AT_OBJ_NO    8  // At_obj_no
@@ -199,32 +199,32 @@
 #define MEMBER_CDIR_X       14 // direction, X
 #define MEMBER_CDIR_Y       15 // direction, Y
 #define MEMBER_CDIR_Z       16 // direction, Z
-#define MEMBER_NFLOOR       17 // Nfloor
-#define MEMBER_STATUS_FLAG  18 // Status_flag
+#define MEMBER_NFLOOR       17 // nFloor
+#define MEMBER_STATUS_FLAG  18 // Status_flg
 #define MEMBER_GROUND       19 // Ground
 #define MEMBER_DEST_X       20 // destination, X
 #define MEMBER_DEST_Z       21 // destination, Z
-#define MEMBER_SCE_FLAG     22 // Sce_flag
-#define MEMBER_SCE_FREE0    23 // Sce_free[0]
-#define MEMBER_SCE_FREE1    24 // Sce_free[1]
-#define MEMBER_SCE_FREE2    25 // Sce_free[2]
-#define MEMBER_SCE_FREE3    26 // Sce_free[3]
-#define MEMBER_SPD_X_BYTE   27 // speed X, byte form
+#define MEMBER_SCE_FLAG     22 // Sce_flg
+#define MEMBER_SCE_FREE0    23 // Sce_free0
+#define MEMBER_SCE_FREE1    24 // Sce_free1
+#define MEMBER_SCE_FREE2    25 // Sce_free2
+#define MEMBER_SCE_FREE3    26 // Sce_free3
+#define MEMBER_SPD_X_BYTE   27 // Spd_x, low byte
 #define MEMBER_SPD_X        28 // speed, X
 #define MEMBER_SPD_Y        29 // speed, Y
 #define MEMBER_SPD_Z        30 // speed, Z
-#define MEMBER_HOKAN_FLAG   31 // Hokan_flag
-#define MEMBER_OFS_X        32 // offset, X
-#define MEMBER_OFS_Y        33 // offset, Y
-#define MEMBER_OFS_Z        34 // offset, Z
-#define MEMBER_AT_W         35 // At_w
-#define MEMBER_AT_H         36 // At_h
-#define MEMBER_AT_D         37 // At_d
-#define MEMBER_PARTS0_POS_Y 38 // Parts[0] position, Y
-#define MEMBER_SCA_OLD_X    39 // previous scale, X
-#define MEMBER_SCA_OLD_Z    40 // previous scale, Z
-#define MEMBER_FREE1        41 // Free1
-#define MEMBER_FREE2        42 // Free2
+#define MEMBER_HOKAN_FLAG   31 // Hokan_flg
+#define MEMBER_OFS_X        32 // Atd[0].Ofs_x
+#define MEMBER_OFS_Y        33 // Atd[0].Ofs_y
+#define MEMBER_OFS_Z        34 // Atd[0].Ofs_z
+#define MEMBER_AT_W         35 // Atd[0].At_w
+#define MEMBER_AT_H         36 // Atd[0].At_h
+#define MEMBER_AT_D         37 // Atd[0].At_d
+#define MEMBER_PARTS0_POS_Y 38 // Parts0_pos_y
+#define MEMBER_SCA_OLD_X    39 // Sca_old_x
+#define MEMBER_SCA_OLD_Z    40 // Sca_old_z
+#define MEMBER_FREE1        41 // Free[1], low half
+#define MEMBER_FREE2        42 // Free[1], high half
 #define MEMBER_DAMAGE_CNT   43 // Damage_cnt
 
 // Sound banks (Se_on: VAB). The value is the pEdt_adr[] slot of the bank (SND.C): the door
@@ -295,8 +295,8 @@
 
 // Plc_rot Free_no: which Sce_free word receives the value.
 // @scd PLC_ROT enum
-#define PLC_ROT_SCE_FREE0 0 // Sce_free[0]
-#define PLC_ROT_SCE_FREE1 1 // Sce_free[1]
+#define PLC_ROT_SCE_FREE0 0 // Sce_free0
+#define PLC_ROT_SCE_FREE1 1 // Sce_free1
 
 // Matrix owner (Super_set, Super_on: Work_type; Obj_model_set: Super). Bits 6-7 select the owner,
 // bits 0-5 the number of the enemy or object.
@@ -375,10 +375,10 @@
 
 // Parts_set field selector (the byte switched on in Parts_set).
 // @scd PARTS_FIELD enum
-#define PARTS_POLY_RGB0 0 // pSin_parts_ptr[Ptr]->Poly_rgb[0]
-#define PARTS_POLY_RGB1 1 // pSin_parts_ptr[Ptr]->Poly_rgb[2]
-#define PARTS_BE_FLAG0  2 // pSin_parts_ptr[Ptr]->Be_flg[0]
-#define PARTS_BE_FLAG1  3 // pSin_parts_ptr[Ptr]->Be_flg[1]
+#define PARTS_POLY_RGB0 0 // pSin_parts_ptr[Ptr].Poly_rgb, low half
+#define PARTS_POLY_RGB1 1 // pSin_parts_ptr[Ptr].Poly_rgb, byte 2
+#define PARTS_BE_FLAG0  2 // pSin_parts_ptr[Ptr].Be_flg, low half
+#define PARTS_BE_FLAG1  3 // pSin_parts_ptr[Ptr].Be_flg, high half
 #define PARTS_CDIR_X    4 // pSin_parts_ptr[Ptr]->Cdir_x
 #define PARTS_CDIR_Y    5 // pSin_parts_ptr[Ptr]->Cdir_y
 #define PARTS_CDIR_Z    6 // pSin_parts_ptr[Ptr]->Cdir_z

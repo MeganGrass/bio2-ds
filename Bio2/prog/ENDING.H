@@ -10,16 +10,9 @@
 
 #ifndef ENDING_H
 #define ENDING_H
-#if defined(_MSC_VER)
-#pragma pack(push, 1)
-#endif
 
 #include "DEF\TYPES.H"
 #include "MAIN.H"
-
-#if defined(_MSC_VER)
-#pragma pack(pop)
-#endif
 
 // ENDING's private copy of the save block, from Game_play_time on (0x598 bytes); field names
 // follow SAVE_DATA (MEM_CARD.H).
@@ -173,7 +166,8 @@ VOID Ending(VOID);
     set up the display, load the ending TIM and ROOM800 sound bank, pick the
     first scene, copy the save block, score the clear and switch the four
     fades off; with SYS_EX_BATTLE it also fills G.ExData from the save data
-    and starts the music
+    and starts the music. END00.TIM or END19.TIM is loaded to ENDING_LOAD_BUF
+    (MEM_MAP.H) and then ROOM800.SND over the same start
  */
 static VOID Ending_init(VOID);
 
@@ -261,14 +255,14 @@ static INT Ending_item_ck(CHAR Item_id);
 static VOID Ending_next_set(VOID);
 
 /*
-    read INIT_TBL.DAT and copy its record G.Dummy8[1] over G.SaveData (0x798
-    bytes asked for; memcpy16 rounds up to 0x7A0, so 8 bytes past the end of
-    G.SaveData are written too)
+    read INIT_TBL.DAT into Ending_inittbl_area_0 and copy its record
+    G.Dummy8[1] over G.SaveData (0x798 bytes asked for; memcpy16 rounds up to
+    0x7A0, so 8 bytes past the end of G.SaveData are written too)
  */
 static VOID Ending_inittbl_load(VOID);
 
 /*
-    read the file Ending_tim_sect_tbl[Tim_no & 0xFF] to TIMFile; sets bit 0 of
+    read the file Ending_tim_sect_tbl[Tim_no & 0xFF] to SCRL_BUF; sets bit 0 of
     Ending_load_err_flag_0 if Cd_read returns -1
  */
 static VOID Ending_tim_load(UINT Tim_no);

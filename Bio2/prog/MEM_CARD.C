@@ -9,37 +9,28 @@
  */
 
 #define _MEM_CARD_C_
+
 #include "DEF\TYPES.H"
 #include <KERNEL.H>
-#include <LIBCD.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include <LIBSND.H>
-#include <LIBSPU.H>
 #include <MEMORY.H>
 #include <STRINGS.H>
-#include <TYPES.H>
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "SLD.H"
 #include "MEM_CARD.H"
 #include "CD.H"
-#include "DEF\CONTROLLER.H"
-#include "ESP_R.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
-#include "SCE1.H"
+#include "SLD.H"
 #include "SND.H"
 #include "STATUS.H"
-#include "ST_SUB04.H"
 #include "SUB.H"
 #include "TITLE.H"
-#include "DOOR.H"
-#include "GAME.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 // card_mes_data through Mcard are declared inline here, rather than grouped as a separate
 // data block, to keep the emission order of this overlay's .rdata/.bss.
@@ -271,7 +262,7 @@ VOID Card_access(VOID)
     CHAR rpt_cnt;                 // up/down auto-repeat countdown, reloaded on a fresh press
     register UCHAR blink_cnt;     // cursor blink counter, 0-0x1F
     register MWORK* pMc;          // local alias for the memory card work block pMwork
-    register UCHAR err_code;      // error message index shown by ERR_MESS / ERR_MESS2
+    register UCHAR err_code;      // EMESS_* number shown by ERR_MESS / ERR_MESS2; card check results before that
     CFILE_INFO File_info;         // scratch file listing for the save-file search
     register UCHAR cursor;        // highlighted menu row
     UCHAR cursor_max;             // last valid cursor row in the current state
@@ -322,13 +313,13 @@ VOID Card_access(VOID)
                 {
                     blink_cnt = 0;
                     cursor--;
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                 }
                 if ((G.Padd1 & PAD_DOWN) != 0)
                 {
                     blink_cnt = 0;
                     cursor++;
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                 }
                 if ((SCHAR)cursor < 0)
                 {
@@ -351,7 +342,7 @@ VOID Card_access(VOID)
                             blink_cnt = 0;
                             pMc->Scrl_ofs--;
                             pMc->Scrl_cnt = -20;
-                            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                            Snd_se_stad(0x4040000, NULL);
                             goto cursor_range;
                         }
                         if ((G.Padd1_trg & PAD_UP) != 0)
@@ -361,7 +352,7 @@ VOID Card_access(VOID)
                             blink_cnt = 0;
                             pMc->Scrl_ofs = 10;
                             pMc->Pad_stop = 1;
-                            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                            Snd_se_stad(0x4040000, NULL);
                             goto cursor_range;
                         }
                     }
@@ -372,7 +363,7 @@ VOID Card_access(VOID)
                             pMc->Scrl_ofs++;
                             Rno = SCRL_DOWN;
                             blink_cnt = 0;
-                            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                            Snd_se_stad(0x4040000, NULL);
                             goto cursor_range;
                         }
                         if ((G.Padd1_trg & PAD_DOWN) != 0)
@@ -382,7 +373,7 @@ VOID Card_access(VOID)
                             blink_cnt = 0;
                             pMc->Scrl_ofs = 0;
                             pMc->Pad_stop = 1;
-                            Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                            Snd_se_stad(0x4040000, NULL);
                             goto cursor_range;
                         }
                     }
@@ -391,13 +382,13 @@ VOID Card_access(VOID)
                 {
                     blink_cnt = 0;
                     cursor--;
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                 }
                 if (((G.Padd1 & PAD_DOWN) != 0) && (cursor < cursor_max))
                 {
                     blink_cnt = 0;
                     cursor++;
-                    Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4040000, NULL);
                 }
             }
 cursor_range:
@@ -441,7 +432,7 @@ pad_done:
                 {
                     pMc->Port = 0;
                     Rno = ERR_MESS;
-                    err_code = 4;
+                    err_code = EMESS_4;
                     break;
                 }
             }
@@ -458,7 +449,7 @@ pad_done:
                 {
                     goto cancel_snd;
                 }
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 Rno = SLOT_CHECK;
                 cursor = 0;
                 pMc->Pad_stop = cursor_max;
@@ -476,7 +467,7 @@ pad_done:
                 {
                     goto cancel_snd;
                 }
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 pMc->Port = cursor;
                 pMc->Pad_stop = 1;
                 if (pMc->Win_show_flg != 0)
@@ -498,13 +489,13 @@ pad_done:
         case ERR_MESS:
             cursor_max = 0;
             cursor = 0;
-            if ((UCHAR)(err_code - 2) < 2U)
+            if ((UCHAR)(err_code - EMESS_2) < 2U)
             {
                 pMc->Unk_11d5 = 1;
             }
             if (((G.Key_trg & (KEY_CONFIRM | KEY_CANCEL)) != 0) || ((G.Padd_trg & PAD_START) != 0))
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 Rno = USE_CARD;
                 pMc->Pad_stop = 0;
                 pMc->Scrl_cnt = 0;
@@ -518,7 +509,7 @@ pad_done:
             break;
         case NOW_CHECKING:
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[7], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[CMOJI_07], 0x4002);
             Rno = CARD_CHECK;
             i_tmp = Mess_center_x(0x4B, 1);
             Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
@@ -535,11 +526,11 @@ pad_done:
                 case 1:
                 case 2:
                     Rno = ERR_MESS;
-                    err_code = 4;
+                    err_code = EMESS_4;
                     break;
                 case 3:
                     Rno = ERR_MESS;
-                    err_code = 1;
+                    err_code = EMESS_1;
                     break;
                 }
             }
@@ -556,7 +547,7 @@ pad_done:
                 {
                 case 1:
                     Rno = ERR_MESS;
-                    err_code = 4;
+                    err_code = EMESS_4;
                     break;
                 case 0:
                     if (Mode == 1)
@@ -564,7 +555,7 @@ pad_done:
                         Rno = ERR_MESS;
                         if (pMc->File_info.num == 0)
                         {
-                            err_code = 3;
+                            err_code = EMESS_3;
                             break;
                         }
                     }
@@ -575,7 +566,7 @@ pad_done:
                             Rno = ERR_MESS;
                             if (pMc->Total_size == 0x1E000)
                             {
-                                err_code = 2;
+                                err_code = EMESS_2;
                                 break;
                             }
                         }
@@ -589,7 +580,7 @@ pad_done:
                     if (Mode == 1)
                     {
                         Rno = ERR_MESS;
-                        err_code = 9;
+                        err_code = EMESS_9;
                     }
                     else
                     {
@@ -599,7 +590,7 @@ pad_done:
                     break;
                 case 3:
                     Rno = ERR_MESS;
-                    err_code = 1;
+                    err_code = EMESS_1;
                     break;
                 }
             }
@@ -610,7 +601,7 @@ pad_done:
             G.Save_cursor = cursor | pMc->Scrl_ofs << 4;
             if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 sel_cursor = cursor;
                 if (pMwork->Ident_sel != 0)
                 {
@@ -627,7 +618,7 @@ pad_done:
                     if (err_code != 0)
                     {
                         Rno = ERR_MESS;
-                        err_code = 4;
+                        err_code = EMESS_4;
                         pMc->Unk_11d5 = 0;
                         break;
                     }
@@ -639,7 +630,7 @@ pad_done:
             }
             else if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 blink_cnt = 0;
                 if (pMc->Win_show_flg != 0)
                 {
@@ -661,7 +652,7 @@ pad_done:
                     break;
                 }
                 Rno = ERR_MESS;
-                err_code = 4;
+                err_code = EMESS_4;
                 pMc->Port = 0;
                 pMc->Unk_11d5 = 0;
                 break;
@@ -701,7 +692,7 @@ pad_done:
                     Rno = SAVE_MESS;
                     if (pMc->Total_size == 0x1E000)
                     {
-                        err_code = 2;
+                        err_code = EMESS_2;
                         Rno = ERR_MESS2;
                         pMc->Cursor_old = cursor;
                     }
@@ -710,7 +701,7 @@ pad_done:
             }
             if (pMc->F_num[cursor + pMc->Scrl_ofs] == 15)
             {
-                err_code = 3;
+                err_code = EMESS_3;
                 Rno = ERR_MESS2;
                 pMc->Pad_stop = 0;
                 pMc->Cursor_old = cursor;
@@ -722,7 +713,7 @@ pad_done:
                 if ((pSave_info->Status_bak & 0x4000) == 0)
                 {
                     Rno = ERR_MESS2;
-                    err_code = 10;
+                    err_code = EMESS_10;
                     pMc->Pad_stop = 0;
                     pMc->Cursor_old = cursor;
                     break;
@@ -732,19 +723,19 @@ pad_done:
             else if (((pSave_info->Status_bak & 0x4000) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) == 0))
             {
                 Rno = ERR_MESS2;
-                err_code = 8;
+                err_code = EMESS_8;
 #else
             else if (((pSave_info->Status_bak & 0x4000) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) != 0))
             {
                 Rno = ERR_MESS2;
-                err_code = 7;
+                err_code = EMESS_7;
 #endif
                 pMc->Pad_stop = 0;
                 pMc->Cursor_old = cursor;
                 break;
             }
             i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xBA, card_mes_data + card_mes_ofs[16], 0x4002);
+            Mess_print((INT)(SHORT)i_tmp, 0xBA, card_mes_data + card_mes_ofs[CMOJI_16], 0x4002);
             Rno = LOAD;
             i_tmp = Mess_center_x(0x4B, 1);
             Mess_print((INT)(SHORT)i_tmp, 0xCA, card_mes_data + card_mes_ofs[75], 0x4002);
@@ -788,7 +779,7 @@ pad_done:
                 G.SaveData.Save_cnt--;
                 Memcpy(G.SaveData.Item_work, item_bak, 0x2C);
                 G.SaveData.Equip_no = equip_bak;
-                err_code = 5;
+                err_code = EMESS_5;
                 Rno = ERR_MESS;
                 pMc->Pad_stop = 0;
                 break;
@@ -819,7 +810,7 @@ pad_done:
             res = Card_read(&pMc->Card, pMc->File_info.title[pMc->F_num[cursor + pMc->Scrl_ofs]], 0x800, 0);
             if ((res & 0xFF) != 0)
             {
-                err_code = 6;
+                err_code = EMESS_6;
                 Rno = ERR_MESS2;
                 pMc->Cursor_old = cursor;
                 pMc->Pad_stop = 0;
@@ -872,20 +863,20 @@ load_pop_exit:
             {
                 if (cursor != 0)
                 {
-                    Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4050000, NULL);
                     cursor = 0;
                     Rno = USE_CARD;
                 }
                 else
                 {
-                    Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4060000, NULL);
                     Rno = FORMAT;
                 }
                 break;
             }
             if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 Rno = SLOT_CHECK;
                 cursor = 0;
                 pMc->Pad_stop = cursor_max;
@@ -895,7 +886,7 @@ load_pop_exit:
             {
                 pMc->Port = 0;
                 Rno = ERR_MESS;
-                err_code = 4;
+                err_code = EMESS_4;
             }
             break;
         case FORMAT:
@@ -914,7 +905,7 @@ load_pop_exit:
                         break;
                     }
                 }
-                err_code = 0;
+                err_code = EMESS_0;
                 Rno = ERR_MESS;
             }
             else
@@ -930,9 +921,9 @@ load_pop_exit:
             if (((G.Key_trg & (KEY_CONFIRM | KEY_CANCEL)) != 0) || ((G.Padd_trg & PAD_START) != 0))
             {
                 pMc->Pad_stop = 0;
-                Snd_se_stad(0x4040000, (VECTOR*)0x0);
+                Snd_se_stad(0x4040000, NULL);
                 Rno = FILE_SEL;
-                if (err_code == 2)
+                if (err_code == EMESS_2)
                 {
                     Rno = USE_CARD;
                     pMc->Scrl_cnt = 0;
@@ -952,7 +943,7 @@ load_pop_exit:
             {
                 pMc->Port = 0;
                 Rno = ERR_MESS;
-                err_code = 4;
+                err_code = EMESS_4;
             }
             break;
         case OVERWRITE:
@@ -961,14 +952,14 @@ load_pop_exit:
             {
                 if (cursor == 0)
                 {
-                    Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4060000, NULL);
                     blink_cnt = 0;
                     pMc->Pad_stop = cursor_max;
                     Rno = SAVE_MESS;
                 }
                 else
                 {
-                    Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                    Snd_se_stad(0x4050000, NULL);
                     Rno = FILE_SEL;
                     blink_cnt = 0;
                 }
@@ -978,7 +969,7 @@ load_pop_exit:
             }
             if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 Rno = FILE_SEL;
                 cursor_max = pMc->Cursor_old;
                 cursor = cursor_max;
@@ -989,7 +980,7 @@ load_pop_exit:
             {
                 pMc->Port = 0;
                 Rno = ERR_MESS;
-                err_code = 4;
+                err_code = EMESS_4;
             }
             break;
         case SCRL_UP:
@@ -1036,12 +1027,12 @@ load_pop_exit:
                 {
                     goto exit_snd;
                 }
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 Rno = SLOT_CHECK;
             }
             if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 Rno = SLOT_CHECK;
             }
             break;
@@ -1050,14 +1041,14 @@ load_pop_exit:
             cursor_max = 1;
             if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
             {
-                Snd_se_stad(0x4060000, (VECTOR*)0x0);
+                Snd_se_stad(0x4060000, NULL);
                 pMc->Ident_sel = cursor;
                 Rno = NOW_CHECKING;
                 pMc->Pad_stop = cursor_max;
             }
             else if ((G.Key_trg & KEY_CANCEL) != 0)
             {
-                Snd_se_stad(0x4050000, (VECTOR*)0x0);
+                Snd_se_stad(0x4050000, NULL);
                 Rno = OTHER_SLOT;
                 blink_cnt = 0;
                 pMc->Unk_11d5 = 0;
@@ -1083,7 +1074,7 @@ disp:
 cancel_snd:
     if (pMc->Card_err_flg == 0)
     {
-        Snd_se_stad(0x4050000, (VECTOR*)0x0);
+        Snd_se_stad(0x4050000, NULL);
     }
 exit_check:
     if ((Mode != 0) || ((G.System_flg & SYS_ENDING) == 0))
@@ -1097,7 +1088,7 @@ card_chk_err:
     pMc->Card_err_flg = 1;
     goto cancel_snd;
 exit_snd:
-    Snd_se_stad(0x4050000, (VECTOR*)0x0);
+    Snd_se_stad(0x4050000, NULL);
     goto exit_card;
 exit_mode_ck:
     if (Mode == 1)
@@ -1119,14 +1110,14 @@ VOID Cardaccess_init(CHAR Mode)
 
     pMw = pMwork;
     Fade_set(0x101, 0, 7, 3);
-    Fade_adjust(1, 0, 0, (RECT*)0);
+    Fade_adjust(1, 0, 0, NULL);
     Fade_set(0x102, 0, 7, 3);
-    Fade_adjust(2, 0, 0, (RECT*)0);
+    Fade_adjust(2, 0, 0, NULL);
     Fade_set(0x103, 0, 7, 1);
-    Fade_adjust(3, 0, 0, (RECT*)0);
+    Fade_adjust(3, 0, 0, NULL);
     Memclr(pMw, 0x47B);
     Main.Vloop = 2;
-    Cd_read(TYPE00_PIX, (ULONG*)TIMFile, 0, (UCHAR*)"MEMORY CARD BG");
+    Cd_read(TYPE00_PIX, SCRL_BUF, 0, (UCHAR*)"MEMORY CARD BG");
     Bg_set_mode(0, 0);
     Fade_set(0x200, -0x1800, 7, 1);
     while (Status = Fade_status(0), Status == 0)
@@ -1208,7 +1199,7 @@ VOID Cardaccess_exit(INT Param)
         Task_sleep(1);
     }
     Fade_set(0x200, 0, 7, 1);
-    Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)0);
+    Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
     Task_sleep(1);
     if (Param == 0 && (G.System_flg & SYS_ENDING) == 0)
     {
@@ -1243,17 +1234,17 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     case SEL_SLOT:
         if (Mode == 0)
         {
-            Mess_print((SHORT)Mess_center_x(5, 1), 0x40, MESS_STR(5), 0x4002);
-            Mess_print((SHORT)Mess_center_x(3, 1), 0x90, MESS_STR(0), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_05, 1), 0x40, MESS_STR(CMOJI_05), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x90, MESS_STR(CMOJI_00), 0x4002);
         }
         else
         {
-            Mess_print((SHORT)Mess_center_x(6, 1), 0x40, MESS_STR(6), 0x4002);
-            Mess_print((SHORT)Mess_center_x(3, 1), 0x90, MESS_STR(1), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_06, 1), 0x40, MESS_STR(CMOJI_06), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x90, MESS_STR(CMOJI_01), 0x4002);
         }
-        Mess_print((SHORT)Mess_center_x(3, 1), 0x60, MESS_STR(2), 0x4002);
-        Mess_print((SHORT)Mess_center_x(3, 1), 0x78, MESS_STR(3), 0x4002);
-        Cursor_disp((SHORT)Mess_center_x(3, 1) - 0x10, Cursor * 0x18 + 0x60);
+        Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x60, MESS_STR(CMOJI_02), 0x4002);
+        Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x78, MESS_STR(CMOJI_03), 0x4002);
+        Cursor_disp((SHORT)Mess_center_x(CMOJI_03, 1) - 0x10, Cursor * 0x18 + 0x60);
         break;
     case IDENT_SEL:
         Mess_print((SHORT)Mess_center_x(0x46, 1) - 0x13, 0x2C, MESS_STR(68), 0x4002);
@@ -1276,9 +1267,9 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         }
         break;
     case OVERWRITE:
-        Mess_print((SHORT)Mess_center_x(8, 1), 0xB2, MESS_STR(8), 0x4012);
-        Mess_print(0x8B, 0xC4, MESS_STR(9), 0x4002);
-        Mess_print(0x8B, 0xD6, MESS_STR(10), 0x4002);
+        Mess_print((SHORT)Mess_center_x(CMOJI_08, 1), 0xB2, MESS_STR(CMOJI_08), 0x4012);
+        Mess_print(0x8B, 0xC4, MESS_STR(CMOJI_09), 0x4002);
+        Mess_print(0x8B, 0xD6, MESS_STR(CMOJI_10), 0x4002);
         Cursor_disp(0x7B, Cursor * 0x12 + 0xC4);
         ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
     case FILE_SEL:
@@ -1422,11 +1413,11 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                         {
                             if (Mess_work[p->Cursor_x] != 0)
                             {
-                                Snd_se_stad(0x2220000, (VECTOR*)0);
+                                Snd_se_stad(0x2220000, NULL);
                             }
                             else
                             {
-                                Snd_se_stad(0x2240000, (VECTOR*)0);
+                                Snd_se_stad(0x2240000, NULL);
                                 p->Input_wait = 10;
                             }
                         }
@@ -1458,23 +1449,23 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 {
                     Col = 3;
                 }
-                Memcpy(Mess_work, MESS_STR(17), 0xF);
+                Memcpy(Mess_work, MESS_STR(CMOJI_17), 0xF);
             }
             Mess_print((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25, (p->Scrl_cnt + 0x38) + i * 0x14, Mess_work, Col << 4 | 0x4002);
         }
         if (p->Port == 0)
         {
-            Mess_print((SHORT)Mess_center_x(2, 1), 0x14, MESS_STR(2), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_02, 1), 0x14, MESS_STR(CMOJI_02), 0x4002);
         }
         else
         {
-            Mess_print((SHORT)Mess_center_x(3, 1), 0x14, MESS_STR(3), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x14, MESS_STR(CMOJI_03), 0x4002);
         }
         if ((Rno != ERR_MESS2) && (Rno != OVERWRITE) && (Rno != SAVE_DEMO))
         {
             Cursor_disp((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, Cursor * 0x14 + 0x38);
         }
-        if ((Rno == ERR_MESS2) && ((Err_code == 2) || (Err_code == 3) || (Err_code == 7) || (Err_code == 8)))
+        if ((Rno == ERR_MESS2) && ((Err_code == EMESS_2) || (Err_code == EMESS_3) || (Err_code == EMESS_7) || (Err_code == EMESS_8)))
         {
             ((PRINT14_VA)Print14)((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
         }
@@ -1519,33 +1510,33 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     case FORMAT_CHECK:
         if (p->Port == 0)
         {
-            Mess_print((SHORT)Mess_center_x(2, 1), 0x14, MESS_STR(2), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_02, 1), 0x14, MESS_STR(CMOJI_02), 0x4002);
         }
         else
         {
-            Mess_print((SHORT)Mess_center_x(3, 1), 0x14, MESS_STR(3), 0x4002);
+            Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x14, MESS_STR(CMOJI_03), 0x4002);
         }
-        Mess_print((SHORT)Mess_center_x(0xB, 1), 0x40, MESS_STR(11), 0x4012);
-        Mess_print((SHORT)Mess_center_x(0xD, 1), 0x60, MESS_STR(12), 0x4002);
-        Mess_print((SHORT)Mess_center_x(0xD, 1), 0x78, MESS_STR(13), 0x4002);
-        Cursor_disp((SHORT)Mess_center_x(0xD, 1) - 0x10, Cursor * 0x18 + 0x60);
+        Mess_print((SHORT)Mess_center_x(CMOJI_11, 1), 0x40, MESS_STR(CMOJI_11), 0x4012);
+        Mess_print((SHORT)Mess_center_x(CMOJI_13, 1), 0x60, MESS_STR(CMOJI_12), 0x4002);
+        Mess_print((SHORT)Mess_center_x(CMOJI_13, 1), 0x78, MESS_STR(CMOJI_13), 0x4002);
+        Cursor_disp((SHORT)Mess_center_x(CMOJI_13, 1) - 0x10, Cursor * 0x18 + 0x60);
         Card_blink_head(Mode);
         break;
     case USE_CARD:
-        Mess_print((SHORT)Mess_center_x(0xF, 1), 0x60, MESS_STR(14), 0x4002);
-        Mess_print((SHORT)Mess_center_x(0xF, 1), 0x78, MESS_STR(15), 0x4002);
-        Cursor_disp((SHORT)Mess_center_x(0xF, 1) - 0x10, Cursor * 0x18 + 0x60);
+        Mess_print((SHORT)Mess_center_x(CMOJI_15, 1), 0x60, MESS_STR(CMOJI_14), 0x4002);
+        Mess_print((SHORT)Mess_center_x(CMOJI_15, 1), 0x78, MESS_STR(CMOJI_15), 0x4002);
+        Cursor_disp((SHORT)Mess_center_x(CMOJI_15, 1) - 0x10, Cursor * 0x18 + 0x60);
         break;
     case ERR_MESS:
-        if (Err_code != 4)
+        if (Err_code != EMESS_4)
         {
             if (pMwork->Port == 0)
             {
-                Mess_print((SHORT)Mess_center_x(2, 1), 0x14, MESS_STR(2), 0x4002);
+                Mess_print((SHORT)Mess_center_x(CMOJI_02, 1), 0x14, MESS_STR(CMOJI_02), 0x4002);
             }
             else
             {
-                Mess_print((SHORT)Mess_center_x(3, 1), 0x14, MESS_STR(3), 0x4002);
+                Mess_print((SHORT)Mess_center_x(CMOJI_03, 1), 0x14, MESS_STR(CMOJI_03), 0x4002);
             }
         }
         Card_blink_head(Mode);
@@ -1554,9 +1545,9 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     case EXIT_CHECK:
         Mess_print((SHORT)Mess_center_x(0x12, 1), 0x40, MESS_STR(18), 0x4012);
         Mess_print((SHORT)Mess_center_x(0x12, 1), 0x54, MESS_STR(19), 0x4012);
-        Mess_print((SHORT)Mess_center_x(10, 1), 0x74, MESS_STR(9), 0x4002);
-        Mess_print((SHORT)Mess_center_x(10, 1), 0x8C, MESS_STR(10), 0x4002);
-        Cursor_disp((SHORT)Mess_center_x(10, 1) - 0x10, Cursor * 0x18 + 0x74);
+        Mess_print((SHORT)Mess_center_x(CMOJI_10, 1), 0x74, MESS_STR(CMOJI_09), 0x4002);
+        Mess_print((SHORT)Mess_center_x(CMOJI_10, 1), 0x8C, MESS_STR(CMOJI_10), 0x4002);
+        Cursor_disp((SHORT)Mess_center_x(CMOJI_10, 1) - 0x10, Cursor * 0x18 + 0x74);
         break;
     }
     if (Kido_flg)
@@ -1703,7 +1694,7 @@ UINT Wslot_check(VOID)
     UCHAR Slot0;  // bit 0 of the slot 1 Card_check result
     UINT Slot1;   // slot 2 Card_check result, bit 0 is merged into bit 1 of the return value
 
-    Mess_print((SHORT)Mess_center_x(0x4B, 1), 0xB2, MESS_STR(7), 0x4002);
+    Mess_print((SHORT)Mess_center_x(0x4B, 1), 0xB2, MESS_STR(CMOJI_07), 0x4002);
     Mess_print((SHORT)Mess_center_x(0x4B, 1), 0xC0, MESS_STR(75), 0x4002);
     Task_sleep(2);
     Slot0 = Card_check(0) & 1;

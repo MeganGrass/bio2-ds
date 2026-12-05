@@ -7,22 +7,21 @@
  *
  *  D:\Bio2\prog\SPL.C
  */
-#include "SPL.H"
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include <LIBGPU.H>
 #include <LIBGTE.H>
-#include <MEMORY.H>
+#include "SPL.H"
+#include "EM_SUB.H"
+#include "JOINT.H"
+#include "MAIN.H"
+#include "MD_SUB.H"
+#include "OBA.H"
+#include "PLAYER.H"
+#include "SABUN.H"
 #include "SPL_AUTO.H"
 #include "SPL_SCE.H"
 #include "SPL_SP.H"
-#include "EM_SUB.H"
-#include "ESP_R.H"
-#include "JOINT.H"
-#include "MD_SUB.H"
-#include "OBA.H"
-#include "SABUN.H"
-#include "PLAYER.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
 #include "DEF\SPL_TBL.H"
@@ -126,11 +125,6 @@ CODE_PTR Spl_dead[1] =
     Spl_dead00,
 };
 
-/*
-    per-frame update of a Spl enemy: runs Spl_Root_ck_sys, then, unless its G.Stop_flg bit
-    is set (0x40000000 for G.pEnemy[1], else 0x20000000), the Routine_0 handler, neck
-    rotation, the per-Id Spl_mv handler, the Oba collision check and the SCA collision check
-*/
 VOID Spl(register ENEMY_WORK* pEm)
 {
     ULONG stop_mask;    // G.Stop_flg bit that freezes this enemy slot (0x40000000 for slot 1, else 0x20000000)

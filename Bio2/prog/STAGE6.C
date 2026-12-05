@@ -7,29 +7,27 @@
  *
  *  D:\Bio2\prog\STAGE6.C
  */
+
 #define _STAGE6_C_
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "CONFIG.H"
-#include "ROOM.H"
-#include <ASM.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
 #include "STAGE6.H"
 #include "CD.H"
 #include "EM_SUB.H"
+#include "GAME.H"
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "MONITOR.H"
+#include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DOOR.H"
-#include "ESP_R.H"
+#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
+#include "DEF\MEM_MAP.H"
 
 #include "DEF\MSG_STG6.H"
 
@@ -47,10 +45,6 @@ USHORT Stage6_tim_tbl[3] = { OPEN05_TIM, OPEN06_TIM, OPEN07_TIM };
 UCHAR Stage6_unused_data[4] = { 0x06, 0x4F, 0x6C, 0x64 };
 #endif
 
-// uninitialised work data. These are COMMON symbols, which the link places by name, not by
-// declaration order: ascending (sum of the name's character codes + its length) mod 512. The
-// names are chosen to keep the retail addresses, so check the map after renaming one. Listed in
-// address order.
 UCHAR Stage6_unused_byte_a;       // never accessed
 UCHAR Stage6_room_cut_keep;       // cut number saved by Stage6_init, restored by Stage6_exit
 UCHAR Stage6_end_after_fade;      // nonzero: the next finished fade-out calls Stage6_exit
@@ -131,12 +125,12 @@ static VOID Stage6_init(VOID)
     Stage6_room_cut_keep = (UCHAR)G.SaveData.Cut_no;
     for (i = 0; i < 3; i++)
     {
-        while (Cd_read(Stage6_tim_tbl[i], (ULONG*)TIMFile, 1, (UCHAR*)"OP_TIM_LD") == -1)
+        while (Cd_read(Stage6_tim_tbl[i], STAGE6_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD") == -1)
         {
             ;
         }
         G.Ctpage = i + 12;
-        Mapping_tim((ULONG*)TIMFile);
+        Mapping_tim(STAGE6_TIM_BUF);
         Task_sleep(1);
     }
     // XA segment 2, with Stage_no 7 for the call: Xa_play then takes the file from Xa_no[8] and the sector entry from Xa_sector00
@@ -150,15 +144,15 @@ static VOID Stage6_init(VOID)
     Cd.Vol = 0x6C;
     Stage6_pObj_tbl = Stage6_obj_tbl;
     G.Cbuf_id = 0;
-    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
+    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, NULL);
     G.Cbuf_id = 1;
-    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
-    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, (RECT*)0x0);
+    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, NULL);
     G.Cbuf_id = cbuf_keep;
     i = 90;
     while (i != 0)
@@ -279,7 +273,7 @@ static VOID Stage6_flash_ctrl(VOID)
         Stage6_rnd_ofs_old = Stage6_clut_rnd_ofs;
         if (Stage6_flash_frame_timer == 1)
         {
-            Snd_se_stad(0x20A0000, (VECTOR*)0x0);
+            Snd_se_stad(0x20A0000, NULL);
             Stage6_flash_sel = 0xF000;
             Stage6_set_disp(1, 0);
         }
@@ -361,7 +355,7 @@ Stage6_page_start:
             Stage6_end_after_fade = 1;
         }
         Stage6_bg_fade_kido += Stage6_fade_speed;
-        Fade_adjust(0, (INT)Stage6_bg_fade_kido, 0, (RECT*)0x0);
+        Fade_adjust(0, (INT)Stage6_bg_fade_kido, 0, NULL);
         fadeSt = Fade_status(0);
         if (fadeSt != 0)
         {
@@ -386,7 +380,7 @@ Stage6_page_start:
                 }
                 else
                 {
-                    Snd_se_stad(0x2230000, (VECTOR*)0x0);
+                    Snd_se_stad(0x2230000, NULL);
                     Stage6_type_status = 2;
                 }
             }
@@ -402,7 +396,7 @@ Stage6_page_start:
                     {
                         fadeSt = 0x2220000;
                     }
-                    Snd_se_stad(fadeSt, (VECTOR*)0x0);
+                    Snd_se_stad(fadeSt, NULL);
                     // always true here
                     if (Stage6_type_timer == 0)
                     {
@@ -461,7 +455,7 @@ Stage6_page_start:
             do
             {
                 // always true: no table entry is NULL
-                if (Stage6_msg_ptr_tbl [Stage6_draw_line_idx + Stage6_msg_first_no] != (UCHAR*)0x0)
+                if (Stage6_msg_ptr_tbl [Stage6_draw_line_idx + Stage6_msg_first_no] != NULL)
                 {
                     Mess_print(0x3C, Stage6_draw_line_idx * 0xE + 0x20, Stage6_msg_ptr_tbl [Stage6_draw_line_idx + Stage6_msg_first_no], 0x4002);
                 }
@@ -587,10 +581,6 @@ static VOID Stage6_set_disp(UCHAR disp, CHAR clr_other)
     } while (idx < (UINT)(INT)Stage6_obj_num);
 }
 
-/*
-    overlay entry: points the BS size, checksum and XA tables at stage 6's data,
-    stores Stage6_main in pStage6_sce, then ends the task.
-*/
 VOID Stage6(VOID)
 {
     G.pBs_size = (USHORT*)Bs_size6;

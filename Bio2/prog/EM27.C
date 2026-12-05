@@ -7,17 +7,23 @@
  *
  *  D:\Bio2\prog\EM27.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_GOTO00_ALT_DECL
 #include "EM27.H"
-#include "DEF\FLAG.H"
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
+#include "PAD.H"
+#include "ROOT_CK.H"
+#include "SCE1.H"
+#include "SND.H"
 #include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 #define EF  ((EM27_FREE*)ENEMY_FREE(pEm))     // this enemy's work variables, kept in its generic Free[] area
 #define S8(x)   (*(SCHAR*)&(x))             // accesses Timer2/Timer3 as signed bytes
-
-extern GLOBAL G;   // shared game state
-
-// Rnd and Goto00 are called without a parameter list (casts in EM27.H), so their arguments are
-// passed unnarrowed and take a plain int result
 
 // the Em23, Em2a and Em2b life values below are not read in this file;
 // EM23.C, EM2A.C and EM2B.C hold their own copies and show how they are picked
@@ -1598,8 +1604,6 @@ static VOID Em27_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em27_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR Em27_die[];
-
     Em27_die[pEm->Routine_1 - 1](pEm, Kan, Seq);
 }
 

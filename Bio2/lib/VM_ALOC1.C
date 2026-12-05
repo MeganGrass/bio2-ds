@@ -3,9 +3,7 @@
  * (-O2 -G0 -funsigned-char). */
 #include "libsnd_private.h"
 
-extern void SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
-
-char _SsVmAlloc(void)
+char _SsVmAlloc(int unused)
 {
     unsigned char count;
     unsigned short age;

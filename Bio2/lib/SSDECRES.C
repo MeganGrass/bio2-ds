@@ -2,8 +2,6 @@
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-void _SsSndSetVolData(short sep_access_num, short seq_num, short vol, long v_time);
-
 /*
     start a decrescendo of amount vol over v_time: limit vol to the current left volume if that is
     smaller, else to the right volume if that is smaller (the right one is not checked once the

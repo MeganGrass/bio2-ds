@@ -11,8 +11,14 @@
 #define EM2D_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
+
+struct tagEM2d_FREE
+{
+    SHORT Dir_y;        // saved spawn/base facing direction
+    LONG Pos_x;         // saved spawn/base position, x
+    LONG Pos_z;         // saved spawn/base position, z
+    SHORT Se_first;     // "first sound already played" flag
+};
 
 // this overlay's own Free[] area starts 4 bytes into the shared ENEMY_WORK.Free
 #define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1])
@@ -26,14 +32,6 @@
 #define PLDIE_EM        Pldie_Em12d
 #define PLDAMEGE_EM     Pldamege_Em12d
 #endif
-
-struct tagEM2d_FREE
-{
-    SHORT Dir_y;        // saved spawn/base facing direction
-    LONG Pos_x;         // saved spawn/base position, x
-    LONG Pos_z;         // saved spawn/base position, z
-    SHORT Se_first;     // "first sound already played" flag
-};
 
 // ---- functions of EM2D.C ----
 

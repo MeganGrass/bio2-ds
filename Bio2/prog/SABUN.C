@@ -10,13 +10,12 @@
 
 #include "DEF\TYPES.H"
 #include <INLINE_C.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include "DEF\GTE_OPS.H"
+#include <STDDEF.H>
 #include "SABUN.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
-#include "TITLE.H"
+#include "DEF\GTE_OPS.H"
 
 VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 {
@@ -35,7 +34,7 @@ VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
         Parts_cnt = pEm->pTmd[-1] >> 1;
         do
         {
-            *ppHead = (ULONG*)0;
+            *ppHead = NULL;
             if ((*pBits & 1 << Bit_no) != 0)
             {
                 *ppHead = pSa;

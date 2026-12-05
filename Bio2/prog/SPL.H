@@ -7,152 +7,11 @@
  *
  *  D:\Bio2\prog\SPL.H
  */
+
 #ifndef SPL_H
 #define SPL_H
-#include "DEF\TYPES.H"
-#include "EM_SUB.H"
 
-// declared only: no code uses this type
-struct tagSUBPLAY_WORK
-{
-    ULONG Be_flg;
-    UCHAR Routine_0;
-    UCHAR Routine_1;
-    UCHAR Routine_2;
-    UCHAR Routine_3;
-    UCHAR Id;
-    UCHAR Sc_id;
-    UCHAR At_obj_no;
-    UCHAR At_sce_no;
-    UCHAR Work_no;
-    UCHAR At_em_no;
-    USHORT At_em_flg;
-    ULONG Attribute;
-    ULONG* pTmd;
-    ULONG* pPacket;
-    ULONG* pTmd2;
-    ULONG* pPacket2;
-    SHORT M[3][3];
-    LONG Pos_x;
-    LONG Pos_y;
-    LONG Pos_z;
-    SHORT Old_x;
-    SHORT Old_y;
-    SHORT Old_z;
-    SHORT Old_x2;
-    SHORT Old_y2;
-    SHORT Old_z2;
-    USHORT dummy00;
-    MATRIX Workm;
-    SHORT Cdir_x;
-    SHORT Cdir_y;
-    SHORT Cdir_z;
-    USHORT dummy01;
-    ULONG Poly_rgb;
-    ULONG* pSuper;
-    AT_DATA Atd[4];
-    UCHAR Tpage;
-    UCHAR Clut;
-    UCHAR nFloor;
-    UCHAR Parts_num;
-    ULONG* pKan_t_ptr;
-    SHORT Water;
-    USHORT Type;
-    ULONG Sca_info;
-    SCA_DATA* pSca_hit_data;
-    SHORT Sca_old_x;
-    SHORT Sca_old_z;
-    MATRIX Super_matrix;
-    SVECTOR Super_vector;
-    SHORT Spd_x;
-    SHORT Spd_y;
-    SHORT Spd_z;
-    UCHAR In_screen;
-    UCHAR Model_Tex_type;
-    UCHAR Move_no;
-    UCHAR Move_cnt;
-    UCHAR Hokan_flg;
-    UCHAR Mplay_flg;
-    UCHAR Root_ck_cnt;
-    CHAR D_life_u;
-    CHAR D_life_c;
-    CHAR D_life_d;
-    USHORT Status_flg;
-    SHORT Life;
-    SHORT Timer0;
-    SHORT Timer1;
-    SHORT Fpos_x;
-    SHORT Fpos_y;
-    SHORT Fpos_z;
-    SHORT Max_life;
-    SHORT Base_pos_x;
-    SHORT Base_pos_y;
-    SHORT Base_pos_z;
-    CHAR Timer2;
-    SCHAR Timer3;
-    ULONG* pKage_work;
-    SHORT Neck_point_x;
-    SHORT Neck_point_y;
-    SHORT Neck_point_z;
-    SHORT Size;
-    ULONG* pNow_seq;
-    ULONG* pSeq_t_ptr;
-    ULONG* pSub0_kan_t_ptr;
-    ULONG* pSub0_seq_t_ptr;
-    ULONG* pSub1_kan_t_ptr;
-    ULONG* pSub1_seq_t_ptr;
-    ULONG* pRoom_kan_t_ptr;
-    ULONG* pRoom_seq_t_ptr;
-    PARTS_W* pSin_parts_ptr;
-    ULONG* pParts_tmd;
-    ULONG* pParts_packet;
-    ULONG* pM_char_ptr;
-    ULONG* pM_option_tmd;
-    ULONG* pM_option_packet;
-    ULONG* pM_Kage_work;
-    ULONG* pEnemy_ptr;
-    ULONG* pEnemy_neck;
-    ULONG* pSa_dat;
-    UCHAR Neck_flg;
-    UCHAR Neck_no;
-    SHORT Ground;
-    SHORT Dest_x;
-    SHORT Dest_z;
-    USHORT Down_cnt;
-    UCHAR At_hit_flg;
-    UCHAR Set_flg_no;
-    USHORT Sce_flg;
-    UCHAR Em_set_flg;
-    UCHAR Model_type;
-    USHORT Damage_flg;
-    UCHAR Damage_no;
-    UCHAR Damage_cnt;
-    SHORT Sce_free0;
-    SHORT Sce_free1;
-    SHORT Sce_free2;
-    SHORT Sce_free3;
-    SHORT Spl_flg;
-    SHORT Parts0_pos_y;
-    SCA_DATA* pT_xz;
-    OBJ_MODEL_WORK* pOn_om;
-    ULONG nOba;
-    UCHAR Attw_timer;
-    UCHAR Attw_seq_no;
-    SHORT Eff_at_r;
-    ULONG L_pl;
-    ULONG L_spl;
-    SHORT Dir_spl;
-    CHAR Se_type;
-    UCHAR Area_no;
-    ULONG Tmp_routine;
-    ULONG* pDamage_work;
-    CODE_PTR pTbefore_func;
-    CODE_PTR pTafter_func;
-    SHORT Spd_base_x;
-    SHORT Spd_base_y;
-    SHORT Spd_base_z;
-    SHORT Kage_ofs;
-};
+#include "DEF\TYPES.H"
 
 // only the SPL_FREE typedef (DEF\TYPES.H) names this struct; no code uses it or its fields.
 // the sub-player AI reads the scratch area through SPL_FREE_WORK below
@@ -193,14 +52,6 @@ struct SPL_FREE_WORK
     ULONG Free6[6];         // Free[6..11]: no use found
 };
 
-#define SPL_FREE(p)     ((SPL_FREE_WORK*)(p)->Free)
-
-/*
-    Motion word: Move_no (byte 0), Move_cnt (byte 1), Hokan_flg (byte 2), Mplay_flg (byte 3),
-    set as one word store.
-*/
-#define SPL_SET_MOVE(p, v)     (*(ULONG*)&(p)->Move_no = (ULONG)(v))
-
 // collision-box (Atd[0]) tables, indexed by Id - 0x40
 typedef struct
 {
@@ -215,15 +66,20 @@ typedef struct
     SHORT hi[28];    // high half of the Kage_work_set size argument
 } SPL_KAGE_TBL;
 
+#define SPL_FREE(p)     ((SPL_FREE_WORK*)(p)->Free)
+
 /*
-    installs Spl as the move routine in G.Em_move_tbl entries 0x30-0x4B; the table is
-    indexed by Id - 0x10, so these are enemy Ids 0x40-0x5B
+    Motion word: Move_no (byte 0), Move_cnt (byte 1), Hokan_flg (byte 2), Mplay_flg (byte 3),
+    set as one word store.
 */
-extern VOID Spl_set(VOID);
+#define SPL_SET_MOVE(p, v)     (*(ULONG*)&(p)->Move_no = (ULONG)(v))
 
-// Subpl_walk/back/dir/ato/run and Em4a_zobiparts_tbl are static tables in SPL_TBL.H (one copy per including file)
-
-// doc comments for SPL.C's own (static) functions
+/*
+    per-frame update of a Spl enemy: runs Spl_Root_ck_sys, then, unless its G.Stop_flg bit
+    is set (0x40000000 for G.pEnemy[1], else 0x20000000), the Routine_0 handler, neck
+    rotation, the per-Id Spl_mv handler, the Oba collision check and the SCA collision check
+*/
+VOID Spl(register ENEMY_WORK* pEm);
 
 /*
     Id 0x40: copies part 0's 32-byte local matrix (rotation and position) to part 0x10
@@ -417,6 +273,12 @@ static VOID Spl_Dead(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
 static VOID Spl_dead00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
+    installs Spl as the move routine in G.Em_move_tbl entries 0x30-0x4B; the table is
+    indexed by Id - 0x10, so these are enemy Ids 0x40-0x5B
+*/
+VOID Spl_set(VOID);
+
+/*
     while Type bit 0x200 is set, cross-fades every Em4a_zobiparts_tbl pair, one step per
     call (the call that ends the first phase also makes the first step of the second), by
     moving the two Poly_rgb values in opposite directions: Timer0 0 until the
@@ -433,18 +295,18 @@ static VOID Spl_chenge00(ENEMY_WORK* pEm);
 static VOID Spl_chenge01(ENEMY_WORK* pEm);
 
 /*
-    with Type bit 0x100 set, clears it and queues a VRAM copy of a 0x40 x 0x100 rectangle
-    from x offset 0x80 to 0x40 relative to the Tpage position. no caller
-*/
-static VOID Spl_kizu00(register ENEMY_WORK* pEm);
-
-/*
     with Type bit 0x100 set, clears it and takes every Em4a_zobiparts_tbl pair whose
     Timer0 is 0 or 1 through the end of the Spl_chenge00 fade in one call, setting the
     colours directly instead of stepping them. at the end it clears bit 0x100 again, not
     the bit 0x200 that Spl_chenge00 clears. no caller
 */
 static VOID Spl_chenge03(ENEMY_WORK* pEm);
+
+/*
+    with Type bit 0x100 set, clears it and queues a VRAM copy of a 0x40 x 0x100 rectangle
+    from x offset 0x80 to 0x40 relative to the Tpage position. no caller
+*/
+static VOID Spl_kizu00(register ENEMY_WORK* pEm);
 
 /*
     with Type bit 0x100 set, clears it and moves the textures of parts 0-3, 5, 6, 9, 10,

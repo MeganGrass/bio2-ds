@@ -7,13 +7,14 @@
  *
  *  D:\Bio2\prog\SPL_AUTO.C
  */
+
 #define _SPL_AUTO_C_
 
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_GOTO01_ALT_DECL
+#define ROOT_CK_TU_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "MAIN.H"
-#include "PL_WEP2.H"
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include <MEMORY.H>
@@ -21,17 +22,17 @@
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "OMA.H"
 #include "PL_WEP.H"
 #include "ROOT_CK.H"
 #include "SCA.H"
+#include "SCE1.H"
 #include "SND.H"
 #include "SPL.H"
 #include "SUB.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
-#include "DEF\FLAG.H"
 #include "DEF\DIV_CK.H"
+#include "DEF\FLAG.H"
 #include "DEF\SPL_TBL.H"
 
 // two (length, angle, angle) triples per row for Spl_soba_pos_set: goal mode 0, then goal mode 2
@@ -42,592 +43,8 @@ SHORT Spl_r_pos[2][6] =
     { 700, 1100, -1100, 600, 2176, 1920 }      // 1 //
 };
 
-// Dispatch tables: Aida_Move_type and Sherry_Move_type are indexed by the move type (Type & 0xF); each
-// entry runs its mv_br_type table (decision step, indexed by Routine_1) and then the motion step for
-// Routine_1. The St_pos tables give the goal-mode bits OR'd into SPL_FREE Flg when the move type changes.
-
-// Aida_move indexes this table with Type & 0xF, with no bound check; the declared extent is 11.
-CODE_PTR Aida_Move_type[11] =
-{
-    Aida_Move_type00,  // 0 //
-    Aida_Move_type01,  // 1 //
-    Aida_Move_type02,  // 2 //
-    Aida_Move_type03,  // 3 //
-    Aida_Move_type04,  // 4 //
-    Aida_Move_type05,  // 5 //
-    Aida_Move_type06,  // 6 //
-    Aida_Move_type07,  // 7 //
-    Aida_Move_type08,  // 8 //
-    Aida_Move_type09,  // 9 //
-    Aida_Move_type0a,  // 10 //
-};
-
-// goal-mode bits per move type, OR'd into SPL_FREE Flg when the type changes; the declared extent is 11.
-UCHAR Aida_St_pos[11] =
-{
-    0x00,    // 0 //
-    0x00,    // 1 //
-    0x00,    // 2 //
-    0x02,    // 3 //
-    0x02,    // 4 //
-    0x00,    // 5 //
-    0x00,    // 6 //
-    0x02,    // 7 //
-    0x02,    // 8 //
-    0x02,    // 9 //
-    0x02,    // 10 //
-};
-
-static UCHAR Spl_pos_ck_timer = 0xF;    // file-local state
-
-CODE_PTR Aida_mv_br_type00[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br_1,  // 1 //
-    Aida_mv02_br_1,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_type00[] =
-{
-    Aida_mv00,  // 0 //
-    Aida_mv01,  // 1 //
-    Aida_mv02,  // 2 //
-    Aida_mv03,  // 3 //
-    Aida_mv04,  // 4 //
-    Aida_mv05,  // 5 //
-    Aida_mv06,  // 6 //
-    Aida_mv07,  // 7 //
-    Aida_mv08,  // 8 //
-    Aida_mv09,  // 9 //
-    Aida_mv_nop_br,  // 10 //
-    Aida_mv04,  // 11 //
-    Aida_mv03,  // 12 //
-    Aida_mv04,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type01[] =
-{
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type02[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type03[] =
-{
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type04[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type05[] =
-{
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type06[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type07[] =
-{
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type08[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type09[] =
-{
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Aida_mv_br_type0a[] =
-{
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-/*
-    Aida attack selector per enemy, indexed by enemy Id - 0x10. 0 = em10 handler, 1 = em25 (Id 0x25),
-    2 = em26 (Id 0x26). Aida_em_at05 has only two entries, so selector 2 indexes past it.
-*/
-UCHAR E_A_at_tbl[48] =
-{
-    0x00,    // 0 //
-    0x00,    // 1 //
-    0x00,    // 2 //
-    0x00,    // 3 //
-    0x00,    // 4 //
-    0x00,    // 5 //
-    0x00,    // 6 //
-    0x00,    // 7 //
-    0x00,    // 8 //
-    0x00,    // 9 //
-    0x00,    // 10 //
-    0x00,    // 11 //
-    0x00,    // 12 //
-    0x00,    // 13 //
-    0x00,    // 14 //
-    0x00,    // 15 //
-    0x00,    // 16 //
-    0x00,    // 17 //
-    0x00,    // 18 //
-    0x00,    // 19 //
-    0x00,    // 20 //
-    0x01,    // 21 //
-    0x02,    // 22 //
-    0x00,    // 23 //
-    0x00,    // 24 //
-    0x00,    // 25 //
-    0x00,    // 26 //
-    0x00,    // 27 //
-    0x00,    // 28 //
-    0x00,    // 29 //
-    0x00,    // 30 //
-    0x00,    // 31 //
-    0x00,    // 32 //
-    0x00,    // 33 //
-    0x00,    // 34 //
-    0x00,    // 35 //
-    0x00,    // 36 //
-    0x00,    // 37 //
-    0x00,    // 38 //
-    0x00,    // 39 //
-    0x00,    // 40 //
-    0x00,    // 41 //
-    0x00,    // 42 //
-    0x00,    // 43 //
-    0x00,    // 44 //
-    0x00,    // 45 //
-    0x00,    // 46 //
-    0x00,    // 47 //
-};
-
-CODE_PTR Aida_em_at00_pl[] =
-{
-    Aida_em10_at00_pl,  // 0 //
-    Aida_em25_at00_pl,  // 1 //
-    Aida_em26_at00_pl,  // 2 //
-};
-
-CODE_PTR Aida_em_at00_spl[] =
-{
-    Aida_em10_at00_spl,  // 0 //
-    Aida_em25_at00_spl,  // 1 //
-    Aida_em26_at00_spl,  // 2 //
-};
-
-CODE_PTR Aida_em_at01[] =
-{
-    Aida_em10_at01,  // 0 //
-    Aida_em25_at01,  // 1 //
-    Aida_em26_at01,  // 2 //
-};
-
-CODE_PTR Aida_mv05_w1_br_tbl[] =
-{
-    Aida_mv05_w1_t0_br,  // 0 //
-    Aida_mv05_w1_t1_br,  // 1 //
-    Aida_mv05_w1_t2_br,  // 2 //
-    Aida_mv05_w1_t3_br,  // 3 //
-    Aida_mv05_w1_t4_br,  // 4 //
-    Aida_mv05_w1_t5_br,  // 5 //
-};
-
-CODE_PTR Aida_mv05_w1_tbl[] =
-{
-    Aida_mv05_w1_t0,  // 0 //
-    Aida_mv05_w1_t1,  // 1 //
-    Aida_mv05_w1_t2,  // 2 //
-    Aida_mv05_w1_t3,  // 3 //
-    Aida_mv05_w1_t4,  // 4 //
-    Aida_mv05_w1_t5,  // 5 //
-};
-
-CODE_PTR Aida_em_at05[] =
-{
-    Aida_em10_at05,  // 0 //
-    Aida_em10_at05,  // 1 //
-};
-
-// Sherry_move indexes this table with Type & 0xF, with no bound check; the declared extent is 11.
-CODE_PTR Sherry_Move_type[11] =
-{
-    Sherry_Move_type00,  // 0 //
-    Sherry_Move_type01,  // 1 //
-    Sherry_Move_type02,  // 2 //
-    Sherry_Move_type03,  // 3 //
-    Sherry_Move_type04,  // 4 //
-    Sherry_Move_type05,  // 5 //
-    Sherry_Move_type06,  // 6 //
-    Sherry_Move_type07,  // 7 //
-    Sherry_Move_type08,  // 8 //
-    Sherry_Move_type09,  // 9 //
-    Sherry_Move_type0a,  // 10 //
-};
-
-UCHAR Sherry_St_pos[12] =
-{
-    0,    // 0 //
-    2,    // 1 //
-    2,    // 2 //
-    0,    // 3 //
-    0,    // 4 //
-    2,    // 5 //
-    2,    // 6 //
-    0,    // 7 //
-    0,    // 8 //
-    2,    // 9 //
-    2,    // 10 //
-    0,    // 11 //
-};
-
-CODE_PTR Sherry_mv_br_type00[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type01[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type02[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type03[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type04[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type05[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type06[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type07[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type08[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type09[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
-
-CODE_PTR Sherry_mv_br_type0a[] =
-{
-    Sherry_mv00_br,  // 0 //
-    Sherry_mv01_br,  // 1 //
-    Sherry_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Spl_nop_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Sherry_mv06,  // 11 //
-    Sherry_mv0b_br,  // 12 //
-    Aida_mv0c_br,  // 13 //
-};
+#include "DEF\SPL_0E.H"  // Ada dispatch tables; included here to keep the data order
+#include "DEF\SPL_0F.H"  // Sherry dispatch tables
 
 SHORT Em_dir[3];                // direction from the scanning enemy to each near enemy
 ENEMY_WORK* pSpl_near_em[3];    // nearest 3 enemies found by the proximity scan
@@ -678,7 +95,7 @@ VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm)
     vec.vy = (LONG)svec.vy;
     SPL_FREE(pEm)->Goal_z = vec.vz = svec.vz;
 guide_ck:
-    if (((LONG (*)())Guide_check)(vec.vx, vec.vz) == 0xFF)
+    if (Guide_check(vec.vx, vec.vz) == 0xFF)
     {
         SPL_FREE(pEm)->Goal_x = (SHORT)G.Player.Pos_x;
         SPL_FREE(pEm)->Goal_z = (SHORT)G.Player.Pos_z;
@@ -725,9 +142,6 @@ VOID Spl_Auto(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
     }
 }
 
-/*
-    empty; no caller in Bio2
-*/
 VOID Aida(register ENEMY_WORK* pEm)
 {
 }
@@ -1306,8 +720,8 @@ static VOID Aida_mv01_br(register ENEMY_WORK* pEm)
         if (((SPL_FREE(pEm)->Flg & 0x1000) == 0) && ((s_work = SPL_FREE(pEm)->Timer4 + 1, SPL_FREE(pEm)->Timer4 = s_work, s_work > 0x3C)))
         {
             SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-            rnd_a = Rnd_s32();
-            rnd_b = Rnd_s32();
+            rnd_a = Rnd();
+            rnd_b = Rnd();
             SPL_FREE(pEm)->Timer4 = 0x1E;
             s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
             SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -1394,8 +808,8 @@ static VOID Aida_mv01_br_1(register ENEMY_WORK* pEm)
         if (((SPL_FREE(pEm)->Flg & 0x1000) == 0) && ((s_work = SPL_FREE(pEm)->Timer4 + 1, SPL_FREE(pEm)->Timer4 = s_work, s_work > 0x3C)))
         {
             SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-            rnd_a = Rnd_s32();
-            rnd_b = Rnd_s32();
+            rnd_a = Rnd();
+            rnd_b = Rnd();
             SPL_FREE(pEm)->Timer4 = 0x1E;
             s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
             SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -1520,8 +934,8 @@ static VOID Aida_mv02_br(register ENEMY_WORK* pEm)
         if (((SPL_FREE(pEm)->Flg & 0x1000) == 0) && ((s_work = SPL_FREE(pEm)->Timer4 + 1, SPL_FREE(pEm)->Timer4 = s_work, s_work > 0x3C)))
         {
             SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-            rnd_a = Rnd_s32();
-            rnd_b = Rnd_s32();
+            rnd_a = Rnd();
+            rnd_b = Rnd();
             SPL_FREE(pEm)->Timer4 = 0x0F;
             s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
             SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -1585,8 +999,8 @@ static VOID Aida_mv02_br_1(register ENEMY_WORK* pEm)
         if (((SPL_FREE(pEm)->Flg & 0x1000) == 0) && ((s_work = SPL_FREE(pEm)->Timer4 + 1, SPL_FREE(pEm)->Timer4 = s_work, s_work > 0x3C)))
         {
             SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-            rnd_a = Rnd_s32();
-            rnd_b = Rnd_s32();
+            rnd_a = Rnd();
+            rnd_b = Rnd();
             SPL_FREE(pEm)->Timer4 = 0x0F;
             s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
             SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -2473,7 +1887,7 @@ static VOID Aida_mv0b_br(register ENEMY_WORK* pEm)
         SPL_SET_ROUTINE(pEm, 0x0001);
         return;
     }
-    ((VOID (*)(ENEMY_WORK*, LONG, LONG))Goto01)(pEm, G.Player.Cdir_y + 0x800, 0xA0);
+    Goto01(pEm, G.Player.Cdir_y + 0x800, 0xA0);
 }
 
 static VOID Aida_mv0b_nop(VOID)
@@ -2939,8 +2353,8 @@ static VOID Sherry_mv01_br(register ENEMY_WORK* pEm)
         {
             {
                 SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-                rnd_a = Rnd_s32();
-                rnd_b = Rnd_s32();
+                rnd_a = Rnd();
+                rnd_b = Rnd();
                 SPL_FREE(pEm)->Timer4 = 0x0F;
                 s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
                 SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -3045,8 +2459,8 @@ static VOID Sherry_mv02_br(register ENEMY_WORK* pEm)
             if (s_work > 0x3C)
             {
                 SPL_FREE(pEm)->Flg = SPL_FREE(pEm)->Flg | 0x1000;
-                rnd_a = Rnd_s32();
-                rnd_b = Rnd_s32();
+                rnd_a = Rnd();
+                rnd_b = Rnd();
                 SPL_FREE(pEm)->Timer4 = 0x0F;
                 s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - 0x880;
                 SPL_FREE(pEm)->Turn_dir = pEm->Cdir_y - s_work;
@@ -3650,14 +3064,6 @@ ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo)
     return 0;
 }
 
-/*
-    damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
-    nonzero, only returns that count. otherwise takes Down_life from its Life and from
-    SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
-    plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
-    with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
-    Mode values reach no return statement
-*/
 ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode)
 {
     ENEMY_WORK* pSpl;    // sub-player enemy slot (G.pEnemy[1]) that takes the life loss

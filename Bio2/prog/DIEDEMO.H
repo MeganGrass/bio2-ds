@@ -11,10 +11,7 @@
 #ifndef DIEDEMO_H
 #define DIEDEMO_H
 
-#include <LIBGPU.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "MD_SUB.H"
 
 struct tagDIEDEMO

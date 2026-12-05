@@ -11,9 +11,8 @@
 #ifndef OM_H
 #define OM_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
-#include "OMA.H"
+#include <LIBGPU.H>
 
 struct tagCC_PARTS_WORK
 {

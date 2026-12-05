@@ -11,19 +11,7 @@
 #define EM24_H
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <LIBETC.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "JOINT.H"
-#include "PLAYER.H"
-#include "SCA.H"
-#include "SND.H"
-#include "SUB.H"
-#include "DEF\FLAG.H"
 
 #define EM24_ATTR_DISPATCH_LOCK    0x0001  // set by Em24_damage_after_ck (mv13 branch) and around Em24_dm_no's move call, cleared there and at the end of Em24_mv0f; makes Em24_search_lv0/lv1 return the player and blocks Em24_mv0f's far-ahead leap/tongue roll
 #define EM24_ATTR_ATTACK_MOVE      0x0002  // posture flag, mostly set with Gun_area 4 and cleared with 3; Em24_mv08/mv09/mv0a test it to choose whether motion 6 plays first
@@ -41,11 +29,6 @@
 #define EM_MAIN  Em124
 #define EM_PLDM  Em124_Pldm
 #endif
-
-#define Cdir_ck ((ULONG (*)())Cdir_ck)                                   // called through an unprototyped function pointer
-#define Rot_vector ((CODE_PTR)Rot_vector)                                // called through a CODE_PTR cast
-#define Sca_get_dir ((INT (*)())Sca_get_dir)                             // called through an unprototyped function pointer
-#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // called with halfword arguments
 
 /*
     probes the point at offset pSv. when Get_axis of the super matrix is 0, returns whether
@@ -214,33 +197,6 @@ static VOID Em24_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    move 0x0A, leap attack: jumps toward the target; in flight (motion frames 11-14) one close,
-    roughly frontal hit takes 80 or 100 life, leaving at least 40 unless it kills.
-    goes to mv0f after landing
-*/
-static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    Dm_eff_func for the leap hit: every other call spawns an effect on the player at the next of
-    four offsets rotated by G.Player.Timer0 << 11 (Em24_mv0a sets Timer0 only on a kill);
-    removes itself after 7 calls
-*/
-static VOID Dm_eff_bite_blood(ENEMY_WORK* pEm);
-
-/*
-    move 0x0B: waits for its trigger (Sce_free0 for Type low nibble 1, else Sence_lv 2 or a
-    target from Em24_search_lv0), then drops, resets the super matrix, lands at y 0 and goes
-    to mv00
-*/
-static VOID Em24_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    move 0x0F, move selector: picks the next move from distance, angle, cooldown and chance
-    (mv0e if the target is dead) and runs it in the same frame
-*/
-static VOID Em24_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
     move 0x0C: plays motion 6 from frame 5, then walks toward the target; to mv0f when close
     (under 2500 or 2000), to mv00 if beyond 8000 when the walk motion ends
 */
@@ -292,6 +248,33 @@ static VOID Em24_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    move 0x0A, leap attack: jumps toward the target; in flight (motion frames 11-14) one close,
+    roughly frontal hit takes 80 or 100 life, leaving at least 40 unless it kills.
+    goes to mv0f after landing
+*/
+static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    Dm_eff_func for the leap hit: every other call spawns an effect on the player at the next of
+    four offsets rotated by G.Player.Timer0 << 11 (Em24_mv0a sets Timer0 only on a kill);
+    removes itself after 7 calls
+*/
+static VOID Dm_eff_bite_blood(ENEMY_WORK* pEm);
+
+/*
+    move 0x0B: waits for its trigger (Sce_free0 for Type low nibble 1, else Sence_lv 2 or a
+    target from Em24_search_lv0), then drops, resets the super matrix, lands at y 0 and goes
+    to mv00
+*/
+static VOID Em24_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    move 0x0F, move selector: picks the next move from distance, angle, cooldown and chance
+    (mv0e if the target is dead) and runs it in the same frame
+*/
+static VOID Em24_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     Routine_0 2: on a new hit saves the weapon number, targets the player with Sence_lv 2,
     frees an owned tongue and calls Em24_damage_ck (a nonzero Damage_no also clears Be_flg 0xE
     and some Attribute bits); then runs Em24_dm[Damage_no]
@@ -305,6 +288,12 @@ static VOID Em24_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     state 2 is never chosen here
 */
 static VOID Em24_damage_ck(ENEMY_WORK* pEm);
+
+/*
+    picks the next move after a damage reaction, by distance and whether the target faces
+    this enemy
+*/
+static VOID Em24_damage_after_ck(ENEMY_WORK* pEm);
 
 /*
     damage state 0: restores Tmp_routine with a hit sound and blood and runs that move at once;
@@ -350,12 +339,6 @@ static VOID Em24_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     Life < 0 it increments Routine_2 instead (used by Em24_die_wall_v)
 */
 static VOID Em24_dm_up(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    picks the next move after a damage reaction, by distance and whether the target faces
-    this enemy
-*/
-static VOID Em24_damage_after_ck(ENEMY_WORK* pEm);
 
 /*
     sets Damage_no to the death state: 5 when pSca_dat is set or above ground, else 1 if the

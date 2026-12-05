@@ -11,42 +11,6 @@
 #define EM31_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-#include "DEF\FLAG.H"
-
-/* Bits of tagEM31_FREE.Etc_flg, this overlay's misc motion/state bitfield */
-#define EM31_ETC_SKIP_DM_ACCRUAL    (1UL << 0)  // stops Em31_Damage adding to Dm_cnt; set by Em31_mv08 case 0 and at the death transition (Em31_die00), cleared when a hit from mv02, mv04 or mv0b lands on the player
-#define EM31_ETC_DM_COUNTDOWN       (1UL << 1)  // EM_MAIN is counting Dm_cnt down, one step each time Dm_timer0 expires
-#define EM31_ETC_LIFE_LOW_LATCH     (1UL << 2)  // set the first time Em31_Damage sees Life below 200, when it also sets Dm_cnt to 50
-#define EM31_ETC_DEATH_SET          (1UL << 4)  // set with EM31_ETC_SKIP_DM_ACCRUAL at the death transition (Em31_die00); not tested in EM31.C
-#define EM31_ETC_BREATHING          (1UL << 5)  // EM_MAIN runs the breathing cycle (Iki_timer); set by Em31_mv07, cleared by Em31_die00
-#define EM31_ETC_TUME_ARMED         (1UL << 6)  // Em31_Tume_color has already tinted the claw parts
-#define EM31_ETC_NO_FLINCH          (1UL << 7)  // while set, Em31_Damage restores Tmp_routine and runs Em31_Move instead of flinching; set during the hit window of mv02/mv06/mv0b and on every frame of mv04 and mv07, cleared when those motions end (mv04 only at the end of its swipe; mv02's early abort does not clear it)
-#define EM31_ETC_CORE_EXPOSED       (1UL << 8)  // set when the Em31_mv07 motion ends; until then Em31_die00 sets Life to 10 and returns instead of dying
-#define EM31_ETC_FLINCHING          (1UL << 9)  // set when Em31_dm00 starts, cleared at its frame 15
-
-/* Bits of PARTS_W.Be_flg (JOINT.H), file-local to this overlay's parts -- JOINT.H documents that
- * field's meaning as per-overlay */
-#define EM31_PARTS_BE_SHELL_CLOSED  (1UL << 10) // ko_joint_trans2 scales the part by its own Size_x/y/z; set at init on parts 3 and 6-8 with Size_y 0x200 (cleared again on 6-8 for Type 2/3). Em31_mv0a grows each of these while the bit is set and clears it once Size_y reaches 0x1000; it also sets it on parts 0-2 (1 and 2 through the literal 0xC00) and clears those at case 7
-#define EM31_PARTS_BE_STOWED        (1UL << 14) // part is not drawn (ko_joint_trans2); set on all 18 parts for Type 2/3. Em31_mv09 and Em31_mv0c clear it on parts 4-8 and set it again later; Em31_mv0a hides part 3 (literal 0x4800) and unhides it when it starts to grow
-
-// The project declares Rnd() as UCHAR; the overlay code uses the full int result in register v0 (no zero-extension after the call).
-#define Rnd() (((INT (*)())Rnd)())
-
-#ifdef OVL_34
-#define EM_MAIN      Em231
-#define EM_PLDAMEGE  Pldamege_Em231
-#define EM_PLDIE     Pldie_Em231
-#else
-#define EM_MAIN      Em131
-#define EM_PLDAMEGE  Pldamege_Em131
-#define EM_PLDIE     Pldie_Em131
-#endif
 
 struct tagEM31_FREE
 {
@@ -70,6 +34,32 @@ struct tagEM31_FREE
     UCHAR Fire_c;           // fire/burn-reaction counter
 };
 
+/* Bits of tagEM31_FREE.Etc_flg, this overlay's misc motion/state bitfield */
+#define EM31_ETC_SKIP_DM_ACCRUAL    (1UL << 0)  // stops Em31_Damage adding to Dm_cnt; set by Em31_mv08 case 0 and at the death transition (Em31_die00), cleared when a hit from mv02, mv04 or mv0b lands on the player
+#define EM31_ETC_DM_COUNTDOWN       (1UL << 1)  // EM_MAIN is counting Dm_cnt down, one step each time Dm_timer0 expires
+#define EM31_ETC_LIFE_LOW_LATCH     (1UL << 2)  // set the first time Em31_Damage sees Life below 200, when it also sets Dm_cnt to 50
+#define EM31_ETC_DEATH_SET          (1UL << 4)  // set with EM31_ETC_SKIP_DM_ACCRUAL at the death transition (Em31_die00); not tested in EM31.C
+#define EM31_ETC_BREATHING          (1UL << 5)  // EM_MAIN runs the breathing cycle (Iki_timer); set by Em31_mv07, cleared by Em31_die00
+#define EM31_ETC_TUME_ARMED         (1UL << 6)  // Em31_Tume_color has already tinted the claw parts
+#define EM31_ETC_NO_FLINCH          (1UL << 7)  // while set, Em31_Damage restores Tmp_routine and runs Em31_Move instead of flinching; set during the hit window of mv02/mv06/mv0b and on every frame of mv04 and mv07, cleared when those motions end (mv04 only at the end of its swipe; mv02's early abort does not clear it)
+#define EM31_ETC_CORE_EXPOSED       (1UL << 8)  // set when the Em31_mv07 motion ends; until then Em31_die00 sets Life to 10 and returns instead of dying
+#define EM31_ETC_FLINCHING          (1UL << 9)  // set when Em31_dm00 starts, cleared at its frame 15
+
+/* Bits of PARTS_W.Be_flg (JOINT.H), file-local to this overlay's parts -- JOINT.H documents that
+ * field's meaning as per-overlay */
+#define EM31_PARTS_BE_SHELL_CLOSED  (1UL << 10) // ko_joint_trans2 scales the part by its own Size_x/y/z; set at init on parts 3 and 6-8 with Size_y 0x200 (cleared again on 6-8 for Type 2/3). Em31_mv0a grows each of these while the bit is set and clears it once Size_y reaches 0x1000; it also sets it on parts 0-2 (1 and 2 through the literal 0xC00) and clears those at case 7
+#define EM31_PARTS_BE_STOWED        (1UL << 14) // part is not drawn (ko_joint_trans2); set on all 18 parts for Type 2/3. Em31_mv09 and Em31_mv0c clear it on parts 4-8 and set it again later; Em31_mv0a hides part 3 (literal 0x4800) and unhides it when it starts to grow
+
+#ifdef OVL_34
+#define EM_MAIN      Em231
+#define EM_PLDAMEGE  Pldamege_Em231
+#define EM_PLDIE     Pldie_Em231
+#else
+#define EM_MAIN      Em131
+#define EM_PLDAMEGE  Pldamege_Em131
+#define EM_PLDIE     Pldie_Em131
+#endif
+
 /*
     per-frame entry: calls Root_ck, then unless Stop_flg bit 0x20000000 is
     set runs the timers, Life regeneration (not in easy mode) and breathing,
@@ -77,18 +67,6 @@ struct tagEM31_FREE
     sequence sound and collision
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
-
-/*
-    callback registered in G.pPldamage_Em, run on the player work;
-    dispatches on Routine_1 through Pldamage_Em31_tbl
- */
-VOID EM_PLDAMEGE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
-
-/*
-    callback registered in G.pPldie_Em, run on the player work; dispatches
-    on Routine_1 through Pldie_Em31_tbl
- */
-VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     empty; not referenced in EM31.C
@@ -417,10 +395,22 @@ static VOID Em31_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
+    callback registered in G.pPldamage_Em, run on the player work;
+    dispatches on Routine_1 through Pldamage_Em31_tbl
+ */
+VOID EM_PLDAMEGE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
     player handler: marks the player busy, disables neck rotation, plays a
     sound, then holds frame 0 of motion 0 while turning toward G.pEnemy[2]
  */
 static VOID Em31_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+
+/*
+    callback registered in G.pPldie_Em, run on the player work; dispatches
+    on Routine_1 through Pldie_Em31_tbl
+ */
+VOID EM_PLDIE(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     player death handler: plays the death motion placed by its null point,

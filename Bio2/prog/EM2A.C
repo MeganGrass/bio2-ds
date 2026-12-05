@@ -7,10 +7,28 @@
  *
  *  D:\Bio2\prog\EM2A.C
  */
+// EM_SUB2.H declares some functions for this file with an INT return type, which the matching build needs
+#define EM_SUB2_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
+#include "DEF\TYPES.H"
+#include <LIBETC.H>
+#include <LIBGS.H>
 #include "EM2A.H"
-#include "DEF\FLAG.H"
-#include "DEF\CONTROLLER.H"
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "SUB.H"
+#include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 static USHORT Em23_life = 300;         // not referenced in this overlay
 static USHORT Em23_life_easy = 300;    // not referenced in this overlay

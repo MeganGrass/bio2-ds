@@ -9,36 +9,32 @@
  */
 
 #define EM10_C    // EM10_S0.C is included below: one object, two source files
-#include "EM10.H"
-#include "DEF\FLAG.H"
+// MOJIDISP.H declares some functions for this file as INT NAME(), which the matching build needs
+#define MOJIDISP_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_DIR_POS_CK_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define ROOT_CK_TU_UCHAR_ALT_DECL
+#define EM_SUB_TU_ALT_DECL
 #include "DEF\TYPES.H"
-#include <LIBGTE.H>
-#include <LIBGPU.H>
 #include <LIBGS.H>
-#include <LIBCD.H>
-#include <LIBETC.H>
-#include "CONFIG.H"
-#include <LIBSND.H>
-#include "ROOM.H"
-#include "MAIN.H"
+#include <LIBGTE.H>
+#include "EM10.H"
 #include "EM_SUB.H"
+#include "ESP.H"
 #include "JOINT.H"
-#include "OMA.H"
-#include "SCA.H"
-#include "PLAYER.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
-#include "SCE0.H"
-#include "SCE_AT.H"
-#include "SCE1.H"
-#include "STATUS.H"
-#include "GAME.H"
-#include "SUB.H"
-#include "EM_SET.H"
-#include "DOOR.H"
-#include <KERNEL.H>
 #include "MEM_CARD.H"
-#include <LIBSPU.H>
+#include "MOJIDISP.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "PLAYER.H"
+#include "SCA.H"
+#include "SND.H"
+#include "SPL_SCE.H"
+#include "DEF\FLAG.H"
 
 // byte at offset o in pEm's Free[] work area, unsigned
 #define FREE_UB(o)    (((UCHAR*)ENEMY_FREE(pEm))[o])
@@ -54,9 +50,6 @@
 
 // halfword at offset o in p's Free[] work area, unsigned (explicit pointer variant of FREE_US)
 #define FREE_US_P(p,o)    (*(USHORT*)((UCHAR*)ENEMY_FREE(p) + (o)))
-
-extern GLOBAL G;    // global game state
-extern MATRIX GsIDMATRIX;    // identity matrix
 
 static UCHAR Em10_pldm00_hajiki[4];    // Em10_pldm00 fills it with 0xFF when it starts; never read
 static UCHAR Em10_hajiki_no;    // Em10_pldm00 zeroes it when it starts; never read

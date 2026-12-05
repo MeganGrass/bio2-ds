@@ -11,37 +11,6 @@
 #define EM30_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "OMA.H"
-#include "SCA.H"
-#include "DEF\FLAG.H"
-
-// EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
-#define Rnd()    (((INT (*)())Rnd)())
-
-// bits of PARTS_W.Be_flg (JOINT.H)
-
-// ko_joint_trans2 (JOINT.C) scales the part by Size_x/y/z. Em30_Init sets it on the shrunk
-// start-up parts and on parts 17 and 18 for Type 2; Em30_mv09 clears it once a part's Size_z
-// passes 0x1000
-#define EM30_PARTS_BE_SHELL_CLOSED    (1UL << 10)
-
-// ko_joint_trans2 does not draw the part while set. used to hide all but parts 4-6 and 10-15
-// (Em30_mv0a, Em30_mv0c), all 16 main parts (Type 5), and parts 16 and 18
-#define EM30_PARTS_BE_STOWED          (1UL << 14)
-
-#ifdef OVL_33
-#define EM_MAIN        Em230
-#define PLDAMEGE_EM    Pldamege_Em230
-#define PLDIE_EM       Pldie_Em230
-#else
-#define EM_MAIN        Em130
-#define PLDAMEGE_EM    Pldamege_Em130
-#define PLDIE_EM       Pldie_Em130
-#endif
 
 struct tagEM30_FREE
 {
@@ -64,6 +33,34 @@ struct tagEM30_FREE
     UCHAR Fire_c;           // fire/burn-reaction counter
 };
 
+// view of a PARTS_W Free area; EM30.C defines the PF macro for it but uses neither member
+struct tagEM30_PARTS_FREE
+{
+    UCHAR r0;    // first byte
+    UCHAR r1;    // second byte
+};
+
+// bits of PARTS_W.Be_flg (JOINT.H)
+
+// ko_joint_trans2 (JOINT.C) scales the part by Size_x/y/z. Em30_Init sets it on the shrunk
+// start-up parts and on parts 17 and 18 for Type 2; Em30_mv09 clears it once a part's Size_z
+// passes 0x1000
+#define EM30_PARTS_BE_SHELL_CLOSED    (1UL << 10)
+
+// ko_joint_trans2 does not draw the part while set. used to hide all but parts 4-6 and 10-15
+// (Em30_mv0a, Em30_mv0c), all 16 main parts (Type 5), and parts 16 and 18
+#define EM30_PARTS_BE_STOWED          (1UL << 14)
+
+#ifdef OVL_33
+#define EM_MAIN        Em230
+#define PLDAMEGE_EM    Pldamege_Em230
+#define PLDIE_EM       Pldie_Em230
+#else
+#define EM_MAIN        Em130
+#define PLDAMEGE_EM    Pldamege_Em130
+#define PLDIE_EM       Pldie_Em130
+#endif
+
 // EM30_FREE.Etc_flg bits (EM30.C)
 #define EM30_EF_IKARI          0x0001  // Em30_mv01/02/03/04/05: selects the aggressive "ikari" attack animation/voice; forced on every frame by EM30_EF_LOW_LIFE; cleared in Em30_mv02/03/04 once the grab attack lands
 #define EM30_EF_DM_HIT         0x0002  // Em30_Damage: hit-flinch active, Dm_cnt counting down via Dm_timer0 in EM_MAIN
@@ -73,13 +70,6 @@ struct tagEM30_FREE
 #define EM30_EF_ATK07_QUEUE    0x0020  // Em30_mv06: queues an immediate transition into the Routine_1==7 attack from Em30_mv01_br; consumed in Em30_mv02
 #define EM30_EF_IKI            0x0040  // Em30_mv09: breathing/idle "iki" animation active; suppresses EM_MAIN's per-frame Em_seq_sound
 #define EM30_EF_DM00           0x0080  // Em30_dm00: knockback reaction in progress; Em30_Damage re-enters dm00's tail while set
-
-// view of a PARTS_W Free area; EM30.C defines the PF macro for it but uses neither member
-struct tagEM30_PARTS_FREE
-{
-    UCHAR r0;    // first byte
-    UCHAR r1;    // second byte
-};
 
 // ---- functions of EM30.C ----
 

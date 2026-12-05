@@ -38,8 +38,6 @@
 #include <KERNEL.H>
 #include "MEM_CARD.H"
 #include <LIBSPU.H>
-
-extern GLOBAL G;    // global game state
 #endif
 
 static VOID Em10_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)

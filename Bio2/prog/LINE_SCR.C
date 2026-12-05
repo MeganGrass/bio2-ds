@@ -9,12 +9,9 @@
  */
 
 #include "DEF\TYPES.H"
-#include "CONFIG.H"
-#include <ASM.H>
 #include <LIBGPU.H>
 #include "LINE_SCR.H"
 #include "MAIN.H"
-#include "SCE1.H"
 #include "DEF\FLAG.H"
 
 LINE_SCR Line;         // screen line effect work area

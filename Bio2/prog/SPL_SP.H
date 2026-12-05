@@ -30,7 +30,7 @@ typedef struct
     Routine_1 0 of Ids 0x40, 0x44 and 0x46 has a handler; the other entries are 0 and are
     not checked for.
 */
-extern VOID Spl_Sp_Move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_Sp_Move(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     Id 0x40's special move (Kan and Seq are ignored; the room motion tables are used). while

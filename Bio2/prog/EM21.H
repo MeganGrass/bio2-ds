@@ -12,23 +12,6 @@
 #define EM21_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-
-
-#ifdef OVL_25
-#define EM_MAIN        Em221
-#define PLDAMEGE_EM    Pldamege_Em221
-#else
-#define EM_MAIN        Em121
-#define PLDAMEGE_EM    Pldamege_Em121
-#endif
-
-#define Rnd         ((LONG (*)())Rnd)            // EM_SUB.H declares Rnd returning UCHAR; this overlay calls it unmasked
-#define Cdir_ck     ((LONG (*)())Cdir_ck)         // EM_SUB.H declares Cdir_ck returning UCHAR; this overlay calls it unmasked
-#define Gacha_ch    ((LONG (*)())Gacha_ch)        // EM_SUB.H declares Gacha_ch returning ULONG; this overlay calls it signed
-#define Sca_get_dir ((LONG (*)())Sca_get_dir)     // SCA.H declares Sca_get_dir returning USHORT; this overlay calls it unmasked
 
 struct tagEM21F
 {
@@ -52,6 +35,14 @@ struct tagEM21F
     ULONG Padd3;            // unused padding
     ULONG Padd4;            // unused padding
 };
+
+#ifdef OVL_25
+#define EM_MAIN        Em221
+#define PLDAMEGE_EM    Pldamege_Em221
+#else
+#define EM_MAIN        Em121
+#define PLDAMEGE_EM    Pldamege_Em121
+#endif
 
 // EM21F.Flg bits (EM21.C)
 #define EM21_FLG_TIMED_WAKE     0x0001  // latched once this crow has taken flight (takeoff/glide launch, or spawned already airborne); Em21_br_wait_i then also wakes it on the Timer0 countdown instead of only proximity/room triggers

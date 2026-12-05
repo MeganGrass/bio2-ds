@@ -13,9 +13,9 @@
  */
 
 /*
-    Headers. A decompiled script starts with #include "SCENARIO.H", "SCD_DEF.H" and "SCD_OP.H"
-    (Bio2\def): SCENARIO.H and SCD_DEF.H hold the named constants, SCD_OP.H the prototype
-    of every opcode. The tool reads them: every object-like #define becomes a name the compiler
+    Headers. A decompiled script starts with #include "SCENARIO.H", "SCD_DEF.H" and "SCD_OP.H":
+    SCENARIO.H (Bio2\def) and SCD_DEF.H (tools\scd) hold the named constants, SCD_OP.H (tools\scd)
+    the prototype of every opcode. The tool reads them: every object-like #define becomes a name the compiler
     accepts and the decompiler prints, and a "// @scd <group> <enum|flags>" line above a block of
     defines makes the block a group the decompiler uses for the operands that take it (Cmp
     operators, flag banks, members ...). Editing a header changes the names in the next decompile.
@@ -31,8 +31,9 @@
     scd_flag_* functions are the interface for a front end.
 
     A header is searched in the directory of the file being compiled or decompiled, then in each
-    -I directory, then in ..\..\Bio2\def next to the directory of scd.exe. Nested #include lines
-    of a header are followed the same way.
+    -I directory, then in ..\..\Bio2\def relative to the directory of scd.exe, then in the directory
+    of scd.exe (tools\scd). Nested #include lines of a header are followed the same way; SCD_DEF.H
+    names the Bio2\def headers by their path relative to tools\scd.
 
     -c checks the SCD_OP.H it finds against the opcode table and warns about an opcode whose
     declared return type or number of parameters differs from what the compiler takes, and about
@@ -743,13 +744,13 @@ static const char* const op_spec[] = {
     "37 Sca_id_set 4 1.1.u.Col_no 2.2.u.Id",
     "38 Flr_set 3 1.1.u.Flr_no 2.1.u.OnOff",
     "39 Dir_ck 8 1.1.x.00 2.2.s.Vec_x 4.2.s.Vec_z 6.2.s.Add_dir",
-    "3A Sce_espr_on 16 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.u.Work_kind 5.1.u.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.u.Dir_y",
+    "3A Sce_espr_on 16 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.u.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dir_y",
     "3B Door_aot_set 32 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.s.Next_pos_x 16.2.s.Next_pos_y 18.2.s.Next_pos_z 20.2.s.Next_cdir_y 22.1.u.Next_stage 23.1.u.Next_room 24.1.u.Next_cut 25.1.u.Next_nfloor 26.1.u.Dtex_type 27.1.u.Door_type 28.1.u.Knock_type 29.1.u.Key_id 30.1.u.Key_type 31.1.u.Free",
     "3C Cut_auto 2 1.1.u.OnOff",
     "3D Member_copy 3 1.1.s.Flag 2.1.s.Member",
     "3E Member_cmp 6 1.1.x.00 2.1.u.Member 3.1.u.Operator 4.2.s.Num",
-    "3F Plc_motion 4 1.1.u.Routine_0 2.1.u.Move_no 3.1.u.Sce_flg",
-    "40 Plc_dest 8 1.1.x.00 2.1.u.Routine_0 3.1.u.Set_flg_no 4.2.s.Dest_x 6.2.s.Dest_z",
+    "3F Plc_motion 4 1.1.u.Routine_1 2.1.u.Move_no 3.1.u.Sce_flg",
+    "40 Plc_dest 8 1.1.x.00 2.1.u.Routine_1 3.1.u.Set_flg_no 4.2.s.Dest_x 6.2.s.Dest_z",
     "41 Plc_neck 10 1.1.u.Neck_flg 2.2.s.Neck_point_x 4.2.s.Neck_point_y 6.2.s.Neck_point_z 8.2.s.Free",
     "42 Plc_ret 1",
     "43 Plc_flg 4 1.1.u.Operator 2.2.u.Num",
@@ -764,15 +765,15 @@ static const char* const op_spec[] = {
     "4C Sce_espr_kill 5 1.1.u.Esp_id 2.1.u.Esp_type 3.1.s.Work_kind 4.1.s.Work_no",
     "4D Door_model_set 22 1.1.u.Work_no 2.1.u.Id 3.1.u.Type 4.1.u.Be_flg 5.1.u.Model_no 6.2.u.Attribute2 8.2.s.Attribute 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_x 18.2.u.Cdir_y 20.2.u.Cdir_z",
     "4E Item_aot_set 22 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.iItem 16.2.u.nItem 18.2.u.Item_flg 20.1.u.Om_no 21.1.u.Action",
-    "4F Sce_key_ck 4 1.1.u.Flag 2.2.u.Mask",
-    "50 Sce_trg_ck 4 1.1.u.Flag 2.2.u.Mask",
+    "4F Sce_key_ck 4 1.1.u.Flag 2.2.u.Key",
+    "50 Sce_trg_ck 4 1.1.u.Flag 2.2.u.Key_trg",
     "51 Sce_bgm_control 6 1.1.u.Work_no 2.1.u.Op 3.1.u.Data0 4.1.u.Data1 5.1.u.Data2",
     "52 Sce_espr_control 6 1.1.u.Esp_id 2.1.u.Esp_type 3.1.u.Esp_rtn 4.1.s.Work_kind 5.1.s.Work_no",
     "53 Sce_fade_set 6 1.1.u.Work_no 2.1.u.Hrate 3.1.u.Mask_rgb 4.2.s.Add",
     "54 Sce_espr3d_on 22 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.s.Dir_y",
     "55 Member_calc 6 1.1.x.00 2.1.u.Operator 3.1.u.Member 4.2.s.Num",
     "56 Member_calc2 4 1.1.u.Operator 2.1.u.Member 3.1.u.Work_no",
-    "57 Sce_bgmtbl_set 8 1.1.x.00 2.1.u.Stage 3.1.u.Room 4.1.u.Main 5.1.u.Sub 6.2.u.PANVT",
+    "57 Sce_bgmtbl_set 8 1.1.x.00 2.1.u.Room 3.1.u.Stage 4.1.u.Main 5.1.u.Sub 6.2.u.PANVT",
     "58 Plc_rot 4 1.1.u.Free_no 2.2.s.Sce_free",
     "59 Xa_on 4 1.1.u.Mode 2.2.u.Num",
     "5A Weapon_chg 2 1.1.u.Plw_no",
@@ -815,7 +816,7 @@ static const char* const op_spec[] = {
     "7F Light_color_set2 6 1.1.u.Lit_no 2.1.u.Col_no 3.1.u.R 4.1.u.G 5.1.u.B",
     "80 Se_vol 2 1.1.u.Volume_Se",
     "81 Sce_Item_cmp 3 1.1.u.Operator 2.1.u.Num",
-    "82 Sce_espr_task 3 1.1.u.Work_kind 2.1.u.Work_no",
+    "82 Sce_espr_task 3 1.1.u.Work_kind 2.1.s.Work_no",
     "83 Plc_heal 1",
     "84 St_map_hint 2 1.1.u.Tag",
     "85 Sce_em_pos_ck 6 1.1.u.Em_no0 2.1.u.Em_no1 3.1.u.Flg 4.2.u.Att",
@@ -826,7 +827,7 @@ static const char* const op_spec[] = {
     "8A Vib_set0 6 1.1.x.00 2.2.u.data0 4.2.u.data1",
     "8B Vib_set1 6 1.1.u.Id 2.2.u.data0 4.2.u.data1",
     "8C Vib_fade_set 8 1.1.x.00 2.1.u.data0 3.1.u.data1 4.2.u.data2 6.2.u.data3",
-    "8D Item_aot_set2 24 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.iItem 16.2.u.nItem 18.2.u.Flag 20.1.u.Om_no 21.1.u.Action 22.1.u.Rnd_flg 23.1.x.00",
+    "8D Item_aot_set2 24 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.u.iItem 16.2.u.nItem 18.2.u.Item_flg 20.1.u.Om_no 21.1.u.Action 22.1.u.Rnd_flg 23.1.x.00",
     "8E Sce_em_set2 24 1.1.x.00 2.1.s.Em_no 3.1.u.Id 4.2.u.Type 6.1.u.nFloor 7.1.u.Sound_flg 8.1.u.Model_type 9.1.u.Em_set_flg 10.2.s.Pos_x 12.2.s.Pos_y 14.2.s.Pos_z 16.2.s.Cdir_y 18.2.s.Motion 20.2.s.Ctr_flg 22.1.u.Rnd_flg 23.1.x.00",
 };
 
@@ -1668,7 +1669,8 @@ static int ex_const(Ps* p, long* out)
 
     A header is found in the directory of the including file (for the source being compiled or
     decompiled, the directory of that file), then in each -I directory, then in the default
-    directory ..\..\Bio2\def next to the directory of scd.exe.
+    directory (..\..\Bio2\def relative to the directory of scd.exe), then in the tool directory
+    (the directory of scd.exe).
 */
 
 typedef struct
@@ -1696,6 +1698,7 @@ static int g_ngrp;
 static char g_incdir[MAX_INC][MAX_PATH_S];
 static int g_ninc;
 static char g_defdir[MAX_PATH_S];
+static char g_tooldir[MAX_PATH_S];
 static char g_loaded[MAX_LOADED][64];
 static HFile g_hfile[MAX_LOADED];
 static int g_nloaded;
@@ -1955,9 +1958,9 @@ static int find_header(const char* name, const char* fromdir, char* out, size_t 
             return 1;
         }
     }
-    for (i = 0; i <= g_ninc; i++)
+    for (i = 0; i <= g_ninc + 1; i++)
     {
-        const char* dir = i < g_ninc ? g_incdir[i] : g_defdir;
+        const char* dir = i < g_ninc ? g_incdir[i] : i == g_ninc ? g_defdir : g_tooldir;
         if (dir[0])
         {
             snprintf(out, cap, "%s\\%s", dir, name);
@@ -4572,7 +4575,7 @@ static const ParamUse g_use[] = {
     {"Parts_set", "Work_type", "PARTS_FIELD", R_ENUM},
     {"Super_set,Super_on", "Work_type", NULL, R_SUPER},
     {"Super_set,Super_on", "Work_no", NULL, R_SUBPART},
-    {"Plc_motion,Plc_dest", "Routine_0", "PLC_ROUTINE", R_ENUM},
+    {"Plc_motion,Plc_dest", "Routine_1", "PLC_ROUTINE", R_ENUM},
     {"Plc_gun", "Routine_1", "PLC_ROUTINE", R_ENUM},
     {"Plc_motion", "Sce_flg", "SCE_FLG", R_MASK},
     {"Plc_flg", "Operator", "PLC_FLG", R_ENUM},
@@ -4586,7 +4589,8 @@ static const ParamUse g_use[] = {
     {"Sce_fade_set", "Mask_rgb", "FADE_MASK", R_MASK},
     {"Sce_fade_set", "Hrate", "FADE_BLEND", R_ENUM},
     {"Xa_on", "Mode", "XA_MODE", R_ENUM},
-    {"Sce_key_ck,Sce_trg_ck", "Mask", "KEY", R_MASK},
+    {"Sce_key_ck", "Key", "KEY", R_MASK},
+    {"Sce_trg_ck", "Key_trg", "KEY", R_MASK},
     {"Cut_auto,Flr_set", "OnOff", "ONOFF", R_ENUM},
     {"Evt_exec", "Task_level", "TASK_LEVEL", R_ENUM}
 };
@@ -6362,6 +6366,7 @@ int scd_configure(const ScdConfig* cfg)
         }
     }
     snprintf(g_defdir, sizeof(g_defdir), "%s", cfg->def_dir ? cfg->def_dir : "");
+    snprintf(g_tooldir, sizeof(g_tooldir), "%s", cfg->tool_dir ? cfg->tool_dir : "");
     reset_headers();
     API_END();
     return SCD_OK;

@@ -7,20 +7,16 @@
  *
  *  D:\Bio2\prog\STAGE4.C
  */
+
 #include "DEF\TYPES.H"
-#include "MAIN.H"
 #include "STAGE4.H"
+#include "MAIN.H"
 #include "MONITOR.H"
-#include "DOOR.H"
 
 #include "DEF\STG4_BS.H"
 
 #include "DEF\STG4_XA.H"
 
-/*
-    points the BS size, checksum and XA tables at stage 4's data, then
-    ends the task.
- */
 VOID Stage4(VOID)
 {
     G.pBs_size = (USHORT*)Bs_size4;

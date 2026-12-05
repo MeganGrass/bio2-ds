@@ -11,33 +11,7 @@
 #define EM2B_H
 
 #include "DEF\TYPES.H"
-#include "ROOM.H"
-#include <LIBETC.H>
-#include <LIBGPU.H>
-#include <LIBGS.H>
 #include <LIBGTE.H>
-#include "MAIN.H"
-#include "EM_SUB.H"
-#include "JOINT.H"
-#include "PLAYER.H"
-#include "SCA.H"
-#include "SND.H"
-#include "SUB.H"
-#include "DEF\FLAG.H"
-#include "OBA.H"
-#include "ESP.H"
-
-#define EF(p) ((EM2B_FREE*)((CHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
-
-#ifdef OVL_2E
-#define Em12b       Em22b
-#define Em12b_Pldm  Em22b_Pldm
-#endif
-
-#define Rot_vector ((CODE_PTR)Rot_vector) // no prototype: the direction is passed as an INT, not narrowed to SHORT
-#define Cdir_ck ((INT (*)())Cdir_ck)    // no prototype: the project prototype returns UCHAR
-#define Gacha_ch ((INT (*)())Gacha_ch)  // no prototype: the project prototype returns ULONG
-#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // called with halfword args and result: the project prototype uses LONG
 
 struct tagEM2B_FREE
 {
@@ -59,12 +33,6 @@ struct tagEM2B_FREE
     UCHAR Fire_light_flg;    // while nonzero Em2b_fire_light_set is called each update
 };
 
-// tagEM2B_FREE.Attribute bits
-#define EM2B_ATTR_DASH     0x01  // dash attack in progress; suppresses the normal hit-reaction/pain-animation roll while set
-#define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; set at spawn and never cleared, so the gate is always open
-#define EM2B_ATTR_DEAD     0x04  // death sequence has begun; stops the chest/"breast" appendage idle animation
-#define EM2B_ATTR_HOLD     0x08  // player has been fatally grabbed; switches to pulling the dying player in for the kill animation instead of applying more incremental damage
-
 struct tagPARTS_FLY
 {
     USHORT Parts_no;    // body-part index of the flying/detached part
@@ -79,6 +47,18 @@ struct tagPARTS_FLY
     SHORT Smoke_flg;    // smoke-trail effect enable flag
 };
 
+#define EF(p) ((EM2B_FREE*)((CHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
+
+#ifdef OVL_2E
+#define Em12b       Em22b
+#define Em12b_Pldm  Em22b_Pldm
+#endif
+
+// tagEM2B_FREE.Attribute bits
+#define EM2B_ATTR_DASH     0x01  // dash attack in progress; suppresses the normal hit-reaction/pain-animation roll while set
+#define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; set at spawn and never cleared, so the gate is always open
+#define EM2B_ATTR_DEAD     0x04  // death sequence has begun; stops the chest/"breast" appendage idle animation
+#define EM2B_ATTR_HOLD     0x08  // player has been fatally grabbed; switches to pulling the dying player in for the kill animation instead of applying more incremental damage
 
 // functions of EM2B.C
 

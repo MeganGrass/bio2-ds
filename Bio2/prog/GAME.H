@@ -11,10 +11,8 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include <LIBGPU.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "MD_SUB.H"
+#include <LIBGTE.H>
 #include "STATUS.H"
 
 struct tagGAME
@@ -48,6 +46,10 @@ struct tagPDEMO
     SHORT Cdir_y;           // player direction y
     USHORT Padd[900];       // recorded pad state, one entry per frame (Pad_set)
 };
+
+extern tagGAME Game;             // game-state globals
+extern PDEMO demo_tbl0;          // player-demo playback record
+extern UCHAR Key_idx_last_2;     // SaveData.Key_idx kept while a player demo uses its own
 
 /*
     run the main per-frame game loop until SYS_IN_GAME clears or a demo runs

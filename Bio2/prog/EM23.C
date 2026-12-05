@@ -7,11 +7,23 @@
  *
  *  D:\Bio2\prog\EM23.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
 #include "EM23.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "MD_SUB.H"
+#include "OBA.H"
+#include "OM.H"
 #include "PAD.H"
-
-extern MATRIX GsIDMATRIX;    // identity matrix
-extern SHORT Bomb_tbl[2][30];    // per-frame blast distances for exploding parts (MD_SUB.C)
+#include "SCE1.H"
+#include "SND.H"
+#include "SUB.H"
+#include "DEF\FLAG.H"
 
 #define EF(p) ((EM23_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's private work starts 4 bytes into Free[]
 #define S8(x) (*(SCHAR*)&(x))                           // reads a field as a signed byte

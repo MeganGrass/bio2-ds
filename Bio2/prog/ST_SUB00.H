@@ -12,17 +12,12 @@
 #define ST_SUB00_H
 
 #include "DEF\TYPES.H"
-#include "CD.H"
-#include "GAME.H"
 
 // Flag byte of the last and of the first of the 14 eight-byte door records that follow the 24 floor
 // links of map_down_floor (record 13 at +0x18+0x68+2, record 0 at +0x18+2). St_init_map_floor walks
 // down in steps of 8 and stops at St_map_tbl_end; St_map_tbl_start is not used
 #define St_map_tbl_start ((UCHAR*)(map_down_floor + 0x82))
 #define St_map_tbl_end ((UCHAR*)(map_down_floor + 0x1A))
-
-
-extern MAP_STAGE_INFO Map_info[20];                  // per-map-page file and room table, indexed by Map_no
 
 /*
     one-time entry into the main status page, starting in the item list. in
@@ -98,7 +93,7 @@ VOID St_menu0_file(VOID);
 
 /*
     task that reads an image of the selected document from FILES_TIM into
-    St_load_buf, then exits: the document's first entry when Fread_char is 0,
+    ST_LOAD_BUF, then exits: the document's first entry when Fread_char is 0,
     else the entry of page F_page_no
  */
 VOID file_moji_load(VOID);
@@ -114,6 +109,20 @@ VOID move_file_tag(register ULONG type);
     room, then lets the pad browse connected floors before returning
  */
 VOID St_menu0_map(VOID);
+
+/*
+    builds two 8 x 8 sprites in ST_SPRT_A for each of map_down_floor's 14
+    door records, last record first, and sets up the draw mode St.Dmode[19]
+ */
+VOID St_init_map_floor(VOID);
+
+/*
+    adds the door markers of page St.Map_no to the current frame's OT, then
+    the draw mode St.Dmode[19]. a marker needs the page's Map_i_flg bit set,
+    its Key_flg bit clear and a Flag byte that allows the scenario; all are
+    dimmed or lit by blink_sw0
+ */
+VOID St_disp_map_floor(VOID);
 
 /*
     builds the map sprite pool for page St.Map_no, two sprites (one per
@@ -165,17 +174,19 @@ VOID St_init03(VOID);
 VOID St_main03(VOID);
 
 /*
+    pulses the blink timer (playing a sound as each falling ramp ends), then
+    draws the map-rooms page: the corner sprites, the visible rooms of page
+    St.Map_no with the room St_room_tbl[St.dm00] flashing, and, unless
+    STAT_SPECIAL_RUN, the door markers
+ */
+VOID St_disp_map_rooms(VOID);
+
+/*
     one-time entry into the map-rooms page: picks the map page from St.dm00,
     loads its image, builds the sprite pool, fades in while drawing it and
     plays a sound
  */
 VOID St_init_map_rooms(VOID);
-
-/*
-    per-frame dispatch for the map-rooms page, then draws the room map and
-    its wall
- */
-VOID St_main_map_rooms(VOID);
 
 /*
     input state of the map-rooms page: cancel or the status key plays a sound
@@ -184,25 +195,9 @@ VOID St_main_map_rooms(VOID);
 VOID St_map_cancel(VOID);
 
 /*
-    builds two 8 x 8 sprites in St_sprt_a for each of map_down_floor's 14
-    door records, last record first, and sets up the draw mode St.Dmode[19]
+    per-frame dispatch for the map-rooms page, then draws the room map and
+    its wall
  */
-VOID St_init_map_floor(VOID);
-
-/*
-    adds the door markers of page St.Map_no to the current frame's OT, then
-    the draw mode St.Dmode[19]. a marker needs the page's Map_i_flg bit set,
-    its Key_flg bit clear and a Flag byte that allows the scenario; all are
-    dimmed or lit by blink_sw0
- */
-VOID St_disp_map_floor(VOID);
-
-/*
-    pulses the blink timer (playing a sound as each falling ramp ends), then
-    draws the map-rooms page: the corner sprites, the visible rooms of page
-    St.Map_no with the room St_room_tbl[St.dm00] flashing, and, unless
-    STAT_SPECIAL_RUN, the door markers
- */
-VOID St_disp_map_rooms(VOID);
+VOID St_main_map_rooms(VOID);
 
 #endif // ST_SUB00_H

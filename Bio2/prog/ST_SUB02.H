@@ -12,11 +12,7 @@
 #define ST_SUB02_H
 
 #include "DEF\TYPES.H"
-#include "GAME.H"
 
-// Itp_check_sum is defined in SCE2.C with 100 entries (St_init02 can index up to 0x67); the other
-// globals here are defined in ST_SUB02.C
-extern UCHAR Itp_check_sum[]; // checksum of each item picture, indexed by item id
 extern SHORT yy;              // height of the item picture quad, shrunk during the pickup animation (xx is the width)
 extern SHORT xx;              // width of the item picture quad (yy is the height)
 extern SHORT f_x;             // item picture quad X offset from Frame_pos_x
@@ -66,7 +62,7 @@ VOID St_get_item(VOID);
     draws the open document: its two page-image sprites, the next-page arrow (or
     the end mark on the last page, both only while Sub_rtn1 < 2) and the
     previous-page arrow (Sub_rtn1 0, past page 0). uses the sprite pool
-    St_pool_c100 that St_init_disp_file fills
+    ST_POOL_1 that St_init_disp_file fills
  */
 VOID St_disp_file2(VOID);
 

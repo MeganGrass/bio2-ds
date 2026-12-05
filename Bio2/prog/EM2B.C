@@ -7,9 +7,30 @@
  *
  *  D:\Bio2\prog\EM2B.C
  */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+#define EM_SUB_TU_GACHA_CH_ALT_DECL
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
+#define SUB_TU_ALT_DECL
+#include "DEF\TYPES.H"
+#include <LIBGS.H>
 #include "EM2B.H"
-#include "DEF\CONTROLLER.H"
+#include "CD.H"
+#include "EM_SUB.H"
+#include "EM_SUB2.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOM.H"
+#include "ROOT_CK.H"
+#include "SABUN.H"
+#include "SCA.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "SUB.H"
+#include "DEF\CONTROLLER.H"
+#include "DEF\FLAG.H"
 
 // forward declarations: the dispatch tables are defined below, Blood_tbl in EM2B_SUB.C
 static CODE_PTR Em2b_routine_0[4];

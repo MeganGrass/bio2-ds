@@ -5,6 +5,8 @@
  * this member only needs the fields below, so it declares its own view of the record.
  * Library flags: -O2 -G0 -funsigned-char. */
 
+#define SEQ_STRUCT_DEFINED // this member's own view, below
+
 /* One sequence record, 0xB0 (11 * 16) bytes; the other members' fields are covered by padding. */
 struct SeqStruct
 {
@@ -37,6 +39,8 @@ struct SeqStruct
     /* 0x9C */ unsigned char pad9C[0x14];
 };
 
+#include "libsnd_private.h"
+
 /* MIDI event callbacks (PsyQ SsFCALL) */
 struct SsFCALLt
 {
@@ -49,13 +53,6 @@ struct SsFCALLt
 
 extern struct SsFCALLt SsFCALL;
 extern struct SeqStruct* _ss_score[32];
-
-extern long _SsReadDeltaValue(short seq, short sep);
-extern void _SsSndNextSep(short seq, short sep);
-extern void _SsVmSeqKeyOff(short seq_sep_no);
-
-void _SsSeqGetEof(short seq, short sep, unsigned char dummy);
-int _SsGetSeqData(short seq, short sep);
 
 void _SsSeqPlay(short seq, short sep)
 {

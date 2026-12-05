@@ -11,26 +11,6 @@
 #define EM3A_H
 
 #include "DEF\TYPES.H"
-#include "MAIN.H"
-#include "PLAYER.H"
-#include "ROOM.H"
-#include "DEF\FLAG.H"
-
-// bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay, as read by ko_joint_trans2 (JOINT.C)
-#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // scale the part's draw matrix by its Size_x/y/z; set on parts 3-6 by Em3a_dmg_fire20 (when Burn_cnt is 0), on parts 0-12 by Em3a_Die_H2SO4 and, inside the literal 0x44A, on part 2 by Em3a_Die_gnml
-#define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // do not draw the part; set at init on parts 13-16, the source of the model data Em3a_dmg_fire20 copies over parts 3-6
-#define EM3A_PARTS_BE_RYU         (1UL << 4)   // draw with the Ryu_Parts sorts and run Parts_ryu; set on part 1 by Em3a_Die_H2SO4
-
-#define Cdir_ck ((LONG (*)())Cdir_ck)   // called here with an int result, not EM_SUB.H's narrower one
-#define Rnd ((LONG (*)())Rnd)   // called here with an int result, not EM_SUB.H's narrower one
-
-#ifdef OVL_3B
-#define EM_MAIN     Em23a
-#define PLDAMAGE_EM Pldamage_Em23a
-#else
-#define EM_MAIN     Em13a
-#define PLDAMAGE_EM Pldamage_Em13a
-#endif
 
 struct tagEM3A_FREE
 {
@@ -71,6 +51,19 @@ struct tagEM3A_FREE
     UCHAR Stuck_cnt;        // consecutive attempts that ended near the saved position
     UCHAR Wait_short;       // when nonzero, the next Timer0 wait in Em3a_Move_taiki is a fixed 20 frames
 };
+
+// bits of tagPARTS_W.Be_flg (JOINT.H) used by this overlay, as read by ko_joint_trans2 (JOINT.C)
+#define EM3A_PARTS_BE_SIZE_SCALE  (1UL << 10)  // scale the part's draw matrix by its Size_x/y/z; set on parts 3-6 by Em3a_dmg_fire20 (when Burn_cnt is 0), on parts 0-12 by Em3a_Die_H2SO4 and, inside the literal 0x44A, on part 2 by Em3a_Die_gnml
+#define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // do not draw the part; set at init on parts 13-16, the source of the model data Em3a_dmg_fire20 copies over parts 3-6
+#define EM3A_PARTS_BE_RYU         (1UL << 4)   // draw with the Ryu_Parts sorts and run Parts_ryu; set on part 1 by Em3a_Die_H2SO4
+
+#ifdef OVL_3B
+#define EM_MAIN     Em23a
+#define PLDAMAGE_EM Pldamage_Em23a
+#else
+#define EM_MAIN     Em13a
+#define PLDAMAGE_EM Pldamage_Em13a
+#endif
 
 /*
     per-frame enemy-overlay entry point, idle while Stop_flg bit 0x20000000 is
@@ -502,7 +495,12 @@ static VOID Em3a_Wing_right(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 */
 static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
-// Get_target_pl has no prototype here: Em3a_Move calls it through an implicit declaration by design
+/*
+    set Target_pl and return the target: the sub-player when STAT_SUB_PLAYER is
+    set, the top two bits of L_spl are 01 and its distance is below L_pl,
+    otherwise the main player
+ */
+static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
 
 /*
     return 1 if the player (Pl set: the sub-player) is nearer than Range, within

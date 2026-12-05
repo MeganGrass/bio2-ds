@@ -8,29 +8,24 @@
  *  D:\Bio2\prog\JOINT.C
  */
 
+#define EM_SUB_TU_RND_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include "DEF\GTE_OPS.H"
 #include <ASM.H>
+#include <GTEMAC.H>
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
-#include <GTEMAC.H>
 #include <LIBGTE.H>
-#include <LIBSPU.H>
 #include <MALLOC.H>
-#include <STDIO.H>
-#include <TYPES.H>
 #include "JOINT.H"
-#include "DOOR.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "SCA.H"
-#include "ST_SUB00.H"
 #include "SUB.H"
+#include "DEF\GTE_OPS.H"
 
 // Rot_x and Rot_y are written together as one 32-bit word.
 #define ROT_XY(p) (*(UINT*)&(p)->Rot_x)
@@ -894,7 +889,6 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
 
     if (pP_ptr->Timer3 == 0)
     {
-        // on entry Old_x is the launch yaw, Old_y the vertical speed and Old_z the speed turned by that yaw
         Sv.vy = pP_ptr->Old_x;
         Sv.vz = 0;
         Sv.vx = 0;
@@ -922,7 +916,7 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
             pP_ptr->Old_y = (SHORT)(-neg_y) >> 2;
             pP_ptr->Old_x >>= 2;
             pP_ptr->Old_z >>= 2;
-            rnd = Rnd_s32();
+            rnd = Rnd();
             Esp_call((pEm->Be_flg >> 0x13 & 0x18) << 0x10 | 2000, rnd << 4, &pP_ptr->Workm, NULL);
             if ((pP_ptr->Be_flg & 0x10) != 0)
             {

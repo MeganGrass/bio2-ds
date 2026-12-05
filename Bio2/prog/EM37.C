@@ -17,13 +17,21 @@
     common-subexpression elimination, which puts the base in its own register
     across the following call
 */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
 #include "EM37.H"
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
+#include "DEF\MEM_MAP.H"
 
 #define EF      ((EM37_FREE*)ENEMY_FREE(pEm))  // this enemy's work variables, in the generic Free[] area
 #define S8(x)   (*(SCHAR*)&(x))                // reads Timer2/Timer3 as a signed byte
-
-extern GLOBAL G;   // the game's global work area
 
 // two sets of life values; no code in this unit references any of them
 static USHORT Em23_life = 0x12C;
@@ -2280,8 +2288,6 @@ static VOID Em37_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em37_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    extern CODE_PTR Em37_die[][9];  // redeclares the file's empty dispatch table
-
     Em37_die[pEm->Routine_1 - 1][pEm->Damage_no](pEm, Kan, Seq);
 }
 

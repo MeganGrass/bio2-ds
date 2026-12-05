@@ -23,6 +23,12 @@
     <None Include="tools\sdkroot.ini">
       <Filter>tools\lib</Filter>
     </None>
+    <None Include="tools\msg\build_msg.bat">
+      <Filter>tools\msg</Filter>
+    </None>
+    <None Include="tools\msg\msg.manifest">
+      <Filter>tools\msg</Filter>
+    </None>
     <None Include="tools\scd\build_scd.bat">
       <Filter>tools\scd</Filter>
     </None>
@@ -36,6 +42,9 @@
     </Filter>
     <Filter Include="tools\build">
       <UniqueIdentifier>{564b1570-b7ba-4e45-8773-896984dc3d35}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="tools\msg">
+      <UniqueIdentifier>{6d0a3c1e-8f24-4b7a-9e51-2c7f4a8b9d13}</UniqueIdentifier>
     </Filter>
     <Filter Include="tools\scd">
       <UniqueIdentifier>{ef733366-ef3b-46be-b1d3-bd9dd39ae3eb}</UniqueIdentifier>
@@ -144,12 +153,12 @@
     <ClCompile Include="Bio2\prog\PC_SYS.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PL_WEP.C">
+    <ClInclude Include="Bio2\prog\PL_WEP.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
-    <ClCompile Include="Bio2\prog\PL_WEP2.C">
+    </ClInclude>
+    <ClInclude Include="Bio2\prog\PL_WEP2.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\def\PL_WEAPON.C">
       <Filter>bio2\def</Filter>
     </ClCompile>
@@ -261,15 +270,15 @@
     <ClCompile Include="Bio2\prog\EM2A.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2A_SUB.C">
+    <ClInclude Include="Bio2\prog\EM2A_SUB.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\prog\EM2B.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2B_SUB.C">
+    <ClInclude Include="Bio2\prog\EM2B_SUB.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\prog\EM2C.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
@@ -297,9 +306,9 @@
     <ClCompile Include="Bio2\prog\EM10.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM10_S0.C">
+    <ClInclude Include="Bio2\prog\EM10_S0.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\prog\EM20.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
@@ -309,9 +318,9 @@
     <ClCompile Include="Bio2\prog\EM22.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM22_SUB.C">
+    <ClInclude Include="Bio2\prog\EM22_SUB.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\prog\EM23.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
@@ -321,9 +330,9 @@
     <ClCompile Include="Bio2\prog\EM25.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM25_S0.C">
+    <ClInclude Include="Bio2\prog\EM25_S0.C">
       <Filter>bio2\prog</Filter>
-    </ClCompile>
+    </ClInclude>
     <ClCompile Include="Bio2\prog\EM26.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
@@ -414,6 +423,45 @@
     <ClCompile Include="Bio2\lib\VM_PB.C">
       <Filter>bio2\lib</Filter>
     </ClCompile>
+    <ClCompile Include="tools\msg\msg_chars.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_cli.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_core.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_font.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_main.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_tables.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_text.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_ui.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_doc.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_view.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_dlg.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_dark.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\msg\msg_test.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
     <ClCompile Include="tools\scd\scd_apitest.c">
       <Filter>tools\scd</Filter>
     </ClCompile>
@@ -424,6 +472,9 @@
       <Filter>tools\scd</Filter>
     </ClCompile>
     <ClCompile Include="tools\scd\scd_core.c">
+      <Filter>tools\scd</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\scd\scd_dark.c">
       <Filter>tools\scd</Filter>
     </ClCompile>
     <ClCompile Include="tools\scd\scd_dlg.c">
@@ -770,20 +821,35 @@
     <ClInclude Include="Bio2\lib\libspu_private.h">
       <Filter>bio2\lib</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\RND.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="tools\msg\msg_cli.h">
+      <Filter>tools\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SCD_DEF.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="tools\msg\msg_core.h">
+      <Filter>tools\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SCD_OP.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="tools\msg\msg_font.h">
+      <Filter>tools\msg</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\msg\msg_text.h">
+      <Filter>tools\msg</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\msg\msg_gui.h">
+      <Filter>tools\msg</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\scd\SCD_DEF.H">
+      <Filter>tools\scd</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\scd\SCD_OP.H">
+      <Filter>tools\scd</Filter>
     </ClInclude>
     <ClInclude Include="tools\scd\scd_core.h">
       <Filter>tools\scd</Filter>
     </ClInclude>
     <ClInclude Include="tools\scd\scd_gui.h">
       <Filter>tools\scd</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\intellisense\IS_DEFS.H">
+      <Filter>tools\lib</Filter>
     </ClInclude>
     <ClInclude Include="tools\sdkroot.h">
       <Filter>tools\lib</Filter>
@@ -816,6 +882,12 @@
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\MSG_PC.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\MSG_R200.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\MSG_R613.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\MOVIE_TBL.H">
@@ -1019,6 +1091,12 @@
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\FILE_BGM.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\SPL_0E.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\SPL_0F.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\SPL_JH.H">

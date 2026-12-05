@@ -14,17 +14,24 @@
     OVL_37 (defined for EM3600). several byte fields are written together
     as one word
 */
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS
 #include "EM36.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "SABUN.H"
+#include "SCE1.H"
+#include "SND.H"
+#include "DEF\FLAG.H"
 
 // Em36 work variables kept in the enemy's generic Free[] area
 #define EF ((EM36_FREE*)ENEMY_FREE(pEm))
 // T1 is read as a signed byte
 #define EF_T1S (*(SCHAR*)&EF->T1)
-
-// ---- objects defined in other translation units ----
-extern GLOBAL G;
-extern MATRIX GsIDMATRIX;
 
 // ---- data ----
 static SHORT Em36_pos_y;    // parts[0] Pos_y saved when the Em36_mv02 sequence starts

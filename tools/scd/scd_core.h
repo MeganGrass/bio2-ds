@@ -17,7 +17,7 @@
     Conventions
 
         - Every function takes memory buffers, never file names, except the header search that
-          reads SCENARIO.H, SCD_DEF.H, FLAG.H and SCD_OP.H from disk.
+          reads SCENARIO.H, SCD_DEF.H, FLAG.H, CONTROLLER.H and SCD_OP.H from disk.
         - A function returns 0 on success, SCD_E_FAIL (-1) when the input is at fault (the reason
           is in the diagnostics), or SCD_E_FATAL (-2) when the library ran out of memory or hit an
           internal error (the reason is in scd_last_fatal()). After SCD_E_FATAL the library is
@@ -116,6 +116,7 @@ typedef struct
     const char* def_dir;                    /* default header directory; NULL or "" for none */
     const char* inc_dir[SCD_MAX_INC];       /* extra header directories, searched before def_dir */
     int n_inc;
+    const char* tool_dir;                   /* directory of SCD_DEF.H and SCD_OP.H, searched after def_dir; NULL or "" for none */
 } ScdConfig;
 
 /* Builds the opcode table. Idempotent; every other entry point calls it when needed. */
@@ -129,7 +130,8 @@ void scd_reset_headers(void);
 
 /*
     A header is searched in the directory of the file being compiled or decompiled, then in each
-    include directory, then in the default directory.
+    include directory, then in the default directory (the game headers, Bio2\def), then in the tool
+    directory (SCD_DEF.H and SCD_OP.H, tools\scd).
 */
 
 /* Loads SCENARIO.H, SCD_DEF.H (with FLAG.H, CONTROLLER.H) and SCD_OP.H. Returns how many were not found. */

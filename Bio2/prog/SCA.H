@@ -11,7 +11,6 @@
 #ifndef SCA_H
 #define SCA_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
 
 struct tagSCA_DATA
@@ -277,7 +276,11 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Flg);
     returns which side of a box pPos faces, split along its diagonals:
     0 the +X edge, 1 the -Z edge, 2 the -X edge, 3 the +Z edge
 */
+#if defined(SCA_TU_ALT_DECL)
+INT Sca_get_dir(VOID* pPos, SCA_DATA* pT_xz);
+#else
 USHORT Sca_get_dir(VECTOR* pPos, SCA_DATA* pT_xz);
+#endif
 
 /*
     Sca_get_dir_super_tmp in the plane chosen from pSuper's orientation:

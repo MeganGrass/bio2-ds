@@ -7,17 +7,11 @@
  *
  *  D:\Bio2\prog\SPL_AUTO.H
  */
+
 #ifndef SPL_AUTO_H
 #define SPL_AUTO_H
 
 #include "DEF\TYPES.H"
-
-// Packed routine word: Routine_0 = bits 0-7, Routine_1 = 8-15, Routine_2 = 16-23, Routine_3 = 24-31.
-#define SPL_SET_ROUTINE(p, v)   (*(ULONG*)&(p)->Routine_0 = (ULONG)(v))
-// Flag and distance words read and written through a plain halfword pointer, so the compiler reloads
-// them after any other store through pEm instead of reusing an earlier load.
-#define SPL_FLG(p)              (*(USHORT*)&SPL_FREE(p)->Flg)
-#define SPL_DIST(p)             (*(USHORT*)&SPL_FREE(p)->Dist)
 
 // motion numbers indexed by Status_flg >> 13
 typedef struct
@@ -25,10 +19,13 @@ typedef struct
     SHORT w[5];    // motion id per Status_flg >> 13
 } mv_tbl;
 
-/*
-    applies damage from pEm to the sub-player (G.pEnemy[1])
- */
-extern ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode);
+// Packed routine word: Routine_0 = bits 0-7, Routine_1 = 8-15, Routine_2 = 16-23, Routine_3 = 24-31.
+#define SPL_SET_ROUTINE(p, v)   (*(ULONG*)&(p)->Routine_0 = (ULONG)(v))
+
+// Flag and distance words read and written through a plain halfword pointer, so the compiler reloads
+// them after any other store through pEm instead of reusing an earlier load.
+#define SPL_FLG(p)              (*(USHORT*)&SPL_FREE(p)->Flg)
+#define SPL_DIST(p)             (*(USHORT*)&SPL_FREE(p)->Dist)
 
 /*
     runs Root_ck for pEm. unless STAT_SUB_PLAYER is on and pEm is G.pEnemy[1], the target
@@ -38,7 +35,7 @@ extern ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, re
     goal outside every room area is replaced by the player's position. then sets Dist to
     the XZ distance to Goal and pEnemy_neck to the player
 */
-extern VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm);
+VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm);
 
 /*
     Routine_0 1: per-frame sub-player AI. while At_em_flg bit 0x8000 is set, Blink counts
@@ -46,84 +43,12 @@ extern VOID Spl_Root_ck_sys(register ENEMY_WORK* pEm);
     else Blink is cleared. counts Cool down, then runs Sherry_move for Ids 0x45/0x4F and
     Aida_move for the others
 */
-extern VOID Spl_Auto(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_Auto(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    pTbefore_func callback installed by Spl_in41: runs Aida_Jh_move
+    empty; no caller in Bio2
 */
-extern VOID Aida_before(register ENEMY_WORK* pEm);
-
-/*
-    empty pTafter_func callback
-*/
-extern VOID Aida_after(register ENEMY_WORK* pEm);
-
-/*
-    makes two points at distance ll from the player, at the player's Cdir_y plus dir and
-    plus dir2; writes the x and z of the one nearer to G.pEm (the first on a tie) to pPos,
-    leaving vy unwritten, and returns its XZ distance from G.pEm
-*/
-extern ULONG Spl_soba_pos_set(register SHORT ll, register SHORT dir, register SHORT dir2, register SVECTOR* pPos);
-
-/*
-    clears pSpl_near_em; when Enemy_num is nonzero, scans the slots from G.pEnemy[2],
-    skipping inactive ones and Type bits 0xC000, and stores each one's XZ distance from
-    pEm in L_spl. the three nearest with Life >= 0 and a clear neck-to-neck line go to
-    pSpl_near_em, nearest first, with Em_l (0xFFFF for an empty slot) and Em_dir; their
-    L_spl bits 30-31 get the rank 1-3 and Dir_spl the direction back toward pEm
-*/
-extern VOID Spl_enemy_ck(register ENEMY_WORK* pEm);
-
-/*
-    returns the move type 0-10 for the near enemies. a point is "ahead" when Goto00_ck
-    with step 0x400 returns 0. with no near enemy: 0. with any closer than Lim, judged
-    from pEm: exactly one such gives 1 (ahead) or 3 (not); two or more give 5 (all
-    ahead), 7 (none ahead) or 9 (mixed). with none closer than Lim, judged from the
-    player: one near enemy gives 2 or 4; two or more give 6, 8 or 10
-*/
-extern ULONG Spl_em_pos_ck(register ENEMY_WORK* pEm, register ULONG Lim);
-
-/*
-    returns the last (farthest) near enemy for which pEm's Goto00_ck with step 0x400
-    returns 0; failing that the last of the other near enemies; or 0 with none
-*/
-extern ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm);
-
-/*
-    returns the last near enemy that is neither pYo nor the player's current target
-    (G.Player.pEnemy_ptr); failing that the player's target if it is among the near
-    enemies; else 0. pEm is not used
-*/
-extern ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo);
-
-// Aida move routines also called directly from Spl_sce[0x16..0x1A] (SPL_SCE.C).
-
-/*
-    stair walk (Spl_sce[0x1A]; Sca_hit_stairs sets Timer0 = heading, Timer1 = step count,
-    Timer2 nonzero = going down): turns to the heading, changes nFloor by Timer1 (added,
-    or subtracted if Timer2 is nonzero), plays the room's first stair motion, its cycle
-    motion Timer1 - 1 times (none when Timer1 is 1) and its step-off motion, then turns bit 3 of Be_flg and bit 7 of Damage_cnt off, sets
-    Room_flg Set_flg_no and goes to Routine_1 6
-*/
-extern VOID Aida_mv07(register ENEMY_WORK* pEm);
-
-/*
-    climb up one level, stepped by Routine_3: sets Cdir_y from SPL_FREE Step, then eases
-    it each frame to a quarter turn (until Cdir_y & 0x3E0 is 0, then clears its low
-    byte); then, if Routine_2 bit 1 is set, goes on to the next Routine_1 (the drop).
-    otherwise plays the room's climb motion and part way through moves pEm forward, up
-    0x708 and one floor (at later motion frames for Ids 0x45/0x4F). at the end
-    Routine_1 becomes 0 for the sub-player, else 4 (from 0x16) or 5
-*/
-extern VOID Aida_mv08(register ENEMY_WORK* pEm);
-
-/*
-    jump down one level, stepped by Routine_3: take-off motion, a step forward off the
-    edge, a fall with growing speed until within 300 of the ground, then the landing
-    motion. at the end Routine_1 becomes 0 for the sub-player (STAT_SUB_PLAYER and
-    G.pEnemy[1]), else 4 (from 0x17) or 5
-*/
-extern VOID Aida_mv09(register ENEMY_WORK* pEm);
+VOID Aida(register ENEMY_WORK* pEm);
 
 #ifdef _SPL_AUTO_C_
 
@@ -460,15 +385,55 @@ static VOID Aida_mv06(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 */
 static VOID Aida_mv07_br(VOID);
 
+#endif      // _SPL_AUTO_C_
+
+// Aida move routines also called directly from Spl_sce[0x16..0x1A] (SPL_SCE.C).
+/*
+    stair walk (Spl_sce[0x1A]; Sca_hit_stairs sets Timer0 = heading, Timer1 = step count,
+    Timer2 nonzero = going down): turns to the heading, changes nFloor by Timer1 (added,
+    or subtracted if Timer2 is nonzero), plays the room's first stair motion, its cycle
+    motion Timer1 - 1 times (none when Timer1 is 1) and its step-off motion, then turns bit 3 of Be_flg and bit 7 of Damage_cnt off, sets
+    Room_flg Set_flg_no and goes to Routine_1 6
+*/
+VOID Aida_mv07(register ENEMY_WORK* pEm);
+
+#ifdef _SPL_AUTO_C_
+
 /*
     Routine_1 8 decision: empty
 */
 static VOID Aida_mv08_br(VOID);
 
+#endif      // _SPL_AUTO_C_
+
+/*
+    climb up one level, stepped by Routine_3: sets Cdir_y from SPL_FREE Step, then eases
+    it each frame to a quarter turn (until Cdir_y & 0x3E0 is 0, then clears its low
+    byte); then, if Routine_2 bit 1 is set, goes on to the next Routine_1 (the drop).
+    otherwise plays the room's climb motion and part way through moves pEm forward, up
+    0x708 and one floor (at later motion frames for Ids 0x45/0x4F). at the end
+    Routine_1 becomes 0 for the sub-player, else 4 (from 0x16) or 5
+*/
+VOID Aida_mv08(register ENEMY_WORK* pEm);
+
+#ifdef _SPL_AUTO_C_
+
 /*
     Routine_1 9 decision: empty
 */
 static VOID Aida_mv09_br(VOID);
+
+#endif      // _SPL_AUTO_C_
+
+/*
+    jump down one level, stepped by Routine_3: take-off motion, a step forward off the
+    edge, a fall with growing speed until within 300 of the ground, then the landing
+    motion. at the end Routine_1 becomes 0 for the sub-player (STAT_SUB_PLAYER and
+    G.pEnemy[1]), else 4 (from 0x17) or 5
+*/
+VOID Aida_mv09(register ENEMY_WORK* pEm);
+
+#ifdef _SPL_AUTO_C_
 
 /*
     Routine_1 10 decision: empty
@@ -649,18 +614,80 @@ static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm);
     damage reaction for Routine_1 0/1: stops, plays motion 5 with sound, with the neck
     locked and Damage_cnt bit 0x80 set; then returns to AI routine 0
 */
-extern VOID Spl_dm00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_dm00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     damage reaction for Routine_1 2/3: as Spl_dm00 with motion 3 or 4 and Spd_x -200 or
     200 by Routine_1 parity, moving while Hokan_flg is nonzero
 */
-extern VOID Spl_dm01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_dm01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     death: plays motion 2 with sound, disables neck rotation, sets SYS_GAME_OVER and goes
     to Routine_0 7 when the motion ends; calls Foot_set_pl while Hokan_flg is 0
 */
-extern VOID Spl_die00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+VOID Spl_die00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
+
+/*
+    pTbefore_func callback installed by Spl_in41: runs Aida_Jh_move
+*/
+VOID Aida_before(register ENEMY_WORK* pEm);
+
+/*
+    empty pTafter_func callback
+*/
+VOID Aida_after(register ENEMY_WORK* pEm);
+
+/*
+    makes two points at distance ll from the player, at the player's Cdir_y plus dir and
+    plus dir2; writes the x and z of the one nearer to G.pEm (the first on a tie) to pPos,
+    leaving vy unwritten, and returns its XZ distance from G.pEm
+*/
+ULONG Spl_soba_pos_set(register SHORT ll, register SHORT dir, register SHORT dir2, register SVECTOR* pPos);
+
+/*
+    clears pSpl_near_em; when Enemy_num is nonzero, scans the slots from G.pEnemy[2],
+    skipping inactive ones and Type bits 0xC000, and stores each one's XZ distance from
+    pEm in L_spl. the three nearest with Life >= 0 and a clear neck-to-neck line go to
+    pSpl_near_em, nearest first, with Em_l (0xFFFF for an empty slot) and Em_dir; their
+    L_spl bits 30-31 get the rank 1-3 and Dir_spl the direction back toward pEm
+*/
+VOID Spl_enemy_ck(register ENEMY_WORK* pEm);
+
+/*
+    returns the move type 0-10 for the near enemies. a point is "ahead" when Goto00_ck
+    with step 0x400 returns 0. with no near enemy: 0. with any closer than Lim, judged
+    from pEm: exactly one such gives 1 (ahead) or 3 (not); two or more give 5 (all
+    ahead), 7 (none ahead) or 9 (mixed). with none closer than Lim, judged from the
+    player: one near enemy gives 2 or 4; two or more give 6, 8 or 10
+*/
+ULONG Spl_em_pos_ck(register ENEMY_WORK* pEm, register ULONG Lim);
+
+/*
+    returns the last (farthest) near enemy for which pEm's Goto00_ck with step 0x400
+    returns 0; failing that the last of the other near enemies; or 0 with none
+*/
+ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm);
+
+/*
+    returns the last near enemy that is neither pYo nor the player's current target
+    (G.Player.pEnemy_ptr); failing that the player's target if it is among the near
+    enemies; else 0. pEm is not used
+*/
+ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo);
+
+/*
+	damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
+	nonzero, only returns that count. otherwise takes Down_life from its Life and from
+	SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
+	plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
+	with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
+	Mode values reach no return statement
+*/
+#ifdef SPL_AUTO_TU_ALT_DECL
+INT Spl_life_down();
+#else
+ULONG Spl_life_down(register ENEMY_WORK* pEm, register LONG Down_life, register ULONG Mode);
+#endif
 
 #endif // SPL_AUTO_H

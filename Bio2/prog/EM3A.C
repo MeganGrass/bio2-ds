@@ -7,13 +7,24 @@
  *
  *  D:\Bio2\prog\EM3A.C
  */
+// SPL_AUTO.H declares some functions for this file as INT NAME(), which the matching build needs
+#define SPL_AUTO_TU_ALT_DECL
+// declarations the matching build needs from the headers below (see the *_TU_* blocks in them)
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM3A.H"
+#include <LIBGS.H>
+#include "EM_SUB.H"
+#include "ESP.H"
+#include "MAIN.H"
+#include "OBA.H"
 #include "PAD.H"
+#include "ROOT_CK.H"
+#include "SND.H"
+#include "SPL_AUTO.H"
+#include "DEF\FLAG.H"
 // Em3a work variables kept in the enemy's generic Free[] area
 #define EF  ((EM3A_FREE*)ENEMY_FREE(pEm))
-
-extern GLOBAL G;        // game-global state
-extern MATRIX GsIDMATRIX;   // identity rotation matrix
 
 // none of the Em23/Em2a/Em2b life values below is read in EM3A.C; Em3a_Init sets life itself
 static USHORT Em23_life = 0x12C;
@@ -2495,11 +2506,6 @@ static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp)
     pFp->Bwing_ang = pFp->Fwing_ang;
 }
 
-/*
-    set Target_pl and return the target: the sub-player when STAT_SUB_PLAYER is
-    set, the top two bits of L_spl are 01 and its distance is below L_pl,
-    otherwise the main player
- */
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 {
     register ENEMY_WORK* pTg;   // chosen target (main player, or sub-player when it is closer)

@@ -11,8 +11,8 @@
 #ifndef LINE_SCR_H
 #define LINE_SCR_H
 
-#include <LIBGPU.H>
 #include "DEF\TYPES.H"
+#include <LIBGPU.H>
 
 /*
     screen line effect work area (11544 bytes)

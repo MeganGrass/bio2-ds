@@ -11,8 +11,6 @@
 #ifndef GTE_OPS_H
 #define GTE_OPS_H
 
-#include "TYPES.H"
-
 /*
     The SDK (PSYQ.H -> LIBGTE.H, INLINE_C.H, GTEMAC.H) provides every gte_
     macro the project uses except gte_ldIR0, which loads GTE data register 8

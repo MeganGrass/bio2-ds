@@ -8,37 +8,35 @@
  *  D:\Bio2\prog\PLAYER.C
  */
 
+#define EM_SUB_TU_RND_ALT_DECL
+#define EM_SUB_TU_CDIR_CK_ALT_DECL
+
 #include "DEF\TYPES.H"
-#include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "PLAYER.H"
 #include "CD.H"
 #include "EM_SUB.H"
 #include "ESP.H"
-#include "ESP_R.H"
-#include "DEF\RND.H"
+#include "GAME.H"
 #include "JOINT.H"
+#include "MAIN.H"
 #include "MD_SUB.H"
 #include "OM.H"
 #include "OMA.H"
 #include "PAD.H"
 #include "PL_WEP.H"
 #include "PL_WEP2.H"
+#include "ROOM.H"
 #include "SCA.H"
 #include "SND.H"
-#include "SPL_AUTO.H"
-#include "STATUS.H"
-#include "ST_SUB00.H"
-#include "SUB.H"
-#include "GAME.H"
-#include "ROOM.H"
-#include "SCE2.H"
-#include "SPL.H"
 #include "SPL_SCE.H"
+#include "STATUS.H"
+#include "SUB.H"
+#include "DEF\DIV_CK.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
-#include "DEF\DIV_CK.H"
+#include "DEF\MEM_MAP.H"
 #include "DEF\SPL_TBL.H"
 
 const UCHAR PldStr[4] = "PLD";    // Cd_read file name (.rdata)
@@ -61,7 +59,7 @@ PL_FUNC Pl_routine_0[9] =
     Pl_Em_damage,                     // 5 //
     Pl_Em_die,                        // 6 //
     Pl_dead,                          // 7 //
-    (PL_FUNC)PL_ROUTINE_SLOT8_WORD    // 8 //
+    (PL_FUNC)PL_ROUTINE_8             // 8 //
 };
 
 PL_FUNC Pl_mv_pad[12] =    // pad-input move dispatch table
@@ -198,12 +196,12 @@ VOID Player_set(ENEMY_WORK* pEm)
     PARTS_W* pParts;    // player parts array
     ULONG ck_res;    // Flg_ck result
     UCHAR* Jh_top;    // work area of the Jh sub-model, carved out of Mem for Id 14 and 10 only
-    UCHAR* Mem = (UCHAR*)PLDFile;    // load buffer: word table, then data
-    UCHAR* Cd_top = Pl_model_copy_buf;    // copy of the buffer, used as the data base
+    UCHAR* Mem = PLD_LOAD_BUF;    // load buffer: word table, then data
+    UCHAR* Cd_top = PL_MODEL_COPY_BUF;    // copy of the buffer, used as the data base
     PL_DATA_TBL* pTbl;    // section-offset table at the head of the PLD file
 
-    Cd_read((UINT)Pld_no[pEm->Id], (ULONG*)PLDFile, 1, (UCHAR*)PldStr);
-    tbl_ofs = *(INT*)PLDFile;
+    Cd_read((UINT)Pld_no[pEm->Id], (ULONG*)PLD_LOAD_BUF, 1, (UCHAR*)PldStr);
+    tbl_ofs = *(INT*)PLD_LOAD_BUF;
     pTbl = (PL_DATA_TBL*)(Mem + tbl_ofs);
     pEm->pSeq_t_ptr = (ULONG*)(Cd_top + pTbl->Seq_ofs);
     kan_ofs = pTbl->Kan_ofs;
@@ -229,7 +227,7 @@ VOID Player_set(ENEMY_WORK* pEm)
         Mem += 0x2800;
     }
     G.pPl_emd_top = (ULONG*)PartsWork_set(pEm, (ULONG)Mem);
-    Mem = (UCHAR*)PartsWork_link(pEm, PLDFile, pEm->pKan_t_ptr, 1);
+    Mem = (UCHAR*)PartsWork_link(pEm, PL_PACKET_BUF, pEm->pKan_t_ptr, 1);
     if (pEm->Id == 14)
     {
         Aida_Jh_init(pEm, (ULONG)Jh_top);
@@ -805,12 +803,12 @@ VOID pl_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             esp_ofs.vz = 0;
             if ((INT)pEm->Water < pParts[0xB].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
             }
             pParts = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pParts[0xE].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
             }
         }
         break;
@@ -946,21 +944,21 @@ VOID pl_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             esp_ofs.vz = 0;
             if ((INT)pEm->Water < pParts[0xB].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
             }
             pParts = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pParts[0xE].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
             }
         }
         if ((pEm->Id == 13) && ((pEm->Move_cnt & 7) == 7))
         {
             pParts2 = pEm->pSin_parts_ptr;
-            esp_ofs.vx = 0x100 - Rnd_s32() * 2;
-            esp_ofs.vy = -0x2E8 - Rnd_s32() * 2;
-            esp_ofs.vz = 0x100 - Rnd_s32() * 2;
-            dir_ofs = Rnd_s32() * 2 + -0x900;
+            esp_ofs.vx = 0x100 - Rnd() * 2;
+            esp_ofs.vy = -0x2E8 - Rnd() * 2;
+            esp_ofs.vz = 0x100 - Rnd() * 2;
+            dir_ofs = Rnd() * 2 + -0x900;
             Esp_call(0x1262000, pEm->Cdir_y - dir_ofs, &pParts2->Workm, &esp_ofs);
         }
         break;
@@ -1115,12 +1113,12 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             esp_ofs.vz = 0;
             if ((INT)pEm->Water < pParts[0xB].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
             }
             pParts = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pParts[0xE].Workm.t[1] + 300)
             {
-                Esp_call((Rnd_s32() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
+                Esp_call((Rnd() * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
             }
         }
         break;
@@ -1148,7 +1146,7 @@ ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir)
     ENEMY_WORK* pNear;    // nearest valid enemy so far
     ULONG L_max;    // best (smallest) distance so far, starts at the limit
 
-    pNear = (ENEMY_WORK*)0x0;
+    pNear = NULL;
     if (G.Enemy_num == 0)
     {
         pEm->pEnemy_ptr = (ULONG*)pEm;
@@ -1178,7 +1176,7 @@ ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir)
                                 ), line_res == 0) &&
             (goto_res = Goto00_ck(pEm, pAem->Pos_x, pAem->Pos_z, Dir), goto_res == 0)))
         {
-            cdir_res = ((LONG (*)(ENEMY_WORK*, ENEMY_WORK*))Cdir_ck)(pEm, pAem);    // the result is tested without masking
+            cdir_res = Cdir_ck(pEm, pAem);    // the result is tested without masking
             if ((cdir_res == 0) && (dist < L_max))
             {
                 L_max = dist;
@@ -1187,7 +1185,7 @@ ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir)
         }
         ppEm++;
     } while (ppEm != pG->ppEnemy_end);
-    if (pNear != (ENEMY_WORK*)0x0)
+    if (pNear != NULL)
     {
         pEm->pEnemy_ptr = (ULONG*)pNear;
         return 1;
@@ -1357,7 +1355,7 @@ VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg)
 VOID pl_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     LONG mot_no;    // walk motion number
-    LONG rnd;    // Rnd_s32 result, scales the splash effect id
+    LONG rnd;    // Rnd() result, scales the splash effect id
     PARTS_W* pParts;    // player parts array
     SHORT walk_mot[3] = { 0, 3, 6 };    // walk motion numbers by life class
     SVECTOR esp_ofs;    // splash offset passed to Esp_call
@@ -1392,13 +1390,13 @@ VOID pl_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         esp_ofs.vz = 0;
         if ((INT)pEm->Water < pParts[0xB].Workm.t[1] + 300)
         {
-            rnd = Rnd_s32();
+            rnd = Rnd();
             Esp_call((rnd * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xB].Workm, &esp_ofs);
         }
         pParts = pEm->pSin_parts_ptr;
         if ((INT)pEm->Water < pParts[0xE].Workm.t[1] + 300)
         {
-            rnd = Rnd_s32();
+            rnd = Rnd();
             Esp_call((rnd * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pParts[0xE].Workm, &esp_ofs);
         }
     }
@@ -1691,7 +1689,7 @@ VOID pl_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Hokan_flg = 3;
         // fall through
     case 3:
-        if (pEm->pOn_om != (OBJ_MODEL_WORK*)0x0)
+        if (pEm->pOn_om != NULL)
         {
             Oma_ob_pull2((ENEMY_WORK*)&G.Player, pEm->pOn_om, (UINT)pEm->Sc_id << 8, 4);
         }
@@ -1750,7 +1748,7 @@ VOID pl_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         goto Walk_se;
     case 4:
-        if (pEm->pOn_om != (OBJ_MODEL_WORK*)0x0)
+        if (pEm->pOn_om != NULL)
         {
             Oma_ob_pull2((ENEMY_WORK*)&G.Player, pEm->pOn_om, (UINT)pEm->Sc_id << 8, 1000);
         }
@@ -2459,8 +2457,6 @@ ULONG Pl_life_down(LONG Down_life, ULONG Mode)
 {
     register PLAYER_WORK* pPl = &G.Player;    // local alias for the global player work
 
-    // Hits under 41 grow by half while SYS_ALT_DATA_SET is set or life is above 120; while Sce_timer is 3,
-    // the result is then multiplied by 5 if under 30, or doubled if under 60.
     if (((G.System_flg & SYS_ALT_DATA_SET) || G.Player.Life > 120) && Down_life < 41)
     {
         Down_life += Down_life >> 1;
@@ -2590,9 +2586,9 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
         Dir_vec.vz = Dvz;
         VectorNormal(&Dir_vec, &Dir_vec);
 
-        Svec.vx = ((SHORT)(Dir_vec.vx >> 3) + (SHORT)pCut->View_p[0]) - (Rnd_u32() - 0x80);
-        Svec.vy = ((SHORT)(Dir_vec.vy >> 3) + (SHORT)pCut->View_p[1]) - (Rnd_u32() - 0x80);
-        Svec.vz = ((SHORT)(Dir_vec.vz >> 3) + (SHORT)pCut->View_p[2]) - (Rnd_u32() - 0x80);
+        Svec.vx = ((SHORT)(Dir_vec.vx >> 3) + (SHORT)pCut->View_p[0]) - ((ULONG)Rnd() - 0x80);
+        Svec.vy = ((SHORT)(Dir_vec.vy >> 3) + (SHORT)pCut->View_p[1]) - ((ULONG)Rnd() - 0x80);
+        Svec.vz = ((SHORT)(Dir_vec.vz >> 3) + (SHORT)pCut->View_p[2]) - ((ULONG)Rnd() - 0x80);
         Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
 
         if (idx != 0)
@@ -2600,25 +2596,25 @@ VOID Pl_view_esp_set(ENEMY_WORK* pEm, PARTS_W* pParts)
             Dist.vx = (SHORT)(Dir_vec.vx >> 3) + (SHORT)pCut->View_p[0];
             Dist.vy = (SHORT)(Dir_vec.vy >> 3) + (SHORT)pCut->View_p[1];
             Dist.vz = (SHORT)(Dir_vec.vz >> 3) + (SHORT)pCut->View_p[2];
-            Svec.vx = Dist.vx - (Rnd_u32() * 2 - 0x100);
-            Svec.vy = Dist.vy - (Rnd_u32() * 2 - 0x100);
-            Svec.vz = Dist.vz - (Rnd_u32() * 2 - 0x100);
+            Svec.vx = Dist.vx - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vy = Dist.vy - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vz = Dist.vz - ((ULONG)Rnd() * 2 - 0x100);
             Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
-            Svec.vx = Dist.vx - (Rnd_u32() * 2 - 0x100);
-            Svec.vy = Dist.vy - (Rnd_u32() * 2 - 0x100);
-            Svec.vz = Dist.vz - (Rnd_u32() * 2 - 0x100);
+            Svec.vx = Dist.vx - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vy = Dist.vy - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vz = Dist.vz - ((ULONG)Rnd() * 2 - 0x100);
             Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
-            Svec.vx = Dist.vx - (Rnd_u32() * 2 - 0x100);
-            Svec.vy = Dist.vy - (Rnd_u32() * 2 - 0x100);
-            Svec.vz = Dist.vz - (Rnd_u32() * 2 - 0x100);
+            Svec.vx = Dist.vx - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vy = Dist.vy - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vz = Dist.vz - ((ULONG)Rnd() * 2 - 0x100);
             Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
-            Svec.vx = Dist.vx - (Rnd_u32() * 2 - 0x100);
-            Svec.vy = Dist.vy - (Rnd_u32() * 2 - 0x100);
-            Svec.vz = Dist.vz - (Rnd_u32() * 2 - 0x100);
+            Svec.vx = Dist.vx - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vy = Dist.vy - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vz = Dist.vz - ((ULONG)Rnd() * 2 - 0x100);
             Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
-            Svec.vx = Dist.vx - (Rnd_u32() * 2 - 0x100);
-            Svec.vy = Dist.vy - (Rnd_u32() * 2 - 0x100);
-            Svec.vz = Dist.vz - (Rnd_u32() * 2 - 0x100);
+            Svec.vx = Dist.vx - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vy = Dist.vy - ((ULONG)Rnd() * 2 - 0x100);
+            Svec.vz = Dist.vz - ((ULONG)Rnd() * 2 - 0x100);
             Esp_call(0x70002C8, 0, (MATRIX*)&GsIDMATRIX, &Svec);
         }
     }

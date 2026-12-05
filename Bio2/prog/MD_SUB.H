@@ -11,10 +11,8 @@
 #ifndef MD_SUB_H
 #define MD_SUB_H
 
-#include <LIBGS.H>
-#include <LIBGTE.H>
 #include "DEF\TYPES.H"
-#include "DEF\GTE_OPS.H"
+#include <LIBGTE.H>
 
 // declared only: no code uses this type
 struct tagBOM_WORK
@@ -98,9 +96,6 @@ struct tagRCUT
 // exploding-part push distance per frame, indexed [Free[4] >> 15][Free[4] & 0x7FFF];
 // EM23.C multiplies row 0 by 6 and later restores it
 extern SHORT Bomb_tbl[2][30];
-
-// GsWSMATRIX and GsIDMATRIX are declared in LIBGS.H
-extern MATRIX GsMWSMATRIX; // mirrored world/screen matrix, built by Mirror_matrix_set
 
 /*
     build the double-buffered POLY_GT3 packets (2 * 0x28 bytes per polygon)
@@ -266,6 +261,5 @@ VOID Mirror_matrix_set(VOID);
     set the semi-transparency rate (tpage bits 5-6) of all packets of pMw
  */
 VOID Late_set(MODEL_WORK* pMw, USHORT Late);
-
 
 #endif // MD_SUB_H
