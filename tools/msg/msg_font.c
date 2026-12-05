@@ -538,7 +538,8 @@ void msg_show(const MsgTable* t, int entry, MsgShow* s)
     }
     else if (!strncmp(name, "namelist", 8))
     {
-        place(s, 0x10, entry >= 0x68 ? 0xCB : 0xAF, 0);
+        /* 0x68-0x81 are the file names (ST_SUB00.C); 0x82 up are alternate item names (St_disp_name) */
+        place(s, 0x10, entry >= 0x68 && entry < 0x82 ? 0xCB : 0xAF, 0);
         s->prop = 1;
         s->note = "Name_disp from St_disp_name (STATUS.C), also spliced into messages by {item}. The item box"
                   " list prints names at its own positions.";
