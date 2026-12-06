@@ -112,15 +112,16 @@ static VOID Ex_mode_sel(VOID);
 /*
     runs Title_fade_wait (Mirror 0 for rows 0 and 1, else 1), then acts on Ti.Cur:
     0 memory-card load, 1 start the game, 2 Ex_battle_result, 3 leave extra mode
-    (clears the work area and SYS_EX_BATTLE and returns to Title_init)
+    (clears the work area and SYS_EX_BATTLE, also SYS_ALT_DATA_SET in the Japanese build,
+    and returns to Title_init)
 */
 static VOID Ex_mode_wait(VOID);
 
 /*
     draws the moji passes selected by Pass_mask.
-    bit 0: cells 50-53.  While Ti.Timer counts down, two copies of the two-sprite
-    image slide in from opposite sides; afterwards cells 52 and 53 fade out.
-    bit 1, only once Ti.Timer is 0: the four extra-mode menu rows (cells 42-49),
+    bit 0: the four cells from CELL_EX_SLIDE.  While Ti.Timer counts down, two copies of the two-sprite
+    image slide in from opposite sides; afterwards the last two of them fade out.
+    bit 1, only once Ti.Timer is 0: the four extra-mode menu rows (cells from CELL_EX_MENU),
     highlighting row Cur.  While Ti.Moji_move_cnt is non-zero, row Cur is raised
     by up to Disp_dist pixels (Disp_dir selects the direction) and the other rows
     take brightness Ti.Moji_kido
@@ -128,11 +129,11 @@ static VOID Ex_mode_wait(VOID);
 static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Disp_dir);
 
 /*
-    draws the Ex_mode_sel sub-menu, Title_prim cells 54..61 (four two-cell
-    entries: three choices side by side and a fourth below), with the base
-    brightness Ti.Moji_kido2 and then highlights one cell: cell
-    54 + Sel_no * 2 for Mode 0, cell 60 otherwise (clut 0x7F80, brightness
-    Moji_kido2 + Disp_cnt)
+    draws the Ex_mode_sel sub-menu, the eight Title_prim cells from CELL_EX_MODE
+    (four two-cell entries: three choices side by side and a fourth below), with
+    the base brightness Ti.Moji_kido2 and then highlights one cell: cell
+    CELL_EX_MODE + Sel_no * 2 for Mode 0, cell CELL_EX_START otherwise (clut
+    0x7F80, brightness Moji_kido2 + Disp_cnt)
 */
 static VOID Title_mode_disp(LONG Mode, LONG Sel_no);
 
@@ -190,6 +191,7 @@ VOID Title_bg_reload(VOID);
     here) it sets a held additive fade (level 0x7F80) and enters Title_bg_init,
     otherwise it sets a subtractive fade at 0x7C00, stepped by -0x400, and enters
     Title_main_select.  Also adjusts SaveData.Weapon_mugen by Sound_mode bit 0x20
+    (and, in the Japanese build, sets its bit 0 from Sound_mode bit 0x40)
 */
 VOID Title_init(VOID);
 
@@ -254,8 +256,11 @@ VOID Title_sel_mode(VOID);
 #ifdef _TITLE_C_
 
 /*
-    runs the game-mode sub-menu: row 0 starts a new game with SYS_ARRANGE and
-    SYS_EASY_MODE; row 1 or cancel closes it, back to main-menu row 2
+    runs the game-mode sub-menu.  With LOCALE_JA_JP: row 0 starts a new game with
+    SYS_ALT_DATA_SET, row 1 starts one with SYS_ARRANGE and SYS_EASY_MODE, and
+    row 2 or cancel closes it.  Otherwise: row 0 starts a new game with
+    SYS_ARRANGE and SYS_EASY_MODE, and row 1 or cancel closes it.  Closing goes
+    back to main-menu row 2
 */
 static VOID Title_game_mode_sel(VOID);
 
@@ -335,8 +340,8 @@ static VOID Title_information(VOID);
 VOID Init_tbl_load(VOID);
 
 /*
-    builds both buffers' sprite and draw-mode packets of all 62 Title_prim cells
-    from Moji_work_tbl; with SYS_TOFU_SURVIVOR set, moves cell 34 by +16 in x and
+    builds both buffers' sprite and draw-mode packets of all CELL_NUM Title_prim cells
+    from Moji_work_tbl; with SYS_TOFU_SURVIVOR set, moves cell CELL_LOGO + 4 by +16 in x and
     -4 in y
 */
 VOID Moji_set_work(VOID);
@@ -362,42 +367,46 @@ static VOID Moji_mode_disp(LONG Mode);
 #endif      // _TITLE_C_
 
 /*
-    draws the two rows of the game-mode sub-menu (cells 14-17), highlighting row
-    Mode (0 or 1).  For Mode 1, cell 15 gets the highlight CLUT and cell 17's
-    CLUT is left unchanged
+    draws the MOJI_GAME_MODE_NUM rows of the game-mode sub-menu (two cells each,
+    from CELL_GAME_MODE), highlighting row Mode.  With LOCALE_JA_JP there are three rows
+    (Mode 0 to 2); otherwise there are two (Mode 0 or 1) and for Mode 1 cell CELL_GAME_MODE + 1
+    gets the highlight CLUT while cell CELL_GAME_MODE + 3's CLUT is left unchanged
 */
 VOID Moji_Game_mode(register ULONG Mode);
 
 /*
-    draws the three entries of the sound sub-menu (cells 18-23, two cells each):
+    draws the three entries of the sound sub-menu (the six cells from CELL_SOUND,
+    two cells each):
     stereo and mono side by side and a third below.  Mode 0 highlights stereo or
     mono by G.Sound_mode bit 0 (clear or set); any other Mode highlights the third
-    entry, where cell 23 gets the plain CLUT
+    entry, where its second cell gets the plain CLUT
 */
 VOID Moji_Sound(register ULONG Mode);
 
 #ifdef _TITLE_C_
 
 /*
-    draws the spy screen's two menu rows (cells 25-28), highlighting row Ti.Cur
+    draws the spy screen's two menu rows (the four cells from CELL_SPY_SEL), highlighting row
+    Ti.Cur
 */
 static VOID Moji_spy_disp(VOID);
 
 /*
-    queues spy-screen logo cells 30-33 at brightness Kido_a with their
-    semi-transparency set to Semi_trans, and cell 34 at brightness Kido_b
+    queues the four spy-screen logo cells from CELL_LOGO at brightness Kido_a with
+    their semi-transparency set to Semi_trans, and cell CELL_LOGO + 4 at
+    brightness Kido_b
 */
 static VOID Title_logo_disp(ULONG Kido_a, ULONG Kido_b, LONG Semi_trans);
 
 #endif      // _TITLE_C_
 
 /*
-    queues the license sprite (cell 29), then calls Moji_Sample
+    queues the license sprite (cell CELL_LICENSE), then calls Moji_Sample
 */
 VOID Moji_License(VOID);
 
 /*
-    queues the "sample" sprite (cell 24); its table x of 320 is just past the
+    queues the "sample" sprite (cell CELL_SAMPLE); its table x of 320 is just past the
     right edge of the 320-pixel screen
 */
 VOID Moji_Sample(VOID);
@@ -406,10 +415,10 @@ VOID Moji_Sample(VOID);
 
 /*
     updates and draws the title background each frame: lowers Ti.Tile_kido by 2
-    while non-zero; while Ti.Bg_cnt counts down, moves cells 35-37 (y0 =
+    while non-zero; while Ti.Bg_cnt counts down, moves the three cells from CELL_BG (y0 =
     Ti.Bg_y + 0x4C, Bg_y 0 to -0x2E).  Once Bg_cnt < 0 and Main.Fade[0].Kido < 1
-    it steps Ti.Fade_val / Ti.Fade_val2.  Cells 38/39 are queued at brightness
-    Fade_val and cells 40/41 at Fade_val2, each pair while its value is positive
+    it steps Ti.Fade_val / Ti.Fade_val2.  The first two cells from CELL_BG_FADE
+    are queued at brightness Fade_val and the other two at Fade_val2, each pair while its value is positive
 */
 static VOID Title_bg_disp(VOID);
 
@@ -428,7 +437,8 @@ static VOID Title_moji_tile(VOID);
     the OPENING overlay when none of extra battle, demo and SYS_TIMER is set.
     Queues the opening message (none for a new extra battle without SYS_TIMER),
     sets the player and save state, loads sound, stage, player and room, waits
-    for the message and sets SYS_IN_GAME
+    for the message and sets SYS_IN_GAME.  In the Japanese build also sets
+    SaveData.Weapon_mugen bit 0 from Sound_mode bit 0x40
 */
 VOID Title_game_init(VOID);
 

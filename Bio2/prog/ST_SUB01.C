@@ -198,7 +198,7 @@ VOID St_select_item_m(VOID)
             Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 0;
         }
-        else if ((G.Key_trg & KEY_STATUS) != 0 && St.Exit_flg == 1)
+        else if (ST_EXIT_TRG != 0 && St.Exit_flg == 1)
         {
             Snd_se_stad(0x4050000, NULL);
             // state 1 is St_fade_out_wait, so St_fade_out_set is skipped and no fade-out is started
@@ -765,7 +765,7 @@ VOID St_disp_itembox(VOID)
     register LINE_F2* lf2;      // cursor in the ST_PRIM_C line buffer
     register SPRT* sp;          // cursor in the ST_PRIM_D sprite buffer
     register ULONG* pOt;        // ordering table slot for the box frame and sprites
-    register ULONG* pOt2;       // ordering table slot (6) for the box item icon quads; the frame and sprites use slot 2
+    register ULONG* pOt2;       // ordering table slot for the box item icon quads; the frame and sprites use slot 2
     register ULONG x;           // item box screen origin X (Ibox_pos_x)
     register ULONG y;           // item box screen origin Y (Ibox_pos_y)
     register ULONG i;  // loop index of each draw loop, counted down
@@ -783,7 +783,11 @@ VOID St_disp_itembox(VOID)
     sp = ST_PRIM_D;
 
     pOt = &G.Ot0[pG->Cbuf_id][2];
+#ifdef LOCALE_JA_JP
+    pOt2 = &G.Ot0[pG->Cbuf_id][4];
+#else
     pOt2 = &G.Ot0[pG->Cbuf_id][6];
+#endif
     x = pSt->Ibox_pos_x;
     y = pSt->Ibox_pos_y;
 

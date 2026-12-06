@@ -237,7 +237,8 @@ VOID Door_init(VOID);
     Attribute2 bit 0x8000 clear; then, while script task 10 is active, runs the
     door script and draws the door once a frame, zeroing DSce_work[1] whenever
     STAT_DOOR_LOAD is clear; prints the lock message for Dtex_type 0x32 / 0x34
-    during part of the animation
+    during part of the animation (the 0x34 message is two lines, one in the
+    Japanese build)
  */
 VOID Door_move(VOID);
 

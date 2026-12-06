@@ -60,6 +60,12 @@ struct tagEM31_FREE
 #define EM_PLDIE     Pldie_Em131
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM31_MV02_DAMAGE  15    // life taken by Em31_mv02's hit
+#else
+#define EM31_MV02_DAMAGE  20    // life taken by Em31_mv02's hit
+#endif
+
 /*
     per-frame entry: calls Root_ck, then unless Stop_flg bit 0x20000000 is
     set runs the timers, Life regeneration (not in easy mode) and breathing,
@@ -146,13 +152,13 @@ static VOID Em31_mv02_br(ENEMY_WORK* pEm);
 
 /*
     swing attack (motion 6, entered at frame 15 when the player's life is
-    over 60): during the sequence's hit frames damages the player for 20
-    near the hand, and spawns ground effects and screen shake where the
-    probe below the hand finds ground; at frame 40 with the player within
-    3000 it chains a second swing (motion 7), first clearing the player's
-    Damage_cnt if its bit 7 is set and the player is alive. ends in mv01;
-    aborts early (frames 6-18 of the first swing) if the player gets out of
-    range or angle
+    over 60): during the sequence's hit frames damages the player for
+    EM31_MV02_DAMAGE near the hand, and spawns ground effects and screen
+    shake where the probe below the hand finds ground; at frame 40 with the
+    player within 3000 it chains a second swing (motion 7), first clearing
+    the player's Damage_cnt if its bit 7 is set and the player is alive.
+    ends in mv01; aborts early (frames 6-18 of the first swing) if the
+    player gets out of range or angle
  */
 static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

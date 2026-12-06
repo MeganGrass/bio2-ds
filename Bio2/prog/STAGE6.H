@@ -57,7 +57,7 @@ static VOID Stage6_exit(VOID);
 /*
     advances the flash sequence by one frame. phase 0 calls
     Stage6_set_disp at fixed frame counts for objects 0-11; none of those
-    is type 0x10, so they all stay hidden. after frame 0x9DD, phase 1 picks
+    is type 0x10, so outside the Japanese build they all stay hidden. after frame 0x9DD, phase 1 picks
     a new random CLUT offset every frame and blinks objects 12-19 on a
     fixed schedule (sound at frame 1), leaving 12-19 on from frame 0x3C.
 */
@@ -88,7 +88,8 @@ static VOID Stage6_draw(VOID);
 /*
     for each object: writes disp to its disp byte if its
     Stage6_flash_sel bit is set, else clears it if clr_other is nonzero;
-    then hides any object whose type isn't 0x10.
+    except in the Japanese build, then hides any object whose type isn't
+    0x10.
 */
 static VOID Stage6_set_disp(UCHAR disp, CHAR clr_other);
 

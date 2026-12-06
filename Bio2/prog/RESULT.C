@@ -46,6 +46,15 @@ CODE_PTR Result_sel_tbl[4] =
     Result_bgm_end,     // 3 //
 };
 
+#ifdef LOCALE_JA_JP
+// initialised word no code reads
+#ifdef DISC2
+ULONG Result_unused_data = 0;
+#else
+ULONG Result_unused_data = 0x4B;
+#endif
+#endif
+
 // Result_prim: 2 x 128 POLY_FT4, one buffer per G.Cbuf_id
 static POLY_FT4 Result_prim[2][128];
 
@@ -455,21 +464,21 @@ VOID Result_rank_name_set(VOID)
     case 2:
         if (((RESULT_EX*)pG->ExData)->Rec[2].Recorded != 0)
         {
-            Result_moji_set(0x20, 0xB0, name[2], 0x102);
+            Result_moji_set(RESULT_NAME_X, 0xA0 + RESULT_NAME_DY, name[2], 0x102);
         }
         Result_moji_set(0x20, 0xA0, label[2], 0x102);
         // fall through
     case 1:
         if (((RESULT_EX*)pG->ExData)->Rec[1].Recorded != 0)
         {
-            Result_moji_set(0x20, y1 + 0x10, name[1], 0x102);
+            Result_moji_set(RESULT_NAME_X, y1 + RESULT_NAME_DY, name[1], 0x102);
         }
         Result_moji_set(0x20, y1, label[1], 0x102);
         // fall through
     case 0:
         if (((RESULT_EX*)pG->ExData)->Rec[0].Recorded != 0)
         {
-            Result_moji_set(0x20, y0 + 0x10, name[0], 0x102);
+            Result_moji_set(RESULT_NAME_X, y0 + RESULT_NAME_DY, name[0], 0x102);
         }
         Result_moji_set(0x20, y0, label[0], 0x102);
         break;
@@ -581,12 +590,12 @@ ULONG Result_score_timeline(VOID)
         Result_moji_set(0x20, 0x40, rec_glyph, 0x102);
         if (pRec->Recorded != 0)
         {
-            Result_moji_set(0x20, 0x50, rank_glyph, 0x102);
+            Result_moji_set(RESULT_NAME_X, 0x40 + RESULT_NAME_DY, rank_glyph, 0x102);
         }
         Result_moji_set(0xAC, 0x30, (UCHAR)Result_time_moji_set(pRec->Time[0], 0), 0x102);
         Result_moji_set(0x20, 0x84, 0x19, 0x102);
         Result_moji_set(0x20, 0x94, rec_glyph, 0x102);
-        Result_moji_set(0x20, 0xA4, mode_glyph, 0x102);
+        Result_moji_set(RESULT_NAME_X, 0x94 + RESULT_NAME_DY, mode_glyph, 0x102);
         Result_moji_set(0xAC, 0x84, (UCHAR)Result_time_moji_set(((RESULT_EX*)pG->ExData)->Run[0], 4), 0x102);
         break;
     case 0x3C:
@@ -617,7 +626,7 @@ ULONG Result_score_timeline(VOID)
         }
         if (run_total < rec_total || pRec->Recorded == 0)
         {
-            Result_moji_set(0x28, 0xB4, 0x15, 0x109);
+            Result_moji_set(0x28, RESULT_NEW_REC_Y, 0x15, 0x109);
             *(USHORT*)&pRec->Rank = ((RESULT_EX*)pG->ExData)->Mode;
             pRec->Recorded = 1;
             pRec->Time[0] = ((RESULT_EX*)pG->ExData)->Run[0];
@@ -733,8 +742,43 @@ ULONG Result_time_moji_set(ULONG Time, ULONG Slot)
     return Slot;
 }
 
-// The 3 bytes after the terminator differ between the builds (0x33, 0x07, 0x80, or zeros
-// under DISC2). They are part of the matching image: keep both arrays exactly as given.
+// The 3 bytes after the terminator differ between the builds (Japanese: 0x3F, 0xFD, 0xF7, or
+// 0xC5, 0x01, 0x4D under DISC2; otherwise 0x33, 0x07, 0x80, or zeros under DISC2). No code reads them.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+static const UCHAR init_tbl_mess[12] =    // result table initialiser message
+{
+    'I',      // 0 //
+    'n',      // 1 //
+    'i',      // 2 //
+    't',      // 3 //
+    ' ',      // 4 //
+    't',      // 5 //
+    'b',      // 6 //
+    'l',      // 7 //
+    '\0',     // 8 //
+    0xC5,     // 9 //
+    0x01,     // 10 //
+    0x4D      // 11 //
+};
+#else
+static const UCHAR init_tbl_mess[12] =    // result table initialiser message
+{
+    'I',      // 0 //
+    'n',      // 1 //
+    'i',      // 2 //
+    't',      // 3 //
+    ' ',      // 4 //
+    't',      // 5 //
+    'b',      // 6 //
+    'l',      // 7 //
+    '\0',     // 8 //
+    0x3F,     // 9 //
+    0xFD,     // 10 //
+    0xF7      // 11 //
+};
+#endif
+#else
 #ifdef DISC2
 static const UCHAR init_tbl_mess[12] =    // result table initialiser message
 {
@@ -767,6 +811,7 @@ static const UCHAR init_tbl_mess[12] =    // result table initialiser message
     0x07,     // 10 //
     0x80      // 11 //
 };
+#endif
 #endif
 
 VOID Result_inittbl_load(VOID)

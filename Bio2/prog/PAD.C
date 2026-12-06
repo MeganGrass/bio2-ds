@@ -50,9 +50,15 @@ UCHAR Pad_speed_scale_tbl[12] =
 // button-mask table, 16 USHORT per Key_idx row
 USHORT Key_type[3][16] =
 {
+#ifdef LOCALE_JA_JP
+    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x00A0, 0x00A0, 0x0008, 0x0040, 0x8000, 0x2000, 0x00A0, 0x0040, 0x0010, 0x0000 }, // 0 //
+    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0060, 0x0060, 0x0008, 0x0080, 0x8000, 0x2000, 0x0060, 0x0080, 0x0010, 0x0000 }, // 1 //
+    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x00C0, 0x00C0, 0x0008, 0x0020, 0x8000, 0x2000, 0x00C0, 0x0020, 0x0010, 0x0000 }  // 2 //
+#else
     { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0010, 0x0020, 0x0000 }, // 0 //
     { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0090, 0x0020, 0x0000 }, // 1 //
     { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0010, 0x0020, 0x0000 }  // 2 //
+#endif
 };
 
 UCHAR Vib_ok_id;        // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
@@ -75,7 +81,9 @@ VOID Pad_set(VOID)
     LONG Stk_div2;        // same for the right-hand divide
     UCHAR Pow0;           // small-motor power from SetPadActData
     UCHAR Pow1;           // large-motor power from SetPadActData
+#ifndef LOCALE_JA_JP
     register GLOBAL* pG = &G;   // keeps the address of G to reach G.Dummy8_3 (beyond 32 KB)
+#endif
 
     Pl_stk_in = 0;
     State = PadGetState(0);
@@ -126,7 +134,33 @@ pad_reset:
     Pad_device_now = 0;
 pad_accepted:
     Pad_type_old = Pad_device_now;
+#ifdef LOCALE_JA_JP
+    Act_mtr_lv[0] = Act_mtr_lv[1] = 0;
+#endif
 
+#ifdef LOCALE_JA_JP
+    if ((Vib & 0xFF) != 0)
+    {
+        if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+        {
+            Act_mtr_lv[0] = SetPadActData(Vib_stack0);
+            Act_mtr_lv[1] = SetPadActData(Vib_stack1);
+        }
+    }
+    else
+    {
+        if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+        {
+            Pow0 = SetPadActData(Vib_stack0);
+            Pow1 = SetPadActData(Vib_stack1);
+            if ((Pow0 != 0) || (Pow1 != 0))
+            {
+                Act_mtr_lv[0] = 64;
+                Act_mtr_lv[1] = 0xFF;
+            }
+        }
+    }
+#else
     if ((Vib & 0xFF) != 0)
     {
         if (pG->Dummy8_3[0] == 0)
@@ -157,6 +191,7 @@ pad_accepted:
             }
         }
     }
+#endif
 
     if ((G.Sound_mode & 0x80) != 0)
     {

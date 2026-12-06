@@ -1677,7 +1677,7 @@ VOID Esp_3d(VOID)
 VOID Esp_3e(VOID)
 {
     SVECTOR svec[3]; // only [0] is used
-    LONG count;       // sparks left to spawn (starts at 0x13)
+    LONG count;       // sparks left to spawn (starts at ESP_3E_SPARKS)
     UCHAR ret;        // slot returned by Esp_call3 (0xFF = pool full)
     ESP_WORK* pNew;   // spark slot just spawned
     ESP_WORK* self;   // local alias of pESP
@@ -1686,7 +1686,7 @@ VOID Esp_3e(VOID)
     svec[0].vx = pESP->Hot_x;
     svec[0].vy = pESP->Hot_y;
     svec[0].vz = pESP->Hot_z;
-    count = 0x13;
+    count = ESP_3E_SPARKS;
     do
     {
         count--;

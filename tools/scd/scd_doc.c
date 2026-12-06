@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\scd\scd_doc.c
  */
@@ -197,6 +198,19 @@ static int strip_cr(char* p, int n)
     return o;
 }
 
+/* floc_match_region of a room, searching the header directory and then the include directories. */
+static int match_region(const char* path, const unsigned char* d, long n)
+{
+    unsigned sum = (unsigned)scd_checksum8(d, n);
+    int region = floc_match_region(A.S.defdir[0] ? A.S.defdir : A.default_def, path, (unsigned)n, sum);
+    int i;
+    for (i = 0; !region && i < A.S.n_inc; i++)
+    {
+        region = floc_match_region(A.S.inc[i], path, (unsigned)n, sum);
+    }
+    return region;
+}
+
 static const char kTemplate[] =
     "/*\n"
     " * New room script\n"
@@ -292,6 +306,11 @@ static int load_rdt(const char* path, int as_scd)
     A.doc.orig_n = n;
     A.doc.orig_mtime = file_mtime(path);
     A.doc.cont = cont;
+    if (!as_scd)
+    {
+        snprintf(A.doc.origin, sizeof(A.doc.origin), "%s", path);
+        A.doc.floc_match = match_region(path, d, n);
+    }
     set_doc_text((const char*)text.p, text.n);
     scd_buf_free(&text);
     check_now();
@@ -716,15 +735,24 @@ void check_now(void)
                 {
                     FlocEnt fe;
                     char dn[16];
-                    int found = floc_lookup(A.S.defdir[0] ? A.S.defdir : A.default_def, A.S.disc, A.doc.path, &fe, dn, sizeof(dn));
+                    int assumed = 0;
+                    FlocWhere wh;
+                    int found;
+                    wh.path = A.doc.path;
+                    wh.origin = A.doc.origin;
+                    wh.region = A.S.region;
+                    wh.disc = A.S.disc;
+                    wh.match = A.doc.floc_match;
+                    found = floc_lookup(A.S.defdir[0] ? A.S.defdir : A.default_def, &wh, &fe, dn, sizeof(dn), &assumed);
                     int ik;
                     for (ik = 0; !found && ik < A.S.n_inc; ik++)
                     {
-                        found = floc_lookup(A.S.inc[ik], A.S.disc, A.doc.path, &fe, dn, sizeof(dn));
+                        found = floc_lookup(A.S.inc[ik], &wh, &fe, dn, sizeof(dn), &assumed);
                     }
                     if (found)
                     {
                         A.live.floc_found = 1;
+                        A.live.floc_assumed = assumed;
                         A.live.floc_size = fe.size;
                         A.live.floc_sector = fe.sector;
                         A.live.floc_high = fe.high;
@@ -1247,8 +1275,19 @@ int doc_save_as(const char* path, const char* kind, const char* base)
                 free(b);
                 return 0;
             }
+            /* the base room decides the disc of the result; it is set first because saving reports the floc entry */
+            char old_origin[MAXP];
+            int old_match = A.doc.floc_match;
+            snprintf(old_origin, sizeof(old_origin), "%s", A.doc.origin);
+            snprintf(A.doc.origin, sizeof(A.doc.origin), "%s", bp);
+            A.doc.floc_match = match_region(bp, b, bn);
             ok = save_rdt_to(path, b, bn, 0);
             free(b);
+            if (!ok)
+            {
+                snprintf(A.doc.origin, sizeof(A.doc.origin), "%s", old_origin);
+                A.doc.floc_match = old_match;
+            }
             if (ok)
             {
                 snprintf(A.doc.base_path, sizeof(A.doc.base_path), "%s", bp);
@@ -1444,7 +1483,7 @@ void format_floc_report(char* out, size_t cap)
     if (!l->floc_found)
     {
         snprintf(out, cap,
-                 "No floc entry was found for this file name (FILE_LOC.H of LEON and CLAIRE under the header directory lists ROOMxxxx.RDT).\n"
+                 "No floc entry was found for this file name (FILE_LOC.H of LEON and CLAIRE in en-us and ja-jp under the header directory lists ROOMxxxx.RDT).\n"
                  "This file: size 0x%08lX, sum 0x%02X, sectors %ld.\n",
                  l->info.new_size, l->info.new_sum, l->info.new_sectors);
         return;
@@ -1455,6 +1494,11 @@ void format_floc_report(char* out, size_t cap)
              l->floc_disc, l->floc_name, l->floc_size, l->floc_sum, l->floc_high, l->floc_sector, l->info.new_size, l->info.new_sum,
              l->info.new_sectors, l->info.new_sectors == (long)((l->floc_size + 2047) / 2048) ? "=" : "differs");
     snprintf(out, cap, "%s", line);
+    if (l->floc_assumed)
+    {
+        strncat(out, "note: no disc executable tells the region of this room; the USA table is used (Tools > Options sets the region).\n",
+                cap - strlen(out) - 1);
+    }
     if ((unsigned long)l->info.new_size == l->floc_size && (unsigned)l->info.new_sum == l->floc_sum)
     {
         strncat(out, "status: SAME. The file matches its FILE_LOC.H entry.\n", cap - strlen(out) - 1);

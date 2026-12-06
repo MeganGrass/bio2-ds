@@ -52,6 +52,105 @@ VOID St_init00(VOID)
     St.Mixed_pix_no = 0;
     if ((G.Status_flg & STAT_EASY_MODE) != 0)
     {
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+        // File_data[24].Page_max is set from the story flags; Back_h is not written
+        File_data[24].Page_max = 1;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 2;
+        }
+        flg_ret = Flg_ck(G.SaveData.Common_flg, 0);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 3;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 4;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 5;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x5A);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 6;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x69);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 7;
+        }
+        flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 8;
+        }
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x43);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 10;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x7B);
+        if (flg_ret != 0)
+        {
+            File_data[24].Page_max = 11;
+        }
+#else
+        // File_data[23].Page_max is set from the story flags; Back_h is not written
+        File_data[23].Page_max = 1;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 2;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 3;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x3C);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 4;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 5;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x5A);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 6;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x69);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 7;
+        }
+        flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 8;
+        }
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x24);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 9;
+        }
+        flg_ret = Flg_ck(G.SaveData.Map_flg, 0x7B);
+        if (flg_ret != 0)
+        {
+            File_data[23].Page_max = 10;
+        }
+#endif
+#else
 #ifdef DISC2
         // File_data[24].Page_max is set from the story flags; Back_h is not written
         File_data[24].Page_max = 2;
@@ -123,6 +222,7 @@ VOID St_init00(VOID)
         {
             File_data[23].Page_max = 14;
         }
+#endif
 #endif
     }
     Fade_set(0x200, -0x1800, 7, 1);
@@ -219,7 +319,7 @@ VOID St_menu0_select(VOID)
         Snd_se_stad(0x4050000, NULL);
         pSt->Sub_rtn0 = 0;
     }
-    if (((G.Key_trg & KEY_STATUS) != 0) && (St.Exit_flg == 1))
+    if ((ST_EXIT_TRG != 0) && (St.Exit_flg == 1))
     {
         Snd_se_stad(0x4050000, NULL);
         St.Sub_rtn0 = 0;
@@ -335,7 +435,7 @@ VOID St_menu0_item(VOID)
             Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 2;
         }
-        else if (((G.Key_trg & KEY_STATUS) != 0) && (St.Exit_flg == 1))
+        else if ((ST_EXIT_TRG != 0) && (St.Exit_flg == 1))
         {
             Snd_se_stad(0x4050000, NULL);
             St.Sub_rtn0 = 0;
@@ -1636,6 +1736,36 @@ W_EXIT:
 
 VOID file_moji_load(VOID)
 {
+#ifdef LOCALE_JA_JP
+    static UCHAR File_offset[25] =
+    {
+        0x00, // 0 //
+        0x07, // 1 //
+        0x0D, // 2 //
+        0x10, // 3 //
+        0x13, // 4 //
+        0x1B, // 5 //
+        0x23, // 6 //
+        0x2B, // 7 //
+        0x30, // 8 //
+        0x36, // 9 //
+        0x3B, // 10 //
+        0x3E, // 11 //
+        0x42, // 12 //
+        0x46, // 13 //
+        0x4A, // 14 //
+        0x4E, // 15 //
+        0x54, // 16 //
+        0x59, // 17 //
+        0x60, // 18 //
+        0x65, // 19 //
+        0x69, // 20 //
+        0x6F, // 21 //
+        0x73, // 22 //
+        0x78, // 23 //
+        0x84  // 24 //
+    };
+#else
     static UCHAR File_offset[25] =
     {
         0x00, // 0 //
@@ -1664,6 +1794,7 @@ VOID file_moji_load(VOID)
         0x9D, // 23 //
         0xAE  // 24 //
     };
+#endif
     ULONG tmp;  // index into fits_floc: the document's first entry, moved to the page entry when reading a page
     ULONG idx;  // first page entry of the file (base + 1)
 
@@ -2630,7 +2761,7 @@ VOID St_menu1_map(VOID)
                 return;
             }
         }
-        if (((G.Key_trg & KEY_STATUS) != 0) || ((pG->Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0))
+        if ((ST_EXIT_TRG != 0) || ((pG->Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0))
         {
             Snd_se_stad(0x4050000, NULL);
             pSt->Sub_rtn0 = 0;
@@ -2985,7 +3116,11 @@ VOID St_init_map_rooms(VOID)
 
 VOID St_map_cancel(VOID)
 {
+#ifdef LOCALE_JA_JP
+    if (((G.Padd1_trg & PAD_START) != 0) || ((G.Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0))
+#else
     if ((G.Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0)
+#endif
     {
         Snd_se_stad(0x4050000, NULL);
         St.Sub_rtn0 = 0;

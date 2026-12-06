@@ -98,8 +98,8 @@ static USHORT Em2b_life_easy_flg40 = 200;    // not referenced in this overlay
 // forward declarations: the dispatch tables are defined after the #include of EM2A_SUB.C,
 // the three effect tables inside it
 static CODE_PTR Em2a_routine_0[8];    // Routine_0 dispatch table
-static CODE_PTR Em2a_mv_br[19];       // Routine_1 break-step dispatch table
-static CODE_PTR Em2a_mv[19];          // Routine_1 move dispatch table
+static CODE_PTR Em2a_mv_br[EM2A_MV_NUM];    // Routine_1 break-step dispatch table
+static CODE_PTR Em2a_mv[EM2A_MV_NUM];       // Routine_1 move dispatch table
 static CODE_PTR Em2a_damage[5];       // Damage_no dispatch table
 static CODE_PTR Em2a_die[];           // Damage_no death dispatch table; has no entries
 static CODE_PTR Em2a_pldm_tbl[3];     // player reaction table, indexed by the player's Routine_1
@@ -131,7 +131,7 @@ static CODE_PTR Em2a_routine_0[8] =
     0,                  // 6 //
     &Em2a_Dead          // 7 //
 };
-static CODE_PTR Em2a_mv_br[19] =
+static CODE_PTR Em2a_mv_br[EM2A_MV_NUM] =
 {
     &Em2a_taiki_br,     // 0 //
     &Em2a_walk_br,      // 1 //
@@ -151,9 +151,11 @@ static CODE_PTR Em2a_mv_br[19] =
     &Em2a_20d_br,       // 15 //
     &Em2a_cri_br,       // 16 //
     &Em2a_612_br,       // 17 //
+#ifndef LOCALE_JA_JP
     &Em2a_where_br      // 18 //
+#endif
 };
-static CODE_PTR Em2a_mv[19] =
+static CODE_PTR Em2a_mv[EM2A_MV_NUM] =
 {
     &Em2a_taiki,        // 0 //
     &Em2a_walk,         // 1 //
@@ -173,7 +175,9 @@ static CODE_PTR Em2a_mv[19] =
     &Em2a_20d,          // 15 //
     &Em2a_cri,          // 16 //
     &Em2a_612,          // 17 //
+#ifndef LOCALE_JA_JP
     &Em2a_where         // 18 //
+#endif
 };
 static CODE_PTR Em2a_damage[5] =
 {
@@ -540,11 +544,13 @@ static VOID Em2a_walk_br(ENEMY_WORK* pEm)
 
 static VOID Em2a_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
+#ifndef LOCALE_JA_JP
     if (G.Player.Life < 0)
     {
         *(ULONG*)&pEm->Routine_0 = 0x1201;
         return;
     }
+#endif
 
     Em2a_brain(pEm);
 
@@ -1672,6 +1678,7 @@ static VOID Em2a_612(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 }
 
+#ifndef LOCALE_JA_JP
 static VOID Em2a_where_br(ENEMY_WORK* pEm)
 {
 }
@@ -1691,6 +1698,7 @@ static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Goto01(pEm, Dir, 8);
     }
 }
+#endif
 
 static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {

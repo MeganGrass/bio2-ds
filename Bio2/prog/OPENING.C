@@ -89,7 +89,11 @@ VOID Opening(VOID)
     Opening_init();
     do
     {
+#ifdef LOCALE_JA_JP
+        if ((Opening_skip_ok != 0) && ((G.Padd1 & PAD_START) != 0))
+#else
         if ((Opening_frame_cnt > 400) && (Opening_skip_ok != 0) && ((G.Padd1 & PAD_START) != 0))
+#endif
         {
             if (Opening_trans_phase == 0)
             {
@@ -1215,18 +1219,20 @@ VOID Opening_sprite_draw(VOID)
     do
     {
         count--;
+#ifndef LOCALE_JA_JP
         if ((pSpr->type & 0x10) != 0)
         {
             pSpr->flg = 0;
         }
+#endif
         flg = pSpr->flg;
         if ((flg & 1) != 0)
         {
             // a type with high nibble above 2 sets none of pTbl, x, y, tpage_add or
-            // code_rgb, so the draw block uses the values left over (or never set). a
-            // type with bit 4 set (every odd high nibble, so every type 1 picture) has
-            // flg cleared above: only even nibbles 4..14 get that far, and the picture
-            // case is never reached
+            // code_rgb, so the draw block uses the values left over (or never set). outside
+            // the Japanese build a type with bit 4 set (every odd high nibble, so every
+            // type 1 picture) has flg cleared above: only even nibbles 4..14 get that far,
+            // and the picture case is never reached
             switch (pSpr->type >> 4)
             {
             case 0:
@@ -1360,10 +1366,12 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
         {
             pSpr->flg = 0;
         }
+#ifndef LOCALE_JA_JP
         if ((pSpr->type & 0x10) != 0)
         {
             pSpr->flg = 0;
         }
+#endif
         i++;
         pSpr++;
     } while (i < (UINT)(INT)Opening_sprite_num);

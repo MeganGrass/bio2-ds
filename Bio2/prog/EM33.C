@@ -1687,7 +1687,7 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 }
                 else
                 {
-                    if (Pl_life_down(10, 0) != 2)
+                    if (Pl_life_down(EM33_CRITICAL_DAMAGE, 0) != 2)
                     {
                         Em33_Pl_to_dmg(Cdir_ck(pEm, &G.Player));
                     }
@@ -3387,7 +3387,7 @@ static LONG Combo_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 
     if (Arm_touch_ck(pEm, Type))
     {
-        if (Pl_life_down((Type & 2) ? 10 : 20, 0) != 2)
+        if (Pl_life_down((Type & 2) ? EM33_COMBO_DAMAGE_LOW : EM33_COMBO_DAMAGE, 0) != 2)
         {
             pPl = &G.Player;
             if (Type)
@@ -3553,10 +3553,26 @@ static VOID Em33_Yure_ck(ENEMY_WORK* pEm)
 }
 
 // Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+#ifdef OVL_17
+const UCHAR Em33_pad_17 = 0xD2;
+#else
+const UCHAR Em33_pad_00 = 0x00;
+#endif
+#else
+#ifdef OVL_17
+const UCHAR Em33_pad_17 = 0x05;
+#else
+const UCHAR Em33_pad_00 = 0xFF;
+#endif
+#endif
+#else
 #ifdef OVL_17
 #ifdef DISC2
 const UCHAR Em33_pad_17 = 0x24;
 #else
 const UCHAR Em33_pad_17 = 0x02;
+#endif
 #endif
 #endif

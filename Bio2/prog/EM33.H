@@ -55,6 +55,16 @@ struct tagEM33_FREE
 #define Pldie_Em133     Pldie_Em233
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM33_CRITICAL_DAMAGE   5    // life taken by the hit in Em33_Mv_critical00
+#define EM33_COMBO_DAMAGE      15    // life taken by a combo attack hit
+#define EM33_COMBO_DAMAGE_LOW  5    // life taken by a combo attack hit with Type bit 1 set
+#else
+#define EM33_CRITICAL_DAMAGE   10    // life taken by the hit in Em33_Mv_critical00
+#define EM33_COMBO_DAMAGE      20    // life taken by a combo attack hit
+#define EM33_COMBO_DAMAGE_LOW  10    // life taken by a combo attack hit with Type bit 1 set
+#endif
+
 /*
     per-frame entry: unless Stop_flg bit 0x20000000 is set, counts the
     cooldowns down, dispatches on Routine_0, updates neck, shock sparks,
@@ -226,7 +236,7 @@ static VOID Em33_Mv_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     grab attempt: on a touch, goes to the kill if the player's life is
     below 20 and the player faces the other way from the enemy, otherwise
-    does 10 damage (or kills); a miss ends in walking
+    does EM33_CRITICAL_DAMAGE damage (or kills); a miss ends in walking
  */
 static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -515,8 +525,9 @@ static LONG Arm_touch_ck(ENEMY_WORK* pEm, ULONG Type);
 static LONG Arm_atck_ck(ENEMY_WORK* pEm, ULONG Type);
 
 /*
-    the same for combo hits: 10 damage if Type & 2, else 20; Type
-    also picks the reaction and sets the player's Timer0 to Type & 1
+    the same for combo hits: EM33_COMBO_DAMAGE_LOW damage if Type & 2,
+    else EM33_COMBO_DAMAGE; Type also picks the reaction and sets the
+    player's Timer0 to Type & 1
  */
 static LONG Combo_atck_ck(ENEMY_WORK* pEm, ULONG Type);
 

@@ -962,7 +962,7 @@ static ULONG Pl_bite_dm(ENEMY_WORK* pEm)
             }
         }
 
-        Em23_add_dm((EF(pEm)->Attribute & EM23_ATTR_LOW_LIFE) ? 30 : 60);
+        Em23_add_dm((EF(pEm)->Attribute & EM23_ATTR_LOW_LIFE) ? EM23_BITE_DAMAGE_LOW : EM23_BITE_DAMAGE);
         EF(pEm)->Bite_wait_cnt = 70;
         EF(pEm)->Dm_eff_rtn = 0;
         Bite_blood(pEm);

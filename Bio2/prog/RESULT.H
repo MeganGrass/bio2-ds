@@ -61,6 +61,18 @@ typedef struct
     UCHAR Pad[4];   // unused
 } RESULT_CTL;
 
+// placement of a record's name string relative to its label line: the Japanese build draws it
+// beside the label, the English build on the line below
+#ifdef LOCALE_JA_JP
+#define RESULT_NAME_X           0x60
+#define RESULT_NAME_DY          0
+#define RESULT_NEW_REC_Y        0xB0    // score page: Y of the new record string (0x15)
+#else
+#define RESULT_NAME_X           0x20
+#define RESULT_NAME_DY          0x10
+#define RESULT_NEW_REC_Y        0xB4    // score page: Y of the new record string (0x15)
+#endif
+
 #define RESULT_MOJI_USE         0x01    // entry in use
 #define RESULT_MOJI_F1          0x02    // set from mode bit 0; draw uses it as semi-trans
 #define RESULT_MOJI_FADE_IN     0x04    // colour ramps up towards 0x80
@@ -149,7 +161,7 @@ ULONG Result_rank_timeline(VOID);
 
 /*
     adds the label of each record block 0..Variant and, for stored records,
-    the name string under it, fading in
+    the name string under it (beside it in the Japanese build), fading in
  */
 VOID Result_rank_name_set(VOID);
 

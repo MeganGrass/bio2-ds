@@ -13,43 +13,55 @@
 
 #include "DEF\TYPES.H"
 
-// not used in this build; used by the Japanese build
+// one movie subtitle; used by the Japanese build only
 struct tagCAPTION_TBL
 {
-    USHORT Start_frame;
-    USHORT Disp_count;
-    USHORT No;
-    USHORT Height;
-    USHORT Pos_x;
-    USHORT Pos_y;
+    USHORT Start_frame;  // stream frame number it appears at, 0xFFFF ends the table
+    UCHAR Disp_count;    // frames it stays up
+    UCHAR No;            // not read by any code
+    UCHAR Height;        // not read by any code
+    UCHAR Pos_x;         // x within the display buffer
+    USHORT Pos_y;        // y within the display buffer
 };
 
-// not used in this build; used by the Japanese build
+// one caption set; used by the Japanese build only
 struct tagCAPTION_ID
 {
-    CAPTION_TBL* pTbl_ptr;
-    ULONG Filecode;
-    ULONG CaptionBuffId;
+    CAPTION_TBL* pTbl_ptr; // subtitle timing table
+    ULONG Filecode;        // floc[] index of the caption image file
+    ULONG CaptionBuffId;   // not read by any code
 };
 
-// not used in this build; used by the Japanese build
+// subtitle playback state; used by the Japanese build only
 struct tagCAPTION
 {
-    CAPTION_TBL* pTbl_ptr;
-    UCHAR* pBuff;
-    UCHAR* pSuper_buff;
-    ULONG* pAdr;
-    USHORT End_of_jimaku;
-    USHORT Decomp_end;
-    ULONG Decomp_size;
+    CAPTION_TBL* pTbl_ptr; // current subtitle
+    UCHAR* pBuff;          // next byte of the loaded file
+    UCHAR* pSuper_buff;    // image uploaded to VRAM
+    ULONG* pAdr;           // not used
+    USHORT End_of_jimaku;  // non-zero when there is nothing more to show
+    USHORT Decomp_end;     // 0 decompressing, 1-2 drawing, 3-4 erasing, 5 advancing
+    ULONG Decomp_size;     // pixels decompressed so far
 };
+
+#ifdef LOCALE_JA_JP
+#define CAPTION_NONE       0xFF    // Caption_id of a movie without subtitles
+#define CAPTION_RAW        0x80    // Caption_id bit: the caption file is not compressed
+#define CAPTION_INDEX      0x7F    // Caption_id bits that index Caption_list
+#define CAPTION_WORK_OFS   0xDDC0  // offset of the caption memory from the work base, before the run-level buffer sizes are added
+#define CAPTION_IMAGE_SIZE 0x2000  // pixels in a decompressed subtitle image
+#define CAPTION_STEP       0x800   // pixels decompressed per frame
+#define CAPTION_WH_RAW     0x00200100  // VRAM w | (h << 16) of an uncompressed image
+#define CAPTION_WH         0x00200180  // VRAM w | (h << 16) of a decompressed image
+#define CAPTION_TBL_END    0xFFFF  // Start_frame that ends a table
+#endif
 
 // per-movie playback parameters, indexed by Movie_id
 struct tagMOVIE_TBL
 {
     ULONG Filecode;     // floc[] index of the STR file
     USHORT N_frame;     // stream frame number at which playback ends
-    USHORT Caption_id;  // not read by any code
+    USHORT Caption_id;  // Japanese build: Caption_list index, with CAPTION_RAW, or CAPTION_NONE; not read in USA
     USHORT Cancel;      // non-zero if the pad can skip the movie
     USHORT Disp_w;      // display width
     USHORT Isrgb24;     // 1 if the movie is RGB24, 0 if 16-bit
@@ -58,11 +70,11 @@ struct tagMOVIE_TBL
     USHORT Work_top;    // frame-buffer base: 0 = MOVIE_FRAME_BUF0, 1 = MOVIE_FRAME_BUF1, 2 = G.pFree_work
     USHORT Rl_size;     // run-level buffer size, in bytes
     // flags: 1 background mode 1 while playing and 0 after; 2 inherit the previous movie's skip,
-    // and allow skipping from the first frame;
+    // and allow skipping from the first frame (always allowed in the Japanese build);
     // 4 save the VRAM in two pieces; 8 play over the game screen; 0x40 black / 0x80 white
     // background after; 0x100 two run-level buffers
     USHORT Attribute;
-    USHORT Volume;      // percent of Volume_Bgm
+    USHORT Volume;      // percent of Volume_Bgm; the Japanese build uses it as the volume itself
     USHORT Free;        // start sector offset, in units of 5 sectors
     USHORT pad_1e;      // padding
 };
@@ -73,7 +85,7 @@ struct tagVM_WORK
     ULONG* Rl_buff[2];      // run-level decode buffers, selected by Cbuf_id
     ULONG* pImage_buff;     // decoded MDEC image output buffer
     USHORT End_frame;       // last frame of the movie
-    USHORT Movie_volume;    // playback volume: the table Volume scaled by Volume_Bgm
+    USHORT Movie_volume;    // playback volume: the table Volume, scaled by Volume_Bgm except in the Japanese build
     UCHAR Rno;              // state index: 0 init, 1 main, 2 exit
     UCHAR Cbuf_id;          // Rl_buff selector
     USHORT Movie_w;         // display width
@@ -142,7 +154,8 @@ VOID Movie(VOID);
     (Attribute flag 8), then advances to the main state. without flag 8,
     Attribute flag 1 turns fade 0 off and sets background mode 1 once the
     stream is open. goes straight to the exit state, through Movie_end, if the
-    open times out, or (without flag 8) if Vm_work.Eom is already set
+    open times out, or (without flag 8) if Vm_work.Eom is already set. the
+    Japanese build also starts the movie's subtitles (Caption_set)
  */
 static VOID Movie_init(VOID);
 
@@ -150,7 +163,8 @@ static VOID Movie_init(VOID);
     main-state handler: decodes and displays one stream frame, clearing the
     target VRAM on the first frames (the first one also starts the XA audio,
     except for movie 0x11). START skips a movie with Movie_cancel set, from
-    frame 61, or from the first with Attribute flag 2. on end of movie, skip
+    frame 61, or from the first with Attribute flag 2 (the Japanese build
+    allows it from the first frame for every such movie). on end of movie, skip
     or time-out it sets Vm_work.Eom, and on an odd frame advances to the exit
     state and calls Movie_end
  */
@@ -199,7 +213,8 @@ VOID Close_movie(VOID);
 
 /*
     decodes the current run-level buffer into the image buffer and starts
-    the strip upload
+    the strip upload; the Japanese build also
+    steps the subtitles (Caption_print)
  */
 static VOID RuntoImage(VOID);
 
@@ -232,6 +247,28 @@ static VOID Set_movie_volume2(ULONG Volume);
     success, 0 on time-out (unused, no callers)
  */
 static LONG CdReset2(LONG Mode);
+
+#ifdef LOCALE_JA_JP
+/*
+    starts the subtitles of a movie: places the caption memory, resets
+    pCaption and loads the caption image file. CAPTION_NONE turns subtitles off
+ */
+static VOID Caption_set(USHORT Caption_tbl_no);
+
+/*
+    per-frame subtitle step: decompresses the current subtitle's image, draws
+    it into both display buffers, erases it from both when its time is over and
+    advances to the next one
+ */
+static VOID Caption_print(ULONG Frame_no);
+
+/*
+    expands up to Size pixels from pAdr into the image buffer, writing each
+    byte three times; two zero bytes are followed by a count of further zero
+    pixels
+ */
+static VOID Decomp_caption(UCHAR* pAdr, ULONG Size);
+#endif
 
 #endif      // _MOVIE_C_
 

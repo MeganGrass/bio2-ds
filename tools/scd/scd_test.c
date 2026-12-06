@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\scd\scd_test.c
  */
@@ -1087,6 +1088,10 @@ static int set_cmd(const char* key, const char* val, char* msg, size_t cap)
     else if (!strcmp(key, "Paths/Disc"))
     {
         s->disc = !_stricmp(val, "Leon") ? 1 : !_stricmp(val, "Claire") ? 2 : 0;
+    }
+    else if (!strcmp(key, "Paths/Region"))
+    {
+        s->region = !_stricmp(val, "USA") ? FLOC_USA : !_stricmp(val, "Japan") ? FLOC_JAPAN : 0;
     }
     else if (!strcmp(key, "Editor/Theme"))
     {

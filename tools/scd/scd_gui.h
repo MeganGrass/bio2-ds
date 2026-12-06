@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\scd\scd_gui.h
  */
@@ -117,6 +118,7 @@ typedef struct
     char inc[SCD_MAX_INC][MAXP];
     int n_inc;
     int disc;                   /* 0 auto, 1 Leon, 2 Claire */
+    int region;                 /* 0 auto, FLOC_USA, FLOC_JAPAN */
     wchar_t font[40];
     int font_size;              /* points */
     int theme;                  /* 0 auto, 1 light, 2 dark */
@@ -163,6 +165,8 @@ typedef struct
     int rt_confirmed;           /* the user accepted saving a document that does not round-trip */
     int eol_crlf;
     int plain;                  /* a .h or other text file: no compile */
+    char origin[MAXP];          /* RDT: the room opened or used as the splice base; tells its disc after Save As */
+    int floc_match;             /* floc_match_region of that room */
 } Doc;
 
 typedef struct
@@ -174,6 +178,7 @@ typedef struct
     unsigned floc_size, floc_sector, floc_high, floc_sum;
     char floc_name[96];
     char floc_disc[16];
+    int floc_assumed;           /* the region of the room is unknown; the USA table was used */
 } LiveRdt;
 
 /* outline entries built from the text */
@@ -471,7 +476,26 @@ typedef struct
     char name[96];
 } FlocEnt;
 
-int floc_lookup(const char* defdir, int disc, const char* rdt_path, FlocEnt* out, char* disc_name, size_t cap);
+#define FLOC_USA    1
+#define FLOC_JAPAN  2
+
+/* What is known about the room whose floc entry is wanted. */
+typedef struct
+{
+    const char* path;           /* the room file */
+    const char* origin;         /* the room it was opened or spliced from, or "" */
+    int region;                 /* region setting: 0 auto, FLOC_USA, FLOC_JAPAN */
+    int disc;                   /* disc setting: 0 auto, 1 Leon, 2 Claire */
+    int match;                  /* floc_match_region of the room as opened */
+} FlocWhere;
+
+/*
+    The floc entry of a room under the header directory defdir. disc_name gets "LEON" or "CLAIRE",
+    prefixed with "ja-jp " for the Japanese tables; *assumed is 1 when nothing told the region and USA was taken.
+*/
+int floc_lookup(const char* defdir, const FlocWhere* where, FlocEnt* out, char* disc_name, size_t cap, int* assumed);
+/* The region whose table, alone of the two, lists this room with this size and sum; 0 when none or both do. */
+int floc_match_region(const char* defdir, const char* rdt_path, unsigned size, unsigned sum);
 void floc_reset(void);
 
 /* ------------------------------------------------------------------------------ scd_test.c */

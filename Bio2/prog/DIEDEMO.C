@@ -277,9 +277,13 @@ VOID Die_move_wait(VOID)
     {
         // fade finished: load the death sprites, then set the cut
         Diedemo.Free2 = 0;
+#ifndef LOCALE_JA_JP
         G.Dummy8_3[0] = 1;
+#endif
         Die_spr_load();
+#ifndef LOCALE_JA_JP
         G.Dummy8_3[0] = 0;
+#endif
 
         G.System_flg |= SYS_PSP_TRANS;
         Bg_set_mode(2, 0);

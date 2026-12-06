@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\scd\scd_dlg.c
  */
@@ -472,7 +473,7 @@ void about_dialog(void)
 {
     char t[800 + 2 * MAXP];
     snprintf(t, sizeof(t),
-             "scd - room script editor for Resident Evil 2\n\n"
+             "scd - room script editor for Resident Evil 2 / BioHazard 2 (USA and Japanese discs)\n\n"
              "Opens an RDT, a bare SCD or a C file; edits the script as C; saves only the SCD of a room "
              "(every other byte of the RDT is kept, only the pointers that move with the script are fixed).\n\n"
              "The same executable is the command line tool: scd -d, -c, -x, -i, -t, -g, -v.\n"
@@ -605,6 +606,10 @@ static INT_PTR CALLBACK options_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SendDlgItemMessageW(h, 105, CB_ADDSTRING, 0, (LPARAM)L"Leon");
         SendDlgItemMessageW(h, 105, CB_ADDSTRING, 0, (LPARAM)L"Claire");
         SendDlgItemMessageW(h, 105, CB_SETCURSEL, (WPARAM)g_edit.disc, 0);
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Auto");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"USA");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Japan");
+        SendDlgItemMessageW(h, 128, CB_SETCURSEL, (WPARAM)g_edit.region, 0);
         SendDlgItemMessageW(h, 106, CB_ADDSTRING, 0, (LPARAM)L"Auto");
         SendDlgItemMessageW(h, 106, CB_ADDSTRING, 0, (LPARAM)L"Light");
         SendDlgItemMessageW(h, 106, CB_ADDSTRING, 0, (LPARAM)L"Dark");
@@ -682,6 +687,7 @@ static INT_PTR CALLBACK options_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             GetDlgItemTextW(h, 101, w, MAXP);
             wu8(w, g_edit.defdir, MAXP);
             g_edit.disc = (int)SendDlgItemMessageW(h, 105, CB_GETCURSEL, 0, 0);
+            g_edit.region = (int)SendDlgItemMessageW(h, 128, CB_GETCURSEL, 0, 0);
             g_edit.theme = (int)SendDlgItemMessageW(h, 106, CB_GETCURSEL, 0, 0);
             GetDlgItemTextW(h, 107, g_edit.font, 40);
             v = GetDlgItemInt(h, 108, &ok, FALSE);
@@ -735,8 +741,9 @@ void options_dialog(void)
     dlg_ctrl(&d, NULL, BTN, L"Remove", 104, 262, 66, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Up", 122, 262, 84, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Down", 123, 262, 102, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
-    dlg_ctrl(&d, NULL, STC, L"Disc for the floc check:", 117, 8, 124, 90, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, CMB, L"", 105, 100, 122, 60, 60, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL);
+    dlg_ctrl(&d, NULL, STC, L"Disc, region for floc:", 117, 8, 124, 90, 10, SS_LEFT);
+    dlg_ctrl(&d, NULL, CMB, L"", 105, 100, 122, 38, 60, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL);
+    dlg_ctrl(&d, NULL, CMB, L"", 128, 140, 122, 36, 60, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL);
     dlg_ctrl(&d, NULL, STC, L"Theme:", 118, 180, 124, 30, 10, SS_LEFT);
     dlg_ctrl(&d, NULL, CMB, L"", 106, 214, 122, 60, 60, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL);
     dlg_ctrl(&d, NULL, STC, L"Editor font:", 119, 8, 144, 90, 10, SS_LEFT);

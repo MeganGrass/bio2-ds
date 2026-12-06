@@ -18,7 +18,7 @@
 struct OP_WORK
 {
     UCHAR flg;          // bit0 disp, bit2 fade in, bit3 fade out, bit4 scroll up, bit5 grow, bit6 shrink
-    UCHAR type;         // hi nibble 0 moji, 1 picture, 2 zoom moji; bit4 set (so every picture) = always cleared
+    UCHAR type;         // hi nibble 0 moji, 1 picture, 2 zoom moji; bit4 set (so every picture) = always cleared, except in the Japanese build, where only Opening_trans_wait clears it
     UCHAR ot;           // offset added to G.pOt1
     UCHAR no;           // index into Opening_moji_tbl / Opening_pict_tbl
     USHORT x;           // screen x position
@@ -41,7 +41,7 @@ typedef union
 } OP_BGM_IDX;
 
 // Opening_trans_phase, the skip-transition phase: 0 none, 1 skip fade running, 2 fade over or end-of-timeline fade started
-// (a held START can now leave, once Opening()'s frame-count and skip_ok gate passes), 3 leaving
+// (a held START can now leave, once Opening()'s skip gate passes), 3 leaving
 
 // bits of Opening_bg_flg, the background crossfade state
 #define OPENING_BG_FADE_IN          (1UL << 0)  // fade-in active
@@ -51,8 +51,9 @@ typedef union
 
 /*
     OPENING task entry: runs Opening_init, then every frame calls the current
-    draw handler and scene handler and draws the sprites. once
-    Opening_frame_cnt is over 400 and skipping is allowed, a held START
+    draw handler and scene handler and draws the sprites. once skipping is
+    allowed (and, except in the Japanese build, Opening_frame_cnt is over
+    400), a held START
     starts the BGM and screen fade-outs and switches to scene 4 (phase 0), or
     at phase 2 switches to the exit draw handler. never returns
  */
@@ -134,8 +135,8 @@ VOID Opening_sprite_draw(VOID);
 /*
     sets or clears the flg field of every sprite in the current scene
     according to Opening_vis_mask: bits set in the mask get Flg, bits
-    clear get 0 only if Clr_sw is nonzero; sprites with type bit 4 set are
-    always cleared
+    clear get 0 only if Clr_sw is nonzero; except in the Japanese build,
+    sprites with type bit 4 set are always cleared
  */
 VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw);
 

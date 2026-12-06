@@ -136,7 +136,7 @@ VOID main(VOID)
         }
         do
         {
-            // pause: entered by the Start trigger below or by pad 1 reporting 0xFF while in game
+            // pause: entered while in game when pad 1 reports 0xFF, and in the USA build also by the Start trigger below
             if ((G.System_flg & SYS_IN_GAME) != 0 && Main.Bg_chg_flg == 0 && Game.Doordemo_flg == DOORDEMO_IDLE &&
                 *(USHORT*)&Cd.Cd_rtn_no == 0 && (G.Stop_flg & 0x1000000) == 0 &&
                 (G.System_flg & (SYS_DOOR_PROCESS | SYS_ENDING | SYS_DEMO_MODE | SYS_STR_MOVIE)) == 0 &&
@@ -149,17 +149,24 @@ VOID main(VOID)
                     {
                         AddPrim(pG->pOt0 + 1, Pause + pG->Cbuf_id);
                         AddPrim(pG->pOt0 + 1, &pMain->Db[pG->Cbuf_id].Pause_Dm);
+#ifdef LOCALE_JA_JP
+                        Print14(0x87, 0x6B, 0, 0x4000, (UCHAR*)"Pause");
+#else
                         Print14(0x87, 0x6B, 0, 0x4000, (UCHAR*)"Paused");
+#endif
                     }
                     pMain->Padoff_stop_flg[0][0]++;
                     if (Main.Padoff_stop_flg[1][0] != 0)
                     {
+#ifndef LOCALE_JA_JP
                         Snd_bgm_pause(0);
+#endif
                         goto frame_update;
                     }
                 }
                 else
                 {
+#ifndef LOCALE_JA_JP
                     // rows 2 and 3 hold, as halfwords, the pad 1 buttons held and newly pressed
                     // while paused; bit 0x400 also counts as Start (0x800)
                     *(USHORT*)Main.Padoff_stop_flg[3] = *(USHORT*)Main.Padoff_stop_flg[2];
@@ -177,6 +184,7 @@ VOID main(VOID)
                     }
                     Act_mtr_lv[1] = 0;
                     Act_mtr_lv[0] = 0;
+#endif
                     VSync(0);
                     goto frame_start;
                 frame_reset:
@@ -214,11 +222,20 @@ VOID main(VOID)
             else
             {
                 pMain->Padoff_stop_flg[0][0] = 0;
+#ifndef LOCALE_JA_JP
                 if (Main.Padoff_stop_flg[1][0] != 0)
                 {
                     break;
                 }
+#endif
             }
+#ifdef LOCALE_JA_JP
+            if (Main.Padoff_stop_flg[1][0] == 0)
+            {
+                Pad_set();
+            }
+            break;
+#else
             Pad_set();
             if ((pG->Padd_trg & 0x800) == 0)
             {
@@ -226,6 +243,7 @@ VOID main(VOID)
             }
             Main.Padoff_stop_flg[1][0] = 1;
             *(USHORT*)Main.Padoff_stop_flg[2] = (USHORT)pG->Padd;
+#endif
         } while (1);
         Main.Padoff_stop_flg[1][0] = 0;
     frame_update:
@@ -278,7 +296,11 @@ VOID Init_system(VOID)
     pMain = &Main;
     Init_scheduler();
     pG = &G;
+#ifdef LOCALE_JA_JP
+    pG->System_flg |= SYS_ALT_DEATH_FX;
+#else
     pG->System_flg |= 0x40; // SYS_ALT_DATA_SET
+#endif
     ResetCallback();
     SetGraphDebug(0);
     InitGeom();
@@ -744,11 +766,19 @@ VOID Init_global(VOID)
     Main.Fade[3].Kido = -1;
     G.SaveData.Cut_no_old = -1;
     G.SaveData.Room_no_old = -1;
+#ifdef LOCALE_JA_JP
+    Moji.Mess_flg = 0;
+#endif
     // the first four bytes of each pad data block become {0, 0, 0xFF, 0xFF}
     *(ULONG*)&G.Padd_data[0][0] = 0xFFFF0000;
     *(ULONG*)&G.Padd_data[1][0] = 0xFFFF0000;
+#ifndef LOCALE_JA_JP
     Moji.Mess_flg = 0;
+#endif
     G.System_flg &= (SYS_EX_BATTLE | SYS_TIMER | SYS_TOFU_SURVIVOR | 0x8D0);
+#ifdef LOCALE_JA_JP
+    G.System_flg &= ~SYS_ALT_DATA_SET;
+#endif
     G.SaveData.Key_idx = Main.Key_idx;
 #ifdef DISC2
     pG->Status_flg |= STAT_PLAYER;      // this disc's player slot is PL1

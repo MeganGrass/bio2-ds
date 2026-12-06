@@ -7,4 +7,4 @@ if errorlevel 1 (
     exit /b 1
 )
 echo.
-echo built OBJ\PSX\DS\DISC1 (build.bat DISC=2: OBJ\PSX\DS\DISC2)
+echo built build\PlayStation\disc-1-en-us (build.bat DISC=2: disc-2-en-us, LOCALE=JA_JP: disc-1-ja-jp, with both: disc-2-ja-jp)

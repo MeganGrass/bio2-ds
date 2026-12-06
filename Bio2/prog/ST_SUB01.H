@@ -35,8 +35,8 @@ VOID St_select_menu_m(VOID);
 /*
     item-box selection state machine (Sub_rtn1): 0 moves the item list cursor
     (confirm goes to 1, up from the top row returns to St_select_menu_m,
-    cancel leaves the screen, as does the status key, which skips the
-    fade-out); 1 scrolls the box (up/down by one, L1/R1 by five, wrapping at
+    cancel leaves the screen, as does the status key (pad 1 START with
+    LOCALE_JA_JP), which skips the fade-out); 1 scrolls the box (up/down by one, L1/R1 by five, wrapping at
     64 slots), confirm goes to 4 and cancel back to 0; 2 and 3 animate a
     one-slot scroll; 4 exchanges the items; 5 waits for the message to close.
     draws the item cursor and, except in 5, the cursor item's name

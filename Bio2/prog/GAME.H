@@ -55,7 +55,9 @@ extern UCHAR Key_idx_last_2;     // SaveData.Key_idx kept while a player demo us
     run the main per-frame game loop until SYS_IN_GAME clears or a demo runs
     out: the door-transition sequence, the on-screen timer, enemy/player
     updates and drawing; then reset the globals and chain to task 0. while
-    SYS_ENDING is set the loop chains to task 6 instead
+    SYS_ENDING is set the loop chains to task 6 instead. in the Japanese build
+    pad 1 Start also opens the status screen, and the status key opens the
+    direct map screen instead (St.St_type 3)
  */
 VOID Game_loop(VOID);
 

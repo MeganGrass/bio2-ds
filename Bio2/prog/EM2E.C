@@ -324,10 +324,10 @@ static CODE_PTR em2e_dmg_tbl[19] =
     &Em2e_dmg_nml,    // 1 //
     &Em2e_dmg_nml,    // 2 //
     &Em2e_dmg_combo,  // 3 //
-    &Em2e_dmg_nml,    // 4 //
-    &Em2e_dmg_nml,    // 5 //
-    &Em2e_dmg_nml,    // 6 //
-    &Em2e_dmg_nml,    // 7 //
+    &EM2E_DMG_LIGHT,  // 4 //
+    &EM2E_DMG_LIGHT,  // 5 //
+    &EM2E_DMG_LIGHT,  // 6 //
+    &EM2E_DMG_LIGHT,  // 7 //
     &Em2e_dmg_gnml,   // 8 //
     &Em2e_dmg_fire,   // 9 //
     &Em2e_dmg_H2SO4,  // 10 //
@@ -2083,7 +2083,7 @@ static VOID Em2e_dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
 
-    Em2e_dmg_nml(pEm, Kan, Seq);
+    EM2E_DMG_LIGHT(pEm, Kan, Seq);
 }
 
 static VOID Set_dmg_fire(ENEMY_WORK* pEm, ULONG type, LONG max)
@@ -2106,16 +2106,30 @@ static VOID Em2e_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Set_dmg_fire(pEm, 2, 6);
     }
 
-    Em2e_dmg_nml(pEm, Kan, Seq);
+    EM2E_DMG_LIGHT(pEm, Kan, Seq);
 }
 
 static VOID Em2e_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
+#ifdef LOCALE_JA_JP
+    Em2e_dmg_ftl(pEm, Kan, Seq);
+
+    // only on the first frame of the reaction, unless Sick_flg is set
+    if (!pEm->Routine_3 || EF(pEm)->Sick_flg)
+    {
+        pEm->Routine_3 = 1;
+
+        EF(pEm)->Hand_req = 0xC5;
+        EF(pEm)->Req_att = Rnd() & 3;
+        Set_dmg_fire(pEm, 7, 2);
+    }
+#else
     Em2e_dmg_nml(pEm, Kan, Seq);
 
     EF(pEm)->Hand_req = 0xC5;
     EF(pEm)->Req_att = Rnd() & 3;
     Set_dmg_fire(pEm, 7, 2);
+#endif
 }
 
 static VOID Em2e_dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)

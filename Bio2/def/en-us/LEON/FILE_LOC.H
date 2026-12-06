@@ -5,13 +5,13 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon)
  *
- *  D:\Bio2\def\LEON\FILE_LOC.H
+ *  D:\Bio2\def\en-us\LEON\FILE_LOC.H
  *
  *  note: this file is auto-generated before executable build process
  */
 
-#ifndef _FILE_LOC_LEON_H_
-#define _FILE_LOC_LEON_H_
+#ifndef _FILE_LOC_EN_US_LEON_H_
+#define _FILE_LOC_EN_US_LEON_H_
 
 fpos floc[859] =
 {
@@ -876,4 +876,4 @@ fpos floc[859] =
     { 0x00592EC0, 0x4AC7, 0x04, 0xFF },     // PL0\ZMOVIE\VIRGIN.STR
 };
 
-#endif      // _FILE_LOC_LEON_H_
+#endif      // _FILE_LOC_EN_US_LEON_H_

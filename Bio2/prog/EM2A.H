@@ -33,6 +33,12 @@ struct tagEM2A_FREE
     ULONG Buf1;             // S_rnd seed state, word 1
 };
 
+#ifdef LOCALE_JA_JP
+#define EM2A_MV_NUM  18    // entries in Em2a_mv_br and Em2a_mv
+#else
+#define EM2A_MV_NUM  19    // entries in Em2a_mv_br and Em2a_mv
+#endif
+
 #define EF(p) ((EM2A_FREE*)((UCHAR*)(p)->Free + 4))    // this overlay's work area, starting 4 bytes into ENEMY_WORK.Free
 
 #ifdef OVL_2D
@@ -105,7 +111,8 @@ static VOID Em2a_walk_br(ENEMY_WORK* pEm);
     walks (motion 1) toward the destination, turning off a wall it stays
     against; runs Em2a_brain and switches to Em2a_walkf when the player is
     farther than a limit set by Type bits 0x300, or to Em2a_where when the
-    player's Life is negative
+    player's Life is negative (LOCALE_JA_JP has no Life test and no
+    Em2a_where)
  */
 static VOID Em2a_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -296,6 +303,7 @@ static VOID Em2a_612_br(ENEMY_WORK* pEm);
  */
 static VOID Em2a_612(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
+#ifndef LOCALE_JA_JP
 /*
     player-dead break: does nothing
  */
@@ -307,6 +315,7 @@ static VOID Em2a_where_br(ENEMY_WORK* pEm);
     G.Cbuf_id is nonzero
  */
 static VOID Em2a_where(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
+#endif
 
 /*
     player reaction 2, the death started by Em2a_att_c: turns the player
@@ -413,7 +422,7 @@ static VOID Ty_Jh_move(ENEMY_WORK* pEm);
     saves part Parts_no's x/z in Pold_x/Pold_z, and returns 1 when Move_cnt
     is in Start..End and the player is within At_dis of that part; returns 1
     only once until Timer0 is cleared. returns 0 without saving when the
-    player's Life is negative
+    player's Life is negative (not tested with LOCALE_JA_JP)
  */
 static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis);
 
@@ -423,7 +432,7 @@ static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT E
     Parts_no's current and saved x/z plus (At_w + 500) / 2, and the player's
     direction must lie in the arc swept between those two points, widened by
     At_dis angle units on each side. saves the part's x/z unless the player's
-    Life is negative
+    Life is negative (not tested with LOCALE_JA_JP)
  */
 static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, ULONG At_dis, ULONG At_w);
 

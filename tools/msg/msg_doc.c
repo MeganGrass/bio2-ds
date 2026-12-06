@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_doc.c
  */
@@ -78,6 +79,8 @@ int doc_load(const char* path, const char* table)
 {
     Doc d;
     char err[MSG_ERR];
+    const char* shown;
+    int version;
     int t;
     memset(&d, 0, sizeof(d));
     if (!msg_file_load(&d.file, path, err))
@@ -103,14 +106,16 @@ int doc_load(const char* path, const char* table)
         }
     }
     d.loaded = 1;
+    /* a room opens at the table the discs of the root show: Japanese ("main") or English ("sub") */
+    version = A.S.root[0] ? msg_version_of_root(A.S.root) : -1;
+    shown = version >= 0 && version >> 1 == MSG_REGION_JP ? "main" : "sub";
     doc_close();
     A.doc = d;
     A.cur_table = 0;
     A.cur_entry = 0;
     for (t = 0; t < d.orig.ntab; t++)
     {
-        /* a room opens at its English table, the one these discs show */
-        if (table[0] ? !_stricmp(d.orig.tab[t].name, table) : !strcmp(d.orig.tab[t].name, "sub"))
+        if (table[0] ? !_stricmp(d.orig.tab[t].name, table) : !strcmp(d.orig.tab[t].name, shown))
         {
             A.cur_table = t;
         }

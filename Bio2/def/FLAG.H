@@ -24,12 +24,12 @@
 #define SYS_TIMER                   (1UL << 3)   // Timer On/Off (also the 4th Survivor start selector in Title_game_init)
 #define SYS_ROOM_LOAD_WAIT          (1UL << 4)   // room-load synchronisation flag, cleared once initial room setup finishes; nothing in Bio2\prog sets, clears or tests it (Init_global's preserve-mask keeps its value)
 #define SYS_EASY_MODE               (1UL << 5)   // Easy Mode On/Off
-#define SYS_ALT_DATA_SET            (1UL << 6)   // selects the alternate life/message/item data tables; set once at boot (Init_system), never cleared in this build
+#define SYS_ALT_DATA_SET            (1UL << 6)   // selects the alternate life/message/item data tables; USA: set at boot (Init_system), never cleared. Japan: cleared by Init_global and on one title-menu path, set by a title-menu choice or a loaded save (TITLE.C, MEM_CARD.C)
 #define SYS_FRESH_START             (1UL << 7)   // set once when a new, non-arrange, non-save-continued game begins in scenario A; no code in this tree reads it back
 #define SYS_DIE_BLOOD               (1UL << 8)   // Death demo blood effect On/Off
 #define SYS_STR_MOVIE               (1UL << 9)   // STR movie is streaming; Swap_Cbuff and the OPENING and Capcom_logo paths test it
 #define SYS_CARD_LOAD               (1UL << 10)  // Memory card load (dual use: input mode and success result)
-#define SYS_ALT_DEATH_FX            (1UL << 11)  // read-only (no setter): gates Die_blood_move_init, offsets vibration intensity on several enemy bite attacks, and selects an alternate Die_vcut_set camera-cut table; Init_global's preserve-mask keeps its value but never sets it, so it always reads 0 and each of those checks is a dead branch
+#define SYS_ALT_DEATH_FX            (1UL << 11)  // gates Die_blood_move_init, offsets vibration intensity on several enemy bite attacks, and selects an alternate Die_vcut_set camera-cut table. Japan: set at boot (Init_system). USA: never set, so each of those checks is a dead branch
 #define SYS_RESET                   (1UL << 12)  // Soft Game Reset (set on demo divergence when SYS_IN_GAME is clear)
 #define SYS_DEMO_MODE               (1UL << 13)  // Demo Mode On/Off
 #define SYS_DOOR_INIT               (1UL << 14)  // Initialize Door Routine - Set_door() function

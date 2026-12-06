@@ -138,6 +138,13 @@ UCHAR Fade_rtn;     // tentative definition (real definition is in SND.C)
 
 #define DOOR_OT_NEAR_ENTRY 511     // base entry in G.pOt1 for OT select 0x80 (0x7FC byte offset / 4)
 
+// Mess_print attribute of the door lock messages
+#ifdef LOCALE_JA_JP
+#define DOOR_MSG_ATTR 0
+#else
+#define DOOR_MSG_ATTR 0x4000
+#endif
+
 VOID Door_main(VOID)
 {
     register LONG i;    // index into pDoor_proc_tbl
@@ -264,12 +271,16 @@ VOID Door_move(VOID)
         {
             if (G.SaveData.DSce_work[3] == 0x32)
             {
-                Mess_print(0x20, 200, door_msg + door_msg_ptr[0], 0x4000);
+                Mess_print(0x20, 200, door_msg + door_msg_ptr[0], DOOR_MSG_ATTR);
             }
             if (G.SaveData.DSce_work[3] == 0x34)
             {
-                Mess_print(0x20, 0xB8, door_msg + door_msg_ptr[1], 0x4000);
-                Mess_print(0x20, 200, door_msg + door_msg_ptr[2], 0x4000);
+#ifdef LOCALE_JA_JP
+                Mess_print(0x20, 200, door_msg + door_msg_ptr[1], DOOR_MSG_ATTR);
+#else
+                Mess_print(0x20, 0xB8, door_msg + door_msg_ptr[1], DOOR_MSG_ATTR);
+                Mess_print(0x20, 200, door_msg + door_msg_ptr[2], DOOR_MSG_ATTR);
+#endif
             }
         }
 
@@ -774,11 +785,15 @@ retry:
         Vab_ret = SsVabTransBody((UCHAR*)DOOR_DATA_ADDR + sizeof(DOOR_SND_HEAD) - Sound_size, (SHORT)(SCHAR)Vab_id[0]);
     } while (Vab_ret == -1);
 
+#ifndef LOCALE_JA_JP
     // restart the watchdog counter that Snd_cd_watchdog bumps (SND.C)
     Cd_watchdog_cnt = 0;
+#endif
     do
     {
+#ifndef LOCALE_JA_JP
         Snd_cd_watchdog();
+#endif
         if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw))
         {
             Bg_set_mode(2, 0);

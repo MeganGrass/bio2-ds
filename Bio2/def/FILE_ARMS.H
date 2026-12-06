@@ -5,11 +5,11 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\SND_ARMS.H
+ *  D:\Bio2\def\FILE_ARMS.H
  */
 
-#ifndef _SND_ARMS_H_
-#define _SND_ARMS_H_
+#ifndef _FILE_ARMS_H_
+#define _FILE_ARMS_H_
 
 // ARMSnn_VB names (FILECODE.H), by arms_type_no
 USHORT Arms_vbd[20] =
@@ -36,4 +36,4 @@ USHORT Arms_vbd[20] =
     ARMS13_VB    // 19 //
 };
 
-#endif      // _SND_ARMS_H_
+#endif      // _FILE_ARMS_H_

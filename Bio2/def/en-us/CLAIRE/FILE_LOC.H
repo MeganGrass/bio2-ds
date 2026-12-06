@@ -5,13 +5,13 @@
  *  Sony PlayStation (1994)
  *  SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\CLAIRE\FILE_LOC.H
+ *  D:\Bio2\def\en-us\CLAIRE\FILE_LOC.H
  *
  *  note: this file is auto-generated before executable build process
  */
 
-#ifndef _FILE_LOC_CLAIRE_H_
-#define _FILE_LOC_CLAIRE_H_
+#ifndef _FILE_LOC_EN_US_CLAIRE_H_
+#define _FILE_LOC_EN_US_CLAIRE_H_
 
 fpos floc[858] =
 {
@@ -875,4 +875,4 @@ fpos floc[858] =
     { 0x00592EC0, 0x4EA3, 0x04, 0xFF },     // ZMOVIE\VIRGIN.STR
 };
 
-#endif      // _FILE_LOC_CLAIRE_H_
+#endif      // _FILE_LOC_EN_US_CLAIRE_H_

@@ -43,6 +43,59 @@
 
 #include "DEF\MSG_TITLE.H"
 
+// first Title_prim cell (Moji_work_tbl index) of each sprite group, and the group sizes
+//   MOJI_GAME_MODE_NUM  number of game mode menu entries
+//   CELL_GAME_MODE      game mode menu, MOJI_GAME_MODE_NUM entries of 2 cells
+//   CELL_SOUND          sound menu, 3 entries of 2 cells
+//   CELL_SAMPLE         sprite drawn by Moji_Sample
+//   CELL_SPY_SEL        spy mode menu, 2 entries of 2 cells
+//   CELL_LICENSE        sprite drawn by Moji_License
+//   CELL_LOGO           spy mode logo, 4 cells then the one Title_logo_disp fades separately
+//   CELL_BG             title background strip, 3 cells
+//   CELL_BG_FADE        title overlay faded in by Title_bg_disp, 4 cells
+//   CELL_EX_MENU        extra battle menu, 4 entries of 2 cells
+//   CELL_EX_SLIDE       extra battle sliding sprites, 4 cells
+//   CELL_EX_MODE        extra battle sub-menu, 3 options of 2 cells
+//   CELL_EX_START       extra battle sub-menu second row, 2 cells
+//   CELL_NUM            number of cells
+#define CELL_GAME_MODE      14
+#ifdef LOCALE_JA_JP
+#define MOJI_GAME_MODE_NUM  3
+#define CELL_SOUND          20
+#define CELL_SAMPLE         26
+#define CELL_SPY_SEL        27
+#define CELL_LICENSE        31
+#define CELL_LOGO           32
+#define CELL_BG             37
+#define CELL_BG_FADE        40
+#define CELL_EX_MENU        44
+#define CELL_EX_SLIDE       52
+#define CELL_EX_MODE        56
+#define CELL_EX_START       62
+#define CELL_NUM            64
+#else
+#define MOJI_GAME_MODE_NUM  2
+#define CELL_SOUND          18
+#define CELL_SAMPLE         24
+#define CELL_SPY_SEL        25
+#define CELL_LICENSE        29
+#define CELL_LOGO           30
+#define CELL_BG             35
+#define CELL_BG_FADE        38
+#define CELL_EX_MENU        42
+#define CELL_EX_SLIDE       50
+#define CELL_EX_MODE        54
+#define CELL_EX_START       60
+#define CELL_NUM            62
+#endif
+
+// core sound bank of the title screen
+#ifdef LOCALE_JA_JP
+#define TITLE_CORE_BANK     16
+#else
+#define TITLE_CORE_BANK     17
+#endif
+
 // dispatch table of the extra-mode sub-routines: Title_ex_main indexes it by Ti.Sub_rtn0, and
 // Ex_rtn1 indexes entries 2-3 by Ti.Sub_rtn1
 static CODE_PTR Title_ex_tbl[4] =
@@ -280,9 +333,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    ti->Prim[54 + i].Sp[j].x0 = 0x60;
-                    ti->Prim[56 + i].Sp[j].x0 = 0x90;
-                    ti->Prim[58 + i].Sp[j].x0 = 0xC0;
+                    ti->Prim[CELL_EX_MODE + i].Sp[j].x0 = 0x60;
+                    ti->Prim[CELL_EX_MODE + 2 + i].Sp[j].x0 = 0x90;
+                    ti->Prim[CELL_EX_MODE + 4 + i].Sp[j].x0 = 0xC0;
                 }
             }
         }
@@ -292,9 +345,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    ti->Prim[54 + i].Sp[j].x0 = 0x78;
-                    ti->Prim[56 + i].Sp[j].x0 = 0xA8;
-                    ti->Prim[58 + i].Sp[j].x0 = 0x140;
+                    ti->Prim[CELL_EX_MODE + i].Sp[j].x0 = 0x78;
+                    ti->Prim[CELL_EX_MODE + 2 + i].Sp[j].x0 = 0xA8;
+                    ti->Prim[CELL_EX_MODE + 4 + i].Sp[j].x0 = 0x140;
                 }
             }
         }
@@ -436,10 +489,13 @@ static VOID Ex_mode_wait(VOID)
             *pSt = 0;
             Memclr(pSt, 0x1419);
             G.System_flg &= ~SYS_EX_BATTLE;
+#ifdef LOCALE_JA_JP
+            G.System_flg &= ~SYS_ALT_DATA_SET;
+#endif
 #ifdef DISC2
             G.Status_flg |= STAT_PLAYER;
 #endif
-            Snd_sys_core_set(17, 0);
+            Snd_sys_core_set(TITLE_CORE_BANK, 0);
             Title_bg_reload();
             ti->Main_rtn = 1;
             break;
@@ -451,7 +507,7 @@ static VOID Ex_mode_wait(VOID)
 
 static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Disp_dir)
 {
-    register ULONG i;  // menu row index; in pass bit 0, the offset from cell 50 (or 52)
+    register ULONG i;  // menu row index; in pass bit 0, the offset from cell CELL_EX_SLIDE (or CELL_EX_SLIDE + 2)
     ULONG j;  // column index within the row
     TITLE_WORK* ti = &Ti;  // local alias for the global title work state
     register ULONG Cnt;  // animation step 0-8 (Moji_move_cnt, or 8 minus it) fed to the quartic ease
@@ -466,19 +522,19 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
         {
             Ti.Timer--;
             disp_fp = Ti.Timer * (Ti.Timer << 7);
-            Title_prim[50].Sp[G.Cbuf_id].x0 = -(quotient = disp_fp / 0x400);
+            Title_prim[CELL_EX_SLIDE].Sp[G.Cbuf_id].x0 = -(quotient = disp_fp / 0x400);
             coord = quotient;
-            Title_prim[51].Sp[G.Cbuf_id].x0 = 0xBC - (disp_fp / 0x400);
-            Title_prim[52].Sp[G.Cbuf_id].x0 = coord;
+            Title_prim[CELL_EX_SLIDE + 1].Sp[G.Cbuf_id].x0 = 0xBC - (disp_fp / 0x400);
+            Title_prim[CELL_EX_SLIDE + 2].Sp[G.Cbuf_id].x0 = coord;
             {
-                ULONG address = G.Cbuf_id * 5UL;  // byte offset of the current frame buffer (Cbuf_id * 20), then the address of Title_prim[53].Sp[Cbuf_id]
-                ULONG base;  // address of Title_prim[53]
+                ULONG address = G.Cbuf_id * 5UL;  // byte offset of the current frame buffer (Cbuf_id * 20), then the address of Title_prim[CELL_EX_SLIDE + 3].Sp[Cbuf_id]
+                ULONG base;  // address of Title_prim[CELL_EX_SLIDE + 3]
                 ULONG negative;  // negated byte offset; base - negative is base + offset
                 USHORT timer;  // copy of Ti.Timer tested after the sprite store
 
                 do
                 {
-                    base = (ULONG)&Title_prim[53];
+                    base = (ULONG)&Title_prim[CELL_EX_SLIDE + 3];
                     address <<= 2;
                     negative = -address;
                     address = base - negative;
@@ -489,32 +545,32 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
                 {
                     for (i = 0; i < 4; i++)
                     {
-                        ti->Prim[50 + i].Sp[G.Cbuf_id].x0 = ti->Prim[50 + i].Sp[G.Cbuf_id ^ 1].x0;
+                        ti->Prim[CELL_EX_SLIDE + i].Sp[G.Cbuf_id].x0 = ti->Prim[CELL_EX_SLIDE + i].Sp[G.Cbuf_id ^ 1].x0;
                     }
                 }
             }
             for (i = 0; i < 4; i++)
             {
-                ti->Prim[50 + i].Sp[G.Cbuf_id].r0 = ti->Prim[50 + i].Sp[G.Cbuf_id].g0 = ti->Prim[50 + i].Sp[G.Cbuf_id].b0 = 0x80;
+                ti->Prim[CELL_EX_SLIDE + i].Sp[G.Cbuf_id].r0 = ti->Prim[CELL_EX_SLIDE + i].Sp[G.Cbuf_id].g0 = ti->Prim[CELL_EX_SLIDE + i].Sp[G.Cbuf_id].b0 = 0x80;
             }
         }
         else
         {
-            if (Title_prim[52].Sp[G.Cbuf_id].r0 != 0)
+            if (Title_prim[CELL_EX_SLIDE + 2].Sp[G.Cbuf_id].r0 != 0)
             {
                 for (i = 0; i < 2; i++)
                 {
-                    ti->Prim[52 + i].Sp[G.Cbuf_id].r0 -= 8;
-                    ti->Prim[52 + i].Sp[G.Cbuf_id].g0 = ti->Prim[52 + i].Sp[G.Cbuf_id].b0 = ti->Prim[52 + i].Sp[G.Cbuf_id].r0;
-                    ti->Prim[52 + i].Sp[G.Cbuf_id ^ 1].r0 -= 8;
+                    ti->Prim[CELL_EX_SLIDE + 2 + i].Sp[G.Cbuf_id].r0 -= 8;
+                    ti->Prim[CELL_EX_SLIDE + 2 + i].Sp[G.Cbuf_id].g0 = ti->Prim[CELL_EX_SLIDE + 2 + i].Sp[G.Cbuf_id].b0 = ti->Prim[CELL_EX_SLIDE + 2 + i].Sp[G.Cbuf_id].r0;
+                    ti->Prim[CELL_EX_SLIDE + 2 + i].Sp[G.Cbuf_id ^ 1].r0 -= 8;
                 }
             }
         }
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[51].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[52].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[53].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[50].Dm[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[CELL_EX_SLIDE].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[CELL_EX_SLIDE + 1].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[CELL_EX_SLIDE + 2].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[CELL_EX_SLIDE + 3].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 4, (VOID*)&ti->Prim[CELL_EX_SLIDE].Dm[G.Cbuf_id]);
     }
 
     if ((ti->Timer == 0) && ((Pass_mask & 2) != 0))
@@ -531,8 +587,8 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
         {
             for (j = 0; j < 2; j++)
             {
-                pSp = &ti->Prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id];
-                pSp->y0 = Moji_work_tbl[i * 2 + 0x2A + j].y;
+                pSp = &ti->Prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id];
+                pSp->y0 = Moji_work_tbl[i * 2 + CELL_EX_MENU + j].y;
 
                 pSp->r0 = pSp->g0 = pSp->b0 = 0x80;
 
@@ -561,33 +617,33 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
                     {
                         if (j == 0)
                         {
-                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         else
                         {
-                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                     }
                     else
                     {
                         if (j == 0)
                         {
-                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         else
                         {
-                            Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                            Title_prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id].clut = 0x7F80;
                         }
                         pSp->r0 = pSp->g0 = pSp->b0 = ti->Disp_cnt - 0x80;
                     }
                 }
                 else
                 {
-                    Title_prim[i * 2 + 0x2A + j].Sp[G.Cbuf_id].clut = 0x7F8C;
+                    Title_prim[i * 2 + CELL_EX_MENU + j].Sp[G.Cbuf_id].clut = 0x7F8C;
                 }
 
                 AddPrim(G.pOt1 + 1, (VOID*)pSp);
-                AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[i * 2 + 0x2A + j].Dm[G.Cbuf_id]);
+                AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[i * 2 + CELL_EX_MENU + j].Dm[G.Cbuf_id]);
             }
         }
     }
@@ -608,24 +664,24 @@ static VOID Title_mode_disp(LONG Mode, LONG Sel_no)
         for (i = 0; i < 2; i++)
         {
             kido2 = ti->Moji_kido2;
-            pPrim = &ti->Prim[j * 2 + 54 + i].Sp[G.Cbuf_id];
+            pPrim = &ti->Prim[j * 2 + CELL_EX_MODE + i].Sp[G.Cbuf_id];
             pPrim->b0 = ti->Moji_kido2;
             pPrim->g0 = kido2;
             pPrim->r0 = kido2;
-            Title_prim[j * 2 + i + 54].Sp[G.Cbuf_id].clut = 0x7F8C;
-            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Sp[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + 54 + i].Dm[G.Cbuf_id]);
+            Title_prim[j * 2 + i + CELL_EX_MODE].Sp[G.Cbuf_id].clut = 0x7F8C;
+            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + CELL_EX_MODE + i].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&ti->Prim[j * 2 + CELL_EX_MODE + i].Dm[G.Cbuf_id]);
         }
     }
     if (Mode != 0)
     {
-        Title_prim[60].Sp[G.Cbuf_id].clut = 0x7F80;
-        pPrim = &ti->Prim[60].Sp[G.Cbuf_id];
+        Title_prim[CELL_EX_START].Sp[G.Cbuf_id].clut = 0x7F80;
+        pPrim = &ti->Prim[CELL_EX_START].Sp[G.Cbuf_id];
     }
     else
     {
-        Title_prim[Sel_no * 2 + 54].Sp[G.Cbuf_id].clut = 0x7F80;
-        pPrim = &ti->Prim[Sel_no * 2 + 54].Sp[G.Cbuf_id];
+        Title_prim[Sel_no * 2 + CELL_EX_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
+        pPrim = &ti->Prim[Sel_no * 2 + CELL_EX_MODE].Sp[G.Cbuf_id];
     }
     disp_col = ti->Moji_kido2 + ti->Disp_cnt;
     pPrim->b0 = disp_col;
@@ -725,7 +781,7 @@ VOID Title(VOID)
     if (G.ExData[0] != 0)
     {
         Ti.Main_rtn = 7;
-        Snd_sys_core_set(17, 0);
+        Snd_sys_core_set(TITLE_CORE_BANK, 0);
         G.pFree_work = TITLE_ROOM_SND_BUF;
         do
         {
@@ -750,7 +806,7 @@ VOID Title(VOID)
 VOID Capcom_logo(VOID)
 {
     Snd_sys_init2();
-    Snd_sys_core_set(17, 0);
+    Snd_sys_core_set(TITLE_CORE_BANK, 0);
     Main.Padoff_stop_flg[0][1] = 2;
     Task_sleep(1);
     if ((G.System_flg & SYS_INTRO_PENDING) != 0)
@@ -861,6 +917,16 @@ VOID Title_init(VOID)
     SetDrawMode((DR_MODE*)&ti->Moji1, 0, 0, 200, NULL);
     Moji_set_work();
     ti->Main_rtn++;
+#ifdef LOCALE_JA_JP
+    if ((G.Sound_mode & 0x40) != 0)
+    {
+        G.SaveData.Weapon_mugen |= 1;
+    }
+    else
+    {
+        G.SaveData.Weapon_mugen &= ~1;
+    }
+#endif
     if ((G.Sound_mode & 0x20) != 0)
     {
         G.SaveData.Weapon_mugen |= 0xFFFFDF00;
@@ -908,6 +974,15 @@ TILE Frame[2][4] =
         { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0 }           // 3 //
     }                                                                // 1 //
 };
+
+#ifdef LOCALE_JA_JP
+// last word of the overlay's initialised data; no code reads it
+#ifdef DISC2
+ULONG Title_data_tail = 0;
+#else
+ULONG Title_data_tail = 0xB7B7B7B7;
+#endif
+#endif
 
 VOID Title_main_game(VOID)
 {
@@ -1334,7 +1409,11 @@ static VOID Title_game_mode_sel(VOID)
     case 2:
         if ((LONG)G.System_flg < 0)
         {
+#ifdef LOCALE_JA_JP
+            if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur < 2))
+#else
             if (((G.Padd1 & PAD_DOWN) != 0) && (ti->Cur == 0))
+#endif
             {
                 ti->Cur++;
                 Snd_se_stad(0x4040000, NULL);
@@ -1353,6 +1432,28 @@ static VOID Title_game_mode_sel(VOID)
         }
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
         {
+#ifdef LOCALE_JA_JP
+            switch (ti->Cur)
+            {
+            case 0:
+                G.System_flg |= SYS_ALT_DATA_SET;
+                goto Start_game;
+            case 1:
+                G.System_flg |= SYS_ARRANGE | SYS_EASY_MODE;
+            Start_game:
+                ti->Sel_mode = 1;
+                ti->Sub_rtn1 = 3;
+                G.System_flg |= SYS_NEW_GAME;
+                Pad_vib_set0(7, 0);
+                Pad_vib_set1(9, 0xFF, 0);
+                Pad_vib_fade_set(4, 0xFF, 0x3C, 10);
+                break;
+            default:
+                Snd_se_stad(0x4050000, NULL);
+                ti->Sub_rtn2 = 3;
+                break;
+            }
+#else
             if (ti->Cur == 0)
             {
                 ti->Sel_mode = 1;
@@ -1368,6 +1469,7 @@ static VOID Title_game_mode_sel(VOID)
                 Snd_se_stad(0x4050000, NULL);
                 ti->Sub_rtn2 = 3;
             }
+#endif
         }
         break;
     case 3:
@@ -1713,7 +1815,7 @@ static VOID Spy_sel(VOID)
             Task_sleep(1);
             if (ti->Cur != 0)
             {
-                Snd_sys_core_set(17, 0);
+                Snd_sys_core_set(TITLE_CORE_BANK, 0);
             }
             Title_bg_reload();
             return;
@@ -1919,7 +2021,7 @@ VOID Moji_set_work(VOID)
 
     for (j = 0; j < 2; j++)
     {
-        for (i = 0; i < 0x3E; i++)
+        for (i = 0; i < CELL_NUM; i++)
         {
             pp = &Title_prim[i];
             p = &pp->Sp[j];
@@ -1941,10 +2043,10 @@ VOID Moji_set_work(VOID)
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
         SPRT2* pt = Title_prim;       // local alias for the Title prim buffer base
-        pt[34].Sp[0].x0 += 0x10;
-        pt[34].Sp[0].y0 = pt[34].Sp[0].y0 + -4;
-        pt[34].Sp[1].x0 += 0x10;
-        pt[34].Sp[1].y0 = pt[34].Sp[1].y0 + -4;
+        pt[CELL_LOGO + 4].Sp[0].x0 += 0x10;
+        pt[CELL_LOGO + 4].Sp[0].y0 = pt[CELL_LOGO + 4].Sp[0].y0 + -4;
+        pt[CELL_LOGO + 4].Sp[1].x0 += 0x10;
+        pt[CELL_LOGO + 4].Sp[1].y0 = pt[CELL_LOGO + 4].Sp[1].y0 + -4;
     }
 }
 
@@ -2129,18 +2231,18 @@ VOID Moji_Game_mode(register ULONG Mode)
 {
     register ULONG i;  // row index
     register ULONG j;  // column index within the row
-    register ULONG k;  // row of the highlighted entry within the cell group, 0 or 1
+    register ULONG k;  // row of the highlighted entry within the cell group
     register SPRT* pSp;  // sprite of the cell being updated
     UCHAR kido;  // copy of Moji_kido2 applied to all three colour channels
     CHAR disp_col;  // highlight brightness, Moji_kido2 + Disp_cnt
     LONG cell;  // first Title_prim cell of the group plus the column
     LONG ofs;  // cell offset of the current row (row * 2)
 
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < MOJI_GAME_MODE_NUM; i++)
     {
         for (j = 0; j < 2; j++)
         {
-            cell = j + 14;
+            cell = j + CELL_GAME_MODE;
             pSp = &Title_prim[i * 2 + cell].Sp[G.Cbuf_id];
             kido = Ti.Moji_kido2;
             pSp->b0 = kido;
@@ -2148,9 +2250,9 @@ VOID Moji_Game_mode(register ULONG Mode)
             pSp->r0 = kido;
         }
     }
-    // k is only set for Mode 0 and 1. In case 0 both arms of the column test are equal and the test
-    // is kept as written; in case 1 the second arm indexes j + 14 instead of j + 16, so cell 15 gets
-    // CLUT 0x7F80 and cell 17 is not written
+#ifdef LOCALE_JA_JP
+    // k is only set for Mode 0 to 2; both arms of each column test are equal and the test is kept as
+    // written
     for (j = 0; j < 2; j++)
     {
         switch (Mode)
@@ -2158,39 +2260,90 @@ VOID Moji_Game_mode(register ULONG Mode)
         case 0:
             if (j == 0)
             {
-                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             k = 0;
-            Title_prim[j + 16].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + (CELL_GAME_MODE + 4)].Sp[G.Cbuf_id].clut = 0x7F8C;
             break;
         case 1:
-            Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F8C;
             if (j == 0)
             {
-                Title_prim[j + 16].Sp[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 14].Sp[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            k = 1;
+            Title_prim[j + (CELL_GAME_MODE + 4)].Sp[G.Cbuf_id].clut = 0x7F8C;
+            break;
+        case 2:
+            Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F8C;
+            if (j == 0)
+            {
+                Title_prim[j + (CELL_GAME_MODE + 4)].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            else
+            {
+                Title_prim[j + (CELL_GAME_MODE + 4)].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            k = 2;
+            break;
+        }
+    }
+#else
+    // k is only set for Mode 0 and 1. In case 0 both arms of the column test are equal and the test
+    // is kept as written; in case 1 the second arm indexes j + CELL_GAME_MODE instead of
+    // j + (CELL_GAME_MODE + 2), so cell CELL_GAME_MODE + 1 gets CLUT 0x7F80 and cell
+    // CELL_GAME_MODE + 3 is not written
+    for (j = 0; j < 2; j++)
+    {
+        switch (Mode)
+        {
+        case 0:
+            if (j == 0)
+            {
+                Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            else
+            {
+                Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            k = 0;
+            Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F8C;
+            break;
+        case 1:
+            Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F8C;
+            if (j == 0)
+            {
+                Title_prim[j + (CELL_GAME_MODE + 2)].Sp[G.Cbuf_id].clut = 0x7F80;
+            }
+            else
+            {
+                Title_prim[j + CELL_GAME_MODE].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             k = 1;
             break;
         }
     }
-    pSp = &Title_prim[k * 2 + 14].Sp[G.Cbuf_id];
+#endif
+    pSp = &Title_prim[k * 2 + CELL_GAME_MODE].Sp[G.Cbuf_id];
     disp_col = Ti.Moji_kido2 + Ti.Disp_cnt;
     pSp->b0 = disp_col;
     pSp->g0 = disp_col;
     pSp->r0 = disp_col;
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < MOJI_GAME_MODE_NUM; i++)
     {
         for (j = 0, ofs = i * 2; j < 2; j++)
         {
-            LONG c3 = j + 14;  // Title_prim cell of the column within the group
+            LONG c3 = j + CELL_GAME_MODE;  // Title_prim cell of the column within the group
 
             AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Sp[G.Cbuf_id]);
             AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dm[G.Cbuf_id]);
@@ -2213,7 +2366,7 @@ VOID Moji_Sound(register ULONG Mode)
     {
         for (j = 0; j < 2; j++)
         {
-            cell = j + 18;
+            cell = j + CELL_SOUND;
             pSp = &Title_prim[i * 2 + cell].Sp[G.Cbuf_id];
             kido = Ti.Moji_kido2;
             pSp->b0 = kido;
@@ -2222,21 +2375,21 @@ VOID Moji_Sound(register ULONG Mode)
         }
     }
     // for Mode 0 both arms of each column test are equal and the test is kept as written; for other
-    // modes they differ: cell 22 gets CLUT 0x7F80 and cell 23 gets 0x7F8C
+    // modes they differ: cell CELL_SOUND + 4 gets CLUT 0x7F80 and cell CELL_SOUND + 5 gets 0x7F8C
     for (j = 0; j < 2; j++)
     {
         if (Mode == 0)
         {
             if ((G.Sound_mode & 1) != 0)
             {
-                Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + CELL_SOUND].Sp[G.Cbuf_id].clut = 0x7F8C;
                 if (j == 0)
                 {
-                    Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + (CELL_SOUND + 2)].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + (CELL_SOUND + 2)].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 1;
             }
@@ -2244,33 +2397,33 @@ VOID Moji_Sound(register ULONG Mode)
             {
                 if (j == 0)
                 {
-                    Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + CELL_SOUND].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[j + CELL_SOUND].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 k = 0;
-                Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + (CELL_SOUND + 2)].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
-            Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + (CELL_SOUND + 4)].Sp[G.Cbuf_id].clut = 0x7F8C;
         }
         else
         {
-            Title_prim[j + 18].Sp[G.Cbuf_id].clut = 0x7F8C;
-            Title_prim[j + 20].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + CELL_SOUND].Sp[G.Cbuf_id].clut = 0x7F8C;
+            Title_prim[j + (CELL_SOUND + 2)].Sp[G.Cbuf_id].clut = 0x7F8C;
             if (j == 0)
             {
-                Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F80;
+                Title_prim[j + (CELL_SOUND + 4)].Sp[G.Cbuf_id].clut = 0x7F80;
             }
             else
             {
-                Title_prim[j + 22].Sp[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[j + (CELL_SOUND + 4)].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
             k = 2;
         }
     }
-    pSp = &Title_prim[k * 2 + 18].Sp[G.Cbuf_id];
+    pSp = &Title_prim[k * 2 + CELL_SOUND].Sp[G.Cbuf_id];
     disp_col = Ti.Moji_kido2 + Ti.Disp_cnt;
     pSp->b0 = disp_col;
     pSp->g0 = disp_col;
@@ -2279,7 +2432,7 @@ VOID Moji_Sound(register ULONG Mode)
     {
         for (j = 0, ofs = i * 2; j < 2; j++)
         {
-            LONG c3 = j + 18;  // Title_prim cell of the column within the group
+            LONG c3 = j + CELL_SOUND;  // Title_prim cell of the column within the group
 
             AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Sp[G.Cbuf_id]);
             AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[ofs + c3].Dm[G.Cbuf_id]);
@@ -2306,7 +2459,7 @@ static VOID Moji_spy_disp(VOID)
     {
         for (j = 0; j < 2; j++)
         {
-            pSp = &Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id];
+            pSp = &Title_prim[i * 2 + CELL_SPY_SEL + j].Sp[G.Cbuf_id];
             pSp->b0 = 0x80;
             pSp->g0 = 0x80;
             pSp->r0 = 0x80;
@@ -2315,11 +2468,11 @@ static VOID Moji_spy_disp(VOID)
             {
                 if (j == 0)
                 {
-                    Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[i * 2 + CELL_SPY_SEL + j].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 else
                 {
-                    Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F80;
+                    Title_prim[i * 2 + CELL_SPY_SEL + j].Sp[G.Cbuf_id].clut = 0x7F80;
                 }
                 disp_col = Ti.Disp_cnt + 0x80;
                 pSp->b0 = disp_col;
@@ -2328,10 +2481,10 @@ static VOID Moji_spy_disp(VOID)
             }
             else
             {
-                Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id].clut = 0x7F8C;
+                Title_prim[i * 2 + CELL_SPY_SEL + j].Sp[G.Cbuf_id].clut = 0x7F8C;
             }
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Sp[G.Cbuf_id]);
-            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + 25 + j].Dm[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + CELL_SPY_SEL + j].Sp[G.Cbuf_id]);
+            AddPrim(G.pOt1 + 1, (VOID*)&Title_prim[i * 2 + CELL_SPY_SEL + j].Dm[G.Cbuf_id]);
         }
     }
 }
@@ -2339,22 +2492,22 @@ static VOID Moji_spy_disp(VOID)
 static VOID Title_logo_disp(ULONG Kido_a, ULONG Kido_b, LONG Semi_trans)
 {
     SPRT* pPrim;  // logo sprite being updated
-    ULONG cnt;  // index of the logo sprite, Title_prim[30 + cnt]
+    ULONG cnt;  // index of the logo sprite, Title_prim[CELL_LOGO + cnt]
 
     cnt = 0;
     do
     {
-        pPrim = &Title_prim[cnt + 30].Sp[G.Cbuf_id];
+        pPrim = &Title_prim[cnt + CELL_LOGO].Sp[G.Cbuf_id];
         pPrim->r0 = pPrim->g0 = pPrim->b0 = Kido_a;
         SetSemiTrans(pPrim, Semi_trans);
         AddPrim(G.pOt1 + 2, pPrim);
-        AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[cnt + 30].Dm[G.Cbuf_id]);
+        AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[cnt + CELL_LOGO].Dm[G.Cbuf_id]);
         cnt++;
     } while (cnt < 4);
-    pPrim = &Title_prim[34].Sp[G.Cbuf_id];
+    pPrim = &Title_prim[CELL_LOGO + 4].Sp[G.Cbuf_id];
     pPrim->r0 = pPrim->g0 = pPrim->b0 = Kido_b;
     AddPrim(G.pOt1 + 2, pPrim);
-    AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[34].Dm[G.Cbuf_id]);
+    AddPrim(G.pOt1 + 2, (VOID*)&Title_prim[CELL_LOGO + 4].Dm[G.Cbuf_id]);
 }
 
 VOID Moji_License(VOID)
@@ -2363,8 +2516,8 @@ VOID Moji_License(VOID)
     ULONG** ppOt = &G.pOt1;
     SPRT2** ppPrim = &Ti.Prim;
 
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Sp[G.Cbuf_id]);
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[29].Dm[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[CELL_LICENSE].Sp[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[CELL_LICENSE].Dm[G.Cbuf_id]);
     Moji_Sample();
 }
 
@@ -2374,14 +2527,14 @@ VOID Moji_Sample(VOID)
     ULONG** ppOt = &G.pOt1;
     SPRT2** ppPrim = &Ti.Prim;
 
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Sp[G.Cbuf_id]);
-    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[24].Dm[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[CELL_SAMPLE].Sp[G.Cbuf_id]);
+    AddPrim(*ppOt + 1, (VOID*)&(*ppPrim)[CELL_SAMPLE].Dm[G.Cbuf_id]);
 }
 
 static VOID Title_bg_disp(VOID)
 {
     SPRT2* pPrim;       // base of the Title_prim array
-    SPRT2* pP;       // Title_prim[38], the first fade sprite
+    SPRT2* pP;       // Title_prim[CELL_BG_FADE], the first fade sprite
     LONG tmp_i;  // copy of Ti.Bg_cnt used for the ease
 
     if (Ti.Tile_kido != 0)
@@ -2394,15 +2547,15 @@ static VOID Title_bg_disp(VOID)
         tmp_i = Ti.Bg_cnt;
         Ti.Bg_y = (SHORT)((tmp_i * 0x2E * tmp_i) / 0x1E4) + -0x2E;
     }
-    Title_prim[35].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    Title_prim[36].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    Title_prim[37].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Sp[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[35].Dm[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Sp[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[36].Dm[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Sp[G.Cbuf_id]);
-    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[37].Dm[G.Cbuf_id]);
+    Title_prim[CELL_BG].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    Title_prim[CELL_BG + 1].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    Title_prim[CELL_BG + 2].Sp[G.Cbuf_id].y0 = Ti.Bg_y + 0x4C;
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG].Dm[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG + 1].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG + 1].Dm[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG + 2].Sp[G.Cbuf_id]);
+    AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG + 2].Dm[G.Cbuf_id]);
     if ((Ti.Bg_cnt < 0) && (Main.Fade[0].Kido < 1))
     {
         if (Ti.Fade_val < 0x100)
@@ -2426,22 +2579,22 @@ static VOID Title_bg_disp(VOID)
         }
     }
     pPrim = Title_prim;
-    pP = &pPrim[38];
+    pP = &pPrim[CELL_BG_FADE];
     if (Ti.Fade_val > 0)
     {
         pP->Sp[G.Cbuf_id].r0 = pP->Sp[G.Cbuf_id].g0 = pP->Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
-        pPrim[39].Sp[G.Cbuf_id].r0 = pPrim[39].Sp[G.Cbuf_id].g0 = pPrim[39].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[39].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[38].Dm[G.Cbuf_id]);
+        pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[CELL_BG_FADE].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[CELL_BG_FADE + 1].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 2, (VOID*)&Title_prim[CELL_BG_FADE].Dm[G.Cbuf_id]);
     }
     if (Ti.Fade_val2 > 0)
     {
-        pPrim[40].Sp[G.Cbuf_id].r0 = pPrim[40].Sp[G.Cbuf_id].g0 = pPrim[40].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
-        pPrim[41].Sp[G.Cbuf_id].r0 = pPrim[41].Sp[G.Cbuf_id].g0 = pPrim[41].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[41].Sp[G.Cbuf_id]);
-        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[40].Dm[G.Cbuf_id]);
+        pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
+        pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG_FADE + 2].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG_FADE + 3].Sp[G.Cbuf_id]);
+        AddPrim(G.pOt0 + 3, (VOID*)&Title_prim[CELL_BG_FADE + 2].Dm[G.Cbuf_id]);
     }
 }
 
@@ -2687,6 +2840,16 @@ VOID Title_game_init(VOID)
         g->SaveData.Room_no_old = 0xFF;
     }
     Status_init_m();
+#ifdef LOCALE_JA_JP
+    if ((g->Sound_mode & 0x40) != 0)
+    {
+        g->SaveData.Weapon_mugen |= 1;
+    }
+    else
+    {
+        g->SaveData.Weapon_mugen &= ~1;
+    }
+#endif
     if ((g->Sound_mode & 0x20) != 0)
     {
         g->SaveData.Weapon_mugen |= 0xFFFFDF00;

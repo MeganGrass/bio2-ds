@@ -6,7 +6,7 @@ rem reads whatever setup.bat already put in tools\custom-sdk.
 rem
 rem Before running this, edit tools\sdkroot.ini to point at your own PSY-Q SDK installs.
 cd /d "%~dp0"
-if not exist OBJ\PSX\DS mkdir OBJ\PSX\DS
+if not exist build\PlayStation mkdir build\PlayStation
 make sdklib
 if errorlevel 1 (
     echo.

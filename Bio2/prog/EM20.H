@@ -48,6 +48,12 @@ struct tagEM20_FREE
 #define PLDIE_EM    Pldie_Em120
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM20_BITE_DAMAGE  12    // life taken by the bite; a target with no more life than this counts as nearly dead
+#else
+#define EM20_BITE_DAMAGE  20    // life taken by the bite; a target with no more life than this counts as nearly dead
+#endif
+
 /*
     per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
     Damage_cnt and No_fire, runs the Routine_0 handler and the collision
@@ -619,7 +625,7 @@ static VOID Set_run_motion(ENEMY_WORK* pEm, SHORT d_tmp);
 /*
     returns -2 for a dead target; for a target within 4000 on the same
     floor: -1 if not facing it, -4 if its Damage_cnt bit 7 is set, -2 if its
-    Life is 20 or less, Cdir_ck passes and Stress is below 600, else 1.
+    Life is EM20_BITE_DAMAGE or less, Cdir_ck passes and Stress is below 600, else 1.
     returns 0 otherwise
  */
 static LONG Atck_range_ck(ENEMY_WORK* pEm);
@@ -627,8 +633,9 @@ static LONG Atck_range_ck(ENEMY_WORK* pEm);
 /*
     bite test against the player (pl 0) or sub player. a hit needs no hit
     recorded yet, the target's Damage_cnt bit 7 clear, part 4 close enough
-    in XZ (1000, or 700 at target Life 20 or less), the dog less than 1800
-    above its ground and the same floor; it clears Stress and takes 20 life.
+    in XZ (1000, or 700 at target Life EM20_BITE_DAMAGE or less), the dog
+    less than 1800 above its ground and the same floor; it clears Stress and
+    takes EM20_BITE_DAMAGE life.
     a kill with Cdir_ck failing, Target_pl 0 (tested instead of pl) and
     target Id not 15 sets Hit_type 2 (the critical bite); else sets
     Hit_type 1, Routine_2 3 (the rebound step) and the target's damage or

@@ -30,7 +30,11 @@
 
 #include "DEF\SPR_CNF.H"
 
+#ifdef LOCALE_JA_JP
+ULONG Botan_offset[3] = { 0xFFFFF00F, 0xFFFFF0F0, 0xFFFFFF00 };   // key-config sprite visibility bits, one word per Key_idx
+#else
 ULONG Botan_offset[3] = { 0xFFFE801F, 0xFFFE83E0, 0xFFFF7800 };   // key-config sprite visibility bits, one word per Key_idx
+#endif
 
 // state jump table, indexed by Cnf_r_no
 VOID (*Config_tblj[6])(VOID) =
@@ -54,10 +58,18 @@ VOID (*Config_padd[6])(VOID) =
     Config_padd_res
 };
 
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+ULONG Cnf_unused_word = 0;   // no code reads this
+#else
+ULONG Cnf_unused_word = 0x00000F00;   // no code reads this
+#endif
+#else
 #ifdef DISC2
 ULONG Cnf_unused_word = 0;   // no code reads this
 #else
 ULONG Cnf_unused_word = 0xAA867000;   // no code reads this
+#endif
 #endif
 
 UCHAR Cnf_status = 0;   // screen flags, bit list in CONFIG.H
@@ -254,10 +266,25 @@ VOID Config_init(VOID)
     Cnf_cdd = 0;
     Bak_cut = (UCHAR)G.SaveData.Cut_no;
 
+#ifdef LOCALE_JA_JP
+    if ((G.Sound_mode & 0x80) != 0)
+    {
+        Cnf_status = 0x80;
+    }
+    if ((G.SaveData.Weapon_mugen & 1) != 0)
+    {
+        Cnf_status |= 0x40;
+    }
+    if ((G.SaveData.Weapon_mugen & 0xFFFFDF00) != 0)
+    {
+        Cnf_status |= 0x20;
+    }
+#else
     if ((G.Sound_mode & 0x20) != 0)
     {
         Cnf_status = 0x20;
     }
+#endif
 
     Cnf_mode_next = 0;
     Cnf_mode_naw = 0;
@@ -559,6 +586,22 @@ VOID Config_padd_con(VOID)
         }
     }
 
+#ifdef LOCALE_JA_JP
+    // Start toggles the AUTO/MANUAL aim choice (Cnf_status bit 0x40), stored on confirm
+    if (((G.System_flg & SYS_ALT_DATA_SET) == 0) && ((G.Padd1_trg & PAD_START) != 0))
+    {
+        CNF_SE(SOUND_CORE_CONFIRM);
+        if ((Cnf_status & 0x40) == 0)
+        {
+            Cnf_status |= 0x40;
+        }
+        else
+        {
+            Cnf_status &= 0xBF;
+        }
+    }
+#endif
+
     // a change to a different connected pad mode reopens the key-config screen (a disconnect is ignored);
     // an unchanged, connected pad mode is stored back
     if (Cnf_pad_md_sw == Pad_device_now)
@@ -593,6 +636,18 @@ VOID Config_padd_con(VOID)
 
     if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
+#ifdef LOCALE_JA_JP
+        // accept: store the key-config index; Weapon_mugen bit 0 takes the aim choice. the sound
+        // played is the cancel one
+        if ((Cnf_status & 0x40) != 0)
+        {
+            G.SaveData.Weapon_mugen |= 1;
+        }
+        else
+        {
+            G.SaveData.Weapon_mugen &= 0xFFFFFFFE;
+        }
+#else
         // accept: store the key-config index; Weapon_mugen bit 0 is cleared for index 2 and set
         // otherwise. the sound played is the cancel one
         if (Cnf_cdd == 2)
@@ -603,6 +658,7 @@ VOID Config_padd_con(VOID)
         {
             G.SaveData.Weapon_mugen |= 1;
         }
+#endif
         Cnf_r_no = 2;
         B_rgb = 0x2C808080;
         Cnf_kido = 0;
@@ -1166,7 +1222,11 @@ VOID Config_move(VOID)
         break;
     case 1:
         base1 = Cnf_st[1].Moji_tbl_top + 8;
+#ifdef LOCALE_JA_JP
+        r0 = 0xC;
+#else
         r0 = 0x11;
+#endif
         do
         {
             r0--;
@@ -1174,6 +1234,18 @@ VOID Config_move(VOID)
             Cnf_work[base1 + r0].Be_flg =
                 (UCHAR)((Botan_offset[Cnf_cdd] >> r0) & 1);
         } while (r0 != 0);
+#ifdef LOCALE_JA_JP
+        if (((G.System_flg & SYS_ALT_DATA_SET) != 0) || ((Cnf_status & 0x40) != 0))
+        {
+            Cnf_work[CNF_SPR_AIM_MANUAL].Be_flg = 1;
+            Cnf_work[CNF_SPR_AIM_AUTO].Be_flg = 0;
+        }
+        else
+        {
+            Cnf_work[CNF_SPR_AIM_MANUAL].Be_flg = 0;
+            Cnf_work[CNF_SPR_AIM_AUTO].Be_flg = 1;
+        }
+#endif
         break;
     case 2:
         if ((Cnf_status & 0x80) != 0)
@@ -1252,17 +1324,17 @@ VOID Config_main_trans(VOID)
                 {
                     rgb = 0x2EA07070;
                 }
-                if (((G.System_flg & SYS_ALT_DATA_SET) != 0) && (pc == &Cnf_work[37]))
+                if (((G.System_flg & SYS_ALT_DATA_SET) != 0) && (pc == &Cnf_work[CNF_SPR_AIM_MANUAL]))
                 {
                     rgb = 0x2C505050;
                 }
                 if ((Cnf_status & 0x20) != 0)
                 {
-                    if (pc == &Cnf_work[37])
+                    if (pc == &Cnf_work[CNF_SPR_AIM_MANUAL])
                     {
                         rgb = 0x2C0000A0;
                     }
-                    if (pc == &Cnf_work[38])
+                    if (pc == &Cnf_work[CNF_SPR_AIM_AUTO])
                     {
                         rgb = 0x2C0000A0;
                     }
@@ -1446,6 +1518,49 @@ VOID Config_lrgb(VOID)
     USHORT lrgb_file[3] = { PADDU_TIM, COLOR_TIM, PADDDSU_TIM };   // TIM file numbers
     ULONG ret;          // Cd_read result, tested against 0xFFFFFFFF, which Cd_read never returns
     // the trailing bytes after the NUL are alignment padding
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+    static const UCHAR color_tim_ld_mess[16] =
+    {
+        'C',    // 0 //
+        'O',    // 1 //
+        'L',    // 2 //
+        'O',    // 3 //
+        'R',    // 4 //
+        '_',    // 5 //
+        'T',    // 6 //
+        'I',    // 7 //
+        'M',    // 8 //
+        '_',    // 9 //
+        'L',    // 10 //
+        'D',    // 11 //
+        '\0',   // 12 //
+        0x6D,   // 13 //
+        0x77,   // 14 //
+        0x6F    // 15 //
+    };
+#else
+    static const UCHAR color_tim_ld_mess[16] =
+    {
+        'C',    // 0 //
+        'O',    // 1 //
+        'L',    // 2 //
+        'O',    // 3 //
+        'R',    // 4 //
+        '_',    // 5 //
+        'T',    // 6 //
+        'I',    // 7 //
+        'M',    // 8 //
+        '_',    // 9 //
+        'L',    // 10 //
+        'D',    // 11 //
+        '\0',   // 12 //
+        0x5B,   // 13 //
+        0x0D,   // 14 //
+        0xEA    // 15 //
+    };
+#endif
+#else
 #ifdef DISC2
     static const UCHAR color_tim_ld_mess[16] =
     {
@@ -1486,6 +1601,7 @@ VOID Config_lrgb(VOID)
         0x82,   // 14 //
         0x82    // 15 //
     };
+#endif
 #endif
 
     ret = Cd_read((UINT)lrgb_file[Cnf_lit], SCRL_BUF, 0, (UCHAR*)color_tim_ld_mess);

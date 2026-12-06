@@ -52,7 +52,9 @@ static INT Cd_time_out = 0;         // Cd_read polls with the drive not ready, o
 
 tagCD Cd;   // global CD/XA transfer state
 
+#ifndef LOCALE_JA_JP
 ULONG Cd_wait_busy;     // SsVabTransCompleted stall counter, reset before each wait in Cd_read_s
+#endif
 
 VOID Cd_init(VOID)
 {
@@ -442,8 +444,9 @@ retry:
             pCd->Ring_size[i] = 0;
         }
 
+#ifndef LOCALE_JA_JP
         Cd_wait_busy = 0;
-
+#endif
         pCd->Cd_rtn_no = 1;
         pCd->Type = 2;
         pCd->Fno = (USHORT)File_no;
@@ -502,6 +505,9 @@ retry:
             {
                 if (pCd->First_flg != 0)
                 {
+#ifdef LOCALE_JA_JP
+                    while (SsVabTransCompleted(SS_IMEDIATE) == 0);
+#else
                     Cd_wait_busy = 0;
 
                     while (SsVabTransCompleted(SS_IMEDIATE) == 0)
@@ -513,6 +519,7 @@ retry:
                             ExitCriticalSection();
                         }
                     }
+#endif
                 }
                 else
                 {
@@ -523,6 +530,9 @@ retry:
 
                 if (i == (LONG)Vab_id)
                 {
+#ifdef LOCALE_JA_JP
+                    while (SsVabTransCompleted(SS_IMEDIATE) == 0);
+#else
                     Cd_wait_busy = 0;
 
                     while (SsVabTransCompleted(SS_IMEDIATE) == 0)
@@ -534,6 +544,7 @@ retry:
                             ExitCriticalSection();
                         }
                     }
+#endif
                 }
 
                 if (i == -1)

@@ -29,11 +29,16 @@ CPE			=tools\cpe2exe.exe
 
 ## Disc selection: "make" builds disc 1 (Leon, SLUS_007.48); "make DISC=2" builds disc 2 (Claire, SLUS_007.56).
 ## DISC=2 defines DISC2 for every translation unit; the disc-specific source is under #ifdef DISC2 ... #else ... #endif.
-## Each disc builds into its own directory, so building one never touches the other: disc 1 into OBJ\PSX\DS\DISC1, disc 2 into
-## OBJ\PSX\DS\DISC2 (every object is recompiled each run). Both exes keep their retail names inside their directory.
+## Each build goes into its own directory, build\PlayStation\disc-<1|2>-<en-us|ja-jp>, so building one never touches the
+## others (every object is recompiled each run). The exes keep their retail names inside their directory.
 ## Override the directory with "make OUT=<dir>" (backslash paths, relative to the project root).
-## PAD_LIB is the LIBPAD archive in $(CUSTOM_SDK) the disc links: disc 2 (Claire) has the stock PADPORTD member, disc 1 (Leon) the extended one.
+## PAD_LIB is the LIBPAD archive in $(CUSTOM_SDK) the build links: USA disc 2 (Claire) has the stock PADPORTD member;
+## USA disc 1 (Leon) and both Japanese discs have the extended one.
+## Locale selection: "make" builds the USA source (LOCALE=EN_US); "make LOCALE=JA_JP" builds the Japanese source:
+## disc 1 (SLPS_015.10), or with DISC=2 disc 2 (SLPS_015.11). Every translation unit gets
+## -DLOCALE_EN_US or -DLOCALE_JA_JP; the Japanese source is under #ifdef LOCALE_JA_JP ... #else ... #endif.
 DISC		?=1
+LOCALE		?=EN_US
 ifeq ($(DISC),2)
 DISCOPT		=-DDISC2
 EXE_NAME	=SLUS_007.56
@@ -46,7 +51,23 @@ else
 $(error DISC must be 1 or 2)
 endif
 
-OUT			?=OBJ\PSX\DS\DISC$(DISC)
+OUT_NAME	=disc-$(DISC)-en-us
+CPEOPT		=
+ifeq ($(LOCALE),JA_JP)
+PAD_LIB		=LIBPAD.LIB
+ifeq ($(DISC),2)
+EXE_NAME	=SLPS_015.11
+else
+EXE_NAME	=SLPS_015.10
+endif
+CPEOPT		=-japan
+OUT_NAME	=disc-$(DISC)-ja-jp
+else ifneq ($(LOCALE),EN_US)
+$(error LOCALE must be EN_US or JA_JP)
+endif
+DISCOPT		+=-DLOCALE_$(LOCALE)
+
+OUT			?=build\PlayStation\$(OUT_NAME)
 OUT			:=$(subst /,\,$(OUT))
 
 ## Commandline ##
@@ -76,6 +97,10 @@ ifeq ($(wildcard $(CUSTOM_SDK)/$(PAD_LIB)),)
 $(error $(CUSTOM_SDK)\$(PAD_LIB) not found -- run setup.bat again to rebuild the custom PSY-Q library)
 endif
 endif
+## These targets are commands, not files. Without this, the build\ directory that Visual Studio creates for its
+## output would make the "build" target look up to date.
+.PHONY: all build checkproj sdklib rebuild clean
+
 all: build
 
 ## tools\projcheck.exe lists the files that bio2-ds.vcxproj / bio2-ds.vcxproj.filters are missing or list in error and exits
@@ -294,7 +319,7 @@ build:
 	tools\gen_linkscript.exe resolve $(OUT) $(PAD_LIB)
 	$(LINK) $(LINKOPT) @MAKEFILE.LINK,$(OUT)\SLUS.CPE,$(OUT)\SLUS.SYM,$(OUT)\SLUS.MAP
 	tools\gen_linkscript.exe revert $(OUT) $(PAD_LIB)
-	$(CPE) $(OUT)\SLUS.CPE $(OUT)\$(EXE_NAME)
+	$(CPE) $(CPEOPT) $(OUT)\SLUS.CPE $(OUT)\$(EXE_NAME)
 	copy /Y $(OUT)\EM2E00.BIN $(OUT)\EM3900.BIN
 	copy /Y $(OUT)\EM2E01.BIN $(OUT)\EM3901.BIN
 
@@ -330,13 +355,16 @@ sdklib:
 ## group of Makefile.link can include them).
 	cd $(CUSTOM_SDK)&& PSYLIB /x $(PSYQ_3_7)\LIB\LIBCARD.LIB C171 C172 CARD A78 A80
 ## tools\sdklibbuild.exe - builds every tools\sdk_members.txt member, writes $(CUSTOM_SDK)\LIBSND.LIB, patches the LIBSPU/LIBPAD
-## rows and the PADPORTD .data fix (disc 1) into the libraries copied above, writes LIBPAD_D2.LIB (the same LIBPAD with the
-## stock PADPORTD, for disc 2), GTEREFS.OBJ and LIBCARD.LIB, and renames the five LIBCARD members' sections to MEM_CARD.*
+## rows and the PADPORTD .data fix (USA disc 1 and both Japanese discs) into the libraries copied above, writes
+## LIBPAD_D2.LIB (the same LIBPAD with the stock PADPORTD, for USA disc 2), GTEREFS.OBJ and LIBCARD.LIB, and renames the
+## five LIBCARD members' sections to MEM_CARD.*
 	set SDKLIB_DIR=$(CUSTOM_SDK)&& tools\sdklibbuild.exe
 
 rebuild: clean all
-## Removes both discs' directories, $(OUT) if overridden, and the OBJ\PSX\BUILD directory older builds used.
+## Removes every build's directory (build\PlayStation, not the rest of build\), $(OUT) if overridden, and the OBJ\PSX
+## directories older builds used.
 clean:
+	if exist build\PlayStation rmdir /s /q build\PlayStation
 	if exist OBJ\PSX\DS rmdir /s /q OBJ\PSX\DS
 	if exist $(OUT) rmdir /s /q $(OUT)
 	if exist OBJ\PSX\BUILD rmdir /s /q OBJ\PSX\BUILD

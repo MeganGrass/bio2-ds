@@ -15,7 +15,7 @@
     erroring cleanly) when assembling a .S file directly, as the Makefile and tools\sdklibbuild.c
     both do for a handful of hand-written assembly sources. Project source files are LF, UTF-8, no
     BOM -- this tool bridges the two without storing CRLF in any source file: it writes the CRLF
-    copy under the build's output directory (OBJ\PSX\DS\DISC1 or DISC2), and ASPSX reads that copy, never the checked-in .S.
+    copy under the build's output directory (build\PlayStation\...), and ASPSX reads that copy, never the checked-in .S.
 
     usage: lf2crlf IN.S OUT.S
 */

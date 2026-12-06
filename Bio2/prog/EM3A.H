@@ -65,6 +65,14 @@ struct tagEM3A_FREE
 #define PLDAMAGE_EM Pldamage_Em13a
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM3A_SUCK_DAMAGE  1    // life taken by each hold tick in Em3a_Mv_atck10, also counted off Timer3
+#define EM3A_BODY_DAMAGE  14    // life taken by the body attack
+#else
+#define EM3A_SUCK_DAMAGE  3    // life taken by each hold tick in Em3a_Mv_atck10, also counted off Timer3
+#define EM3A_BODY_DAMAGE  20    // life taken by the body attack
+#endif
+
 /*
     per-frame enemy-overlay entry point, idle while Stop_flg bit 0x20000000 is
     set: counts down the damage and flame timers, dispatches Routine_0, animates
@@ -158,9 +166,10 @@ static VOID Em3a_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    close in during the opening motion, then cling and bob, taking 3 life every
-    fourth frame, until button mashing or the duration timer ends the grab or
-    the player dies
+    close in during the opening motion, then cling and bob, taking EM3A_SUCK_DAMAGE life
+    every fourth frame (Pl_life_down may scale the amount lost), until 20 frames with a
+    button press or hold ticks totalling 20 EM3A_SUCK_DAMAGE end the grab, or the player
+    dies
 */
 static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -509,8 +518,8 @@ static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
 static ULONG Touch_ck_main(ENEMY_WORK* pEm, ULONG Pl, LONG Range, SHORT Dir);
 
 /*
-    body attack: hit the main player, else the sub-player, if touching, for 20
-    damage; return 0 for no hit, 1 for a hit and 2 for a kill
+    body attack: hit the main player, else the sub-player, if touching, for
+    EM3A_BODY_DAMAGE damage; return 0 for no hit, 1 for a hit and 2 for a kill
 */
 static ULONG Bodyatck_ck(ENEMY_WORK* pEm);
 

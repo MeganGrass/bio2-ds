@@ -13,10 +13,18 @@
 #ifndef _FILE_LOC_H_
 #define _FILE_LOC_H_
 
+#ifdef LOCALE_JA_JP
 #ifdef DISC2
-#include "DEF\CLAIRE\FILE_LOC.H"
+#include "DEF\ja-jp\CLAIRE\FILE_LOC.H"
 #else
-#include "DEF\LEON\FILE_LOC.H"
+#include "DEF\ja-jp\LEON\FILE_LOC.H"
+#endif
+#else
+#ifdef DISC2
+#include "DEF\en-us\CLAIRE\FILE_LOC.H"
+#else
+#include "DEF\en-us\LEON\FILE_LOC.H"
+#endif
 #endif
 
 #endif      // _FILE_LOC_H_

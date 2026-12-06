@@ -22,8 +22,9 @@
 /*
     one-time entry into the main status page, starting in the item list. in
     easy mode, first sets Page_max (last page index) of File_data entry 23 (24
-    on DISC2) from story flags. then fades in while drawing the item list, counts,
-    equipment, ECG, face, message, menu, item name and cursor
+    on DISC2) from story flags. then fades in while
+    drawing the item list, counts, equipment, ECG, face, message, menu, item
+    name and cursor
  */
 VOID St_init00(VOID);
 
@@ -37,7 +38,8 @@ VOID St_main00(VOID);
 /*
     top-level menu cursor: left and right move among the four entries
     (Mcursol0 0 file, 1 map, 2 item, 3 exit). confirm opens the page or
-    exits; cancel, or the status key while Exit_flg is 1, exits
+    exits; cancel, or the status key (pad 1 START with LOCALE_JA_JP) while Exit_flg
+    is 1, exits
  */
 VOID St_menu0_select(VOID);
 
@@ -155,8 +157,8 @@ ULONG Check_room_no(register ULONG map_no, register ULONG room);
 /*
     input state of the direct map screen (St_main03): pulses the blink timer
     and moves between linked floors with up and down, loading the new page's
-    image in the next call; cancel or the status key sets Sub_rtn0 0 to fade
-    out
+    image in the next call; cancel or the status key (also pad 1 START with
+    LOCALE_JA_JP) sets Sub_rtn0 0 to fade out
  */
 VOID St_menu1_map(VOID);
 
@@ -189,8 +191,8 @@ VOID St_disp_map_rooms(VOID);
 VOID St_init_map_rooms(VOID);
 
 /*
-    input state of the map-rooms page: cancel or the status key plays a sound
-    and sets Sub_rtn0 0 to fade out
+    input state of the map-rooms page: cancel or the status key (also pad 1
+    START with LOCALE_JA_JP) plays a sound and sets Sub_rtn0 0 to fade out
  */
 VOID St_map_cancel(VOID);
 

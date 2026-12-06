@@ -18,9 +18,9 @@
     substitution of its own, so something has to write real paths into it before PSYLINK runs;
     this is that something, and it puts the placeholders straight back right after.
 
-    OUTDIR is the Makefile's OUT (default OBJ\PSX\DS\DISC1). Both modes first turn any directory
-    left in the file by an interrupted run (either disc's, or OUTDIR) back into placeholders, so
-    a failed link never leaves the next build, of either disc, with a stale path.
+    OUTDIR is the Makefile's OUT (default build\PlayStation\disc-1-en-us). Both modes first turn any directory
+    left in the file by an interrupted run (any of the four builds', or OUTDIR) back into placeholders, so
+    a failed link never leaves the next build, of any of them, with a stale path.
 
     LIBPAD is the archive file name inside tools\custom-sdk: LIBPAD.LIB (disc 1, default) or LIBPAD_D2.LIB (disc 2,
     the same archive with the stock PADPORTD member).
@@ -146,9 +146,13 @@ static char* put_libpad(char* s, size_t* len, const char* name, int to_token)
 int main(int argc, char** argv)
 {
     int revert = (argc > 1 && strcmp(argv[1], "revert") == 0);
-    const char* outdir = (argc > 2 && argv[2][0]) ? argv[2] : "OBJ\\PSX\\DS\\DISC1";
+    const char* outdir = (argc > 2 && argv[2][0]) ? argv[2] : "build\\PlayStation\\disc-1-en-us";
     const char* libpad = (argc > 3 && argv[3][0]) ? argv[3] : "LIBPAD.LIB";
-    static const char* const KNOWN_OUT[] = { "OBJ\\PSX\\DS\\DISC1", "OBJ\\PSX\\DS\\DISC2" };
+    static const char* const KNOWN_OUT[] =
+    {
+        "build\\PlayStation\\disc-1-en-us", "build\\PlayStation\\disc-2-en-us",
+        "build\\PlayStation\\disc-1-ja-jp", "build\\PlayStation\\disc-2-ja-jp"
+    };
 
     SDKROOTS roots;
     sdkroot_load(&roots);
@@ -161,7 +165,7 @@ int main(int argc, char** argv)
     char* s1;
     char* s2;
 
-    /* a failed link leaves the file resolved, possibly for the other disc: always start from the placeholders */
+    /* a failed link leaves the file resolved, possibly for another build: always start from the placeholders */
     for (size_t i = 0; i < sizeof KNOWN_OUT / sizeof KNOWN_OUT[0]; i++)
     {
         s = put_outdir(s, &slen, KNOWN_OUT[i], 1);

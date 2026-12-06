@@ -980,7 +980,7 @@ static VOID Em20_Mv_run10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pFp->Stress > 450)
     {
-        if (pTg->Life > 20)
+        if (pTg->Life > EM20_BITE_DAMAGE)
         {
             pFp->Stress = 0;
         }
@@ -2918,7 +2918,7 @@ static LONG Atck_range_ck(ENEMY_WORK* pEm)
                 return -4;
             }
 
-            if (pTg->Life < 21 && Cdir_ck(pEm, pTg) && pFp->Stress < 600)
+            if (pTg->Life < EM20_BITE_DAMAGE + 1 && Cdir_ck(pEm, pTg) && pFp->Stress < 600)
             {
                 return -2;
             }
@@ -2936,7 +2936,7 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
     register EM20_FREE* pFp;    // this enemy's EM20_FREE scratch block (ENEMY_FREE(pEm))
     register PARTS_W* pPt;          // bite part (pSin_parts_ptr[4])
     register PLAYER_WORK* pPl;   // target player (main or sub, by pl)
-    register LONG range;            // hit radius: 1000 when the target's Life is above 20, else 700
+    register LONG range;            // hit radius: 1000 when the target's Life is above EM20_BITE_DAMAGE, else 700
     register LONG life;              // target player's Life snapshot
     register LONG ck;                // Pl_life_down/Spl_life_down result (2 = killed)
 
@@ -2947,7 +2947,7 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
 
     pPl = (pl) ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
     life = pPl->Life;
-    range = (life >= 21) ? 1000 : 700;
+    range = (life >= EM20_BITE_DAMAGE + 1) ? 1000 : 700;
     if (!pFp->Hit_type && !(pPl->Damage_cnt & 0x80))
     {
         if (L_pos_ckXZ((VECTOR*)&pPl->Pos_x, (VECTOR*)pPt->Workm.t, range) && pEm->Ground - 1800 < pEm->Pos_y && pPl->nFloor == pEm->nFloor)
@@ -2956,11 +2956,11 @@ static ULONG hit_ck_main(ENEMY_WORK* pEm, LONG pl)
 
             if (!pl)
             {
-                ck = Pl_life_down(20, 0);
+                ck = Pl_life_down(EM20_BITE_DAMAGE, 0);
             }
             else
             {
-                ck = Spl_life_down(pEm, 20, 0);
+                ck = Spl_life_down(pEm, EM20_BITE_DAMAGE, 0);
             }
 
             if (ck == 2 && !Cdir_ck(pEm, (ENEMY_WORK*)pPl) && !pFp->Target_pl && pPl->Id != 15)

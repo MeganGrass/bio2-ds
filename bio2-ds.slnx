@@ -1,9 +1,13 @@
 <Solution>
   <Configurations>
-    <BuildType Name="Debug Disc 1" />
-    <BuildType Name="Debug Disc 2" />
-    <BuildType Name="Release Disc 1" />
-    <BuildType Name="Release Disc 2" />
+    <BuildType Name="Debug Leon en-us" />
+    <BuildType Name="Debug Leon ja-jp" />
+    <BuildType Name="Debug Claire en-us" />
+    <BuildType Name="Debug Claire ja-jp" />
+    <BuildType Name="Release Leon en-us" />
+    <BuildType Name="Release Leon ja-jp" />
+    <BuildType Name="Release Claire en-us" />
+    <BuildType Name="Release Claire ja-jp" />
     <Platform Name="x64" />
     <Platform Name="x86" />
     <Platform Name="PlayStation" />

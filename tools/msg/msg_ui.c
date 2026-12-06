@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_ui.c
  */
@@ -131,9 +132,13 @@ void ui_refresh(void)
     snprintf(t, sizeof(t), "%d error(s), %d warning(s)", errors, A.nprob - errors);
     u8w(t, title, 128);
     SendMessageW(A.status, SB_SETTEXTW, 1, (LPARAM)title);
-    snprintf(t, sizeof(t), "%s  |  %s", dirty ? "Modified" : "Unmodified",
-             !A.S.root[0] ? "no root folder" : msg_disc_of_root(A.S.root) < 0 ? "root folder not found"
-             : msg_disc_of_root(A.S.root) == 1 ? "Claire disc" : "Leon disc");
+    {
+        static const char* const discs[MSG_VERSIONS] = {"Leon disc", "Claire disc", "Japanese Leon disc",
+                                                        "Japanese Claire disc"};
+        int version = A.S.root[0] ? msg_version_of_root(A.S.root) : -1;
+        snprintf(t, sizeof(t), "%s  |  %s", dirty ? "Modified" : "Unmodified",
+                 !A.S.root[0] ? "no root folder" : version < 0 ? "root folder not found" : discs[version]);
+    }
     u8w(t, title, 128);
     SendMessageW(A.status, SB_SETTEXTW, 2, (LPARAM)title);
     enable(ID_SAVE, on);
@@ -237,9 +242,10 @@ void settings_save(void)
 int root_valid(const char* dir, char* err)
 {
     char p[MAXP + 64];
-    if (!dir[0] || msg_disc_of_root(dir) < 0)
+    int version = dir[0] ? msg_version_of_root(dir) : -1;
+    if (version < 0)
     {
-        snprintf(err, MSG_ERR, "The folder has neither SLUS_007.48 nor SLUS_007.56.");
+        snprintf(err, MSG_ERR, "The folder has none of SLUS_007.48, SLUS_007.56, SLPS_015.10 and SLPS_015.11.");
         return 0;
     }
     snprintf(p, sizeof(p), "%s\\COMMON\\DATA\\TEX.TIM", dir);
@@ -248,10 +254,10 @@ int root_valid(const char* dir, char* err)
         snprintf(err, MSG_ERR, "The folder has no COMMON\\DATA\\TEX.TIM.");
         return 0;
     }
-    snprintf(p, sizeof(p), "%s\\PL%d\\RDT", dir, msg_disc_of_root(dir));
+    snprintf(p, sizeof(p), "%s\\PL%d\\RDT", dir, version & 1);
     if (GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES)
     {
-        snprintf(err, MSG_ERR, "The folder has no PL%d\\RDT.", msg_disc_of_root(dir));
+        snprintf(err, MSG_ERR, "The folder has no PL%d\\RDT.", version & 1);
         return 0;
     }
     return 1;
@@ -273,7 +279,9 @@ void ui_set_root(const char* dir)
         msg_file_free(&A.exe);
         A.exe_loaded = 0;
     }
-    snprintf(p, sizeof(p), "%s\\SLUS_007.%s", A.S.root, msg_disc_of_root(A.S.root) == 1 ? "56" : "48");
+    /* a folder without an executable fails to load under the first name */
+    n = msg_version_of_root(A.S.root);
+    snprintf(p, sizeof(p), "%s\\%s", A.S.root, msg_exe_names[n < 0 ? 0 : n]);
     A.exe_loaded = msg_file_load(&A.exe, p, err);
     if (!A.exe_loaded)
     {
@@ -554,7 +562,7 @@ int ui_command_by_name(const char* name)
 static void open_command(void)
 {
     char path[MAXP];
-    if (dlg_pick(0, L"Message files\0*.RDT;SLUS_007.*;*.BIN;*.msg\0All files\0*.*\0", "", path))
+    if (dlg_pick(0, L"Message files\0*.RDT;SLUS_007.*;SLPS_015.*;*.BIN;*.msg\0All files\0*.*\0", "", path))
     {
         doc_open(path, "");
     }

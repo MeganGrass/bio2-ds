@@ -13,10 +13,18 @@
 #ifndef _FILECODE_H_
 #define _FILECODE_H_
 
+#ifdef LOCALE_JA_JP
 #ifdef DISC2
-#include "DEF\CLAIRE\FILECODE.H"
+#include "DEF\ja-jp\CLAIRE\FILECODE.H"
 #else
-#include "DEF\LEON\FILECODE.H"
+#include "DEF\ja-jp\LEON\FILECODE.H"
+#endif
+#else
+#ifdef DISC2
+#include "DEF\en-us\CLAIRE\FILECODE.H"
+#else
+#include "DEF\en-us\LEON\FILECODE.H"
+#endif
 #endif
 
 #endif      // _FILECODE_H_

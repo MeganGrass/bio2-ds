@@ -48,7 +48,8 @@ struct tagCNF_SPR
     0x01 draw only the current row's sprites       0x02 hide the current row (never set here)
     0x04 leaving from the option list              0x08 changing option row (partial fade out/in)
     0x10 soft reset requested                      0x20 cheat state on
-    0x40 copy of Weapon_mugen bit 0 (not read)     0x80 vibration-off selected
+    0x40 copy of Weapon_mugen bit 0               0x80 vibration-off selected
+    Bit 0x40 is the AUTO/MANUAL aim choice in the Japanese build and is not read in the others.
  */
 
 // Cnf_r_no state values (Config_tblj[] index)
@@ -136,7 +137,9 @@ VOID Config_padd_opt(VOID);
     row 1: key-config selection (types 0-2, Left/Right; Down moves to entry 3,
     Up back). cancel returns to row 0; confirm also stores the selection.
     reopens the row when the connected pad mode changes. in game, ten Square
-    presses with R1 held toggle the cheat state
+    presses with R1 held toggle the cheat state. in the Japanese build Start
+    also toggles the aim choice (unless SYS_ALT_DATA_SET) and confirm stores
+    it instead of deriving it from the key type
  */
 VOID Config_padd_con(VOID);
 
@@ -171,7 +174,8 @@ VOID Config_padd_res(VOID);
 
 /*
     per-frame sprite flag update for the current row: row 0 marks the current
-    settings, row 1 shows the sprites of the selected key type, row 2 marks the
+    settings, row 1 shows the sprites of the selected key type (and, in the
+    Japanese build, the AUTO or MANUAL sprite), row 2 marks the
     vibration choice, row 3 syncs the stereo/mono cursor and draws the volume
     digits
  */

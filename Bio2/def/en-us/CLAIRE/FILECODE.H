@@ -5,13 +5,13 @@
  *  Sony PlayStation (1994)
  *  SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\CLAIRE\FILECODE.H
+ *  D:\Bio2\def\en-us\CLAIRE\FILECODE.H
  *
  *  note: this file is auto-generated before executable build process
  */
 
-#ifndef _FILECODE_CLAIRE_H_
-#define _FILECODE_CLAIRE_H_
+#ifndef _FILECODE_EN_US_CLAIRE_H_
+#define _FILECODE_EN_US_CLAIRE_H_
 
 #define CONFIG_BIN      0       // file:\COMMON\BIN\CONFIG.BIN
 #define DIEDEMO_BIN     1       // file:\COMMON\BIN\DIEDEMO.BIN
@@ -872,4 +872,4 @@
 #define R505_STR        856     // file:\ZMOVIE\R505.STR
 #define VIRGIN_STR      857     // file:\ZMOVIE\VIRGIN.STR
 
-#endif      // _FILECODE_CLAIRE_H_
+#endif      // _FILECODE_EN_US_CLAIRE_H_

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_view.c
  */
@@ -394,7 +395,8 @@ void view_fill_tree(void)
     add_rooms(rooms, 0);
     add_rooms(rooms, 1);
     exe = tree_add(TVI_ROOT, "Executable", -1);
-    snprintf(path, sizeof(path), "%s\\SLUS_007.%s", A.S.root, msg_disc_of_root(A.S.root) == 1 ? "56" : "48");
+    k = msg_version_of_root(A.S.root);
+    snprintf(path, sizeof(path), "%s\\%s", A.S.root, msg_exe_names[k < 0 ? 0 : k]);
     add_tables(exe, path);
     ovl = tree_add(TVI_ROOT, "Overlays", -1);
     for (i = 0; i < msg_nsources; i++)
@@ -418,7 +420,10 @@ void view_fill_tree(void)
     SendMessageW(A.item, CB_RESETCONTENT, 0, 0);
     if (A.exe_loaded)
     {
-        MsgTable* t = msg_file_table(&A.exe, "namelist_u");
+        /* the names in the language the discs of the root show */
+        int version = msg_version_of_root(A.S.root);
+        int jp = version >= 0 && version >> 1 == MSG_REGION_JP;
+        MsgTable* t = msg_file_table(&A.exe, jp ? "namelist" : "namelist_u");
         for (i = 0; t && i < t->nent; i++)
         {
             const MsgSeg* s = &t->seg[t->ent[i]];
@@ -426,7 +431,7 @@ void view_fill_tree(void)
             char line[200];
             wchar_t w[200];
             int n = s->body > 0 && s->p[s->body - 1] == 0xF7 ? s->body - 1 : s->body;
-            msg_decode(s->p, n, 0, MSG_LANG_ENGLISH, 0, &b);
+            msg_decode(s->p, n, 0, jp ? MSG_LANG_JAPANESE : MSG_LANG_ENGLISH, 0, &b);
             snprintf(line, sizeof(line), "%d  %s", i, b.p ? (const char*)b.p : "");
             u8w(line, w, 200);
             SendMessageW(A.item, CB_ADDSTRING, 0, (LPARAM)w);

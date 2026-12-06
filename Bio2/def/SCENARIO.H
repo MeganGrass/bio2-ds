@@ -43,25 +43,6 @@
 #define SCE_HIKIDASHI 13 // drawer
 #define SCE_WINDOWS   14 // computer
 
-// Alternate numbering of the Aot Ids. Not used by any retail script or by any handler table
-// (Sce_at_jump_tbl uses the SCE_ ids above), and the values clash with them, so scd never names
-// operands with this group.
-// @scd SCE_ID_P enum
-#define SCE_NOTHING_P  0  // no event
-#define SCE_MESSAGE_P  1  // message display
-#define SCE_DOOR_P     2  // door
-#define SCE_EVENT_P    3  // scripted event
-#define SCE_FLAG_CHG_P 4  // flag change
-#define SCE_NORMAL_P   5  // generic event
-#define SCE_STATUS_P   6  // status
-#define SCE_UNKNOWN_P  7  // modify enemy position?
-#define SCE_WATER_P    8  // water
-#define SCE_ITEM_P     9  // item
-#define SCE_DAMAGE_P   10 // damage
-#define SCE_MOVE_P     11 // move
-#define SCE_STAIRS_X   12 // stairs, X axis
-#define SCE_STAIRS_Z   13 // stairs, Z axis
-
 // Aot Type (the Type operand of the Aot_set family): which actors and which approach directions
 // trigger the area. SCE_POINT4 is OR'ed into the byte by the handlers of the *_4p opcodes;
 // retail bytes have it clear.

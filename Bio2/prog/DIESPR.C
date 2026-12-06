@@ -35,6 +35,15 @@ static VOID (*pDie_spr_tbl[4])(VOID) =
     Die_spr_move_end,    // state 3 //
 };
 
+#ifdef LOCALE_JA_JP
+// initialised bytes no code reads
+#ifdef DISC2
+UCHAR Diespr_unused_data[4] = { 0x00, 0x00, 0x00, 0x00 };
+#else
+UCHAR Diespr_unused_data[4] = { 0xC8, 0x0B, 0x10, 0x38 };
+#endif
+#endif
+
 DIESPR* pDiespr; // sprite work, set to DIE_SPR_WORK by Die_spr_init
 
 #define DIE_SPR_GRID_VERTS 17

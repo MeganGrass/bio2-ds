@@ -576,7 +576,7 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Pad_vib_set0(5, 0);
             Pad_vib_fade_set(0x12, 0xC8, 0x28, 1);
-            Em2b_add_dm(25);
+            Em2b_add_dm(EM2B_CLAW_DAMAGE);
             Snd_se_enem(5, pEm);
             EF(pEm)->Escape_cnt = 0;
             EF(pEm)->At_wait = 48;
@@ -682,7 +682,7 @@ static VOID Em2b_dash(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF(pEm)->Escape_cnt = 0;
             Pad_vib_set0(4, 0);
             Pad_vib_fade_set(0x12, 0xDC, 0x28, 1);
-            Em2b_add_dm(30);
+            Em2b_add_dm(EM2B_DASH_DAMAGE);
         }
 
         if (pEm->Move_cnt < 20)

@@ -5,11 +5,11 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
- *  D:\Bio2\def\ROOM_EM.H
+ *  D:\Bio2\def\EM_ROOM.H
  */
 
-#ifndef _ROOM_EM_H_
-#define _ROOM_EM_H_
+#ifndef _EM_ROOM_H_
+#define _EM_ROOM_H_
 
  // enemy placement entry for a room's static enemy table
 struct tagROOM_ENEMY_TBL
@@ -214,4 +214,4 @@ SET_EM_JMP* Room_Enemy_tbl[8] =
     0              // 7 //
 };
 
-#endif      // _ROOM_EM_H_
+#endif      // _EM_ROOM_H_

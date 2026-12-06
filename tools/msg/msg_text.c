@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_text.c
  */
@@ -356,6 +357,11 @@ int msg_draw_kind(const MsgTable* t)
     {
         return MSG_DRAW_SET;
     }
+    /* only the Japanese build draws the pc_mes strings (PC_EVENT.C, Mess_print) */
+    if (t->src->region == MSG_REGION_JP && !strcmp(t->src->name, "pc_mes"))
+    {
+        return MSG_DRAW_PRINT;
+    }
     if (!strcmp(t->src->name, "ending") || !strcmp(t->src->name, "stage6"))
     {
         return MSG_DRAW_TYPED;
@@ -492,11 +498,17 @@ static int end_at(const unsigned char* p, int n)
     return i;
 }
 
-/* MEM_CARD.C: Memcpy of 14, 15, 4 and 24 bytes into the file list row, and the digits written into it */
-static int check_card(int e, const unsigned char* p, int n, char* err)
+/*
+    MEM_CARD.C: Memcpy of 14 (Japanese build: 8), 15, 4 and 24 bytes into the file list row, and the
+    digits written into it
+*/
+static int check_card(int region, int e, const unsigned char* p, int n, char* err)
 {
-    static const unsigned char digit[4] = {4, 6, 3, 5};    /* Mc_slot_ofs for entries 37..40 */
-    int copy = e >= 31 && e <= 41 ? 14 : e == 17 ? 15 : e >= 43 && e <= 63 ? 24 : 0;
+    /* entries 37..40: Mc_slot_ofs; the Japanese build always adds to byte 3 */
+    static const unsigned char digits[2][4] = {{4, 6, 3, 5}, {3, 3, 3, 3}};
+    const unsigned char* digit = digits[region];
+    int name = region == MSG_REGION_JP ? 8 : 14;
+    int copy = e >= 31 && e <= 41 ? name : e == 17 ? 15 : e >= 43 && e <= 63 ? 24 : 0;
     if (copy && end_at(p, n) >= copy)
     {
         snprintf(err, MSG_ERR, "MEM_CARD.C copies %d bytes of this string: {end} must start within them (at most %d"
@@ -536,7 +548,7 @@ int msg_check_entry(const MsgTable* t, int entry, const unsigned char* p, int n,
     }
     if (!strcmp(name, "card_mes"))
     {
-        return check_card(entry, p, n, err);
+        return check_card(t->src->region, entry, p, n, err);
     }
     if (!strcmp(name, "door_ex") && entry == 0)
     {

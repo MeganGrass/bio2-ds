@@ -54,6 +54,14 @@ struct tagPARTS_FLY
 #define Em12b_Pldm  Em22b_Pldm
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM2B_CLAW_DAMAGE  15    // life taken by the two-hand attack
+#define EM2B_DASH_DAMAGE  15    // life taken by the dash attack
+#else
+#define EM2B_CLAW_DAMAGE  25    // life taken by the two-hand attack
+#define EM2B_DASH_DAMAGE  30    // life taken by the dash attack
+#endif
+
 // tagEM2B_FREE.Attribute bits
 #define EM2B_ATTR_DASH     0x01  // dash attack in progress; suppresses the normal hit-reaction/pain-animation roll while set
 #define EM2B_ATTR_AIM_CK   0x02  // gates the aimed-shot interrupt check; set at spawn and never cleared, so the gate is always open
@@ -139,7 +147,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_att_w_br(ENEMY_WORK* pEm);
 
 /*
-    double swipe (motion 4, parts 10 and 16), 25 damage: a surviving player
+    double swipe (motion 4, parts 10 and 16), EM2B_CLAW_DAMAGE damage: a surviving player
     is pushed back; a kill sets EM2B_ATTR_HOLD and game over and switches to
     Em2a_critical. goes back to walking if a player with Life above 80 has
     L_pl above 2900 in frames 10..12, or at frame 30 when nothing has hit
@@ -154,7 +162,8 @@ static VOID Em2b_dash_br(ENEMY_WORK* pEm);
 /*
     dash attack (motion 8): turns toward the player, skipping to frame 27 if
     the player leaves the 700 turn window before it; dust on parts 9..11, and
-    a hit by part 10 in frames 27..33 pushes the player back for 30 damage.
+    a hit by part 10 in frames 27..33 pushes the player back for
+    EM2B_DASH_DAMAGE damage.
     EM2B_ATTR_DASH is set from the start until that skip or the motion's end,
     when it returns to walking
  */

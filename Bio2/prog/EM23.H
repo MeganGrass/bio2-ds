@@ -43,6 +43,14 @@ struct tagEM23_FREE
 #define Em123_Pldm  Em223_Pldm
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM23_BITE_DAMAGE      40    // life taken by the bite
+#define EM23_BITE_DAMAGE_LOW  20    // life taken by the bite with EM23_ATTR_LOW_LIFE set
+#else
+#define EM23_BITE_DAMAGE      60    // life taken by the bite
+#define EM23_BITE_DAMAGE_LOW  30    // life taken by the bite with EM23_ATTR_LOW_LIFE set
+#endif
+
 // tagEM23_FREE.Attribute bits
 #define EM23_ATTR_CINE        0x02  // busy/scripted-sequence lock, set whenever the enemy enters a cutscene or grabs the player; skips the grab/stumble check while set
 #define EM23_ATTR_NECK_TRACK  0x04  // enables head/neck tracking of the player during normal movement; disabled during cutscenes
@@ -194,8 +202,9 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm);
 /*
     if G.Player.At_em_flg is set and the player's Damage_cnt is 0: starts a
     knockback routine chosen by Cdir_ck, turns the player by up to 0x600
-    toward a fixed heading picked by this enemy's position, damages them (30
-    while this enemy has EM23_ATTR_LOW_LIFE, else 60) and starts the blood
+    toward a fixed heading picked by this enemy's position, damages them
+    (EM23_BITE_DAMAGE_LOW while this enemy has EM23_ATTR_LOW_LIFE, else
+    EM23_BITE_DAMAGE) and starts the blood
     effect.  returns no value
  */
 static ULONG Pl_bite_dm(ENEMY_WORK* pEm);

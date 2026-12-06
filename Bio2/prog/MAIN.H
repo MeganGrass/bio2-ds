@@ -61,6 +61,8 @@ struct tagMAIN
     UCHAR Scrl_type;                    // non-zero: Swap_Cbuff skips the first 20 bytes of one scroll buffer
     UCHAR Padoff_stop_flg[4][2];        // [0][0] pause frame count, [0][1] logo handshake, [1][0] paused,
                                         // [1][1] demo/movie state, [2] and [3] pause buttons as halfwords
+                                        // ([1][0] is never set non-zero, and [2] and [3] are never written, in
+                                        // the Japanese build)
     UCHAR Pollhost_flg;                 // non-zero: main executes break 0x400 every frame; no setter found
 };
 
@@ -181,7 +183,7 @@ struct tagGLOBAL
     CODE_PTR Front_func;               // handler called by GAME.C each frame while set (SCE_AT.C)
     CODE_PTR Back_func;                // second such handler, called later in the frame (SCE_AT.C)
     UCHAR Font_type;                   // non-zero loads the alternate room RDT set (ROOM.C)
-    UCHAR Dummy8_3[3];                 // [0] non-zero stops Pad_set updating the motors (set by DIEDEMO.C)
+    UCHAR Dummy8_3[3];                 // [0] non-zero stops Pad_set updating the motors (set by DIEDEMO.C); unused in the Japanese build
     SAVE_DATA SaveData;                // save-game data
     UCHAR Pad[12];                     // no use by this name found
 };
@@ -212,7 +214,8 @@ extern tagMAIN Main; // main work area (struct tagMAIN above); defined in MAIN.C
 /*
     runs Init_system, then the frame loop: pause handling (Start, or pad 1
     missing) and soft reset (SYS_RESET), pad polling, the task scheduler, and
-    either the SYS_FADE_OUT drawing or fades, buffer swap and CD control
+    either the SYS_FADE_OUT drawing or fades, buffer swap and CD control. the
+    Japanese build pauses only while pad 1 is missing
  */
 VOID main(VOID);
 
@@ -305,7 +308,8 @@ VOID System_trans(VOID);
     clears 0x1419 words from G.Status_flg, turns the fades off, marks the old
     room and cut as none, resets the pad bytes and message flags, keeps only
     selected System_flg bits and copies Main.Key_idx into the save data.  the
-    DISC2 build then sets STAT_PLAYER
+    DISC2 build then sets STAT_PLAYER; the Japanese build also clears
+    SYS_ALT_DATA_SET
  */
 VOID Init_global(VOID);
 

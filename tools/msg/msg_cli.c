@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_cli.c
  */
@@ -308,7 +309,10 @@ static int each_disc_file(const char* root, FileFn fn, void* ctx)
         snprintf(dir, sizeof(dir), "%s\\PL%d\\RDT", root, i);
         n += each_match(dir, "*.RDT", fn, ctx);
     }
-    n += each_match(root, "SLUS_007.??", fn, ctx);
+    for (i = 0; i < MSG_VERSIONS; i++)
+    {
+        n += each_match(root, msg_exe_names[i], fn, ctx);
+    }
     for (i = 0; i < msg_nsources; i++)
     {
         for (k = 0; k < i && (!msg_sources[k].file || !msg_sources[i].file || strcmp(msg_sources[k].file, msg_sources[i].file)); k++)
@@ -454,8 +458,9 @@ static int usage(void)
             "       msg -r <file> <table> <entry> --root <disc> -o <out.png>\n"
             "              [--stage n] [--page n] [--item n] [--scale n]    render a message\n"
             "       msg -t <disc folder>...                           verify that every message round trips\n"
-            "files: a room (.RDT), SLUS_007.48 or .56, MEM_CARD.BIN, ENDING.BIN, STAGE6.BIN, TITLE.BIN, or a raw\n"
-            "table (.msg). Nothing is written inside --root or any game disc folder.\n");
+            "files: a room (.RDT), SLUS_007.48 or .56, SLPS_015.10 or .11, MEM_CARD.BIN, ENDING.BIN, STAGE6.BIN,\n"
+            "TITLE.BIN, or a raw table (.msg). Disc folders: USA (SLUS-00748, SLUS-00756) or Japanese\n"
+            "(SLPS-01510, SLPS-01511). Nothing is written inside --root or any game disc folder.\n");
     return 2;
 }
 
@@ -615,7 +620,7 @@ static int cmd_render(const char* path, const char* table, int entry, const Opts
     char err[MSG_ERR];
     char exepath[MSG_PATH];
     int stage;
-    int disc;
+    int version;
     int rc = 1;
     if (!o->out || !o->root)
     {
@@ -629,12 +634,12 @@ static int cmd_render(const char* path, const char* table, int entry, const Opts
     memset(&exe, 0, sizeof(exe));
     t = msg_file_table(&f, table);
     stage = o->stage ? o->stage : f.stage ? f.stage : 1;
-    disc = msg_disc_of_root(o->root);
+    version = msg_version_of_root(o->root);
     if (!t || entry < 0 || entry >= t->nent)
     {
         fprintf(stderr, "msg: %s has no message [%s %d]\n", path, table, entry);
     }
-    else if (disc < 0)
+    else if (version < 0)
     {
         fprintf(stderr, "msg: %s is not a disc folder\n", o->root);
     }
@@ -644,7 +649,7 @@ static int cmd_render(const char* path, const char* table, int entry, const Opts
     }
     else
     {
-        snprintf(exepath, sizeof(exepath), "%s\\SLUS_007.%s", o->root, disc ? "56" : "48");
+        snprintf(exepath, sizeof(exepath), "%s\\%s", o->root, msg_exe_names[version]);
         s = &t->seg[t->ent[entry]];
         MsgShow show;
         memset(&opt, 0, sizeof(opt));

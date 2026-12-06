@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_font.c
  */
@@ -406,9 +407,10 @@ void msg_draw(const MsgFont* f, const unsigned char* body, int n, const MsgDrawO
 /*
     Width of the card_mes string of entry as MEM_CARD.C Mess_center_x and Mess_width add it up: bytes
     below 0xEE only (the second byte of a two byte glyph is counted as a glyph of its own), the argument
-    of 0xFD, 0xFB, 0xFA, 0xF9 and 0xF8 skipped, up to the first 0xFE. max limits the bytes read.
+    of 0xFD, 0xFB, 0xFA, 0xF9 and 0xF8 skipped, up to the first 0xFE. max limits the bytes read. prop is
+    the Mode argument of Mess_center_x: Prop_tbl widths, else 14 for every byte counted.
 */
-static int card_width(const MsgTable* t, int entry, int max)
+static int card_width(const MsgTable* t, int entry, int max, int prop)
 {
     int s = entry < t->nent ? t->ent[entry] : t->nseg;
     int i = 0;
@@ -436,7 +438,7 @@ static int card_width(const MsgTable* t, int entry, int max)
         }
         else if (c < 0xEE)
         {
-            w += c < 0x57 ? g_prop[c][1] : 14;
+            w += prop && c < 0x57 ? g_prop[c][1] : 14;
         }
     }
     return w;
@@ -450,6 +452,68 @@ static void place(MsgShow* s, int x, int y, int color)
         s->at[s->n].y = y;
         s->at[s->n].color = color;
         s->n++;
+    }
+}
+
+/* Japanese build: x of the name of a file list row and of the text after it (MEM_CARD.C) */
+#define MC_JP_NAME_X    0x45
+#define MC_JP_INFO_X    0x7D
+
+/* colour of the file list row names, entries 31..41 */
+static const unsigned char g_card_name_color[11] = {4, 2, 4, 2, 3, 0, 1, 1, 1, 1, 1};
+
+/* the card_mes strings of the Japanese discs: fixed width except the identity window (68..73) */
+static void card_show_jp(const MsgTable* t, int e, MsgShow* s)
+{
+    /* x is centred on the width of string "by" (-1: dx is the x), plus dx */
+    static const struct
+    {
+        short entry;
+        short by;
+        short dx;
+        short y;
+        short color;
+    } at[] = {
+        {0, 3, 0, 0x90, 0}, {1, 3, 0, 0x90, 0}, {2, 3, 0, 0x60, 0}, {2, 2, 0, 0x14, 0}, {3, 3, 0, 0x78, 0},
+        {3, 3, 0, 0x14, 0}, {5, 5, 0, 0x40, 0}, {6, 6, 0, 0x40, 0}, {7, 7, 0, 0xC0, 0}, {8, 8, 0, 0xB2, 1},
+        {9, -1, 0x8B, 0xC4, 0}, {9, 10, 0, 0x74, 0}, {10, -1, 0x8B, 0xD6, 0}, {10, 10, 0, 0x8C, 0},
+        {11, 11, 0, 0x40, 1}, {12, -1, 0x61, 0x60, 0}, {13, -1, 0x61, 0x78, 0}, {14, 15, 0, 0x60, 0},
+        {15, 15, 0, 0x78, 0}, {16, 16, 0, 0xCA, 0}, {18, 18, 0, 0x40, 1}, {19, 19, 0, 0x54, 1},
+        {66, -1, 0x16, 0x24, 0}, {67, -1, 0x16, 0x24, 0}, {68, 73, -7, 0x2C, 0}, {69, 73, -7, 0x78, 0},
+        {70, 73, 7, 0x40, 0}, {71, 73, 7, 0x54, 0}, {72, 73, 7, 0x8C, 0}, {73, 73, 7, 0xA0, 0}
+    };
+    size_t i;
+    s->prop = e >= 68 && e <= 73;
+    s->note = "Mess_print from MEM_CARD.C; x is centred as Mess_center_x does it.";
+    for (i = 0; i < sizeof(at) / sizeof(at[0]); i++)
+    {
+        if (at[i].entry == e)
+        {
+            int x = at[i].by < 0 ? at[i].dx
+                    : ((320 - card_width(t, at[i].by, 256, at[i].by == 73)) >> 1) + at[i].dx;
+            place(s, x, at[i].y, at[i].color);
+        }
+    }
+    if (e >= 20 && e <= 30)
+    {
+        int x = (320 - card_width(t, e, 256, 0)) >> 1;
+        place(s, x, 0x60, 1);
+        place(s, x, 0xC4, 1);
+        s->note = "Error message: Mess_print from MEM_CARD.C, centred.";
+    }
+    else if (e == 17 || (e >= 31 && e <= 41))
+    {
+        place(s, MC_JP_NAME_X, 0x38, e == 17 ? 0 : g_card_name_color[e - 31]);
+        s->note = "Copied by length into the file list row (MEM_CARD.C); first row shown, rows are 20 apart.";
+    }
+    else if (e >= 42 && e <= 63)
+    {
+        place(s, MC_JP_INFO_X + (e == 42 ? 0 : card_width(t, 42, 4, 0)), 0x38, 0);
+        s->note = "Copied by length into the file list row after the name (MEM_CARD.C); first row shown.";
+    }
+    if (!s->n)
+    {
+        s->note = "No code in MEM_CARD.C prints this string.";
     }
 }
 
@@ -473,35 +537,41 @@ static void card_show(const MsgTable* t, int e, MsgShow* s)
         {70, 70, -5, 0x40, 0}, {71, 70, -5, 0x54, 0}, {72, 70, -5, 0x8C, 0}, {73, 70, -5, 0xA0, 0},
         {74, 75, 0, 0xB2, 0}, {75, 75, 0, 0xC0, 0}
     };
-    static const unsigned char name_color[11] = {4, 2, 4, 2, 3, 0, 1, 1, 1, 1, 1};
-    int w34 = card_width(t, 34, 256);
-    int name_x = (0x68 - w34) / 2 + 0x25;
+    int w34;
+    int name_x;
     size_t i;
+    if (t->src->region == MSG_REGION_JP)
+    {
+        card_show_jp(t, e, s);
+        return;
+    }
+    w34 = card_width(t, 34, 256, 1);
+    name_x = (0x68 - w34) / 2 + 0x25;
     s->prop = 1;
     s->note = "Mess_print from MEM_CARD.C; x is centred as Mess_center_x does it.";
     for (i = 0; i < sizeof(at) / sizeof(at[0]); i++)
     {
         if (at[i].entry == e)
         {
-            int x = at[i].by < 0 ? at[i].dx : ((320 - card_width(t, at[i].by, 256)) >> 1) + at[i].dx;
+            int x = at[i].by < 0 ? at[i].dx : ((320 - card_width(t, at[i].by, 256, 1)) >> 1) + at[i].dx;
             place(s, x, at[i].y, at[i].color);
         }
     }
     if (e >= 20 && e <= 30)
     {
-        int x = (320 - card_width(t, e, 256)) >> 1;
+        int x = (320 - card_width(t, e, 256, 1)) >> 1;
         place(s, x, 0x60, 1);
         place(s, x, 0xC4, 1);
         s->note = "Error message: Mess_print from MEM_CARD.C, centred.";
     }
     else if (e == 17 || (e >= 31 && e <= 41))
     {
-        place(s, name_x, 0x38, e == 17 ? 0 : name_color[e - 31]);
+        place(s, name_x, 0x38, e == 17 ? 0 : g_card_name_color[e - 31]);
         s->note = "Copied by length into the file list row (MEM_CARD.C); first row shown, rows are 20 apart.";
     }
     else if (e >= 42 && e <= 63)
     {
-        place(s, name_x + w34 + (e == 42 ? 0 : card_width(t, 42, 4)), 0x38, 0);
+        place(s, name_x + w34 + (e == 42 ? 0 : card_width(t, 42, 4, 1)), 0x38, 0);
         s->note = "Copied by length into the file list row after the name (MEM_CARD.C); first row shown.";
     }
     if (!s->n)
@@ -543,6 +613,26 @@ void msg_show(const MsgTable* t, int entry, MsgShow* s)
         s->prop = 1;
         s->note = "Name_disp from St_disp_name (STATUS.C), also spliced into messages by {item}. The item box"
                   " list prints names at its own positions.";
+    }
+    else if (!strcmp(name, "door_msg") && t->src->region == MSG_REGION_JP)
+    {
+        /* DOOR.C prints one of the two strings at the same place, without proportional widths */
+        s->prop = 0;
+        if (entry < 2)
+        {
+            place(s, 0x20, 200, 0);
+        }
+        s->note = "Mess_print during the door animation (DOOR.C).";
+    }
+    else if (!strcmp(name, "pc_mes") && t->src->region == MSG_REGION_JP)
+    {
+        /* PC_EVENT.C Computer200: the upper line takes entries 1, 3 and 5, the lower line the others */
+        s->prop = 0;
+        if (entry < 10)
+        {
+            place(s, 0x22, entry == 1 || entry == 3 || entry == 5 ? 0xB9 : 0xC9, 0);
+        }
+        s->note = "Caption on the computer screen: Mess_print from PC_EVENT.C (Computer200).";
     }
     else if (!strcmp(name, "door_msg"))
     {
@@ -658,19 +748,22 @@ int msg_layout_check(const MsgTable* t, int entry, const unsigned char* body, in
         snprintf(msg[count++], 160, "a page has %d lines and reaches y=%d, below the screen edge at %d", lines, bottom,
                  MSG_SCREEN_H);
     }
-    if (count < 2 && s.n && t->src && !strcmp(t->src->name, "card_mes") && entry >= 31 && entry <= 41 && entry != 34)
+    if (count < 2 && s.n && t->src && !strcmp(t->src->name, "card_mes") && entry >= 31 && entry <= 41
+        && (t->src->region == MSG_REGION_JP || entry != 34))
     {
+        int jp = t->src->region == MSG_REGION_JP;
         MsgDrawOpt opt;
         MsgLayout info;
-        int column = card_width(t, 34, 256);
+        /* USA: the width of string 34. Japan: the fixed distance to the text after the name */
+        int column = jp ? MC_JP_INFO_X - MC_JP_NAME_X : card_width(t, 34, 256, 1);
         memset(&opt, 0, sizeof(opt));
         msg_show_opt(t, entry, &s, 0, &opt);
         msg_draw(NULL, body, n, &opt, NULL, &info);
-        /* the last glyph cell is 14 wide whatever its advance */
-        if (info.max_right - opt.x > column + 14)
+        /* a proportional last glyph cell is 14 wide whatever its advance; a fixed one is its advance */
+        if (info.max_right - opt.x > column + (jp ? 0 : 14))
         {
-            snprintf(msg[count++], 160, "the name is wider than the column MEM_CARD.C takes from string 34 (%d pixels)",
-                     column);
+            snprintf(msg[count++], 160, jp ? "the name is wider than the column MEM_CARD.C leaves for it (%d pixels)"
+                     : "the name is wider than the column MEM_CARD.C takes from string 34 (%d pixels)", column);
         }
     }
     return count;

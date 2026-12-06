@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\scd\SCD_OP.H
  */
@@ -18,9 +19,10 @@
 
     Each entry gives the opcode, the length of the whole record (opcode byte included, little endian),
     the handler that executes it (function and source file in Bio2\prog), the number of call sites in the 500
-    retail room files, what it does, and each parameter with its record offset, type (u = unsigned,
-    s = signed, 8 or 16 bit) and meaning. The prototypes can be regenerated and checked against the
-    opcode table of the tool with "scd -g" and "scd -v".
+    retail room files of the two USA discs (SLUS-00748, SLUS-00756; the Japanese rooms are not counted),
+    what it does, and each parameter with its record offset, type (u = unsigned, s = signed, 8 or 16 bit)
+    and meaning. The prototypes can be regenerated and checked against the opcode table of the tool with
+    "scd -g" and "scd -v".
 
     Return types. The predicate opcodes (Ck, Cmp, Dir_ck, Member_cmp, Sce_key_ck, Sce_trg_ck,
     Keep_Item_ck, Sce_Item_cmp, Sce_em_pos_ck, Poison_ck) and Work_copy return int and are the

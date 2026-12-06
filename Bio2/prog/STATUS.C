@@ -442,10 +442,12 @@ VOID Status_init_m(VOID)
     {
         G.Player.Status_flg |= 1;
     }
+#ifndef LOCALE_JA_JP
     if (G.SaveData.Key_idx != 0x02)
     {
         Flg_on(&G.SaveData.Weapon_mugen, 0x1F);
     }
+#endif
     if ((G.Status_flg & STAT_SCENARIO_B) != 0)
     {
         Map_info[0x11].pMap_data[4].W = 44;

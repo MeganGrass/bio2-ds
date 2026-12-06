@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_core.h
  */
@@ -17,6 +18,10 @@
     distinct string start, in file order: segment k is the bytes from its start to the next one. A
     segment is a body (up to and including its terminator) and a tail (anything after it, kept as it
     is). The text of a message is its body; nothing that was not edited is generated again.
+
+    Four discs are known, as versions 0..3: bit 0 is the disc (Leon, Claire), bit 1 the region (USA,
+    Japan). Both regions hold the Japanese and the English message sets; the fixed tables differ in
+    place, and some in size, count or language, so the catalogue has one row per table and region.
 
     Functions that can fail return 0 and write the reason to err (MSG_ERR bytes). Success is 1.
     Paths are UTF-8 (msg.manifest sets the process code page).
@@ -39,6 +44,10 @@
 #define MSG_LANG_ENGLISH    1       /* proportional advance */
 #define MSG_LANG_PAIRS      2       /* even entries Japanese, odd entries English (branch options) */
 
+#define MSG_REGION_US       0       /* SLUS-00748, SLUS-00756 */
+#define MSG_REGION_JP       1       /* SLPS-01510, SLPS-01511 */
+#define MSG_VERSIONS        4       /* region * 2 + disc */
+
 #define MSG_KIND_RDT        0
 #define MSG_KIND_FIXED      1       /* executable or overlay with fixed-capacity tables */
 #define MSG_KIND_RAW        2       /* a file that is one table */
@@ -60,11 +69,12 @@ typedef struct
     int named;      /* a section of an applied text file named it */
 } MsgSeg;
 
-/* one fixed table of a disc file; the two-element offsets are Leon, Claire */
+/* one fixed table of a disc file of one region; the two-element offsets are Leon, Claire */
 typedef struct
 {
     const char* name;
     const char* file;       /* NULL for the executable, else the name in COMMON\BIN */
+    int region;             /* MSG_REGION_ */
     long data[2];
     long size;
     long ofs[2];
@@ -120,8 +130,11 @@ void msg_buf_free(MsgBuf* b);
 
 int msg_read_file(const char* path, unsigned char** data, long* n, char* err);
 
-/* 0 Leon, 1 Claire, -1 when dir has neither executable */
-int msg_disc_of_root(const char* dir);
+/* the executable names, by version */
+extern const char* const msg_exe_names[MSG_VERSIONS];
+
+/* the version (0..3) of the executable in dir, -1 when it has none of them */
+int msg_version_of_root(const char* dir);
 
 /* 1 when path may be written under the rules of msg_write_file */
 int msg_path_writable(const char* path, const char* root, char* err);

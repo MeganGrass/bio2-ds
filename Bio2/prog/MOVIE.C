@@ -31,6 +31,9 @@
 
 extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 
+#ifdef LOCALE_JA_JP
+#include "DEF\ja-jp\CAPTION_TBL.H"
+#endif
 #include "DEF\MOVIE_TBL.H"
 
 // movie work data: no initialisers, so all of it is placed in bss
@@ -43,6 +46,9 @@ UCHAR* pMovie_result;   // command result byte, points into Ret_Value
 UCHAR Ret_Value[8];     // command result staging buffer
 DslATV* pAtv;           // CD audio mix levels passed to DsMix
 DslFILE* pFile;         // set by Init_movie_work, never read
+#ifdef LOCALE_JA_JP
+CAPTION* pCaption;      // subtitle state, in the movie work memory after pVm_frm
+#endif
 
 VOID Init_movie_work(ULONG Id)
 {
@@ -74,8 +80,14 @@ VOID Init_movie_work(ULONG Id)
     pVm_frm = (VM_FRAME*)pBuff;
     G.Movie_id = Id;
     G.Movie_Isrgb24 = pMovie_tbl->Isrgb24;
+#ifdef LOCALE_JA_JP
+    pCaption = (CAPTION*)(pVm_frm + 1);
+    pFile = (DslFILE*)(pCaption + 1);
+    pAtv = (DslATV*)(pFile + 1);
+#else
     pFile = (DslFILE*)(pVm_frm + 1);
     pAtv = (DslATV*)(pVm_frm + 4);
+#endif
     pWork->Movie_w = pMovie_tbl->Disp_w;
     pMovie_result = Ret_Value;
     pWork->Rno = 0;
@@ -112,10 +124,14 @@ VOID Init_movie_work(ULONG Id)
         pWork->Eom = 0;
     }
 
+#ifdef LOCALE_JA_JP
+    pWork->Movie_volume = pMovie_tbl->Volume;
+#else
     // movie volume is the table volume scaled by the BGM volume setting (percent). The USHORT and UCHAR
     // operands promote to int, so the division by 100 is signed; the product is at most 65535 * 255, so
     // it is never negative and the quotient equals the unsigned one.
     pWork->Movie_volume = pMovie_tbl->Volume * Volume_Bgm / 100;
+#endif
     pWork->Frame = 0;
     pWork->Free0 = 0;
     pWork->Movie_cancel = pMovie_tbl->Cancel;
@@ -162,6 +178,9 @@ static VOID Movie_init(VOID)
     {
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
+#ifdef LOCALE_JA_JP
+        Caption_set(Movie_tbl[G.Movie_id].Caption_id);
+#endif
         if (pDisp->Isrgb24 == 1)
         {
             if (pDisp->Attribute & 4)
@@ -202,6 +221,9 @@ static VOID Movie_init(VOID)
     {
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
+#ifdef LOCALE_JA_JP
+        Caption_set(Movie_tbl[G.Movie_id].Caption_id);
+#endif
         if (Open_movie(G.Movie_id))
         {
             Movie_end();
@@ -283,7 +305,11 @@ static VOID Movie_main(VOID)
         Main.Padoff_stop_flg[1][1] = 0;
         break;
     case 0:
+#ifdef LOCALE_JA_JP
+        if (!(pWork->Movie_cancel && (Pad_set(), G.Padd & PAD_START)))
+#else
         if (!(((pDisp->Attribute & 2) || pWork->Frame >= 61) && pWork->Movie_cancel && (Pad_set(), G.Padd & PAD_START)))
+#endif
         {
             break;
         }
@@ -564,6 +590,9 @@ static VOID RuntoImage(VOID)
     pDisp->Rect.y += pDisp->Pos_y;
     DecDCTin((ULONG*)pWork->Rl_buff[pWork->Cbuf_id], G.Movie_Isrgb24);
     DecDCTout((ULONG*)pWork->pImage_buff, pDisp->Size);
+#ifdef LOCALE_JA_JP
+    Caption_print(pVm_frm->No);
+#endif
     DecDCTinSync(0);
 }
 
@@ -688,3 +717,186 @@ static LONG CdReset2(LONG Mode)
     } while (DsControlB(DslSeekL, (UCHAR*)&Loc, NULL) == 0 || DsControlB(DslPause, NULL, NULL) == 0);
     return 1;
 }
+
+#ifdef LOCALE_JA_JP
+static VOID Caption_set(USHORT Caption_tbl_no)
+{
+    CAPTION* pCap;  // local alias for global pCaption
+    UCHAR* pBuff;   // caption work memory, past the movie work buffers
+    CAPTION* pHead; // second alias, for the buffer setup
+
+    if (Caption_tbl_no == CAPTION_NONE)
+    {
+        pCaption->End_of_jimaku = 1;
+        return;
+    }
+
+    pCap = pCaption;
+    pCap->End_of_jimaku = 0;
+    pBuff = (UCHAR*)MOVIE_FRAME_BUF0;
+    if (Movie_tbl[G.Movie_id].Work_top != 0)
+    {
+        pBuff = (UCHAR*)G.pFree_work;
+    }
+    pBuff += CAPTION_WORK_OFS;
+    pBuff += Movie_tbl[G.Movie_id].Rl_size;
+    if (Vm_disp.Attribute & 0x100)
+    {
+        pBuff += Movie_tbl[G.Movie_id].Rl_size;
+    }
+    pHead = pCap;
+    pHead->pSuper_buff = pBuff;
+
+    if (Caption_tbl_no & CAPTION_RAW)
+    {
+        // the file is the image itself
+        pHead->pBuff = pBuff;
+        pHead->Decomp_size = 0;
+        pHead->Decomp_end = 1;
+    }
+    else
+    {
+        do {} while (0); // empty statement; it affects the generated code, keep it
+        pHead->pBuff = pBuff + CAPTION_IMAGE_SIZE * 3;
+        pHead->Decomp_end = 0;
+        pHead->Decomp_size = 0;
+    }
+
+    pCaption->pTbl_ptr = Caption_list[Caption_tbl_no & CAPTION_INDEX].pTbl_ptr;
+    Cd_read(Caption_list[Caption_tbl_no & CAPTION_INDEX].Filecode, (ULONG*)pCaption->pBuff, 0, (UCHAR*)"CAPTION");
+}
+
+static VOID Caption_print(ULONG Frame_no)
+{
+    CAPTION_TBL* pTbl = pCaption->pTbl_ptr; // current caption
+    RECT Rect;                             // VRAM area of the caption
+    ULONG y;                               // top of the display buffer being drawn
+
+    if (pCaption->End_of_jimaku)
+    {
+        return;
+    }
+    if (Frame_no < pTbl->Start_frame)
+    {
+        return;
+    }
+
+    if (Frame_no < pTbl->Start_frame + pTbl->Disp_count)
+    {
+        switch (pCaption->Decomp_end)
+        {
+        case 0:
+            Decomp_caption(pCaption->pBuff, CAPTION_STEP);
+            break;
+
+        case 1:
+        case 2:
+            // draw into each of the two display buffers
+            // x and y are one word store and w and h another
+            if (Main.Db[0].Draw.ofs[1] == 0)
+            {
+                y = (G.Cbuf_id != 0) ? 0xF0 : 0;
+            }
+            else
+            {
+                y = (G.Cbuf_id == 0) ? 0xF0 : 0;
+            }
+            *(ULONG*)&Rect = ((y + pTbl->Pos_y) << 16) + pTbl->Pos_x;
+            if (Movie_tbl[G.Movie_id].Caption_id & CAPTION_RAW)
+            {
+                *(ULONG*)&Rect.w = CAPTION_WH_RAW;
+            }
+            else
+            {
+                *(ULONG*)&Rect.w = CAPTION_WH;
+            }
+            LoadImage(&Rect, (ULONG*)pCaption->pSuper_buff);
+            pCaption->Decomp_end++;
+            break;
+        }
+    }
+    else
+    {
+        switch (pCaption->Decomp_end - 3)
+        {
+        case 0:
+        case 1:
+            // erase from each of the two display buffers
+            if (Main.Db[0].Draw.ofs[1] == 0)
+            {
+                y = (G.Cbuf_id != 0) ? 0xF0 : 0;
+            }
+            else
+            {
+                y = (G.Cbuf_id == 0) ? 0xF0 : 0;
+            }
+            *(ULONG*)&Rect = ((y + pTbl->Pos_y) << 16) + pTbl->Pos_x;
+            if (Movie_tbl[G.Movie_id].Caption_id & CAPTION_RAW)
+            {
+                *(ULONG*)&Rect.w = CAPTION_WH_RAW;
+            }
+            else
+            {
+                *(ULONG*)&Rect.w = CAPTION_WH;
+            }
+            ClearImage(&Rect, 0, 0, 0);
+            pCaption->Decomp_end++;
+            break;
+
+        case 2:
+            // advance to the next caption
+            pCaption->Decomp_end = 0;
+            pCaption->pTbl_ptr++;
+            if (pCaption->pTbl_ptr->Start_frame == CAPTION_TBL_END)
+            {
+                pCaption->End_of_jimaku = 1;
+            }
+            break;
+        }
+    }
+}
+
+static VOID Decomp_caption(UCHAR* pAdr, ULONG Size)
+{
+    UCHAR* pDst;  // next output pixel, 3 bytes each
+    USHORT Count; // pixels written by this call
+    UCHAR Run;    // zero pixels still to write
+
+    Count = 0;
+    pDst = pCaption->pSuper_buff + pCaption->Decomp_size * 3;
+    if (pCaption->Decomp_size + Size > CAPTION_IMAGE_SIZE)
+    {
+        Size = CAPTION_IMAGE_SIZE - pCaption->Decomp_size;
+    }
+
+    for (; Count < Size; pAdr++)
+    {
+        Count++;
+        pDst[0] = pDst[1] = pDst[2] = *pAdr;
+        pDst += 3;
+        // two zero bytes are followed by the number of further zero pixels
+        if (*pAdr == 0 && pAdr[1] == 0)
+        {
+            pDst[0] = pDst[1] = pDst[2] = 0;
+            pDst += 3;
+            pAdr += 2;
+            Count++;
+            Run = *pAdr;
+            Count += Run;
+            for (; Run != 0; Run--)
+            {
+                pDst[0] = pDst[1] = pDst[2] = 0;
+                pDst += 3;
+            }
+        }
+    }
+
+    pCaption->Decomp_size += Count;
+    if (pCaption->Decomp_size >= CAPTION_IMAGE_SIZE)
+    {
+        pCaption->Decomp_size = 0;
+        pCaption->Decomp_end = 1;
+    }
+    pCaption->pBuff = pAdr;
+}
+#endif

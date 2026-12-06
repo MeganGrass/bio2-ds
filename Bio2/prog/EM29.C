@@ -37,8 +37,9 @@ static CODE_PTR Em29_mv_br[5];    // movement branch routines, indexed by Routin
 static CODE_PTR Em29_mv[5];    // movement routines
 static CODE_PTR Em29_die[2];    // death routines
 
-// large-motor power indexed by Hold_num; [31] being nonzero also enables the fade,
-// and [32] is the fading power used after the player's death
+// large-motor power indexed by Hold_num. outside LOCALE_JA_JP, [31] being nonzero also
+// enables the fade, and [32] is the fading power used after the player's death
+// (LOCALE_JA_JP reads neither)
 static ULONG Em29_vib_pow[33] =
 {
     0,     // 0 //
@@ -152,15 +153,19 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         if (G.Player.Life > 0 && !(G.System_flg & SYS_GAME_OVER))
         {
             Pad_vib_set1(1, Em29_vib_pow[Hold_num], 0);
+#ifndef LOCALE_JA_JP
             Em29_vib_pow[32] = 190;
+#endif
         }
         else
         {
+#ifndef LOCALE_JA_JP
             Pad_vib_set1(1, Em29_vib_pow[32], 0);
             if (G.Cbuf_id && Em29_vib_pow[31])
             {
                 Em29_vib_pow[32]--;
             }
+#endif
             Em29_vib_cnt++;
         }
     }

@@ -322,7 +322,26 @@ CODE_PTR Select_light_proc_tbl[4] = // Select_light_ctrl state routines
 ULONG Select_moji_end = 0;    // message print finished flag
 
 // filler bytes between Select_moji_end and Select_view, not referenced by code. the explicit initializer makes cc1psx
-// emit them as .data content (the values differ between the disc builds) for the matching build
+// emit them as .data content (the values differ between the builds) for the matching build
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
+{
+    0x00,     // 0 //
+    0x00,     // 1 //
+    0x00,     // 2 //
+    0x00      // 3 //
+};
+#else
+UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
+{
+    0x05,     // 0 //
+    0x00,     // 1 //
+    0x01,     // 2 //
+    0x12      // 3 //
+};
+#endif
+#else
 #ifdef DISC2
 UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end and Select_view
 {
@@ -339,6 +358,7 @@ UCHAR Select_view_pad[4] =    // alignment padding bytes between Select_moji_end
     0xFD,     // 2 //
     0xDC      // 3 //
 };
+#endif
 #endif
 
 SELECT_VIEW Select_view;    // camera used by Select_view_init and Select_pl_trans

@@ -3,7 +3,7 @@
  *  Complete Decompilation (MIPS R3000A ASM -> C)
  *
  *  Sony PlayStation (1994)
- *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire), SLPS-01510 (Japan)
  *
  *  tools\cpe2exe.c
  */
@@ -11,7 +11,8 @@
 /*
     Builds a PS-X EXE from the PSYLINK CPE of the main executable.
 
-    usage: cpe2exe SLUS.CPE SLUS_007.48 [MAINEND_HEX]
+    usage: cpe2exe [-japan] SLUS.CPE SLUS_007.48 [MAINEND_HEX]
+      -japan (optional): write the Japan area region string instead of the North America one.
       MAINEND_HEX (optional): first address after the main image. Chunks at or above it are overlay
       payloads and are skipped. Without it the main image is the run of chunks from the lowest
       address up to the first gap over 1 MB. SLUS has a 1.4 MB gap before the DIESPR overlay; the
@@ -32,6 +33,8 @@ typedef unsigned int u32;
 
 #define TADDR 0x80010000u
 #define HDR_SIZE 0x800u
+#define REGION_US "Sony Computer Entertainment Inc. for North America area"
+#define REGION_JP "Sony Computer Entertainment Inc. for Japan area"
 
 typedef struct
 {
@@ -155,10 +158,17 @@ int main(int argc, char** argv)
     u8 hdr[HDR_SIZE];
     FILE* out;
     size_t i;
+    const char* region = REGION_US;
 
+    if (argc > 1 && strcmp(argv[1], "-japan") == 0)
+    {
+        region = REGION_JP;
+        argv++;
+        argc--;
+    }
     if (argc < 3)
     {
-        die("usage: cpe2exe SLUS.CPE OUT [MAINEND_HEX]");
+        die("usage: cpe2exe [-japan] SLUS.CPE OUT [MAINEND_HEX]");
     }
     if (argc >= 4)
     {
@@ -315,8 +325,7 @@ int main(int argc, char** argv)
     put32(hdr + 24, TADDR);
     put32(hdr + 28, size);
     put32(hdr + 48, 0x801ffff0u);
-    memcpy(hdr + 0x4c, "Sony Computer Entertainment Inc. for North America area",
-           strlen("Sony Computer Entertainment Inc. for North America area"));
+    memcpy(hdr + 0x4c, region, strlen(region));
 
     out = fopen(argv[2], "wb");
     if (!out)

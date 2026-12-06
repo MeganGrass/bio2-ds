@@ -1157,7 +1157,7 @@ static VOID Em30_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if ((L_pos_ckXZM(&pP_ptr->Workm, &G.Player.Pos_x, 800, &Sv0) || L_pos_ckXZM(&pP_ptr->Workm, &G.Player.Pos_x, 800, &Sv1)) && !G.Player.Damage_cnt)
 
             {
-                Pl_life_down(20, 1);
+                Pl_life_down(EM30_MV03_DAMAGE, 1);
                 *(LONG*)&G.Player.Routine_0 = 0x10502;
                 G.Player.Move_no = 5;
                 G.Player.Move_cnt = 5;
@@ -3803,6 +3803,21 @@ static VOID Em30_hand(ENEMY_WORK* pEm, MATRIX* pM)
 }
 
 // Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+#ifdef OVL_33
+const UCHAR Em30_pad_33_0 = 0xAD, Em30_pad_33_1 = 0xDF;
+#else
+const UCHAR Em30_pad_00_0 = 0xA8, Em30_pad_00_1 = 0x01;
+#endif
+#else
+#ifdef OVL_33
+const UCHAR Em30_pad_33_0 = 0x40, Em30_pad_33_1 = 0x14;
+#else
+const UCHAR Em30_pad_00_0 = 0x69, Em30_pad_00_1 = 0x79;
+#endif
+#endif
+#else
 #ifdef DISC2
 #ifdef OVL_33
 const UCHAR Em30_pad_33_0 = 0x00, Em30_pad_33_1 = 0xC0;
@@ -3814,5 +3829,6 @@ const UCHAR Em30_pad_00_0 = 0xFF, Em30_pad_00_1 = 0x88;
 const UCHAR Em30_pad_33_0 = 0x40, Em30_pad_33_1 = 0x10;
 #else
 const UCHAR Em30_pad_00_0 = 0x39, Em30_pad_00_1 = 0x37;
+#endif
 #endif
 #endif

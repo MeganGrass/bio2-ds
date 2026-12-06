@@ -184,8 +184,8 @@ VOID Status_init(VOID);
 /*
     loads the status-screen TIMs and the icons of the 10 inventory slots, sets up St.Dmode,
     resets St routine state, sets player Status_flg bit 0 when the equipped slot's count is
-    nonzero and Weapon_mugen bit 0x1F when Key_idx is not 2, and adjusts map layout entries
-    and map flags for the game mode
+    nonzero and Weapon_mugen bit 0x1F when Key_idx is not 2 (that bit is not set with
+    LOCALE_JA_JP), and adjusts map layout entries and map flags for the game mode
 */
 VOID Status_init_m(VOID);
 
@@ -379,5 +379,12 @@ VOID Tama_reload(VOID);
     calculation reads both cursors again after the Add_cp_x* store
 */
 VOID Check_cursol_distance(register ULONG type);
+
+// button that closes the status screen
+#ifdef LOCALE_JA_JP
+#define ST_EXIT_TRG (G.Padd1_trg & PAD_START)
+#else
+#define ST_EXIT_TRG (G.Key_trg & KEY_STATUS)
+#endif
 
 #endif // STATUS_H

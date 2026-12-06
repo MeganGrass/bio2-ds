@@ -40,7 +40,12 @@ USHORT Stage6_tim_tbl[3] = { OPEN05_TIM, OPEN06_TIM, OPEN07_TIM };
 
 #include "DEF\STG6_XA.H"
 
+#ifdef LOCALE_JA_JP
 #ifndef DISC2
+// disc 1 only: initialised bytes no code reads
+UCHAR Stage6_unused_data[4] = { 0xE8, 0x2B, 0x30, 0x4E };
+#endif
+#elif !defined(DISC2)
 // disc 1 only: initialised bytes no code reads
 UCHAR Stage6_unused_data[4] = { 0x06, 0x4F, 0x6C, 0x64 };
 #endif
@@ -572,10 +577,12 @@ static VOID Stage6_set_disp(UCHAR disp, CHAR clr_other)
         {
             pObj->disp = 0;
         }
+#ifndef LOCALE_JA_JP
         if (pObj->type != 0x10)
         {
             pObj->disp = 0;
         }
+#endif
         idx++;
         pObj++;
     } while (idx < (UINT)(INT)Stage6_obj_num);

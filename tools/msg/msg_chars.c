@@ -4,13 +4,16 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_chars.c
  */
 
 /*
-    The glyph codes and the characters they stand for, as the comments of the Bio2\def\MSG_*.H headers
-    read them (legend: MSG_MESS.H). A code that no header shows is not listed and is written as {g:XXXX}.
+    The glyph codes and the characters they stand for, as the comments of the message headers read them
+    (MSG_*.H in Bio2\def, Bio2\def\en-us and Bio2\def\ja-jp; legend: Bio2\def\MSG_MESS.H). The USA and
+    Japanese discs have the same font sheets, so one table serves both. A code that no header shows is
+    not listed and is written as {g:XXXX}.
 */
 
 #include "msg_text.h"
@@ -123,6 +126,8 @@ const MsgChar msg_chars[] = {
     {0x006D, "ぬ"},
     {0x006F, "の"},
     {0x0070, "は"},
+    {0x0072, "ふ"},
+    {0x0073, "敗"},
     {0x0074, "ほ"},
     {0x0075, "ま"},
     {0x0076, "み"},
@@ -150,6 +155,7 @@ const MsgChar msg_chars[] = {
     {0x0094, "ば"},
     {0x0095, "び"},
     {0x0096, "ぶ"},
+    {0x0097, "空"},
     {0x00A4, "ゅ"},
     {0x00A6, "っ"},
     {0x00A7, "ア"},
@@ -215,9 +221,11 @@ const MsgChar msg_chars[] = {
     {0x00EA, "ピ"},
     {0x00EB, "プ"},
     {0x00EC, "ペ"},
+    {0x00ED, "ポ"},
     {0xEE04, "ァ"},
     {0xEE05, "ィ"},
     {0xEE07, "ェ"},
+    {0xEE08, "ォ"},
     {0xEE09, "ャ"},
     {0xEE0A, "ュ"},
     {0xEE0B, "ョ"},
@@ -362,13 +370,16 @@ const MsgChar msg_chars[] = {
     {0xEF72, "殊"},
     {0xEF73, "金"},
     {0xEF74, "歯"},
+    {0xEF75, "編"},
     {0xEF76, "古"},
     {0xEF77, "査"},
     {0xEF78, "状"},
     {0xEF79, "況"},
     {0xEF7A, "待"},
+    {0xEF7B, "暗"},
     {0xEF7C, "処"},
     {0xEF7D, "水"},
+    {0xEF7E, "第"},
     {0xEF7F, "場"},
     {0xEF80, "研"},
     {0xEF81, "究"},
@@ -376,6 +387,9 @@ const MsgChar msg_chars[] = {
     {0xEF83, "備"},
     {0xEF84, "姿"},
     {0xEF85, "必"},
+    {0xEF86, "存"},
+    {0xEF87, "者"},
+    {0xEF88, "失"},
     {0xEF89, "報"},
     {0xEF8A, "手"},
     {0xEF8B, "告"},

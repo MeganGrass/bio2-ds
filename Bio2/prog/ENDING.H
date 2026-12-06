@@ -130,7 +130,8 @@ typedef struct
 // Ending_result_flg_set:
 //   flg     bit 0 draw, bit 2 colour fades in, bit 3 colour fades out (no code sets bit 3).
 //           Ending_result_flg_set stores Val (0, 1 or 5) and Ending_fade_unk stores 0 or 5 (draw + fade in).
-//   attr    bit 0x20 keeps the record off (its flg is cleared every frame).
+//   attr    bit 0x20 keeps the record off (its flg is cleared every frame); not tested in the
+//           Japanese build.
 //   ot      ordering-table index, the quads go to G.pOt1 + ot.
 //   row     row number in Ending_glyph_idx_tbl (the row starts after `row` 0xFF bytes).
 //   x       screen x of the first glyph; each glyph advances it by its w.
@@ -207,9 +208,9 @@ static VOID Ending_fade_unk(VOID);
 
 /*
     draw every result record (of 33) whose flg bit 0 is set, one quad per
-    glyph of its row, applying its colour fade; records with attr bit 0x20
-    are switched off. Then draws the time digits if the CONGRATULATIONS
-    record is on
+    glyph of its row, applying its colour fade; except in the Japanese
+    build, records with attr bit 0x20 are switched off. Then draws the time
+    digits if the CONGRATULATIONS record is on
  */
 static VOID Ending_draw_score(VOID);
 
@@ -221,8 +222,8 @@ static VOID Ending_draw_rank(VOID);
 
 /*
     for result records 0-30: store Val in flg where the Slot_mask bit is set,
-    else zero it if Clr_sw is nonzero; records with attr bit 0x20 are always
-    zeroed
+    else zero it if Clr_sw is nonzero; except in the Japanese build, records
+    with attr bit 0x20 are always zeroed
  */
 static VOID Ending_result_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw);
 
@@ -277,8 +278,8 @@ static VOID Ending_fade_set(INT Fade_no, USHORT Ctrl, UINT Col, ULONG* pPos);
 /*
     per-frame timeline of Ending_main: at count 0 reset the message state,
     start fade 0 and wait 90 frames; at fixed counts switch pairs of stat
-    records on and off (no visible effect: every record is disabled by its
-    option bit 0x20), and load END17.TIM as background if Sce_timer is 3;
+    records on and off (no visible effect in the English build: every record
+    is disabled by its option bit 0x20), and load END17.TIM as background if Sce_timer is 3;
     then count one frame
  */
 static VOID Ending_timeline(VOID);
@@ -294,14 +295,15 @@ static VOID Ending_main(VOID);
 /*
     draw a semi-transparent quad for each of the 12 stat records at
     Ending_stat_work whose shown flag is set; with the records of
-    Ending_stat_rec_tbl the flag always stays 0, so nothing is drawn
+    Ending_stat_rec_tbl the flag always stays 0 in the English build, so
+    nothing is drawn there
  */
 static VOID Ending_moji_draw(VOID);
 
 /*
     for the 12 stat records: store Val in the shown flag where the Slot_mask
-    bit is set, else zero it if Clr_sw is nonzero; records with option bit
-    0x20 are always zeroed
+    bit is set, else zero it if Clr_sw is nonzero; except in the Japanese
+    build, records with option bit 0x20 are always zeroed
  */
 static VOID Ending_stat_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw);
 

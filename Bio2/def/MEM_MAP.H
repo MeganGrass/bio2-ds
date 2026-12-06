@@ -147,6 +147,11 @@
 #define TITLE_BG_WORK_BUF     ((ULONG*)0x80132420)             // TIT_BG.TIM, kept for Title_bg_reload
 #define TITLE_ROOM_SND_BUF    ((UCHAR*)0x80168000)             // ROOM800.SND
 #define TITLE_INIT_TBL_BUF    ((UCHAR*)0x8018D270)             // INIT_TBL.DAT, ends at 0x80190000
-#define TITLE_PRIM_BUF        ((SPRT2*)0x8018F040)             // Title_prim primitive buffer (Prim_work_buf)
+// Title_prim primitive buffer (Prim_work_buf); it ends at 0x80190000, and the Japanese build has two more cells
+#ifdef LOCALE_JA_JP
+#define TITLE_PRIM_BUF        ((SPRT2*)0x8018EFC0)
+#else
+#define TITLE_PRIM_BUF        ((SPRT2*)0x8018F040)
+#endif
 
 #endif      // MEM_MAP_H

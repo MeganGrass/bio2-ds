@@ -948,7 +948,7 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                     Ck ^= 1;
                 }
 
-                Pl_life_down(20, 1);
+                Pl_life_down(EM31_MV02_DAMAGE, 1);
 
                 *(LONG*)&G.Player.Routine_0 = ((Ck | 2) << 8) + 2;
 
@@ -3719,6 +3719,21 @@ static VOID Em31_hand_left(ENEMY_WORK* pEm, MATRIX* pM)
 }
 
 // Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+#ifdef OVL_34
+const UCHAR Em31_pad_34 = 0x80;
+#else
+const UCHAR Em31_pad_00 = 0x00;
+#endif
+#else
+#ifdef OVL_34
+const UCHAR Em31_pad_34 = 0xBF;
+#else
+const UCHAR Em31_pad_00 = 0x3C;
+#endif
+#endif
+#else
 #ifdef DISC2
 #ifdef OVL_34
 const UCHAR Em31_pad_34 = 0xFB;
@@ -3728,5 +3743,6 @@ const UCHAR Em31_pad_34 = 0xFB;
 const UCHAR Em31_pad_34 = 0x74;
 #else
 const UCHAR Em31_pad_00 = 0xC1;
+#endif
 #endif
 #endif

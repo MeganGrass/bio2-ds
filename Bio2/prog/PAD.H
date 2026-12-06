@@ -38,7 +38,8 @@ extern UCHAR Ex_demo_skip;      // while set, Pad_set ignores the demo-ending pr
     press or the end of the data ends the demo, with a reset request when not
     in game, unless Ex_demo_skip is set), add the analog stick directions and
     set Ana_mode, map buttons to G.Key through Key_type, derive the trigger
-    words and update SYS_PAD_REPEAT
+    words and update SYS_PAD_REPEAT. the Japanese build zeroes the motor
+    levels on every call and does not test G.Dummy8_3[0]
  */
 VOID Pad_set(VOID);
 

@@ -25,7 +25,7 @@ struct tagEDT_TABLE_WORK
 struct tagSEQCTR
 {
     UCHAR Flg;     // sequence state: 0 loaded or stopped, 1 playing, 2 stopped by control command 2, 4 paused by
-                   // command 4, 5 paused by Snd_bgm_pause; 6 and up is a fade countdown (set to 15 or 50) that stops
+                   // command 4, 5 paused by Snd_bgm_pause (USA only); 6 and up is a fade countdown (set to 15 or 50) that stops
                    // the sequence and becomes 0 on reaching 5. Snd_bgm_set also tests for 0xFF
     UCHAR Ctrl;    // 0xFF: disabled (Snd_bgm_ctr and Snd_bgm_play_ck skip it); 0: Snd_bgm_play_ck resumes it; otherwise
                    // the control bits of the room's BGM byte
@@ -99,7 +99,9 @@ typedef struct tagEDT_TABLE_WORK EDT_TABLE_WORK;
  * with the arms buffer). */
 extern EDT_TABLE_WORK* pEdt_adr[6];    // per-bank EDT table pointers
 extern UCHAR Fade_rtn;                 // BGM fade state (0 idle, 1 fading, 2 done)
+#ifndef LOCALE_JA_JP
 extern ULONG Cd_watchdog_cnt;          // CD stall counter, bumped by Snd_cd_watchdog
+#endif
 
 // Globals defined in SND.C
 extern SCHAR Vab_id[7];             // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
@@ -141,10 +143,10 @@ VOID Snd_sys_init2(VOID);
 VOID Snd_sys_Allvoff(VOID);
 
 /*
-    resets fade state, Snd_sys_once, Snd_cd_on and the default volumes, marks
-    all VAB slots closed (without closing them), clears Se_pri and Entory, and
-    sets the door and arms EDT pointers while zeroing those of banks 2, 3
-    and 5
+    resets fade state, Snd_sys_once, Snd_cd_on (not in Japanese disc 1) and the default
+    volumes, marks all VAB slots closed (without closing them), clears Se_pri
+    and Entory, and sets the door and arms EDT pointers while zeroing those of
+    banks 2, 3 and 5
  */
 VOID Snd_sys_init_sub(VOID);
 
@@ -351,6 +353,7 @@ INT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z);
 SHORT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z);
 #endif
 
+#ifndef LOCALE_JA_JP
 /*
     with Resume 0, pauses the BGM sequences that are playing (Flg 5); otherwise
     resumes the ones it paused
@@ -362,5 +365,6 @@ VOID Snd_bgm_pause(INT Resume);
     command-completed event (0xF0000009, 0x20)
  */
 VOID Snd_cd_watchdog(VOID);
+#endif      // LOCALE_JA_JP
 
 #endif // SND_H

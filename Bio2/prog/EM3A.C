@@ -872,8 +872,8 @@ static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!(pEm->Timer2 & 3))
         {
-            pEm->Timer3 -= 3;
-            if (Pl_life_down(3, 0) == 2)
+            pEm->Timer3 -= EM3A_SUCK_DAMAGE;
+            if (Pl_life_down(EM3A_SUCK_DAMAGE, 0) == 2)
             {
                 Em3a_Pl_to_die(0);
                 *(SHORT*)&pEm->Routine_2 = 2;
@@ -2560,7 +2560,7 @@ static ULONG Bodyatck_ck(ENEMY_WORK* pEm)
     if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
     {
         Snd_se_enem(4, pEm);
-        if (Pl_life_down(20, 0) != 2)
+        if (Pl_life_down(EM3A_BODY_DAMAGE, 0) != 2)
         {
             Em3a_Pl_to_dmg(0, Cdir_ck(pEm, &G.Player));
             Pad_vib_set0(3, 0);     // Dual Shock vibration
@@ -2578,7 +2578,7 @@ static ULONG Bodyatck_ck(ENEMY_WORK* pEm)
         if (Touch_ck_main(pEm, 1, 0x73A, 0x180))
         {
             Snd_se_enem(4, pEm);
-            if (Spl_life_down(20, 0) != 2)
+            if (Spl_life_down(EM3A_BODY_DAMAGE, 0) != 2)
             {
                 Em3a_Pl_to_dmg(1, Cdir_ck(pEm, G.pEnemy[1]));
                 return 1;

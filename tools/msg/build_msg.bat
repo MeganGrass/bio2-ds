@@ -1,12 +1,13 @@
 @echo off
 rem tools\msg\build_msg.bat - builds tools\msg\msg.exe, the message (MSG) tool: editor with no arguments, command line tool otherwise.
+rem For the USA discs (SLUS-00748, SLUS-00756) and the Japanese discs (SLPS-01510, SLPS-01511).
 rem
 rem     tools\msg\msg_main.c    entry point
 rem     tools\msg\msg_cli.c     command line tool and the text file (msg_cli.h)
 rem     tools\msg\msg_core.c    files, tables, room splice, write guard (msg_core.h)
 rem     tools\msg\msg_tables.c  the tables of the executable and the overlays
 rem     tools\msg\msg_text.c    tagged text codec (msg_text.h)
-rem     tools\msg\msg_chars.c   glyph code to character table, from the Bio2\def\MSG_*.H comments
+rem     tools\msg\msg_chars.c   glyph code to character table, from the message header comments in Bio2\def
 rem     tools\msg\msg_font.c    fonts, layout, rendering (msg_font.h)
 rem     tools\msg\msg_ui.c      editor: main window, menus, layout, settings (msg_gui.h is the shared header)
 rem     tools\msg\msg_doc.c     editor: document, undo, problems, save, export, search

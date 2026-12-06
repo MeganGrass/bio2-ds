@@ -3079,6 +3079,21 @@ static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 }
 
 // Trailing read-only bytes that follow the template data in the overlay image; never referenced.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+#ifdef OVL_2B
+const UCHAR Em28_pad_2B_0 = 0x00, Em28_pad_2B_1 = 0x8E, Em28_pad_2B_2 = 0xFE;
+#else
+const UCHAR Em28_pad_00_0 = 0xBA, Em28_pad_00_1 = 0xBA, Em28_pad_00_2 = 0xBA;
+#endif
+#else
+#ifdef OVL_2B
+const UCHAR Em28_pad_2B_0 = 0x00, Em28_pad_2B_1 = 0x41, Em28_pad_2B_2 = 0xF8;
+#else
+const UCHAR Em28_pad_00_0 = 0x07, Em28_pad_00_1 = 0x07, Em28_pad_00_2 = 0x08;
+#endif
+#endif
+#else
 #ifdef DISC2
 #ifdef OVL_2B
 const UCHAR Em28_pad_2B_0 = 0x04, Em28_pad_2B_1 = 0x00, Em28_pad_2B_2 = 0x00;
@@ -3090,5 +3105,6 @@ const UCHAR Em28_pad_00_0 = 0x00, Em28_pad_00_1 = 0x41, Em28_pad_00_2 = 0x00;
 const UCHAR Em28_pad_2B_0 = 0x72, Em28_pad_2B_1 = 0x65, Em28_pad_2B_2 = 0x5F;
 #else
 const UCHAR Em28_pad_00_0 = 0x00, Em28_pad_00_1 = 0x94, Em28_pad_00_2 = 0x08;
+#endif
 #endif
 #endif

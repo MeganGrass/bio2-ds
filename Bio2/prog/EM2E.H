@@ -27,6 +27,13 @@ struct tagEM2E_HAND
     SHORT Fz;    // copied to the hand's Set_fz
 };
 
+// reaction used for damage types 4-7 and run by the gnml and fire reactions
+#ifdef LOCALE_JA_JP
+#define EM2E_DMG_LIGHT  Em2e_dmg_ftl
+#else
+#define EM2E_DMG_LIGHT  Em2e_dmg_nml
+#endif
+
 #ifdef OVL_31
 #define EM_MAIN      Em22e            // overlay 0x31's entry point
 #define PLDAMEGE_EM  Pldamage_Em22e   // overlay 0x31's player-damage callback
@@ -320,6 +327,7 @@ static VOID Em2e_dmg_combo(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     gnml hit reaction: adds a type-2 blood effect on part 11 or 5, then the normal reaction
+    (with LOCALE_JA_JP, the knockback reaction)
 */
 static VOID Em2e_dmg_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
@@ -330,13 +338,16 @@ static VOID Em2e_dmg_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Set_dmg_fire(ENEMY_WORK *pEm, ULONG type, LONG max);
 
 /*
-    fire hit reaction: adds six type-2 effects, then the normal reaction
+    fire hit reaction: adds six type-2 effects, then the normal reaction (with
+    LOCALE_JA_JP, the knockback reaction)
 */
 static VOID Em2e_dmg_fire(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     acid hit reaction: the normal reaction, then a hand request addressed to one random
-    hand of 0-3 and two type-7 effects
+    hand of 0-3 and two type-7 effects. with LOCALE_JA_JP the knockback reaction runs in
+    place of the normal one, and the request and effects are made only while Routine_3
+    is 0 (it is then set to 1) or Sick_flg is set
 */
 static VOID Em2e_dmg_H2SO4(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 

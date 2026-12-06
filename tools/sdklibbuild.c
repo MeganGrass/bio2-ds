@@ -79,8 +79,8 @@ static SDKROOTS g_sdk;   /* each PSY-Q revision's install root -- from tools\sdk
 
 /*
     Where this tool writes the finished custom library -- OBJ\PSX\SDKLIB by default, or SDKLIB_DIR
-    (set by setup.bat to tools\custom-sdk, a persistent location outside the ephemeral OBJ tree, so
-    the custom library is built once and reused by every later compile instead of every time).
+    (set by setup.bat to tools\custom-sdk, a persistent location outside the build\PlayStation tree that make clean
+    removes, so the custom library is built once and reused by every later compile instead of every time).
 */
 static char g_sdklib_dir[MAX_PATH] = "OBJ\\PSX\\SDKLIB";
 

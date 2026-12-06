@@ -336,9 +336,18 @@ VOID Game_loop(VOID)
                     G.System_flg |= SYS_CONFIG;
                     G.Status_flg |= STAT_STATUS_SCREEN;
                 }
+#ifdef LOCALE_JA_JP
+                if ((G.Padd1_trg & PAD_START) && !(G.Status_flg & STAT_CINESCO))
+                {
+                    G.Status_flg |= STAT_STATUS_SCREEN;
+                }
+#endif
                 if ((G.Key_trg & KEY_STATUS) && !(G.Status_flg & STAT_CINESCO))
                 {
                     G.Status_flg |= STAT_STATUS_SCREEN;
+#ifdef LOCALE_JA_JP
+                    St.St_type = 3;
+#endif
                 }
                 if (G.Status_flg & STAT_STATUS_SCREEN)
                 {

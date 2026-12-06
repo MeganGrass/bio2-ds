@@ -20,7 +20,7 @@
     is not listed.
 
     The stubs go into the output directory: argv[1], else the OUT environment variable, else
-    OBJ\PSX\DS\DISC1. Missing directories are created, parents first.
+    build\PlayStation\disc-1-en-us. Missing directories are created, parents first.
 
     usage: gen_overlay_id [OUTDIR]   (run from the project root, like the Makefile does)
 */
@@ -81,7 +81,7 @@ int main(int argc, char** argv)
     const char* outdir = (argc > 1) ? argv[1] : getenv("OUT");
     if (!outdir || !outdir[0])
     {
-        outdir = "OBJ\\PSX\\DS\\DISC1";
+        outdir = "build\\PlayStation\\disc-1-en-us";
     }
 
     static const struct { const char* name, *hexid; } FIXED[] =

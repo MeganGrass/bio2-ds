@@ -22,6 +22,13 @@ typedef struct
 // dispatch through the routine table: Esp_tblj[idx]()
 #define ESP_TBLJ_CALL(idx) (Esp_tblj[(idx)]())
 
+// number of sparks Esp_3e spawns
+#ifdef LOCALE_JA_JP
+#define ESP_3E_SPARKS 31
+#else
+#define ESP_3E_SPARKS 19
+#endif
+
 // ground height cached in the 4-byte word at ESP_WORK+0x14
 #define ESP_GROUND_Y(p) (*(LONG*)&(p)->Free4)
 
@@ -424,7 +431,7 @@ VOID Esp_3c(VOID);
 VOID Esp_3d(VOID);
 
 /*
-    sets Game.Plight_flg, spawns up to 19 sparks stepping Hot_y by 0x1B0 with
+    sets Game.Plight_flg, spawns up to ESP_3E_SPARKS sparks stepping Hot_y by 0x1B0 with
     random Cdir_y/z, then kills the effect
  */
 VOID Esp_3e(VOID);

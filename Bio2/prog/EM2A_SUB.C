@@ -334,10 +334,12 @@ static ULONG Em2a_Att_ck(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT E
     register PARTS_W* pParts = pEm->pSin_parts_ptr;    // enemy parts array
     register ULONG Dis;    // distance from the player to the attack part
 
+#ifndef LOCALE_JA_JP
     if (G.Player.Life < 0)
     {
         return 0;
     }
+#endif
     Dis = SquareRoot0((G.Player.Pos_x - pParts[Parts_no].Workm.t[0]) * (G.Player.Pos_x - pParts[Parts_no].Workm.t[0]) + (G.Player.Pos_z - pParts[Parts_no].Workm.t[2]) * (G.Player.Pos_z - pParts[Parts_no].Workm.t[2]));
     EF(pEm)->Pold_x = pParts[Parts_no].Workm.t[0];
     EF(pEm)->Pold_z = pParts[Parts_no].Workm.t[2];
@@ -362,10 +364,12 @@ static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, 
     register SHORT Old_x;    // part X position saved from the previous call
     register SHORT Old_z;    // part Z position saved from the previous call
 
+#ifndef LOCALE_JA_JP
     if (G.Player.Life < 0)
     {
         return 0;
     }
+#endif
     Old_x = EF(pEm)->Pold_x;
     Old_z = EF(pEm)->Pold_z;
     EF(pEm)->Pold_x = pParts[Parts_no].Workm.t[0];

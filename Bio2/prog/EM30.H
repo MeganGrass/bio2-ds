@@ -61,6 +61,12 @@ struct tagEM30_PARTS_FREE
 #define PLDIE_EM       Pldie_Em130
 #endif
 
+#ifdef LOCALE_JA_JP
+#define EM30_MV03_DAMAGE  15    // life taken by Em30_mv03's hit
+#else
+#define EM30_MV03_DAMAGE  20    // life taken by Em30_mv03's hit
+#endif
+
 // EM30_FREE.Etc_flg bits (EM30.C)
 #define EM30_EF_IKARI          0x0001  // Em30_mv01/02/03/04/05: selects the aggressive "ikari" attack animation/voice; forced on every frame by EM30_EF_LOW_LIFE; cleared in Em30_mv02/03/04 once the grab attack lands
 #define EM30_EF_DM_HIT         0x0002  // Em30_Damage: hit-flinch active, Dm_cnt counting down via Dm_timer0 in EM_MAIN
@@ -158,7 +164,7 @@ static VOID Em30_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em30_mv03_br(ENEMY_WORK* pEm);
 
 /*
-    Routine_1 3, short swipe: hits for 20 non-lethal damage with a knockback, then walks
+    Routine_1 3, short swipe: hits for EM30_MV03_DAMAGE non-lethal damage with a knockback, then walks
 */
 static VOID Em30_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

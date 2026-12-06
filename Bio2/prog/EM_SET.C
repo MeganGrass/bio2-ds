@@ -31,7 +31,7 @@ UCHAR Emd_name[50] = "d:/bio2/room/emd/em000.emd";
 // EMD texture filename template; not referenced by any code
 UCHAR Emd_tim_name[50] = "d:/bio2/room/emd/em000.tim";
 
-#include "DEF\ROOM_EM.H"
+#include "DEF\EM_ROOM.H"
 
 // Size of one ENEMY_WORK
 #define EM_WORK_SIZE 0x248
@@ -45,6 +45,13 @@ UCHAR Emd_tim_name[50] = "d:/bio2/room/emd/em000.tim";
 // Address inside an overlay bank, recomputed fresh rather than shared
 // between equal expressions.
 #define EM_OVA(b, o) ({ UCHAR* a_ = &Em_ov_bank[b][o]; __asm__("" : "=r"(a_) : "0"(a_)); (CODE_PTR)a_; })
+
+// offset in the Em2a overlay of the routine Em_move_tbl_set stores for Id 0x2A
+#ifdef LOCALE_JA_JP
+#define EM2A_ENTRY_OFS 0x1178
+#else
+#define EM2A_ENTRY_OFS 0x1194
+#endif
 
 VOID Enemy_work_set(VOID)
 {
@@ -381,7 +388,7 @@ VOID Em_move_tbl_set(VOID)
     G.Em_ov_mtbl[0][0x17] = EM_OVA(0, 0x0E0); EM_BARRIER();
     G.Em_ov_mtbl[0][0x18] = EM_OVA(0, 0x0FC); EM_BARRIER();
     G.Em_ov_mtbl[0][0x19] = EM_OVA(0, 0x078); EM_BARRIER();
-    G.Em_ov_mtbl[0][0x1A] = EM_OVA(0, 0x1194); EM_BARRIER();
+    G.Em_ov_mtbl[0][0x1A] = EM_OVA(0, EM2A_ENTRY_OFS); EM_BARRIER();
     G.Em_ov_mtbl[0][0x1B] = EM_OVA(0, 0x187C); EM_BARRIER();
     G.Em_ov_mtbl[0][0x1C] = EM_OVA(0, 0x004); EM_BARRIER();
     p_b0_18 = EM_OVA(0, 0x018);
@@ -428,7 +435,7 @@ VOID Em_move_tbl_set(VOID)
     G.Em_ov_mtbl[1][0x17] = EM_OVA(1, 0x0E0); EM_BARRIER();
     G.Em_ov_mtbl[1][0x18] = EM_OVA(1, 0x0FC); EM_BARRIER();
     G.Em_ov_mtbl[1][0x19] = EM_OVA(1, 0x078); EM_BARRIER();
-    G.Em_ov_mtbl[1][0x1A] = EM_OVA(1, 0x1194); EM_BARRIER();
+    G.Em_ov_mtbl[1][0x1A] = EM_OVA(1, EM2A_ENTRY_OFS); EM_BARRIER();
     G.Em_ov_mtbl[1][0x1B] = EM_OVA(1, 0x187C); EM_BARRIER();
     G.Em_ov_mtbl[1][0x1C] = EM_OVA(1, 0x004); EM_BARRIER();
     p_b1_18 = EM_OVA(1, 0x018);

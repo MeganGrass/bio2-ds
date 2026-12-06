@@ -80,8 +80,26 @@ PAGE_SPR Ending_stat_glyph_tbl[14] =
 // 12 stat-display records of 8 bytes (0x60 bytes). Ending_moji_draw and
 // Ending_stat_flg_set walk them through Ending_stat_work in steps of 8: byte +0 is the shown
 // flag, byte +1 bit 0x20 disables the record, +3 is the glyph index, +4 and +6 the screen x
-// and y. Byte +2 is never read. Every record has bit 0x20 set (0x20 and 0x21 alike), so
-// Ending_stat_flg_set always leaves the shown flag 0 and no record is drawn.
+// and y. Byte +2 is never read. In the English build every record has bit 0x20 set (0x20 and
+// 0x21 alike), so Ending_stat_flg_set always leaves the shown flag 0 and no record is drawn; the
+// Japanese build has the bit clear and does not test it.
+#ifdef LOCALE_JA_JP
+ENDING_STAT_REC Ending_stat_rec_tbl[12] =
+{
+    { 0x00, 0x00, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
+    { 0x00, 0x01, 0x02, 0, 0x0020, 0x00B4 },   // 1 //
+    { 0x00, 0x00, 0x02, 1, 0x0020, 0x00B4 },   // 2 //
+    { 0x00, 0x01, 0x02, 1, 0x0020, 0x00B4 },   // 3 //
+    { 0x00, 0x00, 0x02, 2, 0x0020, 0x00B4 },   // 4 //
+    { 0x00, 0x01, 0x02, 2, 0x0020, 0x00B4 },   // 5 //
+    { 0x00, 0x00, 0x02, 3, 0x0020, 0x00B4 },   // 6 //
+    { 0x00, 0x01, 0x02, 3, 0x0020, 0x00B4 },   // 7 //
+    { 0x00, 0x00, 0x02, 4, 0x0020, 0x00B4 },   // 8 //
+    { 0x00, 0x01, 0x02, 4, 0x0020, 0x00B4 },   // 9 //
+    { 0x00, 0x00, 0x02, 5, 0x0020, 0x00B4 },   // 10 //
+    { 0x00, 0x01, 0x02, 5, 0x0020, 0x00B4 }    // 11 //
+};
+#else
 ENDING_STAT_REC Ending_stat_rec_tbl[12] =
 {
     { 0x00, 0x20, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
@@ -97,6 +115,7 @@ ENDING_STAT_REC Ending_stat_rec_tbl[12] =
     { 0x00, 0x20, 0x02, 5, 0x0020, 0x00B4 },   // 10 //
     { 0x00, 0x21, 0x02, 5, 0x0020, 0x00B4 }    // 11 //
 };
+#endif
 
 // 22 row pointers in entry order; entries 1, 6, 17, 18 and 20 share Ending_msg_row_fe.
 UCHAR* Ending_msg_row_tbl[22] =
@@ -434,9 +453,17 @@ UCHAR Ending_msg_char_cnt_tbl[300] =
 // uw/vh are the texture width/height, w/h the screen width/height (equal except on the three
 // reward images, glyphs 54..56).
 
+// result record slot mask Ending_fade_unk hands to the fade-in after the result page when a
+// reward item was not already owned
+#ifdef LOCALE_JA_JP
+#define END_REWARD_SLOT_MASK 0x01DC0000
+#else
+#define END_REWARD_SLOT_MASK 0x01BC0000
+#endif
+
 // Records of Ending_result_rec_tbl that the code addresses by number. The text of each record is its
 // row in Ending_glyph_idx_tbl (see the table comments below).
-#define END_REC_RANK      4    // records 4..8: rank letters "A".."E", record END_REC_RANK + Ending_rank_sel_0
+#define END_REC_RANK      4    // records 4..8: rank letters "A".."E" ("S", "A".."D" in Japanese), record END_REC_RANK + Ending_rank_sel_0
 #define END_REC_LEON_A    9    // "LEON A"
 #define END_REC_CLAIRE_A  10   // "CLAIRE A"
 #define END_REC_LEON_B    11   // "LEON B"
@@ -450,12 +477,12 @@ UCHAR Ending_msg_char_cnt_tbl[300] =
 #define END_REC_HUNK      31   // "HUNK"
 #define END_REC_TOFU      32   // "TOFU"
 
-// Font and image glyphs of the result screen, 62 records; records 57..61 are not reached through
-// Ending_glyph_idx_tbl. Ending_glyph_idx_tbl holds glyphs 0..56 (largest 0x38, row 29), and
-// Ending_draw_rank reads glyphs 23..38 through the time digits (Ending_score_set stores
-// digit + 23, 32, 28, 0x24 and 0x26). No code writes the index list, so nothing else can be drawn.
-// The letters noted below are the ones the rows of Ending_glyph_idx_tbl spell; for the digits,
-// glyph = digit + 23.
+// Font and image glyphs of the result screen, 62 records. Ending_draw_rank reads glyphs 23..38
+// through the time digits (Ending_score_set stores digit + 23, 32, 28, 0x24 and 0x26). The English
+// Ending_glyph_idx_tbl holds glyphs 0..56 (largest 0x38, row 29), so records 57..61 are not
+// reached; the Japanese one also draws glyph 14 ('P'), 39..42 (character names) and 60..61 (rows
+// 30 and 31). No code writes the index list. The letters noted below are the ones the rows spell;
+// for the digits, glyph = digit + 23.
 //      tpage   clut    u     v     uw    vh    w     h
 OP_MOJI_TBL Ending_glyph_Tbl[62] =
 {
@@ -473,7 +500,7 @@ OP_MOJI_TBL Ending_glyph_Tbl[62] =
     { 0x000E, 0x79C0, 0x8C, 0x00, 0x0E, 0x0E, 0x0E, 0x0E },   // 11 'M'
     { 0x000E, 0x79C0, 0x9A, 0x00, 0x0D, 0x0E, 0x0D, 0x0E },   // 12 'N'
     { 0x000E, 0x79C0, 0xA8, 0x00, 0x0E, 0x0E, 0x0E, 0x0E },   // 13 'O'
-    { 0x000E, 0x79C0, 0xB7, 0x00, 0x0B, 0x0E, 0x0B, 0x0E },   // 14 not used by the rows or the digit code
+    { 0x000E, 0x79C0, 0xB7, 0x00, 0x0B, 0x0E, 0x0B, 0x0E },   // 14 'P' (Japanese rows only)
     { 0x000E, 0x79C0, 0xC5, 0x00, 0x0D, 0x0E, 0x0D, 0x0E },   // 15 'R'
     { 0x000E, 0x79C0, 0xD4, 0x00, 0x0A, 0x0E, 0x0A, 0x0E },   // 16 'S'
     { 0x000E, 0x79C0, 0xE1, 0x00, 0x0C, 0x0E, 0x0C, 0x0E },   // 17 'T'
@@ -498,10 +525,10 @@ OP_MOJI_TBL Ending_glyph_Tbl[62] =
     { 0x000E, 0x79C0, 0xF0, 0x0E, 0x0A, 0x0E, 0x0A, 0x0E },   // 36 time separator (Ending_label_chr_a/b)
     { 0x000E, 0x79C0, 0x98, 0x20, 0x0A, 0x0E, 0x0A, 0x0E },   // 37 not used by the rows or the digit code
     { 0x000E, 0x79C0, 0xF1, 0x20, 0x08, 0x0E, 0x08, 0x0E },   // 38 blank (word gap in the rows)
-    { 0x000E, 0x79C0, 0x00, 0x20, 0x2A, 0x0E, 0x2A, 0x0E },   // 39 not used by the rows or the digit code
-    { 0x000E, 0x79C0, 0x38, 0x20, 0x2A, 0x0E, 0x2A, 0x0E },   // 40 not used by the rows or the digit code
-    { 0x000E, 0x79C0, 0x00, 0x20, 0x38, 0x0E, 0x38, 0x0E },   // 41 not used by the rows or the digit code
-    { 0x000E, 0x79C0, 0x38, 0x20, 0x38, 0x0E, 0x38, 0x0E },   // 42 not used by the rows or the digit code
+    { 0x000E, 0x79C0, 0x00, 0x20, 0x2A, 0x0E, 0x2A, 0x0E },   // 39 image, Japanese rows only
+    { 0x000E, 0x79C0, 0x38, 0x20, 0x2A, 0x0E, 0x2A, 0x0E },   // 40 image, Japanese rows only
+    { 0x000E, 0x79C0, 0x00, 0x20, 0x38, 0x0E, 0x38, 0x0E },   // 41 image, Japanese rows only
+    { 0x000E, 0x79C0, 0x38, 0x20, 0x38, 0x0E, 0x38, 0x0E },   // 42 image, Japanese rows only
     { 0x000C, 0x7980, 0x00, 0x00, 0xFE, 0x30, 0xFE, 0x30 },   // 43 image
     { 0x000C, 0x7980, 0x00, 0x30, 0xFE, 0x20, 0xFE, 0x20 },   // 44 image
     { 0x000C, 0x7980, 0x00, 0x50, 0xFE, 0x20, 0xFE, 0x20 },   // 45 image
@@ -519,15 +546,15 @@ OP_MOJI_TBL Ending_glyph_Tbl[62] =
     { 0x000E, 0x79C0, 0x80, 0x20, 0x0A, 0x0E, 0x0A, 0x0E },   // 57
     { 0x000E, 0x79C0, 0x8C, 0x20, 0x0E, 0x0E, 0x0E, 0x0E },   // 58
     { 0x000E, 0x79C0, 0x9C, 0x20, 0x0A, 0x0E, 0x0A, 0x0E },   // 59
-    { 0x000E, 0x79C0, 0x00, 0x30, 0x2A, 0x0E, 0x2A, 0x0E },   // 60
-    { 0x000E, 0x79C0, 0x2A, 0x30, 0x38, 0x0E, 0x38, 0x0E }    // 61
+    { 0x000E, 0x79C0, 0x00, 0x30, 0x2A, 0x0E, 0x2A, 0x0E },   // 60 image, Japanese row 30
+    { 0x000E, 0x79C0, 0x2A, 0x30, 0x38, 0x0E, 0x38, 0x0E }    // 61 image, Japanese row 31
 };
 
 // The 33 records of the result screen. Ending_draw_score walks records 0..0x20, and
 // Ending_result_flg_set covers records 0..30 (one slot-mask bit each); records 31 and
-// 32 are set by number. Records 2, 3, 22, 25, 26, 29 and 30 have attr bit 0x20 and are never
-// shown, including where the slot masks of cases 9, 12, 15, 18 and 20 of Ending_fade_unk name
-// them.
+// 32 are set by number. Records 2, 3, 22, 25, 26, 29 and 30 have attr bit 0x20. In the English
+// build they are never shown, including where the slot masks of cases 9, 12, 15, 18 and 20 of
+// Ending_fade_unk name them; the Japanese build does not test the bit.
 //      flg  attr  ot  row   x    y    colour
 ENDING_RESULT_REC Ending_result_rec_tbl[33] =
 {
@@ -535,15 +562,22 @@ ENDING_RESULT_REC Ending_result_rec_tbl[33] =
     { 0x00, 0x00, 10, 17,  32,  97, 0x00000000 },   // 1: row 17, image glyph 44
     { 0x00, 0x20, 10, 18,  32, 180, 0x00808080 },   // 2: row 18, image glyph 45
     { 0x00, 0x20, 10, 19,  32, 180, 0x00808080 },   // 3: row 19, image glyph 46
-    { 0x00, 0x00, 10,  7, 240,  76, 0x00000000 },   // 4: row  7, "A" (END_REC_RANK)
-    { 0x00, 0x00, 10,  8, 240,  76, 0x00000000 },   // 5: row  8, "B"
-    { 0x00, 0x00, 10,  9, 240,  76, 0x00000000 },   // 6: row  9, "C"
-    { 0x00, 0x00, 10, 10, 240,  76, 0x00000000 },   // 7: row 10, "D"
-    { 0x00, 0x00, 10, 11, 240,  76, 0x00000000 },   // 8: row 11, "E"
+    { 0x00, 0x00, 10,  7, 240,  76, 0x00000000 },   // 4: row  7, rank 0 letter (END_REC_RANK)
+    { 0x00, 0x00, 10,  8, 240,  76, 0x00000000 },   // 5: row  8, rank 1 letter
+    { 0x00, 0x00, 10,  9, 240,  76, 0x00000000 },   // 6: row  9, rank 2 letter
+    { 0x00, 0x00, 10, 10, 240,  76, 0x00000000 },   // 7: row 10, rank 3 letter
+    { 0x00, 0x00, 10, 11, 240,  76, 0x00000000 },   // 8: row 11, rank 4 letter
+#ifdef LOCALE_JA_JP
+    { 0x00, 0x00, 10,  2, 224, 108, 0x00000000 },   // 9: row  2, "LEON A"
+    { 0x00, 0x00, 10,  3, 224, 108, 0x00000000 },   // 10: row  3, "CLAIRE A"
+    { 0x00, 0x00, 10,  4, 219, 108, 0x00000000 },   // 11: row  4, "LEON B"
+    { 0x00, 0x00, 10,  5, 219, 108, 0x00000000 },   // 12: row  5, "CLAIRE B"
+#else
     { 0x00, 0x00, 10,  2, 210, 108, 0x00000000 },   // 9: row  2, "LEON A"
     { 0x00, 0x00, 10,  3, 201, 108, 0x00000000 },   // 10: row  3, "CLAIRE A"
     { 0x00, 0x00, 10,  4, 210, 108, 0x00000000 },   // 11: row  4, "LEON B"
     { 0x00, 0x00, 10,  5, 201, 108, 0x00000000 },   // 12: row  5, "CLAIRE B"
+#endif
     { 0x00, 0x00, 10,  0,  60,  25, 0x00000000 },   // 13: row  0, "CONGRATULATIONS!!"
     { 0x00, 0x00, 10,  6,  30,  76, 0x00000000 },   // 14: row  6, "RANKING"
     { 0x00, 0x00, 10,  1,  30, 108, 0x00000000 },   // 15: row  1, "CLEAR GAME"
@@ -554,7 +588,7 @@ ENDING_RESULT_REC Ending_result_rec_tbl[33] =
     { 0x00, 0x12, 10, 29, 216,  80, 0x00000000 },   // 20: row 29, image glyph 56 (END_REC_ITEM_C)
     { 0x00, 0x00, 10, 21,  32, 150, 0x00808080 },   // 21: row 21, image glyph 48
     { 0x00, 0x20, 10, 22,  32, 150, 0x00808080 },   // 22: row 22, image glyph 49
-    { 0x00, 0x00, 10, 14,  99,  30, 0x00808080 },   // 23: row 14, "YOUR REWARD"
+    { 0x00, 0x00, 10, 14,  99,  30, 0x00808080 },   // 23: row 14, "YOUR REWARD" ("WEAPON GET" in Japanese)
     { 0x00, 0x00, 10, 15,  71, 200, 0x00808080 },   // 24: row 15, "CHECK ITEM BOX!!"
     { 0x00, 0x20, 10, 20,  32, 180, 0x00808080 },   // 25: row 20, image glyph 47
     { 0x00, 0x20, 10, 20,  32, 180, 0x00808080 },   // 26: row 20, image glyph 47
@@ -566,9 +600,189 @@ ENDING_RESULT_REC Ending_result_rec_tbl[33] =
     { 0x00, 0x00, 10, 31, 217, 108, 0x00000000 }    // 32: row 31, "TOFU" (END_REC_TOFU)
 };
 
-// Glyph index rows of the result records, each ended by 0xFF.
+// Glyph index rows of the result records, each ended by 0xFF. In the Japanese build the
+// character name rows are images and the rank letters are "S", "A".."D".
 // Ending_draw_score finds row n by skipping n 0xFF bytes, then draws glyphs up to the next 0xFF.
 // The largest row number in Ending_result_rec_tbl is 31 (record 32), so 32 rows are reachable.
+#ifdef LOCALE_JA_JP
+UCHAR Ending_glyph_idx_tbl[142] =
+{
+    // row  0: "CONGRATULATIONS!!"
+    0x02,   // 0 //
+    0x0D,   // 1 //
+    0x0C,   // 2 //
+    0x06,   // 3 //
+    0x0F,   // 4 //
+    0x00,   // 5 //
+    0x11,   // 6 //
+    0x12,   // 7 //
+    0x0A,   // 8 //
+    0x00,   // 9 //
+    0x11,   // 10 //
+    0x08,   // 11 //
+    0x0D,   // 12 //
+    0x0C,   // 13 //
+    0x10,   // 14 //
+    0x22,   // 15 //
+    0x22,   // 16 //
+    0xFF,   // 17 //
+    // row  1: "CLEAR GAME"
+    0x02,   // 18 //
+    0x0A,   // 19 //
+    0x04,   // 20 //
+    0x00,   // 21 //
+    0x0F,   // 22 //
+    0x26,   // 23 //
+    0x06,   // 24 //
+    0x00,   // 25 //
+    0x0B,   // 26 //
+    0x04,   // 27 //
+    0xFF,   // 28 //
+    // row  2: "LEON A" (image glyph 39)
+    0x27,   // 29 //
+    0xFF,   // 30 //
+    // row  3: "CLAIRE A" (image glyph 40)
+    0x28,   // 31 //
+    0xFF,   // 32 //
+    // row  4: "LEON B" (image glyph 41)
+    0x29,   // 33 //
+    0xFF,   // 34 //
+    // row  5: "CLAIRE B" (image glyph 42)
+    0x2A,   // 35 //
+    0xFF,   // 36 //
+    // row  6: "RANKING"
+    0x0F,   // 37 //
+    0x00,   // 38 //
+    0x0C,   // 39 //
+    0x09,   // 40 //
+    0x08,   // 41 //
+    0x0C,   // 42 //
+    0x06,   // 43 //
+    0xFF,   // 44 //
+    // row  7: "S"
+    0x10,   // 45 //
+    0xFF,   // 46 //
+    // row  8: "A"
+    0x00,   // 47 //
+    0xFF,   // 48 //
+    // row  9: "B"
+    0x01,   // 49 //
+    0xFF,   // 50 //
+    // row 10: "C"
+    0x02,   // 51 //
+    0xFF,   // 52 //
+    // row 11: "D"
+    0x03,   // 53 //
+    0xFF,   // 54 //
+    // row 12: "TOTAL TIME"
+    0x11,   // 55 //
+    0x0D,   // 56 //
+    0x11,   // 57 //
+    0x00,   // 58 //
+    0x0A,   // 59 //
+    0x26,   // 60 //
+    0x11,   // 61 //
+    0x08,   // 62 //
+    0x0B,   // 63 //
+    0x04,   // 64 //
+    0xFF,   // 65 //
+    // row 13: "NUMBER OF SAVES"
+    0x0C,   // 66 //
+    0x12,   // 67 //
+    0x0B,   // 68 //
+    0x01,   // 69 //
+    0x04,   // 70 //
+    0x0F,   // 71 //
+    0x26,   // 72 //
+    0x0D,   // 73 //
+    0x05,   // 74 //
+    0x26,   // 75 //
+    0x10,   // 76 //
+    0x00,   // 77 //
+    0x13,   // 78 //
+    0x04,   // 79 //
+    0x10,   // 80 //
+    0xFF,   // 81 //
+    // row 14: "WEAPON GET"
+    0x14,   // 82 //
+    0x04,   // 83 //
+    0x00,   // 84 //
+    0x0E,   // 85 //
+    0x0D,   // 86 //
+    0x0C,   // 87 //
+    0x26,   // 88 //
+    0x06,   // 89 //
+    0x04,   // 90 //
+    0x11,   // 91 //
+    0xFF,   // 92 //
+    // row 15: "CHECK ITEM BOX!!"
+    0x02,   // 93 //
+    0x07,   // 94 //
+    0x04,   // 95 //
+    0x02,   // 96 //
+    0x09,   // 97 //
+    0x26,   // 98 //
+    0x08,   // 99 //
+    0x11,   // 100 //
+    0x04,   // 101 //
+    0x0B,   // 102 //
+    0x26,   // 103 //
+    0x01,   // 104 //
+    0x0D,   // 105 //
+    0x15,   // 106 //
+    0x22,   // 107 //
+    0x22,   // 108 //
+    0xFF,   // 109 //
+    // row 16: image glyph 43
+    0x2B,   // 110 //
+    0xFF,   // 111 //
+    // row 17: image glyph 44
+    0x2C,   // 112 //
+    0xFF,   // 113 //
+    // row 18: image glyph 45
+    0x2D,   // 114 //
+    0xFF,   // 115 //
+    // row 19: image glyph 46
+    0x2E,   // 116 //
+    0xFF,   // 117 //
+    // row 20: image glyph 47
+    0x2F,   // 118 //
+    0xFF,   // 119 //
+    // row 21: image glyph 48
+    0x30,   // 120 //
+    0xFF,   // 121 //
+    // row 22: image glyph 49
+    0x31,   // 122 //
+    0xFF,   // 123 //
+    // row 23: image glyph 50
+    0x32,   // 124 //
+    0xFF,   // 125 //
+    // row 24: image glyph 51
+    0x33,   // 126 //
+    0xFF,   // 127 //
+    // row 25: image glyph 52
+    0x34,   // 128 //
+    0xFF,   // 129 //
+    // row 26: image glyph 53
+    0x35,   // 130 //
+    0xFF,   // 131 //
+    // row 27: image glyph 54
+    0x36,   // 132 //
+    0xFF,   // 133 //
+    // row 28: image glyph 55
+    0x37,   // 134 //
+    0xFF,   // 135 //
+    // row 29: image glyph 56
+    0x38,   // 136 //
+    0xFF,   // 137 //
+    // row 30: "HUNK" (image glyph 60)
+    0x3C,   // 138 //
+    0xFF,   // 139 //
+    // row 31: "TOFU" (image glyph 61)
+    0x3D,   // 140 //
+    0xFF    // 141 //
+};
+#else
 UCHAR Ending_glyph_idx_tbl[173] =
 {
     // row  0: "CONGRATULATIONS!!"
@@ -777,9 +991,45 @@ UCHAR Ending_glyph_idx_tbl[173] =
     0x12,   // 171 //
     0xFF    // 172 //
 };
+#endif
 // File numbers read by Ending_tim_load, indexed by Tim_no & 0xFF. Entries 0-8 are
 // END10_TIM..END18_TIM (FILECODE.H). Call sites pass Tim_no 0-8 only, so entries 9-11 are never
-// selected; they are zero on disc 2 and differ in the other build.
+// selected; their values differ between the builds.
+#ifdef LOCALE_JA_JP
+#ifdef DISC2
+USHORT Ending_tim_sect_tbl[12] =
+{
+    0x009A,   // 0 //
+    0x009B,   // 1 //
+    0x009C,   // 2 //
+    0x009D,   // 3 //
+    0x009E,   // 4 //
+    0x009F,   // 5 //
+    0x00A0,   // 6 //
+    0x00A1,   // 7 //
+    0x00A2,   // 8 //
+    0x00A3,   // 9 //
+    0x0000,   // 10 //
+    0x0000    // 11 //
+};
+#else
+USHORT Ending_tim_sect_tbl[12] =
+{
+    0x009A,   // 0 //
+    0x009B,   // 1 //
+    0x009C,   // 2 //
+    0x009D,   // 3 //
+    0x009E,   // 4 //
+    0x009F,   // 5 //
+    0x00A0,   // 6 //
+    0x00A1,   // 7 //
+    0x00A2,   // 8 //
+    0x00A3,   // 9 //
+    0x1102,   // 10 //
+    0x0211    // 11 //
+};
+#endif
+#else
 #ifdef DISC2
 USHORT Ending_tim_sect_tbl[12] =
 {
@@ -812,6 +1062,7 @@ USHORT Ending_tim_sect_tbl[12] =
     0x0014,   // 10 //
     0x0000    // 11 //
 };
+#endif
 #endif
 
 // message and result display state
@@ -1266,7 +1517,7 @@ static VOID Ending_fade_unk(VOID)
         if ((Ending_state_flg_0 & 0x80) != 0)
         {
             Ending_state_flg_0 |= 0x3000;
-            Ending_result_slot_mask_a = 0x01BC0000;
+            Ending_result_slot_mask_a = END_REWARD_SLOT_MASK;
             Ending_disp_mode_tbl2 = 6;
         }
         else
@@ -1372,8 +1623,8 @@ static VOID Ending_fade_unk(VOID)
         break;
 
     case 8:
-        // cases 8 and 11 both leave Ending_step_f at 1, so the count-40 tests of cases 9 and 12
-        // never pass
+        // cases 8 and 11 leave Ending_step_f at 1 (0 in the Japanese build); at 1 the count-40
+        // tests of cases 9 and 12 never pass
         if ((Ending_state_flg_0 & 0x100) != 0)
         {
             Ending_tim_load(2);
@@ -1388,7 +1639,11 @@ static VOID Ending_fade_unk(VOID)
             Ending_disp_mode_tbl2 = 0x0B;
         }
         Ending_tline_cnt = 0;
+#ifdef LOCALE_JA_JP
+        Ending_step_f = 0;
+#else
         Ending_step_f = 1;
+#endif
         break;
 
     case 9:
@@ -1443,7 +1698,11 @@ static VOID Ending_fade_unk(VOID)
             Ending_disp_mode_tbl2 = 0x0E;
         }
         Ending_tline_cnt = 0;
+#ifdef LOCALE_JA_JP
+        Ending_step_f = 0;
+#else
         Ending_step_f = 1;
+#endif
         break;
 
     case 12:
@@ -1739,10 +1998,12 @@ static VOID Ending_draw_score(VOID)
     do
     {
         rem_cnt = rem_cnt + -1;
+#ifndef LOCALE_JA_JP
         if ((pRec->attr & 0x20) != 0)
         {
             pRec->flg = 0;
         }
+#endif
         if ((pRec->flg & 1) != 0)
         {
             pIdx = Ending_glyph_idx_tbl;
@@ -1926,10 +2187,12 @@ static VOID Ending_result_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
         {
             pRec->flg = 0;
         }
+#ifndef LOCALE_JA_JP
         if ((pRec->attr & 0x20) != 0)
         {
             pRec->flg = 0;
         }
+#endif
         slot_no++;
         pRec++;
     } while (slot_no < 0x1F);
@@ -2814,10 +3077,12 @@ static VOID Ending_stat_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
                 *pFlg = 0;
             }
         }
+#ifndef LOCALE_JA_JP
         if ((pFlg[1] & 0x20) != 0)
         {
             *pFlg = 0;
         }
+#endif
         slot_no++;
         pFlg += 8;
     } while (slot_no < 0xC);

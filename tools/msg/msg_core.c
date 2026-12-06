@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\msg\msg_core.c
  */
@@ -13,7 +14,8 @@
     guarded file writer. msg_core.h describes the model.
 
     Room layout: header words 0x08..0x60 are file offsets; 0x3C is the Japanese block and 0x40 the
-    English one, which follows it directly. Both are zero in a room without messages. The object model
+    English one, which follows it directly. Both are zero in a room without messages. Some rooms of the
+    Japanese discs have the Japanese block only: their word 0x40 is zero. The object model
     table (word 0x30, 2 * byte 2 words) holds further file offsets, as does the last word of each of the
     byte 1 camera cut records of 32 bytes at word 0x24 (the sprite data pointer).
 */
@@ -205,18 +207,20 @@ static int exists_in(const char* dir, const char* name)
 
 static int looks_like_disc(const char* dir)
 {
-    return exists_in(dir, "SYSTEM.CNF") && (msg_disc_of_root(dir) >= 0 || exists_in(dir, "PL0") || exists_in(dir, "PL1"));
+    return exists_in(dir, "SYSTEM.CNF") && (msg_version_of_root(dir) >= 0 || exists_in(dir, "PL0") || exists_in(dir, "PL1"));
 }
 
-int msg_disc_of_root(const char* dir)
+const char* const msg_exe_names[MSG_VERSIONS] = {"SLUS_007.48", "SLUS_007.56", "SLPS_015.10", "SLPS_015.11"};
+
+int msg_version_of_root(const char* dir)
 {
-    if (exists_in(dir, "SLUS_007.48"))
+    int v;
+    for (v = 0; v < MSG_VERSIONS; v++)
     {
-        return 0;
-    }
-    if (exists_in(dir, "SLUS_007.56"))
-    {
-        return 1;
+        if (exists_in(dir, msg_exe_names[v]))
+        {
+            return v;
+        }
     }
     return -1;
 }
@@ -584,17 +588,17 @@ static int load_rdt(MsgFile* f, char* err)
     {
         return 1;
     }
-    if (a < RDT_HEAD || b <= a || b >= f->n || next_pointer(f->data, f->n, a) != b)
+    if (a < RDT_HEAD || a >= f->n || (b && (b <= a || b >= f->n || next_pointer(f->data, f->n, a) != b)))
     {
-        return fail(err, "the room's message pointers are not two adjacent blocks");
+        return fail(err, "the room's message pointers are not one block or two adjacent blocks");
     }
-    end = next_pointer(f->data, f->n, b);
-    f->ntab = 2;
-    for (i = 0; i < 2; i++)
+    end = next_pointer(f->data, f->n, b ? b : a);
+    f->ntab = b ? 2 : 1;
+    for (i = 0; i < f->ntab; i++)
     {
         MsgTable* t = &f->tab[i];
         t->data_off = i ? b : a;
-        t->data_cap = i ? end - b : b - a;
+        t->data_cap = i ? end - b : (b ? b : end) - a;
         t->lang = i ? MSG_LANG_ENGLISH : MSG_LANG_JAPANESE;
         t->term = MSG_TERM_MESSAGE;
         strcpy(t->name, i ? "sub" : "main");
@@ -616,14 +620,36 @@ static const char* base_name(const char* path)
     return p;
 }
 
+/* 1 when the count offsets of a table start at zero, do not decrease and stay inside its size bytes */
+static int offsets_fit(const MsgFile* f, const MsgSource* s, int disc)
+{
+    long ofs = s->ofs[disc];
+    unsigned last = 0;
+    int i;
+    if (ofs + 2L * s->count > f->n || rd16(f->data + ofs) != 0 || rd16(f->data + ofs + 2) == 0)
+    {
+        return 0;
+    }
+    for (i = 1; i < s->count; i++)
+    {
+        unsigned v = rd16(f->data + ofs + 2 * i);
+        if (v < last || v >= (unsigned)s->size)
+        {
+            return 0;
+        }
+        last = v;
+    }
+    return 1;
+}
+
 int msg_file_load(MsgFile* f, const char* path, char* err)
 {
     const char* name = base_name(path);
     const char* ext = strrchr(name, '.');
     const char* bin = NULL;
-    int exe_disc = -1;
+    int exe = -1;
     int i;
-    int disc;
+    int v;
     memset(f, 0, sizeof(*f));
     snprintf(f->path, sizeof(f->path), "%s", path);
     f->disc = -1;
@@ -631,13 +657,12 @@ int msg_file_load(MsgFile* f, const char* path, char* err)
     {
         return 0;
     }
-    if (!_strnicmp(name, "SLUS_007.48", 11))
+    for (v = 0; v < MSG_VERSIONS; v++)
     {
-        exe_disc = 0;
-    }
-    else if (!_strnicmp(name, "SLUS_007.56", 11))
-    {
-        exe_disc = 1;
+        if (!_strnicmp(name, msg_exe_names[v], 11))
+        {
+            exe = v;
+        }
     }
     for (i = 0; i < msg_nsources; i++)
     {
@@ -661,21 +686,21 @@ int msg_file_load(MsgFile* f, const char* path, char* err)
         }
         return 1;
     }
-    if (exe_disc >= 0 || bin)
+    if (exe >= 0 || bin)
     {
         f->kind = MSG_KIND_FIXED;
-        /* an overlay does not say which disc it is from: the offset table that starts at zero does */
-        for (disc = exe_disc >= 0 ? exe_disc : 0; disc < 2; disc++)
+        /* an overlay does not say which disc it is from: the offset tables that fit do */
+        for (v = exe >= 0 ? exe : 0; v < MSG_VERSIONS; v++)
         {
+            int disc = v & 1;
             for (i = 0; i < msg_nsources && f->ntab < MSG_MAX_TABLES; i++)
             {
                 const MsgSource* s = &msg_sources[i];
-                if (s->file ? !bin || _stricmp(bin, s->file) : exe_disc < 0)
+                if (s->region != v >> 1 || (s->file ? !bin || _stricmp(bin, s->file) : exe < 0))
                 {
                     continue;
                 }
-                if (bin && (s->ofs[disc] + 4 > f->n || rd16(f->data + s->ofs[disc]) != 0 || rd16(f->data + s->ofs[disc] + 2) == 0
-                            || rd16(f->data + s->ofs[disc] + 2) >= (unsigned)s->size))
+                if (bin && !offsets_fit(f, s, disc))
                 {
                     continue;
                 }
@@ -687,9 +712,9 @@ int msg_file_load(MsgFile* f, const char* path, char* err)
                 }
                 f->ntab++;
             }
-            if (f->ntab || exe_disc >= 0)
+            if (f->ntab || exe >= 0)
             {
-                f->disc = bin && f->tab[0].src->data[0] == f->tab[0].src->data[1] ? -1 : disc;
+                f->disc = bin && f->ntab && f->tab[0].src->data[0] == f->tab[0].src->data[1] ? -1 : disc;
                 break;
             }
         }
@@ -875,7 +900,9 @@ static int block_build(const MsgTable* t, MsgBuf* out, char* err)
 /*
     Set_room (ROOM.C) reads the whole room to FREE_WORK_BASE (0x8011A000) plus the stage overlay rounded
     to 4. The background chunk buffer starts at 0x80190000 and is filled while the room's sound data,
-    at the end of the file, is still needed. The overlay sizes are those of STAGE1-7.BIN on the discs.
+    at the end of the file, is still needed. The overlay sizes are those of STAGE1-7.BIN on the USA
+    discs. The Japanese discs have the same sizes except STAGE6.BIN, which is 24 bytes smaller; a room
+    does not say which region it is from, so the larger size, the tighter limit, serves both.
 */
 static long room_limit(const MsgFile* f)
 {
@@ -911,22 +938,20 @@ static int build_rdt(const MsgFile* f, int force, MsgBuf* out, char* err)
 {
     MsgBuf blk[2];
     long a;
-    long b;
     long end;
     long delta;
     long at[RDT_PTRS];
     int count;
     int i;
     memset(blk, 0, sizeof(blk));
-    if (!f->ntab || (!force && !f->tab[0].changed && !f->tab[1].changed))
+    if (!f->ntab || (!force && !f->tab[0].changed && (f->ntab < 2 || !f->tab[1].changed)))
     {
         msg_buf_put(out, f->data, (int)f->n);
         return 1;
     }
     a = f->tab[0].data_off;
-    b = f->tab[1].data_off;
-    end = b + f->tab[1].data_cap;
-    for (i = 0; i < 2; i++)
+    end = f->tab[f->ntab - 1].data_off + f->tab[f->ntab - 1].data_cap;
+    for (i = 0; i < f->ntab; i++)
     {
         if (!force && !f->tab[i].changed)
         {
@@ -957,7 +982,7 @@ static int build_rdt(const MsgFile* f, int force, MsgBuf* out, char* err)
     for (i = 0; i < count; i++)
     {
         long v = (long)rd32(f->data + at[i]);
-        if (at[i] == RDT_MESS_EN)
+        if (at[i] == RDT_MESS_EN && f->ntab > 1)
         {
             wr32(out->p + at[i], (unsigned)(a + blk[0].n));
         }
@@ -1058,6 +1083,7 @@ int msg_file_build(const MsgFile* f, int force, MsgBuf* out, char* err)
 int msg_check_rdt(const unsigned char* old_rdt, long on, const unsigned char* new_rdt, long nn, char* err)
 {
     long a;
+    long b;
     long end;
     long nend;
     long delta = nn - on;
@@ -1072,7 +1098,8 @@ int msg_check_rdt(const unsigned char* old_rdt, long on, const unsigned char* ne
         return fail(err, "check: too small");
     }
     a = (long)rd32(old_rdt + RDT_MESS);
-    end = next_pointer(old_rdt, on, (long)rd32(old_rdt + RDT_MESS_EN));
+    b = (long)rd32(old_rdt + RDT_MESS_EN);
+    end = next_pointer(old_rdt, on, b ? b : a);
     nend = end + delta;
     if (a < RDT_HEAD || a > on || nend < a || nend > nn || (long)rd32(new_rdt + RDT_MESS) != a)
     {
@@ -1121,7 +1148,7 @@ int msg_check_rdt(const unsigned char* old_rdt, long on, const unsigned char* ne
         long v = (long)rd32(old_rdt + at[i]);
         long w = (long)rd32(new_rdt + at[i]);
         long want = v >= end ? v + delta : v;
-        if (at[i] == RDT_MESS_EN)
+        if (at[i] == RDT_MESS_EN && b)
         {
             if (w <= a || w >= nend)
             {

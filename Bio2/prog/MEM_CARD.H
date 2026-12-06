@@ -86,7 +86,8 @@ enum
     AREA_20,
 };
 
-// Card_access state numbers (switch on Rno).
+// Card_access state numbers (switch on Rno). The numbers in the comments are the USA ones: the
+// Japanese build has no SAVE_MESS states, so the states after READY are two lower there.
 enum
 {
     SLOT_CHECK,     // 0x00 calls Wslot_check
@@ -98,8 +99,10 @@ enum
     CARD_CHECK,     // 0x06 checks the card and its save files
     FILE_SEL,       // 0x07 save file list
     READY,          // 0x08 prepares the save, or validates the file to load
+#ifndef LOCALE_JA_JP
     SAVE_MESS,      // 0x09 shows the saving message
     SAVE_MESS2,     // 0x0A shows it for a second frame
+#endif
     SAVE,           // 0x0B uses an ink ribbon, Save_push, Card_write
     SAVE_DEMO,      // 0x0C typing animation of the saved file's line, then exit
     LOAD,           // 0x0D thin passthrough to LOAD2
@@ -281,7 +284,8 @@ struct tagMWORK
     UCHAR Card_tail[104];         // rest of the 0x800-byte card read; written by the transfer, not read
     DR_MOVE Scrl_mask[2][2];      // VRAM moves masking the scrolling list, [top/bottom strip][draw buffer]
     SAVE_BLOCK Save_info[15];     // save blocks, one per slot
-    UCHAR Ident_sel;              // 0 = BASLUS-00421, nonzero = BASLUS-00748
+    UCHAR Ident_sel;              // 0 = BASLUS-00421, nonzero = BASLUS-00748 (Japanese:
+                                  // BISLPS-01222 / BISLPS-01510)
     UCHAR Unk_11d5;               // set to 1 in ERR_MESS (errors 2 and 3) and FILE_SEL; cleared when
                                   // they or IDENT_SEL are cancelled or left, and by Cardaccess_init;
                                   // never read
@@ -320,7 +324,8 @@ static INT Mess_center_x(INT Msg, INT Mode);
 
 /*
     returns the pixel width of message Msg, using the same walk as
-    Mess_center_x with Mode nonzero
+    Mess_center_x with Mode nonzero (the Japanese build advances every glyph
+    by the fixed 14 px)
  */
 static INT Mess_width(INT Msg);
 

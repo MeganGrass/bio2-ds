@@ -39,7 +39,14 @@
 
 #include "DEF\FPOS_EMSE.H"
 
+// the sound-bank transfer flag Snd_cd_on is not built for Japanese disc 1
+#if !defined(LOCALE_JA_JP) || defined(DISC2)
+#define SND_HAS_CD_ON
+#endif
+
+#ifndef LOCALE_JA_JP
 ULONG Cd_watchdog_cnt = 0;    // CD stall counter, bumped by Snd_cd_watchdog
+#endif
 
 #include "DEF\SND_3D.H"
 
@@ -63,7 +70,7 @@ EDT_TABLE_WORK* pEdt_adr[6];    // per-bank EDT table pointers (zero until each 
 UCHAR Fade_time;    // BGM fade time countdown
 INT Sesz;    // 3D SE distance index (0..0x7F)
 
-#include "DEF\SND_ARMS.H"
+#include "DEF\FILE_ARMS.H"
 
 #include "DEF\FILE_BGM.H"
 
@@ -84,7 +91,9 @@ SndVolume Rev_vol;      // reverb volume (SsSetRVol)
 BGMCTR Bgm;             // BGMCTR last applied by Snd_bgm_set
 SndVolume RevD_vol;     // reverb depth (SsUtSetReverbDepth)
 SndVolume Main_vol;     // master volume (SsSetMVol)
+#ifdef SND_HAS_CD_ON
 ULONG Snd_cd_on;        // set while a sound-bank CD transfer is in progress
+#endif
 CHAR Seq_table[528];    // SS_SEQ_TABSIZ (176) * 3 sequences * 1 track, the size SsSetTableSize(Seq_table, 3, 1) needs
 SCHAR Vab_id[7];        // open VAB ids (-1 = closed): 0 door, 1 arms, 2 room, 3 enemy, 4 core, 5 main BGM, 6 sub BGM
 REQUEST Entory[24];     // 24 SE request records of 0x20 bytes each
@@ -180,7 +189,9 @@ VOID Snd_sys_init_sub(VOID)
     Fade_rtn = 0;
     Fade_time = 0;
     Snd_sys_once = 0;
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 0;
+#endif
     *(ULONG*)&Main_vol = 0x7F007F;
     *(ULONG*)&Rev_vol = 0x400040;
     *(ULONG*)&RevD_vol = 0x400040;
@@ -320,7 +331,9 @@ VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
     register ULONG Retry;    // VAB header open failure count (gives up at 8; cleared on each successful open)
     register ULONG Retry2;    // VAB body transfer failure count, SsVabTransBody path only (gives up at 8)
 
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 1;
+#endif
     Retry = 0;
     Retry2 = 0;
 retry:
@@ -358,12 +371,16 @@ retry:
             if (Retry2 != 8) goto retry;
 give_up:
             Task_sleep(1);
-            return;    // Snd_cd_on stays set
+            return;    // Snd_cd_on, where built, stays set
         }
+#ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
+#endif
         while (SsVabTransCompleted(0) == 0)
         {
+#ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
+#endif
             Task_sleep(1);
         }
     }
@@ -373,7 +390,9 @@ give_up:
         Pl_set_packet();
     }
     Task_sleep(1);
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 0;
+#endif
 }
 
 VOID Snd_sys_arms_set(UCHAR arms_type_no)
@@ -385,7 +404,9 @@ VOID Snd_sys_arms_set(UCHAR arms_type_no)
     register UCHAR* pData;    // EDT load buffer (ARMS_EDT_BUF)
     INT retry_cnt;    // VAB open failure count (gives up at 8)
 
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 1;
+#endif
     retry_cnt = 0;
 retry:
     Task_sleep(1);
@@ -405,7 +426,7 @@ retry:
     VbSize &= 0xFFFFFFF0;
     if (36000 < VbSize)
     {
-        /* a body over 36000 bytes is not loaded: wait 150 frames and return with Snd_cd_on still set.
+        /* a body over 36000 bytes is not loaded: wait 150 frames and return (Snd_cd_on, where built, stays set).
            the wait loop reuses VbSize as its countdown, keeping it live across the Task_sleep call in a
            callee-saved register */
         VbSize = 0x96;
@@ -440,7 +461,9 @@ retry:
     {
         Pl_set_packet();
         Task_sleep(1);
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 0;
+#endif
         return;
     }
     goto retry;
@@ -452,7 +475,9 @@ VOID Snd_sys_room_set(VOID)
     INT retry_cnt;    // VAB open failure count (gives up at 8)
     INT trans_cnt;    // VAB body transfer failure count (gives up at 8)
 
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 1;
+#endif
     retry_cnt = 0;
     trans_cnt = 0;
 retry:
@@ -506,14 +531,20 @@ room_load_done:
         Task_sleep(1);
         return;
     }
+#ifndef LOCALE_JA_JP
     Cd_watchdog_cnt = 0;
+#endif
     while (sts = SsVabTransCompleted(0), sts == 0)
     {
+#ifndef LOCALE_JA_JP
         Snd_cd_watchdog();
+#endif
         Task_sleep(1);
     }
     Task_sleep(1);
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 0;
+#endif
     return;
 }
 
@@ -522,10 +553,12 @@ VOID Snd_sys_enem_set(VOID)
     SHORT sts;    // SPU VAB transfer/open status
     ULONG cd_ret;    // Cd_read result: enemy EDT byte size
     ULONG snd_buf;    // SPU destination address for the enemy VAB (0x14440 + RoomVbSize), then the VBD read result (0xFFFFFFFF = failed)
-    UINT enem_type_no;    // enemy SE set index from G.Em_se_set_no (0xFF = none: returns after closing the bank, Snd_cd_on still set)
+    UINT enem_type_no;    // enemy SE set index from G.Em_se_set_no (0xFF = none: returns after closing the bank; Snd_cd_on, where built, stays set)
     INT retry_cnt;    // VAB open failure count (gives up at 8)
 
+#ifdef SND_HAS_CD_ON
     Snd_cd_on = 1;
+#endif
     retry_cnt = 0;
 retry:
     Task_sleep(1);
@@ -576,7 +609,9 @@ retry:
     {
         Pl_set_packet();
         Task_sleep(1);
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 0;
+#endif
         return;
     }
     goto retry;
@@ -787,7 +822,9 @@ LONG Snd_bgm_main(VOID)
 
     if ((G.System_flg & SYS_DEMO_MODE) == 0)
     {
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 1;
+#endif
         Retry = 0;
         Retry2 = 0;
 main_bgm_retry:
@@ -895,10 +932,14 @@ main_bgm_giveup:
             Task_sleep(1);
             return;    // returns whatever the last call left in v0 on this path; callers only test for 0
         }
+#ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
+#endif
         while (SsVabTransCompleted(0) == 0)
         {
+#ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
+#endif
             Task_sleep(1);
         }
         Seq_ctr[0].Seq_no = (CHAR)SsSeqOpen(pSeqm, (SHORT)(SCHAR)Vab_id[5]);
@@ -911,7 +952,9 @@ main_bgm_giveup:
         }
         Seq_ctr[0].Flg = 0;
         Task_sleep(1);
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 0;
+#endif
         return 0;
     }
 }
@@ -932,7 +975,9 @@ LONG Snd_bgm_sub(VOID)
 
     if ((G.System_flg & SYS_DEMO_MODE) == 0)
     {
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 1;
+#endif
         Retry = 0;
         Retry2 = 0;
 sub_bgm_retry:
@@ -1024,10 +1069,14 @@ sub_bgm_giveup:
             Task_sleep(1);
             return;    // returns whatever the last call left in v0 on this path; callers only test for 0
         }
+#ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
+#endif
         while (SsVabTransCompleted(0) == 0)
         {
+#ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
+#endif
             Task_sleep(1);
         }
         Seq_ctr[1].Seq_no = (CHAR)SsSeqOpen(pSeq0, (SHORT)(SCHAR)Vab_id[6]);
@@ -1048,7 +1097,9 @@ sub_bgm_giveup:
         }
         Seq_ctr[1].Flg = 0;
         Seq_ctr[2].Flg = 0;
+#ifdef SND_HAS_CD_ON
         Snd_cd_on = 0;
+#endif
         return 0;
     }
 }
@@ -1902,6 +1953,7 @@ SHORT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z)
     return ang;
 }
 
+#ifndef LOCALE_JA_JP
 VOID Snd_bgm_pause(INT Resume)
 {
     INT i;  // Seq_ctr slot index, counted down
@@ -1944,3 +1996,4 @@ VOID Snd_cd_watchdog(VOID)
     }
     return;
 }
+#endif
