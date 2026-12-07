@@ -6,6 +6,9 @@
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *
  *  D:\Bio2\def\en-us\MSG_DOOR.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\en-us\MSG_DOOR.TXT
  */
 
 #ifndef _MSG_DOOR_EN_US_H_

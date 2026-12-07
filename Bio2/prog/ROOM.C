@@ -26,6 +26,7 @@
 #include "STATUS.H"
 #include "SUB.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
 
 #include "DEF\FILE_RDT.H"
@@ -45,8 +46,8 @@ VOID Set_room(VOID)
     pEm = (ENEMY_WORK*)&pG->Player;
     pG->Rbj_set_flg = 0;
     pG->Player.pOn_om = NULL;
-    // keeps STAT_ bit 14 and bits 20-31, clears all the others
-    pG->Status_flg &= 0xFFF04000;
+    // keeps STAT_EX_SAVE and the STAT_ bits 20-31, clears all the others
+    pG->Status_flg &= STAT_EX_SAVE | STAT_BG_JUST_DRAWN | STAT_INSPECT | STAT_DOOR_BG_CLEAR | STAT_INF_AMMO | STAT_EVENT_PENDING | STAT_SPECIAL_RUN | STAT_EASY_MODE | STAT_TIMER | STAT_SUB_PLAYER | STAT_ARRANGE_SAVED | STAT_SCENARIO_B | STAT_PLAYER;
     pG->Player.Status_flg &= 0xF9FF;
     pG->pFree_work = pG->pFree_work_head;
     pG->pRoom = (ROOM_WORK*)pG->pFree_work_head;

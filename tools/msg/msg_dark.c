@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_dark.c
  */

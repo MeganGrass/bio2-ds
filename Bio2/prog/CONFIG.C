@@ -28,7 +28,7 @@
 
 #define CNF_SE(id) Snd_se_stad((id), NULL)
 
-#include "DEF\SPR_CNF.H"
+#include "DEF\SPR_CONFIG.H"
 
 #ifdef LOCALE_JA_JP
 ULONG Botan_offset[3] = { 0xFFFFF00F, 0xFFFFF0F0, 0xFFFFFF00 };   // key-config sprite visibility bits, one word per Key_idx
@@ -1405,6 +1405,19 @@ VOID Config_main_trans(VOID)
                 {
                     pPoly = (POLY_FT4*)pOprim;
                     uv = &Cnf_char[*pChars];
+#if defined(LOCALE_IT_IT)
+                    // glyph 0x49 (the accented I) is drawn 3 dots higher
+                    if (*pChars == 0x49)
+                    {
+                        py -= 3;
+                    }
+#elif defined(LOCALE_ES_ES)
+                    // glyphs 0x48 and 0x49 (the accented U and I) are drawn 3 dots higher
+                    if (*pChars == 0x48 || *pChars == 0x49)
+                    {
+                        py -= 3;
+                    }
+#endif
                     u1 = uv->Hot_x + uv->W;
                     v2 = uv->Hot_y + uv->H;
                     x1 = px + (USHORT)uv->W;
@@ -1430,6 +1443,17 @@ VOID Config_main_trans(VOID)
                     pPoly->u3 = u1;
                     pPoly->v3 = v2;
                     AddPrim(G.pOt1 + otz, pPoly);
+#if defined(LOCALE_IT_IT)
+                    if (*pChars == 0x49)
+                    {
+                        py += 3;
+                    }
+#elif defined(LOCALE_ES_ES)
+                    if (*pChars == 0x48 || *pChars == 0x49)
+                    {
+                        py += 3;
+                    }
+#endif
                     px += uv->W;
                     pOprim = (POLY_FT4*)pOprim + 1;
                     pChars++;

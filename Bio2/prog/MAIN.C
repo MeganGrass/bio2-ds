@@ -9,6 +9,7 @@
  */
 
 #include "DEF\TYPES.H"
+#include "DEF\REGION_PAL.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -36,6 +37,7 @@
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
 
 #include "DEF\MATRIX.H"
+#include "DEF\PRINT.H"
 
 // actuator alignment table for PadSetActAlign (PAD.C Pad_set)
 UCHAR Pad_act_align[6] =
@@ -149,10 +151,14 @@ VOID main(VOID)
                     {
                         AddPrim(pG->pOt0 + 1, Pause + pG->Cbuf_id);
                         AddPrim(pG->pOt0 + 1, &pMain->Db[pG->Cbuf_id].Pause_Dm);
-#ifdef LOCALE_JA_JP
-                        Print14(0x87, 0x6B, 0, 0x4000, (UCHAR*)"Pause");
+#if defined(LOCALE_JA_JP)
+                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pause");
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_ES_ES)
+                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pausa");
+#elif defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR)
+                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pause");
 #else
-                        Print14(0x87, 0x6B, 0, 0x4000, (UCHAR*)"Paused");
+                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Paused");
 #endif
                     }
                     pMain->Padoff_stop_flg[0][0]++;
@@ -294,12 +300,15 @@ VOID Init_system(VOID)
     volatile UCHAR Rsv[24]; // stack reservation, never read
 
     pMain = &Main;
+#ifdef REGION_PAL
+    SetVideoMode(MODE_PAL);
+#endif
     Init_scheduler();
     pG = &G;
 #ifdef LOCALE_JA_JP
     pG->System_flg |= SYS_ALT_DEATH_FX;
 #else
-    pG->System_flg |= 0x40; // SYS_ALT_DATA_SET
+    pG->System_flg |= SYS_ALT_DATA_SET;
 #endif
     ResetCallback();
     SetGraphDebug(0);
@@ -309,6 +318,10 @@ VOID Init_system(VOID)
     SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 0xF0, 0x140, 0xF0);
     SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 0xF0, 0x140, 0xF0);
     SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, 0x140, 0xF0);
+#ifdef REGION_PAL
+    pMain->Db[0].Disp.screen.y = PAL_SCREEN_Y;
+    pMain->Db[1].Disp.screen.y = PAL_SCREEN_Y;
+#endif
     pMain->Db[1].Draw.dfe = 1;
     pMain->Db[0].Draw.dfe = 1;
     pMain->Db[1].Draw.dtd = 0;
@@ -389,7 +402,12 @@ VOID Init_main(VOID)
         SetTile(&Pause[i]);
         SetSemiTrans(&Pause[i], 1);
     }
+#ifdef LOCALE_TEX_PAL
+    // the same page with the 8-dot-wide font cells of the Italian, German, French and Spanish builds
+    Cd_read(TEX_PAL_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX_PAL");
+#else
     Cd_read(TEX_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX TIM");
+#endif
     *(USHORT*)&G.Ctpage = 28;
     Mapping_tim(TEX_TIM_BUF);
     G.Dummy8[0] = 0;
@@ -445,6 +463,10 @@ VOID Swap_Cbuff(VOID)
             }
             pMain->Db[0].Draw.dfe = pMain->Db[1].Draw.dfe = 1;
             pMain->Db[0].Draw.dtd = pMain->Db[1].Draw.dtd = 0;
+#ifdef REGION_PAL
+            pMain->Db[0].Disp.screen.y = PAL_SCREEN_Y;
+            pMain->Db[1].Disp.screen.y = PAL_SCREEN_Y;
+#endif
             if (G.System_flg & SYS_STR_MOVIE)
             {
                 goto movie_draw;
@@ -775,7 +797,7 @@ VOID Init_global(VOID)
 #ifndef LOCALE_JA_JP
     Moji.Mess_flg = 0;
 #endif
-    G.System_flg &= (SYS_EX_BATTLE | SYS_TIMER | SYS_TOFU_SURVIVOR | 0x8D0);
+    G.System_flg &= (SYS_EX_BATTLE | SYS_TIMER | SYS_TOFU_SURVIVOR | SYS_ROOM_LOAD_WAIT | SYS_ALT_DATA_SET | SYS_FRESH_START | SYS_ALT_DEATH_FX);
 #ifdef LOCALE_JA_JP
     G.System_flg &= ~SYS_ALT_DATA_SET;
 #endif
@@ -916,6 +938,13 @@ VOID Logo(VOID)
     }
     Main.Scrl_type = 0;
     Bg_set_mode(2, 0);
+#ifdef PAL_LOGO
+    Init_movie_work(PAL_LOGO_STR);
+    while (G.System_flg & SYS_STR_MOVIE)
+    {
+        Task_sleep(1);
+    }
+#endif
     Main.Padoff_stop_flg[0][1] = 0;
     Task_exit();
 }

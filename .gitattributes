@@ -31,3 +31,9 @@ makefile.link text eol=crlf
 *.obj binary
 *.LIB binary
 *.lib binary
+
+# Never part of the repository: tools/mkpsxiso is built by setup.bat, and the .user file holds Visual Studio's
+# per-user settings. Left alone by line-ending conversion and left out of every archive (.gitignore keeps them out
+# of commits).
+tools/mkpsxiso/** binary export-ignore
+*.vcxproj.user binary export-ignore

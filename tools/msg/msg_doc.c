@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_doc.c
  */
@@ -106,9 +109,13 @@ int doc_load(const char* path, const char* table)
         }
     }
     d.loaded = 1;
-    /* a room opens at the table the discs of the root show: Japanese ("main") or English ("sub") */
+    /* a room opens at the table the discs of the root show: Japanese or, on an original Italian, German, French or
+       Spanish release, Italian, German, French or Spanish ("main"), or English or, on the Italian, German, French and
+       Spanish builds, Italian, German, French or Spanish ("sub") */
     version = A.S.root[0] ? msg_version_of_root(A.S.root) : -1;
-    shown = version >= 0 && version >> 1 == MSG_REGION_JP ? "main" : "sub";
+    shown = version >= 0 && (version >> 1 == MSG_REGION_JP || version >> 1 == MSG_REGION_IT_PAL || version >> 1 == MSG_REGION_DE_PAL
+                             || version >> 1 == MSG_REGION_FR_PAL || version >> 1 == MSG_REGION_ES_PAL
+                             || version >> 1 == MSG_REGION_GB_PAL) ? "main" : "sub";
     doc_close();
     A.doc = d;
     A.cur_table = 0;
@@ -199,7 +206,7 @@ static void apply_draft(int table, int seg)
     ds->err[0] = 0;
     if (ds->draft)
     {
-        if (!msg_encode(ds->draft, (int)strlen(ds->draft), A.doc.orig.stage, &b, &pos, err))
+        if (!msg_encode(ds->draft, (int)strlen(ds->draft), A.doc.orig.stage, msg_entry_lang(o, entry), &b, &pos, err))
         {
             int line = 1;
             for (i = 0; i < pos; i++)

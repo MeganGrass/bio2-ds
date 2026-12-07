@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\MSG_TITLE.H
  */
@@ -11,7 +12,22 @@
 #ifndef _MSG_TITLE_H_
 #define _MSG_TITLE_H_
 
-// every build holds this English message set
+#if defined(LOCALE_JA_JP)
+#include "DEF\ja-jp\MSG_TITLE.H"
+#elif defined(LOCALE_EN_US)
 #include "DEF\en-us\MSG_TITLE.H"
+#elif defined(LOCALE_EN_GB)
+#include "DEF\en-gb\MSG_TITLE.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\MSG_TITLE.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\MSG_TITLE.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\MSG_TITLE.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\MSG_TITLE.H"
+#else
+#error missing MSG_TITLE.H for this locale
+#endif
 
 #endif      // _MSG_TITLE_H_

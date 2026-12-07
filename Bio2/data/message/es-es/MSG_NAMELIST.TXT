@@ -1,0 +1,438 @@
+# Resident Evil 2 (es-es): NAMELIST messages, the source of Bio2\def\es-es\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+
+@array namelist_u_data
+# @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)
+@pad 2
+@note The Dual Shock item decides the meaning of a slot where the retail table holds another item.
+@note Entry 19 is a handgun variant in the Dual Shock game (the Japanese name and the USA text agree); the
+@note retail table holds the English name "Machine Gun" there, so the slot repeats the Spanish name of
+@note entry 2.
+@note Entry 36 is the anti-virus bomb of the Dual Shock game (the Japanese name and the USA text agree).
+@note The retail table holds "Chemical FR-W09", the name of the original game's item, in that
+@note slot, so the slot keeps the English Dual Shock name.
+@note Entry 87 is a photograph in the Dual Shock game and "Fotografía" in the retail table: it stays as it is.
+
+[0]
+"{F7}"
+
+[1]
+"Cuchillo{F7}"
+
+[2]
+"Pistola{F7}"
+
+[3]
+"Pistola{F7}"
+
+[4]
+"Pistola Personal{F7}"
+
+[5]
+"Magnum{F7}"
+
+[6]
+"Magnum Personal{F7}"
+
+[7]
+"Escopeta{F7}"
+
+[8]
+"Escop. Personal{F7}"
+
+[9]
+"Lanzagranadas{F7}"
+
+[10]
+"Lanzagranadas{F7}"
+
+[11]
+"Lanzagranadas{F7}"
+
+[12]
+"Ballesta{F7}"
+
+[13]
+"Colt S.A.A.{F7}"
+
+[14]
+"Lanzadescargas{F7}"
+
+[15]
+"Ametralladora{F7}"
+
+[16]
+"Lanzallamas{F7}"
+
+[17]
+"Lanzacohetes{F7}"
+
+[18]
+"Arma Gatling {F7}"
+
+[19]
+"Pistola{F7}"
+@note (the Spanish string of entry 2)
+
+[20]
+"Munición Pistola{F7}"
+
+[21]
+"Munición Escopeta{F7}"
+
+[22]
+"Munición Magnum {F7}"
+
+[23]
+"Combustible{F7}"
+
+[24]
+"Granadas{F7}"
+
+[25]
+"Cartuchos Llamas{F7}"
+
+[26]
+"Cartuchos Ácido{F7}"
+
+[27]
+"Balas Ametrallad.{F7}"
+
+[28]
+"Balas Lanzadescar.{F7}"
+
+[29]
+"Flechas Ballesta{F7}"
+
+[30]
+"Cinta de Tinta{F7}"
+
+[31]
+"Llave Pequeña{F7}"
+
+[32]
+"Pieza pistola{F7}"
+
+[33]
+"Pieza Magnum {F7}"
+
+[34]
+"Pieza Escopeta{F7}"
+
+[35]
+"Spray 1 Auxilios{F7}"
+
+[36]
+"Antivirus bomb{F7}"
+@note (English: DS item; retail holds "Chemical FR-W09")
+
+[37]
+"Chemical AC-W24{F7}"
+
+[38]
+"Hierba Verde{F7}"
+
+[39]
+"Hierba Roja{F7}"
+
+[40]
+"Hierba Azul{F7}"
+
+[41]
+"Mezcla de Hierbas{F7}"
+
+[42]
+"Mezcla de Hierbas{F7}"
+
+[43]
+"Mezcla de Hierbas{F7}"
+
+[44]
+"Mezcla de Hierbas{F7}"
+
+[45]
+"Mezcla de Hierbas{F7}"
+
+[46]
+"Mezcla de Hierbas{F7}"
+
+[47]
+"Encendedor{F7}"
+
+[48]
+"Ganzúa{F7}"
+
+[49]
+"Fotografía{F7}"
+
+[50]
+"Manivela Válvula{F7}"
+
+[51]
+"Joya Roja{F7}"
+
+[52]
+"Tarj. Llave Roja {F7}"
+
+[53]
+"Tarj. Llave Azul{F7}"
+
+[54]
+"Piedra Serpiente{F7}"
+
+[55]
+"Piedra Jaguar {F7}"
+
+[56]
+"Piedra Azul{F7}"
+
+[57]
+"Piedra Azul{F7}"
+
+[58]
+"Piedra Águila{F7}"
+
+[59]
+"Enchufe Álfil{F7}"
+
+[60]
+"Enchufe Torre{F7}"
+
+[61]
+"Enchufe Caballo{F7}"
+
+[62]
+"Enchufe Rey{F7}"
+
+[63]
+"Llave Caja Armas{F7}"
+
+[64]
+"Detonador{F7}"
+
+[65]
+"Explosivo{F7}"
+
+[66]
+"Expl.+Detonador{F7}"
+@note (a second item name end code 0xF7 follows; retail quirk)
+# @trailing-bytes: hex bytes that follow the text in the retail pool
+@trailing-bytes F7
+
+[67]
+"Manivela{F7}"
+
+[68]
+"Película{F7}"
+
+[69]
+"Película{F7}"
+
+[70]
+"Película{F7}"
+
+[71]
+"Medalla Unicornio{F7}"
+
+[72]
+"Medalla de Águila{F7}"
+
+[73]
+"Medalla de Lobo{F7}"
+
+[74]
+"Rueda Dorada{F7}"
+
+[75]
+"Llave Alcantar.{F7}"
+
+[76]
+"Fusible Principal{F7}"
+
+[77]
+"Caja de Fusibles{F7}"
+
+[78]
+"Vacuna{F7}"
+
+[79]
+"Cartucho Vacuna{F7}"
+
+[80]
+"Película{F7}"
+
+[81]
+"Vacuna Base{F7}"
+
+[82]
+"G-virus{F7}"
+
+[83]
+"Llave Especial{F7}"
+
+[84]
+"Enchufe Unido S{F7}"
+
+[85]
+"Enchufe Unido N{F7}"
+
+[86]
+"Cable{F7}"
+
+[87]
+"Fotografía{F7}"
+
+[88]
+"Llave de Cabina{F7}"
+
+[89]
+"Llave Comisaría{F7}"
+
+[90]
+"Llave Comisaría{F7}"
+
+[91]
+"Llave Comisaría{F7}"
+
+[92]
+"Llave Comisaría{F7}"
+
+[93]
+"Llave Panel Cont.{F7}"
+
+[94]
+"Llave Panel Cont.{F7}"
+
+[95]
+"Llave Sala Poten.{F7}"
+
+[96]
+"Disco MO {F7}"
+
+[97]
+"Tarjeta-llave lab.{F7}"
+
+[98]
+"Llave Maestra{F7}"
+
+[99]
+"Llave Plataforma{F7}"
+
+[100]
+"Vacío{F7}"
+
+[101]
+"Vacío{F7}"
+
+[102]
+"Vacío{F7}"
+
+[103]
+"Vacío{F7}"
+
+[104]
+"Diario de CHRIS{F7}"
+
+[105]
+"Mensaje a Chris{F7}"
+
+[106]
+"MEMO a LEON{F7}"
+
+[107]
+"Memorándum de la Policía{F7}"
+
+[108]
+"Informe de operación 1{F7}"
+
+[109]
+"Mensaje al jefe{F7}"
+
+[110]
+"Mensaje al jefe{F7}"
+
+[111]
+"Diario A del secretario{F7}"
+
+[112]
+"Diario B del secretario {F7}"
+
+[113]
+"Informe de operación 2{F7}"
+
+[114]
+"Registro de usuario{F7}"
+
+[115]
+"Película A{F7}"
+
+[116]
+"Película B{F7}"
+
+[117]
+"Película C{F7}"
+
+[118]
+"Informe de patrulla{F7}"
+
+[119]
+"Diario del guarda{F7}"
+
+[120]
+"Diario del jefe{F7}"
+
+[121]
+"Diario jefe cloacas {F7}"
+
+[122]
+"Fax jefe cloacas{F7}"
+
+[123]
+"Película D{F7}"
+
+[124]
+"Síntesis de la vacuna{F7}"
+
+[125]
+"Manual seguridad lab{F7}"
+
+[126]
+"Informe sobre P-epsilon {F7}"
+
+[127]
+"Archivos de novato{F7}"
+
+[128]
+"Archivos de novato{F7}"
+
+[129]
+"Vacío{F7}"
+
+[130]
+"Llave de Picas{F7}"
+
+[131]
+"Llave de Rombos{F7}"
+
+[132]
+"Llave de la Mesa{F7}"
+
+[133]
+"Llave Corazones{F7}"
+
+[134]
+"Llave de Tréboles{F7}"
+
+[135]
+"Corazón de Virgen{F7}"
+
+[136]
+"Manivela Cuadrada{F7}"
+
+[137]
+"Llave abajo{F7}"
+
+[138]
+"Llave panel cont.{F7}"
+
+[139]
+"Llave de Casilla{F7}"

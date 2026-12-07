@@ -15,7 +15,7 @@
 #include "SABUN.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
-#include "DEF\GTE_OPS.H"
+#include "LIB\GTE_OPS.H"
 
 VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 {

@@ -9,12 +9,52 @@
       <Configuration>Debug Leon ja-jp</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon it-it|Win32">
+      <Configuration>Debug Leon it-it</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon de-de|Win32">
+      <Configuration>Debug Leon de-de</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon fr-fr|Win32">
+      <Configuration>Debug Leon fr-fr</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon es-es|Win32">
+      <Configuration>Debug Leon es-es</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon en-gb|Win32">
+      <Configuration>Debug Leon en-gb</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug Claire en-us|Win32">
       <Configuration>Debug Claire en-us</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Debug Claire ja-jp|Win32">
       <Configuration>Debug Claire ja-jp</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire it-it|Win32">
+      <Configuration>Debug Claire it-it</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire de-de|Win32">
+      <Configuration>Debug Claire de-de</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire fr-fr|Win32">
+      <Configuration>Debug Claire fr-fr</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire es-es|Win32">
+      <Configuration>Debug Claire es-es</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire en-gb|Win32">
+      <Configuration>Debug Claire en-gb</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Release Leon en-us|Win32">
@@ -25,12 +65,52 @@
       <Configuration>Release Leon ja-jp</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon it-it|Win32">
+      <Configuration>Release Leon it-it</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon de-de|Win32">
+      <Configuration>Release Leon de-de</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon fr-fr|Win32">
+      <Configuration>Release Leon fr-fr</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon es-es|Win32">
+      <Configuration>Release Leon es-es</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon en-gb|Win32">
+      <Configuration>Release Leon en-gb</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Release Claire en-us|Win32">
       <Configuration>Release Claire en-us</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Release Claire ja-jp|Win32">
       <Configuration>Release Claire ja-jp</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire it-it|Win32">
+      <Configuration>Release Claire it-it</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire de-de|Win32">
+      <Configuration>Release Claire de-de</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire fr-fr|Win32">
+      <Configuration>Release Claire fr-fr</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire es-es|Win32">
+      <Configuration>Release Claire es-es</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire en-gb|Win32">
+      <Configuration>Release Claire en-gb</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Debug Leon en-us|x64">
@@ -41,12 +121,52 @@
       <Configuration>Debug Leon ja-jp</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon it-it|x64">
+      <Configuration>Debug Leon it-it</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon de-de|x64">
+      <Configuration>Debug Leon de-de</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon fr-fr|x64">
+      <Configuration>Debug Leon fr-fr</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon es-es|x64">
+      <Configuration>Debug Leon es-es</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Leon en-gb|x64">
+      <Configuration>Debug Leon en-gb</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug Claire en-us|x64">
       <Configuration>Debug Claire en-us</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Debug Claire ja-jp|x64">
       <Configuration>Debug Claire ja-jp</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire it-it|x64">
+      <Configuration>Debug Claire it-it</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire de-de|x64">
+      <Configuration>Debug Claire de-de</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire fr-fr|x64">
+      <Configuration>Debug Claire fr-fr</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire es-es|x64">
+      <Configuration>Debug Claire es-es</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Claire en-gb|x64">
+      <Configuration>Debug Claire en-gb</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Release Leon en-us|x64">
@@ -57,12 +177,52 @@
       <Configuration>Release Leon ja-jp</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon it-it|x64">
+      <Configuration>Release Leon it-it</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon de-de|x64">
+      <Configuration>Release Leon de-de</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon fr-fr|x64">
+      <Configuration>Release Leon fr-fr</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon es-es|x64">
+      <Configuration>Release Leon es-es</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Leon en-gb|x64">
+      <Configuration>Release Leon en-gb</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Release Claire en-us|x64">
       <Configuration>Release Claire en-us</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Release Claire ja-jp|x64">
       <Configuration>Release Claire ja-jp</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire it-it|x64">
+      <Configuration>Release Claire it-it</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire de-de|x64">
+      <Configuration>Release Claire de-de</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire fr-fr|x64">
+      <Configuration>Release Claire fr-fr</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire es-es|x64">
+      <Configuration>Release Claire es-es</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Claire en-gb|x64">
+      <Configuration>Release Claire en-gb</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
@@ -82,12 +242,62 @@
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
@@ -102,12 +312,62 @@
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|Win32'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
@@ -122,12 +382,62 @@
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
@@ -142,12 +452,62 @@
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|x64'" Label="Configuration">
     <ConfigurationType>Makefile</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
@@ -163,10 +523,40 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon ja-jp|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon en-us|Win32'">
@@ -175,10 +565,40 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon ja-jp|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-us|x64'">
@@ -187,10 +607,40 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon ja-jp|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon en-us|x64'">
@@ -199,10 +649,40 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon ja-jp|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
@@ -223,6 +703,61 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-it-it\SLES_009.75</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-de-de\SLES_009.74</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-fr-fr\SLES_009.73</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-es-es\SLES_009.76</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-en-gb\SLES_009.72</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
@@ -250,6 +785,61 @@
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-it-it\SLES_109.75</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-de-de\SLES_109.74</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-fr-fr\SLES_109.73</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-es-es\SLES_109.76</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-en-gb\SLES_109.72</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-us|Win32'">
     <NMakeOutput>build\PlayStation\disc-1-en-us\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make LOCALE=EN_US</NMakeBuildCommandLine>
@@ -267,6 +857,61 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-it-it\SLES_009.75</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-de-de\SLES_009.74</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-fr-fr\SLES_009.73</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-es-es\SLES_009.76</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|Win32'">
+    <NMakeOutput>build\PlayStation\disc-1-en-gb\SLES_009.72</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
@@ -294,6 +939,61 @@
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-it-it\SLES_109.75</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-de-de\SLES_109.74</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-fr-fr\SLES_109.73</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-es-es\SLES_109.76</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|Win32'">
+    <NMakeOutput>build\PlayStation\disc-2-en-gb\SLES_109.72</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-us|x64'">
     <NMakeOutput>build\PlayStation\disc-1-en-us\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make LOCALE=EN_US</NMakeBuildCommandLine>
@@ -311,6 +1011,61 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-it-it\SLES_009.75</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-de-de\SLES_009.74</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-fr-fr\SLES_009.73</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-es-es\SLES_009.76</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon en-gb|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-en-gb\SLES_009.72</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
@@ -338,6 +1093,61 @@
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-it-it\SLES_109.75</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-de-de\SLES_109.74</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-fr-fr\SLES_109.73</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-es-es\SLES_109.76</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-gb|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-en-gb\SLES_109.72</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-us|x64'">
     <NMakeOutput>build\PlayStation\disc-1-en-us\SLUS_007.48</NMakeOutput>
     <NMakeBuildCommandLine>make LOCALE=EN_US</NMakeBuildCommandLine>
@@ -355,6 +1165,61 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-it-it\SLES_009.75</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-de-de\SLES_009.74</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-fr-fr\SLES_009.73</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-es-es\SLES_009.76</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon en-gb|x64'">
+    <NMakeOutput>build\PlayStation\disc-1-en-gb\SLES_009.72</NMakeOutput>
+    <NMakeBuildCommandLine>make LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
@@ -382,6 +1247,61 @@
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-it-it\SLES_109.75</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=IT_IT</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-de-de\SLES_109.74</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=DE_DE</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-fr-fr\SLES_109.73</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=FR_FR</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-es-es\SLES_109.76</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=ES_ES</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-gb|x64'">
+    <NMakeOutput>build\PlayStation\disc-2-en-gb\SLES_109.72</NMakeOutput>
+    <NMakeBuildCommandLine>make DISC=2 LOCALE=EN_GB</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
+    <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
+    <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <CompileAs>CompileAsC</CompileAs>
@@ -397,12 +1317,52 @@
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -417,12 +1377,52 @@
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|Win32'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|Win32'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -437,12 +1437,52 @@
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon it-it|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon de-de|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon fr-fr|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Leon es-es|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire en-us|x64'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire ja-jp|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire it-it|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire de-de|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire fr-fr|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug Claire es-es|x64'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -457,12 +1497,52 @@
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon it-it|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon de-de|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon fr-fr|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Leon es-es|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire en-us|x64'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire ja-jp|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire it-it|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire de-de|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire fr-fr|x64'">
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release Claire es-es|x64'">
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -481,6 +1561,85 @@
     <None Include="tools\msg\msg.manifest" />
     <None Include="tools\scd\build_scd.bat" />
     <None Include="tools\sdkroot.ini" />
+    <None Include="Bio2\data\message\de-de\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_PC.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\de-de\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\en-gb\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\en-us\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_PC.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\es-es\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_PC.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\fr-fr\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_PC.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\it-it\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_CARD.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_TITLE.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_STG6.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_ENDING.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_DOOR_EX.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_BRANCH.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_DOOR.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_MESS.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_MESS_JP.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_NAMELIST.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_NAMELIST_JP.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_PC.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_SUB.TXT" />
+    <None Include="Bio2\data\message\ja-jp\MSG_SUB_JP.TXT" />
+    <None Include="tools\gen_msg\build_gen_msg.bat" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bio2\lib\CRES.C" />
@@ -566,7 +1725,7 @@
     <ClCompile Include="Bio2\prog\PC_EVENT.C" />
     <ClCompile Include="Bio2\prog\PC_SYS.C" />
     <ClCompile Include="Bio2\prog\PLAYER.C" />
-    <ClCompile Include="Bio2\def\PL_WEAPON.C" />
+    <ClCompile Include="Bio2\prog\PL_WEAPON.C" />
     <ClInclude Include="Bio2\prog\PL_WEP.C" />
     <ClInclude Include="Bio2\prog\PL_WEP2.C" />
     <ClCompile Include="Bio2\prog\POLY_SUB.C" />
@@ -606,6 +1765,10 @@
     <ClCompile Include="tools\gen_linkscript.c" />
     <ClCompile Include="tools\gen_overlay_id.c" />
     <ClCompile Include="tools\gen_serial.c" />
+    <ClCompile Include="tools\gen_msg\emit_pool.c" />
+    <ClCompile Include="tools\gen_msg\emit_special.c" />
+    <ClCompile Include="tools\gen_msg\gen_msg.c" />
+    <ClCompile Include="tools\pal_data.c" />
     <ClCompile Include="tools\lf2crlf.c" />
     <ClCompile Include="tools\projcheck.c" />
     <ClCompile Include="tools\msg\msg_chars.c" />
@@ -640,17 +1803,18 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bio2\def\BOMB_TBL.H" />
-    <ClInclude Include="Bio2\def\BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\MSG_BRANCH_TBL.H" />
     <ClInclude Include="Bio2\def\EM_ROOM.H" />
     <ClInclude Include="Bio2\def\FILE_ARMS.H" />
     <ClInclude Include="Bio2\def\ITEM.H" />
-    <ClInclude Include="Bio2\def\SPR_CNF.H" />
+    <ClInclude Include="Bio2\def\SPR_CONFIG.H" />
     <ClInclude Include="Bio2\def\FLG_ADDR.H" />
     <ClInclude Include="Bio2\def\LOADTASK.H" />
     <ClInclude Include="Bio2\def\MATRIX.H" />
     <ClInclude Include="Bio2\def\MIZU_TBL.H" />
     <ClInclude Include="Bio2\def\MOJI_PROP.H" />
     <ClInclude Include="Bio2\def\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\REGION_PAL.H" />
     <ClInclude Include="Bio2\def\MSG_ASCII.H" />
     <ClInclude Include="Bio2\def\MSG_BRANCH.H" />
     <ClInclude Include="Bio2\def\MSG_CARD.H" />
@@ -668,7 +1832,8 @@
     <ClInclude Include="Bio2\def\SPR_PC.H" />
     <ClInclude Include="Bio2\def\QUAKE.H" />
     <ClInclude Include="Bio2\def\FILE_RDT.H" />
-    <ClInclude Include="Bio2\def\SPR_RSLT.H" />
+    <ClInclude Include="Bio2\def\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\SPR_ENDING.H" />
     <ClInclude Include="Bio2\def\SPR_TITLE.H" />
     <ClInclude Include="Bio2\lib\libsnd_private.h" />
     <ClInclude Include="Bio2\lib\libspu_private.h" />
@@ -680,11 +1845,11 @@
     <ClInclude Include="tools\msg\msg_font.h" />
     <ClInclude Include="tools\msg\msg_text.h" />
     <ClInclude Include="tools\msg\msg_gui.h" />
+    <ClInclude Include="tools\gen_msg\gen_msg.h" />
     <ClInclude Include="tools\scd\SCD_DEF.H" />
     <ClInclude Include="tools\scd\SCD_OP.H" />
     <ClInclude Include="Bio2\prog\DIEDEMO.H" />
     <ClInclude Include="Bio2\prog\DIESPR.H" />
-    <ClInclude Include="Bio2\def\DIV_CK.H" />
     <ClInclude Include="Bio2\prog\DOOR.H" />
     <ClInclude Include="Bio2\prog\DOOR_EX.H" />
     <ClInclude Include="Bio2\prog\EM10.H" />
@@ -721,7 +1886,7 @@
     <ClInclude Include="Bio2\prog\ESP_R.H" />
     <ClInclude Include="Bio2\def\FILECODE.H" />
     <ClInclude Include="Bio2\def\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\ja-jp\ATTACK.H" />
+    <ClInclude Include="Bio2\def\ja-jp\ATTACK_DMG.H" />
     <ClInclude Include="Bio2\def\ja-jp\CLAIRE\CD_EMD.H" />
     <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILECODE.H" />
     <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILE_LOC.H" />
@@ -733,16 +1898,162 @@
     <ClInclude Include="Bio2\def\ja-jp\LEON\FILE_LOC.H" />
     <ClInclude Include="Bio2\def\ja-jp\MOVIE_TBL.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\ja-jp\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\ja-jp\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH_TBL.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_MESS_JP.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST_JP.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_PC.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_SAVE.H" />
     <ClInclude Include="Bio2\def\ja-jp\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_CNF.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_RSLT.H" />
+    <ClInclude Include="Bio2\def\ja-jp\MSG_SUB_JP.H" />
+    <ClInclude Include="Bio2\def\ja-jp\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\ja-jp\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\ja-jp\SPR_ENDING.H" />
     <ClInclude Include="Bio2\def\ja-jp\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-us\ATTACK.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\it-it\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\def\it-it\FILEDATA.H" />
+    <ClInclude Include="Bio2\def\it-it\FPOS_FITS.H" />
+    <ClInclude Include="Bio2\def\it-it\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\it-it\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\it-it\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\it-it\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_PC.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_SUB.H" />
+    <ClInclude Include="Bio2\def\it-it\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\it-it\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\it-it\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\it-it\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\it-it\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\def\it-it\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\de-de\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\def\fr-fr\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\def\es-es\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\def\de-de\FILEDATA.H" />
+    <ClInclude Include="Bio2\def\fr-fr\FILEDATA.H" />
+    <ClInclude Include="Bio2\def\es-es\FILEDATA.H" />
+    <ClInclude Include="Bio2\def\de-de\FPOS_FITS.H" />
+    <ClInclude Include="Bio2\def\fr-fr\FPOS_FITS.H" />
+    <ClInclude Include="Bio2\def\es-es\FPOS_FITS.H" />
+    <ClInclude Include="Bio2\def\de-de\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\fr-fr\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\es-es\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\def\de-de\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\fr-fr\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\es-es\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\de-de\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\fr-fr\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\es-es\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\en-gb\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\def\en-gb\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\def\de-de\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\es-es\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_PC.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_PC.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_PC.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_SUB.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_SUB.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_SUB.H" />
+    <ClInclude Include="Bio2\def\de-de\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\fr-fr\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\es-es\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\de-de\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\fr-fr\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\es-es\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\de-de\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\fr-fr\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\es-es\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\de-de\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\de-de\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\def\fr-fr\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\fr-fr\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\def\es-es\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\es-es\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\def\de-de\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\def\fr-fr\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\def\es-es\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\en-gb\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\def\en-gb\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\en-gb\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\en-gb\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\def\en-gb\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_SUB.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_STG6.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_MESS.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\en-gb\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\def\en-gb\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\en-gb\FPOS_FITS.H" />
+    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\def\en-us\ATTACK_DMG.H" />
+    <ClInclude Include="Bio2\def\ATTACK_WORK.H" />
+    <ClInclude Include="Bio2\def\en-gb\FILEDATA.H" />
     <ClInclude Include="Bio2\def\en-us\CLAIRE\CD_EMD.H" />
     <ClInclude Include="Bio2\def\en-us\CLAIRE\FILECODE.H" />
     <ClInclude Include="Bio2\def\en-us\CLAIRE\FILE_LOC.H" />
@@ -753,6 +2064,9 @@
     <ClInclude Include="Bio2\def\en-us\LEON\FILE_LOC.H" />
     <ClInclude Include="Bio2\def\en-us\MOVIE_TBL.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_CARD.H" />
+    <ClInclude Include="Bio2\def\en-us\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\def\en-us\FPOS_MAP.H" />
+    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH_TBL.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_DOOR.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_DOOR_EX.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_ENDING.H" />
@@ -762,12 +2076,15 @@
     <ClInclude Include="Bio2\def\en-us\MSG_STG6.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_SUB.H" />
     <ClInclude Include="Bio2\def\en-us\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_CNF.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_RSLT.H" />
+    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\def\en-us\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\def\en-us\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\def\en-us\SPR_ENDING.H" />
     <ClInclude Include="Bio2\def\en-us\SPR_TITLE.H" />
     <ClInclude Include="Bio2\def\FLAG.H" />
     <ClInclude Include="Bio2\prog\GAME.H" />
-    <ClInclude Include="Bio2\def\GTE_OPS.H" />
+    <ClInclude Include="Bio2\lib\DIV_CK.H" />
+    <ClInclude Include="Bio2\lib\GTE_OPS.H" />
     <ClInclude Include="Bio2\prog\JOINT.H" />
     <ClInclude Include="Bio2\prog\LINE_SCR.H" />
     <ClInclude Include="Bio2\prog\MAIN.H" />
@@ -832,6 +2149,7 @@
     <ClInclude Include="tools\intellisense\IS_DEFS.H" />
     <ClInclude Include="tools\sdkroot.h" />
     <ClInclude Include="Bio2\def\CD_EMD.H" />
+    <ClInclude Include="Bio2\def\FILE_END.H" />
     <ClInclude Include="Bio2\def\STG0_XA.H" />
     <ClInclude Include="Bio2\def\STG1_BS.H" />
     <ClInclude Include="Bio2\def\STG1_XA.H" />
@@ -849,7 +2167,7 @@
     <ClInclude Include="Bio2\def\STG6_XA.H" />
     <ClInclude Include="Bio2\def\STG7_BS.H" />
     <ClInclude Include="Bio2\def\STG7_XA.H" />
-    <ClInclude Include="Bio2\def\SPR_STAT.H" />
+    <ClInclude Include="Bio2\def\SPR_STATUS.H" />
     <ClInclude Include="Bio2\def\SPR_ECG.H" />
     <ClInclude Include="Bio2\def\SPR_ITEM.H" />
     <ClInclude Include="Bio2\def\ECG_TBL.H" />
@@ -869,8 +2187,8 @@
     <ClInclude Include="Bio2\def\SPL_JH.H" />
     <ClInclude Include="Bio2\def\FILE_DO2.H" />
     <ClInclude Include="Bio2\def\MSG_SEL.H" />
-    <ClInclude Include="Bio2\def\EMSE_TBL.H" />
-    <ClInclude Include="Bio2\def\EMKIND_TBL.H" />
+    <ClInclude Include="Bio2\def\EM_SE_TBL.H" />
+    <ClInclude Include="Bio2\def\EM_KIND_TBL.H" />
     <ClInclude Include="Bio2\def\FILE_PLD.H" />
     <ClInclude Include="Bio2\def\FILE_SND.H" />
     <ClInclude Include="Bio2\def\SND_3D.H" />

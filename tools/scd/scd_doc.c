@@ -1483,7 +1483,7 @@ void format_floc_report(char* out, size_t cap)
     if (!l->floc_found)
     {
         snprintf(out, cap,
-                 "No floc entry was found for this file name (FILE_LOC.H of LEON and CLAIRE in en-us and ja-jp under the header directory lists ROOMxxxx.RDT).\n"
+                 "No floc entry was found for this file name (FILE_LOC.H of LEON and CLAIRE in en-us, ja-jp, it-it, de-de, fr-fr, es-es and en-gb under the header directory lists ROOMxxxx.RDT).\n"
                  "This file: size 0x%08lX, sum 0x%02X, sectors %ld.\n",
                  l->info.new_size, l->info.new_sum, l->info.new_sectors);
         return;

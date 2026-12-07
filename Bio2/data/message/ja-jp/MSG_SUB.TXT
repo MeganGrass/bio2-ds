@@ -1,0 +1,619 @@
+# Resident Evil 2 (ja-jp): SUB messages, the source of Bio2\def\ja-jp\MSG_SUB.H (written by tools\gen_msg.exe).
+
+@array mess_sub_u_data
+
+[0]
+"Will you take the{nl}"
+"{rgb_1}{item}{rgb_0}?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[1]
+"You can't carry any{nl}"
+"more items.{end}"
+
+[2]
+"It's already{nl}"
+"fully loaded.{end}"
+
+[3]
+"You can't combine{nl}"
+"these items.{end}"
+
+[4]
+"You need two item {nl}"
+"spaces to obtain {nl}"
+"this item.{end}"
+
+[5]
+"These bullets can't{nl}"
+"beused by{nl}"
+"themselves.{end}"
+
+[6]
+"You've taken the{nl}"
+"{rgb_1}{item}{rgb_0}.{end}"
+
+[7]
+"You don't need to{nl}"
+"use this right now.{end}"
+
+[8]
+"You need more{nl}"
+"inventory space to{nl}"
+"hold this item.{end}"
+
+[9]
+"UNUSED{end}"
+
+[]
+"{end}"
+
+[10]
+"The {rgb_1}{item}{rgb_0}{nl}"
+"has been filed.{end}"
+
+[11]
+"Will you mix {nl}"
+"the herb?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[12]
+"UNUSED{end}"
+
+[13]
+"UNUSED{end}"
+
+[14]
+"UNUSED{end}"
+
+[15]
+"UNUSED{end}"
+
+[16]
+"{nl}"
+"{end}"
+
+[17]
+"A combat knife.{nl}"
+"It could come in{nl}"
+"handy...{end}"
+
+[18]
+"H&K VP70.{nl}"
+"Manufactured by{nl}"
+"H&K, Germany.{page}"
+"It uses 9mm{nl}"
+"parabellum rounds.{end}"
+
+[19]
+"Browning HP.{nl}"
+"Manufactured by{nl}"
+"FN, Belgium.{page}"
+"It uses 9mm{nl}"
+"parabellum rounds.{end}"
+
+[20]
+"H&K VP70 Burst.{nl}"
+"VP70 with a stock{nl}"
+"holster.{page}"
+"Capable of firing{nl}"
+"three round auto{nl}"
+"bursts.{end}"
+
+[21]
+"Desert Eagle 50A.E.{nl}"
+"A high caliber{nl}"
+"magnum pistol.{page}"
+"It uses powerful{nl}"
+"DOT50A.E rounds.{nl}"
+"By IMI, Israel.{end}"
+
+[22]
+"D.E.50A.E. 10 inch{nl}"
+"10 inch barrel is{nl}"
+"put on to D.E.50A.E.{nl}"
+"{page}"
+"it can fire DOT50A.E.{nl}"
+"rounds more {nl}"
+"powerfully.{end}"
+
+[23]
+"Remington M1100-P.{nl}"
+"It uses 12 gauge{nl}"
+"rounds.{page}"
+"Smaller than a{nl}"
+"standard M1100, as{nl}"
+"its barrel is cut.{end}"
+
+[24]
+"Remington M1100.{nl}"
+"M1100 full size{nl}"
+"semi-automatic.{page}"
+"The longer barrel{nl}"
+"results in more{nl}"
+"concentrated blasts.{end}"
+
+[25]
+"M79 Grenade{nl}"
+"Launcher. Various{nl}"
+"rounds can be used.{page}"
+"The cut stock causes{nl}"
+"a greater recoil.{nl}"
+"Made in the USA.{end}"
+
+[26]
+"M79 Grenade{nl}"
+"Launcher. Various{nl}"
+"rounds can be used.{page}"
+"The cut stock causes{nl}"
+"a greater recoil.{nl}"
+"Made in the USA.{end}"
+
+[27]
+"M79 Grenade{nl}"
+"Launcher. Various{nl}"
+"rounds can be used.{page}"
+"The cut stock causes{nl}"
+"a greater recoil.{nl}"
+"Made in the USA.{end}"
+
+[28]
+"A powerful bow gun{nl}"
+"primarily used to{nl}"
+"hunt large game.{end}"
+
+[29]
+"Colt S.A.A.{nl}"
+"Artillery model.{nl}"
+"{page}"
+"Used by cowboys{nl}"
+"in the Wild West.{nl}"
+"Designed for a{nl}"
+"{page}"
+"quick draw.{end}"
+
+[30]
+"High voltage gun to{nl}"
+"repel experimental{nl}"
+"animals.{page}"
+"It uses Spark Shot{nl}"
+"rounds and has a{nl}"
+"range of 10 feet.{end}"
+
+[31]
+"MAC11. Manufactured{nl}"
+"by Military{nl}"
+"Armament CORP.{page}"
+"It uses DOT380{nl}"
+"rounds.{end}"
+
+[32]
+"Chemical fuel flame-{nl}"
+"thrower made by{nl}"
+"Umbrella Inc.{page}"
+"The fuel is fed{nl}"
+"from a small{nl}"
+"cartridge.{end}"
+
+[33]
+"A rocket launcher.{page}"
+"One shot from this{nl}"
+"should kill any{nl}"
+"enemy.{end}"
+
+[34]
+"A powerful weapon{nl}"
+"that sprays bullets{nl}"
+"into targets.{page}"
+"I should be able to{nl}"
+"defeat any enemy{nl}"
+"with this.{end}"
+
+[35]
+"Beretta M92FS{nl}"
+"Semi-automatic{nl}"
+"One of thousand{nl}"
+"{end}"
+
+[36]
+"{end}"
+
+[37]
+"9x19 parabellum{nl}"
+"rounds that can be{nl}"
+"used for either the{page}"
+"H&K VP70 or{nl}"
+"Browning HP.{end}"
+
+[38]
+"Shotgun shells.{nl}"
+"For the Remington{nl}"
+"M1100 series.{end}"
+
+[39]
+"DOT50A.E. rounds.{nl}"
+"Magnum rounds for{nl}"
+"the Desert Eagle.{end}"
+
+[40]
+"Chemical fuel that{nl}"
+"can be used with the{nl}"
+"flamethrower.{end}"
+
+[41]
+"Grenade bearing{nl}"
+"rounds. Used for M79{nl}"
+"Grenade Launcher.{end}"
+
+[42]
+"Grenade Flame{nl}"
+"Rounds. For the M79{nl}"
+"Grenade Launcher.{end}"
+
+[43]
+"Grenade Acid Rounds.{nl}"
+"For the M79 Grenade{nl}"
+"Launcher.{end}"
+
+[44]
+"DOT380 rounds.{nl}"
+"A magazine for the{nl}"
+"Ingram M11.{end}"
+
+[45]
+"Spark Shot rounds{nl}"
+"that house a small{nl}"
+"pin used to conduct{page}"
+"electric current.{end}"
+
+[46]
+"Compact iron bolts{nl}"
+"that can be used{nl}"
+"with a bow gun.{end}"
+
+[47]
+"I can type in my{nl}"
+"progress with this.{end}"
+
+[48]
+"It looks like the{nl}"
+"key to a desk.{end}"
+
+[49]
+"They look like{nl}"
+"parts for a gun.{end}"
+
+[50]
+"They look like{nl}"
+"parts for a{nl}"
+"magnum.{end}"
+
+[51]
+"They look like{nl}"
+"parts for a{nl}"
+"shotgun.{end}"
+
+[52]
+"This will completely{nl}"
+"restore my vitality.{end}"
+
+[53]
+"A high-yield,incendiary{nl}"
+"anti-virus bomb.{nl}"
+"{page}"
+"It's explosive power{nl}"
+"will completely{nl}"
+"incinerate any virus.{end}"
+
+[54]
+"It converts grenade{nl}"
+"rounds into acid {nl}"
+"rounds.{end}"
+
+[55]
+"Special herbs that{nl}"
+"grow in the Raccoon{nl}"
+"City region.{end}"
+
+[56]
+"Special herbs that{nl}"
+"grow in the Raccoon{nl}"
+"City region.{end}"
+
+[57]
+"Special herbs that{nl}"
+"grow in the Raccoon{nl}"
+"City region.{end}"
+
+[58]
+"A mixture of 2 green{nl}"
+"herbs.{end}"
+
+[59]
+"A mixture of 1 green{nl}"
+"herb and 1 red herb.{end}"
+
+[60]
+"A mixture of 1 green{nl}"
+"herb and 1 blue{nl}"
+"herb.{end}"
+
+[61]
+"A mixture of 3 green{nl}"
+"herbs.{end}"
+
+[62]
+"A mixture of 2 green{nl}"
+"herbs and 1 blue{nl}"
+"herb.{end}"
+
+[63]
+"A mixture of 1 green{nl}"
+"herb, 1 blue herb{nl}"
+"and 1 red herb.{end}"
+
+[64]
+"An oil lighter.{nl}"
+"{end}"
+
+[65]
+"A lockpick. I can{nl}"
+"unlock the simple{nl}"
+"locks with this.{nl}"
+"{end}"
+
+[66]
+"A picture taken{nl}"
+"fairly recently.{end}"
+
+[67]
+"I can open/close the{nl}"
+"valves with this.{end}"
+
+[68]
+"A blood-red jewel{nl}"
+"about the size of{nl}"
+"a fist.{nl}"
+"{end}"
+
+[69]
+"A plastic card.{nl}"
+"It reads:{nl}"
+"Weapon Storage.{nl}"
+"{end}"
+
+[70]
+"A plastic card.{nl}"
+"It reads: Hall {nl}"
+"electronic lock.{nl}"
+"{end}"
+
+[71]
+"A six inch stone{nl}"
+"with a snake etched{nl}"
+"on the side.{nl}"
+"{end}"
+
+[72]
+"A six inch stone{nl}"
+"with a jaguar{nl}"
+"etched.{nl}"
+"{end}"
+
+[73]
+"Half of an animal{nl}"
+"is etched on the{nl}"
+"stone fragment.{end}"
+
+[74]
+"Half of an animal{nl}"
+"is etched on the{nl}"
+"stone fragment.{end}"
+
+[75]
+"A six inch stone{nl}"
+"with an eagle{nl}"
+"etched.{nl}"
+"{end}"
+
+[76]
+"A plug of some sort{nl}"
+"in the shape of{nl}"
+"a bishop.{end}"
+
+[77]
+"A plug of some sort{nl}"
+"in the shape of{nl}"
+"a rook.{end}"
+
+[78]
+"A plug of some sort{nl}"
+"in the shape of{nl}"
+"a knight.{end}"
+
+[79]
+"A plug of some sort{nl}"
+"in the shape of{nl}"
+"a king.{end}"
+
+[80]
+"An odd-shaped key.{nl}"
+"Umbrella's logo is{nl}"
+"on the key ring...{end}"
+
+[81]
+"It's a charge{nl}"
+"detonator. It's{nl}"
+"useless by itself.{nl}"
+"{end}"
+
+[82]
+"Enough C4 to clear{nl}"
+"the wall, but it{nl}"
+"needs a detonator.{nl}"
+"{end}"
+
+[83]
+"I can clear the{nl}"
+"wreckage away{nl}"
+"with this.{nl}"
+"{end}"
+
+[84]
+"The end is{nl}"
+"square-shaped.{end}"
+
+[85]
+"I can't tell what's{nl}"
+"on the film until{nl}"
+"I develop it.{end}"
+
+[86]
+"I can't tell what's{nl}"
+"on the film until{nl}"
+"I develop it.{end}"
+
+[87]
+"I can't tell what's{nl}"
+"on the film until{nl}"
+"I develop it.{end}"
+
+[88]
+"Something is{nl}"
+"engraved on{nl}"
+"the back.{page}"
+"“Please guide me to{nl}"
+"the beautiful maiden{nl}"
+"who turned into{page}"
+"stone as she{nl}"
+"waited for me.”{end}"
+
+[89]
+"An eagle is etched.{end}"
+
+[90]
+"A wolf is etched.{end}"
+
+[91]
+"It's gold-plated. It{nl}"
+"looks like a large{nl}"
+"clock cog.{end}"
+
+[92]
+"A tool to open the{nl}"
+"manhole lid.{end}"
+
+[93]
+"I can restore the{nl}"
+"power to the lab{nl}"
+"with this.{end}"
+
+[94]
+"A case for{nl}"
+"industrial fuses.{page}"
+"It's been designed{nl}"
+"for superconductor{nl}"
+"fuses.{end}"
+
+[95]
+"I can save Sherry{nl}"
+"with this.{end}"
+
+[96]
+"Used to create the{nl}"
+"vaccine. I need the{nl}"
+"base vaccine first.{end}"
+
+[97]
+"I can't tell what's{nl}"
+"on the film until{nl}"
+"I develop it.{end}"
+
+[98]
+"Vaccine cartridge{nl}"
+"processed with{nl}"
+"the activator.{end}"
+
+[99]
+"A purple object in a{nl}"
+"gel-like state.{end}"
+
+[100]
+"There must be an{nl}"
+"unopened locker{nl}"
+"somewhere.{end}"
+
+[101]
+"High power plug.{nl}"
+"Used to activate{nl}"
+"large generators.{end}"
+
+[102]
+"High power plug.{nl}"
+"Used to activate{nl}"
+"large generators.{end}"
+
+[103]
+"A cord to connect{nl}"
+"wires on small{nl}"
+"electric devices.{end}"
+
+[104]
+"A picture taken{nl}"
+"fairly recently.{nl}"
+"{end}"
+
+[105]
+"I can access the{nl}"
+"cabin in the rear{nl}"
+"with this.{end}"
+
+[106]
+"It's in the shape of{nl}"
+"a spade.{end}"
+
+[107]
+"It's in the shape of{nl}"
+"a diamond.{end}"
+
+[108]
+"It's in the shape of{nl}"
+"a heart.{end}"
+
+[109]
+"It's in the shape of{nl}"
+"a club.{end}"
+
+[110]
+"A control panel key.{nl}"
+"The letter “D” is{nl}"
+"etched.{end}"
+
+[111]
+"A control panel key.{nl}"
+"The letter “U” is{nl}"
+"etched.{end}"
+
+[112]
+"It looks unique.{nl}"
+"Now I can access{nl}"
+"the power room.{end}"
+
+[113]
+"The label says{nl}"
+"“For Cargo Room{nl}"
+"Verification”.{end}"
+
+[114]
+"It looks like a{nl}"
+"card key for lab{nl}"
+"access.{end}"
+
+[115]
+"It looks very{nl}"
+"important.{end}"
+
+[116]
+"I have to hurry and{nl}"
+"get that train{nl}"
+"operational!{end}"

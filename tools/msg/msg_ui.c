@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_ui.c
  */
@@ -134,7 +137,16 @@ void ui_refresh(void)
     SendMessageW(A.status, SB_SETTEXTW, 1, (LPARAM)title);
     {
         static const char* const discs[MSG_VERSIONS] = {"Leon disc", "Claire disc", "Japanese Leon disc",
-                                                        "Japanese Claire disc"};
+                                                        "Japanese Claire disc", "Italian Leon disc",
+                                                        "Italian Claire disc", "Italian release Leon disc",
+                                                        "Italian release Claire disc", "German Leon disc",
+                                                        "German Claire disc", "German release Leon disc",
+                                                        "German release Claire disc", "French Leon disc",
+                                                        "French Claire disc", "French release Leon disc",
+                                                        "French release Claire disc", "Spanish Leon disc", "Spanish Claire disc",
+                                                        "Spanish release Leon disc", "Spanish release Claire disc", "UK English Leon disc",
+                                                        "UK English Claire disc", "UK English release Leon disc",
+                                                        "UK English release Claire disc"};
         int version = A.S.root[0] ? msg_version_of_root(A.S.root) : -1;
         snprintf(t, sizeof(t), "%s  |  %s", dirty ? "Modified" : "Unmodified",
                  !A.S.root[0] ? "no root folder" : version < 0 ? "root folder not found" : discs[version]);
@@ -245,7 +257,8 @@ int root_valid(const char* dir, char* err)
     int version = dir[0] ? msg_version_of_root(dir) : -1;
     if (version < 0)
     {
-        snprintf(err, MSG_ERR, "The folder has none of SLUS_007.48, SLUS_007.56, SLPS_015.10 and SLPS_015.11.");
+        snprintf(err, MSG_ERR, "The folder has none of SLUS_007.48, SLUS_007.56, SLPS_015.10, SLPS_015.11, SLES_009.75, SLES_109.75,"
+                 " SLES_009.74, SLES_109.74, SLES_009.73, SLES_109.73, SLES_009.76, SLES_109.76, SLES_009.72 and SLES_109.72.");
         return 0;
     }
     snprintf(p, sizeof(p), "%s\\COMMON\\DATA\\TEX.TIM", dir);
@@ -562,7 +575,7 @@ int ui_command_by_name(const char* name)
 static void open_command(void)
 {
     char path[MAXP];
-    if (dlg_pick(0, L"Message files\0*.RDT;SLUS_007.*;SLPS_015.*;*.BIN;*.msg\0All files\0*.*\0", "", path))
+    if (dlg_pick(0, L"Message files\0*.RDT;SLUS_007.*;SLPS_015.*;SLES_*;*.BIN;*.msg\0All files\0*.*\0", "", path))
     {
         doc_open(path, "");
     }

@@ -1,0 +1,19 @@
+# Resident Evil 2 (fr-fr): DOOR EX messages, the source of Bio2\def\fr-fr\MSG_DOOR_EX.H (written by tools\gen_msg.exe).
+
+# The four strings of the result screen, in the order of the members of struct DOOR_EX_MESS. Each must fit its member:
+# Time 21 bytes, Push 18, Line1a 31, Line1b 30 (the {end} counts); the generator pads the rest with zeros.
+# Line1a is shown when (Door_exb_work.flg & 0x1F) == 0, Line1b otherwise.
+
+@array Door_ex_mess
+
+[Time]
+"CLEAR TIME 00:00:00{end}"
+
+[Push]
+"PRESS ANY BUTTON{end}"
+
+[Line1a]
+"Fight to the police precinct!{end}"
+
+[Line1b]
+"Obtain the 4 special bombs!{end}"

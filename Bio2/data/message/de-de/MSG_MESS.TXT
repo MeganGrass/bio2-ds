@@ -1,0 +1,117 @@
+# Resident Evil 2 (de-de): MESS messages, the source of Bio2\def\de-de\MSG_MESS.H (written by tools\gen_msg.exe).
+
+@array mess_u_data
+
+[0]
+"{nl}"
+"Eine alte Schreibmaschine.{page}"
+"Ich könnte damit meine{nl}"
+"Fortschritte aufschreiben,{page}"
+"wenn ich ein passendes{nl}"
+"{rgb_1}Farbband{rgb_0} hätte.{end}"
+
+[1]
+"{nl}"
+"Eine alte Schreibmaschine.{page}"
+"Hier können Sie Ihre{nl}"
+"Fortschritte speichern.{page}"
+"Wollen Sie das {rgb_1}Farbband{rgb_0}{nl}"
+"benutzen?{brn_0x00}{end}"
+
+[2]
+"Die Schublade ist{nl}"
+"verschlossen.{end}"
+
+[3]
+"Die Schublade ist{nl}"
+"verschlossen.{page}"
+"{rgb_1}{item}{rgb_0} benutzen?{nl}"
+"{brn_0x00}{end}"
+
+[4]
+"{nl}"
+"Leer.{end}"
+
+[5]
+"{rgb_1}{item}{rgb_0} benutzt.{end}"
+
+[6]
+"Die Türe läßt sich mit{nl}"
+"einer Schließkarte öffnen.{end}"
+
+[7]
+"{rgb_1}{item}{rgb_0} benutzen?{nl}"
+"{brn_0x00}{end}"
+
+[8]
+"Ich kann Sherry{nl}"
+"nicht alleine lassen.{end}"
+
+[9]
+"Dieser Schlüssel ist jetzt{nl}"
+"nutzlos.Ablegen?{brn_0x00}{end}"
+
+[10]
+"Sie haben das Schloß{nl}"
+"geöffnet.{end}"
+
+[11]
+"Von der anderen Seite aus{nl}"
+"verschlossen.{end}"
+
+[12]
+"{nl}"
+"Verschlossen.{end}"
+
+[13]
+"{nl}"
+"Verschlossen.{page}"
+"Unter dem Schlüsselloch{nl}"
+"ist ein Pik eingraviert.{end}"
+
+[14]
+"{nl}"
+"Verschlossen.{page}"
+"Unter dem Schlüsselloch{nl}"
+"ist ein Karo eingraviert.{end}"
+
+[15]
+"{nl}"
+"Verschlossen.{page}"
+"Unter dem Schlüsselloch{nl}"
+"ist ein Herz eingraviert.{end}"
+
+[16]
+"{nl}"
+"Verschlossen.{page}"
+"Unter dem Schlüsselloch{nl}"
+"ist ein Kreuz eingraviert.{end}"
+
+[17]
+"    Dummy{end}"
+
+[18]
+"    Dummy{end}"
+
+[19]
+"{nl}"
+"Verschlossen.{page}"
+"{nl}"
+"An der Türe steht ”E-Raum”.{end}"
+
+[20]
+"    Dummy{end}"
+
+[21]
+"Die Türe läßt sich mit{nl}"
+"einer Schließkarte öffnen.{end}"
+
+[22]
+"{nl}"
+"Verschlossen.{page}"
+"Das Schlüsselloch für{nl}"
+"den {rgb_1}Hauptschlüssel{rgb_0}.{end}"
+
+[23]
+"{nl}"
+"Verschlossen.{end}"

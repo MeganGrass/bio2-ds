@@ -1,0 +1,426 @@
+# Resident Evil 2 (ja-jp): NAMELIST messages, the source of Bio2\def\ja-jp\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+
+@array namelist_u_data
+
+[0]
+"{F7}"
+
+[1]
+"Knife{F7}"
+
+[2]
+"Hand Gun{F7}"
+
+[3]
+"Hand Gun{F7}"
+
+[4]
+"C. Hand Gun{F7}"
+
+[5]
+"Magnum{F7}"
+
+[6]
+"C. Magnum{F7}"
+
+[7]
+"Shotgun{F7}"
+
+[8]
+"C. Shotgun{F7}"
+
+[9]
+"G. Launcher{F7}"
+
+[10]
+"G. Launcher{F7}"
+
+[11]
+"G. Launcher{F7}"
+
+[12]
+"Bow Gun{F7}"
+
+[13]
+"Colt S.A.A.{F7}"
+
+[14]
+"Spark Shot{F7}"
+
+[15]
+"S. Machine Gun{F7}"
+
+[16]
+"Flamethrower{F7}"
+
+[17]
+"R. Launcher{F7}"
+
+[18]
+"Gatling Gun{F7}"
+
+[19]
+"Hand Gun{F7}"
+
+[20]
+"H. Gun Bullets{F7}"
+
+[21]
+"Shotgun Shells{F7}"
+
+[22]
+"M. Bullets{F7}"
+
+[23]
+"Fuel{F7}"
+
+[24]
+"G. Rounds{F7}"
+
+[25]
+"Flame Rounds{F7}"
+
+[26]
+"Acid Rounds{F7}"
+
+[27]
+"M.G. Bullets{F7}"
+
+[28]
+"S. Shot Bullets{F7}"
+
+[29]
+"Bow Gun Bolts{F7}"
+
+[30]
+"Ink Ribbon{F7}"
+
+[31]
+"Small Key{F7}"
+
+[32]
+"H. Gun Parts{F7}"
+
+[33]
+"Magnum Parts{F7}"
+
+[34]
+"Shotgun Parts{F7}"
+
+[35]
+"F. Aid Spray{F7}"
+
+[36]
+"Anti-virus bomb{F7}"
+# @usa-size: bytes this string has in the USA build; its header line shows the real offset, those of the later strings the USA ones
+@usa-size 15
+
+[37]
+"Chemical AC-W24{F7}"
+
+[38]
+"Green Herb{F7}"
+
+[39]
+"Red Herb{F7}"
+
+[40]
+"Blue Herb{F7}"
+
+[41]
+"Mixed Herb{F7}"
+
+[42]
+"Mixed Herb{F7}"
+
+[43]
+"Mixed Herb{F7}"
+
+[44]
+"Mixed Herb{F7}"
+
+[45]
+"Mixed Herb{F7}"
+
+[46]
+"Mixed Herb{F7}"
+
+[47]
+"Lighter{F7}"
+
+[48]
+"Lockpick{F7}"
+
+[49]
+"Picture{F7}"
+
+[50]
+"Valve Handle{F7}"
+
+[51]
+"Red Jewel{F7}"
+
+[52]
+"Red Card Key{F7}"
+
+[53]
+"Blue Card Key{F7}"
+
+[54]
+"Serpent Stone{F7}"
+
+[55]
+"Jaguar Stone{F7}"
+
+[56]
+"Blue Stone{F7}"
+
+[57]
+"Blue Stone{F7}"
+
+[58]
+"Eagle Stone{F7}"
+
+[59]
+"Bishop Plug{F7}"
+
+[60]
+"Rook Plug{F7}"
+
+[61]
+"Knight Plug{F7}"
+
+[62]
+"King Plug{F7}"
+
+[63]
+"W. Box Key{F7}"
+
+[64]
+"Detonator{F7}"
+
+[65]
+"Plastic Bomb{F7}"
+
+[66]
+"Bomb & Det.{F7}"
+
+[67]
+"Crank{F7}"
+
+[68]
+"Film{F7}"
+
+[69]
+"Film{F7}"
+
+[70]
+"Film{F7}"
+
+[71]
+"Unicorn Medal{F7}"
+
+[72]
+"Eagle Medal{F7}"
+
+[73]
+"Wolf Medal{F7}"
+
+[74]
+"G. Cogwheel{F7}"
+
+[75]
+"Manhole Opener{F7}"
+
+[76]
+"Main Fuse{F7}"
+
+[77]
+"Fuse Case{F7}"
+
+[78]
+"Vaccine{F7}"
+
+[79]
+"Vaccine Cart.{F7}"
+
+[80]
+"Film{F7}"
+
+[81]
+"Base Vaccine{F7}"
+
+[82]
+"G-virus{F7}"
+
+[83]
+"Special Key{F7}"
+
+[84]
+"Joint S Plug{F7}"
+
+[85]
+"Joint N Plug{F7}"
+
+[86]
+"Cord{F7}"
+
+[87]
+"Film{F7}"
+@usa-size 8
+
+[88]
+"Cabin Key{F7}"
+
+[89]
+"Precinct Key{F7}"
+
+[90]
+"Precinct Key{F7}"
+
+[91]
+"Precinct Key{F7}"
+
+[92]
+"Precinct Key{F7}"
+
+[93]
+"C. Panel Key{F7}"
+
+[94]
+"C. Panel Key{F7}"
+
+[95]
+"P. Room Key{F7}"
+
+[96]
+"MO disk{F7}"
+
+[97]
+"Lab Card Key{F7}"
+
+[98]
+"Master Key{F7}"
+
+[99]
+"Platform Key{F7}"
+
+[100]
+"no item{F7}"
+
+[101]
+"no item{F7}"
+
+[102]
+"no item{F7}"
+
+[103]
+"no item{F7}"
+
+[104]
+"CHRIS's diary{F7}"
+
+[105]
+"Mail to Chris{F7}"
+
+[106]
+"Memo to LEON{F7}"
+
+[107]
+"Police memorandum{F7}"
+
+[108]
+"Operation report 1{F7}"
+
+[109]
+"Mail to the chief{F7}"
+
+[110]
+"Mail to the chief{F7}"
+
+[111]
+"Secretary's diary A{F7}"
+
+[112]
+"Secretary's diary B{F7}"
+
+[113]
+"Operation report 2{F7}"
+
+[114]
+"User registration{F7}"
+
+[115]
+"Film A{F7}"
+
+[116]
+"Film B{F7}"
+
+[117]
+"Film C{F7}"
+
+[118]
+"Patrol report{F7}"
+
+[119]
+"Watchman's diary{F7}"
+
+[120]
+"Chief's diary{F7}"
+
+[121]
+"Sewer manager diary{F7}"
+
+[122]
+"Sewer manager fax{F7}"
+
+[123]
+"Film D{F7}"
+
+[124]
+"Vaccine synthesis{F7}"
+
+[125]
+"Lab security manual{F7}"
+
+[126]
+"P-epsilon report{F7}"
+
+[127]
+"Rookie files{F7}"
+
+[128]
+"Rookie files{F7}"
+
+[129]
+"no item{F7}"
+
+[130]
+"Spade Key{F7}"
+
+[131]
+"Diamond Key{F7}"
+
+[132]
+"Desk Key{F7}"
+
+[133]
+"Heart Key{F7}"
+
+[134]
+"Club Key{F7}"
+
+[135]
+"Virgin Heart{F7}"
+
+[136]
+"Square Crank{F7}"
+
+[137]
+"Down Key{F7}"
+
+[138]
+"Up Key{F7}"
+
+[139]
+"Locker Key{F7}"

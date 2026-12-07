@@ -1273,7 +1273,7 @@ static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Esp_kill2(0x82);
 
         Main.Vloop = 5;
-        G.Status_flg |= 4;
+        G.Status_flg |= STAT_QUAKE_LARGE;
         pEm->Be_flg |= 0x400;
         Rstart.vx = pEm->Pos_x;
         Rstart.vy = -1800;
@@ -1329,7 +1329,7 @@ static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 == 16)
         {
-            G.Status_flg &= ~4;
+            G.Status_flg &= ~STAT_QUAKE_LARGE;
             pEm_Parts[0].Be_flg = 0;
             pEm_Parts[3].Be_flg = 0;
             pEm_Parts[5].Be_flg = 0;

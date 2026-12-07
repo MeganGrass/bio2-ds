@@ -118,7 +118,7 @@ typedef struct
     char inc[SCD_MAX_INC][MAXP];
     int n_inc;
     int disc;                   /* 0 auto, 1 Leon, 2 Claire */
-    int region;                 /* 0 auto, FLOC_USA, FLOC_JAPAN */
+    int region;                 /* 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK */
     wchar_t font[40];
     int font_size;              /* points */
     int theme;                  /* 0 auto, 1 light, 2 dark */
@@ -478,23 +478,29 @@ typedef struct
 
 #define FLOC_USA    1
 #define FLOC_JAPAN  2
+#define FLOC_ITALY  3
+#define FLOC_GERMANY 4
+#define FLOC_FRANCE 5
+#define FLOC_SPAIN  6
+#define FLOC_UK     7
 
 /* What is known about the room whose floc entry is wanted. */
 typedef struct
 {
     const char* path;           /* the room file */
     const char* origin;         /* the room it was opened or spliced from, or "" */
-    int region;                 /* region setting: 0 auto, FLOC_USA, FLOC_JAPAN */
+    int region;                 /* region setting: 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK */
     int disc;                   /* disc setting: 0 auto, 1 Leon, 2 Claire */
     int match;                  /* floc_match_region of the room as opened */
 } FlocWhere;
 
 /*
     The floc entry of a room under the header directory defdir. disc_name gets "LEON" or "CLAIRE",
-    prefixed with "ja-jp " for the Japanese tables; *assumed is 1 when nothing told the region and USA was taken.
+    prefixed with "ja-jp ", "it-it ", "de-de ", "fr-fr ", "es-es " or "en-gb " for the Japanese, Italian, German, French, Spanish and UK English tables; *assumed is 1
+    when nothing told the region and USA was taken.
 */
 int floc_lookup(const char* defdir, const FlocWhere* where, FlocEnt* out, char* disc_name, size_t cap, int* assumed);
-/* The region whose table, alone of the two, lists this room with this size and sum; 0 when none or both do. */
+/* The region whose table, alone of the five, lists this room with this size and sum; 0 when none or both do. */
 int floc_match_region(const char* defdir, const char* rdt_path, unsigned size, unsigned sum);
 void floc_reset(void);
 

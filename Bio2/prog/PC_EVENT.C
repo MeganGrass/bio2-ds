@@ -16,7 +16,7 @@
 #include "MOJIDISP.H"
 #include "MONITOR.H"
 #include "PC_SYS.H"
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 #include "ROOM.H"      // ROOM_WORK message table
 #endif
 #include "SCE1.H"
@@ -38,8 +38,8 @@ VOID Computer200(VOID)
     INT i;    // loop counter
     static CHAR Id_card_work;    // ID card item slot, stored in the init state but never read
     static CHAR Wait;            // never read or written
-    static UCHAR* pM1;           // pc_mes_data pointer or NULL; the upper line, drawn only by the Japanese build
-    static UCHAR* pM2;           // pc_mes_data pointer or NULL; the lower line, drawn only by the Japanese build
+    static UCHAR* pM1;           // pc_mes_data pointer or NULL; the upper line, drawn only by the Japanese, Italian, German, French and Spanish builds
+    static UCHAR* pM2;           // pc_mes_data pointer or NULL; the lower line, drawn only by the Japanese, Italian, German, French and Spanish builds
     static ULONG Kend = 0;      // key-end flag, set to 1 when the player ends the current text page with a button or key press
     static ULONG Mend = 0;      // message-end flag, filled in by Cprint through its out parameter when the text page has been drawn completely
     static UCHAR Key_type = 0;  // how a page is ended: 0 KEY_CONFIRM, 1 any face or shoulder button (hides PAD's Key_type table here)
@@ -300,7 +300,7 @@ VOID Computer200(VOID)
         }
     }
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
     if (pM1 != NULL)
     {
         Mess_print(0x22, 0xB9, pM1, 2);
@@ -330,8 +330,8 @@ VOID Computer613(VOID)
     UINT Rtn_bak;                // G.Up_eve_rtn at entry, compared at the end to detect a state change
     static CHAR Id_card_work;    // Computer613's own copy, never read or written
     static CHAR Wait;            // never read or written
-    static UCHAR M1;             // room message number of the upper line, 0 for none; used only by the Japanese build
-    static UCHAR M2;             // room message number of the lower line, 0 for none; used only by the Japanese build
+    static UCHAR M1;             // room message number of the upper line, 0 for none; used only by the Japanese, Italian, German, French and Spanish builds
+    static UCHAR M2;             // room message number of the lower line, 0 for none; used only by the Japanese, Italian, German, French and Spanish builds
     static ULONG Kend = 0;       // set when the player ends the current text page (separate from Computer200's)
     static ULONG Mend = 0;       // set by Cprint when the text page is fully drawn (separate from Computer200's)
     static UCHAR Key_type = 0;   // never written, so always 0
@@ -403,8 +403,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_SET_UP2:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 12;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 2;
+            M2 = 3;
 #endif
             Cprint(1, (UCHAR*)R613_msg_staff_registry, &Mend);
             if ((Mend & Kend) != 0)
@@ -414,8 +417,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_SET_UP3:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 2;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 2;
+            M2 = 3;
 #endif
             Cprint(1, (UCHAR*)R613_msg_accessing, &Mend);
             if (Mend != 0)
@@ -425,8 +431,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_INPUT1:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 3;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 4;
+            M2 = 5;
 #endif
             Cprint(1, (UCHAR*)R613_msg_enter_name, &Mend);
             if ((Mend & Kend) != 0)
@@ -454,8 +463,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_NO_GUEST:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 4;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 6;
+            M2 = 7;
 #endif
             Cprint(1, (UCHAR*)R613_msg_not_registered, &Mend);
             if ((Mend & Kend) != 0)
@@ -465,8 +477,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_GUEST:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 6;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 10;
+            M2 = 11;
 #endif
             Cprint(1, (UCHAR*)R613_msg_guest_fingerprint, &Mend);
             if ((Mend & Kend) != 0)
@@ -478,8 +493,10 @@ VOID Computer613(VOID)
             break;
 
         case E2_ENTRY_END:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 8;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M2 = 13;
 #endif
             Cprint(1, (UCHAR*)R613_msg_please_wait, &Mend);
             if (Mend != 0)
@@ -489,8 +506,11 @@ VOID Computer613(VOID)
             break;
 
         case E2_ENTRY_END2:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M2 = 9;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 14;
+            M2 = 15;
 #endif
             Cprint(1, (UCHAR*)R613_msg_reg_complete, &Mend);
             if ((Mend & Kend) != 0)
@@ -500,9 +520,12 @@ VOID Computer613(VOID)
             break;
 
         case E2_ENTRY_END3:
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             M1 = 10;
             M2 = 11;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            M1 = 16;
+            M2 = 17;
 #endif
             Cprint(1, (UCHAR*)R613_msg_valid_24h, &Mend);
             if ((Mend & Kend) != 0)
@@ -529,7 +552,7 @@ VOID Computer613(VOID)
         }
     }
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
     if (M1 != 0)
     {
         Mess_print(0x22, 0xB9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M1 << 1)), 2);
@@ -537,6 +560,21 @@ VOID Computer613(VOID)
     if (M2 != 0)
     {
         Mess_print(0x22, 0xC9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M2 << 1)), 2);
+    }
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+    // the Italian, German, French and Spanish lines are in the room's second message table: the retail block of the
+    // terminal room (19 messages in both languages, the line pairs 2/3, 4/5, 6/7, 10/11, 14/15 and
+    // 16/17, message 13 as the lower line of the wait prompt) is stored there whole, and the
+    // retail Italian, German, French and Spanish executables select the lines with the same numbers (the two
+    // executables of each disc differ only in relocated addresses and in the movie, ring, caption
+    // and Page_max constants, so the Computer613 message numbers are equal)
+    if (M1 != 0)
+    {
+        Mess_print(0x22, 0xB9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M1 << 1)), 2);
+    }
+    if (M2 != 0)
+    {
+        Mess_print(0x22, 0xC9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M2 << 1)), 2);
     }
 #endif
     if (((Kend & Mend) != 0) || (Rtn_bak != G.Up_eve_rtn))

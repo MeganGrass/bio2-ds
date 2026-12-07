@@ -1,0 +1,13 @@
+# Resident Evil 2 (fr-fr): DOOR messages, the source of Bio2\def\fr-fr\MSG_DOOR.H (written by tools\gen_msg.exe).
+
+@array door_msg
+
+# [0, 3]: table entries 0 and 3 point at the same string
+[0, 3]
+"Veuillez patienter.{end}"
+
+[1]
+"{end}"
+
+[2]
+"J'ai pris la sacoche.{end}"

@@ -1,0 +1,31 @@
+# Resident Evil 2 (es-es): PC messages, the source of Bio2\def\es-es\MSG_PC.H (written by tools\gen_msg.exe).
+
+@array pc_mes_data
+
+# [0, 9]: table entries 0 and 9 point at the same string
+[0, 9]
+"Control de cerraduras.{end}"
+
+[1]
+"{end}"
+
+[2]
+"Puertas vestíbulo:ABIERTAS{end}"
+
+[3]
+"{end}"
+
+[4]
+"Puertas vestíbulo:CERRADAS{end}"
+
+[5]
+"Abrir la puerta{end}"
+
+[6]
+"con la trajeta llave.{end}"
+
+[7]
+"Comprobando la tarjeta....{end}"
+
+[8]
+"Puertas abiertas.{end}"

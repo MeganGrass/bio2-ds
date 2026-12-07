@@ -25,9 +25,9 @@
     the overlay-specific files that sit directly in Bio2\prog. Bio2\def, Bio2\prog and Bio2 are
     always added as -I paths, in that order, ahead of the compiled file's own directory and the
     PSY-Q include dirs, regardless of which directory the compiled file itself lives in. Some files
-    in Bio2\prog and Bio2\def quote-include files from the other directory (e.g. PL_WEAPON.C, in
-    Bio2\def, #includes PL_WEP.C and PL_WEP2.C, which are in Bio2\prog), and the Bio2 root is what
-    resolves the #include "DEF\X.H" form. This also keeps the PSY-Q SDK's own INCLUDE\SYS\TYPES.H
+    in Bio2\prog and Bio2\def quote-include files from the other directory (e.g. a Bio2\prog file
+    #includes DEF\X.H and LIB\X.H headers), and the Bio2 root is what resolves the #include
+    "DEF\X.H" and "LIB\X.H" forms. This also keeps the PSY-Q SDK's own INCLUDE\SYS\TYPES.H
     (same filename as the project's own TYPES.H) from shadowing the project's copy. The project's own
     TYPES.H reaches that SDK header explicitly as <SYS/TYPES.H>, not the ambiguous <TYPES.H>, since an
     unqualified <TYPES.H> there would now resolve back to itself (already mid-expansion, guarded by

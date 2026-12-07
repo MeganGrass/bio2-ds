@@ -1,0 +1,437 @@
+# Resident Evil 2 (de-de): NAMELIST messages, the source of Bio2\def\de-de\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+
+@array namelist_u_data
+# @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)
+@pad 1
+@note The Dual Shock item decides the meaning of a slot where the retail table holds another item.
+@note Entry 19 is a handgun variant in the Dual Shock game (the Japanese name and the USA text agree); the
+@note retail table holds the English name "Machine Gun" there, so the slot repeats the German name of
+@note entry 2, as the Italian and French tables do.
+@note Entry 36 is the anti-virus bomb of the Dual Shock game (the Japanese name and the USA text agree).
+@note The retail German table holds "Chemical FR-W09", the name of the original game's item, in that
+@note slot, so the slot keeps the English Dual Shock name.
+@note Entry 87 is a photograph in the Dual Shock game and "Photo" in the retail table: it stays as it is.
+
+[0]
+"{F7}"
+
+[1]
+"Messer{F7}"
+
+[2]
+"Handfeuerwaffe {F7}"
+
+[3]
+"Handfeuerwaffe {F7}"
+
+[4]
+"Handfeuerwaffe{F7}"
+
+[5]
+"Magnum{F7}"
+
+[6]
+"Spezial-Magnum{F7}"
+
+[7]
+"Schrotgewehr{F7}"
+
+[8]
+"Spezialgewehr {F7}"
+
+[9]
+"Granatwerfer {F7}"
+
+[10]
+"Granatwerfer {F7}"
+
+[11]
+"Granatwerfer {F7}"
+
+[12]
+"Armbrust{F7}"
+
+[13]
+"Colt S.A.A.{F7}"
+
+[14]
+"Blitzwaffe {F7}"
+
+[15]
+"MG{F7}"
+
+[16]
+"Flammenwerfer{F7}"
+
+[17]
+"Raketenwerfer {F7}"
+
+[18]
+"Gatling-Gun{F7}"
+
+[19]
+"Handfeuerwaffe {F7}"
+@note (the German string of entry 2)
+
+[20]
+"Patronen{F7}"
+
+[21]
+"Schrotpatronen {F7}"
+
+[22]
+"Magnumpatronen{F7}"
+
+[23]
+"Benzin{F7}"
+
+[24]
+"Granaten {F7}"
+
+[25]
+"Kerosinpatronen {F7}"
+
+[26]
+"Säurepatronen {F7}"
+
+[27]
+"MG-Patronen {F7}"
+
+[28]
+"Blitzwaffenladung {F7}"
+
+[29]
+"Armbrustbolzen{F7}"
+
+[30]
+"Farbband {F7}"
+
+[31]
+"Schlüssel{F7}"
+
+[32]
+"Waffenteile {F7}"
+
+[33]
+"Magnumteile {F7}"
+
+[34]
+"Gewehrteile{F7}"
+
+[35]
+"Erste-Hilfe-Spray{F7}"
+
+[36]
+"Antivirus bomb{F7}"
+@note (English: DS item; retail holds "Chemical FR-W09")
+
+[37]
+"Chemical AC-W24{F7}"
+
+[38]
+"Grüne Kräuter {F7}"
+
+[39]
+"Rote Kräuter {F7}"
+
+[40]
+"Blaue Kräuter {F7}"
+
+[41]
+"Gemischte Kräuter{F7}"
+
+[42]
+"Gemischte Kräuter{F7}"
+
+[43]
+"Gemischte Kräuter{F7}"
+
+[44]
+"Gemischte Kräuter{F7}"
+
+[45]
+"Gemischte Kräuter{F7}"
+
+[46]
+"Gemischte Kräuter{F7}"
+
+[47]
+"Feuerzeug{F7}"
+
+[48]
+"Dietrich{F7}"
+
+[49]
+"Photo{F7}"
+
+[50]
+"Ventilgriff {F7}"
+
+[51]
+"Roter Edelstein {F7}"
+
+[52]
+"Rote Karte{F7}"
+
+[53]
+"Blaue Karte{F7}"
+
+[54]
+"Schlangenstein {F7}"
+
+[55]
+"Jaguarstein{F7}"
+
+[56]
+"Blauer Stein{F7}"
+
+[57]
+"Blauer Stein{F7}"
+
+[58]
+"Adlerstein {F7}"
+
+[59]
+"Läuferstecker {F7}"
+
+[60]
+"Turmstecker {F7}"
+
+[61]
+"Springerstecker{F7}"
+
+[62]
+"Königsstecker {F7}"
+
+[63]
+"Waffenschrank-Schlüssel{F7}"
+
+[64]
+"Zünder{F7}"
+
+[65]
+"Sprengstoff{F7}"
+
+[66]
+"Bombe + Zünder {F7}"
+
+[67]
+"Kurbel{F7}"
+
+[68]
+"Film{F7}"
+
+[69]
+"Film{F7}"
+
+[70]
+"Film{F7}"
+
+[71]
+"Einhornmedaille {F7}"
+
+[72]
+"Adlermedaille {F7}"
+
+[73]
+"Wolfmedaille{F7}"
+
+[74]
+"Goldenes Zahnrad {F7}"
+
+[75]
+"Gullistange{F7}"
+
+[76]
+"Hauptsicherung {F7}"
+
+[77]
+"Sicherungsklemme{F7}"
+
+[78]
+"Impfstoff{F7}"
+
+[79]
+"Impfstoffbehälter {F7}"
+
+[80]
+"Film{F7}"
+
+[81]
+"Grundstoff {F7}"
+
+[82]
+"G-Virus{F7}"
+
+[83]
+"Sonderschlüssel{F7}"
+
+[84]
+"Kupplungsstecker S{F7}"
+
+[85]
+"Kupplungsstecker N{F7}"
+
+[86]
+"Kabel{F7}"
+
+[87]
+"Photo{F7}"
+
+[88]
+"Kabinenschlüssel{F7}"
+
+[89]
+"Revierschlüssel{F7}"
+
+[90]
+"Revierschlüssel{F7}"
+
+[91]
+"Revierschlüssel{F7}"
+
+[92]
+"Revierschlüssel{F7}"
+
+[93]
+"Schalterschlüssel{F7}"
+
+[94]
+"Schalterschlüssel{F7}"
+
+[95]
+"E-Raum-Schlüssel{F7}"
+
+[96]
+"MO-Disk{F7}"
+
+[97]
+"Labor-Schlüssel{F7}"
+
+[98]
+"Hauptschlüssel{F7}"
+
+[99]
+"Plattformschlüssel {F7}"
+
+[100]
+"Leer{F7}"
+
+[101]
+"Leer{F7}"
+
+[102]
+"Leer{F7}"
+
+[103]
+"Leer{F7}"
+
+[104]
+"Chris' Tagebuch {F7}"
+
+[105]
+"Brief an Chris{F7}"
+
+[106]
+"Memo an Leon {F7}"
+
+[107]
+"Polizeimemorandum {F7}"
+
+[108]
+"Einsatzbericht 1{F7}"
+
+[109]
+"Brief an den Polizeichef{F7}"
+
+[110]
+"Brief an den Polizeichef{F7}"
+
+[111]
+"Tagebuch d. Sekretärin A{F7}"
+
+[112]
+"Tagebuch d. Sekretärin B{F7}"
+
+[113]
+"Einsatzbericht 2{F7}"
+
+[114]
+"Benutzer-Registrierung{F7}"
+
+[115]
+"Film A{F7}"
+
+[116]
+"Film B{F7}"
+
+[117]
+"Film C{F7}"
+
+[118]
+"Patrouillenbericht{F7}"
+
+[119]
+"Tagebuch des Wächters {F7}"
+
+[120]
+"Tageb. des Polizeichefs {F7}"
+
+[121]
+"Tageb. Klärwerkmanager{F7}"
+
+[122]
+"Fax des Klärwerkmanager{F7}"
+
+[123]
+"Film D{F7}"
+
+[124]
+"Impfstoff-Synthese {F7}"
+
+[125]
+"Labor Sicherheithandb.{F7}"
+
+[126]
+"Bericht P-Epsilon {F7}"
+
+[127]
+"Neuling-Dateien{F7}"
+
+[128]
+"Neuling-Dateien{F7}"
+
+[129]
+"Leer{F7}"
+
+[130]
+"Pik-Schlüssel{F7}"
+
+[131]
+"Karo-Schlüssel{F7}"
+
+[132]
+"Pultschlüssel{F7}"
+
+[133]
+"Schlüssel{F7}"
+
+[134]
+"Kreuz-Schlüssel{F7}"
+
+[135]
+"Jungfrauenherz {F7}"
+
+[136]
+"Eckige Kurbel {F7}"
+
+[137]
+"Runter-Schlüssel{F7}"
+
+[138]
+"Hoch-Schlüssel{F7}"
+
+[139]
+"Schrank-Schlüssel{F7}"
+# @trailing-bytes: hex bytes that follow the text in the retail pool
+@trailing-bytes 00

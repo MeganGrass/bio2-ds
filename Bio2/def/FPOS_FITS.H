@@ -11,10 +11,22 @@
 #ifndef _FPOS_FITS_H_
 #define _FPOS_FITS_H_
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
 #include "DEF\ja-jp\FPOS_FITS.H"
-#else
+#elif defined(LOCALE_EN_US)
 #include "DEF\en-us\FPOS_FITS.H"
+#elif defined(LOCALE_EN_GB)
+#include "DEF\en-gb\FPOS_FITS.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\FPOS_FITS.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\FPOS_FITS.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\FPOS_FITS.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\FPOS_FITS.H"
+#else
+#error missing FPOS_FITS.H for this locale
 #endif
 
 #endif      // _FPOS_FITS_H_

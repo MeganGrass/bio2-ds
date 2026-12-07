@@ -1,0 +1,229 @@
+# Resident Evil 2 (en-us): CARD messages, the source of Bio2\def\en-us\MSG_CARD.H (written by tools\gen_msg.exe).
+
+@array card_mes_data
+
+[0]
+"Do not save{end}"
+
+[1]
+"Do not load{end}"
+
+[2]
+"Memory card 1{end}"
+
+[3]
+"Memory card 2{end}"
+
+[4]
+"Do not{end}"
+
+[5]
+"Save on card 1 or 2{end}"
+
+[6]
+"Load from card 1 or 2{end}"
+
+[7]
+"Checking memory card/s{end}"
+
+[8]
+"Overwrite?{end}"
+
+[9]
+"Yes{end}"
+
+[10]
+"No{end}"
+
+[11]
+"Formatting is required{end}"
+
+[12]
+"Format this card{end}"
+
+[13]
+"Do not format this card{end}"
+
+[14]
+"Use memory card{end}"
+
+[15]
+"Don't use memory card{end}"
+
+[16]
+"Now loading...{end}"
+
+[17]
+"No Data{end}"
+
+[18]
+"Are you sure to exit{end}"
+
+[19]
+"without saving?{end}"
+
+[20]
+"Failed to format the card{end}"
+
+[21]
+"Access error{end}"
+
+[22]
+"No empty block{end}"
+
+[23]
+"There are no files{end}"
+
+[24]
+"Memory card is not inserted{end}"
+
+[25]
+"Fail in save{end}"
+
+[26]
+"Fail in save{end}"
+
+[27]
+"This data is Claire's data{end}"
+
+[28]
+"This data is Leon's data{end}"
+
+[29]
+"Formatting is required{end}"
+
+[30]
+"Not EX battle data{end}"
+
+[31]
+"LeonA  {end}"
+
+[32]
+"ClaireA{end}"
+
+[33]
+"LeonB  {end}"
+
+[34]
+"ClaireB{end}"
+
+[35]
+"Hunk   {end}"
+
+[36]
+"Tofu   {end}"
+
+[37]
+"Leon0  {end}"
+
+[38]
+"Claire0{end}"
+
+[39]
+"Ada0   {end}"
+
+[40]
+"Chris0 {end}"
+
+[41]
+"???    {end}"
+
+# [42, 43+4]: table entry 43 points 4 bytes into this string
+[42, 43+4]
+"/00/Waiting Room{end}"
+
+[44]
+"Hall{end}"
+
+[45]
+"Dark Room{end}"
+
+[46]
+"Storeroom L{end}"
+
+[47]
+"Storeroom R{end}"
+
+[48]
+"Control Room1{end}"
+
+[49]
+"Control Room2{end}"
+
+[50]
+"Water Pool{end}"
+
+[51]
+"Factory{end}"
+
+[52]
+"Pump Room{end}"
+
+[53]
+"Security Room{end}"
+
+[54]
+"Monitor Room{end}"
+
+[55]
+"Gun Shop{end}"
+
+[56]
+"Cabin{end}"
+
+[57]
+"Train{end}"
+
+[58]
+"Scenario 1st{end}"
+
+[59]
+"Scenario 2nd{end}"
+
+[60]
+"4th Survivor{end}"
+
+[61]
+"EX Battle 1{end}"
+
+[62]
+"EX Battle 2{end}"
+
+[63]
+"EX Battle 3{end}"
+
+[64]
+"{L1}:{end}"
+
+[65]
+":{R1}{end}"
+
+[66]
+"Original{end}"
+
+[67]
+"Arrange{end}"
+
+[68]
+"Original data{end}"
+
+[69]
+"Arrange data{end}"
+
+[70]
+"Normal and Easy data{end}"
+
+[71]
+"for Original game{end}"
+
+[72]
+"Rookie data{end}"
+
+[73]
+"for Arrange game{end}"
+
+[74]
+"Now Saving...{end}"
+
+[75]
+"Don't pull out the memory card{end}"

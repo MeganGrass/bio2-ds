@@ -11,8 +11,9 @@
 /*
     Builds a PS-X EXE from the PSYLINK CPE of the main executable.
 
-    usage: cpe2exe [-japan] SLUS.CPE SLUS_007.48 [MAINEND_HEX]
+    usage: cpe2exe [-japan|-europe] SLUS.CPE SLUS_007.48 [MAINEND_HEX]
       -japan (optional): write the Japan area region string instead of the North America one.
+      -europe (optional): write the Europe area region string instead (PAL builds).
       MAINEND_HEX (optional): first address after the main image. Chunks at or above it are overlay
       payloads and are skipped. Without it the main image is the run of chunks from the lowest
       address up to the first gap over 1 MB. SLUS has a 1.4 MB gap before the DIESPR overlay; the
@@ -35,6 +36,7 @@ typedef unsigned int u32;
 #define HDR_SIZE 0x800u
 #define REGION_US "Sony Computer Entertainment Inc. for North America area"
 #define REGION_JP "Sony Computer Entertainment Inc. for Japan area"
+#define REGION_EU "Sony Computer Entertainment Inc. for Europe area"
 
 typedef struct
 {
@@ -166,9 +168,15 @@ int main(int argc, char** argv)
         argv++;
         argc--;
     }
+    else if (argc > 1 && strcmp(argv[1], "-europe") == 0)
+    {
+        region = REGION_EU;
+        argv++;
+        argc--;
+    }
     if (argc < 3)
     {
-        die("usage: cpe2exe [-japan] SLUS.CPE OUT [MAINEND_HEX]");
+        die("usage: cpe2exe [-japan|-europe] SLUS.CPE OUT [MAINEND_HEX]");
     }
     if (argc >= 4)
     {

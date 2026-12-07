@@ -1,0 +1,433 @@
+# Resident Evil 2 (it-it): NAMELIST messages, the source of Bio2\def\it-it\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+
+@array namelist_u_data
+@note The Dual Shock item decides the meaning of a slot where the retail table holds another item.
+@note Entry 19 is a handgun variant in the Dual Shock game (the Japanese name and the USA text agree); the
+@note retail table holds the English name "Machine Gun" there, so the slot repeats the Italian name of
+@note entry 2, as the German and French tables do.
+@note Entry 36 is the anti-virus bomb of the Dual Shock game. The retail Italian table holds "FR-W09", the
+@note name of the original game's item, in that slot, so the slot keeps the English Dual Shock name.
+@note Entry 87 is a photograph in the Dual Shock game and "Fotografia" in the retail table: it stays as it
+@note is.
+
+[0]
+"{F7}"
+
+[1]
+"Coltello{F7}"
+
+[2]
+"Pistola{F7}"
+
+[3]
+"Pistola{F7}"
+
+[4]
+"Pistola modif.{F7}"
+
+[5]
+"Magnum{F7}"
+
+[6]
+"Magnum modif.{F7}"
+
+[7]
+"Fucile{F7}"
+
+[8]
+"Fucile modif.{F7}"
+
+[9]
+"Lanciagranate{F7}"
+
+[10]
+"Lanciagranate{F7}"
+
+[11]
+"Lanciagranate{F7}"
+
+[12]
+"Balestra{F7}"
+
+[13]
+"Colt S.A.A.{F7}"
+
+[14]
+"Taser{F7}"
+
+[15]
+"Mitra{F7}"
+
+[16]
+"Lanciafiamme{F7}"
+
+[17]
+"Lanciarazzi{F7}"
+
+[18]
+"Rotellone{F7}"
+
+[19]
+"Pistola{F7}"
+@note (the Italian string of entry 2)
+
+[20]
+"Proiettili{F7}"
+
+[21]
+"Cartucce fucile{F7}"
+
+[22]
+"Cartucce Magnum{F7}"
+
+[23]
+"Combustibile{F7}"
+
+[24]
+"Granate esplosive{F7}"
+
+[25]
+"Granate al Napalm{F7}"
+
+[26]
+"Granate acide{F7}"
+
+[27]
+"Proiettili mitra{F7}"
+
+[28]
+"Batteria taser{F7}"
+
+[29]
+"Frecce balestra{F7}"
+
+[30]
+"Nastro{F7}"
+
+[31]
+"Chiave piccola{F7}"
+
+[32]
+"Parti pistola{F7}"
+
+[33]
+"Parti Magnum{F7}"
+
+[34]
+"Parti fucile{F7}"
+
+[35]
+"Spray medico{F7}"
+
+[36]
+"Antivirus bomb{F7}"
+@note (English: DS item; retail holds "FR-W09")
+
+[37]
+"AC-W24{F7}"
+
+[38]
+"Erba verde{F7}"
+
+[39]
+"Erba rossa{F7}"
+
+[40]
+"Erba blu{F7}"
+
+[41]
+"Erbe mischiate{F7}"
+
+[42]
+"Erbe mischiate{F7}"
+
+[43]
+"Erbe mischiate{F7}"
+
+[44]
+"Erbe mischiate{F7}"
+
+[45]
+"Erbe mischiate{F7}"
+
+[46]
+"Erbe mischiate{F7}"
+
+[47]
+"Accendino{F7}"
+
+[48]
+"Grimaldello{F7}"
+
+[49]
+"Fotografia{F7}"
+
+[50]
+"Manopola valvola{F7}"
+
+[51]
+"Gioiello rosso{F7}"
+
+[52]
+"Scheda rossa{F7}"
+
+[53]
+"Scheda blu{F7}"
+
+[54]
+"Pietra serpente{F7}"
+
+[55]
+"Pietra giaguaro{F7}"
+
+[56]
+"Pietra blu{F7}"
+
+[57]
+"Pietra blu{F7}"
+
+[58]
+"Pietra aquila{F7}"
+
+[59]
+"Spina Alfiere{F7}"
+
+[60]
+"Spina Torre{F7}"
+
+[61]
+"Spina Cavallo{F7}"
+
+[62]
+"Spina Re{F7}"
+
+[63]
+"Chiave armeria{F7}"
+
+[64]
+"Detonatore{F7}"
+
+[65]
+"Esplosivo{F7}"
+
+[66]
+"Bomba+Detonatore{F7}"
+
+[67]
+"Manovella{F7}"
+
+[68]
+"Rullino di foto{F7}"
+
+[69]
+"Rullino di foto{F7}"
+
+[70]
+"Rullino di foto{F7}"
+
+[71]
+"Medaglia unicorno{F7}"
+
+[72]
+"Medaglia aquila{F7}"
+
+[73]
+"Medaglia lupo{F7}"
+
+[74]
+"Ingranaggio d'oro{F7}"
+
+[75]
+"Gancio botola{F7}"
+
+[76]
+"Fusibile princ.{F7}"
+
+[77]
+"Porta fusibile{F7}"
+
+[78]
+"Vaccino{F7}"
+
+[79]
+"Cartuccia vaccino{F7}"
+
+[80]
+"Rullino di foto{F7}"
+
+[81]
+"Vaccino di base{F7}"
+
+[82]
+"Virus-G{F7}"
+
+[83]
+"Chiave speciale{F7}"
+
+[84]
+"Connettore pos.{F7}"
+
+[85]
+"Connettore neg.{F7}"
+
+[86]
+"Cavo elettrico{F7}"
+
+[87]
+"Fotografia{F7}"
+
+[88]
+"Chiave cabina{F7}"
+
+[89]
+"Chiave Distretto{F7}"
+
+[90]
+"Chiave Distretto{F7}"
+
+[91]
+"Chiave Distretto{F7}"
+
+[92]
+"Chiave Distretto{F7}"
+
+[93]
+"Chiave pannello{F7}"
+
+[94]
+"Chiave pannello{F7}"
+
+[95]
+"Chiave sala ener.{F7}"
+
+[96]
+"Disco MO{F7}"
+
+[97]
+"Scheda d'accesso{F7}"
+
+[98]
+"Chiave principale{F7}"
+
+[99]
+"Chiave piattaforma{F7}"
+
+[100]
+"Vuoto{F7}"
+
+[101]
+"Vuoto{F7}"
+
+[102]
+"Vuoto{F7}"
+
+[103]
+"Vuoto{F7}"
+
+[104]
+"Diario di CHRIS{F7}"
+
+[105]
+"Posta per Chris{F7}"
+
+[106]
+"MEMO per LEON{F7}"
+
+[107]
+"Memorandum della polizia{F7}"
+
+[108]
+"Rapporto operazione 1{F7}"
+
+[109]
+"Posta al capo{F7}"
+
+[110]
+"Posta al capo{F7}"
+
+[111]
+"Diario A segretario{F7}"
+
+[112]
+"Diario B segretario{F7}"
+
+[113]
+"Rapporto operazione 2{F7}"
+
+[114]
+"Registrazione utente{F7}"
+
+[115]
+"Rullino di foto A{F7}"
+
+[116]
+"Rullino di foto B{F7}"
+
+[117]
+"Rullino di foto C{F7}"
+
+[118]
+"Rapporto pattuglia{F7}"
+
+[119]
+"Diario del guardiano{F7}"
+
+[120]
+"Diario del capo{F7}"
+
+[121]
+"Diario dir. fogne{F7}"
+
+[122]
+"Fax dir. fogne{F7}"
+
+[123]
+"Rullino di foto D{F7}"
+
+[124]
+"Sintesi del vaccino{F7}"
+
+[125]
+"Manuale sicurezza lab.{F7}"
+
+[126]
+"Rapporto P-epsilon{F7}"
+
+[127]
+"File della recluta{F7}"
+
+[128]
+"File della recluta{F7}"
+
+[129]
+"Vuoto{F7}"
+
+[130]
+"Chiave Picche{F7}"
+
+[131]
+"Chiave Quadri{F7}"
+
+[132]
+"Chiave scrivania{F7}"
+
+[133]
+"Chiave Cuori{F7}"
+
+[134]
+"Chiave Fiori{F7}"
+
+[135]
+"Cuore vergine{F7}"
+
+[136]
+"Man. quadrata{F7}"
+
+[137]
+"Chiave di sotto{F7}"
+
+[138]
+"Chiave di sopra{F7}"
+
+[139]
+"Chiave armadietto{F7}"

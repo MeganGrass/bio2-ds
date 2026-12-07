@@ -18,7 +18,7 @@
 #include "MD_SUB.H"
 #include "ROOM.H"
 #include "SLD.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
 

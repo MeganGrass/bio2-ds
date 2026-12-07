@@ -4,9 +4,11 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
- *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\en-us\MSG_DOOR_EX.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\en-us\MSG_DOOR_EX.TXT
  */
 
 #ifndef _MSG_DOOR_EX_EN_US_H_

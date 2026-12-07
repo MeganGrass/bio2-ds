@@ -19,7 +19,7 @@
     this is that something, and it puts the placeholders straight back right after.
 
     OUTDIR is the Makefile's OUT (default build\PlayStation\disc-1-en-us). Both modes first turn any directory
-    left in the file by an interrupted run (any of the four builds', or OUTDIR) back into placeholders, so
+    left in the file by an interrupted run (any of the six builds', or OUTDIR) back into placeholders, so
     a failed link never leaves the next build, of any of them, with a stale path.
 
     LIBPAD is the archive file name inside tools\custom-sdk: LIBPAD.LIB (disc 1, default) or LIBPAD_D2.LIB (disc 2,
@@ -151,7 +151,12 @@ int main(int argc, char** argv)
     static const char* const KNOWN_OUT[] =
     {
         "build\\PlayStation\\disc-1-en-us", "build\\PlayStation\\disc-2-en-us",
-        "build\\PlayStation\\disc-1-ja-jp", "build\\PlayStation\\disc-2-ja-jp"
+        "build\\PlayStation\\disc-1-ja-jp", "build\\PlayStation\\disc-2-ja-jp",
+        "build\\PlayStation\\disc-1-it-it", "build\\PlayStation\\disc-2-it-it",
+        "build\\PlayStation\\disc-1-de-de", "build\\PlayStation\\disc-2-de-de",
+        "build\\PlayStation\\disc-1-fr-fr", "build\\PlayStation\\disc-2-fr-fr",
+        "build\\PlayStation\\disc-1-es-es", "build\\PlayStation\\disc-2-es-es",
+        "build\\PlayStation\\disc-1-en-gb", "build\\PlayStation\\disc-2-en-gb"
     };
 
     SDKROOTS roots;

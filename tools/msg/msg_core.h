@@ -5,6 +5,10 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
+ *  SLES-00972 (Leon), SLES-10972 (Claire)
  *
  *  tools\msg\msg_core.h
  */
@@ -19,9 +23,17 @@
     segment is a body (up to and including its terminator) and a tail (anything after it, kept as it
     is). The text of a message is its body; nothing that was not edited is generated again.
 
-    Four discs are known, as versions 0..3: bit 0 is the disc (Leon, Claire), bit 1 the region (USA,
-    Japan). Both regions hold the Japanese and the English message sets; the fixed tables differ in
-    place, and some in size, count or language, so the catalogue has one row per table and region.
+    Twenty-four discs are known, as versions 0..23: bit 0 is the disc (Leon, Claire), the other bits the region
+    (USA, Japan, the Italian build of this project, the original Italian release, the German build, the
+    original German release, the French build, the original French release, the Spanish build, the original
+    Spanish release, the UK English build, the original UK English release). The USA and Japanese discs hold
+    the Japanese and the English message sets; the Italian, German, French and Spanish builds hold both too,
+    with the Italian, German, French or Spanish text in the place of the English; the UK English build holds
+    both as the USA discs do, with the UK wording in the place of the American; the original Italian, German,
+    French and Spanish releases hold the Italian, German, French or Spanish set only and the original UK English
+    release the English set only in the room files (its executable holds the Japanese tables too). The fixed tables differ in place,
+    and some in size, count or language, so the catalogue has one row per table and region. The two
+    regions of a language share their executable names; the offset tables of the executable tell them apart.
 
     Functions that can fail return 0 and write the reason to err (MSG_ERR bytes). Success is 1.
     Paths are UTF-8 (msg.manifest sets the process code page).
@@ -43,10 +55,24 @@
 #define MSG_LANG_JAPANESE   0       /* fixed 14 pixel advance */
 #define MSG_LANG_ENGLISH    1       /* proportional advance */
 #define MSG_LANG_PAIRS      2       /* even entries Japanese, odd entries English (branch options) */
+#define MSG_LANG_ITALIAN    3       /* fixed 8 pixel advance, the TEX_PAL font: the Italian, German, French and Spanish text */
+
+/* the regions whose builds and releases draw their foreign text with the TEX_PAL font (not the UK English ones) */
+#define MSG_REGION_FOREIGN(r)   ((r) >= MSG_REGION_IT && (r) <= MSG_REGION_ES_PAL)
 
 #define MSG_REGION_US       0       /* SLUS-00748, SLUS-00756 */
 #define MSG_REGION_JP       1       /* SLPS-01510, SLPS-01511 */
-#define MSG_VERSIONS        4       /* region * 2 + disc */
+#define MSG_REGION_IT       2       /* the Italian Dual Shock build (LOCALE_IT_IT): SLES_009.75, SLES_109.75 */
+#define MSG_REGION_IT_PAL   3       /* the original Italian release: SLES-00975, SLES-10975 */
+#define MSG_REGION_DE       4       /* the German Dual Shock build (LOCALE_DE_DE): SLES_009.74, SLES_109.74 */
+#define MSG_REGION_DE_PAL   5       /* the original German release: SLES-00974, SLES-10974 */
+#define MSG_REGION_FR       6       /* the French Dual Shock build (LOCALE_FR_FR): SLES_009.73, SLES_109.73 */
+#define MSG_REGION_FR_PAL   7       /* the original French release: SLES-00973, SLES-10973 */
+#define MSG_REGION_ES       8       /* the Spanish Dual Shock build (LOCALE_ES_ES): SLES_009.76, SLES_109.76 */
+#define MSG_REGION_ES_PAL   9       /* the original Spanish release: SLES-00976, SLES-10976 */
+#define MSG_REGION_GB       10      /* the UK English Dual Shock build (LOCALE_EN_GB): SLES_009.72, SLES_109.72 */
+#define MSG_REGION_GB_PAL   11      /* the original UK and Australian release: SLES-00972, SLES-10972 */
+#define MSG_VERSIONS        24      /* region * 2 + disc */
 
 #define MSG_KIND_RDT        0
 #define MSG_KIND_FIXED      1       /* executable or overlay with fixed-capacity tables */
@@ -76,7 +102,7 @@ typedef struct
     const char* file;       /* NULL for the executable, else the name in COMMON\BIN */
     int region;             /* MSG_REGION_ */
     long data[2];
-    long size;
+    long size[2];           /* bytes of the data area, up to the offset table or the end of the last string */
     long ofs[2];
     int count;
     int lang;
@@ -133,8 +159,14 @@ int msg_read_file(const char* path, unsigned char** data, long* n, char* err);
 /* the executable names, by version */
 extern const char* const msg_exe_names[MSG_VERSIONS];
 
-/* the version (0..3) of the executable in dir, -1 when it has none of them */
+/* the version (0..7) of the executable in dir, -1 when it has none of them */
 int msg_version_of_root(const char* dir);
+
+/* 0 when the disc folder dir is an original release (Italian, German, French, Spanish or UK English), whose overlays (those of the original game) are not catalogued */
+int msg_root_has_overlays(const char* dir);
+
+/* the version of the disc folder that holds the file at path (up to three folders above it), -1 when none */
+int msg_version_of_path(const char* path);
 
 /* 1 when path may be written under the rules of msg_write_file */
 int msg_path_writable(const char* path, const char* root, char* err);

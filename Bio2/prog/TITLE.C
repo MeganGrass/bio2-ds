@@ -2626,6 +2626,14 @@ static VOID Title_moji_tile(VOID)
     }
 }
 
+// Print attribute of the opening messages. The Italian, German, French and Spanish builds print on the 8-dot cell font, which
+// does not take 0x4000 (proportional spacing).
+#ifdef LOCALE_TEX_PAL
+#define OPEN_MSG_ATTR 0x0C02
+#else
+#define OPEN_MSG_ATTR 0x4C02
+#endif
+
 VOID Title_game_init(VOID)
 {
     register tagGLOBAL* g;  // local alias for global G state
@@ -2672,37 +2680,37 @@ VOID Title_game_init(VOID)
     {
         if ((G.System_flg & SYS_TIMER) != 0)
         {
-            Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[4]], 0);
+            Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[4]], 0);
         }
         else if ((G.System_flg & SYS_EX_BATTLE) == 0)
         {
-            Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[0]], 0);
+            Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[0]], 0);
         }
     }
     else
     {
         if ((G.System_flg & SYS_EX_BATTLE) != 0)
         {
-            Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[5]], 0);
+            Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[5]], 0);
         }
         else if ((G.System_flg & SYS_DEMO_MODE) != 0)
         {
-            Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[3]], 0);
+            Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[3]], 0);
         }
         else if ((ULONG)(g->SaveData.Save_area - AREA_15) < 2)
         {
             if ((G.Status_flg & STAT_SCENARIO_B) == 0)
             {
-                Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[0]], 0);
+                Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[0]], 0);
             }
             else
             {
-                Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[1]], 0);
+                Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[1]], 0);
             }
         }
         else
         {
-            Mess_set(0xB40000, 0x4C02, (ULONG)&Open_msg_00[Open_msg_ptr[2]], 0);
+            Mess_set(0xB40000, OPEN_MSG_ATTR, (ULONG)&Open_msg_00[Open_msg_ptr[2]], 0);
         }
     }
     if ((G.System_flg & SYS_NEW_GAME) != 0)

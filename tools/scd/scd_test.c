@@ -1091,7 +1091,7 @@ static int set_cmd(const char* key, const char* val, char* msg, size_t cap)
     }
     else if (!strcmp(key, "Paths/Region"))
     {
-        s->region = !_stricmp(val, "USA") ? FLOC_USA : !_stricmp(val, "Japan") ? FLOC_JAPAN : 0;
+        s->region = !_stricmp(val, "USA") ? FLOC_USA : !_stricmp(val, "Japan") ? FLOC_JAPAN : !_stricmp(val, "Italy") ? FLOC_ITALY : !_stricmp(val, "Germany") ? FLOC_GERMANY : !_stricmp(val, "France") ? FLOC_FRANCE : !_stricmp(val, "Spain") ? FLOC_SPAIN : !_stricmp(val, "UK") ? FLOC_UK : 0;
     }
     else if (!strcmp(key, "Editor/Theme"))
     {

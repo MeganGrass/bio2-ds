@@ -17,7 +17,7 @@
 #include "MAIN.H"
 #include "SCA.H"
 #include "SUB.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 
 // local +x front vector (length 0x7FFF) used by the super-matrix turning helpers
 static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };

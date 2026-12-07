@@ -1,0 +1,229 @@
+# Resident Evil 2 (de-de): CARD messages, the source of Bio2\def\de-de\MSG_CARD.H (written by tools\gen_msg.exe).
+
+@array card_mes_data
+
+[0]
+"Spiel nicht speichern{end}"
+
+[1]
+"Spiel nicht laden{end}"
+
+[2]
+"Memory Card 1{end}"
+
+[3]
+"Memory Card 2{end}"
+
+[4]
+"{end}"
+
+[5]
+"Speichern auf Memory Card 1 oder 2{end}"
+
+[6]
+"Laden von Memory Card 1 oder 2{end}"
+
+[7]
+"Überprüfe Memory Card...{end}"
+
+[8]
+"Überschreiben?{end}"
+
+[9]
+"Ja{end}"
+
+[10]
+"Nein{end}"
+
+[11]
+"Formatierung ist notwendig{end}"
+
+[12]
+"Memory Card formatieren{end}"
+
+[13]
+"Memory Card nicht formatieren{end}"
+
+[14]
+"Memory Card benutzen{end}"
+
+[15]
+"Keine Memory Card benutzen{end}"
+
+[16]
+"Ladevorgang...{end}"
+
+[17]
+"Keine Daten{end}"
+
+[18]
+"{end}"
+
+[19]
+"Spiel ohne zu speichern verlassen?{end}"
+
+[20]
+"Formatierung fehlgeschlagen{end}"
+
+[21]
+"Zugriffsfehler{end}"
+
+[22]
+"Die Memory Card ist voll{end}"
+
+[23]
+"Keine Files vorhanden{end}"
+
+[24]
+"Keine Memory Card eingesteckt{end}"
+
+[25]
+"Speichern fehlgeschlagen{end}"
+
+[26]
+"Speichern fehlgeschlagen{end}"
+
+[27]
+"Szenariodaten Claire{end}"
+
+[28]
+"Szenariodaten Leon{end}"
+
+[29]
+"Formatierung ist notwendig{end}"
+
+[30]
+"Not EX battle data{end}"
+
+[31]
+"LeonA  {end}"
+
+[32]
+"ClaireA{end}"
+
+[33]
+"LeonB  {end}"
+
+[34]
+"ClaireB{end}"
+
+[35]
+"Hunk   {end}"
+
+[36]
+"Tofu   {end}"
+
+[37]
+"Leon0  {end}"
+
+[38]
+"Claire0{end}"
+
+[39]
+"Ada0   {end}"
+
+[40]
+"Chris0 {end}"
+
+[41]
+"???    {end}"
+
+# [42, 43+4]: table entry 43 points 4 bytes into this string
+[42, 43+4]
+"/00/Warte Raum{end}"
+
+[44]
+"Halle{end}"
+
+[45]
+"Dunkelkammer{end}"
+
+[46]
+"Lagerraum L{end}"
+
+[47]
+"Lagerraum R{end}"
+
+[48]
+"Kontroll R.1{end}"
+
+[49]
+"Kontroll R.2{end}"
+
+[50]
+"Wasser Becken{end}"
+
+[51]
+"Fabrik{end}"
+
+[52]
+"Pumpen Raum{end}"
+
+[53]
+"Wach Raum{end}"
+
+[54]
+"Monitor Raum{end}"
+
+[55]
+"Waffen Shop{end}"
+
+[56]
+"Kabine{end}"
+
+[57]
+"Zug{end}"
+
+[58]
+"Szenario 1{end}"
+
+[59]
+"Szenario 2{end}"
+
+[60]
+"4.Überlebende{end}"
+
+[61]
+"EX Battle 1{end}"
+
+[62]
+"EX Battle 2{end}"
+
+[63]
+"EX Battle 3{end}"
+
+[64]
+"{g:EE16}:{end}"
+
+[65]
+":{g:EE17}{end}"
+
+[66]
+"Original{end}"
+
+[67]
+"Arrange{end}"
+
+[68]
+"Original data{end}"
+
+[69]
+"Arrange data{end}"
+
+[70]
+"Normal and Easy data{end}"
+
+[71]
+"for Original game{end}"
+
+[72]
+"Rookie data{end}"
+
+[73]
+"for Arrange game{end}"
+
+[74]
+"Now Saving...{end}"
+
+[75]
+"Don't pull out the memory card{end}"

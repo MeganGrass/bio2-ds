@@ -1,0 +1,9 @@
+# Resident Evil 2 (ja-jp): DOOR messages, the source of Bio2\def\ja-jp\MSG_DOOR.H (written by tools\gen_msg.exe).
+
+@array door_msg
+
+[0]
+"    しばらくお待ちください{end}"
+
+[1]
+"  サイドパックを装備しています{end}"

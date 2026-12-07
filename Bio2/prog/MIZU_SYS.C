@@ -20,7 +20,7 @@
 #include "OMA.H"
 #include "ROOM.H"
 #include "SCE0.H"
-#include "DEF\GTE_OPS.H"
+#include "LIB\GTE_OPS.H"
 #include "DEF\MIZU_TBL.H"
 
 VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)

@@ -1,0 +1,117 @@
+# Resident Evil 2 (fr-fr): MESS messages, the source of Bio2\def\fr-fr\MSG_MESS.H (written by tools\gen_msg.exe).
+
+@array mess_u_data
+
+[0]
+"{nl}"
+"Une vieille machine à écrire.{page}"
+"Si j'avais un {rgb_1}ruban encreur{rgb_0}{nl}"
+"je pourrais sauvegarder...{end}"
+
+[1]
+"{nl}"
+"Une vieille machine à écrire.{page}"
+"Je peux faire une{nl}"
+"sauvegarde ici.{page}"
+"Utiliser un {rgb_1}ruban encreur{rgb_0}?{nl}"
+"{brn_0x00}{end}"
+
+[2]
+"{nl}"
+"Ce tiroir est verrouillé.{end}"
+
+[3]
+"{nl}"
+"Ce tiroir est verrouillé.{page}"
+"Utiliser {rgb_1}{item}{rgb_0}?{nl}"
+"{brn_0x00}{end}"
+
+[4]
+"{nl}"
+"C'est tout ce qu'il y a.{end}"
+
+[5]
+"{nl}"
+"Utilisation {rgb_1}{item}{rgb_0}.{end}"
+"."
+
+[6]
+"Cette porte s'ouvre avec{nl}"
+"une carte.{end}"
+
+[7]
+"Utiliser {rgb_1}{item}{rgb_0}?{nl}"
+"{brn_0x00}{end}"
+
+[8]
+"Je ne peux pas laisser{nl}"
+"Sherry toute seule.{end}"
+
+[9]
+"Cette clé n'est plus utile.{nl}"
+"La jeter?{brn_0x00}{end}"
+
+[10]
+"{nl}"
+"OK, la voie est libre....{end}"
+
+[11]
+"La porte est verrouillée{nl}"
+"de l'autre côté.{end}"
+
+[12]
+"{nl}"
+"C'est fermé.{end}"
+
+[13]
+"{nl}"
+"C'est fermé.{page}"
+"Il y a un pique gravé{nl}"
+"sous la serrure.{end}"
+
+[14]
+"{nl}"
+"C'est fermé.{page}"
+"Je vois un carreau sous{nl}"
+"le trou de la serrure.{end}"
+
+[15]
+"{nl}"
+"C'est fermé.{page}"
+"Un coeur est visible sous{nl}"
+"le verrou.{end}"
+
+[16]
+"{nl}"
+"C'est fermé.{page}"
+"On a gravé un trèfle sous{nl}"
+"le trou de serrure.{end}"
+
+[17]
+"    Dummy{end}"
+
+[18]
+"    Dummy{end}"
+
+[19]
+"{nl}"
+"C'est fermé.{page}"
+"{nl}"
+"Il y a écrit ”Centre d'énergie”{end}"
+
+[20]
+"    Dummy{end}"
+
+[21]
+"Cette porte s'ouvre avec{nl}"
+"une carte.{end}"
+
+[22]
+"{nl}"
+"C'est fermé.{page}"
+"La serrure de la{nl}"
+"{rgb_1}clef principale{rgb_0}.{end}"
+
+[23]
+"{nl}"
+"C'est fermé.{end}"

@@ -4,9 +4,11 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
- *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\en-us\MSG_ENDING.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\en-us\MSG_ENDING.TXT
  */
 
 #ifndef _MSG_ENDING_EN_US_H_
@@ -17,7 +19,7 @@
 // Ending message text: one packed array, each line a run of font codes ending at the 0xFE
 // terminator and followed by a 0x00 byte (Ending_main copies a line up to the 0xFE). The 0x00
 // bytes inside a line are word breaks. Line offsets are in Ending_msg_ofs_tbl; Ending_msg_row_tbl
-// points at the lines.
+// points at the lines through the ENDING_MSG_OFS_n constants.
 UCHAR Ending_msg_text[335] =
 {
     // [0] +0x0000
@@ -99,26 +101,48 @@ UCHAR Ending_msg_text[335] =
     0x00
 };
 
+// Offset of each line in Ending_msg_text, for Ending_msg_row_tbl.
+enum
+{
+    ENDING_MSG_OFS_0 = 0x0000,    // "Mission complete!!"
+    ENDING_MSG_OFS_1 = 0x0014,    // "Thanks to your efforts,"
+    ENDING_MSG_OFS_2 = 0x002D,    // "the hazardous virus"
+    ENDING_MSG_OFS_3 = 0x0042,    // "has been eradicated"
+    ENDING_MSG_OFS_4 = 0x0057,    // "from our world."
+    ENDING_MSG_OFS_5 = 0x0068,    // "All of humanity has"
+    ENDING_MSG_OFS_6 = 0x007D,    // "been saved from"
+    ENDING_MSG_OFS_7 = 0x008E,    // "the terror of this"
+    ENDING_MSG_OFS_8 = 0x00A2,    // "Bio Hazard."
+    ENDING_MSG_OFS_9 = 0x00AF,    // "Stories will be"
+    ENDING_MSG_OFS_10 = 0x00C0,    // "told for generations to"
+    ENDING_MSG_OFS_11 = 0x00D9,    // "come about your great"
+    ENDING_MSG_OFS_12 = 0x00F0,    // "achievement"
+    ENDING_MSG_OFS_13 = 0x00FD,    // "of singlehandedly"
+    ENDING_MSG_OFS_14 = 0x0110,    // "overcoming all adversity."
+    ENDING_MSG_OFS_15 = 0x012B,    // "CONGRATULATIONS"
+    ENDING_MSG_OFS_16 = 0x013D     // "HERO!!"
+};
+
 // Offset of each of the 17 lines in Ending_msg_text; no code reads this table.
 USHORT Ending_msg_ofs_tbl[17] =
 {
-    0x0000,   // 0: "Mission complete!!"
-    0x0014,   // 1: "Thanks to your efforts,"
-    0x002D,   // 2: "the hazardous virus"
-    0x0042,   // 3: "has been eradicated"
-    0x0057,   // 4: "from our world."
-    0x0068,   // 5: "All of humanity has"
-    0x007D,   // 6: "been saved from"
-    0x008E,   // 7: "the terror of this"
-    0x00A2,   // 8: "Bio Hazard."
-    0x00AF,   // 9: "Stories will be"
-    0x00C0,   // 10: "told for generations to"
-    0x00D9,   // 11: "come about your great"
-    0x00F0,   // 12: "achievement"
-    0x00FD,   // 13: "of singlehandedly"
-    0x0110,   // 14: "overcoming all adversity."
-    0x012B,   // 15: "CONGRATULATIONS"
-    0x013D    // 16: "HERO!!"
+    ENDING_MSG_OFS_0,   // 0: "Mission complete!!"
+    ENDING_MSG_OFS_1,   // 1: "Thanks to your efforts,"
+    ENDING_MSG_OFS_2,   // 2: "the hazardous virus"
+    ENDING_MSG_OFS_3,   // 3: "has been eradicated"
+    ENDING_MSG_OFS_4,   // 4: "from our world."
+    ENDING_MSG_OFS_5,   // 5: "All of humanity has"
+    ENDING_MSG_OFS_6,   // 6: "been saved from"
+    ENDING_MSG_OFS_7,   // 7: "the terror of this"
+    ENDING_MSG_OFS_8,   // 8: "Bio Hazard."
+    ENDING_MSG_OFS_9,   // 9: "Stories will be"
+    ENDING_MSG_OFS_10,  // 10: "told for generations to"
+    ENDING_MSG_OFS_11,  // 11: "come about your great"
+    ENDING_MSG_OFS_12,  // 12: "achievement"
+    ENDING_MSG_OFS_13,  // 13: "of singlehandedly"
+    ENDING_MSG_OFS_14,  // 14: "overcoming all adversity."
+    ENDING_MSG_OFS_15,  // 15: "CONGRATULATIONS"
+    ENDING_MSG_OFS_16   // 16: "HERO!!"
 };
 
 #endif      // _MSG_ENDING_EN_US_H_

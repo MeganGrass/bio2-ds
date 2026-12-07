@@ -13,7 +13,7 @@
 
 #include "DEF\TYPES.H"
 
-// one movie subtitle; used by the Japanese build only
+// one movie subtitle; used by the Japanese, Italian, German, French and Spanish builds only
 struct tagCAPTION_TBL
 {
     USHORT Start_frame;  // stream frame number it appears at, 0xFFFF ends the table
@@ -24,7 +24,7 @@ struct tagCAPTION_TBL
     USHORT Pos_y;        // y within the display buffer
 };
 
-// one caption set; used by the Japanese build only
+// one caption set; used by the Japanese, Italian, German, French and Spanish builds only
 struct tagCAPTION_ID
 {
     CAPTION_TBL* pTbl_ptr; // subtitle timing table
@@ -32,7 +32,7 @@ struct tagCAPTION_ID
     ULONG CaptionBuffId;   // not read by any code
 };
 
-// subtitle playback state; used by the Japanese build only
+// subtitle playback state; used by the Japanese, Italian, German, French and Spanish builds only
 struct tagCAPTION
 {
     CAPTION_TBL* pTbl_ptr; // current subtitle
@@ -44,11 +44,15 @@ struct tagCAPTION
     ULONG Decomp_size;     // pixels decompressed so far
 };
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 #define CAPTION_NONE       0xFF    // Caption_id of a movie without subtitles
 #define CAPTION_RAW        0x80    // Caption_id bit: the caption file is not compressed
 #define CAPTION_INDEX      0x7F    // Caption_id bits that index Caption_list
+#ifdef LOCALE_DE_DE
+#define CAPTION_WORK_OFS   0xCDC0  // offset of the caption memory from the work base, before the run-level buffer sizes are added
+#else
 #define CAPTION_WORK_OFS   0xDDC0  // offset of the caption memory from the work base, before the run-level buffer sizes are added
+#endif
 #define CAPTION_IMAGE_SIZE 0x2000  // pixels in a decompressed subtitle image
 #define CAPTION_STEP       0x800   // pixels decompressed per frame
 #define CAPTION_WH_RAW     0x00200100  // VRAM w | (h << 16) of an uncompressed image
@@ -61,7 +65,7 @@ struct tagMOVIE_TBL
 {
     ULONG Filecode;     // floc[] index of the STR file
     USHORT N_frame;     // stream frame number at which playback ends
-    USHORT Caption_id;  // Japanese build: Caption_list index, with CAPTION_RAW, or CAPTION_NONE; not read in USA
+    USHORT Caption_id;  // Japanese, Italian, German, French and Spanish builds: Caption_list index, with CAPTION_RAW, or CAPTION_NONE; not read in USA
     USHORT Cancel;      // non-zero if the pad can skip the movie
     USHORT Disp_w;      // display width
     USHORT Isrgb24;     // 1 if the movie is RGB24, 0 if 16-bit
@@ -125,7 +129,11 @@ struct tagVM_FRAME
     USHORT Dummy;   // padding (unused)
 };
 
+#ifdef LOCALE_DE_DE
+#define MOVIE_RING_SIZE 0x14  // CD stream ring buffer size, in sectors
+#else
 #define MOVIE_RING_SIZE 0x16  // CD stream ring buffer size, in sectors
+#endif
 
 /*
     prepares movie Id for playback: picks the work-buffer base, sets up the
@@ -155,7 +163,8 @@ VOID Movie(VOID);
     Attribute flag 1 turns fade 0 off and sets background mode 1 once the
     stream is open. goes straight to the exit state, through Movie_end, if the
     open times out, or (without flag 8) if Vm_work.Eom is already set. the
-    Japanese build also starts the movie's subtitles (Caption_set)
+    Japanese, Italian, German, French and Spanish builds also start the movie's subtitles
+    (Caption_set)
  */
 static VOID Movie_init(VOID);
 
@@ -213,8 +222,8 @@ VOID Close_movie(VOID);
 
 /*
     decodes the current run-level buffer into the image buffer and starts
-    the strip upload; the Japanese build also
-    steps the subtitles (Caption_print)
+    the strip upload; the Japanese, Italian, German, French and Spanish builds
+    also step the subtitles (Caption_print)
  */
 static VOID RuntoImage(VOID);
 
@@ -248,10 +257,12 @@ static VOID Set_movie_volume2(ULONG Volume);
  */
 static LONG CdReset2(LONG Mode);
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 /*
     starts the subtitles of a movie: places the caption memory, resets
-    pCaption and loads the caption image file. CAPTION_NONE turns subtitles off
+    pCaption and loads the caption image file. CAPTION_NONE turns subtitles off. the Japanese
+    build places the image and the file in the caption memory; the Italian, German, French and Spanish builds
+    decompress into CAPTION_IMAGE_BUF and load a raw file straight there
  */
 static VOID Caption_set(USHORT Caption_tbl_no);
 

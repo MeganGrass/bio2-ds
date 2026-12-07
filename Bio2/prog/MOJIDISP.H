@@ -19,7 +19,8 @@ struct tagBRANCH_TBL
     UCHAR Mess_ofs;    // x of the first entry when branch byte bit 0x80 is clear
     UCHAR Skip_size;   // x spacing between entries
     UCHAR Home_pos;    // 0 in every table row; no reader found
-    USHORT Str_no;     // first entry's string pair: entry i uses branch_ofs[(Str_no + i) * 2 + Mode]
+    USHORT Str_no;     // first entry's string pair: entry i uses branch_ofs[(Str_no + i) * 2 + Mode];
+                       // with LOCALE_TEX_PAL, one string per entry: branch_ofs[Str_no + i + Mode]
 };
 
 struct tagMOJIDISP
@@ -120,7 +121,10 @@ LONG Print_main(ULONG x, ULONG y, ULONG attr, UCHAR** pSave);
     room text come from the alternate source (mess_u_data, mess_sub_u_data,
     pMessage_sub) and attribute bit 0x4000 (proportional spacing) is set; a
     caller-supplied text pointer is not switched. Stop_data is ORed into
-    G.Stop_flg when Mess_disp starts the message
+    G.Stop_flg when Mess_disp starts the message. with LOCALE_TEX_PAL proportional
+    spacing is never set: bit 0x4000 is left out of the preset attributes and
+    cleared from Attr for sources 0 and 0x400 (source 0x800 keeps Attr as given),
+    and Attr bit 0 has no effect on preset 0x300
  */
 LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data);
 
@@ -157,7 +161,9 @@ VOID Mess_disp(MOJIDISP* pMoji);
     0x4060000, except that option 0 is silent when Flg bit 0x20 is set. Flg is
     the byte after the 0xFB code; its bit 0x80 places the options at
     Mess_pos_x/Mess_pos_y. Mode (0 or 1) picks the string of each branch_ofs
-    pair, and Mode 1 turns on proportional spacing
+    pair, and Mode 1 turns on proportional spacing. with LOCALE_TEX_PAL there is one
+    string per option, the cursor sits 8 pixels left of it, Mode is 0 and the
+    spacing is fixed
  */
 VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode);
 
@@ -176,7 +182,7 @@ UCHAR* name_ptr_set(UCHAR Item_id);
     leave the final x and line y in Mess_pos_x/Mess_pos_y. 0xFA, 0xFD and 0xFE
     reset only Mess_pos_y, not the draw position, and 0xF5 advances 14 pixels
     without drawing. a sprite cursor already at the bank end on entry is not
-    caught
+    caught. with LOCALE_TEX_PAL the glyph cells and advances are 8 pixels wide
  */
 VOID mess_trans(MOJIDISP* pMoji);
 
@@ -184,7 +190,8 @@ VOID mess_trans(MOJIDISP* pMoji);
     draw an item name with the 14-dot font; the string comes from name_ptr_set and
     ends at code 0xF7. Attr bits 0-2 are the draw priority (0 is replaced by 3),
     bits 4-5 the colour, 0x4000 proportional spacing. a sprite cursor already at
-    the bank end on entry is not caught
+    the bank end on entry is not caught. with LOCALE_TEX_PAL the glyphs are 8 pixels
+    wide and bit 0x4000 is ignored
  */
 VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id);
 
@@ -194,7 +201,8 @@ VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id);
     bits 4-7 the colour, 0x4000 proportional spacing; 0xF5 is skipped and 0xF6
     advances 7 pixels. a 0xF7 code also ends the string, but that return does not
     save Moji.pSprt_keep, so later text reuses the sprites. a sprite cursor
-    already at the bank end on entry is not caught
+    already at the bank end on entry is not caught. with LOCALE_TEX_PAL the glyphs are
+    8 pixels wide, 0xF6 advances 4 and bit 0x4000 is ignored
  */
 VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr);
 
@@ -219,7 +227,8 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
     14-dot counterpart of moji_trans_8: a character's code selects its cell in an
     18-column sheet, and attribute bit 0x4000 turns on proportional spacing (codes
     0x24-0x7A, indexed into Prop_tbl from 0x24, and spaces). returns the same
-    way, with the same bank-fills-midway and first-byte behaviour
+    way, with the same bank-fills-midway and first-byte behaviour. with
+    LOCALE_TEX_PAL the cells are 8 pixels wide and bit 0x4000 is ignored
  */
 UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 

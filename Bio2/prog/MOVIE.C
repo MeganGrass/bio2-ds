@@ -11,6 +11,7 @@
 #define _MOVIE_C_
 
 #include "DEF\TYPES.H"
+#include "DEF\REGION_PAL.H"
 #include <LIBCD.H>
 #include <LIBDS.H>
 #include <LIBETC.H>
@@ -31,8 +32,16 @@
 
 extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
 #include "DEF\ja-jp\CAPTION_TBL.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\CAPTION_TBL.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\CAPTION_TBL.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\CAPTION_TBL.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\CAPTION_TBL.H"
 #endif
 #include "DEF\MOVIE_TBL.H"
 
@@ -46,7 +55,7 @@ UCHAR* pMovie_result;   // command result byte, points into Ret_Value
 UCHAR Ret_Value[8];     // command result staging buffer
 DslATV* pAtv;           // CD audio mix levels passed to DsMix
 DslFILE* pFile;         // set by Init_movie_work, never read
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 CAPTION* pCaption;      // subtitle state, in the movie work memory after pVm_frm
 #endif
 
@@ -80,7 +89,7 @@ VOID Init_movie_work(ULONG Id)
     pVm_frm = (VM_FRAME*)pBuff;
     G.Movie_id = Id;
     G.Movie_Isrgb24 = pMovie_tbl->Isrgb24;
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
     pCaption = (CAPTION*)(pVm_frm + 1);
     pFile = (DslFILE*)(pCaption + 1);
     pAtv = (DslATV*)(pFile + 1);
@@ -178,7 +187,7 @@ static VOID Movie_init(VOID)
     {
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
         Caption_set(Movie_tbl[G.Movie_id].Caption_id);
 #endif
         if (pDisp->Isrgb24 == 1)
@@ -221,7 +230,7 @@ static VOID Movie_init(VOID)
     {
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
         Caption_set(Movie_tbl[G.Movie_id].Caption_id);
 #endif
         if (Open_movie(G.Movie_id))
@@ -473,7 +482,7 @@ ULONG Open_movie(ULONG Movie_id)
     Start = (pFpos->sec_high << 16) + pFpos->sector;
     if (Sector)
     {
-        Start += Sector * 5;
+        Start += Sector * MOVIE_FREE_UNIT;
     }
     pWork->Start_sector = Start;
     pLoc = &Loc;
@@ -590,7 +599,7 @@ static VOID RuntoImage(VOID)
     pDisp->Rect.y += pDisp->Pos_y;
     DecDCTin((ULONG*)pWork->Rl_buff[pWork->Cbuf_id], G.Movie_Isrgb24);
     DecDCTout((ULONG*)pWork->pImage_buff, pDisp->Size);
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
     Caption_print(pVm_frm->No);
 #endif
     DecDCTinSync(0);
@@ -718,7 +727,7 @@ static LONG CdReset2(LONG Mode)
     return 1;
 }
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 static VOID Caption_set(USHORT Caption_tbl_no)
 {
     CAPTION* pCap;  // local alias for global pCaption
@@ -745,19 +754,32 @@ static VOID Caption_set(USHORT Caption_tbl_no)
         pBuff += Movie_tbl[G.Movie_id].Rl_size;
     }
     pHead = pCap;
+#ifdef LOCALE_TEX_PAL
+    // the image has its own buffer; the computed address only receives a compressed file
+    pHead->pSuper_buff = CAPTION_IMAGE_BUF;
+#else
     pHead->pSuper_buff = pBuff;
+#endif
 
     if (Caption_tbl_no & CAPTION_RAW)
     {
         // the file is the image itself
+#ifdef LOCALE_TEX_PAL
+        pHead->pBuff = CAPTION_IMAGE_BUF;
+#else
         pHead->pBuff = pBuff;
+#endif
         pHead->Decomp_size = 0;
         pHead->Decomp_end = 1;
     }
     else
     {
         do {} while (0); // empty statement; it affects the generated code, keep it
+#ifdef LOCALE_TEX_PAL
+        pHead->pBuff = pBuff;
+#else
         pHead->pBuff = pBuff + CAPTION_IMAGE_SIZE * 3;
+#endif
         pHead->Decomp_end = 0;
         pHead->Decomp_size = 0;
     }
@@ -776,6 +798,10 @@ static VOID Caption_print(ULONG Frame_no)
     {
         return;
     }
+#ifdef REGION_PAL
+    // the PAL movies have 15 frames/s, the caption tables are in 30 frames/s frames
+    Frame_no <<= 1;
+#endif
     if (Frame_no < pTbl->Start_frame)
     {
         return;

@@ -4,9 +4,11 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
- *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\en-us\MSG_STG6.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\en-us\MSG_STG6.TXT
  */
 
 #ifndef _MSG_STG6_EN_US_H_
@@ -16,7 +18,7 @@
 
 /* Opening briefing, 18 lines of font codes: 0x00 space, 0x01 '.', 0x09 / 0x0A opening / closing
    double quote, 0x0C-0x15 '0'-'9', 0x18 ',', 0x1A '!', letters ASCII - 0x24. 0xFE ends a line and
-   one 0x00 follows it. Lines 0-8 are page 1 and lines 9-17 page 2. */
+   one 0x00 follows it. The lines of page 1 come first, then those of page 2. */
 UCHAR Stage6_msg_text[368] =
 {
     0x1D, 0x00, 0x44, 0x3D, 0x56, 0x3D, 0x4E, 0x40, 0x4B, 0x51, 0x4F, 0x00, 0x52, 0x45, 0x4E, 0x51, 0x4F, 0x00, 0x44, 0x3D, 0x4F, 0xFE, 0x00,   // 0 // A hazardous virus has
@@ -92,8 +94,8 @@ UCHAR* Stage6_msg_ptr_tbl[20] =
 
 /* Typing delay per character: a character stays the newest one for value + 1 frames. The table
    has one entry per character of the 18 lines (one row each), but the index restarts at 0 on page
-   2: page 1 reads entries 0-180, page 2 reads entries 0-150 again, and entries 181-331 are never
-   read. */
+   2, so page 2 reads the entries of the first page lines again and the entries of the page 2 lines are
+   never read. */
 UCHAR Stage6_msg_delay_tbl[332] =
 {
     0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05,   // 0 // line 0, entries 0-20

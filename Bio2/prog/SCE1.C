@@ -28,7 +28,7 @@
 #include "SCE_AT.H"
 #include "SUB.H"
 #include "DEF\BYTECODE.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
 #include "DEF\SCENARIO.H"
 #include "DEF\SPL_TBL.H"

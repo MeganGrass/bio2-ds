@@ -238,7 +238,7 @@ void settings_load(void)
     ini_str(L"Paths", L"Disc", buf, sizeof(buf), "Auto");
     s->disc = !_stricmp(buf, "Leon") ? 1 : !_stricmp(buf, "Claire") ? 2 : 0;
     ini_str(L"Paths", L"Region", buf, sizeof(buf), "Auto");
-    s->region = !_stricmp(buf, "USA") ? FLOC_USA : !_stricmp(buf, "Japan") ? FLOC_JAPAN : 0;
+    s->region = !_stricmp(buf, "USA") ? FLOC_USA : !_stricmp(buf, "Japan") ? FLOC_JAPAN : !_stricmp(buf, "Italy") ? FLOC_ITALY : !_stricmp(buf, "Germany") ? FLOC_GERMANY : !_stricmp(buf, "France") ? FLOC_FRANCE : !_stricmp(buf, "Spain") ? FLOC_SPAIN : !_stricmp(buf, "UK") ? FLOC_UK : 0;
     ini_str(L"Paths", L"LastOpenDir", s->last_open_dir, sizeof(s->last_open_dir), "");
     ini_str(L"Paths", L"LastSaveDir", s->last_save_dir, sizeof(s->last_save_dir), "");
     ini_str(L"Paths", L"LastBaseRdt", s->last_base, sizeof(s->last_base), "");
@@ -328,7 +328,7 @@ void settings_save(void)
         ini_put_str(L"Paths", key, i < s->n_inc ? s->inc[i] : "");
     }
     ini_put_str(L"Paths", L"Disc", s->disc == 1 ? "Leon" : s->disc == 2 ? "Claire" : "Auto");
-    ini_put_str(L"Paths", L"Region", s->region == FLOC_USA ? "USA" : s->region == FLOC_JAPAN ? "Japan" : "Auto");
+    ini_put_str(L"Paths", L"Region", s->region == FLOC_USA ? "USA" : s->region == FLOC_JAPAN ? "Japan" : s->region == FLOC_ITALY ? "Italy" : s->region == FLOC_GERMANY ? "Germany" : s->region == FLOC_FRANCE ? "France" : s->region == FLOC_SPAIN ? "Spain" : s->region == FLOC_UK ? "UK" : "Auto");
     ini_put_str(L"Paths", L"LastOpenDir", s->last_open_dir);
     ini_put_str(L"Paths", L"LastSaveDir", s->last_save_dir);
     ini_put_str(L"Paths", L"LastBaseRdt", s->last_base);

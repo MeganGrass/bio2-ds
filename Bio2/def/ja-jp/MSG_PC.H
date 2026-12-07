@@ -7,6 +7,9 @@
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\ja-jp\MSG_PC.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\ja-jp\MSG_PC.TXT
  */
 
 #ifndef _MSG_PC_JA_JP_H_

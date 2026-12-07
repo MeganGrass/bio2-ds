@@ -1219,7 +1219,7 @@ VOID Opening_sprite_draw(VOID)
     do
     {
         count--;
-#ifndef LOCALE_JA_JP
+#if !defined(LOCALE_JA_JP) && !defined(LOCALE_TEX_PAL)
         if ((pSpr->type & 0x10) != 0)
         {
             pSpr->flg = 0;
@@ -1230,7 +1230,7 @@ VOID Opening_sprite_draw(VOID)
         {
             // a type with high nibble above 2 sets none of pTbl, x, y, tpage_add or
             // code_rgb, so the draw block uses the values left over (or never set). outside
-            // the Japanese build a type with bit 4 set (every odd high nibble, so every
+            // the Japanese, Italian, German, French and Spanish builds a type with bit 4 set (every odd high nibble, so every
             // type 1 picture) has flg cleared above: only even nibbles 4..14 get that far,
             // and the picture case is never reached
             switch (pSpr->type >> 4)
@@ -1366,7 +1366,7 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
         {
             pSpr->flg = 0;
         }
-#ifndef LOCALE_JA_JP
+#if !defined(LOCALE_JA_JP) && !defined(LOCALE_TEX_PAL)
         if ((pSpr->type & 0x10) != 0)
         {
             pSpr->flg = 0;

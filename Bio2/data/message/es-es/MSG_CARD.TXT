@@ -1,0 +1,229 @@
+# Resident Evil 2 (es-es): CARD messages, the source of Bio2\def\es-es\MSG_CARD.H (written by tools\gen_msg.exe).
+
+@array card_mes_data
+
+[0]
+"No guardar{end}"
+
+[1]
+"No cargar{end}"
+
+[2]
+"Tarjeta de memoria 1{end}"
+
+[3]
+"Tarjeta de memoria 2{end}"
+
+[4]
+"{end}"
+
+[5]
+"Guardar en tarjeta de memoria 1 o 2{end}"
+
+[6]
+"Cargar de tarjeta de memoria 1 o 2{end}"
+
+[7]
+"Comprobando tarjeta/s de memoria{end}"
+
+[8]
+"¿Sobrescribir?{end}"
+
+[9]
+"Sí{end}"
+
+[10]
+"No{end}"
+
+[11]
+"Se requiere formato{end}"
+
+[12]
+"Dar formato a tarjeta de memoria{end}"
+
+[13]
+"No dar formato a tarjeta de memoria{end}"
+
+[14]
+"Utilizar tarjeta de memoria{end}"
+
+[15]
+"No utilizar tarjeta de memoria{end}"
+
+[16]
+"Cargando...{end}"
+
+[17]
+"No hay datos{end}"
+
+[18]
+"¿Estás seguro de salir{end}"
+
+[19]
+"sin guardar?{end}"
+
+[20]
+"Error al dar formato a tarjeta de memoria{end}"
+
+[21]
+"Error de acceso{end}"
+
+[22]
+"No hay bloques libres{end}"
+
+[23]
+"No hay ficheros{end}"
+
+[24]
+"No hay tarjeta de memoria{end}"
+
+[25]
+"Error al guardar{end}"
+
+[26]
+"Error al guardar{end}"
+
+[27]
+"Estos datos son de Claire{end}"
+
+[28]
+"Estos datos son de Leon{end}"
+
+[29]
+"Se requiere dar formato{end}"
+
+[30]
+"Not EX battle data{end}"
+
+[31]
+"LeonA  {end}"
+
+[32]
+"ClaireA{end}"
+
+[33]
+"LeonB  {end}"
+
+[34]
+"ClaireB{end}"
+
+[35]
+"Hunk   {end}"
+
+[36]
+"Tofu   {end}"
+
+[37]
+"Leon0  {end}"
+
+[38]
+"Claire0{end}"
+
+[39]
+"Ada0   {end}"
+
+[40]
+"Chris0 {end}"
+
+[41]
+"???    {end}"
+
+# [42, 43+4]: table entry 43 points 4 bytes into this string
+[42, 43+4]
+"/00/Sala de espera{end}"
+
+[44]
+"Vestíbulo{end}"
+
+[45]
+"Cuarto oscuro{end}"
+
+[46]
+"Almacén I{end}"
+
+[47]
+"Almacén D{end}"
+
+[48]
+"Sala de control 1{end}"
+
+[49]
+"Sala de control 2{end}"
+
+[50]
+"Piscina{end}"
+
+[51]
+"Fábrica{end}"
+
+[52]
+"Sala de bombeo{end}"
+
+[53]
+"Sala de seguridad{end}"
+
+[54]
+"Sala de monitores{end}"
+
+[55]
+"Tienda de armas{end}"
+
+[56]
+"Cabina{end}"
+
+[57]
+"Tren{end}"
+
+[58]
+"Primer escenario{end}"
+
+[59]
+"Segundo escenario{end}"
+
+[60]
+"Cuarto superviviente{end}"
+
+[61]
+"EX Battle 1{end}"
+
+[62]
+"EX Battle 2{end}"
+
+[63]
+"EX Battle 3{end}"
+
+[64]
+"{g:EE16}:{end}"
+
+[65]
+":{g:EE17}{end}"
+
+[66]
+"Original{end}"
+
+[67]
+"Arrange{end}"
+
+[68]
+"Original data{end}"
+
+[69]
+"Arrange data{end}"
+
+[70]
+"Normal and Easy data{end}"
+
+[71]
+"for Original game{end}"
+
+[72]
+"Rookie data{end}"
+
+[73]
+"for Arrange game{end}"
+
+[74]
+"Now Saving...{end}"
+
+[75]
+"Don't pull out the memory card{end}"

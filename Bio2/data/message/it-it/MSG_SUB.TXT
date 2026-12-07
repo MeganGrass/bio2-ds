@@ -1,0 +1,645 @@
+# Resident Evil 2 (it-it): SUB messages, the source of Bio2\def\it-it\MSG_SUB.H (written by tools\gen_msg.exe).
+
+@array mess_sub_u_data
+# @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)
+@pad 1
+@note Entries 35 and 52 are the Dual Shock texts of the Beretta M92FS and the anti-virus bomb. The retail
+@note Italian table has blank lines in slot 35 and, in slot 52, the English flame round text of the
+@note original game; neither suits the Dual Shock item, so both slots keep the English Dual Shock text.
+@note Entry 47 is the lock pick text of the Dual Shock game, while the retail slot describes a desk key, so
+@note it keeps the English Dual Shock text too. The retail German slot holds a German version of the lock
+@note pick text, which the German table keeps.
+
+[0]
+"Vuoi prendere:{nl}"
+"{rgb_1}{item}{rgb_0}?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[1]
+"Non puoi portare altri {nl}"
+"oggetti.{end}"
+
+[2]
+"{nl}"
+"È già tutto pieno.{end}"
+
+[3]
+"Non puoi combinare {nl}"
+"questi oggetti.{end}"
+
+[4]
+"Per prendere questo {nl}"
+"oggetto ti servono{nl}"
+"due spazi liberi.{end}"
+
+[5]
+"Questi proiettili non {nl}"
+"possono essere {nl}"
+"utilizzati da soli.{end}"
+
+[6]
+"Hai preso: {nl}"
+"{rgb_1}{item}{rgb_0}.{end}"
+
+[7]
+"In questo momento {nl}"
+"non hai bisogno di {nl}"
+"utilizzarlo.{end}"
+
+[8]
+"Per tenere questo oggetto {nl}"
+"ti serve più spazio {nl}"
+"nell'inventario.{end}"
+
+[9]
+"UNUSED{end}"
+"{end}"
+
+[10]
+"Il file {rgb_1}{item}{rgb_0}{nl}"
+"è stato archiviato.{end}"
+
+[11]
+"Vuoi mischiare {nl}"
+"le erbe?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[12]
+"UNUSED{end}"
+
+[13]
+"UNUSED{end}"
+
+[14]
+"UNUSED{end}"
+
+[15]
+"UNUSED{end}"
+
+[16]
+"{nl}"
+"{end}"
+
+[17]
+"Un coltello da {nl}"
+"combattimento, {nl}"
+"Potrebbe sempre {page}"
+"servirmi...{end}"
+
+[18]
+"Pistola H&K VP70.{nl}"
+"Prodotta da{nl}"
+"H&K Inc., Germania.{page}"
+"Usa cartucce da 9mm.{end}"
+
+[19]
+"Pistola Browning.{nl}"
+"Prodotta da{nl}"
+"FN Inc., Belgio.{page}"
+"Usa cartucce da 9mm.{end}"
+
+[20]
+"Pistola modificata{nl}"
+"H&K VP70 con{nl}"
+"cartuccera.{page}"
+"Può sparare {nl}"
+"raffiche da{nl}"
+"tre colpi.{end}"
+
+[21]
+"Desert Eagle 50A.E.{nl}"
+"Pistola magnum di {nl}"
+"grosso calibro.{page}"
+"Usa le potenti {nl}"
+"cartucce DOT50A.E. {nl}"
+"della IMI Inc., {page}"
+"Israele.{end}"
+
+[22]
+"D.E.50A.E. con {nl}"
+"canna da 10 {nl}"
+"pollici. {page}"
+"Può sparare cartucce {nl}"
+"DOT50A.E. con {nl}"
+"maggiore potenza.{end}"
+
+[23]
+"Remington M1100-P.{nl}"
+"Usa proiettili {nl}"
+"calibro 12.{page}"
+"È la versione {nl}"
+"ridotta dell'M1100 {nl}"
+"con una canna mozza.{end}"
+
+[24]
+"Remington M1100.{nl}"
+"M1100 ordinario semi {nl}"
+"automatico.{page}"
+"La canna più lunga {nl}"
+"provoca esplosioni {nl}"
+"più concentrate.{end}"
+
+[25]
+"Lanciagranate M79. {nl}"
+"Può usare diverse {nl}"
+"cartucce. Il calcio {page}"
+"tagliato provoca un {nl}"
+"maggiore rinculo.{nl}"
+"Prodotto in USA.{end}"
+
+[26]
+"Lanciagranate M79. {nl}"
+"Può usare diverse {nl}"
+"cartucce. Il calcio {page}"
+"tagliato provoca un {nl}"
+"maggiore rinculo.{nl}"
+"Prodotto in USA.{end}"
+
+[27]
+"Lanciagranate M79. {nl}"
+"Può usare diverse {nl}"
+"cartucce. Il calcio {page}"
+"tagliato provoca un {nl}"
+"maggiore rinculo.{nl}"
+"Prodotto in USA.{end}"
+
+[28]
+"Una potente balestra{nl}"
+"da combattimento {nl}"
+"usata soprattutto {page}"
+"per cacciare {nl}"
+"grossa selvaggina.{end}"
+
+[29]
+"Colt S.A.A.{nl}"
+"Modello {nl}"
+"d'artiglieria.{page}"
+"Usata dai cowboy del {nl}"
+"selvaggio West. {nl}"
+"Creata per {page}"
+"scontri veloci.{end}"
+
+[30]
+"Pistola ad alto {nl}"
+"voltaggio per {nl}"
+"scacciare animali {page}"
+"sperimentali. Usa {nl}"
+"batterie taser e {nl}"
+"ha una portata di {page}"
+"circa 3 metri{end}"
+
+[31]
+"MAC11. Prodotto {nl}"
+"dalla Military {nl}"
+"Armament Inc.{page}"
+"Usa cartucce DOT380.{end}"
+
+[32]
+"Lanciafiamme a {nl}"
+"combustibile chimico {nl}"
+"prodotto dalla{page}"
+"Umbrella Inc. Il {nl}"
+"carburante è {nl}"
+"fornito tramite {page}"
+"una piccola {nl}"
+"cartuccia.{end}"
+
+[33]
+"Un lanciarazzi. {page}"
+"Dovrebbe bastare un {nl}"
+"colpo per eliminare {nl}"
+"un nemico qualsiasi.{end}"
+
+[34]
+"Un'arma potente che {nl}"
+"colpisce i bersagli {nl}"
+"con una scarica di {page}"
+"proiettili.{page}"
+"Con questa dovrei {nl}"
+"poter sconfiggere un {nl}"
+"nemico qualsiasi.{end}"
+
+[35]
+"Beretta M92FS{nl}"
+"Semi-automatic{nl}"
+"One of a thousand{nl}"
+"{end}"
+@note (English: DS item; retail holds blank lines)
+
+[36]
+"Cartucce 9x19 che {nl}"
+"possono essere {nl}"
+"usate con la{page}"
+"Pistola VP70 H&K{nl}"
+"o con la {nl}"
+"Browning.{end}"
+
+[37]
+"Proiettili per fucili{nl}"
+"della serie {nl}"
+"Remington M1100.{end}"
+
+[38]
+"Cartucce DOT50A.E.{nl}"
+"Cartucce magnum per {nl}"
+"Desert Eagle.{end}"
+
+[39]
+"Carburante chimico {nl}"
+"da usare con il {nl}"
+"lanciafiamme.{end}"
+
+[40]
+"Granate esplosive{nl}"
+"per il {nl}"
+"lanciagranate M79.{end}"
+
+[41]
+"Granate al Napalm{nl}"
+"per il {nl}"
+"lanciagranate M79.{end}"
+
+[42]
+"Granate acide{nl}"
+"per il {nl}"
+"lanciagranate M79.{end}"
+
+[43]
+"Cartucce DOT380.{nl}"
+"Un caricatore per {nl}"
+"il MAC11.{end}"
+
+[44]
+"Batteria taser {nl}"
+"con uno spinotto {nl}"
+"usato per condurre{page}"
+"corrente elettrica.{end}"
+
+[45]
+"Frecce di ferro {nl}"
+"rinforzato da {nl}"
+"usare con {page}"
+"una balestra da {nl}"
+"combattimento.{end}"
+
+[46]
+"Con questo posso {nl}"
+"battere a macchina i {nl}"
+"miei progressi.{end}"
+
+[47]
+"I can open a{nl}"
+"simple lock {nl}"
+"with this.{end}"
+@note (English: DS item; retail holds the desk key text)
+
+[48]
+"Sembrano parti di {nl}"
+"una pistola.{end}"
+
+[49]
+"Sembrano parti di {nl}"
+"una Magnum.{end}"
+
+[50]
+"Sembrano parti di un{nl}"
+"fucile.{end}"
+
+[51]
+"Con questo posso {nl}"
+"reintegrare {nl}"
+"completamente la mia {page}"
+"vitalità.{end}"
+
+[52]
+"A high-yield,{nl}"
+"incendiary{nl}"
+"anti-virus bomb.{page}"
+"It's explosive power{nl}"
+"will completely{nl}"
+"incinerate any virus.{end}"
+@note (English: DS item; retail holds the English flame round text)
+
+[53]
+"It converts grenade{nl}"
+"rounds into acid {nl}"
+"rounds.{end}"
+
+[54]
+"Delle erbe speciali {nl}"
+"che crescono nella {nl}"
+"zona di Raccoon City.{end}"
+
+[55]
+"Delle erbe speciali {nl}"
+"che crescono nella {nl}"
+"zona di Raccoon City.{end}"
+
+[56]
+"Delle erbe speciali {nl}"
+"che crescono nella {nl}"
+"zona di Raccoon City.{end}"
+
+[57]
+"Una miscela di 2 {nl}"
+"erbe verdi.{end}"
+
+[58]
+"Una miscela di 1 {nl}"
+"erba verde e di 1 {nl}"
+"erba rossa.{end}"
+
+[59]
+"Una miscela di 1 {nl}"
+"erba verde e di 1 {nl}"
+"erba rossa.{end}"
+
+[60]
+"Una miscela di 3 {nl}"
+"erbe verdi.{end}"
+
+[61]
+"Una miscela di 2 {nl}"
+"erbe verdi e 1 erba {nl}"
+"blu.{end}"
+
+[62]
+"Una miscela di 1 {nl}"
+"erba verde, 1 blu e {nl}"
+"1 rossa.{end}"
+
+[63]
+"Un accendino. {end}"
+
+[64]
+"Un grimaldello. Lo {nl}"
+"posso usare per {nl}"
+"aprire alcune serrature.{end}"
+
+[65]
+"Una foto di Sherry.{nl}"
+"Sherry è nel mezzo.{end}"
+
+[66]
+"Con questa posso {nl}"
+"aprire e chiudere le {nl}"
+"valvole.{end}"
+
+[67]
+"Un gioiello rosso {nl}"
+"sangue grande quanto {nl}"
+"un pugno.{end}"
+
+[68]
+"Una scheda di {nl}"
+"plastica. C'è {nl}"
+"scritto: Magazzino {page}"
+"delle armi.{end}"
+
+[69]
+"Una scheda di {nl}"
+"plastica. C'è {nl}"
+"scritto: serratura {page}"
+"elettronica della {nl}"
+"Hall.{end}"
+
+[70]
+"Una pietra di 15 {nl}"
+"cm con a lato {nl}"
+"inciso un serpente.{end}"
+
+[71]
+"Una pietra di 15 {nl}"
+"cm con a lato {nl}"
+"inciso un giaguaro.{end}"
+
+[72]
+"Sul frammento della {nl}"
+"pietra è incisa la {nl}"
+"metà di un animale.{end}"
+
+[73]
+"Sul frammento della {nl}"
+"pietra è incisa la {nl}"
+"metà di un animale.{end}"
+
+[74]
+"Una pietra di 15 {nl}"
+"cm con a lato {nl}"
+"incisa un'aquila.{end}"
+
+[75]
+"Una sorta di spina a {nl}"
+"forma di alfiere.{end}"
+
+[76]
+"Una sorta di spina a {nl}"
+"forma di torre.{end}"
+
+[77]
+"Una sorta di spina a {nl}"
+"forma di cavallo.{end}"
+
+[78]
+"Una sorta di spina a {nl}"
+"forma di re.{end}"
+
+[79]
+"Una chiave con una {nl}"
+"strana forma. Sul {nl}"
+"portachiavi c'è il {page}"
+"logo della Umbrella.{end}"
+
+[80]
+"È un detonatore di {nl}"
+"esplosivi. Da solo{nl}"
+"è inutile.{end}"
+
+[81]
+"Abbastanza C4 per {nl}"
+"eliminare il muro, {nl}"
+"ma serve un {page}"
+"detonatore.{end}"
+
+[82]
+"Con questa posso {nl}"
+"eliminare i rottami.{end}"
+
+[83]
+"La parte terminale è {nl}"
+"quadrata.{end}"
+
+[84]
+"Non posso sapere {nl}"
+"cosa c'è nel {nl}"
+"rullino fino a{page}"
+"quando non lo {nl}"
+"sviluppo.{end}"
+
+[85]
+"Non posso sapere {nl}"
+"cosa c'è nel {nl}"
+"rullino fino a{page}"
+"quando non lo {nl}"
+"sviluppo.{end}"
+
+[86]
+"Non posso sapere {nl}"
+"cosa c'è nel {nl}"
+"rullino fino a{page}"
+"quando non lo {nl}"
+"sviluppo.{end}"
+
+[87]
+"Sul retro c'è inciso{nl}"
+"qualcosa.{page}"
+"”Ti prego di {nl}"
+"condurmi dalla {nl}"
+"bellissima fanciulla {page}"
+"trasformata in {nl}"
+"pietra mentre mi {nl}"
+"stava aspettando”.{end}"
+
+[88]
+"C'è incisa un'aquila.{end}"
+
+[89]
+"C'è inciso un lupo.{end}"
+
+[90]
+"È ricoperto d'oro. {nl}"
+"Sembra l'ingranaggio {nl}"
+"di un grosso {page}"
+"orologio.{end}"
+
+[91]
+"Un attrezzo per {nl}"
+"aprire le botole.{end}"
+
+[92]
+"Con questo posso {nl}"
+"riattivare la {nl}"
+"corrente nel {page}"
+"laboratorio.{end}"
+
+[93]
+"Una scatola per {nl}"
+"fusibili {nl}"
+"industriali.{page}"
+"È stata progettata {nl}"
+"per fusibili {nl}"
+"superconduttori.{end}"
+
+[94]
+"Con questo posso {nl}"
+"salvare Sherry.{end}"
+
+[95]
+"Usata per creare il {nl}"
+"vaccino. Prima serve {nl}"
+"il vaccino di base.{end}"
+
+[96]
+"Non posso sapere {nl}"
+"cosa c'è nel {nl}"
+"rullino fino a{page}"
+"quando non lo {nl}"
+"sviluppo.{end}"
+
+[97]
+"Cartuccia di vaccino {nl}"
+"elaborata con {nl}"
+"l'attivante.{end}"
+
+[98]
+"Un liquido viola in {nl}"
+"una sorta di stato {nl}"
+"gelatinoso.{end}"
+
+[99]
+"Da qualche parte {nl}"
+"deve esserci un {nl}"
+"armadietto{page}"
+"non aperto.{end}"
+
+[100]
+"Spina ad alta {nl}"
+"tensione. Usata per {nl}"
+"attivare grossi {page}"
+"generatori.{end}"
+
+[101]
+"Spina ad alta {nl}"
+"tensione. Usata per {nl}"
+"attivare grossi {page}"
+"generatori.{end}"
+
+[102]
+"Un cavo per {nl}"
+"collegare fili su {nl}"
+"piccoli apparecchi{page}"
+"elettrici.{end}"
+
+[103]
+"Una fotografia {nl}"
+"scattata piuttosto {nl}"
+"recentemente.{end}"
+
+[104]
+"Con questa posso {nl}"
+"accedere alla cabina {nl}"
+"sul retro.{end}"
+
+[105]
+"Ha il simbolo delle{nl}"
+"picche.{end}"
+
+[106]
+"Ha il simbolo dei {nl}"
+"quadri.{end}"
+
+[107]
+"Ha il simbolo dei {nl}"
+"cuori.{end}"
+
+[108]
+"Ha il simbolo dei{nl}"
+"fiori.{end}"
+
+[109]
+"Una chiave del{nl}"
+"pannello di {nl}"
+"comando. C'è incisa {page}"
+"la lettera “D”.{end}"
+
+[110]
+"Una chiave del {nl}"
+"pannello di comando. {nl}"
+"C'è incisa la {page}"
+"lettera “U”.{end}"
+
+[111]
+"Sembra speciale. {nl}"
+"Adesso posso{nl}"
+"accedere alla sala {page}"
+"di controllo {nl}"
+"energetico.{end}"
+
+[112]
+"Sul cartellino c'è {nl}"
+"scritto: “Accesso {nl}"
+"alla Stazione {page}"
+"Cargo”.{end}"
+
+[113]
+"Sembra una scheda di {nl}"
+"accesso al {nl}"
+"laboratorio.{end}"
+
+[114]
+"Sembra molto {nl}"
+"importante.{end}"
+
+[115]
+"Devo sbrigarmi a far {nl}"
+"funzionare il treno!{end}"

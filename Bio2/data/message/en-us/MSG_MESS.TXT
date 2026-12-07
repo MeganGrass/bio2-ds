@@ -1,0 +1,119 @@
+# Resident Evil 2 (en-us): MESS messages, the source of Bio2\def\en-us\MSG_MESS.H (written by tools\gen_msg.exe).
+
+@array mess_u_data
+
+[0]
+"{nl}"
+"It's an old typewriter.{page}"
+"If I had an {rgb_1}Ink Ribbon{rgb_0}, I{nl}"
+"could save my progress...{end}"
+
+[1]
+"{nl}"
+"It's an old typewriter.{page}"
+"You can save your progress{nl}"
+"with this.{page}"
+"Will you use the{nl}"
+"{rgb_1}Ink Ribbon{rgb_0}?{brn_0x00}{end}"
+
+[2]
+"{nl}"
+"The desk is locked.{end}"
+
+[3]
+"{nl}"
+"The desk is locked.{page}"
+"Will you use the {rgb_1}{item}{rgb_0}?{nl}"
+"{brn_0x00}{end}"
+
+[4]
+"{nl}"
+"There's nothing more.{end}"
+
+[5]
+"You have used the{nl}"
+"{rgb_1}{item}{rgb_0}.{end}"
+
+[6]
+"Doors can be unlocked{nl}"
+"by a card key.{end}"
+
+[7]
+"Will you use the{nl}"
+"{rgb_1}{item}{rgb_0}?{brn_0x00}{end}"
+
+[8]
+"{nl}"
+"I can't leave Sherry alone.{end}"
+
+[9]
+"This key is useless now.{nl}"
+"Discard?{brn_0x00}{end}"
+
+[10]
+"{nl}"
+"You unlocked it.{end}"
+
+[11]
+"{nl}"
+"It's locked from inside.{end}"
+
+[12]
+"{nl}"
+"It's locked.{end}"
+
+[13]
+"{nl}"
+"It's locked.{page}"
+"A spade is etched under{nl}"
+"the key hole.{end}"
+
+[14]
+"{nl}"
+"It's locked.{page}"
+"A diamond is etched under{nl}"
+"the key hole.{end}"
+
+[15]
+"{nl}"
+"It's locked.{page}"
+"A heart is etched under{nl}"
+"the key hole.{end}"
+
+[16]
+"{nl}"
+"It's locked.{page}"
+"A club is etched under{nl}"
+"the key hole.{end}"
+
+[17]
+"{nl}"
+"    ダミーメッセージ{end}"
+
+[18]
+"{nl}"
+"    ダミーメッセージ{end}"
+
+[19]
+"{nl}"
+"It's locked.{page}"
+"The door is marked{nl}"
+"“Power Room”.{end}"
+
+[20]
+"{nl}"
+"    ダミーメッセージ{end}"
+
+[21]
+"The door is opened with a{nl}"
+"card key.{end}"
+
+[22]
+"{nl}"
+"It's locked.{page}"
+"It's a keyhole for the{nl}"
+"{rgb_1}Master Key{rgb_0}.{end}"
+
+[23]
+"{nl}"
+"It's locked.{end}"

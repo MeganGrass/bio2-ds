@@ -1,0 +1,46 @@
+# Resident Evil 2 (en-us): TITLE messages, the source of Bio2\def\en-us\MSG_TITLE.H (written by tools\gen_msg.exe).
+
+# {spd_n} sets the typing speed, {page_n} turns the page and {end_n} ends the message by itself after n frames.
+# The legend of all tags is in Bio2\def\MSG_MESS.H.
+
+@array Open_msg_00
+
+[0]
+"{spd_0}       They were parted by{nl}"
+"       an unescapable destiny.{spd_1}{page_115}"
+"{spd_0}      This is just the beginning{nl}"
+"      of their worst nightmare.{spd_1}{end_115}"
+
+[1]
+"{spd_0}          At the same time,{nl}"
+"          at the same place.{spd_1}{page_90}"
+"{spd_0}         You have to survive{nl}"
+"         this nightmare{spd_1}{page_90}"
+"{spd_0}{nl}"
+"        to know the true end.{spd_1}{end_50}"
+
+[2]
+"{spd_0}{nl}"
+"    You once again stepped into{spd_1}{page_60}"
+"{spd_0}{nl}"
+"    the world of survival horror.{spd_1}{page_60}"
+"{spd_0}{nl}"
+"              Good luck...{spd_1}{end_35}"
+
+[3]
+"{spd_0}           Fighting foes is{nl}"
+"           not the only way{spd_1}{page_115}"
+"{spd_0}{nl}"
+"        to survive this horror.{spd_1}{end_115}"
+
+[4]
+"{spd_0}{nl}"
+"            G... G-Virus...{spd_1}{page_115}"
+"{spd_0}           I have to bring it{nl}"
+"           to Umbrella...{spd_1}{end_115}"
+
+[5]
+"{spd_0}    The only thing that matters{nl}"
+"    now is your fighting spirit.{spd_1}{page_115}"
+"{spd_0}    Your actions will determine{nl}"
+"    the fate of all humankind.{spd_1}{end_115}"

@@ -29,14 +29,21 @@ CPE			=tools\cpe2exe.exe
 
 ## Disc selection: "make" builds disc 1 (Leon, SLUS_007.48); "make DISC=2" builds disc 2 (Claire, SLUS_007.56).
 ## DISC=2 defines DISC2 for every translation unit; the disc-specific source is under #ifdef DISC2 ... #else ... #endif.
-## Each build goes into its own directory, build\PlayStation\disc-<1|2>-<en-us|ja-jp>, so building one never touches the
+## Each build goes into its own directory, build\PlayStation\disc-<1|2>-<en-us|ja-jp|it-it|de-de|fr-fr|es-es|en-gb>, so building one never touches the
 ## others (every object is recompiled each run). The exes keep their retail names inside their directory.
 ## Override the directory with "make OUT=<dir>" (backslash paths, relative to the project root).
 ## PAD_LIB is the LIBPAD archive in $(CUSTOM_SDK) the build links: USA disc 2 (Claire) has the stock PADPORTD member;
-## USA disc 1 (Leon) and both Japanese discs have the extended one.
+## USA disc 1 (Leon), both Japanese discs and the Italian, German, French, Spanish and United Kingdom disc 1 have the extended one; the Italian, German, French, Spanish and United Kingdom disc 2 follow USA disc 2.
 ## Locale selection: "make" builds the USA source (LOCALE=EN_US); "make LOCALE=JA_JP" builds the Japanese source:
 ## disc 1 (SLPS_015.10), or with DISC=2 disc 2 (SLPS_015.11). Every translation unit gets
-## -DLOCALE_EN_US or -DLOCALE_JA_JP; the Japanese source is under #ifdef LOCALE_JA_JP ... #else ... #endif.
+## -DLOCALE_EN_US, -DLOCALE_JA_JP, -DLOCALE_IT_IT, -DLOCALE_DE_DE, -DLOCALE_FR_FR, -DLOCALE_ES_ES or -DLOCALE_EN_GB; the Japanese source is under #ifdef LOCALE_JA_JP ... #else ...
+## #endif. "make LOCALE=IT_IT" builds the Italian source: disc 1 (SLES_009.75), or with DISC=2 disc 2 (SLES_109.75); it takes the USA
+## source wherever no #if names LOCALE_IT_IT. "make LOCALE=DE_DE" builds the German source: disc 1 (SLES_009.74), or with DISC=2 disc 2
+## (SLES_109.74); it takes the USA source wherever no #if names LOCALE_DE_DE. "make LOCALE=FR_FR" builds the French source: disc 1
+## (SLES_009.73), or with DISC=2 disc 2 (SLES_109.73); it takes the USA source wherever no #if names LOCALE_FR_FR.
+## "make LOCALE=ES_ES" builds the Spanish source: disc 1 (SLES_009.76), or with DISC=2 disc 2 (SLES_109.76); it takes the USA
+## source wherever no #if names LOCALE_ES_ES. "make LOCALE=EN_GB" builds the United Kingdom English source: disc 1 (SLES_009.72), or with
+## DISC=2 disc 2 (SLES_109.72); it takes the USA source wherever no #if names LOCALE_EN_GB.
 DISC		?=1
 LOCALE		?=EN_US
 ifeq ($(DISC),2)
@@ -62,10 +69,63 @@ EXE_NAME	=SLPS_015.10
 endif
 CPEOPT		=-japan
 OUT_NAME	=disc-$(DISC)-ja-jp
+else ifeq ($(LOCALE),IT_IT)
+ifeq ($(DISC),2)
+EXE_NAME	=SLES_109.75
+else
+EXE_NAME	=SLES_009.75
+endif
+OUT_NAME	=disc-$(DISC)-it-it
+## LOCALE_TEX_PAL selects the code shared by the locales that use the 8x14 TEX_PAL.TIM font, the movie caption tables and the 8 pixel layouts.
+DISCOPT		+=-DLOCALE_TEX_PAL
+else ifeq ($(LOCALE),DE_DE)
+ifeq ($(DISC),2)
+EXE_NAME	=SLES_109.74
+else
+EXE_NAME	=SLES_009.74
+endif
+OUT_NAME	=disc-$(DISC)-de-de
+DISCOPT		+=-DLOCALE_TEX_PAL
+else ifeq ($(LOCALE),FR_FR)
+ifeq ($(DISC),2)
+EXE_NAME	=SLES_109.73
+else
+EXE_NAME	=SLES_009.73
+endif
+OUT_NAME	=disc-$(DISC)-fr-fr
+DISCOPT		+=-DLOCALE_TEX_PAL
+else ifeq ($(LOCALE),ES_ES)
+ifeq ($(DISC),2)
+EXE_NAME	=SLES_109.76
+else
+EXE_NAME	=SLES_009.76
+endif
+OUT_NAME	=disc-$(DISC)-es-es
+DISCOPT		+=-DLOCALE_TEX_PAL
+else ifeq ($(LOCALE),EN_GB)
+ifeq ($(DISC),2)
+EXE_NAME	=SLES_109.72
+else
+EXE_NAME	=SLES_009.72
+endif
+OUT_NAME	=disc-$(DISC)-en-gb
 else ifneq ($(LOCALE),EN_US)
-$(error LOCALE must be EN_US or JA_JP)
+$(error LOCALE must be EN_US, JA_JP, IT_IT, DE_DE, FR_FR, ES_ES or EN_GB)
 endif
 DISCOPT		+=-DLOCALE_$(LOCALE)
+
+## Television standard: Bio2\def\REGION_PAL.H is the single switch. A PAL build is made by enabling "#define REGION_PAL" there (it
+## is not a make option or a Visual Studio configuration). The makefile only has to know, to write the Europe area string into
+## the executable header and to keep the PAL build apart from the NTSC one in build\PlayStation\disc-<n>-<locale>-pal.
+HASH		:=\#
+define NL
+
+
+endef
+ifneq ($(findstring $(NL)$(HASH)define REGION_PAL,$(NL)$(file <Bio2/def/REGION_PAL.H)),)
+CPEOPT		=-europe
+OUT_NAME	:=$(OUT_NAME)-pal
+endif
 
 OUT			?=build\PlayStation\$(OUT_NAME)
 OUT			:=$(subst /,\,$(OUT))
@@ -109,10 +169,13 @@ all: build
 checkproj:
 	tools\projcheck.exe
 
+## tools\gen_serial.exe writes Bio2\def\SERIAL.H. tools\gen_msg.exe writes every Bio2\def\<locale>\MSG_*.H from
+## Bio2\data\message\<locale>\MSG_*.TXT and rewrites a header only when its content changes. Both run before any file is compiled.
 build:
 	-tools\projcheck.exe
 	if not exist $(OUT) mkdir $(OUT)
 	tools\gen_serial.exe
+	tools\gen_msg.exe
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\CD.C -o$(OUT)\CD.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)CONFIG Bio2\prog\CONFIG.C -o$(OUT)\CONFIG.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)DIEDEMO Bio2\prog\DIEDEMO.C -o$(OUT)\DIEDEMO.OBJ
@@ -197,7 +260,7 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_EVENT.C -o$(OUT)\PC_EVENT.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PC_SYS.C -o$(OUT)\PC_SYS.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PLAYER.C -o$(OUT)\PLAYER.OBJ
-	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\def\PL_WEAPON.C -o$(OUT)\PL_WEP.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PL_WEAPON.C -o$(OUT)\PL_WEP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\POLY_SUB.C -o$(OUT)\POLY_SUB.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\PSP.C -o$(OUT)\PSP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)RESULT Bio2\prog\RESULT.C -o$(OUT)\RESULT.OBJ

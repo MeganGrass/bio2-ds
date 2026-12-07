@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_core.c
  */
@@ -15,7 +18,11 @@
 
     Room layout: header words 0x08..0x60 are file offsets; 0x3C is the Japanese block and 0x40 the
     English one, which follows it directly. Both are zero in a room without messages. Some rooms of the
-    Japanese discs have the Japanese block only: their word 0x40 is zero. The object model
+    Japanese discs have the Japanese block only: their word 0x40 is zero, and so do all the rooms of the
+    original Italian, German, French, Spanish and UK English releases, whose one block is Italian, German,
+    French, Spanish or English. The Italian, German, French and Spanish builds have the Japanese block and an
+    Italian, German, French or Spanish one in the place of the English; the UK English build has the Japanese
+    block and the UK English one. The object model
     table (word 0x30, 2 * byte 2 words) holds further file offsets, as does the last word of each of the
     byte 1 camera cut records of 32 bytes at word 0x24 (the sprite data pointer).
 */
@@ -210,7 +217,73 @@ static int looks_like_disc(const char* dir)
     return exists_in(dir, "SYSTEM.CNF") && (msg_version_of_root(dir) >= 0 || exists_in(dir, "PL0") || exists_in(dir, "PL1"));
 }
 
-const char* const msg_exe_names[MSG_VERSIONS] = {"SLUS_007.48", "SLUS_007.56", "SLPS_015.10", "SLPS_015.11"};
+const char* const msg_exe_names[MSG_VERSIONS] = {"SLUS_007.48", "SLUS_007.56", "SLPS_015.10", "SLPS_015.11",
+                                                 "SLES_009.75", "SLES_109.75", "SLES_009.75", "SLES_109.75",
+                                                 "SLES_009.74", "SLES_109.74", "SLES_009.74", "SLES_109.74",
+                                                 "SLES_009.73", "SLES_109.73", "SLES_009.73", "SLES_109.73",
+                                                 "SLES_009.76", "SLES_109.76", "SLES_009.76", "SLES_109.76",
+                                                 "SLES_009.72", "SLES_109.72", "SLES_009.72", "SLES_109.72"};
+
+/*
+    1 when the executable d holds the offset tables of version v where the catalogue puts them: each starts
+    with 0 and has no offset beyond its table. Trailing zero offsets (unused entries) are allowed.
+*/
+static int exe_has_tables(const unsigned char* d, long n, int v)
+{
+    int found = 0;
+    int i;
+    int k;
+    for (i = 0; i < msg_nsources; i++)
+    {
+        const MsgSource* s = &msg_sources[i];
+        long ofs = s->ofs[v & 1];
+        if (s->region != v >> 1 || s->file)
+        {
+            continue;
+        }
+        found++;
+        if (ofs + 2L * s->count > n || rd16(d + ofs) != 0)
+        {
+            return 0;
+        }
+        for (k = 1; k < s->count; k++)
+        {
+            if (rd16(d + ofs + 2L * k) >= (unsigned)s->size[v & 1])
+            {
+                return 0;
+            }
+        }
+    }
+    return found;
+}
+
+/* 1 when another version has the executable name of version v */
+static int name_shared(int v)
+{
+    int w;
+    for (w = 0; w < MSG_VERSIONS; w++)
+    {
+        if (w != v && !_stricmp(msg_exe_names[w], msg_exe_names[v]))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the version that has the executable name of version v and whose tables the executable d holds; v when none does */
+static int exe_pick(const unsigned char* d, long n, int v)
+{
+    int w;
+    for (w = 0; name_shared(v) && w < MSG_VERSIONS; w++)
+    {
+        if (!_stricmp(msg_exe_names[w], msg_exe_names[v]) && exe_has_tables(d, n, w))
+        {
+            return w;
+        }
+    }
+    return v;
+}
 
 int msg_version_of_root(const char* dir)
 {
@@ -218,6 +291,52 @@ int msg_version_of_root(const char* dir)
     for (v = 0; v < MSG_VERSIONS; v++)
     {
         if (exists_in(dir, msg_exe_names[v]))
+        {
+            char p[MSG_PATH + 32];
+            char err[MSG_ERR];
+            unsigned char* d;
+            long n;
+            int r = v;
+            snprintf(p, sizeof(p), "%s\\%s", dir, msg_exe_names[v]);
+            if (name_shared(v) && msg_read_file(p, &d, &n, err))
+            {
+                r = exe_pick(d, n, v);
+                free(d);
+            }
+            return r;
+        }
+    }
+    return -1;
+}
+
+int msg_root_has_overlays(const char* dir)
+{
+    int v = msg_version_of_root(dir);
+    return v < 0 || (v >> 1 != MSG_REGION_IT_PAL && v >> 1 != MSG_REGION_DE_PAL && v >> 1 != MSG_REGION_FR_PAL
+                      && v >> 1 != MSG_REGION_ES_PAL && v >> 1 != MSG_REGION_GB_PAL);
+}
+
+int msg_version_of_path(const char* path)
+{
+    char dir[MSG_PATH];
+    int level;
+    snprintf(dir, sizeof(dir), "%s", path);
+    for (level = 0; level < 4; level++)
+    {
+        int v;
+        char* cut = strrchr(dir, '\\');
+        char* slash = strrchr(dir, '/');
+        if (!cut || (slash && slash > cut))
+        {
+            cut = slash;
+        }
+        if (!cut)
+        {
+            return -1;
+        }
+        *cut = 0;
+        v = msg_version_of_root(dir);
+        if (v >= 0)
         {
             return v;
         }
@@ -476,12 +595,13 @@ static int table_from_source(MsgTable* t, const MsgFile* f, const MsgSource* s, 
 {
     long data = s->data[disc];
     long ofs = s->ofs[disc];
+    long size = s->size[disc];
     int* st;
     int ns = 0;
     int i;
     int ok;
     long k;
-    if (data + s->size > f->n || ofs + 2L * s->count > f->n)
+    if (data + size > f->n || ofs + 2L * s->count > f->n)
     {
         return fail(err, "the file is too short for its message tables");
     }
@@ -490,9 +610,9 @@ static int table_from_source(MsgTable* t, const MsgFile* f, const MsgSource* s, 
     t->term = s->term;
     t->src = s;
     t->data_off = data;
-    t->data_cap = s->size;
+    t->data_cap = size;
     t->ofs_off = ofs;
-    st = (int*)malloc((size_t)(s->count + s->size) * sizeof(int));
+    st = (int*)malloc((size_t)(s->count + size) * sizeof(int));
     if (!st)
     {
         return fail(err, "out of memory");
@@ -505,18 +625,18 @@ static int table_from_source(MsgTable* t, const MsgFile* f, const MsgSource* s, 
     for (k = 0; s->ptr_base && k + 4 <= f->n; k += 4)
     {
         long to = (long)(rd32(f->data + k) - s->ptr_base) - data;
-        if (to >= 0 && to < s->size && (k + 4 <= data || k >= data + s->size))
+        if (to >= 0 && to < size && (k + 4 <= data || k >= data + size))
         {
             for (i = 0; i < ns && st[i] != (int)to; i++)
             {
             }
-            if (i == ns && ns < s->count + s->size)
+            if (i == ns && ns < s->count + size)
             {
                 st[ns++] = (int)to;
             }
         }
     }
-    ok = table_split(t, f->data + data, (int)s->size, st, ns, s->fixed_slots, err);
+    ok = table_split(t, f->data + data, (int)size, st, ns, s->fixed_slots, err);
     free(st);
     t->nofs = s->count;
     return ok;
@@ -572,12 +692,32 @@ static long next_pointer(const unsigned char* d, long n, long start)
     return best;
 }
 
+/* the language of block i of a room on the disc of version v (-1: not on a known disc) */
+static int block_lang(int v, int i)
+{
+    if (v >= 0 && (v >> 1 == MSG_REGION_IT_PAL || v >> 1 == MSG_REGION_DE_PAL || v >> 1 == MSG_REGION_FR_PAL
+                  || v >> 1 == MSG_REGION_ES_PAL))
+    {
+        return MSG_LANG_ITALIAN;
+    }
+    if (v >= 0 && v >> 1 == MSG_REGION_GB_PAL)
+    {
+        return MSG_LANG_ENGLISH;
+    }
+    if (v >= 0 && (v >> 1 == MSG_REGION_IT || v >> 1 == MSG_REGION_DE || v >> 1 == MSG_REGION_FR || v >> 1 == MSG_REGION_ES) && i)
+    {
+        return MSG_LANG_ITALIAN;
+    }
+    return i ? MSG_LANG_ENGLISH : MSG_LANG_JAPANESE;
+}
+
 static int load_rdt(MsgFile* f, char* err)
 {
     long a;
     long b;
     long end;
     int i;
+    int version = msg_version_of_path(f->path);
     if (f->n < RDT_HEAD)
     {
         return fail(err, "too small to be a room file");
@@ -599,7 +739,7 @@ static int load_rdt(MsgFile* f, char* err)
         MsgTable* t = &f->tab[i];
         t->data_off = i ? b : a;
         t->data_cap = i ? end - b : (b ? b : end) - a;
-        t->lang = i ? MSG_LANG_ENGLISH : MSG_LANG_JAPANESE;
+        t->lang = block_lang(version, i);
         t->term = MSG_TERM_MESSAGE;
         strcpy(t->name, i ? "sub" : "main");
         if (!table_from_block(t, f->data + t->data_off, (int)t->data_cap, err))
@@ -633,11 +773,65 @@ static int offsets_fit(const MsgFile* f, const MsgSource* s, int disc)
     for (i = 1; i < s->count; i++)
     {
         unsigned v = rd16(f->data + ofs + 2 * i);
-        if (v < last || v >= (unsigned)s->size)
+        if (v < last || v >= (unsigned)s->size[disc])
         {
             return 0;
         }
         last = v;
+    }
+    return 1;
+}
+
+/* the tables of an executable (exe: its version) or of the overlay bin; the file is f */
+static int load_fixed(MsgFile* f, int exe, const char* bin, char* err)
+{
+    /*
+        An overlay does not say which disc it is from: the offset tables that fit do. When it lies in a disc
+        folder, the region of that folder is tried first and alone; the others only after it fails.
+    */
+    int hint = bin ? msg_version_of_path(f->path) : -1;
+    int pass;
+    int i;
+    int v;
+    for (pass = 0; pass < (hint >= 0 ? 2 : 1) && !f->ntab; pass++)
+    {
+        for (v = exe >= 0 ? exe : 0; v < MSG_VERSIONS; v++)
+        {
+            int disc = v & 1;
+            if (!pass && hint >= 0 && v >> 1 != hint >> 1)
+            {
+                continue;
+            }
+            for (i = 0; i < msg_nsources && f->ntab < MSG_MAX_TABLES; i++)
+            {
+                const MsgSource* s = &msg_sources[i];
+                if (s->region != v >> 1 || (s->file ? !bin || _stricmp(bin, s->file) : exe < 0))
+                {
+                    continue;
+                }
+                if (bin && !offsets_fit(f, s, disc))
+                {
+                    continue;
+                }
+                if (!table_from_source(&f->tab[f->ntab], f, s, disc, err))
+                {
+                    f->ntab++;
+                    msg_file_free(f);
+                    return 0;
+                }
+                f->ntab++;
+            }
+            if (f->ntab || exe >= 0)
+            {
+                f->disc = bin && f->ntab && f->tab[0].src->data[0] == f->tab[0].src->data[1] ? -1 : disc;
+                break;
+            }
+        }
+    }
+    if (!f->ntab)
+    {
+        msg_file_free(f);
+        return fail(err, "no message table found where this file should have one");
     }
     return 1;
 }
@@ -661,7 +855,7 @@ int msg_file_load(MsgFile* f, const char* path, char* err)
     {
         if (!_strnicmp(name, msg_exe_names[v], 11))
         {
-            exe = v;
+            exe = exe < 0 ? exe_pick(f->data, f->n, v) : exe;
         }
     }
     for (i = 0; i < msg_nsources; i++)
@@ -689,41 +883,7 @@ int msg_file_load(MsgFile* f, const char* path, char* err)
     if (exe >= 0 || bin)
     {
         f->kind = MSG_KIND_FIXED;
-        /* an overlay does not say which disc it is from: the offset tables that fit do */
-        for (v = exe >= 0 ? exe : 0; v < MSG_VERSIONS; v++)
-        {
-            int disc = v & 1;
-            for (i = 0; i < msg_nsources && f->ntab < MSG_MAX_TABLES; i++)
-            {
-                const MsgSource* s = &msg_sources[i];
-                if (s->region != v >> 1 || (s->file ? !bin || _stricmp(bin, s->file) : exe < 0))
-                {
-                    continue;
-                }
-                if (bin && !offsets_fit(f, s, disc))
-                {
-                    continue;
-                }
-                if (!table_from_source(&f->tab[f->ntab], f, s, disc, err))
-                {
-                    f->ntab++;
-                    msg_file_free(f);
-                    return 0;
-                }
-                f->ntab++;
-            }
-            if (f->ntab || exe >= 0)
-            {
-                f->disc = bin && f->ntab && f->tab[0].src->data[0] == f->tab[0].src->data[1] ? -1 : disc;
-                break;
-            }
-        }
-        if (!f->ntab)
-        {
-            msg_file_free(f);
-            return fail(err, "no message table found where this file should have one");
-        }
-        return 1;
+        return load_fixed(f, exe, bin, err);
     }
     f->kind = MSG_KIND_RAW;
     f->ntab = 1;

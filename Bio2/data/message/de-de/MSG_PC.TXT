@@ -1,0 +1,31 @@
+# Resident Evil 2 (de-de): PC messages, the source of Bio2\def\de-de\MSG_PC.H (written by tools\gen_msg.exe).
+
+@array pc_mes_data
+
+# [0, 9]: table entries 0 and 9 point at the same string
+[0, 9]
+"Türschloß.{end}"
+
+[1]
+"Öffne{end}"
+
+[2]
+"Flurtüre.{end}"
+
+[3]
+"Verschließe{end}"
+
+[4]
+"Flurtüre.{end}"
+
+[5]
+"Türe aufschließen{end}"
+
+[6]
+"mit der Schließkarte.{end}"
+
+[7]
+"Überprüfe die Karte....{end}"
+
+[8]
+"Aufgeschlossen.{end}"

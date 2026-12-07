@@ -1,0 +1,57 @@
+# Resident Evil 2 (en-gb): ENDING messages, the source of Bio2\def\en-gb\MSG_ENDING.H (written by tools\gen_msg.exe).
+
+# One line of the ending credits per entry. Ending_msg_row_tbl and Ending_msg_char_cnt_tbl (Bio2\prog\ENDING.C) depend on the
+# number and the length of these lines: check them when a line changes.
+
+@array Ending_msg_text
+
+[0]
+"Mission complete!!{end}"
+
+[1]
+"Thanks to your efforts,{end}"
+
+[2]
+"the hazardous virus{end}"
+
+[3]
+"has been eradicated{end}"
+
+[4]
+"from our world.{end}"
+
+[5]
+"All of humanity has{end}"
+
+[6]
+"been saved from{end}"
+
+[7]
+"the terror of this{end}"
+
+[8]
+"Bio Hazard.{end}"
+
+[9]
+"Stories will be{end}"
+
+[10]
+"told for generations to{end}"
+
+[11]
+"come about your great{end}"
+
+[12]
+"achievement{end}"
+
+[13]
+"of singlehandedly{end}"
+
+[14]
+"overcoming all adversity.{end}"
+
+[15]
+" CONGRATULATIONS{end}"
+
+[16]
+"         HERO!!{end}"

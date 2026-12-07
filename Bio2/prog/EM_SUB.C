@@ -23,7 +23,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\CONTROLLER.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
 
 // byte access into packed primitive words (UV / CLUT / tpage fields)

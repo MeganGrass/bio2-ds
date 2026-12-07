@@ -11,10 +11,22 @@
 #ifndef _FILEDATA_H_
 #define _FILEDATA_H_
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
 #include "DEF\ja-jp\FILEDATA.H"
-#else
+#elif defined(LOCALE_EN_US)
 #include "DEF\en-us\FILEDATA.H"
+#elif defined(LOCALE_EN_GB)
+#include "DEF\en-gb\FILEDATA.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\FILEDATA.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\FILEDATA.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\FILEDATA.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\FILEDATA.H"
+#else
+#error missing FILEDATA.H for this locale
 #endif
 
 #endif      // _FILEDATA_H_

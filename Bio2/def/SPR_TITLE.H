@@ -11,10 +11,22 @@
 #ifndef _SPR_TITLE_H_
 #define _SPR_TITLE_H_
 
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
 #include "DEF\ja-jp\SPR_TITLE.H"
-#else
+#elif defined(LOCALE_EN_US)
 #include "DEF\en-us\SPR_TITLE.H"
+#elif defined(LOCALE_EN_GB)
+#include "DEF\en-gb\SPR_TITLE.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\SPR_TITLE.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\SPR_TITLE.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\SPR_TITLE.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\SPR_TITLE.H"
+#else
+#error missing SPR_TITLE.H for this locale
 #endif
 
 #endif      // _SPR_TITLE_H_

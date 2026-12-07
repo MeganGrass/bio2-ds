@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_cli.c
  */
@@ -132,7 +135,7 @@ static int apply_section(MsgFile* f, const char* name, int e, int tail, const Ms
     {
         s->named = 1;
     }
-    if (!msg_encode(text->p ? (const char*)text->p : "", text->n, stage, &b, &pos, why))
+    if (!msg_encode(text->p ? (const char*)text->p : "", text->n, stage, msg_entry_lang(t, e), &b, &pos, why))
     {
         snprintf(err, MSG_ERR, "[%s %d] at byte %d of its text: %.400s", name, e, pos + 1, why);
     }
@@ -313,7 +316,7 @@ static int each_disc_file(const char* root, FileFn fn, void* ctx)
     {
         n += each_match(root, msg_exe_names[i], fn, ctx);
     }
-    for (i = 0; i < msg_nsources; i++)
+    for (i = 0; i < msg_nsources && msg_root_has_overlays(root); i++)
     {
         for (k = 0; k < i && (!msg_sources[k].file || !msg_sources[i].file || strcmp(msg_sources[k].file, msg_sources[i].file)); k++)
         {
@@ -394,13 +397,14 @@ static int verify_file(const char* path, void* ctx)
             MsgBuf b = {0};
             const char* q;
             int pos;
-            msg_decode(s->p, s->n, f.stage, msg_entry_lang(t, first_entry(t, k)), 1, &d);
+            int lang = msg_entry_lang(t, first_entry(t, k));
+            msg_decode(s->p, s->n, f.stage, lang, 1, &d);
             tot->strings++;
             for (q = d.p ? (const char*)d.p : ""; (q = strstr(q, "{g:")) != NULL; q++)
             {
                 tot->unnamed++;
             }
-            if (!msg_encode(d.p ? (const char*)d.p : "", d.n, f.stage, &b, &pos, err) || b.n != s->n
+            if (!msg_encode(d.p ? (const char*)d.p : "", d.n, f.stage, lang, &b, &pos, err) || b.n != s->n
                 || (b.n && memcmp(b.p, s->p, (size_t)b.n)))
             {
                 printf("FAIL %s: %s string %d does not encode back\n", path, t->name, k);
@@ -458,9 +462,13 @@ static int usage(void)
             "       msg -r <file> <table> <entry> --root <disc> -o <out.png>\n"
             "              [--stage n] [--page n] [--item n] [--scale n]    render a message\n"
             "       msg -t <disc folder>...                           verify that every message round trips\n"
-            "files: a room (.RDT), SLUS_007.48 or .56, SLPS_015.10 or .11, MEM_CARD.BIN, ENDING.BIN, STAGE6.BIN,\n"
-            "TITLE.BIN, or a raw table (.msg). Disc folders: USA (SLUS-00748, SLUS-00756) or Japanese\n"
-            "(SLPS-01510, SLPS-01511). Nothing is written inside --root or any game disc folder.\n");
+            "files: a room (.RDT), SLUS_007.48 or .56, SLPS_015.10 or .11, SLES_009.75, SLES_109.75, SLES_009.74, SLES_109.74, SLES_009.73,\n"
+            "SLES_109.73, SLES_009.76, SLES_109.76, SLES_009.72 or SLES_109.72, MEM_CARD.BIN,\n"
+            "ENDING.BIN, STAGE6.BIN, TITLE.BIN, or a raw table (.msg). Disc folders: USA (SLUS-00748, SLUS-00756),\n"
+            "Japanese (SLPS-01510, SLPS-01511), Italian, German, French, Spanish and UK English: the build of this project or the original\n"
+            "release (SLES-00975, SLES-10975, SLES-00974, SLES-10974, SLES-00973, SLES-10973, SLES-00976, SLES-10976, SLES-00972, SLES-10972; its overlays are those of the original game\n"
+            "and are not read). Nothing is\n"
+            "written inside --root or any game disc folder.\n");
     return 2;
 }
 
@@ -659,7 +667,7 @@ static int cmd_render(const char* path, const char* table, int entry, const Opts
         opt.item = o->item;
         if (msg_file_load(&exe, exepath, err))
         {
-            opt.names = msg_file_table(&exe, opt.lang == MSG_LANG_ENGLISH ? "namelist_u" : "namelist");
+            opt.names = msg_file_table(&exe, opt.lang == MSG_LANG_ENGLISH || opt.lang == MSG_LANG_ITALIAN ? "namelist_u" : "namelist");
             opt.branch = msg_file_table(&exe, "branch");
         }
         msg_draw(&font, s->p, s->body, &opt, rgb, &info);

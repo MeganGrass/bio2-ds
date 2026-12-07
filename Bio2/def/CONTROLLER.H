@@ -12,7 +12,7 @@
 #define CONTROLLER_H
 
 // G.Padd -- PS1 pad button bits in SIO byte order, inverted so a pressed button reads 1 (the high
-// halfword holds the second pad; 0x200/0x400 are L3/R3 and have no define here)
+// halfword holds the second pad)
 #define PAD_L2        0x0001
 #define PAD_R2        0x0002
 #define PAD_L1        0x0004
@@ -22,6 +22,8 @@
 #define PAD_X         0x0040
 #define PAD_SQUARE    0x0080
 #define PAD_SELECT    0x0100
+#define PAD_L3        0x0200
+#define PAD_R3        0x0400
 #define PAD_START     0x0800
 #define PAD_UP        0x1000
 #define PAD_RIGHT     0x2000

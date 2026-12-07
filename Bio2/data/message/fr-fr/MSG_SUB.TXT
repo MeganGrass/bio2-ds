@@ -1,0 +1,599 @@
+# Resident Evil 2 (fr-fr): SUB messages, the source of Bio2\def\fr-fr\MSG_SUB.H (written by tools\gen_msg.exe).
+
+@array mess_sub_u_data
+# @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)
+@pad 2
+@note Entries 35 and 52 are the Dual Shock texts of the Beretta M92FS and the anti-virus bomb. The retail
+@note French table has blank lines in slot 35 and, in slot 52, the English flame round text of the
+@note original game; neither suits the Dual Shock item, so both slots keep the English Dual Shock text.
+@note Entry 47 is the lock pick text of the Dual Shock game, while the retail slot describes a desk key, so
+@note it keeps the English Dual Shock text too. The retail German slot holds a German version of the lock
+@note pick text, which the German table keeps.
+
+[0]
+"Prendre{nl}"
+"{rgb_1}{item}{rgb_0}?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[1]
+"Mon inventaire est{nl}"
+"plein.{end}"
+
+[2]
+"Le chargeur est plein.{end}"
+
+[3]
+"Impossible d'associer{nl}"
+"ces éléments.{end}"
+
+[4]
+"Je dois faire de{nl}"
+"la place{nl}"
+"avant de prendre ça.{end}"
+
+[5]
+"Seules, ces balles{nl}"
+"ne me servent{nl}"
+" à rien.{end}"
+
+[6]
+"{rgb_1}{item}{rgb_0}{nl}"
+"dans l'inventaire.{end}"
+
+[7]
+"Cet objet n'est pas{nl}"
+"utile maintenant.{end}"
+
+[8]
+"Je dois faire de{nl}"
+" la place{nl}"
+"avant de prendre ça.{end}"
+
+[9]
+"UNUSED{end}"
+"{end}"
+
+[10]
+"Rangement{nl}"
+"{rgb_1}{item}{rgb_0}{end}"
+
+[11]
+"Mélanger les herbes?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[12]
+"UNUSED{end}"
+
+[13]
+"UNUSED{end}"
+
+[14]
+"UNUSED{end}"
+
+[15]
+"UNUSED{end}"
+
+[16]
+"{nl}"
+"{end}"
+
+[17]
+"Un couteau de {nl}"
+"combat. Ça{nl}"
+"pourrait être utile.{end}"
+
+[18]
+"H&K VP70.Fabriqué par H&Ken Allemagne.Ça balance du {nl}"
+"9mm Parabellum.{end}"
+
+[19]
+"Browning HP.{nl}"
+"Fabriqué par FN{nl}"
+"en Belgique.{page}"
+"Il lui faut des {nl}"
+"balles de 9mm.{end}"
+
+[20]
+"H&K VP70 Burst.{nl}"
+"VP70 avec réserve{nl}"
+"incorporée.{page}"
+"Cela peut tirer des{nl}"
+"salves de 3 balles.{nl}"
+"Trés efficace.{end}"
+
+[21]
+"Ce Desert Eagle{nl}"
+"50A.E est un gros{nl}"
+"calibre.{page}"
+"Ça marche avec des{nl}"
+"munitions DOT50A.E.{end}"
+
+[22]
+"Un canon de 25cm est{nl}"
+"monté sur un{nl}"
+"D.E. 50A.E.{page}"
+"Ça balance du {nl}"
+"DOT50A.E. avec une{nl}"
+"puissance incroyable.{end}"
+
+[23]
+"Un Remington M1100-P{nl}"
+"calibre 12.{page}"
+"Plus petit qu'un{nl}"
+"M1100 standard, car{nl}"
+"le canon est coupé.{end}"
+
+[24]
+"Un Remington M1100{nl}"
+"semi-automatique{nl}"
+"à canon normal.{page}"
+"Plus le canon est{nl}"
+"long, plus l'impact{nl}"
+"est précis.{end}"
+
+[25]
+"Ce lance-grenades{nl}"
+"M79 a plusieurs{nl}"
+"recharges possibles.{page}"
+"La crosse raccourcie{nl}"
+"provoque un recul{nl}"
+"plus important.{end}"
+
+[26]
+"Ce lance-grenades{nl}"
+"M79 a plusieurs{nl}"
+"recharges possibles.{page}"
+"La crosse raccourcie{nl}"
+"provoque un recul{nl}"
+"plus important.{end}"
+
+[27]
+"Ce lance-grenades{nl}"
+"M79 a plusieurs{nl}"
+"recharges possibles.{page}"
+"La crosse raccourcie{nl}"
+"provoque un recul{nl}"
+"plus important.{end}"
+
+[28]
+"Ce fusil arbalète{nl}"
+"peut abattre de{nl}"
+"larges proies.{end}"
+
+[29]
+"Colt SAA, modèle{nl}"
+"d'artillerie.{page}"
+"Cette arme rapide{nl}"
+"était utilisée{nl}"
+"par les cow-boys{page}"
+"du Far-West.{end}"
+
+[30]
+"Ce fusil à haut{nl}"
+"voltage sert contre{nl}"
+"les animaux de labo.{page}"
+"Munitions: plasma.{nl}"
+"Portée: 3 mètres.{end}"
+
+[31]
+"MAC11. Fabriqué par{nl}"
+"la société Military {nl}"
+"Armorment.{page}"
+"Ça utilise des{nl}"
+"munitions DOT380.{end}"
+
+[32]
+"Un lance-flammes{nl}"
+"chimique de la{nl}"
+"société Umbrella.{page}"
+"L'essence provient{nl}"
+"d'une petite {nl}"
+"cartouche.{end}"
+
+[33]
+"Un lance-roquettes.{page}"
+"Un seul tir de ce{nl}"
+"truc et il n'y a plus{nl}"
+"personne en face.{end}"
+
+[34]
+"Cette arme à tirs{nl}"
+"rapides est{nl}"
+"ultra-puissante.{page}"
+"Avec cette arme,{nl}"
+"je suis quasiment{nl}"
+"invincible.{end}"
+
+[35]
+"Beretta M92FS{nl}"
+"Semi-automatic{nl}"
+"One of a thousand{nl}"
+"{end}"
+@note (English: DS item; retail holds blank lines)
+
+[36]
+"Des cartouches {nl}"
+"9X19 Parabellum{nl}"
+"à utiliser avec{page}"
+"le H&K VP70 ou{nl}"
+"le Browning HP.{end}"
+
+[37]
+"Des cartouches pour{nl}"
+"le Remington M1100.{end}"
+
+[38]
+"Ça marche avec des{nl}"
+"munitions d'Israël{nl}"
+"IMI DOT50A.E.{end}"
+
+[39]
+"De l'essence chimique{nl}"
+"à utiliser avec le{nl}"
+"lance-flammes.{end}"
+
+[40]
+"Des munitions pour{nl}"
+"le lance-grenades{nl}"
+"M79.{end}"
+
+[41]
+"Des grenades{nl}"
+"incendiaires{nl}"
+"pour le M79.{end}"
+
+[42]
+"Des grenades acides{nl}"
+"pour le M79.{nl}"
+"{end}"
+
+[43]
+"DOT380. Un chargeur{nl}"
+"pour le Ingram M11.{nl}"
+"{end}"
+
+[44]
+"Le fusil à plasma{nl}"
+"utilise une petite{nl}"
+"broche pour faire{page}"
+"passer du courant.{end}"
+
+[45]
+"Des munitions {nl}"
+"compactes pour{nl}"
+"fusil arbalète.{end}"
+
+[46]
+"Je peux enregistrer{nl}"
+"mon parcours avec ça.{end}"
+
+[47]
+"I can open a{nl}"
+"simple lock {nl}"
+"with this.{end}"
+@note (English: DS item; retail holds the desk key text)
+
+[48]
+"On dirait les pièces{nl}"
+"d'un pistolet.{end}"
+
+[49]
+"On dirait les{nl}"
+"pièces d'un{nl}"
+"Magnum.{end}"
+
+[50]
+"On dirait les pièces{nl}"
+"d'un fusil à pompe.{end}"
+
+[51]
+"Cela va me remettre{nl}"
+"sur pieds.{end}"
+
+[52]
+"A high-yield,{nl}"
+"incendiary{nl}"
+"anti-virus bomb.{page}"
+"It's explosive power{nl}"
+"will completely{nl}"
+"incinerate any virus.{end}"
+@note (English: DS item; retail holds the English flame round text)
+
+[53]
+"It converts grenade{nl}"
+"rounds into acid {nl}"
+"rounds.{end}"
+
+[54]
+"Des herbes spéciales{nl}"
+"qui poussent dans la{nl}"
+"région de Raccoon.{end}"
+
+[55]
+"Des herbes spéciales{nl}"
+"qui poussent dans la{nl}"
+"région de Raccoon.{end}"
+
+[56]
+"Des herbes spéciales{nl}"
+"qui poussent dans la{nl}"
+"région de Raccoon.{end}"
+
+[57]
+"Un mélange de deux{nl}"
+"herbes vertes.{end}"
+
+[58]
+"Un mélange d'herbe{nl}"
+"verte et d'herbe{nl}"
+"rouge.{end}"
+
+[59]
+"Un mélange d'une{nl}"
+"herbe verte et{nl}"
+"d'une herbe bleue.{end}"
+
+[60]
+"Le mélange de trois{nl}"
+"herbes vertes.{end}"
+
+[61]
+"Le mélange de deux{nl}"
+"herbes vertes et{nl}"
+"d'une bleue.{end}"
+
+[62]
+"Le mélange d'herbe{nl}"
+"verte, d'une bleue{nl}"
+"et d'une rouge.{end}"
+
+[63]
+"Un briquet{nl}"
+"{end}"
+
+[64]
+"Un passe-partout.{nl}"
+"Pratique pour forcer{nl}"
+"les serrures...{end}"
+
+[65]
+"Cette photo est{nl}"
+"plutôt récente.{end}"
+
+[66]
+"Ça sert à ouvrir et{nl}"
+"fermer les valves.{end}"
+
+[67]
+"Un rubis de la {nl}"
+"taille d'un poing.{nl}"
+"{end}"
+
+[68]
+"Sur cette carte,{nl}"
+"il y a écrit:{nl}"
+"Armurerie.{end}"
+
+[69]
+"Cette carte indique:{nl}"
+"Hall RdC. Verrou{nl}"
+"électronique.{end}"
+
+[70]
+"Une pierre de 20 cm{nl}"
+"avec un serpent{nl}"
+"gravé dessus.{end}"
+
+[71]
+"Une pierre de 20{nl}"
+"centimètres avec un{nl}"
+"jaguar gravé dessus.{end}"
+
+[72]
+"Un demi animal est{nl}"
+"gravé sur ce {nl}"
+"morceau de pierre.{end}"
+
+[73]
+"Un demi animal est{nl}"
+"gravé sur ce {nl}"
+"morceau de pierre.{end}"
+
+[74]
+"Une pierre de 20{nl}"
+"centimètres avec un{nl}"
+"aigle gravé dessus.{end}"
+
+[75]
+"Une sorte de prise{nl}"
+"ayant la forme d'un{nl}"
+"fou.{end}"
+
+[76]
+"Cette prise a la{nl}"
+"forme d'une tour.{nl}"
+"{end}"
+
+[77]
+"Cette prise bizarre{nl}"
+"a la forme d'un{nl}"
+"cavalier.{end}"
+
+[78]
+"Cette étrange prise{nl}"
+"ressemble à un roi.{end}"
+
+[79]
+"Cette drôle de clé a{nl}"
+"le logo de la société{nl}"
+"Umbrella dessus.{end}"
+
+[80]
+"Seul, ce détonateur{nl}"
+"ne sert à rien.{end}"
+
+[81]
+"J'ai du C4 pour{nl}"
+"détruire le mur mais{nl}"
+"où est le détonateur?{end}"
+
+[82]
+"Je peux faire{nl}"
+"sauter l'épave{nl}"
+"avec ça.{end}"
+
+[83]
+"L'extrémité forme{nl}"
+"un carré.{end}"
+
+[84]
+"Je dois développer{nl}"
+"ce film pour savoir{nl}"
+"ce qu'il y a dessus.{end}"
+
+[85]
+"Je dois développer{nl}"
+"ce film pour savoir{nl}"
+"ce qu'il y a dessus.{end}"
+
+[86]
+"Je dois développer{nl}"
+"ce film pour savoir{nl}"
+"ce qu'il y a dessus.{end}"
+
+[87]
+"Il y a quelque{nl}"
+"chose de gravé{nl}"
+"derrière.{page}"
+"“Mène-moi à la fille{nl}"
+"splendide qui est{nl}"
+"devenue pierre en{page}"
+"m'attendant.”{end}"
+
+[88]
+"Un aigle est gravé{nl}"
+"dessus.{end}"
+
+[89]
+"Un loup est gravé{nl}"
+"là-dessus.{end}"
+
+[90]
+"Ça ressemble à une{nl}"
+"roue dentée plaquée{nl}"
+"or.{end}"
+
+[91]
+"Un outil pour ouvrir{nl}"
+"la plaque d'égout.{end}"
+
+[92]
+"Je peux remettre le{nl}"
+"courant dans le labo{nl}"
+"avec ça.{end}"
+
+[93]
+"Un caisson pour des{nl}"
+"fusibles.{page}"
+"C'est fait pour{nl}"
+"des fusibles{nl}"
+"supraconducteurs.{end}"
+
+[94]
+"Je peux sauver{nl}"
+"Sherry avec ça.{end}"
+
+[95]
+"J'ai besoin de la{nl}"
+"”base” du vaccin{nl}"
+"avant d'utiliser ça.{end}"
+
+[96]
+"Je dois développer{nl}"
+"ce film pour savoir{nl}"
+"ce qu'il y a dessus.{end}"
+
+[97]
+"Container de vaccin{nl}"
+"à utiliser avec{nl}"
+"l'activateur.{end}"
+
+[98]
+"Cet objet violet{nl}"
+"semble congelé.{end}"
+
+[99]
+"Il y a un casier{nl}"
+"fermé quelque{nl}"
+"part.{end}"
+
+[100]
+"Une prise à haut-{nl}"
+"voltage pour de{nl}"
+"gros générateurs.{end}"
+
+[101]
+"Une prise à haut-{nl}"
+"voltage pour de{nl}"
+"gros générateurs.{end}"
+
+[102]
+"Ce cordon sert à{nl}"
+"relier des fils{nl}"
+"électriques.{end}"
+
+[103]
+"Ada et John.{nl}"
+"Ils ont l'air {nl}"
+"heureux.{end}"
+
+[104]
+"Je peux accéder à{nl}"
+"la cabane derrière.{end}"
+
+[105]
+"C'est en forme de{nl}"
+"pique.{end}"
+
+[106]
+"Ça a une forme de{nl}"
+"carreau.{end}"
+
+[107]
+"On dirait un coeur.{end}"
+
+[108]
+"Ça ressemble à un{nl}"
+"trèfle.{end}"
+
+[109]
+"La clé d'un panneau{nl}"
+"de contrôle avec un{nl}"
+"“D” gravé dessus.{end}"
+
+[110]
+"La clé d'un panneau{nl}"
+"de contrôle avec un{nl}"
+"“U” gravé dessus.{end}"
+
+[111]
+"Je peux enfin entrer{nl}"
+"dans le centre{nl}"
+"d'énergie.{end}"
+
+[112]
+"Il est écrit: Pour{nl}"
+"vérification salle{nl}"
+"de transit.{end}"
+
+[113]
+"On dirait une carte{nl}"
+"d'accès pour le labo.{end}"
+
+[114]
+"Cela semble très{nl}"
+"important.{end}"
+
+[115]
+"Je dois vite{nl}"
+"retrouver Sherry!{end}"

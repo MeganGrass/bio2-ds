@@ -1,0 +1,607 @@
+# Resident Evil 2 (de-de): SUB messages, the source of Bio2\def\de-de\MSG_SUB.H (written by tools\gen_msg.exe).
+
+@array mess_sub_u_data
+# @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)
+@pad 2
+@note Entries 35 and 52 are the Dual Shock texts of the Beretta M92FS and the anti-virus bomb. The retail
+@note German table has blank lines in slot 35 and, in slot 52, the English flame round text of the
+@note original game; neither suits the Dual Shock item, so both slots keep the English Dual Shock text.
+@note Entry 47 (the lock pick text) is German in retail and is the translation of the Dual Shock text.
+
+[0]
+"{rgb_1}{item}{rgb_0}{nl}"
+"mitnehmen?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[1]
+"Sie können keine{nl}"
+"weiteren Gegenstände{nl}"
+"mehr tragen.{end}"
+
+[2]
+"Bereits voll geladen.{end}"
+
+[3]
+"Diese Gegenstände lassen{nl}"
+"sich nicht kombinieren.{end}"
+
+[4]
+"Sie brauchen zwei freie {nl}"
+"Plätze, um diesen {nl}"
+"Gegenstand zu bekommen. {end}"
+
+[5]
+"Patronen und Geschosse {nl}"
+"kann man nicht solo {nl}"
+"verwenden. {end}"
+
+[6]
+"{rgb_1}{item}{rgb_0}{nl}"
+"mitgenommen.{end}"
+
+[7]
+"Das brauchen Sie jetzt {nl}"
+"nicht zu benutzen.{end}"
+
+[8]
+"Sie brauchen mehr Platz {nl}"
+"im Gepäck für diesen{nl}"
+"Gegenstand.{end}"
+
+[9]
+"UNUSED{end}"
+"{end}"
+
+[10]
+"{rgb_1}{item}{rgb_0}{nl}"
+"aufgezeichnet.{end}"
+
+[11]
+"Kräuter mischen?{nl}"
+"{F5}{F5}{F5}{F5}{F5}{F5}{brn_0x80}{end}"
+
+[12]
+"UNUSED{end}"
+
+[13]
+"UNUSED{end}"
+
+[14]
+"UNUSED{end}"
+
+[15]
+"UNUSED{end}"
+
+[16]
+"{nl}"
+"{end}"
+
+[17]
+"Ein Kampfmesser.{nl}"
+"Könnte sich als {nl}"
+"nützlich erweisen.{end}"
+
+[18]
+"Eine H&K VP70,{nl}"
+"hergestellt von {nl}"
+"H&K in Deutschland.{page}"
+"Sie verschießt 9-mm-{nl}"
+"Parabellum-Patronen.{end}"
+
+[19]
+"Browning HP.{nl}"
+"Hergestellt von der{nl}"
+"Fa. FN in Belgien.{page}"
+"Sie verschießt 9-mm-{nl}"
+"Parabellum-Patronen.{end}"
+
+[20]
+"H&K VP70 SF, mit {nl}"
+"Schnellfeuer-{nl}"
+"Einrichtung.{page}"
+"Kann automatisch{nl}"
+"Dreiersalven {nl}"
+"verschießen. {end}"
+
+[21]
+"Desert Eagle 50A.E.{nl}"
+"Ein großkalibriger{nl}"
+"Magnumrevolver.{page}"
+"Er verschießt die{nl}"
+"durchschlagsstarken {nl}"
+"DOT50A.E-Patronen.{end}"
+
+[22]
+"D.E.50 A.E.-Zehnzoll{nl}"
+"Ein Zehn-Zoll-Lauf {nl}"
+"für die D.E. 50A.E.{page}"
+"Er kann DOT50A.E.- {nl}"
+"Patronen mit mehr{nl}"
+"Kraft abfeuern.{end}"
+
+[23]
+"Remington M1100-P{nl}"
+"Schrotflinte.{page}"
+"Dank des gekürzten{nl}"
+"Laufs kleiner als {nl}"
+"die normale M1100.{end}"
+
+[24]
+"Remington M1100.{nl}"
+"Die lange Version{nl}"
+"mit Halbautomatik.{page}"
+"Der lange Lauf sorgt{nl}"
+"für ein engeres{nl}"
+"Einschußfeld. {end}"
+
+[25]
+"M79-Granatwerfer.{nl}"
+"Verschießt diverse {nl}"
+"Munitionsarten.{page}"
+"Das verkürzte Rohr {nl}"
+"vergrößert den Rück-{nl}"
+"stoß. US-Fabrikat.{end}"
+
+[26]
+"M79-Granatwerfer.{nl}"
+"Verschießt diverse {nl}"
+"Munitionsarten.{page}"
+"Das verkürzte Rohr {nl}"
+"vergrößert den Rück-{nl}"
+"stoß. US-Fabrikat.{end}"
+
+[27]
+"M79-Granatwerfer.{nl}"
+"Verschießt diverse {nl}"
+"Munitionsarten.{page}"
+"Das verkürzte Rohr {nl}"
+"vergrößert den Rück-{nl}"
+"stoß. US-Fabrikat.{end}"
+
+[28]
+"Starke Armbrust, in{nl}"
+"erster Linie für die{nl}"
+"Großwildjagd. {end}"
+
+[29]
+"Colt S.A.A.{nl}"
+"Artilleriemodell.{page}"
+"Waffe der Cowboys{nl}"
+"im Wilden Westen.{nl}"
+"Zum schnellen Ziehen{page}"
+"entwickelt.{end}"
+
+[30]
+"Starkstromwaffe zur{nl}"
+"risikolosen Abwehr {nl}"
+"experimentaler Tiere{page}"
+"Sie arbeitet mit{nl}"
+"Blitzwaffenladungen;{nl}"
+"Reichweite 3 Meter.{end}"
+
+[31]
+"MAC 11. Hergestellt {nl}"
+"von der Fa. Military{nl}"
+"Armament Inc.{page}"
+"Es verschießt {nl}"
+"DOT380-Patronen.{end}"
+
+[32]
+"Flammenwerfer für {nl}"
+"Syntho-Brennstoff {nl}"
+"von Umbrella Inc.{page}"
+"Der Brennstoff wird {nl}"
+"mit kleinen Patronen{nl}"
+"nachgeladen. {end}"
+
+[33]
+"Ein Raketenwerfer.{page}"
+"Ein Treffer damit {nl}"
+"sollte jeden Gegner{nl}"
+"erledigen. {end}"
+
+[34]
+"Eine wirksame Waffe,{nl}"
+"die das Ziel mit{nl}"
+"Geschossen übersät. {page}"
+"Damit sollte man es{nl}"
+"mit jedem Gegner {nl}"
+"aufnehmen können. {end}"
+
+[35]
+"Beretta M92FS{nl}"
+"Semi-automatic{nl}"
+"One of a thousand{nl}"
+"{end}"
+@note (English: DS item; retail holds blank lines)
+
+[36]
+"9-mm-Parabellum- {nl}"
+"Patronen, entweder für {page}"
+"die H&K VP70 oder{nl}"
+"die Browning HP.{end}"
+
+[37]
+"Schrotpatronen. Für {nl}"
+"Flinten der Serie {nl}"
+"Remington M1100.{end}"
+
+[38]
+"DOT50A.E-Patronen.{nl}"
+"Magnum-Patronen für{nl}"
+"die Desert Eagle.{end}"
+
+[39]
+"Syntho-Brennstoff {nl}"
+"für Flammenwerfer. {end}"
+
+[40]
+"Granatenmunition{nl}"
+"für den M79-{nl}"
+"Granatwerfer.{end}"
+
+[41]
+"Brand-Granaten.{nl}"
+"Für den M79-{nl}"
+"Granatwerfer. {end}"
+
+[42]
+"Säure-Granate.{nl}"
+"Für den M79-{nl}"
+"Granatwerfer. {end}"
+
+[43]
+"DOT380-Patronen.{nl}"
+"Ein Magazin für die{nl}"
+"Ingram M11.{end}"
+
+[44]
+"Blitzwaffenladungen,{nl}"
+"in denen eine kleine{nl}"
+"Nadel einen starken {page}"
+"Stromstoß abgibt. {end}"
+
+[45]
+"Kompakte Eisenbolzen{nl}"
+"zum Verschießen mit{nl}"
+"der Armbrust.{end}"
+
+[46]
+"Damit kann ich meine{nl}"
+"Fortschritte nieder-{nl}"
+"schreiben. {end}"
+
+[47]
+"Damit kann ich ein{nl}"
+"einfaches Schloß {nl}"
+"öffnen.{end}"
+
+[48]
+"Sieht aus wie Teile {nl}"
+"einer Schußwaffe.{end}"
+
+[49]
+"Sieht aus wie Teile {nl}"
+"einer Magnum-Pistole{end}"
+
+[50]
+"Sieht aus wie Teile {nl}"
+"einer Schrotflinte.{end}"
+
+[51]
+"Das bringt meine{nl}"
+"Kräfte sofort wieder{nl}"
+"in Höchstform. {end}"
+
+[52]
+"A high-yield,{nl}"
+"incendiary{nl}"
+"anti-virus bomb.{page}"
+"It's explosive power{nl}"
+"will completely{nl}"
+"incinerate any virus.{end}"
+@note (English: DS item; retail holds the English flame round text)
+
+[53]
+"It converts grenade{nl}"
+"rounds into acid {nl}"
+"rounds.{end}"
+
+[54]
+"Besondere Kräuter, {nl}"
+"die es nur in der {nl}"
+"Nähe von Raccoon gibt.{end}"
+
+[55]
+"Besondere Kräuter, {nl}"
+"die es nur in der {nl}"
+"Nähe von Raccoon gibt.{end}"
+
+[56]
+"Besondere Kräuter, {nl}"
+"die es nur in der {nl}"
+"Nähe von Raccoon gibt.{end}"
+
+[57]
+"Ein Gemisch aus zwei{nl}"
+"grünen Kräutern.{end}"
+
+[58]
+"Ein Gemisch aus {nl}"
+"einem grünen und {nl}"
+"einem roten Kraut.{end}"
+
+[59]
+"Ein Gemisch aus {nl}"
+"einem grünen und {nl}"
+"einem blauen Kraut.{end}"
+
+[60]
+"Ein Gemisch aus drei{nl}"
+"grünen Kräutern.{end}"
+
+[61]
+"Ein Gemisch aus {nl}"
+"zwei grünen und {nl}"
+"einem blauen Kraut.{end}"
+
+[62]
+"Ein Gemisch aus je{nl}"
+"einem grünen, roten{nl}"
+"und blauen Kraut.{end}"
+
+[63]
+"Ein Feuerzeug.{nl}"
+"{end}"
+
+[64]
+"Ein Dietrich. Damit{nl}"
+"kann ich einfache{nl}"
+"Schlösser knacken. {end}"
+
+[65]
+"Ein Photo von Sherry{nl}"
+"und Ihren Eltern.{end}"
+
+[66]
+"Damit kann ich die{nl}"
+"Ventile auf- und {nl}"
+"zu drehen.{end}"
+
+[67]
+"Ein blutroter Juwel,{nl}"
+"etwa faustgroß. {end}"
+
+[68]
+"Eine Schließkarte, {nl}"
+"auf der steht: {nl}"
+"Waffenkammer.{end}"
+
+[69]
+"Eine Schließkarte, {nl}"
+"auf der steht: Raum{nl}"
+"Elektronikschloß.{end}"
+
+[70]
+"Ein 15 cm großer{nl}"
+"Stein mit einer ein-{nl}"
+"geritzten Schlange.{end}"
+
+[71]
+"Ein 15 cm großer{nl}"
+"Stein mit einem ein-{nl}"
+"geritzten Jaguar.{end}"
+
+[72]
+"In das Steinstück{nl}"
+"ist die Hälfte eines{nl}"
+"Tieres eingeritzt.{end}"
+
+[73]
+"In das Steinstück{nl}"
+"ist die Hälfte eines{nl}"
+"Tieres eingeritzt.{end}"
+
+[74]
+"Ein 15 cm großer{nl}"
+"Stein mit einem ein-{nl}"
+"geritzten Adler.{end}"
+
+[75]
+"Eine Art Stecker in{nl}"
+"Form eines Schach-{nl}"
+"Läufers. {end}"
+
+[76]
+"Eine Art Stecker in{nl}"
+"Form eines Schach-{nl}"
+"Turms.{end}"
+
+[77]
+"Eine Art Stecker in{nl}"
+"Form eines Schach-{nl}"
+"Springers.{end}"
+
+[78]
+"Eine Art Stecker in{nl}"
+"Form eines Schach-{nl}"
+"Königs.{end}"
+
+[79]
+"Ein merkwürdiger {nl}"
+"Schlüssel mit dem{nl}"
+"Zeichen von Umbrella{end}"
+
+[80]
+"Ein Sprengstoff-{nl}"
+"Zünder. Alleine ist{nl}"
+"er völlig nutzlos. {end}"
+
+[81]
+"Genug, um eine Wand{nl}"
+"wegzupusten, aber es{nl}"
+"fehlt ein Zünder.{end}"
+
+[82]
+"Damit kann ich den {nl}"
+"Schutt beseitigen. {end}"
+
+[83]
+"Das Ende ist{nl}"
+"eckig geformt. {end}"
+
+[84]
+"Erst, wenn der Film{nl}"
+"entwickelt ist, weiß{nl}"
+"ich, was drauf ist.{end}"
+
+[85]
+"Erst, wenn der Film{nl}"
+"entwickelt ist, weiß{nl}"
+"ich, was drauf ist.{end}"
+
+[86]
+"Erst, wenn der Film{nl}"
+"entwickelt ist, weiß{nl}"
+"ich, was drauf ist.{end}"
+
+[87]
+"Irgendwas ist auf{nl}"
+"der Rückseite{nl}"
+"eingraviert.{page}"
+"”Bitte führe mich {nl}"
+"zu der Jungfrau, {nl}"
+"die zu Stein {page}"
+"erstarrte, als {nl}"
+"sie geduldig auf {nl}"
+"mich wartete.”{end}"
+
+[88]
+"Ein Adler ist darauf{nl}"
+"eingraviert. {end}"
+
+[89]
+"Ein Wolf ist darauf{nl}"
+"eingraviert. {end}"
+
+[90]
+"Ein Zahnrad mit Gold{nl}"
+"beschichtet, wie aus{nl}"
+"einer Uhr oder so.{end}"
+
+[91]
+"Ein Werkzeug, mit {nl}"
+"dem man Gullideckel{nl}"
+"öffnen kann. {end}"
+
+[92]
+"Damit kann ich den {nl}"
+"Strom im Labor {nl}"
+"wieder einschalten.{end}"
+
+[93]
+"Eine Klemme {nl}"
+"für Industrie-{nl}"
+"Sicherungen.{end}"
+
+[94]
+"Damit kann ich {nl}"
+"Sherry retten.{end}"
+
+[95]
+"Zum Mischen des {nl}"
+"Serums. Ich brauche {nl}"
+"erst den Grundstoff.{end}"
+
+[96]
+"Erst, wenn der Film{nl}"
+"entwickelt ist, weiß{nl}"
+"ich, was drauf ist.{end}"
+
+[97]
+"Impfstoff-Serum,{nl}"
+"mit dem Aktivator{nl}"
+"verarbeitet.{end}"
+
+[98]
+"Ein violettes Zeug{nl}"
+"von Gel-artiger{nl}"
+"Konsistenz.{end}"
+
+[99]
+"Irgendwo muß hier{nl}"
+"ein ungeöffneter{nl}"
+"Schrank sein. {end}"
+
+[100]
+"Ein großer Strom-{nl}"
+"stecker, wohl für{nl}"
+"den großen Generator {end}"
+
+[101]
+"Ein großer Strom-{nl}"
+"stecker, wohl für{nl}"
+"den großen Generator {end}"
+
+[102]
+"Ein Kabel zum {nl}"
+"Anschluß kleiner{nl}"
+"elektrischer Geräte. {end}"
+
+[103]
+"Ein Photo von Ada{nl}"
+"und John.{end}"
+
+[104]
+"Damit komme ich in {nl}"
+"die Heckkabine rein. {end}"
+
+[105]
+"Geformt wie das Pik{nl}"
+"auf einer Spielkarte{end}"
+
+[106]
+"Geformt wie das Karo{nl}"
+"auf einer Spielkarte {end}"
+
+[107]
+"Geformt wie ein Herz.{end}"
+
+[108]
+"Sieht aus wie die Farbe{nl}"
+"Kreuz auf einer {nl}"
+"Spielkarte {end}"
+
+[109]
+"Der Schlüssel zu {nl}"
+"einer Schalttafel, {nl}"
+"mit einem “R” darauf{end}"
+
+[110]
+"Der Schlüssel zu {nl}"
+"einer Schalttafel, {nl}"
+"mit einem “H” darauf {end}"
+
+[111]
+"Sieht aus wie ein {nl}"
+"Unikat, öffnet den{nl}"
+"Elektrizitätsraum. {end}"
+
+[112]
+"Beschriftung:{nl}"
+"”Zur Kontrolle {nl}"
+"des Frachtraums” {end}"
+
+[113]
+"Sieht aus wie eine{nl}"
+"Schließkarte für ein{nl}"
+"Laboratorium. {end}"
+
+[114]
+"Sieht irgendwie {nl}"
+"sehr wichtig aus. {end}"
+
+[115]
+"Ich muß mich beeilen{nl}"
+"und den Zug zum {nl}"
+"Laufen bringen!{end}"

@@ -87,7 +87,7 @@ enum
     G.Up_eve_rtn: shows whether the hall side doors are locked, offers to use
     the ID card (item 0x35), and on use consumes it, sets Common_flg bit 0x46
     and plays the unlock cuts. draws the console and window each frame; the
-    Japanese build also prints up to two pc_mes_data lines under the console
+    Japanese, Italian, German, French and Spanish builds also print up to two pc_mes_data lines under the console
  */
 VOID Computer200(VOID);
 
@@ -96,8 +96,8 @@ VOID Computer200(VOID);
     stepped by G.Up_eve_rtn: user name entry, where "GUEST" sets
     STAT_GUEST_REG and Common_flg bit 0x5B; when entered with STAT_GUEST_REG
     set it shows the registration-complete pages and clears that flag. draws
-    the console and window each frame; the Japanese build also prints up to two
-    room messages under the console
+    the console and window each frame; the Japanese, Italian, German, French and Spanish builds also print up to two
+    room messages under the console (the Italian, German, French and Spanish builds take them from pMessage_sub)
  */
 VOID Computer613(VOID);
 

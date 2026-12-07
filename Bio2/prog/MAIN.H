@@ -234,8 +234,9 @@ VOID InitGeom_func(VOID);
 /*
     startup task: initialises sound, VRAM and the fade tiles, runs the Logo
     task and waits for its fade-in, opens the card events, resets the MDEC,
-    sets up the curtain and pause tiles, loads TEX_TIM, sets audio/pad/random
-    defaults and SYS_INTRO_PENDING, then chains to load-task 0
+    sets up the curtain and pause tiles, loads TEX_TIM (TEX_PAL_TIM with
+    LOCALE_TEX_PAL), sets audio/pad/random defaults and SYS_INTRO_PENDING, then
+    chains to load-task 0
  */
 VOID Init_main(VOID);
 
@@ -353,7 +354,9 @@ VOID Card_event_set(VOID);
 /*
     warning screen task: loads GWARNING_TIM, fades it in, sets
     Padoff_stop_flg[0][1] to 1, waits until another task sets it to 2, fades
-    out, restores the flat background, clears the flag and exits
+    out, restores the flat background, clears the flag and exits. In the
+    PAL locales (PAL_LOGO) it first plays movie PAL_LOGO_STR (VIRGIN_STR)
+	before it clears the flag
  */
 VOID Logo(VOID);
 

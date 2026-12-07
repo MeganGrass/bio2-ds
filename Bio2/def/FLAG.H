@@ -22,15 +22,15 @@
 #define SYS_INTRO_PENDING           (1UL << 1)   // Set at boot; Capcom_logo clears it when Padoff_stop_flg[1][1] == 2
 #define SYS_TIMER_EXPIRED           (1UL << 2)   // Timer has expired (0:00)
 #define SYS_TIMER                   (1UL << 3)   // Timer On/Off (also the 4th Survivor start selector in Title_game_init)
-#define SYS_ROOM_LOAD_WAIT          (1UL << 4)   // room-load synchronisation flag, cleared once initial room setup finishes; nothing in Bio2\prog sets, clears or tests it (Init_global's preserve-mask keeps its value)
+#define SYS_ROOM_LOAD_WAIT          (1UL << 4)   // room-load synchronisation flag, cleared once initial room setup finishes; nothing in Bio2\prog sets, clears or tests it, its only reference is the preserve mask of Init_global (MAIN.C), which keeps its value
 #define SYS_EASY_MODE               (1UL << 5)   // Easy Mode On/Off
-#define SYS_ALT_DATA_SET            (1UL << 6)   // selects the alternate life/message/item data tables; USA: set at boot (Init_system), never cleared. Japan: cleared by Init_global and on one title-menu path, set by a title-menu choice or a loaded save (TITLE.C, MEM_CARD.C)
-#define SYS_FRESH_START             (1UL << 7)   // set once when a new, non-arrange, non-save-continued game begins in scenario A; no code in this tree reads it back
+#define SYS_ALT_DATA_SET            (1UL << 6)   // selects the alternate life/message/item data tables; every locale except Japanese: set at boot (Init_system), never cleared. Japan: cleared by Init_global and on one title-menu path, set by a title-menu choice or a loaded save (TITLE.C, MEM_CARD.C)
+#define SYS_FRESH_START             (1UL << 7)   // set once when a new, non-arrange, non-save-continued game begins in scenario A; GAME.C reads it back only as a once-only latch in the same test that sets it, and Init_global keeps it
 #define SYS_DIE_BLOOD               (1UL << 8)   // Death demo blood effect On/Off
 #define SYS_STR_MOVIE               (1UL << 9)   // STR movie is streaming; Swap_Cbuff and the OPENING and Capcom_logo paths test it
 #define SYS_CARD_LOAD               (1UL << 10)  // Memory card load (dual use: input mode and success result)
-#define SYS_ALT_DEATH_FX            (1UL << 11)  // gates Die_blood_move_init, offsets vibration intensity on several enemy bite attacks, and selects an alternate Die_vcut_set camera-cut table. Japan: set at boot (Init_system). USA: never set, so each of those checks is a dead branch
-#define SYS_RESET                   (1UL << 12)  // Soft Game Reset (set on demo divergence when SYS_IN_GAME is clear)
+#define SYS_ALT_DEATH_FX            (1UL << 11)  // gates Die_blood_move_init, offsets vibration intensity on several enemy bite attacks, and selects an alternate Die_vcut_set camera-cut table. Japan: set at boot (Init_system). Every other locale: never set, so each of those checks is a dead branch
+#define SYS_RESET                   (1UL << 12)  // Soft Game Reset: set by Pad_set when a demo is skipped (Start) or its recorded input runs out while SYS_IN_GAME is clear (PAD.C), and by CONFIG.C when the reset choice was made; Main tests it and restarts
 #define SYS_DEMO_MODE               (1UL << 13)  // Demo Mode On/Off
 #define SYS_DOOR_INIT               (1UL << 14)  // Initialize Door Routine - Set_door() function
 #define SYS_XA_MOVIE                (1UL << 15)  // XA Movie is currently streaming
@@ -53,7 +53,7 @@
 
 // G.Status_flg
 // bit 0 (0x1): unused -- no reference found anywhere in Bio2\prog
-#define STAT_QUAKE_RASTA            (1UL << 1)   // Screen quake with Scr_rasta (Scr_quake)
+#define STAT_QUAKE_RASTA            (1UL << 1)   // Screen quake with Scr_rasta (Scr_quake); MEM_CARD.C also uses this bit in the saved Status_flg copy (Status_bak) to remember SYS_ALT_DATA_SET (Save_push sets it, Load_pop restores SYS_ALT_DATA_SET from it, the save list shows it)
 #define STAT_QUAKE_LARGE            (1UL << 2)   // Screen quake, large amplitude
 #define STAT_QUAKE_SMALL            (1UL << 3)   // Screen quake, small amplitude
 #define STAT_CINESCO                (1UL << 4)   // Letterbox Mode On/Off (For Cutscenes)
@@ -70,13 +70,13 @@
 #define STAT_STATUS_SCREEN          (1UL << 15)  // Status Screen On/Off
 #define STAT_MIRROR_MATRIX          (1UL << 16)  // Mirror Matrix On/Off (Mirror Reflection)
 #define STAT_DOOR_LOAD              (1UL << 17)  // Door load pending (Door_* routines)
-#define STAT_TAMA_PENDING           (1UL << 18)  // cross-enemy flag: set only for enemy type 0x11 to request a Tama_ck_i (bullet/weapon) check against the player; consumed and cleared once that check runs
+#define STAT_TAMA_PENDING           (1UL << 18)  // request for a Tama_ck_i (bullet/weapon) check against the player: PL_WEP.C sets it every frame for weapon 17 (the player's type 0x11), EM2B.C clears it once the check passes
 #define STAT_ROOM_FADE              (1UL << 19)  // Room fade (Sce_fade_chk, SCE0.C)
 #define STAT_BG_JUST_DRAWN          (1UL << 20)  // set for one frame right after Bg_draw() runs; gates pad-input processing alongside STAT_CINESCO, cleared at the next frame's top alongside STAT_INSPECT
 #define STAT_INSPECT                (1UL << 21)  // Player pressed Check/Inspect button On/Off
 #define STAT_DOOR_BG_CLEAR          (1UL << 22)  // Set_door: background clear (Bg_set_mode BG_MODE_CLEAR)
 #define STAT_INF_AMMO               (1UL << 23)  // Infinite Ammo On/Off
-#define STAT_EVENT_PENDING          (1UL << 24)  // when set, skips the per-frame Doordemo/timer handling and jumps straight to the event check
+#define STAT_EVENT_PENDING          (1UL << 24)  // when set, skips the per-frame Doordemo/timer handling and jumps straight to the event check (GAME.C); nothing in Bio2\prog sets it, and Set_room's mask keeps its value
 #define STAT_SPECIAL_RUN            (1UL << 25)  // Set with SYS_TIMER on the Title path
 #define STAT_EASY_MODE              (1UL << 26)  // Easy Mode On/Off
 #define STAT_TIMER                  (1UL << 27)  // Timer On/Off

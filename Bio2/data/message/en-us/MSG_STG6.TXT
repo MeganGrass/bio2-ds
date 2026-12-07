@@ -1,0 +1,84 @@
+# Resident Evil 2 (en-us): STG6 messages, the source of Bio2\def\en-us\MSG_STG6.H (written by tools\gen_msg.exe).
+
+# The briefing text, in the order the screen shows it: a page is 10 lines, blanks included, and [blank] is an empty line.
+# Under each line, @delay gives the typing delay of its characters: one hex digit per character, written under the
+# character it belongs to. A character stays the newest one for digit + 1 frames. Keep the digits aligned with the text.
+
+@array Stage6_msg_text
+
+[0]
+      "A hazardous virus has{end}"
+@delay 5A535355335A53535A535
+
+[1]
+      "been detected inside{end}"
+@delay 5335A53535535A355353
+
+[2]
+      "the transport train.{end}"
+@delay 553A553555355A553356
+
+[blank]
+
+[3]
+      "Return to the police{end}"
+@delay 535355A53A553A535353
+
+[4]
+      "precinct, find{end}"
+@delay 55353555A53555
+
+[5]
+      "the “4 special bombs”{end}"
+@delay 53A66A5535335A5355565
+
+[6]
+      "located within and use{end}"
+@delay 353535A535535A355A3535
+
+[7]
+      "them to incinerate all{end}"
+@delay 535A53A3553535353A3535
+
+[8]
+      "traces of the virus!!{end}"
+@delay 53535A35A553A53535663
+
+# page 2
+[9]
+      "Although unknown{end}"
+@delay 5553355A35553555
+
+[10]
+      "threats and terrors{end}"
+@delay 553355A355A53553555
+
+[11]
+      "will be encountered{end}"
+@delay 355A53A355335535355
+
+[12]
+      "throughout your{end}"
+@delay 553355335A53355
+
+[13]
+      "mission, the fate of all{end}"
+@delay 3553356A553A5353A35A3545
+
+[14]
+      "the humankind depends{end}"
+@delay 53A535355355A53535553
+
+[15]
+      "upon your immediate{end}"
+@delay 535A5335A3553533533
+
+[16]
+      "action..{end}"
+@delay 55335665
+
+[blank]
+
+[17]
+      "GOOD LUCK!{end}"
+@delay 335A535550

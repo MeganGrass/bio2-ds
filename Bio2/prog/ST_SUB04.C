@@ -29,7 +29,7 @@
 #include "DEF\FILEDATA.H"
 #include "DEF\MAP_INFO.H"
 #include "DEF\ECG_TBL.H"
-#include "DEF\SPR_STAT.H"
+#include "DEF\SPR_STATUS.H"
 #include "DEF\SPR_ECG.H"
 #include "DEF\SPR_ITEM.H"
 

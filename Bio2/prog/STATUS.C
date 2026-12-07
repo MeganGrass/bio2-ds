@@ -722,7 +722,7 @@ VOID St_exit(VOID)
         Weapon_cls((ENEMY_WORK*)player_addr);
         Pl_weapon_ch((ENEMY_WORK*)player_addr);
 
-        if (G.Status_flg & 0x10000)
+        if (G.Status_flg & STAT_MIRROR_MATRIX)
         {
             Mirror_weapon_cp((ENEMY_WORK*)player_addr);
         }

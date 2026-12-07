@@ -473,7 +473,7 @@ void about_dialog(void)
 {
     char t[800 + 2 * MAXP];
     snprintf(t, sizeof(t),
-             "scd - room script editor for Resident Evil 2 / BioHazard 2 (USA and Japanese discs)\n\n"
+             "scd - room script editor for Resident Evil 2 / BioHazard 2 (USA, Japanese, Italian, German, French and Spanish discs)\n\n"
              "Opens an RDT, a bare SCD or a C file; edits the script as C; saves only the SCD of a room "
              "(every other byte of the RDT is kept, only the pointers that move with the script are fixed).\n\n"
              "The same executable is the command line tool: scd -d, -c, -x, -i, -t, -g, -v.\n"
@@ -609,6 +609,11 @@ static INT_PTR CALLBACK options_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Auto");
         SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"USA");
         SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Japan");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Italy");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Germany");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"France");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"Spain");
+        SendDlgItemMessageW(h, 128, CB_ADDSTRING, 0, (LPARAM)L"UK");
         SendDlgItemMessageW(h, 128, CB_SETCURSEL, (WPARAM)g_edit.region, 0);
         SendDlgItemMessageW(h, 106, CB_ADDSTRING, 0, (LPARAM)L"Auto");
         SendDlgItemMessageW(h, 106, CB_ADDSTRING, 0, (LPARAM)L"Light");

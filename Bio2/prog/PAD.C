@@ -210,7 +210,7 @@ pad_accepted:
     else
     {
         G.Padd = ~((UINT)G.Padd_data[0][3] | ((UINT)G.Padd_data[1][2] * 0x1000000 + (UINT)G.Padd_data[1][3] * 0x10000 + (UINT)G.Padd_data[0][2] * 0x100));
-        if ((((G.Padd_trg ^ G.Padd) & G.Padd & (PAD_START | 0x400)) != 0) || ((UINT)G.Pdemo_cnt >= (UINT)demo_tbl0.Pdemo_cnt))
+        if ((((G.Padd_trg ^ G.Padd) & G.Padd & (PAD_START | PAD_R3)) != 0) || ((UINT)G.Pdemo_cnt >= (UINT)demo_tbl0.Pdemo_cnt))
         {
             if (Ex_demo_skip == 0)
             {
@@ -293,7 +293,7 @@ padd_store:
                 G.Padd |= PAD_RIGHT;
             }
 
-            if ((G.Padd & 0x400) != 0)
+            if ((G.Padd & PAD_R3) != 0)
             {
                 G.Padd |= PAD_START;
             }

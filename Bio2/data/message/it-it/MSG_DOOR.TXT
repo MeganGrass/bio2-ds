@@ -1,0 +1,13 @@
+# Resident Evil 2 (it-it): DOOR messages, the source of Bio2\def\it-it\MSG_DOOR.H (written by tools\gen_msg.exe).
+
+@array door_msg
+
+# [0, 3]: table entries 0 and 3 point at the same string
+[0, 3]
+"Attendi un minuto.{end}"
+
+[1]
+"{end}"
+
+[2]
+"La borsa è stata presa.{end}"

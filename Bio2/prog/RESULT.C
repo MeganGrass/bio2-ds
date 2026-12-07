@@ -26,7 +26,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
-#include "DEF\SPR_RSLT.H"
+#include "DEF\SPR_RESULT.H"
 
 // state handlers, by Result_ctl.State
 CODE_PTR Result_state_tbl[4] =

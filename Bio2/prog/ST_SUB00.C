@@ -162,22 +162,42 @@ VOID St_init00(VOID)
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
         if (flg_ret != 0)
         {
+#if defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            File_data[24].Page_max = 7;
+#else
             File_data[24].Page_max = 6;
+#endif
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
         if (flg_ret != 0)
         {
+#if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
+            File_data[24].Page_max = 10;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_FR_FR)
+            File_data[24].Page_max = 11;
+#else
             File_data[24].Page_max = 9;
+#endif
         }
         flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
         if (flg_ret != 0)
         {
+#if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
+            File_data[24].Page_max = 11;
+#elif defined(LOCALE_IT_IT) || defined(LOCALE_FR_FR)
+            File_data[24].Page_max = 12;
+#else
             File_data[24].Page_max = 10;
+#endif
         }
         flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x43);
         if (flg_ret != 0)
         {
+#if defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+            File_data[24].Page_max = 15;
+#else
             File_data[24].Page_max = 14;
+#endif
         }
 #else
         // File_data[23].Page_max is set from the story flags; Back_h is not written
@@ -220,7 +240,11 @@ VOID St_init00(VOID)
         flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x24);
         if (flg_ret != 0)
         {
+#if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
+            File_data[23].Page_max = 15;
+#else
             File_data[23].Page_max = 14;
+#endif
         }
 #endif
 #endif
@@ -1736,7 +1760,7 @@ W_EXIT:
 
 VOID file_moji_load(VOID)
 {
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
     static UCHAR File_offset[25] =
     {
         0x00, // 0 //
@@ -1764,6 +1788,122 @@ VOID file_moji_load(VOID)
         0x73, // 22 //
         0x78, // 23 //
         0x84  // 24 //
+    };
+#elif defined(LOCALE_IT_IT)
+    static UCHAR File_offset[25] =
+    {
+        0x00, // 0 //
+        0x07, // 1 //
+        0x0E, // 2 //
+        0x11, // 3 //
+        0x15, // 4 //
+        0x21, // 5 //
+        0x2C, // 6 //
+        0x37, // 7 //
+        0x3F, // 8 //
+        0x45, // 9 //
+        0x4B, // 10 //
+        0x4E, // 11 //
+        0x52, // 12 //
+        0x57, // 13 //
+        0x5B, // 14 //
+        0x60, // 15 //
+        0x6A, // 16 //
+        0x72, // 17 //
+        0x7D, // 18 //
+        0x84, // 19 //
+        0x87, // 20 //
+        0x90, // 21 //
+        0x97, // 22 //
+        0x9D, // 23 //
+        0xAD  // 24 //
+    };
+#elif defined(LOCALE_FR_FR)
+    static UCHAR File_offset[25] =
+    {
+        0x00, // 0 //
+        0x07, // 1 //
+        0x0E, // 2 //
+        0x11, // 3 //
+        0x15, // 4 //
+        0x20, // 5 //
+        0x2B, // 6 //
+        0x36, // 7 //
+        0x3E, // 8 //
+        0x44, // 9 //
+        0x4A, // 10 //
+        0x4D, // 11 //
+        0x51, // 12 //
+        0x56, // 13 //
+        0x5A, // 14 //
+        0x5F, // 15 //
+        0x69, // 16 //
+        0x71, // 17 //
+        0x7C, // 18 //
+        0x83, // 19 //
+        0x86, // 20 //
+        0x8E, // 21 //
+        0x94, // 22 //
+        0x9A, // 23 //
+        0xAA  // 24 //
+    };
+#elif defined(LOCALE_ES_ES)
+    static UCHAR File_offset[25] =
+    {
+        0x00, // 0 //
+        0x07, // 1 //
+        0x0F, // 2 //
+        0x13, // 3 //
+        0x17, // 4 //
+        0x22, // 5 //
+        0x2D, // 6 //
+        0x38, // 7 //
+        0x3F, // 8 //
+        0x45, // 9 //
+        0x4C, // 10 //
+        0x4F, // 11 //
+        0x53, // 12 //
+        0x58, // 13 //
+        0x5C, // 14 //
+        0x61, // 15 //
+        0x6B, // 16 //
+        0x72, // 17 //
+        0x7D, // 18 //
+        0x84, // 19 //
+        0x87, // 20 //
+        0x90, // 21 //
+        0x97, // 22 //
+        0x9D, // 23 //
+        0xAE  // 24 //
+    };
+#elif defined(LOCALE_DE_DE)
+    static UCHAR File_offset[25] =
+    {
+        0x00, // 0 //
+        0x09, // 1 //
+        0x11, // 2 //
+        0x14, // 3 //
+        0x18, // 4 //
+        0x25, // 5 //
+        0x31, // 6 //
+        0x3D, // 7 //
+        0x45, // 8 //
+        0x4B, // 9 //
+        0x52, // 10 //
+        0x55, // 11 //
+        0x59, // 12 //
+        0x5E, // 13 //
+        0x62, // 14 //
+        0x67, // 15 //
+        0x71, // 16 //
+        0x7A, // 17 //
+        0x86, // 18 //
+        0x8D, // 19 //
+        0x90, // 20 //
+        0x99, // 21 //
+        0xA0, // 22 //
+        0xA6, // 23 //
+        0xB7  // 24 //
     };
 #else
     static UCHAR File_offset[25] =

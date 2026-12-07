@@ -35,6 +35,7 @@
 #include "SND.H"
 #include "SPL_SCE.H"
 #include "DEF\FLAG.H"
+#include "DEF\PRINT.H"
 
 // byte at offset o in pEm's Free[] work area, unsigned
 #define FREE_UB(o)    (((UCHAR*)ENEMY_FREE(pEm))[o])
@@ -127,7 +128,7 @@ static USHORT Em2a_life_easy[10] =
 static USHORT Em2b_life = 0xFA;          // Em2b life, normal difficulty (not referenced in this object)
 static USHORT Em2b_life_easy = 0xC8;     // Em2b life, easy difficulty (not referenced in this object)
 
-// second life-table set, selected by G.System_flg & 0x40 (SYS_ALT_DATA_SET)
+// second life-table set, selected by G.System_flg & SYS_ALT_DATA_SET
 static USHORT Em10_life_flg40[16] =
 {
     0x50,    // 0 //
@@ -4273,7 +4274,7 @@ static VOID Em10_dm07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             // never true: the mask keeps only bits 16-23, so the value cannot equal 2
             if ((ENEMY_FREE(pEm)[5] & 0xFF0000) == 2)
             {
-                Print8(0x20, 0x84, 0, 0, "BUG", 0);
+                Print8(0x20, 0x84, PRINT_GREY, 0, "BUG", 0);
             }
         }
 

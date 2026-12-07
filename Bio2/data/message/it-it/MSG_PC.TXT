@@ -1,0 +1,31 @@
+# Resident Evil 2 (it-it): PC messages, the source of Bio2\def\it-it\MSG_PC.H (written by tools\gen_msg.exe).
+
+@array pc_mes_data
+
+# [0, 9]: table entries 0 and 9 point at the same string
+[0, 9]
+"SERVIZIO SICUREZZA PORTE{end}"
+
+[1]
+"{end}"
+
+[2]
+"Porte laterali della Hall: APERTE{end}"
+
+[3]
+"{end}"
+
+[4]
+"Porte laterali della Hall: CHIUSE{end}"
+
+[5]
+"È possibile aprire le porte{end}"
+
+[6]
+"con la scheda d'accesso.{end}"
+
+[7]
+"Controllo scheda in corso....{end}"
+
+[8]
+"Le porte sono state aperte.{end}"

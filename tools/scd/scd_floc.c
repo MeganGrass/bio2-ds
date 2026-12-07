@@ -10,13 +10,14 @@
  */
 
 /*
-    Reads the floc[] table of FILE_LOC.H (Bio2\def\en-us and \ja-jp, each with LEON and CLAIRE): the size,
-    disc sector and sector checksum the game expects of each file. Cd_read accepts a file only when its size
-    and sum match, so the editor compares them with the room it has built.
+    Reads the floc[] table of FILE_LOC.H (Bio2\def\en-us, \ja-jp, \it-it, \de-de, \fr-fr, \es-es and \en-gb, each with LEON and
+    CLAIRE): the size, disc sector and sector checksum the game expects of each file. Cd_read accepts a file only
+    when its size and sum match, so the editor compares them with the room it has built.
 
-    A room has the same name on a USA and a Japanese disc but not always the same bytes or sector, so the
-    table is chosen by the disc the room comes from. The region is taken from, in this order: the disc
-    executable (SLUS_007.48 / .56, SLPS_015.10 / .11) at the root of the disc folder that holds the file or,
+    A room has the same name on a USA, a Japanese, an Italian, a German, a French, a Spanish and a UK English disc but not always the same
+    bytes or sector, so the table is chosen by the disc the room comes from. The region is taken from, in this
+    order: the disc executable (SLUS_007.48 / .56, SLPS_015.10 / .11, SLES_009.75 / SLES_109.75,
+    SLES_009.74 / SLES_109.74, SLES_009.73 / SLES_109.73, SLES_009.76 / SLES_109.76, SLES_009.72 / SLES_109.72) at the root of the disc folder that holds the file or,
     failing that, the room it was spliced from; the region setting; the region whose table matches the size
     and sum of the room as opened, when only one does; and otherwise USA, reported as assumed.
 */
@@ -36,16 +37,16 @@ typedef struct
     int loaded;
 } Table;
 
-/* index 0 is region USA or disc LEON, index 1 region Japan or disc CLAIRE */
-static Table g_tab[2][2];
+/* first index is the region (USA, Japan, Italy, Germany, France, Spain, UK), second the disc (LEON, CLAIRE) */
+static Table g_tab[7][2];
 
-static const char* const g_region_dir[2] = {"en-us", "ja-jp"};
+static const char* const g_region_dir[7] = {"en-us", "ja-jp", "it-it", "de-de", "fr-fr", "es-es", "en-gb"};
 static const char* const g_disc_dir[2] = {"LEON", "CLAIRE"};
 
 void floc_reset(void)
 {
     int i;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 14; i++)
     {
         Table* t = &g_tab[i / 2][i % 2];
         free(t->v);
@@ -149,7 +150,7 @@ static void tail_of(const char* path, char* out, size_t cap)
     }
 }
 
-/* The region (FLOC_USA, FLOC_JAPAN) and disc (1 Leon, 2 Claire) of a disc executable in dir; 0 when there is none. */
+/* The region (FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK) and disc (1 Leon, 2 Claire) of a disc executable in dir; 0 when there is none. */
 static int exe_in(const char* dir, int* region, int* disc)
 {
     static const struct
@@ -157,9 +158,14 @@ static int exe_in(const char* dir, int* region, int* disc)
         const char* name;
         int region;
         int disc;
-    } exe[4] = {{"SLUS_007.48", FLOC_USA, 1}, {"SLUS_007.56", FLOC_USA, 2}, {"SLPS_015.10", FLOC_JAPAN, 1}, {"SLPS_015.11", FLOC_JAPAN, 2}};
+    } exe[14] = {{"SLUS_007.48", FLOC_USA, 1},   {"SLUS_007.56", FLOC_USA, 2},   {"SLPS_015.10", FLOC_JAPAN, 1},
+                {"SLPS_015.11", FLOC_JAPAN, 2}, {"SLES_009.75", FLOC_ITALY, 1}, {"SLES_109.75", FLOC_ITALY, 2},
+                {"SLES_009.74", FLOC_GERMANY, 1}, {"SLES_109.74", FLOC_GERMANY, 2},
+                {"SLES_009.73", FLOC_FRANCE, 1}, {"SLES_109.73", FLOC_FRANCE, 2},
+                {"SLES_009.76", FLOC_SPAIN, 1}, {"SLES_109.76", FLOC_SPAIN, 2},
+                {"SLES_009.72", FLOC_UK, 1}, {"SLES_109.72", FLOC_UK, 2}};
     int i;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 14; i++)
     {
         char p[MAXP + 16];
         DWORD a;
@@ -253,7 +259,7 @@ int floc_match_region(const char* defdir, const char* rdt_path, unsigned size, u
     int hit = 0;
     int hits = 0;
     tail_of(rdt_path, tail, sizeof(tail));
-    for (region = FLOC_USA; region <= FLOC_JAPAN; region++)
+    for (region = FLOC_USA; region <= FLOC_UK; region++)
     {
         if (find_entry(defdir, region, which_disc(tail, 0), tail, &e, &w) && e.size == size && e.sum == sum)
         {
@@ -286,6 +292,6 @@ int floc_lookup(const char* defdir, const FlocWhere* where, FlocEnt* out, char* 
     {
         return 0;
     }
-    snprintf(disc_name, cap, "%s%s", region == FLOC_JAPAN ? "ja-jp " : "", g_disc_dir[w]);
+    snprintf(disc_name, cap, "%s%s", region == FLOC_JAPAN ? "ja-jp " : region == FLOC_ITALY ? "it-it " : region == FLOC_GERMANY ? "de-de " : region == FLOC_FRANCE ? "fr-fr " : region == FLOC_SPAIN ? "es-es " : region == FLOC_UK ? "en-gb " : "", g_disc_dir[w]);
     return 1;
 }

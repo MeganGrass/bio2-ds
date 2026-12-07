@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_dlg.c
  */
@@ -293,7 +296,7 @@ void dlg_root(void)
     HWND e;
     wchar_t w[MAXP];
     open_dialog(DLG_ROOT, L"Root folder", 640, 168);
-    control(L"Static", L"Game disc folder: holds SLUS_007.48 / .56 (USA) or SLPS_015.10 / .11 (Japan).\n"
+    control(L"Static", L"Game disc folder: holds SLUS_007.48 / .56 (USA), SLPS_015.10 / .11 (Japan) SLES_009.75 / SLES_109.75 (Italy), SLES_009.74 / SLES_109.74 (Germany), SLES_009.73 / SLES_109.73 (France) SLES_009.76 / SLES_109.76 (Spain) or SLES_009.72 / SLES_109.72 (UK).\n"
                        L"It is only read; nothing is ever written inside it.", 0, 14, 12, 612, 38, 0);
     u8w(A.S.root, w, MAXP);
     e = control(L"Edit", w, WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, 14, 58, 508, 24, DID_EDIT);

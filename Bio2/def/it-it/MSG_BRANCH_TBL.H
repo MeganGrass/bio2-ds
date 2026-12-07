@@ -1,0 +1,39 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLES-00975 (Leon)
+ *
+ *  D:\Bio2\def\it-it\MSG_BRANCH_TBL.H
+ */
+
+#ifndef _MSG_BRANCH_TBL_IT_IT_H_
+#define _MSG_BRANCH_TBL_IT_IT_H_
+
+// branch-prompt layouts (normal text source). Both tables hold the Italian values, as there is one
+// set of option strings
+BRANCH_TBL Branch_tbl[7] =
+{
+    { 2, 0xC2, 0x28, 0, 0x0000 },   // 0 //
+    { 3, 0x52, 0x50, 0, 0x0002 },   // 1 //
+    { 6, 0x62, 0x20, 0, 0x0005 },   // 2 //
+    { 2, 0xB2, 0x30, 0, 0x000B },   // 3 //
+    { 3, 0x4A, 0x50, 0, 0x000D },   // 4 //
+    { 3, 0x72, 0x30, 0, 0x0010 },   // 5 //
+    { 2, 0x52, 0x90, 0, 0x0013 }    // 6 //
+};
+
+// branch-prompt layouts (alternate text source)
+BRANCH_TBL Branch_u_tbl[7] =
+{
+    { 2, 0xC2, 0x28, 0, 0x0000 },   // 0 //
+    { 3, 0x52, 0x50, 0, 0x0002 },   // 1 //
+    { 6, 0x62, 0x20, 0, 0x0005 },   // 2 //
+    { 2, 0xB2, 0x30, 0, 0x000B },   // 3 //
+    { 3, 0x4A, 0x50, 0, 0x000D },   // 4 //
+    { 3, 0x72, 0x30, 0, 0x0010 },   // 5 //
+    { 2, 0x52, 0x90, 0, 0x0013 }    // 6 //
+};
+
+#endif      // _MSG_BRANCH_TBL_IT_IT_H_

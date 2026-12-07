@@ -1,0 +1,13 @@
+# Resident Evil 2 (es-es): DOOR messages, the source of Bio2\def\es-es\MSG_DOOR.H (written by tools\gen_msg.exe).
+
+@array door_msg
+
+# [0, 3]: table entries 0 and 3 point at the same string
+[0, 3]
+"Espera un minuto por favor.{end}"
+
+[1]
+"La bandolera está siendo{end}"
+
+[2]
+"equipada.{end}"

@@ -437,7 +437,8 @@ static VOID Title_moji_tile(VOID);
     the OPENING overlay when none of extra battle, demo and SYS_TIMER is set.
     Queues the opening message (none for a new extra battle without SYS_TIMER),
     sets the player and save state, loads sound, stage, player and room, waits
-    for the message and sets SYS_IN_GAME.  In the Japanese build also sets
+    for the message and sets SYS_IN_GAME.  The Italian, German, French and Spanish builds queue a message only
+    for an extra battle without SYS_NEW_GAME.  In the Japanese build also sets
     SaveData.Weapon_mugen bit 0 from Sound_mode bit 0x40
 */
 VOID Title_game_init(VOID);

@@ -1,0 +1,31 @@
+# Resident Evil 2 (ja-jp): PC messages, the source of Bio2\def\ja-jp\MSG_PC.H (written by tools\gen_msg.exe).
+
+@array pc_mes_data
+
+# [0, 9]: table entries 0 and 9 point at the same string
+[0, 9]
+"    “ドアロックサービス”{end}"
+
+[1]
+" “ホールのドア{end}"
+
+[2]
+"            ロック解除”{end}"
+
+[3]
+" “ホールのドア{end}"
+
+[4]
+"             ロック中”{end}"
+
+[5]
+"   “カードキーでドアの{end}"
+
+[6]
+"    ロックを解除できます”{end}"
+
+[7]
+"   “カードチェック中・・・”{end}"
+
+[8]
+"  “ロックが解除されました”{end}"

@@ -65,6 +65,9 @@
 // MOVIE.C
 #define MOVIE_FRAME_BUF0      ((ULONG*)0x80198000)             // Work_top 0
 #define MOVIE_FRAME_BUF1      ((ULONG*)0x8014FC20)             // Work_top 1
+#ifdef LOCALE_TEX_PAL
+#define CAPTION_IMAGE_BUF     ((UCHAR*)0x800FA000)             // subtitle image, 0x6000 bytes below EM_OV_LOAD_BASE
+#endif
 
 // OPENING.C
 #define OPENING_TEX_BUF       ((ULONG*)0x8011A000)             // OPEN10, OPEN12 and OPEN13

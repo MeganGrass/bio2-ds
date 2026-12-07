@@ -6,6 +6,9 @@
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\ja-jp\MSG_CARD.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\ja-jp\MSG_CARD.TXT
  */
 
 #ifndef _MSG_CARD_JA_JP_H_

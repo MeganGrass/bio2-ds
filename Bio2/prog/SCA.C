@@ -19,7 +19,7 @@
 #include "OMA.H"
 #include "ROOM.H"
 #include "SUB.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
 #include "DEF\SPL_TBL.H"
 

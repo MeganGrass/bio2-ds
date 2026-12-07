@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_text.c
  */
@@ -49,9 +52,18 @@ int msg_code_in_stage(int code, int stage)
     return 1;
 }
 
+/* the character table of the glyph sheet a language is drawn with, and its length */
+static const MsgChar* chars_of(int lang, int* n)
+{
+    *n = lang == MSG_LANG_ITALIAN ? msg_nchars_it : msg_nchars;
+    return lang == MSG_LANG_ITALIAN ? msg_chars_it : msg_chars;
+}
+
 /* the character a code reads as, or NULL */
 static const char* char_of(int code, int stage, int lang)
 {
+    const MsgChar* tab;
+    int n;
     int i;
     if (!msg_code_in_stage(code, stage))
     {
@@ -62,11 +74,12 @@ static const char* char_of(int code, int stage, int lang)
     {
         return "-";
     }
-    for (i = 0; i < msg_nchars; i++)
+    tab = chars_of(lang, &n);
+    for (i = 0; i < n; i++)
     {
-        if (msg_chars[i].code == code)
+        if (tab[i].code == code)
         {
-            return msg_chars[i].text;
+            return tab[i].text;
         }
     }
     return NULL;
@@ -117,19 +130,19 @@ void msg_decode(const unsigned char* p, int n, int stage, int lang, int breaks, 
                 }
                 break;
             case 0xF9:
-                snprintf(tag, sizeof(tag), "{color %d}", a);
+                snprintf(tag, sizeof(tag), "{rgb_%d}", a);
                 break;
             case 0xFA:
-                snprintf(tag, sizeof(tag), "{speed %d}", a);
+                snprintf(tag, sizeof(tag), "{spd_%d}", a);
                 break;
             case 0xFB:
-                snprintf(tag, sizeof(tag), "{branch 0x%02x}", a);
+                snprintf(tag, sizeof(tag), "{brn_0x%02x}", a);
                 break;
             case 0xFD:
                 brk = 1;
                 if (a)
                 {
-                    snprintf(tag, sizeof(tag), "{page after %d}", a);
+                    snprintf(tag, sizeof(tag), "{page_%d}", a);
                 }
                 else
                 {
@@ -139,7 +152,7 @@ void msg_decode(const unsigned char* p, int n, int stage, int lang, int breaks, 
             case 0xFE:
                 if (a)
                 {
-                    snprintf(tag, sizeof(tag), "{end after %d}", a);
+                    snprintf(tag, sizeof(tag), "{end_%d}", a);
                 }
                 else
                 {
@@ -193,7 +206,8 @@ static int encode_tag(const char* s, MsgBuf* out)
     {
         const char* name;
         unsigned char code;
-    } arg[] = {{"item ", 0xF8}, {"color ", 0xF9}, {"speed ", 0xFA}, {"branch ", 0xFB},
+    } arg[] = {{"item ", 0xF8}, {"rgb_", 0xF9}, {"clr_", 0xF9}, {"spd_", 0xFA}, {"page_", 0xFD}, {"end_", 0xFE},
+               {"speed ", 0xFA}, {"brn_", 0xFB}, {"color ", 0xF9}, {"branch ", 0xFB},
                {"page after ", 0xFD}, {"page ", 0xFD}, {"end after ", 0xFE}, {"end ", 0xFE}};
     size_t i;
     int v;
@@ -259,24 +273,27 @@ static int encode_tag(const char* s, MsgBuf* out)
 }
 
 /* the longest character of the table that text starts with, or NULL */
-static const MsgChar* glyph_at(const char* text, int len, int* used)
+static const MsgChar* glyph_at(const char* text, int len, int lang, int* used)
 {
+    const MsgChar* tab;
     const MsgChar* best = NULL;
+    int n;
     int k;
+    tab = chars_of(lang, &n);
     *used = 0;
-    for (k = 0; k < msg_nchars; k++)
+    for (k = 0; k < n; k++)
     {
-        int l = (int)strlen(msg_chars[k].text);
-        if (l > *used && l <= len && !memcmp(text, msg_chars[k].text, (size_t)l))
+        int l = (int)strlen(tab[k].text);
+        if (l > *used && l <= len && !memcmp(text, tab[k].text, (size_t)l))
         {
-            best = &msg_chars[k];
+            best = &tab[k];
             *used = l;
         }
     }
     return best;
 }
 
-int msg_encode(const char* text, int len, int stage, MsgBuf* out, int* errpos, char* err)
+int msg_encode(const char* text, int len, int stage, int lang, MsgBuf* out, int* errpos, char* err)
 {
     int i = 0;
     int bl;
@@ -290,7 +307,7 @@ int msg_encode(const char* text, int len, int stage, MsgBuf* out, int* errpos, c
         {
             i++;
         }
-        else if (text[i] == '{' && !glyph_at(text + i, len - i, &bl))
+        else if (text[i] == '{' && !glyph_at(text + i, len - i, lang, &bl))
         {
             char tag[32];
             int j = i + 1;
@@ -314,7 +331,7 @@ int msg_encode(const char* text, int len, int stage, MsgBuf* out, int* errpos, c
         }
         else
         {
-            const MsgChar* g = glyph_at(text + i, len - i, &bl);
+            const MsgChar* g = glyph_at(text + i, len - i, lang, &bl);
             if (!g)
             {
                 int l = 1;
@@ -357,8 +374,8 @@ int msg_draw_kind(const MsgTable* t)
     {
         return MSG_DRAW_SET;
     }
-    /* only the Japanese build draws the pc_mes strings (PC_EVENT.C, Mess_print) */
-    if (t->src->region == MSG_REGION_JP && !strcmp(t->src->name, "pc_mes"))
+    /* only the Japanese, Italian, German, French and Spanish builds draw the pc_mes strings (PC_EVENT.C, Mess_print) */
+    if ((t->src->region == MSG_REGION_JP || MSG_REGION_FOREIGN(t->src->region)) && !strcmp(t->src->name, "pc_mes"))
     {
         return MSG_DRAW_PRINT;
     }
@@ -401,7 +418,7 @@ static int has_case(int c, int draw)
 }
 
 /*
-    The 0xFA that closes the {speed 0} at p[i], found as Mess_disp finds it: it steps over the argument
+    The 0xFA that closes the {spd_0} at p[i], found as Mess_disp finds it: it steps over the argument
     of 0xEE..0xF0, 0xF8 and 0xF9 only, and does not stop at the end of the message. -1 when the message
     holds none with an argument.
 */
@@ -426,7 +443,7 @@ int msg_validate(const unsigned char* p, int n, int draw, int open_end, char* er
     int i;
     if (!found && !open_end)
     {
-        snprintf(err, MSG_ERR, "the message has no terminator (%s)", draw == MSG_DRAW_NAME ? "{F7}" : "{end} or {branch}");
+        snprintf(err, MSG_ERR, "the message has no terminator (%s)", draw == MSG_DRAW_NAME ? "{F7}" : "{end} or {brn_0xnn}");
         return 0;
     }
     if (found && body != n)
@@ -451,7 +468,7 @@ int msg_validate(const unsigned char* p, int n, int draw, int open_end, char* er
         }
         if (c == 0xFB && (p[i + 1] & 15) >= MSG_BRANCHES)
         {
-            snprintf(err, MSG_ERR, "{branch 0x%02x}: there are %d option sets, 0 to %d", p[i + 1], MSG_BRANCHES,
+            snprintf(err, MSG_ERR, "{brn_0x%02x}: there are %d option sets, 0 to %d", p[i + 1], MSG_BRANCHES,
                      MSG_BRANCHES - 1);
             return 0;
         }
@@ -469,7 +486,7 @@ int msg_validate(const unsigned char* p, int n, int draw, int open_end, char* er
             closing = speed_close(p, n, i);
             if (closing < 0)
             {
-                snprintf(err, MSG_ERR, "{speed 0} needs a later {speed n}: the game reads on past the message for it");
+                snprintf(err, MSG_ERR, "{spd_0} needs a later {spd_n}: the game reads on past the message for it");
                 return 0;
             }
         }
@@ -500,15 +517,17 @@ static int end_at(const unsigned char* p, int n)
 
 /*
     MEM_CARD.C: Memcpy of 14 (Japanese build: 8), 15, 4 and 24 bytes into the file list row, and the
-    digits written into it
+    digits written into it. The Italian, German, French and Spanish builds copy the 14 bytes of a name and the 4 of the save count,
+    and the other strings as far as their width goes, so only those two are limited.
 */
 static int check_card(int region, int e, const unsigned char* p, int n, char* err)
 {
     /* entries 37..40: Mc_slot_ofs; the Japanese build always adds to byte 3 */
     static const unsigned char digits[2][4] = {{4, 6, 3, 5}, {3, 3, 3, 3}};
-    const unsigned char* digit = digits[region];
+    const unsigned char* digit = digits[region == MSG_REGION_JP];
     int name = region == MSG_REGION_JP ? 8 : 14;
-    int copy = e >= 31 && e <= 41 ? name : e == 17 ? 15 : e >= 43 && e <= 63 ? 24 : 0;
+    int italian = region == MSG_REGION_IT || region == MSG_REGION_DE || region == MSG_REGION_FR || region == MSG_REGION_ES;
+    int copy = e >= 31 && e <= 41 ? name : italian ? 0 : e == 17 ? 15 : e >= 43 && e <= 63 ? 24 : 0;
     if (copy && end_at(p, n) >= copy)
     {
         snprintf(err, MSG_ERR, "MEM_CARD.C copies %d bytes of this string: {end} must start within them (at most %d"

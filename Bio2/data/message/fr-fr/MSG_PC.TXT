@@ -1,0 +1,31 @@
+# Resident Evil 2 (fr-fr): PC messages, the source of Bio2\def\fr-fr\MSG_PC.H (written by tools\gen_msg.exe).
+
+@array pc_mes_data
+
+# [0, 9]: table entries 0 and 9 point at the same string
+[0, 9]
+"“Système de verrouillage.”{end}"
+
+[1]
+"“Déverrouillage{end}"
+
+[2]
+"de la porte du hall.”{end}"
+
+[3]
+"“Portes du hall :{end}"
+
+[4]
+"{rgb_1}Verrouillées{rgb_0}.”{end}"
+
+[5]
+"“Le déverrouillage{end}"
+
+[6]
+"nécessite une carte d'accès.”{end}"
+
+[7]
+"“Vérification de la carte....”{end}"
+
+[8]
+"“Déverrouillage effectué.”{end}"

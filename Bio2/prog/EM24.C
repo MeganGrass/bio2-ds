@@ -33,6 +33,7 @@
 #include "SCA.H"
 #include "SND.H"
 #include "SUB.H"
+#include "DEF\FLAG.H"
 
 // objects of this file
 static SVECTOR Add_dir;      // rotation step for the super matrix; zeroed each frame, applied by EM_MAIN when nonzero
@@ -40,8 +41,8 @@ static ULONG Tongue_flg;     // Work_no of the enemy using the tongue, 0 = free
 
 /*
     two sets of life tables. Only the four Em24 tables are read: Em24_Init picks one of them by
-    G.System_flg bits 0x40 / 0x20: with 0x40 set, Em24_life (0x20 set) or Em24_life_alt;
-    with 0x40 clear, Em24_life_easy (0x20 set) or Em24_life_alt_easy
+    G.System_flg bits SYS_ALT_DATA_SET / SYS_EASY_MODE: with SYS_ALT_DATA_SET set, Em24_life (SYS_EASY_MODE set) or Em24_life_alt;
+    with SYS_ALT_DATA_SET clear, Em24_life_easy (SYS_EASY_MODE set) or Em24_life_alt_easy
 */
 static USHORT Em23_life = 300;  // unused here; part of this file's data layout
 static USHORT Em23_life_easy = 300;  // unused here
@@ -1873,9 +1874,9 @@ static VOID Em24_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Sce_flg = 0;
     pEm->Down_cnt = 0;
 
-    if (G.System_flg & 0x40)
+    if (G.System_flg & SYS_ALT_DATA_SET)
     {
-        if (G.System_flg & 0x20)
+        if (G.System_flg & SYS_EASY_MODE)
         {
             pEm->Life = Em24_life[Rnd() & 0xF];
             if (Flg_ck(G.SaveData.Common_flg, 0xA4))
@@ -1894,7 +1895,7 @@ static VOID Em24_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
     else
     {
-        if (G.System_flg & 0x20)
+        if (G.System_flg & SYS_EASY_MODE)
         {
             pEm->Life = Em24_life_easy[Rnd() & 0xF];
             if (Flg_ck(G.SaveData.Common_flg, 0xA4))
@@ -2093,7 +2094,7 @@ static VOID Em24_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                     {
                         *(ULONG*)&G.Player.Routine_0 = 3;
                         EF->pTarget->Life = -1;
-                        G.System_flg |= 0x4000100;
+                        G.System_flg |= SYS_GAME_OVER | SYS_DIE_BLOOD;
                         G.Player.Timer0 = Cdir_ck(pEm, (ENEMY_WORK*)&G.Player);
                     }
                     else

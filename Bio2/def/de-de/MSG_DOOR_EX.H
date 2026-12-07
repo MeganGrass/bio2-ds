@@ -1,0 +1,59 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLES-00974 (Leon)
+ *
+ *  D:\Bio2\def\de-de\MSG_DOOR_EX.H
+ *
+ *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
+ *  source: Bio2\data\message\de-de\MSG_DOOR_EX.TXT
+ */
+
+#ifndef _MSG_DOOR_EX_DE_DE_H_
+#define _MSG_DOOR_EX_DE_DE_H_
+
+// Font codes (TEX_PAL sheet) and the comment notation: see the legend in de-de\MSG_MESS.H.
+// The text is English (no German source).
+
+// the four result-screen messages (see DOOR_EX_MESS)
+DOOR_EX_MESS Door_ex_mess =
+{
+    // Time: "clear time" line
+    //   "CLEAR TIME 00:00:00"
+    {
+        0x1F, 0x28, 0x21, 0x1D, 0x2E, 0x00, 0x30, 0x25, 0x29, 0x21, 0x00, 0x0C, 0x0C, 0x16, 0x0C, 0x0C, 0x16, 0x0C, 0x0C,
+        0xFE, 0x00
+    },
+    // Push: "press button" prompt
+    //   "PRESS ANY BUTTON"
+    {
+        0x2C, 0x2E, 0x21, 0x2F, 0x2F, 0x00, 0x1D, 0x2A, 0x35, 0x00, 0x1E, 0x31, 0x30, 0x30, 0x2B, 0x2A, 0xFE, 0x00
+    },
+    // Line1a: second line, (Door_exb_work.flg & 0x1F) == 0
+    //   "Fight to the police precinct!"
+    {
+        0x22, 0x45, 0x43, 0x44, 0x50, 0x00, 0x50, 0x4B, 0x00, 0x50, 0x44, 0x41, 0x00, 0x4C, 0x4B, 0x48, 0x45, 0x3F, 0x41, 0x00,
+        0x4C, 0x4E, 0x41, 0x3F, 0x45, 0x4A, 0x3F, 0x50, 0x1A, 0xFE, 0x00
+    },
+    // Line1b: second line, (Door_exb_work.flg & 0x1F) != 0
+    //   "Obtain the 4 special bombs!"
+    {
+        0x2B, 0x3E, 0x50, 0x3D, 0x45, 0x4A, 0x00, 0x50, 0x44, 0x41, 0x00, 0x10, 0x00, 0x4F, 0x4C, 0x41, 0x3F, 0x45, 0x3D, 0x48,
+        0x00, 0x3E, 0x4B, 0x49, 0x3E, 0x4F, 0x1A, 0xFE, 0x00,
+        // pad to 2-byte alignment ahead of Door_ex_mess_ptr
+        0x00
+    }
+};
+
+// byte offset of each message within Door_ex_mess (Time, Push, Line1a, Line1b); no code reads it
+USHORT Door_ex_mess_ptr[4] =
+{
+    0x0000,   // 0: "CLEAR TIME 00:00:00"
+    0x0015,   // 1: "PRESS ANY BUTTON"
+    0x0027,   // 2: "Fight to the police precinct!"
+    0x0046    // 3: "Obtain the 4 special bombs!"
+};
+
+#endif      // _MSG_DOOR_EX_DE_DE_H_

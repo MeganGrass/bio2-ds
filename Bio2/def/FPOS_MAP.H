@@ -11,29 +11,23 @@
 #ifndef _FPOS_MAP_H_
 #define _FPOS_MAP_H_
 
-// map page images within MAPS_PIX, indexed by Map_info[].File_no
-fpos maps_floc[20] =
-{
-    { 0x00008000, 0x0000, 0x00, 0x50 },  // 0 //
-    { 0x00008000, 0x0010, 0x00, 0x60 },  // 1 //
-    { 0x00008000, 0x0020, 0x00, 0x49 },  // 2 //
-    { 0x00008000, 0x0030, 0x00, 0x3D },  // 3 //
-    { 0x00008000, 0x0040, 0x00, 0x0E },  // 4 //
-    { 0x00008000, 0x0050, 0x00, 0x86 },  // 5 //
-    { 0x00008000, 0x0060, 0x00, 0xC4 },  // 6 //
-    { 0x00008000, 0x0070, 0x00, 0x44 },  // 7 //
-    { 0x00008000, 0x0080, 0x00, 0x27 },  // 8 //
-    { 0x00008000, 0x0090, 0x00, 0xBE },  // 9 //
-    { 0x00008000, 0x00A0, 0x00, 0x8D },  // 10 //
-    { 0x00008000, 0x00B0, 0x00, 0x8D },  // 11 //
-    { 0x00008000, 0x00C0, 0x00, 0xC9 },  // 12 //
-    { 0x00008000, 0x00D0, 0x00, 0xF4 },  // 13 //
-    { 0x00008000, 0x00E0, 0x00, 0xF0 },  // 14 //
-    { 0x00008000, 0x00F0, 0x00, 0xF0 },  // 15 //
-    { 0x00008000, 0x0100, 0x00, 0xB0 },  // 16 //
-    { 0x00008000, 0x0110, 0x00, 0xF4 },  // 17 //
-    { 0x00008000, 0x0120, 0x00, 0x07 },  // 18 //
-    { 0x00008000, 0x0130, 0x00, 0x00 }  // 19 //
-};
+// every locale has its own copy of the table; the MAPS.PIX of the it-IT, de-DE, fr-FR and es-ES builds has other checksums
+#if defined(LOCALE_JA_JP)
+#include "DEF\ja-jp\FPOS_MAP.H"
+#elif defined(LOCALE_EN_US)
+#include "DEF\en-us\FPOS_MAP.H"
+#elif defined(LOCALE_EN_GB)
+#include "DEF\en-gb\FPOS_MAP.H"
+#elif defined(LOCALE_FR_FR)
+#include "DEF\fr-fr\FPOS_MAP.H"
+#elif defined(LOCALE_DE_DE)
+#include "DEF\de-de\FPOS_MAP.H"
+#elif defined(LOCALE_IT_IT)
+#include "DEF\it-it\FPOS_MAP.H"
+#elif defined(LOCALE_ES_ES)
+#include "DEF\es-es\FPOS_MAP.H"
+#else
+#error missing FPOS_MAP.H for this locale
+#endif
 
 #endif      // _FPOS_MAP_H_

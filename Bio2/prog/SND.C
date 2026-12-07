@@ -14,6 +14,7 @@
 #define SCE_AT_TU_ALT_DECL
 
 #include "DEF\TYPES.H"
+#include "DEF\REGION_PAL.H"
 #include <LIBDS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
@@ -32,7 +33,7 @@
 #include "SCA.H"
 #include "SCE_AT.H"
 #include "SUB.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
@@ -110,7 +111,7 @@ VOID Snd_sys_init(VOID)
     Snd_sys_init_sub();
     SsInit();
     SsSetTableSize((CHAR*)Seq_table, 3, 1);
-    SsSetTickMode(1);
+    SsSetTickMode(SND_TICK_MODE);
     SsUtSetReverbType(3);
     do
     {

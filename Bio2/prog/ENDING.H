@@ -151,7 +151,7 @@ typedef struct
     SHORT x;    // +4
     SHORT y;    // +6
     INT colour; // +8
-} ENDING_RESULT_REC;
+} ENDING_RESULT;
 
 /*
     overlay entry. Runs Ending_init, then unless SYS_EX_BATTLE is set it loops

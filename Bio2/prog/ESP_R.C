@@ -31,7 +31,7 @@
 #include "SCE_AT.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 
 const ATTACK_WORK Esp_aw_0e = { -200, 0, 100, 50 };    // Esp_0e attack box
 

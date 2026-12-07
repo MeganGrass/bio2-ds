@@ -31,14 +31,46 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PRINT.H"
 
 #ifdef LOCALE_JA_JP
-
-// save file product codes: this game's saves, and the saves of the other game the identity window offers
 #define MC_FIND_DS          "BISLPS-01510*"
 #define MC_FIND_BIO2        "BISLPS-01222*"
 #define MC_FNAME_DS         "BISLPS-0151000"
 #define MC_FNAME_BIO2       "BISLPS-0122200"
+#elif LOCALE_EN_US
+#define MC_FIND_DS          "BASLUS-00748*"
+#define MC_FIND_BIO2        "BASLUS-00421*"
+#define MC_FNAME_DS         "BASLUS-0074800"
+#define MC_FNAME_BIO2       "BASLUS-0042100"
+#elif LOCALE_EN_GB
+#define MC_FIND_DS          "BESLES-10972*"     // PAL versions do not use disc 2 ID for saves, so here it is repurposed for Extreme Battle savegame data
+#define MC_FIND_BIO2        "BESLES-00972*"
+#define MC_FNAME_DS         "BESLES-1097200"
+#define MC_FNAME_BIO2       "BESLES-0097200"
+#elif LOCALE_FR_FR
+#define MC_FIND_DS          "BESLES-10973*"
+#define MC_FIND_BIO2        "BESLES-00973*"
+#define MC_FNAME_DS         "BESLES-1097300"
+#define MC_FNAME_BIO2       "BESLES-0097300"
+#elif LOCALE_DE_DE
+#define MC_FIND_DS          "BESLES-10974*"
+#define MC_FIND_BIO2        "BESLES-00974*"
+#define MC_FNAME_DS         "BESLES-1097400"
+#define MC_FNAME_BIO2       "BESLES-0097400"
+#elif LOCALE_IT_IT
+#define MC_FIND_DS          "BESLES-10975*"
+#define MC_FIND_BIO2        "BESLES-00975*"
+#define MC_FNAME_DS         "BESLES-1097500"
+#define MC_FNAME_BIO2       "BESLES-0097500"
+#elif LOCALE_ES_ES
+#define MC_FIND_DS          "BESLES-10976*"
+#define MC_FIND_BIO2        "BESLES-00976*"
+#define MC_FNAME_DS         "BESLES-1097600"
+#define MC_FNAME_BIO2       "BESLES-0097600"
+#endif
+
+#ifdef LOCALE_JA_JP
 
 #define MC_PROP_MODE        0       // Mess_center_x Mode of the prompts: fixed 14 px advance
 #define MC_PROP_ATTR        0       // proportional-spacing bit of the prompts' print attribute
@@ -50,9 +82,17 @@
 #define MC_IDENT_HEAD_X     (-7)
 #define MC_IDENT_ITEM_X     7
 #define MC_IDENT_CURSOR_X   (-0x15)
+#define MC_IDENT_WIN_X      1           // left X of the window rects
+#define MC_IDENT_ATTR       0x4002      // print attribute of the window text
 
-// file list and format prompt X positions
+// file list, overwrite prompt and scroll arrow X positions and glyphs
 #define MC_CURSOR_X         0x14
+#define MC_MARK_X           MC_CURSOR_X // "&" that holds the selected row
+#define MC_DOT_CODE         1           // '.' of the list number
+#define MC_YESNO_X          0x8B
+#define MC_YESNO_CURSOR_X   0x7B
+#define MC_ARROW_X          0x99
+#define MC_ARROW_UP         0x9C
 #define MC_LIST_NO_X        0x1D
 #define MC_LIST_DOT_X       0x37
 #define MC_LIST_NAME_X      0x45
@@ -61,34 +101,96 @@
 
 #define MC_NAME_LEN         8       // bytes of a character name message, with its 0xFE 0x00
 
-#else
-
-// save file product codes: this game's saves, and the saves of the other game the identity window offers
-#define MC_FIND_DS          "BASLUS-00748*"
-#define MC_FIND_BIO2        "BASLUS-00421*"
-#define MC_FNAME_DS         "BASLUS-0074800"
-#define MC_FNAME_BIO2       "BASLUS-0042100"
+#elif defined(LOCALE_EN_US) || defined(LOCALE_EN_GB)
 
 #define MC_PROP_MODE        1           // Mess_center_x Mode of the prompts: Prop_tbl advances
 #define MC_PROP_ATTR        0x4000      // proportional-spacing bit of the prompts' print attribute
 #define MC_SAVE_ENTRY       SAVE_MESS   // first state of a confirmed save
 #define MC_EXIT_CENTRE_MESS 0x12        // message that centres the second exit line
 
-// identity window: the message that centres it and the X offsets from that centre
+ // identity window: the message that centres it and the X offsets from that centre
 #define MC_IDENT_MESS       0x46
 #define MC_IDENT_HEAD_X     (-0x13)
 #define MC_IDENT_ITEM_X     (-5)
 #define MC_IDENT_CURSOR_X   (-0x21)
+#define MC_IDENT_WIN_X      (-11)       // left X of the window rects
+#define MC_IDENT_ATTR       0x4002      // print attribute of the window text
 
 // file list and format prompt X positions, from the width of message 0x22
 #define MC_CURSOR_X         ((0x68 - (SHORT)Mess_width(0x22)) / 2 - 7)
+#define MC_MARK_X           MC_CURSOR_X // "&" that holds the selected row
+#define MC_LINES_X(Msg)     Mess_center_x(0x4B, 1)  // two-line prompts: centred on message 75
 #define MC_LIST_NO_X        ((0x68 - (SHORT)Mess_width(0x22)) / 2 + 2)
 #define MC_LIST_DOT_X       ((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x19)
 #define MC_LIST_NAME_X      ((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25)
 #define MC_LIST_INFO_X      ((0x68 - (SHORT)Mess_width(0x22)) / 2 + 0x25 + (SHORT)Mess_width(0x22))
 #define MC_FORMAT_X         ((SHORT)Mess_center_x(CMOJI_13, 1))
+#define MC_DOT_CODE         1           // '.' of the list number
+
+// overwrite prompt and scroll arrow X positions and glyph
+#define MC_YESNO_X          0x8B
+#define MC_YESNO_CURSOR_X   0x7B
+#define MC_ARROW_X          0x99
+#define MC_ARROW_UP         0x9C
 
 #define MC_NAME_LEN         14          // bytes copied for a character name message
+
+#elif defined(LOCALE_TEX_PAL)
+
+#define MC_PROP_MODE        1           // Mess_center_x Mode of the prompts; the 8 px walk ignores it
+#define MC_PROP_ATTR        0           // proportional-spacing bit of the prompts' print attribute
+#define MC_SAVE_ENTRY       SAVE_MESS   // first state of a confirmed save
+
+// left X shared by two lines or two choices: the centred X of the wider of messages A and B
+#define MC_PAIR_X(A, B)     ((SHORT)Mess_center_x(A, 1) < (SHORT)Mess_center_x(B, 1) ? Mess_center_x(A, 1) : Mess_center_x(B, 1))
+#define MC_LINES_X(Msg)     MC_PAIR_X(Msg, 75)      // two-line saving, loading and checking prompts
+
+// identity window: the message that centres it and the X offsets from that centre; the offsets put
+// the English text, 8 px per character, where the USA build has it
+#define MC_IDENT_MESS       0x46
+#define MC_IDENT_HEAD_X     (-0x26)
+#define MC_IDENT_ITEM_X     (-0x18)
+#define MC_IDENT_CURSOR_X   (-0x34)
+#define MC_IDENT_WIN_X      (-30)
+#define MC_IDENT_ATTR       2
+
+// file list, overwrite prompt and scroll arrow X positions and glyphs; the German file list starts
+// 12 px further right than the Italian one, and the French and Spanish file lists 16 px further left.
+// the retail MEM_CARD.BIN files load these as immediates: the Italian one loads cursor 0x21, mark
+// 0x25, number 0x2C, dot 0x3C and name 0x44; the German one cursor 0x2D, mark 0x31, number 0x38, dot
+// 0x48 and name 0x50; the French and Spanish ones cursor 0x11, mark 0x15, number 0x1C, dot 0x2C and
+// name 0x34. the same name value is added to the width of message 0x22 for the info column
+#ifdef LOCALE_DE_DE
+#define MC_CURSOR_X         0x2D
+#define MC_MARK_X           0x31        // "&" that holds the selected row
+#define MC_LIST_NO_X        0x38
+#define MC_LIST_DOT_X       0x48
+#define MC_LIST_NAME_X      0x50
+#define MC_LIST_INFO_X      ((SHORT)Mess_width(0x22) + 0x50)
+#elif defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+#define MC_CURSOR_X         0x11
+#define MC_MARK_X           0x15        // "&" that holds the selected row
+#define MC_LIST_NO_X        0x1C
+#define MC_LIST_DOT_X       0x2C
+#define MC_LIST_NAME_X      0x34
+#define MC_LIST_INFO_X      ((SHORT)Mess_width(0x22) + 0x34)
+#else
+#define MC_CURSOR_X         0x21
+#define MC_MARK_X           0x25        // "&" that holds the selected row
+#define MC_LIST_NO_X        0x2C
+#define MC_LIST_DOT_X       0x3C
+#define MC_LIST_NAME_X      0x44
+#define MC_LIST_INFO_X      ((SHORT)Mess_width(0x22) + 0x44)
+#endif
+#define MC_DOT_CODE         0x79        // '.' of the list number
+#define MC_YESNO_X          0x94
+#define MC_YESNO_CURSOR_X   0x84
+#define MC_ARROW_X          0x9C
+#define MC_ARROW_UP         0x9E
+
+#define MC_NAME_LEN         14          // bytes copied for a character name message
+
+#else
 
 #endif
 
@@ -101,64 +203,19 @@
 // byte table, 19 entries; the zero byte after it is alignment before pMwork
 UCHAR Input_wait_tbl[19] =
 {
-    0x1E,   // 0 //
-    0x0E,   // 1 //
-    0x0A,   // 2 //
-    0x14,   // 3 //
-    0x1E,   // 4 //
-    0x19,   // 5 //
-    0x11,   // 6 //
-    0x1E,   // 7 //
-    0x18,   // 8 //
-    0x14,   // 9 //
-    0x10,   // 10 //
-    0x13,   // 11 //
-    0x0E,   // 12 //
-    0x19,   // 13 //
-    0x0E,   // 14 //
-    0x12,   // 15 //
-    0x0C,   // 16 //
-    0x14,   // 17 //
-    0x18    // 18 //
+    0x1E, 0x0E, 0x0A, 0x14, 0x1E, 0x19, 0x11, 0x1E,   // 0-7 //
+    0x18, 0x14, 0x10, 0x13, 0x0E, 0x19, 0x0E, 0x12,   // 8-15 //
+    0x0C, 0x14, 0x18   // 16-18 //
 };
 #else
 // byte table, 34 entries; the 2 zero bytes after it are alignment before pMwork
 UCHAR Input_wait_tbl[34] =
 {
-    0x0A,   // 0 //
-    0x10,   // 1 //
-    0x0C,   // 2 //
-    0x12,   // 3 //
-    0x0C,   // 4 //
-    0x0F,   // 5 //
-    0x0B,   // 6 //
-    0x0D,   // 7 //
-    0x14,   // 8 //
-    0x13,   // 9 //
-    0x0D,   // 10 //
-    0x0C,   // 11 //
-    0x12,   // 12 //
-    0x10,   // 13 //
-    0x11,   // 14 //
-    0x13,   // 15 //
-    0x0E,   // 16 //
-    0x12,   // 17 //
-    0x0E,   // 18 //
-    0x12,   // 19 //
-    0x0C,   // 20 //
-    0x14,   // 21 //
-    0x0E,   // 22 //
-    0x12,   // 23 //
-    0x10,   // 24 //
-    0x11,   // 25 //
-    0x13,   // 26 //
-    0x0E,   // 27 //
-    0x12,   // 28 //
-    0x0E,   // 29 //
-    0x12,   // 30 //
-    0x0C,   // 31 //
-    0x14,   // 32 //
-    0x0E    // 33 //
+    0x0A, 0x10, 0x0C, 0x12, 0x0C, 0x0F, 0x0B, 0x0D,   // 0-7 //
+    0x14, 0x13, 0x0D, 0x0C, 0x12, 0x10, 0x11, 0x13,   // 8-15 //
+    0x0E, 0x12, 0x0E, 0x12, 0x0C, 0x14, 0x0E, 0x12,   // 16-23 //
+    0x10, 0x11, 0x13, 0x0E, 0x12, 0x0E, 0x12, 0x0C,   // 24-31 //
+    0x14, 0x0E   // 32-33 //
 };
 #endif
 
@@ -199,22 +256,8 @@ UCHAR Mess_ctrl[6] =
 // Dummy16 is added to (Extreme Battle saves)
 UCHAR Mc_slot_ofs[16] =
 {
-    0x04,   // 0 //
-    0x06,   // 1 //
-    0x04,   // 2 //
-    0x06,   // 3 //
-    0x04,   // 4 //
-    0x06,   // 5 //
-    0x04,   // 6 //
-    0x06,   // 7 //
-    0x04,   // 8 //
-    0x06,   // 9 //
-    0x00,   // 10 //
-    0x05,   // 11 //
-    0x00,   // 12 //
-    0x00,   // 13 //
-    0x03,   // 14 //
-    0x00    // 15 //
+    0x04, 0x06, 0x04, 0x06, 0x04, 0x06, 0x04, 0x06,   // 0-7 //
+    0x04, 0x06, 0x00, 0x05, 0x00, 0x00, 0x03, 0x00   // 8-15 //
 };
 #endif
 
@@ -325,6 +368,10 @@ static INT Mess_center_x(INT Msg, INT Mode)
         }
         else
         {
+#ifdef LOCALE_TEX_PAL
+            (VOID)Mode;
+            Width += 8;
+#else
             if (Mode != 0 && Ch < 0x57)
             {
                 Width += (SCHAR)Prop_tbl[Ch * 2 + 1];
@@ -333,6 +380,7 @@ static INT Mess_center_x(INT Msg, INT Mode)
             {
                 Width += 0xE;
             }
+#endif
         }
         pChar++;
     }
@@ -369,8 +417,10 @@ static INT Mess_width(INT Msg)
         }
         else
         {
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
             Width += 0xE;
+#elif defined(LOCALE_TEX_PAL)
+            Width += 8;
 #else
             if (Ch < 0x57)
             {
@@ -654,11 +704,11 @@ pad_done:
             Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[CMOJI_07], 2);
             Rno = CARD_CHECK;
 #else
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[CMOJI_07], 0x4002);
+            i_tmp = MC_LINES_X(CMOJI_07);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[CMOJI_07], MC_PROP_ATTR | 2);
             Rno = CARD_CHECK;
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
+            i_tmp = MC_LINES_X(CMOJI_07);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], MC_PROP_ATTR | 2);
 #endif
             Task_sleep(1);
             break;
@@ -857,7 +907,7 @@ pad_done:
             pSave_info = (SAVE_BLOCK*)((UCHAR*)pMc->Save_info + (cursor + pMc->Scrl_ofs) * 0x80);
             if ((G.System_flg & SYS_EX_BATTLE) != 0)
             {
-                if ((pSave_info->Status_bak & 0x4000) == 0)
+                if ((pSave_info->Status_bak & STAT_EX_SAVE) == 0)
                 {
                     Rno = ERR_MESS2;
                     err_code = EMESS_10;
@@ -867,12 +917,12 @@ pad_done:
                 }
             }
 #ifdef DISC2
-            else if (((pSave_info->Status_bak & 0x4000) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) == 0))
+            else if (((pSave_info->Status_bak & STAT_EX_SAVE) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) == 0))
             {
                 Rno = ERR_MESS2;
                 err_code = EMESS_8;
 #else
-            else if (((pSave_info->Status_bak & 0x4000) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) != 0))
+            else if (((pSave_info->Status_bak & STAT_EX_SAVE) == 0) && (1 < (UINT)(pSave_info->Pl_id - 0xC)) && ((pSave_info->Pl_id & 1) != 0))
             {
                 Rno = ERR_MESS2;
                 err_code = EMESS_7;
@@ -886,27 +936,27 @@ pad_done:
             Mess_print((INT)(SHORT)i_tmp, 0xCA, card_mes_data + card_mes_ofs[CMOJI_16], 2);
             Rno = LOAD;
 #else
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xBA, card_mes_data + card_mes_ofs[CMOJI_16], 0x4002);
+            i_tmp = MC_LINES_X(CMOJI_16);
+            Mess_print((INT)(SHORT)i_tmp, 0xBA, card_mes_data + card_mes_ofs[CMOJI_16], MC_PROP_ATTR | 2);
             Rno = LOAD;
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xCA, card_mes_data + card_mes_ofs[75], 0x4002);
+            i_tmp = MC_LINES_X(CMOJI_16);
+            Mess_print((INT)(SHORT)i_tmp, 0xCA, card_mes_data + card_mes_ofs[75], MC_PROP_ATTR | 2);
 #endif
             break;
 #ifndef LOCALE_JA_JP
         case SAVE_MESS:
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], 0x4002);
+            i_tmp = MC_LINES_X(74);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], MC_PROP_ATTR | 2);
             Rno = SAVE_MESS2;
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
+            i_tmp = MC_LINES_X(74);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], MC_PROP_ATTR | 2);
             break;
         case SAVE_MESS2:
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], 0x4002);
+            i_tmp = MC_LINES_X(74);
+            Mess_print((INT)(SHORT)i_tmp, 0xB2, card_mes_data + card_mes_ofs[74], MC_PROP_ATTR | 2);
             Rno = SAVE;
-            i_tmp = Mess_center_x(0x4B, 1);
-            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], 0x4002);
+            i_tmp = MC_LINES_X(74);
+            Mess_print((INT)(SHORT)i_tmp, 0xC0, card_mes_data + card_mes_ofs[75], MC_PROP_ATTR | 2);
             break;
 #endif
         case SAVE:
@@ -986,7 +1036,7 @@ pad_done:
             else
             {
                 G.Status_flg = G.SaveData.Status_bak;
-                if ((G.SaveData.Status_bak & 0x4000) != 0)
+                if ((G.SaveData.Status_bak & STAT_EX_SAVE) != 0)
                 {
                     G.ExData[3] = G.SaveData.Pl_id;
                     G.ExData[1] = (UCHAR)G.SaveData.Dummy[1];
@@ -1280,7 +1330,7 @@ VOID Cardaccess_init(CHAR Mode)
 {
     RECT Rect;     // scratch source rect for the scroll mask draw-moves
     ULONG Status;  // fade status polled until the fade-in completes
-#ifndef LOCALE_JA_JP
+#if !defined(LOCALE_JA_JP) && !defined(LOCALE_IT_IT) && !defined(LOCALE_DE_DE) && !defined(LOCALE_FR_FR) && !defined(LOCALE_ES_ES)
     INT Width;     // pixel width of message 0x22 (file row text)
 #endif
     INT Centre;    // centred X origin of message MC_IDENT_MESS (identity window text)
@@ -1308,9 +1358,18 @@ VOID Cardaccess_init(CHAR Mode)
     // list from the other display buffer into the one being drawn, over the sliding rows.
     // Card_mess_disp links them only while Scrl_cnt is non-zero, which no path leaves it at when
     // the screen is drawn
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
     Rect.x = 0x1B;
     Rect.w = 0x10A;
+#elif defined(LOCALE_IT_IT)
+    Rect.x = 0x28;
+    Rect.w = 0xF0;
+#elif defined(LOCALE_DE_DE)
+    Rect.x = 0x34;
+    Rect.w = 0xD8;
+#elif defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+    Rect.x = 0x18;
+    Rect.w = 0x110;
 #else
     Width = Mess_width(0x22);
     Rect.x = (SHORT)((0x68 - (SHORT)Width) / 2);
@@ -1331,10 +1390,22 @@ VOID Cardaccess_init(CHAR Mode)
     SetDrawMove(&pMw->Scrl_mask[1][1], &Rect, Rect.x, 0x18C);
 
     pMw->Bg_kido = 0;
-#ifdef LOCALE_JA_JP
+#if defined(LOCALE_JA_JP)
     pMw->Bg_rect.x = 0x17;
     pMw->Bg_rect.y = 0x32;
     pMw->Bg_rect.w = 0x114;
+#elif defined(LOCALE_IT_IT)
+    pMw->Bg_rect.x = 0x24;
+    pMw->Bg_rect.y = 0x32;
+    pMw->Bg_rect.w = 0x102;
+#elif defined(LOCALE_DE_DE)
+    pMw->Bg_rect.x = 0x30;
+    pMw->Bg_rect.y = 0x32;
+    pMw->Bg_rect.w = 0xEA;
+#elif defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
+    pMw->Bg_rect.x = 0x14;
+    pMw->Bg_rect.y = 0x32;
+    pMw->Bg_rect.w = 0x122;
 #else
     Width = Mess_width(0x22);
     pMw->Bg_rect.x = (SHORT)((0x68 - (SHORT)Width) / 2) - 4;
@@ -1345,13 +1416,8 @@ VOID Cardaccess_init(CHAR Mode)
     pMw->Bg_rect.h = 0x6A;
 
     pMw->Win_kido = 0;
-#ifdef LOCALE_JA_JP
     Centre = Mess_center_x(MC_IDENT_MESS, 1);
-    Pos = (SHORT)Centre + 1;
-#else
-    Centre = Mess_center_x(0x46, 1);
-    Pos = (SHORT)Centre - 11;
-#endif
+    Pos = (SHORT)Centre + MC_IDENT_WIN_X;
     pMw->Win_rect[1].x = Pos;
     pMw->Win_rect[0].x = Pos;
     pMw->Win_rect[0].y = 0x3C;
@@ -1421,7 +1487,12 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
     ULONG No;                 // save slot number shown on this row
     ULONG Col;                // text colour index, shifted into the print attribute
     MWORK* p;                 // local alias for the memory card work block pMwork
+#ifdef LOCALE_TEX_PAL
+    static UCHAR Mess_work[80] = { 0 }; // row text build buffer, 0xFE terminated
+    SHORT Pair_x;             // left X of a pair of choices or prompt lines
+#else
     UCHAR Mess_work[67];      // row text build buffer, 0xFE terminated
+#endif
     SAVE_BLOCK* pSave_info;   // save summary of the slot shown on this row
     UCHAR Disp_ofs;           // length of the row name prefix (offset of its 0xFE terminator)
     UCHAR* pMes;              // write position inside Mess_work
@@ -1453,31 +1524,31 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         Cursor_disp((SHORT)Mess_center_x(CMOJI_03, MC_PROP_MODE) - 0x10, Cursor * 0x18 + 0x60);
         break;
     case IDENT_SEL:
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_HEAD_X, 0x2C, MESS_STR(68), 0x4002);
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x40, MESS_STR(70), 0x4002);
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x54, MESS_STR(71), 0x4002);
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_HEAD_X, 0x78, MESS_STR(69), 0x4002);
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x8C, MESS_STR(72), 0x4002);
-        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0xA0, MESS_STR(73), 0x4002);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_HEAD_X, 0x2C, MESS_STR(68), MC_IDENT_ATTR);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x40, MESS_STR(70), MC_IDENT_ATTR);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x54, MESS_STR(71), MC_IDENT_ATTR);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_HEAD_X, 0x78, MESS_STR(69), MC_IDENT_ATTR);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0x8C, MESS_STR(72), MC_IDENT_ATTR);
+        Mess_print((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_ITEM_X, 0xA0, MESS_STR(73), MC_IDENT_ATTR);
         Win_flg = 1;
         if (pMwork->Cdisp == 0)
         {
             if (Cursor != 0)
             {
-                ((PRINT14_VA)Print14)((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_CURSOR_X, 0x78, 0, 0, (UCHAR*)"&", 0);
+                ((PRINT14_VA)Print14)((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_CURSOR_X, 0x78, PRINT_GREY, 0, (UCHAR*)"&", 0);
             }
             else
             {
-                ((PRINT14_VA)Print14)((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_CURSOR_X, 0x2C, 0, 0, (UCHAR*)"&", 0);
+                ((PRINT14_VA)Print14)((SHORT)Mess_center_x(MC_IDENT_MESS, 1) + MC_IDENT_CURSOR_X, 0x2C, PRINT_GREY, 0, (UCHAR*)"&", 0);
             }
         }
         break;
     case OVERWRITE:
         Mess_print((SHORT)Mess_center_x(CMOJI_08, MC_PROP_MODE), 0xB2, MESS_STR(CMOJI_08), MC_PROP_ATTR | 0x12);
-        Mess_print(0x8B, 0xC4, MESS_STR(CMOJI_09), MC_PROP_ATTR | 2);
-        Mess_print(0x8B, 0xD6, MESS_STR(CMOJI_10), MC_PROP_ATTR | 2);
-        Cursor_disp(0x7B, Cursor * 0x12 + 0xC4);
-        ((PRINT14_VA)Print14)(MC_CURSOR_X, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
+        Mess_print(MC_YESNO_X, 0xC4, MESS_STR(CMOJI_09), MC_PROP_ATTR | 2);
+        Mess_print(MC_YESNO_X, 0xD6, MESS_STR(CMOJI_10), MC_PROP_ATTR | 2);
+        Cursor_disp(MC_YESNO_CURSOR_X, Cursor * 0x12 + 0xC4);
+        ((PRINT14_VA)Print14)(MC_MARK_X, p->Cursor_old * 0x14 + 0x38, PRINT_DARK_GREY, 0, (UCHAR*)"&", 0);
     case FILE_SEL:
     case READY:
 #ifndef LOCALE_JA_JP
@@ -1514,13 +1585,13 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
             Mess_work[1] = (No + 1) % 10 + 12;
             Mess_work[2] = 0xFE;
             Mess_print(MC_LIST_NO_X, p->Scrl_cnt + (Row = i * 0x14 + 0x38), Mess_work, MC_PROP_ATTR | 2);
-            Mess_work[0] = 1;
+            Mess_work[0] = MC_DOT_CODE;
             Mess_work[1] = 0xFE;
             Mess_print(MC_LIST_DOT_X, p->Scrl_cnt + Row, Mess_work, 2);
             if (p->F_num[No] < 0xF)
             {
                 pSave_info = &p->Save_info[No];
-                if (pSave_info->Status_bak & 0x40000000)
+                if (pSave_info->Status_bak & STAT_SCENARIO_B)
                 {
                     if (pSave_info->Pl_id & 1)
                     {
@@ -1546,11 +1617,11 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                         Col = 4;
                     }
                 }
-                if (pSave_info->Status_bak & 0x4000000)
+                if (pSave_info->Status_bak & STAT_EASY_MODE)
                 {
                     Col = 0;
                 }
-                if (pSave_info->Status_bak & 0x4000)
+                if (pSave_info->Status_bak & STAT_EX_SAVE)
                 {
                     if (pSave_info->Pl_id == 0)
                     {
@@ -1610,7 +1681,13 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 Memcpy(&Mess_work[Disp_ofs], MESS_STR(42), 4);
                 Mess_work[Disp_ofs + 1] += pSave_info->Save_cnt / 10;
                 Mess_work[Disp_ofs + 2] += pSave_info->Save_cnt % 10;
+#ifdef LOCALE_TEX_PAL
+                // one byte per 8 px character, plus the 2 bytes that end the string
+                Memcpy(&Mess_work[Disp_ofs + 4], MESS_STR(43 + pSave_info->Save_area),
+                       (SHORT)Mess_width(43 + pSave_info->Save_area) / 8 + 2);
+#else
                 Memcpy(&Mess_work[Disp_ofs + 4], MESS_STR(43 + pSave_info->Save_area), 0x18);
+#endif
                 if ((Rno == SAVE_DEMO) && (i == Cursor))
                 {
                     End_flg = 0;
@@ -1664,7 +1741,13 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 {
                     Col = 3;
                 }
+#ifdef LOCALE_TEX_PAL
+                Memcpy(Mess_work, MESS_STR(CMOJI_17), (SHORT)Mess_width(CMOJI_17) / 8);
+                Mess_work[(SHORT)Mess_width(CMOJI_17) / 8] = 0xFE;
+                Mess_work[(SHORT)Mess_width(CMOJI_17) / 8 + 1] = 0;
+#else
                 Memcpy(Mess_work, MESS_STR(CMOJI_17), 0xF);
+#endif
             }
             Mess_print(MC_LIST_NAME_X, (p->Scrl_cnt + 0x38) + i * 0x14, Mess_work, Col << 4 | (MC_PROP_ATTR | 2));
         }
@@ -1682,7 +1765,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         }
         if ((Rno == ERR_MESS2) && ((Err_code == EMESS_2) || (Err_code == EMESS_3) || (Err_code == EMESS_7) || (Err_code == EMESS_8)))
         {
-            ((PRINT14_VA)Print14)(MC_CURSOR_X, p->Cursor_old * 0x14 + 0x38, 3, 0, (UCHAR*)"&", 0);
+            ((PRINT14_VA)Print14)(MC_MARK_X, p->Cursor_old * 0x14 + 0x38, PRINT_DARK_GREY, 0, (UCHAR*)"&", 0);
         }
         Kido_flg = 1;
         if (Rno != SAVE_DEMO)
@@ -1711,13 +1794,13 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
             {
                 if (p->Scrl_ofs != 0)
                 {
-                    Mess_work[0] = 0x9C;
-                    Mess_print(0x99, 0x24, Mess_work, 2);
+                    Mess_work[0] = MC_ARROW_UP;
+                    Mess_print(MC_ARROW_X, 0x24, Mess_work, 2);
                 }
                 if (p->Scrl_ofs < 10)
                 {
                     Mess_work[0] = 11;
-                    Mess_print(0x99, 0x9C, Mess_work, 2);
+                    Mess_print(MC_ARROW_X, 0x9C, Mess_work, 2);
                 }
             }
         }
@@ -1732,15 +1815,29 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
             Mess_print((SHORT)Mess_center_x(CMOJI_03, MC_PROP_MODE), 0x14, MESS_STR(CMOJI_03), MC_PROP_ATTR | 2);
         }
         Mess_print((SHORT)Mess_center_x(CMOJI_11, MC_PROP_MODE), 0x40, MESS_STR(CMOJI_11), MC_PROP_ATTR | 0x12);
+#ifdef LOCALE_TEX_PAL
+        Pair_x = MC_PAIR_X(CMOJI_13, CMOJI_12);
+        Mess_print(Pair_x, 0x60, MESS_STR(CMOJI_12), MC_PROP_ATTR | 2);
+        Mess_print(Pair_x, 0x78, MESS_STR(CMOJI_13), MC_PROP_ATTR | 2);
+        Cursor_disp(Pair_x - 0x10, Cursor * 0x18 + 0x60);
+#else
         Mess_print(MC_FORMAT_X, 0x60, MESS_STR(CMOJI_12), MC_PROP_ATTR | 2);
         Mess_print(MC_FORMAT_X, 0x78, MESS_STR(CMOJI_13), MC_PROP_ATTR | 2);
         Cursor_disp(MC_FORMAT_X - 0x10, Cursor * 0x18 + 0x60);
+#endif
         Card_blink_head(Mode);
         break;
     case USE_CARD:
+#ifdef LOCALE_TEX_PAL
+        Pair_x = MC_PAIR_X(CMOJI_15, CMOJI_14);
+        Mess_print(Pair_x, 0x60, MESS_STR(CMOJI_14), MC_PROP_ATTR | 2);
+        Mess_print(Pair_x, 0x78, MESS_STR(CMOJI_15), MC_PROP_ATTR | 2);
+        Cursor_disp(Pair_x - 0x10, Cursor * 0x18 + 0x60);
+#else
         Mess_print((SHORT)Mess_center_x(CMOJI_15, MC_PROP_MODE), 0x60, MESS_STR(CMOJI_14), MC_PROP_ATTR | 2);
         Mess_print((SHORT)Mess_center_x(CMOJI_15, MC_PROP_MODE), 0x78, MESS_STR(CMOJI_15), MC_PROP_ATTR | 2);
         Cursor_disp((SHORT)Mess_center_x(CMOJI_15, MC_PROP_MODE) - 0x10, Cursor * 0x18 + 0x60);
+#endif
         break;
     case ERR_MESS:
         if (Err_code != EMESS_4)
@@ -1758,11 +1855,24 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         Mess_print((SHORT)Mess_center_x(Err_code + 0x14, MC_PROP_MODE), 0x60, MESS_STR(Err_code + 20), MC_PROP_ATTR | 0x12);
         break;
     case EXIT_CHECK:
+#ifdef LOCALE_TEX_PAL
+        // both lines share the X of the wider message: Italian, French and Spanish split the sentence over
+        // messages 18 and 19, German keeps message 18 empty (nothing drawn on the upper line) and puts the whole
+        // sentence in message 19; the retail Italian, German, French and Spanish overlays run the same code here
+        Pair_x = MC_PAIR_X(18, 19);
+        Mess_print(Pair_x, 0x40, MESS_STR(18), MC_PROP_ATTR | 0x12);
+        Mess_print(Pair_x, 0x54, MESS_STR(19), MC_PROP_ATTR | 0x12);
+        Pair_x = MC_PAIR_X(CMOJI_10, CMOJI_09);
+        Mess_print(Pair_x, 0x74, MESS_STR(CMOJI_09), MC_PROP_ATTR | 2);
+        Mess_print(Pair_x, 0x8C, MESS_STR(CMOJI_10), MC_PROP_ATTR | 2);
+        Cursor_disp(Pair_x - 0x10, Cursor * 0x18 + 0x74);
+#else
         Mess_print((SHORT)Mess_center_x(0x12, MC_PROP_MODE), 0x40, MESS_STR(18), MC_PROP_ATTR | 0x12);
         Mess_print((SHORT)Mess_center_x(MC_EXIT_CENTRE_MESS, MC_PROP_MODE), 0x54, MESS_STR(19), MC_PROP_ATTR | 0x12);
         Mess_print((SHORT)Mess_center_x(CMOJI_10, MC_PROP_MODE), 0x74, MESS_STR(CMOJI_09), MC_PROP_ATTR | 2);
         Mess_print((SHORT)Mess_center_x(CMOJI_10, MC_PROP_MODE), 0x8C, MESS_STR(CMOJI_10), MC_PROP_ATTR | 2);
         Cursor_disp((SHORT)Mess_center_x(CMOJI_10, MC_PROP_MODE) - 0x10, Cursor * 0x18 + 0x74);
+#endif
         break;
     }
     if (Kido_flg)
@@ -1799,7 +1909,12 @@ VOID Cursor_disp(ULONG X, ULONG Y)
 {
     if (pMwork->Cdisp == 0)
     {
-        ((PRINT14_VA)Print14)(X, Y, 0, 0, (UCHAR*)"&", 0);
+#ifdef LOCALE_TEX_PAL
+        // the cursor of the 8x14 TEX_PAL font is drawn 4 pixels right of X
+        ((PRINT14_VA)Print14)(X + 4, Y, PRINT_GREY, 0, (UCHAR*)"&", 0);
+#else
+        ((PRINT14_VA)Print14)(X, Y, PRINT_GREY, 0, (UCHAR*)"&", 0);
+#endif
     }
 }
 
@@ -1912,8 +2027,8 @@ UINT Wslot_check(VOID)
 #ifdef LOCALE_JA_JP
     Mess_print((SHORT)Mess_center_x(CMOJI_07, MC_PROP_MODE), 0xC0, MESS_STR(CMOJI_07), 2);
 #else
-    Mess_print((SHORT)Mess_center_x(0x4B, 1), 0xB2, MESS_STR(CMOJI_07), 0x4002);
-    Mess_print((SHORT)Mess_center_x(0x4B, 1), 0xC0, MESS_STR(75), 0x4002);
+    Mess_print((SHORT)MC_LINES_X(CMOJI_07), 0xB2, MESS_STR(CMOJI_07), MC_PROP_ATTR | 2);
+    Mess_print((SHORT)MC_LINES_X(CMOJI_07), 0xC0, MESS_STR(75), MC_PROP_ATTR | 2);
 #endif
     Task_sleep(2);
     Slot0 = Card_check(0) & 1;
@@ -1970,7 +2085,7 @@ VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor)
     {
         if (G.SaveData.Pl_id != 0xC && G.SaveData.Pl_id != 0xD)
         {
-            if ((G.SaveData.Status_bak & 0x40000000) != 0)
+            if ((G.SaveData.Status_bak & STAT_SCENARIO_B) != 0)
             {
                 if ((G.SaveData.Pl_id & 1) != 0)
                 {
@@ -2007,19 +2122,19 @@ VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor)
     {
         Memcpy((UCHAR*)Mess + 10, "\x81\x40", 2);
     }
-    if ((pG->SaveData.Status_bak & 0x4000000) != 0)
+    if ((pG->SaveData.Status_bak & STAT_EASY_MODE) != 0)
     {
         Memcpy((UCHAR*)Mess + MC_TITLE_MODE_OFS, "\x82\x64", 2);
     }
-    if ((pG->SaveData.Status_bak & 0x20000000) != 0)
+    if ((pG->SaveData.Status_bak & STAT_ARRANGE_SAVED) != 0)
     {
         Memcpy((UCHAR*)Mess + MC_TITLE_MODE_OFS, "\x82\x71", 2);
     }
-    if ((pG->SaveData.Status_bak & 2) != 0)
+    if ((pG->SaveData.Status_bak & STAT_QUAKE_RASTA) != 0)
     {
         Memcpy((UCHAR*)Mess + MC_TITLE_MODE_OFS, "\x82\x74", 2);
     }
-    if ((pG->SaveData.Status_bak & 0x4000) != 0)
+    if ((pG->SaveData.Status_bak & STAT_EX_SAVE) != 0)
     {
         Memcpy((UCHAR*)Mess + MC_TITLE_MODE_OFS, "\x82\x61", 2);
     }
@@ -2089,15 +2204,15 @@ VOID Save_push(VOID)
 VOID Load_pop(VOID)
 {
     G.Status_flg = G.SaveData.Status_bak;
-    if ((G.SaveData.Status_bak & 0x4000000) != 0)
+    if ((G.SaveData.Status_bak & STAT_EASY_MODE) != 0)
     {
         G.System_flg |= SYS_EASY_MODE;
     }
-    if ((G.SaveData.Status_bak & 0x20000000) != 0)
+    if ((G.SaveData.Status_bak & STAT_ARRANGE_SAVED) != 0)
     {
         G.System_flg |= SYS_ARRANGE;
     }
-    if ((G.SaveData.Status_bak & 2) != 0)
+    if ((G.SaveData.Status_bak & STAT_QUAKE_RASTA) != 0)
     {
         G.System_flg |= SYS_ALT_DATA_SET;
     }

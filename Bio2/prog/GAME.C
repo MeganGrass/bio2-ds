@@ -41,6 +41,7 @@
 #include "TRANS.H"
 #include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
+#include "DEF\PRINT.H"
 
 // Last printed digit of the count-up timer display (SYS_TIMER), indexed by Col % 9.
 static SCHAR Timer_col_tbl[9] =
@@ -256,7 +257,7 @@ VOID Game_loop(VOID)
         }
         if (G.Status_flg & STAT_TIMER)
         {
-            register ULONG Flg = 1; // Print14 colour flag: 1 normal, 2 when under one minute
+            register ULONG Flg = PRINT_GREEN; // Print14 colour: green normally, red when under one minute
             if (G.System_flg & SYS_TIMER)
             {
                 if (Time_cnt >= 30 || !(Status_bak & STAT_TIMER))
@@ -266,7 +267,7 @@ VOID Game_loop(VOID)
                     pG->SaveData.Count_down_timer++;
                 }
                 // Print14's variadic words are passed on the stack (see PRINT14_VA)
-                ((PRINT14_VA)Print14)(0x68, 0x20, 0, 2, (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), (SHORT)(Time_cnt / 3), Timer_col_tbl[(SHORT)(Col % 9)]);
+                ((PRINT14_VA)Print14)(0x68, 0x20, PRINT_GREY, 2, (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), (SHORT)(Time_cnt / 3), Timer_col_tbl[(SHORT)(Col % 9)]);
                 if (pG->SaveData.Count_down_timer == 5999 && Time_cnt == 27)
                 {
                     goto col_reset;
@@ -285,7 +286,7 @@ VOID Game_loop(VOID)
             }
             if (pG->SaveData.Count_down_timer < 60)
             {
-                Flg = 2;
+                Flg = PRINT_RED;
             }
             if (pG->SaveData.Count_down_timer >= 0)
             {
@@ -293,7 +294,7 @@ VOID Game_loop(VOID)
             }
             else
             {
-                Print14(0x68, 0x20, 2, 0, (UCHAR*)" 0^00=00");
+                Print14(0x68, 0x20, PRINT_RED, 0, (UCHAR*)" 0^00=00");
             }
             if (pG->SaveData.Count_down_timer < 0)
             {

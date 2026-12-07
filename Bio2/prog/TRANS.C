@@ -20,7 +20,7 @@
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "ROOM.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
 
 TRANS Trans;                // transform work buffer, 2 x 384 POLY_FT4 plus the keep pointer

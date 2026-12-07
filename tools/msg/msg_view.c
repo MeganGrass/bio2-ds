@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_view.c
  */
@@ -28,14 +31,14 @@ static const struct
 } g_codes[] = {
     {L"{nl}", L"FC", L"Next line (16 pixels down)"},
     {L"{page}", L"FD 00", L"New page after a key press"},
-    {L"{page after 60}", L"FD nn", L"New page after nn frames"},
+    {L"{page_60}", L"FD nn", L"New page after nn frames"},
     {L"{end}", L"FE 00", L"End; the message closes on a key press"},
-    {L"{end after 60}", L"FE nn", L"End; the message closes after nn frames"},
-    {L"{color 1}", L"F9 nn", L"Text colour: 0 white, 1 green, 2 red, 3 grey, 4 blue"},
-    {L"{speed 2}", L"FA nn", L"Printing speed; also restarts the game's line counter"},
+    {L"{end_60}", L"FE nn", L"End; the message closes after nn frames"},
+    {L"{rgb_1}", L"F9 nn", L"Text colour: 0 white, 1 green, 2 red, 3 grey, 4 blue"},
+    {L"{spd_2}", L"FA nn", L"Printing speed; also restarts the game's line counter"},
     {L"{item}", L"F8 00", L"Name of the current item"},
     {L"{item 0x01}", L"F8 nn", L"Name of item nn"},
-    {L"{branch 0x00}", L"FB nn", L"Choice and end of message: low digit 0-6 picks the set; 0x80 options after the text; 0x20 or 0x40 confirm sound, 0x20 silent on the first"},
+    {L"{brn_0x00}", L"FB nn", L"Choice and end of message: low digit 0-6 picks the set; 0x80 options after the text; 0x20 or 0x40 confirm sound, 0x20 silent on the first"},
     {L"{F5}", L"F5", L"14 pixel blank in a message; nothing, no advance, in Mess_print tables"},
     {L"{F6}", L"F6", L"7 pixel space in Mess_print tables; hangs the game in a message (as F1-F4, FF)"},
     {L"{F7}", L"F7", L"End of an item name"},
@@ -404,7 +407,7 @@ void view_fill_tree(void)
         for (k = 0; k < i && (!msg_sources[k].file || !msg_sources[i].file || strcmp(msg_sources[k].file, msg_sources[i].file)); k++)
         {
         }
-        if (msg_sources[i].file && k == i)
+        if (msg_sources[i].file && k == i && msg_root_has_overlays(A.S.root))
         {
             snprintf(path, sizeof(path), "%s\\COMMON\\BIN\\%s", A.S.root, msg_sources[i].file);
             add_tables(ovl, path);
@@ -423,6 +426,7 @@ void view_fill_tree(void)
         /* the names in the language the discs of the root show */
         int version = msg_version_of_root(A.S.root);
         int jp = version >= 0 && version >> 1 == MSG_REGION_JP;
+        int lang = jp ? MSG_LANG_JAPANESE : version >= 0 && MSG_REGION_FOREIGN(version >> 1) ? MSG_LANG_ITALIAN : MSG_LANG_ENGLISH;
         MsgTable* t = msg_file_table(&A.exe, jp ? "namelist" : "namelist_u");
         for (i = 0; t && i < t->nent; i++)
         {
@@ -431,7 +435,7 @@ void view_fill_tree(void)
             char line[200];
             wchar_t w[200];
             int n = s->body > 0 && s->p[s->body - 1] == 0xF7 ? s->body - 1 : s->body;
-            msg_decode(s->p, n, 0, jp ? MSG_LANG_JAPANESE : MSG_LANG_ENGLISH, 0, &b);
+            msg_decode(s->p, n, 0, lang, 0, &b);
             snprintf(line, sizeof(line), "%d  %s", i, b.p ? (const char*)b.p : "");
             u8w(line, w, 200);
             SendMessageW(A.item, CB_ADDSTRING, 0, (LPARAM)w);
@@ -576,7 +580,10 @@ static void editor_load(void)
         free(crlf);
         free(text);
         snprintf(label, sizeof(label), "[%s %d]  %s", t->name, A.cur_entry,
-                 msg_entry_lang(t, A.cur_entry) == MSG_LANG_ENGLISH ? "English (proportional)" : "Japanese (fixed width)");
+                 msg_entry_lang(t, A.cur_entry) == MSG_LANG_ENGLISH ? "English (proportional)"
+                 : msg_entry_lang(t, A.cur_entry) == MSG_LANG_ITALIAN
+                     ? "Italian, German, French or Spanish (fixed width, 8 pixel cells)"
+                     : "Japanese (fixed width)");
         for (e = 0; e < t->nent; e++)
         {
             if (e != A.cur_entry && t->ent[e] == s)
@@ -651,7 +658,9 @@ void view_doc_loaded(void)
         char s[100];
         wchar_t w[100];
         snprintf(s, sizeof(s), "%s  (%d entries%s)", t->name, t->nent,
-                 A.doc.file.kind == MSG_KIND_RDT ? (t->lang == MSG_LANG_ENGLISH ? ", English" : ", Japanese") : "");
+                 A.doc.file.kind == MSG_KIND_RDT ? (t->lang == MSG_LANG_ENGLISH ? ", English" : t->lang == MSG_LANG_ITALIAN
+                                                                                                          ? ", Italian, German, French or Spanish"
+                                                                                                          : ", Japanese") : "");
         u8w(s, w, 100);
         SendMessageW(A.table, CB_ADDSTRING, 0, (LPARAM)w);
     }
@@ -810,7 +819,7 @@ void view_preview_update(void)
         opt.item = A.item_no;
         if (names)
         {
-            opt.names = msg_file_table(names, opt.lang == MSG_LANG_ENGLISH ? "namelist_u" : "namelist");
+            opt.names = msg_file_table(names, opt.lang == MSG_LANG_ENGLISH || opt.lang == MSG_LANG_ITALIAN ? "namelist_u" : "namelist");
             opt.branch = msg_file_table(names, "branch");
         }
         msg_draw(NULL, g->p, g->body, &opt, NULL, l);

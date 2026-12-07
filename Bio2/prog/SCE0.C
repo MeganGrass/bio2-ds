@@ -35,7 +35,7 @@
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
 #include "DEF\SCENARIO.H"
-#include "DEF\EMSE_TBL.H"
+#include "DEF\EM_SE_TBL.H"
 
 // Script opcode handler table, 143 entries (opcodes 0x00..0x8E). Sce_scheduler_set/Sce_scheduler copy it
 // into the ScratchPad before running tasks; the copy size 0x400 is larger than the 0x23C-byte table.
@@ -186,7 +186,7 @@ SCE_JMP_FUNC Sce_jmp_tbl[143] =
     (SCE_JMP_FUNC)Sce_em_set2       // 142 //
 };
 
-#include "DEF\EMKIND_TBL.H"
+#include "DEF\EM_KIND_TBL.H"
 
 // scenario state, sizeof(SCENARIO) 5236
 SCENARIO Sce;

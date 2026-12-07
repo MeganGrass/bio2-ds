@@ -21,7 +21,7 @@
 #include "ROOM.H"
 #include "SLD.H"
 #include "SUB.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 #include "DEF\BOMB_TBL.H"
 #include "DEF\MEM_MAP.H"
 

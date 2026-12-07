@@ -1,0 +1,436 @@
+# Resident Evil 2 (fr-fr): NAMELIST messages, the source of Bio2\def\fr-fr\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+
+@array namelist_u_data
+@note The Dual Shock item decides the meaning of a slot where the retail table holds another item.
+@note Entry 19 is a handgun variant in the Dual Shock game (the Japanese name and the USA text agree); the
+@note retail table holds the English name "Machine Gun" there, so the slot repeats the French name of
+@note entry 2, as the German and Italian tables do.
+@note Entry 36 is the anti-virus bomb of the Dual Shock game (the Japanese name and the USA text agree).
+@note The retail table holds "Prod Chim FR-W09", the name of the original game's item, in that
+@note slot, so the slot keeps the English Dual Shock name.
+@note Entry 87 is a photograph in the Dual Shock game (the Japanese name "写真" and the USA text "Picture"
+@note agree); the retail French table holds "Film" there, so the slot repeats the French name of entry 49,
+@note as the German and Italian tables hold their photograph names.
+
+[0]
+"{F7}"
+
+[1]
+"Couteau{F7}"
+
+[2]
+"Pistolet{F7}"
+
+[3]
+"Pistolet{F7}"
+
+[4]
+"Pistolet Amélioré{F7}"
+
+[5]
+"Magnum{F7}"
+
+[6]
+"Magnum Amélioré{F7}"
+
+[7]
+"Fusil à Pompe{F7}"
+
+[8]
+"Fusil Amélioré{F7}"
+
+[9]
+"Lance-Grenades{F7}"
+
+[10]
+"Lance-Grenades{F7}"
+
+[11]
+"Lance-Grenades{F7}"
+
+[12]
+"Fusil Arbalète{F7}"
+
+[13]
+"Colt SAA{F7}"
+
+[14]
+"Fusil à Plasma{F7}"
+
+[15]
+"Mitraillette{F7}"
+
+[16]
+"Lance-Flammes{F7}"
+
+[17]
+"Lance-roquettes{F7}"
+
+[18]
+"Gatling{F7}"
+
+[19]
+"Pistolet{F7}"
+@note (the French string of entry 2)
+
+[20]
+"Balles Pistolet{F7}"
+
+[21]
+"Cartouches Fusil{F7}"
+
+[22]
+"Balles Magnum{F7}"
+
+[23]
+"Essence{F7}"
+
+[24]
+"Grenades{F7}"
+
+[25]
+"Cartouches Incend{F7}"
+
+[26]
+"Cartouches Acides{F7}"
+
+[27]
+"Mun.Mitraillette{F7}"
+
+[28]
+"Recharge Plasma{F7}"
+
+[29]
+"Flèches Arbalète{F7}"
+
+[30]
+"Ruban Encreur{F7}"
+
+[31]
+"Petite Clé{F7}"
+
+[32]
+"Pièces Pistolet{F7}"
+
+[33]
+"Pièces Magnum{F7}"
+
+[34]
+"Pièces Fusil{F7}"
+
+[35]
+"Spray Désinfect.{F7}"
+
+[36]
+"Antivirus bomb{F7}"
+@note (English: DS item; retail holds "Prod Chim FR-W09")
+
+[37]
+"Prod Chim AC-W24{F7}"
+
+[38]
+"Herbe Verte{F7}"
+
+[39]
+"Herbe Rouge{F7}"
+
+[40]
+"Herbe Bleue{F7}"
+
+[41]
+"Mélange d'herbes{F7}"
+
+[42]
+"Mélange d'herbes{F7}"
+
+[43]
+"Mélange d'herbes{F7}"
+
+[44]
+"Mélange d'herbes{F7}"
+
+[45]
+"Mélange d'herbes{F7}"
+
+[46]
+"Mélange d'herbes{F7}"
+
+[47]
+"Briquet{F7}"
+
+[48]
+"Passe-partout{F7}"
+
+[49]
+"Photo{F7}"
+
+[50]
+"Volant de Valve{F7}"
+
+[51]
+"Rubis{F7}"
+
+[52]
+"Carte Rouge{F7}"
+
+[53]
+"Carte Bleue{F7}"
+
+[54]
+"Pierre Serpent{F7}"
+
+[55]
+"Pierre Jaguar{F7}"
+
+[56]
+"Pierre Bleue{F7}"
+
+[57]
+"Pierre Bleue{F7}"
+
+[58]
+"Pierre Aigle{F7}"
+
+[59]
+"Prise Fou{F7}"
+
+[60]
+"Prise Tour{F7}"
+
+[61]
+"Prise Cavalier{F7}"
+
+[62]
+"Prise Roi{F7}"
+
+[63]
+"Clé Casier Arme{F7}"
+
+[64]
+"Détonateur{F7}"
+
+[65]
+"Explosif{F7}"
+
+[66]
+"Explosif + déto.{F7}"
+
+[67]
+"Manivelle{F7}"
+
+[68]
+"Film{F7}"
+
+[69]
+"Film{F7}"
+
+[70]
+"Film{F7}"
+
+[71]
+"Médaille Licorne{F7}"
+
+[72]
+"Médaille Aigle{F7}"
+
+[73]
+"Médaille Loup{F7}"
+
+[74]
+"Roue dentée Dorée{F7}"
+
+[75]
+"Levier Plaq Egout{F7}"
+
+[76]
+"Fusible{F7}"
+
+[77]
+"Caisson Fusible{F7}"
+
+[78]
+"Vaccin{F7}"
+
+[79]
+"Container du vaccin{F7}"
+
+[80]
+"Film{F7}"
+
+[81]
+"Base de vaccin{F7}"
+
+[82]
+"Virus-G{F7}"
+
+[83]
+"Clé spéciale{F7}"
+
+[84]
+"Prise amovible S{F7}"
+
+[85]
+"Prise amovible N{F7}"
+
+[86]
+"Cordon{F7}"
+
+[87]
+"Photo{F7}"
+@note (the French string of entry 49)
+
+[88]
+"Clé cabane{F7}"
+
+[89]
+"Clé Capitaine{F7}"
+
+[90]
+"Clé Capitaine{F7}"
+
+[91]
+"Clé Capitaine{F7}"
+
+[92]
+"Clé Capitaine{F7}"
+
+[93]
+"Clé Panneau Ctrl{F7}"
+
+[94]
+"Clé Panneau Ctrl{F7}"
+
+[95]
+"Clé Centr Energie{F7}"
+
+[96]
+"Disque M.O.{F7}"
+
+[97]
+"Carte accès Labo{F7}"
+
+[98]
+"Clé Principale{F7}"
+
+[99]
+"Clé plate-forme{F7}"
+
+[100]
+"vide{F7}"
+
+[101]
+"vide{F7}"
+
+[102]
+"vide{F7}"
+
+[103]
+"vide{F7}"
+
+[104]
+"Journal de CHRIS{F7}"
+
+[105]
+"Lettre pour Chris{F7}"
+
+[106]
+"Mémo pour LEON{F7}"
+
+[107]
+"Mémo de Police{F7}"
+
+[108]
+"Rapport de mission 1{F7}"
+
+[109]
+"Courrier au capitaine{F7}"
+
+[110]
+"Courrier au capitaine{F7}"
+
+[111]
+"Journal 1 secrétaire{F7}"
+
+[112]
+"Journal 2 secrétaire{F7}"
+
+[113]
+"Rapport de mission 2{F7}"
+
+[114]
+"N° d'utilisateur{F7}"
+
+[115]
+"Film A{F7}"
+
+[116]
+"Film B{F7}"
+
+[117]
+"Film C{F7}"
+
+[118]
+"Rapport patrouille{F7}"
+
+[119]
+"Journal veilleur nuit{F7}"
+
+[120]
+"Journal du capitaine{F7}"
+
+[121]
+"Journal manager égout{F7}"
+
+[122]
+"Fax manager égouts{F7}"
+
+[123]
+"Film D{F7}"
+
+[124]
+"Synthèse du vaccin{F7}"
+
+[125]
+"Consignes sécu. Labo{F7}"
+
+[126]
+"Rapport Epsilon-P{F7}"
+
+[127]
+"Dossiers du novice{F7}"
+
+[128]
+"Dossiers du novice{F7}"
+
+[129]
+"Vide{F7}"
+
+[130]
+"Clé Pique{F7}"
+
+[131]
+"Clé Carreau{F7}"
+
+[132]
+"Clé Bureau{F7}"
+
+[133]
+"Clé Coeur{F7}"
+
+[134]
+"Clé Trèfle{F7}"
+
+[135]
+"Coeur Vierge{F7}"
+
+[136]
+"Manivelle carrée{F7}"
+
+[137]
+"Clé du Bas{F7}"
+
+[138]
+"Clé du Haut{F7}"
+
+[139]
+"Clé du casier{F7}"

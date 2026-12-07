@@ -5,6 +5,9 @@
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
  *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *  SLES-00975 (Leon), SLES-10975 (Claire)
+ *  SLES-00974 (Leon), SLES-10974 (Claire)
+ *  SLES-00973 (Leon), SLES-10973 (Claire)
  *
  *  tools\msg\msg_font.h
  */
@@ -14,6 +17,9 @@
     are read from the user's disc at run time: page 0 is the first 256x256 of COMMON\DATA\TEX.TIM, page 1
     is COMMON\DATA\ST<stage>_FONT.TIM. The item names and branch options a message refers to come from
     the executable.
+
+    The Italian, German, French and Spanish builds draw the strings of MSG_LANG_ITALIAN from COMMON\DATA\TEX_PAL.TIM instead of
+    TEX.TIM: cells 8 pixels wide and 14 high, 18 to a row, always at a fixed advance of 8 pixels.
 */
 
 #ifndef MSG_FONT_H
@@ -50,6 +56,9 @@ typedef struct
 {
     unsigned char page[2][256 * 256];   /* palette indices */
     unsigned short clut[19][16];        /* rows of TEX.TIM's palette block; colour n is row 2n */
+    unsigned char pal[256 * 256];       /* page 0 of TEX_PAL.TIM, when the disc has one */
+    unsigned short pal_clut[19][16];
+    int have_pal;
     int stage;
 } MsgFont;
 
@@ -91,7 +100,7 @@ void msg_show_opt(const MsgTable* t, int entry, const MsgShow* s, int at, MsgDra
 */
 int msg_layout_check(const MsgTable* t, int entry, const unsigned char* body, int n, char msg[2][160]);
 
-/* stage 1..7 */
+/* stage 1..7; TEX_PAL.TIM is read when the disc has it */
 int msg_font_load(MsgFont* f, const char* root, int stage, char* err);
 
 /*

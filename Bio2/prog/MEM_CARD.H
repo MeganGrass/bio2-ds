@@ -285,7 +285,10 @@ struct tagMWORK
     DR_MOVE Scrl_mask[2][2];      // VRAM moves masking the scrolling list, [top/bottom strip][draw buffer]
     SAVE_BLOCK Save_info[15];     // save blocks, one per slot
     UCHAR Ident_sel;              // 0 = BASLUS-00421, nonzero = BASLUS-00748 (Japanese:
-                                  // BISLPS-01222 / BISLPS-01510)
+                                  // BISLPS-01222 / BISLPS-01510;
+                                  // Italian: BESLES-00975 / BESLES-10975; German: BESLES-00974 / BESLES-10974;
+                                  // French: BESLES-00973 / BESLES-10973; Spanish: BESLES-00976 / BESLES-10976;
+                                  // United Kingdom: BESLES-00972 / BESLES-10972)
     UCHAR Unk_11d5;               // set to 1 in ERR_MESS (errors 2 and 3) and FILE_SEL; cleared when
                                   // they or IDENT_SEL are cancelled or left, and by Cardaccess_init;
                                   // never read
@@ -316,7 +319,8 @@ VOID Mem_card(VOID);
 /*
     walks message Msg and returns the left X origin that centres the text in
     320 px.  sums glyph advances of codes below 0xEE: the Prop_tbl width for
-    codes below 0x57 when Mode != 0, otherwise a fixed 14 px advance.  codes
+    codes below 0x57 when Mode != 0, otherwise a fixed 14 px advance (the
+    Italian, German, French and Spanish builds advance every glyph by 8 px whatever Mode is).  codes
     from 0xEE add no width: 0xFE (Mess_ctrl[0]) ends the string and the other
     codes listed in Mess_ctrl also skip one operand byte
  */
@@ -325,7 +329,7 @@ static INT Mess_center_x(INT Msg, INT Mode);
 /*
     returns the pixel width of message Msg, using the same walk as
     Mess_center_x with Mode nonzero (the Japanese build advances every glyph
-    by the fixed 14 px)
+    by the fixed 14 px, the Italian, German, French and Spanish builds by 8 px)
  */
 static INT Mess_width(INT Msg);
 
@@ -361,7 +365,7 @@ VOID Cardaccess_exit(INT Param);
 VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code);
 
 /*
-    prints the "&" cursor glyph at X, Y during the visible half of the blink
+    prints the "&" cursor glyph at X, Y during the visible half of the blink; the Italian, German, French and Spanish builds print it at X + 4
  */
 VOID Cursor_disp(ULONG X, ULONG Y);
 

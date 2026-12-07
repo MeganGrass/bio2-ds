@@ -25,7 +25,7 @@
 #include "MD_SUB.H"
 #include "SCA.H"
 #include "SUB.H"
-#include "DEF\GTE_OPS.H"
+#include "LIB\GTE_OPS.H"
 
 // Rot_x and Rot_y are written together as one 32-bit word.
 #define ROT_XY(p) (*(UINT*)&(p)->Rot_x)

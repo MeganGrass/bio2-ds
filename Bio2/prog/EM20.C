@@ -104,7 +104,7 @@ static USHORT Em2a_life_easy[10] =
 static USHORT Em2b_life = 0xFA;
 static USHORT Em2b_life_easy = 0xC8;
 
-// Em20_Init uses these instead of Em20_life/Em20_life_easy when G.System_flg & 0x40 is set
+// Em20_Init uses these instead of Em20_life/Em20_life_easy when G.System_flg & SYS_ALT_DATA_SET is set
 static USHORT Em20_life_flg40[16] =
 {
     0x81,    // 0 //

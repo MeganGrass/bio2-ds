@@ -18,7 +18,7 @@
 struct OP_WORK
 {
     UCHAR flg;          // bit0 disp, bit2 fade in, bit3 fade out, bit4 scroll up, bit5 grow, bit6 shrink
-    UCHAR type;         // hi nibble 0 moji, 1 picture, 2 zoom moji; bit4 set (so every picture) = always cleared, except in the Japanese build, where only Opening_trans_wait clears it
+    UCHAR type;         // hi nibble 0 moji, 1 picture, 2 zoom moji; bit4 set (so every picture) = always cleared, except in the Japanese, Italian, German, French and Spanish builds, where only Opening_trans_wait clears it
     UCHAR ot;           // offset added to G.pOt1
     UCHAR no;           // index into Opening_moji_tbl / Opening_pict_tbl
     USHORT x;           // screen x position
@@ -135,7 +135,7 @@ VOID Opening_sprite_draw(VOID);
 /*
     sets or clears the flg field of every sprite in the current scene
     according to Opening_vis_mask: bits set in the mask get Flg, bits
-    clear get 0 only if Clr_sw is nonzero; except in the Japanese build,
+    clear get 0 only if Clr_sw is nonzero; except in the Japanese, Italian, German, French and Spanish builds,
     sprites with type bit 4 set are always cleared
  */
 VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw);

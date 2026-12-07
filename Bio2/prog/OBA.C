@@ -15,7 +15,7 @@
 #include "EM_SUB.H"
 #include "MAIN.H"
 #include "SCA.H"
-#include "DEF\DIV_CK.H"
+#include "LIB\DIV_CK.H"
 
 ULONG Oba_ck_hit(ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
 {

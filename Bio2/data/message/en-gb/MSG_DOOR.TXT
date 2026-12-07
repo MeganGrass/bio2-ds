@@ -1,0 +1,13 @@
+# Resident Evil 2 (en-gb): DOOR messages, the source of Bio2\def\en-gb\MSG_DOOR.H (written by tools\gen_msg.exe).
+
+@array door_msg
+
+# [0, 3]: table entries 0 and 3 point at the same string
+[0, 3]
+"Please wait a minute.{end}"
+
+[1]
+"The side pack is being{end}"
+
+[2]
+"equipped.{end}"
