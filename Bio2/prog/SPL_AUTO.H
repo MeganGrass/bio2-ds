@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SPL_AUTO.H
  */
@@ -13,10 +14,10 @@
 
 #include "DEF\TYPES.H"
 
-// motion numbers indexed by Status_flg >> 13
+// motion numbers indexed by Status_flg >> STATUS_FLG_AIM_SHIFT
 typedef struct
 {
-    SHORT w[5];    // motion id per Status_flg >> 13
+    SHORT w[5];    // motion id per Status_flg >> STATUS_FLG_AIM_SHIFT
 } mv_tbl;
 
 // Packed routine word: Routine_0 = bits 0-7, Routine_1 = 8-15, Routine_2 = 16-23, Routine_3 = 24-31.
@@ -121,8 +122,8 @@ static VOID Aida_Move_type0a(register ENEMY_WORK* pEm, register ULONG Kan, regis
     Aida_em_at00_pl entry for selector 0: while Cool is 0, may start the shot
     (Routine_1 5) at the nearest enemy, or in move type 10 at the Spl_em_cdir_ck enemy
     (replaced through Spl_pllock_get if dead or Type bit 0x2000). aims level; an enemy
-    with Type bit 0x2000 is shot, aiming down, only with Type bit 0 and Be_flg bit
-    0x4000000 set
+    with Type bit 0x2000 is shot, aiming down, only with Type bit 0 and
+    EM_BE_HIT_PART0 set
 */
 static VOID Aida_em10_at00_pl(register ENEMY_WORK* pEm, register ULONG Type);
 
@@ -187,7 +188,7 @@ static VOID Aida_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 /*
     Aida_em_at01 entry for selector 0: while Cool is 0, shoots the living nearest enemy:
     level if it has no Type bit 0x2000 and is under 2500 away; otherwise, aiming down,
-    if its Type bit 0 and Be_flg bit 0x4000000 are set (at any distance)
+    if its Type bit 0 and EM_BE_HIT_PART0 are set (at any distance)
 */
 static VOID Aida_em10_at01(register ENEMY_WORK* pEm);
 
@@ -318,7 +319,7 @@ static VOID Aida_em10_at05(register ENEMY_WORK* pEm);
 static VOID Aida_mv05_w1_t1_br(register ENEMY_WORK* pEm);
 
 /*
-    shot step 1: holds the aiming pose chosen by Status_flg bits 13-15 for 30 frames,
+    shot step 1: holds the aiming pose chosen by STATUS_FLG_AIM_MASK for 30 frames,
     then goes to step 3
 */
 static VOID Aida_mv05_w1_t1(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
@@ -392,7 +393,7 @@ static VOID Aida_mv07_br(VOID);
     stair walk (Spl_sce[0x1A]; Sca_hit_stairs sets Timer0 = heading, Timer1 = step count,
     Timer2 nonzero = going down): turns to the heading, changes nFloor by Timer1 (added,
     or subtracted if Timer2 is nonzero), plays the room's first stair motion, its cycle
-    motion Timer1 - 1 times (none when Timer1 is 1) and its step-off motion, then turns bit 3 of Be_flg and bit 7 of Damage_cnt off, sets
+    motion Timer1 - 1 times (none when Timer1 is 1) and its step-off motion, then turns SC_AT and bit 7 of Damage_cnt off, sets
     Room_flg Set_flg_no and goes to Routine_1 6
 */
 VOID Aida_mv07(register ENEMY_WORK* pEm);
@@ -647,7 +648,7 @@ ULONG Spl_soba_pos_set(register SHORT ll, register SHORT dir, register SHORT dir
 
 /*
     clears pSpl_near_em; when Enemy_num is nonzero, scans the slots from G.pEnemy[2],
-    skipping inactive ones and Type bits 0xC000, and stores each one's XZ distance from
+    skipping inactive ones and Type bits (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG), and stores each one's XZ distance from
     pEm in L_spl. the three nearest with Life >= 0 and a clear neck-to-neck line go to
     pSpl_near_em, nearest first, with Em_l (0xFFFF for an empty slot) and Em_dir; their
     L_spl bits 30-31 get the rank 1-3 and Dir_spl the direction back toward pEm
@@ -677,12 +678,12 @@ ULONG Spl_em_cdir_ck(register ENEMY_WORK* pEm);
 ULONG Spl_pllock_get(register ENEMY_WORK* pEm, register ENEMY_WORK* pYo);
 
 /*
-	damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
-	nonzero, only returns that count. otherwise takes Down_life from its Life and from
-	SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
-	plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
-	with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
-	Mode values reach no return statement
+    damages the sub-player (G.pEnemy[1]) on behalf of attacker pEm; if its Damage_cnt is
+    nonzero, only returns that count. otherwise takes Down_life from its Life and from
+    SaveData.Dummy[0] and sets Routine_0 2 with Routine_1 = Cdir_ck(pEm, sub-player),
+    plus 2 for Mode bit 1. with Mode bit 0, clamps a negative life to 0 and returns 0.
+    with Mode 0, a negative life sets Routine_0 3 and returns 2, else returns 0. other
+    Mode values reach no return statement
 */
 #ifdef SPL_AUTO_TU_ALT_DECL
 INT Spl_life_down();

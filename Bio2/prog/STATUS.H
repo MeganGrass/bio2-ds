@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\STATUS.H
  */
@@ -24,6 +25,22 @@ struct tagITEM_WORK
 };
 
 #include "MD_SUB.H"
+
+// player condition returned by Check_pl_life, the type argument of St_disp_ECG: it selects the ECG
+// waveform (Ecg_line_tbl), its colour (Ecg_col_tbl) and the condition label
+#define PL_COND_FINE        0   // Life above half of Max_life
+#define PL_COND_CAUTION0    1   // half of Max_life or less, 41 or more
+#define PL_COND_CAUTION1    2   // half of Max_life or less, 21..40
+#define PL_COND_DANGER      3   // half of Max_life or less, below 21
+#define PL_COND_POISON      4   // poisoned, whatever Life is
+#define PL_COND_NUM         5
+
+// St.Recover_type: animation of the ECG panel drawn by St_disp_ECG. a finished sweep goes back to
+// ECG_ANIM_TRACE
+#define ECG_ANIM_TRACE      0   // waveform of the player condition
+#define ECG_ANIM_HEAL       1   // green sweep: the item restores life
+#define ECG_ANIM_CURE       2   // blue sweep: the item cures poison
+#define ECG_ANIM_HEAL_CURE  3   // yellow sweep: the item restores life and cures poison
 
 struct tagECG_POINT
 {
@@ -47,6 +64,16 @@ struct tagITEM_DATA
     UCHAR Item_mix_num;        // number of entries in Item_mix_data
     ITEM_MIX_DATA* Item_mix_data; // combination table for this item
 };
+
+// the file list (G.SaveData.File_tag_bk): FILE_BOOK_NUM books of FILE_BOOK_FILES slots, each slot holding
+// a file number (index into File_data; the item name is ITEM_FILE_TOP + number) or FILE_TAG_NONE
+#define FILE_BOOK_NUM       3
+#define FILE_BOOK_FILES     8
+#define FILE_TAG_NUM        (FILE_BOOK_NUM * FILE_BOOK_FILES)
+#define FILE_TAG_NONE       0xFF    // free slot
+// the file numbers that the code names: "Rookie files", whose page count follows the story flags
+#define FILE_NO_ROOKIE_1    23      // first disc
+#define FILE_NO_ROOKIE_2    24      // second disc
 
 struct tagFILE_DATA
 {
@@ -84,6 +111,14 @@ struct tagMAP_STAGE_INFO
     hold the selection, and most *_pos_x/_pos_y pairs are on-screen panel
     positions.
  */
+// St.St_type: which screen the status task was asked for, first index of Status_proc_tbl.  it is set
+// before STAT_STATUS_SCREEN takes effect, and St_exit puts it back to ST_TYPE_MAIN
+#define ST_TYPE_MAIN        0   // inventory screen, with its map and file pages
+#define ST_TYPE_ITEM_BOX    1   // item box
+#define ST_TYPE_ITEM_GET    2   // picking up an item or a file
+#define ST_TYPE_MAP         3   // map on its own (Japanese version: the status key)
+#define ST_TYPE_MAP_HINT    4   // map shown by a room script (St_map_hint), page chosen by St.dm00
+
 struct tagSTATUS
 {
     UCHAR Main_rtn;             // handler index within Status_proc_tbl[St_type]
@@ -102,7 +137,7 @@ struct tagSTATUS
     UCHAR Icursol_sub;          // second item list cursor, used to pick the item to mix with
     UCHAR Mcursol0;             // top menu cursor
     UCHAR Mcursol1;             // item command menu cursor
-    UCHAR St_type;              // status-screen entry type, first index of Status_proc_tbl
+    UCHAR St_type;              // ST_TYPE_*, first index of Status_proc_tbl
     SCHAR F_sel_book;           // selected file book, 0..2
     SCHAR F_sel_file;           // selected file within the book, 0..7
     UCHAR F_page_no;            // current page number of the open file
@@ -157,10 +192,10 @@ struct tagSTATUS
     SHORT File_pos_x;           // file panel X position
     SHORT File_pos_y;           // file panel Y position
     SHORT Ecg_x;                // sweep head of the normal ECG trace, 0..127
-    SCHAR Recover_type;         // ECG animation: 0 normal trace, 1..3 recovery sweeps
+    SCHAR Recover_type;         // ECG animation, ECG_ANIM_*
     SCHAR Ecg_rtn;              // set when a recovery sweep is done; the next frame returns to the normal trace
-    SHORT Heal_x;               // sweep head of ECG animations 1 and 3
-    SHORT Cure_y;               // sweep head of ECG animation 2
+    SHORT Heal_x;               // sweep head of ECG_ANIM_HEAL and ECG_ANIM_HEAL_CURE
+    SHORT Cure_y;               // sweep head of ECG_ANIM_CURE
     MODEL_WORK Fmodel[30];      // file-book models, 10 slots per book: slot 0 is the parent of file slots 1..8
     USHORT Add_life;            // health restored by the item currently in use
     UCHAR dm00;                 // map-hint index; set by St_map_hint, read by the map-room routines
@@ -183,8 +218,8 @@ VOID Status_init(VOID);
 
 /*
     loads the status-screen TIMs and the icons of the 10 inventory slots, sets up St.Dmode,
-    resets St routine state, sets player Status_flg bit 0 when the equipped slot's count is
-    nonzero and Weapon_mugen bit 0x1F when Key_idx is not 2 (that bit is not set with
+    resets St routine state, sets player STATUS_FLG_TAMA_CK when the equipped slot's count is
+    nonzero and MUGEN_MANUAL_AIM when Key_idx is not 2 (that bit is not set with
     LOCALE_JA_JP), and adjusts map layout entries and map flags for the game mode
 */
 VOID Status_init_m(VOID);
@@ -198,7 +233,7 @@ VOID Status(VOID);
 /*
     leaves the status screen: restores the player texture VRAM area; for used key items
     0x32/0x43/0x4B stores the equipment away (in the Equip_pending fields); reloads the player's
-    weapon when St_type is 1; applies an equipment change to Player.Type; restores the
+    weapon when St_type is ST_TYPE_ITEM_BOX; applies an equipment change to Player.Type; restores the
     background, geometry, camera cut and light, resumes task 0 and ends the status task
 */
 VOID St_exit(VOID);
@@ -216,7 +251,7 @@ VOID St_fade_out_wait(VOID);
 
 /*
     for player ids 0x0E and 0x0F, backs up the inventory, slot count and equip slot and loads
-    that player's starting list. for any other id, if a backup exists (Common_flg 0x7F),
+    that player's starting list. for any other id, if a backup exists (COMMON_FLG_ITEM_BACKUP),
     restores slots 0..9, the count and equip slot and sets slot 10 to item 0x30 (odd id) or
     0x2F, then clears the flag
 */
@@ -230,8 +265,8 @@ VOID St_chenge_pl(register ULONG pl_id);
 VOID pl_tim_load(register ENEMY_WORK* pEm);
 
 /*
-    stores file_no in the first free (0xFF) File_tag_bk slot and returns the slot index.
-    when all 24 are used nothing is stored and there is no return statement
+    stores file_no in the first free (FILE_TAG_NONE) File_tag_bk slot and returns the slot index.
+    when all FILE_TAG_NUM are used nothing is stored and there is no return statement
 */
 ULONG St_file_set(register ULONG file_no);
 
@@ -242,8 +277,8 @@ ULONG St_file_set(register ULONG file_no);
 VOID St_room_set(VOID);
 
 /*
-    draws item id's name with attribute at | 0x4000. when the item's attribute nibble is
-    nonzero and that Item_c_flg bit is set, draws name 0x81 + nibble instead
+    draws item id's name with attribute at | MOJI_PROPORTIONAL. when the item's attribute nibble is
+    nonzero and that Item_c_flg bit is set, draws name ITEM_NAME_ALT_TOP + nibble instead
 */
 VOID St_disp_name(register LONG x, register LONG y, register ULONG at, register ULONG id);
 
@@ -260,8 +295,10 @@ VOID Set_iwork(register ULONG no, register ULONG id, register ULONG num, registe
 VOID Set_iwork_num(register ULONG no, register ULONG num);
 
 /*
-    returns the player's condition: 4 when Poison_timer is nonzero; else 0 when Life is above
-    half of Max_life, else 1 (Life 41 or more), 2 (21..40) or 3 (below 21)
+    returns the player's condition, PL_COND_*: PL_COND_POISON when Poison_timer is
+    nonzero; else PL_COND_FINE when Life is above half of Max_life, else
+    PL_COND_CAUTION0 (Life 41 or more), PL_COND_CAUTION1 (21..40) or PL_COND_DANGER
+    (below 21). Life is compared unsigned, so a negative Life counts as above half
 */
 ULONG Check_pl_life(VOID);
 

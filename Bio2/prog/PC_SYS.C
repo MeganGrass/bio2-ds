@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PC_SYS.C
  */
@@ -18,8 +19,8 @@
 #include "PC_EVENT.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
+#include "DEF\PAD_DEF.H"
 
 // "]" (console new line), printed by Keyboard_Input
 const UCHAR PcStr[8] =
@@ -210,7 +211,7 @@ ULONG Keyboard(VOID)
 
     pCom = pCom_work;
     Moved = 0;
-    Pad_rep_set(0xF000, 0x20A);
+    Pad_rep_set(PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, PAD_REP_TIME(10, 2));
 
     if ((G.System_flg & SYS_PAD_REPEAT) != 0)
     {
@@ -256,7 +257,7 @@ ULONG Keyboard(VOID)
         }
         if (Moved)
         {
-            Snd_se_stad(0x2100000, NULL);
+            Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x10, SE_2D), NULL);
         }
     }
 
@@ -285,7 +286,7 @@ ULONG Keyboard(VOID)
 
     if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
-        Snd_se_stad(0x2090000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x09, SE_2D), NULL);
         Code = pCom->Kx + (SCHAR)pCom->Ky * 10;
         pCom->Moji_code = Code;
         if (Code == 9)
@@ -332,7 +333,7 @@ ULONG Wframe_in_out(VOID)
     switch (G.Up_key_rtn)
     {
     case 1:
-        Snd_se_stad(0x2060000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x06, SE_2D), NULL);
         // fall through
     case 5:
         G.Up_wnd_rtn = 0;
@@ -346,7 +347,7 @@ ULONG Wframe_in_out(VOID)
         goto Done;
 
     case 2:
-        Snd_se_stad(0x2070000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x07, SE_2D), NULL);
         // fall through
     case 6:
         Keyboard_set(0, 0, 0, 0x80);
@@ -359,7 +360,7 @@ ULONG Wframe_in_out(VOID)
         goto Move;
 
     case 3:
-        Snd_se_stad(0x2060000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x06, SE_2D), NULL);
         // fall through
     case 7:
         X = 0x10;
@@ -371,7 +372,7 @@ ULONG Wframe_in_out(VOID)
         goto Move;
 
     case 4:
-        Snd_se_stad(0x2070000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x07, SE_2D), NULL);
         // fall through
     case 8:
         X = 0x10;
@@ -548,7 +549,7 @@ ULONG Cprint(ULONG Speed, UCHAR* pMess, ULONG* Mend)
             pCom->Cy--;
             Console_roll_up();
         }
-        Snd_se_stad(0x2100000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x10, SE_2D), NULL);
 
         pCom->pMess++;
         if ((Speed != 0) && (Ret_flg != 0))

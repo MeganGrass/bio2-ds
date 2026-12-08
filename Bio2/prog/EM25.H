@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM25.H
  */
@@ -50,6 +51,20 @@ struct tagEM25_FREE
 // Em25 work kept in the enemy generic Free[] area; starts 4 bytes after ENEMY_WORK.Free.
 #define EF_OF(pE)   ((EM25_FREE*)&(pE)->Free[1])
 #define EF          EF_OF(pEm)
+
+// spider Type & 0xF values: where it starts
+#define TYPE_25_FLOOR   0
+#define TYPE_25_TENJO00 2   // ceiling
+#define TYPE_25_WALL00  4   // first wall value (4-11)
+#define TYPE_25_WALL10  6
+
+// type argument of Set_blood
+#define EM25_BLOOD_ROW       0x7F        // blood_id_tbl row
+#define EM25_BLOOD_AT_WATER  (1 << 7)    // world placement only: Y is moved to Water
+
+// Type argument of Set_poison
+#define EM25_POISON_TYPE     0x7F        // effect type byte, ESP_TYPE()
+#define EM25_POISON_WORLD    (1 << 7)    // spawn at a world position, not on the part matrix
 
 #ifdef OVL_28
 #define EM_MAIN     Em225
@@ -580,7 +595,7 @@ static LONG Ck_wall_other(ENEMY_WORK* pEm, SHORT r);
 static SHORT Ck_wall_to_pl(ENEMY_WORK* pEm, SHORT rot);
 
 /*
-    spawns the blood_id_tbl[type & 0x7F] effect on part `parts`, attached to it or at a
+    spawns the blood_id_tbl[type & EM25_BLOOD_ROW] effect on part `parts`, attached to it or at a
     Place-dependent offset (at water height if type has bit 0x80). the effect direction is
     computed from the enemy's position to itself, so it never varies
 */

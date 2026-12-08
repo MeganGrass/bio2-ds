@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM3E.C
  */
@@ -16,7 +17,9 @@
  */
 #include "EM3E.H"
 #include "EM_SUB.H"
+#include "JOINT.H"
 #include "MAIN.H"
+#include "DEF\FLAG.H"
 
 // objects of this file
 static CODE_PTR Em3e_routine_0[4] =
@@ -29,7 +32,7 @@ static CODE_PTR Em3e_routine_0[4] =
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    if (G.Stop_flg & 0x20000000)
+    if (G.Stop_flg & STOP_ENEMY_MOVE)
     {
         return;
     }
@@ -40,9 +43,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     *(ULONG*)&pEm->Routine_0 = 2;
-    *(ULONG*)&pEm->Move_no = 0;
+    SET_MOVE(pEm, 0, 0, 0);
 
-    Joint_move(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, 0);
+    Joint_move(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0));
 
     pEm->Neck_no = 0;
     pEm->nOba = 0;
@@ -51,10 +54,10 @@ static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     ((KAGE_WORK*)pEm->pKage_work)->Be_flg = 0;
 
-    pEm->Be_flg |= 0xA;
-    pEm->Type |= 0x4000;
+    pEm->Be_flg |= (EM_BE_DYING | SC_AT);
+    pEm->Type |= EM_TYPE_SCE_FLG;
 
-    ENEMY_FREE(pEm)[0] = 0;
+    ENEMY_FREE(pEm)[0] = JOINT_FWD;
     ENEMY_FREE(pEm)[1] = 0;
     ENEMY_FREE(pEm)[2] = 0;
     ENEMY_FREE(pEm)[3] = 0;
@@ -68,36 +71,36 @@ static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em3e_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    // ENEMY_FREE words: [0] = reverse-playback flag, [1] = motion played second
+    // ENEMY_FREE words: [0] = playback direction (JOINT_FWD / JOINT_REV), [1] = motion played second
     switch (pEm->Routine_1)
     {
     case 10:
-        ENEMY_FREE(pEm)[0] = 0;
+        ENEMY_FREE(pEm)[0] = JOINT_FWD;
         ENEMY_FREE(pEm)[1] = 1;
-        *(ULONG*)&pEm->Move_no = 0x70000;
+        SET_MOVE(pEm, 0, 0, 7);
         pEm->Routine_1 = 12;
         goto move2;
 
     case 11:
-        ENEMY_FREE(pEm)[0] = 1;
+        ENEMY_FREE(pEm)[0] = JOINT_REV;
         ENEMY_FREE(pEm)[1] = 0;
-        *(ULONG*)&pEm->Move_no = 0x70001;
+        SET_MOVE(pEm, 1, 0, 7);
         pEm->Routine_1 = 12;
 
     case 12:
     move2:
 
-        if (!Joint_move(pEm, Kan, Seq, (ENEMY_FREE(pEm)[0] << 16) | 0x200))
+        if (!Joint_move(pEm, Kan, Seq, JOINT_LATE(ENEMY_FREE(pEm)[0], 0x200)))
         {
             break;
         }
-        *(ULONG*)&pEm->Move_no = ENEMY_FREE(pEm)[1] + 0x70000;
+        SET_MOVE(pEm, ENEMY_FREE(pEm)[1], 0, 7);
         pEm->Routine_1 = 13;
 
     case 13:
     move:
 
-        if (Joint_move(pEm, Kan, Seq, (ENEMY_FREE(pEm)[0] << 16) | 0x200))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(ENEMY_FREE(pEm)[0], 0x200)))
         {
             pEm->Routine_0 = 2;
         }
@@ -105,7 +108,7 @@ static VOID Em3e_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     default:
         ENEMY_FREE(pEm)[0] = pEm->Routine_1 & 1;
-        *(ULONG*)&pEm->Move_no = (pEm->Routine_1 >> 1) + 0x70000;
+        SET_MOVE(pEm, pEm->Routine_1 >> 1, 0, 7);
         pEm->Routine_1 = 13;
         goto move;
     }

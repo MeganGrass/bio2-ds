@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OPENING.H
  */
@@ -84,7 +85,7 @@ VOID Opening_exit(VOID);
 
 /*
     background fade-in, called repeatedly: the first call starts the fade,
-    sets background mode 0 and selects draw mode 0 (this function); once the
+    sets BG_MODE_ROOM and selects draw mode 0 (this function); once the
     fade is done, selects idle draw mode 1 and clears OPENING_BG_FADE_IN
  */
 VOID Opening_bg_fade_in(VOID);
@@ -142,7 +143,7 @@ VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw);
 
 /*
     sets one Main.Fade[] entry directly: Kido = Ctrl, both tiles' colour =
-    Col, and both tiles' position and size from pPos[0] and pPos[1], or the
+    Col (RGB), and both tiles' position and size from pPos[0] and pPos[1], or the
     full 320x240 screen when pPos is NULL
  */
 VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\CONFIG.C
  */
@@ -21,10 +22,11 @@
 #include "PAD.H"
 #include "ROOM.H"
 #include "SND.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 #define CNF_SE(id) Snd_se_stad((id), NULL)
 
@@ -72,7 +74,7 @@ ULONG Cnf_unused_word = 0xAA867000;   // no code reads this
 #endif
 #endif
 
-UCHAR Cnf_status = 0;   // screen flags, bit list in CONFIG.H
+UCHAR Cnf_status = 0;   // screen flags, CNF_STAT_* in CONFIG.H
 UCHAR Bak_cut = 0;      // Cut_no saved on entry
 UCHAR Cnf_fo_frame = 0; // set on the first Config_fade_out_set frame
 UCHAR Cnf_se_chg_x = 0; // volume step, 1 or 10 once a volume key stays held
@@ -89,7 +91,7 @@ UCHAR Cnf_kido = 0;       // frame counter for the colour pulse
 UCHAR Cnf_ecltpad[4] = {0, 0, 0, 0};   // alignment padding
 USHORT Cnf_eclt[512] = {0};   // saved VRAM rows 510-511, 256 x 2 pixels
 UCHAR Cnf_r_no = 0;       // state index (0-5), dispatched by Config_tblj
-UCHAR Cnf_pad_md_sw = 0;  // copy of Pad_device_now
+UCHAR Cnf_pad_md_sw = PAD_DEVICE_NONE;  // copy of Pad_device_now
 UCHAR Cnf_mode_next = 0;  // option row to switch to
 ULONG B_rgb = 0;          // pulse colour (RGBC)
 VOID* pBak_light = NULL;   // saved pRoom->pLight
@@ -124,9 +126,9 @@ VOID Config_fade_in_wait(VOID)
     fade_st = Fade_status(0);
     if (fade_st != 0)
     {
-        Fade_set(0x200, 0, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
         Cnf_r_no = 1;
-        Cnf_status &= 0xF7;
+        Cnf_status &= ~CNF_STAT_ROW_CHANGE;
     }
 }
 
@@ -134,24 +136,24 @@ VOID Config_fade_out_set(VOID)
 {
     RECT rect;          // screen rectangle passed to Fade_adjust as the fade area
 
-    if ((Cnf_status & 8) != 0)
+    if ((Cnf_status & CNF_STAT_ROW_CHANGE) != 0)
     {
-        Fade_set(0x200, 0xC00, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0xC00, FADE_MASK_RGB, 1);
         if (Cnf_mode_next != 4 && Cnf_mode_naw != 4 && Cnf_mode_next != 1 && Cnf_mode_naw != 1)
         {
             *(ULONG*)&rect.x = 0x300000;
             *(ULONG*)&rect.w = 0x8F0140;
-            Fade_adjust(0, 0, 0xFFFFFF, &rect);
+            Fade_adjust(0, 0, RGB(255, 255, 255), &rect);
         }
         else
         {
-            Fade_adjust(0, 0, 0xFFFFFF, NULL);
+            Fade_adjust(0, 0, RGB(255, 255, 255), NULL);
         }
     }
     else
     {
-        Fade_set(0x200, 0x1800, 7, 1);
-        Fade_adjust(0, 0, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x1800, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0, RGB(255, 255, 255), NULL);
     }
     if (Cnf_fo_frame != 0)
     {
@@ -175,29 +177,29 @@ VOID Config_fade_out_wait(VOID)
 
     CNF_GET_SPR(Cnf_mode_naw, Cnf_cur[Cnf_mode_naw]).Be_flg = 5;
 
-    if ((Cnf_status & 8) != 0)
+    if ((Cnf_status & CNF_STAT_ROW_CHANGE) != 0)
     {
-        Fade_set(0x200, -0xC00, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0xC00, FADE_MASK_RGB, 1);
 
         if (Cnf_mode_next == 1 || Cnf_mode_naw == 1 || Cnf_mode_next == 4 || Cnf_mode_naw == 4)
         {
             if (Cnf_mode_next == 4 || Cnf_mode_next == 1)
             {
                 // entering row 1 or 4: load that screen's TIM (state 5)
-                Bg_set_mode(2, 0);
-                Cnf_status |= 1;
-                Bg_set_mode(0, 0);
+                Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
+                Cnf_status |= CNF_STAT_HIDE_BG;
+                Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
                 if (Cnf_mode_next == 4)
                 {
                     Cnf_lit = 1;
                 }
                 else
                 {
-                    if (Cnf_pad_md_sw == 7)
+                    if (Cnf_pad_md_sw == PAD_DEVICE_ANALOG)
                     {
                         Cnf_lit = 2;
                     }
-                    if (Cnf_pad_md_sw == 4)
+                    if (Cnf_pad_md_sw == PAD_DEVICE_DIGITAL)
                     {
                         Cnf_lit = 0;
                     }
@@ -206,27 +208,27 @@ VOID Config_fade_out_wait(VOID)
             }
             else
             {
-                // leaving row 1 or 4: clear Cnf_status bit 0 and go to state 0
-                Bg_set_mode(2, 0);
+                // leaving row 1 or 4: clear CNF_STAT_HIDE_BG and go to state 0
+                Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
                 Cnf_r_no = 0;
-                Cnf_status &= 0xFE;
+                Cnf_status &= ~CNF_STAT_HIDE_BG;
             }
-            Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
+            Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), NULL);
         }
         else
         {
             // neither row is 1 or 4: fade back in over the partial area and go to state 0
             *(ULONG*)&rect.x = 0x300000;
             *(ULONG*)&rect.w = 0x8F0140;
-            Fade_adjust(0, 0x7FFF, 0xFFFFFF, &rect);
+            Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), &rect);
             Cnf_r_no = 0;
         }
         Cnf_mode_naw = Cnf_mode_next;
     }
     else
     {
-        Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7FFF, 0, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x7FFF, RGB(0, 0, 0), NULL);
         Cnf_r_no = 4;
     }
 }
@@ -241,19 +243,19 @@ VOID Config_init(VOID)
 
     Cnf_debug = 0;
     Task_suspend(0);
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
 
     cbuf_save = G.Cbuf_id;
     G.Cbuf_id = 0;
-    Fade_adjust(0, 0x7FFF, 0, NULL);
+    Fade_adjust(0, 0x7FFF, RGB(0, 0, 0), NULL);
     G.Cbuf_id = 1;
-    Fade_adjust(0, 0x7FFF, 0, NULL);
+    Fade_adjust(0, 0x7FFF, RGB(0, 0, 0), NULL);
 
     G.Cbuf_id = cbuf_save;
     Cnf_scrl_old = Main.Scrl_type;
     Main.Scrl_type = 0;
 
-    Pad_rep_set(0xF00C, 0x40C);
+    Pad_rep_set(PAD_L1 | PAD_R1 | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, PAD_REP_TIME(12, 4));
     SetGeomScreen(0xD0);
     SetGeomOffset(0, 0);
     Main.Vloop = 0;
@@ -267,22 +269,22 @@ VOID Config_init(VOID)
     Bak_cut = (UCHAR)G.SaveData.Cut_no;
 
 #ifdef LOCALE_JA_JP
-    if ((G.Sound_mode & 0x80) != 0)
+    if ((G.Sound_mode & SOUND_MODE_PAD_VIB) != 0)
     {
-        Cnf_status = 0x80;
+        Cnf_status = CNF_STAT_PAD_VIB;
     }
-    if ((G.SaveData.Weapon_mugen & 1) != 0)
+    if ((G.SaveData.Weapon_mugen & MUGEN_MANUAL_AIM) != 0)
     {
-        Cnf_status |= 0x40;
+        Cnf_status |= CNF_STAT_MANUAL_AIM;
     }
-    if ((G.SaveData.Weapon_mugen & 0xFFFFDF00) != 0)
+    if ((G.SaveData.Weapon_mugen & MUGEN_CHEAT) != 0)
     {
-        Cnf_status |= 0x20;
+        Cnf_status |= CNF_STAT_CHEAT;
     }
 #else
-    if ((G.Sound_mode & 0x20) != 0)
+    if ((G.Sound_mode & SOUND_MODE_CHEAT) != 0)
     {
-        Cnf_status = 0x20;
+        Cnf_status = CNF_STAT_CHEAT;
     }
 #endif
 
@@ -332,13 +334,13 @@ VOID Config_init(VOID)
     LoadImage(&rect1, CNF_PAL_BUF);
     DrawSync(0);
 
-    while (Pad_device_now == 0)
+    while (Pad_device_now == PAD_DEVICE_NONE)
     {
         Task_sleep(1);
     }
 
     Cnf_pad_md_sw = Pad_device_now;
-    Fade_set(0x200, -0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
 }
 
 VOID Config_exit(VOID)
@@ -348,7 +350,7 @@ VOID Config_exit(VOID)
     TIM_IMAGE tim_image;   // unused; reserves stack space
 
     ret = Cd_read(CORE01_TIM, CNF_TIM_BUF, 1, (UCHAR*)"CORE01_TIM_LD");
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
 
     if (ret == 0xFFFFFFFF)
     {
@@ -367,28 +369,28 @@ VOID Config_exit(VOID)
 
     Main.Scrl_type = Cnf_scrl_old;
 
-    if ((Cnf_status & 0x10) != 0)
+    if ((Cnf_status & CNF_STAT_SOFT_RESET) != 0)
     {
         G.System_flg |= SYS_RESET;
     }
 
     // G.Sound_mode is stored after each of the two tests
-    if ((G.SaveData.Weapon_mugen & 1) != 0)
+    if ((G.SaveData.Weapon_mugen & MUGEN_MANUAL_AIM) != 0)
     {
-        G.Sound_mode |= 0x40;
+        G.Sound_mode |= SOUND_MODE_MANUAL_AIM;
     }
     else
     {
-        G.Sound_mode &= 0xBF;
+        G.Sound_mode &= ~SOUND_MODE_MANUAL_AIM;
     }
 
-    if ((G.SaveData.Weapon_mugen & 0xFFFFDF00) != 0)
+    if ((G.SaveData.Weapon_mugen & MUGEN_CHEAT) != 0)
     {
-        G.Sound_mode |= 0x20;
+        G.Sound_mode |= SOUND_MODE_CHEAT;
     }
     else
     {
-        G.Sound_mode &= 0xDF;
+        G.Sound_mode &= ~SOUND_MODE_CHEAT;
     }
 
     if ((G.System_flg & SYS_CONFIG) == 0)
@@ -400,7 +402,7 @@ VOID Config_exit(VOID)
         SetGeomOffset(0xA0, 0x78);
         SetGeomScreen((UINT)(G.pRoom->pRcut[G.SaveData.Cut_no].ViewR >> 7));
         Main.Bg_chg_flg = 2;
-        Bg_set_mode(0, 0);
+        Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     }
 
     Task_signal(0);
@@ -409,7 +411,7 @@ VOID Config_exit(VOID)
 
 VOID Config_padd_main(VOID)
 {
-    if ((Cnf_status & 0xC) == 0)
+    if ((Cnf_status & (CNF_STAT_LEAVING | CNF_STAT_ROW_CHANGE)) == 0)
     {
         if ((G.Padd1_trg & PAD_SELECT) != 0)
         {
@@ -430,7 +432,7 @@ VOID Config_padd_opt(VOID)
     if ((G.Key_trg & KEY_CANCEL) != 0)
     {
         Cnf_r_no = 2;
-        Cnf_status |= 4;
+        Cnf_status |= CNF_STAT_LEAVING;
         CNF_SE(SOUND_CORE_CANCEL);
     }
     else if ((G.Key_trg & KEY_CONFIRM) != 0)
@@ -438,13 +440,13 @@ VOID Config_padd_opt(VOID)
         if (Cnf_cur[Cnf_mode_naw] == 5)
         {
             Cnf_r_no = 2;
-            Cnf_status |= 4;
+            Cnf_status |= CNF_STAT_LEAVING;
             CNF_SE(SOUND_CORE_CANCEL);
         }
         else
         {
             Cnf_r_no = 2;
-            Cnf_status |= 8;
+            Cnf_status |= CNF_STAT_ROW_CHANGE;
             CNF_SE(SOUND_CORE_CONFIRM);
             Cnf_kido = 0;
             B_rgb = 0x2C808080;
@@ -457,13 +459,13 @@ VOID Config_padd_opt(VOID)
 
             case 1:
                 // key configuration sub-screen
-                if ((G.SaveData.Weapon_mugen & 1) != 0)
+                if ((G.SaveData.Weapon_mugen & MUGEN_MANUAL_AIM) != 0)
                 {
-                    Cnf_status |= 0x40;
+                    Cnf_status |= CNF_STAT_MANUAL_AIM;
                 }
                 else
                 {
-                    Cnf_status &= 0xBF;
+                    Cnf_status &= ~CNF_STAT_MANUAL_AIM;
                 }
                 pSt1 = &Cnf_st[1];
                 Cnf_cdd = Cnf_cur[1] = G.SaveData.Key_idx;   // one chained assignment of Cnf_cursorx2 and Cnf_cur[1], not two
@@ -471,7 +473,7 @@ VOID Config_padd_opt(VOID)
                 Cnf_work[pSt1->Moji_tbl_top + 1].Be_flg = 0;
                 Cnf_work[pSt1->Moji_tbl_top + 2].Be_flg = 0;
                 Cnf_work[pSt1->Moji_tbl_top + Cnf_cdd].Be_flg = 5;
-                while (Pad_device_now == 0)
+                while (Pad_device_now == PAD_DEVICE_NONE)
                 {
                     Task_sleep(1);
                 }
@@ -479,20 +481,20 @@ VOID Config_padd_opt(VOID)
                 return;
 
             case 2:
-                // vibration sub-screen: Sound_mode bit 0x80 means vibration off (cursor 1)
-                if ((G.Sound_mode & 0x80) != 0)
+                // vibration sub-screen: SOUND_MODE_PAD_VIB puts the cursor on 1
+                if ((G.Sound_mode & SOUND_MODE_PAD_VIB) != 0)
                 {
                     CNF_GET_SPR(2, 0).Be_flg = 5;
                     CNF_GET_SPR(2, 1).Be_flg = 1;
                     Cnf_cur[Cnf_mode_next] = 1;
-                    Cnf_status |= 0x80;
+                    Cnf_status |= CNF_STAT_PAD_VIB;
                 }
                 else
                 {
                     CNF_GET_SPR(2, 0).Be_flg = 1;
                     CNF_GET_SPR(2, 1).Be_flg = 5;
                     Cnf_cur[Cnf_mode_next] = 0;
-                    Cnf_status &= 0x7F;
+                    Cnf_status &= ~CNF_STAT_PAD_VIB;
                 }
                 return;
 
@@ -502,12 +504,12 @@ VOID Config_padd_opt(VOID)
                 Cnf_se_ctr_c = 0;
                 Config_suuji(0, Volume_Bgm, Cnf_mode_next);
                 Config_suuji(3, Volume_Se, Cnf_mode_next);
-                if ((G.Sound_mode & 1) != 0)
+                if ((G.Sound_mode & SOUND_MODE_MONO) != 0)
                 {
                     Cnf_cur[Cnf_mode_next] = 4;
                     return;
                 }
-                // stereo selected (bit 0 clear): falls through to the cursor reset of cases 4 and 5
+                // stereo selected (SOUND_MODE_MONO clear): falls through to the cursor reset of cases 4 and 5
             case 4:
             case 5:
                 Cnf_cur[Cnf_mode_next] = 0;
@@ -558,46 +560,46 @@ VOID Config_padd_con(VOID)
 {
     if ((G.System_flg & SYS_IN_GAME) != 0)
     {
-        // with R1 (0x8) held, Square (0x80) as the only new press counts up; the tenth toggles the cheat state
-        if ((G.Padd & 8) != 0 && G.Padd_trg == 0x80)
+        // with R1 held, Square as the only new press counts up; the tenth toggles the cheat state
+        if ((G.Padd & PAD_R1) != 0 && G.Padd_trg == PAD_SQUARE)
         {
             Cnf_cheat_sw++;
             if (Cnf_cheat_sw < 10)
             {
                 return;
             }
-            if ((Cnf_status & 0x20) != 0)
+            if ((Cnf_status & CNF_STAT_CHEAT) != 0)
             {
-                Cnf_status &= 0xDF;
-                G.SaveData.Weapon_mugen &= 0x20FF;
+                Cnf_status &= ~CNF_STAT_CHEAT;
+                G.SaveData.Weapon_mugen &= ~MUGEN_CHEAT;
             }
             else
             {
-                Cnf_status |= 0x20;
-                G.SaveData.Weapon_mugen |= 0xFFFFDF00;
+                Cnf_status |= CNF_STAT_CHEAT;
+                G.SaveData.Weapon_mugen |= MUGEN_CHEAT;
                 CNF_SE(SOUND_CORE_CONFIRM);
             }
             Cnf_cheat_sw = 0;
             return;
         }
-        if ((G.Padd & 8) == 0 || G.Padd_trg != 0)
+        if ((G.Padd & PAD_R1) == 0 || G.Padd_trg != 0)
         {
             Cnf_cheat_sw = 0;
         }
     }
 
 #ifdef LOCALE_JA_JP
-    // Start toggles the AUTO/MANUAL aim choice (Cnf_status bit 0x40), stored on confirm
+    // Start toggles the AUTO/MANUAL aim choice (CNF_STAT_MANUAL_AIM), stored on confirm
     if (((G.System_flg & SYS_ALT_DATA_SET) == 0) && ((G.Padd1_trg & PAD_START) != 0))
     {
         CNF_SE(SOUND_CORE_CONFIRM);
-        if ((Cnf_status & 0x40) == 0)
+        if ((Cnf_status & CNF_STAT_MANUAL_AIM) == 0)
         {
-            Cnf_status |= 0x40;
+            Cnf_status |= CNF_STAT_MANUAL_AIM;
         }
         else
         {
-            Cnf_status &= 0xBF;
+            Cnf_status &= ~CNF_STAT_MANUAL_AIM;
         }
     }
 #endif
@@ -606,15 +608,15 @@ VOID Config_padd_con(VOID)
     // an unchanged, connected pad mode is stored back
     if (Cnf_pad_md_sw == Pad_device_now)
     {
-        if (Pad_device_now != 0)
+        if (Pad_device_now != PAD_DEVICE_NONE)
         {
             Cnf_pad_md_sw = Pad_device_now;
         }
     }
-    else if (Pad_device_now != 0)
+    else if (Pad_device_now != PAD_DEVICE_NONE)
     {
         Cnf_r_no = 2;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         CNF_SE(SOUND_CORE_CONFIRM);
         B_rgb = 0x2C808080;
         Cnf_kido = 0;
@@ -629,7 +631,7 @@ VOID Config_padd_con(VOID)
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         CNF_SE(SOUND_CORE_CANCEL);
         return;
     }
@@ -637,33 +639,33 @@ VOID Config_padd_con(VOID)
     if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
 #ifdef LOCALE_JA_JP
-        // accept: store the key-config index; Weapon_mugen bit 0 takes the aim choice. the sound
+        // accept: store the key-config index; MUGEN_MANUAL_AIM takes the aim choice. the sound
         // played is the cancel one
-        if ((Cnf_status & 0x40) != 0)
+        if ((Cnf_status & CNF_STAT_MANUAL_AIM) != 0)
         {
-            G.SaveData.Weapon_mugen |= 1;
+            G.SaveData.Weapon_mugen |= MUGEN_MANUAL_AIM;
         }
         else
         {
-            G.SaveData.Weapon_mugen &= 0xFFFFFFFE;
+            G.SaveData.Weapon_mugen &= ~MUGEN_MANUAL_AIM;
         }
 #else
-        // accept: store the key-config index; Weapon_mugen bit 0 is cleared for index 2 and set
+        // accept: store the key-config index; MUGEN_MANUAL_AIM is cleared for index 2 and set
         // otherwise. the sound played is the cancel one
         if (Cnf_cdd == 2)
         {
-            G.SaveData.Weapon_mugen &= 0xFFFFFFFE;
+            G.SaveData.Weapon_mugen &= ~MUGEN_MANUAL_AIM;
         }
         else
         {
-            G.SaveData.Weapon_mugen |= 1;
+            G.SaveData.Weapon_mugen |= MUGEN_MANUAL_AIM;
         }
 #endif
         Cnf_r_no = 2;
         B_rgb = 0x2C808080;
         Cnf_kido = 0;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         G.SaveData.Key_idx = Cnf_cdd;
         Main.Key_idx = Cnf_cdd;
         CNF_SE(SOUND_CORE_CANCEL);
@@ -761,27 +763,27 @@ VOID Config_padd_vib(VOID)
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         CNF_SE(SOUND_CORE_CANCEL);
     }
     else if ((G.Key_trg & KEY_CONFIRM) != 0)
     {
-        if ((Cnf_status & 0x80) != 0)
+        if ((Cnf_status & CNF_STAT_PAD_VIB) != 0)
         {
-            G.Sound_mode |= 0x80;
+            G.Sound_mode |= SOUND_MODE_PAD_VIB;
         }
         else
         {
             Pad_vib_set0(0xF, 0);
             Pad_vib_set1(0xF, 0xFF, 0);
-            G.Sound_mode &= 0x7F;
+            G.Sound_mode &= ~SOUND_MODE_PAD_VIB;
         }
         CNF_SE(SOUND_CORE_CONFIRM);
         Cnf_r_no = 2;
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
     }
     else if ((G.System_flg & SYS_PAD_REPEAT) != 0)
     {
@@ -796,7 +798,7 @@ VOID Config_padd_vib(VOID)
                 {
                     CNF_SE(SOUND_CORE_CURSOR);
                 }
-                if ((Cnf_status & 0x80) != 0)
+                if ((Cnf_status & CNF_STAT_PAD_VIB) != 0)
                 {
                     Cnf_cur[Cnf_mode_naw] = 1;
                 }
@@ -826,7 +828,7 @@ VOID Config_padd_vib(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, Cnf_cur[Cnf_mode_naw]).Be_flg = 5;
                 if (Cnf_cur[Cnf_mode_naw] != 1)
                 {
-                    Cnf_status |= 0x80;
+                    Cnf_status |= CNF_STAT_PAD_VIB;
                     CNF_SE(SOUND_CORE_CURSOR);
                 }
                 Cnf_cur[Cnf_mode_naw] = 1;
@@ -838,7 +840,7 @@ VOID Config_padd_vib(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, Cnf_cur[Cnf_mode_naw]).Be_flg = 5;
                 if (Cnf_cur[Cnf_mode_naw] != 0)
                 {
-                    Cnf_status &= 0x7F;
+                    Cnf_status &= ~CNF_STAT_PAD_VIB;
                     CNF_SE(SOUND_CORE_CURSOR);
                 }
                 Cnf_cur[Cnf_mode_naw] = 0;
@@ -850,7 +852,7 @@ VOID Config_padd_vib(VOID)
 VOID Config_padd_snd(VOID)
 {
     UCHAR cur_now;      // current cursor row of the active menu
-    ULONG mode;         // working copy of G.Sound_mode while its mono bit (bit 0) is cleared or set
+    ULONG mode;         // working copy of G.Sound_mode while SOUND_MODE_MONO is cleared or set
 
     Config_suuji(0, Volume_Bgm, Cnf_mode_naw);
     Config_suuji(3, Volume_Se, Cnf_mode_naw);
@@ -862,7 +864,7 @@ VOID Config_padd_snd(VOID)
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         CNF_SE(SOUND_CORE_CANCEL);
         return;
     }
@@ -949,7 +951,7 @@ VOID Config_padd_snd(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, 0).Be_flg = 5;
                 Cnf_cur[Cnf_mode_naw] = 0;
                 mode = G.Sound_mode;
-                mode &= 0xFE;
+                mode &= (UCHAR)~SOUND_MODE_MONO;
                 G.Sound_mode = mode;
                 Snd_sys_stereo(mode);
                 CNF_SE(SOUND_CORE_CURSOR);
@@ -991,7 +993,7 @@ VOID Config_padd_snd(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, 4).Be_flg = 5;
                 Cnf_cur[Cnf_mode_naw] = 0;
                 mode = G.Sound_mode;
-                mode &= 0xFE;
+                mode &= (UCHAR)~SOUND_MODE_MONO;
                 G.Sound_mode = mode;
                 Snd_sys_stereo(mode);
                 CNF_SE(SOUND_CORE_CURSOR);
@@ -1010,7 +1012,7 @@ VOID Config_padd_snd(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, 0).Be_flg = 5;
                 Cnf_cur[Cnf_mode_naw] = 4;
                 mode = G.Sound_mode;
-                mode |= 1;
+                mode |= SOUND_MODE_MONO;
                 G.Sound_mode = mode;
                 Snd_sys_stereo(mode);
                 CNF_SE(SOUND_CORE_CURSOR);
@@ -1050,7 +1052,7 @@ VOID Config_padd_snd(VOID)
                 CNF_GET_SPR(Cnf_mode_naw, 4).Be_flg = 5;
                 Cnf_cur[Cnf_mode_naw] = 0;
                 mode = G.Sound_mode;
-                mode |= 1;
+                mode |= SOUND_MODE_MONO;
                 G.Sound_mode = mode;
                 Snd_sys_stereo(mode);
                 CNF_SE(SOUND_CORE_CURSOR);
@@ -1105,7 +1107,7 @@ VOID Config_padd_clr(VOID)
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         Main.Scrl_type = Main.Scrl_type;   // reloaded and stored back unchanged
         if ((G.Key_trg & KEY_CONFIRM) != 0)
         {
@@ -1126,7 +1128,7 @@ VOID Config_padd_res(VOID)
         Cnf_kido = 0;
         B_rgb = 0x2C808080;
         Cnf_mode_next = 0;
-        Cnf_status |= 8;
+        Cnf_status |= CNF_STAT_ROW_CHANGE;
         CNF_SE(SOUND_CORE_CANCEL);
     }
     else if ((G.Key_trg & KEY_CONFIRM) != 0)
@@ -1135,7 +1137,7 @@ VOID Config_padd_res(VOID)
         if (Cnf_cur[Cnf_mode_naw] == 1)
         {
             Cnf_r_no = 2;
-            Cnf_status |= 0x10;
+            Cnf_status |= CNF_STAT_SOFT_RESET;
         }
         else
         {
@@ -1143,7 +1145,7 @@ VOID Config_padd_res(VOID)
             Cnf_kido = 0;
             B_rgb = 0x2C808080;
             Cnf_mode_next = 0;
-            Cnf_status |= 8;
+            Cnf_status |= CNF_STAT_ROW_CHANGE;
         }
     }
     else if ((G.System_flg & SYS_PAD_REPEAT) != 0)
@@ -1217,8 +1219,8 @@ VOID Config_move(VOID)
         Cnf_work[11].Be_flg = 0x40;
         Cnf_work[12].Be_flg = 0x40;
         Cnf_work[G.SaveData.Key_idx + 6].Be_flg = 0x41;
-        Cnf_work[(G.Sound_mode & 1) + 9].Be_flg = 0x41;
-        Cnf_work[(G.Sound_mode >> 7) + 0xB].Be_flg = 0x41;
+        Cnf_work[(G.Sound_mode & SOUND_MODE_MONO) + 9].Be_flg = 0x41;
+        Cnf_work[(G.Sound_mode >> SOUND_MODE_VIB_FLG) + 0xB].Be_flg = 0x41;
         break;
     case 1:
         base1 = Cnf_st[1].Moji_tbl_top + 8;
@@ -1235,7 +1237,7 @@ VOID Config_move(VOID)
                 (UCHAR)((Botan_offset[Cnf_cdd] >> r0) & 1);
         } while (r0 != 0);
 #ifdef LOCALE_JA_JP
-        if (((G.System_flg & SYS_ALT_DATA_SET) != 0) || ((Cnf_status & 0x40) != 0))
+        if (((G.System_flg & SYS_ALT_DATA_SET) != 0) || ((Cnf_status & CNF_STAT_MANUAL_AIM) != 0))
         {
             Cnf_work[CNF_SPR_AIM_MANUAL].Be_flg = 1;
             Cnf_work[CNF_SPR_AIM_AUTO].Be_flg = 0;
@@ -1248,7 +1250,7 @@ VOID Config_move(VOID)
 #endif
         break;
     case 2:
-        if ((Cnf_status & 0x80) != 0)
+        if ((Cnf_status & CNF_STAT_PAD_VIB) != 0)
         {
             CNF_GET_SPR(2, 1).Be_flg = 5;
             CNF_GET_SPR(Cnf_mode_naw, 1).Be_flg = 1;
@@ -1262,7 +1264,7 @@ VOID Config_move(VOID)
     case 3:
         if (Cnf_cursorx0 == 0)
         {
-            if ((G.Sound_mode & 1) != 0)
+            if ((G.Sound_mode & SOUND_MODE_MONO) != 0)
             {
                 Cnf_cursorx0 = 4;
             }
@@ -1328,7 +1330,7 @@ VOID Config_main_trans(VOID)
                 {
                     rgb = 0x2C505050;
                 }
-                if ((Cnf_status & 0x20) != 0)
+                if ((Cnf_status & CNF_STAT_CHEAT) != 0)
                 {
                     if (pc == &Cnf_work[CNF_SPR_AIM_MANUAL])
                     {
@@ -1347,7 +1349,7 @@ VOID Config_main_trans(VOID)
                 {
                     rgb = 0x2EFF5858;
                 }
-                flg = ((Cnf_status & 2) == 0) ? 0x7F80 : 0;
+                flg = ((Cnf_status & CNF_STAT_HIDE_ROW) == 0) ? 0x7F80 : 0;
             }
             else
             {
@@ -1376,7 +1378,7 @@ VOID Config_main_trans(VOID)
                         }
                     }
                 }
-                if ((Cnf_status & 1) != 0)
+                if ((Cnf_status & CNF_STAT_HIDE_BG) != 0)
                 {
                     flg = 0;
                 }

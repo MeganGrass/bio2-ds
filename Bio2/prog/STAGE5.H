@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\STAGE5.H
  */
@@ -14,8 +15,8 @@
 #include "DEF\TYPES.H"
 
  /*
-	 points the BS size, checksum and XA sector tables at stage 5's
-	 data, then ends the task
+     points the BS size, checksum and XA sector tables at stage 5's
+     data, then ends the task
  */
 VOID Stage5(VOID);
 

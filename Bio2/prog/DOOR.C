@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DOOR.C
  */
@@ -32,6 +33,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\SCENARIO.H"
 
 // the door data, work and sound header buffers have no pointer variable: each is addressed as a
 // constant (DOOR_DATA_ADDR / DOOR_MEM_ADDR / DOOR_SND_HEAD_ADDR in DEF\MEM_MAP.H)
@@ -142,7 +144,7 @@ UCHAR Fade_rtn;     // tentative definition (real definition is in SND.C)
 #ifdef LOCALE_JA_JP
 #define DOOR_MSG_ATTR 0
 #else
-#define DOOR_MSG_ATTR 0x4000
+#define DOOR_MSG_ATTR MOJI_PROPORTIONAL
 #endif
 
 VOID Door_main(VOID)
@@ -187,7 +189,7 @@ VOID Door_init(VOID)
         *a0 = 0;
     }
 
-    *(USHORT*)&G.Ctpage = 0x1F15;     // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
+    Set_Ctpage(21, 31);
 
     // relocate the door data header (file-relative offsets); the pre-packet area starts at the TIM's
     // address, which is reused once the TIM has been mapped to VRAM
@@ -231,11 +233,11 @@ VOID Door_init(VOID)
     Event_init(Sce.Sce_task + 10, 0);
     SetGeomScreen(0x122);
     Set_view(Camera.View_p, Camera.View_r);
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
 
-    G.SaveData.DSce_work[0] = (G.pSce_aot_on)->Door_type & 0xFF7F;
+    G.SaveData.DSce_work[0] = (G.pSce_aot_on)->Door_type & (0xFFFF & ~NOBU2);
     G.SaveData.DSce_work[1] = 1;
-    G.SaveData.DSce_work[2] = (G.pSce_aot_on)->Door_type & 0x80;
+    G.SaveData.DSce_work[2] = (G.pSce_aot_on)->Door_type & NOBU2;
     G.SaveData.DSce_work[3] = (SHORT)(G.pSce_aot_on)->Dtex_type;
 
     pDoor->Sound_flg = 0;
@@ -251,7 +253,7 @@ VOID Door_move(VOID)
         Task_sleep(1);
     }
 
-    if ((pDwork[0]->Attribute2 & 0x8000) == 0)
+    if ((pDwork[0]->Attribute2 & DOOR_ATTR2_VLOOP_GATE) == 0)
     {
         Main.Vloop = 0;
     }
@@ -265,9 +267,9 @@ VOID Door_move(VOID)
         Door_scheduler_main();
         Door_Trans();
 
-        // print lock message overlays: Ctr2 - 0x29 must fall inside a 0xDB-wide window for the text to show;
+        // print lock message overlays: the text shows while Ctr2 is in 0x29..0x103;
         // the lock text is picked from DSce_work[3] (Dtex_type) 0x32 or 0x34
-        if ((ULONG)(pDoor->Ctr2 - 0x29) < 0xDB)
+        if (pDoor->Ctr2 >= 0x29 && pDoor->Ctr2 <= 0x103)
         {
             if (G.SaveData.DSce_work[3] == 0x32)
             {
@@ -346,12 +348,12 @@ Door_exit_wait:
         goto Door_exit_wait;
     }
 
-    Fade_set(0x200, 0, 7, 1);
-    Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+    Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), NULL);
 
     if (pDoor->Sound_flg != 0)
     {
-        Snd_se_stad(0x10000, (VECTOR*)&G.Player.Pos_x);
+        Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x01, SE_2D), (VECTOR*)&G.Player.Pos_x);
     }
 
     Main.Vloop = 0x02;
@@ -393,7 +395,7 @@ static VOID Door_Trans(VOID)
             RotMatrix((SVECTOR*)&pCdwork->Cdir_x, pMtx_tmp = (MATRIX*)pCdwork->M);
 
             // set ambient light colour
-            if (pCdwork->Attribute2 & 0x1000)
+            if (pCdwork->Attribute2 & DOOR_ATTR2_BRIGHT_AMBIENT)
             {
                 gte_SetBackColor(0x88, 0x88, 0x88);
             }
@@ -418,8 +420,8 @@ static VOID Door_Trans(VOID)
             gte_stclmv((MATRIX*)&pMtx_work->m[0][2]);
             gte_SetLightMatrix(pMtx_work);
 
-            // step the brightness animation if flag 0x100 is set
-            if (pCdwork->Attribute2 & 0x100)
+            // step the brightness animation
+            if (pCdwork->Attribute2 & DOOR_ATTR2_FRAME_ANIM)
             {
                 pCdwork->Free += 8;
                 pCdwork->Free &= 0x1FF;
@@ -479,23 +481,23 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
     register ULONG Vz_temp;            // vertex z, rescaled for the optional perspective warp
     ULONG Ot_work;             // receives the average Z, then the old OT link entry
     LONG Nclip_z;               // gte_nclip's result; negative means a back face
-    UCHAR poly_code;            // Attribute2 >> 13; only its bit 1 (Attribute2 bit 14) goes into the colour code
+    UCHAR poly_code;            // Attribute2 shifted down; only its DOOR_ATTR2_COLOR_ALT bit goes into the colour code
     ULONG Tag_word;              // fixed OT-link tag bits ORed into each linked packet word
 
-    // when Ctr2 reaches Type: OT select 0xC0 loses bit 0x80, any other value gains it
-    if (((pDoorwork->Attribute2 & 0x400) != 0) && (pDoor->Ctr2 == pDoorwork->Type))
+    // when Ctr2 reaches Type: select DOOR_ATTR2_OT_1 loses DOOR_ATTR2_OT_HI, any other value gains it
+    if (((pDoorwork->Attribute2 & DOOR_ATTR2_OT_SWITCH) != 0) && (pDoor->Ctr2 == pDoorwork->Type))
     {
-        if ((pDoorwork->Attribute2 & 0xC0) == 0xC0)
+        if ((pDoorwork->Attribute2 & DOOR_ATTR2_OT_MASK) == DOOR_ATTR2_OT_1)
         {
-            pDoorwork->Attribute2 &= 0xFF7F;
+            pDoorwork->Attribute2 &= ~DOOR_ATTR2_OT_HI;
         }
         else
         {
-            pDoorwork->Attribute2 |= 0x80;
+            pDoorwork->Attribute2 |= DOOR_ATTR2_OT_HI;
         }
     }
 
-    poly_code = pDoorwork->Attribute2 >> 13;
+    poly_code = pDoorwork->Attribute2 >> DOOR_ATTR2_COLOR_SHIFT;
 
     pPoly_cur = (POLY_GT3*)mw->pPacket + G.Cbuf_id;
     pVer_base = (SVECTOR*)Tmd->ver_top;
@@ -503,7 +505,7 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
     pPrim_iter = (SHORT*)Tmd->prim_top;
     Poly_left = Tmd->n_poly;
 
-    ((CVECTOR*)&mw->Poly_rgb)->cd = (poly_code & 2) | 0x34;
+    ((CVECTOR*)&mw->Poly_rgb)->cd = (poly_code & (DOOR_ATTR2_COLOR_ALT >> DOOR_ATTR2_COLOR_SHIFT)) | 0x34;
     gte_ldrgb((CVECTOR*)&mw->Poly_rgb);
 
     Mask = 0xFFFFFF;
@@ -517,7 +519,7 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
     {
         // optional z scale of the three vertices; the result is written back into the TMD vertex
         // table, so it accumulates over frames
-        if ((pDoorwork->Attribute2 & 0x2000) != 0)
+        if ((pDoorwork->Attribute2 & DOOR_ATTR2_PERSPECTIVE_WARP) != 0)
         {
             Vz_temp = s1->vz;
             Vz_temp *= G.SaveData.Sce_work[0];
@@ -540,7 +542,7 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
         Poly_left--;
 
         // save verts for DivideGT3 if subdivision active
-        if ((pDoorwork->Attribute2 & 0x20) != 0)
+        if ((pDoorwork->Attribute2 & DOOR_ATTR2_SUBDIV_ACTIVE) != 0)
         {
             pDoor->V0 = *s3;
             pDoor->V1 = *s1;
@@ -585,22 +587,22 @@ VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd)
 
         if (Ot_work >> 6)
         {
-            switch (pDoorwork->Attribute2 & 0xC0)
+            switch (pDoorwork->Attribute2 & DOOR_ATTR2_OT_MASK)
             {
-            case 0xC0:
+            case DOOR_ATTR2_OT_1:
                 pOt_entry = G.pOt1;
                 pOt_entry += Ot_work >> 7;
                 break;
-            case 0x80:
+            case DOOR_ATTR2_OT_1_NEAR:
                 pOt_entry = G.pOt1;
                 pOt_entry += DOOR_OT_NEAR_ENTRY + (Ot_work >> 7);
                 break;
-            case 0x40:
+            case DOOR_ATTR2_OT_2:
                 pOt_entry = G.pOt2;
                 pOt_entry += Ot_work >> 12;
             }
 
-            if ((pDoorwork->Attribute2 & 0x20) != 0)
+            if ((pDoorwork->Attribute2 & DOOR_ATTR2_SUBDIV_ACTIVE) != 0)
             {
                 // subdivided polygon via DivideGT3; all three colour arguments are vertex 0's colour
                 pDoor->pPackettop = (POLY_GT3*)DivideGT3(
@@ -667,9 +669,9 @@ ULONG Door_model_set(SCE_TASK* pSce)
     pDwork_slot->Cdir_z = pData->Cdir_z;
 
     // choose reference matrix: world or parent door slot
-    if ((Free_flg & 0x10) != 0)
+    if ((Free_flg & DOOR_ATTR2_PARENT) != 0)
     {
-        pMat = &pDwork[Free_flg & 0xF]->Workm;
+        pMat = &pDwork[Free_flg & DOOR_ATTR2_PARENT_MASK]->Workm;
     }
     else
     {
@@ -677,7 +679,7 @@ ULONG Door_model_set(SCE_TASK* pSce)
     }
     pDwork_slot->pSuper = (ULONG*)pMat;
 
-    if ((Free_flg & 0x800) != 0)
+    if ((Free_flg & DOOR_ATTR2_EXIT_SOUND) != 0)
     {
         pDoor->Sound_flg = 1;
     }
@@ -699,7 +701,7 @@ VOID Door_snd_trans(VOID)
     SHORT Vab_ret;          // SsVabOpenHeadSticky/SsVabTransBody/SsVabTransCompleted's return value
     ULONG* Address;         // sound data load address, sized back from DOOR_DATA_ADDR
     tagCD* pCd;             // local alias for the global Cd
-    SCHAR* pVab;            // signed-char view of Vab_id[0], for the open/closed sign test
+    SCHAR* pVab;            // signed-char view of Vab_id[SE_BANK_DOOR], for the open/closed sign test
 
     Bg_clr_sw = 0;
     pCd = &Cd;
@@ -721,8 +723,7 @@ retry:
     Sound_size = (ULONG)pDoor_info->Sound_size;
     Sound_sum = pDoor_info->Sound_sum;
 
-    pCd->Fsector = (UINT)floc[File_no].sector +
-                   (UINT)floc[File_no].sec_high * 0x10000;
+    pCd->Fsector = CD_LBA_LOW(floc[File_no]);
 
     Address = (ULONG*)((UCHAR*)DOOR_DATA_ADDR - Sound_size);
     pCd->Fsize = Sound_size;
@@ -733,8 +734,8 @@ retry:
     // copy VAB header to staging area
     *(SND_RAW*)DOOR_SND_HEAD_ADDR = *(SND_RAW*)Address;
 
-    pEdt_adr[0] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;
-    pVh_tbl[0] = (ULONG*)((UCHAR*)DOOR_SND_HEAD_ADDR + DOOR_SND_HEAD_ADDR->Vh_offset);
+    pEdt_adr[SE_BANK_DOOR] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;
+    pVh_tbl[SE_BANK_DOOR] = (ULONG*)((UCHAR*)DOOR_SND_HEAD_ADDR + DOOR_SND_HEAD_ADDR->Vh_offset);
 
     // close previous VAB if open
     pVab = (SCHAR*)Vab_id;
@@ -754,12 +755,12 @@ retry:
     // open VH with timeout retry
     do
     {
-        Vab_ret = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[0], 0, 0x3DC50);
-        Vab_id[0] = (CHAR)Vab_ret;
+        Vab_ret = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_DOOR], SE_BANK_DOOR, 0x3DC50);
+        Vab_id[SE_BANK_DOOR] = (CHAR)Vab_ret;
 
         if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw))
         {
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
             Bg_clr_sw = 1;
         }
 
@@ -769,7 +770,7 @@ retry:
         {
             goto retry;
         }
-    } while ((SCHAR)Vab_id[0] == -1);
+    } while ((SCHAR)Vab_id[SE_BANK_DOOR] == -1);
 
     // transfer VB body with timeout retry
     Wait_ctr = 0;
@@ -782,7 +783,7 @@ retry:
             goto retry;
         }
 
-        Vab_ret = SsVabTransBody((UCHAR*)DOOR_DATA_ADDR + sizeof(DOOR_SND_HEAD) - Sound_size, (SHORT)(SCHAR)Vab_id[0]);
+        Vab_ret = SsVabTransBody((UCHAR*)DOOR_DATA_ADDR + sizeof(DOOR_SND_HEAD) - Sound_size, (SHORT)(SCHAR)Vab_id[SE_BANK_DOOR]);
     } while (Vab_ret == -1);
 
 #ifndef LOCALE_JA_JP
@@ -796,7 +797,7 @@ retry:
 #endif
         if (((G.System_flg & SYS_FADE_OUT) == 0) && (!Bg_clr_sw))
         {
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
             Bg_clr_sw = 1;
         }
         Task_sleep(1);
@@ -817,8 +818,7 @@ VOID Door_texture_load(VOID)
     pDoor_info = &Dinfo[Door_no];
     File_no = (ULONG)Dtex_file[Door_no];
 
-    Sector = (UINT)floc[File_no].sector +
-             (UINT)floc[File_no].sec_high * 0x10000;
+    Sector = CD_LBA_LOW(floc[File_no]);
     Sector += pDoor_info->Sector_offset;
     Cd.Fsum = pDoor_info->Data_sum;
     Cd.Fsize = (ULONG)pDoor_info->Data_size;
@@ -835,7 +835,7 @@ VOID Bgm_unlock_ck(VOID)
     ULONG Bgm_no;       // entry index (bits 16-23 of the Snd_bgm_tbl_set code) being patched
 
     Flg_cnt = 0;
-    if (Flg_ck(G.SaveData.Common_flg, 0xFC) == 0)
+    if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_BGM_UNLOCKED) == 0)
     {
         for (Flg_no = 0xF8; Flg_no < 0x100; Flg_no++)
         {
@@ -846,7 +846,7 @@ VOID Bgm_unlock_ck(VOID)
         }
         if (6 < Flg_cnt)
         {
-            Flg_on(G.SaveData.Common_flg, 0xFC);
+            Flg_on(G.SaveData.Common_flg, COMMON_FLG_BGM_UNLOCKED);
             Snd_bgm_tbl_set(0x105FF34);
             for (Bgm_no = 7; Bgm_no < 0x18; Bgm_no++)
             {

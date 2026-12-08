@@ -4,19 +4,20 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\gen_msg\emit_special.c
  */
 
 /*
     Emitters of the headers whose arrays are not a plain pool and offset table: TITLE (opening messages and
-    their summaries), ENDING (credit lines), STG6 (briefing text, pointer table and typing delays) and DOOR_EX
+    their summaries), ENDING (credit lines), EX_BATTLE (briefing text, pointer table and typing delays) and DOOR_EX
     (the four result screen messages in a struct initialiser).
 
     Every family is one @array section whose entries are the messages. The bytes come from msg_encode; offsets,
     sizes, counts, titles, row wrapping and the quoted comment lines are derived (gen_msg.c holds the comment
-    texts and the facts of each array). The text file carries the messages and, for STG6, the typing delay of
-    every character. DOOR_EX member sizes and descriptions, and the names of the STG6 tables, are in this file.
+    texts and the facts of each array). The text file carries the messages and, for EX_BATTLE, the typing delay of
+    every character. DOOR_EX member sizes and descriptions, and the names of the EX_BATTLE tables, are in this file.
 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,8 +27,8 @@
 
 #define SP_ROW_WIDTH 20
 
-/* the page of the STG6 screen: lines per page (blank lines included) */
-#define SP_STG6_PAGE 10
+/* the page of the EX_BATTLE screen: lines per page (blank lines included) */
+#define SP_EX_BATTLE_PAGE 10
 
 /* ---- shared ---- */
 
@@ -35,14 +36,14 @@ typedef struct
 {
     const GmEntry* e;
     int lang;
-    MsgBuf b;               /* the encoded text; empty for a [blank] entry of STG6 */
+    MsgBuf b;               /* the encoded text; empty for a [blank] entry of EX_BATTLE */
     int off;                /* offset of the first byte in the array */
     char* shown;            /* the text without its final {end}, as the comments show it */
 } SpEntry;
 
 #define SP_NUMBERED 1       /* sp_load: the label of entry i must be [i] */
 #define SP_END_ONLY 2       /* sp_load: the terminator must be {end} (bytes FE 00), not {end_n} */
-#define SP_BLANK    4       /* sp_load: an entry [blank] has no text (STG6) */
+#define SP_BLANK    4       /* sp_load: an entry [blank] has no text (EX_BATTLE) */
 
 static void sp_free(SpEntry* v, int n)
 {
@@ -371,11 +372,11 @@ int gen_ending(const GmDoc* d, GmOut* o)
     return 1;
 }
 
-/* ---- MSG_STG6.TXT ---- */
+/* ---- MSG_EX_BATTLE.TXT ---- */
 
-#define STG6_PTR_TBL    "Stage6_msg_ptr_tbl"        /* the lines in screen order */
-#define STG6_BLANK      "Stage6_msg_blank"          /* the line with no characters */
-#define STG6_DELAY_TBL  "Stage6_msg_delay_tbl"      /* typing delay of every character */
+#define EX_BATTLE_PTR_TBL    "Stage6_msg_ptr_tbl"        /* the lines in screen order */
+#define EX_BATTLE_BLANK      "Stage6_msg_blank"          /* the line with no characters */
+#define EX_BATTLE_DELAY_TBL  "Stage6_msg_delay_tbl"      /* typing delay of every character */
 
 /* the text with the curly double quotes U+201C and U+201D replaced by '"' (the row comments of the text array) */
 static char* sp_ascii_quotes(const char* s)
@@ -431,7 +432,7 @@ static int sp_delay_digits(const GmDoc* d, const GmEntry* e, unsigned char* out,
     The screen order of the entries: slot[k] is the entry index of the k-th line of the screen. The text entries are numbered 0..n-1
     in the order of the text array (each number once); [blank] entries are empty lines. line[j] is the entry index of text line j.
 */
-static int sp_stg6_layout(const GmDoc* d, const GmSect* s, int* line, int* ntext)
+static int sp_ex_battle_layout(const GmDoc* d, const GmSect* s, int* line, int* ntext)
 {
     int i;
     int n = 0;
@@ -442,9 +443,9 @@ static int sp_stg6_layout(const GmDoc* d, const GmSect* s, int* line, int* ntext
             n++;
         }
     }
-    if (s->nent % SP_STG6_PAGE)
+    if (s->nent % SP_EX_BATTLE_PAGE)
     {
-        return gm_err(d, s->line, "the screen shows pages of %d lines, blanks included: @array %s has %d entries", SP_STG6_PAGE, s->name, s->nent);
+        return gm_err(d, s->line, "the screen shows pages of %d lines, blanks included: @array %s has %d entries", SP_EX_BATTLE_PAGE, s->name, s->nent);
     }
     if (!n)
     {
@@ -477,7 +478,7 @@ static int sp_stg6_layout(const GmDoc* d, const GmSect* s, int* line, int* ntext
     return 1;
 }
 
-int gen_stg6(const GmDoc* d, GmOut* o)
+int gen_ex_battle(const GmDoc* d, GmOut* o)
 {
     const GmSect* s;
     const GmArrayDef* a;
@@ -497,7 +498,7 @@ int gen_stg6(const GmDoc* d, GmOut* o)
     {
         return gm_err(d, s->line, "@array %s has more than 256 entries", s->name);
     }
-    if (!sp_stg6_layout(d, s, line, &ntext) || !(v = sp_load(d, s, a, "delay", SP_END_ONLY | SP_BLANK)))
+    if (!sp_ex_battle_layout(d, s, line, &ntext) || !(v = sp_load(d, s, a, "delay", SP_END_ONLY | SP_BLANK)))
     {
         return 0;
     }
@@ -566,7 +567,7 @@ int gen_stg6(const GmDoc* d, GmOut* o)
     {
         goto fail;
     }
-    gm_out_printf(o, "UCHAR %s[%d] = {", STG6_BLANK, blankb.n);
+    gm_out_printf(o, "UCHAR %s[%d] = {", EX_BATTLE_BLANK, blankb.n);
     for (i = 0; i < blankb.n; i++)
     {
         gm_out_printf(o, i ? ", 0x%02X" : " 0x%02X", blankb.p[i]);
@@ -578,7 +579,7 @@ int gen_stg6(const GmDoc* d, GmOut* o)
     {
         goto fail;
     }
-    gm_out_printf(o, "UCHAR* %s[%d] =\n{\n", STG6_PTR_TBL, s->nent);
+    gm_out_printf(o, "UCHAR* %s[%d] =\n{\n", EX_BATTLE_PTR_TBL, s->nent);
     for (i = 0; i < s->nent; i++)
     {
         GmOut e;
@@ -588,7 +589,7 @@ int gen_stg6(const GmDoc* d, GmOut* o)
         memset(&cm, 0, sizeof cm);
         if (!strcmp(s->ent[i].label, "blank"))
         {
-            gm_out_printf(&e, "%s%s", STG6_BLANK, more ? "," : "");
+            gm_out_printf(&e, "%s%s", EX_BATTLE_BLANK, more ? "," : "");
             gm_out_printf(&cm, "%d: blank line", i);
         }
         else
@@ -606,7 +607,7 @@ int gen_stg6(const GmDoc* d, GmOut* o)
     {
         goto fail;
     }
-    gm_out_printf(o, "UCHAR %s[%d] =\n{\n", STG6_DELAY_TBL, dtotal);
+    gm_out_printf(o, "UCHAR %s[%d] =\n{\n", EX_BATTLE_DELAY_TBL, dtotal);
     {
         int pos = 0;
         for (i = 0; i < ntext; i++)

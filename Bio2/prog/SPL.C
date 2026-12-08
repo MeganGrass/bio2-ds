@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SPL.C
  */
@@ -24,6 +25,7 @@
 #include "SPL_SP.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
 #include "DEF\SPL_TBL.H"
 
 // VRAM copy primitive used only by Spl_kizu00, which has no caller
@@ -127,7 +129,7 @@ CODE_PTR Spl_dead[1] =
 
 VOID Spl(register ENEMY_WORK* pEm)
 {
-    ULONG stop_mask;    // G.Stop_flg bit that freezes this enemy slot (0x40000000 for slot 1, else 0x20000000)
+    ULONG stop_mask;    // G.Stop_flg bit that freezes this enemy slot (STOP_DIEDEMO_ALT for slot 1, else STOP_ENEMY_MOVE)
     ULONG flg;          // snapshot of G.Stop_flg
     ULONG Tv0[4];       // unused; reserves stack space
     SVECTOR Sv0;        // unused; reserves stack space
@@ -138,12 +140,12 @@ VOID Spl(register ENEMY_WORK* pEm)
     if (pEm == G.pEnemy[1])
     {
         flg = G.Stop_flg;
-        stop_mask = 0x40000000;
+        stop_mask = STOP_DIEDEMO_ALT;
     }
     else
     {
         flg = G.Stop_flg;
-        stop_mask = 0x20000000;
+        stop_mask = STOP_ENEMY_MOVE;
     }
     if ((flg & stop_mask) == 0)
     {
@@ -225,7 +227,7 @@ static VOID Spl_mv44(register ENEMY_WORK* pEm)
 
 static VOID Spl_mv45(register ENEMY_WORK* pEm)
 {
-    if (Flg_ck(G.SaveData.Common_flg, 0xFF) != 0)
+    if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_255) != 0)
     {
         Op_PartsSort06(pEm);
     }
@@ -258,7 +260,7 @@ static VOID Spl_mv4b(register ENEMY_WORK* pEm)
 
 static VOID Spl_mv50(register ENEMY_WORK* pEm)
 {
-    if ((Flg_ck(G.SaveData.Zapping_flg, 5) == 0) && (Flg_ck(G.SaveData.Zapping_flg, 0xF) == 0) && ((pEm->Type & 0x100) != 0))
+    if ((Flg_ck(G.SaveData.Zapping_flg, ZAPPING_EVENT_5) == 0) && (Flg_ck(G.SaveData.Zapping_flg, ZAPPING_EVENT_15) == 0) && ((pEm->Type & 0x100) != 0))
     {
         pEm->Type &= 0xFEFF;
         Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
@@ -446,9 +448,9 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
     pEm->Damage_cnt = 0;
     pEm->pEnemy_ptr = (ULONG*)pEm;
     pEm->pEnemy_neck = &pEm->Be_flg;
-    *(UINT*)&pEm->Move_no = 0x0;        // sets Move_no 0, Move_cnt 0, Hokan_flg 0, Mplay_flg 0 as one word store
+    SET_MOVE(pEm, 0, 0, 0);
     pEm->Parts0_pos_y = parts0_pos_y;
-    Joint_move(pEm, Kan, Seq, 0x100);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
     if (pEm->Id != 0x4B)
     {
         pParts = pEm->pSin_parts_ptr;
@@ -473,16 +475,16 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
     pEm->Atd[0].W = (atd_tbl.at - 0x40)[pEm->Id];
     pEm->Atd[0].D = (atd_tbl.at - 0x40)[pEm->Id];
     Kage_work_set((ULONG*)&pEm->pKage_work, 0, (INT)(kage_tbl.lo - 0x40)[pEm->Id] | ((INT)(kage_tbl.hi - 0x40)[pEm->Id] << 16), 0, (VECTOR*)pEm->pSin_parts_ptr->Workm.t);
-    pEm->Type |= 0x1000;
-    if ((pEm->Type & 0x400) != 0)
+    pEm->Type |= EM_TYPE_ROOTCK_OFF;
+    if ((pEm->Type & EM_TYPE_AUTO_FLG) != 0)
     {
         G.Status_flg |= STAT_SUB_PLAYER;
-        pEm->Type &= 0xEFFF;
+        pEm->Type &= (USHORT)~EM_TYPE_ROOTCK_OFF;
     }
     else
     {
         id_a = pEm->Id;
-        pEm->Type |= 0x4000;
+        pEm->Type |= EM_TYPE_SCE_FLG;
         pEm->Life = -1;
         pEm->Max_life = -1;
         if ((id_a == 65) || (id_a == 67) || (id_a == 69) || (id_a == 79))
@@ -490,10 +492,10 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
             G.Status_flg &= ~STAT_SUB_PLAYER;
         }
     }
-    if ((pEm->Type & 0x4000) != 0)
+    if ((pEm->Type & EM_TYPE_SCE_FLG) != 0)
     {
         pEm->Routine_0 = 4;
-        pEm->Routine_1 = 6;
+        pEm->Routine_1 = DEST_IDOL;
     }
     Spl_in[pEm->Id - 0x40](pEm);
 }
@@ -590,7 +592,7 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
     ULONG* pCopy;           // temporary for moving part 0xB's model pointers into part 0xF
     USHORT life;            // saved sub-player life (SaveData.Dummy[0]), loaded while STAT_SUB_PLAYER is on
 
-    if ((pEm->Type & 0x400) != 0)
+    if ((pEm->Type & EM_TYPE_AUTO_FLG) != 0)
     {
         pEm->Type |= 0x800;
     }
@@ -632,7 +634,7 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
     pParts[0x10].Cdir_z = 0;
     pParts[0x10].Free[0] = 0;
     pParts[0x10].Free[1] = 0;
-    flg = Flg_ck(G.SaveData.Scenario_flg, 0x50);
+    flg = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_AIDA_PART);
     if (flg != 0)
     {
         pParts[0x10].Be_flg = 1;
@@ -752,7 +754,7 @@ static VOID Spl_in45(register ENEMY_WORK* pEm)
     pParts[0xF].Free[0] = 0;
     pParts[0xF].Free[1] = 0;
     pParts[0xF].Be_flg = be_flg | 0x40;
-    flg = Flg_ck(G.SaveData.Common_flg, 0xFF);
+    flg = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_255);
     if (flg != 0)
     {
         pParts[0xF].Be_flg |= 1;
@@ -858,8 +860,8 @@ static VOID Spl_in4b(register ENEMY_WORK* pEm)
     pEm->Neck_flg = NECK_FLG_DISABLE;
     pEm->Routine_0 = 4;
     pEm->Neck_no = 0;
-    pEm->Routine_1 = 0x14;
-    pEm->Be_flg |= 10;
+    pEm->Routine_1 = DEST_STOP;
+    pEm->Be_flg |= (EM_BE_DYING | SC_AT);
 }
 
 static VOID Spl_in50(register ENEMY_WORK* pEm)

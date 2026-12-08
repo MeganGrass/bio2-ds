@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM37.H
  */
@@ -57,11 +58,11 @@ struct tagEM37_FREE
 #define EM37_ATK_HIT1   0x04    // set together with EM37_ATK_HIT by Em37_ob_at1 (the previous tentacle's attack-check, stored on this tentacle); consumed independently for a life-damage reaction
 
 /*
-    per-frame update, skipped while Stop_flg bit 29 is set. a Type 8 work (the
+    per-frame update, skipped while STOP_ENEMY_MOVE is set. a Type 8 work (the
     collision proxy) only runs Em37_ob_at1 and clears its active bit. others
     follow the body according to Nemoto_no, run the Routine_0 handler, quake,
     size sync, sound and hit test, and re-activate their proxy
-    (G.pEnemy[No + 7]), copying their Be_flg bit 20 to it
+    (G.pEnemy[No + 7]), copying their EM_BE_EM37_STATE to it
 */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
@@ -197,7 +198,7 @@ static VOID Em37_mv0d_br(ENEMY_WORK* pEm); // empty branch check
     motion. on frames 26..32 an EM37_ATK_HIT1 damages the player (Routine
     0x305), or, if this tentacle has not hit yet, the player's Damage_cnt is
     already set and Life >= 0, damages with Routine 0x405. then retracts.
-    sets this tentacle's Syoku_flg bit and Be_flg bit 20 until it is back in
+    sets this tentacle's Syoku_flg bit and EM_BE_EM37_STATE until it is back in
     move 00
  */
 static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -291,7 +292,7 @@ static VOID G5s_Jh_move(ENEMY_WORK* pEm);
 */
 static VOID Goto00_x(ENEMY_WORK* pEm, LONG Vec_y, LONG Vec_z, SHORT Add_dir);
 
-// places attack boxes 0..3 along parts[1] to parts[0], clears both hit bits and sets EM37_ATK_HIT from Oba_ck_hit(player, tentacle). that call returns 0 while the tentacle has Be_flg bit 2, which Em37_Init sets
+// places attack boxes 0..3 along parts[1] to parts[0], clears both hit bits and sets EM37_ATK_HIT from Oba_ck_hit(player, tentacle). that call returns 0 while the tentacle has EM_BE_FALLING, which Em37_Init sets
 static VOID Em37_ob_at(ENEMY_WORK* pEm);
 
 // for a Type 8 proxy: places its boxes on parts[3..1] of G.pEnemy[No - 1] (its owner, 4 table slots lower), pushes the player out of them and stores both hit bits on the owner

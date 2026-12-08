@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OMA.C
  */
@@ -183,11 +184,11 @@ ULONG Oma_ck_oba(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Flg)
     LONG Dd;    // enemy box coordinate minus its previous-frame value on the axis
     LONG Push;    // signed distance that moves the pushed party out of the overlap
 
-    if (pEm->Be_flg & 0x40)
+    if (pEm->Be_flg & EM_BE_OBJ_INTERACT)
     {
         return 0;
     }
-    if (pOm->Be_flg & 2)
+    if (pOm->Be_flg & OM_NO_COLLISION)
     {
         return 0;
     }
@@ -331,11 +332,11 @@ ULONG Oma_ck_om(OBJ_MODEL_WORK* pOm, OBJ_MODEL_WORK* pOm2)
     ULONG Flg_old;    // 1 when the vertical overlap began this frame
     LONG Bak;    // pOm2 position before the horizontal push
 
-    if (((pOm->Be_flg | pOm2->Be_flg) & 0x40) != 0)
+    if (((pOm->Be_flg | pOm2->Be_flg) & OM_SKIP_OM_HIT) != 0)
     {
         return 0;
     }
-    if ((pOm->Be_flg & pOm2->Be_flg & 0x200000) != 0)
+    if ((pOm->Be_flg & pOm2->Be_flg & OM_NO_MUTUAL_HIT) != 0)
     {
         return 0;
     }
@@ -506,11 +507,11 @@ ULONG Oma_pl_updown_ck(ULONG Id)
         {
             for (pOm = G.Ob_model; pOm < G.pObj_work_end; pOm++)
             {
-                // Be_flg bit 0 must be set and bit 1 clear for the object to block the drop;
+                // Be_flg OM_ENABLED must be set and OM_NO_COLLISION clear for the object to block the drop;
                 // the object the player stands on is skipped
-                if ((pOm->Be_flg & 1) != 0)
+                if ((pOm->Be_flg & OM_ENABLED) != 0)
                 {
-                    if ((pOm->Be_flg & 2) == 0)
+                    if ((pOm->Be_flg & OM_NO_COLLISION) == 0)
                     {
                         if (pOm != pPl->pOn_om)
                         {
@@ -637,9 +638,9 @@ ULONG Oma_Spl_updown_ck(ENEMY_WORK* pEm)
 
         for (pOm = G.Ob_model; pOm < G.pObj_work_end; pOm++)
         {
-            if ((pOm->Be_flg & 1) != 0)
+            if ((pOm->Be_flg & OM_ENABLED) != 0)
             {
-                if ((pOm->Be_flg & 2) == 0)
+                if ((pOm->Be_flg & OM_NO_COLLISION) == 0)
                 {
                     if (pOm != pEm->pOn_om)
                     {
@@ -734,11 +735,11 @@ OBJ_MODEL_WORK* Oma_on_check(ENEMY_WORK* pEm)
 {
     OBJ_MODEL_WORK* pOm;    // object being tested
 
-    // Be_flg 0x101 means the object is live (bit 0) and climbable (bit 8); the match also needs the
+    // Be_flg OM_ENABLED | OM_MV means the object is live and climbable; the match also needs the
     // same floor, pEm not already standing on it, and the enemy in front of it
     for (pOm = G.Ob_model; pOm < G.pObj_work_end; pOm++)
     {
-        if (((pOm->Be_flg & 0x101) == 0x101) && (pEm->nFloor == pOm->nFloor) && (pEm->pOn_om != pOm) && (Oma_front_ck(pEm, pOm) != 0))
+        if (((pOm->Be_flg & (OM_ENABLED | OM_MV)) == (OM_ENABLED | OM_MV)) && (pEm->nFloor == pOm->nFloor) && (pEm->pOn_om != pOm) && (Oma_front_ck(pEm, pOm) != 0))
         {
             return pOm;
         }
@@ -767,11 +768,11 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
     VECTOR Jump_pos;    // unused; reserves this stack slot
 
     Dead_vec.vx += pEm->Atd[0].At_w;
-    if (pEm->Be_flg & 0x40)
+    if (pEm->Be_flg & EM_BE_OBJ_INTERACT)
     {
         return;
     }
-    if (pOm->Be_flg & 2)
+    if (pOm->Be_flg & OM_NO_COLLISION)
     {
         return;
     }
@@ -824,11 +825,11 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                 {
                     continue;
                 }
-                if ((pOm2->Be_flg & 0x101) != 0x101)
+                if ((pOm2->Be_flg & (OM_ENABLED | OM_MV)) != (OM_ENABLED | OM_MV))
                 {
                     continue;
                 }
-                if (pOm2->Be_flg & 2)
+                if (pOm2->Be_flg & OM_NO_COLLISION)
                 {
                     continue;
                 }
@@ -939,11 +940,11 @@ VOID Oma_pull(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm)
                 {
                     continue;
                 }
-                if ((pOm2->Be_flg & 0x101) != 0x101)
+                if ((pOm2->Be_flg & (OM_ENABLED | OM_MV)) != (OM_ENABLED | OM_MV))
                 {
                     continue;
                 }
-                if (pOm2->Be_flg & 2)
+                if (pOm2->Be_flg & OM_NO_COLLISION)
                 {
                     continue;
                 }
@@ -1098,9 +1099,9 @@ OBJ_MODEL_WORK* Oma_get_on_om(ENEMY_WORK* pEm, AT_DATA* pEat)
 
     for (pOm2 = G.Ob_model; pOm2 < G.pObj_work_end; pOm2++)
     {
-        if ((pOm2->Be_flg & 0x101) == 0x101)
+        if ((pOm2->Be_flg & (OM_ENABLED | OM_MV)) == (OM_ENABLED | OM_MV))
         {
-            if (((pOm2->Be_flg & 2) == 0) && (pEm->Pos_y == pOm2->Atd[0].Y - pOm2->Atd[0].At_h))
+            if (((pOm2->Be_flg & OM_NO_COLLISION) == 0) && (pEm->Pos_y == pOm2->Atd[0].Y - pOm2->Atd[0].At_h))
             {
                 D = -(LONG)(pEat->W >> 1);
                 W = D + pOm2->Atd[0].W;
@@ -1130,11 +1131,11 @@ VOID Oma_ob_pull2(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Id, ULONG Spd)
     ULONG Spd_x;    // push distance on X, limited to the remaining overlap
     ULONG Over;    // how far the enemy still overlaps the object on the axis
 
-    if ((pEm->Be_flg & 0x40) != 0)
+    if ((pEm->Be_flg & EM_BE_OBJ_INTERACT) != 0)
     {
         return;
     }
-    if ((pOm->Be_flg & 2) != 0)
+    if ((pOm->Be_flg & OM_NO_COLLISION) != 0)
     {
         return;
     }
@@ -1216,7 +1217,7 @@ ULONG Oma_obj_ck_all(VECTOR* pPos, ENEMY_WORK* pEm)
     ENEMY_WORK* pEm2;    // enemy being tested against pEm
     ENEMY_WORK** ppEm;    // cursor over the enemy pointer list
 
-    if ((pEm->Be_flg & 2) != 0)
+    if ((pEm->Be_flg & EM_BE_DYING) != 0)
     {
         return 0;
     }
@@ -1224,7 +1225,7 @@ ULONG Oma_obj_ck_all(VECTOR* pPos, ENEMY_WORK* pEm)
     for (ppEm = G.pEnemy; ppEm != G.ppEnemy_end; ppEm++)
     {
         pEm2 = *ppEm;
-        if ((pEm != pEm2) && ((pEm2->Be_flg & 1) != 0) && (Oba_ck_only(pPos, pEm, pEm2) != 0))
+        if ((pEm != pEm2) && ((pEm2->Be_flg & EM_BE_ENABLED) != 0) && (Oba_ck_only(pPos, pEm, pEm2) != 0))
         {
             return 1;
         }
@@ -1245,7 +1246,7 @@ OBJ_MODEL_WORK* Oma_hit_ck_all(VECTOR* pV, ENEMY_WORK* pEm)
     LONG dx;    // object X minus point X
     AT_DATA* pEat;    // the enemy's box
 
-    if ((pEm->Be_flg & 0x40) != 0)
+    if ((pEm->Be_flg & EM_BE_OBJ_INTERACT) != 0)
     {
         return NULL;
     }
@@ -1254,7 +1255,7 @@ OBJ_MODEL_WORK* Oma_hit_ck_all(VECTOR* pV, ENEMY_WORK* pEm)
     R = pEat->W;
     for (pOm = G.Ob_model; pOm < G.pObj_work_end; pOm++)
     {
-        if ((pOm->Be_flg & 2) != 0)
+        if ((pOm->Be_flg & OM_NO_COLLISION) != 0)
         {
             continue;
         }

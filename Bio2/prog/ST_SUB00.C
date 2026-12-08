@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB00.C
  */
@@ -27,11 +28,11 @@
 #include "STATUS.H"
 #include "ST_SUB04.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 static UCHAR shot; // St_menu0_item's cross-step flag: set when the selected item is id 4, whose submenu has a fourth command (Mcursol1 0..3 instead of 1..3)
 
@@ -48,208 +49,208 @@ VOID St_init00(VOID)
 
     pSt->Main_rtn = 1;
     St.Sub_rtn0 = 3;
-    St.Mixed_id = 0;
+    St.Mixed_id = ITEM_00;
     St.Mixed_pix_no = 0;
     if ((G.Status_flg & STAT_EASY_MODE) != 0)
     {
 #ifdef LOCALE_JA_JP
 #ifdef DISC2
-        // File_data[24].Page_max is set from the story flags; Back_h is not written
-        File_data[24].Page_max = 1;
-        flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
+        // File_data[FILE_NO_ROOKIE_2].Page_max is set from the story flags; Back_h is not written
+        File_data[FILE_NO_ROOKIE_2].Page_max = 1;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_15);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 2;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 2;
         }
-        flg_ret = Flg_ck(G.SaveData.Common_flg, 0);
+        flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_0);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 3;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 3;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 4;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 4;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 5;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 5;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x5A);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 6;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 6;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x69);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 7;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 7;
         }
         flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 8;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 8;
         }
-        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x43);
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_67);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 10;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 10;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x7B);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 11;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 11;
         }
 #else
-        // File_data[23].Page_max is set from the story flags; Back_h is not written
-        File_data[23].Page_max = 1;
-        flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
+        // File_data[FILE_NO_ROOKIE_1].Page_max is set from the story flags; Back_h is not written
+        File_data[FILE_NO_ROOKIE_1].Page_max = 1;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_15);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 2;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 2;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 3;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 3;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x3C);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 4;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 4;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 5;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 5;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x5A);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 6;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 6;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x69);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 7;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 7;
         }
         flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 8;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 8;
         }
-        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x24);
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_36);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 9;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 9;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x7B);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 10;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 10;
         }
 #endif
 #else
 #ifdef DISC2
-        // File_data[24].Page_max is set from the story flags; Back_h is not written
-        File_data[24].Page_max = 2;
-        flg_ret = Flg_ck(G.SaveData.Common_flg, 0);
+        // File_data[FILE_NO_ROOKIE_2].Page_max is set from the story flags; Back_h is not written
+        File_data[FILE_NO_ROOKIE_2].Page_max = 2;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_0);
         if (flg_ret != 0)
         {
-            File_data[24].Page_max = 4;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 4;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
         if (flg_ret != 0)
         {
 #if defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
-            File_data[24].Page_max = 7;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 7;
 #else
-            File_data[24].Page_max = 6;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 6;
 #endif
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
         if (flg_ret != 0)
         {
 #if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
-            File_data[24].Page_max = 10;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 10;
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_FR_FR)
-            File_data[24].Page_max = 11;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 11;
 #else
-            File_data[24].Page_max = 9;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 9;
 #endif
         }
         flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
         if (flg_ret != 0)
         {
 #if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
-            File_data[24].Page_max = 11;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 11;
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_FR_FR)
-            File_data[24].Page_max = 12;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 12;
 #else
-            File_data[24].Page_max = 10;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 10;
 #endif
         }
-        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x43);
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_67);
         if (flg_ret != 0)
         {
 #if defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
-            File_data[24].Page_max = 15;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 15;
 #else
-            File_data[24].Page_max = 14;
+            File_data[FILE_NO_ROOKIE_2].Page_max = 14;
 #endif
         }
 #else
-        // File_data[23].Page_max is set from the story flags; Back_h is not written
-        File_data[23].Page_max = 2;
-        flg_ret = Flg_ck(G.SaveData.Common_flg, 0xF);
+        // File_data[FILE_NO_ROOKIE_1].Page_max is set from the story flags; Back_h is not written
+        File_data[FILE_NO_ROOKIE_1].Page_max = 2;
+        flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_15);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 3;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 3;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x40);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 5;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 5;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x3C);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 6;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 6;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x4F);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 8;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 8;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x5A);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 9;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 9;
         }
         flg_ret = Flg_ck(G.SaveData.Map_flg, 0x69);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 11;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 11;
         }
         flg_ret = Flg_ck(G.SaveData.Item_flg2, 0x2B);
         if (flg_ret != 0)
         {
-            File_data[23].Page_max = 12;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 12;
         }
-        flg_ret = Flg_ck(G.SaveData.Scenario_flg, 0x24);
+        flg_ret = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_36);
         if (flg_ret != 0)
         {
 #if defined(LOCALE_DE_DE) || defined(LOCALE_ES_ES)
-            File_data[23].Page_max = 15;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 15;
 #else
-            File_data[23].Page_max = 14;
+            File_data[FILE_NO_ROOKIE_1].Page_max = 14;
 #endif
         }
 #endif
 #endif
     }
-    Fade_set(0x200, -0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
     do
     {
         Task_sleep(1);
@@ -261,7 +262,7 @@ VOID St_init00(VOID)
         St_disp_face();
         St_disp_message();
         St_disp_menu0();
-        St_disp_name(0x10, 0xAF, 2, G.SaveData.Item_work[pSt->Icursol_main].Id);
+        St_disp_name(0x10, 0xAF, MOJI_PRI(2), G.SaveData.Item_work[pSt->Icursol_main].Id);
         St_disp_cursol0(G.SaveData.Item_work[pSt->Icursol_main].Size);
         flg_ret = Fade_status(0);
     } while (flg_ret == 0);
@@ -302,17 +303,17 @@ VOID St_menu0_select(VOID)
     pSt->Exit_flg = 1;
     if ((INT)pG->System_flg < 0)
     {
-        if (((pG->Padd1 & 0x2000) != 0) && (pSt->Mcursol0 < 3))
+        if (((pG->Padd1 & PAD_RIGHT) != 0) && (pSt->Mcursol0 < 3))
         {
             pSt->Mcursol0++;
         }
-        if (((pG->Padd1 & 0x8000) != 0) && (pSt->Mcursol0 != 0))
+        if (((pG->Padd1 & PAD_LEFT) != 0) && (pSt->Mcursol0 != 0))
         {
             pSt->Mcursol0--;
         }
         if (c_old != pSt->Mcursol0)
         {
-            Snd_se_stad(0x4040000, NULL);
+            Snd_se_stad(SOUND_CORE_CURSOR, NULL);
         }
     }
     if ((pG->Key_trg & KEY_CONFIRM) != 0)
@@ -330,22 +331,22 @@ VOID St_menu0_select(VOID)
             pSt->Sub_rtn5 = 0;
             pSt->Sub_rtn6 = 0;
             pSt->Icursol_main = 0;
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             break;
         case 3:
             pSt->Sub_rtn0 = 0;
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             break;
         }
     }
     if ((pG->Key_trg & KEY_CANCEL) != 0)
     {
-        Snd_se_stad(0x4050000, NULL);
+        Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         pSt->Sub_rtn0 = 0;
     }
     if ((ST_EXIT_TRG != 0) && (St.Exit_flg == 1))
     {
-        Snd_se_stad(0x4050000, NULL);
+        Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         St.Sub_rtn0 = 0;
     }
 }
@@ -357,8 +358,8 @@ VOID St_menu0_item(VOID)
     UCHAR c_old;  // item cursor before this frame's input, to detect a move for the cursor SE
     UCHAR new_cur;  // new cursor slot, for the two-slot step on a left move and for up moves
     UCHAR item_id;  // ID of the item under the cursor
-    ULONG tmp_u;  // scratch: sub-menu option mask, or the Common_flg 0x7E test result
-    ULONG tmp_v;  // cursor slot for the item size test; in the Common_flg 0x7E toggle, the new option bit (0 or 2)
+    ULONG tmp_u;  // scratch: sub-menu option mask, or the COMMON_FLG_BURST_OFF test result
+    ULONG tmp_v;  // cursor slot for the item size test; in the COMMON_FLG_BURST_OFF toggle, the new option bit (0 or 2)
 
     switch (pSt->Sub_rtn1)
     {
@@ -367,7 +368,7 @@ VOID St_menu0_item(VOID)
         pSt->Exit_flg = 1;
         if ((INT)G.System_flg < 0)
         {
-            if (((pG->Padd1 & 0x2000) != 0) && ((INT)pSt->Icursol_main < (INT)(pG->SaveData.Max_item_num - 1)))
+            if (((pG->Padd1 & PAD_RIGHT) != 0) && ((INT)pSt->Icursol_main < (INT)(pG->SaveData.Max_item_num - 1)))
             {
                 if (pG->SaveData.Item_work[pSt->Icursol_main].Size == 1)
                 {
@@ -375,7 +376,7 @@ VOID St_menu0_item(VOID)
                 }
                 pSt->Icursol_main++;
             }
-            if (((pG->Padd1 & 0x8000) != 0) && (pSt->Icursol_main != 0) && (pSt->Icursol_main != 10))
+            if (((pG->Padd1 & PAD_LEFT) != 0) && (pSt->Icursol_main != 0) && (pSt->Icursol_main != 10))
             {
                 tmp_v = pSt->Icursol_main;
                 if (pG->SaveData.Item_work[tmp_v].Size == 2)
@@ -392,7 +393,7 @@ VOID St_menu0_item(VOID)
                 }
                 pSt->Icursol_main--;
             }
-            if ((pG->Padd1 & 0x4000) != 0)
+            if ((pG->Padd1 & PAD_DOWN) != 0)
             {
                 if ((INT)pSt->Icursol_main < (INT)(pG->SaveData.Max_item_num - 2))
                 {
@@ -403,13 +404,13 @@ VOID St_menu0_item(VOID)
                     pSt->Icursol_main = 1;
                 }
             }
-            if (((pG->Padd1 & 0x1000) != 0) && (pSt->Icursol_main == 10))
+            if (((pG->Padd1 & PAD_UP) != 0) && (pSt->Icursol_main == 10))
             {
                 pSt->Sub_rtn0 = 2;
-                Snd_se_stad(0x4050000, NULL);
+                Snd_se_stad(SOUND_CORE_CANCEL, NULL);
                 goto St_lbl_name;
             }
-            if ((pG->Padd1 & 0x1000) != 0)
+            if ((pG->Padd1 & PAD_UP) != 0)
             {
                 if (pSt->Icursol_main < 2)
                 {
@@ -423,19 +424,19 @@ VOID St_menu0_item(VOID)
             }
             if (c_old != pSt->Icursol_main)
             {
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
-        if (((pG->Key_trg & KEY_CONFIRM) != 0) && (pG->SaveData.Item_work[pSt->Icursol_main].Id != 0))
+        if (((pG->Key_trg & KEY_CONFIRM) != 0) && (pG->SaveData.Item_work[pSt->Icursol_main].Id != ITEM_00))
         {
             shot = 0;
             item_id = pG->SaveData.Item_work[pSt->Icursol_main].Id;
-            if (item_id < 0x14)
+            if (item_id < ITEM_20)
             {
                 tmp_u = 1;
-                if (item_id == 4)
+                if (item_id == ITEM_04)
                 {
-                    tmp_u = Flg_ck(G.SaveData.Common_flg, 0x7E);
+                    tmp_u = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_BURST_OFF);
                     tmp_u = (tmp_u != 0) << 1;
                     St_init_disp_menu1(tmp_u | 1, 1);
                     shot = 1;
@@ -449,23 +450,23 @@ VOID St_menu0_item(VOID)
             {
                 St_init_disp_menu1(0, 0);
             }
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             pSt->Sub_rtn1 = 3;
             pSt->Sub_rtn2 = 0;
             pSt->Menu1_pos_x += 0x41;
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             pSt->Sub_rtn0 = 2;
         }
         else if ((ST_EXIT_TRG != 0) && (St.Exit_flg == 1))
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             St.Sub_rtn0 = 0;
         }
     St_lbl_name:
-        St_disp_name(0x10, 0xAF, 2, pG->SaveData.Item_work[pSt->Icursol_main].Id);
+        St_disp_name(0x10, 0xAF, MOJI_PRI(2), pG->SaveData.Item_work[pSt->Icursol_main].Id);
         goto St_lbl_afbc;
     case 1:
         pSt->Exit_flg = 1;
@@ -473,45 +474,45 @@ VOID St_menu0_item(VOID)
         {
             if (shot != 0)
             {
-                if (((pG->Padd1 & 0x4000) != 0) && (pSt->Mcursol1 == 0))
+                if (((pG->Padd1 & PAD_DOWN) != 0) && (pSt->Mcursol1 == 0))
                 {
                     pSt->Mcursol1 = 3;
                 }
-                else if ((pG->Padd1 & 0x4000) != 0)
+                else if ((pG->Padd1 & PAD_DOWN) != 0)
                 {
                     pSt->Mcursol1--;
                 }
-                if (((pG->Padd1 & 0x1000) != 0) && (pSt->Mcursol1 == 3))
+                if (((pG->Padd1 & PAD_UP) != 0) && (pSt->Mcursol1 == 3))
                 {
                     pSt->Mcursol1 = 0;
                 }
-                else if ((pG->Padd1 & 0x1000) != 0)
+                else if ((pG->Padd1 & PAD_UP) != 0)
                 {
                     pSt->Mcursol1++;
                 }
             }
             else
             {
-                if (((pG->Padd1 & 0x4000) != 0) && (pSt->Mcursol1 == 1))
+                if (((pG->Padd1 & PAD_DOWN) != 0) && (pSt->Mcursol1 == 1))
                 {
                     pSt->Mcursol1 = 3;
                 }
-                else if ((pG->Padd1 & 0x4000) != 0)
+                else if ((pG->Padd1 & PAD_DOWN) != 0)
                 {
                     pSt->Mcursol1--;
                 }
-                if (((pG->Padd1 & 0x1000) != 0) && (pSt->Mcursol1 == 3))
+                if (((pG->Padd1 & PAD_UP) != 0) && (pSt->Mcursol1 == 3))
                 {
                     pSt->Mcursol1 = 1;
                 }
-                else if ((pG->Padd1 & 0x1000) != 0)
+                else if ((pG->Padd1 & PAD_UP) != 0)
                 {
                     pSt->Mcursol1++;
                 }
             }
-            if ((pG->Padd1 & 0x5000) != 0)
+            if ((pG->Padd1 & (PAD_UP | PAD_DOWN)) != 0)
             {
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
@@ -520,13 +521,13 @@ VOID St_menu0_item(VOID)
             pSt->Sub_rtn3 = 0;
             pSt->Sub_rtn2 = pSt->Mcursol1;
             pSt->Icursol_sub = pSt->Icursol_main;
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
             pSt->Sub_rtn1 = 4;
             pSt->Sub_rtn2 = 0;
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         }
         St_disp_menu1(shot);
         break;
@@ -535,15 +536,15 @@ VOID St_menu0_item(VOID)
         switch (pSt->Sub_rtn2)
         {
         case 0:
-            tmp_u = Flg_ck(G.SaveData.Common_flg, 0x7E);
+            tmp_u = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_BURST_OFF);
             if (tmp_u != 0)
             {
-                Flg_off(G.SaveData.Common_flg, 0x7E);
+                Flg_off(G.SaveData.Common_flg, COMMON_FLG_BURST_OFF);
                 tmp_v = 0;
             }
             else
             {
-                Flg_on(G.SaveData.Common_flg, 0x7E);
+                Flg_on(G.SaveData.Common_flg, COMMON_FLG_BURST_OFF);
                 tmp_v = 2;
             }
             St_init_disp_menu1(tmp_v | 1, 1);
@@ -598,7 +599,7 @@ VOID St_com_use_equip(VOID)
 
     pSt->Exit_flg = 0;
 
-    if (pG->SaveData.Item_work[pSt->Icursol_main].Id < 0x14)
+    if (pG->SaveData.Item_work[pSt->Icursol_main].Id < ITEM_20)
     {
         pSt->Sub_rtn1 = 4;
         pSt->Sub_rtn2 = 0;
@@ -606,7 +607,7 @@ VOID St_com_use_equip(VOID)
         if (pSt->Equip_item_no == pSt->Icursol_main)
         {
             pSt->Equip_item_no = 0x80;
-            pSt->Equip_item_id = 0;
+            pSt->Equip_item_id = ITEM_00;
         }
         else
         {
@@ -619,49 +620,49 @@ VOID St_com_use_equip(VOID)
         switch (pSt->Sub_rtn3)
         {
         case 0:
-            if ((item_id = pG->SaveData.Item_work[pSt->Icursol_main].Id) < 0x1E)
+            if ((item_id = pG->SaveData.Item_work[pSt->Icursol_main].Id) < ITEM_30)
             {
-                Mess_set(0xAF0010, 0xE400, 5, 0);
+                Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 5, 0);
                 pSt->Sub_rtn3 = 1;
                 break;
             }
-            item_id -= 35;
+            item_id -= ITEM_35;
             switch (item_id)
             {
-            case 0:
+            case ITEM_35 - ITEM_35:
                 pG->SaveData.Cure_cnt++;
                 pSt->Add_life = pG->Player.Max_life;
             recover:
-                pSt->Recover_type = 1;
+                pSt->Recover_type = ECG_ANIM_HEAL;
                 pSt->Sub_rtn3 = 4;
                 break;
-            case 3:
+            case ITEM_38 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life >> 2;
                 goto recover;
-            case 5:
+            case ITEM_40 - ITEM_35:
                 pSt->Add_life = 0;
                 pG->Player.Poison_timer = 0;
-                pSt->Recover_type = 2;
+                pSt->Recover_type = ECG_ANIM_CURE;
                 pSt->Sub_rtn3 = 4;
                 break;
-            case 6:
+            case ITEM_41 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life >> 1;
                 goto recover;
-            case 8:
+            case ITEM_43 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life >> 2;
                 goto recover_cure;
-            case 7:
-            case 9:
+            case ITEM_42 - ITEM_35:
+            case ITEM_44 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life;
                 goto recover;
-            case 10:
+            case ITEM_45 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life >> 1;
                 goto recover_cure;
-            case 11:
+            case ITEM_46 - ITEM_35:
                 pSt->Add_life = pG->Player.Max_life;
             recover_cure:
                 pG->Player.Poison_timer = 0;
-                pSt->Recover_type = 3;
+                pSt->Recover_type = ECG_ANIM_HEAL_CURE;
                 pSt->Sub_rtn3 = 4;
                 break;
             default:
@@ -672,20 +673,20 @@ VOID St_com_use_equip(VOID)
                 }
                 else
                 {
-                    Mess_set(0xAF0010, 0xE400, 7, 0);
+                    Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 7, 0);
                     pSt->Sub_rtn3 = 1;
                 }
             }
             break;
         case 1:
-            if ((Moji.Mess_flg & 0x80) == 0)
+            if ((Moji.Mess_flg & MESS_ON) == 0)
             {
                 pSt->Sub_rtn1 = 4;
                 pSt->Sub_rtn2 = 0;
             }
             break;
         case 2:
-            Set_iwork(pSt->Icursol_main, 0, 0, 0);
+            Set_iwork(pSt->Icursol_main, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
             pSt->Sub_rtn2 = 1;
             pSt->Sub_rtn3 = 2;
@@ -697,10 +698,10 @@ VOID St_com_use_equip(VOID)
             pSt->Sub_rtn0 = 0;
             break;
         case 4:
-            if (pSt->Recover_type == 0)
+            if (pSt->Recover_type == ECG_ANIM_TRACE)
             {
                 pSt->Sub_rtn3 = 2;
-                pG->Player.Status_flg &= 0xEFFF;
+                pG->Player.Status_flg &= ~STATUS_FLG_NEAR_DEATH;
                 pG->Player.Life += pSt->Add_life;
                 if (pG->Player.Life >= pG->Player.Max_life)
                 {
@@ -728,7 +729,7 @@ VOID St_com_mix(VOID)
     ULONG mv_idx;  // first empty item slot (Search_item(0)), the compaction target
     ULONG chg_idx;  // slot whose quantity is tested after the item swap
     ULONG tmp_x;  // pixmap slot of the item being moved
-    ULONG se_bits;  // sound effect code: 0x4070000 when the mix is rejected, 0x4060000 when accepted
+    ULONG se_bits;  // sound effect code: SOUND_CORE_REJECT when the mix is rejected, SOUND_CORE_CONFIRM when accepted
     ULONG pix_no;  // pixmap slot offset for the item being moved ((tmp_v / 2) + 1)
     ULONG mix_rtn;  // Check_item_mix result: next Sub_rtn3 state, 0 when the pair cannot be mixed
 
@@ -742,7 +743,7 @@ VOID St_com_mix(VOID)
         old_cur = pSt->Icursol_sub;
         if ((INT)G.System_flg < 0)
         {
-            if (((pG->Padd1 & 0x2000) != 0) && ((INT)old_cur < (INT)(pG->SaveData.Max_item_num - 1)))
+            if (((pG->Padd1 & PAD_RIGHT) != 0) && ((INT)old_cur < (INT)(pG->SaveData.Max_item_num - 1)))
             {
                 if (pG->SaveData.Item_work[old_cur].Size == 1)
                 {
@@ -750,7 +751,7 @@ VOID St_com_mix(VOID)
                 }
                 pSt->Icursol_sub++;
             }
-            if (((pG->Padd1 & 0x8000) != 0) && (pSt->Icursol_sub != 0) && (pSt->Icursol_sub != 10))
+            if (((pG->Padd1 & PAD_LEFT) != 0) && (pSt->Icursol_sub != 0) && (pSt->Icursol_sub != 10))
             {
                 idx_sub = pSt->Icursol_sub;
                 if (pG->SaveData.Item_work[idx_sub].Size == 2)
@@ -767,7 +768,7 @@ VOID St_com_mix(VOID)
                 }
                 pSt->Icursol_sub--;
             }
-            if ((pG->Padd1 & 0x4000) != 0)
+            if ((pG->Padd1 & PAD_DOWN) != 0)
             {
                 if ((INT)pSt->Icursol_sub < (INT)(pG->SaveData.Max_item_num - 2))
                 {
@@ -778,7 +779,7 @@ VOID St_com_mix(VOID)
                     pSt->Icursol_sub = 1;
                 }
             }
-            if (((pG->Padd1 & 0x1000) != 0) && (pSt->Icursol_sub != 10))
+            if (((pG->Padd1 & PAD_UP) != 0) && (pSt->Icursol_sub != 10))
             {
                 if (pSt->Icursol_sub < 2)
                 {
@@ -792,29 +793,29 @@ VOID St_com_mix(VOID)
             }
             if (old_cur != pSt->Icursol_sub)
             {
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
         {
             mix_rtn = Check_item_mix();
             pSt->Sub_rtn3 = (UCHAR)mix_rtn;
-            se_bits = 0x4070000;
+            se_bits = SOUND_CORE_REJECT;
             if ((mix_rtn & 0xFF) != 0)
             {
-                se_bits = 0x4060000;
+                se_bits = SOUND_CORE_CONFIRM;
             }
             Snd_se_stad(se_bits, NULL);
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             pSt->Sub_rtn1 = 1;
             pSt->Sub_rtn2 = 0;
             pSt->Sub_rtn3 = ITEM_MIX_NONE;
         }
         St_disp_cursol1(pG->SaveData.Item_work[pSt->Icursol_sub].Size);
-        St_disp_name(0x10, 0xAF, 2, pG->SaveData.Item_work[pSt->Icursol_sub].Id);
+        St_disp_name(0x10, 0xAF, MOJI_PRI(2), pG->SaveData.Item_work[pSt->Icursol_sub].Id);
         break;
     case ITEM_MIX_SLIDE:
         if (pSt->Sub_rtn4++ < 10)
@@ -875,7 +876,7 @@ VOID St_com_mix(VOID)
                         pSt->Equip_item_no--;
                     }
                     Pix_clear(tmp_x);
-                    Set_iwork(tmp_v, 0, 0, 0);
+                    Set_iwork(tmp_v, ITEM_00, 0, 0);
                     if (pSt->Sub_rtn5 == 0)
                     {
                         return;
@@ -892,11 +893,11 @@ VOID St_com_mix(VOID)
     case ITEM_MIX_REJECT:
         if (pSt->Sub_rtn4++ == 0)
         {
-            Mess_set(0xAF0010, 0xE400, 2, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 2, 0);
         }
         else
         {
-            if ((Moji.Mess_flg & 0x80) == 0)
+            if ((Moji.Mess_flg & MESS_ON) == 0)
             {
                 pSt->Sub_rtn4 = 0;
                 pSt->Sub_rtn3 = ITEM_MIX_NONE;
@@ -919,7 +920,7 @@ VOID St_com_mix(VOID)
             pSt->Equip_item_no = pSt->Icursol_main;
             pSt->Equip_item_id = pSt->Mixed_id;
         }
-        Set_iwork(pSt->Icursol_sub, 0, 0, 0);
+        Set_iwork(pSt->Icursol_sub, ITEM_00, 0, 0);
         Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
         pSt->Sub_rtn5 = 0;
@@ -928,13 +929,13 @@ VOID St_com_mix(VOID)
         break;
     case ITEM_MIX_ADD_MAIN:
         if ((pG->SaveData.Item_work[pSt->Icursol_main].Num == Item_data_tbl[id_main].Item_max) &&
-            (pG->SaveData.Item_work[pSt->Icursol_main].Id < 0x14))
+            (pG->SaveData.Item_work[pSt->Icursol_main].Id < ITEM_20))
         {
             pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
-        else if ((pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x0F) && (pG->SaveData.Item_work[pSt->Icursol_main].Num == 0xFF))
+        else if ((pG->SaveData.Item_work[pSt->Icursol_main].Id == ITEM_15) && (pG->SaveData.Item_work[pSt->Icursol_main].Num == 0xFF))
         {
             pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
@@ -943,7 +944,7 @@ VOID St_com_mix(VOID)
         if (sum_num <= Item_data_tbl[id_main].Item_max)
         {
             Set_iwork_num(pSt->Icursol_main, sum_num);
-            Set_iwork(pSt->Icursol_sub, 0, 0, 0);
+            Set_iwork(pSt->Icursol_sub, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         }
         else
@@ -958,13 +959,13 @@ VOID St_com_mix(VOID)
         break;
     case ITEM_MIX_ADD_SUB:
         if ((pG->SaveData.Item_work[pSt->Icursol_sub].Num == Item_data_tbl[id_sub].Item_max) &&
-            (pG->SaveData.Item_work[pSt->Icursol_sub].Id < 0x14))
+            (pG->SaveData.Item_work[pSt->Icursol_sub].Id < ITEM_20))
         {
             pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
             break;
         }
-        else if ((pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x0F) && (pG->SaveData.Item_work[pSt->Icursol_sub].Num == 0xFF))
+        else if ((pG->SaveData.Item_work[pSt->Icursol_sub].Id == ITEM_15) && (pG->SaveData.Item_work[pSt->Icursol_sub].Num == 0xFF))
         {
             pSt->Sub_rtn3 = ITEM_MIX_REJECT;
             pSt->Sub_rtn4 = 0;
@@ -973,7 +974,7 @@ VOID St_com_mix(VOID)
         if (sum_num <= Item_data_tbl[id_sub].Item_max)
         {
             Set_iwork_num(pSt->Icursol_sub, sum_num);
-            Set_iwork(pSt->Icursol_main, 0, 0, 0);
+            Set_iwork(pSt->Icursol_main, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
         }
         else
@@ -989,12 +990,12 @@ VOID St_com_mix(VOID)
     case ITEM_MIX_LOAD_MAIN:
         Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
         mix_id = pG->SaveData.Item_work[pSt->Icursol_main].Id;
-        pG->SaveData.Item_work[pSt->Icursol_main].Id = pG->SaveData.Item_work[pSt->Icursol_sub].Id - 15;
+        pG->SaveData.Item_work[pSt->Icursol_main].Id = pG->SaveData.Item_work[pSt->Icursol_sub].Id - ITEM_ROUND_OFS;
         if (pSt->Equip_item_no == pSt->Icursol_main)
         {
             pSt->Equip_item_id = pG->SaveData.Item_work[pSt->Equip_item_no].Id;
         }
-        pG->SaveData.Item_work[pSt->Icursol_sub].Id = mix_id + 0x0F;
+        pG->SaveData.Item_work[pSt->Icursol_sub].Id = mix_id + ITEM_ROUND_OFS;
         mix_id = pG->SaveData.Item_work[pSt->Icursol_main].Num;
         pG->SaveData.Item_work[pSt->Icursol_main].Num = pG->SaveData.Item_work[pSt->Icursol_sub].Num;
         pG->SaveData.Item_work[pSt->Icursol_sub].Num = mix_id;
@@ -1005,7 +1006,7 @@ VOID St_com_mix(VOID)
         }
         else
         {
-            Set_iwork(chg_idx, 0, 0, 0);
+            Set_iwork(chg_idx, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         }
         pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
@@ -1017,12 +1018,12 @@ VOID St_com_mix(VOID)
         Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
         Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         mix_id = pG->SaveData.Item_work[pSt->Icursol_sub].Id;
-        pG->SaveData.Item_work[pSt->Icursol_sub].Id = pG->SaveData.Item_work[pSt->Icursol_main].Id - 15;
+        pG->SaveData.Item_work[pSt->Icursol_sub].Id = pG->SaveData.Item_work[pSt->Icursol_main].Id - ITEM_ROUND_OFS;
         if (pSt->Equip_item_no == pSt->Icursol_sub)
         {
             pSt->Equip_item_id = pG->SaveData.Item_work[pSt->Equip_item_no].Id;
         }
-        pG->SaveData.Item_work[pSt->Icursol_main].Id = mix_id + 0x0F;
+        pG->SaveData.Item_work[pSt->Icursol_main].Id = mix_id + ITEM_ROUND_OFS;
         mix_id = pG->SaveData.Item_work[pSt->Icursol_main].Num;
         pG->SaveData.Item_work[pSt->Icursol_main].Num = pG->SaveData.Item_work[pSt->Icursol_sub].Num;
         pG->SaveData.Item_work[pSt->Icursol_sub].Num = mix_id;
@@ -1033,7 +1034,7 @@ VOID St_com_mix(VOID)
         }
         else
         {
-            Set_iwork(chg_idx, 0, 0, 0);
+            Set_iwork(chg_idx, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
         }
         pSt->Sub_rtn3 = ITEM_MIX_SLIDE;
@@ -1044,19 +1045,19 @@ VOID St_com_mix(VOID)
     case ITEM_MIX_CONV_MAIN:
         // no Item_data_tbl row yields Mix_type 9; type 10 appears only in the unreferenced Mix_m_a and Mix_m_b
         Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
-        if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x24)
+        if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == ITEM_36)
         {
-            mix_id = 0x19;
+            mix_id = ITEM_25;
         }
-        if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == 0x25)
+        if (pG->SaveData.Item_work[pSt->Icursol_sub].Id == ITEM_37)
         {
-            mix_id = 0x1A;
+            mix_id = ITEM_26;
         }
         if (pG->SaveData.Item_work[pSt->Icursol_main].Num < 7)
         {
             pG->SaveData.Item_work[pSt->Icursol_main].Id = mix_id;
             Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
-            Set_iwork(pSt->Icursol_sub, 0, 0, 0);
+            Set_iwork(pSt->Icursol_sub, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_sub >> 1) + pSt->Icursol_sub);
         }
         else
@@ -1073,19 +1074,19 @@ VOID St_com_mix(VOID)
         break;
     case ITEM_MIX_CONV_SUB:
         Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
-        if (pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x24)
+        if (pG->SaveData.Item_work[pSt->Icursol_main].Id == ITEM_36)
         {
-            mix_id = 0x19;
+            mix_id = ITEM_25;
         }
-        if (pG->SaveData.Item_work[pSt->Icursol_main].Id == 0x25)
+        if (pG->SaveData.Item_work[pSt->Icursol_main].Id == ITEM_37)
         {
-            mix_id = 0x1A;
+            mix_id = ITEM_26;
         }
         if (pG->SaveData.Item_work[pSt->Icursol_sub].Num < 7)
         {
             pG->SaveData.Item_work[pSt->Icursol_sub].Id = mix_id;
             Pix_trans((pSt->Icursol_sub >> 1) + pSt->Icursol_sub, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
-            Set_iwork(pSt->Icursol_main, 0, 0, 0);
+            Set_iwork(pSt->Icursol_main, ITEM_00, 0, 0);
             Pix_clear((pSt->Icursol_main >> 1) + pSt->Icursol_main);
         }
         else
@@ -1103,12 +1104,12 @@ VOID St_com_mix(VOID)
     case ITEM_MIX_HERB:
         if (pSt->Sub_rtn4 == 0)
         {
-            Mess_set(0xAF0010, 0xE400, 0xB, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 0xB, 0);
             pSt->Sub_rtn4++;
         }
-        else if ((Moji.Mess_flg & 0x80) == 0)
+        else if ((Moji.Mess_flg & MESS_ON) == 0)
         {
-            if ((Moji.Mess_flg & 1) == 0)
+            if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
             {
                 pSt->Sub_rtn3 = ITEM_MIX_CREATE;
             }
@@ -1139,11 +1140,11 @@ VOID St_com_inspect(VOID)
     case 0:
         Cd.Fno = ITPS_ITP;
         Cd.Fsize = 0x3000;
-        Cd.Fsector = (floc[ITPS_ITP].sec_high << 16) + floc[ITPS_ITP].sector;
+        Cd.Fsector = CD_LBA(floc[ITPS_ITP]);
         Cd.Fsector += G.SaveData.Item_work[pSt->Icursol_main].Id * 6;
         Cd.Fsum = Itp_check_sum[G.SaveData.Item_work[pSt->Icursol_main].Id];
         Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
-        *(USHORT*)&G.Ctpage = 0x817;
+        Set_Ctpage(23, 8);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_frame(0);
         St_init_disp_itp(0);
@@ -1189,14 +1190,14 @@ VOID St_com_inspect(VOID)
     case 6:
         if (++pSt->Sub_rtn4 >= 9)
         {
-            Mess_set(0xAF0010, 0xE400, mess_no, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, mess_no, 0);
             pSt->Sub_rtn3++;
         }
         break;
     case 7:
-        if (!(Moji.Mess_flg & 0x80))
+        if (!(Moji.Mess_flg & MESS_ON))
         {
-            Snd_se_stad(0x04050000, 0);
+            Snd_se_stad(SOUND_CORE_CANCEL, 0);
             Flg_on(G.SaveData.Item_c_flg, Item_data_tbl[item_id].Item_attribute);
             pSt->Sub_rtn3 = 8;
             pSt->Sub_rtn4 = 0;
@@ -1284,7 +1285,7 @@ VOID St_menu0_file(VOID)
     case 0:
         Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
 
-        *(USHORT*)&G.Ctpage = 0x0917;
+        Set_Ctpage(23, 9);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
 
         Memcpy(ST_TMD_A, (ST_LOAD_BUF + 0x4E20), 0x64C);
@@ -1352,7 +1353,7 @@ VOID St_menu0_file(VOID)
         pSt->F_sel_file = 0;
         pSt->Goffset_add = 0;
 
-        if (G.SaveData.File_tag_bk[pSt->F_sel_book * 8] != 0xFF)
+        if (G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES] != FILE_TAG_NONE)
         {
             pSt->F_sel_file = 0;
         }
@@ -1392,27 +1393,27 @@ VOID St_menu0_file(VOID)
     case 3:
         if (G.System_flg & SYS_PAD_REPEAT)
         {
-            if (pG->Padd1 & 0x8000)
+            if (pG->Padd1 & PAD_LEFT)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x040A0000, NULL);
+                Snd_se_stad(SOUND_CORE_FILE_BOOK, NULL);
             }
-            if (pG->Padd1 & 0x2000)
+            if (pG->Padd1 & PAD_RIGHT)
             {
                 pSt->Sub_rtn1 = 5;
-                Snd_se_stad(0x040A0000, NULL);
+                Snd_se_stad(SOUND_CORE_FILE_BOOK, NULL);
             }
         }
-        if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * 8] != 0xFF)
+        if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES] != FILE_TAG_NONE)
         {
             pSt->F_page_no = 0;
             pSt->Sub_rtn1 = 6;
-            Snd_se_stad(0x04060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
         }
         else if (pG->Key_trg & KEY_CANCEL)
         {
             pSt->Sub_rtn1 = 2;
-            Snd_se_stad(0x04050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         }
         St_disp_filesel();
         ST_Om_trans();
@@ -1426,18 +1427,18 @@ VOID St_menu0_file(VOID)
                 pSt->F_sel_book--;
                 if (pSt->F_sel_book < 0)
                 {
-                    pSt->F_sel_book = 2;
+                    pSt->F_sel_book = FILE_BOOK_NUM - 1;
                 }
             }
             else
             {
                 pSt->F_sel_book++;
-                if (pSt->F_sel_book >= 3)
+                if (pSt->F_sel_book >= FILE_BOOK_NUM)
                 {
                     pSt->F_sel_book = 0;
                 }
             }
-            if (G.SaveData.File_tag_bk[pSt->F_sel_book * 8] != 0xFF)
+            if (G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES] != FILE_TAG_NONE)
             {
                 pSt->F_sel_file = 0;
             }
@@ -1450,15 +1451,15 @@ VOID St_menu0_file(VOID)
             pSt->Sub_rtn1 = 3;
             pSt->Sub_rtn2 = 0;
             pSt->Sub_rtn3 = 0;
-            if (pG->Padd1 & 0x8000)
+            if (pG->Padd1 & PAD_LEFT)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x040A0000, NULL);
+                Snd_se_stad(SOUND_CORE_FILE_BOOK, NULL);
             }
-            if (pG->Padd1 & 0x2000)
+            if (pG->Padd1 & PAD_RIGHT)
             {
                 pSt->Sub_rtn1 = 5;
-                Snd_se_stad(0x040A0000, NULL);
+                Snd_se_stad(SOUND_CORE_FILE_BOOK, NULL);
             }
         }
         else
@@ -1519,34 +1520,34 @@ VOID St_menu0_file(VOID)
         old_file = pSt->F_sel_file;
         if (G.System_flg & SYS_PAD_REPEAT)
         {
-            if (pG->Padd1 & 0x1000)
+            if (pG->Padd1 & PAD_UP)
             {
                 move_file_tag(1);
             }
-            if (pG->Padd1 & 0x4000)
+            if (pG->Padd1 & PAD_DOWN)
             {
                 move_file_tag(0);
             }
             if (old_file != pSt->F_sel_file)
             {
-                Snd_se_stad(0x04040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
-        if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + pSt->F_sel_file] != 0xFF)
+        if (pG->Key_trg & KEY_CONFIRM && G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES + pSt->F_sel_file] != FILE_TAG_NONE)
         {
             pSt->F_page_no = 0;
             pSt->Sub_rtn1 = 11;
             St_init_disp_file();
             pSt->Fread_char = 0;
             Task_execute(2, file_moji_load);
-            Snd_se_stad(0x04060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
         }
         else if (pG->Key_trg & KEY_CANCEL)
         {
             pSt->Sub_rtn1 = 9;
-            Snd_se_stad(0x04050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         }
-        St_disp_name(0x10, 0xCB, 2, G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + pSt->F_sel_file] + 0x68);
+        St_disp_name(0x10, 0xCB, MOJI_PRI(2), G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES + pSt->F_sel_file] + ITEM_FILE_TOP);
         ST_Om_trans();
         break;
     case 11:
@@ -1557,16 +1558,16 @@ VOID St_menu0_file(VOID)
                 pSt->Sub_rtn2 = 14;
                 break;
             }
-            *(USHORT*)&G.Ctpage = 0x0917;
+            Set_Ctpage(23, 9);
             Mapping_tim((ULONG*)ST_LOAD_BUF);
             ctpage_code = ((ULONG)&G.Ctpage + 0x10000UL) ^ (ULONG)pSt;
-            *(USHORT*)((ctpage_code ^ (ULONG)pSt) - 0x10000UL) = 0x0A17;
+            *(USHORT*)((ctpage_code ^ (ULONG)pSt) - 0x10000UL) = CLUT_PAGE(23, 10);
             Mapping_tim((ULONG*)ST_LOAD_BUF2);
             pSt->Sub_rtn1 = 16;
             pSt->Sub_rtn2 = 0;
             pSt->File_pos_x = 0x138;
-            Snd_se_stad(0x04080000, NULL);
-            Bg_set_mode(2, 0);
+            Snd_se_stad(SOUND_CORE_PAGE, NULL);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
             break;
         }
         else
@@ -1583,7 +1584,7 @@ VOID St_menu0_file(VOID)
 RTN_8:
         if (pSt->Sub_rtn2++ >= 13)
         {
-            Bg_set_mode(2, 0x200808);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(8, 8, 32));
             pSt->Sub_rtn1 = 10;
             pSt->Sub_rtn2 = 0;
             pSt->Frame_pos_y -= 0x16;
@@ -1603,7 +1604,7 @@ RTN_8:
         ST_Om_trans();
         break;
     case 13:
-        page_max = File_data[(UINT)G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file]].Page_max;
+        page_max = File_data[(UINT)G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file]].Page_max;
         if (pSt->blink_sw0)
         {
             if (pSt->blink_timer0 < 10)
@@ -1623,19 +1624,19 @@ RTN_8:
         if (pG->Key_trg & KEY_CANCEL)
         {
             Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
-            *(USHORT*)&G.Ctpage = 0x0917;
+            Set_Ctpage(23, 9);
             Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = 12;
-            Snd_se_stad(0x04050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             goto RTN_8;
         }
         if (G.System_flg & SYS_PAD_REPEAT)
         {
-            if (pG->Padd1 & 0xA000)
+            if (pG->Padd1 & (PAD_RIGHT | PAD_LEFT))
             {
                 do
                 {
-                    if (pG->Padd1 & 0x2000)
+                    if (pG->Padd1 & PAD_RIGHT)
                     {
                         if (pSt->F_page_no < page_max)
                         {
@@ -1645,15 +1646,15 @@ RTN_8:
                         }
                         {
                             pSt->Sub_rtn1 = 14;
-                            Snd_se_stad(0x04040000, NULL);
+                            Snd_se_stad(SOUND_CORE_CURSOR, NULL);
                         }
                     }
-                    if (pG->Padd1 & 0x8000 && pSt->F_page_no)
+                    if (pG->Padd1 & PAD_LEFT && pSt->F_page_no)
                     {
                         pSt->F_page_no--;
                         pSt->Sub_rtn1 = 17;
 file_page_load:
-                        switch (0) default: Snd_se_stad(0x04080000, NULL);
+                        switch (0) default: Snd_se_stad(SOUND_CORE_PAGE, NULL);
                         pSt->Fread_char = 1;
                         Task_execute(2, file_moji_load);
                     }
@@ -1666,13 +1667,13 @@ file_page_load:
         if (pG->Key_trg & (KEY_CONFIRM | KEY_CANCEL))
         {
             Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
-            *(USHORT*)&G.Ctpage = 0x0917;
+            Set_Ctpage(23, 9);
             Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = 12;
-            Snd_se_stad(0x04060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             goto RTN_8;
         }
-        if (G.System_flg & SYS_PAD_REPEAT && pG->Padd1 & 0x8000)
+        if (G.System_flg & SYS_PAD_REPEAT && pG->Padd1 & PAD_LEFT)
         {
             pSt->Sub_rtn1 = 13;
             pSt->blink_sw0 = 0;
@@ -1691,7 +1692,7 @@ file_page_load:
                     pSt->Sub_rtn2 = 14;
                     goto W_EXIT;
                 }
-                *(USHORT*)&G.Ctpage = 0x0A17;
+                Set_Ctpage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = 0x138;
                 pSt->Sub_rtn1 = 16;
@@ -1728,7 +1729,7 @@ file_page_load:
                     pSt->Sub_rtn2 = 14;
                     goto W_EXIT;
                 }
-                *(USHORT*)&G.Ctpage = 0x0A17;
+                Set_Ctpage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = -0x106;
                 pSt->Sub_rtn1 = 18;
@@ -1938,17 +1939,17 @@ VOID file_moji_load(VOID)
     ULONG tmp;  // index into fits_floc: the document's first entry, moved to the page entry when reading a page
     ULONG idx;  // first page entry of the file (base + 1)
 
-    tmp = (UINT)File_offset[G.SaveData.File_tag_bk[St.F_sel_book * 8 + (INT)St.F_sel_file]];
+    tmp = (UINT)File_offset[G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + (INT)St.F_sel_file]];
     if (St.Fread_char != 0)
     {
         idx = tmp + 1;
         tmp = idx + (UINT)St.F_page_no;
     }
     Cd.Fno = FILES_TIM;
-    Cd.Fsector = (ULONG)floc[FILES_TIM].sec_high * 0x10000 + (ULONG)floc[FILES_TIM].sector;
+    Cd.Fsector = CD_LBA(floc[FILES_TIM]);
     Cd.Fsize = fits_floc[tmp].size;
     Cd.Fsum = fits_floc[tmp].sum;
-    Cd.Fsector += (ULONG)fits_floc[tmp].sec_high * 0x10000 + (ULONG)fits_floc[tmp].sector;
+    Cd.Fsector += CD_LBA(fits_floc[tmp]);
     Cd_read(FILES_TIM, (ULONG*)ST_LOAD_BUF, 3, (UCHAR*)"FILE ETC");
     Task_exit();
 }
@@ -1960,13 +1961,13 @@ VOID move_file_tag(register ULONG type)
     ULONG cnt;  // number of occupied tag slots in the selected book
     ULONG book_no;  // first File_tag_bk slot of the selected book
 
-    i = 8;
+    i = FILE_BOOK_FILES;
     cnt = 0;
-    book_no = St.F_sel_book * 8;
+    book_no = St.F_sel_book * FILE_BOOK_FILES;
     do
     {
         i--;
-        if (G.SaveData.File_tag_bk[book_no + i] != 0xFF)
+        if (G.SaveData.File_tag_bk[book_no + i] != FILE_TAG_NONE)
         {
             cnt++;
         }
@@ -1979,9 +1980,9 @@ prev_file:
             pSt->F_sel_file--;
             if (pSt->F_sel_file < 0)
             {
-                pSt->F_sel_file = 7;
+                pSt->F_sel_file = FILE_BOOK_FILES - 1;
             }
-            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == 0xFF)
+            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == FILE_TAG_NONE)
             {
                 goto prev_file;
             }
@@ -1990,11 +1991,11 @@ prev_file:
         {
 next_file:
             pSt->F_sel_file++;
-            if (pSt->F_sel_file > 7)
+            if (pSt->F_sel_file > FILE_BOOK_FILES - 1)
             {
                 pSt->F_sel_file = 0;
             }
-            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == 0xFF)
+            if (G.SaveData.File_tag_bk[book_no + pSt->F_sel_file] == FILE_TAG_NONE)
             {
                 goto next_file;
             }
@@ -2028,10 +2029,10 @@ VOID St_menu0_map(VOID)
         pSt->Map_no = (UCHAR)chk;
         file_no = Map_info[chk & 0xFF].File_no;
         Cd.Fno = MAPS_PIX;
-        Cd.Fsector = (ULONG)floc[MAPS_PIX].sec_high * 0x10000 + (ULONG)floc[MAPS_PIX].sector;
+        Cd.Fsector = CD_LBA(floc[MAPS_PIX]);
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
-        Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
+        Cd.Fsector += CD_LBA(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
@@ -2050,7 +2051,7 @@ VOID St_menu0_map(VOID)
         {
             pSt->Sub_rtn1 = 3;
             pSt->Sub_rtn2 = 0;
-            Snd_se_stad(0x4090000, NULL);
+            Snd_se_stad(SOUND_CORE_MAP, NULL);
         }
         pSt->Status_pos_x -= 0x16;
         pSt->Menu0_pos_y -= 0x13;
@@ -2089,24 +2090,24 @@ VOID St_menu0_map(VOID)
         }
         if (((INT)G.System_flg < 0) && (1 < pSt->Map_no))
         {
-            if (((pG->Padd1 & 0x1000) != 0) && (1 < map_up_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_up_floor[pSt->Map_no]) != 0))
+            if (((pG->Padd1 & PAD_UP) != 0) && (1 < map_up_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_up_floor[pSt->Map_no]) != 0))
             {
                 pSt->Map_no = map_up_floor[pSt->Map_no];
             }
-            if (((pG->Padd1 & 0x4000) != 0) && (1 < map_down_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_down_floor[pSt->Map_no]) != 0))
+            if (((pG->Padd1 & PAD_DOWN) != 0) && (1 < map_down_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_down_floor[pSt->Map_no]) != 0))
             {
                 pSt->Map_no = map_down_floor[pSt->Map_no];
             }
             if (old_map != pSt->Map_no)
             {
                 pSt->Sub_rtn1 = 4;
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
             pSt->Sub_rtn1 = 2;
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         }
         if (pSt->Sub_rtn1 == 3)
         {
@@ -2116,10 +2117,10 @@ VOID St_menu0_map(VOID)
     case 4:
         file_no = Map_info[pSt->Map_no].File_no;
         Cd.Fno = MAPS_PIX;
-        Cd.Fsector = (ULONG)floc[MAPS_PIX].sec_high * 0x10000 + (ULONG)floc[MAPS_PIX].sector;
+        Cd.Fsector = CD_LBA(floc[MAPS_PIX]);
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
-        Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
+        Cd.Fsector += CD_LBA(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
@@ -2645,7 +2646,7 @@ ULONG Check_map_no(register ULONG stage, register ULONG room)
         }
         if (((G.Status_flg & STAT_SCENARIO_B) != 0) && (room == 3))
         {
-            if (Flg_ck(G.SaveData.Common_flg, 0x62) != 0)
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_98) != 0)
             {
                 return 10;
             }
@@ -2655,19 +2656,19 @@ ULONG Check_map_no(register ULONG stage, register ULONG room)
         {
             if ((G.Status_flg & STAT_SCENARIO_B) != 0)
             {
-                if (Flg_ck(G.SaveData.Common_flg, 0xBE) != 0)
+                if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_190) != 0)
                 {
                     return 0xD;
                 }
             }
             else
             {
-                if (Flg_ck(G.SaveData.Common_flg, 0xBE) != 0)
+                if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_190) != 0)
                 {
                     return 0x10;
                 }
             }
-            if (Flg_ck(G.SaveData.Common_flg, 99) != 0)
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_99) != 0)
             {
                 return 0xC;
             }
@@ -2712,7 +2713,7 @@ ULONG Check_map_no(register ULONG stage, register ULONG room)
         }
         return 0xD;
     case 6:
-        if (Flg_ck(G.SaveData.Common_flg, 0x89) != 0)
+        if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_137) != 0)
         {
             return 0x13;
         }
@@ -2886,34 +2887,34 @@ VOID St_menu1_map(VOID)
         }
         if (((INT)G.System_flg < 0) && (1 < pSt->Map_no))
         {
-            if (((pG->Padd1 & 0x1000) != 0) && (1 < map_up_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_up_floor[pSt->Map_no]) != 0))
+            if (((pG->Padd1 & PAD_UP) != 0) && (1 < map_up_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_up_floor[pSt->Map_no]) != 0))
             {
                 pSt->Map_no = map_up_floor[pSt->Map_no];
             }
-            if (((pG->Padd1 & 0x4000) != 0) && (1 < map_down_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_down_floor[pSt->Map_no]) != 0))
+            if (((pG->Padd1 & PAD_DOWN) != 0) && (1 < map_down_floor[pSt->Map_no]) && (Flg_ck(&G.SaveData.Map_o_flg, map_down_floor[pSt->Map_no]) != 0))
             {
                 pSt->Map_no = map_down_floor[pSt->Map_no];
             }
             if (old_map_no != pSt->Map_no)
             {
                 pSt->Sub_rtn1 = 1;
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
                 return;
             }
         }
         if ((ST_EXIT_TRG != 0) || ((pG->Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0))
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             pSt->Sub_rtn0 = 0;
         }
         break;
     case 1:
         file_no = Map_info[pSt->Map_no].File_no;
         Cd.Fno = MAPS_PIX;
-        Cd.Fsector = (ULONG)floc[MAPS_PIX].sec_high * 0x10000 + (ULONG)floc[MAPS_PIX].sector;
+        Cd.Fsector = CD_LBA(floc[MAPS_PIX]);
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
-        Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
+        Cd.Fsector += CD_LBA(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
@@ -2939,10 +2940,10 @@ VOID St_init03(VOID)
     St.Map_no = (UCHAR)Check_map_no((INT)G.SaveData.Stage_no, (INT)G.SaveData.Room_no);
     file_no = Map_info[St.Map_no].File_no;
     Cd.Fno = MAPS_PIX;
-    Cd.Fsector = (ULONG)floc[MAPS_PIX].sec_high * 0x10000 + (ULONG)floc[MAPS_PIX].sector;
+    Cd.Fsector = CD_LBA(floc[MAPS_PIX]);
     Cd.Fsize = maps_floc[file_no].size;
     Cd.Fsum = maps_floc[file_no].sum;
-    Cd.Fsector += (ULONG)maps_floc[file_no].sec_high * 0x10000 + (ULONG)maps_floc[file_no].sector;
+    Cd.Fsector += CD_LBA(maps_floc[file_no]);
     Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
     rect.x = 0x1C0;
     rect.y = 0x100;
@@ -2953,14 +2954,14 @@ VOID St_init03(VOID)
     St.Map_offset_x = 0;
     St.Map_offset_y = 0;
     St_init_disp_map();
-    Fade_set(0x200, -0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
     do
     {
         Task_sleep(1);
         St_disp_map();
         St_disp_wall();
     } while (Fade_status(0) == 0);
-    Snd_se_stad(0x4090000, NULL);
+    Snd_se_stad(SOUND_CORE_MAP, NULL);
 }
 
 VOID St_main03(VOID)
@@ -3008,7 +3009,7 @@ VOID St_disp_map_rooms(VOID)
     {
         if (pSt->blink_timer0 < 10)
         {
-            Snd_se_stad(0x022B0000, NULL);
+            Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x2B, SE_2D), NULL);
             pSt->blink_sw0 = 0;
         }
         pSt->blink_timer0 -= 2;
@@ -3231,10 +3232,10 @@ VOID St_init_map_rooms(VOID)
     }
     File_no = Map_info[pSt->Map_no].File_no;
     Cd.Fno = MAPS_PIX;
-    Cd.Fsector = (ULONG)floc[MAPS_PIX].sec_high * 0x10000 + (ULONG)floc[MAPS_PIX].sector;
+    Cd.Fsector = CD_LBA(floc[MAPS_PIX]);
     Cd.Fsize = maps_floc[File_no].size;
     Cd.Fsum = maps_floc[File_no].sum;
-    Cd.Fsector += (ULONG)maps_floc[File_no].sec_high * 0x10000 + (ULONG)maps_floc[File_no].sector;
+    Cd.Fsector += CD_LBA(maps_floc[File_no]);
     Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
     Rect.x = 0x1C0;
     Rect.y = 0x100;
@@ -3243,7 +3244,7 @@ VOID St_init_map_rooms(VOID)
     LoadImage(&Rect, (ULONG*)ST_LOAD_BUF);
     DrawSync(0);
     St_init_disp_map();
-    Fade_set(0x200, -0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
     do
     {
         Task_sleep(1);
@@ -3251,7 +3252,7 @@ VOID St_init_map_rooms(VOID)
         St_disp_wall();
         Fade_st = Fade_status(0);
     } while (Fade_st == 0);
-    Snd_se_stad(0x4090000, NULL);
+    Snd_se_stad(SOUND_CORE_MAP, NULL);
 }
 
 VOID St_map_cancel(VOID)
@@ -3262,7 +3263,7 @@ VOID St_map_cancel(VOID)
     if ((G.Key_trg & (KEY_CANCEL | KEY_STATUS)) != 0)
 #endif
     {
-        Snd_se_stad(0x4050000, NULL);
+        Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         St.Sub_rtn0 = 0;
     }
 }

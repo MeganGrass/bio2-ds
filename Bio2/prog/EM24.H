@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM24.H
  */
@@ -39,7 +40,7 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv);
 
 /*
     sets the wall-turn destination and Wall_dir_new from the first collision hit, or from
-    Get_axis and Dest_y when there is none; sets Be_flg 0x8. no caller in this file
+    Get_axis and Dest_y when there is none; sets SC_AT. no caller in this file
 */
 static VOID Wall_turn_init(ENEMY_WORK* pEm);
 
@@ -52,7 +53,7 @@ static VOID Wall_turning(ENEMY_WORK* pEm);
 /*
     sets Pos_x/Pos_z to the wall-turn destination plus the rotated corner offset and adds the
     offset's y to Pos_y (Dest_y is not used), loads Add_dir from Axis_add_tbl and clears
-    Be_flg 0x8. no caller in this file
+    SC_AT. no caller in this file
 */
 static VOID Wall_turn_end(ENEMY_WORK* pEm);
 
@@ -72,7 +73,7 @@ static ULONG Em24_tongue_move(ENEMY_WORK* pEm);
 
 /*
     draw callback for the shadow: while EF->Kage_Rno is 0, scales it by height above ground;
-    from 1 on, moves it to part 2, sets Be_flg 0xA, then widens it for 112 frames, recoloring
+    from 1 on, moves it to part 2, sets EM_BE_DYING and SC_AT, then widens it for 112 frames, recoloring
     it for the first 15. while Life > 0, spawns an effect on part 9 at random (1 in 32)
 */
 static VOID Shadow_move(ENEMY_WORK* pEm);
@@ -121,7 +122,7 @@ static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg);
 static VOID Dm_eff_spark(ENEMY_WORK* pEm);
 
 /*
-    replaces Be_flg bits 26-28 (gun hit areas) according to Id (0-5); Id 4 depends on the
+    replaces the EM_BE_HIT_PART_MASK field (gun hit areas) according to Id (0-5); Id 4 depends on the
     player type
 */
 static VOID Gunarea_chg(ENEMY_WORK* pEm, ULONG Id);
@@ -222,7 +223,7 @@ static VOID Em24_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    move 0x17: like Em24_mv0b but always waits for Sce_free0, with Type bit 0x4000 set while
+    move 0x17: like Em24_mv0b but always waits for Sce_free0, with EM_TYPE_SCE_FLG set while
     waiting
 */
 static VOID Em24_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -236,7 +237,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
     initializes the enemy: random life (table by System_flg, lowered by 40 or 30 when
-    Common_flg bit 0xA4 is set), EM_PLDM into G.pPldamage_Em[20], neck, tongue part, work
+    COMMON_FLG_EM_LIFE_DOWN is set), EM_PLDM into G.pPldamage_Em[20], neck, tongue part, work
     fields, shadow, initial Routine_1 by Type & 0xF, and hitboxes and orientation by
     (Type >> 8) & 0xF
 */
@@ -276,7 +277,8 @@ static VOID Em24_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     Routine_0 2: on a new hit saves the weapon number, targets the player with Sence_lv 2,
-    frees an owned tongue and calls Em24_damage_ck (a nonzero Damage_no also clears Be_flg 0xE
+    frees an owned tongue and calls Em24_damage_ck (a nonzero Damage_no also clears EM_BE_DYING,
+    EM_BE_FALLING, SC_AT
     and some Attribute bits); then runs Em24_dm[Damage_no]
 */
 static VOID Em24_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCA.C
  */
@@ -226,8 +227,8 @@ loop2:
 
         if (Flg != 0)
         {
-            // High half of Flg nonzero: the shape handler moves the enemy out of the box. Be_flg
-            // 0x4000 is set only when Z moved; the X movement is not tested.
+            // High half of Flg nonzero: the shape handler moves the enemy out of the box.
+            // EM_BE_TERRAIN is set only when Z moved; the X movement is not tested.
             Old_x = pEm->Atd[0].X;
             Old_z = pEm->Atd[0].Z;
             if (Sca_rtn_tbl[pT_xz->Id & 0xF](pEm, R, pT_xz) != 0)
@@ -247,7 +248,7 @@ loop2:
                 pEm->Base_pos_z += Dif;
                 if (Dif != 0)
                 {
-                    pEm->Be_flg |= 0x4000;
+                    pEm->Be_flg |= EM_BE_TERRAIN;
                 }
             }
         }
@@ -345,7 +346,7 @@ ULONG Sca_ck_hit_om(OBJ_MODEL_WORK* pOm, ULONG Att, ULONG Flg)
     register LONG Rz;           // Atd[0].D, then doubled to the full depth of the model box
 
     (VOID)Att;       // not read by this routine
-    if ((pOm->Be_flg & 8) != 0)
+    if ((pOm->Be_flg & OM_NO_HIT_TEST) != 0)
     {
         return 0;
     }
@@ -1510,7 +1511,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
             pEm->Atd[0].X = pT_xz->X + pT_xz->W + R;
         }
     }
-    pEm->Be_flg |= 8;
+    pEm->Be_flg |= SC_AT;
     G.Status_flg |= STAT_PL_BUSY;
     return 1;
 }
@@ -1668,7 +1669,7 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Flg)
     {
         for (pOm = G.Ob_model; pOm != G.pObj_work_end; pOm++)
         {
-            if ((pOm->Be_flg & 1) == 0)
+            if ((pOm->Be_flg & OM_ENABLED) == 0)
             {
                 continue;
             }

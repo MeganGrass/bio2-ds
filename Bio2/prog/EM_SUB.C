@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM_SUB.C
  */
@@ -22,9 +23,10 @@
 #include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "LIB\DIV_CK.H"
 #include "DEF\FLAG.H"
+#include "DEF\PAD_DEF.H"
+#include "DEF\SCENARIO.H"
 
 // byte access into packed primitive words (UV / CLUT / tpage fields)
 #define PKT_GET8(p)     (*(CHAR*)(p))
@@ -1697,7 +1699,7 @@ VOID Op_PartsSort05(ENEMY_WORK* pEm)
     pP_ptr = pKami_parts;
     pP_ptr8 = pKami_parts + 8;
     pKami_parts = pKami_parts + 0xF;
-    if ((pEm->Be_flg & 0x40000) == 0)
+    if ((pEm->Be_flg & EM_BE_ONE_SHOT) == 0)
     {
         RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     }
@@ -1727,7 +1729,7 @@ VOID Op_PartsSort06(ENEMY_WORK* pEm)
     pKami_parts = pEm->pSin_parts_ptr;
     pP_ptr = pKami_parts;
     pKami_parts = pKami_parts + 0xF;   // computed unconditionally, before the Be_flg check below
-    if ((pEm->Be_flg & 0x40000) == 0)
+    if ((pEm->Be_flg & EM_BE_ONE_SHOT) == 0)
     {
         RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     }
@@ -1974,7 +1976,7 @@ VOID Rbj_set(VOID)
                     if ((Flg_bits & 1) != 0)
                     {
                         pEm = G.pEnemy[(Em_no & 0xFF) + 1];
-                        if ((pEm->Be_flg & 1) != 0)
+                        if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
                         {
                             pEm->pRoom_kan_t_ptr = pRbj_rec + 1;
                             G.pEnemy[(Em_no & 0xFF) + 1]->pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
@@ -2349,7 +2351,7 @@ VOID Aida_Jh_sort(ENEMY_WORK* pEm)
     m2 = &M1;
     CompM(&LIGHTMATRIX, (MATRIX*)&GsIDMATRIX, m2);
     Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
-    if ((Hit_flg != 0) && (pEm->Be_flg & 0x80000) == 0)
+    if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
     {
         gte_SetRotMatrix((MATRIX*)&M);
         gte_SetTransMatrix((MATRIX*)&M);
@@ -2432,7 +2434,7 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             CompM(&GsWSMATRIX, &M2, &M);
         }
         Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
-        if ((Hit_flg != 0) && (pEm->Be_flg & 0x80000) == 0)
+        if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
         {
             gte_SetRotMatrix((MATRIX*)&M);
             gte_SetTransMatrix((MATRIX*)&M);

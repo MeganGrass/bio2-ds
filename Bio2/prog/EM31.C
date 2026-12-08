@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM31.C
  */
@@ -14,6 +15,7 @@
 #include <LIBGS.H>
 #include "EM_SUB.H"
 #include "ESP.H"
+#include "JOINT.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -23,6 +25,7 @@
 #include "SCE1.H"
 #include "SND.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 
 #define EF ((EM31_FREE*)ENEMY_FREE(pEm)) // Em31 work kept in the enemy's generic Free[] area
 
@@ -307,7 +310,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
     Root_ck(pEm, &Dv, 0, 0);
 
-    if (!(G.Stop_flg & 0x20000000))
+    if (!(G.Stop_flg & STOP_ENEMY_MOVE))
     {
         if (pEm->Damage_cnt & 0x7F)
         {
@@ -510,18 +513,18 @@ static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Eff_at_r = 800;
 
-    pEm->Be_flg |= 0xC000000;
+    pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
 
-    *(ULONG*)&pEm->Move_no = 0;
+    SET_MOVE(pEm, 0, 0, 0);
 
-    Joint_move(pEm, Kan, Seq, 0x100);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
     Kage_work_set((ULONG*)&pEm->pKage_work, 0, 0x3200384, 0, (VECTOR*)pEm->pSin_parts_ptr->Workm.t);
 
     G.pPldamage_Em[pEm->Id - 16] = EM_PLDAMEGE;
     G.pPldie_Em[pEm->Id - 16] = EM_PLDIE;
 
-    pEm->Be_flg |= 4;
+    pEm->Be_flg |= EM_BE_FALLING;
 
     i = 18;
     pP_ptr = pEm->pSin_parts_ptr;
@@ -542,8 +545,8 @@ static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Routine_1 = 7;
 
-    *(ULONG*)&pEm->Move_no = 0x13;
-    Joint_move(pEm, Kan, Seq, 0x100);
+    SET_MOVE(pEm, 19, 0, 0);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
     pP_ptr = &pEm->pSin_parts_ptr[2];
     ((SHORT*)pP_ptr->pSa_dat_head)[6] = 0x1000;
@@ -580,7 +583,7 @@ static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 60;
 
         pEm->Life = 5000;
-        pEm->Be_flg |= 2;
+        pEm->Be_flg |= EM_BE_DYING;
 
         EF->Yane_no |= (Rnd() & 1) << 4;
 
@@ -608,7 +611,7 @@ static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if ((pEm->Type & 0xFFF) == 3)
     {
         pEm->Life = 5000;
-        pEm->Be_flg |= 0xA;
+        pEm->Be_flg |= (EM_BE_DYING | SC_AT);
 
         ((KAGE_WORK*)pEm->pKage_work)->Be_flg = 0;
 
@@ -672,13 +675,13 @@ static VOID Em31_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x1F0000;
+        SET_MOVE(pEm, 0, 0, 31);
         pEm->Routine_2 = 1;
         pEm->Neck_flg &= ~NECK_FLG_LOCK_BODY_YAW;
         pEm->Timer3 = 1;
         pEm->Timer2 = 1;
     case 1:
-        Joint_move(pEm, Kan, Seq, 0x80);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x80));
     }
 }
 
@@ -795,11 +798,11 @@ static VOID Em31_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x1F0001;
+        SET_MOVE(pEm, 1, 0, 31);
 
         if (pEm->Type & 1)
         {
-            *(ULONG*)&pEm->Move_no = 0x1F0002;
+            SET_MOVE(pEm, 2, 0, 31);
         }
 
         pEm->Routine_2 = 1;
@@ -823,7 +826,7 @@ static VOID Em31_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
             }
         }
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (pEm->Hokan_flg >= 16)
         {
             pEm->Spd_x >>= 1;
@@ -834,7 +837,7 @@ static VOID Em31_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_x += 20;
         }
 
-        if (Joint_move(pEm, Kan, Seq, 0x80))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x80)))
         {
             pEm->Timer0++;
 
@@ -867,9 +870,9 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0006;
+        SET_MOVE(pEm, 6, 0, 15);
         pEm->Routine_2 = 1;
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
 
         pEm->Timer3 = 0;
 
@@ -880,17 +883,17 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (G.Player.Life >= 61)
         {
             pEm->Move_cnt = 15;
-            Spd_get(pEm, Kan, Seq, 0);
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
         }
 
     case 1:
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (pEm->Hokan_flg)
         {
             pEm->Spd_x >>= 1;
             pEm->Spd_z >>= 1;
         }
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             EF->At_timer = 20;
@@ -910,7 +913,7 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt == 40 && pEm->L_pl < 3000 && !pEm->Timer3)
         {
-            *(ULONG*)&pEm->Move_no = 0xF0007;
+            SET_MOVE(pEm, 7, 0, 15);
             pEm->Timer3 = 1;
 
             if ((G.Player.Damage_cnt & 0x80) && G.Player.Life > 0)
@@ -982,13 +985,13 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Sv0.vy = 1000;
                 Sv0.vz = 0;
                 pP_ptr->Workm = M;
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vx += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vy += 0x80 - (Rnd() & 0xFF);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vz += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
                 if (!pEm->Timer1)
                 {
@@ -1014,13 +1017,13 @@ static VOID Em31_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0x1000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr;
             Sv0.vx = 0x100 - Rnd() * 2;
             Sv0.vy = 0;
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
     }
 }
@@ -1079,7 +1082,7 @@ static VOID Em31_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0017;
+        SET_MOVE(pEm, 23, 0, 15);
         pEm->Routine_2 = 1;
 
         pEm->Timer0 = 60;
@@ -1090,14 +1093,14 @@ static VOID Em31_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             if (pEm->L_pl < 3400)
             {
                 if (!(Rnd() & 3))
                 {
-                    *(ULONG*)&pEm->Move_no = 0xF0006;
+                    SET_MOVE(pEm, 6, 0, 15);
                     pEm->Routine_2 = 3;
                     return;
                 }
@@ -1114,8 +1117,8 @@ static VOID Em31_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 3:
-        Spd_get(pEm, Kan, Seq, 0);
-        Joint_move(pEm, Kan, Seq, 0x100);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         Add_speedXZ(pEm, 0);
 
         if (pEm->Move_cnt == 18)
@@ -1142,8 +1145,8 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0005;
-        Spd_get(pEm, Kan, Seq, 0);
+        SET_MOVE(pEm, 5, 0, 15);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         pEm->Routine_2 = 1;
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
 
@@ -1151,8 +1154,8 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer2 = 0;
 
     case 1:
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             G.Player.Damage_cnt &= 0x7F;
             pEm->Routine_2 = 2;
@@ -1215,9 +1218,9 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (!(pEm->Move_cnt & 3))
             {
                 pP_ptr = G.Player.pSin_parts_ptr + 4;
-                Esp_call(0x30B17D0, pEm->Cdir_y, &pP_ptr->Workm, 0);
+                Esp_call(ESP_BIT(0x03, ESP_TYPE(3, 1), 0x17D0), pEm->Cdir_y, &pP_ptr->Workm, 0);
                 pP_ptr = G.Player.pSin_parts_ptr + 7;
-                Esp_call(0x30B17D0, pEm->Cdir_y, &pP_ptr->Workm, 0);
+                Esp_call(ESP_BIT(0x03, ESP_TYPE(3, 1), 0x17D0), pEm->Cdir_y, &pP_ptr->Workm, 0);
             }
         }
 
@@ -1225,8 +1228,8 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             *(LONG*)&G.Player.Routine_0 = 1;
             G.Player.Damage_cnt &= 0x7F;
-            pEm->Be_flg &= ~0x1000;
-            G.Player.Be_flg &= ~0x1000;
+            pEm->Be_flg &= ~EM_BE_GRAPPLE_OK;
+            G.Player.Be_flg &= ~EM_BE_GRAPPLE_OK;
         }
 
         if (!(*(ULONG*)pEm->pNow_seq & 0x30000) && pEm->Timer3)
@@ -1237,13 +1240,13 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        *(ULONG*)&pEm->Move_no = 0x70009;
+        SET_MOVE(pEm, 9, 0, 7);
         pEm->Routine_2 = 3;
 
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x800);
 
         G.Player.pEnemy_ptr = pEm;
-        Set_base_pos(&G.Player, Kan, Seq, 0);
+        Set_base_pos(&G.Player, Kan, Seq, JOINT_FWD);
         *(LONG*)&G.Player.Routine_0 = 6;
         G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
         G.Player.pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
@@ -1251,18 +1254,18 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         G.Player.Damage_cnt |= 0x80;
         pEm->Damage_cnt |= 0x80;
 
-        pEm->Be_flg |= 0x1000;
-        G.Player.Be_flg |= 0x1000;
+        pEm->Be_flg |= EM_BE_GRAPPLE_OK;
+        G.Player.Be_flg |= EM_BE_GRAPPLE_OK;
         G.Player.Cdir_y = pEm->Cdir_y + 0x800;
 
         G.System_flg |= SYS_DIE_BLOOD;
         Pl_life_down(500, 0);
 
     case 3:
-        Null_pos_set(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x200))
+        Null_pos_set(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200)))
         {
-            *(ULONG*)&pEm->Move_no = 0xF0017;
+            SET_MOVE(pEm, 23, 0, 15);
             pEm->Routine_2 = 4;
         }
 
@@ -1281,13 +1284,13 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vx = 0x100 - Rnd() * 2;
             Sv0.vy = 0x148 - Rnd();
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
 
         break;
 
     case 4:
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             pEm->Hokan_flg = 15;
         }
@@ -1295,17 +1298,17 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 5:
-        *(ULONG*)&pEm->Move_no = 0x70109;
+        SET_MOVE(pEm, 9, 1, 7);
         pEm->Routine_2 = 6;
         pEm->Timer3 = 0;
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
         pEm->Timer2 = 0;
         pEm->Timer1 = 0;
 
     case 6:
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x200))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             EF->At_timer = 30;
@@ -1368,13 +1371,13 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Sv0.vy = 1000;
                 Sv0.vz = 0;
                 pP_ptr->Workm = M;
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vx += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vy += 0x80 - (Rnd() & 0xFF);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vz += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
                 if (!pEm->Timer1)
                 {
@@ -1400,18 +1403,18 @@ static VOID Em31_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0x1000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr;
             Sv0.vx = 0x100 - Rnd() * 2;
             Sv0.vy = 0;
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
 
         if (pEm->Move_cnt == 10 && !pEm->Timer3)
         {
-            *(ULONG*)&pEm->Move_no = 0x7000B;
+            SET_MOVE(pEm, 11, 0, 7);
             pEm->Timer3 = 1;
         }
     }
@@ -1482,11 +1485,11 @@ static VOID Em31_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x1F0001;
+        SET_MOVE(pEm, 1, 0, 31);
 
         if (pEm->Type & 1)
         {
-            *(ULONG*)&pEm->Move_no = 0x1F0002;
+            SET_MOVE(pEm, 2, 0, 31);
         }
 
         pEm->Routine_2 = 1;
@@ -1494,13 +1497,13 @@ static VOID Em31_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 1:
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
-        Spd_get(pEm, Kan, Seq, 1);
+        Spd_get(pEm, Kan, Seq, JOINT_REV);
         if (pEm->Hokan_flg >= 21)
         {
             pEm->Spd_x >>= 1;
         }
 
-        Joint_move(pEm, Kan, Seq, 0x10080);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x80));
         Add_speedXZ(pEm, 0);
 
         if ((USHORT)pEm->Timer0-- <= 0) // unsigned test of the old value
@@ -1532,14 +1535,14 @@ static VOID Em31_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF000C + (Rnd() & 1);
+        SET_MOVE(pEm, (Rnd() & 1) + 12, 0, 15);
         pEm->Routine_2 = 1;
         pEm->Timer2 = 0;
 
     case 1:
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 8);
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             EF->At_timer = 20;
@@ -1596,13 +1599,13 @@ static VOID Em31_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0xC18, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0xC18), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr;
             Sv0.vx = 0x100 - Rnd() * 2;
             Sv0.vy = 0;
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
     }
 }
@@ -1622,14 +1625,14 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF000E;
+        SET_MOVE(pEm, 14, 0, 15);
         pEm->Routine_2 = 1;
 
         pP_ptr = pEm->pSin_parts_ptr + 3;
         Sv.vx = 400;
         Sv.vy = 100;
         Sv.vz = 0;
-        Esp_call(0x13D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x13D0), pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW;
 
@@ -1646,7 +1649,7 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 300;
             Sv.vy = 0;
             Sv.vz = 0;
-            Esp_call(0x13D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x13D0), pEm->Cdir_y, &pP_ptr->Workm, &Sv);
         }
 
         if (pEm->Move_cnt >= 6 && pEm->Move_cnt < 25)
@@ -1655,10 +1658,10 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 400;
             Sv.vy = -44 - Rnd() * 2;
             Sv.vz = 128 - Rnd();
-            Esp_call(0x17B8, Rnd() << 4, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x17B8), Rnd() << 4, &pP_ptr->Workm, &Sv);
             Sv.vy = -44 - Rnd() * 2;
             Sv.vz = 128 - Rnd();
-            Esp_call(0x117B8, Rnd() << 4, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), 0x17B8), Rnd() << 4, &pP_ptr->Workm, &Sv);
 
             if (pEm->Move_cnt == 15)
             {
@@ -1708,9 +1711,9 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 364 - (Rnd() & 0x7F);
             Sv.vy = 200;
             Sv.vz = 364 - (Rnd() & 0x7F);
-            Esp_call(0x13D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x13D0), pEm->Cdir_y, &pP_ptr->Workm, &Sv);
             Sv.vz = -236 - (Rnd() & 0x7F);
-            Esp_call(0x13D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x13D0), pEm->Cdir_y, &pP_ptr->Workm, &Sv);
         }
 
         if (pEm->Move_cnt == 40)
@@ -1721,8 +1724,8 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pP_ptr->Free[2] = 0x101020;
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             EF->At_timer = 10;
@@ -1766,14 +1769,14 @@ static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x10;
-        Joint_move(pEm, Kan, Seq, 0x100);
+        SET_MOVE(pEm, 16, 0, 0);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         pEm->Routine_2 = 1;
 
         EF->Etc_flg |= EM31_ETC_SKIP_DM_ACCRUAL;
         pEm->Timer1 = 5;
 
-        pEm->Type &= ~0x4000;
+        pEm->Type &= ~EM_TYPE_SCE_FLG;
 
     case 1:
         if ((USHORT)pEm->Timer1-- <= 0) // unsigned test of the old value
@@ -1789,7 +1792,7 @@ static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        pEm->Type |= 0x4000;
+        pEm->Type |= EM_TYPE_SCE_FLG;
         pEm->Life = -1;
         break;
 
@@ -1816,7 +1819,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x10;
+        SET_MOVE(pEm, 16, 0, 0);
         pEm->Routine_2 = 1;
 
         pEm->Damage_cnt &= 0x7F;
@@ -1835,7 +1838,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80);
         pEm->Cdir_y += 0x800;
 
-        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, 0x100);
+        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
         if (pEm->Move_cnt == 4)
         {
@@ -1900,20 +1903,20 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0xC18, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0xC18), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr + 8;
             Sv0.vx = 0x40 - (Rnd() >> 1);
             Sv0.vy = 0x40 - (Rnd() >> 1);
             Sv0.vz = 0x40 - (Rnd() >> 1);
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
         break;
 
     case 2:
         pEm->Timer0 = 20;
         pEm->Routine_2 = 3;
-        *(ULONG*)&pEm->Move_no = 0x12;
+        SET_MOVE(pEm, 18, 0, 0);
 
         pEm->Timer2 = 0;
 
@@ -1925,7 +1928,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Cdir_y += 0x800;
         }
 
-        if (Joint_move(pEm, Kan, Seq, 0x100)) // Sce_free0 0x20 selects the alternate routine 7
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100))) // Sce_free0 0x20 selects the alternate routine 7
         {
             pEm->Routine_2 = 4;
             if (pEm->Sce_free0 & 0x20)
@@ -1973,18 +1976,18 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0xC18, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0xC18), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr + 8;
             Sv0.vx = 0x40 - (Rnd() >> 1);
             Sv0.vy = 0x40 - (Rnd() >> 1);
             Sv0.vz = 0x40 - (Rnd() >> 1);
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
         break;
 
     case 4:
-        *(ULONG*)&pEm->Move_no = 0x11;
+        SET_MOVE(pEm, 17, 0, 0);
         pEm->Routine_2 = 5;
         pEm->Damage_cnt |= 0x80;
         pEm->Timer3 = 5;
@@ -2003,7 +2006,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Pos_y -= 10;
         }
 
-        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, 0x100);
+        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         break;
 
     case 6:
@@ -2035,7 +2038,7 @@ static VOID Em31_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 20;
 
     case 8:
-        Joint_move(pEm, Kan, Seq, 0x100);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         if ((USHORT)pEm->Timer0-- <= 0)
         {
             pEm->Routine_2 = 4;
@@ -2055,7 +2058,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x13;
+        SET_MOVE(pEm, 19, 0, 0);
         pEm->Routine_2 = 1;
 
         pEm->Timer3 = 0;
@@ -2130,10 +2133,10 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         Sa_parts_allmv(pEm, pP_ptr);
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
-            *(ULONG*)&pEm->Move_no = 0xF0014;
+            SET_MOVE(pEm, 20, 0, 15);
             pEm->Routine_2 = 3;
 
             pEm->Timer3 = 0;
@@ -2145,15 +2148,15 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 3:
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (!pEm->Move_cnt)
         {
             pEm->Move_cnt++;
-            Spd_get(pEm, Kan, Seq, 0);
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
             pEm->Move_cnt--;
             pEm->Hokan_flg = 15;
         }
-        Joint_move(pEm, Kan, Seq, 0x100);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         Add_speedXZ(pEm, 0);
 
         pP_ptr = pEm->pSin_parts_ptr + 2;
@@ -2191,7 +2194,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 41)
         {
             pP_ptr = pEm->pSin_parts_ptr + 3;
-            Esp_call(0x31FA0, pEm->Cdir_y, &pP_ptr->Workm, 0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(3, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, 0);
         }
 
         if (pEm->Timer0 >= 46)
@@ -2205,7 +2208,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 {
                     pP_ptr->Be_flg &= ~EM31_PARTS_BE_SHELL_CLOSED;
 
-                    *(ULONG*)&pEm->Move_no = 0xF0015;
+                    SET_MOVE(pEm, 21, 0, 15);
                     pEm->Routine_2 = 4;
 
                     pEm->Timer3 = 0;
@@ -2218,16 +2221,16 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 4:
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (!pEm->Move_cnt)
         {
             pEm->Move_cnt++;
-            Spd_get(pEm, Kan, Seq, 0);
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
             pEm->Move_cnt--;
         }
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
-            *(ULONG*)&pEm->Move_no = 0xF0016;
+            SET_MOVE(pEm, 22, 0, 15);
             pEm->Routine_2 = 5;
 
             pEm->Timer3 = 0;
@@ -2300,7 +2303,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (pEm->Move_cnt & 1)
             {
-                Esp_call((Rnd() * 8 + 0x800) | 0x140000, 0, &pP_ptr->Workm, &Sv);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(4, 2), Rnd() * 8 + 0x800), 0, &pP_ptr->Workm, &Sv);
             }
         }
 
@@ -2322,7 +2325,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             if (pEm->Move_cnt & 1)
             {
-                Esp_call((Rnd() * 8 + 0x800) | 0x140000, 0, &pP_ptr->Workm, &Sv);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(4, 2), Rnd() * 8 + 0x800), 0, &pP_ptr->Workm, &Sv);
             }
         }
 
@@ -2344,19 +2347,19 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             if (pEm->Move_cnt & 1)
             {
-                Esp_call((Rnd() * 8 + 0x800) | 0x140000, 0, &pP_ptr->Workm, &Sv);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(4, 2), Rnd() * 8 + 0x800), 0, &pP_ptr->Workm, &Sv);
             }
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             pEm->Routine_2 = 7;
             pEm->Timer0 = 0;
 
             pEm->Sce_free0 |= 2;
 
-            *(ULONG*)&pEm->Move_no = 0xFF0000;
+            SET_MOVE(pEm, 0, 0, 255);
         }
 
         Add_speedXZ(pEm, 0);
@@ -2365,7 +2368,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 7:
         if (pEm->Timer0 > 30)
         {
-            Joint_move(pEm, Kan, Seq, 0x10);
+            Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x10));
         }
 
         pEm->Timer0++;
@@ -2380,8 +2383,8 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             pEm->Timer0 = 0;
 
-            *(ULONG*)&pEm->Move_no = 0xF;
-            Joint_move(pEm, Kan, Seq, 0x100);
+            SET_MOVE(pEm, 15, 0, 0);
+            Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
             pP_ptr = pEm->pSin_parts_ptr + 2;
             pP_ptr->Be_flg &= ~0xC00;
@@ -2413,7 +2416,7 @@ static VOID Em31_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 9:
-        if (Joint_move(pEm, Kan, Seq, 0x100))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             pEm->Routine_2 = 10;
             pEm->Neck_flg &= ~NECK_FLG_LOCK_BODY_YAW;
@@ -2469,17 +2472,17 @@ static VOID Em31_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x70109;
+        SET_MOVE(pEm, 9, 1, 7);
         pEm->Routine_2 = 1;
         pEm->Timer3 = 0;
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
         pEm->Timer2 = 0;
         pEm->Timer1 = 0;
 
     case 1:
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x200))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             EF->At_timer = 10;
@@ -2542,13 +2545,13 @@ static VOID Em31_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 Sv0.vy = 1000;
                 Sv0.vz = 0;
                 pP_ptr->Workm = M;
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vx += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vy += 0x80 - (Rnd() & 0xFF);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
                 Sv0.vz += 0x40 - (Rnd() & 0x7F);
-                Esp_call(0x1061FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+                Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 0), 0x1FA0), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
                 if (!pEm->Timer1)
                 {
@@ -2574,18 +2577,18 @@ static VOID Em31_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vz = 0x100 - Rnd() * 2;
             pP_ptr = pEm->pSin_parts_ptr + 6;
             pP_ptr->Workm = M;
-            Esp_call(Rnd() * 4 + 0x1000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
 
             pP_ptr = G.Player.pSin_parts_ptr;
             Sv0.vx = 0x100 - Rnd() * 2;
             Sv0.vy = 0;
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, 0, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), 0, &pP_ptr->Workm, &Sv0);
         }
 
         if (pEm->Move_cnt == 10 && !pEm->Timer3)
         {
-            *(ULONG*)&pEm->Move_no = 0x7000B;
+            SET_MOVE(pEm, 11, 0, 7);
             pEm->Timer3 = 1;
         }
     }
@@ -2605,7 +2608,7 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x70000;
+        SET_MOVE(pEm, 0, 0, 7);
 
         pP_ptr = pEm->pSin_parts_ptr + 4;
         pP_ptr->Poly_rgb = 0x404040;
@@ -2645,10 +2648,10 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr->Be_flg &= ~EM31_PARTS_BE_STOWED;
         }
 
-        if (Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, 0x200))
+        if (Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200)))
         {
             pEm->Routine_2 = 2;
-            *(ULONG*)&pEm->Move_no = 0x70001;
+            SET_MOVE(pEm, 1, 0, 7);
             pEm->Timer0 = 10;
             pEm->Timer1 = 5;
         }
@@ -2674,10 +2677,10 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 3:
-        if (Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, 0x200))
+        if (Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200)))
         {
             pEm->Routine_2 = 4;
-            *(ULONG*)&pEm->Move_no = 0x70001;
+            SET_MOVE(pEm, 1, 0, 7);
         }
         Add_speedXZ(pEm, 0);
         pEm->Spd_x -= 4;
@@ -2769,17 +2772,17 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vy += pP_ptr->Workm.t[1];
             Sv0.vz += pP_ptr->Workm.t[2];
 
-            if (pEm->Routine_1 != 16 && pEm->Routine_1 != 12)
+            if (pEm->Routine_1 != ITEM_16 && pEm->Routine_1 != ITEM_12)
             {
-                Esp_call((Rnd() * 8 + 0x17D0) | 0x10000, Ck, &GsIDMATRIX, &Sv);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv);
                 Sv.vy += 0x40 - (Rnd() & 0x3F);
-                Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv);
 
-                Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv0);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv0);
                 Sv.vy += 0x40 - (Rnd() & 0x3F); // changes Sv, not Sv0, so the next spray is not jittered
-                Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv0);
+                Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv0);
 
-                if (pEm->Routine_1 != 1)
+                if (pEm->Routine_1 != ITEM_01)
                 {
                     Snd_se_enem(2, pEm);
                 }
@@ -2791,11 +2794,11 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 0x40 - (Rnd() >> 1);
             Sv.vy = 0;
             Sv.vz = 0x40 - (Rnd() >> 1);
-            Esp_call((Rnd() * 8 + 0x17D0) | 0x10000, Ck, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), Rnd() * 8 + 0x17D0), Ck, &pP_ptr->Workm, &Sv);
             Sv.vy += 0x40 - (Rnd() & 0x3F);
-            Esp_call(Rnd() * 8 + 0x17D0, Ck, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &pP_ptr->Workm, &Sv);
             pP_ptr = pEm->pSin_parts_ptr + 6;
-            Esp_call(Rnd() * 8 + 0x17D0, Ck, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &pP_ptr->Workm, &Sv);
 
             Snd_se_enem(4, pEm);
         }
@@ -2803,40 +2806,40 @@ static VOID Em31_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Me_r_0 = 1;
         EF->Me_r_1 = 0;
 
-        if (pEm->Routine_1 == 5 || pEm->Routine_1 == 6)
+        if (pEm->Routine_1 == ITEM_05 || pEm->Routine_1 == ITEM_06)
         {
             EF->Mg_rout0 = 1;
         }
 
         if (pEm->Damage_no < 3)
         {
-            if (pEm->Routine_1 == 9)
+            if (pEm->Routine_1 == ITEM_09)
             {
                 Em31_bomdm(pEm);
             }
 
-            if (pEm->Routine_1 == 17)
+            if (pEm->Routine_1 == ITEM_17)
             {
                 Em31_dm_type17(pEm);
             }
 
-            if (pEm->Routine_1 == 10)
+            if (pEm->Routine_1 == ITEM_10)
             {
                 Em31_firedm(pEm);
             }
 
-            if (pEm->Routine_1 == 11)
+            if (pEm->Routine_1 == ITEM_11)
             {
                 Em31_ryudm(pEm);
             }
         }
 
-        if (pEm->Routine_1 == 14)
+        if (pEm->Routine_1 == ITEM_14)
         {
             Em31_spdm(pEm);
         }
 
-        if (pEm->Routine_1 == 16 && !EF->Fire_c)
+        if (pEm->Routine_1 == ITEM_16 && !EF->Fire_c)
         {
             Em31_firedm(pEm);
             EF->Fire_c = 45;
@@ -2892,22 +2895,22 @@ static VOID Em31_firedm(ENEMY_WORK* pEm)
     PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x3AF8) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x3AF8), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x2770) | 0x5040000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x2770), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x5040000, pEm->Cdir_y, &pP_ptr[5].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[5].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x5040000, pEm->Cdir_y, &pP_ptr[15].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[15].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[13].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr[13].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x5040000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[10].Workm, 0);
     {
         PARTS_W* pP_ptr2; // carrier for a second part base pointer
 
         pP_ptr2 = pEm->pSin_parts_ptr;
-        Esp_call((Rnd() * 4 + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr2[3].Workm, 0);
+        Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr2[3].Workm, 0);
     }
 }
 
@@ -2916,17 +2919,17 @@ static VOID Em31_ryudm(ENEMY_WORK* pEm)
     PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr[5].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[5].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr[15].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[15].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr[4].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[4].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[10].Workm, 0);
 }
 
 static VOID Em31_bomdm(ENEMY_WORK* pEm)
@@ -2934,21 +2937,21 @@ static VOID Em31_bomdm(ENEMY_WORK* pEm)
     PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x17D0) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1BB8) | 0x5040000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1BB8), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x5040000, pEm->Cdir_y, &pP_ptr[15].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[15].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x5040000, pEm->Cdir_y, &pP_ptr[4].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[4].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x830) | 0x40F0000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x830), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x448) | 0x40F0000, pEm->Cdir_y, &pP_ptr[15].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x448), pEm->Cdir_y, &pP_ptr[15].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x448) | 0x40F0000, pEm->Cdir_y, &pP_ptr[4].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x448), pEm->Cdir_y, &pP_ptr[4].Workm, 0);
 }
 
 static VOID Em31_dm_type17(ENEMY_WORK* pEm)
@@ -2956,21 +2959,21 @@ static VOID Em31_dm_type17(ENEMY_WORK* pEm)
     PARTS_W* pP_ptr; // part pointer handed to Esp_call
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x3AF8) | 0x5040000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x3AF8), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x2770) | 0x5040000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x2770), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x5040000, pEm->Cdir_y, &pP_ptr[1].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[1].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x5040000, pEm->Cdir_y, &pP_ptr[3].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[3].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x5040000, pEm->Cdir_y, &pP_ptr[5].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[5].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x1FA0) | 0x5040000, pEm->Cdir_y, &pP_ptr[10].Workm, 0);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), Rnd() * 4 + 0x1FA0), pEm->Cdir_y, &pP_ptr[10].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[2].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr[2].Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr;
-    Esp_call((Rnd() * 4 + 0x17D0) | 0x40F0000, pEm->Cdir_y, &pP_ptr[0].Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x17D0), pEm->Cdir_y, &pP_ptr[0].Workm, 0);
 }
 
 static VOID Em31_spdm(ENEMY_WORK* pEm)
@@ -2982,59 +2985,59 @@ static VOID Em31_spdm(ENEMY_WORK* pEm)
     Sv.vx = 128 - Rnd();
     Sv.vy = -472 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x17D0) | 0x6000000, pEm->Cdir_y, &pP_ptr[2].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), pEm->Cdir_y, &pP_ptr[2].Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x17D0) | 0x6000000, pEm->Cdir_y, &pP_ptr[2].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), pEm->Cdir_y, &pP_ptr[2].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x1BB8) | 0x6000000, pEm->Cdir_y, &pP_ptr[0].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x1BB8), pEm->Cdir_y, &pP_ptr[0].Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x1BB8) | 0x6000000, pEm->Cdir_y, &pP_ptr[1].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x1BB8), pEm->Cdir_y, &pP_ptr[1].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x13E8) | 0x6000000, pEm->Cdir_y, &pP_ptr[12].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x13E8), pEm->Cdir_y, &pP_ptr[12].Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x13E8) | 0x6000000, pEm->Cdir_y, &pP_ptr[13].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x13E8), pEm->Cdir_y, &pP_ptr[13].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x13E8) | 0x6000000, pEm->Cdir_y, &pP_ptr[10].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x13E8), pEm->Cdir_y, &pP_ptr[10].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x13E8) | 0x6000000, pEm->Cdir_y, &pP_ptr[4].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x13E8), pEm->Cdir_y, &pP_ptr[4].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
     Sv.vx = 128 - Rnd();
     Sv.vy = 128 - Rnd();
     Sv.vz = 128 - Rnd();
-    Esp_call((Rnd() * 8 + 0x13E8) | 0x6000000, pEm->Cdir_y, &pP_ptr[16].Workm, &Sv);
+    Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 8 + 0x13E8), pEm->Cdir_y, &pP_ptr[16].Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr + 1;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr->Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr + 12;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr->Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, 0);
     pP_ptr = pEm->pSin_parts_ptr + 4;
-    Esp_call((Rnd() * 4 + 0x1000) | 0x40F0000, pEm->Cdir_y, &pP_ptr->Workm, 0);
+    Esp_call(ESP_BIT(0x04, ESP_TYPE(7, 1), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, 0);
 }
 
 static VOID Em31_mgdm(ENEMY_WORK* pEm)
@@ -3081,48 +3084,48 @@ static VOID Em31_mgdm(ENEMY_WORK* pEm)
         Sv0.vx = Sv1.vx + pEm->Pos_x;
         Sv0.vy = Sv1.vy + pP_ptr->Workm.t[1];
         Sv0.vz = Sv1.vz + pEm->Pos_z;
-        Esp_call((0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()) | 0x10000, Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx + 0x80 - Rnd();
         Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz + 0x80 - Rnd();
-        Esp_call(((1 - (Rnd() & 1)) << 16) | (0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1 - (Rnd() & 1), 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         if ((SCHAR)EF->Mg_timer0 == 1)
         {
-            Esp_call(0x217D0, Dir + 0x800, &GsIDMATRIX, &Sv0);
-            Esp_call(0x20C18, Dir + 0x800, &GsIDMATRIX, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(2, 0), 0x17D0), Dir + 0x800, &GsIDMATRIX, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(2, 0), 0xC18), Dir + 0x800, &GsIDMATRIX, &Sv0);
         }
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + (Sv2.vx << 1);
         Sv0.vz = Sv1.vz + pEm->Pos_z + (Sv2.vz << 1);
-        Esp_call((0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()) | 0x10000, Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 3 + 0x80 - Rnd();
         Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 3 + 0x80 - Rnd();
-        Esp_call(((1 - (Rnd() & 1)) << 16) | (0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1 - (Rnd() & 1), 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + (Sv2.vx << 2);
         Sv0.vz = Sv1.vz + pEm->Pos_z + (Sv2.vz << 2);
-        Esp_call((0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()) | 0x10000, Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 5 + 0x80 - Rnd();
         Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 5 + 0x80 - Rnd();
-        Esp_call(((1 - (Rnd() & 1)) << 16) | (0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1 - (Rnd() & 1), 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 6;
         Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 6;
-        Esp_call((0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()) | 0x10000, Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), 0x65C - (SCHAR)EF->Mg_timer0 * 36 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
         Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 7 + 0x80 - Rnd();
         Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 7 + 0x80 - Rnd();
-        Esp_call(((1 - (Rnd() & 1)) << 16) | (0x65C - (SCHAR)EF->Mg_timer0 * 30 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(1 - (Rnd() & 1), 0), 0x65C - (SCHAR)EF->Mg_timer0 * 30 - Rnd()), Dir, &GsIDMATRIX, &Sv0);
 
         if ((*(SCHAR*)&EF->Mg_timer0)++ >= 17)
         {
@@ -3136,7 +3139,7 @@ static VOID Em31_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x30004 - Cdir_ck(pEm, &G.Player);
+        SET_MOVE(pEm, 4 - Cdir_ck(pEm, &G.Player), 0, 3);
         pEm->Routine_2 = 1;
         Snd_se_enem(9, pEm);
 
@@ -3144,8 +3147,8 @@ static VOID Em31_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Etc_flg |= EM31_ETC_FLINCHING;
 
     case 1:
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x400))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             *(LONG*)&pEm->Routine_0 = 0x101;
             pEm->Damage_cnt &= 0x7F;
@@ -3154,7 +3157,7 @@ static VOID Em31_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt == 15)
         {
-            if (pEm->Routine_1 == 14)
+            if (pEm->Routine_1 == ITEM_14)
             {
                 Em31_spdm(pEm);
             }
@@ -3212,47 +3215,47 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Sv.vy += pP_ptr->Workm.t[1];
         Sv.vz += pP_ptr->Workm.t[2];
 
-        if (pEm->Routine_1 != 16)
+        if (pEm->Routine_1 != ITEM_16)
         {
-            Esp_call((Rnd() * 8 + 0x17D0) | 0x10000, Ck, &GsIDMATRIX, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv);
             Sv.vy += 0x40 - (Rnd() & 0x3F);
-            Esp_call(Rnd() * 8 + 0x17D0, Ck, &GsIDMATRIX, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 8 + 0x17D0), Ck, &GsIDMATRIX, &Sv);
         }
 
-        if (pEm->Routine_1 == 5 || pEm->Routine_1 == 6)
+        if (pEm->Routine_1 == ITEM_05 || pEm->Routine_1 == ITEM_06)
         {
             EF->Mg_rout0 = 1;
         }
 
         if (pEm->Damage_no < 3)
         {
-            if (pEm->Routine_1 == 9)
+            if (pEm->Routine_1 == ITEM_09)
             {
                 Em31_bomdm(pEm);
             }
 
-            if (pEm->Routine_1 == 17)
+            if (pEm->Routine_1 == ITEM_17)
             {
                 Em31_dm_type17(pEm);
             }
 
-            if (pEm->Routine_1 == 10)
+            if (pEm->Routine_1 == ITEM_10)
             {
                 Em31_firedm(pEm);
             }
 
-            if (pEm->Routine_1 == 11)
+            if (pEm->Routine_1 == ITEM_11)
             {
                 Em31_ryudm(pEm);
             }
         }
 
-        if (pEm->Routine_1 == 14)
+        if (pEm->Routine_1 == ITEM_14)
         {
             Em31_spdm(pEm);
         }
 
-        if (pEm->Routine_1 == 16)
+        if (pEm->Routine_1 == ITEM_16)
         {
             Em31_firedm(pEm);
         }
@@ -3264,7 +3267,7 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             return;
         }
 
-        *(ULONG*)&pEm->Move_no = 0x3000A;
+        SET_MOVE(pEm, 10, 0, 3);
         pEm->Routine_2 = 1;
         pEm->Damage_cnt |= 0x80;
 
@@ -3283,7 +3286,7 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 0x40 - (Rnd() >> 1);
             Sv.vy = 0;
             Sv.vz = 0x40 - (Rnd() >> 1);
-            Esp_call(((Rnd() & 1) << 16) | 0xC00, Rnd() << 4, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(Rnd() & 1, 0), 0xC00), Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
 
         if (pEm->Move_cnt >= 81 && pEm->Move_cnt < 109)
@@ -3297,21 +3300,21 @@ static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = 0x40 - (Rnd() >> 1);
             Sv.vy = -200;
             Sv.vz = 0x40 - (Rnd() >> 1);
-            Esp_call(((Rnd() & 1) << 16) | 0xC00, Rnd() << 4, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(Rnd() & 1, 0), 0xC00), Rnd() << 4, &pP_ptr->Workm, &Sv);
 
             pP_ptr = pEm->pSin_parts_ptr + 2;
             Sv.vx = 0x100 - Rnd() * 2;
             Sv.vy = 0xD4 - Rnd() * 4;
             Sv.vz = 0x100 - Rnd() * 2;
-            Esp_call(((Rnd() & 1) << 16) | 0x17B8, Rnd() << 4, &pP_ptr->Workm, &Sv);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(Rnd() & 1, 0), 0x17B8), Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move(pEm, Kan, Seq, 0x400))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             pEm->Routine_2 = 2;
             EF->Etc_flg &= ~EM31_ETC_BREATHING;
-            pEm->Be_flg |= 2;
+            pEm->Be_flg |= EM_BE_DYING;
 
             EF->Me_r_0 = 0;
             EF->Me_r_1 = 0;
@@ -3366,18 +3369,18 @@ static VOID Em31_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x30000;
+        SET_MOVE(pEm, 0, 0, 3);
 
         pEm->Routine_2 = 1;
 
         G.Status_flg |= STAT_PL_BUSY;
 
         pEm->Neck_flg = NECK_FLG_DISABLE;
-        Snd_se_stad(0x4000001, &pEm->Pos_x);
+        Snd_se_stad(SOUND_CORE_PL0, &pEm->Pos_x);
 
     case 1:
         pEm->Move_cnt = 0;
-        Joint_move(pEm, Kan, Seq, 0x400);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
         Goto00(pEm, G.pEnemy[2]->Pos_x, G.pEnemy[2]->Pos_z, 0x100);
     }
 }
@@ -3395,7 +3398,7 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x70000;
+        SET_MOVE(pEm, 0, 0, 7);
 
         G.Status_flg |= STAT_PL_BUSY;
         pEm->Damage_cnt |= 0x80;
@@ -3408,7 +3411,7 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 1:
         if (pEm->Move_cnt == 10)
         {
-            Snd_se_stad(0x4030001, &pEm->Pos_x);
+            Snd_se_stad(SOUND_CORE_PL3, &pEm->Pos_x);
 
             pP_ptr = pEm->pSin_parts_ptr + 8;
             pP_ptr->Be_flg |= 0x80;
@@ -3433,9 +3436,9 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         G.Player.Cdir_y += 0x800;
-        Null_pos_set(pEm, Kan, Seq, 0);
+        Null_pos_set(pEm, Kan, Seq, JOINT_FWD);
         G.Player.Cdir_y -= 0x800;
-        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, 0x200);
+        pEm->Routine_2 += Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200));
 
         if (pEm->Move_cnt >= 7 && !(pEm->Move_cnt & 3))
         {
@@ -3443,7 +3446,7 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vx = 200;
             Sv0.vy = 0x148 - Rnd();
             Sv0.vz = 0x100 - Rnd() * 2;
-            Esp_call(Rnd() * 4 + 0x1000, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
 
         if (pEm->Move_cnt == 89 || pEm->Move_cnt == 98)
@@ -3454,12 +3457,12 @@ static VOID Em31_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv0.vx = 0x80 - Rnd();
             Sv0.vy = 0x148 - Rnd();
             Sv0.vz = 0x80 - Rnd();
-            Esp_call(Rnd() * 4 + 0x1000, Rnd() << 4, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), Rnd() * 4 + 0x1000), Rnd() << 4, &pP_ptr->Workm, &Sv0);
 
             Sv0.vx = 0x80 - Rnd();
             Sv0.vy = 0x148 - Rnd();
             Sv0.vz = 0x80 - Rnd();
-            Esp_call((Rnd() * 4 + 0x1000) | 0x10000, Rnd() << 4, &pP_ptr->Workm, &Sv0);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(1, 0), Rnd() * 4 + 0x1000), Rnd() << 4, &pP_ptr->Workm, &Sv0);
             Pad_vib_set0(3, 0);
             Pad_vib_set1(6, 0xFA, 0);
             if (pEm->Move_cnt == 98)

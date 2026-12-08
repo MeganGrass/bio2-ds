@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SND.C
  */
@@ -37,6 +38,7 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\SCENARIO.H"
 
 #include "DEF\FPOS_EMSE.H"
 
@@ -51,18 +53,7 @@ ULONG Cd_watchdog_cnt = 0;    // CD stall counter, bumped by Snd_cd_watchdog
 
 #include "DEF\SND_3D.H"
 
-// Bgm_room_tbl base index per stage
-UCHAR nroom[8] =
-{
-    0x00,   // 0 //
-    0x1F,   // 1 //
-    0x3D,   // 2 //
-    0x4D,   // 3 //
-    0x60,   // 4 //
-    0x6C,   // 5 //
-    0x86,   // 6 //
-    0x00    // 7 //
-};
+#include "DEF\RDT_NROOM.H"
 
 #include "DEF\FILE_SND.H"
 
@@ -197,13 +188,13 @@ VOID Snd_sys_init_sub(VOID)
     *(ULONG*)&Rev_vol = 0x400040;
     *(ULONG*)&RevD_vol = 0x400040;
     *(ULONG*)&Cd_vol = 0x7F007F;
-    *((SCHAR*)&Vab_id[3]) = -1;
-    *((SCHAR*)&Vab_id[2]) = -1;
-    *((SCHAR*)&Vab_id[1]) = -1;
-    *((SCHAR*)&Vab_id[0]) = -1;
-    *((SCHAR*)&Vab_id[6]) = -1;
-    *((SCHAR*)&Vab_id[5]) = -1;
-    *((SCHAR*)&Vab_id[4]) = -1;
+    *((SCHAR*)&Vab_id[SE_BANK_ENEMY]) = -1;
+    *((SCHAR*)&Vab_id[SE_BANK_ROOM]) = -1;
+    *((SCHAR*)&Vab_id[SE_BANK_ARMS]) = -1;
+    *((SCHAR*)&Vab_id[SE_BANK_DOOR]) = -1;
+    *((SCHAR*)&Vab_id[VAB_BGM_SUB]) = -1;
+    *((SCHAR*)&Vab_id[VAB_BGM_MAIN]) = -1;
+    *((SCHAR*)&Vab_id[SE_BANK_CORE]) = -1;
     i = 24;
     do
     {
@@ -218,11 +209,11 @@ VOID Snd_sys_init_sub(VOID)
         *(ULONG*)((UCHAR*)Entory + i * 0x20 + 24) = 0;
         *(ULONG*)((UCHAR*)Entory + i * 0x20 + 28) = 0;
     } while (i != 0);
-    pEdt_adr[0] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;    // door sound bank buffer, addressed by a fixed-RAM constant
-    pEdt_adr[1] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
-    pEdt_adr[5] = 0;
-    pEdt_adr[3] = 0;
-    pEdt_adr[2] = 0;
+    pEdt_adr[SE_BANK_DOOR] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;    // door sound bank buffer, addressed by a fixed-RAM constant
+    pEdt_adr[SE_BANK_ARMS] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
+    pEdt_adr[SE_BANK_ROOM_COPY] = 0;
+    pEdt_adr[SE_BANK_ENEMY] = 0;
+    pEdt_adr[SE_BANK_ROOM] = 0;
     return;
 }
 
@@ -243,7 +234,7 @@ VOID Snd_key_off_all(VOID)
             Voice_info.voice = voice_bit;
             SpuGetVoiceAttr(&Voice_info);
             // key off voices whose sample starts in SPU RAM 0x14441..0x3DC4F, where the room and enemy VABs are loaded
-            if ((ULONG)(Voice_info.addr - 0x14441) < 169999)
+            if (Voice_info.addr >= 0x14441 && Voice_info.addr <= 0x3DC4F)
             {
                 SpuSetKey(0, voice_bit);
             }
@@ -303,7 +294,7 @@ VOID Snd_sys_stereo(UCHAR sorm)
 {
     DslATV volume[2];    // CD audio mix attributes passed to DsMix; only element 0 is written, element 1 is an unused stack slot
 
-    if ((sorm & 1) != 0)
+    if ((sorm & SOUND_MODE_MONO) != 0)
     {
         Cd_set_stereo(0);
         SsSetMono();
@@ -340,21 +331,21 @@ VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
 retry:
     Task_sleep(1);
     SpuSetTransferMode(0);
-    if (((SCHAR*)Vab_id)[4] != -1)
+    if (((SCHAR*)Vab_id)[SE_BANK_CORE] != -1)
     {
-        SsVabClose(((SCHAR*)Vab_id)[4]);
-        ((SCHAR*)Vab_id)[4] = -1;
+        SsVabClose(((SCHAR*)Vab_id)[SE_BANK_CORE]);
+        ((SCHAR*)Vab_id)[SE_BANK_CORE] = -1;
     }
     pData = CORE_EDT_BUF;
-    pEdt_adr[4] = (EDT_TABLE_WORK*)pData;
+    pEdt_adr[SE_BANK_CORE] = (EDT_TABLE_WORK*)pData;
     Size = Cd_read(Core_edh[core_type_no], (ULONG*)pData, 1, (UCHAR*)"              CORE EDH");
-    pVh_tbl[4] = (ULONG*)(pData + *(ULONG*)(pData + Size - 8));
+    pVh_tbl[SE_BANK_CORE] = (ULONG*)(pData + *(ULONG*)(pData + Size - 8));
     do
     {
         Task_sleep(1);
     } while (SsVabTransCompleted(0) == 0);
-    ((SCHAR*)Vab_id)[4] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[4], 4, 0x1020);
-    if (((SCHAR*)Vab_id)[4] == -1)
+    ((SCHAR*)Vab_id)[SE_BANK_CORE] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_CORE], SE_BANK_CORE, 0x1020);
+    if (((SCHAR*)Vab_id)[SE_BANK_CORE] == -1)
     {
         Retry++;
         Snd_vab_close(4, 0);
@@ -365,10 +356,10 @@ retry:
     if (sw == 4)
     {
         Cd_read(Core_vbd[core_type_no], (ULONG*)CORE_VB_BUF, 0, (UCHAR*)"              CORE VBD");
-        if (SsVabTransBody(CORE_VB_BUF, ((SCHAR*)Vab_id)[4]) == -1)
+        if (SsVabTransBody(CORE_VB_BUF, ((SCHAR*)Vab_id)[SE_BANK_CORE]) == -1)
         {
             Retry2++;
-            Snd_vab_close(((SCHAR*)Vab_id)[4], 0x1020);
+            Snd_vab_close(((SCHAR*)Vab_id)[SE_BANK_CORE], 0x1020);
             if (Retry2 != 8) goto retry;
 give_up:
             Task_sleep(1);
@@ -387,7 +378,7 @@ give_up:
     }
     else
     {
-        if (Cd_read_s(Core_vbd[core_type_no], 0, VB_STREAM_BUF, ((SCHAR*)Vab_id)[4], (UCHAR*)"              CORE VBD") == -1) goto retry;
+        if (Cd_read_s(Core_vbd[core_type_no], 0, VB_STREAM_BUF, ((SCHAR*)Vab_id)[SE_BANK_CORE], (UCHAR*)"              CORE VBD") == -1) goto retry;
         Pl_set_packet();
     }
     Task_sleep(1);
@@ -412,18 +403,18 @@ VOID Snd_sys_arms_set(UCHAR arms_type_no)
 retry:
     Task_sleep(1);
     SpuSetTransferMode(0);
-    if ((SCHAR)Vab_id[1] != -1)
+    if ((SCHAR)Vab_id[SE_BANK_ARMS] != -1)
     {
-        SsVabClose((SHORT)(SCHAR)Vab_id[1]);
-        *((SCHAR*)&Vab_id[1]) = -1;
+        SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ARMS]);
+        *((SCHAR*)&Vab_id[SE_BANK_ARMS]) = -1;
     }
     pData = ARMS_EDT_BUF;
     cd_ret = Cd_read((UINT)((USHORT*)Arms_edh)[arms_type_no], (ULONG*)pData, 1, (UCHAR*)"              ARMS EDT");
     vab_off = EDT_VAB_OFS(pData, cd_ret);
-    pVh_tbl[1] = (ULONG*)(pData + vab_off);
-    VbSize = ((VabHdr*)pVh_tbl[1])->fsize;
+    pVh_tbl[SE_BANK_ARMS] = (ULONG*)(pData + vab_off);
+    VbSize = ((VabHdr*)pVh_tbl[SE_BANK_ARMS])->fsize;
     // the header size is taken as 0xA10 + ps * 512 here; the other bank loaders subtract 0xA20 + ps * 512
-    VbSize -= 0xA10 + ((UINT)((VabHdr*)pVh_tbl[1])->ps << 9);
+    VbSize -= 0xA10 + ((UINT)((VabHdr*)pVh_tbl[SE_BANK_ARMS])->ps << 9);
     VbSize &= 0xFFFFFFF0;
     if (36000 < VbSize)
     {
@@ -443,9 +434,9 @@ retry:
         Task_sleep(1);
         sts = SsVabTransCompleted(0);
     } while (sts == 0);
-    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[1], 1, 0xB7A0);
-    Vab_id[1] = (CHAR)sts;
-    if ((INT)(SCHAR)Vab_id[1] == -1)
+    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ARMS], SE_BANK_ARMS, 0xB7A0);
+    Vab_id[SE_BANK_ARMS] = (CHAR)sts;
+    if ((INT)(SCHAR)Vab_id[SE_BANK_ARMS] == -1)
     {
         retry_cnt++;
         Snd_vab_close(1, 0);
@@ -457,7 +448,7 @@ retry:
         goto retry;
     }
     retry_cnt = 0;
-    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[1], (UCHAR*)"              ARMS VBD");
+    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ARMS], (UCHAR*)"              ARMS VBD");
     if (cd_ret != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -485,36 +476,36 @@ retry:
     Task_sleep(1);
     SpuSetTransferMode(0);
     Snd_key_off_all();
-    if ((SCHAR)Vab_id[2] != -1)
+    if ((SCHAR)Vab_id[SE_BANK_ROOM] != -1)
     {
-        SsVabClose((SHORT)(SCHAR)Vab_id[2]);
-        *((SCHAR*)&Vab_id[2]) = -1;
+        SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ROOM]);
+        *((SCHAR*)&Vab_id[SE_BANK_ROOM]) = -1;
     }
-    if ((SCHAR)Vab_id[3] != -1)
+    if ((SCHAR)Vab_id[SE_BANK_ENEMY] != -1)
     {
-        SsVabClose((SHORT)(SCHAR)Vab_id[3]);
-        *((SCHAR*)&Vab_id[3]) = -1;
+        SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ENEMY]);
+        *((SCHAR*)&Vab_id[SE_BANK_ENEMY]) = -1;
     }
     if ((G.pRoom)->pVh0 == NULL)
     {
         RoomVbSize = 0;
         return;
     }
-    // the room EDT pointer goes to both pEdt_adr[2] and pEdt_adr[5]
+    // the room EDT pointer goes to both pEdt_adr[SE_BANK_ROOM] and pEdt_adr[SE_BANK_ROOM_COPY]
     Reverb_flg = (G.pRoom)->Reverb_lv << 2;
     RoomVbSize = ((VabHdr*)(G.pRoom)->pVh0)->fsize;
     RoomVbSize -= 0xA20 + (((VabHdr*)(G.pRoom)->pVh0)->ps << 9);
     RoomVbSize &= ~0xF;
-    pEdt_adr[2] = pEdt_adr[5] = (EDT_TABLE_WORK*)(G.pRoom)->pEdt0;
-    pVh_tbl[2] = (G.pRoom)->pVh0;
+    pEdt_adr[SE_BANK_ROOM] = pEdt_adr[SE_BANK_ROOM_COPY] = (EDT_TABLE_WORK*)(G.pRoom)->pEdt0;
+    pVh_tbl[SE_BANK_ROOM] = (G.pRoom)->pVh0;
     do
     {
         Task_sleep(1);
         sts = SsVabTransCompleted(0);
     } while (sts == 0);
-    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[2], 2, 0x14440);
-    Vab_id[2] = (CHAR)sts;
-    if ((SCHAR)Vab_id[2] == -1)
+    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ROOM], SE_BANK_ROOM, 0x14440);
+    Vab_id[SE_BANK_ROOM] = (CHAR)sts;
+    if ((SCHAR)Vab_id[SE_BANK_ROOM] == -1)
     {
         retry_cnt++;
         Snd_vab_close(2, 0);
@@ -522,11 +513,11 @@ retry:
         goto retry;
     }
     retry_cnt = 0;
-    sts = SsVabTransBody((UCHAR*)(G.pRoom)->pVb0, (SHORT)(SCHAR)Vab_id[2]);
+    sts = SsVabTransBody((UCHAR*)(G.pRoom)->pVb0, (SHORT)(SCHAR)Vab_id[SE_BANK_ROOM]);
     if (sts == -1)
     {
         trans_cnt++;
-        Snd_vab_close((INT)(SCHAR)Vab_id[2], 0x14440);
+        Snd_vab_close((INT)(SCHAR)Vab_id[SE_BANK_ROOM], 0x14440);
         if (trans_cnt != 8) goto retry;
 room_load_done:
         Task_sleep(1);
@@ -567,28 +558,28 @@ retry:
     enem_type_no = (UINT)G.Em_se_set_no;
     snd_buf = 0x14440;
     snd_buf += RoomVbSize;
-    if ((SCHAR)Vab_id[3] != -1)
+    if ((SCHAR)Vab_id[SE_BANK_ENEMY] != -1)
     {
-        SsVabClose((SHORT)(SCHAR)Vab_id[3]);
-        *((SCHAR*)&Vab_id[3]) = -1;
+        SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ENEMY]);
+        *((SCHAR*)&Vab_id[SE_BANK_ENEMY]) = -1;
     }
     if (enem_type_no == 0xFF) return;
-    pEdt_adr[3] = (EDT_TABLE_WORK*)ENEMY_EDT_BUF;
+    pEdt_adr[SE_BANK_ENEMY] = (EDT_TABLE_WORK*)ENEMY_EDT_BUF;
     Cd.Fsize = EnemSE_floc[enem_type_no * 2].size;
     Cd.Fno = ENEMSE_VBS;
-    Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
-                 ((UINT)EnemSE_floc[enem_type_no * 2].sector + (UINT)EnemSE_floc[enem_type_no * 2].sec_high * 0x10000);
+    Cd.Fsector = CD_LBA_LOW(floc[ENEMSE_VBS]) +
+                 CD_LBA_LOW(EnemSE_floc[enem_type_no * 2]);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2].sum;
     cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)ENEMY_EDT_BUF, 3, (UCHAR*)"              ENEM EDT");
-    pVh_tbl[3] = (ULONG*)(ENEMY_EDT_BUF + EDT_VAB_OFS(ENEMY_EDT_BUF, cd_ret));
+    pVh_tbl[SE_BANK_ENEMY] = (ULONG*)(ENEMY_EDT_BUF + EDT_VAB_OFS(ENEMY_EDT_BUF, cd_ret));
     do
     {
         Task_sleep(1);
         sts = SsVabTransCompleted(0);
     } while (sts == 0);
-    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[3], 3, snd_buf);
-    Vab_id[3] = (CHAR)sts;
-    if ((SCHAR)Vab_id[3] == -1)
+    sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ENEMY], SE_BANK_ENEMY, snd_buf);
+    Vab_id[SE_BANK_ENEMY] = (CHAR)sts;
+    if ((SCHAR)Vab_id[SE_BANK_ENEMY] == -1)
     {
         retry_cnt++;
         Snd_vab_close(3, 0);
@@ -602,10 +593,10 @@ retry:
     retry_cnt = 0;
     Cd.Fsize = EnemSE_floc[enem_type_no * 2 | 1].size;
     Cd.Fno = ENEMSE_VBS;
-    Cd.Fsector = ((UINT)floc[ENEMSE_VBS].sector + (UINT)floc[ENEMSE_VBS].sec_high * 0x10000) +
-                 ((UINT)EnemSE_floc[enem_type_no * 2 | 1].sector + (UINT)EnemSE_floc[enem_type_no * 2 | 1].sec_high * 0x10000);
+    Cd.Fsector = CD_LBA_LOW(floc[ENEMSE_VBS]) +
+                 CD_LBA_LOW(EnemSE_floc[enem_type_no * 2 | 1]);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2 | 1].sum;
-    snd_buf = Cd_read_s(ENEMSE_VBS, 1, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[3], (UCHAR*)"              ENEM VBD");
+    snd_buf = Cd_read_s(ENEMSE_VBS, 1, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ENEMY], (UCHAR*)"              ENEM VBD");
     if (snd_buf != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -622,23 +613,23 @@ VOID Snd_sys_pset(VOID)
 {
     SHORT sts;    // SPU VAB fake-load status
 
-    if ((SCHAR)Vab_id[2] != -1)
+    if ((SCHAR)Vab_id[SE_BANK_ROOM] != -1)
     {
-        SsVabClose((SHORT)(SCHAR)Vab_id[2]);
-        *((SCHAR*)&Vab_id[2]) = -1;
+        SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ROOM]);
+        *((SCHAR*)&Vab_id[SE_BANK_ROOM]) = -1;
     }
-    pEdt_adr[2] = pEdt_adr[5] = (EDT_TABLE_WORK*)(G.pRoom)->pEdt0;
-    pVh_tbl[2] = (G.pRoom)->pVh0;
+    pEdt_adr[SE_BANK_ROOM] = pEdt_adr[SE_BANK_ROOM_COPY] = (EDT_TABLE_WORK*)(G.pRoom)->pEdt0;
+    pVh_tbl[SE_BANK_ROOM] = (G.pRoom)->pVh0;
     do
     {
-        sts = SsVabFakeHead((UCHAR*)pVh_tbl[2], 2, 0x14440);
-        Vab_id[2] = (CHAR)sts;
-    } while ((SCHAR)Vab_id[2] == -1);
+        sts = SsVabFakeHead((UCHAR*)pVh_tbl[SE_BANK_ROOM], SE_BANK_ROOM, 0x14440);
+        Vab_id[SE_BANK_ROOM] = (CHAR)sts;
+    } while ((SCHAR)Vab_id[SE_BANK_ROOM] == -1);
     do
     {
-        sts = SsVabFakeBody((SHORT)(SCHAR)Vab_id[2]);
-        Vab_id[2] = (CHAR)sts;
-    } while ((SCHAR)Vab_id[2] == -1);
+        sts = SsVabFakeBody((SHORT)(SCHAR)Vab_id[SE_BANK_ROOM]);
+        Vab_id[SE_BANK_ROOM] = (CHAR)sts;
+    } while ((SCHAR)Vab_id[SE_BANK_ROOM] == -1);
     return;
 }
 
@@ -648,9 +639,9 @@ VOID Snd_bgm_data(USHORT* pTbl)
     USHORT* pSrc;    // read cursor into the BGM data table (walks backwards)
     INT cnt0;  // remaining table entries, counted down
 
-    cnt0 = 0x8E;
+    cnt0 = RDT_COUNT;
     pDst = (USHORT*)&G.SaveData.F_atari;
-    pSrc = pTbl + 0x8E;
+    pSrc = pTbl + RDT_COUNT;
     do
     {
         pDst = pDst + -1;
@@ -845,10 +836,10 @@ main_bgm_retry:
             SsSeqClose((SHORT)(SCHAR)Seq_ctr[0].Seq_no);
             Seq_ctr[0].Seq_no = -1;
         }
-        if ((SCHAR)Vab_id[5] != -1)
+        if ((SCHAR)Vab_id[VAB_BGM_MAIN] != -1)
         {
-            SsVabClose((SHORT)(SCHAR)Vab_id[5]);
-            *((SCHAR*)&Vab_id[5]) = -1;
+            SsVabClose((SHORT)(SCHAR)Vab_id[VAB_BGM_MAIN]);
+            *((SCHAR*)&Vab_id[VAB_BGM_MAIN]) = -1;
         }
         if (pBgm->Main == 0xFF) return -1;
         if (-1 < (SCHAR)Seq_ctr[1].Seq_no)
@@ -877,10 +868,10 @@ main_bgm_retry:
             SsSeqClose((SHORT)(SCHAR)Seq_ctr[2].Seq_no);
             Seq_ctr[2].Seq_no = -1;
         }
-        if ((SCHAR)Vab_id[6] != -1)
+        if ((SCHAR)Vab_id[VAB_BGM_SUB] != -1)
         {
-            SsVabClose((SHORT)(SCHAR)Vab_id[6]);
-            *((SCHAR*)&Vab_id[6]) = -1;
+            SsVabClose((SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
+            *((SCHAR*)&Vab_id[VAB_BGM_SUB]) = -1;
         }
         pDatam = G.pFree_work;
         pDatam += 0x10;
@@ -894,13 +885,13 @@ main_bgm_retry:
         pDatam -= 4;
         pVhm = BGM_MAIN_VH_BUF;
         pVhm = (UCHAR*)(*(ULONG*)pDatam + (ULONG)pVhm);
-        pVh_tbl[5] = (ULONG*)pVhm;
+        pVh_tbl[VAB_BGM_MAIN] = (ULONG*)pVhm;
         pDatam -= 4;
         pVbm = pDatam2;
         pVbm += *(ULONG*)pDatam;
         Memcpy(BGM_MAIN_VH_BUF, pDatam2, *(ULONG*)pDatam);
-        MainVbSize = ((VabHdr*)pVh_tbl[5])->fsize;
-        MainVbSize -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[5])->ps << 9);
+        MainVbSize = ((VabHdr*)pVh_tbl[VAB_BGM_MAIN])->fsize;
+        MainVbSize -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[VAB_BGM_MAIN])->ps << 9);
         if (MainVbSize > 0x38800)
         {
             MainVbSize = 0x96;
@@ -915,8 +906,8 @@ main_bgm_retry:
         {
             Task_sleep(1);
         } while (SsVabTransCompleted(0) == 0);
-        Vab_id[5] = (CHAR)SsVabOpenHeadSticky(pVhm, 5, 0x42FC0);
-        if ((SCHAR)Vab_id[5] == -1)
+        Vab_id[VAB_BGM_MAIN] = (CHAR)SsVabOpenHeadSticky(pVhm, VAB_BGM_MAIN, 0x42FC0);
+        if ((SCHAR)Vab_id[VAB_BGM_MAIN] == -1)
         {
             Retry++;
             Snd_vab_close(5, 0);
@@ -924,10 +915,10 @@ main_bgm_retry:
             goto main_bgm_retry;
         }
         Retry = 0;
-        if (SsVabTransBody(pVbm, (SHORT)(SCHAR)Vab_id[5]) == -1)
+        if (SsVabTransBody(pVbm, (SHORT)(SCHAR)Vab_id[VAB_BGM_MAIN]) == -1)
         {
             Retry2++;
-            Snd_vab_close((INT)(SCHAR)Vab_id[5], 0x42FC0);
+            Snd_vab_close((INT)(SCHAR)Vab_id[VAB_BGM_MAIN], 0x42FC0);
             if (Retry2 != 8) goto main_bgm_retry;
 main_bgm_giveup:
             Task_sleep(1);
@@ -943,7 +934,7 @@ main_bgm_giveup:
 #endif
             Task_sleep(1);
         }
-        Seq_ctr[0].Seq_no = (CHAR)SsSeqOpen(pSeqm, (SHORT)(SCHAR)Vab_id[5]);
+        Seq_ctr[0].Seq_no = (CHAR)SsSeqOpen(pSeqm, (SHORT)(SCHAR)Vab_id[VAB_BGM_MAIN]);
         if (-1 < (SCHAR)Seq_ctr[0].Seq_no)
         {
             SsSeqPlay((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 0, 1);
@@ -1010,10 +1001,10 @@ sub_bgm_retry:
             SsSeqClose((SHORT)(SCHAR)Seq_ctr[2].Seq_no);
             Seq_ctr[2].Seq_no = -1;
         }
-        if ((SCHAR)Vab_id[6] != -1)
+        if ((SCHAR)Vab_id[VAB_BGM_SUB] != -1)
         {
-            SsVabClose((SHORT)(SCHAR)Vab_id[6]);
-            *((SCHAR*)&Vab_id[6]) = -1;
+            SsVabClose((SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
+            *((SCHAR*)&Vab_id[VAB_BGM_SUB]) = -1;
         }
         if (pBgm->Sub == 0xFF) return -1;
         pData = G.pFree_work;
@@ -1028,13 +1019,13 @@ sub_bgm_retry:
         pSeq1 = (ULONG*)(*(ULONG*)pData + (ULONG)pSeq1);
         pData -= 4;
         pVh = (UCHAR*)(*(ULONG*)pData + (ULONG)pSeq0);
-        pVh_tbl[6] = (ULONG*)pVh;
+        pVh_tbl[VAB_BGM_SUB] = (ULONG*)pVh;
         pData -= 4;
         pVb = pData2;
         pVb += *(ULONG*)pData;
         Memcpy(BGM_SUB_VH_BUF, pData2, *(ULONG*)pData);
-        snd_buf = ((VabHdr*)pVh_tbl[6])->fsize;
-        snd_buf -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[6])->ps << 9);
+        snd_buf = ((VabHdr*)pVh_tbl[VAB_BGM_SUB])->fsize;
+        snd_buf -= 0xA20 + ((UINT)((VabHdr*)pVh_tbl[VAB_BGM_SUB])->ps << 9);
         snd_buf += MainVbSize;
         if (snd_buf > 0x38800)
         {
@@ -1052,8 +1043,8 @@ sub_bgm_retry:
         {
             Task_sleep(1);
         } while (SsVabTransCompleted(0) == 0);
-        Vab_id[6] = (CHAR)SsVabOpenHeadSticky(pVh, 6, snd_buf);
-        if ((SCHAR)Vab_id[6] == -1)
+        Vab_id[VAB_BGM_SUB] = (CHAR)SsVabOpenHeadSticky(pVh, VAB_BGM_SUB, snd_buf);
+        if ((SCHAR)Vab_id[VAB_BGM_SUB] == -1)
         {
             Retry++;
             Snd_vab_close(6, 0);
@@ -1061,10 +1052,10 @@ sub_bgm_retry:
             goto sub_bgm_retry;
         }
         Retry = 0;
-        if (SsVabTransBody(pVb, (SHORT)(SCHAR)Vab_id[6]) == -1)
+        if (SsVabTransBody(pVb, (SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]) == -1)
         {
             Retry2++;
-            Snd_vab_close((INT)(SCHAR)Vab_id[6], snd_buf);
+            Snd_vab_close((INT)(SCHAR)Vab_id[VAB_BGM_SUB], snd_buf);
             if (Retry2 != 8) goto sub_bgm_retry;
 sub_bgm_giveup:
             Task_sleep(1);
@@ -1080,7 +1071,7 @@ sub_bgm_giveup:
 #endif
             Task_sleep(1);
         }
-        Seq_ctr[1].Seq_no = (CHAR)SsSeqOpen(pSeq0, (SHORT)(SCHAR)Vab_id[6]);
+        Seq_ctr[1].Seq_no = (CHAR)SsSeqOpen(pSeq0, (SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
         if (-1 < (SCHAR)Seq_ctr[1].Seq_no)
         {
             SsSeqPlay((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0, 1);
@@ -1088,7 +1079,7 @@ sub_bgm_giveup:
                     ((((INT)Seq_ctr[1].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
             SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[1].Seq_no, vol16, vol16);
         }
-        Seq_ctr[2].Seq_no = (CHAR)SsSeqOpen(pSeq1, (SHORT)(SCHAR)Vab_id[6]);
+        Seq_ctr[2].Seq_no = (CHAR)SsSeqOpen(pSeq1, (SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
         if (-1 < (SCHAR)Seq_ctr[2].Seq_no)
         {
             SsSeqPlay((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0, 1);
@@ -1222,17 +1213,17 @@ VOID Snd_bgm_ctr(ULONG code)
     UCHAR idx;    // program index (0 = master), code bits 16-23
     UCHAR vol;    // volume byte, code bits 8-15 (stored +1; 0 = no change)
     UCHAR pan;    // pan byte, code bits 0-7 (stored +1; 0 = no change)
-    ULONG* pVh;    // VAB header of the channel's bank (pVh_tbl[5] main, pVh_tbl[6] sub)
+    ULONG* pVh;    // VAB header of the channel's bank (pVh_tbl[VAB_BGM_MAIN] main, pVh_tbl[VAB_BGM_SUB] sub)
     ProgAtr* pVh_prog;         // program attribute table of that VAB header
 
     if ((G.System_flg & SYS_DEMO_MODE) != 0)
     {
         return;
     }
-    ch = code >> 0x1C;
-    cmd = code >> 0x18 & 0xF;
-    idx = code >> 0x10;
-    vol = code >> 8;
+    ch = code >> BGM_CH_SFT;
+    cmd = code >> BGM_OP_SFT & 0xF;
+    idx = code >> BGM_PROG_SFT;
+    vol = code >> BGM_VOL_SFT;
     pan = code;
     if (Seq_ctr[ch].Ctrl == 0xFF)
     {
@@ -1244,25 +1235,25 @@ VOID Snd_bgm_ctr(ULONG code)
     }
     if (ch != 0)
     {
-        pVh = pVh_tbl[6];
+        pVh = pVh_tbl[VAB_BGM_SUB];
     }
     else
     {
-        pVh = pVh_tbl[5];
+        pVh = pVh_tbl[VAB_BGM_MAIN];
     }
     switch (cmd)
     {
-    // the explicit case 0 gives the jump table an entry for index 0, which leaves the switch
-    case 0:
+    // the explicit BGM_NOP case gives the jump table an entry for index 0, which leaves the switch
+    case BGM_NOP:
         break;
-    case 1:
+    case BGM_START:
         vol16 = (USHORT)
                 ((((INT)Seq_ctr[ch].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
         SsSeqSetVol(Seq_ctr[ch].Seq_no, vol16, vol16);
         SsSeqPlay(Seq_ctr[ch].Seq_no, 1, 1);
         Seq_ctr[ch].Flg = 1;
         break;
-    case 2:
+    case BGM_STOP:
         if (Seq_ctr[ch].Flg == 0)
         {
             break;
@@ -1274,19 +1265,19 @@ VOID Snd_bgm_ctr(ULONG code)
         }
         Seq_ctr[ch].Flg = 2;
         break;
-    case 3:
+    case BGM_RESTART:
         vol16 = (USHORT)
                 ((((INT)Seq_ctr[ch].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
         SsSeqSetVol(Seq_ctr[ch].Seq_no, vol16, vol16);
         SsSeqReplay(Seq_ctr[ch].Seq_no);
         Seq_ctr[ch].Flg = 1;
         break;
-    case 4:
+    case BGM_PAUSE:
         SsSeqSetVol(Seq_ctr[ch].Seq_no, 0, 0);
         SsSeqPause(Seq_ctr[ch].Seq_no);
         Seq_ctr[ch].Flg = 4;
         break;
-    case 5:
+    case BGM_FADEOUT:
         SsSeqSetDecrescendo(Seq_ctr[ch].Seq_no, 0x7F, 0x5A);
         Seq_ctr[ch].Flg = 50;
     }
@@ -1348,10 +1339,10 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
     register ULONG ofs_a;    // scratch: the active flag, then the tone attribute offset
     register REQUEST* pRec;        // request record being filled
 
-    bank = bits >> 24;
+    bank = bits >> SE_BANK_SFT;
     if (((SCHAR*)Vab_id)[bank] == -1) return;
     vab_type = ((SCHAR*)Vab_id)[bank];
-    SENo_b = (bits >> 16) & 0xFF;
+    SENo_b = (bits >> SE_NO_SFT) & 0xFF;
     flg3d = bits & 0xFF;
     pEdt_ent = pEdt_adr[bank];
     pEdt_ent += SENo_b;
@@ -1367,11 +1358,11 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
     Pno = pEdt_ent->pan_prog & 0x7F;
     pVag = (VagAtr*)(pVh + ((Pno << 9) + ({ (Tno << 5) + 0x820; })));
     pri_lo = pEdt_ent->tone_pri & 0xF;
-    if (vab_type == 4 && SENo_b >= 4)
+    if (vab_type == SE_BANK_CORE && SENo_b >= SOUND_CORE_DRY_NO)
     {
         pVag->mode &= ~4;
     }
-    else if (vab_type == 2)
+    else if (vab_type == SE_BANK_ROOM)
     {
         if ((pVag->mode & 4) && Reverb_flg)
         {
@@ -1384,7 +1375,7 @@ VOID Snd_se_stad(ULONG bits, VECTOR* pVec)
     }
     else
     {
-        if (Reverb_flg && vab_type)
+        if (Reverb_flg && vab_type != SE_BANK_DOOR)
         {
             pVag->mode |= Reverb_flg;
         }
@@ -1454,18 +1445,18 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     register ULONG extra_cnt;    // number of extra consecutive tones to start
     register ULONG vch;    // voice channel, advanced for each extra tone
     register ULONG pri_lo;    // priority nibble from the EDT entry (bits 0-2 priority, bit 3: dropped on a tie)
-    register LONG vab_type;    // VAB id of the enemy bank (Vab_id[3]; the EDT id_check overrides it when bit 7 is set)
+    register LONG vab_type;    // VAB id of the enemy bank (Vab_id[SE_BANK_ENEMY]; the EDT id_check overrides it when bit 7 is set)
     register VagAtr* pVag;    // tone attribute of the SE inside the VAB header
     register EDT_TABLE_WORK* pEdt_ent;    // EDT entry of the requested SE
     register ULONG ofs_a;    // tone attribute offset inside the VAB header
     register REQUEST* pRec;        // VAB header base of the enemy bank, then the request record being filled
 
-    if (pEm->Be_flg & 0x2000)
+    if (pEm->Be_flg & EM_BE_SND_RELATED)
     {
         SENo += 0x10;
     }
-    pEdt_ent = pEdt_adr[3];
-    vab_type = ((SCHAR*)Vab_id)[3];
+    pEdt_ent = pEdt_adr[SE_BANK_ENEMY];
+    vab_type = ((SCHAR*)Vab_id)[SE_BANK_ENEMY];
     pEdt_ent += SENo;
     if (*(LONG*)pEdt_ent == -1 || vab_type == -1) return;
     if (pEdt_ent->id_check & 0x80)
@@ -1475,7 +1466,7 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     pri_lo = pEdt_ent->tone_pri & 0xF;
     vch = pEdt_ent->monopoly & 0x1F;
     if (Snd_se_pri_ck((UCHAR)vch, pri_lo)) return;
-    pRec = (REQUEST*)pVh_tbl[3];
+    pRec = (REQUEST*)pVh_tbl[SE_BANK_ENEMY];
     Pno = pEdt_ent->pan_prog & 0x7F;
     Tno = pEdt_ent->tone_pri >> 4;
     extra_cnt = pEdt_ent->monopoly >> 5;
@@ -1504,13 +1495,13 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
     pRec->Pos_x = pEm->Pos_x;
     pRec->Pos_y = pEm->Pos_y;
     pRec->Pos_z = pEm->Pos_z;
-    pRec->flg_3D = 1;
+    pRec->flg_3D = SE_3D;
     while (extra_cnt)
     {
         extra_cnt--;
         vch++;
         Tno++;
-        pRec = (REQUEST*)pVh_tbl[3];
+        pRec = (REQUEST*)pVh_tbl[SE_BANK_ENEMY];
         ofs_a = (Tno << 5) + 0x820;
         pVag = (VagAtr*)((UCHAR*)pRec + ((Pno << 9) + ofs_a));
         if (Reverb_flg)
@@ -1536,7 +1527,7 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm)
         pRec->Pos_x = pEm->Pos_x;
         pRec->Pos_y = pEm->Pos_y;
         pRec->Pos_z = pEm->Pos_z;
-        pRec->flg_3D = 1;
+        pRec->flg_3D = SE_3D;
     }
 }
 
@@ -1544,7 +1535,7 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
 {
     USHORT no = No;    // footstep number, narrowed from No
     USHORT lr = Lr;    // foot index, narrowed from Lr
-    register USHORT kutu;    // base EDT entry: Floor_check result (11 for Id 0x0D without Floor_check, 0x1A when Water is nonzero)
+    register USHORT kutu;    // base EDT entry: Floor_check result (SOUND_CORE_WALK_NO for Id 0x0D without Floor_check, 0x1A when Water is nonzero)
     register ULONG Pno;    // program number from the EDT entry
     register ULONG Tno;    // tone number from the EDT entry
     register ULONG Sch;    // SE channel (voice) used for this step
@@ -1561,17 +1552,17 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
     if (pEm->Id == 0x0D)
     {
         Sch = (lr != 4);
-        pSseff = pEdt_adr[4];
-        Vid = ((SCHAR*)Vab_id)[4];
-        kutu = 11;
-        pVh = (UCHAR*)pVh_tbl[4];
+        pSseff = pEdt_adr[SE_BANK_CORE];
+        Vid = ((SCHAR*)Vab_id)[SE_BANK_CORE];
+        kutu = SOUND_CORE_WALK_NO;
+        pVh = (UCHAR*)pVh_tbl[SE_BANK_CORE];
     }
     else
     {
         kutu = Floor_check(pEm->Pos_x, pEm->Pos_z, pEm->nFloor);
-        pSseff = pEdt_adr[2];
-        Vid = ((SCHAR*)Vab_id)[2];
-        pVh = (UCHAR*)pVh_tbl[2];
+        pSseff = pEdt_adr[SE_BANK_ROOM];
+        Vid = ((SCHAR*)Vab_id)[SE_BANK_ROOM];
+        pVh = (UCHAR*)pVh_tbl[SE_BANK_ROOM];
         if (pEm->Id >= 0x10)
         {
             Sch = (lr == 4) ? 2 : 3;
@@ -1587,10 +1578,10 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
     {
         kutu = 0x1A;
         pParts = pEm->pSin_parts_ptr;
-        pSseff = pEdt_adr[2];
-        Vid = ((SCHAR*)Vab_id)[2];
+        pSseff = pEdt_adr[SE_BANK_ROOM];
+        Vid = ((SCHAR*)Vab_id)[SE_BANK_ROOM];
         pParts++;
-        pVh = (UCHAR*)pVh_tbl[2];
+        pVh = (UCHAR*)pVh_tbl[SE_BANK_ROOM];
         stsvec.vy = pEm->Water - pParts->Workm.t[1];
         if (lr == 4)
         {
@@ -1620,18 +1611,18 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
             if (no == 0)
             {
                 stsvec.vx = 100;
-                Esp_call(0x1A000E00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xE00), G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                Esp_call(0x1A000C00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
-                Esp_call(0x1A000C00, G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xC00), G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xC00), G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
             }
             if (no == 1)
             {
                 stsvec.vx = 300;
-                Esp_call(0x1A001200, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0x1200), G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                Esp_call(0x1A000E00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
-                Esp_call(0x1A000E00, G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xE00), G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xE00), G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
             }
         }
         else
@@ -1652,18 +1643,18 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
             if (no == 0)
             {
                 stsvec.vx = 200;
-                Esp_call(0x1A000E00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xE00), G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                Esp_call(0x1A000C00, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
-                Esp_call(0x1A000C00, G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xC00), G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0xC00), G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
             }
             if (no == 1)
             {
                 stsvec.vx = 600;
-                Esp_call(0x1A001600, G.Player.Cdir_y, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0x1600), G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                Esp_call(0x1A001100, G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
-                Esp_call(0x1A001100, G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0x1100), G.Player.Cdir_y + 0x400, &pParts->Workm, &stsvec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), 0x1100), G.Player.Cdir_y + 0xC00, &pParts->Workm, &stsvec);
             }
         }
     }
@@ -1712,7 +1703,7 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
     pReq->Pos_x = pEm->Pos_x;
     pReq->Pos_y = pEm->Pos_y;
     pReq->Pos_z = pEm->Pos_z;
-    pReq->flg_3D = 1;
+    pReq->flg_3D = SE_3D;
 }
 
 VOID Snd_se_call(VOID)
@@ -1902,7 +1893,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
     Pos.vy = pVec->vy - 1500;
     Pos.vz = pVec->vz;
 
-    if (flg_3D != 2 && Sca_ck_line((VECTOR*)pView->View_p, &Pos, 0x8400, 1))
+    if (flg_3D != SE_3D_NO_LOS && Sca_ck_line((VECTOR*)pView->View_p, &Pos, 0x8400, 1))
     {
         Pan_vol.left = Pan_vol.left * 65 / 100;
         Pan_vol.right = Pan_vol.right * 65 / 100;

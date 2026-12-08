@@ -3,7 +3,8 @@
  *  Complete Decompilation (MIPS R3000A ASM -> C)
  *
  *  Sony PlayStation (1994)
- *  SLUS-00748 (Leon), SLUS-00756 (Claire), SLPS-01510 (Japan)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\cpe2exe.c
  */

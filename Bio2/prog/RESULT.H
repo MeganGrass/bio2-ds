@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\RESULT.H
  */
@@ -125,7 +126,7 @@ VOID Result_score_main(VOID);
 
 /*
     counts Result_ctl.Timer down every call, clearing the text slots and
-    setting Bg mode 2 once the fade has finished. when the timer runs out,
+    setting BG_MODE_CLEAR once the fade has finished. when the timer runs out,
     resets pFree_work, sets both BGM numbers to 0xFF and sequence 0 to volume
     100, calls Snd_bgm_main and moves to state 3
  */

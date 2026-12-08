@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE_AT.C
  */
@@ -27,6 +28,7 @@
 #include "STATUS.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\SCENARIO.H"
 
 // AOT handler table, indexed by SCE_AOT.Id
@@ -96,12 +98,12 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
         Old_Uatari = G.SaveData.U_atari;
         i++;
 
-        if (!(pAot->Type & attribute) || (pAot->Type & SCE_MANUAL) != auto_flg)
+        if (!(pAot->Type & attribute) || (pAot->Type & SAT_MANUAL) != auto_flg)
         {
             continue;
         }
 
-        if (!(pAot->nFloor & 0x80))
+        if (!(pAot->nFloor & SCE_FLOOR_ANY))
         {
             if (pEm->nFloor != pAot->nFloor)
             {
@@ -110,17 +112,17 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
         }
 
         // base position (AOT attached to an object model or an enemy)
-        if (pAot->Super & 0x80)
+        if (pAot->Super & SCE_SUPER_ATTACH)
         {
-            if (pAot->Super & 0x40)
+            if (pAot->Super & SCE_SUPER_ENEMY)
             {
-                Work[0] = G.pEnemy[pAot->Super & 0x3F]->Pos_x;
-                Work[1] = G.pEnemy[pAot->Super & 0x3F]->Pos_z;
+                Work[0] = G.pEnemy[pAot->Super & SCE_SUPER_NO_MASK]->Pos_x;
+                Work[1] = G.pEnemy[pAot->Super & SCE_SUPER_NO_MASK]->Pos_z;
             }
             else
             {
-                Work[0] = G.Ob_model[pAot->Super & 0x3F].Pos_x;
-                Work[1] = G.Ob_model[pAot->Super & 0x3F].Pos_z;
+                Work[0] = G.Ob_model[pAot->Super & SCE_SUPER_NO_MASK].Pos_x;
+                Work[1] = G.Ob_model[pAot->Super & SCE_SUPER_NO_MASK].Pos_z;
             }
         }
         else
@@ -149,7 +151,7 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
             Work[5] = pAot->D;
         }
 
-        if (pAot->Type & SCE_UNDER)
+        if (pAot->Type & SAT_UNDER)
         {
             if (pAot->Type & SCE_POINT4)
             {
@@ -166,7 +168,7 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
             }
         }
 
-        if (!(pAot->Type & SCE_FRONT))
+        if (!(pAot->Type & SAT_FRONT))
         {
             continue;
         }
@@ -225,7 +227,7 @@ ULONG Sce_Door(VOID* pAot)
 {
     IN_DOOR_WORK* pDoor;    // door AOT data
     tagGLOBAL* pG;          // local alias for global state G
-    ULONG Key_type;         // key item required (or DOOR_KEY_TYPE_* special value)
+    ULONG Key_type;         // key item required (or DOOR_KEY_TYPE_NONE, ID_UTIKAGI_O, ID_UTIKAGI_C)
     LONG Key_work;          // Item_work index of the key in inventory, <0 if absent
 
     pDoor = (IN_DOOR_WORK*)pAot;
@@ -234,27 +236,27 @@ ULONG Sce_Door(VOID* pAot)
     {
         return 0;
     }
-    if ((G.Status_flg & (STAT_PLAYER | STAT_SUB_PLAYER)) == (STAT_PLAYER | STAT_SUB_PLAYER) && (G.pEnemy[1]->Be_flg & 1) != 0 && ((*(USHORT*)&G.pEnemy[1]->Free[2]) & 0x2000) != 0)
+    if ((G.Status_flg & (STAT_PLAYER | STAT_SUB_PLAYER)) == (STAT_PLAYER | STAT_SUB_PLAYER) && (G.pEnemy[1]->Be_flg & EM_BE_ENABLED) != 0 && ((*(USHORT*)&G.pEnemy[1]->Free[2]) & 0x2000) != 0)
     {
-        Mess_set(0, 0x100, 8, 0xFF000000);
+        Mess_set(0, MESS_PRESET_TBL, 8, STOP_MASK);
         return 0;
     }
-    if ((pDoor->Key_id & 0x80) == 0 || Flg_ck(pG->SaveData.Key_flg, pDoor->Key_id & 0x3F) != 0)
+    if ((pDoor->Key_id & DOOR_LOCK) == 0 || Flg_ck(pG->SaveData.Key_flg, pDoor->Key_id & DOOR_KEY_ID_FLG_MASK) != 0)
     {
         goto door_enter;
     }
     Key_type = pDoor->Key_type;
-    if (Key_type == DOOR_KEY_TYPE_UNLOCK)
+    if (Key_type == ID_UTIKAGI_O)
     {
         // unlocked from this side
-        Mess_set(0, 0x100, 10, 0xFF000000);
-        Snd_se_stad(0x2260000, NULL);
+        Mess_set(0, MESS_PRESET_TBL, 10, STOP_MASK);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x26, SE_2D), NULL);
         goto door_in;
     }
-    if (Key_type == DOOR_KEY_TYPE_LOCKED)
+    if (Key_type == ID_UTIKAGI_C)
     {
-        Snd_se_stad(0x2160000, NULL);
-        Mess_set(0, 0x100, 11, 0xFF000000);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x16, SE_2D), NULL);
+        Mess_set(0, MESS_PRESET_TBL, 11, STOP_MASK);
         return 0;
     }
     Key_work = Search_item_id(Key_type);
@@ -262,21 +264,21 @@ ULONG Sce_Door(VOID* pAot)
     {
         // key in inventory: use it
         Moji.Mess_item = (UCHAR)Key_type;
-        Mess_set(0, 0x100, 5, 0xFF000000);
-        Snd_se_stad(0x2250000, NULL);
+        Mess_set(0, MESS_PRESET_TBL, 5, STOP_MASK);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x25, SE_2D), NULL);
         pG->Front_func = Key_lost;
         pG->Front_func_rtn = (UCHAR)(Key_work + 1);
 door_in:
-        Flg_on(pG->SaveData.Key_flg, pDoor->Key_id & 0x3F);
+        Flg_on(pG->SaveData.Key_flg, pDoor->Key_id & DOOR_KEY_ID_FLG_MASK);
         return 0;
     }
-    Snd_se_stad(0x2160000, NULL);
-    Mess_set(0, 0x100, Key_type - 0x4C, 0xFF000000);
+    Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x16, SE_2D), NULL);
+    Mess_set(0, MESS_PRESET_TBL, Key_type - 0x4C, STOP_MASK);
     return 0;
 door_enter:
     // unlocked: enter
     G.pSce_aot_on = pAot;
-    G.Stop_flg |= 0xFF000000;
+    G.Stop_flg |= STOP_MASK;
     Game.Doordemo_flg = DOORDEMO_FADE_OUT;
     return 0;
 }
@@ -288,11 +290,11 @@ VOID Key_lost(VOID)
 
     if (pG->Front_func_rtn == 0)
     {
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
-            if ((Moji.Mess_flg & 1) == 0)
+            if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
             {
-                pG->SaveData.Item_work[Key_work].Id = 0;
+                pG->SaveData.Item_work[Key_work].Id = ITEM_00;
                 pG->SaveData.Item_work[Key_work].Size = 0;
                 Sort_item();
             }
@@ -306,12 +308,12 @@ VOID Key_lost(VOID)
     else
     {
         Key_work = pG->Front_func_rtn - 1;
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
             if (--pG->SaveData.Item_work[Key_work].Num == 0)
             {
-                Mess_set(0, 0x100, 9, 0xFF000000);
-                pG->Stop_flg |= 0xFF000000;
+                Mess_set(0, MESS_PRESET_TBL, 9, STOP_MASK);
+                pG->Stop_flg |= STOP_MASK;
             }
             else
             {
@@ -329,7 +331,7 @@ ULONG Sce_Item(VOID* pAot)
     pItem = (SCE_ITEM_DATA*)pAot;
     G.Get_item_id = Moji.Mess_item = *(UCHAR*)pItem;
     G.pAot_data = pCAot;
-    if ((G.System_flg & SYS_ALT_DATA_SET) != 0 && G.Get_item_id == 0x1E)
+    if ((G.System_flg & SYS_ALT_DATA_SET) != 0 && G.Get_item_id == ITEM_30)
     {
         pItem->nItem = 2;
     }
@@ -339,7 +341,7 @@ ULONG Sce_Item(VOID* pAot)
         G.Player.Routine_2 = 0;
         return 1;
     }
-    St.St_type = 2;
+    St.St_type = ST_TYPE_ITEM_GET;
     Game.Doordemo_flg = DOORDEMO_FADE_OUT;
     Game.Stop_bak = G.Stop_flg;
     G.Status_flg |= STAT_STATUS_SCREEN;
@@ -358,13 +360,13 @@ ULONG Sce_Message(VOID* pAot)
     pDat = (USHORT*)pAot;
     // cast to an unprototyped call, needed for code generation: pDat[1] + 0x300 is passed as a full
     // word, without USHORT narrowing
-    ((LONG (*)())Mess_set)(0, pDat[1] + 0x300, pDat[0], pDat[2] << 16);
+    ((LONG (*)())Mess_set)(0, pDat[1] + MESS_PRESET_ROOM, pDat[0], pDat[2] << 16);
     return 0;
 }
 
 ULONG Sce_Event(VOID* pAot)
 {
-    if ((G.Stop_flg & 0x2000000) == 0)
+    if ((G.Stop_flg & STOP_ROOM_TRANS) == 0)
     {
         Event_exec(((USHORT*)pAot)[0], ((UCHAR*)pAot)[3]);
     }
@@ -410,7 +412,7 @@ ULONG Sce_Move(VOID* pAot)
     pEm->Pos_x += pDat[0];
     pEm->Pos_y += pDat[1];
     pEm->Pos_z += pDat[2];
-    G.pEm->Be_flg |= 0x20000;
+    G.pEm->Be_flg |= EM_BE_SCRIPTED;
     return 0;
 }
 
@@ -425,7 +427,7 @@ ULONG Sce_Save(VOID* pAot)
     // the data is read at +0x0C, also for a four-point AOT
     G.SaveData.Save_area = (UCHAR)pAot2->Data[0];
     Game.Stop_bak = G.Stop_flg;
-    G.Stop_flg |= 0xFF000000;
+    G.Stop_flg |= STOP_MASK;
     return 0;
 }
 
@@ -436,23 +438,23 @@ VOID Save_entrance(VOID)
     switch (pG->Back_func_rtn)
     {
     case 0:
-        if (Search_item_id(0x1E) >= 0)
+        if (Search_item_id(ITEM_30) >= 0)
         {
-            Mess_set(0, 0x100, 1, 0xFF000000);
+            Mess_set(0, MESS_PRESET_TBL, 1, STOP_MASK);
             pG->Back_func_rtn = 1;
         }
         else
         {
             pG->Stop_flg = Game.Stop_bak;
-            Mess_set(0, 0x100, 0, 0xFF000000);
+            Mess_set(0, MESS_PRESET_TBL, 0, STOP_MASK);
             pG->Back_func = NULL;
             pG->Back_func_rtn = 0;
         }
         break;
     case 1:
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
-            if ((Moji.Mess_flg & 1) == 0)
+            if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
             {
                 Game.Doordemo_flg = DOORDEMO_FADE_OUT;
                 pG->System_flg |= SYS_SAVE_GAME;
@@ -498,8 +500,8 @@ VOID Item_box_entrance(VOID)
         Dir_spd = 1;
         Spd_add = 3;
         Game.Stop_bak = pG->Stop_flg;
-        pG->Stop_flg |= 0x7F000000;
-        Snd_se_stad(0x2150000, NULL);
+        pG->Stop_flg |= (STOP_MASK & ~STOP_ALL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x15, SE_2D), NULL);
         pG->Back_func_rtn = 1;
         pOwork = &pG->Ob_model[pG->Ibox_Futa_no];
         // fall through
@@ -524,7 +526,7 @@ VOID Item_box_entrance(VOID)
         {
             break;
         }
-        St.St_type = 1;
+        St.St_type = ST_TYPE_ITEM_BOX;
         Game.Doordemo_flg = DOORDEMO_FADE_OUT;
         Dir_spd = 0;
         pG->Back_func_rtn = 3;
@@ -557,9 +559,9 @@ ULONG Sce_Damage(VOID* pAot)
         return 1;
     }
     pDat = (USHORT*)pAot;
-    if ((G.pEm->Status_flg & 2) != 0)
+    if ((G.pEm->Status_flg & STATUS_FLG_JUST_HIT) != 0)
     {
-        G.pEm->Status_flg &= ~2;
+        G.pEm->Status_flg &= ~STATUS_FLG_JUST_HIT;
         return 1;
     }
     G.pEm->Damage_cnt |= 0x80;
@@ -593,7 +595,7 @@ ULONG Sce_Damage(VOID* pAot)
 ULONG Sce_Status(VOID* pAot)
 {
     Game.Doordemo_flg = DOORDEMO_FADE_OUT;
-    St.St_type = 0;
+    St.St_type = ST_TYPE_MAIN;
     Game.Stop_bak = G.Stop_flg;
     G.Status_flg |= STAT_STATUS_SCREEN;
     return 0;
@@ -624,7 +626,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
         {
             if (!Flg_ck(pG->SaveData.Key_flg, pDat[0]))
             {
-                if (Search_item_id(0x1F) >= 0 || pG->SaveData.Item_work[10].Id == 0x30)
+                if (Search_item_id(ITEM_31) >= 0 || pG->SaveData.Item_work[10].Id == ITEM_48)
                 {
                     pG->pAot_data = pCAot;
                     pG->Front_func_rtn = 1;
@@ -632,18 +634,18 @@ ULONG Sce_Hikidashi(VOID* pAot)
                 }
                 else
                 {
-                    Mess_set(0, 0x100, 2, 0xFF000000);
+                    Mess_set(0, MESS_PRESET_TBL, 2, STOP_MASK);
                 }
             }
             else
             {
                 pG->pAot_data = pCAot;
-                Snd_se_stad(0x2280000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x28, SE_2D), NULL);
                 pItem = (SCE_ITEM_DATA*)&pG->Sce_aot[pDat[1]]->Data;
-                pG->Ob_model[pItem->Om_no].Be_flg |= 0x11;
+                pG->Ob_model[pItem->Om_no].Be_flg |= (OM_ENABLED | OM_FORCE_DRAW);
                 Cut_change(pDat[2]);
                 Game.Stop_bak = G.Stop_flg;
-                G.Stop_flg |= 0xFF000000;
+                G.Stop_flg |= STOP_MASK;
                 G.Status_flg |= STAT_PL_BUSY;
 
                 pG->Cccut_next->Xz[0][0] = -32700;
@@ -661,7 +663,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
         }
         else
         {
-            Mess_set(0, 0x100, 4, 0xFF000000);
+            Mess_set(0, MESS_PRESET_TBL, 4, STOP_MASK);
         }
     }
     return 0;
@@ -682,42 +684,42 @@ VOID Hikidashi_entrance(VOID)
         break;
 
     case 1:
-        if (pG->SaveData.Item_work[10].Id == 0x30)
+        if (pG->SaveData.Item_work[10].Id == ITEM_48)
         {
-            Moji.Mess_item = 0x30;
+            Moji.Mess_item = ITEM_48;
         }
         else
         {
-            Key_work = Search_item_id(0x1F);
-            Moji.Mess_item = 0x1F;
+            Key_work = Search_item_id(ITEM_31);
+            Moji.Mess_item = ITEM_31;
         }
-        Mess_set(0, 0x100, 3, 0xFF000000);
+        Mess_set(0, MESS_PRESET_TBL, 3, STOP_MASK);
         pG->Front_func_rtn = 2;
         break;
 
     case 2:
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
-            if ((Moji.Mess_flg & 1) == 0)
+            if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
             {
                 Flg_on(pG->SaveData.Key_flg, pDat[0]);
-                Snd_se_stad(0x2270000, NULL);
-                if (pG->SaveData.Item_work[10].Id == 0x30)
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x27, SE_2D), NULL);
+                if (pG->SaveData.Item_work[10].Id == ITEM_48)
                 {
-                    Moji.Mess_item = 0x30;
+                    Moji.Mess_item = ITEM_48;
                 }
                 else
                 {
-                    Moji.Mess_item = 0x1F;
+                    Moji.Mess_item = ITEM_31;
                     pG->SaveData.Item_work[Key_work].Num--;
                     if (pG->SaveData.Item_work[Key_work].Num == 0)
                     {
                         pG->SaveData.Item_work[Key_work].Size = 0;
-                        pG->SaveData.Item_work[Key_work].Id = 0;
+                        pG->SaveData.Item_work[Key_work].Id = ITEM_00;
                     }
                     Sort_item();
                 }
-                Mess_set(0, 0x100, 5, 0xFF000000);
+                Mess_set(0, MESS_PRESET_TBL, 5, STOP_MASK);
             }
             pG->Front_func = NULL;
             pG->Front_func_rtn = 0;
@@ -728,7 +730,7 @@ VOID Hikidashi_entrance(VOID)
         if ((G.Status_flg & STAT_STATUS_SCREEN) == 0)
         {
             G.Status_flg &= ~STAT_CAM_LOCK;
-            pG->Ob_model[pItem_dat->Om_no].Be_flg &= ~0x11;
+            pG->Ob_model[pItem_dat->Om_no].Be_flg &= ~(OM_ENABLED | OM_FORCE_DRAW);
             pG->Front_func = NULL;
             pG->Front_func_rtn = 0;
         }
@@ -738,7 +740,7 @@ VOID Hikidashi_entrance(VOID)
         pAot = pG->pAot_data;
         pItem_dat = (SCE_ITEM_DATA*)&pG->Sce_aot[pDat[1]]->Data;
         pG->pAot_data = pG->Sce_aot[pDat[1]];
-        St.St_type = 2;
+        St.St_type = ST_TYPE_ITEM_GET;
         G.Status_flg &= ~STAT_PL_BUSY;
         G.Status_flg |= STAT_STATUS_SCREEN;
         Game.Doordemo_flg = DOORDEMO_FADE_OUT;
@@ -782,18 +784,18 @@ VOID Sce_at(VOID)
     G.Player.Water = 0;
     if ((G.Status_flg & STAT_INSPECT) != 0)
     {
-        Sce_at_check((ENEMY_WORK*)&G.Player, SCE_PLAYER, SCE_MANUAL);
+        Sce_at_check((ENEMY_WORK*)&G.Player, SAT_PL, SAT_MANUAL);
     }
 
-    Sce_at_check((ENEMY_WORK*)&G.Player, SCE_PLAYER, 0);
+    Sce_at_check((ENEMY_WORK*)&G.Player, SAT_PL, SAT_AUTO);
 
     for (ppEw = G.pEnemy + 2; ppEw != G.ppEnemy_end; ppEw++)
     {
         pEw = *ppEw;
-        if ((pEw->Be_flg & 1) != 0)
+        if ((pEw->Be_flg & EM_BE_ENABLED) != 0)
         {
             pEw->Water = 0;
-            Sce_at_check(pEw, SCE_ENEMY, 0);
+            Sce_at_check(pEw, SAT_EM, SAT_AUTO);
         }
     }
 
@@ -801,18 +803,18 @@ VOID Sce_at(VOID)
     pEw2 = (ENEMY_WORK*)&G.Ob_model[G.pRoom->nOmodel];
     while (pEw < pEw2)
     {
-        if ((pEw->Be_flg & OM_ENABLED) != 0)
+        if ((pEw->Be_flg & EM_BE_ENABLED) != 0)
         {
             pEw->Water = 0;
-            Sce_at_check(pEw, SCE_04, 0);
+            Sce_at_check(pEw, SAT_OM, SAT_AUTO);
         }
         pEw = (ENEMY_WORK*)((OBJ_MODEL_WORK*)pEw + 1);
     }
 
-    if ((G.pEnemy[1]->Be_flg & 1) != 0)
+    if ((G.pEnemy[1]->Be_flg & EM_BE_ENABLED) != 0)
     {
         G.pEnemy[1]->Water = 0;
-        Sce_at_check(G.pEnemy[1], SCE_08, 0);
+        Sce_at_check(G.pEnemy[1], SAT_SU, SAT_AUTO);
     }
 }
 

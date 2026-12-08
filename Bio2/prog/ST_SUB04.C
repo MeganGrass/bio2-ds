@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB04.C
  */
@@ -109,7 +110,7 @@ VOID St_disp_num(VOID)
         {
             pps = 20;
         }
-        if (pSt->St_type == 1)
+        if (pSt->St_type == ST_TYPE_ITEM_BOX)
         {
             pps += 54;
         }
@@ -120,7 +121,7 @@ VOID St_disp_num(VOID)
         sp += 8;
     }
 
-    if (pSt->St_type == 1)
+    if (pSt->St_type == ST_TYPE_ITEM_BOX)
     {
         if (pSt->Sub_rtn1 == 3)
         {
@@ -554,7 +555,7 @@ VOID St_disp_face(VOID)
         AddPrim(ot, sp);
         sp += 2;
     } while (j > 3);
-    if (St.St_type == 0 && (G.Status_flg & STAT_SUB_PLAYER) != 0)
+    if (St.St_type == ST_TYPE_MAIN && (G.Status_flg & STAT_SUB_PLAYER) != 0)
     {
         do
         {
@@ -575,7 +576,7 @@ VOID St_disp_face(VOID)
         AddPrim(ot, sp);
         sp += 2;
     } while (j != 0);
-    if (St.St_type == 0 && (G.Status_flg & STAT_SUB_PLAYER) != 0)
+    if (St.St_type == ST_TYPE_MAIN && (G.Status_flg & STAT_SUB_PLAYER) != 0)
     {
         do
         {
@@ -852,7 +853,7 @@ VOID St_disp_menu0(VOID)
         i--;
         // the grey (0x28) store is written in the St_type branch and again in the non-cursor branch;
         // the St_type branch is tested first, so the 0x28 constant is loaded before 0x80
-        if (St.St_type != 0)
+        if (St.St_type != ST_TYPE_MAIN)
         {
             sp->r0 = 0x28;
             sp->g0 = 0x28;
@@ -1115,7 +1116,7 @@ VOID St_disp_itemlist(VOID)
         j--;
         sp->x0 = Itemlist_pos_tbl[j][0] + x;
         sp->y0 = Itemlist_pos_tbl[j][1] + y;
-        if (St.St_type != 1 || j != 2)
+        if (St.St_type != ST_TYPE_ITEM_BOX || j != 2)
         {
             AddPrim(ot, sp);
         }
@@ -1134,11 +1135,11 @@ VOID St_disp_itemlist(VOID)
         }
         else
         {
-            if (G.SaveData.Item_work[10].Id == 0x4E)
+            if (G.SaveData.Item_work[10].Id == ITEM_78)
             {
                 setUV0(sp, 0x50, 0x5A);
             }
-            if (G.SaveData.Item_work[10].Id == 0x52)
+            if (G.SaveData.Item_work[10].Id == ITEM_82)
             {
                 setUV0(sp, 0x50, 0x78);
             }
@@ -1220,7 +1221,7 @@ VOID St_disp_equip(VOID)
     {
         sp++;
     }
-    if (St.St_type == 1)
+    if (St.St_type == ST_TYPE_ITEM_BOX)
     {
         i = 6;
         x = list_x;
@@ -1378,7 +1379,7 @@ VOID St_init_disp_ECG(VOID)
     pSt->Status_pos_x = 0x3A;
     pSt->Ecg_x = 0;
     pSt->Ecg_rtn = 0;
-    pSt->Recover_type = 0;
+    pSt->Recover_type = ECG_ANIM_TRACE;
     pSt->Status_pos_y = 0x1D;
 }
 
@@ -1409,7 +1410,7 @@ VOID St_disp_ECG(register ULONG type)
     St.Ecg_x = (St.Ecg_x + 1) & 0x7F;
     switch (St.Recover_type)
     {
-    case 0: // condition trace: up to 32 fading segments behind Ecg_x
+    case ECG_ANIM_TRACE: // condition trace: up to 32 fading segments behind Ecg_x
         do
         {
             i--;
@@ -1428,11 +1429,11 @@ VOID St_disp_ECG(register ULONG type)
             lf += 2;
         } while (i != 0);
         break;
-    case 1: // heal: green sweep from left to right
+    case ECG_ANIM_HEAL: // heal: green sweep from left to right
         if (St.Ecg_rtn != 0)
         {
             St.Heal_x = 10;
-            St.Recover_type = 0;
+            St.Recover_type = ECG_ANIM_TRACE;
             St.Ecg_rtn = 0;
             St.Ecg_x = 0;
             break;
@@ -1442,7 +1443,7 @@ VOID St_disp_ECG(register ULONG type)
         {
             i--;
             diff = pSt->Heal_x - i;
-            if ((ULONG)(diff - 11) < 82)
+            if (diff >= 11 && diff <= 92)
             {
                 cv = 8 * i;
                 lf->r0 = 0x10;
@@ -1463,11 +1464,11 @@ VOID St_disp_ECG(register ULONG type)
             pSt->Ecg_rtn = 1;
         }
         break;
-    case 2: // cure: blue sweep from bottom to top
+    case ECG_ANIM_CURE: // cure: blue sweep from bottom to top
         if (St.Ecg_rtn != 0)
         {
             St.Cure_y = 70;
-            St.Recover_type = 0;
+            St.Recover_type = ECG_ANIM_TRACE;
             St.Ecg_rtn = 0;
             St.Ecg_x = 0;
             break;
@@ -1477,7 +1478,7 @@ VOID St_disp_ECG(register ULONG type)
         {
             i--;
             diff = pSt->Cure_y - i;
-            if ((ULONG)(diff - 3) < 33)
+            if (diff >= 3 && diff <= 35)
             {
                 lf->g0 = 0x10;
                 lf->r0 = 0x10;
@@ -1497,11 +1498,11 @@ VOID St_disp_ECG(register ULONG type)
             pSt->Ecg_rtn = 1;
         }
         break;
-    case 3: // heal with poison cure: yellow sweep from left to right
+    case ECG_ANIM_HEAL_CURE: // heal with poison cure: yellow sweep from left to right
         if (St.Ecg_rtn != 0)
         {
             St.Heal_x = 10;
-            St.Recover_type = 0;
+            St.Recover_type = ECG_ANIM_TRACE;
             St.Ecg_rtn = 0;
             St.Ecg_x = 0;
             break;
@@ -1511,7 +1512,7 @@ VOID St_disp_ECG(register ULONG type)
         {
             i--;
             diff = pSt->Heal_x - i;
-            if ((ULONG)(diff - 11) < 82)
+            if (diff >= 11 && diff <= 92)
             {
                 cv = i * 8;
                 cv = 0xFF - cv;
@@ -1752,7 +1753,7 @@ VOID St_init_disp_file(VOID)
     register ULONG j;  // file tag of the selected file, then a sprite counter
 
     i = 2;
-    j = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
+    j = G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file];
     h = File_data[j].Back_h;
     sp = ST_POOL_1;
     do
@@ -1811,7 +1812,7 @@ VOID St_disp_file(VOID)
     pOt = &G.Ot0[G.Cbuf_id][5];
     pSt = &St;
 
-    file_no = G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file];
+    file_no = G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file];
     page_max = File_data[file_no].Page_max;
 
     if (G.Cbuf_id)
@@ -1885,7 +1886,7 @@ VOID ST_Om_trans(VOID)
     register ULONG no_00;  // book index
     register ULONG no;  // file slot index within the book
 
-    no_00 = 3;
+    no_00 = FILE_BOOK_NUM;
     SetGeomOffset(0x72, St.Frame_pos_y + 0x46);
     Set_view(v_p, v_r);
     // written after Set_view, so a new Goffset_add takes effect on the next call
@@ -1896,7 +1897,7 @@ VOID ST_Om_trans(VOID)
         // book model St.Fmodel[no_00 * 10] (0x488 = 10 MODEL_WORKs), addressed relative to Cd:
         // Cd.Work_buf + 0x910 reaches St.Fmodel only while St is linked 0x8F0 bytes after Cd
         model_disp((MODEL_WORK*)(Cd.Work_buf + no_00 * 0x488 + 0x910), 0, no_00);
-        no = 8;
+        no = FILE_BOOK_FILES;
         do
         {
             no--;
@@ -1908,7 +1909,7 @@ VOID ST_Om_trans(VOID)
             {
                 Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 0x1EA);
             }
-            if (G.SaveData.File_tag_bk[no_00 * 8 + no] != 0xFF)
+            if (G.SaveData.File_tag_bk[no_00 * FILE_BOOK_FILES + no] != FILE_TAG_NONE)
             {
                 model_disp(&St.Fmodel[no_00 * 10 + no + 1], 1, no);
             }

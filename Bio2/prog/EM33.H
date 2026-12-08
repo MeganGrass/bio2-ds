@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM33.H
  */
@@ -38,7 +39,7 @@ struct tagEM33_FREE
     SCHAR Turn_keep;  // last scripted-turn direction, compared to detect oscillation
     UCHAR Turn_rev;         // consecutive-same-direction turn counter
     UCHAR Yure_time;        // screen-shake effect duration
-    UCHAR Yure_type;        // shake type: sets G.Status_flg bit 0x80000000 >> Yure_type
+    UCHAR Yure_type;        // STAT_QUAKE_SMALL_NO or STAT_QUAKE_LARGE_NO: the quake bit set in G.Status_flg
     UCHAR No_yoro;          // flag: nonzero suppresses the stagger reaction
     UCHAR Padd00;           // alignment pad
     SHORT Spdx_stk;         // saved Spd_x
@@ -66,7 +67,7 @@ struct tagEM33_FREE
 #endif
 
 /*
-    per-frame entry: unless Stop_flg bit 0x20000000 is set, counts the
+    per-frame entry: unless STOP_ENEMY_MOVE is set, counts the
     cooldowns down, dispatches on Routine_0, updates neck, shock sparks,
     eye, heart, magnum spray and collision, and counts in Stay the frames
     it barely moves while Sca_info bit 0 is set
@@ -198,7 +199,7 @@ static VOID Em33_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     when the player's life is negative, switches to Em33_Mv_taiki and sets
-    Be_flg bits 0x4A
+    EM_BE_DYING, SC_AT and EM_BE_OBJ_INTERACT
  */
 static VOID Mv_kill_ck(ENEMY_WORK* pEm);
 
@@ -264,7 +265,7 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     plays motion 1 until the summed |Spd_x| passes 1/16 of the player's
-    distance from (5000, -16600), with Type bits 0x4400 set
+    distance from (5000, -16600), with Type bits EM_TYPE_SCE_FLG | 0x400 set
  */
 static VOID Em33_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

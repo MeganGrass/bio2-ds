@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ROOT_CK.H
  */
@@ -17,10 +18,10 @@
     sets pEm->Dest_x/Dest_z, the point pEm steers for. the goal is Dest's x/z,
     or the centre of area Dest_area when Mode is nonzero. each call counts
     Root_ck_cnt down, cycling through 6..0; while its bit 7 is clear, the call
-    also sets Status_flg bit 0x800 if the line between pEm's and the player's
+    also sets STATUS_FLG_ROOT_CK if the line between pEm's and the player's
     neck parts is clear, and clears the bit if not. the cases, in order:
-    - Type bit 0x1000: copies Dest's x/z (whatever Mode is); returns 2
-    - Type bit 0x4000, or Root_ck_cnt bit 7: writes no point; returns 2
+    - EM_TYPE_ROOTCK_OFF: copies Dest's x/z (whatever Mode is); returns 2
+    - EM_TYPE_SCE_FLG, or Root_ck_cnt bit 7: writes no point; returns 2
     - Mode is 0 and pEm or Dest is outside every area: writes no point; there
       is no return statement on this path, and the value that comes back is 0
     - pEm is in the goal's area: writes the goal; returns 1

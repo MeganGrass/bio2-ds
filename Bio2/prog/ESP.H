@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ESP.H
  */
@@ -141,6 +142,18 @@ extern CODE_PTR Esp_tblj[96];  // per-routine-index dispatch table
 #define ESP_PM_VRES ((VECTOR*)(SCRATCHPAD + 0x20))
 #define ESP_PM_TMP  ((SVECTOR*)(SCRATCHPAD + 0x2C))
 
+// first argument of Esp_call*: effect id, type byte and the value stored in ESP_WORK.Mag
+#define ESP_ID_SHIFT        24
+#define ESP_TYPE_SHIFT      16
+#define ESP_BIT(id, type, mag)  (((id) << ESP_ID_SHIFT) | ((type) << ESP_TYPE_SHIFT) | (mag))
+
+// type byte (ESP_WORK.Type): the move table of the effect in the low 3 bits, above them the CLUT number
+// (each step adds 0x40 to the effect's CLUT)
+#define ESP_TYPE_CLUT_SHIFT 3
+#define ESP_TYPE_MOVE       0x07
+#define ESP_TYPE_CLUT       0xF8
+#define ESP_TYPE(move, clut)    (((clut) << ESP_TYPE_CLUT_SHIFT) + (move))
+
 /*
     clears Be_flg of all effect slots and resets the id and table arrays, reads
     CORE00.ESP and registers its effects in Espid[0..7]; no return value is set
@@ -175,7 +188,7 @@ static VOID Esp_data_set1(ULONG* plong, ULONG* ptr);
 
 /*
     spawns an effect with Be_flg 0xA003, one slot per move group of the
-    selected type; bit = Id << 24 | Type << 16 | Mag. returns the first slot,
+    selected type; bit = ESP_BIT(id, type, mag). returns the first slot,
     0xFF when no slot is free, or 0xFE when the pool runs out for a later group
  */
 UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec);
@@ -214,7 +227,7 @@ UCHAR Esp_kill(UCHAR id, UCHAR tp, MATRIX* pmat);
 UCHAR Esp_kill2(ULONG id2);
 
 /*
-    clear every ESP slot except those with Id 0, or with Id 5 and Type 2 or 3
+    clear every ESP slot except those with Id 0, or with Id 5 and Type ESP_TYPE(2, 0) or ESP_TYPE(3, 0)
  */
 VOID Esp_die(VOID);
 
@@ -253,7 +266,7 @@ UCHAR Esp_ctrl4(UCHAR id, UCHAR tp, USHORT magy, USHORT siny, MATRIX* pmat);
     slot whose parent slot Wk_no, if not 0, is dead is cleared first, and the
     call then goes to routine 0), then, slot by slot, starts bit 14 slots and
     runs Esp_pos on bit 15 slots, including the ones just started. with
-    G.Stop_flg bit 28 set only Ids 0x15, 0x16, 0x1A, 0x1C, 0x28 run, plus
+    STOP_ESP_FX set only Ids 0x15, 0x16, 0x1A, 0x1C, 0x28 run, plus
     Id 1 in the first pass
  */
 VOID Esp_move(VOID);

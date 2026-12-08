@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PL_WEP2.H
  */
@@ -151,8 +152,8 @@ VOID pl_w12_t2_init(ENEMY_WORK* pEm);
 // effects are placed relative to body part 11 unless noted
 
 /*
-    weapon 1: when the sequence word has bit 0x100000, play sound
-    0x1000001 combined with the word's 0xF0000 bits (the "frame sound")
+    weapon 1: when the sequence word has bit 0x100000, play the arms bank
+    sound numbered by the word's 0xF0000 bits (the "frame sound")
  */
 VOID pl_w01_t2_move(ENEMY_WORK* pEm);
 
@@ -197,7 +198,7 @@ VOID pl_w08_t2_move(ENEMY_WORK* pEm);
 /*
     weapon 9: at Move_cnt 1 spawn one effect plus five with their
     speeds overwritten (the x speed set depends on whether
-    G.Player.Status_flg bit 15, aim up, is set); at 8, if out of ammo,
+    G.Player.Status_flg STATUS_FLG_AIM_UP, aim up, is set); at 8, if out of ammo,
     return to state 1 and zero the speed; at 10 (9 for Move_no 12) call
     G_rot_st and vibrate; frame sound
  */
@@ -266,8 +267,8 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
     state 4, reload: play motion 16, return to state 1 at its end.
-    sequence word bits: 0x100000 frame sound; 0x200000, if Status_flg
-    bit 0 is set, drop the magazine (weapon 13: an effect instead) and
+    sequence word bits: 0x100000 frame sound; 0x200000, if STATUS_FLG_TAMA_CK
+    is set, drop the magazine (weapon 13: an effect instead) and
     clear the bit; 0x400000 Tama_reload and set the bit
  */
 VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
@@ -283,7 +284,7 @@ VOID pl_mv05_w1_t5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     cycle pEm->pEnemy_ptr: scan the enemies in slot order from after the
     current target, keeping those alive, within Goto00_ck's 0x400 of the
     facing, in line of sight (the target's part pEm->Neck_no is used)
-    and without Type bits 0xC000. takes the last one found; when that is
+    and without Type bits (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG). takes the last one found; when that is
     the current target (scanned last), takes the one found before it,
     if any. stores pEm if none
  */
@@ -307,7 +308,7 @@ UCHAR pl_bow_clr(ENEMY_WORK* pEm);
 
 /*
     return the enemy nearest to pV (ground distance below Lim) among
-    those alive, without Type bits 0xE000, whose direction from pV is
+    those alive, without Type bits (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | 0x2000), whose direction from pV is
     within Dir of Cdir_y; G.pEm if none
  */
 ENEMY_WORK* Bow_Lim_dir_ck(VECTOR* pV, SHORT Cdir_y, ULONG Lim, SHORT Dir);
@@ -383,10 +384,10 @@ VOID pl_mv05_w2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 /*
     aiming state of the w2, w3 and w5 tables: play the idle motion of
     the aim angle, follow up/down (not weapons 14 and 18) and turning.
-    releasing aim goes to state 3, L1 to state 5 (not with Weapon_mugen
-    bit 0 or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX), fire with
+    releasing aim goes to state 3, L1 to state 5 (not with
+    MUGEN_MANUAL_AIM or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX), fire with
     ammo to state 2; a fire trigger without ammo goes to reload state 4
-    or plays the 0x1010001 sound
+    or plays arms bank sound 1
  */
 VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
@@ -403,8 +404,8 @@ VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
     reload state of the w2 table: play motion 19 and return to state 1.
-    sequence word bits: 0x100000 frame sound; 0x200000, if Status_flg
-    bit 0 is set, Mag_set and clear the bit; 0x400000 Tama_reload and
+    sequence word bits: 0x100000 frame sound; 0x200000, if STATUS_FLG_TAMA_CK
+    is set, Mag_set and clear the bit; 0x400000 Tama_reload and
     set the bit
  */
 VOID pl_mv05_w2_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
@@ -431,7 +432,7 @@ VOID pl_mv05_w4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 /*
     weapon 4 firing state: fire a shot at Move_cnt 0, 3 and 6 (the
     later ones need the fire key and ammo, else skip to frame 10; with
-    Common_flg bit 0x7E set, frame 3 always skips to 10). run
+    COMMON_FLG_BURST_OFF set, frame 3 always skips to 10). run
     Weapon_at_ck every frame, the t2 routine, turning and water, and
     return to state 1 at the motion's end or on aim release after the
     Pl_weapon_kyan[][2] frame (that release frame skips the motion,

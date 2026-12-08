@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\GAME.C
  */
@@ -17,6 +18,7 @@
 #include "DOOR_EX.H"
 #include "EM_SUB.H"
 #include "ESP.H"
+#include "EX_BATTLE.H"
 #include "JOINT.H"
 #include "LINE_SCR.H"
 #include "MAIN.H"
@@ -34,13 +36,12 @@
 #include "SCE0.H"
 #include "SCE_AT.H"
 #include "SND.H"
-#include "STAGE6.H"
 #include "STATUS.H"
 #include "SUB.H"
 #include "TITLE.H"
 #include "TRANS.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
+#include "DEF\PAD_DEF.H"
 #include "DEF\PRINT.H"
 
 // Last printed digit of the count-up timer display (SYS_TIMER), indexed by Col % 9.
@@ -79,10 +80,10 @@ VOID Game_loop(VOID)
     {
         goto first;
     }
-    if (!Flg_ck(G.SaveData.Common_flg, 0xFE))
+    if (!Flg_ck(G.SaveData.Common_flg, COMMON_FLG_EX_STARTED))
     {
-        Task_execute(1, pStage6_sce);
-        Flg_on(G.SaveData.Common_flg, 0xFE);
+        Task_execute(1, pEx_battle);
+        Flg_on(G.SaveData.Common_flg, COMMON_FLG_EX_STARTED);
     }
     goto first;
     do
@@ -107,14 +108,14 @@ VOID Game_loop(VOID)
             if (!Game.Doordemo_flg && pG->Pdemo_cnt > demo_tbl0.Pdemo_cnt)
             {
                 pG->SaveData.Key_idx = Key_idx_last_2;
-                G.Stop_flg |= 0xFF000000;
+                G.Stop_flg |= STOP_MASK;
                 if (Main.Padoff_stop_flg[1][1])
                 {
-                    Fade_set(0x200, 0x800, 7, 1);
+                    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x800, FADE_MASK_RGB, 1);
                 }
                 else
                 {
-                    Fade_set(0x200, 0x200, 7, 1);
+                    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x200, FADE_MASK_RGB, 1);
                 }
                 Game.Doordemo_flg = DOORDEMO_ROOM_SWAP;
             }
@@ -122,7 +123,7 @@ VOID Game_loop(VOID)
         switch (Game.Doordemo_flg)
         {
         case DOORDEMO_FADE_OUT:
-            if (Moji.Mess_flg & 0x80)
+            if (Moji.Mess_flg & MESS_ON)
             {
                 break;
             }
@@ -130,22 +131,22 @@ VOID Game_loop(VOID)
             {
                 break;
             }
-            G.Stop_flg |= 0xFF000000;
+            G.Stop_flg |= STOP_MASK;
             if (!(G.Status_flg & STAT_STATUS_SCREEN) && !(G.System_flg & SYS_SAVE_GAME))
             {
                 if (G.System_flg & SYS_EX_BATTLE)
                 {
                     if (*(UCHAR*)&pG->SaveData.Item_flg[7] == 0xFF)
                     {
-                        Flg_on(pG->SaveData.Zapping_flg, 0x3F);
+                        Flg_on(pG->SaveData.Zapping_flg, ZAPPING_EVENT_63);
                     }
-                    if ((G.System_flg & SYS_EX_BATTLE) && Flg_ck(pG->SaveData.Zapping_flg, 0x3F))
+                    if ((G.System_flg & SYS_EX_BATTLE) && Flg_ck(pG->SaveData.Zapping_flg, ZAPPING_EVENT_63))
                     {
                         goto ex_door;
                     }
                 }
                 G.System_flg |= SYS_FADE_OUT;
-                Bg_set_mode(1, 0);
+                Bg_set_mode(BG_MODE_NONE, RGB(0, 0, 0));
             ex_door:
                 pG->Stop_flg = 0;
                 Stop_bak = 0;
@@ -153,15 +154,15 @@ VOID Game_loop(VOID)
                 Set_door();
                 goto fade_in;
             }
-            Fade_set(0x200, 0x1800, 7, 1);
+            Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x1800, FADE_MASK_RGB, 1);
             Game.Doordemo_flg = DOORDEMO_ROOM_SWAP;
         case DOORDEMO_ROOM_SWAP:
             if (!Fade_status(0))
             {
                 break;
             }
-            Fade_set(0x200, 0, 7, 1);
-            Fade_adjust(0, 0x7FFF, 0xFFFFFF, (RECT*)NULL);
+            Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+            Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), (RECT*)NULL);
             Task_sleep(2);
             if ((G.System_flg & SYS_DEMO_MODE) && pG->Pdemo_cnt > demo_tbl0.Pdemo_cnt)
             {
@@ -212,8 +213,8 @@ VOID Game_loop(VOID)
         fade_in:
             Stop_bak |= pG->Stop_flg;
             G.System_flg &= ~SYS_DOOR_INIT;
-            G.Stop_flg |= 0xEF000000;
-            Fade_set(0x200, -0x1800, 7, 1);
+            G.Stop_flg |= (STOP_MASK & ~STOP_ESP_FX);
+            Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
             if ((G.System_flg & SYS_TIMER) && *(ULONG*)&pG->SaveData.Stage_no == 0x1C0000)
             {
                 if (Time_cnt == 0)
@@ -231,7 +232,7 @@ VOID Game_loop(VOID)
             break;
         case DOORDEMO_STOP_FLG_ONLY:
             Game.Doordemo_flg = DOORDEMO_FADE_IN;
-            G.Stop_flg |= 0xFF000000;
+            G.Stop_flg |= STOP_MASK;
             break;
         case DOORDEMO_FADE_IN:
             if (!Fade_status(0))
@@ -267,7 +268,7 @@ VOID Game_loop(VOID)
                     pG->SaveData.Count_down_timer++;
                 }
                 // Print14's variadic words are passed on the stack (see PRINT14_VA)
-                ((PRINT14_VA)Print14)(0x68, 0x20, PRINT_GREY, 2, (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), (SHORT)(Time_cnt / 3), Timer_col_tbl[(SHORT)(Col % 9)]);
+                ((PRINT14_VA)Print14)(0x68, 0x20, PRINT_GREY, MOJI_PRI(2), (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), (SHORT)(Time_cnt / 3), Timer_col_tbl[(SHORT)(Col % 9)]);
                 if (pG->SaveData.Count_down_timer == 5999 && Time_cnt == 27)
                 {
                     goto col_reset;
@@ -290,11 +291,11 @@ VOID Game_loop(VOID)
             }
             if (pG->SaveData.Count_down_timer >= 0)
             {
-                ((PRINT14_VA)Print14)(0x68, 0x20, Flg, 2, (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), 9 - (SHORT)(Time_cnt / 3), Col);
+                ((PRINT14_VA)Print14)(0x68, 0x20, Flg, MOJI_PRI(2), (UCHAR*)"%2d^%d%d=%d%d", (SHORT)(pG->SaveData.Count_down_timer / 60), (SHORT)((pG->SaveData.Count_down_timer % 60) / 10), (SHORT)((pG->SaveData.Count_down_timer % 60) % 10), 9 - (SHORT)(Time_cnt / 3), Col);
             }
             else
             {
-                Print14(0x68, 0x20, PRINT_RED, 0, (UCHAR*)" 0^00=00");
+                Print14(0x68, 0x20, PRINT_RED, MOJI_PRI(0), (UCHAR*)" 0^00=00");
             }
             if (pG->SaveData.Count_down_timer < 0)
             {
@@ -330,7 +331,7 @@ VOID Game_loop(VOID)
         Sce_scheduler();
         if (!Task_status(1))
         {
-            if (pG->SaveData.Cut_no == pG->Next_cut_no && !Main.Bg_chg_flg && !Game.Doordemo_flg && !(G.Status_flg & STAT_PL_BUSY) && !(G.Stop_flg & 0x1000000) && !pG->Player.Damage_cnt && !(G.System_flg & (SYS_GAME_OVER | SYS_STR_MOVIE)))
+            if (pG->SaveData.Cut_no == pG->Next_cut_no && !Main.Bg_chg_flg && !Game.Doordemo_flg && !(G.Status_flg & STAT_PL_BUSY) && !(G.Stop_flg & STOP_PAD_LOCK) && !pG->Player.Damage_cnt && !(G.System_flg & (SYS_GAME_OVER | SYS_MOVIE)))
             {
                 if ((G.Padd1_trg & PAD_SELECT) && !(G.Status_flg & STAT_STATUS_SCREEN))
                 {
@@ -347,7 +348,7 @@ VOID Game_loop(VOID)
                 {
                     G.Status_flg |= STAT_STATUS_SCREEN;
 #ifdef LOCALE_JA_JP
-                    St.St_type = 3;
+                    St.St_type = ST_TYPE_MAP;
 #endif
                 }
                 if (G.Status_flg & STAT_STATUS_SCREEN)
@@ -355,10 +356,10 @@ VOID Game_loop(VOID)
                     G.Status_flg |= STAT_PL_BUSY;
                     Game.Doordemo_flg = DOORDEMO_FADE_OUT;
                     Game.Stop_bak = pG->Stop_flg;
-                    G.Stop_flg |= 0xFF000000;
-                    if (St.St_type != 2)
+                    G.Stop_flg |= STOP_MASK;
+                    if (St.St_type != ST_TYPE_ITEM_GET)
                     {
-                        Snd_se_stad(0x4060000, (VECTOR*)NULL);
+                        Snd_se_stad(SOUND_CORE_CONFIRM, (VECTOR*)NULL);
                     }
                     goto trans;
                 }
@@ -378,7 +379,7 @@ VOID Game_loop(VOID)
             for (ppEm = &pG->pEnemy[1]; ppEm != pG->ppEnemy_end; ppEm++)
             {
                 pG->pEm = pEm = *ppEm;
-                if ((pEm->Be_flg & 1) && !(pEm->Type & 0x8000))
+                if ((pEm->Be_flg & EM_BE_ENABLED) && !(pEm->Type & EM_TYPE_STOP_FLG))
                 {
                     x = pEm->Pos_x - pPl->Pos_x;
                     z = pEm->Pos_z - pPl->Pos_z;
@@ -387,7 +388,7 @@ VOID Game_loop(VOID)
                 }
             }
             pG->pEm = pEm = (ENEMY_WORK*)&pG->Player;
-            if (!(pG->Player.Type & 0x8000))
+            if (!(pG->Player.Type & EM_TYPE_STOP_FLG))
             {
                 static VECTOR V; // player front position probed for SCA hits
                 Player_move(pEm);
@@ -432,7 +433,7 @@ VOID Game_loop(VOID)
             for (ppEm = &pG->pEnemy[0]; ppEm != pG->ppEnemy_end; ppEm++)
             {
                 pG->pEm = pEm = *ppEm;
-                if (pEm->Be_flg & 1)
+                if (pEm->Be_flg & EM_BE_ENABLED)
                 {
                     register KAGE_WORK* pKage = (KAGE_WORK*)pEm->pKage_work; // shadow work of this enemy
                     if (pEm == (ENEMY_WORK*)&pG->Player)
@@ -460,7 +461,7 @@ VOID Game_loop(VOID)
                     {
                         Mirror_trans(pEm);
                     }
-                    MulKage(pKage, pEm->Ground, pEm->Cdir_y, (pEm->Be_flg & 0x400) >> 9);
+                    MulKage(pKage, pEm->Ground, pEm->Cdir_y, (pEm->Be_flg & KAGE_MASK) >> EM_BE_SHADOW_SHIFT);
                     if (pEm->pTafter_func)
                     {
                         pEm->pTafter_func(pEm);
@@ -491,7 +492,7 @@ VOID Game_loop(VOID)
     loop_end:
         if (G.System_flg & SYS_ENDING)
         {
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         }
         Task_sleep(1);
         if (G.System_flg & SYS_ENDING)
@@ -499,13 +500,13 @@ VOID Game_loop(VOID)
             Task_lchain(6);
         }
     } while (G.System_flg & SYS_IN_GAME);
-    if (!(G.System_flg & SYS_TIMER) && !(G.Status_flg & STAT_SCENARIO_B) && (G.System_flg & (SYS_FRESH_START | SYS_NEW_GAME)) == SYS_NEW_GAME && !Flg_ck(pG->SaveData.Common_flg, 6) && !pG->SaveData.Save_cnt)
+    if (!(G.System_flg & SYS_TIMER) && !(G.Status_flg & STAT_SCENARIO_B) && (G.System_flg & (SYS_FRESH_START | SYS_NEW_GAME)) == SYS_NEW_GAME && !Flg_ck(pG->SaveData.Common_flg, COMMON_FLG_6) && !pG->SaveData.Save_cnt)
     {
         G.System_flg |= SYS_FRESH_START;
     }
 exit_loop:
     Pad_vib_init();
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     if ((G.System_flg & SYS_DEMO_MODE) && !Main.Padoff_stop_flg[1][1])
     {
         Init_global();
@@ -542,9 +543,9 @@ VOID Set_door(VOID)
         Bgm_unlock_ck();
     }
     G.System_flg |= SYS_DOOR_PROCESS;
-    if (!(G.System_flg & SYS_EX_BATTLE) || !Flg_ck(pG->SaveData.Zapping_flg, 0x3F))
+    if (!(G.System_flg & SYS_EX_BATTLE) || !Flg_ck(pG->SaveData.Zapping_flg, ZAPPING_EVENT_63))
     {
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         Task_execute(1, Door_main);
         Task_sleep(1);
         Door_snd_trans();
@@ -590,13 +591,13 @@ VOID Set_door(VOID)
     {
         Task_sleep(1);
     }
-    Bg_set_mode(0, 0);
+    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     Cut_check(1);
     Main.Bg_chg_flg = 1;
     Task_sleep(1);
     if (G.Status_flg & STAT_DOOR_BG_CLEAR)
     {
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         G.Status_flg &= ~STAT_DOOR_BG_CLEAR;
     }
 }

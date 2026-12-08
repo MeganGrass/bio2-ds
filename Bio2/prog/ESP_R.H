@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ESP_R.H
  */
@@ -75,8 +76,8 @@ VOID Esp_05(VOID);
 VOID Esp_06(VOID);
 
 /*
-    adds Free1 to Type and plays a sound at the effect: 0x31F0001 when Padd0
-    is not 0, else sound Free5 with Game.Plight_flg set; then runs Esp_01
+    adds Free1 to Type and plays a sound at the effect: enemy bank sound 0x1F in 3D
+    when Padd0 is not 0, else sound Free5 with Game.Plight_flg set; then runs Esp_01
  */
 VOID Esp_07(VOID);
 
@@ -93,7 +94,7 @@ VOID Esp_08(VOID);
 VOID Esp_09(VOID);
 
 /*
-    sets Be_flg 0x8003 and animation frame Free3; unless Type is 6, sets a
+    sets Be_flg 0x8003 and animation frame Free3; unless Type is ESP_TYPE(6, 0), sets a
     random Speed_z and lowers Speed_y by a random amount
  */
 VOID Esp_0a(VOID);
@@ -223,7 +224,7 @@ VOID Esp_1c(VOID);
 VOID Esp_1d(VOID);
 
 /*
-    Esp_02, then Padd0 = 2 with Padd1 2..9 when Type is 4, else Padd0 = 3
+    Esp_02, then Padd0 = 2 with Padd1 2..9 when Type is ESP_TYPE(4, 0), else Padd0 = 3
     with Padd1 700..950 in steps of 50
  */
 VOID Esp_1e(VOID);
@@ -237,8 +238,8 @@ VOID Esp_1f(VOID);
 
 /*
     Pos_pl_at_ck (radius 800, damage 20) on the player and sub-player. on a
-    hit: for a player Id, vibrates (and poisons when Type & 8), else with
-    Type & 8 sets bit 0 of G.SaveData.Dummy1[1]; then runs routine Free0.
+    hit: for a player Id, vibrates (and poisons when Type & ESP_TYPE(0, 1)), else with
+    Type & ESP_TYPE(0, 1) sets bit 0 of G.SaveData.Dummy1[1]; then runs routine Free0.
     otherwise grows Transx (first 20 frames, counted in Padd0) and Transy
  */
 VOID Esp_20(VOID);
@@ -326,7 +327,7 @@ VOID Esp_2e(VOID);
 
 /*
     explosion stepped by Free3: state 0 plays a sound (hit testing enemies
-    twice when Type is 0x0C) and spawns three effects; states 1..3 only
+    twice when Type is ESP_TYPE(4, 1)) and spawns three effects; states 1..3 only
     advance; state 4 spawns a last effect and kills the slot. Free2 0xFF
     moves Pos_y up in states 0 and 4
  */
@@ -391,7 +392,7 @@ VOID Esp_37(VOID);
 
 /*
     on a Pos_pl_at_ck hit (radius 600, damage 20): for a player Id vibrates
-    (and poisons when Type & 8), else with Type & 8 sets bit 0 of
+    (and poisons when Type & ESP_TYPE(0, 1)), else with Type & ESP_TYPE(0, 1) sets bit 0 of
     G.SaveData.Dummy1[1]; then runs routine Free0. otherwise spawns effect 3
     type 0x0F and runs Free0 under water or when a point 700 lower is below
     the ground; else, with Ground_in_flg set, runs Free0 if the ground height
@@ -516,14 +517,14 @@ VOID Esp_48(VOID);
 VOID Esp_49(VOID);
 
 /*
-    spawns ten effect 0x1A sparks (type from Type & 0xF8) in random
+    spawns ten effect 0x1A sparks (type from Type & ESP_TYPE_CLUT) in random
     directions, then kills the effect
  */
 VOID Esp_4a(VOID);
 
 /*
     emits a type 1 copy of the effect (child Be_flg 0xB803) when Free3 % 5 is
-    0, then counts Free3 up. with Common_flg bit 0x76 set, also counts Free4
+    0, then counts Free3 up. with COMMON_FLG_ESP4B_END set, also counts Free4
     up and kills the effect at 0x5B, and Transx shrinks to 80% at each emit
     and is passed to the copy; without it, sets Be_flg 0x8000
  */
@@ -572,7 +573,7 @@ VOID Esp_51(VOID);
 
 /*
     five-frame burst on Free0 (0..4): spawns effect 0x1A sparks of types
-    based on Type & 0xF8 while Hot_y steps up (states 0..2) and back down
+    based on Type & ESP_TYPE_CLUT while Hot_y steps up (states 0..2) and back down
     (3..4); state 4 kills the effect
  */
 VOID Esp_52(VOID);

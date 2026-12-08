@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OPENING.C
  */
@@ -19,10 +20,10 @@
 #include "MOVIE.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 // OPENING overlay data tables, followed by the zero-initialised runtime variables
 CODE_PTR Opening_draw_tbl[4] =
@@ -206,7 +207,7 @@ VOID Opening_init(VOID)
     OP_BGM_IDX u;    // BGM request / loop index
 
     Task_suspend(0);
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     G.Status_flg |= STAT_CINESCO;
     SetGeomScreen(0xD0);
     SetGeomOffset(0, 0);
@@ -387,7 +388,7 @@ VOID Opening_init(VOID)
 
 VOID Opening_exit(VOID)
 {
-    BGMCTR bgm;  // BGM request passed to Snd_bgm_ctr through pBgm
+    BGMCTR bgm;  // BGM request read by Snd_bgm_main through pBgm
 
 wait_fade:
     if (Fade_status(Opening_fade_no) == 0)
@@ -404,7 +405,7 @@ wait_fade:
     Snd_bgm_main();
     Snd_sys_Allvoff();
     G.Status_flg &= ~STAT_CINESCO;
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     Fade_off(0);
     Fade_off(3);
     ((FADE*)Main.Fade)[3].Kido = -1;
@@ -426,10 +427,10 @@ VOID Opening_bg_fade_in(VOID)
     }
     else
     {
-        Fade_set(Opening_fade_no | 0x200, -0x100, 7, 1);
+        Fade_set(FADE_ATTR(Opening_fade_no, FADE_BLEND_SUB), -0x100, FADE_MASK_RGB, 1);
         Opening_draw_mode = 0;
         Opening_bg_flg |= OPENING_BG_FADE_IN;
-        Bg_set_mode(0, 0);
+        Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     }
 }
 
@@ -458,12 +459,12 @@ VOID Opening_bg_fade_out(VOID)
                 }
                 Opening_bg_flg &= ~OPENING_BG_KEEP_IDLE_DRAW;
             }
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         }
     }
     else
     {
-        Fade_set(Opening_fade_no | 0x200, 0x100, 7, 1);
+        Fade_set(FADE_ATTR(Opening_fade_no, FADE_BLEND_SUB), 0x100, FADE_MASK_RGB, 1);
         Opening_draw_mode = 2;
         Opening_bg_flg |= OPENING_BG_FADE_OUT;
     }
@@ -478,8 +479,8 @@ VOID Opening_timeline_a(VOID)
     switch (Opening_seq_no)
     {
     case 0:
-        Opening_fade_set(3, 0, 0xFFFFFF, NULL);
-        Snd_bgm_ctr(0x1000000);
+        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
         Cd.Vol = 0x6B;
         Opening_seq_no = 1;
         Opening_timer = 0;
@@ -675,7 +676,7 @@ VOID Opening_timeline_a(VOID)
         Opening_timer = 0;
         break;
     case 7:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }
@@ -692,7 +693,7 @@ VOID Opening_timeline_a(VOID)
         Opening_timer = 0;
         break;
     case 9:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }
@@ -718,8 +719,8 @@ VOID Opening_timeline_b(VOID)
     switch (Opening_seq_no)
     {
     case 0:
-        Opening_fade_set(3, 0, 0xFFFFFF, NULL);
-        Snd_bgm_ctr(0x1000000);
+        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
         Cd.Vol = 0x6B;
         Opening_seq_no = 1;
         Opening_timer = 0;
@@ -878,7 +879,7 @@ VOID Opening_timeline_b(VOID)
         Opening_timer = 0;
         break;
     case 8:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }
@@ -895,7 +896,7 @@ VOID Opening_timeline_b(VOID)
         Opening_timer = 0;
         break;
     case 10:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }
@@ -921,8 +922,8 @@ VOID Opening_timeline_c(VOID)
     switch (Opening_seq_no)
     {
     case 0:
-        Opening_fade_set(3, 0, 0xFFFFFF, NULL);
-        Snd_bgm_ctr(0x1000000);
+        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
         Cd.Vol = 0x6B;
         Opening_seq_no = 1;
         Opening_timer = 0;
@@ -1137,7 +1138,7 @@ VOID Opening_timeline_c(VOID)
         Opening_timer = 0;
         break;
     case 0xB:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }
@@ -1154,7 +1155,7 @@ VOID Opening_timeline_c(VOID)
         Opening_timer = 0;
         break;
     case 0xD:
-        if ((G.System_flg & SYS_STR_MOVIE) != 0)
+        if ((G.System_flg & SYS_MOVIE) != 0)
         {
             goto next_timer;
         }

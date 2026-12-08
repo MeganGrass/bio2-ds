@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DIESPR.C
  */
@@ -55,8 +56,7 @@ DIESPR* pDiespr; // sprite work, set to DIE_SPR_WORK by Die_spr_init
 
 VOID Die_spr_init(VOID)
 {
-    // one halfword store sets both adjacent UCHAR fields Ctpage/Cclut
-    *(USHORT*)&G.Ctpage = 0x1F15;
+    Set_Ctpage(21, 31);
     Mapping_tim(DIE_FILE_BUF);
     pDiespr = (DIESPR*)DIE_SPR_WORK;
     pDiespr->Rno = 0;
@@ -510,7 +510,7 @@ VOID Die_blood_move_main(VOID)
     Ctr = (SHORT)(100 - pDiespr->Ctr2);
     if ((SsVabTransCompleted(0) != 0) && (Ctr == 100))
     {
-        Snd_se_stad(0x4000000, NULL);
+        Snd_se_stad(SOUND_CORE_DIE, NULL);
     }
 
     if ((G.System_flg & SYS_ALT_DEATH_FX) == 0)
@@ -736,18 +736,18 @@ VOID Die_snd_trans(ULONG Size)
     CHAR* pVab_id4;     // Vab_id slot 4, tested for a loaded VAB
 
     memcpy(ARMS_EDT_BUF, DIE_VH_SRC, Size);
-    pVab_id4 = &Vab_id[4];
-    pVh_tbl[4] = (ULONG*)(ARMS_EDT_BUF + EDT_VAB_OFS(ARMS_EDT_BUF, Size));
+    pVab_id4 = &Vab_id[SE_BANK_CORE];
+    pVh_tbl[SE_BANK_CORE] = (ULONG*)(ARMS_EDT_BUF + EDT_VAB_OFS(ARMS_EDT_BUF, Size));
     if (-1 < (SCHAR)*pVab_id4)
     {
         SsVabClose((SHORT)(SCHAR)*pVab_id4);
         *(SCHAR*)pVab_id4 = -1;
     }
-    // pEdt_adr[4] is stored here, after the Vab_id test/SsVabClose block, not before it
-    pEdt_adr[4] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
+    // pEdt_adr[SE_BANK_CORE] is stored here, after the Vab_id test/SsVabClose block, not before it
+    pEdt_adr[SE_BANK_CORE] = (EDT_TABLE_WORK*)ARMS_EDT_BUF;
     do
     {
-        Vab_id[4] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[4], 4, 0x1020);
-    } while ((SCHAR)Vab_id[4] == -1);
-    SsVabTransBody(DIE_VB_BUF, (SHORT)(SCHAR)Vab_id[4]);
+        Vab_id[SE_BANK_CORE] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_CORE], SE_BANK_CORE, 0x1020);
+    } while ((SCHAR)Vab_id[SE_BANK_CORE] == -1);
+    SsVabTransBody(DIE_VB_BUF, (SHORT)(SCHAR)Vab_id[SE_BANK_CORE]);
 }

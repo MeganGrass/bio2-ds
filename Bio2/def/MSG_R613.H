@@ -12,7 +12,12 @@
 #ifndef _MSG_R613_H_
 #define _MSG_R613_H_
 
-// Computer613 (fingerprint and guest registration terminal) strings
+/*
+    Computer613 (fingerprint and guest registration terminal) strings
+     ]      new line
+     [ddd   wait ddd frames (three decimal digits)
+     |d     text colour d
+*/
 const UCHAR R613_msg_return_fingerprint[28] = "Register your fingerprint.]";    // first page when entered with STAT_GUEST_REG set
 const UCHAR R613_msg_title[56] = "UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]\0";    // title banner
 const UCHAR R613_msg_staff_registry[44] = "Culture Experiment Room Staff Registry.]]\0\0";    // staff registry title message

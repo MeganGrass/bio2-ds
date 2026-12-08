@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM31.H
  */
@@ -67,7 +68,7 @@ struct tagEM31_FREE
 #endif
 
 /*
-    per-frame entry: calls Root_ck, then unless Stop_flg bit 0x20000000 is
+    per-frame entry: calls Root_ck, then unless STOP_ENEMY_MOVE is
     set runs the timers, Life regeneration (not in easy mode) and breathing,
     dispatches on Routine_0, then updates the magnum spray, neck, eye,
     sequence sound and collision
@@ -249,7 +250,7 @@ static VOID Em31_mv08_br(ENEMY_WORK* pEm);
 /*
     Type 2 wait, undamageable: case 1 jumps to a random one of the first
     three Em31_mv08_pod points with a random heading, then reloads a 15-30
-    frame countdown; case 2 sets Type bit 0x4000 and Life -1; case 3 (where
+    frame countdown; case 2 sets EM_TYPE_SCE_FLG and Life -1; case 3 (where
     Em31_Init starts it) only reloads Timer0
  */
 static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);

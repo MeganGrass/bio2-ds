@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PL_WEP.C
  */
@@ -26,9 +27,10 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
+#include "DEF\PAD_DEF.H"
 
 // Cd_read file name WEP DATA, padded to 16 bytes (used by Pl_weapon_ch)
 const CHAR WepDataStr[16] = "WEP DATA\0\0\0\0\0\0\0";
@@ -359,7 +361,7 @@ VOID Pl_weapon_ch(ENEMY_WORK* pEm)
 #ifdef DISC2
         Cd_read(Plw_no[pEm->Id] + (pEm->Type & 0xFFF), (ULONG*)Mem, 0, (UCHAR*)WepDataStr);
 #else
-        if ((pEm->Id == 8 || pEm->Id == 10) && (pEm->Type & 0xFFF) == 2)
+        if ((pEm->Id == 8 || pEm->Id == 10) && (pEm->Type & 0xFFF) == ITEM_02)
         {
             Cd_read(PL08W02_PLW, (ULONG*)Emd_top, 0, (UCHAR*)WepDataStr);
         }
@@ -371,7 +373,7 @@ VOID Pl_weapon_ch(ENEMY_WORK* pEm)
     }
     else
     {
-        No_ofs = (pEm->Type & 0xFFF) != 0;
+        No_ofs = (pEm->Type & 0xFFF) != ITEM_00;
 
         Cd_read(Plw_no[pEm->Id] + No_ofs, (ULONG*)Emd_top, 0, (UCHAR*)WepDataStr);
     }
@@ -488,12 +490,12 @@ VOID Plw02_init(ENEMY_WORK* pEm)
     pO->Pos_x = 0;
     pO->Pos_y = 0x96;
     pO->Pos_z = 0;
-    if ((pEm->Type & 0xFFF) == 2)
+    if ((pEm->Type & 0xFFF) == ITEM_02)
     {
-        Pl_weapon_kyan[1][0] |= 0x80;
+        Pl_weapon_kyan[ITEM_02 - 1][0] |= 0x80;
         if ((pEm->Id == 8) || (pEm->Id == 10))
         {
-            Pl_weapon_kyan[1][0] = 3;
+            Pl_weapon_kyan[ITEM_02 - 1][0] = 3;
         }
     }
 }
@@ -640,7 +642,7 @@ VOID Plw0f_init(ENEMY_WORK *pEm)
     pO->Pos_x = 0;
     pO->Pos_y = 0x96;
     pO->Pos_z = 0;
-    if ((pEm->Type & 0xFFF) == 0x10)
+    if ((pEm->Type & 0xFFF) == ITEM_16)
     {
         pO->Pos_y = 400;
         pO->Pos_x = -200;
@@ -784,7 +786,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
     do
     {
         pTgt = *ppTgt;
-        if (!(pTgt->Be_flg & 1))
+        if (!(pTgt->Be_flg & EM_BE_ENABLED))
         {
             ppTgt++;
             continue;
@@ -799,7 +801,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
             ppTgt++;
             continue;
         }
-        if (pTgt->Type & 0xC000)
+        if (pTgt->Type & (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG))
         {
             ppTgt++;
             continue;
@@ -827,7 +829,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
         diff_y = pTgt->Pos_y - pEm->Pos_y;
         pAwe = pEnemy_damage_tbl[pTgt->Id - 0x10];
         pAwe += W_no >> 0x10;
-        part_mask = pTgt->Be_flg >> 0x1A & 7;
+        part_mask = pTgt->Be_flg >> EM_BE_HIT_PART_SHIFT & (EM_BE_HIT_PART_MASK >> EM_BE_HIT_PART_SHIFT);
         if (part_mask)
         {
             if (pAt_work->Ck_kin)
@@ -1007,17 +1009,17 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
     {
         tbl_no = 2;
     }
-    if ((W_no >> 0x10) == 0x12)
+    if ((W_no >> 0x10) == ITEM_19 - 1)
     {
         if (!((Rnd() >> (Rnd() & 3)) & 0xF))
         {
-            pBest_awe -= 14;
-            W_no = 0x50000;
+            pBest_awe -= ITEM_19 - ITEM_05;
+            W_no = (ITEM_06 - 1) << 16;
         }
         else
         {
-            pBest_awe -= 17;
-            W_no = 0x20000;
+            pBest_awe -= ITEM_19 - ITEM_02;
+            W_no = (ITEM_03 - 1) << 16;
         }
     }
     pBest_em->Life -= (pBest_awe->Damage >> (tbl_no * 10)) & 0x3FF;
@@ -1297,7 +1299,7 @@ ULONG Em_ck(ENEMY_WORK *pEm, ULONG LL)
         do
         {
             pTgt = *ppTgt;
-            if (((pTgt->Be_flg & 1) == 0) || ((pTgt->Type & 0xC000) != 0))
+            if (((pTgt->Be_flg & EM_BE_ENABLED) == 0) || ((pTgt->Type & (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG)) != 0))
             {
                 ppTgt++;
                 continue;
@@ -1348,25 +1350,25 @@ VOID Hand_ck(ENEMY_WORK *pEm, LONG Ck_pos_y, SHORT Type)
 {
     INT Base_pos_y;    // hand height: Ghand_len entry plus the work's Y, then scaled by Parts0_pos_y
 
-    pEm->Be_flg &= 0x1FFFFFFF;
+    pEm->Be_flg &= ~EM_BE_AIM_MASK;
     Base_pos_y = (INT)Ghand_len[Type - 1][(SCHAR)Mw_ck[pEm->Id] + 2] + pEm->Pos_y;
-    if ((Type == 0xD) && (pEm->Id == 0xE))
+    if ((Type == ITEM_13) && (pEm->Id == 0xE))
     {
-        Base_pos_y = (INT)Ghand_len[0xC][2] + pEm->Pos_y;
+        Base_pos_y = (INT)Ghand_len[ITEM_13 - 1][2] + pEm->Pos_y;
     }
     Base_pos_y *= pEm->Parts0_pos_y;
     Base_pos_y >>= 12;
     if (Ck_pos_y < Base_pos_y + Ghand_len[Type - 1][0])
     {
-        pEm->Be_flg |= 0x80000000;
+        pEm->Be_flg |= EM_BE_AIM_UP;
     }
     else if (Base_pos_y + Ghand_len[Type - 1][1] < Ck_pos_y)
     {
-        pEm->Be_flg |= 0x20000000;
+        pEm->Be_flg |= EM_BE_AIM_DOWN;
     }
     else
     {
-        pEm->Be_flg |= 0x40000000;
+        pEm->Be_flg |= EM_BE_AIM_LEVEL;
     }
 }
 
@@ -1467,7 +1469,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
                         pP_ptr->Old_y *= -1;
                         pP_ptr->Old_z *= -1;
                     }
-                    Snd_se_stad(0x10E0001, (VECTOR*)&pP_ptr->Workm.t[0]);
+                    Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x0E, SE_3D), (VECTOR*)&pP_ptr->Workm.t[0]);
                 }
                 else
                 {
@@ -1515,7 +1517,7 @@ VOID G_rot(ENEMY_WORK *pEm)
     USHORT rot_z;       // this frame's part angle, from G_rot_data_z[Timer2]; 0x8000 ends the rotation
     PARTS_W* pP_ptr;    // rotating weapon part (0x14, or 0x11 for Id 14)
 
-    if ((pEm->Type & 0xFFF) - 9U < 3)
+    if ((pEm->Type & 0xFFF) >= ITEM_09 && (pEm->Type & 0xFFF) <= ITEM_11)
     {
         pP_ptr = pEm->pSin_parts_ptr + 0x14;
         if (pEm->Id == 14)
@@ -1562,7 +1564,7 @@ VOID Gat_rot(ENEMY_WORK *pEm)
     SHORT inc_timer;    // Timer3 after the 0x20-step spin-up
     PARTS_W* pP_ptr;    // gatling part; Timer2 = spin-up request, Timer3 = spin speed
 
-    if ((pEm->Type & 0xFFF) == 0x12)
+    if ((pEm->Type & 0xFFF) == ITEM_18)
     {
         pP_ptr = pEm->pSin_parts_ptr + 0x10;
         if (((pEm->Id & 1) != 0) && (pEm->Id < 10))
@@ -1609,11 +1611,11 @@ VOID Pl_water(ENEMY_WORK* pEm)
     Sv.vy = pEm->Water;
     Sv.vz = (SHORT)pP_ptr->Workm.t[2];
     pId_mtx = (MATRIX*)&GsIDMATRIX;
-    Esp_call((Rnd() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - Rnd() * 4), pId_mtx, &Sv);
+    Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), Rnd() * 4 + 0x818U), (SHORT)((UINT)(USHORT)pEm->Cdir_y - Rnd() * 4), pId_mtx, &Sv);
     // Calls 2 to 4 subtract (Rnd() * 4 - offset) from Cdir_y. The offset stays on the Rnd term; added to Cdir_y first, the compiler orders the instructions differently.
-    Esp_call((Rnd() * 4 + 0x818U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x400)), pId_mtx, &Sv);
-    Esp_call((Rnd() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x800)), pId_mtx, &Sv);
-    Esp_call((Rnd() * 4 + 0xC00U) | 0x1A000000, (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0xC00)), pId_mtx, &Sv);
+    Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), Rnd() * 4 + 0x818U), (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x400)), pId_mtx, &Sv);
+    Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), Rnd() * 4 + 0xC00U), (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0x800)), pId_mtx, &Sv);
+    Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), Rnd() * 4 + 0xC00U), (SHORT)((UINT)(USHORT)pEm->Cdir_y - (Rnd() * 4 - 0xC00)), pId_mtx, &Sv);
 }
 
 VOID pl_mv05_pad(ENEMY_WORK *pEm, ULONG Key, ULONG Key_trg)
@@ -1632,7 +1634,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     ULONG ck_ret;       // Joint_move / Pos_em_at_ck return code, reused across both calls
     ULONG hit_no;       // Pos_em_at_ck W_no: weapon 1 with height-based Damage_no, plus bit 0x40000 when aiming down
     LONG dir_off;       // random heading offset for the Id 13 effect
-    UINT be_masked;     // Be_flg with the upper status bits cleared, before OR-ing Status_flg back in
+    UINT be_masked;     // Be_flg with the EM_BE_AIM_MASK field cleared, before OR-ing the Status_flg aim bits back in
     SHORT (*m0)[3];     // this enemy's world rotation matrix (pEm->M)
     PARTS_W* pP_ptr;    // this enemy's parts array
     USHORT mv_tbl[5] =    // motion number per aim state
@@ -1650,28 +1652,27 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     if (pEm->Routine_3 == 0)
     {
         pEm->Routine_3 = 1;
-        *(INT*)&pEm->Move_no =
-            ((SHORT*)mv_tbl)[(UINT)(pEm->Status_flg >> 0xD)] + 0x70000;
+        SET_MOVE(pEm, ((SHORT*)mv_tbl)[(UINT)(pEm->Status_flg >> STATUS_FLG_AIM_SHIFT)], 0, 7);
         pl_mv05_t2_init[(pEm->Type & 0xFFF) - 1](pEm);
         pEm->Timer3 = 0;
         pEm->Timer2 = 0;
         pEm->Timer1 = 0;
-        be_masked = pEm->Be_flg & 0x1FFFFFFF;
+        be_masked = pEm->Be_flg & ~EM_BE_AIM_MASK;
         pEm->Be_flg = be_masked;
-        pEm->Be_flg = be_masked | (pEm->Status_flg & 0xE000) << 0x10;
+        pEm->Be_flg = be_masked | (pEm->Status_flg & STATUS_FLG_AIM_MASK) << (EM_BE_AIM_SHIFT - STATUS_FLG_AIM_SHIFT);
     }
-    if (((Key & 0x100) == 0) && ((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][2] & 0x7F) < pEm->Move_cnt))
+    if (((Key & KEY_AIM) == 0) && ((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][2] & 0x7F) < pEm->Move_cnt))
     {
         *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
     }
     else
     {
-        ck_ret = Joint_move(pEm, Kan, Seq, 0x200);
+        ck_ret = Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200));
         if (ck_ret != 0)
         {
             *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
         }
-        if (((Key & 0x100) == 0) && (0x14 < pEm->Move_cnt))
+        if (((Key & KEY_AIM) == 0) && (0x14 < pEm->Move_cnt))
         {
             *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
             *(UINT*)&pEm->Spd_x = 0; // Spd_x and Spd_y
@@ -1699,22 +1700,22 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
                 if (pEm->Water < mtx_acc.t[1])
                 {
                     rnd_r = Rnd();
-                    Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, (MATRIX*)&mtx_acc, NULL);
+                    Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), ((UINT)rnd_r) * 4 + 0x60CU), pEm->Cdir_y, (MATRIX*)&mtx_acc, NULL);
                     if ((SCHAR)pEm->Timer2 == 0)
                     {
                         pEm->Timer2 = 1;
-                        Snd_se_stad(0x1070001, (VECTOR*)&pEm->Pos_x);
+                        Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x07, SE_3D), (VECTOR*)&pEm->Pos_x);
                     }
                 }
             }
             ck_ret = 0;
-            if (pEm->Move_cnt - 7U < 5)
+            if (pEm->Move_cnt >= 7 && pEm->Move_cnt <= 11)
             {
                 mtx_acc.t[1] += 200;
-                hit_no = 0x20001;
-                if ((pEm->Status_flg & 0x2000) != 0)
+                hit_no = 0x20000 | ITEM_01;
+                if ((pEm->Status_flg & STATUS_FLG_AIM_DOWN) != 0)
                 {
-                    hit_no = 0x60001;
+                    hit_no = 0x60000 | ITEM_01;
                 }
                 ck_ret = Pos_em_at_ck((VECTOR*)mtx_acc.t, pEm->Cdir_y, &atk_wk, hit_no);
                 if (ck_ret != 0)
@@ -1726,12 +1727,12 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             mtx_acc.t[0] = mtx_acc.t[0] + (INT)spd_vec.vx;
             mtx_acc.t[2] += spd_vec.vz;
             Sca_get_ground((VECTOR*)mtx_acc.t, 10, 0x2080, 0);
-            if ((pEm->Move_cnt - 7U < 6) && (Ground_in_flg != 0))
+            if (pEm->Move_cnt >= 7 && pEm->Move_cnt <= 12 && (Ground_in_flg != 0))
             {
                 *(USHORT*)&pEm->Routine_2 = 0x0006; // Routine_2 6, Routine_3 0
-                *(UINT*)&pEm->Move_no = 0x30010; // Move_no 16, Move_cnt 0, Hokan_flg 3, Mplay_flg 0
-                Joint_move(pEm, Kan, Seq, 0x400);
-                Snd_se_stad(0x1000001, (VECTOR*)&pEm->Pos_x);
+                SET_MOVE(pEm, 16, 0, 3);
+                Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
+                Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x00, SE_3D), (VECTOR*)&pEm->Pos_x);
                 Pad_vib_set0(6, 0);
                 Pad_vib_set1(3, 200, 0);
             }
@@ -1739,7 +1740,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             {
                 if ((ck_ret != 0) && (ck_ret != 0xFF))
                 {
-                    Snd_se_stad(0x1060001, (VECTOR*)&pEm->Pos_x);
+                    Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x06, SE_3D), (VECTOR*)&pEm->Pos_x);
                     pEm->Timer3 = 2;
                     Pad_vib_set1(8, 0xA0, 0);
                 }
@@ -1751,7 +1752,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
                     spd_vec.vx = 200;
                     spd_vec.vy = 200;
                     spd_vec.vz = 0;
-                    Esp_call((**(UINT**)&pEm->Sce_free2 >> 0x13 & 0x18) << 0x10 | 0xF38, pEm->Cdir_y, &pParts_b[0xB].Workm, (SVECTOR*)&spd_vec);
+                    Esp_call(ESP_BIT(0x00, (**(UINT**)&pEm->Sce_free2 >> EM_BE_EFF_CLUT_SHIFT) & ESP_TYPE(0, 3), 0xF38), pEm->Cdir_y, &pParts_b[0xB].Workm, (SVECTOR*)&spd_vec);
                     pEm->Timer3 = pEm->Timer3 - 1;
                 }
                 if ((pEm->Id == 13) && ((pEm->Move_cnt & 7) == 0))
@@ -1761,7 +1762,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
                     spd_vec.vy = -744 - Rnd() * 2;
                     spd_vec.vz = 256 - Rnd() * 2;
                     dir_off = Rnd() * 2 - 0x900;
-                    Esp_call(0x1262000, (SHORT)(((UINT)(USHORT)pEm->Cdir_y - dir_off) * 0x10000 >> 0x10), &pP_ptr->Workm, (SVECTOR*)&spd_vec);
+                    Esp_call(ESP_BIT(0x01, ESP_TYPE(6, 4), 0x2000), (SHORT)(((UINT)(USHORT)pEm->Cdir_y - dir_off) * 0x10000 >> 0x10), &pP_ptr->Workm, (SVECTOR*)&spd_vec);
                 }
                 pl_mv05_t2_spr[(pEm->Type & 0xFFF) - 1](pEm);
             }
@@ -1773,7 +1774,7 @@ VOID pl_mv05_w0_t6(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     ULONG ck_ret;    // Joint_move return code
 
-    ck_ret = Joint_move(pEm, Kan, Seq, 0x400);
+    ck_ret = Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
     if (ck_ret != 0)
     {
         *(USHORT*)&pEm->Routine_2 = 0x0001; // Routine_2 1, Routine_3 0
@@ -1798,9 +1799,9 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     {
     case 0:
         pEm->Routine_3 = 1;
-        *(UINT*)&pEm->Move_no = 0x70009; // Move_no 9, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
-        pEm->Status_flg = (pEm->Status_flg & 0x1FFF) | 0x4000;
-        if ((pEm->Type & 0xFFF) == 1)
+        SET_MOVE(pEm, 9, 0, 7);
+        pEm->Status_flg = (pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK) | STATUS_FLG_AIM_LEVEL;
+        if ((pEm->Type & 0xFFF) == ITEM_01)
         {
             if ((*(INT*)&G.SaveData.Stage_no == 0xA0003) || (*(INT*)&G.SaveData.Stage_no == 0x40006))
             {
@@ -1832,18 +1833,18 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             if ((INT)pEm->Water < pP_ptr[0xB].Workm.t[1] + 300)
             {
                 rnd_r = Rnd();
-                Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), ((UINT)rnd_r) * 4 + 0x60CU), pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
             }
             pP_ptr = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pP_ptr[0xE].Workm.t[1] + 300)
             {
                 rnd_r = Rnd();
-                Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), ((UINT)rnd_r) * 4 + 0x60CU), pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
             }
         }
-        if ((((G.SaveData.Weapon_mugen & 1) == 0) && ((G.System_flg & (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX)) != (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX))) && (pTgt = (ENEMY_WORK*)pEm->pEnemy_ptr, pTgt != pEm))
+        if ((((G.SaveData.Weapon_mugen & MUGEN_MANUAL_AIM) == 0) && ((G.System_flg & (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX)) != (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX))) && (pTgt = (ENEMY_WORK*)pEm->pEnemy_ptr, pTgt != pEm))
         {
-            if ((pEm->Type & 0xFFF) != 0xD)
+            if ((pEm->Type & 0xFFF) != ITEM_13)
             {
                 Goto00(pEm, pTgt->Atd[0].X, pTgt->Atd[0].Z, 216);
             }
@@ -1857,28 +1858,28 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             Em_ck(pEm, 3000);
             pEm->Timer3 = 1;
         }
-        if ((Key & 8) != 0)
+        if ((Key & KEY_LEFT) != 0)
         {
             pEm->Cdir_y = pEm->Cdir_y + -0x20;
         }
-        if ((Key & 2) != 0)
+        if ((Key & KEY_RIGHT) != 0)
         {
             pEm->Cdir_y = pEm->Cdir_y + 0x20;
         }
-        lim = Joint_move(pEm, Kan, Seq, 0x200);
+        lim = Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200));
         pEm->Routine_3 = pEm->Routine_3 + (CHAR)lim;
         wep_type = pEm->Type & 0xFFF;
-        if ((wep_type != 0xE) && (wep_type != 0x11))
+        if ((wep_type != ITEM_14) && (wep_type != ITEM_17))
         {
-            if (((Pl_weapon_kyan[wep_type - 1][0] & 0x7F) < pEm->Move_cnt) && ((Key & 0x20) != 0))
+            if (((Pl_weapon_kyan[wep_type - 1][0] & 0x7F) < pEm->Move_cnt) && ((Key & KEY_AIM_DOWN) != 0))
             {
                 *(USHORT*)&pEm->Routine_2 = 0x1; // Routine_2 1, Routine_3 0
-                pEm->Status_flg = (pEm->Status_flg & 0x1FFF) | STATUS_FLG_AIM_DOWN;
+                pEm->Status_flg = (pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK) | STATUS_FLG_AIM_DOWN;
             }
-            else if (((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][1] & 0x7F) < pEm->Move_cnt) && ((Key & 0x10) != 0))
+            else if (((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][1] & 0x7F) < pEm->Move_cnt) && ((Key & KEY_AIM_UP) != 0))
             {
                 *(USHORT*)&pEm->Routine_2 = 0x1; // Routine_2 1, Routine_3 0
-                pEm->Status_flg = (pEm->Status_flg & 0x1FFF) | STATUS_FLG_AIM_UP;
+                pEm->Status_flg = (pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK) | STATUS_FLG_AIM_UP;
             }
         }
         return;
@@ -1892,7 +1893,7 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 
 VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
-    register USHORT Jtg_no;     // aim-angle index from Status_flg bits 13-15 (up/level/down)
+    register USHORT Jtg_no;     // aim-angle index from Status_flg's STATUS_FLG_AIM_MASK bits (up/level/down)
     register USHORT Keep_flg;   // Status_flg with the aim bits masked off, before OR-ing in the new aim state
     SHORT Gun_taiki_mot[5] =    // idle motion number per Jtg_no
     {
@@ -1903,45 +1904,45 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         13    // 4 //
     };
 
-    Jtg_no = pEm->Status_flg >> 13;
+    Jtg_no = pEm->Status_flg >> STATUS_FLG_AIM_SHIFT;
 
     if (pEm->Routine_3 == 0)
     {
         pEm->Routine_3 = 1;
-        *(LONG*)&pEm->Move_no = Gun_taiki_mot[Jtg_no] + 0x70000;
+        SET_MOVE(pEm, Gun_taiki_mot[Jtg_no], 0, 7);
         G.Room_player_flg |= 0x18;
-        if ((pEm->Type & 0xFFF) == 1)
+        if ((pEm->Type & 0xFFF) == ITEM_01)
         {
             G.Room_player_flg &= ~0x10;
         }
     }
 
-    if (!(Key & 0x100))
+    if (!(Key & KEY_AIM))
     {
         *(USHORT*)&pEm->Routine_2 = 3; // Routine_2 3, Routine_3 0
         return;
     }
 
-    if ((pEm->Type & 0xFFF) != 0x11)
+    if ((pEm->Type & 0xFFF) != ITEM_17)
     {
-        if ((Key & 0x10) && !(pEm->Status_flg & STATUS_FLG_AIM_UP))
+        if ((Key & KEY_AIM_UP) && !(pEm->Status_flg & STATUS_FLG_AIM_UP))
         {
             pEm->Routine_3 = 0;
-            Keep_flg = pEm->Status_flg & 0x1FFF;
+            Keep_flg = pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK;
             pEm->Status_flg = Keep_flg | STATUS_FLG_AIM_UP;
             return;
         }
-        if ((Key & 0x20) && !(pEm->Status_flg & STATUS_FLG_AIM_DOWN))
+        if ((Key & KEY_AIM_DOWN) && !(pEm->Status_flg & STATUS_FLG_AIM_DOWN))
         {
             pEm->Routine_3 = 0;
-            Keep_flg = pEm->Status_flg & 0x1FFF;
+            Keep_flg = pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK;
             pEm->Status_flg = Keep_flg | STATUS_FLG_AIM_DOWN;
             return;
         }
-        if (!(Key & 0x30) && !(pEm->Status_flg & STATUS_FLG_AIM_LEVEL))
+        if (!(Key & (KEY_AIM_UP | KEY_AIM_DOWN)) && !(pEm->Status_flg & STATUS_FLG_AIM_LEVEL))
         {
             pEm->Routine_3 = 0;
-            Keep_flg = pEm->Status_flg & 0x1FFF;
+            Keep_flg = pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK;
             pEm->Status_flg = Keep_flg | STATUS_FLG_AIM_LEVEL;
             return;
         }
@@ -1951,15 +1952,15 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         G.Status_flg |= STAT_TAMA_PENDING; // EM2B.C clears it when Tama_ck_i passes for the player's weapon
     }
 
-    if (!(G.SaveData.Weapon_mugen & 1) && (G.System_flg & (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX)) != (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX))
+    if (!(G.SaveData.Weapon_mugen & MUGEN_MANUAL_AIM) && (G.System_flg & (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX)) != (SYS_ALT_DATA_SET | SYS_ALT_DEATH_FX))
     {
-        if (G.Padd1_trg & 4)
+        if (G.Padd1_trg & PAD_L1)
         {
             *(USHORT*)&pEm->Routine_2 = 5; // Routine_2 5, Routine_3 0
         }
     }
 
-    if (Key & 0x40)
+    if (Key & KEY_AIM_FIRE)
     {
         if (Tama_ck_i(pEm->Type & 0xFFF))
         {
@@ -1970,38 +1971,38 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         {
             if (Tama_reload_ck())
             {
-                if ((pEm->Type & 0xFFF) < 9 || (pEm->Type & 0xFFF) > 11)
+                if ((pEm->Type & 0xFFF) < ITEM_09 || (pEm->Type & 0xFFF) > ITEM_11)
                 {
                     *(USHORT*)&pEm->Routine_2 = 4; // Routine_2 4, Routine_3 0
                 }
                 else
                 {
-                    Snd_se_stad(0x1010001, (VECTOR*)&pEm->Pos_x);
+                    Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x01, SE_3D), (VECTOR*)&pEm->Pos_x);
                 }
             }
             else
             {
-                Snd_se_stad(0x1010001, (VECTOR*)&pEm->Pos_x);
+                Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x01, SE_3D), (VECTOR*)&pEm->Pos_x);
             }
         }
     }
 
-    if (Key & 8)
+    if (Key & KEY_LEFT)
     {
         pEm->Cdir_y -= 0x40;
     }
-    if (Key & 2)
+    if (Key & KEY_RIGHT)
     {
         pEm->Cdir_y += 0x40;
     }
 
-    Joint_move(pEm, Kan, Seq, 0x200);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200));
 }
 
 VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
 {
     register PARTS_W* pP_ptr;    // this work's parts array, for the water splash checks
-    register USHORT Jtg_no;    // Be_flg bits 29-31 as set by Hand_ck (1 below, 2 inside, 4 above), indexes Gun_jtg_bit
+    register USHORT Jtg_no;    // EM_BE_AIM_* field as set by Hand_ck (1 below, 2 inside, 4 above), indexes Gun_jtg_bit
     ULONG rnd_r;        // random value fed into the Esp_call splash-effect id
     ULONG ck_ret;       // Joint_move return code
     USHORT hand_tp;     // pEm->Type & 0xFFF, gates the Spd_get call
@@ -2018,10 +2019,10 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     if (pEm->Routine_3 == 0)
     {
         pEm->Routine_3 = 1;
-        *(INT*)&pEm->Move_no = (SHORT)mv_tbl[(UINT)(pEm->Status_flg >> 0xD)] + 0x70000;
+        SET_MOVE(pEm, (SHORT)mv_tbl[(UINT)(pEm->Status_flg >> STATUS_FLG_AIM_SHIFT)], 0, 7);
         G.Room_player_flg |= 1;
         pl_mv05_t2_init[(pEm->Type & 0xFFF) - 1](pEm);
-        if (((pEm->Id == 8) || (pEm->Id == 10)) && ((pEm->Type & 0xFFF) == 2))
+        if (((pEm->Id == 8) || (pEm->Id == 10)) && ((pEm->Type & 0xFFF) == ITEM_02))
         {
             Hand_ck(pEm, pEm->pSin_parts_ptr[0xB].Workm.t[1], pEm->Type & 0xFFF);
         }
@@ -2029,26 +2030,26 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
         {
             Hand_ck(pEm, pEm->pSin_parts_ptr[0xE].Workm.t[1], pEm->Type & 0xFFF);
         }
-        init_Weapon_at(pEm, &Pl_weapon_tbl[(pEm->Type & 0xFFF) - 1][Gun_jtg_bit[pEm->Be_flg >> 0x1D]]);
+        init_Weapon_at(pEm, &Pl_weapon_tbl[(pEm->Type & 0xFFF) - 1][Gun_jtg_bit[pEm->Be_flg >> EM_BE_AIM_SHIFT]]);
         *(UINT*)&pEm->Spd_x = 0; // Spd_x and Spd_y
         pEm->Spd_z = 0;
         Pl_view_esp_set(pEm, pEm->pSin_parts_ptr + 0xB);
         Pl_weapon_vib(pEm);
     }
-    if ((pEm->Type & 0xFFF) < 9 || (pEm->Type & 0xFFF) > 12)
+    if ((pEm->Type & 0xFFF) < ITEM_09 || (pEm->Type & 0xFFF) > ITEM_12)
     {
-        Jtg_no = pEm->Be_flg >> 0x1D;
+        Jtg_no = pEm->Be_flg >> EM_BE_AIM_SHIFT;
         Weapon_at_ck(pEm, ((pEm->Type & 0xFFF) - 1) << 16 | Jtg_no, &Pl_weapon_tbl[(pEm->Type & 0xFFF) - 1][Gun_jtg_bit[Jtg_no]]);
     }
-    if ((Key & 8) != 0)
+    if ((Key & KEY_LEFT) != 0)
     {
         pEm->Cdir_y = pEm->Cdir_y + -8;
     }
-    if ((Key & 2) != 0)
+    if ((Key & KEY_RIGHT) != 0)
     {
         pEm->Cdir_y = pEm->Cdir_y + 8;
     }
-    if (((Key & 0x100) == 0) && ((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][2] & 0x7F) < pEm->Move_cnt))
+    if (((Key & KEY_AIM) == 0) && ((Pl_weapon_kyan[(pEm->Type & 0xFFF) - 1][2] & 0x7F) < pEm->Move_cnt))
     {
         *(USHORT*)&pEm->Routine_2 = 0x1; // Routine_2 1, Routine_3 0
         *(UINT*)&pEm->Spd_x = 0; // Spd_x and Spd_y
@@ -2057,11 +2058,11 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
     else
     {
         hand_tp = pEm->Type & 0xFFF;
-        if (((hand_tp == 8) || (hand_tp == 6)) && (pEm->Id != 11))
+        if (((hand_tp == ITEM_08) || (hand_tp == ITEM_06)) && (pEm->Id != 11))
         {
-            Spd_get(pEm, Kan, Seq, 0);
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
         }
-        ck_ret = Joint_move(pEm, Kan, Seq, 0x200);
+        ck_ret = Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x200));
         if (ck_ret != 0)
         {
             *(USHORT*)&pEm->Routine_2 = 0x1; // Routine_2 1, Routine_3 0
@@ -2081,13 +2082,13 @@ VOID pl_mv05_w1_t2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
             if ((INT)pEm->Water < pP_ptr[0xB].Workm.t[1] + 300)
             {
                 rnd_r = Rnd();
-                Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), ((UINT)rnd_r) * 4 + 0x60CU), pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
             }
             pP_ptr = pEm->pSin_parts_ptr;
             if ((INT)pEm->Water < pP_ptr[0xE].Workm.t[1] + 200)
             {
                 rnd_r = Rnd();
-                Esp_call((((UINT)rnd_r) * 4 + 0x60CU) | 0x1A000000, pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
+                Esp_call(ESP_BIT(0x1A, ESP_TYPE(0, 0), ((UINT)rnd_r) * 4 + 0x60CU), pEm->Cdir_y, &pP_ptr[0xE].Workm, &esp_vec);
             }
         }
         Add_speedXZ(pEm, 0);
@@ -2101,8 +2102,8 @@ VOID Pl_weapon_vib(ENEMY_WORK *pEm)
 
     // The type's Pl_vib_tbl row is addressed as Pl_vib_tbl[0][row + n], except byte 2, which is read as
     // Pl_vib_tbl[pEm->Type - 2][2].
-    row = (UCHAR)(pEm->Type - 2) * 6;
+    row = (UCHAR)(pEm->Type - ITEM_02) * 6;
     Pad_vib_set0(Pl_vib_tbl[0][row], 0);
-    Pad_vib_set1(Pl_vib_tbl[0][row + 1], Pl_vib_tbl[pEm->Type - 2][2], 0);
+    Pad_vib_set1(Pl_vib_tbl[0][row + 1], Pl_vib_tbl[pEm->Type - ITEM_02][2], 0);
     Pad_vib_fade_set(Pl_vib_tbl[0][row + 5], Pl_vib_tbl[0][row + 3], Pl_vib_tbl[0][row + 4], Pl_vib_tbl[0][row + 1]);
 }

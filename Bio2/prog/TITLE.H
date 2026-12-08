@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\TITLE.H
  */
@@ -21,7 +22,7 @@ struct TITLE_WORK
     UCHAR Sub_rtn1;             // secondary sub-state: main-menu sub-menu, extra-mode and spy-screen steps
     UCHAR Sub_rtn2;             // secondary sub-state (menu/extra-mode sequencing)
     UCHAR Sub_rtn3;             // step of Ex_mode_sel; cleared by the other screens
-    UCHAR Stereo_bak;           // copied to G.Sound_mode when Title_sel_sound is cancelled; only ever set to 0
+    UCHAR Stereo_bak;           // replaces G.Sound_mode when Title_sel_sound is cancelled; only ever set to 0
     UCHAR Sel_mode;             // main-menu action: Title_main_select starts Title_main_tbl[Sel_mode + 2]
                                 // (0 load, 1 game, 3 option; 2 goes to the game-mode sub-menu).  Moji_Sel
                                 // draws the difficulty rows while it is 1
@@ -158,10 +159,10 @@ static LONG Title_fade_wait(LONG Mirror);
 #endif      // _TITLE_C_
 
 /*
-	the Title overlay's task entry point.  When G.ExData[0] is set it first loads
-	the ROOM800.SND sound block and the title background and starts in
-	Ex_battle_result; then loops forever, calling Title_rtn_tbl[Ti.Main_rtn] once
-	per frame
+    the Title overlay's task entry point.  When G.ExData[0] is set it first loads
+    the ROOM800.SND sound block and the title background and starts in
+    Ex_battle_result; then loops forever, calling Title_rtn_tbl[Ti.Main_rtn] once
+    per frame
 */
 VOID Title(VOID);
 
@@ -190,8 +191,10 @@ VOID Title_bg_reload(VOID);
     sprite cells, and advances Ti.Main_rtn.  With SYS_INTRO_PENDING set (cleared
     here) it sets a held additive fade (level 0x7F80) and enters Title_bg_init,
     otherwise it sets a subtractive fade at 0x7C00, stepped by -0x400, and enters
-    Title_main_select.  Also adjusts SaveData.Weapon_mugen by Sound_mode bit 0x20
-    (and, in the Japanese build, sets its bit 0 from Sound_mode bit 0x40)
+    Title_main_select.  With SOUND_MODE_CHEAT set it also sets the cheat bits of
+    SaveData.Weapon_mugen, else it clears every bit but the Gatling Gun's and
+    MUGEN_MANUAL_AIM.  The Japanese build first sets or clears MUGEN_MANUAL_AIM
+    by SOUND_MODE_MANUAL_AIM
 */
 VOID Title_init(VOID);
 
@@ -207,9 +210,9 @@ VOID Title_main_game(VOID);
 
 /*
     Title_main_tbl entry 0 (nothing in TITLE.C leaves Sub_rtn0 at 0 when
-    Title_main runs): steps the screen fade and draws Moji_License; when a button
-    in mask 0x9FF is triggered or the fade has finished, switches to
-    Title_main_select
+    Title_main runs): steps the screen fade and draws Moji_License; when a
+    shoulder, face, Select or Start button is triggered or the fade has
+    finished, switches to Title_main_select
 */
 VOID Title_main_wait(VOID);
 
@@ -227,10 +230,10 @@ static VOID Title_bg_init(VOID);
 
 /*
     runs the main menu.  After 1800 frames without a pad trigger it fades out
-    (a button in mask 0x9FF cancels this), loads the next of three player-demo
-    files and starts the game in demo mode.  Before that it runs the sub-menu
-    selected by Ti.Sub_rtn1; value 3 starts Title_main_tbl[Sel_mode + 2] after a
-    fade-out
+    (a shoulder, face, Select or Start button cancels this), loads the next of
+    three player-demo files and starts the game in demo mode.  Before that it
+    runs the sub-menu selected by Ti.Sub_rtn1; value 3 starts
+    Title_main_tbl[Sel_mode + 2] after a fade-out
 */
 VOID Title_main_select(VOID);
 
@@ -268,9 +271,11 @@ static VOID Title_game_mode_sel(VOID);
 
 /*
     runs the sound sub-menu: left/right on row 0 selects stereo or mono
-    (G.Sound_mode bit 0); confirm applies it; cancel writes Stereo_bak (always 0)
-    to G.Sound_mode.  Confirm or cancel closes it, back to main-menu row 2.
-    Nothing in TITLE.C sets Sub_rtn1 to 2, the value that selects this routine
+    (SOUND_MODE_MONO); confirm applies it; cancel writes Stereo_bak (always 0) to
+    G.Sound_mode, clearing every option bit.  Confirm or cancel closes it, back
+    to main-menu row 2.
+    The main menu never sets Sub_rtn1 to 2, the value that selects this routine,
+    so it is never run
 */
 VOID Title_sel_sound(VOID);
 
@@ -378,7 +383,7 @@ VOID Moji_Game_mode(register ULONG Mode);
     draws the three entries of the sound sub-menu (the six cells from CELL_SOUND,
     two cells each):
     stereo and mono side by side and a third below.  Mode 0 highlights stereo or
-    mono by G.Sound_mode bit 0 (clear or set); any other Mode highlights the third
+    mono by SOUND_MODE_MONO (clear or set); any other Mode highlights the third
     entry, where its second cell gets the plain CLUT
 */
 VOID Moji_Sound(register ULONG Mode);
@@ -437,9 +442,12 @@ static VOID Title_moji_tile(VOID);
     the OPENING overlay when none of extra battle, demo and SYS_TIMER is set.
     Queues the opening message (none for a new extra battle without SYS_TIMER),
     sets the player and save state, loads sound, stage, player and room, waits
-    for the message and sets SYS_IN_GAME.  The Italian, German, French and Spanish builds queue a message only
-    for an extra battle without SYS_NEW_GAME.  In the Japanese build also sets
-    SaveData.Weapon_mugen bit 0 from Sound_mode bit 0x40
+    for the message and sets SYS_IN_GAME.  The Italian, German, French and Spanish
+    builds print the message without attribute 0x4000 (proportional spacing).
+    With SOUND_MODE_CHEAT set it also
+    sets the cheat bits of SaveData.Weapon_mugen, else it clears every bit but
+    the Gatling Gun's and MUGEN_MANUAL_AIM.  The Japanese build first sets or
+    clears MUGEN_MANUAL_AIM by SOUND_MODE_MANUAL_AIM
 */
 VOID Title_game_init(VOID);
 

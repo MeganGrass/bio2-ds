@@ -463,8 +463,8 @@ static void copy_tree(const char* from, const char* to, int top)
     SELECT_W.TIM  TIM 8 bit, 256 x 256      weapon pictures, a glyph sheet,   Select_bg_load (SELECT.C), the
                                             the words PLAYER SELECT           Extreme Battle character select
     EXTITLE1.TIM  TIM 8 bit, 256 x 256      the logo "Extreme Battle"         Title_ex_init (TITLE.C)
-    OPEN05.TIM    TIM 4 bit, 256 x 256      Japanese briefing text, white     Stage6_init (STAGE6.C),
-                                            on black                          Stage6_tim_tbl[0]
+    OPEN05.TIM    TIM 4 bit, 256 x 256      Japanese briefing text, white     Ex_Battle_init (EX_BATTLE.C),
+                                            on black                          Ex_open_tbl[0]
     END19.TIM     TIM 4 bit, 256 x 256,     Japanese ending text of the       Ending_init (ENDING.C) when
                   16 colours                Extreme Battle                    SYS_EX_BATTLE is set
     STG.NXT       TIM 8 bit, 256 x 40, at   "STAGE CLEAR"; the rest of the    Door_proc_ex_init (DOOR_EX.C),
@@ -473,7 +473,7 @@ static void copy_tree(const char* from, const char* to, int top)
     Pictures with no text that exist only on the DS discs, left as they are:
         EXTITLE.TIM   raw 320 x 240 with a TIM header: the title background of the Extreme Battle (Title_ex_init)
         RESULT.TIM    the same format: a plaque (Result_init); SELECT_B.TIM: a room (Select_bg_load)
-        OPEN06.TIM    TIM 8 bit, grey fill; OPEN07.TIM: noise (Stage6_init)
+        OPEN06.TIM    TIM 8 bit, grey fill; OPEN07.TIM: noise (Ex_Battle_init)
         END15.TIM, END16.TIM, END17.TIM   raw 320 x 240: a helicopter, a helicopter with a pot, a dawn landscape
                       (Ending_tim_load 5, 6 and 7)
         CLEAR1.PIX, CLEAR2.PIX   raw 320 x 240: the hall of the police station and a corridor (Door_proc_ex_init

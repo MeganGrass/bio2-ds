@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DIEDEMO.C
  */
@@ -29,6 +30,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
 
 // wait count table, indexed by the Critical_id index found by Die_move_fade_out
 // (0..14; 1 for enemy Ids below 32), or 15 for enemy Id 52 with Type bit 0 clear
@@ -175,7 +177,7 @@ VOID Die_move_fade_out(VOID)
         Diedemo.Wait_ctr = Die_wait_tbl[Id_ctr];
     }
 
-    G.Stop_flg |= 0x02000000;
+    G.Stop_flg |= STOP_ROOM_TRANS;
     G.Status_flg |= STAT_PL_BUSY | STAT_CAM_LOCK;
     G.Next_cut_no = (UCHAR)G.SaveData.Cut_no;
     if ((G.System_flg & SYS_TIMER_EXPIRED) != 0)
@@ -240,15 +242,15 @@ VOID Die_move_wait(VOID)
         Diedemo.Free2++;   // three-frame phase counter
         if (Diedemo.Free2 < 3)
         {
-            G.Stop_flg |= 0xFF000000;
+            G.Stop_flg |= STOP_MASK;
         }
         else
         {
             Diedemo.Free2 = 0;
-            G.Stop_flg ^= 0xFC000000;
-            Snd_bgm_ctr(0x02000000);
-            Snd_bgm_ctr(0x12000000);
-            Snd_bgm_ctr(0x22000000);
+            G.Stop_flg ^= (STOP_MASK & ~(STOP_PAD_LOCK | STOP_ROOM_TRANS));
+            Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_STOP));
+            Snd_bgm_ctr(BGM_CTR(BGM_SUB0, BGM_STOP));
+            Snd_bgm_ctr(BGM_CTR(BGM_SUB1, BGM_STOP));
         }
 
         Diedemo.Free += Diedemo.Ctr;
@@ -270,8 +272,8 @@ VOID Die_move_wait(VOID)
                 }
             }
         }
-        Fade_set(0x100, 0, 7, 3);
-        Fade_adjust(0, Diedemo.Free, 0x00FFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_ADD), 0, FADE_MASK_RGB, 3);
+        Fade_adjust(0, Diedemo.Free, RGB(255, 255, 255), NULL);
     }
     else
     {
@@ -286,7 +288,7 @@ VOID Die_move_wait(VOID)
 #endif
 
         G.System_flg |= SYS_PSP_TRANS;
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         if (G.System_flg & SYS_TIMER_EXPIRED)
         {
             Esp_kill_all();
@@ -296,20 +298,20 @@ VOID Die_move_wait(VOID)
             Esp_die();
         }
 
-        G.Player.Be_flg |= 0x00000008;
+        G.Player.Be_flg |= SC_AT;
         Ctr = G.pRoom->nOmodel;
         Ctr2 = 0;
         while (Ctr2 < Ctr)
         {
-            G.Ob_model[Ctr2].Be_flg |= 0x80000;
+            G.Ob_model[Ctr2].Be_flg |= DISP_OFF;
             Ctr2++;
         }
 
-        // clear Be_flg 0x80000 on Ob_model[1] when the enemy Id is 35 and
+        // clear Be_flg DISP_OFF on Ob_model[1] when the enemy Id is 35 and
         // Ob_model[1].pSuper is not GsIDMATRIX
         if (((CHAR)((ENEMY_WORK*)G.Player.pEnemy_ptr)->Id == 35) && ((MATRIX*)G.Ob_model[1].pSuper != &GsIDMATRIX))
         {
-            G.Ob_model[1].Be_flg &= 0xFFF7FFFF;
+            G.Ob_model[1].Be_flg &= ~DISP_OFF;
         }
 
         if (G.System_flg & SYS_DIE_BLOOD)
@@ -325,16 +327,16 @@ VOID Die_move_wait(VOID)
         Diedemo.Ctr = 0;
 
         Diedemo.Rno = (USHORT)(Diedemo.Rno + ((G.System_flg & SYS_DIE_BLOOD) ? 1 : 2));
-        G.Stop_flg &= 0x03FFFFFF;
+        G.Stop_flg &= ~(STOP_MASK & ~(STOP_PAD_LOCK | STOP_ROOM_TRANS));
         if ((Diedemo.Free2 & 1) == 0)
         {
-            G.Stop_flg |= 0x40000000;
+            G.Stop_flg |= STOP_DIEDEMO_ALT;
         }
         else
         {
-            G.Stop_flg |= 0x80000000;
+            G.Stop_flg |= STOP_ALL;
         }
-        Fade_set(0x100, 0xF444, 7, 3);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_ADD), 0xF444, FADE_MASK_RGB, 3);
     }
 }
 
@@ -459,14 +461,14 @@ VOID Die_enemy_set(VOID)
             do
             {
                 pEm = *ppEm;
-                if ((pEm->Be_flg & 1) != 0)
+                if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
                 {
-                    pEm->Be_flg |= 0x80000;
+                    pEm->Be_flg |= DISP_OFF;
                 }
                 ppEm++;
             } while (ppEm != G.ppEnemy_end);
         }
-        G.Player.Be_flg |= 0x80000;
+        G.Player.Be_flg |= DISP_OFF;
         return;
     }
     ppEm = G.pEnemy + 1;
@@ -475,15 +477,15 @@ VOID Die_enemy_set(VOID)
         do
         {
             pEm = *ppEm;
-            if ((pEm->Be_flg & 1) != 0)
+            if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
             {
-                if ((pEm->Type & 0xC400) != 0)
+                if ((pEm->Type & (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | 0x400)) != 0)
                 {
-                    pEm->Be_flg |= 0x80000;
+                    pEm->Be_flg |= DISP_OFF;
                 }
                 else if ((Diedemo.Free2 & 1) == 0)
                 {
-                    // both distance tests share one Be_flg |= 8 block (near_set)
+                    // both distance tests share one SC_AT block (near_set)
                     if (SquareRoot0(((&G.Player)->Pos_x - pEm->Pos_x) * ((&G.Player)->Pos_x - pEm->Pos_x) +
                                     ((&G.Player)->Pos_z - pEm->Pos_z) * ((&G.Player)->Pos_z - pEm->Pos_z)) < 0x1C21)
                     {
@@ -491,7 +493,7 @@ VOID Die_enemy_set(VOID)
                     }
                     if (pEm->Id != 41)
                     {
-                        pEm->Be_flg |= 0x80000;
+                        pEm->Be_flg |= DISP_OFF;
                     }
                 }
                 else
@@ -501,13 +503,13 @@ VOID Die_enemy_set(VOID)
                     {
                         if (pEm->Id != 41)
                         {
-                            pEm->Be_flg |= 0x80000;
+                            pEm->Be_flg |= DISP_OFF;
                         }
                     }
                     else
                     {
 near_set:
-                        pEm->Be_flg |= 8;
+                        pEm->Be_flg |= SC_AT;
                     }
                 }
             }
@@ -523,8 +525,8 @@ near_set:
     {
         *G.pEnemy[1]->pEnemy_ptr = *G.pEnemy[1]->pEnemy_ptr & 0xFFF7FFFF;
         *G.pEnemy[1]->pEnemy_ptr = *G.pEnemy[1]->pEnemy_ptr | 8;
-        G.Player.Be_flg |= 0x80000;
-        G.pEnemy[1]->Be_flg &= 0xFFF7FFFF;
+        G.Player.Be_flg |= DISP_OFF;
+        G.pEnemy[1]->Be_flg &= ~DISP_OFF;
     }
 }
 
@@ -595,7 +597,7 @@ VOID Die_vcut_set(VOID)
 
 VOID Die_move_pause(VOID)
 {
-    if (Cd.Cd_rtn_no == 0 && Diedemo.S_trans_flg == 0)
+    if (Cd.Cd_rtn_no == CD_RTN_DONE && Diedemo.S_trans_flg == 0)
     {
         Die_snd_trans(0xC68);
         Diedemo.S_trans_flg = 1;
@@ -638,7 +640,7 @@ VOID Die_move_main(VOID)
     }
     if (Diedemo.Ctr == 0)
     {
-        while (Cd.Cd_rtn_no != 0)
+        while (Cd.Cd_rtn_no != CD_RTN_DONE)
         {
             Task_sleep(1);
         }
@@ -680,7 +682,7 @@ VOID Die_move_out(VOID)
     Diedemo.Ctr++;
     if (Diedemo.Ctr == 0x6E)
     {
-        Fade_set(0x200, 0x200, 7, 3);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x200, FADE_MASK_RGB, 3);
     }
     if (Diedemo.Ctr > 0xA2)
     {

@@ -4,12 +4,14 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\EM_KIND_TBL.H
  */
 
 #ifndef _EM_KIND_TBL_H_
 #define _EM_KIND_TBL_H_
+
 
 /* Enemy (Id, kind) pairs, one per row, read by Em_kind_search; the last row has Id 0xFF. The search loop
    continues only while the next Id is 0xFF, so only row 0 is tested. */

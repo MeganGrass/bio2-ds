@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM_SUB2.C
  */
@@ -90,7 +91,7 @@ ULONG Mot_play(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
-    return Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, (Div) | (Flg << 16)) != 0;
+    return Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(Flg, Div)) != 0;
 }
 
 ULONG Mot_play2(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
@@ -104,7 +105,7 @@ ULONG Mot_play2(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
-    return Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, (Div) | (Flg << 16)) != 0;
+    return Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(Flg, Div)) != 0;
 }
 
 ULONG Mot_play_init(ENEMY_WORK* pEm, ULONG Routine_bak)
@@ -134,9 +135,9 @@ ULONG Mot_play_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
         pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
-    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
-    End = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, (Div) | (Flg << 16));
+    End = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(Flg, Div));
     if (End != 0)
     {
         return 1;
@@ -158,9 +159,9 @@ ULONG Mot_play2_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
         pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
-    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
-    End = Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, (Div) | (Flg << 16));
+    End = Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(Flg, Div));
     if (End != 0)
     {
         return 1;
@@ -180,9 +181,9 @@ ULONG Mot_play2_spxz(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
         pEm->Move_cnt = 0;
         pEm->Hokan_flg = (UCHAR)Hokan;
     }
-    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0);
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
     DIV_U(Div, 0x1000, Hokan + 1);  // unsigned divide with a zero check
-    End = Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, (Div) | (Flg << 16));
+    End = Joint_move2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(Flg, Div));
     if (End != 0)
     {
         return 1;
@@ -226,7 +227,7 @@ ULONG Ck_em_id(ENEMY_WORK* pEm, ENEMY_WORK** ppWk, ULONG Id, ULONG Max)
     for (ppEm = G.pEnemy; ppEm != G.ppEnemy_end; ppEm++)
     {
         pWk = *ppEm;
-        if ((pWk->Be_flg & 1) && pWk->Id == Id && pWk != pEm)
+        if ((pWk->Be_flg & EM_BE_ENABLED) && pWk->Id == Id && pWk != pEm)
         {
             total++;
             if (ppWk != NULL && Max != 0)

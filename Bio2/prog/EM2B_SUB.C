@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2B_SUB.C
  */
@@ -160,7 +161,7 @@ static VOID Em2b_parts_smoke(ENEMY_WORK* pEm)
         if (pP_fly->Smoke_flg)
         {
             Svec.vx = Svec.vy = Svec.vz = 0;
-            Esp_call(0x40E2000, Rnd() << 4, &pParts->Workm, &Svec);
+            Esp_call(ESP_BIT(0x04, ESP_TYPE(6, 1), 0x2000), Rnd() << 4, &pParts->Workm, &Svec);
         }
     }
 }
@@ -248,7 +249,7 @@ static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT 
             Svec.vx = G.Player.Pos_x;
             Svec.vy = pParts[Parts_no].Workm.t[1];
             Svec.vz = G.Player.Pos_z;
-            Esp_call(0x62800, pEm->Cdir_y, &GsIDMATRIX, &Svec);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(6, 0), 0x2800), pEm->Cdir_y, &GsIDMATRIX, &Svec);
             pEm->Timer0 = 1;
             return 1;
         }
@@ -482,14 +483,14 @@ static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG C
     Svec.vx += pParts[Parts_no].Workm.t[0];
     Svec.vy += pParts[Parts_no].Workm.t[1];
     Svec.vz += pParts[Parts_no].Workm.t[2];
-    Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &GsIDMATRIX, &Svec);
+    Esp_call(ESP_BIT(Id, Type, Zoom), Cdir_y, &GsIDMATRIX, &Svec);
 }
 
 static VOID Set_esp_s(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;     // base of this enemy's parts array
 
-    Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &pParts[Parts_no].Workm, pSvec);
+    Esp_call(ESP_BIT(Id, Type, Zoom), Cdir_y, &pParts[Parts_no].Workm, pSvec);
 }
 
 static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Zoom, ULONG Atr)
@@ -541,7 +542,7 @@ static VOID Dm_eff_0f(ENEMY_WORK* pEm)
     {
     case 0:
         Damage_no = pEm->Damage_no;
-        Dm_eff_blood(pEm, 1, 0, 6, 0x2000, 3);
+        Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x2000, 3);
         EF(pEm)->Dm_eff_func = Dm_eff_0f;
         EF(pEm)->Dm_eff_rtn++;
         return;
@@ -551,7 +552,7 @@ static VOID Dm_eff_0f(ENEMY_WORK* pEm)
         pEm->Damage_no = Damage_no;
         if (G.Key & KEY_AIM_FIRE)
         {
-            Dm_eff_blood(pEm, 1, 0, 6, 0x1800, 3);
+            Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1800, 3);
         }
         pEm->Damage_no = Damage_old;
         if (EF(pEm)->Dm_eff_rtn == 10)
@@ -615,7 +616,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
             if (!(pEsp2->Next_flg & 2))
             {
                 pMat = &pParts[pEsp2->Parts].Workm;
-                Esp_call(0x6001400 | Rnd() << 1, 0, pMat, (SVECTOR*)pEsp2);
+                Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), 0x1400 | Rnd() << 1), 0, pMat, (SVECTOR*)pEsp2);
             }
             if (pEsp2->Next_flg & 1)
             {
@@ -646,7 +647,7 @@ static VOID Set_flame(ENEMY_WORK* pEm)
     for (i = 0; i < 14; i++)
     {
         pEsp = &Flame_tbl[i];
-        Esp_call2(pEsp->Dir_y | 0x5030000, pEm->Cdir_y << 16 | (i + 0x90), &pParts[pEsp->Parts].Workm, pEsp);
+        Esp_call2(ESP_BIT(0x05, ESP_TYPE(3, 0), pEsp->Dir_y), pEm->Cdir_y << 16 | (i + 0x90), &pParts[pEsp->Parts].Workm, pEsp);
     }
 }
 

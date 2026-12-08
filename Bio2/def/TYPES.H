@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\TYPES.H
  */
@@ -120,7 +121,7 @@ struct OP_MOJI_TBL
     UCHAR h;            // destination height
 };
 
-// sprite definition (10 bytes) with page and CLUT position: stage 6 sprites and ending status glyphs
+// sprite definition (10 bytes) with page and CLUT position: Extreme Battle briefing sprites and ending status glyphs
 struct PAGE_SPR
 {
     UCHAR tpage;        // texture page x, in 64-pixel units (low four bits)

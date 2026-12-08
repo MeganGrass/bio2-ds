@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE0.C
  */
@@ -306,7 +307,7 @@ step1:  // i = table index of the pair
     for (ppEm = G.pEnemy + 1; ppEm != G.ppEnemy_end; ppEm++)
     {
         pEm = *ppEm;
-        if ((pEm->Be_flg & 1) == 0)
+        if ((pEm->Be_flg & EM_BE_ENABLED) == 0)
         {
             continue;
         }
@@ -314,12 +315,12 @@ step1:  // i = table index of the pair
         {
             if (Flg == 1)
             {
-                pEm->Be_flg |= 0x2000;
+                pEm->Be_flg |= EM_BE_SND_RELATED;
             }
         }
         else if ((INT)(SCHAR)pEm->Se_type == (INT)Sce.Se_tmp1 && !Flg)
         {
-            pEm->Be_flg |= 0x2000;
+            pEm->Be_flg |= EM_BE_SND_RELATED;
         }
     }
 }
@@ -384,7 +385,7 @@ VOID Sce_model_init(VOID)
             }
             else
             {
-                pOm->Be_flg = 0x80000000;
+                pOm->Be_flg = OM_SLOT_FREED;
             }
         }
         else
@@ -423,7 +424,7 @@ VOID Sce_work_clr_at(VOID)
     for (ppEm = G.pEnemy + 2; ppEm != G.ppEnemy_end; ppEm++)
     {
         pEw = *ppEm;
-        if ((pEw->Be_flg & 1) != 0)
+        if ((pEw->Be_flg & EM_BE_ENABLED) != 0)
         {
             *(USHORT*)&pEw->At_obj_no = 0xFFFF;  // At_obj_no 255, At_sce_no 255 (one halfword store)
         }
@@ -485,9 +486,9 @@ VOID Sce_work_clr_set(VOID)
     {
         *A0++ = 0xFFFFFFFF;
     }
-    if ((G.Player.Be_flg & 0x400) != 0)
+    if ((G.Player.Be_flg & KAGE_MASK) != 0)
     {
-        G.Player.Be_flg &= ~0x400;
+        G.Player.Be_flg &= ~KAGE_MASK;
     }
     G.Player.Type &= 0xFFF;
 }
@@ -595,7 +596,7 @@ VOID Sce_col_chg_init(VOID)
         pCcp = &Cc_work;
         do
         {
-            if ((pCcp->Cc_parts[0].Cc_ctr & 0x80) != 0)
+            if ((pCcp->Cc_parts[0].Cc_ctr & COL_CHG) != 0)
             {
                 Col_chg_init(i, pCcp->Cc_parts);
             }
@@ -652,7 +653,7 @@ VOID Sce_kirakira_set(VOID)
         {
             continue;
         }
-        D0 = (D0 & 0x60) >> 5;
+        D0 = (D0 & ITEM_ACTION_SIZE_MASK) >> ITEM_ACTION_SIZE_SHIFT;
         Svec.vx = 0;
         Svec.vy = -90;
         Svec.vz = 0;
@@ -660,7 +661,7 @@ VOID Sce_kirakira_set(VOID)
         {
             D0 = 1;
         }
-        Esp_call(((D0 * 8 + 7) << 16) | 0x5002800, 0, (MATRIX*)pOm->M, &Svec);
+        Esp_call(ESP_BIT(0x05, ESP_TYPE(7, D0), 0x2800), 0, (MATRIX*)pOm->M, &Svec);
     }
 }
 
@@ -668,8 +669,8 @@ VOID Sce_fade_chk(VOID)
 {
     if ((G.Status_flg & STAT_ROOM_FADE) != 0)
     {
-        Fade_set(0x102, -0x8000, 2, 7);
-        Fade_adjust(2, 0x800, 0, NULL);
+        Fade_set(FADE_ATTR(2, FADE_BLEND_ADD), -0x8000, FADE_MASK_GREEN, 7);
+        Fade_adjust(2, 0x800, RGB(0, 0, 0), NULL);
     }
 }
 
@@ -713,11 +714,11 @@ VOID Sce_scheduler_set(VOID)
         D0 = Stage_room_to_mapno((INT)G.SaveData.Stage_no, (INT)G.SaveData.Room_no);
         if (Flg_ck(G.SaveData.Map_flg, D0) == 0)
         {
-            Flg_on(G.SaveData.Common_flg, 0xFF);
+            Flg_on(G.SaveData.Common_flg, COMMON_FLG_255);
         }
         else
         {
-            Flg_off(G.SaveData.Common_flg, 0xFF);
+            Flg_off(G.SaveData.Common_flg, COMMON_FLG_255);
         }
     }
     memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
@@ -739,7 +740,7 @@ VOID Sce_scheduler_set(VOID)
 VOID Sce_scheduler(VOID)
 {
     Sce_fade_chk();
-    if ((G.Stop_flg & 0x2000000) == 0)
+    if ((G.Stop_flg & STOP_ROOM_TRANS) == 0)
     {
         memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
         Sce_rnd_set();

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\FLAG.H
  */
@@ -11,11 +12,10 @@
 #ifndef FLAG_H
 #define FLAG_H
 
-#define SOUND_CORE_CURSOR           0x04040000  // Menu cursor move SE (CNF_SE)
-#define SOUND_CORE_CANCEL           0x04050000  // Menu cancel SE (CNF_SE)
-#define SOUND_CORE_CONFIRM          0x04060000  // Menu confirm SE (CNF_SE)
-
-#define BG_MODE_CLEAR               2           // Clear screen using TILE structure (Bg_set_mode() function sets this)
+// background modes (Main.Bg_mode, set by Bg_set_mode)
+#define BG_MODE_ROOM                0           // room background: Bg_draw on a change, otherwise the scroll buffers
+#define BG_MODE_NONE                1           // neither the room background nor the clear tile is drawn
+#define BG_MODE_CLEAR               2           // the flat colour clear tile (Main.Db[].Bg_clr) is drawn
 
 // G.System_flg
 #define SYS_TOFU_SURVIVOR           (1UL << 0)   // To-Fu Survivor On/Off
@@ -27,7 +27,7 @@
 #define SYS_ALT_DATA_SET            (1UL << 6)   // selects the alternate life/message/item data tables; every locale except Japanese: set at boot (Init_system), never cleared. Japan: cleared by Init_global and on one title-menu path, set by a title-menu choice or a loaded save (TITLE.C, MEM_CARD.C)
 #define SYS_FRESH_START             (1UL << 7)   // set once when a new, non-arrange, non-save-continued game begins in scenario A; GAME.C reads it back only as a once-only latch in the same test that sets it, and Init_global keeps it
 #define SYS_DIE_BLOOD               (1UL << 8)   // Death demo blood effect On/Off
-#define SYS_STR_MOVIE               (1UL << 9)   // STR movie is streaming; Swap_Cbuff and the OPENING and Capcom_logo paths test it
+#define SYS_MOVIE                   (1UL << 9)   // STR movie is streaming; Swap_Cbuff and the OPENING and Capcom_logo paths test it
 #define SYS_CARD_LOAD               (1UL << 10)  // Memory card load (dual use: input mode and success result)
 #define SYS_ALT_DEATH_FX            (1UL << 11)  // gates Die_blood_move_init, offsets vibration intensity on several enemy bite attacks, and selects an alternate Die_vcut_set camera-cut table. Japan: set at boot (Init_system). Every other locale: never set, so each of those checks is a dead branch
 #define SYS_RESET                   (1UL << 12)  // Soft Game Reset: set by Pad_set when a demo is skipped (Start) or its recorded input runs out while SYS_IN_GAME is clear (PAD.C), and by CONFIG.C when the reset choice was made; Main tests it and restarts
@@ -63,8 +63,8 @@
 #define STAT_CAM_LOCK               (1UL << 8)   // Camera Lock On/Off
 #define STAT_GUEST_REG              (1UL << 9)   // Guest fingerprint registration pending (Computer613, cases 0, 7 and 10)
 #define STAT_ROOM_ENTRY_A           (1UL << 10)  // cleared alongside STAT_ROOM_ENTRY_B in SCE0.C's room-entry reset, next to Room_enemy_flg/Room_player_flg being zeroed; never set in Bio2\prog
-#define STAT_ROOM_ENTRY_B           (1UL << 11)  // cleared alongside STAT_ROOM_ENTRY_A in SCE0.C's room-entry reset; never set in Bio2\prog; distinct from the unrelated per-enemy ENEMY_WORK.Status_flg bit 0x800
-// bit 12 (0x1000): unused as a flag -- only ever appears as a Memclr byte-count argument starting at this field, never set/cleared/tested
+#define STAT_ROOM_ENTRY_B           (1UL << 11)  // cleared alongside STAT_ROOM_ENTRY_A in SCE0.C's room-entry reset; never set in Bio2\prog; distinct from the unrelated per-enemy STATUS_FLG_ROOT_CK (prog\EM_SUB.H)
+// bit 12 (0x1000): unused -- no reference found anywhere in Bio2\prog
 #define STAT_PUSH_OBJ               (1UL << 13)  // Pushing a movable object (set by Om_move; read by the push routine and its exit)
 #define STAT_EX_SAVE                (1UL << 14)  // Save holds Ex-mode data (Save_push sets it; ENDING takes the Ex branch on it)
 #define STAT_STATUS_SCREEN          (1UL << 15)  // Status Screen On/Off
@@ -84,6 +84,11 @@
 #define STAT_ARRANGE_SAVED          (1UL << 29)  // Set in Save_push when SYS_ARRANGE is set; Load_pop reads it back
 #define STAT_SCENARIO_B             (1UL << 30)  // OFF=A, ON=B
 #define STAT_PLAYER                 (1UL << 31)  // OFF=PL0, ON=PL1
+// the same bits counted from the top (31 - bit), for code that builds the mask with a shift or Flg_on
+#define STAT_SPECIAL_RUN_NO         6
+#define STAT_EX_SAVE_NO             17
+#define STAT_QUAKE_SMALL_NO         28
+#define STAT_QUAKE_LARGE_NO         29
 
 #define DOORDEMO_IDLE               0  // not running a door demo
 #define DOORDEMO_FADE_OUT           1  // waits for the message box and pre-door fade-out to finish; if the Status Screen/Save Game isn't busy, opens the door and jumps into the fade-in step, otherwise sets up a longer fade and advances
@@ -94,19 +99,20 @@
 #define DOORDEMO_MOVIE_WAIT         6  // pauses this state machine while a cinescope movie (Attribute bit 8) plays; unreferenced in Bio2\prog
 #define DOORDEMO_EXIT_WINDOWS       7  // runs the Windows task (menu/inventory screen), then returns to DOORDEMO_IDLE
 
-// G.Stop_flg. Bits 0-23 are a
-// script-settable subsystem-stop mask: Message_on's 16-bit Stop_data operand is shifted left 0x10
-// and OR'd in (SCE1.C), so any of bits 16-31 can be asserted directly from scenario-script data with
-// no fixed per-bit source meaning; bits 0-15 are reachable only that way and have no isolated
-// hardcoded site at all. Bits 24-31 below are the ones with a real, repeatable hardcoded meaning.
-#define STOP_PAD_LOCK               (1UL << 24)  // restricts G.Key to only bits 0x3C00 while set; a pad-input-lock gate used alongside STAT_CINESCO/STAT_CAM_LOCK during cutscenes
+// G.Stop_flg. Scripts can set bits 16-31 through Message_on, whose 16-bit Stop_data operand is shifted
+// left 0x10 and OR'd in (SCE1.C), and any bit through the script flag opcodes (Flg_addr, def\FLG_ADDR.H).
+// Bits 24-31 below are the ones the program code uses by name
+#define STOP_PAD_LOCK               (1UL << 24)  // restricts G.Key to only KEY_PREV, KEY_NEXT, KEY_CONFIRM and KEY_CANCEL while set; a pad-input-lock gate used alongside STAT_CINESCO/STAT_CAM_LOCK during cutscenes
 #define STOP_ROOM_TRANS             (1UL << 25)  // set during a death-demo sub-stage and specific room/event-trigger transitions
-// bit 26 (0x4000000): only ever touched as part of a composite with other bits 24-31 (0xFF000000/0xFC000000/0xEF000000/0x7F000000); no isolated hardcoded site
+#define STOP_BIT26                  (1UL << 26)  // no code tests it; set and cleared only together with other bits of STOP_MASK
 #define STOP_OBJ_MOVE               (1UL << 27)  // object-model movement/update gate (Om_move)
 #define STOP_ESP_FX                 (1UL << 28)  // pauses particle/effect (ESP) processing
 #define STOP_ENEMY_MOVE             (1UL << 29)  // halts per-enemy movement/routine processing; tested as an early-out guard at the top of every enemy overlay's move function
-#define STOP_DIEDEMO_ALT            (1UL << 30)  // alternates with STOP_ALL depending on a death-demo phase parity check
-#define STOP_ALL                    (1UL << 31)  // master pause gate; tested via the (INT)G.Stop_flg < 0 sign idiom in several files
+#define STOP_DIEDEMO_ALT            (1UL << 30)  // stops the sub-player: SPL.C freezes enemy slot 1 by it, in place of STOP_ENEMY_MOVE; the death demo sets it or STOP_ALL by a parity check
+#define STOP_ALL                    (1UL << 31)  // stops the player: Player_move returns while it is set and Pl_before tests it, both as (INT)G.Stop_flg < 0
+// all of bits 24-31
+#define STOP_MASK                   (STOP_PAD_LOCK | STOP_ROOM_TRANS | STOP_BIT26 | STOP_OBJ_MOVE | \
+                                     STOP_ESP_FX | STOP_ENEMY_MOVE | STOP_DIEDEMO_ALT | STOP_ALL)
 
 // G.Room_enemy_flg. Some code reads this field combined
 // with the adjacent G.Room_player_flg as one 32-bit value (*(ULONG*)&G.Room_enemy_flg) -- that
@@ -126,20 +132,94 @@
 #define ROOM_PF_WEAPON_A    (1U << 3)   // weapon-related player state, always paired with ROOM_PF_WEAPON_B
 #define ROOM_PF_WEAPON_B    (1U << 4)   // weapon-related player state, always paired with ROOM_PF_WEAPON_A
 
-// Moji.Mess_flg -- see tagMOJIDISP in MOJIDISP.H for MESS_FLG_* (declared with the struct)
+// Moji.Mess_flg (UCHAR): state of the message box. Room scripts read it as flag bank FLAG_MESSAGE.
+// Bits 4 and 5 are never set.
+#define MESS_FLG_SEL_MASK     0x0F        // bits 0-3: entry chosen in a branch prompt, a number counted from 0
+#define MESS_FLG_SEL_NO       (1 << 0)    // bit 0 of that number; in a yes/no prompt: clear = Yes, set = No
+#define MESS_FLG_SEL_BIT1     (1 << 1)    // bit 1 of that number
+#define MESS_FLG_SEL_BIT2     (1 << 2)    // bit 2 of that number
+#define MESS_FLG_TEXT_STARTED (1 << 6)    // set at the first character (not by 0 or control codes); reveal steps are counted only once set
+#define MESS_ON               (1 << 7)    // a message or prompt is open: scripts, menus and the door fade-out wait for it; PAD.C holds back vibration
 
-// G.SaveData.Zapping_flg[2] -- a 64-bit Flg_on/Flg_off/Flg_ck bit-vector (SUB.C), not a plain word.
-// Gates Leon/Claire character-swap scenario transitions; per-index story meaning isn't fully
-// recoverable from C alone, so these are generic indexed names with a behavioral comment each,
-// not invented narrative labels.
-#define ZAPPING_EVENT_5   5   // selects an enemy-spawn-table variant (EM_SET.C); also tested in ROOM.C/SPL.C
-#define ZAPPING_EVENT_6   6   // selects an enemy-spawn-table variant (EM_SET.C); odd enemy Ids pick this over ZAPPING_EVENT_5
-#define ZAPPING_EVENT_15  15  // selects an enemy-spawn-table variant (EM_SET.C)
-#define ZAPPING_EVENT_16  16  // combined with STAT_SCENARIO_B to pick a Cut_change() destination (EM23.C)
-#define ZAPPING_EVENT_18  18  // epilogue-branch selector in ENDING.C's end-game sequence
-#define ZAPPING_EVENT_19  19  // epilogue-branch selector in ENDING.C's end-game sequence
-#define ZAPPING_EVENT_20  20  // epilogue-branch selector in ENDING.C's end-game sequence
-#define ZAPPING_EVENT_21  21  // epilogue-branch selector in ENDING.C's end-game sequence
-#define ZAPPING_EVENT_63  63  // EX-Battle session marker; tied to SYS_EX_BATTLE (GAME.C), cleared on door transitions (DOOR_EX.C)
+// bit numbers of the SaveData flag arrays below, as Flg_ck/Flg_on/Flg_off and the script opcodes take
+// them (0 is the top bit of the first word). Only the bits that the C code or its tables use are named;
+// room scripts use further bits by number. A name ending in the bit number marks a bit whose purpose
+// is not known beyond what its comment says
+
+// G.SaveData.Scenario_flg (FLAG_SCENARIO)
+#define SCENARIO_FLG_36         36  // raises the page count of the first-disc Rookie file (ST_SUB00.C)
+#define SCENARIO_FLG_67         67  // raises the page count of the second-disc Rookie file (ST_SUB00.C)
+#define SCENARIO_FLG_AIDA_PART  80  // shows an extra model part of Ada (player and partner models)
+#define SCENARIO_FLG_LIGHTER    162 // first disc: Status puts the lighter in item slot 10
+
+// G.SaveData.Common_flg (FLAG_COMMON)
+#define COMMON_FLG_0              0   // raises the page count of the second-disc Rookie file
+#define COMMON_FLG_6              6   // while set, Game_loop does not set SYS_FRESH_START
+#define COMMON_FLG_15             15  // raises the page count of the Rookie file
+#define COMMON_FLG_PL_TEX         62  // player Id 0 and 2: Texture_Move is applied to the model
+#define COMMON_FLG_CARD_USED      70  // the blue card key has been used on the door lock terminal (Computer200)
+#define COMMON_FLG_GUEST_REG      91  // "GUEST" has been entered on the fingerprint terminal (Computer613)
+#define COMMON_FLG_EM2E_WAIT_END  95  // ends the waiting pose of enemy 0x2E
+#define COMMON_FLG_98             98  // selects the map page of one stage 5 room in scenario B (ST_SUB00.C)
+#define COMMON_FLG_99             99  // selects the map page of one stage 5 room (ST_SUB00.C)
+#define COMMON_FLG_ESP4B_END      118 // effect 0x4B shrinks and kills itself
+#define COMMON_FLG_BURST_OFF      126 // custom hand gun: the burst is switched off (item menu toggle)
+#define COMMON_FLG_ITEM_BACKUP    127 // the inventory is backed up while Ada or Sherry is played (St_chenge_pl)
+#define COMMON_FLG_137            137 // selects the stage 7 map page (ST_SUB00.C)
+#define COMMON_FLG_EM_LIFE_DOWN   164 // enemies 0x22, 0x24 and 0x2E start with less life
+#define COMMON_FLG_190            190 // selects the map page of one stage 5 room (ST_SUB00.C)
+#define COMMON_FLG_BGM_UNLOCKED   252 // Bgm_unlock_ck has patched the BGM table
+#define COMMON_FLG_EX_STARTED     254 // Extreme Battle: the pEx_battle task has been run
+#define COMMON_FLG_255            255 // Extreme Battle: set on entering a room whose Map_flg bit is clear. also shows a model part of player Id 15 and enemy 0x45
+
+// G.SaveData.Key_flg (FLAG_KEY): one bit per lock, set once it is open. The number is the Key_id of the
+// door (DOOR_KEY_ID_FLG_MASK) or the first data word of a locked drawer; the map markers of
+// map_down_floor (def\MAP_FLOOR.H) are drawn while their bit is clear. Rooms are named as the RDT files
+#define LOCK_FLG_4   4   // door in room 20B (Precinct Key, item 91); a script of room 304 also sets it
+#define LOCK_FLG_5   5   // door in room 204 (Precinct Key, item 89)
+#define LOCK_FLG_8   8   // door in room 207 (Precinct Key, item 90)
+#define LOCK_FLG_9   9   // door in room 114 (Precinct Key, item 89); a script of room 304 also sets it
+#define LOCK_FLG_12  12  // door in room 20C (Precinct Key, item 92)
+#define LOCK_FLG_13  13  // door in room 20C (Precinct Key, item 90)
+#define LOCK_FLG_14  14  // door in room 211 (Precinct Key, item 92)
+#define LOCK_FLG_17  17  // door in room 20A (no key); set by a script of room 200. while set, Computer200 in scenario B takes its other cut sequence
+#define LOCK_FLG_19  19  // door in room 20F (Precinct Key, item 92)
+#define LOCK_FLG_21  21  // door in room 60C (Lab Card Key)
+#define LOCK_FLG_22  22  // door in room 603 (P. Room Key)
+#define LOCK_FLG_23  23  // door in room 614 (Lab Card Key)
+#define LOCK_FLG_24  24  // door in room 606 (Master Key)
+
+// G.SaveData.Zapping_flg (FLAG_ZAPPING, 64 bits)
+#define ZAPPING_EVENT_5   5   // on a player change even Ids become Id 8, and even enemy Ids 0x50-0x5A load the 0x58 files
+#define ZAPPING_EVENT_6   6   // on a player change odd Ids become Id 9, and odd enemy Ids 0x50-0x5A load the 0x59 files
+#define ZAPPING_EVENT_15  15  // on a player change even Ids become Id 10, and even enemy Ids 0x50-0x5A load the 0x5A files
+#define ZAPPING_EVENT_16  16  // with STAT_SCENARIO_B, changes the camera cuts picked by enemy 0x23
+#define ZAPPING_EVENT_18  18  // set by a scenario A clear (not easy mode) while Item_flg bit 156 is clear; tested by a scenario B clear
+#define ZAPPING_EVENT_19  19  // set by a scenario B clear (not easy mode) with the best rank
+#define ZAPPING_EVENT_20  20  // set by a later such clear when ZAPPING_EVENT_19 is set and SaveData.Dummy1[0] is 2 or more
+#define ZAPPING_EVENT_21  21  // set by the first scenario B clear (not easy mode)
+#define ZAPPING_EVENT_63  63  // Extreme Battle: set at a door when the low byte of Item_flg[7] is 0xFF, selecting Door_main_ex; cleared there
+
+// G.Sound_mode: an option byte that, despite its name, also holds the vibration switch and copies of two
+// G.SaveData.Weapon_mugen settings. Init_global clears Weapon_mugen but not this byte, which is zeroed
+// at power-on (MAIN.C), so it carries the cheat setting (in Japan the aim setting too) over a soft reset
+// or a return to the title:
+//   - Config_exit copies the cheat and aim settings from Weapon_mugen into the byte
+//   - Title_init and Title_game_init write them back, for loaded games as well as new ones (the aim
+//     setting in Japan only: elsewhere the key type decides it and the copy is never read back)
+//   - outside Japan, Config_init takes the option screen's cheat state from the byte, not Weapon_mugen
+//   - Save_push and Ending_next_set save the whole byte as SaveData.Stereo; Load_pop restores it (4th
+//     Survivor, To-fu and some Extreme Battle loads skip Load_pop and keep the current byte)
+//   - Title_game_init narrows SaveData.Stereo to a mono bit, taken from either value (a new game then
+//     overwrites SaveData from its initial table)
+// Snd_sys_stereo tests only SOUND_MODE_MONO, but Set_movie_volume2 (MOVIE.C) compares the whole byte
+// with 0, so any set bit mixes movie sound to mono. Outside Japan that includes a game on key type A or
+// B once its option screen has been closed, which sets SOUND_MODE_MANUAL_AIM. Bits 1-4 are never set
+// or tested
+#define SOUND_MODE_MONO             (1UL << 0)   // mono sound (clear: stereo)
+#define SOUND_MODE_CHEAT            (1UL << 5)   // the infinite-ammo cheat is on (MUGEN_CHEAT, def\ITEM.H)
+#define SOUND_MODE_MANUAL_AIM       (1UL << 6)   // copy of MUGEN_MANUAL_AIM (def\ITEM.H)
+#define SOUND_MODE_VIB_FLG          7            // bit number of SOUND_MODE_PAD_VIB; Config_move shifts by it to pick a sprite
+#define SOUND_MODE_PAD_VIB          (1UL << SOUND_MODE_VIB_FLG)   // set means vibration OFF: Pad_set stops both motors
 
 #endif      // FLAG_H

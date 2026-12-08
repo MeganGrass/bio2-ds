@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM20.H
  */
@@ -40,6 +41,14 @@ struct tagEM20_FREE
     UCHAR No_fire;      // fire/burn-immunity counter
 };
 
+// dog Type values
+#define TYPE_DOG_WALK  0
+#define TYPE_DOG_YORI  1
+#define TYPE_DOG_RUN   2
+#define TYPE_DOG_EAT   5
+#define TYPE_DOG_HOUSE 7
+#define TYPE_DOG_SLEEP ((1 << 13) | 3)
+
 #ifdef OVL_24
 #define EM_MAIN     Em220
 #define PLDIE_EM    Pldie_Em220
@@ -55,7 +64,7 @@ struct tagEM20_FREE
 #endif
 
 /*
-    per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
+    per-frame update, skipped while STOP_ENEMY_MOVE is set: counts down
     Damage_cnt and No_fire, runs the Routine_0 handler and the collision
     checks, and counts in Stay the consecutive updates in which the dog
     has not moved in XZ or has At_em_no set
@@ -207,7 +216,7 @@ static VOID Em20_Mv_sleep00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Mv_sleep10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    when the wake motion ends, sets Be_flg bit 27, clears Type bit 13 and
+    when the wake motion ends, sets EM_BE_HIT_PART1, clears Type bit 13 and
     goes to the last sleep step
  */
 static VOID Em20_Mv_sleep20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -480,7 +489,7 @@ static VOID Em20_Dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Dmg_nml2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    if Be_flg bit 27 or 28 is set and the dog is not jumping, pops it into
+    if EM_BE_HIT_PART1 or EM_BE_HIT_PART2 is set and the dog is not jumping, pops it into
     the air; then runs the normal hit start
  */
 static VOID Em20_Dmg_nml2_00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -585,7 +594,7 @@ static VOID Em20_Die_spark00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dead routine: sets Be_flg bit 1 once, then updates the blood pool
+    dead routine: sets EM_BE_DYING once, then updates the blood pool
  */
 static VOID Em20_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

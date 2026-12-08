@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2F.H
  */
@@ -44,7 +45,7 @@ typedef struct
 #endif
 
 /*
-    per-frame entry point of one ivy; does nothing while G.Stop_flg bit 29
+    per-frame entry point of one ivy; does nothing while STOP_ENEMY_MOVE
     is set. counts down the timers, dispatches Routine_0, fades a hand with
     Col_flg once its plant is dying, and does the collision checks
  */
@@ -260,7 +261,7 @@ static VOID Em2f_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2f_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 = 7: sets Type bits 0x4400
+    Routine_0 = 7: sets Type bits EM_TYPE_SCE_FLG | 0x400
  */
 static VOID Em2f_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

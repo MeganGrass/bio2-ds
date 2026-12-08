@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MOVIE.C
  */
@@ -25,10 +26,10 @@
 #include "PAD.H"
 #include "SND.H"
 #include "STATUS.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 extern volatile INT StCdIntrFlag;  // CD streaming interrupt pending flag, defined by the LIBCD library
 
@@ -144,7 +145,7 @@ VOID Init_movie_work(ULONG Id)
     pWork->Frame = 0;
     pWork->Free0 = 0;
     pWork->Movie_cancel = pMovie_tbl->Cancel;
-    G.System_flg = (G.System_flg | SYS_STR_MOVIE) & ~SYS_XA_MOVIE;
+    G.System_flg = (G.System_flg | SYS_MOVIE) & ~SYS_XA_MOVIE;
     Pad_vib_init();
 }
 
@@ -245,7 +246,7 @@ static VOID Movie_init(VOID)
             if (pDisp->Attribute & 1)
             {
                 Fade_off(0);
-                Bg_set_mode(1, 0);
+                Bg_set_mode(BG_MODE_NONE, RGB(0, 0, 0));
             }
             pWork->Frame = 0;
             pWork->Rno++;
@@ -348,21 +349,21 @@ static VOID Movie_end(VOID)
     Close_movie();
     if (pVm_disp->Attribute & 1)
     {
-        Bg_set_mode(0, 0);
+        Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     }
     if (pVm_disp->Attribute & 0x40)
     {
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     }
     if (pVm_disp->Attribute & 0x80)
     {
-        Bg_set_mode(2, 0xFFFFFF);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(255, 255, 255));
     }
     if (pVm_disp->Attribute & 8)
     {
         if (!pVm_disp->Isrgb24)
         {
-            Bg_set_mode(0, 0);
+            Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
             Main.Bg_chg_flg = 2;
         }
         else
@@ -404,7 +405,7 @@ static VOID Movie_exit(VOID)
                     *(ULONG*)&Rect.w = 0x00F000A0;
                     LoadImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
                     DrawSync(0);
-                    Bg_set_mode(0, 0);
+                    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
                     Main.Bg_chg_flg = 1;
                 }
                 else
@@ -412,20 +413,20 @@ static VOID Movie_exit(VOID)
                     G.pFree_work -= 0x25810;
                     LoadImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
                     DrawSync(0);
-                    Bg_set_mode(0, 0);
+                    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
                     Main.Bg_chg_flg = 2;
                 }
                 break;
             case 1:
                 Main.Bg_chg_flg = 0;
-                G.System_flg &= ~SYS_STR_MOVIE;
+                G.System_flg &= ~SYS_MOVIE;
                 break;
             }
         }
         else
         {
             Main.Bg_chg_flg = 0;
-            G.System_flg &= ~SYS_STR_MOVIE;
+            G.System_flg &= ~SYS_MOVIE;
         }
     }
     else
@@ -436,7 +437,7 @@ static VOID Movie_exit(VOID)
             break;
         case 1:
             G.System_flg &= ~SYS_XA_MOVIE;
-            G.System_flg &= ~SYS_STR_MOVIE;
+            G.System_flg &= ~SYS_MOVIE;
             break;
         }
     }
@@ -479,7 +480,7 @@ ULONG Open_movie(ULONG Movie_id)
     Sector = Movie_tbl[Movie_id].Free;
     pFpos = &floc[Movie_tbl[Movie_id].Filecode];
     // the sector position is kept in a register and stored to Start_sector once
-    Start = (pFpos->sec_high << 16) + pFpos->sector;
+    Start = CD_LBA(*pFpos);
     if (Sector)
     {
         Start += Sector * MOVIE_FREE_UNIT;
@@ -653,6 +654,7 @@ static VOID Movie_xa_stop(VOID)
 
 static VOID Set_movie_volume2(ULONG Volume)
 {
+    // tests the whole byte, not SOUND_MODE_MONO: the cheat, aim and vibration-off bits also select mono
     if (G.Sound_mode == 0)
     {
         // stereo
@@ -719,7 +721,7 @@ static LONG CdReset2(LONG Mode)
     }
 
     VSync(3);
-    DsIntToPos((floc[0].sec_high << 16) | floc[0].sector, &Loc);
+    DsIntToPos(CD_LBA(floc[0]), &Loc);
     do
     {
         while (DsSync(1, NULL) != DslComplete);

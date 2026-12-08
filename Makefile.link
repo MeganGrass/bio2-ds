@@ -230,6 +230,7 @@ STAGE6	group	obj(0x8011A000),file("@OUTX@\\STAGE6.BIN")
 	section STAGE6.sdata,STAGE6
 	section STAGE6.sbss,STAGE6
 	section STAGE6.bss,STAGE6
+	include	"@OUTX@\\EX_BATTLE.OBJ"
 	include	"@OUTX@\\STAGE6.OBJ"
 
 STAGE7	group	obj(0x8011A000),file("@OUTX@\\STAGE7.BIN")

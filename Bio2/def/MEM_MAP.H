@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\MEM_MAP.H
  */
@@ -62,6 +63,9 @@
 // ESP.C
 #define ESP_CORE_BUF          ((UCHAR*)0x801FC400)             // CORE00.ESP
 
+// EX_BATTLE.C
+#define EX_BATTLE_TIM_BUF     ((ULONG*)0x80198000)             // the Ex_open_tbl TIMs, each before its VRAM upload
+
 // MOVIE.C
 #define MOVIE_FRAME_BUF0      ((ULONG*)0x80198000)             // Work_top 0
 #define MOVIE_FRAME_BUF1      ((ULONG*)0x8014FC20)             // Work_top 1
@@ -84,7 +88,7 @@
 #define RESULT_MOJI_TIM_BUF   ((ULONG*)0x8011A000)             // RES_MOJI_TIM, before its VRAM upload
 #define RESULT_INIT_TBL_BUF   ((ULONG*)0x8011A000)             // INIT_TBL.DAT
 #define RESULT_FREE_WORK_BASE ((UCHAR*)0x80160000)             // free work area once the BGM fade-out ends
-#define RESULT_SAVE_INIT_SRC  ((ULONG*)0x8011C5F8)             // 0x798-byte initial SaveData inside the loaded INIT_TBL.DAT
+#define RESULT_SAVE_INIT_SRC  ((ULONG*)((SAVE_DATA*)RESULT_INIT_TBL_BUF + 5))    // initial SaveData record 5 of the loaded INIT_TBL.DAT
 
 // ROOM.C
 #define FREE_WORK_BASE        ((UCHAR*)0x8011A000)             // free work area base: the stage overlay loads here, and Set_stage puts pFree_work_head after it
@@ -101,9 +105,6 @@
 #define ENEMY_EDT_BUF         ((UCHAR*)0x801F8E10)             // enemy EDT/VH, up to 0xEA8 bytes
 #define CORE_EDT_BUF          ((UCHAR*)0x801F9D10)             // core EDT/VH
 #define ARMS_EDT_BUF          ((UCHAR*)0x801FAA00)             // arms EDT/VH, also the death sound VH
-
-// STAGE6.C
-#define STAGE6_TIM_BUF        ((ULONG*)0x80198000)             // the Stage6_tim_tbl TIMs, each before its VRAM upload
 
 // STATUS.C and ST_SUBxx.C
 #define ST_IMG_BUF            ((ULONG*)0x80198000)             // CD load buffer
@@ -149,7 +150,7 @@
 #define TITLE_FREE_WORK_BASE  ((UCHAR*)0x8011A000)             // free work area, reset by Init_tbl_load
 #define TITLE_BG_WORK_BUF     ((ULONG*)0x80132420)             // TIT_BG.TIM, kept for Title_bg_reload
 #define TITLE_ROOM_SND_BUF    ((UCHAR*)0x80168000)             // ROOM800.SND
-#define TITLE_INIT_TBL_BUF    ((UCHAR*)0x8018D270)             // INIT_TBL.DAT, ends at 0x80190000
+#define TITLE_INIT_TBL_BUF    ((UCHAR*)0x80190000 - INIT_TBL_NUM * sizeof(SAVE_DATA))    // INIT_TBL.DAT, ends at 0x80190000
 // Title_prim primitive buffer (Prim_work_buf); it ends at 0x80190000, and the Japanese build has two more cells
 #ifdef LOCALE_JA_JP
 #define TITLE_PRIM_BUF        ((SPRT2*)0x8018EFC0)

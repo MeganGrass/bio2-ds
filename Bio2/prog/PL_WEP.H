@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PL_WEP.H
  */
@@ -180,7 +181,7 @@ VOID init_Weapon_at(ENEMY_WORK* pEm, ATTACK_WEAPON_TBL* At_tbl_top);
     one frame of a weapon attack. W_no bits 16 and up are the damage
     table row (weapon number - 1). steps the attack sequence, tests the
     three attack boxes against each enemy from G.pEnemy[2] (skipping
-    inactive and dead ones, a nonzero Damage_cnt, Type bits 0xC000 and
+    inactive and dead ones, a nonzero Damage_cnt, Type bits (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG) and
     a blocked line of sight) and picks the nearest one hit. with W_no
     bit 15 returns that enemy (0 if none) without damaging it (tested
     enemies' Damage_flg is still rewritten); otherwise applies damage
@@ -224,10 +225,10 @@ ULONG Attack_r_ck1(VECTOR* pH, SHORT Cdir_y, VECTOR* pT, ATTACK_WORK* pAt);
 ULONG Em_ck(ENEMY_WORK* pEm, ULONG LL);
 
 /*
-    replace Be_flg bits 29-31 by one bit comparing Ck_pos_y with weapon
+    replace the EM_BE_AIM_MASK field by one bit comparing Ck_pos_y with weapon
     Type's height window. its base is (Pos_y + the Ghand_len hand
     height) * Parts0_pos_y / 4096, its edges Ghand_len [0] and [1] from
-    there (Id 14 with weapon 13 uses row 12, column 2): bit 31 above
+    there (Id 14 with weapon 13 uses row 12, column 2): EM_BE_AIM_UP above
     it, bit 29 below it, bit 30 inside
  */
 VOID Hand_ck(ENEMY_WORK* pEm, LONG Ck_pos_y, SHORT Type);
@@ -317,7 +318,7 @@ VOID pl_mv05_w1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     weapon-raising state, first in every pl_mv05 table: start motion 9
     at level aim and pick a target with Em_ck (weapon 1: within 5000,
     or 30000 in two stage/room cases). turn toward it unless
-    Weapon_mugen bit 0 or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX
+    MUGEN_MANUAL_AIM or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX
     are set. the aim-down trigger picks again once within 3000. allows
     turning and goes to state 1 at the motion's end; except for weapons
     14 and 17 up/down can cut it short. splashes in water.
@@ -329,9 +330,9 @@ VOID pl_mv05_w1_t0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     aiming state: play the idle motion of the aim angle, follow up/down
     (not weapon 17, which instead sets STAT_TAMA_PENDING each frame)
     and turning. releasing aim goes to state 3, L1 to state 5 (not with
-    Weapon_mugen bit 0 or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX),
+    MUGEN_MANUAL_AIM or both SYS_ALT_DATA_SET and SYS_ALT_DEATH_FX),
     fire with ammo to state 2; a fire trigger without ammo goes to
-    reload state 4 or plays the 0x1010001 sound (always for weapons
+    reload state 4 or plays arms bank sound 1 (always for weapons
     9-11)
  */
 VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);

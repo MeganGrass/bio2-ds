@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\JOINT.C
  */
@@ -26,6 +27,8 @@
 #include "SCA.H"
 #include "SUB.H"
 #include "LIB\GTE_OPS.H"
+#include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
 
 // Rot_x and Rot_y are written together as one 32-bit word.
 #define ROT_XY(p) (*(UINT*)&(p)->Rot_x)
@@ -37,10 +40,10 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
     MATRIX M; // rotation of the enemy composed with its super matrix
     UCHAR i;    // parts remaining, counts down from Parts_num
 
-    if ((Be_flg & 0x2000000) != 0)
+    if ((Be_flg & EM_BE_SUPER_MATRIX) != 0)
     {
         RotMatrix((SVECTOR*)&pEm->Cdir_x, &M);
-        if ((Be_flg & 0x1000000) != 0)
+        if ((Be_flg & EM_BE_SUPER_TRANS) != 0)
         {
             M.t[0] = pEm->Pos_x;
             M.t[1] = pEm->Pos_y;
@@ -67,7 +70,7 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
         RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     }
 
-    if ((Be_flg & 0x800) != 0)
+    if ((Be_flg & EM_BE_JOINT_EXTRA) != 0)
     {
         v.vx = (LONG)pEm->Size;
         v.vy = (LONG)pEm->Size;
@@ -79,7 +82,7 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
     SetColorMatrix((MATRIX*)&COLORMATRIX);
 
     i = pEm->Parts_num;
-    if (Hit_ck_point4(pPos, G.Cccut) != 0 && (Be_flg & 0x80000) == 0)
+    if (Hit_ck_point4(pPos, G.Cccut) != 0 && (Be_flg & DISP_OFF) == 0)
     {
         do
         {
@@ -859,7 +862,7 @@ VOID Joint_pos_trans(ENEMY_WORK* pEm)
 
     pP_ptr = pEm->pSin_parts_ptr;
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
-    if ((pEm->Be_flg & 0x800) != 0)
+    if ((pEm->Be_flg & EM_BE_JOINT_EXTRA) != 0)
     {
         v.vx = (LONG)pEm->Size;
         v.vy = (LONG)pEm->Size;
@@ -917,7 +920,7 @@ VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm)
             pP_ptr->Old_x >>= 2;
             pP_ptr->Old_z >>= 2;
             rnd = Rnd();
-            Esp_call((pEm->Be_flg >> 0x13 & 0x18) << 0x10 | 2000, rnd << 4, &pP_ptr->Workm, NULL);
+            Esp_call(ESP_BIT(0x00, (pEm->Be_flg >> EM_BE_EFF_CLUT_SHIFT) & ESP_TYPE(0, 3), 2000), rnd << 4, &pP_ptr->Workm, NULL);
             if ((pP_ptr->Be_flg & 0x10) != 0)
             {
                 pP_ptr->Be_flg |= 0x2000;
@@ -1287,7 +1290,7 @@ ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
 
     seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
     f_num = *seq_ptr & 0xFFFF;
-    if ((Late_flg & 0xFFFF0000) != 0)
+    if ((Late_flg & JOINT_LATE_DIR) != 0)
     {
         pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + (LONG)(f_num - pEm->Move_cnt - 1);
     }
@@ -1340,7 +1343,7 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
         TV0.vx = pP_ptr1->Old_x;
         TV0.vy = pP_ptr1->Old_y;
         TV0.vz = pP_ptr1->Old_z;
-        Pos_y = (Late_flg & 0xFFFF) * hokan;
+        Pos_y = (Late_flg & JOINT_LATE_RATE) * hokan;
         gte_lddp(0x1000 - Pos_y);
         gte_ldlvl(&pP_ptr1->Pos_x); gte_gpf12(); gte_lddp(Pos_y); gte_ldlvl(&TV0); gte_gpl12(); gte_stlvl(&pP_ptr1->Pos_x);
     }
@@ -1583,7 +1586,7 @@ VOID Pl_set_packet(VOID)
         pP_restore[0xB].pTmd2    = Save_tmd2;
         pP_restore[0xB].pPacket  = Save_pac;
         pP_restore[0xB].pPacket2 = Save_pac2;
-        if ((pPl->Id == 0 || pPl->Id == 2) && Flg_ck(G.SaveData.Common_flg, 0x3E) != 0)
+        if ((pPl->Id == 0 || pPl->Id == 2) && Flg_ck(G.SaveData.Common_flg, COMMON_FLG_PL_TEX) != 0)
         {
             pP_ptr = pPl->pSin_parts_ptr;
             Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pPl->Tpage + 2, 0, pPl->Clut + 0x1E2);
@@ -1612,7 +1615,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
     pSeq_ptr = (ULONG*)Seq_t_ptr + pJp->Move_no;
     f_num = *pSeq_ptr & 0xFFFF;
 
-    if (Late_flg & 0xFFFF0000)
+    if (Late_flg & JOINT_LATE_DIR)
     {
         pSeq_ptr = (ULONG*)(Seq_t_ptr + (*pSeq_ptr >> 16)) + (LONG)(f_num - pJp->Move_cnt - 1);
     }
@@ -1644,7 +1647,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
     k = pJp->P0_parts_no;
     Jp_flg = pJp->On_parts_flg;
 
-    Pos_y = Late_flg & 0xFFFF;
+    Pos_y = Late_flg & JOINT_LATE_RATE;
 
     for (Seq_t_ptr = (ULONG)pP_ptr1; ;)
     {
@@ -1836,7 +1839,7 @@ ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
 
     seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
     f_num = *seq_ptr & 0xFFFF;
-    if ((Late_flg & 0xFFFF0000) != 0)
+    if ((Late_flg & JOINT_LATE_DIR) != 0)
     {
         pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + (LONG)(f_num - pEm->Move_cnt - 1);
     }
@@ -1892,7 +1895,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 
     if (Hk_flg != 0)
     {
-        Ipol_w = (Late_flg & 0xFFFF) * Hk_flg;
+        Ipol_w = (Late_flg & JOINT_LATE_RATE) * Hk_flg;
         TV0_old[0] = (INT)pP_ptr->Old_x;
         TV0_old[1] = (INT)pP_ptr->Old_y;
         TV0_old[2] = (INT)pP_ptr->Old_z;

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ENDING.C
  */
@@ -30,12 +31,14 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
+#include "DEF\PRINT.H"
 
-UCHAR Ending_inittbl_area_0[0x2D90];     // INIT_TBL.DAT (savegame data) load area
+UCHAR Ending_inittbl_area_0[INIT_TBL_NUM * sizeof(SAVE_DATA)];    // INIT_TBL.DAT (savegame data) load area
 POLY_FT4 Ending_ft4_l[2][200];           // double-buffered textured quad pool
 // copy of the save block from G.SaveData.Game_play_time on (SAVE_COPY, ENDING.H)
 SAVE_COPY Ending_save_copy_0;
@@ -252,17 +255,17 @@ INT Ending_msg_draw_i;            // message line draw index
 POLY_FT4* Ending_packet_ptr;      // next free quad in Ending_ft4_l
 /* ending state bits:
      0x1 fade-in from black running
-	 0x2 fade to black running
+     0x2 fade to black running
      0x4 select Ending_exit after the fade to black (never set)
      0x8 select the scene handler after the fade to black
      0x10/0x20/0x40 put reward item 15/17/18 in the next game's item box
      0x80 a reward item was not already owned
-     0x100/0x200 Zapping_flg bit 0x13/0x14 was set by this clear
-     0x400 scenario B, Zapping_flg bit 0x12 set and Item_flg bit 0x9C clear
-     0x800 the next fade-in uses background mode 0
+     0x100/0x200 ZAPPING_EVENT_19/ZAPPING_EVENT_20 was set by this clear
+     0x400 scenario B, ZAPPING_EVENT_18 set and Item_flg bit 0x9C clear
+     0x800 the next fade-in uses BG_MODE_ROOM
      0x1000 the next fade-in switches on the Ending_result_slot_mask_a records
      0x2000 clear the result records when the fade to black ends
-     0x10000 Zapping_flg bit 0x15 was set by this clear */
+     0x10000 ZAPPING_EVENT_21 was set by this clear */
 ULONG Ending_state_flg_0;
 UCHAR Ending_step_f;         // step of a timed scene: set once its first screen has been handled
 UCHAR Ending_ex_req;         // set by Ending_main for the second message page; the next page end exits
@@ -296,13 +299,13 @@ static VOID Ending_init(VOID)
     // Frame reservation pad: keeps unused stack space between the outgoing argument
     // area and bgm_ctr reserved but never read.
     volatile UCHAR frame_pad[0x28];
-    BGMCTR bgm_ctr[4];    // BGM control block handed to Snd_bgm_ctr
+    BGMCTR bgm_ctr[4];    // BGM entry that pBgm points at for Snd_bgm_main
 
     Snd_bgm_fade_ON(0xB4, 24);
     G.Status_flg &= ~STAT_CINESCO;
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     Main.Bg_chg_flg = 0;
-    Pad_rep_set(0xF01C, 0x308);
+    Pad_rep_set(PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, PAD_REP_TIME(8, 3));
     SetGeomScreen(200);
     SetGeomOffset(0, 0);
     G.pFree_work = ENDING_LOAD_BUF;
@@ -367,7 +370,7 @@ static VOID Ending_init(VOID)
     Ending_result_slot_mask_a = 0;
     // memcpy16 copies whole 16-byte units, so 0x5A0 bytes move: 8 past the 0x598-byte block
     // (the later copies back into G.SaveData overrun it the same way)
-    memcpy16((ULONG*)&Ending_save_copy_0, &G.SaveData.Game_play_time, 0x598);
+    memcpy16((ULONG*)&Ending_save_copy_0, &G.SaveData.Game_play_time, sizeof(SAVE_COPY));
     Ending_rank_sel_0 = 0;
     Ending_score_time_sts = 0;
     Ending_score_lif0 = 0;
@@ -385,19 +388,19 @@ static VOID Ending_init(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Snd_bgm_ctr(0x1000000);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
     }
     cbuf_save = G.Cbuf_id;
     G.Cbuf_id = 0;
-    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(0, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(1, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(2, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(3, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
     G.Cbuf_id = 1;
-    Fade_adjust(0, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(1, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(2, 0xFFFFFFFF, 0xFFFFFF, NULL);
-    Fade_adjust(3, 0xFFFFFFFF, 0xFFFFFF, NULL);
+    Fade_adjust(0, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(1, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(2, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
+    Fade_adjust(3, 0xFFFFFFFF, RGB(255, 255, 255), NULL);
     G.Cbuf_id = cbuf_save;
     return;
 }
@@ -410,11 +413,11 @@ static VOID Ending_exit(VOID)
     do
     {
         wait_cnt--;
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         Task_sleep(1);
     } while (wait_cnt != 0);
     Init_global();
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     if ((G.System_flg & SYS_EX_BATTLE) != 0)
     {
         G.ExData[0] = 1;
@@ -438,17 +441,17 @@ static VOID Ending_fade_out(VOID)
     }
     else
     {
-        Fade_set(0x200, -0x100, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x100, FADE_MASK_RGB, 1);
         Ending_fade_flg_0 = 0;
         Ending_state_flg_0 |= 1;
         if ((Ending_state_flg_0 & 0x800) != 0)
         {
-            Bg_set_mode(0, 0);
+            Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
             Ending_state_flg_0 ^= 0x800;
         }
         else
         {
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         }
         if ((Ending_state_flg_0 & 0x1000) != 0)
         {
@@ -495,12 +498,12 @@ static VOID Ending_fade_in(VOID)
                 Ending_result_rec_tbl[END_REC_HUNK].flg = 0;
                 Ending_result_rec_tbl[END_REC_TOFU].flg = 0;
             }
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         }
     }
     else
     {
-        Fade_set(0x200, 0x100, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x100, FADE_MASK_RGB, 1);
         Ending_fade_flg_0 = 2;
         Ending_state_flg_0 |= 2;
     }
@@ -512,7 +515,7 @@ static VOID Ending_fade_unk(VOID)
     // Unused, initialised local; kept plain (not volatile) deliberately.
     SHORT Wait_tbl[2] = { 600, 1200 };    // unused, initialised
     // Only element 0 of bgm_ctr is written.
-    BGMCTR bgm_ctr[4];    // BGM control block handed to Snd_bgm_ctr
+    BGMCTR bgm_ctr[4];    // BGM entry that pBgm points at for Snd_bgm_main and Snd_bgm_sub
 
     switch (Ending_disp_mode_tbl2)
     {
@@ -527,7 +530,7 @@ static VOID Ending_fade_unk(VOID)
                 Seq_ctr[0].Vol.left = 100;
                 Seq_ctr[0].Vol.right = 100;
                 Snd_bgm_main();
-                Snd_bgm_ctr(0x01000000);
+                Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
                 Ending_disp_mode_tbl2 = 1;
                 Ending_tline_cnt = 0;
             }
@@ -553,7 +556,7 @@ static VOID Ending_fade_unk(VOID)
         break;
 
     case 3:
-        if ((G.System_flg & SYS_STR_MOVIE) == 0)
+        if ((G.System_flg & SYS_MOVIE) == 0)
         {
             if ((G.Status_flg & STAT_SCENARIO_B) == 0)
             {
@@ -586,7 +589,7 @@ static VOID Ending_fade_unk(VOID)
             {
                 Ending_tim_load(0);
             }
-            Ending_fade_set(0, 0, 0, NULL);
+            Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
             Ending_state_flg_0 |= 0x800;
             Ending_fade_out();
             *(USHORT*)bgm_ctr = 0xFF2A;
@@ -595,7 +598,7 @@ static VOID Ending_fade_unk(VOID)
             Seq_ctr[0].Vol.left = 100;
             Seq_ctr[0].Vol.right = 100;
             Snd_bgm_main();
-            Snd_bgm_ctr(0x01000000);
+            Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
             Ending_disp_mode_tbl2 = 5;
             Ending_tline_cnt = 0;
             Ending_step_f = 0;
@@ -758,10 +761,10 @@ static VOID Ending_fade_unk(VOID)
             break;
         }
         Ending_tim_load(8);
-        Ending_fade_set(0, 0, 0, NULL);
+        Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
         Ending_state_flg_0 |= 0x800;
         Ending_fade_out();
-        Snd_bgm_ctr(0x11000000);
+        Snd_bgm_ctr(BGM_CTR(BGM_SUB0, BGM_START));
         Ending_disp_mode_tbl2 = 0x14;
         Ending_step_f = 0;
         break;
@@ -772,10 +775,10 @@ static VOID Ending_fade_unk(VOID)
         if ((Ending_state_flg_0 & 0x100) != 0)
         {
             Ending_tim_load(2);
-            Ending_fade_set(0, 0, 0, NULL);
+            Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
             Ending_state_flg_0 |= 0x800;
             Ending_fade_out();
-            Snd_bgm_ctr(0x11000000);
+            Snd_bgm_ctr(BGM_CTR(BGM_SUB0, BGM_START));
             Ending_disp_mode_tbl2 = 9;
         }
         else
@@ -816,7 +819,7 @@ static VOID Ending_fade_unk(VOID)
         {
             break;
         }
-        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, 0x598);
+        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, sizeof(SAVE_COPY));
         G.System_flg |= SYS_TIMER;
         Ending_next_set();
         G.System_flg &= ~SYS_SAVE_GAME;
@@ -831,10 +834,10 @@ static VOID Ending_fade_unk(VOID)
         if ((Ending_state_flg_0 & 0x200) != 0)
         {
             Ending_tim_load(4);
-            Ending_fade_set(0, 0, 0, NULL);
+            Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
             Ending_state_flg_0 |= 0x800;
             Ending_fade_out();
-            Snd_bgm_ctr(0x11000000);
+            Snd_bgm_ctr(BGM_CTR(BGM_SUB0, BGM_START));
             Ending_disp_mode_tbl2 = 0x0C;
         }
         else
@@ -876,7 +879,7 @@ static VOID Ending_fade_unk(VOID)
         {
             break;
         }
-        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, 0x598);
+        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, sizeof(SAVE_COPY));
         G.System_flg = G.System_flg | (SYS_TIMER | SYS_TOFU_SURVIVOR);
         Ending_next_set();
         G.System_flg &= ~SYS_SAVE_GAME;
@@ -895,10 +898,10 @@ static VOID Ending_fade_unk(VOID)
             break;
         }
         Ending_tim_load(3);
-        Ending_fade_set(0, 0, 0, NULL);
+        Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
         Ending_state_flg_0 |= 0x800;
         Ending_fade_out();
-        Snd_bgm_ctr(0x21000000);
+        Snd_bgm_ctr(BGM_CTR(BGM_SUB1, BGM_START));
         Ending_disp_mode_tbl2 = 0x0F;
         Ending_tline_cnt = 0;
         Ending_step_f = 0;
@@ -952,7 +955,7 @@ static VOID Ending_fade_unk(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Snd_bgm_ctr(0x01000000);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
         Ending_fade_out();
         Ending_scrl_spd = 0x00101010;
         Ending_disp_mode_tbl2 = 0x12;
@@ -994,7 +997,7 @@ static VOID Ending_fade_unk(VOID)
             break;
         }
         Ending_tim_load((G.System_flg & SYS_TOFU_SURVIVOR) != 0 ? 6 : 5);
-        Ending_fade_set(0, 0, 0, NULL);
+        Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
         Ending_state_flg_0 |= 0x800;
         Ending_fade_out();
         *(USHORT*)bgm_ctr = 0xFF2A;
@@ -1003,7 +1006,7 @@ static VOID Ending_fade_unk(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Snd_bgm_ctr(0x01000000);
+        Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
         Ending_disp_mode_tbl2 = 0x13;
         Ending_tline_cnt = 0;
         Ending_step_f = 0;
@@ -1094,7 +1097,7 @@ static VOID Ending_fade_unk(VOID)
         {
             break;
         }
-        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, 0x598);
+        memcpy16(&G.SaveData.Game_play_time, (ULONG*)&Ending_save_copy_0, sizeof(SAVE_COPY));
         G.Status_flg |= STAT_EX_SAVE;
         G.System_flg |= SYS_EX_BATTLE;
         Ending_next_set();
@@ -1570,7 +1573,7 @@ static VOID Ending_score_set(VOID)
     }
     if ((Ending_score_time_sts == 100) && (rank_idx < 2))
     {
-        ret_val = Ending_item_ck(17);
+        ret_val = Ending_item_ck(ITEM_17);
         if (ret_val == 0)
         {
             Ending_result_rec_tbl[END_REC_ITEM_B].colour = 0x808080;
@@ -1584,7 +1587,7 @@ static VOID Ending_score_set(VOID)
     }
     else
     {
-        ret_val = Ending_item_ck(17);
+        ret_val = Ending_item_ck(ITEM_17);
         if (ret_val != 0)
         {
             Ending_result_rec_tbl[END_REC_ITEM_B].colour = 0;
@@ -1595,7 +1598,7 @@ static VOID Ending_score_set(VOID)
     {
         if ((Ending_score_item_pos == 100) && (Ending_rank_sel_0 < 2))
         {
-            ret_val = Ending_item_ck(15);
+            ret_val = Ending_item_ck(ITEM_15);
             if (ret_val == 0)
             {
                 Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0x808080;
@@ -1609,7 +1612,7 @@ static VOID Ending_score_set(VOID)
         }
         else
         {
-            ret_val = Ending_item_ck(15);
+            ret_val = Ending_item_ck(ITEM_15);
             if (ret_val != 0)
             {
                 Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0;
@@ -1618,7 +1621,7 @@ static VOID Ending_score_set(VOID)
         }
         if ((Ending_score_lif0 == 100) && (Ending_rank_sel_0 < 2))
         {
-            ret_val = Ending_item_ck(18);
+            ret_val = Ending_item_ck(ITEM_18);
             if (ret_val == 0)
             {
                 Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0x808080;
@@ -1632,20 +1635,20 @@ static VOID Ending_score_set(VOID)
         }
         else
         {
-            ret_val = Ending_item_ck(18);
+            ret_val = Ending_item_ck(ITEM_18);
             if (ret_val != 0)
             {
                 Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0;
                 Ending_state_flg_0 |= 0x40;
             }
         }
-        flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x13);
+        flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_19);
         if (flg_res != 0)
         {
-            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x14);
+            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_20);
             if ((flg_res == 0) && (1 < Ending_save_copy_0.Dummy1[0]))
             {
-                Flg_on(Ending_save_copy_0.Zapping_flg, 0x14);
+                Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_20);
                 Ending_state_flg_0 |= 0x200;
             }
         }
@@ -1653,31 +1656,31 @@ static VOID Ending_score_set(VOID)
         {
             if (Ending_rank_sel_0 == 0)
             {
-                Flg_on(Ending_save_copy_0.Zapping_flg, 0x13);
+                Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_19);
                 Ending_state_flg_0 |= 0x100;
             }
         }
         flg_res = Flg_ck(Ending_save_copy_0.Item_flg, 0x9C);
-        if ((flg_res == 0) && (flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x12), flg_res != 0))
+        if ((flg_res == 0) && (flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_18), flg_res != 0))
         {
             Ending_state_flg_0 |= 0x400;
         }
-        flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x15);
+        flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_21);
         if (flg_res == 0)
         {
-            Flg_on(Ending_save_copy_0.Zapping_flg, 0x15);
+            Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_21);
             Ending_state_flg_0 |= 0x10000;
         }
     }
     else
     {
-        ret_val = Ending_item_ck(15);
+        ret_val = Ending_item_ck(ITEM_15);
         if (ret_val != 0)
         {
             Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0;
             Ending_state_flg_0 |= 0x10;
         }
-        ret_val = Ending_item_ck(18);
+        ret_val = Ending_item_ck(ITEM_18);
         if (ret_val != 0)
         {
             Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0;
@@ -1688,7 +1691,7 @@ static VOID Ending_score_set(VOID)
         {
             return;
         }
-        Flg_on(Ending_save_copy_0.Zapping_flg, 0x12);
+        Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_18);
     }
     return;
 }
@@ -1703,7 +1706,7 @@ static INT Ending_item_ck(CHAR Item_id)
         idx--;
         if (Ending_save_copy_0.Item_work[idx].Id == (UCHAR)Item_id)
         {
-            if ((Ending_save_copy_0.Item_work[idx].Id != 17 && Ending_save_copy_0.Item_work[idx].Id != 15) || Ending_save_copy_0.Item_work[idx].Num == 0xFF)
+            if ((Ending_save_copy_0.Item_work[idx].Id != ITEM_17 && Ending_save_copy_0.Item_work[idx].Id != ITEM_15) || Ending_save_copy_0.Item_work[idx].Num == 0xFF)
             {
                 return ++idx;
             }
@@ -1715,7 +1718,7 @@ static INT Ending_item_ck(CHAR Item_id)
         idx--;
         if (Ending_save_copy_0.Item_boxwork[idx].Id == (UCHAR)Item_id)
         {
-            if ((Ending_save_copy_0.Item_boxwork[idx].Id != 17 && Ending_save_copy_0.Item_boxwork[idx].Id != 15) || Ending_save_copy_0.Item_boxwork[idx].Num == 0xFF)
+            if ((Ending_save_copy_0.Item_boxwork[idx].Id != ITEM_17 && Ending_save_copy_0.Item_boxwork[idx].Id != ITEM_15) || Ending_save_copy_0.Item_boxwork[idx].Num == 0xFF)
             {
                 return ++idx << 16;
             }
@@ -1881,21 +1884,20 @@ static VOID Ending_next_set(VOID)
     pG->SaveData.Dummy16 = Ending_save_copy_0.Save_cnt;
     pG->SaveData.Status_bak = pG->Status_flg & (STAT_PLAYER | STAT_SCENARIO_B | STAT_EASY_MODE);
     pG->Status_flg = pG->SaveData.Status_bak;
-    // Flg_on counts from the top bit: 6 is STAT_SPECIAL_RUN, 0x11 is STAT_EX_SAVE
     if ((G.System_flg & SYS_TIMER) != 0)
     {
-        Flg_on(&pG->Status_flg, 6);
-        Flg_on(&pG->SaveData.Status_bak, 6);
+        Flg_on(&pG->Status_flg, STAT_SPECIAL_RUN_NO);
+        Flg_on(&pG->SaveData.Status_bak, STAT_SPECIAL_RUN_NO);
     }
     if ((G.System_flg & SYS_TOFU_SURVIVOR) != 0)
     {
-        Flg_on(&pG->Status_flg, 6);
-        Flg_on(&pG->SaveData.Status_bak, 6);
+        Flg_on(&pG->Status_flg, STAT_SPECIAL_RUN_NO);
+        Flg_on(&pG->SaveData.Status_bak, STAT_SPECIAL_RUN_NO);
     }
     if (ex_save)
     {
-        Flg_on(&pG->Status_flg, 0x11);
-        Flg_on(&pG->SaveData.Status_bak, 0x11);
+        Flg_on(&pG->Status_flg, STAT_EX_SAVE_NO);
+        Flg_on(&pG->SaveData.Status_bak, STAT_EX_SAVE_NO);
     }
     pG->SaveData.Cure_cnt = 0;
     pG->SaveData.Save_cnt = 0xFFFF;
@@ -1913,37 +1915,37 @@ static VOID Ending_next_set(VOID)
         {
             pG->SaveData.Front_play_time = 0;
             pG->SaveData.Dummy1[0] = Ending_save_copy_0.Dummy1[0] + 1;
-            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x14);
+            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_20);
             if (flg_res != 0)
             {
-                Flg_on(pG->SaveData.Zapping_flg, 0x14);
+                Flg_on(pG->SaveData.Zapping_flg, ZAPPING_EVENT_20);
             }
-            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, 0x13);
+            flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_19);
             if (flg_res != 0)
             {
-                Flg_on(pG->SaveData.Zapping_flg, 0x13);
+                Flg_on(pG->SaveData.Zapping_flg, ZAPPING_EVENT_19);
             }
         }
-        pG->SaveData.Weapon_mugen = Ending_save_copy_0.Weapon_mugen & 1;
+        pG->SaveData.Weapon_mugen = Ending_save_copy_0.Weapon_mugen & MUGEN_MANUAL_AIM;
         cnt = 2;
         if ((Ending_state_flg_0 & 0x10) != 0)
         {
             cnt = 3;
-            pG->SaveData.Item_boxwork[2].Id = 15;
+            pG->SaveData.Item_boxwork[2].Id = ITEM_15;
             pG->SaveData.Item_boxwork[2].Num = 0xFF;
             pG->SaveData.Item_boxwork[2].Size = 1;
         }
         if ((Ending_state_flg_0 & 0x20) != 0)
         {
-            pG->SaveData.Item_boxwork[cnt].Id = 17;
+            pG->SaveData.Item_boxwork[cnt].Id = ITEM_17;
             pG->SaveData.Item_boxwork[cnt].Num = 0xFF;
             pG->SaveData.Item_boxwork[cnt].Size = 1;
             cnt++;
         }
         if ((Ending_state_flg_0 & 0x40) != 0)
         {
-            Flg_on(&pG->SaveData.Weapon_mugen, 0x12);
-            pG->SaveData.Item_boxwork[cnt].Id = 18;
+            Flg_on(&pG->SaveData.Weapon_mugen, ITEM_18);
+            pG->SaveData.Item_boxwork[cnt].Id = ITEM_18;
             pG->SaveData.Item_boxwork[cnt].Num = 1;
             pG->SaveData.Item_boxwork[cnt].Size = 1;
         }
@@ -1957,7 +1959,7 @@ static VOID Ending_inittbl_load(VOID)
 
     pInit_buf = (ULONG*)Ending_inittbl_area_0;
     Cd_read(INIT_TBL_DAT, pInit_buf, 1, (UCHAR*)"Init tbl");
-    memcpy16((ULONG*)&G.SaveData, (ULONG*)&((SAVE_DATA*)pInit_buf)[(UINT)G.Dummy8[1]], 0x798);
+    memcpy16((ULONG*)&G.SaveData, (ULONG*)&((SAVE_DATA*)pInit_buf)[(UINT)G.Dummy8[1]], sizeof(SAVE_DATA));
     return;
 }
 
@@ -2021,7 +2023,7 @@ static VOID Ending_timeline(VOID)
         Ending_scroll_step_0 = 0;
         Ending_ex_req = 0;
         Ending_msg_col_base_a0 = 0;
-        Fade_set(0x200, 0, 7, 0);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 0);
         wait_cnt = 90;
         do
         {
@@ -2056,7 +2058,7 @@ static VOID Ending_timeline(VOID)
     if ((Ending_tline_cnt == 0x4DB) && (G.SaveData.Sce_timer == 3))
     {
         Ending_tim_load(7);
-        Bg_set_mode(0, 0);
+        Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     }
     if (Ending_tline_cnt == 0x4DF)
     {
@@ -2087,7 +2089,7 @@ top:
         {
             Ending_timeline();
             Ending_fade_of_y += Ending_scroll_step_0;
-            Fade_adjust(0, (INT)Ending_fade_of_y, 0, NULL);
+            Fade_adjust(0, (INT)Ending_fade_of_y, RGB(0, 0, 0), NULL);
             if (Fade_status(0) != 0)
             {
                 goto fade_end;
@@ -2108,20 +2110,20 @@ top:
                     }
                     else
                     {
-                        Snd_se_stad(0x2230000, NULL);
+                        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x23, SE_2D), NULL);
                         Ending_msg_state_tbl0 = 2;
                     }
                     break;
                 }
                 Memcpy(Ending_msg_line_work, Ending_msg_row_tbl[Ending_msg_line0 + Ending_msg_col_base_a0], Ending_msg_col_0 + 1);
                 Ending_msg_line_work[Ending_msg_col_0 + 1] = 0xFE;
-                Mess_print(0x3C, Ending_msg_line0 * 0xD + 0x20, Ending_msg_line_work, 0x4034);
+                Mess_print(0x3C, Ending_msg_line0 * 0xD + 0x20, Ending_msg_line_work, MOJI_PROPORTIONAL | MOJI_COL(PRINT_DARK_GREY) | MOJI_PRI(4));
                 if (Ending_type_cnt_type == 0)
                 {
-                    Se = 0x2240000;
+                    Se = SE_STAD(SE_BANK_ROOM, 0x24, SE_2D);
                     if (Ending_msg_line_work[Ending_msg_col_0] != 0)
                     {
-                        Se = 0x2220000;
+                        Se = SE_STAD(SE_BANK_ROOM, 0x22, SE_2D);
                     }
                     Snd_se_stad(Se, NULL);
                     if (Ending_type_cnt_type == 0)
@@ -2129,7 +2131,7 @@ top:
                         Ending_msg_line_work[Ending_msg_col_0] = 0xFE;
                     }
                 }
-                Mess_print(0x3C, Ending_msg_line0 * 0xD + 0x20, Ending_msg_line_work, 0x4002);
+                Mess_print(0x3C, Ending_msg_line0 * 0xD + 0x20, Ending_msg_line_work, MOJI_PROPORTIONAL | MOJI_PRI(2));
                 Ending_type_cnt_type++;
                 if (Ending_msg_char_cnt_tbl[Ending_msg_row_cnt] < Ending_type_cnt_type)
                 {
@@ -2182,7 +2184,7 @@ top:
                 {
                     if (Ending_msg_row_tbl[Ending_msg_draw_i + Ending_msg_col_base_a0] != NULL)
                     {
-                        Mess_print(0x3C, Ending_msg_draw_i * 0xD + 0x20, Ending_msg_row_tbl[Ending_msg_draw_i + Ending_msg_col_base_a0], 0x4002);
+                        Mess_print(0x3C, Ending_msg_draw_i * 0xD + 0x20, Ending_msg_row_tbl[Ending_msg_draw_i + Ending_msg_col_base_a0], MOJI_PROPORTIONAL | MOJI_PRI(2));
                     }
                     Ending_msg_draw_i++;
                 } while (Ending_msg_draw_i < Ending_msg_line0);
@@ -2197,9 +2199,9 @@ end:
         }
         if (G.SaveData.Sce_timer == 3)
         {
-            Fade_set(0x203, -0x100, 7, 0xB);
+            Fade_set(FADE_ATTR(3, FADE_BLEND_SUB), -0x100, FADE_MASK_RGB, 0xB);
         }
-        Fade_set(0x200, 0, 7, 0);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 0);
         Ending_ex_req = 1;
         Ending_msg_state_tbl0 = 0;
         Ending_msg_line0 = 0;

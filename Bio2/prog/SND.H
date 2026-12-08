@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SND.H
  */
@@ -169,7 +170,7 @@ VOID Snd_sys_init_sub2(VOID);
 VOID Snd_sys_start(UCHAR ck);
 
 /*
-    sets CD and SPU output to mono when bit 0 of sorm is set, else stereo
+    sets CD and SPU output to mono when SOUND_MODE_MONO is set in sorm, else stereo
  */
 VOID Snd_sys_stereo(UCHAR sorm);
 
@@ -209,7 +210,7 @@ VOID Snd_sys_enem_set(VOID);
 VOID Snd_sys_pset(VOID);
 
 /*
-    copies 142 halfwords from pTbl into G.SaveData.Bgm_tbl; no caller found
+    copies RDT_COUNT halfwords from pTbl into G.SaveData.Bgm_tbl; no caller found
  */
 VOID Snd_bgm_data(USHORT* pTbl);
 
@@ -272,11 +273,20 @@ static VOID Snd_bgm_fade(VOID);
 
 #endif      // _SND_C_
 
+// code of Snd_bgm_ctr: channel, operation and program (BGM_*, def\SCENARIO.H), volume + 1 and pan + 1
+#define BGM_CH_SFT          28                      // shift of the channel
+#define BGM_OP_SFT          24                      // shift of the operation
+#define BGM_PROG_SFT        16                      // shift of the program
+#define BGM_VOL_SFT         8                       // shift of volume + 1; pan + 1 is bits 0-7
+#define BGM_CTR(ch, op)     (((ch) << BGM_CH_SFT) | ((op) << BGM_OP_SFT))  // code that leaves volume and pan alone
+
 /*
     outside demo mode, applies a BGM control code to a channel that is enabled
-    and open: bits 28-31 channel, 24-27 command (1 play, 2 stop, 3 resume,
-    4 pause, 5 decrescendo), 16-23 program (0 = whole VAB), 8-15 volume + 1 and
-    0-7 pan + 1 written into the VAB header (0 = leave unchanged)
+    and open: bits 28-31 channel (BGM_MAIN, BGM_SUB0, BGM_SUB1), 24-27
+    operation (BGM_NOP ... BGM_FADEOUT), 16-23 program (0 MAIN_VOL: the whole
+    VAB, n program n - 1), 8-15 volume + 1 and 0-7 pan + 1 of that program,
+    written into the VAB header (0 = leave unchanged).  the volume and pan are
+    applied whatever the operation.  both sub channels use the same VAB
  */
 VOID Snd_bgm_ctr(ULONG code);
 
@@ -286,26 +296,70 @@ VOID Snd_bgm_ctr(ULONG code);
  */
 VOID Snd_bgm_tbl_set(ULONG code);
 
+// SE code, the first argument of Snd_se_stad: bank (bits 24-31), SE number (16-23), 3D mode (0-7)
+#define SE_BANK_SFT         24                      // shift of the bank
+#define SE_NO_SFT           16                      // shift of the SE number
+#define SE_BANK(bank)       ((bank) << SE_BANK_SFT) // bank field
+#define SE_NO(no)           ((no) << SE_NO_SFT)     // SE number field, an entry of the bank's EDT table
+#define SE_STAD(bank, no, mode)  (SE_BANK(bank) | SE_NO(no) | (mode))   // whole SE code
+
+// banks (index of Vab_id, pEdt_adr and pVh_tbl); the scripts' SND_* (def\SCENARIO.H) are the same numbers.
+// slots 5 and up differ: pEdt_adr holds a second room pointer, Vab_id and pVh_tbl the BGM banks
+#define SE_BANK_DOOR        0
+#define SE_BANK_ARMS        1                       // weapon
+#define SE_BANK_ROOM        2
+#define SE_BANK_ENEMY       3
+#define SE_BANK_CORE        4                       // the death demo loads its own sounds here
+#define SE_BANK_ROOM_COPY   5                       // pEdt_adr only: the room EDT again
+#define VAB_BGM_MAIN        5                       // Vab_id and pVh_tbl only
+#define VAB_BGM_SUB         6                       // Vab_id and pVh_tbl only
+
+// 3D modes (REQUEST.flg_3D)
+#define SE_2D               0                       // the tone's own volume, position ignored
+#define SE_3D               1                       // panned and attenuated from the camera, muffled when blocked
+#define SE_3D_NO_LOS        2                       // as SE_3D without the line-of-sight test
+
+// core bank sounds.  the bank is reloaded for different screens and characters (Snd_sys_core_set,
+// the death demo), so a number means what the loaded bank holds
+#define SOUND_CORE_CURSOR       SE_STAD(SE_BANK_CORE, 0x04, SE_2D)  // menu cursor move
+#define SOUND_CORE_CANCEL       SE_STAD(SE_BANK_CORE, 0x05, SE_2D)  // menu cancel
+#define SOUND_CORE_CONFIRM      SE_STAD(SE_BANK_CORE, 0x06, SE_2D)  // menu confirm
+#define SOUND_CORE_REJECT       SE_STAD(SE_BANK_CORE, 0x07, SE_2D)  // status screen: items cannot be combined
+#define SOUND_CORE_PAGE         SE_STAD(SE_BANK_CORE, 0x08, SE_2D)  // file reader: file shown, page turned
+#define SOUND_CORE_MAP          SE_STAD(SE_BANK_CORE, 0x09, SE_2D)  // map screen shown
+#define SOUND_CORE_FILE_BOOK    SE_STAD(SE_BANK_CORE, 0x0A, SE_2D)  // file list: another book
+#define SOUND_CORE_TYPE         SE_STAD(SE_BANK_CORE, 0x10, SE_2D)  // player select screen: typed text
+#define SOUND_CORE_TITLE_DECIDE SE_STAD(SE_BANK_CORE, 0x00, SE_2D)  // title screens: choice taken, screen fades
+#define SOUND_CORE_DIE          SE_STAD(SE_BANK_CORE, 0x00, SE_2D)  // death demo
+// entry numbers of the core bank used on their own
+#define SOUND_CORE_DRY_NO       4       // Snd_se_stad: entries from this number on play without reverb
+#define SOUND_CORE_WALK_NO      11      // Snd_se_walk: first footstep entry for Id 0x0D
+// played at the character's position by the player damage and death routines
+#define SOUND_CORE_PL0          SE_STAD(SE_BANK_CORE, 0x00, SE_3D)
+#define SOUND_CORE_PL1          SE_STAD(SE_BANK_CORE, 0x01, SE_3D)
+#define SOUND_CORE_PL2          SE_STAD(SE_BANK_CORE, 0x02, SE_3D)
+#define SOUND_CORE_PL3          SE_STAD(SE_BANK_CORE, 0x03, SE_3D)
+
 /*
-	queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
-	SE number, 0-7 flg_3D; pVec is the source position. fills the request
-	record(s) of the entry's channel and any extra tones; does nothing when the
-	bank is closed, the entry is empty or the priority check refuses it
+    queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
+    SE number, 0-7 flg_3D; pVec is the source position. fills the request
+    record(s) of the entry's channel and any extra tones; does nothing when the
+    bank is closed, the entry is empty or the priority check refuses it
  */
 #ifdef SCE2_TU_SND_SE_STAD_ALT_DECL
 INT Snd_se_stad(ULONG bits, VECTOR* pVec);
 #else
  /*
-	 queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
-	 SE number, 0-7 flg_3D; pVec is the source position. fills the request
-	 record(s) of the entry's channel and any extra tones; does nothing when the
-	 bank is closed, the entry is empty or the priority check refuses it
+     queues an SE from a bank's EDT table: bits 24-31 bank (Vab_id index), 16-23
+     SE number, 0-7 flg_3D; pVec is the source position. fills the request
+     record(s) of the entry's channel and any extra tones; does nothing when the
+     bank is closed, the entry is empty or the priority check refuses it
   */
 VOID Snd_se_stad(ULONG bits, VECTOR* pVec);
 #endif
 
 /*
-    queues SE SENo (+0x10 when Be_flg bit 0x2000 is set) of the enemy bank at
+    queues SE SENo (+0x10 when EM_BE_SND_RELATED is set) of the enemy bank at
     pEm's position as a 3D sound, unless the entry is empty, the bank is closed
     or the priority check refuses it
  */

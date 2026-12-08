@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM26.C
  */
@@ -13,6 +14,7 @@
 #include <LIBGS.H>
 #include "EM_SUB.H"
 #include "ESP.H"
+#include "JOINT.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -20,6 +22,7 @@
 #include "SND.H"
 #include "SPL_AUTO.H"
 #include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
 
 #define EF ((EM26_FREE*)EM_FREE_AREA(pEm)) // this enemy's EM26_FREE work area
 
@@ -92,16 +95,16 @@ static UCHAR dieblood_type_tbl[20] =
 // { Id, Type, Dir, Zoom } effect settings, indexed by Set_blood type & 0x7F
 static BLOOD_DIR_TBL blood_id_tbl[5] =
 {
-    { 0, 25, 0, 4096 }, // 0 //
-    { 0, 1, 2048, 2048 }, // 1 //
-    { 26, 0, 0, 1024 }, // 2 //
-    { 5, 4, 0, 4096 }, // 3 //
-    { 4, 15, 0, 3072 }, // 4 //
+    { 0,  ESP_TYPE(1, 3), 0,    4096 }, // 0 //
+    { 0,  ESP_TYPE(1, 0), 2048, 2048 }, // 1 //
+    { 26, ESP_TYPE(0, 0), 0,    1024 }, // 2 //
+    { 5,  ESP_TYPE(4, 0), 0,    4096 }, // 3 //
+    { 4,  ESP_TYPE(7, 1), 0,    3072 }, // 4 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
 {
-    if (!(G.Stop_flg & 0x20000000))
+    if (!(G.Stop_flg & STOP_ENEMY_MOVE))
     {
         if (pEm->Damage_cnt & 0x7F)
         {
@@ -134,9 +137,9 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         ((ULONG*)EM_FREE_AREA(pEm))[i] = 0;
     }
 
-    *(LONG*)&pEm->Move_no = 0xF0000;
+    SET_MOVE(pEm, 0, 0, 15);
 
-    pEm->Be_flg |= 0x4C00000;
+    pEm->Be_flg |= (EM_BE_EFF_CLUT_LO | EM_BE_EFF_CLUT_HI | EM_BE_HIT_PART0);
     pEm->Neck_flg = 0;
     pEm->Neck_no = 0;
 
@@ -170,10 +173,10 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch ((UCHAR)pEm->Type)
     {
     case 0:
-        pEm->Be_flg |= 0x8044A;
+        pEm->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_OBJ_INTERACT | KAGE_MASK | DISP_OFF);
 
         pEm->Life = -1;
-        pEm->Type |= 0x4000;
+        pEm->Type |= EM_TYPE_SCE_FLG;
         break;
 
     case 1:
@@ -183,8 +186,8 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 4:
     case 5:
-        pEm->Be_flg &= 0xE3FFFFFF;
-        pEm->Be_flg |= 2;
+        pEm->Be_flg &= ~EM_BE_HIT_PART_MASK;
+        pEm->Be_flg |= EM_BE_DYING;
         pEm->Spd_x = 200;
         break;
     }
@@ -193,7 +196,7 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (Water_ck(pEm->Pos_x, pEm->Pos_z))
     {
-        pEm->Be_flg |= 0x400;
+        pEm->Be_flg |= KAGE_MASK;
     }
 }
 
@@ -204,7 +207,7 @@ static VOID Em26_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    Joint_move(pEm, Kan, Seq, 0x400);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 }
 
 static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -261,7 +264,7 @@ static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
 
-    Joint_move(pEm, Kan, Seq, 0x400);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 }
 
 static VOID Em26_Mv_walk00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -356,7 +359,7 @@ static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Routine_2 = 1;
         pEm->Spd_y = 40;
-        pEm->Be_flg |= 2;
+        pEm->Be_flg |= EM_BE_DYING;
         EF->Jump_flg = 1;
     }
 
@@ -376,27 +379,27 @@ static VOID Em26_Mv_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (hit)
     {
         pEm->Damage_cnt = 0;
-        pEm->Be_flg &= ~2;
-        pEm->Be_flg |= 0x4000000;
+        pEm->Be_flg &= ~EM_BE_DYING;
+        pEm->Be_flg |= EM_BE_HIT_PART0;
         EF->Jump_flg = 0;
 
         if (hit < 0)
         {
             pEm->Pos_y = hit + 10;
             pEm->Routine_1 = 4;
-            Set_blood(pEm, 0, 0x82);
-            pEm->Be_flg |= 0x400;
+            Set_blood(pEm, 0, EM26_BLOOD_AT_WATER | 2);
+            pEm->Be_flg |= KAGE_MASK;
         }
         else
         {
             pEm->Pos_y = pEm->Ground;
             pEm->Routine_1 = 1;
-            pEm->Be_flg &= ~0x400;
+            pEm->Be_flg &= ~KAGE_MASK;
         }
         *(USHORT*)&pEm->Routine_2 = 0;
     }
 
-    Joint_move(pEm, Kan, Seq, 0x400);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 }
 
 static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -412,7 +415,7 @@ static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Spd_x = (Rnd() & 0x3F) + 0x5A;
         pEm->Spd_y = -300;
-        pEm->Be_flg |= 0x8000000;
+        pEm->Be_flg |= EM_BE_HIT_PART1;
 
         pFp->Atck_flg = 0;
         pFp->Jump_flg = 1;
@@ -432,22 +435,22 @@ static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     hit = Get_sc_hit(pEm);
     if (hit)
     {
-        pEm->Be_flg &= 0xF7FFFFFF;
+        pEm->Be_flg &= ~EM_BE_HIT_PART1;
         pFp->Jump_flg = 0;
         if (hit < 0)
         {
-            Set_blood(pEm, 0, 0x82);
+            Set_blood(pEm, 0, EM26_BLOOD_AT_WATER | 2);
             pEm->Life = -1;
             pEm->Pos_y = hit + 10;
             *(ULONG*)&pEm->Routine_0 = 3;
-            pEm->Be_flg |= 0x400;
+            pEm->Be_flg |= KAGE_MASK;
         }
         else
         {
             pEm->Routine_1 = 1;
             *(USHORT*)&pEm->Routine_2 = 0;
             pFp->No_catch_cnt = (Rnd() & 0x1F) + 0x1E;
-            pEm->Be_flg &= ~0x400;
+            pEm->Be_flg &= ~KAGE_MASK;
             pEm->Pos_y = pEm->Ground;
         }
     }
@@ -467,7 +470,7 @@ static VOID Em26_Mv_swim(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 450;
         pEm->Timer1 = (Rnd() & 1) ? 0x20 : -0x20;
         pEm->Timer2 = Rnd() & 0x1F;
-        pEm->Be_flg |= 0xC000000;
+        pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
     }
 
     Dir0 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x100);
@@ -475,10 +478,10 @@ static VOID Em26_Mv_swim(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Cdir_y += (SCHAR)EF->kasakasarot + pEm->Timer1;
     *(SCHAR*)&EF->kasakasarot *= -1;
 
-    Joint_move(pEm, Kan, Seq, 0x400);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
     if (!(++pEm->Timer2 & 0xF))
     {
-        Set_blood(pEm, 0, 0x82);
+        Set_blood(pEm, 0, EM26_BLOOD_AT_WATER | 2);
         pEm->Timer2 += Rnd() & 7;
     }
 
@@ -567,7 +570,7 @@ static VOID Em26_Die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pEm->Be_flg |= 0x400;
+            pEm->Be_flg |= KAGE_MASK;
         }
 
         Snd_se_enem(7, pEm);
@@ -581,12 +584,12 @@ static VOID Em26_Die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em26_Die10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    pEm->Be_flg |= 2;
+    pEm->Be_flg |= EM_BE_DYING;
 
     pEm->Pos_y += 30;
     pEm->Cdir_y += 0x20;
     pEm->Cdir_z += 0x40;
-    Joint_move(pEm, Kan, Seq, 0x400);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 
     if (pEm->Pos_y >= pEm->Ground || pEm->Pos_y < pEm->Water)
     {
@@ -658,7 +661,7 @@ static VOID Set_blood(ENEMY_WORK* pTg, UCHAR parts, UCHAR type)
     register LONG dir; // blood effect direction
     register BLOOD_DIR_TBL* tbl; // blood_id_tbl entry for this blood type
 
-    tbl = &blood_id_tbl[type & 0x7F];
+    tbl = &blood_id_tbl[type & EM26_BLOOD_ROW];
 
     dir = pTg->Cdir_y + tbl->Dir;
 
@@ -667,13 +670,13 @@ static VOID Set_blood(ENEMY_WORK* pTg, UCHAR parts, UCHAR type)
 
     Sv.vx = pP_ptr->Workm.t[0];
     Sv.vy = pP_ptr->Workm.t[1];
-    if ((type & 0x80) && pTg->Water < pTg->Ground)
+    if ((type & EM26_BLOOD_AT_WATER) && pTg->Water < pTg->Ground)
     {
         Sv.vy = pTg->Water + 10;
     }
 
     Sv.vz = pP_ptr->Workm.t[2];
-    Esp_call((tbl->Id << 24) | (tbl->Type << 16) | tbl->Zoom, dir, &GsIDMATRIX, &Sv);
+    Esp_call(ESP_BIT(tbl->Id, tbl->Type, tbl->Zoom), dir, &GsIDMATRIX, &Sv);
 }
 
 static VOID Em26_Pl_to_dmg(PLAYER_WORK* pPl, UCHAR dir)

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\STATUS.C
  */
@@ -31,6 +32,7 @@
 #include "DEF\FLAG.H"
 #include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 UCHAR bk_cut;               // camera-cut index saved while the status screen is up, restored by St_exit
 STATUS St;                  // status-screen state: equipment, cursors, task sub-state
@@ -241,13 +243,13 @@ VOID Status_init(VOID)
     G.SaveData.Max_item_num = 8;
     G.SaveData.Weapon_mugen = 0;
     Flg_on(&G.SaveData.Weapon_mugen, ITEM_18);
-    Flg_off(G.SaveData.Common_flg, 0x7E);
+    Flg_off(G.SaveData.Common_flg, COMMON_FLG_BURST_OFF);
 
-    i = 24;
+    i = FILE_TAG_NUM;
     do
     {
         i--;
-        G.SaveData.File_tag_bk[i] = 0xFF;
+        G.SaveData.File_tag_bk[i] = FILE_TAG_NONE;
     } while (i);
 
     if (G.System_flg & SYS_EX_BATTLE)
@@ -264,13 +266,13 @@ VOID Status_init(VOID)
         if (!(G.System_flg & SYS_ENDING) && !(G.Status_flg & STAT_SCENARIO_B))
         {
 #ifdef DISC2
-            // Page_max of File_data[24] is set to 1; Back_h is not written
-            File_data[24].Page_max = 0x0001;
-            G.SaveData.File_tag_bk[0] = 0x18;
+            // Page_max of File_data[FILE_NO_ROOKIE_2] is set to 1; Back_h is not written
+            File_data[FILE_NO_ROOKIE_2].Page_max = 0x0001;
+            G.SaveData.File_tag_bk[0] = FILE_NO_ROOKIE_2;
 #else
-            // Page_max of File_data[23] is set to 1; Back_h is not written
-            File_data[23].Page_max = 0x0001;
-            G.SaveData.File_tag_bk[0] = 0x17;
+            // Page_max of File_data[FILE_NO_ROOKIE_1] is set to 1; Back_h is not written
+            File_data[FILE_NO_ROOKIE_1].Page_max = 0x0001;
+            G.SaveData.File_tag_bk[0] = FILE_NO_ROOKIE_1;
 #endif
         }
         G.SaveData.Item_work[3].Id = ITEM_20;
@@ -368,9 +370,9 @@ VOID Status_init_m(VOID)
 #endif
     }
 
-    *(USHORT*)&G.Ctpage = 0x041A;         // Ctpage 0x1A, Cclut 0x04, stored as one halfword
+    Set_Ctpage(26, 4);
     Mapping_tim(ST_IMG_BUF);
-    *(USHORT*)&G.Ctpage = 0x0A1B;         // Ctpage 0x1B, Cclut 0x0A
+    Set_Ctpage(27, 10);
     Mapping_tim(ST_TIM_BUF2);
     Cd_read(ITEMALL_PIX, ST_IMG_BUF, 0, (UCHAR*)"ITEM ALL");
 
@@ -424,7 +426,7 @@ VOID Status_init_m(VOID)
     SetDrawMode(&St.Dmode[0x17][0], 0, 0, 0x1B, NULL);
     SetDrawMode(&St.Dmode[0x17][1], 0, 0, 0x1B, NULL);
 
-    pSt->St_type        = 0;
+    pSt->St_type        = ST_TYPE_MAIN;
     pSt->Machinegun_trg = 0;
     pSt->Pl_chenge_flg  = 0;
     pSt->dm00 = 0;
@@ -440,12 +442,12 @@ VOID Status_init_m(VOID)
 
     if (G.SaveData.Item_work[pSt->Equip_item_no].Num != 0)
     {
-        G.Player.Status_flg |= 1;
+        G.Player.Status_flg |= STATUS_FLG_TAMA_CK;
     }
 #ifndef LOCALE_JA_JP
     if (G.SaveData.Key_idx != 0x02)
     {
-        Flg_on(&G.SaveData.Weapon_mugen, 0x1F);
+        Flg_on(&G.SaveData.Weapon_mugen, MUGEN_MANUAL_AIM_NO);
     }
 #endif
     if ((G.Status_flg & STAT_SCENARIO_B) != 0)
@@ -517,14 +519,14 @@ VOID Status_init_m(VOID)
 
 VOID Status(VOID)
 {
-    // [St_type][Main_rtn] state handlers; St_map_hint sets St_type 4
+    // [St_type][Main_rtn] state handlers
     static CODE_PTR Status_proc_tbl[5][3] =
     {
-        { St_init00, St_main00, St_exit },                  // 0 //
-        { St_init01, St_main01, St_exit },                  // 1 //
-        { St_init02, St_main02, St_exit },                  // 2 //
-        { St_init03, St_main03, St_exit },                  // 3 //
-        { St_init_map_rooms, St_main_map_rooms, St_exit }   // 4 //
+        { St_init00, St_main00, St_exit },                  // ST_TYPE_MAIN //
+        { St_init01, St_main01, St_exit },                  // ST_TYPE_ITEM_BOX //
+        { St_init02, St_main02, St_exit },                  // ST_TYPE_ITEM_GET //
+        { St_init03, St_main03, St_exit },                  // ST_TYPE_MAP //
+        { St_init_map_rooms, St_main_map_rooms, St_exit }   // ST_TYPE_MAP_HINT //
     };
     // light set used while the status screen is up
     static LIGHT_CUT_DATA st_light =
@@ -544,8 +546,8 @@ VOID Status(VOID)
     pG = &G;
 
     Task_suspend(0);
-    Bg_set_mode(2, 0x200808);
-    Pad_rep_set(0xF01C, 0x60A);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(8, 8, 32));
+    Pad_rep_set(PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, PAD_REP_TIME(10, 6));
     SetGeomScreen(0xD0);
     Main.Vloop = 0;
 
@@ -575,7 +577,7 @@ VOID Status(VOID)
 #ifdef DISC2
     // no scenario-flag grant of the extra-slot item on this disc
 #else
-    if (Flg_ck(G.SaveData.Scenario_flg, 0xA2) != 0)
+    if (Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_LIGHTER) != 0)
     {
         G.SaveData.Item_work[10].Id = ITEM_47;
     }
@@ -680,7 +682,7 @@ VOID St_exit(VOID)
         pSt->Equip_pending_id = equipId;
     }
 
-    if (pSt->St_type == 1)
+    if (pSt->St_type == ST_TYPE_ITEM_BOX)
     {
         pl_tim_load((ENEMY_WORK*)&G.Player);
         Weapon_cls((ENEMY_WORK*)&G.Player);
@@ -731,8 +733,8 @@ VOID St_exit(VOID)
         ((void (*)(UINT))Snd_sys_arms_set)(G.Player.Type);
     }
 
-    // Bg_chg_flg is 1 when St_type is 2 and 2 otherwise
-    if (pSt->St_type == 2)
+    // Bg_chg_flg is 1 after an item or file pickup and 2 otherwise
+    if (pSt->St_type == ST_TYPE_ITEM_GET)
     {
         Main.Bg_chg_flg = 1;
     }
@@ -740,15 +742,15 @@ VOID St_exit(VOID)
     {
         Main.Bg_chg_flg = 2;
     }
-    pSt->St_type = 0;
+    pSt->St_type = ST_TYPE_MAIN;
     if (G.SaveData.Item_work[pSt->Equip_item_no].Num)
     {
-        G.Player.Status_flg |= 1;
+        G.Player.Status_flg |= STATUS_FLG_TAMA_CK;
     }
 
     Main.Vloop = 2;
 
-    Bg_set_mode(0, 0);
+    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(G.pRoom->pRcut[G.SaveData.Cut_no].ViewR >> 7);
 
@@ -762,7 +764,7 @@ VOID St_exit(VOID)
 
 VOID St_fade_out_set(VOID)
 {
-    Fade_set(0x200, 0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x1800, FADE_MASK_RGB, 1);
     St.Sub_rtn0 = 0x01;
 }
 
@@ -773,8 +775,8 @@ VOID St_fade_out_wait(VOID)
     fadeSt = Fade_status(0);
     if (fadeSt != 0)
     {
-        Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), NULL);
         St.Main_rtn = 0x02;
     }
 }
@@ -819,11 +821,11 @@ VOID St_chenge_pl(register ULONG pl_id)
     pSt = &St;
     i   = 0;
 
-    if (pl_id - 0xE < 2)
+    if (pl_id >= 0xE && pl_id <= 0xF)
     {
         G.Bk_equip_no = St.Equip_item_no;
         G.Bk_item_num = G.SaveData.Max_item_num;
-        Flg_on(G.SaveData.Common_flg, 0x7F);
+        Flg_on(G.SaveData.Common_flg, COMMON_FLG_ITEM_BACKUP);
         offset = 11;
         if (pl_id == 0xE)
         {
@@ -849,7 +851,7 @@ VOID St_chenge_pl(register ULONG pl_id)
     }
     else
     {
-        if (Flg_ck(G.SaveData.Common_flg, 0x7F) != 0)
+        if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_ITEM_BACKUP) != 0)
         {
             do
             {
@@ -872,7 +874,7 @@ VOID St_chenge_pl(register ULONG pl_id)
             pG->SaveData.Item_work[10].Num  = 0x01;
             pG->SaveData.Item_work[10].Size = 0x00;
         }
-        Flg_off(G.SaveData.Common_flg, 0x7F);
+        Flg_off(G.SaveData.Common_flg, COMMON_FLG_ITEM_BACKUP);
     }
 }
 
@@ -903,9 +905,9 @@ ULONG St_file_set(register ULONG file_no)
 {
     register ULONG i;               // index into File_tag_bk
 
-    for (i = 0; i < 0x18; i++)
+    for (i = 0; i < FILE_TAG_NUM; i++)
     {
-        if (G.SaveData.File_tag_bk[i] == 0xFF)
+        if (G.SaveData.File_tag_bk[i] == FILE_TAG_NONE)
         {
             G.SaveData.File_tag_bk[i] = (UCHAR)file_no;
             return i;
@@ -942,10 +944,10 @@ VOID St_disp_name(register LONG x, register LONG y, register ULONG at, register 
     register ULONG item_at;         // item attribute nibble: selects an alternate name once its Item_c_flg bit is set
 
     item_at = Item_data_tbl[id].Item_attribute & 0xF;
-    at |= 0x4000;
+    at |= MOJI_PROPORTIONAL;
     if ((item_at != 0) && (Flg_ck(G.SaveData.Item_c_flg, item_at) != 0))
     {
-        Name_disp(x, y, at, item_at + 0x81);
+        Name_disp(x, y, at, item_at + ITEM_NAME_ALT_TOP);
     }
     else
     {
@@ -996,24 +998,24 @@ ULONG Check_pl_life(VOID)
         {
             if (now_life >= 0x29)
             {
-                return 1;
+                return PL_COND_CAUTION0;
             }
             if (now_life < 0x15)
             {
-                return 3;
+                return PL_COND_DANGER;
             }
-            return 2;
+            return PL_COND_CAUTION1;
         }
-        return 0;
+        return PL_COND_FINE;
     }
-    return 4;
+    return PL_COND_POISON;
 }
 
 ULONG Check_item_space(register ULONG id)
 {
     if (id != ITEM_19)
     {
-        return (ULONG)(id - 0xE < 6);
+        return (ULONG)(id >= ITEM_14 && id <= ITEM_19);
     }
     return 0;
 }
@@ -1215,7 +1217,7 @@ VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr)
     ULONG* data_adr;                // icon pixel data uploaded into the cell
 
     work_no = Search_item(0);
-    if ((id != ITEM_19) && (id - 0xE <= 5))
+    if ((id != ITEM_19) && (id >= ITEM_14 && id <= ITEM_19))
     {
         Shift_item(1);
         Set_iwork(0, id, num, 1);
@@ -1256,7 +1258,7 @@ VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data
     rect.y = (set_no / 3) * 0x1E + 0x100;
     LoadImage(&rect, data_addr);
     DrawSync(0);
-    if ((id != ITEM_19) && (id - 0xE < 6))
+    if ((id != ITEM_19) && (id >= ITEM_14 && id <= ITEM_19))
     {
         rect.x = (SHORT)((((set_no + 1) % 3) * 0x28 - 0x80) >> 1) + 0x200;
         rect.y = ((set_no + 1) / 3) * 0x1E + 0x100;

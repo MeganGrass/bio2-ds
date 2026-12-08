@@ -362,7 +362,7 @@ static void test_diagnostics(void)
 {
     ScdCompiled c;
     int r;
-    expect_error("unknown name", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, BIT(SYS_FOOO), SCE_OFF);\n    Evt_end();\n}\n" OKFN,
+    expect_error("unknown name", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, BIT(SYS_FOOO), OFF);\n    Evt_end();\n}\n" OKFN,
                  "SYS_FOOO", "unknown name 'SYS_FOOO'", 1);
     expect_error("missing semicolon", PRE "void sce_init(void)\n{\n    Evt_end()\n}\n" OKFN, "}\n" OKFN, "expected ';'", 1);
     expect_error("script defined twice", PRE OKFN "\nvoid sce_event_00(void)\n{\n    Evt_end();\n}\n", "\x01sce_event_00", "defined twice", 1);
@@ -371,8 +371,8 @@ static void test_diagnostics(void)
     expect_error("missing include", "#include \"NOPE_NOT_THERE.H\"\n" OKFN, "NOPE_NOT_THERE.H", "cannot find include file", 1);
     expect_error("not a script name", PRE "void helper(void)\n{\n    Evt_end();\n}\n", "helper", "is not a script name", 1);
     expect_error("too few arguments", PRE "void sce_init(void)\n{\n    Ck();\n}\n", ");", "expects more arguments", 1);
-    expect_error("mask without BIT", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, SYS_ALT_DATA_SET, SCE_OFF);\n}\n", "SYS_ALT_DATA_SET", "is a mask", 1);
-    expect_error("wrong bank", PRE "void sce_init(void)\n{\n    Ck(FLAG_STOP, BIT(STAT_CINESCO), SCE_OFF);\n}\n", "STAT_CINESCO", "is a bit of FLAG_STATUS", 1);
+    expect_error("mask without BIT", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, SYS_ALT_DATA_SET, OFF);\n}\n", "SYS_ALT_DATA_SET", "is a mask", 1);
+    expect_error("wrong bank", PRE "void sce_init(void)\n{\n    Ck(FLAG_STOP, BIT(STAT_CINESCO), OFF);\n}\n", "STAT_CINESCO", "is a bit of FLAG_STATUS", 1);
     expect_error("bad character", PRE "void sce_init(void)\n{\n    Evt_end(); @\n}\n", "@", "unexpected character", 1);
     expect_error("number too large", PRE "void sce_init(void)\n{\n    Sleep(0x1FFFFFFFF);\n}\n", "0x1FFFFFFFF", "does not fit in 32 bits", 1);
     expect_error("hex prefix without digits", PRE "void sce_init(void)\n{\n    Sleep(0xLC_NECK, 1);\n}\n", "0x", "must be followed by hexadecimal digits", 1);
@@ -607,6 +607,7 @@ static void test_tables(const char* def_dir)
     int n;
     int i;
     int found;
+    int on_found = 0;
 
     CHECK(scd_op_count() == 143, "%d opcodes", scd_op_count());
     ck = scd_op_find("Ck");
@@ -640,7 +641,7 @@ static void test_tables(const char* def_dir)
         n += scd_op_doc_at(i)->op >= 0;
     }
     CHECK(n == 143, "%d opcode doc entries", n);
-    CHECK(scd_const_doc("SCE_ON") && strstr(scd_const_doc("SCE_ON"), "test for set"), "SCE_ON comment: %s", scd_const_doc("SCE_ON") ? scd_const_doc("SCE_ON") : "(none)");
+    CHECK(scd_const_doc("ON") && strstr(scd_const_doc("ON"), "test for set"), "ON comment: %s", scd_const_doc("ON") ? scd_const_doc("ON") : "(none)");
     CHECK(scd_group_doc("FLAG_BANK") && strstr(scd_group_doc("FLAG_BANK"), "Flag banks"), "FLAG_BANK group comment");
 
     n = scd_symbols(&sym);
@@ -652,12 +653,14 @@ static void test_tables(const char* def_dir)
         {
             found = 1;
         }
-        if (!strcmp(sym[i].name, "SCE_ON"))
+        if (!strcmp(sym[i].name, "ON") && sym[i].group_name && !strcmp(sym[i].group_name, "ONOFF"))
         {
-            CHECK(sym[i].val == 1 && sym[i].group_name && !strcmp(sym[i].group_name, "ONOFF") && sym[i].doc, "SCE_ON symbol");
+            on_found = 1;
+            CHECK(sym[i].val == 1 && sym[i].doc, "ON symbol");
         }
     }
     CHECK(found, "SYS_ALT_DATA_SET is a symbol");
+    CHECK(on_found, "ON is a symbol of group ONOFF");
     CHECK(scd_group_count() > 20 && scd_group_find("FLAG_BANK") >= 0 && scd_group_at(scd_group_find("FLAG_BANK"), &gi) && gi.count > 30 && !gi.is_flags, "groups");
     CHECK(scd_group_at(scd_group_find("SCE_TYPE"), &gi) && gi.is_flags, "SCE_TYPE is a flags group");
 

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB02.H
  */
@@ -22,9 +23,9 @@ extern UCHAR timer;           // frame counter for the item pickup animation
 /*
     item get / file view entry point, for id = G.Get_item_id
 
-    id < 0x68: load the item picture, build the item-get screen and wait for
+    id < ITEM_FILE_TOP: load the item picture, build the item-get screen and wait for
     the fade in
-    id >= 0x68: add file (id - 0x68) to the file list with St_file_set, load
+    id >= ITEM_FILE_TOP: add file (id - ITEM_FILE_TOP) to the file list with St_file_set, load
     its document screen, wait for the fade in and play a sound
  */
 VOID St_init02(VOID);

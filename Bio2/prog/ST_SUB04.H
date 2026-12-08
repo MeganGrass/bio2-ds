@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB04.H
  */
@@ -31,7 +32,7 @@ VOID St_init_disp_num(VOID);
 
 /*
     draw the counts of the inventory slots and the equipped item and, on the
-    item box screen (St_type 1), of the visible and incoming box rows
+    item box screen (ST_TYPE_ITEM_BOX), of the visible and incoming box rows
  */
 VOID St_disp_num(VOID);
 
@@ -75,7 +76,7 @@ VOID St_disp_cursol1(ULONG type);
 VOID St_init_disp_face(VOID);
 
 /*
-    draw the face panel sprites, and the sub-face sprites when St_type is 0 and
+    draw the face panel sprites, and the sub-face sprites when St_type is ST_TYPE_MAIN and
     STAT_SUB_PLAYER is set
  */
 VOID St_disp_face(VOID);
@@ -111,7 +112,7 @@ VOID St_init_disp_menu0(VOID);
 
 /*
     draw the top menu sprites. of its four entries only Mcursol0's is lit
-    (reddish once Sub_rtn0 >= 3); all are dimmed when St_type is not 0
+    (reddish once Sub_rtn0 >= 3); all are dimmed when St_type is not ST_TYPE_MAIN
  */
 VOID St_disp_menu0(VOID);
 
@@ -167,10 +168,11 @@ VOID St_disp_wall(VOID);
 VOID St_init_disp_ECG(VOID);
 
 /*
-    draw the ECG panel for condition "type" (Check_pl_life): the animation
-    chosen by Recover_type (0 the condition's waveform, 1 heal sweep, 2 poison
-    cure sweep, 3 heal and poison cure sweep; a finished sweep returns to 0),
-    then the condition label and the panel frame
+    draw the ECG panel for condition "type" (PL_COND_*): the animation
+    chosen by Recover_type (ECG_ANIM_TRACE the condition's waveform,
+    ECG_ANIM_HEAL heal sweep, ECG_ANIM_CURE poison cure sweep,
+    ECG_ANIM_HEAL_CURE heal and poison cure sweep; a finished sweep returns to
+    ECG_ANIM_TRACE), then the condition label and the panel frame
  */
 VOID St_disp_ECG(ULONG type);
 

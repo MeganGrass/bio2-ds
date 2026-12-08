@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MIZU_SYS.C
  */
@@ -139,10 +140,10 @@ VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
     ENEMY_WORK* pEw2;     // end of the room's object models
     ENEMY_WORK** ppEw;    // cursor into the enemy pointer list
 
-    // the player (pEnemy[0]) is always tested; the partner (pEnemy[1]) only while its Be_flg bit 0 is set
+    // the player (pEnemy[0]) is always tested; the partner (pEnemy[1]) only while it has EM_BE_ENABLED
     Mizu_div_main(pOwork, Size_x, Size_z, G.pEnemy[0]);
 
-    if (G.pEnemy[1]->Be_flg & 1)
+    if (G.pEnemy[1]->Be_flg & EM_BE_ENABLED)
     {
         Mizu_div_main(pOwork, Size_x, Size_z, G.pEnemy[1]);
     }
@@ -152,7 +153,7 @@ VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
     pEw2 = (ENEMY_WORK*)(G.Ob_model + G.pRoom->nOmodel);
     for (; pEw < pEw2; pEw = (ENEMY_WORK*)((OBJ_MODEL_WORK*)pEw + 1))
     {
-        if ((pEw->Be_flg & 1) && pEw->Id == 2)
+        if ((pEw->Be_flg & EM_BE_ENABLED) && pEw->Id == 2)
         {
             Mizu_div_main(pOwork, Size_x, Size_z, pEw);
         }
@@ -162,7 +163,7 @@ VOID Mizu_div_ck(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z)
     for (ppEw = &G.pEnemy[2]; ppEw != G.ppEnemy_end; ppEw++)
     {
         pEw = *ppEw;
-        if (pEw->Be_flg & 1)
+        if (pEw->Be_flg & EM_BE_ENABLED)
         {
             Mizu_div_main(pOwork, Size_x, Size_z, pEw);
         }

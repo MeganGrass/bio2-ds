@@ -3,19 +3,19 @@
  *  Complete Decompilation (MIPS R3000A ASM -> C)
  *
  *  Sony PlayStation (1994)
- *  SLES-00974 (Leon)
+ *  SLES-00976 (Leon)
  *
- *  D:\Bio2\def\de-de\MSG_STG6.H
+ *  D:\Bio2\def\es-es\MSG_EX_BATTLE.H
  *
  *  note: this file is auto-generated before executable build process -- DO NOT MODIFY
- *  source: Bio2\data\message\de-de\MSG_STG6.TXT
+ *  source: Bio2\data\message\es-es\MSG_EX_BATTLE.TXT
  */
 
-#ifndef _MSG_STG6_DE_DE_H_
-#define _MSG_STG6_DE_DE_H_
+#ifndef _MSG_EX_BATTLE_ES_ES_H_
+#define _MSG_EX_BATTLE_ES_ES_H_
 
-// Font codes (TEX_PAL sheet) and the comment notation: see the legend in de-de\MSG_MESS.H.
-// The text is English (no German source).
+// Font codes (TEX_PAL sheet) and the comment notation: see the legend in es-es\MSG_MESS.H.
+// The text is English (no Spanish source).
 
 /* Opening briefing, 18 lines of font codes: 0x00 space, 0x79 '.', 0x78 / 0x19 opening / closing
    double quote, 0x0C-0x15 '0'-'9', 0x18 ',', 0x1A '!', letters ASCII - 0x24. 0xFE ends a line and
@@ -119,4 +119,4 @@ UCHAR Stage6_msg_delay_tbl[332] =
     0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x05, 0x00   // 17 // line 17, entries 322-331
 };
 
-#endif      // _MSG_STG6_DE_DE_H_
+#endif      // _MSG_EX_BATTLE_ES_ES_H_

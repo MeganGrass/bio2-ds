@@ -4,7 +4,7 @@ rem from the text files Bio2\data\message\<locale>\MSG_X.TXT. The makefile runs 
 rem
 rem     tools\gen_msg\gen_msg.c       command line, text file reader, header frame and the helpers of the emitters (gen_msg.h)
 rem     tools\gen_msg\emit_pool.c     emitters of the string pool and offset table headers
-rem     tools\gen_msg\emit_special.c  emitters of TITLE, ENDING, STG6 and DOOR_EX
+rem     tools\gen_msg\emit_special.c  emitters of TITLE, ENDING, EX_BATTLE and DOOR_EX
 rem     tools\msg\msg_text.c          tagged text codec, tools\msg\msg_chars.c glyph code table (UTF-8 source, compiled with /utf-8)
 rem     tools\msg\msg_core.c          buffers and code lengths, tools\msg\msg_tables.c the catalogue msg_core.c refers to
 rem

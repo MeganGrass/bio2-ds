@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM10.H
  */
@@ -65,6 +66,13 @@ struct SPL_FREE_WORK
     ULONG Spl_dummy03;           // no use found
 };
 
+// zombie Type values. TYPE_ZON_AO / TYPE_ZON_UTU are what the AODIE / UTUDIE start poses are rewritten to
+#define TYPE_ZON_FIRE_FLG (1 << 7)               // burning
+#define TYPE_ZON_AO       (EM_TYPE_SCE_FLG | 2)
+#define TYPE_ZON_UTU      (EM_TYPE_SCE_FLG | 4)
+#define TYPE_ZON_AODIE    (EM_TYPE_SCE_FLG | 5)  // the AO pose with Life -1
+#define TYPE_ZON_UTUDIE   (EM_TYPE_SCE_FLG | 7)  // the UTU pose with Life -1
+
 #ifdef OVL_23
 #define EM_MAIN        Em210
 #define PLDAMEGE_EM    Pldamege_Em210
@@ -79,7 +87,7 @@ struct SPL_FREE_WORK
     per-frame entry point: has Root_ck set Dest_x/z toward the player (or
     G.pEnemy[1] when STAT_SUB_PLAYER is on and L_spl bits 30-31 are 1;
     with STAT_SUB_PLAYER on, a goal in no room area is replaced by the
-    player); then, unless G.Stop_flg bit 29 is set, updates the Be_flg pose bits,
+    player); then, unless STOP_ENEMY_MOVE is set, updates the Be_flg pose bits,
     ticks the timers, runs the Routine_0 handler, the torn-arm, neck,
     severed lower body, water-splash and rolling-head updates, the frame's
     sequence sound and collision
@@ -90,8 +98,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
     sets up a spawned zombie: life from the Em10_life tables, hitbox, Free
     work and per-Id textures; Type & 0x3F picks the start routine and pose
     (odd values give the crawling zombie with half life, except 5 and 7,
-    which are rewritten to dormant even types with the head hidden; Type
-    bit 0x80 sets it burning); registers the player damage and death
+    which are rewritten to dormant even types with the head hidden;
+    TYPE_ZON_FIRE_FLG sets it burning); registers the player damage and death
     callbacks
  */
 static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -115,7 +123,7 @@ static VOID Em10_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    with line of sight (Status_flg 0x800): switches to Em10_mv01 when the
+    with line of sight (STATUS_FLG_ROOT_CK): switches to Em10_mv01 when the
     player is under 5000 and within 0x400 of the facing; when the player is
     outside the cone and nearby, switches at random to Em10_mv0e depending
     on G.Room_player_flg
@@ -221,7 +229,7 @@ static VOID Em10_mv07_br(ENEMY_WORK* pEm);
 
 /*
     lies dormant (motion 0x16 or 0x17, damage and neck tracking off) while
-    Type bit 0x4000 is set, then stands up and goes to Em10_mv01
+    EM_TYPE_SCE_FLG is set, then stands up and goes to Em10_mv01
  */
 static VOID Em10_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -230,7 +238,7 @@ static VOID Em10_mv08_br(ENEMY_WORK* pEm);
 
 /*
     started when a bite kills the player: plays motion 0x18 positioned
-    relative to the player, voicing once, then sets Type bit 0x4000 and
+    relative to the player, voicing once, then sets EM_TYPE_SCE_FLG and
     goes to the feeding routine (Em10_mv0a)
  */
 static VOID Em10_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -250,7 +258,7 @@ static VOID Em10_mv0a_br(ENEMY_WORK* pEm);
 
 /*
     feeding: loops random motions 18 to 20, spawning an effect at the head
-    on flagged frames, until Type bit 0x4000 clears, then stands up and
+    on flagged frames, until EM_TYPE_SCE_FLG clears, then stands up and
     goes to Em10_mv01. entered at Routine_2 6 it first plays the stand-up
     motion reversed while turning toward the player
  */
@@ -334,7 +342,7 @@ static VOID Em10_mv11_br(ENEMY_WORK* pEm);
 /*
     holds motion 0 of the room's motion tables until Sce_free0 bit 0 is
     set, plays it through while applying its speed, then turns damage on,
-    clears Type bit 0x4000 and Be_flg bit 3 and stands up (Em10_mv06,
+    clears EM_TYPE_SCE_FLG and SC_AT and stands up (Em10_mv06,
     Routine_2 6)
  */
 static VOID Em10_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -365,7 +373,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    sets Type bit 0x80 (burning), spawns id 5 effects on the body parts
+    sets TYPE_ZON_FIRE_FLG (burning), spawns id 5 effects on the body parts
     present and, unless Routine_1 is 16, darkens the part colours
  */
 static VOID Em10_Firedm(ENEMY_WORK* pEm);

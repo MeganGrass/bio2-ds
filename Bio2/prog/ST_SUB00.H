@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB00.H
  */
@@ -48,15 +49,15 @@ VOID St_menu0_select(VOID);
     the list; up from it returns to the top menu), opens the use/mix/inspect
     submenu for the selected item, drives its slide-in and slide-out steps
     and runs the chosen command. item 4 gets a fourth command that toggles
-    Common_flg 0x7E
+    COMMON_FLG_BURST_OFF
  */
 VOID St_menu0_item(VOID);
 
 /*
     use/equip command. ids below 0x14 toggle the equipped slot. other ids
     run in steps of Sub_rtn3: ids below 0x1E show message 5; healing and
-    poison-cure items start an ECG sweep, then clear Player.Status_flg bit
-    12, add Add_life (capped at Max_life) and consume the item (item 0x23
+    poison-cure items start an ECG sweep, then clear Player.Status_flg
+    STATUS_FLG_NEAR_DEATH, add Add_life (capped at Max_life) and consume the item (item 0x23
     also increments SaveData.Cure_cnt; the poison-curing ones zero
     Poison_timer at once). any other id with its Use_flg bit set is stored in
     Use_id and closes the status screen, else message 7 is shown

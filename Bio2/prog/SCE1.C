@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE1.C
  */
@@ -172,7 +173,7 @@ ULONG Wsleep(SCE_TASK* pSce)
 
 ULONG Wsleeping(SCE_TASK* pSce)
 {
-    if (((G.Status_flg & STAT_XA_VOICE) == 0) && ((Moji.Mess_flg & 0x80) == 0))
+    if (((G.Status_flg & STAT_XA_VOICE) == 0) && ((Moji.Mess_flg & MESS_ON) == 0))
     {
         pSce->Data++;
         pSce->Loop_ctr[(SCHAR)pSce->Sub_ctr] = pSce->Loop_ctr[(SCHAR)pSce->Sub_ctr] - 1;
@@ -617,19 +618,19 @@ ULONG Cmp(SCE_TASK* pSce)
     Var_val = G.SaveData.Sce_work[Var_no - 4];
     switch (Cmp_word >> 8)
     {
-    case CMP_EQ:
+    case EQ:
         return (ULONG)(Var_val == Cmp_val);
-    case CMP_GT:
+    case GT:
         return (ULONG)(Cmp_val < Var_val);
-    case CMP_GE:
+    case GE:
         return (Var_val < Cmp_val) ^ 1;
-    case CMP_LT:
+    case LT:
         return (ULONG)(Var_val < Cmp_val);
-    case CMP_LE:
+    case LE:
         return (Cmp_val < Var_val) ^ 1;
-    case CMP_NE:
+    case NE:
         return (ULONG)(Var_val != Cmp_val);
-    case CMP_AND:
+    case AND:
         return (ULONG)((Var_val & Cmp_val) != 0);
     }
 }
@@ -887,7 +888,7 @@ ULONG Message_on(SCE_TASK* pSce)
     Attr_b = pData[3];
     Stop_hi = ((MESSAGE_ON*)pData)->Stop_data;
     pSce->Data = pData + 6;
-    Mess_set(0, Attr_b | 0x300, (UINT)Mess_no, (UINT)Stop_hi << 0x10);
+    Mess_set(0, Attr_b | MESS_PRESET_ROOM, (UINT)Mess_no, (UINT)Stop_hi << 0x10);
     G.Stop_flg |= (UINT)Stop_hi << 0x10;
     return 1;
 }
@@ -992,7 +993,7 @@ ULONG Item_aot_set(SCE_TASK* pSce)
         pG->Sce_aot[Work_a]->Id = SCE_NOTHING;
         if (Ob_no < 0x20)
         {
-            pG->Ob_model[Ob_no].Be_flg = 0x80000000;
+            pG->Ob_model[Ob_no].Be_flg = OM_SLOT_FREED;
             pG->Ob_model[Ob_no].Free0 = 0;
         }
     }
@@ -1004,7 +1005,7 @@ ULONG Item_aot_set(SCE_TASK* pSce)
             pG->Ob_model[Ob_no].Free0 = Work_a;
             if ((Work_a & ITEM_ACTION_BE_FLG) != 0)
             {
-                pG->Ob_model[Ob_no].Be_flg = 0x80000000;
+                pG->Ob_model[Ob_no].Be_flg = OM_SLOT_FREED;
             }
         }
     }
@@ -1063,10 +1064,10 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
 
     if (Flg_ck(A0, Flg_no))
     {
-        pG->Sce_aot[D0]->Id = 0;
+        pG->Sce_aot[D0]->Id = SCE_NOTHING;
         if (Om_no < 32)
         {
-            pG->Ob_model[Om_no].Be_flg = 0x80000000;
+            pG->Ob_model[Om_no].Be_flg = OM_SLOT_FREED;
             pG->Ob_model[Om_no].Free0 = 0;
         }
     }
@@ -1074,9 +1075,9 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
     {
         D0 = pData[0x15];
         pG->Ob_model[Om_no].Free0 = D0;
-        if (D0 & 2)
+        if (D0 & ITEM_ACTION_BE_FLG)
         {
-            pG->Ob_model[Om_no].Be_flg = 0x80000000;
+            pG->Ob_model[Om_no].Be_flg = OM_SLOT_FREED;
         }
     }
 
@@ -1121,7 +1122,7 @@ ULONG Item_aot_set_4p(SCE_TASK* pSce)
         pG->Sce_aot[Work_a]->Id = SCE_NOTHING;
         if (Ob_no < 0x20)
         {
-            pG->Ob_model[Ob_no].Be_flg = 0x80000000;
+            pG->Ob_model[Ob_no].Be_flg = OM_SLOT_FREED;
             pG->Ob_model[Ob_no].Free0 = 0;
         }
     }
@@ -1133,7 +1134,7 @@ ULONG Item_aot_set_4p(SCE_TASK* pSce)
             pG->Ob_model[Ob_no].Free0 = Work_a;
             if ((Work_a & ITEM_ACTION_BE_FLG) != 0)
             {
-                pG->Ob_model[Ob_no].Be_flg = 0x80000000;
+                pG->Ob_model[Ob_no].Be_flg = OM_SLOT_FREED;
             }
         }
     }
@@ -1272,16 +1273,16 @@ ULONG Obj_model_set(SCE_TASK* pSce)
     // parent matrix by the two high bits of the super flag
     switch (Sup_mode)
     {
-    case SUPER_WORK_TYPE_IDMATRIX:
+    case ON_WORLD:
         pOm->pSuper = (ULONG*)&GsIDMATRIX;
         break;
-    case SUPER_WORK_TYPE_PLAYER:
+    case ON_PL:
         pOm->pSuper = (ULONG*)pG->Player.M;
         break;
-    case SUPER_WORK_TYPE_ENEMY:
+    case ON_EM:
         pOm->pSuper = (ULONG*)pG->pEnemy[Sup_flg & 0x3F]->M;
         break;
-    case SUPER_WORK_TYPE_OBJECT:
+    case ON_OM:
         pOm->pSuper = (ULONG*)&pG->Ob_model[Sup_flg & 0x3F].Workm;
         break;
     }
@@ -1303,7 +1304,7 @@ ULONG Obj_model_set(SCE_TASK* pSce)
     Work_b = pData[4];
     Work_d = pData[5];
 
-    if (Work_a & 0xC0)
+    if (Work_a & (COL_CHG | 0x40))
     {
         pCc = &Cc_work.Cc_parts[Cc_work.Ccol_no];
         pCc->Cc_ctr = Work_a;
@@ -1341,11 +1342,11 @@ ULONG Super_set(SCE_TASK* pSce)
     Sup_mode = Sup_val & 0xC0;
     switch (Sup_mode)
     {
-    case 0x00:
+    case ON_WORLD:
         pEm->pSuper = (ULONG*)&GsIDMATRIX;
         goto work_params;
-    case 0x40:
-        if ((Sup_no & 0x80) != 0)
+    case ON_PL:
+        if ((Sup_no & ON_PARTS) != 0)
         {
             pMat = &pG->Player.pSin_parts_ptr[Sup_no & 0x7F].Workm;
         }
@@ -1354,17 +1355,17 @@ ULONG Super_set(SCE_TASK* pSce)
             pMat = (MATRIX*)pG->Player.M;
         }
         break;
-    case 0x80:
-        // Sup_val - 0x80 is the enemy number (Sup_val & 0x3F)
-        if ((Sup_no & 0x80) != 0)
+    case ON_EM:
+        // Sup_val - ON_EM is the enemy number (Sup_val & 0x3F)
+        if ((Sup_no & ON_PARTS) != 0)
         {
-            pEm->pSuper = (ULONG*)&pG->pEnemy[Sup_val - 0x80]->pSin_parts_ptr[Sup_no & 0x7F].Workm;
+            pEm->pSuper = (ULONG*)&pG->pEnemy[Sup_val - ON_EM]->pSin_parts_ptr[Sup_no & 0x7F].Workm;
             goto work_params;
         }
-        pMat = (MATRIX*)&pG->pEnemy[Sup_val - 0x80]->M;
+        pMat = (MATRIX*)&pG->pEnemy[Sup_val - ON_EM]->M;
         break;
-    case 0xC0:
-        pMat = &pG->Ob_model[Sup_val - 0xC0].Workm;
+    case ON_OM:
+        pMat = &pG->Ob_model[Sup_val - ON_OM].Workm;
         break;
     default:
         goto work_params;
@@ -1407,11 +1408,11 @@ ULONG Super_on(SCE_TASK* pSce)
     Sup_no = pData[3];
     switch (Sup_val & 0xC0)
     {
-    case SUPER_WORK_TYPE_IDMATRIX:
+    case ON_WORLD:
         pMat = &GsIDMATRIX;
         break;
-    case SUPER_WORK_TYPE_PLAYER:
-        if ((Sup_no & 0x80) != 0)
+    case ON_PL:
+        if ((Sup_no & ON_PARTS) != 0)
         {
             pMat = (MATRIX*)&G.Player.pSin_parts_ptr[Sup_no & 0x7F].Workm;
         }
@@ -1420,19 +1421,19 @@ ULONG Super_on(SCE_TASK* pSce)
             pMat = (MATRIX*)G.Player.M;
         }
         break;
-    case SUPER_WORK_TYPE_ENEMY:
-        if ((Sup_no & 0x80) != 0)
+    case ON_EM:
+        if ((Sup_no & ON_PARTS) != 0)
         {
-            pEm = G.pEnemy[Sup_val - 0x80];
+            pEm = G.pEnemy[Sup_val - ON_EM];
             pMat = (MATRIX*)&pEm->pSin_parts_ptr[Sup_no & 0x7F].Workm;
         }
         else
         {
-            pMat = (MATRIX*)&G.pEnemy[Sup_val - 0x80]->M;
+            pMat = (MATRIX*)&G.pEnemy[Sup_val - ON_EM]->M;
         }
         break;
-    case 0xC0:
-        pMat = &G.Ob_model[Sup_val - 0xC0].Workm;
+    case ON_OM:
+        pMat = &G.Ob_model[Sup_val - ON_OM].Workm;
         break;
     }
     Work_a = ((SUPER_ON*)pData)->Mat_x;
@@ -1515,16 +1516,16 @@ ULONG Work_set(SCE_TASK* pSce)
     pSce->Data = pData + 3;
     switch (Kind)
     {
-    case WORK_TYPE_PLAYER:
+    case PL_WK:
         pSce->pWork = G.pEnemy[0];
         break;
-    case WORK_TYPE_SUB_PLAYER:
+    case SPL_WK:
         pSce->pWork = G.pEnemy[1];
         break;
-    case WORK_TYPE_ENEMY:
+    case EM_WK:
         pSce->pWork = G.pEnemy[Idx + 2];
         break;
-    case WORK_TYPE_OBJECT:
+    case OM_WK:
         pEm = (ENEMY_WORK*)(G.Ob_model + Idx);
         pSce->pWork = pEm;
         break;
@@ -1546,19 +1547,19 @@ ULONG Parts_set(SCE_TASK* pSce)
     pParts = pSce->pWork->pSin_parts_ptr + (SCHAR)pData[2];
     switch ((SCHAR)pData[3])
     {
-    case PARTS_BE_FLAG0:
+    case PARTS_BE_FLG:
         *(SHORT*)&pParts->Be_flg = Parts_v;
         break;
-    case PARTS_BE_FLAG1:
+    case PARTS_BE_FLG2:
         *((SHORT*)&pParts->Be_flg + 1) = Parts_v;
         break;
-    case PARTS_POLY_RGB0:
+    case PARTS_RGB0:
         *(SHORT*)&pParts->Poly_rgb = Parts_v;
         break;
-    case PARTS_POLY_RGB1:
+    case PARTS_RGB1:
         ((CVECTOR*)&pParts->Poly_rgb)->b = (CHAR)Parts_v;
         break;
-    case PARTS_CDIR_X:
+    case PARTS_DIR_X:
         pParts->Cdir_x = Parts_v;
         break;
     case PARTS_CDIR_Y:
@@ -1766,13 +1767,13 @@ ULONG Member_cmp(SCE_TASK* pSce)
     {
         switch (Cmp_op)
         {
-        case CMP_EQ:  return (ULONG)(Mem_val == Cmp_val);
-        case CMP_GT:  return (ULONG)((INT)Cmp_val < (INT)Mem_val);
-        case CMP_GE:  return ((INT)Mem_val < (INT)Cmp_val) ^ 1;
-        case CMP_LT:  return (ULONG)((INT)Mem_val < (INT)Cmp_val);
-        case CMP_LE:  return ((INT)Cmp_val < (INT)Mem_val) ^ 1;
-        case CMP_NE:  return (ULONG)(Mem_val != Cmp_val);
-        case CMP_AND: Ret = (ULONG)((Mem_val & Cmp_val) != 0); break;
+        case EQ:      return (ULONG)(Mem_val == Cmp_val);
+        case GT:      return (ULONG)((INT)Cmp_val < (INT)Mem_val);
+        case GE:      return ((INT)Mem_val < (INT)Cmp_val) ^ 1;
+        case LT:      return (ULONG)((INT)Mem_val < (INT)Cmp_val);
+        case LE:      return ((INT)Cmp_val < (INT)Mem_val) ^ 1;
+        case NE:      return (ULONG)(Mem_val != Cmp_val);
+        case AND: Ret = (ULONG)((Mem_val & Cmp_val) != 0); break;
         }
     }
     return Ret;

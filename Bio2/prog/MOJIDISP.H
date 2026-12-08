@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MOJIDISP.H
  */
@@ -16,7 +17,7 @@
 struct tagBRANCH_TBL
 {
     UCHAR Select_num;  // number of selectable entries
-    UCHAR Mess_ofs;    // x of the first entry when branch byte bit 0x80 is clear
+    UCHAR Mess_ofs;    // x of the first entry without BRANCH_AT_TEXT_END
     UCHAR Skip_size;   // x spacing between entries
     UCHAR Home_pos;    // 0 in every table row; no reader found
     USHORT Str_no;     // first entry's string pair: entry i uses branch_ofs[(Str_no + i) * 2 + Mode];
@@ -32,7 +33,7 @@ struct tagMOJIDISP
     SPRT_8* pSprt_8_keep;       // current write position in Prim_sprt_8
     UCHAR Moji_buff[768];       // queued text packets (x, y, attribute, string) from Print_main
     UCHAR* pBuff_ptr;           // current write position in Moji_buff
-    UCHAR Mess_flg;             // message display state, see MESS_FLG_* below
+    UCHAR Mess_flg;             // message display state, MESS_ON and MESS_FLG_* (def\FLAG.H)
     UCHAR Mess_r_no0;           // Mess_disp state number
     UCHAR Mess_type;            // nonzero: holding confirm or cancel speeds up the text
     UCHAR Mess_item;            // item id used when the text's item name code carries id 0
@@ -61,7 +62,7 @@ typedef struct
 {
     SHORT X;    // text X position
     SHORT Y;    // text Y position
-    USHORT Attr;    // bits 0-2 priority, 4-7 colour, 0x100 semi-transparent, 0x200 14-dot font, 0x4000 proportional
+    USHORT Attr;    // MOJI_PRI, MOJI_COL, bit 8 semi-transparent, MOJI_FONT14, MOJI_PROPORTIONAL
 } MOJI_ENTRY;
 
 typedef LONG (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr, ...);   // Print14 called with extra printf-style args
@@ -69,10 +70,43 @@ typedef LONG (*PRINT14_VA)(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr, ...)
 extern SCHAR Prop_tbl[174];           // per-glyph {left trim, width} pairs for the 14-dot font
 extern MOJIDISP Moji;                 // message/glyph display state
 
-// tagMOJIDISP.Mess_flg bits
-#define MESS_FLG_SEL_MASK   0x0F  // low nibble: chosen branch-dialogue option index (a value, not independent flags)
-#define MESS_FLG_MORE_TEXT  0x40  // set once the text scan consumes a nonzero code; only then are steps counted
-#define MESS_FLG_ACTIVE     0x80  // master flag: message/branch box is active; gates pad input and cutscene behavior in several other files
+// text draw attribute: Mess_print, Name_disp, tagMOJIDISP.Mess_attr and the Print_main attribute word
+#define MOJI_PRI(n)         (n)             // bits 0-2: draw priority
+#define MOJI_PRI_MASK       0x07            // the priority bits
+#define MOJI_PRI_FIELD      0x0F            // bits 0-3: when all are clear mess_trans uses priority 3
+#define MOJI_COL(c)         ((c) << 4)      // bits 4-7: colour, PRINT_* (mess_trans does not read it)
+#define MOJI_COL_MASK       0xF0            // the colour bits
+#define MOJI_FONT14         (1 << 9)        // Print_main only: 14-dot font, added by Print14
+#define MOJI_PROPORTIONAL   (1 << 14)       // proportional spacing from Prop_tbl
+
+// branch byte, the operand of the 0xFB text code ({brn_0xnn} in data\message), passed to Branch_disp
+#define BRANCH_NO_MASK      0x0F            // bits 0-3: entry of Branch_tbl / Branch_u_tbl
+#define BRANCH_SE_NOT_FIRST (1 << 5)        // confirm plays a sound, but none when the first entry is chosen
+#define BRANCH_SE           (1 << 6)        // confirm plays a sound
+#define BRANCH_AT_TEXT_END  (1 << 7)        // draw the entries where the text ended, otherwise on the second text line at the table's Mess_ofs x
+
+// Mess_set Pos_xy: message left x and top y; used only when Attr has no MESS_PRESET_*
+#define MESS_POS(x, y)      ((x) | ((y) << 16))
+
+// Mess_set Attr, preset (bits 8-9): the preset gives the position and draw attribute and Pos_xy is ignored;
+// of the other bits only MESS_ATTR_ROOM_PROP is read, by MESS_PRESET_ROOM
+#define MESS_PRESET_MASK    (3 << 8)
+#define MESS_PRESET_TBL     (1 << 8)        // mess_tbl message
+#define MESS_PRESET_SUB     (2 << 8)        // mess_sub message (no caller)
+#define MESS_PRESET_ROOM    (3 << 8)        // room message
+#define MESS_ATTR_ROOM_PROP (1 << 0)        // with MESS_PRESET_ROOM only: proportional spacing
+
+// Mess_set Attr without a preset: where Mess_no points (bits 10-11) and behaviour flags
+#define MESS_SRC_MASK       (3 << 10)
+#define MESS_SRC_TBL        (0 << 10)       // Mess_no indexes mess_tbl
+#define MESS_SRC_SUB        (1 << 10)       // Mess_no indexes mess_sub; the bit also lowers the next-page mark
+#define MESS_SRC_ROOM       (2 << 10)       // Mess_no indexes the room's message table
+#define MESS_SRC_PTR        (3 << 10)       // Mess_no is the text pointer
+#define MESS_ATTR_SEL_SE    (1 << 13)       // confirming a branch choice plays a sound
+#define MESS_ATTR_SPEEDUP   (1 << 15)       // holding confirm or cancel speeds up the text
+
+// the status screens' item messages
+#define MESS_ATTR_STATUS    (MESS_ATTR_SPEEDUP | MOJI_PROPORTIONAL | MESS_ATTR_SEL_SE | MESS_SRC_SUB)
 
 /*
     queue a string for this frame in the 8-dot font: passes c << 4 | p (colour,
@@ -87,7 +121,7 @@ LONG Print8(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr);
 
 /*
     queue a string for this frame in the 14-dot font: differs from Print8 only in
-    adding 0x200 to the attribute word, which selects the 14-dot glyph set;
+    adding MOJI_FONT14 to the attribute word, which selects the 14-dot glyph set;
     returns what Print_main returns
  */
 LONG Print14(ULONG x, ULONG y, ULONG c, ULONG p, UCHAR* pPtr);
@@ -110,21 +144,20 @@ LONG Print_main(ULONG x, ULONG y, ULONG attr, UCHAR** pSave);
 
 /*
     start a message: returns -1 and changes nothing if one is active, else sets it
-    up, saves G.Stop_flg, sets STAT_PL_BUSY and returns 0. Attr bits 0x300 pick a
-    preset position, draw attribute and text table (0x100 mess_tbl, 0x200
-    mess_sub, 0x300 room message, where Attr bit 0 also turns on proportional
-    spacing); presets always let confirm/cancel speed up the text. when bits
-    0x300 are 0, Pos_xy gives x (low half) and y (high half), Attr becomes the
-    draw attribute, its bit 0x8000 enables the speed-up, and bits 0xC00 pick the
-    source: 0 mess_tbl, 0x400 mess_sub, 0x800 room message, 0xC00 Mess_no is the
-    text pointer. with SYS_ALT_DATA_SET set and SYS_ALT_DEATH_FX clear, table and
-    room text come from the alternate source (mess_u_data, mess_sub_u_data,
-    pMessage_sub) and attribute bit 0x4000 (proportional spacing) is set; a
-    caller-supplied text pointer is not switched. Stop_data is ORed into
-    G.Stop_flg when Mess_disp starts the message. with LOCALE_TEX_PAL proportional
-    spacing is never set: bit 0x4000 is left out of the preset attributes and
-    cleared from Attr for sources 0 and 0x400 (source 0x800 keeps Attr as given),
-    and Attr bit 0 has no effect on preset 0x300
+    up, saves G.Stop_flg, sets STAT_PL_BUSY and returns 0. a MESS_PRESET_* in
+    Attr picks a preset position (Pos_xy is ignored), draw attribute and text
+    table; with MESS_PRESET_ROOM, MESS_ATTR_ROOM_PROP also turns on proportional
+    spacing; presets always let confirm/cancel speed up the text. without a
+    preset, Pos_xy is the position (MESS_POS), Attr becomes the draw attribute,
+    MESS_ATTR_SPEEDUP enables the speed-up and MESS_SRC_* says what Mess_no is.
+    with SYS_ALT_DATA_SET set and SYS_ALT_DEATH_FX clear, table and room text
+    come from the alternate source (mess_u_data, mess_sub_u_data, pMessage_sub)
+    and MOJI_PROPORTIONAL is set; a caller-supplied text pointer is not
+    switched. Stop_data is ORed into G.Stop_flg when Mess_disp starts the
+    message. with LOCALE_TEX_PAL proportional spacing is never set:
+    MOJI_PROPORTIONAL is left out of the preset attributes and cleared from Attr
+    for MESS_SRC_TBL and MESS_SRC_SUB (MESS_SRC_ROOM keeps Attr as given), and
+    MESS_ATTR_ROOM_PROP has no effect
  */
 LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data);
 
@@ -154,14 +187,15 @@ VOID Mess_disp(MOJIDISP* pMoji);
 /*
     draw a branch selection prompt (blinking cursor and option labels) and handle
     its input: KEY_PREV and KEY_NEXT move the cursor among pBtbl->Select_num
-    options, wrapping. once pMoji->Timer has run out, confirm clears Mess_flg bit
-    0x80, restores G.Stop_flg and returns without drawing; the chosen option
-    stays in Mess_flg's low nibble. confirm plays a sound only if Mess_attr bit
-    0x2000 or one of Flg bits 0x60 is set: 0x4050000 for option 1, otherwise
-    0x4060000, except that option 0 is silent when Flg bit 0x20 is set. Flg is
-    the byte after the 0xFB code; its bit 0x80 places the options at
-    Mess_pos_x/Mess_pos_y. Mode (0 or 1) picks the string of each branch_ofs
-    pair, and Mode 1 turns on proportional spacing. with LOCALE_TEX_PAL there is one
+    options, wrapping. once pMoji->Timer has run out, confirm clears
+    MESS_ON, restores G.Stop_flg and returns without drawing; the chosen
+    option stays in Mess_flg under MESS_FLG_SEL_MASK. Flg is the branch byte
+    (BRANCH_*). confirm plays a sound only with MESS_ATTR_SEL_SE in Mess_attr,
+    BRANCH_SE or BRANCH_SE_NOT_FIRST: SOUND_CORE_CANCEL for option 1, otherwise
+    SOUND_CORE_CONFIRM, except that option 0 is silent with BRANCH_SE_NOT_FIRST.
+    BRANCH_AT_TEXT_END places the options at Mess_pos_x/Mess_pos_y. Mode (0 or 1)
+    picks the string of each branch_ofs pair, and Mode 1 turns on proportional
+    spacing. with LOCALE_TEX_PAL there is one
     string per option, the cursor sits 8 pixels left of it, Mode is 0 and the
     spacing is fixed
  */
@@ -171,7 +205,7 @@ VOID Branch_disp(MOJIDISP* pMoji, BRANCH_TBL* pBtbl, ULONG Flg, ULONG Mode);
     return the name glyph string for Item_id, from namelist_u_data when the
     alternate text source is selected, else namelist_data. if the item's
     Item_attribute is nonzero and that bit of SaveData.Item_c_flg is set, returns
-    name number 0x81 + Item_attribute instead. Item_id indexes Item_data_tbl
+    name number ITEM_NAME_ALT_TOP + Item_attribute instead. Item_id indexes Item_data_tbl
     without a range check
  */
 UCHAR* name_ptr_set(UCHAR Item_id);
@@ -189,26 +223,26 @@ VOID mess_trans(MOJIDISP* pMoji);
 /*
     draw an item name with the 14-dot font; the string comes from name_ptr_set and
     ends at code 0xF7. Attr bits 0-2 are the draw priority (0 is replaced by 3),
-    bits 4-5 the colour, 0x4000 proportional spacing. a sprite cursor already at
+    bits 4-5 the colour, MOJI_PROPORTIONAL proportional spacing. a sprite cursor already at
     the bank end on entry is not caught. with LOCALE_TEX_PAL the glyphs are 8 pixels
-    wide and bit 0x4000 is ignored
+    wide and MOJI_PROPORTIONAL is ignored
  */
 VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id);
 
 /*
     draw a message string ending at code 0xFE with the 14-dot font (used for
     branch option labels, among others). Attr bits 0-2 are the draw priority,
-    bits 4-7 the colour, 0x4000 proportional spacing; 0xF5 is skipped and 0xF6
+    bits 4-7 the colour, MOJI_PROPORTIONAL proportional spacing; 0xF5 is skipped and 0xF6
     advances 7 pixels. a 0xF7 code also ends the string, but that return does not
     save Moji.pSprt_keep, so later text reuses the sprites. a sprite cursor
     already at the bank end on entry is not caught. with LOCALE_TEX_PAL the glyphs are
-    8 pixels wide, 0xF6 advances 4 and bit 0x4000 is ignored
+    8 pixels wide, 0xF6 advances 4 and MOJI_PROPORTIONAL is ignored
  */
 VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr);
 
 /*
-    turn every queued Moji_buff packet into sprites: a packet with attribute bit
-    0x200 goes to moji_trans_14, any other to moji_trans_8. does nothing when the
+    turn every queued Moji_buff packet into sprites: a packet with MOJI_FONT14
+    goes to moji_trans_14, any other to moji_trans_8. does nothing when the
     buffer is empty and does not clear it
  */
 VOID moji_trans_main(MOJIDISP* pMoji);
@@ -225,10 +259,10 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 
 /*
     14-dot counterpart of moji_trans_8: a character's code selects its cell in an
-    18-column sheet, and attribute bit 0x4000 turns on proportional spacing (codes
+    18-column sheet, and MOJI_PROPORTIONAL turns on proportional spacing (codes
     0x24-0x7A, indexed into Prop_tbl from 0x24, and spaces). returns the same
     way, with the same bank-fills-midway and first-byte behaviour. with
-    LOCALE_TEX_PAL the cells are 8 pixels wide and bit 0x4000 is ignored
+    LOCALE_TEX_PAL the cells are 8 pixels wide and MOJI_PROPORTIONAL is ignored
  */
 UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 

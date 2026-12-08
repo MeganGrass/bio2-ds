@@ -3,6 +3,7 @@
 ## 
 ## Sony PlayStation (1994)
 ## SLUS-00748 (Leon), SLUS-00756 (Claire)
+## SLPS-01510 (Leon), SLPS-01511 (Claire)
 
 ## tools\sdkroot.ini defines local PSY-Q SDK paths
 ## tools\ccps.exe and tools\sdklibbuild.exe both read sdkroot.ini
@@ -242,6 +243,7 @@ build:
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)ENDING Bio2\prog\ENDING.C -o$(OUT)\ENDING.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP.C -o$(OUT)\ESP.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\ESP_R.C -o$(OUT)\ESP_R.OBJ
+	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) $(OVLOPT)STAGE6 Bio2\prog\EX_BATTLE.C -o$(OUT)\EX_BATTLE.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\GAME.C -o$(OUT)\GAME.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\JOINT.C -o$(OUT)\JOINT.OBJ
 	set CCPS_FLAGS=$(CCFLAGS)&& $(CC) $(CCOPT) Bio2\prog\LINE_SCR.C -o$(OUT)\LINE_SCR.OBJ

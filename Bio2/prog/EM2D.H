@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2D.H
  */
@@ -37,7 +38,7 @@ struct tagEM2d_FREE
 
 /*
     per-frame entry: sets the route point toward the player (Root_ck); then,
-    unless G.Stop_flg bit 29 is set, counts down G.Room_enemy_flg and the
+    unless STOP_ENEMY_MOVE is set, counts down G.Room_enemy_flg and the
     sound cooldown (only for works with Type bit 4), runs the Routine_0
     handler and pushes the work out of other enemies (Oba_ck_em)
  */
@@ -212,7 +213,7 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     shows (On_off nonzero) or hides the seven parts of hand L_r; showing also
-    clears pEm->Be_flg bit 1 and hiding sets it
+    clears EM_BE_DYING and hiding sets it
  */
 static VOID Hand_display(ENEMY_WORK* pEm, UCHAR L_r, UCHAR On_off);
 

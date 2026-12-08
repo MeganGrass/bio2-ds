@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DOOR_EX.C
  */
@@ -90,8 +91,8 @@ VOID Door_proc_ex_init(VOID)
     {
         // stage hand-over: no clear screen, just the player motion
         pEx->flg |= 0x40;
-        *(UINT*)&pEm->Move_no = 0x70001;     // Move_no 1, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
-        Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
+        SET_MOVE(pEm, 1, 0, 7);
+        Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
         pEx->cnt = pEx->cnt_max = 0x78;
         *(ULONG*)&G.ExData[60] = G.SaveData.ExData3[0x16] = pEx->clear_time / 60 * 60;
     }
@@ -108,8 +109,8 @@ VOID Door_proc_ex_init(VOID)
             *(ULONG*)&G.ExData[52] = G.SaveData.ExData3[0x14] = pEx->clear_time / 60 * 60;
             Cd_read(CLEAR2_PIX, SCRL_BUF, 0, (UCHAR*)"clear2.tim");
         }
-        *(UINT*)&pEm->Move_no = 0x2;     // Move_no 2, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
-        Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x100);
+        SET_MOVE(pEm, 2, 0, 0);
+        Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x100));
 
         Cd_read(STG_NXT, (ULONG*)DOOR_EX_DATA_ADDR, 0, (UCHAR*)StgNxt);
         Door_proc_ex_snd_load();
@@ -117,7 +118,7 @@ VOID Door_proc_ex_init(VOID)
         Stage_no = G.SaveData.Stage_no;
         G.SaveData.Stage_no = 7;
         Xa_play(0, 0);
-        *(USHORT*)&G.Ctpage = 0x1F15;     // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
+        Set_Ctpage(21, 31);
         G.SaveData.Stage_no = Stage_no;
         Mapping_tim((ULONG*)DOOR_EX_DATA_ADDR);
 
@@ -141,7 +142,7 @@ VOID Door_proc_ex_init(VOID)
     Door_proc_ex_vcut();
     Door_proc_ex_Set_View();
     Door_proc_ex_lit();
-    Bg_set_mode(1, 0);
+    Bg_set_mode(BG_MODE_NONE, RGB(0, 0, 0));
 }
 
 const UCHAR StgNxt[8] = "stg.nxt";     // Cd_read message string for the clear-screen file
@@ -158,29 +159,29 @@ VOID Door_proc_ex_move(VOID)
     {
         if ((pEx->flg & 0x40) != 0)
         {
-            Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
+            Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
         }
         else
         {
             if (pEx->cnt == 10)
             {
-                *(UINT*)&pEm->Move_no = 0x70001;     // Move_no 1, Move_cnt 0, Hokan_flg 7, Mplay_flg 0
-                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
+                SET_MOVE(pEm, 1, 0, 7);
+                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
             }
             if (pEx->cnt < 10)
             {
-                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x200);
+                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
             }
             else
             {
-                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, 0x100);
+                Joint_move(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x100));
             }
         }
 
-        Fade_set(0x200, 0, 6, 1);
-        Fade_adjust(0, 0x400, 0xFFFFFF, NULL);
-        Fade_set(0x203, 0, 7, 3);
-        Fade_adjust(3, 0x400, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RED | FADE_MASK_GREEN, 1);
+        Fade_adjust(0, 0x400, RGB(255, 255, 255), NULL);
+        Fade_set(FADE_ATTR(3, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 3);
+        Fade_adjust(3, 0x400, RGB(255, 255, 255), NULL);
         Door_proc_ex_Set_View();
 
         if (pEm->pTbefore_func != NULL)
@@ -209,7 +210,7 @@ VOID Door_proc_ex_end(VOID)
     {
         if (pEx->cnt == 0xF)
         {
-            Fade_set(0x200, 0x800, 7, 3);
+            Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x800, FADE_MASK_RGB, 3);
         }
         if (pEm->pTbefore_func != NULL)
         {
@@ -228,10 +229,10 @@ VOID Door_proc_ex_end(VOID)
     {
         Door_proc_ex_next_set();
         G.System_flg &= ~SYS_DOOR_PROCESS;
-        Flg_off(G.SaveData.Zapping_flg, 0x3F);
+        Flg_off(G.SaveData.Zapping_flg, ZAPPING_EVENT_63);
         pEx->rno = 4;     // -> table[5] == NULL: exit
         G.SaveData.Item_flg[7] ^= 0xFF;
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     }
     else
     {
@@ -243,7 +244,7 @@ VOID Door_proc_ex_end(VOID)
         Door_line0[0].Idx = 0;
         Door_line1[0].Idx = 0;
         Door_line1[0].Cnt = 0x1F;
-        Bg_set_mode(1, 0);
+        Bg_set_mode(BG_MODE_NONE, RGB(0, 0, 0));
     }
     Fade_off(3);
 }
@@ -299,7 +300,7 @@ VOID Door_proc_ex_result(VOID)
                 Door_ex_buf0[Door_line0[0].Idx] = Door_ex_mess.Time[Door_line0[0].Idx];
                 if (Door_ex_buf0[Door_line0[0].Idx] == 0xFE)
                 {
-                    Snd_se_stad(0x10000, 0);
+                    Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x01, SE_2D), 0);
                     Wait = 6;
                 }
                 else
@@ -307,12 +308,12 @@ VOID Door_proc_ex_result(VOID)
                     Door_ex_buf0[Door_line0[0].Idx + 1] = 0xFE;
                     if (Door_ex_buf0[Door_line0[0].Idx] == 0)
                     {
-                        Snd_se_stad(0x20000, 0);
+                        Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x02, SE_2D), 0);
                         Wait = 5;
                     }
                     else
                     {
-                        Snd_se_stad(0, 0);
+                        Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x00, SE_2D), 0);
                         Wait = 4;
                     }
                 }
@@ -328,10 +329,10 @@ VOID Door_proc_ex_result(VOID)
         {
             if (!(Door_exb_work.flg & 0x80))
             {
-                Bg_set_mode(0, 0);
+                Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
                 // Fade_set takes an INT Add here (MAIN_TU_ALT_DECL), so Add is not sign-extended from 16 bits;
                 // Fade_set only reads its low 16 bits, so the value is unchanged
-                Fade_set(0x203, 0xFF00, 7, 3);
+                Fade_set(FADE_ATTR(3, FADE_BLEND_SUB), 0xFF00, FADE_MASK_RGB, 3);
                 Door_exb_work.flg |= 0x80;
             }
             if (Door_line1[0].Cnt)
@@ -348,7 +349,7 @@ VOID Door_proc_ex_result(VOID)
                     }
                     if (Door_ex_buf1[Door_line1[0].Idx] == 0xFE)
                     {
-                        Snd_se_stad(0x10000, 0);
+                        Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x01, SE_2D), 0);
                         Wait = 6;
                         Door_line1[0].Cnt = 1;
                     }
@@ -357,12 +358,12 @@ VOID Door_proc_ex_result(VOID)
                         Door_ex_buf1[Door_line1[0].Idx + 1] = 0xFE;
                         if (Door_ex_buf1[Door_line1[0].Idx] == 0)
                         {
-                            Snd_se_stad(0x20000, 0);
+                            Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x02, SE_2D), 0);
                             Wait = 5;
                         }
                         else
                         {
-                            Snd_se_stad(0, 0);
+                            Snd_se_stad(SE_STAD(SE_BANK_DOOR, 0x00, SE_2D), 0);
                             Wait = 4;
                         }
                     }
@@ -375,13 +376,13 @@ VOID Door_proc_ex_result(VOID)
                 }
             }
         }
-        Mess_print(Door_line0[0].X, Door_line0[0].Y, Door_ex_buf0, 0x4000);
-        Mess_print(Door_line1[0].X, Door_line1[0].Y, Door_ex_buf1, 0x4000);
+        Mess_print(Door_line0[0].X, Door_line0[0].Y, Door_ex_buf0, MOJI_PROPORTIONAL);
+        Mess_print(Door_line1[0].X, Door_line1[0].Y, Door_ex_buf1, MOJI_PROPORTIONAL);
         if (!Door_line0[0].Cnt && !Door_line1[0].Cnt)
         {
             if (!(++Wait & 0x10))
             {
-                Mess_print(0x3E, 0xB9, Door_ex_mess.Push, 0x4000);
+                Mess_print(0x3E, 0xB9, Door_ex_mess.Push, MOJI_PROPORTIONAL);
             }
             if (G.Padd1_trg)
             {
@@ -393,7 +394,7 @@ VOID Door_proc_ex_result(VOID)
         Task_sleep(1);
     }
     G.System_flg &= ~SYS_DOOR_PROCESS;
-    Flg_off(G.SaveData.Zapping_flg, 0x3F);
+    Flg_off(G.SaveData.Zapping_flg, ZAPPING_EVENT_63);
 }
 
 VOID Door_proc_ex_rcut(VOID)
@@ -572,21 +573,21 @@ VOID Door_proc_ex_snd_load(VOID)
 {
     // struct assignment: the 0xC38-byte block compiles to an inline word loop plus a tail, not a memcpy call
     *(SND_RAW*)DOOR_SND_HEAD_ADDR = *(SND_RAW*)&((DOOR_EX_FILE*)DOOR_EX_DATA_ADDR)->Snd_head;
-    pVh_tbl[0] = (ULONG*)(DOOR_SND_HEAD_ADDR->Vh_offset + (ULONG)DOOR_SND_HEAD_ADDR);
+    pVh_tbl[SE_BANK_DOOR] = (ULONG*)(DOOR_SND_HEAD_ADDR->Vh_offset + (ULONG)DOOR_SND_HEAD_ADDR);
 
-    // plain CHAR is unsigned by default here; the (SCHAR*) casts below force signed reads of Vab_id[0]
-    if (*(SCHAR*)&Vab_id[0] >= 0)
+    // plain CHAR is unsigned by default here; the (SCHAR*) casts below force signed reads of Vab_id[SE_BANK_DOOR]
+    if (*(SCHAR*)&Vab_id[SE_BANK_DOOR] >= 0)
     {
-        SsVabClose(*(SCHAR*)&Vab_id[0]);
-        *(SCHAR*)&Vab_id[0] = -1;
+        SsVabClose(*(SCHAR*)&Vab_id[SE_BANK_DOOR]);
+        *(SCHAR*)&Vab_id[SE_BANK_DOOR] = -1;
     }
-    pEdt_adr[0] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;
+    pEdt_adr[SE_BANK_DOOR] = (EDT_TABLE_WORK*)DOOR_SND_HEAD_ADDR;
 
     do
     {
-        Vab_id[0] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[0], 0, 0x3DC50);
-    } while (*(SCHAR*)&Vab_id[0] == -1);
-    SsVabTransBody((UCHAR*)DOOR_EX_DATA_ADDR + sizeof(DOOR_EX_FILE), *(SCHAR*)&Vab_id[0]);
+        Vab_id[SE_BANK_DOOR] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_DOOR], SE_BANK_DOOR, 0x3DC50);
+    } while (*(SCHAR*)&Vab_id[SE_BANK_DOOR] == -1);
+    SsVabTransBody((UCHAR*)DOOR_EX_DATA_ADDR + sizeof(DOOR_EX_FILE), *(SCHAR*)&Vab_id[SE_BANK_DOOR]);
     SsVabTransCompleted(1);
 }
 
@@ -596,8 +597,8 @@ VOID Door_proc_ex_ft4_trans(POLY_FT4* pFt4)
     {
         Door_ex_mark_state.Dx -= 2;
         Door_ex_mark_state.Dy = Door_ex_mark_state.Dx >> 2;
-        Fade_set(0x200, 0, 6, 1);
-        Fade_adjust(0, 0x400, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RED | FADE_MASK_GREEN, 1);
+        Fade_adjust(0, 0x400, RGB(255, 255, 255), NULL);
         pFt4->x0 = 0x36 - Door_ex_mark_state.Dx;
         pFt4->y0 = 0x30 - Door_ex_mark_state.Dy;
         pFt4->x1 = 0x109 + Door_ex_mark_state.Dx;
@@ -609,8 +610,8 @@ VOID Door_proc_ex_ft4_trans(POLY_FT4* pFt4)
     }
     else
     {
-        Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x400, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x400, RGB(255, 255, 255), NULL);
         *(ULONG*)&pFt4->r0 = 0x2C808080;
     }
     AddPrim(G.pOt0 + 5, pFt4);

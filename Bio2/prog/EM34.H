@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM34.H
  */
@@ -90,13 +91,13 @@ struct tagEM34_FREE
 
 /*
     per-frame entry point. sets Dest (Root_ck toward the player; the player's
-    position when outside every area) and, unless Stop_flg bit 29 is set, counts
+    position when outside every area) and, unless STOP_ENEMY_MOVE is set, counts
     down the damage and work timers, sizes the shadow (Type bit 0), runs
     Em34_pos_set and the Routine_0 handler, updates the spray effect, mouth,
     neck, eyes and sequence sound, places collision box 1 at part 26, does the
     collision checks against the player and the scenery, grows collision box 0
     back toward 1400 unless EM34_EF_ATK_FULL is set, and hides the shadow
-    (Be_flg bit 0x400) while Ground is nonzero
+    (KAGE_MASK) while Ground is nonzero
 */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 

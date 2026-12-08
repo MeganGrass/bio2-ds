@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MAIN.C
  */
@@ -37,6 +38,7 @@
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
 
 #include "DEF\MATRIX.H"
+#include "DEF\PAD_DEF.H"
 #include "DEF\PRINT.H"
 
 // actuator alignment table for PadSetActAlign (PAD.C Pad_set)
@@ -139,9 +141,12 @@ VOID main(VOID)
         do
         {
             // pause: entered while in game when pad 1 reports 0xFF, and in the USA build also by the Start trigger below
-            if ((G.System_flg & SYS_IN_GAME) != 0 && Main.Bg_chg_flg == 0 && Game.Doordemo_flg == DOORDEMO_IDLE &&
-                *(USHORT*)&Cd.Cd_rtn_no == 0 && (G.Stop_flg & 0x1000000) == 0 &&
-                (G.System_flg & (SYS_DOOR_PROCESS | SYS_ENDING | SYS_DEMO_MODE | SYS_STR_MOVIE)) == 0 &&
+            if ((G.System_flg & SYS_IN_GAME) != 0 &&
+                Main.Bg_chg_flg == 0 &&
+                Game.Doordemo_flg == DOORDEMO_IDLE &&
+                *(USHORT*)&Cd.Cd_rtn_no == (CD_RTN_DONE | (XA_RTN_STOP << 8)) &&    // Cd_rtn_no and Xa_rtn_no in one read
+                (G.Stop_flg & STOP_PAD_LOCK) == 0 &&
+                (G.System_flg & (SYS_DOOR_PROCESS | SYS_ENDING | SYS_DEMO_MODE | SYS_MOVIE)) == 0 &&
                 (G.Status_flg & (STAT_CINESCO | STAT_BG_JUST_DRAWN)) == 0 &&
                 (Main.Padoff_stop_flg[1][0] != 0 || pG->Padd_data[0][0] == 0xFF))
             {
@@ -152,13 +157,13 @@ VOID main(VOID)
                         AddPrim(pG->pOt0 + 1, Pause + pG->Cbuf_id);
                         AddPrim(pG->pOt0 + 1, &pMain->Db[pG->Cbuf_id].Pause_Dm);
 #if defined(LOCALE_JA_JP)
-                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pause");
+                        Print14(0x87, 0x6B, PRINT_GREY, MOJI_PROPORTIONAL, (UCHAR*)"Pause");
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_ES_ES)
-                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pausa");
+                        Print14(0x87, 0x6B, PRINT_GREY, MOJI_PROPORTIONAL, (UCHAR*)"Pausa");
 #elif defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR)
-                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Pause");
+                        Print14(0x87, 0x6B, PRINT_GREY, MOJI_PROPORTIONAL, (UCHAR*)"Pause");
 #else
-                        Print14(0x87, 0x6B, PRINT_GREY, 0x4000, (UCHAR*)"Paused");
+                        Print14(0x87, 0x6B, PRINT_GREY, MOJI_PROPORTIONAL, (UCHAR*)"Paused");
 #endif
                     }
                     pMain->Padoff_stop_flg[0][0]++;
@@ -174,16 +179,16 @@ VOID main(VOID)
                 {
 #ifndef LOCALE_JA_JP
                     // rows 2 and 3 hold, as halfwords, the pad 1 buttons held and newly pressed
-                    // while paused; bit 0x400 also counts as Start (0x800)
+                    // while paused; R3 also counts as Start
                     *(USHORT*)Main.Padoff_stop_flg[3] = *(USHORT*)Main.Padoff_stop_flg[2];
                     *(USHORT*)Main.Padoff_stop_flg[2] = ~((pG->Padd_data[0][2] << 8) | pG->Padd_data[0][3]);
-                    if ((*(USHORT*)Main.Padoff_stop_flg[2] & 0x400) != 0)
+                    if ((*(USHORT*)Main.Padoff_stop_flg[2] & PAD_R3) != 0)
                     {
-                        *(USHORT*)Main.Padoff_stop_flg[2] |= 0x800;
+                        *(USHORT*)Main.Padoff_stop_flg[2] |= PAD_START;
                     }
                     *(USHORT*)Main.Padoff_stop_flg[3] = *(USHORT*)Main.Padoff_stop_flg[2] &
                         (*(USHORT*)Main.Padoff_stop_flg[3] ^ *(USHORT*)Main.Padoff_stop_flg[2]);
-                    if ((*(USHORT*)Main.Padoff_stop_flg[3] & 0x800) != 0)
+                    if ((*(USHORT*)Main.Padoff_stop_flg[3] & PAD_START) != 0)
                     {
                         Snd_bgm_pause(1);
                         Main.Padoff_stop_flg[1][0] = 0;
@@ -202,10 +207,10 @@ VOID main(VOID)
                         DrawSync(0);
                         VSync(0);
                         ResetCallback();
-                        Cd.Cd_rtn_no = 0;
-                        Cd.Xa_rtn_no = 0;
+                        Cd.Cd_rtn_no = CD_RTN_DONE;
+                        Cd.Xa_rtn_no = XA_RTN_STOP;
                         ClearImage((RECT*)&rect, 0, 0, 0);
-                        Bg_set_mode(2, 0);
+                        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
                         Task_kill(0);
                         Task_kill(1);
                         Task_kill(2);
@@ -243,7 +248,7 @@ VOID main(VOID)
             break;
 #else
             Pad_set();
-            if ((pG->Padd_trg & 0x800) == 0)
+            if ((pG->Padd_trg & PAD_START) == 0)
             {
                 break;
             }
@@ -264,8 +269,8 @@ VOID main(VOID)
             {
                 DrawSync(0);
                 PutDispEnv((DISPENV*)&(pMain->pDb)->Disp);
-                SetDrawMode((DR_MODE*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id], 1, 0, 0x40, NULL);
-                Fade_adjust(0, 0x1F, 0x80808, NULL);
+                SetDrawMode((DR_MODE*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id], 1, 0, FADE_BLEND_SUB << 5, NULL);
+                Fade_adjust(0, 0x1F, RGB(8, 8, 8), NULL);
             }
             AddPrim(pG->pOt0, (VOID*)&pMain->Fade[0].T[pG->Cbuf_id]);
             AddPrim(pG->pOt0, (VOID*)&pMain->Fade[0].Dr_mode[pG->Cbuf_id]);
@@ -369,7 +374,7 @@ VOID Init_main(VOID)
     InitGeom();
     Vram_clr(0, 0, 0x400, 0x200);
     SetDispMask(1);
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     for (i = 0; i < 4; i++)
     {
         for (j = 0; j < 2; j++)
@@ -408,7 +413,7 @@ VOID Init_main(VOID)
 #else
     Cd_read(TEX_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX TIM");
 #endif
-    *(USHORT*)&G.Ctpage = 28;
+    Set_Ctpage(28, 0);
     Mapping_tim(TEX_TIM_BUF);
     G.Dummy8[0] = 0;
     G.Sound_mode = 0;
@@ -437,11 +442,11 @@ VOID Swap_Cbuff(VOID)
     {
         Main.Bg_chg_flg = 1;
     }
-    if (G.System_flg & SYS_STR_MOVIE)
+    if (G.System_flg & SYS_MOVIE)
     {
         Movie();
     }
-    if (!pMain->Bg_mode)
+    if (pMain->Bg_mode == BG_MODE_ROOM)
     {
         if (pMain->Bg_chg_flg)
         {
@@ -467,7 +472,7 @@ VOID Swap_Cbuff(VOID)
             pMain->Db[0].Disp.screen.y = PAL_SCREEN_Y;
             pMain->Db[1].Disp.screen.y = PAL_SCREEN_Y;
 #endif
-            if (G.System_flg & SYS_STR_MOVIE)
+            if (G.System_flg & SYS_MOVIE)
             {
                 goto movie_draw;
             }
@@ -511,7 +516,7 @@ VOID Swap_Cbuff(VOID)
             }
         }
     }
-    if (pMain->Bg_mode == 2)
+    if (pMain->Bg_mode == BG_MODE_CLEAR)
     {
         SetTile((TILE*)&pMain->pDb->Bg_clr);
         AddPrim(pG->pOt2 + 15, &pMain->pDb->Bg_clr);
@@ -522,7 +527,7 @@ movie_draw:
     DrawOTag(pG->pOt0 + 7);
 no_draw:
     pG->Cbuf_id ^= 1;
-    if (!(G.System_flg & SYS_STR_MOVIE))
+    if (!(G.System_flg & SYS_MOVIE))
     {
         pMain->Bg_chg_flg = 0;
     }
@@ -535,7 +540,7 @@ VOID Bg_set_mode(ULONG Mode, ULONG Rgb)
 
     pMain = &Main;
     Main.Bg_mode = (UCHAR)Mode;
-    if (Mode == 2)
+    if (Mode == BG_MODE_CLEAR)
     {
         for (i = 0; i < 2; i++)
         {
@@ -586,13 +591,13 @@ VOID Bg_draw(VOID)
         goto tim_desld;
     }
 
-    Cd.Check_sum_flg = 2; // Cd_read skips the checksum test only for 1, so the BS read is still verified
+    Cd.Check_sum_flg = CD_SUM_CHECK_BS; // Cd_read accepts a mismatch only for CD_SUM_IGNORE, so the BS read is still verified
     Cd.Fsize = pBsize[pG->SaveData.Room_no][pG->SaveData.Cut_no];
     Cd.Fno = ((SHORT*)Rdt_tbl[pG->SaveData.Stage_no])[pG->SaveData.Room_no] - RDT_BSS_OFS;
     Cd.Fsum = ((UCHAR (*)[16])pG->pBs_check_sum)[pG->SaveData.Room_no][pG->SaveData.Cut_no];
-    Cd.Fsector = (floc[Cd.Fno].sec_high << 16) + floc[Cd.Fno].sector + pG->SaveData.Cut_no * 32;
+    Cd.Fsector = CD_LBA(floc[Cd.Fno]) + pG->SaveData.Cut_no * 32;
     Cd_read(Cd.Fno, (ULONG*)BG_BS_BUF, 2, (UCHAR*)"BS");
-    Cd.Check_sum_flg = 0;
+    Cd.Check_sum_flg = CD_SUM_CHECK;
 tim_desld:
     if (*(ULONG*)((UCHAR*)BG_BS_BUF + pBsize[pG->SaveData.Room_no][pG->SaveData.Cut_no] - 4))
     {
@@ -605,11 +610,11 @@ tim_desld:
             pBuf += 0x400;
         } while (!Desld_proc());
         {
-            register USHORT Tpage_clut = *(USHORT*)&pG->Ctpage; // saved texture page/CLUT, restored after the TIM mapping
+            register USHORT Tpage_clut = CTPAGE(*pG); // saved texture page/CLUT, restored after the TIM mapping
 
-            *(USHORT*)&G.Ctpage = 21;
+            Set_Ctpage(21, 0);
             Mapping_tim((ULONG*)BG_TIM_BUF);
-            *(USHORT*)&pG->Ctpage = Tpage_clut;
+            CTPAGE(*pG) = Tpage_clut;
         }
     }
 redraw:
@@ -636,16 +641,16 @@ redraw:
     Act_mtr_lv[1] = Act[1];
 }
 
-VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri)
+VOID Fade_set(USHORT Attr, SHORT Add, ULONG Mask, ULONG Pri)
 {
-    FADE* pF; // fade record selected by the low byte of A0
+    FADE* pF; // fade record of the slot in Attr
     USHORT Kido_bias; // 0x8000 bias for the start brightness when Add is negative
 
-    pF = &Main.Fade[(UCHAR)A0]; // low byte of A0 selects the fade record; A0 >> 8 goes to Hrate
+    pF = &Main.Fade[(UCHAR)Attr]; // see FADE_ATTR: slot in the low byte, blend in the high byte
     pF->Add = Add;
-    pF->Hrate = (USHORT)(LONG)(A0 >> 8);
+    pF->Hrate = (USHORT)(LONG)(Attr >> 8);
     pF->Pri = Pri;
-    if ((Mask & 4) != 0)
+    if ((Mask & FADE_MASK_RED) != 0)
     {
         pF->Mask_r = 0xFF;
     }
@@ -653,8 +658,8 @@ VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri)
     {
         pF->Mask_r = 0;
     }
-    pF->Mask_g = (Mask & 2) == 0 ? 0 : 0xFF;
-    if ((Mask & 1) != 0)
+    pF->Mask_g = (Mask & FADE_MASK_GREEN) == 0 ? 0 : 0xFF;
+    if ((Mask & FADE_MASK_BLUE) != 0)
     {
         pF->Mask_b = 0xFF;
     }
@@ -777,9 +782,9 @@ VOID Init_global(VOID)
 #ifdef DISC2
     register tagGLOBAL* pG = &G; // local alias for global G state
 
-    Memclr(&pG->Status_flg, 0x1419);
+    Memclr(&pG->Status_flg, GLOBAL_CLR_WORDS);
 #else
-    Memclr(&G.Status_flg, 0x1419);
+    Memclr(&G.Status_flg, GLOBAL_CLR_WORDS);
 #endif
     // every fade level starts at Kido -1
     Main.Fade[0].Kido = -1;
@@ -919,9 +924,9 @@ VOID Card_event_set(VOID)
 VOID Logo(VOID)
 {
     Main.Scrl_type = 1;
-    Bg_set_mode(0, 0);
+    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     Cd_read(GWARNING_TIM, SCRL_BUF, 0, (UCHAR*)"Warning");
-    Fade_set(0x200, -0x400, 7, 0);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x400, FADE_MASK_RGB, 0);
     while (Fade_status(0) == 0)
     {
         Task_sleep(1);
@@ -931,16 +936,16 @@ VOID Logo(VOID)
     {
         Task_sleep(1);
     } while (Main.Padoff_stop_flg[0][1] != 2);
-    Fade_set(0x200, 0x400, 7, 0);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x400, FADE_MASK_RGB, 0);
     while (Fade_status(0) == 0)
     {
         Task_sleep(1);
     }
     Main.Scrl_type = 0;
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
 #ifdef PAL_LOGO
     Init_movie_work(PAL_LOGO_STR);
-    while (G.System_flg & SYS_STR_MOVIE)
+    while (G.System_flg & SYS_MOVIE)
     {
         Task_sleep(1);
     }

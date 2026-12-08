@@ -17,16 +17,16 @@
     The constants are split by owner (this file and SCD_OP.H are in tools\scd, the others in Bio2\def):
 
         SCENARIO.H     compiled into the game; the Aot Ids and types, the flag banks (FLAG_*),
-                       the comparison operators (CMP_*), the arithmetic operators (CALC_*), the
+                       the comparison operators (EQ .. AND), the arithmetic operators (CALC_*), the
                        work kinds, members and speed registers, the sound, door, item, BGM, fade
                        and sub-player values
         this file      what only scripts need and the game never names; the Set operators
-                       (SET_*), the on/off values (SCE_OFF, SCE_ON), the task slot (TASK_*), the
-                       scenario variable numbers (VAR_*) and the sub-player flags (SCE_FLG_*)
+                       (OFF, ON, SET_TOGGLE), the on/off values (OFF, ON), the task slot (TASK_*), the
+                       scenario variable numbers (group SCE_VAR) and the sub-player movement flags
         FLAG.H         the bit names of the flag banks FLAG_SYSTEM, FLAG_STATUS, FLAG_STOP,
-                       FLAG_ROOM_ENEMY and FLAG_ZAPPING (SYS_*, STAT_*, STOP_*, ROOM_EF_*,
-                       ROOM_PF_*, ZAPPING_EVENT_*)
-        CONTROLLER.H   the pad key masks (KEY_*) of Sce_key_ck and Sce_trg_ck
+                       FLAG_MESSAGE, FLAG_ROOM_ENEMY and FLAG_ZAPPING (SYS_*, STAT_*, STOP_*,
+                       MESS_ON, MESS_FLG_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*)
+        PAD_DEF.H      the pad key masks (KEY_*) of Sce_key_ck and Sce_trg_ck
 
     "// @scd <group> <enum|flags>" starts a group of constants; tools\scd\scd.exe reads these lines.
     An enum group is matched by exact value, a flags group is a bit mask that is written as its
@@ -37,8 +37,8 @@
     the mask (0x80000000 >> n) of a 32-bit word, so STOP_PAD_LOCK (1UL << 24) is bit 7 of
     FLAG_STOP. The names in FLAG.H are masks, so a script converts one with BIT(mask):
 
-        Ck(FLAG_STOP, BIT(STOP_PAD_LOCK), SCE_ON)      the same as Ck(FLAG_STOP, 7, SCE_ON)
-        Set(FLAG_STATUS, BIT(STAT_CINESCO), SET_SET)   the same as Set(FLAG_STATUS, 27, SET_SET)
+        Ck(FLAG_STOP, BIT(STOP_PAD_LOCK), ON)      the same as Ck(FLAG_STOP, 7, ON)
+        Set(FLAG_STATUS, BIT(STAT_CINESCO), ON)   the same as Set(FLAG_STATUS, 27, ON)
 
     BIT is a constant expression of the compiler and of tools\scd\scd.exe alike, so the script is plain
     C. It takes a mask with exactly one of the 32 low bits set, a name or a number (BIT(0x40)).
@@ -47,6 +47,7 @@
         FLAG_SYSTEM      SYS_*            BIT(SYS_ALT_DATA_SET)
         FLAG_STATUS      STAT_*           BIT(STAT_CINESCO)
         FLAG_STOP        STOP_*           BIT(STOP_PAD_LOCK)
+        FLAG_MESSAGE     MESS_ON, MESS_FLG_*  BIT(MESS_ON)
         FLAG_ROOM_ENEMY  ROOM_EF_*        BIT(ROOM_EF_ALERT)           Room_enemy_flg, the low half of the word
                          ROOM_PF_*        BIT(ROOM_PF_LANDED << 16)    Room_player_flg, the high half
         FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index already: ZAPPING_EVENT_5, no BIT
@@ -57,7 +58,7 @@
     The same bit operand appears in the payload of a SCE_FLAG_CHG trigger area (Data0 is the bank,
     Data1 the bit). tools\scd\scd.exe checks that a name belongs to the bank of its operand and refuses
     a mask name written without BIT(), because that would be taken as an index. A bit without a
-    name in FLAG.H, and every bit of the other banks, is written as a number.
+    name of the prefixes above, and every bit of the other banks, is written as a number.
 */
 
 #ifndef SCD_DEF_H
@@ -65,7 +66,7 @@
 
 #include "../../Bio2/def/SCENARIO.H"
 #include "../../Bio2/def/FLAG.H"
-#include "../../Bio2/def/CONTROLLER.H"
+#include "../../Bio2/def/PAD_DEF.H"
 
 // Bit index of a flag mask, counted from the most significant bit of the 32-bit word: BIT(1UL << 31) is 0,
 // BIT(1UL << 0) is 31. The mask must have exactly one bit set. Ck, Set and the SCE_FLAG_CHG payload take the result.
@@ -74,18 +75,18 @@
                       - 16 * (((mask) & 0xFFFF0000UL) != 0))
 
 // Set operators (Set: Operator; the Data2 operand of a SCE_FLAG_CHG Aot). The bit selected by Flag and Bit is
-// cleared, set or inverted. The Aot handler treats every nonzero Data2 as SET_SET.
+// cleared, set or inverted. The Aot handler treats every nonzero Data2 as ON.
 // @scd SET_OP enum
-#define SET_CLEAR  0 // clear the bit
-#define SET_SET    1 // set the bit
+#define OFF        0 // off: clear the bit (Set), or test for clear (Ck)
+#define ON         1 // on: set the bit (Set), or test for set (Ck)
 #define SET_TOGGLE 7 // invert the bit
 
 // On/off values (Ck: OnOff, Cut_auto, Flr_set). Ck tests for the bit being set when OnOff is nonzero and
 // for it being clear when OnOff is 0. Cut_auto: 1 clears STAT_CAM_LOCK (automatic camera cuts), any other
 // value sets it.
 // @scd ONOFF enum
-#define SCE_OFF 0 // off, or test for clear
-#define SCE_ON  1 // on, or test for set
+#define OFF 0 // off: clear the bit (Set), or test for clear (Ck)
+#define ON  1 // on: set the bit (Set), or test for set (Ck)
 
 // Script task slot (Evt_exec: Task_level). Slots 0-9 are the room script tasks; slots 0 and 1 are
 // the per-frame and the room-entry task and are never picked automatically.
@@ -101,7 +102,7 @@
 // @scd SCE_VAR enum
 #define VAR_F_ATARI          0x00 // F_atari: front collision of the last Aot test, reset to -1 every frame
 #define VAR_U_ATARI          0x01 // U_atari: collision at the actor position, reset to -1 every frame
-#define VAR_USE_ID           0x02 // Use_id: item Id the player used on the area, reset to -1 every frame
+#define USE_ID               0x02 // Use_id: item Id the player used on the area, reset to -1 every frame
 #define VAR_GET_ID           0x03 // Get_id: item Id the player picked up, reset to -1 every frame
 #define VAR_SCE_WORK_0       0x04 // Sce_work[0]: general script variable
 #define VAR_SCE_WORK_1       0x05 // Sce_work[1]
@@ -125,29 +126,29 @@
 #define VAR_TMP_7            0x17 // Sce_tmp_work[7]
 #define VAR_STAGE_NO         0x18 // Stage_no: current stage
 #define VAR_ROOM_NO          0x19 // Room_no: current room
-#define VAR_CUT_NO           0x1A // Cut_no: current camera cut
-#define VAR_ROOM_NO_OLD      0x1B // Room_no_old: room the player came from
-#define VAR_CUT_NO_OLD       0x1C // Cut_no_old: previous camera cut
-#define VAR_RANDOM           0x1D // Sce_random: new random value every frame and on every Sce_rnd
+#define CUT_NO               0x1A // Cut_no: current camera cut
+#define ROOM_NO_OLD          0x1B // Room_no_old: room the player came from
+#define CUT_NO_OLD           0x1C // Cut_no_old: previous camera cut
+#define RANDOM               0x1D // Sce_random: new random value every frame and on every Sce_rnd
 #define VAR_PLAYER_LIFE      0x1E // Player_life: in Extreme Battle the life class that selects the starting item set
 #define VAR_TIMER            0x1F // Sce_timer: not counted by engine code; TITLE.C, RESULT.C, ENDING.C store a level number
-#define VAR_CHANGE_PLAYER    0x20 // Change_player: player Id ROOM.C switches to at room load
+#define CHG_PL               0x20 // Change_player: player Id ROOM.C switches to at room load
 #define VAR_DEF_EM_SET       0x21 // Def_em_set: set to -1 at room start; no other engine use
 #define VAR_DEF_AOT_SET      0x22 // Def_aot_set: set to -1 at room start; no other engine use
-#define VAR_COUNT_DOWN_TIMER 0x23 // Count_down_timer: game timer in seconds, counted by Game_loop
+#define CDOWN_TIMER          0x23 // Count_down_timer: game timer in seconds, counted by Game_loop
 
 // Sub-player movement flags (Plc_motion: Sce_flg; Plc_flg: Num). They are bits of the Sce_flg word
 // of the sub-player work and are the same constants as in EM_SUB.H, which cannot be included on its own.
 // @scd SCE_FLG flags
-#ifndef SCE_FLG_FOOT_PL0
-#define SCE_FLG_FOOT_PL0    (1UL << 0) // Spl_Scenario calls Foot_set_pl(pEm, 0, 0) on every call
-#define SCE_FLG_FOOT_PL1    (1UL << 1) // Spl_Scenario calls Foot_set_pl(pEm, 0, 1) on every call
-#define SCE_FLG_HOLD_STEP   (1UL << 2) // holds the current movement step; the routine chain does not advance
-#define SCE_FLG_DUAL_MOVE   (1UL << 3) // second Joint_move pass when the first has not reached its target
+#ifndef R_LOCK
+#define R_LOCK              (1UL << 0) // Spl_Scenario calls Foot_set_pl(pEm, 0, 0) on every call
+#define L_LOCK              (1UL << 1) // Spl_Scenario calls Foot_set_pl(pEm, 0, 1) on every call
+#define SCE_FLG_LOOP_ON     (1UL << 2) // holds the current movement step; the routine chain does not advance
+#define M_Q                 (1UL << 3) // second Joint_move pass when the first has not reached its target
 #define SCE_FLG_SKIP_GATE   (1UL << 4) // with SCE_FLG_SKIP_TOGGLE: skips the Routine_1 dispatch of this call
 #define SCE_FLG_SKIP_TOGGLE (1UL << 5) // inverted on every call; with SCE_FLG_SKIP_GATE the dispatch runs every other call
-#define SCE_FLG_NO_HOKAN    (1UL << 6) // Hokan_flg 0 (no interpolation) instead of 7 at the start of a move
-#define SCE_FLG_JOINT_HI    (1UL << 7) // joint move flag bit 16 and the Spd_get mode of a move
+#define H_N                 (1UL << 6) // Hokan_flg 0 (no interpolation) instead of 7 at the start of a move
+#define M_R                 (1UL << 7) // joint move flag bit 16 and the Spd_get mode of a move
 #define SCE_FLG_SPD_INIT    (1UL << 8) // one extra Spd_get call before the loop of Spl_sce_mv04
 #endif
 

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM29.C
  */
@@ -14,6 +15,7 @@
 #include "EM_SUB.H"
 #include "EM_SUB2.H"
 #include "ESP.H"
+#include "JOINT.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -22,6 +24,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 
 #define EF  ((EM29_FREE*)&pEm->Free[1]) // Em29 work variables kept in the enemy's generic Free[] area
 
@@ -178,7 +181,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         pEm->Pos_z = pH->Pos_z;
     }
 
-    if (G.Stop_flg & 0x20000000)
+    if (G.Stop_flg & STOP_ENEMY_MOVE)
     {
         return;
     }
@@ -208,7 +211,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
             EF->Foot_die_flg = 1;
             pEm->Life = -1;
             EF->Attribute |= EM29_ATTR_FOOT_KILLED;
-            pEm->Be_flg |= 0xA;
+            pEm->Be_flg |= (EM_BE_DYING | SC_AT);
             if (Em29_vib_cnt < 160)
             {
                 Pad_vib_set0(2, 0);
@@ -234,7 +237,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
     {
         if (EF->Spark_timer == 1)
         {
-            Dm_eff_disp(pEm, 6, 0, 0xC00);
+            Dm_eff_disp(pEm, 6, ESP_TYPE(0, 0), 0xC00);
         }
         EF->Spark_timer--;
     }
@@ -258,7 +261,7 @@ static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 0;
     pEm->Type |= 0x2000;
     pEm->Life = 10;
-    pEm->Be_flg |= 0x800000;
+    pEm->Be_flg |= EM_BE_EFF_CLUT_HI;
 
     Hold_info = 0;
     Hold_num = 0;
@@ -275,13 +278,13 @@ static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF->Foot_die_flg = 0;
     EF->Spark_timer = 0;
 
-    *(LONG*)&pEm->Move_no = 1;
-    Joint_move(pEm, Kan, Seq, 0x100);
+    SET_MOVE(pEm, 1, 0, 0);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
     pParts[2].Be_flg = 0;
     pParts[3].Be_flg = 0;
 
-    pEm->Be_flg |= 0x2000000;
+    pEm->Be_flg |= EM_BE_SUPER_MATRIX;
     pEm->Super_vector.vx = 0;
     pEm->Super_vector.vy = 0xC00;
     pEm->Super_vector.vz = 0;
@@ -301,9 +304,9 @@ static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Cdir_z = 0;
     Em29_Dir_set(pEm);
 
-    pEm->Be_flg |= 0x1C000000;
+    pEm->Be_flg |= EM_BE_HIT_PART_MASK;
 
-    pEm->Be_flg |= 2;
+    pEm->Be_flg |= EM_BE_DYING;
 
     Kage_work_set(&pEm->pKage_work, 0, 0, 0, &pEm->Pos_x);
     Em29_vib_cnt = 0;
@@ -326,7 +329,7 @@ static VOID Em29_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        if (Mot_play(pEm, 1, 0, 0))
+        if (Mot_play(pEm, 1, 0, JOINT_FWD))
         {
             if (!(Rnd() & 2))
             {
@@ -338,7 +341,7 @@ static VOID Em29_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 1:
-        if (pEm->Routine_2 -= Mot_play(pEm, 0, 0, 0))
+        if (pEm->Routine_2 -= Mot_play(pEm, 0, 0, JOINT_FWD))
         {
             if (!(Rnd() & 2))
             {
@@ -456,12 +459,12 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2++;
 
     case 1:
-        if (Mot_play(pEm, 2, 0, 0))
+        if (Mot_play(pEm, 2, 0, JOINT_FWD))
         {
             Em_init_super(pEm);
             Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x800);
 
-            pEm->Be_flg |= 0x2000;
+            pEm->Be_flg |= EM_BE_SND_RELATED;
 
             pEm->Timer0 = 0;
             pEm->Routine_2++;
@@ -469,7 +472,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        Mot_play(pEm, 3, 0, 0);
+        Mot_play(pEm, 3, 0, JOINT_FWD);
 
         z = -25200 - pEm->Pos_z;
         y = -1800 - pEm->Pos_y;
@@ -493,7 +496,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 EF->Attribute &= ~EM29_ATTR_GRAB_ACTIVE;
                 Hold_info &= ~(1 << EF->Target_no);
 
-                pEm->Be_flg &= ~0x2000;
+                pEm->Be_flg &= ~EM_BE_SND_RELATED;
 
                 *(LONG*)&pEm->Routine_0 = 1;
                 break;
@@ -555,7 +558,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 }
             }
 
-            pEm->Be_flg &= ~0x2000;
+            pEm->Be_flg &= ~EM_BE_SND_RELATED;
 
             *(LONG*)&pEm->Routine_0 = 0x301;
             if (Em29_vib_cnt < 160)
@@ -612,7 +615,7 @@ static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         Snd_se_enem(3, pEm);
-        pEm->Be_flg |= 0x3000000;
+        pEm->Be_flg |= (EM_BE_SUPER_TRANS | EM_BE_SUPER_MATRIX);
         pEm->Cdir_x = pH->Dir_x;
         pEm->Cdir_y = pH->Dir_y;
         pEm->Cdir_z = pH->Dir_z;
@@ -624,7 +627,7 @@ static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Pos_x = pH->Pos_x;
         pEm->Pos_y = pH->Pos_y;
         pEm->Pos_z = pH->Pos_z;
-        Mot_play(pEm, 2, 0, 0);
+        Mot_play(pEm, 2, 0, JOINT_FWD);
 
         if (G.Padd1_trg)
         {
@@ -679,7 +682,7 @@ static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             register HOLD_TBL* pH;           // grab-point entry for the current target slot
             register PARTS_W* pPl_Parts;     // player's part array, parent of the grab point
 
-            pEm->Be_flg &= ~0x1000000;
+            pEm->Be_flg &= ~EM_BE_SUPER_TRANS;
 
             pH = &Hold_tbl[EF->Target_no];
             pPl_Parts = G.Player.pSin_parts_ptr;
@@ -828,7 +831,7 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 2:
-        pEm->Routine_2 += Mot_play(pEm, 4, 0, 0);
+        pEm->Routine_2 += Mot_play(pEm, 4, 0, JOINT_FWD);
 
     case 3:
         pEm->Pos_y += pEm->Spd_y;
@@ -859,12 +862,12 @@ static VOID Em29_die1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Svec.vz = pEm->Pos_z;
         pParts[2].Be_flg = 1;
         pParts[3].Be_flg = 1;
-        Esp_call(0x100C00, 0, &GsIDMATRIX, &Svec);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 2), 0xC00), 0, &GsIDMATRIX, &Svec);
         pEm->Routine_2++;
 
     case 1:
         pEm->Move_cnt = 0;
-        Mot_play(pEm, 4, 0, 0);
+        Mot_play(pEm, 4, 0, JOINT_FWD);
     }
 }
 
@@ -882,20 +885,20 @@ static VOID Em29_Pl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(LONG*)&pEm->Move_no = 0;
-        Snd_se_stad(0x4000001, (VECTOR*)&pEm->Pos_x);
+        SET_MOVE(pEm, 0, 0, 0);
+        Snd_se_stad(SOUND_CORE_PL0, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
     case 1:
-        if (Joint_move(pEm, Kan, Seq, 0x400))
+        if (Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
-            *(LONG*)&pEm->Move_no = 1;
+            SET_MOVE(pEm, 1, 0, 0);
             pEm->Routine_2++;
         }
         break;
 
     case 2:
-        Joint_move(pEm, Kan, Seq, 0x400);
+        Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
     }
 }
 
@@ -904,12 +907,12 @@ static VOID Em29_Pl0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(LONG*)&pEm->Move_no = 15;
-        Snd_se_stad(0x4000001, (VECTOR*)&pEm->Pos_x);
+        SET_MOVE(pEm, 15, 0, 0);
+        Snd_se_stad(SOUND_CORE_PL0, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
     case 1:
-        Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, 0x400);
+        Joint_move(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, JOINT_LATE(JOINT_FWD, 0x400));
     }
 }
 
@@ -958,54 +961,54 @@ static ULONG Dm_eff(ENEMY_WORK* pEm, ULONG Wep_no)
 {
     switch (Wep_no)
     {
-    case 1:
+    case ITEM_01:
         break;
 
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-        Dm_eff_disp(pEm, 0, 16, 0x1000);
+    case ITEM_02:
+    case ITEM_03:
+    case ITEM_04:
+    case ITEM_05:
+    case ITEM_06:
+    case ITEM_07:
+    case ITEM_08:
+        Dm_eff_disp(pEm, 0, ESP_TYPE(0, 2), 0x1000);
         break;
 
-    case 9:
-    case 10:
-        Dm_eff_disp(pEm, 5, 4, 0x1300);
+    case ITEM_09:
+    case ITEM_10:
+        Dm_eff_disp(pEm, 5, ESP_TYPE(4, 0), 0x1300);
         break;
 
-    case 11:
-        Dm_eff_disp(pEm, 4, 9, 0x800);
+    case ITEM_11:
+        Dm_eff_disp(pEm, 4, ESP_TYPE(1, 1), 0x800);
         break;
 
-    case 12:
+    case ITEM_12:
         break;
 
-    case 13:
-        Dm_eff_disp(pEm, 0, 16, 0x1000);
+    case ITEM_13:
+        Dm_eff_disp(pEm, 0, ESP_TYPE(0, 2), 0x1000);
         break;
 
-    case 14:
+    case ITEM_14:
         EF->Spark_timer = 7;
         break;
 
-    case 15:
-        Dm_eff_disp(pEm, 0, 16, 0x1000);
+    case ITEM_15:
+        Dm_eff_disp(pEm, 0, ESP_TYPE(0, 2), 0x1000);
         break;
 
-    case 16:
-    case 17:
-        Dm_eff_disp(pEm, 5, 4, 0x1300);
+    case ITEM_16:
+    case ITEM_17:
+        Dm_eff_disp(pEm, 5, ESP_TYPE(4, 0), 0x1300);
         break;
 
-    case 18:
-        Dm_eff_disp(pEm, 0, 16, 0x1000);
+    case ITEM_18:
+        Dm_eff_disp(pEm, 0, ESP_TYPE(0, 2), 0x1000);
         break;
 
-    case 19:
-        Dm_eff_disp(pEm, 5, 4, 0x1300);
+    case ITEM_19:
+        Dm_eff_disp(pEm, 5, ESP_TYPE(4, 0), 0x1300);
     }
 }
 
@@ -1014,7 +1017,7 @@ static ULONG Dm_eff_disp(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Z)
     register PARTS_W* pParts = pEm->pSin_parts_ptr;   // this roach's own part array; part 0 anchors the effect
     SVECTOR Svec = { 0, 0, 0, 0 };                    // effect offset from the part origin
 
-    Esp_call((Id << 24) | (Type << 16) | Z, (SCHAR)(CHAR)Rnd() << 4, &pParts->Workm, &Svec);
+    Esp_call(ESP_BIT(Id, Type, Z), (SCHAR)(CHAR)Rnd() << 4, &pParts->Workm, &Svec);
 }
 
 static ULONG Dm_eff_explosion(ENEMY_WORK* pEm, PARTS_W* pP_ptr)

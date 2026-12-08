@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM30.H
  */
@@ -81,7 +82,7 @@ struct tagEM30_PARTS_FREE
 
 /*
     per-frame entry point. aims Root_ck at the player, or the flee point while EM30_EF_NIGE
-    is set; then, unless G.Stop_flg & 0x20000000, ticks the counters, runs the Routine_0
+    is set; then, unless G.Stop_flg & STOP_ENEMY_MOVE, ticks the counters, runs the Routine_0
     handler and the Em30_mgdm spray, turns part 3 toward the player, updates the eye gaze
     and morph on part 4, plays sequence sounds (not under EM30_EF_IKI) and does collision
 */
@@ -234,7 +235,7 @@ static VOID Em30_mv09_br(ENEMY_WORK* pEm);
 /*
     Routine_1 10, scripted change of form, started by Sce_free0 bit 0: walks, restores the
     models of parts 6 and 16, grows the body to full size while the morphs, eye and mouth
-    animate, then walks and clears Type bit 0x4000
+    animate, then walks and clears EM_TYPE_SCE_FLG
 */
 static VOID Em30_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

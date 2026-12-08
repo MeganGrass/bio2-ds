@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\CONFIG.H
  */
@@ -43,14 +44,40 @@ struct tagCNF_SPR
 #define CNF_GET_SPR(r, off) (Cnf_work[Cnf_st[(r)].Moji_tbl_top + (off)])
 #define Cnf_cdd Cnf_cursorx2
 
-/*
-    Cnf_status screen flags:
-    0x01 draw only the current row's sprites       0x02 hide the current row (never set here)
-    0x04 leaving from the option list              0x08 changing option row (partial fade out/in)
-    0x10 soft reset requested                      0x20 cheat state on
-    0x40 copy of Weapon_mugen bit 0               0x80 vibration-off selected
-    Bit 0x40 is the AUTO/MANUAL aim choice in the Japanese build and is not read in the others.
- */
+// Cnf_status bits. Config_init clears the byte, then seeds some of the settings in the last three.
+// Those three sit where SOUND_MODE_CHEAT, SOUND_MODE_MANUAL_AIM and SOUND_MODE_PAD_VIB do (def\FLAG.H),
+// but the two bytes are never copied into each other
+
+// the background tiles and scrolling rows are not drawn. Config_fade_out_wait sets it on entering the
+// key-config or colour row, which show a picture of their own, and clears it on leaving them
+#define CNF_STAT_HIDE_BG        (1 << 0)
+
+// would hide the current row's sprites (Config_main_trans tests it); nothing sets it
+#define CNF_STAT_HIDE_ROW       (1 << 1)
+
+// the option list is closing the screen (cancel, or confirm on exit). Config_padd_main ignores input
+// while it is set. closing with Select does not set it
+#define CNF_STAT_LEAVING        (1 << 2)
+
+// moving to the row in Cnf_mode_next: the fade states switch rows instead of leaving the screen, and
+// Config_padd_main ignores input. set by the row handlers, cleared by Config_fade_in_wait
+#define CNF_STAT_ROW_CHANGE     (1 << 3)
+
+// "yes" was confirmed on the reset row: Config_exit sets SYS_RESET
+#define CNF_STAT_SOFT_RESET     (1 << 4)
+
+// the infinite-ammo cheat is on. Config_init takes it from Weapon_mugen in the Japanese build and from
+// SOUND_MODE_CHEAT in the others; the button code on the key-config row toggles it together with the
+// MUGEN_CHEAT bits. while set, the AUTO and MANUAL sprites are drawn red
+#define CNF_STAT_CHEAT          (1 << 5)
+
+// Japanese build: the AUTO/MANUAL aim choice, taken from MUGEN_MANUAL_AIM, toggled with Start and
+// written back on confirm. the other builds set and clear it but never test it
+#define CNF_STAT_MANUAL_AIM     (1 << 6)
+
+// vibration "off" is selected on the vibration row: taken from SOUND_MODE_PAD_VIB when the row is
+// opened (the Japanese build also in Config_init), written back there on confirm
+#define CNF_STAT_PAD_VIB        (1 << 7)
 
 // Cnf_r_no state values (Config_tblj[] index)
 #define CNF_STATE_FADE_IN_WAIT   0  // Config_fade_in_wait
@@ -82,13 +109,13 @@ VOID Config_main(VOID);
 
 /*
     state 0: once Fade_status(0) reports the fade finished, reset fade 0 to a
-    zero rate, clear Cnf_status bit 0x08 and go to state 1
+    zero rate, clear CNF_STAT_ROW_CHANGE and go to state 1
  */
 VOID Config_fade_in_wait(VOID);
 
 /*
     state 2: start the fade-out on two successive frames, then go to state 3;
-    with Cnf_status bit 0x08 set the fade rate is 0xC00 instead of 0x1800, and
+    with CNF_STAT_ROW_CHANGE set the fade rate is 0xC00 instead of 0x1800, and
     only the area from y 48, 143 lines high, is faded unless the current or
     next row is 1 or 4
  */
@@ -96,7 +123,7 @@ VOID Config_fade_out_set(VOID);
 
 /*
     state 3: when the fade-out is done, set the current row's cursor sprite
-    flags to 5, then either (Cnf_status bit 0x08) switch to row Cnf_mode_next,
+    flags to 5, then either (CNF_STAT_ROW_CHANGE) switch to row Cnf_mode_next,
     starting the fade back in and going to state 0, or to state 5 when row 1 or
     4 is being entered, or else black the screen and go to state 4
  */
@@ -112,15 +139,15 @@ VOID Config_init(VOID);
 
 /*
     state 4: reload CORE01.TIM into VRAM, restore the saved VRAM rows and
-    scroll type, request a soft reset if Cnf_status bit 0x10 is set, set or
-    clear Sound_mode bit 0x40 from Weapon_mugen bit 0 and bit 0x20 from any
-    Weapon_mugen bit in 0xFFFFDF00, restore the room view unless SYS_CONFIG is
+    scroll type, request a soft reset if CNF_STAT_SOFT_RESET is set, set or
+    clear SOUND_MODE_MANUAL_AIM from MUGEN_MANUAL_AIM and SOUND_MODE_CHEAT from
+    any MUGEN_CHEAT bit of Weapon_mugen, restore the room view unless SYS_CONFIG is
     set, then signal task 0 and end this task
  */
 VOID Config_exit(VOID);
 
 /*
-    input dispatch, ignored while Cnf_status bit 0x04 or 0x08 is set: Select
+    input dispatch, ignored while CNF_STAT_LEAVING or CNF_STAT_ROW_CHANGE is set: Select
     starts the fade-out that leaves the screen, otherwise run the handler of
     the current row
  */

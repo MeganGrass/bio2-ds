@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ROOM.H
  */
@@ -124,7 +125,7 @@ VOID Set_stage(VOID);
 VOID Replace_rdt(VOID);
 
 /*
-    call each live enemy's routine once (Type bit 15 and Stop_flg bit 29
+    call each live enemy's routine once (EM_TYPE_STOP_FLG and STOP_ENEMY_MOVE
     cleared for the duration, then restored); if its Timer0 was nonzero,
     set Routine_0 to 4 with Routine_1, Move_no and Sce_flg taken from
     Timer0 and Timer1, and call it again

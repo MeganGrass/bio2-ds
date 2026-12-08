@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DIEDEMO.H
  */
@@ -64,7 +65,7 @@ VOID Die_demo_move(VOID);
 /*
     state 0; resets the Diedemo counters, picks Wait_ctr from Die_wait_tbl by the
     killing enemy's Id (and Type) when SYS_DIE_BLOOD is set, sets stop bit
-    0x02000000, STAT_PL_BUSY and STAT_CAM_LOCK, starts the timer-expired XA and pad
+    STOP_ROOM_TRANS, STAT_PL_BUSY and STAT_CAM_LOCK, starts the timer-expired XA and pad
     vibration or clears STAT_TIMER. Goes to state 1 if SYS_ALT_DEATH_FX and
     SYS_DIE_BLOOD are both set, else to state 2
  */
@@ -100,11 +101,11 @@ VOID Die_move_set_cut(VOID);
 VOID Die_move_set_cut_usual(VOID);
 
 /*
-    sets Be_flg bits 0x80000 / 8 on the active enemies from G.pEnemy[1] on. With
-    SYS_TIMER_EXPIRED all of them and the player get 0x80000; otherwise enemies
-    with any Type bit of 0xC400 get 0x80000, those within 7200 (XZ) of the dead
-    player or sub-player get 8, the others 0x80000 unless Id is 41; then the object
-    that G.Player.pEnemy_ptr (or G.pEnemy[1]->pEnemy_ptr) points at loses 0x80000
+    sets DISP_OFF / SC_AT on the active enemies from G.pEnemy[1] on. With
+    SYS_TIMER_EXPIRED all of them and the player get DISP_OFF; otherwise enemies
+    with any Type bit of EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | 0x400 get DISP_OFF, those within 7200 (XZ) of the dead
+    player or sub-player get SC_AT, the others DISP_OFF unless Id is 41; then the object
+    that G.Player.pEnemy_ptr (or G.pEnemy[1]->pEnemy_ptr) points at loses DISP_OFF
     and gains 8. In the sub-player case (Free2 bit 0) the player also gets 0x80000
     and G.pEnemy[1] loses it
  */

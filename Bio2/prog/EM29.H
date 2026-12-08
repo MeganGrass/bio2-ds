@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM29.H
  */
@@ -54,7 +55,7 @@ struct tagHOLD_TBL
 /*
     per-frame roach update. even while stopped: while any roach holds, the one
     in G.pEnemy[2] drives the vibration, and a holding roach is pinned to its
-    hold point. unless G.Stop_flg bit 29 is set, it then counts down
+    hold point. unless STOP_ENEMY_MOVE is set, it then counts down
     Damage_cnt and runs the routine and motion sound. while EM29_ATTR_FLYING
     is set (idle, run and fly set it; a landed grab clears it) it clamps x to
     -27000..-7300 and the roach can die underfoot (player within 550 with

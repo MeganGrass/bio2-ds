@@ -803,7 +803,7 @@ void headers_prompt(void)
         return;
     }
     snprintf(msg, sizeof(msg),
-             "scd cannot find the game headers (SCENARIO.H, FLAG.H, CONTROLLER.H). Without them a script cannot be checked, and the "
+             "scd cannot find the game headers (SCENARIO.H, FLAG.H, PAD_DEF.H). Without them a script cannot be checked, and the "
              "constant list stays empty.\n\nThey are in Bio2\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
              "folder that holds them now? It can be changed later in Tools > Options.",
              A.S.defdir[0] ? A.S.defdir : A.default_def);

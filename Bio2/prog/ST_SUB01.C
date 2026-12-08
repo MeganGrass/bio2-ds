@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB01.C
  */
@@ -20,9 +21,11 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "ST_SUB04.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 SHORT Move_x;   // pulse value 0..0x3F that colours the item box highlight lines
 USHORT sw;      // pulse direction of Move_x, non-zero = falling
@@ -62,7 +65,7 @@ VOID St_init01(VOID)
             (ULONG*)(ST_ITEM_IMG + pG->SaveData.Item_boxwork[(pSt->Ibox_sel + i) & 0x3F].Id * 0x4B0));
     } while (i != 0);
 
-    Fade_set(0x200, -0x1800, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
     do
     {
         Task_sleep(1);
@@ -72,7 +75,7 @@ VOID St_init01(VOID)
         St_disp_num();
         St_disp_equip();
         St_disp_message();
-        St_disp_name(0x10, 0xAF, 2, pG->SaveData.Item_work[pSt->Icursol_main].Id);
+        St_disp_name(0x10, 0xAF, MOJI_PRI(2), pG->SaveData.Item_work[pSt->Icursol_main].Id);
         St_disp_cursol0(pG->SaveData.Item_work[pSt->Icursol_main].Size);
     } while (Fade_status(0) == 0);
 }
@@ -104,13 +107,13 @@ VOID St_select_menu_m(VOID)
 
         St.Icursol_main = 1;
         (*pRtn)++;
-        Snd_se_stad(0x4040000, NULL);
+        Snd_se_stad(SOUND_CORE_CURSOR, NULL);
     }
     else
     {
         if ((G.Key_trg & (KEY_CONFIRM | KEY_CANCEL)) != 0)
         {
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             St.Sub_rtn0 = 0;
         }
     }
@@ -134,7 +137,7 @@ VOID St_select_item_m(VOID)
         c_old = (ULONG)pSt->Icursol_main;
         if ((INT)G.System_flg < 0)
         {
-            if (((pG->Padd1 & 0x2000) != 0) && ((INT)c_old < (INT)(pG->SaveData.Max_item_num - 1)))
+            if (((pG->Padd1 & PAD_RIGHT) != 0) && ((INT)c_old < (INT)(pG->SaveData.Max_item_num - 1)))
             {
                 if (pG->SaveData.Item_work[c_old].Size == 1)
                 {
@@ -142,7 +145,7 @@ VOID St_select_item_m(VOID)
                 }
                 pSt->Icursol_main++;
             }
-            if (((pG->Padd1 & 0x8000) != 0) && (ULONG)pSt->Icursol_main != 0 && (ULONG)pSt->Icursol_main != 10)
+            if (((pG->Padd1 & PAD_LEFT) != 0) && (ULONG)pSt->Icursol_main != 0 && (ULONG)pSt->Icursol_main != 10)
             {
                 if (pG->SaveData.Item_work[(ULONG)pSt->Icursol_main].Size == 2)
                 {
@@ -160,7 +163,7 @@ VOID St_select_item_m(VOID)
                 }
                 pSt->Icursol_main--;
             }
-            if ((pG->Padd1 & 0x4000) != 0)
+            if ((pG->Padd1 & PAD_DOWN) != 0)
             {
                 if ((INT)(ULONG)pSt->Icursol_main < (INT)(pG->SaveData.Max_item_num - 2))
                 {
@@ -171,7 +174,7 @@ VOID St_select_item_m(VOID)
                     pSt->Icursol_main = 1;
                 }
             }
-            if ((pG->Padd1 & 0x1000) != 0)
+            if ((pG->Padd1 & PAD_UP) != 0)
             {
                 if ((ULONG)pSt->Icursol_main >= 2 && (ULONG)pSt->Icursol_main != 10)
                 {
@@ -185,22 +188,22 @@ VOID St_select_item_m(VOID)
             }
             if (c_old != (ULONG)pSt->Icursol_main)
             {
-                Snd_se_stad(0x4040000, NULL);
+                Snd_se_stad(SOUND_CORE_CURSOR, NULL);
             }
         }
         if ((pG->Key_trg & KEY_CONFIRM) != 0)
         {
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             pSt->Sub_rtn1 = 1;
         }
         else if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             pSt->Sub_rtn0 = 0;
         }
         else if (ST_EXIT_TRG != 0 && St.Exit_flg == 1)
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             // state 1 is St_fade_out_wait, so St_fade_out_set is skipped and no fade-out is started
             St.Sub_rtn0 = 1;
         }
@@ -209,44 +212,44 @@ VOID St_select_item_m(VOID)
     case 1:
         if ((INT)G.System_flg < 0)
         {
-            if ((pG->Padd1 & 0x1000) != 0)
+            if ((pG->Padd1 & PAD_UP) != 0)
             {
-                Snd_se_stad(0x2140000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x14, SE_2D), NULL);
                 pSt->Sub_rtn1 = 2;
                 id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;
                 Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
                 break;
             }
-            if ((pG->Padd1 & 0x4000) != 0)
+            if ((pG->Padd1 & PAD_DOWN) != 0)
             {
-                Snd_se_stad(0x2140000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x14, SE_2D), NULL);
                 pSt->Sub_rtn1 = 3;
                 id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;
                 Pix_trans_pl(7, id, (ULONG*)(ST_ITEM_IMG + id * 0x4B0));
                 break;
             }
             // scrolling by five slots continues in case 2 at no_name_disp
-            if ((pG->Padd1 & 4) != 0)
+            if ((pG->Padd1 & PAD_L1) != 0)
             {
-                Snd_se_stad(0x4060000, NULL);
+                Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
                 nsel = pSt->Ibox_sel - 5;
                 goto no_name_disp;
             }
-            if ((pG->Padd1 & 8) != 0)
+            if ((pG->Padd1 & PAD_R1) != 0)
             {
-                Snd_se_stad(0x4060000, NULL);
+                Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
                 nsel = pSt->Ibox_sel + 5;
                 goto no_name_disp;
             }
         }
         if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
-            Snd_se_stad(0x4050000, NULL);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             pSt->Sub_rtn1 = 0;
         }
         else if ((pG->Key_trg & KEY_CONFIRM) != 0)
         {
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             pSt->Sub_rtn1 = 4;
         }
         break;
@@ -255,13 +258,13 @@ VOID St_select_item_m(VOID)
         pSt->Exit_flg = 0;
         if (pSt->Sub_rtn2++ >= 6)
         {
-            if ((pG->Padd1 & 0x1000) == 0)
+            if ((pG->Padd1 & PAD_UP) == 0)
             {
                 pSt->Sub_rtn1 = 1;
             }
             else
             {
-                Snd_se_stad(0x2140000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x14, SE_2D), NULL);
             }
             pSt->Ibox_moxe = 0;
             pSt->Sub_rtn2 = 0;
@@ -284,13 +287,13 @@ no_name_disp:
         {
             ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel - 1) & 0x3F].Id;  // id of the box entry scrolling in from above
 
-            if (box_id != 0)
+            if (box_id != ITEM_00)
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, St.Ibox_moxe + (pSt->Ibox_pos_y + 9), 6, box_id);
+                St_disp_name(pSt->Ibox_pos_x + 7, St.Ibox_moxe + (pSt->Ibox_pos_y + 9), MOJI_PRI(6), box_id);
             }
             else
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, St.Ibox_moxe + (pSt->Ibox_pos_y + 9), 6, 100);
+                St_disp_name(pSt->Ibox_pos_x + 7, St.Ibox_moxe + (pSt->Ibox_pos_y + 9), MOJI_PRI(6), ITEM_NO_ITEM);
             }
         }
         break;
@@ -299,13 +302,13 @@ no_name_disp:
         pSt->Exit_flg = 0;
         if (pSt->Sub_rtn2++ >= 6)
         {
-            if ((pG->Padd1 & 0x4000) == 0)
+            if ((pG->Padd1 & PAD_DOWN) == 0)
             {
                 pSt->Sub_rtn1 = 1;
             }
             else
             {
-                Snd_se_stad(0x2140000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x14, SE_2D), NULL);
             }
             pSt->Ibox_moxe = 0;
             pSt->Sub_rtn2 = 0;
@@ -325,13 +328,13 @@ no_name_disp:
         {
             ULONG box_id = (ULONG)pG->SaveData.Item_boxwork[(pSt->Ibox_sel + 5) & 0x3F].Id;  // id of the box entry scrolling in from below
 
-            if (box_id == 0)
+            if (box_id == ITEM_00)
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, 6, 100);
+                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, MOJI_PRI(6), ITEM_NO_ITEM);
             }
             else
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, 6, box_id);
+                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, MOJI_PRI(6), box_id);
             }
         }
         break;
@@ -344,14 +347,14 @@ no_name_disp:
 
     case 5:
         pSt->Exit_flg = 0;
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
             pSt->Sub_rtn1 = 1;
         }
         St_disp_cursol0((ULONG)pG->SaveData.Item_work[pSt->Icursol_main].Size);
         return;
     }
-    St_disp_name(0x10, 0xAF, 6, (ULONG)pG->SaveData.Item_work[pSt->Icursol_main].Id);
+    St_disp_name(0x10, 0xAF, MOJI_PRI(6), (ULONG)pG->SaveData.Item_work[pSt->Icursol_main].Id);
     St_disp_cursol0((ULONG)pG->SaveData.Item_work[pSt->Icursol_main].Size);
 }
 
@@ -390,7 +393,7 @@ VOID Exchange_item(VOID)
     sel_id = pG->SaveData.Item_boxwork[sel].Id;
     count_work = pG->SaveData.Item_boxwork[sel].Num;
     sel_num = (UCHAR)count_work;
-    if (sel_id >= 20 && sel_id < 32)
+    if (sel_id >= ITEM_20 && sel_id < ITEM_32)
     {
         // stack onto the cursor slot first
         if (sel_id == pG->SaveData.Item_work[main_idx].Id)
@@ -412,7 +415,7 @@ VOID Exchange_item(VOID)
             }
             goto num_add;
         }
-        if (pG->SaveData.Item_work[main_idx].Id == 0)
+        if (pG->SaveData.Item_work[main_idx].Id == ITEM_00)
         {
             count_work = 0;
 
@@ -426,7 +429,7 @@ VOID Exchange_item(VOID)
 num_add:
                         pG->SaveData.Item_work[main_idx].Num += sel_num;
 
-                        pG->SaveData.Item_boxwork[sel].Id = 0;
+                        pG->SaveData.Item_boxwork[sel].Id = ITEM_00;
                         pG->SaveData.Item_boxwork[sel].Num = 0;
                         pG->SaveData.Item_boxwork[sel].Size = 0;
 
@@ -444,7 +447,7 @@ num_add:
         if (pSt->Equip_item_no == main_idx)
         {
             pSt->Equip_item_no = 0x80;
-            pSt->Equip_item_id = 0;
+            pSt->Equip_item_id = ITEM_00;
         }
 
         space_num = Search_item(0);
@@ -470,10 +473,10 @@ num_add:
     case 1:
         space_num = Search_item(1);
 
-        if (space_num == 1 && pG->SaveData.Item_work[main_idx].Id == 0)
+        if (space_num == 1 && pG->SaveData.Item_work[main_idx].Id == ITEM_00)
         {
 no_space:
-            Mess_set(0xAF0010, 0xE400, 8, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 8, 0);
             pSt->Sub_rtn1 = 5;
         }
         else
@@ -486,10 +489,10 @@ no_space:
             if (pSt->Equip_item_no == main_idx)
             {
                 pSt->Equip_item_no = 0x80;
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
 
-            pG->SaveData.Item_work[main_idx].Id = 0;
+            pG->SaveData.Item_work[main_idx].Id = ITEM_00;
             Sort_item();
 
             Shift_item(1);
@@ -515,13 +518,13 @@ no_space:
             if (pSt->Equip_item_no == main_idx || pSt->Equip_item_no == main_idx - 1)
             {
                 pSt->Equip_item_no = 0x80;
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
 
-            pG->SaveData.Item_work[main_idx].Id = 0;
+            pG->SaveData.Item_work[main_idx].Id = ITEM_00;
             Sort_item();
 
-            pG->SaveData.Item_work[main_idx - 1].Id = 0;
+            pG->SaveData.Item_work[main_idx - 1].Id = ITEM_00;
             Sort_item();
         }
         else if (pG->SaveData.Item_work[main_idx].Size == 1)
@@ -529,13 +532,13 @@ no_space:
             if (pSt->Equip_item_no == main_idx || pSt->Equip_item_no == main_idx + 1)
             {
                 pSt->Equip_item_no = 0x80;
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
 
-            pG->SaveData.Item_work[main_idx].Id = 0;
+            pG->SaveData.Item_work[main_idx].Id = ITEM_00;
             Sort_item();
 
-            pG->SaveData.Item_work[main_idx].Id = 0;
+            pG->SaveData.Item_work[main_idx].Id = ITEM_00;
             Sort_item();
         }
 
@@ -559,7 +562,7 @@ no_space:
             if (pSt->Equip_item_no == main_idx || pSt->Equip_item_no == main_idx + 1)
             {
                 pSt->Equip_item_no = 0x80;
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
 
             pG->SaveData.Item_work[main_idx].Id = pG->SaveData.Item_work[main_idx + 1].Id = pG->SaveData.Item_boxwork[sel].Id;
@@ -580,7 +583,7 @@ no_space:
             if (pSt->Equip_item_no == main_idx || pSt->Equip_item_no == main_idx - 1)
             {
                 pSt->Equip_item_no = 0x80;
-                pSt->Equip_item_id = 0;
+                pSt->Equip_item_id = ITEM_00;
             }
 
             pG->SaveData.Item_work[main_idx].Id = pG->SaveData.Item_work[main_idx - 1].Id = pG->SaveData.Item_boxwork[sel].Id;
@@ -852,7 +855,7 @@ VOID St_disp_itembox(VOID)
 
     // down arrow
     setXY0(sp, Ibox_pos_tbl[22][0] + x, Ibox_pos_tbl[22][1] + y);
-    if ((pG->Padd1 & 0x4008) && pSt->Sub_rtn1)
+    if ((pG->Padd1 & (PAD_R1 | PAD_DOWN)) && pSt->Sub_rtn1)
     {
         setUV0(sp, 0x12, 0x64);
     }
@@ -865,7 +868,7 @@ VOID St_disp_itembox(VOID)
 
     // up arrow
     setXY0(sp, Ibox_pos_tbl[21][0] + x, Ibox_pos_tbl[21][1] + y);
-    if ((pG->Padd1 & 0x1004) && pSt->Sub_rtn1)
+    if ((pG->Padd1 & (PAD_L1 | PAD_UP)) && pSt->Sub_rtn1)
     {
         setUV0(sp, 0x12, 0x3C);
     }
@@ -944,11 +947,11 @@ VOID St_disp_itembox(VOID)
 
         if (pG->SaveData.Item_boxwork[(i + pSt->Ibox_sel) & 0x3F].Id)
         {
-            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, 6, pG->SaveData.Item_boxwork[(i + pSt->Ibox_sel) & 0x3F].Id);
+            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, MOJI_PRI(6), pG->SaveData.Item_boxwork[(i + pSt->Ibox_sel) & 0x3F].Id);
         }
         else
         {
-            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, 6, 100);
+            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, MOJI_PRI(6), ITEM_NO_ITEM);
         }
     } while (i);
 

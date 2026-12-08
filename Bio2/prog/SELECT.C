@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SELECT.C
  */
@@ -25,9 +26,10 @@
 #include "MONITOR.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 
 SELECT_SPRT_DEF Select_sprt_def[12] =    // rectangles of sprite slots 0..11: background pieces and cursor arrows 8, 9
 {
@@ -396,7 +398,7 @@ VOID Select_init(VOID)
     Main.Vloop = 2;
 
     Select_wk.pHeap = (UCHAR*)SELECT_HEAP_BASE;
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     Snd_sys_init2();
 
     pG = &G;
@@ -411,7 +413,7 @@ VOID Select_init(VOID)
     Snd_bgm_main();
     pG->pFree_work = pFree;
 
-    Snd_bgm_ctr(0x1000000);
+    Snd_bgm_ctr(BGM_CTR(BGM_MAIN, BGM_START));
     Snd_sys_core_set(0x15, 4);
     Select_bg_load();
     Main.Scrl_type = 1;
@@ -425,7 +427,7 @@ VOID Select_init(VOID)
     for (k = 0; k < 4; k++)
     {
         pG->pEnemy[k] = pEmTop;
-        pEmTop->Be_flg = 1;
+        pEmTop->Be_flg = EM_BE_ENABLED;
         pEmTop = (ENEMY_WORK*)((UCHAR*)pEmTop + Size);
         pG->pEnemy[k]->Id = Select_pl_init[k].Id;
     }
@@ -466,8 +468,8 @@ VOID Select_init(VOID)
         break;
     }
 
-    Fade_set(0x200, -0xC00, 7, 1);
-    Bg_set_mode(0, 0);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0xC00, FADE_MASK_RGB, 1);
+    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     pWk->Main_no = 1;
 }
 
@@ -690,7 +692,7 @@ VOID Select_bg_load(VOID)
     Cd_read(SELECT_B_TIM, SCRL_BUF, 0, (UCHAR*)"Select BG");
     Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR*)"Select\0\0\0\0\0");
 
-    *(USHORT*)&G.Ctpage = 0x0F1A; // Ctpage 0x1A and Cclut 0x0F packed into one halfword store
+    Set_Ctpage(26, 15);
     Select_mapping_tim(SELECT_HEAP_BASE);
 }
 
@@ -832,7 +834,7 @@ VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
 
     pEm->Spd_y = 0;
     pEm->Fpos_y = Select_dir_fpos[1][No];
-    *(UINT*)&pEm->Move_no = 0x0; // Move_no 0, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
+    SET_MOVE(pEm, 0, 0, 0);
 }
 
 VOID Select_cursor_move(VOID)
@@ -845,7 +847,7 @@ VOID Select_cursor_move(VOID)
         if (((G.Key_trg & KEY_CONFIRM) != 0) || ((G.Padd_trg & PAD_START) != 0))
         {
             pSel->Main_no = 3;
-            Snd_se_stad(0x4060000, NULL);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
             return;
         }
 
@@ -863,7 +865,7 @@ VOID Select_cursor_move(VOID)
                 Select_wk.Cursor_no = 3;
             }
             Select_pl_dir_set();
-            Snd_se_stad(0x4040000, NULL);
+            Snd_se_stad(SOUND_CORE_CURSOR, NULL);
         }
 
         // Right is refused for cursor 2 with LOCK_CURSOR3
@@ -876,7 +878,7 @@ VOID Select_cursor_move(VOID)
                 pSel->Cursor_no = 0;
             }
             Select_pl_dir_set();
-            Snd_se_stad(0x4040000, NULL);
+            Snd_se_stad(SOUND_CORE_CURSOR, NULL);
         }
     }
 
@@ -891,16 +893,16 @@ VOID Select_decide(VOID)
     pEm = G.pEnemy[Select_wk.Cursor_no];
     if (Select_wk.Cursor_no != 0)
     {
-        *(UINT*)&pEm->Move_no = 0x2; // Move_no 2, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
+        SET_MOVE(pEm, 2, 0, 0);
         pEm->Routine_2 = 3;
     }
     else
     {
-        *(UINT*)&pEm->Move_no = 0x1; // Move_no 1, Move_cnt 0, Hokan_flg 0, Mplay_flg 0
+        SET_MOVE(pEm, 1, 0, 0);
         pEm->Routine_2 = 1;
     }
 
-    Fade_set(0x100, -0x400, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_ADD), -0x400, FADE_MASK_RGB, 1);
     while (Fade_status(0) == 0)
     {
         Select_pl_move();
@@ -908,7 +910,7 @@ VOID Select_decide(VOID)
         Select_moji_ctrl();
         Task_sleep(1);
     }
-    Fade_set(0x200, 0xC00, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0xC00, FADE_MASK_RGB, 1);
     Select_wk.Main_no = 4;
 }
 
@@ -1046,8 +1048,8 @@ VOID Select_exit(VOID)
 
     G.Player.Id = Select_pl_init[Select_wk.Cursor_no].Id;
 
-    Bg_set_mode(2, 0);
-    Bg_set_mode(1, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
+    Bg_set_mode(BG_MODE_NONE, RGB(0, 0, 0));
     Main.Scrl_type = 0;
     Task_signal(0);
     Task_exit();
@@ -1353,23 +1355,23 @@ VOID Select_pl_move(VOID)
             {
             case 0:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
-                *(UINT*)&pEm->Move_no = 0;
+                SET_MOVE(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
                 *pRt = 1;
             case 1:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
-                    *(UINT*)&pEm->Move_no = 1;
+                    SET_MOVE(pEm, 1, 0, 0);
                     *pRt = 2;
                 }
                 break;
             case 2:
-                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 break;
             case 3:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     *pRt = 4;
@@ -1385,23 +1387,23 @@ VOID Select_pl_move(VOID)
             {
             case 0:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
-                *(UINT*)&pEm->Move_no = 0;
+                SET_MOVE(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
                 *pRt = 1;
             case 1:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
-                    *(UINT*)&pEm->Move_no = 1;
+                    SET_MOVE(pEm, 1, 0, 0);
                     *pRt = 2;
                 }
                 break;
             case 2:
-                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 break;
             case 3:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     *pRt = 4;
@@ -1417,10 +1419,10 @@ VOID Select_pl_move(VOID)
             switch (*pRt)
             {
             case 0:
-                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 break;
             case 1:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     *pRt = 2;
@@ -1436,23 +1438,23 @@ VOID Select_pl_move(VOID)
             {
             case 0:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
-                *(UINT*)&pEm->Move_no = 0;
+                SET_MOVE(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
                 *pRt = 1;
             case 1:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
-                    *(UINT*)&pEm->Move_no = 1;
+                    SET_MOVE(pEm, 1, 0, 0);
                     *pRt = 2;
                 }
                 break;
             case 2:
-                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 break;
             case 3:
-                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, 0x200);
+                ret = Joint_move(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_LATE(JOINT_FWD, 0x200));
                 if (ret != 0)
                 {
                     *pRt = 4;
@@ -1471,7 +1473,7 @@ VOID Select_fade_in(VOID)
 {
     if (Fade_status(0) != 0)
     {
-        Fade_set(0x200, 0, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
         Select_wk.Main_no = 2;
     }
 }
@@ -1480,8 +1482,8 @@ VOID Select_fade_out(VOID)
 {
     if (Fade_status(0) != 0)
     {
-        Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), NULL);
         Select_wk.Main_no = 5;
     }
 }
@@ -1690,7 +1692,7 @@ ULONG Select_moji_print(LONG Wait, UCHAR* pStr, ULONG* pEnd)
             pM->Col = 0;
             pM->Row++;
         }
-        Snd_se_stad(0x4100000, NULL);
+        Snd_se_stad(SOUND_CORE_TYPE, NULL);
 
         pM->pCur++;
         if ((Wait != 0) && (printed != 0))

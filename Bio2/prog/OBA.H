@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OBA.H
  */
@@ -17,7 +18,8 @@
     cylinder-vs-cylinder hit check between every hit box of pEm1 and pEm2;
     pushes pEm2 out of pEm1 along X/Z and stores pEm1's Work_no in its
     At_em_no; returns 1 if any pair collided. does nothing if either has
-    Be_flg bit 1, both have bit 12, or pEm2 has bit 2. with pEm1 bit 20 the
+    EM_BE_DYING, both have EM_BE_GRAPPLE_OK, or pEm2 has EM_BE_FALLING. with
+    EM_BE_EM37_STATE on pEm1 the
     push is limited to 100, except that a positive X push over 100 is left
     as is and sets the Z push to 100
  */
@@ -25,20 +27,20 @@ ULONG Oba_ck_hit(ENEMY_WORK* pEm1, ENEMY_WORK* pEm2);
 
 /*
     point (cylinder of radius R / half-height H) vs. the hit boxes of every
-    character in G.pEnemy with Be_flg bit 0 set and bit 1 clear; returns on
+    character in G.pEnemy with EM_BE_ENABLED set and EM_BE_DYING clear; returns on
     the first hit: 2 for the player, 1 for another character, 0 if nothing
  */
 ULONG Oba_ck_em_at(SVECTOR* pPos, LONG R, LONG H);
 
 /*
     returns 1 if pEm1 placed at pV would touch pEm2 (first hit box of each).
-    0 if either has Be_flg bit 1 or both have bit 12
+    0 if either has EM_BE_DYING or both have EM_BE_GRAPPLE_OK
  */
 ULONG Oba_ck_only(VECTOR* pV, ENEMY_WORK* pEm1, ENEMY_WORK* pEm2);
 
 /*
     rotate every hit box offset by the body Y direction (and by pSuper when
-    Be_flg bit 25 is set), store it in Atw_x/Atw_z and place the box centres
+    EM_BE_SUPER_MATRIX is set), store it in Atw_x/Atw_z and place the box centres
     around pPos
  */
 VOID Oba_set_ofs(ENEMY_WORK* pEm, VECTOR* pPos);
@@ -58,7 +60,7 @@ VOID Oba_ck_em2(ENEMY_WORK* pEm);
 /*
     collision against the room's SCA (static collision) data, using Atd[0]
     and its W as radius, with Sc_id | 0x1000000 as the Sca_ck_hit flags; sets
-    Sca_info and pSca_hit_data and clears Be_flg bit 14. when Be_flg bit 3 is set or
+    Sca_info and pSca_hit_data and clears EM_BE_TERRAIN. when SC_AT is set or
     pEm is on an object, only clears Sca_info. always saves Atd[0] X/Z in
     Sca_old_x/z
  */

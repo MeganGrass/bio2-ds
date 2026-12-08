@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCA.H
  */
@@ -67,7 +68,7 @@ ULONG Sca_get_area(LONG X, LONG Z, LONG Sx, LONG Sz);
 ULONG Sca_ck_hit(VECTOR* pPos, LONG R, ULONG Floor, ULONG Flg);
 
 /*
-    tests an object model's box (nothing if Be_flg bit 3 is set) against
+    tests an object model's box (nothing if OM_NO_HIT_TEST is set) against
     the map entries of its area that have Id bit 0x4000, none of the Flg
     bits and the model's floor, all as boxes. returns bit 2 for shape 10,
     bit 0 for any other shape; for those, a nonzero Flg also pushes the
@@ -227,7 +228,7 @@ ULONG Sca_hit_slope(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
     the enemy in Routine_1 7 (26 when Routine_0 is 4) with Routine_2 0,
     sets Timer0 to the facing, Timer1 to the floor levels - 1 and Timer2
     to 0 or 1 from the end entered and Type bit 4, moves Atd[0] to R
-    outside that end, sets Be_flg bit 3 and STAT_PL_BUSY, and returns 1
+    outside that end, sets SC_AT and STAT_PL_BUSY, and returns 1
 */
 ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 

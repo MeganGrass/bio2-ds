@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM27.H
  */
@@ -49,7 +50,7 @@ struct tagEM27_FREE
 
 /*
     per-frame entry: sets the route point toward the player (Root_ck); then,
-    unless G.Stop_flg bit 29 is set, counts down Damage_cnt, runs the
+    unless STOP_ENEMY_MOVE is set, counts down Damage_cnt, runs the
     Routine_0 handler, shifts the facing history (Drf_*), plays the motion
     sound and does the box placement and scenery collision
  */

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OMA.H
  */
@@ -20,19 +21,19 @@
 // fields line up with ENEMY_WORK, and some code accesses objects through an ENEMY_WORK pointer
 struct tagOBJ_MODEL_WORK
 {
-    ULONG Be_flg;                   // OM_* bits (bit0 live, bit1 no-collide, bit7 pushable, bit8 climbable, ...)
+    ULONG Be_flg;                   // OM_* bits (OM_ENABLED live, OM_NO_COLLISION no-collide, OM_PLAYER_PUSH pushable, OM_MV climbable, ...)
     UCHAR Routine_0;                // box fall state (Om_move_box); cleared by Om_init with Routine_1-3
     UCHAR Routine_1;                // box fall frame counter
     UCHAR Routine_2;
     UCHAR Routine_3;
-    UCHAR Id;                       // OM_ID_*: 0 normal, 1 water, 2 pushable box
+    UCHAR Id;                       // NORMAL_OM 0 normal, MIZU 1 water, OM_BOX 2 pushable box
     UCHAR Sc_id;                    // ENEMY_WORK.Sc_id slot
     UCHAR At_obj_no;                // set to 0xFF by Sce_work_clr_at; script member access
     UCHAR At_sce_no;                // set to 0xFF by Sce_work_clr_at; script member access
     UCHAR Work_no;                  // ENEMY_WORK.Work_no slot
     UCHAR At_em_no;                 // Work_no of the last character Oma_ck_oba found in contact
     USHORT At_em_flg;               // ENEMY_WORK.At_em_flg slot
-    ULONG Attribute;                // OM_* attribute bits (bit1 semi-transparent, bit4 unlit)
+    ULONG Attribute;                // attribute bits, group OM_ATTR (SEMI_ON semi-transparent, LIGHT_OFF unlit)
     ULONG* pTmd;                    // GT3 TMD object header
     ULONG* pPacket;                 // GT3 packets
     ULONG* pTmd2;                   // GT4 TMD object header
@@ -87,7 +88,7 @@ extern SHORT Down_add_Spl_tbl[32];    // sub-player/enemy jump-down probe distan
     Flg 1: push the object out of the enemy
     Flg 2: hit test only
 
-    returns 1 on contact (always 0 if pEm Be_flg bit 6 or pOm Be_flg bit 1
+    returns 1 on contact (always 0 if pEm has EM_BE_OBJ_INTERACT or pOm Be_flg OM_NO_COLLISION
     is set). for Flg 0/1 also stores the object index in pEm->At_obj_no and
     pEm->Work_no in pOm->At_em_no
  */
@@ -96,8 +97,8 @@ ULONG Oma_ck_oba(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Flg);
 /*
     object vs. object: push pOm2 out of pOm
 
-    returns 1 on contact; no push (0) if either has Be_flg bit 6 or both
-    have bit 21. pOm2 is pushed vertically if the vertical overlap began this
+    returns 1 on contact; no push (0) if either has Be_flg OM_SKIP_OM_HIT or both
+    have OM_NO_MUTUAL_HIT. pOm2 is pushed vertically if the vertical overlap began this
     frame, otherwise along X or Z
  */
 ULONG Oma_ck_om(OBJ_MODEL_WORK* pOm, OBJ_MODEL_WORK* pOm2);
@@ -177,10 +178,10 @@ ULONG Omd_in_check(VECTOR* pVec, OBJ_MODEL_WORK* pOm, LONG R, ULONG Flg);
 ULONG Oma_obj_ck_all(VECTOR* pPos, ENEMY_WORK* pEm);
 
 /*
-    first object model without Be_flg bit 1 (the live bit is not tested) whose
+    first object model without OM_NO_COLLISION (OM_ENABLED is not tested) whose
     XZ box, grown by pEm's W, contains pV and that passes a height test; the
     test subtracts pV->vy from the object's X, not its Y. NULL if none or if
-    pEm Be_flg bit 6 is set
+    pEm has EM_BE_OBJ_INTERACT
  */
 OBJ_MODEL_WORK* Oma_hit_ck_all(VECTOR* pV, ENEMY_WORK* pEm);
 

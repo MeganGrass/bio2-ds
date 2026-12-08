@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM3E.H
  */
@@ -28,8 +29,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
     first-frame setup: goes to Routine_0 2, applies motion 0, sets Neck_no to
-    0, disables the collision boxes (nOba 0) and shadow, sets Be_flg bits
-    0xA and EM_TYPE_INIT_DONE and clears the first ten ENEMY_FREE words
+    0, disables the collision boxes (nOba 0) and shadow, sets EM_BE_DYING,
+    SC_AT and EM_TYPE_SCE_FLG and clears the first ten ENEMY_FREE words
  */
 static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

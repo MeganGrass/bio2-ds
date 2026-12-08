@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ROOT_CK.C
  */
@@ -38,21 +39,21 @@ UCHAR Root_ck(ENEMY_WORK* pEm, VECTOR* Dest, UCHAR Dest_area, UCHAR Mode)
     pEm->Root_ck_cnt = cnt;
     if ((cnt & 0x80) == 0)
     {
-        pEm->Status_flg &= 0xF7FF;
+        pEm->Status_flg &= ~STATUS_FLG_ROOT_CK;
         line_hit = Sca_ck_line((VECTOR*)((INT)pEm->pSin_parts_ptr[pEm->Neck_no].Workm.t), (VECTOR*)((INT)G.Player.pSin_parts_ptr[G.Player.Neck_no].Workm.t), 0x2000, 1);
         if (line_hit == 0)
         {
-            pEm->Status_flg |= 0x800;
+            pEm->Status_flg |= STATUS_FLG_ROOT_CK;
         }
     }
 
-    if ((pEm->Type & 0x1000) != 0)
+    if ((pEm->Type & EM_TYPE_ROOTCK_OFF) != 0)
     {
         pEm->Dest_x = (SHORT)Dest->vx;
         pEm->Dest_z = (SHORT)Dest->vz;
         return 2;
     }
-    if (((pEm->Type & 0x4000) != 0) || ((pEm->Root_ck_cnt & 0x80) != 0))
+    if (((pEm->Type & EM_TYPE_SCE_FLG) != 0) || ((pEm->Root_ck_cnt & 0x80) != 0))
     {
         return 2;
     }

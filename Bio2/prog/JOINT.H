@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\JOINT.H
  */
@@ -13,6 +14,14 @@
 
 #include "DEF\TYPES.H"
 #include <LIBGTE.H>
+
+// last argument (Late_flg) of Joint_move, Joint_move2 and Joint_move_p: playback direction in the high half,
+// blend rate (4096 = 1.0) in the low half. any non-zero high half plays the sequence from its end
+#define JOINT_FWD           0
+#define JOINT_REV           1
+#define JOINT_LATE_DIR      0xFFFF0000
+#define JOINT_LATE_RATE     0xFFFF
+#define JOINT_LATE(dir, rate)   ((rate) | ((dir) << 16))
 
 // A MATRIX rotation part (3x3 shorts plus pad) viewed as five words.
 typedef struct { ULONG w[5]; } MAT_ROT_W;
@@ -124,7 +133,7 @@ struct tagJOINT_P
 /*
     builds pEm's root matrix (rotation, optional super matrix and Size scale),
     sets up lighting and processes its present parts. if pPos is inside the
-    current cut area and Be_flg bit 19 is clear, all go through
+    current cut area and DISP_OFF is clear, all go through
     ko_joint_trans2; otherwise only parts with Be_flg 0x9000 do and the rest
     are only transformed (ko_joint_trans3)
  */
@@ -249,7 +258,7 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2);
 
 /*
     sets pEm->pNow_seq to the entry for Move_no / Move_cnt (counted from the
-    end when Late_flg's high half is non-zero) and returns J_seq's result.
+    end for JOINT_REV, see JOINT_LATE()) and returns J_seq's result.
     J_seq works on G.pEm
  */
 ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_flg);
@@ -273,7 +282,7 @@ VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late);
 /*
     re-presets all the player's part packets, if the player has a TMD. part 11
     is pointed at the gpPl_* TMDs and packets meanwhile and then restored.
-    for player Id 0 or 2 with Common_flg bit 0x3E set, also runs Texture_Move
+    for player Id 0 or 2 with COMMON_FLG_PL_TEX set, also runs Texture_Move
     on part 0
  */
 VOID Pl_set_packet(VOID);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OM.H
  */
@@ -16,7 +17,7 @@
 
 struct tagCC_PARTS_WORK
 {
-    UCHAR Cc_ctr;               // control/step byte: 0x80 = colour-change active, 0x40 = texture-change active, low bits select the step mode
+    UCHAR Cc_ctr;               // control/step byte: COL_CHG = colour-change active, 0x40 = texture-change active, low bits select the step mode
     UCHAR Cc_cnt;               // running frame counter driving the current step
     UCHAR Cc_wait;              // frames held per step
     UCHAR Cc_num;               // number of colour / texture frames; in mode 0, the frame shown
@@ -64,7 +65,7 @@ VOID Tex_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp);
 /*
     per-frame colour/texture animation: update each part's source rect and
     DR_MOVE and queue the DR_MOVE into Ot2. a part with neither Cc_ctr bit
-    0x80 nor 0x40 still has its DR_MOVE queued, without being rebuilt
+    COL_CHG nor 0x40 still has its DR_MOVE queued, without being rebuilt
  */
 VOID Tex_ctr(VOID);
 
@@ -94,7 +95,7 @@ VOID Om_move(VOID);
 /*
     for each live, not hidden, object of the room: build its world matrix,
     draw it (water, bomb effect, unlit or lit; non-water models only when in
-    the current cut or Be_flg bit 4 is set), then record its position and
+    the current cut or OM_FORCE_DRAW is set), then record its position and
     hit-box centre as the previous-frame values. each bomb-effect draw adds 1
     to the part's bomb Cnt0 and disables the object when the whole halfword is
     30. bit 15 is not masked off for that test, so from the 0x8000 that

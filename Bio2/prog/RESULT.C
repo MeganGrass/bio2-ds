@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\RESULT.C
  */
@@ -22,10 +23,10 @@
 #include "SLD.H"
 #include "SND.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
 #include "DEF\SPR_RESULT.H"
 
 // state handlers, by Result_ctl.State
@@ -92,16 +93,16 @@ VOID Result_init(VOID)
         pMoji->Flg = 0;
         pMoji--;
     } while (pMoji != &Result_moji[-1]);
-    Bg_set_mode(2, 0);
+    Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     Cd_read(RESULT_TIM, SCRL_BUF, 0, (UCHAR*)"Result");
     Task_sleep(1);
     Cd_read(RES_MOJI_TIM, RESULT_MOJI_TIM_BUF, 0, (UCHAR*)"Result Moji");
-    *(USHORT*)&G.Ctpage = 0x1B15;
+    Set_Ctpage(21, 27);
     Mapping_tim(RESULT_MOJI_TIM_BUF);
     Task_sleep(1);
-    Fade_set(0x200, -0x200, 7, 1);
+    Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x200, FADE_MASK_RGB, 1);
     Main.Scrl_type = 1;
-    Bg_set_mode(0, 0);
+    Bg_set_mode(BG_MODE_ROOM, RGB(0, 0, 0));
     Result_ctl.State = 1;
 }
 
@@ -140,7 +141,7 @@ VOID Result_rank_main(VOID)
     done = Result_rank_timeline();
     if (done != 0 && (G.Padd1_trg & (PAD_START | PAD_SQUARE | PAD_X | PAD_CIRCLE)) != 0)
     {
-        Fade_set(0x200, 0x400, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x400, FADE_MASK_RGB, 1);
         Result_ctl.State = 3;
     }
 }
@@ -153,7 +154,7 @@ VOID Result_score_main(VOID)
     if (done != 0 && (G.Padd1_trg & (PAD_START | PAD_SQUARE | PAD_X | PAD_CIRCLE)) != 0)
     {
         Snd_bgm_fade_ON(0x5A, 0x18);
-        Fade_set(0x200, 0x400, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0x400, FADE_MASK_RGB, 1);
         Result_ctl.Sel = 3;
         Result_ctl.Timer = 0x5A;
     }
@@ -172,7 +173,7 @@ VOID Result_bgm_end(VOID)
             pMoji->Flg = 0;
             pMoji--;
         } while (pMoji != &Result_moji[-1]);
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
     }
     pTimer = &Result_ctl.Timer;
     old = *pTimer;
@@ -201,10 +202,10 @@ VOID Result_exit(VOID)
         pEx = (RESULT_EX*)G.ExData;
         if (pEx->Valid != 0)
         {
-            Bg_set_mode(2, 0);
+            Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         }
-        Fade_set(0x200, 0, 7, 1);
-        Fade_adjust(0, 0x7FFF, 0xFFFFFF, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x7FFF, RGB(255, 255, 255), NULL);
         if (pEx->Valid != 0)
         {
             Result_inittbl_load();
@@ -817,5 +818,5 @@ static const UCHAR init_tbl_mess[12] =    // result table initialiser message
 VOID Result_inittbl_load(VOID)
 {
     Cd_read(INIT_TBL_DAT, RESULT_INIT_TBL_BUF, 0, (UCHAR*)init_tbl_mess);
-    memcpy16((ULONG*)&G.SaveData, RESULT_SAVE_INIT_SRC, 0x798);
+    memcpy16((ULONG*)&G.SaveData, RESULT_SAVE_INIT_SRC, sizeof(SAVE_DATA));
 }

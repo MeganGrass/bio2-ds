@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ESP_R.C
  */
@@ -32,6 +33,8 @@
 #include "SND.H"
 #include "SUB.H"
 #include "LIB\DIV_CK.H"
+#include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 
 const ATTACK_WORK Esp_aw_0e = { -200, 0, 100, 50 };    // Esp_0e attack box
 
@@ -105,7 +108,7 @@ VOID Esp_05(VOID)
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (water != 0 && water < pESP->Pos_y)
     {
-        Esp_call3(pESP->Mag | 0x1A010000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x1A, ESP_TYPE(1, 0), pESP->Mag), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         pEsp = pESP;
         pEsp->Routine1 = 0;
         pEsp->Routine0 = 0;
@@ -164,10 +167,10 @@ VOID Esp_07(VOID)
     vec.vx = pESP->Pos_x;
     vec.vy = pESP->Pos_y;
     vec.vz = pESP->Pos_z;
-    bits = (bits << 16) + 1;
+    bits = (bits << SE_NO_SFT) + SE_3D;
     if ((SCHAR)pESP->Padd0 != 0)
     {
-        Snd_se_stad(0x31F0001, &vec);
+        Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x1F, SE_3D), &vec);
     }
     else
     {
@@ -207,7 +210,7 @@ VOID Esp_0a(VOID)
     pESP->Anm_cnt = (UCHAR)pESP->Free3;
     pAnm = pESP->pAnmseq + pESP->Anm_cnt;
     pESP->Anm_time = pAnm->Time;
-    if (pESP->Type != 6)
+    if (pESP->Type != ESP_TYPE(6, 0))
     {
         pESP->Speed_z = (SHORT)((Rnd() % 4) * 5);
         pESP->Speed_y = (SHORT)(pESP->Speed_y + (Rnd() % 3) * -10);
@@ -238,12 +241,11 @@ VOID Esp_0c(VOID)
             pESP->Padd0++;
             if ((SCHAR)pESP->Padd0 > 5)
             {
-                uRet = Esp_call3((ULONG)pESP->Id << 24 | (ULONG)pESP->Type << 16 |
-                    (pESP->Mag * 800) / 1000, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+                uRet = Esp_call3(ESP_BIT((ULONG)pESP->Id, (ULONG)pESP->Type, (pESP->Mag * 800) / 1000), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             }
             else
             {
-                uRet = Esp_call3((ULONG)pESP->Id << 24 | (ULONG)pESP->Type << 16 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+                uRet = Esp_call3(ESP_BIT((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             }
             if (uRet < 0xFF)
             {
@@ -267,7 +269,7 @@ VOID Esp_0c(VOID)
     {
         if (pESP->Anm_cnt == pESP->Free0)
         {
-            uRet = Esp_call3((ULONG)pESP->Id << 24 | (ULONG)pESP->Type << 16 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+            uRet = Esp_call3(ESP_BIT((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             if (uRet < 0xFF)
             {
                 pNew = &Esp[uRet];
@@ -309,9 +311,9 @@ VOID Esp_0e(VOID)
         tvec.vx = pESP->Pos_x;
         tvec.vy = pESP->Pos_y;
         tvec.vz = pESP->Pos_z;
-        Snd_se_stad(0x1100001, &tvec);
+        Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x10, SE_3D), &tvec);
         pHit = PL_Hit_em(&G.Player);
-        Pos_em_at_ck((VECTOR*)&pHit->Atd[0], pESP->DirY, &Aw, 0x3000E);
+        Pos_em_at_ck((VECTOR*)&pHit->Atd[0], pESP->DirY, &Aw, 0x30000 | ITEM_14);
         extra_z = 0;
         if (pHit->Atd[0].Y > tvec.vy)
         {
@@ -338,7 +340,7 @@ VOID Esp_0e(VOID)
         do
         {
             count--;
-            bRet = Esp_call3(0x6012600, (SHORT)dir, (MATRIX*)pESP->m, &svec);
+            bRet = Esp_call3(ESP_BIT(0x06, ESP_TYPE(1, 0), 0x2600), (SHORT)dir, (MATRIX*)pESP->m, &svec);
             if (bRet < 0xFF)
             {
                 pEsp = &Esp[bRet];
@@ -354,24 +356,24 @@ VOID Esp_0e(VOID)
             svec.vy += 0x1B0;
             svec.vx -= (SHORT)step_x;
         } while (count != 0);
-        Fade_set(0x100, 0, 7, 1);
-        Fade_adjust(0, 0x2000, 0x808080, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_ADD), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x2000, RGB(128, 128, 128), NULL);
         break;
     case 1:
-        Fade_adjust(0, 0x1800, 0x808080, NULL);
+        Fade_adjust(0, 0x1800, RGB(128, 128, 128), NULL);
         break;
     case 2:
-        Fade_adjust(0, 0x1600, 0x808080, NULL);
+        Fade_adjust(0, 0x1600, RGB(128, 128, 128), NULL);
         break;
     case 3:
         Fade_off(0);
         goto next;
     case 4:
-        Fade_set(0x100, 0, 7, 1);
-        Fade_adjust(0, 0x1400, 0x808080, NULL);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_ADD), 0, FADE_MASK_RGB, 1);
+        Fade_adjust(0, 0x1400, RGB(128, 128, 128), NULL);
         break;
     case 5:
-        Fade_adjust(0, 0x1200, 0x808080, NULL);
+        Fade_adjust(0, 0x1200, RGB(128, 128, 128), NULL);
         break;
     case 6:
         Fade_off(0);
@@ -401,7 +403,7 @@ VOID Esp_0f(VOID)
     if (ground != 0 && ground < pESP->Pos_y)
     {
         pESP->Pos_y += 500;
-        Esp_call3(0x1A051C00, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x1A, ESP_TYPE(5, 0), 0x1C00), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 
         ESP_TBLJ_CALL(pESP->Free0 + (SCHAR)pESP->Padd0);
         return;
@@ -413,9 +415,9 @@ VOID Esp_0f(VOID)
     ground = Sca_get_ground(&tvec, 2, 0x2000, 0);
     ESP_GROUND_Y(pESP) = ground - 10;
     tvec.vy += 1000;
-    attack = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(SCHAR)pESP->Padd0 + 0x30009);
+    attack = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(SCHAR)pESP->Padd0 + (0x30000 | ITEM_09));
     tvec.vy -= 2000;
-    attack += Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(SCHAR)pESP->Padd0 + 0x30009);
+    attack += Pos_em_at_ck(&tvec, pESP->DirY, &Aw, (LONG)(SCHAR)pESP->Padd0 + (0x30000 | ITEM_09));
     if (attack != 0 || pESP->Free2 == 0)
     {
         pESP->Be_flg |= 0x80;
@@ -466,7 +468,7 @@ VOID Esp_11(VOID)
     SSEQUENCE* pAnm;   // animation step selected by Anm_cnt (its Time reloads Anm_time)
     LONG r;            // random draw for the Free2 timer (10..12)
 
-    pESP->Padd0 = (CHAR)(G.Player.Type - 9);
+    pESP->Padd0 = (CHAR)(G.Player.Type - ITEM_09);
     pESP->Routine0 = 0x16;
     pESP->Routine1 = 0x0F;
     pESP->Be_flg = 0xB403;
@@ -474,7 +476,7 @@ VOID Esp_11(VOID)
     pESP->Anm_cnt = 0x12;
     pAnm = pESP->pAnmseq + pESP->Anm_cnt;
     pESP->Anm_time = pAnm->Time;
-    if ((G.Player.Type & 0x1F) == 9)
+    if ((G.Player.Type & 0x1F) == ITEM_09)
     {
         r = Rnd();
         pESP->Free2 = (UCHAR)(r % 3 + 10);
@@ -576,7 +578,7 @@ VOID Esp_15(VOID)
     {
         if ((pESP->Free0 & 1) == 0 && (pESP->Pos_x + pESP->Pos_y + pESP->Pos_z) != 0)
         {
-            Esp_call3(((ULONG)pESP->Mag + 0xB00) | 0x3090000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+            Esp_call3(ESP_BIT(0x03, ESP_TYPE(1, 1), (ULONG)pESP->Mag + 0xB00), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         }
         pESP->Free0--;
     }
@@ -585,12 +587,12 @@ VOID Esp_15(VOID)
 VOID Esp_16(VOID)
 {
     // Mag is widened to LONG before the *150/100 scale
-    Esp_call3((((LONG)pESP->Mag * 150) / 100) | 0x30B0000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Esp_call3(ESP_BIT(0x03, ESP_TYPE(3, 1), ((LONG)pESP->Mag * 150) / 100), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
 VOID Esp_17(VOID)
 {
-    Esp_call3(0x30A1800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Esp_call3(ESP_BIT(0x03, ESP_TYPE(2, 1), 0x1800), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
 const ATTACK_WORK Esp_aw_18 = { -800, 0, 400, 200 };    // Esp_18 attack box
@@ -620,7 +622,7 @@ VOID Esp_18(VOID)
     tvec.vy = pESP->Pos_y;
     tvec.vz = pESP->Pos_z;
     // a slot cleared by the bounds checks above still goes through the tests below
-    hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x30011);
+    hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x30000 | ITEM_17);
     if (hit != 0)
     {
         G.Wep_hit_pos.vx = pESP->Pos_x;
@@ -632,7 +634,7 @@ VOID Esp_18(VOID)
     {
         tvec.vy = Sca_get_ground(&tvec, 2, 0x2000, 0);
         ESP_GROUND_Y(pESP) = tvec.vy - 10;
-        hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x20011);
+        hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x20000 | ITEM_17);
         if (hit != 0)
         {
             ESP_TBLJ_CALL(pESP->Free0);
@@ -766,7 +768,7 @@ VOID Esp_1d(VOID)
     else if (pESP->Speed_x > 0x3C && pESP->Free0 % 0xF == 0)
     {
         // Mag is a USHORT, widened to LONG before the <<2/5 scale
-        bRet = Esp_call3((((LONG)pESP->Mag << 2) / 5) | 0x5040000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        bRet = Esp_call3(ESP_BIT(0x05, ESP_TYPE(4, 0), ((LONG)pESP->Mag << 2) / 5), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         if (bRet < 0xFF)
         {
             Esp[bRet].Padd2 = 1;
@@ -786,7 +788,7 @@ VOID Esp_1d(VOID)
 VOID Esp_1e(VOID)
 {
     Esp_02();
-    if (pESP->Type == 4)
+    if (pESP->Type == ESP_TYPE(4, 0))
     {
         pESP->Padd0 = 2;
         pESP->Padd1 = (SHORT)(Rnd() % 8 + 2);
@@ -808,7 +810,7 @@ VOID Esp_1f(VOID)
         {
             if ((SCHAR)pESP->Padd0 < 3)
             {
-                bRet = Esp_call3(pESP->Mag | 0xA000000, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+                bRet = Esp_call3(ESP_BIT(0x0A, ESP_TYPE(0, 0), pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
                 if (bRet < 0xFF)
                 {
                     Esp[bRet].Padd0 = pESP->Padd0 + 1;
@@ -817,7 +819,7 @@ VOID Esp_1f(VOID)
         }
         else
         {
-            bRet = Esp_call3(pESP->Mag | 0xA000000, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+            bRet = Esp_call3(ESP_BIT(0x0A, ESP_TYPE(0, 0), pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             if (bRet < 0xFF)
             {
                 Esp[bRet].Padd0 = 1;
@@ -849,7 +851,7 @@ VOID Esp_20(VOID)
     {
         if (pAem->Id < 0x10)
         {
-            if ((pESP->Type & 8) != 0)
+            if ((pESP->Type & ESP_TYPE(0, 1)) != 0)
             {
                 G.Player.Damage_cnt |= 0x80;
                 G.Player.Poison_timer = 0x1518;
@@ -858,7 +860,7 @@ VOID Esp_20(VOID)
             Pad_vib_set0(8, 0);
             Pad_vib_fade_set(0xE, 0xB4, 0x3C, 0);
         }
-        else if ((pESP->Type & 8) != 0)
+        else if ((pESP->Type & ESP_TYPE(0, 1)) != 0)
         {
             G.SaveData.Dummy1[1] |= 1;
         }
@@ -984,7 +986,7 @@ VOID Esp_27(VOID)
 {
     pESP->Routine0 = 0x54;
     pESP->Routine1 = 0;
-    Esp_call3((ULONG)pESP->Mag | 0x14000000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Esp_call3(ESP_BIT(0x14, ESP_TYPE(0, 0), (ULONG)pESP->Mag), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
 const ATTACK_WORK Esp_aw_28 = { -600, 0, 300, 150 };    // Esp_28 attack box
@@ -998,7 +1000,7 @@ VOID Esp_28(VOID)
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y - 100;
     tvec.vz = pESP->Pos_z;
-    if (Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x2002000A) != 0)
+    if (Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x20020000 | ITEM_10) != 0)
     {
         Esp_32();
     }
@@ -1007,16 +1009,16 @@ VOID Esp_28(VOID)
 VOID Esp_29(VOID)
 {
     // directions are 0..4080 in steps of 16: Rnd() << 4
-    Esp_call3(((ULONG)pESP->Free0 << 16) | 0x9000800, (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-    Esp_call3((((ULONG)pESP->Free0 + 1) << 16) | 0x9001000, (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-    Esp_call3((((ULONG)pESP->Free0 + 2) << 16) | 0x9000C00, (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    Esp_call3(ESP_BIT(0x09, (ULONG)pESP->Free0, 0x800), (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    Esp_call3(ESP_BIT(0x09, (ULONG)pESP->Free0 + ESP_TYPE(1, 0), 0x1000), (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    Esp_call3(ESP_BIT(0x09, (ULONG)pESP->Free0 + ESP_TYPE(2, 0), 0xC00), (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     pESP->Routine0 = 0x2A;
 }
 
 VOID Esp_2a(VOID)
 {
-    Esp_call3((((ULONG)pESP->Free0 + 3) << 16) | 0x9000C00, (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-    Esp_call3((((ULONG)pESP->Free0 + 4) << 16) | 0x9000A00, (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    Esp_call3(ESP_BIT(0x09, (ULONG)pESP->Free0 + ESP_TYPE(3, 0), 0xC00), (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    Esp_call3(ESP_BIT(0x09, (ULONG)pESP->Free0 + ESP_TYPE(4, 0), 0xA00), (SHORT)(Rnd() << 4), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     pESP->Routine0 = 0;
 }
 
@@ -1042,7 +1044,7 @@ VOID Esp_2c(VOID)
     pESP->Speed_x = (SHORT)((pESP->Speed_x * 0x3C) / 100);
     pESP->Speed_y = (SHORT)((pESP->Speed_y * -0x28) / 100);
     pESP->Speed_z = (SHORT)((Rnd() % 4) * 3);
-    code = ((ULONG)pESP->Free3 << 16) | 1;
+    code = ((ULONG)pESP->Free3 << SE_NO_SFT) | SE_3D;
     vec.vx = pESP->Pos_x;
     vec.vy = pESP->Pos_y;
     vec.vz = pESP->Pos_z;
@@ -1059,7 +1061,7 @@ VOID Esp_2d(VOID)
     spd = pESP->Speed_x;
     pESP->Speed_x = -spd;
     pESP->Speed_z = (SHORT)((Rnd() % 4) * 3);
-    code = ((ULONG)pESP->Free3 << 16) | 1;
+    code = ((ULONG)pESP->Free3 << SE_NO_SFT) | SE_3D;
     vec.vx = pESP->Pos_x;
     vec.vy = pESP->Pos_y;
     vec.vz = pESP->Pos_z;
@@ -1092,7 +1094,7 @@ const ATTACK_WORK Esp_aw_2f[2] =
 VOID Esp_2f(VOID)
 {
     VECTOR tvec;       // effect position for the sound and attack probes
-    LONG type_raw;     // (Type - 0x0C) * 0xA00, the per-type offset of the spawn codes
+    LONG type_raw;     // (Type - ESP_TYPE(4, 1)) * 0xA00, the per-type offset of the spawn codes
     ESP_WORK* pEsp;    // local alias of pESP
     ULONG type_off;    // type_raw masked to 16 bits
     ULONG call_base;   // type_off + 0x1700, base of the first and third spawn codes
@@ -1102,23 +1104,23 @@ VOID Esp_2f(VOID)
     switch (pESP->Free3)
     {
     case 0:
-        type_raw = (LONG)(pESP->Type - 0x0C) * 0xA00;
+        type_raw = (LONG)(pESP->Type - ESP_TYPE(4, 1)) * 0xA00;
         tvec.vx = pESP->Pos_x;
         tvec.vy = pESP->Pos_y;
         tvec.vz = pESP->Pos_z;
         pESP->Be_flg = 0x8400;
         pESP->Routine0 = 0;
         pESP->Routine1 = 0x2F;
-        if (pESP->Type == 0x0C)
+        if (pESP->Type == ESP_TYPE(4, 1))
         {
-            Snd_se_stad(0x1110001, &tvec);
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[pESP->Type - 12], 0x10020009);
+            Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x11, SE_3D), &tvec);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[pESP->Type - ESP_TYPE(4, 1)], 0x10020000 | ITEM_09);
             tvec.vy += 900;
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[pESP->Type - 12], 0x10020009);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[pESP->Type - ESP_TYPE(4, 1)], 0x10020000 | ITEM_09);
         }
         else
         {
-            Snd_se_stad(0x1140001, &tvec);
+            Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x14, SE_3D), &tvec);
         }
         if (pESP->Free2 == 0xFF)
         {
@@ -1126,9 +1128,9 @@ VOID Esp_2f(VOID)
         }
         type_off = (ULONG)type_raw & 0xFFFF;
         call_base = type_off + 0x1700;
-        Esp_call3(call_base | 0x31F0000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
-        Esp_call3((type_off + 0x1F00) | 0x40C0000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
-        Esp_call3(call_base | 0x41D0000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 3), call_base), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(4, 1), type_off + 0x1F00), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 3), call_base), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         pESP->Free3 = 1;
         break;
     case 1:
@@ -1145,7 +1147,7 @@ VOID Esp_2f(VOID)
         {
             pESP->Pos_y += -600;
         }
-        Esp_call3(0x4152700, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 2), 0x2700), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         pEsp = pESP;
         pEsp->Routine1 = 0;
         pEsp->Routine0 = 0;
@@ -1184,20 +1186,20 @@ VOID Esp_30(VOID)
         pEsp->Be_flg = 0x8000;
         pEsp->Routine0 = 0;
         pESP->Routine1 = 0x30;
-        Snd_se_stad(0x1120001, (VECTOR*)pESP->t);
+        Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x12, SE_3D), (VECTOR*)pESP->t);
         if ((pESP->Be_flg & 0x80) == 0)
         {
-            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x2000A);
+            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x20000 | ITEM_10);
             tvec.vy += 1800;
-            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x2000A);
+            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[0], 0x20000 | ITEM_10);
             tvec.vy += 1800;
-            Esp_call3(0x40C2800, 0, (MATRIX*)pESP->m, NULL);
-            Esp_call3(0x41D2700, 0, (MATRIX*)pESP->m, NULL);
+            Esp_call3(ESP_BIT(0x04, ESP_TYPE(4, 1), 0x2800), 0, (MATRIX*)pESP->m, NULL);
+            Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 3), 0x2700), 0, (MATRIX*)pESP->m, NULL);
 
             {
                 UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
-                ret = Esp_call3((((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd() % 40), (MATRIX*)pESP->m, NULL);
+                ret = Esp_call3(ESP_BIT(0x05, ESP_TYPE(5, 0), ((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00), (SHORT)(pESP->DirY + Rnd() % 40), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
                 {
                     Esp[ret].Speed_x += (SHORT)(Rnd() % 25);
@@ -1208,7 +1210,7 @@ VOID Esp_30(VOID)
             {
                 UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
-                ret = Esp_call3((((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd() % 80 + 400), (MATRIX*)pESP->m, NULL);
+                ret = Esp_call3(ESP_BIT(0x05, ESP_TYPE(5, 0), ((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00), (SHORT)(pESP->DirY + Rnd() % 80 + 400), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
                 {
                     Esp[ret].Speed_x += (SHORT)(Rnd() % 25);
@@ -1219,7 +1221,7 @@ VOID Esp_30(VOID)
             {
                 UCHAR ret;   // slot of the spark just spawned (0xFF = pool full)
 
-                ret = Esp_call3((((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00) | 0x5050000, (SHORT)(pESP->DirY + Rnd() % 80 - 400), (MATRIX*)pESP->m, NULL);
+                ret = Esp_call3(ESP_BIT(0x05, ESP_TYPE(5, 0), ((ULONG)(Rnd() % 8)) * 0x300 + 0x1C00), (SHORT)(pESP->DirY + Rnd() % 80 - 400), (MATRIX*)pESP->m, NULL);
                 if (ret < 0xFF)
                 {
                     Esp[ret].Speed_x += (SHORT)(Rnd() % 25);
@@ -1230,12 +1232,12 @@ VOID Esp_30(VOID)
         }
         else
         {
-            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x2000A);
+            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x20000 | ITEM_10);
             tvec.vy -= 1800;
-            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x2000A);
+            Pos_em_at_ck((VECTOR*)pESP->t, pESP->DirY, &Aw.Tbl[1], 0x20000 | ITEM_10);
             tvec.vy += 1800;
-            Esp_call3(0x40C2800, 0, (MATRIX*)pESP->m, NULL);
-            Esp_call3(0x41D2700, 0, (MATRIX*)pESP->m, NULL);
+            Esp_call3(ESP_BIT(0x04, ESP_TYPE(4, 1), 0x2800), 0, (MATRIX*)pESP->m, NULL);
+            Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 3), 0x2700), 0, (MATRIX*)pESP->m, NULL);
         }
         pESP->t[0] = tvec.vx;
         pESP->t[1] = tvec.vy;
@@ -1265,18 +1267,18 @@ VOID Esp_31(VOID)
         pESP->Be_flg = 0x8403;
         pESP->Routine0 = 0;
         pESP->Routine1 = 0x31;
-        Snd_se_stad(0x1130001, &tvec);
+        Snd_se_stad(SE_STAD(SE_BANK_ARMS, 0x13, SE_3D), &tvec);
         if (!(pESP->Be_flg & 0x80))
         {
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x1002000B);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x10020000 | ITEM_11);
             tvec.vy += 1800;
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x1002000B);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[0], 0x10020000 | ITEM_11);
         }
         else
         {
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x1002000B);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x10020000 | ITEM_11);
             tvec.vy += 1800;
-            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x1002000B);
+            Pos_em_at_ck(&tvec, pESP->DirY, &Aw.Tbl[1], 0x10020000 | ITEM_11);
         }
         if (pESP->Free2 == 0xFF)
         {
@@ -1293,9 +1295,9 @@ VOID Esp_31(VOID)
             pESP->Add_x = -23;
             pESP->Add_y = 0;
         }
-        Esp_call3(0x30F2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
-        Esp_call3(0x40C2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
-        Esp_call3(0x41D1800, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(4, 1), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 3), 0x1800), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         break;
     case 1:
         pESP->Free3 = 2;
@@ -1303,7 +1305,7 @@ VOID Esp_31(VOID)
         {
             pESP->Pos_y -= 600;
         }
-        Esp_call3(0x31F2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 3), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         if (pESP->Free2 == 0xFF)
         {
             pESP->Pos_y -= 470;
@@ -1315,7 +1317,7 @@ VOID Esp_31(VOID)
         {
             pESP->Pos_y -= 600;
         }
-        Esp_call3(0x3142000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(4, 2), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         break;
     case 3:
         pESP->Free3 = 4;
@@ -1323,14 +1325,14 @@ VOID Esp_31(VOID)
         {
             pESP->Pos_y -= 600;
         }
-        Esp_call3(0x40D2800, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(5, 1), 0x2800), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         break;
     case 4:
         if (pESP->Free2 == 0xFF)
         {
             pESP->Pos_y -= 600;
         }
-        Esp_call3(0x30F2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         pESP->Be_flg = (pESP->Routine0 = (pESP->Routine1 = 0));
         break;
     }
@@ -1355,8 +1357,8 @@ VOID Esp_33(VOID)
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
     tvec.vz = pESP->Pos_z;
-    Snd_se_stad(0x3060001, &tvec);
-    Esp_call3(0x30F1400, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x06, SE_3D), &tvec);
+    Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x1400), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     {
         ESP_WORK* pEsp = pESP;   // local alias of pESP
 
@@ -1379,10 +1381,10 @@ VOID Esp_34(VOID)
     tvec.vx = pESP->Pos_x;
     tvec.vy = pESP->Pos_y;
     tvec.vz = pESP->Pos_z;
-    Snd_se_stad(0x3040001, &tvec);
+    Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x04, SE_3D), &tvec);
     pESP->Anm_cnt = 0x0D;
     pESP->Anm_time = 2;
-    Esp_call3(0x30F2800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2800), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     {
         ESP_WORK* pEsp = pESP;   // local alias of pESP
 
@@ -1404,7 +1406,7 @@ VOID Esp_35(VOID)
     VECTOR tvec;      // probe position copied from the effect's Pos
     LONG ground;      // water height first, then the ground height
     ENEMY_WORK* pl;   // player or sub-player hit by Pos_pl_at_ck (0 = none)
-    ULONG code;       // sound code (0x3060000 or 0x3160000), or-ed with 1
+    ULONG code;       // SE code (enemy bank sound 0x06 or 0x16), or-ed with SE_3D
     UCHAR idx;        // routine index: Free0 when the ground height changed, else Free1
 
     tvec.vx = pESP->Pos_x;
@@ -1421,12 +1423,12 @@ VOID Esp_35(VOID)
         pl = (ENEMY_WORK*)Pos_pl_at_ck(&tvec, 500, 5);
         if (pl != 0)
         {
-            code = 0x3060000;
-            if (pl->Be_flg & 0x2000)
+            code = SE_STAD(SE_BANK_ENEMY, 0x06, SE_2D);
+            if (pl->Be_flg & EM_BE_SND_RELATED)
             {
-                code = 0x3160000;
+                code = SE_STAD(SE_BANK_ENEMY, 0x16, SE_2D);
             }
-            Snd_se_stad(code | 1, &tvec);
+            Snd_se_stad(code | SE_3D, &tvec);
             if (pl->Id <= 0xF)
             {
                 Pad_vib_set0(8, 0);
@@ -1502,7 +1504,7 @@ VOID Esp_38(VOID)
     {
         if (pl->Id < 0x10)
         {
-            if ((pESP->Type & 8) != 0)
+            if ((pESP->Type & ESP_TYPE(0, 1)) != 0)
             {
                 G.Player.Damage_cnt |= 0x80;
                 G.Player.Poison_timer = 0x1518;
@@ -1511,7 +1513,7 @@ VOID Esp_38(VOID)
             Pad_vib_set0(8, 0);
             Pad_vib_fade_set(0xE, 0xB4, 0x3C, 0);
         }
-        else if ((pESP->Type & 8) != 0)
+        else if ((pESP->Type & ESP_TYPE(0, 1)) != 0)
         {
             G.SaveData.Dummy1[1] |= 1;
         }
@@ -1523,7 +1525,7 @@ VOID Esp_38(VOID)
         ground = Water_ck(pESP->Pos_x, pESP->Pos_z);
         if (ground != 0 && ground < pESP->Pos_y)
         {
-            Esp_call3(0x30F2800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+            Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2800), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
             ESP_TBLJ_CALL(pESP->Free0);
         }
         else
@@ -1534,7 +1536,7 @@ VOID Esp_38(VOID)
             ground = Sca_get_ground(&tvec, 2, 0x2000, 0);
             if (tvec.vy > ground)
             {
-                Esp_call3(0x30F2800, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+                Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2800), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
                 ESP_TBLJ_CALL(pESP->Free0);
             }
             else
@@ -1663,8 +1665,8 @@ VOID Esp_3d(VOID)
         pl = (ENEMY_WORK*)Pos_pl_at_ck(&tvec, 500, 5);
         if (pl != 0)
         {
-            Snd_se_stad(0x31D0001, &tvec);
-            Esp_call3(0x30F2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+            Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x1D, SE_3D), &tvec);
+            Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
             if (pl->Id < 0x10)
             {
                 Pad_vib_set0(8, 0);
@@ -1690,7 +1692,7 @@ VOID Esp_3e(VOID)
     do
     {
         count--;
-        ret = Esp_call3(0x6042000, pESP->DirY, (MATRIX*)pESP->m, &svec[0]);
+        ret = Esp_call3(ESP_BIT(0x06, ESP_TYPE(4, 0), 0x2000), pESP->DirY, (MATRIX*)pESP->m, &svec[0]);
         if (ret < 0xFF)
         {
             pNew = &Esp[ret];
@@ -1802,7 +1804,7 @@ VOID Esp_43(VOID)
         pEsp->Routine1 = 0;
         pEsp->Routine0 = 0;
         pEsp->Be_flg = 0;
-        ret = Esp_call3(((LONG)pESP->Mag * 0x8C / 100) | 0xF010000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        ret = Esp_call3(ESP_BIT(0x0F, ESP_TYPE(1, 0), (LONG)pESP->Mag * 0x8C / 100), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         if (ret < 0xFF)
         {
             Esp[ret].Free0 = 3;
@@ -1856,13 +1858,13 @@ VOID Esp_44(VOID)
 
         // two sparks at random offsets around DirY
         rnd_a = Rnd();
-        code_a = (pESP->Mag + (rnd_a % 8) * 0x80) | 0x1A000000;
+        code_a = ESP_BIT(0x1A, ESP_TYPE(0, 0), pESP->Mag + (rnd_a % 8) * 0x80);
         rnd_b = Rnd();
         dir_a = (rnd_b % 10) * 12 - 624;
         Esp_call3(code_a, (SHORT)(pESP->DirY - dir_a), (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 
         rnd_c = Rnd();
-        code_b = (pESP->Mag + (rnd_c % 8) * 0x80) | 0x1A000000;
+        code_b = ESP_BIT(0x1A, ESP_TYPE(0, 0), pESP->Mag + (rnd_c % 8) * 0x80);
         rnd_d = Rnd();
         dir_b = (rnd_d % 10) * 12 + 0xD90;
         Esp_call3(code_b, (SHORT)(pESP->DirY + dir_b), (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
@@ -1921,7 +1923,7 @@ VOID Esp_45(VOID)
     SHORT dir;        // random direction of the spark being spawned
     ESP_WORK* self;   // local alias of pESP
 
-    type = pESP->Type & 0xF8;
+    type = pESP->Type & ESP_TYPE_CLUT;
     if (pESP->Free0 != 0)
     {
         if (pESP->Free0 != 1)
@@ -1938,13 +1940,13 @@ VOID Esp_45(VOID)
     if (pESP->Free1 != 0)
     {
         // three sparks, each drawing its type random first, then its direction random
-        code1 = 0x26000000 | ((Rnd() % 3 + type) << 16) | pESP->Mag;
+        code1 = ESP_BIT(0x26, Rnd() % 3 + type, pESP->Mag);
         dir = (SHORT)(pESP->DirY + (Rnd() % 30) * 400);
         Esp_call3(code1, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        code2 = 0x26000000 | ((Rnd() % 3 + type) << 16) | pESP->Mag;
+        code2 = ESP_BIT(0x26, Rnd() % 3 + type, pESP->Mag);
         dir = (SHORT)(pESP->DirY + (Rnd() % 30) * 400);
         Esp_call3(code2, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        code3 = 0x26000000 | ((Rnd() % 3 + type) << 16) | pESP->Mag;
+        code3 = ESP_BIT(0x26, Rnd() % 3 + type, pESP->Mag);
         dir = (SHORT)(pESP->DirY + (Rnd() % 30) * 400);
         Esp_call3(code3, dir, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         if (pESP->Free1 < 0x41)
@@ -1988,10 +1990,10 @@ VOID Esp_46(VOID)
         {
             // kind is left unset on this path; the later read sees an uninitialized value
             id_mtx = (MATRIX*)&GsIDMATRIX;
-            Esp_call3(0x40C2000, 0, id_mtx, (SVECTOR*)&pESP->Pos_x);
+            Esp_call3(ESP_BIT(0x04, ESP_TYPE(4, 1), 0x2000), 0, id_mtx, (SVECTOR*)&pESP->Pos_x);
             if (kind == 2)
             {
-                Esp_call3((ULONG)((Rnd() % 5) * 100 + 0x2100) | 0x5060000, 0, id_mtx, (SVECTOR*)&pESP->Pos_x);
+                Esp_call3(ESP_BIT(0x05, ESP_TYPE(6, 0), (ULONG)((Rnd() % 5) * 100 + 0x2100)), 0, id_mtx, (SVECTOR*)&pESP->Pos_x);
             }
         }
     }
@@ -2005,10 +2007,10 @@ VOID Esp_46(VOID)
         if (water != 0 && water < pESP->Pos_y)
         {
             pESP->Mag = (USHORT)(pESP->Mag * 0x41 / 100);
-            Esp_call3(0x30F2000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+            Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2000), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
             kind = 3;
         }
-        hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x20010);
+        hit = Pos_em_at_ck(&tvec, pESP->DirY, &Aw, 0x20000 | ITEM_16);
         if (hit != 0)
         {
             G.Wep_hit_pos.vx = pESP->Pos_x;
@@ -2065,7 +2067,7 @@ VOID Esp_47(VOID)
         flg++;
         if ((flg & 3) == 0)
         {
-            ret = Esp_call3(((ULONG)pSelf->Mag) | 0x1C020000, pSelf->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pSelf->Hot_x);
+            ret = Esp_call3(ESP_BIT(0x1C, ESP_TYPE(2, 0), (ULONG)pSelf->Mag), pSelf->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pSelf->Hot_x);
             if (ret < 0xFF)
             {
                 pESP = &Esp[ret];
@@ -2157,8 +2159,8 @@ VOID Esp_4a(VOID)
     {
         n--;
         dir = (SHORT)(pESP->DirY + (Rnd() % 30) * 400);
-        code = pESP->Mag | 0x1A000000;
-        Esp_call3((((ULONG)type & 0xF8) << 16) | code, dir, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        code = ESP_BIT(0x1A, ESP_TYPE(0, 0), pESP->Mag);
+        Esp_call3(ESP_BIT(0x00, (ULONG)type & ESP_TYPE_CLUT, 0) | code, dir, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     } while (n != 0);
     pEsp = pESP;
     pEsp->Routine1 = 0;
@@ -2171,7 +2173,7 @@ VOID Esp_4b(VOID)
     register UCHAR ret;        // slot of the copy just spawned (0xFF = pool full)
     register ESP_WORK* pNew;   // slot of the copy just spawned (the Esp_call3 result is also cast to a pointer)
 
-    if (Flg_ck(G.SaveData.Common_flg, 0x76))
+    if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_ESP4B_END))
     {
         // Free4 counts up; the slot is killed when it reaches 0x5B
         if (++pESP->Free4 >= 0x5B)
@@ -2182,7 +2184,7 @@ VOID Esp_4b(VOID)
         {
             // Transx decays to 80%
             pESP->Transx = (pESP->Transx * 80) / 100;
-            pNew = (ESP_WORK*)Esp_call3((pESP->Id << 24) | 0x10000 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+            pNew = (ESP_WORK*)Esp_call3(ESP_BIT(pESP->Id, ESP_TYPE(1, 0), pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             if (((ULONG)pNew & 0xFF) < 0xFF)
             {
                 pNew = &Esp[(ULONG)pNew & 0xFF];
@@ -2196,7 +2198,7 @@ VOID Esp_4b(VOID)
         pESP->Be_flg = 0x8000;
         if (!(pESP->Free3 % 5))
         {
-            ret = Esp_call3((pESP->Id << 24) | 0x10000 | pESP->Mag, pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+            ret = Esp_call3(ESP_BIT(pESP->Id, ESP_TYPE(1, 0), pESP->Mag), pESP->DirY, pESP->pMat, (SVECTOR*)&pESP->Hot_x);
             if (ret < 0xFF)
             {
                 Esp[ret].Be_flg = 0xB803;
@@ -2228,7 +2230,7 @@ VOID Esp_4c(VOID)
         {
             G.SaveData.Dummy1[1] |= 1;
         }
-        Esp_call3(0x30F2000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x2000), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     }
 }
 
@@ -2254,20 +2256,20 @@ VOID Esp_4d(VOID)
     LONG step;        // random direction step of the spark being spawned
     ESP_WORK* self;   // local alias of pESP
 
-    type = (ULONG)pESP->Type & 0xF8;
+    type = (ULONG)pESP->Type & ESP_TYPE_CLUT;
     svec.vx = pESP->Hot_x;
     svec.vy = pESP->Hot_y;
     svec.vz = pESP->Hot_z;
 
     a1 = Rnd();
     mag = pESP->Mag;
-    code1 = 0x1A000000 | (type << 16) | (ULONG)((LONG)(mag * 0x3C) / 100 + (a1 % 8) * 0x80);
+    code1 = ESP_BIT(0x1A, type, (ULONG)((LONG)(mag * 0x3C) / 100 + (a1 % 8) * 0x80));
     step = (Rnd() % 10) * 12 - 624;
     dir = (SHORT)(pESP->DirY - step);
     Esp_call3(code1, dir, (MATRIX*)pESP->pMat, &svec);
     a2 = Rnd();
     mag = pESP->Mag;
-    code2 = 0x1A000000 | (type << 16) | (ULONG)((LONG)(mag * 0x3C) / 100 + (a2 % 8) * 0x80);
+    code2 = ESP_BIT(0x1A, type, (ULONG)((LONG)(mag * 0x3C) / 100 + (a2 % 8) * 0x80));
     step = (Rnd() % 10) * 12 + 0xD90;
     dir = (SHORT)(pESP->DirY + step);
     Esp_call3(code2, dir, (MATRIX*)pESP->pMat, &svec);
@@ -2276,13 +2278,13 @@ VOID Esp_4d(VOID)
 
     a3 = Rnd();
     mag = pESP->Mag;
-    code3 = 0x1A000000 | (type << 16) | (ULONG)((LONG)(mag * 0x50) / 100 + (a3 % 8) * 0x80);
+    code3 = ESP_BIT(0x1A, type, (ULONG)((LONG)(mag * 0x50) / 100 + (a3 % 8) * 0x80));
     step = (Rnd() % 10) * 12 - 624;
     dir = (SHORT)(pESP->DirY - step);
     Esp_call3(code3, dir, (MATRIX*)pESP->pMat, &svec);
     a4 = Rnd();
     mag = pESP->Mag;
-    code4 = 0x1A000000 | (type << 16) | (ULONG)((LONG)(mag * 0x50) / 100 + (a4 % 8) * 0x80);
+    code4 = ESP_BIT(0x1A, type, (ULONG)((LONG)(mag * 0x50) / 100 + (a4 % 8) * 0x80));
     step = (Rnd() % 10) * 12 + 0xD90;
     dir = (SHORT)(pESP->DirY + step);
     Esp_call3(code4, dir, (MATRIX*)pESP->pMat, &svec);
@@ -2291,13 +2293,13 @@ VOID Esp_4d(VOID)
 
     a5 = Rnd();
     mag = pESP->Mag;
-    code5 = 0x1A000000 | (type << 16) | (ULONG)((LONG)mag + (a5 % 8) * 0x80);
+    code5 = ESP_BIT(0x1A, type, (ULONG)((LONG)mag + (a5 % 8) * 0x80));
     step = (Rnd() % 10) * 12 - 624;
     dir = (SHORT)(pESP->DirY - step);
     Esp_call3(code5, dir, (MATRIX*)pESP->pMat, &svec);
     a6 = Rnd();
     mag = pESP->Mag;
-    code6 = 0x1A000000 | (type << 16) | (ULONG)((LONG)mag + (a6 % 8) * 0x80);
+    code6 = ESP_BIT(0x1A, type, (ULONG)((LONG)mag + (a6 % 8) * 0x80));
     step = (Rnd() % 10) * 12 + 0xD90;
     dir = (SHORT)(pESP->DirY + step);
     Esp_call3(code6, dir, (MATRIX*)pESP->pMat, &svec);
@@ -2346,11 +2348,11 @@ VOID Esp_4f(VOID)
                 tvec.vx = pESP->Pos_x;
                 tvec.vy = pESP->Pos_y;
                 tvec.vz = pESP->Pos_z;
-                Snd_se_stad(0x31D0001, &tvec);
+                Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x1D, SE_3D), &tvec);
                 tsvec.vx = (SHORT)((SHORT)tvec.vx - (SHORT)pl->Pos_x);
                 tsvec.vy = (SHORT)((SHORT)tvec.vy - (SHORT)pl->Pos_y);
                 tsvec.vz = (SHORT)((SHORT)tvec.vz - (SHORT)pl->Pos_z);
-                Esp_call3(0x30F1000, 0, (MATRIX*)&pl->M, &tsvec);
+                Esp_call3(ESP_BIT(0x03, ESP_TYPE(7, 1), 0x1000), 0, (MATRIX*)&pl->M, &tsvec);
             }
             pEsp = pESP;
             pEsp->Routine1 = 0;
@@ -2398,8 +2400,8 @@ VOID Esp_50(VOID)
         mov.vx = pESP->Mov_x; // copied but never read
         mov.vy = pESP->Mov_y;
         mov.vz = pESP->Mov_z;
-        Snd_se_stad(0x31D0001, &tvec);
-        Esp_call3(0x4091800, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Snd_se_stad(SE_STAD(SE_BANK_ENEMY, 0x1D, SE_3D), &tvec);
+        Esp_call3(ESP_BIT(0x04, ESP_TYPE(1, 1), 0x1800), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
         return;
     case 1:
         pESP->Padd0 = 3;
@@ -2426,7 +2428,7 @@ VOID Esp_51(VOID)
     Esp_01();
     pESP->Cdir_y = 0x800;
     pESP->Cdir_z = 0x82;
-    ret = Esp_call3(((ULONG)pESP->Id << 24) | ((ULONG)pESP->Type << 16) | pESP->Mag, pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    ret = Esp_call3(ESP_BIT((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag), pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     if (ret < 0xFF)
     {
         pNew = &Esp[ret];
@@ -2436,7 +2438,7 @@ VOID Esp_51(VOID)
         pNew->Cdir_y = 0x768;
         pNew->Cdir_z = 0xFC4;
     }
-    ret = Esp_call3(((ULONG)pESP->Id << 24) | ((ULONG)pESP->Type << 16) | pESP->Mag, pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+    ret = Esp_call3(ESP_BIT((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag), pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     if (ret < 0xFF)
     {
         pNew = &Esp[ret];
@@ -2454,7 +2456,7 @@ VOID Esp_52(VOID)
     ESP_WORK* self;    // local alias of pESP
     ESP_WORK* pEsp0;   // local alias of pESP
 
-    tp = (ULONG)pESP->Type & 0xF8;
+    tp = (ULONG)pESP->Type & ESP_TYPE_CLUT;
     switch (pESP->Free0)
     {
     case 0:
@@ -2462,39 +2464,39 @@ VOID Esp_52(VOID)
         pEsp0->Free0 = 1;
         pEsp0->Be_flg = 0x8002;
         pESP->Free3 = pESP->Hot_y;   // not read by this routine
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0xB4) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0xB4) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 300) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x96) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x96) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0x122) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x78) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x78) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 1:
         pESP->Free0 = 2;
         pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0x104) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x73) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x73) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0xE6) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (ULONG)pESP->Mag, (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), (ULONG)pESP->Mag), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 2:
         pESP->Free0 = 3;
         pESP->Hot_y = (SHORT)(pESP->Hot_y - (SHORT)(((LONG)pESP->Mag * 0xBE) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x5A) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x5A) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 3:
         pESP->Free0 = 4;
         pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0xBE) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x5A) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x5A) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0xE6) / 0x1000));
-        Esp_call3(0x1A000000 | ((tp | 1) << 16) | (((LONG)pESP->Mag * 0x69) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, tp | ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x69) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 4:
         pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0x104) / 0x1000));
-        Esp_call3(0x1A000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0x6E) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, (UCHAR)tp + ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x6E) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 0x122) / 0x1000));
-        Esp_call3(0x1A000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0x8C) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, (UCHAR)tp + ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0x8C) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pESP->Hot_y = (SHORT)(pESP->Hot_y + (SHORT)(((LONG)pESP->Mag * 300) / 0x1000));
-        Esp_call3(0x1A000000 | (((UCHAR)tp + 1) << 16) | (((LONG)pESP->Mag * 0xAA) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        Esp_call3(0x1A000000 | (((UCHAR)tp + 4) << 16) | (ULONG)pESP->Mag, pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, (UCHAR)tp + ESP_TYPE(1, 0), ((LONG)pESP->Mag * 0xAA) / 100), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1A, (UCHAR)tp + ESP_TYPE(4, 0), (ULONG)pESP->Mag), pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         self = pESP;
         self->Routine1 = 0;
         self->Routine0 = 0;
@@ -2511,7 +2513,7 @@ VOID Esp_53(VOID)
     water = Water_ck(pESP->Pos_x, pESP->Pos_z);
     if (water != 0 && water < pESP->Pos_y)
     {
-        Esp_call3((ULONG)pESP->Mag | 0x1A050000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        Esp_call3(ESP_BIT(0x1A, ESP_TYPE(5, 0), (ULONG)pESP->Mag), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     }
     self = pESP;
     self->Routine1 = 0;
@@ -2527,14 +2529,14 @@ VOID Esp_54(VOID)
     self->Routine1 = 0;
     self->Routine0 = 0;
     self->Be_flg = 0;
-    Esp_call3((ULONG)pESP->Mag | 0x14000000, 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+    Esp_call3(ESP_BIT(0x14, ESP_TYPE(0, 0), (ULONG)pESP->Mag), 0, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
 }
 
 VOID Esp_55(VOID)
 {
     if ((pESP->Free3 & 3) == 0)
     {
-        Esp_call3((ULONG)pESP->Mag | 0x1C020000, pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x1C, ESP_TYPE(2, 0), (ULONG)pESP->Mag), pESP->DirY, (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Hot_x);
     }
     pESP->Free3++;
 }
@@ -2546,15 +2548,15 @@ VOID Esp_56(VOID)
     switch (pESP->Free0)
     {
     case 0:
-        Esp_call3((ULONG)pESP->Mag | 0x2060000, (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x02, ESP_TYPE(6, 0), (ULONG)pESP->Mag), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 1:
     case 3:
-        Esp_call3((ULONG)pESP->Mag | 0x2060000, (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
-        Esp_call3((ULONG)pESP->Mag | 0x2060000, (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x02, ESP_TYPE(6, 0), (ULONG)pESP->Mag), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x02, ESP_TYPE(6, 0), (ULONG)pESP->Mag), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         break;
     case 6:
-        Esp_call3((ULONG)pESP->Mag | 0x2060000, (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
+        Esp_call3(ESP_BIT(0x02, ESP_TYPE(6, 0), (ULONG)pESP->Mag), (SHORT)(pESP->DirY + (Rnd() % 30) * 400), (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
         pEsp = pESP;
         pEsp->Routine1 = 0;
         pEsp->Routine0 = 0;

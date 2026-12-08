@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MEM_CARD.H
  */
@@ -12,6 +13,7 @@
 #define MEM_CARD_H
 
 #include "DEF\TYPES.H"
+#include "DEF\RDT_COUNT.H"
 #include <LIBGPU.H>
 #include "STATUS.H"
 
@@ -119,6 +121,9 @@ enum
     IDENT_SEL       // 0x18 choose which game's save files to use
 };
 
+// SAVE_DATA records (the amount of savegame data) in INIT_TBL.DAT, the initial save data
+#define INIT_TBL_NUM                6
+
 // Directory listing filled by Card_search: up to 15 entries, each with a file name and byte
 // size, plus the number of entries and the total byte size.
 struct tagCFILE_INFO
@@ -149,7 +154,7 @@ struct tagSAVE_DATA
     ULONG Game_play_time;       // total play time, frame count
     ULONG Front_play_time;      // Game_play_time snapshot DOOR_EX.C takes after a clear; ENDING.C zeroes it
     UCHAR Max_item_num;         // inventory slot capacity
-    UCHAR Stereo;               // copy of G.Sound_mode
+    UCHAR Stereo;               // G.Sound_mode as saved: all SOUND_MODE_* options, not only mono
     UCHAR Pl_id;                // player character id
     UCHAR Save_area;            // save area index
     UCHAR Vol_Se;               // sound effect volume
@@ -169,8 +174,8 @@ struct tagSAVE_DATA
     SHORT Pl_pos_x;             // player x position
     SHORT Pl_pos_y;             // player y position
     SHORT Pl_pos_z;             // player z position
-    ULONG Weapon_mugen;         // infinite-ammo weapon bits; CONFIG.C also uses bit 0 for a key setting
-    USHORT Bgm_tbl[142];        // per-room music table
+    ULONG Weapon_mugen;         // infinite-ammo weapon bits and the aim setting (MUGEN_* in def\ITEM.H)
+    USHORT Bgm_tbl[RDT_COUNT];  // per-room music table
     SHORT F_atari;              // area hit in front of the player, reset to -1 by Sce_work_clr
     SHORT U_atari;              // area hit at the actor position, reset to -1 by Sce_work_clr
     SHORT Use_id;               // item id used, reset to -1 by Sce_work_clr
@@ -208,7 +213,7 @@ struct tagSAVE_DATA
     ULONG Key_flg[2];           // unlocked-door/lock flags
     ITEM_WORK Item_work[11];    // inventory items
     ITEM_WORK Item_boxwork[64]; // item box (storage) items
-    UCHAR File_tag_bk[24];      // numbers of the documents read, in order; 0xFF = free slot
+    UCHAR File_tag_bk[FILE_TAG_NUM]; // numbers of the documents read, in order; FILE_TAG_NONE = free slot
     USHORT Dummy0;              // player Cdir_y, stored by Save_push and restored by TITLE.C
     UCHAR Dummy1[2];            // [0] counter carried over by ENDING.C; [1] bit 0 set by ESP_R.C,
                                 // tested by SPL_AUTO.C
@@ -226,7 +231,7 @@ typedef struct
     ULONG Game_play_time;    // total play time, frame count
     ULONG Front_play_time;   // SAVE_DATA.Front_play_time
     UCHAR Max_item_num;      // inventory slot capacity
-    UCHAR Stereo;            // copy of G.Sound_mode
+    UCHAR Stereo;            // G.Sound_mode as saved: all SOUND_MODE_* options, not only mono
     UCHAR Pl_id;             // player character id
     UCHAR Save_area;         // save area index
     UCHAR Vol_Se;            // sound effect volume
@@ -281,7 +286,7 @@ struct tagMWORK
     CFILE_INFO_S File_info_s[15]; // per-file summaries; no code accesses them
     SAVE_DATA Card;               // 2 KB card read buffer: LOAD2 reads a whole file into it, Check_card
                                   // reads each file's 0x80-byte save block at Game_play_time
-    UCHAR Card_tail[104];         // rest of the 0x800-byte card read; written by the transfer, not read
+    UCHAR Card_tail[0x800 - sizeof(SAVE_DATA)];         // rest of the 0x800-byte card read; written by the transfer, not read
     DR_MOVE Scrl_mask[2][2];      // VRAM moves masking the scrolling list, [top/bottom strip][draw buffer]
     SAVE_BLOCK Save_info[15];     // save blocks, one per slot
     UCHAR Ident_sel;              // 0 = BASLUS-00421, nonzero = BASLUS-00748 (Japanese:
@@ -412,13 +417,13 @@ VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor);
 
 /*
     stores the player id, position, direction, life, poison state, equipment,
-    play time (zero during the ending), mode flags and sound options in the
-    save data
+    play time (zero during the ending), mode flags, sound volumes, G.Sound_mode
+    and key config in the save data
  */
 VOID Save_push(VOID);
 
 /*
-    applies the loaded save data: status and mode flags, cut, sound options,
+    applies the loaded save data: status and mode flags, cut, sound volumes, G.Sound_mode,
     equipment, life, poison state and key config
  */
 VOID Load_pop(VOID);

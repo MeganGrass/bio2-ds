@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\LOADTASK.C
  */
@@ -41,7 +42,7 @@ ULONG* Mem_card_adr RDATA = &_MEM_CARD_obj;    // MEM_CARD.BIN load destination
 ULONG* Select_adr RDATA = &_SELECT_obj;     // SELECT.BIN load destination
 ULONG* Config_adr RDATA = &_CONFIG_obj;     // CONFIG.BIN load destination
 ULONG* Opening_adr RDATA = &_OPENING_obj;     // OPENING.BIN load destination
-CODE_PTR pStage6_sce RDATA = 0;    // set to Stage6_main by STAGE6.C; GAME.C runs it as a task
+CODE_PTR pEx_battle RDATA = 0;     // set to Ex_Battle_main by STAGE6.C; GAME.C runs it as a task
 ULONG* pUnknown RDATA = UNKNOWN_ADDR;    // fixed RAM pointer, unreferenced by game code
 ULONG* Result_adr RDATA = &_RESULT_obj;     // RESULT.BIN load destination
 ULONG* Stage_adr RDATA = &_STAGE1_obj;     // STAGE1..STAGE7.BIN load destination

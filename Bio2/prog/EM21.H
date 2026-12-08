@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM21.H
  */
@@ -55,7 +56,7 @@ struct tagEM21F
 #define EM21_FLG_PLAYER_KILLED  0x0080  // set on every other crow when this one's peck attack kills the player; Em21_lock_off_ck consumes it to start their own Pl_dead_cnt countdown
 
 /*
-    per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
+    per-frame update, skipped while STOP_ENEMY_MOVE is set: counts down
     Damage_cnt, records whether the line to the player is clear, raises the
     Atd[0] box by 350 while the player is within 900, runs the Routine_0
     handler, sizes the shadow, releases the attack lock when due, and runs
@@ -72,7 +73,7 @@ static VOID Em21_kage_set(ENEMY_WORK* pEm);
 /*
     sets up a freshly spawned crow: clears its work area, poses the joints,
     sets neck, attack box, ground height and shadow, and registers the
-    player-damage handler. Type bit 14 (then cleared) sets
+    player-damage handler. EM_TYPE_SCE_FLG (then cleared) sets
     EM21_FLG_TIMED_WAKE, starts it in the scenario routine (sub-state
     Type & 0xF) and runs that at once; Type bit 6 turns scenery
     collision off and sets Damage_cnt 0x80
@@ -368,7 +369,7 @@ static VOID Em21_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em21_dead_normal(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    on the first frame turns the shadow off and sets Be_flg bit 1 and
+    on the first frame turns the shadow off and sets EM_BE_DYING and
     Damage_cnt 0x80
  */
 static VOID Em21_dead_bomb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);

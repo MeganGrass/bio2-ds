@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\SERIAL.H
  *
@@ -15,6 +16,6 @@
 
 // UCHAR Serial_no[35] = "CAPCOM-Jul 21 1998-12:41:47-CAPCOM";
 
-UCHAR Serial_no[35] = "CAPCOM-Dec  6 2026-23:42:08-CAPCOM";
+UCHAR Serial_no[35] = "CAPCOM-Dec  8 2026-00:22:20-CAPCOM";
 
 #endif // SERIAL_H

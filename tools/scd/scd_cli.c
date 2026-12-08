@@ -599,7 +599,7 @@ static void usage(void)
             "\n"
             "headers are searched in the directory of the input file, then in each -I directory (at most\n"
             "%d), then in ..\\..\\Bio2\\def relative to the directory of scd.exe (SCENARIO.H, FLAG.H,\n"
-            "CONTROLLER.H), then in the directory of scd.exe (SCD_DEF.H, SCD_OP.H). SCD_DEF.H includes the\n"
+            "PAD_DEF.H), then in the directory of scd.exe (SCD_DEF.H, SCD_OP.H). SCD_DEF.H includes the\n"
             "Bio2\\def headers relative to tools\\scd\\. A scd.exe kept outside tools\\scd\\ needs\n"
             "-I <path to Bio2\\def> -I <path to tools\\scd>.\n",
             SCD_MAX_INC);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\GAME.H
  */
@@ -57,7 +58,7 @@ extern UCHAR Key_idx_last_2;     // SaveData.Key_idx kept while a player demo us
     updates and drawing; then reset the globals and chain to task 0. while
     SYS_ENDING is set the loop chains to task 6 instead. in the Japanese build
     pad 1 Start also opens the status screen, and the status key opens the
-    direct map screen instead (St.St_type 3)
+    direct map screen instead (ST_TYPE_MAP)
  */
 VOID Game_loop(VOID);
 

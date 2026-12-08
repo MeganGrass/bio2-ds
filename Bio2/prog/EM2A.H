@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2A.H
  */
@@ -55,7 +56,7 @@ struct tagEM2A_FREE
 
 /*
     the overlay's per-frame entry point: updates the steering point with
-    Root_ck; unless G.Stop_flg bit 29 is set, also counts down Damage_cnt,
+    Root_ck; unless STOP_ENEMY_MOVE is set, also counts down Damage_cnt,
     dispatches Routine_0, counts down the attack timers, runs the pending
     damage effect, plays sequence sounds (unless EM2A_ATTR_SND_SUPPRESS),
     does the collision checks and stores in Old_dis the distance from
@@ -207,7 +208,7 @@ static VOID Em2a_117_br(ENEMY_WORK* pEm);
     scripted scene 117: when Sce_free0 is set, locks the camera, places the
     enemy and plays motion 14; at frame 0x33 holds the frame for 10 updates
     while moving 1000 up each one, setting Sce_free1 after the last, then
-    moves the enemy to a second position and clears Type bit 0x4000.
+    moves the enemy to a second position and clears EM_TYPE_SCE_FLG.
     switches to walking when the motion ends
  */
 static VOID Em2a_117(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -276,7 +277,7 @@ static VOID Em2a_20d_br(ENEMY_WORK* pEm);
 
 /*
     scripted scene 20d: when Sce_free0 is 1, plays motion 16 from frame
-    0x1A, then clears Type bit 0x4000 and switches to walking
+    0x1A, then clears EM_TYPE_SCE_FLG and switches to walking
  */
 static VOID Em2a_20d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

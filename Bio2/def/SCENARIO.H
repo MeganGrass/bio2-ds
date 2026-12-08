@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\SCENARIO.H
  */
@@ -47,15 +48,26 @@
 // trigger the area. SCE_POINT4 is OR'ed into the byte by the handlers of the *_4p opcodes;
 // retail bytes have it clear.
 // @scd SCE_TYPE flags
-#define SCE_AUTOMATIC 0x00 // automatic trigger
-#define SCE_PLAYER    0x01 // triggered by player
-#define SCE_ENEMY     0x02 // triggered by enemy
-#define SCE_04        0x04 // triggered by object models (the Ob_model loop of Sce_at_check)
-#define SCE_08        0x08 // triggered by the sub-player (G.pEnemy[1])
-#define SCE_MANUAL    0x10 // manually triggered
-#define SCE_FRONT     0x20 // triggers from the front
-#define SCE_UNDER     0x40 // triggers from underneath
-#define SCE_POINT4    0x80 // Xz[4][2] is used instead of X, Z, W, D
+#define SAT_AUTO   0x00 // automatic trigger
+#define SAT_PL     0x01 // triggered by player
+#define SAT_EM     0x02 // triggered by enemy
+#define SAT_OM     0x04 // triggered by object models (the Ob_model loop of Sce_at_check)
+#define SAT_SU     0x08 // triggered by the sub-player (G.pEnemy[1])
+#define SAT_MANUAL 0x10 // manually triggered
+#define SAT_FRONT  0x20 // triggers from the front
+#define SAT_UNDER  0x40 // triggers from underneath
+#define SCE_POINT4 0x80 // Xz[4][2] is used instead of X, Z, W, D
+
+// Aot nFloor operand: the floor level the area is on, or SCE_FLOOR_ANY.
+// @scd AOT_FLOOR flags
+#define SCE_FLOOR_ANY (1 << 7) // the floor is not compared
+
+// Aot Super operand: the enemy or object the area moves with. This is not the ON_WORLD, ON_PL, ON_EM,
+// ON_OM encoding of Super_set.
+// @scd AOT_SUPER flags
+#define SCE_SUPER_ATTACH  (1 << 7) // X and Z are relative to that work
+#define SCE_SUPER_ENEMY   (1 << 6) // the work is G.pEnemy[n] (clear: G.Ob_model[n])
+#define SCE_SUPER_NO_MASK 0x3F     // n
 
 // Flag banks (Ck, Set, and the Data0 operand of a SCE_FLAG_CHG Aot). The value indexes Flg_addr[]
 // in SCE1.C. Banks 0-2 are 32-bit words addressed by bit index (see SYS_*, STAT_*, STOP_* in FLAG.H).
@@ -71,7 +83,7 @@
 #define FLAG_ITEM       8  // G.Savedata.Item_flg
 #define FLAG_MAP        9  // G.Savedata.Map_flg
 #define FLAG_USE        10 // G.Use_flg
-#define FLAG_MESSAGE    11 // Moji.Mess_flg
+#define FLAG_MESSAGE             11 // Moji.Mess_flg (MESS_ON, MESS_FLG_*)
 #define FLAG_ROOM_ENEMY 12 // G.Room_enemy_flg (the high half is Room_player_flg)
 #define FLAG_PRI_00     13 // G.SaveData.Pri_be_flg[0][0]
 #define FLAG_PRI_01     14 // G.SaveData.Pri_be_flg[1][0]
@@ -103,13 +115,13 @@
 
 // Comparison operators (Cmp, Member_cmp, Sce_Item_cmp: Operator). The variable or member is the left operand.
 // @scd CMP enum
-#define CMP_EQ  0 // equal
-#define CMP_GT  1 // greater than
-#define CMP_GE  2 // greater than or equal
-#define CMP_LT  3 // less than
-#define CMP_LE  4 // less than or equal
-#define CMP_NE  5 // not equal
-#define CMP_AND 6 // and (true when the bitwise and is not zero)
+#define EQ      0 // equal
+#define GT      1 // greater than
+#define GE      2 // greater than or equal
+#define LT      3 // less than
+#define LE      4 // less than or equal
+#define NE      5 // not equal
+#define AND     6 // and (true when the bitwise and is not zero)
 
 // Arithmetic operators (Calc, Calc2, Member_calc, Member_calc2: Operator). The variable or member is the destination.
 // @scd CALC enum
@@ -129,37 +141,37 @@
 // Work kinds: the object a script operates on (Work_set, Se_on, Kage_set, Sce_espr_*). Work_no
 // selects the instance: enemy n is G.pEnemy[n + 2], object n is G.Ob_model[n].
 // @scd WORK_KIND enum
-#define WORK_TYPE_POSITION   0    // VECTOR (Se_on), GsIDMATRIX (Sce_esp)
-#define WORK_TYPE_PLAYER     1    // G.pEnemy[0]
-#define WORK_TYPE_SUB_PLAYER 2    // G.pEnemy[1]
-#define WORK_TYPE_ENEMY      3    // G.pEnemy[Work_no + 2]
-#define WORK_TYPE_OBJECT     4    // G.Ob_model[Work_no]
+#define NO_WK                0    // VECTOR (Se_on), GsIDMATRIX (Sce_esp)
+#define PL_WK                1    // G.pEnemy[0]
+#define SPL_WK               2    // G.pEnemy[1]
+#define EM_WK                3    // G.pEnemy[Work_no + 2]
+#define OM_WK                4    // G.Ob_model[Work_no]
 #define WORK_TYPE_DOOR       5    // pDwork[Work_no]
-#define WORK_TYPE_ALL        6    // all work types
+#define ALL_WK               6    // all work types
 
-// Body-part matrices (Sce_espr_*, Get_matrix in SCE2.C): the value is a WORK_TYPE_*_PARTS base OR'ed with
+// Body-part matrices (Sce_espr_*, Get_matrix in SCE2.C): the value is a body-part base (*_PARTS_WK) OR'ed with
 // the part index (bits 0-4) and selects pSin_parts_ptr[index].Workm of the player, the sub-player or
-// enemy Work_no. WORK_TYPE_OM_PARTS has no case in Get_matrix and is never used.
+// enemy Work_no. OM_PARTS_WK has no case in Get_matrix and is never used.
 // @scd WORK_PARTS enum
-#define WORK_TYPE_PL_PARTS   0x80 // G.Player.pSin_parts_ptr
-#define WORK_TYPE_SPL_PARTS  0xA0 // G.pEnemy[1]->pSin_parts_ptr
-#define WORK_TYPE_EM_PARTS   0xC0 // G.pEnemy[Work_no + 2]->pSin_parts_ptr
-#define WORK_TYPE_OM_PARTS   0xE0 // G.Ob_model[Work_no]->pSin_parts_ptr (unhandled)
+#define PL_PARTS_WK          0x80 // G.Player.pSin_parts_ptr
+#define SPL_PARTS_WK         0xA0 // G.pEnemy[1]->pSin_parts_ptr
+#define EM_PARTS_WK          0xC0 // G.pEnemy[Work_no + 2]->pSin_parts_ptr
+#define OM_PARTS_WK          0xE0 // G.Ob_model[Work_no]->pSin_parts_ptr (unhandled)
 
 // Speed registers (Speed_set: Spd_type), twelve consecutive SHORTs of the current work.
 // @scd SPEED enum
-#define SPEED_SPD_X   0  // speed, X (added to the position)
-#define SPEED_SPD_Y   1  // speed, Y
-#define SPEED_SPD_Z   2  // speed, Z
-#define SPEED_DSPD_X  3  // delta speed, X (rotation speed, added to Cdir)
-#define SPEED_DSPD_Y  4  // delta speed, Y
-#define SPEED_DSPD_Z  5  // delta speed, Z
-#define SPEED_ASPD_X  6  // additional speed, X (acceleration, added to the speed)
-#define SPEED_ASPD_Y  7  // additional speed, Y
-#define SPEED_ASPD_Z  8  // additional speed, Z
-#define SPEED_ADSPD_X 9  // additional delta speed, X (acceleration, added to the rotation speed)
-#define SPEED_ADSPD_Y 10 // additional delta speed, Y
-#define SPEED_ADSPD_Z 11 // additional delta speed, Z
+#define SPD_X         0  // speed, X (added to the position)
+#define SPD_Y         1  // speed, Y
+#define SPD_Z         2  // speed, Z
+#define DSPD_X        3  // delta speed, X (rotation speed, added to Cdir)
+#define DSPD_Y        4  // delta speed, Y
+#define DSPD_Z        5  // delta speed, Z
+#define ASPD_X        6  // additional speed, X (acceleration, added to the speed)
+#define ASPD_Y        7  // additional speed, Y
+#define ASPD_Z        8  // additional speed, Z
+#define ADSPD_X       9  // additional delta speed, X (acceleration, added to the rotation speed)
+#define ADSPD_Y       10 // additional delta speed, Y
+#define ADSPD_Z       11 // additional delta speed, Z
 
 // Work members (Member_set, Member_set2, Member_copy, Member_cmp, Member_calc, Member_calc2: Member).
 // @scd MEMBER enum
@@ -211,62 +223,74 @@
 // Sound banks (Se_on: VAB). The value is the pEdt_adr[] slot of the bank (SND.C): the door
 // bank is slot 0 and the core bank, which holds the menu sounds, is slot 4.
 // @scd SE_VAB enum
-#define SE_VAB_DOOR 0 // door sound bank
-#define SE_VAB_ARMS 1 // weapons sound bank
-#define SE_VAB_ROOM 2 // room sound bank
-#define SE_VAB_ENEM 3 // enemy sound bank
-#define SE_VAB_CORE 4 // core sound bank
+#define SND_DOOR    0 // door sound bank
+#define SND_ARMS    1 // weapons sound bank
+#define SND_ROOM    2 // room sound bank
+#define SND_ENEM    3 // enemy sound bank
+#define SND_CORE    4 // core sound bank
 
-// Door model (Door_aot_set, Door_aot_set_4p: Door_type). Bit 7 is DOOR_NOBU2.
+// Door model (Door_aot_set, Door_aot_set_4p: Door_type). Bit 7 is NOBU2.
 // @scd DOOR_TYPE enum
-#define DOOR_NORMAL   0    // knob on left, push forward
-#define DOOR_REVERSE  1    // knob on right, pull toward
-#define DOOR_NORMAL2  2    // knob on left, alternate door model
-#define DOOR_REVERSE2 3    // knob on right, alternate door model
-#define DOOR_UP       4    // ascending lift
-#define DOOR_DOWN     5    // descending lift
-#define DOOR_NONE     6    // no door cutscene
+#define NORMAL   0 // knob on left, push forward
+#define REVERSE  1 // knob on right, pull toward
+#define NORMAL2  2 // knob on left, alternate door model
+#define REVERSE2 3 // knob on right, alternate door model
+#define UP       4 // ascending lift
+#define DOWN     5 // descending lift
+#define NO_DOOR  6 // no door cutscene
 
 // Door_type flag bit, OR'ed with one DOOR_TYPE value.
 // @scd DOOR_FLAG enum
-#define DOOR_NOBU2    0x80 // Nobu2 door model
+#define NOBU2 0x80 // Nobu2 door model
 
 // Door key (Door_aot_set, Door_aot_set_4p: Key_type). Any other value is the item Id of the required key.
 // @scd DOOR_KEY enum
-#define DOOR_KEY_TYPE_NONE   0    // no key is required to open door
-#define DOOR_KEY_TYPE_UNLOCK 0xFE // door can be unlocked without a key
-#define DOOR_KEY_TYPE_LOCKED 0xFF // door is locked from the other side
+#define DOOR_KEY_TYPE_NONE 0    // no key is required to open door
+#define ID_UTIKAGI_O       0xFE // door can be unlocked without a key
+#define ID_UTIKAGI_C       0xFF // door is locked from the other side
+
+// Door key id (Door_aot_set, Door_aot_set_4p: Key_id).
+// @scd DOOR_KEY_ID flags
+#define DOOR_LOCK            (1 << 7) // the door has a lock
+#define DOOR_KEY_ID_FLG_MASK 0x3F     // Key_flg bit that records the door as unlocked
+
+// Door texture and sound set (Door_aot_set, Door_aot_set_4p: Dtex_type), the index of Dtex_file[] and
+// Dinfo[]. Only the sets with a name are listed.
+// @scd DOOR_TEX enum
+#define HASIGO 0x16 // ladder (DOOR16.DO2)
 
 // Sub-player routines (Plc_motion, Plc_dest, Plc_gun: the routine operand). The value is stored in
 // Routine_1 and indexes Spl_sce[] in SPL_SCE.C.
 // @scd PLC_ROUTINE enum
-#define PLC_MOTION_ROOM   0    // Spl_sce00: motion playback, room motion tables
-#define PLC_MOTION        1    // Spl_sce01: motion playback, tables of the caller
-#define PLC_MOTION_SUB0   2    // motion playback, sub-player variant 0
+#define MOT_ROOM          0    // Spl_sce00: motion playback, room motion tables
+#define MOT_BASE          1    // Spl_sce01: motion playback, tables of the caller
+#define MOT_WEAPON        2    // motion playback, sub-player variant 0
 #define PLC_MOTION_SUB1   3    // motion playback, sub-player variant 1
-#define PLC_FORWARD       4    // walk/run forward
-#define PLC_RUN           5    // run
-#define PLC_IDLE          6    // idle
-#define PLC_BACKWARD      7    // walk backward
-#define PLC_BACKWARD_SLOW 8    // walk backward, slow
-#define PLC_DIR           9    // Spl_sce09: turn to a direction (Subpl_dir)
+#define DEST_WALK         4    // walk/run forward
+#define DEST_RUN          5    // run
+#define DEST_IDOL         6    // idle
+#define DEST_BACK         7    // walk backward
+#define DEST_SBACK        8    // walk backward, slow
+#define DEST_TURN         9    // Spl_sce09: turn to a direction (Subpl_dir)
 #define PLC_MOVE_ROOM     0x0A // Spl_sce_mv04, room tables
 #define PLC_MOVE          0x0B // Spl_sce_mv04, tables of the caller
 #define PLC_MOVE_SUB0     0x0C // Spl_sce_mv04, sub-player variant 0
 #define PLC_MOVE_SUB1     0x0D // Spl_sce_mv04, sub-player variant 1
 #define PLC_FORWARD_ALT   0x12 // Spl_sce0e: walk forward, shares the walk table
+#define DEST_STOP         0x14 // empty handler; Plc_stop's stop state
+#define DEST_DIR          0x15 // Spl_sce12: turn to the angle Dest_x at rate Dest_z
 
 // Neck mode (Plc_neck: Neck_flg). Plc_neck has cases 0-6 only.
 // @scd PLC_NECK enum
-#define PLC_NECK_FRONT 0 // face front
-#define PLC_NECK_COORD 1 // aim at a coordinate
-#define PLC_NECK_ANGLE 2 // aim at an angle
-#define PLC_NECK_YES   3 // nod yes
-#define PLC_NECK_NO    4 // shake no
-#define PLC_NECK_TRACE 5 // track target
-#define PLC_NECK_AUTO  6 // automatic
-#define PLC_NECK_FREE  7 // free movement (no case in Plc_neck, never used by a script)
-#define PLC_NECK_INIT  8 // reset to initial pose (no case in Plc_neck, never used by a script)
+#define NECK_FRONT     0 // face front
+#define NECK_COORD     1 // aim at a coordinate
+#define NECK_ANGLE     2 // aim at an angle
+#define NECK_YES       3 // nod yes
+#define NECK_NO        4 // shake no
+#define NECK_TRACE     5 // track target
+#define NECK_AUTO      6 // automatic
+#define NECK_FREE      7 // free movement (no case in Plc_neck, never used by a script)
+#define NECK_INIT      8 // reset to initial pose (no case in Plc_neck, never used by a script)
 
 // Plc_flg Operator: how Num is applied to the Sce_flg of the work.
 // @scd PLC_FLG enum
@@ -282,58 +306,65 @@
 // Matrix owner (Super_set, Super_on: Work_type; Obj_model_set: Super). Bits 6-7 select the owner,
 // bits 0-5 the number of the enemy or object.
 // @scd SUPER_KIND enum
-#define SUPER_WORK_TYPE_IDMATRIX 0x00 // GsIDMATRIX
-#define SUPER_WORK_TYPE_PLAYER   0x40 // G.Player
-#define SUPER_WORK_TYPE_ENEMY    0x80 // G.pEnemy[n]
-#define SUPER_WORK_TYPE_OBJECT   0xC0 // G.Ob_model[n]
+#define ON_WORLD 0x00 // GsIDMATRIX
+#define ON_PL    0x40 // G.Player
+#define ON_EM    0x80 // G.pEnemy[n]
+#define ON_OM    0xC0 // G.Ob_model[n]
 
 // Bit 7 of Work_no (Super_set, Super_on) for the player and enemy owners: use sub-part matrix
 // pSin_parts_ptr[Work_no & 0x7F] instead of the owner's own matrix.
 // @scd SUPER_SUB_PART enum
-#define SUPER_SUB_PART 0x80 // sub-part of the owner
+#define ON_PARTS 0x80 // sub-part of the owner
 
 // Item pickup behaviour (Item_aot_set*: Action). Bit 7 starts a sparkle effect (Sce_kirakira_set)
-// whose size is bits 5-6, (Action & 0x60) >> 5 with 0 taken as 1.
+// whose size is (Action & ITEM_ACTION_SIZE_MASK) >> ITEM_ACTION_SIZE_SHIFT.
 // @scd ITEM_ACTION flags
 #define ITEM_ACTION_NORMAL 0    // stand to obtain
 #define ITEM_ACTION_KNEEL  1    // kneel down to pickup
-#define ITEM_ACTION_BE_FLG 2    // G.Ob_model[Om_no].Be_flg = 0x80000000
+#define ITEM_ACTION_BE_FLG 2    // G.Ob_model[Om_no].Be_flg = OM_SLOT_FREED
 #define ITEM_ACTION_80     0x80 // sparkle effect, size 1
 #define ITEM_ACTION_A0     0xA0 // sparkle effect, size 1 (bits 5-6 = 1)
 #define ITEM_ACTION_C0     0xC0 // sparkle effect, size 2
 #define ITEM_ACTION_E0     0xE0 // sparkle effect, size 3
 
-// BGM channel (Sce_bgm_control: Work_no).
+// Sparkle size field of Action: its mask and position, not values of Action. The group is not
+// attached to an opcode parameter.
+// @scd ITEM_ACTION_FIELD flags
+#define ITEM_ACTION_SIZE_MASK  0x60 // bits 5-6; Sce_kirakira_set and St_get_item take 0 as 1
+#define ITEM_ACTION_SIZE_SHIFT 5    // position of the field
+
+// BGM channel (Sce_bgm_control: Work_no; Snd_bgm_ctr).
 // @scd BGM_CH enum
 #define BGM_MAIN 0 // main BGM channel
 #define BGM_SUB0 1 // sub BGM channel 0
 #define BGM_SUB1 2 // sub BGM channel 1
 
-// BGM operation (Sce_bgm_control: Op).
+// BGM operation (Sce_bgm_control: Op; Snd_bgm_ctr).
 // @scd BGM_OP enum
-#define BGM_NOP     0 // no operation
+#define BGM_NOP     0 // no operation (the volume and pan still apply)
 #define BGM_START   1 // start
 #define BGM_STOP    2 // stop
-#define BGM_REPLAY  3 // replay
+#define BGM_RESTART 3 // resume
 #define BGM_PAUSE   4 // pause
 #define BGM_FADEOUT 5 // fade out
 
-// BGM program index (Sce_bgm_control: Data0). The same index selects the volume (Data1) and the
+// BGM program index (Sce_bgm_control: Data0; Snd_bgm_ctr). The same index selects the volume (Data1) and the
 // pan (Data2) of the program. 0 is the VAB master, n is program n - 1.
 // @scd BGM_PROG enum
-#define BGM_PROG_MASTER 0 // VAB master
-#define BGM_PROG_1      1 // program 0
-#define BGM_PROG_2      2 // program 1
-#define BGM_PROG_3      3 // program 2
+#define MAIN_VOL        0 // VAB master
+#define PROG0_VOL       1 // program 0
+#define PROG1_VOL       2 // program 1
+#define PROG2_VOL       3 // program 2
 #define BGM_PROG_4      4 // program 3
 
-// Colour channels of a fade (Sce_fade_set: Mask_rgb). Fade_set tests Mask & 4 for red, & 2 for green and & 1 for blue.
+// Colour channels of a fade (Sce_fade_set: Mask_rgb; Fade_set: Mask).
 // @scd FADE_MASK flags
 #define FADE_MASK_RED   4 // red channel
 #define FADE_MASK_GREEN 2 // green channel
 #define FADE_MASK_BLUE  1 // blue channel
 
-// Blend mode of a fade (Sce_fade_set: Hrate); Hrate << 5 is the semi-transparency rate of the draw mode.
+// Blend mode of a fade (Sce_fade_set: Hrate; Fade_set: the blend of FADE_ATTR). The value is the
+// semi-transparency rate of the draw mode.
 // @scd FADE_BLEND enum
 #define FADE_BLEND_HALF    0 // 0.5 * background + 0.5 * fade
 #define FADE_BLEND_ADD     1 // background + fade
@@ -356,19 +387,19 @@
 
 // Parts_set field selector (the byte switched on in Parts_set).
 // @scd PARTS_FIELD enum
-#define PARTS_POLY_RGB0 0 // pSin_parts_ptr[Ptr].Poly_rgb, low half
-#define PARTS_POLY_RGB1 1 // pSin_parts_ptr[Ptr].Poly_rgb, byte 2
-#define PARTS_BE_FLAG0  2 // pSin_parts_ptr[Ptr].Be_flg, low half
-#define PARTS_BE_FLAG1  3 // pSin_parts_ptr[Ptr].Be_flg, high half
-#define PARTS_CDIR_X    4 // pSin_parts_ptr[Ptr]->Cdir_x
+#define PARTS_RGB0      0 // pSin_parts_ptr[Ptr].Poly_rgb, low half
+#define PARTS_RGB1      1 // pSin_parts_ptr[Ptr].Poly_rgb, byte 2
+#define PARTS_BE_FLG    2 // pSin_parts_ptr[Ptr].Be_flg, low half
+#define PARTS_BE_FLG2   3 // pSin_parts_ptr[Ptr].Be_flg, high half
+#define PARTS_DIR_X     4 // pSin_parts_ptr[Ptr]->Cdir_x
 #define PARTS_CDIR_Y    5 // pSin_parts_ptr[Ptr]->Cdir_y
 #define PARTS_CDIR_Z    6 // pSin_parts_ptr[Ptr]->Cdir_z
 
 // Object model Id (Obj_model_set: Id): selects the per-frame handler in OM.C.
 // @scd OM_ID enum
-#define OM_ID_NORMAL 0 // normal
-#define OM_ID_MIZU   1 // water (Mizu_trans)
-#define OM_ID_BOX    2 // pushable box (Om_move_box)
+#define NORMAL_OM 0 // normal
+#define MIZU      1 // water (Mizu_trans)
+#define OM_BOX    2 // pushable box (Om_move_box)
 
 // Object model Be_flg (Obj_model_set: Be_flg). The handler ORs OM_ENABLED into the value.
 // @scd OM_BE flags
@@ -386,7 +417,7 @@
 // bits 10-12 (0x400, 0x800, 0x1000): unused -- no reference on OBJ_MODEL_WORK.Be_flg
 // bits 13-15 (0x2000, 0x4000, 0x8000): unused on OBJ_MODEL_WORK.Be_flg -- these exact bit values ARE used on other, unrelated Be_flg fields (PARTS_W/ENEMY_WORK), but never referenced by name anywhere, and never on this struct; not named here to avoid conflating the two fields
 // bits 16-18 (0x10000, 0x20000, 0x40000): unused -- no reference on OBJ_MODEL_WORK.Be_flg
-#define OM_HIDDEN           (1UL << 19)     // Be_flg: skips rendering entirely in Om_trans; set on every object when the death demo starts
+#define DISP_OFF            (1UL << 19)     // Be_flg of objects, player, partner and enemies: not drawn (Om_trans, Aida_Jh_sort, Jh_sort; Joint_trans2 passes only parts with Be_flg bit 12 or 15)
 // bit 20 (0x100000): unused -- no reference on OBJ_MODEL_WORK.Be_flg
 #define OM_NO_MUTUAL_HIT    (1UL << 21)     // Be_flg: skips Oma_ck_om only when BOTH objects have this bit set (distinct from OM_SKIP_OM_HIT's either-side opt-out)
 // bits 22-30 (0x400000 through 0x40000000): unused -- no reference on OBJ_MODEL_WORK.Be_flg
@@ -394,13 +425,19 @@
 
 // Object model Attribute (Obj_model_set: Attribute).
 // @scd OM_ATTR flags
-#define OM_LIGHT_ON    0x00000000     // Attribute: light on (zero value, for comparison only)
+#define ABR_0         0x00000000 // Attribute: semi-transparency rate 0 of bits 2-3 (zero value)
 // bit 0 (0x1): unused -- no reference on OBJ_MODEL_WORK.Attribute
-#define OM_SEMI_TRANSP (1UL << 1)      // Attribute: selects the semi-transparent GPU primitive variant (Toumei) when sorting this object's polygons
-#define OM_TPAGE_LO    (1UL << 2)      // Attribute: low bit of a 2-bit texture-page/rendering-mode field (always read together with OM_TPAGE_HI as & 0xC, never isolated)
-#define OM_TPAGE_HI    (1UL << 3)      // Attribute: high bit of the same 2-bit field as OM_TPAGE_LO
-#define OM_LIGHT_OFF   (1UL << 4)      // Attribute: light off
-#define OM_DISABLED_2  (1UL << 5)      // Attribute: disabled (clears the Be_flg OM_ENABLED bit when set at spawn time)
+#define SEMI_ON       (1UL << 1) // Attribute: selects the semi-transparent GPU primitive variant (Toumei) when sorting this object's polygons
+#define ABR_1         (1UL << 2) // Attribute: semi-transparency rate 1; bits 2-3 are the 2-bit rate field of the texture page (read together as & 0xC)
+#define ABR_2         (1UL << 3) // Attribute: semi-transparency rate 2 of the same field
+#define LIGHT_OFF     (1UL << 4) // Attribute: light off
+#define OM_DISABLED_2 (1UL << 5) // Attribute: disabled (clears the Be_flg OM_ENABLED bit when set at spawn time)
 // bits 6-31 (0x40 and above): unused -- no reference anywhere in Bio2\prog
+
+// Colour / texture change control byte (Obj_model_set, Col_chg_set: Cc_ctr; CC_PARTS_WORK.Cc_ctr).
+// Bit 7 selects a colour change, bit 6 a texture change, the low bits the step mode.
+// @scd TEX_CTR flags
+#define COL_CHG (1 << 7) // colour change
+#define TC_LOOP 2        // step mode: the animation wraps and repeats
 
 #endif      // SCENARIO_H

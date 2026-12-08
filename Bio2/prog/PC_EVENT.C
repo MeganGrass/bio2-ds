@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PC_EVENT.C
  */
@@ -23,10 +24,11 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\MSG_R200.H"
 #include "DEF\MSG_PC.H"
+#include "DEF\PAD_DEF.H"
 
 VOID Computer200(VOID)
 {
@@ -85,11 +87,11 @@ VOID Computer200(VOID)
             pCom = pCom_work = (COM_WORK*)G.pFree_work;
             G.pFree_work = G.pFree_work + sizeof(COM_WORK);
             Computer_init((UINT)(G.Window_no >> 4), 1);
-            Item = Search_item_id(0x35);
+            Item = Search_item_id(ITEM_53);
             Id_card_work = (CHAR)Item;
             if ((SCHAR)Item < 0)
             {
-                Item = Search_item_id(0x35);
+                Item = Search_item_id(ITEM_53);
                 Id_card_work = (CHAR)Item;
             }
             Mend = 0;
@@ -107,7 +109,7 @@ VOID Computer200(VOID)
             break;
 
         case E1_A3:
-            Flg_ret = Flg_ck(G.SaveData.Common_flg, 0x46);
+            Flg_ret = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_CARD_USED);
             if (Flg_ret != 0)
             {
                 pM1 = pc_mes_data + pc_mes_ofs[MES_A10];
@@ -134,7 +136,7 @@ VOID Computer200(VOID)
             Cprint(1, (UCHAR*)R200_msg_card_key_hint, &Mend);
             if ((Mend & Kend) != 0)
             {
-                if (Flg_ck(G.SaveData.Common_flg, 0x46) != 0)
+                if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_CARD_USED) != 0)
                 {
                     G.Up_eve_rtn = E1_EXIT;
                 }
@@ -146,11 +148,11 @@ VOID Computer200(VOID)
             break;
 
         case E1_A9:
-            Item = Search_item_id(0x35);
+            Item = Search_item_id(ITEM_53);
             if (Item >= 0)
             {
-                Moji.Mess_item = 53;
-                Mess_set(0, 0x100, 7, 0xFF000000);
+                Moji.Mess_item = ITEM_53;
+                Mess_set(0, MESS_PRESET_TBL, 7, STOP_MASK);
             }
             else
             {
@@ -160,16 +162,16 @@ VOID Computer200(VOID)
             break;
 
         case E1_A10:
-            if ((Moji.Mess_flg & 0x80) == 0)
+            if ((Moji.Mess_flg & MESS_ON) == 0)
             {
-                Item = Search_item_id(0x35);
+                Item = Search_item_id(ITEM_53);
                 if (Item >= 0)
                 {
-                    if ((Moji.Mess_flg & 1) == 0)
+                    if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
                     {
-                        Flg_on(G.SaveData.Common_flg, 0x46);
-                        Item = Search_item_id(0x35);
-                        G.SaveData.Item_work[Item].Id = 0;
+                        Flg_on(G.SaveData.Common_flg, COMMON_FLG_CARD_USED);
+                        Item = Search_item_id(ITEM_53);
+                        G.SaveData.Item_work[Item].Id = ITEM_00;
                         G.SaveData.Item_work[Item].Num = 0;
                         G.SaveData.Item_work[Item].Size = 0;
                         Sort_item();
@@ -201,7 +203,7 @@ VOID Computer200(VOID)
 
         case E1_A12:
             Cut_old = G.SaveData.Cut_no;
-            if (((G.Status_flg & STAT_SCENARIO_B) == 0) || (Flg_ck(G.SaveData.Key_flg, 0x11) == 0))
+            if (((G.Status_flg & STAT_SCENARIO_B) == 0) || (Flg_ck(G.SaveData.Key_flg, LOCK_FLG_17) == 0))
             {
                 G.Next_cut_no = 9;
                 Main.Bg_chg_flg = 1;
@@ -211,7 +213,7 @@ VOID Computer200(VOID)
                     Task_sleep(1);
                     i++;
                 } while (i < 0x3C);
-                Snd_se_stad(0x2120000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x12, SE_2D), NULL);
                 i = 0;
                 do
                 {
@@ -227,7 +229,7 @@ VOID Computer200(VOID)
                 Task_sleep(1);
                 i++;
             } while (i < 0x3C);
-            Snd_se_stad(0x2120000, NULL);
+            Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x12, SE_2D), NULL);
             i = 0;
             do
             {
@@ -244,7 +246,7 @@ VOID Computer200(VOID)
                     Task_sleep(1);
                     i++;
                 } while (i < 0x3C);
-                Snd_se_stad(0x2120000, NULL);
+                Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x12, SE_2D), NULL);
                 i = 0;
                 do
                 {
@@ -303,11 +305,11 @@ VOID Computer200(VOID)
 #if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
     if (pM1 != NULL)
     {
-        Mess_print(0x22, 0xB9, pM1, 2);
+        Mess_print(0x22, 0xB9, pM1, MOJI_PRI(2));
     }
     if (pM2 != NULL)
     {
-        Mess_print(0x22, 0xC9, pM2, 2);
+        Mess_print(0x22, 0xC9, pM2, MOJI_PRI(2));
     }
 #endif
     if (((Kend & Mend) != 0) || (Rtn_bak != G.Up_eve_rtn))
@@ -487,7 +489,7 @@ VOID Computer613(VOID)
             if ((Mend & Kend) != 0)
             {
                 G.Status_flg |= STAT_GUEST_REG;
-                Flg_on(G.SaveData.Common_flg, 0x5B);
+                Flg_on(G.SaveData.Common_flg, COMMON_FLG_GUEST_REG);
                 G.Up_eve_rtn = E2_EXIT2;
             }
             break;
@@ -555,11 +557,11 @@ VOID Computer613(VOID)
 #if defined(LOCALE_JA_JP)
     if (M1 != 0)
     {
-        Mess_print(0x22, 0xB9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M1 << 1)), 2);
+        Mess_print(0x22, 0xB9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M1 << 1)), MOJI_PRI(2));
     }
     if (M2 != 0)
     {
-        Mess_print(0x22, 0xC9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M2 << 1)), 2);
+        Mess_print(0x22, 0xC9, G.pRoom->pMessage + *(USHORT*)(G.pRoom->pMessage + (M2 << 1)), MOJI_PRI(2));
     }
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
     // the Italian, German, French and Spanish lines are in the room's second message table: the retail block of the
@@ -570,11 +572,11 @@ VOID Computer613(VOID)
     // and Page_max constants, so the Computer613 message numbers are equal)
     if (M1 != 0)
     {
-        Mess_print(0x22, 0xB9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M1 << 1)), 2);
+        Mess_print(0x22, 0xB9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M1 << 1)), MOJI_PRI(2));
     }
     if (M2 != 0)
     {
-        Mess_print(0x22, 0xC9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M2 << 1)), 2);
+        Mess_print(0x22, 0xC9, G.pRoom->pMessage_sub + *(USHORT*)(G.pRoom->pMessage_sub + (M2 << 1)), MOJI_PRI(2));
     }
 #endif
     if (((Kend & Mend) != 0) || (Rtn_bak != G.Up_eve_rtn))
@@ -615,7 +617,7 @@ VOID Computer_init(ULONG Cut_no, ULONG Open_flg)
 
     if (Open_flg != 0)
     {
-        Snd_se_stad(0x2060000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x06, SE_2D), NULL);
         G.Up_wnd_rtn = 0;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {
@@ -632,7 +634,7 @@ VOID Computer_exit(ULONG Close_flg)
     pCom = pCom_work;
     if (Close_flg != 0)
     {
-        Snd_se_stad(0x2070000, NULL);
+        Snd_se_stad(SE_STAD(SE_BANK_ROOM, 0x07, SE_2D), NULL);
         G.Up_wnd_rtn = 1;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {

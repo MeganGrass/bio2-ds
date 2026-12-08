@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM26.H
  */
@@ -33,6 +34,10 @@ struct tagEM26_CATCH_TBL
     SHORT fz;     // catch-hold position offset, z
 };
 
+// type argument of Set_blood
+#define EM26_BLOOD_ROW       0x7F        // blood_id_tbl row
+#define EM26_BLOOD_AT_WATER  (1 << 7)    // with water above the ground, Y is moved to Water + 10
+
 #define EM_FREE_AREA(pEm) ((UCHAR*)&(pEm)->Free[1]) // the overlay's EM26_FREE starts one word (4 bytes) past ENEMY_WORK.Free
 
 #ifdef OVL_29
@@ -44,7 +49,7 @@ struct tagEM26_CATCH_TBL
 #endif
 
 /*
-    per-frame update, skipped while G.Stop_flg bit 29 is set: counts down
+    per-frame update, skipped while STOP_ENEMY_MOVE is set: counts down
     Damage_cnt, runs the Routine_0 handler, recomputes nFloor from Pos_y,
     and runs enemy and scenery collision while Be_flg is nonzero
 */
@@ -183,8 +188,8 @@ VOID PLDAMAGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static ULONG Em26_atck_ck(ENEMY_WORK* pEm, ULONG pl);
 
 /*
-    spawns the blood_id_tbl[type & 0x7F] effect at body part parts; with bit
-    7 of type set and water above the ground, its Y is moved to Water + 10
+    spawns the blood_id_tbl[type & EM26_BLOOD_ROW] effect at body part parts; with
+    EM26_BLOOD_AT_WATER set and water above the ground, its Y is moved to Water + 10
 */
 static VOID Set_blood(ENEMY_WORK* pTg, UCHAR parts, UCHAR type);
 

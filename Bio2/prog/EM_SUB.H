@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM_SUB.H
  */
@@ -67,6 +68,14 @@ struct tagKAGE_WORK9
     VECTOR* pPos;       // world position this shadow follows
     KAGE_WORK* pKw_top; // first of the nine tile KAGE_WORKs
 };
+
+// the motion word: Move_no, Move_cnt, Hokan_flg and Mplay_flg (low byte first) of ENEMY_WORK or
+// PLAYER_WORK, stored as one 32-bit value.  no is the motion number, cnt the frame to start from and
+// hokan the number of interpolation frames; Mplay_flg is stored as 0.  the parts are added, so an
+// argument over 8 bits carries into the next byte
+#define MOVE_WORD(no, cnt, hokan)   (((hokan) << 16) + ((cnt) << 8) + (no))
+#define SET_MOVE_WORD(p, word)      (*(ULONG*)&(p)->Move_no = (word))
+#define SET_MOVE(p, no, cnt, hokan) SET_MOVE_WORD(p, MOVE_WORD(no, cnt, hokan))
 
 struct tagENEMY_WORK
 {
@@ -149,7 +158,7 @@ struct tagENEMY_WORK
     SHORT Neck_point_x;        // neck joint target point, x
     SHORT Neck_point_y;        // neck joint target point, y
     SHORT Neck_point_z;        // neck joint target point, z
-    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while Be_flg bit 11 is set
+    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while EM_BE_JOINT_EXTRA is set
     ULONG* pNow_seq;           // currently playing sequence data pointer
     ULONG* pSeq_t_ptr;         // current animation Seq table pointer
     ULONG* pSub0_kan_t_ptr;    // sub-motion 0 Kan table pointer
@@ -176,7 +185,7 @@ struct tagENEMY_WORK
     USHORT Down_cnt;           // only ever cleared; no reader found
     UCHAR At_hit_flg;          // no C code accesses it by name
     UCHAR Set_flg_no;          // G.SaveData.Room_flg number turned on when a scripted move finishes (SPL_SCE.C)
-    USHORT Sce_flg;            // sub-player/scripted-event movement flags, see SCE_FLG_* below
+    USHORT Sce_flg;            // sub-player/scripted-event movement flags, see the Sce_flg bits below
     UCHAR Em_set_flg;          // placement's enemy-dead flag number (Em_dead_flg_on)
     UCHAR Model_type;          // model variant type
     USHORT Damage_flg;         // low byte: hit-angle classification, see DAMAGE_FLG_* below; high byte: caller-computed hit_flg payload (not fixed bits)
@@ -233,7 +242,7 @@ struct tagWEP_BLOOD
     UCHAR Ofs_b;    // first blood-point row used when Front_flg is nonzero
     UCHAR Range;    // number of rows to pick from at random (power of two)
     UCHAR Id;       // blood-effect id for Esp_call
-    UCHAR Type;     // blood-effect sub-type for Esp_call
+    UCHAR Type;     // effect type byte for Esp_call, ESP_TYPE()
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
@@ -277,11 +286,15 @@ struct tagEM22_FREE
     SHORT Ground_y;          // Pos_y saved when the leap starts; floor height landed back on
 };
 
+// Id of a blood-effect table row: effect id, and a bit that EM20, EM25, EM2E, EM33 and EM3A test to pick the spawn
+#define BLOOD_ID_ON_PART    (1 << 7)    // spawn on the part matrix, not at a world position
+#define BLOOD_ID_MASK       0x7F        // effect id
+
 // enemy blood-effect table row with a direction value (blood_id_tbl of EM20, EM25, EM26, EM2F)
 struct tagBLOOD_DIR_TBL
 {
-    UCHAR Id;       // effect id for Esp_call; EM20 and EM25: bit 0x80 spawns on the part matrix
-    UCHAR Type;     // blood-effect sub-type for Esp_call
+    UCHAR Id;       // effect id for Esp_call; EM20 and EM25: BLOOD_ID_ON_PART
+    UCHAR Type;     // effect type byte for Esp_call, ESP_TYPE()
     USHORT Dir;     // EM20: random direction spread; EM26: offset added to the facing; not read by EM25, EM2F
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
@@ -289,9 +302,9 @@ struct tagBLOOD_DIR_TBL
 // enemy blood-effect table row with a palette offset (blood_id_tbl of EM2E, EM33, EM3A, EM3B)
 struct tagBLOOD_PAL_TBL
 {
-    UCHAR Id;       // effect id for Esp_call; bit 0x80 spawns on the part matrix (EM3B masks it off)
-    UCHAR Type;     // blood-effect sub-type base for Esp_call (added to Pal)
-    USHORT Pal;     // palette offset added to Type for Esp_call
+    UCHAR Id;       // effect id for Esp_call; BLOOD_ID_ON_PART (EM3B masks it off)
+    UCHAR Type;     // effect type byte base for Esp_call, ESP_TYPE() (added to Pal)
+    USHORT Pal;     // CLUT steps added to Type, ESP_TYPE(0, clut)
     USHORT Zoom;    // blood-decal scale/zoom for Esp_call
 };
 
@@ -458,60 +471,82 @@ extern JH_HEAD Aida_jh5_head;       // Aida vertex-blend head, group 5
 // pointer into Free[], offset 4 bytes in, where this overlay's EMxx_FREE struct actually starts
 #define ENEMY_FREE(p) ((ULONG*)((UCHAR*)(p)->Free + 4))
 
-// tagENEMY_WORK.Be_flg bits
-#define EM_BE_ENABLED       (1UL << 0)   // master active/alive gate; set alone on spawn, cleared to fully deactivate, tested before processing an enemy slot
-#define EM_BE_DYING         (1UL << 1)   // set by death and similar sequences; Oba_ck_em skips a pair if either work has it
-#define EM_BE_FALLING       (1UL << 2)   // while set, Oba_ck_hit never pushes this work (as its pEm2); it can still push others
-#define EM_BE_HITBOX_OFF    (1UL << 3)   // Sca_ck_em skips the scenery collision check while set
-// bits 4-5 (0x10/0x20): no separate use found
-#define EM_BE_OBJ_INTERACT  (1UL << 6)   // Oma object-model collision checks return early while set
-// bits 7-9 (0x80/0x100/0x200): no separate use found
-#define EM_BE_SHADOW_ALT    (1UL << 10)  // hides the shadow: passed to MulKage as (Be_flg & bit) >> 9, and a nonzero Flg clears the drawn bit
-#define EM_BE_JOINT_EXTRA   (1UL << 11)  // Joint_trans2 scales the model uniformly by Size while set
-#define EM_BE_GRAPPLE_OK    (1UL << 12)  // Oba_ck_em skips a pair when both works have it
-#define EM_BE_SND_RELATED   (1UL << 13)  // Snd_se_enem adds 0x10 to the sound number; ESP_R.C also picks another stage sound
-#define EM_BE_TERRAIN       (1UL << 14)  // set in SCA.C when its check moves the work in z; cleared by Sca_ck_em (OBA.C)
-// bit 15 (0x8000): no use found
-// bit 16 (0x10000): only seen set as part of a composite constant
-#define EM_BE_SCRIPTED      (1UL << 17)  // set only in SCE_AT.C
-#define EM_BE_ONE_SHOT      (1UL << 18)  // Op_PartsSort05/06 skip rebuilding M from Cdir while set
-#define EM_BE_DIEDEMO_GRACE (1UL << 19)  // hides the model: Aida_Jh_sort and Jh_sort draw nothing, and Joint_trans2 passes only parts with Be_flg bit 12 or 15 to its drawing routine
-#define EM_BE_EM37_STATE    (1UL << 20)  // toggled by EM37.C; Oba_ck_hit also limits the push-out when the pushing work (its pEm1) has it
-// bit 21 (0x200000): no use found
-// bits 22-23 (0x400000/0x800000): a 2-bit effect-variant selector, not independent flags -- extracted as (Be_flg >> 0x13 & 0x18) to offset into an Esp_call blood/hit-effect base
-#define EM_BE_EM29_CLEARED  (1UL << 24)  // with bit 25, Joint_trans2 also passes the translation through pSuper; set and cleared by EM29.C
-#define EM_BE_DIE_POSE      (1UL << 25)  // Joint_trans2 and Oba_set_ofs compose the work's rotation with the pSuper matrix
-// bits 26-28 (0x4000000/0x8000000/0x10000000): target hit-zone mask, read by PL_WEP.C as (Be_flg >> 0x1A) & 7 and tested against W_at_ck
-// bits 29-31: the 3-bit gun joint-target index (Jtg_no), not independent flags -- mirrored in from Status_flg bits 13-15 and consumed as Be_flg >> 0x1D
+// tagENEMY_WORK.Be_flg bits (shared slot with tagPLAYER_WORK.Be_flg)
+#define EM_BE_ENABLED         (1UL << 0 )  // master active/alive gate; set alone on spawn and on the new-game player, cleared to fully deactivate, tested before processing an enemy slot
+#define EM_BE_DYING           (1UL << 1 )  // set by death and similar sequences; Oba_ck_hit and Oba_ck_only skip a pair if either work has it
+#define EM_BE_FALLING         (1UL << 2 )  // while set, Oba_ck_hit never pushes this work (as its pEm2); it can still push others
+#define SC_AT                 (1UL << 3 )  // Sca_ck_em skips the scenery collision check while set
+// bits 4-5: no use found
+#define EM_BE_OBJ_INTERACT    (1UL << 6 )  // Oma object-model collision checks return early while set
+// bits 7-9: no use found
+#define KAGE_MASK             (1UL << 10)  // hides the shadow: passed to MulKage as (Be_flg & bit) >> EM_BE_SHADOW_SHIFT, and a nonzero Flg clears the drawn bit
+#define EM_BE_SHADOW_SHIFT    9            // brings KAGE_MASK down to the MulKage Flg value
+#define EM_BE_JOINT_EXTRA     (1UL << 11)  // Joint_trans2 scales the model uniformly by Size while set
+#define EM_BE_GRAPPLE_OK      (1UL << 12)  // Oba_ck_hit and Oba_ck_only skip a pair when both works have it
+#define EM_BE_SND_RELATED     (1UL << 13)  // Snd_se_enem adds 0x10 to the sound number; ESP_R.C also picks another stage sound
+#define EM_BE_TERRAIN         (1UL << 14)  // set in SCA.C when its check moves the work in z; cleared by Sca_ck_em (OBA.C)
+// bit 15: no use found
+#define EM_BE_NO_STUCK_EFFECT (1UL << 16)  // PL_WEP2.C spawns no effect where its projectile sticks into the work
+#define EM_BE_SCRIPTED        (1UL << 17)  // set by Sce_Move (SCE_AT.C) when it displaces the work; no test found
+#define EM_BE_ONE_SHOT        (1UL << 18)  // Op_PartsSort05/06 skip rebuilding M from Cdir while set
+// bit 19: DISP_OFF (DEF\SCENARIO.H), shared with the object models: hides the model; Aida_Jh_sort and
+// Jh_sort draw nothing, and Joint_trans2 passes only parts with Be_flg bit 12 or 15 to its drawing routine
+#define EM_BE_EM37_STATE      (1UL << 20)  // toggled by EM37.C; Oba_ck_hit also limits the push-out when the pushing work (its pEm1) has it
+// bit 21: no use found
+// bits 22-23: a 2-bit number, the CLUT of the blood/hit effects spawned on the work, read as
+// (Be_flg >> EM_BE_EFF_CLUT_SHIFT) & ESP_TYPE(0, 3)
+#define EM_BE_EFF_CLUT_LO     (1UL << 22)  // low bit of the effect CLUT number
+#define EM_BE_EFF_CLUT_HI     (1UL << 23)  // high bit of the effect CLUT number
+#define EM_BE_EFF_CLUT_SHIFT  19           // brings the number down to the CLUT field of an effect type byte
+#define EM_BE_SUPER_TRANS     (1UL << 24)  // with EM_BE_SUPER_MATRIX, Joint_trans2 also passes the translation through pSuper
+#define EM_BE_SUPER_MATRIX    (1UL << 25)  // Joint_trans2 and Oba_set_ofs compose the work's rotation with the pSuper matrix
+// bits 26-28: hit parts of a weapon target, tested against W_at_ck (PL_WEP.C)
+#define EM_BE_HIT_PART0       (1UL << 26)  // hit part 0; SPL_AUTO.C also tests it before shooting at a downward aim
+#define EM_BE_HIT_PART1       (1UL << 27)  // hit part 1
+#define EM_BE_HIT_PART2       (1UL << 28)  // hit part 2; PL_WEP2.C can set Damage_no 2 only while it is set
+#define EM_BE_HIT_PART_MASK   (EM_BE_HIT_PART0 | EM_BE_HIT_PART1 | EM_BE_HIT_PART2)
+#define EM_BE_HIT_PART_SHIFT  26           // shift that brings the field down to the W_at_ck bits
+// bits 29-31: the gun joint-target index (Jtg_no), mirrored from Status_flg STATUS_FLG_AIM_MASK or set by Hand_ck
+#define EM_BE_AIM_DOWN        (1UL << 29)  // Jtg_no 1
+#define EM_BE_AIM_LEVEL       (1UL << 30)  // Jtg_no 2
+#define EM_BE_AIM_UP          (1UL << 31)  // Jtg_no 4; EM10 code tests it on the player
+#define EM_BE_AIM_MASK        (EM_BE_AIM_DOWN | EM_BE_AIM_LEVEL | EM_BE_AIM_UP)
+#define EM_BE_AIM_SHIFT       29           // shift that brings the field down to Jtg_no
 
 // tagENEMY_WORK.Type bits (high bits only -- the low 12 bits, 0xFFF, are a per-overlay motion sub-type code whose meaning differs by enemy and is not globally nameable)
-#define EM_TYPE_SUB_PLAYER_OWNED (1U << 12)  // set by SPL.C and Spl_Scenario; Root_ck then copies the target to Dest without routing
+#define EM_TYPE_AUTO_FLG   (1 << 10)  // partner works only: Spl_Init turns STAT_SUB_PLAYER on for it, Splc_ret sets it and Splc_sce clears it; enemy overlays use bit 10 for their own purposes
+#define EM_TYPE_ROOTCK_OFF (1 << 12)  // set by SPL.C and Spl_Scenario; Root_ck then copies the target to Dest without routing
 // bit 13 (0x2000): set by several enemy overlays; SPL_AUTO.C, PLAYER.C and EM10 target searches skip works that have it
-#define EM_TYPE_INIT_DONE        (1U << 14)  // set by many enemy overlays during or after init; Root_ck does no routing while set
-// bit 15 (0x8000): tested read-only (GAME.C) alongside the enemy's own alive flag; no setter found in Bio2\prog
+#define EM_TYPE_SCE_FLG    (1 << 14)  // scripted work: set for script control and by many enemy overlays during or after init; Root_ck does no routing while set
+#define EM_TYPE_STOP_FLG   (1 << 15)  // GAME.C skips the work's routine while set and target searches skip it; no code in Bio2\prog sets it
 
 // Sce_flg bits (tagENEMY_WORK and tagPLAYER_WORK, shared slot -- sub-player/scripted-event movement state, SCE2.C/SPL_SCE.C)
-#define SCE_FLG_FOOT_PL0    (1UL << 0)   // triggers Foot_set_pl(pEm, 0, 0) on every Spl_Scenario call
-#define SCE_FLG_FOOT_PL1    (1UL << 1)   // triggers Foot_set_pl(pEm, 0, 1) on every Spl_Scenario call
-#define SCE_FLG_HOLD_STEP   (1UL << 2)   // holds the current sub-player movement step: blocks the Routine_0 re-arm in Plc_dest, holds Routine_2 at 1 instead of advancing to 2 in Spl_sce_mv00/04, and chains Routine_1 forward in Spl_sce04/05/07/08/09 instead of returning
-#define SCE_FLG_DUAL_MOVE   (1UL << 3)   // runs a second Joint_move pass in Spl_sce_mv00/04 when the first pass hasn't reached its target yet
+#define R_LOCK              (1UL << 0)   // triggers Foot_set_pl(pEm, 0, 0) on every Spl_Scenario call
+#define L_LOCK              (1UL << 1)   // triggers Foot_set_pl(pEm, 0, 1) on every Spl_Scenario call
+#define SCE_FLG_LOOP_ON     (1UL << 2)   // holds the current sub-player movement step: blocks the Routine_0 re-arm in Plc_dest, holds Routine_2 at 1 instead of advancing to 2 in Spl_sce_mv00/04, and chains Routine_1 forward in Spl_sce04/05/07/08/09 instead of returning
+#define M_Q                 (1UL << 3)   // runs a second Joint_move pass in Spl_sce_mv00/04 when the first pass hasn't reached its target yet
 #define SCE_FLG_SKIP_GATE   (1UL << 4)   // paired with SCE_FLG_SKIP_TOGGLE: with both set, Spl_Scenario skips the Routine_1 dispatch for this call
 #define SCE_FLG_SKIP_TOGGLE (1UL << 5)   // XORed every Spl_Scenario call; with SCE_FLG_SKIP_GATE also set, this makes the dispatch run only every other call
-#define SCE_FLG_NO_HOKAN    (1UL << 6)   // forces Hokan_flg to 0 (no interpolation) instead of 7 at the start of Spl_sce_mv00/04
-#define SCE_FLG_JOINT_HI    (1UL << 7)   // becomes bit 16 of the Joint_move flags in Spl_sce_mv00/04, and is the Spd_get R_flg in mv04
+#define H_N                 (1UL << 6)   // forces Hokan_flg to 0 (no interpolation) instead of 7 at the start of Spl_sce_mv00/04
+#define M_R                 (1UL << 7)   // reverse playback: the Joint_move direction in Spl_sce_mv00/04 (JOINT_REV when set), and the Spd_get R_flg in mv04
 #define SCE_FLG_SPD_INIT    (1UL << 8)   // triggers one extra Spd_get call before the loop starts in Spl_sce_mv04
 
 // tagENEMY_WORK.Status_flg bits (shared slot with tagPLAYER_WORK.Status_flg, see above)
-#define STATUS_FLG_TAMA_CK   (1U << 0)   // set and cleared by PL_WEP2.C firing code, also set by STATUS.C
+#define STATUS_FLG_TAMA_CK   (1U << 0)   // set and cleared by PL_WEP2.C firing code, also set by PLAYER.C and STATUS.C
 #define STATUS_FLG_JUST_HIT  (1U << 1)   // set by PLAYER.C damage routines
-// bits 2-10: no use found
+// bits 2-8: no use found
+#define STATUS_FLG_BIT9      (1U << 9)   // cleared on the player by ROOM.C and OM.C; nothing found that sets or tests it
+#define STATUS_FLG_BIT10     (1U << 10)  // cleared on the player by ROOM.C and OM.C; nothing found that sets or tests it
 #define STATUS_FLG_ROOT_CK   (1U << 11)  // Root_ck sets it when the neck-to-neck line to the player is clear, else clears it
-#define STATUS_FLG_NEAR_DEATH (1U << 12) // near-death state on the player path (PLAYER.C)
-// bits 13-15 (0xE000, >> 0xD): the 3-bit Jtg_no gun joint-target index, mirrored into ENEMY_WORK.Be_flg bits 29-31;
+#define STATUS_FLG_NEAR_DEATH (1U << 12) // near-death state on the player path (PLAYER.C; ST_SUB00.C also clears it)
+// bits 13-15 (STATUS_FLG_AIM_MASK): the 3-bit Jtg_no gun joint-target index, mirrored into the ENEMY_WORK.Be_flg EM_BE_AIM_* bits;
 // pl_mv05_w1_t1/pl_mv_w2 (PL_WEP.C) only ever write it as one of the 3 single-bit states below (never a general 0-7 index)
 #define STATUS_FLG_AIM_DOWN  (1U << 13) // 0x2000, Jtg_no 1 -- gun joint-target: aiming down (KEY_AIM_DOWN held)
 #define STATUS_FLG_AIM_LEVEL (1U << 14) // 0x4000, Jtg_no 2 -- gun joint-target: level/neutral aim (neither KEY_AIM_UP nor KEY_AIM_DOWN held)
 #define STATUS_FLG_AIM_UP    (1U << 15) // 0x8000, Jtg_no 4 -- gun joint-target: aiming up (KEY_AIM_UP held)
+#define STATUS_FLG_AIM_MASK  (STATUS_FLG_AIM_DOWN | STATUS_FLG_AIM_LEVEL | STATUS_FLG_AIM_UP) // the whole Jtg_no field
+#define STATUS_FLG_AIM_SHIFT 13          // shift that brings the field down to Jtg_no
+#define STATUS_FLG_AIM_UP_NO 15          // bit number of STATUS_FLG_AIM_UP
 
 // tagENEMY_WORK.Neck_flg bits (shared slot with tagPLAYER_WORK.Neck_flg, see above), consumed by
 // Rot_neck/Rot_neck_em/Rot_neck_em_n/Op_PartsSort05 (EM_SUB.C)
@@ -676,27 +711,29 @@ ULONG Sikai_ck(ENEMY_WORK* pEm, VECTOR* pTa, LONG Han, VECTOR* pAi);
 
 /*
     sets G.pEm's Base_pos to its position minus the motion frame's null
-    point (rotated by its Cdir_y), and copies that Base_pos into pEm
+    point (rotated by its Cdir_y), and copies that Base_pos into pEm.
+    R_flg is JOINT_FWD or JOINT_REV
  */
 VOID Set_base_pos(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 
 /*
     sets pEm->Pos to its Base_pos plus the motion frame's null point rotated
-    by pEm->Cdir_y; the frame is picked from G.pEm's motion counters
+    by pEm->Cdir_y; the frame is picked from G.pEm's motion counters.
+    R_flg is JOINT_FWD or JOINT_REV
  */
 VOID Null_pos_set(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 
 /*
     fills pSv with the null-point vector of the Kan/Seq frame selected by
     G.pEm's Move_no and Move_cnt (counted from the end of the sequence when
-    R_flg is set), skipping entries flagged 0x8000
+    R_flg is JOINT_REV), skipping entries flagged 0x8000
  */
 VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq);
 
 /*
     reads the current frame's motion vector, sets pEm->Spd to its change
     from Spd_base and keeps it as the new Spd_base. On frame 0 the base
-    starts at zero or, with R_flg (reverse playback), at this vector plus
+    starts at zero or, with R_flg JOINT_REV (reverse playback), at this vector plus
     the sequence's first listed frame. The final packed store ORs the
     sign-extended x into the word, so a negative x leaves Spd_base_y at -1
  */
@@ -867,13 +904,13 @@ VOID Op_PartsSort00(ENEMY_WORK* pEm);
 /*
     runs Kami_rot05 on the chain of parts 15..18 hanging from part 8,
     adding part 8's neck yaw offset to the heading unless NECK_FLG_DISABLE
-    is set; pEm->M is rebuilt unless Be_flg bit 18 is set
+    is set; pEm->M is rebuilt unless EM_BE_ONE_SHOT is set
  */
 VOID Op_PartsSort05(ENEMY_WORK* pEm);
 
 /*
     as Op_PartsSort00, for part 15 parented on part 0, whose Workm is
-    updated; pEm->M is rebuilt unless Be_flg bit 18 is set
+    updated; pEm->M is rebuilt unless EM_BE_ONE_SHOT is set
  */
 VOID Op_PartsSort06(ENEMY_WORK* pEm);
 
@@ -972,7 +1009,7 @@ VOID MulJh(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh);
 
 /*
     draws part 0's GT3/GT4 polygons with an identity model matrix when
-    pEm's position passes Hit_ck_point4 and Be_flg bit 19 is clear
+    pEm's position passes Hit_ck_point4 and DISP_OFF is clear
  */
 VOID Aida_Jh_sort(ENEMY_WORK* pEm);
 

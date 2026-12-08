@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SPL_SCE.H
  */
@@ -14,8 +15,8 @@
 #include "DEF\TYPES.H"
 
 /*
-    Routine_0 4: scripted movement. for Ids below 0x10, without Type bit 0x4000 sets
-    bits 0x5000; without bit 0x1000 runs Root_ck toward Sce_free2/Sce_free3. Ids
+    Routine_0 4: scripted movement. for Ids below 0x10, without EM_TYPE_SCE_FLG sets
+    EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF; without EM_TYPE_ROOTCK_OFF runs Root_ck toward Sce_free2/Sce_free3. Ids
     0x10-0x1F use their own Kan/Seq tables. calls Spl_sce[Routine_1] unless Sce_flg bits
     SCE_FLG_SKIP_GATE and SCE_FLG_SKIP_TOGGLE are both set, toggles the latter, then
     calls Foot_set_pl for each SCE_FLG_FOOT_PL bit that is set
@@ -47,13 +48,13 @@ static VOID Spl_sce03(register ENEMY_WORK* pEm);
 /*
     walk to Dest: turns to face it (Spl_sce_mv01), then moves at the Subpl_walk speed
     (Spl_sce_mv02), calling Oma_Spl_updown_ck. when under 100 away, sets Room_flg
-    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_HOLD_STEP stays in 4 at step 2
+    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON stays in 4 at step 2
 */
 static VOID Spl_sce04(register ENEMY_WORK* pEm);
 
 /*
     run to Dest: as Spl_sce04 with the Subpl_run speed, turning with motion 0 and moving
-    with motion 1; SCE_FLG_HOLD_STEP stays in Routine_1 5
+    with motion 1; SCE_FLG_LOOP_ON stays in Routine_1 5
 */
 static VOID Spl_sce05(register ENEMY_WORK* pEm);
 
@@ -65,19 +66,19 @@ static VOID Spl_sce06(register ENEMY_WORK* pEm);
 /*
     back to Dest: sets a negative Subpl_back speed and motion 0, so Spl_sce_mv02 turns
     away from Dest and moves backwards toward it. arrival as Spl_sce04;
-    SCE_FLG_HOLD_STEP stays in Routine_1 7
+    SCE_FLG_LOOP_ON stays in Routine_1 7
 */
 static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    as Spl_sce07 with the Subpl_ato speed and motion 1; SCE_FLG_HOLD_STEP stays in
+    as Spl_sce07 with the Subpl_ato speed and motion 1; SCE_FLG_LOOP_ON stays in
     Routine_1 8. the speed is stored as a word, so a nonzero value also sets Spd_y to -1
 */
 static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
     turn to face Dest with the walk motion; when Spl_sce_mv01 returns 1, sets Room_flg
-    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_HOLD_STEP to 9 at step 2, which
+    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON to 9 at step 2, which
     does nothing
 */
 static VOID Spl_sce09(register ENEMY_WORK* pEm);
@@ -125,7 +126,7 @@ static VOID Spl_sce_none11(VOID);
 /*
     entry 0x12: as Spl_sce04, but in place of Oma_Spl_updown_ck, when bit 4 of
     Sca_info's high half is set and Sca_hit_stairs starts a stair walk, it returns
-    without moving; SCE_FLG_HOLD_STEP stays in Routine_1 0x12
+    without moving; SCE_FLG_LOOP_ON stays in Routine_1 0x12
 */
 static VOID Spl_sce0e(register ENEMY_WORK* pEm);
 
@@ -141,7 +142,7 @@ static VOID Spl_sce_none14(VOID);
 
 /*
     entry 0x15: turns to the heading in Dest_x with the walk motion (Spl_sce_mv03); when
-    done, sets Room_flg Set_flg_no and goes to Routine_1 6, or with SCE_FLG_HOLD_STEP to
+    done, sets Room_flg Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON to
     0x15 at step 2, which does nothing
 */
 static VOID Spl_sce12(register ENEMY_WORK* pEm);
@@ -171,10 +172,10 @@ static VOID Spl_sce18(VOID);
 static VOID Spl_sce20(register ENEMY_WORK* pEm);
 
 /*
-    plays the current motion once, with Hokan_flg 7 (0 with SCE_FLG_NO_HOKAN) and bit 16
-    of the Joint_move flags taken from SCE_FLG_JOINT_HI. adds Sce_free0 to Cdir_y each
+    plays the current motion once, with Hokan_flg 7 (0 with H_N) and the
+    Joint_move direction taken from M_R. adds Sce_free0 to Cdir_y each
     frame and Sce_free1 when the motion ends; the end goes to Routine_2 2 (idle), or
-    stays at 1 with SCE_FLG_HOLD_STEP. SCE_FLG_DUAL_MOVE advances the motion a second
+    stays at 1 with SCE_FLG_LOOP_ON. M_Q advances the motion a second
     time per frame; an end on that pass adds Sce_free1 and then Sce_free0 too
 */
 static VOID Spl_sce_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
@@ -201,7 +202,7 @@ static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register
 
 /*
     as Spl_sce_mv00, but also takes the speed from the motion (Spd_get, R_flg from
-    SCE_FLG_JOINT_HI; once more on entry with SCE_FLG_SPD_INIT), moves by it with
+    M_R; once more on entry with SCE_FLG_SPD_INIT), moves by it with
     Add_speedXYZ (twice on a dual-move frame) and plays footstep sounds
 */
 static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE1.H
  */
@@ -87,7 +88,7 @@ ULONG Sleeping(SCE_TASK* pSce);
 ULONG Wsleep(SCE_TASK* pSce);
 
 /*
-    yields each call; once no XA voice is streaming and Mess_flg bit 0x80 is clear, also
+    yields each call; once no XA voice is streaming and MESS_ON is clear, also
     advances past this opcode and pops the Wsleep level.
 */
 ULONG Wsleeping(SCE_TASK* pSce);
@@ -301,7 +302,7 @@ ULONG Door_aot_set_4p(SCE_TASK* pSce);
 
 /*
     registers an item's AOT entry. if its taken flag is set, makes the AOT SCE_NOTHING and
-    gives the item's object model Be_flg 0x80000000 and Free0 0; otherwise stores the action
+    gives the item's object model Be_flg OM_SLOT_FREED and Free0 0; otherwise stores the action
     byte in the model's Free0, hiding the model the same way when ITEM_ACTION_BE_FLG is set.
 */
 ULONG Item_aot_set(SCE_TASK* pSce);
@@ -403,7 +404,7 @@ ULONG Member_set(SCE_TASK* pSce);
 ULONG Member_set2(SCE_TASK* pSce);
 
 /*
-    writes D0, truncated to the field's width, into the member numbered MEMBER_* of a work
+    writes D0, truncated to the field's width, into the member numbered by group MEMBER (def\SCENARIO.H) of a work
     structure; an unknown number does nothing.
 */
 VOID Member_set_branch(ENEMY_WORK* pW, ULONG Member, LONG D0);
@@ -422,7 +423,7 @@ ULONG Member_copy(SCE_TASK* pSce);
 ULONG Member_cmp(SCE_TASK* pSce);
 
 /*
-    returns the value of the member numbered MEMBER_* of a work structure, or 0 for an unknown
+    returns the value of the member numbered by group MEMBER (def\SCENARIO.H) of a work structure, or 0 for an unknown
     number.
 */
 LONG Load_member_branch(ENEMY_WORK* pW, ULONG Member);
@@ -438,7 +439,7 @@ ULONG Member_calc(SCE_TASK* pSce);
 ULONG Member_calc2(SCE_TASK* pSce);
 
 /*
-    returns the address of the member numbered MEMBER_* of a work structure, or null for an
+    returns the address of the member numbered by group MEMBER (def\SCENARIO.H) of a work structure, or null for an
     unknown number. Member_calc writes a halfword there whatever the field's width.
 */
 SHORT* Load_member_addr_branch(ENEMY_WORK* pW, ULONG Member);

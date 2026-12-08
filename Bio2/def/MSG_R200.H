@@ -12,14 +12,19 @@
 #ifndef _MSG_R200_H_
 #define _MSG_R200_H_
 
-// Computer200 (door lock service terminal) strings
+/*
+	Computer200 (door lock service terminal) strings
+	 ]      new line
+	 [ddd   wait ddd frames (three decimal digits)
+	 |d     text colour d
+*/
 const UCHAR R200_msg_title[52] = "DOOR LOCK SERVICE]------------------------------\0\0\0";    // title and rule line
 const UCHAR R200_msg_status_released[36] = "Hall side doors:      |2RELEASED|0]";    // doors released message
 const UCHAR R200_msg_status_locked[36] = "Hall side doors:      |2LOCKED|0]\0\0";    // doors locked message
 const UCHAR R200_msg_card_key_hint[48] = "]The doors can be unlocked]by a |2CARD KEY|0.]\0"; // card key hint message
 
 // "]" (new line), passed to Cprint by Computer200 state 5 when the ID card is not held or
-// Moji.Mess_flg bit 0 is set after the prompt
+// MESS_FLG_SEL_NO is set in Moji.Mess_flg after the prompt
 const UCHAR R200_msg_new_line[4] =
 {
     93, // 0 //

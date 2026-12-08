@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MOVIE.H
  */
@@ -73,7 +74,7 @@ struct tagMOVIE_TBL
     ULONG Pos;          // display position, x | (y << 16)
     USHORT Work_top;    // frame-buffer base: 0 = MOVIE_FRAME_BUF0, 1 = MOVIE_FRAME_BUF1, 2 = G.pFree_work
     USHORT Rl_size;     // run-level buffer size, in bytes
-    // flags: 1 background mode 1 while playing and 0 after; 2 inherit the previous movie's skip,
+    // flags: 1 BG_MODE_NONE while playing and BG_MODE_ROOM after; 2 inherit the previous movie's skip,
     // and allow skipping from the first frame (always allowed in the Japanese build);
     // 4 save the VRAM in two pieces; 8 play over the game screen; 0x40 black / 0x80 white
     // background after; 0x100 two run-level buffers
@@ -138,7 +139,7 @@ struct tagVM_FRAME
 /*
     prepares movie Id for playback: picks the work-buffer base, sets up the
     display fields from Movie_tbl, resets Vm_work for the next playback,
-    sets SYS_STR_MOVIE, clearing SYS_XA_MOVIE, and clears the vibration
+    sets SYS_MOVIE, clearing SYS_XA_MOVIE, and clears the vibration
     queues. on a movie with Attribute flag 2,
     a cancelled previous movie (Eom 2) leaves this one marked ended: without
     flag 8 it is skipped, and with flag 8 it is still opened but ends after its
@@ -160,7 +161,7 @@ VOID Movie(VOID);
     init-state handler: sets the movie volume and opens the stream, first
     saving the VRAM under an RGB24 movie drawn over the game screen
     (Attribute flag 8), then advances to the main state. without flag 8,
-    Attribute flag 1 turns fade 0 off and sets background mode 1 once the
+    Attribute flag 1 turns fade 0 off and sets BG_MODE_NONE once the
     stream is open. goes straight to the exit state, through Movie_end, if the
     open times out, or (without flag 8) if Vm_work.Eom is already set. the
     Japanese, Italian, German, French and Spanish builds also start the movie's subtitles
@@ -191,11 +192,11 @@ static VOID Movie_end(VOID);
 
 /*
     exit-state handler, one Vm_work.Free0 step per call, ending by clearing
-    SYS_STR_MOVIE. RGB24 with Attribute flag 8: step 0 restores the saved VRAM
+    SYS_MOVIE. RGB24 with Attribute flag 8: step 0 restores the saved VRAM
     (two pieces with flag 4) and sets up a background redraw, step 1 clears
-    Main.Bg_chg_flg and SYS_STR_MOVIE. 16-bit with flag 8: does step 1's
+    Main.Bg_chg_flg and SYS_MOVIE. 16-bit with flag 8: does step 1's
     clearing at once. without flag 8: step 1 clears SYS_XA_MOVIE and
-    SYS_STR_MOVIE
+    SYS_MOVIE
  */
 static VOID Movie_exit(VOID);
 
@@ -247,7 +248,8 @@ static VOID Movie_xa_start(VOID);
 static VOID Movie_xa_stop(VOID);
 
 /*
-    sets the XA mix volume for the current channel count (stereo or mono)
+    sets the XA mix volume: the stereo mix when G.Sound_mode is 0, otherwise the
+    mono mix
  */
 static VOID Set_movie_volume2(ULONG Volume);
 

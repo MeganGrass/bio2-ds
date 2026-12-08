@@ -20,7 +20,7 @@ rem     tools\scd\scd_test.c    automation mode (scd --gui-test), screenshots
 rem     tools\scd\scd.manifest  common controls 6, per-monitor DPI, UTF-8 code page, long paths (embedded)
 rem
 rem The room-script headers SCD_DEF.H and SCD_OP.H are in tools\scd\ beside scd.exe, which reads them at run
-rem time together with SCENARIO.H, FLAG.H, CONTROLLER.H and the FILE_LOC.H tables of Bio2\def\en-us, ja-jp, it-it,
+rem time together with SCENARIO.H, FLAG.H, PAD_DEF.H and the FILE_LOC.H tables of Bio2\def\en-us, ja-jp, it-it,
 rem de-de, fr-fr, es-es and en-gb (USA, Japanese, Italian, German, French, Spanish and UK English discs).
 rem
 rem It is the same as running, from a Visual Studio x64 developer prompt in tools\scd\:

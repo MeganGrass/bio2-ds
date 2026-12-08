@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM28.H
  */
@@ -69,7 +70,7 @@ struct tagEM28_P_FREE
 
 /*
     per-frame entry: sets the route point toward the player (Root_ck); then,
-    unless G.Stop_flg bit 29 is set, counts down the timers, runs the
+    unless STOP_ENEMY_MOVE is set, counts down the timers, runs the
     Routine_0 handler, moves the eye texture (part 1), applies the breathing
     morph, the pending Em28_mgdm effect and the arm sequence, adds a third of
     the eased neck yaw toward the player to each of parts 2-4 (unless
@@ -88,7 +89,7 @@ static VOID Em28_after(ENEMY_WORK* pEm);
     sets Life (600; in easy mode 450 with SYS_ALT_DATA_SET, else 400), the
     three boxes, EF and eye state, part scales, handlers and the after-draw
     callback. Type low bits 1 start walking (routine 1) with breathing; any
-    other value shrinks parts, sets Type bit 0x4000 and starts routine 8
+    other value shrinks parts, sets EM_TYPE_SCE_FLG and starts routine 8
  */
 static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -215,7 +216,7 @@ static VOID Em28_mv08_br(ENEMY_WORK* pEm);
     start-up sequence: waits for Sce_free0 bit 0, twitches, then grows the
     shrunken parts toward full size while reducing the part 1 morph from
     0x1000 to 0 (breathing starts when it gets there), with effects; finally
-    clears Type bit 0x4000 and walks
+    clears EM_TYPE_SCE_FLG and walks
  */
 static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 

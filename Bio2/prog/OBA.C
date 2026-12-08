@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OBA.C
  */
@@ -35,11 +36,11 @@ ULONG Oba_ck_hit(ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
     AT_DATA* pAtd1;   // current box of pEm1
     AT_DATA* pAtd2;   // current box of pEm2
 
-    if (((pEm1->Be_flg | pEm2->Be_flg) & 2) != 0)
+    if (((pEm1->Be_flg | pEm2->Be_flg) & EM_BE_DYING) != 0)
         return 0;
-    if ((pEm1->Be_flg & pEm2->Be_flg & 0x1000) != 0)
+    if ((pEm1->Be_flg & pEm2->Be_flg & EM_BE_GRAPPLE_OK) != 0)
         return 0;
-    if ((pEm2->Be_flg & 4) != 0)
+    if ((pEm2->Be_flg & EM_BE_FALLING) != 0)
         return 0;
 
     nOb1 = pEm1->nOba;
@@ -106,7 +107,7 @@ in_loop:
                         }
                     }
 
-                    if ((pEm1->Be_flg & 0x100000) != 0)
+                    if ((pEm1->Be_flg & EM_BE_EM37_STATE) != 0)
                     {
                         // clamps a positive hosei_x by writing hosei_z = 100 instead
                         if (100 < ((hosei_x < 0) ? -hosei_x : hosei_x))
@@ -175,11 +176,11 @@ ULONG Oba_ck_em_at(SVECTOR* pPos, LONG R, LONG H)
         do
         {
             pEm = *ppEm;
-            // only enemies that are active (Be_flg bit 0 set) and without bit 1
-            if ((pEm->Be_flg & 1) != 0)
+            // only enemies that are active (EM_BE_ENABLED) and without EM_BE_DYING
+            if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
             {
                 pAtd = pEm->Atd;
-                if ((pEm->Be_flg & 2) == 0)
+                if ((pEm->Be_flg & EM_BE_DYING) == 0)
                 {
                     nOb = pEm->nOba;
 nOb_test:
@@ -223,9 +224,9 @@ ULONG Oba_ck_only(VECTOR* pV, ENEMY_WORK* pEm1, ENEMY_WORK* pEm2)
     LONG h;    // sum of both box half-heights
     LONG y;    // vertical offset between the first boxes
 
-    if (((pEm1->Be_flg | pEm2->Be_flg) & 2) != 0)
+    if (((pEm1->Be_flg | pEm2->Be_flg) & EM_BE_DYING) != 0)
         return 0;
-    if ((pEm1->Be_flg & pEm2->Be_flg & 0x1000) != 0)
+    if ((pEm1->Be_flg & pEm2->Be_flg & EM_BE_GRAPPLE_OK) != 0)
         return 0;
 
     r = (ULONG)pEm1->Atd[0].At_w + (ULONG)pEm2->Atd[0].At_w;
@@ -263,7 +264,7 @@ VOID Oba_set_ofs(ENEMY_WORK* pEm, VECTOR* pPos)
         ATsvec.vz = 0;
         ATsvec.vx = 0;
         RotMatrix(&ATsvec, &ATmp_m);
-        if ((pEm->Be_flg & 0x2000000) != 0)
+        if ((pEm->Be_flg & EM_BE_SUPER_MATRIX) != 0)
         {
             MulMatrix2((MATRIX*)pEm->pSuper, &ATmp_m);
         }
@@ -294,7 +295,7 @@ VOID Oba_ck_em(ENEMY_WORK* pEm)
     {
 em_loop:
         pEm2 = *ppEm;
-        if ((pEm != pEm2) && ((pEm2->Be_flg & 1) != 0))
+        if ((pEm != pEm2) && ((pEm2->Be_flg & EM_BE_ENABLED) != 0))
         {
             Oba_ck_hit(pEm2, pEm);
         }
@@ -320,7 +321,7 @@ VOID Oba_ck_em2(ENEMY_WORK* pEm)
     {
 em2_loop:
         pEm2 = *ppEm;
-        if ((pEm != pEm2) && ((pEm2->Be_flg & 1) != 0) && (Oba_ck_hit(pEm2, pEm) != 0))
+        if ((pEm != pEm2) && ((pEm2->Be_flg & EM_BE_ENABLED) != 0) && (Oba_ck_hit(pEm2, pEm) != 0))
         {
             Ck_bit |= Set_bit;
         }
@@ -335,9 +336,9 @@ em2_loop:
 VOID Sca_ck_em(ENEMY_WORK* pEm, ULONG Sc_id)
 {
     pEm->Sca_info = 0;
-    if (((pEm->Be_flg & 8) == 0) && (pEm->pOn_om == NULL))
+    if (((pEm->Be_flg & SC_AT) == 0) && (pEm->pOn_om == NULL))
     {
-        pEm->Be_flg &= ~0x4000;
+        pEm->Be_flg &= ~EM_BE_TERRAIN;
         pEm->Sca_info = Sca_ck_hit((VECTOR*)pEm->Atd, (ULONG)pEm->Atd[0].W, 1 << pEm->nFloor, Sc_id | 0x1000000);
         pEm->pSca_hit_data = G.pSca_hit_data[0];
     }

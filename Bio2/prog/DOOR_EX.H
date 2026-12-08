@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DOOR_EX.H
  */
@@ -61,7 +62,7 @@ VOID Door_proc_ex_move(VOID);
 /*
     phase 2: draws the held pose for cnt frames, starting a fade when 15
     remain. a stage hand-over then sets the next stage, clears SYS_DOOR_PROCESS
-    and Zapping_flg bit 0x3F, toggles the low byte of Item_flg[7] and ends the
+    and ZAPPING_EVENT_63, toggles the low byte of Item_flg[7] and ends the
     sequence; otherwise sets up the two result text lines. turns fade 3 off in
     both cases
  */
@@ -76,7 +77,7 @@ VOID Door_proc_ex_xa_wait(VOID);
     phase 4: formats the clear time, types out the time line and the second
     message line character by character, then blinks the prompt until a pad
     button is pressed; restarts the play time reference and clears
-    SYS_DOOR_PROCESS and Zapping_flg bit 0x3F
+    SYS_DOOR_PROCESS and ZAPPING_EVENT_63
  */
 VOID Door_proc_ex_result(VOID);
 

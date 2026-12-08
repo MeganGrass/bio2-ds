@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ENDING.H
  */
@@ -23,7 +24,7 @@ typedef struct
     ULONG      Game_play_time;     // total play time, frame count
     ULONG      Front_play_time;    // play time snapshot at the last stage-clear screen
     UCHAR      Max_item_num;       // inventory slot capacity
-    UCHAR      Stereo;             // stereo sound flag
+    UCHAR      Stereo;             // SaveData.Stereo (G.Sound_mode); not read from this copy
     UCHAR      Pl_id;              // player character id (Leon/Claire)
     UCHAR      Save_area;          // save area index
     UCHAR      Vol_Se;             // sound effect volume
@@ -43,7 +44,7 @@ typedef struct
     SHORT      Pl_pos_y;           // player position y
     SHORT      Pl_pos_z;           // player position z
     ULONG      Weapon_mugen;       // infinite-ammo weapon flags
-    USHORT     Bgm_tbl[142];       // per-room BGM program-number table
+    USHORT     Bgm_tbl[RDT_COUNT]; // per-room BGM program-number table
     SHORT      F_atari;            // script variable: front collision of the last Aot test
     SHORT      U_atari;            // script variable: collision at the actor position
     SHORT      Use_id;             // item-use id
@@ -81,7 +82,7 @@ typedef struct
     ULONG      Key_flg[2];         // key item flags
     ITEM_WORK  Item_work[11];      // equipped/inventory item records
     ITEM_WORK  Item_boxwork[64];   // item box records
-    UCHAR      File_tag_bk[24];    // file-read tag backup
+    UCHAR      File_tag_bk[FILE_TAG_NUM]; // file-read tag backup
     USHORT     Dummy0;             // TITLE.C loads the player's Cdir_y from it
     UCHAR      Dummy1[2];          // [0] raised by one after a scenario A clear; [1] flag byte (bit 0 read by SPL_AUTO.C)
     USHORT     Dummy[2];           // [0] saved sub-player life; [1] copy of G.ExData[1]
@@ -180,8 +181,8 @@ static VOID Ending_exit(VOID);
 
 /*
     handler 0, fade in from black: the first call starts fade 0 with a
-    negative step, selects background mode 0 (state bit 0x800) or a black
-    mode 2 and, with bit 0x1000, switches on the masked result records; later
+    negative step, selects BG_MODE_ROOM (state bit 0x800) or a black
+    BG_MODE_CLEAR and, with bit 0x1000, switches on the masked result records; later
     calls wait for the fade to end and then select the scene handler
  */
 static VOID Ending_fade_out(VOID);
@@ -270,7 +271,7 @@ static VOID Ending_tim_load(UINT Tim_no);
 
 /*
     write Main.Fade[Fade_no] directly: Kido = Ctrl, both tiles get colour Col
-    (keeping the tile code) and the position and size words at pPos, or the
+    (RGB, keeping the tile code) and the position and size words at pPos, or the
     whole 320x240 screen if pPos is NULL
  */
 static VOID Ending_fade_set(INT Fade_no, USHORT Ctrl, UINT Col, ULONG* pPos);

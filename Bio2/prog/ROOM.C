@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ROOM.C
  */
@@ -48,7 +49,7 @@ VOID Set_room(VOID)
     pG->Player.pOn_om = NULL;
     // keeps STAT_EX_SAVE and the STAT_ bits 20-31, clears all the others
     pG->Status_flg &= STAT_EX_SAVE | STAT_BG_JUST_DRAWN | STAT_INSPECT | STAT_DOOR_BG_CLEAR | STAT_INF_AMMO | STAT_EVENT_PENDING | STAT_SPECIAL_RUN | STAT_EASY_MODE | STAT_TIMER | STAT_SUB_PLAYER | STAT_ARRANGE_SAVED | STAT_SCENARIO_B | STAT_PLAYER;
-    pG->Player.Status_flg &= 0xF9FF;
+    pG->Player.Status_flg &= ~(STATUS_FLG_BIT9 | STATUS_FLG_BIT10);
     pG->pFree_work = pG->pFree_work_head;
     pG->pRoom = (ROOM_WORK*)pG->pFree_work_head;
     Snd_bgm_set();
@@ -75,18 +76,18 @@ VOID Set_room(VOID)
         {
             if ((pG->SaveData.Change_player & 1U) != 0)
             {
-                if (Flg_ck(pG->SaveData.Zapping_flg, 6) != 0)
+                if (Flg_ck(pG->SaveData.Zapping_flg, ZAPPING_EVENT_6) != 0)
                 {
                     pG->SaveData.Change_player = 9;
                 }
             }
             else
             {
-                if (Flg_ck(pG->SaveData.Zapping_flg, 5) != 0)
+                if (Flg_ck(pG->SaveData.Zapping_flg, ZAPPING_EVENT_5) != 0)
                 {
                     pG->SaveData.Change_player = 8;
                 }
-                if (Flg_ck(pG->SaveData.Zapping_flg, 0xF) != 0)
+                if (Flg_ck(pG->SaveData.Zapping_flg, ZAPPING_EVENT_15) != 0)
                 {
                     pG->SaveData.Change_player = 10;
                 }
@@ -97,7 +98,7 @@ VOID Set_room(VOID)
         St_chenge_pl((INT)pG->SaveData.Change_player);
         Player_set(pEm);
         *(LONG*)&pEm->Routine_0 = 0;
-        if ((UINT)((USHORT)pG->SaveData.Change_player - 0xE) < 2)
+        if ((USHORT)pG->SaveData.Change_player >= 0xE && (USHORT)pG->SaveData.Change_player <= 0xF)
         {
             pG->SaveData.Pl_life = pG->Player.Life;
             pG->SaveData.Pl_poison_down = pG->Player.Poison_down;
@@ -125,14 +126,13 @@ VOID Set_room(VOID)
         pG->Dummy8[0] = (UCHAR)pG->SaveData.Stage_no;
         // Dummy8[0] is read back here, giving the byte-truncated stage number, rather than re-masking Stage_no
         Cd_read((ULONG)pG->Dummy8[0] + ST1_FONT_TIM, FONT_TIM_BUF, 1, (UCHAR*)"FONT TIM");
-        // Ctpage (low byte) and Cclut (high byte) are stored together as one halfword
-        *(USHORT*)&G.Ctpage = 0x001D;
+        Set_Ctpage(29, 0);
         Mapping_tim(FONT_TIM_BUF);
         Task_sleep(1);
         Pl_set_packet();
     }
 
-    *(USHORT*)&G.Ctpage = 0x0D05;
+    Set_Ctpage(5, 13);
     do
     {
         // keeps the halfword store above ahead of the Font_type load below
@@ -301,9 +301,9 @@ VOID Em_init_move(VOID)
     ENEMY_WORK** ppEm;           // walks the enemy pointer table
     ENEMY_WORK** ppEm_cur;       // points at G.pEm, the current-enemy slot
 
-    if ((G.Stop_flg & 0x20000000) != 0)
+    if ((G.Stop_flg & STOP_ENEMY_MOVE) != 0)
     {
-        G.Stop_flg &= 0xDFFFFFFF;
+        G.Stop_flg &= ~STOP_ENEMY_MOVE;
         Stop_save = 1;
     }
     else
@@ -319,11 +319,11 @@ VOID Em_init_move(VOID)
         {
             pEm = *ppEm;
             *ppEm_cur = pEm;
-            if ((pEm->Be_flg & 1) != 0)
+            if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
             {
                 Type_save = pEm->Type;
-                pEm->Type = Type_save & 0x7FFF;
-                Type_hi = Type_save & 0x8000;
+                pEm->Type = Type_save & (USHORT)~EM_TYPE_STOP_FLG;
+                Type_hi = Type_save & EM_TYPE_STOP_FLG;
                 Timer0_save = pEm->Timer0;
                 ((EM_ROUTINE)G.pEnemy[pEm->Id + 0x12])(pEm);
                 if ((INT)Timer0_save != 0)
@@ -342,6 +342,6 @@ VOID Em_init_move(VOID)
 
     if (Stop_save)
     {
-        G.Stop_flg |= 0x20000000;
+        G.Stop_flg |= STOP_ENEMY_MOVE;
     }
 }

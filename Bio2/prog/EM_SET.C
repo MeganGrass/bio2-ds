@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM_SET.C
  */
@@ -22,6 +23,7 @@
 #include "SLD.H"
 #include "SUB.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
 #include "DEF\MEM_MAP.H"
 #include "DEF\CD_EMD.H"
 
@@ -96,23 +98,23 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
     nEm = pEm->Id;
 
     // Ids 0x50..0x5A: zapping-dependent alternate models. Even Ids switch to 0x58 or 0x5A from
-    // Zapping_flg bits 5 and 0xF; odd Ids switch to 0x59 from bit 6.
-    if (nEm - 0x50 < 0xB)
+    // ZAPPING_EVENT_5 and ZAPPING_EVENT_15; odd Ids switch to 0x59 from ZAPPING_EVENT_6.
+    if (nEm >= 0x50 && nEm <= 0x5A)
     {
         if ((nEm & 1) != 0)
         {
-            if (Flg_ck(G.SaveData.Zapping_flg, 6))
+            if (Flg_ck(G.SaveData.Zapping_flg, ZAPPING_EVENT_6))
             {
                 nEm = 0x59;
             }
         }
         else
         {
-            if (Flg_ck(G.SaveData.Zapping_flg, 5))
+            if (Flg_ck(G.SaveData.Zapping_flg, ZAPPING_EVENT_5))
             {
                 nEm = 0x58;
             }
-            if (Flg_ck(G.SaveData.Zapping_flg, 0xF))
+            if (Flg_ck(G.SaveData.Zapping_flg, ZAPPING_EVENT_15))
             {
                 nEm = 0x5A;
             }
@@ -197,11 +199,11 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
         if (pEm->Id == Id)
         {
             pMoto = pEm;
-            if ((pEm->Be_flg & 1) == 0)
+            if ((pEm->Be_flg & EM_BE_ENABLED) == 0)
             {
                 *(UINT*)&pEm->Routine_0 = 0x0; // Routine_0 0, Routine_1 0, Routine_2 0, Routine_3 0
                 Init_Parts_work(pEm);
-                pEm->Be_flg |= 1;
+                pEm->Be_flg |= EM_BE_ENABLED;
                 pG->Enemy_num++;
                 return pEm;
             }
@@ -218,7 +220,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
     ppEm = &pG->pEnemy[2];
     do
     {
-        if (((*ppEm)->Be_flg & 1) == 0)
+        if (((*ppEm)->Be_flg & EM_BE_ENABLED) == 0)
         {
             pEm = *ppEm;
             break;
@@ -301,7 +303,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
     *(UINT*)&pEm->M[1][1] = 0x1000; // M[1][1] 0x1000, M[1][2] 0
     *(UINT*)&pEm->M[2][0] = 0; // M[2][0] 0, M[2][1] 0
     *(UINT*)&pEm->M[2][2] = 0x1000; // M[2][2] 0x1000, pad 0
-    pEm->Be_flg = 1;
+    pEm->Be_flg = EM_BE_ENABLED;
     pEm->Work_no = (UCHAR)i;
 
     *(UINT*)&pEm->Routine_0 = 0x0; // Routine_0 0, Routine_1 0, Routine_2 0, Routine_3 0
@@ -468,7 +470,7 @@ VOID Em_bin_load(ULONG Id)
         return;
 
     Em_id = Id;
-    if (Id - 0x10 < 0x10)
+    if (Id >= 0x10 && Id <= 0x1F)
     {
         Em_id = 0x10;
     }
@@ -531,7 +533,7 @@ VOID Em_bin_load(ULONG Id)
     Cd.Fsector = cdemd1_pos[nEm].Offset;
     floc[CDEMD1_EMS].sum = cdemd1_sum[nEm];
     Cd.Fsum = cdemd1_sum[nEm];
-    Cd.Fsector += (floc[CDEMD1_EMS].sec_high << 16) + floc[CDEMD1_EMS].sector;
+    Cd.Fsector += CD_LBA(floc[CDEMD1_EMS]);
 
     Cd_read(CDEMD1_EMS, (ULONG*)EM_OV_LOAD_BASE[i], 3, (UCHAR*)"EMS");
 #else
@@ -540,7 +542,7 @@ VOID Em_bin_load(ULONG Id)
     Cd.Fsector = cdemd0_pos[nEm].Offset;
     floc[CDEMD0_EMS].sum = cdemd0_sum[nEm];
     Cd.Fsum = cdemd0_sum[nEm];
-    Cd.Fsector += (floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector;
+    Cd.Fsector += CD_LBA(floc[CDEMD0_EMS]);
 
     Cd_read(CDEMD0_EMS, (ULONG*)EM_OV_LOAD_BASE[i], 3, (UCHAR*)"EMS");
 #endif
@@ -570,7 +572,7 @@ Leon_side:
         Cd.Fsector = cdemd0_pos[Em_no].Offset;
         floc[CDEMD0_EMS].sum = cdemd0_sum[Em_no];
         Cd.Fsum = cdemd0_sum[Em_no];
-        Cd.Fsector += (floc[CDEMD0_EMS].sec_high << 16) + floc[CDEMD0_EMS].sector;
+        Cd.Fsector += CD_LBA(floc[CDEMD0_EMS]);
         return Cd_read(CDEMD0_EMS, Address, 3, (UCHAR*)"EMD");
     }
 
@@ -581,7 +583,7 @@ Claire_side:
         Cd.Fsector = cdemd1_pos[Em_no].Offset;
         floc[CDEMD1_EMS].sum = cdemd1_sum[Em_no];
         Cd.Fsum = cdemd1_sum[Em_no];
-        Cd.Fsector += (floc[CDEMD1_EMS].sec_high << 16) + floc[CDEMD1_EMS].sector;
+        Cd.Fsector += CD_LBA(floc[CDEMD1_EMS]);
         return Cd_read(CDEMD1_EMS, Address, 3, (UCHAR*)"EMD");
     }
 }

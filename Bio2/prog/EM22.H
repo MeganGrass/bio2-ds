@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM22.H
  */
@@ -141,7 +142,7 @@ static VOID Em22_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    drop like Em22_mv0b, but waits for Sce_free0 (with EM_TYPE_INIT_DONE set
+    drop like Em22_mv0b, but waits for Sce_free0 (with EM_TYPE_SCE_FLG set
     while waiting) instead of searching; ends in Em22_mv00
  */
 static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -157,7 +158,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
     first-frame setup: sets up the neck and tongue parts, rolls Life (by
-    difficulty, data set and Common_flg 0xA4), resets the work fields, picks
+    difficulty, data set and COMMON_FLG_EM_LIFE_DOWN), resets the work fields, picks
     the first move routine and the surface orientation and hit boxes from
     Type, sets up the shadow and registers EM_PLDM in G.pPldamage_Em
  */
@@ -213,7 +214,7 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     leaves a wall: higher than 0x903 above the ground, first repeats motion
     0x1B along the surface; then plays motion 0x1A or 0x0C while closing on
     height Ground - 0x64F, steps 0x64F off the wall onto the floor, and
-    after 4 frames goes to Em22_mv0e.  EM_BE_FALLING, EM_BE_HITBOX_OFF and
+    after 4 frames goes to Em22_mv0e.  EM_BE_FALLING, SC_AT and
     Damage_cnt bit 7 are set from the start until the first frame after the
     step
  */
@@ -257,9 +258,9 @@ static VOID Em22_mv12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv15(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scripted start: holds motion 0x0E with EM_BE_HITBOX_OFF set until
+    scripted start: holds motion 0x0E with SC_AT set until
     Sce_free0 is set, plays it while moving Pos_y to 0 from frame 5, then
-    clears EM_BE_HITBOX_OFF and Type bits 12-15 and goes to Em22_mv05
+    clears SC_AT and Type bits 12-15 and goes to Em22_mv05
  */
 static VOID Em22_mv16(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -433,7 +434,7 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv);
 /*
     starts a surface turn: sets the turn destination (beside the hit SCA
     wall, or a Y level 0x898 short of Dest_y), Wall_dir_new and which of the
-    X/Z and Y approaches runs, and sets EM_BE_HITBOX_OFF.  without an SCA hit,
+    X/Z and Y approaches runs, and sets SC_AT.  without an SCA hit,
     a Get_axis result other than 1 or 2 leaves Dir unset
  */
 static VOID Wall_turn_init(ENEMY_WORK* pEm);
@@ -447,7 +448,7 @@ static VOID Wall_turning(ENEMY_WORK* pEm);
 /*
     ends a surface turn: places the enemy at its offset from the destination,
     sets Add_dir from Axis_add_tbl (EM_MAIN applies the rotation) and clears
-    EM_BE_HITBOX_OFF
+    SC_AT
  */
 static VOID Wall_turn_end(ENEMY_WORK* pEm);
 
@@ -494,7 +495,7 @@ static ENEMY_WORK* Em22_search_lv1(ENEMY_WORK* pEm);
 
 /*
     sets two collision boxes and Eff_at_r for the floor posture; does not
-    clear EM_BE_HITBOX_OFF (callers that need it cleared do it themselves)
+    clear SC_AT (callers that need it cleared do it themselves)
  */
 static VOID Em22_Atd_set_1(ENEMY_WORK* pEm);
 
@@ -526,7 +527,7 @@ static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg);
 static VOID Dm_eff_spark(ENEMY_WORK* pEm);
 
 /*
-    sets Be_flg bits 26-28 (weapon target hit-zone mask): Id 0-4 give 4, 6,
+    sets the EM_BE_HIT_PART_MASK field (weapon target hit parts): Id 0-4 give 4, 6,
     2, 3 and 1 (3 for Id 4 when the player's Type is 7 or 8), Id 5 clears them
  */
 static VOID Gunarea_chg(ENEMY_WORK* pEm, ULONG Id);

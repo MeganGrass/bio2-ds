@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\OM.C
  */
@@ -25,6 +26,7 @@
 #include "SCA.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\SCENARIO.H"
 
 CC_WORK Cc_work;                  // colour/texture-change animation state for all parts
 
@@ -166,7 +168,7 @@ VOID Tex_ctr(VOID)
         pMove = &pCcp->Cc_dr_move[D0];
         pRect = &pCcp->Cc_dr_rect[D0];
         Ctr = pCcp->Cc_ctr;
-        if ((Ctr & 0x80) != 0)
+        if ((Ctr & COL_CHG) != 0)
         {
             Col_chg(pCcp, pRect, Ctr & 0x7F);
             x = 0x130;
@@ -199,7 +201,7 @@ VOID Col_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
             pCcp->Cc_cnt++;
         }
         break;
-    case 2:
+    case TC_LOOP:
         pRect->x = (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) << 4);
         pCcp->Cc_cnt++;
         if ((ULONG)pCcp->Cc_cnt == (ULONG)pCcp->Cc_num * pCcp->Cc_wait)
@@ -213,7 +215,7 @@ VOID Col_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
         if ((ULONG)pCcp->Cc_cnt == (ULONG)pCcp->Cc_num * pCcp->Cc_wait)
         {
             pCcp->Cc_cnt -= pCcp->Cc_wait;
-            pCcp->Cc_ctr = 0x84;
+            pCcp->Cc_ctr = (COL_CHG | 4);
         }
         break;
     case 4:
@@ -222,7 +224,7 @@ VOID Col_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
         if (pCcp->Cc_cnt == 0)
         {
             pCcp->Cc_cnt += pCcp->Cc_wait;
-            pCcp->Cc_ctr = 0x83;
+            pCcp->Cc_ctr = (COL_CHG | 3);
         }
         break;
     }
@@ -244,7 +246,7 @@ VOID Tex_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
             pCcp->Cc_cnt++;
         }
         break;
-    case 2:
+    case TC_LOOP:
         pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 0x20;
         pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 0x40;
         pCcp->Cc_cnt++;
@@ -287,7 +289,7 @@ VOID Om_move(VOID)
     SHORT Bak_pos_z;                // pushed object Z before the move, restored if the push is blocked
     ULONG Hit_cnt;                  // objects touching the player, later the blockers of the pushed object
 
-    if ((G.Stop_flg & 0x8000000) != 0)
+    if ((G.Stop_flg & STOP_OBJ_MOVE) != 0)
     {
         return;
     }
@@ -300,7 +302,7 @@ VOID Om_move(VOID)
 
     for (pOm = pG->Ob_model; pOm != pG->pObj_work_end; pOm++)
     {
-        if ((pOm->Be_flg & 1) != 0)
+        if ((pOm->Be_flg & OM_ENABLED) != 0)
         {
             if (pOm->Id == 2)
             {
@@ -316,13 +318,13 @@ VOID Om_move(VOID)
 
             for (ppEm = pG->pEnemy + 1; ppEm != pG->ppEnemy_end; ppEm++)
             {
-                if (((*ppEm)->Be_flg & 1) != 0)
+                if (((*ppEm)->Be_flg & EM_BE_ENABLED) != 0)
                 {
                     Oma_ck_oba(*ppEm, pOm, 0);
                 }
             }
 
-            if ((pOm->Be_flg & 0x200) != 0)
+            if ((pOm->Be_flg & OM_MO) != 0)
             {
                 Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 1);
             }
@@ -359,9 +361,9 @@ VOID Om_move(VOID)
     if ((Hit_cnt == 1) && (pHit_om != NULL))
     {
         pOm = pHit_om;
-        if ((pOm->Be_flg & 2) == 0)
+        if ((pOm->Be_flg & OM_NO_COLLISION) == 0)
         {
-            if ((pOm->Be_flg & 0x80) != 0)
+            if ((pOm->Be_flg & OM_PLAYER_PUSH) != 0)
             {
                 Bak_pos_x = (SHORT)pOm->Pos_x;
                 Bak_pos_z = (SHORT)pOm->Pos_z;
@@ -373,14 +375,14 @@ VOID Om_move(VOID)
                         Hit_cnt = 0;
                         for (ppEm = pG->pEnemy + 1; ppEm != pG->ppEnemy_end; ppEm++)
                         {
-                            if (((*ppEm)->Be_flg & 1) != 0)
+                            if (((*ppEm)->Be_flg & EM_BE_ENABLED) != 0)
                             {
                                 Hit_cnt += Oma_ck_oba(*ppEm, pOm, 1);
                             }
                         }
                         for (pOm2 = pG->Ob_model; pOm2 != pG->pObj_work_end; pOm2++)
                         {
-                            if ((pOm != pOm2) && ((pOm2->Be_flg & 1) != 0))
+                            if ((pOm != pOm2) && ((pOm2->Be_flg & OM_ENABLED) != 0))
                             {
                                 Hit_cnt += Oma_ck_om(pOm2, pOm);
                             }
@@ -410,7 +412,7 @@ restore:
 no_push:
     for (pOm = pG->Ob_model; pOm != pG->pObj_work_end; pOm++)
     {
-        if ((pOm->Be_flg & 1) != 0)
+        if ((pOm->Be_flg & OM_ENABLED) != 0)
         {
             Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 0);
         }
@@ -420,7 +422,7 @@ no_push:
 
     if (pG->Player.pOn_om == NULL)
     {
-        pG->Player.Status_flg &= 0xF9FF;
+        pG->Player.Status_flg &= ~(STATUS_FLG_BIT9 | STATUS_FLG_BIT10);
     }
 }
 
@@ -432,7 +434,7 @@ VOID Om_trans(VOID)
     PARTS_W* pP_ptr;        // the object's single part, checked for the bomb effect
     UCHAR nOmodel;          // object count of the current room
     ULONG Cnt;              // object index
-    ULONG Toumei;           // transparency flag (Attribute bit 1)
+    ULONG Toumei;           // transparency flag (Attribute SEMI_ON)
 
     nOmodel = G.pRoom->nOmodel;
     Cnt = 0;
@@ -441,11 +443,11 @@ VOID Om_trans(VOID)
         pOm = &G.Ob_model[Cnt];
         Cnt++;
 
-        if ((pOm->Be_flg & 1) == 0)
+        if ((pOm->Be_flg & OM_ENABLED) == 0)
         {
             continue;
         }
-        if ((pOm->Be_flg & 0x80000) != 0)
+        if ((pOm->Be_flg & DISP_OFF) != 0)
         {
             continue;
         }
@@ -476,7 +478,7 @@ VOID Om_trans(VOID)
         {
             Mizu_trans(pOm, Toumei);
         }
-        else if ((Hit_ck_point4(pV, G.Cccut) != 0) || ((pOm->Be_flg & 0x10) != 0))
+        else if ((Hit_ck_point4(pV, G.Cccut) != 0) || ((pOm->Be_flg & OM_FORCE_DRAW) != 0))
         {
             pP_ptr = &pOm->Parts;
             if ((pP_ptr->Be_flg & 8) != 0)
@@ -489,7 +491,7 @@ VOID Om_trans(VOID)
                     pOm->Be_flg = 0;
                 }
             }
-            else if ((pOm->Attribute & 0x10) != 0)
+            else if ((pOm->Attribute & LIGHT_OFF) != 0)
             {
                 SortGT3_lno((TMD_MEM*)pOm->pTmd, (POLY_GT3*)pOm->pPacket + G.Cbuf_id, pOm->Poly_rgb, Toumei);
                 SortGT4_lno((TMD_MEM*)pOm->pTmd2, (POLY_GT4*)pOm->pPacket2 + G.Cbuf_id, pOm->Poly_rgb, Toumei);

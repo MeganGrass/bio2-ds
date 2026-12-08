@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE2.C
  */
@@ -42,6 +43,7 @@
 #include "DEF\BYTECODE.H"
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\SCENARIO.H"
 #include "DEF\SPL_TBL.H"
 
@@ -55,9 +57,9 @@ ULONG Se_on(SCE_TASK* pSce)
     register ULONG D0;    // pData[1]: SE bank
     register ULONG D1;    // halfword at +2: low byte SE number, high byte 3D flag
     register ULONG D2;    // halfword at +4: low byte work kind, high byte work number
-    register ULONG Pos_x;    // world X of the referenced work (0 for WORK_TYPE_POSITION), added to the record's x offset
-    register ULONG Pos_y;    // world Y of the referenced work (0 for WORK_TYPE_POSITION), added to the record's y offset
-    register ULONG Pos_z;    // world Z of the referenced work (0 for WORK_TYPE_POSITION), added to the record's z offset
+    register ULONG Pos_x;    // world X of the referenced work (0 for NO_WK), added to the record's x offset
+    register ULONG Pos_y;    // world Y of the referenced work (0 for NO_WK), added to the record's y offset
+    register ULONG Pos_z;    // world Z of the referenced work (0 for NO_WK), added to the record's z offset
     register ENEMY_WORK* pW;    // work whose position is the offset origin
     VECTOR Vec;    // final sound position: record offset plus origin
 
@@ -68,21 +70,21 @@ ULONG Se_on(SCE_TASK* pSce)
 
     switch (D2 & 0xFF)
     {
-    case WORK_TYPE_POSITION:
+    case NO_WK:
         Pos_x = 0;
         Pos_y = 0;
         Pos_z = 0;
         goto offset_done;
-    case WORK_TYPE_PLAYER:
+    case PL_WK:
         pW = G.pEnemy[0];
         break;
-    case WORK_TYPE_SUB_PLAYER:
+    case SPL_WK:
         pW = G.pEnemy[1];
         break;
-    case WORK_TYPE_ENEMY:
+    case EM_WK:
         pW = G.pEnemy[(D2 >> 8) + 2];
         break;
-    case WORK_TYPE_OBJECT:
+    case OM_WK:
         pW = (ENEMY_WORK*)&G.Ob_model[D2 >> 8];
         break;
     }
@@ -95,7 +97,7 @@ offset_done:
     Vec.vy = *(SHORT*)(pData + 8) + Pos_y;
     Vec.vz = *(SHORT*)(pData + 10) + Pos_z;
 
-    Snd_se_stad((D0 << 24) | ((D1 & 0xFF) << 16) | (D1 >> 8), &Vec);
+    Snd_se_stad(SE_BANK(D0) | SE_NO(D1 & 0xFF) | (D1 >> 8), &Vec);
 
     pSce->Data = pData + 12;
     return 1;
@@ -135,7 +137,7 @@ ULONG Sce_espr_on(SCE_TASK* pSce)
     Svec.vz = *(USHORT*)(pData + 12);
 
     // the direction is read signed here
-    Esp_call((D0 << 24) | ((D0 >> 8) << 16) | D1, *(SHORT*)(pData + 14), pMat, &Svec);
+    Esp_call(ESP_BIT(D0, D0 >> 8, D1), *(SHORT*)(pData + 14), pMat, &Svec);
 
     pSce->Data = pData + 16;
     return 1;
@@ -156,9 +158,9 @@ ULONG Sce_espr_on2(SCE_TASK* pSce)
 
     pMat = Get_matrix(D1 & 0xFF, D1 >> 8);
 
-    // reads Espmv before Svec_x, and builds the Esp_call2 bit word before the SVECTOR copy
-    D1 = ((SCE_ESPR_ON2*)pData)->Espmv;
-    Arg = (D0 << 24) | ((D0 >> 8) << 16) | D1;
+    // reads Mag_late before Svec_x, and builds the Esp_call2 bit word before the SVECTOR copy
+    D1 = ((SCE_ESPR_ON2*)pData)->Mag_late;
+    Arg = ESP_BIT(D0, D0 >> 8, D1);
     Svec.vx = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_x;
     Svec.vy = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_y;
     Svec.vz = (USHORT)((SCE_ESPR_ON2*)pData)->Svec_z;
@@ -185,7 +187,7 @@ ULONG Sce_espr3d_on(SCE_TASK* pSce)
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
     // builds the Esp_call3D bit word before the SVECTOR copies
-    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_ON*)pData)->Espmv;
+    Arg = ESP_BIT(D0, D0 >> 8, ((SCE_ESPR3D_ON*)pData)->Mag_late);
     Svec.vx = ((SCE_ESPR3D_ON*)pData)->Svec_x;
     Svec.vy = ((SCE_ESPR3D_ON*)pData)->Svec_y;
     Svec.vz = ((SCE_ESPR3D_ON*)pData)->Svec_z;
@@ -213,7 +215,7 @@ ULONG Sce_espr3d_on2(SCE_TASK* pSce)
     Mat = (SHORT)((USHORT*)pData)[2];
     pMat = Get_matrix((SCHAR)Mat, Mat >> 8);
     // builds the Esp_call3D2 bit word before the SVECTOR copies
-    Arg = (D0 << 24) | ((D0 >> 8) << 16) | ((SCE_ESPR3D_ON2*)pData)->Espmv;
+    Arg = ESP_BIT(D0, D0 >> 8, ((SCE_ESPR3D_ON2*)pData)->Mag_late);
     Svec.vx = ((SCE_ESPR3D_ON2*)pData)->Svec_x;
     Svec.vy = ((SCE_ESPR3D_ON2*)pData)->Svec_y;
     Svec.vz = ((SCE_ESPR3D_ON2*)pData)->Svec_z;
@@ -249,12 +251,12 @@ ULONG Sce_espr_task(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
     MATRIX* pMat;    // matrix whose sprites are killed
     ESP_WORK* pEsp;    // sprite slot being examined (0x60 slots)
-    ULONG Kind;    // work kind byte (record +1), WORK_TYPE_ALL kills every sprite
+    ULONG Kind;    // work kind byte (record +1), ALL_WK kills every sprite
     ULONG i;    // loop counter
 
     pData = pSce->Data;
     Kind = pData[1];
-    if (Kind != WORK_TYPE_ALL)
+    if (Kind != ALL_WK)
     {
         pMat = Get_matrix((SCHAR)Kind, (SCHAR)pData[2]);
         for (i = 0; i < 0x60; i++)
@@ -297,15 +299,15 @@ MATRIX* Get_matrix(SCHAR Work_kind, SCHAR Work_no)
     {
         switch (Work_kind)
         {
-        case WORK_TYPE_POSITION:
+        case NO_WK:
             return &GsIDMATRIX;
-        case WORK_TYPE_PLAYER:
+        case PL_WK:
             return (MATRIX*)G.pEnemy[0]->M;
-        case WORK_TYPE_SUB_PLAYER:
+        case SPL_WK:
             return (MATRIX*)G.pEnemy[1]->M;
-        case WORK_TYPE_ENEMY:
+        case EM_WK:
             return (MATRIX*)G.pEnemy[Work_no + 2]->M;
-        case WORK_TYPE_OBJECT:
+        case OM_WK:
             return &G.Ob_model[Work_no].Workm;
         }
     }
@@ -365,7 +367,7 @@ ULONG Plc_dest(SCE_TASK* pSce)
     pData = pSce->Data;
     Id = (UINT)pEm->Id;
     Mode = (UINT)pData[2];
-    if (((pEm->Sce_flg & SCE_FLG_HOLD_STEP) == 0) || (pEm->Routine_1 != Mode))
+    if (((pEm->Sce_flg & SCE_FLG_LOOP_ON) == 0) || (pEm->Routine_1 != Mode))
     {
         Rout = (Mode << 8) | 4;
         *(ULONG*)&pEm->Routine_0 = Rout; // stores the four Routine bytes as one word
@@ -374,20 +376,20 @@ ULONG Plc_dest(SCE_TASK* pSce)
     {
         switch (Mode)
         {
-        case PLC_FORWARD:
+        case DEST_WALK:
         case 0x12:
             pEm->Sce_free0 = (USHORT)Subpl_walk[Id + 0x10][1];
             break;
-        case PLC_RUN:
+        case DEST_RUN:
             pEm->Sce_free0 = (USHORT)Subpl_run[Id + 0x10][1];
             break;
-        case PLC_BACKWARD:
+        case DEST_BACK:
             pEm->Sce_free0 = (USHORT)Subpl_back[Id + 0x10][1];
             break;
-        case PLC_BACKWARD_SLOW:
+        case DEST_SBACK:
             pEm->Sce_free0 = (USHORT)Subpl_ato[Id + 0x10][1];
             break;
-        case 9:
+        case DEST_TURN:
             pEm->Sce_free0 = (USHORT)Subpl_dir[Id + 0x10][1];
             break;
         }
@@ -396,20 +398,20 @@ ULONG Plc_dest(SCE_TASK* pSce)
     {
         switch (Mode)
         {
-        case PLC_FORWARD:
+        case DEST_WALK:
         case 0x12:
             pEm->Sce_free0 = (USHORT)Subpl_walk[Id - 0x40][1];
             break;
-        case PLC_RUN:
+        case DEST_RUN:
             pEm->Sce_free0 = (USHORT)Subpl_run[Id - 0x40][1];
             break;
-        case PLC_BACKWARD:
+        case DEST_BACK:
             pEm->Sce_free0 = (USHORT)Subpl_back[Id - 0x40][1];
             break;
-        case PLC_BACKWARD_SLOW:
+        case DEST_SBACK:
             pEm->Sce_free0 = (USHORT)Subpl_ato[Id - 0x40][1];
             break;
-        case 9:
+        case DEST_TURN:
             pEm->Sce_free0 = (USHORT)Subpl_dir[Id - 0x40][1];
             break;
         }
@@ -491,38 +493,38 @@ ULONG Plc_neck(SCE_TASK* pSce)
     // other modes leave only NECK_FLG_SCE_SPEED set
     switch (Mode)
     {
-    case PLC_NECK_FRONT:
+    case NECK_FRONT:
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
         break;
-    case PLC_NECK_ANGLE:
+    case NECK_ANGLE:
         pEm->Neck_flg |= NECK_FLG_FIXED_ANGLE;
         break;
-    case PLC_NECK_YES:
+    case NECK_YES:
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FIXED_ANGLE | NECK_FLG_PITCH_TURN_AWAY;
         break;
-    case PLC_NECK_NO:
+    case NECK_NO:
         pEm->Neck_flg |= NECK_FLG_FIXED_ANGLE | NECK_FLG_FREEZE_PITCH | NECK_FLG_YAW_TURN_AWAY;
         break;
-    case PLC_NECK_COORD:
-    case PLC_NECK_TRACE:
+    case NECK_COORD:
+    case NECK_TRACE:
         pEm->Neck_flg |= NECK_FLG_CUSTOM_TARGET;
         break;
-    case PLC_NECK_AUTO:
+    case NECK_AUTO:
         pEm->Neck_flg = 0;
         break;
     }
     pEm->Neck_point_x = Px;
     pEm->Neck_point_y = Py;
     pEm->Neck_point_z = Pz;
-    if (Mode == PLC_NECK_TRACE)
+    if (Mode == NECK_TRACE)
     {
         // Px is a work type (Py the enemy number); convert it to a G.pEnemy[] index
         switch (pEm->Neck_point_x)
         {
-        case WORK_TYPE_PLAYER:
+        case PL_WK:
             pEm->Neck_point_x = 0;
             break;
-        case WORK_TYPE_SUB_PLAYER:
+        case SPL_WK:
             pEm->Neck_point_x = 1;
             break;
         default:
@@ -549,7 +551,7 @@ ULONG Plc_ret(SCE_TASK* pSce)
         pEm->Type &= 0xFFF;
     }
     pEm->Neck_flg = 0;
-    pEm->Type &= 0xAFFF;
+    pEm->Type &= (USHORT)~(EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF);
     pSce->Data++;
     return 1;
 }
@@ -560,7 +562,7 @@ ULONG Plc_stop(SCE_TASK* pSce)
 
     // reads and writes the four Routine bytes as one word
     Rout = *(ULONG*)&pSce->pWork->Routine_0;
-    if (Rout == 0x1404)
+    if (Rout == ((DEST_STOP << 8) | 4))
     {
         // restore the saved routine word
         *(ULONG*)&pSce->pWork->Routine_0 = pSce->R_no_bak;
@@ -569,7 +571,7 @@ ULONG Plc_stop(SCE_TASK* pSce)
     {
         // save the current routine word, then set the 0x1404 stop marker
         pSce->R_no_bak = Rout;
-        *(ULONG*)&pSce->pWork->Routine_0 = 0x1404;
+        *(ULONG*)&pSce->pWork->Routine_0 = (DEST_STOP << 8) | 4;
     }
     pSce->Data++;
     return 1;
@@ -681,7 +683,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
 
     Mem_top = (ULONG)pG->pFree_work;
 
-    pEm->Be_flg = 1;
+    pEm->Be_flg = EM_BE_ENABLED;
     pEm->Se_type = pSce_em->Sound_flg;
 
     // remember the Sound_flg values for Sce_se_set: the first nonzero one in Se_tmp0, the latest different one in Se_tmp1
@@ -807,7 +809,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
     pEm->Move_no = 0;
     pEm->Timer0 = pSce_em->Motion;
     pEm->Timer1 = pSce_em->Ctr_flg;
-    if (pEm->Type & 0x4000)
+    if (pEm->Type & EM_TYPE_SCE_FLG)
     {
         pEm->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
     }
@@ -900,7 +902,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             }
             do { do { pNext = pG->pFree_work; } while (0); } while (0);
             pRec = pSce_em; // loaded before the Be_flg store, which fills the load delay slot
-            pEw->Be_flg = 1;
+            pEw->Be_flg = EM_BE_ENABLED;
             pEw->Se_type = pRec->Sound_flg;
 
             // same Se_tmp0 / Se_tmp1 bookkeeping as Sce_em_set
@@ -1014,7 +1016,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Move_no = 0;
             pEw->Timer0 = pSce_em->Motion;
             pEw->Timer1 = pSce_em->Ctr_flg;
-            if ((pEw->Type & 0x4000) != 0) // Type 0x4000: neck starts with yaw locked, pitch frozen, script speed
+            if ((pEw->Type & EM_TYPE_SCE_FLG) != 0) // EM_TYPE_SCE_FLG: neck starts with yaw locked, pitch frozen, script speed
             {
                 pEw->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
             }
@@ -1029,7 +1031,7 @@ ULONG Sce_key_ck(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
     ULONG Res;    // result when the key test passes (record +1), inverted in bit 0 otherwise
     ULONG Ret;    // return value
-    ULONG Mask;    // pad key mask to test
+    ULONG Mask;    // KEY_* action mask to test
 
     pData = pSce->Data;
     Res = pData[1];
@@ -1050,7 +1052,7 @@ ULONG Sce_trg_ck(SCE_TASK* pSce)
 {
     UCHAR* pData;    // script record being decoded (pSce->Data)
     ULONG Res;    // result when the key test passes (record +1)
-    ULONG Mask;    // pad key mask to test
+    ULONG Mask;    // KEY_* action mask to test
 
     pData = pSce->Data;
     Res = pData[1];
@@ -1069,7 +1071,7 @@ ULONG Sce_bgm_control(SCE_TASK* pSce)
     ULONG Res;    // return value, always 1
 
     pData = pSce->Data;
-    Snd_bgm_ctr(((UINT)pData[1] << 28) | ((UINT)pData[2] << 24) | ((UINT)pData[3] << 16) | ((UINT)pData[4] << 8) | (UINT)pData[5]);
+    Snd_bgm_ctr(((UINT)pData[1] << BGM_CH_SFT) | ((UINT)pData[2] << BGM_OP_SFT) | ((UINT)pData[3] << BGM_PROG_SFT) | ((UINT)pData[4] << BGM_VOL_SFT) | (UINT)pData[5]);
     Res = 1;
     // empty asm: keeps the return value load ahead of the pointer update
     __asm__ volatile ("" : "=r"(Res) : "0"(Res));
@@ -1111,8 +1113,8 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
     Rc.x = 0;
     Rc.y = 0;
     Rc.h = 0xF0;
-    Fade_set((USHORT)(Idx | (pData[2] << 8)), Add, pData[3], 7);
-    Fade_adjust(pData[1], 0, 0, &Rc);
+    Fade_set((USHORT)FADE_ATTR(Idx, pData[2]), Add, pData[3], 7);
+    Fade_adjust(pData[1], 0, RGB(0, 0, 0), &Rc);
     pFade = &Main.Fade[Idx].Kido;
     if (Add != 0)
     {
@@ -1134,7 +1136,7 @@ ULONG Sce_fade_adjust(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
 
     pData = pSce->Data;
-    Fade_adjust(pData[1], ((SCE_FADE_ADJUST*)pData)->Brightness, 0, NULL);
+    Fade_adjust(pData[1], ((SCE_FADE_ADJUST*)pData)->Brightness, RGB(0, 0, 0), NULL);
     pSce->Data = pData + 4;
     return 1;
 }
@@ -1302,7 +1304,7 @@ ULONG Sce_Item_cmp(SCE_TASK* pSce)
     UCHAR* pData;    // script record being decoded (pSce->Data)
     UCHAR Num;    // quantity of the equipped item (0 if none)
     UCHAR Val;    // comparison operand (record +2)
-    ULONG Res;    // result of "Num op Val", op = record +1 (CMP_*); 1 for any other op
+    ULONG Res;    // result of "Num op Val", op = record +1 (EQ .. AND); 1 for any other op
 
     pData = pSce->Data;
     if ((St.Equip_item_no & 0x80) == 0)
@@ -1318,25 +1320,25 @@ ULONG Sce_Item_cmp(SCE_TASK* pSce)
     Val = pData[2];
     switch (pData[1])
     {
-    case CMP_EQ:
+    case EQ:
         Res = (Val == Num);
         break;
-    case CMP_GT:
+    case GT:
         Res = (Val < Num);
         break;
-    case CMP_GE:
+    case GE:
         Res = (Num < Val) ^ 1;
         break;
-    case CMP_LT:
+    case LT:
         Res = (Num < Val);
         break;
-    case CMP_LE:
+    case LE:
         Res = (Val < Num) ^ 1;
         break;
-    case CMP_NE:
+    case NE:
         Res = (Val != Num);
         break;
-    case CMP_AND:
+    case AND:
         Res = ((Val & Num) != 0);
         break;
     default:
@@ -1353,7 +1355,7 @@ ULONG Sce_Item_lost(SCE_TASK* pSce)
     Idx = Search_item_id((UINT)pSce->Data[1]);
     if (Idx >= 0)
     {
-        G.SaveData.Item_work[Idx].Id = 0;
+        G.SaveData.Item_work[Idx].Id = ITEM_00;
         G.SaveData.Item_work[Idx].Num = 0;
         G.SaveData.Item_work[Idx].Size = 0;
     }
@@ -1377,7 +1379,7 @@ ULONG Sce_Item_lost2(SCE_TASK* pSce)
         G.SaveData.Item_work[Idx].Num = Num;
         if (Num == 0)
         {
-            G.SaveData.Item_work[Idx].Id = 0;
+            G.SaveData.Item_work[Idx].Id = ITEM_00;
             G.SaveData.Item_work[Idx].Num = 0;
             G.SaveData.Item_work[Idx].Size = 0;
         }
@@ -1394,7 +1396,7 @@ ULONG Weapon_chg(SCE_TASK* pSce)
 
     Id = pSce->Data[1];
     G.Player.Type = (G.Player.Type & 0xF000) | (USHORT)Id;
-    if (Id != 0)
+    if (Id != ITEM_00)
     {
         Idx = Search_item_id(Id);
         St.Equip_item_no = (UCHAR)Idx;
@@ -1403,7 +1405,7 @@ ULONG Weapon_chg(SCE_TASK* pSce)
     else
     {
         St.Equip_item_no = 0x80;
-        St.Equip_item_id = 0;
+        St.Equip_item_id = ITEM_00;
     }
     Weapon_cls(pPl);
     Pl_weapon_ch(pPl);
@@ -1418,7 +1420,7 @@ ULONG Sce_Item_get(SCE_TASK* pSce)
     Id = (UINT)pSce->Data[1];
     Cd.Fno = ITPS_ITP;
     Cd.Fsize = 0x3000;
-    Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + Id * 6;
+    Cd.Fsector = CD_LBA(floc[ITPS_ITP]) + Id * 6;
     Cd.Fsum = Itp_check_sum[Id];
     Cd_read(ITPS_ITP, (ULONG*)G.pFree_work, 2, (UCHAR*)"ITP");
     Set_item(Id, (UINT)pSce->Data[2], (ULONG*)((SCE_ITP_BUF*)G.pFree_work)->Item_img);
@@ -1435,13 +1437,13 @@ ULONG Kage_set(SCE_TASK* pSce)
 
     switch (pSce->Data[1])
     {
-    case WORK_TYPE_PLAYER:
+    case PL_WK:
         pKage = (KAGE_WORK*)G.pEnemy[0]->pKage_work;
         break;
-    case WORK_TYPE_SUB_PLAYER:
+    case SPL_WK:
         pKage = (KAGE_WORK*)G.pEnemy[1]->pKage_work;
         break;
-    case WORK_TYPE_ENEMY:
+    case EM_WK:
         pKage = (KAGE_WORK*)G.pEnemy[*(SCHAR*)(pSce->Data + 2) + 2]->pKage_work; // signed index
         break;
     }
@@ -1633,7 +1635,7 @@ ULONG Splc_ret(SCE_TASK* pSce)
     *(UINT*)&pEw->Routine_0 = 0x1; // Routine_0 1, Routine_1 0, Routine_2 0, Routine_3 0, as one word store
     pEw->pEnemy_neck = &G.Player.Be_flg;
     pEw->Neck_flg = 0;
-    pEw->Type = (pEw->Type & 0xAFFF) | 0x400;
+    pEw->Type = (pEw->Type & (USHORT)~(EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF)) | EM_TYPE_AUTO_FLG;
     G.Status_flg |= STAT_SUB_PLAYER;
     // Life is written before Max_life
     pEw->Life = G.SaveData.Dummy[0];
@@ -1651,10 +1653,10 @@ ULONG Splc_sce(SCE_TASK* pSce)
     ENEMY_WORK* pEw;    // the task's work
 
     pEw = pSce->pWork;
-    *(UINT*)&pEw->Routine_0 = 0x604; // Routine_0 4, Routine_1 6, Routine_2 0, Routine_3 0, as one word store
+    *(UINT*)&pEw->Routine_0 = (DEST_IDOL << 8) | 4; // Routine_0 4, Routine_1 6, Routine_2 0, Routine_3 0, as one word store
     pEw->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
     pEw->pEnemy_neck = &pEw->Be_flg;
-    pEw->Type = (pEw->Type | 0x5000) & 0xFBFF;
+    pEw->Type = (pEw->Type | (EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF)) & (USHORT)~EM_TYPE_AUTO_FLG;
     G.Status_flg &= ~STAT_SUB_PLAYER;
     pEw->Life = -1;
     pEw->Max_life = -1;
@@ -1743,7 +1745,7 @@ ULONG Col_chg_set(SCE_TASK* pSce)
     goto end;
 step:
     pData = pSce->Data;
-    pCcp->Cc_ctr = pData[1] | (pCcp->Cc_ctr & 0xC0);
+    pCcp->Cc_ctr = pData[1] | (pCcp->Cc_ctr & (COL_CHG | 0x40));
     pCcp->Cc_cnt = pData[2];
     pCcp->Cc_wait = pData[3];
     pCcp->Cc_num = pData[4];
@@ -1763,7 +1765,7 @@ ULONG Plc_heal(SCE_TASK* pSce)
 
 ULONG St_map_hint(SCE_TASK* pSce)
 {
-    St.St_type = 4;
+    St.St_type = ST_TYPE_MAP_HINT;
     Game.Doordemo_flg = DOORDEMO_FADE_OUT;
     Game.Stop_bak = G.Stop_flg;
     G.Status_flg |= STAT_STATUS_SCREEN;

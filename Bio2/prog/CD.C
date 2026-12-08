@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\CD.C
  */
@@ -21,26 +22,13 @@
 #include "DEF\FILECODE.H"
 #include "DEF\FLAG.H"
 
-// XA file code list
-const SHORT Xa_no[10] =
-{
-    VOICE00_XAS,    // 0 //
-    VOICE01_XAS,    // 1 //
-    VOICE02_XAS,    // 2 //
-    VOICE03_XAS,    // 3 //
-    VOICE04_XAS,    // 4 //
-    VOICE05_XAS,    // 5 //
-    VOICE06_XAS,    // 6 //
-    VOICE07_XAS,    // 7 //
-    VOICE08_XAS,    // 8 //
-    0               // 9 //
-};
+#include "DEF\FILE_XA.H"    // position of this include fixes the data order within the object
 
 #include "DEF\FILE_LOC.H"   // position of this include fixes the data order within the object
 
-#include "DEF\STG0_XA.H"
+#include "DEF\STG0_XA.H"    // position of this include fixes the data order within the object
 
-ULONG Unknown_cd_00 = 0x1D5;    // unused
+#include "DEF\STG8_XA.H"    // position of this include fixes the data order within the object
 
 #include "DEF\SERIAL.H"     // position of this include fixes the data order within the object
 
@@ -65,7 +53,7 @@ VOID Cd_init(VOID)
     for (i = CD_RING_BUFFERS; i != 0; )
     {
         i--;
-        pCd->Ring_status[i] = 0;
+        pCd->Ring_status[i] = CD_RING_EMPTY;
         pCd->Ring_size[i] = 0;
     }
 
@@ -80,9 +68,9 @@ VOID Cd_init(VOID)
 
     while (DsCommand(DslSetmode, &cdmode, NULL, -1) == 0);
 
-    pCd->Cd_rtn_no = 0;
-    pCd->Xa_rtn_no = 0;
-    pCd->Use_mode = 0;
+    pCd->Cd_rtn_no = CD_RTN_DONE;
+    pCd->Xa_rtn_no = XA_RTN_STOP;
+    pCd->Use_mode = CD_USE_NONE;
     pCd->Vol = 120;
 
     Cd_set_stereo(1);
@@ -90,7 +78,7 @@ VOID Cd_init(VOID)
 
 VOID Cd_system_control(VOID)
 {
-    if (Cd.Use_mode == 1)
+    if (Cd.Use_mode == CD_USE_XA)
     {
         Xa_control();
     }
@@ -118,11 +106,7 @@ VOID Xa_play(ULONG mode, ULONG no)
 
         if (G.SaveData.Stage_no == 7)
         {
-#ifdef DISC2
-            pwd = &Xa_sector00[15][1];
-#else
-            pwd = &Xa_sector00[13][1];
-#endif
+            pwd = Xa_sector08[0];
             file_no = Xa_file.no[8];
         }
     }
@@ -132,7 +116,7 @@ VOID Xa_play(ULONG mode, ULONG no)
     pCd->Filter.file = 1;
     pCd->Filter.chan = (UCHAR)pwd[0];
 
-    pCd->Start_sector = (ULONG)floc[file_no].sec_high * 0x10000 + floc[file_no].sector;
+    pCd->Start_sector = CD_LBA(floc[file_no]);
     pCd->End_sector = pCd->Start_sector;
 
     pCd->Start_sector += (ULONG)pwd[1] * 0x10 + pwd[0];
@@ -143,11 +127,11 @@ VOID Xa_play(ULONG mode, ULONG no)
 
     SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
 
-    pCd->Xa_rtn_no = 1;
+    pCd->Xa_rtn_no = XA_RTN_INIT;
     pCd->Limit_break = 0;
-    pCd->Type = 0;
-    Cd.Status = 0;
-    pCd->Use_mode = 1;
+    pCd->Type = CD_TYPE_XA;
+    Cd.Status = CD_STATUS_FAIL;
+    pCd->Use_mode = CD_USE_XA;
 
     Change_volume(1);
 
@@ -169,17 +153,17 @@ VOID Xa_error(VOID)
 
     Change_volume(0);
 
-    Cd.Xa_rtn_no = 3;
+    Cd.Xa_rtn_no = XA_RTN_END;
 }
 
 VOID Xa_control(VOID)
 {
     static CODE_PTR xa_control_tbl[4] =
     {
-        Xa_control_stop,
-        Xa_control_init,
-        Xa_control_play,
-        Xa_control_end,
+        Xa_control_stop,    // XA_RTN_STOP
+        Xa_control_init,    // XA_RTN_INIT
+        Xa_control_play,    // XA_RTN_PLAY
+        Xa_control_end,     // XA_RTN_END
     };
 
     xa_control_tbl[Cd.Xa_rtn_no]();
@@ -187,8 +171,8 @@ VOID Xa_control(VOID)
 
 VOID Xa_control_stop(VOID)
 {
-    Cd.Use_mode = 0;
-    Cd.Xa_rtn_no = 0;
+    Cd.Use_mode = CD_USE_NONE;
+    Cd.Xa_rtn_no = XA_RTN_STOP;
     Cd.Limit_break = 0;
 
     G.Status_flg &= ~STAT_XA_VOICE;
@@ -196,7 +180,7 @@ VOID Xa_control_stop(VOID)
 
 VOID Xa_control_init(VOID)
 {
-    INT play_state = 2;     // Xa_rtn_no value that marks XA playback as started
+    INT play_state = XA_RTN_PLAY;   // Xa_rtn_no value that marks XA playback as started
 
     do
     {
@@ -232,7 +216,7 @@ VOID Xa_seek(UCHAR intr, UCHAR* result)
     }
     else
     {
-        Cd.Status = 0;
+        Cd.Status = CD_STATUS_FAIL;
     }
 }
 
@@ -248,19 +232,19 @@ VOID Xa_ready_cb(UCHAR intr, UCHAR* result)
 
     if (intr == DslComplete)
     {
-        Cd.Status = 1;
+        Cd.Status = CD_STATUS_OK;
         Cd.Limit_break = 0;
         Cd.Result[8] = 0;
         Cd.Current_sector = DsPosToInt((DslLOC*)&Cd.Result[5]);
 
         if (Cd.End_sector <= Cd.Current_sector)
         {
-            Cd.Xa_rtn_no = 3;
+            Cd.Xa_rtn_no = XA_RTN_END;
         }
     }
     else
     {
-        Cd.Status = 0;
+        Cd.Status = CD_STATUS_FAIL;
     }
 }
 
@@ -277,21 +261,21 @@ VOID Xa_control_play(VOID)
             while (DsCommand(DslGetlocP, NULL, NULL, -1) == 0);
         }
 
-        if (Cd.Status == 0)
+        if (Cd.Status == CD_STATUS_FAIL)
         {
-            Cd.Xa_rtn_no = 3;
+            Cd.Xa_rtn_no = XA_RTN_END;
         }
     }
 
     if (Cd.Current_sector < Cd.Start_sector)
     {
-        Cd.Xa_rtn_no = 3;
+        Cd.Xa_rtn_no = XA_RTN_END;
     }
 
     Cd.Limit_break++;
     if (Cd.Limit_break > 60)
     {
-        Cd.Xa_rtn_no = 3;
+        Cd.Xa_rtn_no = XA_RTN_END;
     }
 }
 
@@ -301,7 +285,7 @@ VOID Xa_control_end(VOID)
 
     while (DsCommand(DslPause, NULL, NULL, -1) == 0);
 
-    Cd.Xa_rtn_no = 0;
+    Cd.Xa_rtn_no = XA_RTN_STOP;
 
     G.Status_flg &= ~STAT_XA_VOICE;
 
@@ -327,7 +311,7 @@ retry:
     {
         pCd->Fsum = floc[File_no].sum;
         pCd->Fsize = floc[File_no].size;
-        pCd->Fsector = (ULONG)floc[File_no].sec_high * 0x10000 + floc[File_no].sector;
+        pCd->Fsector = CD_LBA(floc[File_no]);
     }
     else
     {
@@ -336,8 +320,8 @@ retry:
 
     Cd_time_out = 0;
 
-    pCd->Cd_rtn_no = 1;
-    pCd->Type = 1;
+    pCd->Cd_rtn_no = CD_RTN_BUSY;
+    pCd->Type = CD_TYPE_DIRECT;
     pCd->Fno = (USHORT)File_no;
     pCd->Read_adr = Address;
     pCd->Fsector_read = 0;
@@ -370,17 +354,17 @@ retry:
         {
             if ((DsStatus() & DslStatRead) == 0)
             {
-                pCd->Cd_rtn_no = 6;
+                pCd->Cd_rtn_no = CD_RTN_ERR_STOPPED;
             }
             else if (pCd->Fsize_now == 0 && pCd->Fsector_num == 0)
             {
-                if (Cd.Sum == Cd.Fsum || Cd.Check_sum_flg == 1)
+                if (Cd.Sum == Cd.Fsum || Cd.Check_sum_flg == CD_SUM_IGNORE)
                 {
-                    pCd->Cd_rtn_no = 0;
+                    pCd->Cd_rtn_no = CD_RTN_DONE;
                 }
                 else
                 {
-                    pCd->Cd_rtn_no = 4;
+                    pCd->Cd_rtn_no = CD_RTN_ERR_SUM;
                 }
 
                 pCd->Limit_break = 0;
@@ -394,7 +378,7 @@ retry:
             if (Cd_time_out > 600)
             {
                 Cd_time_out_clr = 0;
-                pCd->Cd_rtn_no = 6;
+                pCd->Cd_rtn_no = CD_RTN_ERR_STOPPED;
             }
         }
 
@@ -407,12 +391,12 @@ retry:
             VSync(0);
         }
 
-        if (pCd->Cd_rtn_no > 1)
+        if (pCd->Cd_rtn_no > CD_RTN_BUSY)
         {
             goto retry;
         }
 
-        if (pCd->Cd_rtn_no == 0)
+        if (pCd->Cd_rtn_no == CD_RTN_DONE)
         {
             return pCd->Fsize_read;
         }
@@ -435,20 +419,20 @@ retry:
         {
             pCd->Fsum = floc[File_no].sum;
             pCd->Fsize = floc[File_no].size;
-            pCd->Fsector = (ULONG)floc[File_no].sec_high * 0x10000 + floc[File_no].sector;
+            pCd->Fsector = CD_LBA(floc[File_no]);
         }
 
         for (i = 0; i < CD_RING_BUFFERS; i++)
         {
-            pCd->Ring_status[i] = 0;
+            pCd->Ring_status[i] = CD_RING_EMPTY;
             pCd->Ring_size[i] = 0;
         }
 
 #ifndef LOCALE_JA_JP
         Cd_wait_busy = 0;
 #endif
-        pCd->Cd_rtn_no = 1;
-        pCd->Type = 2;
+        pCd->Cd_rtn_no = CD_RTN_BUSY;
+        pCd->Type = CD_TYPE_RING;
         pCd->Fno = (USHORT)File_no;
         pCd->Buff_adr = Address;
         pCd->Fsector_read = 0;
@@ -482,17 +466,17 @@ retry:
             {
                 if ((DsStatus() & DslStatRead) == 0)
                 {
-                    pCd->Cd_rtn_no = 6;
+                    pCd->Cd_rtn_no = CD_RTN_ERR_STOPPED;
                 }
                 else if (pCd->Fsize_now == 0 && pCd->Fsector_num == 0)
                 {
                     if (Cd.Sum == Cd.Fsum)
                     {
-                        pCd->Cd_rtn_no = 0;
+                        pCd->Cd_rtn_no = CD_RTN_DONE;
                     }
                     else
                     {
-                        pCd->Cd_rtn_no = 4;
+                        pCd->Cd_rtn_no = CD_RTN_ERR_SUM;
                     }
 
                     pCd->Limit_break = 0;
@@ -501,7 +485,7 @@ retry:
                 }
             }
 
-            while (pCd->Ring_status[pCd->Write_ctr] != 0)
+            while (pCd->Ring_status[pCd->Write_ctr] != CD_RING_EMPTY)
             {
                 if (pCd->First_flg != 0)
                 {
@@ -552,7 +536,7 @@ retry:
                     goto spu_error;
                 }
 
-                pCd->Ring_status[pCd->Write_ctr] = 0;
+                pCd->Ring_status[pCd->Write_ctr] = CD_RING_EMPTY;
                 pCd->Write_ctr++;
                 if (pCd->Write_ctr == CD_RING_BUFFERS)
                 {
@@ -562,12 +546,12 @@ retry:
 
             Task_sleep(1);
 
-            if (pCd->Cd_rtn_no > 1)
+            if (pCd->Cd_rtn_no > CD_RTN_BUSY)
             {
                 goto retry;
             }
 
-            if (pCd->Cd_rtn_no == 0)
+            if (pCd->Cd_rtn_no == CD_RTN_DONE)
             {
                 return pCd->Fsize_read;
             }
@@ -583,7 +567,7 @@ spu_error:
 
     Task_sleep(30);
 
-    pCd->Cd_rtn_no = 0;
+    pCd->Cd_rtn_no = CD_RTN_DONE;
 
     return 0xFFFFFFFF;
 }
@@ -600,11 +584,11 @@ VOID Cd_cdsync_cb(UCHAR intr, UCHAR* result)
 
     if (intr == DslComplete)
     {
-        Cd.Status = 1;
+        Cd.Status = CD_STATUS_OK;
     }
     else
     {
-        Cd.Status = 0;
+        Cd.Status = CD_STATUS_FAIL;
     }
 }
 
@@ -624,7 +608,7 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
         DsSyncCallback(NULL);
         DsReadyCallback(NULL);
 
-        pCd->Cd_rtn_no = 2;
+        pCd->Cd_rtn_no = CD_RTN_ERR_DISK;
 
         return;
     }
@@ -638,7 +622,7 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
 
     if (pCd->Current_sector != DsPosToInt((DslLOC*)pCd->Work_buf))
     {
-        pCd->Cd_rtn_no = 3;
+        pCd->Cd_rtn_no = CD_RTN_ERR_SECTOR;
         return;
     }
 
@@ -647,7 +631,7 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
     pCd->Fsector_num--;
     pCd->Fsector_read++;
 
-    if (Cd.Type == 1)
+    if (Cd.Type == CD_TYPE_DIRECT)
     {
         if (pCd->Fsize_now > 0x800)
         {
@@ -688,17 +672,17 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
             DsReadyCallback(NULL);
         }
     }
-    else if (Cd.Type == 2)
+    else if (Cd.Type == CD_TYPE_RING)
     {
-        if (pCd->Ring_status[read_num] != 0)
+        if (pCd->Ring_status[read_num] != CD_RING_EMPTY)
         {
-            pCd->Cd_rtn_no = 5;
+            pCd->Cd_rtn_no = CD_RTN_ERR_OVERRUN;
             return;
         }
 
         while (DsGetSector(pCd->Buff_adr + read_num * 0x200, 0x200) == 0);
 
-        pCd->Ring_status[read_num] = 1;
+        pCd->Ring_status[read_num] = CD_RING_FULL;
 
         if (pCd->Fsize_now > 0x800)
         {

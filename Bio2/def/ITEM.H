@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\ITEM.H
  */
@@ -143,5 +144,22 @@
 #define ITEM_97     97      // Lab Card Key
 #define ITEM_98     98      // Master Key
 #define ITEM_99     99      // Platform Key
+
+#define ITEM_NO_ITEM        100    // "no item" row of Item_data_tbl and the name list
+#define ITEM_FILE_TOP       104    // G.Get_item_id and the name list: file number n is ITEM_FILE_TOP + n
+#define ITEM_NAME_ALT_TOP   129    // name list: ITEM_NAME_ALT_TOP + ITEM_ALT_* is an item's alternate name
+#define ITEM_ROUND_OFS      (ITEM_24 - ITEM_09)    // grenade launcher id + this = id of the round it is loaded with
+
+// G.SaveData.Weapon_mugen holds one bit per item id, numbered as Flg_on and Flg_ck number them (id 0
+// is the top bit). A weapon's bit gives it infinite ammo
+#define MUGEN_BIT(id)           (0x80000000UL >> (id))
+
+// the cheat's bits: every id up to ITEM_23 except the Gatling Gun, whose bit the cheat leaves alone
+#define MUGEN_CHEAT             ((0xFFFFFFFFUL << (31 - ITEM_23)) & ~MUGEN_BIT(ITEM_18))
+
+// number 31 belongs to no weapon and holds the aim setting. set: manual aim, so raising a weapon does
+// not turn the player toward a target and L1 is ignored while aiming
+#define MUGEN_MANUAL_AIM_NO     31
+#define MUGEN_MANUAL_AIM        MUGEN_BIT(MUGEN_MANUAL_AIM_NO)
 
 #endif      // _ITEM_H_

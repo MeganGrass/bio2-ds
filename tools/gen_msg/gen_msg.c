@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\gen_msg\gen_msg.c
  */
@@ -968,8 +969,8 @@ static const struct
     {"MESS_JP",  "ja-jp", BUILD_USA | BUILD_JAPAN},
     {"SUB_JP",   "ja-jp", BUILD_USA | BUILD_JAPAN},
     {"PC",       "ja-jp", BUILD_USA | BUILD_JAPAN},
-    {"STG6",     "en-us", BUILD_USA},
-    {"STG6",     "ja-jp", BUILD_JAPAN},
+    {"EX_BATTLE", "en-us", BUILD_USA},
+    {"EX_BATTLE", "ja-jp", BUILD_JAPAN},
     {"SUB",      "en-us", BUILD_USA},
     {"SUB",      "ja-jp", BUILD_JAPAN},
     {"TITLE",    "en-us", BUILD_USA},
@@ -1052,7 +1053,7 @@ static void put_template(GmOut* o, const char* prefix, const char* t, const GmLo
 /* the families whose text is English in the TEX_PAL locales: there is no translation to write */
 static int english_only(const char* stem)
 {
-    return !strcmp(stem, "TITLE") || !strcmp(stem, "ENDING") || !strcmp(stem, "STG6") || !strcmp(stem, "DOOR_EX");
+    return !strcmp(stem, "TITLE") || !strcmp(stem, "ENDING") || !strcmp(stem, "EX_BATTLE") || !strcmp(stem, "DOOR_EX");
 }
 
 /* The font legend of the TEX_PAL locales: a block comment at the head of MSG_MESS.H of the locale, which every other header of the locale refers to. */
@@ -1187,7 +1188,7 @@ static const GmArrayDef g_arrays[] =
     {"namelist_u_data",  "NAMELIST", "namelist_u_ofs",            GM_SRC_ALT,       0,     GM_PAD_ALIGN4},
     {"Open_msg_00",      "TITLE",    "Open_msg_ptr",              GM_SRC_LOCALE,    0,     0},
     {"Ending_msg_text",  "ENDING",   "Ending_msg_ofs_tbl",        GM_SRC_LOCALE,    0,     1},
-    {"Stage6_msg_text",  "STG6",     "Stage6_unused_msg_ofs_tbl", GM_SRC_LOCALE,    0,     0},
+    {"Stage6_msg_text",  "EX_BATTLE", "Stage6_unused_msg_ofs_tbl", GM_SRC_LOCALE,    0,     0},
     {"Door_ex_mess",     "DOOR_EX",  "Door_ex_mess_ptr",          GM_SRC_LOCALE,    0,     0},
 };
 
@@ -1244,7 +1245,7 @@ static int locale_text_japanese(const GmDoc* d)
     {
         return 0;
     }
-    return strcmp(d->stem, "DOOR_EX") && strcmp(d->stem, "ENDING") && strcmp(d->stem, "STG6") && strcmp(d->stem, "TITLE");
+    return strcmp(d->stem, "DOOR_EX") && strcmp(d->stem, "ENDING") && strcmp(d->stem, "EX_BATTLE") && strcmp(d->stem, "TITLE");
 }
 
 int gm_default_lang(const GmDoc* d, const GmArrayDef* a, const GmEntry* e)
@@ -2283,7 +2284,7 @@ static const struct
     {"NAMELIST", gen_namelist},
     {"NAMELIST_JP", gen_namelist},
     {"PC", gen_pc},
-    {"STG6", gen_stg6},
+    {"EX_BATTLE", gen_ex_battle},
     {"SUB", gen_sub},
     {"SUB_JP", gen_sub},
     {"TITLE", gen_title},

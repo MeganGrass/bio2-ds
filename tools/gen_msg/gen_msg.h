@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\gen_msg\gen_msg.h
  */
@@ -130,7 +131,7 @@ int gen_pc(const GmDoc* doc, GmOut* out);
 int gen_branch(const GmDoc* doc, GmOut* out);
 int gen_title(const GmDoc* doc, GmOut* out);
 int gen_ending(const GmDoc* doc, GmOut* out);
-int gen_stg6(const GmDoc* doc, GmOut* out);
+int gen_ex_battle(const GmDoc* doc, GmOut* out);
 int gen_door_ex(const GmDoc* doc, GmOut* out);
 
 /* ---- errors ---- */

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM_SUB2.H
  */
@@ -40,7 +41,7 @@ ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd);
     plays motion No through Joint_move, blending over Hokan steps;
     returns 1 once the motion has ended. A new motion number restarts
     the counter; the blend step is 0x1000 / (Hokan + 1), and Flg is
-    packed into the high half of that Joint_move argument
+    Joint_move direction, JOINT_FWD or JOINT_REV
  */
 #ifdef EM_SUB2_TU_ALT_DECL
 INT Mot_play();

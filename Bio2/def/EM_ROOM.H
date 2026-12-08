@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\EM_ROOM.H
  */
@@ -14,23 +15,23 @@
  // enemy placement entry for a room's static enemy table
 struct tagROOM_ENEMY_TBL
 {
-	SHORT Pos_x;      // x position
-	SHORT Pos_y;      // y position
-	SHORT Pos_z;      // z position
-	SHORT Cdir_y;     // initial y rotation
-	SHORT Type;       // enemy subtype
-	UCHAR Work_no;    // work slot number
-	UCHAR Id;         // enemy type id
-	UCHAR nFloor;     // floor number
-	UCHAR Sound_flg;  // sound flag
-	UCHAR Model_type; // model load type flags
+    SHORT Pos_x;      // x position
+    SHORT Pos_y;      // y position
+    SHORT Pos_z;      // z position
+    SHORT Cdir_y;     // initial y rotation
+    SHORT Type;       // enemy subtype
+    UCHAR Work_no;    // work slot number
+    UCHAR Id;         // enemy type id
+    UCHAR nFloor;     // floor number
+    UCHAR Sound_flg;  // sound flag
+    UCHAR Model_type; // model load type flags
 };
 
 // one room's entry in the per-stage enemy jump table
 struct tagSET_EM_JMP
 {
-	ULONG Num;             // number of entries in pAdr
-	ROOM_ENEMY_TBL* pAdr;  // room enemy table pointer
+    ULONG Num;             // number of entries in pAdr
+    ROOM_ENEMY_TBL* pAdr;  // room enemy table pointer
 };
 
 // room 0x100 enemy placement table

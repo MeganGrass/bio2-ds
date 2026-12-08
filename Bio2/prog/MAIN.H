@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\MAIN.H
  */
@@ -20,12 +21,13 @@
 #include "OMA.H"
 #include "PLAYER.H"
 #include "STATUS.H"
+#include "DEF\SCENARIO.H"
 
 struct tagFADE
 {
     SHORT Kido;             // fade level, tile brightness is Kido >> 7; negative = finished/off
     SHORT Add;              // added to Kido every frame by System_trans
-    UCHAR Hrate;            // semi-transparency rate (tpage bits 5-6)
+    UCHAR Hrate;            // FADE_BLEND_*, the semi-transparency rate (tpage bits 5-6)
     UCHAR Mask_r;           // 0xFF or 0, ANDed with the brightness for red
     UCHAR Mask_g;           // same for green
     UCHAR Mask_b;           // same for blue
@@ -55,7 +57,7 @@ struct tagMAIN
     UCHAR Bg_chg_flg;                   // non-zero: Bg_draw runs this frame; 2 = redraw from the loaded BS data
     FADE Fade[4];                       // fade-effect slots
     RECT Rect;                          // background rect that Bg_draw reads back with StoreImage
-    UCHAR Bg_mode;                      // 0 = room background, 2 = flat colour tile, other values draw neither
+    UCHAR Bg_mode;                      // BG_MODE_* (def\FLAG.H), set by Bg_set_mode
     UCHAR Curtain_kido;                 // grey level of the top and bottom curtain tiles
     UCHAR Key_idx;                      // active key-config index
     UCHAR Scrl_type;                    // non-zero: Swap_Cbuff skips the first 20 bytes of one scroll buffer
@@ -115,7 +117,7 @@ struct tagGLOBAL
     SCE_AOT* pAot_data;                // current AOT record pointer
     ULONG Game_time_offset;            // VSync count from which unsaved play time is measured
     UCHAR Cbuf_id;                     // current display-buffer index
-    UCHAR Sound_mode;                  // option bits: 0 stereo, 5-6 set by CONFIG.C, 7 stops pad motors
+    UCHAR Sound_mode;                  // option bits, SOUND_MODE_* in def\FLAG.H
     UCHAR Bk_equip_no;                 // backup of St.Equip_item_no
     UCHAR Bk_item_num;                 // backup of SaveData.Max_item_num
     ITEM_WORK Bk_item_work[10];        // backed-up inventory snapshot
@@ -200,7 +202,26 @@ extern ULONG Ev10;                 // HwCARD I/O end event
 extern ULONG Ev11;                 // HwCARD time-out event
 extern ULONG Ev13;                 // HwCARD error event
 
+#define CTPAGE(g)                   (*(USHORT*)&(g).Ctpage)
+#define CLUT_PAGE(tpage, clut)      ((tpage) | ((clut) << 8))
+// G.Ctpage (texture page) and G.Cclut (CLUT row) are neighbouring bytes that the code often writes or
+// copies as one halfword, the page in the low byte
+#define Set_Ctpage(tpage, clut)     (CTPAGE(G) = CLUT_PAGE(tpage, clut))
+
+// packs a colour in the r0/g0/b0 byte order of the GPU primitives, red in the low byte
+#define RGB(r, g, b)                ((r) | ((g) << 8) | ((b) << 16))
+
+// first argument of Fade_set: fade slot in bits 0-7, FADE_BLEND_* in bits 8-15
+#define FADE_ATTR(slot, blend)      ((slot) | ((blend) << 8))
+
+// all three colour channels of the Fade_set mask
+#define FADE_MASK_RGB               (FADE_MASK_RED | FADE_MASK_GREEN | FADE_MASK_BLUE)
+
 extern tagGLOBAL G; // global work area
+
+// Memclr count, in 32-bit words, from G.Status_flg to the end of G.SaveData
+#define GLOBAL_CLR_WORDS            (((INT)&((tagGLOBAL*)0)->SaveData + sizeof(SAVE_DATA) - \
+                                      (INT)&((tagGLOBAL*)0)->Status_flg) / sizeof(ULONG))
 
 extern tagMAIN Main; // main work area (struct tagMAIN above); defined in MAIN.C
 
@@ -244,17 +265,17 @@ VOID Init_main(VOID);
     waits for drawing and VSync, runs Snd_se_call and sets the draw/display
     environments.  sets Bg_chg_flg to 1 when Next_cut_no differs from the
     current cut (unless STAT_BG_HOLD), and runs the STR movie if active.  in
-    Bg_mode 0 it either redraws a changed background with Bg_draw (swapping
+    BG_MODE_ROOM it either redraws a changed background with Bg_draw (swapping
     which VRAM half each buffer uses, and drawing no ordering table that frame
-    unless a movie plays) or uploads the scroll buffers; mode 2 adds the clear
-    tile.  draws Ot2, Ot1 and Ot0, flips Cbuf_id and, unless a movie plays,
+    unless a movie plays) or uploads the scroll buffers; BG_MODE_CLEAR adds the
+    clear tile.  draws Ot2, Ot1 and Ot0, flips Cbuf_id and, unless a movie plays,
     clears Bg_chg_flg
  */
 VOID Swap_Cbuff(VOID);
 
 /*
-    sets Main.Bg_mode; for mode 2 also gives both clear tiles the colour Rgb
-    and the full-screen rect
+    sets Main.Bg_mode; for BG_MODE_CLEAR also gives both clear tiles the colour
+    Rgb (RGB) and the full-screen rect
  */
 VOID Bg_set_mode(ULONG Mode, ULONG Rgb);
 
@@ -269,21 +290,22 @@ VOID Bg_set_mode(ULONG Mode, ULONG Rgb);
 VOID Bg_draw(VOID);
 
 /*
-    starts fade slot (A0 & 0xFF) over the full screen with semi-transparency
-    rate A0 >> 8.  Add is the level change per frame; the level starts at 0,
-    or at Add + 0x8000 when Add is negative.  Mask bits 2, 1, 0 enable red,
-    green, blue; Pri is the ordering-table entry
+    starts a fade over the full screen.  Attr is FADE_ATTR(slot, blend): the
+    fade slot (0-3) and how the fade colour is mixed with the picture
+    (FADE_BLEND_*).  Add is the level change per frame; the level starts at 0,
+    or at Add + 0x8000 when Add is negative.  Mask enables the colour channels
+    (FADE_MASK_*); Pri is the ordering-table entry
  */
 #if defined(MAIN_TU_ALT_DECL)
-INT Fade_set(USHORT A0, INT Add, ULONG Mask, ULONG Pri);
+INT Fade_set(USHORT Attr, INT Add, ULONG Mask, ULONG Pri);
 #else
-VOID Fade_set(USHORT A0, SHORT Add, ULONG Mask, ULONG Pri);
+VOID Fade_set(USHORT Attr, SHORT Add, ULONG Mask, ULONG Pri);
 #endif
 
 /*
-    sets the level of fade slot No, writes Rgb to the current buffer's tile
-    and sets its screen rect (full screen when Rect is NULL).  System_trans
-    recomputes the colour from the level and mask
+    sets the level of fade slot No, writes Rgb (RGB) to the current
+    buffer's tile and sets its screen rect (full screen when Rect is NULL).
+    System_trans recomputes the colour from the level and mask
  */
 VOID Fade_adjust(ULONG No, ULONG Kido, ULONG Rgb, RECT* Rect);
 
@@ -306,8 +328,8 @@ ULONG Fade_status(ULONG No);
 VOID System_trans(VOID);
 
 /*
-    clears 0x1419 words from G.Status_flg, turns the fades off, marks the old
-    room and cut as none, resets the pad bytes and message flags, keeps only
+    zeroes G from Status_flg to the end of SaveData (GLOBAL_CLR_WORDS), turns
+    the fades off, marks the old room and cut as none, resets the pad bytes and message flags, keeps only
     selected System_flg bits and copies Main.Key_idx into the save data.  the
     DISC2 build then sets STAT_PLAYER; the Japanese build also clears
     SYS_ALT_DATA_SET
@@ -356,7 +378,7 @@ VOID Card_event_set(VOID);
     Padoff_stop_flg[0][1] to 1, waits until another task sets it to 2, fades
     out, restores the flat background, clears the flag and exits. In the
     PAL locales (PAL_LOGO) it first plays movie PAL_LOGO_STR (VIRGIN_STR)
-	before it clears the flag
+    before it clears the flag
  */
 VOID Logo(VOID);
 

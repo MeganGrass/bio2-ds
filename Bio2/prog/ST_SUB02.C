@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ST_SUB02.C
  */
@@ -24,9 +25,12 @@
 #include "ST_SUB00.H"
 #include "ST_SUB04.H"
 #include "SUB.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 #include "DEF\MEM_MAP.H"
+#include "DEF\PAD_DEF.H"
+#include "DEF\SCENARIO.H"
 
 UCHAR timer;  // frame counter for the item pickup animation
 SHORT yy;     // height of the item picture quad, shrunk during the pickup animation (xx is the width)
@@ -38,27 +42,26 @@ SHORT f_y;    // item picture quad Y offset from Frame_pos_y
 VOID St_init02(VOID)
 {
     register STATUS* pSt;               // local alias for the global St state
-    register ULONG i;                   // picked-up id: below 0x68 an item image (ITP), otherwise 0x68 + file number
+    register ULONG i;                   // picked-up id: below ITEM_FILE_TOP an item image (ITP), otherwise ITEM_FILE_TOP + file number
 
     pSt = &St;
     i = (ULONG)G.Get_item_id;
 
-    if (i < 0x68)
+    if (i < ITEM_FILE_TOP)
     {
         pSt->Main_rtn = 1;
         pSt->Sub_rtn0 = 2;
         Cd.Fno = ITPS_ITP;
         Cd.Fsize = 0x3000;
         pSt->File_flg = 0;
-        Cd.Fsector = (UINT)floc[ITPS_ITP].sec_high * 0x10000 + (UINT)floc[ITPS_ITP].sector + i * 6;
+        Cd.Fsector = CD_LBA(floc[ITPS_ITP]) + i * 6;
         Cd.Fsum = Itp_check_sum[i];
         Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
-        // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
-        *(USHORT*)&G.Ctpage = 0x0817;
+        Set_Ctpage(23, 8);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_itp(1);
         St_init_disp_frame(0);
-        Fade_set(0x200, -0x1800, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
         do
         {
             Task_sleep(1);
@@ -75,9 +78,9 @@ VOID St_init02(VOID)
     }
     else
     {
-        ULONG slot = St_file_set(i - 0x68);  // File_tag_bk slot the new file went into (book * 8 + file)
-        pSt->F_sel_book = (CHAR)(slot >> 3);
-        pSt->F_sel_file = (UCHAR)slot & 7;
+        ULONG slot = St_file_set(i - ITEM_FILE_TOP);  // File_tag_bk slot the new file went into (book * FILE_BOOK_FILES + file)
+        pSt->F_sel_book = (CHAR)(slot / FILE_BOOK_FILES);
+        pSt->F_sel_file = (UCHAR)slot & (FILE_BOOK_FILES - 1);
         pSt->F_page_no = 0;
         pSt->File_flg = 1;
         pSt->Fread_char = 0;
@@ -86,25 +89,23 @@ VOID St_init02(VOID)
         {
             Task_sleep(1);
         } while (Task_status(2) != 0);
-        // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
-        *(USHORT*)&G.Ctpage = 0x0917;
+        Set_Ctpage(23, 9);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
-        // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
-        *(USHORT*)&G.Ctpage = 0x0A17;
+        Set_Ctpage(23, 10);
         Mapping_tim((ULONG*)ST_LOAD_BUF2);
-        Bg_set_mode(2, 0);
+        Bg_set_mode(BG_MODE_CLEAR, RGB(0, 0, 0));
         St_init_disp_file();
         pSt->File_pos_x = 0x138;
         pSt->Main_rtn = 1;
         pSt->Sub_rtn0 = 4;
         pSt->Sub_rtn1 = 3;
-        Fade_set(0x200, -0x1800, 7, 1);
+        Fade_set(FADE_ATTR(0, FADE_BLEND_SUB), -0x1800, FADE_MASK_RGB, 1);
         do
         {
             Task_sleep(1);
             St_disp_file();
         } while (Fade_status(0) == 0);
-        Snd_se_stad(0x4080000, NULL);
+        Snd_se_stad(SOUND_CORE_PAGE, NULL);
     }
 }
 
@@ -148,8 +149,8 @@ VOID St_get_check(VOID)
     slot = 0;
     pAot = G.pAot_data;
 
-    // the item data is at +0xC (Data), or at +0x14 when Type bit 7 is set (four-point area, 8 bytes longer)
-    if ((pAot->Type & 0x80) != 0)
+    // the item data is at +0xC (Data), or at +0x14 when Type has SCE_POINT4 (four-point area, 8 bytes longer)
+    if ((pAot->Type & SCE_POINT4) != 0)
     {
         pData = (SCE_AOT*)&((SCE_AOT*)&pAot->Data)->W;
     }
@@ -160,9 +161,9 @@ VOID St_get_check(VOID)
 
     i = G.Get_item_id;
 #ifdef DISC2
-    if (i == 0x4E)
+    if (i == ITEM_78)
 #else
-    if (i == 0x52)
+    if (i == ITEM_82)
 #endif
     {
         St.Sub_rtn0 = 3;
@@ -172,7 +173,8 @@ VOID St_get_check(VOID)
     }
     else
     {
-        if ((ULONG)((SHORT)i - 0x14) < 0xC)
+        // ammunition, ink ribbons and small keys can join a stack already held
+        if (i >= ITEM_20 && i <= ITEM_31)
         {
             do
             {
@@ -189,18 +191,18 @@ VOID St_get_check(VOID)
             {
                 goto get;
             }
-            Mess_set(0xAF0010, 0xE400, 4, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 4, 0);
             goto done;
 found:
             St.Same_id_work_no = (UCHAR)slot;
             St.Sub_rtn2 = 1;
 get:
-            Mess_set(0xAF0010, 0xE400, 0, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 0, 0);
             St.Sub_rtn1 = 1;
         }
         else
         {
-            Mess_set(0xAF0010, 0xE400, 1, 0);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 1, 0);
         }
     }
 done:
@@ -236,15 +238,15 @@ VOID St_get_item(VOID)
     switch (pSt->Sub_rtn1)
     {
     case 0:
-        if ((Moji.Mess_flg & 0x80) != 0)
+        if ((Moji.Mess_flg & MESS_ON) != 0)
         {
             return;
         }
         goto case_18;
     case 1:
-        if ((Moji.Mess_flg & 0x80) == 0)
+        if ((Moji.Mess_flg & MESS_ON) == 0)
         {
-            if ((Moji.Mess_flg & 1) == 0)
+            if ((Moji.Mess_flg & MESS_FLG_SEL_NO) == 0)
             {
                 if (pSt->Sub_rtn2 != 0)
                 {
@@ -255,12 +257,12 @@ VOID St_get_item(VOID)
                     w_no = Search_item(0);
                 }
 #ifdef DISC2
-                if (G.Get_item_id == 78)
+                if (G.Get_item_id == ITEM_78)
 #else
-                if (G.Get_item_id == 82)
+                if (G.Get_item_id == ITEM_82)
 #endif
                 {
-                    Snd_se_stad(0x4060000, NULL);
+                    Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
                     w_no = 10;
                 }
                 f_x = (SHORT)(SCHAR)move_tbl[w_no][0];
@@ -316,8 +318,8 @@ VOID St_get_item(VOID)
         break;
     case 3:
         pAot = G.pAot_data;
-        pAot->Id = 0;
-        if ((pAot->Type & 0x80) != 0)
+        pAot->Id = SCE_NOTHING;
+        if ((pAot->Type & SCE_POINT4) != 0)
         {
             pData = (USHORT*)&pAot->Data + 4;
         }
@@ -333,15 +335,15 @@ VOID St_get_item(VOID)
         else
         {
 #ifdef DISC2
-            if (G.Get_item_id == 0x4E)
+            if (G.Get_item_id == ITEM_78)
 #else
-            if (G.Get_item_id == 0x52)
+            if (G.Get_item_id == ITEM_82)
 #endif
             {
 #ifdef DISC2
-                Set_iwork(10, 0x4E, 1, 0);
+                Set_iwork(10, ITEM_78, 1, 0);
 #else
-                Set_iwork(10, 0x52, 1, 0);
+                Set_iwork(10, ITEM_82, 1, 0);
 #endif
             }
             else
@@ -365,9 +367,9 @@ VOID St_get_item(VOID)
         }
         {
             D0 = ((UCHAR*)pData)[7];
-            if ((D0 & 0x80) != 0)
+            if ((D0 & ITEM_ACTION_80) != 0)
             {
-                D0 = (D0 & 0x60) >> 5;
+                D0 = (D0 & ITEM_ACTION_SIZE_MASK) >> ITEM_ACTION_SIZE_SHIFT;
                 if (D0 == 0)
                 {
                     D0 = 1;
@@ -376,12 +378,12 @@ VOID St_get_item(VOID)
                 ((UCHAR (*)())Esp_kill)(5, (D0 << 3) | 7, (MATRIX*)G.Ob_model[Om_no].M);
             }
         }
-        Mess_set(0xAF0010, 0xE400, 6, 0);
+        Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 6, 0);
         pSt->Sub_rtn1 = 0;
         break;
     case 18:
 case_18:
-        Snd_se_stad(0x4050000, NULL);
+        Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         pSt->Sub_rtn0 = 0;
         break;
     case 19:
@@ -400,7 +402,7 @@ case_18:
         f_y = (SHORT)(SCHAR)move_tbl[10][1];
         add_y = (LONG)(SCHAR)move_tbl[10][2];
         pSt->Sub_rtn3 = move_tbl[10][3];
-        Snd_se_stad(0x4060000, NULL);
+        Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
         break;
     }
 }
@@ -417,7 +419,7 @@ VOID St_disp_file2(VOID)
     pSt = &St;
 
     // last page number of the selected file
-    page_max = File_data[G.SaveData.File_tag_bk[St.F_sel_book * 8 + St.F_sel_file]].Page_max;
+    page_max = File_data[G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file]].Page_max;
 
     if (G.Cbuf_id)
     {
@@ -506,7 +508,7 @@ VOID St_get_file(VOID)
     switch (pSt->Sub_rtn1)
     {
     case 0:
-        max_page = File_data[(UINT)G.SaveData.File_tag_bk[pSt->F_sel_book * 8 + (INT)pSt->F_sel_file]].Page_max;
+        max_page = File_data[(UINT)G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES + (INT)pSt->F_sel_file]].Page_max;
         if (pSt->blink_sw0 != 0)
         {
             if (pSt->blink_timer0 < 10)
@@ -526,18 +528,18 @@ VOID St_get_file(VOID)
         if ((pG->Key_trg & KEY_CANCEL) != 0)
         {
             pSt->Sub_rtn1 = 6;
-            Mess_set(0xAF0010, 0xE400, 10, 0);
-            Snd_se_stad(0x4050000, NULL);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 10, 0);
+            Snd_se_stad(SOUND_CORE_CANCEL, NULL);
             break;
         }
-        if ((INT)G.System_flg < 0 && (pG->Padd1 & 0xA000) != 0)
+        if ((INT)G.System_flg < 0 && (pG->Padd1 & (PAD_RIGHT | PAD_LEFT)) != 0)
         {
-            if ((pG->Padd1 & 0x2000) != 0)
+            if ((pG->Padd1 & PAD_RIGHT) != 0)
             {
                 if (max_page <= (USHORT)pSt->F_page_no)
                 {
                     pSt->Sub_rtn1 = 1;
-                    Snd_se_stad(0x4040000, NULL);
+                    Snd_se_stad(SOUND_CORE_CURSOR, NULL);
                     goto check_prev;
                 }
                 pSt->F_page_no++;
@@ -546,20 +548,20 @@ VOID St_get_file(VOID)
             else
             {
 check_prev:
-                if ((pG->Padd1 & 0x8000) == 0 || pSt->F_page_no == 0)
+                if ((pG->Padd1 & PAD_LEFT) == 0 || pSt->F_page_no == 0)
                 {
                     break;
                 }
                 pSt->F_page_no--;
                 pSt->Sub_rtn1 = 4;
             }
-            Snd_se_stad(0x4080000, NULL);
+            Snd_se_stad(SOUND_CORE_PAGE, NULL);
             pSt->Fread_char = 1;
             Task_execute(2, file_moji_load);
         }
         break;
     case 1:
-        if ((INT)G.System_flg < 0 && (pG->Padd1 & 0x8000) != 0)
+        if ((INT)G.System_flg < 0 && (pG->Padd1 & PAD_LEFT) != 0)
         {
             pSt->Sub_rtn1 = 0;
             pSt->blink_sw0 = 0;
@@ -568,8 +570,8 @@ check_prev:
         if ((pG->Key_trg & (KEY_CONFIRM | KEY_CANCEL)) != 0)
         {
             pSt->Sub_rtn1 = 6;
-            Mess_set(0xAF0010, 0xE400, 10, 0);
-            Snd_se_stad(0x4060000, NULL);
+            Mess_set(MESS_POS(16, 175), MESS_ATTR_STATUS, 10, 0);
+            Snd_se_stad(SOUND_CORE_CONFIRM, NULL);
         }
         break;
     case 2:
@@ -583,8 +585,7 @@ check_prev:
                     pSt->Sub_rtn2 = 0xE;
                     break;
                 }
-                // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
-                *(USHORT*)&G.Ctpage = 0xA17;
+                Set_Ctpage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = 0x138;
                 pSt->Sub_rtn1 = 3;
@@ -612,8 +613,7 @@ check_prev:
                     pSt->Sub_rtn2 = 0xE;
                     break;
                 }
-                // Ctpage (low byte) and Cclut (high byte) are set together as one halfword store
-                *(USHORT*)&G.Ctpage = 0xA17;
+                Set_Ctpage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
                 pSt->File_pos_x = -0x106;
                 pSt->Sub_rtn1 = 5;
@@ -641,11 +641,11 @@ check_prev:
     // case 6: once the message closes, record the file pickup and leave the screen. cases 0..5 end in the
     // St_disp_file2 call above; nothing is drawn here
 get_item:
-    if ((Moji.Mess_flg & 0x80) == 0)
+    if ((Moji.Mess_flg & MESS_ON) == 0)
     {
         pAot = G.pAot_data;
-        pAot->Id = 0;
-        if ((pAot->Type & 0x80) != 0)
+        pAot->Id = SCE_NOTHING;
+        if ((pAot->Type & SCE_POINT4) != 0)
         {
             pData = (USHORT*)&pAot->Data + 4;
         }
@@ -668,13 +668,13 @@ get_item:
             pG->Ob_model[Om_no].Be_flg = 0;
         }
         {
-            UCHAR extra = ((UCHAR*)pData)[7];   // effect byte; bit 7 requests the Esp_kill below, bits 5-6 select its argument (0 is not mapped to 1 as in St_get_item)
-            if ((extra & 0x80) != 0)
+            UCHAR extra = ((UCHAR*)pData)[7];   // effect byte; ITEM_ACTION_80 requests the Esp_kill below, the sparkle size field selects its argument (0 is not mapped to 1 as in St_get_item)
+            if ((extra & ITEM_ACTION_80) != 0)
             {
-                Esp_kill(5, (UCHAR)((extra & 0x60) >> 2) | 7, (MATRIX*)G.Ob_model[Om_no].M);
+                Esp_kill(5, (UCHAR)((extra & ITEM_ACTION_SIZE_MASK) >> (ITEM_ACTION_SIZE_SHIFT - ESP_TYPE_CLUT_SHIFT)) | ESP_TYPE(7, 0), (MATRIX*)G.Ob_model[Om_no].M);
             }
         }
-        Snd_se_stad(0x4050000, NULL);
+        Snd_se_stad(SOUND_CORE_CANCEL, NULL);
         pSt->Sub_rtn0 = 0;
     }
 }

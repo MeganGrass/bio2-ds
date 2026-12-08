@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\TRANS.H
  */
@@ -20,7 +21,6 @@ struct TRANS
 {
     POLY_FT4 Prim_poly_ft4[2][384]; // double-buffered POLY_FT4 work area
     POLY_FT4* pPoly_ft4_keep;       // next free quad in the current buffer
-    UCHAR Unknown_tail[4];          // never read or written; keeps the struct's extent so the next global lands at its fixed offset
 };
 
 /*

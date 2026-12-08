@@ -50,7 +50,7 @@
     <None Include="Bio2\data\message\de-de\MSG_PC.TXT">
       <Filter>bio2\data\message\de-de</Filter>
     </None>
-    <None Include="Bio2\data\message\de-de\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\de-de\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\de-de</Filter>
     </None>
     <None Include="Bio2\data\message\de-de\MSG_SUB.TXT">
@@ -68,7 +68,7 @@
     <None Include="Bio2\data\message\en-gb\MSG_SUB.TXT">
       <Filter>bio2\data\message\en-gb</Filter>
     </None>
-    <None Include="Bio2\data\message\en-gb\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\en-gb\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\en-gb</Filter>
     </None>
     <None Include="Bio2\data\message\en-gb\MSG_NAMELIST.TXT">
@@ -110,7 +110,7 @@
     <None Include="Bio2\data\message\en-us\MSG_NAMELIST.TXT">
       <Filter>bio2\data\message\en-us</Filter>
     </None>
-    <None Include="Bio2\data\message\en-us\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\en-us\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\en-us</Filter>
     </None>
     <None Include="Bio2\data\message\en-us\MSG_SUB.TXT">
@@ -143,7 +143,7 @@
     <None Include="Bio2\data\message\es-es\MSG_PC.TXT">
       <Filter>bio2\data\message\es-es</Filter>
     </None>
-    <None Include="Bio2\data\message\es-es\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\es-es\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\es-es</Filter>
     </None>
     <None Include="Bio2\data\message\es-es\MSG_SUB.TXT">
@@ -176,7 +176,7 @@
     <None Include="Bio2\data\message\fr-fr\MSG_PC.TXT">
       <Filter>bio2\data\message\fr-fr</Filter>
     </None>
-    <None Include="Bio2\data\message\fr-fr\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\fr-fr\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\fr-fr</Filter>
     </None>
     <None Include="Bio2\data\message\fr-fr\MSG_SUB.TXT">
@@ -209,7 +209,7 @@
     <None Include="Bio2\data\message\it-it\MSG_PC.TXT">
       <Filter>bio2\data\message\it-it</Filter>
     </None>
-    <None Include="Bio2\data\message\it-it\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\it-it\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\it-it</Filter>
     </None>
     <None Include="Bio2\data\message\it-it\MSG_SUB.TXT">
@@ -224,7 +224,7 @@
     <None Include="Bio2\data\message\ja-jp\MSG_TITLE.TXT">
       <Filter>bio2\data\message\ja-jp</Filter>
     </None>
-    <None Include="Bio2\data\message\ja-jp\MSG_STG6.TXT">
+    <None Include="Bio2\data\message\ja-jp\MSG_EX_BATTLE.TXT">
       <Filter>bio2\data\message\ja-jp</Filter>
     </None>
     <None Include="Bio2\data\message\ja-jp\MSG_ENDING.TXT">
@@ -429,6 +429,9 @@
     <ClCompile Include="Bio2\prog\ESP_R.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
+    <ClCompile Include="Bio2\prog\EX_BATTLE.C">
+      <Filter>bio2\prog</Filter>
+    </ClCompile>
     <ClCompile Include="Bio2\prog\GAME.C">
       <Filter>bio2\prog</Filter>
     </ClCompile>
@@ -519,7 +522,7 @@
     <ClInclude Include="Bio2\def\ja-jp\MSG_TITLE.H">
       <Filter>bio2\def\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_STG6.H">
+    <ClInclude Include="Bio2\def\ja-jp\MSG_EX_BATTLE.H">
       <Filter>bio2\def\ja-jp</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\ja-jp\MSG_ENDING.H">
@@ -630,10 +633,7 @@
     <ClInclude Include="Bio2\def\it-it\MSG_PC.H">
       <Filter>bio2\def\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_SAVE.H">
-      <Filter>bio2\def\it-it</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_STG6.H">
+    <ClInclude Include="Bio2\def\it-it\MSG_EX_BATTLE.H">
       <Filter>bio2\def\it-it</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\it-it\MSG_SUB.H">
@@ -831,22 +831,13 @@
     <ClInclude Include="Bio2\def\es-es\MSG_PC.H">
       <Filter>bio2\def\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_SAVE.H">
+    <ClInclude Include="Bio2\def\de-de\MSG_EX_BATTLE.H">
       <Filter>bio2\def\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_SAVE.H">
+    <ClInclude Include="Bio2\def\fr-fr\MSG_EX_BATTLE.H">
       <Filter>bio2\def\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_SAVE.H">
-      <Filter>bio2\def\es-es</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_STG6.H">
-      <Filter>bio2\def\de-de</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_STG6.H">
-      <Filter>bio2\def\fr-fr</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_STG6.H">
+    <ClInclude Include="Bio2\def\es-es\MSG_EX_BATTLE.H">
       <Filter>bio2\def\es-es</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\de-de\MSG_SUB.H">
@@ -936,10 +927,7 @@
     <ClInclude Include="Bio2\def\en-gb\MSG_SUB.H">
       <Filter>bio2\def\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_STG6.H">
-      <Filter>bio2\def\en-gb</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_SAVE.H">
+    <ClInclude Include="Bio2\def\en-gb\MSG_EX_BATTLE.H">
       <Filter>bio2\def\en-gb</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\en-gb\MSG_NAMELIST.H">
@@ -1038,7 +1026,7 @@
     <ClInclude Include="Bio2\def\en-us\MSG_SAVE.H">
       <Filter>bio2\def\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_STG6.H">
+    <ClInclude Include="Bio2\def\en-us\MSG_EX_BATTLE.H">
       <Filter>bio2\def\en-us</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\en-us\MSG_SUB.H">
@@ -1583,7 +1571,10 @@
     <ClInclude Include="Bio2\def\TYPES.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\CONTROLLER.H">
+    <ClInclude Include="Bio2\def\PAD_DEF.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\PAD_CONFIG.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\prog\EM_SUB2.H">
@@ -1793,6 +1784,12 @@
     <ClInclude Include="Bio2\def\FILE_RDT.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\def\RDT_NROOM.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\RDT_COUNT.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\def\SPR_PC.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
@@ -1891,6 +1888,9 @@
     <ClInclude Include="Bio2\prog\ESP.H">
       <Filter>bio2\prog</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\prog\EX_BATTLE.H">
+      <Filter>bio2\prog</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\prog\ESP_R.H">
       <Filter>bio2\prog</Filter>
     </ClInclude>
@@ -1913,6 +1913,12 @@
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\FILE_END.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\FILE_EX.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\FILE_XA.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\STG0_XA.H">
@@ -1951,10 +1957,10 @@
     <ClInclude Include="Bio2\def\STG6_BS.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_STG6.H">
+    <ClInclude Include="Bio2\def\MSG_EX_BATTLE.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_STG6.H">
+    <ClInclude Include="Bio2\def\SPR_EX_BATTLE.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\STG6_XA.H">
@@ -1964,6 +1970,9 @@
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\STG7_XA.H">
+      <Filter>bio2\def</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\def\STG8_XA.H">
       <Filter>bio2\def</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\def\SPR_STATUS.H">

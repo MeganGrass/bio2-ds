@@ -313,7 +313,7 @@ UCHAR Mojiretu[230] =
     // 36: "{CANCEL}"
     0x27, 0xFF,
 
-    // 37: "{RUN}"
+    // 37: "{MAP}"
     0x28, 0xFF,
 
     // 38: "{OK/ATTACK}"

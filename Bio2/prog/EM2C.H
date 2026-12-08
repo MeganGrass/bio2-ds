@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2C.H
  */
@@ -25,7 +26,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
     first-frame setup: sets the routine word to 1, steps the joint motion,
-    sets Damage_cnt to 0x80 and Be_flg bits 0x44A, claims a shadow slot and
+    sets Damage_cnt to 0x80 and EM_BE_DYING,
+    SC_AT, EM_BE_OBJ_INTERACT and KAGE_MASK, claims a shadow slot and
     spawns the effects
  */
 static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);

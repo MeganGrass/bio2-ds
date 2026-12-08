@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\SPL_TBL.H
  */
@@ -132,7 +133,7 @@ static UCHAR Subpl_dir[32][2] __attribute__ ((unused)) =
     { 0x00, 0x50 },   // 31 //
 };
 
-// Subpl_ato: slow-backward (PLC_BACKWARD_SLOW) {speed, turn step} pairs, same indexing as Subpl_walk
+// Subpl_ato: slow-backward (DEST_SBACK) {speed, turn step} pairs, same indexing as Subpl_walk
 static UCHAR Subpl_ato[32][2] __attribute__ ((unused)) =
 {
     { 0x0A, 0x08 },   // 0 //

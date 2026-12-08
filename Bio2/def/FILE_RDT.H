@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\FILE_RDT.H
  */
@@ -77,7 +78,7 @@ USHORT Rdt_tbl2[28] =
     ROOM2150_RDT,   // 21 //
     ROOM2160_RDT,   // 22 //
     NULL,           // 23 //
-	NULL,           // 24 //
+    NULL,           // 24 //
     ROOM2190_RDT,   // 25 //
     ROOM21A0_RDT,   // 26 //
     ROOM21B0_RDT    // 27 //
@@ -100,8 +101,8 @@ USHORT Rdt_tbl3[16] =
     ROOM30B0_RDT,   // 11 //
     ROOM30C0_RDT,   // 12 //
     ROOM30D0_RDT,   // 13 //
-	NULL,           // 14 //
-	NULL            // 15 //
+    NULL,           // 14 //
+    NULL            // 15 //
 };
 
 // STAGE 4 RDT File Table
@@ -113,7 +114,7 @@ USHORT Rdt_tbl4[20] =
     ROOM4030_RDT,   // 3 //
     ROOM4040_RDT,   // 4 //
     ROOM4050_RDT,   // 5 //
-	NULL,           // 6 //
+    NULL,           // 6 //
     ROOM4070_RDT,   // 7 //
     ROOM4080_RDT,   // 8 //
     ROOM4090_RDT,   // 9 //
@@ -124,9 +125,9 @@ USHORT Rdt_tbl4[20] =
     ROOM40E0_RDT,   // 14 //
     ROOM40F0_RDT,   // 15 //
     ROOM4100_RDT,   // 16 //
-	NULL,           // 17 //
-	NULL,           // 18 //
-	NULL            // 19 //
+    NULL,           // 17 //
+    NULL,           // 18 //
+    NULL            // 19 //
 };
 
 // STAGE 5 RDT File Table
@@ -142,8 +143,8 @@ USHORT Rdt_tbl5[12] =
     ROOM5070_RDT,   // 7 //
     ROOM5080_RDT,   // 8 //
     ROOM5090_RDT,   // 9 //
-	NULL,           // 10 //
-	NULL            // 11 //
+    NULL,           // 10 //
+    NULL            // 11 //
 };
 
 // STAGE 6 RDT File Table
@@ -183,8 +184,8 @@ USHORT Rdt_tbl7[8] =
     ROOM7020_RDT,   // 2 //
     ROOM7030_RDT,   // 3 //
     ROOM7040_RDT,   // 4 //
-	NULL,           // 5 //
-	NULL,           // 6 //
+    NULL,           // 5 //
+    NULL,           // 6 //
     NULL            // 7 //
 };
 

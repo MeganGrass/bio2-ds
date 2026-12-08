@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  tools\gen_serial.c
  */
@@ -56,6 +57,7 @@ int main(void)
         " *\n"
         " *  Sony PlayStation (1994)\n"
         " *  SLUS-00748 (Leon), SLUS-00756 (Claire)\n"
+        " *  SLPS-01510 (Leon), SLPS-01511 (Claire)\n"
         " *\n"
         " *  D:\\Bio2\\def\\SERIAL.H\n"
         " *\n"

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM3A.H
  */
@@ -57,6 +58,10 @@ struct tagEM3A_FREE
 #define EM3A_PARTS_BE_HIDDEN      (1UL << 14)  // do not draw the part; set at init on parts 13-16, the source of the model data Em3a_dmg_fire20 copies over parts 3-6
 #define EM3A_PARTS_BE_RYU         (1UL << 4)   // draw with the Ryu_Parts sorts and run Parts_ryu; set on part 1 by Em3a_Die_H2SO4
 
+// Type argument of Set_fire and Set_smoke
+#define EM3A_FIRE_ROW     0x7F        // blood_id_tbl row
+#define EM3A_FIRE_GROUND  (1 << 7)    // Set_fire: spawn through Set_smoke at ground height
+
 #ifdef OVL_3B
 #define EM_MAIN     Em23a
 #define PLDAMAGE_EM Pldamage_Em23a
@@ -74,7 +79,7 @@ struct tagEM3A_FREE
 #endif
 
 /*
-    per-frame enemy-overlay entry point, idle while Stop_flg bit 0x20000000 is
+    per-frame enemy-overlay entry point, idle while STOP_ENEMY_MOVE is
     set: counts down the damage and flame timers, dispatches Routine_0, animates
     the wings, emits shock sparks while Biri_cnt runs, picks Be_flg bits for
     airborne or grounded and runs the Oba and Sca collision checks
@@ -214,7 +219,7 @@ static VOID Em3a_Move_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     switch to the wall hit box and play the wall-landing motion; when it ends,
-    set Be_flg bit 2, move 783 forward, tilt 0x400 onto the wall and go to the
+    set EM_BE_FALLING, move 783 forward, tilt 0x400 onto the wall and go to the
     cling step
 */
 static VOID Em3a_Mv_wall00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -452,7 +457,7 @@ static VOID Em3a_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    dead state: the first call sets Be_flg bits 0x42 and clears Room_enemy_flg
+    dead state: the first call sets EM_BE_DYING and EM_BE_OBJ_INTERACT and clears Room_enemy_flg
     bit 0x20; every call updates the shadow
 */
 static VOID Em3a_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -541,14 +546,14 @@ static VOID Em3a_Pl_to_die(ULONG pl);
 static VOID Set_blood(ENEMY_WORK* pEm, UCHAR parts, UCHAR type);
 
 /*
-    spawn the blood_id_tbl[Type & 0x7F] effect at the part and offset in row Tbl
+    spawn the blood_id_tbl[Type & EM3A_FIRE_ROW] effect at the part and offset in row Tbl
     of fire_ofs_tbl; with Type bit 0x80 it is placed through Set_smoke at ground
     height below the part
 */
 static VOID Set_fire(ENEMY_WORK* pEm, ULONG Type, ULONG Tbl);
 
 /*
-    spawn the blood_id_tbl[Type & 0x7F] effect at pBs plus pOf rotated by the
+    spawn the blood_id_tbl[Type & EM3A_FIRE_ROW] effect at pBs plus pOf rotated by the
     enemy's angles
 */
 static VOID Set_smoke(ENEMY_WORK* pEm, ULONG Type, SVECTOR* pBs, SVECTOR* pOf);

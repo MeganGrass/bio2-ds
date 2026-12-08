@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM22.C
  */
@@ -34,6 +35,7 @@
 #include "EM_SUB.H"
 #include "EM_SUB2.H"
 #include "ESP.H"
+#include "JOINT.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -43,6 +45,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "DEF\FLAG.H"
+#include "DEF\ITEM.H"
 
 // objects of this file
 static SVECTOR Add_dir;
@@ -309,7 +312,7 @@ static VOID Em22_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         case 0:
         case 3:
             EF->Wall_at = 0;
-            *(ULONG*)&pEm->Move_no = 0x2F0003;
+            SET_MOVE(pEm, 3, 0, 47);
             EF->Attribute |= EM22_ATTR_MOVING;
             pEm->Routine_3++;
             if (pEm->Routine_3 >= 2)
@@ -319,8 +322,8 @@ static VOID Em22_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             pEm->Routine_2 = 1;
         case 1:
-            Spd_get(pEm, Kan, Seq, 0);
-            if (Joint_move2(pEm, Kan, Seq, 0x55))
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
+            if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x55)))
             {
                 pEm->Routine_2 = 3;
             }
@@ -328,16 +331,16 @@ static VOID Em22_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             break;
 
         case 2:
-            pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, 0x10400);
+            pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x400));
             break;
         walk:
-            *(ULONG*)&pEm->Move_no = 0x1F0001;
+            SET_MOVE(pEm, 1, 0, 31);
 
         case 4:
             Em22_Wall_escape(pEm, 0xC, 0);
 
-            Spd_get(pEm, Kan, Seq, 0);
-            if (Joint_move2(pEm, Kan, Seq, 0x80))
+            Spd_get(pEm, Kan, Seq, JOINT_FWD);
+            if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x80)))
             {
                 if (!(Rnd() & 3))
                 {
@@ -354,25 +357,25 @@ static VOID Em22_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0002;
+        SET_MOVE(pEm, 2, 0, 15);
         EF->Attribute &= ~EM22_ATTR_MOVING;
         EF->Gun_area = 3;
         pEm->Routine_2 = 1;
     case 1:
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x60);
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         pEm->Spd_x /= 4;
         pEm->Spd_z /= 4;
-        pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, 0x100);
+        pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         Add_speedXYZsuper(pEm, 0, 0);
         break;
 
     case 2:
-        *(ULONG*)&pEm->Move_no = 0xF0004;
+        SET_MOVE(pEm, 4, 0, 15);
         *(USHORT*)&pEm->Routine_2 = 3;
     case 3:
         pEm->Routine_3++;
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         if (pEm->Routine_3 >= 5)
         {
             *(ULONG*)&pEm->Routine_0 = 0xF01;
@@ -385,7 +388,7 @@ static VOID Em22_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0006;
+        SET_MOVE(pEm, 6, 0, 15);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Routine_2++;
@@ -394,7 +397,7 @@ static VOID Em22_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x20);
         }
-        if (Joint_move2(pEm, Kan, Seq, 0x10100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x100)))
         {
             EF->Attribute &= ~EM22_ATTR_MOVING;
             EF->Gun_area = 3;
@@ -408,12 +411,12 @@ static VOID Em22_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0005;
+        SET_MOVE(pEm, 5, 0, 15);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Routine_2++;
     case 1:
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             *(ULONG*)&pEm->Routine_0 = 1;
         }
@@ -429,14 +432,14 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         if (!EF->pTarget)
         {
-            *(ULONG*)&pEm->Move_no = 0xF0004;
+            SET_MOVE(pEm, 4, 0, 15);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             EF->Gun_area = 3;
             pEm->Routine_2 = 1;
         }
         else
         {
-            *(ULONG*)&pEm->Move_no = 0xF0002;
+            SET_MOVE(pEm, 2, 0, 15);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             EF->Gun_area = 3;
             pEm->Routine_2 = 2;
@@ -447,11 +450,11 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->pTarget = Em22_search_lv0(pEm);
         pEm->Routine_3++;
 
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
         if (EF->pTarget)
         {
-            *(ULONG*)&pEm->Move_no = 0xF0002;
+            SET_MOVE(pEm, 2, 0, 15);
             pEm->Routine_2 = 2;
         }
         else
@@ -459,7 +462,7 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (pEm->Routine_3 >= 0x79)
             {
                 *(ULONG*)&pEm->Routine_0 = 0x401;
-                *(ULONG*)&pEm->Move_no = 0xF0002;
+                SET_MOVE(pEm, 2, 0, 15);
             }
 
             break;
@@ -488,7 +491,7 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Routine_0 = 0x1301;
         }
 
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
         if (!Add_dir_y)
         {
@@ -507,7 +510,7 @@ static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0001;
+        SET_MOVE(pEm, 1, 0, 15);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Routine_2++;
@@ -556,11 +559,11 @@ static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        Spd_get(pEm, Kan, Seq, 1);
+        Spd_get(pEm, Kan, Seq, JOINT_REV);
 
         Add_speedXZ(pEm, 0);
 
-        Joint_move2(pEm, Kan, Seq, 0x10100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x100));
         if (pEm->Move_cnt == 0x2E)
         {
             *(ULONG*)&pEm->Routine_0 = 0xF01;
@@ -586,7 +589,7 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         else
         {
             Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x10);
-            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, 1);
+            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, JOINT_REV);
             break;
         }
     case 1:
@@ -597,16 +600,16 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         Tongue_flg = pEm->Work_no;
         EF->Tongue_Rno = 1;    // tongue started here; the hit flag is Timer0
-        *(ULONG*)&pEm->Move_no = 0x30007;
+        SET_MOVE(pEm, 7, 0, 3);
         EF->Attribute &= ~EM22_ATTR_MOVING;
         EF->Gun_area = 3;
         pEm->Timer0 = 0;
         *(USHORT*)&pEm->Routine_2 = 2;
 
     case 2:
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 8);
-        if (Joint_move2(pEm, Kan, Seq, 0x400))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             pEm->Routine_2++;
         }
@@ -614,7 +617,7 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
         if (pEm->Move_cnt == 0x11)
         {
-            Esp_call(0x141800, 0, &pParts->Workm, &Tmp_Svec);
+            Esp_call(ESP_BIT(0x00, ESP_TYPE(4, 2), 0x1800), 0, &pParts->Workm, &Tmp_Svec);
             Snd_se_enem(5, pEm);
         }
         break;
@@ -671,19 +674,19 @@ static VOID Em22_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, 0);
+            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, JOINT_FWD);
             break;
         }
     case 1:
-        *(ULONG*)&pEm->Move_no = 0x30015;
+        SET_MOVE(pEm, 21, 0, 3);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Routine_2++;
         pEm->Timer0 = 0;
     case 2:
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 8);
-        if (Joint_move2(pEm, Kan, Seq, 0x400))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             *(ULONG*)&pEm->Routine_0 = 0xF01;
         }
@@ -708,7 +711,7 @@ static VOID Em22_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                     Bpos.vx = pParts->Workm.t[0];
                     Bpos.vy = pParts->Workm.t[1] + 200;
                     Bpos.vz = pParts->Workm.t[2];
-                    Esp_call(0x2400, 0, &GsIDMATRIX, &Bpos);
+                    Esp_call(ESP_BIT(0x00, ESP_TYPE(0, 0), 0x2400), 0, &GsIDMATRIX, &Bpos);
                     Pad_vib_set0(5, 0);    // pad vibration
                     Pad_vib_fade_set(0xB, 200, 0x28, 3);
 
@@ -733,14 +736,14 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0x30506;
+        SET_MOVE(pEm, 6, 5, 3);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         *(USHORT*)&pEm->Routine_2 = 1;
     case 1:
-        if (Joint_move2(pEm, Kan, Seq, 0x400))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
-            *(ULONG*)&pEm->Move_no = 0;
+            SET_MOVE(pEm, 0, 0, 0);
             *(USHORT*)&pEm->Routine_2 = 2;
         }
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x40);
@@ -753,8 +756,8 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x40);
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move2(pEm, Kan, Seq, 0x1000))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000)))
         {
             if (pEm->L_pl > 8000)
             {
@@ -771,7 +774,7 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 if (!(Rnd() & 3))
                 {
-                    *(ULONG*)&pEm->Move_no = 0;
+                    SET_MOVE(pEm, 0, 0, 0);
                 }
                 *(USHORT*)&pEm->Routine_2 = 2;
             }
@@ -782,7 +785,7 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_3++;
         if (pEm->Routine_3 >= 6)
         {
-            *(ULONG*)&pEm->Move_no = 0;
+            SET_MOVE(pEm, 0, 0, 0);
             *(USHORT*)&pEm->Routine_2 = 2;
         }
     }
@@ -793,20 +796,20 @@ static VOID Em22_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0004;
+        SET_MOVE(pEm, 4, 0, 15);
         EF->Attribute &= ~EM22_ATTR_MOVING;
         EF->Gun_area = 3;
         *(USHORT*)&pEm->Routine_2 = 1;
         pEm->Timer0 = 0;
     case 1:
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
-            *(ULONG*)&pEm->Move_no = 0x30004;
+            SET_MOVE(pEm, 4, 0, 3);
             pEm->Routine_2++;
         }
         break;
     case 2:
-        if (Joint_move2(pEm, Kan, Seq, 0x400))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             *(ULONG*)&pEm->Routine_0 = 0x401;
         }
@@ -829,13 +832,13 @@ static VOID Em22_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
-        *(ULONG*)&pEm->Move_no = 0xF0001;
+        SET_MOVE(pEm, 1, 0, 15);
         pEm->Routine_2++;
     case 1:
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x10);
-        Spd_get(pEm, Kan, Seq, 0);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Add_speedXZ(pEm, 0);
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             *(ULONG*)&pEm->Routine_0 = 0xF01;
         }
@@ -858,7 +861,7 @@ static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
-        *(ULONG*)&pEm->Move_no = 0xF001E;
+        SET_MOVE(pEm, 30, 0, 15);
         pEm->Timer0 = 0;
         pEm->Timer1 = 0;
         EF->Wall_at = 0;
@@ -903,8 +906,8 @@ static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         Add_speedXZ(pEm, 0);
 
         if (++pEm->Timer0 >= 180)
@@ -926,29 +929,29 @@ static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         EF->pSca_dat = 0;
         pEm->Sce_free0 = 0;
-        *(ULONG*)&pEm->Move_no = 3;
-        Joint_move2(pEm, Kan, Seq, 0x1000);
+        SET_MOVE(pEm, 3, 0, 0);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         EF->Gun_area = 0;
         pEm->Spd_y = 0;
         EF->Attribute |= EM22_ATTR_MOVING;
-        pEm->Type |= 0x4000;
+        pEm->Type |= EM_TYPE_SCE_FLG;
         pEm->Routine_2++;
     case 1:
         if (pEm->Sce_free0)
         {
             EF->Gun_area = 5;
-            *(ULONG*)&pEm->Move_no = 0x12;
+            SET_MOVE(pEm, 18, 0, 0);
             pEm->Timer0 = -1;
-            pEm->Type &= ~0x4000;
+            pEm->Type &= ~EM_TYPE_SCE_FLG;
             pEm->Routine_2++;
         }
         break;
     case 2:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
-        if (Joint_move2(pEm, Kan, Seq, 0x1000))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000)))
         {
-            *(ULONG*)&pEm->Move_no = 0x13;
+            SET_MOVE(pEm, 19, 0, 0);
             pEm->Routine_2++;
         }
         break;
@@ -965,18 +968,18 @@ static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 4:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
-        *(ULONG*)&pEm->Move_no = 0x13;
-        Joint_move2(pEm, Kan, Seq, 0x1000);
+        SET_MOVE(pEm, 19, 0, 0);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         if (pEm->Pos_y + pEm->Spd_y + 0x48 >= 0)
         {
-            *(ULONG*)&pEm->Move_no = 0x13;
+            SET_MOVE(pEm, 19, 0, 0);
             pEm->Routine_2++;
         }
         break;
     case 5:
         EF->Gun_area = 4;
         pEm->Pos_y = 0;
-        if (Joint_move2(pEm, Kan, Seq, 0x1000))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000)))
         {
             *(ULONG*)&pEm->Routine_0 = 1;
         }
@@ -991,7 +994,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
     Root_ck(pEm, (VECTOR*)&G.Player.Pos_x, 0, 0);
 
-    if (G.Stop_flg & 0x20000000)
+    if (G.Stop_flg & STOP_ENEMY_MOVE)
     {
         return;
     }
@@ -1055,7 +1058,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
                 continue;
             }
 
-            if (pEm2->Be_flg & 1)
+            if (pEm2->Be_flg & EM_BE_ENABLED)
             {
                 Oba_ck_hit(pEm2, pEm);
             }
@@ -1099,10 +1102,10 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     G.pPldamage_Em[18] = EM_PLDM;
 
-    *(ULONG*)&pEm->Move_no = 1;
-    Joint_move2(pEm, Kan, Seq, 0x100);
+    SET_MOVE(pEm, 1, 0, 0);
+    Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
-    pEm->Be_flg |= 0x2000000;
+    pEm->Be_flg |= EM_BE_SUPER_MATRIX;
 
     pP = &pEm->pSin_parts_ptr[8];
     pEm->Neck_flg = 0;
@@ -1129,11 +1132,11 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Tongue_flg = 0;
 
     if (G.System_flg & SYS_ALT_DATA_SET)
-    {    // alternate (+10) life tables; with either pair, Common_flg 0xA4 takes off 20 (easy) or 10
+    {    // alternate (+10) life tables; with either pair, COMMON_FLG_EM_LIFE_DOWN takes off 20 (easy) or 10
         if (G.System_flg & SYS_EASY_MODE)
         {
             pEm->Life = Em22_life_alt_easy[Rnd() & 0xF];
-            if (Flg_ck(G.SaveData.Common_flg, 0xA4))
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_EM_LIFE_DOWN))
             {
                 pEm->Life -= 20;
             }
@@ -1141,7 +1144,7 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         else
         {
             pEm->Life = Em22_life_alt[Rnd() & 0xF];
-            if (Flg_ck(G.SaveData.Common_flg, 0xA4))
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_EM_LIFE_DOWN))
             {
                 pEm->Life -= 10;
             }
@@ -1152,7 +1155,7 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (G.System_flg & SYS_EASY_MODE)
         {
             pEm->Life = Em22_life_easy[Rnd() & 0xF];
-            if (Flg_ck(G.SaveData.Common_flg, 0xA4))
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_EM_LIFE_DOWN))
             {
                 pEm->Life -= 20;
             }
@@ -1160,7 +1163,7 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         else
         {
             pEm->Life = Em22_life[Rnd() & 0xF];
-            if (Flg_ck(G.SaveData.Common_flg, 0xA4))
+            if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_EM_LIFE_DOWN))
             {
                 pEm->Life -= 10;
             }
@@ -1185,10 +1188,10 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     EF->Dm_eff_rtn = 0;
     EF->Dm_eff_func = 0;
 
-    pEm->Be_flg &= ~0xA;
+    pEm->Be_flg &= ~(EM_BE_DYING | SC_AT);
 
     *(ULONG*)&pEm->Routine_0 = 1;
-    if (pEm->Type & 0x4000)
+    if (pEm->Type & EM_TYPE_SCE_FLG)
     {
         pEm->Routine_1 = Scenario_type_set[pEm->Type & 0xF];
     }
@@ -1207,26 +1210,26 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 1:
         Add_dir.vz = 0x400;
         pEm->Timer3 = 0;
-        pEm->Be_flg |= 8;
+        pEm->Be_flg |= SC_AT;
         Em22_Atd_set_2(pEm);
         break;
     case 2:
         Add_dir.vz = -0x400;
         pEm->Timer3 = 2;
         Em22_Atd_set_2(pEm);
-        pEm->Be_flg |= 8;
+        pEm->Be_flg |= SC_AT;
         break;
     case 3:
         Add_dir.vx = -0x400;
         pEm->Timer3 = 3;
         Em22_Atd_set_2(pEm);
-        pEm->Be_flg |= 8;
+        pEm->Be_flg |= SC_AT;
         break;
     case 4:
         Add_dir.vx = 0x400;
         pEm->Timer3 = 1;
         Em22_Atd_set_2(pEm);
-        pEm->Be_flg |= 8;
+        pEm->Be_flg |= SC_AT;
         break;
     case 5:
         Add_dir.vx = 0x800;
@@ -1235,8 +1238,8 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
     }
 
-    pEm->Be_flg &= 0xE3FFFFFF;
-    pEm->Be_flg |= 0xC000000;
+    pEm->Be_flg &= ~EM_BE_HIT_PART_MASK;
+    pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
 
     Kage_work_set((ULONG*)&pEm->pKage_work, 0, EF->Kage_x | (EF->Kage_z << 16), 0, (VECTOR*)pEm->pSin_parts_ptr[2].Workm.t);
 
@@ -1281,7 +1284,7 @@ static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, 0);
+            pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, JOINT_FWD);
             break;
         }
     case 2:
@@ -1345,15 +1348,15 @@ static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Wall_turn_init(pEm);
             EF->Attribute |= (EM22_ATTR_WALL_CLIMB_UP | EM22_ATTR_WALL_CLIMB_DOWN);
-            pEm->Be_flg |= 4;
+            pEm->Be_flg |= EM_BE_FALLING;
             pEm->Routine_2++;
         }
 
-        Mot_play2_sp(pEm, 0, 0xF, 0);
+        Mot_play2_sp(pEm, 0, 0xF, JOINT_FWD);
         break;
 
     case 4:
-        if (Mot_play2(pEm, 0x11, 0xF, 0))
+        if (Mot_play2(pEm, 0x11, 0xF, JOINT_FWD))
         {
             Wall_turn_end(pEm);
             EF->Attribute &= ~EM22_ATTR_WALL_CLIMB_UP;
@@ -1366,17 +1369,17 @@ static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 5:
         if (Wall_turn_ck(pEm, &Ck_pos))
         {
-            pEm->Be_flg &= ~4;
+            pEm->Be_flg &= ~EM_BE_FALLING;
             EF->Attribute &= ~EM22_ATTR_MOVING;
             EF->Gun_area = 1;
             Wall_turn_init(pEm);
             pEm->Routine_2++;
         }
 
-        Mot_play2_sp(pEm, 0, 0xF, 0);
+        Mot_play2_sp(pEm, 0, 0xF, JOINT_FWD);
         break;
     case 6:
-        if (Mot_play2(pEm, 0x11, 0xF, 0))
+        if (Mot_play2(pEm, 0x11, 0xF, JOINT_FWD))
         {
             Wall_turn_end(pEm);
             EF->Attribute &= ~EM22_ATTR_WALL_CLIMB_DOWN;
@@ -1396,7 +1399,7 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case 0:
-        *(ULONG*)&pEm->Move_no = 0xF0001;
+        SET_MOVE(pEm, 1, 0, 15);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Routine_2 = 1;
@@ -1421,7 +1424,7 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             goto next;
         }
 
-        pEm->Be_flg |= 4;
+        pEm->Be_flg |= EM_BE_FALLING;
         if (Wall_dir & 0x40000000)
         {
             pEm->Routine_2 = 5;
@@ -1433,8 +1436,8 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     next:
 
-        Spd_get(pEm, Kan, Seq, 0);
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
         Add_speedXYZsuper(pEm, 0, 0);
 
         break;
@@ -1442,10 +1445,10 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 3:
     boko:
 
-        *(ULONG*)&pEm->Move_no = 0xF0011;
+        SET_MOVE(pEm, 17, 0, 15);
         pEm->Routine_2 = 4;
     case 4:
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             Add_dir.vy = ((UCHAR)pEm->Timer2 - (UCHAR)pEm->Timer3) << 10;
             Add_dir.vy += ((UCHAR)pEm->Timer2 - EF->Wall_dir_new) << 10;
@@ -1468,17 +1471,17 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer3 = EF->Wall_dir_new;
             EF->Attribute |= EM22_ATTR_SKIP_SCA_CK;
 
-            pEm->Be_flg &= ~4;
+            pEm->Be_flg &= ~EM_BE_FALLING;
             pEm->Routine_2 = 0;
         }
         break;
 
     case 5:
     deko:
-        *(ULONG*)&pEm->Move_no = 0xF0010;
+        SET_MOVE(pEm, 16, 0, 15);
         pEm->Routine_2 = 6;
     case 6:
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             Add_dir.vy = ((UCHAR)pEm->Timer2 << 10) - ((UCHAR)pEm->Timer3 << 10);
 
@@ -1499,7 +1502,7 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pEm->Pos_x = Sca_get_pos((UCHAR)pEm->Timer3, EF->pSca_dat);
             }
 
-            pEm->Be_flg &= ~4;
+            pEm->Be_flg &= ~EM_BE_FALLING;
             pEm->Routine_2 = 0;
         }
     }
@@ -1525,10 +1528,10 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2 = 2;
             goto jump;
         }
-        *(ULONG*)&pEm->Move_no = 0x30006;
+        SET_MOVE(pEm, 6, 0, 3);
         pEm->Routine_2++;
     case 1:
-        pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, 0x10400);
+        pEm->Routine_2 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x400));
         break;
     case 2:
     jump:
@@ -1539,7 +1542,7 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Snd_se_enem(8, pEm);
         pEm->Routine_2++;
     case 3:
-        pEm->Routine_2 += Mot_play2(pEm, 0x1F, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 0x1F, 0, JOINT_FWD);
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 6);
         break;
     case 4:
@@ -1551,7 +1554,7 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Attribute |= EM22_ATTR_JUMP_FALL;
         pEm->Routine_2++;
     case 5:
-        pEm->Routine_2 += Mot_play2(pEm, 0x20, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 0x20, 0, JOINT_FWD);
         Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x20);
 
         if (!EF->pTarget->Damage_cnt)
@@ -1591,7 +1594,7 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
     case 6:
-        *(ULONG*)&pEm->Move_no = 0x1C20;
+        SET_MOVE(pEm, 32, 28, 0);
         if (pEm->Pos_y <= EF->Ground_y - 0x60F)
         {
             break;
@@ -1603,7 +1606,7 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Attribute &= ~EM22_ATTR_JUMP_FALL;
         pEm->Routine_2++;
     case 7:
-        if (Mot_play2(pEm, 0x21, 0, 0))
+        if (Mot_play2(pEm, 0x21, 0, JOINT_FWD))
         {
             *(ULONG*)&pEm->Routine_0 = 0xF01;
         }
@@ -1633,7 +1636,7 @@ static VOID func_80104204(ENEMY_WORK* pEm)
     if (!(EF->Dm_eff_rtn & 1))
     {
         Rot_vector(G.Player.Timer0 << 11, &Pos[EF->Dm_eff_rtn >> 1], &Pos[EF->Dm_eff_rtn >> 1]);
-        Set_esp_s((ENEMY_WORK*)&G.Player, 0, 2, 0x2400, 0, 0, &Pos[EF->Dm_eff_rtn >> 1]);
+        Set_esp_s((ENEMY_WORK*)&G.Player, 0, ESP_TYPE(2, 0), 0x2400, 0, 0, &Pos[EF->Dm_eff_rtn >> 1]);
     }
     if (++EF->Dm_eff_rtn == 7)
     {
@@ -1647,18 +1650,18 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         EF->pSca_dat = 0;
-        *(ULONG*)&pEm->Move_no = 3;
+        SET_MOVE(pEm, 3, 0, 0);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 0;
         pEm->Spd_y = 0;
         pEm->Routine_2++;
     case 1:
-        Joint_move2(pEm, Kan, Seq, 0x1000);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
 
         if (EF->Sence_lv == 2 || (EF->pTarget = Em22_search_lv0(pEm)))
         {
             EF->Gun_area = 5;
-            *(ULONG*)&pEm->Move_no = 0x12;
+            SET_MOVE(pEm, 18, 0, 0);
             pEm->Timer0 = -1;
             pEm->Routine_2++;
         }
@@ -1666,10 +1669,10 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 2:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
-        if (Joint_move2(pEm, Kan, Seq, 0x1000))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000)))
         {
             pEm->Routine_2++;
-            *(ULONG*)&pEm->Move_no = 0x13;
+            SET_MOVE(pEm, 19, 0, 0);
         }
         break;
     case 3:
@@ -1685,12 +1688,12 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 4:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
-        *(ULONG*)&pEm->Move_no = 0x13;
-        Joint_move2(pEm, Kan, Seq, 0x1000);
+        SET_MOVE(pEm, 19, 0, 0);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
 
         if (pEm->Pos_y + pEm->Spd_y + 0x48 >= 0)
         {
-            *(ULONG*)&pEm->Move_no = 0x13;
+            SET_MOVE(pEm, 19, 0, 0);
             pEm->Routine_2++;
         }
         break;
@@ -1698,7 +1701,7 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 5:
         EF->Gun_area = 4;
         pEm->Pos_y = 0;
-        if (Joint_move2(pEm, Kan, Seq, 0x1000))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000)))
         {
             *(ULONG*)&pEm->Routine_0 = 1;
         }
@@ -1714,8 +1717,8 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         pEm->Timer0 = 0;
-        pEm->Timer1 = 0;
-        pEm->Be_flg |= 0xC;
+        pEm->Timer1 = 0;    // height offset for case 1; JOINT_FWD for case 3
+        pEm->Be_flg |= (EM_BE_FALLING | SC_AT);
         pEm->Damage_cnt |= 0x80;
 
         Tmp = (UCHAR)pEm->Timer3 - (UCHAR)pEm->Timer2;
@@ -1738,20 +1741,20 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             if (Tmp < 0)
             {
-                *(ULONG*)&pEm->Move_no = 0xF001A;
+                SET_MOVE(pEm, 26, 0, 15);
             }
             else
             {
-                *(ULONG*)&pEm->Move_no = 0xF000C;
+                SET_MOVE(pEm, 12, 0, 15);
             }
             pEm->Routine_2++;
         }
         else
         {
-            *(ULONG*)&pEm->Move_no = 0xF001B;
+            SET_MOVE(pEm, 27, 0, 15);
             if (Tmp < 0)
             {
-                pEm->Timer1 = 1;
+                pEm->Timer1 = JOINT_REV;
             }
             pEm->Routine_2 = 3;
             Em22_Atd_set_1(pEm);
@@ -1764,7 +1767,7 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Pos_y += pEm->Spd_y;
         }
 
-        if (Joint_move2(pEm, Kan, Seq, 0x100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100)))
         {
             SVECTOR Vec = { 0x64F, 0, 0, 0 };    // step off the wall onto the floor, rotated by the wall direction
 
@@ -1781,11 +1784,11 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 2:
         pEm->Move_cnt = 0;
-        Mot_play2_spxz(pEm, 3, 3, 0);
+        Mot_play2_spxz(pEm, 3, 3, JOINT_FWD);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         pEm->Timer0++;
-        pEm->Be_flg &= ~0xC;
+        pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
         pEm->Damage_cnt &= 0x7F;
         if (pEm->Timer0 >= 4)
         {
@@ -1795,13 +1798,13 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 3:
     side:
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move2(pEm, Kan, Seq, (pEm->Timer1 << 16) | 0x100))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(pEm->Timer1, 0x100)))
         {
             pEm->Routine_2 = 0;
         }
 
-        if (pEm->Timer1)
+        if (pEm->Timer1 != JOINT_FWD)
         {
             Add_speedXYZsuper(pEm, 0x800, 0);
         }
@@ -2054,11 +2057,11 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         pEm->Move_cnt = 0;
-        Mot_play2_spxz(pEm, 3, 0, 0);
+        Mot_play2_spxz(pEm, 3, 0, JOINT_FWD);
         if (pEm->Sce_free0)
         {
             pEm->Sce_free0 = 0;
-            pEm->Type &= ~0x4000;
+            pEm->Type &= ~EM_TYPE_SCE_FLG;
             pEm->Routine_2++;
             pEm->Spd_y = 0;
         }
@@ -2067,7 +2070,7 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 1:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
-        pEm->Routine_2 += Mot_play2(pEm, 0x12, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 0x12, 0, JOINT_FWD);
         break;
 
     case 2:
@@ -2078,20 +2081,20 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Ck_pos, &Ck_pos);
             G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 0x100) & 0xC00;
             Em_init_super(pEm);
-            *(ULONG*)&pEm->Move_no = 0x13;
+            SET_MOVE(pEm, 19, 0, 0);
             pEm->Routine_2++;
         }
     case 3:
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Move_cnt = 0;
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
         if (pEm->Pos_y + pEm->Spd_y + 0x48 >= 0)
         {
             EF->Gun_area = 3;
             Em22_Atd_set_1(pEm);
-            pEm->Be_flg &= ~8;    // clear EM_BE_HITBOX_OFF; Em22_Atd_set_1 does not
+            pEm->Be_flg &= ~SC_AT;    // Em22_Atd_set_1 does not clear it
             pEm->Move_no = 0;
             pEm->Routine_2++;
         }
@@ -2099,11 +2102,11 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 4:
         pEm->Pos_y = 0;
-        pEm->Routine_2 += Mot_play2(pEm, 0x13, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 0x13, 0, JOINT_FWD);
         break;
 
     case 5:
-        Mot_play2_spxz(pEm, 3, 3, 0);
+        Mot_play2_spxz(pEm, 3, 3, JOINT_FWD);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         if (pEm->Sce_free0)
@@ -2119,14 +2122,14 @@ static VOID Em22_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
         pEm->Move_cnt = 0;
-        Mot_play2_spxz(pEm, 3, 0, 0);
+        Mot_play2_spxz(pEm, 3, 0, JOINT_FWD);
         if (pEm->Sce_free0)
         {
             pEm->Sce_free0 = 0;
-            pEm->Type &= ~0x4000;
+            pEm->Type &= ~EM_TYPE_SCE_FLG;
             pEm->Routine_2++;
             pEm->Spd_y = 0;
-            *(ULONG*)&pEm->Move_no = 0xF0013;
+            SET_MOVE(pEm, 19, 0, 15);
         }
         break;
 
@@ -2134,14 +2137,14 @@ static VOID Em22_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += 0x48;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Move_cnt = 0;
-        Joint_move2(pEm, Kan, Seq, 0x100);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x100));
 
         if (pEm->Pos_y + pEm->Spd_y + 0x48 >= 0)
         {
             EF->Gun_area = 3;
             Snd_se_enem(2, pEm);
             Em22_Atd_set_1(pEm);
-            pEm->Be_flg &= ~8;    // clear EM_BE_HITBOX_OFF; Em22_Atd_set_1 does not
+            pEm->Be_flg &= ~SC_AT;    // Em22_Atd_set_1 does not clear it
             pEm->Move_no = 0;
             pEm->Routine_2++;
         }
@@ -2149,11 +2152,11 @@ static VOID Em22_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case 2:
         pEm->Pos_y = 0;
-        pEm->Routine_2 += Mot_play2(pEm, 0x13, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 0x13, 0, JOINT_FWD);
         break;
 
     case 3:
-        Mot_play2_spxz(pEm, 3, 3, 0);
+        Mot_play2_spxz(pEm, 3, 3, JOINT_FWD);
         EF->Attribute |= EM22_ATTR_MOVING;
         EF->Gun_area = 4;
         if (pEm->Sce_free0)
@@ -2170,7 +2173,7 @@ static VOID Em22_mv12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         EF->Attribute |= EM22_ATTR_MUTE_SEQ_SOUND;
         pEm->Move_cnt = 0;
-        Mot_play2(pEm, 0, 0, 0);
+        Mot_play2(pEm, 0, 0, JOINT_FWD);
         if (pEm->Sce_free0)
         {
             pEm->Sce_free0 = 0;
@@ -2180,7 +2183,7 @@ static VOID Em22_mv12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case 1:
-        Mot_play2_sp(pEm, 0, 0, 0);
+        Mot_play2_sp(pEm, 0, 0, JOINT_FWD);
         if (pEm->Sce_free0)
         {
             pEm->Routine_2++;
@@ -2204,7 +2207,7 @@ static VOID Em22_mv15(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0++;
 
         Goto00_super(pEm, (VECTOR*)&EF->pTarget->Pos_x, 0x40);
-        Mot_play2_sp(pEm, 0, 0xF, 0);
+        Mot_play2_sp(pEm, 0, 0xF, JOINT_FWD);
 
         if (pEm->L_pl < 2500 || pEm->Timer0 >= 0x100)
         {
@@ -2220,8 +2223,8 @@ static VOID Em22_mv16(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
     case 0:
 
-        pEm->Be_flg |= 8;
-        Mot_play2(pEm, 0xE, 0, 0);
+        pEm->Be_flg |= SC_AT;
+        Mot_play2(pEm, 0xE, 0, JOINT_FWD);
         pEm->Move_no = 0;
         pEm->Move_cnt = 0;
         if (pEm->Sce_free0)
@@ -2236,9 +2239,9 @@ static VOID Em22_mv16(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Approach_one(&pEm->Pos_y, 0, 100);
         }
-        if (Mot_play2_sp(pEm, 0xE, 0, 0))
+        if (Mot_play2_sp(pEm, 0xE, 0, JOINT_FWD))
         {
-            pEm->Be_flg &= ~8;
+            pEm->Be_flg &= ~SC_AT;
             pEm->Type &= 0xFFF;
             *(ULONG*)&pEm->Routine_0 = 0x501;
         }
@@ -2264,7 +2267,7 @@ static VOID Em22_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Em22_damage_ck(pEm);
         if (pEm->Damage_no)
         {
-            pEm->Be_flg &= ~0xE;
+            pEm->Be_flg &= ~(EM_BE_DYING | EM_BE_FALLING | SC_AT);
             EF->Attribute &= ~(EM22_ATTR_WALL_CLIMB_UP | EM22_ATTR_WALL_CLIMB_DOWN | EM22_ATTR_JUMP_FALL | 0x0030);    // 0x0030 is EM22_ATTR_WALL_XZ_DONE | EM22_ATTR_WALL_Y_DONE
         }
     }
@@ -2299,7 +2302,7 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm)
 
             switch (EF->Wep_no)
             {
-            case 5: case 6: case 7: case 8: case 9:    // 5 in 16 chance of Damage_no 1, else 3 or 4
+            case ITEM_05: case ITEM_06: case ITEM_07: case ITEM_08: case ITEM_09:    // 5 in 16 chance of Damage_no 1, else 3 or 4
                 if ((Rnd() & 0xF) < 5)
                 {
                     pEm->Damage_no = 1;
@@ -2315,7 +2318,7 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm)
                 }
                 break;
 
-            case 10:
+            case ITEM_10:
                 if (Dir)
                 {
                     pEm->Damage_flg |= DAMAGE_FLG_HIT_FRONT;
@@ -2326,7 +2329,7 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm)
                 }
                 pEm->Damage_no = 6;
                 break;
-            case 11:
+            case ITEM_11:
                 if ((Rnd() & 0xF) < 5)
                 {
                     pEm->Damage_no = 1;
@@ -2342,11 +2345,11 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm)
                 }
                 break;
 
-            case 4: case 12: case 14: case 15:
+            case ITEM_04: case ITEM_12: case ITEM_14: case ITEM_15:
 
                 pEm->Damage_no = 1;
                 break;
-            case 17:
+            case ITEM_17:
                 if (Dir)
                 {
                     pEm->Damage_flg |= DAMAGE_FLG_HIT_FRONT;
@@ -2357,7 +2360,7 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm)
                 }
                 pEm->Damage_no = 6;
                 break;
-            case 1: case 2: case 3: case 13: case 16: case 18: case 19:
+            case ITEM_01: case ITEM_02: case ITEM_03: case ITEM_13: case ITEM_16: case ITEM_18: case ITEM_19:
                 pEm->Damage_no = 0;
             }
         }
@@ -2438,7 +2441,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_y = pEm->Spd_z = 0;
             Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
 
-            *(ULONG*)&pEm->Move_no = 0x30008;
+            SET_MOVE(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             pEm->Routine_3 = 1;
 
@@ -2450,7 +2453,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, &L_spd);
             pEm->Pos_x += L_spd.vx;
             pEm->Pos_z += L_spd.vz;
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
             break;
         case 2:
             if (pEm->Life >= 0)
@@ -2474,7 +2477,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_y = pEm->Spd_z = 0;
             Goto01(pEm, EF->pTarget->Cdir_y + 0x800, 0x80);
 
-            *(ULONG*)&pEm->Move_no = 0x30008;
+            SET_MOVE(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             pEm->Routine_3 = 1;
 
@@ -2486,7 +2489,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, &L_spd);
             pEm->Pos_x += L_spd.vx;
             pEm->Pos_z += L_spd.vz;
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
             break;
         case 2:
             if (pEm->Life >= 0)
@@ -2536,11 +2539,11 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((UCHAR)pEm->Timer3 - Up_dir < 0)
         {
-            *(ULONG*)&pEm->Move_no = 0x17;
+            SET_MOVE(pEm, 23, 0, 0);
         }
         else
         {
-            *(ULONG*)&pEm->Move_no = 0x18;
+            SET_MOVE(pEm, 24, 0, 0);
         }
 
         EF->Attribute |= EM22_ATTR_MOVING;
@@ -2551,7 +2554,7 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         while (0);    // scheduling barrier
 
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         break;
 
     case 2:
@@ -2561,8 +2564,8 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_3++;
 
     case 3:
-        *(ULONG*)&pEm->Move_no = 0x19;
-        Joint_move2(pEm, Kan, Seq, 0x400);
+        SET_MOVE(pEm, 25, 0, 0);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 
         if (pEm->Pos_y >= 0)
         {
@@ -2570,8 +2573,8 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Em22_Atd_set_1(pEm);
             // codegen: the next step is read into a local ahead of the stores below
             next_routine = pEm->Routine_3 + 1;
-            pEm->Be_flg &= ~8;
-            *(ULONG*)&pEm->Move_no = 0x19;
+            pEm->Be_flg &= ~SC_AT;
+            SET_MOVE(pEm, 25, 0, 0);
             // codegen: the four nested do-while(0) wrappers fix the store order
             do
             {
@@ -2596,7 +2599,7 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             while (0);    // scheduling barrier (keeps the Joint_move2 setup below Routine_3++, so the tail cross-jumps into case 5)
 
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         }
         break;
     case 5:
@@ -2604,19 +2607,19 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Damage_cnt &= 0x7F;
             EF->Gun_area = 3;
-            pEm->Be_flg &= ~0xC;
+            pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
             pEm->Routine_2++;
             break;
         }
-        *(ULONG*)&pEm->Move_no = 0x16;
+        SET_MOVE(pEm, 22, 0, 0);
         pEm->Routine_3++;
     case 1: case 4: case 6:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         break;
     case 7:
         pEm->Damage_cnt &= 0x7F;
         EF->Gun_area = 3;
-        pEm->Be_flg &= ~0xC;
+        pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
         Em22_damage_after_ck(pEm);
     }
 
@@ -2654,11 +2657,11 @@ static VOID Em22_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Atd[2].Ofs_x = -0x2A0;
         pEm->Atd[2].Ofs_z = 0;
 
-        *(ULONG*)&pEm->Move_no = 9;
+        SET_MOVE(pEm, 9, 0, 0);
         EF->Attribute |= EM22_ATTR_MOVING;
         pEm->Routine_3 = 1;
     case 1:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         if (EF->Sca_ofs > -800)
         {
             EF->Sca_ofs -= 40;
@@ -2680,7 +2683,7 @@ static VOID Em22_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             break;    // holds for Timer0 frames
         }
-        *(ULONG*)&pEm->Move_no = 0x30016;
+        SET_MOVE(pEm, 22, 0, 3);
 
         pEm->Timer0 = 0;
         pEm->Routine_3 = 3;    // breaks, so case 3 starts on the next frame
@@ -2692,8 +2695,8 @@ static VOID Em22_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Sca_ofs += 80;
         }
 
-        Spd_get(pEm, Kan, Seq, 0);
-        if (Joint_move2(pEm, Kan, Seq, 0x400))
+        Spd_get(pEm, Kan, Seq, JOINT_FWD);
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400)))
         {
             pEm->Damage_cnt &= 0x7F;
             EF->Sca_ofs = -500;
@@ -2718,11 +2721,11 @@ static VOID Em22_dm_lb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
         pEm->Timer0 = 0;
 
-        *(ULONG*)&pEm->Move_no = 0x3000A;
+        SET_MOVE(pEm, 10, 0, 3);
         EF->Attribute |= EM22_ATTR_MOVING;
         pEm->Routine_3 = 1;
     case 1:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
         pEm->Timer0++;
 
         if (pEm->Timer0 == 4)
@@ -2743,11 +2746,11 @@ static VOID Em22_dm_lb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_3 = 0;
             break;
         }
-        *(ULONG*)&pEm->Move_no = 0xF0005;
+        SET_MOVE(pEm, 5, 0, 15);
         EF->Attribute |= EM22_ATTR_MOVING;
         pEm->Routine_3 = 3;
     case 3:
-        if (Joint_move2(pEm, Kan, Seq, 0x10100))
+        if (Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_REV, 0x100)))
         {
             pEm->Damage_cnt &= 0x7F;
             EF->Gun_area = 3;
@@ -2768,12 +2771,12 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Snd_se_enem(7, pEm);
         Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 0);
         pEm->Spd_y = pEm->Spd_x = pEm->Spd_z = 0;
-        *(ULONG*)&pEm->Move_no = 0x22;
+        SET_MOVE(pEm, 34, 0, 0);
         EF->Attribute |= EM22_ATTR_MOVING;
         pEm->Routine_3 = 1;
         pEm->Timer0 = 4;
     case 1:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         if (pEm->Move_cnt < 6)
         {
             pEm->Spd_y = 0;
@@ -2809,8 +2812,8 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_3++;
 
     case 3:
-        *(ULONG*)&pEm->Move_no = 0x19;
-        Joint_move2(pEm, Kan, Seq, 0x400);
+        SET_MOVE(pEm, 25, 0, 0);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
 
         if (pEm->Pos_y >= 0)
         {
@@ -2818,8 +2821,8 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Em22_Atd_set_1(pEm);
             // codegen: the next step is read into a local ahead of the stores below
             next_routine = pEm->Routine_3 + 1;
-            pEm->Be_flg &= ~8;
-            *(ULONG*)&pEm->Move_no = 0x19;
+            pEm->Be_flg &= ~SC_AT;
+            SET_MOVE(pEm, 25, 0, 0);
             // codegen: the four nested do-while(0) wrappers fix the store order
             do
             {
@@ -2844,7 +2847,7 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             while (0);    // scheduling barrier (keeps the Joint_move2 setup below Routine_3++, so the tail cross-jumps into case 5)
 
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         }
         break;
     case 5:
@@ -2852,19 +2855,19 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Damage_cnt &= 0x7F;
             EF->Gun_area = 3;
-            pEm->Be_flg &= ~0xC;
+            pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
             pEm->Routine_2++;
             break;
         }
-        *(ULONG*)&pEm->Move_no = 0x16;
+        SET_MOVE(pEm, 22, 0, 0);
         pEm->Routine_3++;
     case 4: case 6:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         break;
     case 7:
         pEm->Damage_cnt &= 0x7F;
         EF->Gun_area = 3;
-        pEm->Be_flg &= ~0xC;
+        pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
         Em22_damage_after_ck(pEm);
     }
 
@@ -2896,7 +2899,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_y = pEm->Spd_z = 0;
             Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
 
-            *(ULONG*)&pEm->Move_no = 0x30008;
+            SET_MOVE(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             pEm->Routine_3 = 1;
 
@@ -2908,7 +2911,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, &L_spd);
             pEm->Pos_x += L_spd.vx;
             pEm->Pos_z += L_spd.vz;
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
             break;
         case 2:
             if (pEm->Life >= 0)
@@ -2932,7 +2935,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_y = pEm->Spd_z = 0;
             Goto01(pEm, EF->pTarget->Cdir_y + 0x800, 0x80);
 
-            *(ULONG*)&pEm->Move_no = 0x30008;
+            SET_MOVE(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
             pEm->Routine_3 = 1;
 
@@ -2944,7 +2947,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, &L_spd);
             pEm->Pos_x += L_spd.vx;
             pEm->Pos_z += L_spd.vz;
-            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+            pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
             break;
         case 2:
             if (pEm->Life >= 0)
@@ -2969,13 +2972,13 @@ static VOID Em22_dm_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Damage_cnt |= 0x80;
         Snd_se_enem(7, pEm);
         Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 0);
-        *(ULONG*)&pEm->Move_no = 0x19;
+        SET_MOVE(pEm, 25, 0, 0);
         pEm->Spd_y = pEm->Spd_x = pEm->Spd_z = 0;
         EF->Attribute |= EM22_ATTR_MOVING;
         pEm->Pos_y += 0x546;
         pEm->Routine_3++;
     case 1:
-        Joint_move2(pEm, Kan, Seq, 0x1000);
+        Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         pEm->Move_cnt = 0;
         if (pEm->Pos_y < EF->Ground_y)
         {
@@ -2983,30 +2986,30 @@ static VOID Em22_dm_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         EF->pSca_dat = 0;
         Em22_Atd_set_1(pEm);
-        *(ULONG*)&pEm->Move_no = 0x19;
-        pEm->Be_flg &= ~8;
+        SET_MOVE(pEm, 25, 0, 0);
+        pEm->Be_flg &= ~SC_AT;
         pEm->Routine_3++;
     case 2:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x400);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x400));
         break;
     case 3:
         if (pEm->Life < 0)
         {
             pEm->Damage_cnt &= 0x7F;
             EF->Gun_area = 3;
-            pEm->Be_flg &= ~0xC;
+            pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
             pEm->Routine_2++;
             break;
         }
-        *(ULONG*)&pEm->Move_no = 0x16;
+        SET_MOVE(pEm, 22, 0, 0);
         pEm->Routine_3++;
     case 4:
-        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_3 += Joint_move2(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
         break;
     case 5:
         pEm->Damage_cnt &= 0x7F;
         EF->Gun_area = 3;
-        pEm->Be_flg &= ~0xC;
+        pEm->Be_flg &= ~(EM_BE_FALLING | SC_AT);
         Em22_damage_after_ck(pEm);
     }
 
@@ -3079,10 +3082,10 @@ static VOID Em22_die_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         Snd_se_enem(8, pEm);
         Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 0);
-        pEm->Be_flg |= 2;
+        pEm->Be_flg |= EM_BE_DYING;
         pEm->Routine_2++;
     case 1:
-        pEm->Routine_2 += Mot_play2_sp(pEm, 0x1C, 0, 0);
+        pEm->Routine_2 += Mot_play2_sp(pEm, 0x1C, 0, JOINT_FWD);
         if (EF->Sca_ofs > -1000)
         {
             EF->Sca_ofs -= 50;
@@ -3091,7 +3094,7 @@ static VOID Em22_die_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 2:
         pEm->Routine_2++;
     case 3:
-        if (Mot_play2(pEm, 0xB, 0xF, 0))
+        if (Mot_play2(pEm, 0xB, 0xF, JOINT_FWD))
         {
             EF->Kage_Rno = 1;
             pEm->Routine_2++;
@@ -3110,10 +3113,10 @@ static VOID Em22_die_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case 0:
         Snd_se_enem(8, pEm);
         Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 1);
-        pEm->Be_flg |= 2;
+        pEm->Be_flg |= EM_BE_DYING;
         pEm->Routine_2++;
     case 1:
-        pEm->Routine_2 += Mot_play2_sp(pEm, 0x1D, 0xF, 0);
+        pEm->Routine_2 += Mot_play2_sp(pEm, 0x1D, 0xF, JOINT_FWD);
         if (EF->Sca_ofs < -100)
         {
             EF->Sca_ofs += 25;
@@ -3137,7 +3140,7 @@ static VOID Em22_die_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2++;
         break;
     case 2:
-        if (Mot_play2(pEm, 0xB, 0xF, 0))
+        if (Mot_play2(pEm, 0xB, 0xF, JOINT_FWD))
         {
             EF->Kage_Rno = 1;
             pEm->Routine_2++;
@@ -3156,14 +3159,14 @@ static VOID Em22_die_climb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Move_no = 0;
         pEm->Routine_2++;
     case 1:
-        pEm->Routine_2 += Mot_play2(pEm, 9, 0, 0);
+        pEm->Routine_2 += Mot_play2(pEm, 9, 0, JOINT_FWD);
         break;
 
     case 2:
         pEm->Routine_2++;
         break;
     case 3:
-        if (Mot_play2(pEm, 0xB, 0xF, 0))
+        if (Mot_play2(pEm, 0xB, 0xF, JOINT_FWD))
         {
             EF->Kage_Rno = 1;
             pEm->Routine_2++;
@@ -3183,7 +3186,7 @@ static VOID Em22_die_wall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2++;
         break;
     case 2:
-        if (Mot_play2(pEm, 0xB, 0xF, 0))
+        if (Mot_play2(pEm, 0xB, 0xF, JOINT_FWD))
         {
             EF->Kage_Rno = 1;
             pEm->Routine_2++;
@@ -3216,7 +3219,7 @@ static VOID Em22_die_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2++;
         break;
     case 2:
-        if (Mot_play2(pEm, 0xB, 0xF, 0))
+        if (Mot_play2(pEm, 0xB, 0xF, JOINT_FWD))
         {
             EF->Kage_Rno = 1;
             pEm->Routine_2++;
@@ -3227,26 +3230,26 @@ static VOID Em22_die_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 // defined down here to fix the data order: these tables follow Em22_mv07's local static
 static WEP_BLOOD Wep_blood_tbl[20] =
 {
-    { 0, 0, 0, 0, 0, 6, 8192 },      // 0 //
-    { 0, 0, 12, 12, 0, 6, 8192 },    // 1 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 2 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 3 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 4 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 5 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 6 //
-    { 5, 0, 0, 24, 0, 6, 8192 },     // 7 //
-    { 8, 0, 0, 24, 0, 6, 8192 },     // 8 //
-    { 4, 0, 12, 12, 5, 4, 5120 },    // 9 //
-    { 6, 0, 0, 24, 5, 4, 6144 },     // 10 //
-    { 4, 0, 0, 24, 4, 9, 10240 },    // 11 //
-    { 0, 0, 12, 12, 0, 6, 8192 },    // 12 //
-    { 1, 0, 12, 12, 0, 6, 8192 },    // 13 //
-    { 0, 0, 12, 12, 6, 0, 4096 },    // 14 //
-    { 1, 0, 0, 24, 0, 6, 8192 },     // 15 //
-    { 6, 0, 0, 24, 5, 4, 6144 },     // 16 //
-    { 1, 0, 8, 12, 5, 6, 8192 },     // 17 //
-    { 1, 0, 8, 12, 0, 6, 8192 },     // 18 //
-    { 1, 0, 8, 12, 0, 6, 8192 }      // 19 //
+    { 0, 0, 0,  0,  0, ESP_TYPE(6, 0), 8192  }, // 0 //
+    { 0, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 1 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 2 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 3 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 4 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 5 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 6 //
+    { 5, 0, 0,  24, 0, ESP_TYPE(6, 0), 8192  }, // 7 //
+    { 8, 0, 0,  24, 0, ESP_TYPE(6, 0), 8192  }, // 8 //
+    { 4, 0, 12, 12, 5, ESP_TYPE(4, 0), 5120  }, // 9 //
+    { 6, 0, 0,  24, 5, ESP_TYPE(4, 0), 6144  }, // 10 //
+    { 4, 0, 0,  24, 4, ESP_TYPE(1, 1), 10240 }, // 11 //
+    { 0, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 12 //
+    { 1, 0, 12, 12, 0, ESP_TYPE(6, 0), 8192  }, // 13 //
+    { 0, 0, 12, 12, 6, ESP_TYPE(0, 0), 4096  }, // 14 //
+    { 1, 0, 0,  24, 0, ESP_TYPE(6, 0), 8192  }, // 15 //
+    { 6, 0, 0,  24, 5, ESP_TYPE(4, 0), 6144  }, // 16 //
+    { 1, 0, 8,  12, 5, ESP_TYPE(6, 0), 8192  }, // 17 //
+    { 1, 0, 8,  12, 0, ESP_TYPE(6, 0), 8192  }, // 18 //
+    { 1, 0, 8,  12, 0, ESP_TYPE(6, 0), 8192  }  // 19 //
 };
 static CODE_PTR Em22_routine_0[8] =
 {
@@ -3316,14 +3319,14 @@ static VOID Set_esp_w(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG C
     Svec.vx += pParts[Parts_no].Workm.t[0];
     Svec.vy += pParts[Parts_no].Workm.t[1];
     Svec.vz += pParts[Parts_no].Workm.t[2];
-    Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &GsIDMATRIX, &Svec);
+    Esp_call(ESP_BIT(Id, Type, Zoom), Cdir_y, &GsIDMATRIX, &Svec);
 }
 
 static VOID Set_esp_s(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Zoom, ULONG Cdir_y, ULONG Parts_no, SVECTOR* pSvec)
 {
     register PARTS_W* pParts = pEm->pSin_parts_ptr;    // base of the parts array
 
-    Esp_call(Id << 24 | Type << 16 | Zoom, Cdir_y, &pParts[Parts_no].Workm, pSvec);
+    Esp_call(ESP_BIT(Id, Type, Zoom), Cdir_y, &pParts[Parts_no].Workm, pSvec);
 }
 
 static LONG Get_dir_pl(ENEMY_WORK* pEm)

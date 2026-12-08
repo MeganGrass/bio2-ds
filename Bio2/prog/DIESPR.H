@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DIESPR.H
  */
@@ -90,7 +91,7 @@ VOID Die_spr_move_erase(VOID);
 VOID Die_spr_move_end(VOID);
 
 /*
-    per-frame blood update, progress = 100 - Ctr2; plays sound 0x4000000
+    per-frame blood update, progress = 100 - Ctr2; plays SOUND_CORE_DIE
     while progress is 100 and no SPU transfer is pending. With SYS_ALT_DEATH_FX
     clear, draws three blood layers (starting at Ctr2 1, 5 and 10) over the
     grid, brightening each at its start, rippling them after Ctr2 20 and

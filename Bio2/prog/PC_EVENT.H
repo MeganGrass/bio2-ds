@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PC_EVENT.H
  */
@@ -85,7 +86,7 @@ enum
 /*
     per-frame handler for the DOOR LOCK SERVICE terminal, stepped by
     G.Up_eve_rtn: shows whether the hall side doors are locked, offers to use
-    the ID card (item 0x35), and on use consumes it, sets Common_flg bit 0x46
+    the ID card (item 0x35), and on use consumes it, sets COMMON_FLG_CARD_USED
     and plays the unlock cuts. draws the console and window each frame; the
     Japanese, Italian, German, French and Spanish builds also print up to two pc_mes_data lines under the console
  */
@@ -94,7 +95,7 @@ VOID Computer200(VOID);
 /*
     per-frame handler for the fingerprint and guest-registration terminal,
     stepped by G.Up_eve_rtn: user name entry, where "GUEST" sets
-    STAT_GUEST_REG and Common_flg bit 0x5B; when entered with STAT_GUEST_REG
+    STAT_GUEST_REG and COMMON_FLG_GUEST_REG; when entered with STAT_GUEST_REG
     set it shows the registration-complete pages and clears that flag. draws
     the console and window each frame; the Japanese, Italian, German, French and Spanish builds also print up to two
     room messages under the console (the Italian, German, French and Spanish builds take them from pMessage_sub)

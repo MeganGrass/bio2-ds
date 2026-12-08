@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\CARD_HEAD.H
  */
@@ -11,7 +12,8 @@
 #ifndef _CARD_HEAD_H_
 #define _CARD_HEAD_H_
 
-// memory card file header template ("SC", 3 icon frames, Shift-JIS title, CLUT, 3 icon bitmaps); no code of this overlay reads it
+// memory card file header template ("SC", 3 icon frames, Shift-JIS title, CLUT, 3 icon bitmaps)
+// no code reads this; the data is instead taken from the INIT_TBL.DAT file container
 ULONG Card_head[128] =
 {
     0x01134353, 0x43836F83, 0x51824983, 0x58836583, 0x66836783, 0x5E835B81, 0x00000000, 0x00000000,   // 0 //

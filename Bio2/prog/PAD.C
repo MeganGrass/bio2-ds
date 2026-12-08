@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PAD.C
  */
@@ -15,19 +16,20 @@
 #include "MAIN.H"
 #include "MOJIDISP.H"
 #include "PLAYER.H"
-#include "DEF\CONTROLLER.H"
 #include "DEF\FLAG.H"
+#include "DEF\PAD_DEF.H"
 
 // a file static so that it sits in PAD's .bss block, which is placed before the commons
 static UCHAR Pad_type_old;  // Pad_device_now from the previous frame, detects a pad-mode change
 UCHAR Pl_stk_in;            // set while d-pad left/right is held, or in demo mode
-UCHAR Pad_device_now;       // pad mode of port 1 (4 digital, 7 analog, 0 none or other)
+UCHAR Pad_device_now;       // pad mode of port 1, PAD_DEVICE_*
+SPRT2* pDemo_moji;          // unreferenced
 
-VIB_REQ Vib_stack0[33];   // small-motor vibration request queue
-VIB_REQ Vib_stack1[33];   // large-motor vibration request queue
+PAD_VIBRATION Vib_stack0[33];   // small-motor vibration request queue
+PAD_VIBRATION Vib_stack1[33];   // large-motor vibration request queue
 
-static VIB_REQ* Vib_cur0 = Vib_stack0;   // last request slot handed out, small motor
-static VIB_REQ* Vib_cur1 = Vib_stack1;   // last request slot handed out, large motor
+static PAD_VIBRATION* Vib_cur0 = Vib_stack0;   // last request slot handed out, small motor
+static PAD_VIBRATION* Vib_cur1 = Vib_stack1;   // last request slot handed out, large motor
 
 // turn speed scale, indexed by Ana_mode; the PLAYER.C walk, run, back-walk and
 // turn routines multiply their turn speed by it
@@ -47,19 +49,8 @@ UCHAR Pad_speed_scale_tbl[12] =
     0x00  // 11 //
 };
 
-// button-mask table, 16 USHORT per Key_idx row
-USHORT Key_type[3][16] =
-{
-#ifdef LOCALE_JA_JP
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x00A0, 0x00A0, 0x0008, 0x0040, 0x8000, 0x2000, 0x00A0, 0x0040, 0x0010, 0x0000 }, // 0 //
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0060, 0x0060, 0x0008, 0x0080, 0x8000, 0x2000, 0x0060, 0x0080, 0x0010, 0x0000 }, // 1 //
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x00C0, 0x00C0, 0x0008, 0x0020, 0x8000, 0x2000, 0x00C0, 0x0020, 0x0010, 0x0000 }  // 2 //
-#else
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0010, 0x0020, 0x0000 }, // 0 //
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0090, 0x0020, 0x0000 }, // 1 //
-    { 0x1000, 0x2000, 0x4000, 0x8000, 0x1000, 0x4000, 0x0040, 0x0040, 0x0008, 0x0080, 0x8000, 0x2000, 0x0040, 0x0010, 0x0020, 0x0000 }  // 2 //
-#endif
-};
+// position of this include fixes the data order within the object
+#include "DEF\PAD_CONFIG.H"
 
 UCHAR Vib_ok_id;        // actuator setup state: 0 not done, 1 done at pad state 2, 2 aligned at pad state 6
 UCHAR Act_mtr_lv[2];    // actuator buffer passed to PadSetAct: small and large motor power
@@ -67,15 +58,15 @@ UCHAR Ex_demo_skip;     // while set, Pad_set ignores the demo-ending press and 
 
 VOID Pad_set(VOID)
 {
-    static INT Stp_bak = 0;      // G.Stop_flg saved while STOP_PAD_LOCK (bit 24) is set
+    static INT Stp_bak = 0;      // G.Stop_flg saved while STOP_PAD_LOCK is set
     static UCHAR Key_wait = 1;   // key-repeat countdown
 
     ULONG Pad_new;        // value stored to G.Padd by the shared store at padd_store: normal mode or demo playback
     UINT Vib = Vib;       // PadInfoMode(0,2,0); left unset when PadGetState < 2
     UINT State;           // compared unsigned
     UCHAR Cnt;            // key-bit loop counter
-    UCHAR Stk_x = Stk_x;      // analog stick X, Padd_data[0][6] (mode 7 only; unset otherwise)
-    UCHAR Stk_y = Stk_y;      // analog stick Y, Padd_data[0][7] (mode 7 only; unset otherwise)
+    UCHAR Stk_x = Stk_x;      // analog stick X, Padd_data[0][6] (PAD_DEVICE_ANALOG only; unset otherwise)
+    UCHAR Stk_y = Stk_y;      // analog stick Y, Padd_data[0][7] (PAD_DEVICE_ANALOG only; unset otherwise)
     UCHAR Stk_act = Stk_act;  // stick X outside the centre range this frame
     LONG Stk_div;         // Stk_x as a signed int for the divide by 8
     LONG Stk_div2;        // same for the right-hand divide
@@ -96,11 +87,11 @@ VOID Pad_set(VOID)
             Vib_ok_id = 0;
         }
 
-        // modes 4 and 7 skip the reset below through the goto pad_accepted
-        if (Pad_device_now == 4)
+        // digital and analog pads skip the reset below through the goto pad_accepted
+        if (Pad_device_now == PAD_DEVICE_DIGITAL)
         {
         }
-        else if (Pad_device_now == 7)
+        else if (Pad_device_now == PAD_DEVICE_ANALOG)
         {
             Stk_x = G.Padd_data[0][6];
             Stk_y = G.Padd_data[0][7];
@@ -131,7 +122,7 @@ pad_reset:
     G.Padd_data[1][3] = 0xFF;
     G.Padd_data[1][2] = 0xFF;
     Vib_ok_id = 0;
-    Pad_device_now = 0;
+    Pad_device_now = PAD_DEVICE_NONE;
 pad_accepted:
     Pad_type_old = Pad_device_now;
 #ifdef LOCALE_JA_JP
@@ -141,7 +132,7 @@ pad_accepted:
 #ifdef LOCALE_JA_JP
     if ((Vib & 0xFF) != 0)
     {
-        if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+        if ((((Moji.Mess_flg & MESS_ON) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
         {
             Act_mtr_lv[0] = SetPadActData(Vib_stack0);
             Act_mtr_lv[1] = SetPadActData(Vib_stack1);
@@ -149,7 +140,7 @@ pad_accepted:
     }
     else
     {
-        if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+        if ((((Moji.Mess_flg & MESS_ON) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
         {
             Pow0 = SetPadActData(Vib_stack0);
             Pow1 = SetPadActData(Vib_stack1);
@@ -167,7 +158,7 @@ pad_accepted:
         {
             // Act_mtr_lv[1] is stored before [0]; the chained assignment keeps that order
             Act_mtr_lv[0] = Act_mtr_lv[1] = 0;
-            if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+            if ((((Moji.Mess_flg & MESS_ON) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
             {
                 Act_mtr_lv[0] = SetPadActData(Vib_stack0);
                 Act_mtr_lv[1] = SetPadActData(Vib_stack1);
@@ -179,7 +170,7 @@ pad_accepted:
         if (pG->Dummy8_3[0] == 0)
         {
             Act_mtr_lv[0] = Act_mtr_lv[1] = 0;
-            if ((((Moji.Mess_flg & 0x80) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
+            if ((((Moji.Mess_flg & MESS_ON) == 0) || ((G.Status_flg & STAT_CINESCO) != 0)) && ((G.System_flg & SYS_DEMO_MODE) == 0))
             {
                 Pow0 = SetPadActData(Vib_stack0);
                 Pow1 = SetPadActData(Vib_stack1);
@@ -193,7 +184,7 @@ pad_accepted:
     }
 #endif
 
-    if ((G.Sound_mode & 0x80) != 0)
+    if ((G.Sound_mode & SOUND_MODE_PAD_VIB) != 0)
     {
         Act_mtr_lv[1] = 0;
         Act_mtr_lv[0] = 0;
@@ -247,7 +238,7 @@ padd_store:
             Pl_stk_in = 1;
         }
 
-        if (Pad_device_now == 7)
+        if (Pad_device_now == PAD_DEVICE_ANALOG)
         {
             Ana_mode = 0;
             Stk_act = 0;
@@ -316,14 +307,14 @@ padd_store:
         }
     } while (Cnt != 0);
 
-    if ((G.Stop_flg & 0x1000000) != 0)
+    if ((G.Stop_flg & STOP_PAD_LOCK) != 0)
     {
         Stp_bak = G.Stop_flg;
         G.Key &= (KEY_PREV | KEY_NEXT | KEY_CONFIRM | KEY_CANCEL);
     }
     else
     {
-        if ((Stp_bak & 0x1000000U) != 0)
+        if ((Stp_bak & STOP_PAD_LOCK) != 0)
         {
             Stp_bak = 0;
             G.Key_old = G.Key;
@@ -333,7 +324,7 @@ padd_store:
     // analog stick X in use: G.Key already holds the direction; the LEFT/RIGHT bits are then
     // removed from G.Padd and the previous-frame copy in G.Padd_trg, except for the side the
     // stick is fully deflected to (Stk_x was rescaled above; 0 and 0xFF are the full ends)
-    if (((G.System_flg & SYS_DEMO_MODE) == 0) && (Pad_device_now == 7))
+    if (((G.System_flg & SYS_DEMO_MODE) == 0) && (Pad_device_now == PAD_DEVICE_ANALOG))
     {
         if (Stk_act != 0)
         {
@@ -398,7 +389,7 @@ VOID Pad_rep_set(ULONG Mask, USHORT Data)
 
 VOID Pad_vib_set0(LONG Time, LONG Attr)
 {
-    VIB_REQ* pReq = Vib_stack0;    // local alias for the small-motor request queue
+    PAD_VIBRATION* pReq = Vib_stack0;    // local alias for the small-motor request queue
 
     if (((UINT)Pad_vib_count(pReq) < 32) && (Time != 0))
     {
@@ -415,7 +406,7 @@ VOID Pad_vib_set0(LONG Time, LONG Attr)
 
 VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr)
 {
-    VIB_REQ* pReq;    // local alias for the large-motor request queue
+    PAD_VIBRATION* pReq;    // local alias for the large-motor request queue
 
     pReq = Vib_stack1;
     if (Pad_vib_count(pReq) < 32 && Time)
@@ -431,7 +422,7 @@ VOID Pad_vib_set1(LONG Time, LONG Power, LONG Attr)
 
 VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr)
 {
-    VIB_REQ* pReq = Vib_stack1;    // local alias for the large-motor request queue
+    PAD_VIBRATION* pReq = Vib_stack1;    // local alias for the large-motor request queue
     SHORT Step;                    // power change per frame in 1/128 units, (Pow_ed - Pow_st) * 128 / Time
 
     if (((UINT)Pad_vib_count(pReq) < 32) && (Time != 0))
@@ -461,7 +452,7 @@ VOID Pad_vib_init(VOID)
     Act_mtr_lv[0] = 0;
 }
 
-UCHAR SetPadActData(VIB_REQ* pReq)
+UCHAR SetPadActData(PAD_VIBRATION* pReq)
 {
     UINT i;    // vibration request index
     USHORT Sum;     // fade power after this frame's step, 7 fractional bits
@@ -498,7 +489,7 @@ UCHAR SetPadActData(VIB_REQ* pReq)
     return Max;
 }
 
-VIB_REQ* Pad_vib_get_free(VIB_REQ* pReq)
+PAD_VIBRATION* Pad_vib_get_free(PAD_VIBRATION* pReq)
 {
     ULONG i;    // vibration request index
 
@@ -512,7 +503,7 @@ VIB_REQ* Pad_vib_get_free(VIB_REQ* pReq)
     return pReq;
 }
 
-ULONG Pad_vib_count(VIB_REQ* pReq)
+ULONG Pad_vib_count(PAD_VIBRATION* pReq)
 {
     ULONG i;    // vibration request index
     INT Cnt = 0;    // number of requests in use

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SPL.H
  */
@@ -69,14 +70,8 @@ typedef struct
 #define SPL_FREE(p)     ((SPL_FREE_WORK*)(p)->Free)
 
 /*
-    Motion word: Move_no (byte 0), Move_cnt (byte 1), Hokan_flg (byte 2), Mplay_flg (byte 3),
-    set as one word store.
-*/
-#define SPL_SET_MOVE(p, v)     (*(ULONG*)&(p)->Move_no = (ULONG)(v))
-
-/*
     per-frame update of a Spl enemy: runs Spl_Root_ck_sys, then, unless its G.Stop_flg bit
-    is set (0x40000000 for G.pEnemy[1], else 0x20000000), the Routine_0 handler, neck
+    is set (STOP_DIEDEMO_ALT for G.pEnemy[1], else STOP_ENEMY_MOVE), the Routine_0 handler, neck
     rotation, the per-Id Spl_mv handler, the Oba collision check and the SCA collision check
 */
 VOID Spl(register ENEMY_WORK* pEm);
@@ -104,7 +99,7 @@ static VOID Spl_mv41(register ENEMY_WORK* pEm);
 static VOID Spl_mv44(register ENEMY_WORK* pEm);
 
 /*
-    Id 0x45/0x4F: runs Op_PartsSort06 while Common_flg bit 0xFF is set
+    Id 0x45/0x4F: runs Op_PartsSort06 while COMMON_FLG_255 is set
 */
 static VOID Spl_mv45(register ENEMY_WORK* pEm);
 
@@ -134,7 +129,7 @@ static VOID Spl_mv4a(register ENEMY_WORK* pEm);
 static VOID Spl_mv4b(register ENEMY_WORK* pEm);
 
 /*
-    Id 0x50/0x52/0x54/0x56/0x58/0x5A: when Zapping_flg bits 5 and 0xF are both clear and
+    Id 0x50/0x52/0x54/0x56/0x58/0x5A: when ZAPPING_EVENT_5 and ZAPPING_EVENT_15 are both clear and
     Type bit 0x100 is set, clears the bit and moves part 0's texture to Tpage + 2, CLUT
     Clut + 0x1E2
 */
@@ -152,11 +147,11 @@ static VOID Spl_mv00(register ENEMY_WORK* pEm);
 
 /*
     Routine_0 0: initialises the routine and motion state, neck settings (except Id 0x4B),
-    and the collision box, shadow and Parts0_pos_y from per-Id tables, and sets Type bit
-    0x1000. with Type bit 0x400, turns STAT_SUB_PLAYER on and clears bit 0x1000;
-    otherwise sets Type bit 0x4000, sets Life and Max_life to -1, and for Ids
-    0x41/0x43/0x45/0x4F turns STAT_SUB_PLAYER off. with Type bit 0x4000, selects
-    Routine_0 4, Routine_1 6. ends by running Spl_in[Id - 0x40]
+    and the collision box, shadow and Parts0_pos_y from per-Id tables, and sets
+    EM_TYPE_ROOTCK_OFF. with EM_TYPE_AUTO_FLG, turns STAT_SUB_PLAYER on and clears EM_TYPE_ROOTCK_OFF;
+    otherwise sets EM_TYPE_SCE_FLG, sets Life and Max_life to -1, and for Ids
+    0x41/0x43/0x45/0x4F turns STAT_SUB_PLAYER off. with EM_TYPE_SCE_FLG, selects
+    Routine_0 4, Routine_1 DEST_IDOL. ends by running Spl_in[Id - 0x40]
 */
 static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
@@ -176,9 +171,9 @@ static VOID Spl_in40(register ENEMY_WORK* pEm);
 static VOID Spl_in42(register ENEMY_WORK* pEm);
 
 /*
-    init for Id 0x41/0x43: Type bit 0x400 also sets bit 0x800. hides part 0xF; with bit
+    init for Id 0x41/0x43: EM_TYPE_AUTO_FLG also sets bit 0x800. hides part 0xF; with bit
     0x800, clears it, exchanges the models of parts 0xF and 0xB and shows 0xB. attaches
-    part 0x10 to part 0 (visible if Scenario_flg bit 0x50 is set), sets part 0 Be_flg bit
+    part 0x10 to part 0 (visible if SCENARIO_FLG_AIDA_PART is set), sets part 0 Be_flg bit
     0x4000, installs Aida_before/Aida_after and sets up Aida's vertex-blend buffers once
     (Type bit 0x80). with STAT_SUB_PLAYER, looks at the player, starts AI routine 0 and
     loads Life from the save data (Max_life 200). clears the SPL_FREE AI fields and
@@ -225,7 +220,7 @@ static VOID Spl_in4a(ENEMY_WORK* pEm);
 
 /*
     init for Id 0x4B: zeroes part 0's y position, disables neck rotation, starts
-    Routine_0 4, Routine_1 0x14 (an empty scenario handler) and sets Be_flg bits 1 and 3
+    Routine_0 4, Routine_1 0x14 (an empty scenario handler) and sets EM_BE_DYING and SC_AT
 */
 static VOID Spl_in4b(register ENEMY_WORK* pEm);
 

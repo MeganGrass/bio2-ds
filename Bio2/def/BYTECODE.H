@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\def\BYTECODE.H
  */
@@ -171,8 +172,8 @@ struct tagMESSAGE_ON
 // AOT entry: Aot_set and the other *_aot_set handlers point G.Sce_aot at byte 2 of their script record
 struct tagSCE_AOT
 {
-    UCHAR Id;       // handler number SCE_* (index into Sce_at_jump_tbl); SCE_NOTHING marks it inert
-    UCHAR Type;     // trigger attribute bits: who triggers it, SCE_MANUAL, SCE_FRONT, SCE_UNDER, SCE_POINT4
+    UCHAR Id;       // handler number, group SCE_ID (index into Sce_at_jump_tbl); SCE_NOTHING marks it inert
+    UCHAR Type;     // trigger attribute bits: who triggers it, SAT_MANUAL, SAT_FRONT, SAT_UNDER, SCE_POINT4
     UCHAR nFloor;   // floor number the trigger is active on; bit 7 set = any floor
     UCHAR Super;    // bit 7: X/Z are relative to a work; bit 6: enemy (else object model); bits 0-5: its number
     SHORT X;        // trigger box corner X (with SCE_POINT4, the four X/Z points start here)
@@ -288,7 +289,7 @@ struct tagPLC_DEST
 struct tagPLC_NECK
 {
     UCHAR Opcode;           // opcode
-    UCHAR Neck_flg;         // neck mode (PLC_NECK_*)
+    UCHAR Neck_flg;         // neck mode (NECK_*)
     SHORT Neck_point_x;     // COORD: target x. TRACE: work type. YES, NO: swing count
     SHORT Neck_point_y;     // COORD: target y. TRACE: enemy number. ANGLE: yaw from the body. YES, NO: overwritten
     SHORT Neck_point_z;     // COORD: target z. ANGLE: pitch. YES, NO: 0, set to 1 when the swing starts
@@ -344,7 +345,7 @@ struct tagSUPER_SET
 {
     UCHAR Opcode;       // opcode
     UCHAR Nop;          // not read
-    UCHAR Work_type;    // parent: bits 6-7 kind (SUPER_WORK_TYPE_*), bits 0-5 enemy or object number
+    UCHAR Work_type;    // parent: bits 6-7 kind (ON_WORLD .. ON_OM), bits 0-5 enemy or object number
     UCHAR Work_no;      // player and enemy parents: bit 7 selects a part matrix, bits 0-6 the part index
     SHORT Pos_x;        // new X position
     SHORT Pos_y;        // new Y position
@@ -388,7 +389,7 @@ struct tagITEM_AOT_SET
 {
     UCHAR Opcode;       // opcode
     UCHAR Aot;          // AOT slot number
-    UCHAR Id;           // AOT handler number SCE_*
+    UCHAR Id;           // AOT handler number, group SCE_ID
     UCHAR Type;         // AOT trigger attribute bits
     UCHAR nFloor;       // floor number
     UCHAR Super;        // parent work selector
@@ -406,7 +407,7 @@ struct tagSCE_KEY_CK
 {
     UCHAR Opcode;    // opcode
     UCHAR Flag;      // result when a masked key is set
-    USHORT Key;      // pad key mask to test
+    USHORT Key;      // KEY_* action mask to test
 };
 
 // Sce_trg_ck's script record
@@ -414,7 +415,7 @@ struct tagSCE_TRG_CK
 {
     UCHAR Opcode;      // opcode
     UCHAR Flag;        // result when a masked key is set
-    USHORT Key_trg;    // pad key mask to test
+    USHORT Key_trg;    // KEY_* action mask to test
 };
 
 // Sce_fade_set's script record
@@ -435,7 +436,7 @@ struct tagSCE_ESPR3D_ON
     USHORT Esp_id_dt;     // low byte effect id, high byte effect type
     UCHAR Work_kind;      // Get_matrix work kind (passed as SCHAR)
     UCHAR Work_no;        // Get_matrix work number, signed (SCHAR)
-    USHORT Espmv;         // low half of the Esp_call3D bit word (the sprite's Mag)
+    USHORT Mag_late;      // low half of the Esp_call3D bit word (the sprite's Mag)
     SHORT Svec_x;         // position x
     SHORT Svec_y;         // position y
     SHORT Svec_z;         // position z
@@ -474,8 +475,8 @@ struct tagXA_ON
 struct tagKAGE_SET
 {
     UCHAR Opcode;       // opcode
-    UCHAR Work_type;    // work kind (WORK_TYPE_*)
-    UCHAR Work_no;      // enemy number for WORK_TYPE_ENEMY, read as signed
+    UCHAR Work_type;    // work kind (NO_WK .. ALL_WK)
+    UCHAR Work_no;      // enemy number for EM_WK, read as signed
     UCHAR R;            // Kage_work_color_set colour byte 0
     UCHAR G;            // Kage_work_color_set colour byte 1
     UCHAR B;            // Kage_work_color_set colour byte 2
@@ -493,7 +494,7 @@ struct tagSCE_ESPR_ON2
     USHORT Esp_id_dt;     // low byte effect id, high byte effect type
     UCHAR Work_kind;      // Get_matrix work kind (passed as SCHAR)
     UCHAR Work_no;        // Get_matrix work number, signed (SCHAR)
-    USHORT Espmv;         // low half of the Esp_call2 bit word (the sprite's Mag)
+    USHORT Mag_late;      // low half of the Esp_call2 bit word (the sprite's Mag)
     SHORT Svec_x;         // position x
     SHORT Svec_y;         // position y
     SHORT Svec_z;         // position z
@@ -505,7 +506,7 @@ struct tagITEM_AOT_SET_4P
 {
     UCHAR Opcode;       // opcode
     UCHAR Aot;          // AOT slot number
-    UCHAR Id;           // AOT handler number SCE_*
+    UCHAR Id;           // AOT handler number, group SCE_ID
     UCHAR Type;         // AOT trigger attribute bits
     UCHAR nFloor;       // floor number
     UCHAR Super;        // parent work selector
@@ -547,7 +548,7 @@ struct tagPARTS_SET
     UCHAR Opcode;       // opcode
     UCHAR Nop;          // not read
     UCHAR Ptr;          // body-part index, read as signed
-    UCHAR Work_type;    // parts field selector (PARTS_*), read as signed
+    UCHAR Work_type;    // parts field selector (@scd group PARTS_FIELD, SCENARIO.H), read as signed
     SHORT Num;          // value to store in the parts field
 };
 
@@ -556,7 +557,7 @@ struct tagSUPER_ON
 {
     UCHAR Opcode;       // opcode
     UCHAR Nop;          // not read
-    UCHAR Work_type;    // parent: bits 6-7 kind (SUPER_WORK_TYPE_*), bits 0-5 enemy or object number
+    UCHAR Work_type;    // parent: bits 6-7 kind (ON_WORLD .. ON_OM), bits 0-5 enemy or object number
     UCHAR Work_no;      // player and enemy parents: bit 7 selects a part matrix, bits 0-6 the part index
     SHORT Mat_x;        // new local-matrix position X
     SHORT Mat_y;        // new local-matrix position Y
@@ -592,7 +593,7 @@ struct tagSCE_ESPR3D_ON2
     USHORT Esp_id_dt;     // low byte effect id, high byte effect type
     UCHAR Work_kind;      // Get_matrix work kind (passed as SCHAR)
     UCHAR Work_no;        // Get_matrix work number, signed (SCHAR)
-    USHORT Espmv;         // low half of the Esp_call3D2 bit word (the sprite's Mag)
+    USHORT Mag_late;      // low half of the Esp_call3D2 bit word (the sprite's Mag)
     SHORT Svec_x;         // position x
     SHORT Svec_y;         // position y
     SHORT Svec_z;         // position z
@@ -740,10 +741,10 @@ struct tagIN_DOOR_WORK
     UCHAR Next_cut;      // camera cut after the door
     UCHAR Next_nfloor;   // floor number after the door
     UCHAR Dtex_type;     // door texture type (Dinfo index)
-    UCHAR Door_type;     // door style DOOR_*, bit 7 = DOOR_NOBU2
+    UCHAR Door_type;     // door style, group DOOR_TYPE, bit 7 = NOBU2
     UCHAR Knock_type;    // not read by any C code in Bio2
     UCHAR Key_id;        // bit 7: needs unlocking; bits 0-5: Key_flg bit that records it unlocked
-    UCHAR Key_type;      // DOOR_KEY_TYPE_* or the item id of the key
+    UCHAR Key_type;      // group DOOR_KEY or the item id of the key
     UCHAR Free;          // padding
 };
 

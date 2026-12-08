@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2B.H
  */
@@ -79,10 +80,10 @@ static VOID Em2b_fire_light_set(ENEMY_WORK* pEm);
 
 /*
     the overlay's per-frame entry point: updates the steering point with
-    Root_ck. unless G.Stop_flg bit 29 is set, it also counts down
+    Root_ck. unless STOP_ENEMY_MOVE is set, it also counts down
     Damage_cnt, then sets or clears its bit 7 by whether G.Player.Type is
     0x11. a STAT_TAMA_PENDING request that passes Tama_ck_i is consumed,
-    and starts the death routine if Type bit 0x4000 is clear, KEY_AIM_FIRE
+    and starts the death routine if EM_TYPE_SCE_FLG is clear, KEY_AIM_FIRE
     is held and the player's heading is within 300 of the enemy. then
     clears Sce_free3, runs Routine_0, the chest morph (until
     EM2B_ATTR_DEAD), flame light, sound, effect callbacks and collision,

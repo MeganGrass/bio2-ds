@@ -24,7 +24,7 @@
 
     Flag bits. Ck, Set and the bit operand of a SCE_FLAG_CHG area take a bit index counted from the
     most significant bit of the flag word, while FLAG.H names masks. The decompiler prints a named
-    bit as BIT(mask name), for example Ck(FLAG_SYSTEM, BIT(SYS_ALT_DATA_SET), SCE_OFF); the
+    bit as BIT(mask name), for example Ck(FLAG_SYSTEM, BIT(SYS_ALT_DATA_SET), OFF); the
     compiler evaluates BIT() as the constant expression 31 - log2(mask), so a number, BIT(0x40) and
     BIT(SYS_ALT_DATA_SET) are interchangeable, and SCD_DEF.H defines BIT the same way for a C
     compiler. The names of FLAG_ZAPPING (ZAPPING_EVENT_n) are indexes already. The compiler refuses
@@ -745,7 +745,7 @@ static const char* const op_spec[] = {
     "37 Sca_id_set 4 1.1.u.Col_no 2.2.u.Id",
     "38 Flr_set 3 1.1.u.Flr_no 2.1.u.OnOff",
     "39 Dir_ck 8 1.1.x.00 2.2.s.Vec_x 4.2.s.Vec_z 6.2.s.Add_dir",
-    "3A Sce_espr_on 16 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.u.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dir_y",
+    "3A Sce_espr_on 16 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.u.Work_kind 5.1.s.Work_no 6.2.u.Mag_late 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dir_y",
     "3B Door_aot_set 32 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X 8.2.s.Z 10.2.u.W 12.2.u.D 14.2.s.Next_pos_x 16.2.s.Next_pos_y 18.2.s.Next_pos_z 20.2.s.Next_cdir_y 22.1.u.Next_stage 23.1.u.Next_room 24.1.u.Next_cut 25.1.u.Next_nfloor 26.1.u.Dtex_type 27.1.u.Door_type 28.1.u.Knock_type 29.1.u.Key_id 30.1.u.Key_type 31.1.u.Free",
     "3C Cut_auto 2 1.1.u.OnOff",
     "3D Member_copy 3 1.1.s.Flag 2.1.s.Member",
@@ -771,7 +771,7 @@ static const char* const op_spec[] = {
     "51 Sce_bgm_control 6 1.1.u.Work_no 2.1.u.Op 3.1.u.Data0 4.1.u.Data1 5.1.u.Data2",
     "52 Sce_espr_control 6 1.1.u.Esp_id 2.1.u.Esp_type 3.1.u.Esp_rtn 4.1.s.Work_kind 5.1.s.Work_no",
     "53 Sce_fade_set 6 1.1.u.Work_no 2.1.u.Hrate 3.1.u.Mask_rgb 4.2.s.Add",
-    "54 Sce_espr3d_on 22 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.s.Dir_y",
+    "54 Sce_espr3d_on 22 1.1.x.00 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Mag_late 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.s.Dir_y",
     "55 Member_calc 6 1.1.x.00 2.1.u.Operator 3.1.u.Member 4.2.s.Num",
     "56 Member_calc2 4 1.1.u.Operator 2.1.u.Member 3.1.u.Work_no",
     "57 Sce_bgmtbl_set 8 1.1.x.00 2.1.u.Room 3.1.u.Stage 4.1.u.Main 5.1.u.Sub 6.2.u.PANVT",
@@ -787,7 +787,7 @@ static const char* const op_spec[] = {
     "61 Cut_be_set 4 1.1.u.Fcut 2.1.u.Vcut_num 3.1.u.Be_flg",
     "62 Sce_Item_lost 2 1.1.u.Item_no",
     "63 Plc_gun_eff 1",
-    "64 Sce_espr_on2 16 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.u.Dir_y_id1",
+    "64 Sce_espr_on2 16 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Mag_late 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.u.Dir_y_id1",
     "65 Sce_espr_kill2 2 1.1.u.Esp_id",
     "66 Plc_stop 1",
     "67 Aot_set_4p 28 1.1.u.Aot 2.1.u.Id 3.1.u.Type 4.1.u.nFloor 5.1.u.Super 6.2.s.X0 8.2.s.Z0 10.2.s.X1 12.2.s.Z1 14.2.s.X2 16.2.s.Z2 18.2.s.X3 20.2.s.Z3 22.2.u.Data0 24.2.u.Data1 26.2.u.Data2",
@@ -804,7 +804,7 @@ static const char* const op_spec[] = {
     "72 Super_on 16 1.1.x.00 2.1.u.Work_type 3.1.u.Work_no 4.2.s.Mat_x 6.2.s.Mat_y 8.2.s.Mat_z 10.2.s.Rot_x 12.2.s.Rot_y 14.2.s.Rot_z",
     "73 Mirror_set 8 1.1.u.Flag 2.2.s.Position 4.2.s.Min 6.2.s.Max",
     "74 Sce_fade_adjust 4 1.1.u.No 2.2.s.Brightness",
-    "75 Sce_espr3d_on2 22 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Espmv 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.u.Dir_y_id1",
+    "75 Sce_espr3d_on2 22 1.1.u.Dir_y_id0 2.1.u.Esp_id 3.1.u.Esp_dt 4.1.s.Work_kind 5.1.s.Work_no 6.2.u.Mag_late 8.2.s.Svec_x 10.2.s.Svec_y 12.2.s.Svec_z 14.2.s.Dsv_x 16.2.s.Dsv_y 18.2.s.Dsv_z 20.2.u.Dir_y_id1",
     "76 Sce_Item_get 3 1.1.u.Item_no 2.1.u.Num",
     "77 Sce_line_start 4 1.1.u.Ot_no 2.2.u.Prio",
     "78 Sce_line_main 6 1.1.u.Line_no 2.2.s.Slide_ofs 4.2.s.Copy_ofs",
@@ -4490,9 +4490,12 @@ static void label_before(PR* pr, int pos, int indent, int at_end)
         M   a flags group: one member, or members OR'ed together that cover every bit of the value
         PARTS   Work_kind of the sprite opcodes: a work kind, or a body-part base | part index
         SUPER   a matrix owner (SUPER_KIND base) | number
-        SUBPART SUPER_SUB_PART | part number, in Work_no of Super_set and Super_on
+        SUBPART ON_PARTS | part number, in Work_no of Super_set and Super_on
+        FLAGNUM a group of one-bit flags and one mask that holds a number (Super and Key_id of the
+                trigger areas): the flags set | the number, when the first flag is set
         SEWORK  Se_on Work_type: a work kind | (number << 8)
-        DOOR    Door_type: a door model, | DOOR_NOBU2
+        SEEDT   Se_on EDT: a sound number | (the on value << 8), the 3D flag
+        DOOR    Door_type: a door model, | NOBU2
         BIT     the bit index of Ck and Set: BIT(name) of the FLAG.H mask, or a ZAPPING_EVENT_n
                 name for FLAG_ZAPPING
         AOT     the payload of a SCE_FLAG_CHG trigger area (bank, bit, Set operator)
@@ -4515,7 +4518,9 @@ enum
     R_BIT,
     R_AOTBANK,
     R_AOTBIT,
-    R_AOTSET
+    R_AOTSET,
+    R_FLAGNUM,
+    R_SEEDT
 };
 
 typedef struct
@@ -4527,6 +4532,7 @@ typedef struct
 } ParamUse;
 
 #define AOT_ALL     "Aot_set,Aot_set_4p,Door_aot_set,Door_aot_set_4p,Item_aot_set,Item_aot_set_4p,Item_aot_set2,Aot_reset"
+#define AOT_AREA    "Aot_set,Aot_set_4p,Door_aot_set,Door_aot_set_4p,Item_aot_set,Item_aot_set_4p,Item_aot_set2"
 #define AOT_DATA    "Aot_set,Aot_set_4p,Aot_reset"
 #define ITEM_AOT    "Item_aot_set,Item_aot_set_4p,Item_aot_set2"
 #define DOOR_AOT    "Door_aot_set,Door_aot_set_4p"
@@ -4557,13 +4563,18 @@ static const ParamUse g_use[] = {
     {"Member_calc,Member_calc2", "Operator", "CALC", R_ENUM},
     {AOT_ALL, "Id", "SCE_ID", R_ENUM},
     {AOT_ALL, "Type", "SCE_TYPE", R_MASK},
+    {AOT_AREA, "nFloor", "AOT_FLOOR", R_MASK},
+    {AOT_AREA, "Super", "AOT_SUPER", R_FLAGNUM},
     {AOT_DATA, "Data0", NULL, R_AOTBANK},
     {AOT_DATA, "Data1", NULL, R_AOTBIT},
     {AOT_DATA, "Data2", NULL, R_AOTSET},
     {ITEM_AOT, "Action", "ITEM_ACTION", R_MASK},
+    {DOOR_AOT, "Dtex_type", "DOOR_TEX", R_ENUM},
     {DOOR_AOT, "Door_type", NULL, R_DOOR},
+    {DOOR_AOT, "Key_id", "DOOR_KEY_ID", R_FLAGNUM},
     {DOOR_AOT, "Key_type", "DOOR_KEY", R_ENUM},
     {"Obj_model_set", "Id", "OM_ID", R_ENUM},
+    {"Obj_model_set,Col_chg_set", "Cc_ctr", "TEX_CTR", R_MASK},
     {"Obj_model_set", "Be_flg", "OM_BE", R_MASK},
     {"Obj_model_set", "Attribute", "OM_ATTR", R_MASK},
     {"Obj_model_set", "Super", NULL, R_SUPER},
@@ -4571,7 +4582,9 @@ static const ParamUse g_use[] = {
     {"Sce_espr_task", "Work_kind", "WORK_KIND", R_ENUM},
     {"Speed_set", "Spd_type", "SPEED", R_ENUM},
     {"Se_on", "VAB", "SE_VAB", R_ENUM},
+    {"Se_on", "EDT", NULL, R_SEEDT},
     {"Se_on", "Work_type", NULL, R_SEWORK},
+    {"Sce_em_set,Sce_em_set2", "Ctr_flg", "SCE_FLG", R_MASK},
     {ESPR_ON, "Work_kind", NULL, R_PARTS},
     {"Parts_set", "Work_type", "PARTS_FIELD", R_ENUM},
     {"Super_set,Super_on", "Work_type", NULL, R_SUPER},
@@ -4654,12 +4667,13 @@ static void bind_uses(void)
         FLAG_STOP        STOP_*         (1UL << n) of G.Stop_flg, bit index 31 - n
         FLAG_ROOM_ENEMY  ROOM_EF_*      (1U << n) of the low USHORT Room_enemy_flg, bit index 31 - n
         FLAG_ROOM_ENEMY  ROOM_PF_*      (1U << n) of the high USHORT Room_player_flg, bit index 15 - n
+        FLAG_MESSAGE     MESS_FLG_*, MESS_ON  (1 << n) of Moji.Mess_flg, the low byte of the word: bit index 31 - n
         FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index itself (Flg_ck on the 64-bit
                                           Zapping_flg uses the same index as Ck)
 
     A script writes a mask name as BIT(name), or BIT(name << 16) for the high half of a word, so that
     the argument of BIT is always the mask of the 32-bit word. The bank numbers come from FLAG_BANK
-    in SCENARIO.H. The other banks have no names in the headers and stay numeric.
+    in SCENARIO.H. The other banks have no row here and stay numeric.
 */
 #define SHIFT_INDEX (-1)
 
@@ -4674,6 +4688,8 @@ static const FlagRow g_flagrows[] = {
     {"FLAG_SYSTEM", "SYS_", 0},
     {"FLAG_STATUS", "STAT_", 0},
     {"FLAG_STOP", "STOP_", 0},
+    {"FLAG_MESSAGE", "MESS_FLG_", 0},
+    {"FLAG_MESSAGE", "MESS_ON", 0},
     {"FLAG_ROOM_ENEMY", "ROOM_EF_", 0},
     {"FLAG_ROOM_ENEMY", "ROOM_PF_", 16},
     {"FLAG_ZAPPING", "ZAPPING_EVENT_", SHIFT_INDEX}
@@ -4798,7 +4814,7 @@ static void finish_headers(void)
 
 /*
     Public interface for the flag bit names (also used by the front end). The names are those of the
-    headers the last scd_load_headers or compile read. A bank is a FLAG_* number, a bit is the index
+    headers the last scd_load_headers or compile read. A bank is a number of group FLAG_BANK, a bit is the index
     that Ck and Set take (0-31 counted from the most significant bit of a word; 0-63 for FLAG_ZAPPING).
 */
 
@@ -4856,7 +4872,7 @@ int scd_flag_bit_name(int bank, int bit, char* out, size_t cap)
 }
 
 /*
-    Resolves a FLAG.H name (SYS_*, STAT_*, STOP_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*) to its bank
+    Resolves a FLAG.H name (SYS_*, STAT_*, STOP_*, MESS_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*) to its bank
     and bit index. *shift is the left shift a script applies to the name inside BIT() (0, or 16 for
     ROOM_PF_*), or -1 for a name that is already an index (ZAPPING_EVENT_*) and is written without
     BIT. Returns 1, or 0 for any other name.
@@ -5002,6 +5018,48 @@ static void put_num(Buf* b, long v)
     {
         buf_fmt(b, "0x%lX", v);
     }
+}
+
+/*
+    A group of one-bit flags and one mask that holds a number: the flags set in v OR'ed with the
+    number. Only when the first flag of the group is set, because the game does not read the number
+    without it. Returns 0 when v has a bit that no member covers.
+*/
+static int name_flagnum(int g, UINT v, Buf* out)
+{
+    UINT rest = v;
+    UINT num = 0;
+    int first = 1;
+    int i;
+    if (g < 0 || g_grp[g].n == 0 || !(v & (UINT)g_sym[g_grp[g].mem[0]].val))
+    {
+        return 0;
+    }
+    for (i = 0; i < g_grp[g].n; i++)
+    {
+        UINT m = (UINT)g_sym[g_grp[g].mem[i]].val;
+        if (popcount32(m) != 1)
+        {
+            num = v & m;
+            rest &= ~m;
+        }
+        else if (v & m)
+        {
+            buf_fmt(out, "%s%s", first ? "" : " | ", g_sym[g_grp[g].mem[i]].name);
+            first = 0;
+            rest &= ~m;
+        }
+    }
+    if (rest)
+    {
+        return 0;
+    }
+    if (num)
+    {
+        buf_str(out, " | ");
+        put_num(out, (long)num);
+    }
+    return 1;
 }
 
 typedef struct
@@ -5167,7 +5225,17 @@ static int name_value(const FCtx* c, const Field* f, int v, Buf* out)
         ok = name_enum(g, v, &t);
         break;
     case R_MASK:
-        ok = name_mask(g, (UINT)v, &t);
+        {
+            /* Ctr_flg of an enemy spawn holds Sce_flg bits only when Motion is nonzero. */
+            int motion = 0;
+            if (strcmp(u->field, "Ctr_flg") || (ctx_val(c, "Motion", &motion) && motion))
+            {
+                ok = name_mask(g, (UINT)v, &t);
+            }
+        }
+        break;
+    case R_FLAGNUM:
+        ok = name_flagnum(g, (UINT)v, &t);
         break;
     case R_PARTS:
         if (v < 0x80)
@@ -5217,6 +5285,15 @@ static int name_value(const FCtx* c, const Field* f, int v, Buf* out)
             {
                 buf_fmt(&t, " | (%d << 8)", v >> 8);
             }
+        }
+        break;
+    case R_SEEDT:
+        if ((v >> 8) == 1)
+        {
+            put_num(&t, v & 0xFF);
+            buf_str(&t, " | (");
+            ok = name_enum(group_find("ONOFF"), 1, &t);
+            buf_str(&t, " << 8)");
         }
         break;
     case R_DOOR:
@@ -7075,6 +7152,7 @@ static const char* use_hint(int rule)
     case R_SUPER: return "SUPER";
     case R_SUBPART: return "SUBPART";
     case R_SEWORK: return "SEWORK";
+    case R_SEEDT: return "SEEDT";
     case R_DOOR: return "DOOR";
     default: return NULL;
     }
@@ -7118,7 +7196,7 @@ static void pub_ops_build(void)
             p->size = f->size;
             p->kind = f->kind;
             p->group = f->use ? g_use[f->use - 1].group : NULL;
-            p->group_is_flags = f->use && g_use[f->use - 1].rule == R_MASK;
+            p->group_is_flags = f->use && (g_use[f->use - 1].rule == R_MASK || g_use[f->use - 1].rule == R_FLAGNUM);
             p->rule = f->use ? use_hint(g_use[f->use - 1].rule) : NULL;
         }
     }
@@ -7334,6 +7412,22 @@ static int cand_group(const char* gname, ScdCand* out, int max, int n)
     return n;
 }
 
+/* The one-bit members of a group; a mask of a number field is not a value to offer. */
+static int cand_flags(const char* gname, ScdCand* out, int max, int n)
+{
+    int g = group_find(gname);
+    int i;
+    for (i = 0; g >= 0 && i < g_grp[g].n; i++)
+    {
+        const Sym* s = &g_sym[g_grp[g].mem[i]];
+        if (popcount32((UINT)s->val) == 1)
+        {
+            n = cand_add(out, max, n, s->name, s->name, s->val, gname);
+        }
+    }
+    return n;
+}
+
 /* The index among the call parameters of the field called name, or -1. */
 static int param_index(const OpInfo* o, const char* name)
 {
@@ -7388,6 +7482,9 @@ int scd_field_candidates(const char* opname, int arg, const char* const* prev_ar
         u = &g_use[f->use - 1];
         switch (u->rule)
         {
+        case R_FLAGNUM:
+            n = cand_flags(u->group, out, max, n);
+            break;
         case R_ENUM:
         case R_MASK:
             n = cand_group(u->group, out, max, n);
@@ -7404,6 +7501,9 @@ int scd_field_candidates(const char* opname, int arg, const char* const* prev_ar
             break;
         case R_SEWORK:
             n = cand_group("WORK_KIND", out, max, n);
+            break;
+        case R_SEEDT:
+            n = cand_group("ONOFF", out, max, n);
             break;
         case R_DOOR:
             n = cand_group("DOOR_TYPE", out, max, n);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2A_SUB.C
  */
@@ -503,48 +504,48 @@ static ULONG Dm_eff(ENEMY_WORK* pEm)
     EF(pEm)->Dm_eff_rtn = 0;
     switch (EF(pEm)->Dm_wep)
     {
-    case 1:
-    case 12:
-    case 17:
-    case 19:
+    case ITEM_01:
+    case ITEM_12:
+    case ITEM_17:
+    case ITEM_19:
         break;
 
-    case 2: case 3: case 4:
-        Dm_eff_blood(pEm, 1, 0, 6, 0x1000, 3);
+    case ITEM_02: case ITEM_03: case ITEM_04:
+        Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1000, 3);
         break;
-    case 5: case 6:
-        Dm_eff_blood(pEm, 1, 0, 6, 0x1600, 3);
+    case ITEM_05: case ITEM_06:
+        Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1600, 3);
         break;
-    case 7:
-        Dm_eff_blood(pEm, 4, 0, 6, 0x1500, 3);
-        Dm_eff_blood(pEm, 2, 0, 6, 0x1400, 2);
+    case ITEM_07:
+        Dm_eff_blood(pEm, 4, 0, ESP_TYPE(6, 0), 0x1500, 3);
+        Dm_eff_blood(pEm, 2, 0, ESP_TYPE(6, 0), 0x1400, 2);
         break;
-    case 8:
-        Dm_eff_blood(pEm, 4, 0, 6, 0x1500, 3);
-        Dm_eff_blood(pEm, 4, 0, 6, 0x1400, 2);
+    case ITEM_08:
+        Dm_eff_blood(pEm, 4, 0, ESP_TYPE(6, 0), 0x1500, 3);
+        Dm_eff_blood(pEm, 4, 0, ESP_TYPE(6, 0), 0x1400, 2);
         break;
-    case 9:
-        Dm_eff_blood(pEm, 5, 5, 4, 0x1000, 3);
+    case ITEM_09:
+        Dm_eff_blood(pEm, 5, 5, ESP_TYPE(4, 0), 0x1000, 3);
         break;
-    case 10:
+    case ITEM_10:
         Dm_eff_flame(pEm);
         break;
-    case 11:
-        Dm_eff_blood(pEm, 5, 4, 9, 0x1500, 3);
+    case ITEM_11:
+        Dm_eff_blood(pEm, 5, 4, ESP_TYPE(1, 1), 0x1500, 3);
         break;
 
-    case 13:
-        Dm_eff_blood(pEm, 1, 0, 6, 0x1000, 3);
+    case ITEM_13:
+        Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1000, 3);
         break;
-    case 14:
+    case ITEM_14:
         Dm_eff_spark(pEm);
         break;
 
-    case 16:
-        Dm_eff_blood(pEm, 5, 5, 4, 0x1600, 3);
+    case ITEM_16:
+        Dm_eff_blood(pEm, 5, 5, ESP_TYPE(4, 0), 0x1600, 3);
         break;
 
-    case 15: case 18:
+    case ITEM_15: case ITEM_18:
         Dm_eff_0f(pEm);
     }
 }
@@ -584,7 +585,7 @@ static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG 
         pEsp = &Blood_tbl[i];
         pMat = &pParts[pEsp->Parts].Workm;
 
-        Esp_call(Id << 24 | Type << 16 | Zoom, pEm->Cdir_y + pEsp->Dir_y, pMat, pEsp);
+        Esp_call(ESP_BIT(Id, Type, Zoom), pEm->Cdir_y + pEsp->Dir_y, pMat, pEsp);
     }
 }
 
@@ -594,7 +595,7 @@ static VOID Dm_eff_0f(ENEMY_WORK* pEm)
     {
     case 0:
         EF(pEm)->Damage_no = pEm->Damage_no;
-        Dm_eff_blood(pEm, 1, 0, 6, 0x1000, 3);
+        Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1000, 3);
         EF(pEm)->Dm_eff_func = Dm_eff_0f;
         EF(pEm)->Dm_eff_rtn++;
         return;
@@ -604,7 +605,7 @@ static VOID Dm_eff_0f(ENEMY_WORK* pEm)
         pEm->Damage_no = EF(pEm)->Damage_no;
         if (G.Key & KEY_AIM_FIRE)
         {
-            Dm_eff_blood(pEm, 1, 0, 6, 0x1000, 3);
+            Dm_eff_blood(pEm, 1, 0, ESP_TYPE(6, 0), 0x1000, 3);
         }
         pEm->Damage_no = EF(pEm)->Damage_old;
         if (EF(pEm)->Dm_eff_rtn == 10)
@@ -623,7 +624,7 @@ static VOID Dm_eff_disp(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG Z
     while (No-- > 0)
     {
         pMat = &pParts[pEsp->Parts].Workm;
-        Esp_call(Id << 24 | Type << 16 | (Zoom + Rnd() * 2), pEm->Cdir_y + pEsp->Dir_y, pMat, pEsp);
+        Esp_call(ESP_BIT(Id, Type, Zoom + Rnd() * 2), pEm->Cdir_y + pEsp->Dir_y, pMat, pEsp);
         pEsp++;
     }
 }
@@ -639,7 +640,7 @@ static VOID Dm_eff_flame(ENEMY_WORK* pEm)
     for (No = 0; No < 7; No++)
     {
         pMat = &pParts[pEsp->Parts].Workm;
-        Esp_call(0x5040000 | pEsp->Dir_y, pEm->Cdir_y, pMat, pEsp);
+        Esp_call(ESP_BIT(0x05, ESP_TYPE(4, 0), pEsp->Dir_y), pEm->Cdir_y, pMat, pEsp);
         pEsp++;
     }
 }
@@ -663,7 +664,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
             if (!(EF(pEm)->pEsp2->Next_flg & 2))
             {
                 pMat = &pParts[EF(pEm)->pEsp2->Parts].Workm;
-                Esp_call(0x6001000 | Rnd() << 1, 0, pMat, EF(pEm)->pEsp2);
+                Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), 0x1000 | Rnd() << 1), 0, pMat, EF(pEm)->pEsp2);
             }
             if (EF(pEm)->pEsp2->Next_flg & 1)
             {

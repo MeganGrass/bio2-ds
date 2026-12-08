@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE_AT.H
  */
@@ -22,8 +23,8 @@ extern SCE_AT_FUNC Sce_at_jump_tbl[15];       // AOT handler table, indexed by S
 
 /*
     tests every registered AOT whose Type shares a bit with attribute, on pEm's floor, against
-    pEm (also stored in G.pEm). SCE_UNDER AOTs are tested at pEm's position (sets U_atari);
-    SCE_FRONT ones 620 units in front (sets F_atari). auto_flg selects SCE_MANUAL (action
+    pEm (also stored in G.pEm). SAT_UNDER AOTs are tested at pEm's position (sets U_atari);
+    SAT_FRONT ones 620 units in front (sets F_atari). auto_flg selects SAT_MANUAL (action
     button) or 0: with auto_flg == 0, every hit's handler is called and 0 is returned; with
     auto_flg != 0, only the first hit with a nonzero Id is handled and its result is returned.
 */
@@ -49,8 +50,8 @@ ULONG Sce_Door(VOID* pAot);
 VOID Key_lost(VOID);
 
 /*
-    item pickup (AOT 0x02): returns 1 if the player picks it up with an animation (Free bit
-    ITEM_ACTION_KNEEL), 0 if the status screen opens directly.
+    item pickup (AOT 0x02): returns 1 if the player picks it up with an animation (ITEM_ACTION_KNEEL
+    in Action), 0 if the status screen opens directly.
 */
 ULONG Sce_Item(VOID* pAot);
 
@@ -67,7 +68,7 @@ ULONG Sce_Message(VOID* pAot);
 
 /*
     starts a script event (AOT 0x05) on task slot Data0, using the byte at offset 3 as the
-    event number; does nothing while Stop_flg bit 0x2000000 is set.
+    event number; does nothing while STOP_ROOM_TRANS is set.
 */
 ULONG Sce_Event(VOID* pAot);
 
@@ -114,7 +115,7 @@ VOID Item_box_entrance(VOID);
 /*
     damages the checked work by Data1 (AOT 0x0B). if Life drops below 0 it goes to routine 3;
     otherwise to routine 2 with Routine_1 = Data0, knocked away from the centre of pCAot's box,
-    with pad vibration. skipped while Damage_cnt bit 7 is set; Status_flg bit 1 absorbs one
+    with pad vibration. skipped while Damage_cnt bit 7 is set; STATUS_FLG_JUST_HIT absorbs one
     hit. returns 1.
 */
 ULONG Sce_Damage(VOID* pAot);
@@ -136,7 +137,7 @@ ULONG Sce_Hikidashi(VOID* pAot);
     (nothing is consumed when Item_work[10] holds item 0x30). for the close-up, started at
     0x23, other steps count down once per call to 5, which opens the status screen on the item
     inside; step 4 waits for it to close, then unlocks the camera and clears the drawer
-    model's Be_flg bits 0x11.
+    model's Be_flg bits OM_ENABLED | OM_FORCE_DRAW.
 */
 VOID Hikidashi_entrance(VOID);
 

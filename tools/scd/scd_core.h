@@ -18,7 +18,7 @@
     Conventions
 
         - Every function takes memory buffers, never file names, except the header search that
-          reads SCENARIO.H, SCD_DEF.H, FLAG.H, CONTROLLER.H and SCD_OP.H from disk.
+          reads SCENARIO.H, SCD_DEF.H, FLAG.H, PAD_DEF.H and SCD_OP.H from disk.
         - A function returns 0 on success, SCD_E_FAIL (-1) when the input is at fault (the reason
           is in the diagnostics), or SCD_E_FATAL (-2) when the library ran out of memory or hit an
           internal error (the reason is in scd_last_fatal()). After SCD_E_FATAL the library is
@@ -135,7 +135,7 @@ void scd_reset_headers(void);
     directory (SCD_DEF.H and SCD_OP.H, tools\scd).
 */
 
-/* Loads SCENARIO.H, SCD_DEF.H (with FLAG.H, CONTROLLER.H) and SCD_OP.H. Returns how many were not found. */
+/* Loads SCENARIO.H, SCD_DEF.H (with FLAG.H, PAD_DEF.H) and SCD_OP.H. Returns how many were not found. */
 int scd_load_headers(const char* dir);
 int scd_load_headers_ex(const char* dir, ScdDiagList* dg);
 
@@ -396,7 +396,7 @@ int scd_group_find(const char* name);
 int scd_eval(const char* expr, long* v, ScdDiag* err);
 
 /*
-    Flag bit names (SYS_*, STAT_*, STOP_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*). A bank is a FLAG_* number
+    Flag bit names (SYS_*, STAT_*, STOP_*, MESS_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*). A bank is a FLAG_BANK number
     of SCENARIO.H, a bit is the index Ck and Set take (0-31 counted from the most significant bit of a
     word; 0-63 for FLAG_ZAPPING). These need the headers loaded; compiling or decompiling loads them.
 */

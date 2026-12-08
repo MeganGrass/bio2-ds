@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM36.H
  */
@@ -29,12 +30,12 @@
 #endif
 
 /*
-    per-frame update, skipped while Stop_flg bit 29 is set: runs the damage
+    per-frame update, skipped while STOP_ENEMY_MOVE is set: runs the damage
     timers, the Routine_0 handler, the eye scroll, quake, pending-death
     effects, sequence sound and the mouth routine (Em37_K on parts[2]), turns
     parts[1] toward the player and updates the hit boxes. the closing
     Oba_ck_hit(player, body) returns 0 without pushing while the body has
-    Be_flg bit 2, which Em36_Init sets
+    EM_BE_FALLING, which Em36_Init sets
 */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 

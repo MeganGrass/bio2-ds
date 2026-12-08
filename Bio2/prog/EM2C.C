@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2C.C
  */
@@ -28,10 +29,10 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     *(LONG*)&pEm->Routine_0 = 1;
-    Joint_move(pEm, Kan, Seq, 0x1000);
+    Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
 
     pEm->Damage_cnt = 0x80;
-    pEm->Be_flg |= 0x44A;
+    pEm->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_OBJ_INTERACT | KAGE_MASK);
 
     Kage_work_set(&pEm->pKage_work, 0, 0, 0, &pEm->Pos_x);
     Em2c_esp_set(pEm);
@@ -48,10 +49,10 @@ static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         pEm->Routine_1++;
-        *(LONG*)&pEm->Move_no = 0;
+        SET_MOVE(pEm, 0, 0, 0);
 
     case 1:
-        pEm->Routine_1 += Joint_move(pEm, Kan, Seq, 0x1000);
+        pEm->Routine_1 += Joint_move(pEm, Kan, Seq, JOINT_LATE(JOINT_FWD, 0x1000));
 
     case 2:
         break;
@@ -67,16 +68,16 @@ static VOID Em2c_esp_set(ENEMY_WORK* pEm)
     Sv.vx = 0;
     Sv.vy = 0;
     Sv.vz = 0;
-    Esp_call(0x5011600, 0, &pP_ptr[0].Workm, &Sv);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(1, 0), 0x1600), 0, &pP_ptr[0].Workm, &Sv);
     Sv.vx = 0;
     Sv.vy = 500;
     Sv.vz = 0;
     Sv.vx = 0;
     Sv.vy = 200;
     Sv.vz = 0;
-    Esp_call(0x5011600, 0, &pP_ptr[1].Workm, &Sv);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(1, 0), 0x1600), 0, &pP_ptr[1].Workm, &Sv);
     Sv.vx = 0;
     Sv.vy = 0;
     Sv.vz = -100;
-    Esp_call(0x5011200, 0, &pP_ptr[2].Workm, &Sv);
+    Esp_call(ESP_BIT(0x05, ESP_TYPE(1, 0), 0x1200), 0, &pP_ptr[2].Workm, &Sv);
 }

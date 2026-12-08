@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\ESP.C
  */
@@ -23,6 +24,7 @@
 #include "MAIN.H"
 #include "ROOM.H"
 #include "DEF\FILECODE.H"
+#include "DEF\FLAG.H"
 
 // per-routine-index dispatch table for the ESP routine fields
 CODE_PTR Esp_tblj[96] =
@@ -336,8 +338,8 @@ static VOID Esp_data_set1(ULONG* plong, ULONG* ptr)
 
 UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;   // effect id (top byte of bit)
-    ULONG tp = (UCHAR)(bit >> 16);   // type byte: & 7 selects the move table, >> 3 offsets the CLUT
+    ULONG id = bit >> ESP_ID_SHIFT;   // effect id (top byte of bit)
+    ULONG tp = (UCHAR)(bit >> ESP_TYPE_SHIFT);   // type byte, see ESP_TYPE()
     ULONG* pData;      // effect data block (pEspdt[id])
     ULONG* pMove;      // move table of the selected type, then its first group
     ULONG nseq;        // number of move groups (one slot each)
@@ -352,7 +354,7 @@ UCHAR Esp_call(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 
     pData = pEspdt[id];
     pMove = pEspmv[id];
-    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & 7))));
+    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & ESP_TYPE_MOVE))));
     nseq = *pMove & 0xFFFF;
     pMove = pMove + 1;                      // step past the group count word
     sprg_ofs = (*pData & 0xFFFF) * 4 + 4;    // the sprite group list follows the header at pData + sprg_ofs halfwords
@@ -389,7 +391,7 @@ found:
         ESP_WORD(pEsp->Hot_x) = 0;
         ESP_WORD(pEsp->Hot_z) = 0;
     }
-    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> 3) * 0x40);
+    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> ESP_TYPE_CLUT_SHIFT) * 0x40);
     ESP_WORD(pEsp->Pos_x) = 0;
     ESP_WORD(pEsp->Pos_z) = bit << 16;    // Pos_z = 0, Mag = low half of bit
     ESP_WORD(pEsp->Old_x) = 0;
@@ -441,8 +443,8 @@ found_child:
 
 UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv)
 {
-    ULONG id = bit >> 24;   // effect id (top byte of bit)
-    ULONG tp = (UCHAR)(bit >> 16);   // type byte: & 7 selects the move table, >> 3 offsets the CLUT
+    ULONG id = bit >> ESP_ID_SHIFT;   // effect id (top byte of bit)
+    ULONG tp = (UCHAR)(bit >> ESP_TYPE_SHIFT);   // type byte, see ESP_TYPE()
     ULONG* pData;      // effect data block (pEspdt[id])
     ULONG* pMove;      // move table of the selected type, then its first group
     ULONG nseq;        // number of move groups (one slot each)
@@ -457,7 +459,7 @@ UCHAR Esp_call3D(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec, SVECTOR* ds
 
     pData = pEspdt[id];
     pMove = pEspmv[id];
-    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & 7))));
+    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & ESP_TYPE_MOVE))));
     nseq = *pMove & 0xFFFF;
     pMove = pMove + 1;                      // step past the group count word
     sprg_ofs = (*pData & 0xFFFF) * 4 + 4;    // the sprite group list follows the header at pData + sprg_ofs halfwords
@@ -494,7 +496,7 @@ found:
         ESP_WORD(pEsp->Hot_x) = 0;
         ESP_WORD(pEsp->Hot_z) = 0;
     }
-    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> 3) * 0x40);
+    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> ESP_TYPE_CLUT_SHIFT) * 0x40);
     ESP_WORD(pEsp->Pos_x) = 0;
     ESP_WORD(pEsp->Pos_z) = bit << 16;    // Pos_z = 0, Mag = low half of bit
     ESP_WORD(pEsp->Old_x) = 0;
@@ -550,8 +552,8 @@ found_child:
 
 UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec, SVECTOR* dsv)
 {
-    ULONG id = bit >> 24;   // effect id (top byte of bit)
-    ULONG tp = (UCHAR)(bit >> 16);   // type byte: & 7 selects the move table, >> 3 offsets the CLUT
+    ULONG id = bit >> ESP_ID_SHIFT;   // effect id (top byte of bit)
+    ULONG tp = (UCHAR)(bit >> ESP_TYPE_SHIFT);   // type byte, see ESP_TYPE()
     ULONG* pData;      // effect data block (pEspdt[id])
     ULONG* pMove;      // move table of the selected type, then its first group
     ULONG nseq;        // number of move groups (one slot each)
@@ -566,7 +568,7 @@ UCHAR Esp_call3D2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec, SVECT
 
     pData = pEspdt[id];
     pMove = pEspmv[id];
-    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & 7))));
+    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & ESP_TYPE_MOVE))));
     nseq = *pMove & 0xFFFF;
     pMove = pMove + 1;                      // step past the group count word
     sprg_ofs = (*pData & 0xFFFF) * 4 + 4;    // the sprite group list follows the header at pData + sprg_ofs halfwords
@@ -603,7 +605,7 @@ found:
         ESP_WORD(pEsp->Hot_x) = 0;
         ESP_WORD(pEsp->Hot_z) = 0;
     }
-    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> 3) * 0x40);
+    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> ESP_TYPE_CLUT_SHIFT) * 0x40);
     ESP_WORD(pEsp->Pos_x) = 0;
     ESP_WORD(pEsp->Pos_z) = bit << 16;    // Pos_z = 0, Mag = low half of bit
     ESP_WORD(pEsp->Old_x) = 0;
@@ -659,8 +661,8 @@ found_child:
 
 UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;   // effect id (top byte of bit)
-    ULONG tp = (UCHAR)(bit >> 16);   // type byte: & 7 selects the move table, >> 3 offsets the CLUT
+    ULONG id = bit >> ESP_ID_SHIFT;   // effect id (top byte of bit)
+    ULONG tp = (UCHAR)(bit >> ESP_TYPE_SHIFT);   // type byte, see ESP_TYPE()
     ULONG* pData;      // effect data block (pEspdt[id])
     ULONG* pMove;      // move table of the selected type, then its first group
     ULONG nseq;        // number of move groups (one slot each)
@@ -675,7 +677,7 @@ UCHAR Esp_call2(ULONG bit, ULONG dir_y_id2, MATRIX* pmat, SVECTOR* svec)
 
     pData = pEspdt[id];
     pMove = pEspmv[id];
-    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & 7))));
+    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & ESP_TYPE_MOVE))));
     nseq = *pMove & 0xFFFF;
     pMove = pMove + 1;                      // step past the group count word
     sprg_ofs = (*pData & 0xFFFF) * 4 + 4;    // the sprite group list follows the header at pData + sprg_ofs halfwords
@@ -712,7 +714,7 @@ found:
         ESP_WORD(pEsp->Hot_x) = 0;
         ESP_WORD(pEsp->Hot_z) = 0;
     }
-    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> 3) * 0x40);
+    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> ESP_TYPE_CLUT_SHIFT) * 0x40);
     ESP_WORD(pEsp->Pos_x) = 0;
     ESP_WORD(pEsp->Pos_z) = bit << 16;    // Pos_z = 0, Mag = low half of bit
     ESP_WORD(pEsp->Old_x) = 0;
@@ -764,8 +766,8 @@ found_child:
 
 UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 {
-    ULONG id = bit >> 24;   // effect id (top byte of bit)
-    ULONG tp = (UCHAR)(bit >> 16);   // type byte: & 7 selects the move table, >> 3 offsets the CLUT
+    ULONG id = bit >> ESP_ID_SHIFT;   // effect id (top byte of bit)
+    ULONG tp = (UCHAR)(bit >> ESP_TYPE_SHIFT);   // type byte, see ESP_TYPE()
     ULONG* pData;      // effect data block (pEspdt[id])
     ULONG* pMove;      // move table of the selected type, then its first group
     ULONG nseq;        // number of move groups (one slot each)
@@ -780,7 +782,7 @@ UCHAR Esp_call3(ULONG bit, LONG dir_y, MATRIX* pmat, SVECTOR* svec)
 
     pData = pEspdt[id];
     pMove = pEspmv[id];
-    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & 7))));
+    pMove = (ULONG*)((UCHAR*)pMove + 4 * (*(USHORT*)((UCHAR*)pMove + 2 * (tp & ESP_TYPE_MOVE))));
     nseq = *pMove & 0xFFFF;
     pMove = pMove + 1;                      // step past the group count word
     sprg_ofs = (*pData & 0xFFFF) * 4 + 4;    // the sprite group list follows the header at pData + sprg_ofs halfwords
@@ -817,7 +819,7 @@ found:
         ESP_WORD(pEsp->Hot_x) = 0;
         ESP_WORD(pEsp->Hot_z) = 0;
     }
-    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> 3) * 0x40);
+    pEsp->Clut = (USHORT)(((ESP_DATA_HDR*)pData)->Clut + (tp >> ESP_TYPE_CLUT_SHIFT) * 0x40);
     ESP_WORD(pEsp->Pos_x) = 0;
     ESP_WORD(pEsp->Pos_z) = bit << 16;    // Pos_z = 0, Mag = low half of bit
     ESP_WORD(pEsp->Old_x) = 0;
@@ -937,12 +939,12 @@ VOID Esp_die(VOID)
         }
         else if (pEsp->Id == 5)
         {
-            if (pEsp->Type == 2)
+            if (pEsp->Type == ESP_TYPE(2, 0))
             {
                 flg = 0;
             }
 
-            if (pEsp->Type == 3)
+            if (pEsp->Type == ESP_TYPE(3, 0))
             {
                 flg = 0;
             }
@@ -1103,9 +1105,9 @@ VOID Esp_move(VOID)
     ESP_WORK* pBeg = Esp;          // first pool slot
     ESP_WORK* pEnd = &Esp[96];     // one past the last pool slot
 
-    if (G.Stop_flg & 0x10000000)
+    if (G.Stop_flg & STOP_ESP_FX)
     {
-        // Stop_flg bit 28: only Ids 0x1A, 0x1C, 0x28, 0x15, 0x16 (and 1 in pass 1) run
+        // STOP_ESP_FX: only Ids 0x1A, 0x1C, 0x28, 0x15, 0x16 (and 1 in pass 1) run
         pESP = pBeg;
         do
         {

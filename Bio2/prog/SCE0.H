@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE0.H
  */
@@ -103,7 +104,7 @@ ULONG Em_kind_search(ULONG Id);
 /*
     finds the em_se_tbl pair that holds Se_tmp0 (and Se_tmp1 when that is
     nonzero), in either order, stores its index in G.Em_se_set_no and sets
-    Be_flg 0x2000 on the live enemies (G.pEnemy[1] on) whose Se_type is the
+    EM_BE_SND_RELATED on the live enemies (G.pEnemy[1] on) whose Se_type is the
     key matching the pair's second member. G.Em_se_set_no is 0xFF when both
     keys are 0 or no pair matches
  */
@@ -119,7 +120,7 @@ VOID Sce_rnd_set(VOID);
     clears Be_flg and Free0 of the 32 object model slots, then gives each
     room object model the current tpage/clut and maps its TIM. a model with
     the same TIM as the previous one copies that slot's tpage/clut; one whose
-    TIM pointer equals the room base gets Be_flg 0x80000000 instead
+    TIM pointer equals the room base gets Be_flg OM_SLOT_FREED instead
  */
 VOID Sce_model_init(VOID);
 
@@ -138,8 +139,8 @@ VOID Sce_work_clr_at(VOID);
 /*
     room-change reset: idles task slots 0..9, empties the AOT list, resets
     the room flags, the enemy model and sound caches, the colour-change count
-    and Cd.Vol, sets all Pri_be_flg words to ones, and clears player Be_flg
-    0x400 and the high four Type bits
+    and Cd.Vol, sets all Pri_be_flg words to ones, and clears the player's
+    KAGE_MASK and the high four Type bits
  */
 VOID Sce_work_clr_set(VOID);
 
@@ -165,7 +166,7 @@ VOID Event_exec(ULONG Task_level, ULONG Evt_no);
 
 /*
     for each of the Cc_work.Ccol_no colour-change records, calls
-    Col_chg_init when Cc_ctr bit 0x80 is set, else Tex_chg_init when bit
+    Col_chg_init when Cc_ctr bit COL_CHG is set, else Tex_chg_init when bit
     0x40 is set
  */
 VOID Sce_col_chg_init(VOID);
@@ -197,7 +198,7 @@ VOID Sce_fade_chk(VOID);
 INT Stage_room_to_mapno(INT Stage_no, INT Room_no);
 
 /*
-    room load: when SYS_EX_BATTLE is set, sets or clears Common_flg bit 0xFF
+    room load: when SYS_EX_BATTLE is set, sets or clears COMMON_FLG_255
     according to whether the room's Map_flg bit is clear. then resets the
     scenario work, runs event 0 of the init script (pScdx, task 0) and of the
     main script (pScd, task 1) for one scheduler pass, and runs the sound,
@@ -206,7 +207,7 @@ INT Stage_room_to_mapno(INT Stage_no, INT Room_no);
 VOID Sce_scheduler_set(VOID);
 
 /*
-    per frame: re-applies the room fade, then, unless Stop_flg bit 0x2000000
+    per frame: re-applies the room fade, then, unless STOP_ROOM_TRANS
     is set, starts event 1 of the room script on task 0 and runs the tasks
  */
 VOID Sce_scheduler(VOID);

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\SCE2.H
  */
@@ -40,8 +41,8 @@ extern UCHAR Itp_check_sum[]; // checksum of each item picture, indexed by item 
     requests SE through Snd_se_stad (bank = byte 1, SE number and 3D flag =
     low and high byte of halfword +2) at the x/y/z offset in the record,
     relative to the work picked by halfword +4 (kind in the low byte, number
-    in the high byte). WORK_TYPE_POSITION uses the offset alone; kinds above
-    WORK_TYPE_OBJECT leave the work pointer unset
+    in the high byte). NO_WK uses the offset alone; kinds above
+    OM_WK leave the work pointer unset
  */
 ULONG Se_on(SCE_TASK* pSce);
 
@@ -87,7 +88,7 @@ ULONG Sce_espr_kill2(SCE_TASK* pSce);
 
 /*
     kills all effects attached to the matrix selected by bytes 1 and 2, or
-    every effect when byte 1 is WORK_TYPE_ALL
+    every effect when byte 1 is ALL_WK
  */
 ULONG Sce_espr_task(SCE_TASK* pSce);
 
@@ -98,7 +99,7 @@ ULONG Sce_espr_task(SCE_TASK* pSce);
 ULONG Sce_espr_control(SCE_TASK* pSce);
 
 /*
-    returns a matrix. without bit 7, Work_kind is a WORK_TYPE_*: GsIDMATRIX,
+    returns a matrix. without bit 7, Work_kind is a work kind (NO_WK .. ALL_WK): GsIDMATRIX,
     player, sub-player, enemy Work_no or object Work_no. with bit 7, it is the
     work matrix of part (Work_kind & 0x1F) of the player, sub-player or enemy
     Work_no, chosen by bits 5..6. other values set no return value or leave
@@ -114,7 +115,7 @@ ULONG Plc_motion(SCE_TASK* pSce);
 
 /*
     sends the work to a destination point with scenario routine byte 2 (not
-    re-armed when SCE_FLG_HOLD_STEP is set and Routine_1 already matches), and
+    re-armed when SCE_FLG_LOOP_ON is set and Routine_1 already matches), and
     stores Set_flg_no (byte 3). for the walk, run, back, slow-back and turn
     routines Sce_free0, the turn rate, comes from column 1 of the matching
     SPL_TBL.H table, row Id + 0x10 for Id < 0x10, else Id - 0x40. clears
@@ -139,7 +140,7 @@ ULONG Plc_gun_eff(SCE_TASK* pSce);
 /*
     sets the work's Neck_flg for neck mode byte 1, stores the three Neck_point
     values (their meaning depends on the mode) and the neck turn steps in part
-    8's Free[6]. for PLC_NECK_TRACE the first two
+    8's Free[6]. for NECK_TRACE the first two
     values are a work type and enemy number, turned into a G.pEnemy index in
     Neck_point_x, with Neck_point_y set to -0x8000
  */
@@ -147,7 +148,7 @@ ULONG Plc_neck(SCE_TASK* pSce);
 
 /*
     returns the work to Routine_0 1, clears Neck_flg and clears Type bits
-    0x5000; for Id < 0x10 clears Type bits 12..15 as well
+    EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF; for Id < 0x10 clears Type bits 12..15 as well
  */
 ULONG Plc_ret(SCE_TASK* pSce);
 
@@ -211,9 +212,9 @@ ULONG Sce_bgm_control(SCE_TASK* pSce);
 ULONG Sce_bgmtbl_set(SCE_TASK* pSce);
 
 /*
-    starts fade channel byte 1 with Fade_set (priority 7) over a 320x240
-    rectangle. for a nonzero step the start brightness is 0 when positive and
-    step + 0x8000 when negative
+    starts fade slot byte 1 with Fade_set (blend byte 2, colour mask byte 3,
+    priority 7) over a 320x240 rectangle. for a nonzero step the start
+    brightness is 0 when positive and step + 0x8000 when negative
  */
 ULONG Sce_fade_set(SCE_TASK* pSce);
 
@@ -279,7 +280,7 @@ ULONG Mizu_div_set(SCE_TASK* pSce);
 ULONG Keep_Item_ck(SCE_TASK* pSce);
 
 /*
-    returns the comparison (CMP_* in byte 1) of the equipped slot's quantity
+    returns the comparison (EQ .. AND in byte 1) of the equipped slot's quantity
     (0 with nothing equipped) against byte 2
  */
 ULONG Sce_Item_cmp(SCE_TASK* pSce);
@@ -371,7 +372,7 @@ ULONG Splc_ret(SCE_TASK* pSce);
 
 /*
     hands the partner to the script: scenario routine 6, neck linked to itself
-    and locked, Type bits 0x5000 set and 0x400 cleared, STAT_SUB_PLAYER
+    and locked, EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF set and EM_TYPE_AUTO_FLG cleared, STAT_SUB_PLAYER
     cleared, Life and Max_life -1
  */
 ULONG Splc_sce(SCE_TASK* pSce);
@@ -413,7 +414,7 @@ ULONG Col_chg_set(SCE_TASK* pSce);
 ULONG Plc_heal(SCE_TASK* pSce);
 
 /*
-    requests the status screen with St.St_type 4 and St.dm00 = byte 1 (the
+    requests the status screen with ST_TYPE_MAP_HINT and St.dm00 = byte 1 (the
     room the map screen highlights)
  */
 ULONG St_map_hint(SCE_TASK* pSce);

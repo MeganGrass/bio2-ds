@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM22_SUB.C
  */
@@ -194,7 +195,7 @@ static VOID Wall_turn_init(ENEMY_WORK* pEm)
         }
     }
     EF->Wall_dir_new = Dir ^ 2;
-    pEm->Be_flg |= 8;
+    pEm->Be_flg |= SC_AT;
 }
 
 static VOID Wall_turning(ENEMY_WORK* pEm)
@@ -240,7 +241,7 @@ static VOID Wall_turn_end(ENEMY_WORK* pEm)
     Add_dir.vx = Axis_add_tbl[Axis][EF->Wall_dir_new][0];
     Add_dir.vy = Axis_add_tbl[Axis][EF->Wall_dir_new][1];
     Add_dir.vz = Axis_add_tbl[Axis][EF->Wall_dir_new][2];
-    pEm->Be_flg &= ~8;
+    pEm->Be_flg &= ~SC_AT;
 }
 
 static LONG Em22_wall_hosei(ENEMY_WORK* pEm, SVECTOR* pFront_pos)
@@ -417,7 +418,7 @@ static VOID Shadow_move(ENEMY_WORK* pEm)
 
         pKage->pPos = (VECTOR*)pParts[2].Workm.t;
 
-        pEm->Be_flg |= 0xA;
+        pEm->Be_flg |= (EM_BE_DYING | SC_AT);
         pEm->Timer1 = 0;
         EF->Kage_Rno++;
 
@@ -439,7 +440,7 @@ static VOID Shadow_move(ENEMY_WORK* pEm)
     }
     if (pEm->Life > 0 && !(Rnd() & 0x1F))
     {
-        Esp_call(0x150800, 0, &pParts[9].Workm, &Svec);
+        Esp_call(ESP_BIT(0x00, ESP_TYPE(5, 2), 0x800), 0, &pParts[9].Workm, &Svec);
     }
 }
 
@@ -663,37 +664,37 @@ static INT Blood_move(ENEMY_WORK* pEm, WEP_BLOOD* pWb, ULONG Front_flg)
         Bp_no = Rnd() & (Range - 1);
         pBd = &Blood_point_tbl[Ofs + Bp_no];
 
-        Esp_call((pWb->Id << 24) | (pWb->Type << 16) | pWb->Zoom, 0, &pParts[pBd->Parts_no].Workm, pBd);
+        Esp_call(ESP_BIT(pWb->Id, pWb->Type, pWb->Zoom), 0, &pParts[pBd->Parts_no].Workm, pBd);
     }
 
     EF->Dm_eff_rtn = 0;
     switch (EF->Wep_no)
     {
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 12:
-    case 13:
-    case 15:
-    case 18:
+    case ITEM_01:
+    case ITEM_02:
+    case ITEM_03:
+    case ITEM_04:
+    case ITEM_05:
+    case ITEM_06:
+    case ITEM_07:
+    case ITEM_08:
+    case ITEM_09:
+    case ITEM_12:
+    case ITEM_13:
+    case ITEM_15:
+    case ITEM_18:
         break;
-    case 11:
+    case ITEM_11:
         if ((UCHAR)pParts->Poly_rgb != 0x48)
         {
             Color_chg(pEm, 0x16, 0x58, 0x58, 0x58);
         }
         break;
 
-    case 14:
+    case ITEM_14:
         Dm_eff_spark(pEm);
 
-    case 10: case 16: case 17: case 19:
+    case ITEM_10: case ITEM_16: case ITEM_17: case ITEM_19:
         Color_chg(pEm, 0x16, 0x48, 0x48, 0x48);
         break;
     }
@@ -719,7 +720,7 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm)
         if (!(pEsp2->Next_flg & 2))
         {
             pMat = &pParts[pEsp2->Parts].Workm;
-            Esp_call(0x6000000 | (Rnd() * 2 + 0x1000), 0, pMat, pEsp2);
+            Esp_call(ESP_BIT(0x06, ESP_TYPE(0, 0), Rnd() * 2 + 0x1000), 0, pMat, pEsp2);
         }
         has_next = pEsp2->Next_flg & 1;
 
@@ -738,29 +739,29 @@ static VOID Gunarea_chg(ENEMY_WORK* pEm, ULONG Id)
     switch (Id)
     {
     case 0:
-        pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x10000000;
+        pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | EM_BE_HIT_PART2;
         break;
     case 1:
-        pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x18000000;
+        pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | (EM_BE_HIT_PART1 | EM_BE_HIT_PART2);
         break;
     case 2:
-        pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x08000000;
+        pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | EM_BE_HIT_PART1;
         break;
     case 3:
-        pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x0C000000;
+        pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
         break;
     case 4:
-        if (G.Player.Type == 7 || G.Player.Type == 8)
+        if (G.Player.Type == ITEM_07 || G.Player.Type == ITEM_08)
         {
-            pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x0C000000;
+            pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
         }
         else
         {
-            pEm->Be_flg = (pEm->Be_flg & 0xE3FFFFFF) | 0x04000000;
+            pEm->Be_flg = (pEm->Be_flg & ~EM_BE_HIT_PART_MASK) | EM_BE_HIT_PART0;
         }
         break;
     case 5:
-        pEm->Be_flg &= 0xE3FFFFFF;
+        pEm->Be_flg &= ~EM_BE_HIT_PART_MASK;
         break;
     }
 }

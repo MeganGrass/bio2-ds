@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\DOOR.H
  */
@@ -69,7 +70,7 @@ struct tagDOOR_WORK
     UCHAR Parts_num;
     ULONG* pKan_t_ptr;
     SHORT Water;
-    USHORT Type;          // Ctr2 value that changes the OT select (Attribute2 0x400)
+    USHORT Type;          // Ctr2 value that changes the OT select (DOOR_ATTR2_OT_SWITCH)
     ULONG Sca_info;
     VOID* pSca_hit_data;
     SHORT Sca_old_x;
@@ -78,7 +79,7 @@ struct tagDOOR_WORK
     SVECTOR Super_vector;
     USHORT Attribute2;    // door model flags, see DOOR_ATTR2_* below
     USHORT Model_no;      // TMD model index
-    USHORT Free;          // brightness ramp counter (attr 0x100)
+    USHORT Free;          // brightness ramp counter (DOOR_ATTR2_FRAME_ANIM)
     USHORT Free2;         // current brightness (0..0x100)
 };
 
@@ -205,18 +206,25 @@ typedef ULONG DOOR_PACKET_HALF[0x1400];     // double-buffered prepacket area: t
 extern DOOR_WORK* pDwork[10]; // door work slot pointers, set by Door_init
 
 // tagDOOR_WORK.Attribute2 bits
-// bit 4 (0x10): Door_model_set parents the slot to the Workm of slot (bits 0-3) instead of GsWSMATRIX
-#define DOOR_ATTR2_SUBDIV_ACTIVE   0x0020  // enables vertex subdivision (DivideGT3) for this door's polygons
-// bits 6-7 (0x40/0x80) form a 2-bit ordering table select: 0x40 = G.pOt2 at OTZ >> 12; 0x80 = G.pOt1
-// from entry 511 at OTZ >> 7; 0xC0 = G.pOt1 at OTZ >> 7; DoorSort sets no table pointer for 0x00
-#define DOOR_ATTR2_FRAME_ANIM      0x0100  // enables the Free/Free2 triangle-wave brightness animation counter
-// bit 9 (0x200): no reference found in Bio2\prog
-#define DOOR_ATTR2_ANIM_CLAMP_GATE 0x0400  // when set and Ctr2==Type, clears bit 0x80 if bits 6-7 are 0xC0, else sets it
-// bit 11 (0x800): Door_model_set sets pDoor->Sound_flg
-#define DOOR_ATTR2_BRIGHT_AMBIENT  0x1000  // selects a brighter (0x88,0x88,0x88) vs dimmer (0x44,0x44,0x44) ambient back color
-#define DOOR_ATTR2_PERSPECTIVE_WARP 0x2000 // scales vertex z by Sce_work[0] / 256, in the TMD vertex table
-#define DOOR_ATTR2_COLOR_ALT       0x4000  // semi-transparent polygon code (0x36, not 0x34); read as (Attribute2 >> 13) & 2
-#define DOOR_ATTR2_VLOOP_GATE      0x8000  // when clear in slot 0, Door_move sets Main.Vloop = 0
+#define DOOR_ATTR2_PARENT_MASK      0x000F       // door slot used as parent while DOOR_ATTR2_PARENT is set
+#define DOOR_ATTR2_PARENT           (1 << 4)     // Door_model_set parents the slot to that slot's Workm instead of GsWSMATRIX
+#define DOOR_ATTR2_SUBDIV_ACTIVE    (1 << 5)     // enables vertex subdivision (DivideGT3) for this door's polygons
+// bits 6-7 select the ordering table; DoorSort sets no table pointer when both are clear
+#define DOOR_ATTR2_OT_LO            (1 << 6)     // low bit of the select
+#define DOOR_ATTR2_OT_HI            (1 << 7)     // high bit of the select, the one DOOR_ATTR2_OT_SWITCH changes
+#define DOOR_ATTR2_OT_MASK          (DOOR_ATTR2_OT_LO | DOOR_ATTR2_OT_HI)
+#define DOOR_ATTR2_OT_2             DOOR_ATTR2_OT_LO  // G.pOt2 at OTZ >> 12
+#define DOOR_ATTR2_OT_1_NEAR        DOOR_ATTR2_OT_HI  // G.pOt1 from entry DOOR_OT_NEAR_ENTRY at OTZ >> 7
+#define DOOR_ATTR2_OT_1             DOOR_ATTR2_OT_MASK  // G.pOt1 at OTZ >> 7
+#define DOOR_ATTR2_FRAME_ANIM       (1 << 8)     // enables the Free/Free2 triangle-wave brightness animation counter
+// bit 9: no use found
+#define DOOR_ATTR2_OT_SWITCH        (1 << 10)    // when Ctr2 == Type, DoorSort clears DOOR_ATTR2_OT_HI if the select is DOOR_ATTR2_OT_1, else sets it
+#define DOOR_ATTR2_EXIT_SOUND       (1 << 11)    // Door_model_set sets pDoor->Sound_flg, so Door_exit plays the door sound
+#define DOOR_ATTR2_BRIGHT_AMBIENT   (1 << 12)    // selects a brighter (0x88,0x88,0x88) vs dimmer (0x44,0x44,0x44) ambient back color
+#define DOOR_ATTR2_PERSPECTIVE_WARP (1 << 13)    // scales vertex z by Sce_work[0] / 256, in the TMD vertex table
+#define DOOR_ATTR2_COLOR_ALT        (1 << 14)    // semi-transparent polygon code (0x36, not 0x34)
+#define DOOR_ATTR2_VLOOP_GATE       (1 << 15)    // when clear in slot 0, Door_move sets Main.Vloop = 0
+#define DOOR_ATTR2_COLOR_SHIFT      13           // brings DOOR_ATTR2_COLOR_ALT down to the polygon code bit
 
 /*
     calls each handler in pDoor_proc_tbl in order; the NULL entry after the last handler
@@ -234,7 +242,7 @@ VOID Door_init(VOID);
 
 /*
     waits while SYS_FADE_OUT is set and clears Main.Vloop if slot 0 has
-    Attribute2 bit 0x8000 clear; then, while script task 10 is active, runs the
+    DOOR_ATTR2_VLOOP_GATE clear; then, while script task 10 is active, runs the
     door script and draws the door once a frame, zeroing DSce_work[1] whenever
     STAT_DOOR_LOAD is clear; prints the lock message for Dtex_type 0x32 / 0x34
     during part of the animation (the 0x34 message is two lines, one in the
@@ -271,7 +279,7 @@ static VOID Door_Trans(VOID);
     GTE polygon transform, back-face cull, lighting and OT sort for one door
     model; front faces with OTZ below 64 are not linked. handles subdivision
     (DivideGT3) and the vertex z scale when their Attribute2 flags are set, and
-    toggles the OT select bits for flag 0x400
+    changes the OT select for DOOR_ATTR2_OT_SWITCH
  */
 VOID DoorSort(MODEL_WORK* mw, DOOR_WORK* pDoorwork, TMD_MEM* Tmd);
 
@@ -302,8 +310,8 @@ VOID Door_snd_trans(VOID);
 VOID Door_texture_load(VOID);
 
 /*
-    if Common_flg 0xFC is clear and 7 or more of the item flags 0xF8..0xFF are
-    set, sets Common_flg 0xFC and patches the BGM room table through
+    if COMMON_FLG_BGM_UNLOCKED is clear and 7 or more of the item flags 0xF8..0xFF are
+    set, sets COMMON_FLG_BGM_UNLOCKED and patches the BGM room table through
     Snd_bgm_tbl_set
  */
 VOID Bgm_unlock_ck(VOID);

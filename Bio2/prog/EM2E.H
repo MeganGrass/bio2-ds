@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM2E.H
  */
@@ -45,7 +46,7 @@ struct tagEM2E_HAND
 #endif
 
 /*
-    per-frame entry point, skipped while G.Stop_flg & 0x20000000. clears the hand request,
+    per-frame entry point, skipped while G.Stop_flg & STOP_ENEMY_MOVE. clears the hand request,
     counts down Damage_cnt and No_fire, runs the Routine_0 handler, adds spark effects while
     Biri_cnt runs, does enemy and room collision, rebuilds part matrices and counts the
     frames the x/z position has not changed (Stay, a byte)
@@ -54,7 +55,7 @@ VOID EM_MAIN(ENEMY_WORK *pEm);
 
 /*
     Routine_0 0: picks Routine_1 from Type, clears the private work area, rolls life
-    (lowered by 20 in easy mode, else 50, if Common_flg 0xA4 is set), sets the collision
+    (lowered by 20 in easy mode, else 50, if COMMON_FLG_EM_LIFE_DOWN is set), sets the collision
     box, tries to spawn four hands (id 0x2F; three with Type bit 4), installs the player
     callbacks and sets the shadow and, except for Type 6, the start motion
 */
@@ -174,7 +175,7 @@ static VOID Em2e_Mv_struck002(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_poison(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    picks the poison effect number (Poison_type, plus 8 unless Id is 0x2E) and goes to
+    picks the poison effect number (Poison_type, plus ESP_TYPE(0, 1) unless Id is 0x2E) and goes to
     step 1; if the flower is not open (Flower_flg 0) it goes to step 2 and starts opening it
 */
 static VOID Em2e_Mv_poison00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
@@ -289,7 +290,7 @@ static VOID Em2e_Mv_catch20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_0b(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    poses motion 12 once, played reversed, and waits until Common_flg 0x5F is set
+    poses motion 12 once, played reversed, and waits until COMMON_FLG_EM2E_WAIT_END is set
 */
 static VOID Em2e_Mv_0b00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
@@ -466,8 +467,8 @@ static VOID Em2e_Pl_dmg00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Pl_dmg10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player side of the release: moves the player backwards with the motion, clears Be_flg
-    bits 0x42 once Timer0 reaches 1850, and returns the player to normal at the end
+    player side of the release: moves the player backwards with the motion, clears EM_BE_DYING
+    and EM_BE_OBJ_INTERACT once Timer0 reaches 1850, and returns the player to normal at the end
 */
 static VOID Em2e_Pl_dmg20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
@@ -496,7 +497,7 @@ static VOID Em2e_Pl_die10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Pl_die20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7, dead: sets Be_flg bits 0x42, clears Die_cnt and updates the shadow
+    Routine_0 7, dead: sets EM_BE_DYING and EM_BE_OBJ_INTERACT, clears Die_cnt and updates the shadow
 */
 static VOID Em2e_Dead(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 

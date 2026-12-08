@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\PLAYER.H
  */
@@ -98,7 +99,7 @@ struct tagPLAYER_WORK
     SHORT Neck_point_x;        // neck joint target point, x
     SHORT Neck_point_y;        // neck joint target point, y
     SHORT Neck_point_z;        // neck joint target point, z
-    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while Be_flg bit 11 is set
+    SHORT Size;                 // uniform model scale, applied by Joint_trans2 while EM_BE_JOINT_EXTRA is set
     ULONG* pNow_seq;          // currently playing sequence data pointer
     ULONG* pSeq_t_ptr;         // current animation Seq table pointer
     ULONG* pSub0_kan_t_ptr;    // sub-motion 0 Kan table pointer
@@ -126,7 +127,7 @@ struct tagPLAYER_WORK
     USHORT Down_cnt;           // only ever cleared; no reader found
     UCHAR At_hit_flg;          // no C code accesses it by name
     UCHAR Set_flg_no;          // G.SaveData.Room_flg number turned on when a scripted move finishes (SPL_SCE.C)
-    USHORT Sce_flg;            // sub-player/scripted-event movement flags, see EM_SUB.H's SCE_FLG_*
+    USHORT Sce_flg;            // sub-player/scripted-event movement flags, see the Sce_flg bits in EM_SUB.H
     UCHAR Em_set_flg;          // placement's enemy-dead flag number (Em_dead_flg_on)
     UCHAR Model_type;          // model variant type
     USHORT Damage_flg;         // low byte: hit-angle classification, see EM_SUB.H's DAMAGE_FLG_*; high byte: caller-computed hit_flg payload (not fixed bits)
@@ -228,7 +229,7 @@ ULONG Pl_model_set(ENEMY_WORK* pEm, ULONG pData, UCHAR Tpage, UCHAR Clut);
     load the PLD file for pEm->Id (TIM, TMD, motion tables, parts work),
     set max life, the first attack box and the before/after draw callbacks,
     take the equipped weapon from St and load it, seed G.Random, and set
-    Status_flg bit 0 when Tama_ck_i is nonzero for that weapon. also clears
+    STATUS_FLG_TAMA_CK when Tama_ck_i is nonzero for that weapon. also clears
     G.Player.Water and the poison tint, and for Id 0 or 2 with Common_flg
     0x3E set runs Texture_Move on part 0
  */
@@ -236,9 +237,9 @@ VOID Player_set(ENEMY_WORK* pEm);
 
 /*
     pTbefore_func callback, run before the player is drawn: for odd Ids
-    below 10 while G.Stop_flg bit 31 is clear, runs Op_PartsSort05;
+    below 10 while STOP_ALL is clear, runs Op_PartsSort05;
     otherwise runs Aida_Jh_move for Id 14, and Op_PartsSort06 for Id 15
-    when Common_flg 0xFF is set
+    when COMMON_FLG_255 is set
  */
 VOID Pl_before(ENEMY_WORK* pEm);
 
@@ -249,7 +250,7 @@ VOID Pl_before(ENEMY_WORK* pEm);
 VOID Pl_after(ENEMY_WORK* pEm);
 
 /*
-    per-frame player update, skipped while G.Stop_flg bit 31 is set: clears
+    per-frame player update, skipped while STOP_ALL is set: clears
     STAT_BG_HOLD and the low five bits of G.Room_player_flg, counts
     Damage_cnt down, tints part 0 of player Id 13 by remaining life and
     poison, drains Life while poisoned (never below 1), dispatches the
@@ -277,7 +278,7 @@ VOID Pl_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     life class D_life_u (a change resets Routine_2, restarting the motion;
     the walk, run, back-walk and turn pad handlers do the same). switches
     Routine_1 to turn, back-walk, walk or run from the d-pad, to the aim
-    routine 5 when armed, and on the inspect key tries stairs or a climb
+    routine 5 when armed, and on the action key tries stairs or a climb
     up/down, else sets STAT_INSPECT on the trigger frame
  */
 VOID pl_mv00_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
@@ -291,7 +292,7 @@ VOID pl_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     walking pad handler: re-evaluates D_life_u; without up, switches to
     stand, turn or back-walk and returns; otherwise steers, and switches to
-    run, push (STAT_PUSH_OBJ) or aim, or handles the inspect key as
+    run, push (STAT_PUSH_OBJ) or aim, or handles the action key as
     pl_mv00_pad does
  */
 VOID pl_mv01_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
@@ -334,7 +335,7 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     searches G.pEnemy from slot 2 for the nearest live enemy closer than Lim,
-    without Type bits 0xE000, that has a clear neck-to-neck line, lies within
+    without Type bits (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | 0x2000), that has a clear neck-to-neck line, lies within
     Dir of pEm's heading and whose own heading is not within a quarter turn
     of pEm's; stores it (or pEm itself) in pEnemy_ptr and returns 1 if one
     was found, else 0
@@ -344,7 +345,7 @@ ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir);
 /*
     every 46th call (unless NECK_FLG_DISABLE is set), picks the neck target
     for pEnemy_neck from G.pEnemy slot 1 up: live works without Type bits
-    0xC000, with a clear line and within Dir of the heading, taking the nearest one closer than Lim that
+    (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG), with a clear line and within Dir of the heading, taking the nearest one closer than Lim that
     lacks Type bit 0x2000, else the nearest one with it (no distance
     limit), else pEm itself
  */
@@ -353,7 +354,7 @@ VOID Pl_neck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir);
 /*
     turn-in-place pad handler: re-evaluates D_life_u, turns Cdir_y while
     left/right are held (stand when released), switches to back-walk, walk,
-    run or aim, and handles the inspect key as pl_mv00_pad does
+    run or aim, and handles the action key as pl_mv00_pad does
  */
 VOID pl_mv04_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
@@ -370,7 +371,7 @@ VOID pl_mv06_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
     move 6, set by Sce_Item for kneeling item pickups: plays motion 6, opens
-    the status screen (St_type 2) and waits at step 3; from step 4 plays
+    the status screen (ST_TYPE_ITEM_GET) and waits at step 3; from step 4 plays
     motion 6 backwards and returns to standing
  */
 VOID pl_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -453,14 +454,14 @@ VOID Pl_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     hit reaction in place: plays motion 5 with a sound picked by whether
     Routine_1 is 0, then clears the damage state, returns to standing and
-    sets Status_flg bit 1
+    sets STATUS_FLG_JUST_HIT
  */
 VOID pl_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     stagger reaction: Routine_1 bit 0 picks motion 3 or 4, the sound, and
     Spd_x -200 or +200; slides while Hokan_flg is nonzero, then returns to
-    standing and sets Status_flg bit 1
+    standing and sets STATUS_FLG_JUST_HIT
  */
 VOID pl_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -490,13 +491,13 @@ VOID Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID pl_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 5: sets STAT_PL_BUSY, clears Be_flg 0x4 and calls the
+    Routine_0 5: sets STAT_PL_BUSY, clears EM_BE_FALLING and calls the
     G.pPldamage_Em handler for the Id of the enemy in pEnemy_ptr
  */
 VOID Pl_Em_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 6: sets STAT_PL_BUSY, clears Be_flg 0x4 and calls the
+    Routine_0 6: sets STAT_PL_BUSY, clears EM_BE_FALLING and calls the
     G.pPldie_Em handler for the Id of the enemy in pEnemy_ptr
  */
 VOID Pl_Em_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -512,7 +513,7 @@ VOID Pl_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     subtract damage from G.Player.Life. hits under 41 grow by half while
     SYS_ALT_DATA_SET is set or Life is over 120; while Sce_timer is 3, hits
     under 30 are then multiplied by 5 and hits under 60 doubled. on Life < 0:
-    Mode 1 sets it to 0, sets the near-death flag (Status_flg 0x1000) and
+    Mode 1 sets it to 0, sets the near-death flag (STATUS_FLG_NEAR_DEATH) and
     returns 1; Mode 0 does the same if Life is at least -14 and the flag was
     clear, else sets Damage_cnt bit 7 and SYS_GAME_OVER and returns 2 (Life
     stays negative). returns 0 otherwise; any

@@ -4,6 +4,7 @@
  *
  *  Sony PlayStation (1994)
  *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
  *
  *  D:\Bio2\prog\EM3B.H
  */
@@ -35,7 +36,7 @@ struct tagEM3B_FREE
 #endif
 
 /*
-    per-frame entry point: unless Stop_flg bit 29 is set, counts down
+    per-frame entry point: unless STOP_ENEMY_MOVE is set, counts down
     Damage_cnt, runs the Routine_0 handler and does the enemy and scenery
     collision checks
  */
@@ -50,8 +51,8 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     wall-mounted setup: sets the rotation; sets Be_flg bits so the enemy is
-    not pushed, skips scenery collision, hides its shadow and adds hit-zone
-    bit 27; zeroes box 0's y offset, sets Eff_at_r to 400 and marks the kill
+    not pushed, skips scenery collision, hides its shadow and adds
+    EM_BE_HIT_PART1; zeroes box 0's y offset, sets Eff_at_r to 400 and marks the kill
     to be recorded on death (Flgset)
  */
 static VOID Em3b_Init_wall(ENEMY_WORK* pEm, SHORT rx, SHORT ry, SHORT rz);
@@ -171,7 +172,7 @@ static VOID Em3b_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     Routine_0 case 7: after a die_time_tbl delay, shrinks parts 0..2 in x/z and
     the shadow; when the shadow's Half_x reaches 0, hides the shadow, releases
-    an attack hold and deactivates the work. paused while Stop_flg bit 31 is
+    an attack hold and deactivates the work. paused while STOP_ALL is
     set
  */
 static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
@@ -190,7 +191,7 @@ static VOID Em3b_Pl_to_dmg(ULONG pl, UCHAR dir);
 
 /*
     while Set_cnt is below Set_max, gets a new enemy 0x3B work, gives it Type,
-    the position (Px, pEm's Pos_y, Pz) and pEm's Be_flg bit 0x2000, and counts
+    the position (Px, pEm's Pos_y, Pz) and pEm's EM_BE_SND_RELATED, and counts
     it; returns the work, or 0 if none was made
  */
 static ENEMY_WORK* Set_child(ENEMY_WORK* pEm, ULONG Type, LONG Px, LONG Pz);
