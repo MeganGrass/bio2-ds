@@ -10,7 +10,7 @@ Every byte of the main EXE's `.text` section, mapped to its owning function or o
 | Disc 2 ja-jp | `make DISC=2 LOCALE=JA_JP` | `SLPS_015.11` | `800128CC`-`80098B78` | 549548 | `800786D4` |
 
 - Addresses come from each build's link map, except SDK static functions, which no map lists: their addresses in the other builds follow from the SDK region's constant shift. `-` means the build does not contain the function.
-- Game code (below the SDK start): decompiled C/ASM source in `Bio2/prog`.
+- Game code (below the SDK start): decompiled C/ASM source in `src`.
 - SDK region (132260 bytes in every build): the same code in all four, only shifted. It is resolved to the specific stock PSY-Q library and version, a custom-built SDK piece, or hand-reconstructed source in `Bio2/lib` (`unknown/custom` in the Version column).
 - Unresolved: 364 bytes of the SDK region, see Known gaps.
 
@@ -25,1241 +25,1241 @@ No stock PSY-Q object (any of 15 archived versions, 2.0-4.6), custom archive or 
 
 ## Game code
 
-### Bio2/prog/CD.C
+### src/CD.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `800128C4` | `800128C4` | `800128CC` | `800128CC` | Cd_init | Bio2/prog/CD.C | n/a |
-| `80012984` | `80012984` | `8001298C` | `8001298C` | Cd_system_control | Bio2/prog/CD.C | n/a |
-| `800129B4` | `800129B4` | `800129BC` | `800129BC` | Xa_play | Bio2/prog/CD.C | n/a |
-| `80012C2C` | `80012C2C` | `80012C34` | `80012C34` | Xa_error | Bio2/prog/CD.C | n/a |
-| `80012C68` | `80012C68` | `80012C70` | `80012C70` | Xa_control | Bio2/prog/CD.C | n/a |
-| `80012CA4` | `80012CA4` | `80012CAC` | `80012CAC` | Xa_control_stop | Bio2/prog/CD.C | n/a |
-| `80012CD8` | `80012CD8` | `80012CE0` | `80012CE0` | Xa_control_init | Bio2/prog/CD.C | n/a |
-| `80012D30` | `80012D30` | `80012D38` | `80012D38` | Xa_seek | Bio2/prog/CD.C | n/a |
-| `80012DC8` | `80012DC8` | `80012DD0` | `80012DD0` | Xa_ready_cb | Bio2/prog/CD.C | n/a |
-| `80012E70` | `80012E70` | `80012E78` | `80012E78` | Xa_control_play | Bio2/prog/CD.C | n/a |
-| `80012F48` | `80012F48` | `80012F50` | `80012F50` | Xa_control_end | Bio2/prog/CD.C | n/a |
-| `80012FB8` | `80012FB8` | `80012FC0` | `80012FC0` | Cd_read | Bio2/prog/CD.C | n/a |
-| `800132B0` | `800132B0` | `800132B8` | `800132B8` | Cd_read_s | Bio2/prog/CD.C | n/a |
-| `80013714` | `80013714` | `80013678` | `80013678` | Cd_cdsync_cb | Bio2/prog/CD.C | n/a |
-| `8001376C` | `8001376C` | `800136D0` | `800136D0` | Cd_ready_cb | Bio2/prog/CD.C | n/a |
-| `80013A7C` | `80013A7C` | `800139E0` | `800139E0` | Cd_set_stereo | Bio2/prog/CD.C | n/a |
-| `80013AC8` | `80013AC8` | `80013A2C` | `80013A2C` | Set_volume | Bio2/prog/CD.C | n/a |
-| `80013B4C` | `80013B4C` | `80013AB0` | `80013AB0` | Change_volume | Bio2/prog/CD.C | n/a |
+| `800128C4` | `800128C4` | `800128CC` | `800128CC` | Cd_init | src/CD.C | n/a |
+| `80012984` | `80012984` | `8001298C` | `8001298C` | Cd_system_control | src/CD.C | n/a |
+| `800129B4` | `800129B4` | `800129BC` | `800129BC` | Xa_play | src/CD.C | n/a |
+| `80012C2C` | `80012C2C` | `80012C34` | `80012C34` | Xa_error | src/CD.C | n/a |
+| `80012C68` | `80012C68` | `80012C70` | `80012C70` | Xa_control | src/CD.C | n/a |
+| `80012CA4` | `80012CA4` | `80012CAC` | `80012CAC` | Xa_control_stop | src/CD.C | n/a |
+| `80012CD8` | `80012CD8` | `80012CE0` | `80012CE0` | Xa_control_init | src/CD.C | n/a |
+| `80012D30` | `80012D30` | `80012D38` | `80012D38` | Xa_seek | src/CD.C | n/a |
+| `80012DC8` | `80012DC8` | `80012DD0` | `80012DD0` | Xa_ready_cb | src/CD.C | n/a |
+| `80012E70` | `80012E70` | `80012E78` | `80012E78` | Xa_control_play | src/CD.C | n/a |
+| `80012F48` | `80012F48` | `80012F50` | `80012F50` | Xa_control_end | src/CD.C | n/a |
+| `80012FB8` | `80012FB8` | `80012FC0` | `80012FC0` | Cd_read | src/CD.C | n/a |
+| `800132B0` | `800132B0` | `800132B8` | `800132B8` | Cd_read_s | src/CD.C | n/a |
+| `80013714` | `80013714` | `80013678` | `80013678` | Cd_cdsync_cb | src/CD.C | n/a |
+| `8001376C` | `8001376C` | `800136D0` | `800136D0` | Cd_ready_cb | src/CD.C | n/a |
+| `80013A7C` | `80013A7C` | `800139E0` | `800139E0` | Cd_set_stereo | src/CD.C | n/a |
+| `80013AC8` | `80013AC8` | `80013A2C` | `80013A2C` | Set_volume | src/CD.C | n/a |
+| `80013B4C` | `80013B4C` | `80013AB0` | `80013AB0` | Change_volume | src/CD.C | n/a |
 
-### Bio2/prog/DOOR.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80013BC4` | `80013BC4` | `80013B28` | `80013B28` | Door_main | Bio2/prog/DOOR.C | n/a |
-| `80013C1C` | `80013C1C` | `80013B80` | `80013B80` | Door_init | Bio2/prog/DOOR.C | n/a |
-| `80013EB4` | `80013EB4` | `80013E18` | `80013E18` | Door_move | Bio2/prog/DOOR.C | n/a |
-| `80014058` | `80014058` | `80013F98` | `80013F98` | Door_scheduler_main | Bio2/prog/DOOR.C | n/a |
-| `8001417C` | `8001417C` | `800140BC` | `800140BC` | Door_exit | Bio2/prog/DOOR.C | n/a |
-| `8001468C` | `8001468C` | `800145CC` | `800145CC` | DoorSort | Bio2/prog/DOOR.C | n/a |
-| `80014B40` | `80014B40` | `80014A80` | `80014A80` | Door_model_init | Bio2/prog/DOOR.C | n/a |
-| `80014BA4` | `80014BA4` | `80014AE4` | `80014AE4` | Door_model_set | Bio2/prog/DOOR.C | n/a |
-| `80014CD0` | `80014CD0` | `80014C10` | `80014C10` | Door_snd_trans | Bio2/prog/DOOR.C | n/a |
-| `80015064` | `80015064` | `80014F98` | `80014F98` | Door_texture_load | Bio2/prog/DOOR.C | n/a |
-| `80015128` | `80015128` | `8001505C` | `8001505C` | Bgm_unlock_ck | Bio2/prog/DOOR.C | n/a |
-
-### Bio2/prog/EM_SUB.C
+### src/DOOR.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80015280` | `80015280` | `800151B4` | `800151B4` | Hani_ck | Bio2/prog/EM_SUB.C | n/a |
-| `800152C8` | `800152C8` | `800151FC` | `800151FC` | Add_speedXZ | Bio2/prog/EM_SUB.C | n/a |
-| `80015350` | `80015350` | `80015284` | `80015284` | Add_speedXYZ | Bio2/prog/EM_SUB.C | n/a |
-| `800153F4` | `800153F4` | `80015328` | `80015328` | Add_speedXYZsuper | Bio2/prog/EM_SUB.C | n/a |
-| `800154AC` | `800154AC` | `800153E0` | `800153E0` | Direction_ck | Bio2/prog/EM_SUB.C | n/a |
-| `80015558` | `80015558` | `8001548C` | `8001548C` | Goto00 | Bio2/prog/EM_SUB.C | n/a |
-| `80015614` | `80015614` | `80015548` | `80015548` | Goto00_ck | Bio2/prog/EM_SUB.C | n/a |
-| `8001569C` | `8001569C` | `800155D0` | `800155D0` | Goto01 | Bio2/prog/EM_SUB.C | n/a |
-| `80015714` | `80015714` | `80015648` | `80015648` | Goto01_ck | Bio2/prog/EM_SUB.C | n/a |
-| `80015758` | `80015758` | `8001568C` | `8001568C` | Dir_pos_ck | Bio2/prog/EM_SUB.C | n/a |
-| `800157D4` | `800157D4` | `80015708` | `80015708` | L_pos_ckXZ | Bio2/prog/EM_SUB.C | n/a |
-| `80015834` | `80015834` | `80015768` | `80015768` | L_pos_ckXZM | Bio2/prog/EM_SUB.C | n/a |
-| `80015910` | `80015910` | `80015844` | `80015844` | Cdir_ck | Bio2/prog/EM_SUB.C | n/a |
-| `80015930` | `80015930` | `80015864` | `80015864` | Cdir_ck2 | Bio2/prog/EM_SUB.C | n/a |
-| `8001598C` | `8001598C` | `800158C0` | `800158C0` | Gacha_ch | Bio2/prog/EM_SUB.C | n/a |
-| `800159A4` | `800159A4` | `800158D8` | `800158D8` | Sikai_ck | Bio2/prog/EM_SUB.C | n/a |
-| `80015B94` | `80015B94` | `80015AC8` | `80015AC8` | Set_base_pos | Bio2/prog/EM_SUB.C | n/a |
-| `80015CB8` | `80015CB8` | `80015BEC` | `80015BEC` | Null_pos_set | Bio2/prog/EM_SUB.C | n/a |
-| `80015DB0` | `80015DB0` | `80015CE4` | `80015CE4` | get_null_pos | Bio2/prog/EM_SUB.C | n/a |
-| `80015E7C` | `80015E7C` | `80015DB0` | `80015DB0` | Spd_get | Bio2/prog/EM_SUB.C | n/a |
-| `80015FE8` | `80015FE8` | `80015F1C` | `80015F1C` | Rnd | Bio2/prog/EM_SUB.C | n/a |
-| `80016028` | `80016028` | `80015F5C` | `80015F5C` | Em_seq_sound | Bio2/prog/EM_SUB.C | n/a |
-| `80016068` | `80016068` | `80015F9C` | `80015F9C` | Tex_Ani_move | Bio2/prog/EM_SUB.C | n/a |
-| `80016200` | `80016200` | `80016134` | `80016134` | Foot_set_pl | Bio2/prog/EM_SUB.C | n/a |
-| `8001633C` | `8001633C` | `80016270` | `80016270` | Kage_work_init | Bio2/prog/EM_SUB.C | n/a |
-| `8001645C` | `8001645C` | `80016390` | `80016390` | Kage_work9_init | Bio2/prog/EM_SUB.C | n/a |
-| `80016480` | `80016480` | `800163B4` | `800163B4` | Kage_work_set | Bio2/prog/EM_SUB.C | n/a |
-| `8001653C` | `8001653C` | `80016470` | `80016470` | Kage_work9_set | Bio2/prog/EM_SUB.C | n/a |
-| `800168B4` | `800168B4` | `800167E8` | `800167E8` | MulKage | Bio2/prog/EM_SUB.C | n/a |
-| `8001699C` | `8001699C` | `800168D0` | `800168D0` | Kage_work_sort | Bio2/prog/EM_SUB.C | n/a |
-| `80016C14` | `80016C14` | `80016B48` | `80016B48` | Kage_work9_sort | Bio2/prog/EM_SUB.C | n/a |
-| `80016FE4` | `80016FE4` | `80016F18` | `80016F18` | Kage_work_color_set | Bio2/prog/EM_SUB.C | n/a |
-| `8001700C` | `8001700C` | `80016F40` | `80016F40` | Kage_work9_color_set | Bio2/prog/EM_SUB.C | n/a |
-| `80017054` | `80017054` | `80016F88` | `80016F88` | Texture_Move | Bio2/prog/EM_SUB.C | n/a |
-| `800171D0` | `800171D0` | `80017104` | `80017104` | Texture_Move_GT3 | Bio2/prog/EM_SUB.C | n/a |
-| `800172F8` | `800172F8` | `8001722C` | `8001722C` | Texture_Move_GT4 | Bio2/prog/EM_SUB.C | n/a |
-| `8001745C` | `8001745C` | `80017390` | `80017390` | Texture_Move_GT4_up | Bio2/prog/EM_SUB.C | n/a |
-| `800177C0` | `800177C0` | `800176F4` | `800176F4` | Rot_neck | Bio2/prog/EM_SUB.C | n/a |
-| `80017D98` | `80017D98` | `80017CCC` | `80017CCC` | Rot_neck_em | Bio2/prog/EM_SUB.C | n/a |
-| `80017FDC` | `80017FDC` | `80017F10` | `80017F10` | Rot_neck_em_n | Bio2/prog/EM_SUB.C | n/a |
-| `8001820C` | `8001820C` | `80018140` | `80018140` | Neck_Dir_ZY | Bio2/prog/EM_SUB.C | n/a |
-| `80018378` | `80018378` | `800182AC` | `800182AC` | Op_PartsSort00 | Bio2/prog/EM_SUB.C | n/a |
-| `8001844C` | `8001844C` | `80018380` | `80018380` | Op_PartsSort05 | Bio2/prog/EM_SUB.C | n/a |
-| `80018648` | `80018648` | `8001857C` | `8001857C` | Op_PartsSort06 | Bio2/prog/EM_SUB.C | n/a |
-| `80018728` | `80018728` | `8001865C` | `8001865C` | Kami_rot05 | Bio2/prog/EM_SUB.C | n/a |
-| `80018CC8` | `80018CC8` | `80018BFC` | `80018BFC` | W_rot | Bio2/prog/EM_SUB.C | n/a |
-| `80018D64` | `80018D64` | `80018C98` | `80018C98` | W_rot_x | Bio2/prog/EM_SUB.C | n/a |
-| `80018E08` | `80018E08` | `80018D3C` | `80018D3C` | Rbj_set | Bio2/prog/EM_SUB.C | n/a |
-| `80018FB0` | `80018FB0` | `80018EE4` | `80018EE4` | Em_dead_flg_on | Bio2/prog/EM_SUB.C | n/a |
-| `80019024` | `80019024` | `80018F58` | `80018F58` | Aida_Jh_init | Bio2/prog/EM_SUB.C | n/a |
-| `800190C0` | `800190C0` | `80018FF4` | `80018FF4` | Aida_Jh_move | Bio2/prog/EM_SUB.C | n/a |
-| `800193C0` | `800193C0` | `800192F4` | `800192F4` | Kg_Jh_init | Bio2/prog/EM_SUB.C | n/a |
-| `800193F0` | `800193F0` | `80019324` | `80019324` | Kg_Jh_move | Bio2/prog/EM_SUB.C | n/a |
-| `80019440` | `80019440` | `80019374` | `80019374` | Pl_jh_init | Bio2/prog/EM_SUB.C | n/a |
-| `80019470` | `80019470` | `800193A4` | `800193A4` | Pl_jh_move | Bio2/prog/EM_SUB.C | n/a |
-| `80019628` | `80019628` | `8001955C` | `8001955C` | Jh_set | Bio2/prog/EM_SUB.C | n/a |
-| `800197F4` | `800197F4` | `80019728` | `80019728` | MulJh | Bio2/prog/EM_SUB.C | n/a |
-| `80019B3C` | `80019B3C` | `80019A70` | `80019A70` | Aida_Jh_sort | Bio2/prog/EM_SUB.C | n/a |
-| `80019CD0` | `80019CD0` | `80019C04` | `80019C04` | Jh_sort | Bio2/prog/EM_SUB.C | n/a |
+| `80013BC4` | `80013BC4` | `80013B28` | `80013B28` | Door_main | src/DOOR.C | n/a |
+| `80013C1C` | `80013C1C` | `80013B80` | `80013B80` | Door_init | src/DOOR.C | n/a |
+| `80013EB4` | `80013EB4` | `80013E18` | `80013E18` | Door_move | src/DOOR.C | n/a |
+| `80014058` | `80014058` | `80013F98` | `80013F98` | Door_scheduler_main | src/DOOR.C | n/a |
+| `8001417C` | `8001417C` | `800140BC` | `800140BC` | Door_exit | src/DOOR.C | n/a |
+| `8001468C` | `8001468C` | `800145CC` | `800145CC` | DoorSort | src/DOOR.C | n/a |
+| `80014B40` | `80014B40` | `80014A80` | `80014A80` | Door_model_init | src/DOOR.C | n/a |
+| `80014BA4` | `80014BA4` | `80014AE4` | `80014AE4` | Door_model_set | src/DOOR.C | n/a |
+| `80014CD0` | `80014CD0` | `80014C10` | `80014C10` | Door_snd_trans | src/DOOR.C | n/a |
+| `80015064` | `80015064` | `80014F98` | `80014F98` | Door_texture_load | src/DOOR.C | n/a |
+| `80015128` | `80015128` | `8001505C` | `8001505C` | Bgm_unlock_ck | src/DOOR.C | n/a |
 
-### Bio2/prog/EM_SUB2.C
+### src/EM_SUB.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8001A0E0` | `8001A0E0` | `8001A014` | `8001A014` | Approach | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A1E0` | `8001A1E0` | `8001A114` | `8001A114` | Approach_one | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A240` | `8001A240` | `8001A174` | `8001A174` | Mot_play | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A2A4` | `8001A2A4` | `8001A1D8` | `8001A1D8` | Mot_play2 | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A308` | `8001A308` | `8001A23C` | `8001A23C` | Mot_play_init | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A330` | `8001A330` | `8001A264` | `8001A264` | Mot_play_sp | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A3E8` | `8001A3E8` | `8001A31C` | `8001A31C` | Mot_play2_sp | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A4A0` | `8001A4A0` | `8001A3D4` | `8001A3D4` | Mot_play2_spxz | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A558` | `8001A558` | `8001A48C` | `8001A48C` | Em_init_super | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A58C` | `8001A58C` | `8001A4C0` | `8001A4C0` | Branch | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A5C0` | `8001A5C0` | `8001A4F4` | `8001A4F4` | Ck_em_id | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A644` | `8001A644` | `8001A578` | `8001A578` | Goto00_super | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A858` | `8001A858` | `8001A78C` | `8001A78C` | Goto01_super | Bio2/prog/EM_SUB2.C | n/a |
-| `8001A9BC` | `8001A9BC` | `8001A8F0` | `8001A8F0` | Get_parts_world_dir | Bio2/prog/EM_SUB2.C | n/a |
+| `80015280` | `80015280` | `800151B4` | `800151B4` | Hani_ck | src/EM_SUB.C | n/a |
+| `800152C8` | `800152C8` | `800151FC` | `800151FC` | Add_speedXZ | src/EM_SUB.C | n/a |
+| `80015350` | `80015350` | `80015284` | `80015284` | Add_speedXYZ | src/EM_SUB.C | n/a |
+| `800153F4` | `800153F4` | `80015328` | `80015328` | Add_speedXYZsuper | src/EM_SUB.C | n/a |
+| `800154AC` | `800154AC` | `800153E0` | `800153E0` | Direction_ck | src/EM_SUB.C | n/a |
+| `80015558` | `80015558` | `8001548C` | `8001548C` | Goto00 | src/EM_SUB.C | n/a |
+| `80015614` | `80015614` | `80015548` | `80015548` | Goto00_ck | src/EM_SUB.C | n/a |
+| `8001569C` | `8001569C` | `800155D0` | `800155D0` | Goto01 | src/EM_SUB.C | n/a |
+| `80015714` | `80015714` | `80015648` | `80015648` | Goto01_ck | src/EM_SUB.C | n/a |
+| `80015758` | `80015758` | `8001568C` | `8001568C` | Dir_pos_ck | src/EM_SUB.C | n/a |
+| `800157D4` | `800157D4` | `80015708` | `80015708` | L_pos_ckXZ | src/EM_SUB.C | n/a |
+| `80015834` | `80015834` | `80015768` | `80015768` | L_pos_ckXZM | src/EM_SUB.C | n/a |
+| `80015910` | `80015910` | `80015844` | `80015844` | Cdir_ck | src/EM_SUB.C | n/a |
+| `80015930` | `80015930` | `80015864` | `80015864` | Cdir_ck2 | src/EM_SUB.C | n/a |
+| `8001598C` | `8001598C` | `800158C0` | `800158C0` | Gacha_ch | src/EM_SUB.C | n/a |
+| `800159A4` | `800159A4` | `800158D8` | `800158D8` | Sikai_ck | src/EM_SUB.C | n/a |
+| `80015B94` | `80015B94` | `80015AC8` | `80015AC8` | Set_base_pos | src/EM_SUB.C | n/a |
+| `80015CB8` | `80015CB8` | `80015BEC` | `80015BEC` | Null_pos_set | src/EM_SUB.C | n/a |
+| `80015DB0` | `80015DB0` | `80015CE4` | `80015CE4` | get_null_pos | src/EM_SUB.C | n/a |
+| `80015E7C` | `80015E7C` | `80015DB0` | `80015DB0` | Spd_get | src/EM_SUB.C | n/a |
+| `80015FE8` | `80015FE8` | `80015F1C` | `80015F1C` | Rnd | src/EM_SUB.C | n/a |
+| `80016028` | `80016028` | `80015F5C` | `80015F5C` | Em_seq_sound | src/EM_SUB.C | n/a |
+| `80016068` | `80016068` | `80015F9C` | `80015F9C` | Tex_Ani_move | src/EM_SUB.C | n/a |
+| `80016200` | `80016200` | `80016134` | `80016134` | Foot_set_pl | src/EM_SUB.C | n/a |
+| `8001633C` | `8001633C` | `80016270` | `80016270` | Kage_work_init | src/EM_SUB.C | n/a |
+| `8001645C` | `8001645C` | `80016390` | `80016390` | Kage_work9_init | src/EM_SUB.C | n/a |
+| `80016480` | `80016480` | `800163B4` | `800163B4` | Kage_work_set | src/EM_SUB.C | n/a |
+| `8001653C` | `8001653C` | `80016470` | `80016470` | Kage_work9_set | src/EM_SUB.C | n/a |
+| `800168B4` | `800168B4` | `800167E8` | `800167E8` | MulKage | src/EM_SUB.C | n/a |
+| `8001699C` | `8001699C` | `800168D0` | `800168D0` | Kage_work_sort | src/EM_SUB.C | n/a |
+| `80016C14` | `80016C14` | `80016B48` | `80016B48` | Kage_work9_sort | src/EM_SUB.C | n/a |
+| `80016FE4` | `80016FE4` | `80016F18` | `80016F18` | Kage_work_color_set | src/EM_SUB.C | n/a |
+| `8001700C` | `8001700C` | `80016F40` | `80016F40` | Kage_work9_color_set | src/EM_SUB.C | n/a |
+| `80017054` | `80017054` | `80016F88` | `80016F88` | Texture_Move | src/EM_SUB.C | n/a |
+| `800171D0` | `800171D0` | `80017104` | `80017104` | Texture_Move_GT3 | src/EM_SUB.C | n/a |
+| `800172F8` | `800172F8` | `8001722C` | `8001722C` | Texture_Move_GT4 | src/EM_SUB.C | n/a |
+| `8001745C` | `8001745C` | `80017390` | `80017390` | Texture_Move_GT4_up | src/EM_SUB.C | n/a |
+| `800177C0` | `800177C0` | `800176F4` | `800176F4` | Rot_neck | src/EM_SUB.C | n/a |
+| `80017D98` | `80017D98` | `80017CCC` | `80017CCC` | Rot_neck_em | src/EM_SUB.C | n/a |
+| `80017FDC` | `80017FDC` | `80017F10` | `80017F10` | Rot_neck_em_n | src/EM_SUB.C | n/a |
+| `8001820C` | `8001820C` | `80018140` | `80018140` | Neck_Dir_ZY | src/EM_SUB.C | n/a |
+| `80018378` | `80018378` | `800182AC` | `800182AC` | Op_PartsSort00 | src/EM_SUB.C | n/a |
+| `8001844C` | `8001844C` | `80018380` | `80018380` | Op_PartsSort05 | src/EM_SUB.C | n/a |
+| `80018648` | `80018648` | `8001857C` | `8001857C` | Op_PartsSort06 | src/EM_SUB.C | n/a |
+| `80018728` | `80018728` | `8001865C` | `8001865C` | Kami_rot05 | src/EM_SUB.C | n/a |
+| `80018CC8` | `80018CC8` | `80018BFC` | `80018BFC` | W_rot | src/EM_SUB.C | n/a |
+| `80018D64` | `80018D64` | `80018C98` | `80018C98` | W_rot_x | src/EM_SUB.C | n/a |
+| `80018E08` | `80018E08` | `80018D3C` | `80018D3C` | Rbj_set | src/EM_SUB.C | n/a |
+| `80018FB0` | `80018FB0` | `80018EE4` | `80018EE4` | Em_dead_flg_on | src/EM_SUB.C | n/a |
+| `80019024` | `80019024` | `80018F58` | `80018F58` | Aida_Jh_init | src/EM_SUB.C | n/a |
+| `800190C0` | `800190C0` | `80018FF4` | `80018FF4` | Aida_Jh_move | src/EM_SUB.C | n/a |
+| `800193C0` | `800193C0` | `800192F4` | `800192F4` | Kg_Jh_init | src/EM_SUB.C | n/a |
+| `800193F0` | `800193F0` | `80019324` | `80019324` | Kg_Jh_move | src/EM_SUB.C | n/a |
+| `80019440` | `80019440` | `80019374` | `80019374` | Pl_jh_init | src/EM_SUB.C | n/a |
+| `80019470` | `80019470` | `800193A4` | `800193A4` | Pl_jh_move | src/EM_SUB.C | n/a |
+| `80019628` | `80019628` | `8001955C` | `8001955C` | Jh_set | src/EM_SUB.C | n/a |
+| `800197F4` | `800197F4` | `80019728` | `80019728` | MulJh | src/EM_SUB.C | n/a |
+| `80019B3C` | `80019B3C` | `80019A70` | `80019A70` | Aida_Jh_sort | src/EM_SUB.C | n/a |
+| `80019CD0` | `80019CD0` | `80019C04` | `80019C04` | Jh_sort | src/EM_SUB.C | n/a |
 
-### Bio2/prog/EM_SET.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8001AA38` | `8001AA38` | `8001A96C` | `8001A96C` | Enemy_work_set | Bio2/prog/EM_SET.C | n/a |
-| `8001AAA0` | `8001AAA0` | `8001A9D4` | `8001A9D4` | Em_set | Bio2/prog/EM_SET.C | n/a |
-| `8001AAA8` | `8001AAA8` | `8001A9DC` | `8001A9DC` | Emd_load | Bio2/prog/EM_SET.C | n/a |
-| `8001AD3C` | `8001AD3C` | `8001AC70` | `8001AC70` | Set_enemy_work | Bio2/prog/EM_SET.C | n/a |
-| `8001B250` | `8001B250` | `8001B184` | `8001B184` | Kill_enemy_work | Bio2/prog/EM_SET.C | n/a |
-| `8001B274` | `8001B274` | `8001B1A8` | `8001B1A8` | Em_move_tbl_set | Bio2/prog/EM_SET.C | n/a |
-| `8001B710` | `8001B710` | `8001B644` | `8001B644` | Em_bin_load | Bio2/prog/EM_SET.C | n/a |
-| `8001B934` | `8001B934` | `8001B868` | `8001B868` | Emd_load_file | Bio2/prog/EM_SET.C | n/a |
-
-### Bio2/prog/ESP.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8001BABC` | `8001BABC` | `8001B9F0` | `8001B9F0` | Esp_init_C | Bio2/prog/ESP.C | n/a |
-| `8001BBA4` | `8001BBA4` | `8001BAD8` | `8001BAD8` | Esp_init_R | Bio2/prog/ESP.C | n/a |
-| `8001BCA0` | `8001BCA0` | `8001BBD4` | `8001BBD4` | Esp_data_set0 | Bio2/prog/ESP.C | n/a |
-| `8001BF10` | `8001BF10` | `8001BE44` | `8001BE44` | Esp_call | Bio2/prog/ESP.C | n/a |
-| `8001C224` | `8001C224` | `8001C158` | `8001C158` | Esp_call3D | Bio2/prog/ESP.C | n/a |
-| `8001C56C` | `8001C56C` | `8001C4A0` | `8001C4A0` | Esp_call3D2 | Bio2/prog/ESP.C | n/a |
-| `8001C8C4` | `8001C8C4` | `8001C7F8` | `8001C7F8` | Esp_call2 | Bio2/prog/ESP.C | n/a |
-| `8001CBE8` | `8001CBE8` | `8001CB1C` | `8001CB1C` | Esp_call3 | Bio2/prog/ESP.C | n/a |
-| `8001CEFC` | `8001CEFC` | `8001CE30` | `8001CE30` | Esp_kill | Bio2/prog/ESP.C | n/a |
-| `8001CFBC` | `8001CFBC` | `8001CEF0` | `8001CEF0` | Esp_kill2 | Bio2/prog/ESP.C | n/a |
-| `8001CFFC` | `8001CFFC` | `8001CF30` | `8001CF30` | Esp_die | Bio2/prog/ESP.C | n/a |
-| `8001D07C` | `8001D07C` | `8001CFB0` | `8001CFB0` | Esp_kill_all | Bio2/prog/ESP.C | n/a |
-| `8001D0AC` | `8001D0AC` | `8001CFE0` | `8001CFE0` | Esp_ctrl | Bio2/prog/ESP.C | n/a |
-| `8001D15C` | `8001D15C` | `8001D090` | `8001D090` | Esp_ctrl2 | Bio2/prog/ESP.C | n/a |
-| `8001D180` | `8001D180` | `8001D0B4` | `8001D0B4` | Esp_ctrl3 | Bio2/prog/ESP.C | n/a |
-| `8001D240` | `8001D240` | `8001D174` | `8001D174` | Esp_ctrl4 | Bio2/prog/ESP.C | n/a |
-| `8001D300` | `8001D300` | `8001D234` | `8001D234` | Esp_move | Bio2/prog/ESP.C | n/a |
-| `8001D68C` | `8001D68C` | `8001D5C0` | `8001D5C0` | Esp_pos | Bio2/prog/ESP.C | n/a |
-| `8001D894` | `8001D894` | `8001D7C8` | `8001D7C8` | Esp_pos_matrix | Bio2/prog/ESP.C | n/a |
-
-### Bio2/prog/ESP_R.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8001DC28` | `8001DC28` | `8001DB5C` | `8001DB5C` | Esp_00 | Bio2/prog/ESP_R.C | n/a |
-| `8001DC30` | `8001DC30` | `8001DB64` | `8001DB64` | Esp_01 | Bio2/prog/ESP_R.C | n/a |
-| `8001DD2C` | `8001DD2C` | `8001DC60` | `8001DC60` | Esp_02 | Bio2/prog/ESP_R.C | n/a |
-| `8001DE88` | `8001DE88` | `8001DDBC` | `8001DDBC` | Esp_03 | Bio2/prog/ESP_R.C | n/a |
-| `8001DF50` | `8001DF50` | `8001DE84` | `8001DE84` | Esp_04 | Bio2/prog/ESP_R.C | n/a |
-| `8001DF90` | `8001DF90` | `8001DEC4` | `8001DEC4` | Esp_05 | Bio2/prog/ESP_R.C | n/a |
-| `8001E11C` | `8001E11C` | `8001E050` | `8001E050` | Esp_06 | Bio2/prog/ESP_R.C | n/a |
-| `8001E154` | `8001E154` | `8001E088` | `8001E088` | Esp_07 | Bio2/prog/ESP_R.C | n/a |
-| `8001E200` | `8001E200` | `8001E134` | `8001E134` | Esp_08 | Bio2/prog/ESP_R.C | n/a |
-| `8001E390` | `8001E390` | `8001E2C4` | `8001E2C4` | Esp_09 | Bio2/prog/ESP_R.C | n/a |
-| `8001E3C4` | `8001E3C4` | `8001E2F8` | `8001E2F8` | Esp_0a | Bio2/prog/ESP_R.C | n/a |
-| `8001E4B4` | `8001E4B4` | `8001E3E8` | `8001E3E8` | Esp_0b | Bio2/prog/ESP_R.C | n/a |
-| `8001E638` | `8001E638` | `8001E56C` | `8001E56C` | Esp_0c | Bio2/prog/ESP_R.C | n/a |
-| `8001E898` | `8001E898` | `8001E7CC` | `8001E7CC` | Esp_0d | Bio2/prog/ESP_R.C | n/a |
-| `8001E8B0` | `8001E8B0` | `8001E7E4` | `8001E7E4` | Esp_0e | Bio2/prog/ESP_R.C | n/a |
-| `8001ED9C` | `8001ED9C` | `8001ECD0` | `8001ECD0` | Esp_0f | Bio2/prog/ESP_R.C | n/a |
-| `8001F128` | `8001F128` | `8001F05C` | `8001F05C` | Esp_10 | Bio2/prog/ESP_R.C | n/a |
-| `8001F198` | `8001F198` | `8001F0CC` | `8001F0CC` | Esp_11 | Bio2/prog/ESP_R.C | n/a |
-| `8001F2A0` | `8001F2A0` | `8001F1D4` | `8001F1D4` | Esp_12 | Bio2/prog/ESP_R.C | n/a |
-| `8001F2C0` | `8001F2C0` | `8001F1F4` | `8001F1F4` | Esp_13 | Bio2/prog/ESP_R.C | n/a |
-| `8001F530` | `8001F530` | `8001F464` | `8001F464` | Esp_14 | Bio2/prog/ESP_R.C | n/a |
-| `8001F5A4` | `8001F5A4` | `8001F4D8` | `8001F4D8` | Esp_15 | Bio2/prog/ESP_R.C | n/a |
-| `8001F634` | `8001F634` | `8001F568` | `8001F568` | Esp_16 | Bio2/prog/ESP_R.C | n/a |
-| `8001F6A4` | `8001F6A4` | `8001F5D8` | `8001F5D8` | Esp_17 | Bio2/prog/ESP_R.C | n/a |
-| `8001F6E0` | `8001F6E0` | `8001F614` | `8001F614` | Esp_18 | Bio2/prog/ESP_R.C | n/a |
-| `8001FA08` | `8001FA08` | `8001F93C` | `8001F93C` | Esp_19 | Bio2/prog/ESP_R.C | n/a |
-| `8001FA6C` | `8001FA6C` | `8001F9A0` | `8001F9A0` | Esp_1a | Bio2/prog/ESP_R.C | n/a |
-| `8001FA9C` | `8001FA9C` | `8001F9D0` | `8001F9D0` | Esp_1b | Bio2/prog/ESP_R.C | n/a |
-| `8001FBD0` | `8001FBD0` | `8001FB04` | `8001FB04` | Esp_1c | Bio2/prog/ESP_R.C | n/a |
-| `8001FD5C` | `8001FD5C` | `8001FC90` | `8001FC90` | Esp_1d | Bio2/prog/ESP_R.C | n/a |
-| `8001FECC` | `8001FECC` | `8001FE00` | `8001FE00` | Esp_1e | Bio2/prog/ESP_R.C | n/a |
-| `8001FF98` | `8001FF98` | `8001FECC` | `8001FECC` | Esp_1f | Bio2/prog/ESP_R.C | n/a |
-| `800200B0` | `800200B0` | `8001FFE4` | `8001FFE4` | Esp_20 | Bio2/prog/ESP_R.C | n/a |
-| `80020298` | `80020298` | `800201CC` | `800201CC` | Esp_21 | Bio2/prog/ESP_R.C | n/a |
-| `80020364` | `80020364` | `80020298` | `80020298` | Esp_22 | Bio2/prog/ESP_R.C | n/a |
-| `800204F8` | `800204F8` | `8002042C` | `8002042C` | Esp_23 | Bio2/prog/ESP_R.C | n/a |
-| `80020510` | `80020510` | `80020444` | `80020444` | Esp_24 | Bio2/prog/ESP_R.C | n/a |
-| `80020660` | `80020660` | `80020594` | `80020594` | Esp_25 | Bio2/prog/ESP_R.C | n/a |
-| `800206E0` | `800206E0` | `80020614` | `80020614` | Esp_26 | Bio2/prog/ESP_R.C | n/a |
-| `800206FC` | `800206FC` | `80020630` | `80020630` | Esp_27 | Bio2/prog/ESP_R.C | n/a |
-| `80020758` | `80020758` | `8002068C` | `8002068C` | Esp_28 | Bio2/prog/ESP_R.C | n/a |
-| `800207E4` | `800207E4` | `80020718` | `80020718` | Esp_29 | Bio2/prog/ESP_R.C | n/a |
-| `800208B8` | `800208B8` | `800207EC` | `800207EC` | Esp_2a | Bio2/prog/ESP_R.C | n/a |
-| `80020950` | `80020950` | `80020884` | `80020884` | Esp_2b | Bio2/prog/ESP_R.C | n/a |
-| `800209CC` | `800209CC` | `80020900` | `80020900` | Esp_2c | Bio2/prog/ESP_R.C | n/a |
-| `80020ABC` | `80020ABC` | `800209F0` | `800209F0` | Esp_2d | Bio2/prog/ESP_R.C | n/a |
-| `80020B60` | `80020B60` | `80020A94` | `80020A94` | Esp_2e | Bio2/prog/ESP_R.C | n/a |
-| `80020C3C` | `80020C3C` | `80020B70` | `80020B70` | Esp_2f | Bio2/prog/ESP_R.C | n/a |
-| `80020F3C` | `80020F3C` | `80020E70` | `80020E70` | Esp_30 | Bio2/prog/ESP_R.C | n/a |
-| `800215C8` | `800215C8` | `800214FC` | `800214FC` | Esp_31 | Bio2/prog/ESP_R.C | n/a |
-| `80021970` | `80021970` | `800218A4` | `800218A4` | Esp_32 | Bio2/prog/ESP_R.C | n/a |
-| `800219B4` | `800219B4` | `800218E8` | `800218E8` | Esp_33 | Bio2/prog/ESP_R.C | n/a |
-| `80021A48` | `80021A48` | `8002197C` | `8002197C` | Esp_34 | Bio2/prog/ESP_R.C | n/a |
-| `80021B00` | `80021B00` | `80021A34` | `80021A34` | Esp_35 | Bio2/prog/ESP_R.C | n/a |
-| `80021CE4` | `80021CE4` | `80021C18` | `80021C18` | Esp_36 | Bio2/prog/ESP_R.C | n/a |
-| `80021D24` | `80021D24` | `80021C58` | `80021C58` | Esp_37 | Bio2/prog/ESP_R.C | n/a |
-| `80021E14` | `80021E14` | `80021D48` | `80021D48` | Esp_38 | Bio2/prog/ESP_R.C | n/a |
-| `80022094` | `80022094` | `80021FC8` | `80021FC8` | Esp_39 | Bio2/prog/ESP_R.C | n/a |
-| `80022254` | `80022254` | `80022188` | `80022188` | Esp_3a | Bio2/prog/ESP_R.C | n/a |
-| `800223F8` | `800223F8` | `8002232C` | `8002232C` | Esp_3b | Bio2/prog/ESP_R.C | n/a |
-| `80022454` | `80022454` | `80022388` | `80022388` | Esp_3c | Bio2/prog/ESP_R.C | n/a |
-| `80022474` | `80022474` | `800223A8` | `800223A8` | Esp_3d | Bio2/prog/ESP_R.C | n/a |
-| `8002256C` | `8002256C` | `800224A0` | `800224A0` | Esp_3e | Bio2/prog/ESP_R.C | n/a |
-| `800226AC` | `800226AC` | `800225E0` | `800225E0` | Esp_3f | Bio2/prog/ESP_R.C | n/a |
-| `80022728` | `80022728` | `8002265C` | `8002265C` | Esp_40 | Bio2/prog/ESP_R.C | n/a |
-| `80022774` | `80022774` | `800226A8` | `800226A8` | Esp_41 | Bio2/prog/ESP_R.C | n/a |
-| `800228D8` | `800228D8` | `8002280C` | `8002280C` | Esp_42 | Bio2/prog/ESP_R.C | n/a |
-| `800229E4` | `800229E4` | `80022918` | `80022918` | Esp_43 | Bio2/prog/ESP_R.C | n/a |
-| `80022ABC` | `80022ABC` | `800229F0` | `800229F0` | Esp_44 | Bio2/prog/ESP_R.C | n/a |
-| `80022EBC` | `80022EBC` | `80022DF0` | `80022DF0` | Esp_45 | Bio2/prog/ESP_R.C | n/a |
-| `80023204` | `80023204` | `80023138` | `80023138` | Esp_46 | Bio2/prog/ESP_R.C | n/a |
-| `80023554` | `80023554` | `80023488` | `80023488` | Esp_47 | Bio2/prog/ESP_R.C | n/a |
-| `8002373C` | `8002373C` | `80023670` | `80023670` | Esp_48 | Bio2/prog/ESP_R.C | n/a |
-| `8002387C` | `8002387C` | `800237B0` | `800237B0` | Esp_49 | Bio2/prog/ESP_R.C | n/a |
-| `800238E4` | `800238E4` | `80023818` | `80023818` | Esp_4a | Bio2/prog/ESP_R.C | n/a |
-| `800239C4` | `800239C4` | `800238F8` | `800238F8` | Esp_4b | Bio2/prog/ESP_R.C | n/a |
-| `80023B94` | `80023B94` | `80023AC8` | `80023AC8` | Esp_4c | Bio2/prog/ESP_R.C | n/a |
-| `80023C70` | `80023C70` | `80023BA4` | `80023BA4` | Esp_4d | Bio2/prog/ESP_R.C | n/a |
-| `800241C8` | `800241C8` | `800240FC` | `800240FC` | Esp_4e | Bio2/prog/ESP_R.C | n/a |
-| `8002434C` | `8002434C` | `80024280` | `80024280` | Esp_4f | Bio2/prog/ESP_R.C | n/a |
-| `8002453C` | `8002453C` | `80024470` | `80024470` | Esp_50 | Bio2/prog/ESP_R.C | n/a |
-| `800246E8` | `800246E8` | `8002461C` | `8002461C` | Esp_51 | Bio2/prog/ESP_R.C | n/a |
-| `80024818` | `80024818` | `8002474C` | `8002474C` | Esp_52 | Bio2/prog/ESP_R.C | n/a |
-| `800252B8` | `800252B8` | `800251EC` | `800251EC` | Esp_53 | Bio2/prog/ESP_R.C | n/a |
-| `80025348` | `80025348` | `8002527C` | `8002527C` | Esp_54 | Bio2/prog/ESP_R.C | n/a |
-| `8002539C` | `8002539C` | `800252D0` | `800252D0` | Esp_55 | Bio2/prog/ESP_R.C | n/a |
-| `80025408` | `80025408` | `8002533C` | `8002533C` | Esp_56 | Bio2/prog/ESP_R.C | n/a |
-| `8002563C` | `8002563C` | `80025570` | `80025570` | Esp_57 | Bio2/prog/ESP_R.C | n/a |
-| `80025754` | `80025754` | `80025688` | `80025688` | Esp_58 | Bio2/prog/ESP_R.C | n/a |
-| `8002575C` | `8002575C` | `80025690` | `80025690` | Esp_59 | Bio2/prog/ESP_R.C | n/a |
-| `80025764` | `80025764` | `80025698` | `80025698` | Esp_5a | Bio2/prog/ESP_R.C | n/a |
-| `8002576C` | `8002576C` | `800256A0` | `800256A0` | Esp_5b | Bio2/prog/ESP_R.C | n/a |
-| `80025774` | `80025774` | `800256A8` | `800256A8` | Esp_5c | Bio2/prog/ESP_R.C | n/a |
-| `8002577C` | `8002577C` | `800256B0` | `800256B0` | Esp_5d | Bio2/prog/ESP_R.C | n/a |
-| `80025784` | `80025784` | `800256B8` | `800256B8` | Esp_5e | Bio2/prog/ESP_R.C | n/a |
-| `8002578C` | `8002578C` | `800256C0` | `800256C0` | Esp_5f | Bio2/prog/ESP_R.C | n/a |
-
-### Bio2/prog/GAME.C
+### src/EM_SUB2.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80025794` | `80025794` | `800256C8` | `800256C8` | Game_loop | Bio2/prog/GAME.C | n/a |
-| `80026B2C` | `80026B2C` | `80026AA4` | `80026AA4` | Game_pad_wait_task | Bio2/prog/GAME.C | n/a |
-| `80026B7C` | `80026B7C` | `80026AF4` | `80026AF4` | Set_door | Bio2/prog/GAME.C | n/a |
-| `80026ED8` | `80026ED8` | `80026E50` | `80026E50` | Gun_light_set | Bio2/prog/GAME.C | n/a |
-| `800270EC` | `800270EC` | `80027064` | `80027064` | Gun_light_reset | Bio2/prog/GAME.C | n/a |
+| `8001A0E0` | `8001A0E0` | `8001A014` | `8001A014` | Approach | src/EM_SUB2.C | n/a |
+| `8001A1E0` | `8001A1E0` | `8001A114` | `8001A114` | Approach_one | src/EM_SUB2.C | n/a |
+| `8001A240` | `8001A240` | `8001A174` | `8001A174` | Mot_play | src/EM_SUB2.C | n/a |
+| `8001A2A4` | `8001A2A4` | `8001A1D8` | `8001A1D8` | Mot_play2 | src/EM_SUB2.C | n/a |
+| `8001A308` | `8001A308` | `8001A23C` | `8001A23C` | Mot_play_init | src/EM_SUB2.C | n/a |
+| `8001A330` | `8001A330` | `8001A264` | `8001A264` | Mot_play_sp | src/EM_SUB2.C | n/a |
+| `8001A3E8` | `8001A3E8` | `8001A31C` | `8001A31C` | Mot_play2_sp | src/EM_SUB2.C | n/a |
+| `8001A4A0` | `8001A4A0` | `8001A3D4` | `8001A3D4` | Mot_play2_spxz | src/EM_SUB2.C | n/a |
+| `8001A558` | `8001A558` | `8001A48C` | `8001A48C` | Em_init_super | src/EM_SUB2.C | n/a |
+| `8001A58C` | `8001A58C` | `8001A4C0` | `8001A4C0` | Branch | src/EM_SUB2.C | n/a |
+| `8001A5C0` | `8001A5C0` | `8001A4F4` | `8001A4F4` | Ck_em_id | src/EM_SUB2.C | n/a |
+| `8001A644` | `8001A644` | `8001A578` | `8001A578` | Goto00_super | src/EM_SUB2.C | n/a |
+| `8001A858` | `8001A858` | `8001A78C` | `8001A78C` | Goto01_super | src/EM_SUB2.C | n/a |
+| `8001A9BC` | `8001A9BC` | `8001A8F0` | `8001A8F0` | Get_parts_world_dir | src/EM_SUB2.C | n/a |
 
-### Bio2/prog/JOINT.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80027160` | `80027160` | `800270D8` | `800270D8` | Joint_trans2 | Bio2/prog/JOINT.C | n/a |
-| `80027434` | `80027434` | `800273AC` | `800273AC` | ko_joint_trans2 | Bio2/prog/JOINT.C | n/a |
-| `80027BEC` | `80027BEC` | `80027B64` | `80027B64` | SortGT3_neo | Bio2/prog/JOINT.C | n/a |
-| `80027DBC` | `80027DBC` | `80027D34` | `80027D34` | SortGT4_neo | Bio2/prog/JOINT.C | n/a |
-| `80027FF0` | `80027FF0` | `80027F68` | `80027F68` | ko_joint_trans3 | Bio2/prog/JOINT.C | n/a |
-| `80028324` | `80028324` | `8002829C` | `8002829C` | PartsWork_set | Bio2/prog/JOINT.C | n/a |
-| `80028368` | `80028368` | `800282E0` | `800282E0` | PartsWork_link | Bio2/prog/JOINT.C | n/a |
-| `80028648` | `80028648` | `800285C0` | `800285C0` | Init_Parts_work | Bio2/prog/JOINT.C | n/a |
-| `80028794` | `80028794` | `8002870C` | `8002870C` | Parts_work_kan_init | Bio2/prog/JOINT.C | n/a |
-| `800289B4` | `800289B4` | `8002892C` | `8002892C` | Mem_ck_Parts_work | Bio2/prog/JOINT.C | n/a |
-| `80028A24` | `80028A24` | `8002899C` | `8002899C` | Joint_pos_trans | Bio2/prog/JOINT.C | n/a |
-| `80028AD8` | `80028AD8` | `80028A50` | `80028A50` | Parts_down | Bio2/prog/JOINT.C | n/a |
-| `80028DAC` | `80028DAC` | `80028D24` | `80028D24` | Parts_bomb | Bio2/prog/JOINT.C | n/a |
-| `80028EA4` | `80028EA4` | `80028E1C` | `80028E1C` | Parts_ryu | Bio2/prog/JOINT.C | n/a |
-| `80028F48` | `80028F48` | `80028EC0` | `80028EC0` | HMatrix | Bio2/prog/JOINT.C | n/a |
-| `80029120` | `80029120` | `80029098` | `80029098` | HMatrix1 | Bio2/prog/JOINT.C | n/a |
-| `8002940C` | `8002940C` | `80029384` | `80029384` | Model_color_plus | Bio2/prog/JOINT.C | n/a |
-| `8002959C` | `8002959C` | `80029514` | `80029514` | Joint_move | Bio2/prog/JOINT.C | n/a |
-| `80029614` | `80029614` | `8002958C` | `8002958C` | J_seq | Bio2/prog/JOINT.C | n/a |
-| `80029B70` | `80029B70` | `80029AE8` | `80029AE8` | hokan_svec | Bio2/prog/JOINT.C | n/a |
-| `80029C94` | `80029C94` | `80029C0C` | `80029C0C` | Pl_set_packet | Bio2/prog/JOINT.C | n/a |
-| `80029E10` | `80029E10` | `80029D88` | `80029D88` | Joint_move_p | Bio2/prog/JOINT.C | n/a |
-| `8002A490` | `8002A490` | `8002A408` | `8002A408` | Joint_move2 | Bio2/prog/JOINT.C | n/a |
-| `8002A508` | `8002A508` | `8002A480` | `8002A480` | J_seq2 | Bio2/prog/JOINT.C | n/a |
-| `8002A9C8` | `8002A9C8` | `8002A940` | `8002A940` | Joint_move_skip | Bio2/prog/JOINT.C | n/a |
-
-### Bio2/prog/LINE_SCR.C
+### src/EM_SET.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8002AA28` | `8002AA28` | `8002A9A0` | `8002A9A0` | Scr_effect | Bio2/prog/LINE_SCR.C | n/a |
-| `8002AA6C` | `8002AA6C` | `8002A9E4` | `8002A9E4` | Scr_quake | Bio2/prog/LINE_SCR.C | n/a |
-| `8002AB84` | `8002AB84` | `8002AAFC` | `8002AAFC` | Scr_rasta | Bio2/prog/LINE_SCR.C | n/a |
-| `8002AC94` | `8002AC94` | `8002AC0C` | `8002AC0C` | line_trans | Bio2/prog/LINE_SCR.C | n/a |
-| `8002ADDC` | `8002ADDC` | `8002AD54` | `8002AD54` | line_scr_end | Bio2/prog/LINE_SCR.C | n/a |
-| `8002AE10` | `8002AE10` | `8002AD88` | `8002AD88` | line_mode_set | Bio2/prog/LINE_SCR.C | n/a |
-| `8002AEC8` | `8002AEC8` | `8002AE40` | `8002AE40` | Line_work_init | Bio2/prog/LINE_SCR.C | n/a |
+| `8001AA38` | `8001AA38` | `8001A96C` | `8001A96C` | Enemy_work_set | src/EM_SET.C | n/a |
+| `8001AAA0` | `8001AAA0` | `8001A9D4` | `8001A9D4` | Em_set | src/EM_SET.C | n/a |
+| `8001AAA8` | `8001AAA8` | `8001A9DC` | `8001A9DC` | Emd_load | src/EM_SET.C | n/a |
+| `8001AD3C` | `8001AD3C` | `8001AC70` | `8001AC70` | Set_enemy_work | src/EM_SET.C | n/a |
+| `8001B250` | `8001B250` | `8001B184` | `8001B184` | Kill_enemy_work | src/EM_SET.C | n/a |
+| `8001B274` | `8001B274` | `8001B1A8` | `8001B1A8` | Em_move_tbl_set | src/EM_SET.C | n/a |
+| `8001B710` | `8001B710` | `8001B644` | `8001B644` | Em_bin_load | src/EM_SET.C | n/a |
+| `8001B934` | `8001B934` | `8001B868` | `8001B868` | Emd_load_file | src/EM_SET.C | n/a |
 
-### Bio2/prog/MAIN.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8002AEE0` | `8002AEE0` | `8002AE58` | `8002AE58` | main | Bio2/prog/MAIN.C | n/a |
-| `8002B48C` | `8002B48C` | `8002B35C` | `8002B35C` | Init_system | Bio2/prog/MAIN.C | n/a |
-| `8002B6AC` | `8002B6AC` | `8002B57C` | `8002B57C` | InitGeom_func | Bio2/prog/MAIN.C | n/a |
-| `8002B6D4` | `8002B6D4` | `8002B5A4` | `8002B5A4` | Init_main | Bio2/prog/MAIN.C | n/a |
-| `8002B968` | `8002B968` | `8002B838` | `8002B838` | Swap_Cbuff | Bio2/prog/MAIN.C | n/a |
-| `8002BDA8` | `8002BDA8` | `8002BC78` | `8002BC78` | Bg_set_mode | Bio2/prog/MAIN.C | n/a |
-| `8002BDF4` | `8002BDF4` | `8002BCC4` | `8002BCC4` | Bg_draw | Bio2/prog/MAIN.C | n/a |
-| `8002C1A0` | `8002C1A0` | `8002C070` | `8002C070` | Fade_set | Bio2/prog/MAIN.C | n/a |
-| `8002C2B0` | `8002C2B0` | `8002C180` | `8002C180` | Fade_adjust | Bio2/prog/MAIN.C | n/a |
-| `8002C324` | `8002C324` | `8002C1F4` | `8002C1F4` | Fade_off | Bio2/prog/MAIN.C | n/a |
-| `8002C350` | `8002C350` | `8002C220` | `8002C220` | Fade_status | Bio2/prog/MAIN.C | n/a |
-| `8002C378` | `8002C378` | `8002C248` | `8002C248` | System_trans | Bio2/prog/MAIN.C | n/a |
-| `8002C610` | `8002C610` | `8002C4E0` | `8002C4E0` | Init_global | Bio2/prog/MAIN.C | n/a |
-| `8002C6B4` | `8002C6D0` | `8002C58C` | `8002C5A8` | Cut_check | Bio2/prog/MAIN.C | n/a |
-| `8002C7AC` | `8002C7C8` | `8002C684` | `8002C6A0` | Cut_change | Bio2/prog/MAIN.C | n/a |
-| `8002C7DC` | `8002C7F8` | `8002C6B4` | `8002C6D0` | Ccut_search | Bio2/prog/MAIN.C | n/a |
-| `8002C820` | `8002C83C` | `8002C6F8` | `8002C714` | Hit_ck_point4 | Bio2/prog/MAIN.C | n/a |
-| `8002C904` | `8002C920` | `8002C7DC` | `8002C7F8` | Hit_ck_box | Bio2/prog/MAIN.C | n/a |
-| `8002C94C` | `8002C968` | `8002C824` | `8002C840` | Card_event_set | Bio2/prog/MAIN.C | n/a |
-| `8002CAC4` | `8002CAE0` | `8002C99C` | `8002C9B8` | Logo | Bio2/prog/MAIN.C | n/a |
-
-### Bio2/prog/MD_SUB.C
+### src/ESP.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8002CBC4` | `8002CBE0` | `8002CA9C` | `8002CAB8` | PresetObjectGT3_neo | Bio2/prog/MD_SUB.C | n/a |
-| `8002CD24` | `8002CD40` | `8002CBFC` | `8002CC18` | PresetObjectGT4_neo | Bio2/prog/MD_SUB.C | n/a |
-| `8002CE94` | `8002CEB0` | `8002CD6C` | `8002CD88` | CompM | Bio2/prog/MD_SUB.C | n/a |
-| `8002CFD8` | `8002CFF4` | `8002CEB0` | `8002CECC` | mapModelingData | Bio2/prog/MD_SUB.C | n/a |
-| `8002D030` | `8002D04C` | `8002CF08` | `8002CF24` | MulLMatrix | Bio2/prog/MD_SUB.C | n/a |
-| `8002D0E8` | `8002D104` | `8002CFC0` | `8002CFDC` | SortGT3_lno | Bio2/prog/MD_SUB.C | n/a |
-| `8002D244` | `8002D260` | `8002D11C` | `8002D138` | SortGT4_lno | Bio2/prog/MD_SUB.C | n/a |
-| `8002D3C8` | `8002D3E4` | `8002D2A0` | `8002D2BC` | Bomb_Parts_SortGT3 | Bio2/prog/MD_SUB.C | n/a |
-| `8002D718` | `8002D734` | `8002D5F0` | `8002D60C` | Bomb_Parts_SortGT4 | Bio2/prog/MD_SUB.C | n/a |
-| `8002DA80` | `8002DA9C` | `8002D958` | `8002D974` | Ryu_Parts_SortGT3 | Bio2/prog/MD_SUB.C | n/a |
-| `8002DDF0` | `8002DE0C` | `8002DCC8` | `8002DCE4` | Ryu_Parts_SortGT4 | Bio2/prog/MD_SUB.C | n/a |
-| `8002E1B4` | `8002E1D0` | `8002E08C` | `8002E0A8` | mirror_TMD_GT3 | Bio2/prog/MD_SUB.C | n/a |
-| `8002E1FC` | `8002E218` | `8002E0D4` | `8002E0F0` | mirror_PACKET_GT3 | Bio2/prog/MD_SUB.C | n/a |
-| `8002E240` | `8002E25C` | `8002E118` | `8002E134` | mirror_TMD_GT4 | Bio2/prog/MD_SUB.C | n/a |
-| `8002E288` | `8002E2A4` | `8002E160` | `8002E17C` | mirror_PACKET_GT4 | Bio2/prog/MD_SUB.C | n/a |
-| `8002E2D8` | `8002E2F4` | `8002E1B0` | `8002E1CC` | Mirror_model_cp | Bio2/prog/MD_SUB.C | n/a |
-| `8002E4F8` | `8002E514` | `8002E3D0` | `8002E3EC` | Init_mirror_weapon | Bio2/prog/MD_SUB.C | n/a |
-| `8002E548` | `8002E564` | `8002E420` | `8002E43C` | Mirror_weapon_cp | Bio2/prog/MD_SUB.C | n/a |
-| `8002E788` | `8002E7A4` | `8002E660` | `8002E67C` | Parts_work_cp | Bio2/prog/MD_SUB.C | n/a |
-| `8002E93C` | `8002E958` | `8002E814` | `8002E830` | Mirror_view | Bio2/prog/MD_SUB.C | n/a |
-| `8002EA40` | `8002EA5C` | `8002E918` | `8002E934` | Mirror_in_view | Bio2/prog/MD_SUB.C | n/a |
-| `8002EAF8` | `8002EB14` | `8002E9D0` | `8002E9EC` | Mirror_trans | Bio2/prog/MD_SUB.C | n/a |
-| `8002EC70` | `8002EC8C` | `8002EB48` | `8002EB64` | Mirror_parts_view_ck | Bio2/prog/MD_SUB.C | n/a |
-| `8002ED30` | `8002ED4C` | `8002EC08` | `8002EC24` | Mirror_matrix_set | Bio2/prog/MD_SUB.C | n/a |
-| `8002EEB4` | `8002EED0` | `8002ED8C` | `8002EDA8` | Late_set | Bio2/prog/MD_SUB.C | n/a |
+| `8001BABC` | `8001BABC` | `8001B9F0` | `8001B9F0` | Esp_init_C | src/ESP.C | n/a |
+| `8001BBA4` | `8001BBA4` | `8001BAD8` | `8001BAD8` | Esp_init_R | src/ESP.C | n/a |
+| `8001BCA0` | `8001BCA0` | `8001BBD4` | `8001BBD4` | Esp_data_set0 | src/ESP.C | n/a |
+| `8001BF10` | `8001BF10` | `8001BE44` | `8001BE44` | Esp_call | src/ESP.C | n/a |
+| `8001C224` | `8001C224` | `8001C158` | `8001C158` | Esp_call3D | src/ESP.C | n/a |
+| `8001C56C` | `8001C56C` | `8001C4A0` | `8001C4A0` | Esp_call3D2 | src/ESP.C | n/a |
+| `8001C8C4` | `8001C8C4` | `8001C7F8` | `8001C7F8` | Esp_call2 | src/ESP.C | n/a |
+| `8001CBE8` | `8001CBE8` | `8001CB1C` | `8001CB1C` | Esp_call3 | src/ESP.C | n/a |
+| `8001CEFC` | `8001CEFC` | `8001CE30` | `8001CE30` | Esp_kill | src/ESP.C | n/a |
+| `8001CFBC` | `8001CFBC` | `8001CEF0` | `8001CEF0` | Esp_kill2 | src/ESP.C | n/a |
+| `8001CFFC` | `8001CFFC` | `8001CF30` | `8001CF30` | Esp_die | src/ESP.C | n/a |
+| `8001D07C` | `8001D07C` | `8001CFB0` | `8001CFB0` | Esp_kill_all | src/ESP.C | n/a |
+| `8001D0AC` | `8001D0AC` | `8001CFE0` | `8001CFE0` | Esp_ctrl | src/ESP.C | n/a |
+| `8001D15C` | `8001D15C` | `8001D090` | `8001D090` | Esp_ctrl2 | src/ESP.C | n/a |
+| `8001D180` | `8001D180` | `8001D0B4` | `8001D0B4` | Esp_ctrl3 | src/ESP.C | n/a |
+| `8001D240` | `8001D240` | `8001D174` | `8001D174` | Esp_ctrl4 | src/ESP.C | n/a |
+| `8001D300` | `8001D300` | `8001D234` | `8001D234` | Esp_move | src/ESP.C | n/a |
+| `8001D68C` | `8001D68C` | `8001D5C0` | `8001D5C0` | Esp_pos | src/ESP.C | n/a |
+| `8001D894` | `8001D894` | `8001D7C8` | `8001D7C8` | Esp_pos_matrix | src/ESP.C | n/a |
 
-### Bio2/prog/MIZU_SYS.C
+### src/ESP_R.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8002EF50` | `8002EF6C` | `8002EE28` | `8002EE44` | Mizu_trans | Bio2/prog/MIZU_SYS.C | n/a |
-| `8002F29C` | `8002F2B8` | `8002F174` | `8002F190` | Mizu_div_ck | Bio2/prog/MIZU_SYS.C | n/a |
-| `8002F3FC` | `8002F418` | `8002F2D4` | `8002F2F0` | Mizu_div_main | Bio2/prog/MIZU_SYS.C | n/a |
+| `8001DC28` | `8001DC28` | `8001DB5C` | `8001DB5C` | Esp_00 | src/ESP_R.C | n/a |
+| `8001DC30` | `8001DC30` | `8001DB64` | `8001DB64` | Esp_01 | src/ESP_R.C | n/a |
+| `8001DD2C` | `8001DD2C` | `8001DC60` | `8001DC60` | Esp_02 | src/ESP_R.C | n/a |
+| `8001DE88` | `8001DE88` | `8001DDBC` | `8001DDBC` | Esp_03 | src/ESP_R.C | n/a |
+| `8001DF50` | `8001DF50` | `8001DE84` | `8001DE84` | Esp_04 | src/ESP_R.C | n/a |
+| `8001DF90` | `8001DF90` | `8001DEC4` | `8001DEC4` | Esp_05 | src/ESP_R.C | n/a |
+| `8001E11C` | `8001E11C` | `8001E050` | `8001E050` | Esp_06 | src/ESP_R.C | n/a |
+| `8001E154` | `8001E154` | `8001E088` | `8001E088` | Esp_07 | src/ESP_R.C | n/a |
+| `8001E200` | `8001E200` | `8001E134` | `8001E134` | Esp_08 | src/ESP_R.C | n/a |
+| `8001E390` | `8001E390` | `8001E2C4` | `8001E2C4` | Esp_09 | src/ESP_R.C | n/a |
+| `8001E3C4` | `8001E3C4` | `8001E2F8` | `8001E2F8` | Esp_0a | src/ESP_R.C | n/a |
+| `8001E4B4` | `8001E4B4` | `8001E3E8` | `8001E3E8` | Esp_0b | src/ESP_R.C | n/a |
+| `8001E638` | `8001E638` | `8001E56C` | `8001E56C` | Esp_0c | src/ESP_R.C | n/a |
+| `8001E898` | `8001E898` | `8001E7CC` | `8001E7CC` | Esp_0d | src/ESP_R.C | n/a |
+| `8001E8B0` | `8001E8B0` | `8001E7E4` | `8001E7E4` | Esp_0e | src/ESP_R.C | n/a |
+| `8001ED9C` | `8001ED9C` | `8001ECD0` | `8001ECD0` | Esp_0f | src/ESP_R.C | n/a |
+| `8001F128` | `8001F128` | `8001F05C` | `8001F05C` | Esp_10 | src/ESP_R.C | n/a |
+| `8001F198` | `8001F198` | `8001F0CC` | `8001F0CC` | Esp_11 | src/ESP_R.C | n/a |
+| `8001F2A0` | `8001F2A0` | `8001F1D4` | `8001F1D4` | Esp_12 | src/ESP_R.C | n/a |
+| `8001F2C0` | `8001F2C0` | `8001F1F4` | `8001F1F4` | Esp_13 | src/ESP_R.C | n/a |
+| `8001F530` | `8001F530` | `8001F464` | `8001F464` | Esp_14 | src/ESP_R.C | n/a |
+| `8001F5A4` | `8001F5A4` | `8001F4D8` | `8001F4D8` | Esp_15 | src/ESP_R.C | n/a |
+| `8001F634` | `8001F634` | `8001F568` | `8001F568` | Esp_16 | src/ESP_R.C | n/a |
+| `8001F6A4` | `8001F6A4` | `8001F5D8` | `8001F5D8` | Esp_17 | src/ESP_R.C | n/a |
+| `8001F6E0` | `8001F6E0` | `8001F614` | `8001F614` | Esp_18 | src/ESP_R.C | n/a |
+| `8001FA08` | `8001FA08` | `8001F93C` | `8001F93C` | Esp_19 | src/ESP_R.C | n/a |
+| `8001FA6C` | `8001FA6C` | `8001F9A0` | `8001F9A0` | Esp_1a | src/ESP_R.C | n/a |
+| `8001FA9C` | `8001FA9C` | `8001F9D0` | `8001F9D0` | Esp_1b | src/ESP_R.C | n/a |
+| `8001FBD0` | `8001FBD0` | `8001FB04` | `8001FB04` | Esp_1c | src/ESP_R.C | n/a |
+| `8001FD5C` | `8001FD5C` | `8001FC90` | `8001FC90` | Esp_1d | src/ESP_R.C | n/a |
+| `8001FECC` | `8001FECC` | `8001FE00` | `8001FE00` | Esp_1e | src/ESP_R.C | n/a |
+| `8001FF98` | `8001FF98` | `8001FECC` | `8001FECC` | Esp_1f | src/ESP_R.C | n/a |
+| `800200B0` | `800200B0` | `8001FFE4` | `8001FFE4` | Esp_20 | src/ESP_R.C | n/a |
+| `80020298` | `80020298` | `800201CC` | `800201CC` | Esp_21 | src/ESP_R.C | n/a |
+| `80020364` | `80020364` | `80020298` | `80020298` | Esp_22 | src/ESP_R.C | n/a |
+| `800204F8` | `800204F8` | `8002042C` | `8002042C` | Esp_23 | src/ESP_R.C | n/a |
+| `80020510` | `80020510` | `80020444` | `80020444` | Esp_24 | src/ESP_R.C | n/a |
+| `80020660` | `80020660` | `80020594` | `80020594` | Esp_25 | src/ESP_R.C | n/a |
+| `800206E0` | `800206E0` | `80020614` | `80020614` | Esp_26 | src/ESP_R.C | n/a |
+| `800206FC` | `800206FC` | `80020630` | `80020630` | Esp_27 | src/ESP_R.C | n/a |
+| `80020758` | `80020758` | `8002068C` | `8002068C` | Esp_28 | src/ESP_R.C | n/a |
+| `800207E4` | `800207E4` | `80020718` | `80020718` | Esp_29 | src/ESP_R.C | n/a |
+| `800208B8` | `800208B8` | `800207EC` | `800207EC` | Esp_2a | src/ESP_R.C | n/a |
+| `80020950` | `80020950` | `80020884` | `80020884` | Esp_2b | src/ESP_R.C | n/a |
+| `800209CC` | `800209CC` | `80020900` | `80020900` | Esp_2c | src/ESP_R.C | n/a |
+| `80020ABC` | `80020ABC` | `800209F0` | `800209F0` | Esp_2d | src/ESP_R.C | n/a |
+| `80020B60` | `80020B60` | `80020A94` | `80020A94` | Esp_2e | src/ESP_R.C | n/a |
+| `80020C3C` | `80020C3C` | `80020B70` | `80020B70` | Esp_2f | src/ESP_R.C | n/a |
+| `80020F3C` | `80020F3C` | `80020E70` | `80020E70` | Esp_30 | src/ESP_R.C | n/a |
+| `800215C8` | `800215C8` | `800214FC` | `800214FC` | Esp_31 | src/ESP_R.C | n/a |
+| `80021970` | `80021970` | `800218A4` | `800218A4` | Esp_32 | src/ESP_R.C | n/a |
+| `800219B4` | `800219B4` | `800218E8` | `800218E8` | Esp_33 | src/ESP_R.C | n/a |
+| `80021A48` | `80021A48` | `8002197C` | `8002197C` | Esp_34 | src/ESP_R.C | n/a |
+| `80021B00` | `80021B00` | `80021A34` | `80021A34` | Esp_35 | src/ESP_R.C | n/a |
+| `80021CE4` | `80021CE4` | `80021C18` | `80021C18` | Esp_36 | src/ESP_R.C | n/a |
+| `80021D24` | `80021D24` | `80021C58` | `80021C58` | Esp_37 | src/ESP_R.C | n/a |
+| `80021E14` | `80021E14` | `80021D48` | `80021D48` | Esp_38 | src/ESP_R.C | n/a |
+| `80022094` | `80022094` | `80021FC8` | `80021FC8` | Esp_39 | src/ESP_R.C | n/a |
+| `80022254` | `80022254` | `80022188` | `80022188` | Esp_3a | src/ESP_R.C | n/a |
+| `800223F8` | `800223F8` | `8002232C` | `8002232C` | Esp_3b | src/ESP_R.C | n/a |
+| `80022454` | `80022454` | `80022388` | `80022388` | Esp_3c | src/ESP_R.C | n/a |
+| `80022474` | `80022474` | `800223A8` | `800223A8` | Esp_3d | src/ESP_R.C | n/a |
+| `8002256C` | `8002256C` | `800224A0` | `800224A0` | Esp_3e | src/ESP_R.C | n/a |
+| `800226AC` | `800226AC` | `800225E0` | `800225E0` | Esp_3f | src/ESP_R.C | n/a |
+| `80022728` | `80022728` | `8002265C` | `8002265C` | Esp_40 | src/ESP_R.C | n/a |
+| `80022774` | `80022774` | `800226A8` | `800226A8` | Esp_41 | src/ESP_R.C | n/a |
+| `800228D8` | `800228D8` | `8002280C` | `8002280C` | Esp_42 | src/ESP_R.C | n/a |
+| `800229E4` | `800229E4` | `80022918` | `80022918` | Esp_43 | src/ESP_R.C | n/a |
+| `80022ABC` | `80022ABC` | `800229F0` | `800229F0` | Esp_44 | src/ESP_R.C | n/a |
+| `80022EBC` | `80022EBC` | `80022DF0` | `80022DF0` | Esp_45 | src/ESP_R.C | n/a |
+| `80023204` | `80023204` | `80023138` | `80023138` | Esp_46 | src/ESP_R.C | n/a |
+| `80023554` | `80023554` | `80023488` | `80023488` | Esp_47 | src/ESP_R.C | n/a |
+| `8002373C` | `8002373C` | `80023670` | `80023670` | Esp_48 | src/ESP_R.C | n/a |
+| `8002387C` | `8002387C` | `800237B0` | `800237B0` | Esp_49 | src/ESP_R.C | n/a |
+| `800238E4` | `800238E4` | `80023818` | `80023818` | Esp_4a | src/ESP_R.C | n/a |
+| `800239C4` | `800239C4` | `800238F8` | `800238F8` | Esp_4b | src/ESP_R.C | n/a |
+| `80023B94` | `80023B94` | `80023AC8` | `80023AC8` | Esp_4c | src/ESP_R.C | n/a |
+| `80023C70` | `80023C70` | `80023BA4` | `80023BA4` | Esp_4d | src/ESP_R.C | n/a |
+| `800241C8` | `800241C8` | `800240FC` | `800240FC` | Esp_4e | src/ESP_R.C | n/a |
+| `8002434C` | `8002434C` | `80024280` | `80024280` | Esp_4f | src/ESP_R.C | n/a |
+| `8002453C` | `8002453C` | `80024470` | `80024470` | Esp_50 | src/ESP_R.C | n/a |
+| `800246E8` | `800246E8` | `8002461C` | `8002461C` | Esp_51 | src/ESP_R.C | n/a |
+| `80024818` | `80024818` | `8002474C` | `8002474C` | Esp_52 | src/ESP_R.C | n/a |
+| `800252B8` | `800252B8` | `800251EC` | `800251EC` | Esp_53 | src/ESP_R.C | n/a |
+| `80025348` | `80025348` | `8002527C` | `8002527C` | Esp_54 | src/ESP_R.C | n/a |
+| `8002539C` | `8002539C` | `800252D0` | `800252D0` | Esp_55 | src/ESP_R.C | n/a |
+| `80025408` | `80025408` | `8002533C` | `8002533C` | Esp_56 | src/ESP_R.C | n/a |
+| `8002563C` | `8002563C` | `80025570` | `80025570` | Esp_57 | src/ESP_R.C | n/a |
+| `80025754` | `80025754` | `80025688` | `80025688` | Esp_58 | src/ESP_R.C | n/a |
+| `8002575C` | `8002575C` | `80025690` | `80025690` | Esp_59 | src/ESP_R.C | n/a |
+| `80025764` | `80025764` | `80025698` | `80025698` | Esp_5a | src/ESP_R.C | n/a |
+| `8002576C` | `8002576C` | `800256A0` | `800256A0` | Esp_5b | src/ESP_R.C | n/a |
+| `80025774` | `80025774` | `800256A8` | `800256A8` | Esp_5c | src/ESP_R.C | n/a |
+| `8002577C` | `8002577C` | `800256B0` | `800256B0` | Esp_5d | src/ESP_R.C | n/a |
+| `80025784` | `80025784` | `800256B8` | `800256B8` | Esp_5e | src/ESP_R.C | n/a |
+| `8002578C` | `8002578C` | `800256C0` | `800256C0` | Esp_5f | src/ESP_R.C | n/a |
 
-### Bio2/prog/MOJIDISP.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8002FA00` | `8002FA1C` | `8002F8D8` | `8002F8F4` | Print8 | Bio2/prog/MOJIDISP.C | n/a |
-| `8002FA28` | `8002FA44` | `8002F900` | `8002F91C` | Print14 | Bio2/prog/MOJIDISP.C | n/a |
-| `8002FA54` | `8002FA70` | `8002F92C` | `8002F948` | Print_main | Bio2/prog/MOJIDISP.C | n/a |
-| `8002FE38` | `8002FE54` | `8002FD10` | `8002FD2C` | Mess_set | Bio2/prog/MOJIDISP.C | n/a |
-| `8003022C` | `80030248` | `80030104` | `80030120` | Moji_trans_main | Bio2/prog/MOJIDISP.C | n/a |
-| `8003027C` | `80030298` | `80030154` | `80030170` | Mess_disp | Bio2/prog/MOJIDISP.C | n/a |
-| `80030844` | `80030860` | `8003071C` | `80030738` | Branch_disp | Bio2/prog/MOJIDISP.C | n/a |
-| `80030B9C` | `80030BB8` | `80030A74` | `80030A90` | name_ptr_set | Bio2/prog/MOJIDISP.C | n/a |
-| `80030C9C` | `80030CB8` | `80030B74` | `80030B90` | mess_trans | Bio2/prog/MOJIDISP.C | n/a |
-| `80031070` | `8003108C` | `80030F48` | `80030F64` | Name_disp | Bio2/prog/MOJIDISP.C | n/a |
-| `800313A4` | `800313C0` | `8003127C` | `80031298` | Mess_print | Bio2/prog/MOJIDISP.C | n/a |
-| `800316A8` | `800316C4` | `80031580` | `8003159C` | moji_trans_main | Bio2/prog/MOJIDISP.C | n/a |
-| `80031734` | `80031750` | `8003160C` | `80031628` | moji_trans_8 | Bio2/prog/MOJIDISP.C | n/a |
-| `800318A4` | `800318C0` | `8003177C` | `80031798` | moji_trans_14 | Bio2/prog/MOJIDISP.C | n/a |
-| `80031AC4` | `80031AE0` | `8003199C` | `800319B8` | Moji_buff_init | Bio2/prog/MOJIDISP.C | n/a |
-| `80031AF4` | `80031B10` | `800319CC` | `800319E8` | Moji_init | Bio2/prog/MOJIDISP.C | n/a |
-| `80031BF0` | `80031C0C` | `80031AC8` | `80031AE4` | Moji_mode_init | Bio2/prog/MOJIDISP.C | n/a |
-
-### Bio2/prog/MONITOR.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80031CC0` | `80031CDC` | `80031B98` | `80031BB4` | Init_scheduler | Bio2/prog/MONITOR.C | n/a |
-| `80031D8C` | `80031DA8` | `80031C64` | `80031C80` | Scheduler | Bio2/prog/MONITOR.C | n/a |
-| `80031E80` | `80031E9C` | `80031D58` | `80031D74` | Task_lexecute | Bio2/prog/MONITOR.C | n/a |
-| `80031F00` | `80031F1C` | `80031DD8` | `80031DF4` | Task_lchain | Bio2/prog/MONITOR.C | n/a |
-| `80031F6C` | `80031F88` | `80031E44` | `80031E60` | Task_execute | Bio2/prog/MONITOR.C | n/a |
-| `80031F94` | `80031FB0` | `80031E6C` | `80031E88` | Task_sleep | Bio2/prog/MONITOR.C | n/a |
-| `80031FE4` | `80032000` | `80031EBC` | `80031ED8` | Task_exit | Bio2/prog/MONITOR.C | n/a |
-| `80032030` | `8003204C` | `80031F08` | `80031F24` | Task_kill | Bio2/prog/MONITOR.C | n/a |
-| `8003208C` | `800320A8` | `80031F64` | `80031F80` | Task_chain | Bio2/prog/MONITOR.C | n/a |
-| `800320E0` | `800320FC` | `80031FB8` | `80031FD4` | Task_suspend | Bio2/prog/MONITOR.C | n/a |
-| `8003210C` | `80032128` | `80031FE4` | `80032000` | Task_signal | Bio2/prog/MONITOR.C | n/a |
-| `80032138` | `80032154` | `80032010` | `8003202C` | Task_status | Bio2/prog/MONITOR.C | n/a |
-
-### Bio2/prog/MOVIE.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80032150` | `8003216C` | `80032028` | `80032044` | Init_movie_work | Bio2/prog/MOVIE.C | n/a |
-| `80032340` | `8003235C` | `800321FC` | `80032218` | Movie | Bio2/prog/MOVIE.C | n/a |
-| `80032CE8` | `80032D04` | `80032BC8` | `80032BE4` | Open_movie | Bio2/prog/MOVIE.C | n/a |
-| `80032FCC` | `80032FE8` | `80032EAC` | `80032EC8` | Play_movie | Bio2/prog/MOVIE.C | n/a |
-| `80033118` | `80033134` | `80032FF8` | `80033014` | Close_movie | Bio2/prog/MOVIE.C | n/a |
-
-### Bio2/prog/DOOR_EX.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `800335C0` | `800335DC` | `80033950` | `8003396C` | Door_main_ex | Bio2/prog/DOOR_EX.C | n/a |
-| `80033674` | `80033690` | `80033A04` | `80033A20` | Door_proc_ex_init | Bio2/prog/DOOR_EX.C | n/a |
-| `800339A4` | `800339C0` | `80033D34` | `80033D50` | Door_proc_ex_move | Bio2/prog/DOOR_EX.C | n/a |
-| `80033B58` | `80033B74` | `80033EE8` | `80033F04` | Door_proc_ex_end | Bio2/prog/DOOR_EX.C | n/a |
-| `80033D08` | `80033D24` | `80034098` | `800340B4` | Door_proc_ex_xa_wait | Bio2/prog/DOOR_EX.C | n/a |
-| `80033D60` | `80033D7C` | `800340F0` | `8003410C` | Door_proc_ex_result | Bio2/prog/DOOR_EX.C | n/a |
-| `8003432C` | `80034348` | `800346BC` | `800346D8` | Door_proc_ex_rcut | Bio2/prog/DOOR_EX.C | n/a |
-| `8003458C` | `800345A8` | `8003491C` | `80034938` | Door_proc_ex_Set_View | Bio2/prog/DOOR_EX.C | n/a |
-| `800348D0` | `800348EC` | `80034C60` | `80034C7C` | Door_proc_ex_vcut | Bio2/prog/DOOR_EX.C | n/a |
-| `80034918` | `80034934` | `80034CA8` | `80034CC4` | Door_proc_ex_lit | Bio2/prog/DOOR_EX.C | n/a |
-| `80034A04` | `80034A20` | `80034D94` | `80034DB0` | Door_proc_ex_next_set | Bio2/prog/DOOR_EX.C | n/a |
-| `80034A84` | `80034AA0` | `80034E14` | `80034E30` | Door_proc_ex_snd_load | Bio2/prog/DOOR_EX.C | n/a |
-| `80034BA8` | `80034BC4` | `80034F38` | `80034F54` | Door_proc_ex_ft4_trans | Bio2/prog/DOOR_EX.C | n/a |
-
-### Bio2/prog/OBA.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80034D0C` | `80034D28` | `8003509C` | `800350B8` | Oba_ck_hit | Bio2/prog/OBA.C | n/a |
-| `8003513C` | `80035158` | `800354CC` | `800354E8` | Oba_ck_em_at | Bio2/prog/OBA.C | n/a |
-| `800352D8` | `800352F4` | `80035668` | `80035684` | Oba_ck_only | Bio2/prog/OBA.C | n/a |
-| `80035408` | `80035424` | `80035798` | `800357B4` | Oba_set_ofs | Bio2/prog/OBA.C | n/a |
-| `80035530` | `8003554C` | `800358C0` | `800358DC` | Oba_ck_em | Bio2/prog/OBA.C | n/a |
-| `800355C4` | `800355E0` | `80035954` | `80035970` | Oba_ck_em2 | Bio2/prog/OBA.C | n/a |
-| `8003567C` | `80035698` | `80035A0C` | `80035A28` | Sca_ck_em | Bio2/prog/OBA.C | n/a |
-
-### Bio2/prog/OM.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80035710` | `8003572C` | `80035AA0` | `80035ABC` | Om_init | Bio2/prog/OM.C | n/a |
-| `800357D8` | `800357F4` | `80035B68` | `80035B84` | Col_chg_init | Bio2/prog/OM.C | n/a |
-| `800358F0` | `8003590C` | `80035C80` | `80035C9C` | Tex_chg_init | Bio2/prog/OM.C | n/a |
-| `80035994` | `800359B0` | `80035D24` | `80035D40` | Tex_ctr | Bio2/prog/OM.C | n/a |
-| `80035AD0` | `80035AEC` | `80035E60` | `80035E7C` | Col_chg | Bio2/prog/OM.C | n/a |
-| `80035C98` | `80035CB4` | `80036028` | `80036044` | Tex_chg | Bio2/prog/OM.C | n/a |
-| `80035F68` | `80035F84` | `800362F8` | `80036314` | Om_move | Bio2/prog/OM.C | n/a |
-| `800363F0` | `8003640C` | `80036780` | `8003679C` | Om_trans | Bio2/prog/OM.C | n/a |
-| `80036710` | `8003672C` | `80036AA0` | `80036ABC` | Om_move_box | Bio2/prog/OM.C | n/a |
-| `80036C5C` | `80036C78` | `80036FEC` | `80037008` | Om_set_fall_dir | Bio2/prog/OM.C | n/a |
-| `80036CF8` | `80036D14` | `80037088` | `800370A4` | Ob_test_load2 | Bio2/prog/OM.C | n/a |
-| `80036E30` | `80036E4C` | `800371C0` | `800371DC` | Oma_set_ofs | Bio2/prog/OM.C | n/a |
-| `80036EB4` | `80036ED0` | `80037244` | `80037260` | Om_explosion_set | Bio2/prog/OM.C | n/a |
-
-### Bio2/prog/OMA.C
+### src/GAME.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80036EF8` | `80036F14` | `80037288` | `800372A4` | Oma_ck_oba | Bio2/prog/OMA.C | n/a |
-| `80037258` | `80037274` | `800375E8` | `80037604` | Oma_ck_om | Bio2/prog/OMA.C | n/a |
-| `80037450` | `8003746C` | `800377E0` | `800377FC` | Oma_ck_front | Bio2/prog/OMA.C | n/a |
-| `800375C8` | `800375E4` | `80037958` | `80037974` | Oma_pl_updown_ck | Bio2/prog/OMA.C | n/a |
-| `80037940` | `8003795C` | `80037CD0` | `80037CEC` | Oma_Spl_updown_ck | Bio2/prog/OMA.C | n/a |
-| `80037D48` | `80037D64` | `800380D8` | `800380F4` | Oma_front_ck | Bio2/prog/OMA.C | n/a |
-| `80037EAC` | `80037EC8` | `8003823C` | `80038258` | Oma_on_check | Bio2/prog/OMA.C | n/a |
-| `80037F60` | `80037F7C` | `800382F0` | `8003830C` | Oma_pull | Bio2/prog/OMA.C | n/a |
-| `80038664` | `80038680` | `800389F4` | `80038A10` | Oma_pull_hosei_x | Bio2/prog/OMA.C | n/a |
-| `800386D0` | `800386EC` | `80038A60` | `80038A7C` | Oma_pull_hosei_z | Bio2/prog/OMA.C | n/a |
-| `8003873C` | `80038758` | `80038ACC` | `80038AE8` | Oma_get_on_om | Bio2/prog/OMA.C | n/a |
-| `80038818` | `80038834` | `80038BA8` | `80038BC4` | Oma_ob_pull2 | Bio2/prog/OMA.C | n/a |
-| `80038950` | `8003896C` | `80038CE0` | `80038CFC` | Omd_in_check | Bio2/prog/OMA.C | n/a |
-| `800389E8` | `80038A04` | `80038D78` | `80038D94` | Oma_obj_ck_all | Bio2/prog/OMA.C | n/a |
-| `80038A98` | `80038AB4` | `80038E28` | `80038E44` | Oma_hit_ck_all | Bio2/prog/OMA.C | n/a |
-| `80038B84` | `80038BA0` | `80038F14` | `80038F30` | Om_Jump_ck | Bio2/prog/OMA.C | n/a |
+| `80025794` | `80025794` | `800256C8` | `800256C8` | Game_loop | src/GAME.C | n/a |
+| `80026B2C` | `80026B2C` | `80026AA4` | `80026AA4` | Game_pad_wait_task | src/GAME.C | n/a |
+| `80026B7C` | `80026B7C` | `80026AF4` | `80026AF4` | Set_door | src/GAME.C | n/a |
+| `80026ED8` | `80026ED8` | `80026E50` | `80026E50` | Gun_light_set | src/GAME.C | n/a |
+| `800270EC` | `800270EC` | `80027064` | `80027064` | Gun_light_reset | src/GAME.C | n/a |
 
-### Bio2/prog/PAD.C
+### src/JOINT.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80038BBC` | `80038BD8` | `80038F4C` | `80038F68` | Pad_set | Bio2/prog/PAD.C | n/a |
-| `80039464` | `80039480` | `800397BC` | `800397D8` | Pad_rep_set | Bio2/prog/PAD.C | n/a |
-| `8003947C` | `80039498` | `800397D4` | `800397F0` | Pad_vib_set0 | Bio2/prog/PAD.C | n/a |
-| `80039514` | `80039530` | `8003986C` | `80039888` | Pad_vib_set1 | Bio2/prog/PAD.C | n/a |
-| `800395B8` | `800395D4` | `80039910` | `8003992C` | Pad_vib_fade_set | Bio2/prog/PAD.C | n/a |
-| `80039694` | `800396B0` | `800399EC` | `80039A08` | Pad_vib_init | Bio2/prog/PAD.C | n/a |
-| `800396FC` | `80039718` | `80039A54` | `80039A70` | SetPadActData | Bio2/prog/PAD.C | n/a |
-| `800397B8` | `800397D4` | `80039B10` | `80039B2C` | Pad_vib_get_free | Bio2/prog/PAD.C | n/a |
-| `800397E4` | `80039800` | `80039B3C` | `80039B58` | Pad_vib_count | Bio2/prog/PAD.C | n/a |
+| `80027160` | `80027160` | `800270D8` | `800270D8` | Joint_trans2 | src/JOINT.C | n/a |
+| `80027434` | `80027434` | `800273AC` | `800273AC` | ko_joint_trans2 | src/JOINT.C | n/a |
+| `80027BEC` | `80027BEC` | `80027B64` | `80027B64` | SortGT3_neo | src/JOINT.C | n/a |
+| `80027DBC` | `80027DBC` | `80027D34` | `80027D34` | SortGT4_neo | src/JOINT.C | n/a |
+| `80027FF0` | `80027FF0` | `80027F68` | `80027F68` | ko_joint_trans3 | src/JOINT.C | n/a |
+| `80028324` | `80028324` | `8002829C` | `8002829C` | PartsWork_set | src/JOINT.C | n/a |
+| `80028368` | `80028368` | `800282E0` | `800282E0` | PartsWork_link | src/JOINT.C | n/a |
+| `80028648` | `80028648` | `800285C0` | `800285C0` | Init_Parts_work | src/JOINT.C | n/a |
+| `80028794` | `80028794` | `8002870C` | `8002870C` | Parts_work_kan_init | src/JOINT.C | n/a |
+| `800289B4` | `800289B4` | `8002892C` | `8002892C` | Mem_ck_Parts_work | src/JOINT.C | n/a |
+| `80028A24` | `80028A24` | `8002899C` | `8002899C` | Joint_pos_trans | src/JOINT.C | n/a |
+| `80028AD8` | `80028AD8` | `80028A50` | `80028A50` | Parts_down | src/JOINT.C | n/a |
+| `80028DAC` | `80028DAC` | `80028D24` | `80028D24` | Parts_bomb | src/JOINT.C | n/a |
+| `80028EA4` | `80028EA4` | `80028E1C` | `80028E1C` | Parts_ryu | src/JOINT.C | n/a |
+| `80028F48` | `80028F48` | `80028EC0` | `80028EC0` | HMatrix | src/JOINT.C | n/a |
+| `80029120` | `80029120` | `80029098` | `80029098` | HMatrix1 | src/JOINT.C | n/a |
+| `8002940C` | `8002940C` | `80029384` | `80029384` | Model_color_plus | src/JOINT.C | n/a |
+| `8002959C` | `8002959C` | `80029514` | `80029514` | Joint_move | src/JOINT.C | n/a |
+| `80029614` | `80029614` | `8002958C` | `8002958C` | J_seq | src/JOINT.C | n/a |
+| `80029B70` | `80029B70` | `80029AE8` | `80029AE8` | hokan_svec | src/JOINT.C | n/a |
+| `80029C94` | `80029C94` | `80029C0C` | `80029C0C` | Pl_set_packet | src/JOINT.C | n/a |
+| `80029E10` | `80029E10` | `80029D88` | `80029D88` | Joint_move_p | src/JOINT.C | n/a |
+| `8002A490` | `8002A490` | `8002A408` | `8002A408` | Joint_move2 | src/JOINT.C | n/a |
+| `8002A508` | `8002A508` | `8002A480` | `8002A480` | J_seq2 | src/JOINT.C | n/a |
+| `8002A9C8` | `8002A9C8` | `8002A940` | `8002A940` | Joint_move_skip | src/JOINT.C | n/a |
 
-### Bio2/prog/PC_SYS.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80039818` | `80039834` | `80039B70` | `80039B8C` | Windows | Bio2/prog/PC_SYS.C | n/a |
-| `800398AC` | `800398C8` | `80039C04` | `80039C20` | Keyboard_Input | Bio2/prog/PC_SYS.C | n/a |
-| `80039B30` | `80039B4C` | `80039E88` | `80039EA4` | Keyboard_set | Bio2/prog/PC_SYS.C | n/a |
-| `80039B88` | `80039BA4` | `80039EE0` | `80039EFC` | Keyboard | Bio2/prog/PC_SYS.C | n/a |
-| `80039ED4` | `80039EF0` | `8003A22C` | `8003A248` | Wframe_in_out | Bio2/prog/PC_SYS.C | n/a |
-| `8003A034` | `8003A050` | `8003A38C` | `8003A3A8` | Wframe_set | Bio2/prog/PC_SYS.C | n/a |
-| `8003A148` | `8003A164` | `8003A4A0` | `8003A4BC` | Wframe_move | Bio2/prog/PC_SYS.C | n/a |
-| `8003A28C` | `8003A2A8` | `8003A5E4` | `8003A600` | Get_moji_code | Bio2/prog/PC_SYS.C | n/a |
-| `8003A298` | `8003A2B4` | `8003A5F0` | `8003A60C` | Cprint | Bio2/prog/PC_SYS.C | n/a |
-| `8003A56C` | `8003A588` | `8003A8C4` | `8003A8E0` | Console_put | Bio2/prog/PC_SYS.C | n/a |
-| `8003A5A4` | `8003A5C0` | `8003A8FC` | `8003A918` | Console_roll_up | Bio2/prog/PC_SYS.C | n/a |
-| `8003A668` | `8003A684` | `8003A9C0` | `8003A9DC` | Console_clr | Bio2/prog/PC_SYS.C | n/a |
-| `8003A6AC` | `8003A6C8` | `8003AA04` | `8003AA20` | Console_trans | Bio2/prog/PC_SYS.C | n/a |
-| `8003A794` | `8003A7B0` | `8003AAEC` | `8003AB08` | Sprite_Trans | Bio2/prog/PC_SYS.C | n/a |
-| `8003A8CC` | `8003A8E8` | `8003AC24` | `8003AC40` | Set_sp_work | Bio2/prog/PC_SYS.C | n/a |
-| `8003A92C` | `8003A948` | `8003AC84` | `8003ACA0` | Dr_mode_set | Bio2/prog/PC_SYS.C | n/a |
-
-### Bio2/prog/PC_EVENT.C
+### src/LINE_SCR.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8003A9F4` | `8003AA10` | `8003AD4C` | `8003AD68` | Computer200 | Bio2/prog/PC_EVENT.C | n/a |
-| `8003B264` | `8003B280` | `8003B5FC` | `8003B618` | Computer613 | Bio2/prog/PC_EVENT.C | n/a |
-| `8003B7E8` | `8003B804` | `8003BC80` | `8003BC9C` | Computer_init | Bio2/prog/PC_EVENT.C | n/a |
-| `8003B918` | `8003B934` | `8003BDB0` | `8003BDCC` | Computer_exit | Bio2/prog/PC_EVENT.C | n/a |
+| `8002AA28` | `8002AA28` | `8002A9A0` | `8002A9A0` | Scr_effect | src/LINE_SCR.C | n/a |
+| `8002AA6C` | `8002AA6C` | `8002A9E4` | `8002A9E4` | Scr_quake | src/LINE_SCR.C | n/a |
+| `8002AB84` | `8002AB84` | `8002AAFC` | `8002AAFC` | Scr_rasta | src/LINE_SCR.C | n/a |
+| `8002AC94` | `8002AC94` | `8002AC0C` | `8002AC0C` | line_trans | src/LINE_SCR.C | n/a |
+| `8002ADDC` | `8002ADDC` | `8002AD54` | `8002AD54` | line_scr_end | src/LINE_SCR.C | n/a |
+| `8002AE10` | `8002AE10` | `8002AD88` | `8002AD88` | line_mode_set | src/LINE_SCR.C | n/a |
+| `8002AEC8` | `8002AEC8` | `8002AE40` | `8002AE40` | Line_work_init | src/LINE_SCR.C | n/a |
 
-### Bio2/prog/PLAYER.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8003B9E0` | `8003B9FC` | `8003BE78` | `8003BE94` | Pl_model_set | Bio2/prog/PLAYER.C | n/a |
-| `8003BAF0` | `8003BB0C` | `8003BF88` | `8003BFA4` | Player_set | Bio2/prog/PLAYER.C | n/a |
-| `8003BED8` | `8003BEF4` | `8003C370` | `8003C38C` | Pl_before | Bio2/prog/PLAYER.C | n/a |
-| `8003BF7C` | `8003BF98` | `8003C414` | `8003C430` | Pl_after | Bio2/prog/PLAYER.C | n/a |
-| `8003BFAC` | `8003BFC8` | `8003C444` | `8003C460` | Player_move | Bio2/prog/PLAYER.C | n/a |
-| `8003C210` | `8003C22C` | `8003C6A8` | `8003C6C4` | Pl_init | Bio2/prog/PLAYER.C | n/a |
-| `8003C57C` | `8003C598` | `8003CA14` | `8003CA30` | Pl_move | Bio2/prog/PLAYER.C | n/a |
-| `8003C5F8` | `8003C614` | `8003CA90` | `8003CAAC` | pl_mv00_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003C780` | `8003C79C` | `8003CC18` | `8003CC34` | pl_mv00 | Bio2/prog/PLAYER.C | n/a |
-| `8003C924` | `8003C940` | `8003CDBC` | `8003CDD8` | pl_mv01_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003CBDC` | `8003CBF8` | `8003D074` | `8003D090` | pl_mv01 | Bio2/prog/PLAYER.C | n/a |
-| `8003CE24` | `8003CE40` | `8003D2BC` | `8003D2D8` | pl_mv02_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003D0E8` | `8003D104` | `8003D580` | `8003D59C` | pl_mv02 | Bio2/prog/PLAYER.C | n/a |
-| `8003D3E0` | `8003D3FC` | `8003D878` | `8003D894` | pl_mv03_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003D5F4` | `8003D610` | `8003DA8C` | `8003DAA8` | pl_mv03 | Bio2/prog/PLAYER.C | n/a |
-| `8003D96C` | `8003D988` | `8003DE04` | `8003DE20` | Lim_dir_ck | Bio2/prog/PLAYER.C | n/a |
-| `8003DB38` | `8003DB54` | `8003DFD0` | `8003DFEC` | Pl_neck | Bio2/prog/PLAYER.C | n/a |
-| `8003DD48` | `8003DD64` | `8003E1E0` | `8003E1FC` | pl_mv04_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003DFF4` | `8003E010` | `8003E48C` | `8003E4A8` | pl_mv04 | Bio2/prog/PLAYER.C | n/a |
-| `8003E1D4` | `8003E1F0` | `8003E66C` | `8003E688` | pl_mv06_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003E1DC` | `8003E1F8` | `8003E674` | `8003E690` | pl_mv06 | Bio2/prog/PLAYER.C | n/a |
-| `8003E314` | `8003E330` | `8003E7AC` | `8003E7C8` | pl_mv07_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003E31C` | `8003E338` | `8003E7B4` | `8003E7D0` | pl_mv07 | Bio2/prog/PLAYER.C | n/a |
-| `8003E8CC` | `8003E8E8` | `8003ED64` | `8003ED80` | pl_mv08_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003E8DC` | `8003E8F8` | `8003ED74` | `8003ED90` | pl_mv08 | Bio2/prog/PLAYER.C | n/a |
-| `8003EC60` | `8003EC7C` | `8003F0F8` | `8003F114` | pl_mv09_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003EC70` | `8003EC8C` | `8003F108` | `8003F124` | pl_mv09 | Bio2/prog/PLAYER.C | n/a |
-| `8003F0FC` | `8003F118` | `8003F594` | `8003F5B0` | pl_mv0a_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003F174` | `8003F190` | `8003F60C` | `8003F628` | pl_mv0a | Bio2/prog/PLAYER.C | n/a |
-| `8003F420` | `8003F43C` | `8003F8B8` | `8003F8D4` | pl_mv0b_pad | Bio2/prog/PLAYER.C | n/a |
-| `8003F428` | `8003F444` | `8003F8C0` | `8003F8DC` | pl_mv0b | Bio2/prog/PLAYER.C | n/a |
-| `8003F600` | `8003F61C` | `8003FA98` | `8003FAB4` | Pl_damage | Bio2/prog/PLAYER.C | n/a |
-| `8003F658` | `8003F674` | `8003FAF0` | `8003FB0C` | pl_dm00 | Bio2/prog/PLAYER.C | n/a |
-| `8003F778` | `8003F794` | `8003FC10` | `8003FC2C` | pl_dm01 | Bio2/prog/PLAYER.C | n/a |
-| `8003F8E4` | `8003F900` | `8003FD7C` | `8003FD98` | pl_dm02 | Bio2/prog/PLAYER.C | n/a |
-| `8003FC3C` | `8003FC58` | `800400D4` | `800400F0` | pl_dm03 | Bio2/prog/PLAYER.C | n/a |
-| `8003FEE4` | `8003FF00` | `8004037C` | `80040398` | Pl_die | Bio2/prog/PLAYER.C | n/a |
-| `8003FF3C` | `8003FF58` | `800403D4` | `800403F0` | pl_die00 | Bio2/prog/PLAYER.C | n/a |
-| `8004006C` | `80040088` | `80040504` | `80040520` | Pl_Em_damage | Bio2/prog/PLAYER.C | n/a |
-| `800400D0` | `800400EC` | `80040568` | `80040584` | Pl_Em_die | Bio2/prog/PLAYER.C | n/a |
-| `80040134` | `80040150` | `800405CC` | `800405E8` | Pl_dead | Bio2/prog/PLAYER.C | n/a |
-| `800401D4` | `800401F0` | `8004066C` | `80040688` | Pl_life_down | Bio2/prog/PLAYER.C | n/a |
-| `800402F4` | `80040310` | `8004078C` | `800407A8` | Pl_life_up | Bio2/prog/PLAYER.C | n/a |
-| `80040350` | `8004036C` | `800407E8` | `80040804` | Pl_view_esp_set | Bio2/prog/PLAYER.C | n/a |
-
-### Bio2/prog/PL_WEP.C
+### src/MAIN.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `800408C8` | `800408E4` | `80040D60` | `80040D7C` | Pl_weapon_ch | Bio2/prog/PL_WEP.C | n/a |
-| `80040C40` | `80040C18` | `800410D8` | `800410B0` | Non_init | Bio2/prog/PL_WEP.C | n/a |
-| `80040C48` | `80040C20` | `800410E0` | `800410B8` | Plw02_init | Bio2/prog/PL_WEP.C | n/a |
-| `80040CF4` | `80040CCC` | `8004118C` | `80041164` | Plw09_init | Bio2/prog/PL_WEP.C | n/a |
-| `80040D68` | `80040D40` | `80041200` | `800411D8` | Plw0c_init | Bio2/prog/PL_WEP.C | n/a |
-| `80040EDC` | `80040EB4` | `80041374` | `8004134C` | Plw0f_init | Bio2/prog/PL_WEP.C | n/a |
-| `80040F5C` | `80040F34` | `800413F4` | `800413CC` | Plw12_init | Bio2/prog/PL_WEP.C | n/a |
-| `80041060` | `80041038` | `800414F8` | `800414D0` | Weapon_cls | Bio2/prog/PL_WEP.C | n/a |
-| `80041088` | `80041060` | `80041520` | `800414F8` | Init_W_Tool | Bio2/prog/PL_WEP.C | n/a |
-| `80041090` | `80041068` | `80041528` | `80041500` | W_Tool | Bio2/prog/PL_WEP.C | n/a |
-| `80041098` | `80041070` | `80041530` | `80041508` | init_Weapon_at | Bio2/prog/PL_WEP.C | n/a |
-| `800410CC` | `800410A4` | `80041564` | `8004153C` | Weapon_at_ck | Bio2/prog/PL_WEP.C | n/a |
-| `80041B20` | `80041AF8` | `80041FB8` | `80041F90` | Set_MinMax | Bio2/prog/PL_WEP.C | n/a |
-| `80041CE4` | `80041CBC` | `8004217C` | `80042154` | Attack_r_ck0 | Bio2/prog/PL_WEP.C | n/a |
-| `80041EF8` | `80041ED0` | `80042390` | `80042368` | Attack_r_ck1 | Bio2/prog/PL_WEP.C | n/a |
-| `80042144` | `8004211C` | `800425DC` | `800425B4` | Em_ck | Bio2/prog/PL_WEP.C | n/a |
-| `80042368` | `80042340` | `80042800` | `800427D8` | Hand_ck | Bio2/prog/PL_WEP.C | n/a |
-| `80042470` | `80042448` | `80042908` | `800428E0` | Mag_set | Bio2/prog/PL_WEP.C | n/a |
-| `80042644` | `8004261C` | `80042ADC` | `80042AB4` | Mag_down | Bio2/prog/PL_WEP.C | n/a |
-| `800428A0` | `80042878` | `80042D38` | `80042D10` | G_rot_st | Bio2/prog/PL_WEP.C | n/a |
-| `800428CC` | `800428A4` | `80042D64` | `80042D3C` | G_rot | Bio2/prog/PL_WEP.C | n/a |
-| `8004297C` | `80042954` | `80042E14` | `80042DEC` | Gat_lp_st | Bio2/prog/PL_WEP.C | n/a |
-| `800429C0` | `80042998` | `80042E58` | `80042E30` | Gat_rot | Bio2/prog/PL_WEP.C | n/a |
-| `80042AAC` | `80042A84` | `80042F44` | `80042F1C` | Pl_water | Bio2/prog/PL_WEP.C | n/a |
-| `80042C20` | `80042BF8` | `800430B8` | `80043090` | pl_mv05_pad | Bio2/prog/PL_WEP.C | n/a |
-| `80042C28` | `80042C00` | `800430C0` | `80043098` | pl_mv05_w0 | Bio2/prog/PL_WEP.C | n/a |
-| `80042C64` | `80042C3C` | `800430FC` | `800430D4` | pl_mv05_w0_t2 | Bio2/prog/PL_WEP.C | n/a |
-| `800431F8` | `800431D0` | `80043690` | `80043668` | pl_mv05_w0_t6 | Bio2/prog/PL_WEP.C | n/a |
-| `80043230` | `80043208` | `800436C8` | `800436A0` | pl_mv05_w1 | Bio2/prog/PL_WEP.C | n/a |
-| `8004326C` | `80043244` | `80043704` | `800436DC` | pl_mv05_w1_t0 | Bio2/prog/PL_WEP.C | n/a |
-| `8004362C` | `80043604` | `80043AC4` | `80043A9C` | pl_mv05_w1_t1 | Bio2/prog/PL_WEP.C | n/a |
-| `80043908` | `800438E0` | `80043DA0` | `80043D78` | pl_mv05_w1_t2 | Bio2/prog/PL_WEP.C | n/a |
-| `80043D30` | `80043D08` | `800441C8` | `800441A0` | Pl_weapon_vib | Bio2/prog/PL_WEP.C | n/a |
+| `8002AEE0` | `8002AEE0` | `8002AE58` | `8002AE58` | main | src/MAIN.C | n/a |
+| `8002B48C` | `8002B48C` | `8002B35C` | `8002B35C` | Init_system | src/MAIN.C | n/a |
+| `8002B6AC` | `8002B6AC` | `8002B57C` | `8002B57C` | InitGeom_func | src/MAIN.C | n/a |
+| `8002B6D4` | `8002B6D4` | `8002B5A4` | `8002B5A4` | Init_main | src/MAIN.C | n/a |
+| `8002B968` | `8002B968` | `8002B838` | `8002B838` | Swap_Cbuff | src/MAIN.C | n/a |
+| `8002BDA8` | `8002BDA8` | `8002BC78` | `8002BC78` | Bg_set_mode | src/MAIN.C | n/a |
+| `8002BDF4` | `8002BDF4` | `8002BCC4` | `8002BCC4` | Bg_draw | src/MAIN.C | n/a |
+| `8002C1A0` | `8002C1A0` | `8002C070` | `8002C070` | Fade_set | src/MAIN.C | n/a |
+| `8002C2B0` | `8002C2B0` | `8002C180` | `8002C180` | Fade_adjust | src/MAIN.C | n/a |
+| `8002C324` | `8002C324` | `8002C1F4` | `8002C1F4` | Fade_off | src/MAIN.C | n/a |
+| `8002C350` | `8002C350` | `8002C220` | `8002C220` | Fade_status | src/MAIN.C | n/a |
+| `8002C378` | `8002C378` | `8002C248` | `8002C248` | System_trans | src/MAIN.C | n/a |
+| `8002C610` | `8002C610` | `8002C4E0` | `8002C4E0` | Init_global | src/MAIN.C | n/a |
+| `8002C6B4` | `8002C6D0` | `8002C58C` | `8002C5A8` | Cut_check | src/MAIN.C | n/a |
+| `8002C7AC` | `8002C7C8` | `8002C684` | `8002C6A0` | Cut_change | src/MAIN.C | n/a |
+| `8002C7DC` | `8002C7F8` | `8002C6B4` | `8002C6D0` | Ccut_search | src/MAIN.C | n/a |
+| `8002C820` | `8002C83C` | `8002C6F8` | `8002C714` | Hit_ck_point4 | src/MAIN.C | n/a |
+| `8002C904` | `8002C920` | `8002C7DC` | `8002C7F8` | Hit_ck_box | src/MAIN.C | n/a |
+| `8002C94C` | `8002C968` | `8002C824` | `8002C840` | Card_event_set | src/MAIN.C | n/a |
+| `8002CAC4` | `8002CAE0` | `8002C99C` | `8002C9B8` | Logo | src/MAIN.C | n/a |
 
-### Bio2/prog/PL_WEP2.C
+### src/MD_SUB.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80043DF8` | `80043DD0` | `80044290` | `80044268` | pl_mv05 | Bio2/prog/PL_WEP2.C | n/a |
-| `80043ECC` | `80043EA4` | `80044364` | `8004433C` | pl_w01_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043ED4` | `80043EAC` | `8004436C` | `80044344` | pl_w02_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043EFC` | `80043ED4` | `80044394` | `8004436C` | pl_w03_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043F24` | `80043EFC` | `800443BC` | `80044394` | pl_w04_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043F2C` | `80043F04` | `800443C4` | `8004439C` | pl_w05_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043F54` | `80043F2C` | `800443EC` | `800443C4` | pl_w06_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043F7C` | `80043F54` | `80044414` | `800443EC` | pl_w07_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043FA4` | `80043F7C` | `8004443C` | `80044414` | pl_w08_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043FCC` | `80043FA4` | `80044464` | `8004443C` | pl_w09_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80043FF4` | `80043FCC` | `8004448C` | `80044464` | pl_w0a_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `8004401C` | `80043FF4` | `800444B4` | `8004448C` | pl_w0b_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80044044` | `8004401C` | `800444DC` | `800444B4` | pl_w0c_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `800440CC` | `800440A4` | `80044564` | `8004453C` | pl_w0d_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `800440F4` | `800440CC` | `8004458C` | `80044564` | pl_w0e_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `800440FC` | `800440D4` | `80044594` | `8004456C` | pl_w0f_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80044104` | `800440DC` | `8004459C` | `80044574` | pl_w10_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `8004410C` | `800440E4` | `800445A4` | `8004457C` | pl_w11_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `80044134` | `8004410C` | `800445CC` | `800445A4` | pl_w12_t2_init | Bio2/prog/PL_WEP2.C | n/a |
-| `8004413C` | `80044114` | `800445D4` | `800445AC` | pl_w01_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `8004418C` | `80044164` | `80044624` | `800445FC` | pl_w02_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `8004429C` | `80044274` | `80044734` | `8004470C` | pl_w03_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `800443AC` | `80044384` | `80044844` | `8004481C` | pl_w04_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `800444E0` | `800444B8` | `80044978` | `80044950` | pl_w05_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `800445EC` | `800445C4` | `80044A84` | `80044A5C` | pl_w06_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80044730` | `80044708` | `80044BC8` | `80044BA0` | pl_w07_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80044908` | `800448E0` | `80044DA0` | `80044D78` | pl_w08_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80044B44` | `80044B1C` | `80044FDC` | `80044FB4` | pl_w09_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80044F44` | `80044F1C` | `800453DC` | `800453B4` | pl_w0a_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80045090` | `80045068` | `80045528` | `80045500` | pl_w0b_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `800451DC` | `800451B4` | `80045674` | `8004564C` | pl_w0c_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `8004522C` | `80045204` | `800456C4` | `8004569C` | pl_w0d_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `8004534C` | `80045324` | `800457E4` | `800457BC` | pl_w0e_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80045354` | `8004532C` | `800457EC` | `800457C4` | pl_w0f_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `800454A0` | `80045478` | `80045938` | `80045910` | pl_w10_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80045588` | `80045560` | `80045A20` | `800459F8` | pl_w11_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80045648` | `80045620` | `80045AE0` | `80045AB8` | pl_w12_t2_move | Bio2/prog/PL_WEP2.C | n/a |
-| `80045850` | `80045828` | `80045CE8` | `80045CC0` | pl_mv05_w1_t3 | Bio2/prog/PL_WEP2.C | n/a |
-| `800459E4` | `800459BC` | `80045E7C` | `80045E54` | pl_mv05_w1_t4 | Bio2/prog/PL_WEP2.C | n/a |
-| `80045B38` | `80045B10` | `80045FD0` | `80045FA8` | pl_mv05_w1_t5 | Bio2/prog/PL_WEP2.C | n/a |
-| `80045C10` | `80045BE8` | `800460A8` | `80046080` | pl_mv05_sub | Bio2/prog/PL_WEP2.C | n/a |
-| `80045E78` | `80045E50` | `80046310` | `800462E8` | pl_bow_init | Bio2/prog/PL_WEP2.C | n/a |
-| `800460AC` | `80046084` | `80046544` | `8004651C` | pl_bow_clr | Bio2/prog/PL_WEP2.C | n/a |
-| `8004618C` | `80046164` | `80046624` | `800465FC` | Bow_Lim_dir_ck | Bio2/prog/PL_WEP2.C | n/a |
-| `80046304` | `800462DC` | `8004679C` | `80046774` | pl_bow | Bio2/prog/PL_WEP2.C | n/a |
-| `80046F44` | `80046F1C` | `800473DC` | `800473B4` | Goto_pro | Bio2/prog/PL_WEP2.C | n/a |
-| `80046F98` | `80046F70` | `80047430` | `80047408` | Bow_3D | Bio2/prog/PL_WEP2.C | n/a |
-| `80047030` | `80047008` | `800474C8` | `800474A0` | Rot_3D | Bio2/prog/PL_WEP2.C | n/a |
-| `800470C0` | `80047098` | `80047558` | `80047530` | Pos_em_at_ck | Bio2/prog/PL_WEP2.C | n/a |
-| `80047664` | `8004763C` | `80047AFC` | `80047AD4` | Pos_pl_at_ck | Bio2/prog/PL_WEP2.C | n/a |
-| `80047858` | `80047830` | `80047CF0` | `80047CC8` | Bow_goto_parts_no | Bio2/prog/PL_WEP2.C | n/a |
-| `8004799C` | `80047974` | `80047E34` | `80047E0C` | pl_mv05_w2 | Bio2/prog/PL_WEP2.C | n/a |
-| `800479D8` | `800479B0` | `80047E70` | `80047E48` | pl_mv05_w2_t1 | Bio2/prog/PL_WEP2.C | n/a |
-| `80047C6C` | `80047C44` | `80048104` | `800480DC` | pl_mv05_w2_t2 | Bio2/prog/PL_WEP2.C | n/a |
-| `800481CC` | `800481A4` | `80048664` | `8004863C` | pl_mv05_w2_t4 | Bio2/prog/PL_WEP2.C | n/a |
-| `800482D8` | `800482B0` | `80048770` | `80048748` | pl_mv05_w3 | Bio2/prog/PL_WEP2.C | n/a |
-| `80048314` | `800482EC` | `800487AC` | `80048784` | pl_mv05_w3_t2 | Bio2/prog/PL_WEP2.C | n/a |
-| `8004879C` | `80048774` | `80048C34` | `80048C0C` | pl_mv05_w4 | Bio2/prog/PL_WEP2.C | n/a |
-| `800487D8` | `800487B0` | `80048C70` | `80048C48` | pl_mv05_w4_t2 | Bio2/prog/PL_WEP2.C | n/a |
-| `80048B50` | `80048B28` | `80048FE8` | `80048FC0` | pl_mv05_w5 | Bio2/prog/PL_WEP2.C | n/a |
-| `80048B8C` | `80048B64` | `80049024` | `80048FFC` | pl_mv05_w5_t2 | Bio2/prog/PL_WEP2.C | n/a |
+| `8002CBC4` | `8002CBE0` | `8002CA9C` | `8002CAB8` | PresetObjectGT3_neo | src/MD_SUB.C | n/a |
+| `8002CD24` | `8002CD40` | `8002CBFC` | `8002CC18` | PresetObjectGT4_neo | src/MD_SUB.C | n/a |
+| `8002CE94` | `8002CEB0` | `8002CD6C` | `8002CD88` | CompM | src/MD_SUB.C | n/a |
+| `8002CFD8` | `8002CFF4` | `8002CEB0` | `8002CECC` | mapModelingData | src/MD_SUB.C | n/a |
+| `8002D030` | `8002D04C` | `8002CF08` | `8002CF24` | MulLMatrix | src/MD_SUB.C | n/a |
+| `8002D0E8` | `8002D104` | `8002CFC0` | `8002CFDC` | SortGT3_lno | src/MD_SUB.C | n/a |
+| `8002D244` | `8002D260` | `8002D11C` | `8002D138` | SortGT4_lno | src/MD_SUB.C | n/a |
+| `8002D3C8` | `8002D3E4` | `8002D2A0` | `8002D2BC` | Bomb_Parts_SortGT3 | src/MD_SUB.C | n/a |
+| `8002D718` | `8002D734` | `8002D5F0` | `8002D60C` | Bomb_Parts_SortGT4 | src/MD_SUB.C | n/a |
+| `8002DA80` | `8002DA9C` | `8002D958` | `8002D974` | Ryu_Parts_SortGT3 | src/MD_SUB.C | n/a |
+| `8002DDF0` | `8002DE0C` | `8002DCC8` | `8002DCE4` | Ryu_Parts_SortGT4 | src/MD_SUB.C | n/a |
+| `8002E1B4` | `8002E1D0` | `8002E08C` | `8002E0A8` | mirror_TMD_GT3 | src/MD_SUB.C | n/a |
+| `8002E1FC` | `8002E218` | `8002E0D4` | `8002E0F0` | mirror_PACKET_GT3 | src/MD_SUB.C | n/a |
+| `8002E240` | `8002E25C` | `8002E118` | `8002E134` | mirror_TMD_GT4 | src/MD_SUB.C | n/a |
+| `8002E288` | `8002E2A4` | `8002E160` | `8002E17C` | mirror_PACKET_GT4 | src/MD_SUB.C | n/a |
+| `8002E2D8` | `8002E2F4` | `8002E1B0` | `8002E1CC` | Mirror_model_cp | src/MD_SUB.C | n/a |
+| `8002E4F8` | `8002E514` | `8002E3D0` | `8002E3EC` | Init_mirror_weapon | src/MD_SUB.C | n/a |
+| `8002E548` | `8002E564` | `8002E420` | `8002E43C` | Mirror_weapon_cp | src/MD_SUB.C | n/a |
+| `8002E788` | `8002E7A4` | `8002E660` | `8002E67C` | Parts_work_cp | src/MD_SUB.C | n/a |
+| `8002E93C` | `8002E958` | `8002E814` | `8002E830` | Mirror_view | src/MD_SUB.C | n/a |
+| `8002EA40` | `8002EA5C` | `8002E918` | `8002E934` | Mirror_in_view | src/MD_SUB.C | n/a |
+| `8002EAF8` | `8002EB14` | `8002E9D0` | `8002E9EC` | Mirror_trans | src/MD_SUB.C | n/a |
+| `8002EC70` | `8002EC8C` | `8002EB48` | `8002EB64` | Mirror_parts_view_ck | src/MD_SUB.C | n/a |
+| `8002ED30` | `8002ED4C` | `8002EC08` | `8002EC24` | Mirror_matrix_set | src/MD_SUB.C | n/a |
+| `8002EEB4` | `8002EED0` | `8002ED8C` | `8002EDA8` | Late_set | src/MD_SUB.C | n/a |
 
-### Bio2/prog/POLY_SUB.C
+### src/MIZU_SYS.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80048F24` | `80048EFC` | `800493BC` | `80049394` | Poly_eff2_init | Bio2/prog/POLY_SUB.C | n/a |
-| `80048FFC` | `80048FD4` | `80049494` | `8004946C` | Move_poly_eff2 | Bio2/prog/POLY_SUB.C | n/a |
-| `800493A0` | `80049378` | `80049838` | `80049810` | Sort_poly_eff2 | Bio2/prog/POLY_SUB.C | n/a |
-| `80049644` | `8004961C` | `80049ADC` | `80049AB4` | Poly_eff_init | Bio2/prog/POLY_SUB.C | n/a |
-| `800496B8` | `80049690` | `80049B50` | `80049B28` | Set_poly_eff | Bio2/prog/POLY_SUB.C | n/a |
-| `800498F4` | `800498CC` | `80049D8C` | `80049D64` | Sort_poly_eff | Bio2/prog/POLY_SUB.C | n/a |
+| `8002EF50` | `8002EF6C` | `8002EE28` | `8002EE44` | Mizu_trans | src/MIZU_SYS.C | n/a |
+| `8002F29C` | `8002F2B8` | `8002F174` | `8002F190` | Mizu_div_ck | src/MIZU_SYS.C | n/a |
+| `8002F3FC` | `8002F418` | `8002F2D4` | `8002F2F0` | Mizu_div_main | src/MIZU_SYS.C | n/a |
 
-### Bio2/prog/PSP.C
+### src/MOJIDISP.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80049A9C` | `80049A74` | `80049F34` | `80049F0C` | Psp_init0 | Bio2/prog/PSP.C | n/a |
-| `80049AD0` | `80049AA8` | `80049F68` | `80049F40` | Psp_init1 | Bio2/prog/PSP.C | n/a |
-| `80049B1C` | `80049AF4` | `80049FB4` | `80049F8C` | Psp_set | Bio2/prog/PSP.C | n/a |
-| `80049CA8` | `80049C80` | `8004A140` | `8004A118` | Psp_trans | Bio2/prog/PSP.C | n/a |
-| `80049DF0` | `80049DC8` | `8004A288` | `8004A260` | Psp_ctr | Bio2/prog/PSP.C | n/a |
+| `8002FA00` | `8002FA1C` | `8002F8D8` | `8002F8F4` | Print8 | src/MOJIDISP.C | n/a |
+| `8002FA28` | `8002FA44` | `8002F900` | `8002F91C` | Print14 | src/MOJIDISP.C | n/a |
+| `8002FA54` | `8002FA70` | `8002F92C` | `8002F948` | Print_main | src/MOJIDISP.C | n/a |
+| `8002FE38` | `8002FE54` | `8002FD10` | `8002FD2C` | Mess_set | src/MOJIDISP.C | n/a |
+| `8003022C` | `80030248` | `80030104` | `80030120` | Moji_trans_main | src/MOJIDISP.C | n/a |
+| `8003027C` | `80030298` | `80030154` | `80030170` | Mess_disp | src/MOJIDISP.C | n/a |
+| `80030844` | `80030860` | `8003071C` | `80030738` | Branch_disp | src/MOJIDISP.C | n/a |
+| `80030B9C` | `80030BB8` | `80030A74` | `80030A90` | name_ptr_set | src/MOJIDISP.C | n/a |
+| `80030C9C` | `80030CB8` | `80030B74` | `80030B90` | mess_trans | src/MOJIDISP.C | n/a |
+| `80031070` | `8003108C` | `80030F48` | `80030F64` | Name_disp | src/MOJIDISP.C | n/a |
+| `800313A4` | `800313C0` | `8003127C` | `80031298` | Mess_print | src/MOJIDISP.C | n/a |
+| `800316A8` | `800316C4` | `80031580` | `8003159C` | moji_trans_main | src/MOJIDISP.C | n/a |
+| `80031734` | `80031750` | `8003160C` | `80031628` | moji_trans_8 | src/MOJIDISP.C | n/a |
+| `800318A4` | `800318C0` | `8003177C` | `80031798` | moji_trans_14 | src/MOJIDISP.C | n/a |
+| `80031AC4` | `80031AE0` | `8003199C` | `800319B8` | Moji_buff_init | src/MOJIDISP.C | n/a |
+| `80031AF4` | `80031B10` | `800319CC` | `800319E8` | Moji_init | src/MOJIDISP.C | n/a |
+| `80031BF0` | `80031C0C` | `80031AC8` | `80031AE4` | Moji_mode_init | src/MOJIDISP.C | n/a |
 
-### Bio2/prog/ROOM.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80049E48` | `80049E20` | `8004A2E0` | `8004A2B8` | Set_room | Bio2/prog/ROOM.C | n/a |
-| `8004A3C0` | `8004A398` | `8004A858` | `8004A830` | Set_stage | Bio2/prog/ROOM.C | n/a |
-| `8004A414` | `8004A3EC` | `8004A8AC` | `8004A884` | Replace_rdt | Bio2/prog/ROOM.C | n/a |
-| `8004A694` | `8004A66C` | `8004AB2C` | `8004AB04` | Em_init_move | Bio2/prog/ROOM.C | n/a |
-
-### Bio2/prog/ROOT_CK.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8004A808` | `8004A7E0` | `8004ACA0` | `8004AC78` | Root_ck | Bio2/prog/ROOT_CK.C | n/a |
-| `8004AA50` | `8004AA28` | `8004AEE8` | `8004AEC0` | Rnd_area | Bio2/prog/ROOT_CK.C | n/a |
-| `8004AAB8` | `8004AA90` | `8004AF50` | `8004AF28` | Guide_check | Bio2/prog/ROOT_CK.C | n/a |
-| `8004AB60` | `8004AB38` | `8004AFF8` | `8004AFD0` | kara_rootck2 | Bio2/prog/ROOT_CK.C | n/a |
-
-### Bio2/prog/SABUN.C
+### src/MONITOR.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8004B3B8` | `8004B390` | `8004B850` | `8004B828` | Sa_dat_set | Bio2/prog/SABUN.C | n/a |
-| `8004B434` | `8004B40C` | `8004B8CC` | `8004B8A4` | Sa_parts_mod | Bio2/prog/SABUN.C | n/a |
-| `8004B734` | `8004B70C` | `8004BBCC` | `8004BBA4` | Sa_parts_allmv2 | Bio2/prog/SABUN.C | n/a |
-| `8004BAF0` | `8004BAC8` | `8004BF88` | `8004BF60` | Sa_parts_allmv | Bio2/prog/SABUN.C | n/a |
-| `8004BE28` | `8004BE00` | `8004C2C0` | `8004C298` | Sa_parts_offset_allmv | Bio2/prog/SABUN.C | n/a |
-| `8004BF90` | `8004BF68` | `8004C428` | `8004C400` | Sa_morph_trans | Bio2/prog/SABUN.C | n/a |
+| `80031CC0` | `80031CDC` | `80031B98` | `80031BB4` | Init_scheduler | src/MONITOR.C | n/a |
+| `80031D8C` | `80031DA8` | `80031C64` | `80031C80` | Scheduler | src/MONITOR.C | n/a |
+| `80031E80` | `80031E9C` | `80031D58` | `80031D74` | Task_lexecute | src/MONITOR.C | n/a |
+| `80031F00` | `80031F1C` | `80031DD8` | `80031DF4` | Task_lchain | src/MONITOR.C | n/a |
+| `80031F6C` | `80031F88` | `80031E44` | `80031E60` | Task_execute | src/MONITOR.C | n/a |
+| `80031F94` | `80031FB0` | `80031E6C` | `80031E88` | Task_sleep | src/MONITOR.C | n/a |
+| `80031FE4` | `80032000` | `80031EBC` | `80031ED8` | Task_exit | src/MONITOR.C | n/a |
+| `80032030` | `8003204C` | `80031F08` | `80031F24` | Task_kill | src/MONITOR.C | n/a |
+| `8003208C` | `800320A8` | `80031F64` | `80031F80` | Task_chain | src/MONITOR.C | n/a |
+| `800320E0` | `800320FC` | `80031FB8` | `80031FD4` | Task_suspend | src/MONITOR.C | n/a |
+| `8003210C` | `80032128` | `80031FE4` | `80032000` | Task_signal | src/MONITOR.C | n/a |
+| `80032138` | `80032154` | `80032010` | `8003202C` | Task_status | src/MONITOR.C | n/a |
 
-### Bio2/prog/SCA.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `8004C198` | `8004C170` | `8004C630` | `8004C608` | Sca_get_area | Bio2/prog/SCA.C | n/a |
-| `8004C1BC` | `8004C194` | `8004C654` | `8004C62C` | Sca_ck_hit | Bio2/prog/SCA.C | n/a |
-| `8004C658` | `8004C630` | `8004CAF0` | `8004CAC8` | Sca_ck_hit_om | Bio2/prog/SCA.C | n/a |
-| `8004C858` | `8004C830` | `8004CCF0` | `8004CCC8` | Sca_hit_box2 | Bio2/prog/SCA.C | n/a |
-| `8004C900` | `8004C8D8` | `8004CD98` | `8004CD70` | Sca_hit_box | Bio2/prog/SCA.C | n/a |
-| `8004CA68` | `8004CA40` | `8004CF00` | `8004CED8` | Sca_hosei_box | Bio2/prog/SCA.C | n/a |
-| `8004CBD0` | `8004CBA8` | `8004D068` | `8004D040` | Sca_hit_naname_a | Bio2/prog/SCA.C | n/a |
-| `8004CFC8` | `8004CFA0` | `8004D460` | `8004D438` | Sca_ck_naname_a | Bio2/prog/SCA.C | n/a |
-| `8004D048` | `8004D020` | `8004D4E0` | `8004D4B8` | Sca_hit_naname_b | Bio2/prog/SCA.C | n/a |
-| `8004D484` | `8004D45C` | `8004D91C` | `8004D8F4` | Sca_ck_naname_b | Bio2/prog/SCA.C | n/a |
-| `8004D508` | `8004D4E0` | `8004D9A0` | `8004D978` | Sca_hit_naname_c | Bio2/prog/SCA.C | n/a |
-| `8004D940` | `8004D918` | `8004DDD8` | `8004DDB0` | Sca_ck_naname_c | Bio2/prog/SCA.C | n/a |
-| `8004D9B4` | `8004D98C` | `8004DE4C` | `8004DE24` | Sca_hit_naname_d | Bio2/prog/SCA.C | n/a |
-| `8004DDE8` | `8004DDC0` | `8004E280` | `8004E258` | Sca_ck_naname_d | Bio2/prog/SCA.C | n/a |
-| `8004DE64` | `8004DE3C` | `8004E2FC` | `8004E2D4` | Sca_hit_hishi | Bio2/prog/SCA.C | n/a |
-| `8004EA14` | `8004E9EC` | `8004EEAC` | `8004EE84` | Sca_ck_hishi | Bio2/prog/SCA.C | n/a |
-| `8004EC50` | `8004EC28` | `8004F0E8` | `8004F0C0` | Sca_hit_circle | Bio2/prog/SCA.C | n/a |
-| `8004ED84` | `8004ED5C` | `8004F21C` | `8004F1F4` | Sca_ck_circle | Bio2/prog/SCA.C | n/a |
-| `8004EDF0` | `8004EDC8` | `8004F288` | `8004F260` | Sca_hit_koban_x | Bio2/prog/SCA.C | n/a |
-| `8004EF0C` | `8004EEE4` | `8004F3A4` | `8004F37C` | Sca_ck_koban_x | Bio2/prog/SCA.C | n/a |
-| `8004F044` | `8004F01C` | `8004F4DC` | `8004F4B4` | Sca_hit_koban_z | Bio2/prog/SCA.C | n/a |
-| `8004F17C` | `8004F154` | `8004F614` | `8004F5EC` | Sca_ck_koban_z | Bio2/prog/SCA.C | n/a |
-| `8004F2AC` | `8004F284` | `8004F744` | `8004F71C` | Sca_hit_slope | Bio2/prog/SCA.C | n/a |
-| `8004F49C` | `8004F474` | `8004F934` | `8004F90C` | Sca_hit_stairs | Bio2/prog/SCA.C | n/a |
-| `8004F6F8` | `8004F6D0` | `8004FB90` | `8004FB68` | Sca_hit_curve | Bio2/prog/SCA.C | n/a |
-| `8004F8B8` | `8004F890` | `8004FD50` | `8004FD28` | Sca_get_slope_high | Bio2/prog/SCA.C | n/a |
-| `8004FA28` | `8004FA00` | `8004FEC0` | `8004FE98` | Sca_get_stairs_high | Bio2/prog/SCA.C | n/a |
-| `8004FB38` | `8004FB10` | `8004FFD0` | `8004FFA8` | Sca_get_curve_high | Bio2/prog/SCA.C | n/a |
-| `8004FBA0` | `8004FB78` | `80050038` | `80050010` | Sca_get_ground | Bio2/prog/SCA.C | n/a |
-| `80050110` | `800500E8` | `800505A8` | `80050580` | Sca_get_dir | Bio2/prog/SCA.C | n/a |
-| `800501BC` | `80050194` | `80050654` | `8005062C` | Sca_get_dir_super | Bio2/prog/SCA.C | n/a |
-| `800503BC` | `80050394` | `80050854` | `8005082C` | Sca_get_dir_super_tmp | Bio2/prog/SCA.C | n/a |
-| `80050454` | `8005042C` | `800508EC` | `800508C4` | Get_axis | Bio2/prog/SCA.C | n/a |
-| `800504DC` | `800504B4` | `80050974` | `8005094C` | Get_axis2 | Bio2/prog/SCA.C | n/a |
-| `8005057C` | `80050554` | `80050A14` | `800509EC` | Sca_get_pos | Bio2/prog/SCA.C | n/a |
-| `800505FC` | `800505D4` | `80050A94` | `80050A6C` | Sca_get_pos_super | Bio2/prog/SCA.C | n/a |
-| `8005075C` | `80050734` | `80050BF4` | `80050BCC` | Sca_get_pos_super_tmp | Bio2/prog/SCA.C | n/a |
-| `80050858` | `80050830` | `80050CF0` | `80050CC8` | Sca_ck_line | Bio2/prog/SCA.C | n/a |
-| `80050F80` | `80050F58` | `80051418` | `800513F0` | Sca_get_high | Bio2/prog/SCA.C | n/a |
-| `80050FC8` | `80050FA0` | `80051460` | `80051438` | Sca_get_low | Bio2/prog/SCA.C | n/a |
-| `80050FF4` | `80050FCC` | `8005148C` | `80051464` | Sca_search | Bio2/prog/SCA.C | n/a |
-
-### Bio2/prog/SCE_AT.C
+### src/MOVIE.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80051088` | `80051060` | `80051520` | `800514F8` | Sce_at_check | Bio2/prog/SCE_AT.C | n/a |
-| `800514EC` | `800514C4` | `80051984` | `8005195C` | Nothing | Bio2/prog/SCE_AT.C | n/a |
-| `80051514` | `800514EC` | `800519AC` | `80051984` | Sce_Door | Bio2/prog/SCE_AT.C | n/a |
-| `80051718` | `800516F0` | `80051BB0` | `80051B88` | Key_lost | Bio2/prog/SCE_AT.C | n/a |
-| `80051884` | `8005185C` | `80051D1C` | `80051CF4` | Sce_Item | Bio2/prog/SCE_AT.C | n/a |
-| `80051940` | `80051918` | `80051DD8` | `80051DB0` | Sce_Normal | Bio2/prog/SCE_AT.C | n/a |
-| `80051948` | `80051920` | `80051DE0` | `80051DB8` | Sce_Message | Bio2/prog/SCE_AT.C | n/a |
-| `80051980` | `80051958` | `80051E18` | `80051DF0` | Sce_Event | Bio2/prog/SCE_AT.C | n/a |
-| `800519C0` | `80051998` | `80051E58` | `80051E30` | Sce_Flg_chg | Bio2/prog/SCE_AT.C | n/a |
-| `80051A2C` | `80051A04` | `80051EC4` | `80051E9C` | Sce_Water | Bio2/prog/SCE_AT.C | n/a |
-| `80051A48` | `80051A20` | `80051EE0` | `80051EB8` | Sce_Move | Bio2/prog/SCE_AT.C | n/a |
-| `80051AB0` | `80051A88` | `80051F48` | `80051F20` | Sce_Save | Bio2/prog/SCE_AT.C | n/a |
-| `80051B04` | `80051ADC` | `80051F9C` | `80051F74` | Save_entrance | Bio2/prog/SCE_AT.C | n/a |
-| `80051C20` | `80051BF8` | `800520B8` | `80052090` | Sce_Itembox | Bio2/prog/SCE_AT.C | n/a |
-| `80051C64` | `80051C3C` | `800520FC` | `800520D4` | Item_box_entrance | Bio2/prog/SCE_AT.C | n/a |
-| `80051E74` | `80051E4C` | `8005230C` | `800522E4` | Sce_Damage | Bio2/prog/SCE_AT.C | n/a |
-| `80052004` | `80051FDC` | `8005249C` | `80052474` | Sce_Status | Bio2/prog/SCE_AT.C | n/a |
-| `80052044` | `8005201C` | `800524DC` | `800524B4` | Sce_Hikidashi | Bio2/prog/SCE_AT.C | n/a |
-| `800522CC` | `800522A4` | `80052764` | `8005273C` | Hikidashi_entrance | Bio2/prog/SCE_AT.C | n/a |
-| `80052620` | `800525F8` | `80052AB8` | `80052A90` | Sce_Windows | Bio2/prog/SCE_AT.C | n/a |
-| `8005264C` | `80052624` | `80052AE4` | `80052ABC` | Sce_at | Bio2/prog/SCE_AT.C | n/a |
-| `800527B4` | `8005278C` | `80052C4C` | `80052C24` | Water_ck | Bio2/prog/SCE_AT.C | n/a |
-| `800528E8` | `800528C0` | `80052D80` | `80052D58` | Floor_check | Bio2/prog/SCE_AT.C | n/a |
+| `80032150` | `8003216C` | `80032028` | `80032044` | Init_movie_work | src/MOVIE.C | n/a |
+| `80032340` | `8003235C` | `800321FC` | `80032218` | Movie | src/MOVIE.C | n/a |
+| `80032CE8` | `80032D04` | `80032BC8` | `80032BE4` | Open_movie | src/MOVIE.C | n/a |
+| `80032FCC` | `80032FE8` | `80032EAC` | `80032EC8` | Play_movie | src/MOVIE.C | n/a |
+| `80033118` | `80033134` | `80032FF8` | `80033014` | Close_movie | src/MOVIE.C | n/a |
 
-### Bio2/prog/SCE0.C
+### src/DOOR_EX.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `800529B4` | `8005298C` | `80052E4C` | `80052E24` | Sce_test_init | Bio2/prog/SCE0.C | n/a |
-| `800529FC` | `800529D4` | `80052E94` | `80052E6C` | Sce_rnd_item_set | Bio2/prog/SCE0.C | n/a |
-| `80052AF4` | `80052ACC` | `80052F8C` | `80052F64` | Em_kind_search | Bio2/prog/SCE0.C | n/a |
-| `80052B38` | `80052B10` | `80052FD0` | `80052FA8` | Sce_se_set | Bio2/prog/SCE0.C | n/a |
-| `80052CA0` | `80052C78` | `80053138` | `80053110` | Sce_rnd_set | Bio2/prog/SCE0.C | n/a |
-| `80052D14` | `80052CEC` | `800531AC` | `80053184` | Sce_model_init | Bio2/prog/SCE0.C | n/a |
-| `80052E20` | `80052DF8` | `800532B8` | `80053290` | Sce_work_clr | Bio2/prog/SCE0.C | n/a |
-| `80052E7C` | `80052E54` | `80053314` | `800532EC` | Sce_work_clr_at | Bio2/prog/SCE0.C | n/a |
-| `80052F3C` | `80052F14` | `800533D4` | `800533AC` | Sce_work_clr_set | Bio2/prog/SCE0.C | n/a |
-| `800530C0` | `80053098` | `80053558` | `80053530` | Sce_aot_init | Bio2/prog/SCE0.C | n/a |
-| `800530EC` | `800530C4` | `80053584` | `8005355C` | Event_init | Bio2/prog/SCE0.C | n/a |
-| `80053138` | `80053110` | `800535D0` | `800535A8` | Event_exec | Bio2/prog/SCE0.C | n/a |
-| `80053244` | `8005321C` | `800536DC` | `800536B4` | Sce_col_chg_init | Bio2/prog/SCE0.C | n/a |
-| `800532D8` | `800532B0` | `80053770` | `80053748` | Sce_mirror_init | Bio2/prog/SCE0.C | n/a |
-| `80053394` | `8005336C` | `8005382C` | `80053804` | Sce_kirakira_set | Bio2/prog/SCE0.C | n/a |
-| `80053470` | `80053448` | `80053908` | `800538E0` | Sce_fade_chk | Bio2/prog/SCE0.C | n/a |
-| `800534C4` | `8005349C` | `8005395C` | `80053934` | Stage_room_to_mapno | Bio2/prog/SCE0.C | n/a |
-| `80053528` | `80053500` | `800539C0` | `80053998` | Sce_scheduler_set | Bio2/prog/SCE0.C | n/a |
-| `80053644` | `8005361C` | `80053ADC` | `80053AB4` | Sce_scheduler | Bio2/prog/SCE0.C | n/a |
-| `800536C4` | `8005369C` | `80053B5C` | `80053B34` | Sce_scheduler_main | Bio2/prog/SCE0.C | n/a |
+| `800335C0` | `800335DC` | `80033950` | `8003396C` | Door_main_ex | src/DOOR_EX.C | n/a |
+| `80033674` | `80033690` | `80033A04` | `80033A20` | Door_ex_init | src/DOOR_EX.C | n/a |
+| `800339A4` | `800339C0` | `80033D34` | `80033D50` | Door_ex_move | src/DOOR_EX.C | n/a |
+| `80033B58` | `80033B74` | `80033EE8` | `80033F04` | Door_ex_end | src/DOOR_EX.C | n/a |
+| `80033D08` | `80033D24` | `80034098` | `800340B4` | Door_ex_xa_wait | src/DOOR_EX.C | n/a |
+| `80033D60` | `80033D7C` | `800340F0` | `8003410C` | Door_ex_result | src/DOOR_EX.C | n/a |
+| `8003432C` | `80034348` | `800346BC` | `800346D8` | Door_ex_rcut | src/DOOR_EX.C | n/a |
+| `8003458C` | `800345A8` | `8003491C` | `80034938` | Door_ex_Set_View | src/DOOR_EX.C | n/a |
+| `800348D0` | `800348EC` | `80034C60` | `80034C7C` | Door_ex_vcut | src/DOOR_EX.C | n/a |
+| `80034918` | `80034934` | `80034CA8` | `80034CC4` | Door_ex_lit | src/DOOR_EX.C | n/a |
+| `80034A04` | `80034A20` | `80034D94` | `80034DB0` | Door_ex_next_set | src/DOOR_EX.C | n/a |
+| `80034A84` | `80034AA0` | `80034E14` | `80034E30` | Door_ex_snd_load | src/DOOR_EX.C | n/a |
+| `80034BA8` | `80034BC4` | `80034F38` | `80034F54` | Door_ex_ft4_trans | src/DOOR_EX.C | n/a |
 
-### Bio2/prog/SCE1.C
+### src/OBA.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `800537CC` | `800537A4` | `80053C64` | `80053C3C` | Break_point | Bio2/prog/SCE1.C | n/a |
-| `800537E4` | `800537BC` | `80053C7C` | `80053C54` | Nop | Bio2/prog/SCE1.C | n/a |
-| `800537FC` | `800537D4` | `80053C94` | `80053C6C` | Evt_end | Bio2/prog/SCE1.C | n/a |
-| `80053860` | `80053838` | `80053CF8` | `80053CD0` | Evt_next | Bio2/prog/SCE1.C | n/a |
-| `80053878` | `80053850` | `80053D10` | `80053CE8` | Evt_chain | Bio2/prog/SCE1.C | n/a |
-| `800538A4` | `8005387C` | `80053D3C` | `80053D14` | Evt_exec | Bio2/prog/SCE1.C | n/a |
-| `800538DC` | `800538B4` | `80053D74` | `80053D4C` | Evt_kill | Bio2/prog/SCE1.C | n/a |
-| `80053924` | `800538FC` | `80053DBC` | `80053D94` | Ifel_ck | Bio2/prog/SCE1.C | n/a |
-| `80053964` | `8005393C` | `80053DFC` | `80053DD4` | Else_ck | Bio2/prog/SCE1.C | n/a |
-| `800539A0` | `80053978` | `80053E38` | `80053E10` | Endif | Bio2/prog/SCE1.C | n/a |
-| `800539DC` | `800539B4` | `80053E74` | `80053E4C` | Sleep | Bio2/prog/SCE1.C | n/a |
-| `80053A24` | `800539FC` | `80053EBC` | `80053E94` | Sleeping | Bio2/prog/SCE1.C | n/a |
-| `80053A8C` | `80053A64` | `80053F24` | `80053EFC` | Wsleep | Bio2/prog/SCE1.C | n/a |
-| `80053AC0` | `80053A98` | `80053F58` | `80053F30` | Wsleeping | Bio2/prog/SCE1.C | n/a |
-| `80053B1C` | `80053AF4` | `80053FB4` | `80053F8C` | For | Bio2/prog/SCE1.C | n/a |
-| `80053BD4` | `80053BAC` | `8005406C` | `80054044` | For2 | Bio2/prog/SCE1.C | n/a |
-| `80053CBC` | `80053C94` | `80054154` | `8005412C` | Next | Bio2/prog/SCE1.C | n/a |
-| `80053D3C` | `80053D14` | `800541D4` | `800541AC` | While | Bio2/prog/SCE1.C | n/a |
-| `80053E0C` | `80053DE4` | `800542A4` | `8005427C` | Ewhile | Bio2/prog/SCE1.C | n/a |
-| `80053E50` | `80053E28` | `800542E8` | `800542C0` | Do | Bio2/prog/SCE1.C | n/a |
-| `80053EC4` | `80053E9C` | `8005435C` | `80054334` | Edwhile | Bio2/prog/SCE1.C | n/a |
-| `80053F50` | `80053F28` | `800543E8` | `800543C0` | While_main | Bio2/prog/SCE1.C | n/a |
-| `80054020` | `80053FF8` | `800544B8` | `80054490` | Switch | Bio2/prog/SCE1.C | n/a |
-| `800540F8` | `800540D0` | `80054590` | `80054568` | Case | Bio2/prog/SCE1.C | n/a |
-| `80054110` | `800540E8` | `800545A8` | `80054580` | Default | Bio2/prog/SCE1.C | n/a |
-| `80054128` | `80054100` | `800545C0` | `80054598` | Eswitch | Bio2/prog/SCE1.C | n/a |
-| `8005415C` | `80054134` | `800545F4` | `800545CC` | Goto | Bio2/prog/SCE1.C | n/a |
-| `800541A8` | `80054180` | `80054640` | `80054618` | Gosub | Bio2/prog/SCE1.C | n/a |
-| `80054210` | `800541E8` | `800546A8` | `80054680` | Return | Bio2/prog/SCE1.C | n/a |
-| `80054268` | `80054240` | `80054700` | `800546D8` | Break | Bio2/prog/SCE1.C | n/a |
-| `800542B4` | `8005428C` | `8005474C` | `80054724` | Work_copy | Bio2/prog/SCE1.C | n/a |
-| `80054310` | `800542E8` | `800547A8` | `80054780` | Rbj_reset | Bio2/prog/SCE1.C | n/a |
-| `80054354` | `8005432C` | `800547EC` | `800547C4` | Ck | Bio2/prog/SCE1.C | n/a |
-| `800543B4` | `8005438C` | `8005484C` | `80054824` | Set | Bio2/prog/SCE1.C | n/a |
-| `80054474` | `8005444C` | `8005490C` | `800548E4` | Cmp | Bio2/prog/SCE1.C | n/a |
-| `8005451C` | `800544F4` | `800549B4` | `8005498C` | Save | Bio2/prog/SCE1.C | n/a |
-| `8005454C` | `80054524` | `800549E4` | `800549BC` | Copy | Bio2/prog/SCE1.C | n/a |
-| `8005458C` | `80054564` | `80054A24` | `800549FC` | Calc | Bio2/prog/SCE1.C | n/a |
-| `800545D8` | `800545B0` | `80054A70` | `80054A48` | Calc2 | Bio2/prog/SCE1.C | n/a |
-| `80054634` | `8005460C` | `80054ACC` | `80054AA4` | Calc_branch | Bio2/prog/SCE1.C | n/a |
-| `80054760` | `80054738` | `80054BF8` | `80054BD0` | Sce_rnd | Bio2/prog/SCE1.C | n/a |
-| `8005478C` | `80054764` | `80054C24` | `80054BFC` | Cut_chg | Bio2/prog/SCE1.C | n/a |
-| `8005481C` | `800547F4` | `80054CB4` | `80054C8C` | Cut_old | Bio2/prog/SCE1.C | n/a |
-| `80054884` | `8005485C` | `80054D1C` | `80054CF4` | Cut_chg_main | Bio2/prog/SCE1.C | n/a |
-| `800548C8` | `800548A0` | `80054D60` | `80054D38` | Cut_auto | Bio2/prog/SCE1.C | n/a |
-| `80054930` | `80054908` | `80054DC8` | `80054DA0` | Cut_replace | Bio2/prog/SCE1.C | n/a |
-| `80054A14` | `800549EC` | `80054EAC` | `80054E84` | Cut_be_set | Bio2/prog/SCE1.C | n/a |
-| `80054A8C` | `80054A64` | `80054F24` | `80054EFC` | Message_on | Bio2/prog/SCE1.C | n/a |
-| `80054AF4` | `80054ACC` | `80054F8C` | `80054F64` | Aot_set | Bio2/prog/SCE1.C | n/a |
-| `80054B60` | `80054B38` | `80054FF8` | `80054FD0` | Aot_set_4p | Bio2/prog/SCE1.C | n/a |
-| `80054BE4` | `80054BBC` | `8005507C` | `80055054` | Door_aot_set | Bio2/prog/SCE1.C | n/a |
-| `80054C50` | `80054C28` | `800550E8` | `800550C0` | Door_aot_set_4p | Bio2/prog/SCE1.C | n/a |
-| `80054CD4` | `80054CAC` | `8005516C` | `80055144` | Item_aot_set | Bio2/prog/SCE1.C | n/a |
-| `80054E14` | `80054DEC` | `800552AC` | `80055284` | Item_aot_set2 | Bio2/prog/SCE1.C | n/a |
-| `80055008` | `80054FE0` | `800554A0` | `80055478` | Item_aot_set_4p | Bio2/prog/SCE1.C | n/a |
-| `80055154` | `8005512C` | `800555EC` | `800555C4` | Aot_reset | Bio2/prog/SCE1.C | n/a |
-| `800551C8` | `800551A0` | `80055660` | `80055638` | Aot_on | Bio2/prog/SCE1.C | n/a |
-| `80055260` | `80055238` | `800556F8` | `800556D0` | Obj_model_set | Bio2/prog/SCE1.C | n/a |
-| `8005550C` | `800554E4` | `800559A4` | `8005597C` | Super_set | Bio2/prog/SCE1.C | n/a |
-| `80055680` | `80055658` | `80055B18` | `80055AF0` | Super_on | Bio2/prog/SCE1.C | n/a |
-| `800558B0` | `80055888` | `80055D48` | `80055D20` | Super_reset | Bio2/prog/SCE1.C | n/a |
-| `80055904` | `800558DC` | `80055D9C` | `80055D74` | Work_set | Bio2/prog/SCE1.C | n/a |
-| `800559D0` | `800559A8` | `80055E68` | `80055E40` | Parts_set | Bio2/prog/SCE1.C | n/a |
-| `80055A84` | `80055A5C` | `80055F1C` | `80055EF4` | Speed_set | Bio2/prog/SCE1.C | n/a |
-| `80055AB0` | `80055A88` | `80055F48` | `80055F20` | Add_speed | Bio2/prog/SCE1.C | n/a |
-| `80055B2C` | `80055B04` | `80055FC4` | `80055F9C` | Add_aspeed | Bio2/prog/SCE1.C | n/a |
-| `80055BA0` | `80055B78` | `80056038` | `80056010` | Pos_set | Bio2/prog/SCE1.C | n/a |
-| `80055BD0` | `80055BA8` | `80056068` | `80056040` | Dir_set | Bio2/prog/SCE1.C | n/a |
-| `80055C00` | `80055BD8` | `80056098` | `80056070` | Member_set | Bio2/prog/SCE1.C | n/a |
-| `80055C50` | `80055C28` | `800560E8` | `800560C0` | Member_set2 | Bio2/prog/SCE1.C | n/a |
-| `80055CB0` | `80055C88` | `80056148` | `80056120` | Member_set_branch | Bio2/prog/SCE1.C | n/a |
-| `80055E38` | `80055E10` | `800562D0` | `800562A8` | Member_copy | Bio2/prog/SCE1.C | n/a |
-| `80055E8C` | `80055E64` | `80056324` | `800562FC` | Member_cmp | Bio2/prog/SCE1.C | n/a |
-| `80055F50` | `80055F28` | `800563E8` | `800563C0` | Load_member_branch | Bio2/prog/SCE1.C | n/a |
-| `80056188` | `80056160` | `80056620` | `800565F8` | Member_calc | Bio2/prog/SCE1.C | n/a |
-| `800561F4` | `800561CC` | `8005668C` | `80056664` | Member_calc2 | Bio2/prog/SCE1.C | n/a |
-| `80056264` | `8005623C` | `800566FC` | `800566D4` | Load_member_addr_branch | Bio2/prog/SCE1.C | n/a |
-| `800563E8` | `800563C0` | `80056880` | `80056858` | Dir_ck | Bio2/prog/SCE1.C | n/a |
+| `80034D0C` | `80034D28` | `8003509C` | `800350B8` | Oba_ck_hit | src/OBA.C | n/a |
+| `8003513C` | `80035158` | `800354CC` | `800354E8` | Oba_ck_em_at | src/OBA.C | n/a |
+| `800352D8` | `800352F4` | `80035668` | `80035684` | Oba_ck_only | src/OBA.C | n/a |
+| `80035408` | `80035424` | `80035798` | `800357B4` | Oba_set_ofs | src/OBA.C | n/a |
+| `80035530` | `8003554C` | `800358C0` | `800358DC` | Oba_ck_em | src/OBA.C | n/a |
+| `800355C4` | `800355E0` | `80035954` | `80035970` | Oba_ck_em2 | src/OBA.C | n/a |
+| `8003567C` | `80035698` | `80035A0C` | `80035A28` | Sca_ck_em | src/OBA.C | n/a |
 
-### Bio2/prog/SCE2.C
+### src/OM.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80056428` | `80056400` | `800568C0` | `80056898` | Se_on | Bio2/prog/SCE2.C | n/a |
-| `8005655C` | `80056534` | `800569F4` | `800569CC` | Sca_id_set | Bio2/prog/SCE2.C | n/a |
-| `800565A4` | `8005657C` | `80056A3C` | `80056A14` | Sce_espr_on | Bio2/prog/SCE2.C | n/a |
-| `80056644` | `8005661C` | `80056ADC` | `80056AB4` | Sce_espr_on2 | Bio2/prog/SCE2.C | n/a |
-| `800566F0` | `800566C8` | `80056B88` | `80056B60` | Sce_espr3d_on | Bio2/prog/SCE2.C | n/a |
-| `800567B4` | `8005678C` | `80056C4C` | `80056C24` | Sce_espr3d_on2 | Bio2/prog/SCE2.C | n/a |
-| `80056884` | `8005685C` | `80056D1C` | `80056CF4` | Sce_espr_kill | Bio2/prog/SCE2.C | n/a |
-| `800568E8` | `800568C0` | `80056D80` | `80056D58` | Sce_espr_kill2 | Bio2/prog/SCE2.C | n/a |
-| `80056930` | `80056908` | `80056DC8` | `80056DA0` | Sce_espr_task | Bio2/prog/SCE2.C | n/a |
-| `800569D4` | `800569AC` | `80056E6C` | `80056E44` | Sce_espr_control | Bio2/prog/SCE2.C | n/a |
-| `80056A38` | `80056A10` | `80056ED0` | `80056EA8` | Get_matrix | Bio2/prog/SCE2.C | n/a |
-| `80056B8C` | `80056B64` | `80057024` | `80056FFC` | Plc_motion | Bio2/prog/SCE2.C | n/a |
-| `80056BD8` | `80056BB0` | `80057070` | `80057048` | Plc_dest | Bio2/prog/SCE2.C | n/a |
-| `80056DC0` | `80056D98` | `80057258` | `80057230` | Plc_gun | Bio2/prog/SCE2.C | n/a |
-| `80056DF8` | `80056DD0` | `80057290` | `80057268` | Plc_gun_eff | Bio2/prog/SCE2.C | n/a |
-| `80056E5C` | `80056E34` | `800572F4` | `800572CC` | Plc_neck | Bio2/prog/SCE2.C | n/a |
-| `80056F9C` | `80056F74` | `80057434` | `8005740C` | Plc_ret | Bio2/prog/SCE2.C | n/a |
-| `80056FF0` | `80056FC8` | `80057488` | `80057460` | Plc_stop | Bio2/prog/SCE2.C | n/a |
-| `80057038` | `80057010` | `800574D0` | `800574A8` | Plc_flg | Bio2/prog/SCE2.C | n/a |
-| `800570BC` | `80057094` | `80057554` | `8005752C` | Plc_rot | Bio2/prog/SCE2.C | n/a |
-| `80057120` | `800570F8` | `800575B8` | `80057590` | Plc_cnt | Bio2/prog/SCE2.C | n/a |
-| `8005714C` | `80057124` | `800575E4` | `800575BC` | Sce_em_set | Bio2/prog/SCE2.C | n/a |
-| `80057714` | `800576EC` | `80057BAC` | `80057B84` | Sce_em_set2 | Bio2/prog/SCE2.C | n/a |
-| `80057DA8` | `80057D80` | `80058240` | `80058218` | Sce_key_ck | Bio2/prog/SCE2.C | n/a |
-| `80057DE4` | `80057DBC` | `8005827C` | `80058254` | Sce_trg_ck | Bio2/prog/SCE2.C | n/a |
-| `80057E20` | `80057DF8` | `800582B8` | `80058290` | Sce_bgm_control | Bio2/prog/SCE2.C | n/a |
-| `80057E98` | `80057E70` | `80058330` | `80058308` | Sce_bgmtbl_set | Bio2/prog/SCE2.C | n/a |
-| `80057EF0` | `80057EC8` | `80058388` | `80058360` | Sce_fade_set | Bio2/prog/SCE2.C | n/a |
-| `80057FD8` | `80057FB0` | `80058470` | `80058448` | Sce_fade_adjust | Bio2/prog/SCE2.C | n/a |
-| `80058028` | `80058000` | `800584C0` | `80058498` | Xa_on | Bio2/prog/SCE2.C | n/a |
-| `80058090` | `80058068` | `80058528` | `80058500` | Xa_vol | Bio2/prog/SCE2.C | n/a |
-| `800580CC` | `800580A4` | `80058564` | `8005853C` | Se_vol | Bio2/prog/SCE2.C | n/a |
-| `80058164` | `8005813C` | `800585FC` | `800585D4` | Sce_shake_on | Bio2/prog/SCE2.C | n/a |
-| `80058214` | `800581EC` | `800586AC` | `80058684` | Sce_line_start | Bio2/prog/SCE2.C | n/a |
-| `80058260` | `80058238` | `800586F8` | `800586D0` | Sce_line_main | Bio2/prog/SCE2.C | n/a |
-| `800582B8` | `80058290` | `80058750` | `80058728` | Sce_line_end | Bio2/prog/SCE2.C | n/a |
-| `800582F0` | `800582C8` | `80058788` | `80058760` | Mizu_div_set | Bio2/prog/SCE2.C | n/a |
-| `800584F0` | `800584C8` | `80058988` | `80058960` | Keep_Item_ck | Bio2/prog/SCE2.C | n/a |
-| `80058528` | `80058500` | `800589C0` | `80058998` | Sce_Item_cmp | Bio2/prog/SCE2.C | n/a |
-| `800585E4` | `800585BC` | `80058A7C` | `80058A54` | Sce_Item_lost | Bio2/prog/SCE2.C | n/a |
-| `80058660` | `80058638` | `80058AF8` | `80058AD0` | Sce_Item_lost2 | Bio2/prog/SCE2.C | n/a |
-| `80058704` | `800586DC` | `80058B9C` | `80058B74` | Weapon_chg | Bio2/prog/SCE2.C | n/a |
-| `800587B8` | `80058790` | `80058C50` | `80058C28` | Sce_Item_get | Bio2/prog/SCE2.C | n/a |
-| `80058898` | `80058870` | `80058D30` | `80058D08` | Kage_set | Bio2/prog/SCE2.C | n/a |
-| `800589D4` | `800589AC` | `80058E6C` | `80058E44` | Light_pos_set | Bio2/prog/SCE2.C | n/a |
-| `80058A8C` | `80058A64` | `80058F24` | `80058EFC` | Light_kido_set | Bio2/prog/SCE2.C | n/a |
-| `80058AD8` | `80058AB0` | `80058F70` | `80058F48` | Light_color_set | Bio2/prog/SCE2.C | n/a |
-| `80058B40` | `80058B18` | `80058FD8` | `80058FB0` | Light_pos_set2 | Bio2/prog/SCE2.C | n/a |
-| `80058BFC` | `80058BD4` | `80059094` | `8005906C` | Light_kido_set2 | Bio2/prog/SCE2.C | n/a |
-| `80058C4C` | `80058C24` | `800590E4` | `800590BC` | Light_color_set2 | Bio2/prog/SCE2.C | n/a |
-| `80058CB8` | `80058C90` | `80059150` | `80059128` | Sce_scr_move | Bio2/prog/SCE2.C | n/a |
-| `80058CE4` | `80058CBC` | `8005917C` | `80059154` | Flr_set | Bio2/prog/SCE2.C | n/a |
-| `80058D64` | `80058D3C` | `800591FC` | `800591D4` | Movie_on | Bio2/prog/SCE2.C | n/a |
-| `80058DAC` | `80058D84` | `80059244` | `8005921C` | Splc_ret | Bio2/prog/SCE2.C | n/a |
-| `80058E48` | `80058E20` | `800592E0` | `800592B8` | Splc_sce | Bio2/prog/SCE2.C | n/a |
-| `80058EB0` | `80058E88` | `80059348` | `80059320` | Evt_next2 | Bio2/prog/SCE2.C | n/a |
-| `80058EF8` | `80058ED0` | `80059390` | `80059368` | Mirror_set | Bio2/prog/SCE2.C | n/a |
-| `80058F78` | `80058F50` | `80059410` | `800593E8` | Sce_parts_bomb | Bio2/prog/SCE2.C | n/a |
-| `80059030` | `80059008` | `800594C8` | `800594A0` | Sce_parts_down | Bio2/prog/SCE2.C | n/a |
-| `800590E0` | `800590B8` | `80059578` | `80059550` | Col_chg_set | Bio2/prog/SCE2.C | n/a |
-| `8005918C` | `80059164` | `80059624` | `800595FC` | Plc_heal | Bio2/prog/SCE2.C | n/a |
-| `800591C4` | `8005919C` | `8005965C` | `80059634` | St_map_hint | Bio2/prog/SCE2.C | n/a |
-| `8005922C` | `80059204` | `800596C4` | `8005969C` | Sce_em_pos_ck | Bio2/prog/SCE2.C | n/a |
-| `800592F8` | `800592D0` | `80059790` | `80059768` | Poison_ck | Bio2/prog/SCE2.C | n/a |
-| `80059318` | `800592F0` | `800597B0` | `80059788` | Poison_clr | Bio2/prog/SCE2.C | n/a |
-| `80059348` | `80059320` | `800597E0` | `800597B8` | Vib_set0 | Bio2/prog/SCE2.C | n/a |
-| `80059394` | `8005936C` | `8005982C` | `80059804` | Vib_set1 | Bio2/prog/SCE2.C | n/a |
-| `800593E4` | `800593BC` | `8005987C` | `80059854` | Vib_fade_set | Bio2/prog/SCE2.C | n/a |
+| `80035710` | `8003572C` | `80035AA0` | `80035ABC` | Om_init | src/OM.C | n/a |
+| `800357D8` | `800357F4` | `80035B68` | `80035B84` | Col_chg_init | src/OM.C | n/a |
+| `800358F0` | `8003590C` | `80035C80` | `80035C9C` | Tex_chg_init | src/OM.C | n/a |
+| `80035994` | `800359B0` | `80035D24` | `80035D40` | Tex_ctr | src/OM.C | n/a |
+| `80035AD0` | `80035AEC` | `80035E60` | `80035E7C` | Col_chg | src/OM.C | n/a |
+| `80035C98` | `80035CB4` | `80036028` | `80036044` | Tex_chg | src/OM.C | n/a |
+| `80035F68` | `80035F84` | `800362F8` | `80036314` | Om_move | src/OM.C | n/a |
+| `800363F0` | `8003640C` | `80036780` | `8003679C` | Om_trans | src/OM.C | n/a |
+| `80036710` | `8003672C` | `80036AA0` | `80036ABC` | Om_move_box | src/OM.C | n/a |
+| `80036C5C` | `80036C78` | `80036FEC` | `80037008` | Om_set_fall_dir | src/OM.C | n/a |
+| `80036CF8` | `80036D14` | `80037088` | `800370A4` | Ob_test_load2 | src/OM.C | n/a |
+| `80036E30` | `80036E4C` | `800371C0` | `800371DC` | Oma_set_ofs | src/OM.C | n/a |
+| `80036EB4` | `80036ED0` | `80037244` | `80037260` | Om_explosion_set | src/OM.C | n/a |
 
-### Bio2/prog/SND.C
+### src/OMA.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80059438` | `80059410` | `800598D0` | `800598A8` | Snd_sys_init | Bio2/prog/SND.C | n/a |
-| `800594C8` | `800594A0` | `80059960` | `80059938` | Snd_vab_close | Bio2/prog/SND.C | n/a |
-| `80059514` | `800594EC` | `800599AC` | `80059984` | Snd_sys_init2 | Bio2/prog/SND.C | n/a |
-| `80059634` | `8005960C` | `80059ACC` | `80059AA4` | Snd_sys_Allvoff | Bio2/prog/SND.C | n/a |
-| `80059654` | `8005962C` | `80059AEC` | `80059AC4` | Snd_sys_init_sub | Bio2/prog/SND.C | n/a |
-| `800597A4` | `8005977C` | `80059C34` | `80059C14` | Snd_key_off_all | Bio2/prog/SND.C | n/a |
-| `800598A8` | `80059880` | `80059D38` | `80059D18` | Snd_sys_init_sub2 | Bio2/prog/SND.C | n/a |
-| `8005990C` | `800598E4` | `80059D9C` | `80059D7C` | Snd_sys_start | Bio2/prog/SND.C | n/a |
-| `8005998C` | `80059964` | `80059E1C` | `80059DFC` | Snd_sys_stereo | Bio2/prog/SND.C | n/a |
-| `80059A00` | `800599D8` | `80059E90` | `80059E70` | Snd_sys_core_set | Bio2/prog/SND.C | n/a |
-| `80059C74` | `80059C4C` | `8005A0D8` | `8005A0D4` | Snd_sys_arms_set | Bio2/prog/SND.C | n/a |
-| `80059E54` | `80059E2C` | `8005A29C` | `8005A2B4` | Snd_sys_room_set | Bio2/prog/SND.C | n/a |
-| `8005A09C` | `8005A074` | `8005A4B8` | `8005A4EC` | Snd_sys_enem_set | Bio2/prog/SND.C | n/a |
-| `8005A338` | `8005A310` | `8005A738` | `8005A788` | Snd_sys_pset | Bio2/prog/SND.C | n/a |
-| `8005A414` | `8005A3EC` | `8005A814` | `8005A864` | Snd_bgm_data | Bio2/prog/SND.C | n/a |
-| `8005A444` | `8005A41C` | `8005A844` | `8005A894` | Snd_bgm_set | Bio2/prog/SND.C | n/a |
-| `8005A714` | `8005A6EC` | `8005AB14` | `8005AB64` | Snd_bgm_ck | Bio2/prog/SND.C | n/a |
-| `8005A888` | `8005A860` | `8005AC88` | `8005ACD8` | Snd_bgm_play_ck | Bio2/prog/SND.C | n/a |
-| `8005A97C` | `8005A954` | `8005AD7C` | `8005ADCC` | Snd_bgm_main | Bio2/prog/SND.C | n/a |
-| `8005AE50` | `8005AE28` | `8005B22C` | `8005B290` | Snd_bgm_sub | Bio2/prog/SND.C | n/a |
-| `8005B2E4` | `8005B2BC` | `8005B69C` | `8005B714` | Snd_bgm_fade_ON | Bio2/prog/SND.C | n/a |
-| `8005B6F0` | `8005B6C8` | `8005BAA8` | `8005BB20` | Snd_bgm_ctr | Bio2/prog/SND.C | n/a |
-| `8005B9F4` | `8005B9CC` | `8005BDAC` | `8005BE24` | Snd_bgm_tbl_set | Bio2/prog/SND.C | n/a |
-| `8005BA28` | `8005BA00` | `8005BDE0` | `8005BE58` | Snd_se_stad | Bio2/prog/SND.C | n/a |
-| `8005BD6C` | `8005BD44` | `8005C124` | `8005C19C` | Snd_se_enem | Bio2/prog/SND.C | n/a |
-| `8005C040` | `8005C018` | `8005C3F8` | `8005C470` | Snd_se_walk | Bio2/prog/SND.C | n/a |
-| `8005C5E4` | `8005C5BC` | `8005C99C` | `8005CA14` | Snd_se_call | Bio2/prog/SND.C | n/a |
-| `8005C92C` | `8005C904` | `8005CCE4` | `8005CD5C` | Snd_se_pri_ck | Bio2/prog/SND.C | n/a |
-| `8005C970` | `8005C948` | `8005CD28` | `8005CDA0` | Snd_se_3D | Bio2/prog/SND.C | n/a |
-| `8005CDA4` | `8005CD7C` | `8005D15C` | `8005D1D4` | Snd_se_dir_ck | Bio2/prog/SND.C | n/a |
-| `8005CE30` | `8005CE08` | - | - | Snd_bgm_pause | Bio2/prog/SND.C | n/a |
-| `8005CF70` | `8005CF48` | - | - | Snd_cd_watchdog | Bio2/prog/SND.C | n/a |
+| `80036EF8` | `80036F14` | `80037288` | `800372A4` | Oma_ck_oba | src/OMA.C | n/a |
+| `80037258` | `80037274` | `800375E8` | `80037604` | Oma_ck_om | src/OMA.C | n/a |
+| `80037450` | `8003746C` | `800377E0` | `800377FC` | Oma_ck_front | src/OMA.C | n/a |
+| `800375C8` | `800375E4` | `80037958` | `80037974` | Oma_pl_updown_ck | src/OMA.C | n/a |
+| `80037940` | `8003795C` | `80037CD0` | `80037CEC` | Oma_Spl_updown_ck | src/OMA.C | n/a |
+| `80037D48` | `80037D64` | `800380D8` | `800380F4` | Oma_front_ck | src/OMA.C | n/a |
+| `80037EAC` | `80037EC8` | `8003823C` | `80038258` | Oma_on_check | src/OMA.C | n/a |
+| `80037F60` | `80037F7C` | `800382F0` | `8003830C` | Oma_pull | src/OMA.C | n/a |
+| `80038664` | `80038680` | `800389F4` | `80038A10` | Oma_pull_hosei_x | src/OMA.C | n/a |
+| `800386D0` | `800386EC` | `80038A60` | `80038A7C` | Oma_pull_hosei_z | src/OMA.C | n/a |
+| `8003873C` | `80038758` | `80038ACC` | `80038AE8` | Oma_get_on_om | src/OMA.C | n/a |
+| `80038818` | `80038834` | `80038BA8` | `80038BC4` | Oma_ob_pull2 | src/OMA.C | n/a |
+| `80038950` | `8003896C` | `80038CE0` | `80038CFC` | Omd_in_check | src/OMA.C | n/a |
+| `800389E8` | `80038A04` | `80038D78` | `80038D94` | Oma_obj_ck_all | src/OMA.C | n/a |
+| `80038A98` | `80038AB4` | `80038E28` | `80038E44` | Oma_hit_ck_all | src/OMA.C | n/a |
+| `80038B84` | `80038BA0` | `80038F14` | `80038F30` | Om_Jump_ck | src/OMA.C | n/a |
 
-### Bio2/prog/SPL.C
+### src/PAD.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8005CFC8` | `8005CFA0` | `8005D1E8` | `8005D260` | Spl | Bio2/prog/SPL.C | n/a |
-| `8005E41C` | `8005E3F4` | `8005E63C` | `8005E6B4` | Spl_set | Bio2/prog/SPL.C | n/a |
+| `80038BBC` | `80038BD8` | `80038F4C` | `80038F68` | Pad_set | src/PAD.C | n/a |
+| `80039464` | `80039480` | `800397BC` | `800397D8` | Pad_rep_set | src/PAD.C | n/a |
+| `8003947C` | `80039498` | `800397D4` | `800397F0` | Pad_vib_set0 | src/PAD.C | n/a |
+| `80039514` | `80039530` | `8003986C` | `80039888` | Pad_vib_set1 | src/PAD.C | n/a |
+| `800395B8` | `800395D4` | `80039910` | `8003992C` | Pad_vib_fade_set | src/PAD.C | n/a |
+| `80039694` | `800396B0` | `800399EC` | `80039A08` | Pad_vib_init | src/PAD.C | n/a |
+| `800396FC` | `80039718` | `80039A54` | `80039A70` | SetPadActData | src/PAD.C | n/a |
+| `800397B8` | `800397D4` | `80039B10` | `80039B2C` | Pad_vib_get_free | src/PAD.C | n/a |
+| `800397E4` | `80039800` | `80039B3C` | `80039B58` | Pad_vib_count | src/PAD.C | n/a |
 
-### Bio2/prog/SPL_AUTO.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80060374` | `8006034C` | `80060594` | `8006060C` | Spl_Root_ck_sys | Bio2/prog/SPL_AUTO.C | n/a |
-| `800605AC` | `80060584` | `800607CC` | `80060844` | Spl_Auto | Bio2/prog/SPL_AUTO.C | n/a |
-| `80060648` | `80060620` | `80060868` | `800608E0` | Aida | Bio2/prog/SPL_AUTO.C | n/a |
-| `80062E98` | `80062E70` | `800630B8` | `80063130` | Aida_mv07 | Bio2/prog/SPL_AUTO.C | n/a |
-| `8006316C` | `80063144` | `8006338C` | `80063404` | Aida_mv08 | Bio2/prog/SPL_AUTO.C | n/a |
-| `80063524` | `800634FC` | `80063744` | `800637BC` | Aida_mv09 | Bio2/prog/SPL_AUTO.C | n/a |
-| `80064FA8` | `80064F80` | `800651C8` | `80065240` | Spl_dm00 | Bio2/prog/SPL_AUTO.C | n/a |
-| `800650A8` | `80065080` | `800652C8` | `80065340` | Spl_dm01 | Bio2/prog/SPL_AUTO.C | n/a |
-| `800651F0` | `800651C8` | `80065410` | `80065488` | Spl_die00 | Bio2/prog/SPL_AUTO.C | n/a |
-| `800652FC` | `800652D4` | `8006551C` | `80065594` | Aida_before | Bio2/prog/SPL_AUTO.C | n/a |
-| `8006531C` | `800652F4` | `8006553C` | `800655B4` | Aida_after | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065324` | `800652FC` | `80065544` | `800655BC` | Spl_soba_pos_set | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065518` | `800654F0` | `80065738` | `800657B0` | Spl_enemy_ck | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065890` | `80065868` | `80065AB0` | `80065B28` | Spl_em_pos_ck | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065A0C` | `800659E4` | `80065C2C` | `80065CA4` | Spl_em_cdir_ck | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065B18` | `80065AF0` | `80065D38` | `80065DB0` | Spl_pllock_get | Bio2/prog/SPL_AUTO.C | n/a |
-| `80065B9C` | `80065B74` | `80065DBC` | `80065E34` | Spl_life_down | Bio2/prog/SPL_AUTO.C | n/a |
-
-### Bio2/prog/SPL_SCE.C
+### src/PC_SYS.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80065C88` | `80065C60` | `80065EA8` | `80065F20` | Spl_Scenario | Bio2/prog/SPL_SCE.C | n/a |
+| `80039818` | `80039834` | `80039B70` | `80039B8C` | Windows | src/PC_SYS.C | n/a |
+| `800398AC` | `800398C8` | `80039C04` | `80039C20` | Keyboard_Input | src/PC_SYS.C | n/a |
+| `80039B30` | `80039B4C` | `80039E88` | `80039EA4` | Keyboard_set | src/PC_SYS.C | n/a |
+| `80039B88` | `80039BA4` | `80039EE0` | `80039EFC` | Keyboard | src/PC_SYS.C | n/a |
+| `80039ED4` | `80039EF0` | `8003A22C` | `8003A248` | Wframe_in_out | src/PC_SYS.C | n/a |
+| `8003A034` | `8003A050` | `8003A38C` | `8003A3A8` | Wframe_set | src/PC_SYS.C | n/a |
+| `8003A148` | `8003A164` | `8003A4A0` | `8003A4BC` | Wframe_move | src/PC_SYS.C | n/a |
+| `8003A28C` | `8003A2A8` | `8003A5E4` | `8003A600` | Get_moji_code | src/PC_SYS.C | n/a |
+| `8003A298` | `8003A2B4` | `8003A5F0` | `8003A60C` | Cprint | src/PC_SYS.C | n/a |
+| `8003A56C` | `8003A588` | `8003A8C4` | `8003A8E0` | Console_put | src/PC_SYS.C | n/a |
+| `8003A5A4` | `8003A5C0` | `8003A8FC` | `8003A918` | Console_roll_up | src/PC_SYS.C | n/a |
+| `8003A668` | `8003A684` | `8003A9C0` | `8003A9DC` | Console_clr | src/PC_SYS.C | n/a |
+| `8003A6AC` | `8003A6C8` | `8003AA04` | `8003AA20` | Console_trans | src/PC_SYS.C | n/a |
+| `8003A794` | `8003A7B0` | `8003AAEC` | `8003AB08` | Sprite_Trans | src/PC_SYS.C | n/a |
+| `8003A8CC` | `8003A8E8` | `8003AC24` | `8003AC40` | Set_sp_work | src/PC_SYS.C | n/a |
+| `8003A92C` | `8003A948` | `8003AC84` | `8003ACA0` | Dr_mode_set | src/PC_SYS.C | n/a |
 
-### Bio2/prog/SPL_SP.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80067004` | `80066FDC` | `80067224` | `8006729C` | Spl_Sp_Move | Bio2/prog/SPL_SP.C | n/a |
-
-### Bio2/prog/STATUS.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80068068` | `80068040` | `80068288` | `80068300` | Status_init | Bio2/prog/STATUS.C | n/a |
-| `80068484` | `8006845C` | `800686A4` | `8006871C` | Status_init_m | Bio2/prog/STATUS.C | n/a |
-| `800689BC` | `800689D8` | `80068BBC` | `80068C78` | Status | Bio2/prog/STATUS.C | n/a |
-| `80068CD4` | `80068CD4` | `80068ED4` | `80068F74` | St_exit | Bio2/prog/STATUS.C | n/a |
-| `80068F08` | `80068F08` | `80069108` | `800691A8` | St_fade_out_set | Bio2/prog/STATUS.C | n/a |
-| `80068F40` | `80068F40` | `80069140` | `800691E0` | St_fade_out_wait | Bio2/prog/STATUS.C | n/a |
-| `80068F9C` | `80068F9C` | `8006919C` | `8006923C` | St_chenge_pl | Bio2/prog/STATUS.C | n/a |
-| `80069210` | `80069210` | `80069410` | `800694B0` | pl_tim_load | Bio2/prog/STATUS.C | n/a |
-| `800692DC` | `800692DC` | `800694DC` | `8006957C` | St_file_set | Bio2/prog/STATUS.C | n/a |
-| `8006931C` | `8006931C` | `8006951C` | `800695BC` | St_room_set | Bio2/prog/STATUS.C | n/a |
-| `800693D0` | `800693D0` | `800695D0` | `80069670` | St_disp_name | Bio2/prog/STATUS.C | n/a |
-| `8006947C` | `8006947C` | `8006967C` | `8006971C` | Set_iwork | Bio2/prog/STATUS.C | n/a |
-| `800694B8` | `800694B8` | `800696B8` | `80069758` | Set_iwork_num | Bio2/prog/STATUS.C | n/a |
-| `80069538` | `80069538` | `80069738` | `800697D8` | Check_pl_life | Bio2/prog/STATUS.C | n/a |
-| `80069590` | `80069590` | `80069790` | `80069830` | Check_item_space | Bio2/prog/STATUS.C | n/a |
-| `800695B0` | `800695B0` | `800697B0` | `80069850` | Check_item_mix | Bio2/prog/STATUS.C | n/a |
-| `80069668` | `80069668` | `80069868` | `80069908` | Search_item | Bio2/prog/STATUS.C | n/a |
-| `800696CC` | `800696CC` | `800698CC` | `8006996C` | Search_item_id | Bio2/prog/STATUS.C | n/a |
-| `80069714` | `80069714` | `80069914` | `800699B4` | Sort_item | Bio2/prog/STATUS.C | n/a |
-| `800698B4` | `800698B4` | `80069AB4` | `80069B54` | Shift_item | Bio2/prog/STATUS.C | n/a |
-| `80069ADC` | `80069ADC` | `80069CDC` | `80069D7C` | Set_item | Bio2/prog/STATUS.C | n/a |
-| `80069BB4` | `80069BB4` | `80069DB4` | `80069E54` | Pix_trans | Bio2/prog/STATUS.C | n/a |
-| `80069C40` | `80069C40` | `80069E40` | `80069EE0` | Pix_trans_pl | Bio2/prog/STATUS.C | n/a |
-| `80069D88` | `80069D88` | `80069F88` | `8006A028` | Pix_move | Bio2/prog/STATUS.C | n/a |
-| `80069E54` | `80069E54` | `8006A054` | `8006A0F4` | Pix_clear | Bio2/prog/STATUS.C | n/a |
-| `80069EEC` | `80069EEC` | `8006A0EC` | `8006A18C` | St_pltex_operation | Bio2/prog/STATUS.C | n/a |
-| `80069F54` | `80069F54` | `8006A154` | `8006A1F4` | Tama_ck_i | Bio2/prog/STATUS.C | n/a |
-| `8006A0CC` | `8006A0CC` | `8006A2CC` | `8006A36C` | Tama_decrease_i | Bio2/prog/STATUS.C | n/a |
-| `8006A23C` | `8006A23C` | `8006A43C` | `8006A4DC` | Tama_reload_ck | Bio2/prog/STATUS.C | n/a |
-| `8006A2B4` | `8006A2B4` | `8006A4B4` | `8006A554` | Tama_reload | Bio2/prog/STATUS.C | n/a |
-| `8006A38C` | `8006A38C` | `8006A58C` | `8006A62C` | Check_cursol_distance | Bio2/prog/STATUS.C | n/a |
-
-### Bio2/prog/ST_SUB00.C
+### src/PC_EVENT.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8006A574` | `8006A574` | `8006A774` | `8006A814` | St_init00 | Bio2/prog/ST_SUB00.C | n/a |
-| `8006A774` | `8006A72C` | `8006A98C` | `8006AA30` | St_main00 | Bio2/prog/ST_SUB00.C | n/a |
-| `8006A7F0` | `8006A7A8` | `8006AA08` | `8006AAAC` | St_menu0_select | Bio2/prog/ST_SUB00.C | n/a |
-| `8006A994` | `8006A94C` | `8006ABAC` | `8006AC50` | St_menu0_item | Bio2/prog/ST_SUB00.C | n/a |
-| `8006AFFC` | `8006AFB4` | `8006B214` | `8006B2B8` | St_com_use_equip | Bio2/prog/ST_SUB00.C | n/a |
-| `8006B358` | `8006B310` | `8006B570` | `8006B614` | St_com_mix | Bio2/prog/ST_SUB00.C | n/a |
-| `8006C2B0` | `8006C268` | `8006C4C8` | `8006C56C` | St_com_inspect | Bio2/prog/ST_SUB00.C | n/a |
-| `8006C6E4` | `8006C69C` | `8006C8FC` | `8006C9A0` | St_menu0_file | Bio2/prog/ST_SUB00.C | n/a |
-| `8006D444` | `8006D3FC` | `8006D65C` | `8006D700` | file_moji_load | Bio2/prog/ST_SUB00.C | n/a |
-| `8006D550` | `8006D508` | `8006D768` | `8006D80C` | move_file_tag | Bio2/prog/ST_SUB00.C | n/a |
-| `8006D650` | `8006D608` | `8006D868` | `8006D90C` | St_menu0_map | Bio2/prog/ST_SUB00.C | n/a |
-| `8006DB44` | `8006DAFC` | `8006DD5C` | `8006DE00` | St_init_map_floor | Bio2/prog/ST_SUB00.C | n/a |
-| `8006DCC0` | `8006DC78` | `8006DED8` | `8006DF7C` | St_disp_map_floor | Bio2/prog/ST_SUB00.C | n/a |
-| `8006DEA0` | `8006DE58` | `8006E0B8` | `8006E15C` | St_init_disp_map | Bio2/prog/ST_SUB00.C | n/a |
-| `8006E120` | `8006E0D8` | `8006E338` | `8006E3DC` | St_disp_map | Bio2/prog/ST_SUB00.C | n/a |
-| `8006E7F0` | `8006E7A8` | `8006EA08` | `8006EAAC` | Check_map_no | Bio2/prog/ST_SUB00.C | n/a |
-| `8006EAE8` | `8006EAA0` | `8006ED00` | `8006EDA4` | Check_room_no | Bio2/prog/ST_SUB00.C | n/a |
-| `8006ECB8` | `8006EC70` | `8006EED0` | `8006EF74` | St_menu1_map | Bio2/prog/ST_SUB00.C | n/a |
-| `8006EFD8` | `8006EF90` | `8006F1F0` | `8006F294` | St_init03 | Bio2/prog/ST_SUB00.C | n/a |
-| `8006F164` | `8006F11C` | `8006F37C` | `8006F420` | St_main03 | Bio2/prog/ST_SUB00.C | n/a |
-| `8006F1C4` | `8006F17C` | `8006F3DC` | `8006F480` | St_disp_map_rooms | Bio2/prog/ST_SUB00.C | n/a |
-| `8006F6A8` | `8006F660` | `8006F8C0` | `8006F964` | St_init_map_rooms | Bio2/prog/ST_SUB00.C | n/a |
-| `8006F878` | `8006F830` | `8006FA90` | `8006FB34` | St_map_cancel | Bio2/prog/ST_SUB00.C | n/a |
-| `8006F8B4` | `8006F86C` | `8006FAE4` | `8006FB88` | St_main_map_rooms | Bio2/prog/ST_SUB00.C | n/a |
+| `8003A9F4` | `8003AA10` | `8003AD4C` | `8003AD68` | Computer200 | src/PC_EVENT.C | n/a |
+| `8003B264` | `8003B280` | `8003B5FC` | `8003B618` | Computer613 | src/PC_EVENT.C | n/a |
+| `8003B7E8` | `8003B804` | `8003BC80` | `8003BC9C` | Computer_init | src/PC_EVENT.C | n/a |
+| `8003B918` | `8003B934` | `8003BDB0` | `8003BDCC` | Computer_exit | src/PC_EVENT.C | n/a |
 
-### Bio2/prog/ST_SUB01.C
+### src/PLAYER.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `8006F900` | `8006F8B8` | `8006FB30` | `8006FBD4` | St_init01 | Bio2/prog/ST_SUB01.C | n/a |
-| `8006FB64` | `8006FB1C` | `8006FD94` | `8006FE38` | St_main01 | Bio2/prog/ST_SUB01.C | n/a |
-| `8006FBD4` | `8006FB8C` | `8006FE04` | `8006FEA8` | St_select_menu_m | Bio2/prog/ST_SUB01.C | n/a |
-| `8006FC58` | `8006FC10` | `8006FE88` | `8006FF2C` | St_select_item_m | Bio2/prog/ST_SUB01.C | n/a |
-| `800703B8` | `80070370` | `800705E8` | `8007068C` | Exchange_item | Bio2/prog/ST_SUB01.C | n/a |
-| `80070E58` | `80070E10` | `80071088` | `8007112C` | St_init_itembox | Bio2/prog/ST_SUB01.C | n/a |
-| `800710DC` | `80071094` | `8007130C` | `800713B0` | St_disp_itembox | Bio2/prog/ST_SUB01.C | n/a |
+| `8003B9E0` | `8003B9FC` | `8003BE78` | `8003BE94` | Pl_model_set | src/PLAYER.C | n/a |
+| `8003BAF0` | `8003BB0C` | `8003BF88` | `8003BFA4` | Player_set | src/PLAYER.C | n/a |
+| `8003BED8` | `8003BEF4` | `8003C370` | `8003C38C` | Pl_before | src/PLAYER.C | n/a |
+| `8003BF7C` | `8003BF98` | `8003C414` | `8003C430` | Pl_after | src/PLAYER.C | n/a |
+| `8003BFAC` | `8003BFC8` | `8003C444` | `8003C460` | Player_move | src/PLAYER.C | n/a |
+| `8003C210` | `8003C22C` | `8003C6A8` | `8003C6C4` | Pl_init | src/PLAYER.C | n/a |
+| `8003C57C` | `8003C598` | `8003CA14` | `8003CA30` | Pl_move | src/PLAYER.C | n/a |
+| `8003C5F8` | `8003C614` | `8003CA90` | `8003CAAC` | pl_mv00_pad | src/PLAYER.C | n/a |
+| `8003C780` | `8003C79C` | `8003CC18` | `8003CC34` | pl_mv00 | src/PLAYER.C | n/a |
+| `8003C924` | `8003C940` | `8003CDBC` | `8003CDD8` | pl_mv01_pad | src/PLAYER.C | n/a |
+| `8003CBDC` | `8003CBF8` | `8003D074` | `8003D090` | pl_mv01 | src/PLAYER.C | n/a |
+| `8003CE24` | `8003CE40` | `8003D2BC` | `8003D2D8` | pl_mv02_pad | src/PLAYER.C | n/a |
+| `8003D0E8` | `8003D104` | `8003D580` | `8003D59C` | pl_mv02 | src/PLAYER.C | n/a |
+| `8003D3E0` | `8003D3FC` | `8003D878` | `8003D894` | pl_mv03_pad | src/PLAYER.C | n/a |
+| `8003D5F4` | `8003D610` | `8003DA8C` | `8003DAA8` | pl_mv03 | src/PLAYER.C | n/a |
+| `8003D96C` | `8003D988` | `8003DE04` | `8003DE20` | Lim_dir_ck | src/PLAYER.C | n/a |
+| `8003DB38` | `8003DB54` | `8003DFD0` | `8003DFEC` | Pl_neck | src/PLAYER.C | n/a |
+| `8003DD48` | `8003DD64` | `8003E1E0` | `8003E1FC` | pl_mv04_pad | src/PLAYER.C | n/a |
+| `8003DFF4` | `8003E010` | `8003E48C` | `8003E4A8` | pl_mv04 | src/PLAYER.C | n/a |
+| `8003E1D4` | `8003E1F0` | `8003E66C` | `8003E688` | pl_mv06_pad | src/PLAYER.C | n/a |
+| `8003E1DC` | `8003E1F8` | `8003E674` | `8003E690` | pl_mv06 | src/PLAYER.C | n/a |
+| `8003E314` | `8003E330` | `8003E7AC` | `8003E7C8` | pl_mv07_pad | src/PLAYER.C | n/a |
+| `8003E31C` | `8003E338` | `8003E7B4` | `8003E7D0` | pl_mv07 | src/PLAYER.C | n/a |
+| `8003E8CC` | `8003E8E8` | `8003ED64` | `8003ED80` | pl_mv08_pad | src/PLAYER.C | n/a |
+| `8003E8DC` | `8003E8F8` | `8003ED74` | `8003ED90` | pl_mv08 | src/PLAYER.C | n/a |
+| `8003EC60` | `8003EC7C` | `8003F0F8` | `8003F114` | pl_mv09_pad | src/PLAYER.C | n/a |
+| `8003EC70` | `8003EC8C` | `8003F108` | `8003F124` | pl_mv09 | src/PLAYER.C | n/a |
+| `8003F0FC` | `8003F118` | `8003F594` | `8003F5B0` | pl_mv0a_pad | src/PLAYER.C | n/a |
+| `8003F174` | `8003F190` | `8003F60C` | `8003F628` | pl_mv0a | src/PLAYER.C | n/a |
+| `8003F420` | `8003F43C` | `8003F8B8` | `8003F8D4` | pl_mv0b_pad | src/PLAYER.C | n/a |
+| `8003F428` | `8003F444` | `8003F8C0` | `8003F8DC` | pl_mv0b | src/PLAYER.C | n/a |
+| `8003F600` | `8003F61C` | `8003FA98` | `8003FAB4` | Pl_damage | src/PLAYER.C | n/a |
+| `8003F658` | `8003F674` | `8003FAF0` | `8003FB0C` | pl_dm00 | src/PLAYER.C | n/a |
+| `8003F778` | `8003F794` | `8003FC10` | `8003FC2C` | pl_dm01 | src/PLAYER.C | n/a |
+| `8003F8E4` | `8003F900` | `8003FD7C` | `8003FD98` | pl_dm02 | src/PLAYER.C | n/a |
+| `8003FC3C` | `8003FC58` | `800400D4` | `800400F0` | pl_dm03 | src/PLAYER.C | n/a |
+| `8003FEE4` | `8003FF00` | `8004037C` | `80040398` | Pl_die | src/PLAYER.C | n/a |
+| `8003FF3C` | `8003FF58` | `800403D4` | `800403F0` | pl_die00 | src/PLAYER.C | n/a |
+| `8004006C` | `80040088` | `80040504` | `80040520` | Pl_Em_damage | src/PLAYER.C | n/a |
+| `800400D0` | `800400EC` | `80040568` | `80040584` | Pl_Em_die | src/PLAYER.C | n/a |
+| `80040134` | `80040150` | `800405CC` | `800405E8` | Pl_dead | src/PLAYER.C | n/a |
+| `800401D4` | `800401F0` | `8004066C` | `80040688` | Pl_life_down | src/PLAYER.C | n/a |
+| `800402F4` | `80040310` | `8004078C` | `800407A8` | Pl_life_up | src/PLAYER.C | n/a |
+| `80040350` | `8004036C` | `800407E8` | `80040804` | Pl_view_esp_set | src/PLAYER.C | n/a |
 
-### Bio2/prog/ST_SUB02.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80071BA0` | `80071B58` | `80071DD0` | `80071E74` | St_init02 | Bio2/prog/ST_SUB02.C | n/a |
-| `80071E14` | `80071DCC` | `80072044` | `800720E8` | St_main02 | Bio2/prog/ST_SUB02.C | n/a |
-| `80071EB4` | `80071E6C` | `800720E4` | `80072188` | St_get_check | Bio2/prog/ST_SUB02.C | n/a |
-| `80072050` | `80072008` | `80072280` | `80072324` | St_get_item | Bio2/prog/ST_SUB02.C | n/a |
-| `800724B4` | `8007246C` | `800726E4` | `80072788` | St_disp_file2 | Bio2/prog/ST_SUB02.C | n/a |
-| `8007274C` | `80072704` | `8007297C` | `80072A20` | St_get_file | Bio2/prog/ST_SUB02.C | n/a |
-
-### Bio2/prog/ST_SUB04.C
-
-| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
-|---|---|---|---|---|---|---|
-| `80072C1C` | `80072BD4` | `80072E4C` | `80072EF0` | St_init_disp_num | Bio2/prog/ST_SUB04.C | n/a |
-| `80072C6C` | `80072C24` | `80072E9C` | `80072F40` | St_disp_num | Bio2/prog/ST_SUB04.C | n/a |
-| `8007300C` | `80072FC4` | `8007323C` | `800732E0` | print_num | Bio2/prog/ST_SUB04.C | n/a |
-| `80073250` | `80073208` | `80073480` | `80073524` | St_init_disp_cursol0 | Bio2/prog/ST_SUB04.C | n/a |
-| `80073350` | `80073308` | `80073580` | `80073624` | St_disp_cursol0 | Bio2/prog/ST_SUB04.C | n/a |
-| `80073578` | `80073530` | `800737A8` | `8007384C` | St_init_disp_cursol1 | Bio2/prog/ST_SUB04.C | n/a |
-| `80073674` | `8007362C` | `800738A4` | `80073948` | St_disp_cursol1 | Bio2/prog/ST_SUB04.C | n/a |
-| `80073880` | `80073838` | `80073AB0` | `80073B54` | St_init_disp_face | Bio2/prog/ST_SUB04.C | n/a |
-| `80073AB0` | `80073A68` | `80073CE0` | `80073D84` | St_disp_face | Bio2/prog/ST_SUB04.C | n/a |
-| `80073DA0` | `80073D58` | `80073FD0` | `80074074` | St_init_disp_message | Bio2/prog/ST_SUB04.C | n/a |
-| `80073ED0` | `80073E88` | `80074100` | `800741A4` | St_disp_message | Bio2/prog/ST_SUB04.C | n/a |
-| `80074014` | `80073FCC` | `80074244` | `800742E8` | St_init_disp_frame | Bio2/prog/ST_SUB04.C | n/a |
-| `80074160` | `80074118` | `80074390` | `80074434` | St_disp_frame | Bio2/prog/ST_SUB04.C | n/a |
-| `80074300` | `800742B8` | `80074530` | `800745D4` | St_init_disp_menu0 | Bio2/prog/ST_SUB04.C | n/a |
-| `800743F8` | `800743B0` | `80074628` | `800746CC` | St_disp_menu0 | Bio2/prog/ST_SUB04.C | n/a |
-| `80074610` | `800745C8` | `80074840` | `800748E4` | St_init_disp_menu1 | Bio2/prog/ST_SUB04.C | n/a |
-| `80074888` | `80074840` | `80074AB8` | `80074B5C` | St_disp_menu1 | Bio2/prog/ST_SUB04.C | n/a |
-| `80074A94` | `80074A4C` | `80074CC4` | `80074D68` | St_init_disp_itemlist | Bio2/prog/ST_SUB04.C | n/a |
-| `80074BB0` | `80074B68` | `80074DE0` | `80074E84` | St_disp_itemlist | Bio2/prog/ST_SUB04.C | n/a |
-| `80074E80` | `80074E38` | `800750B0` | `80075154` | St_init_disp_equip | Bio2/prog/ST_SUB04.C | n/a |
-| `80074F4C` | `80074F04` | `8007517C` | `80075220` | St_disp_equip | Bio2/prog/ST_SUB04.C | n/a |
-| `800751EC` | `800751A4` | `8007541C` | `800754C0` | St_init_disp_wall | Bio2/prog/ST_SUB04.C | n/a |
-| `8007526C` | `80075224` | `8007549C` | `80075540` | St_disp_wall | Bio2/prog/ST_SUB04.C | n/a |
-| `80075360` | `80075318` | `80075590` | `80075634` | St_init_disp_ECG | Bio2/prog/ST_SUB04.C | n/a |
-| `800754AC` | `80075464` | `800756DC` | `80075780` | St_disp_ECG | Bio2/prog/ST_SUB04.C | n/a |
-| `80075A00` | `800759B8` | `80075C30` | `80075CD4` | St_init_disp_itp | Bio2/prog/ST_SUB04.C | n/a |
-| `80075C28` | `80075BE0` | `80075E58` | `80075EFC` | St_disp_itp | Bio2/prog/ST_SUB04.C | n/a |
-| `80075DC4` | `80075D7C` | `80075FF4` | `80076098` | St_init_disp_filesel | Bio2/prog/ST_SUB04.C | n/a |
-| `80075E98` | `80075E50` | `800760C8` | `8007616C` | St_disp_filesel | Bio2/prog/ST_SUB04.C | n/a |
-| `80075FD0` | `80075F88` | `80076200` | `800762A4` | St_init_disp_file | Bio2/prog/ST_SUB04.C | n/a |
-| `800761B8` | `80076170` | `800763E8` | `8007648C` | St_disp_file | Bio2/prog/ST_SUB04.C | n/a |
-| `80076498` | `80076450` | `800766C8` | `8007676C` | ST_Om_trans | Bio2/prog/ST_SUB04.C | n/a |
-| `80076640` | `800765F8` | `80076870` | `80076914` | model_disp | Bio2/prog/ST_SUB04.C | n/a |
-
-### Bio2/prog/SUB.C
+### src/PL_WEP.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `800769C4` | `8007697C` | `80076BF4` | `80076C98` | Vram_clr | Bio2/prog/SUB.C | n/a |
-| `80076A00` | `800769B8` | `80076C30` | `80076CD4` | Memcpy | Bio2/prog/SUB.C | n/a |
-| `80076A28` | `800769E0` | `80076C58` | `80076CFC` | Memclr | Bio2/prog/SUB.C | n/a |
-| `80076A40` | `800769F8` | `80076C70` | `80076D14` | Mapping_tim | Bio2/prog/SUB.C | n/a |
-| `80076B60` | `80076B18` | `80076D90` | `80076E34` | Mapping_tmd | Bio2/prog/SUB.C | n/a |
-| `80076CB0` | `80076C68` | `80076EE0` | `80076F84` | Set_view | Bio2/prog/SUB.C | n/a |
-| `80076F88` | `80076F40` | `800771B8` | `8007725C` | Set_light | Bio2/prog/SUB.C | n/a |
-| `80077200` | `800771B8` | `80077430` | `800774D4` | Set_Light_data | Bio2/prog/SUB.C | n/a |
-| `8007730C` | `800772C4` | `8007753C` | `800775E0` | Flg_on | Bio2/prog/SUB.C | n/a |
-| `80077334` | `800772EC` | `80077564` | `80077608` | Flg_off | Bio2/prog/SUB.C | n/a |
-| `80077360` | `80077318` | `80077590` | `80077634` | Flg_ck | Bio2/prog/SUB.C | n/a |
-| `80077384` | `8007733C` | `800775B4` | `80077658` | Rot_vector | Bio2/prog/SUB.C | n/a |
-| `800773EC` | `800773A4` | `8007761C` | `800776C0` | Rot_vector_super | Bio2/prog/SUB.C | n/a |
-| `8007746C` | `80077424` | `8007769C` | `80077740` | Rot_add_matrix | Bio2/prog/SUB.C | n/a |
-| `80077600` | `800775B8` | `80077830` | `800778D4` | Set_front_pos | Bio2/prog/SUB.C | n/a |
-| `8007769C` | `80077654` | `800778CC` | `80077970` | SetSpadStack | Bio2/prog/SUB.C | n/a |
-| `800776D8` | `80077690` | `80077908` | `800779AC` | ResetSpadStack | Bio2/prog/SUB.C | n/a |
-| `80077708` | `800776C0` | `80077938` | `800779DC` | SetSpadStack2 | Bio2/prog/SUB.C | n/a |
-| `8007774C` | `80077704` | `8007797C` | `80077A20` | ResetSpadStack2 | Bio2/prog/SUB.C | n/a |
-| `8007777C` | `80077734` | `800779AC` | `80077A50` | Get_work | Bio2/prog/SUB.C | n/a |
-| `800777F4` | `800777AC` | `80077A24` | `80077AC8` | Free_work | Bio2/prog/SUB.C | n/a |
+| `800408C8` | `800408E4` | `80040D60` | `80040D7C` | Pl_weapon_ch | src/PL_WEP.C | n/a |
+| `80040C40` | `80040C18` | `800410D8` | `800410B0` | Non_init | src/PL_WEP.C | n/a |
+| `80040C48` | `80040C20` | `800410E0` | `800410B8` | Plw02_init | src/PL_WEP.C | n/a |
+| `80040CF4` | `80040CCC` | `8004118C` | `80041164` | Plw09_init | src/PL_WEP.C | n/a |
+| `80040D68` | `80040D40` | `80041200` | `800411D8` | Plw0c_init | src/PL_WEP.C | n/a |
+| `80040EDC` | `80040EB4` | `80041374` | `8004134C` | Plw0f_init | src/PL_WEP.C | n/a |
+| `80040F5C` | `80040F34` | `800413F4` | `800413CC` | Plw12_init | src/PL_WEP.C | n/a |
+| `80041060` | `80041038` | `800414F8` | `800414D0` | Weapon_cls | src/PL_WEP.C | n/a |
+| `80041088` | `80041060` | `80041520` | `800414F8` | Init_W_Tool | src/PL_WEP.C | n/a |
+| `80041090` | `80041068` | `80041528` | `80041500` | W_Tool | src/PL_WEP.C | n/a |
+| `80041098` | `80041070` | `80041530` | `80041508` | init_Weapon_at | src/PL_WEP.C | n/a |
+| `800410CC` | `800410A4` | `80041564` | `8004153C` | Weapon_at_ck | src/PL_WEP.C | n/a |
+| `80041B20` | `80041AF8` | `80041FB8` | `80041F90` | Set_MinMax | src/PL_WEP.C | n/a |
+| `80041CE4` | `80041CBC` | `8004217C` | `80042154` | Attack_r_ck0 | src/PL_WEP.C | n/a |
+| `80041EF8` | `80041ED0` | `80042390` | `80042368` | Attack_r_ck1 | src/PL_WEP.C | n/a |
+| `80042144` | `8004211C` | `800425DC` | `800425B4` | Em_ck | src/PL_WEP.C | n/a |
+| `80042368` | `80042340` | `80042800` | `800427D8` | Hand_ck | src/PL_WEP.C | n/a |
+| `80042470` | `80042448` | `80042908` | `800428E0` | Mag_set | src/PL_WEP.C | n/a |
+| `80042644` | `8004261C` | `80042ADC` | `80042AB4` | Mag_down | src/PL_WEP.C | n/a |
+| `800428A0` | `80042878` | `80042D38` | `80042D10` | G_rot_st | src/PL_WEP.C | n/a |
+| `800428CC` | `800428A4` | `80042D64` | `80042D3C` | G_rot | src/PL_WEP.C | n/a |
+| `8004297C` | `80042954` | `80042E14` | `80042DEC` | Gat_lp_st | src/PL_WEP.C | n/a |
+| `800429C0` | `80042998` | `80042E58` | `80042E30` | Gat_rot | src/PL_WEP.C | n/a |
+| `80042AAC` | `80042A84` | `80042F44` | `80042F1C` | Pl_water | src/PL_WEP.C | n/a |
+| `80042C20` | `80042BF8` | `800430B8` | `80043090` | pl_mv05_pad | src/PL_WEP.C | n/a |
+| `80042C28` | `80042C00` | `800430C0` | `80043098` | pl_mv05_w0 | src/PL_WEP.C | n/a |
+| `80042C64` | `80042C3C` | `800430FC` | `800430D4` | pl_mv05_w0_t2 | src/PL_WEP.C | n/a |
+| `800431F8` | `800431D0` | `80043690` | `80043668` | pl_mv05_w0_t6 | src/PL_WEP.C | n/a |
+| `80043230` | `80043208` | `800436C8` | `800436A0` | pl_mv05_w1 | src/PL_WEP.C | n/a |
+| `8004326C` | `80043244` | `80043704` | `800436DC` | pl_mv05_w1_t0 | src/PL_WEP.C | n/a |
+| `8004362C` | `80043604` | `80043AC4` | `80043A9C` | pl_mv05_w1_t1 | src/PL_WEP.C | n/a |
+| `80043908` | `800438E0` | `80043DA0` | `80043D78` | pl_mv05_w1_t2 | src/PL_WEP.C | n/a |
+| `80043D30` | `80043D08` | `800441C8` | `800441A0` | Pl_weapon_vib | src/PL_WEP.C | n/a |
 
-### Bio2/prog/TRANS.C
+### src/PL_WEP2.C
 
 | Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
 |---|---|---|---|---|---|---|
-| `80077874` | `8007782C` | `80077AA4` | `80077B48` | Prim_trans | Bio2/prog/TRANS.C | n/a |
-| `800778F8` | `800778B0` | `80077B28` | `80077BCC` | Trans_pointer_set | Bio2/prog/TRANS.C | n/a |
-| `80077924` | `800778DC` | `80077B54` | `80077BF8` | Eff_sprt_trans | Bio2/prog/TRANS.C | n/a |
-| `80077ED0` | `80077E88` | `80078100` | `800781A4` | Esp_trans_main | Bio2/prog/TRANS.C | n/a |
-| `80078174` | `8007812C` | `800783A4` | `80078448` | Esp_trans_3d | Bio2/prog/TRANS.C | n/a |
-| `800783B4` | `8007836C` | `800785E4` | `80078688` | Trans_work_init | Bio2/prog/TRANS.C | n/a |
+| `80043DF8` | `80043DD0` | `80044290` | `80044268` | pl_mv05 | src/PL_WEP2.C | n/a |
+| `80043ECC` | `80043EA4` | `80044364` | `8004433C` | pl_w01_t2_init | src/PL_WEP2.C | n/a |
+| `80043ED4` | `80043EAC` | `8004436C` | `80044344` | pl_w02_t2_init | src/PL_WEP2.C | n/a |
+| `80043EFC` | `80043ED4` | `80044394` | `8004436C` | pl_w03_t2_init | src/PL_WEP2.C | n/a |
+| `80043F24` | `80043EFC` | `800443BC` | `80044394` | pl_w04_t2_init | src/PL_WEP2.C | n/a |
+| `80043F2C` | `80043F04` | `800443C4` | `8004439C` | pl_w05_t2_init | src/PL_WEP2.C | n/a |
+| `80043F54` | `80043F2C` | `800443EC` | `800443C4` | pl_w06_t2_init | src/PL_WEP2.C | n/a |
+| `80043F7C` | `80043F54` | `80044414` | `800443EC` | pl_w07_t2_init | src/PL_WEP2.C | n/a |
+| `80043FA4` | `80043F7C` | `8004443C` | `80044414` | pl_w08_t2_init | src/PL_WEP2.C | n/a |
+| `80043FCC` | `80043FA4` | `80044464` | `8004443C` | pl_w09_t2_init | src/PL_WEP2.C | n/a |
+| `80043FF4` | `80043FCC` | `8004448C` | `80044464` | pl_w0a_t2_init | src/PL_WEP2.C | n/a |
+| `8004401C` | `80043FF4` | `800444B4` | `8004448C` | pl_w0b_t2_init | src/PL_WEP2.C | n/a |
+| `80044044` | `8004401C` | `800444DC` | `800444B4` | pl_w0c_t2_init | src/PL_WEP2.C | n/a |
+| `800440CC` | `800440A4` | `80044564` | `8004453C` | pl_w0d_t2_init | src/PL_WEP2.C | n/a |
+| `800440F4` | `800440CC` | `8004458C` | `80044564` | pl_w0e_t2_init | src/PL_WEP2.C | n/a |
+| `800440FC` | `800440D4` | `80044594` | `8004456C` | pl_w0f_t2_init | src/PL_WEP2.C | n/a |
+| `80044104` | `800440DC` | `8004459C` | `80044574` | pl_w10_t2_init | src/PL_WEP2.C | n/a |
+| `8004410C` | `800440E4` | `800445A4` | `8004457C` | pl_w11_t2_init | src/PL_WEP2.C | n/a |
+| `80044134` | `8004410C` | `800445CC` | `800445A4` | pl_w12_t2_init | src/PL_WEP2.C | n/a |
+| `8004413C` | `80044114` | `800445D4` | `800445AC` | pl_w01_t2_move | src/PL_WEP2.C | n/a |
+| `8004418C` | `80044164` | `80044624` | `800445FC` | pl_w02_t2_move | src/PL_WEP2.C | n/a |
+| `8004429C` | `80044274` | `80044734` | `8004470C` | pl_w03_t2_move | src/PL_WEP2.C | n/a |
+| `800443AC` | `80044384` | `80044844` | `8004481C` | pl_w04_t2_move | src/PL_WEP2.C | n/a |
+| `800444E0` | `800444B8` | `80044978` | `80044950` | pl_w05_t2_move | src/PL_WEP2.C | n/a |
+| `800445EC` | `800445C4` | `80044A84` | `80044A5C` | pl_w06_t2_move | src/PL_WEP2.C | n/a |
+| `80044730` | `80044708` | `80044BC8` | `80044BA0` | pl_w07_t2_move | src/PL_WEP2.C | n/a |
+| `80044908` | `800448E0` | `80044DA0` | `80044D78` | pl_w08_t2_move | src/PL_WEP2.C | n/a |
+| `80044B44` | `80044B1C` | `80044FDC` | `80044FB4` | pl_w09_t2_move | src/PL_WEP2.C | n/a |
+| `80044F44` | `80044F1C` | `800453DC` | `800453B4` | pl_w0a_t2_move | src/PL_WEP2.C | n/a |
+| `80045090` | `80045068` | `80045528` | `80045500` | pl_w0b_t2_move | src/PL_WEP2.C | n/a |
+| `800451DC` | `800451B4` | `80045674` | `8004564C` | pl_w0c_t2_move | src/PL_WEP2.C | n/a |
+| `8004522C` | `80045204` | `800456C4` | `8004569C` | pl_w0d_t2_move | src/PL_WEP2.C | n/a |
+| `8004534C` | `80045324` | `800457E4` | `800457BC` | pl_w0e_t2_move | src/PL_WEP2.C | n/a |
+| `80045354` | `8004532C` | `800457EC` | `800457C4` | pl_w0f_t2_move | src/PL_WEP2.C | n/a |
+| `800454A0` | `80045478` | `80045938` | `80045910` | pl_w10_t2_move | src/PL_WEP2.C | n/a |
+| `80045588` | `80045560` | `80045A20` | `800459F8` | pl_w11_t2_move | src/PL_WEP2.C | n/a |
+| `80045648` | `80045620` | `80045AE0` | `80045AB8` | pl_w12_t2_move | src/PL_WEP2.C | n/a |
+| `80045850` | `80045828` | `80045CE8` | `80045CC0` | pl_mv05_w1_t3 | src/PL_WEP2.C | n/a |
+| `800459E4` | `800459BC` | `80045E7C` | `80045E54` | pl_mv05_w1_t4 | src/PL_WEP2.C | n/a |
+| `80045B38` | `80045B10` | `80045FD0` | `80045FA8` | pl_mv05_w1_t5 | src/PL_WEP2.C | n/a |
+| `80045C10` | `80045BE8` | `800460A8` | `80046080` | pl_mv05_sub | src/PL_WEP2.C | n/a |
+| `80045E78` | `80045E50` | `80046310` | `800462E8` | pl_bow_init | src/PL_WEP2.C | n/a |
+| `800460AC` | `80046084` | `80046544` | `8004651C` | pl_bow_clr | src/PL_WEP2.C | n/a |
+| `8004618C` | `80046164` | `80046624` | `800465FC` | Bow_Lim_dir_ck | src/PL_WEP2.C | n/a |
+| `80046304` | `800462DC` | `8004679C` | `80046774` | pl_bow | src/PL_WEP2.C | n/a |
+| `80046F44` | `80046F1C` | `800473DC` | `800473B4` | Goto_pro | src/PL_WEP2.C | n/a |
+| `80046F98` | `80046F70` | `80047430` | `80047408` | Bow_3D | src/PL_WEP2.C | n/a |
+| `80047030` | `80047008` | `800474C8` | `800474A0` | Rot_3D | src/PL_WEP2.C | n/a |
+| `800470C0` | `80047098` | `80047558` | `80047530` | Pos_em_at_ck | src/PL_WEP2.C | n/a |
+| `80047664` | `8004763C` | `80047AFC` | `80047AD4` | Pos_pl_at_ck | src/PL_WEP2.C | n/a |
+| `80047858` | `80047830` | `80047CF0` | `80047CC8` | Bow_goto_parts_no | src/PL_WEP2.C | n/a |
+| `8004799C` | `80047974` | `80047E34` | `80047E0C` | pl_mv05_w2 | src/PL_WEP2.C | n/a |
+| `800479D8` | `800479B0` | `80047E70` | `80047E48` | pl_mv05_w2_t1 | src/PL_WEP2.C | n/a |
+| `80047C6C` | `80047C44` | `80048104` | `800480DC` | pl_mv05_w2_t2 | src/PL_WEP2.C | n/a |
+| `800481CC` | `800481A4` | `80048664` | `8004863C` | pl_mv05_w2_t4 | src/PL_WEP2.C | n/a |
+| `800482D8` | `800482B0` | `80048770` | `80048748` | pl_mv05_w3 | src/PL_WEP2.C | n/a |
+| `80048314` | `800482EC` | `800487AC` | `80048784` | pl_mv05_w3_t2 | src/PL_WEP2.C | n/a |
+| `8004879C` | `80048774` | `80048C34` | `80048C0C` | pl_mv05_w4 | src/PL_WEP2.C | n/a |
+| `800487D8` | `800487B0` | `80048C70` | `80048C48` | pl_mv05_w4_t2 | src/PL_WEP2.C | n/a |
+| `80048B50` | `80048B28` | `80048FE8` | `80048FC0` | pl_mv05_w5 | src/PL_WEP2.C | n/a |
+| `80048B8C` | `80048B64` | `80049024` | `80048FFC` | pl_mv05_w5_t2 | src/PL_WEP2.C | n/a |
+
+### src/POLY_SUB.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80048F24` | `80048EFC` | `800493BC` | `80049394` | Poly_eff2_init | src/POLY_SUB.C | n/a |
+| `80048FFC` | `80048FD4` | `80049494` | `8004946C` | Move_poly_eff2 | src/POLY_SUB.C | n/a |
+| `800493A0` | `80049378` | `80049838` | `80049810` | Sort_poly_eff2 | src/POLY_SUB.C | n/a |
+| `80049644` | `8004961C` | `80049ADC` | `80049AB4` | Poly_eff_init | src/POLY_SUB.C | n/a |
+| `800496B8` | `80049690` | `80049B50` | `80049B28` | Set_poly_eff | src/POLY_SUB.C | n/a |
+| `800498F4` | `800498CC` | `80049D8C` | `80049D64` | Sort_poly_eff | src/POLY_SUB.C | n/a |
+
+### src/PSP.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80049A9C` | `80049A74` | `80049F34` | `80049F0C` | Psp_init0 | src/PSP.C | n/a |
+| `80049AD0` | `80049AA8` | `80049F68` | `80049F40` | Psp_init1 | src/PSP.C | n/a |
+| `80049B1C` | `80049AF4` | `80049FB4` | `80049F8C` | Psp_set | src/PSP.C | n/a |
+| `80049CA8` | `80049C80` | `8004A140` | `8004A118` | Psp_trans | src/PSP.C | n/a |
+| `80049DF0` | `80049DC8` | `8004A288` | `8004A260` | Psp_ctr | src/PSP.C | n/a |
+
+### src/ROOM.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80049E48` | `80049E20` | `8004A2E0` | `8004A2B8` | Set_room | src/ROOM.C | n/a |
+| `8004A3C0` | `8004A398` | `8004A858` | `8004A830` | Set_stage | src/ROOM.C | n/a |
+| `8004A414` | `8004A3EC` | `8004A8AC` | `8004A884` | Replace_rdt | src/ROOM.C | n/a |
+| `8004A694` | `8004A66C` | `8004AB2C` | `8004AB04` | Em_init_move | src/ROOM.C | n/a |
+
+### src/ROOT_CK.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8004A808` | `8004A7E0` | `8004ACA0` | `8004AC78` | Root_ck | src/ROOT_CK.C | n/a |
+| `8004AA50` | `8004AA28` | `8004AEE8` | `8004AEC0` | Rnd_area | src/ROOT_CK.C | n/a |
+| `8004AAB8` | `8004AA90` | `8004AF50` | `8004AF28` | Guide_check | src/ROOT_CK.C | n/a |
+| `8004AB60` | `8004AB38` | `8004AFF8` | `8004AFD0` | kara_rootck2 | src/ROOT_CK.C | n/a |
+
+### src/SABUN.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8004B3B8` | `8004B390` | `8004B850` | `8004B828` | Sa_dat_set | src/SABUN.C | n/a |
+| `8004B434` | `8004B40C` | `8004B8CC` | `8004B8A4` | Sa_parts_mod | src/SABUN.C | n/a |
+| `8004B734` | `8004B70C` | `8004BBCC` | `8004BBA4` | Sa_parts_allmv2 | src/SABUN.C | n/a |
+| `8004BAF0` | `8004BAC8` | `8004BF88` | `8004BF60` | Sa_parts_allmv | src/SABUN.C | n/a |
+| `8004BE28` | `8004BE00` | `8004C2C0` | `8004C298` | Sa_parts_offset_allmv | src/SABUN.C | n/a |
+| `8004BF90` | `8004BF68` | `8004C428` | `8004C400` | Sa_morph_trans | src/SABUN.C | n/a |
+
+### src/SCA.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8004C198` | `8004C170` | `8004C630` | `8004C608` | Sca_get_area | src/SCA.C | n/a |
+| `8004C1BC` | `8004C194` | `8004C654` | `8004C62C` | Sca_ck_hit | src/SCA.C | n/a |
+| `8004C658` | `8004C630` | `8004CAF0` | `8004CAC8` | Sca_ck_hit_om | src/SCA.C | n/a |
+| `8004C858` | `8004C830` | `8004CCF0` | `8004CCC8` | Sca_hit_box2 | src/SCA.C | n/a |
+| `8004C900` | `8004C8D8` | `8004CD98` | `8004CD70` | Sca_hit_box | src/SCA.C | n/a |
+| `8004CA68` | `8004CA40` | `8004CF00` | `8004CED8` | Sca_hosei_box | src/SCA.C | n/a |
+| `8004CBD0` | `8004CBA8` | `8004D068` | `8004D040` | Sca_hit_naname_a | src/SCA.C | n/a |
+| `8004CFC8` | `8004CFA0` | `8004D460` | `8004D438` | Sca_ck_naname_a | src/SCA.C | n/a |
+| `8004D048` | `8004D020` | `8004D4E0` | `8004D4B8` | Sca_hit_naname_b | src/SCA.C | n/a |
+| `8004D484` | `8004D45C` | `8004D91C` | `8004D8F4` | Sca_ck_naname_b | src/SCA.C | n/a |
+| `8004D508` | `8004D4E0` | `8004D9A0` | `8004D978` | Sca_hit_naname_c | src/SCA.C | n/a |
+| `8004D940` | `8004D918` | `8004DDD8` | `8004DDB0` | Sca_ck_naname_c | src/SCA.C | n/a |
+| `8004D9B4` | `8004D98C` | `8004DE4C` | `8004DE24` | Sca_hit_naname_d | src/SCA.C | n/a |
+| `8004DDE8` | `8004DDC0` | `8004E280` | `8004E258` | Sca_ck_naname_d | src/SCA.C | n/a |
+| `8004DE64` | `8004DE3C` | `8004E2FC` | `8004E2D4` | Sca_hit_hishi | src/SCA.C | n/a |
+| `8004EA14` | `8004E9EC` | `8004EEAC` | `8004EE84` | Sca_ck_hishi | src/SCA.C | n/a |
+| `8004EC50` | `8004EC28` | `8004F0E8` | `8004F0C0` | Sca_hit_circle | src/SCA.C | n/a |
+| `8004ED84` | `8004ED5C` | `8004F21C` | `8004F1F4` | Sca_ck_circle | src/SCA.C | n/a |
+| `8004EDF0` | `8004EDC8` | `8004F288` | `8004F260` | Sca_hit_koban_x | src/SCA.C | n/a |
+| `8004EF0C` | `8004EEE4` | `8004F3A4` | `8004F37C` | Sca_ck_koban_x | src/SCA.C | n/a |
+| `8004F044` | `8004F01C` | `8004F4DC` | `8004F4B4` | Sca_hit_koban_z | src/SCA.C | n/a |
+| `8004F17C` | `8004F154` | `8004F614` | `8004F5EC` | Sca_ck_koban_z | src/SCA.C | n/a |
+| `8004F2AC` | `8004F284` | `8004F744` | `8004F71C` | Sca_hit_slope | src/SCA.C | n/a |
+| `8004F49C` | `8004F474` | `8004F934` | `8004F90C` | Sca_hit_stairs | src/SCA.C | n/a |
+| `8004F6F8` | `8004F6D0` | `8004FB90` | `8004FB68` | Sca_hit_curve | src/SCA.C | n/a |
+| `8004F8B8` | `8004F890` | `8004FD50` | `8004FD28` | Sca_get_slope_high | src/SCA.C | n/a |
+| `8004FA28` | `8004FA00` | `8004FEC0` | `8004FE98` | Sca_get_stairs_high | src/SCA.C | n/a |
+| `8004FB38` | `8004FB10` | `8004FFD0` | `8004FFA8` | Sca_get_curve_high | src/SCA.C | n/a |
+| `8004FBA0` | `8004FB78` | `80050038` | `80050010` | Sca_get_ground | src/SCA.C | n/a |
+| `80050110` | `800500E8` | `800505A8` | `80050580` | Sca_get_dir | src/SCA.C | n/a |
+| `800501BC` | `80050194` | `80050654` | `8005062C` | Sca_get_dir_super | src/SCA.C | n/a |
+| `800503BC` | `80050394` | `80050854` | `8005082C` | Sca_get_dir_super_tmp | src/SCA.C | n/a |
+| `80050454` | `8005042C` | `800508EC` | `800508C4` | Get_axis | src/SCA.C | n/a |
+| `800504DC` | `800504B4` | `80050974` | `8005094C` | Get_axis2 | src/SCA.C | n/a |
+| `8005057C` | `80050554` | `80050A14` | `800509EC` | Sca_get_pos | src/SCA.C | n/a |
+| `800505FC` | `800505D4` | `80050A94` | `80050A6C` | Sca_get_pos_super | src/SCA.C | n/a |
+| `8005075C` | `80050734` | `80050BF4` | `80050BCC` | Sca_get_pos_super_tmp | src/SCA.C | n/a |
+| `80050858` | `80050830` | `80050CF0` | `80050CC8` | Sca_ck_line | src/SCA.C | n/a |
+| `80050F80` | `80050F58` | `80051418` | `800513F0` | Sca_get_high | src/SCA.C | n/a |
+| `80050FC8` | `80050FA0` | `80051460` | `80051438` | Sca_get_low | src/SCA.C | n/a |
+| `80050FF4` | `80050FCC` | `8005148C` | `80051464` | Sca_search | src/SCA.C | n/a |
+
+### src/SCE_AT.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80051088` | `80051060` | `80051520` | `800514F8` | Sce_at_check | src/SCE_AT.C | n/a |
+| `800514EC` | `800514C4` | `80051984` | `8005195C` | Nothing | src/SCE_AT.C | n/a |
+| `80051514` | `800514EC` | `800519AC` | `80051984` | Sce_Door | src/SCE_AT.C | n/a |
+| `80051718` | `800516F0` | `80051BB0` | `80051B88` | Key_lost | src/SCE_AT.C | n/a |
+| `80051884` | `8005185C` | `80051D1C` | `80051CF4` | Sce_Item | src/SCE_AT.C | n/a |
+| `80051940` | `80051918` | `80051DD8` | `80051DB0` | Sce_Normal | src/SCE_AT.C | n/a |
+| `80051948` | `80051920` | `80051DE0` | `80051DB8` | Sce_Message | src/SCE_AT.C | n/a |
+| `80051980` | `80051958` | `80051E18` | `80051DF0` | Sce_Event | src/SCE_AT.C | n/a |
+| `800519C0` | `80051998` | `80051E58` | `80051E30` | Sce_Flg_chg | src/SCE_AT.C | n/a |
+| `80051A2C` | `80051A04` | `80051EC4` | `80051E9C` | Sce_Water | src/SCE_AT.C | n/a |
+| `80051A48` | `80051A20` | `80051EE0` | `80051EB8` | Sce_Move | src/SCE_AT.C | n/a |
+| `80051AB0` | `80051A88` | `80051F48` | `80051F20` | Sce_Save | src/SCE_AT.C | n/a |
+| `80051B04` | `80051ADC` | `80051F9C` | `80051F74` | Save_entrance | src/SCE_AT.C | n/a |
+| `80051C20` | `80051BF8` | `800520B8` | `80052090` | Sce_Itembox | src/SCE_AT.C | n/a |
+| `80051C64` | `80051C3C` | `800520FC` | `800520D4` | Item_box_entrance | src/SCE_AT.C | n/a |
+| `80051E74` | `80051E4C` | `8005230C` | `800522E4` | Sce_Damage | src/SCE_AT.C | n/a |
+| `80052004` | `80051FDC` | `8005249C` | `80052474` | Sce_Status | src/SCE_AT.C | n/a |
+| `80052044` | `8005201C` | `800524DC` | `800524B4` | Sce_Hikidashi | src/SCE_AT.C | n/a |
+| `800522CC` | `800522A4` | `80052764` | `8005273C` | Hikidashi_entrance | src/SCE_AT.C | n/a |
+| `80052620` | `800525F8` | `80052AB8` | `80052A90` | Sce_Windows | src/SCE_AT.C | n/a |
+| `8005264C` | `80052624` | `80052AE4` | `80052ABC` | Sce_at | src/SCE_AT.C | n/a |
+| `800527B4` | `8005278C` | `80052C4C` | `80052C24` | Water_ck | src/SCE_AT.C | n/a |
+| `800528E8` | `800528C0` | `80052D80` | `80052D58` | Floor_check | src/SCE_AT.C | n/a |
+
+### src/SCE0.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `800529B4` | `8005298C` | `80052E4C` | `80052E24` | Sce_test_init | src/SCE0.C | n/a |
+| `800529FC` | `800529D4` | `80052E94` | `80052E6C` | Sce_rnd_item_set | src/SCE0.C | n/a |
+| `80052AF4` | `80052ACC` | `80052F8C` | `80052F64` | Em_kind_search | src/SCE0.C | n/a |
+| `80052B38` | `80052B10` | `80052FD0` | `80052FA8` | Sce_se_set | src/SCE0.C | n/a |
+| `80052CA0` | `80052C78` | `80053138` | `80053110` | Sce_rnd_set | src/SCE0.C | n/a |
+| `80052D14` | `80052CEC` | `800531AC` | `80053184` | Sce_model_init | src/SCE0.C | n/a |
+| `80052E20` | `80052DF8` | `800532B8` | `80053290` | Sce_work_clr | src/SCE0.C | n/a |
+| `80052E7C` | `80052E54` | `80053314` | `800532EC` | Sce_work_clr_at | src/SCE0.C | n/a |
+| `80052F3C` | `80052F14` | `800533D4` | `800533AC` | Sce_work_clr_set | src/SCE0.C | n/a |
+| `800530C0` | `80053098` | `80053558` | `80053530` | Sce_aot_init | src/SCE0.C | n/a |
+| `800530EC` | `800530C4` | `80053584` | `8005355C` | Event_init | src/SCE0.C | n/a |
+| `80053138` | `80053110` | `800535D0` | `800535A8` | Event_exec | src/SCE0.C | n/a |
+| `80053244` | `8005321C` | `800536DC` | `800536B4` | Sce_col_chg_init | src/SCE0.C | n/a |
+| `800532D8` | `800532B0` | `80053770` | `80053748` | Sce_mirror_init | src/SCE0.C | n/a |
+| `80053394` | `8005336C` | `8005382C` | `80053804` | Sce_kirakira_set | src/SCE0.C | n/a |
+| `80053470` | `80053448` | `80053908` | `800538E0` | Sce_fade_ck | src/SCE0.C | n/a |
+| `800534C4` | `8005349C` | `8005395C` | `80053934` | Stage_room_to_mapno | src/SCE0.C | n/a |
+| `80053528` | `80053500` | `800539C0` | `80053998` | Sce_scheduler_set | src/SCE0.C | n/a |
+| `80053644` | `8005361C` | `80053ADC` | `80053AB4` | Sce_scheduler | src/SCE0.C | n/a |
+| `800536C4` | `8005369C` | `80053B5C` | `80053B34` | Sce_scheduler_main | src/SCE0.C | n/a |
+
+### src/SCE1.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `800537CC` | `800537A4` | `80053C64` | `80053C3C` | Break_point | src/SCE1.C | n/a |
+| `800537E4` | `800537BC` | `80053C7C` | `80053C54` | Nop | src/SCE1.C | n/a |
+| `800537FC` | `800537D4` | `80053C94` | `80053C6C` | Evt_end | src/SCE1.C | n/a |
+| `80053860` | `80053838` | `80053CF8` | `80053CD0` | Evt_next | src/SCE1.C | n/a |
+| `80053878` | `80053850` | `80053D10` | `80053CE8` | Evt_chain | src/SCE1.C | n/a |
+| `800538A4` | `8005387C` | `80053D3C` | `80053D14` | Evt_exec | src/SCE1.C | n/a |
+| `800538DC` | `800538B4` | `80053D74` | `80053D4C` | Evt_kill | src/SCE1.C | n/a |
+| `80053924` | `800538FC` | `80053DBC` | `80053D94` | Ifel_ck | src/SCE1.C | n/a |
+| `80053964` | `8005393C` | `80053DFC` | `80053DD4` | Else_ck | src/SCE1.C | n/a |
+| `800539A0` | `80053978` | `80053E38` | `80053E10` | Endif | src/SCE1.C | n/a |
+| `800539DC` | `800539B4` | `80053E74` | `80053E4C` | Sleep | src/SCE1.C | n/a |
+| `80053A24` | `800539FC` | `80053EBC` | `80053E94` | Sleeping | src/SCE1.C | n/a |
+| `80053A8C` | `80053A64` | `80053F24` | `80053EFC` | Wsleep | src/SCE1.C | n/a |
+| `80053AC0` | `80053A98` | `80053F58` | `80053F30` | Wsleeping | src/SCE1.C | n/a |
+| `80053B1C` | `80053AF4` | `80053FB4` | `80053F8C` | For | src/SCE1.C | n/a |
+| `80053BD4` | `80053BAC` | `8005406C` | `80054044` | For2 | src/SCE1.C | n/a |
+| `80053CBC` | `80053C94` | `80054154` | `8005412C` | Next | src/SCE1.C | n/a |
+| `80053D3C` | `80053D14` | `800541D4` | `800541AC` | While | src/SCE1.C | n/a |
+| `80053E0C` | `80053DE4` | `800542A4` | `8005427C` | Ewhile | src/SCE1.C | n/a |
+| `80053E50` | `80053E28` | `800542E8` | `800542C0` | Do | src/SCE1.C | n/a |
+| `80053EC4` | `80053E9C` | `8005435C` | `80054334` | Edwhile | src/SCE1.C | n/a |
+| `80053F50` | `80053F28` | `800543E8` | `800543C0` | While_main | src/SCE1.C | n/a |
+| `80054020` | `80053FF8` | `800544B8` | `80054490` | Switch | src/SCE1.C | n/a |
+| `800540F8` | `800540D0` | `80054590` | `80054568` | Case | src/SCE1.C | n/a |
+| `80054110` | `800540E8` | `800545A8` | `80054580` | Default | src/SCE1.C | n/a |
+| `80054128` | `80054100` | `800545C0` | `80054598` | Eswitch | src/SCE1.C | n/a |
+| `8005415C` | `80054134` | `800545F4` | `800545CC` | Goto | src/SCE1.C | n/a |
+| `800541A8` | `80054180` | `80054640` | `80054618` | Gosub | src/SCE1.C | n/a |
+| `80054210` | `800541E8` | `800546A8` | `80054680` | Return | src/SCE1.C | n/a |
+| `80054268` | `80054240` | `80054700` | `800546D8` | Break | src/SCE1.C | n/a |
+| `800542B4` | `8005428C` | `8005474C` | `80054724` | Work_copy | src/SCE1.C | n/a |
+| `80054310` | `800542E8` | `800547A8` | `80054780` | Rbj_reset | src/SCE1.C | n/a |
+| `80054354` | `8005432C` | `800547EC` | `800547C4` | Ck | src/SCE1.C | n/a |
+| `800543B4` | `8005438C` | `8005484C` | `80054824` | Set | src/SCE1.C | n/a |
+| `80054474` | `8005444C` | `8005490C` | `800548E4` | Cmp | src/SCE1.C | n/a |
+| `8005451C` | `800544F4` | `800549B4` | `8005498C` | Save | src/SCE1.C | n/a |
+| `8005454C` | `80054524` | `800549E4` | `800549BC` | Copy | src/SCE1.C | n/a |
+| `8005458C` | `80054564` | `80054A24` | `800549FC` | Calc | src/SCE1.C | n/a |
+| `800545D8` | `800545B0` | `80054A70` | `80054A48` | Calc2 | src/SCE1.C | n/a |
+| `80054634` | `8005460C` | `80054ACC` | `80054AA4` | Calc_branch | src/SCE1.C | n/a |
+| `80054760` | `80054738` | `80054BF8` | `80054BD0` | Sce_rnd | src/SCE1.C | n/a |
+| `8005478C` | `80054764` | `80054C24` | `80054BFC` | Cut_chg | src/SCE1.C | n/a |
+| `8005481C` | `800547F4` | `80054CB4` | `80054C8C` | Cut_old | src/SCE1.C | n/a |
+| `80054884` | `8005485C` | `80054D1C` | `80054CF4` | Cut_chg_main | src/SCE1.C | n/a |
+| `800548C8` | `800548A0` | `80054D60` | `80054D38` | Cut_auto | src/SCE1.C | n/a |
+| `80054930` | `80054908` | `80054DC8` | `80054DA0` | Cut_replace | src/SCE1.C | n/a |
+| `80054A14` | `800549EC` | `80054EAC` | `80054E84` | Cut_be_set | src/SCE1.C | n/a |
+| `80054A8C` | `80054A64` | `80054F24` | `80054EFC` | Message_on | src/SCE1.C | n/a |
+| `80054AF4` | `80054ACC` | `80054F8C` | `80054F64` | Aot_set | src/SCE1.C | n/a |
+| `80054B60` | `80054B38` | `80054FF8` | `80054FD0` | Aot_set_4p | src/SCE1.C | n/a |
+| `80054BE4` | `80054BBC` | `8005507C` | `80055054` | Door_aot_set | src/SCE1.C | n/a |
+| `80054C50` | `80054C28` | `800550E8` | `800550C0` | Door_aot_set_4p | src/SCE1.C | n/a |
+| `80054CD4` | `80054CAC` | `8005516C` | `80055144` | Item_aot_set | src/SCE1.C | n/a |
+| `80054E14` | `80054DEC` | `800552AC` | `80055284` | Item_aot_set2 | src/SCE1.C | n/a |
+| `80055008` | `80054FE0` | `800554A0` | `80055478` | Item_aot_set_4p | src/SCE1.C | n/a |
+| `80055154` | `8005512C` | `800555EC` | `800555C4` | Aot_reset | src/SCE1.C | n/a |
+| `800551C8` | `800551A0` | `80055660` | `80055638` | Aot_on | src/SCE1.C | n/a |
+| `80055260` | `80055238` | `800556F8` | `800556D0` | Obj_model_set | src/SCE1.C | n/a |
+| `8005550C` | `800554E4` | `800559A4` | `8005597C` | Super_set | src/SCE1.C | n/a |
+| `80055680` | `80055658` | `80055B18` | `80055AF0` | Super_on | src/SCE1.C | n/a |
+| `800558B0` | `80055888` | `80055D48` | `80055D20` | Super_reset | src/SCE1.C | n/a |
+| `80055904` | `800558DC` | `80055D9C` | `80055D74` | Work_set | src/SCE1.C | n/a |
+| `800559D0` | `800559A8` | `80055E68` | `80055E40` | Parts_set | src/SCE1.C | n/a |
+| `80055A84` | `80055A5C` | `80055F1C` | `80055EF4` | Speed_set | src/SCE1.C | n/a |
+| `80055AB0` | `80055A88` | `80055F48` | `80055F20` | Add_speed | src/SCE1.C | n/a |
+| `80055B2C` | `80055B04` | `80055FC4` | `80055F9C` | Add_aspeed | src/SCE1.C | n/a |
+| `80055BA0` | `80055B78` | `80056038` | `80056010` | Pos_set | src/SCE1.C | n/a |
+| `80055BD0` | `80055BA8` | `80056068` | `80056040` | Dir_set | src/SCE1.C | n/a |
+| `80055C00` | `80055BD8` | `80056098` | `80056070` | Member_set | src/SCE1.C | n/a |
+| `80055C50` | `80055C28` | `800560E8` | `800560C0` | Member_set2 | src/SCE1.C | n/a |
+| `80055CB0` | `80055C88` | `80056148` | `80056120` | Member_set_branch | src/SCE1.C | n/a |
+| `80055E38` | `80055E10` | `800562D0` | `800562A8` | Member_copy | src/SCE1.C | n/a |
+| `80055E8C` | `80055E64` | `80056324` | `800562FC` | Member_cmp | src/SCE1.C | n/a |
+| `80055F50` | `80055F28` | `800563E8` | `800563C0` | Load_member_branch | src/SCE1.C | n/a |
+| `80056188` | `80056160` | `80056620` | `800565F8` | Member_calc | src/SCE1.C | n/a |
+| `800561F4` | `800561CC` | `8005668C` | `80056664` | Member_calc2 | src/SCE1.C | n/a |
+| `80056264` | `8005623C` | `800566FC` | `800566D4` | Load_member_addr_branch | src/SCE1.C | n/a |
+| `800563E8` | `800563C0` | `80056880` | `80056858` | Dir_ck | src/SCE1.C | n/a |
+
+### src/SCE2.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80056428` | `80056400` | `800568C0` | `80056898` | Se_on | src/SCE2.C | n/a |
+| `8005655C` | `80056534` | `800569F4` | `800569CC` | Sca_id_set | src/SCE2.C | n/a |
+| `800565A4` | `8005657C` | `80056A3C` | `80056A14` | Sce_espr_on | src/SCE2.C | n/a |
+| `80056644` | `8005661C` | `80056ADC` | `80056AB4` | Sce_espr_on2 | src/SCE2.C | n/a |
+| `800566F0` | `800566C8` | `80056B88` | `80056B60` | Sce_espr3d_on | src/SCE2.C | n/a |
+| `800567B4` | `8005678C` | `80056C4C` | `80056C24` | Sce_espr3d_on2 | src/SCE2.C | n/a |
+| `80056884` | `8005685C` | `80056D1C` | `80056CF4` | Sce_espr_kill | src/SCE2.C | n/a |
+| `800568E8` | `800568C0` | `80056D80` | `80056D58` | Sce_espr_kill2 | src/SCE2.C | n/a |
+| `80056930` | `80056908` | `80056DC8` | `80056DA0` | Sce_espr_task | src/SCE2.C | n/a |
+| `800569D4` | `800569AC` | `80056E6C` | `80056E44` | Sce_espr_control | src/SCE2.C | n/a |
+| `80056A38` | `80056A10` | `80056ED0` | `80056EA8` | Get_matrix | src/SCE2.C | n/a |
+| `80056B8C` | `80056B64` | `80057024` | `80056FFC` | Plc_motion | src/SCE2.C | n/a |
+| `80056BD8` | `80056BB0` | `80057070` | `80057048` | Plc_dest | src/SCE2.C | n/a |
+| `80056DC0` | `80056D98` | `80057258` | `80057230` | Plc_gun | src/SCE2.C | n/a |
+| `80056DF8` | `80056DD0` | `80057290` | `80057268` | Plc_gun_eff | src/SCE2.C | n/a |
+| `80056E5C` | `80056E34` | `800572F4` | `800572CC` | Plc_neck | src/SCE2.C | n/a |
+| `80056F9C` | `80056F74` | `80057434` | `8005740C` | Plc_ret | src/SCE2.C | n/a |
+| `80056FF0` | `80056FC8` | `80057488` | `80057460` | Plc_stop | src/SCE2.C | n/a |
+| `80057038` | `80057010` | `800574D0` | `800574A8` | Plc_flg | src/SCE2.C | n/a |
+| `800570BC` | `80057094` | `80057554` | `8005752C` | Plc_rot | src/SCE2.C | n/a |
+| `80057120` | `800570F8` | `800575B8` | `80057590` | Plc_cnt | src/SCE2.C | n/a |
+| `8005714C` | `80057124` | `800575E4` | `800575BC` | Sce_em_set | src/SCE2.C | n/a |
+| `80057714` | `800576EC` | `80057BAC` | `80057B84` | Sce_em_set2 | src/SCE2.C | n/a |
+| `80057DA8` | `80057D80` | `80058240` | `80058218` | Sce_key_ck | src/SCE2.C | n/a |
+| `80057DE4` | `80057DBC` | `8005827C` | `80058254` | Sce_trg_ck | src/SCE2.C | n/a |
+| `80057E20` | `80057DF8` | `800582B8` | `80058290` | Sce_bgm_control | src/SCE2.C | n/a |
+| `80057E98` | `80057E70` | `80058330` | `80058308` | Sce_bgmtbl_set | src/SCE2.C | n/a |
+| `80057EF0` | `80057EC8` | `80058388` | `80058360` | Sce_fade_set | src/SCE2.C | n/a |
+| `80057FD8` | `80057FB0` | `80058470` | `80058448` | Sce_fade_adjust | src/SCE2.C | n/a |
+| `80058028` | `80058000` | `800584C0` | `80058498` | Xa_on | src/SCE2.C | n/a |
+| `80058090` | `80058068` | `80058528` | `80058500` | Xa_vol | src/SCE2.C | n/a |
+| `800580CC` | `800580A4` | `80058564` | `8005853C` | Se_vol | src/SCE2.C | n/a |
+| `80058164` | `8005813C` | `800585FC` | `800585D4` | Sce_shake_on | src/SCE2.C | n/a |
+| `80058214` | `800581EC` | `800586AC` | `80058684` | Sce_line_start | src/SCE2.C | n/a |
+| `80058260` | `80058238` | `800586F8` | `800586D0` | Sce_line_main | src/SCE2.C | n/a |
+| `800582B8` | `80058290` | `80058750` | `80058728` | Sce_line_end | src/SCE2.C | n/a |
+| `800582F0` | `800582C8` | `80058788` | `80058760` | Mizu_div_set | src/SCE2.C | n/a |
+| `800584F0` | `800584C8` | `80058988` | `80058960` | Keep_Item_ck | src/SCE2.C | n/a |
+| `80058528` | `80058500` | `800589C0` | `80058998` | Sce_Item_cmp | src/SCE2.C | n/a |
+| `800585E4` | `800585BC` | `80058A7C` | `80058A54` | Sce_Item_lost | src/SCE2.C | n/a |
+| `80058660` | `80058638` | `80058AF8` | `80058AD0` | Sce_Item_lost2 | src/SCE2.C | n/a |
+| `80058704` | `800586DC` | `80058B9C` | `80058B74` | Weapon_chg | src/SCE2.C | n/a |
+| `800587B8` | `80058790` | `80058C50` | `80058C28` | Sce_Item_get | src/SCE2.C | n/a |
+| `80058898` | `80058870` | `80058D30` | `80058D08` | Kage_set | src/SCE2.C | n/a |
+| `800589D4` | `800589AC` | `80058E6C` | `80058E44` | Light_pos_set | src/SCE2.C | n/a |
+| `80058A8C` | `80058A64` | `80058F24` | `80058EFC` | Light_kido_set | src/SCE2.C | n/a |
+| `80058AD8` | `80058AB0` | `80058F70` | `80058F48` | Light_color_set | src/SCE2.C | n/a |
+| `80058B40` | `80058B18` | `80058FD8` | `80058FB0` | Light_pos_set2 | src/SCE2.C | n/a |
+| `80058BFC` | `80058BD4` | `80059094` | `8005906C` | Light_kido_set2 | src/SCE2.C | n/a |
+| `80058C4C` | `80058C24` | `800590E4` | `800590BC` | Light_color_set2 | src/SCE2.C | n/a |
+| `80058CB8` | `80058C90` | `80059150` | `80059128` | Sce_scr_move | src/SCE2.C | n/a |
+| `80058CE4` | `80058CBC` | `8005917C` | `80059154` | Flr_set | src/SCE2.C | n/a |
+| `80058D64` | `80058D3C` | `800591FC` | `800591D4` | Movie_on | src/SCE2.C | n/a |
+| `80058DAC` | `80058D84` | `80059244` | `8005921C` | Splc_ret | src/SCE2.C | n/a |
+| `80058E48` | `80058E20` | `800592E0` | `800592B8` | Splc_sce | src/SCE2.C | n/a |
+| `80058EB0` | `80058E88` | `80059348` | `80059320` | Evt_next2 | src/SCE2.C | n/a |
+| `80058EF8` | `80058ED0` | `80059390` | `80059368` | Mirror_set | src/SCE2.C | n/a |
+| `80058F78` | `80058F50` | `80059410` | `800593E8` | Sce_parts_bomb | src/SCE2.C | n/a |
+| `80059030` | `80059008` | `800594C8` | `800594A0` | Sce_parts_down | src/SCE2.C | n/a |
+| `800590E0` | `800590B8` | `80059578` | `80059550` | Col_chg_set | src/SCE2.C | n/a |
+| `8005918C` | `80059164` | `80059624` | `800595FC` | Plc_heal | src/SCE2.C | n/a |
+| `800591C4` | `8005919C` | `8005965C` | `80059634` | St_map_hint | src/SCE2.C | n/a |
+| `8005922C` | `80059204` | `800596C4` | `8005969C` | Sce_em_pos_ck | src/SCE2.C | n/a |
+| `800592F8` | `800592D0` | `80059790` | `80059768` | Poison_ck | src/SCE2.C | n/a |
+| `80059318` | `800592F0` | `800597B0` | `80059788` | Poison_clr | src/SCE2.C | n/a |
+| `80059348` | `80059320` | `800597E0` | `800597B8` | Vib_set0 | src/SCE2.C | n/a |
+| `80059394` | `8005936C` | `8005982C` | `80059804` | Vib_set1 | src/SCE2.C | n/a |
+| `800593E4` | `800593BC` | `8005987C` | `80059854` | Vib_fade_set | src/SCE2.C | n/a |
+
+### src/SND.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80059438` | `80059410` | `800598D0` | `800598A8` | Snd_sys_init | src/SND.C | n/a |
+| `800594C8` | `800594A0` | `80059960` | `80059938` | Snd_vab_close | src/SND.C | n/a |
+| `80059514` | `800594EC` | `800599AC` | `80059984` | Snd_sys_init2 | src/SND.C | n/a |
+| `80059634` | `8005960C` | `80059ACC` | `80059AA4` | Snd_sys_Allvoff | src/SND.C | n/a |
+| `80059654` | `8005962C` | `80059AEC` | `80059AC4` | Snd_sys_init_sub | src/SND.C | n/a |
+| `800597A4` | `8005977C` | `80059C34` | `80059C14` | Snd_key_off_all | src/SND.C | n/a |
+| `800598A8` | `80059880` | `80059D38` | `80059D18` | Snd_sys_init_sub2 | src/SND.C | n/a |
+| `8005990C` | `800598E4` | `80059D9C` | `80059D7C` | Snd_sys_start | src/SND.C | n/a |
+| `8005998C` | `80059964` | `80059E1C` | `80059DFC` | Snd_sys_stereo | src/SND.C | n/a |
+| `80059A00` | `800599D8` | `80059E90` | `80059E70` | Snd_sys_core_set | src/SND.C | n/a |
+| `80059C74` | `80059C4C` | `8005A0D8` | `8005A0D4` | Snd_sys_arms_set | src/SND.C | n/a |
+| `80059E54` | `80059E2C` | `8005A29C` | `8005A2B4` | Snd_sys_room_set | src/SND.C | n/a |
+| `8005A09C` | `8005A074` | `8005A4B8` | `8005A4EC` | Snd_sys_enem_set | src/SND.C | n/a |
+| `8005A338` | `8005A310` | `8005A738` | `8005A788` | Snd_sys_pset | src/SND.C | n/a |
+| `8005A414` | `8005A3EC` | `8005A814` | `8005A864` | Snd_bgm_data | src/SND.C | n/a |
+| `8005A444` | `8005A41C` | `8005A844` | `8005A894` | Snd_bgm_set | src/SND.C | n/a |
+| `8005A714` | `8005A6EC` | `8005AB14` | `8005AB64` | Snd_bgm_ck | src/SND.C | n/a |
+| `8005A888` | `8005A860` | `8005AC88` | `8005ACD8` | Snd_bgm_play_ck | src/SND.C | n/a |
+| `8005A97C` | `8005A954` | `8005AD7C` | `8005ADCC` | Snd_bgm_main | src/SND.C | n/a |
+| `8005AE50` | `8005AE28` | `8005B22C` | `8005B290` | Snd_bgm_sub | src/SND.C | n/a |
+| `8005B2E4` | `8005B2BC` | `8005B69C` | `8005B714` | Snd_bgm_fade_ON | src/SND.C | n/a |
+| `8005B6F0` | `8005B6C8` | `8005BAA8` | `8005BB20` | Snd_bgm_ctr | src/SND.C | n/a |
+| `8005B9F4` | `8005B9CC` | `8005BDAC` | `8005BE24` | Snd_bgm_tbl_set | src/SND.C | n/a |
+| `8005BA28` | `8005BA00` | `8005BDE0` | `8005BE58` | Snd_se_stad | src/SND.C | n/a |
+| `8005BD6C` | `8005BD44` | `8005C124` | `8005C19C` | Snd_se_enem | src/SND.C | n/a |
+| `8005C040` | `8005C018` | `8005C3F8` | `8005C470` | Snd_se_walk | src/SND.C | n/a |
+| `8005C5E4` | `8005C5BC` | `8005C99C` | `8005CA14` | Snd_se_call | src/SND.C | n/a |
+| `8005C92C` | `8005C904` | `8005CCE4` | `8005CD5C` | Snd_se_pri_ck | src/SND.C | n/a |
+| `8005C970` | `8005C948` | `8005CD28` | `8005CDA0` | Snd_se_3D | src/SND.C | n/a |
+| `8005CDA4` | `8005CD7C` | `8005D15C` | `8005D1D4` | Snd_se_dir_ck | src/SND.C | n/a |
+| `8005CE30` | `8005CE08` | - | - | Snd_bgm_pause | src/SND.C | n/a |
+| `8005CF70` | `8005CF48` | - | - | Snd_cd_watchdog | src/SND.C | n/a |
+
+### src/SPL.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8005CFC8` | `8005CFA0` | `8005D1E8` | `8005D260` | Spl | src/SPL.C | n/a |
+| `8005E41C` | `8005E3F4` | `8005E63C` | `8005E6B4` | Spl_set | src/SPL.C | n/a |
+
+### src/SPL_AUTO.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80060374` | `8006034C` | `80060594` | `8006060C` | Spl_Root_ck_sys | src/SPL_AUTO.C | n/a |
+| `800605AC` | `80060584` | `800607CC` | `80060844` | Spl_Auto | src/SPL_AUTO.C | n/a |
+| `80060648` | `80060620` | `80060868` | `800608E0` | Aida | src/SPL_AUTO.C | n/a |
+| `80062E98` | `80062E70` | `800630B8` | `80063130` | Aida_mv07 | src/SPL_AUTO.C | n/a |
+| `8006316C` | `80063144` | `8006338C` | `80063404` | Aida_mv08 | src/SPL_AUTO.C | n/a |
+| `80063524` | `800634FC` | `80063744` | `800637BC` | Aida_mv09 | src/SPL_AUTO.C | n/a |
+| `80064FA8` | `80064F80` | `800651C8` | `80065240` | Spl_dm00 | src/SPL_AUTO.C | n/a |
+| `800650A8` | `80065080` | `800652C8` | `80065340` | Spl_dm01 | src/SPL_AUTO.C | n/a |
+| `800651F0` | `800651C8` | `80065410` | `80065488` | Spl_die00 | src/SPL_AUTO.C | n/a |
+| `800652FC` | `800652D4` | `8006551C` | `80065594` | Aida_before | src/SPL_AUTO.C | n/a |
+| `8006531C` | `800652F4` | `8006553C` | `800655B4` | Aida_after | src/SPL_AUTO.C | n/a |
+| `80065324` | `800652FC` | `80065544` | `800655BC` | Spl_soba_pos_set | src/SPL_AUTO.C | n/a |
+| `80065518` | `800654F0` | `80065738` | `800657B0` | Spl_enemy_ck | src/SPL_AUTO.C | n/a |
+| `80065890` | `80065868` | `80065AB0` | `80065B28` | Spl_em_pos_ck | src/SPL_AUTO.C | n/a |
+| `80065A0C` | `800659E4` | `80065C2C` | `80065CA4` | Spl_em_cdir_ck | src/SPL_AUTO.C | n/a |
+| `80065B18` | `80065AF0` | `80065D38` | `80065DB0` | Spl_pllock_get | src/SPL_AUTO.C | n/a |
+| `80065B9C` | `80065B74` | `80065DBC` | `80065E34` | Spl_life_down | src/SPL_AUTO.C | n/a |
+
+### src/SPL_SCE.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80065C88` | `80065C60` | `80065EA8` | `80065F20` | Spl_Scenario | src/SPL_SCE.C | n/a |
+
+### src/SPL_SP.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80067004` | `80066FDC` | `80067224` | `8006729C` | Spl_Sp_Move | src/SPL_SP.C | n/a |
+
+### src/STATUS.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80068068` | `80068040` | `80068288` | `80068300` | Status_init | src/STATUS.C | n/a |
+| `80068484` | `8006845C` | `800686A4` | `8006871C` | Status_init_m | src/STATUS.C | n/a |
+| `800689BC` | `800689D8` | `80068BBC` | `80068C78` | Status | src/STATUS.C | n/a |
+| `80068CD4` | `80068CD4` | `80068ED4` | `80068F74` | St_exit | src/STATUS.C | n/a |
+| `80068F08` | `80068F08` | `80069108` | `800691A8` | St_fade_out_set | src/STATUS.C | n/a |
+| `80068F40` | `80068F40` | `80069140` | `800691E0` | St_fade_out_wait | src/STATUS.C | n/a |
+| `80068F9C` | `80068F9C` | `8006919C` | `8006923C` | St_chenge_pl | src/STATUS.C | n/a |
+| `80069210` | `80069210` | `80069410` | `800694B0` | pl_tim_load | src/STATUS.C | n/a |
+| `800692DC` | `800692DC` | `800694DC` | `8006957C` | St_file_set | src/STATUS.C | n/a |
+| `8006931C` | `8006931C` | `8006951C` | `800695BC` | St_room_set | src/STATUS.C | n/a |
+| `800693D0` | `800693D0` | `800695D0` | `80069670` | St_disp_name | src/STATUS.C | n/a |
+| `8006947C` | `8006947C` | `8006967C` | `8006971C` | Set_iwork | src/STATUS.C | n/a |
+| `800694B8` | `800694B8` | `800696B8` | `80069758` | Set_iwork_num | src/STATUS.C | n/a |
+| `80069538` | `80069538` | `80069738` | `800697D8` | Check_pl_life | src/STATUS.C | n/a |
+| `80069590` | `80069590` | `80069790` | `80069830` | Check_item_space | src/STATUS.C | n/a |
+| `800695B0` | `800695B0` | `800697B0` | `80069850` | Check_item_mix | src/STATUS.C | n/a |
+| `80069668` | `80069668` | `80069868` | `80069908` | Search_item | src/STATUS.C | n/a |
+| `800696CC` | `800696CC` | `800698CC` | `8006996C` | Search_item_id | src/STATUS.C | n/a |
+| `80069714` | `80069714` | `80069914` | `800699B4` | Sort_item | src/STATUS.C | n/a |
+| `800698B4` | `800698B4` | `80069AB4` | `80069B54` | Shift_item | src/STATUS.C | n/a |
+| `80069ADC` | `80069ADC` | `80069CDC` | `80069D7C` | Set_item | src/STATUS.C | n/a |
+| `80069BB4` | `80069BB4` | `80069DB4` | `80069E54` | Pix_trans | src/STATUS.C | n/a |
+| `80069C40` | `80069C40` | `80069E40` | `80069EE0` | Pix_trans_pl | src/STATUS.C | n/a |
+| `80069D88` | `80069D88` | `80069F88` | `8006A028` | Pix_move | src/STATUS.C | n/a |
+| `80069E54` | `80069E54` | `8006A054` | `8006A0F4` | Pix_clear | src/STATUS.C | n/a |
+| `80069EEC` | `80069EEC` | `8006A0EC` | `8006A18C` | St_pltex_operation | src/STATUS.C | n/a |
+| `80069F54` | `80069F54` | `8006A154` | `8006A1F4` | Tama_ck_i | src/STATUS.C | n/a |
+| `8006A0CC` | `8006A0CC` | `8006A2CC` | `8006A36C` | Tama_decrease_i | src/STATUS.C | n/a |
+| `8006A23C` | `8006A23C` | `8006A43C` | `8006A4DC` | Tama_reload_ck | src/STATUS.C | n/a |
+| `8006A2B4` | `8006A2B4` | `8006A4B4` | `8006A554` | Tama_reload | src/STATUS.C | n/a |
+| `8006A38C` | `8006A38C` | `8006A58C` | `8006A62C` | Check_cursol_distance | src/STATUS.C | n/a |
+
+### src/ST_SUB00.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8006A574` | `8006A574` | `8006A774` | `8006A814` | St_init00 | src/ST_SUB00.C | n/a |
+| `8006A774` | `8006A72C` | `8006A98C` | `8006AA30` | St_main00 | src/ST_SUB00.C | n/a |
+| `8006A7F0` | `8006A7A8` | `8006AA08` | `8006AAAC` | St_menu0_select | src/ST_SUB00.C | n/a |
+| `8006A994` | `8006A94C` | `8006ABAC` | `8006AC50` | St_menu0_item | src/ST_SUB00.C | n/a |
+| `8006AFFC` | `8006AFB4` | `8006B214` | `8006B2B8` | St_com_use_equip | src/ST_SUB00.C | n/a |
+| `8006B358` | `8006B310` | `8006B570` | `8006B614` | St_com_mix | src/ST_SUB00.C | n/a |
+| `8006C2B0` | `8006C268` | `8006C4C8` | `8006C56C` | St_com_inspect | src/ST_SUB00.C | n/a |
+| `8006C6E4` | `8006C69C` | `8006C8FC` | `8006C9A0` | St_menu0_file | src/ST_SUB00.C | n/a |
+| `8006D444` | `8006D3FC` | `8006D65C` | `8006D700` | file_moji_load | src/ST_SUB00.C | n/a |
+| `8006D550` | `8006D508` | `8006D768` | `8006D80C` | move_file_tag | src/ST_SUB00.C | n/a |
+| `8006D650` | `8006D608` | `8006D868` | `8006D90C` | St_menu0_map | src/ST_SUB00.C | n/a |
+| `8006DB44` | `8006DAFC` | `8006DD5C` | `8006DE00` | St_init_map_floor | src/ST_SUB00.C | n/a |
+| `8006DCC0` | `8006DC78` | `8006DED8` | `8006DF7C` | St_disp_map_floor | src/ST_SUB00.C | n/a |
+| `8006DEA0` | `8006DE58` | `8006E0B8` | `8006E15C` | St_init_disp_map | src/ST_SUB00.C | n/a |
+| `8006E120` | `8006E0D8` | `8006E338` | `8006E3DC` | St_disp_map | src/ST_SUB00.C | n/a |
+| `8006E7F0` | `8006E7A8` | `8006EA08` | `8006EAAC` | Check_map_no | src/ST_SUB00.C | n/a |
+| `8006EAE8` | `8006EAA0` | `8006ED00` | `8006EDA4` | Check_room_no | src/ST_SUB00.C | n/a |
+| `8006ECB8` | `8006EC70` | `8006EED0` | `8006EF74` | St_menu1_map | src/ST_SUB00.C | n/a |
+| `8006EFD8` | `8006EF90` | `8006F1F0` | `8006F294` | St_init03 | src/ST_SUB00.C | n/a |
+| `8006F164` | `8006F11C` | `8006F37C` | `8006F420` | St_main03 | src/ST_SUB00.C | n/a |
+| `8006F1C4` | `8006F17C` | `8006F3DC` | `8006F480` | St_disp_map_rooms | src/ST_SUB00.C | n/a |
+| `8006F6A8` | `8006F660` | `8006F8C0` | `8006F964` | St_init_map_rooms | src/ST_SUB00.C | n/a |
+| `8006F878` | `8006F830` | `8006FA90` | `8006FB34` | St_map_cancel | src/ST_SUB00.C | n/a |
+| `8006F8B4` | `8006F86C` | `8006FAE4` | `8006FB88` | St_main_map_rooms | src/ST_SUB00.C | n/a |
+
+### src/ST_SUB01.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `8006F900` | `8006F8B8` | `8006FB30` | `8006FBD4` | St_init01 | src/ST_SUB01.C | n/a |
+| `8006FB64` | `8006FB1C` | `8006FD94` | `8006FE38` | St_main01 | src/ST_SUB01.C | n/a |
+| `8006FBD4` | `8006FB8C` | `8006FE04` | `8006FEA8` | St_select_menu_m | src/ST_SUB01.C | n/a |
+| `8006FC58` | `8006FC10` | `8006FE88` | `8006FF2C` | St_select_item_m | src/ST_SUB01.C | n/a |
+| `800703B8` | `80070370` | `800705E8` | `8007068C` | Exchange_item | src/ST_SUB01.C | n/a |
+| `80070E58` | `80070E10` | `80071088` | `8007112C` | St_init_itembox | src/ST_SUB01.C | n/a |
+| `800710DC` | `80071094` | `8007130C` | `800713B0` | St_disp_itembox | src/ST_SUB01.C | n/a |
+
+### src/ST_SUB02.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80071BA0` | `80071B58` | `80071DD0` | `80071E74` | St_init02 | src/ST_SUB02.C | n/a |
+| `80071E14` | `80071DCC` | `80072044` | `800720E8` | St_main02 | src/ST_SUB02.C | n/a |
+| `80071EB4` | `80071E6C` | `800720E4` | `80072188` | St_get_check | src/ST_SUB02.C | n/a |
+| `80072050` | `80072008` | `80072280` | `80072324` | St_get_item | src/ST_SUB02.C | n/a |
+| `800724B4` | `8007246C` | `800726E4` | `80072788` | St_disp_file2 | src/ST_SUB02.C | n/a |
+| `8007274C` | `80072704` | `8007297C` | `80072A20` | St_get_file | src/ST_SUB02.C | n/a |
+
+### src/ST_SUB04.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80072C1C` | `80072BD4` | `80072E4C` | `80072EF0` | St_init_disp_num | src/ST_SUB04.C | n/a |
+| `80072C6C` | `80072C24` | `80072E9C` | `80072F40` | St_disp_num | src/ST_SUB04.C | n/a |
+| `8007300C` | `80072FC4` | `8007323C` | `800732E0` | print_num | src/ST_SUB04.C | n/a |
+| `80073250` | `80073208` | `80073480` | `80073524` | St_init_disp_cursol0 | src/ST_SUB04.C | n/a |
+| `80073350` | `80073308` | `80073580` | `80073624` | St_disp_cursol0 | src/ST_SUB04.C | n/a |
+| `80073578` | `80073530` | `800737A8` | `8007384C` | St_init_disp_cursol1 | src/ST_SUB04.C | n/a |
+| `80073674` | `8007362C` | `800738A4` | `80073948` | St_disp_cursol1 | src/ST_SUB04.C | n/a |
+| `80073880` | `80073838` | `80073AB0` | `80073B54` | St_init_disp_face | src/ST_SUB04.C | n/a |
+| `80073AB0` | `80073A68` | `80073CE0` | `80073D84` | St_disp_face | src/ST_SUB04.C | n/a |
+| `80073DA0` | `80073D58` | `80073FD0` | `80074074` | St_init_disp_message | src/ST_SUB04.C | n/a |
+| `80073ED0` | `80073E88` | `80074100` | `800741A4` | St_disp_message | src/ST_SUB04.C | n/a |
+| `80074014` | `80073FCC` | `80074244` | `800742E8` | St_init_disp_frame | src/ST_SUB04.C | n/a |
+| `80074160` | `80074118` | `80074390` | `80074434` | St_disp_frame | src/ST_SUB04.C | n/a |
+| `80074300` | `800742B8` | `80074530` | `800745D4` | St_init_disp_menu0 | src/ST_SUB04.C | n/a |
+| `800743F8` | `800743B0` | `80074628` | `800746CC` | St_disp_menu0 | src/ST_SUB04.C | n/a |
+| `80074610` | `800745C8` | `80074840` | `800748E4` | St_init_disp_menu1 | src/ST_SUB04.C | n/a |
+| `80074888` | `80074840` | `80074AB8` | `80074B5C` | St_disp_menu1 | src/ST_SUB04.C | n/a |
+| `80074A94` | `80074A4C` | `80074CC4` | `80074D68` | St_init_disp_itemlist | src/ST_SUB04.C | n/a |
+| `80074BB0` | `80074B68` | `80074DE0` | `80074E84` | St_disp_itemlist | src/ST_SUB04.C | n/a |
+| `80074E80` | `80074E38` | `800750B0` | `80075154` | St_init_disp_equip | src/ST_SUB04.C | n/a |
+| `80074F4C` | `80074F04` | `8007517C` | `80075220` | St_disp_equip | src/ST_SUB04.C | n/a |
+| `800751EC` | `800751A4` | `8007541C` | `800754C0` | St_init_disp_wall | src/ST_SUB04.C | n/a |
+| `8007526C` | `80075224` | `8007549C` | `80075540` | St_disp_wall | src/ST_SUB04.C | n/a |
+| `80075360` | `80075318` | `80075590` | `80075634` | St_init_disp_ECG | src/ST_SUB04.C | n/a |
+| `800754AC` | `80075464` | `800756DC` | `80075780` | St_disp_ECG | src/ST_SUB04.C | n/a |
+| `80075A00` | `800759B8` | `80075C30` | `80075CD4` | St_init_disp_itp | src/ST_SUB04.C | n/a |
+| `80075C28` | `80075BE0` | `80075E58` | `80075EFC` | St_disp_itp | src/ST_SUB04.C | n/a |
+| `80075DC4` | `80075D7C` | `80075FF4` | `80076098` | St_init_disp_filesel | src/ST_SUB04.C | n/a |
+| `80075E98` | `80075E50` | `800760C8` | `8007616C` | St_disp_filesel | src/ST_SUB04.C | n/a |
+| `80075FD0` | `80075F88` | `80076200` | `800762A4` | St_init_disp_file | src/ST_SUB04.C | n/a |
+| `800761B8` | `80076170` | `800763E8` | `8007648C` | St_disp_file | src/ST_SUB04.C | n/a |
+| `80076498` | `80076450` | `800766C8` | `8007676C` | ST_Om_trans | src/ST_SUB04.C | n/a |
+| `80076640` | `800765F8` | `80076870` | `80076914` | model_disp | src/ST_SUB04.C | n/a |
+
+### src/SUB.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `800769C4` | `8007697C` | `80076BF4` | `80076C98` | Vram_clr | src/SUB.C | n/a |
+| `80076A00` | `800769B8` | `80076C30` | `80076CD4` | Memcpy | src/SUB.C | n/a |
+| `80076A28` | `800769E0` | `80076C58` | `80076CFC` | Memclr | src/SUB.C | n/a |
+| `80076A40` | `800769F8` | `80076C70` | `80076D14` | Mapping_tim | src/SUB.C | n/a |
+| `80076B60` | `80076B18` | `80076D90` | `80076E34` | Mapping_tmd | src/SUB.C | n/a |
+| `80076CB0` | `80076C68` | `80076EE0` | `80076F84` | Set_view | src/SUB.C | n/a |
+| `80076F88` | `80076F40` | `800771B8` | `8007725C` | Set_light | src/SUB.C | n/a |
+| `80077200` | `800771B8` | `80077430` | `800774D4` | Set_Light_data | src/SUB.C | n/a |
+| `8007730C` | `800772C4` | `8007753C` | `800775E0` | Flg_on | src/SUB.C | n/a |
+| `80077334` | `800772EC` | `80077564` | `80077608` | Flg_off | src/SUB.C | n/a |
+| `80077360` | `80077318` | `80077590` | `80077634` | Flg_ck | src/SUB.C | n/a |
+| `80077384` | `8007733C` | `800775B4` | `80077658` | Rot_vector | src/SUB.C | n/a |
+| `800773EC` | `800773A4` | `8007761C` | `800776C0` | Rot_vector_super | src/SUB.C | n/a |
+| `8007746C` | `80077424` | `8007769C` | `80077740` | Rot_add_matrix | src/SUB.C | n/a |
+| `80077600` | `800775B8` | `80077830` | `800778D4` | Set_front_pos | src/SUB.C | n/a |
+| `8007769C` | `80077654` | `800778CC` | `80077970` | SetSpadStack | src/SUB.C | n/a |
+| `800776D8` | `80077690` | `80077908` | `800779AC` | ResetSpadStack | src/SUB.C | n/a |
+| `80077708` | `800776C0` | `80077938` | `800779DC` | SetSpadStack2 | src/SUB.C | n/a |
+| `8007774C` | `80077704` | `8007797C` | `80077A20` | ResetSpadStack2 | src/SUB.C | n/a |
+| `8007777C` | `80077734` | `800779AC` | `80077A50` | Get_work | src/SUB.C | n/a |
+| `800777F4` | `800777AC` | `80077A24` | `80077AC8` | Free_work | src/SUB.C | n/a |
+
+### src/TRANS.C
+
+| Disc 1 en-us | Disc 2 en-us | Disc 1 ja-jp | Disc 2 ja-jp | Name | Source | Version |
+|---|---|---|---|---|---|---|
+| `80077874` | `8007782C` | `80077AA4` | `80077B48` | Prim_trans | src/TRANS.C | n/a |
+| `800778F8` | `800778B0` | `80077B28` | `80077BCC` | Trans_pointer_set | src/TRANS.C | n/a |
+| `80077924` | `800778DC` | `80077B54` | `80077BF8` | Eff_sprt_trans | src/TRANS.C | n/a |
+| `80077ED0` | `80077E88` | `80078100` | `800781A4` | Esp_trans_main | src/TRANS.C | n/a |
+| `80078174` | `8007812C` | `800783A4` | `80078448` | Esp_trans_3d | src/TRANS.C | n/a |
+| `800783B4` | `8007836C` | `800785E4` | `80078688` | Trans_work_init | src/TRANS.C | n/a |
 
 ## SDK region
 

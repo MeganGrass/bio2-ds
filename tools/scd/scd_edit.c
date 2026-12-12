@@ -29,9 +29,9 @@
 
 typedef struct
 {
-    COLORREF color;
-    int bold;
-    int italic;
+    COLORREF color;  // text colour
+    int bold;        // 1 when drawn bold
+    int italic;      // 1 when drawn italic
 } ClassStyle;
 
 static const ClassStyle kLight[C_NCLASS] = {
@@ -90,7 +90,7 @@ static int g_clean_pending;
 static int g_force_dirty;
 static unsigned text_hash(void);
 
-/* Lines of the text at the last open or save (hashes), and the lines of the current text that differ from them. */
+/* hashes of the lines at the last open or save, and the lines of the current text that differ from them */
 static unsigned* g_clean_lines;
 static int g_clean_nlines;
 static unsigned char* g_linemod;
@@ -100,10 +100,10 @@ static void snapshot_clean_lines(void);
 
 typedef struct
 {
-    int a, b;
-    int sev;
-    int line;
-    int diag;
+    int a, b;  // character range [a, b)
+    int sev;   // SCD_SEV_*
+    int line;  // 0-based line
+    int diag;  // index into A.diags
 } Mark;
 
 static Mark* g_marks;
@@ -660,8 +660,8 @@ void ed_set_utf8(const char* text, int len)
     layout();
 }
 
-/* The document is modified when its text differs from the text at the last open or save, so that undoing
-   every edit makes it clean again. */
+/* hashes the text: the document is modified when the hash differs from the one at the last open or save, so
+   undoing every edit makes it clean again */
 static unsigned text_hash(void)
 {
     unsigned h = 2166136261u;
@@ -855,8 +855,15 @@ static int is_wsc(wchar_t c)
     return c == L' ' || c == L'\t' || c == L'\n' || c == L'\r';
 }
 
-/* Formats the characters of [lo, hi) whose style differs from want (which starts at character a); 0 when the
-   deadline (a tick count, 0 for none) stopped it early. */
+/*
+    formats the characters of [lo, hi) whose style differs from the wanted one
+
+    want      wanted style of every character, starting at character a
+    a         character index of want[0]
+    lo, hi    character range to format
+    deadline  tick count after which to stop, 0 for none
+    returns   0 when the deadline stopped it early
+ */
 static int apply_runs(const unsigned short* want, int a, int lo, int hi, DWORD deadline)
 {
     int i = lo;
@@ -1034,7 +1041,7 @@ void ed_highlight(int full)
 
 static int key_down(int vk);
 
-/* diagnostics -> underlined ranges */
+/* converts a 1-based UTF-8 byte column of a 0-based line to a character index of the text */
 static int col_to_char(int line0, int col)
 {
     int s = ed_line_start(line0);
@@ -1273,8 +1280,8 @@ static void snapshot_clean_lines(void)
     g_linemod_valid = 0;
 }
 
-/* A line is changed when it is not part of the longest common run of lines between the saved text and the
-   current text; the unchanged head and tail are trimmed first, so one edit costs next to nothing. */
+/* marks the lines that are not part of the longest common subsequence of lines of the saved and the current
+   text; the unchanged head and tail are trimmed first, and a very large middle part is marked as a whole */
 static void compute_linemod(void)
 {
     int n;
@@ -1544,7 +1551,11 @@ static void block_lines(int* l0, int* l1)
     }
 }
 
-/* mode 0 indent, 1 outdent, 2 toggle comment */
+/*
+    indents, outdents or comments the selected lines
+
+    mode      0 indent, 1 outdent, 2 toggle comment
+ */
 static void block_edit(int mode)
 {
     int l0;

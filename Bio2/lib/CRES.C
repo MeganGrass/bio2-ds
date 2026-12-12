@@ -1,15 +1,14 @@
 /* cres.c - LIBSND member CRES: _SsSndCrescendo.
- * Source shape: the two "vol_r >= 0" else-arms are identical, so gcc cross-jumps them
- * into one block placed after the ramp code; writing the test as ">= 0"
- * with the 0x7F arm in the else is what puts that block last.
+ * The two "vol_r >= 0" else-arms are identical; gcc cross-jumps them into one block after the ramp code, and
+ * testing ">= 0" with the 0x7F arm in the else puts that block last.
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndCrescendo(short sep_access_num, short seq_num)
 {
     struct SeqStruct* score = &_ss_score[sep_access_num][seq_num];
-    unsigned short voll;   // current left volume
-    unsigned short volr;   // current right volume
+    unsigned short voll;
+    unsigned short volr;
     short step;
 
     score->v_time_r--;

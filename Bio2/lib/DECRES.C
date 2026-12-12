@@ -1,15 +1,14 @@
 /* decres.c - LIBSND member DECRES: _SsSndDecrescendo.
- * Source shape as in CRES: the two "vol_r >= 0" else-arms are identical and cross-jump
- * into one block after the ramp code.  The step>0 test is written as
- * !(x - 1 < x - vol_r && ...) because that is the operand order the compiler must evaluate.
+ * The two "vol_r >= 0" else-arms are identical and cross-jump into one block after the ramp code, as in CRES.
+ * The step > 0 test is written as !(x - 1 < x - vol_r && ...) to give the compiler's operand order.
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
 void _SsSndDecrescendo(short sep_access_num, short seq_num)
 {
     struct SeqStruct* score = &_ss_score[sep_access_num][seq_num];
-    unsigned short voll;   // current left volume
-    unsigned short volr;   // current right volume
+    unsigned short voll;
+    unsigned short volr;
     short step;
 
     score->v_time_r--;

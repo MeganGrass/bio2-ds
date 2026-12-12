@@ -1,4 +1,4 @@
-# Resident Evil 2 (it-it): NAMELIST messages, the source of Bio2\def\it-it\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (it-it): NAMELIST messages, the source of Bio2\locale\it-it\MSG_NAMELIST.H (written by tools\gen_msg.exe).
 
 @array namelist_u_data
 @note The Dual Shock item decides the meaning of a slot where the retail table holds another item.

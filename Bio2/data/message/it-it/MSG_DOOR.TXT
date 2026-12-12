@@ -1,4 +1,4 @@
-# Resident Evil 2 (it-it): DOOR messages, the source of Bio2\def\it-it\MSG_DOOR.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (it-it): DOOR messages, the source of Bio2\locale\it-it\MSG_DOOR.H (written by tools\gen_msg.exe).
 
 @array door_msg
 

@@ -1,4 +1,4 @@
-# Resident Evil 2 (ja-jp): SUB_JP messages, the source of Bio2\def\ja-jp\MSG_SUB_JP.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (ja-jp): SUB_JP messages, the source of Bio2\locale\ja-jp\MSG_SUB_JP.H (written by tools\gen_msg.exe).
 
 @array mess_sub_data
 

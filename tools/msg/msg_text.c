@@ -24,7 +24,7 @@
 #include "msg_text.h"
 
 /* second-page codes whose glyph differs between the stage fonts, with the stages (bit 0 is stage 1) that
-   have the glyph the character table names; found by comparing the cells of the seven ST*_FONT.TIM */
+   have the glyph the character table names */
 static const struct
 {
     unsigned short code;
@@ -516,9 +516,9 @@ static int end_at(const unsigned char* p, int n)
 }
 
 /*
-    MEM_CARD.C: Memcpy of 14 (Japanese build: 8), 15, 4 and 24 bytes into the file list row, and the
-    digits written into it. The Italian, German, French and Spanish builds copy the 14 bytes of a name and the 4 of the save count,
-    and the other strings as far as their width goes, so only those two are limited.
+    MEM_CARD.C copies 14 (Japanese build: 8), 15, 4 and 24 bytes into the file list row and writes digits
+    into it. The Italian, German, French and Spanish builds copy the 14 bytes of a name and the 4 of the
+    save count, and the other strings as far as their width goes, so only those two are limited.
 */
 static int check_card(int region, int e, const unsigned char* p, int n, char* err)
 {

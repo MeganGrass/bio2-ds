@@ -7,7 +7,7 @@ rem
 rem     tools\scd\scd_main.c    entry point: command line tool or editor, console handling
 rem     tools\scd\scd_cli.c     the command line tool (-d -c -x -i -t -g -v)
 rem     tools\scd\scd_core.c    compiler, decompiler, RDT splice (scd_core.h is the interface)
-rem     tools\scd\scd_docs.c    comments of SCD_OP.H, SCENARIO.H and SCD_DEF.H for the opcode and constant browsers
+rem     tools\scd\scd_docs.c    header comments for the opcode and constant browsers
 rem     tools\scd\scd_floc.c    FILE_LOC.H reader for the size / checksum report
 rem     tools\scd\scd_ui.c      main window, menus, toolbar, layout, settings (scd_gui.h is the shared header)
 rem     tools\scd\scd_doc.c     document model: open, live check, save, export
@@ -20,8 +20,8 @@ rem     tools\scd\scd_test.c    automation mode (scd --gui-test), screenshots
 rem     tools\scd\scd.manifest  common controls 6, per-monitor DPI, UTF-8 code page, long paths (embedded)
 rem
 rem The room-script headers SCD_DEF.H and SCD_OP.H are in tools\scd\ beside scd.exe, which reads them at run
-rem time together with SCENARIO.H, FLAG.H, PAD_DEF.H and the FILE_LOC.H tables of Bio2\def\en-us, ja-jp, it-it,
-rem de-de, fr-fr, es-es and en-gb (USA, Japanese, Italian, German, French, Spanish and UK English discs).
+rem time together with the game headers SCD_DEF.H includes (Bio2\sce, Bio2\flag, Bio2\input) and the FILE_LOC.H
+rem tables of Bio2\locale\en-us, ja-jp, it-it, de-de, fr-fr, es-es and en-gb.
 rem
 rem It is the same as running, from a Visual Studio x64 developer prompt in tools\scd\:
 rem
@@ -37,8 +37,8 @@ rem     tools\scd\build_scd.bat test [out.exe]     builds tools\scd\scd_apitest.
 rem                                            into ..\..\tmp\scd\scd_apitest.exe or out.exe
 rem
 rem scd with no arguments, or with file names, opens the editor; scd -d, -c, -x, -i, -t, -g, -v is the command
-rem line tool with the same output and exit codes as before (the program is a console program so that a shell
-rem waits for it; the editor releases its console, or starts a detached copy of itself from a shell).
+rem line tool. The program is a console program so that a shell waits for it; the editor releases its console,
+rem or starts a detached copy of itself from a shell.
 rem
 rem The compiler is found on PATH, else through the environment variable SCD_VCVARS (the full path of
 rem vcvars64.bat), else through vswhere, else at the default Visual Studio 2022 Community path. The build

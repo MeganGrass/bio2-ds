@@ -17,7 +17,7 @@ text	group	obj(0x80010000)
 	section .bss,text
 
 	include	"@OUT@\ASM.OBJ"
-	include	"@OUT@\LOADTASK.OBJ"
+	include	"@OUT@\TASK_ADDR.OBJ"
 	include	"@OUT@\CD.OBJ"
 	include	"@OUT@\DOOR.OBJ"
 	include	"@OUT@\EM_SUB.OBJ"

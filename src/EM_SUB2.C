@@ -1,0 +1,351 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *
+ *  D:\Bio2\prog\EM_SUB2.C
+ */
+
+#include "EM\EM_BE.H"
+#include "TYPES.H"
+#include <LIBGS.H>
+#include <LIBGTE.H>
+#include "EM_SUB2.H"
+#include "EM_SUB.H"
+#include "JOINT.H"
+#include "MAIN.H"
+#include "SCA.H"
+#include "SUB.H"
+#include "LIB\DIV_CK.H"
+
+static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };    // +x front vector, turned by the super matrix
+
+ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
+{
+    SVECTOR Add;       // step vector, rotated toward the destination
+    ULONG Pos_info;    // sign bits of the X/Z deltas, before then after the step
+
+    Add.vx = Spd;
+    Add.vz = 0;
+    Add.vy = 0;
+
+    // delta sign bits before the step (X in bit 31, Z in bit 30); a change after it means the destination was passed
+    Pos_info = ((pPos->vx - pDest->vx) & 0x80000000) |
+               (((pPos->vz - pDest->vz) & 0x80000000) >> 1);
+
+    Rot_vector(Direction_ck(pPos->vx, pPos->vz, pDest->vx, pDest->vz), &Add, &Add);
+    pPos->vx += Add.vx;
+    pPos->vz += Add.vz;
+
+    Pos_info ^= (pPos->vx - pDest->vx) & 0x80000000;
+    Pos_info ^= ((pPos->vz - pDest->vz) & 0x80000000) >> 1;
+    if (Pos_info != 0)
+    {
+        pPos->vx = pDest->vx;
+        pPos->vz = pDest->vz;
+        return 1;
+    }
+    return 0;
+}
+
+ULONG Approach_one(LONG* pX, LONG Dx, SHORT Spd)
+{
+    ULONG Pos_info;  // sign bit of (*pX - Dx), before then after the step
+
+    // sign bit set: below Dx, step up; else step down
+    Pos_info = (*pX - Dx) & 0x80000000;
+    if (Pos_info != 0)
+    {
+        *pX += Spd;
+    }
+    else
+    {
+        *pX -= Spd;
+    }
+
+    // sign flipped: snap onto Dx (a step down landing exactly on Dx does not flip it)
+    Pos_info ^= (*pX - Dx) & 0x80000000;
+    if (Pos_info != 0)
+    {
+        *pX = Dx;
+        return 1;
+    }
+    return 0;
+}
+
+ULONG Mot_play(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
+{
+    ULONG Div;         // blend step, ONE / (Hokan + 1)
+
+    if (pEm->Move_no != No)
+    {
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
+        pEm->Hokan_flg = (UCHAR)Hokan;
+    }
+    DIV_U(Div, ONE, Hokan + 1);
+    return JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, Flg, Div) != 0;
+}
+
+ULONG Mot_play2(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
+{
+    ULONG Div;         // blend step, ONE / (Hokan + 1)
+
+    if (pEm->Move_no != No)
+    {
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
+        pEm->Hokan_flg = (UCHAR)Hokan;
+    }
+    DIV_U(Div, ONE, Hokan + 1);
+    return JointMove2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, Flg, Div) != 0;
+}
+
+ULONG Mot_play_init(ENEMY_WORK* pEm, ULONG Routine_bak)
+{
+    ULONG Ret;         // return value, always 0xFF
+
+    if ((*(ULONG*)&pEm->Routine_0 & 0xFFFFFF) != (Routine_bak & 0xFFFFFF))
+    {
+        Ret = 0xFF;
+        pEm->Move_no = Ret;
+    }
+    else
+    {
+        Ret = 0xFF;
+    }
+    return Ret;
+}
+
+ULONG Mot_play_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
+{
+    ULONG Div;         // blend step, ONE / (Hokan + 1)
+    ULONG End;         // JointMove result, nonzero once the motion has ended
+
+    if (pEm->Move_no != No)
+    {
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
+        pEm->Hokan_flg = (UCHAR)Hokan;
+    }
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
+    DIV_U(Div, ONE, Hokan + 1);
+    End = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, Flg, Div);
+    if (End != 0)
+    {
+        return 1;
+    }
+    // root speed is applied only while the motion is still playing
+    Add_speedXZ(pEm, 0, 0);
+    return 0;
+}
+
+ULONG Mot_play2_sp(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
+{
+    ULONG Div;         // blend step, ONE / (Hokan + 1)
+    ULONG End;         // JointMove2 result, nonzero once the motion has ended
+
+    if (pEm->Move_no != No)
+    {
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
+        pEm->Hokan_flg = (UCHAR)Hokan;
+    }
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
+    DIV_U(Div, ONE, Hokan + 1);
+    End = JointMove2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, Flg, Div);
+    if (End != 0)
+    {
+        return 1;
+    }
+    Add_speedXYZsuper(pEm, 0, 0);
+    return 0;
+}
+
+ULONG Mot_play2_spxz(ENEMY_WORK* pEm, ULONG No, ULONG Hokan, ULONG Flg)
+{
+    ULONG Div;         // blend step, ONE / (Hokan + 1)
+    ULONG End;         // JointMove2 result, nonzero once the motion has ended
+
+    if (pEm->Move_no != No)
+    {
+        pEm->Move_no = (UCHAR)No;
+        pEm->Move_cnt = 0;
+        pEm->Hokan_flg = (UCHAR)Hokan;
+    }
+    Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
+    DIV_U(Div, ONE, Hokan + 1);
+    End = JointMove2(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, Flg, Div);
+    if (End != 0)
+    {
+        return 1;
+    }
+    Add_speedXZ(pEm, 0, 0);
+    return 0;
+}
+
+VOID Em_init_super(ENEMY_WORK* pEm)
+{
+    pEm->Super_vector.vx = 0;
+    pEm->Super_vector.vy = 0;
+    pEm->Super_vector.vz = 0;
+    RotMatrix(&pEm->Super_vector, &pEm->Super_matrix);
+}
+
+ULONG Branch(ULONG N, ULONG A, ULONG B, ULONG C)
+{
+    if (N < A)
+    {
+        return BRANCH_BAND_0;
+    }
+    if (N < B)
+    {
+        return BRANCH_BAND_1;
+    }
+    if (N < C)
+    {
+        return BRANCH_BAND_2;
+    }
+    return BRANCH_BAND_3;
+}
+
+ULONG Ck_em_id(ENEMY_WORK* pEm, ENEMY_WORK** ppWk, ULONG Id, ULONG Max)
+{
+    ULONG total;        // matching-enemy count, also the return value
+    ENEMY_WORK* pWk;    // enemy being tested
+    ENEMY_WORK** ppEm;  // cursor over G.pEnemy up to G.ppEnemy_end
+
+    total = 0;
+    for (ppEm = G.pEnemy; ppEm != G.ppEnemy_end; ppEm++)
+    {
+        pWk = *ppEm;
+        if ((pWk->Be_flg & EM_BE_ENABLED) && pWk->Id == Id && pWk != pEm)
+        {
+            total++;
+            if (ppWk != NULL && Max != 0)
+            {
+                *ppWk++ = pWk;
+                Max--;
+            }
+        }
+    }
+    return total;
+}
+
+VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
+{
+    LONG Dir;        // angle from the facing to pVec, in the plane Get_axis2 picks
+    LONG Rot;        // Dir + Add_dir wrapped to 0..0xFFF, compared with the turn step
+    SVECTOR Svec;    // front vector turned by Cdir_y and the super matrix
+
+    Svec = Super_front;
+    Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
+
+    // Direction_ck's 0..0xFFF result is used as returned (LONG), without narrowing
+    switch (Get_axis2((MATRIX*)pEm->pSuper))
+    {
+    case 0:
+        Dir  = Direction_ck(pEm->Pos_x, pEm->Pos_z, pVec->vx, pVec->vz);
+        Dir -= Direction_ck(0, 0, Svec.vx, Svec.vz);
+        break;
+    case 1:
+        Dir  = -Direction_ck(pEm->Pos_x, pEm->Pos_z, pVec->vx, pVec->vz);
+        Dir += Direction_ck(0, 0, Svec.vx, Svec.vz);
+        break;
+    case 2:
+        Dir  = Direction_ck(pEm->Pos_z, pEm->Pos_y, pVec->vz, pVec->vy);
+        Dir -= Direction_ck(0, 0, Svec.vz, Svec.vy);
+        break;
+    case 3:
+        Dir  = -Direction_ck(pEm->Pos_z, pEm->Pos_y, pVec->vz, pVec->vy);
+        Dir += Direction_ck(0, 0, Svec.vz, Svec.vy);
+        break;
+    case 4:
+        Dir  = Direction_ck(pEm->Pos_y, pEm->Pos_x, pVec->vy, pVec->vx);
+        Dir -= Direction_ck(0, 0, Svec.vy, Svec.vx);
+        break;
+    case 5:
+        Dir  = -Direction_ck(pEm->Pos_y, pEm->Pos_x, pVec->vy, pVec->vx);
+        Dir += Direction_ck(0, 0, Svec.vy, Svec.vx);
+        break;
+    }
+
+    Rot = (Dir + Add_dir) & 0xFFF;
+    if (Rot >= Add_dir * 2)
+    {
+        if (Rot <= 0x800)
+        {
+            pEm->Cdir_y += Add_dir;
+        }
+        else
+        {
+            pEm->Cdir_y -= Add_dir;
+        }
+    }
+}
+
+VOID Goto01_super(ENEMY_WORK* pEm, LONG Dir, SHORT Add_dir)
+{
+    LONG Rot;        // Dir + Add_dir wrapped to 0..0xFFF, compared with the turn step
+    SVECTOR Svec;    // front vector turned by Cdir_y and the super matrix
+
+    Svec = Super_front;
+    Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
+
+    // Direction_ck's 0..0xFFF result is used as returned (LONG), without narrowing
+    switch (Get_axis2((MATRIX*)pEm->pSuper))
+    {
+    case 0:
+        Dir = Dir - Direction_ck(0, 0, Svec.vx, Svec.vz);
+        break;
+    case 1:
+        Dir = Direction_ck(0, 0, Svec.vx, Svec.vz) - Dir;
+        break;
+    case 2:
+        Dir = Dir - Direction_ck(0, 0, Svec.vz, Svec.vy);
+        break;
+    case 3:
+        Dir = Direction_ck(0, 0, Svec.vz, Svec.vy) - Dir;
+        break;
+    case 4:
+        Dir = Dir - Direction_ck(0, 0, Svec.vy, Svec.vx);
+        break;
+    case 5:
+        Dir = Direction_ck(0, 0, Svec.vy, Svec.vx) - Dir;
+        break;
+    }
+
+    Rot = (Dir + Add_dir) & 0xFFF;
+    if (Rot >= Add_dir * 2)
+    {
+        if (Rot <= 0x800)
+        {
+            pEm->Cdir_y += Add_dir;
+        }
+        else
+        {
+            pEm->Cdir_y -= Add_dir;
+        }
+    }
+}
+
+VOID Get_parts_world_dir(ENEMY_WORK* pEm, PARTS_W* pParts, SVECTOR* pVec)
+{
+    pVec->vx = pEm->Cdir_x;
+    pVec->vy = pEm->Cdir_y;
+    pVec->vz = pEm->Cdir_z;
+    for (;;)
+    {
+        pVec->vx += pParts->Cdir_x;
+        pVec->vy += pParts->Cdir_y;
+        pVec->vz += pParts->Cdir_z;
+        if (pParts == pEm->pSin_parts_ptr)
+        {
+            break;
+        }
+        pParts = (PARTS_W*)pParts->pOya_parts;
+    }
+}

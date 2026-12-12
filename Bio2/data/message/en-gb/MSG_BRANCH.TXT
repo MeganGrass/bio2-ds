@@ -1,4 +1,4 @@
-# Resident Evil 2 (en-gb): BRANCH messages, the source of Bio2\def\en-gb\MSG_BRANCH.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (en-gb): BRANCH messages, the source of Bio2\locale\en-gb\MSG_BRANCH.H (written by tools\gen_msg.exe).
 
 # The options come in pairs: the even entry is the Japanese text, the odd one the English text.
 

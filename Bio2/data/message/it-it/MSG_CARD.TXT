@@ -1,4 +1,4 @@
-# Resident Evil 2 (it-it): CARD messages, the source of Bio2\def\it-it\MSG_CARD.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (it-it): CARD messages, the source of Bio2\locale\it-it\MSG_CARD.H (written by tools\gen_msg.exe).
 
 @note The code 0x88 is the ordinal sign and 0x95 is 'ì'.
 

@@ -25,29 +25,29 @@
 
 typedef struct
 {
-    char text[72];
-    char insert[100];
-    char detail[120];
+    char text[72];              /* name shown and matched */
+    char insert[100];           /* text written when accepted */
+    char detail[120];           /* description after the name */
     int is_op;                  /* inserting it writes a whole call */
 } Item;
 
 typedef struct
 {
-    int word_start;
-    int word_len;
-    char word[64];
-    int in_comment;
-    int in_preproc;
+    int word_start;             /* offset of the word the caret is in or after */
+    int word_len;               /* its length up to the caret */
+    char word[64];              /* its text */
+    int in_comment;             /* inside a comment */
+    int in_preproc;             /* inside a preprocessor line */
     int call;                   /* inside the parentheses of an opcode call */
-    char op[64];
-    int op_start;
-    int paren;
-    int arg;
-    int nprev;
-    char prev[8][128];
+    char op[64];                /* that opcode */
+    int op_start;               /* offset of the opcode name */
+    int paren;                  /* not set */
+    int arg;                    /* index of the argument the caret is in */
+    int nprev;                  /* number of complete arguments before it */
+    char prev[8][128];          /* their text, last one first */
     int in_cond;                /* inside the parentheses of if / while / for / switch */
-    int after_goto;
-    int depth;                  /* brace depth at the caret */
+    int after_goto;             /* the word follows "goto" */
+    int depth;                 /* brace depth at the caret */
 } Ctx;
 
 static Item* g_items;
@@ -62,10 +62,10 @@ static HFONT g_pbold;
 
 typedef struct
 {
-    wchar_t sig[300];
-    int bold_a, bold_b;
-    wchar_t body[2000];
-    int shown;
+    wchar_t sig[300];           /* first line, the signature */
+    int bold_a, bold_b;         /* range of sig drawn bold */
+    wchar_t body[2000];         /* text under the signature */
+    int shown;                  /* the tip window is visible */
 } Tip;
 
 static Tip g_tip_sig;
@@ -974,7 +974,7 @@ void ed_show_complete(int manual)
 
 typedef struct
 {
-    int a, b;
+    int a, b;                   /* start and end offset of an argument */
 } Range;
 
 static int tm_args(Range* r, int max, int* close_out)

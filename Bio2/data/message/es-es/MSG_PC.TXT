@@ -1,4 +1,4 @@
-# Resident Evil 2 (es-es): PC messages, the source of Bio2\def\es-es\MSG_PC.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (es-es): PC messages, the source of Bio2\locale\es-es\MSG_PC.H (written by tools\gen_msg.exe).
 
 @array pc_mes_data
 

@@ -14,32 +14,32 @@
  */
 
 /*
-    Headers. A decompiled script starts with #include "SCENARIO.H", "SCD_DEF.H" and "SCD_OP.H":
-    SCENARIO.H (Bio2\def) and SCD_DEF.H (tools\scd) hold the named constants, SCD_OP.H (tools\scd)
-    the prototype of every opcode. The tool reads them: every object-like #define becomes a name the compiler
-    accepts and the decompiler prints, and a "// @scd <group> <enum|flags>" line above a block of
-    defines makes the block a group the decompiler uses for the operands that take it (Cmp
-    operators, flag banks, members ...). Editing a header changes the names in the next decompile.
-    A value without a name stays a number; every number is valid in place of a name.
+    Headers. A decompiled script starts with #include "SCD_DEF.H" and "SCD_OP.H". SCD_DEF.H (tools\scd)
+    includes the game headers that hold the named constants (Bio2\sce\SCE_*.H, Bio2\flag\FLAG_*.H,
+    Bio2\input\PAD_DEF.H); SCD_OP.H (tools\scd) holds the prototype of every opcode. An #include "SCENARIO.H"
+    in a script is accepted and ignored. Every object-like #define of these headers becomes a name the
+    compiler accepts and the decompiler prints, and a "// @scd <group> <enum|flags>" line above a block of
+    defines makes the block a group the decompiler uses for the operands that take it (Cmp operators, flag
+    banks, members ...). A value without a name stays a number; every number is valid in place of a name.
 
-    Flag bits. Ck, Set and the bit operand of a SCE_FLAG_CHG area take a bit index counted from the
-    most significant bit of the flag word, while FLAG.H names masks. The decompiler prints a named
-    bit as BIT(mask name), for example Ck(FLAG_SYSTEM, BIT(SYS_ALT_DATA_SET), OFF); the
-    compiler evaluates BIT() as the constant expression 31 - log2(mask), so a number, BIT(0x40) and
-    BIT(SYS_ALT_DATA_SET) are interchangeable, and SCD_DEF.H defines BIT the same way for a C
-    compiler. The names of FLAG_ZAPPING (ZAPPING_EVENT_n) are indexes already. The compiler refuses
-    a mask name outside BIT() and a name that belongs to another bank than the operand's. The
-    scd_flag_* functions are the interface for a front end.
+    Flag bits. Ck, Set and the bit operand of a SCE_FLAG_CHG area take a bit index counted from the most
+    significant bit of the flag word, while the Bio2\flag\FLAG_*.H headers name masks. The decompiler prints
+    a named bit as BIT(mask name), for example Ck(FLAG_SYSTEM, BIT(SYS_WESTERN_VER), OFF); the compiler
+    evaluates BIT() as the constant expression 31 - log2(mask), so a number, BIT(0x40) and
+    BIT(SYS_WESTERN_VER) are interchangeable, and SCD_DEF.H defines BIT the same way for a C compiler. The
+    names of FLAG_ZAPPING (ZAPPING_EVENT_n) are indexes already. The compiler refuses a mask name outside
+    BIT() and a name that belongs to another bank than the operand's. The scd_flag_* functions are the
+    interface for a front end.
 
-    A header is searched in the directory of the file being compiled or decompiled, then in each
-    -I directory, then in ..\..\Bio2\def relative to the directory of scd.exe, then in the directory
-    of scd.exe (tools\scd). Nested #include lines of a header are followed the same way; SCD_DEF.H
-    names the Bio2\def headers by their path relative to tools\scd.
+    A header is searched in the directory of the file being compiled or decompiled, then in each -I
+    directory, then in the default directory (the command line sets ..\..\Bio2\locale relative to scd.exe),
+    then in the directory of scd.exe (tools\scd). Nested #include lines are followed the same way; SCD_DEF.H
+    names the game headers by their path relative to tools\scd.
 
-    -c checks the SCD_OP.H it finds against the opcode table and warns about an opcode whose
-    declared return type or number of parameters differs from what the compiler takes, and about
-    an opcode without a declaration. -g writes the exact declaration list of the opcode table and
-    -v (and -t) require the declarations of SCD_OP.H, comments aside, to be exactly that list.
+    Compiling checks the SCD_OP.H it finds against the opcode table and warns about an opcode whose declared
+    return type or number of parameters differs from what the compiler takes, and about an opcode without a
+    declaration. -g writes the exact declaration list of the opcode table; -v and -t require the
+    declarations of SCD_OP.H, comments aside, to be exactly that list.
 */
 
 /*
@@ -110,25 +110,20 @@ typedef unsigned int UINT;
 
 /* ------------------------------------------------------------------ utilities */
 
-/*
-    The last error of the failing call. g_e holds the parts (message, file, position of the token the
-    message is about), g_err the same as one line, "file:line: message". fail() records an error that
-    has no position; err_at() and perr() record one that has.
-*/
 typedef struct
 {
-    char msg[400];
-    char file[260];
-    int line;
-    int col;
-    int len;
-    int hint_line;
-    int hint_col;
+    char msg[400];   // message text
+    char file[260];  // source label or header path
+    int line;        // 1-based line of the token the message is about
+    int col;         // 1-based column of that token
+    int len;         // length of that token in bytes
+    int hint_line;   // end of the token before it, where a missing ';' or ')' belongs
+    int hint_col;    // column of that end
 } ErrRec;
 
-static ErrRec g_e;
-static char g_err[640];
-static unsigned g_serial;       /* counts the errors recorded, to tell a new one from one already reported */
+static ErrRec g_e;          // last error of the failing call; fail() records one without a position, err_at() and perr() one with it
+static char g_err[640];     // the same as one line, "file:line: message"
+static unsigned g_serial;   // counts the errors recorded, to tell a new one from one already reported
 
 static void err_clear(void)
 {
@@ -572,9 +567,9 @@ static void sink_warn(const char* file, int line, const char* fmt, ...)
 
 typedef struct ArBlk
 {
-    struct ArBlk* next;
-    size_t used;
-    size_t cap;
+    struct ArBlk* next;  // previous block
+    size_t used;         // bytes used
+    size_t cap;          // bytes available
 } ArBlk;
 
 static ArBlk* g_arena;
@@ -664,24 +659,24 @@ static void api_recover(void)
 
 typedef struct
 {
-    int off;
-    int size;
-    char kind;
-    int cv;
-    int use;
-    char name[24];
+    int off;        // offset in the record
+    int size;       // 1 or 2 bytes
+    char kind;      // u, s, x or e as in op_spec
+    int cv;         // value of an implicit byte (kind x)
+    int use;        // 1 + index into g_use, 0 when no naming rule applies
+    char name[24];  // operand name
 } Field;
 
 #define MAX_FIELD   40
 
 typedef struct
 {
-    int valid;
-    int op;
-    int len;
-    int nf;
-    char name[28];
-    Field f[MAX_FIELD];
+    int valid;           // the opcode exists
+    int op;              // opcode byte
+    int len;             // record bytes
+    int nf;              // number of fields
+    char name[28];       // opcode name
+    Field f[MAX_FIELD];  // fields
 } OpInfo;
 
 static OpInfo g_ops[256];
@@ -945,7 +940,7 @@ static const OpInfo* find_op(const char* name)
 
 /*
     Symbols for the expression evaluator. Every object-like #define of the headers a script
-    includes (SCENARIO.H, SCD_DEF.H and what they include) is a symbol, and so is every #define and
+    includes (SCD_DEF.H and what it includes) is a symbol, and so is every #define and
     enum of the source being compiled. A symbol defined later shadows an earlier one of the same
     name. Symbols from headers stay for the whole run; the ones from a source are dropped before
     the next source is compiled. A header symbol that was declared under a "// @scd <group>" tag
@@ -954,9 +949,9 @@ static const OpInfo* find_op(const char* name)
 
 typedef struct
 {
-    char name[48];
-    long val;
-    int grp;
+    char name[48];  // symbol name
+    long val;       // value
+    int grp;        // group index, -1 for none
 } Sym;
 
 #define SYM_HASH    65536
@@ -1057,7 +1052,6 @@ static int sym_find(const char* name, long* val)
     return 1;
 }
 
-
 /*
     Script function names. sce_init -> init block 0, sce_init_NN -> init block NN,
     sce_event_NN -> event block NN. Returns the block (0 init, 1 event) or -1.
@@ -1096,28 +1090,27 @@ enum
     T_PRAGMA
 };
 
-/* A token. line and col (1-based) are where it starts in the source text, len its length there. */
 typedef struct
 {
-    int kind;
-    long val;
-    int line;
-    int col;
-    int len;
-    char s[72];
+    int kind;    // T_*
+    long val;    // value of a number
+    int line;    // 1-based line where the token starts
+    int col;     // 1-based column where it starts
+    int len;     // length in the source
+    char s[72];  // token text, cut at 71 characters
 } Tok;
 
 typedef struct Cc Cc;
 
 typedef struct
 {
-    Tok* t;
-    int n;
-    int cap;
-    int pos;
-    int depth;
-    const char* file;
-    Cc* cc;
+    Tok* t;            // tokens
+    int n;             // token count
+    int cap;           // capacity of t
+    int pos;           // current token
+    int depth;         // nesting of the expression or statement being parsed
+    const char* file;  // label used in diagnostics
+    Cc* cc;            // compile state, NULL when not compiling
 } Ps;
 
 static void tok_add(Ps* p, int kind, long val, int line, int col, const char* s, int slen)
@@ -1181,10 +1174,16 @@ static void lex_abort(Ps* p)
 }
 
 /*
-    Splits source text into tokens. Comments and preprocessor lines other than #define and #pragma are
-    dropped. line and col0 are the position of the first character of src; the body of a #define is
-    lexed by a nested call that starts at the column of the body.
-*/
+    splits source text into tokens; comments and preprocessor lines other than #define and #pragma are
+    dropped, and the body of a #define is lexed by a nested call that starts at the column of the body
+
+    src      source text
+    p        receives the tokens
+    line     line number of the first character of src
+    col0     column of the first character of src
+    file     label used in diagnostics
+    returns  0, or -1 with the error in g_e
+ */
 static int lex_text(const char* src, Ps* p, int line, int col0, const char* file)
 {
     const char* c = src;
@@ -1442,11 +1441,10 @@ static int expect_p(Ps* p, const char* s)
 
 /*
     Ck, Set and the SCE_FLAG_CHG area count the bits of a flag word from the most significant
-    end: index n selects the mask 0x80000000 >> n. The names of FLAG.H are masks, so a script
+    end: index n selects the mask 0x80000000 >> n. The names of Bio2\flag\FLAG_*.H are masks, so a script
     writes BIT(mask) to get the index, and BIT is the same conversion as these two functions.
 */
 
-/* The index of a mask that has exactly one of its 32 bits set; -1 for any other value. */
 int scd_bit_of_mask(unsigned long mask)
 {
     UINT u = (UINT)(mask & 0xFFFFFFFFUL);
@@ -1462,7 +1460,6 @@ int scd_bit_of_mask(unsigned long mask)
     return n;
 }
 
-/* The mask of bit index 0..31; 0 for an index of another word. */
 unsigned long scd_mask_of_bit(int bit)
 {
     return bit >= 0 && bit < 32 ? (unsigned long)(0x80000000U >> bit) : 0UL;
@@ -1659,28 +1656,22 @@ static int ex_const(Ps* p, long* out)
 /* ------------------------------------------------------------ constant headers */
 
 /*
-    The named constants come from the headers a script includes. Reading a header means: follow
-    "#include" lines, take every object-like "#define NAME <constant expression>" as a symbol
-    (anything else, such as a function-like macro or a cast, is skipped), and honour the
-    "// @scd <group> <enum|flags>" tag lines that put the defines below them in a group. Include
-    guards and #if lines are ignored, so every define of a header is seen once (when a name is
-    defined in both branches of a conditional, the later define wins). A header is identified by
-    its base name, so two headers of the same name in different directories count as one. "//" and
-    "/*" inside string or character literals are not recognised; the headers contain none.
-
-    A header is found in the directory of the including file (for the source being compiled or
-    decompiled, the directory of that file), then in each -I directory, then in the default
-    directory (..\..\Bio2\def relative to the directory of scd.exe), then in the tool directory
-    (the directory of scd.exe).
+    Reading a header: follow "#include" lines, take every object-like "#define NAME <constant expression>"
+    as a symbol (anything else, such as a function-like macro or a cast, is skipped), and honour the
+    "// @scd <group> <enum|flags>" tag lines that put the defines below them in a group. Include guards and
+    #if lines are ignored, so every define of a header is seen once (of two defines of a name in both
+    branches of a conditional, the later wins). A header is identified by its base name, so two headers of
+    the same name in different directories count as one. "//" and "/*" inside string or character literals
+    are not recognised; the headers contain none. The search path is described at the top of this file.
 */
 
 typedef struct
 {
-    char name[28];
-    int flags;
-    int* mem;
-    int n;
-    int cap;
+    char name[28];  // group name
+    int flags;      // 1 for a flags group
+    int* mem;       // symbol indexes of the members
+    int n;          // member count
+    int cap;        // capacity of mem
 } Group;
 
 #define MAX_GROUP   64
@@ -1690,8 +1681,8 @@ typedef struct
 
 typedef struct
 {
-    char path[MAX_PATH_S];
-    long long mtime;
+    char path[MAX_PATH_S];  // full path
+    long long mtime;        // modification time when it was read
 } HFile;
 
 static Group g_grp[MAX_GROUP];
@@ -1705,8 +1696,8 @@ static HFile g_hfile[MAX_LOADED];
 static int g_nloaded;
 static char g_oppath[MAX_PATH_S];
 static int g_opchecked;
-static int g_finished = -1; /* g_nloaded at the last finish_headers, -1 before the first */
-static int g_hdr_gen;       /* changes whenever the header symbols change */
+static int g_finished = -1;     // g_nloaded at the last finish_headers, -1 before the first
+static int g_hdr_gen;           // changes whenever the header symbols change
 
 static int group_find(const char* name)
 {
@@ -1750,12 +1741,11 @@ static void group_add(int g, int sym)
     gp->mem[gp->n++] = sym;
 }
 
-/* A logical line of a header with its comments removed, and the text of a "@scd" tag line. */
 typedef struct
 {
-    char* text;
-    char* tag;
-    int line;
+    char* text;  // the line with comments removed, continuation lines joined
+    char* tag;   // text after '// @scd ' when the line is a tag line, else NULL
+    int line;    // first physical line
 } HLine;
 
 static char* dup_str(const char* s, size_t n)
@@ -2393,12 +2383,15 @@ static int decl_params(const char* d, char* name, size_t cap, char* ret, size_t 
 }
 
 /*
-    Checks SCD_OP.H against the opcode table. exact = 1 compares the declarations line by line
-    with the list the tool generates (scd -g); exact = 0 only compares what a call needs: the
-    return type and the number of parameters of every opcode, and that no opcode is missing.
-    Reports one diagnostic per problem (at most 8 in exact mode) to the current sink and returns the
-    number of problems, -1 if the file is unreadable.
-*/
+    checks SCD_OP.H against the opcode table; reports one diagnostic per problem (at most 8 in exact
+    mode) to the current sink
+
+    path     the SCD_OP.H
+    exact    1: compare the declarations line by line with the list of scd -g; 0: compare only the return type
+             and parameter count of every opcode, and that no opcode is missing
+    ndecl    receives the number of declarations found
+    returns  number of problems, -1 if the file is unreadable
+ */
 static int op_header_check(const char* path, int exact, int* ndecl)
 {
     int nd = 0;
@@ -2492,9 +2485,15 @@ static int op_header_check(const char* path, int exact, int* ndecl)
 }
 
 /*
-    Loads the headers named by the "#include" lines of a source text. A header that cannot be found is
-    an error at its include line; every include line is tried, the first failure is left in g_e.
-*/
+    loads the headers named by the "#include" lines of a source text; every include line is tried and a
+    header that cannot be found is an error at its include line (the first one is left in g_e)
+
+    src      source text
+    srcdir   directory searched first (NULL: search path only)
+    file     label used in diagnostics
+    dg       receives one diagnostic per header not found (may be NULL)
+    returns  0, or -1 when a header was not found
+ */
 static int load_includes_from_source(const char* src, const char* srcdir, const char* file, ScdDiagList* dg)
 {
     const char* c = src;
@@ -2539,7 +2538,7 @@ static int load_includes_from_source(const char* src, const char* srcdir, const 
                         name[k++] = *t++;
                     }
                     name[k] = 0;
-                    if (load_header_file(name, srcdir, 0) < 0)
+                    if (strcmp(name, "SCENARIO.H") != 0 && load_header_file(name, srcdir, 0) < 0)
                     {
                         if (rc == 0)
                         {
@@ -2572,27 +2571,27 @@ static int load_includes_from_source(const char* src, const char* srcdir, const 
 
 typedef struct
 {
-    UCHAR* d;
-    int len;
-    int present;
-    int boff;           /* offset in the assembled block, set by assemble_block */
-    int line;           /* line and column of the function name, line of its closing brace */
-    int col;
-    int line_last;
+    UCHAR* d;       // script bytes
+    int len;        // size of d
+    int present;    // defined in the source
+    int boff;       // offset in the assembled block, set by assemble_block
+    int line;       // line of the function name
+    int col;        // column of the function name
+    int line_last;  // line of the closing brace
 } Scr;
 
 typedef struct
 {
-    Scr s[MAX_SCR];
-    int count;
-    UCHAR* pad;
-    int padlen;
-    int has_pad;
+    Scr s[MAX_SCR];  // scripts by table index
+    int count;       // highest index + 1
+    UCHAR* pad;      // bytes after the last script
+    int padlen;      // size of pad
+    int has_pad;     // the source states the pad
 } Blk;
 
 typedef struct
 {
-    Blk b[2];
+    Blk b[2];  // init block, event block
 } Prog;
 
 static void prog_free(Prog* pr)
@@ -2612,41 +2611,37 @@ static void prog_free(Prog* pr)
 
 typedef struct
 {
-    char name[48];
-    int pos;
+    char name[48];  // label
+    int pos;        // offset in the script
 } Lbl;
 
 typedef struct
 {
-    char name[48];
-    int at;
-    int base;
-    int line;
-    int col;
-    int len;
+    char name[48];  // label
+    int at;         // offset of the operand to patch
+    int base;       // offset the jump is relative to
+    int line;       // line of the label token
+    int col;        // column of the label token
+    int len;        // length of the label token
 } Fix;
 
 typedef struct
 {
-    Buf out;
-    int nlbl;
-    int nfix;
-    int map0;           /* first statement map entry of this function */
+    Buf out;   // bytes of the script so far
+    int nlbl;  // labels defined in g_lbl
+    int nfix;  // gotos to patch in g_fix
+    int map0;  // first statement map entry of this function
 } Fn;
 
-/*
-    What one compile collects besides the bytes. With dg set, an error in a function is recorded and
-    the compile goes on with the next function; without it the first error ends the compile.
-*/
 struct Cc
 {
-    ScdDiagList* dg;
-    int nerr;
-    unsigned last_serial;
-    int want_map;
-    ScdMapEntry* map;
-    int nmap;
-    int capmap;
+    ScdDiagList* dg;       // diagnostics; when set an error in a function is recorded and the compile goes on, else the first error ends it
+    int nerr;              // errors recorded
+    unsigned last_serial;  // g_serial at the last recorded error
+    int want_map;          // 1 to fill map
+    ScdMapEntry* map;      // statement positions in source order
+    int nmap;              // entries in map
+    int capmap;            // capacity of map
 };
 
 static Lbl g_lbl[MAX_LBL];
@@ -3448,9 +3443,12 @@ static int parse_pad(Ps* p, Prog* pr, int blk)
 }
 
 /*
-    With a diagnostic list the error of the last failing function is kept as a diagnostic and the compile
-    goes on after the damaged function or #define; returns 1 when it may go on, 0 when it must stop.
-*/
+    keeps the error of the last failing function as a diagnostic so that the compile goes on after the
+    damaged function or #define; needs a diagnostic list in the compile state
+
+    p        parse state
+    returns  1 when the compile may go on, 0 when it must stop
+ */
 static int cc_recover(Ps* p)
 {
     Cc* cc = p->cc;
@@ -3470,9 +3468,14 @@ static int cc_recover(Ps* p)
 }
 
 /*
-    Compiles source text into the scripts of a Prog. Returns 0, or -1 when an error was found (the first
-    one is in g_e; with cc->dg set every error is also in that list).
-*/
+    compiles source text into the scripts of a Prog
+
+    src      source text
+    file     label used in diagnostics
+    pr       receives the scripts
+    cc       compile state; with cc->dg set every error is also in that list (NULL: no map, no list)
+    returns  0, or -1 when an error was found (the first one is in g_e)
+ */
 static int compile_source(const char* src, const char* file, Prog* pr, Cc* cc)
 {
     Ps p;
@@ -3799,21 +3802,21 @@ static int assemble_block(Blk* b, Buf* out)
 
 typedef struct
 {
-    int pos;
-    int op;
-    int len;
-    int logic;
+    int pos;    // offset of the opcode
+    int op;     // opcode byte
+    int len;    // record bytes
+    int logic;  // 0 for && before the term, 1 for ||
 } Term;
 
 typedef struct
 {
-    int pos;
-    int op;
-    int len;
-    int canon;
-    int nterm;
-    int condlen;
-    Term term[MAX_TERM];
+    int pos;              // offset of the opcode
+    int op;               // opcode byte
+    int len;              // record bytes
+    int canon;            // 1 when the implicit bytes have their canonical values
+    int nterm;            // terms of the condition (While, Edwhile)
+    int condlen;          // condition bytes (While, Edwhile)
+    Term term[MAX_TERM];  // the terms
 } Insn;
 
 static int field_val(const UCHAR* d, const Field* f, int pos)
@@ -3939,9 +3942,17 @@ static int insn_target(const UCHAR* d, const Insn* in)
 }
 
 /*
-    Decode [s, e) into instructions. With until_term, e is only a limit: the script ends at the
-    first Evt_end that lies at or beyond every branch target seen so far.
-*/
+    decodes [s, e) into instructions
+
+    d           script bytes
+    s           first offset
+    e           end offset; only a limit with until_term
+    until_term  1: the script ends at the first Evt_end at or beyond every branch target seen so far
+    out         receives the instructions (release with free)
+    nout        receives their number
+    endpos      receives the offset after the last instruction
+    returns     0, or -1 with the error in g_e
+ */
 static int decode_script(const UCHAR* d, int s, int e, int until_term, Insn** out, int* nout, int* endpos)
 {
     int cap = 64;
@@ -4011,35 +4022,35 @@ typedef struct Node Node;
 
 typedef struct
 {
-    Node** a;
-    int n;
-    int cap;
-    int endpos;
+    Node** a;    // nodes
+    int n;       // count
+    int cap;     // capacity of a
+    int endpos;  // offset where the list ends
 } NList;
 
 struct Node
 {
-    int kind;
-    int pos;
-    int ins;
-    long val;
-    int target;
-    int nterm;
-    int has_else;
-    Term term[MAX_TERM];
-    NList body;
-    NList els;
+    int kind;             // N_*
+    int pos;              // offset of the first opcode
+    int ins;              // instruction index (N_OP, N_RAW, N_GOTO, N_GOTOX)
+    long val;             // For count, Switch value or Case value
+    int target;           // branch target offset
+    int nterm;            // terms of the condition
+    int has_else;         // the If has an else branch
+    Term term[MAX_TERM];  // terms of the condition (If, While, Do)
+    NList body;           // statements
+    NList els;            // else branch
 };
 
 typedef struct
 {
-    const UCHAR* d;
-    Insn* ins;
-    int n;
-    int i;
-    int ntgt;
-    int depth;
-    int tgt[1024];
+    const UCHAR* d;  // script bytes
+    Insn* ins;       // instructions
+    int n;           // instruction count
+    int i;           // next instruction
+    int ntgt;        // goto targets recorded
+    int depth;       // nesting level
+    int tgt[1024];   // goto target offsets
 } PS;
 
 static Node* node_new(int kind, int pos)
@@ -4414,13 +4425,13 @@ static int parse_seq_(PS* s, NList* out, int limit)
 
 typedef struct
 {
-    Buf* out;
-    const UCHAR* d;
-    int base;
-    int blk;
-    int nscr[2];
-    PS* ps;
-    char done[1024];
+    Buf* out;         // text being written
+    const UCHAR* d;   // script bytes
+    int base;         // offset of the script start; label numbers are relative to it
+    int blk;          // 0 init, 1 event
+    int nscr[2];      // scripts in the init and event block
+    PS* ps;           // parse state
+    char done[1024];  // labels already written, by index into ps->tgt
 } PR;
 
 static int is_target(const PR* pr, int pos)
@@ -4496,14 +4507,13 @@ static void label_before(PR* pr, int pos, int indent, int at_end)
         SEWORK  Se_on Work_type: a work kind | (number << 8)
         SEEDT   Se_on EDT: a sound number | (the on value << 8), the 3D flag
         DOOR    Door_type: a door model, | NOBU2
-        BIT     the bit index of Ck and Set: BIT(name) of the FLAG.H mask, or a ZAPPING_EVENT_n
+        BIT     the bit index of Ck and Set: BIT(name) of the FLAG_*.H mask, or a ZAPPING_EVENT_n
                 name for FLAG_ZAPPING
         AOT     the payload of a SCE_FLAG_CHG trigger area (bank, bit, Set operator)
 
-    A value that no name covers stays a number, and so does every negative value of a signed
-    operand. Names are only printed; the compiler resolves them like any other symbol, and every
-    decompiled script is compiled again before it is written, so a name that did not give the
-    same bytes would turn into a raw script instead of a wrong name.
+    A value that no name covers stays a number, and so does every negative value of a signed operand.
+    Every decompiled script is compiled again before it is written, so a name that did not give the
+    same bytes turns the script into raw(...) instead of a wrong name.
 */
 
 enum
@@ -4525,10 +4535,10 @@ enum
 
 typedef struct
 {
-    const char* ops;
-    const char* field;
-    const char* group;
-    int rule;
+    const char* ops;    // comma-separated opcode names
+    const char* field;  // operand name
+    const char* group;  // constant group, NULL when the rule names its own
+    int rule;           // R_*
 } ParamUse;
 
 #define AOT_ALL     "Aot_set,Aot_set_4p,Door_aot_set,Door_aot_set_4p,Item_aot_set,Item_aot_set_4p,Item_aot_set2,Aot_reset"
@@ -4658,7 +4668,7 @@ static void bind_uses(void)
 }
 
 /*
-    Flag bit names. FLAG.H names the bits of the flag banks as masks, and the headers carry no group
+    Flag bit names. Bio2\flag\FLAG_*.H names the bits of the flag banks as masks and carries no group
     tags for them, so they are found by prefix. A row of g_flagrows says which bank the names of one
     prefix belong to and where the mask sits in the bank word:
 
@@ -4673,15 +4683,15 @@ static void bind_uses(void)
 
     A script writes a mask name as BIT(name), or BIT(name << 16) for the high half of a word, so that
     the argument of BIT is always the mask of the 32-bit word. The bank numbers come from FLAG_BANK
-    in SCENARIO.H. The other banks have no row here and stay numeric.
+    in Bio2\sce\SCE_FLAG.H. The other banks have no row here and stay numeric.
 */
 #define SHIFT_INDEX (-1)
 
 typedef struct
 {
-    const char* bank;
-    const char* prefix;
-    int shift;
+    const char* bank;    // FLAG_BANK member of the bank
+    const char* prefix;  // prefix of its bit names
+    int shift;           // 0, 16 for the high half of the word, SHIFT_INDEX for index names
 } FlagRow;
 
 static const FlagRow g_flagrows[] = {
@@ -4702,7 +4712,7 @@ static const FlagRow g_flagrows[] = {
 static int g_bitsym[MAX_BANK][MAX_BITS];
 static unsigned char g_bitrow[MAX_BANK][MAX_BITS];
 
-/* The bank and bit index of a FLAG.H name, from the row of its prefix. */
+/* The bank and bit index of a FLAG_*.H name, from the row of its prefix. */
 static int flag_sym_bit(int si, int row, int* bank, int* bit)
 {
     const FlagRow* r = &g_flagrows[row];
@@ -4812,15 +4822,8 @@ static void finish_headers(void)
     g_hdr_gen++;
 }
 
-/*
-    Public interface for the flag bit names (also used by the front end). The names are those of the
-    headers the last scd_load_headers or compile read. A bank is a number of group FLAG_BANK, a bit is the index
-    that Ck and Set take (0-31 counted from the most significant bit of a word; 0-63 for FLAG_ZAPPING).
-*/
-
 static int load_emit_headers(const char* dir);
 
-/* Loads SCENARIO.H, SCD_DEF.H (with FLAG.H) and SCD_OP.H; returns how many could not be found. */
 int scd_load_headers_ex(const char* dir, ScdDiagList* dg)
 {
     int missing;
@@ -4839,11 +4842,6 @@ int scd_load_headers(const char* dir)
     return scd_load_headers_ex(dir, NULL);
 }
 
-/*
-    The text that names a bit of a bank in a script: "BIT(STAT_CINESCO)", "BIT(ROOM_PF_LANDED << 16)",
-    or "ZAPPING_EVENT_5" for a bank whose names are indexes. Returns 1, or 0 (out untouched) when the
-    bit has no name.
-*/
 int scd_flag_bit_name(int bank, int bit, char* out, size_t cap)
 {
     int si;
@@ -4871,12 +4869,6 @@ int scd_flag_bit_name(int bank, int bit, char* out, size_t cap)
     return found;
 }
 
-/*
-    Resolves a FLAG.H name (SYS_*, STAT_*, STOP_*, MESS_*, ROOM_EF_*, ROOM_PF_*, ZAPPING_EVENT_*) to its bank
-    and bit index. *shift is the left shift a script applies to the name inside BIT() (0, or 16 for
-    ROOM_PF_*), or -1 for a name that is already an index (ZAPPING_EVENT_*) and is written without
-    BIT. Returns 1, or 0 for any other name.
-*/
 int scd_flag_name_bit(const char* name, int* bank, int* bit, int* shift)
 {
     int row;
@@ -4890,10 +4882,6 @@ int scd_flag_name_bit(const char* name, int* bank, int* bit, int* shift)
     return row >= 0;
 }
 
-/*
-    Lists the names of a bank (bank -1: all banks) into out; returns how many exist (at most max are
-    stored). mask is the mask of the 32-bit word (0x80000000 >> bit), 0 for the index names.
-*/
 int scd_flag_names(int bank, ScdFlagName* out, int max)
 {
     int i;
@@ -5021,10 +5009,15 @@ static void put_num(Buf* b, long v)
 }
 
 /*
-    A group of one-bit flags and one mask that holds a number: the flags set in v OR'ed with the
-    number. Only when the first flag of the group is set, because the game does not read the number
-    without it. Returns 0 when v has a bit that no member covers.
-*/
+    names a value of a group of one-bit flags and one mask that holds a number: the flags set in v OR'ed
+    with the number; only when the first flag of the group is set, because the game does not read the number
+    without it
+
+    g        group index
+    v        value
+    out      receives the text
+    returns  1, or 0 when v has a bit that no member covers
+ */
 static int name_flagnum(int g, UINT v, Buf* out)
 {
     UINT rest = v;
@@ -5064,9 +5057,9 @@ static int name_flagnum(int g, UINT v, Buf* out)
 
 typedef struct
 {
-    const UCHAR* d;
-    int pos;
-    const OpInfo* o;
+    const UCHAR* d;   // record bytes
+    int pos;          // offset of the record
+    const OpInfo* o;  // opcode
 } FCtx;
 
 static int field_val(const UCHAR* d, const Field* f, int pos);
@@ -5111,10 +5104,14 @@ static int tok_is(const Ps* p, int ahead, int kind, const char* s)
 }
 
 /*
-    The bank an operand that carries a bit index belongs to: the Flag operand of Ck and Set, or the
-    Data0 operand of a SCE_FLAG_CHG area. Returns 0 when the operand is no flag bit or the bank is
-    not known.
-*/
+    finds the bank an operand that carries a bit index belongs to: the Flag operand of Ck and Set, or the
+    Data0 operand of a SCE_FLAG_CHG area
+
+    c        record being read
+    rule     R_BIT or R_AOTBIT
+    bank     receives the bank
+    returns  1 when the operand is a flag bit and the bank is known, else 0
+ */
 static int bit_bank(const FCtx* c, int rule, int* bank)
 {
     if (rule == R_BIT)
@@ -5125,10 +5122,16 @@ static int bit_bank(const FCtx* c, int rule, int* bank)
 }
 
 /*
-    The compiler side of the flag bit names, called before the constant expression of such an operand
-    is read. A FLAG.H mask name outside BIT() would silently become a wrong index, so it is refused,
-    and so is a name of another bank than the operand's.
-*/
+    checks an operand that carries a bit index before its constant expression is read; a FLAG_*.H mask name
+    outside BIT() would silently become a wrong index, so it is refused, and so is a name of another bank than
+    the operand's
+
+    p        parse state, at the operand
+    o        opcode
+    rec      record bytes written so far
+    f        operand
+    returns  0, or -1 with the error in g_e
+ */
 static int check_flag_arg(Ps* p, const OpInfo* o, const UCHAR* rec, const Field* f)
 {
     const ParamUse* u = &g_use[f->use - 1];
@@ -5595,12 +5598,12 @@ static void print_list(PR* pr, NList* l, int indent)
 
 typedef struct
 {
-    int valid;
-    int start;
-    int end;
-    int n;
-    int off[MAX_SCR + 1];
-    int last_bad;
+    int valid;             // the table was read
+    int start;             // offset of the block
+    int end;               // end of the region
+    int n;                 // scripts
+    int off[MAX_SCR + 1];  // script offsets; off[n] is the end of the last script
+    int last_bad;          // the last script has no terminating Evt_end
 } BMap;
 
 static int scan_block(const UCHAR* d, int start, int end, BMap* m)
@@ -5677,9 +5680,9 @@ static int plausible_table(const UCHAR* d, int start, int end)
 
 typedef struct
 {
-    int pscdx;
-    int pscd;
-    int bend;
+    int pscdx;  // header +0x48: init block
+    int pscd;   // header +0x4C: event block
+    int bend;   // end of the event block
 } RdtInfo;
 
 static int is_rdt(const UCHAR* d, long n)
@@ -5771,10 +5774,10 @@ static int rdt_regions(const UCHAR* d, long n, int reg[2][2])
 
 typedef struct
 {
-    int scripts;
-    int raw;
-    int n_raw_names;
-    char raw_names[64][32];
+    int scripts;             // scripts written
+    int raw;                 // scripts written as raw(...)
+    int n_raw_names;         // entries in raw_names
+    char raw_names[64][32];  // names of the first 64 raw scripts
 } Stats;
 
 static void print_raw_function(Buf* out, const char* name, const UCHAR* d, int s, int e)
@@ -5888,7 +5891,7 @@ static void decompile_script(const UCHAR* d, int blk, int idx, int s, int e, con
 }
 
 /* The headers every decompiled script includes, in the order they are written and loaded. */
-static const char* const g_emit_inc[] = {"SCENARIO.H", "SCD_DEF.H", "SCD_OP.H"};
+static const char* const g_emit_inc[] = {"SCD_DEF.H", "SCD_OP.H"};
 
 static void print_includes(Buf* out)
 {
@@ -5969,7 +5972,6 @@ static int decompile_regions(const UCHAR* d, const int reg[2][2], const char* sr
     return 0;
 }
 
-
 /* ------------------------------------------------------------------- splice */
 
 int scd_checksum8(const unsigned char* d, long n)
@@ -5995,9 +5997,16 @@ int scd_format_floc(const char* name, const ScdSpliceInfo* info, char* out, size
 }
 
 /*
-    Builds the new RDT: the head up to the SCD, the two blocks, the old tail. Every header offset and
-    Omodel pointer at or beyond the old block end moves by the size change and pScd is recomputed.
-*/
+    builds the new RDT: the head up to the SCD, the two blocks, the old tail; every header offset and
+    Omodel pointer at or beyond the old block end moves by the size change and pScd is recomputed
+
+    base     the RDT
+    bn       size of base in bytes
+    b1       init block
+    b2       event block
+    out      receives the new RDT
+    returns  0, or -1 when base is not an RDT
+ */
 static int splice_rdt(const UCHAR* base, long bn, const Buf* b1, const Buf* b2, Buf* out)
 {
     RdtInfo r;
@@ -6084,10 +6093,19 @@ static int target_same(const UCHAR* old, long on, UINT v, const UCHAR* nw, long 
 }
 
 /*
-    Checks a spliced RDT against the original without using the splice code: the head differs only in
-    pointer words that moved by the size change, the SCD is the compiled blocks, the tail is byte for
-    byte the old tail, and every pointer still reaches the same bytes it reached before.
-*/
+    checks a spliced RDT against the original without using the splice code: the head differs only in
+    pointer words that moved by the size change, the SCD is the compiled blocks, the tail is the old tail, and
+    every pointer still reaches the same bytes it reached before
+
+    old  original RDT
+    on   size of old in bytes
+    nw   new RDT
+    nn   size of nw in bytes
+    r    layout of old
+    b1   expected init block
+    b2   expected event block
+    si   receives the result
+ */
 static void preserve_check(const UCHAR* old, long on, const UCHAR* nw, long nn, const RdtInfo* r,
                            const Buf* b1, const Buf* b2, ScdSpliceInfo* si)
 {
@@ -6286,8 +6304,6 @@ int scd_preserve_check(const unsigned char* old_rdt, long on, const unsigned cha
 }
 
 /* ------------------------------------------------------------ headers and sources */
-
-/* The headers every decompiled script includes are named in g_emit_inc, above. */
 
 /* Loads what the source includes and makes the header symbols permanent. */
 static int prepare_source(const char* src, const char* file, ScdDiagList* dg)

@@ -13,7 +13,7 @@
  */
 
 /*
-    The dialogs: root folder, unsaved changes, find and plain text. Each is a modeless window over the
+    The dialogs: root folder, unsaved changes, import confirmation, find and plain text. Each is a modeless window over the
     disabled main window (find leaves it enabled), one at a time. In test mode they are placed off the
     screen with the main window and never activated.
 */

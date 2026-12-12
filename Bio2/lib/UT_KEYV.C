@@ -3,10 +3,13 @@
 #include "libsnd_private.h"
 
 /*
-    like SsUtKeyOn but on the caller's voice: _SsVmAlloc is not called, so the voice's priority is
-    left as it was and the other voices are not aged (the voice's own age is still zeroed).
-    returns the voice number, or -1 when _snd_ev_flag is 1, voice is out of range, setup fails or
-    the tone has no VAG
+    like SsUtKeyOn, but on a voice chosen by the caller: _SsVmAlloc is not called, so the voice's priority is kept and
+    the other voices do not age (the voice's own age is zeroed)
+
+    voice                                      voice number, 0-23
+    vabId, prog, tone, note, fine, voll, volr  as in SsUtKeyOn
+    returns                                    voice number, or -1 when _snd_ev_flag is 1, voice is out of range,
+                                               setup fails or the tone has no VAG
  */
 short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
          short fine, short voll, short volr)
@@ -89,7 +92,10 @@ short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
 }
 
 /*
-    key off a voice with _SsVmKeyOffNow.  returns 0, or -1 when busy or voice is out of range
+    key off a voice with _SsVmKeyOffNow
+
+    voice      voice number, 0-23
+    returns    0, or -1 when _snd_ev_flag is 1 or voice is out of range
  */
 short SsUtKeyOffV(short voice)
 {

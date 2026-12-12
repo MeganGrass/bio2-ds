@@ -10,17 +10,20 @@
  */
 
 /*
-    Reads the floc[] table of FILE_LOC.H (Bio2\def\en-us, \ja-jp, \it-it, \de-de, \fr-fr, \es-es and \en-gb, each with LEON and
-    CLAIRE): the size, disc sector and sector checksum the game expects of each file. Cd_read accepts a file only
-    when its size and sum match, so the editor compares them with the room it has built.
+    Reads the floc[] table of FILE_LOC.H (Bio2\locale\<locale>\LEON and \CLAIRE for en-us, ja-jp, it-it, de-de,
+    fr-fr, es-es and en-gb): the size, disc sector and sector checksum the game expects of each file.
+    The game accepts a file only when its size and sum match, so the editor compares them with the room it built.
 
-    A room has the same name on a USA, a Japanese, an Italian, a German, a French, a Spanish and a UK English disc but not always the same
-    bytes or sector, so the table is chosen by the disc the room comes from. The region is taken from, in this
-    order: the disc executable (SLUS_007.48 / .56, SLPS_015.10 / .11, SLES_009.75 / SLES_109.75,
-    SLES_009.74 / SLES_109.74, SLES_009.73 / SLES_109.73, SLES_009.76 / SLES_109.76, SLES_009.72 / SLES_109.72) at the root of the disc folder that holds the file or,
-    failing that, the room it was spliced from; the region setting; the region whose table matches the size
-    and sum of the room as opened, when only one does; and otherwise USA, reported as assumed.
-*/
+    A room has the same name on every regional disc but not always the same bytes or sector, so the table
+    is chosen by the disc the room comes from. The region is taken from, in this order:
+      1. the disc executable at the root of the disc folder that holds the file, else of the room it was
+         spliced from (SLUS_007.48 / .56, SLPS_015.10 / .11, SLES_009.75 / SLES_109.75 Italy,
+         SLES_009.74 / SLES_109.74 Germany, SLES_009.73 / SLES_109.73 France, SLES_009.76 / SLES_109.76
+         Spain, SLES_009.72 / SLES_109.72 UK)
+      2. the region setting
+      3. the only region whose table matches the size and sum of the room as opened
+      4. USA, reported as assumed
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,10 +34,10 @@
 
 typedef struct
 {
-    FlocEnt* v;
-    int n;
-    char path[MAXP];
-    int loaded;
+    FlocEnt* v;      /* entries of the file */
+    int n;           /* number of entries */
+    char path[MAXP]; /* file the entries came from */
+    int loaded;      /* nonzero once path was read, even when it was missing */
 } Table;
 
 /* first index is the region (USA, Japan, Italy, Germany, France, Spain, UK), second the disc (LEON, CLAIRE) */
@@ -117,7 +120,7 @@ static void table_load(Table* t, const char* path)
     fclose(f);
 }
 
-/* The "PLn\RDT\ROOMxxxx.RDT" tail of a path, or the file name when there is no such tail. */
+/* gets the "PLn\RDT\ROOMxxxx.RDT" tail of a path, or the file name when there is none */
 static void tail_of(const char* path, char* out, size_t cap)
 {
     const char* s[3] = {NULL, NULL, NULL};
@@ -150,7 +153,14 @@ static void tail_of(const char* path, char* out, size_t cap)
     }
 }
 
-/* The region (FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK) and disc (1 Leon, 2 Claire) of a disc executable in dir; 0 when there is none. */
+/*
+    looks for a disc executable in a folder
+
+    dir     folder to search
+    region  receives the region (FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK)
+    disc    receives the disc (1 Leon, 2 Claire)
+    returns 1 when an executable is found, 0 when there is none
+ */
 static int exe_in(const char* dir, int* region, int* disc)
 {
     static const struct
@@ -181,7 +191,7 @@ static int exe_in(const char* dir, int* region, int* disc)
     return 0;
 }
 
-/* Looks for a disc executable in the folder of a file and the two above it (<disc>\PLn\RDT\ROOMxxxx.RDT). */
+/* looks for a disc executable in the folder of a file and the two above it (<disc>\PLn\RDT\ROOMxxxx.RDT) */
 static int disc_identity(const char* path, int* region, int* disc)
 {
     char dir[MAXP];
@@ -206,7 +216,17 @@ static int disc_identity(const char* path, int* region, int* disc)
     return 0;
 }
 
-/* The entry of a room in the tables of one region; which is 0 LEON, 1 CLAIRE or -1 for either. */
+/*
+    finds the entry of a room in the tables of one region
+
+    defdir      folder that holds the locale folders
+    region      FLOC_USA .. FLOC_UK
+    which       0 searches LEON, 1 CLAIRE, -1 both
+    tail        room name as tail_of gives it
+    out         receives the entry
+    found_disc  receives 0 for LEON or 1 for CLAIRE
+    returns     1 when found
+ */
 static int find_entry(const char* defdir, int region, int which, const char* tail, FlocEnt* out, int* found_disc)
 {
     int k;
@@ -236,7 +256,7 @@ static int find_entry(const char* defdir, int region, int which, const char* tai
     return 0;
 }
 
-/* The table index of a room: its PLn folder, else the disc number (1 Leon, 2 Claire), else -1. */
+/* gives the table index of a room: from its PLn folder, else from the disc number (1 Leon, 2 Claire), else -1 */
 static int which_disc(const char* tail, int disc)
 {
     if (!_strnicmp(tail, "PL0\\", 4))

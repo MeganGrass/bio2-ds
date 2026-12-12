@@ -5,13 +5,13 @@
 void _SsNoteOn(short sep_no, short seq_no, unsigned char note, unsigned char vol)
 {
     struct SeqStruct* score = &_ss_score[sep_no][seq_no];
-    unsigned short velocity = vol; /* separate zero-extended copy of vol */
-    unsigned char ch = score->unk17; /* current MIDI channel */
+    unsigned short velocity = vol;     // zero-extended copy of vol
+    unsigned char ch = score->unk17;   // current MIDI channel
     unsigned char pan = score->panpot[ch];
 
     if (vol != 0)
     {
-        /* halfword channel-mute mask in the low half of +0x80 */
+        // channel mute mask (low halfword of +0x80): a set bit blocks key-on
         if (((*(short*)&score->unk80 >> ch) & 1) == 0)
         {
             _SsVmKeyOn(sep_no | (seq_no << 8), score->unk26, score->programs[ch], note, velocity, pan);

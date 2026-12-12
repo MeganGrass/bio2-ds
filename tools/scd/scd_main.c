@@ -12,14 +12,14 @@
 /*
     Entry point of scd.exe. The first word of the command line that is not an option decides the mode:
 
-        -d -c -x -i -t -g -v     the command line tool (scd_cli.c), unchanged behaviour and exit codes
+        -d -c -x -i -t -g -v     the command line tool (scd_cli.c)
         --gui-test <script>      the editor driven by a script (scd_test.c)
         nothing, or file names   the editor
 
     The program is linked for the console subsystem so that a shell waits for it and sees its exit code.
     The editor frees the console it was given when it started from Explorer, and starts a detached copy of
     itself when a shell owns the console, so a prompt is not blocked by an open window.
-*/
+ */
 
 #include <windows.h>
 #include <stdio.h>

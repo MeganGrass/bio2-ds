@@ -10,10 +10,10 @@
  */
 
 /*
-    The main window of the editor: menus, toolbar, status bar, splitters, layout, settings, the command
-    dispatcher and the message loop. The document is in scd_doc.c, the editor control in scd_edit.c, the
-    docked panes in scd_panes.c, the dialogs in scd_dlg.c and the automation driver in scd_test.c.
-*/
+    main window of the editor: menus, toolbar, status bar, splitters, layout, settings, the command
+    dispatcher and the message loop; the document is in scd_doc.c, the editor control in scd_edit.c, the
+    docked panes in scd_panes.c, the dialogs in scd_dlg.c and the automation driver in scd_test.c
+ */
 
 #include "scd_gui.h"
 
@@ -39,8 +39,6 @@ static const wchar_t kGutterClass[] = L"ScdGutter";
 
 /* ------------------------------------------------------------------------------- strings */
 
-/* nonzero when s converts to at most cap wide characters including the terminator; u8w and wu8 never cut a string
-   short: a string that does not fit becomes empty, so a path is either whole or refused */
 int u8w_fits(const char* s, int cap)
 {
     int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
@@ -388,12 +386,11 @@ void recent_add(const char* path)
     }
 }
 
-/* The header directory next to the executable: ..\..\Bio2\def. */
 void make_default_def(void)
 {
     char rel[MAXP];
     char full[MAXP];
-    snprintf(rel, sizeof(rel), "%s\\..\\..\\Bio2\\def", A.exe_dir);
+    snprintf(rel, sizeof(rel), "%s\\..\\..\\Bio2\\locale", A.exe_dir);
     if (GetFullPathNameA(rel, sizeof(full), full, NULL))
     {
         snprintf(A.default_def, sizeof(A.default_def), "%s", full);
@@ -486,7 +483,7 @@ void out_clear(void)
 
 static wchar_t g_check_text[64];
 static wchar_t g_st_text[6][160];
-static int g_st_narrow;                 /* the window is too narrow for the encoding part of the status bar */
+static int g_st_narrow;                 // the window is too narrow for the encoding part of the status bar
 
 static void status_parts(void);
 
@@ -519,7 +516,13 @@ void status_set(int part, const char* text)
     }
 }
 
-/* width in pixels of a status bar text */
+/*
+    measures a status bar text in pixels
+
+    w        text
+    f        font, NULL for the UI font
+    returns  width
+ */
 static int status_text_w(const wchar_t* w, HFONT f)
 {
     HDC dc = GetDC(A.status);
@@ -569,7 +572,13 @@ static void commas(long v, char* out, size_t cap)
     out[o] = 0;
 }
 
-/* 1 when the full texts of the size parts leave room for the message part of the status bar */
+/*
+    tests whether the full texts of the size parts leave room for the message part of the status bar
+
+    s3       text of the SCD size part
+    s4       text of the RDT size part
+    returns  1 when they fit
+ */
 static int status_fits(const char* s3, const char* s4)
 {
     wchar_t a[160];
@@ -581,7 +590,6 @@ static int status_fits(const char* s3, const char* s4)
     return dp(130) + dp(90) + dp(90) + dp(28) + status_text_w(a, NULL) + status_text_w(b, NULL) <= rc.right - dp(220);
 }
 
-/* the line and column part: the position of the caret (the end of a selection) in the current text */
 void status_caret(void)
 {
     char b[64];
@@ -910,7 +918,6 @@ static ACCEL kAccel[] = {
     {FVIRTKEY, VK_F1, ID_HELP_OPREF},
 };
 
-/* The command a key press runs, for the automation mode: ctrl and shift say which modifiers are down. */
 int accel_lookup(int vk, int ctrl, int shift)
 {
     int i;

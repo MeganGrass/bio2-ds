@@ -10,24 +10,21 @@
  */
 
 /*
-    Writes the message headers Bio2\def\<locale>\MSG_X.H from the text files Bio2\data\message\<locale>\MSG_X.TXT
-    Runs at the start of every `make` build, next to gen_serial, before any file is compiled. A header is
-    rewritten only when its content changes, so an unchanged text file keeps the timestamp of its header and nothing recompiles.
+    writes the message headers Bio2\locale\<locale>\MSG_X.H from the text files Bio2\data\message\<locale>\MSG_X.TXT
+    runs at the start of every `make` build, next to gen_serial, before any file is compiled
+    a header is rewritten only when its content changes, so an unchanged text file keeps the timestamp of its header
 
-    This file holds the command line, the directory walk, the text file reader, the dispatch table from file
-    name to emitter, and the helpers every emitter shares (encoding through the codec of tools\msg, comment
-    lines, hex rows, offset table rows, the header frame) and the defaults a text file does not repeat: the
-    product lines of every header, the introduction and legend comments, the offset table and comment text of
-    every array. The emitters are in emit_pool.c (tables of strings and an offset table) and emit_special.c
-    (title, ending, stage 6 and door result messages).
+    This file holds the command line, the directory walk, the text file reader, the table from file name to
+    emitter, the helpers every emitter shares (encoding through the codec of tools\msg, comment lines, hex rows,
+    offset table rows, the header frame) and the defaults a text file does not repeat (product lines, legend
+    comments, offset table and comment text of every array). The emitters are in emit_pool.c and emit_special.c.
 
-    usage: gen_msg [-q] [-i <message root>] [-o <def root>]   (run from the project root, like the Makefile does)
+    usage: gen_msg [-q] [-i <message root>] [-o <def root>]   (run from the project root)
         -i  the folder that holds <locale>\MSG_X.TXT         (default Bio2\data\message)
-        -o  the folder that gets <locale>\MSG_X.H            (default Bio2\def)
+        -o  the folder that gets <locale>\MSG_X.H            (default Bio2\locale)
         -q  no output but errors
-    Exits 1 after printing "file(line): message" for every file it could not process; no header of such a file
-    is written.
-*/
+    exits 1 after printing "file(line): message" for every file it could not process; no header of such a file is written
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,7 +37,7 @@
 
 #include "gen_msg.h"
 
-#define PATH_MAX_GM 512      /* longest path the tool builds */
+#define PATH_MAX_GM 512      // longest path the tool builds
 
 /* ---- memory and strings ---- */
 
@@ -127,7 +124,7 @@ void gm_out_printf(GmOut* o, const char* fmt, ...)
     }
     if (n >= (int)sizeof buf)
     {
-        /* longer than the stack buffer: format again into a buffer of the exact size */
+        /* too long for the stack buffer: format again into an exact size buffer */
         big = (char*)xalloc((size_t)n + 1);
         va_start(ap, fmt);
         vsnprintf(big, (size_t)n + 1, fmt, ap);
@@ -204,7 +201,7 @@ static const GmLocale g_locales[] =
     {"en-gb", "EN_GB", {"SLES-00972 (Leon), SLES-10972 (Claire)", NULL}, 0, "English"},
 };
 
-/* the files directly under the message root belong to no locale: product line of the executable of the USA discs */
+/* files directly under the message root belong to no locale; product line of the USA discs */
 static const GmLocale g_root_locale =
 {
     "", "", {"SLUS-00748 (Leon), SLUS-00756 (Claire)", NULL}, 0, "English"
@@ -338,7 +335,7 @@ int gm_attr_int(const GmDoc* d, const GmAttrs* a, const char* name, int* v)
     return 1;
 }
 
-/* the directives that may appear more than once (comment lines, lists); every other one is single valued */
+/* the directives that may appear more than once */
 static const char g_repeatable[] = " note disc2 trailing-bytes ";
 
 static int is_repeatable(const char* name)
@@ -498,7 +495,7 @@ static int hexval(int c)
     return -1;
 }
 
-/* appends the bytes of "0x1F 02, 0xFE" style text */
+/* appends the bytes of hex text like "0x1F 02, 0xFE" */
 static int append_hex(const GmDoc* d, int line, const char* s, MsgBuf* out)
 {
     const char* p = s;
@@ -618,7 +615,14 @@ int gm_text_skip(const GmDoc* d, int line, const char* text, int lang, int nbyte
 
 /* ---- comment text ---- */
 
-/* the tag at s ("{...}") when s starts a known tag: its length and name; 0 otherwise */
+/*
+    reads the tag "{...}" at the start of s
+
+    s         text
+    name      receives the tag name without braces
+    cap       size of name
+    returns   length of the tag including braces, 0 when s does not start with one
+ */
 static int tag_at(const char* s, char* name, size_t cap)
 {
     const char* e;
@@ -642,8 +646,8 @@ static int tag_at(const char* s, char* name, size_t cap)
     return (int)(e - s) + 1;
 }
 
-/* the text with the former tag spellings {speed n}, {page after n}, {end after n}, {color n}, {branch 0xnn} written as {spd_n}, {page_n},
-   {end_n}, {rgb_n}, {brn_0xnn}, so the comment lines of a header show one notation whatever the text file used */
+/* copies text with the long tag spellings ({speed n}, {page after n}, {end after n}, {color n}, {branch 0xnn}) written as the short ones
+   ({spd_n}, {page_n}, {end_n}, {rgb_n}, {brn_0xnn}); the caller frees it */
 static char* canonical_tags(const char* text)
 {
     static const struct
@@ -749,7 +753,7 @@ void gm_quoted_lines(GmOut* o, const char* indent, const GmList* lines)
     }
 }
 
-/* 1 when the bytes have a glyph only the Japanese sheet has: a single byte code in 0x57..0xED, EF or F0 pairs, 0x03, 0x04, 0x17 */
+/* tells whether the bytes have a glyph only the Japanese sheet has: a single byte code in 0x57..0xED, EF or F0 pairs, 0x03, 0x04, 0x17 */
 static int is_japanese_glyph(const unsigned char* b, int n)
 {
     int i = 0;
@@ -935,15 +939,15 @@ void gm_guard(const GmDoc* d, char* out, size_t cap)
     }
 }
 
-#define BUILD_USA   1       /* the build of the USA discs (no LOCALE_ macro) compiles the header */
-#define BUILD_JAPAN 2       /* the build of the Japanese discs (LOCALE_JA_JP) compiles the header */
+#define BUILD_USA   1       // the build of the USA discs (no LOCALE_ macro) compiles the header
+#define BUILD_JAPAN 2       // the build of the Japanese discs (LOCALE_JA_JP) compiles the header
 
 /*
-    Which Dual Shock builds compile each generated header of en-us and ja-jp, from the dispatchers Bio2\def\MSG_X.H:
-    every dispatcher has a branch for each locale, so the USA build compiles the en-us header and the Japanese build the
-    ja-jp header of every family. The Japanese text files of ja-jp (MESS_JP, SUB_JP, NAMELIST_JP) and the PC captions of\n    ja-jp are included by the dispatchers of every locale, so both builds compile them.
-    The PAL locales and en-gb are compiled by their own builds only and list their own products.
-*/
+    Dual Shock builds that compile each generated header of en-us and ja-jp, from the dispatchers Bio2\msg\MSG_X.H:
+    the USA build compiles the en-us header and the Japanese build the ja-jp header of every family. The Japanese
+    text files of ja-jp (MESS_JP, SUB_JP, NAMELIST_JP) and the PC captions of ja-jp are included for every locale,
+    so both builds compile them. The PAL locales and en-gb are compiled by their own builds only.
+ */
 static const struct
 {
     const char* stem;
@@ -977,7 +981,15 @@ static const struct
     {"TITLE",    "ja-jp", BUILD_JAPAN},
 };
 
-/* the product lines of the banner of this header; 0 and an error when a header of en-us or ja-jp has no row in g_builds */
+/*
+    lists the product lines of the banner of a header
+
+    d         the text file
+    l         its locale
+    line      receives the lines
+    nline     receives their count
+    returns   0 and an error when a header of en-us or ja-jp has no row in g_builds
+ */
 static int banner_products(const GmDoc* d, const GmLocale* l, const char** line, int* nline)
 {
     size_t i;
@@ -1020,7 +1032,14 @@ static int banner_products(const GmDoc* d, const GmLocale* l, const char** line,
     return 1;
 }
 
-/* prefix and t, with %L replaced by the locale name and %N by the language name, without the line end */
+/*
+    writes prefix and t with %L replaced by the locale name and %N by the language name, without the line end
+
+    o         output
+    prefix    text before t
+    t         template
+    l         the locale
+ */
 static void put_text(GmOut* o, const char* prefix, const char* t, const GmLocale* l)
 {
     gm_out_str(o, prefix);
@@ -1056,10 +1075,10 @@ static int english_only(const char* stem)
     return !strcmp(stem, "TITLE") || !strcmp(stem, "ENDING") || !strcmp(stem, "EX_BATTLE") || !strcmp(stem, "DOOR_EX");
 }
 
-/* The font legend of the TEX_PAL locales: a block comment at the head of MSG_MESS.H of the locale, which every other header of the locale refers to. */
+/* the font legend of the TEX_PAL locales, written at the head of their MSG_MESS.H */
 static const char* const g_pal_legend[] =
 {
-    "Font codes of the %N message strings (the other def\\%L MSG_*.H headers refer to this",
+    "Font codes of the %N message strings (the other locale\\%L MSG_*.H headers refer to this",
     "legend). Glyphs come from the TEX_PAL_TIM font sheet, 8x14 cells, 18 to a row:",
     "  00 space   01 blank (not '.')   02 right arrow",
     "  03-0A button symbols L2 R2 L1 R1 triangle circle cross square   0B down arrow",
@@ -1075,7 +1094,7 @@ static const char* const g_pal_legend[] =
     "in MSG_MESS.H. Strings marked \"English\" have no %N source.",
 };
 
-/* the introduction comment: the pointer to the font legend and what is special about the text of the family in this locale */
+/* writes the introduction comment: the pointer to the font legend and the notes of the file */
 static void put_intro(const GmDoc* d, const GmLocale* l, GmOut* o)
 {
     if (l->pal && !strcmp(d->stem, "MESS"))
@@ -1169,10 +1188,7 @@ void gm_close_header(const GmDoc* d, GmOut* o)
 
 /* ---- defaults of the generator: what the text files do not say ---- */
 
-/*
-    Every array the generator writes: its offset table, which glyph sheet it is drawn with and how many zero bytes follow
-    its last string. The text files name the array (@array) and nothing else of this.
-*/
+/* every array the generator writes: its offset table, the glyph sheet it is drawn with and the zero bytes after its last string */
 static const GmArrayDef g_arrays[] =
 {
     /* name              stem        offset table                 source            pairs  pad */
@@ -1233,8 +1249,7 @@ const char* gm_ofs_name(const GmDoc* d, const GmSect* s)
     return a ? a->ofs : NULL;
 }
 
-/* The text of a file the locale of which does not say its language: the PC captions are Japanese in every locale
-   (the PAL ones are translated), the ja-jp files of the families that keep the English text are English. */
+/* tells whether the text of a file is Japanese: the PC captions always, else the ja-jp files except the families that keep the English text */
 static int locale_text_japanese(const GmDoc* d)
 {
     if (!strcmp(d->stem, "PC"))
@@ -1287,19 +1302,15 @@ int gm_array_size(const GmDoc* d, const GmSect* s, const GmArrayDef* a, int text
     return 1;
 }
 
-/*
-    The comment texts above the arrays and tables, one row per (array, kind, locales); a row with locales ""
-    holds for every locale, otherwise for the listed ones. Lines keep the hard breaks of the former text files.
-    {n} is the number of entries, {code X} the font code of the character X.
-*/
 typedef struct
 {
-    const char* array;
-    const char* kind;
-    const char* locales;
-    const char* line[8];
+    const char* array;      // @array name
+    const char* kind;       // see gm_comment_block
+    const char* locales;    // blank separated locales of the row; "" for every locale
+    const char* line[8];    // comment lines, NULL ends
 } CommentRow;
 
+/* comment texts above the arrays and tables, one row per (array, kind, locales); {n} is the entry count, {code X} the font code of X */
 static const CommentRow g_comments[] =
 {
     {"branch_data", "title", "",
@@ -1603,7 +1614,7 @@ static int all_digits(const char* t)
     return !*t;
 }
 
-/* length of the tag "{...}" at s when the table comments drop it ({item}, {g:..} and {byte ..} stay), else 0; *color is 1 for {rgb_n} */
+/* gets the length of the tag "{...}" at s when the table comments drop it, else 0; *color is set for a color tag */
 static int drop_tag(const char* s, int* color)
 {
     const char* e;
@@ -1634,7 +1645,7 @@ static int drop_tag(const char* s, int* color)
     }
     else
     {
-        /* tags with a number: {speed n} {page after n} {end after n} and their short spellings */
+        /* tags with a number, long and short spellings */
         static const char* const prefix[] = {"speed ", "spd_", "page after ", "page_", "end after ", "end_"};
         size_t i;
         for (i = 0; i < sizeof prefix / sizeof prefix[0]; i++)
@@ -1730,7 +1741,7 @@ char* gm_summary(const char* text, int pal)
     r = o.p;
     if (pal)
     {
-        /* collapse runs of blanks, trim */
+        /* collapse runs of blanks */
         size_t w = 0;
         size_t k;
         size_t n = strlen(r);
@@ -1877,7 +1888,7 @@ static int utf8_ok(const unsigned char* s, size_t n, size_t* bad)
     return 1;
 }
 
-/* the numbers of "3, 7, 9" or "42, 43+4" (slot 43 points 4 bytes into the string): 1 when label is such a list (at most max numbers) */
+/* parses a label like "3, 7, 9" or "42, 43+4" (slot 43 points 4 bytes into the string) into at most max numbers; 0 when label is not such a list */
 static int parse_numbers(const char* label, int* idx, int* delta, int max, int* count)
 {
     const char* p = label;
@@ -2209,7 +2220,7 @@ static int read_file(const char* path, unsigned char** data, size_t* n)
     return 1;
 }
 
-/* creates every level of the folder part of path that does not exist yet */
+/* creates the missing folders of path */
 static void make_dirs(const char* path)
 {
     char part[512];
@@ -2231,7 +2242,7 @@ static void make_dirs(const char* path)
     }
 }
 
-/* writes the file unless it already holds exactly these bytes; 1 written, 0 unchanged, -1 failed */
+/* writes the file unless it already holds these bytes; returns 1 written, 0 unchanged, -1 failed */
 static int write_if_changed(const char* path, const GmOut* o)
 {
     unsigned char* old = NULL;
@@ -2245,7 +2256,7 @@ static int write_if_changed(const char* path, const GmOut* o)
     }
     free(old);
     make_dirs(path);
-    /* the new content goes to a side file first, so that a failed write never leaves a truncated header */
+    /* write a side file first so a failed write never leaves a truncated header */
     snprintf(tmp, sizeof tmp, "%s.tmp", path);
     f = fopen(tmp, "wb");
     if (!f)
@@ -2405,11 +2416,11 @@ static int cmp_names(const void* a, const void* b)
 
 typedef struct
 {
-    char** v;
-    int n;
+    char** v;               // the names
+    int n;                  // their count
 } Names;
 
-/* the names in dir matching pattern, sorted; dirs selects folders (1) or files (0). 0 and a message when the path is too long */
+/* lists the names in dir matching pattern, sorted; dirs selects folders (1) or files (0); 0 and a message when the path is too long */
 static int list_dir(const char* dir, const char* pattern, int dirs, Names* out)
 {
     char spec[PATH_MAX_GM];
@@ -2460,7 +2471,7 @@ static void free_names(Names* nm)
 int main(int argc, char** argv)
 {
     const char* inroot = "Bio2\\data\\message";
-    const char* outroot = "Bio2\\def";
+    const char* outroot = "Bio2\\locale";
     Names dirs;
     Names files;
     int i;

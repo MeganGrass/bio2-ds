@@ -1,6 +1,6 @@
-# Resident Evil 2 (es-es): ENDING messages, the source of Bio2\def\es-es\MSG_ENDING.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (es-es): ENDING messages, the source of Bio2\locale\es-es\MSG_ENDING.H (written by tools\gen_msg.exe).
 
-# One line of the ending credits per entry. Ending_msg_row_tbl and Ending_msg_char_cnt_tbl (Bio2\prog\ENDING.C) depend on the
+# One line of the ending credits per entry. Ending_msg_row_tbl and Ending_msg_char_cnt_tbl (src\ENDING.C) depend on the
 # number and the length of these lines: check them when a line changes.
 
 @array Ending_msg_text

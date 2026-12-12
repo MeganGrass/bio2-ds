@@ -10,22 +10,20 @@
  */
 
 /*
-    The automation mode: scd --gui-test <script> runs a script of commands against the real window. A
-    driver thread reads the script and sends each command to the window thread (WM_APP_TEST), so the
-    window runs exactly the code a user triggers, including its timers. Waits are done by the driver, never
-    by the window thread. The log has one line per command: OK <n> <command> or FAIL <n> <command>: <why>,
-    and the exit code is the number of failed commands (99 when a command did not finish in time).
+    automation mode: scd --gui-test <script> runs a script of commands against the real window. A driver
+    thread reads the script and sends each command to the window thread (WM_APP_TEST), so the window runs
+    the code a user triggers, including its timers; waits are done by the driver. The log has one line per
+    command, OK <n> <command> or FAIL <n> <command>: <why>; the exit code is the number of failed commands
+    (99 when a command did not finish in time).
 
-    The mode never reaches outside its own process: the window is created off screen without taking the
-    focus, every message is sent to a window of this process (checked before each send), nothing is
-    injected into the keyboard or mouse queue, the clipboard and Explorer are left alone, a command may
-    take 20 s, and a watchdog ends the whole process after 30 s.
+    The mode stays inside its own process: the window is created off screen without taking the focus,
+    every message goes to a window of this process (checked before each send), nothing is injected into
+    the keyboard or mouse queue, the clipboard and Explorer are left alone. A command may take 20 s; a
+    watchdog ends the process after 30 s.
 
     One command per line, # starts a comment, arguments are separated by spaces and quoted with ".
-    The commands are the if-chain of test_command (open, type, paste, key, cmd, goto, select, find, replace,
-    save, saveas, export, answer, set, expect, dump, screenshot, batch-roundtrip, ...); expect_cmd lists
-    the expectations.
-*/
+    The commands are the if-chain of test_command; expect_cmd lists the expectations.
+ */
 
 #include <ctype.h>
 
@@ -35,9 +33,9 @@
 
 typedef struct
 {
-    char line[2048];
-    int rc;
-    char msg[512];
+    char line[2048];            /* command line */
+    int rc;                     /* result, nonzero when the command failed */
+    char msg[512];              /* text for the log */
 } TestCall;
 
 static FILE* g_log;
@@ -82,11 +80,11 @@ static unsigned crc_update(unsigned crc, const unsigned char* p, size_t n)
 
 typedef struct
 {
-    unsigned char* b;
-    size_t n;
-    size_t cap;
-    unsigned acc;
-    int nbits;
+    unsigned char* b;           /* output bytes */
+    size_t n;                   /* bytes written */
+    size_t cap;                 /* bytes allocated */
+    unsigned acc;               /* bits not yet written */
+    int nbits;                  /* number of bits in acc */
 } BitW;
 
 static void bw_byte(BitW* w, unsigned char v)
@@ -300,12 +298,16 @@ int png_write(const char* path, const unsigned char* bgra, int w, int h)
 static int g_screen_grab;
 
 /*
-    The pixels of a window as w x hh 32-bit rows. The client area is what the controls draw into a memory DC
-    (PrintWindow without flags: WM_PRINT), because the composed surface of a window that is off screen can
-    hold parts of an older picture or lack parts of it (blank tab strips, tree or editor lines) while the
-    controls draw correctly. The frame and title bar are drawn by the compositor, so they are read from the
-    composed surface; its first read can be out of date and is thrown away.
-*/
+    reads the pixels of a window as 32-bit rows. The client area is what the controls draw into a memory DC
+    (PrintWindow without flags: WM_PRINT), because the composed surface of an off screen window can hold an
+    older picture or lack parts of it (blank tab strips, tree or editor lines). The frame and title bar come
+    from the composed surface; its first read can be out of date and is thrown away.
+
+    h         window
+    w         receives the width
+    hh        receives the height
+    returns   malloc'd BGRA pixels, NULL when the window has no size
+ */
 static unsigned char* grab_window(HWND h, int* w, int* hh)
 {
     RECT r;
@@ -945,7 +947,6 @@ static int expect_cmd(int argc, char** argv, char* msg, size_t cap)
     }
     if (!strcmp(k, "undo-clean"))
     {
-        /* after Undo of the typed text nothing must be left to undo that the user did not type */
         return 0;
     }
     if (!strcmp(k, "changed-lines") && argc >= 3)
@@ -1275,9 +1276,14 @@ static INT_PTR CALLBACK look_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 }
 
 /*
-    Shows the Find or Replace template of comdlg32 as an inert dialog, off screen and never activated, so that
-    its themed look can be taken: the real dialog is not created in the automation mode.
-*/
+    shows the Find or Replace template of comdlg32 as an inert dialog, never activated, so that its themed
+    look can be captured: the real dialog is not created in the automation mode
+
+    replace   nonzero for the Replace template
+    msg       receives the failure reason
+    cap       size of msg
+    returns   0 on success
+ */
 static int finddlg_look(int replace, char* msg, size_t cap)
 {
     HMODULE m = GetModuleHandleW(L"comdlg32.dll");
@@ -1340,10 +1346,17 @@ static void settle(void)
 }
 
 /*
-    Takes a screenshot with one item in its hover state: tb <command id index>, tbdown, tabl, tabb or header
-    (of the constant list). The state is set by messages to the control itself and the picture is taken before
-    the control's mouse-leave message is processed.
-*/
+    takes a screenshot with one item in its hover state; the state is set by messages to the control itself
+    and the picture is taken before the control's mouse-leave message is processed
+
+    what      tb (toolbar button), tbdown (pressed button), tabl, tabb (tab controls) or header (header of
+              the constant list)
+    index     item index
+    path      PNG file to write
+    msg       receives the failure reason
+    cap       size of msg
+    returns   0 on success
+ */
 static int hotshot(const char* what, int index, const char* path, char* msg, size_t cap)
 {
     HWND h = NULL;
@@ -1394,9 +1407,14 @@ static int hotshot(const char* what, int index, const char* path, char* msg, siz
 }
 
 /*
-    A drop-down menu cannot be opened off screen (Windows moves it onto a monitor), so this draws the menu
-    background and item states of the theme data a popup menu uses into a picture.
-*/
+    draws the popup menu background and item states of the theme into a picture, because a drop-down menu
+    cannot be opened off screen (Windows moves it onto a monitor)
+
+    path      PNG file to write
+    msg       receives the failure reason
+    cap       size of msg
+    returns   0 on success
+ */
 static int menushot(const char* path, char* msg, size_t cap)
 {
     enum { W = 240, H = 96 };
@@ -1927,7 +1945,7 @@ static DWORD WINAPI watchdog_thread(LPVOID p)
 
 typedef struct
 {
-    char script[MAXP];
+    char script[MAXP];          /* path of the script file */
 } DriverArg;
 
 static void logf_both(const char* fmt, ...)

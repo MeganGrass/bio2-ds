@@ -1,9 +1,17 @@
-/* vm_pb.c - LIBSND member VM_PB: pitch bend.
- *   _SsVmPBVoice   bend one voice
- *   _SsVmPitchBend bend all matching voices
+/* vm_pb.c - LIBSND member VM_PB: pitch bend of one voice (_SsVmPBVoice) and of all matching voices (_SsVmPitchBend).
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
+/*
+    bend the pitch of one voice if it matches the sequence, VAB and program
+
+    voice         voice number
+    seq_sep_no    sequence number in the low byte, SEP in the high byte
+    vabId         VAB id
+    prog          program number
+    pbend         bend value, 0x40 = none
+    returns       1 when the voice matched, else 0
+ */
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend)
 {
     short amount;
@@ -46,8 +54,13 @@ short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsig
 }
 
 /*
-    set up the VAB program and apply _SsVmPBVoice to every voice below _SsVmMaxVoice (the
-    _SsVmVSetUp result is not checked).  returns the number of voices bent
+    bend every voice below _SsVmMaxVoice that matches, with _SsVmPBVoice; the _SsVmVSetUp result is not checked
+
+    seq_sep_no    sequence number in the low byte, SEP in the high byte (0x21: sound effect)
+    vabId         VAB id
+    prog          program number
+    pbend         bend value, 0x40 = none
+    returns       number of voices bent
  */
 int _SsVmPitchBend(short seq_sep_no, short vabId, short prog, short pbend)
 {

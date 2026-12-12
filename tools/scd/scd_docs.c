@@ -10,18 +10,20 @@
  */
 
 /*
-    The documentation of the headers: scd_core.c strips every comment before it reads a header, so the
-    comments are read here by a second, independent scanner. It never influences a compile.
+    Reads the comments of the headers for the opcode and constant browsers. scd_core.c strips every comment
+    before it reads a header, so a second scanner reads them here; it never influences a compile.
 
-    SCD_OP.H. A block comment whose first line is "0xNN  Name" documents one opcode: the lines after it are
+    SCD_OP.H: a block comment whose first line is "0xNN  Name" documents one opcode. The lines after it are
     the description paragraphs, "Length:", "Handler:", "Parameters:" (one "Name (+offset, type): text" item
     each, continuation lines indented further) and "Notes:". A run of "//" lines directly above a
     declaration or a function-like #define documents that name (raw, sce_i, goto_ex, BIT). The first block
     comment that is not an opcode entry is the overview of the language.
 
-    Constants. The "//" comment after an object-like #define is the comment of that constant, and the
-    "//" lines above a "// @scd <group> <enum|flags>" tag are the comment of the group.
-*/
+    Constants: the "//" comment after an object-like #define is the comment of that constant. A constant
+    without one takes the block comment directly above its #define, when "/ *" and "* /" are on lines of
+    their own (written here with a space). The "//" lines above a "// @scd <group> <enum|flags>" tag
+    are the comment of the group.
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,22 +34,22 @@
 
 typedef struct
 {
-    char* name;
-    char* text;
+    char* name;     /* constant, group or opcode name */
+    char* text;     /* its comment */
 } NameDoc;
 
 typedef struct
 {
-    NameDoc* v;
-    int n;
-    int cap;
-    int sorted;
+    NameDoc* v;     /* entries, sorted by name once sorted is set */
+    int n;          /* entries in use */
+    int cap;        /* entries allocated */
+    int sorted;     /* nonzero when v is sorted */
 } NameTab;
 
 typedef struct
 {
-    const char* p;
-    int n;
+    const char* p;  /* first character of the line, without the line break */
+    int n;          /* length of the line */
 } Line;
 
 static ScdOpDoc* g_op;
@@ -70,12 +72,11 @@ static char* dups(const char* s)
     return dupn(s, strlen(s));
 }
 
-/* A growing text: lines are appended with a separator. */
 typedef struct
 {
-    char* p;
-    size_t n;
-    size_t cap;
+    char* p;        /* text, always terminated */
+    size_t n;       /* length */
+    size_t cap;     /* bytes allocated */
 } Txt;
 
 static void txt_put(Txt* t, const char* s, size_t n)
@@ -94,7 +95,14 @@ static void txt_put(Txt* t, const char* s, size_t n)
     t->p[t->n] = 0;
 }
 
-/* Appends a line; sep goes in front of it when the text is not empty. */
+/*
+    appends a line to a text
+
+    t    text to extend
+    sep  put in front of the line when the text is not empty
+    s    line
+    n    length of s
+ */
 static void txt_line(Txt* t, const char* sep, const char* s, size_t n)
 {
     if (t->n)
@@ -104,7 +112,7 @@ static void txt_line(Txt* t, const char* sep, const char* s, size_t n)
     txt_put(t, s, n);
 }
 
-/* The text as an owned string ("" when nothing was added); the Txt is empty afterwards. */
+/* hands over the text as an owned string ("" when empty) and empties the Txt */
 static char* txt_take(Txt* t)
 {
     char* r = t->p ? t->p : dups("");
@@ -226,7 +234,14 @@ static int is_id_char(int c)
     return isalnum(c) || c == '_';
 }
 
-/* A line of a block comment without its " *" marker: up to two spaces after the asterisk are dropped. */
+/*
+    strips the " *" marker of a block comment line and up to two spaces after the asterisk
+
+    s      start of the line
+    e      end of the line
+    out_s  receives the start of the text
+    out_e  receives the end of the text, trailing blanks removed
+ */
 static void strip_marker(const char* s, const char* e, const char** out_s, const char** out_e)
 {
     s = ltrim(s, e);
@@ -257,7 +272,7 @@ static int leading_spaces(const char* s, const char* e)
     return n;
 }
 
-/* The first sentence: up to and including the first period followed by a space or the end. */
+/* copies the first sentence: up to and including the first period followed by a space or the end */
 static char* first_sentence(const char* s)
 {
     const char* p = s;
@@ -288,7 +303,16 @@ static ScdOpDoc* op_new(void)
     return d;
 }
 
-/* "0x21  Ck" -> 0x21 and the name; 0 when the line is not an opcode title. */
+/*
+    splits an opcode title ("0x21  Ck" gives 0x21 and the name)
+
+    s        start of the line
+    e        end of the line
+    op       receives the opcode
+    name     receives the start of the name
+    nlen     receives the length of the name
+    returns  1 for a title, 0 when the line is not one
+ */
 static int parse_title(const char* s, const char* e, int* op, const char** name, size_t* nlen)
 {
     char* end;
@@ -319,12 +343,18 @@ static int parse_title(const char* s, const char* e, int* op, const char** name,
 
 typedef struct
 {
-    char* name;
-    char* where;
-    Txt text;
+    char* name;     /* parameter name */
+    char* where;    /* the "(+offset, type)" part */
+    Txt text;       /* description, continuation lines joined */
 } PBuild;
 
-/* Builds the entry of one opcode (or declaration) from the stripped lines of its comment block. */
+/*
+    builds the entry of one opcode from the stripped lines of its comment block
+
+    d   entry to fill
+    ln  lines after the title
+    n   number of lines
+ */
 static void build_entry(ScdOpDoc* d, const Line* ln, int n)
 {
     Txt full = {0};
@@ -500,7 +530,14 @@ static void build_entry(ScdOpDoc* d, const Line* ln, int n)
     scd_xfree(notes.p);
 }
 
-/* A block comment: the lines i..j of the file, markers included. */
+/*
+    records a block comment as an opcode entry or as the overview of the language
+
+    all        lines of the file
+    i          first line of the comment
+    j          last line of the comment
+    is_opfile  nonzero for SCD_OP.H
+ */
 static void do_block(const Line* all, int i, int j, int is_opfile)
 {
     Line* in = (Line*)scd_xrealloc(NULL, (size_t)(j - i + 1) * sizeof(Line));
@@ -593,7 +630,15 @@ static void run_text(const Line* all, int i, int k, Txt* t)
     }
 }
 
-/* The identifier a declaration line introduces: the one before '(' or before ';'. */
+/*
+    finds the identifier a declaration line introduces: the one before '(', '[' or ';'
+
+    s        start of the line
+    e        end of the line
+    name     receives the start of the identifier
+    nlen     receives its length
+    returns  1 when found
+ */
 static int decl_name(const char* s, const char* e, const char** name, size_t* nlen)
 {
     const char* p = s;
@@ -705,7 +750,12 @@ static void do_run(const Line* all, int nl, int i, int k, int is_opfile)
     scd_xfree(t.p);
 }
 
-/* s points just after the word "define". */
+/*
+    records the "//" comment of an object-like #define
+
+    s  just after the word "define"
+    e  end of the line
+ */
 static void do_define(const char* s, const char* e)
 {
     const char* q = ltrim(s, e);
@@ -734,6 +784,85 @@ static void do_define(const char* s, const char* e)
             return;
         }
     }
+}
+
+/*
+    records the block comment of lines i..j (opened and closed on lines of their own) directly above an
+    object-like #define that has no "//" comment; its text, joined into one line, documents that constant
+
+    all  lines of the file
+    nl   number of lines
+    i    first line of the comment
+    j    last line of the comment
+ */
+static void do_block_define(const Line* all, int nl, int i, int j)
+{
+    const char* s;
+    const char* e;
+    const char* q;
+    const char* r;
+    const char* c;
+    Txt t = {0};
+    char* txt;
+    int k;
+    if (j <= i + 1 || j + 1 >= nl)
+    {
+        return;
+    }
+    s = ltrim(all[i].p, all[i].p + all[i].n);
+    if (rtrim(s, all[i].p + all[i].n) != s + 2)
+    {
+        return;
+    }
+    s = ltrim(all[j].p, all[j].p + all[j].n);
+    e = rtrim(s, all[j].p + all[j].n);
+    if (e != s + 2 || !starts(s, e, "*/"))
+    {
+        return;
+    }
+    s = ltrim(all[j + 1].p, all[j + 1].p + all[j + 1].n);
+    e = all[j + 1].p + all[j + 1].n;
+    if (!starts(s, e, "#"))
+    {
+        return;
+    }
+    s = ltrim(s + 1, e);
+    if (!starts(s, e, "define"))
+    {
+        return;
+    }
+    q = ltrim(s + 6, e);
+    r = q;
+    while (r < e && is_id_char((unsigned char)*r))
+    {
+        r++;
+    }
+    if (r == q || (r < e && *r == '('))
+    {
+        return;
+    }
+    for (c = r; c + 1 < e; c++)
+    {
+        if (c[0] == '/' && c[1] == '/')
+        {
+            return;
+        }
+    }
+    for (k = i + 1; k < j; k++)
+    {
+        const char* a = ltrim(all[k].p, all[k].p + all[k].n);
+        const char* b = rtrim(a, all[k].p + all[k].n);
+        if (b > a)
+        {
+            txt_line(&t, " ", a, (size_t)(b - a));
+        }
+    }
+    txt = txt_take(&t);
+    if (txt[0])
+    {
+        tab_add(&g_const, q, (size_t)(r - q), txt);
+    }
+    scd_xfree(txt);
 }
 
 static int ends_with_nocase(const char* s, const char* suffix)
@@ -837,6 +966,10 @@ int scd_docs_scan(const char* path)
                 j++;
             }
             do_block(ln, i, j, is_opfile);
+            if (!is_opfile)
+            {
+                do_block_define(ln, nl, i, j);
+            }
             i = j + 1;
             continue;
         }

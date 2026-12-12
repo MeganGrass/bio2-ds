@@ -48,7 +48,12 @@ void SsSepSetVol(short sep_access_num, short seq_num, short voll, short volr)
 }
 
 /*
-    copy the left/right volume of sequence access_num, sep seq_num to *voll / *volr
+    read the left and right volume of a sequence
+
+    access_num    access number of the sequence or SEP
+    seq_num       sequence number within the SEP
+    voll          receives the left volume
+    volr          receives the right volume
  */
 void SsSeqGetVol(short access_num, short seq_num, short* voll, short* volr)
 {

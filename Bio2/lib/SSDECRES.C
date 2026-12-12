@@ -3,14 +3,18 @@
 #include "libsnd_private.h"
 
 /*
-    start a decrescendo of amount vol over v_time: limit vol to the current left volume if that is
-    smaller, else to the right volume if that is smaller (the right one is not checked once the
-    left one applied), pass it to _SsSndSetVolData, set flags bit 0x20 and clear 0x10
+    start a decrescendo of a sequence: sets flags 0x20, clears 0x10
+
+    sep_access_num    access number of the SEP
+    seq_num           sequence number within the SEP
+    vol               amount to lower the volume by; limited to the current left volume if that is
+                      smaller, otherwise to the right volume if that is smaller
+    v_time            duration in ticks
  */
 void _SsSndSetDecres(short sep_access_num, short seq_num, short vol, long v_time)
 {
-    unsigned short voll;   // current left volume
-    unsigned short volr;   // current right volume
+    unsigned short voll;
+    unsigned short volr;
 
     _SsVmGetSeqVol(sep_access_num | (seq_num << 8), (short*)&voll, (short*)&volr);
     if (voll < vol)
@@ -27,7 +31,11 @@ void _SsSndSetDecres(short sep_access_num, short seq_num, short vol, long v_time
 }
 
 /*
-    start a decrescendo on sep 0 of a sequence (_SsSndSetDecres)
+    start a decrescendo on sequence seq_access_num (SEP 0), see _SsSndSetDecres
+
+    seq_access_num    sequence access number
+    vol               amount to lower the volume by
+    v_time            duration in ticks
  */
 void SsSeqSetDecrescendo(short seq_access_num, short vol, long v_time)
 {
@@ -35,7 +43,12 @@ void SsSeqSetDecrescendo(short seq_access_num, short vol, long v_time)
 }
 
 /*
-    start a decrescendo on one sequence of a SEP (_SsSndSetDecres)
+    start a decrescendo on one sequence of a SEP, see _SsSndSetDecres
+
+    sep_access_num    access number of the SEP
+    seq_num           sequence number within the SEP
+    vol               amount to lower the volume by
+    v_time            duration in ticks
  */
 void SsSepSetDecrescendo(short sep_access_num, short seq_num, short vol, long v_time)
 {

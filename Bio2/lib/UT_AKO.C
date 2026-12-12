@@ -1,6 +1,4 @@
-/* ut_ako.c - LIBSND member UT_AKO.  Two functions:
- *   SsUtAllKeyOff  silences and keys off the voices through a voice-attribute setter
- *   sub_8007F478   that setter, which writes the SPU voice registers
+/* ut_ako.c - LIBSND member UT_AKO: SsUtAllKeyOff and sub_8007F478, the SPU voice-attribute setter it calls.
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
@@ -14,7 +12,7 @@ void SsUtAllKeyOff(short mode)
     attr.pitch = 0x1000;
     attr.addr = 0x1000;
     attr.adsr1 = 0x80FF;
-    // volume is assigned before adsr2: the stack stores to sp+0x18/0x1A must precede the one to sp+0x4C
+    // volume before adsr2: the stack stores to sp+0x18/0x1A must precede the one to sp+0x4C
     attr.volume.left = 0;
     attr.volume.right = 0;
     attr.adsr2 = 0x4000;
@@ -36,9 +34,7 @@ void SsUtAllKeyOff(short mode)
 
 void sub_8007F478(SpuVoiceAttr* attr)
 {
-    /* Not MMIO: both are volatile stack locals that are re-read after every
-     * access (lw after sw), the PsyQ SPU write-settle delay idiom.  Plain locals
-     * delete the loop; a long[2] array also changes the code. */
+    // volatile stack locals for the settle-delay loop at the end; plain locals delete the loop, a long[2] changes the code
     volatile long i;
     volatile long wait;
     long bSetAll;
@@ -153,8 +149,7 @@ void sub_8007F478(SpuVoiceAttr* attr)
             _spu_RXX->raw[pos + 5] = attr->adsr2;
         }
 
-        /* AR, DR, SR and RR: read, mask, then OR the new bits as separate statements
-         * (a single fused expression would OR the new bits first). */
+        // AR, DR, SR, RR: read, mask, then OR the new bits as separate statements; one fused expression ORs them first
         if (bSetAll || mask & SPU_VOICE_ADSR_AR)
         {
             rate = attr->ar;

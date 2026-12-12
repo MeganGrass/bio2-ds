@@ -13,9 +13,9 @@
  */
 
 /*
-    The automation mode: msg --gui-test <script> [--gui-log <file>] runs a script against the real window,
-    as scd does. A driver thread sends each line to the window thread (WM_APP_TEST). The log has one line
-    per command: OK <n> <command> or FAIL <n> <command>: <why>; the exit code is the number of failed
+    The automation mode: msg --gui-test <script> [--gui-log <file>] runs a script against the real window.
+    A driver thread sends each line to the window thread (WM_APP_TEST). The log has one line per
+    command: OK <n> <command> or FAIL <n> <command>: <why>; the exit code is the number of failed
     commands (99 when the time limit passed).
 
     The window is off the screen and never activated, messages go only to windows of this process,
@@ -41,13 +41,13 @@
 
 #include "msg_gui.h"
 
-#define TEST_LIMIT_MS 30000
+#define TEST_LIMIT_MS 30000     /* the watchdog ends the process after this time */
 
 typedef struct
 {
-    char line[2048];
-    int rc;
-    char msg[600];
+    char line[2048];            /* script line, without a leading ! */
+    int rc;                     /* 0 when the command succeeded */
+    char msg[600];              /* why it failed */
 } TestCall;
 
 static FILE* g_log;

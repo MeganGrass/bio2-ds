@@ -1,17 +1,15 @@
-/* vm_init.c - LIBSND member VM_INIT (_SsVmInit).  It silences the voices through
- * sub_8007F478 (UT_AKO) and uses the 0x36-byte voice record (struct SpuVoice in
- * libsnd_private.h).  The SpuInitMalloc record area is this member's own .bss.
- * Built like the library (-O2 -G0 -funsigned-char). */
+/* vm_init.c - LIBSND member VM_INIT: _SsVmInit; silences the voices through sub_8007F478 (UT_AKO) and works on
+ * the 0x36-byte voice record (struct SpuVoice). The SpuInitMalloc record area is this member's own .bss.
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-/* libspu reverb attribute (SpuReverbAttr, 0x14 bytes) */
 struct SpuRevAttr
 {
-    unsigned long mask;
-    long mode;
-    SpuVolume depth;
-    long delay;
-    long feedback;
+    unsigned long mask;   // fields to set
+    long mode;            // reverb mode
+    SpuVolume depth;      // reverb depth, left and right
+    long delay;           // delay time
+    long feedback;        // feedback
 };
 
 extern short _svm_damper;
@@ -21,9 +19,13 @@ extern unsigned char _svm_auto_kof_mode;
 extern struct SpuRevAttr _svm_rattr;
 extern short kMaxPrograms;
 
-// SpuInitMalloc is given the table at +8; this member never touches the first 8 bytes
-static char _ss_spu_vm_rec[272];
+static char _ss_spu_vm_rec[272];   // SpuInitMalloc record table, passed at +8; the first 8 bytes are not used
 
+/*
+    reset the voice state, SPU voice registers and reverb settings, and key off every voice
+
+    voiceCount    number of voices to manage; more than 23 gives 24
+ */
 void _SsVmInit(unsigned char voiceCount)
 {
     SpuVoiceAttr attr;
@@ -45,8 +47,7 @@ void _SsVmInit(unsigned char voiceCount)
     {
         _svm_vab_used[i] = 0;
     }
-    /* The clamped count is built from one zero-extended copy of the parameter: the masked temp is both compared and
-     * stored (andi a0,s1,0xFF; sltiu v0,a0,0x18; sb a0). */
+    // one zero-extended copy of the argument is both compared and stored (andi a0,s1,0xFF; sltiu v0,a0,0x18; sb a0)
     {
         unsigned long count = voiceCount & 0xFF;
 

@@ -1,4 +1,4 @@
-# Resident Evil 2 (en-us): NAMELIST messages, the source of Bio2\def\en-us\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (en-us): NAMELIST messages, the source of Bio2\locale\en-us\MSG_NAMELIST.H (written by tools\gen_msg.exe).
 
 @array namelist_u_data
 

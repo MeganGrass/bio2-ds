@@ -1,4 +1,4 @@
-# Resident Evil 2 (de-de): MESS messages, the source of Bio2\def\de-de\MSG_MESS.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (de-de): MESS messages, the source of Bio2\locale\de-de\MSG_MESS.H (written by tools\gen_msg.exe).
 
 @array mess_u_data
 

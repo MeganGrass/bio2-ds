@@ -128,10 +128,12 @@ static int verbose(void)
 }
 
 /*
-    Prints the diagnostics of a call. Warnings are all printed; of the errors only the first (the one the
-    command reports), and notes only with SCD_VERBOSE set. label stands in for the file of an error that
-    names none.
-*/
+    prints the diagnostics of a call: all warnings, notes only with SCD_VERBOSE set
+
+    dg          diagnostics to print
+    label       file name shown for an error that names none
+    all_errors  nonzero prints every error, zero only the first
+ */
 static void print_diags(const ScdDiagList* dg, const char* label, int all_errors)
 {
     int i;
@@ -177,7 +179,7 @@ static void print_diags(const ScdDiagList* dg, const char* label, int all_errors
     }
 }
 
-/* A fatal library error (out of memory) ends the command with the exit code the tool always used. */
+/* prints the fatal library error (out of memory); returns the exit code 2 */
 static int die_fatal(void)
 {
     fprintf(stderr, "scd: %s\n", scd_last_fatal());
@@ -388,10 +390,10 @@ static int cmd_insert(const char* in, const char* base, const char* out)
 
 typedef struct
 {
-    int pass;
-    int fail;
-    int raw;
-    int scripts;
+    int pass;       /* files that round-tripped */
+    int fail;       /* files that did not */
+    int raw;        /* scripts written as raw bytes */
+    int scripts;    /* scripts seen */
 } Totals;
 
 static void selftest_one(const char* path, Totals* t)
@@ -507,7 +509,7 @@ static int cmd_selftest(int argc, char** argv)
     return t.fail || !t.pass || hdr_bad ? 1 : 0;
 }
 
-/* scd -g: writes the declarations the opcode header must contain. */
+/* writes the declarations the opcode header must contain (scd -g) */
 static int cmd_gen(const char* out)
 {
     ScdBuf b;
@@ -542,7 +544,7 @@ static int cmd_gen(const char* out)
     return rc;
 }
 
-/* scd -v [SCD_OP.H]: checks the declarations of the opcode header against the opcode table. */
+/* checks the declarations of the opcode header against the opcode table (scd -v [SCD_OP.H]) */
 static int cmd_verify(const char* path)
 {
     char found[MAX_PATH_S];
@@ -598,17 +600,22 @@ static void usage(void)
             "                                             (messages go to its own window only; the process ends within 30 s)\n"
             "\n"
             "headers are searched in the directory of the input file, then in each -I directory (at most\n"
-            "%d), then in ..\\..\\Bio2\\def relative to the directory of scd.exe (SCENARIO.H, FLAG.H,\n"
-            "PAD_DEF.H), then in the directory of scd.exe (SCD_DEF.H, SCD_OP.H). SCD_DEF.H includes the\n"
-            "Bio2\\def headers relative to tools\\scd\\. A scd.exe kept outside tools\\scd\\ needs\n"
-            "-I <path to Bio2\\def> -I <path to tools\\scd>.\n",
+            "%d), then in ..\\..\\Bio2\\locale relative to the directory of scd.exe (the FILE_LOC.H tables),\n"
+            "then in the directory of scd.exe (SCD_DEF.H, SCD_OP.H). SCD_DEF.H includes the game headers\n"
+            "(Bio2\\sce, Bio2\\flag, Bio2\\input) relative to tools\\scd\\. A scd.exe kept outside tools\\scd\\ needs\n"
+            "-I <path to Bio2\\locale> -I <path to tools\\scd>.\n",
             SCD_MAX_INC);
 }
 
 /*
-    The default header directory is ..\..\Bio2\def relative to the directory of scd.exe; the tool
-    directory is the directory of scd.exe.
-*/
+    finds the default header directory (..\..\Bio2\locale relative to scd.exe) and the tool directory (that of scd.exe)
+
+    argv0    program name, used when the module path is unavailable
+    out      receives the default header directory
+    cap      size of out
+    tool     receives the tool directory
+    toolcap  size of tool
+ */
 static void default_dirs(const char* argv0, char* out, size_t cap, char* tool, size_t toolcap)
 {
     char exe[MAX_PATH_S];
@@ -625,7 +632,7 @@ static void default_dirs(const char* argv0, char* out, size_t cap, char* tool, s
 #endif
     dir_of(exe, dir, sizeof(dir));
     snprintf(tool, toolcap, "%s", dir[0] ? dir : ".");
-    snprintf(out, cap, "%s%s..\\..\\Bio2\\def", dir, dir[0] ? "\\" : "");
+    snprintf(out, cap, "%s%s..\\..\\Bio2\\locale", dir, dir[0] ? "\\" : "");
 }
 
 int scd_cli_main(int argc, char** argv)

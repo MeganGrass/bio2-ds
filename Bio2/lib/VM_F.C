@@ -1,29 +1,29 @@
-/* vm_f.c - LIBSND member VM_F (_SsVmFlush).  The voice registers are written
- * through sub_8007F478 (UT_AKO).
+/* vm_f.c - LIBSND member VM_F: _SsVmFlush. The voice registers are written through sub_8007F478 (UT_AKO).
  * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-/* Uninitialised (common) symbols this member defines.  The library header lists them under
- * VM_F, so the linker pulls VM_F in again for any of them that this object does not define. */
-struct SpuVoice _svm_voice[NUM_VOICES];
-short _svm_sreg_buf[NUM_VOICES * 8];
-char _svm_sreg_dirty[NUM_VOICES];
-unsigned long _svm_envx_hist[16];
-unsigned long _svm_envx_ptr;
-unsigned char _svm_auto_kof_mode;
-unsigned short _svm_okof1;
-unsigned short _svm_okof2;
-unsigned short _svm_okon1;
-unsigned short _svm_okon2;
-unsigned short _svm_orev1;
-unsigned short _svm_orev2;
-void (*_autovol)(int);
-void (*_autopan)(int);
+// common symbols: the library header lists them under VM_F, so the linker pulls VM_F in for any this object lacks
+struct SpuVoice _svm_voice[NUM_VOICES];   // voice records
+short _svm_sreg_buf[NUM_VOICES * 8];      // SPU voice register shadow, 8 halfwords per voice
+char _svm_sreg_dirty[NUM_VOICES];         // per voice: 0x1 volume, 0x4 pitch, 0x8 start address, 0x10 ADSR to write
+unsigned long _svm_envx_hist[16];         // ring: per _SsVmFlush call, the mask of voices whose envelope read 0
+unsigned long _svm_envx_ptr;              // index of the newest ring entry
+unsigned char _svm_auto_kof_mode;         // 0: _SsVmFlush frees the voices silent in the ring
+unsigned short _svm_okof1;                // key-off request mask, voices 0-15
+unsigned short _svm_okof2;                // key-off request mask, voices 16-23
+unsigned short _svm_okon1;                // key-on request mask, voices 0-15
+unsigned short _svm_okon2;                // key-on request mask, voices 16-23
+unsigned short _svm_orev1;                // reverb mask, voices 0-15
+unsigned short _svm_orev2;                // reverb mask, voices 16-23
+void (*_autovol)(int);                    // called by _SsVmFlush for each voice with auto_vol set
+void (*_autopan)(int);                    // called by _SsVmFlush for each voice with auto_pan set
 
-/* _svm_sreg occupies 4 bytes of .sbss.  None of the project's LIBSND/LIBSPU member sources reads
- * it; it carries no initialiser because .sbss holds uninitialised data only. */
-unsigned short* _svm_sreg __attribute__ ((section (".sbss")));
+unsigned short* _svm_sreg __attribute__ ((section (".sbss")));   // in .sbss, so no initialiser; no member reads it
 
+/*
+    once per tick: track silent voices, run the auto-volume / auto-pan callbacks, write the dirty voice registers
+    to the SPU, then send the queued key off, key on and reverb masks
+ */
 void _SsVmFlush(void)
 {
     SpuVoiceAttr attr;

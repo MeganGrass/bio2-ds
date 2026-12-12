@@ -1,4 +1,4 @@
-# Resident Evil 2 (ja-jp): PC messages, the source of Bio2\def\ja-jp\MSG_PC.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (ja-jp): PC messages, the source of Bio2\locale\ja-jp\MSG_PC.H (written by tools\gen_msg.exe).
 
 @array pc_mes_data
 

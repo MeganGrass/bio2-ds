@@ -1,4 +1,4 @@
-# Resident Evil 2 (ja-jp): NAMELIST_JP messages, the source of Bio2\def\ja-jp\MSG_NAMELIST_JP.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (ja-jp): NAMELIST_JP messages, the source of Bio2\locale\ja-jp\MSG_NAMELIST_JP.H (written by tools\gen_msg.exe).
 
 @array namelist_data
 

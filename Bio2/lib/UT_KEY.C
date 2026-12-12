@@ -3,9 +3,16 @@
 #include "libsnd_private.h"
 
 /*
-    key on one tone of a VAB program on a voice from _SsVmAlloc, with voll/volr turned into a
-    volume and pan; VAG index 0xFF starts a noise voice.  returns the voice number, or -1 when
-    _snd_ev_flag is 1, setup fails, the tone has no VAG or no voice is available
+    key on one tone of a VAB program on a voice from _SsVmAlloc; a tone with VAG index 0xFF starts the noise generator
+
+    vabId      VAB id
+    prog       program number
+    tone       tone number within the program
+    note       note number
+    fine       fine pitch
+    voll       left volume
+    volr       right volume; with voll it gives the volume and pan (equal: pan 0x40)
+    returns    voice number, or -1 when _snd_ev_flag is 1, setup fails, the tone has no VAG or no voice is free
  */
 short SsUtKeyOn(short vabId, short prog, short tone, short note, short fine,
         short voll, short volr)
@@ -95,9 +102,15 @@ short SsUtKeyOn(short vabId, short prog, short tone, short note, short fine,
 }
 
 /*
-    key off a voice and clear its auto-volume / auto-pan flags.  vabId/prog/tone/note do not
-    filter: only a matching noise voice goes through sub_80083638, anything else (including a
-    mismatch) goes through _SsVmKeyOffNow.  returns 0, or -1 when busy or voice is out of range
+    key off a voice and clear its auto-volume / auto-pan flags; a noise voice matching all of vabId, prog, tone and
+    note is stopped through sub_80083638, any other voice through _SsVmKeyOffNow
+
+    voice      voice number, 0-23
+    vabId      VAB id of the voice, compared only for the noise case
+    prog       program number, likewise
+    tone       tone number, likewise
+    note       note number, likewise
+    returns    0, or -1 when _snd_ev_flag is 1 or voice is out of range
  */
 short SsUtKeyOff(short voice, short vabId, short prog, short tone, short note)
 {

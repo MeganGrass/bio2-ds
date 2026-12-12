@@ -1,4 +1,4 @@
-# Resident Evil 2 (es-es): NAMELIST messages, the source of Bio2\def\es-es\MSG_NAMELIST.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (es-es): NAMELIST messages, the source of Bio2\locale\es-es\MSG_NAMELIST.H (written by tools\gen_msg.exe).
 
 @array namelist_u_data
 # @pad: zero bytes the retail array holds after the last string (without it the array is padded to a multiple of 4)

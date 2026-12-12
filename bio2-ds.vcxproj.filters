@@ -271,67 +271,67 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="bio2\def\ja-jp">
+    <Filter Include="bio2\locale\ja-jp">
       <UniqueIdentifier>{52879f57-eab0-50ff-8e5d-6d02921e5099}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\ja-jp\CLAIRE">
+    <Filter Include="bio2\locale\ja-jp\CLAIRE">
       <UniqueIdentifier>{73ced2a2-6eaa-543d-8b8b-459210a847bb}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\ja-jp\LEON">
+    <Filter Include="bio2\locale\ja-jp\LEON">
       <UniqueIdentifier>{d751bc6b-cc55-5ca9-aafe-d84107b1042d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\it-it">
+    <Filter Include="bio2\locale\it-it">
       <UniqueIdentifier>{2b85c8f8-7252-5b21-b0fe-f3382f4d7f67}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\it-it\CLAIRE">
+    <Filter Include="bio2\locale\it-it\CLAIRE">
       <UniqueIdentifier>{360adf96-bc2d-5fc7-90f3-3d24049141a6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\it-it\LEON">
+    <Filter Include="bio2\locale\it-it\LEON">
       <UniqueIdentifier>{d51bb81d-f881-5b43-a7a8-475f01ad1f37}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\de-de">
+    <Filter Include="bio2\locale\de-de">
       <UniqueIdentifier>{25774c41-4fa1-496f-819f-de8924ecb153}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\fr-fr">
+    <Filter Include="bio2\locale\fr-fr">
       <UniqueIdentifier>{385bf756-3d25-5fc1-bc85-f11d89c38733}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\es-es">
+    <Filter Include="bio2\locale\es-es">
       <UniqueIdentifier>{1c592a60-86de-4e35-a143-0e109ab66f50}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-gb">
+    <Filter Include="bio2\locale\en-gb">
       <UniqueIdentifier>{4de3f3cb-71eb-447f-a79e-d9e1bbed82e6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\de-de\CLAIRE">
+    <Filter Include="bio2\locale\de-de\CLAIRE">
       <UniqueIdentifier>{38166fa7-5a2d-4d6b-9a36-95594a80a24f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\fr-fr\CLAIRE">
+    <Filter Include="bio2\locale\fr-fr\CLAIRE">
       <UniqueIdentifier>{27553530-2bb9-5245-8b33-f9e97ec14f6e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\es-es\CLAIRE">
+    <Filter Include="bio2\locale\es-es\CLAIRE">
       <UniqueIdentifier>{bc711a47-245f-4f93-be7f-05006a0aa43f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-gb\CLAIRE">
+    <Filter Include="bio2\locale\en-gb\CLAIRE">
       <UniqueIdentifier>{57ea2e33-801f-47ea-b9fb-7f2b882a0ac6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\de-de\LEON">
+    <Filter Include="bio2\locale\de-de\LEON">
       <UniqueIdentifier>{aa57b4c3-91ba-4981-982b-0cd310b29299}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\fr-fr\LEON">
+    <Filter Include="bio2\locale\fr-fr\LEON">
       <UniqueIdentifier>{32e33a59-f664-5671-a5c6-011095176de4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\es-es\LEON">
+    <Filter Include="bio2\locale\es-es\LEON">
       <UniqueIdentifier>{67925b36-54ec-4af1-a409-88bd140c35b8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-gb\LEON">
+    <Filter Include="bio2\locale\en-gb\LEON">
       <UniqueIdentifier>{2ef6b129-3c89-4969-8303-06ac1229d681}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-us">
+    <Filter Include="bio2\locale\en-us">
       <UniqueIdentifier>{0cf1a7b5-9638-5216-94e9-de456b7ea6ad}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-us\CLAIRE">
+    <Filter Include="bio2\locale\en-us\CLAIRE">
       <UniqueIdentifier>{85d8bf42-bd2d-5dc3-964d-0135a166f989}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def\en-us\LEON">
+    <Filter Include="bio2\locale\en-us\LEON">
       <UniqueIdentifier>{5557a253-8ba0-5517-9124-bf22102d0ee4}</UniqueIdentifier>
     </Filter>
     <Filter Include="tools">
@@ -385,883 +385,940 @@
     <Filter Include="bio2">
       <UniqueIdentifier>{b3d1399c-02a6-48e6-8b6c-2742943ff0fc}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\prog">
+    <Filter Include="src">
       <UniqueIdentifier>{2245c273-938e-4a21-a2b5-29d2eb9bf338}</UniqueIdentifier>
     </Filter>
-    <Filter Include="bio2\def">
+    <Filter Include="bio2\input">
+      <UniqueIdentifier>{b3f1a6c2-5d47-4e8a-9a10-2c7e4d8f1b01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\movie">
+      <UniqueIdentifier>{b3f1a6c2-5d47-4e8a-9a10-2c7e4d8f1b02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\water">
+      <UniqueIdentifier>{b3f1a6c2-5d47-4e8a-9a10-2c7e4d8f1b03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\save">
+      <UniqueIdentifier>{b3f1a6c2-5d47-4e8a-9a10-2c7e4d8f1b04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\locale">
       <UniqueIdentifier>{7a1c9e4d-3f52-4b8e-9c1a-5e2d8f014abc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\em">
+      <UniqueIdentifier>{f0434d02-87e0-4fed-bf73-7934658a7883}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\file">
+      <UniqueIdentifier>{c3325ce9-5e42-4571-9ab5-26d5ef6369bf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\flag">
+      <UniqueIdentifier>{cf5b50ba-3cb8-4e9f-873c-2d0ad50f0176}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\msg">
+      <UniqueIdentifier>{28e91f6e-b53a-493c-bd8b-e14f20e09498}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\stage">
+      <UniqueIdentifier>{3fde6c8d-5a94-4686-94f5-8fca5731ef6b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\sce">
+      <UniqueIdentifier>{8e198091-e2dd-48e3-a2f7-0a6ee4c07ca0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\sprite">
+      <UniqueIdentifier>{0555d3ca-2b08-403f-84b5-5af44298ece3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\spl">
+      <UniqueIdentifier>{c3890718-ebf7-4621-badc-91d62484c9f8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\ovl">
+      <UniqueIdentifier>{04a35339-65a2-433c-aa9a-a92af34b6519}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\wep">
+      <UniqueIdentifier>{fdb60cfa-51ec-4292-a532-c9e4a6881cd1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\map">
+      <UniqueIdentifier>{3d4f1a95-5a97-4534-b272-3894a9f05719}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\item">
+      <UniqueIdentifier>{652d6424-25e0-45e3-a77c-8f616d5fc0a2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\pl">
+      <UniqueIdentifier>{9824cdcd-cdad-4f69-95da-8f65c2752aa8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\room">
+      <UniqueIdentifier>{fabd0cc8-a2b4-41e1-9fa7-2e6873ef28d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bio2\memo">
+      <UniqueIdentifier>{723df72d-a95d-4dc7-9cec-3725171b51c7}</UniqueIdentifier>
     </Filter>
     <Filter Include="bio2\lib">
       <UniqueIdentifier>{8d6f6636-1e16-4483-8a63-90f875acb192}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Bio2\prog\CD.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\CD.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\CONFIG.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\CONFIG.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\DIEDEMO.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\DIEDEMO.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\DIESPR.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\DIESPR.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\DOOR.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\DOOR.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM_SET.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM_SET.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM_SUB.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM_SUB2.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM_SUB2.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ENDING.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ENDING.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ESP.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ESP.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ESP_R.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ESP_R.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EX_BATTLE.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EX_BATTLE.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\GAME.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\GAME.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\JOINT.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\JOINT.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\LINE_SCR.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\LINE_SCR.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MAIN.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MAIN.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MD_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MD_SUB.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MEM_CARD.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MEM_CARD.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MIZU_SYS.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MIZU_SYS.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MOJIDISP.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MOJIDISP.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MONITOR.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MONITOR.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\MOVIE.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\MOVIE.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\OBA.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\OBA.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\OM.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\OM.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\OMA.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\OMA.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PAD.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PAD.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PC_EVENT.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PC_EVENT.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PC_SYS.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PC_SYS.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\def\ja-jp\ATTACK_DMG.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\ATTACK_DMG.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\CD_EMD.H">
-      <Filter>bio2\def\ja-jp\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILE_EMD.H">
+      <Filter>bio2\locale\ja-jp\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\ja-jp\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\ja-jp\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\ja-jp\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\ja-jp\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\CAPTION_TBL.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\CAPTION_TBL.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\FILEDATA.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MEMO_DATA.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\FPOS_FITS.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MEMO_FPOS.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\LEON\CD_EMD.H">
-      <Filter>bio2\def\ja-jp\LEON</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILE_EMD.H">
+      <Filter>bio2\locale\ja-jp\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\LEON\FILECODE.H">
-      <Filter>bio2\def\ja-jp\LEON</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILECODE.H">
+      <Filter>bio2\locale\ja-jp\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\LEON\FILE_LOC.H">
-      <Filter>bio2\def\ja-jp\LEON</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\ja-jp\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MOVIE_TBL.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MOVIE_TBL.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_CARD.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_CARD.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\SPR_OPEN.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_OPEN.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_TITLE.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_TITLE.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_ENDING.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_ENDING.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR_EX.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_BRANCH.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\FPOS_MAP.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MAP_FPOS.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_DOOR.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_MESS.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_MESS.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_MESS_JP.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_MESS_JP.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_NAMELIST.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST_JP.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_NAMELIST_JP.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_PC.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_PC.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SAVE.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SAVE.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SUB.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SUB.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SUB_JP.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SUB_JP.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\SPR_CONFIG.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_CONFIG.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\SPR_RESULT.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_RESULT.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\SPR_ENDING.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_ENDING.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ja-jp\SPR_TITLE.H">
-      <Filter>bio2\def\ja-jp</Filter>
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_TITLE.H">
+      <Filter>bio2\locale\ja-jp</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\CAPTION_TBL.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\CAPTION_TBL.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\FILEDATA.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MEMO_DATA.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\FPOS_FITS.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MEMO_FPOS.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\FPOS_MAP.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MAP_FPOS.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\it-it\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\it-it\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\it-it\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\it-it\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\it-it\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\it-it\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\LEON\FILECODE.H">
-      <Filter>bio2\def\it-it\LEON</Filter>
+    <ClInclude Include="Bio2\locale\it-it\LEON\FILECODE.H">
+      <Filter>bio2\locale\it-it\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\LEON\FILE_LOC.H">
-      <Filter>bio2\def\it-it\LEON</Filter>
+    <ClInclude Include="Bio2\locale\it-it\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\it-it\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MOVIE_TBL.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MOVIE_TBL.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_BRANCH.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_CARD.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_CARD.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_DOOR.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_DOOR.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_DOOR_EX.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_ENDING.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_ENDING.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_MESS.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_MESS.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_NAMELIST.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_NAMELIST.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_PC.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_PC.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_SUB.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_SUB.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\MSG_TITLE.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\MSG_TITLE.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\SPR_CONFIG.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\SPR_CONFIG.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\SPR_OPEN.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\SPR_OPEN.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\SPR_RESULT.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\SPR_RESULT.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\SPR_ENDING.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\SPR_ENDING.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\it-it\SPR_TITLE.H">
-      <Filter>bio2\def\it-it</Filter>
+    <ClInclude Include="Bio2\locale\it-it\SPR_TITLE.H">
+      <Filter>bio2\locale\it-it</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\CAPTION_TBL.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\CAPTION_TBL.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\CAPTION_TBL.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\CAPTION_TBL.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\CAPTION_TBL.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\CAPTION_TBL.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\FILEDATA.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MEMO_DATA.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\FILEDATA.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MEMO_DATA.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\FILEDATA.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MEMO_DATA.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\FPOS_FITS.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MEMO_FPOS.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\FPOS_FITS.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MEMO_FPOS.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\FPOS_FITS.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MEMO_FPOS.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\FPOS_MAP.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MAP_FPOS.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\FPOS_MAP.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MAP_FPOS.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\FPOS_MAP.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MAP_FPOS.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\de-de\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\de-de\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\de-de\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\fr-fr\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\fr-fr\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\es-es\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\es-es\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\es-es\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\de-de\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\de-de\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\de-de\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\fr-fr\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\fr-fr\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\es-es\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\es-es\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\es-es\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\en-gb\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\en-gb\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\en-gb\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\en-gb\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\LEON\FILECODE.H">
-      <Filter>bio2\def\de-de\LEON</Filter>
+    <ClInclude Include="Bio2\locale\de-de\LEON\FILECODE.H">
+      <Filter>bio2\locale\de-de\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\LEON\FILECODE.H">
-      <Filter>bio2\def\fr-fr\LEON</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\LEON\FILECODE.H">
+      <Filter>bio2\locale\fr-fr\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\LEON\FILECODE.H">
-      <Filter>bio2\def\es-es\LEON</Filter>
+    <ClInclude Include="Bio2\locale\es-es\LEON\FILECODE.H">
+      <Filter>bio2\locale\es-es\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\LEON\FILE_LOC.H">
-      <Filter>bio2\def\de-de\LEON</Filter>
+    <ClInclude Include="Bio2\locale\de-de\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\de-de\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\LEON\FILE_LOC.H">
-      <Filter>bio2\def\fr-fr\LEON</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\fr-fr\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\LEON\FILE_LOC.H">
-      <Filter>bio2\def\es-es\LEON</Filter>
+    <ClInclude Include="Bio2\locale\es-es\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\es-es\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\LEON\FILE_LOC.H">
-      <Filter>bio2\def\en-gb\LEON</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\en-gb\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\LEON\FILECODE.H">
-      <Filter>bio2\def\en-gb\LEON</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\LEON\FILECODE.H">
+      <Filter>bio2\locale\en-gb\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MOVIE_TBL.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MOVIE_TBL.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MOVIE_TBL.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MOVIE_TBL.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MOVIE_TBL.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MOVIE_TBL.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_BRANCH.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_BRANCH.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_BRANCH.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_CARD.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_CARD.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_CARD.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_CARD.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_CARD.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_CARD.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_DOOR.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_DOOR.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_DOOR.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_DOOR.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_DOOR.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_DOOR_EX.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR_EX.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_DOOR_EX.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_ENDING.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_ENDING.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_ENDING.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_ENDING.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_ENDING.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_ENDING.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_MESS.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_MESS.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_MESS.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_MESS.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_MESS.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_MESS.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_NAMELIST.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_NAMELIST.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_NAMELIST.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_NAMELIST.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_NAMELIST.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_NAMELIST.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_PC.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_PC.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_PC.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_PC.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_PC.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_PC.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_SUB.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_SUB.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_SUB.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_SUB.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_SUB.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_SUB.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\MSG_TITLE.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\MSG_TITLE.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\MSG_TITLE.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_TITLE.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\MSG_TITLE.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\MSG_TITLE.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\SPR_CONFIG.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\SPR_CONFIG.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\SPR_CONFIG.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_CONFIG.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\SPR_CONFIG.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\SPR_CONFIG.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\SPR_OPEN.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\SPR_OPEN.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\SPR_OPEN.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_OPEN.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\SPR_OPEN.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\SPR_OPEN.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\SPR_RESULT.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\SPR_RESULT.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\SPR_ENDING.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\SPR_ENDING.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\SPR_RESULT.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_RESULT.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\SPR_ENDING.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_ENDING.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\SPR_RESULT.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\SPR_RESULT.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\SPR_ENDING.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\SPR_ENDING.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\de-de\SPR_TITLE.H">
-      <Filter>bio2\def\de-de</Filter>
+    <ClInclude Include="Bio2\locale\de-de\SPR_TITLE.H">
+      <Filter>bio2\locale\de-de</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\fr-fr\SPR_TITLE.H">
-      <Filter>bio2\def\fr-fr</Filter>
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_TITLE.H">
+      <Filter>bio2\locale\fr-fr</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\es-es\SPR_TITLE.H">
-      <Filter>bio2\def\es-es</Filter>
+    <ClInclude Include="Bio2\locale\es-es\SPR_TITLE.H">
+      <Filter>bio2\locale\es-es</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_CARD.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_CARD.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\SPR_TITLE.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\SPR_TITLE.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\SPR_RESULT.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\SPR_RESULT.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\SPR_OPEN.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\SPR_OPEN.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\SPR_ENDING.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\SPR_ENDING.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\SPR_CONFIG.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\SPR_CONFIG.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_TITLE.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_TITLE.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_SUB.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_SUB.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_NAMELIST.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_NAMELIST.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_MESS.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_MESS.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_ENDING.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_ENDING.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR_EX.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_DOOR.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_BRANCH.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MOVIE_TBL.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MOVIE_TBL.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\FPOS_MAP.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MAP_FPOS.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\FPOS_FITS.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MEMO_FPOS.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\ATTACK_DMG.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\ATTACK_DMG.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ATTACK_WORK.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\wep\ATTACK_WORK.H">
+      <Filter>bio2\wep</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-gb\FILEDATA.H">
-      <Filter>bio2\def\en-gb</Filter>
+    <ClInclude Include="Bio2\locale\en-gb\MEMO_DATA.H">
+      <Filter>bio2\locale\en-gb</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\CD_EMD.H">
-      <Filter>bio2\def\en-us\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILE_EMD.H">
+      <Filter>bio2\locale\en-us\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\FILECODE.H">
-      <Filter>bio2\def\en-us\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILECODE.H">
+      <Filter>bio2\locale\en-us\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\FILE_LOC.H">
-      <Filter>bio2\def\en-us\CLAIRE</Filter>
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILE_LOC.H">
+      <Filter>bio2\locale\en-us\CLAIRE</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\FILEDATA.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MEMO_DATA.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\FPOS_FITS.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MEMO_FPOS.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\LEON\CD_EMD.H">
-      <Filter>bio2\def\en-us\LEON</Filter>
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILE_EMD.H">
+      <Filter>bio2\locale\en-us\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\LEON\FILECODE.H">
-      <Filter>bio2\def\en-us\LEON</Filter>
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILECODE.H">
+      <Filter>bio2\locale\en-us\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\LEON\FILE_LOC.H">
-      <Filter>bio2\def\en-us\LEON</Filter>
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILE_LOC.H">
+      <Filter>bio2\locale\en-us\LEON</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MOVIE_TBL.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MOVIE_TBL.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_CARD.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_CARD.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\SPR_OPEN.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\SPR_OPEN.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\FPOS_MAP.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MAP_FPOS.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_BRANCH_TBL.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_DOOR.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_DOOR.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_DOOR_EX.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_DOOR_EX.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_ENDING.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_ENDING.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_MESS.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_MESS.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_NAMELIST.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_NAMELIST.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_SAVE.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_SAVE.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_EX_BATTLE.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_EX_BATTLE.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_SUB.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_SUB.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_TITLE.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_TITLE.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\MSG_BRANCH.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\SPR_CONFIG.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\SPR_CONFIG.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\SPR_RESULT.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\SPR_RESULT.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\SPR_ENDING.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\SPR_ENDING.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\en-us\SPR_TITLE.H">
-      <Filter>bio2\def\en-us</Filter>
+    <ClInclude Include="Bio2\locale\en-us\SPR_TITLE.H">
+      <Filter>bio2\locale\en-us</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PL_WEP.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PL_WEP.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PL_WEP2.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PL_WEP2.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\PL_WEAPON.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PL_WEAPON.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PLAYER.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PLAYER.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\POLY_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\POLY_SUB.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\PSP.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\PSP.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\RESULT.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\RESULT.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ROOM.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ROOM.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ROOT_CK.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ROOT_CK.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SABUN.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SABUN.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SCA.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SCA.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SCE_AT.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SCE_AT.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SCE0.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SCE0.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SCE1.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SCE1.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SCE2.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SCE2.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SELECT.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SELECT.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SND.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SND.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\OPENING.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\OPENING.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\def\LOADTASK.C">
-      <Filter>bio2\def</Filter>
+    <ClCompile Include="Bio2\ovl\TASK_ADDR.C">
+      <Filter>bio2\ovl</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SPL.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SPL.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SPL_AUTO.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SPL_AUTO.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SPL_SCE.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SPL_SCE.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SPL_SP.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SPL_SP.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ST_SUB00.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ST_SUB00.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ST_SUB01.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ST_SUB01.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ST_SUB02.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ST_SUB02.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\ST_SUB04.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ST_SUB04.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE1.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE1.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE2.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE2.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE3.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE3.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE4.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE4.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE5.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE5.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE6.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE6.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STAGE7.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STAGE7.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\STATUS.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\STATUS.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\SUB.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\TITLE.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\TITLE.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\TRANS.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\TRANS.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2A.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2A.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\EM2A_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM2A_SUB.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\EM2B.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2B.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\EM2B_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM2B_SUB.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\EM2C.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2C.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2D.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2D.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2E.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2E.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM2F.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM2F.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM3A.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM3A.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM3B.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM3B.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM3E.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM3E.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM3F.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM3F.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM10.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM10.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\EM10_S0.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM10_S0.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\EM20.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM20.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM21.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM21.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM22.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM22.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\EM22_SUB.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM22_SUB.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\EM23.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM23.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM24.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM24.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM25.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM25.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\EM25_S0.C">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM25_S0.C">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClCompile Include="Bio2\prog\EM26.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM26.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM27.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM27.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM28.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM28.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM29.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM29.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM30.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM30.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM31.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM31.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM33.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM33.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM34.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM34.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM36.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM36.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\EM37.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\EM37.C">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="Bio2\prog\DOOR_EX.C">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\DOOR_EX.C">
+      <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="Bio2\lib\CRES.C">
       <Filter>bio2\lib</Filter>
@@ -1442,296 +1499,389 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Bio2\def\EM_ROOM.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\em\EM_ROOM.H">
+      <Filter>bio2\em</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_ARMS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\em\EM_BE.H">
+      <Filter>bio2\em</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MEM_MAP.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\pl\PL_BE.H">
+      <Filter>bio2\pl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\CD.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\pl\PL_ID.H">
+      <Filter>bio2\pl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\CONFIG.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\em\EM_ENTRY.H">
+      <Filter>bio2\em</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\DIEDEMO.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\file\FILE_ARMS.H">
+      <Filter>bio2\file</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\MEM_MAP.H">
+      <Filter>bio2</Filter>
+    </ClInclude>
+    <ClInclude Include="src\CD.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\CONFIG.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DIEDEMO.H">
+      <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\lib\DIV_CK.H">
       <Filter>bio2\lib</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\DOOR.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\DOOR.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\DOOR_EX.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\DOOR_EX.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM_SET.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM_SET.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\LINE_SCR.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\LINE_SCR.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MAIN.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MAIN.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MD_SUB.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MD_SUB.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MEM_CARD.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MEM_CARD.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MIZU_SYS.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MIZU_SYS.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MOJIDISP.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MOJIDISP.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MONITOR.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MONITOR.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\MOVIE.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\MOVIE.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\OBA.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\OBA.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\OM.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\OM.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\OMA.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\OMA.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PAD.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PAD.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PC_EVENT.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PC_EVENT.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PC_SYS.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PC_SYS.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PL_WEP.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PL_WEP.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PL_WEP2.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PL_WEP2.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PLAYER.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PLAYER.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\POLY_SUB.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\POLY_SUB.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\PSP.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\PSP.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\RESULT.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\RESULT.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ROOM.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ROOM.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ROOT_CK.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ROOT_CK.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SABUN.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SABUN.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SCA.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SCA.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SCE_AT.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SCE_AT.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SCE0.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SCE0.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SCE1.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SCE1.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SCE2.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SCE2.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SELECT.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SELECT.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SND.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SND.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\OPENING.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\OPENING.H">
+      <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\lib\GTE_OPS.H">
       <Filter>bio2\lib</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\TYPES.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\TYPES.H">
+      <Filter>bio2</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\PAD_DEF.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\input\PAD_DEF.H">
+      <Filter>bio2\input</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\PAD_CONFIG.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\input\PAD_CONFIG.H">
+      <Filter>bio2\input</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM_SUB2.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM_SUB2.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FLAG.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_BG_MODE.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\PRINT.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_SND_MODE.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SCENARIO.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_DOORDEMO.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SERIAL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ITEM.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SPL.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_MAP.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SPL_AUTO.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_MAP_C.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SPL_SCE.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_MAP_O.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SPL_SP.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_MESSAGE.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPL_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ROOM_EM.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ST_SUB00.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ROOM_PL.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ST_SUB01.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_SCENARIO.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ST_SUB02.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_AOT.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ST_SUB04.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_DOOR.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE1.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_FADE.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE2.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_FLAG.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE3.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_ITEM.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE4.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_OM.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE5.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_OPERATOR.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE6.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_PLC.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STAGE7.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_SND.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\STATUS.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\sce\SCE_WORK.H">
+      <Filter>bio2\sce</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SUB.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_COMMON.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\TITLE.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ROOM.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\TRANS.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ENEMY.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM37.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_KEY.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2A.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ZAPPING.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2B.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_STATUS.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2C.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_STOP.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2D.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_SYSTEM.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2E.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\msg\MSG_PRINT.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM2F.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\SERIAL.H">
+      <Filter>bio2</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM3A.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SPL.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM3B.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SPL_AUTO.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM3E.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SPL_SCE.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM3F.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SPL_SP.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM10.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="Bio2\spl\SPL_TBL.H">
+      <Filter>bio2\spl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM20.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ST_SUB00.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM21.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ST_SUB01.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM22.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ST_SUB02.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM23.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ST_SUB04.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM24.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE1.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM25.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE2.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM26.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE3.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM27.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE4.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM28.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE5.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM29.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE6.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM30.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STAGE7.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM31.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\STATUS.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM33.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SUB.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM34.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\TITLE.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM36.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\TRANS.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM37.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2A.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2B.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2C.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2D.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2E.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM2F.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM3A.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM3B.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM3E.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM3F.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM10.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM20.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM21.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM22.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM23.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM24.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM25.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM26.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM27.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM28.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM29.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM30.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM31.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM33.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM34.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM36.H">
+      <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\lib\libsnd_private.h">
       <Filter>bio2\lib</Filter>
@@ -1775,298 +1925,319 @@
     <ClInclude Include="tools\sdkroot.h">
       <Filter>tools\lib</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_RESULT.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_RESULT.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_ENDING.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_ENDING.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_RDT.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_RDT.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\RDT_NROOM.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\room\ROOM.H">
+      <Filter>bio2\room</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\RDT_COUNT.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STAGE.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_PC.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\room\ROOM_COUNT.H">
+      <Filter>bio2\room</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_OPEN.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_PC.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_SUB.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_OPEN.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_ASCII.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_SUB.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_BRANCH.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_ASCII.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_MESS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_BRANCH.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_NAMELIST.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_MESS.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_PC.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_NAMELIST.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_R200.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_PC.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_R613.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\movie\MOVIE_TBL.H">
+      <Filter>bio2\movie</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MOVIE_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\REGION_PAL.H">
+      <Filter>bio2</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\REGION_PAL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_PROP.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MOJI_PROP.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\ovl\TASK_NO.H">
+      <Filter>bio2\ovl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\LOADTASK.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\ovl\TASK_TBL.H">
+      <Filter>bio2\ovl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\BOMB_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\wep\BOMB_TBL.H">
+      <Filter>bio2\wep</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_BRANCH_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_BRANCH_TBL.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_CONFIG.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_CONFIG.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MATRIX.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\MATRIX.H">
+      <Filter>bio2</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MIZU_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\water\MIZU_TBL.H">
+      <Filter>bio2\water</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_CARD.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_CARD.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_DOOR.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_DOOR.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_DOOR_EX.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_DOOR_EX.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_ENDING.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_ENDING.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_SAVE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_SAVE.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\QUAKE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\item\ITEM.H">
+      <Filter>bio2\item</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ITEM.H">
-      <Filter>bio2\def</Filter>
-    </ClInclude>
-    <ClInclude Include="Bio2\def\FLG_ADDR.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\flag\FLAG_ADDR.H">
+      <Filter>bio2\flag</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Bio2\prog\ASM.S">
-      <Filter>bio2\prog</Filter>
+    <ClCompile Include="src\ASM.S">
+      <Filter>src</Filter>
     </ClCompile>
-    <ClInclude Include="Bio2\prog\DIESPR.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\DIESPR.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EM_SUB.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EM_SUB.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ENDING.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ENDING.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ESP.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ESP.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\EX_BATTLE.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\EX_BATTLE.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\ESP_R.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\ESP_R.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILECODE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILECODE.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_LOC.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_LOC.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\GAME.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\GAME.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\JOINT.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\JOINT.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\prog\SLD.H">
-      <Filter>bio2\prog</Filter>
+    <ClInclude Include="src\SLD.H">
+      <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\CD_EMD.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_EMD.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_END.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\em\EM_ID.H">
+      <Filter>bio2\em</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_EX.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_END.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_EX.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG0_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_XA.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG1_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG0_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG1_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG1_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG2_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG1_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG2_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG2_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG3_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG2_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG3_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG3_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG4_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG3_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG4_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG4_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG5_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG4_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG5_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG5_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG6_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG5_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_EX_BATTLE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG6_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_EX_BATTLE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_EX_BATTLE.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG6_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_EX_BATTLE.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG7_BS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG6_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG7_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG7_BS.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\STG8_XA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG7_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_STATUS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\stage\STG8_XA.H">
+      <Filter>bio2\stage</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_ECG.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_STATUS.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_ITEM.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_ECG.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPR_TITLE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_ITEM.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ECG_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\SPR_TITLE.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MAP_INFO.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\sprite\ECG_TBL.H">
+      <Filter>bio2\sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILEDATA.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_LEON_A.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ITEM_MIX.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_LEON_B.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ATTACK.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_CLAIRE_A.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\BOW_PARTS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_CLAIRE_B.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_PLW.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_4TH_SURVIVOR.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\WEP_MAG.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\save\SAV_EX_BATTLE.H">
+      <Filter>bio2\save</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MAP_FLOOR.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\map\MAP_INFO.H">
+      <Filter>bio2\map</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FPOS_FITS.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\memo\MEMO_DATA.H">
+      <Filter>bio2\memo</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FPOS_MAP.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\item\ITEM_MIX.H">
+      <Filter>bio2\item</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_BGM.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\wep\ATTACK.H">
+      <Filter>bio2\wep</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPL_0E.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\wep\BOW_PARTS.H">
+      <Filter>bio2\wep</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPL_0F.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_PLW.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SPL_JH.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_PLW_EX.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_DO2.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\wep\WEP_MAG.H">
+      <Filter>bio2\wep</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_SEL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\map\MAP_FLOOR.H">
+      <Filter>bio2\map</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\EM_SE_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\memo\MEMO_FPOS.H">
+      <Filter>bio2\memo</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\EM_KIND_TBL.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\map\MAP_FPOS.H">
+      <Filter>bio2\map</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_PLD.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_BGM.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FILE_SND.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\spl\SPL_0E.H">
+      <Filter>bio2\spl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\SND_3D.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\spl\SPL_0F.H">
+      <Filter>bio2\spl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\FPOS_EMSE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\spl\SPL_JH.H">
+      <Filter>bio2\spl</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\ITP_SUM.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\file\FILE_DO2.H">
+      <Filter>bio2\file</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\BYTECODE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\msg\MSG_SEL.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\CARD_HEAD.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\em\EM_SE_TBL.H">
+      <Filter>bio2\em</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\def\MSG_TITLE.H">
-      <Filter>bio2\def</Filter>
+    <ClInclude Include="Bio2\em\EM_KIND.H">
+      <Filter>bio2\em</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\file\FILE_PLD.H">
+      <Filter>bio2\file</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\file\FILE_PLD_EX.H">
+      <Filter>bio2\file</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\file\FILE_SND.H">
+      <Filter>bio2\file</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\em\EM_SE_FPOS.H">
+      <Filter>bio2\em</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\item\ITP_SUM.H">
+      <Filter>bio2\item</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\sce\SCE_SCRIPT.H">
+      <Filter>bio2\sce</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\save\SAV_HEADER.H">
+      <Filter>bio2\save</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\msg\MSG_TITLE.H">
+      <Filter>bio2\msg</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

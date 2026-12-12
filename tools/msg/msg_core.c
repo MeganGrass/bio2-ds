@@ -16,16 +16,14 @@
     Message files: loading, segmenting and rebuilding tables, the room splice and its check, and the
     guarded file writer. msg_core.h describes the model.
 
-    Room layout: header words 0x08..0x60 are file offsets; 0x3C is the Japanese block and 0x40 the
-    English one, which follows it directly. Both are zero in a room without messages. Some rooms of the
-    Japanese discs have the Japanese block only: their word 0x40 is zero, and so do all the rooms of the
-    original Italian, German, French, Spanish and UK English releases, whose one block is Italian, German,
-    French, Spanish or English. The Italian, German, French and Spanish builds have the Japanese block and an
-    Italian, German, French or Spanish one in the place of the English; the UK English build has the Japanese
-    block and the UK English one. The object model
-    table (word 0x30, 2 * byte 2 words) holds further file offsets, as does the last word of each of the
-    byte 1 camera cut records of 32 bytes at word 0x24 (the sprite data pointer).
-*/
+    Room layout: header words 0x08..0x60 are file offsets. Word 0x3C is the first message block
+    (Japanese) and word 0x40 the second, which follows it directly (English, or the local text of the
+    Italian, German, French, Spanish and UK English builds); both are zero in a room without messages.
+    Word 0x40 is also zero in some rooms of the Japanese discs and in all rooms of the original releases,
+    whose one block is in the local language. Further file offsets: the object model table (word 0x30,
+    2 words for each of byte 2 models) and the last word of each of the byte 1 camera cut records of 32
+    bytes at word 0x24 (the sprite data pointer).
+ */
 
 #include <windows.h>
 #include <stdio.h>
@@ -42,8 +40,7 @@
 #define RDT_RCUT    0x24
 #define RDT_CUT     32
 #define RDT_CUT_SP  28
-/* header words, two for each of 255 object models, one for each of 255 cuts */
-#define RDT_PTRS    ((RDT_HEAD - 8) / 4 + 2 * 255 + 255)
+#define RDT_PTRS    ((RDT_HEAD - 8) / 4 + 2 * 255 + 255)    /* header words, two for each of 255 object models, one for each of 255 cuts */
 
 static unsigned rd32(const unsigned char* p)
 {
@@ -171,7 +168,7 @@ static int file_identity(const char* path, BY_HANDLE_FILE_INFORMATION* bi)
     return ok ? 1 : 0;
 }
 
-/* The path with links resolved; 0 when it cannot be opened. */
+/* path with links resolved into out; 0 when it cannot be opened */
 static int final_path(const char* path, char* out)
 {
     HANDLE h = CreateFileA(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
@@ -186,7 +183,7 @@ static int final_path(const char* path, char* out)
     return n > 0 && n < MSG_PATH;
 }
 
-/* Cuts the last component; 0 when only the volume is left. */
+/* cuts the last component of p; 0 when only the volume is left */
 static int parent_of(char* p)
 {
     char* s = strrchr(p, '\\');
@@ -225,9 +222,14 @@ const char* const msg_exe_names[MSG_VERSIONS] = {"SLUS_007.48", "SLUS_007.56", "
                                                  "SLES_009.72", "SLES_109.72", "SLES_009.72", "SLES_109.72"};
 
 /*
-    1 when the executable d holds the offset tables of version v where the catalogue puts them: each starts
-    with 0 and has no offset beyond its table. Trailing zero offsets (unused entries) are allowed.
-*/
+    tells whether the executable holds the offset tables of a version where the catalogue puts them: each
+    starts with 0 and has no offset beyond its table; trailing zero offsets (unused entries) are allowed
+
+    d         executable
+    n         bytes of d
+    v         version
+    returns   number of tables found, 0 when one does not fit
+ */
 static int exe_has_tables(const unsigned char* d, long n, int v)
 {
     int found = 0;
@@ -257,7 +259,7 @@ static int exe_has_tables(const unsigned char* d, long n, int v)
     return found;
 }
 
-/* 1 when another version has the executable name of version v */
+/* tells whether another version has the executable name of version v */
 static int name_shared(int v)
 {
     int w;
@@ -480,9 +482,17 @@ static int cmp_int(const void* a, const void* b)
 }
 
 /*
-    Segments the data area d[0..n) at the distinct values of starts[0..ns). strip_all drops the zero
-    padding after every terminator, otherwise only after the last string.
-*/
+    splits the data area into segments at the distinct values of starts
+
+    t         table that receives the segments and the entry map
+    d         data area
+    n         bytes of d
+    starts    string offsets, one for each entry
+    ns        number of starts
+    strip_all 1 drops the zero padding after every terminator, 0 only after the last string
+    err       receives the reason on failure
+    returns   1 on success
+ */
 static int table_split(MsgTable* t, const unsigned char* d, int n, const int* starts, int ns, int strip_all, char* err)
 {
     int* u;
@@ -563,7 +573,7 @@ static int table_split(MsgTable* t, const unsigned char* d, int n, const int* st
     return 1;
 }
 
-/* a block that carries its own offset table: u16 offsets from the block start, count = first / 2 */
+/* loads a block that carries its own offset table: u16 offsets from the block start, count = first / 2 */
 static int table_from_block(MsgTable* t, const unsigned char* d, int n, char* err)
 {
     int count;
@@ -590,7 +600,7 @@ static int table_from_block(MsgTable* t, const unsigned char* d, int n, char* er
     return ok;
 }
 
-/* a fixed table of an executable or overlay */
+/* loads a fixed table of an executable or overlay */
 static int table_from_source(MsgTable* t, const MsgFile* f, const MsgSource* s, int disc, char* err)
 {
     long data = s->data[disc];
@@ -643,16 +653,22 @@ static int table_from_source(MsgTable* t, const MsgFile* f, const MsgSource* s, 
 }
 
 /*
-    The table of count records of size bytes whose offset is the header word at o: that offset, or 0 when
-    there is none or it does not lie inside the n bytes of the file. No sum can overflow.
-*/
+    finds a table of records whose offset is a header word; no sum can overflow
+
+    d         room
+    n         bytes of d
+    o         header offset of the word
+    count     number of records
+    size      bytes of a record
+    returns   the table offset, 0 when there is none or it does not lie inside the file
+ */
 static long room_array(const unsigned char* d, long n, int o, int count, int size)
 {
     long at = (long)rd32(d + o);
     return count && at > 0 && at <= n - (long)count * size ? at : 0;
 }
 
-/* the offsets of the words of a room that hold file offsets (at: RDT_PTRS values); their number */
+/* lists the offsets of the words of a room that hold file offsets (at: RDT_PTRS values); returns their number */
 static int room_pointers(const unsigned char* d, long n, long* at)
 {
     long po = room_array(d, n, RDT_OMODEL, d[2], 8);
@@ -674,7 +690,7 @@ static int room_pointers(const unsigned char* d, long n, long* at)
     return k;
 }
 
-/* the lowest file offset above start that a pointer word holds, else the file size */
+/* finds the lowest file offset above start that a pointer word holds, else the file size */
 static long next_pointer(const unsigned char* d, long n, long start)
 {
     long at[RDT_PTRS];
@@ -692,7 +708,7 @@ static long next_pointer(const unsigned char* d, long n, long start)
     return best;
 }
 
-/* the language of block i of a room on the disc of version v (-1: not on a known disc) */
+/* gives the language of block i of a room on the disc of version v (-1: not on a known disc) */
 static int block_lang(int v, int i)
 {
     if (v >= 0 && (v >> 1 == MSG_REGION_IT_PAL || v >> 1 == MSG_REGION_DE_PAL || v >> 1 == MSG_REGION_FR_PAL
@@ -760,7 +776,7 @@ static const char* base_name(const char* path)
     return p;
 }
 
-/* 1 when the count offsets of a table start at zero, do not decrease and stay inside its size bytes */
+/* tells whether the count offsets of a table start at zero, do not decrease and stay inside its size bytes */
 static int offsets_fit(const MsgFile* f, const MsgSource* s, int disc)
 {
     long ofs = s->ofs[disc];
@@ -782,13 +798,10 @@ static int offsets_fit(const MsgFile* f, const MsgSource* s, int disc)
     return 1;
 }
 
-/* the tables of an executable (exe: its version) or of the overlay bin; the file is f */
+/* loads the tables of an executable (exe: its version) or of the overlay bin from f */
 static int load_fixed(MsgFile* f, int exe, const char* bin, char* err)
 {
-    /*
-        An overlay does not say which disc it is from: the offset tables that fit do. When it lies in a disc
-        folder, the region of that folder is tried first and alone; the others only after it fails.
-    */
+    /* an overlay does not name its disc, the offset tables that fit do; in a disc folder that region is tried first and alone */
     int hint = bin ? msg_version_of_path(f->path) : -1;
     int pass;
     int i;
@@ -1030,7 +1043,7 @@ int msg_table_build(const MsgTable* t, MsgBuf* data, unsigned short* ofs, char* 
     return 1;
 }
 
-/* offset table and strings as one block, padded to a multiple of four when the original was one */
+/* builds the offset table and strings as one block, padded to a multiple of four when the original was one */
 static int block_build(const MsgTable* t, MsgBuf* out, char* err)
 {
     MsgBuf data;
@@ -1058,12 +1071,17 @@ static int block_build(const MsgTable* t, MsgBuf* out, char* err)
 }
 
 /*
-    Set_room (ROOM.C) reads the whole room to FREE_WORK_BASE (0x8011A000) plus the stage overlay rounded
-    to 4. The background chunk buffer starts at 0x80190000 and is filled while the room's sound data,
-    at the end of the file, is still needed. The overlay sizes are those of STAGE1-7.BIN on the USA
-    discs. The Japanese discs have the same sizes except STAGE6.BIN, which is 24 bytes smaller; a room
-    does not say which region it is from, so the larger size, the tighter limit, serves both.
-*/
+    gives the largest size of a room: Set_room (ROOM.C) loads it at FREE_WORK_BASE (0x8011A000) plus the
+    stage overlay rounded to 4, and the background chunk buffer at 0x80190000 fills while the sound data
+    at the end of the room is still needed
+
+    The overlay sizes are those of STAGE1-7.BIN on the USA discs. The Japanese discs differ only in
+    STAGE6.BIN, 24 bytes smaller; a room does not name its region, so the larger size (tighter limit)
+    serves both.
+
+    f         loaded room
+    returns   bytes
+ */
 static long room_limit(const MsgFile* f)
 {
     static const long overlay[2][7] = {{1704, 1626, 1188, 1152, 690, 9984, 420}, {1830, 1698, 1068, 1218, 696, 9944, 420}};

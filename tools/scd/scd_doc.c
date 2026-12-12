@@ -10,11 +10,11 @@
  */
 
 /*
-    The document of the editor: opening an RDT, a bare SCD or a C file, the live check, and saving.
-    An RDT is saved only through scd_splice, which keeps every byte outside the SCD and moves only the
-    pointers that have to move; a save is refused while the script has errors, and refused when the
-    independent preservation check of scd_splice finds a byte it cannot account for.
-*/
+    document of the editor: opening an RDT, a bare SCD or a C file, the live check, and saving.
+    an RDT is saved only through scd_splice, which keeps every byte outside the SCD and moves only the
+    pointers that have to move; a save is refused while the script has errors, or when the preservation
+    check of scd_splice finds a byte it cannot account for
+ */
 
 #include <ctype.h>
 
@@ -126,7 +126,6 @@ int file_write_atomic(const char* path, const void* data, long n)
     return 1;
 }
 
-/* "Cannot write <path>: <what Windows says>" */
 static void write_failed(const char* path)
 {
     wchar_t sys[300] = L"";
@@ -161,7 +160,6 @@ int ui_stricmp_ext(const char* path, const char* ext)
 
 static void free_compiled(ScdCompiled* c);
 
-/* A new document starts without the compile of the previous one: its sizes and bytes belong to another script. */
 void doc_clear(void)
 {
     if (A.cur && A.cur != A.good)
@@ -198,7 +196,14 @@ static int strip_cr(char* p, int n)
     return o;
 }
 
-/* floc_match_region of a room, searching the header directory and then the include directories. */
+/*
+    finds floc_match_region of a room, searching the header directory and then the include directories
+
+    path     the room file
+    d        bytes of the room
+    n        size of the room
+    returns  the region, 0 when none
+ */
 static int match_region(const char* path, const unsigned char* d, long n)
 {
     unsigned sum = (unsigned)scd_checksum8(d, n);
@@ -216,7 +221,6 @@ static const char kTemplate[] =
     " * New room script\n"
     " */\n"
     "\n"
-    "#include \"SCENARIO.H\"\n"
     "#include \"SCD_DEF.H\"\n"
     "#include \"SCD_OP.H\"\n"
     "\n"
@@ -505,11 +509,11 @@ static void free_compiled(ScdCompiled* c)
 /* ------------------------------------------------------------------------------- lints */
 
 /*
-    The diagnostics shown in the editor are the ones of the core plus two lints written here:
+    the editor shows the diagnostics of the core plus two lints written here:
     L1  a script does not end with Evt_end, Evt_chain, Goto or Return, so execution would run on into
-        the next script's bytes;
-    L2  an event operand names a script (sce_event_NN, sce_init_NN) that is not defined.
-*/
+        the next script's bytes
+    L2  an event operand names a script (sce_event_NN, sce_init_NN) that is not defined
+ */
 
 static void diag_push(const ScdDiag* d)
 {
@@ -817,7 +821,11 @@ static void select_first_error(void)
     pn_next_problem(1);
 }
 
-/* Compiles the text now; 0 (with the first error selected) when it does not compile. */
+/*
+    compiles the text now; when it does not compile, selects the first error
+
+    returns  1 when the script may be saved, 0 otherwise
+ */
 static int compile_for_save(void)
 {
     check_now();
@@ -855,7 +863,12 @@ static int compile_for_save(void)
     return 1;
 }
 
-/* Copies the file to <path>.bak unless that exists; returns 1 when this call made the copy. */
+/*
+    copies a file to <path>.bak unless that exists
+
+    path     file to copy
+    returns  1 when this call made the copy
+ */
 static int make_backup(const char* path)
 {
     wchar_t w[MAXP];
@@ -869,7 +882,11 @@ static int make_backup(const char* path)
     return 0;
 }
 
-/* A save that failed leaves the file as it was, so the copy made for it is removed again. */
+/*
+    removes the .bak made for a save that failed and left the file as it was
+
+    path  the file that was to be saved
+ */
 static void drop_backup(const char* path)
 {
     wchar_t w[MAXP];
@@ -938,7 +955,15 @@ static int write_text_file(const char* path, int crlf)
     return ok;
 }
 
-/* Splices the compiled blocks into base; out and info are the result. 0 on any failure (message shown). */
+/*
+    splices the compiled blocks into a base RDT, showing a message on failure
+
+    base     bytes of the base RDT
+    bn       size of base
+    out      receives the new RDT
+    info     receives the splice report
+    returns  1 on success, 0 on any failure
+ */
 static int build_rdt(const unsigned char* base, long bn, ScdBuf* out, ScdSpliceInfo* info)
 {
     ScdDiagList dg;

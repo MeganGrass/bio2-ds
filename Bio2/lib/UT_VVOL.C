@@ -3,7 +3,12 @@
 #include "libsnd_private.h"
 
 /*
-    read a voice's SPU volume unscaled (SpuGetVoiceVolume).  returns 0, or -1 for a bad voice
+    read a voice's SPU volume as stored (SpuGetVoiceVolume)
+
+    voice      voice number, 0-23
+    voll       receives the left volume
+    volr       receives the right volume
+    returns    0, or -1 when voice is out of range
  */
 short SsUtGetDetVVol(short voice, short* voll, short* volr)
 {
@@ -16,8 +21,12 @@ short SsUtGetDetVVol(short voice, short* voll, short* volr)
 }
 
 /*
-    put unscaled volumes in the voice's register shadow and mark them dirty, for _SsVmFlush to
-    write.  returns 0, or -1 for a bad voice
+    store the volumes unscaled in the voice's register shadow and mark them dirty, for _SsVmFlush to write
+
+    voice      voice number, 0-23
+    voll       left volume
+    volr       right volume
+    returns    0, or -1 when voice is out of range
  */
 short SsUtSetDetVVol(short voice, short voll, short volr)
 {
@@ -32,12 +41,17 @@ short SsUtSetDetVVol(short voice, short voll, short volr)
 }
 
 /*
-    read a voice's SPU volume divided by 129.  returns 0, or -1 for a bad voice
+    read a voice's SPU volume divided by 129 (127 * 129 = 0x3FFF)
+
+    voice      voice number, 0-23
+    voll       receives the left volume
+    volr       receives the right volume
+    returns    0, or -1 when voice is out of range
  */
 short SsUtGetVVol(short voice, short* voll, short* volr)
 {
-    short l;   // left volume as read from the SPU
-    short r;   // right volume as read from the SPU
+    short l;
+    short r;
 
     if (voice >= 0 && voice < NUM_VOICES)
     {
@@ -50,13 +64,17 @@ short SsUtGetVVol(short voice, short* voll, short* volr)
 }
 
 /*
-    put the volumes, multiplied by 129, in the voice's register shadow and mark them dirty.
-    returns 0, or -1 for a bad voice
+    store the volumes multiplied by 129 in the voice's register shadow and mark them dirty, for _SsVmFlush to write
+
+    voice      voice number, 0-23
+    voll       left volume, 0-127
+    volr       right volume, 0-127
+    returns    0, or -1 when voice is out of range
  */
 short SsUtSetVVol(short voice, short voll, short volr)
 {
-    short l;   // scaled left volume
-    short r;   // scaled right volume
+    short l;
+    short r;
 
     if (voice >= 0 && voice < NUM_VOICES)
     {

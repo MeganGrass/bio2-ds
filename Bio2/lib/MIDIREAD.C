@@ -1,54 +1,49 @@
-/* midiread.c - LIBSND member MIDIREAD (sequence tick, end-of-sequence handling, MIDI event reader).
- *
- * Functions: _SsSeqPlay, _SsSeqGetEof, _SsGetSeqData.
- * The score is the 0xB0-byte sequence record used by the rest of libsnd (see libsnd_private.h);
- * this member only needs the fields below, so it declares its own view of the record.
+/* midiread.c - LIBSND member MIDIREAD: _SsSeqPlay, _SsSeqGetEof, _SsGetSeqData.
+ * It declares its own 0xB0-byte view of the sequence record; libsnd_private.h has the full one.
  * Library flags: -O2 -G0 -funsigned-char. */
 
-#define SEQ_STRUCT_DEFINED // this member's own view, below
+#define SEQ_STRUCT_DEFINED   // keeps libsnd_private.h from declaring SeqStruct
 
-/* One sequence record, 0xB0 (11 * 16) bytes; the other members' fields are covered by padding. */
 struct SeqStruct
 {
-    /* 0x00 */ unsigned char* read_ptr;
-    /* 0x04 */ unsigned char* seq_start;
-    /* 0x08 */ unsigned char* next_ptr; // set to the rewind point on a counted repeat and at the stop; not read here
-    /* 0x0C */ unsigned char* loop_start;
-    /* 0x10 */ unsigned char* seq_end; // when flags has 0x401, reading the byte here ends the pass
-    /* 0x14 */ unsigned char play_mode; // set to 0 when the sequence stops
-    /* 0x15 */ unsigned char pad15;
-    /* 0x16 */ unsigned char running_status;
-    /* 0x17 */ unsigned char channel;
-    /* 0x18 */ unsigned char pad18[4];
-    /* 0x1C */ unsigned char unk1C; // zeroed on a repeat
-    /* 0x1D */ unsigned char pad1D[3];
-    /* 0x20 */ unsigned char repeat_count; // requested plays (0 = endless)
-    /* 0x21 */ unsigned char repeat_cur; // plays completed
-    /* 0x22 */ unsigned char next_seq; // sequence to start at the stop, 0xFF = none
-    /* 0x23 */ unsigned char next_sep;
-    /* 0x24 */ unsigned char pad24[0x2C];
-    /* 0x50 */ short unk50; // not used here
-    /* 0x52 */ short tick_count; // > 0: counts down calls before delta_time drops by 1; < 0: delta_time drops by tick_len
-    /* 0x54 */ short tick_len; // delta-time length of one tick; also the reload value of tick_count
-    /* 0x56 */ unsigned char pad56[0x32];
-    /* 0x88 */ long unk88; // zeroed on a repeat
-    /* 0x8C */ long pad8C;
-    /* 0x90 */ long delta_time; // delta time left before the next event
-    /* 0x94 */ long pad94;
-    /* 0x98 */ unsigned long flags;
-    /* 0x9C */ unsigned char pad9C[0x14];
+    /* 0x00 */ unsigned char* read_ptr;      // next byte to read
+    /* 0x04 */ unsigned char* seq_start;     // start of the sequence data
+    /* 0x08 */ unsigned char* next_ptr;      // rewind point, set on a counted repeat and at the stop; not read here
+    /* 0x0C */ unsigned char* loop_start;    // loop point, used instead of seq_start when flags has 0x400
+    /* 0x10 */ unsigned char* seq_end;       // last byte of the sequence; with flags 0x401, reading it ends the pass
+    /* 0x14 */ unsigned char play_mode;      // set to 0 when the sequence stops
+    /* 0x15 */ unsigned char pad15;          // padding
+    /* 0x16 */ unsigned char running_status; // MIDI running status: 0x90, 0xB0, 0xC0, 0xE0 or 0xFF (meta)
+    /* 0x17 */ unsigned char channel;        // MIDI channel of the last status byte
+    /* 0x18 */ unsigned char pad18[4];       // padding
+    /* 0x1C */ unsigned char unk1C;          // zeroed on a repeat
+    /* 0x1D */ unsigned char pad1D[3];       // padding
+    /* 0x20 */ unsigned char repeat_count;   // requested plays, 0 = endless
+    /* 0x21 */ unsigned char repeat_cur;     // plays completed
+    /* 0x22 */ unsigned char next_seq;       // sequence to start at the stop, 0xFF = none
+    /* 0x23 */ unsigned char next_sep;       // SEP of next_seq
+    /* 0x24 */ unsigned char pad24[0x2C];    // padding
+    /* 0x50 */ short unk50;                  // not used here
+    /* 0x52 */ short tick_count;             // > 0 counts down; 0 reloads from tick_len, delta_time - 1; < 0 delta_time - tick_len
+    /* 0x54 */ short tick_len;               // delta-time length of one tick; reload value of tick_count
+    /* 0x56 */ unsigned char pad56[0x32];    // padding
+    /* 0x88 */ long unk88;                   // zeroed on a repeat
+    /* 0x8C */ long pad8C;                   // padding
+    /* 0x90 */ long delta_time;              // delta time left before the next event
+    /* 0x94 */ long pad94;                   // padding
+    /* 0x98 */ unsigned long flags;          // 0x400 loops from loop_start; the stop clears 0x1, 0x2, 0x8 and sets 0x4, 0x200
+    /* 0x9C */ unsigned char pad9C[0x14];    // padding
 };
 
 #include "libsnd_private.h"
 
-/* MIDI event callbacks (PsyQ SsFCALL) */
 struct SsFCALLt
 {
-    void (*noteon)(short, short, unsigned char, unsigned char);
-    void (*programchange)(short, short, unsigned char);
-    void (*pitchbend)(short, short);
-    void (*metaevent)(short, short, unsigned char);
-    void (*control)(short, short, unsigned char);
+    void (*noteon)(short, short, unsigned char, unsigned char); // seq, sep, note, velocity
+    void (*programchange)(short, short, unsigned char);         // seq, sep, program
+    void (*pitchbend)(short, short);                            // seq, sep
+    void (*metaevent)(short, short, unsigned char);             // seq, sep, meta event type
+    void (*control)(short, short, unsigned char);               // seq, sep, controller number
 };
 
 extern struct SsFCALLt SsFCALL;

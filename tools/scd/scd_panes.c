@@ -36,8 +36,8 @@ typedef struct
     int len;
     int nparam;
     char summary[160];
-    int construct;              /* 0 opcode, 1 language construct */
-    int pred;
+    int construct;  // 0 opcode, 1 language construct
+    int pred;       // 1 when a predicate
 } OpRow;
 
 static OpRow* g_ops;
@@ -843,7 +843,6 @@ static const char* const kConstructs[][2] = {
     {"return", "return;    Return"},
     {"raw", "raw(...): the bytes of a script that cannot be written as structured code"},
 };
-
 
 static void ops_show_doc(int vis);
 

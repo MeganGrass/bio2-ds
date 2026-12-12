@@ -692,7 +692,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_US;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -703,7 +703,7 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -714,7 +714,7 @@
     <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -725,7 +725,7 @@
     <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -736,7 +736,7 @@
     <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -747,7 +747,7 @@
     <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -758,7 +758,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -769,7 +769,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_US;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -780,7 +780,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -791,7 +791,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -802,7 +802,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -813,7 +813,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -824,7 +824,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -835,7 +835,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -846,7 +846,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_US;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -857,7 +857,7 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -868,7 +868,7 @@
     <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -879,7 +879,7 @@
     <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -890,7 +890,7 @@
     <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -901,7 +901,7 @@
     <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -912,7 +912,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -923,7 +923,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_US;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -934,7 +934,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -945,7 +945,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -956,7 +956,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -967,7 +967,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -978,7 +978,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -989,7 +989,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>WIN32;DISC2;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1000,7 +1000,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_EN_US;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1011,7 +1011,7 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1022,7 +1022,7 @@
     <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1033,7 +1033,7 @@
     <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1044,7 +1044,7 @@
     <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1055,7 +1055,7 @@
     <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1066,7 +1066,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1077,7 +1077,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_US;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1088,7 +1088,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_JA_JP;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1099,7 +1099,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1110,7 +1110,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1121,7 +1121,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1132,7 +1132,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1143,7 +1143,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_GB;_DEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1154,7 +1154,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_EN_US;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1165,7 +1165,7 @@
     <NMakeReBuildCommandLine>make LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1176,7 +1176,7 @@
     <NMakeReBuildCommandLine>make LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1187,7 +1187,7 @@
     <NMakeReBuildCommandLine>make LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1198,7 +1198,7 @@
     <NMakeReBuildCommandLine>make LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1209,7 +1209,7 @@
     <NMakeReBuildCommandLine>make LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1220,7 +1220,7 @@
     <NMakeReBuildCommandLine>make LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1231,7 +1231,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_US rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_US clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_US;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1242,7 +1242,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=JA_JP rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=JA_JP clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_JA_JP;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1253,7 +1253,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=IT_IT rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=IT_IT clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_IT_IT;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1264,7 +1264,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=DE_DE rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=DE_DE clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_DE_DE;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1275,7 +1275,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=FR_FR rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=FR_FR clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_FR_FR;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1286,7 +1286,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=ES_ES rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=ES_ES clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_ES_ES;LOCALE_TEX_PAL;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1297,7 +1297,7 @@
     <NMakeReBuildCommandLine>make DISC=2 LOCALE=EN_GB rebuild</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>make DISC=2 LOCALE=EN_GB clean</NMakeCleanCommandLine>
     <NMakePreprocessorDefinitions>DISC2;LOCALE_EN_GB;NDEBUG;_LANGUAGE_C;LANGUAGE_C;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)Bio2\def;$(ProjectDir)Bio2\prog;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)tools\intellisense;$(ProjectDir)src;$(ProjectDir)Bio2;C:\Framework\sdk\psx\INCLUDE;$(IncludePath)</IncludePath>
     <NMakeForcedIncludes>$(ProjectDir)tools\intellisense\IS_DEFS.H;$(NMakeForcedIncludes)</NMakeForcedIncludes>
     <OutDir>$(SolutionDir)build\$(Platform)\</OutDir>
     <IntDir>build\intermediate\$(Platform)\$(Configuration)\</IntDir>
@@ -1661,106 +1661,106 @@
     <ClCompile Include="Bio2\lib\VM_KEY.C" />
     <ClCompile Include="Bio2\lib\VM_NOWOF.C" />
     <ClCompile Include="Bio2\lib\VM_PB.C" />
-    <ClCompile Include="Bio2\prog\ASM.S" />
-    <ClCompile Include="Bio2\prog\CD.C" />
-    <ClCompile Include="Bio2\prog\CONFIG.C" />
-    <ClCompile Include="Bio2\prog\DIEDEMO.C" />
-    <ClCompile Include="Bio2\prog\DIESPR.C" />
-    <ClCompile Include="Bio2\prog\DOOR.C" />
-    <ClCompile Include="Bio2\prog\DOOR_EX.C" />
-    <ClCompile Include="Bio2\prog\EM10.C" />
-    <ClInclude Include="Bio2\prog\EM10_S0.C" />
-    <ClCompile Include="Bio2\prog\EM20.C" />
-    <ClCompile Include="Bio2\prog\EM21.C" />
-    <ClCompile Include="Bio2\prog\EM22.C" />
-    <ClInclude Include="Bio2\prog\EM22_SUB.C" />
-    <ClCompile Include="Bio2\prog\EM23.C" />
-    <ClCompile Include="Bio2\prog\EM24.C" />
-    <ClCompile Include="Bio2\prog\EM25.C" />
-    <ClInclude Include="Bio2\prog\EM25_S0.C" />
-    <ClCompile Include="Bio2\prog\EM26.C" />
-    <ClCompile Include="Bio2\prog\EM27.C" />
-    <ClCompile Include="Bio2\prog\EM28.C" />
-    <ClCompile Include="Bio2\prog\EM29.C" />
-    <ClCompile Include="Bio2\prog\EM2A.C" />
-    <ClInclude Include="Bio2\prog\EM2A_SUB.C" />
-    <ClCompile Include="Bio2\prog\EM2B.C" />
-    <ClInclude Include="Bio2\prog\EM2B_SUB.C" />
-    <ClCompile Include="Bio2\prog\EM2C.C" />
-    <ClCompile Include="Bio2\prog\EM2D.C" />
-    <ClCompile Include="Bio2\prog\EM2E.C" />
-    <ClCompile Include="Bio2\prog\EM2F.C" />
-    <ClCompile Include="Bio2\prog\EM30.C" />
-    <ClCompile Include="Bio2\prog\EM31.C" />
-    <ClCompile Include="Bio2\prog\EM33.C" />
-    <ClCompile Include="Bio2\prog\EM34.C" />
-    <ClCompile Include="Bio2\prog\EM36.C" />
-    <ClCompile Include="Bio2\prog\EM37.C" />
-    <ClCompile Include="Bio2\prog\EM3A.C" />
-    <ClCompile Include="Bio2\prog\EM3B.C" />
-    <ClCompile Include="Bio2\prog\EM3E.C" />
-    <ClCompile Include="Bio2\prog\EM3F.C" />
-    <ClCompile Include="Bio2\prog\EM_SET.C" />
-    <ClCompile Include="Bio2\prog\EM_SUB.C" />
-    <ClCompile Include="Bio2\prog\EM_SUB2.C" />
-    <ClCompile Include="Bio2\prog\ENDING.C" />
-    <ClCompile Include="Bio2\prog\ESP.C" />
-    <ClCompile Include="Bio2\prog\ESP_R.C" />
-    <ClCompile Include="Bio2\prog\EX_BATTLE.C" />
-    <ClCompile Include="Bio2\prog\GAME.C" />
-    <ClCompile Include="Bio2\prog\JOINT.C" />
-    <ClCompile Include="Bio2\prog\LINE_SCR.C" />
-    <ClCompile Include="Bio2\prog\MAIN.C" />
-    <ClCompile Include="Bio2\prog\MD_SUB.C" />
-    <ClCompile Include="Bio2\prog\MEM_CARD.C" />
-    <ClCompile Include="Bio2\def\LOADTASK.C" />
-    <ClCompile Include="Bio2\prog\MIZU_SYS.C" />
-    <ClCompile Include="Bio2\prog\MOJIDISP.C" />
-    <ClCompile Include="Bio2\prog\MONITOR.C" />
-    <ClCompile Include="Bio2\prog\MOVIE.C" />
-    <ClCompile Include="Bio2\prog\OBA.C" />
-    <ClCompile Include="Bio2\prog\OM.C" />
-    <ClCompile Include="Bio2\prog\OMA.C" />
-    <ClCompile Include="Bio2\prog\OPENING.C" />
-    <ClCompile Include="Bio2\prog\PAD.C" />
-    <ClCompile Include="Bio2\prog\PC_EVENT.C" />
-    <ClCompile Include="Bio2\prog\PC_SYS.C" />
-    <ClCompile Include="Bio2\prog\PLAYER.C" />
-    <ClCompile Include="Bio2\prog\PL_WEAPON.C" />
-    <ClInclude Include="Bio2\prog\PL_WEP.C" />
-    <ClInclude Include="Bio2\prog\PL_WEP2.C" />
-    <ClCompile Include="Bio2\prog\POLY_SUB.C" />
-    <ClCompile Include="Bio2\prog\PSP.C" />
-    <ClCompile Include="Bio2\prog\RESULT.C" />
-    <ClCompile Include="Bio2\prog\ROOM.C" />
-    <ClCompile Include="Bio2\prog\ROOT_CK.C" />
-    <ClCompile Include="Bio2\prog\SABUN.C" />
-    <ClCompile Include="Bio2\prog\SCA.C" />
-    <ClCompile Include="Bio2\prog\SCE0.C" />
-    <ClCompile Include="Bio2\prog\SCE1.C" />
-    <ClCompile Include="Bio2\prog\SCE2.C" />
-    <ClCompile Include="Bio2\prog\SCE_AT.C" />
-    <ClCompile Include="Bio2\prog\SELECT.C" />
-    <ClCompile Include="Bio2\prog\SND.C" />
-    <ClCompile Include="Bio2\prog\SPL.C" />
-    <ClCompile Include="Bio2\prog\SPL_AUTO.C" />
-    <ClCompile Include="Bio2\prog\SPL_SCE.C" />
-    <ClCompile Include="Bio2\prog\SPL_SP.C" />
-    <ClCompile Include="Bio2\prog\ST_SUB00.C" />
-    <ClCompile Include="Bio2\prog\ST_SUB01.C" />
-    <ClCompile Include="Bio2\prog\ST_SUB02.C" />
-    <ClCompile Include="Bio2\prog\ST_SUB04.C" />
-    <ClCompile Include="Bio2\prog\STATUS.C" />
-    <ClCompile Include="Bio2\prog\SUB.C" />
-    <ClCompile Include="Bio2\prog\TRANS.C" />
-    <ClCompile Include="Bio2\prog\TITLE.C" />
-    <ClCompile Include="Bio2\prog\STAGE1.C" />
-    <ClCompile Include="Bio2\prog\STAGE2.C" />
-    <ClCompile Include="Bio2\prog\STAGE3.C" />
-    <ClCompile Include="Bio2\prog\STAGE4.C" />
-    <ClCompile Include="Bio2\prog\STAGE5.C" />
-    <ClCompile Include="Bio2\prog\STAGE6.C" />
-    <ClCompile Include="Bio2\prog\STAGE7.C" />
+    <ClCompile Include="src\ASM.S" />
+    <ClCompile Include="src\CD.C" />
+    <ClCompile Include="src\CONFIG.C" />
+    <ClCompile Include="src\DIEDEMO.C" />
+    <ClCompile Include="src\DIESPR.C" />
+    <ClCompile Include="src\DOOR.C" />
+    <ClCompile Include="src\DOOR_EX.C" />
+    <ClCompile Include="src\EM10.C" />
+    <ClInclude Include="src\EM10_S0.C" />
+    <ClCompile Include="src\EM20.C" />
+    <ClCompile Include="src\EM21.C" />
+    <ClCompile Include="src\EM22.C" />
+    <ClInclude Include="src\EM22_SUB.C" />
+    <ClCompile Include="src\EM23.C" />
+    <ClCompile Include="src\EM24.C" />
+    <ClCompile Include="src\EM25.C" />
+    <ClInclude Include="src\EM25_S0.C" />
+    <ClCompile Include="src\EM26.C" />
+    <ClCompile Include="src\EM27.C" />
+    <ClCompile Include="src\EM28.C" />
+    <ClCompile Include="src\EM29.C" />
+    <ClCompile Include="src\EM2A.C" />
+    <ClInclude Include="src\EM2A_SUB.C" />
+    <ClCompile Include="src\EM2B.C" />
+    <ClInclude Include="src\EM2B_SUB.C" />
+    <ClCompile Include="src\EM2C.C" />
+    <ClCompile Include="src\EM2D.C" />
+    <ClCompile Include="src\EM2E.C" />
+    <ClCompile Include="src\EM2F.C" />
+    <ClCompile Include="src\EM30.C" />
+    <ClCompile Include="src\EM31.C" />
+    <ClCompile Include="src\EM33.C" />
+    <ClCompile Include="src\EM34.C" />
+    <ClCompile Include="src\EM36.C" />
+    <ClCompile Include="src\EM37.C" />
+    <ClCompile Include="src\EM3A.C" />
+    <ClCompile Include="src\EM3B.C" />
+    <ClCompile Include="src\EM3E.C" />
+    <ClCompile Include="src\EM3F.C" />
+    <ClCompile Include="src\EM_SET.C" />
+    <ClCompile Include="src\EM_SUB.C" />
+    <ClCompile Include="src\EM_SUB2.C" />
+    <ClCompile Include="src\ENDING.C" />
+    <ClCompile Include="src\ESP.C" />
+    <ClCompile Include="src\ESP_R.C" />
+    <ClCompile Include="src\EX_BATTLE.C" />
+    <ClCompile Include="src\GAME.C" />
+    <ClCompile Include="src\JOINT.C" />
+    <ClCompile Include="src\LINE_SCR.C" />
+    <ClCompile Include="src\MAIN.C" />
+    <ClCompile Include="src\MD_SUB.C" />
+    <ClCompile Include="src\MEM_CARD.C" />
+    <ClCompile Include="Bio2\ovl\TASK_ADDR.C" />
+    <ClCompile Include="src\MIZU_SYS.C" />
+    <ClCompile Include="src\MOJIDISP.C" />
+    <ClCompile Include="src\MONITOR.C" />
+    <ClCompile Include="src\MOVIE.C" />
+    <ClCompile Include="src\OBA.C" />
+    <ClCompile Include="src\OM.C" />
+    <ClCompile Include="src\OMA.C" />
+    <ClCompile Include="src\OPENING.C" />
+    <ClCompile Include="src\PAD.C" />
+    <ClCompile Include="src\PC_EVENT.C" />
+    <ClCompile Include="src\PC_SYS.C" />
+    <ClCompile Include="src\PLAYER.C" />
+    <ClCompile Include="src\PL_WEAPON.C" />
+    <ClInclude Include="src\PL_WEP.C" />
+    <ClInclude Include="src\PL_WEP2.C" />
+    <ClCompile Include="src\POLY_SUB.C" />
+    <ClCompile Include="src\PSP.C" />
+    <ClCompile Include="src\RESULT.C" />
+    <ClCompile Include="src\ROOM.C" />
+    <ClCompile Include="src\ROOT_CK.C" />
+    <ClCompile Include="src\SABUN.C" />
+    <ClCompile Include="src\SCA.C" />
+    <ClCompile Include="src\SCE0.C" />
+    <ClCompile Include="src\SCE1.C" />
+    <ClCompile Include="src\SCE2.C" />
+    <ClCompile Include="src\SCE_AT.C" />
+    <ClCompile Include="src\SELECT.C" />
+    <ClCompile Include="src\SND.C" />
+    <ClCompile Include="src\SPL.C" />
+    <ClCompile Include="src\SPL_AUTO.C" />
+    <ClCompile Include="src\SPL_SCE.C" />
+    <ClCompile Include="src\SPL_SP.C" />
+    <ClCompile Include="src\ST_SUB00.C" />
+    <ClCompile Include="src\ST_SUB01.C" />
+    <ClCompile Include="src\ST_SUB02.C" />
+    <ClCompile Include="src\ST_SUB04.C" />
+    <ClCompile Include="src\STATUS.C" />
+    <ClCompile Include="src\SUB.C" />
+    <ClCompile Include="src\TRANS.C" />
+    <ClCompile Include="src\TITLE.C" />
+    <ClCompile Include="src\STAGE1.C" />
+    <ClCompile Include="src\STAGE2.C" />
+    <ClCompile Include="src\STAGE3.C" />
+    <ClCompile Include="src\STAGE4.C" />
+    <ClCompile Include="src\STAGE5.C" />
+    <ClCompile Include="src\STAGE6.C" />
+    <ClCompile Include="src\STAGE7.C" />
     <ClCompile Include="tools\ccps.c" />
     <ClCompile Include="tools\cpe2exe.c" />
     <ClCompile Include="tools\gen_linkscript.c" />
@@ -1803,47 +1803,51 @@
     <ClCompile Include="tools\sld\sld.c" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Bio2\def\BOMB_TBL.H" />
-    <ClInclude Include="Bio2\def\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\EM_ROOM.H" />
-    <ClInclude Include="Bio2\def\FILE_ARMS.H" />
-    <ClInclude Include="Bio2\def\ITEM.H" />
-    <ClInclude Include="Bio2\def\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\FLG_ADDR.H" />
-    <ClInclude Include="Bio2\def\LOADTASK.H" />
-    <ClInclude Include="Bio2\def\MATRIX.H" />
-    <ClInclude Include="Bio2\def\MIZU_TBL.H" />
-    <ClInclude Include="Bio2\def\MOJI_PROP.H" />
-    <ClInclude Include="Bio2\def\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\REGION_PAL.H" />
-    <ClInclude Include="Bio2\def\MSG_ASCII.H" />
-    <ClInclude Include="Bio2\def\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\MSG_R200.H" />
-    <ClInclude Include="Bio2\def\MSG_R613.H" />
-    <ClInclude Include="Bio2\def\MSG_SAVE.H" />
-    <ClInclude Include="Bio2\def\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\SPR_PC.H" />
-    <ClInclude Include="Bio2\def\QUAKE.H" />
-    <ClInclude Include="Bio2\def\FILE_RDT.H" />
-    <ClInclude Include="Bio2\def\RDT_NROOM.H" />
-    <ClInclude Include="Bio2\def\RDT_COUNT.H" />
-    <ClInclude Include="Bio2\def\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\wep\BOMB_TBL.H" />
+    <ClInclude Include="Bio2\msg\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\em\EM_ROOM.H" />
+    <ClInclude Include="Bio2\em\EM_ID.H" />
+    <ClInclude Include="Bio2\em\EM_BE.H" />
+    <ClInclude Include="Bio2\pl\PL_BE.H" />
+    <ClInclude Include="Bio2\pl\PL_ID.H" />
+    <ClInclude Include="Bio2\em\EM_ENTRY.H" />
+    <ClInclude Include="Bio2\file\FILE_ARMS.H" />
+    <ClInclude Include="Bio2\item\ITEM.H" />
+    <ClInclude Include="Bio2\sprite\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ADDR.H" />
+    <ClInclude Include="Bio2\ovl\TASK_NO.H" />
+    <ClInclude Include="Bio2\ovl\TASK_TBL.H" />
+    <ClInclude Include="Bio2\MATRIX.H" />
+    <ClInclude Include="Bio2\water\MIZU_TBL.H" />
+    <ClInclude Include="Bio2\msg\MSG_PROP.H" />
+    <ClInclude Include="Bio2\movie\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\REGION_PAL.H" />
+    <ClInclude Include="Bio2\msg\MSG_ASCII.H" />
+    <ClInclude Include="Bio2\msg\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\msg\MSG_CARD.H" />
+    <ClInclude Include="Bio2\msg\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\msg\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\msg\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\msg\MSG_MESS.H" />
+    <ClInclude Include="Bio2\msg\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\msg\MSG_PC.H" />
+    <ClInclude Include="Bio2\msg\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\msg\MSG_SUB.H" />
+    <ClInclude Include="Bio2\sprite\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\sprite\SPR_PC.H" />
+    <ClInclude Include="Bio2\file\FILE_RDT.H" />
+    <ClInclude Include="Bio2\room\ROOM_COUNT.H" />
+    <ClInclude Include="Bio2\room\ROOM.H" />
+    <ClInclude Include="Bio2\stage\STAGE.H" />
+    <ClInclude Include="Bio2\sprite\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\sprite\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\sprite\SPR_TITLE.H" />
     <ClInclude Include="Bio2\lib\libsnd_private.h" />
     <ClInclude Include="Bio2\lib\libspu_private.h" />
-    <ClInclude Include="Bio2\prog\CD.H" />
-    <ClInclude Include="Bio2\prog\CONFIG.H" />
-    <ClInclude Include="Bio2\def\PAD_DEF.H" />
-    <ClInclude Include="Bio2\def\PAD_CONFIG.H" />
+    <ClInclude Include="src\CD.H" />
+    <ClInclude Include="src\CONFIG.H" />
+    <ClInclude Include="Bio2\input\PAD_DEF.H" />
+    <ClInclude Include="Bio2\input\PAD_CONFIG.H" />
     <ClInclude Include="tools\msg\msg_cli.h" />
     <ClInclude Include="tools\msg\msg_core.h" />
     <ClInclude Include="tools\msg\msg_font.h" />
@@ -1852,354 +1856,388 @@
     <ClInclude Include="tools\gen_msg\gen_msg.h" />
     <ClInclude Include="tools\scd\SCD_DEF.H" />
     <ClInclude Include="tools\scd\SCD_OP.H" />
-    <ClInclude Include="Bio2\prog\DIEDEMO.H" />
-    <ClInclude Include="Bio2\prog\DIESPR.H" />
-    <ClInclude Include="Bio2\prog\DOOR.H" />
-    <ClInclude Include="Bio2\prog\DOOR_EX.H" />
-    <ClInclude Include="Bio2\prog\EM10.H" />
-    <ClInclude Include="Bio2\prog\EM20.H" />
-    <ClInclude Include="Bio2\prog\EM21.H" />
-    <ClInclude Include="Bio2\prog\EM22.H" />
-    <ClInclude Include="Bio2\prog\EM23.H" />
-    <ClInclude Include="Bio2\prog\EM24.H" />
-    <ClInclude Include="Bio2\prog\EM25.H" />
-    <ClInclude Include="Bio2\prog\EM26.H" />
-    <ClInclude Include="Bio2\prog\EM27.H" />
-    <ClInclude Include="Bio2\prog\EM28.H" />
-    <ClInclude Include="Bio2\prog\EM29.H" />
-    <ClInclude Include="Bio2\prog\EM2A.H" />
-    <ClInclude Include="Bio2\prog\EM2B.H" />
-    <ClInclude Include="Bio2\prog\EM2C.H" />
-    <ClInclude Include="Bio2\prog\EM2D.H" />
-    <ClInclude Include="Bio2\prog\EM2E.H" />
-    <ClInclude Include="Bio2\prog\EM2F.H" />
-    <ClInclude Include="Bio2\prog\EM30.H" />
-    <ClInclude Include="Bio2\prog\EM31.H" />
-    <ClInclude Include="Bio2\prog\EM33.H" />
-    <ClInclude Include="Bio2\prog\EM34.H" />
-    <ClInclude Include="Bio2\prog\EM36.H" />
-    <ClInclude Include="Bio2\prog\EM37.H" />
-    <ClInclude Include="Bio2\prog\EM3A.H" />
-    <ClInclude Include="Bio2\prog\EM3B.H" />
-    <ClInclude Include="Bio2\prog\EM3E.H" />
-    <ClInclude Include="Bio2\prog\EM3F.H" />
-    <ClInclude Include="Bio2\prog\EM_SET.H" />
-    <ClInclude Include="Bio2\prog\EM_SUB.H" />
-    <ClInclude Include="Bio2\prog\ENDING.H" />
-    <ClInclude Include="Bio2\prog\ESP.H" />
-    <ClInclude Include="Bio2\prog\EX_BATTLE.H" />
-    <ClInclude Include="Bio2\prog\ESP_R.H" />
-    <ClInclude Include="Bio2\def\FILECODE.H" />
-    <ClInclude Include="Bio2\def\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\ja-jp\ATTACK_DMG.H" />
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\CD_EMD.H" />
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\ja-jp\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\ja-jp\CAPTION_TBL.H" />
-    <ClInclude Include="Bio2\def\ja-jp\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\ja-jp\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\ja-jp\LEON\CD_EMD.H" />
-    <ClInclude Include="Bio2\def\ja-jp\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\ja-jp\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\ja-jp\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_MESS_JP.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_NAMELIST_JP.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SAVE.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\ja-jp\MSG_SUB_JP.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\ja-jp\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\it-it\CAPTION_TBL.H" />
-    <ClInclude Include="Bio2\def\it-it\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\it-it\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\it-it\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\it-it\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\it-it\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\it-it\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\it-it\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\it-it\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\it-it\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\it-it\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\it-it\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\it-it\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\it-it\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\de-de\CAPTION_TBL.H" />
-    <ClInclude Include="Bio2\def\fr-fr\CAPTION_TBL.H" />
-    <ClInclude Include="Bio2\def\es-es\CAPTION_TBL.H" />
-    <ClInclude Include="Bio2\def\de-de\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\fr-fr\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\es-es\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\de-de\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\fr-fr\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\es-es\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\de-de\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\fr-fr\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\es-es\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\de-de\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\fr-fr\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\es-es\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-gb\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\de-de\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\fr-fr\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\es-es\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\de-de\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\fr-fr\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\es-es\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-gb\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-gb\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\de-de\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\es-es\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_PC.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\de-de\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\fr-fr\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\es-es\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\de-de\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\fr-fr\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\es-es\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\de-de\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\fr-fr\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\es-es\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\de-de\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\de-de\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\fr-fr\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\fr-fr\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\es-es\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\es-es\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\de-de\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\fr-fr\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\es-es\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\en-gb\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-gb\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\en-gb\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\en-gb\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\en-gb\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\en-gb\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\en-gb\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\en-gb\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\en-gb\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\en-us\ATTACK_DMG.H" />
-    <ClInclude Include="Bio2\def\ATTACK_WORK.H" />
-    <ClInclude Include="Bio2\def\en-gb\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\CD_EMD.H" />
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\FILECODE.H" />
-    <ClInclude Include="Bio2\def\en-us\CLAIRE\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-us\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\en-us\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\en-us\LEON\CD_EMD.H" />
-    <ClInclude Include="Bio2\def\en-us\LEON\FILECODE.H" />
-    <ClInclude Include="Bio2\def\en-us\LEON\FILE_LOC.H" />
-    <ClInclude Include="Bio2\def\en-us\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_CARD.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_OPEN.H" />
-    <ClInclude Include="Bio2\def\en-us\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH_TBL.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_DOOR.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_DOOR_EX.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_ENDING.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_MESS.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_NAMELIST.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_SAVE.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_SUB.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_TITLE.H" />
-    <ClInclude Include="Bio2\def\en-us\MSG_BRANCH.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_CONFIG.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_RESULT.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_ENDING.H" />
-    <ClInclude Include="Bio2\def\en-us\SPR_TITLE.H" />
-    <ClInclude Include="Bio2\def\FLAG.H" />
-    <ClInclude Include="Bio2\prog\GAME.H" />
+    <ClInclude Include="src\DIEDEMO.H" />
+    <ClInclude Include="src\DIESPR.H" />
+    <ClInclude Include="src\DOOR.H" />
+    <ClInclude Include="src\DOOR_EX.H" />
+    <ClInclude Include="src\EM10.H" />
+    <ClInclude Include="src\EM20.H" />
+    <ClInclude Include="src\EM21.H" />
+    <ClInclude Include="src\EM22.H" />
+    <ClInclude Include="src\EM23.H" />
+    <ClInclude Include="src\EM24.H" />
+    <ClInclude Include="src\EM25.H" />
+    <ClInclude Include="src\EM26.H" />
+    <ClInclude Include="src\EM27.H" />
+    <ClInclude Include="src\EM28.H" />
+    <ClInclude Include="src\EM29.H" />
+    <ClInclude Include="src\EM2A.H" />
+    <ClInclude Include="src\EM2B.H" />
+    <ClInclude Include="src\EM2C.H" />
+    <ClInclude Include="src\EM2D.H" />
+    <ClInclude Include="src\EM2E.H" />
+    <ClInclude Include="src\EM2F.H" />
+    <ClInclude Include="src\EM30.H" />
+    <ClInclude Include="src\EM31.H" />
+    <ClInclude Include="src\EM33.H" />
+    <ClInclude Include="src\EM34.H" />
+    <ClInclude Include="src\EM36.H" />
+    <ClInclude Include="src\EM37.H" />
+    <ClInclude Include="src\EM3A.H" />
+    <ClInclude Include="src\EM3B.H" />
+    <ClInclude Include="src\EM3E.H" />
+    <ClInclude Include="src\EM3F.H" />
+    <ClInclude Include="src\EM_SET.H" />
+    <ClInclude Include="src\EM_SUB.H" />
+    <ClInclude Include="src\ENDING.H" />
+    <ClInclude Include="src\ESP.H" />
+    <ClInclude Include="src\EX_BATTLE.H" />
+    <ClInclude Include="src\ESP_R.H" />
+    <ClInclude Include="Bio2\file\FILECODE.H" />
+    <ClInclude Include="Bio2\file\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\ATTACK_DMG.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILE_EMD.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILE_EMD.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_MESS_JP.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_NAMELIST_JP.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_PC.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\MSG_SUB_JP.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\ja-jp\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\it-it\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\locale\it-it\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\it-it\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\it-it\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\it-it\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\it-it\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\it-it\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\it-it\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\it-it\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_PC.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\it-it\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\it-it\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\it-it\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\it-it\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\it-it\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\it-it\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\de-de\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\locale\es-es\CAPTION_TBL.H" />
+    <ClInclude Include="Bio2\locale\de-de\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\es-es\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\de-de\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\es-es\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\de-de\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\es-es\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\de-de\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\es-es\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\de-de\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\es-es\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-gb\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-gb\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\de-de\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\es-es\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\de-de\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\es-es\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-gb\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-gb\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\de-de\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\es-es\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_PC.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_PC.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_PC.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\de-de\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\es-es\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\de-de\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\es-es\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\de-de\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\es-es\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\de-de\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\de-de\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\es-es\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\es-es\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\de-de\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\fr-fr\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\es-es\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\en-gb\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\locale\en-gb\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\en-gb\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\en-gb\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\en-gb\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\en-us\ATTACK_DMG.H" />
+    <ClInclude Include="Bio2\wep\ATTACK_WORK.H" />
+    <ClInclude Include="Bio2\locale\en-gb\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILE_EMD.H" />
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\en-us\CLAIRE\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-us\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\locale\en-us\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILE_EMD.H" />
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILECODE.H" />
+    <ClInclude Include="Bio2\locale\en-us\LEON\FILE_LOC.H" />
+    <ClInclude Include="Bio2\locale\en-us\MOVIE_TBL.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_CARD.H" />
+    <ClInclude Include="Bio2\locale\en-us\SPR_OPEN.H" />
+    <ClInclude Include="Bio2\locale\en-us\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_BRANCH_TBL.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_DOOR.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_DOOR_EX.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_MESS.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_NAMELIST.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_SAVE.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_SUB.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\locale\en-us\MSG_BRANCH.H" />
+    <ClInclude Include="Bio2\locale\en-us\SPR_CONFIG.H" />
+    <ClInclude Include="Bio2\locale\en-us\SPR_RESULT.H" />
+    <ClInclude Include="Bio2\locale\en-us\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\locale\en-us\SPR_TITLE.H" />
+    <ClInclude Include="Bio2\flag\FLAG_BG_MODE.H" />
+    <ClInclude Include="Bio2\flag\FLAG_SND_MODE.H" />
+    <ClInclude Include="Bio2\flag\FLAG_DOORDEMO.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ITEM.H" />
+    <ClInclude Include="Bio2\flag\FLAG_MAP.H" />
+    <ClInclude Include="Bio2\flag\FLAG_MAP_C.H" />
+    <ClInclude Include="Bio2\flag\FLAG_MAP_O.H" />
+    <ClInclude Include="Bio2\flag\FLAG_MESSAGE.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ROOM_EM.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ROOM_PL.H" />
+    <ClInclude Include="Bio2\flag\FLAG_SCENARIO.H" />
+    <ClInclude Include="Bio2\flag\FLAG_COMMON.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ROOM.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ENEMY.H" />
+    <ClInclude Include="Bio2\flag\FLAG_KEY.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ZAPPING.H" />
+    <ClInclude Include="Bio2\flag\FLAG_STATUS.H" />
+    <ClInclude Include="Bio2\flag\FLAG_STOP.H" />
+    <ClInclude Include="Bio2\flag\FLAG_SYSTEM.H" />
+    <ClInclude Include="src\GAME.H" />
     <ClInclude Include="Bio2\lib\DIV_CK.H" />
     <ClInclude Include="Bio2\lib\GTE_OPS.H" />
-    <ClInclude Include="Bio2\prog\JOINT.H" />
-    <ClInclude Include="Bio2\prog\LINE_SCR.H" />
-    <ClInclude Include="Bio2\prog\MAIN.H" />
-    <ClInclude Include="Bio2\prog\MD_SUB.H" />
-    <ClInclude Include="Bio2\prog\MEM_CARD.H" />
-    <ClInclude Include="Bio2\def\MEM_MAP.H" />
-    <ClInclude Include="Bio2\prog\MIZU_SYS.H" />
-    <ClInclude Include="Bio2\prog\MOJIDISP.H" />
-    <ClInclude Include="Bio2\prog\MONITOR.H" />
-    <ClInclude Include="Bio2\prog\MOVIE.H" />
-    <ClInclude Include="Bio2\prog\OBA.H" />
-    <ClInclude Include="Bio2\prog\OM.H" />
-    <ClInclude Include="Bio2\prog\OMA.H" />
-    <ClInclude Include="Bio2\prog\OPENING.H" />
-    <ClInclude Include="Bio2\prog\PAD.H" />
-    <ClInclude Include="Bio2\prog\PC_EVENT.H" />
-    <ClInclude Include="Bio2\prog\PC_SYS.H" />
-    <ClInclude Include="Bio2\prog\PLAYER.H" />
-    <ClInclude Include="Bio2\prog\PL_WEP.H" />
-    <ClInclude Include="Bio2\prog\PL_WEP2.H" />
-    <ClInclude Include="Bio2\prog\POLY_SUB.H" />
-    <ClInclude Include="Bio2\def\PRINT.H" />
-    <ClInclude Include="Bio2\prog\PSP.H" />
-    <ClInclude Include="Bio2\prog\RESULT.H" />
-    <ClInclude Include="Bio2\prog\ROOM.H" />
-    <ClInclude Include="Bio2\prog\ROOT_CK.H" />
-    <ClInclude Include="Bio2\prog\SABUN.H" />
-    <ClInclude Include="Bio2\prog\SCA.H" />
-    <ClInclude Include="Bio2\prog\SCE0.H" />
-    <ClInclude Include="Bio2\prog\SCE1.H" />
-    <ClInclude Include="Bio2\prog\SCE2.H" />
-    <ClInclude Include="Bio2\prog\SCE_AT.H" />
-    <ClInclude Include="Bio2\def\SCENARIO.H" />
-    <ClInclude Include="Bio2\prog\SELECT.H" />
-    <ClInclude Include="Bio2\def\SERIAL.H" />
-    <ClInclude Include="Bio2\prog\SLD.H" />
-    <ClInclude Include="Bio2\prog\SND.H" />
-    <ClInclude Include="Bio2\prog\SPL.H" />
-    <ClInclude Include="Bio2\prog\SPL_AUTO.H" />
-    <ClInclude Include="Bio2\prog\SPL_SCE.H" />
-    <ClInclude Include="Bio2\prog\SPL_SP.H" />
-    <ClInclude Include="Bio2\def\SPL_TBL.H" />
-    <ClInclude Include="Bio2\prog\ST_SUB00.H" />
-    <ClInclude Include="Bio2\prog\ST_SUB01.H" />
-    <ClInclude Include="Bio2\prog\ST_SUB02.H" />
-    <ClInclude Include="Bio2\prog\ST_SUB04.H" />
-    <ClInclude Include="Bio2\prog\STATUS.H" />
-    <ClInclude Include="Bio2\prog\SUB.H" />
-    <ClInclude Include="Bio2\prog\TRANS.H" />
-    <ClInclude Include="Bio2\prog\TITLE.H" />
-    <ClInclude Include="Bio2\prog\STAGE1.H" />
-    <ClInclude Include="Bio2\prog\STAGE2.H" />
-    <ClInclude Include="Bio2\prog\STAGE3.H" />
-    <ClInclude Include="Bio2\prog\STAGE4.H" />
-    <ClInclude Include="Bio2\prog\STAGE5.H" />
-    <ClInclude Include="Bio2\prog\STAGE6.H" />
-    <ClInclude Include="Bio2\prog\STAGE7.H" />
-    <ClInclude Include="Bio2\prog\EM_SUB2.H" />
-    <ClInclude Include="Bio2\def\TYPES.H" />
+    <ClInclude Include="src\JOINT.H" />
+    <ClInclude Include="src\LINE_SCR.H" />
+    <ClInclude Include="src\MAIN.H" />
+    <ClInclude Include="src\MD_SUB.H" />
+    <ClInclude Include="src\MEM_CARD.H" />
+    <ClInclude Include="Bio2\MEM_MAP.H" />
+    <ClInclude Include="src\MIZU_SYS.H" />
+    <ClInclude Include="src\MOJIDISP.H" />
+    <ClInclude Include="src\MONITOR.H" />
+    <ClInclude Include="src\MOVIE.H" />
+    <ClInclude Include="src\OBA.H" />
+    <ClInclude Include="src\OM.H" />
+    <ClInclude Include="src\OMA.H" />
+    <ClInclude Include="src\OPENING.H" />
+    <ClInclude Include="src\PAD.H" />
+    <ClInclude Include="src\PC_EVENT.H" />
+    <ClInclude Include="src\PC_SYS.H" />
+    <ClInclude Include="src\PLAYER.H" />
+    <ClInclude Include="src\PL_WEP.H" />
+    <ClInclude Include="src\PL_WEP2.H" />
+    <ClInclude Include="src\POLY_SUB.H" />
+    <ClInclude Include="Bio2\msg\MSG_PRINT.H" />
+    <ClInclude Include="src\PSP.H" />
+    <ClInclude Include="src\RESULT.H" />
+    <ClInclude Include="src\ROOM.H" />
+    <ClInclude Include="src\ROOT_CK.H" />
+    <ClInclude Include="src\SABUN.H" />
+    <ClInclude Include="src\SCA.H" />
+    <ClInclude Include="src\SCE0.H" />
+    <ClInclude Include="src\SCE1.H" />
+    <ClInclude Include="src\SCE2.H" />
+    <ClInclude Include="src\SCE_AT.H" />
+    <ClInclude Include="Bio2\sce\SCE_AOT.H" />
+    <ClInclude Include="Bio2\sce\SCE_DOOR.H" />
+    <ClInclude Include="Bio2\sce\SCE_FADE.H" />
+    <ClInclude Include="Bio2\sce\SCE_FLAG.H" />
+    <ClInclude Include="Bio2\sce\SCE_ITEM.H" />
+    <ClInclude Include="Bio2\sce\SCE_OM.H" />
+    <ClInclude Include="Bio2\sce\SCE_OPERATOR.H" />
+    <ClInclude Include="Bio2\sce\SCE_PLC.H" />
+    <ClInclude Include="Bio2\sce\SCE_SND.H" />
+    <ClInclude Include="Bio2\sce\SCE_WORK.H" />
+    <ClInclude Include="src\SELECT.H" />
+    <ClInclude Include="Bio2\SERIAL.H" />
+    <ClInclude Include="src\SLD.H" />
+    <ClInclude Include="src\SND.H" />
+    <ClInclude Include="src\SPL.H" />
+    <ClInclude Include="src\SPL_AUTO.H" />
+    <ClInclude Include="src\SPL_SCE.H" />
+    <ClInclude Include="src\SPL_SP.H" />
+    <ClInclude Include="Bio2\spl\SPL_TBL.H" />
+    <ClInclude Include="src\ST_SUB00.H" />
+    <ClInclude Include="src\ST_SUB01.H" />
+    <ClInclude Include="src\ST_SUB02.H" />
+    <ClInclude Include="src\ST_SUB04.H" />
+    <ClInclude Include="src\STATUS.H" />
+    <ClInclude Include="src\SUB.H" />
+    <ClInclude Include="src\TRANS.H" />
+    <ClInclude Include="src\TITLE.H" />
+    <ClInclude Include="src\STAGE1.H" />
+    <ClInclude Include="src\STAGE2.H" />
+    <ClInclude Include="src\STAGE3.H" />
+    <ClInclude Include="src\STAGE4.H" />
+    <ClInclude Include="src\STAGE5.H" />
+    <ClInclude Include="src\STAGE6.H" />
+    <ClInclude Include="src\STAGE7.H" />
+    <ClInclude Include="src\EM_SUB2.H" />
+    <ClInclude Include="Bio2\TYPES.H" />
     <ClInclude Include="tools\scd\scd_core.h" />
     <ClInclude Include="tools\scd\scd_gui.h" />
     <ClInclude Include="tools\intellisense\IS_DEFS.H" />
     <ClInclude Include="tools\sdkroot.h" />
-    <ClInclude Include="Bio2\def\CD_EMD.H" />
-    <ClInclude Include="Bio2\def\FILE_END.H" />
-    <ClInclude Include="Bio2\def\FILE_EX.H" />
-    <ClInclude Include="Bio2\def\FILE_XA.H" />
-    <ClInclude Include="Bio2\def\STG0_XA.H" />
-    <ClInclude Include="Bio2\def\STG1_BS.H" />
-    <ClInclude Include="Bio2\def\STG1_XA.H" />
-    <ClInclude Include="Bio2\def\STG2_BS.H" />
-    <ClInclude Include="Bio2\def\STG2_XA.H" />
-    <ClInclude Include="Bio2\def\STG3_BS.H" />
-    <ClInclude Include="Bio2\def\STG3_XA.H" />
-    <ClInclude Include="Bio2\def\STG4_BS.H" />
-    <ClInclude Include="Bio2\def\STG4_XA.H" />
-    <ClInclude Include="Bio2\def\STG5_BS.H" />
-    <ClInclude Include="Bio2\def\STG5_XA.H" />
-    <ClInclude Include="Bio2\def\STG6_BS.H" />
-    <ClInclude Include="Bio2\def\MSG_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\SPR_EX_BATTLE.H" />
-    <ClInclude Include="Bio2\def\STG6_XA.H" />
-    <ClInclude Include="Bio2\def\STG7_BS.H" />
-    <ClInclude Include="Bio2\def\STG7_XA.H" />
-    <ClInclude Include="Bio2\def\STG8_XA.H" />
-    <ClInclude Include="Bio2\def\SPR_STATUS.H" />
-    <ClInclude Include="Bio2\def\SPR_ECG.H" />
-    <ClInclude Include="Bio2\def\SPR_ITEM.H" />
-    <ClInclude Include="Bio2\def\ECG_TBL.H" />
-    <ClInclude Include="Bio2\def\MAP_INFO.H" />
-    <ClInclude Include="Bio2\def\FILEDATA.H" />
-    <ClInclude Include="Bio2\def\ITEM_MIX.H" />
-    <ClInclude Include="Bio2\def\ATTACK.H" />
-    <ClInclude Include="Bio2\def\BOW_PARTS.H" />
-    <ClInclude Include="Bio2\def\FILE_PLW.H" />
-    <ClInclude Include="Bio2\def\WEP_MAG.H" />
-    <ClInclude Include="Bio2\def\MAP_FLOOR.H" />
-    <ClInclude Include="Bio2\def\FPOS_FITS.H" />
-    <ClInclude Include="Bio2\def\FPOS_MAP.H" />
-    <ClInclude Include="Bio2\def\FILE_BGM.H" />
-    <ClInclude Include="Bio2\def\SPL_0E.H" />
-    <ClInclude Include="Bio2\def\SPL_0F.H" />
-    <ClInclude Include="Bio2\def\SPL_JH.H" />
-    <ClInclude Include="Bio2\def\FILE_DO2.H" />
-    <ClInclude Include="Bio2\def\MSG_SEL.H" />
-    <ClInclude Include="Bio2\def\EM_SE_TBL.H" />
-    <ClInclude Include="Bio2\def\EM_KIND_TBL.H" />
-    <ClInclude Include="Bio2\def\FILE_PLD.H" />
-    <ClInclude Include="Bio2\def\FILE_SND.H" />
-    <ClInclude Include="Bio2\def\SND_3D.H" />
-    <ClInclude Include="Bio2\def\FPOS_EMSE.H" />
-    <ClInclude Include="Bio2\def\ITP_SUM.H" />
-    <ClInclude Include="Bio2\def\BYTECODE.H" />
-    <ClInclude Include="Bio2\def\CARD_HEAD.H" />
-    <ClInclude Include="Bio2\def\MSG_TITLE.H" />
+    <ClInclude Include="Bio2\file\FILE_EMD.H" />
+    <ClInclude Include="Bio2\file\FILE_END.H" />
+    <ClInclude Include="Bio2\file\FILE_EX.H" />
+    <ClInclude Include="Bio2\file\FILE_XA.H" />
+    <ClInclude Include="Bio2\stage\STG0_XA.H" />
+    <ClInclude Include="Bio2\stage\STG1_BS.H" />
+    <ClInclude Include="Bio2\stage\STG1_XA.H" />
+    <ClInclude Include="Bio2\stage\STG2_BS.H" />
+    <ClInclude Include="Bio2\stage\STG2_XA.H" />
+    <ClInclude Include="Bio2\stage\STG3_BS.H" />
+    <ClInclude Include="Bio2\stage\STG3_XA.H" />
+    <ClInclude Include="Bio2\stage\STG4_BS.H" />
+    <ClInclude Include="Bio2\stage\STG4_XA.H" />
+    <ClInclude Include="Bio2\stage\STG5_BS.H" />
+    <ClInclude Include="Bio2\stage\STG5_XA.H" />
+    <ClInclude Include="Bio2\stage\STG6_BS.H" />
+    <ClInclude Include="Bio2\msg\MSG_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\sprite\SPR_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\stage\STG6_XA.H" />
+    <ClInclude Include="Bio2\stage\STG7_BS.H" />
+    <ClInclude Include="Bio2\stage\STG7_XA.H" />
+    <ClInclude Include="Bio2\stage\STG8_XA.H" />
+    <ClInclude Include="Bio2\sprite\SPR_STATUS.H" />
+    <ClInclude Include="Bio2\sprite\SPR_ECG.H" />
+    <ClInclude Include="Bio2\sprite\SPR_ITEM.H" />
+    <ClInclude Include="Bio2\sprite\ECG_TBL.H" />
+    <ClInclude Include="Bio2\save\SAV_LEON_A.H" />
+    <ClInclude Include="Bio2\save\SAV_LEON_B.H" />
+    <ClInclude Include="Bio2\save\SAV_CLAIRE_A.H" />
+    <ClInclude Include="Bio2\save\SAV_CLAIRE_B.H" />
+    <ClInclude Include="Bio2\save\SAV_4TH_SURVIVOR.H" />
+    <ClInclude Include="Bio2\save\SAV_EX_BATTLE.H" />
+    <ClInclude Include="Bio2\map\MAP_INFO.H" />
+    <ClInclude Include="Bio2\memo\MEMO_DATA.H" />
+    <ClInclude Include="Bio2\item\ITEM_MIX.H" />
+    <ClInclude Include="Bio2\wep\ATTACK.H" />
+    <ClInclude Include="Bio2\wep\BOW_PARTS.H" />
+    <ClInclude Include="Bio2\file\FILE_PLW.H" />
+    <ClInclude Include="Bio2\file\FILE_PLW_EX.H" />
+    <ClInclude Include="Bio2\wep\WEP_MAG.H" />
+    <ClInclude Include="Bio2\map\MAP_FLOOR.H" />
+    <ClInclude Include="Bio2\memo\MEMO_FPOS.H" />
+    <ClInclude Include="Bio2\map\MAP_FPOS.H" />
+    <ClInclude Include="Bio2\file\FILE_BGM.H" />
+    <ClInclude Include="Bio2\spl\SPL_0E.H" />
+    <ClInclude Include="Bio2\spl\SPL_0F.H" />
+    <ClInclude Include="Bio2\spl\SPL_JH.H" />
+    <ClInclude Include="Bio2\file\FILE_DO2.H" />
+    <ClInclude Include="Bio2\msg\MSG_SEL.H" />
+    <ClInclude Include="Bio2\em\EM_SE_TBL.H" />
+    <ClInclude Include="Bio2\em\EM_KIND.H" />
+    <ClInclude Include="Bio2\file\FILE_PLD.H" />
+    <ClInclude Include="Bio2\file\FILE_PLD_EX.H" />
+    <ClInclude Include="Bio2\file\FILE_SND.H" />
+    <ClInclude Include="Bio2\em\EM_SE_FPOS.H" />
+    <ClInclude Include="Bio2\item\ITP_SUM.H" />
+    <ClInclude Include="Bio2\sce\SCE_SCRIPT.H" />
+    <ClInclude Include="Bio2\save\SAV_HEADER.H" />
+    <ClInclude Include="Bio2\msg\MSG_TITLE.H" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="tools\enemy_overlays.txt" />

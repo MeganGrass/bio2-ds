@@ -1,4 +1,4 @@
-# Resident Evil 2 (it-it): BRANCH messages, the source of Bio2\def\it-it\MSG_BRANCH.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (it-it): BRANCH messages, the source of Bio2\locale\it-it\MSG_BRANCH.H (written by tools\gen_msg.exe).
 
 @array branch_data
 

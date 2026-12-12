@@ -303,7 +303,7 @@ static int add_node(const char* path, const char* table)
     return A.nnode++;
 }
 
-/* only the two message pointers of the header are read */
+/* a room has messages when its header word 0x3C, the first message block offset, is not zero */
 static int room_has_messages(const char* path)
 {
     FILE* f = fopen(path, "rb");

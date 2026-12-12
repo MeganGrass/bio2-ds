@@ -1,7 +1,7 @@
-# Resident Evil 2 (de-de): TITLE messages, the source of Bio2\def\de-de\MSG_TITLE.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (de-de): TITLE messages, the source of Bio2\locale\de-de\MSG_TITLE.H (written by tools\gen_msg.exe).
 
 # {spd_n} sets the typing speed, {page_n} turns the page and {end_n} ends the message by itself after n frames.
-# The legend of all tags is in Bio2\def\MSG_MESS.H.
+# The legend of all tags is in Bio2\msg\MSG_MESS.H.
 
 @array Open_msg_00
 

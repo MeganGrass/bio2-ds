@@ -1,12 +1,11 @@
-# VM_NOWON.S - LIBSND member VM_NOWON: _SsVmKeyOnNow, start a sample voice.
-# Resident Evil 2 Dual Shock (SLUS-00748) decompilation.
+# VM_NOWON.S - LIBSND member VM_NOWON: _SsVmKeyOnNow, start a sample voice
+# Resident Evil 2 Dual Shock (SLUS-00748) decompilation
 # SLPS-01510 (Leon), SLPS-01511 (Claire)
 #
-# This member is assembler source because it needs a 16-byte stack frame, while CC1PSX 2.7.2
-# allocates only 8 bytes for the same C body.  The extra 8 bytes are a stack slot that is never
-# referenced; forcing it from C (an inline-asm pad) also disturbs the instruction schedule.  The
-# file is the compiler-emitted assembly with only the two sp adjustments changed from 8 to 16.
-# Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB, like the C members.
+# Assembler source because it needs a 16-byte stack frame, while CC1PSX 2.7.2 allocates only 8 bytes for the same C
+# body. The extra 8 bytes are a stack slot that is never referenced; forcing it from C (an inline-asm pad) also
+# disturbs the instruction schedule. The file is the compiler-emitted assembly with only the two sp adjustments
+# changed from 8 to 16. Assembled with ASPSX 2.56 (-G0) and spliced into LIBSND.LIB like the C members.
     .file   1 "Bio2/prog/asm/VM_NOWON.C"
 
 gcc2_compiled.:
@@ -14,50 +13,42 @@ __gnu_compiled_c:
     .text
     .align  2
 
-# void _SsVmKeyOnNow(vagCount, pitch): starts sample voice _svm_cur.voice.  vagCount (a0) is ignored.
+# void _SsVmKeyOnNow(vagCount, pitch): starts sample voice _svm_cur.voice; vagCount (a0) is not used.
 #   base = _svm_cur.volume * (_svm_vh->mvol * 0x3FFF) / (127 * 127), then * _svm_cur.mvol * tone_vol / (127 * 127).
-#   left and right start at base; unless _svm_cur.seq_sep_no is 0x21 they are multiplied by the score's voll / volr
-#   and divided by 127.  The tone pan, program pan and key-on pan each attenuate one side by pan / 63 (below 64) or
-#   (127 - pan) / 63.  With _svm_stereo_mono == 1 both sides take the larger value.  For sequence notes (not 0x21)
-#   each side is then squared and divided by 0x3FFF.
-#   Left, right and pitch go to the voice's register shadow (dirty bits 7) and pitch also to the voice record's
-#   unk04; the voice's reverb bit is set or cleared from tone_mode & 4; its key on is queued and cancels a pending
-#   key off.
+#   Left and right start at base; unless _svm_cur.seq_sep_no is 0x21 they are multiplied by the score's voll / volr and
+#   divided by 127. The tone pan, program pan and key-on pan each attenuate one side by pan / 63 (below 64) or
+#   (127 - pan) / 63. With _svm_stereo_mono == 1 both sides take the larger value. For sequence notes (not 0x21) each
+#   side is then squared and divided by 0x3FFF.
+#   Left, right and pitch go to the voice's register shadow (dirty bits 7) and pitch also to the voice record's unk04;
+#   the voice's reverb bit is set or cleared from tone_mode & 4; its key on is queued and cancels a pending key off.
     .globl  _SsVmKeyOnNow
     .ent    _SsVmKeyOnNow
 _SsVmKeyOnNow:
-    .frame  $sp,16,$31              # vars= 16, regs= 0/0, args= 0, extra= 0
+    .frame  $sp,16,$31
     .mask   0x00000000,0
     .fmask  0x00000000,0
     lw      $2,_svm_vh
-    #nop
     lbu     $4,24($2)
     lbu     $3,_svm_cur+4
     sll     $2,$4,14
     subu    $2,$2,$4
     mult    $3,$2
     mflo    $3
-    #nop
-    li      $2,-2113536000                  # 0x82060000
+    li      $2,-2113536000
     ori     $2,$2,0x1029
     mult    $3,$2
     lbu     $4,_svm_cur+10
     mfhi    $2
-    #nop
-    #nop
     addu    $2,$2,$3
     sra     $2,$2,13
     sra     $3,$3,31
     subu    $7,$2,$3
     mult    $7,$4
     mflo    $3
-    #nop
     lbu     $2,_svm_cur+13
-    #nop
     mult    $3,$2
     mflo    $2
-    #nop
-    li      $4,0x040c0000           # 67895296
+    li      $4,0x040c0000
     ori     $4,$4,0x2051
     multu   $2,$4
     subu    $sp,$sp,16
@@ -66,8 +57,6 @@ _SsVmKeyOnNow:
     sll     $9,$3,3
     lhu     $3,_svm_cur+22
     mfhi    $4
-    #nop
-    #nop
     subu    $2,$2,$4
     srl     $2,$2,1
     addu    $4,$4,$2
@@ -84,7 +73,7 @@ _SsVmKeyOnNow:
     lw      $3,_ss_score($4)
     sll     $2,$2,4
     addu    $3,$3,$2
-    li      $2,0x00000021           # 33
+    li      $2,0x00000021
     .set    noreorder
     .set macro
     beq     $5,$2,$L2
@@ -93,36 +82,27 @@ _SsVmKeyOnNow:
     .set    reorder
 
     lhu     $2,88($3)
-    #nop
     mult    $6,$2
     mflo    $2
-    #nop
     lhu     $3,90($3)
-    #nop
     mult    $6,$3
     mflo    $3
-    #nop
-    li      $4,0x02040000           # 33816576
+    li      $4,0x02040000
     ori     $4,$4,0x0811
     multu   $2,$4
     mfhi    $5
-    #nop
-    #nop
     multu   $3,$4
     subu    $2,$2,$5
     srl     $2,$2,1
     addu    $5,$5,$2
     srl     $7,$5,6
     mfhi    $4
-    #nop
-    #nop
     subu    $3,$3,$4
     srl     $3,$3,1
     addu    $4,$4,$3
     srl     $6,$4,6
 $L2:
     lbu     $3,_svm_cur+14
-    #nop
     sltu    $2,$3,64
     .set    noreorder
     .set macro
@@ -132,14 +112,11 @@ $L2:
     .set    reorder
 
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     move    $6,$7
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
@@ -151,25 +128,21 @@ $L2:
     .set    reorder
 
 $L3:
-    li      $2,0x0000007f           # 127
+    li      $2,0x0000007f
     subu    $2,$2,$3
     mult    $7,$2
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     move    $5,$6
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
     srl     $6,$3,5
 $L4:
     lbu     $3,_svm_cur+11
-    #nop
     sltu    $2,$3,64
     .set    noreorder
     .set macro
@@ -179,13 +152,10 @@ $L4:
     .set    reorder
 
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
@@ -197,24 +167,20 @@ $L4:
     .set    reorder
 
 $L5:
-    li      $2,0x0000007f           # 127
+    li      $2,0x0000007f
     subu    $2,$2,$3
     mult    $6,$2
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
     srl     $6,$3,5
 $L6:
     lbu     $3,_svm_cur+5
-    #nop
     sltu    $2,$3,64
     .set    noreorder
     .set macro
@@ -224,13 +190,10 @@ $L6:
     .set    reorder
 
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
@@ -242,24 +205,21 @@ $L6:
     .set    reorder
 
 $L7:
-    li      $2,0x0000007f           # 127
+    li      $2,0x0000007f
     subu    $2,$2,$3
     mult    $6,$2
     mflo    $2
-    #nop
-    li      $3,0x04100000           # 68157440
+    li      $3,0x04100000
     ori     $3,$3,0x4105
     multu   $2,$3
     mfhi    $3
-    #nop
-    #nop
     subu    $2,$2,$3
     srl     $2,$2,1
     addu    $3,$3,$2
     srl     $6,$3,5
 $L8:
     lh      $3,_svm_stereo_mono
-    li      $2,0x00000001           # 1
+    li      $2,0x00000001
     .set    noreorder
     .set macro
     bne     $3,$2,$L9
@@ -279,34 +239,27 @@ $L10:
     move    $5,$6
 $L9:
     lh      $3,_svm_cur+22
-    li      $2,0x00000021           # 33
+    li      $2,0x00000021
     .set    noreorder
     .set macro
     beq     $3,$2,$L12
-    li      $2,0x00040000           # 262144
+    li      $2,0x00040000
     .set    macro
     .set    reorder
 
     mult    $6,$6
     mflo    $4
-    #nop
-    #nop
     mult    $5,$5
     mflo    $5
-    #nop
     ori     $2,$2,0x0011
     multu   $4,$2
     mfhi    $3
-    #nop
-    #nop
     multu   $5,$2
     subu    $4,$4,$3
     srl     $4,$4,1
     addu    $3,$3,$4
     srl     $6,$3,13
     mfhi    $2
-    #nop
-    #nop
     subu    $5,$5,$2
     srl     $5,$5,1
     addu    $2,$2,$5
@@ -323,13 +276,10 @@ $L12:
     sh      $6,0($2)
     sh      $5,0($3)
     lh      $3,_svm_cur+26
-    #nop
     lbu     $2,_svm_sreg_dirty($3)
-    #nop
     ori     $2,$2,0x0007
     sb      $2,_svm_sreg_dirty($3)
     lh      $3,_svm_cur+26
-    #nop
     sll     $2,$3,3
     subu    $2,$2,$3
     sll     $2,$2,2
@@ -337,12 +287,11 @@ $L12:
     sll     $2,$2,1
     sh      $8,_svm_voice+4($2)
     lh      $3,_svm_cur+26
-    #nop
     slt     $2,$3,16
     .set    noreorder
     .set macro
     beq     $2,$0,$L13
-    li      $2,0x00000001           # 1
+    li      $2,0x00000001
     .set    macro
     .set    reorder
 
@@ -360,7 +309,6 @@ $L13:
     sll     $5,$2,$3
 $L14:
     lbu     $2,_svm_cur+20
-    #nop
     andi    $2,$2,0x0004
     .set    noreorder
     .set macro
@@ -378,7 +326,6 @@ $L14:
     j       $L16
 $L15:
     lhu     $2,_svm_orev1
-    #nop
     and     $2,$2,$3
     sh      $2,_svm_orev1
     lhu     $2,_svm_orev2

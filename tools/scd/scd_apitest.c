@@ -10,8 +10,8 @@
  *
  *  scd_apitest [-n <rooms per directory>] [-r <rounds>] [-all] [-t <tool dir>] <header dir> <rdt dir>...
  *
- *  <header dir> is Bio2\def. <tool dir> holds SCD_DEF.H and SCD_OP.H; without -t it is ..\..\tools\scd
- *  relative to the directory of the test program.
+ *  <header dir> is the default header directory (Bio2\locale). <tool dir> holds SCD_DEF.H and SCD_OP.H;
+ *  without -t it is ..\..\tools\scd relative to the directory of the test program.
  *
  *  Tests the library interface of scd_core.h without a window or the command line tool, in one process:
  *  repeated decompile / compile / splice of several rooms with identical results and no growth of the
@@ -55,8 +55,8 @@ static void check(int ok, int line, const char* fmt, ...)
 
 typedef struct
 {
-    char path[300];
-    char name[64];
+    char path[300];             /* full path */
+    char name[64];              /* file name */
 } RdtFile;
 
 static UCHAR* read_file(const char* path, long* n)
@@ -135,9 +135,9 @@ static size_t working_set(void)
 
 typedef struct
 {
-    unsigned text_hash;
-    unsigned scd_hash;
-    int scripts;
+    unsigned text_hash;         /* hash of the decompiled text */
+    unsigned scd_hash;          /* hash of the two compiled blocks */
+    int scripts;                /* scripts found */
 } Golden;
 
 /* One full cycle on one room: returns 0 and fills g. */
@@ -256,7 +256,7 @@ static void test_repeat(RdtFile* files, int nf, const char* hdr, int rounds)
 
 /* ------------------------------------------------------------------ diagnostics */
 
-#define PRE "#include \"SCENARIO.H\"\n#include \"SCD_DEF.H\"\n#include \"SCD_OP.H\"\n"
+#define PRE "/* test script */\n#include \"SCD_DEF.H\"\n#include \"SCD_OP.H\"\n"
 #define OKFN "void sce_event_00(void)\n{\n    Evt_end();\n}\n"
 
 /* Line and column (1-based) of the first occurrence of word in src, or 0, 0. */
@@ -371,7 +371,7 @@ static void test_diagnostics(void)
     expect_error("missing include", "#include \"NOPE_NOT_THERE.H\"\n" OKFN, "NOPE_NOT_THERE.H", "cannot find include file", 1);
     expect_error("not a script name", PRE "void helper(void)\n{\n    Evt_end();\n}\n", "helper", "is not a script name", 1);
     expect_error("too few arguments", PRE "void sce_init(void)\n{\n    Ck();\n}\n", ");", "expects more arguments", 1);
-    expect_error("mask without BIT", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, SYS_ALT_DATA_SET, OFF);\n}\n", "SYS_ALT_DATA_SET", "is a mask", 1);
+    expect_error("mask without BIT", PRE "void sce_init(void)\n{\n    Ck(FLAG_SYSTEM, SYS_WESTERN_VER, OFF);\n}\n", "SYS_WESTERN_VER", "is a mask", 1);
     expect_error("wrong bank", PRE "void sce_init(void)\n{\n    Ck(FLAG_STOP, BIT(STAT_CINESCO), OFF);\n}\n", "STAT_CINESCO", "is a bit of FLAG_STATUS", 1);
     expect_error("bad character", PRE "void sce_init(void)\n{\n    Evt_end(); @\n}\n", "@", "unexpected character", 1);
     expect_error("number too large", PRE "void sce_init(void)\n{\n    Sleep(0x1FFFFFFFF);\n}\n", "0x1FFFFFFFF", "does not fit in 32 bits", 1);
@@ -649,7 +649,7 @@ static void test_tables(const char* def_dir)
     found = 0;
     for (i = 0; i < n; i++)
     {
-        if (!strcmp(sym[i].name, "SYS_ALT_DATA_SET"))
+        if (!strcmp(sym[i].name, "SYS_WESTERN_VER"))
         {
             found = 1;
         }
@@ -659,12 +659,12 @@ static void test_tables(const char* def_dir)
             CHECK(sym[i].val == 1 && sym[i].doc, "ON symbol");
         }
     }
-    CHECK(found, "SYS_ALT_DATA_SET is a symbol");
+    CHECK(found, "SYS_WESTERN_VER is a symbol");
     CHECK(on_found, "ON is a symbol of group ONOFF");
     CHECK(scd_group_count() > 20 && scd_group_find("FLAG_BANK") >= 0 && scd_group_at(scd_group_find("FLAG_BANK"), &gi) && gi.count > 30 && !gi.is_flags, "groups");
     CHECK(scd_group_at(scd_group_find("SCE_TYPE"), &gi) && gi.is_flags, "SCE_TYPE is a flags group");
 
-    CHECK(scd_eval("BIT(SYS_ALT_DATA_SET)", &v, &err) == 0 && v >= 0 && v < 32, "eval BIT");
+    CHECK(scd_eval("BIT(SYS_WESTERN_VER)", &v, &err) == 0 && v >= 0 && v < 32, "eval BIT");
     CHECK(scd_eval("(1 << 4) | 3", &v, &err) == 0 && v == 19, "eval shift");
     CHECK(scd_eval("1 +", &v, &err) == SCD_E_FAIL && err.msg[0], "eval error");
     CHECK(scd_eval("sce_event_07", &v, &err) == 0 && v == 7, "eval script name");
@@ -696,7 +696,7 @@ static void test_tables(const char* def_dir)
     n = scd_header_files(hf, 16);
     CHECK(n >= 4 && hf[0].mtime > 0 && !scd_headers_stale(), "%d header files, stale %d", n, scd_headers_stale());
     CHECK(scd_op_header_path()[0] != 0, "SCD_OP.H path");
-    CHECK(scd_emit_header_count() == 3 && !strcmp(scd_emit_header_name(0), "SCENARIO.H"), "emit header names");
+    CHECK(scd_emit_header_count() == 2 && !strcmp(scd_emit_header_name(0), "SCD_DEF.H"), "emit header names");
     (void)def_dir;
 }
 
@@ -906,7 +906,7 @@ static void test_disasm(const UCHAR* d, long n, const char* name)
     Makes the Nth heap allocation of a decompile / compile / splice sequence fail, for every N (all of the
     first 300, then every 97th): the call must return SCD_E_FATAL with the reason, release the library lock
     and leave it usable, so that the next full cycle gives the golden result.
-*/
+ */
 static void test_alloc_failures(const UCHAR* d, long n, const char* name, const char* hdr)
 {
     Golden want;

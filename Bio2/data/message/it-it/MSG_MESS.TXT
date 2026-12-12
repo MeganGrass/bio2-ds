@@ -1,4 +1,4 @@
-# Resident Evil 2 (it-it): MESS messages, the source of Bio2\def\it-it\MSG_MESS.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (it-it): MESS messages, the source of Bio2\locale\it-it\MSG_MESS.H (written by tools\gen_msg.exe).
 
 @array mess_u_data
 @note The offsets in the comments are those of disc 1; on disc 2 message 19 is 0x0E bytes longer and messages 20 to 23 are 0x0E higher.

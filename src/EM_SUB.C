@@ -1,0 +1,2433 @@
+/*
+ *  Resident Evil 2 DUAL SHOCK Version (1998)
+ *  Complete Decompilation (MIPS R3000A ASM -> C)
+ *
+ *  Sony PlayStation (1994)
+ *  SLUS-00748 (Leon), SLUS-00756 (Claire)
+ *  SLPS-01510 (Leon), SLPS-01511 (Claire)
+ *
+ *  D:\Bio2\prog\EM_SUB.C
+ */
+
+#include "EM\EM_BE.H"
+#include "TYPES.H"
+#include <INLINE_C.H>
+#include <LIBETC.H>
+#include <LIBGPU.H>
+#include <LIBGS.H>
+#include <LIBGTE.H>
+#include "EM_SUB.H"
+#include "JOINT.H"
+#include "MAIN.H"
+#include "MD_SUB.H"
+#include "PAD.H"
+#include "PLAYER.H"
+#include "ROOM.H"
+#include "SND.H"
+#include "SUB.H"
+#include "LIB\DIV_CK.H"
+#include "FLAG\FLAG_STATUS.H"
+#include "FLAG\FLAG_SYSTEM.H"
+#include "INPUT\PAD_DEF.H"
+#include "SCE\SCE_OM.H"
+
+#define PKT_GET8(p)     (*(CHAR*)(p))                                                                 // signed byte of a packet (UV, CLUT, tpage fields)
+#define PKT_SET8(p, v)  (*(CHAR*)(p) = (CHAR)(v))                                                     // stores that byte
+#define COPY_SV8(d, s)  (((ULONG*)(d))[0] = ((ULONG*)(s))[0], ((ULONG*)(d))[1] = ((ULONG*)(s))[1])    // copies an SVECTOR as two words; unused
+#define PAD_XY(x, y)    ((LONG)((ULONG)(USHORT)(x) | ((ULONG)(USHORT)(y) << 16)))                     // packs two 16-bit values into one word, x low and y high; unused
+#define MTX_L(m, ofs)   (*(LONG*)((UCHAR*)(m) + (ofs)))                                               // 32-bit access to a MATRIX at byte offset ofs; unused
+
+#include "SPL\SPL_JH.H"
+
+#define KAGE_UV_PRIM(w, p, A, B, C, D, E, F, G, H) (w).Prim[p].u0 = (A); (w).Prim[p].v0 = (B); (w).Prim[p].u1 = (C); (w).Prim[p].v1 = (D); (w).Prim[p].u2 = (E); (w).Prim[p].v2 = (F); (w).Prim[p].u3 = (G); (w).Prim[p].v3 = (H)  // shadow tile UVs: four (u,v) pairs on Prim[p]
+#define KAGE_UV(w, A, B, C, D, E, F, G, H) KAGE_UV_PRIM(w, 0, A, B, C, D, E, F, G, H); KAGE_UV_PRIM(w, 1, A, B, C, D, E, F, G, H)  // same on both Prim[0] and Prim[1]
+
+ULONG Hani_ck(VECTOR* pV, SHORT* pPxzhw)
+{
+    if ((ULONG)(pV->vx - pPxzhw[0]) > (ULONG)pPxzhw[2] || (ULONG)(pV->vz - pPxzhw[1]) > (ULONG)pPxzhw[3])
+    {
+        return 0;
+    }
+    return 1;
+}
+
+VOID Add_speedXZ(ENEMY_WORK* pEm, LONG muki)
+{
+    SVECTOR Sv;    // facing angle, then the rotated speed
+    MATRIX M;      // facing rotation (Cdir_y + muki)
+
+    Sv.vx = 0;
+    Sv.vy = pEm->Cdir_y + (SHORT)muki;
+    Sv.vz = 0;
+    RotMatrix(&Sv, &M);
+    ApplyMatrixSV(&M, (SVECTOR*)&pEm->Spd_x, &Sv);
+    pEm->Pos_x = pEm->Pos_x + (INT)Sv.vx;
+    pEm->Pos_z = pEm->Pos_z + (INT)Sv.vz;
+}
+
+VOID Add_speedXYZ(ENEMY_WORK* pEm, LONG muki_y, LONG muki_z)
+{
+    SVECTOR Sv;    // facing angle, then the rotated speed
+    MATRIX M;      // facing rotation (Cdir_y, Cdir_z)
+
+    Sv.vx = 0;
+    Sv.vy = pEm->Cdir_y + (SHORT)muki_y;
+    Sv.vz = pEm->Cdir_z + (SHORT)muki_z;
+    RotMatrix(&Sv, &M);
+    ApplyMatrixSV(&M, (SVECTOR*)&pEm->Spd_x, &Sv);
+    pEm->Pos_x = pEm->Pos_x + (INT)Sv.vx;
+    pEm->Pos_y = pEm->Pos_y + (INT)Sv.vy;
+    pEm->Pos_z = pEm->Pos_z + (INT)Sv.vz;
+}
+
+VOID Add_speedXYZsuper(ENEMY_WORK* pEm, LONG muki_y, LONG muki_z)
+{
+    SVECTOR Sv;    // facing angle, then the rotated speed
+    MATRIX M;      // facing rotation (Cdir_y, Cdir_z)
+    MATRIX Tm;     // M composed with the pSuper matrix
+
+    Sv.vx = 0;
+    Sv.vy = pEm->Cdir_y + (SHORT)muki_y;
+    Sv.vz = pEm->Cdir_z + (SHORT)muki_z;
+    RotMatrix(&Sv, (MATRIX*)&M);
+    CompM((MATRIX*)pEm->pSuper, &M, &Tm);
+    ApplyMatrixSV((MATRIX*)&Tm, (SVECTOR*)&pEm->Spd_x, &Sv);
+    pEm->Pos_x = pEm->Pos_x + (INT)Sv.vx;
+    pEm->Pos_y = pEm->Pos_y + (INT)Sv.vy;
+    pEm->Pos_z = pEm->Pos_z + (INT)Sv.vz;
+}
+
+LONG Direction_ck(LONG Hontai_x, LONG Hontai_z, LONG Target_x, LONG Target_z)
+{
+    SHORT Kakudo;    // direction, 0-0xFFF
+    LONG XX;         // target x minus origin x
+    LONG ZZ;         // target z minus origin z
+
+    XX = (SHORT)Target_x - (SHORT)Hontai_x;
+    ZZ = (SHORT)Target_z - (SHORT)Hontai_z;
+
+    Kakudo = (0 < ZZ) ? 0xC00 : 0x400;
+
+    if (XX)
+    {
+        // catan of the 4.12 ratio, then the quadrant offset and mask
+        Kakudo = catan((ZZ << 12) / XX);
+        Kakudo = (((XX < 0) ? 0x800 : 0x1000) - Kakudo) & 0xFFF;
+    }
+
+    return Kakudo;
+}
+
+#define Direction_ck ((SHORT (*)(SHORT, SHORT, SHORT, SHORT))Direction_ck)  // calls in this file use the short signature; the header keeps the long prototype for other callers
+
+void Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
+{
+    register SHORT Dir;     // direction to the target
+    USHORT Sa;              // heading error plus Add_dir, tested against the turn window
+    ULONG shifted_step;     // Add_dir << 16
+    LONG recovered_step;    // the signed Add_dir again
+    // the WORK_LH cast below reads Add_dir's sign out of shifted_step
+
+    Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z);
+
+    shifted_step = (ULONG)Add_dir << 16;
+    recovered_step = (LONG)shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
+    {
+        Add_dir = -recovered_step;
+        Dir = (Dir + 0x800) & 0xFFF;
+    }
+
+    Sa = Add_dir + (Dir - pEm->Cdir_y);
+    if ((Sa & 0xFFF) < Add_dir * 2)
+    {
+        pEm->Cdir_y = Dir;
+    }
+    else
+    {
+        pEm->Cdir_y -= Add_dir;
+        if ((Sa & 0xFFF) < 0x801)
+        {
+            pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
+        }
+    }
+}
+
+LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
+{
+    SHORT Tgt_dir;    // direction to the target
+    ULONG Ang_err;    // heading error plus Add_dir, wrapped to 0..0xFFF
+
+    Tgt_dir = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)Vec_x, (SHORT)Vec_z);
+    Ang_err = (USHORT)(Add_dir + (Tgt_dir - pEm->Cdir_y)) & 0xFFF;
+    // within one step either side: no turn
+    if ((LONG)Ang_err < Add_dir * 2)
+    {
+        return 0;
+    }
+    // past half a circle: turn the other way
+    if (Ang_err > 0x800)
+    {
+        return -Add_dir;
+    }
+    return Add_dir;
+}
+
+void Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir)
+{
+    USHORT Sa;              // heading error plus Add_dir, tested against the turn window
+    ULONG shifted_step;     // Add_dir << 16
+    LONG recovered_step;    // the signed Add_dir again
+    // as in Goto00, the WORK_LH cast reads Add_dir's sign out of shifted_step
+
+    shifted_step = (ULONG)Add_dir << 16;
+    recovered_step = (LONG)shifted_step >> 16;
+    if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
+    {
+        Add_dir = -recovered_step;
+        Dir = (Dir + 0x800) & 0xFFF;
+    }
+
+    Sa = Add_dir + (Dir - pEm->Cdir_y);
+    if ((Sa & 0xFFF) < Add_dir * 2)
+    {
+        pEm->Cdir_y = Dir;
+    }
+    else
+    {
+        pEm->Cdir_y -= Add_dir;
+        if ((Sa & 0xFFF) < 0x801)
+        {
+            pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
+        }
+    }
+}
+
+LONG Goto01_ck(ENEMY_WORK* pEm, LONG Dir, LONG Add_dir)
+{
+    ULONG Rot;    // heading error plus Add_dir, wrapped to 0..0xFFF
+
+    Rot = (Add_dir + (Dir - (USHORT)pEm->Cdir_y)) & 0xFFF;
+    // within Add_dir either side of Dir: no turn
+    if ((LONG)Rot < (SHORT)Add_dir * 2)
+    {
+        return 0;
+    }
+    // past half a circle: turn the other way
+    if (Rot > 0x800)
+    {
+        return -(SHORT)Add_dir;
+    }
+    return (SHORT)Add_dir;
+}
+
+LONG Dir_pos_ck(VECTOR* pV, VECTOR* pP, SHORT Hed_dir, SHORT Hani_dir)
+{
+    SHORT Dir;    // direction from pV to pP
+
+    Dir = Direction_ck((SHORT)pV->vx, (SHORT)pV->vz, (SHORT)pP->vx, (SHORT)pP->vz);
+    return (((((INT)Dir - (INT)Hed_dir) + (INT)Hani_dir) & 0xFFFU) < (UINT)((INT)Hani_dir << 1)) ^ 1;
+}
+
+LONG L_pos_ckXZ(VECTOR* pV, VECTOR* pP, ULONG Ll)
+{
+    INT Dx;       // x difference
+    INT Dz;       // z difference
+    UINT Dist;    // planar distance
+
+    Dx = pV->vx - pP->vx;
+    Dz = pV->vz - pP->vz;
+    Dist = SquareRoot0(Dx * Dx + Dz * Dz);
+    return (UINT)(Dist < Ll);
+}
+
+LONG L_pos_ckXZM(MATRIX* pM, VECTOR* pP, ULONG Ll, SVECTOR* pSv)
+{
+    INT Dz;        // z distance to pP
+    UINT Dist;     // planar distance to pP
+    INT Dx;        // x distance to pP
+    SVECTOR Sv;    // copy of *pSv, zero when NULL
+    VECTOR V;      // Sv transformed by pM, then translated
+
+    // vx and vy are copied as one word, vz separately
+    if (pSv == NULL)
+    {
+        *(ULONG*)&Sv.vx = 0;
+        Sv.vz = 0;
+    }
+    else
+    {
+        *(ULONG*)&Sv.vx = *(ULONG*)&pSv->vx;
+        Sv.vz = pSv->vz;
+    }
+    ApplyMatrix((MATRIX*)pM, &Sv, &V);
+    V.vx += pM->t[0];
+    V.vy += pM->t[1];
+    V.vz += pM->t[2];
+    Dx = V.vx - pP->vx;
+    Dz = V.vz - pP->vz;
+    Dist = SquareRoot0(Dx * Dx + Dz * Dz);
+    return (UINT)(Dist < Ll);
+}
+
+UCHAR Cdir_ck(ENEMY_WORK* pEm, ENEMY_WORK* pT)
+{
+    return ((((INT)pT->Cdir_y - (INT)pEm->Cdir_y) + 0x400) & 0xFFF) < 0x800;
+}
+
+UCHAR Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT)
+{
+    SHORT Dir;    // direction from pEm to pT
+
+    Dir = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)pT->Pos_x, (SHORT)pT->Pos_z);
+    return ((((INT)pT->Cdir_y - (INT)Dir) + 0x400) & 0xFFF) < 0x800;
+}
+
+ULONG Gacha_ch(VOID)
+{
+    return (UINT)(KeyPress(KEY_AIM | KEY_RUN | KEY_AIM_FIRE | KEY_UP | KEY_RIGHT | KEY_DOWN | KEY_LEFT) != 0);
+}
+
+ULONG Sikai_ck(ENEMY_WORK* pEm, VECTOR* pTa, LONG Han, VECTOR* pAi)
+{
+    LONG Dir;        // direction from pEm to pAi
+    ULONG x;         // x distance from pEm to pAi
+    ULONG z;         // z distance from pEm to pAi
+    ULONG L;         // planar distance from pEm to pAi
+    SVECTOR Sv;      // scratch input vector
+    MATRIX M;        // sight rotation, then rows Sck0/Sck1, then the dot products with M1
+    MATRIX M1;       // columns Tp0, Tp2, Tp1 for the sign tests
+    SVECTOR Sck0;    // box length vector (L along the facing)
+    SVECTOR Sck1;    // box half-width vector (Han across the facing)
+    SVECTOR Tp0;     // pTa relative to pEm + Sck1
+    SVECTOR Tp1;     // pTa relative to pEm - Sck1
+    SVECTOR Tp2;     // pTa - (Tp0 + Sck0)
+
+    Dir = (SHORT)Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)pAi->vx, (SHORT)pAi->vz);
+    x = pEm->Pos_x - pAi->vx;
+    z = pEm->Pos_z - pAi->vz;
+    L = SquareRoot0(x * x + z * z);
+
+    // sight rotation; Sck0 = (L,0,0) rotated, Sck1 = (0,0,Han) rotated
+    *(LONG*)&Sv = Dir << 16;
+    Sv.vz = 0;
+    RotMatrix(&Sv, &M);
+    *(LONG*)&Sv = L;
+    ApplyMatrixSV(&M, &Sv, &Sck0);
+    *(LONG*)&Sv = 0;
+    Sv.vz = Han;
+    ApplyMatrixSV(&M, &Sv, &Sck1);
+
+    *(LONG*)&Tp0 = pTa->vx - (pEm->Pos_x + Sck1.vx);
+    Tp0.vz = pTa->vz - (Sck1.vz + pEm->Pos_z);
+    *(LONG*)&Tp1 = pTa->vx - (pEm->Pos_x - Sck1.vx);
+    Tp1.vz = pTa->vz - (pEm->Pos_z - Sck1.vz);
+    *(LONG*)&Tp2 = pTa->vx - (Tp0.vx + Sck0.vx);
+    Tp2.vz = pTa->vz - (Tp0.vz + Sck0.vz);
+
+    *(LONG*)&M.m[0][0] = Sck0.vx;
+    M.m[0][2] = Sck0.vz;
+    M.m[1][0] = Sck1.vx;
+    *(LONG*)&M.m[1][1] = (USHORT)Sck1.vz << 16;
+
+    M1.m[0][0] = Tp0.vx;
+    M1.m[0][1] = Tp2.vx;
+    *(LONG*)&M1.m[0][2] = Tp1.vx;
+    *(LONG*)&M1.m[1][1] = 0;
+    M1.m[2][0] = Tp0.vz;
+    M1.m[2][1] = Tp2.vz;
+    M1.m[2][2] = Tp1.vz;
+
+    MulMatrix0(&M, &M1, &M);
+
+    if ((M.m[0][0] & 0x8000) != (M.m[0][1] & 0x8000)
+     && (M.m[1][0] & 0x8000) != (M.m[1][2] & 0x8000))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+VOID Set_base_pos(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
+{
+    MATRIX m;           // rotation of pPm's Cdir_y
+    SVECTOR sv;         // null point, rotated in place into world space
+    SVECTOR* pSv;
+    MATRIX* pM;
+    ENEMY_WORK* pPm;    // G.pEm
+
+    pPm = G.pEm;
+    pSv = &sv;
+    pM = &m;
+    get_null_pos(pSv, R_flg, Kan, Seq);
+    m = GsIDMATRIX;
+    RotMatrixY((INT)pPm->Cdir_y, pM);
+    ApplyMatrixSV(pM, pSv, pSv);
+    pPm->Base_pos_x = (SHORT)pPm->Pos_x - pSv->vx;
+    pPm->Base_pos_y = (SHORT)pPm->Pos_y - pSv->vy;
+    pPm->Base_pos_z = (SHORT)pPm->Pos_z - pSv->vz;
+    pEm->Base_pos_x = pPm->Base_pos_x;
+    pEm->Base_pos_y = pPm->Base_pos_y;
+    pEm->Base_pos_z = pPm->Base_pos_z;
+}
+
+VOID Null_pos_set(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
+{
+    MATRIX m;      // rotation of pEm's Cdir_y
+    SVECTOR sv;    // null point, rotated in place into world space
+    SVECTOR* pSv;
+    MATRIX* pM;
+
+    pSv = &sv;
+    pM = &m;
+    get_null_pos(pSv, R_flg, Kan, Seq);
+    m = GsIDMATRIX;
+    RotMatrixY((INT)pEm->Cdir_y, pM);
+    ApplyMatrixSV(pM, pSv, pSv);
+    pEm->Pos_x = (INT)pEm->Base_pos_x + (INT)sv.vx;
+    pEm->Pos_y = (INT)pEm->Base_pos_y + (INT)sv.vy;
+    pEm->Pos_z = (INT)pEm->Base_pos_z + (INT)sv.vz;
+}
+
+VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq)
+{
+    ENEMY_WORK* pEm;    // G.pEm
+    ULONG* pSeq_ptr;    // sequence entry of the frame
+    ULONG no;           // unused; reserves a register
+    ULONG f_num;        // frame count of the sequence
+    UINT Rec_hi;        // frame record size in bytes (Kan header), >> 2 for words
+    INT Bone_adr;       // bone record of the frame
+
+    pEm = G.pEm;
+    pSeq_ptr = (ULONG*)Seq + pEm->Move_no;
+    f_num = *pSeq_ptr & 0xFFFF;
+    if (R_flg != 0)
+    {
+        pSeq_ptr = (ULONG*)(Seq + (*pSeq_ptr >> 0x10)) + (LONG)(f_num - (UINT)pEm->Move_cnt - 1);
+    }
+    else
+    {
+        pSeq_ptr = (ULONG*)(Seq + (*pSeq_ptr >> 0x10)) + (UINT)pEm->Move_cnt;
+    }
+    Bone_adr = Kan + ((KAN_HEAD*)Kan)->Bone_ofs;
+    Rec_hi = ((KAN_HEAD*)Kan)->Rec_hi;
+    while ((*pSeq_ptr & 0x8000) != 0)
+    {
+        pSeq_ptr++;
+    }
+    Bone_adr += (Rec_hi >> 2) * (*pSeq_ptr & 0xFFF) * 4;
+    pSv->vx = ((KAN_BONE_REC*)Bone_adr)->Null_pos.vx;
+    pSv->vy = (SHORT)*(INT*)&((KAN_BONE_REC*)Bone_adr)->Null_pos.vy;
+    pSv->vz = ((KAN_BONE_REC*)Bone_adr)->Null_pos.vz;
+}
+
+VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
+{
+    ULONG* pSeq_t_ptr;    // Seq table base
+    ULONG* pSeq_ptr;      // sequence entry of the frame
+    ULONG f_num;          // frame count of the sequence
+    SHORT Spd_x;          // motion vector x of the frame
+    SHORT Spd_y;          // motion vector y of the frame
+    SHORT Spd_z;          // motion vector z of the frame
+    ULONG Ws;             // keyframe record stride in words (Kan header)
+    ULONG* pData_ptr;     // keyframe data of the frame
+
+    pSeq_t_ptr = (ULONG*)Seq;
+    pSeq_ptr = pSeq_t_ptr + pEm->Move_no;
+    f_num = *pSeq_ptr & 0xFFFF;
+    if (R_flg != 0)
+    {
+        pSeq_ptr = (ULONG*)((ULONG)pSeq_t_ptr + (*pSeq_ptr >> 0x10)) + (LONG)(f_num - (UINT)pEm->Move_cnt - 1);
+    }
+    else
+    {
+        pSeq_ptr = (ULONG*)((ULONG)pSeq_t_ptr + (*pSeq_ptr >> 0x10)) + (UINT)pEm->Move_cnt;
+    }
+    pData_ptr = (ULONG*)(Kan + ((USHORT*)Kan)[1]);
+    Ws = ((const ULONG*)Kan)[1] >> 0x12;
+    pData_ptr += Ws * (*pSeq_ptr & 0xFFF);
+    Spd_x = ((SHORT*)pData_ptr)[3];
+    Spd_y = pData_ptr[2];
+    Spd_z = pData_ptr[2] >> 0x10;
+    if (pEm->Move_cnt == 0)
+    {
+        *(LONG*)&pEm->Spd_base_x = 0;
+        pEm->Spd_base_z = 0;
+        if (R_flg != 0)
+        {
+            pEm->Spd_base_x = Spd_x;
+            pEm->Spd_base_y = Spd_y;
+            pEm->Spd_base_z = Spd_z;
+            pSeq_ptr = pSeq_t_ptr + pEm->Move_no;
+            pSeq_ptr = (ULONG*)((ULONG)pSeq_t_ptr + (*pSeq_ptr >> 0x10));
+            pData_ptr = (ULONG*)(Kan + ((USHORT*)Kan)[1]);
+            pData_ptr += Ws * (*pSeq_ptr & 0xFFF);
+            pEm->Spd_base_x += pData_ptr[1] >> 0x10;
+            pEm->Spd_base_y += pData_ptr[2];
+            pEm->Spd_base_z += pData_ptr[2] >> 0x10;
+        }
+    }
+    pEm->Spd_x = Spd_x - pEm->Spd_base_x;
+    pEm->Spd_y = Spd_y - pEm->Spd_base_y;
+    pEm->Spd_z = Spd_z - pEm->Spd_base_z;
+    // packed store of x and y; a negative Spd_x sign-extends over the y half
+    *(LONG*)&pEm->Spd_base_x = Spd_x | (Spd_y << 0x10);
+    pEm->Spd_base_z = Spd_z;
+}
+
+UCHAR Rnd(VOID)
+{
+    WORK_LH Work0;    // low 16 bits of G.Random, also viewed as two bytes
+    USHORT c;         // bits 7-14 of G.Random, added to the low byte and stored as the high byte
+    Work0.l = G.Random;
+
+    Work0.hi.low += (c = (G.Random >> 7) & 0xFF);
+    Work0.hi.h = c;
+    G.Random = Work0.l;
+
+    return Work0.hi.low;
+}
+
+VOID Em_seq_sound(ENEMY_WORK* pEm)
+{
+    if ((*pEm->pNow_seq & 0x8000000) != 0)
+    {
+        Snd_se_enem((UCHAR)(*pEm->pNow_seq >> 0x1C), pEm);
+    }
+}
+
+VOID Tex_Ani_move(TEX_MOVE_DATA* T_data, TEX_MOVE_SEQ* T_seq, DR_MOVE* Prim, UCHAR* Set_timer, UCHAR* Set_seq_no)
+{
+    UCHAR Timer_val;      // frame countdown; holds the old T_seq index while stepping
+    TEX_MOVE_DATA* Td;    // data row of this step
+    UINT Tpage;           // base texture page, then the destination page x
+    UINT Off_v;           // VRAM y offset, 0x100 when G.pEm's Tpage is 0x10 or above
+    RECT Rect;            // source rect
+
+    Timer_val = *Set_timer;
+    if (Timer_val == 0)
+    {
+        Timer_val = *Set_seq_no;
+        *Set_seq_no = Timer_val + 1;
+        if (T_seq[(UCHAR)(Timer_val + 1)].Tbl_no == 0xFF)
+        {
+            *Set_seq_no = 0;
+        }
+        *Set_timer = T_seq[*Set_seq_no].Timer;
+        Tpage = (UINT)(G.pEm)->Tpage;
+        Td = T_data + T_seq[*Set_seq_no].Tbl_no;
+        Off_v = 0;
+        if (0xF < Tpage)
+        {
+            Tpage -= 0x10;
+            Off_v = 0x100;
+        }
+        Tpage <<= 6;
+        Rect.x = (USHORT)Td->Mo_u + (SHORT)(Tpage + (USHORT)Td->Moto_tpage * 0x40);
+        Rect.y = (USHORT)Td->Mo_v + (SHORT)Off_v;
+        Rect.w = (SHORT)Td->Mo_w;
+        Rect.h = (SHORT)Td->Mo_h;
+        Tpage += Td->Saki_tpage * 0x40;
+        SetDrawMove((DR_MOVE*)Prim, &Rect, Tpage + (UINT)Td->Sa_u, Td->Sa_v | Off_v);
+        addPrim(G.Ot2[G.Cbuf_id], Prim);
+        do
+        {
+            Timer_val = *Set_timer;
+        } while (0);
+    }
+    *Set_timer = Timer_val - 1;
+}
+
+VOID Foot_set_pl(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no)
+{
+    PARTS_W* pP_ptr;    // part cursor along the foot's chain
+    MATRIX Mat;         // world matrix down to the foot part
+    LONG x;             // world x offset between Mat and the foot's Workm
+    LONG z;             // world z offset between Mat and the foot's Workm
+
+    pP_ptr = pEm->pSin_parts_ptr;
+    RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
+    CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &Mat);
+    CompM(&Mat, (MATRIX*)pP_ptr[1].M, &Mat);
+    pP_ptr += Foot_no * 3 + 4;
+    CompM(&Mat, (MATRIX*)pP_ptr[-2].M, &Mat);
+    CompM(&Mat, (MATRIX*)pP_ptr[-1].M, &Mat);
+    CompM(&Mat, (MATRIX*)pP_ptr->M, &Mat);
+    if (Mode == 0)
+    {
+        pEm->Pos_x = pEm->Pos_x - (Mat.t[0] - pP_ptr->Workm.t[0]);
+        pEm->Pos_z = pEm->Pos_z - (Mat.t[2] - pP_ptr->Workm.t[2]);
+    }
+    else
+    {
+        x = Mat.t[0] - pP_ptr->Workm.t[0];
+        z = Mat.t[2] - pP_ptr->Workm.t[2];
+        pEm->Spd_x = (SHORT)SquareRoot0(x * x + z * z);
+    }
+}
+
+VOID Kage_work_init(VOID)
+{
+    KAGE_WORK* pK;     // slot cursor
+    UCHAR* pTpage;     // &G.Player.Tpage: Tpage at [0], Clut at [1]
+    ULONG i;           // slots left (50)
+    POLY_FT4* p;       // template primitive (Prim[0])
+    USHORT Vram_id;    // GetTPage / GetClut result
+
+    pK = G.Kage;
+    i = 0x32;
+    pTpage = &G.Player.Tpage;
+    do
+    {
+        p = &pK->Prim[0];
+        pK->Be_flg = 0;
+        *(ULONG*)&p->r0 = 0x808080;
+        SetPolyFT4(p);
+        SetSemiTrans(p, 1);
+        Vram_id = GetTPage(1, 2, (pTpage[0] - 0xE) * 0x40, 0x100);
+        p->tpage = Vram_id;
+        Vram_id = GetClut(0, pTpage[1] + 0x1E2);
+        p->clut = Vram_id;
+        p->u0 = 0x62;  p->v0 = 0xE1;
+        p->u1 = 0x7E;  p->v1 = 0xE1;
+        p->u2 = 0x62;  p->v2 = 0xFF;
+        p->u3 = 0x7E;  p->v3 = 0xFF;
+        Memcpy(&pK->Prim[1], p, 0x28);
+        pK++;
+        i--;
+    } while (i != 0);
+}
+
+VOID Kage_work9_init(VOID)
+{
+    KAGE_WORK9* pK;    // slot cursor
+    ULONG i;           // slots left (5)
+
+    pK = G.Kage9;
+    i = 5;
+    do
+    {
+        pK->Be_flg = 0;
+        i--;
+        pK++;
+    } while (i != 0);
+}
+
+VOID Kage_work_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos)
+{
+    KAGE_WORK* pKw;    // slot cursor, then the claimed slot
+    INT Left_cnt;      // slots left to scan (50); 0 means none free
+
+    // first free slot; Left_cnt reaches 0 when all 50 are in use
+    pKw = G.Kage;
+    Left_cnt = 0x32;
+    while (pKw->Be_flg != 0)
+    {
+        Left_cnt--;
+        if (Left_cnt == 0)
+        {
+            break;
+        }
+        pKw++;
+    }
+    if (Left_cnt == 0)
+    {
+        *pK = 0;
+    }
+    else
+    {
+        *pK = (ULONG)pKw;
+        pKw->Be_flg = 5;
+        pKw->pPos = pPos;
+        if (Color != 0)
+        {
+            *(UINT*)&pKw->Prim[0].r0 = (*(UINT*)&pKw->Prim[0].r0 & 0xFF000000) | Color;
+            *(UINT*)&pKw->Prim[1].r0 = (*(UINT*)&pKw->Prim[1].r0 & 0xFF000000) | Color;
+        }
+        else
+        {
+            *(UINT*)&pKw->Prim[0].r0 = (*(UINT*)&pKw->Prim[0].r0 & 0xFF000000) | 0x808080;
+            *(UINT*)&pKw->Prim[1].r0 = (*(UINT*)&pKw->Prim[1].r0 & 0xFF000000) | 0x808080;
+        }
+        // each pair is written as one word
+        *(ULONG*)&pKw->Off_x = Off;
+        *(ULONG*)&pKw->Half_x = Half;
+    }
+}
+
+VOID Kage_work9_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos)
+{
+    KAGE_WORK9* pK9;    // claimed 9-tile slot
+    KAGE_WORK* pKw;     // tile cursor
+    INT i;              // free-slot scan countdown, then the tile counter
+
+    // first free KAGE_WORK9 slot (0..4)
+    pK9 = G.Kage9;
+    i = 5;
+    while (pK9->Be_flg != 0)
+    {
+        if (--i == 0)
+        {
+            break;
+        }
+        pK9++;
+    }
+    if (i == 0)
+    {
+        return;
+    }
+    pK9->Be_flg = 7;
+
+    // first free KAGE_WORK among 0..40 (the next 8 are not checked); on failure the
+    // KAGE_WORK9 slot is released
+    i = 41;
+    pKw = G.Kage;
+    while (pKw->Be_flg != 0)
+    {
+        if (--i == 0)
+        {
+            break;
+        }
+        pKw++;
+    }
+    if (i == 0)
+    {
+        pK9->Be_flg = 0;
+        *pK = 0;
+        return;
+    }
+    *pK = (ULONG)pK9;
+    pK9->pKw_top = pKw;
+    // each (x,z) pair is stored as one word
+    *(ULONG*)&pK9->Off_x = Off;
+    *(ULONG*)&pK9->Half_x = Half;
+    pK9->pPos = pPos;
+
+    // the nine KAGE_WORK tiles
+    i = 9;
+    do
+    {
+        pKw->Be_flg = 2;
+        if (Color != 0)
+        {
+            *(UINT*)&pKw->Prim[0].r0 = (*(UINT*)&pKw->Prim[0].r0 & 0xFF000000) | Color;
+            *(UINT*)&pKw->Prim[1].r0 = (*(UINT*)&pKw->Prim[1].r0 & 0xFF000000) | Color;
+        }
+        i--;
+        pKw++;
+    }
+    while (i != 0);
+
+    pKw -= 9;    // back to the first tile
+
+    KAGE_UV(*pKw, 0x62,0xE1, 0x6B,0xE1, 0x62,0xEB, 0x6B,0xEB);
+    pKw++;
+    KAGE_UV(*pKw, 0x6B,0xE1, 0x74,0xE1, 0x6B,0xEB, 0x74,0xEB);
+    pKw++;
+    KAGE_UV(*pKw, 0x74,0xE1, 0x7E,0xE1, 0x74,0xEB, 0x7E,0xEB);
+    pKw++;
+    KAGE_UV(*pKw, 0x62,0xEB, 0x6B,0xEB, 0x62,0xF5, 0x6B,0xF5);
+    pKw++;
+    KAGE_UV(*pKw, 0x6B,0xEB, 0x74,0xEB, 0x6B,0xF5, 0x74,0xF5);
+    pKw++;
+    KAGE_UV(*pKw, 0x74,0xEB, 0x7E,0xEB, 0x74,0xF5, 0x7E,0xF5);
+    pKw++;
+    KAGE_UV(*pKw, 0x62,0xF5, 0x6B,0xF5, 0x62,0xFF, 0x6B,0xFF);
+    pKw++;
+    KAGE_UV(*pKw, 0x6B,0xF5, 0x74,0xF5, 0x6B,0xFF, 0x74,0xFF);
+    pKw++;
+    KAGE_UV(*pKw, 0x74,0xF5, 0x7E,0xF5, 0x74,0xFF, 0x7E,0xFF);
+    pKw++;
+}
+
+VOID MulKage(KAGE_WORK* pKw, SHORT Grand, SHORT Dir_y, ULONG Flg)
+{
+    MATRIX Rot_m;      // facing rotation (Dir_y)
+    SVECTOR Off_sv;    // local offset (Off_x, Off_z)
+    SVECTOR Rot_sv;    // offset rotated into world space
+
+    if ((pKw == 0) || (pKw->Be_flg == 0))
+    {
+        return;
+    }
+
+    // identity matrix, stored as five words
+    *(INT*)&Rot_m.m[0][0] = ONE;
+    *(INT*)&Rot_m.m[0][2] = 0;
+    *(INT*)&Rot_m.m[1][1] = ONE;
+    *(INT*)&Rot_m.m[2][0] = 0;
+    *(INT*)&Rot_m.m[2][2] = ONE;
+    RotMatrixY(Dir_y, &Rot_m);
+
+    // Off_x is stored as one word (vx = Off_x, vy = its sign)
+    *(INT*)&Off_sv.vx = pKw->Off_x;
+    Off_sv.vz = pKw->Off_z;
+    ApplyMatrixSV(&Rot_m, &Off_sv, &Rot_sv);
+
+    pKw->Dir_y = Dir_y;
+    pKw->Pos_x = Rot_sv.vx + pKw->pPos->vx;
+    pKw->Pos_y = Grand;
+    pKw->Pos_z = Rot_sv.vz + pKw->pPos->vz;
+
+    pKw->Be_flg |= 4;
+    if (Flg)
+    {
+        pKw->Be_flg &= ~4;
+    }
+}
+
+VOID Kage_work_sort(VOID)
+{
+    MATRIX Mx;         // local matrix: RotY(Dir_y), position as translation
+    MATRIX M2;         // world matrix, GsWSMATRIX * Mx
+    SVECTOR P0;        // quad corner 0
+    SVECTOR P1;        // quad corner 1
+    SVECTOR P2;        // quad corner 2
+    SVECTOR P3;        // quad corner 3
+    ULONG Otz;         // ordering-table depth
+    ULONG* Ot_base;    // ordering table of the current buffer (G.Ot1[Cbuf_id])
+    ULONG i;           // slots left (50)
+    ULONG* x0;         // pointer to the primitive's x0
+    ULONG* x1;         // pointer to the primitive's x1
+    ULONG* x2;         // pointer to the primitive's x2
+    KAGE_WORK* pKw;    // slot cursor
+    VECTOR Pos;        // shadow position (Mx.t) for the Hit_ck_point4 clip test
+    POLY_FT4* pFt4;    // primitive of the current buffer
+    VCUT* Cccut;       // view-cut clip data (G.Cccut)
+    LONG Hx;           // pKw->Half_x
+
+    i = 50;
+
+    pKw = G.Kage;
+    Ot_base = G.Ot1[G.Cbuf_id];
+    Cccut = G.Cccut;
+
+    for (;;)
+    {
+        if ((pKw->Be_flg & 4) != 0)
+        {
+            if (!(pKw->Be_flg & 8))
+            {
+                *(LONG*)&Mx.m[0][0] = ONE;
+                *(LONG*)&Mx.m[0][2] = 0;
+                *(LONG*)&Mx.m[1][1] = ONE;
+                *(LONG*)&Mx.m[2][0] = 0;
+                *(LONG*)&Mx.m[2][2] = ONE;
+                RotMatrixY(pKw->Dir_y, &Mx);
+                Mx.t[0] = pKw->Pos_x;
+                Mx.t[1] = pKw->Pos_y;
+                Mx.t[2] = pKw->Pos_z;
+                CompM(&GsWSMATRIX, &Mx, &M2);
+                SetRotMatrix(&M2);
+                SetTransMatrix(&M2);
+
+                // quad corners; each x is stored as one word (vy = sign of vx).
+                // ~h - 1 is -h - 2, so the negative edges sit 2 units further out
+                Hx = pKw->Half_x;
+                *(LONG*)&P0.vx = ~Hx - 1;
+                P0.vz = pKw->Half_z;
+                *(LONG*)&P1.vx = Hx;
+                P1.vz = pKw->Half_z;
+                *(LONG*)&P2.vx = *(LONG*)&P0.vx;
+                P2.vz = ~pKw->Half_z - 1;
+                *(LONG*)&P3.vx = *(LONG*)&P1.vx;
+                P3.vz = P2.vz;
+
+                Pos = *(VECTOR*)Mx.t;
+                pFt4 = &pKw->Prim[G.Cbuf_id];
+
+                if (Hit_ck_point4(&Pos, Cccut))
+                {
+                    // project the corners into the primitive
+                    gte_ldv3(&P0, &P1, &P2);
+                    x0 = (ULONG*)&pFt4->x0;
+                    x1 = (ULONG*)&pFt4->x1;
+                    gte_rtpt_b();
+                    x2 = (ULONG*)&pFt4->x2;
+                    gte_stsxy3(x0, x1, x2);
+                    gte_ldv0(&P3);
+                    gte_rtps();
+                    x0 = (ULONG*)&pFt4->x3;
+                    gte_stsxy(x0);
+                    gte_avsz4();
+                    gte_stotz(&Otz);
+
+                    // clamp the depth to the 0x1FFF table limit
+                    if ((ULONG)(-(-Otz + 0x2000UL) + 0x2000UL) >= 0x2000)
+                    {
+                        Otz = 0x1FFF;
+                    }
+
+                    // link into the ordering table
+                    addPrim(Ot_base + (Otz >> 3), pFt4);
+                }
+            }
+        }
+        pKw++;
+        if (!--i)
+        {
+            break;
+        }
+    }
+}
+
+VOID Kage_work9_sort(VOID)
+{
+    MATRIX Tm;                   // local matrix: RotY(Dir_y), position as translation
+    MATRIX Tm1;                  // world matrix, GsWSMATRIX * Tm
+    SVECTOR P0;                  // tile corner 0, set per tile
+    SVECTOR P1;                  // tile corner 1, set per tile
+    SVECTOR P2;                  // tile corner 2, set per tile
+    SVECTOR P3;                  // tile corner 3, set per tile
+    register SHORT Half_x;       // pKw->Half_x
+    register LONG x0;            // outer quad left x
+    register LONG x1;            // one third of the way across x
+    register LONG x2;            // two thirds of the way across x
+    register LONG x3;            // outer quad right x
+    register LONG z0;            // outer quad +Half_z edge
+    register LONG z1;            // one third of the way across z
+    register LONG z2;            // two thirds of the way across z
+    register LONG z3;            // outer quad -Half_z - 2 edge
+    register ULONG otz;          // ordering-table depth of the tile
+    ULONG p;                     // RotAverage4 output slot, passed twice as a dummy
+    ULONG* ot;                   // ordering table of the current buffer (G.Ot1[Cbuf_id])
+    ULONG i;                     // slots left (5)
+    register ULONG j;            // tile index, counts down from 9
+    register KAGE_WORK9* pKw;    // slot cursor
+    VECTOR Tv0;                  // shadow position (Tm.t) for the Hit_ck_point4 clip test
+    register KAGE_WORK* pK;      // tile cursor (pKw->pKw_top)
+    register POLY_FT4* pFt4;     // primitive of the tile
+
+    i = 5;
+    pKw = G.Kage9;
+    ot = (ULONG*)G.Ot1[G.Cbuf_id];
+
+    for (;;)
+    {
+        if (pKw->Be_flg & 4)
+        {
+            *(LONG*)&Tm.m[0][0] = ONE;
+            *(LONG*)&Tm.m[0][2] = 0;
+            *(LONG*)&Tm.m[1][1] = ONE;
+            *(LONG*)&Tm.m[2][0] = 0;
+            *(LONG*)&Tm.m[2][2] = ONE;
+            RotMatrixY(pKw->Dir_y, &Tm);
+            Tm.t[0] = pKw->Pos_x;
+            Tm.t[1] = pKw->Pos_y;
+            Tm.t[2] = pKw->Pos_z;
+            CompM(&GsWSMATRIX, &Tm, &Tm1);
+            SetRotMatrix(&Tm1);
+            SetTransMatrix(&Tm1);
+
+            Half_x = pKw->Half_x;
+
+            *(LONG*)&P0.vx = (USHORT)~Half_x - 1;
+            P0.vz = pKw->Half_z;
+            *(LONG*)&P1.vx = Half_x;
+            P1.vz = pKw->Half_z;
+            *(LONG*)&P2.vx = (USHORT)~Half_x - 1;
+            P2.vz = ~pKw->Half_z - 1;
+            *(LONG*)&P3.vx = Half_x;
+            P3.vz = P2.vz;
+
+            x0 = P0.vx;
+            z0 = P0.vz;
+            x3 = P3.vx;
+            z3 = P3.vz;
+            x1 = (x3 - x0) / 3 + x0;
+            z1 = (z3 - z0) / 3 + z0;
+            x2 = (x3 - x0) / 3 * 2 + x0;
+            z2 = (z3 - z0) / 3 * 2 + z0;
+
+            Tv0 = *(VECTOR*)Tm.t;
+            pK = pKw->pKw_top;
+
+            if (Hit_ck_point4(&Tv0, G.Cccut))
+            {
+                j = 9;
+                do
+                {
+                    switch (j)
+                    {
+                    case 3:
+                        P0.vx = x0; P0.vz = z2; P1.vx = x1; P1.vz = z2;
+                        P3.vx = x1; P3.vz = z3; P2.vx = x0; P2.vz = z3;
+                        break;
+                    case 6:
+                        P0.vx = x0; P0.vz = z1; P1.vx = x1; P1.vz = z1;
+                        P3.vx = x1; P3.vz = z2; P2.vx = x0; P2.vz = z2;
+                        break;
+                    case 1: P0.vx = x2; P1.vx = x3; P3.vx = x3; P2.vx = x2; break;
+                    case 4: P0.vx = x2; P1.vx = x3; P3.vx = x3; P2.vx = x2; break;
+                    case 7: P0.vx = x2; P1.vx = x3; P3.vx = x3; P2.vx = x2;
+                        break;
+                    case 2: P0.vx = x1; P1.vx = x2; P3.vx = x2; P2.vx = x1; break;
+                    case 5: P0.vx = x1; P1.vx = x2; P3.vx = x2; P2.vx = x1; break;
+                    case 8: P0.vx = x1; P1.vx = x2; P3.vx = x2; P2.vx = x1;
+                        break;
+                    case 9:
+                        P0.vx = x0; P0.vz = z0; P1.vx = x1; P1.vz = z0;
+                        P3.vx = x1; P3.vz = z1; P2.vx = x0; P2.vz = z1;
+                    }
+
+                    pFt4 = &pK->Prim[G.Cbuf_id];
+                    otz = RotAverage4(&P0, &P1, &P2, &P3, (LONG*)&pFt4->x0, (LONG*)&pFt4->x1,
+                        (LONG*)&pFt4->x2, (LONG*)&pFt4->x3, (LONG*)&p, (LONG*)&p);
+
+                    if (otz >= 0x20)
+                    {
+                        otz -= 0x20;
+                    }
+                    if (otz >= 0x2000)
+                    {
+                        otz = 0x1FFF;
+                    }
+
+                    addPrim(ot + (otz >> 3), pFt4);
+
+                    pK++;
+                } while (--j);
+            }
+            pKw++;
+        }
+        else
+        {
+            pKw++;
+        }
+        if (!--i)
+        {
+            break;
+        }
+    }
+}
+
+VOID Kage_work_color_set(ULONG* pK, ULONG Color)
+{
+    *(UINT*)&((KAGE_WORK*)pK)->Prim[0].r0 = (*(UINT*)&((KAGE_WORK*)pK)->Prim[0].r0 & 0xFF000000) | Color;
+    *(UINT*)&((KAGE_WORK*)pK)->Prim[1].r0 = (*(UINT*)&((KAGE_WORK*)pK)->Prim[1].r0 & 0xFF000000) | Color;
+}
+
+VOID Kage_work9_color_set(ULONG* pK, ULONG Color)
+{
+    KAGE_WORK* pPrim;    // tile being colored
+    CHAR cnt;            // tiles left, from 9
+
+    cnt = 9;
+    pPrim = (KAGE_WORK*)pK[6];
+    do
+    {
+        cnt = cnt + -1;
+        *(UINT*)&pPrim->Prim[0].r0 = (*(UINT*)&pPrim->Prim[0].r0 & 0xFF000000) | Color;
+        *(UINT*)&pPrim->Prim[1].r0 = (*(UINT*)&pPrim->Prim[1].r0 & 0xFF000000) | Color;
+        pPrim++;
+    } while (cnt != 0);
+}
+
+VOID Texture_Move(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus)
+{
+    POLY_GT3* pGt3;    // GT3 cursor
+    POLY_GT4* pGt4;    // GT4 cursor
+    UINT Poly_cnt;     // primitives left
+    UINT Prev_cnt;     // GT3 loop flag: count before the decrement
+    UINT Poly_n;       // primitive count, for the initial zero test
+    UINT Prev_cnt2;    // GT4 loop flag: count before the decrement
+
+    pGt3 = (POLY_GT3*)pMw->pPacket;
+    pGt4 = (POLY_GT4*)pMw->pPacket2;
+    Poly_cnt = pMw->pTmd[5] * 2;
+    Poly_n = Poly_cnt;
+    Poly_cnt--;
+    if (Poly_n != 0)
+    {
+        do
+        {
+            pGt3->u0 += mvmu;
+            pGt3->v0 += mvmu >> 16;
+            pGt3->u1 += mvmu;
+            pGt3->v1 += mvmu >> 16;
+            pGt3->u2 += mvmu;
+            pGt3->v2 += mvmu >> 16;
+            pGt3->tpage = (pGt3->tpage & 0xFFE0) | (tex_page & 0x1F);
+            pGt3->clut = (pGt3->clut & 0x803F) | clut_plus << 6;
+            pGt3++;
+            Prev_cnt = Poly_cnt;
+            Poly_cnt--;
+        } while (Prev_cnt != 0);
+    }
+    Poly_cnt = pMw->pTmd2[5] * 2;
+    Poly_n = Poly_cnt;
+    Poly_cnt--;
+    if (Poly_n != 0)
+    {
+        do
+        {
+            pGt4->u0 += mvmu;
+            pGt4->v0 += mvmu >> 16;
+            pGt4->u1 += mvmu;
+            pGt4->v1 += mvmu >> 16;
+            pGt4->u2 += mvmu;
+            pGt4->v2 += mvmu >> 16;
+            pGt4->u3 += mvmu;
+            pGt4->v3 += mvmu >> 16;
+            pGt4->tpage = (pGt4->tpage & 0xFFE0) | (tex_page & 0x1F);
+            pGt4->clut = (pGt4->clut & 0x803F) | clut_plus << 6;
+            pGt4++;
+            Prev_cnt2 = Poly_cnt;
+            Poly_cnt--;
+        } while (Prev_cnt2 != 0);
+    }
+}
+
+VOID Texture_Move_GT3(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus, UCHAR* pPoly_no)
+{
+    POLY_GT3* gt3;    // GT3 primitive of the index (one per buffer)
+    ULONG* pPkt;      // pMw->pPacket
+    UINT Poly_cnt;    // index entries left
+    UINT Prev_cnt;    // loop flag: count before the decrement
+    UINT Poly_n;      // entry count, for the initial zero test
+
+    pPkt = pMw->pPacket;
+    Poly_cnt = *pPoly_no++;
+    Poly_n = Poly_cnt;
+    Poly_cnt--;
+    if (Poly_n != 0)
+    {
+        do
+        {
+            // two GT3 primitives (0x28 bytes each) per index
+            gt3 = (POLY_GT3*)((INT)pPkt + (UINT)*pPoly_no * 0x50);
+            pPoly_no++;
+            gt3->u0 += mvmu;
+            gt3->v0 += mvmu >> 16;
+            gt3->u1 += mvmu;
+            gt3->v1 += mvmu >> 16;
+            gt3->u2 += mvmu;
+            gt3->v2 += mvmu >> 16;
+            gt3->tpage = (gt3->tpage & 0xFFE0) | (tex_page & 0x1F);
+            gt3->clut = (gt3->clut & 0x803F) | clut_plus << 6;
+            gt3++;
+            gt3->u0 += mvmu;
+            gt3->v0 += mvmu >> 16;
+            gt3->u1 += mvmu;
+            gt3->v1 += mvmu >> 16;
+            gt3->u2 += mvmu;
+            gt3->v2 += mvmu >> 16;
+            gt3->tpage = (gt3->tpage & 0xFFE0) | (tex_page & 0x1F);
+            gt3->clut = (gt3->clut & 0x803F) | clut_plus << 6;
+            Prev_cnt = Poly_cnt;
+            Poly_cnt--;
+        } while (Prev_cnt != 0);
+    }
+}
+
+VOID Texture_Move_GT4(MODEL_WORK* pMw, USHORT tex_page, ULONG mvmu, SHORT clut_plus, UCHAR* pPoly_no)
+{
+    CHAR Du;           // u step as a signed byte
+    CHAR Dv;           // v step as a signed byte
+    UINT Poly_cnt;     // index entries left
+    UINT Prev_cnt;     // loop flag: count before the decrement
+    POLY_GT4* pGt4;    // GT4 primitive of the index (one per buffer)
+    ULONG* pPkt;       // pMw->pPacket2
+
+    Poly_cnt = (UINT)*pPoly_no;
+    pPkt = pMw->pPacket2;
+    if (Poly_cnt != 0)
+    {
+        pPoly_no++;
+        Poly_cnt--;
+        do
+        {
+            // two consecutive GT4 packets (double buffer) per polygon
+            pGt4 = (POLY_GT4*)((INT)pPkt + (UINT)*pPoly_no * 0x68);
+            pPoly_no++;
+            Prev_cnt = Poly_cnt;
+            Poly_cnt--;
+            Du = (CHAR)mvmu;
+            Dv = (CHAR)(mvmu >> 0x10);
+            PKT_SET8(&pGt4->u0, (CHAR)pGt4->u0 + Du);
+            PKT_SET8(&pGt4->v0, PKT_GET8(&pGt4->v0) + Dv);
+            PKT_SET8(&pGt4->u1, (CHAR)pGt4->u1 + Du);
+            PKT_SET8(&pGt4->v1, PKT_GET8(&pGt4->v1) + Dv);
+            PKT_SET8(&pGt4->u2, (CHAR)pGt4->u2 + Du);
+            PKT_SET8(&pGt4->v2, PKT_GET8(&pGt4->v2) + Dv);
+            PKT_SET8(&pGt4->u3, (CHAR)pGt4->u3 + Du);
+            PKT_SET8(&pGt4->v3, PKT_GET8(&pGt4->v3) + Dv);
+            pGt4->tpage = (pGt4->tpage & 0xFFE0) | (tex_page & 0x1F);
+            pGt4->clut = (pGt4->clut & 0x803F) | clut_plus << 6;
+            pGt4++;
+            PKT_SET8(&pGt4->u0, (CHAR)pGt4->u0 + Du);
+            PKT_SET8(&pGt4->v0, PKT_GET8(&pGt4->v0) + Dv);
+            PKT_SET8(&pGt4->u1, (CHAR)pGt4->u1 + Du);
+            PKT_SET8(&pGt4->v1, PKT_GET8(&pGt4->v1) + Dv);
+            PKT_SET8(&pGt4->u2, (CHAR)pGt4->u2 + Du);
+            PKT_SET8(&pGt4->v2, PKT_GET8(&pGt4->v2) + Dv);
+            PKT_SET8(&pGt4->u3, (CHAR)pGt4->u3 + Du);
+            PKT_SET8(&pGt4->v3, PKT_GET8(&pGt4->v3) + Dv);
+            pGt4->tpage = (pGt4->tpage & 0xFFE0) | (tex_page & 0x1F);
+            pGt4->clut = (pGt4->clut & 0x803F) | clut_plus << 6;
+        } while (Prev_cnt != 0);
+    }
+}
+
+VOID Texture_Move_GT4_up(MODEL_WORK* pMw, ULONG Late, ULONG Ouv, UCHAR* pPoly_no)
+{
+    ULONG Ov;         // v of Ouv (high 16 bits)
+    ULONG Ovm;        // Ov / Late in 12-bit fixed point
+    ULONG Ou;         // u of Ouv (low 16 bits)
+    ULONG Oum;        // Ou / Late in 12-bit fixed point
+    ULONG Du;         // offset added to each divided u
+    ULONG Dv;         // offset added to each divided v
+    UINT Poly_cnt;    // index entries left
+    UINT Poly_n;      // entry count, for the initial zero test
+    UINT Prev_cnt;    // loop flag: count before the decrement
+    POLY_GT4* gt4;    // GT4 primitive of the index (one per buffer)
+    ULONG* pPkt;      // pMw->pPacket2
+
+    // Du/Dv: Ou - Ou / Late and Ov - Ov / Late, which keep (Ou, Ov) fixed
+    // while each UV is divided by Late (12-bit fixed point)
+    Ov = Ouv >> 16;
+    Ovm = (Ov << 12) / Late;
+    Ou = Ouv & 0xFFFF;
+    Oum = (Ou << 12) / Late;
+    Poly_cnt = *pPoly_no++;
+    pPkt = pMw->pPacket2;
+    Dv = Ovm >> 12;
+    Dv = Ov - Dv;
+    Du = Oum >> 12;
+    Du = Ou - Du;
+    Poly_n = Poly_cnt;
+    Poly_cnt--;
+    if (Poly_n != 0)
+    {
+        do
+        {
+            // two GT4 primitives (0x34 bytes each) per index
+            gt4 = (POLY_GT4*)((INT)pPkt + (UINT)*pPoly_no * 0x68);
+            pPoly_no++;
+            gt4->u0 = ((gt4->u0 << 12) / Late >> 12) + Du;
+            gt4->v0 = ((gt4->v0 << 12) / Late >> 12) + Dv;
+            gt4->u1 = ((gt4->u1 << 12) / Late >> 12) + Du;
+            gt4->v1 = ((gt4->v1 << 12) / Late >> 12) + Dv;
+            gt4->u2 = ((gt4->u2 << 12) / Late >> 12) + Du;
+            gt4->v2 = ((gt4->v2 << 12) / Late >> 12) + Dv;
+            gt4->u3 = ((gt4->u3 << 12) / Late >> 12) + Du;
+            gt4->v3 = ((gt4->v3 << 12) / Late >> 12) + Dv;
+            gt4++;
+            gt4->u0 = ((gt4->u0 << 12) / Late >> 12) + Du;
+            gt4->v0 = ((gt4->v0 << 12) / Late >> 12) + Dv;
+            gt4->u1 = ((gt4->u1 << 12) / Late >> 12) + Du;
+            gt4->v1 = ((gt4->v1 << 12) / Late >> 12) + Dv;
+            gt4->u2 = ((gt4->u2 << 12) / Late >> 12) + Du;
+            gt4->v2 = ((gt4->v2 << 12) / Late >> 12) + Dv;
+            gt4->u3 = ((gt4->u3 << 12) / Late >> 12) + Du;
+            gt4->v3 = ((gt4->v3 << 12) / Late >> 12) + Dv;
+            Prev_cnt = Poly_cnt;
+            Poly_cnt--;
+        } while (Prev_cnt != 0);
+    }
+}
+
+void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
+{
+    PARTS_W* pP_ptr;       // pPm's neck part
+    PARTS_W* pEm_p_ptr;    // look-at target's neck part
+    SVECTOR Rot;           // look-at rotation toward V_point, clamped per axis
+    SHORT Add_dir;         // per-axis turn step
+    SHORT Hani;            // per-axis turn limit, then the turn-step test value
+    SHORT* pNow_rot;       // per-axis accumulated rotation (N_rot_y / N_rot_z)
+    SHORT Sin_y;           // pPm's root Cdir_y
+    ENEMY_WORK* pEm;       // look-at target (pPm->pEnemy_neck)
+    VECTOR V_point;        // look-at point: the target's neck, or a custom point
+    LONG yaw_base;         // YAW_TURN_AWAY retarget: Cdir_y + 0x80
+    LONG yaw_offset;       // YAW_TURN_AWAY retarget: Neck_point_y - yaw_base
+    LONG mirror_yaw;       // YAW_TURN_AWAY retarget: Sin_y - yaw_offset
+
+    if (pPm->Neck_flg & NECK_FLG_DISABLE)
+    {
+        return;
+    }
+
+    pEm = (ENEMY_WORK*)pPm->pEnemy_neck;
+
+    pP_ptr = &pPm->pSin_parts_ptr[pPm->Neck_no];
+    pEm_p_ptr = &pEm->pSin_parts_ptr[pEm->Neck_no];
+    Sin_y = pPm->pSin_parts_ptr->Cdir_y;
+
+    V_point = *(VECTOR*)pEm_p_ptr->Workm.t;
+
+    if (pPm->Neck_flg & NECK_FLG_CUSTOM_TARGET)
+    {
+        V_point.vy = pPm->Neck_point_y;
+        V_point.vx = pPm->Neck_point_x;
+        V_point.vz = pPm->Neck_point_z;
+
+        if ((USHORT)V_point.vy == 0x8000)
+        {
+            pEm_p_ptr = &G.pEnemy[V_point.vx]->pSin_parts_ptr[G.pEnemy[V_point.vx]->Neck_no];
+
+            if (V_point.vx == 0x15)
+            {
+                pEm_p_ptr = &pPm->pSin_parts_ptr[pPm->Neck_no];
+            }
+
+            V_point = *(VECTOR*)pEm_p_ptr->Workm.t;
+        }
+    }
+
+    Neck_Dir_ZY((VECTOR*)pP_ptr->Workm.t, &V_point, &Rot, Cdir_y + Sin_y);
+
+    if (pPm->Neck_flg & NECK_FLG_FIXED_ANGLE)
+    {
+        Rot.vx = 0;
+        Rot.vy = Sin_y + (pPm->Neck_point_y + Cdir_y);
+        Rot.vz = pPm->Neck_point_z;
+    }
+
+    if (pPm->Neck_flg & NECK_FLG_YAW_TURN_AWAY)
+    {
+        if (pPm->Neck_point_z == 0)
+        {
+            pPm->Neck_point_z = 1;
+            pPm->Neck_point_y = Sin_y + (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_y + (SHORT)(Cdir_y - 0x80));
+        }
+        Rot.vy = pPm->Neck_point_y;
+    }
+
+    if (pPm->Neck_flg & NECK_FLG_LOCK_BODY_YAW)
+    {
+        Rot.vy = Sin_y + (Cdir_y + pP_ptr->Cdir_y);
+    }
+
+    if (pPm->Neck_flg & NECK_FLG_FREEZE_PITCH)
+    {
+        Rot.vz = pP_ptr->Cdir_z;
+    }
+
+    if (pPm == pEm && !(pPm->Neck_flg & NECK_FLG_SCE_SPEED))
+    {
+        Rot.vy = Sin_y + (Cdir_y + pP_ptr->Cdir_y);
+        Rot.vz = pP_ptr->Cdir_z;
+    }
+
+    Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Add_dir_y;
+    Hani = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_y;
+
+    if (pPm->Neck_flg & NECK_FLG_SCE_SPEED)
+    {
+        Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Sce_add_dir_y;
+    }
+
+    if (((Rot.vy - Cdir_y - Sin_y + Hani) & 0xFFF) > Hani * 2)
+    {
+        if ((Rot.vy - Cdir_y - Sin_y) & 0x800)
+        {
+            Rot.vy = (Cdir_y + Sin_y) - Hani;
+        }
+        else
+        {
+            Rot.vy = Hani + (Cdir_y + Sin_y);
+        }
+    }
+
+    pNow_rot = &((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
+    Hani = (Add_dir + (Rot.vy - (*pNow_rot + (Sin_y + (Cdir_y + pP_ptr->Cdir_y))))) & 0xFFF;
+
+    *pNow_rot -= Add_dir;
+    if (!(Hani & 0x800))
+    {
+        *pNow_rot += Add_dir << 1;
+    }
+
+    if (Hani < Add_dir * 2)
+    {
+        *pNow_rot = Rot.vy - (Sin_y + (Cdir_y + pP_ptr->Cdir_y));
+
+        if (pPm->Neck_flg & NECK_FLG_YAW_TURN_AWAY)
+        {
+            if (--pPm->Neck_point_x == 0)
+            {
+                pPm->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
+            }
+
+            do
+            {
+                yaw_base = Cdir_y;
+            } while (0);
+            do
+            {
+                yaw_offset = pPm->Neck_point_y;
+                yaw_base += 0x80;
+                yaw_offset -= yaw_base;
+            } while (0);
+            do
+            {
+                mirror_yaw = Sin_y;
+            } while (0);
+            mirror_yaw -= yaw_offset;
+            pPm->Neck_point_y = Sin_y + (Cdir_y + mirror_yaw);
+        }
+    }
+
+    pP_ptr->Cdir_y += *pNow_rot;
+
+    if (pPm->Neck_flg & NECK_FLG_PITCH_TURN_AWAY)
+    {
+        if (pPm->Neck_point_z == 0)
+        {
+            pPm->Neck_point_z = 1;
+            pPm->Neck_point_y = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+        }
+        Rot.vz = pPm->Neck_point_y;
+    }
+
+    Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Add_dir_z;
+    Hani = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+
+    if (pPm->Neck_flg & NECK_FLG_SCE_SPEED)
+    {
+        Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Sce_add_dir_z;
+    }
+
+    if (((Rot.vz + Hani) & 0xFFF) > Hani * 2)
+    {
+        if (Rot.vz & 0x800)
+        {
+            Rot.vz = -Hani;
+        }
+        else
+        {
+            Rot.vz = Hani;
+        }
+    }
+
+    pNow_rot = &((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z;
+    Hani = (Add_dir + (Rot.vz - (pP_ptr->Cdir_z + *pNow_rot))) & 0xFFF;
+
+    *pNow_rot -= Add_dir;
+    if (!(Hani & 0x800))
+    {
+        *pNow_rot += Add_dir << 1;
+    }
+
+    if (Hani < Add_dir * 2)
+    {
+        *pNow_rot = Rot.vz - pP_ptr->Cdir_z;
+
+        if (pPm->Neck_flg & NECK_FLG_PITCH_TURN_AWAY)
+        {
+            if (Rot.vz)
+            {
+                if (--pPm->Neck_point_x == 0)
+                {
+                    pPm->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH;
+                }
+
+                pPm->Neck_point_y = 0;
+            }
+
+            if ((pPm->Neck_flg & NECK_FLG_PITCH_TURN_AWAY) && Rot.vz == 0)
+            {
+                pPm->Neck_point_y = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+            }
+        }
+    }
+
+    pP_ptr->Cdir_z += *pNow_rot;
+
+    RotMatrix((SVECTOR*)&pP_ptr->Cdir_x, (MATRIX*)pP_ptr->M);
+
+    pP_ptr->Cdir_y -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
+    pP_ptr->Cdir_z -= *pNow_rot;
+}
+
+VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y)
+{
+    UINT Own_neck_no;           // pPm's neck part index
+    UINT Enemy_neck_no;         // look-at target's neck part index
+    USHORT Body_dir_y;          // pPm's root facing (pOwn_parts->Cdir_y)
+    PARTS_W* pEn_parts;         // look-at target's parts
+    PARTS_W* pEn_p;             // look-at target's neck part
+    SHORT Vel;                  // Free[4] (L_rot_y, yaw limit), then Free[0] - Spd_lim
+    PARTS_W* pOwn_parts;        // pPm's parts
+    PARTS_W* pOwn_p;            // pPm's neck part
+    UINT Ang_dif;               // look-at yaw relative to the body facing
+    SHORT Free_dif;             // turn-step test value
+    UINT Free_dif12;            // Free_dif masked to 12 bits
+    UINT Spd_lim;               // neck turn step: Free[2], or Free[6] under NECK_FLG_SCE_SPEED
+    ENEMY_WORK* pNeck_enemy;    // look-at target (pPm->pEnemy_ptr)
+    SHORT Dir_sum;              // Cdir_y + Body_dir_y
+    SVECTOR Neck_rot;           // look-at rotation; only the yaw is applied
+    VECTOR Neck_tgt;            // look-at target position (its neck part)
+
+    if ((pPm->Neck_flg & NECK_FLG_DISABLE) == 0)
+    {
+        Own_neck_no = pPm->Neck_no;
+        pOwn_parts = pPm->pSin_parts_ptr;
+        pOwn_p = &pOwn_parts[Own_neck_no];
+        pNeck_enemy = (ENEMY_WORK*)pPm->pEnemy_ptr;
+        Enemy_neck_no = pNeck_enemy->Neck_no;
+        Body_dir_y = pOwn_parts->Cdir_y;
+        pEn_parts = pNeck_enemy->pSin_parts_ptr;
+        pEn_p = &pEn_parts[Enemy_neck_no];
+        Neck_tgt = *(VECTOR*)pEn_p->Workm.t;
+        Dir_sum = Cdir_y + Body_dir_y;
+        Neck_Dir_ZY((VECTOR*)pOwn_p->Workm.t, &Neck_tgt, &Neck_rot, Dir_sum);
+        if ((pPm->Neck_flg & NECK_FLG_LOCK_BODY_YAW) != 0)
+        {
+            Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
+        }
+        if (pPm == pNeck_enemy)
+        {
+            Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
+            Neck_rot.vz = 0;
+        }
+        Spd_lim = (USHORT)pOwn_p->Free[2];
+        Vel = pOwn_p->Free[4];
+        if ((pPm->Neck_flg & NECK_FLG_SCE_SPEED) != 0)
+        {
+            Spd_lim = (UCHAR)pOwn_p->Free[6];
+        }
+        Ang_dif = (Neck_rot.vy - Cdir_y) - (SHORT)Body_dir_y;
+        if ((INT)((Ang_dif + Vel) & 0xFFF) > Vel * 2)
+        {
+            if ((Ang_dif & 0x800) == 0)
+            {
+                Neck_rot.vy = Vel + Dir_sum;
+            }
+            else
+            {
+                Neck_rot.vy = Dir_sum - Vel;
+            }
+        }
+        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y) + (USHORT)pOwn_p->Free[0]));
+        Vel = pOwn_p->Free[0] - Spd_lim;
+        Free_dif12 = Free_dif & 0xFFF;
+        pOwn_p->Free[0] = Vel;
+        if ((Free_dif & 0x800) == 0)
+        {
+            pOwn_p->Free[0] = Vel + Spd_lim * 2;
+        }
+        if ((INT)Free_dif12 < (INT)(Spd_lim << 0x10) >> 0xF)
+        {
+            pOwn_p->Free[0] = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
+        }
+        pOwn_p->Cdir_y += pOwn_p->Free[0];
+        RotMatrix((SVECTOR*)&pOwn_p->Cdir_x, (MATRIX*)pOwn_p->M);
+        pOwn_p->Cdir_y = pOwn_p->Cdir_y - pOwn_p->Free[0];
+    }
+}
+
+VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
+{
+    UINT Own_neck_no;           // pPm's neck part index
+    UINT Enemy_neck_no;         // look-at target's neck part index
+    USHORT Body_dir_y;          // pPm's root facing (pOwn_parts->Cdir_y)
+    PARTS_W* pEn_parts;         // look-at target's parts
+    PARTS_W* pEn_p;             // look-at target's neck part
+    SHORT Vel;                  // Free[4] (L_rot_y, yaw limit), then Free[0] - Spd_lim
+    PARTS_W* pOwn_parts;        // pPm's parts
+    PARTS_W* pOwn_p;            // pPm's neck part
+    UINT Ang_dif;               // look-at yaw relative to the body facing
+    SHORT Free_dif;             // turn-step test value
+    UINT Free_dif12;            // Free_dif masked to 12 bits
+    UINT Spd_lim;               // neck turn step: Free[2], or Free[6] under NECK_FLG_SCE_SPEED
+    ENEMY_WORK* pNeck_enemy;    // look-at target (pPm->pEnemy_ptr)
+    SHORT Dir_sum;              // Cdir_y + Body_dir_y
+    SVECTOR Neck_rot;           // look-at rotation; only the yaw is used
+    VECTOR Neck_tgt;            // look-at target position (its neck part)
+
+    if ((pPm->Neck_flg & NECK_FLG_DISABLE) == 0)
+    {
+        Own_neck_no = pPm->Neck_no;
+        pOwn_parts = pPm->pSin_parts_ptr;
+        pOwn_p = &pOwn_parts[Own_neck_no];
+        pNeck_enemy = (ENEMY_WORK*)pPm->pEnemy_ptr;
+        Enemy_neck_no = pNeck_enemy->Neck_no;
+        Body_dir_y = pOwn_parts->Cdir_y;
+        pEn_parts = pNeck_enemy->pSin_parts_ptr;
+        pEn_p = &pEn_parts[Enemy_neck_no];
+        Neck_tgt = *(VECTOR*)pEn_p->Workm.t;
+        Dir_sum = Cdir_y + Body_dir_y;
+        Neck_Dir_ZY((VECTOR*)pOwn_p->Workm.t, &Neck_tgt, &Neck_rot, Dir_sum);
+        if ((pPm->Neck_flg & NECK_FLG_LOCK_BODY_YAW) != 0)
+        {
+            Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
+        }
+        if (pPm == pNeck_enemy)
+        {
+            Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
+            Neck_rot.vz = 0;
+        }
+        Spd_lim = (USHORT)pOwn_p->Free[2];
+        Vel = pOwn_p->Free[4];
+        if ((pPm->Neck_flg & NECK_FLG_SCE_SPEED) != 0)
+        {
+            Spd_lim = (UCHAR)pOwn_p->Free[6];
+        }
+        Ang_dif = (Neck_rot.vy - Cdir_y) - (SHORT)Body_dir_y;
+        if ((INT)((Ang_dif + Vel) & 0xFFF) > Vel * 2)
+        {
+            if ((Ang_dif & 0x800) == 0)
+            {
+                Neck_rot.vy = Vel + Dir_sum;
+            }
+            else
+            {
+                Neck_rot.vy = Dir_sum - Vel;
+            }
+        }
+        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((USHORT)pOwn_p->Free[0] + (Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y)));
+        Vel = pOwn_p->Free[0] - Spd_lim;
+        Free_dif12 = Free_dif & 0xFFF;
+        pOwn_p->Free[0] = Vel;
+        if ((Free_dif & 0x800) == 0)
+        {
+            pOwn_p->Free[0] = Vel + Spd_lim * 2;
+        }
+        if ((INT)Free_dif12 < (INT)(Spd_lim << 0x10) >> 0xF)
+        {
+            pOwn_p->Free[0] = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
+        }
+        *pDir = pOwn_p->Free[0];
+    }
+}
+
+ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
+{
+    LONG Dist;      // planar distance
+    INT Ang_y;      // yaw (pRot->vy), via catan of Dz / x
+    ULONG Ang_z;    // pitch (pRot->vz), via catan of Dy / Dist
+    UINT Dz;        // z distance
+    UINT Dy;        // pSv0->vy - pSv1->vy
+    UINT Side;      // 0/1 sign pick of the axis-aligned fallback angle
+    LONG x;         // x distance
+
+    x = pSv1->vx - pSv0->vx;
+    Dz = pSv1->vz - pSv0->vz;
+    Dy = pSv0->vy - pSv1->vy;
+    Dist = SquareRoot0(x * x + Dz * Dz);
+    if (Dz != 0)
+    {
+        if ((Dz & 0x80000000) != 0)
+        {
+            Side = 0;
+        }
+        else
+        {
+            Side = 1;
+        }
+        pRot->vy = Side * 0x800 + 0x400;
+    }
+    if (x != 0)
+    {
+        DIV_S(Ang_y, (INT)(Dz * ONE), x);
+        Ang_y = catan(Ang_y);
+        // 0x1000 minus the catan result, minus 0x800 when x is negative
+        Ang_y = 0x1000 - Ang_y;
+        Ang_y -= (USHORT)((UINT)x >> 0x14) & 0x800;
+        Ang_y &= 0xFFF;
+        pRot->vy = Ang_y;
+    }
+    if (Dy != 0)
+    {
+        if ((Dy & 0x80000000) != 0)
+        {
+            Side = 0;
+        }
+        else
+        {
+            Side = 1;
+        }
+        Ang_z = Side * 0x800 + 0xC00;
+        pRot->vz = (SHORT)Ang_z;
+    }
+    if (Dist != 0)
+    {
+        DIV_S(Ang_z, (INT)(Dy * ONE), Dist);
+        Ang_z = catan((INT)Ang_z);
+        pRot->vz = (0x1000U - Ang_z) & 0xFFF;
+    }
+}
+
+VOID Op_PartsSort00(ENEMY_WORK* pEm)
+{
+    volatile INT Rsv[8];     // 32 bytes of stack, never read
+    SHORT rot_y;             // body plus root-part y rotation: the hair part's heading
+    PARTS_W* pP_ptr;         // root part of the chain
+    PARTS_W* pKami_parts;    // first hair part
+    MATRIX tmp_m[3];         // only [0] is used: the root part's composed matrix
+    MATRIX* pTmp_m;
+
+    pKami_parts = pEm->pSin_parts_ptr;
+    pP_ptr = pKami_parts;
+    pKami_parts = pKami_parts + 9;
+    pTmp_m = tmp_m;
+    RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
+    CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, pTmp_m);
+    rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
+    pP_ptr->Cdir_z &= 0xFFF;
+    Kami_rot05(pKami_parts, pTmp_m, 400, 0, 0x28, 4, 0, 400, 0, 0x18, 4, 0, rot_y);
+}
+
+VOID Op_PartsSort05(ENEMY_WORK* pEm)
+{
+    volatile INT Rsv[8];     // 32 bytes of stack, never read
+    SHORT rot_y;             // world y rotation of the hair part
+    INT now_y;               // rot_y widened for Kami_rot05
+    PARTS_W* pP_ptr;         // root part of the chain
+    PARTS_W* pP_ptr8;        // part 8, parent of the first hair part
+    PARTS_W* pKami_parts;    // first hair part
+    MATRIX tmp_m[3];         // only [0] is used: the root part's composed matrix
+
+    pKami_parts = pEm->pSin_parts_ptr;
+    pP_ptr = pKami_parts;
+    pP_ptr8 = pKami_parts + 8;
+    pKami_parts = pKami_parts + 0xF;
+    if ((pEm->Be_flg & EM_BE_ONE_SHOT) == 0)
+    {
+        RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
+    }
+    CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, tmp_m);
+    CompM(tmp_m, (MATRIX*)pP_ptr8->M, &pP_ptr8->Workm);
+    rot_y = pP_ptr8->Cdir_y + (pEm->Cdir_y + pP_ptr->Cdir_y);
+    pP_ptr->Cdir_z &= 0xFFF;
+    if ((pEm->Neck_flg & NECK_FLG_DISABLE) == 0)
+    {
+        rot_y = pP_ptr8->Free[0] + rot_y;
+    }
+    now_y = (INT)rot_y;
+    Kami_rot05(pKami_parts, &pP_ptr8->Workm, 400, 100, 0x28, 2, 0, 400, 100, 0x18, 4, 0, now_y);
+    Kami_rot05(pKami_parts + 1, &pKami_parts->Workm, 0x15E, 0, 0x30, 4, 0x96, 0x96, 0, 0x18, 6, 0, now_y);
+    Kami_rot05(pKami_parts + 2, &pKami_parts[1].Workm, 300, 0, 0x30, 4, 0, 0x96, 0, 0x18, 6, 0, now_y);
+    Kami_rot05(pKami_parts + 3, &pKami_parts[2].Workm, 0xFA, 0, 0x30, 4, 0, 100, 0, 0x18, 6, 0, now_y);
+}
+
+VOID Op_PartsSort06(ENEMY_WORK* pEm)
+{
+    volatile INT Rsv[32];    // 128 bytes of stack, never read
+    SHORT rot_y;             // world y rotation of the hair part
+    PARTS_W* pKami_parts;    // first hair part
+    PARTS_W* pP_ptr;         // root part of the chain
+
+    pKami_parts = pEm->pSin_parts_ptr;
+    pP_ptr = pKami_parts;
+    pKami_parts = pKami_parts + 0xF;    // computed before the Be_flg check
+    if ((pEm->Be_flg & EM_BE_ONE_SHOT) == 0)
+    {
+        RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
+    }
+    CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
+    rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
+    pP_ptr->Cdir_z &= 0xFFF;
+    Kami_rot05(pKami_parts, &pP_ptr->Workm, 400, 100, 0x30, 4, 0, 0x32, 0, 0x30, 6, 0, rot_y);
+}
+
+void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHORT air_u, SHORT z_under, SHORT jyu_x, SHORT mg_x, SHORT ow_x, SHORT air_u_x, SHORT x_under, SHORT now_y)
+{
+    MATRIX* Wm;            // this part's Workm, rebuilt at the end
+    MATRIX M1;             // scratch rotation matrix
+    SVECTOR Sv;            // scratch GTE input
+    VECTOR Pa;             // first lag point: jyu offset from the previous position, plus mg on y
+    VECTOR Pb;             // second lag point: the same with jyu_x and mg_x
+    VECTOR Vc;             // scratch GTE / ApplyMatrix output
+    SHORT Rz;              // new Z angle, from the lag behind Pa
+    SHORT Rx;              // new X angle, from the lag behind Pb
+    MATRIX Mtmp;           // scratch: player root-part matrix, then the translated identity for MulLMatrix
+    MATRIX Mchk;           // never read
+    PARTS_W* pPl_parts;    // G.Player.pSin_parts_ptr
+    LONG restore_y;        // spring restoring term for N_rot_y
+    LONG restore_z;        // spring restoring term for N_rot_z
+
+    // first lag offset: (0, jyu, 0) through RotYXZ of the part's X/Z angles plus the
+    // free angles (N_rot_z on X, N_rot_y on Z), then RotY(Cdir_y)
+    ((VECTOR*)&Sv)->vx = (USHORT)(pP_ptr->Cdir_x + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z);
+    Sv.vz = pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
+    RotMatrixYXZ(&Sv, &M1);
+    RotMatrixY(pP_ptr->Cdir_y, &M1);
+    Wm = &pP_ptr->Workm;
+    *(LONG*)&Sv.vx = (ULONG)(USHORT)jyu << 16;
+    Sv.vz = 0;
+    gte_SetRotMatrix(&M1);
+    gte_ldv0(&Sv);
+    gte_rtv0();
+    gte_stlvnl(&Pa);
+
+    // second lag offset: (0, jyu_x, 0) through the same rotation
+    Sv.vy = jyu_x;
+    gte_ldv0(&Sv);
+    gte_rtv0();
+    Pa.vx += pP_ptr->Workm.t[0];
+    Pa.vy += pP_ptr->Workm.t[1] + mg;
+    Pa.vz += pP_ptr->Workm.t[2];
+    gte_stlvnl(&Pb);
+
+    // player part 8 Workm = (Player.M * part 0 M) * part 8 M; Mchk is never read
+    pPl_parts = G.Player.pSin_parts_ptr;
+    CompM((MATRIX*)G.Player.M, (MATRIX*)pPl_parts->M, &Mtmp);
+    CompM(&Mtmp, (MATRIX*)pPl_parts[8].M, &pPl_parts[8].Workm);
+    Mtmp = GsIDMATRIX;
+    Mtmp.t[0] = Pa.vx;
+    Mtmp.t[1] = Pa.vy;
+    Mtmp.t[2] = Pa.vz;
+    MulLMatrix(&pPl_parts[8].Workm, &Mtmp, &Mchk);
+    Pb.vx += pP_ptr->Workm.t[0];
+    Pb.vy += pP_ptr->Workm.t[1] + mg_x;
+    Pb.vz += pP_ptr->Workm.t[2];
+
+    // translation: parent translation + (opw * position) / 16; the packed
+    // word ORs the top bits of Pos_x << 4 into the low bits of vy
+    *(LONG*)&Sv.vx = ((USHORT)pP_ptr->Pos_x << 4) | ((USHORT)pP_ptr->Pos_y << 20);
+    Sv.vz = pP_ptr->Pos_z << 4;
+    ApplyMatrix(opw, &Sv, &Vc);
+    pP_ptr->Workm.t[0] = (Vc.vx >> 4) + opw->t[0];
+    pP_ptr->Workm.t[1] = (Vc.vy >> 4) + opw->t[1];
+    pP_ptr->Workm.t[2] = (Vc.vz >> 4) + opw->t[2];
+
+    // Z angle from the lag behind Pa; in the packed word the top 2 bits of dx << 2
+    // are ORed into the low bits of vy (also in the X angle below)
+    M1 = GsIDMATRIX;
+    RotMatrixY(-pP_ptr->Cdir_y, &M1);
+    ((VECTOR*)&Sv)->vx = ((pP_ptr->Workm.t[1] - Pa.vy) << 18) | (((pP_ptr->Workm.t[0] - Pa.vx) & 0xFFFF) << 2);
+    Sv.vz = (pP_ptr->Workm.t[2] - Pa.vz) << 2;
+    ApplyMatrix(&M1, &Sv, &Vc);
+    Rz = W_rot((SHORT)Vc.vx, (SHORT)Vc.vy);
+
+    // X angle from the lag behind Pb
+    ((VECTOR*)&Sv)->vx = ((pP_ptr->Workm.t[1] - Pb.vy) << 18) | (((pP_ptr->Workm.t[0] - Pb.vx) & 0xFFFF) << 2);
+    Sv.vz = (pP_ptr->Workm.t[2] - Pb.vz) << 2;
+    RotMatrixZ(-(pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y), &M1);
+    ApplyMatrix(&M1, &Sv, &Vc);
+    Rx = W_rot_x((SHORT)-Vc.vz, (SHORT)Vc.vy);
+
+    // spring the free angles (damped toward zero, driven by the sin of the lag)
+    restore_y = (ow * rsin(Rz - z_under)) >> 12;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y / air_u;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y - restore_y) & 0xFFF;
+    if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y & 0x800)
+    {
+        ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= 0x1000;
+    }
+
+    restore_z = (ow_x * rsin(Rx - x_under)) >> 12;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z / air_u_x;
+    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z - restore_z) & 0xFFF;
+    if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z & 0x800)
+    {
+        ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= 0x1000;
+    }
+
+    // store the new angles and rebuild the part matrix
+    pP_ptr->Cdir_z = Rz;
+    *(LONG*)&pP_ptr->Cdir_x = (USHORT)Rx;
+    RotMatrixYXZ((SVECTOR*)&pP_ptr->Cdir_x, Wm);
+    pP_ptr->Cdir_y = now_y;
+    RotMatrixY(now_y, Wm);
+}
+
+SHORT W_rot(SHORT rxz, SHORT ry)
+{
+    UINT Pos_side;    // 0/1 sign pick of the ry == 0 fallback angle
+    LONG x;           // rxz in 4.12 fixed point
+    LONG y;           // -ry
+    LONG z;           // x / y ratio, then its catan
+    SHORT rot;        // angle returned
+
+    if (((INT)rxz & 0x80000000U) != 0)
+    {
+        Pos_side = 0;
+    }
+    else
+    {
+        Pos_side = 1;
+    }
+    rot = Pos_side * 0x800 + 0xC00;
+    y = -(INT)ry;
+    if (y != 0)
+    {
+        x = (INT)rxz << 0xC;
+        DIV_S(z, (INT)x, y);    // signed divide with the zero and overflow checks
+        z = catan(z);
+        rot = (SHORT)z;
+        if (y < 0)
+        {
+            rot += 0x800;
+        }
+    }
+    return rot;
+}
+
+SHORT W_rot_x(SHORT rxz, SHORT ry)
+{
+    UINT Pos_side;    // 0/1 sign pick of the ry == 0 fallback angle
+    LONG x;           // rxz in 4.12 fixed point
+    LONG y;           // -ry
+    LONG z;           // x / y ratio, then its catan
+    SHORT rot;        // angle returned
+
+    ULONG Neg_rot;    // rot negated, for the y < 0 case
+
+    if (((INT)rxz & 0x80000000U) != 0)
+    {
+        Pos_side = 0;
+    }
+    else
+    {
+        Pos_side = 1;
+    }
+    rot = Pos_side << 0xB | 0x400;
+    y = -(INT)ry;
+    if (y != 0)
+    {
+        x = (INT)rxz << 0xC;
+        DIV_S(z, (INT)x, y);    // signed divide with the zero and overflow checks
+        z = catan(z);
+        rot = (SHORT)z;
+        if (y < 0)
+        {
+            Neg_rot = -rot;
+            rot = Neg_rot;
+        }
+    }
+    return rot;
+}
+
+VOID Rbj_set(VOID)
+{
+    ULONG* pRbj_rec;    // current record: target flag word, then its kan data
+    ENEMY_WORK* pEm;    // enemy bound by the record, G.pEnemy[Em_no + 1]
+    UINT Flg_bits;      // record's target mask, shifted right as bits are consumed
+    ULONG* pRbj;        // room motion table (pRoom->pRbj)
+    INT* pSeq_ofs;      // seq-table offset slot of the record
+    UINT Em_no;         // target index within the mask (player slot, then enemy slots)
+    INT* pKan_ofs;      // kan-table offset slot of the record
+    CHAR Rec_cnt;       // records left
+
+    pRbj = (G.pRoom)->pRbj;
+    Em_no = 0;
+    if (pRbj != NULL)
+    {
+        Rec_cnt = (CHAR)pRbj[1];
+        pKan_ofs = (INT*)((INT)pRbj + *pRbj);
+        pSeq_ofs = pKan_ofs + 1;
+        do
+        {
+            pRbj_rec = (ULONG*)((INT)pRbj + *pKan_ofs);
+            Flg_bits = (UINT)*pRbj_rec;
+            if (SysFlag(SYS_EX_BATTLE))
+            {
+                // life 0 and 3 take the first record bit, life 1 and 2 the second
+                switch (G.SaveData.Player_life)
+                {
+                case 0:
+                case 3:
+                    if ((Flg_bits & 1) != 0)
+                    {
+                        G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
+                        G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
+                    }
+                    break;
+                case 1:
+                case 2:
+                    if ((Flg_bits & 2) != 0)
+                    {
+                        G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
+                        G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
+                    }
+                    break;
+                }
+                Em_no++;
+                Flg_bits >>= 1;
+            }
+            else if (StatFlag(STAT_4TH_SURVIVOR))
+            {
+                if ((INT)Flg_bits < 0)
+                {
+                    G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
+                    G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
+                }
+            }
+            else if ((Flg_bits & 1) != 0)
+            {
+                G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
+                G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
+            }
+            Flg_bits >>= 1;
+            if (Flg_bits != 0)
+            {
+                do
+                {
+                    if ((Flg_bits & 1) != 0)
+                    {
+                        pEm = G.pEnemy[(Em_no & 0xFF) + 1];
+                        if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
+                        {
+                            pEm->pRoom_kan_t_ptr = pRbj_rec + 1;
+                            G.pEnemy[(Em_no & 0xFF) + 1]->pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
+                        }
+                    }
+                    Flg_bits >>= 1;
+                    Em_no++;
+                } while (Flg_bits != 0);
+            }
+            pSeq_ofs += 2;
+            pKan_ofs += 2;
+            Em_no = 0;
+        } while (--Rec_cnt != 0);
+    }
+}
+
+VOID Em_dead_flg_on(ENEMY_WORK* pEm)
+{
+    if (G.SaveData.Stage_no >= 3)
+    {
+        Flg_on(G.SaveData.Enemy_flg2, pEm->Em_set_flg);
+    }
+    else if (StatFlag(STAT_4TH_SURVIVOR))
+    {
+        Flg_on(G.SaveData.Enemy_flg2, pEm->Em_set_flg);
+    }
+    else
+    {
+        Flg_on(G.SaveData.Enemy_flg, pEm->Em_set_flg);
+    }
+}
+
+ULONG Aida_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
+{
+    ULONG Mem_nxt;    // next free address
+
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr, &Aida_jh0_head, Mem_top);
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr, &Aida_jh1_head, Mem_nxt);
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr, &Aida_jh2_head, Mem_nxt);
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr, &Aida_jh4_head, Mem_nxt);
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr, &Aida_jh5_head, Mem_nxt);
+    return Mem_nxt;
+}
+
+VOID Aida_Jh_move(ENEMY_WORK* pEm)
+{
+    MATRIX* m2;         // part 1's world matrix
+    MATRIX* m2_00;      // part 0's world matrix (&pP_ptr->Workm)
+    PARTS_W* pTmp;      // original pSin_parts_ptr, restored after the mirror pass
+    PARTS_W* pP_ptr;    // this enemy's parts
+    MATRIX Save_ws;     // GsWSMATRIX, restored after the mirrored sort
+
+    pP_ptr = pEm->pSin_parts_ptr;
+    RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
+    m2_00 = &pP_ptr->Workm;
+    CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, m2_00);
+    m2 = &pP_ptr[1].Workm;
+    CompM(m2_00, (MATRIX*)pP_ptr[1].M, m2);
+    CompM(m2, (MATRIX*)pP_ptr[2].M, &pP_ptr[2].Workm);
+    CompM(m2, (MATRIX*)pP_ptr[5].M, &pP_ptr[5].Workm);
+    CompM(m2_00, (MATRIX*)pP_ptr[9].M, &pP_ptr[9].Workm);
+    CompM(m2_00, (MATRIX*)pP_ptr[0xC].M, &pP_ptr[0xC].Workm);
+    VSync(1);
+    MulJh(pEm, pP_ptr, &Aida_jh0_head);
+    MulJh(pEm, pP_ptr, &Aida_jh1_head);
+    MulJh(pEm, pP_ptr, &Aida_jh2_head);
+    MulJh(pEm, pP_ptr, &Aida_jh4_head);
+    MulJh(pEm, pP_ptr, &Aida_jh5_head);
+    VSync(1);
+    Aida_Jh_sort(pEm);
+    if (StatFlag(STAT_MIRROR_MATRIX) && ((G.Mirror_flg == 2 || (Mirror_in_view((G.pRoom)->pRcut + G.SaveData.Cut_no, G.Mirror_flg, (VECTOR*)&pEm->Pos_x) != 0))))
+    {
+        Parts_work_cp(pEm);
+        pTmp = pEm->pSin_parts_ptr;
+        pEm->pSin_parts_ptr = (PARTS_W*)pEm->pM_char_ptr;
+        MulJh(pEm, pP_ptr, &Aida_jh0_head);
+        MulJh(pEm, pP_ptr, &Aida_jh1_head);
+        MulJh(pEm, pP_ptr, &Aida_jh2_head);
+        MulJh(pEm, pP_ptr, &Aida_jh4_head);
+        MulJh(pEm, pP_ptr, &Aida_jh5_head);
+        Save_ws = GsWSMATRIX;
+        GsWSMATRIX = GsMWSMATRIX;
+        Aida_Jh_sort(pEm);
+        GsWSMATRIX = Save_ws;
+        pEm->pSin_parts_ptr = pTmp;
+    }
+}
+
+ULONG Kg_Jh_init(ENEMY_WORK* pEm, ULONG Mem_top)
+{
+    ULONG Mem_nxt;    // next free address
+
+    Mem_nxt = Jh_set(pEm, pEm->pSin_parts_ptr + 2, &Kg_jh0_head, Mem_top);
+    return Mem_nxt;
+}
+
+VOID Kg_Jh_move(ENEMY_WORK* pEm)
+{
+    PARTS_W* pP_ptr;    // this enemy's parts
+
+    pP_ptr = pEm->pSin_parts_ptr;
+    MulJh(pEm, pP_ptr + 2, &Kg_jh0_head);
+    Jh_sort(pEm, pP_ptr + 2);
+}
+
+ULONG Pl_jh_init(ENEMY_WORK* pEm, ULONG Mode)
+{
+    return Jh_set(pEm, pEm->pSin_parts_ptr, &Pl_jh_head, Mode);
+}
+
+VOID Pl_jh_move(ENEMY_WORK* pEm)
+{
+    PARTS_W* pH_parts;    // player part 0, whose TMD receives the blend
+    PARTS_W* pPl;         // original parts, restored after the mirror pass
+    MATRIX Save_ws;       // GsWSMATRIX, restored after the mirrored sort
+
+    pH_parts = pEm->pSin_parts_ptr;
+    MulJh(pEm, pH_parts, &Pl_jh_head);
+    Jh_sort(pEm, pH_parts);
+    if (StatFlag(STAT_MIRROR_MATRIX))
+    {
+        if ((G.Mirror_flg == 2) || (Mirror_in_view((G.pRoom)->pRcut + G.SaveData.Cut_no, G.Mirror_flg, (VECTOR*)&pEm->Pos_x) != 0))
+        {
+            Parts_work_cp(pEm);
+            pPl = pEm->pSin_parts_ptr;
+            pEm->pSin_parts_ptr = (PARTS_W*)pEm->pM_char_ptr;
+            MulJh(pEm, pH_parts, &Pl_jh_head);
+            Save_ws = GsWSMATRIX;
+            GsWSMATRIX = GsMWSMATRIX;
+            Jh_sort(pEm, pEm->pSin_parts_ptr);
+            GsWSMATRIX = Save_ws;
+            pEm->pSin_parts_ptr = pPl;
+        }
+    }
+}
+
+ULONG Jh_set(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh, ULONG Mem_top)
+{
+    ULONG* pTmd;      // pH_parts' TMD header words: [0] vertex table, [2] normal table
+    ULONG i;          // loop counter
+    ULONG Num;        // vertex count
+    SVECTOR* pSv0;    // write pointer of the array being filled
+    SVECTOR* pSv1;    // next free SVECTOR of the work buffer
+    SVECTOR* pOff;    // part offset added to the copied vertices
+    JH_TBL* pJt;      // blend table entry (Point = vertex index)
+    SVECTOR* pVtx;    // TMD vertex or normal table indexed by Point
+
+    pJt = pJhh->pJh;
+    pTmd = pH_parts->pTmd;
+    Num = pJhh->Vn_num;
+    pOff = &pJhh->Parts0_off;
+
+    // the work buffer holds seven arrays of Num SVECTORs
+    pSv1 = (SVECTOR*)Mem_top;
+    pJhh->p0Vec = pSv1;
+    pSv1 += Num;
+    pJhh->p0Nor = pSv1;
+    pSv1 += Num;
+    pJhh->p1Vec = pSv1;
+    pSv1 += Num;
+    pJhh->p1Nor = pSv1;
+    pSv1 += Num;
+
+    // set 0 originals: pH_parts' TMD vertices plus Parts0_off
+    i = Num;
+    pSv0 = pSv1;
+    pJhh->p0Ovec = pSv0;
+    pSv1 += Num;
+    pVtx = (SVECTOR*)*pTmd;
+    do
+    {
+        i--;
+        pSv0->vx = pVtx[pJt->Point].vx + pOff->vx;
+        pSv0->vy = pVtx[pJt->Point].vy + pOff->vy;
+        pSv0->vz = pVtx[pJt->Point].vz + pOff->vz;
+        pSv0++;
+        pJt++;
+    } while (i != 0);
+
+    // set 1 originals: the same TMD vertices plus Parts1_off
+    i = Num;
+    pSv0 = pSv1;
+    pOff = &pJhh->Parts1_off;
+    pJhh->p1Ovec = pSv0;
+    pSv1 += Num;
+    pVtx = (SVECTOR*)*pTmd;
+    pJt = pJhh->pJh;
+    do
+    {
+        i--;
+        pSv0->vx = pVtx[pJt->Point].vx + pOff->vx;
+        pSv0->vy = pVtx[pJt->Point].vy + pOff->vy;
+        pSv0->vz = pVtx[pJt->Point].vz + pOff->vz;
+        pSv0++;
+        pJt++;
+    } while (i != 0);
+
+    // original normals from pH_parts' TMD, one copy that MulJh uses for both sets
+    i = Num;
+    pSv0 = pSv1;
+    pJhh->p0Onor = pSv0;
+    pSv1 += Num;
+    pVtx = (SVECTOR*)pTmd[2];
+    pJt = pJhh->pJh;
+    do
+    {
+        i--;
+        pSv0->vx = pVtx[pJt->Point].vx;
+        pSv0->vy = pVtx[pJt->Point].vy;
+        pSv0->vz = pVtx[pJt->Point].vz;
+        pSv0++;
+        pJt++;
+    } while (i != 0);
+    return (ULONG)pSv1;
+}
+
+VOID MulJh(ENEMY_WORK* pEm, PARTS_W* pH_parts, JH_HEAD* pJhh)
+{
+    MATRIX* pWm;      // world matrix of the current pass's part
+    ULONG i;          // vertex loop counter
+    ULONG j;          // Vn_num, reloaded into i between passes and loops
+    ULONG no;         // blend target vertex index (pJt->Point)
+    ULONG* pTmd;      // TMD data of pH_parts
+    ULONG Per2;       // ONE - Pass, the weight of set 1
+    SVECTOR* pSv0;    // source vertex, walking
+    SVECTOR* pSv1;    // transformed vertex output
+    SVECTOR* pSv2;    // original-normal source, then the blended-vertex destination
+    SVECTOR* pSv3;    // transformed-normal output, then set 0's blend-normal source
+    SVECTOR* pSv4;    // set 1's transformed normal, the second blend-normal source
+    SVECTOR* pSv5;    // blended-normal destination (target TMD normal table)
+    SVECTOR* pTmp;    // destination of the blended GTE result
+    JH_TBL* pJt;      // blend table entry
+    PARTS_W* pP;      // part of the current pass (Parts0_no or Parts1_no)
+    LONG vx;          // part world x, added to each transformed vertex
+    LONG vy;          // part world y, added to each transformed vertex
+    LONG vz;          // part world z, added to each transformed vertex
+    SVECTOR Tmp;      // never read; reserves 8 bytes of stack
+    ULONG Pass;       // pass index (0/1), then the blend weight
+
+    pSv0 = pJhh->p0Ovec;
+    pSv1 = pJhh->p0Vec;
+    pSv2 = pJhh->p0Onor;
+    j = i = pJhh->Vn_num;
+    pTmd = pH_parts->pTmd;
+    pP = &pEm->pSin_parts_ptr[pJhh->Parts0_no];
+    pWm = &pP->Workm;
+    pSv3 = pJhh->p0Nor - 1;
+    gte_SetRotMatrix(pWm);
+    Pass = 0;
+    goto pass_top;
+pass_1:
+    pSv0 = pJhh->p1Ovec;
+    pSv1 = pJhh->p1Vec;
+    pP = &pEm->pSin_parts_ptr[pJhh->Parts1_no];
+    pWm = &pP->Workm;
+    pSv2 = pJhh->p0Onor;
+    pSv3 = pJhh->p1Nor - 1;
+    gte_SetRotMatrix(pWm);
+    Pass = 1;
+pass_top:
+    vx = pP->Workm.t[0];
+    vy = pP->Workm.t[1];
+    vz = pP->Workm.t[2];
+vtx_loop:
+        gte_ldv0(pSv0);
+        pSv3++;
+        pSv0++;
+        gte_rtv0_b();
+        gte_stsv(pSv1);
+        gte_ldv0(pSv2);
+        pSv1->vx += vx;
+        gte_rtv0_b();
+        pSv2++;
+        pSv1->vy += vy;
+        pSv1->vz += vz;
+        pSv1++;
+        gte_stsv(pSv3);
+    if (--i)
+    {
+        goto vtx_loop;
+    }
+    if (!Pass)
+    {
+        i = j;
+        goto pass_1;
+    }
+    i = j;
+    pSv0 = pJhh->p0Vec;
+    pSv1 = pJhh->p1Vec;
+    pSv2 = (SVECTOR*)pTmd[0];
+    pSv3 = pJhh->p0Nor;
+    pSv4 = pJhh->p1Nor;
+    pSv5 = (SVECTOR*)pTmd[2];
+    pJt = pJhh->pJh;
+blend_loop:
+        no = pJt->Point;
+        Pass = pJt->Per;
+        if (Pass == ONE)
+        {
+            *(LONG*)&pSv2[no].vx = *(LONG*)&pSv0->vx;
+            *(LONG*)&pSv2[no].vz = *(LONG*)&pSv0->vz;
+            *(LONG*)&pSv5[no].vx = *(LONG*)&pSv3->vx;
+            *(LONG*)&pSv5[no].vz = *(LONG*)&pSv3->vz;
+        }
+        else
+        {
+            if (Pass != 0)
+            {
+                goto blend_gte;
+            }
+            *(LONG*)&pSv2[no].vx = *(LONG*)&pSv1->vx;
+            *(LONG*)&pSv2[no].vz = *(LONG*)&pSv1->vz;
+            *(LONG*)&pSv5[no].vx = *(LONG*)&pSv4->vx;
+            *(LONG*)&pSv5[no].vz = *(LONG*)&pSv4->vz;
+        }
+        pJt++;
+        pSv0++;
+        pSv1++;
+        pSv3++;
+        pSv4++;
+        i--;
+        goto blend_next;
+blend_gte:
+        gte_lddp(Pass);
+        gte_ldsv(pSv0);
+        pTmp = &pSv2[no];
+        gte_gpf12_b();
+        Per2 = ONE - Pass;
+        gte_lddp(Per2);
+        gte_ldsv(pSv1);
+        pJt++;
+        i--;
+        gte_gpl12_b();
+        gte_stsv(pTmp);
+        gte_lddp(Pass);
+        gte_ldsv(pSv3);
+        pSv0++;
+        pSv1++;
+        gte_gpf12_b();
+        pTmp = &pSv5[no];
+        gte_lddp(Per2);
+        gte_ldsv(pSv4);
+        pSv3++;
+        pSv4++;
+        gte_gpl12_b();
+        gte_stsv(pTmp);
+blend_next:
+        if (i)
+        {
+            goto blend_loop;
+        }
+}
+
+VOID Aida_Jh_sort(ENEMY_WORK* pEm)
+{
+    POLY_GT4* p4;        // GT4 packet area of this buffer (pPacket2 + Cbuf_id's slot)
+    ULONG Hit_flg;       // Hit_ck_point4 result
+    MATRIX* r0;          // unused; reserves a register
+    PARTS_W* pP_ptr;     // root part
+    MATRIX* m2;          // &M1, the light matrix (LIGHTMATRIX * identity)
+    ULONG* tmd2;         // GT4 packet base (pPacket2)
+    TMD_MEM* pT_head;    // GT4 TMD header (pTmd2)
+    ULONG rgb;           // base color (Poly_rgb)
+    ULONG Att;           // Attribute bit 1, passed to SortGT3_neo / SortGT4_neo
+    MATRIX M;            // world matrix (GsWSMATRIX * identity)
+    MATRIX M1;           // storage for m2
+
+    pP_ptr = pEm->pSin_parts_ptr;
+    Set_light((VECTOR*)pP_ptr->Workm.t);
+    SetColorMatrix((MATRIX*)&COLORMATRIX);
+    CompM(&GsWSMATRIX, (MATRIX*)&GsIDMATRIX, &M);
+    m2 = &M1;
+    CompM(&LIGHTMATRIX, (MATRIX*)&GsIDMATRIX, m2);
+    Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
+    if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
+    {
+        gte_SetRotMatrix((MATRIX*)&M);
+        gte_SetTransMatrix((MATRIX*)&M);
+        gte_SetLightMatrix((MATRIX*)m2);
+        pP_ptr = pEm->pSin_parts_ptr;
+        rgb   = pP_ptr->Poly_rgb;
+        Att = (pP_ptr->Attribute & 2) >> 1;
+        tmd2  = pP_ptr->pPacket2;
+        pT_head = (TMD_MEM*)pP_ptr->pTmd2;
+        p4 = (POLY_GT4*)(tmd2 + (UINT)G.Cbuf_id * 0xD);
+        SortGT3_neo((TMD_MEM*)pP_ptr->pTmd, (POLY_GT3*)(pP_ptr->pPacket + (UINT)G.Cbuf_id * 10), rgb, Att);
+        SortGT4_neo(pT_head, p4, rgb, Att);
+    }
+}
+
+VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
+{
+    ULONG Hit_flg;       // Hit_ck_point4 result
+    POLY_GT4* p4;        // GT4 packet area of this buffer (pPacket2 + Cbuf_id's slot)
+    MATRIX* r0;          // unused; reserves a register
+    UINT Cbuf_no;        // unused; reserves a register
+    ULONG* tmd2;         // GT4 packet base (pPacket2)
+    TMD_MEM* pT_head;    // GT4 TMD header (pTmd2)
+    ULONG rgb;           // base color (Poly_rgb)
+    ULONG Att;           // Attribute bit 1, passed to SortGT3_neo / SortGT4_neo
+    MATRIX* m2;          // &M1, the light matrix (LIGHTMATRIX * identity)
+    MATRIX M;            // world matrix, rebuilt for the scale cases below
+    MATRIX M1;           // storage for m2
+    MATRIX M2;           // scratch: scaled copy of Workm, or scaled identity at the part position
+    MATRIX M3;           // scratch: inverse rotation, or negated-translation identity
+    MATRIX M4;           // scratch: negated-translation identity for the first scale case
+    MATRIX M5;           // unused, kept for stack layout
+    MATRIX M6;           // unused, kept for stack layout
+    VECTOR V;            // part scale (Size_x/y/z) for ScaleMatrix
+    (VOID)M5;
+    (VOID)M6;
+
+    if ((pP_ptr->Be_flg & 1) != 0)
+    {
+        Set_light((VECTOR*)(pEm->pSin_parts_ptr->Workm).t);
+        SetColorMatrix((MATRIX*)&COLORMATRIX);
+        CompM(&GsWSMATRIX, (MATRIX*)&GsIDMATRIX, &M);
+        m2 = &M1;
+        CompM(&LIGHTMATRIX, (MATRIX*)&GsIDMATRIX, m2);
+        if ((pP_ptr->Be_flg & 0x400) != 0)
+        {
+            M2 = pP_ptr->Workm;
+            V.vx = (LONG)pP_ptr->Size_x;
+            V.vy = (LONG)pP_ptr->Size_y;
+            V.vz = (LONG)pP_ptr->Size_z;
+            ScaleMatrix((MATRIX*)&M2, &V);
+            TransposeMatrix((MATRIX*)&pP_ptr->Workm, (MATRIX*)&M3);
+            M3.t[0] = 0;
+            M3.t[1] = 0;
+            M3.t[2] = 0;
+            M4 = GsIDMATRIX;
+            M4.t[0] = -M2.t[0];
+            M4.t[1] = -M2.t[1];
+            M4.t[2] = -M2.t[2];
+            CompM(&M3, &M4, &M3);
+            CompM(&M2, &M3, &M2);
+            CompM(&GsWSMATRIX, &M2, &M);
+        }
+        if ((pP_ptr->Be_flg & 0x2000) != 0)
+        {
+            M2 = GsIDMATRIX;
+            M2.t[0] = pP_ptr->Workm.t[0];
+            M2.t[1] = pP_ptr->Workm.t[1];
+            M2.t[2] = pP_ptr->Workm.t[2];
+            V.vx = (LONG)pP_ptr->Size_x;
+            V.vy = (LONG)pP_ptr->Size_y;
+            V.vz = (LONG)pP_ptr->Size_z;
+            ScaleMatrix((MATRIX*)&M2, &V);
+            M3 = GsIDMATRIX;
+            M3.t[0] = -M2.t[0];
+            M3.t[1] = -M2.t[1];
+            M3.t[2] = -M2.t[2];
+            CompM(&M2, &M3, &M2);
+            CompM(&GsWSMATRIX, &M2, &M);
+        }
+        Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
+        if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
+        {
+            gte_SetRotMatrix((MATRIX*)&M);
+            gte_SetTransMatrix((MATRIX*)&M);
+            gte_SetLightMatrix((MATRIX*)m2);
+            rgb = pP_ptr->Poly_rgb;
+            tmd2 = pP_ptr->pPacket2;
+            pT_head = (TMD_MEM*)pP_ptr->pTmd2;
+            Att = (pP_ptr->Attribute & 2) >> 1;
+            p4 = (POLY_GT4*)(tmd2 + (UINT)G.Cbuf_id * 0xD);
+            SortGT3_neo((TMD_MEM*)pP_ptr->pTmd, (POLY_GT3*)(pP_ptr->pPacket + (UINT)G.Cbuf_id * 10), rgb, Att);
+            SortGT4_neo(pT_head, p4, rgb, Att);
+        }
+    }
+}

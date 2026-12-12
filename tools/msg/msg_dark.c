@@ -37,16 +37,16 @@
 
 typedef struct
 {
-    HMENU hmenu;
-    HDC hdc;
-    DWORD flags;
+    HMENU hmenu;                /* menu bar */
+    HDC hdc;                    /* device context to paint on */
+    DWORD flags;                /* not used */
 } UahMenu;
 
 typedef struct
 {
-    DRAWITEMSTRUCT dis;
-    UahMenu um;
-    int position;               /* first member of the item record that follows */
+    DRAWITEMSTRUCT dis;         /* state and rectangle of the item */
+    UahMenu um;                 /* menu bar being drawn */
+    int position;               /* index of the item in the menu bar */
 } UahDrawItem;
 
 #define SUB_TAB 1
@@ -730,7 +730,6 @@ static void tooltip_theme(HWND owner, UINT msg)
     }
 }
 
-/* Called by ui_apply_theme for both themes. A session that was never dark is left alone. */
 void dark_apply(void)
 {
     HWND lists[4];
@@ -968,7 +967,6 @@ static LRESULT CALLBACK dialog_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_P
     return DefSubclassProc(h, m, wp, lp);
 }
 
-/* Themes a dialog and its controls. In the light theme a dialog that was never dark is left alone. */
 void dark_dialog(HWND h)
 {
     BOOL dark = A.dark ? TRUE : FALSE;

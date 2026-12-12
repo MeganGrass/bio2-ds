@@ -10,10 +10,10 @@
  */
 
 /*
-    Shared declarations of the scd.exe editor: scd_ui.c (main window), scd_doc.c (document, check, save),
+    shared declarations of the scd.exe editor: scd_ui.c (main window), scd_doc.c (document, check, save),
     scd_edit.c and scd_assist.c (editor control and its help), scd_panes.c (docked panes), scd_dlg.c (dialogs,
-    folder verification), scd_floc.c (FILE_LOC.H), scd_dark.c (dark theme drawing) and scd_test.c (automation). The editor is a single
-    document application; all state is in the one App record.
+    folder verification), scd_floc.c (FILE_LOC.H), scd_dark.c (dark theme drawing) and scd_test.c (automation).
+    single document application; all state is in the one App record.
 */
 
 #ifndef SCD_GUI_H
@@ -46,8 +46,7 @@
 #define APP_NAME L"scd"
 #define MAXP 1040
 
-/* the stock cursor and icon ids as wide resource names (the build does not define UNICODE) */
-#define CURSOR_ARROW MAKEINTRESOURCEW(32512)
+#define CURSOR_ARROW MAKEINTRESOURCEW(32512) // stock cursor and icon ids as wide names: the build does not define UNICODE
 #define CURSOR_SIZEWE MAKEINTRESOURCEW(32644)
 #define CURSOR_SIZENS MAKEINTRESOURCEW(32645)
 #define ICON_APP MAKEINTRESOURCEW(32512)
@@ -98,12 +97,10 @@ enum
     ID_CTL_GUTTER
 };
 
-/* private window messages */
 #define WM_APP_TEST (WM_APP + 1)
 #define WM_APP_VERIFY (WM_APP + 2)
 #define WM_APP_HL (WM_APP + 4)
 
-/* timers */
 #define TM_CHECK 1
 #define TM_HL 2
 #define TM_OUTLINE 3
@@ -117,22 +114,22 @@ typedef struct
     char defdir[MAXP];
     char inc[SCD_MAX_INC][MAXP];
     int n_inc;
-    int disc;                   /* 0 auto, 1 Leon, 2 Claire */
-    int region;                 /* 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK */
+    int disc;                   // 0 auto, 1 Leon, 2 Claire
+    int region;                 // 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK
     wchar_t font[40];
-    int font_size;              /* points */
-    int theme;                  /* 0 auto, 1 light, 2 dark */
+    int font_size;              // points
+    int theme;                  // 0 auto, 1 light, 2 dark
     int linenums;
     int wordwrap;
-    int autoindent;
-    int livecheck;
-    int debounce;
-    int zoom;                   /* percent */
-    int backup;
-    int sidecar;
-    int recent_max;             /* entries kept in the Recent Files menu, 1 to 10 */
+    int autoindent;             // a new line keeps the indent of the previous one
+    int livecheck;              // compile while typing
+    int debounce;               // ms between an edit and the live check
+    int zoom;                   // percent
+    int backup;                 // keep a .bak of a file before the first save over it
+    int sidecar;                // a saved RDT also writes its decompiled text to <path>.c
+    int recent_max;             // entries kept in the Recent Files menu, 1 to 10
     int win_x, win_y, win_w, win_h, maximized;
-    int leftw, bottomh;         /* device independent pixels */
+    int leftw, bottomh;         // device independent pixels
     int lefttab, bottomtab;
     int showleft, showbottom, showstatus;
     char recent[10][MAXP];
@@ -142,7 +139,7 @@ typedef struct
     char last_verify_dir[MAXP];
 } Settings;
 
-/* ---------------------------------------------------------------------------------- document */
+// ---------------------------------------------------------------------------------- document
 
 typedef enum
 {
@@ -155,43 +152,42 @@ typedef enum
 typedef struct
 {
     DocKind kind;
-    char path[MAXP];            /* UTF-8; empty for a new document */
-    char base_path[MAXP];       /* RDT a non-RDT document is grafted into by Save As RDT */
-    unsigned char* orig;        /* RDT: bytes as opened or last saved (the splice base); SCD: the bare bytes */
+    char path[MAXP];            // UTF-8; empty for a new document
+    char base_path[MAXP];       // RDT a non-RDT document is grafted into by Save As RDT
+    unsigned char* orig;        // RDT: bytes as opened or last saved (the splice base); SCD: the bare bytes
     long orig_n;
-    unsigned long long orig_mtime;
+    unsigned long long orig_mtime;  // modification time at open or last save
     ScdContainer cont;
-    int rt_ok;                  /* decompile -> compile reproduces orig exactly */
-    int rt_confirmed;           /* the user accepted saving a document that does not round-trip */
-    int eol_crlf;
-    int plain;                  /* a .h or other text file: no compile */
-    char origin[MAXP];          /* RDT: the room opened or used as the splice base; tells its disc after Save As */
-    int floc_match;             /* floc_match_region of that room */
+    int rt_ok;                  // decompile -> compile reproduces orig exactly
+    int rt_confirmed;           // the user accepted saving a document that does not round-trip
+    int eol_crlf;               // the opened text used CRLF
+    int plain;                  // a .h or other text file: no compile
+    char origin[MAXP];          // RDT: the room opened or used as the splice base; tells its disc after Save As
+    int floc_match;             // floc_match_region of that room
 } Doc;
 
 typedef struct
 {
     int valid;
-    int identical;              /* the compiled blocks reproduce the opened file byte for byte */
+    int identical;              // the compiled blocks reproduce the opened file byte for byte
     ScdSpliceInfo info;
     int floc_found;
     unsigned floc_size, floc_sector, floc_high, floc_sum;
     char floc_name[96];
     char floc_disc[16];
-    int floc_assumed;           /* the region of the room is unknown; the USA table was used */
+    int floc_assumed;           // the region of the room is unknown; the USA table was used
 } LiveRdt;
 
-/* outline entries built from the text */
 typedef struct
 {
     char name[48];
-    int kind;                   /* 0 init, 1 event, -1 other */
+    int kind;                   // 0 init, 1 event, -1 other
     int idx;
-    int line;                   /* line of the definition (1 based) */
+    int line;                   // line of the definition (1 based)
     int line_end;
-    int bytes;                  /* from the last good compile, -1 unknown */
+    int bytes;                  // from the last good compile, -1 unknown
     int has_err;
-    int missing;                /* index gap before it */
+    int missing;                // index gap before it
 } OutFn;
 
 typedef struct
@@ -205,7 +201,7 @@ typedef struct
     HBRUSH bk_brush;
     int dpi;
     int test_mode;
-    int offscreen;
+    int offscreen;              // the window is created off screen
     int detached;
     char exe_dir[MAXP];
     char ini_path[MAXP];
@@ -214,35 +210,35 @@ typedef struct
 
     Doc doc;
     unsigned gen_edit, gen_checked;
-    int checking;
-    ScdCompiled* cur;           /* latest compile */
-    ScdCompiled* good;          /* latest compile without errors */
+    int checking;               // a check is running
+    ScdCompiled* cur;           // latest compile
+    ScdCompiled* good;          // latest compile without errors
     LiveRdt live;
-    int cur_ok;
+    int cur_ok;                 // cur compiled without errors
 
-    wchar_t* wtext;             /* editor text as UTF-16 with LF */
+    wchar_t* wtext;             // editor text as UTF-16 with LF
     int wlen;
     unsigned wtext_gen;
-    unsigned char* cls;         /* class of every character */
-    unsigned short* applied;    /* style last applied to every character */
+    unsigned char* cls;         // class of every character
+    unsigned short* applied;    // style last applied to every character
     int applied_n;
-    int* line_start;            /* start index of each line */
+    int* line_start;            // start index of each line
     int n_lines;
 
     int dark;
     int in_set;
-    int closing;
+    int closing;                // the main window is being closed
     int cmd_result;
     wchar_t findbuf[256];
     wchar_t replbuf[256];
     FINDREPLACEW fr;
     HWND find_dlg;
     UINT find_msg;
-    ScdDiagList diags;          /* shown in Problems */
-    int answer;                 /* test mode: 1 yes, 0 no, 2 cancel */
-    int force_close;            /* test mode: the driver's final WM_CLOSE does not ask about unsaved changes */
+    ScdDiagList diags;          // shown in Problems
+    int answer;                 // test mode: 1 yes, 0 no, 2 cancel
+    int force_close;            // test mode: the driver's final WM_CLOSE does not ask about unsaved changes
     char test_log_path[MAXP];
-    long hl_ms_max;
+    long hl_ms_max;             // slowest highlight pass in ms
     int n_fn;
     OutFn* fn;
 } App;
@@ -275,13 +271,30 @@ enum
 
 /* ------------------------------------------------------------------------------- scd_ui.c */
 
+/*
+    shows a message box, the dark one when the dark theme is on; in the automation mode it logs the box
+    and answers from App.answer
+
+    text     message
+    caption  title
+    flags    MessageBox flags
+    returns  the button id pressed
+ */
 int ui_msg(const char* text, const char* caption, UINT flags);
 void out_printf(const char* fmt, ...);
 void out_clear(void);
 void status_set(int part, const char* text);
+
+/*
+    shows the position of the caret (the end of a selection) in the line and column part
+ */
 void status_caret(void);
 void status_refresh(void);
 const wchar_t* status_check_text(void);
+
+/*
+    empties the document and drops the compile of the previous one, whose sizes and bytes belong to another script
+ */
 void doc_clear(void);
 int doc_compare(void);
 unsigned long long file_mtime(const char* path);
@@ -289,6 +302,15 @@ int gui_main(int argc, char** argv);
 const char* ui_ext(const char* path);
 int ui_stricmp_ext(const char* path, const char* ext);
 extern HWND g_modeless;
+
+/*
+    finds the command a key press runs, for the automation mode
+
+    vk       virtual key
+    ctrl     nonzero when Ctrl is down
+    shift    nonzero when Shift is down
+    returns  the command id, 0 when none
+ */
 int accel_lookup(int vk, int ctrl, int shift);
 LRESULT test_dispatch(WPARAM wp, LPARAM lp);
 void dlg_verify_message(WPARAM wp, LPARAM lp);
@@ -298,11 +320,24 @@ COLORREF ed_color(int what);
 COLORREF ed_class_color(int cls);
 void dlg_close_modeless(void);
 int dpi_of(void);
+
+/*
+    sets the default header directory to ..\..\Bio2\locale next to the executable
+ */
 void make_default_def(void);
 void tb_state_update(void);
 extern volatile LONG g_verify_running;
 extern int g_verify_total, g_verify_fail;
 void status_msg(const char* fmt, ...);
+
+/*
+    tests whether a UTF-8 string fits a wide buffer; u8w and wu8 never cut a string short, one that does
+    not fit becomes empty, so a path is either whole or refused
+
+    s        UTF-8 string
+    cap      capacity of the wide buffer in characters, terminator included
+    returns  nonzero when it fits
+ */
 int u8w_fits(const char* s, int cap);
 void u8w(const char* s, wchar_t* w, int cap);
 void wu8(const wchar_t* w, char* s, int cap);
@@ -314,10 +349,23 @@ void check_schedule(void);
 void check_now(void);
 void doc_update_title(void);
 int doc_new(void);
+
+/*
+    opens an .rdt, .scd, .c, .h or .txt file after asking about unsaved changes
+
+    path     file to open
+    returns  nonzero when it was opened
+ */
 int doc_open(const char* path);
 int doc_save(void);
 int doc_save_as(const char* path, const char* kind, const char* base);
 int doc_export(const char* kind, const char* path);
+
+/*
+    offers to save unsaved changes before they are replaced
+
+    returns  1 when the caller may go on, 0 when the user cancelled or the save failed
+ */
 int doc_confirm_discard(void);
 void doc_revert(void);
 void settings_load(void);
@@ -333,19 +381,50 @@ const char* path_name(const char* p);
 void path_dir(const char* p, char* out, size_t cap);
 int file_read(const char* path, unsigned char** data, long* n);
 int file_write_atomic(const char* path, const void* data, long n);
+
+/*
+    runs the round trip of every .RDT of a folder on a worker thread and reports in a modeless dialog
+
+    dir  folder holding the rooms
+ */
 void verify_folder(const char* dir);
+
 int get_dirty(void);
 int reload_headers(void);
 void recent_add(const char* path);
 void menu_refresh(void);
 int pump_messages_once(void);
 void options_dialog(void);
+
+/*
+    moves an include directory one place up or down
+
+    s        settings holding the list
+    idx      index of the directory
+    dir      -1 up, 1 down
+    returns  the new index, idx when it cannot move
+ */
 int settings_move_include(Settings* s, int idx, int dir);
+
+/*
+    at start, when the headers are not found, says where scd looked; for the game headers it offers to
+    choose their folder, the script headers belong beside scd.exe or in an include directory
+ */
 void headers_prompt(void);
 void goto_dialog(void);
 void goto_script_dialog(void);
 void about_dialog(void);
 void shortcuts_dialog(void);
+
+/*
+    shows the dark-theme message box: buttons, icon, sound, default button and Esc behaviour of MessageBoxW
+    for the flags scd uses; in the automation mode it stays open modeless until close-dialog
+
+    text     message
+    caption  title
+    flags    MessageBoxW flags
+    returns  the button id pressed
+ */
 int message_dialog(const wchar_t* text, const wchar_t* caption, UINT flags);
 
 /* ----------------------------------------------------------------------------- scd_dark.c */
@@ -484,23 +563,38 @@ typedef struct
 #define FLOC_SPAIN  6
 #define FLOC_UK     7
 
-/* What is known about the room whose floc entry is wanted. */
 typedef struct
 {
-    const char* path;           /* the room file */
-    const char* origin;         /* the room it was opened or spliced from, or "" */
-    int region;                 /* region setting: 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK */
-    int disc;                   /* disc setting: 0 auto, 1 Leon, 2 Claire */
-    int match;                  /* floc_match_region of the room as opened */
+    const char* path;           // the room file
+    const char* origin;         // the room it was opened or spliced from, or ""
+    int region;                 // region setting: 0 auto, FLOC_USA, FLOC_JAPAN, FLOC_ITALY, FLOC_GERMANY, FLOC_FRANCE, FLOC_SPAIN, FLOC_UK
+    int disc;                   // disc setting: 0 auto, 1 Leon, 2 Claire
+    int match;                  // floc_match_region of the room as opened
 } FlocWhere;
 
 /*
-    The floc entry of a room under the header directory defdir. disc_name gets "LEON" or "CLAIRE",
-    prefixed with "ja-jp ", "it-it ", "de-de ", "fr-fr ", "es-es " or "en-gb " for the Japanese, Italian, German, French, Spanish and UK English tables; *assumed is 1
-    when nothing told the region and USA was taken.
-*/
+    finds the floc entry of a room
+
+    defdir     header directory
+    where      what is known about the room
+    out        receives the entry
+    disc_name  receives "LEON" or "CLAIRE", prefixed with "ja-jp ", "it-it ", "de-de ", "fr-fr ", "es-es " or
+               "en-gb " for those tables
+    cap        size of disc_name
+    assumed    receives 1 when nothing told the region and USA was taken
+    returns    nonzero when the entry was found
+ */
 int floc_lookup(const char* defdir, const FlocWhere* where, FlocEnt* out, char* disc_name, size_t cap, int* assumed);
-/* The region whose table, alone of the five, lists this room with this size and sum; 0 when none or both do. */
+
+/*
+    finds the region whose table alone lists this room with this size and sum
+
+    defdir    header directory
+    rdt_path  the room file
+    size      size of the room
+    sum       checksum of the room
+    returns   the region, 0 when none or several do
+ */
 int floc_match_region(const char* defdir, const char* rdt_path, unsigned size, unsigned sum);
 void floc_reset(void);
 
@@ -511,4 +605,4 @@ int png_write(const char* path, const unsigned char* bgra, int w, int h);
 int screenshot(const char* path, const char* which);
 void test_start_driver(const char* script);
 
-#endif
+#endif      // SCD_GUI_H

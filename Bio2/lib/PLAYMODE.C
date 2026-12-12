@@ -3,10 +3,13 @@
 #include "libsnd_private.h"
 
 /*
-    rewind the score to the sequence start, clear flags 0x200 and 4 and set the play count
-    (low byte of l_count, 0 = endless).  play_mode 1 sets flags bit 0x1, zeroes the completed-play
-    count, starts playing and applies the score volume; 0 sets flags bit 0x2; other values do
-    nothing more
+    rewind a sequence to its start, clear flags 0x200 and 0x4 and apply a play mode
+
+    sep_access_num    access number of the SEP
+    seq_num           sequence number within the SEP
+    play_mode         1 = play: set flags 0x1, zero the plays-done count, apply the score volume;
+                      0 = set flags 0x2; other values do nothing more
+    l_count           play count, only the low byte is kept; 0 = endless
  */
 void Snd_SetPlayMode(short sep_access_num, short seq_num, unsigned char play_mode, short l_count)
 {
@@ -23,7 +26,7 @@ void Snd_SetPlayMode(short sep_access_num, short seq_num, unsigned char play_mod
     {
         _ss_score[sep_access_num][seq_num].flags |= 0x1;
         score->unk21 = 0;
-        score->play_mode = 1; /* SSPLAY_PLAY */
+        score->play_mode = 1;   // SSPLAY_PLAY
         _SsVmSetSeqVol(sep_access_num | (seq_num << 8), score->voll, score->volr, 1);
     }
     else if (play_mode == 0)

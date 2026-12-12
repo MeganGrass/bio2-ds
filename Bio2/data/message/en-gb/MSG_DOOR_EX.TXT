@@ -1,8 +1,8 @@
-# Resident Evil 2 (en-gb): DOOR EX messages, the source of Bio2\def\en-gb\MSG_DOOR_EX.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (en-gb): DOOR EX messages, the source of Bio2\locale\en-gb\MSG_DOOR_EX.H (written by tools\gen_msg.exe).
 
 # The four strings of the result screen, in the order of the members of struct DOOR_EX_MESS. Each must fit its member:
 # Time 21 bytes, Push 18, Line1a 31, Line1b 30 (the {end} counts); the generator pads the rest with zeros.
-# Line1a is shown when (Door_exb_work.flg & 0x1F) == 0, Line1b otherwise.
+# Line1a is shown when (Dworkext.flg & 0x1F) == 0, Line1b otherwise.
 
 @array Door_ex_mess
 

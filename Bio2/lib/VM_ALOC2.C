@@ -1,11 +1,14 @@
-/* vm_aloc2.c - LIBSND member VM_ALOC2: _SsVmDoAllocate.  Uses the 0x36-byte voice
- * record (struct SpuVoice in libsnd_private.h).
- * Built like the library (-O2 -G0 -funsigned-char). */
+/* vm_aloc2.c - LIBSND member VM_ALOC2: _SsVmDoAllocate; works on the 0x36-byte voice record (struct SpuVoice).
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
-extern unsigned long _svm_envx_hist[16]; // per _SsVmFlush call: mask of voices whose envelope read 0
+extern unsigned long _svm_envx_hist[16];
 extern unsigned short _svm_damper;
 
+/*
+    set up the voice in _svm_cur for key on: write the sample start address, ADSR and tone data into the register
+    shadow and mark them dirty
+ */
 void _SsVmDoAllocate(void)
 {
     int i;
@@ -17,7 +20,7 @@ void _SsVmDoAllocate(void)
     {
         _svm_envx_hist[i] &= ~(1 << _svm_cur.voice);
     }
-    // sample start address: halfword at +12 (odd VAG index) or +14 (even) of 16-byte _svm_pg record (vag - 1) / 2
+    // sample start address: halfword at +12 (odd VAG index) or +14 (even) of _svm_pg record (vag - 1) / 2, 16 bytes each
     if ((int)(_svm_cur.tone_vag_idx & 1) >= 1)
     {
         _svm_sreg_buf[_svm_cur.voiceOffset + 3] = *(unsigned short*)((char*)_svm_pg + ((_svm_cur.tone_vag_idx - 1) / 2) * 16 + 12);

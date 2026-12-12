@@ -12,7 +12,7 @@
 /*
     Checks that bio2-ds.vcxproj and bio2-ds.vcxproj.filters list exactly the files in the tree.
 
-    Expected files: everything under Bio2 (recursively); in tools the source, header, text and ini
+    Expected files: everything under Bio2 and src (recursively); in tools the source, header, text and ini
     files, and in tools\gen_msg, tools\msg, tools\scd and tools\sld also the batch files (not built .exe
     files or the custom-sdk directory); in the project root the makefiles, batch files and .MD documents, except
     FUNCTION_MAP.MD, which does not belong in the project.
@@ -269,6 +269,7 @@ int main(int argc, char** argv)
     parse_filter_refs(filt, &refs);
 
     scan("Bio2", 1, NULL, &ondisk);
+    scan("src", 1, NULL, &ondisk);
     scan("tools", 0, "c,h,txt,ini,s,inc", &ondisk);
     scan("tools\\gen_msg", 1, "c,h,txt,ini,s,inc,bat", &ondisk);
     scan("tools\\msg", 1, "c,h,txt,ini,s,inc,bat", &ondisk);

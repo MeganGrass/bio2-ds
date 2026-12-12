@@ -1,4 +1,4 @@
-# Resident Evil 2 (es-es): EX_BATTLE messages, the source of Bio2\def\es-es\MSG_EX_BATTLE.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (es-es): EX_BATTLE messages, the source of Bio2\locale\es-es\MSG_EX_BATTLE.H (written by tools\gen_msg.exe).
 
 # The briefing text, in the order the screen shows it: a page is 10 lines, blanks included, and [blank] is an empty line.
 # Under each line, @delay gives the typing delay of its characters: one hex digit per character, written under the

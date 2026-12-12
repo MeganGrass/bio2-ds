@@ -1,8 +1,14 @@
-/* vm_aloc1.c - LIBSND member VM_ALOC1: _SsVmAlloc.  Uses the 0x36-byte voice
- * record (struct SpuVoice in libsnd_private.h).  Built like the library
- * (-O2 -G0 -funsigned-char). */
+/* vm_aloc1.c - LIBSND member VM_ALOC1: _SsVmAlloc; works on the 0x36-byte voice record (struct SpuVoice).
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
+/*
+    pick a voice for the tone in _svm_cur: a free one, else the lowest-priority voice not above the tone priority
+    (ties: lowest envelope, then oldest); ages the voices and stamps the chosen one
+
+    unused     not used
+    returns    voice number, or _SsVmMaxVoice when none can be taken
+ */
 char _SsVmAlloc(int unused)
 {
     unsigned char count;

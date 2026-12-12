@@ -1,9 +1,20 @@
-/* vm_key.c - LIBSND member VM_KEY: _SsVmKeyOn, _SsVmKeyOff, _SsVmSeKeyOn, _SsVmSeKeyOff
- * and KeyOnCheck.
- * Library flags: -O2 -G0 -funsigned-char.
- * Uses the 0x36-byte voice record (libsnd_private.h). */
+/* vm_key.c - LIBSND member VM_KEY: _SsVmKeyOn, _SsVmKeyOff, _SsVmSeKeyOn, _SsVmSeKeyOff and KeyOnCheck;
+ * works on the 0x36-byte voice record (struct SpuVoice).
+ * Library flags: -O2 -G0 -funsigned-char. */
 #include "libsnd_private.h"
 
+/*
+    key on every tone of a program that matches the note; a zero voll keys the note off instead
+
+    seq_sep_no    sequence number in the low byte, SEP in the high byte (0x21: sound effect)
+    vabId         VAB id
+    prog          program number
+    note          note number
+    voll          volume; for sequences it is scaled by the score channel volume
+    volr          pan
+    returns       mask of voices keyed on, -1 when setup fails or a tone finds no voice, or the _SsVmKeyOff count
+                  when voll is 0
+ */
 int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     unsigned short voll, unsigned short volr)
 {
@@ -27,7 +38,7 @@ int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     }
     else
     {
-        _svm_cur.volume = (voll * score->vol[score->unk17]) / 0x7F; /* unk17: channel index */
+        _svm_cur.volume = (voll * score->vol[score->unk17]) / 0x7F;   // unk17: score channel
     }
     _svm_cur.pan = volr;
     _svm_cur.mvol = _svm_pg[prog].mvol;
@@ -94,6 +105,15 @@ int _SsVmKeyOn(short seq_sep_no, short vabId, short prog, unsigned short note,
     return bits;
 }
 
+/*
+    key off the voices playing the given note
+
+    seq_sep_no    sequence number in the low byte, SEP in the high byte
+    vabId         VAB id
+    prog          program number
+    note          note number
+    returns       number of voices keyed off
+ */
 int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
 {
     unsigned char voice;
@@ -121,8 +141,14 @@ int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
 }
 
 /*
-    sound-effect note on: turn voll/volr into a volume and pan and call _SsVmKeyOn with
-    seq_sep_no 0x21.  pitch is ignored
+    sound-effect note on: turns voll/volr into a volume and pan (equal: pan 0x40) and calls _SsVmKeyOn with seq_sep_no 0x21
+
+    vabId      VAB id
+    prog       program number
+    note       note number
+    pitch      not used
+    voll       left volume
+    volr       right volume
  */
 void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
     unsigned short voll, unsigned short volr)
@@ -150,6 +176,10 @@ void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
 
 /*
     sound-effect note off: _SsVmKeyOff with seq_sep_no 0x21
+
+    vabId      VAB id
+    prog       program number
+    note       note number
  */
 void _SsVmSeKeyOff(short vabId, short prog, unsigned short note)
 {

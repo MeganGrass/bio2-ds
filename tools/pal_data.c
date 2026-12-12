@@ -14,40 +14,40 @@
 
 /*
     Builds the Italian, German, French, Spanish or UK English disc tree from the USA Dual Shock dump and the dump
-    of the same disc of the language, and fills the tables of Bio2\def\it-it, Bio2\def\de-de, Bio2\def\fr-fr,
-    Bio2\def\es-es or Bio2\def\en-gb that depend on it. The dumps are only read. The disc is read from the DS dump:
+    of the same disc of the language, and fills the tables of Bio2\locale\it-it, Bio2\locale\de-de, Bio2\locale\fr-fr,
+    Bio2\locale\es-es or Bio2\locale\en-gb that depend on it. The dumps are only read. The disc is read from the DS dump:
     SLUS_007.48 is disc 1 (Leon; Italian SLES-00975, SLES_009.75, German SLES-00974, SLES_009.74, French SLES-00973,
     SLES_009.73, Spanish SLES-00976, SLES_009.76, UK English SLES-00972, SLES_009.72; folder PL0, tables under
-    def\<language>\LEON), SLUS_007.56 is disc 2 (Claire; Italian SLES-10975, SLES_109.75, German SLES-10974,
+    locale\<language>\LEON), SLUS_007.56 is disc 2 (Claire; Italian SLES-10975, SLES_109.75, German SLES-10974,
     SLES_109.74, French SLES-10973, SLES_109.73, Spanish SLES-10976, SLES_109.76, UK English SLES-10972,
-    SLES_109.72; folder PL1, tables under def\<language>\CLAIRE).
+    SLES_109.72; folder PL1, tables under locale\<language>\CLAIRE).
 
     usage, from the project root:
         tools\pal_data.exe <ds dump> <language dump> <out folder> [-b <build folder>] [-l <it|de|fr|es|gb>]
         tools\pal_data.exe -v <ds dump> [<build folder>]
 
-    The language is that of the executable the language dump holds (SLES_009.75 or SLES_109.75: Italian, def\it-it;
-    SLES_009.74 or SLES_109.74: German, def\de-de; SLES_009.73 or SLES_109.73: French, def\fr-fr; SLES_009.76 or
-    SLES_109.76: Spanish, def\es-es; SLES_009.72 or SLES_109.72: UK English, def\en-gb); -l names it instead and must
+    The language is that of the executable the language dump holds (SLES_009.75 or SLES_109.75: Italian, locale\it-it;
+    SLES_009.74 or SLES_109.74: German, locale\de-de; SLES_009.73 or SLES_109.73: French, locale\fr-fr; SLES_009.76 or
+    SLES_109.76: Spanish, locale\es-es; SLES_009.72 or SLES_109.72: UK English, locale\en-gb); -l names it instead and must
     agree with the dump. Both discs of a language use the same file list.
 
     UK English is not a translation. The UK discs are the English data of the original game in the PAL layout, and
     the Dual Shock English discs hold the same pictures and tables with later fixes, so the DS disc is the base of
     the UK tree as it is and the tool takes from the UK dump only what is UK English (see put_uk_files). A header of
-    Bio2\def\en-gb holds its own copy of every table, the ones equal to the en-us tables included: the tool
+    Bio2\locale\en-gb holds its own copy of every table, the ones equal to the en-us tables included: the tool
     writes it like the header of any other language.
 
     The first form copies the DS tree to <out folder>, takes the pictures and captions of COMMON\DATA of the
     language dump, composes the Dual Shock pictures END00.TIM, END18.TIM, ST1_.TIM, DIED0B.DIE and PADDDSU.TIM
     from DS and language parts, puts the room text of the language into the English message block of the rooms with
     the page times of the DS messages, moves the files of the mkpsxiso XML to their new sectors and rewrites
-        Bio2\def\<language>\<LEON|CLAIRE>\FILE_LOC.H   size, sector and checksum of every file
-        Bio2\def\<language>\FPOS_MAP.H                checksums of the map pages of MAPS.PIX (the same for both discs)
-        Bio2\def\<language>\FPOS_FITS.H               size, sector and checksum of every entry of FILES.TIM (the same
+        Bio2\locale\<language>\<LEON|CLAIRE>\FILE_LOC.H   size, sector and checksum of every file
+        Bio2\locale\<language>\MAP_FPOS.H                checksums of the map pages of MAPS.PIX (the same for both discs)
+        Bio2\locale\<language>\MEMO_FPOS.H               size, sector and checksum of every entry of FILES.TIM (the same
                                                        for both discs)
     With -b (build\PlayStation\disc-<1|2>-<it-it|de-de|fr-fr|es-es> after "make [DISC=2] LOCALE=<IT_IT|DE_DE|FR_FR|ES_ES>") it
     also installs the built overlays and the executable. The enemy archive CDEMD0.EMS (disc 1) or CDEMD1.EMS (disc 2) stays
-    the en-us one, and the PAL builds use the en-us CD_EMD.H. When a header changes, run make again and then this tool again; the second run changes no header.
+    the en-us one, and the PAL builds use the en-us FILE_EMD.H. When a header changes, run make again and then this tool again; the second run changes no header.
 
     -v computes the tables from the unmodified DS dump and compares them with the en-us headers of its disc.
 
@@ -124,16 +124,16 @@
     MAPS.PIX        20 map pages of 0x8000 bytes (MAP_PAGE), no header: 4 bits per pixel, 256 x 256, each page loaded
                     through maps_floc into ST_LOAD_BUF and uploaded to VRAM at (0x1C0, 0x100), 64 halfwords wide.
                     Each page carries the area name (CITY AREA becomes AREA CITTADINA in Italian) and every page
-                    differs. St_menu0_map (ST_SUB00.C). The tool recomputes FPOS_MAP.H from it.
+                    differs. St_menu0_map (ST_SUB00.C). The tool recomputes MAP_FPOS.H from it.
     FILES.TIM       TIMs one after another, each on a sector of 0x800 bytes (216 found in the DS file, 215 in the
                     Italian one, 225 in the German one, 187 entries of fits_floc in the French one, 191 in the Spanish one): documents of the file menu, each an 8 bit 128 x 256 picture
                     followed by 4 bit 256 x 144, 176, 128 or 112 pages of text. 207 of the TIMs differ between the
                     DS and the Italian disc, almost every text page. file_moji_load (ST_SUB00.C) reads one entry at
-                    a time through the entry of fits_floc (def\<language>\FPOS_FITS.H, size, sector and checksum;
+                    a time through the entry of fits_floc (locale\<language>\MEMO_FPOS.H, size, sector and checksum;
                     fits_entries describes the entries). The Italian file is 24576 bytes shorter than the DS one
                     (5232640 against 5257216), the German one 212992 bytes longer (5470208), the French one
                     98304 bytes shorter (5158912) and the Spanish one 4096 bytes longer (5261312), so FILE_LOC.H and
-                    FPOS_FITS.H hold the layout of the language; fill_fpos_fits writes the entries from the file.
+                    MEMO_FPOS.H hold the layout of the language; fill_fpos_fits writes the entries from the file.
     OPEN03.TIM, OPEN04.TIM
                     TIM, 4 bits, 512 x 256, one 16-entry CLUT. Pages of the opening scroll: the story of Raccoon City
                     (left column) and of the scenario hero (right column). The DS pages are Japanese, those of the language
@@ -161,7 +161,7 @@
                     sub player). DIED0B.DIE (Id 0x0B) is composed.
     OPNL.CPT, OPNC.CPT, OPNW.CPT, R108.CPT, R40X.CPT, R700L.CPT, R700C.CPT, R703L.CPT, R703C.CPT, R704L.CPT, R704C.CPT
                     movie subtitle files, a run of 256 x 32 pictures one after another, one for each line of the table
-                    of the same name in def\<language>\CAPTION_TBL.H (OPNW.CPT serves Caption_opnw and
+                    of the same name in locale\<language>\CAPTION_TBL.H (OPNW.CPT serves Caption_opnw and
                     Caption_opnw2); the files of the language hold exactly one picture for each table row. Each pixel
                     is one byte of grey (the code stores it as R = G = B, 24 bits) and a pair of 0 bytes is followed
                     by a count of further 0 pixels. Decomp_caption (MOVIE.C) expands 0x800 pixels each frame to a
@@ -189,7 +189,7 @@ static const char* const g_data_files[] =
 typedef struct
 {
     const char* id;         /* value of the -l option */
-    const char* dir;        /* Bio2\def subfolder and build folder suffix */
+    const char* dir;        /* Bio2\locale subfolder and build folder suffix */
     const char* name;
     const char* macro;      /* value of LOCALE in the makefile */
     const char* exe[2];     /* executable of disc 1 and disc 2 */
@@ -235,7 +235,7 @@ static const char* g_ds_exe;
 static const char* g_exe;
 static const char* g_player;       /* folder of the player's rooms, voices and enemy overlays */
 static const char* g_ems_file;     /* the enemy overlay archive the disc reads */
-static const char* g_ems_tab;      /* prefix of its tables in CD_EMD.H */
+static const char* g_ems_tab;      /* prefix of its tables in FILE_EMD.H */
 static const char* g_terminal;     /* the room whose terminal text splits over more messages */
 static char g_loc_h[PATH_N];
 static char g_en_loc_h[PATH_N];
@@ -334,9 +334,9 @@ static int select_disc(const char* ds)
     g_ems_tab = g_disc == 1 ? "cdemd0" : "cdemd1";
     g_terminal = g_disc == 1 ? "ROOM6130" : "ROOM6131";
     dir = g_disc == 1 ? "LEON" : "CLAIRE";
-    snprintf(g_loc_h, sizeof(g_loc_h), "Bio2\\def\\%s\\%s\\FILE_LOC.H", g_lang->dir, dir);
-    snprintf(g_en_loc_h, sizeof(g_en_loc_h), "Bio2\\def\\en-us\\%s\\FILE_LOC.H", dir);
-    snprintf(g_en_emd_h, sizeof(g_en_emd_h), "Bio2\\def\\en-us\\%s\\CD_EMD.H", dir);
+    snprintf(g_loc_h, sizeof(g_loc_h), "Bio2\\locale\\%s\\%s\\FILE_LOC.H", g_lang->dir, dir);
+    snprintf(g_en_loc_h, sizeof(g_en_loc_h), "Bio2\\locale\\en-us\\%s\\FILE_LOC.H", dir);
+    snprintf(g_en_emd_h, sizeof(g_en_emd_h), "Bio2\\locale\\en-us\\%s\\FILE_EMD.H", dir);
     return 1;
 }
 
@@ -523,7 +523,7 @@ static void copy_tree(const char* from, const char* to, int top)
     discs have translated text blocks. The German, French and Spanish text blocks are laid out differently from the Italian
     ones (other line breaks and heights, a block of the Brad text and one of the G-virus text), and the German,
     French and Spanish glyph sheets have the same letters, digits and marks as the Italian one (the French and
-    Spanish accents are drawn in the text blocks): the position of every line is in the per-locale Bio2\def\<locale>\SPR_ENDING.H (Ending_glyph_Tbl and Ending_result_rec_tbl) and MSG_ENDING.H, which this file does not set.
+    Spanish accents are drawn in the text blocks): the position of every line is in the per-locale Bio2\locale\<locale>\SPR_ENDING.H (Ending_glyph_Tbl and Ending_result_rec_tbl) and MSG_ENDING.H, which this file does not set.
 */
 static void make_end00(const char* ds, const char* lg, const char* out)
 {
@@ -905,13 +905,13 @@ static void make_end18(const char* ds, const char* lg, const char* out)
         TEX_PAL.TIM    the sheet of the other PAL discs, not loaded by the UK build; the DS disc has it already
     CONFIG.TIM, COLOR.TIM, GWARNING.TIM, ST0.TIM, ST1.TIM, MAPS.PIX, FILES.TIM, OPEN03.TIM, OPEN04.TIM, END12.TIM,
     END14.TIM and the DIED files, which the other builds take from their discs, are the same on the UK and the DS
-    discs, so FPOS_MAP.H and FPOS_FITS.H of en-gb hold the same values as those of en-us.
+    discs, so MAP_FPOS.H and MEMO_FPOS.H of en-gb hold the same values as those of en-us.
     The room files of the UK discs hold the English text in the first block and no Japanese block. It equals the
     English block of the US original but for entries that have timing only, and it differs from the DS English block
     in typing errors and wordings the DS fixed ("electornically", "regulater", "the bridge is down", "waiting
     room"), so no UK text goes into the rooms. The same holds for the executable tables (namelist_u "Machine Gun",
     "Chemical FR-W09", "Film" and the older mess_sub_u strings are the original game's; the DS items win) and for
-    the overlays but MEM_CARD.BIN, whose messages say "memory card" where the US ones say "card" (Bio2\def\en-gb\MSG_CARD.H).
+    the overlays but MEM_CARD.BIN, whose messages say "memory card" where the US ones say "card" (Bio2\locale\en-gb\MSG_CARD.H).
 */
 static void put_uk_files(const char* ds, const char* lg, const char* out)
 {
@@ -1761,7 +1761,7 @@ static void write_header(const char* path, const Text* t)
 }
 
 /*
-    UK English headers. Bio2\def\en-gb has its own header of every table. The en-us text with the banner of the
+    UK English headers. Bio2\locale\en-gb has its own header of every table. The en-us text with the banner of the
     UK discs (disc names, folder, include guard, all of them as long as the en-us ones) is the template when an
     en-gb header is not there yet.
 */
@@ -1935,7 +1935,7 @@ static void fill_fpos_map(Text* t, const char* root)
         if (!close || sscanf(p, "{ %x, %x, %x, %x", &size, &sector, &high, &sum) != 4
             || (long)(sector * 0x800 + size) > n)
         {
-            die("unreadable FPOS_MAP.H entry", NULL);
+            die("unreadable MAP_FPOS.H entry", NULL);
         }
         sum = (unsigned)msg_checksum8(d + sector * 0x800, (long)size);
         snprintf(val, sizeof(val), "{ 0x%08X, 0x%04X, 0x%02X, 0x%02X }", size, sector, high, sum);
@@ -1945,13 +1945,13 @@ static void fill_fpos_map(Text* t, const char* root)
     }
     if (count != (int)(n / MAP_PAGE))
     {
-        die("FPOS_MAP.H does not have one entry for each map page", NULL);
+        die("MAP_FPOS.H does not have one entry for each map page", NULL);
     }
     free(d);
 }
 
 /*
-    FILES.TIM is read through the entries of fits_floc (FPOS_FITS.H): each entry is one read of the file menu
+    FILES.TIM is read through the entries of fits_floc (MEMO_FPOS.H): each entry is one read of the file menu
     (file_moji_load, ST_SUB00.C), a size, the sector it starts at and a checksum. The file is a run of TIMs, each
     starting on a sector of 0x800 bytes. A document starts with its picture, an 8 bit TIM (128 x 256), and the first
     page of text, a 4 bit TIM that follows it directly, is read with it as one entry; every further page is one entry
@@ -2031,7 +2031,7 @@ static void fill_fpos_fits(Text* t, const char* root)
     count = fits_entries(d, n, ent);
     if (!dim || !(body = strstr(dim, "\n{\n")) || !(tail = strstr(body, "\n};")))
     {
-        die("FPOS_FITS.H has no fits_floc table", NULL);
+        die("MEMO_FPOS.H has no fits_floc table", NULL);
     }
     msg_buf_put(&b, t->p, (int)(dim - t->p) + 10);
     {
@@ -2057,7 +2057,7 @@ static void fill_fpos_fits(Text* t, const char* root)
 
 /*
     Puts the enemy overlays EMxx00.BIN / EMxx01.BIN of the build into the enemy archive of the disc, CDEMD0.EMS
-    or CDEMD1.EMS (slot (xx - 0x10) * 4 and the next one of its _pos table in CD_EMD.H), and sets their _sum
+    or CDEMD1.EMS (slot (xx - 0x10) * 4 and the next one of its _pos table in FILE_EMD.H), and sets their _sum
     entries. With install 0 the file is only compared, and the sums are still computed.
 */
 static void enemy_overlays(Text* h, const char* ems_path, const char* build, int install)
@@ -2079,7 +2079,7 @@ static void enemy_overlays(Text* h, const char* ems_path, const char* build, int
     sums = strstr(h->p, key);
     if (!p || !sums || (p = strchr(p, '{')) == NULL || (sums = strchr(sums, '{')) == NULL)
     {
-        die("CD_EMD.H has no tables of the enemy archive", g_ems_tab);
+        die("FILE_EMD.H has no tables of the enemy archive", g_ems_tab);
     }
     p++;
     for (k = 0; k < EM_SLOTS; k++)
@@ -2228,7 +2228,7 @@ static int same_file(const char* path, const Text* t)
 /* the tables computed from the unmodified DS dump must be the en-us ones */
 static int verify(const char* ds, const char* build)
 {
-    static const char* const map = "Bio2\\def\\en-us\\FPOS_MAP.H";
+    static const char* const map = "Bio2\\locale\\en-us\\MAP_FPOS.H";
     const char* loc;
     const char* emd;
     char name[MAX_PATH];
@@ -2342,8 +2342,8 @@ int main(int argc, char** argv)
     {
         die("not a USA Dual Shock dump", ds);
     }
-    snprintf(map, sizeof(map), "Bio2\\def\\%s\\FPOS_MAP.H", g_lang->dir);
-    snprintf(fits, sizeof(fits), "Bio2\\def\\%s\\FPOS_FITS.H", g_lang->dir);
+    snprintf(map, sizeof(map), "Bio2\\locale\\%s\\MAP_FPOS.H", g_lang->dir);
+    snprintf(fits, sizeof(fits), "Bio2\\locale\\%s\\MEMO_FPOS.H", g_lang->dir);
     loc = g_loc_h;
     exe = build ? g_exe : g_ds_exe;
     if (!exists(g_lang->uk ? g_en_loc_h : loc))

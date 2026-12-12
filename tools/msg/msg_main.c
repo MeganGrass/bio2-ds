@@ -13,11 +13,11 @@
  */
 
 /*
-    Entry point of msg.exe. The first word of the command line that is not an option decides the mode:
+    Entry point of msg.exe. The arguments decide the mode:
 
-        -l -d -c -x -r -t, -h    the command line tool (msg_cli.c)
-        --gui-test <script>      the editor driven by a script (msg_test.c)
-        nothing, or a file name  the editor
+        -l -d -c -x -r -t -h --help /?   the command line tool (msg_cli.c), when any argument is one
+        --gui-test <script>              the editor driven by a script (msg_test.c)
+        nothing, or a file name          the editor
 
     The program is linked for the console subsystem so that a shell waits for it and sees its exit code.
     The editor frees the console it was given when it started from Explorer, and starts a detached copy of

@@ -10,10 +10,10 @@
  */
 
 /*
-    The dialogs of the editor. They are built in memory (no resource script): a DLGTEMPLATE is written
-    by dlg_begin and dlg_ctrl and run with DialogBoxIndirectParam. This file also holds the folder
-    verification, which runs the round trip of every room of a folder on a worker thread.
-*/
+    dialogs of the editor, built in memory (no resource script): dlg_begin and dlg_ctrl write a DLGTEMPLATE
+    that run_dialog shows; also the folder verification, which runs the round trip of every room of a
+    folder on a worker thread
+ */
 
 #include "scd_gui.h"
 
@@ -135,9 +135,14 @@ static void center_dlg(HWND h)
 }
 
 /*
-    A dialog runs modal for a user. In the automation mode it is created modeless instead, so that a script
-    can take its screenshot and close it with close-dialog; the dialog then counts as cancelled.
-*/
+    runs a dialog modal; in the automation mode it is created modeless instead, so that a script can take
+    its screenshot and close it with close-dialog, and it counts as cancelled
+
+    t        dialog template
+    proc     dialog procedure
+    param    passed to proc as the WM_INITDIALOG lparam
+    returns  the EndDialog result
+ */
 static INT_PTR run_dialog(DLGTEMPLATE* t, DLGPROC proc, LPARAM param)
 {
     if (A.test_mode)
@@ -170,10 +175,6 @@ void dlg_close_modeless(void)
 
 /* ----------------------------------------------------------------------------- message box */
 
-/*
-    The message box of the dark theme: the buttons, icon, sound, default button and Esc behaviour of
-    MessageBoxW for the flags scd uses, in a dialog that can be themed.
-*/
 typedef struct
 {
     const wchar_t* text;
@@ -307,7 +308,6 @@ static INT_PTR CALLBACK message_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     return FALSE;
 }
 
-/* Runs the message box; in the automation mode it stays open modeless until close-dialog. */
 int message_dialog(const wchar_t* text, const wchar_t* caption, UINT flags)
 {
     MsgBox mb;
@@ -520,7 +520,6 @@ static void fill_list(HWND h)
     }
 }
 
-/* Moves include directory idx one place up (dir -1) or down (dir 1); returns the new index, or idx when it cannot move. */
 int settings_move_include(Settings* s, int idx, int dir)
 {
     int to = idx + dir;
@@ -737,7 +736,7 @@ void options_dialog(void)
     INT_PTR r;
     g_edit = A.S;
     dlg_begin(&d, L"Options", 0, 0, 310, 254);
-    dlg_ctrl(&d, NULL, STC, L"Header directory (empty: ..\\..\\Bio2\\def next to scd.exe):", 100, 8, 6, 294, 10, SS_LEFT);
+    dlg_ctrl(&d, NULL, STC, L"Header directory (empty: ..\\..\\Bio2\\locale next to scd.exe):", 100, 8, 6, 294, 10, SS_LEFT);
     dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 18, 250, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
     dlg_ctrl(&d, NULL, BTN, L"Browse...", 115, 262, 17, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Include directories (the -I option, searched before the header directory):", 116, 8, 36, 294, 10, SS_LEFT);
@@ -780,16 +779,12 @@ void options_dialog(void)
     }
 }
 
-/*
-    At start: when the headers are not found, say where scd looked. For the game headers it offers to
-    choose their folder; the script headers belong beside scd.exe or in an include directory.
-*/
 void headers_prompt(void)
 {
     char found[MAXP];
     char dir[MAXP];
     char msg[MAXP + 600];
-    if (scd_find_header("SCENARIO.H", NULL, found, sizeof(found)))
+    if (scd_find_header("en-us\\LEON\\FILE_LOC.H", NULL, found, sizeof(found)))
     {
         if (!scd_find_header("SCD_OP.H", NULL, found, sizeof(found)) || !scd_find_header("SCD_DEF.H", NULL, found, sizeof(found)))
         {
@@ -803,8 +798,8 @@ void headers_prompt(void)
         return;
     }
     snprintf(msg, sizeof(msg),
-             "scd cannot find the game headers (SCENARIO.H, FLAG.H, PAD_DEF.H). Without them a script cannot be checked, and the "
-             "constant list stays empty.\n\nThey are in Bio2\\def of the decompilation tree. scd looked in:\n%s\n\nChoose the "
+             "scd cannot find the header folder (the FILE_LOC.H tables). Without it the file report cannot name the disc, and "
+             "script includes that name a Bio2\\locale header fail.\n\nIt is Bio2\\locale of the decompilation tree. scd looked in:\n%s\n\nChoose the "
              "folder that holds them now? It can be changed later in Tools > Options.",
              A.S.defdir[0] ? A.S.defdir : A.default_def);
     if (ui_msg(msg, "scd - header folder", MB_YESNO | MB_ICONWARNING) != IDYES || !browse_folder(A.hwnd, dir, sizeof(dir)))
@@ -813,9 +808,9 @@ void headers_prompt(void)
     }
     snprintf(A.S.defdir, sizeof(A.S.defdir), "%s", dir);
     reload_headers();
-    if (!scd_find_header("SCENARIO.H", NULL, found, sizeof(found)))
+    if (!scd_find_header("en-us\\LEON\\FILE_LOC.H", NULL, found, sizeof(found)))
     {
-        ui_msg("SCENARIO.H is not in that folder. Use Tools > Options to choose another folder.", "scd - header folder", MB_OK | MB_ICONWARNING);
+        ui_msg("The FILE_LOC.H tables are not in that folder. Use Tools > Options to choose another folder.", "scd - header folder", MB_OK | MB_ICONWARNING);
         A.S.defdir[0] = 0;
         reload_headers();
         return;
@@ -828,7 +823,7 @@ void headers_prompt(void)
 
 typedef struct
 {
-    int type;                   /* 0 start, 1 one file, 2 done */
+    int type;                   // 0 start, 1 one file, 2 done
     int index, total;
     int ok, raw, scripts;
     char name[260];
@@ -846,8 +841,12 @@ static HWND g_vdlg;
 static int g_vpass, g_vfail, g_vraw, g_vscripts, g_vtotal;
 static char g_vreport[40000];
 
-/* Hands a copy of *src to the window. When no memory is left for the copy the message is posted without a body and its
-   WPARAM says what it was (1 a result that is lost and counts as a failure, 3 the end), so the run still ends. */
+/*
+    posts a copy of a message to the main window; when the copy cannot be allocated the message is posted
+    without a body and its WPARAM says what it was (1 a lost result, counted as a failure; 3 the end)
+
+    src  message to post
+ */
 static void vpost(const VerifyMsg* src)
 {
     VerifyMsg* m = (VerifyMsg*)malloc(sizeof(VerifyMsg));

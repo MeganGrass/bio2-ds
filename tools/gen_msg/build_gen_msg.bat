@@ -1,6 +1,6 @@
 @echo off
-rem tools\gen_msg\build_gen_msg.bat - builds tools\gen_msg.exe, the generator of the message headers Bio2\def\<locale>\MSG_X.H
-rem from the text files Bio2\data\message\<locale>\MSG_X.TXT. The makefile runs it next to gen_serial before any file is compiled.
+rem tools\gen_msg\build_gen_msg.bat - builds tools\gen_msg.exe, the generator of the message headers Bio2\locale\<locale>\MSG_X.H
+rem from the text files Bio2\data\message\<locale>\MSG_X.TXT. The makefile runs tools\gen_msg.exe next to gen_serial before any file is compiled.
 rem
 rem     tools\gen_msg\gen_msg.c       command line, text file reader, header frame and the helpers of the emitters (gen_msg.h)
 rem     tools\gen_msg\emit_pool.c     emitters of the string pool and offset table headers

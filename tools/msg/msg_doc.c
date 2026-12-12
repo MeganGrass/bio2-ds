@@ -109,9 +109,8 @@ int doc_load(const char* path, const char* table)
         }
     }
     d.loaded = 1;
-    /* a room opens at the table the discs of the root show: Japanese or, on an original Italian, German, French or
-       Spanish release, Italian, German, French or Spanish ("main"), or English or, on the Italian, German, French and
-       Spanish builds, Italian, German, French or Spanish ("sub") */
+    /* a room opens at the table the discs of the root show: "main" is the Japanese text, or the local language
+       of an original PAL release; "sub" is the English text, or the local language of the builds of this project */
     version = A.S.root[0] ? msg_version_of_root(A.S.root) : -1;
     shown = version >= 0 && (version >> 1 == MSG_REGION_JP || version >> 1 == MSG_REGION_IT_PAL || version >> 1 == MSG_REGION_DE_PAL
                              || version >> 1 == MSG_REGION_FR_PAL || version >> 1 == MSG_REGION_ES_PAL

@@ -24,7 +24,7 @@
                                              on Windows 10 build 18362 or later, else the menus stay light
         WM_UAHDRAWMENU, WM_UAHDRAWMENUITEM   menu bar painting; a Windows that does not send them leaves the
                                              menu bar light
-*/
+ */
 
 #include "scd_gui.h"
 #include <uxtheme.h>
@@ -34,16 +34,16 @@
 
 typedef struct
 {
-    HMENU hmenu;
-    HDC hdc;
-    DWORD flags;
+    HMENU hmenu;                /* menu being drawn */
+    HDC hdc;                    /* device context to draw into */
+    DWORD flags;                /* menu flags */
 } UahMenu;
 
 typedef struct
 {
-    DRAWITEMSTRUCT dis;
-    UahMenu um;
-    int position;               /* first member of the item record that follows */
+    DRAWITEMSTRUCT dis;         /* item rectangle and state */
+    UahMenu um;                 /* menu and device context */
+    int position;               /* first member of the item record that follows: the index of the item */
 } UahDrawItem;
 
 #define SUB_TAB 1
@@ -229,10 +229,14 @@ int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res)
 /* ---------------------------------------------------------------------------------- toolbar */
 
 /*
-    The dark variant of the standard toolbar images: grey pixels (outlines, paper) have their lightness
-    inverted, coloured pixels are brightened; the disabled set is grey and faint. Alpha is recovered by
-    drawing each image on black and on white.
-*/
+    builds the dark variant of the standard toolbar images: grey pixels (outlines, paper) have their
+    lightness inverted, coloured pixels are brightened. Alpha is recovered by drawing each image on black
+    and on white.
+
+    src       image list of the light theme
+    disabled  nonzero builds the disabled set (grey and faint)
+    returns   new image list
+ */
 static HIMAGELIST images_variant(HIMAGELIST src, int disabled)
 {
     int cx = 0;
@@ -738,7 +742,9 @@ void dark_popup_theme(HWND list)
     SetWindowPos(list, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
-/* Called by apply_theme for both themes, after the controls have their colours. A session that was never dark is left alone. */
+/*
+    applies the current theme to the main window controls; does nothing in a session that was never dark
+ */
 void dark_apply(void)
 {
     HWND lists[4];
@@ -990,7 +996,11 @@ static LRESULT CALLBACK dialog_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_P
     return DefSubclassProc(h, m, wp, lp);
 }
 
-/* Themes a dialog and its controls. In the light theme a dialog that was never dark is left alone. */
+/*
+    themes a dialog and its controls; in the light theme a dialog that was never dark is left alone
+
+    h  dialog window
+ */
 void dark_dialog(HWND h)
 {
     BOOL dark = A.dark ? TRUE : FALSE;

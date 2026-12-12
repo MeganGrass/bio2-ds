@@ -10,40 +10,39 @@
  */
 
 /*
-    Emitters of the headers whose arrays are not a plain pool and offset table: TITLE (opening messages and
-    their summaries), ENDING (credit lines), EX_BATTLE (briefing text, pointer table and typing delays) and DOOR_EX
-    (the four result screen messages in a struct initialiser).
+    emitters of the headers whose arrays are not a plain pool and offset table: TITLE (opening messages),
+    ENDING (credit lines), EX_BATTLE (briefing text, pointer table and typing delays) and DOOR_EX (the four
+    result screen messages in a struct initialiser)
 
     Every family is one @array section whose entries are the messages. The bytes come from msg_encode; offsets,
     sizes, counts, titles, row wrapping and the quoted comment lines are derived (gen_msg.c holds the comment
-    texts and the facts of each array). The text file carries the messages and, for EX_BATTLE, the typing delay of
-    every character. DOOR_EX member sizes and descriptions, and the names of the EX_BATTLE tables, are in this file.
-*/
+    texts and the facts of each array). The text file carries the messages and, for EX_BATTLE, the typing delay
+    of every character. DOOR_EX member sizes and descriptions, and the names of the EX_BATTLE tables, are here.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "gen_msg.h"
 
-#define SP_ROW_WIDTH 20
+#define SP_ROW_WIDTH 20             // bytes per hex row
 
-/* the page of the EX_BATTLE screen: lines per page (blank lines included) */
-#define SP_EX_BATTLE_PAGE 10
+#define SP_EX_BATTLE_PAGE 10        // lines per page of the EX_BATTLE screen, blank lines included
 
 /* ---- shared ---- */
 
 typedef struct
 {
-    const GmEntry* e;
-    int lang;
-    MsgBuf b;               /* the encoded text; empty for a [blank] entry of EX_BATTLE */
-    int off;                /* offset of the first byte in the array */
-    char* shown;            /* the text without its final {end}, as the comments show it */
+    const GmEntry* e;       // the parsed entry
+    int lang;               // language the text is encoded with
+    MsgBuf b;               // the encoded text; empty for a [blank] entry of EX_BATTLE
+    int off;                // offset of the first byte in the array
+    char* shown;            // the text without its final {end}, as the comments show it
 } SpEntry;
 
-#define SP_NUMBERED 1       /* sp_load: the label of entry i must be [i] */
-#define SP_END_ONLY 2       /* sp_load: the terminator must be {end} (bytes FE 00), not {end_n} */
-#define SP_BLANK    4       /* sp_load: an entry [blank] has no text (EX_BATTLE) */
+#define SP_NUMBERED 1       // sp_load: the label of entry i must be [i]
+#define SP_END_ONLY 2       // sp_load: the terminator must be {end} (bytes FE 00), not {end_n}
+#define SP_BLANK    4       // sp_load: an entry [blank] has no text (EX_BATTLE)
 
 static void sp_free(SpEntry* v, int n)
 {
@@ -60,7 +59,7 @@ static void sp_free(SpEntry* v, int n)
     free(v);
 }
 
-/* 1 when the last code of b is 0xFE with its argument (0x00 as well when need_zero) */
+/* tells whether the last code of b is 0xFE with its argument (0x00 as well when need_zero) */
 static int sp_terminated(const unsigned char* b, int n, int need_zero)
 {
     int i = 0;
@@ -74,9 +73,15 @@ static int sp_terminated(const unsigned char* b, int n, int need_zero)
 }
 
 /*
-    Reads and encodes the entries of s with the language of the array a (SP_* flags in mode). known lists the
-    directives an entry may have. Returns the entries (caller frees with sp_free), NULL on error.
-*/
+    reads and encodes the entries of a section
+
+    d         the text file
+    s         the section
+    a         its array; gives the language
+    known     directives an entry may have
+    mode      SP_* flags
+    returns   the entries (the caller frees them with sp_free), NULL on error
+ */
 static SpEntry* sp_load(const GmDoc* d, const GmSect* s, const GmArrayDef* a, const char* known, int mode)
 {
     SpEntry* v = (SpEntry*)calloc((size_t)s->nent, sizeof *v);
@@ -137,7 +142,14 @@ fail:
     return NULL;
 }
 
-/* checks the directives of the file and of the one @array section; *s is the section, *a its array */
+/*
+    checks the directives of the file and of its one @array section
+
+    d         the text file
+    s         receives the section
+    a         receives its array
+    returns   1 on success
+ */
 static int sp_section(const GmDoc* d, const GmSect** s, const GmArrayDef** a)
 {
     if (!gm_check_attrs(d, &d->attr, "note"))
@@ -165,7 +177,7 @@ static int sp_section(const GmDoc* d, const GmSect** s, const GmArrayDef** a)
     return 1;
 }
 
-/* the text as the quoted comment lines of the header show it */
+/* writes the text as the quoted comment lines of the header show it */
 static void sp_quoted(GmOut* o, const char* indent, const char* shown)
 {
     GmList l;
@@ -175,7 +187,18 @@ static void sp_quoted(GmOut* o, const char* indent, const char* shown)
     gm_list_free(&l);
 }
 
-/* the offset table "<name>[n] =" with one row per entry: offset, "i: \"text\"" (text from comment) */
+/*
+    writes the offset table "USHORT <name>[n] =" with one row per entry: offset and the comment "i: \"text\""
+
+    name      table name
+    s         the section
+    v         the entries
+    dec       1 for decimal offsets
+    strip     1 to trim leading blanks of the comment text
+    sym       prefix of symbolic values "<sym>i" instead of offsets, NULL for offsets
+    o         output
+    returns   1
+ */
 static int sp_ofs_table(const char* name, const GmSect* s, SpEntry* v, int dec, int strip, const char* sym, GmOut* o)
 {
     int i;
@@ -208,7 +231,7 @@ static int sp_ofs_table(const char* name, const GmSect* s, SpEntry* v, int dec, 
     return 1;
 }
 
-/* checks that the array of total bytes fits an offset table of USHORT */
+/* checks that an array of total bytes fits an offset table of USHORT */
 static int sp_fits(const GmDoc* d, const GmSect* s, int total)
 {
     if (total > 0xFFFF)
@@ -218,7 +241,7 @@ static int sp_fits(const GmDoc* d, const GmSect* s, int total)
     return 1;
 }
 
-/* "    0xHH, 0xHH" of b as one row without a newline */
+/* writes the bytes as one row "    0xHH, 0xHH" without a newline */
 static void sp_row(GmOut* o, const unsigned char* b, int n)
 {
     int k;
@@ -297,7 +320,7 @@ int gen_title(const GmDoc* d, GmOut* o)
 
 /* ---- MSG_ENDING.TXT ---- */
 
-#define ENDING_OFS_PREFIX   "ENDING_MSG_OFS_"     /* the names of the line offsets, in the enum and in Ending_msg_ofs_tbl */
+#define ENDING_OFS_PREFIX   "ENDING_MSG_OFS_"     // names of the line offsets, in the enum and in Ending_msg_ofs_tbl
 
 int gen_ending(const GmDoc* d, GmOut* o)
 {
@@ -374,11 +397,11 @@ int gen_ending(const GmDoc* d, GmOut* o)
 
 /* ---- MSG_EX_BATTLE.TXT ---- */
 
-#define EX_BATTLE_PTR_TBL    "Stage6_msg_ptr_tbl"        /* the lines in screen order */
-#define EX_BATTLE_BLANK      "Stage6_msg_blank"          /* the line with no characters */
-#define EX_BATTLE_DELAY_TBL  "Stage6_msg_delay_tbl"      /* typing delay of every character */
+#define EX_BATTLE_PTR_TBL    "Stage6_msg_ptr_tbl"        // the lines in screen order
+#define EX_BATTLE_BLANK      "Stage6_msg_blank"          // the line with no characters
+#define EX_BATTLE_DELAY_TBL  "Stage6_msg_delay_tbl"      // typing delay of every character
 
-/* the text with the curly double quotes U+201C and U+201D replaced by '"' (the row comments of the text array) */
+/* replaces the curly double quotes U+201C and U+201D by '"' (row comments of the text array) */
 static char* sp_ascii_quotes(const char* s)
 {
     char* r = (char*)gm_alloc(strlen(s) + 1);
@@ -399,7 +422,15 @@ static char* sp_ascii_quotes(const char* s)
     return r;
 }
 
-/* the delay digits "5A53" of an entry (one hex digit per character) as bytes into out (n bytes wanted); 0 and an error when they do not fit */
+/*
+    reads the @delay digits of an entry, one hex digit per character ("5A53")
+
+    d         the text file
+    e         the entry
+    out       receives the digits as bytes
+    n         digits wanted
+    returns   1 on success; 0 and an error when the count differs
+ */
 static int sp_delay_digits(const GmDoc* d, const GmEntry* e, unsigned char* out, int n)
 {
     const GmAttr* t = gm_attr_nth(&e->attr, "delay", 0);
@@ -429,9 +460,15 @@ static int sp_delay_digits(const GmDoc* d, const GmEntry* e, unsigned char* out,
 }
 
 /*
-    The screen order of the entries: slot[k] is the entry index of the k-th line of the screen. The text entries are numbered 0..n-1
-    in the order of the text array (each number once); [blank] entries are empty lines. line[j] is the entry index of text line j.
-*/
+    finds the entry of each text line; the text entries are numbered 0..n-1 in the order of the text array
+    (each number once), [blank] entries are empty lines of the screen
+
+    d         the text file
+    s         the section
+    line      receives the entry index of text line j
+    ntext     receives the number of text lines
+    returns   1 on success
+ */
 static int sp_ex_battle_layout(const GmDoc* d, const GmSect* s, int* line, int* ntext)
 {
     int i;
@@ -488,7 +525,7 @@ int gen_ex_battle(const GmDoc* d, GmOut* o)
     int total = 0;
     int dtotal = 0;
     int i;
-    int lang;
+    int lang;               // language the text is encoded with
     MsgBuf blankb;
     if (!sp_section(d, &s, &a))
     {
@@ -633,12 +670,12 @@ fail:
 
 #define DOOR_EX_TYPE "DOOR_EX_MESS"
 
-/* the members of struct DOOR_EX_MESS in order: the text is zero padded up to size (the {end} counts) */
+/* the members of struct DOOR_EX_MESS in order; the text is zero padded up to size, the {end} counts */
 static const struct
 {
-    const char* name;
-    int size;
-    const char* desc;
+    const char* name;       // member name
+    int size;               // bytes, the {end} included
+    const char* desc;       // what the text is
 } g_door_ex_members[] =
 {
     {"Time",   0x15, "\"clear time\" line"},

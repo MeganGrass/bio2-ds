@@ -13,10 +13,9 @@
  */
 
 /*
-    Font loading, the message layout of mess_trans, Mess_print and Branch_disp (Bio2\prog\MOJIDISP.C)
-    and a PNG writer. Glyph cells are 14x14, 18 to a row; the texture v coordinate is eight bits. The
-    Italian, German, French and Spanish strings use cells of 8x14 from TEX_PAL.TIM, which the Italian, German, French and Spanish builds
-    draw at a fixed advance.
+    Font loading, the message layout of mess_trans, Mess_print and Branch_disp (src\MOJIDISP.C)
+    and a PNG writer. Glyph cells are 14x14, 18 to a row; the texture v coordinate is eight bits.
+    MSG_LANG_ITALIAN strings use 8x14 cells from TEX_PAL.TIM at a fixed advance.
 */
 
 #include <windows.h>
@@ -27,7 +26,7 @@
 #include "msg_font.h"
 #include "msg_text.h"
 
-/* Prop_tbl of Bio2\def\MOJI_PROP.H: {left trim, width} of the codes below 0x57 */
+/* Prop_tbl of Bio2\msg\MSG_PROP.H: {left trim, width} of the codes below 0x57 */
 static const unsigned char g_prop[87][2] = {
     {0, 8}, {2, 5}, {4, 7}, {4, 6}, {5, 6}, {5, 7}, {3, 7}, {3, 8}, {4, 7}, {6, 8}, {1, 8}, {2, 10},
     {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {1, 12}, {4, 7}, {0, 14},
@@ -40,11 +39,9 @@ static const unsigned char g_prop[87][2] = {
 };
 
 /*
-    Branch_tbl and Branch_u_tbl of Bio2\def\MSG_BRANCH_TBL.H: options, x, x step, first string. Japanese, English,
-    Italian (Bio2\def\it-it\MSG_BRANCH_TBL.H: both tables alike, one string for each option), German
-    (Bio2\def\de-de\MSG_BRANCH_TBL.H: the same, other x and steps in rows 1 and 3 to 6) and French
-    (Bio2\def\fr-fr\MSG_BRANCH_TBL.H: the same, other x and steps in rows 0, 1, 3, 4 and 6) and Spanish
-    (Bio2\def\es-es\MSG_BRANCH_TBL.H: the same, other x and steps in rows 0, 1, 3, 4 and 6)
+    Branch_tbl and Branch_u_tbl of Bio2\locale\<locale>\MSG_BRANCH_TBL.H: options, x, x step, first string.
+    Rows: Japanese, English, Italian, German, French, Spanish. The Italian, German, French and Spanish
+    tables are alike for both tables, one string per option, and differ in x and step.
 */
 static const short g_branch[6][7][4] = {
     {{2, 0xBC, 0x46, 0}, {3, 0x92, 0x2A, 2}, {6, 0x84, 0x1C, 5}, {2, 0xCA, 0x2A, 11}, {3, 0x84, 0x2A, 13},
@@ -61,7 +58,7 @@ static const short g_branch[6][7][4] = {
      {3, 0x72, 0x30, 16}, {2, 0x4A, 0x88, 19}}
 };
 
-/* the language of the branch table of the disc a table of the fixed tables belongs to: 0 Italian, 1 German, 2 French, 3 Spanish */
+/* branch table language of the disc of t: 0 Italian, 1 German, 2 French, 3 Spanish */
 static int branch_lang(const MsgTable* t)
 {
     int region = t && t->src ? t->src->region : -1;
@@ -71,19 +68,18 @@ static int branch_lang(const MsgTable* t)
                                                                     : 0;
 }
 
-/* the row of g_branch a language uses; variant: the branch_lang of the disc when the language is MSG_LANG_ITALIAN */
+/* row of g_branch for lang; variant is the branch_lang of the disc when lang is MSG_LANG_ITALIAN */
 static int branch_set(int lang, int variant)
 {
     return lang == MSG_LANG_ENGLISH ? 1 : lang == MSG_LANG_ITALIAN ? 2 + variant : 0;
 }
 
-/* the branch_ofs index of option k of an option set whose first string is first */
+/* entry index of option k of an option set whose first string is first */
 static int branch_entry(int lang, int first, int k)
 {
     return lang == MSG_LANG_ITALIAN ? first + k : (first + k) * 2 + (lang == MSG_LANG_ENGLISH);
 }
 
-/* width of a glyph cell of a language */
 static int cell_of(int lang)
 {
     return lang == MSG_LANG_ITALIAN ? 8 : 14;
@@ -188,9 +184,9 @@ int msg_font_load(MsgFont* f, const char* root, int stage, char* err)
 
 typedef struct
 {
-    const MsgFont* f;
-    unsigned char* rgb;
-    MsgLayout* info;
+    const MsgFont* f;           /* fonts, or NULL to only lay out */
+    unsigned char* rgb;         /* image drawn into, or NULL */
+    MsgLayout* info;            /* receives the layout */
     int cell;                   /* width of a glyph cell */
     int italian;                /* page 0 is TEX_PAL.TIM, not TEX.TIM */
 } Canvas;
@@ -229,7 +225,7 @@ static void glyph(Canvas* c, int pg, int u, int v, int x, int y, int color)
 }
 
 /*
-    Draws the glyph or space at p (one or two bytes) at *x and advances *x. prefixed: the byte before p
+    draws the glyph or space at p (one or two bytes) at *x and advances *x. prefixed: the byte before p
     is a page prefix, which makes mess_trans leave the width at 14.
 */
 static void put_code(Canvas* c, const unsigned char* p, int* x, int y, int color, int prop, int prefixed, int draw)
@@ -285,12 +281,12 @@ static int print_string(Canvas* c, const unsigned char* p, int n, int x, int y, 
 
 typedef struct
 {
-    int x;
-    int y;          /* where the next glyph goes */
-    int line_y;     /* Mess_pos_y, which 0xFC advances */
-    int color;
-    int page;
-    int lines;
+    int x;                      /* where the next glyph goes */
+    int y;
+    int line_y;                 /* Mess_pos_y, which 0xFC advances */
+    int color;                  /* current palette number */
+    int page;                   /* page being laid out */
+    int lines;                  /* lines used on the current page */
 } Pen;
 
 static void run(Canvas* c, const MsgDrawOpt* opt, const unsigned char* p, int n, int depth, Pen* pen)
@@ -469,11 +465,10 @@ void msg_draw(const MsgFont* f, const unsigned char* body, int n, const MsgDrawO
 /* ------------------------------------------------------------------ where the game prints an entry */
 
 /*
-    Width of the card_mes string of entry as MEM_CARD.C Mess_center_x and Mess_width add it up: bytes
-    below 0xEE only (the second byte of a two byte glyph is counted as a glyph of its own), the argument
-    of 0xFD, 0xFB, 0xFA, 0xF9 and 0xF8 skipped, up to the first 0xFE. max limits the bytes read. prop is
-    the Mode argument of Mess_center_x: Prop_tbl widths, else 14 for every byte counted. The Italian, German, French and Spanish builds
-    counts 8 for every byte, whatever prop is.
+    Width of the card_mes string of entry as Mess_center_x and Mess_width (src\MEM_CARD.C) add it
+    up: bytes below 0xEE only (the second byte of a two byte glyph counts as a glyph), the argument of
+    0xFD, 0xFB, 0xFA, 0xF9 and 0xF8 skipped, up to the first 0xFE. max limits the bytes read. prop is the
+    Mode of Mess_center_x: Prop_tbl widths, else 14 per byte. MSG_LANG_ITALIAN counts 8 per byte.
 */
 static int card_width(const MsgTable* t, int entry, int max, int prop)
 {
@@ -521,17 +516,14 @@ static void place(MsgShow* s, int x, int y, int color)
     }
 }
 
-/* Japanese build: x of the name of a file list row and of the text after it (MEM_CARD.C) */
-#define MC_JP_NAME_X    0x45
-#define MC_JP_INFO_X    0x7D
-
-/* Italian, German, French and Spanish builds: x of the file list row names; the text after them starts one width of string 34 further */
-#define MC_IT_NAME_X    0x44
+#define MC_JP_NAME_X    0x45    /* Japanese: x of the name of a file list row */
+#define MC_JP_INFO_X    0x7D    /* Japanese: x of the text after the name */
+#define MC_IT_NAME_X    0x44    /* Italian, German, French, Spanish: x of the row names; the text after starts one width of string 34 further */
 
 /* colour of the file list row names, entries 31..41 */
 static const unsigned char g_card_name_color[11] = {4, 2, 4, 2, 3, 0, 1, 1, 1, 1, 1};
 
-/* the card_mes strings of the Japanese discs: fixed width except the identity window (68..73) */
+/* card_mes strings of the Japanese discs: fixed width except the identity window (68..73) */
 static void card_show_jp(const MsgTable* t, int e, MsgShow* s)
 {
     /* x is centred on the width of string "by" (-1: dx is the x), plus dx */
@@ -586,13 +578,12 @@ static void card_show_jp(const MsgTable* t, int e, MsgShow* s)
     }
 }
 
-/* the left x that centres string by on the screen, as Mess_center_x does it in the Italian, German, French and Spanish builds */
 static int card_centre(const MsgTable* t, int by)
 {
     return (320 - card_width(t, by, 256, 0)) >> 1;
 }
 
-/* MC_PAIR_X: the smaller of the two centred x of strings a and b, so that two lines or two choices share one x */
+/* MC_PAIR_X: the smaller centred x of strings a and b, shared by two lines or two choices */
 static int card_pair(const MsgTable* t, int a, int b)
 {
     int x = card_centre(t, a);
@@ -600,7 +591,7 @@ static int card_pair(const MsgTable* t, int a, int b)
     return x < y ? x : y;
 }
 
-/* MEM_CARD.C of the Italian, German, French and Spanish builds: 8 pixel cells, so every width is eight times the characters */
+/* card_mes strings of the Italian, German, French and Spanish builds: 8 pixel cells */
 static void card_show_it(const MsgTable* t, int e, MsgShow* s)
 {
     /* x is centred on string "by" (-1: dx is the x), or shared with string "by2" (-2: not), plus dx */
@@ -836,7 +827,7 @@ void msg_show(const MsgTable* t, int entry, MsgShow* s)
     }
     else if (!strcmp(name, "opening"))
     {
-        /* TITLE.C: Mess_set(0xB40000, OPEN_MSG_ATTR, pointer); the Italian, German, French and Spanish builds print every entry as 0x0C02 */
+        /* TITLE.C: Mess_set(0xB40000, OPEN_MSG_ATTR, pointer); MSG_LANG_ITALIAN builds print every entry as 0x0C02 */
         place(s, 0, 0xB4, 0);
         s->prop = !it;
         s->mark_x = it ? 0x44 : 0x6B;
@@ -905,7 +896,7 @@ int msg_layout_check(const MsgTable* t, int entry, const unsigned char* body, in
         int fixed = jp || t->lang == MSG_LANG_ITALIAN;
         MsgDrawOpt opt;
         MsgLayout info;
-        /* USA: the width of string 34. Japan: the fixed distance to the text after the name */
+        /* USA: width of string 34. Japan: fixed distance to the text after the name */
         int column = jp ? MC_JP_INFO_X - MC_JP_NAME_X : card_width(t, 34, 256, 1);
         memset(&opt, 0, sizeof(opt));
         msg_show_opt(t, entry, &s, 0, &opt);
@@ -957,7 +948,7 @@ static void chunk(MsgBuf* out, const char* type, const unsigned char* d, int n)
     msg_buf_free(&c);
 }
 
-/* the image data goes into stored (uncompressed) deflate blocks */
+/* image data goes into stored (uncompressed) deflate blocks */
 void msg_png(const unsigned char* rgb, int w, int h, int scale, MsgBuf* out)
 {
     MsgBuf raw = {0};

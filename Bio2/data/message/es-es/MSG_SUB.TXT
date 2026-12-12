@@ -1,4 +1,4 @@
-# Resident Evil 2 (es-es): SUB messages, the source of Bio2\def\es-es\MSG_SUB.H (written by tools\gen_msg.exe).
+# Resident Evil 2 (es-es): SUB messages, the source of Bio2\locale\es-es\MSG_SUB.H (written by tools\gen_msg.exe).
 
 @array mess_sub_u_data
 @note Entries 35 and 52 are the Dual Shock texts of the Beretta M92FS and the anti-virus bomb. The retail

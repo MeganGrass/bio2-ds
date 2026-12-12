@@ -10,20 +10,20 @@
  */
 
 /*
-    Emitters of the headers that hold a pool of encoded strings and the table of offsets into it: DOOR, CARD,
-    PC, BRANCH (small tables) and MESS, SUB, NAMELIST (big tables).
+    emitters of the headers that hold a pool of encoded strings and the table of offsets into it: DOOR, CARD,
+    PC, BRANCH (small pools) and MESS, SUB, NAMELIST (big pools)
 
-    A text file lists the strings of each array with the offset table numbers that point at them; the arrays, offset
-    tables, titles, sizes, pads and glyph sheets come from the defaults of gen_msg.c, and what differs per family and
-    locale in the comments (the small pool policy table below) is written here.
-*/
+    A text file lists the strings of each array with the offset table numbers that point at them. Arrays, offset
+    tables, titles, sizes, pads and glyph sheets come from the defaults of gen_msg.c; what differs per family and
+    locale in the comments is g_small_policy below.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "gen_msg.h"
 
-/* 1 when word is one of the blank separated names of list; an empty list holds for every word */
+/* tells whether word is one of the blank separated names of list; an empty list holds for every word */
 static int word_in(const char* list, const char* word)
 {
     size_t n = strlen(word);
@@ -43,7 +43,7 @@ static int word_in(const char* list, const char* word)
     return 0;
 }
 
-/* the NUL terminated text of an output buffer; the buffer is not used afterwards except to free it */
+/* terminates the buffer text; the buffer may only be freed afterwards */
 static char* out_take(GmOut* o)
 {
     gm_out_put(o, "", 1);
@@ -54,36 +54,36 @@ static char* out_take(GmOut* o)
 
 typedef struct
 {
-    const GmEntry* e;
-    int lang;
-    int off;                /* offset of the first byte in the pool */
-    MsgBuf bytes;
+    const GmEntry* e;       // the parsed entry
+    int lang;               // language the text is encoded with
+    int off;                // offset of the first byte in the pool
+    MsgBuf bytes;           // encoded text
 } SmallEntry;
 
 typedef struct
 {
-    int entry;              /* index into the entries */
-    int delta;              /* bytes into that entry the slot points */
-    int first;              /* 1 for the first number of the entry, 0 for the later numbers of the same entry */
+    int entry;              // index into the entries
+    int delta;              // bytes into that entry the slot points
+    int first;              // 1 for the first number of the entry, 0 for the later numbers of the same entry
 } SmallSlot;
 
-#define SP_NO_END       0x01    /* the quoted comment lines drop the final {end} */
-#define SP_TRIM         0x02    /* the quoted comment lines lose trailing spaces */
-#define SP_END_HIDDEN   0x04    /* the entries of GM_CARD_PAL_ENGLISH drop the {end} even when the others show it */
-#define SP_OFS_NO_END   0x08    /* the offset table comments drop the final {end} */
-#define SP_OFS_KEEP     0x10    /* the offset table comments keep the blanks at both ends */
-#define SP_OFS_DEC      0x20    /* offsets as decimal numbers, else 0x%04X */
-#define SP_SIZE_HEX     0x40    /* the declared size of the array as 0x%02X, else decimal */
-#define SP_DUP_NOTE     0x80    /* later numbers of an entry say "(same string as entry n)" */
+#define SP_NO_END       0x01    // the quoted comment lines drop the final {end}
+#define SP_TRIM         0x02    // the quoted comment lines lose trailing spaces
+#define SP_END_HIDDEN   0x04    // the entries of GM_CARD_PAL_ENGLISH drop the {end} even when the others show it
+#define SP_OFS_NO_END   0x08    // the offset table comments drop the final {end}
+#define SP_OFS_KEEP     0x10    // the offset table comments keep the blanks at both ends
+#define SP_OFS_DEC      0x20    // offsets as decimal numbers, else 0x%04X
+#define SP_SIZE_HEX     0x40    // the declared size of the array as 0x%02X, else decimal
+#define SP_DUP_NOTE     0x80    // later numbers of an entry say "(same string as entry n)"
 
 #define PAL_LOCALES     "de-de es-es fr-fr it-it"
 
-/* How the comments of each small pool are written: the flags that differ from none, per family and locales (all flags of the rows that match are set) */
+/* flags of the comment style of each small pool per family and locales; all flags of the matching rows are set */
 static const struct
 {
-    const char* stem;
-    const char* locales;
-    unsigned flags;
+    const char* stem;       // family
+    const char* locales;    // blank separated locales of the row; "" for every locale
+    unsigned flags;         // SP_*
 } g_small_policy[] =
 {
     {"BRANCH", "en-gb en-us ja-jp",      SP_NO_END},
@@ -114,12 +114,12 @@ static unsigned small_policy(const GmDoc* d)
     return f;
 }
 
-/* The two entries whose hex rows are not split by the usual rule: the first row holds 19 bytes, the second the rest. */
+/* the two entries whose hex rows are not split by the usual rule: the first row holds 19 bytes, the second the rest */
 static const struct
 {
-    const char* stem;
+    const char* stem;               // family
     const char* locale;
-    int slot;                       /* first offset table number of the entry */
+    int slot;                       // first offset table number of the entry
 } g_small_rows19[] =
 {
     {"CARD", "en-us", 5},
@@ -141,7 +141,7 @@ static int small_rows(const GmDoc* d, const GmEntry* e, int* rowlen)
     return 0;
 }
 
-/* the text of an entry as the header comment shows it */
+/* makes the text of an entry as the header comment shows it */
 static char* small_display(const GmDoc* d, unsigned pol, const GmEntry* e, const char* text, int* bad)
 {
     char* t;
@@ -160,7 +160,7 @@ static char* small_display(const GmDoc* d, unsigned pol, const GmEntry* e, const
     return t;
 }
 
-/* the text of the offset table comment of a slot, from the displayed text */
+/* makes the text of the offset table comment of a slot from the displayed text */
 static char* small_ofs_text(unsigned pol, const char* shown)
 {
     char* t = (pol & SP_OFS_NO_END) ? gm_strip_end_tag(shown) : _strdup(shown);
@@ -240,7 +240,7 @@ static int emit_small_pool(const GmDoc* d, GmOut* out)
         slots[i].first = 0;
     }
 
-    /* bytes and offsets of every entry, and the entry each offset table number points into */
+    /* bytes and offsets of every entry, and the entry each table number points into */
     for (i = 0; i < s->nent; i++)
     {
         const GmEntry* e = &s->ent[i];
@@ -478,16 +478,15 @@ int gen_branch(const GmDoc* doc, GmOut* out)
 /* ---- big pools: MESS, SUB, NAMELIST ---- */
 
 /*
-    One header holds one or more arrays, each a UCHAR pool of strings followed by the USHORT table of the offsets of
-    the strings (an @array section of the text file). Every string has a block of comment lines above its bytes:
-    the header line "[n] +0xOFFSET (Japanese)", the quoted lines of its text and its notes. Every table row says what
-    its string is in about 60 characters.
-*/
+    One header holds one or more arrays (the @array sections), each a UCHAR pool of strings followed by the USHORT
+    table of their offsets. Every string has comment lines above its bytes: the header line "[n] +0xOFFSET (Japanese)",
+    the quoted lines of its text and its notes. Every table row says what its string is in about 60 characters.
+ */
 
 typedef struct
 {
-    int terminator_f7;      /* names: the text ends with {F7}, which the quoted lines leave out */
-    unsigned row_flags;     /* the line ends of the hex rows */
+    int terminator_f7;      // names: the text ends with {F7}, which the quoted lines leave out
+    unsigned row_flags;     // the line ends of the hex rows
 } BigFamily;
 
 static const BigFamily g_big_mess = { 0, GM_ROW_LINES };
@@ -496,15 +495,15 @@ static const BigFamily g_big_namelist = { 1, GM_ROW_LINES | GM_ROW_F7 };
 
 typedef struct
 {
-    const GmEntry* e;
-    int lang;
-    int off;                /* offset of the first byte */
-    int off2;               /* the same in the DISC2 build */
-    int hdr;                /* the offset the header line shows */
-    int has2;               /* the entry has a DISC2 text */
-    MsgBuf bytes;
-    MsgBuf bytes2;
-    char* text2;
+    const GmEntry* e;       // the parsed entry
+    int lang;               // language the text is encoded with
+    int off;                // offset of the first byte
+    int off2;               // the same in the DISC2 build
+    int hdr;                // the offset the header line shows
+    int has2;               // the entry has a DISC2 text
+    MsgBuf bytes;           // encoded text
+    MsgBuf bytes2;          // encoded DISC2 text
+    char* text2;            // DISC2 text, NULL when none
 } BigEntry;
 
 static void big_free(BigEntry* be, int n, int* slot_entry)
@@ -520,7 +519,7 @@ static void big_free(BigEntry* be, int n, int* slot_entry)
     free(slot_entry);
 }
 
-/* the text of the @disc2 lines of an entry: the text between the quotes, the lines joined; NULL and an error when malformed */
+/* joins the text between the quotes of the @disc2 lines of an entry; NULL and an error when malformed */
 static char* big_disc2_text(const GmDoc* d, const GmEntry* e)
 {
     GmOut o;
@@ -542,7 +541,7 @@ static char* big_disc2_text(const GmDoc* d, const GmEntry* e)
     return out_take(&o);
 }
 
-/* 1 when the bytes hold a terminator code: {end} (FE nn), or F7 for names */
+/* tells whether the bytes hold a terminator code: {end} (FE nn), or F7 for names */
 static int big_has_terminator(const BigFamily* f, const unsigned char* b, int n)
 {
     int i = 0;
@@ -567,7 +566,7 @@ static void big_quoted(GmOut* out, const char* shown)
     gm_list_free(&lines);
 }
 
-/* the text of an entry as its quoted lines show it */
+/* makes the text of an entry as its quoted lines show it */
 static char* big_shown(const BigFamily* f, const char* text)
 {
     size_t n = strlen(text);
@@ -581,7 +580,7 @@ static char* big_shown(const BigFamily* f, const char* text)
     return out_take(&o);
 }
 
-/* the rows from..to-1 of the offset table of nslots rows; disc2 selects the offsets of the DISC2 build */
+/* writes the rows from..to-1 of the offset table of nslots rows; disc2 selects the offsets of the DISC2 build */
 static void big_ofs_rows(const BigFamily* fam, const BigEntry* be, const int* slot_entry, int from, int to, int nslots, int disc2, int pal,
                          GmOut* out)
 {
@@ -610,7 +609,7 @@ static void big_ofs_rows(const BigFamily* fam, const BigEntry* be, const int* sl
     }
 }
 
-/* the zero bytes of a pad, as the one line of hex that follows "// +0xOFFSET unused" */
+/* writes the zero bytes of a pad as the line of hex that follows "// +0xOFFSET unused" */
 static void big_pad_bytes(GmOut* out, int n)
 {
     int j;

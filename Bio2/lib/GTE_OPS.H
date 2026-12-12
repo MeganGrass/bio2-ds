@@ -12,21 +12,14 @@
 #ifndef GTE_OPS_H
 #define GTE_OPS_H
 
-/*
-    The SDK (PSYQ.H -> LIBGTE.H, INLINE_C.H, GTEMAC.H) provides every gte_
-    macro the project uses except gte_ldIR0, which loads GTE data register 8
-    (IR0) from a CPU register. mtc2 writes the CPU register into GTE data
-    register 8; the SDK has no macro for this, so it is written out here.
- */
 #define gte_ldIR0(r0) __asm__ volatile ( \
     "mtc2   %0, $8"                      \
     :                                    \
-    : "r"(r0) )
+    : "r"(r0) )   // mtc2 r0 into GTE data register 8 (IR0); the SDK has no macro
 
-// GTE commands issued as the real cop2 words with no nop padding (the INLINE_C.H macros add nops or leave a placeholder word)
-#define Gte_rtps_cop2()   __asm__ volatile ("cop2 0x0180001")
-#define Gte_rtpt_cop2()   __asm__ volatile ("cop2 0x0280030")
-#define Gte_gpf12_cop2()  __asm__ volatile ("cop2 0x198003D")
-#define Gte_gpl12_cop2()  __asm__ volatile ("cop2 0x1A8003E")
+#define Gte_rtps_cop2()   __asm__ volatile ("cop2 0x0180001")   // RTPS: perspective transform, one vertex; the cop2 commands omit the INLINE_C.H nop padding
+#define Gte_rtpt_cop2()   __asm__ volatile ("cop2 0x0280030")   // RTPT: perspective transform, three vertices
+#define Gte_gpf12_cop2()  __asm__ volatile ("cop2 0x198003D")   // GPF: IR1-3 * IR0 >> 12
+#define Gte_gpl12_cop2()  __asm__ volatile ("cop2 0x1A8003E")   // GPL: MAC1-3 + IR1-3 * IR0 >> 12
 
-#endif // GTE_OPS_H
+#endif      // GTE_OPS_H
