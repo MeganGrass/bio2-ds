@@ -1,5 +1,6 @@
 # built by setup.bat, never committed
 /tools/mkpsxiso/
+/tools/custom-sdk/
 
 # Visual Studio per-user settings, never committed
 *.vcxproj.user

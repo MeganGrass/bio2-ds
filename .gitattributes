@@ -36,4 +36,5 @@ makefile.link text eol=crlf
 # per-user settings. Left alone by line-ending conversion and left out of every archive (.gitignore keeps them out
 # of commits).
 tools/mkpsxiso/** binary export-ignore
+tools/custom-sdk/** binary export-ignore
 *.vcxproj.user binary export-ignore
