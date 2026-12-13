@@ -25,6 +25,7 @@
 #include "EM_SUB2.H"
 #include "ESP.H"
 #include "JOINT.H"
+#include "MD_SUB.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -34,9 +35,11 @@
 #include "SND.H"
 #include "SPL_AUTO.H"
 #include "SCE\SCE_SCRIPT.H"
+#include "MATRIX.H"
 #include "EM\EM_BE.H"
 #include "FLAG\FLAG_ROOM_EM.H"
 #include "FLAG\FLAG_ROOM_PL.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
 #include "FLAG\FLAG_SYSTEM.H"
@@ -195,14 +198,14 @@ static AT_DATA Em25_hit_tbl[4] =
 };
 static CODE_PTR Em25_routine_0[8] =
 {
-    &Em25_Init,     // 0 //
-    &Em25_Move,     // 1 //
-    &Em25_Damage,   // 2 //
-    &Em25_Die,      // 3 //
-    &Em25_Scenario, // 4 //
+    &Em25_Init,     // EM_R0_INIT //
+    &Em25_Move,     // EM_R0_MOVE //
+    &Em25_Damage,   // EM_R0_DAMAGE //
+    &Em25_Die,      // EM_R0_DIE //
+    &Em25_Scenario, // EM_R0_SCENARIO //
     0,              // 5 //
     0,              // 6 //
-    &Em25_Dead      // 7 //
+    &Em25_Dead      // EM_R0_DEAD //
 };
 static CODE_PTR Em25_move_tbl[4] =
 {
@@ -213,18 +216,18 @@ static CODE_PTR Em25_move_tbl[4] =
 };
 static CODE_PTR Em25_floor_tbl[10] =
 {
-    &Em25_mv000,    // 0 //
-    &Em25_mv01,     // 1 //
-    &Em25_mv01,     // 2 //
-    &Em25_mv01,     // 3 //
-    &Em25_mv04,     // 4 //
-    &Em25_mv05,     // 5 //
-    &Em25_mv05,     // 6 //
-    &Em25_mv07,     // 7 //
-    &Em25_mv08,     // 8 //
-    &Em25_mv09      // 9 //
+    &Em25_mv000,    // EM25_R1_IDLE //
+    &Em25_mv01,     // EM25_R1_WALK_FAST //
+    &Em25_mv01,     // EM25_R1_WALK_MID //
+    &Em25_mv01,     // EM25_R1_WALK_SLOW //
+    &Em25_mv04,     // EM25_R1_TURN_RANDOM //
+    &Em25_mv05,     // EM25_R1_TURN_FAST //
+    &Em25_mv05,     // EM25_R1_TURN_SLOW //
+    &Em25_mv07,     // EM25_R1_CHARGE //
+    &Em25_mv08,     // EM25_R1_SPIT //
+    &Em25_mv09      // EM25_R1_LEAP //
 };
-// walk parameters by Routine_1 - 1: { motion number, turn step, bonus added to the foot-derived Spd_x }
+// walk parameters by Routine_1 - EM25_R1_WALK_FAST: { motion number, turn step, bonus added to the foot-derived Spd_x }
 static ULONG Em25_mv01_tbl[3][3] =
 {
     { 2, 0x30, 0x64 },    // 0 //
@@ -233,29 +236,29 @@ static ULONG Em25_mv01_tbl[3][3] =
 };
 static CODE_PTR Em25_ceiling_tbl[12] =
 {
-    &Em25_mv001,    // 0 //
-    &Em25_mv011,    // 1 //
-    &Em25_mv011,    // 2 //
-    &Em25_mv011,    // 3 //
-    &Em25_mv04,     // 4 //
-    &Em25_mv05,     // 5 //
-    &Em25_mv05,     // 6 //
-    &Em25_mv071,    // 7 //
-    &Em25_mv08,     // 8 //
-    &Em25_mv09,     // 9 //
-    &Em25_mv0a,     // 10 //
-    &Em25_mv0b      // 11 //
+    &Em25_mv001,    // EM25_R1_IDLE //
+    &Em25_mv011,    // EM25_R1_WALK_FAST //
+    &Em25_mv011,    // EM25_R1_WALK_MID //
+    &Em25_mv011,    // EM25_R1_WALK_SLOW //
+    &Em25_mv04,     // EM25_R1_TURN_RANDOM //
+    &Em25_mv05,     // EM25_R1_TURN_FAST //
+    &Em25_mv05,     // EM25_R1_TURN_SLOW //
+    &Em25_mv071,    // EM25_R1_CHARGE //
+    &Em25_mv08,     // EM25_R1_SPIT //
+    &Em25_mv09,     // EM25_R1_LEAP //
+    &Em25_mv0a,     // EM25_R1_TO_WALL //
+    &Em25_mv0b      // EM25_R1_PARTNER_TURN //
 };
 static CODE_PTR move_wall_tbl[8] =
 {
-    &Em25_Mv_wall000,   // 0 //
-    &Em25_Mv_wall10,    // 1 //
-    &Em25_Mv_wall200,   // 2 //
-    &Em25_Mv_wall30,    // 3 //
-    &Em25_Mv_wall40,    // 4 //
-    &Em25_Mv_wall50,    // 5 //
-    &Em25_Mv_wall60,    // 6 //
-    &Em25_Mv_wall70     // 7 //
+    &Em25_Mv_wall000,   // EM25_WALL_START //
+    &Em25_Mv_wall10,    // EM25_WALL_CRAWL //
+    &Em25_Mv_wall200,   // EM25_WALL_WAIT //
+    &Em25_Mv_wall30,    // EM25_WALL_AIM //
+    &Em25_Mv_wall40,    // EM25_WALL_CLIMB //
+    &Em25_Mv_wall50,    // EM25_WALL_TO_CEILING //
+    &Em25_Mv_wall60,    // EM25_WALL_CHARGE //
+    &Em25_Mv_wall70     // EM25_WALL_SPIT //
 };
 // random wall turn steps used by Em25_Mv_wall40
 static SHORT ceil_turn_tbl[8] =
@@ -271,14 +274,14 @@ static SHORT ceil_turn_tbl[8] =
 };
 static CODE_PTR move_wallset_tbl[8] =
 {
-    &Em25_Mv_wall001,   // 0 //
-    &Em25_Mv_wall10,    // 1 //
-    &Em25_Mv_wall201,   // 2 //
-    &Em25_Mv_wall30,    // 3 //
-    &Em25_Mv_wall40,    // 4 //
-    &Em25_Mv_wall50,    // 5 //
-    &Em25_Mv_wall60,    // 6 //
-    &Em25_Mv_wall70     // 7 //
+    &Em25_Mv_wall001,   // EM25_WALL_START //
+    &Em25_Mv_wall10,    // EM25_WALL_CRAWL //
+    &Em25_Mv_wall201,   // EM25_WALL_WAIT //
+    &Em25_Mv_wall30,    // EM25_WALL_AIM //
+    &Em25_Mv_wall40,    // EM25_WALL_CLIMB //
+    &Em25_Mv_wall50,    // EM25_WALL_TO_CEILING //
+    &Em25_Mv_wall60,    // EM25_WALL_CHARGE //
+    &Em25_Mv_wall70     // EM25_WALL_SPIT //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -329,7 +332,7 @@ static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PARTS_W* pP_ptr;  // neck part pointer
     pEm->Be_flg |= (EM_BE_EFF_CLUT_LO | EM_BE_EFF_CLUT_HI);
 
-    *(ULONG*)&pEm->Routine_0 = 1;
+    *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
 
     if (SysFlag(SYS_WESTERN_VER))
     {
@@ -358,12 +361,12 @@ static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr = &pEm->pSin_parts_ptr[8];
     pEm->Neck_flg = 0;
     pEm->Neck_no = 8;
-    pP_ptr->Free[0] = 0;
-    pP_ptr->Free[1] = 0;
-    pP_ptr->Free[2] = 0x60;
-    pP_ptr->Free[3] = 0x60;
-    pP_ptr->Free[4] = 0x200;
-    pP_ptr->Free[5] = 0x138;
+    PartsNeck(pP_ptr)->N_rot_y = 0;
+    PartsNeck(pP_ptr)->N_rot_z = 0;
+    PartsNeck(pP_ptr)->Add_dir_y = 0x60;
+    PartsNeck(pP_ptr)->Add_dir_z = 0x60;
+    PartsNeck(pP_ptr)->L_rot_y = ANGLE_45;
+    PartsNeck(pP_ptr)->L_rot_z = 0x138;
 
     Kage_work_set((ULONG*)&pEm->pKage_work, 0, 0x3200320, 0, (VECTOR*)&pEm->Pos_x);
 
@@ -378,7 +381,7 @@ static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pFp->pPartner = 0;
     }
-    switch (pEm->Type & 0xF)
+    switch (pEm->Type & EM_TYPE_RTN_MASK)
     {
         case TYPE_25_FLOOR:
             pFp->Place = 0;
@@ -386,30 +389,31 @@ static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
             break;
 
-        case TYPE_25_TENJO00: case 3:
+        case TYPE_25_TENJO: case TYPE_25_TENJO_NO_FALL:
             pFp->Place = 1;
-            pFp->Flip = 0x800;
-            pEm->Cdir_z = 0x800;
+            pFp->Flip = ANGLE_180;
+            pEm->Cdir_z = ANGLE_180;
             pEm->Atd[0].Ofs_y = 0;
             pEm->Be_flg |= EM_BE_HIT_PART2;
             pFp->Down_point = pEm->Pos_y + 1250;
             break;
 
-        case TYPE_25_WALL00: case 5: case TYPE_25_WALL10: case 7: case 8: case 9: case 10: case 11:
+        case TYPE_25_WALL0: case TYPE_25_WALL0_NO_FALL: case TYPE_25_WALL1: case TYPE_25_WALL1_NO_FALL:
+        case TYPE_25_WALL2: case TYPE_25_WALL2_NO_FALL: case TYPE_25_WALL3: case TYPE_25_WALL3_NO_FALL:
             pFp->Place = 3;
-            pFp->Flip = 0x800;
-            pFp->Wall_pos = ((UCHAR)pEm->Type - TYPE_25_WALL00) >> 1;
+            pFp->Flip = ANGLE_180;
+            pFp->Wall_pos = ((UCHAR)pEm->Type - TYPE_25_WALL0) >> TYPE_25_WALL_SHIFT;
             pEm->Cdir_y = pFp->Wall_pos << 10;
             pEm->Atd[0] = Em25_hit_tbl[2];
             Sca_ck_hit((VECTOR*)&pEm->Pos_x, 800, 1 << pEm->nFloor, SCA_EM);
             Ck_lock_wall(pEm);
-            if (!(pEm->Type & 0xF0))
+            if (!(pEm->Type & TYPE_25_DOWN_MASK))
             {
                 pFp->Down_point = -3960;
             }
             else
             {
-                pFp->Down_point = ((pEm->Type & 0xF0) >> 4) * -1800 + 1250;
+                pFp->Down_point = ((pEm->Type & TYPE_25_DOWN_MASK) >> TYPE_25_DOWN_SHIFT) * -1800 + 1250;
             }
 
             pFp->Kage_routine = 1;
@@ -458,21 +462,21 @@ static VOID Em25_mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 0, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_IDLE_WAIT;
 
             pEm->Timer0 = (Rnd() + 10) & 0x1F;
 
-        case 1:
+        case EM25_IDLE_WAIT:
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
             if ((USHORT)pEm->Timer0-- == 0)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x101;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_WALK_FAST, RNO_INIT);
                 if (Rnd() & 1)
                 {
-                    *(ULONG*)&pEm->Routine_0 = 0x401;
+                    *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_TURN_RANDOM, RNO_INIT);
                 }
             }
             break;
@@ -490,19 +494,19 @@ static VOID Em25_mv000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     Dir0 = Em25_goto00(pEm, 0x80);
     Em25_goto00(pEm, 0x100);
-    Dir1 = Em25_goto00(pEm, 0x400);
+    Dir1 = Em25_goto00(pEm, ANGLE_90);
 
     if (Dir1 && LL < 8000)
     {
-        *(ULONG*)&pEm->Routine_0 = 0x501;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_TURN_FAST, RNO_INIT);
     }
 
     if (G.Room_player_flg & ROOM_PF_STATE_A)
     {
-        *(ULONG*)&pEm->Routine_0 = 0x901;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_LEAP, RNO_INIT);
         if (Rnd() & 1)
         {
-            *(ULONG*)&pEm->Routine_0 = 0x501;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_TURN_FAST, RNO_INIT);
         }
     }
 
@@ -510,18 +514,18 @@ static VOID Em25_mv000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         if (LL < 7500 && !Dir0 && LL > 3000)
         {
-            *(ULONG*)&pEm->Routine_0 = 0x701;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_CHARGE, RNO_INIT);
         }
 
         if (LL < 6000 && !Dir0 && LL > 1000)
         {
             if ((0x340 >> (Rnd() & 0xF)) & 1)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x801;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_SPIT, RNO_INIT);
             }
             else
             {
-                *(ULONG*)&pEm->Routine_0 = 0x701;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_CHARGE, RNO_INIT);
             }
         }
     }
@@ -531,16 +535,16 @@ static VOID Em25_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
-            SetMove(pEm, Em25_mv01_tbl[pEm->Routine_1 - 1][0], 0, 3);
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            SetMove(pEm, Em25_mv01_tbl[pEm->Routine_1 - EM25_R1_WALK_FAST][0], 0, 3);
+            pEm->Routine_2 = EM25_WALK_LOOP;
 
             pEm->Spd_z = 0;
 
             pEm->Timer0 = Rnd() & 0x2E;
 
-        case 1:
-            pEm->Cdir_y += Em25_goto00(pEm, Em25_mv01_tbl[pEm->Routine_1 - 1][1]);
+        case EM25_WALK_LOOP:
+            pEm->Cdir_y += Em25_goto00(pEm, Em25_mv01_tbl[pEm->Routine_1 - EM25_R1_WALK_FAST][1]);
 
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             Set_foot_se(pEm);
@@ -548,14 +552,14 @@ static VOID Em25_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Em25_foot_set(pEm, 1);
             pEm->Timer1 = pEm->Spd_x;
 
-            pEm->Spd_x += Em25_mv01_tbl[pEm->Routine_1 - 1][2];
+            pEm->Spd_x += Em25_mv01_tbl[pEm->Routine_1 - EM25_R1_WALK_FAST][2];
 
             // end when the timer expires, or on the floor within 1500 of the target
             if ((USHORT)pEm->Timer0-- == 0
              || (!EF->Place
-               && (EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 1500))
+               && (EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 1500))
             {
-                *(ULONG*)&pEm->Routine_0 = 1;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
             }
             break;
     }
@@ -567,9 +571,9 @@ static VOID Em25_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 3, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_TURN_LOOP;
 
             pEm->Timer0 = (Rnd() + 10) & 0x3F;
             pEm->Timer1 = 0x18;
@@ -583,7 +587,7 @@ static VOID Em25_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pEm->Timer1 = -pEm->Timer1;
             }
 
-        case 1:
+        case EM25_TURN_LOOP:
             pEm->Cdir_y += pEm->Timer1;
 
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
@@ -591,7 +595,7 @@ static VOID Em25_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if ((USHORT)pEm->Timer0-- == 0)
             {
-                *(ULONG*)&pEm->Routine_0 = 1;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
             }
             break;
     }
@@ -601,7 +605,7 @@ static VOID Em25_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register SHORT Add_dir;    // turn step returned by Em25_goto00 this frame (0 = within one step)
 
-    // per Routine_1 (5, 6): { motion number, turn step }
+    // per Routine_1 (EM25_R1_TURN_FAST, EM25_R1_TURN_SLOW): { motion number, turn step }
     ULONG Em25_mv03_tbl[2][2] =
     {
         { 2, 0x80 },    // 0 //
@@ -610,20 +614,20 @@ static VOID Em25_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
-            SetMove(pEm, Em25_mv03_tbl[pEm->Routine_1 - 5][0], 0, 3);
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            SetMove(pEm, Em25_mv03_tbl[pEm->Routine_1 - EM25_R1_TURN_FAST][0], 0, 3);
+            pEm->Routine_2 = EM25_TURN_LOOP;
 
             pEm->Timer1 = (Rnd() & 0x1F) + 0x3C;
 
-        case 1:
-            Add_dir = Em25_goto00(pEm, Em25_mv03_tbl[pEm->Routine_1 - 5][1]);
+        case EM25_TURN_LOOP:
+            Add_dir = Em25_goto00(pEm, Em25_mv03_tbl[pEm->Routine_1 - EM25_R1_TURN_FAST][1]);
 
             pEm->Cdir_y += Add_dir;
 
             if ((USHORT)pEm->Timer1-- == 0 || !Add_dir)
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = EM25_TURN_END;
             }
 
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
@@ -631,8 +635,8 @@ static VOID Em25_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             break;
 
-        case 2:
-            *(ULONG*)&pEm->Routine_0 = 1;
+        case EM25_TURN_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
     }
 }
 
@@ -644,25 +648,25 @@ static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 4, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_CHARGE_STEP;
 
             pEm->Spd_z = 0;
 
-        case 1:
+        case EM25_CHARGE_STEP:
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
             pEm->Spd_x = 100;
             Add_speedXZ(pEm, 0);
             break;
 
-        case 2:
+        case EM25_CHARGE_TURN_SETUP:
             SetMove(pEm, 5, 0, 3);
             pEm->Timer0 = (Rnd() & 0x1F) + 0x14;
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM25_CHARGE_TURN;
 
-        case 3:
+        case EM25_CHARGE_TURN:
             Dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x40);
             pEm->Cdir_y += Dir;
 
@@ -670,52 +674,52 @@ static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (!Dir)
             {
-                pEm->Routine_2 = 4;
+                pEm->Routine_2 = EM25_CHARGE_RUN_SETUP;
             }
 
             if ((USHORT)pEm->Timer0-- == 0)
             {
-                pEm->Routine_2 = 6;
+                pEm->Routine_2 = EM25_CHARGE_STOP_SETUP;
             }
             break;
 
-        case 4:
+        case EM25_CHARGE_RUN_SETUP:
             SetMove(pEm, 5, 0, 3);
-            pEm->Routine_2 = 5;
+            pEm->Routine_2 = EM25_CHARGE_RUN;
 
             pEm->Timer0 = (Rnd() & 0x1F) + 10;
             pEm->Spd_x = 300;
 
-        case 5:
+        case EM25_CHARGE_RUN:
             Goto00(pEm, pTg->Pos_x, pTg->Pos_z, 0x10);
 
             Add_speedXZ(pEm, EF->Flip);
 
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
-            if ((USHORT)pEm->Timer0-- == 0 || pEm->At_em_no != 0xFF || (pEm->Sca_info & SCA_HIT_SOLID) || Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x200))
+            if ((USHORT)pEm->Timer0-- == 0 || pEm->At_em_no != 0xFF || (pEm->Sca_info & SCA_HIT_SOLID) || Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, ANGLE_45))
             {
-                pEm->Routine_2 = 6;
+                pEm->Routine_2 = EM25_CHARGE_STOP_SETUP;
             }
 
             if (Em25_atck_ck(pEm, 1500, 4300))
             {
-                pEm->Routine_2 = 6;
+                pEm->Routine_2 = EM25_CHARGE_STOP_SETUP;
             }
             break;
 
-        case 6:
+        case EM25_CHARGE_STOP_SETUP:
             SetMove(pEm, 7, 0, 3);
             pEm->Spd_x = 100;
-            pEm->Routine_2 = 7;
+            pEm->Routine_2 = EM25_CHARGE_STOP;
 
-        case 7:
+        case EM25_CHARGE_STOP:
             Add_speedXZ(pEm, EF->Flip);
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 8:
-            *(ULONG*)&pEm->Routine_0 = 1;
+        case EM25_CHARGE_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
 
             EF->at_cnt = 15;
     }
@@ -728,25 +732,25 @@ static VOID Em25_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 11, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_SPIT_PLAY;
 
             Set_poison(pEm, EF->Place + ESP_TYPE(0, 1), pEm->Cdir_y + EF->Flip);
 
-        case 1:
+        case EM25_SPIT_PLAY:
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
-            *(ULONG*)&pEm->Routine_0 = 1;
+        case EM25_SPIT_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
             EF->at_cnt = 15;
             break;
 
-        case 3:
+        case EM25_SPIT_SP:
             if (Em25_mv08sp(pEm, Kan, Seq))
             {
-                *(ULONG*)&pEm->Routine_0 = 1;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
                 EF->at_cnt = 15;
             }
     }
@@ -760,15 +764,15 @@ static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_3)
     {
-        case 0:
-            pEm->Routine_3 = 1;
+        case RNO_INIT:
+            pEm->Routine_3 = EM25_SPITSP_AIM;
             SetMove(pEm, 10, 0, 3);
 
-        case 1:
+        case EM25_SPITSP_AIM:
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
-            if (*pEm->pNow_seq & 0x10000)
+            if (MoveFlag(pEm, EM25_SEQ_SPIT))
             {
-                pEm->Routine_3 = 2;
+                pEm->Routine_3 = EM25_SPITSP_PLAY;
                 Snd_se_enem(3, pEm);
 
                 if (EF->Place < 2)
@@ -776,7 +780,7 @@ static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                     Set_poison(pEm, EF->Place + ESP_TYPE(0, 1), pEm->Cdir_y + EF->Flip);
                     return 0;
                 }
-                type = ((EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 3000) ? (EM25_POISON_WORLD | ESP_TYPE(1, 1)) : (EM25_POISON_WORLD | ESP_TYPE(0, 1));
+                type = ((EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 3000) ? (EM25_POISON_WORLD | ESP_TYPE(1, 1)) : (EM25_POISON_WORLD | ESP_TYPE(0, 1));
             }
             else
             {
@@ -786,14 +790,14 @@ static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             return 0;
 
-        case 2:
+        case EM25_SPITSP_PLAY:
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
-                pEm->Routine_3 = 3;
+                pEm->Routine_3 = EM25_SPITSP_DONE;
             }
             break;
 
-        case 3:
+        case EM25_SPITSP_DONE:
             return 1;
     }
 
@@ -810,14 +814,14 @@ static VOID Em25_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 8, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_LEAP_AIR;
 
             Tsv.vy = Direction_ck(pEm->Pos_x, pEm->Pos_z, pTg->Pos_x, pTg->Pos_z);
 
             Tsv.vx = 0;
-            Tsv.vy += Rnd() + 0x380 + (Rnd() & 1) * 0x800;
+            Tsv.vy += Rnd() + (ANGLE_90 - 128) + (Rnd() & 1) * ANGLE_180;
             Tsv.vz = 0;
             pEm->Timer0 = Tsv.vy;
             RotMatrix(&Tsv, &Tm);
@@ -827,14 +831,14 @@ static VOID Em25_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Tsv.vz = 0;
             ApplyMatrixSV(&Tm, &Tsv, (SVECTOR*)&pEm->Spd_x);
 
-        case 1:
+        case EM25_LEAP_AIR:
             pEm->Cdir_y += Em25_goto00(pEm, 0x60);
             Add_speedXZ(pEm, EF->Flip + pEm->Timer0);
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
-            *(ULONG*)&pEm->Routine_0 = 1;
+        case EM25_LEAP_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
 
             EF->sc_timer = 0;
     }
@@ -856,14 +860,14 @@ static VOID Em25_mv001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     Dir0 = Em25_goto00(pEm, 0x80);
     Em25_goto00(pEm, 0x100);
-    Em25_goto00(pEm, 0x400);
+    Em25_goto00(pEm, ANGLE_90);
 
     if (G.Room_player_flg & ROOM_PF_STATE_A)
     {
-        *(ULONG*)&pEm->Routine_0 = 0x901;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_LEAP, RNO_INIT);
         if (Rnd() & 1)
         {
-            *(ULONG*)&pEm->Routine_0 = 0x501;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_TURN_FAST, RNO_INIT);
         }
     }
 
@@ -873,11 +877,11 @@ static VOID Em25_mv001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (!Dir0 && ((0x340 >> (Rnd() & 0xF)) & 1))
             {
-                *(ULONG*)&pEm->Routine_0 = 0x701;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_CHARGE, RNO_INIT);
             }
             else
             {
-                *(ULONG*)&pEm->Routine_0 = 0x101;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_WALK_FAST, RNO_INIT);
             }
         }
 
@@ -885,11 +889,11 @@ static VOID Em25_mv001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if ((0x340 >> (Rnd() & 0xF)) & 1)
             {
-                *(ULONG*)&pEm->Routine_0 = 0x801;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_SPIT, RNO_INIT);
             }
             else
             {
-                *(ULONG*)&pEm->Routine_0 = 0x701;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_CHARGE, RNO_INIT);
             }
         }
     }
@@ -904,7 +908,7 @@ static VOID Em25_mv011(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pOther = EF->pPartner;
     dist = 9999;
-    if (pOther && pOther->Routine_0 != 7)
+    if (pOther && pOther->Routine_0 != EM_R0_DEAD)
     {
         dist = SquareRoot0((pEm->Pos_x - pOther->Pos_x) * (pEm->Pos_x - pOther->Pos_x)
                           + (pEm->Pos_z - pOther->Pos_z) * (pEm->Pos_z - pOther->Pos_z));
@@ -924,25 +928,25 @@ static VOID Em25_mv011(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pOther)
             {
-                pEm->Routine_1 = 11;
+                pEm->Routine_1 = EM25_R1_PARTNER_TURN;
             }
             else
             {
-                pEm->Routine_1 = 4;
+                pEm->Routine_1 = EM25_R1_TURN_RANDOM;
             }
-            *(USHORT*)&pEm->Routine_2 = 0;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         }
         else if (!EF->Nowall_cnt && !(G.Room_enemy_flg & ROOM_EF_05))
         {
             if ((EF->Wall_pos = Ck_lock_wall(pEm)))
             {
                 EF->Wall_pos--;
-                if (!Ck_wall_edge(pEm, 0x400) && !Ck_wall_edge(pEm, -0x400))
+                if (!Ck_wall_edge(pEm, ANGLE_90) && !Ck_wall_edge(pEm, -ANGLE_90))
                 {
                     if (Ck_near_wall(pEm, EF->pWall, EF->Wall_pos))
                     {
-                        pEm->Routine_1 = 10;
-                        *(USHORT*)&pEm->Routine_2 = 0;
+                        pEm->Routine_1 = EM25_R1_TO_WALL;
+                        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                         EF->Cont_flg = 1;
                         G.Room_enemy_flg |= ROOM_EF_05;
                     }
@@ -951,8 +955,8 @@ static VOID Em25_mv011(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            pEm->Routine_1 = 4;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM25_R1_TURN_RANDOM;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         }
     }
 }
@@ -963,13 +967,13 @@ static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
+        case RNO_INIT:
             SetMove(pEm, 4, 0, 3);
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM25_CHARGE_STEP;
 
             pEm->Spd_z = 0;
 
-        case 1:
+        case EM25_CHARGE_STEP:
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
             pEm->Spd_x = 100;
@@ -977,12 +981,12 @@ static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             break;
 
-        case 2:
+        case EM25_CHARGE_TURN_SETUP:
             SetMove(pEm, 5, 0, 3);
             pEm->Timer0 = (Rnd() & 0x1F) + 0x2D;
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM25_CHARGE_TURN;
 
-        case 3:
+        case EM25_CHARGE_TURN:
             Add_dir = Em25_goto00(pEm, 0x40);
             pEm->Cdir_y += Add_dir;
 
@@ -990,24 +994,24 @@ static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (!Add_dir)
             {
-                pEm->Routine_2 = 4;
+                pEm->Routine_2 = EM25_CHARGE_RUN_SETUP;
             }
 
             if ((USHORT)pEm->Timer0-- == 0)
             {
-                pEm->Routine_2 = 6;
+                pEm->Routine_2 = EM25_CHARGE_STOP_SETUP;
             }
             break;
 
-        case 4:
+        case EM25_CHARGE_RUN_SETUP:
             SetMove(pEm, 5, 0, 3);
-            pEm->Routine_2 = 5;
+            pEm->Routine_2 = EM25_CHARGE_RUN;
 
             pEm->Timer0 = (Rnd() & 0x1F) + 10;
             pEm->Timer2 = 1;
             pEm->Spd_x = 300;
 
-        case 5:
+        case EM25_CHARGE_RUN:
             pEm->Cdir_y += Em25_goto00(pEm, 0x10);
 
             Add_speedXZ(pEm, EF->Flip);
@@ -1021,25 +1025,25 @@ static VOID Em25_mv071(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pEm->Timer2 = 12;
             }
 
-            if ((USHORT)pEm->Timer0-- == 0 || Em25_goto00(pEm, 0x200) || (pEm->Sca_info & SCA_HIT_SOLID) || pEm->At_em_no != 0xFF)
+            if ((USHORT)pEm->Timer0-- == 0 || Em25_goto00(pEm, ANGLE_45) || (pEm->Sca_info & SCA_HIT_SOLID) || pEm->At_em_no != 0xFF)
             {
-                pEm->Routine_2 = 6;
+                pEm->Routine_2 = EM25_CHARGE_STOP_SETUP;
             }
 
             break;
 
-        case 6:
+        case EM25_CHARGE_STOP_SETUP:
             SetMove(pEm, 7, 0, 3);
             pEm->Spd_x = 100;
-            pEm->Routine_2 = 7;
+            pEm->Routine_2 = EM25_CHARGE_STOP;
 
-        case 7:
+        case EM25_CHARGE_STOP:
             Add_speedXZ(pEm, EF->Flip);
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 8:
-            *(ULONG*)&pEm->Routine_0 = 1;
+        case EM25_CHARGE_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
 
             EF->at_cnt = 60;
     }
@@ -1050,19 +1054,19 @@ static VOID Em25_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
-            pEm->Cdir_y &= 0xFFF;
-            pEm->Timer0 = (EF->Sc_dir - pEm->Cdir_y) & 0xFFF;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_TOWALL_TURN;
+            pEm->Cdir_y &= ANGLE_MASK;
+            pEm->Timer0 = (EF->Sc_dir - pEm->Cdir_y) & ANGLE_MASK;
             pEm->Timer1 = 0x18;
-            if (pEm->Timer0 & 0x800)
+            if (pEm->Timer0 & ANGLE_180)
             {
-                pEm->Timer0 = (pEm->Cdir_y - EF->Sc_dir) & 0xFFF;
+                pEm->Timer0 = (pEm->Cdir_y - EF->Sc_dir) & ANGLE_MASK;
                 pEm->Timer1 = -pEm->Timer1;
             }
             SetMove(pEm, 3, 0, 3);
 
-        case 1:
+        case EM25_TOWALL_TURN:
             if (pEm->Timer0 > 0)
             {
                 pEm->Cdir_y += pEm->Timer1;
@@ -1070,14 +1074,14 @@ static VOID Em25_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             else
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = EM25_TOWALL_STEP_SETUP;
                 pEm->Cdir_y = EF->Sc_dir;
             }
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
-            pEm->Routine_2 = 3;
+        case EM25_TOWALL_STEP_SETUP:
+            pEm->Routine_2 = EM25_TOWALL_STEP;
             pEm->Spd_x = 25;
             pEm->Spd_z = 0;
 
@@ -1085,11 +1089,11 @@ static VOID Em25_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             SetMove(pEm, 14, 0, 3);
 
-        case 3:
+        case EM25_TOWALL_STEP:
             Add_speedXZ(pEm, EF->Flip);
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
-                *(ULONG*)&pEm->Routine_0 = 1;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_WALL_START, RNO_INIT);
                 EF->Place = 2;
 
                 pEm->Spd_x = 450;
@@ -1113,7 +1117,7 @@ static VOID Em25_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pOther = EF->pPartner;
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_PARTNER_TURN_LOOP;
         SetMove(pEm, 2, 0, 3);
         pEm->Timer0 = 60;
         pEm->Timer1 = Goto00_ck(pEm, pOther->Pos_x, pOther->Pos_z, 0x40);
@@ -1125,7 +1129,7 @@ static VOID Em25_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Spd_x += Em25_mv01_tbl[0][2];
     if (!--pEm->Timer0)
     {
-        *(ULONG*)&pEm->Routine_0 = 1;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
     }
     if (!(pEm->Sca_info & SCA_HIT_SOLID))
     {
@@ -1148,7 +1152,7 @@ static VOID Em25_wall_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     else
     {
         pEm->Cdir_x = 0;
-        pEm->Cdir_z = 0x400;
+        pEm->Cdir_z = ANGLE_90;
     }
 
     pEm->Atd[0] = Em25_hit_tbl[2];
@@ -1189,15 +1193,15 @@ static VOID Em25_Mv_wall000(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0)
         {
             pEm->Timer0 += Rnd() & 3;
-            pEm->Routine_1 = 1;
-            *(USHORT*)&pEm->Routine_2 = 0;
-            EF->Em_next = 2;
+            pEm->Routine_1 = EM25_WALL_CRAWL;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
+            EF->Em_next = EM25_WALL_WAIT;
             return;
         }
     }
 
-    pEm->Routine_1 = 2;
-    *(USHORT*)&pEm->Routine_2 = 1;
+    pEm->Routine_1 = EM25_WALL_WAIT;
+    *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM25_WAIT_LOOP, RNO_INIT);
     pEm->Timer0 = (Rnd() & 0xF) + 0x1E;
 }
 
@@ -1205,7 +1209,7 @@ static VOID Em25_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_CRAWL_LOOP;
         pEm->Spd_x = 100;
         pEm->Spd_y = 0;
         pEm->Spd_z = 0;
@@ -1223,7 +1227,7 @@ static VOID Em25_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!pEm->Timer0)
     {
         pEm->Routine_1 = EF->Em_next;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         pEm->Timer0 = (Rnd() & 0xF) + 0xF;
     }
 }
@@ -1232,7 +1236,7 @@ static VOID Em25_Mv_wall200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_WAIT_LOOP;
         SetMove(pEm, 0, 0, 3);
     }
 
@@ -1240,16 +1244,16 @@ static VOID Em25_Mv_wall200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!--pEm->Timer0)
     {
-        if (((EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 3000) && ((0x340 >> (Rnd() & 0xF)) & 1))
+        if (((EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 3000) && ((0x340 >> (Rnd() & 0xF)) & 1))
         {
-            pEm->Routine_1 = 7;
+            pEm->Routine_1 = EM25_WALL_SPIT;
         }
         else
         {
-            pEm->Routine_1 = 3;
+            pEm->Routine_1 = EM25_WALL_AIM;
         }
 
-        *(USHORT*)&pEm->Routine_2 = 0;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
     }
 }
 
@@ -1257,48 +1261,48 @@ static VOID Em25_Mv_wall30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_AIM_CRAWL_SETUP;
             pEm->Timer1 = Ck_wall_to_pl(pEm, 0x20);
 
             if (!pEm->Timer1)
             {
-                pEm->Routine_1 = 7;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM25_WALL_SPIT;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                 break;
             }
-            pEm->Timer0 = (pEm->Timer1 > 0) ? 0x400 : -0x400;
+            pEm->Timer0 = (pEm->Timer1 > 0) ? ANGLE_90 : -ANGLE_90;
             if (!EF->Wall_pos)
             {
                 pEm->Timer0 = -pEm->Timer0;
             }
 
-        case 1:
-            pEm->Routine_2 = 2;
+        case EM25_AIM_CRAWL_SETUP:
+            pEm->Routine_2 = EM25_AIM_CRAWL;
             pEm->Timer2 = (Rnd() & 0xF) + 0xF;
             SetMove(pEm, 2, 0, 3);
 
-        case 2:
+        case EM25_AIM_CRAWL:
             Em25_wall_rot(pEm, pEm->Timer1);
-            if ((EF->Sc_dir & 0xFFF) == (pEm->Timer0 & 0xFFF))
+            if ((EF->Sc_dir & ANGLE_MASK) == (pEm->Timer0 & ANGLE_MASK))
             {
-                pEm->Routine_1 = 6;
+                pEm->Routine_1 = EM25_WALL_CHARGE;
 
-                *(USHORT*)&pEm->Routine_2 = 0;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                 break;
             }
             if (!--*(SCHAR*)&pEm->Timer2)
             {
-                pEm->Routine_2 = 3;
+                pEm->Routine_2 = EM25_AIM_PAUSE;
                 pEm->Timer2 = (Rnd() & 0xF) + 1;
                 SetMove(pEm, 0, 0, 3);
             }
             break;
 
-        case 3:
+        case EM25_AIM_PAUSE:
             if (!--*(SCHAR*)&pEm->Timer2)
             {
-                pEm->Routine_2 = 1;
+                pEm->Routine_2 = EM25_AIM_CRAWL_SETUP;
             }
     }
 
@@ -1312,13 +1316,13 @@ static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_CLIMB_TURN_SETUP;
             pEm->Timer1 = (!EF->Em_next) ? ceil_turn_tbl[Rnd() & 7] : 0x40;
             EF->Cont_flg = 1;
 
-        case 1:
-            pEm->Routine_2 = 2;
+        case EM25_CLIMB_TURN_SETUP:
+            pEm->Routine_2 = EM25_CLIMB_TURN;
             if (!EF->Em_next)
             {
                 pEm->Timer2 = (Rnd() & 0xF) + 0xF;
@@ -1337,49 +1341,49 @@ static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 SetMove(pEm, 1, 0, 3);
             }
 
-        case 2:
+        case EM25_CLIMB_TURN:
             Em25_wall_rot(pEm, pEm->Timer1);
 
             dd = abs(pEm->Timer1);
-            if ((((EF->Sc_dir & 0xFFF) - 0x800 + dd) & 0xFFF) <= dd * 2)
+            if ((((EF->Sc_dir & ANGLE_MASK) - ANGLE_180 + dd) & ANGLE_MASK) <= dd * 2)
             {
                 if (G.Room_enemy_flg & ROOM_EF_05)
                 {
-                    pEm->Routine_2 = 4;
+                    pEm->Routine_2 = EM25_CLIMB_BLOCKED;
                     SetMove(pEm, 0, 0, 3);
                 }
                 else
                 {
-                    pEm->Routine_2 = 5;
+                    pEm->Routine_2 = EM25_CLIMB_DOWN_SETUP;
                 }
             }
 
             if (!--*(SCHAR*)&pEm->Timer2)
             {
-                pEm->Routine_2 = 3;
+                pEm->Routine_2 = EM25_CLIMB_PAUSE;
                 pEm->Timer2 = (Rnd() & 0xF) + 0xF;
                 SetMove(pEm, 0, 0, 3);
             }
             break;
 
-        case 3:
+        case EM25_CLIMB_PAUSE:
             if (!--*(SCHAR*)&pEm->Timer2)
             {
-                pEm->Routine_2 = 1;
+                pEm->Routine_2 = EM25_CLIMB_TURN_SETUP;
             }
 
             break;
 
-        case 4:
+        case EM25_CLIMB_BLOCKED:
             if (G.Room_enemy_flg & ROOM_EF_05)
             {
                 break;
             }
 
-        case 5:
+        case EM25_CLIMB_DOWN_SETUP:
             // start climbing: point Sc_dir at 0x800 and move until Pos_y reaches Down_point
-            pEm->Routine_2 = 6;
-            EF->Sc_dir = 0x800;
+            pEm->Routine_2 = EM25_CLIMB_DOWN;
+            EF->Sc_dir = ANGLE_180;
             EF->Cont_flg = 1;
             G.Room_enemy_flg |= ROOM_EF_05;
             pEm->Spd_x = 100;
@@ -1388,13 +1392,13 @@ static VOID Em25_Mv_wall40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             SetMove(pEm, 2, 0, 3);
             break;
 
-        case 6:
+        case EM25_CLIMB_DOWN:
             Em25_add_speed(pEm, 0, 0, 0);
             if (pEm->Pos_y <= EF->Down_point)
             {
                 pEm->Pos_y = EF->Down_point;
-                pEm->Routine_1 = 5;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM25_WALL_TO_CEILING;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             }
     }
 
@@ -1410,8 +1414,8 @@ static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     dist = 9999;
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_TOCEIL_WAIT;
             if (EF->Wall_pos & 1)
             {
                 pEm->Spd_x = 0;
@@ -1428,10 +1432,10 @@ static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             SetMove(pEm, 0, 0, 3);
 
-        case 1:
+        case EM25_TOCEIL_WAIT:
             // wait while the pPartner enemy is near
             pOther = EF->pPartner;
-            if (pOther && pOther->Routine_0 != 7)
+            if (pOther && pOther->Routine_0 != EM_R0_DEAD)
             {
                 dist = SquareRoot0((pEm->Pos_x - pOther->Pos_x) * (pEm->Pos_x - pOther->Pos_x)
                                   + (pEm->Pos_z - pOther->Pos_z) * (pEm->Pos_z - pOther->Pos_z));
@@ -1442,29 +1446,29 @@ static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             if (dist > 2500)
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = EM25_TOCEIL_MOVE;
                 SetMove(pEm, 14, 0, 3);
             }
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
+        case EM25_TOCEIL_MOVE:
             Add_speedXYZ(pEm, 0, EF->Sc_dir);
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
                 EF->Place = 1;
-                EF->Flip = 0x800;
+                EF->Flip = ANGLE_180;
                 if (EF->Wall_pos & 1)
                 {
-                    pEm->Cdir_y = pEm->Cdir_x + 0x800;
+                    pEm->Cdir_y = pEm->Cdir_x + ANGLE_180;
                 }
                 else
                 {
-                    pEm->Cdir_y += 0x800;
+                    pEm->Cdir_y += ANGLE_180;
                 }
 
                 pEm->Cdir_x = 0;
-                pEm->Cdir_z = 0x800;
+                pEm->Cdir_z = ANGLE_180;
 
                 EF->Nowall_cnt = 150;
 
@@ -1475,7 +1479,7 @@ static VOID Em25_Mv_wall50(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pEm->Atd[0] = Em25_hit_tbl[0];
                 pEm->Atd[0].Ofs_y = 0;
 
-                *(ULONG*)&pEm->Routine_0 = 1;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
                 EF->Cont_flg = 0;
                 G.Room_enemy_flg &= ~ROOM_EF_05;
 
@@ -1490,44 +1494,44 @@ static VOID Em25_Mv_wall60(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_WCHARGE_START;
             pEm->Timer0 = (Rnd() & 0xF) + 0x1E;
             pEm->Spd_x = 300;
             pEm->Spd_y = 0;
             pEm->Spd_z = 0;
             SetMove(pEm, 4, 0, 3);
 
-        case 1:
+        case EM25_WCHARGE_START:
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = EM25_WCHARGE_RUN;
                 SetMove(pEm, 5, 0, 3);
             }
             break;
 
-        case 2:
+        case EM25_WCHARGE_RUN:
             Em25_add_speed(pEm, 0, 0, 0);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
             if (Ck_wall_edge(pEm, EF->Sc_dir) || pEm->At_em_no != 0xFF || (pEm->Sca_info & SCA_HIT_SOLID))
             {
-                pEm->Routine_2 = 3;
+                pEm->Routine_2 = EM25_WCHARGE_STOP;
                 SetMove(pEm, 7, 0, 3);
             }
 
             if (Em25_atck_ck(pEm, 2000, 4300))
             {
-                pEm->Routine_2 = 3;
+                pEm->Routine_2 = EM25_WCHARGE_STOP;
                 SetMove(pEm, 7, 0, 3);
             }
             break;
 
-        case 3:
+        case EM25_WCHARGE_STOP:
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
-                pEm->Routine_1 = 4;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM25_WALL_CLIMB;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                 EF->Em_next = 0;
             }
     }
@@ -1540,19 +1544,19 @@ static VOID Em25_Mv_wall70(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register SHORT Dir;     // wall turn step toward the target (0 = within 0x40)
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_WSPIT_AIM;
             pEm->Timer0 = 0x10;
             SetMove(pEm, 1, 0, 3);
 
-        case 1:
+        case EM25_WSPIT_AIM:
             Dir = Ck_wall_to_pl(pEm, 0x40);
             Em25_wall_rot(pEm, Dir);
             if (!Dir || !--pEm->Timer0)
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = EM25_WSPIT_END;
                 SetMove(pEm, 11, 0, 3);
-                type = ((EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 3000) ? (EM25_POISON_WORLD | ESP_TYPE(1, 1)) : (EM25_POISON_WORLD | ESP_TYPE(0, 1));
+                type = ((EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 3000) ? (EM25_POISON_WORLD | ESP_TYPE(1, 1)) : (EM25_POISON_WORLD | ESP_TYPE(0, 1));
 
                 Set_poison(pEm, type, Get_wallshot(pEm));
             }
@@ -1560,20 +1564,20 @@ static VOID Em25_Mv_wall70(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
+        case EM25_WSPIT_END:
             if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
             {
-                pEm->Routine_1 = 4;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM25_WALL_CLIMB;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                 EF->Em_next = 0;
             }
             break;
 
-        case 3:
+        case EM25_SPIT_SP:
             if (Em25_mv08sp(pEm, Kan, Seq))
             {
-                pEm->Routine_1 = 4;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM25_WALL_CLIMB;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
                 EF->Em_next = 0;
             }
     }
@@ -1590,7 +1594,7 @@ static SHORT Get_wallshot(ENEMY_WORK* pEm)
         dir = -dir;
     }
 
-    return ((EF->Wall_pos << 10) + (dir - (dir >> 2))) & 0xFFF;
+    return ((EF->Wall_pos << 10) + (dir - (dir >> 2))) & ANGLE_MASK;
 }
 
 static VOID Em25_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -1602,26 +1606,26 @@ static VOID Em25_Mv_wall001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     Em25_wall_init(pEm, Kan, Seq);
 
-    pEm->Routine_1 = 2;
-    *(USHORT*)&pEm->Routine_2 = 0;
+    pEm->Routine_1 = EM25_WALL_WAIT;
+    *(USHORT*)&pEm->Routine_2 = RNO_INIT;
 }
 
 static VOID Em25_Mv_wall201(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
-    if (((EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 7200) || Ck_near_wall(pEm, EF->pWall, EF->Wall_pos))
+    if (((EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 7200) || Ck_near_wall(pEm, EF->pWall, EF->Wall_pos))
     {
-        if ((EF->Target_pl ? (pEm->L_spl & 0x3FFFFFFF) : pEm->L_pl) < 3000)
+        if ((EF->Target_pl ? SplDist(pEm) : pEm->L_pl) < 3000)
         {
-            pEm->Routine_1 = 7;
+            pEm->Routine_1 = EM25_WALL_SPIT;
         }
         else
         {
-            pEm->Routine_1 = 3;
+            pEm->Routine_1 = EM25_WALL_AIM;
         }
 
-        *(USHORT*)&pEm->Routine_2 = 0;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
     }
 }
 

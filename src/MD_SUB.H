@@ -16,6 +16,9 @@
 
 #include <LIBGTE.H>
 
+#define PartsBomb(pParts)  ((PARTS_BOMB_FREE_WORK*)(pParts)->Free)  // the Parts_bomb motion of a part (PARTS_W.Free)
+#define PartsRyu(pParts)   ((PARTS_RYU_FREE_WORK*)(pParts)->Free)   // the Parts_ryu motion of a part (PARTS_W.Free)
+
 typedef struct BOM_WORK
 {
     UCHAR wk_no; // unused
@@ -36,8 +39,8 @@ typedef struct PARTS_RYU_FREE_WORK
 {
     SHORT Gt3_y;    // vertical offset for the GT3 list (positive = down)
     SHORT Gt4_y;    // vertical offset for the GT4 list (positive = down)
-    CHAR Gt3_gy;    // added to Gt3_y every frame while R_timer bits 0-14 are non-zero
-    CHAR Gt4_gy;    // added to Gt4_y every frame while R_timer bits 0-14 are non-zero
+    SCHAR Gt3_gy;   // added to Gt3_y every frame while R_timer bits 0-14 are non-zero
+    SCHAR Gt4_gy;   // added to Gt4_y every frame while R_timer bits 0-14 are non-zero
     SHORT R_timer;  // countdown in bits 0-14; the part starts to fall when it reaches 0x8000
     UCHAR Down_flg; // unused
 } PARTS_RYU_FREE_WORK;
@@ -190,7 +193,7 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr);
 
     pT_head   TMD header of the part
     bp        first packet of the active buffer; each polygon advances it by 2 packets
-    pP_ptr    the part; reads Free, Poly_rgb and Workm
+    pP_ptr    the part; reads PartsRyu Gt3_y, Poly_rgb and Workm
     D0        ignored (overwritten by the polygon count)
  */
 VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0);
@@ -200,7 +203,7 @@ VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0
 
     pT_head   TMD header of the part
     bp        first packet of the active buffer; each polygon advances it by 2 packets
-    pP_ptr    the part; reads Free, Poly_rgb and Workm
+    pP_ptr    the part; reads PartsRyu Gt4_y, Poly_rgb and Workm
     D0        ignored (overwritten by the polygon count)
  */
 VOID Ryu_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* bp, PARTS_W* pP_ptr, ULONG D0);

@@ -17,6 +17,19 @@
 #define ONE             4096
 #endif
 
+#define ANGLE_360   4096                    // one full turn: angles run 0-4095
+#define ANGLE_270   (ANGLE_360 * 3 / 4)     // 3072
+#define ANGLE_180   (ANGLE_360 / 2)         // 2048
+#define ANGLE_90    (ANGLE_360 / 4)         // 1024
+#define ANGLE_45    (ANGLE_360 / 8)         // 512
+#define ANGLE_MASK  (ANGLE_360 - 1)         // wraps an angle into one turn
+
+#endif      // _MATRIX_H_
+
+// outside the include guard: MAIN.C defines MATRIX_TU_DATA, whatever included this header first
+#if defined(MATRIX_TU_DATA) && !defined(_MATRIX_DATA_)
+#define _MATRIX_DATA_
+
 MATRIX GsIDMATRIX =    // identity matrix; defined here so the link does not pull GS_123 from LIBGS.LIB
 {
     { { ONE, 0, 0 }, { 0, ONE, 0 }, { 0, 0, ONE } },
@@ -35,4 +48,4 @@ MATRIX COLORMATRIX =   // light colour matrix, all zero
     { 0, 0, 0 }
 };
 
-#endif      // _MATRIX_H_
+#endif      // MATRIX_TU_DATA

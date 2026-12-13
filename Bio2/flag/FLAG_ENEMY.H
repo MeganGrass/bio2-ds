@@ -15,6 +15,6 @@
 #define ENEMY_FLG_199       199     // Enemy_flg bit (bit 0 = top bit of word 0); room 10D, scenario B script: set when the item carried by enemy 0x2A becomes pickable
 #define ENEMY_FLG_200       200     // room 20C, scenario B script: same
 #define ENEMY_FLG_201       201     // room 20D, scenario B script: same
-#define ENEMY_FLG_218       218     // room B19 script: tested before it spawns three more enemies; no setter known
+#define ENEMY_FLG_218       218     // EB room B19 script: tested before it spawns three more enemies; Em_set_flg of its first spawn, so set by that enemy's death or Sce_em_set2's roll
 
 #endif      // FLAG_ENEMY_H

@@ -16,13 +16,13 @@
 
 // record name string placement: the Japanese build draws it beside the label, the English build below it
 #ifdef LOCALE_JA_JP
-#define RESULT_NAME_X           0x60    // name string x
+#define RESULT_NAME_X           96      // name string x
 #define RESULT_NAME_DY          0       // name string y offset from the label line
-#define RESULT_NEW_REC_Y        0xB0    // score page: y of the new record string (string 0x15)
+#define RESULT_NEW_REC_Y        176     // score page: y of the new record string (RESULT_STR_NEW_RECORD)
 #else
-#define RESULT_NAME_X           0x20
-#define RESULT_NAME_DY          0x10
-#define RESULT_NEW_REC_Y        0xB4
+#define RESULT_NAME_X           32
+#define RESULT_NAME_DY          16
+#define RESULT_NEW_REC_Y        180
 #endif
 
 #define RESULT_MOJI_USE         0x01    // RESULT_MOJI.Flg: slot in use
@@ -31,6 +31,37 @@
 #define RESULT_MOJI_FADE_OUT    0x08    // colour falls 0x10 per channel a frame (0x0C with FAST); slot freed near zero
 #define RESULT_MOJI_FAST        0x10    // pulse: fade out turns into fade in below 0x40 and back at full, no freeing
 #define RESULT_MOJI_HOLD        0x80    // a fade in reached full; never read
+
+#define RESULT_MODE_SOLID       0x00    // Result_moji_set Mode bits 0-7: drawn solid at once
+#define RESULT_MODE_SEMI        0x01    // semi-transparent
+#define RESULT_MODE_FADE_IN     0x02    // fade in from colour 0
+#define RESULT_MODE_FADE_OUT    0x04    // fade out; ignored with FADE_IN
+#define RESULT_MODE_PULSE       0x08    // fade in and out repeatedly; ignored with FADE_IN or FADE_OUT
+#define ResultMode(ot, bits)    (((ot) << 8) | (bits))    // Result_moji_set Mode: OT layer offset and RESULT_MODE_* bits
+
+#define RESULT_STR_LEON         12      // Result_moji_set Str_no: character names, RESULT_STR_LEON + Chara_no
+#define RESULT_STR_CLAIRE       13      // CLAIRE
+#define RESULT_STR_ADA          14      // ADA
+#define RESULT_STR_CHRIS        15      // CHRIS
+#define RESULT_STR_LV1          17      // LV1, followed by LV2 and LV3
+#define RESULT_STR_RESULT       20      // page heading
+#define RESULT_STR_NEW_RECORD   21      // NEW RECORD
+#define RESULT_STR_DIVIDER      22      // divider above a total
+#define RESULT_STR_NEXT_LEVEL   23      // TRY TO NEXT LEVEL!!
+#define RESULT_STR_BEST_PLAY    24      // BEST PLAY
+#define RESULT_STR_NOW_PLAY     25      // NOW PLAY
+#define RESULT_STR_GREAT        26      // YOU ARE GREAT!!
+
+#define RESULT_ST_INIT          0       // RESULT_CTL.State, index into Result_state_tbl: Result_init
+#define RESULT_ST_FADE_WAIT     1       // Result_fade_wait
+#define RESULT_ST_MAIN          2       // Result_main
+#define RESULT_ST_EXIT          3       // Result_exit
+#define RESULT_ST_END           4       // Result_task leaves its loop
+
+#define RESULT_SEL_CHECK        0       // RESULT_CTL.Sel, index into Result_sel_tbl: Result_sel_rtn picks the page
+#define RESULT_SEL_RANK         1       // rank page
+#define RESULT_SEL_SCORE        2       // score page
+#define RESULT_SEL_BGM_END      3       // Result_bgm_end
 
 typedef struct RESULT_MOJI
 {
@@ -46,66 +77,66 @@ typedef struct RESULT_MOJI
 typedef struct
 {
     SHORT Timer;    // frame timer of the current page
-    UCHAR State;    // index into Result_state_tbl
-    UCHAR Sel;      // index into Result_sel_tbl
+    UCHAR State;    // RESULT_ST_*
+    UCHAR Sel;      // RESULT_SEL_*
     UCHAR Pad[4];   // unused, only keeps the struct size
 } RESULT_CTL;
 
 /*
     RESULT.BIN overlay entry (Ld_task_tbl): suspends the main task, runs the
     Result_state_tbl handler and draws the text every frame until State
-    reaches 4, then signals the main task and exits
+    reaches RESULT_ST_END, then signals the main task and exits
  */
 VOID Result_task(VOID);
 
 /*
-    state 0: clears the text slots, loads the result screen and glyph TIMs,
-    starts the fade in and moves to state 1
+    RESULT_ST_INIT: clears the text slots, loads the result screen and glyph TIMs,
+    starts the fade in and moves to RESULT_ST_FADE_WAIT
  */
 VOID Result_init(VOID);
 
 /*
-    state 1: moves to state 2 once the fade in has finished
+    RESULT_ST_FADE_WAIT: moves to RESULT_ST_MAIN once the fade in has finished
  */
 VOID Result_fade_wait(VOID);
 
 /*
-    state 2: runs the Result_sel_tbl handler selected by Result_ctl.Sel
+    RESULT_ST_MAIN: runs the Result_sel_tbl handler selected by Result_ctl.Sel
  */
 VOID Result_main(VOID);
 
 /*
-    Sel 0: selects the score page (Sel 2) if EX_BATTLE.Result_on is set, else
-    the rank page (Sel 1)
+    RESULT_SEL_CHECK: selects the score page (RESULT_SEL_SCORE) if EX_BATTLE.Result_on is set, else
+    the rank page (RESULT_SEL_RANK)
  */
 VOID Result_sel_rtn(VOID);
 
 /*
-    Sel 1, rank page: once the rank timeline has finished, START, SQUARE, X or
-    CIRCLE fades out and moves to state 3
+    RESULT_SEL_RANK: once the rank timeline has finished, START, SQUARE, X or
+    CIRCLE fades out and moves to RESULT_ST_EXIT
  */
 VOID Result_rank_main(VOID);
 
 /*
-    Sel 2, score page: once the score timeline has finished, START, SQUARE, X
-    or CIRCLE starts the BGM and screen fades and selects Sel 3 with
+    RESULT_SEL_SCORE: once the score timeline has finished, START, SQUARE, X
+    or CIRCLE starts the BGM and screen fades and selects RESULT_SEL_BGM_END with
     Result_ctl.Timer at 90
  */
 VOID Result_score_main(VOID);
 
 /*
-    Sel 3: counts Result_ctl.Timer down, clearing the text slots and setting
+    RESULT_SEL_BGM_END: counts Result_ctl.Timer down, clearing the text slots and setting
     BG_MODE_CLEAR once the fade has finished. when the timer runs out, resets
     pFree_work, sets both BGM numbers to 0xFF and sequence 0 to volume 100,
-    calls Snd_bgm_main and moves to state 3
+    calls Snd_bgm_main and moves to RESULT_ST_EXIT
  */
 VOID Result_bgm_end(VOID);
 
 /*
-    state 3: once the fade has finished, with EX_BATTLE.Result_on set reloads
+    RESULT_ST_EXIT: once the fade has finished, with EX_BATTLE.Result_on set reloads
     G.SaveData from the init table, fills its save fields from the result data
     and runs the MEM_CARD overlay task with SYS_ENDING set; otherwise clears the
-    text slots. then moves to state 4
+    text slots. then moves to RESULT_ST_END
  */
 VOID Result_exit(VOID);
 
@@ -116,9 +147,8 @@ VOID Result_exit(VOID);
     X         screen x
     Y         screen y
     Str_no    string index into Result_str_ofs
-    Mode      bits 8-15 OT layer offset, bits 16-23 Dummy. unless bit 7 is set:
-              bit 0 semi-transparent; then the first set of bit 1 (fade in from
-              colour 0), bit 2 (fade out), bit 3 (fade in from colour 0, FAST)
+    Mode      ResultMode(OT layer offset, RESULT_MODE_*). bits 16-23 go to Dummy; bit 7 set
+              ignores the RESULT_MODE_* bits
  */
 VOID Result_moji_set(LONG X, LONG Y, UCHAR Str_no, ULONG Mode);
 

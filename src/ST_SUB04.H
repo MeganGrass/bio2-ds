@@ -17,6 +17,9 @@
 #include "MD_SUB.H"
 #include "STATUS.H"
 
+#define FILE_BOOK_CENTER_X  114                         // screen x of the file-book models' projection centre
+#define FILE_BOOK_CENTER_Y  70                          // its y, below St.Frame_pos_y
+
 #define Item(id)    (Item_data_tbl[(id)])   // Item_data_tbl row of item id
 #define Memo(no)    (File_data[(no)])       // File_data row of file number no
 #define Map(no)     (Map_info[(no)])        // Map_info row of map page no

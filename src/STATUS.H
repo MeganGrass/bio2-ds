@@ -12,6 +12,7 @@
 #ifndef STATUS_H
 #define STATUS_H
 
+#include "MATRIX.H"
 #include "TYPES.H"
 
 #include <LIBGPU.H>
@@ -33,6 +34,8 @@ typedef struct ITEM_WORK
 #define pInventory(i)               (pG->SaveData.Item_work[(i)])      // Inventory through the local pG (= &G)
 #define pStorage(i)                 (pG->SaveData.Item_boxwork[(i)])   // Storage through the local pG
 
+#define ITEM_SLOT_PERSONAL          10  // Item_work slot outside the inventory: ITEM_47 lighter or ITEM_48 lockpick
+
 #define PL_COND_FINE                0   // Check_pl_life result and St_disp_ECG type (waveform, colour, label): Life above half of Max_life
 #define PL_COND_CAUTION0            1   // half of Max_life or less, Life 41 or more
 #define PL_COND_CAUTION1            2   // half of Max_life or less, Life 21..40
@@ -48,10 +51,29 @@ typedef struct ITEM_WORK
 #define FILE_BOOK_NUM               3                                   // books in G.SaveData.File_tag_bk
 #define FILE_BOOK_FILES             8                                   // file slots per book, each a File_data index or FILE_TAG_NONE
 #define FILE_TAG_NUM                (FILE_BOOK_NUM * FILE_BOOK_FILES)   // slots in all
+#define FILE_BOOK_ANGLE             (ANGLE_360 / FILE_BOOK_NUM)         // turn between books on the carousel
 #define FILE_TAG_NONE               0xFF                                // free slot
 
 #define FILE_NO_ROOKIE_1            23   // Rookie file, page count follows the story flags: first disc
 #define FILE_NO_ROOKIE_2            24   // Rookie file: second disc
+
+#define INIT_ITEM_ROWS              11                      // Status_init init_item_tbl: rows per set, one per inventory slot 0..10
+#define INIT_ITEM_LEON              (0 * INIT_ITEM_ROWS)    // first row of each set: Leon
+#define INIT_ITEM_CLAIRE            (1 * INIT_ITEM_ROWS)    // Claire
+#define INIT_ITEM_HUNK              (2 * INIT_ITEM_ROWS)    // Hunk
+#define INIT_ITEM_TOFU              (3 * INIT_ITEM_ROWS)    // Tofu
+#define INIT_ITEM_EX_LEON           (4 * INIT_ITEM_ROWS)    // Extreme Battle Leon
+#define INIT_ITEM_EX_CLAIRE         (5 * INIT_ITEM_ROWS)    // Extreme Battle Claire
+#define INIT_ITEM_EX_ADA            (6 * INIT_ITEM_ROWS)    // Extreme Battle Ada
+#define INIT_ITEM_EX_CHRIS          (7 * INIT_ITEM_ROWS)    // Extreme Battle Chris
+#define INIT_ITEM_SET_NUM           8                       // sets in the table
+
+#define OT_CURSOR                   2       // status screen Ot0 layer: cursors, ECG line, first menu
+#define OT_NUM                      3       // item counts, item-box preview
+#define OT_EQUIP                    4       // equipped weapon, map doors
+#define OT_LIST                     5       // item list, map rooms, file pages
+#define OT_PANEL                    6       // face, message box, frame, second menu
+#define OT_WALL                     7       // wallpaper
 
 #define ST_TYPE_MAIN                0   // St.St_type (screen the task was started for, first index of Status_proc_tbl; St_exit resets it here): inventory screen with its map and file pages
 #define ST_TYPE_ITEM_BOX            1   // item box

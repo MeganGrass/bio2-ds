@@ -16,6 +16,7 @@
 
 #include "EM_SUB.H"
 #include "ROOT_CK.H"
+#include "MATRIX.H"
 #include "EM\EM_BE.H"
 
 #define EM10_EF_LOWER       0x0001  // EM10_FREE.Etc_flg: the severed lower body walks (Em10_Kahannsin_walk); set by Em10_dm02
@@ -38,11 +39,191 @@
 #define EM10_UDE_FLG_FACE   0x01    // EM10_FREE.Ude_flg: Cdir_ck result; the arm's Old_y2 gets + 0x800 when clear
 #define EM10_UDE_FLG_ARM    0x02    // torn arm: set parts 12..14, clear parts 9..11
 
-#define TYPE_ZON_FIRE_FLG (1 << 7)               // Type: burning
-#define TYPE_ZON_AO       (EM_TYPE_SCE_FLG | 2)  // dormant, motion 22
-#define TYPE_ZON_UTU      (EM_TYPE_SCE_FLG | 4)  // dormant, motion 23
-#define TYPE_ZON_AODIE    (EM_TYPE_SCE_FLG | 5)  // TYPE_ZON_AO with Life -1
-#define TYPE_ZON_UTUDIE   (EM_TYPE_SCE_FLG | 7)  // TYPE_ZON_UTU with Life -1
+#define EM10_R0_SCENARIO  8  // Em10_Scenario, Routine_1 is EM10_SCE_*
+
+#define EM10_R1_STAND        0   // upright Routine_1 of EM10_R0_MOVE: stand or wander (Em10_mv00)
+#define EM10_R1_WALK         1   // walk (Em10_mv01)
+#define EM10_R1_WALK2        2   // second walk (Em10_mv02)
+#define EM10_R1_BITE         3   // bite (Em10_mv03)
+#define EM10_R1_DOWN         5   // knockdown and get-up (Em10_mv06)
+#define EM10_R1_BITE_KILL    6   // after a bite kills the player (Em10_mv08)
+#define EM10_R1_DORMANT      7   // lie dormant (Em10_mv07)
+#define EM10_R1_FEED         8   // feeding (Em10_mv0a)
+#define EM10_R1_SHOVED       9   // shoved stumble (Em10_mv0b)
+#define EM10_R1_BANG         10  // turn to a heading, then room motions: wall banging (Em10_mv0c)
+#define EM10_R1_LUNGE_FALL   11  // lunge to the floor (Em10_mv0d)
+#define EM10_R1_APPROACH     12  // turn and close in on the player (Em10_mv0e)
+#define EM10_R1_REINIT       13  // reinitialise in place (Em10_mv0f); room scripts store it
+#define EM10_R1_HEAD_SPRAY   14  // motion 17 with a head effect on frame 10 (Em10_mv10)
+#define EM10_R1_SCE_WAIT     15  // wait for the script (Em10_mv11)
+#define EM10_R1_CRAWL_MOVE   0   // crawler Routine_1 of EM10_R0_MOVE: crawl (Em10_mv04)
+#define EM10_R1_CRAWL_BITE   1   // crawler bite (Em10_mv03)
+#define EM10_R1_CRAWL_LIE    2   // crawler lying in wait (Em10_mv09)
+#define EM10_R1_DEAD_MOTION  9   // Em10_Dead step: death motion, then Em10_Dead restarts
+
+#define EM10_SCE_HOLD        0  // Routine_1 of EM10_R0_SCENARIO: play motion 0 (Em10_sce00)
+#define EM10_SCE_WALK_DEST   1  // walk toward Dest_x/Dest_z (Em10_sce01)
+#define EM10_SCE_LUNGE       2  // lunge at G.pEnemy[Sce_free3] (Em10_sce02)
+#define EM10_SCE_FEED        3  // feed, facing G.pEnemy[Sce_free3] (Em10_sce03)
+#define EM10_SCE_HEAD_BURST  4  // burst the head, then die (Em10_sce04)
+
+#define EM10_MOT_WALK_A            0  // Walk_no: walk motion of the base set (pKan_t_ptr); + 4 is its second walk
+#define EM10_MOT_WALK_B            2  // Walk_no: the other walk motion
+
+#define EM10_STAND_IDLE            1  // Routine_2 of Em10_mv00: stand
+#define EM10_STAND_WALK_START      2  // start walking
+#define EM10_STAND_WALK            3  // walk a while
+#define EM10_WALK_LOOP             1  // Routine_2 of Em10_mv01 and Em10_mv02: walking
+#define EM10_BITE_GRAB             1  // Routine_2 of Em10_mv03: lunge and grab
+#define EM10_BITE_HOLD_START       2  // start the hold motion
+#define EM10_BITE_HOLD             3  // holding
+#define EM10_BITE_BREAK_START      4  // start letting go
+#define EM10_BITE_BREAK            5  // letting go
+#define EM10_BITE_CRAWL_DIE        6  // crawler: dies
+#define EM10_BITE_STAGGER_START    7  // upright: start staggering back
+#define EM10_BITE_STAGGER          8  // staggering
+#define EM10_BITE_END              9  // back to EM10_R1_STAND
+#define EM10_CRAWL_LOOP            1  // Routine_2 of Em10_mv04: crawling
+#define EM10_DOWN_FALL             1  // Routine_2 of Em10_mv06: falling
+#define EM10_DOWN_LIE_START        2  // start lying
+#define EM10_DOWN_LIE              3  // lying
+#define EM10_DOWN_TWITCH_START     4  // start a twitch
+#define EM10_DOWN_TWITCH           5  // twitching
+#define EM10_DOWN_GETUP_START      6  // start getting up
+#define EM10_DOWN_GETUP            7  // getting up
+#define EM10_DOWN_END              8  // up again
+#define EM10_DORMANT_LIE           1  // Routine_2 of Em10_mv07: lying dormant
+#define EM10_DORMANT_GETUP_START   2  // start getting up
+#define EM10_DORMANT_GETUP         3  // getting up
+#define EM10_DORMANT_END           4  // up
+#define EM10_KILL_PLAY             1  // Routine_2 of Em10_mv08: motion 24
+#define EM10_KILL_END              2  // go to feeding
+#define EM10_LIE_HOLD              1  // Routine_2 of Em10_mv09: lie in wait
+#define EM10_FEED_LOOP             1  // Routine_2 of Em10_mv0a: feeding motion
+#define EM10_FEED_NEXT             2  // pick the next feeding motion
+#define EM10_FEED_GETUP_START      3  // start getting up
+#define EM10_FEED_GETUP            4  // getting up
+#define EM10_FEED_GETUP_END        5  // up, back to walking
+#define EM10_FEED_SIT_START        6  // start getting down to feed
+#define EM10_FEED_SIT              7  // getting down (motion 21 reversed)
+#define EM10_FEED_SIT_END          8  // restart from step 0
+#define EM10_SHOVE_SLIDE           1  // Routine_2 of Em10_mv0b: sliding
+#define EM10_SHOVE_END             2  // finish the motion
+#define EM10_BANG_TURN             1  // Routine_2 of Em10_mv0c: turn to the heading
+#define EM10_BANG_MOTION_START     2  // start a room motion
+#define EM10_BANG_MOTION           3  // loop it
+#define EM10_BANG_END              4  // finished
+#define EM10_LUNGE_FALL            1  // Routine_2 of Em10_mv0d: lunging
+#define EM10_LUNGE_END             2  // lie down
+#define EM10_APPROACH_TURN         1  // Routine_2 of Em10_mv0e: turning motion
+#define EM10_APPROACH_STEP_START   2  // start the second motion
+#define EM10_APPROACH_STEP         3  // closing in
+#define EM10_SPRAY_PLAY            1  // Routine_2 of Em10_mv10: motion 17
+#define EM10_SCE_WAIT_HOLD         1  // Routine_2 of Em10_mv11: hold the room motion
+#define EM10_FLINCH_BEND           1  // Routine_2 of Em10_dm00: tilt the torso
+#define EM10_FLINCH_RECOVER        2  // tilt back
+#define EM10_FLINCH_END            3  // pick the next routine
+#define EM10_KNOCKBACK_PLAY        1  // Routine_2 of Em10_dm01: stagger
+#define EM10_KNOCKBACK_END         2  // finished
+#define EM10_CUT_STAGGER           1  // Routine_2 of Em10_dm02: stagger and split
+#define EM10_CUT_SPLIT             2  // finish as a crawler
+#define EM10_DM03_PLAY             1  // Routine_2 of Em10_dm03: stagger
+#define EM10_DM03_END              2  // finished
+#define EM10_SLIDE_MOVE            1  // Routine_2 of Em10_dm04: sliding
+#define EM10_SLIDE_SQUASH_START    2  // never entered
+#define EM10_SLIDE_SQUASH          3  // never entered
+#define EM10_SLIDE_UNSQUASH_START  4  // never entered
+#define EM10_SLIDE_UNSQUASH        5  // never entered
+#define EM10_SLIDE_END             6  // back to walking
+#define EM10_FALL_PLAY             1  // Routine_2 of Em10_dm05: motion 1
+#define EM10_FALL_END              2  // finished
+#define EM10_CRAWL_DM_PLAY         1  // Routine_2 of Em10_dm06: motion 6
+#define EM10_CRAWL_DM_END          2  // resume crawling
+#define EM10_TILT_BEND             1  // Routine_2 of Em10_dm07: tilt the torso
+#define EM10_TILT_RECOVER          2  // tilt back
+#define EM10_TILT_END              3  // finish the motion
+#define EM10_STAGGER_PLAY          1  // Routine_2 of Em10_dm08: stagger
+#define EM10_STAGGER_END           2  // finished
+#define EM10_DIE_PLAY              1  // Routine_2 of Em10_die00, die01 and die04: death motion
+#define EM10_DIE_END               2  // go to EM_R0_DEAD
+#define EM10_DIE02_STAGGER         1  // Routine_2 of Em10_die02: stagger
+#define EM10_DIE02_CHOOSE          2  // walk on or fall
+#define EM10_DIE02_FALL            3  // falling
+#define EM10_DIE02_END             4  // go to EM_R0_DEAD
+#define EM10_DIE02_WALK_START      5  // start walking headless
+#define EM10_DIE02_WALK            6  // walking headless
+#define EM10_DIE03_FALL            1  // Routine_2 of Em10_die03: falling
+#define EM10_DIE03_END             2  // go to EM_R0_DEAD
+#define EM10_DIE03_WALK_START      3  // start walking headless
+#define EM10_DIE03_WALK            4  // walking headless
+#define EM10_DIE05_FIRST           1  // Routine_2 of Em10_die05: first motion
+#define EM10_DIE05_SECOND          2  // second motion
+#define EM10_DIE05_END             3  // go to EM_R0_DEAD
+#define EM10_SCE_HOLD_PLAY         1  // Routine_2 of Em10_sce00
+#define EM10_SCE_WALK_LOOP         1  // Routine_2 of Em10_sce01
+#define EM10_SCE_LUNGE_JUMP        1  // Routine_2 of Em10_sce02: lunge
+#define EM10_SCE_LUNGE_GRAB_START  2  // take hold of the actor
+#define EM10_SCE_LUNGE_GRAB        3  // holding
+#define EM10_SCE_LUNGE_END         4  // go to EM10_SCE_FEED
+#define EM10_SCE_FEED_SIT          1  // Routine_2 of Em10_sce03: getting down
+#define EM10_SCE_FEED_LOOP_START   2  // start a feeding motion
+#define EM10_SCE_FEED_LOOP         3  // feeding
+#define EM10_SCE_FEED_NEXT         4  // restart
+#define EM10_SCE_BURST_FALL        1  // Routine_2 of Em10_sce04: fall
+#define EM10_SCE_BURST_END         2  // go to EM_R0_DEAD
+
+#define EM10_DEAD_TWITCH           1  // Routine_1 of EM_R0_DEAD: twitch motion
+#define EM10_DEAD_TWITCH_END       2  // pick a short wait
+#define EM10_DEAD_TWITCH_WAIT      3  // short wait
+#define EM10_DEAD_SLOW_WAIT        4  // wait before a slow twitch
+#define EM10_DEAD_SLOW_TWITCH      5  // slow twitch motion
+#define EM10_DEAD_SLOW_END         6  // pick a long wait
+#define EM10_DEAD_REST             7  // lie still
+#define EM10_DEAD_SHADOW           8  // grow the shadow, then rest
+#define EM10_DEAD_MOTION_PLAY      10 // play the death motion
+#define EM10_DEAD_RESTART          11 // restart from step 0
+
+#define EM10_PLDM_STAND            0  // Routine_1 of the bitten player: upright zombie, + Cdir_ck
+#define EM10_PLDM_CRAWL            2  // crawler, + Cdir_ck
+#define EM10_PLDM_GRAB             1  // Routine_2 of Em10_pldm00 and Em10_pldm02: grabbed
+#define EM10_PLDM_HOLD_START       2  // start the hold motion
+#define EM10_PLDM_HOLD             3  // held
+#define EM10_PLDM_BREAK_START      4  // start breaking free; Em10_mv03 stores this
+#define EM10_PLDM_BREAK            5  // breaking free
+#define EM10_PLDM_END              6  // Em10_pldm00: return control
+#define EM10_PLDM_FINISH_START     6  // Em10_pldm02: start motion 9
+#define EM10_PLDM_FINISH           7  // Em10_pldm02: motion 9
+#define EM10_PLDM_CRAWL_END        8  // Em10_pldm02: return control
+
+#define EM10_PLDIE_BITE            1  // Routine_2 of Em10_pldie00: death motion
+#define EM10_PLDIE_LOOP_START      2  // start the next motion
+#define EM10_PLDIE_LOOP            3  // loop it
+#define EM10_PLDIE_PAUSE_START     4  // start a pause
+#define EM10_PLDIE_PAUSE           5  // paused
+#define EM10_PLDIE_END             6  // stores PL_R0_DEAD
+
+#define EM10_SCE0_BANG_DIR_MASK  ANGLE_MASK                             // Sce_free0: heading Em10_mv0c turns to
+#define EM10_SCE0_RELEASE        0x0001                                 // Sce_free0, set by the script: releases Em10_mv11
+#define EM10_SCE0_BANG_ALT       0x4000                                 // Sce_free0: Em10_mv0c uses the alternate bang motions
+#define EM10_SCE0_BANG           0x8000                                 // Sce_free0: bang without the alternate motions
+#define EM10_SCE0_BANG_MASK      (EM10_SCE0_BANG | EM10_SCE0_BANG_ALT)  // either bit: a solid hit while walking starts Em10_mv0c
+#define EM10_SCE1_BANGING        0x4000                                 // Sce_free1, set by Em10_mv0c while it runs
+#define EM10_SCE1_IMPACT         0x8000                                 // Sce_free1: impact frame (EM10_SEQ_HEAD_ESP), polled by rooms for the sound
+
+#define TYPE_ZON_CRAWL      (1 << 0)               // Type: crawler; odd sub-types take Em10_Move_type01
+#define TYPE_ZON_EASY_DOWN  (1 << 6)               // Type: knocked down at Dm_cnt <= 0x17, not 0 (bar ITEM_01); Em10_dm00 never refills Dm_cnt
+#define TYPE_ZON_FIRE_FLG   (1 << 7)               // Type: burning
+#define TYPE_ZON_CRAWL_LIE  1                      // sub-type: crawler lying in wait (Em10_mv09)
+#define TYPE_ZON_AO         (EM_TYPE_SCE_FLG | 2)  // dormant, motion 22
+#define TYPE_ZON_CRAWL_MOVE 3                      // sub-type: crawler already crawling (Em10_mv04)
+#define TYPE_ZON_UTU        (EM_TYPE_SCE_FLG | 4)  // dormant, motion 23
+#define TYPE_ZON_AODIE      (EM_TYPE_SCE_FLG | 5)  // TYPE_ZON_AO with Life -1
+#define TYPE_ZON_WALK       6                      // sub-type: starts walking (Em10_mv01)
+#define TYPE_ZON_UTUDIE     (EM_TYPE_SCE_FLG | 7)  // TYPE_ZON_UTU with Life -1
+#define TYPE_ZON_EAT        8                      // sub-type: feeding (Em10_mv0a)
+#define TYPE_ZON_SCE_WAIT   0xA                    // sub-type: waiting for the script (Em10_mv11)
+
+#define EM10_SEQ_HEAD_ESP   0x00010000             // frame word: feeding motions spawn an effect at the head; Em10_mv0c copies it to Sce_free1 bit 15
 
 #ifdef OVL_23
 #define EM_MAIN        Em210
@@ -88,22 +269,7 @@ typedef struct EM10_FREE
     SHORT U_pos_z;        // torn arm: anchor z, half the arm end's z in the player's root space
 } EM10_FREE;
 
-struct SPL_FREE_WORK
-{
-    SHORT Dest_x;          // unused
-    SHORT Dest_z;          // unused
-    USHORT Move_flg;       // unused
-    UCHAR Spl_dummy000;    // unused
-    UCHAR Spl_dummy001;    // unused
-    ULONG ll;              // unused
-    ULONG em_ll;           // unused
-    ULONG Spl_dummy00;     // unused
-    ULONG Spl_dummy01;     // unused
-    ULONG Spl_dummy02;     // unused
-    ULONG Spl_dummy03;     // unused
-};
-
-#define EF(p) ((EM10_FREE*)ENEMY_FREE(p))  // EM10_FREE of the zombie p
+#define EF(p) ((EM10_FREE*)EmFree(p))      // EM10_FREE of the zombie p
 
 /*
     per-frame update of a zombie: sets Dest_x/Dest_z with Root_ck toward the player
@@ -177,8 +343,8 @@ static VOID Em10_mv00_br(ENEMY_WORK* pEm);
 static VOID Em10_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    play the enemy SE numbered by the top nibble of the current sequence word when bit
-    0x8000000 is set and the number is 0 or 1; called by Em10_mv01 and Em10_mv02 before
+    play the enemy SE numbered by MoveEmSeNo when the current frame word has SEQ_EM_SE
+    and the number is 0 or 1; called by Em10_mv01 and Em10_mv02 before
     they skip a motion frame
 
     pEm   zombie work
@@ -249,7 +415,7 @@ static VOID Em10_mv03_br(ENEMY_WORK* pEm);
 static VOID Em10_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    crawler: start the bite (Routine_1 1) and hold the player when it is not held,
+    crawler: start the bite (EM10_R1_CRAWL_BITE) and hold the player when it is not held,
     under 1300 away, on the same floor and just to one side of the facing; a side is
     skipped when EM10_EF_ARM_L / EM10_EF_ARM_R is set
 
@@ -336,7 +502,7 @@ static VOID Em10_mv08_br(ENEMY_WORK* pEm);
 static VOID Em10_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    lying crawler: start the bite (Routine_1 1) and hold the player when it is not
+    lying crawler: start the bite (EM10_R1_CRAWL_BITE) and hold the player when it is not
     held, under 1300 away, within 0x200 of the facing, in sight and on the same floor
 
     pEm   zombie work
@@ -344,7 +510,7 @@ static VOID Em10_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_mv09_br(ENEMY_WORK* pEm);
 
 /*
-    set motion 23 once, then hold in Routine_2 1
+    set motion 23 once, then hold in EM10_LIE_HOLD
 
     pEm   zombie work
     Kan   not used
@@ -361,9 +527,9 @@ static VOID Em10_mv0a_br(ENEMY_WORK* pEm);
 
 /*
     feeding: loop random motions 18 to 20, spawning an effect at the head on frames
-    flagged 0x10000, until EM_TYPE_SCE_FLG clears; then stand up and go to Em10_mv01.
-    Entered at Routine_2 6 it first plays the stand-up motion reversed while turning
-    toward the player
+    flagged EM10_SEQ_HEAD_ESP, until EM_TYPE_SCE_FLG clears; then stand up and go to
+    Em10_mv01. Entered at EM10_FEED_SIT_START it first plays the stand-up motion reversed while
+    turning toward the player
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -400,7 +566,7 @@ static VOID Em10_mv0c_br(ENEMY_WORK* pEm);
 /*
     turn to the heading in Sce_free0 & 0xFFF, then loop a motion from the room's motion
     tables for 60 to 187 frames and go to Em10_mv01; Sce_free1 bit 14 is set while
-    running, bit 15 on frames whose sequence word has 0x10000
+    running, bit 15 on frames whose frame word has EM10_SEQ_HEAD_ESP
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -427,7 +593,7 @@ static VOID Em10_mv0d_br(ENEMY_WORK* pEm);
 static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    during the second motion of Em10_mv0e (Routine_2 3, Move_cnt under 11), start the
+    during the second motion of Em10_mv0e (EM10_APPROACH_STEP, Move_cnt under 11), start the
     bite (Em10_mv03) and hold the player when it is not held, under 1300 away, on the
     same floor, not Id 15 and just to one side of the facing; a side is skipped when
     EM10_EF_ARM_L / EM10_EF_ARM_R is set
@@ -474,7 +640,7 @@ static VOID Em10_mv10_br(ENEMY_WORK* pEm);
 
 /*
     play motion 17, spawning an effect at the head with SE 5 on frame 10; when it ends
-    return to Routine_1 0 and set Ude_lock to 60
+    return to EM10_R1_STAND and set Ude_lock to 60
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -492,7 +658,7 @@ static VOID Em10_mv11_br(ENEMY_WORK* pEm);
 /*
     hold motion 0 of the room's motion tables until Sce_free0 bit 0 is set, play it
     through applying its speed, then clear DAMAGE_CNT_HOLD, EM_TYPE_SCE_FLG and SC_AT
-    and stand up (Em10_mv06, Routine_2 6)
+    and stand up (Em10_mv06, EM10_DOWN_GETUP_START)
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -504,7 +670,7 @@ static VOID Em10_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     hit handling: release a player held by this zombie; crawlers use Em10_haidm, a
     zombie getting up Em10_dm07. Knock the zombie down (Em10_mv06) when Dm_cnt has run
     out; a downed zombie gets the damage-id visuals and stands up. Otherwise may tear
-    off an arm, then dispatch Em10_dm[Routine_1 - 1][Damage_no]
+    off an arm, then dispatch Em10_dm[Routine_1 - ITEM_01][Damage_no]
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -591,7 +757,7 @@ static VOID Em10_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     reaction to the part recorded in pDamage_work: a hit on part 3 or 6 sets Damage_no
     to 3 (Em10_dm05 from the next frame); otherwise spawn an effect there and slide
     along the recorded heading with shrinking speed, then go to Em10_mv01 or
-    Em10_mv02. Routine_2 steps 2 to 5 are never entered
+    Em10_mv02. EM10_SLIDE_SQUASH_START to EM10_SLIDE_UNSQUASH are never entered
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -625,7 +791,7 @@ static VOID Em10_dm06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     hit while getting up: keep the motion and tilt the torso in two phases with the hit
     effect and damage-id visuals (negative life is raised to 0 with an extra effect).
-    On the first step Old_r is copied to Next_r when its Routine_0 is 1; when the
+    On the first step Old_r is copied to Next_r when its Routine_0 is EM_R0_MOVE; when the
     motion ends Next_r is restored with Routine_2 + 1 and the standing hitbox returns
 
     pEm   zombie work
@@ -648,7 +814,7 @@ static VOID Em10_dm08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     death handling: count the kill once, release a held player and, on the first step,
     set PARTS_BE_CUT_CK on parts 3, 4, 6, 7 and 8. Crawlers use Em10_haidie, a zombie
     getting up Em10_die05; a downed one gets the damage-id visuals and goes to
-    Em10_Dead step 9; otherwise dispatch Em10_die[Routine_1 - 1][Damage_no]
+    Em10_Dead at EM10_R1_DEAD_MOTION; otherwise dispatch Em10_die[Routine_1 - ITEM_01][Damage_no]
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -721,7 +887,7 @@ static VOID Em10_die04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_die05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    scenario state (Routine_0 8): dispatch through Em10_sce by Routine_1
+    scenario state (EM10_R0_SCENARIO): dispatch through Em10_sce by Routine_1
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -749,7 +915,7 @@ static VOID Em10_sce01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     lunge at the actor G.pEnemy[Sce_free3] until motion frame 17, then play motion 24
-    while putting that actor into the scenario routine (SplRoutine 4, 0x20) with this
+    while putting that actor into the scenario routine (PL_R0_SCENARIO, PL_R1_SCE_ZOMBIE_BITE) with this
     zombie's sub-motion 1 tables; continues at the feeding step of Em10_sce03
 
     pEm   zombie work
@@ -761,7 +927,7 @@ static VOID Em10_sce02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     play the stand-up motion reversed while turning to the actor G.pEnemy[Sce_free3],
     then loop random feeding motions, spawning an effect at the head on frames flagged
-    0x10000
+    EM10_SEQ_HEAD_ESP
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -779,8 +945,8 @@ static VOID Em10_sce03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_sce04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    corpse state (Routine_0 7, steps in Routine_1): set Life to -1, recolour and grow
-    the shadow, then rest at once or (1 in 3) twitch for a while first; step 9 plays a
+    corpse state (EM_R0_DEAD, steps in Routine_1): set Life to -1, recolour and grow
+    the shadow, then rest at once or (1 in 3) twitch for a while first; EM10_R1_DEAD_MOTION plays a
     death motion and restarts. A burning corpse darkens, one in water rises and bobs
 
     pEm   zombie work

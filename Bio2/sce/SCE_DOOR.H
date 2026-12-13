@@ -20,7 +20,7 @@
 #define REVERSE2 3      // as REVERSE, alternate model
 #define UP       4      // lift up
 #define DOWN     5      // lift down
-#define NO_DOOR  6      // no door cutscene
+#define NO_DOOR  6      // no door cutscene; no US room script uses it
 
 // Door_type flag, OR'ed with a DOOR_TYPE value
 // @scd DOOR_FLAG enum

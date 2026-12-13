@@ -13,6 +13,7 @@
 #define LINE_SCR_H
 
 #include "TYPES.H"
+#include "VIDEO.H"
 
 #include <LIBGPU.H>
 
@@ -25,7 +26,7 @@ typedef struct LINE_SCR
     ULONG Keep_tag0;            // Null_prim tag saved by line_mode_set; line_scr_end links it after the chain tail
     ULONG* pPrim_keep0;         // chain tail: Null_prim, then the last move chained by line_trans
     ULONG* pOt;                 // ordering table slot selected by line_mode_set
-    DR_MOVE Line_move[2][240];  // per-line move primitives, one set per draw buffer
+    DR_MOVE Line_move[2][SCREEN_Y];  // per-line move primitives, one set per draw buffer
     ULONG Null_prim[2];         // per-buffer empty primitive that heads the chain
 } LINE_SCR;
 

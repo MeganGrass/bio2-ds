@@ -14,6 +14,7 @@
 #define EM_SUB_TU_DIRECTION_CK_SHORT_ARGS    // Direction_ck takes SHORT arguments in this unit
 #include "EM36.H"
 #include <LIBGS.H>
+#include "MATRIX.H"
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
@@ -31,7 +32,7 @@
 #include "PL\PL_BE.H"
 #include "PL\PL_ID.H"
 
-#define EF      ((EM36_FREE*)ENEMY_FREE(pEm))    // work variables in the enemy's Free[] area
+#define EF      ((EM36_FREE*)EmFree(pEm))        // work variables in the enemy's Free[] area
 #define EF_T1S  (*(SCHAR*)&EF->T1)               // EF->T1 as a signed byte
 
 static SHORT Em36_pos_y;                        // parts[0] Pos_y saved when the Em36_mv02 sequence starts
@@ -102,14 +103,14 @@ static USHORT Em2b_life_easy_flg40 = 0xC8;      // Em2b life, easy, SYS_WESTERN_
 // Routine_0 handlers
 static CODE_PTR Em36_routine_0[8] =
 {
-    &Em36_Init,       // 0 //
-    &Em36_Move,       // 1 //
-    &Em36_Damage,     // 2 //
-    &Em36_Die,        // 3 //
-    &Em36_Scenario,   // 4 //
+    &Em36_Init,       // EM_R0_INIT //
+    &Em36_Move,       // EM_R0_MOVE //
+    &Em36_Damage,     // EM_R0_DAMAGE //
+    &Em36_Die,        // EM_R0_DIE //
+    &Em36_Scenario,   // EM_R0_SCENARIO //
     0,                // 5 //
     0,                // 6 //
-    &Em36_Dead        // 7 //
+    &Em36_Dead        // EM_R0_DEAD //
 };
 // eye polygon lists (count, then polygon indices): Me3 for Texture_Move_GT3, Me4 for Texture_Move_GT4
 static UCHAR Em36_Me3_0[10] =
@@ -162,32 +163,32 @@ static CODE_PTR Em36_Move_type[1] = { &Em36_Move_type00 };
 // branch checks by move number (Routine_1)
 static CODE_PTR Em36_mv_br_type00[5] =
 {
-    &Em36_mv00_br,   // 0 //
-    &Em36_mv01_br,   // 1 //
-    &Em36_mv02_br,   // 2 //
-    &Em36_mv03_br,   // 3 //
-    &Em36_mv04_br    // 4 //
+    &Em36_mv00_br,   // EM36_R1_IDLE //
+    &Em36_mv01_br,   // EM36_R1_ADVANCE //
+    &Em36_mv02_br,   // EM36_R1_OPENING //
+    &Em36_mv03_br,   // EM36_R1_RETREAT //
+    &Em36_mv04_br    // EM36_R1_BITE //
 };
 // moves by move number (Routine_1)
 static CODE_PTR Em36_mv_type00[5] =
 {
-    &Em36_mv00,   // 0 //
-    &Em36_mv01,   // 1 //
-    &Em36_mv02,   // 2 //
-    &Em36_mv03,   // 3 //
-    &Em36_mv04    // 4 //
+    &Em36_mv00,   // EM36_R1_IDLE //
+    &Em36_mv01,   // EM36_R1_ADVANCE //
+    &Em36_mv02,   // EM36_R1_OPENING //
+    &Em36_mv03,   // EM36_R1_RETREAT //
+    &Em36_mv04    // EM36_R1_BITE //
 };
 // tentacle routine words [row][random column]; row from Timer2 (Em36_mv00) or Timer3 (Em36_mv03), 0 when the player is near
 static ULONG Em36_mv03_set_tbl[8][2] =
 {
-    { 0x301, 0x301 },   // 0 //
-    { 0xD01, 0xD01 },   // 1 //
-    { 0x301, 0x301 },   // 2 //
-    { 0xD01, 0x301 },   // 3 //
-    { 0xD01, 0x301 },   // 4 //
-    { 0xD01, 0xD01 },   // 5 //
-    { 0xD01, 0xD01 },   // 6 //
-    { 0x301, 0xD01 }    // 7 //
+    { EM36_TENT_STRIKE_WORD, EM36_TENT_STRIKE_WORD },   // 0 //
+    { EM36_TENT_GRAB_WORD,   EM36_TENT_GRAB_WORD   },   // 1 //
+    { EM36_TENT_STRIKE_WORD, EM36_TENT_STRIKE_WORD },   // 2 //
+    { EM36_TENT_GRAB_WORD,   EM36_TENT_STRIKE_WORD },   // 3 //
+    { EM36_TENT_GRAB_WORD,   EM36_TENT_STRIKE_WORD },   // 4 //
+    { EM36_TENT_GRAB_WORD,   EM36_TENT_GRAB_WORD   },   // 5 //
+    { EM36_TENT_GRAB_WORD,   EM36_TENT_GRAB_WORD   },   // 6 //
+    { EM36_TENT_STRIKE_WORD, EM36_TENT_GRAB_WORD   }    // 7 //
 };
 // stagger points per hit type, indexed by Routine_1 - 1
 static UCHAR Em36_Dm_cnt[18] =
@@ -698,10 +699,10 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
         Dir = 0;
         pEm->pEnemy_ptr = (ULONG*)&G.Player;
         Rot_neck_em_n(pEm, pEm->Cdir_y, &Dir);
-        Dir &= 0xFFF;
-        if (Dir > 0x800)
+        Dir &= ANGLE_MASK;
+        if (Dir > ANGLE_180)
         {
-            Dir -= 0xFFF;    // 0xFFF, not 0x1000
+            Dir -= ANGLE_MASK;    // 0xFFF, not 0x1000
         }
         pP_ptr = pEm->pSin_parts_ptr + 1;
         pP_ptr->Cdir_y += Dir;
@@ -727,7 +728,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PARTS_W* pO_ptr;    // its parent part
     SVECTOR Sv;         // unused; reserves a stack slot
     MATRIX M;           // unused; reserves a stack slot
-    *(LONG*)&pEm->Routine_0 = 1;
+    *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_IDLE, RNO_INIT);
 
     pEm->Damage_flg = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
@@ -760,13 +761,13 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr = pEm->pSin_parts_ptr + 1;
     pEm->Neck_flg = NECK_FLG_DISABLE;
     pEm->Neck_no = 1;
-    // neck turn work read by Rot_neck_em_n: [0] yaw offset, [2] turn step, [4] yaw limit
-    pP_ptr->Free[0] = 0;
-    pP_ptr->Free[1] = 0;
-    pP_ptr->Free[2] = 8;
-    pP_ptr->Free[3] = 8;
-    pP_ptr->Free[4] = 0xD4;
-    pP_ptr->Free[5] = 0xD4;
+    // neck turn work read by Rot_neck_em_n: N_rot_y yaw offset, Add_dir_y turn step, L_rot_y yaw limit
+    PartsNeck(pP_ptr)->N_rot_y = 0;
+    PartsNeck(pP_ptr)->N_rot_z = 0;
+    PartsNeck(pP_ptr)->Add_dir_y = 8;
+    PartsNeck(pP_ptr)->Add_dir_z = 8;
+    PartsNeck(pP_ptr)->L_rot_y = 0xD4;
+    PartsNeck(pP_ptr)->L_rot_z = 0xD4;
 
     EF->Kuchi_r0 = 0;
     EF->Kuchi_r1 = 0;
@@ -835,7 +836,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     Kage_work_set(&pEm->pKage_work, 0, 0xFA00FA0, 0, &pEm->pSin_parts_ptr->Workm.t[0]);
 
-    pEm->pSin_parts_ptr->Be_flg |= 0x4000;
+    pEm->pSin_parts_ptr->Be_flg |= PARTS_BE_NO_DRAW;
     if (!G.pEnemy[3]->Pos_y)
     {
         G.pFree_work = (UCHAR*)G5a_Jh_init(pEm, (ULONG)G.pFree_work);
@@ -845,7 +846,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pP_ptr = pEm->pSin_parts_ptr + 2;
     pO_ptr = pEm->pSin_parts_ptr;
-    pP_ptr->Be_flg = 1;
+    pP_ptr->Be_flg = PARTS_BE_PRESENT;
 
     pP_ptr->pSuper = (ULONG*)&pO_ptr->Workm;
     pP_ptr->pOya_parts = (ULONG*)pO_ptr;
@@ -855,7 +856,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pP_ptr = pEm->pSin_parts_ptr + 3;
     pO_ptr = pEm->pSin_parts_ptr;
-    pP_ptr->Be_flg = 1;
+    pP_ptr->Be_flg = PARTS_BE_PRESENT;
     pP_ptr->pSuper = (ULONG*)&pO_ptr->Workm;
     pP_ptr->pOya_parts = (ULONG*)pO_ptr;
     pP_ptr->Pos_x = 800;
@@ -864,7 +865,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pP_ptr = pEm->pSin_parts_ptr + 4;
     pO_ptr = pEm->pSin_parts_ptr + 2;
-    pP_ptr->Be_flg = 1;
+    pP_ptr->Be_flg = PARTS_BE_PRESENT;
     pP_ptr->pSuper = (ULONG*)&pO_ptr->Workm;
     pP_ptr->pOya_parts = (ULONG*)pO_ptr;
     pP_ptr->Pos_x = 1698;
@@ -872,7 +873,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr->Pos_z = 0;
 
     pP_ptr = pEm->pSin_parts_ptr + 5;
-    pP_ptr->Be_flg = 1;
+    pP_ptr->Be_flg = PARTS_BE_PRESENT;
     pP_ptr->pSuper = (ULONG*)&pO_ptr->Workm;
     pP_ptr->pOya_parts = (ULONG*)pO_ptr;
     pP_ptr->Pos_x = 1432;
@@ -880,7 +881,7 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pP_ptr->Pos_z = 1023;
 
     pP_ptr = pEm->pSin_parts_ptr + 6;
-    pP_ptr->Be_flg = 1;
+    pP_ptr->Be_flg = PARTS_BE_PRESENT;
     pP_ptr->pSuper = (ULONG*)&pO_ptr->Workm;
     pP_ptr->pOya_parts = (ULONG*)pO_ptr;
     pP_ptr->Pos_x = 1430;
@@ -892,19 +893,19 @@ static VOID Em36_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0;
     Sa_parts_allmv(pEm, pP_ptr);
 
-    pEm->Routine_1 = 2;
+    pEm->Routine_1 = EM36_R1_OPENING;
 }
 
 static VOID Em36_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    Em36_Move_type[pEm->Type & 0x3F](pEm, Kan, Seq);
+    Em36_Move_type[pEm->Type & EM_TYPE_MOVE_MASK](pEm, Kan, Seq);
 }
 
 static VOID Em36_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if ((EF->Etc_flg & (EM36_ETC_ROUTINE_BUSY | EM36_ETC_DYING)) == EM36_ETC_DYING)
     {
-        *(LONG*)&pEm->Routine_0 = 3;
+        *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_DIE, RNO_INIT, RNO_INIT);
         return;
     }
 
@@ -923,7 +924,7 @@ static VOID Em36_mv00_br(ENEMY_WORK* pEm)
 
     if (pEm->Pos_x > 9000 && LL < 6000 && !Ck && !G.Player.Damage_cnt && G.Player.Life <= 0 && !(EF->Etc_flg & EM36_ETC_DYING))
     {
-        *(LONG*)&pEm->Routine_0 = 0x401;
+        *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_BITE, RNO_INIT);
         Pl_life_down(500, 0);
         G.Player.Damage_cnt |= DAMAGE_CNT_HOLD;
         EF->Kuchi_r0 = 4;
@@ -940,9 +941,9 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     UCHAR Ok_num;      // entries in Ok_no
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, 31);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_IDLE_LOOP;
 
         pEm->Timer0 = (Rnd() & 0x1F) + 120;
         pEm->Timer3 = 0;
@@ -968,7 +969,7 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (Ok_num == 4)
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_ADVANCE, RNO_INIT);
                 break;
             }
             pEm->Timer3 = 1;
@@ -981,7 +982,7 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer2 = 0;
         }
 
-    case 1:
+    case EM36_IDLE_LOOP:
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
             if (Rnd() & 3)
@@ -1048,26 +1049,26 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!Ok_num)
         {
-            *(LONG*)&pEm->Routine_0 = 0x301;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_RETREAT, RNO_INIT);
 
             if ((Rnd() & 3) && pEm->Pos_x < 10000)
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_ADVANCE, RNO_INIT);
             }
 
             if (pEm->L_pl > 10000)
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_ADVANCE, RNO_INIT);
             }
 
             if (pEm->Pos_x > 9000 && !(Rnd() & 1))
             {
-                *(LONG*)&pEm->Routine_0 = 0x301;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_RETREAT, RNO_INIT);
             }
 
             if (pEm->Pos_x < 7000 && !(Rnd() & 1))
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_ADVANCE, RNO_INIT);
             }
         }
     }
@@ -1092,51 +1093,51 @@ static VOID Em36_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 5, 0, 31);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_ADV_MOVE;
 
-        Em36_set_em37_all(0xB01);
+        Em36_set_em37_all(SetActorState(EM_R0_MOVE, EM37_R1_SWING, RNO_INIT));
 
         Snd_se_enem(10, pEm);
 
         pEm->Timer3 = (Rnd() >> (Rnd() & 3)) & 3;
 
-    case 1:
+    case EM36_ADV_MOVE:
         if (!pEm->Move_cnt)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], 0xB01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], SetActorState(EM_R0_MOVE, EM37_R1_SWING, RNO_INIT));
         }
 
         if (pEm->Move_cnt == 7)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], 0xB01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], SetActorState(EM_R0_MOVE, EM37_R1_SWING, RNO_INIT));
         }
 
         if (pEm->Move_cnt == 10)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], 0xB01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], SetActorState(EM_R0_MOVE, EM37_R1_SWING, RNO_INIT));
         }
 
         if (pEm->Move_cnt == 15)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], 0xB01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], SetActorState(EM_R0_MOVE, EM37_R1_SWING, RNO_INIT));
         }
 
         if (pEm->Move_cnt == 55)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], 0x70B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_SHAKE));
 
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], 0x70B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_SHAKE));
 
             Snd_se_enem(9, pEm);
         }
 
         if (pEm->Move_cnt == 61)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], 0x70B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_SHAKE));
 
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], 0x70B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_SHAKE));
         }
 
         if (pEm->Move_cnt == 90)
@@ -1155,34 +1156,34 @@ static VOID Em36_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 2:
+    case EM36_ADV_END_INIT:
         SetMove(pEm, 2, 0, 31);
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = EM36_ADV_END;
 
         Snd_se_enem(10, pEm);
 
-    case 3:
+    case EM36_ADV_END:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         if (pEm->Move_cnt == 85)    // ends on frame 85, not on the JointMove result
         {
-            *(LONG*)&pEm->Routine_0 = 1;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_IDLE, RNO_INIT);
 
             EF->Etc_flg &= ~EM36_ETC_ROUTINE_BUSY;
         }
 
         if (pEm->Move_cnt == 25)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], 0x90B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][0], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_REGROW));
 
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], 0x90B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][2], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_REGROW));
 
             Snd_se_enem(9, pEm);
         }
         if (pEm->Move_cnt == 15)
         {
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], 0x90B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][1], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_REGROW));
 
-            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], 0x90B01);
+            Em36_set_em37_1set(Em36_mv01[pEm->Timer3][3], SetActorState(EM_R0_MOVE, EM37_R1_SWING, EM37_SWING_REGROW));
         }
     }
 }
@@ -1201,7 +1202,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 1, 0, 31);
         pEm->Neck_flg &= ~NECK_FLG_LOCK_BODY_YAW;
         pP_ptr = pEm->pSin_parts_ptr + 2;
@@ -1212,7 +1213,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Sce_free0 & 1)
         {
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM36_OPEN_TENT_OUT;
             pEm->Be_flg &= ~EM_BE_DYING;
 
             pEm->Pos_x = -9000;
@@ -1230,27 +1231,27 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 1:
+    case EM36_OPEN_TENT_OUT:
         pEm->Timer0++;
 
         if (pEm->Timer0 == 10)
         {
             pKem = pG->pEnemy[3];
-            pKem->Routine_2 = 1;
+            pKem->Routine_2 = EM37_BOOT_START;
             pP_ptr = pKem->pSin_parts_ptr;
             pP_ptr->Size_x = 0;
         }
         if (pEm->Timer0 == 30)
         {
             pKem = pG->pEnemy[5];
-            pKem->Routine_2 = 1;
+            pKem->Routine_2 = EM37_BOOT_START;
             pP_ptr = pKem->pSin_parts_ptr;
             pP_ptr->Size_x = 0;
         }
         if (pEm->Timer0 == 40)
         {
             pKem = pG->pEnemy[6];
-            pKem->Routine_2 = 1;
+            pKem->Routine_2 = EM37_BOOT_START;
             pP_ptr = pKem->pSin_parts_ptr;
             pP_ptr->Size_x = 0;
 
@@ -1259,16 +1260,16 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 == 90)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM36_OPEN_SLIDE;
 
             pKem = pG->pEnemy[3];
-            pKem->Routine_2 = 6;
+            pKem->Routine_2 = EM37_BOOT_SHAKE;
             pKem = pG->pEnemy[4];
-            pKem->Routine_2 = 6;
+            pKem->Routine_2 = EM37_BOOT_SHAKE;
             pKem = pG->pEnemy[5];
-            pKem->Routine_2 = 6;
+            pKem->Routine_2 = EM37_BOOT_SHAKE;
             pKem = pG->pEnemy[6];
-            pKem->Routine_2 = 6;
+            pKem->Routine_2 = EM37_BOOT_SHAKE;
 
             Snd_se_enem(11, pEm);
 
@@ -1276,7 +1277,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:
+    case EM36_OPEN_SLIDE:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         Add_speedXZ(pEm, 0);
@@ -1284,32 +1285,32 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = pEm->pSin_parts_ptr;
         Ck = pP_ptr->Pos_y - Em36_pos_y;
 
-        Ck = (ULONG)(Ck * 8830) >> 12;    // the cast makes this a logical shift; case 6 shifts arithmetically
+        Ck = (ULONG)(Ck * 8830) >> 12;    // the cast makes this a logical shift; EM36_OPEN_ADVANCE shifts arithmetically
 
         ((SHORT*)pP_ptr[2].pSa_dat_head)[8] = Ck;
 
         break;
 
-    case 3:
+    case EM36_OPEN_MOT3_INIT:
         pEm->Timer0 = 0;
-        pEm->Routine_2 = 4;
+        pEm->Routine_2 = EM36_OPEN_MOT3;
         SetMove(pEm, 3, 0, 31);
 
         Snd_se_enem(9, pEm);
 
-    case 4:
+    case EM36_OPEN_MOT3:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         if (pEm->Timer0 == 30)
         {
             pKem = pG->pEnemy[3];
-            pKem->Routine_2 = 8;
+            pKem->Routine_2 = EM37_BOOT_SHRINK;
             pKem = pG->pEnemy[4];
-            pKem->Routine_2 = 8;
+            pKem->Routine_2 = EM37_BOOT_SHRINK;
             pKem = pG->pEnemy[5];
-            pKem->Routine_2 = 8;
+            pKem->Routine_2 = EM37_BOOT_SHRINK;
             pKem = pG->pEnemy[6];
-            pKem->Routine_2 = 8;
+            pKem->Routine_2 = EM37_BOOT_SHRINK;
 
             Snd_se_enem(0, pEm);
         }
@@ -1318,20 +1319,20 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 == 90)
         {
-            pEm->Routine_2 = 5;
+            pEm->Routine_2 = EM36_OPEN_ATTACK;
             pEm->Timer0 = 0;
 
             Snd_se_enem(10, pEm);
         }
         break;
 
-    case 5:
+    case EM36_OPEN_ATTACK:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         if (pEm->Timer0 == 20)
         {
             pKem = pG->pEnemy[3];
-            *(LONG*)&pKem->Routine_0 = 0x901;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_WHIP, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1339,7 +1340,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 40)
         {
             pKem = pG->pEnemy[4];
-            *(LONG*)&pKem->Routine_0 = 0x901;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_WHIP, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1347,7 +1348,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 45)
         {
             pKem = pG->pEnemy[5];
-            *(LONG*)&pKem->Routine_0 = 0x901;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_WHIP, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1355,7 +1356,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 56)
         {
             pKem = pG->pEnemy[6];
-            *(LONG*)&pKem->Routine_0 = 0x901;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_WHIP, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1364,25 +1365,25 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 == 110)
         {
-            pEm->Routine_2 = 6;
+            pEm->Routine_2 = EM36_OPEN_ADVANCE;
             pEm->Timer0 = 0;
             SetMove(pEm, 4, 0, 31);
 
             pKem = pG->pEnemy[3];
-            pKem->Routine_2 = 7;
+            pKem->Routine_2 = EM37_WHIP_SHAKE;
             pKem = pG->pEnemy[4];
-            pKem->Routine_2 = 7;
+            pKem->Routine_2 = EM37_WHIP_SHAKE;
             pKem = pG->pEnemy[5];
-            pKem->Routine_2 = 7;
+            pKem->Routine_2 = EM37_WHIP_SHAKE;
             pKem = pG->pEnemy[6];
-            pKem->Routine_2 = 7;
+            pKem->Routine_2 = EM37_WHIP_SHAKE;
 
             Snd_se_enem(11, pEm);
         }
 
         break;
 
-    case 6:
+    case EM36_OPEN_ADVANCE:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         Add_speedXZ(pEm, 0);
@@ -1399,42 +1400,42 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 7:
+    case EM36_OPEN_MOT2_INIT:
         pP_ptr = pEm->pSin_parts_ptr + 2;
         ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0;
 
         SetMove(pEm, 2, 0, 31);
-        pEm->Routine_2 = 8;
+        pEm->Routine_2 = EM36_OPEN_MOT2;
 
         pKem = pG->pEnemy[3];
-        pKem->Routine_2 = 9;
+        pKem->Routine_2 = EM37_WHIP_RETRACT;
         pKem = pG->pEnemy[4];
-        pKem->Routine_2 = 9;
+        pKem->Routine_2 = EM37_WHIP_RETRACT;
         pKem = pG->pEnemy[5];
-        pKem->Routine_2 = 9;
+        pKem->Routine_2 = EM37_WHIP_RETRACT;
         pKem = pG->pEnemy[6];
-        pKem->Routine_2 = 9;
+        pKem->Routine_2 = EM37_WHIP_RETRACT;
 
         Snd_se_enem(10, pEm);
 
-    case 8:
+    case EM36_OPEN_MOT2:
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         break;
 
-    case 9:
+    case EM36_OPEN_IDLE_INIT:
         SetMove(pEm, 0, 0, 31);
-        pEm->Routine_2 = 10;
+        pEm->Routine_2 = EM36_OPEN_IDLE;
         pEm->Timer0 = 0;
 
         Snd_se_enem(9, pEm);
 
-    case 10:
+    case EM36_OPEN_IDLE:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         if (pEm->Timer0 == 20)
         {
             pKem = pG->pEnemy[3];
-            *(LONG*)&pKem->Routine_0 = 0xA01;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1442,7 +1443,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 35)
         {
             pKem = pG->pEnemy[5];
-            *(LONG*)&pKem->Routine_0 = 0xA01;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1450,7 +1451,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 40)
         {
             pKem = pG->pEnemy[4];
-            *(LONG*)&pKem->Routine_0 = 0xA01;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1458,7 +1459,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 == 50)
         {
             pKem = pG->pEnemy[6];
-            *(LONG*)&pKem->Routine_0 = 0xA01;
+            *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, RNO_INIT);
 
             Snd_se_enem(0, pEm);
         }
@@ -1467,29 +1468,29 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 == 110)
         {
-            pEm->Routine_2 = 11;
+            pEm->Routine_2 = EM36_OPEN_FLAIL_INIT;
         }
         break;
 
-    case 11:
+    case EM36_OPEN_FLAIL_INIT:
         SetMove(pEm, 2, 0, 31);
-        pEm->Routine_2 = 12;
+        pEm->Routine_2 = EM36_OPEN_FLAIL;
 
         pKem = pG->pEnemy[3];
-        *(LONG*)&pKem->Routine_0 = 0x40A01;
+        *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, EM37_SWAY_ALT_SETUP);
 
         pKem = pG->pEnemy[5];
-        *(LONG*)&pKem->Routine_0 = 0x40A01;
+        *(LONG*)&pKem->Routine_0 = SetActorState(EM_R0_MOVE, EM37_R1_SWAY, EM37_SWAY_ALT_SETUP);
 
         Snd_se_enem(10, pEm);
 
-    case 12:
+    case EM36_OPEN_FLAIL:
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         break;
 
-    case 13:
+    case EM36_OPEN_END_INIT:
         SetMove(pEm, 0, 0, 31);
-        pEm->Routine_2 = 14;
+        pEm->Routine_2 = EM36_OPEN_END;
 
         EF->Kuchi_r0 = 0;
         EF->Kuchi_r1 = 0;
@@ -1498,9 +1499,9 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         Snd_se_enem(9, pEm);
 
-        Em36_set_em37_all(0x601);
+        Em36_set_em37_all(SetActorState(EM_R0_MOVE, EM37_R1_SHRINK, RNO_INIT));
 
-    case 14:
+    case EM36_OPEN_END:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         if ((USHORT)pEm->Timer0-- != 0)    // tests the value before the decrement
@@ -1508,7 +1509,7 @@ static VOID Em36_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             break;
         }
 
-        *(LONG*)&pEm->Routine_0 = 0x101;
+        *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_ADVANCE, RNO_INIT);
 
         pEm->Neck_flg = 0;
 
@@ -1532,9 +1533,9 @@ static VOID Em36_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 2, 0, 31);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_RETREAT_LOOP;
 
         pEm->Timer0 = 0;
         pEm->Timer2 = 0;
@@ -1544,7 +1545,7 @@ static VOID Em36_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer1 = 0;
         pEm->Timer3 = (Rnd() >> (Rnd() & 3)) & 7;
 
-    case 1:
+    case EM36_RETREAT_LOOP:
         if (!*(SCHAR*)&pEm->Timer2)
         {
             pEm->Timer0++;
@@ -1573,7 +1574,7 @@ static VOID Em36_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
-            *(LONG*)&pEm->Routine_0 = 1;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_IDLE, RNO_INIT);
 
             EF->Etc_flg &= ~EM36_ETC_ROUTINE_BUSY;
         }
@@ -1621,14 +1622,14 @@ static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PARTS_W* pP_ptr;    // parts[4] for the effects, then parts[2]
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 9, 0, 7);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_BITE_PLAY;
 
         G.Player.pEnemy_ptr = (ULONG*)pEm;
         Set_base_pos(&G.Player, Kan, Seq, JOINT_FWD);
 
-        *(LONG*)&G.Player.Routine_0 = PL_R0_EM_DIE;
+        *(LONG*)&G.Player.Routine_0 = SetActorState(PL_R0_EM_DIE, PL_R1_EMDM_0, RNO_INIT);
         G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
         G.Player.pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
 
@@ -1638,11 +1639,11 @@ static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Be_flg |= EM_BE_GRAPPLE_OK;
         G.Player.Be_flg |= (EM_BE_DYING | EM_BE_GRAPPLE_OK);
 
-        G.Player.Timer1 = pEm->Cdir_y + 0x800;
+        G.Player.Timer1 = pEm->Cdir_y + ANGLE_180;
 
         Snd_se_enem(6, pEm);
 
-    case 1:
+    case EM36_BITE_PLAY:
         if (pEm->Move_cnt == 10)
         {
             Snd_se_enem(7, pEm);
@@ -1660,19 +1661,19 @@ static VOID Em36_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Null_pos_set(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM36_BITE_CHEW_INIT;
         }
         break;
 
-    case 2:
+    case EM36_BITE_CHEW_INIT:
         SetMove(pEm, 2, 0, 7);
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = EM36_BITE_CHEW;
 
         Snd_se_enem(10, pEm);
 
         pEm->Timer1 = 150;
 
-    case 3:
+    case EM36_BITE_CHEW:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
 
         if (pEm->Timer1)
@@ -1941,7 +1942,7 @@ static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             *(LONG*)&pEm->Routine_0 = pEm->Tmp_routine;
 
-            if (pEm->Routine_0 == 1)
+            if (pEm->Routine_0 == EM_R0_MOVE)
             {
                 Em36_Move(pEm, Kan, Seq);
                 return;
@@ -1978,12 +1979,12 @@ static VOID Em36_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 8, 0, 31);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_STAGGER_PLAY;
         Snd_se_enem(12, pEm);
 
-    case 1:
+    case EM36_STAGGER_PLAY:
         if (pEm->Move_cnt == 15)
         {
             Snd_se_enem(9, pEm);
@@ -1992,7 +1993,7 @@ static VOID Em36_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
-            *(LONG*)&pEm->Routine_0 = 1;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_IDLE, RNO_INIT);
 
             EF->Etc_flg &= ~EM36_ETC_ROUTINE_BUSY;
         }
@@ -2023,7 +2024,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Hit = 0;
 
         Sv.vx = 0;
@@ -2121,7 +2122,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Etc_flg |= EM36_ETC_DYING;
             pEm->Life = 0;
 
-            if (pEm->Routine_0 == 1)
+            if (pEm->Routine_0 == EM_R0_MOVE)
             {
                 Em36_Move(pEm, Kan, Seq);
             }
@@ -2136,7 +2137,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Sce_free0 |= 2;
 
         SetMove(pEm, 6, 0, 31);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_DIE_SPRAY;
 
         Snd_se_enem(10, pEm);
 
@@ -2166,10 +2167,10 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Pad_vib_fade_set(10, 180, 220, 230);
         Pad_vib_fade_set(10, 220, 180, 240);
 
-    case 1:
+    case EM36_DIE_SPRAY:
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM36_DIE_WAIT;
             SetMove(pEm, 7, 0, 31);
             pEm->Timer0 = 250;
         }
@@ -2221,14 +2222,14 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (Ok_num)
             {
-                Em36_set_em37_1set(Ok_no[Rnd() % Ok_num], 0xE01);
+                Em36_set_em37_1set(Ok_no[Rnd() % Ok_num], SetActorState(EM_R0_MOVE, EM37_R1_DEATH, RNO_INIT));
                 Pad_vib_set0(3, 0);
                 Pad_vib_set1(15, 250, 0);
             }
         }
         break;
 
-    case 2:
+    case EM36_DIE_WAIT:
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
             SetMove(pEm, 6, 0, 31);
@@ -2240,7 +2241,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((USHORT)pEm->Timer0-- == 0)
         {
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM36_DIE_DARKEN;
             EF->Etc_flg |= EM36_ETC_CORE_FIXED;
             Em36_core_set_dest(0, 0, 0);
             Em36_core_set_dest(1, 0, 0);
@@ -2248,7 +2249,7 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pQ_ptr[2].Size_x = ONE;
             pQ_ptr[2].Size_y = ONE;
             pQ_ptr[2].Size_z = ONE;
-            pQ_ptr[2].Be_flg |= 0x400;
+            pQ_ptr[2].Be_flg |= PARTS_BE_SCALE_SIZE;
             SetMove(pEm, 10, 0, 31);
             Pad_vib_set1(5, 200, 0);
             Pad_vib_fade_set(200, 200, 0, 5);
@@ -2287,20 +2288,20 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (Ok_num)
             {
-                Em36_set_em37_1set(Ok_no[Rnd() % Ok_num], 0xE01);
+                Em36_set_em37_1set(Ok_no[Rnd() % Ok_num], SetActorState(EM_R0_MOVE, EM37_R1_DEATH, RNO_INIT));
                 Pad_vib_set0(3, 0);
                 Pad_vib_set1(15, 250, 0);
             }
         }
         break;
 
-    case 3:
+    case EM36_DIE_DARKEN:
         if (!(pEm->Timer0 & 1))
         {
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         }
 
-    case 4:
+    case EM36_DIE_SINK:
         if (++pEm->Timer0 & 1)
         {
             pP_ptr = pEm->pSin_parts_ptr;
@@ -2350,14 +2351,14 @@ static VOID Em36_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         ((SHORT*)pP_ptr->pSa_dat_head)[10] += Ck;
         if (((SHORT*)pP_ptr->pSa_dat_head)[10] > 0x1000)
         {
-            pEm->Routine_2 = 5;
+            pEm->Routine_2 = EM36_DIE_DONE;
         }
 
         pP_ptr->Pos_y = 4500 - (((SHORT*)pP_ptr->pSa_dat_head)[10] * 2950) / ONE;
         pEm->Pos_y = 4500 - pP_ptr->Pos_y;
         break;
 
-    case 5:
+    case EM36_DIE_DONE:
         break;
     }
 }
@@ -2399,9 +2400,9 @@ static VOID Em36_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SVECTOR Sv0;    // unused; reserves a stack slot
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, 7);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM36_PLDIE_ALIGN;
 
         G.Status_flg |= STAT_PL_BUSY;
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -2409,7 +2410,7 @@ static VOID Em36_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         SoundEffect(SE_BANK_CORE, SOUND_CORE_PL1, SE_3D, &pEm->Pos_x);
 
-    case 1:
+    case EM36_PLDIE_ALIGN:
         pEm->Pos_x += (pEm->Base_pos_x - pEm->Pos_x) >> 1;
         pEm->Pos_z += (pEm->Base_pos_z - pEm->Pos_z) >> 1;
 
@@ -2418,20 +2419,20 @@ static VOID Em36_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         if (pEm->Move_cnt == 8)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM36_PLDIE_PLAY;
             pEm->Cdir_y = pEm->Timer1;
             SoundEffect(SE_BANK_CORE, SOUND_CORE_PL1, SE_3D, &pEm->Pos_x);
         }
         break;
 
-    case 2:
-        G.Player.Cdir_y += 2048;
+    case EM36_PLDIE_PLAY:
+        G.Player.Cdir_y += ANGLE_180;
         Null_pos_set(pEm, Kan, Seq, JOINT_FWD);
-        G.Player.Cdir_y -= 2048;
+        G.Player.Cdir_y -= ANGLE_180;
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
         {
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM36_PLDIE_DONE;
         }
     }
 }
@@ -2545,7 +2546,7 @@ static VOID Em37_K_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         if (G.Player.Life <= 0 && pEm->Life >= 0)
         {
-            *(LONG*)&pEm->Routine_0 = 0x401;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM36_R1_BITE, RNO_INIT);
             Pl_life_down(500, 0);
             G.Player.Damage_cnt |= DAMAGE_CNT_HOLD;
             EF->Kuchi_r0 = 4;
@@ -2623,10 +2624,10 @@ static VOID Em37_K_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         if (L_pos_ckXZ(&pEm->Atd[1], &G.Player.Pos_x, 1500)
          && (!G.Player.Damage_cnt
-           || (!EF_T1S && G.Player.Life >= 0 && G.Player.Routine_0 == PL_R0_EM_DAMAGE && G.Player.Routine_1 < 2)))
+           || (!EF_T1S && G.Player.Life >= 0 && G.Player.Routine_0 == PL_R0_EM_DAMAGE && G.Player.Routine_1 < EM37_PLDM_SLIDE)))
         {
             Pl_life_down(40, 1);
-            *(LONG*)&G.Player.Routine_0 = 0x200 | PL_R0_DAMAGE;
+            *(LONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DAMAGE, PL_R1_DM_STAGGER_0, RNO_INIT);
             G.Player.Damage_cnt |= DAMAGE_CNT_HOLD;
             G.Player.pEnemy_ptr = (ULONG*)pEm;
 

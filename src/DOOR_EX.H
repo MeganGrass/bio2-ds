@@ -17,6 +17,8 @@
 #include <LIBGPU.H>
 #include "DOOR.H"
 
+#define OT_DOOR_SPR                 5       // Ot0 layer of the clear logo
+
 typedef struct
 {
     POLY_FT4 Ft4;       // logo sprite
@@ -120,7 +122,7 @@ VOID Door_ex_snd_load(VOID);
     animates the clear logo: while Dx is not negative it shrinks it by 2 px of
     extra half-width per frame, then keeps the final size and switches to the
     opaque code. Sets fade 0 to level 0x400 (without the blue mask while
-    shrinking) and adds the sprite to G.pOt0 entry 5
+    shrinking) and adds the sprite to G.pOt0 entry OT_DOOR_SPR
 
     pFt4  the logo primitive, Door_ex_mark_state.Ft4
  */

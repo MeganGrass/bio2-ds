@@ -10,7 +10,7 @@
  */
 
 #include "TYPES.H"
-#include "REGION_PAL.H"
+#include "VIDEO.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -42,6 +42,7 @@
 
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
 
+#define MATRIX_TU_DATA    // MATRIX.H: define the three matrices here
 #include "MATRIX.H"
 #include "INPUT\PAD_DEF.H"
 #include "MSG\MSG_PRINT.H"
@@ -64,12 +65,12 @@ UCHAR Pad_act_align[6] =
 TILE Curtain[2][2] =
 {
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x0018 }     // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, 0x0018 },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, 0x0018 }     // 1 //
     },    // row 0 //
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x00D8, 0x0140, 0x0018 }     // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, ORTHO_Y - 0x18, ORTHO_X, 0x0018 },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, ORTHO_Y - 0x18, ORTHO_X, 0x0018 }     // 1 //
     }     // row 1 //
 };
 
@@ -78,8 +79,8 @@ MAIN Main; // main work area
 // pause overlay tiles, per display buffer
 TILE Pause[2] =
 {
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 },   // 0 //
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, 0x0140, 0x00F0 }    // 1 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, ORTHO_Y },   // 0 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, ORTHO_Y }    // 1 //
 };
 
 GLOBAL G; // global work area
@@ -154,8 +155,8 @@ VOID main(VOID)
                 {
                     if (pPauseCnt == 0)
                     {
-                        AddPrim(pG->pOt0 + 1, Pause + pG->Cbuf_id);
-                        AddPrim(pG->pOt0 + 1, &pMain->Db[pG->Cbuf_id].Pause_Dm);
+                        AddPrim(pG->pOt0 + OT_PAUSE, Pause + pG->Cbuf_id);
+                        AddPrim(pG->pOt0 + OT_PAUSE, &pMain->Db[pG->Cbuf_id].Pause_Dm);
 #if defined(LOCALE_JA_JP)
                         Print14(135, 107, PRINT_GREY, MOJI_PROPORTIONAL, (UCHAR*)"Pause");
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_ES_ES)
@@ -205,7 +206,7 @@ VOID main(VOID)
                 frame_reset:
                     {
                         // soft reset, reached only from the SYS_RESET test above
-                        RECT rect = { 0x0000, 0x0000, 0x0140, 0x01E0 };    // VRAM area handed to ClearImage
+                        RECT rect = { 0x0000, 0x0000, SCREEN_X, SCREEN_Y * 2 };    // VRAM area handed to ClearImage
 
                         pG->Padd1 = 0;
 
@@ -300,7 +301,7 @@ VOID main(VOID)
             }
             DrawSync(0);
             VSync(0);
-            DrawOTag(pG->pOt0 + 7);
+            DrawOTag(pG->pOt0 + OT0_BACK);
         }
         else
         {
@@ -337,10 +338,10 @@ VOID Init_system(VOID)
     SetGraphDebug(0);
     InitGeom();
     Cd_init();
-    SetDefDrawEnv((DRAWENV*)pMain, 0, 0, 0x140, 0xF0);
-    SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 0xF0, 0x140, 0xF0);
-    SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 0xF0, 0x140, 0xF0);
-    SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, 0x140, 0xF0);
+    SetDefDrawEnv((DRAWENV*)pMain, 0, 0, SCREEN_X, SCREEN_Y);
+    SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
+    SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
+    SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, SCREEN_X, SCREEN_Y);
 #ifdef REGION_PAL
     pMain->Db[0].Disp.screen.y = PAL_SCREEN_Y;
     pMain->Db[1].Disp.screen.y = PAL_SCREEN_Y;
@@ -366,7 +367,7 @@ VOID Init_system(VOID)
     G.Sound_mode = 0;
     pMain->Key_idx = KEY_TYPE_A;
     *(ULONG*)&pMain->Rect.x = 0;
-    *(ULONG*)&pMain->Rect.w = 0xF00140;
+    *(ULONG*)&pMain->Rect.w = ScreenRes;
     Moji_init();
     Trans_work_init();
     Line_work_init();
@@ -399,8 +400,8 @@ VOID Init_main(VOID)
         {
             pM->Fade[i].T[j].x0 = 0;
             pM->Fade[i].T[j].y0 = 0;
-            pM->Fade[i].T[j].w = 320;
-            pM->Fade[i].T[j].h = 240;
+            pM->Fade[i].T[j].w = ORTHO_X;
+            pM->Fade[i].T[j].h = ORTHO_Y;
             SetTile(&pM->Fade[i].T[j]);
             SetSemiTrans(&pM->Fade[i].T[j], 1);
             (&pM->Fade[i].T[j])->r0 = 0, (&pM->Fade[i].T[j])->g0 = 0, (&pM->Fade[i].T[j])->b0 = 0;
@@ -427,9 +428,9 @@ VOID Init_main(VOID)
     }
 #ifdef LOCALE_TEX_PAL
     // same font page with 8-dot-wide cells (IT, DE, FR, ES)
-    Cd_read(TEX_PAL_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX_PAL");
+    Cd_read(TEX_PAL_TIM, TEX_TIM_BUF, CD_READ_TASK, (UCHAR*)"TEX_PAL");
 #else
-    Cd_read(TEX_TIM, TEX_TIM_BUF, 1, (UCHAR*)"TEX TIM");
+    Cd_read(TEX_TIM, TEX_TIM_BUF, CD_READ_TASK, (UCHAR*)"TEX TIM");
 #endif
     SetTexturePage(28, 0);
     Mapping_tim(TEX_TIM_BUF);
@@ -444,9 +445,9 @@ VOID Init_main(VOID)
 
 VOID Swap_Cbuff(VOID)
 {
-    static LONG Scrl_h = 240;              // height of the scrolled band, never changed from 240
+    static LONG Scrl_h = SCREEN_Y;              // height of the scrolled band, never changed from SCREEN_Y
     static LONG Scrl_ofs_y = 0;            // first screen row of the scrolled band, never changed from 0
-    static RECT Rect = { 0, 0, 320, 240 }; // rectangle sent to LoadImage
+    static RECT Rect = { 0, 0, SCREEN_X, SCREEN_Y }; // rectangle sent to LoadImage
     static LONG Scrl_flg = 0;              // not used
     register MAIN* pMain = &Main;          // alias of Main
     register GLOBAL* pG = &G;              // alias of G
@@ -472,17 +473,17 @@ VOID Swap_Cbuff(VOID)
             G.Status_flg |= STAT_CAM_CHANGE;
             if (!pMain->Db[0].Draw.ofs[1])
             {
-                SetDefDrawEnv((DRAWENV*)&pMain->Db[0].Draw, 0, 240, 320, 240);
-                SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 0, 320, 240);
-                SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 0, 320, 240);
-                SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 240, 320, 240);
+                SetDefDrawEnv((DRAWENV*)&pMain->Db[0].Draw, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
+                SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 0, SCREEN_X, SCREEN_Y);
+                SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 0, SCREEN_X, SCREEN_Y);
+                SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
             }
             else
             {
-                SetDefDrawEnv((DRAWENV*)&pMain->Db[0].Draw, 0, 0, 320, 240);
-                SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, 240, 320, 240);
-                SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, 240, 320, 240);
-                SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, 320, 240);
+                SetDefDrawEnv((DRAWENV*)&pMain->Db[0].Draw, 0, 0, SCREEN_X, SCREEN_Y);
+                SetDefDrawEnv((DRAWENV*)&pMain->Db[1].Draw, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
+                SetDefDispEnv((DISPENV*)&pMain->Db[0].Disp, 0, SCREEN_Y, SCREEN_X, SCREEN_Y);
+                SetDefDispEnv((DISPENV*)&pMain->Db[1].Disp, 0, 0, SCREEN_X, SCREEN_Y);
             }
             pMain->Db[0].Draw.dfe = pMain->Db[1].Draw.dfe = 1;
             pMain->Db[0].Draw.dtd = pMain->Db[1].Draw.dtd = 0;
@@ -522,27 +523,27 @@ VOID Swap_Cbuff(VOID)
             }
             Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y;
             Rect.h = pG->Scrl_y;
-            LoadImage(&Rect, pAdr2 + (Scrl_ofs_y + Scrl_h - pG->Scrl_y) * 160);
+            LoadImage(&Rect, pAdr2 + (Scrl_ofs_y + Scrl_h - pG->Scrl_y) * ASPECT_X);
             Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + pG->Scrl_y;
             Rect.h = Scrl_h - pG->Scrl_y;
-            LoadImage(&Rect, pAdr + Scrl_ofs_y * 160);
-            if (Scrl_h != 240)
+            LoadImage(&Rect, pAdr + Scrl_ofs_y * ASPECT_X);
+            if (Scrl_h != SCREEN_Y)
             {
                 Rect.y = pMain->pDb->Draw.ofs[1] + Scrl_ofs_y + Scrl_h;
-                Rect.h = 240 - (Scrl_ofs_y + Scrl_h);
-                LoadImage(&Rect, pAdr + (Scrl_ofs_y + Scrl_h) * 160);
+                Rect.h = SCREEN_Y - (Scrl_ofs_y + Scrl_h);
+                LoadImage(&Rect, pAdr + (Scrl_ofs_y + Scrl_h) * ASPECT_X);
             }
         }
     }
     if (pMain->Bg_mode == BG_MODE_CLEAR)
     {
         SetTile((TILE*)&pMain->pDb->Bg_clr);
-        AddPrim(pG->pOt2 + 15, &pMain->pDb->Bg_clr);
+        AddPrim(pG->pOt2 + OT2_BACK, &pMain->pDb->Bg_clr);
     }
 movie_draw:
-    DrawOTag(pG->pOt2 + 15);
-    DrawOTag(pG->pOt1 + 1023);
-    DrawOTag(pG->pOt0 + 7);
+    DrawOTag(pG->pOt2 + OT2_BACK);
+    DrawOTag(pG->pOt1 + OT1_BACK);
+    DrawOTag(pG->pOt0 + OT0_BACK);
 no_draw:
     pG->Cbuf_id ^= 1;
     if (!SysFlag(SYS_MOVIE))
@@ -564,14 +565,14 @@ VOID Bg_set_mode(ULONG Mode, ULONG Rgb)
         {
             *(ULONG*)&pMain->Db[i].Bg_clr.r0 = Rgb;
             *(ULONG*)&pMain->Db[i].Bg_clr.x0 = 0;
-            *(ULONG*)&pMain->Db[i].Bg_clr.w = 0xF00140;
+            *(ULONG*)&pMain->Db[i].Bg_clr.w = ScreenRes;
         }
     }
 }
 
 VOID Bg_draw(VOID)
 {
-    static RECT Rect = { 0, 0, 16, 240 };  // background strip rectangle in VRAM
+    static RECT Rect = { 0, 0, 16, SCREEN_Y };  // background strip rectangle in VRAM
     register GLOBAL* pG = &G;              // alias of G
     register LONG i;
     register UCHAR* pBuf;                  // byte offset into the BS buffer, advanced 0x400 per chunk
@@ -614,7 +615,7 @@ VOID Bg_draw(VOID)
     Cd.Fno = RoomFile(pG->SaveData.Stage_no, pG->SaveData.Room_no) - RDT_BSS_OFS;
     Cd.Fsum = ChecksumBS(pG->SaveData.Room_no, pG->SaveData.Cut_no);
     Cd.Fsector = DiscLBA0(floc[Cd.Fno]) + pG->SaveData.Cut_no * BG_SECTOR_SIZE;
-    Cd_read(Cd.Fno, (ULONG*)BG_BS_BUF, 2, (UCHAR*)"BS");
+    Cd_read(Cd.Fno, (ULONG*)BG_BS_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"BS");
     Cd.Check_sum_flg = CD_SUM_CHECK;
 tim_desld:
     if (*(ULONG*)((UCHAR*)BG_BS_BUF + pBsize[pG->SaveData.Room_no][pG->SaveData.Cut_no] - 4))
@@ -644,9 +645,9 @@ redraw:
     DecDCTvlc((ULONG*)BG_BS_BUF, (ULONG*)BG_DCT_IN_BUF);
     DecDCTin((ULONG*)BG_DCT_IN_BUF, 0);
 
-    for (i = 0; i < 320; i += 16)
+    for (i = 0; i < SCREEN_X; i += 16)
     {
-        DecDCTout((ULONG*)BG_IMG_BUF, 0x780);
+        DecDCTout((ULONG*)BG_IMG_BUF, 16 * SCREEN_Y / 2);
         DecDCToutSync(0);
         LoadImage(&Rect, (ULONG*)BG_IMG_BUF);
         Rect.x += 16;
@@ -687,7 +688,7 @@ VOID Fade_set(USHORT Attr, SHORT Add, ULONG Mask, ULONG Pri)
     }
     SetDrawMode((DR_MODE*)pF->Dr_mode, 1, 0, (UINT)pF->Hrate << 5, NULL);
     SetDrawMode((DR_MODE*)&pF->Dr_mode[1], 1, 0, (UINT)pF->Hrate << 5, NULL);
-    *(ULONG*)&pF->Rect.w = 0xF00140;
+    *(ULONG*)&pF->Rect.w = ScreenRes;
     *(ULONG*)&pF->Rect.x = 0;
     if (0 > (INT)((SHORT)(SHORT)Add << 0x10))
     {
@@ -719,7 +720,7 @@ VOID Fade_adjust(ULONG No, ULONG Kido, ULONG Rgb, RECT* Rect)
     else
     {
         *(ULONG*)&pF->Rect.x = 0;
-        *(ULONG*)&pF->Rect.w = 0xF00140;
+        *(ULONG*)&pF->Rect.w = ScreenRes;
     }
 }
 
@@ -788,9 +789,9 @@ VOID System_trans(VOID)
     {
         if (Main.Curtain_kido)
         {
-            AddPrim(pG->pOt0 + 4, &Curtain[0][pG->Cbuf_id]);
-            AddPrim(pG->pOt0 + 4, &Curtain[1][pG->Cbuf_id]);
-            AddPrim(pG->pOt0 + 4, &Main.pDb->Curtain_Dm);
+            AddPrim(pG->pOt0 + OT_CURTAIN, &Curtain[0][pG->Cbuf_id]);
+            AddPrim(pG->pOt0 + OT_CURTAIN, &Curtain[1][pG->Cbuf_id]);
+            AddPrim(pG->pOt0 + OT_CURTAIN, &Main.pDb->Curtain_Dm);
         }
     }
 }
@@ -942,7 +943,7 @@ VOID Logo(VOID)
 {
     Main.Scrl_type = 1;
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
-    Cd_read(GWARNING_TIM, SCRL_BUF, 0, (UCHAR*)"Warning");
+    Cd_read(GWARNING_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Warning");
     FadeSet(0, FADE_BLEND_SUB, -1024, FADE_MASK_RGB, 0);
     while (Fade_status(0) == 0)
     {

@@ -19,11 +19,13 @@
 #include "EM25.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
+#include "MD_SUB.H"
 #include "PLAYER.H"
 #include "SCA.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include "EM\EM_BE.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_SYSTEM.H"
 #include "PL\PL_BE.H"
@@ -64,14 +66,14 @@ static CODE_PTR dmg_nml_tbl[4] =
 // Routine_1 chosen at random after a light stagger
 static UCHAR next_rtn_tbl[8] =
 {
-    0x1,    // 0 //
-    0x9,    // 1 //
-    0x1,    // 2 //
-    0x9,    // 3 //
-    0x1,    // 4 //
-    0x5,    // 5 //
-    0x1,    // 6 //
-    0x5     // 7 //
+    EM25_R1_WALK_FAST,    // 0 //
+    EM25_R1_LEAP,         // 1 //
+    EM25_R1_WALK_FAST,    // 2 //
+    EM25_R1_LEAP,         // 3 //
+    EM25_R1_WALK_FAST,    // 4 //
+    EM25_R1_TURN_FAST,    // 5 //
+    EM25_R1_WALK_FAST,    // 6 //
+    EM25_R1_TURN_FAST     // 7 //
 };
 // heavy damage by Place
 static CODE_PTR dmg_ftl_tbl[4] =
@@ -165,17 +167,17 @@ static UCHAR float_fy[8] =
 // Set_blood effects: { Id, Type, Dir, Zoom }
 static BLOOD_DIR_TBL blood_id_tbl[11] =
 {
-    { 0,                    ESP_TYPE(1, 3), 0,   8192  }, // 0 //
-    { 0,                    ESP_TYPE(1, 3), 0,   10240 }, // 1 //
-    { 9,                    ESP_TYPE(2, 1), 512, 2048  }, // 2 //
-    { 0,                    ESP_TYPE(1, 1), 0,   ONE   }, // 3 //
-    { BLOOD_ID_ON_PART | 5, ESP_TYPE(3, 0), 0,   5120  }, // 4 //
-    { BLOOD_ID_ON_PART | 5, ESP_TYPE(4, 0), 0,   ONE   }, // 5 //
-    { BLOOD_ID_ON_PART | 4, ESP_TYPE(7, 1), 0,   3072  }, // 6 //
-    { BLOOD_ID_ON_PART | 4, ESP_TYPE(7, 1), 0,   5120  }, // 7 //
-    { 26,                   ESP_TYPE(0, 0), 0,   6144  }, // 8 //
-    { BLOOD_ID_ON_PART | 6, ESP_TYPE(0, 0), 0,   ONE   }, // 9 //
-    { BLOOD_ID_ON_PART | 4, ESP_TYPE(4, 1), 0,   ONE   }  // 10 //
+    { 0,                    ESP_TYPE(1, 3), 0,        8192  }, // 0 //
+    { 0,                    ESP_TYPE(1, 3), 0,        10240 }, // 1 //
+    { 9,                    ESP_TYPE(2, 1), ANGLE_45, 2048  }, // 2 //
+    { 0,                    ESP_TYPE(1, 1), 0,        ONE   }, // 3 //
+    { BLOOD_ID_ON_PART | 5, ESP_TYPE(3, 0), 0,        5120  }, // 4 //
+    { BLOOD_ID_ON_PART | 5, ESP_TYPE(4, 0), 0,        ONE   }, // 5 //
+    { BLOOD_ID_ON_PART | 4, ESP_TYPE(7, 1), 0,        3072  }, // 6 //
+    { BLOOD_ID_ON_PART | 4, ESP_TYPE(7, 1), 0,        5120  }, // 7 //
+    { 26,                   ESP_TYPE(0, 0), 0,        6144  }, // 8 //
+    { BLOOD_ID_ON_PART | 6, ESP_TYPE(0, 0), 0,        ONE   }, // 9 //
+    { BLOOD_ID_ON_PART | 4, ESP_TYPE(4, 1), 0,        ONE   }  // 10 //
 };
 // footstep sound numbers, indexed by Foot_se (cycles 0-2)
 static UCHAR foot_se_tbl[4] =
@@ -224,26 +226,26 @@ static VOID Em25_dm_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_DM_PLAY;
             SetMove(pEm, 1, 0, 3);
             if (EF->Dmg_type != ITEM_01)
             {
                 Set_blood(pEm, 0, 0);
             }
 
-        case 1:
+        case EM25_DM_PLAY:
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
+        case EM25_DM_END:
             if (pEm->Routine_1 == ITEM_01 || !(UCHAR)(pEm->Damage_no / 3))
             {
-                next = 0x901;
+                next = SetActorState(EM_R0_MOVE, EM25_R1_LEAP, RNO_INIT);
             }
             else
             {
-                next = (next_rtn_tbl[Rnd() & 7] << 8) + 1;
+                next = (next_rtn_tbl[Rnd() & 7] << 8) + EM_R0_MOVE;
             }
             *(ULONG*)&pEm->Routine_0 = next;
     }
@@ -256,7 +258,7 @@ static VOID Em25_dm_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pFp = EF;
     if (pFp->Cont_flg)
     {
-        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + 1);
+        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + EM_R0_MOVE);
         if (pFp->Dmg_type != ITEM_01)
         {
             Set_blood(pEm, 0, 0);
@@ -282,13 +284,13 @@ static VOID Em25_dm_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pFp->Cont_flg)
     {
-        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + 1);
+        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + EM_R0_MOVE);
         Em25_Move(pEm, Kan, Seq);
     }
     else
     {
         pFp->Em_next = 1;
-        *(ULONG*)&pEm->Routine_0 = 0x401;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_WALL_CLIMB, RNO_INIT);
     }
 }
 
@@ -301,18 +303,18 @@ static VOID Em25_dm_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-        case 0:
-            pEm->Routine_2 = 1;
+        case RNO_INIT:
+            pEm->Routine_2 = EM25_DM_PLAY;
             SetMove(pEm, 1, 0, 3);
 
             Foot_break_set(pEm);
 
-        case 1:
+        case EM25_DM_PLAY:
             pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
             break;
 
-        case 2:
-            *(ULONG*)&pEm->Routine_0 = 0x901;
+        case EM25_DM_END:
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_LEAP, RNO_INIT);
     }
 }
 
@@ -321,10 +323,10 @@ static VOID Em25_dm_ftl10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (EF->Cont_flg)
     {
         Foot_break_set(pEm);
-        *(ULONG*)&pEm->Routine_0 = (EF->Rno3_bak << 24) + ((EF->Rno2_bak << 16) + (EF->Rno1_bak << 8) + 1);
+        *(ULONG*)&pEm->Routine_0 = (EF->Rno3_bak << 24) + ((EF->Rno2_bak << 16) + (EF->Rno1_bak << 8) + EM_R0_MOVE);
         Em25_Move(pEm, Kan, Seq);
     }
-    else if (!(pEm->Type & 1))
+    else if (!(pEm->Type & TYPE_25_NO_FALL))
     {
         dm_ftl11_tbl[pEm->Routine_2](pEm, Kan, Seq);
     }
@@ -336,13 +338,13 @@ static VOID Em25_dm_ftl10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_dm_ftl110(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    pEm->Routine_2 = 1;
+    pEm->Routine_2 = EM25_FALL_AIR;
 
     pEm->Spd_x = 0;
     pEm->Spd_y = 40;
     pEm->Spd_z = 0;
 
-    pEm->Timer0 = 0x800;
+    pEm->Timer0 = ANGLE_180;
     SetMove(pEm, 1, 0, 3);
     EF->Jump_flg = 1;
     EF->Flip = 0;
@@ -352,7 +354,7 @@ static VOID Em25_dm_ftl110(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     Foot_break_set(pEm);
 
-    Em25_Set_child(pEm, 0x2004, (Rnd() & 1) + 1);
+    Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_FALL, (Rnd() & 1) + 1);
 }
 
 static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -362,8 +364,8 @@ static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Timer0)
     {
-        pEm->Cdir_z += 0x200;
-        pEm->Timer0 -= 0x200;
+        pEm->Cdir_z += ANGLE_45;
+        pEm->Timer0 -= ANGLE_45;
     }
     if (pEm->Pos_y >= pEm->Ground)
     {
@@ -372,7 +374,7 @@ static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
         if (!pEm->Timer0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM25_FALL_LAND;
             SetMove(pEm, 9, 0, 3);
         }
         Snd_se_enem(((SCHAR)EF->Hitline < 0) ? 6 : 5, pEm);
@@ -389,7 +391,7 @@ static VOID Em25_dm_ftl112(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Place = 0;
         pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
         pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-        *(ULONG*)&pEm->Routine_0 = 1;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_R1_IDLE, RNO_INIT);
     }
 }
 
@@ -397,7 +399,7 @@ static VOID Em25_dm_ftl12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        Em25_Set_child(pEm, 0x2004, (Rnd() & 1) + 1);
+        Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_FALL, (Rnd() & 1) + 1);
     }
     Em25_dm_ftl00(pEm, Kan, Seq);
 }
@@ -407,10 +409,10 @@ static VOID Em25_dm_ftl20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (EF->Cont_flg)
     {
         Foot_break_set(pEm);
-        *(ULONG*)&pEm->Routine_0 = (EF->Rno3_bak << 24) + ((EF->Rno2_bak << 16) + (EF->Rno1_bak << 8) + 1);
+        *(ULONG*)&pEm->Routine_0 = (EF->Rno3_bak << 24) + ((EF->Rno2_bak << 16) + (EF->Rno1_bak << 8) + EM_R0_MOVE);
         Em25_Move(pEm, Kan, Seq);
     }
-    else if (!(pEm->Type & 1))
+    else if (!(pEm->Type & TYPE_25_NO_FALL))
     {
         dm_ftl21_tbl[pEm->Routine_2](pEm, Kan, Seq);
     }
@@ -418,10 +420,10 @@ static VOID Em25_dm_ftl20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         Foot_break_set(pEm);
 
-        Em25_Set_child(pEm, 0x2004, (Rnd() & 1) + 1);
+        Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_FALL, (Rnd() & 1) + 1);
 
         EF->Em_next = 1;
-        *(ULONG*)&pEm->Routine_0 = 0x401;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM25_WALL_CLIMB, RNO_INIT);
     }
 }
 
@@ -463,7 +465,7 @@ static VOID Em25_dm_ftl211(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Pos_y = pEm->Ground;
         pEm->Be_flg &= ~EM_BE_HIT_PART2;
         pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
-        pEm->Routine_2 = 2;
+        pEm->Routine_2 = EM25_FALL_LAND;
         SetMove(pEm, 9, 0, 3);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
@@ -511,7 +513,7 @@ static VOID Em25_dm_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         d0 = (Rnd() & 0xF) + 3;
         pP_ptr = &pEm->pSin_parts_ptr[d0];
-        if ((pP_ptr->Be_flg & 0x4B) == 1)
+        if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
         {
             Set_blood(pEm, d0, 5);
         }
@@ -528,7 +530,7 @@ static VOID Em25_dm_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         d0 = (Rnd() & 0xF) + 3;
         pP_ptr = &pEm->pSin_parts_ptr[d0];
-        if ((pP_ptr->Be_flg & 0x4B) == 1)
+        if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
         {
             Set_blood(pEm, d0, 5);
         }
@@ -552,16 +554,16 @@ static VOID Em25_dm_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Foot_cnt--;
 
         pP_ptr = &pEm->pSin_parts_ptr[base] + 1;
-        pP_ptr->Be_flg |= 0x1062;
+        pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_DOWN | PARTS_BE_KEEP_WORKM | PARTS_BE_OWN_LIGHT;
         pP_ptr->Poly_rgb = 0x101F3F;
-        pP_ptr->Old_x = pEm->Cdir_y + 0x800;
+        pP_ptr->Old_x = pEm->Cdir_y + ANGLE_180;
         pP_ptr->Timer3 = 0;
         pP_ptr->Old_z = 100;
         pP_ptr->Old_y = 0;
         pP_ptr->Timer1 = 30;
         pP_ptr->Old_x2 = 0;
         pP_ptr->Old_y2 = pEm->Cdir_y;
-        pP_ptr->Old_z2 = 0x400;
+        pP_ptr->Old_z2 = ANGLE_90;
     }
     Set_blood(pEm, base, 7);
     pP_ptr = &pEm->pSin_parts_ptr[base];
@@ -593,7 +595,7 @@ static VOID Em25_dm_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             d0 = (Rnd() & 0xF) + 3;
             pP_ptr = &pEm->pSin_parts_ptr[d0];
-            if ((pP_ptr->Be_flg & 0x4B) == 1)
+            if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
             {
                 Set_blood(pEm, d0, 5);
             }
@@ -601,7 +603,7 @@ static VOID Em25_dm_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pFp->No_fire = 30;
     }
 
-    *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + 1);
+    *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_bak << 24) + ((pFp->Rno2_bak << 16) + (pFp->Rno1_bak << 8) + EM_R0_MOVE);
     Em25_Move(pEm, Kan, Seq);
 }
 
@@ -644,7 +646,7 @@ static VOID Em25_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_DIE_PLAY;
 
         SetMove(pEm, 12, 0, 7);
         if (pFp->Dmg_type != ITEM_01)
@@ -656,7 +658,7 @@ static VOID Em25_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
-    if (*pEm->pNow_seq & 0x80000)
+    if (MoveFlag(pEm, EM25_SEQ_DIE_END))
     {
         pEm->Be_flg &= ~EM_BE_HIT_PART_MASK;
         if (pEm->Water)
@@ -675,7 +677,7 @@ static VOID Em25_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 EF->Water_flt = 1;
             }
         }
-        *(ULONG*)&pEm->Routine_0 = 7;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_DEAD, EM25_DEAD_TWITCH, RNO_INIT);
         if (!pFp->No_redie)
         {
             pEm->Life = 1;
@@ -691,7 +693,7 @@ static VOID Em25_Die_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_nml100(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    pEm->Routine_2 = 1;
+    pEm->Routine_2 = EM25_FALL_AIR;
     pEm->Spd_x = 0;
     pEm->Spd_y = 40;
     pEm->Spd_z = 0;
@@ -714,7 +716,7 @@ static VOID Em25_Die_nml101(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (Ck_land(pEm, 0, 0, 0))
     {
-        pEm->Routine_2 = 2;
+        pEm->Routine_2 = EM25_FALL_LAND;
         pEm->Be_flg &= ~(EM_BE_HIT_PART1 | EM_BE_HIT_PART2);
         pEm->Be_flg |= EM_BE_HIT_PART0;
         EF->Place = 0;
@@ -764,9 +766,9 @@ static VOID Em25_Die_nml1010(ENEMY_WORK* pEm)
 static VOID Em25_Die_nml102(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
-    if (*pEm->pNow_seq & 0x80000)
+    if (MoveFlag(pEm, EM25_SEQ_DIE_END))
     {
-        *(ULONG*)&pEm->Routine_0 = 7;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_DEAD, EM25_DEAD_TWITCH, RNO_INIT);
         pEm->Be_flg &= ~EM_BE_HIT_PART_MASK;
         if (!EF->No_redie)
         {
@@ -783,9 +785,9 @@ static VOID Em25_Die_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_nml200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    pEm->Routine_2 = 1;
+    pEm->Routine_2 = EM25_FALL_AIR;
 
-    pEm->Timer0 = 0x800;
+    pEm->Timer0 = ANGLE_180;
     SetMove(pEm, 1, 9, 0);
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
@@ -824,7 +826,7 @@ static VOID Em25_Die_nml201(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_z = 0;
         pEm->Cdir_y = -(EF->Sc_dir + (EF->Wall_pos << 10) * (EF->Wall_pos & 1));
 
-        pEm->Routine_2 = 2;
+        pEm->Routine_2 = EM25_FALL_LAND;
 
         EF->Place = 0;
         pEm->Be_flg |= (EM_BE_DYING | EM_BE_OBJ_INTERACT);
@@ -852,11 +854,11 @@ static VOID Em25_Die_nml30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SetMove(pEm, 13, 0, 7);
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
 
-    Em25_Set_child(pEm, 0x2002, (Rnd() & 3) + 1);
+    Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_WALK, (Rnd() & 3) + 1);
 
     Set_blood(pEm, 0, 0);
 
-    *(ULONG*)&pEm->Routine_0 = 7;
+    *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_DEAD, EM25_DEAD_TWITCH, RNO_INIT);
     pEm->Be_flg |= (EM_BE_DYING | EM_BE_OBJ_INTERACT);
 
     if ((SCHAR)EF->Hitline < 0)
@@ -881,18 +883,18 @@ static VOID Em25_Die_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_DIE_PLAY;
         EF->Hitline = 1;
         pEm->Be_flg |= EM_BE_DYING;
         SetMove(pEm, 12, 0, 7);
         Set_blood(pEm, 19, 1);
         Die_break_set(pEm);
 
-        Em25_Set_child(pEm, 0x2002, (Rnd() & 3) + 6);
+        Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_WALK, (Rnd() & 3) + 6);
     }
 
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
-    if (*pEm->pNow_seq & 0x40000)
+    if (MoveFlag(pEm, EM25_SEQ_FTL_END))
     {
         if (pEm->Water)
         {
@@ -910,7 +912,7 @@ static VOID Em25_Die_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 EF->Water_flt = 1;
             }
         }
-        *(ULONG*)&pEm->Routine_0 = 7;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_DEAD, EM25_DEAD_TWITCH, RNO_INIT);
     }
 }
 
@@ -921,7 +923,7 @@ static VOID Em25_Die_ftl10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Set_blood(pEm, 19, 1);
         Die_break_set(pEm);
 
-        Em25_Set_child(pEm, 0x2004, (Rnd() & 3) + 6);
+        Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_FALL, (Rnd() & 3) + 6);
     }
 
     Em25_Die_nml10(pEm, Kan, Seq);
@@ -934,9 +936,9 @@ static VOID Em25_Die_ftl20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em25_Die_ftl200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    pEm->Routine_2 = 1;
+    pEm->Routine_2 = EM25_FALL_AIR;
 
-    pEm->Timer0 = 0x800;
+    pEm->Timer0 = ANGLE_180;
     SetMove(pEm, 1, 9, 0);
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
@@ -961,7 +963,7 @@ static VOID Em25_Die_ftl200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Die_break_set(pEm);
     Set_blood(pEm, 19, 1);
 
-    Em25_Set_child(pEm, 0x2004, (Rnd() & 3) + 6);
+    Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_FALL, (Rnd() & 3) + 6);
 }
 
 static VOID Em25_Die_ftl30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -969,13 +971,13 @@ static VOID Em25_Die_ftl30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     SetMove(pEm, 13, 0, 7);
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
 
-    Em25_Set_child(pEm, 0x2002, (Rnd() & 3) + 6);
+    Em25_Set_child(pEm, EM_TYPE_LOW_PRIO_FLG | TYPE_26_WALK, (Rnd() & 3) + 6);
 
     Set_blood(pEm, 19, 1);
     Die_break_set(pEm);
 
     pEm->Be_flg |= (EM_BE_DYING | EM_BE_OBJ_INTERACT);
-    *(ULONG*)&pEm->Routine_0 = 7;
+    *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_DEAD, EM25_DEAD_TWITCH, RNO_INIT);
 
     if ((SCHAR)EF->Hitline < 0)
     {
@@ -991,13 +993,13 @@ static VOID Die_break_set(ENEMY_WORK* pEm)
     pEm->Neck_flg |= NECK_FLG_DISABLE;
 
     pP_ptr = &pEm->pSin_parts_ptr[19];
-    pP_ptr->Be_flg |= 0x4A;
-    pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
-    pP_ptr->Free[4] = 0;
-    pP_ptr->Free[2] = 0;
-    pP_ptr->Free[1] = -240;
-    pP_ptr->Free[3] = 15;
-    pP_ptr->Free[6] = 0;
+    pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
+    PartsBomb(pP_ptr)->V0_x = pEm->Cdir_y + ANGLE_180;
+    PartsBomb(pP_ptr)->Cnt0 = 0;
+    PartsBomb(pP_ptr)->V0_z = 0;
+    PartsBomb(pP_ptr)->V0_y = -240;
+    PartsBomb(pP_ptr)->G = 15;
+    PartsBomb(pP_ptr)->Gxz = 0;
     pP_ptr->Poly_rgb = 0x2F2F2F;
 
     Set_blood(pEm, 19, 1);
@@ -1022,7 +1024,7 @@ static VOID Em25_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             d0 = (Rnd() & 0xF) + 3;
             pP_ptr = &pEm->pSin_parts_ptr[d0];
-            if ((pP_ptr->Be_flg & 0x4B) == 1)
+            if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
             {
                 Set_blood(pEm, d0, d1);
                 Set_blood(pEm, d0, 5);
@@ -1048,7 +1050,7 @@ static VOID Em25_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             d0 = (Rnd() & 0xF) + 3;
             pP_ptr = &pEm->pSin_parts_ptr[d0];
-            if ((pP_ptr->Be_flg & 0x4B) == 1)
+            if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
             {
                 Set_blood(pEm, d0, d1);
                 Set_blood(pEm, d0, 5);
@@ -1068,12 +1070,12 @@ static VOID Em25_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!pEm->Routine_2 && !EF->Die_weak)
     {
         pP_ptr = &pEm->pSin_parts_ptr[19];
-        pP_ptr->Be_flg |= 0x10;
-        pP_ptr->Free[0] = 0;
-        pP_ptr->Free[1] = 0;
-        pP_ptr->Free[3] = 90;
-        ((UCHAR*)pP_ptr->Free)[4] = 100;
-        ((UCHAR*)pP_ptr->Free)[5] = 100;
+        pP_ptr->Be_flg |= PARTS_BE_RYU;
+        PartsRyu(pP_ptr)->Gt3_y = 0;
+        PartsRyu(pP_ptr)->Gt4_y = 0;
+        PartsRyu(pP_ptr)->R_timer = 90;
+        PartsRyu(pP_ptr)->Gt3_gy = 100;
+        PartsRyu(pP_ptr)->Gt4_gy = 100;
 
         Chg_modelcol(pEm, 0x101F3F);
 
@@ -1111,7 +1113,7 @@ static VOID Em25_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
         {
-            pEm->Routine_1 = 1;
+            pEm->Routine_1 = EM25_DEAD_PAUSE;
             pEm->Timer2 = (Rnd() & 0x1F) + 30;
         }
     }
@@ -1120,13 +1122,13 @@ static VOID Em25_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (!--*(SCHAR*)&pEm->Timer2)
         {
             SetMove(pEm, 13, 0, 7);
-            pEm->Routine_1 = 0;
+            pEm->Routine_1 = EM25_DEAD_TWITCH;
         }
     }
 
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM25_DEAD_STARTED;
         EF->Kage_routine = 2;
         pEm->Timer1 = 0;
     }
@@ -1313,7 +1315,7 @@ static ULONG Ck_lock_wall(ENEMY_WORK* pEm)
         pos = Sca_get_dir((VECTOR*)&pEm->Pos_x, *ppScd);
         pFp->pWall = *ppScd++;
         pFp->Sc_dir = pos << 10;
-        dir = (pEm->Cdir_y + 0x200) & 0xC00;
+        dir = (pEm->Cdir_y + ANGLE_45) & 0xC00;
         if (pFp->Sc_dir == dir && pFp->pWall->Floor >= -pEm->Pos_y / 1800)
         {
             return pos + 1;
@@ -1373,8 +1375,8 @@ static LONG Ck_wall_edge(ENEMY_WORK* pEm, SHORT Scdir)
 
     if (pos & 1)
     {
-        Scdir += (pos << 10) - 0x400;
-        if (Scdir == 0x400)
+        Scdir += (pos << 10) - ANGLE_90;
+        if (Scdir == ANGLE_90)
         {
             d = Sca_get_pos(2, pSc);
             return pEm->Pos_x < d + 2500;
@@ -1387,7 +1389,7 @@ static LONG Ck_wall_edge(ENEMY_WORK* pEm, SHORT Scdir)
     }
     else
     {
-        if (Scdir == 0x400)
+        if (Scdir == ANGLE_90)
         {
             d = Sca_get_pos(3, pSc);
             return d - 2500 < pEm->Pos_z;
@@ -1468,7 +1470,7 @@ static SHORT Ck_wall_to_pl(ENEMY_WORK* pEm, SHORT rot)
     yy = pEm->Cdir_y;
     zz = pEm->Cdir_z;
     pEm->Cdir_x = 0;
-    pEm->Cdir_y = (EF->Wall_pos << 10) & 0xFFF;
+    pEm->Cdir_y = (EF->Wall_pos << 10) & ANGLE_MASK;
     pEm->Cdir_z = 0;
 
     d = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, rot);
@@ -1581,7 +1583,7 @@ static ULONG atck_ck_main(ENEMY_WORK* pEm, ULONG pl, LONG R)
     if (pl)
     {
         pTg = (PLAYER_WORK*)G.pEnemy[1];
-        dist = pEm->L_spl & 0x3FFFFFFF;
+        dist = SplDist(pEm);
     }
     else
     {
@@ -1661,13 +1663,13 @@ static LONG Foot_break_set(ENEMY_WORK* pEm)
         for (i = base; i <= base + 1; i++)
         {
             pP_ptr = &pEm->pSin_parts_ptr[i];
-            pP_ptr->Be_flg |= 0x4A;
-            pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
-            pP_ptr->Free[4] = 0;
-            pP_ptr->Free[2] = 600;
-            pP_ptr->Free[1] = -120;
-            pP_ptr->Free[3] = 10;
-            pP_ptr->Free[6] = -100;
+            pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
+            PartsBomb(pP_ptr)->V0_x = pEm->Cdir_y + ANGLE_180;
+            PartsBomb(pP_ptr)->Cnt0 = 0;
+            PartsBomb(pP_ptr)->V0_z = 600;
+            PartsBomb(pP_ptr)->V0_y = -120;
+            PartsBomb(pP_ptr)->G = 10;
+            PartsBomb(pP_ptr)->Gxz = -100;
             pP_ptr->Poly_rgb = 0x2F2F2F;
         }
 
@@ -1709,7 +1711,7 @@ static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt)
         {
             return;
         }
-        pWk->Type = type | (pEm->Water ? 1 : 0);
+        pWk->Type = type | (pEm->Water ? TYPE_26_WATER : 0);
         pWk->Pos_x = pEm->Pos_x;
         pWk->Pos_y = pEm->Pos_y;
         pWk->Pos_z = pEm->Pos_z;
@@ -1719,7 +1721,7 @@ static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt)
         }
         else
         {
-            pWk->Cdir_y = (EF->Wall_pos << 10) - (0x200 - (Rnd() << 2));
+            pWk->Cdir_y = (EF->Wall_pos << 10) - (ANGLE_45 - (Rnd() << 2));
         }
         pWk->nOba = 1;
         pWk->Atd[0] = Em25_hit_tbl[3];
@@ -1735,8 +1737,8 @@ static VOID Em25_Pl_to_dmg(ULONG pl, UCHAR dir)
 
     pPl->Routine_0 = PL_R0_DAMAGE;
     pPl->Routine_1 = dir + PL_R1_DM_STAGGER_0;
-    pPl->Routine_2 = 0;
-    pPl->Routine_3 = 0;
+    pPl->Routine_2 = RNO_INIT;
+    pPl->Routine_3 = RNO_INIT;
 
     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
 }
@@ -1749,9 +1751,9 @@ static VOID Em25_Pl_to_die(ULONG pl)
 
     pPl->Routine_0 = PL_R0_DIE;
     pPl->Routine_1 = PL_R1_DIE;
-    pPl->Routine_2 = 0;
+    pPl->Routine_2 = RNO_INIT;
 
-    pPl->Routine_3 = 0;
+    pPl->Routine_3 = RNO_INIT;
 }
 
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
@@ -1763,7 +1765,7 @@ static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 
     if (StatFlag(STAT_SUB_PLAYER))
     {
-        if ((pEm->L_spl & 0xC0000000) == 0x40000000 && (pEm->L_spl & 0x3FFFFFFF) < pEm->L_pl)
+        if (SplRank(pEm) == L_SPL_RANK1 && SplDist(pEm) < pEm->L_pl)
         {
             pTg = G.pEnemy[1];
             EF->Target_pl = 1;
@@ -1775,7 +1777,7 @@ static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm)
 
 static VOID Set_foot_se(ENEMY_WORK* pEm)
 {
-    if (*pEm->pNow_seq & 0x100000)
+    if (MoveFlag(pEm, EM25_SEQ_FOOT_SE))
     {
         if (!pEm->Water)
         {
@@ -1847,7 +1849,7 @@ static VOID Em25_spark_move(ENEMY_WORK* pEm)
         {
             d0 = biripos_tbl[Rnd() & 7];
             pP_ptr = &pEm->pSin_parts_ptr[d0];
-            if ((pP_ptr->Be_flg & 0x4B) == 1)
+            if ((pP_ptr->Be_flg & (PARTS_BE_PRESENT | PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM)) == PARTS_BE_PRESENT)
             {
                 Set_blood(pEm, d0, 9);
             }

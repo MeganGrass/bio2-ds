@@ -19,8 +19,6 @@
 #define TRUE 1
 #define FALSE 0
 
-#define RAM_SECTION(s) __attribute__ ((section (s)))  // place a variable in section s; makefile.link sets where it goes
-
 typedef char CHAR;
 typedef signed char SCHAR;
 typedef unsigned char UCHAR;

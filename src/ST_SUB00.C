@@ -11,6 +11,7 @@
 
 #define EM_SUB_TU_ALT_DECL
 
+#include "MATRIX.H"
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
@@ -923,7 +924,7 @@ VOID St_com_mix(VOID)
         }
         break;
     case ITEM_MIX_CREATE:
-        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"MIX ITP");
         Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         pInventory(pSt->Icursol_main).Id = pSt->Mixed_id;
         pInventory(pSt->Icursol_main).Num = Item(pSt->Mixed_id).Item_max;
@@ -1004,7 +1005,7 @@ VOID St_com_mix(VOID)
         Check_cursol_distance(1);
         break;
     case ITEM_MIX_LOAD_MAIN:
-        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"MIX ITP");
         mix_id = pInventory(pSt->Icursol_main).Id;
         pInventory(pSt->Icursol_main).Id = pInventory(pSt->Icursol_sub).Id - ITEM_ROUND_OFS;
         if (pSt->Equip_item_no == pSt->Icursol_main)
@@ -1031,7 +1032,7 @@ VOID St_com_mix(VOID)
         Check_cursol_distance(0);
         break;
     case ITEM_MIX_LOAD_SUB:
-        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"MIX ITP");
         Pix_trans((pSt->Icursol_main >> 1) + pSt->Icursol_main, (ULONG*)((UCHAR*)ST_LOAD_BUF + pSt->Mixed_pix_no * 0x4B0));
         mix_id = pInventory(pSt->Icursol_sub).Id;
         pInventory(pSt->Icursol_sub).Id = pInventory(pSt->Icursol_main).Id - ITEM_ROUND_OFS;
@@ -1060,7 +1061,7 @@ VOID St_com_mix(VOID)
         break;
     case ITEM_MIX_CONV_MAIN:
         // no Item_data_tbl row yields Mix_type 9; type 10 appears only in the unreferenced Mix_m_a and Mix_m_b
-        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"MIX ITP");
         if (pInventory(pSt->Icursol_sub).Id == ITEM_36)
         {
             mix_id = ITEM_25;
@@ -1089,7 +1090,7 @@ VOID St_com_mix(VOID)
         pSt->Sub_rtn4 = 0;
         break;
     case ITEM_MIX_CONV_SUB:
-        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"MIX ITP");
+        Cd_read(MIX_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"MIX ITP");
         if (pInventory(pSt->Icursol_main).Id == ITEM_36)
         {
             mix_id = ITEM_25;
@@ -1159,7 +1160,7 @@ VOID St_com_inspect(VOID)
         Cd.Fsector = DiscLBA0(floc[ITPS_ITP]);
         Cd.Fsector += Inventory(pSt->Icursol_main).Id * 6;
         Cd.Fsum = Itp_check_sum[Inventory(pSt->Icursol_main).Id];
-        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
+        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"ITP");
         SetTexturePage(23, 8);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_frame(0);
@@ -1299,7 +1300,7 @@ VOID St_menu0_file(VOID)
     switch (St.Sub_rtn1)
     {
     case FILE_STEP_INIT:
-        Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
+        Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"FILE TIM TM2");
 
         SetTexturePage(23, 9);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
@@ -1325,7 +1326,7 @@ VOID St_menu0_file(VOID)
             pOm->Old_z = pOm->Pos_z = 0;
 
             pOm->Cdir_x = 0;
-            pOm->Cdir_y = 0xC00;
+            pOm->Cdir_y = ANGLE_270;
             pOm->Cdir_z = 0;
             pOm->pSuper = (ULONG*)&GsIDMATRIX;
             *(MATRIX*)pOm->M = GsIDMATRIX;
@@ -1363,7 +1364,7 @@ VOID St_menu0_file(VOID)
         St_init_disp_filesel();
 
         pSt->Frame_pos_y = 0x11E;
-        pSt->F_move_x = 0x400;
+        pSt->F_move_x = ANGLE_90;
 
         pSt->F_sel_book = 0;
         pSt->F_sel_file = 0;
@@ -1462,7 +1463,7 @@ VOID St_menu0_file(VOID)
             {
                 move_file_tag(0);
             }
-            pSt->F_move_x = 0x400;
+            pSt->F_move_x = ANGLE_90;
             pSt->F_move_y = 0;
             pSt->Sub_rtn1 = FILE_STEP_BOOK_SELECT;
             pSt->Sub_rtn2 = 0;
@@ -1639,7 +1640,7 @@ RTN_8:
         }
         if (pKeyPress(KEY_CANCEL))
         {
-            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
+            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"FILE TIM TM2");
             SetTexturePage(23, 9);
             Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = FILE_STEP_READ_OUT;
@@ -1682,7 +1683,7 @@ file_page_load:
     case FILE_STEP_PAGE_END:
         if (pKeyPress(KEY_CONFIRM | KEY_CANCEL))
         {
-            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, 0, (UCHAR*)"FILE TIM TM2");
+            Cd_read(ST_FILE_TS, (ULONG*)ST_LOAD_BUF, CD_READ_VSYNC, (UCHAR*)"FILE TIM TM2");
             SetTexturePage(23, 9);
             Mapping_tim((ULONG*)ST_LOAD_BUF);
             pSt->Sub_rtn1 = FILE_STEP_READ_OUT;
@@ -1966,7 +1967,7 @@ VOID file_moji_load(VOID)
     Cd.Fsize = fits_floc[tmp].size;
     Cd.Fsum = fits_floc[tmp].sum;
     Cd.Fsector += DiscLBA0(fits_floc[tmp]);
-    Cd_read(FILES_TIM, (ULONG*)ST_LOAD_BUF, 3, (UCHAR*)"FILE ETC");
+    Cd_read(FILES_TIM, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_TASK, (UCHAR*)"FILE ETC");
     Task_exit();
 }
 
@@ -2049,7 +2050,7 @@ VOID St_menu0_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
-        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
@@ -2137,7 +2138,7 @@ VOID St_menu0_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
-        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
@@ -2218,7 +2219,7 @@ VOID St_disp_map_floor(VOID)
     ULONG rem_cnt;  // door records left (14 down to 0)
     ULONG idx;      // byte offset of the current record from the first (rem_cnt * 8)
 
-    ot = G.Ot0[G.Cbuf_id] + 4;
+    ot = G.Ot0[G.Cbuf_id] + OT_EQUIP;
     sp = (SPRT*)ST_SPRT_A;
     rem_cnt = 0xE;
     if (G.Cbuf_id != 0)
@@ -2375,7 +2376,7 @@ VOID St_disp_map(VOID)
     register ULONG i;              // player facing, then blink brightness, then loop index
 
     sp = ST_SPRT_B;
-    pOt = G.Ot0[G.Cbuf_id] + 5;
+    pOt = G.Ot0[G.Cbuf_id] + OT_LIST;
     pSt = &St;
     now_map = Check_map_no(G.SaveData.Stage_no, G.SaveData.Room_no);
     if (G.Cbuf_id)
@@ -2931,7 +2932,7 @@ VOID St_menu1_map(VOID)
         Cd.Fsize = maps_floc[file_no].size;
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
-        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
+        Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
         rect.x = 0x1C0;
         rect.y = 0x100;
         rect.w = 0x40;
@@ -2960,7 +2961,7 @@ VOID St_init03(VOID)
     Cd.Fsize = maps_floc[file_no].size;
     Cd.Fsum = maps_floc[file_no].sum;
     Cd.Fsector += DiscLBA0(maps_floc[file_no]);
-    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
+    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
     rect.x = 0x1C0;
     rect.y = 0x100;
     rect.w = 0x40;
@@ -3019,7 +3020,7 @@ VOID St_disp_map_rooms(VOID)
     register ULONG i;              // sprite index, counted down
 
     sp = ST_SPRT_B;
-    pOt = G.Ot0[G.Cbuf_id] + 5;
+    pOt = G.Ot0[G.Cbuf_id] + OT_LIST;
     do {} while (0);  // scheduling barrier: keeps the blink-test load after pOt
     pSt = &St;  // CSE folds each access to its own absolute address
     if (pSt->blink_sw0)
@@ -3252,7 +3253,7 @@ VOID St_init_map_rooms(VOID)
     Cd.Fsize = maps_floc[File_no].size;
     Cd.Fsum = maps_floc[File_no].sum;
     Cd.Fsector += DiscLBA0(maps_floc[File_no]);
-    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"MAP FILE");
+    Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
     Rect.x = 0x1C0;
     Rect.y = 0x100;
     Rect.w = 0x40;

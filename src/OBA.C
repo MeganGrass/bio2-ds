@@ -312,7 +312,7 @@ VOID Oba_ck_em2(ENEMY_WORK* pEm)
     ULONG Ck_bit;      // hit bits, stored to At_em_flg
 
     Oba_set_ofs(pEm, (VECTOR*)&pEm->Pos_x);
-    Set_bit = 0x8000;
+    Set_bit = AT_EM_BIT(0);
     pEm->At_em_no = 0xFF;
     Ck_bit = 0;
     ppEm = G.pEnemy;

@@ -16,6 +16,7 @@
 
 #include "EM_SUB.H"
 #include "JOINT.H"
+#include "EM37_RNO.H"
 
 #define EM36_ETC_DM_TIMER       0x01    // EM36_FREE.Etc_flg: Dm_cnt is decaying (one step per 16 frames)
 #define EM36_ETC_ROUTINE_BUSY   0x02    // a move or stagger is running; a hit resumes the move instead of staggering
@@ -32,6 +33,50 @@
 #define EM_PLDM     Pldamege_Em136
 #define EM_PLDIE    Pldie_Em136
 #endif
+
+#define EM36_R1_IDLE     0  // Routine_1 of EM_R0_MOVE: idle (Em36_mv00)
+#define EM36_R1_ADVANCE  1  // advance (Em36_mv01)
+#define EM36_R1_OPENING  2  // opening sequence (Em36_mv02)
+#define EM36_R1_RETREAT  3  // retreat (Em36_mv03)
+#define EM36_R1_BITE     4  // player-killing bite (Em36_mv04)
+
+#define EM36_IDLE_LOOP     1  // Routine_2 of Em36_mv00: idling
+#define EM36_ADV_MOVE      1  // Routine_2 of Em36_mv01: moves forward
+#define EM36_ADV_END_INIT  2  // starts motion 2
+#define EM36_ADV_END       3  // ends on frame 85
+#define EM36_RETREAT_LOOP  1  // Routine_2 of Em36_mv03: sliding back
+
+#define EM36_OPEN_TENT_OUT    1   // Routine_2 of Em36_mv02: brings the tentacles out
+#define EM36_OPEN_SLIDE       2   // slides forward
+#define EM36_OPEN_MOT3_INIT   3   // starts motion 3
+#define EM36_OPEN_MOT3        4   // motion 3
+#define EM36_OPEN_ATTACK      5   // sends the tentacles out
+#define EM36_OPEN_ADVANCE     6   // motion 4
+#define EM36_OPEN_MOT2_INIT   7   // starts motion 2
+#define EM36_OPEN_MOT2        8   // motion 2
+#define EM36_OPEN_IDLE_INIT   9   // starts motion 0
+#define EM36_OPEN_IDLE        10  // tentacles sway
+#define EM36_OPEN_FLAIL_INIT  11  // starts motion 2
+#define EM36_OPEN_FLAIL       12  // motion 2
+#define EM36_OPEN_END_INIT    13  // recalls the tentacles
+#define EM36_OPEN_END         14  // waits, then advances
+
+#define EM36_BITE_PLAY       1  // Routine_2 of Em36_mv04: bite motion
+#define EM36_BITE_CHEW_INIT  2  // starts motion 2
+#define EM36_BITE_CHEW       3  // motion 2
+#define EM36_STAGGER_PLAY    1  // Routine_2 of Em36_dm00: motion 8
+
+#define EM36_DIE_SPRAY    1  // Routine_2 of Em36_die00: effects along the body
+#define EM36_DIE_WAIT     2  // waits
+#define EM36_DIE_DARKEN   3  // darkens
+#define EM36_DIE_SINK     4  // lowers the body
+#define EM36_DIE_DONE     5  // finished
+#define EM36_PLDIE_ALIGN  1  // Routine_2 of Em36_pldie00: eases to the base position
+#define EM36_PLDIE_PLAY   2  // plays the death motion
+#define EM36_PLDIE_DONE   3  // finished
+
+#define EM36_TENT_STRIKE_WORD   SetActorState(EM_R0_MOVE, EM37_R1_STRIKE, RNO_INIT)  // tentacle routine word in Em36_mv03_set_tbl: strike
+#define EM36_TENT_GRAB_WORD     SetActorState(EM_R0_MOVE, EM37_R1_GRAB, RNO_INIT)    // tentacle routine word in Em36_mv03_set_tbl: grab
 
 /*
     per-frame update of the body, skipped while STOP_EM is set: damage timers,
@@ -52,7 +97,7 @@ static VOID Em36_after(ENEMY_WORK* pEm);
 /*
     spawns the body: life (600, 400 in easy mode), work variables, eyes, hit boxes,
     player damage/death handlers, shadow, vertex-blend groups (only while
-    G.pEnemy[3]->Pos_y is 0) and parts[2..6]; starts in move 02
+    G.pEnemy[3]->Pos_y is 0) and parts[2..6]; starts in EM36_R1_OPENING
 
     pEm       enemy work
     Kan       joint table
@@ -82,17 +127,17 @@ static VOID Em36_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     branch check of move 00: when the body is past x 9000, an already dead
     player (Life <= 0, Damage_cnt 0) is within 6000 and ahead, and no death is
-    pending, starts move 04 and mouth routine 4
+    pending, starts EM36_R1_BITE and mouth routine 4
 
     pEm       enemy work
  */
 static VOID Em36_mv00_br(ENEMY_WORK* pEm);
 
 /*
-    idle: sends free tentacles (EM37) into their moves at intervals, then
-    picks move 01 or 03 once none is active. when x < 8000 or the player is
-    far, goes to move 01 at once if all four are free, else waits 10 frames
-    without sending any
+    idle: sends free tentacles (EM37) into their moves at intervals, then picks
+    EM36_R1_ADVANCE or EM36_R1_RETREAT once none is active. when x < 8000 or the
+    player is far, goes to EM36_R1_ADVANCE at once if all four are free, else waits
+    10 frames without sending any
 
     pEm       enemy work
     Kan       joint table
@@ -108,9 +153,10 @@ static VOID Em36_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em36_mv01_br(ENEMY_WORK* pEm);
 
 /*
-    advance: restarts the tentacles in move 0b one at a time in random order
-    while the body moves forward (x < 12000), then puts them in pairs into
-    states 7 and 9; returns to move 00 on frame 85 of motion 2
+    advance: restarts the tentacles in EM37_R1_SWING one at a time in random
+    order while the body moves forward (x < 12000), then puts them in pairs into
+    EM37_SWING_SHAKE and EM37_SWING_REGROW; returns to EM36_R1_IDLE on frame 85 of
+    motion 2
 
     pEm       enemy work
     Kan       joint table
@@ -128,7 +174,7 @@ static VOID Em36_mv02_br(ENEMY_WORK* pEm);
 /*
     opening sequence: waits for Sce_free0 bit 0, then drives the four
     tentacles through their moves while the body plays its motions; ends in
-    move 01
+    EM36_R1_ADVANCE
 
     pEm       enemy work
     Kan       joint table
@@ -146,7 +192,7 @@ static VOID Em36_mv03_br(ENEMY_WORK* pEm);
 /*
     retreat: slides toward -x (while x > 4000) with a speed that ramps up and
     down, sending free tentacles into their moves every 32 frames; returns
-    to move 00 when the motion ends
+    to EM36_R1_IDLE when the motion ends
 
     pEm       enemy work
     Kan       joint table
@@ -298,7 +344,7 @@ static VOID Em36_spdm(ENEMY_WORK* pEm);
 static VOID Em36_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    stagger: plays motion 8 with its movement, then returns to move 00
+    stagger: plays motion 8 with its movement, then returns to EM36_R1_IDLE
 
     pEm       enemy work
     Kan       joint table
@@ -316,12 +362,13 @@ static VOID Em36_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em36_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    death sequence (Routine_2). 0: spawns hit effects and a 240-frame quake;
+    death sequence (Routine_2). RNO_INIT: spawns hit effects and a 240-frame quake;
     while busy only marks the death pending (Life 0), otherwise sets Life -1,
-    Sce_free0 bit 1 and mouth routine 5. 1: effects along Em36_die_pos_tbl.
-    2: waits 251 frames (1 and 2 send free tentacles into move 0e). 3-4:
-    darken parts 0 and 2, ramp the third morph weight past 0x1000, lower the
-    body. 5: done
+    Sce_free0 bit 1 and mouth routine 5. EM36_DIE_SPRAY: effects along
+    Em36_die_pos_tbl. EM36_DIE_WAIT: waits 251 frames (SPRAY and WAIT send free
+    tentacles into EM37_R1_DEATH). EM36_DIE_DARKEN, EM36_DIE_SINK: darken parts
+    0 and 2, ramp the third morph weight past 0x1000, lower the body.
+    EM36_DIE_DONE: done
 
     pEm       enemy work
     Kan       joint table
@@ -434,7 +481,7 @@ static VOID Em37_K(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
     mouth routine 0, idle: swings weight [6] up and down, reversing past 8000
     and -548. starts routine 1 (bite) when the player is within 6000, ahead,
     undamaged, outside the cooldown and no death is pending; if that player is
-    already dead and Life >= 0, starts move 04 and routine 4 instead
+    already dead and Life >= 0, starts EM36_R1_BITE and routine 4 instead
 
     pEm       enemy work
     pP_ptr    mouth part (parts[2])

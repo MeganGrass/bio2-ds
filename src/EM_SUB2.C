@@ -19,6 +19,7 @@
 #include "MAIN.H"
 #include "SCA.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 
 static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };    // +x front vector, turned by the super matrix
@@ -273,10 +274,10 @@ VOID Goto00_super(ENEMY_WORK* pEm, VECTOR* pVec, SHORT Add_dir)
         break;
     }
 
-    Rot = (Dir + Add_dir) & 0xFFF;
+    Rot = (Dir + Add_dir) & ANGLE_MASK;
     if (Rot >= Add_dir * 2)
     {
-        if (Rot <= 0x800)
+        if (Rot <= ANGLE_180)
         {
             pEm->Cdir_y += Add_dir;
         }
@@ -318,10 +319,10 @@ VOID Goto01_super(ENEMY_WORK* pEm, LONG Dir, SHORT Add_dir)
         break;
     }
 
-    Rot = (Dir + Add_dir) & 0xFFF;
+    Rot = (Dir + Add_dir) & ANGLE_MASK;
     if (Rot >= Add_dir * 2)
     {
-        if (Rot <= 0x800)
+        if (Rot <= ANGLE_180)
         {
             pEm->Cdir_y += Add_dir;
         }

@@ -14,6 +14,10 @@
 
 #include "TYPES.H"
 
+#define OT_TITLE_FADE               2       // title screen Ot0 layer: first pair of background fade sprites
+#define OT_TITLE_BG                 3       // background and second pair of fade sprites
+#define OT_TITLE_TILE               4       // tiles behind the message text
+
 #define TI_RTN_LOGO                 0   // Ti.Main_rtn, index into Title_rtn_tbl: Capcom_logo, intro movie and background load
 #define TI_RTN_INIT                 1   // Title_init; the _INIT states advance Ti.Main_rtn by 1
 #define TI_RTN_MAIN                 2   // Title_main: title screen and main menu
@@ -412,7 +416,7 @@ static VOID Title_information(VOID);
 #endif      // _TITLE_C_
 
 /*
-    resets G.pFree_work, loads INIT_TBL.DAT and copies its record G.Init_data_no over G.SaveData
+    resets G.pFree_work, loads INIT_TBL.DAT and copies its record G.Save_dat over G.SaveData
  */
 VOID Init_tbl_load(VOID);
 

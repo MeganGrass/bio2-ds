@@ -32,6 +32,7 @@
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
 #include "ITEM\ITEM.H"
+#include "MSG\MESS_TBL.H"
 #include "MSG\MSG_PC.H"
 #include "INPUT\PAD_DEF.H"
 
@@ -158,7 +159,7 @@ VOID Computer200(VOID)
             if (Item >= 0)
             {
                 Moji.Mess_item = ITEM_53;
-                MessageSet(0, 0, MESS_PRESET_TBL, 7, STOP_MASK);
+                MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_USE_ITEM_ASK, STOP_MASK);
             }
             else
             {

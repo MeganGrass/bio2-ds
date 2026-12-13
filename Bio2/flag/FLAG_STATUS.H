@@ -29,10 +29,10 @@
 #define STAT_MIRROR_MATRIX          (1UL << 16) // mirror reflection matrix on
 #define STAT_DOOR_LOAD              (1UL << 17) // door load pending: set by Door_texture_load and Door_snd_trans, cleared when the door sound transfer ends
 #define STAT_TAMA_CK                (1UL << 18) // ammo check request: set by PL_WEP.C every frame weapon 17 is held aimed, cleared by EM2B.C
-#define STAT_FADE_CK                (1UL << 19) // room fade: Sce_fade_ck sets up fade slot 2 at level 0x800; no C code sets it; Set_room clears it
+#define STAT_FADE_CK                (1UL << 19) // set by stage 6 room scripts: green anti-B.O.W. gas tint (Sce_fade_ck, fade slot 2 at level 0x800); Set_room clears it
 #define STAT_CAM_CHANGE             (1UL << 20) // set by Swap_Cbuff after Bg_draw and by Cut_chg/Cut_old; main loop clears it after Scheduler(); blocks pause
 #define STAT_INSPECT                (1UL << 21) // check button pressed; main loop clears it after Scheduler()
-#define STAT_BG_CLEAR               (1UL << 22) // one-shot request: Set_door calls BgSetMode(BG_MODE_CLEAR) and clears it; no C code sets it
+#define STAT_BG_CLEAR               (1UL << 22) // one-shot request: Set_door calls BgSetMode(BG_MODE_CLEAR) and clears it; set by room scripts 108 and 505, no C code
 #define STAT_INF_WEAPON_USED        (1UL << 23) // unlimited weapon (ITEM_15, 17, 18) used, set by Tama_ck_i; the ending takes 50 off the rank score
 #define STAT_SKIP_UPDATE            (1UL << 24) // GAME.C skips the timer, script and movement update while set; nothing sets it
 #define STAT_4TH_SURVIVOR           (1UL << 25) // special run: set with SYS_4TH_SURVIVOR by Title, and by ENDING for 4th Survivor or To-fu

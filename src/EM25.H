@@ -14,8 +14,102 @@
 
 #include "TYPES.H"
 
+#include "EM\EM_BE.H"
 #include "EM_SUB.H"
 #include "SCA.H"
+
+#define EM25_R1_IDLE            0   // ENEMY_WORK.Routine_1 of EM_R0_MOVE on the floor and ceiling: idle
+#define EM25_R1_WALK_FAST       1   // walk, Em25_mv01_tbl row 0
+#define EM25_R1_WALK_MID        2   // walk, row 1
+#define EM25_R1_WALK_SLOW       3   // walk, row 2
+#define EM25_R1_TURN_RANDOM     4   // turn in a random direction
+#define EM25_R1_TURN_FAST       5   // turn toward the target, fast
+#define EM25_R1_TURN_SLOW       6   // turn toward the target, slow
+#define EM25_R1_CHARGE          7   // charge
+#define EM25_R1_SPIT            8   // poison spit
+#define EM25_R1_LEAP            9   // leap
+#define EM25_R1_TO_WALL         10  // ceiling: move onto the wall
+#define EM25_R1_PARTNER_TURN    11  // ceiling: turn toward the partner and walk
+
+#define EM25_WALL_START         0   // Routine_1 of EM_R0_MOVE on a wall (Place 2 and 3): first frame
+#define EM25_WALL_CRAWL         1   // crawl
+#define EM25_WALL_WAIT          2   // wait
+#define EM25_WALL_AIM           3   // turn sideways toward the player
+#define EM25_WALL_CLIMB         4   // turn head down and climb down
+#define EM25_WALL_TO_CEILING    5   // back up to the ceiling
+#define EM25_WALL_CHARGE        6   // charge
+#define EM25_WALL_SPIT          7   // poison spit
+
+#define EM25_DEAD_TWITCH        0   // Routine_1 of EM_R0_DEAD: motion playing
+#define EM25_DEAD_PAUSE         1   // pause before motion 13 again
+
+#define EM25_IDLE_WAIT          1   // Routine_2 of Em25_mv_taiki: waiting
+
+#define EM25_WALK_LOOP          1   // Routine_2 of Em25_mv01: walking
+
+#define EM25_TURN_LOOP          1   // Routine_2 of Em25_mv04 and Em25_mv05: turning
+#define EM25_TURN_END           2   // turn done (Em25_mv05)
+
+#define EM25_CHARGE_STEP        1   // Routine_2 of Em25_mv07 and Em25_mv071: step forward
+#define EM25_CHARGE_TURN_SETUP  2   // start turning
+#define EM25_CHARGE_TURN        3   // turn toward the target
+#define EM25_CHARGE_RUN_SETUP   4   // start the rush
+#define EM25_CHARGE_RUN         5   // rushing
+#define EM25_CHARGE_STOP_SETUP  6   // start recovering
+#define EM25_CHARGE_STOP        7   // recovering
+#define EM25_CHARGE_END         8   // back to idle
+
+#define EM25_SPIT_PLAY          1   // Routine_2 of Em25_mv08: spitting
+#define EM25_SPIT_END           2   // back to idle
+#define EM25_SPIT_SP            3   // Em25_mv08sp; never stored
+
+#define EM25_SPITSP_AIM         1   // Routine_3 of Em25_mv08sp: wait for EM25_SEQ_SPIT
+#define EM25_SPITSP_PLAY        2   // rest of the motion
+#define EM25_SPITSP_DONE        3   // finished
+
+#define EM25_LEAP_AIR           1   // Routine_2 of Em25_mv09: in the air
+#define EM25_LEAP_END           2   // back to idle
+
+#define EM25_TOWALL_TURN        1   // Routine_2 of Em25_mv0a: turn to Sc_dir
+#define EM25_TOWALL_STEP_SETUP  2   // start stepping onto the wall
+#define EM25_TOWALL_STEP        3   // stepping onto the wall
+
+#define EM25_PARTNER_TURN_LOOP  1   // Routine_2 of Em25_mv0b: walking
+
+#define EM25_CRAWL_LOOP         1   // Routine_2 of Em25_Mv_wall10: crawling
+
+#define EM25_WAIT_LOOP          1   // Routine_2 of Em25_Mv_wall200: waiting
+
+#define EM25_AIM_CRAWL_SETUP    1   // Routine_2 of Em25_Mv_wall30: start a turn step
+#define EM25_AIM_CRAWL          2   // turning
+#define EM25_AIM_PAUSE          3   // pause
+
+#define EM25_CLIMB_TURN_SETUP   1   // Routine_2 of Em25_Mv_wall40: start turning
+#define EM25_CLIMB_TURN         2   // turning head down
+#define EM25_CLIMB_PAUSE        3   // pause
+#define EM25_CLIMB_BLOCKED      4   // wait while ROOM_EF_05 is set
+#define EM25_CLIMB_DOWN_SETUP   5   // start climbing down
+#define EM25_CLIMB_DOWN         6   // climbing down
+
+#define EM25_TOCEIL_WAIT        1   // Routine_2 of Em25_Mv_wall50: wait for the partner to move away
+#define EM25_TOCEIL_MOVE        2   // moving onto the ceiling
+
+#define EM25_WCHARGE_START      1   // Routine_2 of Em25_Mv_wall60: start motion
+#define EM25_WCHARGE_RUN        2   // rushing
+#define EM25_WCHARGE_STOP       3   // recovering
+
+#define EM25_WSPIT_AIM          1   // Routine_2 of Em25_Mv_wall70: turn and spit
+#define EM25_WSPIT_END          2   // rest of the motion
+
+#define EM25_DM_PLAY            1   // Routine_2 of Em25_dm_nml00 and Em25_dm_ftl00: motion playing
+#define EM25_DM_END             2   // motion done
+
+#define EM25_FALL_AIR           1   // Routine_2 of the ceiling and wall falls: falling
+#define EM25_FALL_LAND          2   // landed
+
+#define EM25_DIE_PLAY           1   // Routine_2 of the floor deaths: motion playing
+
+#define EM25_DEAD_STARTED       1   // Routine_2 of Em25_Dead: corpse set up
 
 typedef struct EM25_FREE
 {
@@ -55,16 +149,33 @@ typedef struct EM25_FREE
 #define EF_OF(pE)   ((EM25_FREE*)&(pE)->Free[1])   // EM25_FREE view of pE->Free[1]
 #define EF          EF_OF(pEm)
 
-#define TYPE_25_FLOOR   0   // Type & 0xF: floor
-#define TYPE_25_TENJO00 2   // ceiling (2 and 3)
-#define TYPE_25_WALL00  4   // wall, Wall_pos 0 (first of 4-11)
-#define TYPE_25_WALL10  6   // wall, Wall_pos 1 (6 and 7)
+#define TYPE_25_FLOOR         0   // Type & EM_TYPE_RTN_MASK: floor
+#define TYPE_25_TENJO         2   // ceiling; no room spawns it
+#define TYPE_25_TENJO_NO_FALL 3   // ceiling with TYPE_25_NO_FALL, the ceiling spider rooms spawn
+#define TYPE_25_WALL0         4   // wall, Wall_pos 0 (first of 4-11); no room spawns it
+#define TYPE_25_WALL0_NO_FALL 5   // wall, Wall_pos 0, with TYPE_25_NO_FALL; no room spawns it
+#define TYPE_25_WALL1         6   // wall, Wall_pos 1; no room spawns it
+#define TYPE_25_WALL1_NO_FALL 7   // wall, Wall_pos 1, with TYPE_25_NO_FALL; no room spawns it
+#define TYPE_25_WALL2         8   // wall, Wall_pos 2; no room spawns it
+#define TYPE_25_WALL2_NO_FALL 9   // wall, Wall_pos 2, with TYPE_25_NO_FALL; ROOM3020
+#define TYPE_25_WALL3         10  // wall, Wall_pos 3; no room spawns it
+#define TYPE_25_WALL3_NO_FALL 11  // wall, Wall_pos 3, with TYPE_25_NO_FALL; ROOM4050 and ROOMD050
+
+#define TYPE_25_NO_FALL    (1 << 0)  // Type: heavy damage on a wall or ceiling spawns children without the fall; every such spider in the rooms has it
+#define TYPE_25_WALL_SHIFT 1         // two wall codes per Wall_pos
+#define TYPE_25_DOWN_MASK  0xF0      // Type bits 4-7: Down_point of a wall spider in 1800 steps, 0 = -3960
+#define TYPE_25_DOWN_SHIFT 4         // brings TYPE_25_DOWN_MASK down
 
 #define EM25_BLOOD_ROW       0x7F       // Set_blood type: blood_id_tbl row
 #define EM25_BLOOD_AT_WATER  (1 << 7)   // Set_blood type: world placement only, Y is moved to Water
 
 #define EM25_POISON_TYPE     0x7F       // Set_poison Type: effect type byte, ESP_TYPE()
 #define EM25_POISON_WORLD    (1 << 7)   // Set_poison Type: spawn at a world position, not on the part matrix
+
+#define EM25_SEQ_SPIT        0x00010000 // frame word: Em25_mv08sp spits
+#define EM25_SEQ_FTL_END     0x00040000 // frame word: heavy floor death enters EM_R0_DEAD
+#define EM25_SEQ_DIE_END     0x00080000 // frame word: normal floor death and ceiling/wall death falls enter EM_R0_DEAD
+#define EM25_SEQ_FOOT_SE     0x00100000 // frame word: Set_foot_se plays a footstep SE
 
 #ifdef OVL_28
 #define EM_MAIN     Em225   // entry point name in the OVL_28 build
@@ -82,8 +193,8 @@ typedef struct EM25_FREE
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 0: sets random life, hit counters, work area, neck, shadow, hitbox and partner
-    (another enemy 0x25), and Place and orientation from Type & 0xF
+    EM_R0_INIT: sets random life, hit counters, work area, neck, shadow, hitbox and partner
+    (another enemy 0x25), and Place and orientation from Type & EM_TYPE_RTN_MASK
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -92,7 +203,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em25_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 1: picks the target, runs the move for Place, sets the gun hit zones, ticks the
+    EM_R0_MOVE: picks the target, runs the move for Place, sets the gun hit zones, ticks the
     cooldowns and, while sch_flg is clear, saves Routine_1..3 in Rno*_bak
 
     pEm       enemy work
@@ -111,7 +222,7 @@ static VOID Em25_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Move_floor(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    idle: plays motion 0 for a random time, then starts mv01 or mv04 (Routine_1 1 or 4)
+    idle: plays motion 0 for a random time, then starts mv01 or mv04 (EM25_R1_WALK_FAST or EM25_R1_TURN_RANDOM)
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -150,7 +261,7 @@ static VOID Em25_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    turns toward the target, motion and step chosen by Routine_1 (5 or 6), until within one step
+    turns toward the target, motion and step chosen by Routine_1 (EM25_R1_TURN_FAST or EM25_R1_TURN_SLOW), until within one step
     or Timer1 runs out
 
     pEm       enemy work
@@ -171,7 +282,7 @@ static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     poison spit: calls Set_poison when motion 11 starts and returns to idle when it ends.
-    the Routine_2 3 case (Em25_mv08sp) is never entered from here
+    the EM25_SPIT_SP case (Em25_mv08sp) is never entered from here
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -180,13 +291,13 @@ static VOID Em25_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    spit stepped by Routine_3: plays motion 10 and spits at sequence flag 0x10000 (aimed by
-    Get_wallshot on the walls)
+    spit stepped by Routine_3: plays motion 10 and spits at sequence flag
+    EM25_SEQ_SPIT (aimed by Get_wallshot on the walls)
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
     Seq       sequence table, pEm->pSeq_t_ptr
-    returns   1 once Routine_3 reaches 3, else 0
+    returns   1 once Routine_3 reaches EM25_SPITSP_DONE, else 0
  */
 static LONG Em25_mv08sp(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
@@ -281,7 +392,8 @@ static VOID Em25_wall_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     wall start after the ceiling move: runs Em25_wall_init; if the target is over 3500 lower
-    and the crawl time is not 0, crawls first (Routine_1 1, then 2), else waits (Routine_1 2)
+    and the crawl time is not 0, crawls first (EM25_WALL_CRAWL, then
+    EM25_WALL_WAIT), else waits (EM25_WALL_WAIT)
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -349,7 +461,7 @@ static VOID Em25_Mv_wall60(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     turns toward the target for up to 16 frames, spits along Get_wallshot, then goes to wall40.
-    the Routine_2 3 case (Em25_mv08sp) is never entered from here
+    the EM25_SPIT_SP case (Em25_mv08sp) is never entered from here
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -375,7 +487,7 @@ static SHORT Get_wallshot(ENEMY_WORK* pEm);
 static VOID Em25_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    first move of a wall placement: Em25_wall_init, then Routine_1 2 (Em25_Mv_wall201)
+    first move of a wall placement: Em25_wall_init, then EM25_WALL_WAIT (Em25_Mv_wall201)
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -394,7 +506,7 @@ static VOID Em25_Mv_wall001(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Mv_wall201(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 2: saves Routine_1 as Dmg_type on the first frame, caches the water height and
+    EM_R0_DAMAGE: saves Routine_1 as Dmg_type on the first frame, caches the water height and
     runs Em25_dm[Routine_1 - 1]
 
     pEm       enemy work
@@ -462,7 +574,7 @@ static VOID Em25_dm_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     heavy damage on the ceiling: with Cont_flg set breaks a leg and resumes the saved move;
-    else falls (dm_ftl11_tbl) or, with Type bit 0 set, runs Em25_dm_ftl12
+    else falls (dm_ftl11_tbl) or, with TYPE_25_NO_FALL set, runs Em25_dm_ftl12
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -491,7 +603,7 @@ static VOID Em25_dm_ftl110(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    when the landing motion ends, returns to the floor (Place 0, Routine_0 1) and ends the
+    when the landing motion ends, returns to the floor (Place 0, EM_R0_MOVE) and ends the
     invulnerability
 
     pEm       enemy work
@@ -501,7 +613,7 @@ static VOID Em25_dm_ftl111(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_dm_ftl112(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    ceiling heavy damage with Type bit 0 set: spawns 1 or 2 children on the first frame, then
+    ceiling heavy damage with TYPE_25_NO_FALL set: spawns 1 or 2 children on the first frame, then
     runs Em25_dm_ftl00
 
     pEm       enemy work
@@ -512,7 +624,7 @@ static VOID Em25_dm_ftl12(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     heavy damage on a wall: with Cont_flg set breaks a leg and resumes the saved move; else
-    falls (dm_ftl21_tbl) or, with Type bit 0 set, breaks a leg, spawns children and goes to
+    falls (dm_ftl21_tbl) or, with TYPE_25_NO_FALL set, breaks a leg, spawns children and goes to
     wall40 with Em_next 1
 
     pEm       enemy work
@@ -601,7 +713,7 @@ static VOID Em25_dm_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_dm_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 3: saves Dmg_type, caches the water height, runs em25_die_tbl[Routine_1 - 1],
+    EM_R0_DIE: saves Dmg_type, caches the water height, runs em25_die_tbl[Routine_1 - 1],
     floats the body and sets the enemy-dead flag
 
     pEm       enemy work
@@ -620,8 +732,8 @@ static VOID Em25_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    floor death: plays motion 12; at sequence flag 0x80000 starts floating if in water and
-    enters Routine_0 7, setting Life 1 and Die_weak unless No_redie
+    floor death: plays motion 12; at sequence flag EM25_SEQ_DIE_END starts floating if
+    in water and enters EM_R0_DEAD, setting Life 1 and Die_weak unless No_redie
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -666,8 +778,8 @@ static VOID Em25_Die_nml101(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Die_nml1010(ENEMY_WORK* pEm);
 
 /*
-    last step of the ceiling and wall death falls, normal and heavy: at sequence flag 0x80000
-    enters Routine_0 7, setting Life 1 and Die_weak unless No_redie
+    last step of the ceiling and wall death falls, normal and heavy: at sequence flag
+    EM25_SEQ_DIE_END enters EM_R0_DEAD, setting Life 1 and Die_weak unless No_redie
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -704,7 +816,7 @@ static VOID Em25_Die_nml200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Die_nml201(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    death of a Die_weak body: motion 13, 1-4 children, blood, then Routine_0 7
+    death of a Die_weak body: motion 13, 1-4 children, blood, then EM_R0_DEAD
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -722,8 +834,8 @@ static VOID Em25_Die_nml30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Die_ftl(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    heavy floor death: breaks off part 19 and spawns 6-9 children; at sequence flag 0x40000
-    starts floating if in water and enters Routine_0 7
+    heavy floor death: breaks off part 19 and spawns 6-9 children; at sequence flag
+    EM25_SEQ_FTL_END starts floating if in water and enters EM_R0_DEAD
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -761,7 +873,7 @@ static VOID Em25_Die_ftl200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     heavy death of a Die_weak body: motion 13, 6-9 children, breaks off part 19, then
-    Routine_0 7
+    EM_R0_DEAD
 
     pEm       enemy work
     Kan       joint table, pEm->pKan_t_ptr
@@ -816,7 +928,7 @@ static VOID Em25_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 4: empty
+    EM_R0_SCENARIO: empty
 
     pEm       not used
     Kan       not used
@@ -825,7 +937,7 @@ static VOID Em25_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em25_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7: when the current motion ends, restarts motion 13 after a random delay,
+    EM_R0_DEAD: when the current motion ends, restarts motion 13 after a random delay,
     repeatedly; on the first frame starts the shadow's death states (Kage_routine 2). floats
     the body if it landed in water and sets its hit-zone bits
 
@@ -994,7 +1106,7 @@ static LONG Foot_break_set(ENEMY_WORK* pEm);
     does nothing for Dmg_type ITEM_14, and usually nothing in EX Battle
 
     pEm       enemy work
-    type      Type of the children; bit 0 is also set when in water
+    type      Type of the children; TYPE_26_WATER is also set when in water
     cnt       number to spawn
  */
 static VOID Em25_Set_child(ENEMY_WORK* pEm, USHORT type, UCHAR cnt);
@@ -1024,7 +1136,8 @@ static VOID Em25_Pl_to_die(ULONG pl);
 static ENEMY_WORK* Get_target_pl(ENEMY_WORK* pEm);
 
 /*
-    at sequence flag 0x100000 plays the next foot_se_tbl sound, or sound 10 if Water is nonzero
+    at sequence flag EM25_SEQ_FOOT_SE plays the next foot_se_tbl sound, or sound 10 if Water
+    is nonzero
 
     pEm       enemy work
  */

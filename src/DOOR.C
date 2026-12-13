@@ -12,6 +12,7 @@
 #define _DOOR_C_
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -217,8 +218,8 @@ VOID Door_init(VOID)
     Data_adr = pDoor->pTmd_adr;
     Door_init_flg = 0;
     pDoor->Divp.ndiv = 3;
-    pDoor->Divp.pih = 0x140;
-    pDoor->Divp.piv = 0xF0;
+    pDoor->Divp.pih = SCREEN_X;
+    pDoor->Divp.piv = SCREEN_Y;
     pDoor->Ctr2 = 0;
     pDoor->pTmd_adr = Data_adr + 3;
 
@@ -234,7 +235,7 @@ VOID Door_init(VOID)
 
     Sce.pCScd = DOOR_DATA_ADDR->hdr.Scd;
     Event_init(Sce.Sce_task + 10, 0);
-    SetGeomScreen(290);
+    SetGeomScreen(PROJ_DOOR);
     Set_view(Camera.View_p, Camera.View_r);
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
 
@@ -728,7 +729,7 @@ retry:
     pCd->Fsize = Sound_size;
     pCd->Fsum = Sound_sum;
 
-    Cd_read(File_no, Address, 3, (UCHAR*)"DOOR SOUND");
+    Cd_read(File_no, Address, CD_READ_PRE_TASK, (UCHAR*)"DOOR SOUND");
 
     // copy the EDT/VH block to its staging area
     *(SND_RAW*)DOOR_SND_HEAD_ADDR = *(SND_RAW*)Address;
@@ -824,7 +825,7 @@ VOID Door_texture_load(VOID)
     G.Status_flg |= STAT_DOOR_LOAD;
     Cd.Fsector = Sector;
 
-    Cd_read(File_no, (ULONG*)DOOR_DATA_ADDR, 3, (UCHAR*)"DOOR TEXTURE");
+    Cd_read(File_no, (ULONG*)DOOR_DATA_ADDR, CD_READ_PRE_TASK, (UCHAR*)"DOOR TEXTURE");
 }
 
 VOID Bgm_unlock_ck(VOID)

@@ -39,19 +39,19 @@
 // state handlers, by Result_ctl.State
 CODE_PTR Result_state_tbl[4] =
 {
-    Result_init,        // 0 //
-    Result_fade_wait,   // 1 //
-    Result_main,        // 2 //
-    Result_exit,        // 3 //
+    Result_init,        // RESULT_ST_INIT //
+    Result_fade_wait,   // RESULT_ST_FADE_WAIT //
+    Result_main,        // RESULT_ST_MAIN //
+    Result_exit,        // RESULT_ST_EXIT //
 };
 
 // main-state handlers, by Result_ctl.Sel
 CODE_PTR Result_sel_tbl[4] =
 {
-    Result_sel_rtn,     // 0 //
-    Result_rank_main,   // 1 //
-    Result_score_main,  // 2 //
-    Result_bgm_end,     // 3 //
+    Result_sel_rtn,     // RESULT_SEL_CHECK //
+    Result_rank_main,   // RESULT_SEL_RANK //
+    Result_score_main,  // RESULT_SEL_SCORE //
+    Result_bgm_end,     // RESULT_SEL_BGM_END //
 };
 
 #ifdef LOCALE_JA_JP
@@ -69,15 +69,15 @@ static RESULT_MOJI Result_moji[32];     // text slots
 VOID Result_task(VOID)
 {
     Result_ctl.Timer = 0;
-    Result_ctl.State = 0;
-    Result_ctl.Sel = 0;
+    Result_ctl.State = RESULT_ST_INIT;
+    Result_ctl.Sel = RESULT_SEL_CHECK;
     Task_suspend(TASK_MAIN);
     do
     {
         Result_state_tbl[Result_ctl.State]();
         Result_moji_draw();
         Task_sleep(1);
-    } while (Result_ctl.State < 4);
+    } while (Result_ctl.State < RESULT_ST_END);
     Task_signal(TASK_MAIN);
     Task_exit();
 }
@@ -95,23 +95,23 @@ VOID Result_init(VOID)
         pMoji--;
     } while (pMoji != &Result_moji[-1]);
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
-    Cd_read(RESULT_TIM, SCRL_BUF, 0, (UCHAR*)"Result");
+    Cd_read(RESULT_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Result");
     Task_sleep(1);
-    Cd_read(RES_MOJI_TIM, RESULT_MOJI_TIM_BUF, 0, (UCHAR*)"Result Moji");
+    Cd_read(RES_MOJI_TIM, RESULT_MOJI_TIM_BUF, CD_READ_VSYNC, (UCHAR*)"Result Moji");
     SetTexturePage(21, 27);
     Mapping_tim(RESULT_MOJI_TIM_BUF);
     Task_sleep(1);
     FadeSet(0, FADE_BLEND_SUB, -512, FADE_MASK_RGB, 1);
     Main.Scrl_type = 1;
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
-    Result_ctl.State = 1;
+    Result_ctl.State = RESULT_ST_FADE_WAIT;
 }
 
 VOID Result_fade_wait(VOID)
 {
     if (Fade_status(0) != 0)
     {
-        Result_ctl.State = 2;
+        Result_ctl.State = RESULT_ST_MAIN;
     }
 }
 
@@ -127,11 +127,11 @@ VOID Result_sel_rtn(VOID)
     pEx = &G.Ex_battle;
     if (pEx->Result_on != 0)
     {
-        Result_ctl.Sel = 2;
+        Result_ctl.Sel = RESULT_SEL_SCORE;
     }
     else
     {
-        Result_ctl.Sel = 1;
+        Result_ctl.Sel = RESULT_SEL_RANK;
     }
 }
 
@@ -143,7 +143,7 @@ VOID Result_rank_main(VOID)
     if (done != 0 && KeyTrgPad1(PAD_START | PAD_SQUARE | PAD_X | PAD_CIRCLE))
     {
         FadeSet(0, FADE_BLEND_SUB, 1024, FADE_MASK_RGB, 1);
-        Result_ctl.State = 3;
+        Result_ctl.State = RESULT_ST_EXIT;
     }
 }
 
@@ -156,7 +156,7 @@ VOID Result_score_main(VOID)
     {
         Snd_bgm_fade_ON(0x5A, 0x18);
         FadeSet(0, FADE_BLEND_SUB, 1024, FADE_MASK_RGB, 1);
-        Result_ctl.Sel = 3;
+        Result_ctl.Sel = RESULT_SEL_BGM_END;
         Result_ctl.Timer = 0x5A;
     }
 }
@@ -188,7 +188,7 @@ VOID Result_bgm_end(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Result_ctl.State = 3;
+        Result_ctl.State = RESULT_ST_EXIT;
     }
 }
 
@@ -231,7 +231,7 @@ VOID Result_exit(VOID)
                 pMoji--;
             } while (pMoji != &Result_moji[-1]);
         }
-        Result_ctl.State = 4;
+        Result_ctl.State = RESULT_ST_END;
     }
 }
 
@@ -259,7 +259,7 @@ Loop:
     pMoji->X = X;
     pMoji->Y = Y;
     pMoji->Str_no = Str_no;
-    pMoji->Rgb = 0x00808080;
+    pMoji->Rgb = RGB(128, 128, 128);
 
     if ((Mode & 0x80) == 0)
     {
@@ -269,7 +269,7 @@ Loop:
         }
         if ((Mode & 2) != 0)
         {
-            pMoji->Rgb = 0;
+            pMoji->Rgb = RGB(0, 0, 0);
             pMoji->Flg |= RESULT_MOJI_FADE_IN;
         }
         else if ((Mode & 4) != 0)
@@ -278,7 +278,7 @@ Loop:
         }
         else if ((Mode & 8) != 0)
         {
-            pMoji->Rgb = 0;
+            pMoji->Rgb = RGB(0, 0, 0);
             pMoji->Flg |= RESULT_MOJI_FADE_IN | RESULT_MOJI_FAST;
         }
     }
@@ -314,27 +314,27 @@ VOID Result_moji_draw(VOID)
                 continue;
             }
 
-            code = 0x2C000000;
+            code = FT4_CODE;
             pStr = &Result_str_buf[Result_str_ofs[pMoji->Str_no]];
             Ot = pMoji->Ot_no;
             if ((pMoji->Flg & RESULT_MOJI_FADE_OUT) != 0)
             {
-                pMoji->Rgb -= 0x80808;
-                code = 0x2E000000;
+                pMoji->Rgb -= RGB(8, 8, 8);
+                code = FT4_SEMI_CODE;
                 if ((pMoji->Flg & RESULT_MOJI_FAST) == 0)
                 {
-                    pMoji->Rgb -= 0x80808;
-                    if (pMoji->Rgb < 0x80808)
+                    pMoji->Rgb -= RGB(8, 8, 8);
+                    if (pMoji->Rgb < RGB(8, 8, 8))
                     {
-                        pMoji->Rgb = 0;
+                        pMoji->Rgb = RGB(0, 0, 0);
                         pMoji->Flg = 0;
                         goto Next;
                     }
                 }
                 else
                 {
-                    pMoji->Rgb -= 0x40404;
-                    if (pMoji->Rgb < 0x404040)
+                    pMoji->Rgb -= RGB(4, 4, 4);
+                    if (pMoji->Rgb < RGB(64, 64, 64))
                     {
                         pMoji->Flg = (pMoji->Flg & 0xF7) | RESULT_MOJI_FADE_IN;
                     }
@@ -343,16 +343,16 @@ VOID Result_moji_draw(VOID)
 
             if ((pMoji->Flg & RESULT_MOJI_FADE_IN) != 0)
             {
-                code = 0x2E000000;
+                code = FT4_SEMI_CODE;
                 if ((pMoji->Flg & RESULT_MOJI_FAST) != 0)
                 {
-                    pMoji->Rgb += 0x40404;
+                    pMoji->Rgb += RGB(4, 4, 4);
                 }
                 else
                 {
-                    pMoji->Rgb += 0x80808;
+                    pMoji->Rgb += RGB(8, 8, 8);
                 }
-                if (pMoji->Rgb > 0x80807F)
+                if (pMoji->Rgb > RGB(127, 128, 128))
                 {
                     pMoji->Flg = (pMoji->Flg | RESULT_MOJI_HOLD) & 0xFB;
                     if ((pMoji->Flg & RESULT_MOJI_FAST) != 0)
@@ -361,9 +361,9 @@ VOID Result_moji_draw(VOID)
                     }
                     else
                     {
-                        pMoji->Rgb = 0x00808080;
+                        pMoji->Rgb = RGB(128, 128, 128);
                     }
-                    code = 0x2C000000;
+                    code = FT4_CODE;
                 }
             }
 
@@ -422,7 +422,7 @@ ULONG Result_rank_timeline(VOID)
     switch (Result_ctl.Timer)
     {
     case 0:
-        Result_moji_set(0x6C, 8, 0x14, 0x100);
+        Result_moji_set(108, 8, RESULT_STR_RESULT, ResultMode(1, RESULT_MODE_SOLID));
         break;
     case 0x1E:
         Result_rank_name_set();
@@ -452,8 +452,8 @@ VOID Result_rank_name_set(VOID)
     pG = &G;
     for (i = 0; i < 3; i++)
     {
-        name[i] = (UCHAR)pG->Ex_battle.Rec[i].Chara_no + 0xC;
-        label[i] = (UCHAR)(i + 0x11);
+        name[i] = (UCHAR)pG->Ex_battle.Rec[i].Chara_no + RESULT_STR_LEON;
+        label[i] = (UCHAR)(i + RESULT_STR_LV1);
     }
 
     y0 = Result_row_y[pG->Ex_battle.Open_level];
@@ -464,23 +464,23 @@ VOID Result_rank_name_set(VOID)
     case 2:
         if (pG->Ex_battle.Rec[2].Recorded != 0)
         {
-            Result_moji_set(RESULT_NAME_X, 0xA0 + RESULT_NAME_DY, name[2], 0x102);
+            Result_moji_set(RESULT_NAME_X, 160 + RESULT_NAME_DY, name[2], ResultMode(1, RESULT_MODE_FADE_IN));
         }
-        Result_moji_set(0x20, 0xA0, label[2], 0x102);
+        Result_moji_set(32, 160, label[2], ResultMode(1, RESULT_MODE_FADE_IN));
         // fall through
     case 1:
         if (pG->Ex_battle.Rec[1].Recorded != 0)
         {
-            Result_moji_set(RESULT_NAME_X, y1 + RESULT_NAME_DY, name[1], 0x102);
+            Result_moji_set(RESULT_NAME_X, y1 + RESULT_NAME_DY, name[1], ResultMode(1, RESULT_MODE_FADE_IN));
         }
-        Result_moji_set(0x20, y1, label[1], 0x102);
+        Result_moji_set(32, y1, label[1], ResultMode(1, RESULT_MODE_FADE_IN));
         // fall through
     case 0:
         if (pG->Ex_battle.Rec[0].Recorded != 0)
         {
-            Result_moji_set(RESULT_NAME_X, y0 + RESULT_NAME_DY, name[0], 0x102);
+            Result_moji_set(RESULT_NAME_X, y0 + RESULT_NAME_DY, name[0], ResultMode(1, RESULT_MODE_FADE_IN));
         }
-        Result_moji_set(0x20, y0, label[0], 0x102);
+        Result_moji_set(32, y0, label[0], ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     }
 }
@@ -515,25 +515,25 @@ VOID Result_rank_time_set(VOID)
     switch (pG->Ex_battle.Open_level)
     {
     case 2:
-        Result_moji_set(0xAC, 0xA2, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[0], 8), 0x102);
-        Result_moji_set(0xAC, 0xAE, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[1], 9), 0x102);
-        Result_moji_set(0xAC, 0xBA, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[2], 10), 0x102);
-        Result_moji_set(0x92, 0xC2, 0x16, 0x102);
-        Result_moji_set(0xA0, 200, (UCHAR)Result_time_moji_set(sum[2], 11), 0x102);
+        Result_moji_set(172, 162, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[0], 8), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, 174, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[1], 9), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, 186, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[2].Time[2], 10), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(146, 194, RESULT_STR_DIVIDER, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(160, 200, (UCHAR)Result_time_moji_set(sum[2], 11), ResultMode(1, RESULT_MODE_FADE_IN));
         // fall through
     case 1:
-        Result_moji_set(0xAC, y1, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[0], 4), 0x102);
-        Result_moji_set(0xAC, y1 + off[0], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[1], 5), 0x102);
-        Result_moji_set(0xAC, y1 + off[1], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[2], 6), 0x102);
-        Result_moji_set(0x92, y1 + off[2], 0x16, 0x102);
-        Result_moji_set(0xA0, y1 + off[3], (UCHAR)Result_time_moji_set(sum[1], 7), 0x102);
+        Result_moji_set(172, y1, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[0], 4), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, y1 + off[0], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[1], 5), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, y1 + off[1], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[1].Time[2], 6), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(146, y1 + off[2], RESULT_STR_DIVIDER, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(160, y1 + off[3], (UCHAR)Result_time_moji_set(sum[1], 7), ResultMode(1, RESULT_MODE_FADE_IN));
         // fall through
     case 0:
-        Result_moji_set(0xAC, y0, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[0], 0), 0x102);
-        Result_moji_set(0xAC, y0 + off[0], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[1], 1), 0x102);
-        Result_moji_set(0xAC, y0 + off[1], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[2], 2), 0x102);
-        Result_moji_set(0x92, y0 + off[2], 0x16, 0x102);
-        Result_moji_set(0xA0, y0 + off[3], (UCHAR)Result_time_moji_set(sum[0], 3), 0x102);
+        Result_moji_set(172, y0, (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[0], 0), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, y0 + off[0], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[1], 1), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, y0 + off[1], (UCHAR)Result_time_moji_set(pG->Ex_battle.Rec[0].Time[2], 2), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(146, y0 + off[2], RESULT_STR_DIVIDER, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(160, y0 + off[3], (UCHAR)Result_time_moji_set(sum[0], 3), ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     }
 }
@@ -554,79 +554,79 @@ ULONG Result_score_timeline(VOID)
     run_total = 0;
     rec_total = 0;
     idx = pG->Ex_battle.Level - 1;
-    rec_glyph = pG->Ex_battle.Level + 0x10;
+    rec_glyph = pG->Ex_battle.Level + RESULT_STR_LV1 - 1;
     pRec = &pG->Ex_battle.Rec[idx];
-    rec_chara_glyph = (UCHAR)pRec->Chara_no + 0xC;
+    rec_chara_glyph = (UCHAR)pRec->Chara_no + RESULT_STR_LEON;
     for (i = 0; i < 3; i++)
     {
         rec_total += pRec->Time[i];
         run_total += pG->Ex_battle.Run_time[i];
     }
 
-    // no default case: run_chara_glyph stays unset when Chara_no > 3
+    // no default case: run_chara_glyph stays unset when Chara_no > EX_CHARA_CHRIS
     switch (G.Ex_battle.Chara_no)
     {
-    case 0:
-        run_chara_glyph = 0x0C;
+    case EX_CHARA_LEON:
+        run_chara_glyph = RESULT_STR_LEON;
         break;
-    case 1:
-        run_chara_glyph = 0x0D;
+    case EX_CHARA_CLAIRE:
+        run_chara_glyph = RESULT_STR_CLAIRE;
         break;
-    case 2:
-        run_chara_glyph = 0x0E;
+    case EX_CHARA_ADA:
+        run_chara_glyph = RESULT_STR_ADA;
         break;
-    case 3:
-        run_chara_glyph = 0x0F;
+    case EX_CHARA_CHRIS:
+        run_chara_glyph = RESULT_STR_CHRIS;
         break;
     }
 
     switch (Result_ctl.Timer)
     {
     case 0:
-        Result_moji_set(0x6C, 8, 0x14, 0x100);
+        Result_moji_set(108, 8, RESULT_STR_RESULT, ResultMode(1, RESULT_MODE_SOLID));
         break;
     case 0x1E:
-        Result_moji_set(0x20, 0x30, 0x18, 0x102);
-        Result_moji_set(0x20, 0x40, rec_glyph, 0x102);
+        Result_moji_set(32, 48, RESULT_STR_BEST_PLAY, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(32, 64, rec_glyph, ResultMode(1, RESULT_MODE_FADE_IN));
         if (pRec->Recorded != 0)
         {
-            Result_moji_set(RESULT_NAME_X, 0x40 + RESULT_NAME_DY, rec_chara_glyph, 0x102);
+            Result_moji_set(RESULT_NAME_X, 64 + RESULT_NAME_DY, rec_chara_glyph, ResultMode(1, RESULT_MODE_FADE_IN));
         }
-        Result_moji_set(0xAC, 0x30, (UCHAR)Result_time_moji_set(pRec->Time[0], 0), 0x102);
-        Result_moji_set(0x20, 0x84, 0x19, 0x102);
-        Result_moji_set(0x20, 0x94, rec_glyph, 0x102);
-        Result_moji_set(RESULT_NAME_X, 0x94 + RESULT_NAME_DY, run_chara_glyph, 0x102);
-        Result_moji_set(0xAC, 0x84, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[0], 4), 0x102);
+        Result_moji_set(172, 48, (UCHAR)Result_time_moji_set(pRec->Time[0], 0), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(32, 132, RESULT_STR_NOW_PLAY, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(32, 148, rec_glyph, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(RESULT_NAME_X, 148 + RESULT_NAME_DY, run_chara_glyph, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, 132, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[0], 4), ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     case 0x3C:
-        Result_moji_set(0xAC, 0x40, (UCHAR)Result_time_moji_set(pRec->Time[1], 1), 0x102);
-        Result_moji_set(0xAC, 0x94, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[1], 5), 0x102);
+        Result_moji_set(172, 64, (UCHAR)Result_time_moji_set(pRec->Time[1], 1), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, 148, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[1], 5), ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     case 0x5A:
-        Result_moji_set(0xAC, 0x50, (UCHAR)Result_time_moji_set(pRec->Time[2], 2), 0x102);
-        Result_moji_set(0xAC, 0xA4, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[2], 6), 0x102);
+        Result_moji_set(172, 80, (UCHAR)Result_time_moji_set(pRec->Time[2], 2), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(172, 164, (UCHAR)Result_time_moji_set(pG->Ex_battle.Run_time[2], 6), ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     case 0x78:
-        Result_moji_set(0x90, 0x5A, 0x16, 0x102);
-        Result_moji_set(0x90, 0xAE, 0x16, 0x102);
+        Result_moji_set(144, 90, RESULT_STR_DIVIDER, ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(144, 174, RESULT_STR_DIVIDER, ResultMode(1, RESULT_MODE_FADE_IN));
         break;
     case 0x96:
-        Result_moji_set(0xA0, 0x62, (UCHAR)Result_time_moji_set(rec_total, 3), 0x102);
-        Result_moji_set(0xA0, 0xB6, (UCHAR)Result_time_moji_set(run_total, 7), 0x10A);
+        Result_moji_set(160, 98, (UCHAR)Result_time_moji_set(rec_total, 3), ResultMode(1, RESULT_MODE_FADE_IN));
+        Result_moji_set(160, 182, (UCHAR)Result_time_moji_set(run_total, 7), ResultMode(1, RESULT_MODE_FADE_IN | RESULT_MODE_PULSE));
         break;
     case 0xB4:
         if (pG->Ex_battle.Level == 3)
         {
-            Result_moji_set(0x60, 0xCC, 0x1A, 0x109);
+            Result_moji_set(96, 204, RESULT_STR_GREAT, ResultMode(1, RESULT_MODE_SEMI | RESULT_MODE_PULSE));
         }
         else if (pG->Ex_battle.Open_level < pG->Ex_battle.Level)
         {
-            Result_moji_set(0x40, 0xCC, 0x17, 0x109);
+            Result_moji_set(64, 204, RESULT_STR_NEXT_LEVEL, ResultMode(1, RESULT_MODE_SEMI | RESULT_MODE_PULSE));
             pG->Ex_battle.Open_level++;
         }
         if (run_total < rec_total || pRec->Recorded == 0)
         {
-            Result_moji_set(0x28, RESULT_NEW_REC_Y, 0x15, 0x109);
+            Result_moji_set(40, RESULT_NEW_REC_Y, RESULT_STR_NEW_RECORD, ResultMode(1, RESULT_MODE_SEMI | RESULT_MODE_PULSE));
             pRec->Chara_no = pG->Ex_battle.Chara_no;
             pRec->Recorded = 1;
             pRec->Time[0] = pG->Ex_battle.Run_time[0];
@@ -685,13 +685,13 @@ ULONG Result_time_moji_set(ULONG Time, ULONG Slot)
         else
         {
             rem -= hour * 216000;
-            min = rem / 3600;
             h10 = hour / 10;
-            rem -= min * 3600;
-            sec = rem / 60;
             h1 = hour % 10;
+            min = rem / 3600;
             m10 = min / 10;
             m1 = min % 10;
+            rem -= min * 3600;
+            sec = rem / 60;
             s10 = sec / 10;
             s1 = sec % 10;
             if (Slot == 3 || Slot == 7 || Slot == 11)
@@ -815,6 +815,6 @@ static const UCHAR init_tbl_mess[12] =    // message passed to Cd_read
 
 VOID Result_inittbl_load(VOID)
 {
-    Cd_read(INIT_TBL_DAT, RESULT_INIT_TBL_BUF, 0, (UCHAR*)init_tbl_mess);
+    Cd_read(INIT_TBL_DAT, RESULT_INIT_TBL_BUF, CD_READ_VSYNC, (UCHAR*)init_tbl_mess);
     memcpy16((ULONG*)&G.SaveData, RESULT_SAVE_INIT_SRC, sizeof(SAVE_DATA));
 }

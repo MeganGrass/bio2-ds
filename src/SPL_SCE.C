@@ -30,8 +30,10 @@
 #include "SPL.H"
 #include "SPL_AUTO.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "EM\EM_ID.H"
 #include "FLAG\FLAG_ROOM_PL.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "PL\PL_ID.H"
 #include "SCE\SCE_PLC.H"
 #include "SPL\SPL_TBL.H"
@@ -39,39 +41,39 @@
 // handlers by pEm->Routine_1; entries 0x1B-0x1F are null
 static CODE_PTR Spl_sce[33] =
 {
-    &Spl_sce00,            // 0 // MOT_ROOM
-    &Spl_sce01,            // 1 // MOT_BASE
-    &Spl_sce02,            // 2 // MOT_WEAPON
-    &Spl_sce03,            // 3 //
-    &Spl_sce04,            // 4 // DEST_WALK
-    &Spl_sce05,            // 5 // DEST_RUN
-    &Spl_sce06,            // 6 // DEST_IDOL
-    &Spl_sce07,            // 7 // DEST_BACK
-    &Spl_sce08,            // 8 // DEST_SBACK
-    &Spl_sce09,            // 9 // DEST_TURN
-    &Spl_sce0a,            // 10 //
-    &Spl_sce0b,            // 11 //
-    &Spl_sce0c,            // 12 //
-    &Spl_sce0d,            // 13 //
+    &Spl_sce00,            // MOT_ROOM //
+    &Spl_sce01,            // MOT_BASE //
+    &Spl_sce02,            // MOT_WEAPON //
+    &Spl_sce03,            // PLC_MOTION_SUB1 //
+    &Spl_sce04,            // DEST_WALK //
+    &Spl_sce05,            // DEST_RUN //
+    &Spl_sce06,            // DEST_IDLE //
+    &Spl_sce07,            // DEST_BACK //
+    &Spl_sce08,            // DEST_SBACK //
+    &Spl_sce09,            // DEST_TURN //
+    &Spl_sce0a,            // PLC_MOVE_ROOM //
+    &Spl_sce0b,            // PLC_MOVE //
+    &Spl_sce0c,            // PLC_MOVE_SUB0 //
+    &Spl_sce0d,            // PLC_MOVE_SUB1 //
     &Spl_sce_none0e,       // 14 //
     &Spl_sce_none0f,       // 15 //
     &Spl_sce_none10,       // 16 //
     &Spl_sce_none11,       // 17 //
-    &Spl_sce0e,            // 18 //
+    &Spl_sce0e,            // PLC_FORWARD_ALT //
     &Spl_sce_none13,       // 19 //
-    &Spl_sce_none14,       // 20 // DEST_STOP
-    &Spl_sce12,            // 21 // DEST_DIR
-    &Aida_mv08,            // 22 //
-    &Aida_mv09,            // 23 //
-    &Aida_mv08,            // 24 //
-    &Aida_mv09,            // 25 //
-    &Aida_mv07,            // 26 //
+    &Spl_sce_none14,       // DEST_STOP //
+    &Spl_sce12,            // DEST_DIR //
+    &Aida_mv08,            // PL_R1_SCE_CLIMB_WALK //
+    &Aida_mv09,            // PL_R1_SCE_DROP_WALK //
+    &Aida_mv08,            // PL_R1_SCE_CLIMB_RUN //
+    &Aida_mv09,            // PL_R1_SCE_DROP_RUN //
+    &Aida_mv07,            // PL_R1_SCE_STAIRS //
     0,                     // 27 //
     0,                     // 28 //
     0,                     // 29 //
     0,                     // 30 //
     0,                     // 31 //
-    &Spl_sce20,            // 32 //
+    &Spl_sce20,            // PL_R1_SCE_ZOMBIE_BITE //
 };
 
 VOID Spl_Scenario(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
@@ -139,11 +141,11 @@ static VOID Spl_sce03(register ENEMY_WORK* pEm)
 
 static VOID Spl_sce04(register ENEMY_WORK* pEm)
 {
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read
+    SHORT Walk_mot[3] = { PL_WMOT_WALK, PL_WMOT_WALK_CAUTION, PL_WMOT_WALK_DANGER };    // walk motion numbers; only element 0 is read
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         if (pEm->Id < PLD_COUNT)
         {
             pEm->Spd_x = (SHORT)Subpl_walk[pEm->Id + PLD_COUNT][0];
@@ -154,41 +156,41 @@ static VOID Spl_sce04(register ENEMY_WORK* pEm)
         }
         pEm->Spd_z = 0;
         SetMove(pEm, (SHORT)Walk_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_TURN;
         // fall through
-    case 1:
+    case SPL_SCE_TURN:
         if (Spl_sce_mv01(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr) != 0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_MOVE;
         }
         break;
-    case 2:
+    case SPL_SCE_MOVE:
         Oma_Spl_updown_ck(pEm);
         if (!Spl_sce_mv02(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr))
         {
             return;
         }
         Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-        pEm->Routine_1 = DEST_IDOL;
-        pEm->Routine_2 = 0;
+        pEm->Routine_1 = DEST_IDLE;
+        pEm->Routine_2 = RNO_INIT;
         if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) == 0)
         {
             return;
         }
         pEm->Routine_1 = DEST_WALK;
-        pEm->Routine_2 = 2;
+        pEm->Routine_2 = SPL_SCE_MOVE;
         break;
     }
 }
 
 static VOID Spl_sce05(register ENEMY_WORK* pEm)
 {
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read
-    UCHAR Run_mot[3] = { 1, 4, 7 };     // run motion numbers; only element 0 is read
+    SHORT Walk_mot[3] = { PL_WMOT_WALK, PL_WMOT_WALK_CAUTION, PL_WMOT_WALK_DANGER };    // walk motion numbers; only element 0 is read
+    UCHAR Run_mot[3] = { PL_WMOT_RUN, PL_WMOT_RUN_CAUTION, PL_WMOT_RUN_DANGER };     // run motion numbers; only element 0 is read
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         if (pEm->Id < PLD_COUNT)
         {
             pEm->Spd_x = (SHORT)Subpl_run[pEm->Id + PLD_COUNT][0];
@@ -199,45 +201,45 @@ static VOID Spl_sce05(register ENEMY_WORK* pEm)
         }
         pEm->Spd_z = 0;
         SetMove(pEm, (SHORT)Walk_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_TURN;
         // fall through
-    case 1:
+    case SPL_SCE_TURN:
         if (Spl_sce_mv01(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr) != 0)
         {
             SetMove(pEm, Run_mot[0], 0, PL_HOKAN_NORMAL);
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_MOVE;
         }
         break;
-    case 2:
+    case SPL_SCE_MOVE:
         Oma_Spl_updown_ck(pEm);
         if (!Spl_sce_mv02(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr))
         {
             return;
         }
         Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-        pEm->Routine_1 = DEST_IDOL;
-        pEm->Routine_2 = 0;
+        pEm->Routine_1 = DEST_IDLE;
+        pEm->Routine_2 = RNO_INIT;
         if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) == 0)
         {
             return;
         }
         pEm->Routine_1 = DEST_RUN;
-        pEm->Routine_2 = 2;
+        pEm->Routine_2 = SPL_SCE_MOVE;
         break;
     }
 }
 
 static VOID Spl_sce06(register ENEMY_WORK* pEm)
 {
-    USHORT Pl_taiki_mot[3] = { 2, 5, 8 };    // idle motion numbers; only element 0 is read
+    USHORT Pl_taiki_mot[3] = { PL_WMOT_IDLE, PL_WMOT_IDLE_CAUTION, PL_WMOT_IDLE_DANGER };    // idle motion numbers; only element 0 is read
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, Pl_taiki_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_PLAY;
         // fall through
-    case 1:
+    case SPL_SCE_PLAY:
         JointMove(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_FWD, 0x200);
     }
 }
@@ -248,24 +250,24 @@ static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Idx = (UINT)pEm->Id;
         Idx = (Idx < 0x10) ? Idx + 0x10 : Idx - 0x40;
         // the do/while(0) keeps this store ahead of the constant load for the Move_no word
         do { pEm->Spd_x = -(SHORT)Subpl_back[Idx][0]; } while (0);
-        SetMove(pEm, 0, 0, PL_HOKAN_NORMAL);
+        SetMove(pEm, PL_MOT_BACK, 0, PL_HOKAN_NORMAL);
         pEm->Spd_z = 0;
-        pEm->Routine_2 = 1;
-    case 1:
+        pEm->Routine_2 = SPL_SCE_PLAY;
+    case SPL_SCE_PLAY:
         if (Spl_sce_mv02(pEm, Kan, Seq))
         {
             Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-            pEm->Routine_1 = DEST_IDOL;
-            pEm->Routine_2 = 0;
+            pEm->Routine_1 = DEST_IDLE;
+            pEm->Routine_2 = RNO_INIT;
             if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
             {
                 pEm->Routine_1 = DEST_BACK;
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = SPL_SCE_END;
             }
         }
     }
@@ -277,24 +279,24 @@ static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Idx = (UINT)pEm->Id;
         Idx = (Idx < 0x10) ? Idx + 0x10 : Idx - 0x40;
         // the do/while(0) keeps this store ahead of the constant load for the Move_no word
         do { *(UINT*)&pEm->Spd_x = -(UINT)Subpl_ato[Idx][0]; } while (0);
-        SetMove(pEm, 1, 0, PL_HOKAN_NORMAL);
+        SetMove(pEm, PL_MOT_BACK_ENEMY, 0, PL_HOKAN_NORMAL);
         pEm->Spd_z = 0;
-        pEm->Routine_2 = 1;
-    case 1:
+        pEm->Routine_2 = SPL_SCE_PLAY;
+    case SPL_SCE_PLAY:
         if (Spl_sce_mv02(pEm, Kan, Seq))
         {
             Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-            pEm->Routine_1 = DEST_IDOL;
-            pEm->Routine_2 = 0;
+            pEm->Routine_1 = DEST_IDLE;
+            pEm->Routine_2 = RNO_INIT;
             if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
             {
                 pEm->Routine_1 = DEST_SBACK;
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = SPL_SCE_END;
             }
         }
     }
@@ -302,24 +304,24 @@ static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Spl_sce09(register ENEMY_WORK* pEm)
 {
-    SHORT Pl_walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read
+    SHORT Pl_walk_mot[3] = { PL_WMOT_WALK, PL_WMOT_WALK_CAUTION, PL_WMOT_WALK_DANGER };    // walk motion numbers; only element 0 is read
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, (SHORT)Pl_walk_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_TURN;
         // fall through
-    case 1:
+    case SPL_SCE_TURN:
         if (Spl_sce_mv01(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr) != 0)
         {
             Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-            pEm->Routine_1 = DEST_IDOL;
-            pEm->Routine_2 = 0;
+            pEm->Routine_1 = DEST_IDLE;
+            pEm->Routine_2 = RNO_INIT;
             if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
             {
                 pEm->Routine_1 = DEST_TURN;
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = SPL_SCE_END;
             }
         }
         break;
@@ -364,11 +366,11 @@ static VOID Spl_sce_none11(VOID)
 
 static VOID Spl_sce0e(register ENEMY_WORK* pEm)
 {
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read
+    SHORT Walk_mot[3] = { PL_WMOT_WALK, PL_WMOT_WALK_CAUTION, PL_WMOT_WALK_DANGER };    // walk motion numbers; only element 0 is read
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         if (pEm->Id < PLD_COUNT)
         {
             pEm->Spd_x = (SHORT)Subpl_walk[pEm->Id + PLD_COUNT][0];
@@ -379,15 +381,15 @@ static VOID Spl_sce0e(register ENEMY_WORK* pEm)
         }
         pEm->Spd_z = 0;
         SetMove(pEm, (SHORT)Walk_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_TURN;
         // fall through
-    case 1:
+    case SPL_SCE_TURN:
         if (Spl_sce_mv01(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr) != 0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_MOVE;
         }
         break;
-    case 2:
+    case SPL_SCE_MOVE:
         if (((*(USHORT*)((UCHAR*)&pEm->Sca_info + 2) & SCA_HIT_STAIRS) != 0) && (Sca_hit_stairs(pEm, 0x1C2, (SCA_DATA*)pStairs) != 0))
         {
             return;
@@ -397,14 +399,14 @@ static VOID Spl_sce0e(register ENEMY_WORK* pEm)
             return;
         }
         Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-        pEm->Routine_1 = DEST_IDOL;
-        pEm->Routine_2 = 0;
+        pEm->Routine_1 = DEST_IDLE;
+        pEm->Routine_2 = RNO_INIT;
         if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) == 0)
         {
             return;
         }
-        pEm->Routine_1 = 0x12;
-        pEm->Routine_2 = 2;
+        pEm->Routine_1 = PLC_FORWARD_ALT;
+        pEm->Routine_2 = SPL_SCE_MOVE;
         break;
     }
 }
@@ -419,11 +421,11 @@ static VOID Spl_sce_none14(VOID)
 
 static VOID Spl_sce12(register ENEMY_WORK* pEm)
 {
-    SHORT Walk_mot[3] = { 0, 3, 6 };    // walk motion numbers; only element 0 is read
+    SHORT Walk_mot[3] = { PL_WMOT_WALK, PL_WMOT_WALK_CAUTION, PL_WMOT_WALK_DANGER };    // walk motion numbers; only element 0 is read
 
-    if (pEm->Routine_2 != 0)
+    if (pEm->Routine_2 != RNO_INIT)
     {
-        if (pEm->Routine_2 != 1)
+        if (pEm->Routine_2 != SPL_SCE_PLAY)
         {
             return;
         }
@@ -431,17 +433,17 @@ static VOID Spl_sce12(register ENEMY_WORK* pEm)
     else
     {
         SetMove(pEm, (SHORT)Walk_mot[0], 0, PL_HOKAN_NORMAL);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SPL_SCE_PLAY;
     }
     if (Spl_sce_mv03(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr) != 0)
     {
         Flg_on(G.SaveData.Room_flg, (UINT)pEm->Set_flg_no);
-        pEm->Routine_1 = DEST_IDOL;
-        pEm->Routine_2 = 0;
+        pEm->Routine_1 = DEST_IDLE;
+        pEm->Routine_2 = RNO_INIT;
         if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
         {
             pEm->Routine_1 = DEST_DIR;
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_END;
         }
     }
 }
@@ -466,13 +468,13 @@ static VOID Spl_sce20(register ENEMY_WORK* pEm)
     LONG Rt;                                    // LONG copy of Routine_2, so the compare is on a signed value
 
     Rt = pEm->Routine_2;
-    if (Rt != 1)
+    if (Rt != SPL_SCE_PLAY)
     {
-        if (Rt > 1) return;
-        if (Rt != 0) return;
+        if (Rt > SPL_SCE_PLAY) return;
+        if (Rt != RNO_INIT) return;
         SetMove(pEm, 13, 0, PL_HOKAN_LONG);
-        pEm->Routine_2 = 1;
-        pEm->Timer0 = 0x800;
+        pEm->Routine_2 = SPL_SCE_PLAY;
+        pEm->Timer0 = ANGLE_180;
         pEm->Timer2 = 6;
         pEm->Timer3 = 6;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
@@ -522,15 +524,15 @@ after_timer3:
         }
         {
             PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
-            PartsColor(&pP_ptr[8])->Color1 = 0x40;
-            PartsColor(&pP_ptr[8])->Color2 = 0x00202030;
-            pP_ptr[8].Be_flg |= 0x80;
+            PartsColor(&pP_ptr[8])->Color1 = RGB(64, 0, 0);
+            PartsColor(&pP_ptr[8])->Color2 = RGB(48, 32, 32);
+            pP_ptr[8].Be_flg |= PARTS_BE_COLOR_PLUS;
         }
         {
             PARTS_W* pP_ptr = pEm->pSin_parts_ptr;
-            PartsColor(pP_ptr)->Color1 = 0x80;
-            PartsColor(pP_ptr)->Color2 = 0x00101030;
-            pP_ptr->Be_flg |= 0x80;
+            PartsColor(pP_ptr)->Color1 = RGB(128, 0, 0);
+            PartsColor(pP_ptr)->Color2 = RGB(48, 16, 16);
+            pP_ptr->Be_flg |= PARTS_BE_COLOR_PLUS;
         }
     }
 }
@@ -539,21 +541,21 @@ static VOID Spl_sce_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register 
 {
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = SPL_SCE_PLAY;
         pEm->Hokan_flg = PL_HOKAN_NORMAL;
         if ((pEm->Sce_flg & SCE_FLG_NO_HOKAN) != 0)
         {
             pEm->Hokan_flg = PL_HOKAN_NONE;
         }
         // fall through
-    case 1:
+    case SPL_SCE_PLAY:
         if (JointMove(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE, 0x200) != 0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_END;
             if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
             {
-                pEm->Routine_2 = 1;
+                pEm->Routine_2 = SPL_SCE_PLAY;
             }
             pEm->Cdir_y += pEm->Sce_free1;
             break;
@@ -562,32 +564,32 @@ static VOID Spl_sce_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register 
         {
             if (JointMove(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE, 0x200) != 0)
             {
-                pEm->Routine_2 = 2;
+                pEm->Routine_2 = SPL_SCE_END;
                 if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
                 {
-                    pEm->Routine_2 = 1;
+                    pEm->Routine_2 = SPL_SCE_PLAY;
                 }
                 pEm->Cdir_y += pEm->Sce_free1;
             }
         }
         pEm->Cdir_y += pEm->Sce_free0;
         break;
-    case 2:
+    case SPL_SCE_END:
         break;
     }
 }
 
 static UCHAR Spl_sce_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    USHORT lr;  // Snd_se_walk side: 4 or 7 from bit 0x2000 of the sequence word
+    USHORT lr;  // Snd_se_walk side: PARTS_FOOT_R or _L from SEQ_STEP_FOOT
 
     if (Goto00_ck(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, 0x15E) != 0)
     {
         Goto00(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, pEm->Sce_free0);
-        if ((*pEm->pNow_seq & 0x4000) != 0)
+        if (MoveFlag(pEm, SEQ_STEP))
         {
-            lr = ((*pEm->pNow_seq & 0x2000) >> 0xD) * 3 + 4;
-            Snd_se_walk(0, lr, pEm);
+            lr = PartsFootMv(pEm);
+            Snd_se_walk(STEP_WALK, lr, pEm);
             G.Room_player_flg |= ROOM_PF_STATE_B;
         }
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
@@ -600,23 +602,23 @@ static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register
 {
     LONG Dx;    // X offset from Dest
     LONG Dz;    // Z offset from Dest
-    USHORT lr;  // Snd_se_walk side: 4 or 7 from bit 0x2000 of the sequence word
+    USHORT lr;  // Snd_se_walk side: PARTS_FOOT_R or _L from SEQ_STEP_FOOT
 
     // turn rate is Sce_free0, negated when Spd_x is negative; the product is passed as an INT
     Goto00(pEm, (LONG)pEm->Dest_x, (LONG)pEm->Dest_z, (1 - ((USHORT)pEm->Spd_x >> 0xF) * 2) * pEm->Sce_free0);
     Add_speedXZ(pEm, 0);
-    if ((*pEm->pNow_seq & 0x4000) != 0)
+    if (MoveFlag(pEm, SEQ_STEP))
     {
         if (pEm->Routine_1 == DEST_RUN)
         {
-            lr = ((*pEm->pNow_seq & 0x2000) >> 0xD) * 3 + 4;
-            Snd_se_walk(1, lr, pEm);
+            lr = PartsFootMv(pEm);
+            Snd_se_walk(STEP_RUN, lr, pEm);
             G.Room_player_flg |= ROOM_PF_LOUD_STEP;
         }
         else
         {
-            lr = ((*pEm->pNow_seq & 0x2000) >> 0xD) * 3 + 4;
-            Snd_se_walk(0, lr, pEm);
+            lr = PartsFootMv(pEm);
+            Snd_se_walk(STEP_WALK, lr, pEm);
             G.Room_player_flg |= ROOM_PF_STATE_B;
         }
     }
@@ -628,17 +630,17 @@ static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register
 
 static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq)
 {
-    ULONG Lr;    // Snd_se_walk side: 4 or 7
+    ULONG Lr;    // Snd_se_walk side: PARTS_FOOT_R or _L
 
     if (Goto01_ck(pEm, pEm->Dest_x, 0x80) != 0)
     {
         Goto01(pEm, pEm->Dest_x, pEm->Dest_z);
-        if ((*pEm->pNow_seq & 0x4000) != 0)
+        if (MoveFlag(pEm, SEQ_STEP))
         {
             // two statements keep the instruction form
-            Lr = (*pEm->pNow_seq & 0x2000) >> 0xD;
-            Lr = Lr * 3 + 4;
-            Snd_se_walk(0, Lr, pEm);
+            Lr = MoveStepFoot(pEm);
+            Lr = PartsFoot(Lr);
+            Snd_se_walk(STEP_WALK, Lr, pEm);
             G.Room_player_flg |= ROOM_PF_STATE_B;
         }
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
@@ -651,8 +653,8 @@ static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register 
 {
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = SPL_SCE_PLAY;
         pEm->Hokan_flg = PL_HOKAN_NORMAL;
         if ((pEm->Sce_flg & SCE_FLG_NO_HOKAN) != 0)
         {
@@ -663,19 +665,19 @@ static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register 
             Spd_get(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE);
         }
         // fall through
-    case 1:
-        if ((*pEm->pNow_seq & 0x4000) != 0)
+    case SPL_SCE_PLAY:
+        if (MoveFlag(pEm, SEQ_STEP))
         {
-            Snd_se_walk(0, ((*pEm->pNow_seq & 0x2000) >> 13) * 3 + 4, pEm);
+            Snd_se_walk(STEP_WALK, PartsFootMv(pEm), pEm);
             G.Room_player_flg |= ROOM_PF_STATE_B;
         }
         Spd_get(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE);
         if (JointMove(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE, 0x200) != 0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = SPL_SCE_END;
             if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
             {
-                pEm->Routine_2 = 1;
+                pEm->Routine_2 = SPL_SCE_PLAY;
             }
             pEm->Cdir_y += pEm->Sce_free1;
             Add_speedXYZ(pEm, 0, 0);
@@ -687,10 +689,10 @@ static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register 
             {
                 if (JointMove(pEm, Kan, Seq, (pEm->Sce_flg & SCE_FLG_REVERSE) / SCE_FLG_REVERSE, 0x200) != 0)
                 {
-                    pEm->Routine_2 = 2;
+                    pEm->Routine_2 = SPL_SCE_END;
                     if ((pEm->Sce_flg & SCE_FLG_LOOP_ON) != 0)
                     {
-                        pEm->Routine_2 = 1;
+                        pEm->Routine_2 = SPL_SCE_PLAY;
                     }
                     pEm->Cdir_y += pEm->Sce_free1;
                 }
@@ -699,7 +701,7 @@ static VOID Spl_sce_mv04(register ENEMY_WORK* pEm, register ULONG Kan, register 
             pEm->Cdir_y += pEm->Sce_free0;
         }
         break;
-    case 2:
+    case SPL_SCE_END:
         break;
     }
 }

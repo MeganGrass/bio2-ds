@@ -37,6 +37,54 @@
 #define EM23_ATTR_LOW_LIFE    0x20  // Life under 25000; the bite takes EM23_BITE_DAMAGE_LOW
 #define EM23_ATTR_CAM_SWAP    0x40  // Em23_explosion switched the camera; cleared when it switches back
 
+#define EM23_R1_ENTRANCE                 0    // Routine_1 of EM_R0_MOVE: Em23_ent
+#define EM23_R1_WALK                     1    // Em23_walk
+#define EM23_R1_RUN                      2    // Em23_run
+#define EM23_R1_TURN                     3    // Em23_turn
+#define EM23_R1_KILL                     4    // Em23_Chit
+#define EM23_R1_HAZIKI                   5    // Em23_haziki
+#define EM23_R1_WAIT                     6    // Em23_taiki
+#define EM23_R1_LAST                     7    // Em23_last
+#define EM23_DM_HANDLED                  255  // Routine_1 of the damage and die states: hit already handled
+#define EM23_PL_DIE                      0    // Routine_1 of the player: Em23_pldm_tbl entry, death
+#define EM23_PL_STUMBLE                  1    // stumble
+#define EM23_PL_BITE_F                   2    // bitten from the front
+#define EM23_PL_BITE_B                   3    // bitten from behind
+#define EM23_ENT_ENTER                   1    // Routine_2 of Em23_ent: first motion
+#define EM23_ENT_TURN                    2    // second motion
+#define EM23_TURN_ENTER                  1    // Routine_2 of Em23_turn: turning
+#define EM23_TURN_EXIT                   2    // leaving the turn
+#define EM23_KILL_GRAB                   1    // Routine_2 of Em23_Chit: grab
+#define EM23_KILL_SHAKE                  2    // shake
+#define EM23_KILL_HOLD                   3    // hold
+#define EM23_LAST_END                    1    // Routine_2 of Em23_last
+#define EM23_BURST_FALL                  1    // Routine_2 of Em23_explosion: fall
+#define EM23_BURST_NECK_OFF              2    // neck comes off
+#define EM23_BURST_DONE                  3    // finished
+#define EM23_ESCAPE_WAIT_BG              1    // Routine_2 of Em23_dm_escape: wait for the background
+#define EM23_ESCAPE_RETREAT              2    // retreat
+#define EM23_ESCAPE_REPEAT               3    // repeat
+#define EM23_ESCAPE_DONE                 4    // finished
+#define EM23_DIED_WAIT_BG                1    // Routine_2 of Em23_died: wait for the background
+#define EM23_DIED_DYING                  2    // dying
+#define EM23_DM_FLINCH_PLAY              1    // Routine_2 of Em23_dm
+#define EM23_PL_DIE_HOLD                 1    // Routine_2 of Em23_Pl_die: held
+#define EM23_PL_DIE_FALL                 2    // falling
+#define EM23_PL_DIE_DEAD                 3    // dead
+#define EM23_PL_STUMBLE_FALL             1    // Routine_2 of Em23_Pl_stumble: fall
+#define EM23_PL_STUMBLE_END              2    // finish
+#define EM23_PL_STUMBLE_BLOOD_STAGES     3    // Em23_Pl_stumble: Routine_3 counts up to this
+#define EM23_PL_BITE_SLIDE               1    // Routine_2 of Em2a_pl_dm_f and Em2a_pl_dm_b: thrown
+#define EM23_PL_BITE_RISE_START          2    // Em2a_pl_dm_f: start rising
+#define EM23_PL_BITE_RISE                3    // Em2a_pl_dm_f: rising
+#define EM23_PL_BITE_GETUP_START         2    // Em2a_pl_dm_b: start getting up
+#define EM23_PL_BITE_RECOVER             4    // recovery; Em23_add_dm stores this
+#define EM23_PL_BITE_GETUP               5    // Em2a_pl_dm_b: getting up
+#define EM23_PL_BITE_STAND               6    // Em2a_pl_dm_b: motion 6 reversed
+
+#define EM23_MOT_TURN_START              2    // motion number: first half of a turn (Em23_turn)
+#define EM23_MOT_TURN_END                3    // second half; Cdir_y then gains ANGLE_90 (also ends Em23_ent)
+
 typedef struct EM23_FREE
 {
     USHORT Attribute;       // EM23_ATTR_*
@@ -595,7 +643,8 @@ static VOID Dm_eff_shotgun(ENEMY_WORK* pEm, ULONG Num);
 /*
     sets up part pP_ptr's bomb free work: heading pEm's Cdir_y + 0x800 with
     zero horizontal speed and gravity, vertical speed -10, Bomb_tbl row 1 from
-    frame 0; sets Be_flg bits 0x4A and recolours the part
+    frame 0; sets PARTS_BE_BIT1, PARTS_BE_BOMB and
+    PARTS_BE_KEEP_WORKM and recolours the part
 
     pEm      enemy work
     pP_ptr   part to throw

@@ -187,7 +187,8 @@ VOID Sce_mirror_init(VOID);
 VOID Sce_kirakira_set(VOID);
 
 /*
-    while STAT_FADE_CK is set, sets up fade slot 2 again at level 0x800
+    while STAT_FADE_CK is set (by stage 6 room scripts: green anti-B.O.W. gas tint), sets up
+    fade slot 2 again at level 0x800
  */
 VOID Sce_fade_ck(VOID);
 

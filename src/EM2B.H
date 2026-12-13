@@ -36,6 +36,70 @@
 #define EM2B_ATTR_DEAD     0x04  // death scene started; stops the chest morph
 #define EM2B_ATTR_HOLD     0x08  // the player was killed by a grab; the grab draws the player in instead of damaging
 
+#define EM2B_R1_WAIT      0  // Routine_1 of EM_R0_MOVE: idle (Em2b_taiki)
+#define EM2B_R1_WALK      1  // walk (Em2b_walk)
+#define EM2B_R1_SWIPE     2  // swipe (Em2a_att_t)
+#define EM2B_R1_DOUBLE    3  // double swipe (Em2a_att_w)
+#define EM2B_R1_DASH      4  // dash attack (Em2b_dash)
+#define EM2B_R1_GRAB      5  // grab (Em2a_att_t2)
+#define EM2B_R1_WHERE     6  // after the player's death (Em2a_where)
+#define EM2B_R1_CRITICAL  7  // kill set-up (Em2a_critical)
+#define EM2B_R1_OPENING   8  // opening (Em2a_opening)
+
+#define EM2B_PLDM_KILL   0    // Routine_1 of PL_R0_EM_DAMAGE: Em2b_pl_die
+#define EM2B_PLDM_KNOCK  1    // Em2b_pl_dm_f
+#define EM2B_PLDM_SLIDE  2    // Em2b_pl_dm_b
+#define EM2B_DM_LATCHED  255  // Routine_1 after Em2b_Damage has seen the hit
+
+#define EM2B_SWIPE_PLAY    1  // Routine_2 of Em2a_att_t: swiping
+#define EM2B_SWIPE_END     2  // ends the swipe
+#define EM2B_DOUBLE_PLAY   1  // Routine_2 of Em2a_att_w: swiping
+#define EM2B_DOUBLE_END    2  // ends the double swipe
+#define EM2B_DASH_RUN      1  // Routine_2 of Em2b_dash: dashing
+#define EM2B_GRAB_REACH    1  // Routine_2 of Em2a_att_t2: reaching
+#define EM2B_GRAB_THROW    2  // has hold of the player
+#define EM2B_CRIT_DRAW     1  // Routine_2 of Em2a_critical: draws the player in
+#define EM2B_CRIT_WAIT     2  // waits, then swipes
+#define EM2B_OPEN_WAIT     1  // Routine_2 of Em2a_opening: waits for Sce_free0 1
+#define EM2B_OPEN_PLAY     2  // motion 10 up to frame 16
+#define EM2B_OPEN_REST     3  // rest of motion 10
+#define EM2B_OPEN_DELAY    4  // waits 6 updates
+#define EM2B_OPEN_REVERSE  5  // motion 10 reversed
+
+#define EM2B_DMF_PLAY  1  // Routine_3 of Em2b_dm_f: flinching
+#define EM2B_DMF_END   2  // starts walking
+#define EM2B_DMB_END   1  // Routine_3 of Em2b_dm_b: starts walking
+
+#define EM2B_DEAD_WAIT       1  // Routine_2 of Em2b_dead: waits for Sce_free1 2 and 3
+#define EM2B_DEAD_CUT1       2  // first camera cut
+#define EM2B_DEAD_CUT2_INIT  3  // sets up the second cut
+#define EM2B_DEAD_CUT2       4  // second cut
+#define EM2B_DEAD_CUT3_INIT  5  // sets up the third cut
+#define EM2B_DEAD_CUT3       6  // third cut
+#define EM2B_DEAD_EXPLODE    7  // blows the enemy apart
+#define EM2B_DEAD_SCATTER    8  // parts fly until the voice ends
+#define EM2B_DEAD_RESTORE    9  // restores the room on Sce_free1 4
+
+#define EM2B_KILL_START  1  // Routine_2 of Em2b_pl_die: starts motion 0
+#define EM2B_KILL_PLAY   2  // plays it
+
+#define EM2B_KNOCK_SLIDE           1   // Routine_2 of Em2b_pl_dm_f: sliding
+#define EM2B_KNOCK_DOWN_INIT       2   // starts motion 4
+#define EM2B_KNOCK_DOWN            3   // motion 4
+#define EM2B_KNOCK_END             4   // returns control
+#define EM2B_KNOCK_WALL_INIT       5   // hit a wall: starts motion 1
+#define EM2B_KNOCK_WALL            6   // motion 1
+#define EM2B_KNOCK_WALL_DOWN_INIT  7   // starts motion 5
+#define EM2B_KNOCK_WALL_DOWN       8   // motion 5 reversed, mashed out of
+#define EM2B_KNOCK_GETUP_INIT      9   // starts motion 2
+#define EM2B_KNOCK_GETUP           10  // motion 2
+#define EM2B_KNOCK_RECOVER         11  // the player's own motion, reversed
+
+#define EM2B_SLIDE_MOVE       1  // Routine_2 of Em2b_pl_dm_b: sliding
+#define EM2B_SLIDE_RISE_INIT  2  // starts motion 2
+#define EM2B_SLIDE_RISE       3  // motion 2
+#define EM2B_SLIDE_RECOVER    4  // the player's own motion, reversed
+
 typedef struct EM2B_FREE
 {
     ULONG Rno_bak;           // Routine_0..3 word of the last update; Mot_play_init compares it to restart motions
@@ -96,7 +160,7 @@ static VOID Em2b_fire_light_set(ENEMY_WORK* pEm);
 VOID Em12b(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 0: registers the player-damage handler, starts the opening
+    EM_R0_INIT: registers the player-damage handler, starts the opening
     routine, sets Life to 20000 plus Em2b_life (Em2b_life_easy when SYS_EASY_MODE
     is clear), the timers and hit box, and creates the flames and shadow
 
@@ -107,7 +171,7 @@ VOID Em12b(ENEMY_WORK* pEm);
 static VOID Em2b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 1: runs the break and move handlers for Routine_1, then calls
+    EM_R0_MOVE: runs the break and move handlers for Routine_1, then calls
     Mot_play_init so a changed routine restarts its motion, and saves the routine
     word
 
@@ -125,7 +189,7 @@ static VOID Em2b_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2b_taiki_br(ENEMY_WORK* pEm);
 
 /*
-    idle: while Routine_2 is 0, poses frame 10 of motion 5 every update
+    idle: while Routine_2 is RNO_INIT, poses frame 10 of motion 5 every update
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -293,7 +357,7 @@ static VOID Em2a_opening(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2b_damage_ck(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 2: for a new hit (Routine_1 not 0xFF) saves the weapon type
+    EM_R0_DAMAGE: for a new hit (Routine_1 not EM2B_DM_LATCHED) saves the weapon type
     and calls Em2b_damage_ck; then runs the Damage_no reaction
 
     pEm  enemy work
@@ -334,7 +398,7 @@ static VOID Em2b_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2b_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 3: always runs Em2b_dead
+    EM_R0_DIE: always runs Em2b_dead
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -559,18 +623,18 @@ static VOID Dm_eff_blood(ENEMY_WORK* pEm, ULONG No, ULONG Id, ULONG Type, ULONG 
 static VOID Dm_eff_0f(ENEMY_WORK* pEm);
 
 /*
-    puts the player into routine 2, with Routine_1 0 or 1 from Cdir_ck's facing
-    test, and records pEm as its enemy
+    puts the player into PL_R0_DAMAGE, with PL_R1_DM_FLINCH_0 or _1 from Cdir_ck's
+    facing test, and records pEm as its enemy
 
     pEm  enemy work
  */
 static VOID Pl_dm_set(ENEMY_WORK* pEm);
 
 /*
-    puts the player into routine 5 with pEm as its enemy and pEm's sub1 motion
-    tables: Routine_1 2 and a turn toward pEm's heading when the two headings are
-    within 90 degrees, else Routine_1 1 and a turn to the opposite heading (each
-    turn one 0x200 step)
+    puts the player into PL_R0_EM_DAMAGE with pEm as its enemy and pEm's sub1 motion
+    tables: Routine_1 EM2B_PLDM_SLIDE and a turn toward pEm's heading when the two
+    headings are within 90 degrees, else EM2B_PLDM_KNOCK and a turn to the opposite
+    heading (each turn one 0x200 step)
 
     pEm       enemy work
     Old_x     not used
@@ -599,9 +663,9 @@ static VOID Dm_eff_spark(ENEMY_WORK* pEm);
 static VOID Set_flame(ENEMY_WORK* pEm);
 
 /*
-    turns part Parts_no into an exploding piece: sets Be_flg bits 0x4A,
-    initialises its Parts_bomb fields, selects Bomb_tbl row 1 from frame 0 and
-    darkens its colour
+    turns part Parts_no into an exploding piece: sets PARTS_BE_BIT1,
+    PARTS_BE_BOMB and PARTS_BE_KEEP_WORKM, initialises its Parts_bomb fields,
+    selects Bomb_tbl row 1 from frame 0 and darkens its colour
 
     pEm       enemy work
     Parts_no  part to explode

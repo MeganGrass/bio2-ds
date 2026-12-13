@@ -19,7 +19,12 @@
 
 #define BGM_NONE            0xFF    // BGMCTR.Main and Sub: no BGM (the track number is bits 0-5)
 
+#define BGM_FADE_IDLE       0       // Fade_rtn: no BGM fade-out
+#define BGM_FADE_RUN        1       // Snd_bgm_fade_ON started one
+#define BGM_FADE_DONE       2       // faded out; the next Snd_bgm_fade keys all off and goes idle
+
 #define BGM_ROOM(main, sub)         ((USHORT)(((sub) << 8) | (main)))   // BGMCTR as the Bgm_tbl halfword: Main low byte, Sub high byte
+#define SetBgm(bgm, main, sub)      (*(USHORT*)(bgm) = BGM_ROOM(main, sub))   // writes the BGMCTR at bgm in one halfword store
 
 #define BGM_WAIT_MAIN       0x40    // BGMCTR wait bit, Main bit 6: Seq_ctr[0].Ctrl = 1, so Snd_bgm_play_ck leaves it paused until a script starts it
 #define BGM_WAIT_SUB0       0x40    // Sub bit 6: sub channel 0, BGM_SUB0 (Seq_ctr[1].Ctrl = 1)
@@ -62,6 +67,10 @@
 #define VAB_BGM_MAIN        5       // Vab_id and pVh_tbl only
 #define VAB_BGM_SUB         6       // Vab_id and pVh_tbl only
 
+#define CORE_VB_STREAM      0       // Snd_sys_core_set sw: stream the VB from disc
+#define CORE_VB_STREAM_ROOM 1       // same as CORE_VB_STREAM; passed by the room load
+#define CORE_VB_READ        4       // read the whole VB into CORE_VB_BUF, then transfer it
+
 #define SE_2D               0       // REQUEST.flg_3D: the tone's own volume, position ignored
 #define SE_3D               1       // panned and attenuated from the camera, muffled when blocked
 #define SE_3D_NO_LOS        2       // as SE_3D without the line-of-sight test
@@ -83,6 +92,10 @@
 
 #define SOUND_CORE_DRY_NO       4       // core bank entry numbers used on their own; Snd_se_stad: entries from this number on play without reverb
 #define SOUND_CORE_WALK_NO      11      // Snd_se_walk: first footstep entry for Id 0x0D
+
+#define STEP_WALK               0       // Snd_se_walk No: walking step
+#define STEP_RUN                1       // running step: larger splash in water
+#define STEP_FALL               2       // body hitting the floor; the callers give Lr 0
 
 #define EDT_VAB_OFS(buf, len)    (*(INT*)((UCHAR*)(buf) + (len) - 8))   // EDT footer: VAB header offset, word 8 bytes before the end (len = bytes read)
 
@@ -227,8 +240,8 @@ VOID Snd_sys_stereo(UCHAR sorm);
     failures retry without limit
 
     core_type_no  index of the bank's EDT and VB files
-    sw            4 = read the whole VB into CORE_VB_BUF and transfer it
-                  other = stream it with Cd_read_s through VB_STREAM_BUF, then Pl_set_packet
+    sw            CORE_VB_READ: read the whole VB into CORE_VB_BUF and transfer it
+                  CORE_VB_STREAM, CORE_VB_STREAM_ROOM: stream it with Cd_read_s through VB_STREAM_BUF, then Pl_set_packet
  */
 VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw);
 
@@ -238,7 +251,11 @@ VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw);
 
     arms_type_no  index of the bank's EDT and VB files
  */
+#ifdef SND_TU_ARMS_SET_ALT_DECL
+VOID Snd_sys_arms_set(INT arms_type_no);
+#else
 VOID Snd_sys_arms_set(UCHAR arms_type_no);
+#endif
 
 /*
     keys off with Snd_key_off_all, closes the room and enemy VABs and, if the room has a VAB header,
@@ -376,7 +393,7 @@ VOID Snd_se_enem(UCHAR SENo, ENEMY_WORK* pEm);
     the floor, water or pOn_om; Id 0x0D uses the core bank when out of water. in water it also spawns
     splash effects and, in shallow enough water, rumbles the pad
 
-    No        step number, added to the floor's base entry
+    No        STEP_WALK, STEP_RUN or STEP_FALL, added to the floor's base entry
     Lr        foot: 4 or 7 for the player and partner; picks the channel and the splash side
     pEm       walking character
  */

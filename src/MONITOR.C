@@ -100,14 +100,14 @@ ULONG Task_lexecute(ULONG Level, ULONG Task_no)
 {
     ULONG Size;
 
-    Size = Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, 0, (UCHAR*)ExecuteStr);
+    Size = Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, CD_READ_VSYNC, (UCHAR*)ExecuteStr);
     Task_execute(Level, (&Ld_task_tbl[Task_no])->Func);    // table entry is re-addressed after the call
     return Size;
 }
 
 VOID Task_lchain(ULONG Task_no)
 {
-    Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, 0, (UCHAR*)ChainStr);
+    Cd_read(Ld_task_tbl[Task_no].File_no, *Ld_task_tbl[Task_no].Ld_adr, CD_READ_VSYNC, (UCHAR*)ChainStr);
     Task_chain(Ld_task_tbl[Task_no].Func);
 }
 

@@ -15,6 +15,7 @@
 #include "EM\EM_ID.H"
 #include "EM\EM_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <INLINE_C.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -31,6 +32,7 @@
 #include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
@@ -65,7 +67,7 @@ static CUTINFO Cutinfo[15] =
 {
     { 3000, 8, -5, 2, 600, 2, 1500, -1000, 91, 0, 0, 0 },      // 0  //
     { 3000, 8, -5, 2, 600, 2, 1500, -1000, 91, 0, 0, 35 },     // 1  //
-    { 3500, 8, -4, 7, 0, -7, 2048, -1000, 96, 0, 0, 35 },      // 2  //
+    { 3500, 8, -4, 7, 0, -7, ANGLE_180, -1000, 96, 0, 0, 35 },      // 2  //
     { 3500, 10, 20, 4, 600, -4, 1500, -600, 86, 0, 2, 35 },    // 3  //
     { 3000, 8, 2, 4, 600, -4, 1500, -600, 150, 0, 1, 35 },     // 4  //
     { 3000, 8, 2, 4, 600, -4, 1500, -600, 120, 0, 8, 35 },     // 5  //
@@ -76,8 +78,8 @@ static CUTINFO Cutinfo[15] =
     { 3000, 8, -10, 2, 600, 2, 1500, -600, 83, 0, 0, 35 },     // 10 //
     { 3000, 8, -10, 2, 600, 2, 1500, -600, 81, 0, 0, 35 },     // 11 //
     { 3500, 8, -10, 2, 600, 2, 1500, -600, 81, 0, 0, 0 },      // 12 //
-    { 8600, 4, -10, 2, 2148, -2, 1948, 1800, 85, 1, 0, 0 },    // 13 //
-    { 3500, 8, -4, 7, 0, -7, 2048, -1000, 96, 0, 0, 35 }       // 14 //
+    { 8600, 4, -10, 2, (ANGLE_180 + 100), -2, (ANGLE_180 - 100), 1800, 85, 1, 0, 0 },    // 13 //
+    { 3500, 8, -4, 7, 0, -7, ANGLE_180, -1000, 96, 0, 0, 35 }       // 14 //
 };
 
 // enemy Id to Cutinfo index; searched from index 14 down, so the 0xFF at index 15 is never compared
@@ -153,7 +155,7 @@ VOID Die_move_fade_out(VOID)
     {
         pEnem = (ENEMY_WORK*)G.Player.pEnemy_ptr;
         Enem_id = pEnem->Id;
-        if ((Enem_id == EMD_34) && ((pEnem->Type & 1) == 0))
+        if ((Enem_id == EMD_34) && ((pEnem->Type & TYPE_34_CHANGED) == 0))
         {
             Id_ctr = 15;
         }
@@ -357,7 +359,7 @@ VOID Die_move_set_cut(VOID)
     Enem_id = ((ENEMY_WORK*)G.Player.pEnemy_ptr)->Id;
     if (Enem_id == EMD_34)
     {
-        if ((((ENEMY_WORK*)G.Player.pEnemy_ptr)->Type & 1) == 0)
+        if ((((ENEMY_WORK*)G.Player.pEnemy_ptr)->Type & TYPE_34_CHANGED) == 0)
         {
             Enem_id = EMD_33;
         }
@@ -378,7 +380,7 @@ VOID Die_move_set_cut(VOID)
     Diedemo.Radius = pCut->Radius;
     Diedemo.P_radius = pCut->P_radius;
     Diedemo.Theta = G.Player.Cdir_y;
-    Diedemo.Theta &= 0xFFF;
+    Diedemo.Theta &= ANGLE_MASK;
 
     if (Cdir_ck((ENEMY_WORK*)&G.Player, (ENEMY_WORK*)G.Player.pEnemy_ptr))
     {
@@ -745,7 +747,7 @@ VOID Spiral_move(VOID)
 
     Trig_val = rsin((INT)(SHORT)pDiedemo->Theta);
     Mx_z = pMx->t[2];
-    pDiedemo->Theta = (pDiedemo->Theta - pDiedemo->Prad) & 0xFFF;
+    pDiedemo->Theta = (pDiedemo->Theta - pDiedemo->Prad) & ANGLE_MASK;
     pRcut->View_p[2] = Mx_z - (pDiedemo->Radius * Trig_val >> 0xC);
 
     pRcut->View_r[0] = pRcut->View_r[0] + (pMx->t[0] - pRcut->View_r[0]) / 0x1E;
@@ -754,7 +756,7 @@ VOID Spiral_move(VOID)
     pRcut->View_r[1] = pRcut->View_r[1] + (pMx->t[1] - View_y) / 5;
 
     Set_view(pRcut->View_p, pRcut->View_r);
-    SetGeomScreen(208);
+    SetGeomScreen(PROJ_DEF);
     gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
     gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
 }

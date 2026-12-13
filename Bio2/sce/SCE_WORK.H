@@ -17,7 +17,7 @@
 #define NO_WK          0 // VECTOR (Se_on), GsIDMATRIX (Sce_espr_*)
 #define PL_WK          1 // G.pEnemy[0]
 #define SPL_WK         2 // G.pEnemy[1]
-#define EM_WK          3 // G.pEnemy[Work_no + 2]
+#define EM_WK          3 // G.pEnemy[Work_no + 2]; Work_set with Work_no -1 reaches G.pEnemy[1], the sub-player
 #define OM_WK          4 // G.Ob_model[Work_no]
 #define WORK_TYPE_DOOR 5 // pDwork[Work_no]
 #define ALL_WK         6 // every work (Sce_espr_task kills every sprite)
@@ -87,8 +87,8 @@
 #define MEMBER_PARTS0_POS_Y 38 // Parts0_pos_y
 #define MEMBER_SCA_OLD_X    39 // Sca_old_x
 #define MEMBER_SCA_OLD_Z    40 // Sca_old_z
-#define MEMBER_FREE1        41 // Free[1], low half
-#define MEMBER_FREE2        42 // Free[1], high half
+#define MEMBER_FREE1        41 // Free[1], low half; zombie: Walk_no (low byte), Kahan_r0
+#define MEMBER_FREE2        42 // Free[1], high half; zombie: Etc_flg (EM10_EF_*)
 #define MEMBER_DAMAGE_CNT   43 // Damage_cnt
 
 // Super_set, Super_on Work_type (Obj_model_set: Super): bits 6-7 select the owner of the matrix, bits 0-5 the enemy or object number

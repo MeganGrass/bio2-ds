@@ -31,6 +31,24 @@
 #define PLDAMAGE_EM Pldamage_Em126
 #endif
 
+#define EM26_R1_IDLE  0  // Routine_1 of EM_R0_MOVE: Em26_Mv_dummy
+#define EM26_R1_WALK  1  // Em26_Mv_walk
+#define EM26_R1_FALL  2  // Em26_Mv_fall
+#define EM26_R1_JUMP  3  // Em26_Mv_jump
+#define EM26_R1_SWIM  4  // Em26_Mv_swim
+
+#define EM26_WALK_PAUSE  0  // Routine_2 of EM26_R1_WALK: Em26_Mv_walk00
+#define EM26_WALK_MOVE   1  // Em26_Mv_walk10
+#define EM26_WALK_WAIT   1  // Routine_3 of Em26_Mv_walk00: Timer0 runs
+#define EM26_WALK_STEP   1  // Routine_3 of Em26_Mv_walk10: moving
+
+#define EM26_FALL_AIR   1  // Routine_2 of Em26_Mv_fall: falling
+#define EM26_JUMP_AIR   1  // Routine_2 of Em26_Mv_jump: in the air
+#define EM26_SWIM_ON    1  // Routine_2 of Em26_Mv_swim: swimming
+#define EM26_DM00_HOLD  1  // Routine_2 of Em26_dm00, set on the first call
+#define EM26_DM00_END   2  // Em26_dm00: no code stores it
+#define EM26_DIE_FREE   1  // Routine_2 of Em26_Die00: frees the work
+
 typedef struct EM26_FREE
 {
     PLAYER_WORK* pTarget_pl;    // player or sub player being chased
@@ -63,8 +81,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 /*
     spawn setup: clears 12 words from Free[1] (the last is past Free[]), targets
     the player, sets the Atd[0] box and the shadow (hidden over water), and picks
-    Routine_1 from routine_tbl by Type (not range-checked); Type 0 also gets Life -1,
-    types 4 and 5 get Spd_x 200
+    Routine_1 from routine_tbl by Type (not range-checked); TYPE_26_HIDDEN also gets Life -1,
+    TYPE_26_FALL and TYPE_26_FALL_WATER get Spd_x 200
 
     pEm   enemy work
     Kan   not used
@@ -91,12 +109,13 @@ static VOID Em26_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em26_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walking: runs the Routine_2 sub-state, then starts a jump (Routine_1 3) when
+    walking: runs the Routine_2 sub-state, then starts a jump (EM26_R1_JUMP) when
     the target is within 2000, nearly straight ahead, the retry delay is over and
-    the target is not in damage hold. Kills the enemy (Routine_0 3) when the player,
-    or the sub player, is within 500 on the same floor in Routine_0 1 with Routine_1
-    1-4; the player case also needs ROOM_PF_STATE_B or ROOM_PF_LOUD_STEP and
-    vibrates the pad. The jump range test reads L_spl unmasked (bits 30-31 included)
+    the target is not in damage hold. Kills the enemy (EM_R0_DIE) when the player,
+    or the sub player, is within 500 on the same floor in PL_R0_MOVE with Routine_1
+    PL_R1_MV_WALK to PL_R1_MV_TURN; the player case also needs ROOM_PF_STATE_B or
+    ROOM_PF_LOUD_STEP and vibrates the pad. The jump range test reads L_spl unmasked
+    (bits 30-31 included)
 
     pEm   enemy work
     Kan   Kan (joint) table address of the motion set in use
@@ -105,9 +124,10 @@ static VOID Em26_Mv_dummy(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walk sub-state 0: pauses for a random time (Timer0), then goes to sub-state 1.
+    walk sub-state EM26_WALK_PAUSE: pauses for a random time (Timer0), then goes to
+    EM26_WALK_MOVE.
     On entry sets Chase_rot to 0x40, or -0x40 one time in four, and with a sub
-    player targets the nearer player. Starts a fall (Routine_1 2) when Get_sc_hit
+    player targets the nearer player. Starts a fall (EM26_R1_FALL) when Get_sc_hit
     returns 0
 
     pEm   enemy work
@@ -117,9 +137,10 @@ static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em26_Mv_walk00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walk sub-state 1: moves for a random time (Timer0) turning toward the target
-    by Chase_rot with an alternating wobble, then goes back to sub-state 0. A step
-    into water is undone; starts a fall (Routine_1 2) when Get_sc_hit returns 0
+    walk sub-state EM26_WALK_MOVE: moves for a random time (Timer0) turning toward
+    the target by Chase_rot with an alternating wobble, then goes back to
+    EM26_WALK_PAUSE. A step into water is undone; starts a fall (EM26_R1_FALL) when
+    Get_sc_hit returns 0
 
     pEm   enemy work
     Kan   not used
@@ -172,7 +193,7 @@ static VOID Em26_Mv_swim(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em26_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    advances Routine_2 from 0 to 1; not called
+    advances Routine_2 from RNO_INIT to EM26_DM00_HOLD; not called
 
     pEm   enemy work
     Kan   not used

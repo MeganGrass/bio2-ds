@@ -17,6 +17,13 @@
 #include <LIBGPU.H>
 #include "OMA.H"
 
+#define OM_FALL_IDLE               0    // Routine_0 of a falling box: not falling
+#define OM_FALL_START              1    // set up the fall
+#define OM_FALL_DROP               2    // tip over and drop
+#define OM_FALL_BOUNCE             3    // bounce
+#define OM_FALL_SETTLE             4    // settle
+#define OM_FALL_TIP_FRAMES         13   // Routine_1 frame count: gravity and ground test start
+
 typedef struct CC_PARTS_WORK
 {
     UCHAR Cc_ctr;               // COL_CHG (bit 7) colour change, bit 6 texture change; low bits step mode (0-4)
@@ -119,7 +126,7 @@ VOID Om_move(VOID);
 VOID Om_trans(VOID);
 
 /*
-    one frame of a box's fall, stepped by Routine_0 (0 idle): tip over, drop to
+    one frame of a box's fall, stepped by Routine_0 (OM_FALL_IDLE when not falling): tip over, drop to
     the ground, bounce
 
     pOm  the box
@@ -150,8 +157,8 @@ VOID Oma_set_ofs(OBJ_MODEL_WORK* pOm);
 
 /*
     arms the object's part for the bomb effect drawn by Om_trans: sets the
-    Parts.Free bomb values (counter 0x8000) and Parts.Be_flg bits 0x4A and
-    darkens the part colour
+    PartsBomb values of Parts (Cnt0 0x8000), sets PARTS_BE_BIT1,
+    PARTS_BE_BOMB and PARTS_BE_KEEP_WORKM and darkens the part colour
 
     pOm  the object
  */

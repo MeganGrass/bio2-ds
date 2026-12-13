@@ -49,9 +49,56 @@
 #define EM28_EF_DIE_RESTORE  0x2000   // Em28_Die: death resumes the saved routine instead of dying
 #define EM28_EF_NECK_LOCK    0x4000   // EM_MAIN skips the neck turn
 
+#define TYPE_28_NORMAL  0  // Type: Em28_Move_type00; spawned with it, grows in first (Em28_mv08); also stored once a TYPE_28_WALK work has started
+#define TYPE_28_WALK    1  // Type & EM_TYPE_SUB_MASK: starts walking, no grow-in (any other value starts in Routine_1 8)
+
+#define EM28_R1_IDLE       0  // Routine_1 of EM_R0_MOVE: motion 0 (Em28_mv00)
+#define EM28_R1_WALK       1  // walk (Em28_mv01)
+#define EM28_R1_TURN       2  // turn around (Em28_mv02)
+#define EM28_R1_SWIPE      3  // arm swipe (Em28_mv03)
+#define EM28_R1_MOTION2    4  // motion 2 (Em28_mv04)
+#define EM28_R1_MOTION3    5  // motion 3 (Em28_mv05)
+#define EM28_R1_SPAWN      6  // spawn enemy 0x27 (Em28_mv06)
+#define EM28_R1_MOTION10   7  // motion 10 (Em28_mv07)
+#define EM28_R1_GROW_IN    8  // start-up growth (Em28_mv08)
+#define EM28_R1_BACK_WALK  9  // backward walk (Em28_mv09)
+
+#define EM28_MOVE_LOOP     1  // Routine_2 of Em28_mv00-mv02, mv09: after the setup
+#define EM28_SWIPE_PLAY    1  // Routine_2 of Em28_mv03: swiping
+#define EM28_SWIPE_UNUSED  2  // Em28_mv03 case no code stores
+#define EM28_MOTION_PLAY   1  // Routine_2 of Em28_mv04, mv05, mv07: playing the motion
+#define EM28_SPAWN_PLAY    1  // Routine_2 of Em28_mv06: spawning
+#define EM28_SPAWN_END     2  // Em28_mv06 case no code stores
+
+#define EM28_GROW_TWITCH_WAIT  1  // Routine_2 of Em28_mv08: pause between twitches
+#define EM28_GROW_TWITCH       2  // twitch
+#define EM28_GROW_HOLD         3  // holds before growing
+#define EM28_GROW_BODY         4  // grows the parts
+#define EM28_GROW_END          5  // starts walking
+
+#define EM28_ARMLOSS_DETACH       1  // Routine_2 of Em28_dm00: detaching motion
+#define EM28_ARMLOSS_STAGGER      2  // staggers about
+#define EM28_ARMLOSS_REGROW_INIT  3  // starts motion 11
+#define EM28_ARMLOSS_REGROW       4  // motion 11
+#define EM28_ARMLOSS_RECOVER      5  // motion 3
+#define EM28_FLINCH_PLAY          1  // Routine_2 of Em28_dm01, Em28_dm02: motion 6
+#define EM28_FLINCH_PLAY2         2  // Em28_dm02: motion 10
+
+#define EM28_DIE_FALL      1  // Routine_2 of Em28_die00: death motion
+#define EM28_DIE_COLLAPSE  2  // flattens
+#define EM28_DIE_SPAWN     3  // hides the parts, spawns enemy 0x27
+#define EM28_DIE_TWITCH    4  // twitches part 1
+#define EM28_DIE_DONE      5  // finished
+
+#define EM28_PLDM_PLAY       1  // Routine_2 of Em28_pldm00: playing
+#define EM28_PLDM_SLIDE      1  // Routine_2 of Em28_pldm01: sliding
+#define EM28_PLDM_RISE_INIT  2  // starts motion 2
+#define EM28_PLDM_RISE       3  // motion 2
+#define EM28_PLDM_END        4  // returns to PL_R0_MOVE
+
 typedef struct EM28_FREE
 {
-    USHORT Ko_timer;    // frames until the spawn (Routine_1 6) may start again
+    USHORT Ko_timer;    // frames until the spawn (EM28_R1_SPAWN) may start again
     USHORT Re_timer;    // frames the player has been over 0x400 off the facing; high enough starts the turn-around
     UCHAR Kudure_t;     // countdown from a random start; no code acts on it
     UCHAR At_timer;     // frames until the arm swipe may start again, 15 after one
@@ -88,10 +135,11 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em28_after(ENEMY_WORK* pEm);
 
 /*
-    first-frame setup: Life 600 (easy mode: 450 with SYS_WESTERN_VER, else
-    400), collision boxes, part scales, handlers and the after-draw callback.
-    Type & 0xFFF == 1 starts walking (Routine_1 1) with breathing; any other
-    Type shrinks the parts, sets EM_TYPE_SCE_FLG and starts Routine_1 8
+    first-frame setup: Life 600 (easy mode: 450 with SYS_WESTERN_VER, else 400),
+    collision boxes, part scales, handlers and the after-draw callback. Type &
+    EM_TYPE_SUB_MASK == TYPE_28_WALK starts walking (EM28_R1_WALK) with breathing;
+    any other Type shrinks the parts, sets EM_TYPE_SCE_FLG and starts
+    EM28_R1_GROW_IN
 
     pEm    enemy work
     Kan    joint table
@@ -100,7 +148,7 @@ static VOID Em28_after(ENEMY_WORK* pEm);
 static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs the Em28_Move_type entry for Type & 0x3F
+    runs the Em28_Move_type entry for Type & EM_TYPE_MOVE_MASK
 
     pEm    enemy work
     Kan    joint table
@@ -128,7 +176,7 @@ static VOID Em28_Move_type00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    always switches to walking (Routine_1 1); the two Goto00_ck results are
+    always switches to walking (EM28_R1_WALK); the two Goto00_ck results are
     discarded
 
     pEm    enemy work
@@ -137,7 +185,7 @@ static VOID Em28_mv00_br(ENEMY_WORK* pEm);
 
 /*
     plays motion 0 from a random frame; never dispatched, since
-    Em28_mv00_br has already switched to Routine_1 1
+    Em28_mv00_br has already switched to EM28_R1_WALK
 
     pEm    enemy work
     Kan    joint table
@@ -214,7 +262,7 @@ static VOID Em28_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_mv04_br(ENEMY_WORK* pEm);
 
 /*
-    plays motion 2 with its root motion, then switches to Routine_1 5
+    plays motion 2 with its root motion, then switches to EM28_R1_MOTION3
 
     pEm    enemy work
     Kan    joint table
@@ -230,7 +278,7 @@ static VOID Em28_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_mv05_br(ENEMY_WORK* pEm);
 
 /*
-    plays motion 3 with its root motion, then walks (Routine_1 1)
+    plays motion 3 with its root motion, then walks (EM28_R1_WALK)
 
     pEm    enemy work
     Kan    joint table
@@ -246,7 +294,7 @@ static VOID Em28_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_mv06_br(ENEMY_WORK* pEm);
 
 /*
-    spawns up to three enemy 0x27 works (Type 2) at part 4 during motion 5
+    spawns up to three enemy 0x27 works (TYPE_27_EMERGE) at part 4 during motion 5
     (the first without checking the enemy count; this enemy's first spawn also
     frees the work in G.pEnemy[3]), then sets the spawn cooldown and walks, or swipes if
     the player is within 4000 with Damage_cnt 0. meanwhile keeps Dm_cnt set
@@ -266,7 +314,7 @@ static VOID Em28_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_mv07_br(ENEMY_WORK* pEm);
 
 /*
-    plays motion 10 with its root motion, then walks (Routine_1 1)
+    plays motion 10 with its root motion, then walks (EM28_R1_WALK)
 
     pEm    enemy work
     Kan    joint table
@@ -457,7 +505,7 @@ static VOID Em28_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em28_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    empty; Routine_0 7 does nothing
+    empty; EM_R0_DEAD does nothing
 
     pEm    enemy work
     Kan    joint table
@@ -477,7 +525,7 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     hit player: plays motion Routine_1 and its sound with root motion, then
-    returns the player to Routine_0 1
+    returns the player to PL_R0_MOVE
 
     pEm    player work
     Kan    joint table
@@ -487,7 +535,7 @@ static VOID Em28_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     backward slide of the player through two motions with decaying speed, then
-    back to Routine_0 1 with neck rotation left disabled. not referenced
+    back to PL_R0_MOVE with neck rotation left disabled. not referenced
 
     pEm    player work
     Kan    joint table

@@ -20,7 +20,7 @@
 #define PLC_MOTION_SUB1   3     // motion playback, Sub1 tables
 #define DEST_WALK         4     // walk to Dest
 #define DEST_RUN          5     // run to Dest
-#define DEST_IDOL         6     // idle
+#define DEST_IDLE         6     // idle
 #define DEST_BACK         7     // walk backward to Dest, Subpl_back speed
 #define DEST_SBACK        8     // walk backward to Dest, Subpl_ato speed
 #define DEST_TURN         9     // turn to face Dest
@@ -28,8 +28,8 @@
 #define PLC_MOVE          0x0B  // Spl_sce_mv04, tables of the caller
 #define PLC_MOVE_SUB0     0x0C  // Spl_sce_mv04, Sub0 tables
 #define PLC_MOVE_SUB1     0x0D  // Spl_sce_mv04, Sub1 tables
-#define PLC_FORWARD_ALT   0x12  // as DEST_WALK, stops at stairs
-#define DEST_STOP         0x14  // empty handler; the stop state of Plc_stop
+#define PLC_FORWARD_ALT   0x12  // as DEST_WALK, and takes stairs on the way
+#define DEST_STOP         0x14  // empty handler; set by Plc_stop, or ordered directly with Plc_dest
 #define DEST_DIR          0x15  // turn to the angle Dest_x at rate Dest_z
 
 // Neck mode (Plc_neck: Neck_flg)
@@ -52,7 +52,7 @@
 
 // Plc_rot Free_no: the Sce_free word that receives the value
 // @scd PLC_ROT enum
-#define PLC_ROT_SCE_FREE0 0 // Sce_free0
-#define PLC_ROT_SCE_FREE1 1 // Sce_free1
+#define PLC_ROT_SCE_FREE0 0 // Sce_free0: turn step per motion frame, turn rate of scripted walk/run/back/turn
+#define PLC_ROT_SCE_FREE1 1 // Sce_free1: turn applied once when the motion ends
 
 #endif      // _SCE_PLC_H_

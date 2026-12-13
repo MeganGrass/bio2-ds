@@ -58,7 +58,7 @@ ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
         }
         p[6] = ((ULONG)gt3 & 0x00FFFFFF) | 0xFF000000;
     }
-    Late = (pMw->Attribute & 0xC) << 19;
+    Late = (pMw->Attribute & PARTS_ATTR_ABR_MASK) << 19;
     while (Poly_num-- != 0)
     {
         setPolyGT3(gt3);
@@ -101,7 +101,7 @@ ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
         }
         p[6] = ((ULONG)gt4 & 0x00FFFFFF) | 0xFF000000;
     }
-    Late = (pMw->Attribute & 0xC) << 19;
+    Late = (pMw->Attribute & PARTS_ATTR_ABR_MASK) << 19;
     while (Poly_num-- != 0)
     {
         setPolyGT4(gt4);
@@ -385,8 +385,8 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
     cnt0 = pT_head->n_poly;
     ot = G.Ot1[G.Cbuf_id];
 
-    Tb_cnt = ((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0 & 0x7FFF;
-    Tb_no = ((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0 >> 15;
+    Tb_cnt = PartsBomb(pP_ptr)->Cnt0 & 0x7FFF;
+    Tb_no = PartsBomb(pP_ptr)->Cnt0 >> 15;
 
     s0 = &np[*p_prim & 0xFFFF];
 
@@ -490,8 +490,8 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
     p_prim = pT_head->prim_top;
     cnt0 = pT_head->n_poly;
     ot = G.Ot1[G.Cbuf_id];
-    Tb_cnt = ((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0 & 0x7FFF;
-    Tb_no = ((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0 >> 15;
+    Tb_cnt = PartsBomb(pP_ptr)->Cnt0 & 0x7FFF;
+    Tb_no = PartsBomb(pP_ptr)->Cnt0 >> 15;
 
     gte_ReadRotMatrix(&bbm0);
     v = (VECTOR*)bbm1.t;
@@ -581,7 +581,7 @@ VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0
     g = G.pEm->Ground;
 
     vv.vx = 0;
-    T = ((PARTS_RYU_FREE_WORK*)pP_ptr->Free)->Gt3_y;
+    T = PartsRyu(pP_ptr)->Gt3_y;
     vv.vy = T;
     vv.vz = 0;
     gte_ReadRotMatrix(&bbm0);
@@ -705,7 +705,7 @@ VOID Ryu_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* bp, PARTS_W* pP_ptr, ULONG D0
     g = G.pEm->Ground;
 
     vv.vx = 0;
-    T = ((PARTS_RYU_FREE_WORK*)pP_ptr->Free)->Gt4_y;
+    T = PartsRyu(pP_ptr)->Gt4_y;
     vv.vy = T;
     vv.vz = 0;
     gte_ReadRotMatrix(&bbm0);
@@ -1195,12 +1195,12 @@ VOID Mirror_parts_view_ck(ENEMY_WORK* pEm)
     pRcut = &G.pRoom->pRcut[G.SaveData.Cut_no];
     do
     {
-        if (pM_ptr->Be_flg & 0x8000)
+        if (pM_ptr->Be_flg & PARTS_BE_CUT_CK)
         {
-            pM_ptr->Be_flg &= ~0x4000;
+            pM_ptr->Be_flg &= ~PARTS_BE_NO_DRAW;
             if ((UCHAR)Mirror_in_view(pRcut, flg, (VECTOR*)pM_ptr->Workm.t) == 0)
             {
-                pM_ptr->Be_flg |= 0x4000;
+                pM_ptr->Be_flg |= PARTS_BE_NO_DRAW;
             }
         }
         p_num--;

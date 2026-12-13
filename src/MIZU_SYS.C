@@ -22,6 +22,7 @@
 #include "OMA.H"
 #include "ROOM.H"
 #include "SCE0.H"
+#include "MATRIX.H"
 #include "SCE\SCE_SCRIPT.H"
 #include "LIB\GTE_OPS.H"
 #include "WATER\MIZU_TBL.H"
@@ -43,7 +44,7 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
     SortGT4_lno((TMD_MEM*)pOwork->pTmd2, (POLY_GT4*)pOwork->pPacket2 + G.Cbuf_id, pOwork->Poly_rgb, toumei);
 
     // the Y-rotation quadrant selects the walk direction over the cell grid
-    D0 = (D0 & 0xFFF) >> 10;
+    D0 = (D0 & ANGLE_MASK) >> 10;
     switch (D0)
     {
     case 0:

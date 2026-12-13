@@ -33,6 +33,10 @@
 #define EM31_MV02_DAMAGE  20    // life taken by the Em31_mv02 hit
 #endif
 
+#define TYPE_31_CHANGED   (1 << 0)    // Id 0x31 Type bit 0: second form, Em31_Move_type01 tables
+#define TYPE_31_POP_UP    2           // Type: waits hidden, then pops up at the Em31_mv08_pod points
+#define TYPE_31_SCE_LOOP  3           // Type: hidden start, scripted loop (Em31_mv0c)
+
 #define EM31_PARTS_BE_SHELL_CLOSED  (1UL << 10)    // PARTS_W.Be_flg: part scaled by its own Size_x/y/z; Em31_mv0a clears it once the part has grown to ONE
 #define EM31_PARTS_BE_STOWED        (1UL << 14)    // PARTS_W.Be_flg: part not drawn; set on all 18 parts for Type 2 and 3
 
@@ -45,6 +49,84 @@
 #define EM31_ETC_NO_FLINCH          (1UL << 7)    // Em31_Damage runs Em31_Move instead of flinching; set during the hit frames of mv02, mv06, mv0b and all of mv04, mv07
 #define EM31_ETC_CORE_EXPOSED       (1UL << 8)    // set when Em31_mv07 ends; until then Em31_die00 holds Life at 10
 #define EM31_ETC_FLINCHING          (1UL << 9)    // set when Em31_dm00 starts, cleared at its frame 15
+
+#define EM31_SEQ_HIT                0x00030000     // frame word bits 16-17, only tested together: attack frames (hit checks; mv04 holds the caught player)
+
+#define EM31_SCE_POD_MASK  0x000F  // Sce_free0: Em31_mv08_pod index used with EM31_SCE_WARP
+#define EM31_SCE_WARP      0x0010  // Sce_free0, set by the script: Em31_mv08 moves to the pod point and runs mv09
+#define EM31_SCE_SINK      0x0020  // Sce_free0: Em31_mv09 waits, sinks slowly and ends in mv08 EM31_T2_WAIT_END
+#define EM31_SCE_START     0x0001  // Sce_free0, set by the script: starts Em31_mv0a or mv0c
+#define EM31_SCE_READY     0x0002  // Sce_free0, set by Em31_mv0a, read by the room
+#define EM31_SCE_DROP      0x0004  // Sce_free0, set by the script: Em31_mv0a drops to the floor
+
+#define EM31_R1_IDLE       0  // Routine_1 of EM_R0_MOVE, Type 0 table: Em31_mv00
+#define EM31_R1_WALK       1  // walk (Em31_mv01)
+#define EM31_R1_SWING      2  // swing attack (Em31_mv02)
+#define EM31_R1_MENACE     3  // motion 23 (Em31_mv03)
+#define EM31_R1_GRAB       4  // left-hand grab (Em31_mv04)
+#define EM31_R1_BACK       5  // back away (Em31_mv05)
+#define EM31_R1_ROAR       6  // transformation roar (Em31_mv07)
+#define EM31_R1_SCE        7  // scripted appearance (Em31_mv0a)
+#define EM31_R1_CLAW       8  // right-hand swipe (Em31_mv0b)
+#define EM31_R1_SCE_LOOP   9  // scripted loop (Em31_mv0c)
+#define EM31_R1_T1_ATTACK  2  // Type 1 table: Em31_mv06
+#define EM31_R1_T2_WAIT    0  // Type 2 table: Em31_mv08
+#define EM31_R1_T2_APPEAR  1  // Type 2 table: Em31_mv09
+
+#define EM31_IDLE_LOOP       1  // Routine_2 of Em31_mv00: looping
+#define EM31_WALK_LOOP       1  // Routine_2 of Em31_mv01: walking
+#define EM31_SWING_PLAY      1  // Routine_2 of Em31_mv02: swinging
+#define EM31_MENACE_PLAY     1  // Routine_2 of Em31_mv03: motion 23
+#define EM31_MENACE_SWING    3  // motion 6 swing
+#define EM31_BACK_LOOP       1  // Routine_2 of Em31_mv05: backing
+#define EM31_T1_ATTACK_PLAY  1  // Routine_2 of Em31_mv06: attacking
+#define EM31_ROAR_PLAY       1  // Routine_2 of Em31_mv07: roaring
+#define EM31_CLAW_PLAY       1  // Routine_2 of Em31_mv0b: swiping
+
+#define EM31_GRAB_REACH      1  // Routine_2 of Em31_mv04: reaching
+#define EM31_GRAB_KILL_INIT  2  // starts the finisher
+#define EM31_GRAB_KILL       3  // finisher
+#define EM31_GRAB_KILL_END   4  // stays in the last stage
+#define EM31_GRAB_CLAW_INIT  5  // starts the right-hand swipe
+#define EM31_GRAB_CLAW       6  // right-hand swipe
+
+#define EM31_T2_WAIT_JUMP   1  // Routine_2 of Em31_mv08: jumps to a new point
+#define EM31_T2_WAIT_END    2  // ends the enemy
+#define EM31_T2_WAIT_TIMER  3  // reloads Timer0; Em31_Init starts here
+
+#define EM31_APPEAR_RISE       1  // Routine_2 of Em31_mv09: rises
+#define EM31_APPEAR_CLAW_INIT  2  // starts the second attack
+#define EM31_APPEAR_CLAW       3  // second attack
+#define EM31_APPEAR_PULL_INIT  4  // starts pulling back
+#define EM31_APPEAR_PULL       5  // pulls back
+#define EM31_APPEAR_END        6  // back to the wait
+#define EM31_APPEAR_HOLD_INIT  7  // EM31_SCE_SINK: starts the wait
+#define EM31_APPEAR_HOLD       8  // waits
+
+#define EM31_SCE_STEP_WAIT    1   // Routine_2 of Em31_mv0a: waits for EM31_SCE_START
+#define EM31_SCE_STEP_WOBBLE  2   // wobbles
+#define EM31_SCE_STEP_GROW    3   // grows parts
+#define EM31_SCE_STEP_GROW2   4   // motion 21
+#define EM31_SCE_STEP_EYE     5   // moves the eye
+#define EM31_SCE_STEP_SWELL   6   // swells the parts
+#define EM31_SCE_STEP_HOLD    7   // waits for EM31_SCE_DROP
+#define EM31_SCE_STEP_FALL    8   // falls
+#define EM31_SCE_STEP_LAND    9   // lands
+#define EM31_SCE_STEP_END     10  // starts walking
+
+#define EM31_LOOP_OUT      1  // Routine_2 of Em31_mv0c: room motion, parts 4-8 shown
+#define EM31_LOOP_JITTER   2  // jitters
+#define EM31_LOOP_IN       3  // second room motion
+#define EM31_LOOP_RESTART  4  // hides the parts and starts over
+
+#define EM31_FLINCH_PLAY      1  // Routine_2 of Em31_dm00: flinching
+#define EM31_DIE_PLAY         1  // Routine_2 of Em31_die00: motion 10
+#define EM31_DIE_SHADOW       2  // grows the shadow
+#define EM31_PLDM_HOLD        1  // Routine_2 of Em31_pldm00: holds frame 0
+#define EM31_PLDIE_PLAY       1  // Routine_2 of Em31_pldie00: death motion
+#define EM31_PLDIE_WAIT_INIT  2  // starts the wait
+#define EM31_PLDIE_WAIT       3  // waits
+#define EM31_PLDIE_DONE       4  // finished
 
 typedef struct EM31_FREE
 {
@@ -86,8 +168,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em31_after(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 0: sets life (700, 600 in easy mode), the work fields, hit box, player
-    callbacks and the starting part scales. starts in Routine_1 7 (Em31_mv0a); Type 2
+    EM_R0_INIT: sets life (700, 600 in easy mode), the work fields, hit box, player
+    callbacks and the starting part scales. starts in EM31_R1_SCE (Em31_mv0a); Type 2
     waits in Em31_mv08 and Type 3 starts in Em31_mv0c, both with every part hidden and
     no shadow
 
@@ -98,7 +180,7 @@ static VOID Em31_after(ENEMY_WORK* pEm);
 static VOID Em31_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 1: runs the Em31_Move_type entry for Type & 0x3F
+    EM_R0_MOVE: runs the Em31_Move_type entry for Type & 0x3F
 
     pEm    enemy work
     Kan    joint table
@@ -136,7 +218,8 @@ static VOID Em31_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_Move_type02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    sets Routine_1 to 1; both Goto00_ck results are discarded, so Em31_mv00 never runs
+    sets Routine_1 to EM31_R1_WALK; both Goto00_ck results are discarded, so
+    Em31_mv00 never runs
 
     pEm    enemy work
  */
@@ -163,9 +246,9 @@ static VOID Em31_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_mv01_br(ENEMY_WORK* pEm);
 
 /*
-    Type 1 approach AI: picks mv05 when facing the player within 1500, or Routine_1 2
-    (mv06) when At_timer and the player's Damage_cnt are 0 and the boss faces the player
-    within 3000; the attack wins
+    Type 1 approach AI: picks mv05 when facing the player within 1500, or
+    EM31_R1_T1_ATTACK (mv06) when At_timer and the player's Damage_cnt are 0 and the
+    boss faces the player within 3000; the attack wins
 
     pEm    enemy work
  */
@@ -234,7 +317,7 @@ static VOID Em31_mv04_br(ENEMY_WORK* pEm);
 /*
     left-hand grab: the catch does no damage and holds the player at the hand during the
     sequence's hit frames. after a catch, if the player's life is below 21, takes 500
-    life and plays the finisher with the player in Routine_0 6 (the boss stays in its
+    life and plays the finisher with the player in PL_R0_EM_DIE (the boss stays in its
     last stage); otherwise goes on to a right-hand swipe (15 damage; switches to motion
     0x0B at frame 10 if it has not hit) or, at random, to mv02. a miss returns to mv01
 
@@ -262,10 +345,10 @@ static VOID Em31_mv05_br(ENEMY_WORK* pEm);
 static VOID Em31_mv05_br1(ENEMY_WORK* pEm);
 
 /*
-    backs away for 40 frames, playing the walk motion in reverse while turning toward
-    the player, then returns to mv01 or, facing the player within 3000, picks Routine_1
-    2 or 4 at random (always 4 once the player's life is 0 or less). those are mv02 and
-    mv04 in Type 0, mv06 in Type 1
+    backs away for 40 frames, playing the walk motion in reverse while turning
+    toward the player, then returns to mv01 or, facing the player within 3000, picks
+    EM31_R1_SWING or EM31_R1_GRAB at random (always EM31_R1_GRAB once the player's
+    life is 0 or less). those are mv02 and mv04 in Type 0, mv06 in Type 1
 
     pEm    enemy work
     Kan    joint table
@@ -318,10 +401,10 @@ static VOID Em31_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_mv08_br(ENEMY_WORK* pEm);
 
 /*
-    Type 2 wait, undamageable. case 1 jumps to a random one of the first three
-    Em31_mv08_pod points with a random heading, then reloads a 15-30 frame countdown;
-    case 2 sets EM_TYPE_SCE_FLG and Life -1; case 3 (where Em31_Init starts it) only
-    reloads Timer0
+    Type 2 wait, undamageable. EM31_T2_WAIT_JUMP jumps to a random one of the first
+    three Em31_mv08_pod points with a random heading, then reloads a 15-30 frame
+    countdown; EM31_T2_WAIT_END sets EM_TYPE_SCE_FLG and Life -1; EM31_T2_WAIT_TIMER
+    (where Em31_Init starts it) only reloads Timer0
 
     pEm    enemy work
     Kan    joint table
@@ -337,11 +420,12 @@ static VOID Em31_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_mv09_br(ENEMY_WORK* pEm);
 
 /*
-    Type 2 appearance: unhides parts 4-8, adds to Pos_y for five frames and attacks with
-    hit tests, then (after a wait if Sce_free0 bit 5 is set) pulls back and returns to
-    mv08, hiding the parts again. a Damage_cnt of the boss itself during the second
-    attack stage (Routine_2 2-3) starts the pull back at once. bit 5 also replaces the
-    fast pull back with Pos_y -= 10 per frame and ends in mv08 case 2
+    Type 2 appearance: unhides parts 4-8, adds to Pos_y for five frames and attacks
+    with hit tests, then (after a wait if Sce_free0 bit 5 is set) pulls back and
+    returns to mv08, hiding the parts again. a Damage_cnt of the boss itself during
+    the second attack stage (EM31_APPEAR_CLAW_INIT, EM31_APPEAR_CLAW) starts the
+    pull back at once. bit 5 also replaces the fast pull back with Pos_y -= 10 per
+    frame and ends in mv08 EM31_T2_WAIT_END
 
     pEm    enemy work
     Kan    joint table
@@ -360,7 +444,7 @@ static VOID Em31_mv0a_br(ENEMY_WORK* pEm);
     scripted appearance, stepped by Sce_free0 bits 0 and 2 (sets bit 1 on the way):
     wobbles and grows parts with effects, moves the eye, then drops to the floor and
     returns to mv01. every call writes the breathing curve into the Size of parts 0-2,
-    which affects drawing only until case 7 clears their scale bit
+    which affects drawing only until EM31_SCE_STEP_HOLD clears their scale bit
 
     pEm    enemy work
     Kan    joint table
@@ -412,7 +496,7 @@ static VOID Em31_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static INT Em31_Tume_color(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 2. on Routine_2 0: spawns blood and the effects for the damage type in
+    EM_R0_DAMAGE. on RNO_INIT: spawns blood and the effects for the damage type in
     Routine_1 and wakes the eye. if EM31_ETC_FLINCHING is set, restores Tmp_routine and
     runs Em31_dm00. else adds to the flinch count (unless EM31_ETC_SKIP_DM_ACCRUAL) and
     restores Tmp_routine and runs Em31_Move, unless the count is at least 12 and
@@ -474,7 +558,7 @@ static VOID Em31_mgdm(ENEMY_WORK* pEm);
 /*
     flinch: plays motion 3 or 4 by the facing test, bumping ikaku_num, and returns to
     mv01 at frame 15 or when the motion ends. at frame 15, if the damage type in
-    Routine_1 is 14, spawns its effects again
+    Routine_1 is ITEM_14, spawns its effects again
 
     pEm    enemy work
     Kan    joint table
@@ -492,7 +576,7 @@ static VOID Em31_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 3: runs Em31_die00 whatever the damage type
+    EM_R0_DIE: runs Em31_die00 whatever the damage type
 
     pEm    enemy work
     Kan    joint table
@@ -512,7 +596,7 @@ static VOID Em31_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 4: calls through Em31_sce[Routine_1], although that table is empty
+    EM_R0_SCENARIO: calls through Em31_sce[Routine_1], although that table is empty
 
     pEm    enemy work
     Kan    joint table
@@ -530,7 +614,7 @@ static VOID Em31_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em31_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7: empty
+    EM_R0_DEAD: empty
 
     pEm    enemy work
     Kan    unused

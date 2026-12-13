@@ -10,6 +10,7 @@
  */
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -151,7 +152,7 @@ VOID Config_fade_out_set(VOID)
         if (Cnf_mode_next != CNF_ROW_CLR && Cnf_mode_naw != CNF_ROW_CLR && Cnf_mode_next != CNF_ROW_CON && Cnf_mode_naw != CNF_ROW_CON)
         {
             *(ULONG*)&rect.x = 0x300000;
-            *(ULONG*)&rect.w = 0x8F0140;
+            *(ULONG*)&rect.w = (0x8F << 16) | ORTHO_X;
             FadeAdjust(0, 0, 255, 255, 255, &rect);
         }
         else
@@ -228,7 +229,7 @@ VOID Config_fade_out_wait(VOID)
         {
             // neither row is 1 or 4: fade back in over the partial area
             *(ULONG*)&rect.x = 0x300000;
-            *(ULONG*)&rect.w = 0x8F0140;
+            *(ULONG*)&rect.w = (0x8F << 16) | ORTHO_X;
             FadeAdjust(0, 0x7FFF, 255, 255, 255, &rect);
             Cnf_r_no = CNF_STATE_FADE_IN_WAIT;
         }
@@ -265,7 +266,7 @@ VOID Config_init(VOID)
     Main.Scrl_type = 0;
 
     KeyRepeat(PAD_L1 | PAD_R1 | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, 12, 4);
-    SetGeomScreen(208);
+    SetGeomScreen(PROJ_DEF);
     SetGeomOffset(0, 0);
     Main.Vloop = 0;
     pBak_light = G.pRoom->pLight;
@@ -313,7 +314,7 @@ VOID Config_init(VOID)
     StoreImage(&rect1, (ULONG*)Cnf_eclt);
     DrawSync(0);
 
-    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, CNF_TIM_BUF, 1, (UCHAR*)"CONFIG_TIM_LD");
+    ptim = (TIM_IMAGE*)Cd_read(CONFIG_TIM, CNF_TIM_BUF, CD_READ_TASK, (UCHAR*)"CONFIG_TIM_LD");
     if ((LONG)ptim == -1)
     {
         Cnf_debug |= CNF_DBG_CD_READ;
@@ -358,7 +359,7 @@ VOID Config_exit(VOID)
     RECT rect0;             // VRAM destination of the restored CORE01 TIM and the saved rows
     TIM_IMAGE tim_image;    // unused; reserves stack space
 
-    ret = Cd_read(CORE01_TIM, CNF_TIM_BUF, 1, (UCHAR*)"CORE01_TIM_LD");
+    ret = Cd_read(CORE01_TIM, CNF_TIM_BUF, CD_READ_TASK, (UCHAR*)"CORE01_TIM_LD");
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
 
     if (ret == 0xFFFFFFFF)
@@ -407,7 +408,7 @@ VOID Config_exit(VOID)
         G.SaveData.Cut_no = Bak_cut;
         G.Next_cut_no = Bak_cut;
         Main.Vloop = 2;
-        SetGeomOffset(0xA0, 0x78);
+        SetGeomOffset(ASPECT_X, ASPECT_Y);
         SetGeomScreen((UINT)(FOCAL_PIXELS(G.pRoom->pRcut[G.SaveData.Cut_no].ViewR)));
         Main.Bg_chg_flg = BG_CHG_REDRAW;
         BgSetMode(BG_MODE_ROOM, 0, 0, 0);
@@ -1625,7 +1626,7 @@ VOID Config_lrgb(VOID)
 #endif
 #endif
 
-    ret = Cd_read((UINT)lrgb_file[Cnf_lit], SCRL_BUF, 0, (UCHAR*)color_tim_ld_mess);
+    ret = Cd_read((UINT)lrgb_file[Cnf_lit], SCRL_BUF, CD_READ_VSYNC, (UCHAR*)color_tim_ld_mess);
     if (ret == 0xFFFFFFFF)
     {
         Cnf_debug |= CNF_DBG_CD_READ;

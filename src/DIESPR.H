@@ -14,6 +14,9 @@
 
 #include "TYPES.H"
 
+#define OT_DIE_SPR                  5       // Ot0 layer of the die demo polygons
+#define OT_BLOOD                    6       // Ot0 layer of the die demo blood
+
 typedef struct DIESPR
 {
     USHORT Rno;                  // state index into pDie_spr_tbl

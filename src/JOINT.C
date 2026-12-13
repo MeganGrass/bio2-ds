@@ -28,8 +28,10 @@
 #include "PLAYER.H"
 #include "SCA.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\GTE_OPS.H"
 #include "FLAG\FLAG_COMMON.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "PL\PL_ID.H"
 #include "SCE\SCE_OM.H"
 
@@ -124,7 +126,7 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
     MATRIX* pM;         // part rotation matrix
     VECTOR sv;          // scale from Size_x/y/z
     VECTOR* v1;         // pointer for the GTE vector loads/stores of translations
-    ULONG Att;          // part Attribute; bit 1 is the translucency flag of the sort
+    ULONG Att;          // part Attribute; PARTS_ATTR_SEMI_ON is the translucency flag of the sort
     ULONG Poly_rgb;     // base polygon colour word
     UCHAR* c0;          // matrix column pointer for the GTE column load
     UCHAR* c1;          // second column of the destination
@@ -265,8 +267,8 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
     {
         if ((be_flg & PARTS_BE_MOTION) == 0)
         {
-            SortGT3_neo(tmd,  pPacket,  Poly_rgb, (Att & 2) >> 1);
-            SortGT4_neo(tmd2, pPacket2, Poly_rgb, (Att & 2) >> 1);
+            SortGT3_neo(tmd,  pPacket,  Poly_rgb, (Att & PARTS_ATTR_SEMI_ON) >> 1);
+            SortGT4_neo(tmd2, pPacket2, Poly_rgb, (Att & PARTS_ATTR_SEMI_ON) >> 1);
             if ((be_flg & PARTS_BE_COLOR_PLUS) != 0)
             {
                 Model_color_plus((MODEL_WORK*)&pP_ptr->Attribute, PartsColor(pP_ptr)->Color1, PartsColor(pP_ptr)->Color2);
@@ -280,8 +282,8 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
         }
         if ((be_flg & PARTS_BE_RYU) != 0)
         {
-            Ryu_Parts_SortGT3(tmd,  pPacket,  pP_ptr, (Att & 2) >> 1);
-            Ryu_Parts_SortGT4(tmd2, pPacket2, pP_ptr, (Att & 2) >> 1);
+            Ryu_Parts_SortGT3(tmd,  pPacket,  pP_ptr, (Att & PARTS_ATTR_SEMI_ON) >> 1);
+            Ryu_Parts_SortGT4(tmd2, pPacket2, pP_ptr, (Att & PARTS_ATTR_SEMI_ON) >> 1);
         }
     }
 
@@ -635,7 +637,7 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
         pCur->Free[3] = 0;
         pCur->Free[4] = 0;
         pCur->Free[5] = 0;
-        pCur->Be_flg = 1;
+        pCur->Be_flg = PARTS_BE_PRESENT;
         // low half of Workm.t[0] cleared a second time
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Parts_no = part_no;
@@ -719,7 +721,7 @@ VOID Init_Parts_work(ENEMY_WORK* pEm)
         pCur->Poly_rgb   = 0x808080;
         *(UINT*)&pCur->Cdir_x = 0;
         pCur->Cdir_z = 0;
-        pCur->Be_flg = 1;
+        pCur->Be_flg = PARTS_BE_PRESENT;
         // low half of Workm.t[0] cleared a second time
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Free[0] = 0;
@@ -798,7 +800,7 @@ VOID Parts_work_kan_init(ENEMY_WORK* pEm, USHORT* pKan)
         pCur->Free[3] = 0;
         pCur->Free[4] = 0;
         pCur->Free[5] = 0;
-        pCur->Be_flg = 1;
+        pCur->Be_flg = PARTS_BE_PRESENT;
         // low half of Workm.t[0] cleared a second time
         *(SHORT*)&pCur->Workm.t[0] = 0;
         pCur->Parts_no = part_no;
@@ -960,32 +962,32 @@ VOID Parts_bomb(PARTS_W* pP_ptr)
     MATRIX M;      // rotation from the part heading
     SVECTOR Sv;    // velocity/rotation angles, then the unrotated horizontal step
     SVECTOR Sv1;   // horizontal step rotated by the part heading
-    SHORT new_cnt; // updated vertical speed (Free[1] plus Free[3])
-    USHORT r;      // updated horizontal speed (Free[2] plus Free[6])
+    SHORT new_cnt; // updated vertical speed (V0_y plus G)
+    USHORT r;      // updated horizontal speed (V0_z plus Gxz)
 
-    if (((UINT)pP_ptr->Free[4] & 0x7FFF) >= 0x1D)
+    if (((UINT)PartsBomb(pP_ptr)->Cnt0 & 0x7FFF) >= 0x1D)
     {
         pP_ptr->Be_flg = 0;
     }
     else
     {
-        pP_ptr->Free[4]++;
+        PartsBomb(pP_ptr)->Cnt0++;
     }
 
-    new_cnt = pP_ptr->Free[1] + pP_ptr->Free[3];
-    pP_ptr->Free[1] = new_cnt;
+    new_cnt = PartsBomb(pP_ptr)->V0_y + PartsBomb(pP_ptr)->G;
+    PartsBomb(pP_ptr)->V0_y = new_cnt;
     pP_ptr->Workm.t[1] += (LONG)new_cnt;
-    Sv.vy = pP_ptr->Free[0];
+    Sv.vy = PartsBomb(pP_ptr)->V0_x;
     Sv.vz = 0;
     Sv.vx = 0;
     RotMatrix(&Sv, &M);
-    r = pP_ptr->Free[2] + pP_ptr->Free[6];
-    pP_ptr->Free[2] = r;
+    r = PartsBomb(pP_ptr)->V0_z + PartsBomb(pP_ptr)->Gxz;
+    PartsBomb(pP_ptr)->V0_z = r;
     if ((INT)((UINT)r << 0x10) < 0)
     {
-        pP_ptr->Free[2] = 0;
+        PartsBomb(pP_ptr)->V0_z = 0;
     }
-    Sv.vx = pP_ptr->Free[2];
+    Sv.vx = PartsBomb(pP_ptr)->V0_z;
     Sv.vy = 0;
     ApplyMatrixSV(&M, &Sv, &Sv1);
     pP_ptr->Workm.t[0] += (LONG)Sv1.vx;
@@ -994,17 +996,17 @@ VOID Parts_bomb(PARTS_W* pP_ptr)
 
 VOID Parts_ryu(PARTS_W* pP_ptr)
 {
-    SHORT dx; // step added to Free[0]: signed low byte of Free[2]
-    SHORT dy; // step added to Free[1]: signed high byte of Free[2]
+    SHORT dx; // step added to Gt3_y: Gt3_gy sign-extended
+    SHORT dy; // step added to Gt4_y: Gt4_gy sign-extended
 
-    if ((pP_ptr->Free[3] & 0x7FFF) != 0)
+    if ((PartsRyu(pP_ptr)->R_timer & 0x7FFF) != 0)
     {
-        pP_ptr->Free[3]--;
-        dx = *(SCHAR*)((INT)pP_ptr->Free + 4);
-        dy = *(SCHAR*)((INT)pP_ptr->Free + 5);
-        pP_ptr->Free[0] += dx;
-        pP_ptr->Free[1] += dy;
-        if ((USHORT)pP_ptr->Free[3] == 0x8000)
+        PartsRyu(pP_ptr)->R_timer--;
+        dx = PartsRyu(pP_ptr)->Gt3_gy;
+        dy = PartsRyu(pP_ptr)->Gt4_gy;
+        PartsRyu(pP_ptr)->Gt3_y += dx;
+        PartsRyu(pP_ptr)->Gt4_y += dy;
+        if ((USHORT)PartsRyu(pP_ptr)->R_timer == 0x8000)
         {
             pP_ptr->Old_x  = 0;
             pP_ptr->Timer3 = 0;
@@ -1012,9 +1014,9 @@ VOID Parts_ryu(PARTS_W* pP_ptr)
             pP_ptr->Old_y  = 0;
             pP_ptr->Timer1 = 0x1E;
             pP_ptr->Old_x2 = 0;
-            pP_ptr->Be_flg |= 0x1062;
+            pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_DOWN | PARTS_BE_KEEP_WORKM | PARTS_BE_OWN_LIGHT;
             pP_ptr->Old_y2 = (G.pEm)->Cdir_y;
-            pP_ptr->Old_z2 = 0x400;
+            pP_ptr->Old_z2 = ANGLE_90;
         }
     }
 }
@@ -1321,7 +1323,7 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 
     data_ptr = (ULONG*)(Kan_t_ptr + ((USHORT*)Kan_t_ptr)[1]);
 
-    data_ptr += (((ULONG*)Kan_t_ptr)[1] >> 18) * (*pSeq_ptr & 0xFFF);
+    data_ptr += (((ULONG*)Kan_t_ptr)[1] >> 18) * (*pSeq_ptr & SEQ_KEY_MASK);
 
     Pos_y = (LONG)*data_ptr >> 16;
     Pos_y *= pEm->Parts0_pos_y;
@@ -1448,30 +1450,30 @@ Rot_end:
     asm("");
 
             *(LONG*)&PartsW(Seq_t_ptr)->Cdir_x &= 0x0FFF0FFF;
-            PartsW(Seq_t_ptr)->Cdir_z &= 0xFFF;
+            PartsW(Seq_t_ptr)->Cdir_z &= ANGLE_MASK;
 
             gte_lddp(Pos_y);
             gte_ldsv(&PartsW(Seq_t_ptr)->Cdir_x);
 
-            ck = PartsW(Seq_t_ptr)->Rot_x - PartsW(Seq_t_ptr)->Cdir_x + 0x800;
-            ck1 = PartsW(Seq_t_ptr)->Rot_y - PartsW(Seq_t_ptr)->Cdir_y + 0x800;
-            ck2 = PartsW(Seq_t_ptr)->Rot_z - PartsW(Seq_t_ptr)->Cdir_z + 0x800;
+            ck = PartsW(Seq_t_ptr)->Rot_x - PartsW(Seq_t_ptr)->Cdir_x + ANGLE_180;
+            ck1 = PartsW(Seq_t_ptr)->Rot_y - PartsW(Seq_t_ptr)->Cdir_y + ANGLE_180;
+            ck2 = PartsW(Seq_t_ptr)->Rot_z - PartsW(Seq_t_ptr)->Cdir_z + ANGLE_180;
 
             gte_gpf12_b(); // issued before the wrap fix-ups
 
-            if (ck > 0x1000)
+            if (ck > ANGLE_360)
             {
-                PartsW(Seq_t_ptr)->Rot_x += (ck & 0x8000) ? 0x1000 : -0x1000;
+                PartsW(Seq_t_ptr)->Rot_x += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
             }
 
-            if (ck1 > 0x1000)
+            if (ck1 > ANGLE_360)
             {
-                PartsW(Seq_t_ptr)->Rot_y += (ck1 & 0x8000) ? 0x1000 : -0x1000;
+                PartsW(Seq_t_ptr)->Rot_y += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
             }
 
-            if (ck2 > 0x1000)
+            if (ck2 > ANGLE_360)
             {
-                PartsW(Seq_t_ptr)->Rot_z += (ck2 & 0x8000) ? 0x1000 : -0x1000;
+                PartsW(Seq_t_ptr)->Rot_z += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
             }
 
             gte_lddp(ONE - Pos_y);
@@ -1512,28 +1514,28 @@ VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late)
     ULONG ck2; // Z delta, biased by 0x800
 
     *(LONG*)&sv0->vx &= 0x0FFF0FFF;
-    sv0->vz &= 0xFFF;
+    sv0->vz &= ANGLE_MASK;
 
     gte_ldIR0(ONE - late);
     gte_ldsv(sv0);
 
-    ck  = sv1->vx - sv0->vx + 0x800;
-    ck1 = sv1->vy - sv0->vy + 0x800;
-    ck2 = sv1->vz - sv0->vz + 0x800;
+    ck  = sv1->vx - sv0->vx + ANGLE_180;
+    ck1 = sv1->vy - sv0->vy + ANGLE_180;
+    ck2 = sv1->vz - sv0->vz + ANGLE_180;
 
-    if (ck > 0x1000)
+    if (ck > ANGLE_360)
     {
-        sv1->vx += (ck & 0x8000) ? 0x1000 : -0x1000;
+        sv1->vx += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
     }
 
-    if (ck1 > 0x1000)
+    if (ck1 > ANGLE_360)
     {
-        sv1->vy += (ck1 & 0x8000) ? 0x1000 : -0x1000;
+        sv1->vy += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
     }
 
-    if (ck2 > 0x1000)
+    if (ck2 > ANGLE_360)
     {
-        sv1->vz += (ck2 & 0x8000) ? 0x1000 : -0x1000;
+        sv1->vz += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
     }
 
     gte_gpf12_b();
@@ -1627,7 +1629,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
     data_ptr = (ULONG*)(Kan_t_ptr + ((USHORT*)Kan_t_ptr)[1]);
 
-    data_ptr += (((ULONG*)Kan_t_ptr)[1] >> 18) * (*pSeq_ptr & 0xFFF);
+    data_ptr += (((ULONG*)Kan_t_ptr)[1] >> 18) * (*pSeq_ptr & SEQ_KEY_MASK);
 
     Pos_y = ((SHORT*)data_ptr)[1];
     Pos_y *= pEm->Parts0_pos_y;
@@ -1784,25 +1786,25 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
             if (Jp_flg & 1)
             {
                 *(LONG*)&pP_ptr1->Cdir_x &= 0x0FFF0FFF;
-                pP_ptr1->Cdir_z &= 0xFFF;
+                pP_ptr1->Cdir_z &= ANGLE_MASK;
                 gte_lddp(Pos_y);
                 gte_ldsv(&pP_ptr1->Cdir_x);
-                ck  = pP_ptr1->Rot_x - pP_ptr1->Cdir_x + 0x800;
-                ck1 = pP_ptr1->Rot_y - pP_ptr1->Cdir_y + 0x800;
-                ck2 = pP_ptr1->Rot_z - pP_ptr1->Cdir_z + 0x800;
-                if (ck > 0x1000)
+                ck  = pP_ptr1->Rot_x - pP_ptr1->Cdir_x + ANGLE_180;
+                ck1 = pP_ptr1->Rot_y - pP_ptr1->Cdir_y + ANGLE_180;
+                ck2 = pP_ptr1->Rot_z - pP_ptr1->Cdir_z + ANGLE_180;
+                if (ck > ANGLE_360)
                 {
-                    pP_ptr1->Rot_x += (ck & 0x8000) ? 0x1000 : -0x1000;
+                    pP_ptr1->Rot_x += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
                 }
 
-                if (ck1 > 0x1000)
+                if (ck1 > ANGLE_360)
                 {
-                    pP_ptr1->Rot_y += (ck1 & 0x8000) ? 0x1000 : -0x1000;
+                    pP_ptr1->Rot_y += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
                 }
 
-                if (ck2 > 0x1000)
+                if (ck2 > ANGLE_360)
                 {
-                    pP_ptr1->Rot_z += (ck2 & 0x8000) ? 0x1000 : -0x1000;
+                    pP_ptr1->Rot_z += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
                 }
 
                 gte_gpf12_b();
@@ -1877,7 +1879,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
 
     pEm = G.pEm;
     pRot_w = (UINT*)(Kan_t_ptr + ((KAN_HEAD*)Kan_t_ptr)->Bone_ofs);
-    pRot_w += (*(UINT*)&((KAN_HEAD*)Kan_t_ptr)->Parts_cnt >> 0x12) * (0xFFF & *pSeq_ptr);
+    pRot_w += (*(UINT*)&((KAN_HEAD*)Kan_t_ptr)->Parts_cnt >> 0x12) * (SEQ_KEY_MASK & *pSeq_ptr);
     Fr_w = *(INT*)pRot_w;
     Ipol_w = Fr_w >> 0x10;
     Ipol_w *= (INT)pEm->Parts0_pos_y;

@@ -13,6 +13,7 @@
 
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -34,6 +35,7 @@
 #include "SND.H"
 #include "STATUS.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "FLAG\FLAG_ITEM.H"
@@ -44,6 +46,10 @@
 #include "MEM_MAP.H"
 #include "INPUT\PAD_DEF.H"
 #include "MSG\MSG_PRINT.H"
+#include "OVL\TASK_NO.H"
+#include "PL\PL_ID.H"
+#include "SCE\SCE_FADE.H"
+#include "SCE\SCE_SND.H"
 
 UCHAR Ending_inittbl_area_0[INIT_TBL_NUM * sizeof(SAVE_DATA)];    // INIT_TBL.DAT (savegame data) load area
 POLY_FT4 Ending_ft4_l[2][200];           // double-buffered textured quad pool
@@ -51,12 +57,12 @@ SAVE_COPY Ending_save_copy_0;            // copy of the save block from G.SaveDa
 
 #include "MSG\MSG_ENDING.H"
 
-// fade handlers, indexed by Ending_fade_flg_0
+// fade handlers, indexed by Ending_fade_flg_0 (END_FADE_*)
 CODE_PTR Ending_fade_tbl[4] =
 {
-    Ending_fade_out, // 0 //
+    Ending_fade_in, // 0 //
     Ending_fade_unk, // 1 //
-    Ending_fade_in,  // 2 //
+    Ending_fade_out,  // 2 //
     Ending_exit,     // 3 //
 };
 
@@ -66,138 +72,11 @@ UCHAR Ending_msg_row_fe[1] =
     0xFE    // 0 //
 };
 
-// glyph records of the stat screen, 10 bytes each
-T_PSPR_TBL Ending_stat_glyph_tbl[14] =
-{
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x00, 0xFF, 0x20, 0xFF, 0x20 },   // 0 //
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x20, 0xFF, 0x20, 0xFF, 0x20 },   // 1 //
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x40, 0xFF, 0x20, 0xFF, 0x20 },   // 2 //
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x60, 0xFF, 0x20, 0xFF, 0x20 },   // 3 //
-    { 0x0C, 0x00, 0x01F1, 0x00, 0x80, 0xFF, 0x20, 0xFF, 0x20 },   // 4 //
-    { 0x0C, 0x00, 0x01F1, 0x00, 0xA0, 0xFF, 0x20, 0xFF, 0x20 },   // 5 //
-    { 0x0E, 0x00, 0x01F3, 0x00, 0x00, 0x78, 0xB4, 0x50, 0x78 },   // 6 //
-    { 0x0E, 0x00, 0x01F3, 0x03, 0x14, 0x78, 0xB4, 0x50, 0x78 },   // 7 //
-    { 0x0E, 0x00, 0x01F3, 0x05, 0x1E, 0x78, 0xB4, 0x50, 0x78 },   // 8 //
-    { 0x0E, 0x00, 0x01F3, 0x07, 0x00, 0x78, 0xB4, 0x50, 0x78 },   // 9 //
-    { 0x0E, 0x00, 0x01F3, 0x00, 0x4B, 0x78, 0xB4, 0x50, 0x78 },   // 10 //
-    { 0x0E, 0x00, 0x01F3, 0x05, 0x32, 0x78, 0xB4, 0x50, 0x78 },   // 11 //
-    { 0x0E, 0x00, 0x01F3, 0x03, 0x28, 0x78, 0xB4, 0x50, 0x78 },   // 12 //
-    { 0x0E, 0x00, 0x01F3, 0x07, 0x4B, 0x78, 0xB4, 0x50, 0x78 }    // 13 //
-};
+#include "SPRITE\SPR_END_STAT.H"
+#include "MSG\MSG_END_TBL.H"
 
-// stat-display records walked through Ending_stat_work; outside the Japanese build every record
-// has Opt bit 0x20 set, so none is shown
-#ifdef LOCALE_JA_JP
-ENDING_STAT_REC Ending_stat_rec_tbl[12] =
-{
-    { 0x00, 0x00, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
-    { 0x00, 0x01, 0x02, 0, 0x0020, 0x00B4 },   // 1 //
-    { 0x00, 0x00, 0x02, 1, 0x0020, 0x00B4 },   // 2 //
-    { 0x00, 0x01, 0x02, 1, 0x0020, 0x00B4 },   // 3 //
-    { 0x00, 0x00, 0x02, 2, 0x0020, 0x00B4 },   // 4 //
-    { 0x00, 0x01, 0x02, 2, 0x0020, 0x00B4 },   // 5 //
-    { 0x00, 0x00, 0x02, 3, 0x0020, 0x00B4 },   // 6 //
-    { 0x00, 0x01, 0x02, 3, 0x0020, 0x00B4 },   // 7 //
-    { 0x00, 0x00, 0x02, 4, 0x0020, 0x00B4 },   // 8 //
-    { 0x00, 0x01, 0x02, 4, 0x0020, 0x00B4 },   // 9 //
-    { 0x00, 0x00, 0x02, 5, 0x0020, 0x00B4 },   // 10 //
-    { 0x00, 0x01, 0x02, 5, 0x0020, 0x00B4 }    // 11 //
-};
-#else
-ENDING_STAT_REC Ending_stat_rec_tbl[12] =
-{
-    { 0x00, 0x20, 0x02, 0, 0x0020, 0x00B4 },   // 0 //
-    { 0x00, 0x21, 0x02, 0, 0x0020, 0x00B4 },   // 1 //
-    { 0x00, 0x20, 0x02, 1, 0x0020, 0x00B4 },   // 2 //
-    { 0x00, 0x21, 0x02, 1, 0x0020, 0x00B4 },   // 3 //
-    { 0x00, 0x20, 0x02, 2, 0x0020, 0x00B4 },   // 4 //
-    { 0x00, 0x21, 0x02, 2, 0x0020, 0x00B4 },   // 5 //
-    { 0x00, 0x20, 0x02, 3, 0x0020, 0x00B4 },   // 6 //
-    { 0x00, 0x21, 0x02, 3, 0x0020, 0x00B4 },   // 7 //
-    { 0x00, 0x20, 0x02, 4, 0x0020, 0x00B4 },   // 8 //
-    { 0x00, 0x21, 0x02, 4, 0x0020, 0x00B4 },   // 9 //
-    { 0x00, 0x20, 0x02, 5, 0x0020, 0x00B4 },   // 10 //
-    { 0x00, 0x21, 0x02, 5, 0x0020, 0x00B4 }    // 11 //
-};
-#endif
-
-// message rows; entries 1, 6, 17, 18 and 20 are blank
-UCHAR* Ending_msg_row_tbl[22] =
-{
-    Ending_msg_text + ENDING_MSG_OFS_0,   // 0: "Mission complete!!"
-    Ending_msg_row_fe,                    // 1: (blank line)
-    Ending_msg_text + ENDING_MSG_OFS_1,   // 2: "Thanks to your efforts,"
-    Ending_msg_text + ENDING_MSG_OFS_2,   // 3: "the hazardous virus"
-    Ending_msg_text + ENDING_MSG_OFS_3,   // 4: "has been eradicated"
-    Ending_msg_text + ENDING_MSG_OFS_4,   // 5: "from our world."
-    Ending_msg_row_fe,                    // 6: (blank line)
-    Ending_msg_text + ENDING_MSG_OFS_5,   // 7: "All of humanity has"
-    Ending_msg_text + ENDING_MSG_OFS_6,   // 8: "been saved from"
-    Ending_msg_text + ENDING_MSG_OFS_7,   // 9: "the terror of this"
-    Ending_msg_text + ENDING_MSG_OFS_8,   // 10: "Bio Hazard."
-    Ending_msg_text + ENDING_MSG_OFS_9,   // 11: "Stories will be"
-    Ending_msg_text + ENDING_MSG_OFS_10,  // 12: "told for generations to"
-    Ending_msg_text + ENDING_MSG_OFS_11,  // 13: "come about your great"
-    Ending_msg_text + ENDING_MSG_OFS_12,  // 14: "achievement"
-    Ending_msg_text + ENDING_MSG_OFS_13,  // 15: "of singlehandedly"
-    Ending_msg_text + ENDING_MSG_OFS_14,  // 16: "overcoming all adversity."
-    Ending_msg_row_fe,                    // 17: (blank line)
-    Ending_msg_row_fe,                    // 18: (blank line)
-    Ending_msg_text + ENDING_MSG_OFS_15,  // 19: "CONGRATULATIONS"
-    Ending_msg_row_fe,                    // 20: (blank line)
-    Ending_msg_text + ENDING_MSG_OFS_16   // 21: "HERO!!"
-};
-
-// typing delay in frames per message character, indexed by Ending_msg_row_cnt
-UCHAR Ending_msg_char_cnt_tbl[300] =
-{
-    0x05, 0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03,   // 0-15 //
-    0x06, 0x04, 0x05, 0x05, 0x03, 0x05, 0x05, 0x05, 0x0A, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x03, 0x05,   // 16-31 //
-    0x0A, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x05, 0x04, 0x05, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05,   // 32-47 //
-    0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x0A,   // 48-63 //
-    0x05, 0x03, 0x03, 0x05, 0x0A, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,   // 64-79 //
-    0x05, 0x03, 0x05, 0x0A, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x06, 0x03, 0x05,   // 80-95 //
-    0x03, 0x0A, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x0A, 0x05, 0x03,   // 96-111 //
-    0x05, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x05, 0x03, 0x05,   // 112-127 //
-    0x05, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x0A, 0x03, 0x05, 0x0A, 0x05, 0x05,   // 128-143 //
-    0x03, 0x05, 0x05, 0x03, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x06, 0x05, 0x05, 0x03,   // 144-159 //
-    0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,   // 160-175 //
-    0x0A, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x03, 0x05, 0x05,   // 176-191 //
-    0x0A, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x0A, 0x03, 0x05, 0x03, 0x03, 0x05, 0x0A, 0x05, 0x03,   // 192-207 //
-    0x03, 0x05, 0x0A, 0x05, 0x05, 0x03, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x03, 0x05, 0x03, 0x05,   // 208-223 //
-    0x03, 0x05, 0x05, 0x03, 0x05, 0x0A, 0x05, 0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05,   // 224-239 //
-    0x03, 0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x05, 0x0A, 0x03,   // 240-255 //
-    0x05, 0x03, 0x0A, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x03, 0x05, 0x05, 0x06, 0x01, 0x05, 0x03,   // 256-271 //
-    0x05, 0x05, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x05, 0x03, 0x03, 0x05, 0x05, 0x01, 0x01, 0x01,   // 272-287 //
-    0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x05, 0x03, 0x05, 0x03, 0x04, 0x03   // 288-299 //
-};
-
-// result record slot mask Ending_fade_unk selects when a reward item was not already owned
-#ifdef LOCALE_JA_JP
-#define END_REWARD_SLOT_MASK 0x01DC0000
-#else
-#define END_REWARD_SLOT_MASK 0x01BC0000
-#endif
-
-#define END_REC_RANK      4    // Ending_result_rec_tbl records 4..8: rank letters "A".."E" ("S", "A".."D" in Japanese), record END_REC_RANK + Ending_rank_sel_0
-#define END_REC_LEON_A    9    // "LEON A"
-#define END_REC_CLAIRE_A  10   // "CLAIRE A"
-#define END_REC_LEON_B    11   // "LEON B"
-#define END_REC_CLAIRE_B  12   // "CLAIRE B"
-#define END_REC_CONGRATS  13   // "CONGRATULATIONS!!": its flg gates Ending_draw_rank, its colour tints the time digits
-#define END_REC_ITEM_A    18   // reward image, glyph 54 (Ending_item_ck(15))
-#define END_REC_ITEM_B    19   // reward image, glyph 55 (Ending_item_ck(17))
-#define END_REC_ITEM_C    20   // reward image, glyph 56 (Ending_item_ck(18))
-#define END_REC_HUNK      31   // "HUNK"
-#define END_REC_TOFU      32   // "TOFU"
-
-#include "PL\PL_ID.H"
-#include "SCE\SCE_FADE.H"
-#include "SCE\SCE_SND.H"
 #include "SPRITE\SPR_ENDING.H"
-
 #include "FILE\FILE_END.H"
-#include "OVL\TASK_NO.H"
 
 #ifndef DISC2
 #ifdef LOCALE_JA_JP
@@ -215,8 +94,8 @@ INT Ending_msg_col_0;            // character being typed in the current message
 UCHAR Ending_msg_line_work[32];  // partially typed line, 0xFE terminated
 UINT Ending_msg_line0;           // line number within the current message page
 UINT Ending_type_cnt_type;       // frame counter for typing and the pauses between lines and pages
-INT Ending_disp_mode_tbl2;       // scene number of Ending_fade_unk
-UINT Ending_result_slot_mask_a;  // result records Ending_fade_out switches on when state bit 0x1000 is set
+INT Ending_disp_mode_tbl2;       // scene number of Ending_fade_unk (END_SC_*)
+UINT Ending_result_slot_mask_a;  // result records Ending_fade_in switches on when state bit 0x1000 is set
 UCHAR Ending_gap07[32];          // unused; keeps the later symbols at their offsets
 SHORT Ending_fade_of_y;          // fade 0 level, set by Ending_main
 INT Ending_msg_state_tbl0;       // message typing state of Ending_main
@@ -224,8 +103,25 @@ ROOM_WORK Ending_room_wrk0;      // room data Ending_init hands to Snd_sys_room_
 UCHAR Ending_fade_flg_0;         // current Ending_fade_tbl handler
 UINT Ending_tline_cnt;           // timeline frame counter
 UCHAR Ending_msg_col_base_a0;    // first Ending_msg_row_tbl entry of the message page (0 or 11)
-UCHAR Ending_load_err_flag_0;    // bit 0 set by Ending_tim_load on a -1 read result, never read
+UCHAR Ending_load_err_flag_0;    // END_LOAD_ERR_* bits, never read
 UCHAR Ending_time_dgt_0[10];     // glyph codes of the clear time and save count (digit + 23)
+
+UCHAR* Ending_stat_work;         // first stat-display record (Ending_stat_rec_tbl)
+USHORT Ending_rank_sel_0;        // rank 0 (best) to 4; holds the score total while Ending_score_set computes it
+UCHAR Ending_score_item_pos;     // score component from the cure-item use count
+UCHAR Ending_score_lif0;         // score component from the save count
+UCHAR Ending_score_time_sts;     // score component from the clear time
+INT Ending_msg_draw_i;           // message line draw index
+POLY_FT4* Ending_packet_ptr;     // next free quad in Ending_ft4_l
+
+ULONG Ending_state_flg_0;        // scene and fade state, END_FLG_* bits
+UCHAR Ending_step_f;             // timed scene step: 1 once its first page has been shown
+UCHAR Ending_ex_req;             // set by Ending_main for the second message page; the next page end exits
+UCHAR Ending_t_hour;             // time-digit scratch (hours)
+UCHAR Ending_time_min_no;        // time-digit scratch (minutes)
+INT Ending_msg_row_cnt;          // characters typed so far, index into Ending_msg_char_cnt_tbl
+UCHAR Ending_time_sc;            // time-digit scratch (seconds)
+UCHAR Ending_bonus_v;            // low byte of the save count
 
 #define Ending_time_dig_d10 Ending_time_dgt_0[0] // Ending_time_dgt_0: hours, tens
 #define Ending_time_dig_d1  Ending_time_dgt_0[1] // hours, ones
@@ -237,35 +133,6 @@ UCHAR Ending_time_dgt_0[10];     // glyph codes of the clear time and save count
 #define Ending_time_dig_m1  Ending_time_dgt_0[7] // seconds, ones
 #define Ending_bonus_dig_10 Ending_time_dgt_0[8] // save count, tens (blank in the special run)
 #define Ending_bonus_dig_1  Ending_time_dgt_0[9] // save count, ones (blank in the special run)
-
-UCHAR* Ending_stat_work;         // first stat-display record (Ending_stat_rec_tbl)
-USHORT Ending_rank_sel_0;        // rank 0 (best) to 4; holds the score total while Ending_score_set computes it
-UCHAR Ending_score_item_pos;     // score component from the cure-item use count
-UCHAR Ending_score_lif0;         // score component from the save count
-UCHAR Ending_score_time_sts;     // score component from the clear time
-INT Ending_msg_draw_i;           // message line draw index
-POLY_FT4* Ending_packet_ptr;     // next free quad in Ending_ft4_l
-
-// Ending_state_flg_0 bits
-//   0x1             fade-in from black running
-//   0x2             fade to black running
-//   0x4/0x8         after the fade to black select Ending_exit/the scene handler (0x4 is never set)
-//   0x10/0x20/0x40  put reward item 15/17/18 in the next game's item box
-//   0x80            a reward item was not already owned
-//   0x100/0x200     ZAPPING_EVENT_19/ZAPPING_EVENT_20 set by this clear
-//   0x400           scenario B, ZAPPING_EVENT_18 set and ITEM_FLG_156 (Special Key) clear
-//   0x800           the next fade-in uses BG_MODE_ROOM
-//   0x1000          the next fade-in switches on the Ending_result_slot_mask_a records
-//   0x2000          clear the result records when the fade to black ends
-//   0x10000         ZAPPING_EVENT_21 set by this clear
-ULONG Ending_state_flg_0;        // scene and fade state, bits above
-UCHAR Ending_step_f;             // timed scene step: 1 once its first page has been shown
-UCHAR Ending_ex_req;             // set by Ending_main for the second message page; the next page end exits
-UCHAR Ending_t_hour;             // time-digit scratch (hours)
-UCHAR Ending_time_min_no;        // time-digit scratch (minutes)
-INT Ending_msg_row_cnt;          // characters typed so far, index into Ending_msg_char_cnt_tbl
-UCHAR Ending_time_sc;            // time-digit scratch (seconds)
-UCHAR Ending_bonus_v;            // low byte of the save count
 
 VOID Ending(VOID)
 {
@@ -296,16 +163,16 @@ static VOID Ending_init(VOID)
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
     Main.Bg_chg_flg = BG_CHG_NONE;
     KeyRepeat(PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, 8, 3);
-    SetGeomScreen(200);
+    SetGeomScreen(PROJ_ENDING);
     SetGeomOffset(0, 0);
     G.pFree_work = ENDING_LOAD_BUF;
     Main.Vloop = 0;
-    Ending_load_err_flag_0 = 0;
+    Ending_load_err_flag_0 = END_LOAD_ERR_NONE;
     if (SysFlag(SYS_EX_BATTLE))
     {
         do
         {
-            read_size = Cd_read(END19_TIM, (ULONG*)G.pFree_work, 1, (UCHAR*)"END1A_TIM_LD");
+            read_size = Cd_read(END19_TIM, (ULONG*)G.pFree_work, CD_READ_TASK, (UCHAR*)"END1A_TIM_LD");
         } while (read_size == 0xFFFFFFFF);
         G.Cclut = 17;
         G.Ctpage = 12;
@@ -315,7 +182,7 @@ static VOID Ending_init(VOID)
     {
         do
         {
-            read_size = Cd_read(END00_TIM, (ULONG*)G.pFree_work, 1, (UCHAR*)"END00_TIM_LD");
+            read_size = Cd_read(END00_TIM, (ULONG*)G.pFree_work, CD_READ_TASK, (UCHAR*)"END00_TIM_LD");
         } while (read_size == 0xFFFFFFFF);
         G.Cclut = 16;
         G.Ctpage = 8;
@@ -323,7 +190,7 @@ static VOID Ending_init(VOID)
     }
     do
     {
-        read_size = Cd_read(ROOM800_SND, (ULONG*)G.pFree_work, 1, (UCHAR*)"ROOM800_SND_LD");
+        read_size = Cd_read(ROOM800_SND, (ULONG*)G.pFree_work, CD_READ_TASK, (UCHAR*)"ROOM800_SND_LD");
     } while (read_size == 0xFFFFFFFF);
     // ROOM800.SND: EDT at +0, VH at +0xC0, VB at +0xCE0
     Ending_room_wrk0.Reverb_lv = 0;
@@ -334,14 +201,14 @@ static VOID Ending_init(VOID)
     G.pRoom = &Ending_room_wrk0;
     *pFree += read_size;
     Snd_sys_room_set();
-    Ending_fade_flg_0 = 1;
+    Ending_fade_flg_0 = END_FADE_SCENE;
     if (StatFlag(STAT_4TH_SURVIVOR))
     {
-        Ending_disp_mode_tbl2 = 0x11;
+        Ending_disp_mode_tbl2 = END_SC_SP_START;
     }
     else
     {
-        Ending_disp_mode_tbl2 = 0;
+        Ending_disp_mode_tbl2 = END_SC_START;
     }
     if (SysFlag(SYS_EX_BATTLE))
     {
@@ -355,7 +222,7 @@ static VOID Ending_init(VOID)
         G.Ex_battle.Chara_no = (UCHAR)G.SaveData.Player_life;
     }
     Ending_tline_cnt = 0;
-    Ending_state_flg_0 = 0x2000;
+    Ending_state_flg_0 = END_FLG_CLEAR_RECS;
     Ending_result_slot_mask_a = 0;
     // memcpy16 rounds the size up to 0x5A0: 8 bytes past the block (the copies back do the same)
     memcpy16((ULONG*)&Ending_save_copy_0, &G.SaveData.Game_play_time, sizeof(SAVE_COPY));
@@ -369,8 +236,8 @@ static VOID Ending_init(VOID)
         do
         {
             Task_sleep(1);
-        } while (Fade_rtn != 0);
-        *(USHORT*)&bgm_ctr[0] = 0xFF38;   // Main = 56, Sub = 0xFF
+        } while (Fade_rtn != BGM_FADE_IDLE);
+        SetBgm(bgm_ctr, 0x38, BGM_NONE);
         pBgm = bgm_ctr;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
@@ -414,77 +281,77 @@ static VOID Ending_exit(VOID)
     return;
 }
 
-static VOID Ending_fade_out(VOID)
+static VOID Ending_fade_in(VOID)
 {
     ULONG fade_sts;     // Fade_status(0), nonzero once fade 0 is done
 
-    if ((Ending_state_flg_0 & 1) != 0)
+    if (EndingFlagCk(END_FLG_FADE_FROM_BLACK))
     {
         fade_sts = Fade_status(0);
         if (fade_sts != 0)
         {
-            Ending_fade_flg_0 = 1;
-            Ending_state_flg_0 ^= 1;
+            Ending_fade_flg_0 = END_FADE_SCENE;
+            Ending_state_flg_0 ^= END_FLG_FADE_FROM_BLACK;
         }
     }
     else
     {
         FadeSet(0, FADE_BLEND_SUB, -256, FADE_MASK_RGB, 1);
-        Ending_fade_flg_0 = 0;
-        Ending_state_flg_0 |= 1;
-        if ((Ending_state_flg_0 & 0x800) != 0)
+        Ending_fade_flg_0 = END_FADE_FROM_BLACK;
+        EndingFlag(END_FLG_FADE_FROM_BLACK);
+        if (EndingFlagCk(END_FLG_BG_ROOM))
         {
             BgSetMode(BG_MODE_ROOM, 0, 0, 0);
-            Ending_state_flg_0 ^= 0x800;
+            Ending_state_flg_0 ^= END_FLG_BG_ROOM;
         }
         else
         {
             BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
         }
-        if ((Ending_state_flg_0 & 0x1000) != 0)
+        if (EndingFlagCk(END_FLG_SHOW_RECS))
         {
-            Ending_result_flg_set(Ending_result_slot_mask_a, 1, 0);
+            Ending_result_flg_set(Ending_result_slot_mask_a, END_REC_DRAW, 0);
             Ending_result_slot_mask_a = 0;
-            Ending_state_flg_0 ^= 0x1000;
+            Ending_state_flg_0 ^= END_FLG_SHOW_RECS;
         }
     }
     return;
 }
 
-static VOID Ending_fade_in(VOID)
+static VOID Ending_fade_out(VOID)
 {
     ULONG fade_sts;     // Fade_status(0), nonzero once fade 0 is done
-    UINT old_state;     // Ending_state_flg_0 before clearing bit 0x2
-    UINT new_state;     // Ending_state_flg_0 with bit 0x2 cleared
+    UINT old_state;     // Ending_state_flg_0 before clearing END_FLG_FADE_TO_BLACK
+    UINT new_state;     // Ending_state_flg_0 with END_FLG_FADE_TO_BLACK cleared
 
-    if ((Ending_state_flg_0 & 2) != 0)
+    if (EndingFlagCk(END_FLG_FADE_TO_BLACK))
     {
         fade_sts = Fade_status(0);
         if (fade_sts != 0)
         {
             old_state = Ending_state_flg_0;
-            new_state = old_state ^ 2;
+            new_state = old_state ^ END_FLG_FADE_TO_BLACK;
             Ending_state_flg_0 = new_state;
-            if ((new_state & 4) != 0)
+            if ((new_state & END_FLG_NEXT_EXIT) != 0)
             {
-                Ending_state_flg_0 = old_state ^ 6;
-                Ending_fade_flg_0 = 3;
+                Ending_state_flg_0 = old_state ^ (END_FLG_FADE_TO_BLACK | END_FLG_NEXT_EXIT);
+                Ending_fade_flg_0 = END_FADE_EXIT;
             }
-            else if ((new_state & 8) != 0)
+            else if ((new_state & END_FLG_NEXT_SCENE) != 0)
             {
-                Ending_state_flg_0 = old_state ^ 0xA;
-                Ending_fade_flg_0 = 1;
+                Ending_state_flg_0 = old_state ^ (END_FLG_FADE_TO_BLACK | END_FLG_NEXT_SCENE);
+                Ending_fade_flg_0 = END_FADE_SCENE;
             }
             else
             {
-                Ending_fade_flg_0 = 0;
+                Ending_fade_flg_0 = END_FADE_FROM_BLACK;
             }
-            if ((Ending_state_flg_0 & 0x2000) != 0)
+            if (EndingFlagCk(END_FLG_CLEAR_RECS))
             {
-                Ending_state_flg_0 ^= 0x2000;
-                Ending_result_flg_set(0xFFFFFFFF, 0, 1);
-                Ending_result_rec_tbl[END_REC_HUNK].flg = 0;
-                Ending_result_rec_tbl[END_REC_TOFU].flg = 0;
+                Ending_state_flg_0 ^= END_FLG_CLEAR_RECS;
+                Ending_result_flg_set(END_REC_ALL, END_REC_OFF, 1);
+                Ending_result_rec_tbl[END_HUNK].flg = END_REC_OFF;
+                Ending_result_rec_tbl[END_TOFU].flg = END_REC_OFF;
             }
             BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
         }
@@ -492,8 +359,8 @@ static VOID Ending_fade_in(VOID)
     else
     {
         FadeSet(0, FADE_BLEND_SUB, 256, FADE_MASK_RGB, 1);
-        Ending_fade_flg_0 = 2;
-        Ending_state_flg_0 |= 2;
+        Ending_fade_flg_0 = END_FADE_TO_BLACK;
+        EndingFlag(END_FLG_FADE_TO_BLACK);
     }
     return;
 }
@@ -505,62 +372,61 @@ static VOID Ending_fade_unk(VOID)
 
     switch (Ending_disp_mode_tbl2)
     {
-    case 0:
-        if (Fade_rtn == 0)
+    case END_SC_START:
+        if (Fade_rtn == BGM_FADE_IDLE)
         {
             if (!StatFlag(STAT_SCENARIO_B))
             {
-                // one halfword store: Main in the low byte, Sub in the high byte
-                *(USHORT*)bgm_ctr = 0xFF26;
+                SetBgm(bgm_ctr, 0x26, BGM_NONE);
                 pBgm = bgm_ctr;
                 Seq_ctr[0].Ctrl = 0;
                 Seq_ctr[0].Vol.left = 100;
                 Seq_ctr[0].Vol.right = 100;
                 Snd_bgm_main();
                 SndBgmCtr(BGM_MAIN, BGM_START);
-                Ending_disp_mode_tbl2 = 1;
+                Ending_disp_mode_tbl2 = END_SC_BGM_WAIT;
                 Ending_tline_cnt = 0;
             }
             else
             {
                 Init_movie_work(MOVIE_R704);
-                Ending_disp_mode_tbl2 = 3;
+                Ending_disp_mode_tbl2 = END_SC_MOVIE_WAIT;
                 Ending_tline_cnt = 0;
             }
         }
         break;
 
-    case 1:
+    case END_SC_BGM_WAIT:
         if (Ending_tline_cnt == 300)
         {
             Init_movie_work(MOVIE_R704_2);
-            Ending_disp_mode_tbl2 = 3;
+            Ending_disp_mode_tbl2 = END_SC_MOVIE_WAIT;
             Ending_tline_cnt = 0;
         }
         break;
 
-    case 2:
+    case END_SC_UNUSED_02:
         break;
 
-    case 3:
+    case END_SC_MOVIE_WAIT:
         if (!SysFlag(SYS_MOVIE))
         {
             if (!StatFlag(STAT_SCENARIO_B))
             {
-                Ending_state_flg_0 |= 0x800;
+                EndingFlag(END_FLG_BG_ROOM);
                 Snd_bgm_fade_ON(0xB4, 0x18);
             }
-            Ending_disp_mode_tbl2 = 4;
+            Ending_disp_mode_tbl2 = END_SC_RANK_INIT;
             Ending_tline_cnt = 0;
         }
         break;
 
-    case 4:
-        if (Fade_rtn == 0)
+    case END_SC_RANK_INIT:
+        if (Fade_rtn == BGM_FADE_IDLE)
         {
             if (!StatFlag(STAT_SCENARIO_B))
             {
-                *(USHORT*)bgm_ctr = 0xFFFF;
+                SetBgm(bgm_ctr, BGM_NONE, BGM_NONE);
                 pBgm = bgm_ctr;
                 Seq_ctr[0].Ctrl = 0;
                 Seq_ctr[0].Vol.left = 100;
@@ -569,29 +435,29 @@ static VOID Ending_fade_unk(VOID)
             }
             if (StatFlag(STAT_PLAYER))
             {
-                Ending_tim_load(1);
+                Ending_tim_load(END_PIC_CLAIRE);
             }
             else
             {
-                Ending_tim_load(0);
+                Ending_tim_load(END_PIC_LEON);
             }
             Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-            Ending_state_flg_0 |= 0x800;
-            Ending_fade_out();
-            *(USHORT*)bgm_ctr = 0xFF2A;
+            EndingFlag(END_FLG_BG_ROOM);
+            Ending_fade_in();
+            SetBgm(bgm_ctr, 0x2A, BGM_NONE);
             pBgm = bgm_ctr;
             Seq_ctr[0].Ctrl = 0;
             Seq_ctr[0].Vol.left = 100;
             Seq_ctr[0].Vol.right = 100;
             Snd_bgm_main();
             SndBgmCtr(BGM_MAIN, BGM_START);
-            Ending_disp_mode_tbl2 = 5;
+            Ending_disp_mode_tbl2 = END_SC_RANK;
             Ending_tline_cnt = 0;
             Ending_step_f = 0;
         }
         break;
 
-    case 5:
+    case END_SC_RANK:
         if (KeyPressPad1(PAD_START))
         {
             if (Ending_tline_cnt < 300)
@@ -615,31 +481,31 @@ static VOID Ending_fade_unk(VOID)
         }
         if (Ending_tline_cnt == 480 && Ending_step_f == 0)
         {
-            Ending_result_rec_tbl[Ending_rank_sel_0 + END_REC_RANK].flg = 5;
+            Ending_result_rec_tbl[Ending_rank_sel_0 + END_RANK].flg = END_REC_SHOW_FADE;
             if (StatFlag(STAT_SCENARIO_B))
             {
                 if (StatFlag(STAT_PLAYER))
                 {
-                    Ending_result_rec_tbl[END_REC_CLAIRE_B].flg = 5;
+                    Ending_result_rec_tbl[END_CLAIRE_B].flg = END_REC_SHOW_FADE;
                 }
                 else
                 {
-                    Ending_result_rec_tbl[END_REC_LEON_B].flg = 5;
+                    Ending_result_rec_tbl[END_LEON_B].flg = END_REC_SHOW_FADE;
                 }
             }
             else
             {
                 if (StatFlag(STAT_PLAYER))
                 {
-                    Ending_result_rec_tbl[END_REC_CLAIRE_A].flg = 5;
+                    Ending_result_rec_tbl[END_CLAIRE_A].flg = END_REC_SHOW_FADE;
                 }
                 else
                 {
-                    Ending_result_rec_tbl[END_REC_LEON_A].flg = 5;
+                    Ending_result_rec_tbl[END_LEON_A].flg = END_REC_SHOW_FADE;
                 }
             }
-            Ending_result_flg_set(0x3E000, 5, 0);
-            Ending_scrl_spd = 0x00101010;
+            Ending_result_flg_set(EndRecs(END_CONGRATS, END_SAVES), END_REC_SHOW_FADE, 0);
+            Ending_scrl_spd = RGB(16, 16, 16);
             Ending_step_f = 1;
             Ending_tline_cnt = 0;
         }
@@ -647,23 +513,23 @@ static VOID Ending_fade_unk(VOID)
         {
             break;
         }
-        if ((Ending_state_flg_0 & 0x80) != 0)
+        if (EndingFlagCk(END_FLG_ITEM_NEW))
         {
-            Ending_state_flg_0 |= 0x3000;
+            EndingFlag(END_FLG_SHOW_RECS | END_FLG_CLEAR_RECS);
             Ending_result_slot_mask_a = END_REWARD_SLOT_MASK;
-            Ending_disp_mode_tbl2 = 6;
+            Ending_disp_mode_tbl2 = END_SC_ITEM;
         }
         else
         {
             Snd_bgm_fade_ON(0xB4, 0x18);
-            Ending_disp_mode_tbl2 = 7;
-            Ending_state_flg_0 |= 0x2008;
+            Ending_disp_mode_tbl2 = END_SC_SAVE;
+            EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
         }
-        Ending_fade_in();
+        Ending_fade_out();
         Ending_tline_cnt = 0;
         break;
 
-    case 6:
+    case END_SC_ITEM:
         if (Ending_tline_cnt >= 301 && KeyPressPad1(PAD_START))
         {
             Ending_tline_cnt = 901;
@@ -671,15 +537,15 @@ static VOID Ending_fade_unk(VOID)
         if (Ending_tline_cnt >= 901)
         {
             Snd_bgm_fade_ON(0xB4, 0x18);
-            Ending_state_flg_0 |= 0x2008;
-            Ending_fade_in();
-            Ending_disp_mode_tbl2 = 7;
+            EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+            Ending_fade_out();
+            Ending_disp_mode_tbl2 = END_SC_SAVE;
             Ending_tline_cnt = 0;
         }
         break;
 
-    case 7:
-        if (Fade_rtn != 0)
+    case END_SC_SAVE:
+        if (Fade_rtn != BGM_FADE_IDLE)
         {
             break;
         }
@@ -724,13 +590,13 @@ static VOID Ending_fade_unk(VOID)
             Ending_exit();
             break;
         }
-        *(USHORT*)bgm_ctr = 0xFFFF;
+        SetBgm(bgm_ctr, BGM_NONE, BGM_NONE);
         pBgm = bgm_ctr;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        *(USHORT*)bgm_ctr = 0x33FF;
+        SetBgm(bgm_ctr, BGM_NONE, 0x33);
         pBgm = bgm_ctr;
         Seq_ctr[1].Ctrl = 0;
         Seq_ctr[1].Vol.left = 100;
@@ -740,34 +606,34 @@ static VOID Ending_fade_unk(VOID)
         Seq_ctr[2].Vol.right = 100;
         Snd_bgm_main();
         Snd_bgm_sub();
-        Ending_disp_mode_tbl2 = 8;
+        Ending_disp_mode_tbl2 = END_SC_4TH_CHECK;
         Ending_tline_cnt = 0;
-        if ((Ending_state_flg_0 & 0x10000) == 0)
+        if (!EndingFlagCk(END_FLG_EX_NOTICE))
         {
             break;
         }
-        Ending_tim_load(8);
+        Ending_tim_load(END_PIC_EX_NOTICE);
         Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-        Ending_state_flg_0 |= 0x800;
-        Ending_fade_out();
+        EndingFlag(END_FLG_BG_ROOM);
+        Ending_fade_in();
         SndBgmCtr(BGM_SUB0, BGM_START);
-        Ending_disp_mode_tbl2 = 0x14;
+        Ending_disp_mode_tbl2 = END_SC_EX_NOTICE;
         Ending_step_f = 0;
         break;
 
-    case 8:
-        if ((Ending_state_flg_0 & 0x100) != 0)
+    case END_SC_4TH_CHECK:
+        if (EndingFlagCk(END_FLG_4TH_NEW))
         {
-            Ending_tim_load(2);
+            Ending_tim_load(END_PIC_4TH);
             Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-            Ending_state_flg_0 |= 0x800;
-            Ending_fade_out();
+            EndingFlag(END_FLG_BG_ROOM);
+            Ending_fade_in();
             SndBgmCtr(BGM_SUB0, BGM_START);
-            Ending_disp_mode_tbl2 = 9;
+            Ending_disp_mode_tbl2 = END_SC_4TH_NOTICE;
         }
         else
         {
-            Ending_disp_mode_tbl2 = 0x0B;
+            Ending_disp_mode_tbl2 = END_SC_TOFU_CHECK;
         }
         Ending_tline_cnt = 0;
         // Ending_step_f is 1 except under LOCALE_JA_JP and LOCALE_TEX_PAL; at 1 the count-40
@@ -779,28 +645,28 @@ static VOID Ending_fade_unk(VOID)
 #endif
         break;
 
-    case 9:
+    case END_SC_4TH_NOTICE:
         if (KeyPressPad1(PAD_START) && Ending_tline_cnt >= 181 && Ending_step_f == 1)
         {
             Ending_tline_cnt = 341;
         }
         if (Ending_tline_cnt == 40 && Ending_step_f == 0)
         {
-            Ending_result_flg_set(0x2000000, 1, 0);
+            SetEndingFlag(END_UNLOCK_A, END_REC_DRAW);
             Ending_step_f = 1;
         }
         if (Ending_tline_cnt < 341)
         {
             break;
         }
-        Ending_result_flg_set(0x2000000, 0, 0);
-        Ending_state_flg_0 |= 0x2008;
-        Ending_fade_in();
-        Ending_disp_mode_tbl2 = 0x0A;
+        SetEndingFlag(END_UNLOCK_A, END_REC_OFF);
+        EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+        Ending_fade_out();
+        Ending_disp_mode_tbl2 = END_SC_4TH_SAVE;
         Ending_tline_cnt = 0;
         break;
 
-    case 10:
+    case END_SC_4TH_SAVE:
         if (Ending_tline_cnt != 60)
         {
             break;
@@ -811,24 +677,24 @@ static VOID Ending_fade_unk(VOID)
         G.System_flg &= ~SYS_SAVE_GAME;
         Task_lexecute(TASK_SUB, TASK_MEM_CARD);
         Task_sleep(1);
-        Ending_disp_mode_tbl2 = 0x0B;
+        Ending_disp_mode_tbl2 = END_SC_TOFU_CHECK;
         Ending_tline_cnt = 0;
         G.System_flg &= ~SYS_4TH_SURVIVOR;
         break;
 
-    case 11:
-        if ((Ending_state_flg_0 & 0x200) != 0)
+    case END_SC_TOFU_CHECK:
+        if (EndingFlagCk(END_FLG_TOFU_NEW))
         {
-            Ending_tim_load(4);
+            Ending_tim_load(END_PIC_TOFU);
             Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-            Ending_state_flg_0 |= 0x800;
-            Ending_fade_out();
+            EndingFlag(END_FLG_BG_ROOM);
+            Ending_fade_in();
             SndBgmCtr(BGM_SUB0, BGM_START);
-            Ending_disp_mode_tbl2 = 0x0C;
+            Ending_disp_mode_tbl2 = END_SC_TOFU_NOTICE;
         }
         else
         {
-            Ending_disp_mode_tbl2 = 0x0E;
+            Ending_disp_mode_tbl2 = END_SC_EXTRA_CHECK;
         }
         Ending_tline_cnt = 0;
 #if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
@@ -838,14 +704,14 @@ static VOID Ending_fade_unk(VOID)
 #endif
         break;
 
-    case 12:
+    case END_SC_TOFU_NOTICE:
         if (KeyPressPad1(PAD_START) && Ending_tline_cnt >= 181 && Ending_step_f == 1)
         {
             Ending_tline_cnt = 341;
         }
         if (Ending_tline_cnt == 40 && Ending_step_f == 0)
         {
-            Ending_result_flg_set(0x4000000, 1, 0);
+            SetEndingFlag(END_UNLOCK_B, END_REC_DRAW);
             Ending_step_f = 1;
             Ending_tline_cnt = 0;
         }
@@ -853,14 +719,14 @@ static VOID Ending_fade_unk(VOID)
         {
             break;
         }
-        Ending_result_flg_set(0x4000000, 0, 0);
-        Ending_state_flg_0 |= 0x2008;
-        Ending_fade_in();
-        Ending_disp_mode_tbl2 = 0x0D;
+        SetEndingFlag(END_UNLOCK_B, END_REC_OFF);
+        EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+        Ending_fade_out();
+        Ending_disp_mode_tbl2 = END_SC_TOFU_SAVE;
         Ending_tline_cnt = 0;
         break;
 
-    case 13:
+    case END_SC_TOFU_SAVE:
         if (Ending_tline_cnt != 60)
         {
             break;
@@ -871,134 +737,134 @@ static VOID Ending_fade_unk(VOID)
         G.System_flg &= ~SYS_SAVE_GAME;
         Task_lexecute(TASK_SUB, TASK_MEM_CARD);
         Task_sleep(1);
-        Ending_disp_mode_tbl2 = 0x0E;
+        Ending_disp_mode_tbl2 = END_SC_EXTRA_CHECK;
         G.System_flg &= ~SYS_4TH_SURVIVOR;
         G.System_flg &= ~SYS_TOFU_SURVIVOR;
         Ending_tline_cnt = 0;
         break;
 
-    case 14:
-        if ((Ending_state_flg_0 & 0x400) == 0)
+    case END_SC_EXTRA_CHECK:
+        if (!EndingFlagCk(END_FLG_EXTRA))
         {
             Ending_exit();
             break;
         }
-        Ending_tim_load(3);
+        Ending_tim_load(END_PIC_EXTRA);
         Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-        Ending_state_flg_0 |= 0x800;
-        Ending_fade_out();
+        EndingFlag(END_FLG_BG_ROOM);
+        Ending_fade_in();
         SndBgmCtr(BGM_SUB1, BGM_START);
-        Ending_disp_mode_tbl2 = 0x0F;
+        Ending_disp_mode_tbl2 = END_SC_EXTRA;
         Ending_tline_cnt = 0;
         Ending_step_f = 0;
         break;
 
-    case 15:
+    case END_SC_EXTRA:
         if (Ending_tline_cnt == 40 && Ending_step_f == 0)
         {
-            Ending_result_flg_set(0x8000000, 5, 0);
+            SetEndingFlag(END_EXTRA0, END_REC_SHOW_FADE);
         }
         if (Ending_tline_cnt == 60)
         {
-            Ending_result_flg_set(0x20000000, 1, 0);
+            SetEndingFlag(END_EXTRA2, END_REC_DRAW);
         }
         if (Ending_tline_cnt == 240)
         {
-            Ending_result_flg_set(0x28000000, 0, 0);
-            Ending_result_flg_set(0x10000000, 5, 0);
+            Ending_result_flg_set(EndRec(END_EXTRA0) | EndRec(END_EXTRA2), END_REC_OFF, 0);
+            SetEndingFlag(END_EXTRA1, END_REC_SHOW_FADE);
         }
         if (Ending_tline_cnt == 260)
         {
-            Ending_result_flg_set(0x40000000, 1, 0);
+            SetEndingFlag(END_EXTRA3, END_REC_DRAW);
         }
         if (Ending_tline_cnt < 441)
         {
             break;
         }
-        Ending_result_flg_set(0x40000000, 0, 0);
-        Ending_state_flg_0 |= 0x2008;
-        Ending_fade_in();
-        Ending_disp_mode_tbl2 = 0x10;
+        SetEndingFlag(END_EXTRA3, END_REC_OFF);
+        EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+        Ending_fade_out();
+        Ending_disp_mode_tbl2 = END_SC_EXTRA_EXIT;
         Ending_tline_cnt = 0;
         break;
 
-    case 16:
+    case END_SC_EXTRA_EXIT:
         if (Ending_tline_cnt == 30)
         {
-            Ending_result_flg_set(0x50000000, 0, 0);
+            Ending_result_flg_set(EndRec(END_EXTRA1) | EndRec(END_EXTRA3), END_REC_OFF, 0);
             Ending_exit();
         }
         break;
 
-    case 17:
-        if (Fade_rtn != 0)
+    case END_SC_SP_START:
+        if (Fade_rtn != BGM_FADE_IDLE)
         {
             break;
         }
-        *(USHORT*)bgm_ctr = 0xFF30;
+        SetBgm(bgm_ctr, 0x30, BGM_NONE);
         pBgm = bgm_ctr;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
         SndBgmCtr(BGM_MAIN, BGM_START);
-        Ending_fade_out();
-        Ending_scrl_spd = 0x00101010;
-        Ending_disp_mode_tbl2 = 0x12;
+        Ending_fade_in();
+        Ending_scrl_spd = RGB(16, 16, 16);
+        Ending_disp_mode_tbl2 = END_SC_SP_TEXT;
         Ending_tline_cnt = 0;
         break;
 
-    case 18:
+    case END_SC_SP_TEXT:
         if (Ending_tline_cnt == 180)
         {
-            Ending_result_flg_set(1, 5, 0);
+            SetEndingFlag(END_SP_TEXT0, END_REC_SHOW_FADE);
         }
         if (Ending_tline_cnt == 200)
         {
-            Ending_result_flg_set(4, 1, 0);
+            SetEndingFlag(END_SP_TEXT2, END_REC_DRAW);
         }
         if (Ending_tline_cnt == 500)
         {
-            Ending_result_flg_set(4, 0, 0);
-            Ending_state_flg_0 |= 0x2008;
-            Ending_fade_in();
+            SetEndingFlag(END_SP_TEXT2, END_REC_OFF);
+            EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+            Ending_fade_out();
         }
         if (Ending_tline_cnt == 640)
         {
-            Ending_result_flg_set(2, 5, 0);
+            SetEndingFlag(END_SP_TEXT1, END_REC_SHOW_FADE);
         }
         if (Ending_tline_cnt == 660)
         {
-            Ending_result_flg_set(8, 1, 0);
+            SetEndingFlag(END_SP_TEXT3, END_REC_DRAW);
         }
         if (Ending_tline_cnt == 1060)
         {
-            Ending_result_flg_set(8, 0, 0);
-            Ending_state_flg_0 |= 0x2008;
-            Ending_fade_in();
+            SetEndingFlag(END_SP_TEXT3, END_REC_OFF);
+            EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+            Ending_fade_out();
             Snd_bgm_fade_ON(0xB4, 0x18);
         }
         if (Ending_tline_cnt != 1200)
         {
             break;
         }
-        Ending_tim_load(SysFlag(SYS_TOFU_SURVIVOR) ? 6 : 5);
+        Ending_tim_load(SysFlag(SYS_TOFU_SURVIVOR) ? END_PIC_SP_TOFU : END_PIC_SP_4TH);
         Ending_fade_set(0, 0, RGB(0, 0, 0), NULL);
-        Ending_state_flg_0 |= 0x800;
-        Ending_fade_out();
-        *(USHORT*)bgm_ctr = 0xFF2A;
+        EndingFlag(END_FLG_BG_ROOM);
+        Ending_fade_in();
+        SetBgm(bgm_ctr, 0x2A, BGM_NONE);
         pBgm = bgm_ctr;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
         SndBgmCtr(BGM_MAIN, BGM_START);
-        Ending_disp_mode_tbl2 = 0x13;
+        Ending_disp_mode_tbl2 = END_SC_SP_RESULT;
         Ending_tline_cnt = 0;
         Ending_step_f = 0;
         break;
 
-    case 19:
+    case END_SC_SP_RESULT:
         // START skips ahead: to count 480 before the page is up (Ending_step_f 0), to 1201
         // (past the fade at 1200) once it has been up for 300 frames
         if (KeyPressPad1(PAD_START))
@@ -1024,31 +890,31 @@ static VOID Ending_fade_unk(VOID)
         }
         if (Ending_tline_cnt == 480 && Ending_step_f == 0)
         {
-            Ending_result_rec_tbl[Ending_rank_sel_0 + END_REC_RANK].flg = 5;
-            Ending_result_rec_tbl[END_REC_LEON_A].flg = 0;
-            Ending_result_rec_tbl[END_REC_CLAIRE_A].flg = 0;
-            Ending_result_rec_tbl[END_REC_LEON_B].flg = 0;
-            Ending_result_rec_tbl[END_REC_CLAIRE_B].flg = 0;
-            Ending_result_flg_set(0x1E000, 5, 0);
+            Ending_result_rec_tbl[Ending_rank_sel_0 + END_RANK].flg = END_REC_SHOW_FADE;
+            Ending_result_rec_tbl[END_LEON_A].flg = END_REC_OFF;
+            Ending_result_rec_tbl[END_CLAIRE_A].flg = END_REC_OFF;
+            Ending_result_rec_tbl[END_LEON_B].flg = END_REC_OFF;
+            Ending_result_rec_tbl[END_CLAIRE_B].flg = END_REC_OFF;
+            Ending_result_flg_set(EndRecs(END_CONGRATS, END_TOTAL_TIME), END_REC_SHOW_FADE, 0);
             if (SysFlag(SYS_TOFU_SURVIVOR))
             {
-                Ending_result_rec_tbl[END_REC_HUNK].flg = 0;
-                Ending_result_rec_tbl[END_REC_TOFU].flg = 5;
+                Ending_result_rec_tbl[END_HUNK].flg = END_REC_OFF;
+                Ending_result_rec_tbl[END_TOFU].flg = END_REC_SHOW_FADE;
             }
             else
             {
-                Ending_result_rec_tbl[END_REC_HUNK].flg = 5;
-                Ending_result_rec_tbl[END_REC_TOFU].flg = 0;
+                Ending_result_rec_tbl[END_HUNK].flg = END_REC_SHOW_FADE;
+                Ending_result_rec_tbl[END_TOFU].flg = END_REC_OFF;
             }
-            Ending_scrl_spd = 0x00101010;
+            Ending_scrl_spd = RGB(16, 16, 16);
             Ending_step_f = 1;
             Ending_tline_cnt = 0;
         }
         if (Ending_tline_cnt == 1200)
         {
             Snd_bgm_fade_ON(0xB4, 0x18);
-            Ending_state_flg_0 |= 0x2008;
-            Ending_fade_in();
+            EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+            Ending_fade_out();
         }
         if (Ending_tline_cnt >= 1301)
         {
@@ -1056,28 +922,28 @@ static VOID Ending_fade_unk(VOID)
         }
         break;
 
-    case 20:
+    case END_SC_EX_NOTICE:
         if (KeyPressPad1(PAD_START) && Ending_tline_cnt >= 181 && Ending_step_f == 1)
         {
             Ending_tline_cnt = 341;
         }
         if (Ending_tline_cnt == 40 && Ending_step_f == 0)
         {
-            Ending_result_flg_set(0x2000000, 1, 0);
+            SetEndingFlag(END_UNLOCK_A, END_REC_DRAW);
             Ending_step_f = 1;
         }
         if (Ending_tline_cnt < 341)
         {
             break;
         }
-        Ending_result_flg_set(0x2000000, 0, 0);
-        Ending_state_flg_0 |= 0x2008;
-        Ending_fade_in();
-        Ending_disp_mode_tbl2 = 0x15;
+        SetEndingFlag(END_UNLOCK_A, END_REC_OFF);
+        EndingFlag(END_FLG_NEXT_SCENE | END_FLG_CLEAR_RECS);
+        Ending_fade_out();
+        Ending_disp_mode_tbl2 = END_SC_EX_SAVE;
         Ending_tline_cnt = 0;
         break;
 
-    case 21:
+    case END_SC_EX_SAVE:
         if (Ending_tline_cnt != 60)
         {
             break;
@@ -1089,7 +955,7 @@ static VOID Ending_fade_unk(VOID)
         G.System_flg &= ~SYS_SAVE_GAME;
         Task_lexecute(TASK_SUB, TASK_MEM_CARD);
         Task_sleep(1);
-        Ending_disp_mode_tbl2 = 8;
+        Ending_disp_mode_tbl2 = END_SC_4TH_CHECK;
         G.Status_flg &= ~STAT_SAVEGAME_EX;
         G.System_flg &= ~SYS_EX_BATTLE;
         Ending_tline_cnt = 0;
@@ -1131,12 +997,12 @@ static VOID Ending_draw_score(VOID)
     {
         rem_cnt = rem_cnt + -1;
 #ifndef LOCALE_JA_JP
-        if ((pRec->attr & 0x20) != 0)
+        if ((pRec->attr & END_REC_DISABLED) != 0)
         {
-            pRec->flg = 0;
+            pRec->flg = END_REC_OFF;
         }
 #endif
-        if ((pRec->flg & 1) != 0)
+        if ((pRec->flg & END_REC_DRAW) != 0)
         {
             pIdx = Ending_glyph_idx_tbl;
             row_no = 0;
@@ -1153,28 +1019,28 @@ static VOID Ending_draw_score(VOID)
                 } while (row_val != row_no);
             }
             ot_idx = pRec->ot;
-            col_word = 0x2C000000;
-            if ((pRec->flg & 8) != 0)
+            col_word = FT4_CODE;
+            if ((pRec->flg & END_REC_FADE_OUT) != 0)
             {
-                col_word = 0x2E000000;
+                col_word = FT4_SEMI_CODE;
                 pRec->colour -= Ending_scrl_spd;
                 scroll_pos = pRec->colour;
-                if (0x80807F < scroll_pos)
+                if (RGB(127, 128, 128) < scroll_pos)
                 {
-                    pRec->flg = 0;
-                    pRec->colour = 0;
+                    pRec->flg = END_REC_OFF;
+                    pRec->colour = RGB(0, 0, 0);
                 }
             }
-            if ((pRec->flg & 4) != 0)
+            if ((pRec->flg & END_REC_FADE_IN) != 0)
             {
-                col_word = 0x2E000000;
+                col_word = FT4_SEMI_CODE;
                 pRec->colour += Ending_scrl_spd;
                 scroll_pos = pRec->colour;
-                if (0xF0F0EF < scroll_pos)
+                if (RGB(239, 240, 240) < scroll_pos)
                 {
-                    pRec->flg = pRec->flg & 0xFB;
-                    pRec->colour = 0x808080;
-                    col_word = 0x2C000000;
+                    pRec->flg = pRec->flg & ~END_REC_FADE_IN;
+                    pRec->colour = RGB(128, 128, 128);
+                    col_word = FT4_CODE;
                 }
             }
             x_pos = pRec->x;
@@ -1231,7 +1097,7 @@ static VOID Ending_draw_score(VOID)
         }
         pRec++;
     } while (rem_cnt != 0);
-    if ((Ending_result_rec_tbl[END_REC_CONGRATS].flg & 1) != 0)
+    if ((Ending_result_rec_tbl[END_CONGRATS].flg & END_REC_DRAW) != 0)
     {
         Ending_draw_rank();
     }
@@ -1337,8 +1203,8 @@ static VOID Ending_draw_rank(VOID)
     };
 #endif
 
-    col_code = Ending_result_rec_tbl[END_REC_CONGRATS].colour;
-    col_code |= (Ending_result_rec_tbl[END_REC_CONGRATS].flg & 0xC) != 0 ? 0x2E000000 : 0x2C000000;
+    col_code = Ending_result_rec_tbl[END_CONGRATS].colour;
+    col_code |= (Ending_result_rec_tbl[END_CONGRATS].flg & (END_REC_FADE_IN | END_REC_FADE_OUT)) != 0 ? FT4_SEMI_CODE : FT4_CODE;
     dig_idx = 10;
     do
     {
@@ -1390,12 +1256,12 @@ static VOID Ending_result_flg_set(UINT Slot_mask, UCHAR Val, CHAR Clr_sw)
         }
         else if (Clr_sw != 0)
         {
-            pRec->flg = 0;
+            pRec->flg = END_REC_OFF;
         }
 #ifndef LOCALE_JA_JP
-        if ((pRec->attr & 0x20) != 0)
+        if ((pRec->attr & END_REC_DISABLED) != 0)
         {
-            pRec->flg = 0;
+            pRec->flg = END_REC_OFF;
         }
 #endif
         slot_no++;
@@ -1561,13 +1427,13 @@ static VOID Ending_score_set(VOID)
         ret_val = Ending_item_ck(ITEM_17);
         if (ret_val == 0)
         {
-            Ending_result_rec_tbl[END_REC_ITEM_B].colour = 0x808080;
-            Ending_state_flg_0 |= 0xA0;
+            Ending_result_rec_tbl[END_ITEM_B].colour = RGB(128, 128, 128);
+            EndingFlag(END_FLG_ITEM_17 | END_FLG_ITEM_NEW);
         }
         else
         {
-            Ending_result_rec_tbl[END_REC_ITEM_B].colour = 0;
-            Ending_state_flg_0 |= 0x20;
+            Ending_result_rec_tbl[END_ITEM_B].colour = RGB(0, 0, 0);
+            EndingFlag(END_FLG_ITEM_17);
         }
     }
     else
@@ -1575,8 +1441,8 @@ static VOID Ending_score_set(VOID)
         ret_val = Ending_item_ck(ITEM_17);
         if (ret_val != 0)
         {
-            Ending_result_rec_tbl[END_REC_ITEM_B].colour = 0;
-            Ending_state_flg_0 |= 0x20;
+            Ending_result_rec_tbl[END_ITEM_B].colour = RGB(0, 0, 0);
+            EndingFlag(END_FLG_ITEM_17);
         }
     }
     if (StatFlag(STAT_SCENARIO_B))
@@ -1586,13 +1452,13 @@ static VOID Ending_score_set(VOID)
             ret_val = Ending_item_ck(ITEM_15);
             if (ret_val == 0)
             {
-                Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0x808080;
-                Ending_state_flg_0 |= 0x90;
+                Ending_result_rec_tbl[END_ITEM_A].colour = RGB(128, 128, 128);
+                EndingFlag(END_FLG_ITEM_15 | END_FLG_ITEM_NEW);
             }
             else
             {
-                Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0;
-                Ending_state_flg_0 |= 0x10;
+                Ending_result_rec_tbl[END_ITEM_A].colour = RGB(0, 0, 0);
+                EndingFlag(END_FLG_ITEM_15);
             }
         }
         else
@@ -1600,8 +1466,8 @@ static VOID Ending_score_set(VOID)
             ret_val = Ending_item_ck(ITEM_15);
             if (ret_val != 0)
             {
-                Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0;
-                Ending_state_flg_0 |= 0x10;
+                Ending_result_rec_tbl[END_ITEM_A].colour = RGB(0, 0, 0);
+                EndingFlag(END_FLG_ITEM_15);
             }
         }
         if ((Ending_score_lif0 == 100) && (Ending_rank_sel_0 < 2))
@@ -1609,13 +1475,13 @@ static VOID Ending_score_set(VOID)
             ret_val = Ending_item_ck(ITEM_18);
             if (ret_val == 0)
             {
-                Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0x808080;
-                Ending_state_flg_0 |= 0xC0;
+                Ending_result_rec_tbl[END_ITEM_C].colour = RGB(128, 128, 128);
+                EndingFlag(END_FLG_ITEM_18 | END_FLG_ITEM_NEW);
             }
             else
             {
-                Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0;
-                Ending_state_flg_0 |= 0x40;
+                Ending_result_rec_tbl[END_ITEM_C].colour = RGB(0, 0, 0);
+                EndingFlag(END_FLG_ITEM_18);
             }
         }
         else
@@ -1623,8 +1489,8 @@ static VOID Ending_score_set(VOID)
             ret_val = Ending_item_ck(ITEM_18);
             if (ret_val != 0)
             {
-                Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0;
-                Ending_state_flg_0 |= 0x40;
+                Ending_result_rec_tbl[END_ITEM_C].colour = RGB(0, 0, 0);
+                EndingFlag(END_FLG_ITEM_18);
             }
         }
         flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_19);
@@ -1634,7 +1500,7 @@ static VOID Ending_score_set(VOID)
             if ((flg_res == 0) && (1 < Ending_save_copy_0.Scenario_clr_cnt))
             {
                 Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_20);
-                Ending_state_flg_0 |= 0x200;
+                EndingFlag(END_FLG_TOFU_NEW);
             }
         }
         else
@@ -1642,19 +1508,19 @@ static VOID Ending_score_set(VOID)
             if (Ending_rank_sel_0 == 0)
             {
                 Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_19);
-                Ending_state_flg_0 |= 0x100;
+                EndingFlag(END_FLG_4TH_NEW);
             }
         }
         flg_res = Flg_ck(Ending_save_copy_0.Item_flg, ITEM_FLG_156);
         if ((flg_res == 0) && (flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_18), flg_res != 0))
         {
-            Ending_state_flg_0 |= 0x400;
+            EndingFlag(END_FLG_EXTRA);
         }
         flg_res = Flg_ck(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_21);
         if (flg_res == 0)
         {
             Flg_on(Ending_save_copy_0.Zapping_flg, ZAPPING_EVENT_21);
-            Ending_state_flg_0 |= 0x10000;
+            EndingFlag(END_FLG_EX_NOTICE);
         }
     }
     else
@@ -1662,14 +1528,14 @@ static VOID Ending_score_set(VOID)
         ret_val = Ending_item_ck(ITEM_15);
         if (ret_val != 0)
         {
-            Ending_result_rec_tbl[END_REC_ITEM_A].colour = 0;
-            Ending_state_flg_0 |= 0x10;
+            Ending_result_rec_tbl[END_ITEM_A].colour = RGB(0, 0, 0);
+            EndingFlag(END_FLG_ITEM_15);
         }
         ret_val = Ending_item_ck(ITEM_18);
         if (ret_val != 0)
         {
-            Ending_result_rec_tbl[END_REC_ITEM_C].colour = 0;
-            Ending_state_flg_0 |= 0x40;
+            Ending_result_rec_tbl[END_ITEM_C].colour = RGB(0, 0, 0);
+            EndingFlag(END_FLG_ITEM_18);
         }
         flg_res = Flg_ck(Ending_save_copy_0.Item_flg, ITEM_FLG_156);
         if (flg_res != 0)
@@ -1719,15 +1585,15 @@ static VOID Ending_next_set(VOID)
     ULONG flg_res;      // STAT_SAVEGAME_EX bit, later Flg_ck results
     ULONG status;       // snapshot of G.Status_flg
     INT cnt;            // Extreme Battle record-reset counter, later the next item box slot
-    // save area by Init_data_no
+    // save area by Save_dat
     UCHAR save_area[6] =
     {
-        AREA_15,   // INIT_DATA_LEON_A //
-        AREA_16,   // INIT_DATA_LEON_B //
-        AREA_15,   // INIT_DATA_CLAIRE_A //
-        AREA_16,   // INIT_DATA_CLAIRE_B //
-        AREA_17,   // INIT_DATA_4TH_SURVIVOR //
-        AREA_18    // INIT_DATA_EX_BATTLE //
+        AREA_15,   // SAV_DATA_LEON_A //
+        AREA_16,   // SAV_DATA_LEON_B //
+        AREA_15,   // SAV_DATA_CLAIRE_A //
+        AREA_16,   // SAV_DATA_CLAIRE_B //
+        AREA_17,   // SAV_DATA_4TH_SURVIVOR //
+        AREA_18    // SAV_DATA_EX_BATTLE //
     };
 
     status = G.Status_flg;
@@ -1735,26 +1601,26 @@ static VOID Ending_next_set(VOID)
     ex_save = flg_res != 0;
     if (ex_save)
     {
-        G.Init_data_no = INIT_DATA_EX_BATTLE;
+        G.Save_dat = SAV_DATA_EX_BATTLE;
     }
     else if (SysFlag(SYS_4TH_SURVIVOR))
     {
-        G.Init_data_no = INIT_DATA_4TH_SURVIVOR;
+        G.Save_dat = SAV_DATA_4TH_SURVIVOR;
     }
     else if ((status & STAT_SCENARIO_B) != 0)
     {
-        G.Init_data_no = INIT_DATA_LEON_B;
+        G.Save_dat = SAV_DATA_LEON_B;
         if ((status & STAT_PLAYER) != 0)
         {
-            G.Init_data_no = INIT_DATA_CLAIRE_B;
+            G.Save_dat = SAV_DATA_CLAIRE_B;
         }
     }
     else
     {
-        G.Init_data_no = INIT_DATA_LEON_A;
+        G.Save_dat = SAV_DATA_LEON_A;
         if ((status & STAT_PLAYER) != 0)
         {
-            G.Init_data_no = INIT_DATA_CLAIRE_A;
+            G.Save_dat = SAV_DATA_CLAIRE_A;
         }
     }
     Ending_inittbl_load();
@@ -1768,13 +1634,13 @@ static VOID Ending_next_set(VOID)
         do
         {
             cnt--;
-            pG->SaveData.Ex_rec[cnt].Chara_no = 0;
+            pG->SaveData.Ex_rec[cnt].Chara_no = EX_CHARA_LEON;
             pG->SaveData.Ex_rec[cnt].Recorded = 0;
             pG->SaveData.Ex_rec[cnt].Time[0] = 0;
             pG->SaveData.Ex_rec[cnt].Time[1] = 0;
             pG->SaveData.Ex_rec[cnt].Time[2] = 0;
             pG->SaveData.Ex_run_time[cnt] = 0;
-            pG->Ex_battle.Rec[cnt].Chara_no = 0;
+            pG->Ex_battle.Rec[cnt].Chara_no = EX_CHARA_LEON;
             pG->Ex_battle.Rec[cnt].Recorded = 0;
             pG->Ex_battle.Rec[cnt].Time[0] = 0;
             pG->Ex_battle.Rec[cnt].Time[1] = 0;
@@ -1783,7 +1649,7 @@ static VOID Ending_next_set(VOID)
         } while (cnt != 0);
         pG->Player.Id = PLD_10;
         pG->SaveData.Pl_id = PLD_10;
-        pG->Ex_battle.Chara_no = 16;
+        pG->Ex_battle.Chara_no = PLD_10;
     }
     else
     {
@@ -1796,7 +1662,7 @@ static VOID Ending_next_set(VOID)
             pG->Player.Pos_x = -7423;
             pG->Player.Pos_y = 0;
             pG->Player.Pos_z = -24492;
-            pG->Player.Cdir_y = 2048;
+            pG->Player.Cdir_y = ANGLE_180;
             if (SysFlag(SYS_TOFU_SURVIVOR))
             {
                 pG->Player.Id = PLD_0D;
@@ -1837,7 +1703,7 @@ static VOID Ending_next_set(VOID)
                 pG->Next_cut_no = 0;
                 pG->SaveData.Cut_no = 0;
                 pG->Player.Pos_y = 0;
-                pG->Player.Cdir_y = 2048;
+                pG->Player.Cdir_y = ANGLE_180;
             }
             pG->Player.Id = PLD_00;
             pG->SaveData.Pl_id = PLD_00;
@@ -1857,7 +1723,7 @@ static VOID Ending_next_set(VOID)
     pG->SaveData.Game_play_time = 0;
     pG->SaveData.Max_item_num = 8;
     pG->SaveData.Stereo = pG->Sound_mode;
-    pG->SaveData.Save_area = save_area[(UINT)G.Init_data_no];
+    pG->SaveData.Save_area = save_area[(UINT)G.Save_dat];
     pG->SaveData.Vol_Se = Volume_Se;
     pG->SaveData.Vol_Bgm = Volume_Bgm;
     pG->SaveData.Key_idx = Main.Key_idx;
@@ -1912,21 +1778,21 @@ static VOID Ending_next_set(VOID)
         }
         pG->SaveData.Weapon_mugen = Ending_save_copy_0.Weapon_mugen & MUGEN_MANUAL_AIM;
         cnt = 2;
-        if ((Ending_state_flg_0 & 0x10) != 0)
+        if (EndingFlagCk(END_FLG_ITEM_15))
         {
             cnt = 3;
             pStorage(2).Id = ITEM_15;
             pStorage(2).Num = 0xFF;
             pStorage(2).Size = 1;
         }
-        if ((Ending_state_flg_0 & 0x20) != 0)
+        if (EndingFlagCk(END_FLG_ITEM_17))
         {
             pStorage(cnt).Id = ITEM_17;
             pStorage(cnt).Num = 0xFF;
             pStorage(cnt).Size = 1;
             cnt++;
         }
-        if ((Ending_state_flg_0 & 0x40) != 0)
+        if (EndingFlagCk(END_FLG_ITEM_18))
         {
             Flg_on(&pG->SaveData.Weapon_mugen, ITEM_18);
             pStorage(cnt).Id = ITEM_18;
@@ -1939,11 +1805,11 @@ static VOID Ending_next_set(VOID)
 
 static VOID Ending_inittbl_load(VOID)
 {
-    ULONG* pInit_buf;   // INIT_TBL.DAT records, one SAVE_DATA per Init_data_no
+    ULONG* pInit_buf;   // INIT_TBL.DAT records, one SAVE_DATA per Save_dat
 
     pInit_buf = (ULONG*)Ending_inittbl_area_0;
-    Cd_read(INIT_TBL_DAT, pInit_buf, 1, (UCHAR*)"Init tbl");
-    memcpy16((ULONG*)&G.SaveData, (ULONG*)&((SAVE_DATA*)pInit_buf)[(UINT)G.Init_data_no], sizeof(SAVE_DATA));
+    Cd_read(INIT_TBL_DAT, pInit_buf, CD_READ_TASK, (UCHAR*)"Init tbl");
+    memcpy16((ULONG*)&G.SaveData, (ULONG*)&((SAVE_DATA*)pInit_buf)[(UINT)G.Save_dat], sizeof(SAVE_DATA));
     return;
 }
 
@@ -1951,10 +1817,10 @@ static VOID Ending_tim_load(UINT Tim_no)
 {
     ULONG read_ret;     // Cd_read result, 0xFFFFFFFF = failed
 
-    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), SCRL_BUF, 0, (UCHAR*)"END_TIM_LD");
+    read_ret = Cd_read((UINT)*(Ending_tim_sect_tbl + (Tim_no & 0xFF)), SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"END_TIM_LD");
     if (read_ret == 0xFFFFFFFF)
     {
-        Ending_load_err_flag_0 |= 1;
+        EndingLoadErr(END_LOAD_ERR_TIM);
     }
     return;
 }
@@ -1981,9 +1847,9 @@ static VOID Ending_fade_set(INT Fade_no, USHORT Ctrl, UINT Col, ULONG* pPos)
     }
     else
     {
-        rect_wh = 0xF00140;   // 320x240 screen
+        rect_wh = ScreenRes;   // full screen
         *(ULONG*)&pFade->T[0].x0 = 0;
-        *(ULONG*)&pFade->T[0].w = 0xF00140;
+        *(ULONG*)&pFade->T[0].w = ScreenRes;
         *(ULONG*)&pFade->T[1].x0 = 0;
     }
     *(ULONG*)&pFade->T[1].w = rect_wh;
@@ -2016,48 +1882,48 @@ static VOID Ending_timeline(VOID)
     }
     if (Ending_tline_cnt == 0x92)
     {
-        Ending_stat_flg_set(3, 1, 0);
+        SetEndingStat(END_STAT_LINE0, END_STAT_SHOW);
     }
     if (Ending_tline_cnt == 0x11E)
     {
-        Ending_stat_flg_set(3, 0, 0);
+        SetEndingStat(END_STAT_LINE0, END_STAT_HIDE);
     }
     if (Ending_tline_cnt == 0x134)
     {
-        Ending_stat_flg_set(0xC, 1, 0);
+        SetEndingStat(END_STAT_LINE1, END_STAT_SHOW);
     }
     if (Ending_tline_cnt == 0x2A9)
     {
-        Ending_stat_flg_set(0xC, 0, 0);
+        SetEndingStat(END_STAT_LINE1, END_STAT_HIDE);
     }
     if (Ending_tline_cnt == 0x2C1)
     {
-        Ending_stat_flg_set(0x30, 1, 0);
+        SetEndingStat(END_STAT_LINE2, END_STAT_SHOW);
     }
     if (Ending_tline_cnt == 0x4B0)
     {
-        Ending_stat_flg_set(0x30, 0, 0);
+        SetEndingStat(END_STAT_LINE2, END_STAT_HIDE);
     }
     if ((Ending_tline_cnt == 0x4DB) && (G.SaveData.Sce_timer == 3))
     {
-        Ending_tim_load(7);
+        Ending_tim_load(END_PIC_DAWN);
         BgSetMode(BG_MODE_ROOM, 0, 0, 0);
     }
     if (Ending_tline_cnt == 0x4DF)
     {
-        Ending_stat_flg_set(0xC0, 1, 0);
+        SetEndingStat(END_STAT_LINE3, END_STAT_SHOW);
     }
     if (Ending_tline_cnt == 0x663)
     {
-        Ending_stat_flg_set(0xC0, 0, 0);
+        SetEndingStat(END_STAT_LINE3, END_STAT_HIDE);
     }
     if (Ending_tline_cnt == 0x679)
     {
-        Ending_stat_flg_set(0x300, 1, 0);
+        SetEndingStat(END_STAT_LINE4, END_STAT_SHOW);
     }
     if (Ending_tline_cnt == 0x7F4)
     {
-        Ending_stat_flg_set(0x300, 0, 0);
+        SetEndingStat(END_STAT_LINE4, END_STAT_HIDE);
     }
     Ending_tline_cnt++;
     return;
@@ -2234,7 +2100,7 @@ static VOID Ending_moji_draw(VOID)
             u_end = pGlyph->u + pGlyph->tw;
             v_end = pGlyph->v + pGlyph->th;
             SetPolyFT4(pPrim);
-            *(ULONG*)&pPrim->r0 = 0x2E808080;
+            *(ULONG*)&pPrim->r0 = FT4_SEMI_CODE | RGB(128, 128, 128);
             pPrim->x0 = x_pos;
             pPrim->y0 = y_pos;
             pPrim->u0 = pGlyph->u;

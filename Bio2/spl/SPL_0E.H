@@ -12,6 +12,8 @@
 #ifndef _SPL_0E_H_
 #define _SPL_0E_H_
 
+#include "FLAG\FLAG_SPL.H"
+
 // move type routines, indexed by Type & 0xF (unchecked; 11 entries declared)
 CODE_PTR Aida_Move_type[11] =
 {
@@ -28,20 +30,20 @@ CODE_PTR Aida_Move_type[11] =
     Aida_Move_type0a,  // 10 //
 };
 
-// goal-mode bits OR'd into SplFree Flg when the move type changes
+// goal-mode bits OR'd into SplFree Move_flg when the move type changes
 UCHAR Aida_St_pos[11] =
 {
-    0x00,    // 0 //
-    0x00,    // 1 //
-    0x00,    // 2 //
-    0x02,    // 3 //
-    0x02,    // 4 //
-    0x00,    // 5 //
-    0x00,    // 6 //
-    0x02,    // 7 //
-    0x02,    // 8 //
-    0x02,    // 9 //
-    0x02,    // 10 //
+    SPL_FLG_GOAL_SIDE,      // 0 //
+    SPL_FLG_GOAL_SIDE,      // 1 //
+    SPL_FLG_GOAL_SIDE,      // 2 //
+    SPL_FLG_GOAL_BEHIND,    // 3 //
+    SPL_FLG_GOAL_BEHIND,    // 4 //
+    SPL_FLG_GOAL_SIDE,      // 5 //
+    SPL_FLG_GOAL_SIDE,      // 6 //
+    SPL_FLG_GOAL_BEHIND,    // 7 //
+    SPL_FLG_GOAL_BEHIND,    // 8 //
+    SPL_FLG_GOAL_BEHIND,    // 9 //
+    SPL_FLG_GOAL_BEHIND,    // 10 //
 };
 
 static UCHAR Spl_pos_ck_timer = 0xF;    // frames until the next move type re-check
@@ -49,229 +51,229 @@ static UCHAR Spl_pos_ck_timer = 0xF;    // frames until the next move type re-ch
 // decision step per Routine_1, move type 0
 CODE_PTR Aida_mv_br_type00[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br_1,  // 1 //
-    Aida_mv02_br_1,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br_1,  // PL_R1_MV_WALK //
+    Aida_mv02_br_1,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0a,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // motion step per Routine_1, shared by all move types
 CODE_PTR Aida_mv_type00[] =
 {
-    Aida_mv00,  // 0 //
-    Aida_mv01,  // 1 //
-    Aida_mv02,  // 2 //
-    Aida_mv03,  // 3 //
-    Aida_mv04,  // 4 //
-    Aida_mv05,  // 5 //
-    Aida_mv06,  // 6 //
-    Aida_mv07,  // 7 //
-    Aida_mv08,  // 8 //
-    Aida_mv09,  // 9 //
-    Aida_mv_nop_br,  // 10 //
-    Aida_mv04,  // 11 //
-    Aida_mv03,  // 12 //
-    Aida_mv04,  // 13 //
+    Aida_mv00,  // PL_R1_MV_STAND //
+    Aida_mv01,  // PL_R1_MV_WALK //
+    Aida_mv02,  // PL_R1_MV_RUN //
+    Aida_mv03,  // PL_R1_MV_BACK //
+    Aida_mv04,  // PL_R1_MV_TURN //
+    Aida_mv05,  // PL_R1_MV_AIM //
+    Aida_mv06,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07,  // PL_R1_MV_STAIRS //
+    Aida_mv08,  // PL_R1_MV_CLIMB //
+    Aida_mv09,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv_nop_br,  // SPL_R1_NOP //
+    Aida_mv04,  // SPL_R1_FACE_PLAYER //
+    Aida_mv03,  // SPL_R1_BACK_GOAL //
+    Aida_mv04,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 1
 CODE_PTR Aida_mv_br_type01[] =
 {
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br_1,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0a,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 2
 CODE_PTR Aida_mv_br_type02[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0a,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 3
 CODE_PTR Aida_mv_br_type03[] =
 {
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br_1,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 4
 CODE_PTR Aida_mv_br_type04[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 5
 CODE_PTR Aida_mv_br_type05[] =
 {
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br_1,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0a,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 6
 CODE_PTR Aida_mv_br_type06[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0a,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0a,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 7
 CODE_PTR Aida_mv_br_type07[] =
 {
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br_1,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 8
 CODE_PTR Aida_mv_br_type08[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 9
 CODE_PTR Aida_mv_br_type09[] =
 {
-    Aida_mv00_br_1,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br_1,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // decision step per Routine_1, move type 10
 CODE_PTR Aida_mv_br_type0a[] =
 {
-    Aida_mv00_br,  // 0 //
-    Aida_mv01_br,  // 1 //
-    Aida_mv02_br,  // 2 //
-    Aida_mv03_br,  // 3 //
-    Aida_mv04_br,  // 4 //
-    Aida_mv05_br,  // 5 //
-    Aida_mv06_br,  // 6 //
-    Aida_mv07_br,  // 7 //
-    Aida_mv08_br,  // 8 //
-    Aida_mv09_br,  // 9 //
-    Aida_mv0a_br,  // 10 //
-    Aida_mv0b_br,  // 11 //
-    Aida_mv0b_br_1,  // 12 //
-    Aida_mv0c_br,  // 13 //
+    Aida_mv00_br,  // PL_R1_MV_STAND //
+    Aida_mv01_br,  // PL_R1_MV_WALK //
+    Aida_mv02_br,  // PL_R1_MV_RUN //
+    Aida_mv03_br,  // PL_R1_MV_BACK //
+    Aida_mv04_br,  // PL_R1_MV_TURN //
+    Aida_mv05_br,  // PL_R1_MV_AIM //
+    Aida_mv06_br,  // PL_R1_MV_ITEM_GET //
+    Aida_mv07_br,  // PL_R1_MV_STAIRS //
+    Aida_mv08_br,  // PL_R1_MV_CLIMB //
+    Aida_mv09_br,  // PL_R1_MV_JUMP_DOWN //
+    Aida_mv0a_br,  // SPL_R1_NOP //
+    Aida_mv0b_br,  // SPL_R1_FACE_PLAYER //
+    Aida_mv0b_br_1,  // SPL_R1_BACK_GOAL //
+    Aida_mv0c_br,  // SPL_R1_FACE_GOAL //
 };
 
 // attack handler selector per enemy Id - 0x10: 0 em10, 1 em25, 2 em26 (Aida_em_at05 has no entry 2)
@@ -354,23 +356,23 @@ CODE_PTR Aida_em_at01[] =
 // Aida_mv05 decision step per Routine_2
 CODE_PTR Aida_mv05_w1_br_tbl[] =
 {
-    Aida_mv05_w1_t0_br,  // 0 //
-    Aida_mv05_w1_t1_br,  // 1 //
-    Aida_mv05_w1_t2_br,  // 2 //
-    Aida_mv05_w1_t3_br,  // 3 //
-    Aida_mv05_w1_t4_br,  // 4 //
-    Aida_mv05_w1_t5_br,  // 5 //
+    Aida_mv05_w1_t0_br,  // PL_AIM_RAISE //
+    Aida_mv05_w1_t1_br,  // PL_AIM_READY //
+    Aida_mv05_w1_t2_br,  // PL_AIM_FIRE //
+    Aida_mv05_w1_t3_br,  // PL_AIM_LOWER //
+    Aida_mv05_w1_t4_br,  // PL_AIM_RELOAD //
+    Aida_mv05_w1_t5_br,  // PL_AIM_TURN //
 };
 
 // Aida_mv05 motion step per Routine_2
 CODE_PTR Aida_mv05_w1_tbl[] =
 {
-    Aida_mv05_w1_t0,  // 0 //
-    Aida_mv05_w1_t1,  // 1 //
-    Aida_mv05_w1_t2,  // 2 //
-    Aida_mv05_w1_t3,  // 3 //
-    Aida_mv05_w1_t4,  // 4 //
-    Aida_mv05_w1_t5,  // 5 //
+    Aida_mv05_w1_t0,  // PL_AIM_RAISE //
+    Aida_mv05_w1_t1,  // PL_AIM_READY //
+    Aida_mv05_w1_t2,  // PL_AIM_FIRE //
+    Aida_mv05_w1_t3,  // PL_AIM_LOWER //
+    Aida_mv05_w1_t4,  // PL_AIM_RELOAD //
+    Aida_mv05_w1_t5,  // PL_AIM_TURN //
 };
 
 // attack handler by selector, used by Aida_mv05_w1_t1_br

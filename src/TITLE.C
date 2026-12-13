@@ -14,6 +14,7 @@
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
@@ -22,6 +23,7 @@
 #include "EM_SET.H"
 #include "EM_SUB.H"
 #include "ESP.H"
+#include "EX_BATTLE.H"
 #include "GAME.H"
 #include "MAIN.H"
 #include "MEM_CARD.H"
@@ -37,6 +39,7 @@
 #include "SPL.H"
 #include "STATUS.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "FLAG\FLAG_DOORDEMO.H"
@@ -104,34 +107,34 @@ static CODE_PTR Title_ex_tbl[4] =
 // by Player.Id: the 0-3 value Title_game_init stores in SaveData.Player_life for Extreme Battle; also selects the core sound bank
 UCHAR Ex_battle_life[] =
 {
-    0x00,   //  0 // PL00
-    0x01,   //  1 // PL01
-    0x00,   //  2 // PL02
-    0x01,   //  3 // PL03
-    0x00,   //  4 // PL04
-    0x01,   //  5 // PL05
-    0x00,   //  6 // PL06
-    0x01,   //  7 // PL07
-    0x00,   //  8 // PL08
-    0x01,   //  9 // PL09
-    0x00,   // 10 // PL0A
-    0x03,   // 11 // PL0B
-    0x00,   // 12 // PL0C
-    0x00,   // 13 // PL0D
-    0x02,   // 14 // PL0E
-    0x00    // 15 // PL0F
+    EX_CHARA_LEON,     //  0 // PL00
+    EX_CHARA_CLAIRE,   //  1 // PL01
+    EX_CHARA_LEON,     //  2 // PL02
+    EX_CHARA_CLAIRE,   //  3 // PL03
+    EX_CHARA_LEON,     //  4 // PL04
+    EX_CHARA_CLAIRE,   //  5 // PL05
+    EX_CHARA_LEON,     //  6 // PL06
+    EX_CHARA_CLAIRE,   //  7 // PL07
+    EX_CHARA_LEON,     //  8 // PL08
+    EX_CHARA_CLAIRE,   //  9 // PL09
+    EX_CHARA_LEON,     // 10 // PL0A
+    EX_CHARA_CHRIS,    // 11 // PL0B
+    EX_CHARA_LEON,     // 12 // PL0C
+    EX_CHARA_LEON,     // 13 // PL0D
+    EX_CHARA_ADA,      // 14 // PL0E
+    EX_CHARA_LEON       // 15 // PL0F
 };
 
 // two 320x40 tiles (row 0 at y 0, row 1 at y 200), one copy per frame buffer: [row][Cbuf_id]
 TILE Moji_tile_tbl[2][2] =
 {
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 },      // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, 320, 40 }       // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, ORTHO_X, 40 },      // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 0, ORTHO_X, 40 }       // 1 //
     },
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, 320, 40 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, 320, 40 }     // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, ORTHO_X, 40 },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0, 200, ORTHO_X, 40 }     // 1 //
     }
 };
 
@@ -154,14 +157,14 @@ VOID Title_ex_init(VOID)
 
     Main.Vloop = 0;
     G.System_flg |= SYS_EX_BATTLE;
-    Snd_sys_core_set(20, 0);
-    Cd_read(EXTITLE1_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Extitle1");
+    Snd_sys_core_set(20, CORE_VB_STREAM);
+    Cd_read(EXTITLE1_TIM, TITLE_TIM_BUF, CD_READ_VSYNC, (UCHAR*)"Extitle1");
     SetTexturePage(11, 28);
     Mapping_tim(TITLE_TIM_BUF);
     Main.Scrl_type = 1;
     FadeSet(3, FADE_BLEND_SUB, 0, FADE_MASK_RGB, 0);
     FadeAdjust(3, 0x7C00, 0, 0, 0, NULL);
-    Cd_read(EXTITLE_TIM, SCRL_BUF, 0, (UCHAR*)"Extitle");
+    Cd_read(EXTITLE_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Extitle");
     Moji_set_work();
     Ti.Kido = 0xF8;
     Ti.Disp_add = 2;
@@ -495,7 +498,7 @@ static VOID Ex_mode_wait(VOID)
 #ifdef DISC2
             G.Status_flg |= STAT_PLAYER;
 #endif
-            Snd_sys_core_set(TITLE_CORE_BANK, 0);
+            Snd_sys_core_set(TITLE_CORE_BANK, CORE_VB_STREAM);
             Title_bg_reload();
             ti->Main_rtn = TI_RTN_INIT;
             break;
@@ -779,11 +782,11 @@ VOID Title(VOID)
     if (G.Ex_battle.Result_on != 0)
     {
         Ti.Main_rtn = TI_RTN_RESULT;
-        Snd_sys_core_set(TITLE_CORE_BANK, 0);
+        Snd_sys_core_set(TITLE_CORE_BANK, CORE_VB_STREAM);
         G.pFree_work = TITLE_ROOM_SND_BUF;
         do
         {
-            read_size = Cd_read(ROOM800_SND, (ULONG*)G.pFree_work, 1, (UCHAR*)"ROOM800_SND_LD");
+            read_size = Cd_read(ROOM800_SND, (ULONG*)G.pFree_work, CD_READ_TASK, (UCHAR*)"ROOM800_SND_LD");
         } while (read_size == 0xFFFFFFFF);
         Ex_room_work.Reverb_lv = 0;
         Ex_room_work.pEdt0 = (ULONG*)TITLE_ROOM_SND_BUF;
@@ -804,7 +807,7 @@ VOID Title(VOID)
 VOID Capcom_logo(VOID)
 {
     Snd_sys_init2();
-    Snd_sys_core_set(TITLE_CORE_BANK, 0);
+    Snd_sys_core_set(TITLE_CORE_BANK, CORE_VB_STREAM);
     LogoSync = LOGO_SYNC_RELEASE;
     Task_sleep(1);
     if (SysFlag(SYS_INTRO_PENDING))
@@ -844,8 +847,8 @@ VOID Capcom_logo(VOID)
 
 VOID Title_bg_load(VOID)
 {
-    Cd_read(TIT_BG_TIM, TITLE_BG_WORK_BUF, 0, (UCHAR*)"Title BG");
-    Cd_read(TMOJI_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Tmoji BG");
+    Cd_read(TIT_BG_TIM, TITLE_BG_WORK_BUF, CD_READ_VSYNC, (UCHAR*)"Title BG");
+    Cd_read(TMOJI_TIM, TITLE_TIM_BUF, CD_READ_VSYNC, (UCHAR*)"Tmoji BG");
     SetTexturePage(8, 30);
     Mapping_tim(TITLE_TIM_BUF);
 }
@@ -862,7 +865,7 @@ VOID Title_init(VOID)
     TITLE_WORK* ti;
 
     ti = &Ti;
-    SetGeomOffset(0xA0, 0x78);
+    SetGeomOffset(ASPECT_X, ASPECT_Y);
     Main.Scrl_type = 1;
     Ti.Bg_y = -0x2E;
     Ti.Bg_cnt = -1;
@@ -1091,7 +1094,7 @@ VOID Title_main_select(VOID)
                 FadeSet(0, FADE_BLEND_SUB, 0, FADE_MASK_RGB, 1);
                 FadeAdjust(0, 0x7FFF, 0, 0, 0, NULL);
                 G.System_flg |= SYS_DEMO_MODE;
-                Cd_read(G.Pdemo_no + PDEMO00_DAT, (ULONG*)&Demo, 0, (UCHAR*)"PDEM_DAT");
+                Cd_read(G.Pdemo_no + PDEMO00_DAT, (ULONG*)&Demo, CD_READ_VSYNC, (UCHAR*)"PDEM_DAT");
                 G.Pdemo_no++;
                 if (2 < G.Pdemo_no)
                 {
@@ -1648,13 +1651,13 @@ VOID Title_spy_init(VOID)
     Main.Vloop = 0;
     if (SysFlag(SYS_TOFU_SURVIVOR))
     {
-        Snd_sys_core_set(19, 0);
-        Cd_read(TOFULOGO_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Toufu logo");
+        Snd_sys_core_set(19, CORE_VB_STREAM);
+        Cd_read(TOFULOGO_TIM, TITLE_TIM_BUF, CD_READ_VSYNC, (UCHAR*)"Toufu logo");
     }
     else
     {
-        Snd_sys_core_set(18, 0);
-        Cd_read(SPY_LOGO_TIM, TITLE_TIM_BUF, 0, (UCHAR*)"Spy logo");
+        Snd_sys_core_set(18, CORE_VB_STREAM);
+        Cd_read(SPY_LOGO_TIM, TITLE_TIM_BUF, CD_READ_VSYNC, (UCHAR*)"Spy logo");
     }
     SetTexturePage(11, 28);
     Mapping_tim(TITLE_TIM_BUF);
@@ -1663,11 +1666,11 @@ VOID Title_spy_init(VOID)
     FadeAdjust(3, 0x7C00, 0, 0, 0, NULL);
     if (SysFlag(SYS_TOFU_SURVIVOR))
     {
-        Cd_read(TITLE_O2_TIM, SCRL_BUF, 0, (UCHAR*)"Title_o2");
+        Cd_read(TITLE_O2_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Title_o2");
     }
     else
     {
-        Cd_read(TITLE_O_TIM, SCRL_BUF, 0, (UCHAR*)"Title_o");
+        Cd_read(TITLE_O_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Title_o");
     }
     Moji_set_work();
     ti->Disp_add = 2;
@@ -1813,7 +1816,7 @@ static VOID Spy_sel(VOID)
             Task_sleep(1);
             if (ti->Cur != TI_SUB_ROW_START)
             {
-                Snd_sys_core_set(TITLE_CORE_BANK, 0);
+                Snd_sys_core_set(TITLE_CORE_BANK, CORE_VB_STREAM);
             }
             Title_bg_reload();
             return;
@@ -2004,8 +2007,8 @@ VOID Init_tbl_load(VOID)
     UCHAR (*Init_tbl)[sizeof(SAVE_DATA)] = (UCHAR (*)[sizeof(SAVE_DATA)])TITLE_INIT_TBL_BUF;  // save-data init table buffer
 
     G.pFree_work = TITLE_FREE_WORK_BASE;
-    Cd_read(INIT_TBL_DAT, (ULONG*)Init_tbl, 0, (UCHAR*)"Init tbl");
-    memcpy16((ULONG*)&pG->SaveData, (ULONG*)Init_tbl[G.Init_data_no], sizeof(SAVE_DATA));
+    Cd_read(INIT_TBL_DAT, (ULONG*)Init_tbl, CD_READ_VSYNC, (UCHAR*)"Init tbl");
+    memcpy16((ULONG*)&pG->SaveData, (ULONG*)Init_tbl[G.Save_dat], sizeof(SAVE_DATA));
 }
 
 VOID Moji_set_work(VOID)
@@ -2543,12 +2546,12 @@ static VOID Title_bg_disp(VOID)
     TitleSp(CELL_BG).y0 = Ti.Bg_y + 0x4C;
     TitleSp(CELL_BG + 1).y0 = Ti.Bg_y + 0x4C;
     TitleSp(CELL_BG + 2).y0 = Ti.Bg_y + 0x4C;
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleSp(CELL_BG));
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleDm(CELL_BG));
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleSp(CELL_BG + 1));
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleDm(CELL_BG + 1));
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleSp(CELL_BG + 2));
-    AddPrim(G.pOt0 + 3, (VOID*)&TitleDm(CELL_BG + 2));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleDm(CELL_BG));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG + 1));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleDm(CELL_BG + 1));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG + 2));
+    AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleDm(CELL_BG + 2));
     if ((Ti.Bg_cnt < 0) && (Main.Fade[0].Kido < 1))
     {
         if (Ti.Fade_val < 0x100)
@@ -2577,17 +2580,17 @@ static VOID Title_bg_disp(VOID)
     {
         pP->Sp[G.Cbuf_id].r0 = pP->Sp[G.Cbuf_id].g0 = pP->Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
         pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 1].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val;
-        AddPrim(G.pOt0 + 2, (VOID*)&TitleSp(CELL_BG_FADE));
-        AddPrim(G.pOt0 + 2, (VOID*)&TitleSp(CELL_BG_FADE + 1));
-        AddPrim(G.pOt0 + 2, (VOID*)&TitleDm(CELL_BG_FADE));
+        AddPrim(G.pOt0 + OT_TITLE_FADE, (VOID*)&TitleSp(CELL_BG_FADE));
+        AddPrim(G.pOt0 + OT_TITLE_FADE, (VOID*)&TitleSp(CELL_BG_FADE + 1));
+        AddPrim(G.pOt0 + OT_TITLE_FADE, (VOID*)&TitleDm(CELL_BG_FADE));
     }
     if (Ti.Fade_val2 > 0)
     {
         pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 2].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
         pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].r0 = pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].g0 = pPrim[CELL_BG_FADE + 3].Sp[G.Cbuf_id].b0 = (UCHAR)Ti.Fade_val2;
-        AddPrim(G.pOt0 + 3, (VOID*)&TitleSp(CELL_BG_FADE + 2));
-        AddPrim(G.pOt0 + 3, (VOID*)&TitleSp(CELL_BG_FADE + 3));
-        AddPrim(G.pOt0 + 3, (VOID*)&TitleDm(CELL_BG_FADE + 2));
+        AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG_FADE + 2));
+        AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG_FADE + 3));
+        AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleDm(CELL_BG_FADE + 2));
     }
 }
 
@@ -2612,10 +2615,10 @@ static VOID Title_moji_tile(VOID)
     pTile0->b0 = bright;
     if (0 < Ti.Tile_kido)
     {
-        AddPrim(pg->pOt0 + 4, pTile0);
-        AddPrim(pg->pOt0 + 4, pTile2);
+        AddPrim(pg->pOt0 + OT_TITLE_TILE, pTile0);
+        AddPrim(pg->pOt0 + OT_TITLE_TILE, pTile2);
         SetDrawMode((DR_MODE*)(&Ti.Moji0 + pg->Cbuf_id), 0, 0, 200, NULL);
-        AddPrim(pg->pOt0 + 4, &Ti.Moji0 + pg->Cbuf_id);
+        AddPrim(pg->pOt0 + OT_TITLE_TILE, &Ti.Moji0 + pg->Cbuf_id);
     }
 }
 
@@ -2638,24 +2641,24 @@ VOID Title_game_init(VOID)
     g->SaveData.Stereo = (g->SaveData.Stereo | G.Sound_mode) & SOUND_MODE_MONO;
     if (StatFlag(STAT_PLAYER))
     {
-        G.Init_data_no = INIT_DATA_CLAIRE_A;
+        G.Save_dat = SAV_DATA_CLAIRE_A;
     }
     else
     {
-        G.Init_data_no = INIT_DATA_LEON_A;
+        G.Save_dat = SAV_DATA_LEON_A;
     }
     if (StatFlag(STAT_SCENARIO_B))
     {
-        g->Init_data_no++;
+        g->Save_dat++;
     }
     if (SysFlag(SYS_4TH_SURVIVOR))
     {
-        g->Init_data_no = INIT_DATA_4TH_SURVIVOR;
+        g->Save_dat = SAV_DATA_4TH_SURVIVOR;
         G.Status_flg |= STAT_4TH_SURVIVOR;
     }
     if (SysFlag(SYS_EX_BATTLE))
     {
-        g->Init_data_no = INIT_DATA_EX_BATTLE;
+        g->Save_dat = SAV_DATA_EX_BATTLE;
     }
     if (SysFlag(SYS_EX_BATTLE | SYS_NEW_GAME) == (SYS_EX_BATTLE | SYS_NEW_GAME))
     {
@@ -2719,7 +2722,7 @@ VOID Title_game_init(VOID)
             g->Player.Pos_x = -7423;
             g->Player.Pos_y = 0;
             g->Player.Pos_z = -24492;
-            g->Player.Cdir_y = 2048;
+            g->Player.Cdir_y = ANGLE_180;
             g->Player.nFloor = 0;
             if (SysFlag(SYS_TOFU_SURVIVOR))
             {
@@ -2760,7 +2763,7 @@ VOID Title_game_init(VOID)
                 g->SaveData.Room_no = 0;
                 g->SaveData.Cut_no = 0;
                 g->Player.Pos_y = 0;
-                g->Player.Cdir_y = 2048;
+                g->Player.Cdir_y = ANGLE_180;
                 g->Player.nFloor = 0;
             }
             else
@@ -2857,41 +2860,41 @@ VOID Title_game_init(VOID)
     {
         g->SaveData.Weapon_mugen &= MUGEN_BIT(ITEM_18) | MUGEN_MANUAL_AIM;
     }
-    // no default case: an Init_data_no outside INIT_DATA_*, or a life class outside 0..3, sets no core bank
-    switch (g->Init_data_no)
+    // no default case: a Save_dat outside SAV_DATA_*, or a life class outside 0..3, sets no core bank
+    switch (g->Save_dat)
     {
-    case INIT_DATA_LEON_A:
-    case INIT_DATA_LEON_B:
-        Snd_sys_core_set(0, 4);
+    case SAV_DATA_LEON_A:
+    case SAV_DATA_LEON_B:
+        Snd_sys_core_set(PLD_00, CORE_VB_READ);
         break;
-    case INIT_DATA_CLAIRE_A:
-    case INIT_DATA_CLAIRE_B:
-        Snd_sys_core_set(1, 4);
+    case SAV_DATA_CLAIRE_A:
+    case SAV_DATA_CLAIRE_B:
+        Snd_sys_core_set(PLD_01, CORE_VB_READ);
         break;
-    case INIT_DATA_4TH_SURVIVOR:
+    case SAV_DATA_4TH_SURVIVOR:
         if (SysFlag(SYS_TOFU_SURVIVOR))
         {
-            Snd_sys_core_set(13, 4);
+            Snd_sys_core_set(PLD_0D, CORE_VB_READ);
         }
         else
         {
-            Snd_sys_core_set(12, 4);
+            Snd_sys_core_set(PLD_0C, CORE_VB_READ);
         }
         break;
-    case INIT_DATA_EX_BATTLE:
+    case SAV_DATA_EX_BATTLE:
         switch (Ex_battle_life[g->Player.Id])
         {
-        case 0:
-            Snd_sys_core_set(0, 4);
+        case EX_CHARA_LEON:
+            Snd_sys_core_set(PLD_00, CORE_VB_READ);
             break;
-        case 1:
-            Snd_sys_core_set(1, 4);
+        case EX_CHARA_CLAIRE:
+            Snd_sys_core_set(PLD_01, CORE_VB_READ);
             break;
-        case 2:
-            Snd_sys_core_set(14, 4);
+        case EX_CHARA_ADA:
+            Snd_sys_core_set(PLD_0E, CORE_VB_READ);
             break;
-        case 3:
-            Snd_sys_core_set(11, 4);
+        case EX_CHARA_CHRIS:
+            Snd_sys_core_set(PLD_0B, CORE_VB_READ);
             break;
         }
         break;

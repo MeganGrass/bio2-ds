@@ -9,6 +9,8 @@
  *  D:\Bio2\prog\SPL.C
  */
 
+#define _SPL_C_
+
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
@@ -27,7 +29,9 @@
 #include "SPL_SCE.H"
 #include "SPL_SP.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "EM\EM_ID.H"
+#include "FLAG\FLAG_SPL.H"
 #include "FLAG\FLAG_COMMON.H"
 #include "FLAG\FLAG_SCENARIO.H"
 #include "FLAG\FLAG_STATUS.H"
@@ -41,15 +45,15 @@ static DR_MOVE EM40_Prim;    // VRAM copy primitive of Spl_kizu00
 // Routine_0 dispatch
 CODE_PTR Spl_routine_0[9] =
 {
-    Spl_Init,       // 0 //
-    Spl_Auto,       // 1 //
-    Spl_Damage,     // 2 //
-    Spl_Die,        // 3 //
-    Spl_Scenario,   // 4 //
+    Spl_Init,       // PL_R0_INIT //
+    Spl_Auto,       // PL_R0_MOVE //
+    Spl_Damage,     // PL_R0_DAMAGE //
+    Spl_Die,        // PL_R0_DIE //
+    Spl_Scenario,   // PL_R0_SCENARIO //
     0,              // 5 (unused) //
     0,              // 6 (unused) //
-    Spl_Dead,       // 7 //
-    Spl_Sp_Move,    // 8 //
+    Spl_Dead,       // PL_R0_DEAD //
+    Spl_Sp_Move,    // SPL_R0_SP //
 };
 
 // per-Id update, indexed by Id - 0x40
@@ -121,10 +125,10 @@ CODE_PTR Spl_in[28] =
 // Spl_Damage dispatch, indexed by Routine_1
 CODE_PTR Spl_dm[4] =
 {
-    Spl_dm00,   // 0 //
-    Spl_dm00,   // 1 //
-    Spl_dm01,   // 2 //
-    Spl_dm01    // 3 //
+    Spl_dm00,   // PL_R1_DM_FLINCH_0 //
+    Spl_dm00,   // PL_R1_DM_FLINCH_1 //
+    Spl_dm01,   // PL_R1_DM_STAGGER_0 //
+    Spl_dm01    // PL_R1_DM_STAGGER_1 //
 };
 CODE_PTR Spl_die[1] = { Spl_die00 };    // Spl_Die dispatch, indexed by Routine_1
 
@@ -210,7 +214,7 @@ static VOID Spl_mv41(register ENEMY_WORK* pEm)
         pCopy = pParts[0xB].pPacket;
         pParts[0xF].pPacket = pCopy;
         pCopy = pParts[0xB].pPacket2;
-        pParts[0xB].Be_flg = 1;
+        pParts[0xB].Be_flg = PARTS_BE_PRESENT;
         pParts[0xF].Be_flg = 0;
         pParts[0xB].pTmd = pTmdSave;
         pParts[0xB].pTmd2 = pTmd2Save;
@@ -446,7 +450,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
         }
     };
 
-    SplRoutine(pEm, PL_R0_MOVE, 0, 0);        // Routine_0..3 as one word store
+    SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);        // Routine_0..3 as one word store
     parts0_pos_y = (parts0_y_tbl - 0x40)[pEm->Id];
     pEm->Damage_flg = DAMAGE_FLG_NONE;
     pEm->Sce_flg = SCE_FLG_CLEAR;
@@ -463,12 +467,12 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
         pParts = pEm->pSin_parts_ptr;
         pEm->Neck_no = 8;
         pEm->Neck_flg = 0;
-        pParts[8].Free[2] = 0x60;
-        pParts[8].Free[3] = 0x60;
-        pParts[8].Free[4] = 0x200;
-        pParts[8].Free[0] = 0;
-        pParts[8].Free[1] = 0;
-        pParts[8].Free[5] = 0x138;
+        PartsNeck(&pParts[8])->Add_dir_y = 0x60;
+        PartsNeck(&pParts[8])->Add_dir_z = 0x60;
+        PartsNeck(&pParts[8])->L_rot_y = ANGLE_45;
+        PartsNeck(&pParts[8])->N_rot_y = 0;
+        PartsNeck(&pParts[8])->N_rot_z = 0;
+        PartsNeck(&pParts[8])->L_rot_z = 0x138;
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
     }
     pEm->nOba = 1;
@@ -501,7 +505,7 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
     if ((pEm->Type & EM_TYPE_SCE_FLG) != 0)
     {
         pEm->Routine_0 = PL_R0_SCENARIO;
-        pEm->Routine_1 = DEST_IDOL;
+        pEm->Routine_1 = DEST_IDLE;
     }
     Spl_in[pEm->Id - EMD_40](pEm);
 }
@@ -519,7 +523,7 @@ static VOID Spl_in40(register ENEMY_WORK* pEm)
         pP_ptr->pPacket = pP_ptr[4].pPacket;
         pP_ptr->pPacket2 = pP_ptr[4].pPacket2;
         pP_ptr[4].Be_flg = 0;
-        pP_ptr->Be_flg = 1;
+        pP_ptr->Be_flg = PARTS_BE_PRESENT;
     }
     pP_ptr = pEm->pSin_parts_ptr + 16;
     pP_ptr->Be_flg = 0;
@@ -554,7 +558,7 @@ static VOID Spl_in40(register ENEMY_WORK* pEm)
         ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0x1000;
         Sa_parts_allmv(pEm, pP_ptr);
         pP_ptr = pEm->pSin_parts_ptr + 16;
-        pP_ptr->Be_flg |= 1;
+        pP_ptr->Be_flg |= PARTS_BE_PRESENT;
         ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0x1000;
         Sa_parts_allmv(pEm, pP_ptr);
         Spl_chenge08(pEm);
@@ -578,7 +582,7 @@ static VOID Spl_in42(register ENEMY_WORK* pEm)
         pPacketSave = pParts[0xF].pPacket;
         pPacket2Save = pParts[0xF].pPacket2;
         pParts[0xF].Be_flg = 0;
-        pParts[0xB].Be_flg = 1;
+        pParts[0xB].Be_flg = PARTS_BE_PRESENT;
         pParts[0xB].pTmd = pTmdSave;
         pParts[0xB].pTmd2 = pTmd2Save;
         pParts[0xB].pPacket = pPacketSave;
@@ -619,7 +623,7 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
         pCopy = pSwapParts[0xB].pPacket;
         pSwapParts[0xF].pPacket = pCopy;
         pCopy = pSwapParts[0xB].pPacket2;
-        pSwapParts[0xB].Be_flg = 1;
+        pSwapParts[0xB].Be_flg = PARTS_BE_PRESENT;
         pSwapParts[0xF].Be_flg = 0;
         pSwapParts[0xB].pTmd = pTmdSave;
         pSwapParts[0xB].pTmd2 = pTmd2Save;
@@ -637,14 +641,14 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
     pParts[0x10].Cdir_x = 0;
     pParts[0x10].Cdir_y = 0;
     pParts[0x10].Cdir_z = 0;
-    pParts[0x10].Free[0] = 0;
-    pParts[0x10].Free[1] = 0;
+    PartsNeck(&pParts[0x10])->N_rot_y = 0;
+    PartsNeck(&pParts[0x10])->N_rot_z = 0;
     flg = Flg_ck(G.SaveData.Scenario_flg, SCENARIO_FLG_80);
     if (flg != 0)
     {
-        pParts[0x10].Be_flg = 1;
+        pParts[0x10].Be_flg = PARTS_BE_PRESENT;
     }
-    pEm->pSin_parts_ptr->Be_flg |= 0x4000;
+    pEm->pSin_parts_ptr->Be_flg |= PARTS_BE_NO_DRAW;
     pEm->pTbefore_func = Aida_before;
     pEm->pTafter_func = Aida_after;
     if ((pEm->Type & PL_TYPE_JH_INIT) == 0)
@@ -657,14 +661,14 @@ static VOID Spl_in41(register ENEMY_WORK* pEm)
         pEm->pEnemy_neck = &G.Player.Be_flg;
         pEm->Neck_flg = 0;
         pEm->Routine_0 = PL_R0_MOVE;
-        pEm->Routine_1 = 0;
+        pEm->Routine_1 = PL_R1_MV_STAND;
         life = G.SaveData.Spl_life;
         pEm->Max_life = 200;
         pEm->Life = life;
     }
-    SplFree(pEm)->Flg = 0;
-    SplFree(pEm)->Timer4 = 0;
-    SplFree(pEm)->Turn_dir = 0;
+    SplFree(pEm)->Move_flg = SPL_FLG_NONE;
+    SplFree(pEm)->Sake_timer = 0;
+    SplFree(pEm)->Sake_dir = 0;
     SplFree(pEm)->Blink = 0;
     SplFree(pEm)->Cool = 0;
     pEm->D_life_u = PL_DLIFE_FINE;
@@ -714,7 +718,7 @@ static VOID Spl_in44(register ENEMY_WORK* pEm)
         Sa_parts_allmv(pEm, pParts);
         pNext = pEm->pSin_parts_ptr;
         pParts = pNext;
-        pParts[0xF].Be_flg |= 1;
+        pParts[0xF].Be_flg |= PARTS_BE_PRESENT;
         *(SHORT*)&pParts[0xF].pSa_dat_head[3] = 0x1000;
         Sa_parts_allmv(pEm, &pParts[0xF]);
         pEm->Type |= PL_TYPE_TEX_CHG;
@@ -724,7 +728,7 @@ static VOID Spl_in44(register ENEMY_WORK* pEm)
 static VOID Spl_in45(register ENEMY_WORK* pEm)
 {
     USHORT life;            // SaveData.Spl_life
-    ULONG be_flg;           // part 0xF's Be_flg before the 0x40 bit is added
+    ULONG be_flg;           // part 0xF's Be_flg before PARTS_BE_KEEP_WORKM is added
     ULONG flg;              // COMMON_FLG_255 test
     PARTS_W* pParts;
 
@@ -733,15 +737,15 @@ static VOID Spl_in45(register ENEMY_WORK* pEm)
         pEm->pEnemy_neck = &G.Player.Be_flg;
         pEm->Neck_flg = 0;
         pEm->Routine_0 = PL_R0_MOVE;
-        pEm->Routine_1 = 0;
+        pEm->Routine_1 = PL_R1_MV_STAND;
         life = G.SaveData.Spl_life;
         pEm->Max_life = 200;
         pEm->Life = life;
     }
     pParts = pEm->pSin_parts_ptr;
-    SplFree(pEm)->Flg = 0;
-    SplFree(pEm)->Timer4 = 0;
-    SplFree(pEm)->Turn_dir = 0;
+    SplFree(pEm)->Move_flg = SPL_FLG_NONE;
+    SplFree(pEm)->Sake_timer = 0;
+    SplFree(pEm)->Sake_dir = 0;
     SplFree(pEm)->Blink = 0;
     SplFree(pEm)->Cool = 0;
     pEm->D_life_u = PL_DLIFE_FINE;
@@ -756,13 +760,13 @@ static VOID Spl_in45(register ENEMY_WORK* pEm)
     pParts[0xF].Cdir_z = 0;
     RotMatrix((SVECTOR*)&pParts[0xF].Cdir_x, (MATRIX*)pParts[0xF].M);
     be_flg = pParts[0xF].Be_flg;
-    pParts[0xF].Free[0] = 0;
-    pParts[0xF].Free[1] = 0;
-    pParts[0xF].Be_flg = be_flg | 0x40;
+    PartsNeck(&pParts[0xF])->N_rot_y = 0;
+    PartsNeck(&pParts[0xF])->N_rot_z = 0;
+    pParts[0xF].Be_flg = be_flg | PARTS_BE_KEEP_WORKM;
     flg = Flg_ck(G.SaveData.Common_flg, COMMON_FLG_255);
     if (flg != 0)
     {
-        pParts[0xF].Be_flg |= 1;
+        pParts[0xF].Be_flg |= PARTS_BE_PRESENT;
     }
 }
 
@@ -783,7 +787,7 @@ static VOID Spl_in47(register ENEMY_WORK* pEm)
         pPacketSave = pParts[0xF].pPacket;
         pPacket2Save = pParts[0xF].pPacket2;
         pParts[0xF].Be_flg = 0;
-        pParts[0xB].Be_flg = 1;
+        pParts[0xB].Be_flg = PARTS_BE_PRESENT;
         pParts[0xB].pTmd = pTmdSave;
         pParts[0xB].pTmd2 = pTmd2Save;
         pParts[0xB].pPacket = pPacketSave;
@@ -812,7 +816,7 @@ static VOID Spl_in4a(ENEMY_WORK* pEm)
         pPartA->pPacket = pPartA[12].pPacket;
         pPartA->pPacket2 = pPartA[12].pPacket2;
         pPartA[12].Be_flg = 0;
-        pPartA->Be_flg = 1;
+        pPartA->Be_flg = PARTS_BE_PRESENT;
     }
     idx = 7;
     // with bit 0x100 or 0x200 set, each first part takes the partner's model without swapping
@@ -853,7 +857,7 @@ static VOID Spl_in4a(ENEMY_WORK* pEm)
         pPartner->pOya_parts = pPartA->pOya_parts;
         *(MATRIX*)pPartner->M = *(MATRIX*)pPartA->M;
         pPartA->Timer0 = 0;
-        pPartA->Attribute |= 2;
+        pPartA->Attribute |= PARTS_ATTR_SEMI_ON;
         pPartA->Poly_rgb = 0;
     } while (--idx != 0);
 }
@@ -874,16 +878,16 @@ static VOID Spl_in50(register ENEMY_WORK* pEm)
 
 static VOID Spl_in_jelly_hair(register ENEMY_WORK* pEm)
 {
-    pEm->pSin_parts_ptr->Be_flg |= 0x4000;
+    pEm->pSin_parts_ptr->Be_flg |= PARTS_BE_NO_DRAW;
     pEm->pTbefore_func = Pl_jh_move;
     pEm->pTafter_func = Aida_after;
     if ((pEm->Type & PL_TYPE_JH_INIT) == 0)
     {
         G.pFree_work = (UCHAR*)Pl_jh_init(pEm, (ULONG)G.pFree_work);
     }
-    SplFree(pEm)->Flg = 0;
-    SplFree(pEm)->Timer4 = 0;
-    SplFree(pEm)->Turn_dir = 0;
+    SplFree(pEm)->Move_flg = SPL_FLG_NONE;
+    SplFree(pEm)->Sake_timer = 0;
+    SplFree(pEm)->Sake_dir = 0;
     SplFree(pEm)->Blink = 0;
     pEm->D_life_u = PL_DLIFE_FINE;
     pEm->Type |= PL_TYPE_JH_INIT;
@@ -907,25 +911,25 @@ static VOID Spl_in51(register ENEMY_WORK* pEm)
     be_flg15 = pParts[0xF].Be_flg;
     be_flg16 = pParts[0x10].Be_flg;
     pParts[0xF].Pos_z = 0;
-    pParts[0xF].Free[0] = 0;
-    pParts[0xF].Free[1] = 0;
+    PartsNeck(&pParts[0xF])->N_rot_y = 0;
+    PartsNeck(&pParts[0xF])->N_rot_z = 0;
     pParts[0xF].Cdir_y = 0;
     pParts[0x10].Pos_z = 0;
-    pParts[0x10].Free[0] = 0;
-    pParts[0x10].Free[1] = 0;
+    PartsNeck(&pParts[0x10])->N_rot_y = 0;
+    PartsNeck(&pParts[0x10])->N_rot_z = 0;
     pParts[0x10].Cdir_y = 0;
     pParts[0x11].Pos_z = 0;
-    pParts[0x11].Free[0] = 0;
-    pParts[0x11].Free[1] = 0;
+    PartsNeck(&pParts[0x11])->N_rot_y = 0;
+    PartsNeck(&pParts[0x11])->N_rot_z = 0;
     pParts[0x11].Cdir_y = 0;
     pParts[0x12].Pos_z = 0;
-    pParts[0x12].Free[0] = 0;
-    pParts[0x12].Free[1] = 0;
+    PartsNeck(&pParts[0x12])->N_rot_y = 0;
+    PartsNeck(&pParts[0x12])->N_rot_z = 0;
     pParts[0x12].Cdir_y = 0;
-    pParts[0xF].Be_flg = be_flg15 | 0x41;
-    pParts[0x10].Be_flg = be_flg16 | 0x41;
-    pParts[0x11].Be_flg |= 0x41;
-    pParts[0x12].Be_flg |= 0x41;
+    pParts[0xF].Be_flg = be_flg15 | (PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM);
+    pParts[0x10].Be_flg = be_flg16 | (PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM);
+    pParts[0x11].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
+    pParts[0x12].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
 }
 
 static VOID Spl_in00(register ENEMY_WORK* pEm)
@@ -1043,7 +1047,7 @@ static VOID Spl_chenge00(ENEMY_WORK* pEm)
                     poly_rgb = (*pPart).Poly_rgb;
                     (*pPart).Poly_rgb = pPartner->Poly_rgb;
                     pPartner->Poly_rgb = poly_rgb;
-                    (*pPart).Attribute &= 0xFFFFFFFD;
+                    (*pPart).Attribute &= ~PARTS_ATTR_SEMI_ON;
                     pPartner->Be_flg = 0;
                 }
             }
@@ -1123,7 +1127,7 @@ static VOID Spl_chenge03(ENEMY_WORK* pEm)
                     poly_rgb = (*pPart).Poly_rgb;
                     (*pPart).Poly_rgb = pPartner->Poly_rgb;
                     pPartner->Poly_rgb = poly_rgb;
-                    (*pPart).Attribute &= 0xFFFFFFFD;
+                    (*pPart).Attribute &= ~PARTS_ATTR_SEMI_ON;
                     pPartner->Be_flg = 0;
                 }
             }

@@ -9,6 +9,8 @@
  *  D:\Bio2\prog\OM.C
  */
 
+#define SCA_TU_GROUND_ALT_DECL  // SCA.H: Sca_get_ground declared LONG NAME()
+
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
@@ -27,6 +29,7 @@
 #include "ROOM.H"
 #include "SCA.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
 #include "SCE\SCE_OM.H"
@@ -56,7 +59,7 @@ VOID Om_init(ULONG Om_no, ULONG* pTmd_adr)
     }
     pMw = (MODEL_WORK*)&pOm->Attribute;
     pOm->pTmd = pTmd_adr + 3;
-    *(LONG*)&pOm->Routine_0 = 0;
+    *(LONG*)&pOm->Routine_0 = OM_FALL_IDLE;
     pOm->pTmd2 = pTmd_adr + 10;
     pOm->Poly_rgb = 0x808080;
     G.pFree_work = (UCHAR*)PresetObjectGT3_neo(pMw, (ULONG*)G.pFree_work, 0);
@@ -306,7 +309,7 @@ VOID Om_move(VOID)
     {
         if ((pOm->Be_flg & OM_ENABLED) != 0)
         {
-            if (pOm->Id == 2)
+            if (pOm->Id == OM_BOX)
             {
                 Om_move_box(pOm);
             }
@@ -321,17 +324,17 @@ VOID Om_move(VOID)
             {
                 if (((*ppEm)->Be_flg & EM_BE_ENABLED) != 0)
                 {
-                    Oma_ck_oba(*ppEm, pOm, 0);
+                    Oma_ck_oba(*ppEm, pOm, OMA_CK_PUSH_EM);
                 }
             }
 
             if ((pOm->Be_flg & OM_MO) != 0)
             {
-                Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 1);
+                Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, OMA_CK_PUSH_OM);
             }
             else if (pOm != pG->Player.pOn_om)
             {
-                if (Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 2) != 0)
+                if (Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, OMA_CK_HIT_ONLY) != 0)
                 {
                     Hit_cnt++;
                     if ((pG->Player.nFloor == pOm->nFloor) && (Oma_ck_front((ENEMY_WORK*)&pG->Player, pOm) != 0))
@@ -346,10 +349,10 @@ VOID Om_move(VOID)
             }
 
             // an idle box starts to fall when Sca_ck_hit_om reports SCA_HIT_DROP
-            if ((pOm->Id == 2) && (pOm->Routine_0 == 0) && ((Sca_ck_hit_om(pOm, SCA_OM, SCA_NO_PUSH) & SCA_HIT_DROP) != 0))
+            if ((pOm->Id == OM_BOX) && (pOm->Routine_0 == OM_FALL_IDLE) && ((Sca_ck_hit_om(pOm, SCA_OM, SCA_NO_PUSH) & SCA_HIT_DROP) != 0))
             {
                 Om_set_fall_dir(pOm);
-                pOm->Routine_0 = 1;
+                pOm->Routine_0 = OM_FALL_START;
             }
         }
         pOm->Water = 0;
@@ -369,7 +372,7 @@ VOID Om_move(VOID)
                 Bak_pos_z = (SHORT)pOm->Pos_z;
                 if (5 < ++pOm->Push_cnt)
                 {
-                    Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 1);
+                    Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, OMA_CK_PUSH_OM);
                     if ((Sca_ck_hit_om(pOm, SCA_OM, 0) & SCA_HIT_SOLID) == 0)
                     {
                         Hit_cnt = 0;
@@ -377,7 +380,7 @@ VOID Om_move(VOID)
                         {
                             if (((*ppEm)->Be_flg & EM_BE_ENABLED) != 0)
                             {
-                                Hit_cnt += Oma_ck_oba(*ppEm, pOm, 1);
+                                Hit_cnt += Oma_ck_oba(*ppEm, pOm, OMA_CK_PUSH_OM);
                             }
                         }
                         for (pOm2 = pG->Ob_model; pOm2 != pG->pObj_work_end; pOm2++)
@@ -414,7 +417,7 @@ no_push:
     {
         if ((pOm->Be_flg & OM_ENABLED) != 0)
         {
-            Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, 0);
+            Oma_ck_oba((ENEMY_WORK*)&pG->Player, pOm, OMA_CK_PUSH_EM);
         }
         pOm->Sca_old_x = (SHORT)pOm->Atd[0].X;
         pOm->Sca_old_z = (SHORT)pOm->Atd[0].Z;
@@ -456,7 +459,7 @@ VOID Om_trans(VOID)
         CompM((MATRIX*)pOm->pSuper, (MATRIX*)pOm->M, &pOm->Workm);
         pV = (VECTOR*)pOm->Workm.t;
 
-        if (pOm->Id == 2)
+        if (pOm->Id == OM_BOX)
         {
             pOm->Workm.t[1] -= 900;
         }
@@ -474,19 +477,19 @@ VOID Om_trans(VOID)
 
         Toumei = (pOm->Attribute >> 1) & 1;
 
-        if (pOm->Id == 1)
+        if (pOm->Id == MIZU)
         {
             Mizu_trans(pOm, Toumei);
         }
         else if ((Hit_ck_point4(pV, G.Cccut) != 0) || ((pOm->Be_flg & OM_FORCE_DRAW) != 0))
         {
             pP_ptr = &pOm->Parts;
-            if ((pP_ptr->Be_flg & 8) != 0)
+            if ((pP_ptr->Be_flg & PARTS_BE_BOMB) != 0)
             {
                 Bomb_Parts_SortGT3((TMD_MEM*)pOm->pTmd, (POLY_GT3*)pOm->pPacket + G.Cbuf_id, pP_ptr);
                 Bomb_Parts_SortGT4((TMD_MEM*)pOm->pTmd2, (POLY_GT4*)pOm->pPacket2 + G.Cbuf_id, pP_ptr);
-                ((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0++;
-                if (((PARTS_BOMB_FREE_WORK*)pP_ptr->Free)->Cnt0 == 30)
+                PartsBomb(pP_ptr)->Cnt0++;
+                if (PartsBomb(pP_ptr)->Cnt0 == 30)
                 {
                     pOm->Be_flg = 0;
                 }
@@ -527,10 +530,10 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
 
     switch (pOm->Routine_0)
     {
-    case 0:
+    case OM_FALL_IDLE:
         return;
 
-    case 1:
+    case OM_FALL_START:
         Dir_sum = 0;
         Pos_spd = Pos_spd_add = 13;
 
@@ -541,20 +544,20 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
         Add_dir.vz = 0;
         Fall_spd = 0;
         In_water_flg = 0;
-        pOm->Routine_0 = 2;
-        pOm->Routine_1 = 0;
+        pOm->Routine_0 = OM_FALL_DROP;
+        pOm->Routine_1 = RNO_INIT;
         // fall through
 
-    case 2:
+    case OM_FALL_DROP:
         pOm->Pos_x += Pos_spd * Om_fall_dir_x;
         pOm->Pos_z += Pos_spd * Om_fall_dir_z;
 
-        if (Dir_sum < 0x400)
+        if (Dir_sum < ANGLE_90)
         {
             Dir_sum += Dir_spd;
-            if (Dir_sum > 0x400)
+            if (Dir_sum > ANGLE_90)
             {
-                Dir_spd += 0x400 - Dir_sum;
+                Dir_spd += ANGLE_90 - Dir_sum;
             }
 
             Add_dir.vx = Dir_spd * -Om_fall_dir_z;
@@ -568,17 +571,17 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
         Pos_spd += Pos_spd_add;
 
         pOm->Routine_1++;
-        if (pOm->Routine_1 >= 13)
+        if (pOm->Routine_1 >= OM_FALL_TIP_FRAMES)
         {
             Pos_spd_add = 0;
 
             pOm->Pos_y += Fall_spd;
             Fall_spd += 160;
 
-            if (pOm->Routine_1 == 13)
+            if (pOm->Routine_1 == OM_FALL_TIP_FRAMES)
             {
-                // called through an unprototyped pointer with three arguments: the fourth is never set
-                Ground = ((LONG (*)())Sca_get_ground)((VECTOR*)pOm->Atd, 450, SCA_OM);
+                // three arguments only (SCA_TU_GROUND_ALT_DECL declaration): Mode is never set
+                Ground = Sca_get_ground((VECTOR*)pOm->Atd, 450, SCA_OM);
                 pOm->Old_x = pOm->Pos_x;
                 pOm->Old_z = pOm->Pos_z;
                 pOm->nFloor = Ground / -1800;
@@ -625,7 +628,7 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
             {
                 pOm->Pos_y = Ground;
 
-                pOm->Routine_0 = 3;
+                pOm->Routine_0 = OM_FALL_BOUNCE;
             }
 
             break;
@@ -636,7 +639,7 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
         }
         break;
 
-    case 3:     // bounce up
+    case OM_FALL_BOUNCE:     // bounce up
         pOm->Pos_y -= 30;
         pOm->Pos_x += Om_fall_dir_x * 20;
         pOm->Pos_z += Om_fall_dir_z * 20;
@@ -647,14 +650,14 @@ VOID Om_move_box(OBJ_MODEL_WORK* pOm)
         pOm->Routine_0++;
         break;
 
-    case 4:     // settle
+    case OM_FALL_SETTLE:     // settle
         pOm->Pos_y += 30;
         pOm->Pos_x += Om_fall_dir_x * 20;
         pOm->Pos_z += Om_fall_dir_z * 20;
         Add_dir.vx = Om_fall_dir_z * 30;
         Add_dir.vz = -(Om_fall_dir_x * 30);
 
-        pOm->Routine_0 = 0;
+        pOm->Routine_0 = OM_FALL_IDLE;
     }
 
     Rot_add_matrix(&pOm->Pos_x, &pOm->Cdir_x, (MATRIX*)pOm->M, &Add_dir);
@@ -694,7 +697,7 @@ ULONG Ob_test_load2(VOID)
 
 VOID Oma_set_ofs(OBJ_MODEL_WORK* pOm)
 {
-    if ((pOm->Cdir_y & 0x400) != 0)
+    if ((pOm->Cdir_y & ANGLE_90) != 0)
     {
         pOm->Atd[0].Atw_x = pOm->Atd[0].Ofs_z;
         pOm->Atd[0].Atw_z = pOm->Atd[0].Ofs_x;
@@ -715,13 +718,12 @@ VOID Oma_set_ofs(OBJ_MODEL_WORK* pOm)
 
 VOID Om_explosion_set(OBJ_MODEL_WORK* pOm)
 {
-    // USHORT view of Free[4], the Cnt0 counter
-    *(USHORT*)&pOm->Parts.Free[4] = 0x8000;
-    pOm->Parts.Free[1] = -10;
-    pOm->Parts.Be_flg |= 0x4A;
+    PartsBomb(&pOm->Parts)->Cnt0 = 0x8000;
+    PartsBomb(&pOm->Parts)->V0_y = -10;
+    pOm->Parts.Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
     pOm->Parts.Poly_rgb = 0x404040;
-    pOm->Parts.Free[2] = 0;
-    pOm->Parts.Free[3] = 0;
-    pOm->Parts.Free[6] = 0;
-    pOm->Parts.Free[0] = pOm->Cdir_y + 0x800;
+    PartsBomb(&pOm->Parts)->V0_z = 0;
+    PartsBomb(&pOm->Parts)->G = 0;
+    PartsBomb(&pOm->Parts)->Gxz = 0;
+    PartsBomb(&pOm->Parts)->V0_x = pOm->Cdir_y + ANGLE_180;
 }

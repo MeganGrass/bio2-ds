@@ -12,7 +12,17 @@
 #ifndef EM_BE_H
 #define EM_BE_H
 
-#define ENEMY_FREE(p) ((ULONG*)((UCHAR*)(p)->Free + 4))  // pointer to the overlay EMxx_FREE struct, 4 bytes into p->Free
+#define EmFree(p) ((ULONG*)((UCHAR*)(p)->Free + 4))      // pointer to the EMxx_FREE or SPL_FREE struct, 4 bytes into p->Free
+#define SetActorState(r0, r1, r2) (((r2) << 16) + ((r1) << 8) + (r0))  // Routine_0-3 as one word, Routine_3 0; an argument over 8 bits carries into the next byte
+
+#define SetActorSubState(lo, hi) (((hi) << 8) + (lo))  // two adjacent routine bytes as one halfword
+#define RNO_INIT             0                     // Routine_1-3: the first state or step, which sets up; also a halfword or byte clear
+#define EM_R0_INIT           0                     // ENEMY_WORK.Routine_0, index into the overlay's EMxx_routine_0 table: set up
+#define EM_R0_MOVE           1                     // normal behaviour
+#define EM_R0_DAMAGE         2                     // hit reaction
+#define EM_R0_DIE            3                     // dying
+#define EM_R0_SCENARIO       4                     // scripted movement (the zombies use EM10_R0_SCENARIO)
+#define EM_R0_DEAD           7                     // corpse
 
 #define EM_BE_ENABLED          (1UL << 0)   // Be_flg (shared with PLAYER_WORK): slot in use; GAME.C and the collision loops skip works without it
 #define EM_BE_DYING            (1UL << 1)   // Oba_ck_hit and Oba_ck_only skip a pair if either work has it
@@ -49,10 +59,43 @@
 #define EM_BE_AIM_MASK   (EM_BE_AIM_DOWN | EM_BE_AIM_LEVEL | EM_BE_AIM_UP)  // the three Jtg_no bits
 #define EM_BE_AIM_SHIFT  29                                                 // brings the field down to Jtg_no
 
-#define EM_TYPE_AUTO_FLG    (1 << 10)  // ENEMY_WORK.Type high bits: partner work; Spl_Init sets STAT_SUB_PLAYER for it
-#define EM_TYPE_ROOTCK_OFF  (1 << 12)  // Root_ck copies the target to Dest without routing
-#define EM_TYPE_SCE_FLG     (1 << 14)  // scripted work; Root_ck does no routing, target searches skip it
-#define EM_TYPE_STOP_FLG    (1 << 15)  // GAME.C skips the work's routine; target searches skip it
+#define EM_TYPE_AUTO_FLG      (1 << 10)  // ENEMY_WORK.Type high bits: partner work; Spl_Init sets STAT_SUB_PLAYER for it
+#define EM_TYPE_ROOTCK_OFF    (1 << 12)  // Root_ck copies the target to Dest without routing
+#define EM_TYPE_LOW_PRIO_FLG  (1 << 13)  // target searches take it only with no other target, or skip it; EM10 crawlers, sleeping dogs
+#define EM_TYPE_SCE_FLG       (1 << 14)  // scripted work; Root_ck does no routing, target searches skip it
+#define EM_TYPE_STOP_FLG      (1 << 15)  // GAME.C skips the work's routine; target searches skip it
+
+#define EM_TYPE_AIM_DOWN  (1 << 0)  // with EM_TYPE_LOW_PRIO_FLG: the SPL_AUTO.C partner AI still shoots the work, aiming down; TYPE_ZON_CRAWL is this bit
+
+#define EM_TYPE_RTN_MASK     0xF     // ENEMY_WORK.Type low fields, per overlay: bits 0-3, initial routine or placement
+#define EM_TYPE_MOVE_MASK    0x3F    // bits 0-5, index into the overlay's Move_type table
+#define EM_TYPE_BYTE_MASK    0xFF    // bits 0-7, the low byte (EM2F, EM33)
+#define EM_TYPE_SUB_MASK     0xFFF   // bits 0-11, the whole sub-type; ANDing with it clears bits 12-15
+#define EM_TYPE_FLG_MASK     0xF000  // bits 12-15, kept when an overlay clears its sub-type
+#define EM_TYPE_PLACE_SHIFT  8       // brings the EM22/EM24 placement field (bits 8-11) down
+#define EM_TYPE_PLACE_MASK   0xF     // after the shift: start hit box and orientation (EM22, EM24)
+
+#define EM_TYPE_PLACE_FLOOR    0  // EM22/EM24 placement field: on the floor
+#define EM_TYPE_PLACE_WALL0    1  // on a wall, wall direction (Timer3) 0
+#define EM_TYPE_PLACE_WALL2    2  // on a wall, wall direction 2; no room spawns it
+#define EM_TYPE_PLACE_WALL3    3  // on a wall, wall direction 3; no room spawns it
+#define EM_TYPE_PLACE_WALL1    4  // on a wall, wall direction 1
+#define EM_TYPE_PLACE_CEILING  5  // upside down on the ceiling
+
+#define TYPE_26_HIDDEN      0         // Id 0x26 Type low byte (EM26.C, spawned by EM25.C): hidden, Life -1, EM_TYPE_SCE_FLG set
+#define TYPE_26_IDLE        1         // stays in Em26_Mv_dummy; no room or code spawns it
+#define TYPE_26_WALK        2         // starts walking
+#define TYPE_26_SWIM        3         // starts swimming
+#define TYPE_26_FALL        4         // starts falling with Spd_x 200
+#define TYPE_26_FALL_WATER  5         // as TYPE_26_FALL, spawned in water
+#define TYPE_26_WATER       (1 << 0)  // ORed into TYPE_26_WALK or TYPE_26_FALL by an enemy 0x25 in water
+
+#define TYPE_27_EMERGE  2  // Id 0x27 Type (EM27.C, spawned by EM28.C): comes out of part 4 of G.pEnemy[2] (Em27_mv06)
+#define TYPE_27_CRAWL   3  // starts crawling (Em27_mv01)
+
+#define TYPE_2F_PART_OFS  1  // Id 0x2F Type low byte of a hand (EM2F.C, spawned by EM2E.C): followed plant body part + this
+
+#define TYPE_34_CHANGED  (1 << 0)  // Id 0x34 Type bit 0: set once its morph has played (EM34.C); DIEDEMO.C uses the EMD_33 demo while clear
 
 #define SCE_FLG_CLEAR             0           // Sce_flg (ENEMY_WORK, PLAYER_WORK), scripted-movement options: none set
 #define SCE_FLG_FOOT_LOCK_R       (1UL << 0)  // Foot_set_pl keeps foot 0 (parts 2-4) planted after every Spl_Scenario call

@@ -11,6 +11,7 @@
 
 #ifndef EM22_C    // only when compiled apart from EM22.C
 #include "EM22_SUB.H"
+#include "JOINT.H"
 #include "EM\EM_BE.H"
 #include "FLAG\FLAG_ROOM_PL.H"
 #endif
@@ -20,12 +21,12 @@
 // Add_dir step by Get_axis2 axis and Wall_dir_new
 static SHORT Axis_add_tbl[6][4][3] =
 {
-    { { 0, 0, -1024 }, { -1024, 0, 0 }, { 0, 0, 1024 }, { 1024, 0, 0 } },  // 0 //
-    { { 0, 0, 1024 }, { 1024, 0, 0 }, { 0, 0, -1024 }, { -1024, 0, 0 } },  // 1 //
-    { { 0, -1024, 0 }, { 0, 0, -1024 }, { 0, 1024, 0 }, { 0, 0, 1024 } },  // 2 //
-    { { 0, 1024, 0 }, { 0, 0, 1024 }, { 0, -1024, 0 }, { 0, 0, -1024 } },  // 3 //
-    { { -1024, 0, 0 }, { 0, -1024, 0 }, { 1024, 0, 0 }, { 0, 1024, 0 } },  // 4 //
-    { { 1024, 0, 0 }, { 0, 1024, 0 }, { -1024, 0, 0 }, { 0, -1024, 0 } }   // 5 //
+    { { 0, 0, -ANGLE_90 }, { -ANGLE_90, 0, 0 }, { 0, 0, ANGLE_90 }, { ANGLE_90, 0, 0 } },  // 0 //
+    { { 0, 0, ANGLE_90 }, { ANGLE_90, 0, 0 }, { 0, 0, -ANGLE_90 }, { -ANGLE_90, 0, 0 } },  // 1 //
+    { { 0, -ANGLE_90, 0 }, { 0, 0, -ANGLE_90 }, { 0, ANGLE_90, 0 }, { 0, 0, ANGLE_90 } },  // 2 //
+    { { 0, ANGLE_90, 0 }, { 0, 0, ANGLE_90 }, { 0, -ANGLE_90, 0 }, { 0, 0, -ANGLE_90 } },  // 3 //
+    { { -ANGLE_90, 0, 0 }, { 0, -ANGLE_90, 0 }, { ANGLE_90, 0, 0 }, { 0, ANGLE_90, 0 } },  // 4 //
+    { { ANGLE_90, 0, 0 }, { 0, ANGLE_90, 0 }, { -ANGLE_90, 0, 0 }, { 0, -ANGLE_90, 0 } }   // 5 //
 };
 
 // blood effect points: offset and part; Wep_blood_tbl Ofs_f/Ofs_b give the first row of a group
@@ -338,7 +339,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
         break;
     case 3:
 
-        pP_ptr->Be_flg = 1;
+        pP_ptr->Be_flg = PARTS_BE_PRESENT;
         ((SHORT*)pP_ptr->pSa_dat_head)[6] += 0x800;
         Sa_parts_allmv(pEm, pP_ptr);
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] >= 0x1000)
@@ -447,7 +448,7 @@ static ENEMY_WORK* Em22_search_lv0(ENEMY_WORK* pEm)
         return 0;
     }
 
-    if (pEm->Routine_0 == 7)
+    if (pEm->Routine_0 == EM_R0_DEAD)
     {
         EF->Sence_lv = 0;
         return 0;
@@ -505,7 +506,7 @@ static ENEMY_WORK* Em22_search_lv1(ENEMY_WORK* pEm)
         return 0;
     }
 
-    if (pEm->Routine_0 == 7)
+    if (pEm->Routine_0 == EM_R0_DEAD)
     {
         EF->Sence_lv = 0;
         return 0;

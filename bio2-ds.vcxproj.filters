@@ -1733,6 +1733,12 @@
     <ClInclude Include="Bio2\flag\FLAG_STOP.H">
       <Filter>bio2\flag</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\flag\FLAG_ANIM.H">
+      <Filter>bio2\flag</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\flag\FLAG_SPL.H">
+      <Filter>bio2\flag</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\flag\FLAG_SYSTEM.H">
       <Filter>bio2\flag</Filter>
     </ClInclude>
@@ -1803,6 +1809,9 @@
       <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="src\EM37.H">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\EM37_RNO.H">
       <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="src\EM2A.H">
@@ -1931,6 +1940,9 @@
     <ClInclude Include="Bio2\sprite\SPR_ENDING.H">
       <Filter>bio2\sprite</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\sprite\SPR_END_STAT.H">
+      <Filter>bio2\sprite</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\file\FILE_RDT.H">
       <Filter>bio2\file</Filter>
     </ClInclude>
@@ -1958,6 +1970,9 @@
     <ClInclude Include="Bio2\msg\MSG_BRANCH.H">
       <Filter>bio2\msg</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\msg\MESS_TBL.H">
+      <Filter>bio2\msg</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\msg\MSG_MESS.H">
       <Filter>bio2\msg</Filter>
     </ClInclude>
@@ -1970,7 +1985,7 @@
     <ClInclude Include="Bio2\movie\MOVIE_TBL.H">
       <Filter>bio2\movie</Filter>
     </ClInclude>
-    <ClInclude Include="Bio2\REGION_PAL.H">
+    <ClInclude Include="Bio2\VIDEO.H">
       <Filter>bio2</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\msg\MSG_PROP.H">
@@ -2007,6 +2022,9 @@
       <Filter>bio2\msg</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\msg\MSG_ENDING.H">
+      <Filter>bio2\msg</Filter>
+    </ClInclude>
+    <ClInclude Include="Bio2\msg\MSG_END_TBL.H">
       <Filter>bio2\msg</Filter>
     </ClInclude>
     <ClInclude Include="Bio2\msg\MSG_SAVE.H">

@@ -31,6 +31,31 @@
 #define EM29_ATTR_FOOT_KILLED  0x0004   // EM_MAIN: killed by the player's foot; Em29_die_ck picks the underfoot death
 #define EM29_ATTR_FLYING       0x0008   // set while idle, running or flying, cleared by a grab; gates the EM_MAIN x clamp and foot check
 
+#define EM29_R1_IDLE      0    // Routine_1 of EM_R0_MOVE: idle (Em29_taiki)
+#define EM29_R1_RUN       1    // crawls around the circle (Em29_run)
+#define EM29_R1_FLY       2    // flies at the player (Em29_fly)
+#define EM29_R1_HOLD      3    // clings to the player (Em29_hold)
+#define EM29_R1_FALL      4    // falls off (Em29_fall)
+#define EM29_DIE_LATCHED  255  // Routine_1 after Em29_Die has spawned the hit effect
+
+#define EM29_IDLE_MOT1    0  // Routine_2 of Em29_taiki: motion 1
+#define EM29_IDLE_MOT0    1  // motion 0
+#define EM29_RUN_CHOOSE   1  // Routine_2 of Em29_run: picks the next action
+#define EM29_RUN_LOOP     2  // runs to the heading
+#define EM29_FLY_TAKEOFF  1  // Routine_2 of Em29_fly: takes off
+#define EM29_FLY_CHASE    2  // flies at the hold point
+#define EM29_HOLD_CLING   1  // Routine_2 of Em29_hold: clinging
+#define EM29_FALL_DROP    1  // Routine_2 of Em29_fall: dropping
+
+#define EM29_DIE_FALL    1  // Routine_2 of Em29_die0: falling
+#define EM29_DIE_LAND    2  // landed, motion 4
+#define EM29_DIE_SETTLE  3  // settles onto the circle
+#define EM29_DIE_DONE    4  // finished
+#define EM29_CRUSH_HOLD  1  // Routine_2 of Em29_die1: holds the frame
+#define EM29_PL00_MOT0   1  // Routine_2 of Em29_Pl00: motion 0
+#define EM29_PL00_MOT1   2  // motion 1
+#define EM29_PL0F_PLAY   1  // Routine_2 of Em29_Pl0f: motion 15
+
 typedef struct EM29_FREE
 {
     SHORT R;               // orbit angle around the circle centre (y -1800, z -25200)
@@ -57,14 +82,14 @@ typedef struct HOLD_TBL
 } HOLD_TBL;
 
 /*
-    per-frame roach update. while any roach holds, the one in G.pEnemy[2]
-    drives the vibration and a holding roach is pinned to its hold point, even
-    while stopped. unless STOP_EM is set it also counts down Damage_cnt, runs
-    the routine and motion sound, and while EM29_ATTR_FLYING is set clamps x
-    to -27000..-7300 and kills the roach underfoot (player within 550 with
-    Routine_1 1-4, roach Pos_y over the player's Pos_y - 32). once a hold has
-    killed the player (Critical_flg), a roach without GRAB_ACTIVE is forced to
-    fly. finally runs the spark effect and places the attack box
+    per-frame roach update. while any roach holds, the one in G.pEnemy[2] drives the
+    vibration and a holding roach is pinned to its hold point, even while stopped.
+    unless STOP_EM is set it also counts down Damage_cnt, runs the routine and
+    motion sound, and while EM29_ATTR_FLYING is set clamps x to -27000..-7300 and
+    kills the roach underfoot (player within 550 with Routine_1 EM29_R1_RUN to
+    EM29_R1_FALL, roach Pos_y over the player's Pos_y - 32). once a hold has killed
+    the player (Critical_flg), a roach without GRAB_ACTIVE is forced to fly. finally
+    runs the spark effect and places the attack box
 
     pEm    enemy work
  */
@@ -99,7 +124,7 @@ static VOID Em29_taiki_br(ENEMY_WORK* pEm);
 
 /*
     idle: plays motion 1; when it ends, switches to run or plays motion 0
-    (Routine_2 1). each call of motion 0 that does not end it switches to run
+    (EM29_IDLE_MOT0). each call of motion 0 that does not end it switches to run
     or returns to motion 1; when it ends, motion 1 resumes
 
     pEm    enemy work
@@ -192,7 +217,8 @@ static VOID Em29_die_ck(ENEMY_WORK* pEm);
 
 /*
     on the first call spawns the hit effect for the number in Routine_1, sets
-    Routine_1 to 0xFF and picks Damage_no; every call runs that death handler
+    Routine_1 to EM29_DIE_LATCHED and picks Damage_no; every call runs that death
+    handler
 
     pEm    enemy work
     Kan    joint table
@@ -307,8 +333,8 @@ static ULONG Dm_eff(ENEMY_WORK* pEm, ULONG Wep_no);
 static ULONG Dm_eff_disp(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Z);
 
 /*
-    sets Be_flg bits 0x4A (including PARTS_BE_BOMB) and the Free[] words on a
-    part to start its explosion motion; not called
+    sets PARTS_BE_BIT1, PARTS_BE_BOMB and PARTS_BE_KEEP_WORKM in a part's Be_flg
+    and fills its PartsBomb values to start its explosion motion; not called
 
     pEm       enemy work
     pP_ptr    part to explode

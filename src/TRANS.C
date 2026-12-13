@@ -12,6 +12,7 @@
 #define _TRANS_C_
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>

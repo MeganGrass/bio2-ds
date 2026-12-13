@@ -13,6 +13,7 @@
 
 #include "TYPES.H"
 
+#include "EM\EM_BE.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
 #include "STATUS.H"
@@ -34,6 +35,155 @@
 #define EM33_COMBO_DAMAGE      20    // combo hit
 #define EM33_COMBO_DAMAGE_LOW  10    // combo hit with Type bit 1 set
 #endif
+
+#define TYPE_33_WAIT   1            // Id 0x33 Type: starts waiting (Em33_Mv_taiki); no room spawns it
+#define TYPE_33_SCE    2            // Type sub-type, with EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG: starts in EM_R0_SCENARIO, the scenario (ROOM6141)
+#define TYPE_33_BIT10  (1 << 10)    // Type bit set with EM_TYPE_SCE_FLG while jumping; the hide mask in DIEDEMO.C includes it (as EM_TYPE_AUTO_FLG) but also tests EM_TYPE_SCE_FLG
+
+#define EM33_SEQ_EVENT           0x00010000  // frame word: trigger frame (hit test, take-off, next step or head loss, by handler)
+#define EM33_SEQ_EVENT2          0x00020000  // frame word: second trigger (Em33_Mv_atck10 follow-up choice, Em33_Mv_critical00 release)
+#define EM33_SEQ_TOJO_GROW       0x00040000  // frame word: Em33_Mv_tojo20 starts growing Size
+#define EM33_SEQ_TOJO_SFT        16          // shift of the high half, which Em33_Mv_tojo20 compares with 2 and 3
+#define EM33_SEQ_HIT_MASK        0x00070000  // frame word: combo hit number (bits 16-18), 0 none
+#define EM33_SEQ_HIT_SFT         16          // shift of the combo hit number
+#define EM33_SEQ_COMBO_NEXT      0x00080000  // frame word: Em33_Mv_combo00 goes on to motion 12
+#define EM33_SEQ_KILL_BLOOD6     0x00100000  // frame word: Em33_Mv_critical10 random blood on part 6
+#define EM33_SEQ_KILL_BLOOD15    0x00200000  // frame word: Em33_Mv_critical10 blood on parts 15 and 21, at random 14, 16, 20, 22
+#define EM33_SEQ_KILL_TINT       0x00400000  // frame word: Em33_Mv_critical10 recolours parts 14-16 and 20-22
+#define EM33_SEQ_ARM_SPARK       0x01000000  // frame word: Arm_spark_ck tests the arm part against the walls
+#define EM33_SEQ_CATCH_SFT       20          // shift of catch part number + 1 (bits 20-23), read by Em33_pldmg_combo1
+
+#define EM33_R1_ENTRANCE         0   // ENEMY_WORK.Routine_1 of EM_R0_MOVE (Em33_Move_tbl): entrance
+#define EM33_R1_WAIT             1   // stand
+#define EM33_R1_WALK             2   // walk
+#define EM33_R1_TURN             3   // turn
+#define EM33_R1_ATCK             4   // arm swing
+#define EM33_R1_COMBO            5   // combo
+#define EM33_R1_CRITICAL         6   // grab
+#define EM33_R1_JUMP             7   // jump
+#define EM33_R1_YORO             8   // stagger
+#define EM33_R1_IKAKU            9   // threaten
+
+#define EM33_SCE_CEILING         0   // Routine_1 of EM_R0_SCENARIO: wait out of sight
+#define EM33_SCE_DROP            1   // drop down
+#define EM33_SCE_SWIPE           2   // swipe
+#define EM33_SCE_LEAP_OUT        3   // leap up out of the room
+#define EM33_SCE_ABOVE           4   // stay above
+
+#define EM33_TOJO_WALK           1   // Routine_2 of Em33_Mv_tojo: walk in
+#define EM33_TOJO_MUTATE         2   // transform
+#define EM33_TOJO_END            3   // finish
+
+#define EM33_TOJO_POSED          1   // Routine_3 of Em33_Mv_tojo00: pose set, waiting for Sce_free0 1
+
+#define EM33_MUT_SETUP           1   // Routine_3 of Em33_Mv_tojo20: start the motion
+#define EM33_MUT_FLICKER         2   // flicker for 31 frames
+#define EM33_MUT_SWING           3   // swing until EM33_SEQ_EVENT
+#define EM33_MUT_PART17          4   // morph part 17
+#define EM33_MUT_PART10          5   // morph part 10
+#define EM33_MUT_PART11          6   // fade part 11
+#define EM33_MUT_BODY            7   // morph the other parts
+#define EM33_MUT_BODY_END        8   // finish parts 9 and 6
+#define EM33_MUT_GROW            9   // grow
+#define EM33_MUT_SHRINK          10  // shrink to normal size
+#define EM33_MUT_SPIKES          11  // grow parts 20-22
+#define EM33_MUT_HOLD            12  // short hold
+
+#define EM33_TOJO_END_WAITED     1   // Routine_3 of Em33_Mv_tojo30: one frame passed
+
+#define EM33_WAIT_LOOP           1   // Routine_2 of Em33_Mv_taiki: standing
+
+#define EM33_WALK_CHASE          1   // Routine_2 of Em33_Mv_walk: walking to the player
+#define EM33_WALK_UNSTICK_SETUP  2   // pick a new heading when stuck
+#define EM33_WALK_UNSTICK        3   // turn to that heading
+
+#define EM33_TURN_LOOP           1   // Routine_2 of Em33_Mv_turn: turning
+
+#define EM33_ATCK_SWING          1   // Routine_2 of Em33_Mv_atck: swinging
+#define EM33_ATCK_CATCH          2   // Em33_Mv_atck20; never stored
+
+#define EM33_ATCK_SECOND         1   // Routine_3 of Em33_Mv_atck: follow-up already decided
+
+#define EM33_ATCK_STARTED        1   // Routine_3 of Em33_Mv_atck20: motion started
+
+#define EM33_COMBO_HITS          1   // Routine_2 of Em33_Mv_combo: combo hits
+#define EM33_COMBO_FINISH        2   // finish
+
+#define EM33_COMBO_ATTACK        1   // Routine_3 of Em33_Mv_combo00: first swing
+#define EM33_COMBO_RECOVER       2   // recover after a miss
+
+#define EM33_COMBO_HIT_SETUP     1   // Routine_3 of Em33_Mv_combo10: hit counters set
+
+#define EM33_FINISH_ROAR         1   // Routine_3 of Em33_Mv_combo20: finish motion
+#define EM33_FINISH_WAIT         2   // stand a while
+
+#define EM33_CRITICAL_KILL       1   // Routine_2 of Em33_Mv_critical: grab kill
+#define EM33_CRITICAL_ROAR       2   // roar over the player
+
+#define EM33_CRIT_ROAR           1   // Routine_3 of Em33_Mv_critical00: first motion
+#define EM33_CRIT_STRIKE_SETUP   2   // start motion 11
+#define EM33_CRIT_STRIKE         3   // strike
+#define EM33_CRIT_RECOVER_SETUP  4   // start motion 12
+#define EM33_CRIT_RECOVER        5   // recover
+
+#define EM33_KILL_STARTED        1   // Routine_3 of Em33_Mv_critical10: player bound
+
+#define EM33_ROAR_PLAY           1   // Routine_3 of Em33_Mv_critical20: motion 6
+#define EM33_ROAR_HOLD           2   // stand
+
+#define EM33_JUMP_ABOVE          1   // Routine_2 of Em33_Mv_jump: out of sight above
+#define EM33_JUMP_DOWN           2   // jump down
+
+#define EM33_ASCEND_CROUCH       1   // Routine_3 of Em33_Mv_jump00: crouch
+#define EM33_ASCEND_AIR          2   // in the air
+
+#define EM33_ABOVE_STARTED       1   // Routine_3 of Em33_Mv_jump10: moving above the room
+
+#define EM33_DROP_CROUCH         1   // Routine_3 of Em33_Mv_jump20: crouch
+#define EM33_DROP_AIR            2   // falling
+#define EM33_DROP_LAND           3   // landing
+
+#define EM33_YORO_STAGGER        1   // Routine_2 of Em33_Mv_yoro: staggering
+#define EM33_YORO_RECOVER        2   // recovering
+
+#define EM33_IKAKU_LOOP          1   // Routine_2 of Em33_Mv_ikaku: threatening
+
+#define EM33_DIE_STAGGER         1   // Routine_2 of Em33_Die: motion 4
+#define EM33_DIE_RUN             2   // run to the chosen heading
+#define EM33_DIE_WALL            3   // motion 17 at the wall
+#define EM33_DIE_THRASH          4   // motion 18 until three events
+#define EM33_DIE_PRE_JUMP        5   // motion 19 until the jump
+#define EM33_DIE_JUMP            6   // jumping
+#define EM33_DIE_HANG            7   // motion 15 at the top of the jump
+#define EM33_DIE_RISE_START      8   // dead: motion 20, rising
+#define EM33_DIE_RISE_END        9   // motion 20 end
+#define EM33_DIE_DRAG_UP         10  // pulled upward
+#define EM33_DIE_GONE            11  // one frame
+#define EM33_DIE_DONE            12  // finished, no more blood
+
+#define EM33_CEILING_WAIT        1   // Routine_2 of Em33_sce00: waiting
+
+#define EM33_SCE_DROP_FALL       1   // Routine_2 of Em33_sce10: falling
+#define EM33_SCE_DROP_LANDED     2   // landing motion
+#define EM33_SCE_DROP_WAIT       3   // stand
+
+#define EM33_SCE_SWIPE_LOOP      1   // Routine_2 of Em33_sce20: swiping
+
+#define EM33_SCE_SWIPE_SE        1   // Routine_3 of Em33_sce20: swipe sound played
+
+#define EM33_SCE_LEAP_WAIT       1   // Routine_2 of Em33_sce30: wait for Sce_free0 3
+#define EM33_SCE_LEAP_CROUCH     2   // crouch
+#define EM33_SCE_LEAP_AIR        3   // in the air
+
+#define EM33_ABOVE_WAIT          1   // Routine_2 of Em33_sce40: holding
+
+#define EM33_PLDM_PUSH           0   // player Routine_1 of PL_R0_EM_DAMAGE, plus the side: push
+#define EM33_PLDM_COMBO          2   // combo hit
+
+#define EM33_PLDM_LOOP           1   // player Routine_2 of the Em33_pldmg handlers: motion playing
+
+#define EM33_PLDIE_START         0   // player Routine_1 in Pldie_Em133: start
+#define EM33_PLDIE_PLAY          1   // motion playing
 
 typedef struct EM33_FREE
 {
@@ -82,8 +232,8 @@ VOID Em133(ENEMY_WORK* pEm);
 
 /*
     clears the private work, sets life (900, 750 easy), parts, shadow, hit box
-    and the player callbacks; Type 1 starts waiting, EM_TYPE_SCE_FLG | 0x2002
-    the scenario, others the entrance
+    and the player callbacks; TYPE_33_WAIT starts waiting, TYPE_33_SCE (with
+    EM_TYPE_SCE_FLG and EM_TYPE_LOW_PRIO_FLG) the scenario, others the entrance
 
     pEm       enemy work
     Kan       joint motion table pointer
@@ -136,7 +286,7 @@ static VOID Em33_Mv_tojo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     Kan       joint motion table pointer
     Seq       sequence table pointer
     Rate      amount taken off Timer0
-    returns   high half of the current sequence word
+    returns   current frame word >> EM33_SEQ_TOJO_SFT
  */
 static ULONG Mv_tojo20_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, SHORT Rate);
 
@@ -233,7 +383,7 @@ static VOID Mv_turn_ck(ENEMY_WORK* pEm);
 static VOID Em33_Mv_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    starts an arm swing and sets Routine_2 to 1; unless Routine_3 is set
+    starts an arm swing and sets Routine_2 to EM33_ATCK_SWING; unless Routine_3 is set
     (follow-up swing), picks the arm on the player's side and rolls (4 in
     16, in Timer1) whether a follow-up may be tried
 
@@ -245,7 +395,7 @@ static VOID Em33_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     runs the swing with arm hit and spark tests; if a follow-up was rolled,
-    on sequence flag 0x20000 either chains one swing with the other arm or
+    on EM33_SEQ_EVENT2 either chains one swing with the other arm or
     sets Turn_on; when the swing ends sets the arm's cooldown (not with
     Turn_on) and No_jump and returns to walking, unless the turn or kill
     check switches routine
@@ -257,7 +407,7 @@ static VOID Em33_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    on sequence flag 0x1000000, if the part hits the room collision inside a
+    on EM33_SEQ_ARM_SPARK, if the part hits the room collision inside a
     fixed X/Z box, plays a sound and spawns type 6 effects on parts
     no-1..no+1
 
@@ -307,7 +457,7 @@ static VOID Em33_Mv_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_Mv_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    combo swings: while sequence bits 16-18 hold a hit number other than
+    combo swings: while EM33_SEQ_HIT_MASK bits hold a hit number other than
     the last one that landed, tests that hit, with sound and blood on a hit;
     the first 4 frames spray blood from part 9; runs the spark test
     every frame; goes on to Em33_Mv_combo20 when the motion ends
@@ -350,7 +500,7 @@ static VOID Em33_Mv_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab kill: binds the player in Routine_0 6, sets game over, and plays
+    grab kill: binds the player in PL_R0_EM_DIE, sets game over, and plays
     it out with blood and part darkening driven by the sequence flags
 
     pEm       enemy work
@@ -389,7 +539,7 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     plays motion 1 until the summed |Spd_x| passes 1/16 of the player's
-    distance from (5000, -16600), with Type bits EM_TYPE_SCE_FLG | 0x400 set
+    distance from (5000, -16600), with Type bits EM_TYPE_SCE_FLG | TYPE_33_BIT10 set
 
     pEm       enemy work
     Kan       joint motion table pointer
@@ -446,7 +596,7 @@ static VOID Em33_Mv_yoro(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_Mv_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage routine: Em33_dmg_nml00 on Routine_2 0, else Em33_dmg_nml10;
+    damage routine: Em33_dmg_nml00 on Routine_2 RNO_INIT, else Em33_dmg_nml10;
     then the screen shake update
 
     pEm       enemy work
@@ -517,7 +667,7 @@ static VOID Em33_dmg_combo(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    for damage type 11: 3 sprays of type 4 while in Routine_0 2, otherwise
+    for damage type 11: 3 sprays of type 4 while in EM_R0_DAMAGE, otherwise
     4 of type 5
 
     pEm       enemy work
@@ -527,8 +677,7 @@ static VOID Em33_dmg_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em33_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    for damage type 14: starts the Biri_cnt sparks (15 frames in Routine_0
-    2, otherwise 45) with 2 or 3 sprays
+    for damage type 14: starts the Biri_cnt sparks (15 frames in EM_R0_DAMAGE, otherwise 45) with 2 or 3 sprays
 
     pEm       enemy work
     Kan       not used
@@ -659,7 +808,7 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     player death callback: plays the grab death on the player work with
-    vibration; on a sequence flag sprays blood, hides part 8 (and 15-18 for
+    vibration; on EM33_SEQ_EVENT sprays blood, hides part 8 (and 15-18 for
     odd player Id) and tints parts 0, 9 and 13
 
     pEm       player work
@@ -669,7 +818,7 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID Pldie_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    empty handler for Routine_0 7
+    empty handler for EM_R0_DEAD
 
     pEm       not used
     Kan       not used

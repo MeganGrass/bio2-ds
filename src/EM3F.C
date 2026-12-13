@@ -19,10 +19,10 @@
 // Routine_0 handlers
 static CODE_PTR Em3f_routine_0[4] =
 {
-    &Em3f_init,      // 0 //
-    &Em3f_main,      // 1 //
-    &Em3f_wait,      // 2 //
-    &Em3f_pose_reset // 3 //
+    &Em3f_init,      // EM_R0_INIT //
+    &Em3f_main,      // EM_R0_MOVE //
+    &Em3f_wait,      // EM3F_R0_WAIT //
+    &Em3f_pose_reset // EM3F_R0_POSE_RESET //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -33,7 +33,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
         if (pEm->Sce_free0 == 1)
         {
-            *(LONG*)&pEm->Routine_0 = 3;
+            *(LONG*)&pEm->Routine_0 = EM3F_R0_POSE_RESET;
             pEm->Sce_free0 = 0;
         }
     }
@@ -41,7 +41,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em3f_init(ENEMY_WORK* pEm)
 {
-    *(LONG*)&pEm->Routine_0 = 2;
+    *(LONG*)&pEm->Routine_0 = EM3F_R0_WAIT;
     SetMove(pEm, 0, 0, 0);
 
     JointMove(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD, 0);
@@ -65,10 +65,10 @@ static VOID Em3f_main(ENEMY_WORK* pEm)
 
     switch (pEm->Routine_1)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, 0);
         pEm->Routine_1++;
-    case 1:
+    case EM3F_R1_PLAY:
         pP_ptr = pEm->pSin_parts_ptr;
 
         if (pEm->Move_cnt < 10)
@@ -114,7 +114,7 @@ static VOID Em3f_main(ENEMY_WORK* pEm)
 
         if (JointMove(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD, 0))
         {
-            *(LONG*)&pEm->Routine_0 = 2;
+            *(LONG*)&pEm->Routine_0 = EM3F_R0_WAIT;
         }
     }
 }
@@ -129,7 +129,7 @@ static VOID Em3f_pose_reset(ENEMY_WORK* pEm)
 
     switch (pEm->Routine_1)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 59, 0);
         pP_ptr = pEm->pSin_parts_ptr;
         pP_ptr[1].Pos_y = 0x5E;
@@ -139,10 +139,10 @@ static VOID Em3f_pose_reset(ENEMY_WORK* pEm)
         pP_ptr[8].Pos_y = 0x70;
         pP_ptr[10].Pos_y = 0x70;
         pEm->Routine_1++;
-    case 1:
+    case EM3F_R1_PLAY:
         if (JointMove(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD, 0))
         {
-            *(LONG*)&pEm->Routine_0 = 2;
+            *(LONG*)&pEm->Routine_0 = EM3F_R0_WAIT;
         }
     }
 }

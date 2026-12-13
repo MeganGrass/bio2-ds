@@ -307,7 +307,7 @@ retry:
 
     Mode = Old_mode;
 
-    if (Mode < 2)
+    if (Mode < CD_READ_PRE_VSYNC)
     {
         pCd->Fsum = floc[File_no].sum;
         pCd->Fsize = floc[File_no].size;
@@ -315,7 +315,7 @@ retry:
     }
     else
     {
-        Mode -= 2;
+        Mode -= CD_READ_PRE_VSYNC;
     }
 
     Cd_time_out = 0;
@@ -382,7 +382,7 @@ retry:
             }
         }
 
-        if (Mode != 0)
+        if (Mode != CD_READ_VSYNC)
         {
             Task_sleep(1);
         }
@@ -415,7 +415,7 @@ ULONG Cd_read_s(ULONG File_no, ULONG Mode, ULONG* Address, ULONG Vab_id, UCHAR* 
 retry:
 
     {
-        if (Old_mode == 0)
+        if (Old_mode == CD_STREAM_FILE)
         {
             pCd->Fsum = floc[File_no].sum;
             pCd->Fsize = floc[File_no].size;

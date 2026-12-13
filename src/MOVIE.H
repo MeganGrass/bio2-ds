@@ -13,11 +13,14 @@
 #define MOVIE_H
 
 #include "TYPES.H"
+#include "VIDEO.H"
+#include "INPUT\PAD_DEF.H"
 
-#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 #define CAPTION_NONE        0xFF        // Caption_id of a movie without subtitles
 #define CAPTION_RAW         0x80        // Caption_id bit: the caption file is not compressed
 #define CAPTION_INDEX       0x7F        // Caption_id bits that index Caption_list
+
+#if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
 #ifdef LOCALE_DE_DE
 #define CAPTION_WORK_OFS    0xCDC0      // caption memory offset from the work base, before the run-level buffer sizes
 #else
@@ -28,7 +31,47 @@
 #define CAPTION_WH_RAW      0x00200100  // VRAM w | (h << 16) of an uncompressed image
 #define CAPTION_WH          0x00200180  // VRAM w | (h << 16) of a decompressed image
 #define CAPTION_TBL_END     0xFFFF      // Start_frame that ends a table
+#define CAPTION_ST_DECOMP   0           // CAPTION.Decomp_end: decompressing
+#define CAPTION_ST_DRAW     1           // Decomp_end: draw into the first display buffer
+#define CAPTION_ST_DRAW2    2           // Decomp_end: draw into the second display buffer
+#define CAPTION_ST_ERASE    3           // Decomp_end: erase from the first display buffer
+#define CAPTION_ST_ERASE2   4           // Decomp_end: erase from the second display buffer
+#define CAPTION_ST_NEXT     5           // Decomp_end: advance to the next subtitle
+#define CaptionEraseNo(st)  ((st) - CAPTION_ST_ERASE)  // CAPTION_ST_* from ERASE up, counted from 0
 #endif
+
+#define MOVIE_CANCEL_NONE       0       // MOVIE_TBL.Cancel: the movie cannot be skipped
+#define MOVIE_CANCEL_PAD        (PAD_START | PAD_SELECT | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE)  // Cancel: skippable (only non-zero is tested; START skips)
+
+#define MOVIE_RGB16             0       // Isrgb24: 16-bit picture
+#define MOVIE_RGB24             1       // Isrgb24: 24-bit picture
+
+#define MOVIE_WORK_FRAME0       0       // MOVIE_TBL.Work_top: work buffers at MOVIE_FRAME_BUF0
+#define MOVIE_WORK_FRAME1       1       // Work_top: at MOVIE_FRAME_BUF1
+#define MOVIE_WORK_FREE         2       // Work_top: at G.pFree_work
+
+#define MOVIE_SAVE_W            (SCREEN_X_RGB24 - SCREEN_X)   // VRAM width a 24-bit picture covers right of the screen
+#define MOVIE_SAVE_W2           32                            // width of the second saved piece (MOVIE_ATTR_SPLIT_SAVE)
+#define MovieSaveSize(w, h)     ((w) * (h) * 2 + 16)          // bytes to save a w x h VRAM area, plus room to align to 16
+
+#define MOVIE_ATTR_BG_OFF       0x1     // Attribute: BG_MODE_NONE while playing, BG_MODE_ROOM after
+#define MOVIE_ATTR_INHERIT      0x2     // Attribute: inherit the previous movie's skip; START skips from the first frame
+#define MOVIE_ATTR_SPLIT_SAVE   0x4     // Attribute: save the VRAM under the movie in two pieces
+#define MOVIE_ATTR_OVER_GAME    0x8     // Attribute: play over the game screen
+#define MOVIE_ATTR_END_BLACK    0x40    // Attribute: black background after
+#define MOVIE_ATTR_END_WHITE    0x80    // Attribute: white background after
+#define MOVIE_ATTR_RL_DOUBLE    0x100   // Attribute: two run-level buffers
+
+#define VM_RNO_INIT             0       // VM_WORK.Rno: Movie_init
+#define VM_RNO_MAIN             1       // VM_WORK.Rno: Movie_main
+#define VM_RNO_EXIT             2       // VM_WORK.Rno: Movie_exit
+
+#define VM_STATUS_OK            0       // VM_WORK.Status: the stream is open and delivering
+#define VM_STATUS_TIMEOUT       1       // VM_WORK.Status: opening or reading the stream timed out
+
+#define EOM_PLAYING             0       // VM_WORK.Eom and Play_movie result: still playing
+#define EOM_END                 1       // VM_WORK.Eom and Play_movie result: ended
+#define EOM_ABORT               2       // VM_WORK.Eom and Play_movie result: skipped or stream time-out
 
 #define MOVIE_TITLE         0           // Movie_tbl row, named after its STR file; the PAL locales add rows 18, 19 (VIRGIN_STR)
 #define MOVIE_R200          1
@@ -79,7 +122,7 @@ typedef struct CAPTION
     UCHAR* pSuper_buff;    // image uploaded to VRAM
     ULONG* pAdr;           // not used
     USHORT End_of_jimaku;  // non-zero when there is nothing more to show
-    USHORT Decomp_end;     // 0 decompressing, 1-2 drawing, 3-4 erasing, 5 advancing
+    USHORT Decomp_end;     // CAPTION_ST_*
     ULONG Decomp_size;     // pixels decompressed so far
 } CAPTION;
 
@@ -88,17 +131,14 @@ typedef struct MOVIE_TBL
     ULONG Filecode;     // floc[] index of the STR file
     USHORT N_frame;     // stream frame number at which playback ends
     USHORT Caption_id;  // Caption_list index with CAPTION_RAW, or CAPTION_NONE; only JA/TEX_PAL builds read it
-    USHORT Cancel;      // non-zero if the pad can skip the movie
+    USHORT Cancel;      // MOVIE_CANCEL_*
     USHORT Disp_w;      // display width
-    USHORT Isrgb24;     // 1 if the movie is RGB24, 0 if 16-bit
+    USHORT Isrgb24;     // MOVIE_RGB16 / MOVIE_RGB24
     USHORT pad_0e;      // padding
     ULONG Pos;          // display position, x | (y << 16)
-    USHORT Work_top;    // frame-buffer base: 0 MOVIE_FRAME_BUF0, 1 MOVIE_FRAME_BUF1, 2 G.pFree_work
+    USHORT Work_top;    // MOVIE_WORK_*
     USHORT Rl_size;     // run-level buffer size in bytes
-    USHORT Attribute;   // flags: 1 BG_MODE_NONE while playing, BG_MODE_ROOM after; 2 inherit the previous movie's skip
-                        // and allow skipping from the first frame (always in the Japanese build); 4 save the VRAM in
-                        // two pieces; 8 play over the game screen; 0x40 black / 0x80 white background after;
-                        // 0x100 two run-level buffers
+    USHORT Attribute;   // MOVIE_ATTR_* (the Japanese build skips from the first frame without INHERIT)
     USHORT Volume;      // percent of Volume_Bgm; the Japanese build uses it as the volume itself
     USHORT Free;        // start sector offset in units of MOVIE_FREE_UNIT sectors
     USHORT pad_1e;      // padding
@@ -110,17 +150,17 @@ typedef struct VM_WORK
     ULONG* pImage_buff;     // decoded MDEC image output buffer
     USHORT End_frame;       // last frame of the movie
     USHORT Movie_volume;    // playback volume: table Volume scaled by Volume_Bgm (not in the Japanese build)
-    UCHAR Rno;              // state: 0 init, 1 main, 2 exit
+    UCHAR Rno;              // state: VM_RNO_*
     UCHAR Cbuf_id;          // Rl_buff selector
     USHORT Movie_w;         // display width
     UCHAR Movie_sync;       // cleared by Init_movie_work, set by Mdec_callback after a frame's last strip
-    UCHAR Status;           // 1 if opening or reading the stream timed out
-    UCHAR Eom;              // 0 playing, 1 ended, 2 cancelled or stream time-out
+    UCHAR Status;           // VM_STATUS_*
+    UCHAR Eom;              // EOM_*
     UCHAR Free0;            // Movie_exit step
     USHORT Frame;           // current frame counter
     USHORT Volume;          // not used
     ULONG Start_sector;     // stream start sector
-    USHORT Movie_cancel;    // skip-enable flag, copied from MOVIE_TBL.Cancel
+    USHORT Movie_cancel;    // MOVIE_CANCEL_*, copied from MOVIE_TBL.Cancel
 } VM_WORK;
 
 typedef struct VM_DISP
@@ -135,8 +175,8 @@ typedef struct VM_DISP
     USHORT Size;           // decoded strip size, in words
     USHORT Count;          // strips uploaded so far
     USHORT Loop;           // strips per frame
-    USHORT Attribute;      // MOVIE_TBL.Attribute; a skip sets 0x40 and clears 0x80
-    USHORT Isrgb24;        // 1 if the movie is RGB24, 0 if 16-bit
+    USHORT Attribute;      // MOVIE_TBL.Attribute; a skip sets END_BLACK and clears END_WHITE
+    USHORT Isrgb24;        // MOVIE_RGB16 / MOVIE_RGB24
 } VM_DISP;
 
 typedef struct VM_FRAME
@@ -151,8 +191,9 @@ typedef struct VM_FRAME
     prepares playback of a movie: picks the work-buffer base, sets the display
     fields from Movie_tbl, resets Vm_work, sets SYS_MOVIE (clears
     SYS_MOVIE_UPDATE) and clears the vibration queues. For a movie with
-    Attribute flag 2 after a cancelled one (Eom 2), the movie is marked ended:
-    skipped without flag 8, else opened but ended after its first main frame.
+    MOVIE_ATTR_INHERIT after an aborted one (EOM_ABORT), the movie is marked
+    ended: skipped without MOVIE_ATTR_OVER_GAME, else opened but ended after
+    its first main frame.
 
     Id    Movie_tbl row, MOVIE_*
  */
@@ -160,7 +201,7 @@ VOID Init_movie_work(ULONG Id);
 
 /*
     runs the movie state machine (Vm_work.Rno: init, main, exit) until Rno
-    reaches 2 or more; a call made with Rno already there runs one handler
+    reaches VM_RNO_EXIT or more; a call made with Rno already there runs one handler
     pass. The draw buffer flips after any pass that leaves Vm_work.Frame nonzero
  */
 VOID Movie(VOID);
@@ -169,10 +210,10 @@ VOID Movie(VOID);
 
 /*
     init state: sets the movie volume and opens the stream, then advances to the
-    main state. With Attribute flag 8 and an RGB24 movie the VRAM under it is
-    saved first. Without flag 8, flag 1 turns fade 0 off and sets BG_MODE_NONE.
-    Goes to the exit state through Movie_end on a stream time-out or (without
-    flag 8) if Vm_work.Eom is already set. Starts the subtitles (Caption_set) in
+    main state. With MOVIE_ATTR_OVER_GAME and an RGB24 movie the VRAM under it
+    is saved first. Without it, MOVIE_ATTR_BG_OFF turns fade 0 off and sets
+    BG_MODE_NONE. Goes to the exit state through Movie_end on a stream time-out
+    or (without MOVIE_ATTR_OVER_GAME) if Vm_work.Eom is already set. Starts the subtitles (Caption_set) in
     the builds that have them.
  */
 static VOID Movie_init(VOID);
@@ -181,7 +222,7 @@ static VOID Movie_init(VOID);
     main state: decodes and displays one stream frame, clearing the target VRAM
     on the first frames (the first also starts the XA audio, except for
     MOVIE_R704_2). START skips a movie with Movie_cancel set, from frame 61 or,
-    with Attribute flag 2, from the first (Japanese build: always from the
+    with MOVIE_ATTR_INHERIT, from the first (Japanese build: always from the
     first). On end, skip or time-out it sets Vm_work.Eom and, on an odd frame,
     advances to the exit state and calls Movie_end
  */
@@ -189,18 +230,19 @@ static VOID Movie_main(VOID);
 
 /*
     closes the stream and sets the background for after the movie from the
-    Attribute flags (1 mode 0, 0x40 black, 0x80 white). A 16-bit movie with flag
-    8 also sets mode 0 and BG_CHG_REDRAW; any other movie resets G.Movie_Isrgb24
+    Attribute flags (BG_OFF: BG_MODE_ROOM, END_BLACK, END_WHITE). A 16-bit movie
+    with MOVIE_ATTR_OVER_GAME also sets BG_MODE_ROOM and BG_CHG_REDRAW; any other movie resets G.Movie_Isrgb24
     and Vm_work.Movie_w to 16-bit, 320 wide, which Movie applies while
-    SYS_MOVIE_UPDATE is set (set here without flag 8)
+    SYS_MOVIE_UPDATE is set (set here without MOVIE_ATTR_OVER_GAME)
  */
 static VOID Movie_end(VOID);
 
 /*
     exit state, one Vm_work.Free0 step per call, ending by clearing SYS_MOVIE.
-    Flag 8, RGB24: step 0 restores the saved VRAM (two pieces with flag 4) and
-    redraws the background, step 1 clears Main.Bg_chg_flg. Flag 8, 16-bit: step
-    1's clearing at once. Without flag 8: step 1 clears SYS_MOVIE_UPDATE
+    MOVIE_ATTR_OVER_GAME, RGB24: step 0 restores the saved VRAM (two pieces with
+    MOVIE_ATTR_SPLIT_SAVE) and redraws the background, step 1 clears
+    Main.Bg_chg_flg. OVER_GAME, 16-bit: step 1's clearing at once. Without it:
+    step 1 clears SYS_MOVIE_UPDATE
  */
 static VOID Movie_exit(VOID);
 
@@ -218,7 +260,7 @@ ULONG Open_movie(ULONG Movie_id);
 /*
     decodes and displays the next stream frame
 
-    returns   0 while playing, 1 at end of movie, 2 on stream time-out
+    returns   EOM_PLAYING, EOM_END at end of movie, EOM_ABORT on stream time-out
  */
 ULONG Play_movie(VOID);
 

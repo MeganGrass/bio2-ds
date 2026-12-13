@@ -14,6 +14,7 @@
 
 #include "TYPES.H"
 
+#include "EM\EM_BE.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
 #include "SCE1.H"
@@ -31,6 +32,9 @@
 #define PLDIE_EM     Pldie_Em134
 #endif
 
+#define TYPE_34_1ST_FORM  0    // Id 0x34 spawn Type: first form
+#define TYPE_34_2ND_FORM  3    // Type stored for any nonzero spawn value (rooms use 2 and 3): second form, no random jumps
+
 #define EM34_PARTS_BE_HEAD_GONE  0x4000    // part 26 Be_flg: PARTS_BE_NO_DRAW, drawn by Em34_after instead
 
 #define EM34_EF_DM_REACT       0x0001  // EM34_FREE.Etc_flg: Dm_timer0 / Dm_cnt are counting down (EM_MAIN)
@@ -46,6 +50,118 @@
 #define EM34_EF_DM_POSE        0x0400  // the Em34_dm00 stagger is playing; Em34_Damage_33 continues it instead of a new reaction
 #define EM34_EF_EYE_FIXED      0x0800  // death pose fixed the eye targets; EM_MAIN stops the random eye wander
 #define EM34_EF_ATK_FULL       0x1000  // box 0 keeps its size; EM_MAIN does not grow it
+
+#define EM34_SEQ_EVENT         0x00010000  // frame word: trigger frame (hit test or footfall, by handler)
+
+#define EM34_SCE_APPEAR    0x0001  // Sce_free0, set by the script: Em34_mv0d appears
+#define EM34_SCE_2ND_FORM  0x0002  // set by the overlay, read by the room: second form
+#define EM34_SCE_DYING     0x0004  // set by Em34_die00, read by the room
+#define EM34_SCE_CHANGED   0x0008  // set by Em34_mv00 when the change of form ends, read by the room
+#define EM34_SCE_RESUME    0x0010  // set by the script: Em34_mv00 goes to mv03
+
+#define EM34_R1_CHANGE              0   // ENEMY_WORK.Routine_1 of EM_R0_MOVE (Em34_mv_type00): change to the second form
+#define EM34_R1_WALK                1   // first form walk
+#define EM34_R1_SWIPE               2   // arm swipe
+#define EM34_R1_CHASE               3   // second form walk
+#define EM34_R1_CHARGE              4   // charge
+#define EM34_R1_LEAP                5   // leap at the player
+#define EM34_R1_LAND                6   // landing
+#define EM34_R1_WALL_JUMP           7   // jump off a wall
+#define EM34_R1_BACK_OFF            8   // back off
+#define EM34_R1_MOT10               9   // play motion 10
+#define EM34_R1_MOT18               10  // play motion 18
+#define EM34_R1_JUMP                11  // jump
+#define EM34_R1_WINDUP              12  // two motions, then jump or leap
+#define EM34_R1_APPEAR              13  // first appearance
+#define EM34_R1_ATCK                14  // single attack
+#define EM34_R1_GRAB                15  // grab
+#define EM34_R1_POINT_JUMP          16  // jump to a listed point
+#define EM34_R1_LEDGE_JUMP          17  // lower jump to a listed point
+
+#define EM34_CHANGE_FALL            1   // Routine_2 of Em34_mv00: motion 11
+#define EM34_CHANGE_SWELL_SETUP     2   // start the swelling
+#define EM34_CHANGE_SWELL           3   // swelling
+#define EM34_CHANGE_MORPH_SETUP     4   // start the morph
+#define EM34_CHANGE_MORPH           5   // morphing
+#define EM34_CHANGE_ROAR_SETUP      6   // start motion 10
+#define EM34_CHANGE_ROAR            7   // motion 10
+#define EM34_CHANGE_IDLE_SETUP      8   // start motion 5
+#define EM34_CHANGE_IDLE            9   // wait for EM34_SCE_RESUME
+
+#define EM34_WALK_LOOP              1   // Routine_2 of Em34_mv01: walking
+
+#define EM34_SWIPE_ATCK             1   // Routine_2 of Em34_mv02: swiping
+#define EM34_SWIPE_FOLLOW_SETUP     2   // start the follow-up motion
+#define EM34_SWIPE_FOLLOW           3   // follow-up motion
+#define EM34_SWIPE_STAY             4   // player dead: stay
+
+#define EM34_CHASE_LOOP             1   // Routine_2 of Em34_mv03: walking
+
+#define EM34_CHARGE_LOOP            1   // Routine_2 of Em34_mv04: charging
+
+#define EM34_LEAP_LAUNCH            1   // Routine_2 of Em34_mv05 and Em34_mv10: wait for the launch frame
+#define EM34_LEAP_RISE              2   // rising
+#define EM34_LEAP_FALL_SETUP        3   // start the fall motion
+#define EM34_LEAP_FALL              4   // falling
+
+#define EM34_LAND_PLAY              1   // Routine_2 of Em34_mv06: landing motion
+#define EM34_LAND_END               2   // leave
+
+#define EM34_WALL_TURN              1   // Routine_2 of Em34_mv07: turn along the wall
+#define EM34_WALL_FALL              2   // fall
+
+#define EM34_BACK_LOOP              1   // Routine_2 of Em34_mv08: backing away
+
+#define EM34_MOT10_PLAY             1   // Routine_2 of Em34_mv09: playing
+
+#define EM34_MOT18_PLAY             1   // Routine_2 of Em34_mv0a: playing
+
+#define EM34_JUMP_LAUNCH            1   // Routine_2 of Em34_mv0b: wait for the launch frame
+#define EM34_JUMP_RISE              2   // rising
+#define EM34_JUMP_AIR               3   // in the air
+#define EM34_JUMP_BRAKE             4   // brake after landing
+
+#define EM34_WINDUP_FIRST           1   // Routine_2 of Em34_mv0c: first motion
+#define EM34_WINDUP_SECOND          2   // second motion
+#define EM34_WINDUP_LEAP            3   // jump or leap
+
+#define EM34_APPEAR_SHOW            1   // Routine_2 of Em34_mv0d: shown
+#define EM34_APPEAR_DROP            2   // drop
+#define EM34_APPEAR_LAND            3   // landing motion
+#define EM34_APPEAR_STAND_SETUP     4   // start motion 9
+#define EM34_APPEAR_STAND           5   // motion 9
+#define EM34_APPEAR_END             6   // to the walk
+
+#define EM34_ATCK_PLAY              1   // Routine_2 of Em34_mv0e: attacking
+
+#define EM34_GRAB_HOLD              1   // Routine_2 of Em34_mv0f: holding the player
+
+#define EM34_DM_STAGGER             1   // Routine_2 of Em34_dm00: staggering
+
+#define EM34_DIE_TWITCH             1   // Routine_2 of Em34_die00: motion 17
+#define EM34_DIE_MELT               2   // melting
+#define EM34_DIE_END                3   // finished
+
+#define EM34_PLDIE_SWIPE_R          0   // player Routine_1 of PL_R0_EM_DIE: right arm swipe
+#define EM34_PLDIE_SWIPE_L          1   // left arm swipe
+#define EM34_PLDIE_GRAB             2   // grab
+
+#define EM34_PLDM_HOLD              1   // player Routine_2 of Em34_pldm00: grabbed
+#define EM34_PLDM_THRASH            2   // shaken
+#define EM34_PLDM_DROP_SETUP        3   // start motion 2
+#define EM34_PLDM_DROP              4   // motion 2
+#define EM34_PLDM_UP_SETUP          5   // start motion 6
+#define EM34_PLDM_UP                6   // motion 6 backwards
+
+#define EM34_PLDIE_SWIPE_FALL       1   // player Routine_2 of Em34_pldie00: motion playing
+#define EM34_PLDIE_SWIPE_DONE       2   // empty
+
+#define EM34_PLDIE_GRAB_HOLD        1   // player Routine_2 of Em34_pldie01: grabbed
+#define EM34_PLDIE_GRAB_THRASH      2   // shaken
+#define EM34_PLDIE_GRAB_DROP_SETUP  3   // start motion 2
+#define EM34_PLDIE_GRAB_DROP        4   // motion 2
+#define EM34_PLDIE_GRAB_SLUMP       5   // rest of motion 2
+#define EM34_PLDIE_GRAB_END         6   // empty
 
 typedef struct EM34_FREE
 {
@@ -101,7 +217,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em34_after(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 0: sets life, timers, collision boxes, eyes, shadow, the player
+    EM_R0_INIT: sets life, timers, collision boxes, eyes, shadow, the player
     damage handlers and the vertex-blend buffers. spawn Type 0 is the first form,
     waiting in Em34_mv0d (Type becomes 0x4000); any other Type becomes Type 3, the
     second form, in Em34_mv04 with Life 700 (500 easy)
@@ -113,7 +229,7 @@ static VOID Em34_after(ENEMY_WORK* pEm);
 static VOID Em34_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 1: dispatches by Type & 0x3F through Em34_Move_type. then, if a
+    EM_R0_MOVE: dispatches by Type & 0x3F through Em34_Move_type. then, if a
     death deferred by Em34_die00 is pending and the jump has landed (JUMP_SWAPPED
     set, JUMP_PEND clear), switches to the death routine
 
@@ -203,7 +319,7 @@ static VOID Em34_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     counters, picks the single attack (mv0e), grab (mv0f), leap (mv05, or mv0c while
     the player's Routine_1 is PL_R1_MV_AIM), charge (mv04), listed-point jump (mv10)
     or, with the player dead and close, mv0a. on the ledge (EM34_EF_ON_LEDGE) it
-    picks only the leap, the jump (mv0b, Tj_r 5) or mv10 as Routine_1 17
+    picks only the leap, the jump (mv0b, Tj_r 5) or mv10 as EM34_R1_LEDGE_JUMP
 
     pEm  enemy work
  */
@@ -372,8 +488,8 @@ static VOID Em34_mv0c_br(ENEMY_WORK* pEm);
 
 /*
     plays two motions (the second for 31 frames); then jumps (mv0b, Tj_r 4) if the
-    player is outside the 0x400 turn window, else enters the leap (mv05) at its
-    sub-step 1
+    player is outside the 0x400 turn window, else enters the leap (mv05) at
+    EM34_LEAP_LAUNCH
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -443,7 +559,7 @@ static VOID Em34_mv10_br(ENEMY_WORK* pEm);
 
 /*
     jump to a point of Em34_mv10_pos picked at random from those Em34_pos_set
-    listed (Routine_1 17 jumps lower than 16), then fall and land into mv06
+    listed (EM34_R1_LEDGE_JUMP jumps lower than EM34_R1_POINT_JUMP), then fall and land into mv06
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -453,7 +569,7 @@ static VOID Em34_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     tints the end part of an arm chain (part 19 - Flg * 5): PARTS_BE_COLOR_PLUS with
-    Color1 0x40 and Color2 0x30. declared INT but returns no value
+    Color1 RGB(64, 0, 0) and Color2 RGB(48, 0, 0). declared INT but returns no value
 
     pEm  enemy work
     Flg  arm, 0 right (part 19), 1 left (part 14)
@@ -504,7 +620,7 @@ static VOID Em34_spdm(ENEMY_WORK* pEm);
 static VOID Em34_mgdm(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 2: Em34_Damage_33 while Type bit 0 is clear, else Em34_Damage_34.
+    EM_R0_DAMAGE: Em34_Damage_33 while Type bit 0 is clear, else Em34_Damage_34.
     Routine_1 holds the weapon id
 
     pEm  enemy work
@@ -556,7 +672,7 @@ static VOID Em34_Damage_34(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em34_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 3: runs Em34_die00
+    EM_R0_DIE: runs Em34_die00
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -578,7 +694,7 @@ static VOID Em34_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em34_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 4: calls Pldamage_Em34_tbl[Routine_1] with this enemy's work
+    EM_R0_SCENARIO: calls Pldamage_Em34_tbl[Routine_1] with this enemy's work
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -596,7 +712,7 @@ static VOID Em34_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em34_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 7: does nothing
+    EM_R0_DEAD: does nothing
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -645,10 +761,10 @@ static VOID Em34_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player death from an arm swipe (Routine_1 is the arm, 0 right, 1 left): blood
+    player death from an arm swipe (Routine_1 EM34_PLDIE_SWIPE_R or EM34_PLDIE_SWIPE_L): blood
     effects and vibration while the death motion plays. also tints part 0
-    (Routine_1 0) or part 1. for Routine_1 0 the player's part 8 is also re-parented
-    to part 18 of G.pEnemy[2] and given Be_flg bit 0x4000
+    (EM34_PLDIE_SWIPE_R) or part 1. for EM34_PLDIE_SWIPE_R the player's part 8 is also re-parented
+    to part 18 of G.pEnemy[2] and given PARTS_BE_NO_DRAW
 
     pEm  the player
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr

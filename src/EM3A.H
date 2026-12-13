@@ -37,8 +37,81 @@
 #define EM3A_PARTS_BE_HIDDEN      (1UL << 14)    // part not drawn
 #define EM3A_PARTS_BE_RYU         (1UL << 4)     // drawn with the Ryu_Parts sorts, Parts_ryu runs
 
+#define TYPE_3A_NO_ESC  (1 << 0)    // Id 0x3A Type bit 0: Ck_esc_set does not switch to the escape turn; no room sets it
+#define TYPE_3A_WALL    (1 << 4)    // Type bit 4: starts clinging to a wall
+
 #define EM3A_FIRE_ROW     0x7F        // Set_fire/Set_smoke Type: blood_id_tbl row
 #define EM3A_FIRE_GROUND  (1 << 7)    // Set_fire: spawn through Set_smoke at ground height
+
+#define EM3A_SEQ_FULL_SPD  0x00010000  // frame word: full Spd_x on this frame, else half
+
+#define EM3A_R1_WAIT     0   // Routine_1 of EM_R0_MOVE: stand (Em3a_Move_taiki)
+#define EM3A_R1_SELECT   1   // pick the next move (Em3a_Move_select)
+#define EM3A_R1_FLY      2   // flight (Em3a_Move_fly)
+#define EM3A_R1_GRAB     3   // grab (Em3a_Move_atck)
+#define EM3A_R1_TURN     4   // turn toward the target (Em3a_Move_turn)
+#define EM3A_R1_WALK     5   // walk (Em3a_Move_walk)
+#define EM3A_R1_ESCTURN  6   // escape turn (Em3a_Move_escturn)
+#define EM3A_R1_WALL     7   // land and cling on a wall (Em3a_Move_wall)
+#define EM3A_R1_THREAT   8   // threat display (Em3a_Move_ikaku)
+#define EM3A_R1_WALK2    9   // walk at the main player (Em3a_Move_walk2)
+#define EM3A_R1_WALLSET  10  // spawn on a wall (Em3a_Move_wallset)
+#define EM3A_R1_NEWFLY   11  // second flight pattern (Em3a_Move_newfly)
+#define EM3A_R1_WALK3    12  // walk off after landings in one spot (Em3a_Move_walk3)
+
+#define EM3A_FLY_ARC        1  // Routine_2 of the flight steps: arc or fall (Em3a_Mv_fly10, newfly10)
+#define EM3A_FLY_TOUCHDOWN  2  // hop on landing (Em3a_Mv_fly20)
+#define EM3A_FLY_REST       3  // on the ground (Em3a_Mv_fly30, newfly30)
+#define EM3A_TAKEOFF_RISE   1  // Routine_3 of Em3a_Mv_fly00: rising
+#define EM3A_TOUCHDOWN_HOP  1  // Routine_3 of Em3a_Mv_fly20: hopping
+#define EM3A_REST_COUNT     1  // Routine_3 of Em3a_Mv_fly30: pause running
+#define EM3A_SWOOP_FALL     1  // Routine_3 of Em3a_Mv_newfly10: past the apex
+#define EM3A_SWOOP_PULLUP   2  // gravity reversed
+#define EM3A_SWOOP_SINK     3  // sinking at a constant speed
+#define EM3A_LAND_RUN       1  // Routine_3 of Em3a_Mv_newfly30: running forward
+#define EM3A_LAND_PAUSE     2  // pausing
+
+#define EM3A_WAIT_COUNT      1  // Routine_2 of Em3a_Move_taiki: waiting
+#define EM3A_GRAB_HOLD       1  // Routine_2 of Em3a_Move_atck: close in and suck (Em3a_Mv_atck10)
+#define EM3A_GRAB_LETGO      2  // let go (Em3a_Mv_atck20)
+#define EM3A_HOLD_CLING      1  // Routine_3 of Em3a_Mv_atck10: clinging
+#define EM3A_LETGO_FALL      1  // Routine_3 of Em3a_Mv_atck20: falling away
+#define EM3A_LETGO_REST      2  // resting without wings
+#define EM3A_TURN_BURST_SET  1  // Routine_2 of Em3a_Move_turn: start a turning burst
+#define EM3A_TURN_BURST      2  // turning
+#define EM3A_TURN_PAUSE_SET  3  // start a pause
+#define EM3A_TURN_PAUSE      4  // pausing
+#define EM3A_WALK_STEP       1  // Routine_2 of Em3a_Move_walk and walk3: walking
+#define EM3A_ESCTURN_TURN    1  // Routine_2 of Em3a_Move_escturn: turning
+#define EM3A_WALL_CLING      1  // Routine_2 of Em3a_Move_wall and wallset: cling (wall10, wallset10)
+#define EM3A_WALL_DROP       2  // drop off (Em3a_Mv_wall20)
+#define EM3A_WALL_LANDING    1  // Routine_3 of Em3a_Mv_wall00: landing motion
+#define EM3A_CLING_WAIT      1  // Routine_3 of Em3a_Mv_wall10 and wallset10: clinging
+#define EM3A_DROP_FALL       1  // Routine_3 of Em3a_Mv_wall20: dropping
+#define EM3A_THREAT_HOVER    1  // Routine_2 of Em3a_Move_ikaku: rise and bob
+#define EM3A_THREAT_DESCEND  2  // descend
+#define EM3A_THREAT_BOB      1  // Routine_3 of Em3a_Move_ikaku: at height
+#define EM3A_WALK2_STEP      1  // Routine_2 of Em3a_Move_walk2: walking
+#define EM3A_WALK2_STOP      2  // pausing
+
+#define EM3A_BURN_FALL      1  // Routine_2 of the burning reactions: burning fall (Em3a_dmg_fire10)
+#define EM3A_BURN_GROUND    2  // burn on the ground (Em3a_dmg_fire20)
+#define EM3A_BURN_WALL      3  // drop off a wall (Em3a_dmg_fire30)
+#define EM3A_BURN_SHRINK    1  // Routine_3 of Em3a_dmg_fire20: wings shrinking
+#define EM3A_BURN_END       2  // finishing
+#define EM3A_DIE_FALL       1  // Routine_2 of the death steps: fall (Em3a_Die_nml10)
+#define EM3A_DIE_SETTLE     2  // final motion (Em3a_Die_nml20)
+#define EM3A_SETTLE_MOTION  1  // Routine_3 of Em3a_Die_nml20: motion started
+#define EM3A_DEAD_DONE      1  // Routine_1 of EM_R0_DEAD: set up
+
+#define EM3A_PLDM_START      0  // player Routine_1 in PLDAMAGE_EM: start
+#define EM3A_PLDM_HOLD_IN    1  // opening motion
+#define EM3A_PLDM_HELD       2  // held; stays until the enemy sets EM3A_PLDM_RELEASE
+#define EM3A_PLDM_RELEASE    3  // start the release motion
+#define EM3A_PLDM_RELEASING  4  // releasing, then PL_R0_MOVE
+#define EM3A_PLDM_SE_REQ     1  // player Routine_2 in PLDAMAGE_EM: play the sound once
+
+#define EM3A_MOT_AIR         4  // motion number in the air: flight, falls and threat hover
 
 typedef struct EM3A_FREE
 {
@@ -91,7 +164,7 @@ typedef struct EM3A_FREE
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 0: clears the work area, sets life (100 easy, 150 normal),
+    Routine_0 EM_R0_INIT: clears the work area, sets life (100 easy, 150 normal),
     shadow, hit box, hidden parts 13-16 and the wings, and registers
     PLDAMAGE_EM. starts waiting, or clinging to a wall when Type bit 0x10 is set
 
@@ -102,7 +175,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 1: picks the target, runs the Routine_1 move from
+    Routine_0 EM_R0_MOVE: picks the target, runs the Routine_1 move from
     Em3a_move_tbl and saves its Routine_1..3 and speeds for Em3a_dmg_nml to
     restore. ROOM_EF_05 in Room_enemy_flg holds off the grab (No_catch 60)
 
@@ -113,7 +186,7 @@ static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 0: stands for 30-61 frames (20 when Wait_short is set), then
+    EM3A_R1_WAIT: stands for 30-61 frames (20 when Wait_short is set), then
     goes to Em3a_Move_select
 
     pEm    enemy work
@@ -123,7 +196,7 @@ static VOID Em3a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 1: picks the next move. beyond 6000 from the target (or while
+    EM3A_R1_SELECT: picks the next move. beyond 6000 from the target (or while
     No_catch runs) a walk or turn with the flight attack enabled; closer, a
     turn or threat display with the mid-air grab enabled. without wings the far
     choice is walk2 and the near one a turn. Fly_type is 0 beyond 10000, 1 for
@@ -144,7 +217,7 @@ static VOID Em3a_Move_select(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Ck_esc_set(ENEMY_WORK* pEm);
 
 /*
-    Routine_1 2: runs the Routine_2 flight step from move_fly_tbl, advances the
+    EM3A_R1_FLY: runs the Routine_2 flight step from move_fly_tbl, advances the
     motion and plays its sequence sounds
 
     pEm    enemy work
@@ -154,7 +227,7 @@ static VOID Ck_esc_set(ENEMY_WORK* pEm);
 static VOID Em3a_Move_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flight Routine_2 0, take-off: rises with growing upward speed until Spd_y
+    flight step RNO_INIT, take-off: rises with growing upward speed until Spd_y
     passes the Fly_type threshold in fly_spd_tbl, then sets the forward speed
     and goes to the arc step. the first frame saves the take-off x/z and raises
     ground smoke
@@ -173,11 +246,11 @@ static VOID Em3a_Mv_fly00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Set_under_smoke(ENEMY_WORK* pEm);
 
 /*
-    flight Routine_2 1, arc with Timer0 as gravity: with Atck_ok, each frame
+    flight step EM3A_FLY_ARC, arc with Timer0 as gravity: with Atck_ok, each frame
     until a body attack connects, steers at the target and tests for one. near
     the apex it can switch to the wall move (Wall_ok and a wall contact) or
     grab the main player (Catch_ok); once falling close to the ground it goes
-    to Routine_2 2. also used by the knock-back, burning and death falls
+    to EM3A_FLY_TOUCHDOWN. also used by the knock-back, burning and death falls
 
     pEm    enemy work
     Kan    unused
@@ -186,8 +259,8 @@ static VOID Set_under_smoke(ENEMY_WORK* pEm);
 static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flight Routine_2 2, touch down: snaps to the ground, hops once more while
-    slowing forward, and goes to Routine_2 3 on the second landing
+    flight step EM3A_FLY_TOUCHDOWN, touch down: snaps to the ground, hops once more while
+    slowing forward, and goes to EM3A_FLY_REST on the second landing
 
     pEm    enemy work
     Kan    unused
@@ -196,7 +269,7 @@ static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_fly20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    flight Routine_2 3: pauses 15-30 frames on the ground, then reselects a
+    flight step EM3A_FLY_REST: pauses 15-30 frames on the ground, then reselects a
     move (walk2 if the main player is dead); the escape check runs every frame
 
     pEm    enemy work
@@ -206,7 +279,7 @@ static VOID Em3a_Mv_fly20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_fly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 3: runs the Routine_2 grab step from move_atck_tbl
+    EM3A_R1_GRAB: runs the Routine_2 grab step from move_atck_tbl
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -215,7 +288,7 @@ static VOID Em3a_Mv_fly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab Routine_2 0: starts the grab on the main player: switches the player
+    grab step RNO_INIT: starts the grab on the main player: switches the player
     to PL_R0_EM_DAMAGE with this enemy's motion data and sets the approach speed
 
     pEm    enemy work
@@ -225,7 +298,7 @@ static VOID Em3a_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab Routine_2 1: closes in during the opening motion, then clings and
+    grab step EM3A_GRAB_HOLD: closes in during the opening motion, then clings and
     bobs, taking EM3A_SUCK_DAMAGE life every fourth frame (Pl_life_down may
     scale the amount lost). the grab ends after 20 frames with a button press,
     when Timer3 (20, less EM3A_SUCK_DAMAGE per tick) runs out, or when the
@@ -238,7 +311,7 @@ static VOID Em3a_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    grab Routine_2 2: lets go, spinning while backing off and falling. after
+    grab step EM3A_GRAB_LETGO: lets go, spinning while backing off and falling. after
     landing reselects a move, waiting 30 frames first when the wings are gone,
     and holds off the next grab
 
@@ -249,7 +322,7 @@ static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 4: turns toward the target (away if it is dead) in bursts with
+    EM3A_R1_TURN: turns toward the target (away if it is dead) in bursts with
     pauses, for up to 60 frames or until facing it, then goes to newfly, or to
     walk2 without wings or with the main player dead. without wings it can also
     grab on contact
@@ -272,7 +345,7 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 5: walks for Timer0 frames (half the target distance / 50); the
+    EM3A_R1_WALK: walks for Timer0 frames (half the target distance / 50); the
     !dir test reads an uninitialised local. then advances Fly_type and goes to
     newfly, or back to move select if the target is still in the far band
     Fly_type names. Fly_type 1 ending in newfly swaps the flight attack for the
@@ -285,7 +358,7 @@ static VOID Em3a_steer_update(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 6, escape turn: turns to the quarter heading nearest to directly
+    EM3A_R1_ESCTURN, escape turn: turns to the quarter heading nearest to directly
     away from the target, then launches newfly with wall landing allowed
 
     pEm    enemy work
@@ -295,7 +368,7 @@ static VOID Em3a_Move_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_escturn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 7: runs the Routine_2 wall step from move_wall_tbl
+    EM3A_R1_WALL: runs the Routine_2 wall step from move_wall_tbl
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -304,7 +377,7 @@ static VOID Em3a_Move_escturn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wall Routine_2 0: switches to the wall hit box and plays the wall-landing
+    wall step RNO_INIT: switches to the wall hit box and plays the wall-landing
     motion. when it ends, sets EM_BE_FALLING, moves 783 forward, tilts 0x400
     onto the wall and goes to the cling step
 
@@ -315,7 +388,7 @@ static VOID Em3a_Move_wall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_wall00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wall Routine_2 1: clings to the wall for 135-165 frames or until Dmg_set is
+    wall step EM3A_WALL_CLING: clings to the wall for 135-165 frames or until Dmg_set is
     raised
 
     pEm    enemy work
@@ -325,9 +398,9 @@ static VOID Em3a_Mv_wall00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wall Routine_2 2: drops off the wall, spinning and untilting. on landing
-    restores the standing hit box and goes to the wait move, or to Routine_2 2
-    when Routine_0 is not 1 (burn-away after Em3a_dmg_fire30)
+    wall step EM3A_WALL_DROP: drops off the wall, spinning and untilting. on landing
+    restores the standing hit box and goes to the wait move, or to
+    EM3A_BURN_GROUND when Routine_0 is not EM_R0_MOVE (burn-away after Em3a_dmg_fire30)
 
     pEm    enemy work
     Kan    joint table, passed to JointMove
@@ -336,7 +409,7 @@ static VOID Em3a_Mv_wall10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 8, threat display: rises to 783 above the ground, bobs for six
+    EM3A_R1_THREAT, threat display: rises to 783 above the ground, bobs for six
     half cycles with smoke from the second on, then descends and goes to move
     select
 
@@ -347,7 +420,7 @@ static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 9: walks toward the main player along Root_ck points with random
+    EM3A_R1_WALK2: walks toward the main player along Root_ck points with random
     pauses, going to the turn move when Timer0 runs out. grabs on contact
     unless No_catch or ROOM_EF_05 in Room_enemy_flg blocks it
 
@@ -358,7 +431,7 @@ static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 10: runs the Routine_2 spawn-on-wall step from move_wallset_tbl;
+    EM3A_R1_WALLSET: runs the Routine_2 spawn-on-wall step from move_wallset_tbl;
     its last step is Em3a_Mv_wall20
 
     pEm    enemy work
@@ -368,7 +441,7 @@ static VOID Em3a_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wallset Routine_2 0: places a wall-spawned enemy: moves 783 forward and
+    wallset step RNO_INIT: places a wall-spawned enemy: moves 783 forward and
     tilts it onto the wall
 
     pEm    enemy work
@@ -378,7 +451,7 @@ static VOID Em3a_Move_wallset(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_wallset00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wallset Routine_2 1: clings until Sce_free0 is nonzero or Dmg_set is raised
+    wallset step EM3A_WALL_CLING: clings until Sce_free0 is nonzero or Dmg_set is raised
 
     pEm    enemy work
     Kan    joint table, passed to JointMove
@@ -387,7 +460,7 @@ static VOID Em3a_Mv_wallset00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_wallset10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 11: runs the second flight pattern (take-off, swoop, touch down,
+    EM3A_R1_NEWFLY: runs the second flight pattern (take-off, swoop, touch down,
     run-out) from move_newfly_tbl, advances the motion and plays its sequence
     sounds
 
@@ -398,7 +471,7 @@ static VOID Em3a_Mv_wallset10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_newfly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    newfly Routine_2 1, swoop: like Em3a_Mv_fly10, but after the apex it
+    newfly step EM3A_FLY_ARC, swoop: like Em3a_Mv_fly10, but after the apex it
     reverses gravity past the saved height Em_keep and then sinks at a constant
     speed; the height test compares Pos_y with a ground-relative value. wall
     and grab checks apply only in the first two phases
@@ -410,7 +483,7 @@ static VOID Em3a_Move_newfly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    newfly Routine_2 3: after landing, runs forward for up to 15 frames or
+    newfly step EM3A_FLY_REST: after landing, runs forward for up to 15 frames or
     until a wall, pauses, then reselects a move (walk2 if the main player is
     dead). the third landing in a row within 800 in x and z of the take-off
     point starts walk3
@@ -422,7 +495,7 @@ static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_1 12: walks with Em3a_steer_update for 450 frames, or until the
+    EM3A_R1_WALK3: walks with Em3a_steer_update for 450 frames, or until the
     target is within 1700, then returns to move select. entered from
     Em3a_Mv_newfly30 after three landings near the take-off point
 
@@ -433,7 +506,7 @@ static VOID Em3a_Mv_newfly30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Move_walk3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 2: runs the damage reaction for the damage type in Routine_1
+    Routine_0 EM_R0_DAMAGE: runs the damage reaction for the damage type in Routine_1
     (1-19) from em3a_dmg_tbl
 
     pEm    enemy work
@@ -462,7 +535,7 @@ static VOID Esc_dmg_ck(ENEMY_WORK* pEm);
 
 /*
     runs the knock-down step from dmg_ftl_tbl, advances the motion unless
-    Routine_2 is 0, and saves the speeds
+    Routine_2 is RNO_INIT, and saves the speeds
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -514,7 +587,7 @@ static VOID Em3a_dmg_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     runs the burning step from dmg_fire_tbl, advances the motion unless
-    Routine_2 is 3, and saves the speeds
+    Routine_2 is EM3A_BURN_WALL, and saves the speeds
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -585,7 +658,7 @@ static VOID Em3a_dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     runs the second burning step from dmg_fire2_tbl, advances the motion
-    unless Routine_2 is 3, and saves the speeds
+    unless Routine_2 is EM3A_BURN_WALL, and saves the speeds
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -605,7 +678,7 @@ static VOID Em3a_dmg_fire2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_dmg_fire200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 3: runs the death routine for the damage type in Routine_1
+    Routine_0 EM_R0_DIE: runs the death routine for the damage type in Routine_1
     from em3a_die_tbl and sets the enemy's dead flag
 
     pEm    enemy work
@@ -624,7 +697,7 @@ static VOID Em3a_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plain death Routine_2 0: death blood and cry; on the ground starts the
+    plain death step RNO_INIT: death blood and cry; on the ground starts the
     final motion at once, else starts a fall (leaving the wall first)
 
     pEm    enemy work
@@ -634,7 +707,7 @@ static VOID Em3a_Die_nml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plain death Routine_2 1: falls with Em3a_Mv_fly10
+    plain death step EM3A_DIE_FALL: falls with Em3a_Mv_fly10
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -643,7 +716,7 @@ static VOID Em3a_Die_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Die_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plain death Routine_2 2: snaps to the ground and plays the death motion,
+    plain death step EM3A_DIE_SETTLE: snaps to the ground and plays the death motion,
     then enters the dead state
 
     pEm    enemy work
@@ -673,7 +746,7 @@ static VOID Em3a_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Die_fire(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    burning death Routine_2 0: spawns flames, darkens parts 0-12, then starts
+    burning death step RNO_INIT: spawns flames, darkens parts 0-12, then starts
     the plain death
 
     pEm    enemy work
@@ -704,7 +777,7 @@ static VOID Em3a_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 4: does nothing
+    Routine_0 EM_R0_SCENARIO: does nothing
 
     pEm    enemy work
     Kan    unused
@@ -713,7 +786,7 @@ static VOID Em3a_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em3a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 7, dead state: the first call sets EM_BE_DYING and
+    Routine_0 EM_R0_DEAD, dead state: the first call sets EM_BE_DYING and
     EM_BE_OBJ_INTERACT and clears ROOM_EF_05 in Room_enemy_flg; every call
     updates the shadow
 
@@ -732,8 +805,8 @@ static VOID Em3a_kage_move(ENEMY_WORK* pEm);
 
 /*
     player-side handler for this enemy's grab, run with the player's work:
-    start, held (random blood and vibration) and, once the enemy sets Routine_1
-    3, the release motion that returns control. a nonzero Routine_2 plays a
+    start, held (random blood and vibration) and, once the enemy sets
+    EM3A_PLDM_RELEASE, the release motion that returns control. a nonzero Routine_2 plays a
     sound once
 
     pEm    player work (not an enemy)

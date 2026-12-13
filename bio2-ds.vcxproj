@@ -1821,13 +1821,15 @@
     <ClInclude Include="Bio2\water\MIZU_TBL.H" />
     <ClInclude Include="Bio2\msg\MSG_PROP.H" />
     <ClInclude Include="Bio2\movie\MOVIE_TBL.H" />
-    <ClInclude Include="Bio2\REGION_PAL.H" />
+    <ClInclude Include="Bio2\VIDEO.H" />
     <ClInclude Include="Bio2\msg\MSG_ASCII.H" />
     <ClInclude Include="Bio2\msg\MSG_BRANCH.H" />
     <ClInclude Include="Bio2\msg\MSG_CARD.H" />
     <ClInclude Include="Bio2\msg\MSG_DOOR.H" />
     <ClInclude Include="Bio2\msg\MSG_DOOR_EX.H" />
     <ClInclude Include="Bio2\msg\MSG_ENDING.H" />
+    <ClInclude Include="Bio2\msg\MSG_END_TBL.H" />
+    <ClInclude Include="Bio2\msg\MESS_TBL.H" />
     <ClInclude Include="Bio2\msg\MSG_MESS.H" />
     <ClInclude Include="Bio2\msg\MSG_NAMELIST.H" />
     <ClInclude Include="Bio2\msg\MSG_PC.H" />
@@ -1841,6 +1843,7 @@
     <ClInclude Include="Bio2\stage\STAGE.H" />
     <ClInclude Include="Bio2\sprite\SPR_RESULT.H" />
     <ClInclude Include="Bio2\sprite\SPR_ENDING.H" />
+    <ClInclude Include="Bio2\sprite\SPR_END_STAT.H" />
     <ClInclude Include="Bio2\sprite\SPR_TITLE.H" />
     <ClInclude Include="Bio2\lib\libsnd_private.h" />
     <ClInclude Include="Bio2\lib\libspu_private.h" />
@@ -1883,6 +1886,7 @@
     <ClInclude Include="src\EM34.H" />
     <ClInclude Include="src\EM36.H" />
     <ClInclude Include="src\EM37.H" />
+    <ClInclude Include="src\EM37_RNO.H" />
     <ClInclude Include="src\EM3A.H" />
     <ClInclude Include="src\EM3B.H" />
     <ClInclude Include="src\EM3E.H" />
@@ -2103,6 +2107,8 @@
     <ClInclude Include="Bio2\flag\FLAG_ZAPPING.H" />
     <ClInclude Include="Bio2\flag\FLAG_STATUS.H" />
     <ClInclude Include="Bio2\flag\FLAG_STOP.H" />
+    <ClInclude Include="Bio2\flag\FLAG_ANIM.H" />
+    <ClInclude Include="Bio2\flag\FLAG_SPL.H" />
     <ClInclude Include="Bio2\flag\FLAG_SYSTEM.H" />
     <ClInclude Include="src\GAME.H" />
     <ClInclude Include="Bio2\lib\DIV_CK.H" />

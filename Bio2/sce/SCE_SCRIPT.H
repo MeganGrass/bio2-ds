@@ -247,10 +247,13 @@ typedef struct SCE_RND
     UCHAR Opcode;    // opcode
 } SCE_RND;
 
+#define CUT_NO_MASK    0x7F      // CUT_CHG.Cut_no: cut number
+#define CUT_NO_BG_CHG  (1 << 7)  // CUT_CHG.Cut_no: Cut_chg then sets Main.Bg_chg_flg to BG_CHG_NONE
+
 typedef struct CUT_CHG
 {
     UCHAR Opcode;    // opcode
-    UCHAR Cut_no;    // bits 0-6: cut number; bit 7: clear Bg_chg_flg afterwards
+    UCHAR Cut_no;    // CUT_NO_MASK: cut number; CUT_NO_BG_CHG: clear Bg_chg_flg afterwards
 } CUT_CHG;
 
 typedef struct CUT_OLD
@@ -402,7 +405,7 @@ typedef struct FLR_SET
 {
     UCHAR Opcode;    // opcode
     UCHAR Flr_no;    // floor entry number
-    UCHAR OnOff;     // 1 clears bit 7 of the entry's flag word, any other value sets it
+    UCHAR OnOff;     // 1 clears FLOOR_REC_OFF in the entry's flag word, any other value sets it
 } FLR_SET;
 
 typedef struct DIR_CK
@@ -522,6 +525,8 @@ typedef struct PLC_FLG
     USHORT Num;        // value to set/OR/XOR into Sce_flg
 } PLC_FLG;
 
+#define EM_SET_FLG_NONE  0xFF  // SCE_EM_SET.Em_set_flg: the spawn check tests no flag
+
 typedef struct SCE_EM_SET1
 {
     UCHAR Opcode;        // opcode; SCE_EM_SET without Rnd_flg and Nop1
@@ -532,13 +537,13 @@ typedef struct SCE_EM_SET1
     UCHAR nFloor;        // floor number
     UCHAR Sound_flg;     // stored as the enemy's Se_type
     UCHAR Model_type;    // stored as the enemy's Model_type, MODEL_TYPE_*
-    UCHAR Em_set_flg;    // bit in the enemy flag array that blocks the spawn when set; 0xFF = none
+    UCHAR Em_set_flg;    // bit in the enemy flag array that blocks the spawn when set; EM_SET_FLG_NONE = none
     SHORT Pos_x;         // spawn position x
     SHORT Pos_y;         // spawn position y
     SHORT Pos_z;         // spawn position z
     SHORT Cdir_y;        // spawn direction
-    SHORT Motion;        // stored as the enemy's Timer0
-    SHORT Ctr_flg;       // stored as the enemy's Timer1
+    SHORT Motion;        // stored as Timer0; nonzero: Em_init_move starts motion (low byte) in PL_R0_SCENARIO, Routine_1 (high byte) - 1
+    SHORT Ctr_flg;       // stored as Timer1; with a nonzero Motion, the Sce_flg of that scripted motion
 } SCE_EM_SET1;
 
 typedef struct SCE_EM_SET
@@ -551,14 +556,14 @@ typedef struct SCE_EM_SET
     UCHAR nFloor;        // floor number
     UCHAR Sound_flg;     // stored as the enemy's Se_type
     UCHAR Model_type;    // stored as the enemy's Model_type, MODEL_TYPE_*
-    UCHAR Em_set_flg;    // bit in the enemy flag array that blocks the spawn when set; 0xFF = none
+    UCHAR Em_set_flg;    // bit in the enemy flag array that blocks the spawn when set; EM_SET_FLG_NONE = none
     SHORT Pos_x;         // spawn position x
     SHORT Pos_y;         // spawn position y
     SHORT Pos_z;         // spawn position z
     SHORT Cdir_y;        // spawn direction
-    SHORT Motion;        // stored as the enemy's Timer0
-    SHORT Ctr_flg;       // stored as the enemy's Timer1
-    UCHAR Rnd_flg;       // spawn chance in percent; Sce_em_set2 only
+    SHORT Motion;        // stored as Timer0; nonzero: Em_init_move starts motion (low byte) in PL_R0_SCENARIO, Routine_1 (high byte) - 1
+    SHORT Ctr_flg;       // stored as Timer1; with a nonzero Motion, the Sce_flg of that scripted motion
+    UCHAR Rnd_flg;       // spawn chance in percent, Sce_em_set2 only; 0 or 100 in the records, EB rooms overwrite it (offset 0x16) with Work_copy
     UCHAR Nop1;          // not read; Sce_em_set2 only
 } SCE_EM_SET;
 
@@ -587,6 +592,10 @@ typedef struct AOT_ON
     UCHAR Opcode;    // opcode
     UCHAR Aot;       // AOT slot number
 } AOT_ON;
+
+#define ON_KIND_MASK      0xC0  // SUPER_SET/SUPER_ON.Work_type, OBJ_MODEL_SET parent: owner kind, ON_WORLD .. ON_OM
+#define ON_NO_MASK        0x3F  // SUPER_SET/SUPER_ON.Work_type, OBJ_MODEL_SET parent: enemy or object number
+#define ON_PARTS_NO_MASK  0x7F  // SUPER_SET/SUPER_ON.Work_no: part index, without ON_PARTS
 
 typedef struct SUPER_SET
 {
@@ -1041,11 +1050,11 @@ typedef struct SCE_PARTS_BOMB
     UCHAR Poly_R;    // Poly_rgb byte 0
     UCHAR Poly_G;    // Poly_rgb byte 1
     UCHAR Poly_B;    // Poly_rgb byte 2
-    SHORT Free0;     // part Free[0]
-    SHORT Free2;     // part Free[2]
-    SHORT Free6;     // part Free[6]
-    SHORT Free1;     // part Free[1]
-    SHORT Free3;     // part Free[3]
+    SHORT Free0;     // PartsBomb V0_x of the part
+    SHORT Free2;     // PartsBomb V0_z of the part
+    SHORT Free6;     // PartsBomb Gxz of the part
+    SHORT Free1;     // PartsBomb V0_y of the part
+    SHORT Free3;     // PartsBomb G of the part
 } SCE_PARTS_BOMB;
 
 typedef struct SCE_PARTS_DOWN

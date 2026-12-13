@@ -20,7 +20,7 @@
 #include "ROOM\ROOM.H"
 #include "STAGE\STAGE.H"
 
-// initial save data of a new game of Claire, scenario A (INIT_DATA_CLAIRE_A): record 2 of INIT_TBL.DAT, members not listed are 0
+// initial save data of a new game of Claire, scenario A (SAV_DATA_CLAIRE_A): record 2 of INIT_TBL.DAT, members not listed are 0
 SAVE_DATA Sav_claire_a =
 {
     {                                       // Card_head

@@ -22,6 +22,7 @@
 #include "OMA.H"
 #include "ROOM.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "SCE\SCE_OM.H"
@@ -150,18 +151,18 @@ check_entry:
                 } while (0);
             } while (0);
             Ang -= pEm->Cdir_y;
-            Ang &= 0xFFF;
+            Ang &= ANGLE_MASK;
             if ((Ang & 0xC00) == 0xC00)
             {
-                Ang = 0x1000 - Ang;
+                Ang = ANGLE_360 - Ang;
             }
-            else if ((Ang & 0x800) != 0)
+            else if ((Ang & ANGLE_180) != 0)
             {
-                Ang -= 0x800;
+                Ang -= ANGLE_180;
             }
-            else if ((Ang & 0x400) != 0)
+            else if ((Ang & ANGLE_90) != 0)
             {
-                Ang = 0x800 - Ang;
+                Ang = ANGLE_180 - Ang;
             }
             Pos_z = pEm->Atd[0].D;
             R = pEm->Atd[0].W;
@@ -1463,12 +1464,12 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
 
     pEm->Routine_1 = PL_R1_MV_STAIRS;
 
-    if (pEm->Routine_0 == 4)
+    if (pEm->Routine_0 == PL_R0_SCENARIO)
     {
-        pEm->Routine_1 = 26;
+        pEm->Routine_1 = PL_R1_SCE_STAIRS;
     }
 
-    pEm->Routine_2 = 0;
+    pEm->Routine_2 = RNO_INIT;
     pEm->Timer1 = Rise - 1;     // floor levels to climb - 1
     pEm->Timer2 = 0;            // set to 1 below when the end entered is the high end (descending)
 
@@ -1476,7 +1477,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
     {
         if (pEm->Atd[0].Z - pT_xz->Z < (pT_xz->D >> 1))
         {
-            pEm->Timer0 = 0xC00;
+            pEm->Timer0 = ANGLE_270;
             if ((Flags & (SCA_STAIRS_SIGN >> SCA_STAIRS_SHIFT)) != 0)
             {
                 pEm->Timer2 = 1;
@@ -1485,7 +1486,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
         }
         else
         {
-            pEm->Timer0 = 0x400;
+            pEm->Timer0 = ANGLE_90;
             if ((Flags & (SCA_STAIRS_SIGN >> SCA_STAIRS_SHIFT)) == 0)
             {
                 pEm->Timer2 = 1;
@@ -1506,7 +1507,7 @@ ULONG Sca_hit_stairs(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz)
         }
         else
         {
-            pEm->Timer0 = 0x800;
+            pEm->Timer0 = ANGLE_180;
             if ((Flags & (SCA_STAIRS_SIGN >> SCA_STAIRS_SHIFT)) == 0)
             {
                 pEm->Timer2 = 1;

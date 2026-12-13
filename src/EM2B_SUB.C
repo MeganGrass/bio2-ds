@@ -43,7 +43,7 @@ static VOID Em2b_parts_fly_init(ENEMY_WORK* pEm)
         pP_fly = &Parts_fly[i];
         pParts = pEm->pSin_parts_ptr + pP_fly->Parts_no;
 
-        pParts->Be_flg |= 0x40;
+        pParts->Be_flg |= PARTS_BE_KEEP_WORKM;
 
         pP_fly->Dir_y = Rnd() << 4;
         pP_fly->Spd += (SCHAR)Rnd() / 2;
@@ -54,8 +54,8 @@ static VOID Em2b_parts_fly_init(ENEMY_WORK* pEm)
         Svec.vx = Svec.vy = Svec.vz = 0;
         Rot_add_matrix(&pParts->Pos_x, &pParts->Cdir_x, &pParts->Workm, &Svec);
 
-        pParts->Cdir_z &= 0xFFF;
-        pP_fly->Cflg = pParts->Cdir_z >= 0x400 && pParts->Cdir_z < 0xC00;
+        pParts->Cdir_z &= ANGLE_MASK;
+        pP_fly->Cflg = pParts->Cdir_z >= ANGLE_90 && pParts->Cdir_z < ANGLE_270;
         pP_fly->Timer = 0;
     }
 }
@@ -82,10 +82,10 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
             pP_fly->Spd_y /= -28;
             pParts->Workm.t[1] = 0;
             pP_fly->Timer = 0;
-            pParts->Cdir_z &= 0xFFF;
-            if (pParts->Cdir_z < 0x400 || pParts->Cdir_z >= 0xC00)
+            pParts->Cdir_z &= ANGLE_MASK;
+            if (pParts->Cdir_z < ANGLE_90 || pParts->Cdir_z >= ANGLE_270)
             {
-                if (pParts->Cdir_z < 0x400)
+                if (pParts->Cdir_z < ANGLE_90)
                 {
                     pP_fly->Cdiradd = 10;
                 }
@@ -96,7 +96,7 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
             }
             else
             {
-                if (pParts->Cdir_z > 0x800)
+                if (pParts->Cdir_z > ANGLE_180)
                 {
                     pP_fly->Cdiradd = 10;
                 }
@@ -109,8 +109,8 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
 
         pParts->Cdir_z += pP_fly->Cdirspd;
         pP_fly->Cdirspd += pP_fly->Cdiradd;
-        pParts->Cdir_z &= 0xFFF;
-        Ck = pParts->Cdir_z >= 0x400 && pParts->Cdir_z < 0xC00;
+        pParts->Cdir_z &= ANGLE_MASK;
+        Ck = pParts->Cdir_z >= ANGLE_90 && pParts->Cdir_z < ANGLE_270;
 
         if (pP_fly->Cdiradd)
         {
@@ -124,12 +124,12 @@ static VOID Em2b_parts_fly_move(ENEMY_WORK* pEm)
             pP_fly->Cflg = Ck;
         }
 
-        if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > 0x400 - 10 && pParts->Cdir_z < 0x400 + 10)
+        if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > ANGLE_90 - 10 && pParts->Cdir_z < ANGLE_90 + 10)
         {
             pP_fly->Cdirspd = 0;
             pP_fly->Cdiradd = 0;
         }
-        if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > 0xC00 - 10 && pParts->Cdir_z < 0xC00 + 10)
+        if (pP_fly->Cdirspd < 10 && pParts->Cdir_z > ANGLE_270 - 10 && pParts->Cdir_z < ANGLE_270 + 10)
         {
             pP_fly->Cdirspd = 0;
             pP_fly->Cdiradd = 0;
@@ -232,18 +232,18 @@ static ULONG Em2b_att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT 
             Dir1 = Dir2;
         }
 
-        Dir1 = (Dir1 - Dir0) & 0xFFF;
-        if (Dir1 >= 0x800)
+        Dir1 = (Dir1 - Dir0) & ANGLE_MASK;
+        if (Dir1 >= ANGLE_180)
         {
-            Dir0 = Dir1 + Dir0 - 0x1000;
-            Dir1 = 0x1000 - Dir1;
+            Dir0 = Dir1 + Dir0 - ANGLE_360;
+            Dir1 = ANGLE_360 - Dir1;
         }
         Dir0 -= At_dis;
         Dir1 += At_dis * 2;
 
         // the player is read as ENEMY_WORK so its address is not shared with the Direction_ck call above
         Dir2 = Direction_ck(pEm->Pos_x, pEm->Pos_z, ((ENEMY_WORK*)&G.Player)->Pos_x, G.Player.Pos_z);
-        Dir2 = (Dir2 - Dir0) & 0xFFF;
+        Dir2 = (Dir2 - Dir0) & ANGLE_MASK;
 
         if (Dir2 > 0 && Dir2 < Dir1)
         {
@@ -263,8 +263,8 @@ static LONG Get_dir_pl(ENEMY_WORK* pEm)
     register SHORT Dir;     // bearing to the player relative to the facing
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
-    Dir = (Dir - pEm->Cdir_y) & 0xFFF;
-    if (Dir > 0x800)
+    Dir = (Dir - pEm->Cdir_y) & ANGLE_MASK;
+    if (Dir > ANGLE_180)
     {
         Dir |= 0xF000;
     }
@@ -408,7 +408,7 @@ static ULONG Em2b_add_dm(ULONG Att)
 
     if (Pl_life & 2)
     {
-        *(ULONG*)&G.Player.Routine_0 = PL_R0_DIE;
+        *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DIE, PL_R1_DIE, RNO_INIT);
     }
 }
 
@@ -575,7 +575,7 @@ static VOID Pl_dm_set(ENEMY_WORK* pEm)
 
     G.Player.pEnemy_ptr = (ULONG*)pEm;
 
-    *(ULONG*)&G.Player.Routine_0 = PL_R0_DAMAGE;
+    *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DAMAGE, PL_R1_DM_FLINCH_0, RNO_INIT);
     G.Player.Routine_1 += Cdir_ck(pEm, pPl);
 }
 
@@ -585,16 +585,16 @@ static LONG Pl_dm_set_push(ENEMY_WORK* pEm, SHORT Old_x, SHORT Old_z, ULONG Part
 
     pPl = (ENEMY_WORK*)&G.Player;
 
-    *(ULONG*)&G.Player.Routine_0 = 0x100 | PL_R0_EM_DAMAGE;
+    *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_EM_DAMAGE, EM2B_PLDM_KNOCK, RNO_INIT);
 
     if (Cdir_ck(pEm, pPl))
     {
-        Goto01(pPl, pEm->Cdir_y, 0x200);
+        Goto01(pPl, pEm->Cdir_y, ANGLE_45);
         G.Player.Routine_1++;
     }
     else
     {
-        Goto01(pPl, pEm->Cdir_y - 0x800, 0x200);
+        Goto01(pPl, pEm->Cdir_y - ANGLE_180, ANGLE_45);
     }
 
     pPl->pEnemy_ptr = (ULONG*)pEm;
@@ -661,13 +661,13 @@ static VOID Em_explosion_set(ENEMY_WORK* pEm, ULONG Parts_no)
 {
     register PARTS_W* pP_ptr = &pEm->pSin_parts_ptr[Parts_no];  // the exploding part
 
-    pP_ptr->Be_flg |= 0x4A;
-    pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
-    *(USHORT*)&pP_ptr->Free[4] = 0x8000;    // Bomb_tbl row 1 from frame 0
-    pP_ptr->Free[2] = 0;
-    pP_ptr->Free[1] = -10;
-    pP_ptr->Free[3] = 0;
-    pP_ptr->Free[6] = 0;
+    pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
+    PartsBomb(pP_ptr)->V0_x = pEm->Cdir_y + ANGLE_180;
+    PartsBomb(pP_ptr)->Cnt0 = 0x8000;    // Bomb_tbl row 1 from frame 0
+    PartsBomb(pP_ptr)->V0_z = 0;
+    PartsBomb(pP_ptr)->V0_y = -10;
+    PartsBomb(pP_ptr)->G = 0;
+    PartsBomb(pP_ptr)->Gxz = 0;
     pP_ptr->Poly_rgb = 0x202038;
 }
 

@@ -28,8 +28,129 @@
 #define EM2A_MV_NUM  19
 #endif
 
-#define EM2A_ATTR_VARIANT2      0x0040  // EM2A_FREE.Attribute: set for Type & 0x300 == 0x200 (others unused); Em2a_brain clears bit 0x20 half the time instead of setting it
+#define TYPE_2A_612  7  // Type & EM_TYPE_RTN_MASK: scripted scene 612 (Em2a_612); keeps the main motion tables
+
+#define TYPE_2A_LIFE_FIXED  (0 << 8)  // Type & TYPE_2A_LIFE_MASK, Life entry and attacks: fixed Life 20250
+#define TYPE_2A_LIFE0_NO_CF (1 << 8)  // Em2a_life[0]; no Em2a_att_cf, longer walk limit; forced in rooms 109, 10D, 117, 20D and 507 (own Life)
+#define TYPE_2A_LIFE1       (2 << 8)  // Em2a_life[1]; forced in rooms 20C and 602 (own Life); also spawned in ROOM1090, A100, B110, E020 and E080
+#define TYPE_2A_LIFE2       (3 << 8)  // Em2a_life[2]; spawned in ROOM10C0 (4th Survivor) and ROOMF110
+#define TYPE_2A_LIFE_MASK   0x300     // Type bits 8-9
+#define TYPE_2A_LIFE_SHIFT  8         // brings the Life entry down to 0-3
+
+#define EM2A_ATTR_LIFE1         0x0040  // EM2A_FREE.Attribute: set when spawned with TYPE_2A_LIFE1 (not by the room override); Em2a_brain then clears bit 0x20 half the time instead of setting it; bit 0x20 is never read
 #define EM2A_ATTR_SND_SUPPRESS  0x0080  // skips Em_seq_sound in Em12a; never set
+
+#define EM2A_R1_WAIT       0   // Routine_1 of EM_R0_MOVE: idle (Em2a_taiki)
+#define EM2A_R1_WALK       1   // walk (Em2a_walk)
+#define EM2A_R1_RUN        2   // run (Em2a_walkf)
+#define EM2A_R1_ATT_CLOSE  3   // close attack (Em2a_att_c)
+#define EM2A_R1_SWIPE_R    4   // right-arm swipe (Em2a_att2_r)
+#define EM2A_R1_SWIPE_L    5   // left-arm swipe (Em2a_att2_l)
+#define EM2A_R1_ATT_WIDE   6   // wide attack (Em2a_att_w)
+#define EM2A_R1_ATT_THROW  7   // throw attack (Em2a_att_t)
+#define EM2A_R1_ATT_LONG   8   // long-range attack (Em2a_att_cf)
+#define EM2A_R1_SCE_117    9   // scripted scene (Em2a_117)
+#define EM2A_R1_SCE_30A    10  // Em2a_30a
+#define EM2A_R1_SCE_602    11  // Em2a_602
+#define EM2A_R1_SCE_507    12  // Em2a_507
+#define EM2A_R1_SCE_604L   13  // Em2a_604l
+#define EM2A_R1_SCE_604C   14  // Em2a_604c
+#define EM2A_R1_SCE_20D    15  // Em2a_20d
+#define EM2A_R1_KILL       16  // kill sequence (Em2a_cri)
+#define EM2A_R1_SCE_612    17  // Em2a_612
+#define EM2A_R1_WHERE      18  // after the player's death (Em2a_where)
+
+#define EM2A_PLDM_KNOCKBACK  0    // Routine_1 of PL_R0_EM_DAMAGE: Em2a_pl_dm
+#define EM2A_PLDM_SLIDE      1    // Em2a_pl_dm_b
+#define EM2A_PLDM_DEATH      2    // Em2a_pl_dm_c
+#define EM2A_DM_LATCHED      255  // Routine_1 after Em2a_Damage or Em2a_Die has seen the hit
+
+#define EM2A_WALK_LOOP   1  // Routine_2 of Em2a_walk, Em2a_walkf: walking
+#define EM2A_ATT_SWING   1  // Routine_2 of the attacks: the swing motion
+#define EM2A_ATT_END     2  // ends the attack
+#define EM2A_ATT_REWIND  2  // Em2a_att_t: motion reversed; no code stores it
+#define EM2A_ATT_ABORT   3  // Em2a_att_c: gives up
+
+#define EM2A_117_WAIT       1  // Routine_2 of Em2a_117: waits for Sce_free0
+#define EM2A_117_PLAY       2  // plays motion 14
+#define EM2A_30A_WAIT       1  // Routine_2 of Em2a_30a: waits for Sce_free0 bit 0
+#define EM2A_30A_MOT1       2  // motion 1
+#define EM2A_30A_ROOM       3  // room motion 0
+#define EM2A_30A_MOT1_LOOP  4  // motion 1 from then on
+#define EM2A_602_WAIT       1  // Routine_2 of Em2a_602: waits for Sce_free0
+#define EM2A_602_DROP       2  // drops in
+#define EM2A_602_LAND       3  // finishes the motion
+#define EM2A_602_END_WAIT   4  // waits for Sce_free1
+#define EM2A_507_WAIT       1  // Routine_2 of Em2a_507: waits on Sce_free0
+#define EM2A_507_MOT1       2  // motion 1
+#define EM2A_507_HOLD       3  // motion 12 held near its start
+#define EM2A_507_PLAY       4  // motion 12 played out
+#define EM2A_507_END_WAIT   5  // waits for Sce_free0 bit 3
+
+#define EM2A_604L_WAIT       1   // Routine_2 of Em2a_604l: waits for step 1
+#define EM2A_604L_DROP       2   // drops in
+#define EM2A_604L_LAND       3   // finishes the motion
+#define EM2A_604L_WAIT2      4   // waits for step 2
+#define EM2A_604L_MOT1       5   // motion 1 until step 3
+#define EM2A_604L_MOT9       6   // motion 9
+#define EM2A_604L_WAIT4      7   // waits for step 4
+#define EM2A_604L_ROOM1      8   // room motion 1
+#define EM2A_604L_TURN       9   // at step 5, half turn
+#define EM2A_604L_MOT8       10  // motion 8 until step 6
+#define EM2A_604L_ROOM2      11  // room motion 2 until step 7
+#define EM2A_604L_ROOM3      12  // room motion 3
+#define EM2A_604L_TURN2      13  // at step 8, half turn
+#define EM2A_604L_ROOM4      14  // room motion 4
+#define EM2A_604L_SKIP       15  // moves straight on
+#define EM2A_604L_ROOM4_END  16  // room motion 4 to its end
+#define EM2A_604L_ROOM0      17  // room motion 0
+
+#define EM2A_604C_WAIT   1   // Routine_2 of Em2a_604c: waits for Sce_free0 1
+#define EM2A_604C_MOT1   2   // motion 1 until 2
+#define EM2A_604C_MOT2   3   // motion 2
+#define EM2A_604C_WAIT6  4   // waits for 6
+#define EM2A_604C_MOT1B  5   // motion 1 until 3
+#define EM2A_604C_ROOM1  6   // room motion 1
+#define EM2A_604C_TURN   7   // at 4, half turn
+#define EM2A_604C_MOT1C  8   // motion 1 until 5
+#define EM2A_604C_ROOM4  9   // room motion 4
+#define EM2A_604C_TURN2  10  // quarter turn
+#define EM2A_604C_ROOM0  11  // room motion 0
+
+#define EM2A_20D_WAIT     1  // Routine_2 of Em2a_20d: waits for Sce_free0 1
+#define EM2A_20D_PLAY     2  // plays motion 16
+#define EM2A_20D_END      3  // starts walking
+#define EM2A_KILL_DRAW    1  // Routine_2 of Em2a_cri: draws the player in
+#define EM2A_KILL_STRIKE  2  // motion 12
+#define EM2A_KILL_FINISH  3  // motion 13
+#define EM2A_612_WAIT     1  // Routine_2 of Em2a_612: waits for Sce_free0
+#define EM2A_612_PLAY     2  // plays motion 0
+#define EM2A_612_DONE     3  // stopped
+
+#define EM2A_DMF_PLAY   1  // Routine_3 of Em2a_dm_f: flinching
+#define EM2A_DMF_END    2  // starts walking
+#define EM2A_DMB_END    1  // Routine_3 of Em2a_dm_b: starts walking
+#define EM2A_DOWN_FALL  1  // Routine_3 of Em2a_dm_down: motion 10
+#define EM2A_DOWN_WAIT  2  // waits for Sce_free0
+#define EM2A_DOWN_POSE  3  // first frame of motion 11
+#define EM2A_DOWN_PLAY  4  // plays motion 11
+#define EM2A_DOWN_DONE  5  // stays down
+
+#define EM2A_KNOCK_SLIDE       1  // Routine_2 of Em2a_pl_dm: sliding
+#define EM2A_KNOCK_RISE_INIT   2  // starts sub1 motion 3
+#define EM2A_KNOCK_RISE        3  // sub1 motion 3
+#define EM2A_KNOCK_END         4  // returns control
+#define EM2A_SLIDE_MOVE        1  // Routine_2 of Em2a_pl_dm_b: sliding
+#define EM2A_SLIDE_RISE_INIT   2  // starts sub1 motion 1
+#define EM2A_SLIDE_RISE_INIT2  4  // same as 2; no code stores it
+#define EM2A_SLIDE_RISE        5  // sub1 motion 1
+#define EM2A_SLIDE_RECOVER     6  // the player's own motion, reversed
+#define EM2A_DEATH_TURN        1  // Routine_2 of Em2a_pl_dm_c: turns to the enemy
+#define EM2A_DEATH_MOT16_INIT  2  // starts motion 16
+#define EM2A_DEATH_MOT16       3  // motion 16
+#define EM2A_DEATH_WAIT        4  // waits 36 frames
+#define EM2A_DEATH_MOT5_INIT   5  // starts motion 5
+#define EM2A_DEATH_MOT5        6  // motion 5
 
 typedef struct EM2A_FREE
 {
@@ -73,11 +194,11 @@ VOID Em12a(ENEMY_WORK* pEm);
 static VOID Em2a_after(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 = 0: sets up the enemy. swaps the main and sub0 motion tables
-    unless Type & 0xF is 7, registers Em12a_Pldamage, picks the starting
-    Routine_1 and Life (20000 plus an Em2a_life entry chosen by Type bits
-    0x300, overridden in some rooms), clears the timers and sets up neck
-    tracking, the joint meshes, the hit box and the shadow
+    EM_R0_INIT: sets up the enemy. swaps the main and sub0 motion tables
+    unless Type & EM_TYPE_RTN_MASK is TYPE_2A_612, registers Em12a_Pldamage,
+    picks the starting Routine_1 and Life (20000 plus an Em2a_life entry chosen
+    by Type bits TYPE_2A_LIFE_MASK, overridden in some rooms), clears the timers
+    and sets up neck tracking, the joint meshes, the hit box and the shadow
 
     pEm  enemy work
     Kan  joint (Kan) table pointer, pEm->pKan_t_ptr
@@ -86,7 +207,7 @@ static VOID Em2a_after(ENEMY_WORK* pEm);
 static VOID Em2a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 = 1: runs the break and move handlers for Routine_1, then calls
+    EM_R0_MOVE: runs the break and move handlers for Routine_1, then calls
     Mot_play_init so a changed routine restarts its motion, and saves the
     routine word
 
@@ -99,7 +220,8 @@ static VOID Em2a_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     picks an attack from the distance, direction, cooldowns and the player's
     life and damage state, and may turn toward the destination. does nothing
-    while the player's Life is negative or its Routine_0/Routine_1 are 5/1
+    while the player's Life is negative or its Routine_0/Routine_1 are
+    PL_R0_EM_DAMAGE/EM2A_PLDM_SLIDE
 
     pEm  enemy work
  */
@@ -131,7 +253,7 @@ static VOID Em2a_walk_br(ENEMY_WORK* pEm);
 /*
     walks (motion 1) toward the destination, turning away from a wall it keeps
     hitting; runs Em2a_brain and switches to Em2a_walkf when the player is
-    farther than a limit set by Type bits 0x300, or to Em2a_where when the
+    farther than a limit set by Type bits TYPE_2A_LIFE_MASK, or to Em2a_where when the
     player's Life is negative (LOCALE_JA_JP has no Life test and no
     Em2a_where)
 
@@ -221,7 +343,7 @@ static VOID Em2a_att_w_br(ENEMY_WORK* pEm);
 
 /*
     wide attack (motion 12, part 12): sets EM_BE_FALLING while it runs; a hit
-    puts the player in damage routine 2, spawns two effects and deals 40;
+    puts the player in PL_R0_DAMAGE, spawns two effects and deals 40;
     starts Att_w_wait when the motion ends
 
     pEm  enemy work
@@ -239,7 +361,7 @@ static VOID Em2a_att_t_br(ENEMY_WORK* pEm);
 
 /*
     throw attack (motion 15, part 15): a hit turns the player toward the
-    enemy, sets its damage routine and deals 10. Routine_2 = 2 holds a second
+    enemy, sets its damage routine and deals 10. EM2A_ATT_REWIND holds a second
     hit at frame 0x16, but nothing in this function advances to it
 
     pEm  enemy work
@@ -465,7 +587,7 @@ static VOID Em2a_pl_dm_c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_damage_ck(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 = 2: for a new hit (Routine_1 not 0xFF) saves the weapon type,
+    EM_R0_DAMAGE: for a new hit (Routine_1 not EM2A_DM_LATCHED) saves the weapon type,
     starts its damage effect and picks Damage_no; then runs the Damage_no
     reaction
 
@@ -524,7 +646,7 @@ static VOID Em2a_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_die_ck(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 = 3: runs Em2a_die_ck once, then calls through
+    EM_R0_DIE: runs Em2a_die_ck once, then calls through
     Em2a_die[Damage_no]; that table has no entries
 
     pEm  enemy work
@@ -566,7 +688,7 @@ static VOID Em2a_pl_dm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 = 4: empty
+    EM_R0_SCENARIO: empty
 
     pEm  enemy work
     Kan  not used
@@ -575,7 +697,7 @@ static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2a_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 = 7: empty
+    EM_R0_DEAD: empty
 
     pEm  enemy work
     Kan  not used
@@ -657,7 +779,7 @@ static ULONG S_rnd(UCHAR N, ULONG* pBuf, ULONG* pBuf2);
 static LONG Get_dir_pl(ENEMY_WORK* pEm);
 
 /*
-    puts the player into routine 2, with Routine_1 0 or 1 from Cdir_ck's
+    puts the player into PL_R0_DAMAGE, with PL_R1_DM_FLINCH_0 or _1 from Cdir_ck's
     facing test, and records pEm as its enemy
 
     pEm      enemy work
@@ -666,11 +788,11 @@ static LONG Get_dir_pl(ENEMY_WORK* pEm);
 static LONG Pl_dm_set_normal(ENEMY_WORK* pEm);
 
 /*
-    puts the player into routine 5 (Em12a_Pldamage) with pEm as its enemy and
-    pEm's sub1 motion tables. Routine_1 is 1 when the player faces away from
-    pSv (heading within 90 degrees of the direction from pSv to its
-    Old_x/Old_z), else 0; it turns by 0x200 toward pEm's heading, or the
-    opposite one when Routine_1 is 0. no value is set
+    puts the player into PL_R0_EM_DAMAGE (Em12a_Pldamage) with pEm as its enemy and
+    pEm's sub1 motion tables. Routine_1 is EM2A_PLDM_SLIDE when the player faces
+    away from pSv (heading within 90 degrees of the direction from pSv to its
+    Old_x/Old_z), else EM2A_PLDM_KNOCKBACK; it turns by 0x200 toward pEm's heading,
+    or the opposite one when Routine_1 is EM2A_PLDM_KNOCKBACK. no value is set
 
     pEm       enemy work
     pSv       hit point, the part's earlier position; x/z are overwritten with

@@ -19,7 +19,7 @@
 #include "ROOM\ROOM.H"
 #include "STAGE\STAGE.H"
 
-// initial save data of a new game of Extreme Battle (INIT_DATA_EX_BATTLE): record 5 of INIT_TBL.DAT, members not listed are 0
+// initial save data of a new game of Extreme Battle (SAV_DATA_EX_BATTLE): record 5 of INIT_TBL.DAT, members not listed are 0
 SAVE_DATA Sav_ex_battle =
 {
     {                                       // Card_head

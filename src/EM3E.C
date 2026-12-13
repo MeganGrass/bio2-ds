@@ -19,10 +19,10 @@
 // Routine_0 handlers
 static CODE_PTR Em3e_routine_0[4] =
 {
-    &Em3e_init,    // 0 //
-    &Em3e_move,    // 1 //
-    &Em3e_wait,    // 2 //
-    &Em3e_sce      // 3 //
+    &Em3e_init,    // EM_R0_INIT //
+    &Em3e_move,    // EM_R0_MOVE //
+    &Em3e_wait,    // EM3E_R0_WAIT //
+    &Em3e_sce      // EM3E_R0_SCE //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -37,7 +37,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 
 static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    *(ULONG*)&pEm->Routine_0 = 2;
+    *(ULONG*)&pEm->Routine_0 = EM3E_R0_WAIT;
     SetMove(pEm, 0, 0, 0);
 
     JointMove(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD, 0);
@@ -52,59 +52,59 @@ static VOID Em3e_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg |= (EM_BE_DYING | SC_AT);
     pEm->Type |= EM_TYPE_SCE_FLG;
 
-    ENEMY_FREE(pEm)[0] = JOINT_FWD;
-    ENEMY_FREE(pEm)[1] = 0;
-    ENEMY_FREE(pEm)[2] = 0;
-    ENEMY_FREE(pEm)[3] = 0;
-    ENEMY_FREE(pEm)[4] = 0;
-    ENEMY_FREE(pEm)[5] = 0;
-    ENEMY_FREE(pEm)[6] = 0;
-    ENEMY_FREE(pEm)[7] = 0;
-    ENEMY_FREE(pEm)[8] = 0;
-    ENEMY_FREE(pEm)[9] = 0;
+    EmFree(pEm)[0] = JOINT_FWD;
+    EmFree(pEm)[1] = 0;
+    EmFree(pEm)[2] = 0;
+    EmFree(pEm)[3] = 0;
+    EmFree(pEm)[4] = 0;
+    EmFree(pEm)[5] = 0;
+    EmFree(pEm)[6] = 0;
+    EmFree(pEm)[7] = 0;
+    EmFree(pEm)[8] = 0;
+    EmFree(pEm)[9] = 0;
 }
 
 static VOID Em3e_move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    // ENEMY_FREE words: [0] playback direction (JOINT_FWD / JOINT_REV), [1] motion played second
+    // EmFree words: [0] playback direction (JOINT_FWD / JOINT_REV), [1] motion played second
     switch (pEm->Routine_1)
     {
-    case 10:
-        ENEMY_FREE(pEm)[0] = JOINT_FWD;
-        ENEMY_FREE(pEm)[1] = 1;
+    case EM3E_R1_PLAY_PAIR:
+        EmFree(pEm)[0] = JOINT_FWD;
+        EmFree(pEm)[1] = 1;
         SetMove(pEm, 0, 0, 7);
-        pEm->Routine_1 = 12;
+        pEm->Routine_1 = EM3E_R1_PLAY_FIRST;
         goto move2;
 
-    case 11:
-        ENEMY_FREE(pEm)[0] = JOINT_REV;
-        ENEMY_FREE(pEm)[1] = 0;
+    case EM3E_R1_PLAY_PAIR_REV:
+        EmFree(pEm)[0] = JOINT_REV;
+        EmFree(pEm)[1] = 0;
         SetMove(pEm, 1, 0, 7);
-        pEm->Routine_1 = 12;
+        pEm->Routine_1 = EM3E_R1_PLAY_FIRST;
 
-    case 12:
+    case EM3E_R1_PLAY_FIRST:
     move2:
 
-        if (!JointMove(pEm, Kan, Seq, ENEMY_FREE(pEm)[0], 0x200))
+        if (!JointMove(pEm, Kan, Seq, EmFree(pEm)[0], 0x200))
         {
             break;
         }
-        SetMove(pEm, ENEMY_FREE(pEm)[1], 0, 7);
-        pEm->Routine_1 = 13;
+        SetMove(pEm, EmFree(pEm)[1], 0, 7);
+        pEm->Routine_1 = EM3E_R1_PLAY_LAST;
 
-    case 13:
+    case EM3E_R1_PLAY_LAST:
     move:
 
-        if (JointMove(pEm, Kan, Seq, ENEMY_FREE(pEm)[0], 0x200))
+        if (JointMove(pEm, Kan, Seq, EmFree(pEm)[0], 0x200))
         {
-            pEm->Routine_0 = 2;
+            pEm->Routine_0 = EM3E_R0_WAIT;
         }
         break;
 
     default:
-        ENEMY_FREE(pEm)[0] = pEm->Routine_1 & 1;
+        EmFree(pEm)[0] = pEm->Routine_1 & 1;
         SetMove(pEm, pEm->Routine_1 >> 1, 0, 7);
-        pEm->Routine_1 = 13;
+        pEm->Routine_1 = EM3E_R1_PLAY_LAST;
         goto move;
     }
 }

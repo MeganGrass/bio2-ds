@@ -103,7 +103,7 @@ VOID Set_room(VOID)
         pEm->Id = (UCHAR)pG->SaveData.Change_player;
         St_chenge_pl((INT)pG->SaveData.Change_player);
         Player_set(pEm);
-        *(LONG*)&pEm->Routine_0 = 0;
+        *(LONG*)&pEm->Routine_0 = EM_R0_INIT;
         if ((USHORT)pG->SaveData.Change_player >= 0xE && (USHORT)pG->SaveData.Change_player <= 0xF)
         {
             pG->SaveData.Pl_life = pG->Player.Life;
@@ -121,7 +121,7 @@ VOID Set_room(VOID)
         }
         St.Pl_chenge_flg = 1;
         // cast passes the halfword unnarrowed, as an unprototyped call
-        ((VOID (*)(LONG, LONG))Snd_sys_core_set)(pG->SaveData.Change_player, 1);
+        ((VOID (*)(LONG, LONG))Snd_sys_core_set)(pG->SaveData.Change_player, CORE_VB_STREAM_ROOM);
     }
 
     Room_set_task_wait = 0;
@@ -131,7 +131,7 @@ VOID Set_room(VOID)
     {
         pG->Font_stage_no = (UCHAR)pG->SaveData.Stage_no;
         // reads Font_stage_no back, the byte-truncated stage
-        Cd_read((ULONG)pG->Font_stage_no + ST1_FONT_TIM, FONT_TIM_BUF, 1, (UCHAR*)"FONT TIM");
+        Cd_read((ULONG)pG->Font_stage_no + ST1_FONT_TIM, FONT_TIM_BUF, CD_READ_TASK, (UCHAR*)"FONT TIM");
         SetTexturePage(29, 0);
         Mapping_tim(FONT_TIM_BUF);
         Task_sleep(1);
@@ -145,11 +145,11 @@ VOID Set_room(VOID)
     } while (0);
     if (pG->Font_type != 0)
     {
-        Size = Cd_read((ULONG)(USHORT)RoomFile(pG->SaveData.Stage_no, pG->SaveData.Room_no) + RDT_ALT_OFS, (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
+        Size = Cd_read((ULONG)(USHORT)RoomFile(pG->SaveData.Stage_no, pG->SaveData.Room_no) + RDT_ALT_OFS, (ULONG*)pG->pRoom, CD_READ_TASK, (UCHAR*)"RDT");
     }
     else
     {
-        Size = Cd_read((ULONG)(USHORT)RoomFile(pG->SaveData.Stage_no, pG->SaveData.Room_no), (ULONG*)pG->pRoom, 1, (UCHAR*)"RDT");
+        Size = Cd_read((ULONG)(USHORT)RoomFile(pG->SaveData.Stage_no, pG->SaveData.Room_no), (ULONG*)pG->pRoom, CD_READ_TASK, (UCHAR*)"RDT");
     }
 
     // header offsets become addresses; null stays
@@ -333,7 +333,7 @@ VOID Em_init_move(VOID)
                 ((EM_ROUTINE)G.pEnemy[pEm->Id + 0x12])(pEm);
                 if ((INT)Timer0_save != 0)
                 {
-                    Routine = (((INT)Timer0_save & 0xFF00U) - 0x100) | 4;
+                    Routine = (((INT)Timer0_save & 0xFF00U) - 0x100) | PL_R0_SCENARIO;
                     *(UINT*)&pEm->Routine_0 = Routine;
                     pEm->Move_no = (UCHAR)Timer0_save;
                     pEm->Sce_flg = pEm->Timer1;

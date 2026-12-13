@@ -16,7 +16,7 @@
 #define SYS_INTRO_PENDING           (1UL << 1)  // play the intro: set at boot and after a demo not skipped; cleared by Capcom_logo or Title_init
 #define SYS_TIMER_EXPIRED           (1UL << 2)  // timer has expired (0:00)
 #define SYS_4TH_SURVIVOR            (1UL << 3)  // 4th Survivor / To-Fu run: timer counts up; set by Title_information and the MEM_CARD.C load
-#define SYS_SURVIVOR_INTRO          (1UL << 4)  // kept by Init_global; no C code sets, clears or tests it
+#define SYS_SURVIVOR_INTRO          (1UL << 4)  // room 304 script tests and sets it to run the intro once; kept by Init_global; no C code sets, clears or tests it
 #define SYS_EASY_MODE               (1UL << 5)  // easy difficulty
 #define SYS_WESTERN_VER             (1UL << 6)  // western version: alternate enemy life, 1.5x damage under 41, ITEM_30 pickup of 2; in Japan also aiming, menus
 #define SYS_NEW_GAME_DIED           (1UL << 7)  // set by Game_loop for a new never-saved scenario A game that died; kept by Init_global
@@ -33,7 +33,7 @@
 #define SYS_SAVE_GAME               (1UL << 18) // save requested by the save-point confirmation (SCE_AT.C); Game_loop clears it and starts MEM_CARD.BIN
 #define SYS_ARRANGE                 (1UL << 19) // Arrange Mode on
 #define SYS_PSP_OFF                 (1UL << 20) // camera sprites off (Psp_set and Psp_trans skipped); set by the death demo
-#define SYS_ENDING                  (1UL << 21) // end game: Game_loop chains ENDING.BIN while set; Result_exit sets it around its save; pause blocked
+#define SYS_ENDING                  (1UL << 21) // end game: Game_loop chains ENDING.BIN while set; set by the ending scripts (rooms 11C, 700, 703, G00); Result_exit sets it around its save; pause blocked
 #define SYS_BIT22                   (1UL << 22) // unused by C code
 #define SYS_BIT23                   (1UL << 23) // unused by C code
 #define SYS_EX_BATTLE               (1UL << 24) // Extra Battle mode: set by Title_ex_init, MEM_CARD.C load and ENDING.C; kept by Init_global

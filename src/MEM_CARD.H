@@ -21,6 +21,7 @@
 
 #define INIT_TBL_NUM        6       // SAVE_DATA records in INIT_TBL.DAT (initial save data, save\SAV_*.H)
 #define CARD_FILE_SIZE      0x800   // bytes of a save file on the card and of the read buffer MWORK.Card
+#define OT_CARD_MASK                1       // Ot0 layer of the memory card scroll masks
 
 #define MemCardMessage(Msg) (&card_mes_data[card_mes_ofs[Msg]]) // address of message Msg (CMOJI_*, 20 + EMESS_*, or a message number) in card_mes_data
 

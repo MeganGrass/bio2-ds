@@ -10,6 +10,7 @@
  */
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include "PSP.H"
 #include "MAIN.H"
@@ -125,7 +126,7 @@ VOID Psp_trans(VOID)
     register PSP* pSprite;      // work entry, walks down from the end of the table
     register ULONG* Flg;        // group visibility bits of the cut (Pri_be_flg)
 
-    SetGeomOffset(0xA0, 0x78);
+    SetGeomOffset(ASPECT_X, ASPECT_Y);
 
     Flg = G.SaveData.Pri_be_flg[G.SaveData.Cut_no];
     pSprite = pPsp_work;

@@ -30,6 +30,7 @@
 #define PartsW(Addr)        ((PARTS_W*)(Addr))                           // part address held in a ULONG, as a PARTS_W pointer
 
 #define PARTS_BE_PRESENT      (1UL << 0)                      // PARTS_W.Be_flg: part is present; Joint_trans2 transforms only these
+#define PARTS_BE_BIT1         (1UL << 1)                      // set when a part comes off; read only by the blood picks of EM20.C and EM25_S0.C
 #define PARTS_BE_BOMB         (1UL << 3)                      // Parts_bomb motion; sorted with Bomb_Parts_SortGT3/GT4
 #define PARTS_BE_RYU          (1UL << 4)                      // Parts_ryu motion; sorted with Ryu_Parts_SortGT3/GT4
 #define PARTS_BE_MOTION       (PARTS_BE_BOMB | PARTS_BE_RYU)  // either motion replaces the normal sort
@@ -43,6 +44,9 @@
 #define PARTS_BE_WORLD_SCALE  (1UL << 13)                     // scale by Size_x/y/z along the world axes
 #define PARTS_BE_NO_DRAW      (1UL << 14)                     // do not sort the part; Parts_bomb/Parts_ryu still advance
 #define PARTS_BE_CUT_CK       (1UL << 15)                     // set PARTS_BE_NO_DRAW when the part is out of the camera view
+
+#define PARTS_ATTR_SEMI_ON    (1UL << 1)                      // PARTS_W.Attribute: semi-transparent polygons (SEMI_ON of an object model)
+#define PARTS_ATTR_ABR_MASK   (3UL << 2)                      // semi-transparency rate, added to the tpage of the packets (ABR_1, ABR_2)
 
 typedef struct { ULONG w[5]; } MAT_ROT_W;   // w: the rotation part of a MATRIX (3x3 shorts plus pad) as five words
 
@@ -120,7 +124,7 @@ typedef struct PARTS_W
     SHORT Size_z;        // scale z
     SHORT dummy03;       // padding
     ULONG* pOya_parts;   // parent part, addressed as &parent->Be_flg
-    SHORT Free[10];      // scratch: motion data of Parts_bomb/Parts_ryu, two colour words for Model_color_plus
+    SHORT Free[10];      // scratch, read through PartsColor, PartsNeck, PartsBomb, PartsRyu, PartsBow or an overlay struct
 } PARTS_W;
 
 typedef struct PARTS_COLOR_CH_FREE_WORK
@@ -229,7 +233,7 @@ ULONG PartsWork_link(ENEMY_WORK* pEm, ULONG Packet_top, ULONG* pKan_t_ptr, ULONG
 
 /*
     like PartsWork_link without the packet preset and the link table: ties
-    part 0 to pEm and sets identity matrices, defaults, Be_flg 1 and the kan
+    part 0 to pEm and sets identity matrices, defaults, PARTS_BE_PRESENT and the kan
     position triples on every part; TMD pointers and part numbers are not set
 
     pEm       enemy; the kan data is pEm->pKan_t_ptr
@@ -277,18 +281,18 @@ VOID Joint_pos_trans(ENEMY_WORK* pEm);
 VOID Parts_down(PARTS_W* pP_ptr, MATRIX* wm);
 
 /*
-    one frame of a blown-off part: counts Free[4] up, or clears Be_flg when
+    one frame of a blown-off part: counts PartsBomb Cnt0 up, or clears Be_flg when
     its low 15 bits are already 29 or more; either way then applies vertical
-    speed Free[1] (changed by Free[3]) and forward speed Free[2] (changed by
-    Free[6], floored at 0) along heading Free[0]
+    speed V0_y (changed by G) and forward speed V0_z (changed by Gxz, floored
+    at 0) along heading V0_x
 
     pP_ptr    part
  */
 VOID Parts_bomb(PARTS_W* pP_ptr);
 
 /*
-    while Free[3] & 0x7FFF is non-zero, counts it down and adds the two signed
-    bytes of Free[2] to Free[0] and Free[1]; when Free[3] reaches 0x8000, sets
+    while PartsRyu R_timer & 0x7FFF is non-zero, counts it down and adds Gt3_gy
+    and Gt4_gy to Gt3_y and Gt4_y; when R_timer reaches 0x8000, sets
     the part up to fall through Parts_down
 
     pP_ptr    part
@@ -349,7 +353,7 @@ ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
 
     Kan_t_ptr   kan data
     Seq_t_ptr   sequence table
-    pSeq_ptr    sequence entry of the frame; its low 12 bits are the frame number
+    pSeq_ptr    sequence entry of the frame; its SEQ_KEY_MASK bits are the frame number
     Late_flg    blend rate in the low half, see JOINT_LATE
     returns     1 when the move wraps, else 0
  */
@@ -408,7 +412,7 @@ ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
 
     Kan_t_ptr   kan data
     Seq_t_ptr   sequence table
-    pSeq_ptr    sequence entry of the frame; its low 12 bits are the frame number
+    pSeq_ptr    sequence entry of the frame; its SEQ_KEY_MASK bits are the frame number
     Late_flg    blend rate in the low half, see JOINT_LATE
     returns     1 when the move wraps, else 0
  */

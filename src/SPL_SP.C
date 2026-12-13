@@ -9,6 +9,7 @@
  *  D:\Bio2\prog\SPL_SP.C
  */
 
+#include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
 #include <LIBGTE.H>
@@ -20,6 +21,7 @@
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "SABUN.H"
+#include "MATRIX.H"
 #include "SPL\SPL_TBL.H"
 #include "EM\EM_ID.H"
 
@@ -147,10 +149,10 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, PL_HOKAN_LONG);
-        pEm->Routine_2 = 1;
-        pEm->pSin_parts_ptr[0x10].Be_flg |= 1;
+        pEm->Routine_2 = SPL_SP_MOTION;
+        pEm->pSin_parts_ptr[0x10].Be_flg |= PARTS_BE_PRESENT;
         pP_ptr = pEm->pSin_parts_ptr;
         ((SA_HEAD*)pP_ptr->pSa_dat_head)->Blk[1].Weight = 512;
         Sa_parts_allmv(pEm, pP_ptr);
@@ -165,15 +167,15 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         Sv0.vx = 150;
         Sv0.vy = -350;
         Sv0.vz = -200;
-        EspCall(0x00, 0, 0, 6000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
+        EspCall(0x00, 0, 0, 6000, pEm->Cdir_y + ANGLE_180, &pP_ptr->Workm, &Sv0);
         pEm->Timer0 = 0;
         pEm->Timer2 = 5;
         pEm->Timer3 = 0;
-        pEm->pSin_parts_ptr[9].Be_flg |= 0x8000;
-        pEm->pSin_parts_ptr[10].Be_flg |= 0x8000;
-        pEm->pSin_parts_ptr[0xB].Be_flg |= 0x8000;
+        pEm->pSin_parts_ptr[9].Be_flg |= PARTS_BE_CUT_CK;
+        pEm->pSin_parts_ptr[10].Be_flg |= PARTS_BE_CUT_CK;
+        pEm->pSin_parts_ptr[0xB].Be_flg |= PARTS_BE_CUT_CK;
         // fall through
-    case 1:
+    case SPL_SP_MOTION:
         if (pEm->Move_cnt < 0x2A)
         {
             if ((pEm->Move_cnt & 3) == 0)
@@ -186,7 +188,7 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
                 Sv0.vx = 100;
                 Sv0.vy = pEm->Timer0 * 25 - 350;
                 Sv0.vz = pEm->Timer0 * 15 - 200;
-                EspCall(0x00, 0, 0, 5000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
+                EspCall(0x00, 0, 0, 5000, pEm->Cdir_y + ANGLE_180, &pP_ptr->Workm, &Sv0);
                 pEm->Timer0++;
             }
             if (pEm->Move_cnt < 0x2A)
@@ -260,15 +262,15 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         }
         if (pEm->Move_cnt == 70)
         {
-            G.pEnemy[3]->Routine_2 = 5;
+            G.pEnemy[3]->Routine_2 = SPL_SP_SLOT3_CUE;
         }
         pEm->Routine_2 += (CHAR)JointMove(pEm, (ULONG)Kan_t_ptr, (ULONG)Seq_t_ptr, JOINT_FWD, 0x100);
         break;
-    case 2:
+    case SPL_SP_TIMER_START:
         pEm->Timer0 = 150;
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = SPL_SP_TIMER;
         // fall through
-    case 3:
+    case SPL_SP_TIMER:
         if (pEm->Timer0 == 130)
         {
             G.pEnemy[3]->Routine_2++;
@@ -319,11 +321,11 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         }
         if (pEm->Timer0-- == 0)
         {
-            pEm->Routine_2 = 4;
+            pEm->Routine_2 = SPL_SP_DONE;
             G.pEnemy[3]->Routine_2++;
         }
         break;
-    case 4:
+    case SPL_SP_DONE:
     default:
         break;
     }
@@ -425,10 +427,10 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, PL_HOKAN_LONG);
-        pEm->Routine_2 = 1;
-        pEm->pSin_parts_ptr[0xF].Be_flg |= 1;
+        pEm->Routine_2 = SPL_SP_MOTION;
+        pEm->pSin_parts_ptr[0xF].Be_flg |= PARTS_BE_PRESENT;
         pP_ptr = pEm->pSin_parts_ptr;
         ((SA_HEAD*)pP_ptr->pSa_dat_head)->Blk[0].Weight = 512;
         Sa_parts_allmv(pEm, pP_ptr);
@@ -443,12 +445,12 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         Sv0.vx = 150;
         Sv0.vy = -350;
         Sv0.vz = -200;
-        EspCall(0x00, 0, 0, 6000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
+        EspCall(0x00, 0, 0, 6000, pEm->Cdir_y + ANGLE_180, &pP_ptr->Workm, &Sv0);
         pEm->Timer0 = 0;
         pEm->Timer2 = 5;
         pEm->Timer3 = 0;
         // fall through
-    case 1:
+    case SPL_SP_MOTION:
         if (pEm->Move_cnt < 0x2A)
         {
             if ((pEm->Move_cnt & 3) == 0)
@@ -461,7 +463,7 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
                 Sv0.vx = 100;
                 Sv0.vy = pEm->Timer0 * 25 - 350;
                 Sv0.vz = pEm->Timer0 * 15 - 200;
-                EspCall(0x00, 0, 0, 5000, pEm->Cdir_y + 0x800, &pP_ptr->Workm, &Sv0);
+                EspCall(0x00, 0, 0, 5000, pEm->Cdir_y + ANGLE_180, &pP_ptr->Workm, &Sv0);
                 pEm->Timer0++;
             }
             if (pEm->Move_cnt < 0x2A)
@@ -535,16 +537,16 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         }
         if (pEm->Move_cnt == 70)
         {
-            G.pEnemy[3]->Routine_2 = 5;
+            G.pEnemy[3]->Routine_2 = SPL_SP_SLOT3_CUE;
         }
         pEm->Routine_2 += (CHAR)JointMove(pEm, (ULONG)Kan_t_ptr, (ULONG)Seq_t_ptr, JOINT_FWD, 0x100);
         break;
-    case 2:
+    case SPL_SP_TIMER_START:
         pEm->Timer0 = 150;
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = SPL_SP_TIMER;
         break;
-    case 3:
-    case 4:
+    case SPL_SP_TIMER:
+    case SPL_SP_DONE:
     default:
         break;
     }

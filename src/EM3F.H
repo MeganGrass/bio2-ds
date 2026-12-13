@@ -16,6 +16,10 @@
 
 #include "EM_SUB.H"
 
+#define EM3F_R0_WAIT               2    // Routine_0: wait for a script
+#define EM3F_R0_POSE_RESET         3    // Routine_0: Em3f_pose_reset
+#define EM3F_R1_PLAY               1    // Routine_1: motion playing
+
 // overlay entry name: the one source builds both overlays, EM3F01 (Em13f) and EM3F00 (Em23f, OVL_3E)
 #ifdef OVL_3E
 #define EM_MAIN    Em23f

@@ -15,6 +15,7 @@
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -40,6 +41,8 @@
 #include "SCA.H"
 #include "SCE0.H"
 #include "SND.H"
+#include "FLAG\FLAG_SPL.H"
+#include "SPL.H"
 #include "SPL_AUTO.H"
 #include "STATUS.H"
 #include "SUB.H"
@@ -384,7 +387,7 @@ ULONG Plc_dest(SCE_TASK* pSce)
         switch (Mode)
         {
         case DEST_WALK:
-        case 0x12:
+        case PLC_FORWARD_ALT:
             pEm->Sce_free0 = (USHORT)Subpl_walk[Id + PLD_COUNT][1];
             break;
         case DEST_RUN:
@@ -406,7 +409,7 @@ ULONG Plc_dest(SCE_TASK* pSce)
         switch (Mode)
         {
         case DEST_WALK:
-        case 0x12:
+        case PLC_FORWARD_ALT:
             pEm->Sce_free0 = (USHORT)Subpl_walk[Id - EMD_40][1];
             break;
         case DEST_RUN:
@@ -539,9 +542,9 @@ ULONG Plc_neck(SCE_TASK* pSce)
         }
         pEm->Neck_point_y = -0x8000;
     }
-    // stores the two turn steps into part 8's Free[6] bytes
-    ((UCHAR*)&pParts->Free[6])[0] = (UCHAR)Attr;
-    ((UCHAR*)&pParts->Free[6])[1] = (UCHAR)((ULONG)Attr >> 8);
+    // stores the two turn steps into part 8's Sce_add_dir_y and Sce_add_dir_z
+    PartsNeck(pParts)->Sce_add_dir_y = (UCHAR)Attr;
+    PartsNeck(pParts)->Sce_add_dir_z = (UCHAR)((ULONG)Attr >> 8);
     pSce->Data += sizeof(PLC_NECK);
     return SCE_RET_NEXT;
 }
@@ -551,7 +554,7 @@ ULONG Plc_ret(SCE_TASK* pSce)
     ENEMY_WORK* pEm;
 
     pEm = pSce->pWork;
-    *(UINT*)&pEm->Routine_0 = PL_R0_MOVE; // Routine_0..3 = 1, 0, 0, 0 as one word store
+    *(UINT*)&pEm->Routine_0 = PL_R0_MOVE; // Routine_0..3 as one word store
     if (pEm->Id < PLD_COUNT)
     {
         pEm->Type &= PL_TYPE_WEP_MASK;
@@ -659,7 +662,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
         A0 = G.SaveData.Enemy_flg;
     }
 
-    if (pSce_em->Em_set_flg != 0xFF && Flg_ck(A0, pSce_em->Em_set_flg))
+    if (pSce_em->Em_set_flg != EM_SET_FLG_NONE && Flg_ck(A0, pSce_em->Em_set_flg))
         goto exit;
 
     Em_bin_load(pSce_em->Id);
@@ -711,7 +714,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
     pEm->Model_type = pSce_em->Model_type;
     pEm->nFloor = pSce_em->nFloor;
     pEm->Ground = -1800 * pSce_em->nFloor;
-    *(ULONG*)&pEm->Routine_0 = 0; // clears the four Routine bytes as one word
+    *(ULONG*)&pEm->Routine_0 = EM_R0_INIT; // clears the four Routine bytes as one word
     pEm->Damage_flg = 0;
     pEm->Damage_cnt = DAMAGE_CNT_NONE;
     pEm->Status_flg = 0;
@@ -869,7 +872,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
         }
         Flg_on(pTarget, Bit);
     }
-    if ((pSce_em->Em_set_flg == 0xFF) || (Flg_ck(pFlg, pSce_em->Em_set_flg) == 0))
+    if ((pSce_em->Em_set_flg == EM_SET_FLG_NONE) || (Flg_ck(pFlg, pSce_em->Em_set_flg) == 0))
     {
         {
             UCHAR* pNext;         // free-work cursor
@@ -929,7 +932,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Ground = pSce_em->nFloor * -0x708;
             Ty = pEw->Id;
 
-            *(ULONG*)&pEw->Routine_0 = 0; // clears the four Routine bytes as one word
+            *(ULONG*)&pEw->Routine_0 = EM_R0_INIT; // clears the four Routine bytes as one word
             pEw->Damage_flg = 0;
             pEw->Damage_cnt = DAMAGE_CNT_NONE;
             pEw->Status_flg = 0;
@@ -1102,10 +1105,10 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
     Idx = pData[1];
     Add = ((SCE_FADE_SET*)pData)->Add;
     Add_u = (USHORT)Add;
-    Rc.w = 0x140;
+    Rc.w = ORTHO_X;
     Rc.x = 0;
     Rc.y = 0;
-    Rc.h = 0xF0;
+    Rc.h = ORTHO_Y;
     FadeSet(Idx, pData[2], Add, pData[3], 7);
     FadeAdjust(pData[1], 0, 0, 0, 0, &Rc);
     pFade = &Main.Fade[Idx].Kido;
@@ -1186,7 +1189,7 @@ ULONG Sce_shake_on(SCE_TASK* pSce)
 
     ((LONG (*)(ULONG, ULONG))line_mode_set)(0, 7);
     i = 0;
-    while (i != 240)
+    while (i != SCREEN_Y)
     {
         LONG Slide = -D0;
         ((LONG (*)(LONG, LONG, LONG, LONG))line_trans)(i, Slide, D1, Ofs);
@@ -1408,7 +1411,7 @@ ULONG Sce_Item_get(SCE_TASK* pSce)
     Cd.Fsize = 0x3000;
     Cd.Fsector = DiscLBA0(floc[ITPS_ITP]) + Id * 6;
     Cd.Fsum = Itp_check_sum[Id];
-    Cd_read(ITPS_ITP, (ULONG*)G.pFree_work, 2, (UCHAR*)"ITP");
+    Cd_read(ITPS_ITP, (ULONG*)G.pFree_work, CD_READ_PRE_VSYNC, (UCHAR*)"ITP");
     Set_item(Id, (UINT)pSce->Data[2], (ULONG*)((SCE_ITP_BUF*)G.pFree_work)->Item_img);
     pSce->Data += sizeof(SCE_ITEM_GET);
     return SCE_RET_NEXT;
@@ -1582,11 +1585,11 @@ ULONG Flr_set(SCE_TASK* pSce)
         A0 = (USHORT*)(-(-((ULONG)A0 + D0 * 12) - 12));
         if (pSce->Data[2] == 1)
         {
-            *A0 &= ~0x80;
+            *A0 &= ~FLOOR_REC_OFF;
         }
         else
         {
-            *A0 |= 0x80;
+            *A0 |= FLOOR_REC_OFF;
         }
     }
     pSce->Data += sizeof(FLR_SET);
@@ -1606,7 +1609,7 @@ ULONG Splc_ret(SCE_TASK* pSce)
     ENEMY_WORK* pEw;
 
     pEw = pSce->pWork;
-    SplRoutine(pEw, PL_R0_MOVE, 0, 0); // Routine_0..3 = 1, 0, 0, 0 as one word store
+    SplRoutine(pEw, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT); // Routine_0..3 as one word store
     pEw->pEnemy_neck = &G.Player.Be_flg;
     pEw->Neck_flg = 0;
     pEw->Type = (pEw->Type & (USHORT)~(EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF)) | EM_TYPE_AUTO_FLG;
@@ -1615,7 +1618,7 @@ ULONG Splc_ret(SCE_TASK* pSce)
     pEw->Max_life = 200;
     if ((pEw->Id == EMD_45) || (pEw->Id == EMD_4F))
     {
-        *(USHORT*)&pEw->Free[2] &= 0xDFFF;
+        SplFree(pEw)->Move_flg &= ~SPL_FLG_LEFT_BEHIND;
     }
     pSce->Data += sizeof(SPLC_RET);
     return SCE_RET_NEXT;
@@ -1626,7 +1629,7 @@ ULONG Splc_sce(SCE_TASK* pSce)
     ENEMY_WORK* pEw;
 
     pEw = pSce->pWork;
-    SplRoutine(pEw, PL_R0_SCENARIO, DEST_IDOL, 0); // Routine_0..3 = 4, 6, 0, 0 as one word store
+    SplRoutine(pEw, PL_R0_SCENARIO, DEST_IDLE, RNO_INIT); // Routine_0..3 as one word store
     pEw->Neck_flg = NECK_FLG_LOCK_BODY_YAW | NECK_FLG_FREEZE_PITCH | NECK_FLG_SCE_SPEED;
     pEw->pEnemy_neck = &pEw->Be_flg;
     pEw->Type = (pEw->Type | (EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF)) & (USHORT)~EM_TYPE_AUTO_FLG;
@@ -1666,17 +1669,17 @@ ULONG Sce_parts_bomb(SCE_TASK* pSce)
 
     pData = (SCE_PARTS_BOMB*)pSce->Data;
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData->Ptr;
-    pP_ptr->Be_flg |= 0x4A;
+    pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
     Rgb = pData->Poly_R;
     Rgb |= (UINT)pData->Poly_G << 8;
     Rgb |= (UINT)pData->Poly_B << 16;
-    pP_ptr->Free[4] = 0;
+    PartsBomb(pP_ptr)->Cnt0 = 0;
     pP_ptr->Poly_rgb = Rgb;
-    pP_ptr->Free[0] = pData->Free0;
-    pP_ptr->Free[2] = pData->Free2;
-    pP_ptr->Free[6] = pData->Free6;
-    pP_ptr->Free[1] = pData->Free1;
-    pP_ptr->Free[3] = pData->Free3;
+    PartsBomb(pP_ptr)->V0_x = pData->Free0;
+    PartsBomb(pP_ptr)->V0_z = pData->Free2;
+    PartsBomb(pP_ptr)->Gxz = pData->Free6;
+    PartsBomb(pP_ptr)->V0_y = pData->Free1;
+    PartsBomb(pP_ptr)->G = pData->Free3;
     pSce->Data += sizeof(SCE_PARTS_BOMB);
     return SCE_RET_NEXT;
 }
@@ -1689,7 +1692,7 @@ ULONG Sce_parts_down(SCE_TASK* pSce)
     pData = pSce->Data;
     pP_ptr = pSce->pWork->pSin_parts_ptr + pData[1];
     pP_ptr->Timer3 = 0;
-    pP_ptr->Be_flg |= 0x1062;
+    pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_DOWN | PARTS_BE_KEEP_WORKM | PARTS_BE_OWN_LIGHT;
     pP_ptr->Old_x = ((SCE_PARTS_DOWN*)pData)->Old_x;
     pP_ptr->Old_z = ((SCE_PARTS_DOWN*)pData)->Old_z;
     pP_ptr->Old_y = ((SCE_PARTS_DOWN*)pData)->Old_y;
@@ -1778,7 +1781,7 @@ ULONG Poison_ck(SCE_TASK* pSce)
 
 ULONG Poison_clr(SCE_TASK* pSce)
 {
-    *(UINT*)&G.Player.Routine_0 = PL_R0_MOVE; // Routine_0..3 = 1, 0, 0, 0 as one word store
+    *(UINT*)&G.Player.Routine_0 = PL_R0_MOVE; // Routine_0..3 as one word store
     pSce->Data += sizeof(POISON_CLR);
     G.Player.Poison_timer = 0;
     G.Player.Poison_down = 0;

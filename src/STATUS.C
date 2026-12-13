@@ -9,13 +9,17 @@
  *  D:\Bio2\prog\STATUS.C
  */
 
+#define SND_TU_ARMS_SET_ALT_DECL
+
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include "STATUS.H"
 #include "CD.H"
 #include "EM_SUB.H"
+#include "EX_BATTLE.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
 #include "MOJIDISP.H"
@@ -51,8 +55,8 @@ LIGHT_CUT_DATA* bk_light;   // room light saved while the status screen is up
 
 VOID Status_init(VOID)
 {
-    // starting items: 11 rows of {Id, Num, Size} per set, indexed set * 11 + slot
-    static UCHAR init_item_tbl[88][3] =
+    // starting items: INIT_ITEM_ROWS rows of {Id, Num, Size} per set, indexed INIT_ITEM_* + slot
+    static UCHAR init_item_tbl[INIT_ITEM_SET_NUM * INIT_ITEM_ROWS][3] =
     {
         // Leon
         { ITEM_02, 0x12, 0x00 },   // 0 //
@@ -158,8 +162,8 @@ VOID Status_init(VOID)
     register ULONG tblBase;         // first row of init_item_tbl for the set
 
     i_work = G.SaveData.Item_work;
-    i = 11;
-    tblBase = 0;
+    i = INIT_ITEM_ROWS;
+    tblBase = INIT_ITEM_LEON;
     pSt = &St;
 
     // set: Extreme Battle by Player_life, else by STAT_PLAYER and Player.Id
@@ -167,30 +171,30 @@ VOID Status_init(VOID)
     {
         switch (G.SaveData.Player_life)
         {
-        case 0:
-            tblBase = 44;
+        case EX_CHARA_LEON:
+            tblBase = INIT_ITEM_EX_LEON;
             break;
-        case 1:
-            tblBase = 55;
+        case EX_CHARA_CLAIRE:
+            tblBase = INIT_ITEM_EX_CLAIRE;
             break;
-        case 2:
-            tblBase = 66;
+        case EX_CHARA_ADA:
+            tblBase = INIT_ITEM_EX_ADA;
             break;
-        case 3:
-            tblBase = 77;
+        case EX_CHARA_CHRIS:
+            tblBase = INIT_ITEM_EX_CHRIS;
             break;
         }
     }
     else
     {
-        tblBase = StatFlag(STAT_PLAYER) ? 11 : 0;
+        tblBase = StatFlag(STAT_PLAYER) ? INIT_ITEM_CLAIRE : INIT_ITEM_LEON;
         if (G.Player.Id == PLD_0C)
         {
-            tblBase = 22;
+            tblBase = INIT_ITEM_HUNK;
         }
         if (G.Player.Id == PLD_0D)
         {
-            tblBase = 33;
+            tblBase = INIT_ITEM_TOFU;
         }
     }
 
@@ -207,7 +211,7 @@ VOID Status_init(VOID)
 
     if (SysFlag(SYS_EX_BATTLE))
     {
-        if (G.SaveData.Player_life >= 2)
+        if (G.SaveData.Player_life >= EX_CHARA_ADA)
         {
             pSt->Equip_item_id = init_item_tbl[tblBase + 2][0];
             pSt->Equip_item_no = 2;
@@ -346,35 +350,35 @@ VOID Status_init_m(VOID)
         switch (G.SaveData.Player_life)
         {
 #ifdef DISC2
-        case 0:
-        case 2:
-            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
+        case EX_CHARA_LEON:
+        case EX_CHARA_ADA:
+            Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
-        case 1:
-            Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
+        case EX_CHARA_CLAIRE:
+            Cd_read(ST1_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
 #else
-        case 0:
-            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
+        case EX_CHARA_LEON:
+            Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
-        case 1:
-            Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
+        case EX_CHARA_CLAIRE:
+            Cd_read(ST1_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
-        case 2:
-            Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
+        case EX_CHARA_ADA:
+            Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
 #endif
-        case 3:
-            Cd_read(ST1__TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
+        case EX_CHARA_CHRIS:
+            Cd_read(ST1__TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
         }
     }
     else
     {
 #ifdef DISC2
-        Cd_read(ST1_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST1");
+        Cd_read(ST1_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
 #else
-        Cd_read(ST0_TIM, ST_IMG_BUF, 0, (UCHAR*)"ST0");
+        Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
 #endif
     }
 
@@ -382,7 +386,7 @@ VOID Status_init_m(VOID)
     Mapping_tim(ST_IMG_BUF);
     SetTexturePage(27, 10);
     Mapping_tim(ST_TIM_BUF2);
-    Cd_read(ITEMALL_PIX, ST_IMG_BUF, 0, (UCHAR*)"ITEM ALL");
+    Cd_read(ITEMALL_PIX, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ITEM ALL");
 
     do
     {
@@ -555,12 +559,12 @@ VOID Status(VOID)
     Task_suspend(TASK_MAIN);
     BgSetMode(BG_MODE_CLEAR, 8, 8, 32);
     KeyRepeat(PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT, 10, 6);
-    SetGeomScreen(208);
+    SetGeomScreen(PROJ_DEF);
     Main.Vloop = 0;
 
     if (St.Pl_chenge_flg != 0)
     {
-        Cd_read(ITEMALL_PIX, ST_IMG_BUF, 0, (UCHAR*)"ITEM ALL");
+        Cd_read(ITEMALL_PIX, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ITEM ALL");
         i = 10;
         do
         {
@@ -710,7 +714,7 @@ VOID St_exit(VOID)
                 // identity (b)
                 new_equip_id = -(-(new_equip_id + 256UL) + 256UL);
                 // clear the item bits
-                new_type = old_type & 0xF000;
+                new_type = old_type & PL_TYPE_FLG_MASK;
             } while (0);
         } while (0);
         // identity (c)
@@ -733,8 +737,7 @@ VOID St_exit(VOID)
         {
             Mirror_weapon_cp((ENEMY_WORK*)player_addr);
         }
-        // the bare void cast passes the full 16-bit Type; the SND.H prototype would narrow it to UCHAR
-        ((void (*)(UINT))Snd_sys_arms_set)(G.Player.Type);
+        Snd_sys_arms_set(G.Player.Type);
     }
 
     if (pSt->St_type == ST_TYPE_ITEM_GET)
@@ -754,7 +757,7 @@ VOID St_exit(VOID)
     Main.Vloop = 2;
 
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
-    SetGeomOffset(0xA0, 0x78);
+    SetGeomOffset(ASPECT_X, ASPECT_Y);
     SetGeomScreen(FOCAL_PIXELS(G.pRoom->pRcut[G.SaveData.Cut_no].ViewR));
 
     G.Next_cut_no = G.SaveData.Cut_no = bk_cut;
@@ -872,9 +875,9 @@ VOID St_chenge_pl(register ULONG pl_id)
             {
                 pSt->Equip_item_id = ITEM_00;
             }
-            pInventory(10).Id = ((pl_id & 1) != 0) ? ITEM_48 : ITEM_47;
-            pInventory(10).Num  = 0x01;
-            pInventory(10).Size = 0x00;
+            pInventory(ITEM_SLOT_PERSONAL).Id = ((pl_id & 1) != 0) ? ITEM_48 : ITEM_47;
+            pInventory(ITEM_SLOT_PERSONAL).Num  = 0x01;
+            pInventory(ITEM_SLOT_PERSONAL).Size = 0x00;
         }
         Flg_off(G.SaveData.Common_flg, COMMON_FLG_127);
     }
@@ -890,7 +893,7 @@ VOID pl_tim_load(register ENEMY_WORK* pEm)
     (VOID)unused_slot;
 
     Buf_top = (UCHAR*)ST_IMG_BUF;
-    Cd_read((ULONG)Pld_no[pEm->Id], ST_IMG_BUF, 1, (UCHAR*)"PLD");
+    Cd_read((ULONG)Pld_no[pEm->Id], ST_IMG_BUF, CD_READ_TASK, (UCHAR*)"PLD");
     pTbl = (PL_DATA_TBL*)(Buf_top + *ST_IMG_BUF);
     pEm->Clut  = 1;
     pEm->Tpage = 0x17;

@@ -10,6 +10,7 @@
  */
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include "LINE_SCR.H"
 #include "MAIN.H"
@@ -107,7 +108,7 @@ VOID Scr_quake(ULONG Amp)
 
     Ofs = Main.pDb->Draw.ofs[1];
 
-    line_mode_set(0, 7);
+    line_mode_set(0, OT0_BACK);
 
     i = 0;
     do
@@ -115,7 +116,7 @@ VOID Scr_quake(ULONG Amp)
         line_trans(i, -D1, D2, Ofs);
 
         i++;
-    } while (i != 0xF0);
+    } while (i != SCREEN_Y);
 
     line_scr_end();
 }
@@ -129,14 +130,14 @@ VOID Scr_rasta(ULONG Amp_x, ULONG Amp_y)
     Line.Line_ctr0 += speed;
     D0 = Line.Line_ctr0;
     Ofs = ((Main.pDb)->Draw).ofs[1];
-    line_mode_set(0, 7);
+    line_mode_set(0, OT0_BACK);
     i = 0;
     do
     {
         D0 = (D0 + hacho) & 0xFF;
         line_trans(i, -Amp_x, (LONG)sin_tbl[D0] / sinpuku + Amp_y, (LONG)Ofs);
         i++;
-    } while (i != 0xF0);
+    } while (i != SCREEN_Y);
     line_scr_end();
 }
 
@@ -158,13 +159,13 @@ VOID line_trans(LONG Line_no, LONG Slide_ofs, LONG Copy_ofs, LONG Draw_ofs)
         pMove = &Line.Line_move[Id][Line_no];
 
         Rect.x = -Slide_ofs;
-        Rect.w = Slide_ofs + 0x140;
+        Rect.w = Slide_ofs + SCREEN_X;
         Rect.h = 1;
 
         D1 = Line_no + Copy_ofs;
-        if (D1 >= 0xF0)
+        if (D1 >= SCREEN_Y)
         {
-            Rect.y = Draw_ofs + 0xEF;
+            Rect.y = Draw_ofs + (SCREEN_Y - 1);
         }
         else if (D1 < 0)
         {

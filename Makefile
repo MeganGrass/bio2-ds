@@ -115,7 +115,7 @@ $(error LOCALE must be EN_US, JA_JP, IT_IT, DE_DE, FR_FR, ES_ES or EN_GB)
 endif
 DISCOPT		+=-DLOCALE_$(LOCALE)
 
-## Television standard: Bio2\REGION_PAL.H is the single switch. A PAL build is made by enabling "#define REGION_PAL" there (it
+## Television standard: Bio2\VIDEO.H is the single switch. A PAL build is made by enabling "#define REGION_PAL" there (it
 ## is not a make option or a Visual Studio configuration). The makefile only has to know, to write the Europe area string into
 ## the executable header and to keep the PAL build apart from the NTSC one in build\PlayStation\disc-<n>-<locale>-pal.
 HASH		:=\#
@@ -123,7 +123,7 @@ define NL
 
 
 endef
-ifneq ($(findstring $(NL)$(HASH)define REGION_PAL,$(NL)$(file <Bio2/REGION_PAL.H)),)
+ifneq ($(findstring $(NL)$(HASH)define REGION_PAL,$(NL)$(file <Bio2/VIDEO.H)),)
 CPEOPT		=-europe
 OUT_NAME	:=$(OUT_NAME)-pal
 endif

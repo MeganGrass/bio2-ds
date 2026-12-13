@@ -18,6 +18,14 @@
 
 #define CD_SECTOR           2048    // bytes per CD-ROM sector
 
+#define CD_READ_VSYNC           0   // Cd_read Mode: floc[File_no], wait with VSync
+#define CD_READ_TASK            1   // floc[File_no], wait with Task_sleep
+#define CD_READ_PRE_VSYNC       2   // size, sector and sum preset in Cd by the caller, VSync
+#define CD_READ_PRE_TASK        3   // preset, Task_sleep
+
+#define CD_STREAM_FILE          0   // Cd_read_s Mode: position and size of floc[File_no]
+#define CD_STREAM_PRE           1   // preset in Cd by the caller
+
 #define DiscLBA0(f)         (((f).sec_high << 16) + (f).sector)     // absolute start sector of an fpos f
 #define DiscLBA1(f)         ((f).sector + ((f).sec_high << 16))     // same value as DiscLBA0, operands swapped
 
@@ -186,10 +194,7 @@ VOID Xa_control_end(VOID);
 
     File_no   floc[] index (modes 0/1); stored in Cd.Fno
     Address   destination buffer
-    Mode      0 = floc[File_no], wait with VSync
-              1 = floc[File_no], wait with Task_sleep
-              2 = Cd.Fsize/Fsector/Fsum already set by the caller, VSync
-              3 = as 2, Task_sleep
+    Mode      CD_READ_*
     Mess      not used
     returns   number of bytes read
  */
@@ -200,8 +205,8 @@ ULONG Cd_read(ULONG File_no, ULONG* Address, ULONG Mode, UCHAR* Mess);
     2048 bytes at Address, this function sends them to the SPU; a failed disc
     read is restarted
 
-    File_no   floc[] index (Mode 0); stored in Cd.Fno
-    Mode      0 = floc[File_no]; otherwise Cd.Fsize/Fsector/Fsum already set by the caller
+    File_no   floc[] index (CD_STREAM_FILE); stored in Cd.Fno
+    Mode      CD_STREAM_*
     Address   ring-buffer base, 12 * 2048 bytes
     Vab_id    VAB the body is loaded into
     Mess      not used

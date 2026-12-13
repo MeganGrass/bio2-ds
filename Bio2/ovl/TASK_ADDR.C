@@ -12,6 +12,8 @@
 #include "TYPES.H"
 #include "MEM_MAP.H"
 
+#define RAM_SECTION(s) __attribute__ ((section (s)))  // place a variable in section s; makefile.link sets where it goes
+
 #define RDATA RAM_SECTION(".rdata")
 
 extern ULONG _TITLE_obj;

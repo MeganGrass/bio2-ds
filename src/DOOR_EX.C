@@ -12,6 +12,7 @@
 #define MAIN_TU_ALT_DECL
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <INLINE_C.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
@@ -31,6 +32,7 @@
 #include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
@@ -101,17 +103,17 @@ VOID Door_ex_init(VOID)
         if ((pEx->flg = (G.SaveData.Stage_no != 5)))
         {
             G.Ex_battle.Run_time[1] = G.SaveData.Ex_run_time[1] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR1_PIX, SCRL_BUF, 0, (UCHAR*)"clear1.tim");
+            Cd_read(CLEAR1_PIX, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"clear1.tim");
         }
         else
         {
             G.Ex_battle.Run_time[0] = G.SaveData.Ex_run_time[0] = pEx->clear_time / 60 * 60;
-            Cd_read(CLEAR2_PIX, SCRL_BUF, 0, (UCHAR*)"clear2.tim");
+            Cd_read(CLEAR2_PIX, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"clear2.tim");
         }
         SetMove(pEm, 2, 0, 0);
         JointMove(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_FWD, 0x100);
 
-        Cd_read(STG_NXT, (ULONG*)DOOR_EX_DATA_ADDR, 0, (UCHAR*)StgNxt);
+        Cd_read(STG_NXT, (ULONG*)DOOR_EX_DATA_ADDR, CD_READ_VSYNC, (UCHAR*)StgNxt);
         Door_ex_snd_load();
 
         Stage_no = G.SaveData.Stage_no;
@@ -414,12 +416,12 @@ VOID Door_ex_rcut(VOID)
     pEx->rcut = *pRcut;
     pCut = &Dworkext.rcut;
 
-    Dworkext.dir = (USHORT)ratan2(Dworkext.rcut.View_p[2] - Dworkext.rcut.View_r[2], Dworkext.rcut.View_p[0] - Dworkext.rcut.View_r[0]) & 0xFFF;
+    Dworkext.dir = (USHORT)ratan2(Dworkext.rcut.View_p[2] - Dworkext.rcut.View_r[2], Dworkext.rcut.View_p[0] - Dworkext.rcut.View_r[0]) & ANGLE_MASK;
     Cdir = *(USHORT*)&G.pEnemy[0]->Cdir_y - 300;
-    Dworkext.dir_add = (Dworkext.dir + Cdir) & 0xFFF;
+    Dworkext.dir_add = (Dworkext.dir + Cdir) & ANGLE_MASK;
     if ((Dworkext.flg & 0x40) != 0)
     {
-        Dworkext.dir_add += 0x1000;
+        Dworkext.dir_add += ANGLE_360;
     }
 
     View_py = Dworkext.rcut.View_p[1];
@@ -464,14 +466,14 @@ VOID Door_ex_Set_View(VOID)
 
     pRcut = &Dworkext.rcut;
     pEx = &Dworkext;
-    DIV_S(Tmp, (LONG)(Dworkext.cnt_max - Dworkext.cnt) * 0x800, (LONG)Dworkext.cnt_max);
-    Ang = Tmp - 0x400;
+    DIV_S(Tmp, (LONG)(Dworkext.cnt_max - Dworkext.cnt) * ANGLE_180, (LONG)Dworkext.cnt_max);
+    Ang = Tmp - ANGLE_90;
     pParts = G.pEnemy[0]->pSin_parts_ptr;
     pWork = &pParts->Workm;
     Rate = rsin(Ang) + ONE;
 
     Dir = Dworkext.dir - ((LONG)(Dworkext.dir_add * Rate) >> 13);
-    Dir &= 0xFFF;
+    Dir &= ANGLE_MASK;
 
     if ((Dworkext.flg & 0x40) != 0)
     {
@@ -479,7 +481,7 @@ VOID Door_ex_Set_View(VOID)
         {
             Dworkext.dist_step /= 2;
         }
-        Cs = rcos(Ang * 3 + 0xC00);
+        Cs = rcos(Ang * 3 + ANGLE_270);
         Dworkext.dist = (Dworkext.dist_step * (Cs + ONE) >> 12) + 2500;
     }
     else
@@ -500,7 +502,7 @@ VOID Door_ex_Set_View(VOID)
 
     Set_view(pRcut->View_p, pRcut->View_r);
 
-    if (FOCAL_PIXELS(pRcut->ViewR) > 208)
+    if (FOCAL_PIXELS(pRcut->ViewR) > PROJ_DEF)
     {
         pRcut->ViewR -= FOCAL_LEN(1);
     }
@@ -560,7 +562,7 @@ VOID Door_ex_next_set(VOID)
     G.pSce_aot_on->Next_pos_x = 0x17F4;
     G.pSce_aot_on->Next_pos_y = 0;
     G.pSce_aot_on->Next_pos_z = 0x6DB5;
-    G.pSce_aot_on->Next_cdir_y = 0x400;
+    G.pSce_aot_on->Next_cdir_y = ANGLE_90;
     G.pSce_aot_on->Next_nfloor = 0;
     G.pSce_aot_on->Next_cut = 0;
     G.pSce_aot_on->Next_stage = 6;
@@ -612,5 +614,5 @@ VOID Door_ex_ft4_trans(POLY_FT4* pFt4)
         FadeAdjust(0, 0x400, 255, 255, 255, NULL);
         *(ULONG*)&pFt4->r0 = 0x2C808080;
     }
-    AddPrim(G.pOt0 + 5, pFt4);
+    AddPrim(G.pOt0 + OT_DOOR_SPR, pFt4);
 }

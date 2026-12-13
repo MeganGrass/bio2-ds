@@ -10,6 +10,7 @@
  */
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBSND.H>
@@ -166,7 +167,7 @@ VOID Opening_trans_wait(VOID)
     if (Opening_trans_phase == 1)
     {
         Opening_frame_cnt = 0;
-        if ((Fade_rtn == 0) && (Fade_status(0) != 0))
+        if ((Fade_rtn == BGM_FADE_IDLE) && (Fade_status(0) != 0))
         {
             Opening_vis_mask = 0;
             Opening_vis_set(0, 1);
@@ -209,7 +210,7 @@ VOID Opening_init(VOID)
     Task_suspend(TASK_MAIN);
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
     G.Status_flg |= STAT_CINESCO;
-    SetGeomScreen(208);
+    SetGeomScreen(PROJ_DEF);
     SetGeomOffset(0, 0);
     Opening_skip_ok = 1;
     Opening_draw_mode = 1;
@@ -300,7 +301,7 @@ VOID Opening_init(VOID)
     {
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[u.idx], OPENING_TIM_LOAD_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[u.idx], OPENING_TIM_LOAD_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         G.Ctpage = ctpage.t[u.idx];
         Mapping_tim(OPENING_TIM_LOAD_BUF);
@@ -314,7 +315,7 @@ VOID Opening_init(VOID)
     case 1:
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
-        *(USHORT*)&u.bgm = 0xFF2B;    // Main = 43, Sub = 0xFF (one sh)
+        SetBgm(&u.bgm, 0x2B, BGM_NONE);
         pBgm = &u.bgm;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
@@ -325,17 +326,17 @@ VOID Opening_init(VOID)
         G.pFree_work = pFree_bak;
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[5], OPENING_TEX_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[5], OPENING_TEX_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[6], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[6], OPENING_SCENE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     case 2:
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
-        *(USHORT*)&u.bgm = 0xFF2C;    // Main = 44, Sub = 0xFF (one sh)
+        SetBgm(&u.bgm, 0x2C, BGM_NONE);
         pBgm = &u.bgm;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
@@ -346,17 +347,17 @@ VOID Opening_init(VOID)
         G.pFree_work = pFree_bak;
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[8], OPENING_TEX_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[8], OPENING_TEX_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     case 3:
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[4], OPENING_TIM_LOAD_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[4], OPENING_TIM_LOAD_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         G.Cclut--;
         G.Ctpage = ctpage.t[4];
@@ -364,7 +365,7 @@ VOID Opening_init(VOID)
         Task_sleep(1);
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
-        *(USHORT*)&u.bgm = 0xFF2C;    // Main = 44, Sub = 0xFF (one sh)
+        SetBgm(&u.bgm, 0x2C, BGM_NONE);
         pBgm = &u.bgm;
         Seq_ctr[0].Ctrl = 0;
         Seq_ctr[0].Vol.left = 100;
@@ -375,11 +376,11 @@ VOID Opening_init(VOID)
         G.pFree_work = pFree_bak;
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[7], OPENING_TEX_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[7], OPENING_TEX_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         do
         {
-            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD");
+            cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
     }
@@ -399,7 +400,7 @@ wait_fade:
     {
         Xa_error();
     }
-    *(USHORT*)&bgm = 0xFFFF;    // Main = Sub = 0xFF (one sh)
+    SetBgm(&bgm, BGM_NONE, BGM_NONE);
     pBgm = &bgm;
     Snd_bgm_main();
     Snd_sys_Allvoff();
@@ -665,7 +666,7 @@ VOID Opening_timeline_a(VOID)
         Opening_timer = 0;
         break;
     case 6:
-        if ((Opening_timer != 100) || (Fade_rtn != 0))
+        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
@@ -868,7 +869,7 @@ VOID Opening_timeline_b(VOID)
         Opening_timer = 0;
         break;
     case 7:
-        if ((Opening_timer != 100) || (Fade_rtn != 0))
+        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
@@ -1127,7 +1128,7 @@ VOID Opening_timeline_c(VOID)
         Opening_timer = 0;
         break;
     case 10:
-        if ((Opening_timer != 100) || (Fade_rtn != 0))
+        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
@@ -1310,8 +1311,8 @@ VOID Opening_sprite_draw(VOID)
                     pTbl->w = pTbl->w + Opening_blink_dy * 2;
                     pTbl->h = pTbl->h + Opening_blink_dy * 2;
                 }
-                x = (0x140 - (INT)pTbl->w) / 2;
-                y = (0xF0 - (INT)pTbl->h) / 2;
+                x = (ORTHO_X - (INT)pTbl->w) / 2;
+                y = (ORTHO_Y - (INT)pTbl->h) / 2;
                 break;
             }
 
@@ -1395,9 +1396,9 @@ VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos)
     }
     else
     {
-        wh_pack = 0x00F00140;
+        wh_pack = ScreenRes;
         *(ULONG*)&pF->T[0].x0 = 0;
-        *(ULONG*)&pF->T[0].w = 0x00F00140;
+        *(ULONG*)&pF->T[0].w = ScreenRes;
         *(ULONG*)&pF->T[1].x0 = 0;
     }
     *(ULONG*)&pF->T[1].w = wh_pack;

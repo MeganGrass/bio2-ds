@@ -17,6 +17,8 @@
 #include "EM_SUB.H"
 #include "PL_WEP.H"
 
+#define PartsBow(pParts)  ((PARTS_BOW_FREE_WORK*)(pParts)->Free)  // the arrow state of a bow arrow part (PARTS_W.Free)
+
 typedef struct PARTS_BOW_FREE_WORK
 {
     UCHAR R_0;          // 0 launch, 1 flight, 2-3 hit scenery (wobble), 4 remove, 5-6 stuck in enemy, 0xFF free slot
@@ -180,8 +182,8 @@ VOID pl_w11_t2_init(ENEMY_WORK* pEm);
 VOID pl_w12_t2_init(ENEMY_WORK* pEm);
 
 /*
-    weapon 1 per-frame routine: when the sequence word has bit 0x100000, plays
-    the arms bank sound numbered by its 0xF0000 bits (the frame sound)
+    weapon 1 per-frame routine: when MoveFlag has SEQ_WEP_SE, plays
+    the arms bank sound numbered MoveWepSeNo (the frame sound)
 
     pEm       player work
  */
@@ -243,7 +245,7 @@ VOID pl_w08_t2_move(ENEMY_WORK* pEm);
 /*
     weapon 9 per-frame routine: at Move_cnt 1 spawns one effect plus five with
     their speeds overwritten (the x speeds depend on STATUS_FLG_AIM_UP of
-    G.Player.Status_flg); at 8, if out of ammo, returns to state 1 and zeroes
+    G.Player.Status_flg); at 8, if out of ammo, returns to PL_AIM_READY and zeroes
     the speed; at 10 (9 for Move_no 12) calls G_rot_st and vibrates; frame
     sound
 
@@ -253,7 +255,7 @@ VOID pl_w09_t2_move(ENEMY_WORK* pEm);
 
 /*
     weapon 10 per-frame routine: spawns effects at Move_cnt 1; at 8, if out of
-    ammo, returns to state 1 and zeroes the speed; at 10 (9 for Move_no 12)
+    ammo, returns to PL_AIM_READY and zeroes the speed; at 10 (9 for Move_no 12)
     calls G_rot_st and vibrates; frame sound
 
     pEm       player work; effects go on its part 11
@@ -321,7 +323,7 @@ VOID pl_w11_t2_move(ENEMY_WORK* pEm);
 VOID pl_w12_t2_move(ENEMY_WORK* pEm);
 
 /*
-    state 3, lowering the weapon: plays motion 9 backwards, allows turning and
+    PL_AIM_LOWER, lowering the weapon: plays motion 9 backwards, allows turning and
     splash in water; at the end clears the routine bytes, the neck lock flags
     and STAT_BG_HOLD
 
@@ -333,10 +335,10 @@ VOID pl_w12_t2_move(ENEMY_WORK* pEm);
 VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    state 4, reload: plays motion 16, returns to state 1 at its end. sequence
-    word bits: 0x100000 frame sound; 0x200000, if STATUS_FLG_TAMA_CK is set,
+    PL_AIM_RELOAD: plays motion 16, returns to PL_AIM_READY at its end. sequence
+    word bits: SEQ_WEP_SE frame sound; SEQ_WEP_EJECT, if STATUS_FLG_TAMA_CK is set,
     drops the magazine (weapon 13: an effect instead) and clears the flag;
-    0x400000 Tama_reload and sets the flag
+    SEQ_WEP_RELOAD Tama_reload and sets the flag
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)
@@ -346,9 +348,9 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    state 5, change target: picks one with pl_mv05_sub and turns toward it
+    PL_AIM_TURN, change target: picks one with pl_mv05_sub and turns toward it
     until Goto00_ck reports it faced or Timer3 (12) runs out, then returns to
-    state 1 (at once if there is none)
+    PL_AIM_READY (at once if there is none)
 
     pEm       player work
     Kan       unused
@@ -391,7 +393,7 @@ UCHAR pl_bow_clr(ENEMY_WORK* pEm);
 
 /*
     finds the enemy nearest to pV among those alive, without Type bits
-    (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | 0x2000), whose direction from pV is
+    (EM_TYPE_STOP_FLG | EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG), whose direction from pV is
     within Dir of Cdir_y
 
     pV        arrow position
@@ -462,7 +464,7 @@ ULONG Pos_em_at_ck(VECTOR* pP, SHORT Cdir_y, ATTACK_WORK* pAtw, ULONG W_no);
     point pP, ground range Len and the target's height band, and sets the
     damage routine on a hit. the player takes Down_life through Pl_life_down;
     the sub-player loses it from Life and from G.SaveData.Spl_life. a death
-    sets routine 3
+    sets Routine_0 PL_R0_DIE
 
     pP        attack position
     Len       ground range
@@ -496,9 +498,9 @@ VOID pl_mv05_w2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 /*
     aiming state of the w2, w3 and w5 tables: plays the idle motion of the aim
     angle, follows aim up/down (not weapons 14 and 18) and turning. releasing
-    aim goes to state 3, L1 to state 5 (not with MUGEN_MANUAL_AIM or both
-    SYS_WESTERN_VER and SYS_JAPAN_VER), fire with ammo to state 2; a fire
-    trigger without ammo goes to reload state 4 or plays arms bank sound 1
+    aim goes to PL_AIM_LOWER, L1 to PL_AIM_TURN (not with MUGEN_MANUAL_AIM or both
+    SYS_WESTERN_VER and SYS_JAPAN_VER), fire with ammo to PL_AIM_FIRE; a fire
+    trigger without ammo goes to PL_AIM_RELOAD or plays arms bank sound 1
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)
@@ -508,11 +510,11 @@ VOID pl_mv05_w2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    continuous-fire state (weapons 15 and 16): sub-states 0-1 set up; sub-state
-    2 each frame consumes ammo (weapon 15 only when Move_cnt % 3 == 0), runs
+    continuous-fire state (weapons 15 and 16): Routine_3 RNO_INIT and PL_AUTO_AIM
+    set up; PL_AUTO_FIRE each frame consumes ammo (weapon 15 only when Move_cnt % 3 == 0), runs
     Weapon_at_ck and the t2 routine and follows the aim angle. releasing fire
-    or running out of ammo goes to sub-states 3-5 (ending motion, fire can
-    resume or reload, then state 1); releasing aim goes to state 3
+    or running out of ammo goes to PL_AUTO_STOP..PL_AUTO_DONE (ending motion, fire can
+    resume or reload, then PL_AIM_READY); releasing aim goes to PL_AIM_LOWER
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)
@@ -522,9 +524,9 @@ VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
-    reload state of the w2 table: plays motion 19 and returns to state 1.
-    sequence word bits: 0x100000 frame sound; 0x200000, if STATUS_FLG_TAMA_CK
-    is set, Mag_set and clears the flag; 0x400000 Tama_reload and sets the flag
+    reload state of the w2 table: plays motion 19 and returns to PL_AIM_READY.
+    sequence word bits: SEQ_WEP_SE frame sound; SEQ_WEP_EJECT, if STATUS_FLG_TAMA_CK
+    is set, Mag_set and clears the flag; SEQ_WEP_RELOAD Tama_reload and sets the flag
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)
@@ -548,7 +550,7 @@ VOID pl_mv05_w3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     aim angle index 2, then 1, and stores the result in Sce_free2. with a
     target, at Move_cnt 4 switches to motion 11, consumes ammo again and
     vibrates; spawns the shot effects and handles turning, water and the return
-    to state 1
+    to PL_AIM_READY
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)
@@ -571,7 +573,7 @@ VOID pl_mv05_w4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     weapon 4 firing state: fires a shot at Move_cnt 0, 3 and 6 (the later ones
     need the fire key and ammo, else skip to frame 10; with COMMON_FLG_126,
     frame 3 skips to 10). runs Weapon_at_ck every frame, the t2 routine,
-    turning and water; returns to state 1 at the motion's end or on aim release
+    turning and water; returns to PL_AIM_READY at the motion's end or on aim release
     after the Pl_weapon_kyan[][2] frame
 
     pEm       player work
@@ -595,7 +597,7 @@ VOID pl_mv05_w5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     weapon 18 firing state at the level aim: spins up (motion 10), fires each
     frame (motion 11) with Weapon_at_ck and the t2 routine, then winds down
     (motion 13), from where fire can resume or reload; releasing aim while
-    firing goes to state 3. no ammo is consumed or checked while firing
+    firing goes to PL_AIM_LOWER. no ammo is consumed or checked while firing
 
     pEm       player work
     Kan       motion table for Joint_move (pSub0_kan_t_ptr)

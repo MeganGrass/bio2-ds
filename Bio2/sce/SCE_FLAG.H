@@ -24,7 +24,7 @@
 #define FLAG_ENEMY_2    7  // G.SaveData.Enemy_flg2
 #define FLAG_ITEM       8  // G.SaveData.Item_flg
 #define FLAG_MAP        9  // G.SaveData.Map_flg
-#define FLAG_USE        10 // G.Use_flg
+#define FLAG_USE        10 // G.Use_flg; bit = ITEM_ id, set by the area where that item can be used
 #define FLAG_MESSAGE    11 // Moji.Mess_flg
 #define FLAG_ROOM_ENEMY 12 // G.Room_enemy_flg; the high half is Room_player_flg
 #define FLAG_PRI_00     13 // G.SaveData.Pri_be_flg[0][0]

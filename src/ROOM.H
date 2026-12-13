@@ -14,8 +14,8 @@
 
 #include "TYPES.H"
 
-#define FOCAL_LEN(px)               ((USHORT)((px) * 128.0 + 0.5))  // RCUT.ViewR from a focal length in pixels, rounded to 1/128; for constants
-#define FOCAL_PIXELS(view_r)        ((view_r) >> 7)                 // whole pixels of a ViewR value, as SetGeomScreen takes it
+#define FLOOR_REC_OFF       (1 << 7)    // floor record flag word (+10): record skipped by Floor_check; Flr_set clears or sets it
+#define FLOOR_REC_NO_MASK   0x7F        // floor record flag word (+10): floor number
 
 #define RoomFile(stage, room)       (((SHORT*)Rdt_tbl[stage])[room])    // RDT file number of a room in a stage
 
@@ -129,8 +129,9 @@ VOID Replace_rdt(VOID);
 /*
     runs the init routine of every enabled enemy, with EM_TYPE_STOP_FLG and
     STOP_EM cleared meanwhile. an enemy whose Timer0 is nonzero then gets
-    Routine_0 = 4, Routine_1 from Timer0, Move_no and Sce_flg from Timer0 and
-    Timer1, and its routine runs a second time
+    Routine_0 = PL_R0_SCENARIO, Routine_1 = (Timer0 >> 8) - 1 (the PLC_MOTION
+    Routine_1), Move_no = Timer0 low byte and Sce_flg = Timer1, and its routine
+    runs a second time
  */
 VOID Em_init_move(VOID);
 

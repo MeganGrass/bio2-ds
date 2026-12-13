@@ -10,6 +10,7 @@
  */
 
 #include "EM\EM_BE.H"
+#include "PL\PL_BE.H"
 #include "TYPES.H"
 #include <INLINE_C.H>
 #include <LIBETC.H>
@@ -17,6 +18,7 @@
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "EM_SUB.H"
+#include "EX_BATTLE.H"
 #include "JOINT.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
@@ -25,7 +27,9 @@
 #include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_SYSTEM.H"
 #include "INPUT\PAD_DEF.H"
@@ -106,13 +110,13 @@ LONG Direction_ck(LONG Hontai_x, LONG Hontai_z, LONG Target_x, LONG Target_z)
     XX = (SHORT)Target_x - (SHORT)Hontai_x;
     ZZ = (SHORT)Target_z - (SHORT)Hontai_z;
 
-    Kakudo = (0 < ZZ) ? 0xC00 : 0x400;
+    Kakudo = (0 < ZZ) ? ANGLE_270 : ANGLE_90;
 
     if (XX)
     {
         // catan of the 4.12 ratio, then the quadrant offset and mask
         Kakudo = catan((ZZ << 12) / XX);
-        Kakudo = (((XX < 0) ? 0x800 : 0x1000) - Kakudo) & 0xFFF;
+        Kakudo = (((XX < 0) ? ANGLE_180 : ANGLE_360) - Kakudo) & ANGLE_MASK;
     }
 
     return Kakudo;
@@ -135,18 +139,18 @@ void Goto00(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
     if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
         Add_dir = -recovered_step;
-        Dir = (Dir + 0x800) & 0xFFF;
+        Dir = (Dir + ANGLE_180) & ANGLE_MASK;
     }
 
     Sa = Add_dir + (Dir - pEm->Cdir_y);
-    if ((Sa & 0xFFF) < Add_dir * 2)
+    if ((Sa & ANGLE_MASK) < Add_dir * 2)
     {
         pEm->Cdir_y = Dir;
     }
     else
     {
         pEm->Cdir_y -= Add_dir;
-        if ((Sa & 0xFFF) < 0x801)
+        if ((Sa & ANGLE_MASK) < (ANGLE_180 + 1))
         {
             pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
@@ -159,14 +163,14 @@ LONG Goto00_ck(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
     ULONG Ang_err;    // heading error plus Add_dir, wrapped to 0..0xFFF
 
     Tgt_dir = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)Vec_x, (SHORT)Vec_z);
-    Ang_err = (USHORT)(Add_dir + (Tgt_dir - pEm->Cdir_y)) & 0xFFF;
+    Ang_err = (USHORT)(Add_dir + (Tgt_dir - pEm->Cdir_y)) & ANGLE_MASK;
     // within one step either side: no turn
     if ((LONG)Ang_err < Add_dir * 2)
     {
         return 0;
     }
     // past half a circle: turn the other way
-    if (Ang_err > 0x800)
+    if (Ang_err > ANGLE_180)
     {
         return -Add_dir;
     }
@@ -185,18 +189,18 @@ void Goto01(ENEMY_WORK* pEm, SHORT Dir, SHORT Add_dir)
     if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
         Add_dir = -recovered_step;
-        Dir = (Dir + 0x800) & 0xFFF;
+        Dir = (Dir + ANGLE_180) & ANGLE_MASK;
     }
 
     Sa = Add_dir + (Dir - pEm->Cdir_y);
-    if ((Sa & 0xFFF) < Add_dir * 2)
+    if ((Sa & ANGLE_MASK) < Add_dir * 2)
     {
         pEm->Cdir_y = Dir;
     }
     else
     {
         pEm->Cdir_y -= Add_dir;
-        if ((Sa & 0xFFF) < 0x801)
+        if ((Sa & ANGLE_MASK) < (ANGLE_180 + 1))
         {
             pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
@@ -207,14 +211,14 @@ LONG Goto01_ck(ENEMY_WORK* pEm, LONG Dir, LONG Add_dir)
 {
     ULONG Rot;    // heading error plus Add_dir, wrapped to 0..0xFFF
 
-    Rot = (Add_dir + (Dir - (USHORT)pEm->Cdir_y)) & 0xFFF;
+    Rot = (Add_dir + (Dir - (USHORT)pEm->Cdir_y)) & ANGLE_MASK;
     // within Add_dir either side of Dir: no turn
     if ((LONG)Rot < (SHORT)Add_dir * 2)
     {
         return 0;
     }
     // past half a circle: turn the other way
-    if (Rot > 0x800)
+    if (Rot > ANGLE_180)
     {
         return -(SHORT)Add_dir;
     }
@@ -226,7 +230,7 @@ LONG Dir_pos_ck(VECTOR* pV, VECTOR* pP, SHORT Hed_dir, SHORT Hani_dir)
     SHORT Dir;    // direction from pV to pP
 
     Dir = Direction_ck((SHORT)pV->vx, (SHORT)pV->vz, (SHORT)pP->vx, (SHORT)pP->vz);
-    return (((((INT)Dir - (INT)Hed_dir) + (INT)Hani_dir) & 0xFFFU) < (UINT)((INT)Hani_dir << 1)) ^ 1;
+    return (((((INT)Dir - (INT)Hed_dir) + (INT)Hani_dir) & (UINT)ANGLE_MASK) < (UINT)((INT)Hani_dir << 1)) ^ 1;
 }
 
 LONG L_pos_ckXZ(VECTOR* pV, VECTOR* pP, ULONG Ll)
@@ -272,15 +276,15 @@ LONG L_pos_ckXZM(MATRIX* pM, VECTOR* pP, ULONG Ll, SVECTOR* pSv)
 
 UCHAR Cdir_ck(ENEMY_WORK* pEm, ENEMY_WORK* pT)
 {
-    return ((((INT)pT->Cdir_y - (INT)pEm->Cdir_y) + 0x400) & 0xFFF) < 0x800;
+    return ((((INT)pT->Cdir_y - (INT)pEm->Cdir_y) + ANGLE_90) & ANGLE_MASK) < ANGLE_180;
 }
 
-UCHAR Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT)
+INT Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT)
 {
     SHORT Dir;    // direction from pEm to pT
 
     Dir = Direction_ck((SHORT)pEm->Pos_x, (SHORT)pEm->Pos_z, (SHORT)pT->Pos_x, (SHORT)pT->Pos_z);
-    return ((((INT)pT->Cdir_y - (INT)Dir) + 0x400) & 0xFFF) < 0x800;
+    return ((((INT)pT->Cdir_y - (INT)Dir) + ANGLE_90) & ANGLE_MASK) < ANGLE_180;
 }
 
 ULONG Gacha_ch(VOID)
@@ -411,11 +415,11 @@ VOID get_null_pos(SVECTOR* pSv, ULONG R_flg, ULONG Kan, ULONG Seq)
     }
     Bone_adr = Kan + ((KAN_HEAD*)Kan)->Bone_ofs;
     Rec_hi = ((KAN_HEAD*)Kan)->Rec_hi;
-    while ((*pSeq_ptr & 0x8000) != 0)
+    while ((*pSeq_ptr & SEQ_NULL_SKIP) != 0)
     {
         pSeq_ptr++;
     }
-    Bone_adr += (Rec_hi >> 2) * (*pSeq_ptr & 0xFFF) * 4;
+    Bone_adr += (Rec_hi >> 2) * (*pSeq_ptr & SEQ_KEY_MASK) * 4;
     pSv->vx = ((KAN_BONE_REC*)Bone_adr)->Null_pos.vx;
     pSv->vy = (SHORT)*(INT*)&((KAN_BONE_REC*)Bone_adr)->Null_pos.vy;
     pSv->vz = ((KAN_BONE_REC*)Bone_adr)->Null_pos.vz;
@@ -445,7 +449,7 @@ VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
     }
     pData_ptr = (ULONG*)(Kan + ((USHORT*)Kan)[1]);
     Ws = ((const ULONG*)Kan)[1] >> 0x12;
-    pData_ptr += Ws * (*pSeq_ptr & 0xFFF);
+    pData_ptr += Ws * (*pSeq_ptr & SEQ_KEY_MASK);
     Spd_x = ((SHORT*)pData_ptr)[3];
     Spd_y = pData_ptr[2];
     Spd_z = pData_ptr[2] >> 0x10;
@@ -461,7 +465,7 @@ VOID Spd_get(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg)
             pSeq_ptr = pSeq_t_ptr + pEm->Move_no;
             pSeq_ptr = (ULONG*)((ULONG)pSeq_t_ptr + (*pSeq_ptr >> 0x10));
             pData_ptr = (ULONG*)(Kan + ((USHORT*)Kan)[1]);
-            pData_ptr += Ws * (*pSeq_ptr & 0xFFF);
+            pData_ptr += Ws * (*pSeq_ptr & SEQ_KEY_MASK);
             pEm->Spd_base_x += pData_ptr[1] >> 0x10;
             pEm->Spd_base_y += pData_ptr[2];
             pEm->Spd_base_z += pData_ptr[2] >> 0x10;
@@ -490,9 +494,9 @@ UCHAR Rnd(VOID)
 
 VOID Em_seq_sound(ENEMY_WORK* pEm)
 {
-    if ((*pEm->pNow_seq & 0x8000000) != 0)
+    if (MoveFlag(pEm, SEQ_EM_SE))
     {
-        Snd_se_enem((UCHAR)(*pEm->pNow_seq >> 0x1C), pEm);
+        Snd_se_enem((UCHAR)MoveEmSeNo(pEm), pEm);
     }
 }
 
@@ -549,7 +553,7 @@ VOID Foot_set_pl(ENEMY_WORK* pEm, ULONG Mode, ULONG Foot_no)
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &Mat);
     CompM(&Mat, (MATRIX*)pP_ptr[1].M, &Mat);
-    pP_ptr += Foot_no * 3 + 4;
+    pP_ptr += PartsFoot(Foot_no);
     CompM(&Mat, (MATRIX*)pP_ptr[-2].M, &Mat);
     CompM(&Mat, (MATRIX*)pP_ptr[-1].M, &Mat);
     CompM(&Mat, (MATRIX*)pP_ptr->M, &Mat);
@@ -1288,7 +1292,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         if (pPm->Neck_point_z == 0)
         {
             pPm->Neck_point_z = 1;
-            pPm->Neck_point_y = Sin_y + (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_y + (SHORT)(Cdir_y - 0x80));
+            pPm->Neck_point_y = Sin_y + (PartsNeck(pP_ptr)->L_rot_y + (SHORT)(Cdir_y - 0x80));
         }
         Rot.vy = pPm->Neck_point_y;
     }
@@ -1309,17 +1313,17 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         Rot.vz = pP_ptr->Cdir_z;
     }
 
-    Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Add_dir_y;
-    Hani = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_y;
+    Add_dir = PartsNeck(pP_ptr)->Add_dir_y;
+    Hani = PartsNeck(pP_ptr)->L_rot_y;
 
     if (pPm->Neck_flg & NECK_FLG_SCE_SPEED)
     {
-        Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Sce_add_dir_y;
+        Add_dir = PartsNeck(pP_ptr)->Sce_add_dir_y;
     }
 
-    if (((Rot.vy - Cdir_y - Sin_y + Hani) & 0xFFF) > Hani * 2)
+    if (((Rot.vy - Cdir_y - Sin_y + Hani) & ANGLE_MASK) > Hani * 2)
     {
-        if ((Rot.vy - Cdir_y - Sin_y) & 0x800)
+        if ((Rot.vy - Cdir_y - Sin_y) & ANGLE_180)
         {
             Rot.vy = (Cdir_y + Sin_y) - Hani;
         }
@@ -1329,11 +1333,11 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         }
     }
 
-    pNow_rot = &((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
-    Hani = (Add_dir + (Rot.vy - (*pNow_rot + (Sin_y + (Cdir_y + pP_ptr->Cdir_y))))) & 0xFFF;
+    pNow_rot = &PartsNeck(pP_ptr)->N_rot_y;
+    Hani = (Add_dir + (Rot.vy - (*pNow_rot + (Sin_y + (Cdir_y + pP_ptr->Cdir_y))))) & ANGLE_MASK;
 
     *pNow_rot -= Add_dir;
-    if (!(Hani & 0x800))
+    if (!(Hani & ANGLE_180))
     {
         *pNow_rot += Add_dir << 1;
     }
@@ -1375,22 +1379,22 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         if (pPm->Neck_point_z == 0)
         {
             pPm->Neck_point_z = 1;
-            pPm->Neck_point_y = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+            pPm->Neck_point_y = PartsNeck(pP_ptr)->L_rot_z;
         }
         Rot.vz = pPm->Neck_point_y;
     }
 
-    Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Add_dir_z;
-    Hani = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+    Add_dir = PartsNeck(pP_ptr)->Add_dir_z;
+    Hani = PartsNeck(pP_ptr)->L_rot_z;
 
     if (pPm->Neck_flg & NECK_FLG_SCE_SPEED)
     {
-        Add_dir = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->Sce_add_dir_z;
+        Add_dir = PartsNeck(pP_ptr)->Sce_add_dir_z;
     }
 
-    if (((Rot.vz + Hani) & 0xFFF) > Hani * 2)
+    if (((Rot.vz + Hani) & ANGLE_MASK) > Hani * 2)
     {
-        if (Rot.vz & 0x800)
+        if (Rot.vz & ANGLE_180)
         {
             Rot.vz = -Hani;
         }
@@ -1400,11 +1404,11 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         }
     }
 
-    pNow_rot = &((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z;
-    Hani = (Add_dir + (Rot.vz - (pP_ptr->Cdir_z + *pNow_rot))) & 0xFFF;
+    pNow_rot = &PartsNeck(pP_ptr)->N_rot_z;
+    Hani = (Add_dir + (Rot.vz - (pP_ptr->Cdir_z + *pNow_rot))) & ANGLE_MASK;
 
     *pNow_rot -= Add_dir;
-    if (!(Hani & 0x800))
+    if (!(Hani & ANGLE_180))
     {
         *pNow_rot += Add_dir << 1;
     }
@@ -1427,7 +1431,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
 
             if ((pPm->Neck_flg & NECK_FLG_PITCH_TURN_AWAY) && Rot.vz == 0)
             {
-                pPm->Neck_point_y = ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->L_rot_z;
+                pPm->Neck_point_y = PartsNeck(pP_ptr)->L_rot_z;
             }
         }
     }
@@ -1436,7 +1440,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
 
     RotMatrix((SVECTOR*)&pP_ptr->Cdir_x, (MATRIX*)pP_ptr->M);
 
-    pP_ptr->Cdir_y -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
+    pP_ptr->Cdir_y -= PartsNeck(pP_ptr)->N_rot_y;
     pP_ptr->Cdir_z -= *pNow_rot;
 }
 
@@ -1447,13 +1451,13 @@ VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y)
     USHORT Body_dir_y;          // pPm's root facing (pOwn_parts->Cdir_y)
     PARTS_W* pEn_parts;         // look-at target's parts
     PARTS_W* pEn_p;             // look-at target's neck part
-    SHORT Vel;                  // Free[4] (L_rot_y, yaw limit), then Free[0] - Spd_lim
+    SHORT Vel;                  // L_rot_y (yaw limit), then N_rot_y - Spd_lim
     PARTS_W* pOwn_parts;        // pPm's parts
     PARTS_W* pOwn_p;            // pPm's neck part
     UINT Ang_dif;               // look-at yaw relative to the body facing
     SHORT Free_dif;             // turn-step test value
     UINT Free_dif12;            // Free_dif masked to 12 bits
-    UINT Spd_lim;               // neck turn step: Free[2], or Free[6] under NECK_FLG_SCE_SPEED
+    UINT Spd_lim;               // neck turn step: Add_dir_y, or Sce_add_dir_y under NECK_FLG_SCE_SPEED
     ENEMY_WORK* pNeck_enemy;    // look-at target (pPm->pEnemy_ptr)
     SHORT Dir_sum;              // Cdir_y + Body_dir_y
     SVECTOR Neck_rot;           // look-at rotation; only the yaw is applied
@@ -1481,16 +1485,16 @@ VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y)
             Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
             Neck_rot.vz = 0;
         }
-        Spd_lim = (USHORT)pOwn_p->Free[2];
-        Vel = pOwn_p->Free[4];
+        Spd_lim = (USHORT)PartsNeck(pOwn_p)->Add_dir_y;
+        Vel = PartsNeck(pOwn_p)->L_rot_y;
         if ((pPm->Neck_flg & NECK_FLG_SCE_SPEED) != 0)
         {
-            Spd_lim = (UCHAR)pOwn_p->Free[6];
+            Spd_lim = PartsNeck(pOwn_p)->Sce_add_dir_y;
         }
         Ang_dif = (Neck_rot.vy - Cdir_y) - (SHORT)Body_dir_y;
-        if ((INT)((Ang_dif + Vel) & 0xFFF) > Vel * 2)
+        if ((INT)((Ang_dif + Vel) & ANGLE_MASK) > Vel * 2)
         {
-            if ((Ang_dif & 0x800) == 0)
+            if ((Ang_dif & ANGLE_180) == 0)
             {
                 Neck_rot.vy = Vel + Dir_sum;
             }
@@ -1499,21 +1503,21 @@ VOID Rot_neck_em(ENEMY_WORK* pPm, SHORT Cdir_y)
                 Neck_rot.vy = Dir_sum - Vel;
             }
         }
-        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y) + (USHORT)pOwn_p->Free[0]));
-        Vel = pOwn_p->Free[0] - Spd_lim;
-        Free_dif12 = Free_dif & 0xFFF;
-        pOwn_p->Free[0] = Vel;
-        if ((Free_dif & 0x800) == 0)
+        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y) + (USHORT)PartsNeck(pOwn_p)->N_rot_y));
+        Vel = PartsNeck(pOwn_p)->N_rot_y - Spd_lim;
+        Free_dif12 = Free_dif & ANGLE_MASK;
+        PartsNeck(pOwn_p)->N_rot_y = Vel;
+        if ((Free_dif & ANGLE_180) == 0)
         {
-            pOwn_p->Free[0] = Vel + Spd_lim * 2;
+            PartsNeck(pOwn_p)->N_rot_y = Vel + Spd_lim * 2;
         }
         if ((INT)Free_dif12 < (INT)(Spd_lim << 0x10) >> 0xF)
         {
-            pOwn_p->Free[0] = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
+            PartsNeck(pOwn_p)->N_rot_y = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
         }
-        pOwn_p->Cdir_y += pOwn_p->Free[0];
+        pOwn_p->Cdir_y += PartsNeck(pOwn_p)->N_rot_y;
         RotMatrix((SVECTOR*)&pOwn_p->Cdir_x, (MATRIX*)pOwn_p->M);
-        pOwn_p->Cdir_y = pOwn_p->Cdir_y - pOwn_p->Free[0];
+        pOwn_p->Cdir_y = pOwn_p->Cdir_y - PartsNeck(pOwn_p)->N_rot_y;
     }
 }
 
@@ -1524,13 +1528,13 @@ VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
     USHORT Body_dir_y;          // pPm's root facing (pOwn_parts->Cdir_y)
     PARTS_W* pEn_parts;         // look-at target's parts
     PARTS_W* pEn_p;             // look-at target's neck part
-    SHORT Vel;                  // Free[4] (L_rot_y, yaw limit), then Free[0] - Spd_lim
+    SHORT Vel;                  // L_rot_y (yaw limit), then N_rot_y - Spd_lim
     PARTS_W* pOwn_parts;        // pPm's parts
     PARTS_W* pOwn_p;            // pPm's neck part
     UINT Ang_dif;               // look-at yaw relative to the body facing
     SHORT Free_dif;             // turn-step test value
     UINT Free_dif12;            // Free_dif masked to 12 bits
-    UINT Spd_lim;               // neck turn step: Free[2], or Free[6] under NECK_FLG_SCE_SPEED
+    UINT Spd_lim;               // neck turn step: Add_dir_y, or Sce_add_dir_y under NECK_FLG_SCE_SPEED
     ENEMY_WORK* pNeck_enemy;    // look-at target (pPm->pEnemy_ptr)
     SHORT Dir_sum;              // Cdir_y + Body_dir_y
     SVECTOR Neck_rot;           // look-at rotation; only the yaw is used
@@ -1558,16 +1562,16 @@ VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
             Neck_rot.vy = Cdir_y + pOwn_p->Cdir_y + Body_dir_y;
             Neck_rot.vz = 0;
         }
-        Spd_lim = (USHORT)pOwn_p->Free[2];
-        Vel = pOwn_p->Free[4];
+        Spd_lim = (USHORT)PartsNeck(pOwn_p)->Add_dir_y;
+        Vel = PartsNeck(pOwn_p)->L_rot_y;
         if ((pPm->Neck_flg & NECK_FLG_SCE_SPEED) != 0)
         {
-            Spd_lim = (UCHAR)pOwn_p->Free[6];
+            Spd_lim = PartsNeck(pOwn_p)->Sce_add_dir_y;
         }
         Ang_dif = (Neck_rot.vy - Cdir_y) - (SHORT)Body_dir_y;
-        if ((INT)((Ang_dif + Vel) & 0xFFF) > Vel * 2)
+        if ((INT)((Ang_dif + Vel) & ANGLE_MASK) > Vel * 2)
         {
-            if ((Ang_dif & 0x800) == 0)
+            if ((Ang_dif & ANGLE_180) == 0)
             {
                 Neck_rot.vy = Vel + Dir_sum;
             }
@@ -1576,19 +1580,19 @@ VOID Rot_neck_em_n(ENEMY_WORK* pPm, SHORT Cdir_y, SHORT* pDir)
                 Neck_rot.vy = Dir_sum - Vel;
             }
         }
-        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((USHORT)pOwn_p->Free[0] + (Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y)));
-        Vel = pOwn_p->Free[0] - Spd_lim;
-        Free_dif12 = Free_dif & 0xFFF;
-        pOwn_p->Free[0] = Vel;
-        if ((Free_dif & 0x800) == 0)
+        Free_dif = Spd_lim + ((USHORT)Neck_rot.vy - ((USHORT)PartsNeck(pOwn_p)->N_rot_y + (Cdir_y + (USHORT)pOwn_p->Cdir_y + Body_dir_y)));
+        Vel = PartsNeck(pOwn_p)->N_rot_y - Spd_lim;
+        Free_dif12 = Free_dif & ANGLE_MASK;
+        PartsNeck(pOwn_p)->N_rot_y = Vel;
+        if ((Free_dif & ANGLE_180) == 0)
         {
-            pOwn_p->Free[0] = Vel + Spd_lim * 2;
+            PartsNeck(pOwn_p)->N_rot_y = Vel + Spd_lim * 2;
         }
         if ((INT)Free_dif12 < (INT)(Spd_lim << 0x10) >> 0xF)
         {
-            pOwn_p->Free[0] = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
+            PartsNeck(pOwn_p)->N_rot_y = Neck_rot.vy - (Cdir_y + pOwn_p->Cdir_y + Body_dir_y);
         }
-        *pDir = pOwn_p->Free[0];
+        *pDir = PartsNeck(pOwn_p)->N_rot_y;
     }
 }
 
@@ -1616,16 +1620,16 @@ ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
         {
             Side = 1;
         }
-        pRot->vy = Side * 0x800 + 0x400;
+        pRot->vy = Side * ANGLE_180 + ANGLE_90;
     }
     if (x != 0)
     {
         DIV_S(Ang_y, (INT)(Dz * ONE), x);
         Ang_y = catan(Ang_y);
         // 0x1000 minus the catan result, minus 0x800 when x is negative
-        Ang_y = 0x1000 - Ang_y;
-        Ang_y -= (USHORT)((UINT)x >> 0x14) & 0x800;
-        Ang_y &= 0xFFF;
+        Ang_y = ANGLE_360 - Ang_y;
+        Ang_y -= (USHORT)((UINT)x >> 0x14) & ANGLE_180;
+        Ang_y &= ANGLE_MASK;
         pRot->vy = Ang_y;
     }
     if (Dy != 0)
@@ -1638,14 +1642,14 @@ ULONG Neck_Dir_ZY(VECTOR* pSv0, VECTOR* pSv1, SVECTOR* pRot, SHORT Front_dir_y)
         {
             Side = 1;
         }
-        Ang_z = Side * 0x800 + 0xC00;
+        Ang_z = Side * ANGLE_180 + ANGLE_270;
         pRot->vz = (SHORT)Ang_z;
     }
     if (Dist != 0)
     {
         DIV_S(Ang_z, (INT)(Dy * ONE), Dist);
         Ang_z = catan((INT)Ang_z);
-        pRot->vz = (0x1000U - Ang_z) & 0xFFF;
+        pRot->vz = ((UINT)ANGLE_360 - Ang_z) & ANGLE_MASK;
     }
 }
 
@@ -1665,7 +1669,7 @@ VOID Op_PartsSort00(ENEMY_WORK* pEm)
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, pTmp_m);
     rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
-    pP_ptr->Cdir_z &= 0xFFF;
+    pP_ptr->Cdir_z &= ANGLE_MASK;
     Kami_rot05(pKami_parts, pTmp_m, 400, 0, 0x28, 4, 0, 400, 0, 0x18, 4, 0, rot_y);
 }
 
@@ -1690,10 +1694,10 @@ VOID Op_PartsSort05(ENEMY_WORK* pEm)
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, tmp_m);
     CompM(tmp_m, (MATRIX*)pP_ptr8->M, &pP_ptr8->Workm);
     rot_y = pP_ptr8->Cdir_y + (pEm->Cdir_y + pP_ptr->Cdir_y);
-    pP_ptr->Cdir_z &= 0xFFF;
+    pP_ptr->Cdir_z &= ANGLE_MASK;
     if ((pEm->Neck_flg & NECK_FLG_DISABLE) == 0)
     {
-        rot_y = pP_ptr8->Free[0] + rot_y;
+        rot_y = PartsNeck(pP_ptr8)->N_rot_y + rot_y;
     }
     now_y = (INT)rot_y;
     Kami_rot05(pKami_parts, &pP_ptr8->Workm, 400, 100, 0x28, 2, 0, 400, 100, 0x18, 4, 0, now_y);
@@ -1718,7 +1722,7 @@ VOID Op_PartsSort06(ENEMY_WORK* pEm)
     }
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
     rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
-    pP_ptr->Cdir_z &= 0xFFF;
+    pP_ptr->Cdir_z &= ANGLE_MASK;
     Kami_rot05(pKami_parts, &pP_ptr->Workm, 400, 100, 0x30, 4, 0, 0x32, 0, 0x30, 6, 0, rot_y);
 }
 
@@ -1740,8 +1744,8 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
 
     // first lag offset: (0, jyu, 0) through RotYXZ of the part's X/Z angles plus the
     // free angles (N_rot_z on X, N_rot_y on Z), then RotY(Cdir_y)
-    ((VECTOR*)&Sv)->vx = (USHORT)(pP_ptr->Cdir_x + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z);
-    Sv.vz = pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y;
+    ((VECTOR*)&Sv)->vx = (USHORT)(pP_ptr->Cdir_x + PartsNeck(pP_ptr)->N_rot_z);
+    Sv.vz = pP_ptr->Cdir_z + PartsNeck(pP_ptr)->N_rot_y;
     RotMatrixYXZ(&Sv, &M1);
     RotMatrixY(pP_ptr->Cdir_y, &M1);
     Wm = &pP_ptr->Workm;
@@ -1795,25 +1799,25 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     // X angle from the lag behind Pb
     ((VECTOR*)&Sv)->vx = ((pP_ptr->Workm.t[1] - Pb.vy) << 18) | (((pP_ptr->Workm.t[0] - Pb.vx) & 0xFFFF) << 2);
     Sv.vz = (pP_ptr->Workm.t[2] - Pb.vz) << 2;
-    RotMatrixZ(-(pP_ptr->Cdir_z + ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y), &M1);
+    RotMatrixZ(-(pP_ptr->Cdir_z + PartsNeck(pP_ptr)->N_rot_y), &M1);
     ApplyMatrix(&M1, &Sv, &Vc);
     Rx = W_rot_x((SHORT)-Vc.vz, (SHORT)Vc.vy);
 
     // spring the free angles (damped toward zero, driven by the sin of the lag)
     restore_y = (ow * rsin(Rz - z_under)) >> 12;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y / air_u;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y - restore_y) & 0xFFF;
-    if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y & 0x800)
+    PartsNeck(pP_ptr)->N_rot_y -= PartsNeck(pP_ptr)->N_rot_y / air_u;
+    PartsNeck(pP_ptr)->N_rot_y = (PartsNeck(pP_ptr)->N_rot_y - restore_y) & ANGLE_MASK;
+    if (PartsNeck(pP_ptr)->N_rot_y & ANGLE_180)
     {
-        ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_y -= 0x1000;
+        PartsNeck(pP_ptr)->N_rot_y -= ANGLE_360;
     }
 
     restore_z = (ow_x * rsin(Rx - x_under)) >> 12;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z / air_u_x;
-    ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z = (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z - restore_z) & 0xFFF;
-    if (((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z & 0x800)
+    PartsNeck(pP_ptr)->N_rot_z -= PartsNeck(pP_ptr)->N_rot_z / air_u_x;
+    PartsNeck(pP_ptr)->N_rot_z = (PartsNeck(pP_ptr)->N_rot_z - restore_z) & ANGLE_MASK;
+    if (PartsNeck(pP_ptr)->N_rot_z & ANGLE_180)
     {
-        ((PARTS_NECK_FREE_WORK*)pP_ptr->Free)->N_rot_z -= 0x1000;
+        PartsNeck(pP_ptr)->N_rot_z -= ANGLE_360;
     }
 
     // store the new angles and rebuild the part matrix
@@ -1840,7 +1844,7 @@ SHORT W_rot(SHORT rxz, SHORT ry)
     {
         Pos_side = 1;
     }
-    rot = Pos_side * 0x800 + 0xC00;
+    rot = Pos_side * ANGLE_180 + ANGLE_270;
     y = -(INT)ry;
     if (y != 0)
     {
@@ -1850,7 +1854,7 @@ SHORT W_rot(SHORT rxz, SHORT ry)
         rot = (SHORT)z;
         if (y < 0)
         {
-            rot += 0x800;
+            rot += ANGLE_180;
         }
     }
     return rot;
@@ -1874,7 +1878,7 @@ SHORT W_rot_x(SHORT rxz, SHORT ry)
     {
         Pos_side = 1;
     }
-    rot = Pos_side << 0xB | 0x400;
+    rot = Pos_side << 0xB | ANGLE_90;
     y = -(INT)ry;
     if (y != 0)
     {
@@ -1915,19 +1919,19 @@ VOID Rbj_set(VOID)
             Flg_bits = (UINT)*pRbj_rec;
             if (SysFlag(SYS_EX_BATTLE))
             {
-                // life 0 and 3 take the first record bit, life 1 and 2 the second
+                // Leon and Chris take the first record bit, Claire and Ada the second
                 switch (G.SaveData.Player_life)
                 {
-                case 0:
-                case 3:
+                case EX_CHARA_LEON:
+                case EX_CHARA_CHRIS:
                     if ((Flg_bits & 1) != 0)
                     {
                         G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
                         G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
                     }
                     break;
-                case 1:
-                case 2:
+                case EX_CHARA_CLAIRE:
+                case EX_CHARA_ADA:
                     if ((Flg_bits & 2) != 0)
                     {
                         G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
@@ -2323,7 +2327,7 @@ VOID Aida_Jh_sort(ENEMY_WORK* pEm)
     ULONG* tmd2;         // GT4 packet base (pPacket2)
     TMD_MEM* pT_head;    // GT4 TMD header (pTmd2)
     ULONG rgb;           // base color (Poly_rgb)
-    ULONG Att;           // Attribute bit 1, passed to SortGT3_neo / SortGT4_neo
+    ULONG Att;           // PARTS_ATTR_SEMI_ON as 0/1, for SortGT3_neo / SortGT4_neo
     MATRIX M;            // world matrix (GsWSMATRIX * identity)
     MATRIX M1;           // storage for m2
 
@@ -2341,7 +2345,7 @@ VOID Aida_Jh_sort(ENEMY_WORK* pEm)
         gte_SetLightMatrix((MATRIX*)m2);
         pP_ptr = pEm->pSin_parts_ptr;
         rgb   = pP_ptr->Poly_rgb;
-        Att = (pP_ptr->Attribute & 2) >> 1;
+        Att = (pP_ptr->Attribute & PARTS_ATTR_SEMI_ON) >> 1;
         tmd2  = pP_ptr->pPacket2;
         pT_head = (TMD_MEM*)pP_ptr->pTmd2;
         p4 = (POLY_GT4*)(tmd2 + (UINT)G.Cbuf_id * 0xD);
@@ -2359,7 +2363,7 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     ULONG* tmd2;         // GT4 packet base (pPacket2)
     TMD_MEM* pT_head;    // GT4 TMD header (pTmd2)
     ULONG rgb;           // base color (Poly_rgb)
-    ULONG Att;           // Attribute bit 1, passed to SortGT3_neo / SortGT4_neo
+    ULONG Att;           // PARTS_ATTR_SEMI_ON as 0/1, for SortGT3_neo / SortGT4_neo
     MATRIX* m2;          // &M1, the light matrix (LIGHTMATRIX * identity)
     MATRIX M;            // world matrix, rebuilt for the scale cases below
     MATRIX M1;           // storage for m2
@@ -2372,14 +2376,14 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     (VOID)M5;
     (VOID)M6;
 
-    if ((pP_ptr->Be_flg & 1) != 0)
+    if ((pP_ptr->Be_flg & PARTS_BE_PRESENT) != 0)
     {
         Set_light((VECTOR*)(pEm->pSin_parts_ptr->Workm).t);
         SetColorMatrix((MATRIX*)&COLORMATRIX);
         CompM(&GsWSMATRIX, (MATRIX*)&GsIDMATRIX, &M);
         m2 = &M1;
         CompM(&LIGHTMATRIX, (MATRIX*)&GsIDMATRIX, m2);
-        if ((pP_ptr->Be_flg & 0x400) != 0)
+        if ((pP_ptr->Be_flg & PARTS_BE_SCALE_SIZE) != 0)
         {
             M2 = pP_ptr->Workm;
             V.vx = (LONG)pP_ptr->Size_x;
@@ -2398,7 +2402,7 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             CompM(&M2, &M3, &M2);
             CompM(&GsWSMATRIX, &M2, &M);
         }
-        if ((pP_ptr->Be_flg & 0x2000) != 0)
+        if ((pP_ptr->Be_flg & PARTS_BE_WORLD_SCALE) != 0)
         {
             M2 = GsIDMATRIX;
             M2.t[0] = pP_ptr->Workm.t[0];
@@ -2424,7 +2428,7 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             rgb = pP_ptr->Poly_rgb;
             tmd2 = pP_ptr->pPacket2;
             pT_head = (TMD_MEM*)pP_ptr->pTmd2;
-            Att = (pP_ptr->Attribute & 2) >> 1;
+            Att = (pP_ptr->Attribute & PARTS_ATTR_SEMI_ON) >> 1;
             p4 = (POLY_GT4*)(tmd2 + (UINT)G.Cbuf_id * 0xD);
             SortGT3_neo((TMD_MEM*)pP_ptr->pTmd, (POLY_GT3*)(pP_ptr->pPacket + (UINT)G.Cbuf_id * 10), rgb, Att);
             SortGT4_neo(pT_head, p4, rgb, Att);

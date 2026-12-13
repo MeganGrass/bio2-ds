@@ -12,6 +12,7 @@
 #define _MEM_CARD_C_
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <KERNEL.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
@@ -378,7 +379,7 @@ static INT Mess_center_x(INT Msg, INT Mode)
         pChar++;
     }
 Done:
-    return (SHORT)((0x140 - Width) >> 1);
+    return (SHORT)((ORTHO_X - Width) >> 1);
 }
 
 static INT Mess_width(INT Msg)
@@ -1338,7 +1339,7 @@ VOID Cardaccess_init(CHAR Mode)
     FadeAdjust(3, 0, 0, 0, 0, NULL);
     Memclr(pMw, 0x47B);
     Main.Vloop = 2;
-    Cd_read(TYPE00_PIX, SCRL_BUF, 0, (UCHAR*)"MEMORY CARD BG");
+    Cd_read(TYPE00_PIX, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"MEMORY CARD BG");
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
     FadeSet(0, FADE_BLEND_SUB, -6144, FADE_MASK_RGB, 1);
     while (Status = Fade_status(0), Status == 0)
@@ -1364,7 +1365,7 @@ VOID Cardaccess_init(CHAR Mode)
     Width = Mess_width(34);
     Rect.x = (SHORT)((0x68 - (SHORT)Width) / 2);
     Width = Mess_width(34);
-    Rect.w = 0x140 - (0x68 - (SHORT)Width) / 2 * 2;
+    Rect.w = SCREEN_X - (0x68 - (SHORT)Width) / 2 * 2;
 #endif
     Rect.y = 0x114;
     Rect.h = 0xE;
@@ -1761,15 +1762,15 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         {
             if (p->Scrl_cnt != 0)
             {
-                if (Main.pDb->Draw.ofs[1] == 0xF0)
+                if (Main.pDb->Draw.ofs[1] == SCREEN_Y)
                 {
-                    AddPrim(G.pOt0 + 1, &p->Scrl_mask[0][1]);
-                    AddPrim(G.pOt0 + 1, &p->Scrl_mask[1][1]);
+                    AddPrim(G.pOt0 + OT_CARD_MASK, &p->Scrl_mask[0][1]);
+                    AddPrim(G.pOt0 + OT_CARD_MASK, &p->Scrl_mask[1][1]);
                 }
                 else
                 {
-                    AddPrim(G.pOt0 + 1, &p->Scrl_mask[0][0]);
-                    AddPrim(G.pOt0 + 1, &p->Scrl_mask[1][0]);
+                    AddPrim(G.pOt0 + OT_CARD_MASK, &p->Scrl_mask[0][0]);
+                    AddPrim(G.pOt0 + OT_CARD_MASK, &p->Scrl_mask[1][0]);
                 }
             }
             Mess_work[0] = 0xFE;
@@ -2059,7 +2060,7 @@ VOID Card_mess_make(VOID* Mess, ULONG Save_data, CHAR Cursor)
         }
         if (pG->SaveData.Pl_id == PLD_10)
         {
-            Memcpy(Mess, MC_TITLE_EX_UNKNOWN, MC_TITLE_LEN);
+            Memcpy(Mess, MC_TITLE_EX_BATTLE, MC_TITLE_LEN);
         }
         else
         {

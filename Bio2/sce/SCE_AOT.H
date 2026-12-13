@@ -20,12 +20,12 @@
 #define SCE_NOTHING   0     // inert
 #define SCE_DOOR      1     // door
 #define SCE_ITEM      2     // item pickup
-#define SCE_NORMAL    3     // no action
+#define SCE_NORMAL    3     // zone marker: no action; the hit test still records At_sce_no and F_atari/U_atari
 #define SCE_MESSAGE   4     // show a message
 #define SCE_EVENT     5     // start a script event
 #define SCE_FLAG_CHG  6     // set or clear a flag bit
 #define SCE_WATER     7     // set the water level of the work
-#define SCE_MOVE      8     // move the work
+#define SCE_MOVE      8     // move the work; no US room script places one
 #define SCE_SAVE      9     // typewriter save
 #define SCE_ITEMBOX   10    // item box
 #define SCE_DAMAGE    11    // damage the work

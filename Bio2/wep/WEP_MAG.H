@@ -13,6 +13,7 @@
 #define _WEP_MAG_H_
 
 #include "PL_WEP.H"
+#include "MATRIX.H"
 
 // Hand_ck: Ghand_len column offset (0 or 1), by player Id
 CHAR Mw_ck[16] =
@@ -64,10 +65,10 @@ UCHAR Pl_wep_mag_type[21] =
 // dropped magazine: part and motion
 PL_MAG_TBL Pl_mag[4] =
 {
-    { 0x10, 0x00, 0x1E, 0x02, 0x0400 },    // 0 //
-    { 0x10, 0x00, 0x1E, 0x02, 0x0400 },    // 1 //
-    { 0x11, 0xCE, 0x32, 0x00, 0x0400 },    // 2 //
-    { 0x10, 0x00, 0x1E, 0x02, 0x0400 }     // 3 //
+    { 0x10, 0x00, 0x1E, 0x02, ANGLE_90 },    // 0 //
+    { 0x10, 0x00, 0x1E, 0x02, ANGLE_90 },    // 1 //
+    { 0x11, 0xCE, 0x32, 0x00, ANGLE_90 },    // 2 //
+    { 0x10, 0x00, 0x1E, 0x02, ANGLE_90 }     // 3 //
 };
 
 #endif      // _WEP_MAG_H_

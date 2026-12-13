@@ -12,7 +12,7 @@
 #define _MOVIE_C_
 
 #include "TYPES.H"
-#include "REGION_PAL.H"
+#include "VIDEO.H"
 #include <LIBCD.H>
 #include <LIBDS.H>
 #include <LIBETC.H>
@@ -71,18 +71,18 @@ VOID Init_movie_work(ULONG Id)
 
     pMovie_tbl = &Movie_tbl[Id];
 
-    // any Work_top other than 0-2 leaves pBuff unset
+    // any Work_top other than MOVIE_WORK_* leaves pBuff unset
     switch (pMovie_tbl->Work_top)
     {
-    case 0:
+    case MOVIE_WORK_FRAME0:
         pBuff = MOVIE_FRAME_BUF0;
         break;
 
-    case 1:
+    case MOVIE_WORK_FRAME1:
         pBuff = MOVIE_FRAME_BUF1;
         break;
 
-    case 2:
+    case MOVIE_WORK_FREE:
         pBuff = (ULONG*)G.pFree_work;
         break;
     }
@@ -100,10 +100,10 @@ VOID Init_movie_work(ULONG Id)
 #endif
     pWork->Movie_w = pMovie_tbl->Disp_w;
     pMovie_result = Ret_Value;
-    pWork->Rno = 0;
+    pWork->Rno = VM_RNO_INIT;
     pWork->Movie_sync = 0;
     width = 16;
-    if (G.Movie_Isrgb24 == 1)
+    if (G.Movie_Isrgb24 == MOVIE_RGB24)
     {
         width = 24;
     }
@@ -114,24 +114,24 @@ VOID Init_movie_work(ULONG Id)
     pDisp->Attribute = pMovie_tbl->Attribute;
     pDisp->Isrgb24 = pMovie_tbl->Isrgb24;
 
-    if (pDisp->Attribute & 2)
+    if (pDisp->Attribute & MOVIE_ATTR_INHERIT)
     {
-        if (pWork->Eom == 2)
+        if (pWork->Eom == EOM_ABORT)
         {
             // previous movie skipped or timed out: this one is marked ended
-            pWork->Eom = 1;
+            pWork->Eom = EOM_END;
             SkipState = SKIP_MOVIE;
-            pDisp->Attribute = (pDisp->Attribute & ~0x80) | 0x40;
+            pDisp->Attribute = (pDisp->Attribute & ~MOVIE_ATTR_END_WHITE) | MOVIE_ATTR_END_BLACK;
         }
         else
         {
-            pWork->Eom = 0;
+            pWork->Eom = EOM_PLAYING;
             SkipState = SKIP_NONE;
         }
     }
     else
     {
-        pWork->Eom = 0;
+        pWork->Eom = EOM_PLAYING;
     }
 
 #ifdef LOCALE_JA_JP
@@ -171,59 +171,59 @@ VOID Movie(VOID)
         {
             G.Cbuf_id ^= 1;
         }
-    } while (Vm_work.Rno < 2);
+    } while (Vm_work.Rno < VM_RNO_EXIT);
 }
 
 static VOID Movie_init(VOID)
 {
     VM_DISP* pDisp = &Vm_disp;
     VM_WORK* pWork = &Vm_work;
-    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM saved under the movie (all of it, or the first piece with flag 4)
-    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM saved under the movie (second piece, flag 4 only)
+    RECT Rect = { SCREEN_X, 0, MOVIE_SAVE_W, SCREEN_Y * 2 }; // VRAM saved under the movie (all of it, or the first piece with MOVIE_ATTR_SPLIT_SAVE)
+    RECT Rect2 = { 448, SCREEN_Y, MOVIE_SAVE_W2, SCREEN_Y }; // VRAM saved under the movie (second piece, MOVIE_ATTR_SPLIT_SAVE only)
 
-    // flag 8: the movie is drawn over the game screen; an RGB24 one saves the VRAM under it for Movie_exit
-    if (pDisp->Attribute & 8)
+    // MOVIE_ATTR_OVER_GAME: the movie is drawn over the game screen; an RGB24 one saves the VRAM under it for Movie_exit
+    if (pDisp->Attribute & MOVIE_ATTR_OVER_GAME)
     {
         Set_movie_volume2(pWork->Movie_volume);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
 #if defined(LOCALE_JA_JP) || defined(LOCALE_TEX_PAL)
         Caption_set(Movie_tbl[G.Movie_id].Caption_id);
 #endif
-        if (pDisp->Isrgb24 == 1)
+        if (pDisp->Isrgb24 == MOVIE_RGB24)
         {
-            if (pDisp->Attribute & 4)
+            if (pDisp->Attribute & MOVIE_ATTR_SPLIT_SAVE)
             {
-                // w = 0xA0 and h = 0xF0 in one word store
-                *(ULONG*)&Rect.w = 0xF000A0;
+                // w and h are one word store
+                *(ULONG*)&Rect.w = (SCREEN_Y << 16) | MOVIE_SAVE_W;
                 StoreImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
-                G.pFree_work += 0x12C10;
+                G.pFree_work += MovieSaveSize(MOVIE_SAVE_W, SCREEN_Y);
                 StoreImage(&Rect2, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
-                G.pFree_work += 0x3C10;
+                G.pFree_work += MovieSaveSize(MOVIE_SAVE_W2, SCREEN_Y);
             }
             else
             {
                 StoreImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
-                G.pFree_work += 0x25810;
+                G.pFree_work += MovieSaveSize(MOVIE_SAVE_W, SCREEN_Y * 2);
             }
             DrawSync(0);
         }
         if (Open_movie(G.Movie_id))
         {
             Movie_end();
-            pWork->Status = 1;
-            pWork->Rno += 2;
+            pWork->Status = VM_STATUS_TIMEOUT;
+            pWork->Rno += VM_RNO_EXIT;  // from VM_RNO_INIT
         }
         else
         {
-            pWork->Status = 0;
+            pWork->Status = VM_STATUS_OK;
             pWork->Frame = 0;
             pWork->Rno++;
         }
     }
-    else if (pWork->Eom)
+    else if (pWork->Eom != EOM_PLAYING)
     {
         Movie_end();
-        pWork->Rno += 2;
+        pWork->Rno += VM_RNO_EXIT;      // from VM_RNO_INIT
     }
     else
     {
@@ -235,13 +235,13 @@ static VOID Movie_init(VOID)
         if (Open_movie(G.Movie_id))
         {
             Movie_end();
-            pWork->Status = 1;
-            pWork->Rno += 2;
+            pWork->Status = VM_STATUS_TIMEOUT;
+            pWork->Rno += VM_RNO_EXIT;  // from VM_RNO_INIT
         }
         else
         {
-            pWork->Status = 0;
-            if (pDisp->Attribute & 1)
+            pWork->Status = VM_STATUS_OK;
+            if (pDisp->Attribute & MOVIE_ATTR_BG_OFF)
             {
                 Fade_off(0);
                 BgSetMode(BG_MODE_NONE, 0, 0, 0);
@@ -269,19 +269,19 @@ static VOID Movie_main(VOID)
         // clear the half of VRAM the next frame is decoded into; x and y are one word store, w and h another
         if (Main.Db[0].Draw.ofs[1] == 0)
         {
-            *(ULONG*)&Rect = (G.Cbuf_id != 0) ? 0x00F00000 : 0;
+            *(ULONG*)&Rect = (G.Cbuf_id != 0) ? (SCREEN_Y << 16) : 0;
         }
         else
         {
-            *(ULONG*)&Rect = (G.Cbuf_id == 0) ? 0x00F00000 : 0;
+            *(ULONG*)&Rect = (G.Cbuf_id == 0) ? (SCREEN_Y << 16) : 0;
         }
-        if (pDisp->Isrgb24 == 1)
+        if (pDisp->Isrgb24 == MOVIE_RGB24)
         {
-            *(ULONG*)&Rect.w = 0x00F001E0;
+            *(ULONG*)&Rect.w = ScreenRes24;
         }
         else
         {
-            *(ULONG*)&Rect.w = 0x00F00140;
+            *(ULONG*)&Rect.w = ScreenRes;
         }
         ClearImage(&Rect, 0, 0, 0);
 
@@ -299,35 +299,35 @@ static VOID Movie_main(VOID)
     Eom = (SHORT)Play_movie();
 
     // Movie_sync is not volatile: if it is still 0 here the compiled wait is a branch to itself
-    if (pWork->Status == 0)
+    if (pWork->Status == VM_STATUS_OK)
     {
         while (pWork->Movie_sync == 0);
     }
 
     switch (Eom)
     {
-    case 1:
-        pWork->Eom = 1;
+    case EOM_END:
+        pWork->Eom = EOM_END;
         SkipState = SKIP_NONE;
         break;
-    case 0:
+    case EOM_PLAYING:
 #ifdef LOCALE_JA_JP
-        if (!(pWork->Movie_cancel && (Pad_set(), KeyPressPad(PAD_START))))
+        if (!(pWork->Movie_cancel != MOVIE_CANCEL_NONE && (Pad_set(), KeyPressPad(PAD_START))))
 #else
-        if (!(((pDisp->Attribute & 2) || pWork->Frame >= 61) && pWork->Movie_cancel && (Pad_set(), KeyPressPad(PAD_START))))
+        if (!(((pDisp->Attribute & MOVIE_ATTR_INHERIT) || pWork->Frame >= 61) && pWork->Movie_cancel != MOVIE_CANCEL_NONE && (Pad_set(), KeyPressPad(PAD_START))))
 #endif
         {
             break;
         }
         // cancelled with the START button: handled like a stream time-out
     default:
-        pWork->Eom = 2;
+        pWork->Eom = EOM_ABORT;
         SkipState = SKIP_MOVIE;
-        pDisp->Attribute = (pDisp->Attribute & ~0x80) | 0x40;
+        pDisp->Attribute = (pDisp->Attribute & ~MOVIE_ATTR_END_WHITE) | MOVIE_ATTR_END_BLACK;
         break;
     }
 
-    if (pWork->Eom && (pWork->Frame & 1))
+    if (pWork->Eom != EOM_PLAYING && (pWork->Frame & 1))
     {
         pWork->Frame = 0;
         pWork->Rno++;
@@ -339,66 +339,66 @@ static VOID Movie_end(VOID)
 {
     register VM_WORK* pVm_work = &Vm_work;
     register VM_DISP* pVm_disp = &Vm_disp;
-    RECT unused_rect = { 0x140, 0, 0xA0, 0x200 };  // never read
+    RECT unused_rect = { SCREEN_X, 0, MOVIE_SAVE_W, 512 };  // never read
 
     (VOID)unused_rect;
     Close_movie();
-    if (pVm_disp->Attribute & 1)
+    if (pVm_disp->Attribute & MOVIE_ATTR_BG_OFF)
     {
         BgSetMode(BG_MODE_ROOM, 0, 0, 0);
     }
-    if (pVm_disp->Attribute & 0x40)
+    if (pVm_disp->Attribute & MOVIE_ATTR_END_BLACK)
     {
         BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
     }
-    if (pVm_disp->Attribute & 0x80)
+    if (pVm_disp->Attribute & MOVIE_ATTR_END_WHITE)
     {
         BgSetMode(BG_MODE_CLEAR, 255, 255, 255);
     }
-    if (pVm_disp->Attribute & 8)
+    if (pVm_disp->Attribute & MOVIE_ATTR_OVER_GAME)
     {
-        if (!pVm_disp->Isrgb24)
+        if (pVm_disp->Isrgb24 == MOVIE_RGB16)
         {
             BgSetMode(BG_MODE_ROOM, 0, 0, 0);
             Main.Bg_chg_flg = BG_CHG_REDRAW;
         }
         else
         {
-            G.Movie_Isrgb24 = 0;
-            pVm_work->Movie_w = 0x140;
+            G.Movie_Isrgb24 = MOVIE_RGB16;
+            pVm_work->Movie_w = SCREEN_X;
         }
     }
     else
     {
         G.System_flg |= SYS_MOVIE_UPDATE;
-        G.Movie_Isrgb24 = 0;
-        pVm_work->Movie_w = 0x140;
+        G.Movie_Isrgb24 = MOVIE_RGB16;
+        pVm_work->Movie_w = SCREEN_X;
     }
 }
 
 static VOID Movie_exit(VOID)
 {
     VM_DISP* pDisp = &Vm_disp;
-    RECT Rect = { 0x140, 0x000, 0x0A0, 0x1E0 }; // VRAM restored under the movie (all of it, or the first piece with flag 4)
-    RECT Rect2 = { 0x1C0, 0x0F0, 0x020, 0x0F0 }; // VRAM restored under the movie (second piece, flag 4 only)
+    RECT Rect = { SCREEN_X, 0, MOVIE_SAVE_W, SCREEN_Y * 2 }; // VRAM restored under the movie (all of it, or the first piece with MOVIE_ATTR_SPLIT_SAVE)
+    RECT Rect2 = { 448, SCREEN_Y, MOVIE_SAVE_W2, SCREEN_Y }; // VRAM restored under the movie (second piece, MOVIE_ATTR_SPLIT_SAVE only)
     VM_WORK* pWork = &Vm_work;
 
     // the Free0 tests are switches so that they compile to compare chains
-    if (pDisp->Attribute & 8)
+    if (pDisp->Attribute & MOVIE_ATTR_OVER_GAME)
     {
-        if (pDisp->Isrgb24)
+        if (pDisp->Isrgb24 != MOVIE_RGB16)
         {
             switch (pWork->Free0)
             {
             case 0:
                 // restore the VRAM saved by Movie_init
-                if (pDisp->Attribute & 4)
+                if (pDisp->Attribute & MOVIE_ATTR_SPLIT_SAVE)
                 {
-                    G.pFree_work -= 0x3C10;
+                    G.pFree_work -= MovieSaveSize(MOVIE_SAVE_W2, SCREEN_Y);
                     LoadImage(&Rect2, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
-                    G.pFree_work -= 0x12C10;
+                    G.pFree_work -= MovieSaveSize(MOVIE_SAVE_W, SCREEN_Y);
                     // w and h are one word store
-                    *(ULONG*)&Rect.w = 0x00F000A0;
+                    *(ULONG*)&Rect.w = (SCREEN_Y << 16) | MOVIE_SAVE_W;
                     LoadImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
                     DrawSync(0);
                     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
@@ -406,7 +406,7 @@ static VOID Movie_exit(VOID)
                 }
                 else
                 {
-                    G.pFree_work -= 0x25810;
+                    G.pFree_work -= MovieSaveSize(MOVIE_SAVE_W, SCREEN_Y * 2);
                     LoadImage(&Rect, (ULONG*)(((ULONG)G.pFree_work + 15) & ~15));
                     DrawSync(0);
                     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
@@ -457,7 +457,7 @@ ULONG Open_movie(ULONG Movie_id)
     pWork->End_frame = Movie_tbl[Movie_id].N_frame;
     pWork->Cbuf_id = 0;
     pWork->Rl_buff[0] = (ULONG*)&pAtv[1] + (MOVIE_RING_SIZE * 0x800) / 4;
-    if (pDisp->Attribute & 0x100)
+    if (pDisp->Attribute & MOVIE_ATTR_RL_DOUBLE)
     {
         pWork->Rl_buff[1] = (ULONG*)((UCHAR*)pWork->Rl_buff[0] + Movie_tbl[Movie_id].Rl_size);
     }
@@ -510,8 +510,8 @@ ULONG Open_movie(ULONG Movie_id)
 
     pDisp->Rect.h = pVm_frm->Pic_h = (pRead_header->height + 8) & 0xFFF0;
     // Pic_h is read once before the RGB24 test
-    pDisp->Size = pVm_frm->Pic_h * ((G.Movie_Isrgb24 == 1) ? 12 : 8);
-    pDisp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
+    pDisp->Size = pVm_frm->Pic_h * ((G.Movie_Isrgb24 == MOVIE_RGB24) ? 12 : 8);
+    pDisp->Pos_x = (pRead_header->width != SCREEN_X) ? 48 : 0;
     pDisp->Loop = ((UINT)pRead_header->width + 8) >> 4;
     pVm_frm->No = pVm_frm->Old_no = (USHORT)pRead_header->frameCount;
     StFreeRing((ULONG*)pBs_buff);
@@ -524,7 +524,7 @@ ULONG Play_movie(VOID)
     register VM_DISP* pVm_disp; // alias of Vm_disp
     ULONG* pBs_buff;            // bitstream data of the received stream frame
     StHEADER* pRead_header;     // header of the received stream frame
-    register ULONG Ret;         // 1 when the frame number reaches End_frame or goes backwards, else 0
+    register ULONG Ret;         // EOM_END when the frame number reaches End_frame or goes backwards
     register ULONG Time_out;    // VSync count waiting for the next frame
 
     Time_out = 0;
@@ -538,26 +538,26 @@ ULONG Play_movie(VOID)
 
         if (Time_out >= 180)
         {
-            pVm_work->Status = 1;
-            return 2;
+            pVm_work->Status = VM_STATUS_TIMEOUT;
+            return EOM_ABORT;
         }
     }
 
     pVm_frm->No = pRead_header->frameCount;
     if (pVm_frm->No >= pVm_work->End_frame || pVm_frm->No < pVm_frm->Old_no)
     {
-        Ret = 1;
+        Ret = EOM_END;
     }
     else
     {
-        Ret = 0;
+        Ret = EOM_PLAYING;
     }
     pVm_frm->Old_no = pVm_frm->No;
 
     RuntoImage();
 
     pVm_work->Cbuf_id ^= 1;
-    pVm_disp->Pos_x = (pRead_header->width != 320) ? 0x30 : 0;
+    pVm_disp->Pos_x = (pRead_header->width != SCREEN_X) ? 48 : 0;
     pVm_disp->Loop = (pRead_header->width + 8U) >> 4;
 
     DecDCTvlc((ULONG*)pBs_buff, (ULONG*)pVm_work->Rl_buff[pVm_work->Cbuf_id]);
@@ -586,11 +586,11 @@ static VOID RuntoImage(VOID)
     pDisp->Cur_pos_x = pDisp->Pos_x;
     if (Main.Db[0].Draw.ofs[1] == 0)
     {
-        pDisp->Rect.y = (G.Cbuf_id != 0) ? 0xF0 : 0;
+        pDisp->Rect.y = (G.Cbuf_id != 0) ? SCREEN_Y : 0;
     }
     else
     {
-        pDisp->Rect.y = (G.Cbuf_id == 0) ? 0xF0 : 0;
+        pDisp->Rect.y = (G.Cbuf_id == 0) ? SCREEN_Y : 0;
     }
     pDisp->Count = 0;
     pDisp->Rect.y += pDisp->Pos_y;
@@ -740,13 +740,13 @@ static VOID Caption_set(USHORT Caption_tbl_no)
     pCap = pCaption;
     pCap->End_of_jimaku = 0;
     pBuff = (UCHAR*)MOVIE_FRAME_BUF0;
-    if (Movie_tbl[G.Movie_id].Work_top != 0)
+    if (Movie_tbl[G.Movie_id].Work_top != MOVIE_WORK_FRAME0)
     {
         pBuff = (UCHAR*)G.pFree_work;
     }
     pBuff += CAPTION_WORK_OFS;
     pBuff += Movie_tbl[G.Movie_id].Rl_size;
-    if (Vm_disp.Attribute & 0x100)
+    if (Vm_disp.Attribute & MOVIE_ATTR_RL_DOUBLE)
     {
         pBuff += Movie_tbl[G.Movie_id].Rl_size;
     }
@@ -767,7 +767,7 @@ static VOID Caption_set(USHORT Caption_tbl_no)
         pHead->pBuff = pBuff;
 #endif
         pHead->Decomp_size = 0;
-        pHead->Decomp_end = 1;
+        pHead->Decomp_end = CAPTION_ST_DRAW;
     }
     else
     {
@@ -777,12 +777,12 @@ static VOID Caption_set(USHORT Caption_tbl_no)
 #else
         pHead->pBuff = pBuff + CAPTION_IMAGE_SIZE * 3;
 #endif
-        pHead->Decomp_end = 0;
+        pHead->Decomp_end = CAPTION_ST_DECOMP;
         pHead->Decomp_size = 0;
     }
 
     pCaption->pTbl_ptr = Caption_list[Caption_tbl_no & CAPTION_INDEX].pTbl_ptr;
-    Cd_read(Caption_list[Caption_tbl_no & CAPTION_INDEX].Filecode, (ULONG*)pCaption->pBuff, 0, (UCHAR*)"CAPTION");
+    Cd_read(Caption_list[Caption_tbl_no & CAPTION_INDEX].Filecode, (ULONG*)pCaption->pBuff, CD_READ_VSYNC, (UCHAR*)"CAPTION");
 }
 
 static VOID Caption_print(ULONG Frame_no)
@@ -808,20 +808,20 @@ static VOID Caption_print(ULONG Frame_no)
     {
         switch (pCaption->Decomp_end)
         {
-        case 0:
+        case CAPTION_ST_DECOMP:
             Decomp_caption(pCaption->pBuff, CAPTION_STEP);
             break;
 
-        case 1:
-        case 2:
+        case CAPTION_ST_DRAW:
+        case CAPTION_ST_DRAW2:
             // draw into each of the two display buffers; x and y are one word store, w and h another
             if (Main.Db[0].Draw.ofs[1] == 0)
             {
-                y = (G.Cbuf_id != 0) ? 0xF0 : 0;
+                y = (G.Cbuf_id != 0) ? SCREEN_Y : 0;
             }
             else
             {
-                y = (G.Cbuf_id == 0) ? 0xF0 : 0;
+                y = (G.Cbuf_id == 0) ? SCREEN_Y : 0;
             }
             *(ULONG*)&Rect = ((y + pTbl->Pos_y) << 16) + pTbl->Pos_x;
             if (Movie_tbl[G.Movie_id].Caption_id & CAPTION_RAW)
@@ -839,18 +839,18 @@ static VOID Caption_print(ULONG Frame_no)
     }
     else
     {
-        switch (pCaption->Decomp_end - 3)
+        switch (CaptionEraseNo(pCaption->Decomp_end))
         {
-        case 0:
-        case 1:
+        case CaptionEraseNo(CAPTION_ST_ERASE):
+        case CaptionEraseNo(CAPTION_ST_ERASE2):
             // erase from each of the two display buffers
             if (Main.Db[0].Draw.ofs[1] == 0)
             {
-                y = (G.Cbuf_id != 0) ? 0xF0 : 0;
+                y = (G.Cbuf_id != 0) ? SCREEN_Y : 0;
             }
             else
             {
-                y = (G.Cbuf_id == 0) ? 0xF0 : 0;
+                y = (G.Cbuf_id == 0) ? SCREEN_Y : 0;
             }
             *(ULONG*)&Rect = ((y + pTbl->Pos_y) << 16) + pTbl->Pos_x;
             if (Movie_tbl[G.Movie_id].Caption_id & CAPTION_RAW)
@@ -865,9 +865,9 @@ static VOID Caption_print(ULONG Frame_no)
             pCaption->Decomp_end++;
             break;
 
-        case 2:
+        case CaptionEraseNo(CAPTION_ST_NEXT):
             // advance to the next caption
-            pCaption->Decomp_end = 0;
+            pCaption->Decomp_end = CAPTION_ST_DECOMP;
             pCaption->pTbl_ptr++;
             if (pCaption->pTbl_ptr->Start_frame == CAPTION_TBL_END)
             {
@@ -917,7 +917,7 @@ static VOID Decomp_caption(UCHAR* pAdr, ULONG Size)
     if (pCaption->Decomp_size >= CAPTION_IMAGE_SIZE)
     {
         pCaption->Decomp_size = 0;
-        pCaption->Decomp_end = 1;
+        pCaption->Decomp_end = CAPTION_ST_DRAW;
     }
     pCaption->pBuff = pAdr;
 }

@@ -33,22 +33,29 @@
 
 #define ChecksumBS(room, cut)       (((UCHAR (*)[CUT_MAX])G.pBs_check_sum)[room][cut])  // G.pBs_check_sum entry of a cut in a room (CUT_MAX cuts per room)
 
-#define INIT_DATA_LEON_A            0   // G.Init_data_no: INIT_TBL.DAT record a new game starts from
-#define INIT_DATA_LEON_B            1
-#define INIT_DATA_CLAIRE_A          2
-#define INIT_DATA_CLAIRE_B          3
-#define INIT_DATA_4TH_SURVIVOR      4
-#define INIT_DATA_EX_BATTLE         5
+#define SAV_DATA_LEON_A             0   // G.Save_dat: INIT_TBL.DAT record a new game starts from
+#define SAV_DATA_LEON_B             1
+#define SAV_DATA_CLAIRE_A           2
+#define SAV_DATA_CLAIRE_B           3
+#define SAV_DATA_4TH_SURVIVOR       4
+#define SAV_DATA_EX_BATTLE          5
 
 #define OT0_LEN                     8       // entries of G.Ot0 (ClearOTagR length); drawn last (front)
 #define OT1_LEN                     1024    // entries of G.Ot1; main table
 #define OT2_LEN                     16      // entries of G.Ot2; drawn first (back)
+#define OT0_BACK                    (OT0_LEN - 1) // last Ot0 entry, drawn first of its table
+#define OT1_BACK                    (OT1_LEN - 1) // last Ot1 entry
+#define OT2_BACK                    (OT2_LEN - 1) // last Ot2 entry, drawn before everything else
+#define OT_PAUSE                    1       // Ot0 layer of the pause overlay; lower layers are drawn further in front
+#define OT_CURTAIN                  4       // Ot0 layer of the cinema curtain
 
 #define CTPAGE(g)                   (*(USHORT*)&(g).Ctpage)                 // G.Ctpage and G.Cclut (neighbouring bytes) as one halfword
 #define CLUT_PAGE(tpage, clut)      ((tpage) | ((clut) << 8))               // tpage in the low byte, clut in the high byte
 #define SetTexturePage(tpage, clut) (CTPAGE(G) = CLUT_PAGE(tpage, clut))    // sets G.Ctpage and G.Cclut
 
 #define RGB(r, g, b)                ((r) | ((g) << 8) | ((b) << 16))    // colour in GPU r0/g0/b0 byte order, red in the low byte
+#define FT4_CODE                    0x2C000000      // POLY_FT4 code byte, to OR into an r0/g0/b0/code word
+#define FT4_SEMI_CODE               0x2E000000      // same for a semi-transparent POLY_FT4
 
 #define FADE_ATTR(slot, blend)      ((slot) | ((blend) << 8))   // first argument of Fade_set: slot in bits 0-7, FADE_BLEND_* in bits 8-15
 #define FadeSet(slot, blend, add, mask, pri)    Fade_set(FADE_ATTR(slot, blend), add, mask, pri)    // Fade_set with slot and blend given separately
@@ -194,7 +201,7 @@ typedef struct GLOBAL
     SHORT Mirror_min;              // lower bound of the mirror along its other horizontal axis
     UCHAR Save_cursor;             // memory card file list position: low nibble row, high nibble scroll
     UCHAR Font_stage_no;           // stage whose font TIM is loaded (Set_stage); 0 = none
-    UCHAR Init_data_no;            // INIT_DATA_*
+    UCHAR Save_dat;                // SAV_DATA_*
     UCHAR Pdemo_no;                // player demo to play next, 0..2
     VECTOR Wep_hit_pos;            // weapon hit position
     EX_BATTLE Ex_battle;           // Extreme Battle result data (EX_BATTLE.H); Init_global does not clear it

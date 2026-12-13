@@ -409,17 +409,17 @@ static ULONG Att_ck2(ENEMY_WORK* pEm, ULONG Parts_no, USHORT Start, USHORT End, 
             Dir1 = Dir2;
         }
 
-        Dir1 = (Dir1 - Dir0) & 0xFFF;
-        if (Dir1 >= 0x800)
+        Dir1 = (Dir1 - Dir0) & ANGLE_MASK;
+        if (Dir1 >= ANGLE_180)
         {
-            Dir0 = Dir1 + Dir0 - 0x1000;
-            Dir1 = 0x1000 - Dir1;
+            Dir0 = Dir1 + Dir0 - ANGLE_360;
+            Dir1 = ANGLE_360 - Dir1;
         }
         Dir0 -= At_dis;
         Dir1 += At_dis * 2;
 
         Dir2 = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
-        Dir2 = (Dir2 - Dir0) & 0xFFF;
+        Dir2 = (Dir2 - Dir0) & ANGLE_MASK;
 
         if (Dir2 > 0 && Dir2 < Dir1)
         {
@@ -438,7 +438,7 @@ static VOID Em2a_add_dm(ULONG Att)
 
     if (Pl_life & 2)
     {
-        *(ULONG*)&G.Player.Routine_0 = PL_R0_DIE;
+        *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DIE, PL_R1_DIE, RNO_INIT);
     }
 }
 
@@ -461,8 +461,8 @@ static LONG Get_dir_pl(ENEMY_WORK* pEm)
     register SHORT Dir;    // to the player, relative to the facing
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
-    Dir = (Dir - pEm->Cdir_y) & 0xFFF;
-    if (Dir > 0x800)
+    Dir = (Dir - pEm->Cdir_y) & ANGLE_MASK;
+    if (Dir > ANGLE_180)
     {
         Dir |= 0xF000;
     }
@@ -474,7 +474,7 @@ static LONG Pl_dm_set_normal(ENEMY_WORK* pEm)
 {
     register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;    // player as ENEMY_WORK
 
-    *(ULONG*)&G.Player.Routine_0 = PL_R0_DAMAGE;
+    *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DAMAGE, PL_R1_DM_FLINCH_0, RNO_INIT);
 
     G.Player.Routine_1 += Cdir_ck(pPl, pEm);
     G.Player.pEnemy_ptr = (ULONG*)pEm;
@@ -486,13 +486,13 @@ static LONG Pl_dm_set(ENEMY_WORK* pEm, SVECTOR* pSv, ULONG Parts_no)
     register ENEMY_WORK* pPl = (ENEMY_WORK*)&G.Player;            // player as ENEMY_WORK
     register SHORT Dir;                                           // from the hit point to the player's old position
 
-    *(ULONG*)&G.Player.Routine_0 = PL_R0_EM_DAMAGE;
+    *(ULONG*)&G.Player.Routine_0 = SetActorState(PL_R0_EM_DAMAGE, EM2A_PLDM_KNOCKBACK, RNO_INIT);
 
     Dir = Direction_ck(pSv->vx, pSv->vz, G.Player.Old_x, G.Player.Old_z);
 
-    if (((Dir - G.Player.Cdir_y + 1024) & 0xFFF) < 2048)
+    if (((Dir - G.Player.Cdir_y + ANGLE_90) & ANGLE_MASK) < ANGLE_180)
     {
-        Goto01(pPl, pEm->Cdir_y, 0x200);
+        Goto01(pPl, pEm->Cdir_y, ANGLE_45);
         pSv->vx = G.Player.Pos_x + (pParts->Workm.t[0] - pSv->vx);
 
         pSv->vz = G.Player.Pos_z + (pParts->Workm.t[2] - pSv->vz);
@@ -501,7 +501,7 @@ static LONG Pl_dm_set(ENEMY_WORK* pEm, SVECTOR* pSv, ULONG Parts_no)
     }
     else
     {
-        Goto01(pPl, pEm->Cdir_y - 0x800, 0x200);
+        Goto01(pPl, pEm->Cdir_y - ANGLE_180, ANGLE_45);
         pSv->vx = G.Player.Pos_x - (pParts->Workm.t[0] - pSv->vx);
 
         pSv->vz = G.Player.Pos_z - (pParts->Workm.t[2] - pSv->vz);
@@ -705,25 +705,25 @@ static VOID Goto00_r(ENEMY_WORK* pEm, LONG Vec_x, LONG Vec_z, SHORT Add_dir)
     ULONG shifted_step;     // Add_dir << 16
     LONG recovered_step;    // shifted_step shifted back down: the signed Add_dir
 
-    Dir = (Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + 0x800) & 0xFFF;
+    Dir = (Direction_ck(pEm->Pos_x, pEm->Pos_z, Vec_x, Vec_z) + ANGLE_180) & ANGLE_MASK;
 
     shifted_step = (ULONG)Add_dir << 16;
     recovered_step = (LONG)shifted_step >> 16;
     if ((SCHAR)((WORK_LH){ shifted_step >> 16 }).hi.h < 0)
     {
         Add_dir = -recovered_step;
-        Dir = (Dir + 0x800) & 0xFFF;
+        Dir = (Dir + ANGLE_180) & ANGLE_MASK;
     }
 
     Sa = Add_dir + (Dir - pEm->Cdir_y);
-    if ((Sa & 0xFFF) < Add_dir * 2)
+    if ((Sa & ANGLE_MASK) < Add_dir * 2)
     {
         pEm->Cdir_y = Dir;
     }
     else
     {
         pEm->Cdir_y -= Add_dir;
-        if ((Sa & 0xFFF) < 0x801)
+        if ((Sa & ANGLE_MASK) < (ANGLE_180 + 1))
         {
             pEm->Cdir_y = pEm->Cdir_y + (Add_dir + Add_dir);
         }
@@ -737,8 +737,8 @@ static LONG Sca_escape(ENEMY_WORK* pEm)
 
     Dir = Direction_ck(pEm->Pos_x, pEm->Pos_z, pSca->X + (pSca->W >> 1), pSca->Z + (pSca->D >> 1));
 
-    Dir = (Dir - pEm->Cdir_y) & 0xFFF;
-    if (Dir > 0x800)
+    Dir = (Dir - pEm->Cdir_y) & ANGLE_MASK;
+    if (Dir > ANGLE_180)
     {
         Dir |= 0xF000;
     }

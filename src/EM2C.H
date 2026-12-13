@@ -22,15 +22,20 @@
 #define EM_MAIN    Em12c
 #endif
 
+#define EM2C_R1_WAIT  0  // Routine_1 of EM_R0_MOVE: waits for Sce_free0, then starts motion 0
+#define EM2C_R1_PLAY  1  // plays motion 0 to its end
+#define EM2C_R1_DONE  2  // stays idle
+
 /*
-    per-frame update: runs Em2c_Init when Routine_0 is 0 and Em2c_Move when it is 1
+    per-frame update: runs Em2c_Init when Routine_0 is EM_R0_INIT and Em2c_Move when
+    it is EM_R0_MOVE
 
     pEm  enemy work
  */
 VOID EM_MAIN(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 case 0: sets the routine word to 1, plays the first joint step,
+    EM_R0_INIT: sets the routine word to EM_R0_MOVE, plays the first joint step,
     sets Damage_cnt to DAMAGE_CNT_HOLD, adds EM_BE_DYING, SC_AT,
     EM_BE_OBJ_INTERACT and KAGE_MASK to Be_flg, claims a shadow slot and spawns
     the effects
@@ -42,7 +47,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 case 1: waits until Sce_free0 is nonzero, then plays motion 0 once
+    EM_R0_MOVE: waits until Sce_free0 is nonzero, then plays motion 0 once
     and stays idle
 
     pEm  enemy work

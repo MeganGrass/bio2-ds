@@ -35,6 +35,96 @@
 #define PLDIE_EM     Pldie_Em12e
 #endif
 
+#define TYPE_2E_WAIT      2         // Type sub-type, with EM_TYPE_SCE_FLG: idles until Sce_free0
+#define TYPE_2E_FALL      4         // starts in Em2e_Mv_fall, falls when a target is near; no room spawns it
+#define TYPE_2E_FALL_SCE  5         // starts in Em2e_Mv_fall, falls on Sce_free0; no room spawns it
+#define TYPE_2E_GAS       6         // starts in Em2e_Mv_gas
+#define TYPE_2E_3HANDS    (1 << 4)  // Type: spawns three hands instead of four
+#define TYPE_2E_OPT_MASK  0xF0      // Type bits 4-7, spawn options, cleared by Em2e_Init; rooms set only TYPE_2E_3HANDS
+
+#define EM2E_SEQ_EV0      0x00010000    // frame word, event 0: arm hit test, poison cloud, neck snap on the player, death hand request 0x41
+#define EM2E_SEQ_EV1      0x00020000    // frame word, event 1: arm strike recoil test, breath end, neck snap blood, fall-to-walk
+#define EM2E_SEQ_EV2      0x00040000    // frame word, event 2: neck snap, second blood on the player
+
+#define EM2E_R1_WAIT      0   // Routine_1 of EM_R0_MOVE: wait for a target (Em2e_Mv_taiki)
+#define EM2E_R1_WALK      1   // walk (Em2e_Mv_walk)
+#define EM2E_R1_REVERSE   2   // turn the body round (Em2e_Mv_reverse)
+#define EM2E_R1_TURN      3   // turn (Em2e_Mv_turn)
+#define EM2E_R1_STRIKE    4   // arm strike (Em2e_Mv_struck)
+#define EM2E_R1_POISON    5   // poison breath (Em2e_Mv_poison)
+#define EM2E_R1_NECK      6   // neck grab (Em2e_Mv_neck)
+#define EM2E_R1_OPEN      7   // open the flower (Em2e_Mv_open)
+#define EM2E_R1_FALL      8   // drop from above (Em2e_Mv_fall)
+#define EM2E_R1_GAS       9   // swell and shrink (Em2e_Mv_gas)
+#define EM2E_R1_CATCH     10  // catch and bite (Em2e_Mv_catch)
+#define EM2E_R1_SCE_OPEN  11  // scripted opening (Em2e_Mv_0b)
+
+#define EM2E_WAIT_WATCH      1  // Routine_2 of Em2e_Mv_taiki: watching
+#define EM2E_WAIT_WAKE       2  // target seen, delay
+#define EM2E_WALK_STEP       1  // Routine_2 of Em2e_Mv_walk: walking
+#define EM2E_WALK_PRESS_SET  2  // start pressing on
+#define EM2E_WALK_PRESS      3  // pressing on
+#define EM2E_REV_PLAY        1  // Routine_3 of the reversal steps: playing
+#define EM2E_TURN_STEP       1  // Routine_2 of Em2e_Mv_turn: turning
+#define EM2E_STRIKE_SWING    1  // Routine_2 of Em2e_Mv_struck: swinging (Em2e_Mv_struck001)
+#define EM2E_STRIKE_RECOIL   2  // recoil (Em2e_Mv_struck002)
+#define EM2E_RECOIL_PLAY     1  // Routine_3 of Em2e_Mv_struck002: playing
+#define EM2E_POISON_BREATH   1  // Routine_2 of Em2e_Mv_poison: breathe (Em2e_Mv_poison10)
+#define EM2E_POISON_OPEN     2  // open the flower, then breathe (Em2e_Mv_poison20)
+#define EM2E_POISON_END      3  // Em2e_Mv_poison30; nothing stores it
+#define EM2E_BREATH_DONE     1  // Routine_3 of Em2e_Mv_poison10: cloud out
+#define EM2E_OPEN_SPRAY      1  // Routine_3 of Em2e_Mv_poison20: spray
+#define EM2E_OPEN_WAIT       2  // wait for the flower
+
+#define EM2E_NECK_KILL     1  // Routine_2 of Em2e_Mv_neck: finisher (Em2e_Mv_neck10)
+#define EM2E_NECK_SNAP     2  // neck snap (Em2e_Mv_neck20)
+#define EM2E_NECK_PULL     1  // Routine_3 of Em2e_Mv_neck00: pulling the player in
+#define EM2E_KILL_PLAY0    1  // Routine_3 of Em2e_Mv_neck10: first motion
+#define EM2E_KILL_PLAY1    2  // second motion
+#define EM2E_SNAP_PLAY     1  // Routine_3 of Em2e_Mv_neck20: snapping
+#define EM2E_SNAP_AFTER    2  // holding after it
+#define EM2E_FALL_DROP     1  // Routine_2 of Em2e_Mv_fall: falling (Em2e_Mv_fall10)
+#define EM2E_FALL_LAND     2  // landing (Em2e_Mv_fall20)
+#define EM2E_DROP_FALLING  1  // Routine_3 of Em2e_Mv_fall10: falling
+#define EM2E_LAND_IMPACT   1  // Routine_3 of Em2e_Mv_fall20: impact
+#define EM2E_LAND_RISE     2  // rising
+#define EM2E_GAS_SWELL     1  // Routine_2 of Em2e_Mv_gas: growing
+#define EM2E_GAS_SHRINK    2  // shrinking
+#define EM2E_OPEN_PLAY     1  // Routine_2 of Em2e_Mv_open: opening
+
+#define EM2E_CATCH_HOLD     1  // Routine_2 of Em2e_Mv_catch: hold and bite (Em2e_Mv_catch10)
+#define EM2E_CATCH_RELEASE  2  // release (Em2e_Mv_catch20)
+#define EM2E_CATCH_PULL     1  // Routine_3 of Em2e_Mv_catch00: pulling in
+#define EM2E_HOLD_WAIT      1  // Routine_3 of Em2e_Mv_catch10: wait before the bites
+#define EM2E_HOLD_BITE_SET  2  // kill, or start biting
+#define EM2E_HOLD_BITE      3  // biting
+#define EM2E_RELEASE_PLAY   1  // Routine_3 of Em2e_Mv_catch20: playing
+#define EM2E_SCEOPEN_OPEN   1  // Routine_2 of Em2e_Mv_0b: opening (Em2e_Mv_0b10)
+#define EM2E_SHUT_SET       1  // Routine_3 of Em2e_Mv_0b00: set up
+#define EM2E_SCEOPEN_PLAY   1  // Routine_3 of Em2e_Mv_0b10: opening
+#define EM2E_SCEOPEN_HOLD   2  // wait for Sce_free0
+
+#define EM2E_DMGFTL_PLAY  1  // Routine_2 of Em2e_dmg_ftl: playing
+#define EM2E_ACID_DONE    1  // Routine_3 of Em2e_dmg_H2SO4 (ja-jp): effects made
+#define EM2E_DIE_PLAY     1  // Routine_2 of the deaths: death motion started
+
+#define EM2E_PLDM_PULL      0  // player Routine_1 in PLDAMEGE_EM: pulled in (Em2e_Pl_dmg00)
+#define EM2E_PLDM_HELD      1  // held (Em2e_Pl_dmg10)
+#define EM2E_PLDM_RELEASE   2  // released (Em2e_Pl_dmg20)
+#define EM2E_PULL_PLAY      1  // player Routine_2 of Em2e_Pl_dmg00: playing
+#define EM2E_HELD_IDLE      1  // player Routine_2 of Em2e_Pl_dmg10: hanging
+#define EM2E_HELD_BITE      2  // bitten; stored by Em2e_Mv_catch10
+#define EM2E_HELD_BITE_RUN  1  // player Routine_3 of Em2e_Pl_dmg10: bite running
+#define EM2E_FREED_PLAY     1  // player Routine_2 of Em2e_Pl_dmg20: playing
+#define EM2E_PLDIE_PULL     0  // player Routine_1 in PLDIE_EM: pulled in (Em2e_Pl_die00)
+#define EM2E_PLDIE_FINISH   1  // neck-grab finisher (Em2e_Pl_die10)
+#define EM2E_PLDIE_SNAP     2  // neck snap (Em2e_Pl_die20)
+#define EM2E_DIE0_PLAY      1  // player Routine_2 of Em2e_Pl_die00: playing
+#define EM2E_DIE1_PLAY0     1  // player Routine_2 of Em2e_Pl_die10: first motion
+#define EM2E_DIE1_PLAY1     2  // second motion
+#define EM2E_DIE2_PLAY      1  // player Routine_2 of Em2e_Pl_die20: playing
+#define EM2E_DIE2_DONE      2  // nothing stores it
+
 typedef struct EM2E_HITSIZE
 {
     USHORT No;    // body part to hit-test (Arm_ck_main)
@@ -43,7 +133,7 @@ typedef struct EM2E_HITSIZE
 
 typedef struct EM2E_HAND
 {
-    UCHAR No;    // followed part; the spawned hand's Type is No + 1
+    UCHAR No;    // followed part; the spawned hand's Type is No + TYPE_2F_PART_OFS
     UCHAR Att;   // copied to the hand's EM2F_FREE.Att
     SHORT Fx;    // copied to the hand's Set_fx
     SHORT Fy;    // copied to the hand's Set_fy
@@ -60,10 +150,10 @@ typedef struct EM2E_HAND
 VOID EM_MAIN(ENEMY_WORK *pEm);
 
 /*
-    Routine_0 0: picks Routine_1 from Type, clears the private work area, rolls life (lowered by
-    20 in easy mode, else 50, if COMMON_FLG_164 is set), sets the collision box, tries to spawn
-    four hands (id 0x2F; three with Type bit 4), installs the player callbacks and sets the shadow
-    and, except for Type 6, the start motion
+    Routine_0 EM_R0_INIT: picks Routine_1 from Type, clears the private work area, rolls life
+    (lowered by 20 in easy mode, else 50, if COMMON_FLG_164 is set), sets the collision box,
+    tries to spawn four hands (id 0x2F; three with TYPE_2E_3HANDS), installs the player
+    callbacks and sets the shadow and, except for TYPE_2E_GAS, the start motion
 
     pEm   enemy work
     Kan   kan data
@@ -72,10 +162,10 @@ VOID EM_MAIN(ENEMY_WORK *pEm);
 static VOID Em2e_Init(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 1: counts down the cooldowns, picks the target, runs the Routine_1 movement, the
-    hand-attack check, the flower, neck turn and petal pose, saves the routine numbers, drops
-    Twins_flg when the twin's life is negative and clears ROOM_EF_05 while the player's life is
-    above 0
+    Routine_0 EM_R0_MOVE: counts down the cooldowns, picks the target, runs the Routine_1
+    movement, the hand-attack check, the flower, neck turn and petal pose, saves the routine
+    numbers, drops Twins_flg when the twin's life is negative and clears ROOM_EF_05 while the
+    player's life is above 0
 
     pEm   enemy work
     Kan   kan data
@@ -84,8 +174,9 @@ static VOID Em2e_Init(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Move(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 0, idle (Type 0x6002 first waits for Sce_free0): waits for a living target within
-    10000, then walks 30 frames later; also checks for the mouth-open switch and fire death
+    movement EM2E_R1_WAIT, idle (TYPE_2E_WAIT first waits for Sce_free0): waits for a living
+    target within 10000, then walks 30 frames later; also checks for the mouth-open switch and
+    fire death
 
     pEm   enemy work
     Kan   kan data
@@ -94,17 +185,17 @@ static VOID Em2e_Move(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_taiki(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    when Die_cnt is exactly 0x8000 and the player is alive: starts the fire death (Routine_0 3,
-    Routine_1 10), or goes straight to the dead state if Sick_flg is set
+    when Die_cnt is exactly 0x8000 and the player is alive: starts the fire death (Routine_0
+    EM_R0_DIE, Routine_1 ITEM_10), or goes straight to the dead state if Sick_flg is set
 
     pEm   enemy work
  */
 static VOID Fire_die_ck(ENEMY_WORK *pEm);
 
 /*
-    movement 1, walk toward the target along a Root_ck route (Type 0x6002 first waits for
-    Sce_free0). when Stick_cnt is 0 it turns without moving for 90 frames with No_atck held at 0,
-    then walks again; Stay over 120 in the moving step switches to the turn movement
+    movement EM2E_R1_WALK, walk toward the target along a Root_ck route (TYPE_2E_WAIT first
+    waits for Sce_free0). when Stick_cnt is 0 it turns without moving for 90 frames with No_atck
+    held at 0, then walks again; Stay over 120 in the moving step switches to the turn movement
 
     pEm   enemy work
     Kan   kan data
@@ -133,8 +224,8 @@ static VOID Mv_walk00(ENEMY_WORK *pEm);
 static VOID Em2e_atck_ck(ENEMY_WORK *pEm);
 
 /*
-    movement 2, reversal: runs Em2e_Mv_rev00 while Routine_2 is 0, else Em2e_Mv_rev10 (nothing
-    in EM2E.C enters this movement with Routine_2 nonzero)
+    movement EM2E_R1_REVERSE, reversal: runs Em2e_Mv_rev00 while Routine_2 is RNO_INIT, else
+    Em2e_Mv_rev10 (nothing in EM2E.C enters this movement with Routine_2 nonzero)
 
     pEm   enemy work
     Kan   kan data
@@ -154,8 +245,8 @@ static VOID Em2e_Mv_rev00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     reversal finish: toggles Rev_flg, mirrors the collision box offset, sets No_rev, goes to
-    walking, may switch to mouth-open or (at random, if the target's Routine_0 is 1 and
-    Routine_1 is 2) to poison breath, and zeroes No_poison, No_atck and No_catch
+    walking, may switch to mouth-open or (at random, if the target's Routine_0 is PL_R0_MOVE and
+    Routine_1 is PL_R1_MV_RUN) to poison breath, and zeroes No_poison, No_atck and No_catch
 
     pEm   enemy work
  */
@@ -172,9 +263,9 @@ static VOID Mv_rev00_0(ENEMY_WORK *pEm);
 static VOID Em2e_Mv_rev10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 3, used when walking stays stuck: rotates away from the target side by 6 per frame
-    for 171 frames (about a quarter turn) without translating, then walks; runs the walk tail
-    every frame
+    movement EM2E_R1_TURN, used when walking stays stuck: rotates away from the target side by 6
+    per frame for 171 frames (about a quarter turn) without translating, then walks; runs the
+    walk tail every frame
 
     pEm   enemy work
     Kan   kan data
@@ -183,7 +274,8 @@ static VOID Em2e_Mv_rev10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_turn(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 4, arm strike attack: runs the Routine_2 step, then checks for fire death
+    movement EM2E_R1_STRIKE, arm strike attack: runs the Routine_2 step, then checks for fire
+    death
 
     pEm   enemy work
     Kan   kan data
@@ -202,10 +294,10 @@ static VOID Em2e_Mv_struck(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_struck000(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    advances the strike with its motion speed. sequence bit 0x10000 tests the arm hit boxes until
-    one hits; bit 0x20000 clears ROOM_EF_06, bumps both hand cooldowns and switches to step 2 if
-    part 0x11 or 0x17 hits room collision. ends the strike when the motion ends. the target turn
-    tests here discard their results
+    advances the strike with its motion speed. EM2E_SEQ_EV0 frames test the arm hit boxes until
+    one hits; EM2E_SEQ_EV1 clears ROOM_EF_06, bumps both hand cooldowns and switches to step
+    EM2E_STRIKE_RECOIL if part 0x11 or 0x17 hits room collision. ends the strike when the motion
+    ends. the target turn tests here discard their results
 
     pEm   enemy work
     Kan   kan data
@@ -223,7 +315,7 @@ static VOID Mv_struck001_0(ENEMY_WORK *pEm);
 
 /*
     follow-up strike on motion 6 after the arm hits room collision: moves with the motion speed,
-    tests the arm hit boxes on sequence bit 0x10000 and ends the strike with the motion
+    tests the arm hit boxes on EM2E_SEQ_EV0 frames and ends the strike with the motion
 
     pEm   enemy work
     Kan   kan data
@@ -232,7 +324,7 @@ static VOID Mv_struck001_0(ENEMY_WORK *pEm);
 static VOID Em2e_Mv_struck002(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 5, poison breath: runs the Routine_2 step
+    movement EM2E_R1_POISON, poison breath: runs the Routine_2 step
 
     pEm   enemy work
     Kan   kan data
@@ -242,7 +334,8 @@ static VOID Em2e_Mv_poison(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     picks the poison effect number (Poison_type, plus ESP_TYPE(0, 1) unless Id is 0x2E) and goes
-    to step 1; if the flower is not open (Flower_flg 0) it goes to step 2 and starts opening it
+    to step EM2E_POISON_BREATH; if the flower is not open (Flower_flg 0) it goes to step
+    EM2E_POISON_OPEN and starts opening it
 
     pEm   enemy work
     Kan   not used
@@ -251,8 +344,8 @@ static VOID Em2e_Mv_poison(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_poison00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    open-flower breath: spawns the poison cloud at part 11 on sequence bit 0x10000 and ends the
-    attack on a later frame with bit 0x20000
+    open-flower breath: spawns the poison cloud at part 11 on EM2E_SEQ_EV0 and ends the
+    attack on a later frame with EM2E_SEQ_EV1
 
     pEm   enemy work
     Kan   kan data
@@ -280,7 +373,7 @@ static VOID Em2e_Mv_poison20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_poison30(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 6, neck grab: runs the Routine_2 step and holds both hand cooldowns at 1
+    movement EM2E_R1_NECK, neck grab: runs the Routine_2 step and holds both hand cooldowns at 1
 
     pEm   enemy work
     Kan   kan data
@@ -289,8 +382,8 @@ static VOID Em2e_Mv_poison30(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_neck(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    puts the player into its grabbed-death state, then turns it to face the enemy and pulls it in
-    until L_pl is 1500 or less; goes to step 1 once both are done
+    puts the player into its grabbed-death state, then turns it to face the enemy and pulls it
+    in until L_pl is 1500 or less; goes to step EM2E_NECK_KILL once both are done
 
     pEm   enemy work
     Kan   kan data
@@ -310,8 +403,8 @@ static VOID Em2e_Mv_neck00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_neck10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    neck snap: on sequence bits hides player part 8 (and 15-18 for Claire), adds blood, sound
-    and vibration; afterwards loops motion 0 with the flower fully open
+    neck snap: on the EM2E_SEQ_EV* frames hides player part 8 (and 15-18 for Claire), adds
+    blood, sound and vibration; afterwards loops motion 0 with the flower fully open
 
     pEm   enemy work
     Kan   kan data
@@ -320,8 +413,8 @@ static VOID Em2e_Mv_neck10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_neck20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 7: opens the flower with occasional blood; once fully open, walks again and clears
-    DAMAGE_CNT_HOLD
+    movement EM2E_R1_OPEN: opens the flower with occasional blood; once fully open, walks again
+    and clears DAMAGE_CNT_HOLD
 
     pEm   enemy work
     Kan   kan data
@@ -330,7 +423,8 @@ static VOID Em2e_Mv_neck20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_open(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 8, drop from above: runs the Routine_2 step and holds both hand cooldowns at 1
+    movement EM2E_R1_FALL, drop from above: runs the Routine_2 step and holds both hand
+    cooldowns at 1
 
     pEm   enemy work
     Kan   kan data
@@ -339,8 +433,8 @@ static VOID Em2e_Mv_open(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_fall(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    waits with the neck disabled, facing the target; starts the fall on Sce_free0 for Type
-    0x6005, otherwise when a living target is within 4000
+    waits with the neck disabled, facing the target; starts the fall on Sce_free0 for
+    TYPE_2E_FALL_SCE, otherwise when a living target is within 4000
 
     pEm   enemy work
     Kan   not used
@@ -360,7 +454,7 @@ static VOID Em2e_Mv_fall10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     re-enables the neck, plays the current motion and then motion 12 reversed, both at two steps
-    per frame; sequence bit 0x20000 returns to walking
+    per frame; EM2E_SEQ_EV1 returns to walking
 
     pEm   enemy work
     Kan   kan data
@@ -369,8 +463,9 @@ static VOID Em2e_Mv_fall10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_fall20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 9: sets Sick_flg, holds the flower at 0x60 and pulses the model Size between 0x1000
-    and 0x1100 by 4 per frame; holds both hand cooldowns and checks for fire death
+    movement EM2E_R1_GAS: sets Sick_flg, holds the flower at 0x60 and pulses the model Size
+    between 0x1000 and 0x1100 by 4 per frame; holds both hand cooldowns and checks for fire
+    death
 
     pEm   enemy work
     Kan   kan data
@@ -379,7 +474,7 @@ static VOID Em2e_Mv_fall20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_gas(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 10, catch: runs the Routine_2 step and holds both hand cooldowns at 1
+    movement EM2E_R1_CATCH, catch: runs the Routine_2 step and holds both hand cooldowns at 1
 
     pEm   enemy work
     Kan   kan data
@@ -423,7 +518,7 @@ static VOID Em2e_Mv_catch10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_catch20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement 11: runs the Routine_2 step
+    movement EM2E_R1_SCE_OPEN: runs the Routine_2 step
 
     pEm   enemy work
     Kan   kan data
@@ -451,8 +546,8 @@ static VOID Em2e_Mv_0b00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_0b10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 2: runs the damage-type routine, the hand-attack check, the flower, neck turn and
-    petal pose
+    Routine_0 EM_R0_DAMAGE: runs the damage-type routine, the hand-attack check, the flower,
+    neck turn and petal pose
 
     pEm   enemy work
     Kan   kan data
@@ -461,9 +556,9 @@ static VOID Em2e_Mv_0b10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Damage(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal hit reaction: hand request 6 (unless Sick_flg), blood (not for Routine_1 1) and a hit
-    sound (not for Routine_1 16), then at once resumes the saved routine in Routine_0 1, or walks
-    if the saved Routine_1 was 0
+    normal hit reaction: hand request 6 (unless Sick_flg), blood (not for Routine_1 ITEM_01) and
+    a hit sound (not for Routine_1 ITEM_16), then at once resumes the saved routine in Routine_0
+    EM_R0_MOVE, or walks if the saved Routine_1 was EM2E_R1_WAIT
 
     pEm   enemy work
     Kan   kan data
@@ -484,7 +579,7 @@ static VOID Em2e_dmg_ftl(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     combo hit reaction: hand request 6 (unless Sick_flg), one random blood mark (two for
-    Routine_1 0x12) and a hit sound, then resumes the saved routine numbers
+    Routine_1 ITEM_18) and a hit sound, then resumes the saved routine numbers
 
     pEm   enemy work
     Kan   not used
@@ -493,8 +588,8 @@ static VOID Em2e_dmg_ftl(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_dmg_combo(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    gnml hit reaction: adds a type-2 blood effect on part 11 or 5 while Routine_2 is 0, then the
-    light reaction (the normal one, the knockback one with LOCALE_JA_JP)
+    gnml hit reaction: adds a type-2 blood effect on part 11 or 5 while Routine_2 is RNO_INIT,
+    then the light reaction (the normal one, the knockback one with LOCALE_JA_JP)
 
     pEm   enemy work
     Kan   kan data
@@ -513,7 +608,8 @@ static VOID Em2e_dmg_gnml(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Set_dmg_fire(ENEMY_WORK *pEm, ULONG type, LONG max);
 
 /*
-    fire hit reaction: adds six type-2 effects while Routine_2 is 0, then the light reaction
+    fire hit reaction: adds six type-2 effects while Routine_2 is RNO_INIT, then the light
+    reaction
 
     pEm   enemy work
     Kan   kan data
@@ -524,8 +620,8 @@ static VOID Em2e_dmg_fire(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 /*
     acid hit reaction: the normal reaction, then a hand request addressed to one random hand of
     0-3 and two type-7 effects. with LOCALE_JA_JP the knockback reaction runs in place of the
-    normal one, and the request and effects are made only while Routine_3 is 0 (it is then set
-    to 1) or Sick_flg is set
+    normal one, and the request and effects are made only while Routine_3 is RNO_INIT (it is
+    then set to EM2E_ACID_DONE) or Sick_flg is set
 
     pEm   enemy work
     Kan   kan data
@@ -553,8 +649,8 @@ static VOID Em2e_dmg_spark(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_dmg_fire2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 3: runs the death-type routine, turns the neck and sets the enemy's save-data dead
-    flag
+    Routine_0 EM_R0_DIE: runs the death-type routine, turns the neck and sets the enemy's
+    save-data dead flag
 
     pEm   enemy work
     Kan   kan data
@@ -563,8 +659,8 @@ static VOID Em2e_dmg_fire2(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Die(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal death: starts the death motion (with blood on part 10 unless Routine_1 is then 1), then
-    plays it out
+    normal death: starts the death motion (with blood on part 10 unless Routine_1 is then
+    ITEM_01), then plays it out
 
     pEm   enemy work
     Kan   kan data
@@ -584,7 +680,7 @@ static VOID Em2e_Die_nml00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     plays the death motion with its speed and sounds, sending hand requests (6, or 0x41 on
-    sequence bit 0x10000); enters the dead state when it ends
+    EM2E_SEQ_EV0 frames); enters the dead state when it ends
 
     pEm   enemy work
     Kan   kan data
@@ -603,8 +699,8 @@ static VOID Em2e_Die_nml10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Break_parts(ENEMY_WORK *pEm, ULONG st, ULONG ed);
 
 /*
-    death for Routine_1 5-8: the normal death plus blood, breaking parts 12-13 or 6-8 when
-    Damage_no < 3 or the entry Routine_1 was 6 or 8
+    death for Routine_1 ITEM_05 to ITEM_08: the normal death plus blood, breaking parts 12-13 or
+    6-8 when Damage_no < 3 or the entry Routine_1 was ITEM_06 or ITEM_08
 
     pEm   enemy work
     Kan   kan data
@@ -671,8 +767,8 @@ static VOID Em2e_Die_spark(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Pcolor_dec(ENEMY_WORK *pEm);
 
 /*
-    death for Routine_1 17 and 19: the gnml death start and hand request 0x46, then also breaks
-    off parts 14-19 or 20-25 at random with blood, and plays the death motion
+    death for Routine_1 ITEM_17 and ITEM_19: the gnml death start and hand request 0x46, then
+    also breaks off parts 14-19 or 20-25 at random with blood, and plays the death motion
 
     pEm   enemy work
     Kan   kan data
@@ -681,7 +777,7 @@ static VOID Pcolor_dec(ENEMY_WORK *pEm);
 static VOID func_801042AC(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 4: does nothing
+    Routine_0 EM_R0_SCENARIO: does nothing
 
     pEm   not used
     Kan   not used
@@ -700,7 +796,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     player side of the catch start: places the player in front of the grabbing enemy at 1471
-    plus 7/8 down to 0/8 of the starting excess distance, and goes to step 1 when the motion ends
+    plus 7/8 down to 0/8 of the starting excess distance, and goes to step EM2E_PLDM_HELD when
+    the motion ends
 
     pEm   player work
     Kan   kan data
@@ -710,7 +807,7 @@ static VOID Em2e_Pl_dmg00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
     player side of the hold: eases the distance from 1471 to 1187 over 31 frames; each time
-    Routine_2 is set to 2 (a bite) plays the bite sound, blood and vibration
+    Routine_2 is set to EM2E_HELD_BITE (a bite) plays the bite sound, blood and vibration
 
     pEm   player work
     Kan   kan data
@@ -738,7 +835,8 @@ static VOID Em2e_Pl_dmg20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID PLDIE_EM(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player death step 0, used during the neck-grab pull-in: disables the neck and plays motion 3
+    player death step EM2E_PLDIE_PULL, used during the neck-grab pull-in: disables the neck and
+    plays motion 3
 
     pEm   player work
     Kan   kan data
@@ -747,8 +845,8 @@ static VOID PLDIE_EM(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Pl_die00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player death step 1, neck-grab finisher: plays motions 0 and 1 positioned from the base
-    position, then goes to step 2
+    player death step EM2E_PLDIE_FINISH, neck-grab finisher: plays motions 0 and 1 positioned
+    from the base position, then goes to step EM2E_PLDIE_SNAP
 
     pEm   player work
     Kan   kan data
@@ -757,8 +855,9 @@ static VOID Em2e_Pl_die00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Pl_die10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player death step 2, neck snap: plays motion 2 positioned from the base position and adds
-    Joint_move's end result to Routine_1, which moves it past the end of pldie_tbl
+    player death step EM2E_PLDIE_SNAP, neck snap: plays motion 2 positioned from the base
+    position and adds Joint_move's end result to Routine_1, which moves it past the end of
+    pldie_tbl
 
     pEm   player work
     Kan   kan data
@@ -767,8 +866,8 @@ static VOID Em2e_Pl_die10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Pl_die20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7, dead: sets EM_BE_DYING and EM_BE_OBJ_INTERACT, clears Die_cnt and updates the
-    shadow
+    Routine_0 EM_R0_DEAD, dead: sets EM_BE_DYING and EM_BE_OBJ_INTERACT, clears Die_cnt and
+    updates the shadow
 
     pEm   enemy work
     Kan   not used
@@ -848,8 +947,8 @@ static LONG Arm_ck_main(ENEMY_WORK *pEm, PLAYER_WORK *pTg, ULONG No, LONG R);
 static LONG Arm_hit_ck(ENEMY_WORK *pEm);
 
 /*
-    puts pPl into Routine_0 2 with Routine_1 = dir + 2, makes it invulnerable and queues
-    vibration
+    puts pPl into Routine_0 PL_R0_DAMAGE with Routine_1 = dir + PL_R1_DM_STAGGER_0, makes it
+    invulnerable and queues vibration
 
     pPl   player work
     dir   stagger variant, 0 or 1
@@ -857,7 +956,7 @@ static LONG Arm_hit_ck(ENEMY_WORK *pEm);
 static VOID Em2e_Pl_to_dmg(PLAYER_WORK *pPl, UCHAR dir);
 
 /*
-    puts pPl into Routine_0 3 (death), step 0
+    puts pPl into Routine_0 PL_R0_DIE (death), step RNO_INIT
 
     pPl   player work
  */

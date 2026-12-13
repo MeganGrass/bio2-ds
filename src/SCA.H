@@ -431,8 +431,8 @@ ULONG Sca_ck_koban_z(VECTOR* pPos, LONG R, SCA_DATA* pT_xz);
 ULONG Sca_hit_slope(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 
 /*
-    when Atd[0] is in the stairs' entry range, puts the enemy in Routine_1 7 (26
-    when Routine_0 is 4) with Routine_2 0, sets Timer0 to the facing, Timer1 to the
+    when Atd[0] is in the stairs' entry range, puts the enemy in Routine_1 PL_R1_MV_STAIRS (PL_R1_SCE_STAIRS
+    when Routine_0 is PL_R0_SCENARIO) with Routine_2 RNO_INIT, sets Timer0 to the facing, Timer1 to the
     floor levels - 1 and Timer2 to 0 or 1 (1 = entered at the high end, descending)
     from the end entered and SCA_STAIRS_SIGN, moves Atd[0] to R outside that end
     and sets SC_AT and STAT_PL_BUSY
@@ -505,7 +505,11 @@ LONG Sca_get_curve_high(VECTOR* pPos, LONG Low_y, LONG High_y, SCA_DATA* pT_xz);
     Att       attribute bits (SCA_WEP to SCA_PL) an entry must have one of
     Mode      SCA_GROUND_OM or SCA_GROUND_MAP
  */
+#ifdef SCA_TU_GROUND_ALT_DECL
+LONG Sca_get_ground();
+#else
 LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Mode);
+#endif
 
 /*
     returns which side of a box pPos faces, split along its diagonals

@@ -33,6 +33,7 @@
 #include "SCE_AT.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 #include "FLAG\FLAG_COMMON.H"
 #include "ITEM\ITEM.H"
@@ -350,7 +351,7 @@ VOID Esp_0e(VOID)
                 pEsp->Cdir_x = (SHORT)((Rnd() % 30) * 10 - 150);
                 pEsp->Cdir_y = (SHORT)((Rnd() % 50) * 40 - 1000);
                 cdir_z = (Rnd() % 20) * 30 + 0x338;
-                pEsp->Cdir_z = (Rnd() & 2) ? (SHORT)(cdir_z + (extra_z + 0x800)) : (SHORT)(cdir_z + extra_z);
+                pEsp->Cdir_z = (Rnd() & 2) ? (SHORT)(cdir_z + (extra_z + ANGLE_180)) : (SHORT)(cdir_z + extra_z);
             }
             else
             {
@@ -479,7 +480,7 @@ VOID Esp_11(VOID)
     pESP->Anm_cnt = 0x12;
     pAnm = pESP->pAnmseq + pESP->Anm_cnt;
     pESP->Anm_time = pAnm->Time;
-    if ((G.Player.Type & 0x1F) == ITEM_09)
+    if ((G.Player.Type & PL_TYPE_WEP_ID_MASK) == ITEM_09)
     {
         r = Rnd();
         pESP->Free2 = (UCHAR)(r % 3 + 10);
@@ -1702,7 +1703,7 @@ VOID Esp_3e(VOID)
         {
             pNew = &Esp[ret];
             pNew->Cdir_y = (SHORT)((Rnd() % 50) * 40 - 1000);
-            pNew->Cdir_z = (SHORT)((Rnd() & 2) != 0 ? 0x400 : 0xC00);
+            pNew->Cdir_z = (SHORT)((Rnd() & 2) != 0 ? ANGLE_90 : ANGLE_270);
         }
         else
         {
@@ -1855,7 +1856,7 @@ VOID Esp_44(VOID)
 
         // two sparks at random offsets around DirY; the (SHORT) cast keeps the constant from being folded into DirY
         EspCall3(0x1A, 0, 0, pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY - (SHORT)((Rnd() % 10) * 12 - 624)), (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
-        EspCall3(0x1A, 0, 0, pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + 0xD90)), (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
+        EspCall3(0x1A, 0, 0, pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + (ANGLE_360 - 624))), (MATRIX*)&GsIDMATRIX, (SVECTOR*)&pESP->Pos_x);
     }
     else
     {
@@ -2224,17 +2225,17 @@ VOID Esp_4d(VOID)
 
     // the (SHORT) cast on each direction offset keeps its constant from being folded into DirY
     EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x3C) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY - (SHORT)((Rnd() % 10) * 12 - 624)), (MATRIX*)pESP->pMat, &svec);
-    EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x3C) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + 0xD90)), (MATRIX*)pESP->pMat, &svec);
+    EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x3C) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + (ANGLE_360 - 624))), (MATRIX*)pESP->pMat, &svec);
     m15 = pESP->Mag;
     svec.vy += (SHORT)(m15 / 15);
 
     EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x50) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY - (SHORT)((Rnd() % 10) * 12 - 624)), (MATRIX*)pESP->pMat, &svec);
-    EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x50) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + 0xD90)), (MATRIX*)pESP->pMat, &svec);
+    EspCall3T(0x1A, type, (LONG)(pESP->Mag * 0x50) / 100 + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + (ANGLE_360 - 624))), (MATRIX*)pESP->pMat, &svec);
     m15 = pESP->Mag;
     svec.vy += (SHORT)(m15 / 15);
 
     EspCall3T(0x1A, type, (LONG)pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY - (SHORT)((Rnd() % 10) * 12 - 624)), (MATRIX*)pESP->pMat, &svec);
-    EspCall3T(0x1A, type, (LONG)pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + 0xD90)), (MATRIX*)pESP->pMat, &svec);
+    EspCall3T(0x1A, type, (LONG)pESP->Mag + (Rnd() % 8) * 0x80, (SHORT)(pESP->DirY + (SHORT)((Rnd() % 10) * 12 + (ANGLE_360 - 624))), (MATRIX*)pESP->pMat, &svec);
 
     self = pESP;
     self->Routine1 = ESP_RTN_NONE;
@@ -2337,14 +2338,14 @@ VOID Esp_50(VOID)
         return;
     case 1:
         pESP->Padd0 = 3;
-        pESP->Cdir_x = 0x400;
-        pESP->Cdir_y = 0x800;
+        pESP->Cdir_x = ANGLE_90;
+        pESP->Cdir_y = ANGLE_180;
         pESP->Cdir_z = 0;
         break;
     case 2:
         pESP->Padd0 = 3;
-        pESP->Cdir_x = 0xC00;
-        pESP->Cdir_y = 0x800;
+        pESP->Cdir_x = ANGLE_270;
+        pESP->Cdir_y = ANGLE_180;
         pESP->Cdir_z = 0;
         break;
     default:
@@ -2358,7 +2359,7 @@ VOID Esp_51(VOID)
     ESP_WORK* pNew;   // slot of the effect just spawned
 
     Esp_01();
-    pESP->Cdir_y = 0x800;
+    pESP->Cdir_y = ANGLE_180;
     pESP->Cdir_z = 0x82;
     ret = EspCall3T((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag, pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     if (ret < 0xFF)
@@ -2366,9 +2367,9 @@ VOID Esp_51(VOID)
         pNew = &Esp[ret];
         pNew->Routine0 = ESP_RTN_01;
         pNew->Padd0 = 1;
-        pNew->Cdir_x = 0x400;
-        pNew->Cdir_y = 0x768;
-        pNew->Cdir_z = 0xFC4;
+        pNew->Cdir_x = ANGLE_90;
+        pNew->Cdir_y = (ANGLE_180 - 152);
+        pNew->Cdir_z = (ANGLE_360 - 60);
     }
     ret = EspCall3T((ULONG)pESP->Id, (ULONG)pESP->Type, pESP->Mag, pESP->DirY, (MATRIX*)pESP->pMat, (SVECTOR*)&pESP->Hot_x);
     if (ret < 0xFF)
@@ -2376,9 +2377,9 @@ VOID Esp_51(VOID)
         pNew = &Esp[ret];
         pNew->Routine0 = ESP_RTN_01;
         pNew->Padd0 = 2;
-        pNew->Cdir_x = 0xC00;
-        pNew->Cdir_y = 0x898;
-        pNew->Cdir_z = 0xFC4;
+        pNew->Cdir_x = ANGLE_270;
+        pNew->Cdir_y = (ANGLE_180 + 152);
+        pNew->Cdir_z = (ANGLE_360 - 60);
     }
 }
 

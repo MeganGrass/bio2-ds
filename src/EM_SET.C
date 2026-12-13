@@ -194,7 +194,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
             pMoto = pEm;
             if ((pEm->Be_flg & EM_BE_ENABLED) == 0)
             {
-                *(UINT*)&pEm->Routine_0 = 0x0;    // clears Routine_0-3
+                *(UINT*)&pEm->Routine_0 = EM_R0_INIT;    // clears Routine_0-3
                 Init_Parts_work(pEm);
                 pEm->Be_flg |= EM_BE_ENABLED;
                 pG->Enemy_num++;
@@ -299,7 +299,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
     pEm->Be_flg = EM_BE_ENABLED;
     pEm->Work_no = (UCHAR)i;
 
-    *(UINT*)&pEm->Routine_0 = 0x0;    // clears Routine_0-3
+    *(UINT*)&pEm->Routine_0 = EM_R0_INIT;    // clears Routine_0-3
     pEm->Damage_flg = 0;
     pEm->Damage_cnt = DAMAGE_CNT_NONE;
     pEm->Status_flg = 0;
@@ -341,7 +341,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
 VOID Kill_enemy_work(ENEMY_WORK* pEm)
 {
     pEm->Be_flg = 0;
-    *(UINT*)&pEm->Routine_0 = 0x0;    // clears Routine_0-3
+    *(UINT*)&pEm->Routine_0 = EM_R0_INIT;    // clears Routine_0-3
     G.Enemy_num--;
 }
 
@@ -528,7 +528,7 @@ VOID Em_bin_load(ULONG Id)
     Cd.Fsum = cdemd1_sum[nEm];
     Cd.Fsector += DiscLBA0(floc[CDEMD1_EMS]);
 
-    Cd_read(CDEMD1_EMS, (ULONG*)EM_OV_LOAD_BASE[i], 3, (UCHAR*)"EMS");
+    Cd_read(CDEMD1_EMS, (ULONG*)EM_OV_LOAD_BASE[i], CD_READ_PRE_TASK, (UCHAR*)"EMS");
 #else
     Cd.Fno = CDEMD0_EMS;
     Cd.Fsize = cdemd0_pos[nEm].Size;
@@ -537,7 +537,7 @@ VOID Em_bin_load(ULONG Id)
     Cd.Fsum = cdemd0_sum[nEm];
     Cd.Fsector += DiscLBA0(floc[CDEMD0_EMS]);
 
-    Cd_read(CDEMD0_EMS, (ULONG*)EM_OV_LOAD_BASE[i], 3, (UCHAR*)"EMS");
+    Cd_read(CDEMD0_EMS, (ULONG*)EM_OV_LOAD_BASE[i], CD_READ_PRE_TASK, (UCHAR*)"EMS");
 #endif
 }
 
@@ -566,7 +566,7 @@ Leon_side:
         floc[CDEMD0_EMS].sum = cdemd0_sum[Em_no];
         Cd.Fsum = cdemd0_sum[Em_no];
         Cd.Fsector += DiscLBA0(floc[CDEMD0_EMS]);
-        return Cd_read(CDEMD0_EMS, Address, 3, (UCHAR*)"EMD");
+        return Cd_read(CDEMD0_EMS, Address, CD_READ_PRE_TASK, (UCHAR*)"EMD");
     }
 
 Claire_side:
@@ -577,6 +577,6 @@ Claire_side:
         floc[CDEMD1_EMS].sum = cdemd1_sum[Em_no];
         Cd.Fsum = cdemd1_sum[Em_no];
         Cd.Fsector += DiscLBA0(floc[CDEMD1_EMS]);
-        return Cd_read(CDEMD1_EMS, Address, 3, (UCHAR*)"EMD");
+        return Cd_read(CDEMD1_EMS, Address, CD_READ_PRE_TASK, (UCHAR*)"EMD");
     }
 }

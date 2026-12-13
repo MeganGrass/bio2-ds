@@ -18,18 +18,18 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
 {
     switch (pEm->Routine_0)
     {
-    case 0:
+    case EM_R0_INIT:
         Em2c_Init(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
         break;
 
-    case 1:
+    case EM_R0_MOVE:
         Em2c_Move(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr);
     }
 }
 
 static VOID Em2c_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    *(LONG*)&pEm->Routine_0 = 1;
+    *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM2C_R1_WAIT, RNO_INIT);
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x1000);
 
     pEm->Damage_cnt = DAMAGE_CNT_HOLD;
@@ -43,7 +43,7 @@ static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_1)
     {
-    case 0:
+    case EM2C_R1_WAIT:
         if (!pEm->Sce_free0)
         {
             break;
@@ -52,10 +52,10 @@ static VOID Em2c_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_1++;
         SetMove(pEm, 0, 0, 0);
 
-    case 1:
+    case EM2C_R1_PLAY:
         pEm->Routine_1 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x1000);
 
-    case 2:
+    case EM2C_R1_DONE:
         break;
     }
 }

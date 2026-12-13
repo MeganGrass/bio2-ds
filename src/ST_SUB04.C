@@ -15,7 +15,6 @@
 #include <LIBGS.H>
 #include <LIBGTE.H>
 #include "ST_SUB04.H"
-#include "CD.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
 #include "MAIN.H"
@@ -146,7 +145,7 @@ VOID St_disp_num(VOID)
             sp = (SPRT*)print_num(sp, i_work->Num, ((N_pos[i + 13][0] + pSt->Itemlist_pos_x) << 16) + N_pos[i + 13][1] + pSt->Itemlist_pos_y + pSt->Ibox_moxe, i_data[i_work->Id].Item_num_col | (per << 16));
         } while (i != 0);
     }
-    AddPrim(&G.Ot0[G.Cbuf_id][3], &St.Dmode[13][G.Cbuf_id]);
+    AddPrim(&G.Ot0[G.Cbuf_id][OT_NUM], &St.Dmode[13][G.Cbuf_id]);
 }
 
 ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
@@ -156,7 +155,7 @@ ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
     register ULONG j;
     register ULONG offset_x;  // x advance, 7 per drawn glyph
 
-    pOt = &G.Ot0[G.Cbuf_id][3];
+    pOt = &G.Ot0[G.Cbuf_id][OT_NUM];
     offset_x = 0;
     if ((mode & 0x7F) == 4)
     {
@@ -274,7 +273,7 @@ VOID St_disp_cursol0(register ULONG type)
 
     sp = ST_CURSOL0_SPRT;
     i = 3;
-    ot = &G.Ot0[G.Cbuf_id][2];
+    ot = &G.Ot0[G.Cbuf_id][OT_CURSOR];
     pSt = &St;
     x = St.Itemlist_pos_x + St.X0;
     y = St.Itemlist_pos_y + St.Y0;
@@ -382,7 +381,7 @@ VOID St_disp_cursol1(register ULONG type)
 
     sp = ST_CURSOL1_SPRT;
     i = 2;
-    ot = &G.Ot0[G.Cbuf_id][2];
+    ot = &G.Ot0[G.Cbuf_id][OT_CURSOR];
     pSt = &St;
     x = St.Itemlist_pos_x + St.X1;
     y = St.Itemlist_pos_y + St.Y1;
@@ -534,7 +533,7 @@ VOID St_disp_face(VOID)
     sp2 = ST_FACE_SPRT2;
     j = 13;
     k = 10;
-    ot = &G.Ot0[G.Cbuf_id][6];
+    ot = &G.Ot0[G.Cbuf_id][OT_PANEL];
     sx = St.Status_pos_x - 0x33;
     sy = St.Status_pos_y - 0xD;
     x1 = St.Sub_pos_x + sx;
@@ -646,7 +645,7 @@ VOID St_disp_message(VOID)
 
     x = St.Message_pos_x;
     y = St.Message_pos_y;
-    ot = &G.Ot0[G.Cbuf_id][6];
+    ot = &G.Ot0[G.Cbuf_id][OT_PANEL];
     pf4 = ST_MESSAGE_F4;
     sp = ST_MESSAGE_SPRT;
     if (G.Cbuf_id != 0)
@@ -742,7 +741,7 @@ VOID St_disp_frame(ULONG type)
     i = 6;
     x = St.Frame_pos_x;
     y = St.Frame_pos_y;
-    ot = &G.Ot0[G.Cbuf_id][6];
+    ot = &G.Ot0[G.Cbuf_id][OT_PANEL];
     if (type != 0)
     {
         i = 17;
@@ -828,7 +827,7 @@ VOID St_disp_menu0(VOID)
 
     x = St.Menu0_pos_x;
     y = St.Menu0_pos_y;
-    ot = &G.Ot0[G.Cbuf_id][2];
+    ot = &G.Ot0[G.Cbuf_id][OT_CURSOR];
     sp = ST_MENU0_SPRT;
     i = 8;
     if (G.Cbuf_id != 0)
@@ -983,7 +982,7 @@ VOID St_disp_menu1(register ULONG wtype)
     x = St.Menu1_pos_x;
     y = St.Menu1_pos_y;
     cursol = St.Mcursol1;
-    ot = &G.Ot0[G.Cbuf_id][6];
+    ot = &G.Ot0[G.Cbuf_id][OT_PANEL];
     sp = ST_MENU1_SPRT;
     if (wtype != 0)
     {
@@ -1084,7 +1083,7 @@ VOID St_disp_itemlist(VOID)
     register ULONG max_num;  // Max_item_num, sets the panel height
 
     sp = ST_ITEMLIST_SPRT;
-    ot = &G.Ot0[G.Cbuf_id][5];
+    ot = &G.Ot0[G.Cbuf_id][OT_LIST];
     x = St.Itemlist_pos_x;
     y = St.Itemlist_pos_y;
     max_num = G.SaveData.Max_item_num;
@@ -1197,7 +1196,7 @@ VOID St_disp_equip(VOID)
     sp = ST_EQUIP_SPRT;
     i = 7;
     cbuf_id = G.Cbuf_id;
-    pOt = &G.Ot0[cbuf_id][4];
+    pOt = &G.Ot0[cbuf_id][OT_EQUIP];
     equip_load = (ULONG)&St.Equip_item_no;
     equip_load = *(UCHAR*)equip_load;
     equip_no = equip_load;
@@ -1300,7 +1299,7 @@ VOID St_disp_wall(VOID)
     register ULONG j;  // tile column
 
     sp = ST_PRIM_D;
-    ot = &G.Ot0[G.Cbuf_id][7];
+    ot = &G.Ot0[G.Cbuf_id][OT_WALL];
     i = 5;
 
     if (G.Cbuf_id != 0)
@@ -1394,7 +1393,7 @@ VOID St_disp_ECG(register ULONG type)
     lf = ST_PRIM_F;
     pTbl = Ecg_line_tbl[type];
     pSt = &St;
-    ot = &G.Ot0[G.Cbuf_id][2];
+    ot = &G.Ot0[G.Cbuf_id][OT_CURSOR];
     i = 32;
     if (G.Cbuf_id != 0)
     {
@@ -1636,7 +1635,7 @@ VOID St_disp_itp(register ULONG type)
     register ULONG x;  // Frame_pos_x + f_x
     register ULONG y;  // Frame_pos_y + f_y
 
-    pOt = &G.Ot0[G.Cbuf_id][3];
+    pOt = &G.Ot0[G.Cbuf_id][OT_NUM];
     sp = ST_ITP_SPRT;
     pft4 = ST_POOL_0->ft4;
     // read Frame_pos_x/y as St members: a pointer alias for Frame_pos_y builds its address separately
@@ -1712,7 +1711,7 @@ VOID St_disp_filesel(VOID)
     register ULONG i;
 
     sp = ST_POOL_0->sp;
-    ot = &G.Ot0[G.Cbuf_id][5];
+    ot = &G.Ot0[G.Cbuf_id][OT_LIST];
     i = 2;
 
     if (G.Cbuf_id)
@@ -1802,7 +1801,7 @@ VOID St_disp_file(VOID)
     register ULONG file_no;   // file tag of the selected file
 
     sp = ST_POOL_1;
-    pOt = &G.Ot0[G.Cbuf_id][5];
+    pOt = &G.Ot0[G.Cbuf_id][OT_LIST];
     pSt = &St;
 
     file_no = G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file];
@@ -1880,15 +1879,14 @@ VOID ST_Om_trans(VOID)
     register ULONG no;     // file slot index within the book
 
     no_00 = FILE_BOOK_NUM;
-    SetGeomOffset(0x72, St.Frame_pos_y + 0x46);
+    SetGeomOffset(FILE_BOOK_CENTER_X, St.Frame_pos_y + FILE_BOOK_CENTER_Y);
     Set_view(v_p, v_r);
     // written after Set_view, so a new Goffset_add takes effect on the next call
     v_p[1] = 0x226 - St.Goffset_add;
     do
     {
         no_00--;
-        // book model St.Fmodel[no_00 * 10] (0x488 = 10 MODEL_WORKs), reached as an offset from Cd.Work_buf
-        model_disp((MODEL_WORK*)(Cd.Work_buf + no_00 * 0x488 + 0x910), 0, no_00);
+        model_disp(&St.Fmodel[no_00 * 10], 0, no_00);    // the book model
         no = FILE_BOOK_FILES;
         do
         {
@@ -1935,7 +1933,7 @@ VOID model_disp(register MODEL_WORK* pOm, register ULONG type, register ULONG no
     {
         rot.vx = 0;
         rot.vy = 0;
-        rot.vz = St.F_move_x + (St.F_sel_book * 0x555 - no * 0x555);
+        rot.vz = St.F_move_x + (St.F_sel_book * FILE_BOOK_ANGLE - no * FILE_BOOK_ANGLE);    // a third of a turn (120°)
         RotMatrix(&rot, &M);
         sv.vx = 0x1AE;
         sv.vy = 0;

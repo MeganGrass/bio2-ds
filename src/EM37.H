@@ -14,8 +14,10 @@
 
 #include "TYPES.H"
 
+#include "EM\EM_BE.H"
 #include "EM_SUB.H"
 #include "JOINT.H"
+#include "EM37_RNO.H"
 
 // entry names of the two overlays built from EM37.C (OVL_38 selects the second)
 #ifdef OVL_38
@@ -27,6 +29,9 @@
 #define PLDAMEGE_EM     Pldamege_Em137
 #define PLDIE_EM        Pldie_Em137
 #endif
+
+#define TYPE_37_HOLD   1    // Id 0x37 Type & EM_TYPE_SUB_MASK: starts in move 0f, held at full length until Sce_free0 bit 0
+#define TYPE_37_PROXY  8    // Type: collision proxy of a tentacle
 
 #define EM37_SIZE_HOLD  0x01    // EM37_FREE.etc_flg: a move sets the part Size_x itself; EM_MAIN skips its Size_x sync
 #define EM37_ATK_HIT    0x02    // Em37_ob_at: the tentacle overlaps the player
@@ -254,8 +259,9 @@ static VOID Em37_mv08_br(ENEMY_WORK* pEm);
 
 /*
     start-up sequence, advanced partly by Em36_mv02 through Routine_2: waits at
-    length 0, stretches out (1-2), jolts in x (3-4), shakes (6), then shrinks
-    while turning (8)
+    length 0, stretches out (EM37_BOOT_START, EM37_BOOT_STRETCH), jolts in x
+    (EM37_BOOT_JOLT_SETUP, EM37_BOOT_JOLT), shakes (EM37_BOOT_SHAKE), then
+    shrinks while turning (EM37_BOOT_SHRINK)
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -272,8 +278,8 @@ static VOID Em37_mv09_br(ENEMY_WORK* pEm);
 
 /*
     stretch out at the slot's pose and swing until the tip probe leaves its y/z
-    limits, curl back and wait (6); Em36_mv02 then sets Routine_2 to shake (7)
-    and retract (9). stops in state 10
+    limits, curl back and wait (EM37_WHIP_HOLD); Em36_mv02 then sets Routine_2
+    to EM37_WHIP_SHAKE and EM37_WHIP_RETRACT. stops in EM37_WHIP_END
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -290,8 +296,8 @@ static VOID Em37_mv0a_br(ENEMY_WORK* pEm);
 
 /*
     stretch out at the slot's pose and sway, changing the idle motion at random
-    intervals; Routine_2 4 (set from outside) plays motion 7 or 8 and goes back
-    to swaying
+    intervals; EM37_SWAY_ALT_SETUP (set from outside) plays motion 7 or 8 and
+    goes back to swaying
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -308,10 +314,11 @@ static VOID Em37_mv0b_br(ENEMY_WORK* pEm);
 
 /*
     stretch out at a random Em37_mv0b_tbl pose and swing (EM37_ATK_HIT costs
-    life) until the tip probe leaves its limits, then curl and wait (6).
-    Em36_mv01 sets Routine_2 to shake (7) and retract (9); in states 6-8 the
-    length follows the tentacle's x movement. state 0 clears this tentacle's
-    Syoku_flg bit
+    life) until the tip probe leaves its limits, then curl and wait
+    (EM37_SWING_HOLD). Em36_mv01 sets Routine_2 to EM37_SWING_SHAKE and
+    EM37_SWING_REGROW; from EM37_SWING_HOLD to EM37_SWING_SHAKE_END the length
+    follows the tentacle's x movement. the RNO_INIT step clears this
+    tentacle's Syoku_flg bit
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -346,10 +353,10 @@ static VOID Em37_mv0d_br(ENEMY_WORK* pEm);
 
 /*
     stretch out turning toward the player, then play the slot's motion. on
-    frames 26..32 EM37_ATK_HIT1 damages the player (Routine 0x305), or, if this
-    tentacle has not hit yet, the player's Damage_cnt is already set and
-    Life >= 0, damages with Routine 0x405. then retract. sets this tentacle's
-    Syoku_flg bit and EM_BE_EM37_STATE until it is back in move 00
+    frames 26..32 EM37_ATK_HIT1 damages the player (EM37_PLDM_KNOCK), or,
+    if this tentacle has not hit yet, the player's Damage_cnt is already set and
+    Life >= 0, damages with EM37_PLDM_KNOCK_STEP. then retract. sets this
+    tentacle's Syoku_flg bit and EM_BE_EM37_STATE until it is back in move 00
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -366,8 +373,8 @@ static VOID Em37_mv0e_br(ENEMY_WORK* pEm);
 
 /*
     death: stretch out and writhe with spray effects, fall and bounce on the
-    floor (vibration), darken, then flatten and fade (states 0..7). sets
-    EM_BE_DYING on itself and its proxy and its Syoku_flg bit, which this move
+    floor (vibration), darken, then flatten and fade (Routine_2 RNO_INIT..EM37_DEATH_END).
+    sets EM_BE_DYING on itself and its proxy and its Syoku_flg bit, which this move
     never clears
 
     pEm   tentacle work
@@ -457,7 +464,7 @@ static VOID Em37_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em37_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7 handler: does nothing
+    EM_R0_DEAD handler: does nothing
 
     pEm   tentacle work
     Kan   Kan (joint) table address of the motion set in use
@@ -476,8 +483,8 @@ static VOID Em37_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player damage, Routine_1 0 and 1: hit reaction with a decaying push derived
-    from the direction to the body (G.pEnemy[2])
+    player damage, EM37_PLDM_HIT_0 and EM37_PLDM_HIT_1: hit reaction with a
+    decaying push derived from the direction to the body (G.pEnemy[2])
 
     pEm   player work
     Kan   Kan (joint) table address of the motion set in use
@@ -486,8 +493,8 @@ VOID PLDAMEGE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player damage, Routine_1 2: slide the player until a wall is hit, then play
-    the recovery motions
+    player damage, EM37_PLDM_SLIDE: slide the player until a wall is hit, then
+    play the recovery motions
 
     pEm   player work
     Kan   Kan (joint) table address of the motion set in use
@@ -496,8 +503,8 @@ static VOID Em37_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player damage, Routine_1 3: motion 4 with a decaying push from the direction
-    to the body, then the recovery motions
+    player damage, EM37_PLDM_KNOCK: motion 4 with a decaying push from the
+    direction to the body, then the recovery motions
 
     pEm   player work
     Kan   Kan (joint) table address of the motion set in use
@@ -506,7 +513,7 @@ static VOID Em37_pldm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID func_801046AC(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    player damage, Routine_1 4: as func_801046AC with motion 5 and two footstep
+    player damage, EM37_PLDM_KNOCK_STEP: as func_801046AC with motion 5 and two footstep
     sounds
 
     pEm   player work

@@ -134,7 +134,7 @@ VOID Plw09_init(ENEMY_WORK* pEm);
 
 /*
     set-up for weapon 12 (bow): hang six pairs of parts (from 20; from 17 for Id 14). the first of
-    each pair hangs under body part 11 with its first Free byte set to 0xFF, the second under the
+    each pair hangs under body part 11 with PartsBow R_0 set to 0xFF (free slot), the second under the
     first. only the first pair's Be_flg is cleared
 
     pEm    player work
@@ -234,7 +234,7 @@ ULONG Attack_r_ck1(VECTOR* pH, SHORT Cdir_y, VECTOR* pT, ATTACK_WORK* pAt);
 
 /*
     store in pEm->pEnemy_ptr the nearest live enemy with a clear line of sight, closer than LL.
-    enemies with Type bit 0x2000 are chosen only when no other qualifies, and LL does not limit them
+    enemies with EM_TYPE_LOW_PRIO_FLG are chosen only when no other qualifies, and LL does not limit them
 
     pEm        player work
     LL         ground distance limit; 0 = any distance
@@ -256,7 +256,7 @@ VOID Hand_ck(ENEMY_WORK* pEm, LONG Ck_pos_y, SHORT Type);
 
 /*
     start the magazine drop when Pl_wep_mag_type[weapon - 1] is nonzero: take the part of that Pl_mag
-    entry (+4 for odd Id below 10, +1 for Id 14 and 65), set Be_flg bits 0x41, place it from body
+    entry (+4 for odd Id below 10, +1 for Id 14 and 65), set PARTS_BE_PRESENT and PARTS_BE_KEEP_WORKM, place it from body
     part 11 and set its fall speed, one bounce, flags and ground-plane velocity
 
     pEm    player work
@@ -264,8 +264,8 @@ VOID Hand_ck(ENEMY_WORK* pEm, LONG Ck_pos_y, SHORT Type);
 VOID Mag_set(ENEMY_WORK* pEm);
 
 /*
-    run one frame of the magazine drop started by Mag_set while the part's Be_flg bit 0 is set: fall,
-    bounce once at the saved ground height (bit 0 is cleared on the next contact), tumble and drift
+    run one frame of the magazine drop started by Mag_set while the part has PARTS_BE_PRESENT: fall,
+    bounce once at the saved ground height (PARTS_BE_PRESENT is cleared on the next contact), tumble and drift
     (before the bounce only with Pl_mag Flg bit 0). Flg bit 1 reverses the drift at the bounce half
     the time
 
@@ -334,7 +334,7 @@ VOID pl_mv05_w0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 /*
     weapon 1 attack state: play the swing for the aim angle, test the blade point with Pos_em_at_ck
     during Move_cnt 7-11 and spawn water, hit and (Id 13) other effects. if a point ahead of it meets
-    the ground in Move_cnt 7-12, go to pl_mv05_w0_t6. ends in state 1 when the motion finishes or
+    the ground in Move_cnt 7-12, go to pl_mv05_w0_t6. ends in PL_AIM_READY when the motion finishes or
     the aim key is released late enough
 
     pEm    player work
@@ -346,7 +346,7 @@ VOID pl_mv05_w0_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
     weapon 1 state after the blade meets the ground: play the motion set by pl_mv05_w0_t2, then
-    return to state 1
+    return to PL_AIM_READY
 
     pEm    player work
     Kan    motion table for Joint_move (pSub0_kan_t_ptr)
@@ -369,7 +369,7 @@ VOID pl_mv05_w1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     weapon-raising state, first in every pl_mv05 table: start motion 9 at level aim and pick a target
     with Em_ck (weapon 1: within 5000, or 30000 in two stage/room cases). turn toward it unless
     MUGEN_MANUAL_AIM or both SYS_WESTERN_VER and SYS_JAPAN_VER are set. the aim-down trigger picks
-    once more within 3000. allow turning, go to state 1 at the motion's end; except for weapons 14 and
+    once more within 3000. allow turning, go to PL_AIM_READY at the motion's end; except for weapons 14 and
     17, aim up/down can cut it short. splash in water
 
     pEm    player work
@@ -381,9 +381,9 @@ VOID pl_mv05_w1_t0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
 
 /*
     aiming state: play the idle motion of the aim angle, follow aim up/down (not weapon 17, which
-    sets STAT_TAMA_CK each frame) and turning. releasing aim goes to state 3, L1 to state 5 (not
-    with MUGEN_MANUAL_AIM or both SYS_WESTERN_VER and SYS_JAPAN_VER), fire with ammo to state 2; a
-    fire trigger without ammo goes to reload state 4 or plays arms bank sound 1 (always for weapons
+    sets STAT_TAMA_CK each frame) and turning. releasing aim goes to PL_AIM_LOWER, L1 to PL_AIM_TURN (not
+    with MUGEN_MANUAL_AIM or both SYS_WESTERN_VER and SYS_JAPAN_VER), fire with ammo to PL_AIM_FIRE; a
+    fire trigger without ammo goes to PL_AIM_RELOAD or plays arms bank sound 1 (always for weapons
     9-11)
 
     pEm    player work
@@ -397,7 +397,7 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key);
     firing state: on entry run the weapon's t2 init, pick the attack table from the hand height and
     start effects and vibration. each frame run Weapon_at_ck (not for weapons 9-12), the weapon's t2
     routine, turning and water effects; weapons 6 and 8 (except Id 11) also move by the motion's
-    speed. return to state 1 at the motion's end, or on aim release after the Pl_weapon_kyan[][2]
+    speed. return to PL_AIM_READY at the motion's end, or on aim release after the Pl_weapon_kyan[][2]
     frame (that frame skips the t2 routine and water effects)
 
     pEm    player work

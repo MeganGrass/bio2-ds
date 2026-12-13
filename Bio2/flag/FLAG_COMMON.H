@@ -176,7 +176,7 @@
 #define COMMON_FLG_161              161 // room 403: set while its pushable object (object model 2) is at Z above -17500
 #define COMMON_FLG_162              162 // room 403: set while its pushable object (object model 2) is at Z below -19800
 #define COMMON_FLG_163              163 // the warehouse door of room 403 has been opened (sce_event_08)
-#define COMMON_FLG_164              164 // anti-B.O.W. gas released (rooms 60A, 612): enemies 0x22, 0x24, 0x2E start with less life; stage 6 rooms set Status_flg bit 12
+#define COMMON_FLG_164              164 // anti-B.O.W. gas released (rooms 60A, 612): enemies 0x22, 0x24, 0x2E start with less life; stage 6 rooms set STAT_FADE_CK (green gas tint)
 #define COMMON_FLG_165              165 // the laboratory map of room 612 has been taken
 #define COMMON_FLG_166              166 // unused
 #define COMMON_FLG_167              167 // unused

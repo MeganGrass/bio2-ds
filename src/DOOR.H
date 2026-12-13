@@ -22,6 +22,8 @@
 #include "SCE0.H"
 #include "SCE\SCE_SCRIPT.H"
 
+#define PROJ_DOOR                   290                                   // SetGeomScreen distance of the door animation
+
 #define DOOR_ATTR2_PARENT_MASK      0x000F                                // DOOR_WORK.Attribute2: parent door slot, used while DOOR_ATTR2_PARENT is set
 #define DOOR_ATTR2_PARENT           (1 << 4)                              // Door_model_set parents the slot to that slot's Workm instead of GsWSMATRIX
 #define DOOR_ATTR2_SUBDIV_ACTIVE    (1 << 5)                              // DoorSort subdivides the polygons with DivideGT3

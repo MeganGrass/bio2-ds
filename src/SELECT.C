@@ -12,6 +12,7 @@
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -29,6 +30,7 @@
 #include "PAD.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "MEM_MAP.H"
@@ -54,9 +56,9 @@ S_MOJI_TBL Select_sprt_def[12] =    // sprite slot rectangles 0..11; 8 and 9 are
 SELECT_EM_SET Select_pl_init[4] =    // starting position, direction and character id per scenario
 {
     { 0, 0, -2250, 0, 0, 0, PLD_0E, 0x00 },     // 0 //
-    { 2250, 0, 0, 0, 3584, 0, PLD_00, 0x00 },   // 1 //
-    { 0, 0, 2250, 0, 3904, 0, PLD_01, 0x00 },   // 2 //
-    { -2250, 0, 0, 0, 2048, 0, PLD_0B, 0x00 },  // 3 //
+    { 2250, 0, 0, 0, (ANGLE_270 + ANGLE_45), 0, PLD_00, 0x00 },   // 1 //
+    { 0, 0, 2250, 0, (ANGLE_360 - 192), 0, PLD_01, 0x00 },   // 2 //
+    { -2250, 0, 0, 0, ANGLE_180, 0, PLD_0B, 0x00 },  // 3 //
 };
 
 ULONG Select_moji_tbl[161][4] =    // message-window record templates (SELECT_MOJI_REC layout); the first 141 are used
@@ -231,18 +233,18 @@ MATRIX Select_light_col[4] = { 0 };    // per-model light colour matrix
 
 ULONG Select_dir_L[4][4] =    // [current cursor][model] target L_spl for the turntable
 {
-    { 0x400, 0x0, 0xC00, 0x800 },  // 0 //
-    { 0x800, 0x400, 0x0, 0xC00 },  // 1 //
-    { 0xC00, 0x800, 0x400, 0x0 },  // 2 //
-    { 0x0, 0xC00, 0x800, 0x400 },  // 3 //
+    { ANGLE_90, 0x0, ANGLE_270, ANGLE_180 },  // 0 //
+    { ANGLE_180, ANGLE_90, 0x0, ANGLE_270 },  // 1 //
+    { ANGLE_270, ANGLE_180, ANGLE_90, 0x0 },  // 2 //
+    { 0x0, ANGLE_270, ANGLE_180, ANGLE_90 },  // 3 //
 };
 
 SHORT Select_dir_fpos[4][4] =    // [current cursor][model] target Fpos_y
 {
-    { 0xE00, 0xF40, 0x800, 0x0 },  // 0 //
-    { 0x0, 0xE00, 0xF40, 0x800 },  // 1 //
-    { 0x800, 0x0, 0xE00, 0xF40 },  // 2 //
-    { 0xF40, 0x800, 0x0, 0xE00 },  // 3 //
+    { (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180, 0x0 },  // 0 //
+    { 0x0, (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180 },  // 1 //
+    { ANGLE_180, 0x0, (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192) },  // 2 //
+    { (ANGLE_360 - 192), ANGLE_180, 0x0, (ANGLE_270 + ANGLE_45) },  // 3 //
 };
 
 SELECT_NAME_UV Select_name_uv[16] =    // name-label glyph UVs, indexed by Select_name_idx
@@ -395,8 +397,7 @@ VOID Select_init(VOID)
 
     pG = &G;
     pFree = pG->pFree_work;
-    // one halfword store: Main = 0x39, Sub = 0xFF
-    *(USHORT*)&bgm = 0xFF39;
+    SetBgm(&bgm, 0x39, BGM_NONE);
     pBgm = &bgm;
     Seq_ctr[0].Ctrl = 0;
     Seq_ctr[0].Vol.left = 100;
@@ -406,7 +407,7 @@ VOID Select_init(VOID)
     pG->pFree_work = pFree;
 
     SndBgmCtr(BGM_MAIN, BGM_START);
-    Snd_sys_core_set(0x15, 4);
+    Snd_sys_core_set(0x15, CORE_VB_READ);
     Select_bg_load();
     Main.Scrl_type = 1;
     Select_sprt_init();
@@ -577,7 +578,7 @@ VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
     TIM_IMAGE* pT;  // TIM image descriptor returned by ReadTIM (aliases tim)
     LONG* piVar;    // PLW file header words (word 3 is the TIM offset)
 
-    Cd_read(Plw_ex_no[Select_wk.Cursor_no], pWork, 0, (UCHAR*)"PLW");
+    Cd_read(Plw_ex_no[Select_wk.Cursor_no], pWork, CD_READ_VSYNC, (UCHAR*)"PLW");
 
     // pWork[0] is the header offset
     piVar = (LONG*)((UCHAR*)pWork + pWork[0]);
@@ -604,7 +605,7 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
     ULONG* pTmd;    // start of the TMD block (pEm->pTmd before the +3 / +10 adjustment)
     ULONG Tim_adr;  // TIM area kept for Aida_Jh_init (Id 14 only)
 
-    Cd_read(Pld_ex_no[Select_wk.Cursor_no], pWork, 0, (UCHAR*)"PLD");
+    Cd_read(Pld_ex_no[Select_wk.Cursor_no], pWork, CD_READ_VSYNC, (UCHAR*)"PLD");
 
     // header words: seq table, kan table, TMD, TIM (offsets from pWork)
     pHdr = (LONG*)((UCHAR*)pWork + pWork[0]);
@@ -639,7 +640,7 @@ ULONG* Select_pl_load(ENEMY_WORK* pEm, ULONG* pWork, UCHAR Tpage, UCHAR Clut)
     if (pEm->Id == PLD_0E)
     {
         Aida_Jh_init(pEm, Tim_adr);
-        pEm->pSin_parts_ptr->Be_flg |= 0x4000;
+        pEm->pSin_parts_ptr->Be_flg |= PARTS_BE_NO_DRAW;
     }
 
     pEm->Parts0_pos_y = 4096;
@@ -680,8 +681,8 @@ VOID Select_mapping_tim(ULONG* pTim)
 
 VOID Select_bg_load(VOID)
 {
-    Cd_read(SELECT_B_TIM, SCRL_BUF, 0, (UCHAR*)"Select BG");
-    Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, 0, (UCHAR*)"Select\0\0\0\0\0");
+    Cd_read(SELECT_B_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Select BG");
+    Cd_read(SELECT_W_TIM, SELECT_HEAP_BASE, CD_READ_VSYNC, (UCHAR*)"Select\0\0\0\0\0");
 
     SetTexturePage(26, 15);
     Select_mapping_tim(SELECT_HEAP_BASE);
@@ -707,27 +708,27 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     pP[0x11].Pos_y = 0x61;
     pP[0x12].Pos_x = -1;
     pP[0xF].Pos_z = 0;
-    pP[0xF].Free[0] = 0;
-    pP[0xF].Free[1] = 0;
+    PartsNeck(&pP[0xF])->N_rot_y = 0;
+    PartsNeck(&pP[0xF])->N_rot_z = 0;
     pP[0xF].Cdir_y = 0;
-    pP[0xF].Be_flg |= 0x41;
+    pP[0xF].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
     pP[0x10].Pos_z = 0;
-    pP[0x10].Free[0] = 0;
-    pP[0x10].Free[1] = 0;
+    PartsNeck(&pP[0x10])->N_rot_y = 0;
+    PartsNeck(&pP[0x10])->N_rot_z = 0;
     pP[0x10].Cdir_y = 0;
-    pP[0x10].Be_flg |= 0x41;
+    pP[0x10].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
     pP[0x11].Pos_z = 0;
-    pP[0x11].Free[0] = 0;
-    pP[0x11].Free[1] = 0;
+    PartsNeck(&pP[0x11])->N_rot_y = 0;
+    PartsNeck(&pP[0x11])->N_rot_z = 0;
     pP[0x11].Cdir_y = 0;
-    pP[0x11].Be_flg |= 0x41;
+    pP[0x11].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
     pP[0x12].Pos_y = 0x7F;
     pP[0x12].Pos_z = 0;
-    pP[0x12].Free[0] = 0;
-    pP[0x12].Free[1] = 0;
+    PartsNeck(&pP[0x12])->N_rot_y = 0;
+    PartsNeck(&pP[0x12])->N_rot_z = 0;
     pP[0x12].Cdir_y = 0;
-    pP[0x12].Be_flg |= 0x41;
-    pP[0x13].Be_flg = 1;
+    pP[0x12].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
+    pP[0x13].Be_flg = PARTS_BE_PRESENT;
     pP[0x13].pSuper = (ULONG*)&pEm->pSin_parts_ptr[0xB].Workm;
     pRoot = pEm->pSin_parts_ptr;
     pP[0x13].Pos_x = 0x40;
@@ -758,8 +759,8 @@ VOID Select_ada_set(ENEMY_WORK* pEm)
     pP[0xF].Cdir_x = 0;
     pP[0xF].Cdir_y = 0;
     pP[0xF].Cdir_z = 0;
-    pP[0xF].Free[0] = 0;
-    pP[0xF].Free[1] = 0;
+    PartsNeck(&pP[0xF])->N_rot_y = 0;
+    PartsNeck(&pP[0xF])->N_rot_z = 0;
 }
 
 VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
@@ -776,12 +777,12 @@ VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
     pEm->pEnemy_neck = (ULONG*)&pEm->Be_flg;
     pEm->Neck_flg = 0;
 
-    pP[8].Free[2] = 0x60;
-    pP[8].Free[3] = 0x60;
-    pP[8].Free[4] = 0x200;
-    pP[8].Free[0] = 0;
-    pP[8].Free[1] = 0;
-    pP[8].Free[5] = 0x138;
+    PartsNeck(&pP[8])->Add_dir_y = 0x60;
+    PartsNeck(&pP[8])->Add_dir_z = 0x60;
+    PartsNeck(&pP[8])->L_rot_y = ANGLE_45;
+    PartsNeck(&pP[8])->N_rot_y = 0;
+    PartsNeck(&pP[8])->N_rot_z = 0;
+    PartsNeck(&pP[8])->L_rot_z = 0x138;
 
     if (pEm->Id == PLD_01)
     {
@@ -799,27 +800,27 @@ VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
     pEm->Cdir_y = Select_pl_init[No].Cdir_y;
     pEm->Cdir_z = Select_pl_init[No].Cdir_z;
     pEm->Routine_0 = (UCHAR)No;
-    pEm->Routine_1 = 0;
-    pEm->Routine_2 = 0;
+    pEm->Routine_1 = RNO_INIT;
+    pEm->Routine_2 = RNO_INIT;
 
     // initial L_pl and L_spl: 0x800, 0x400, 0, 0xC00 for models 0..3; unchanged above 3
     switch (No)
     {
     case 0:
-        pEm->L_pl = 0x800;
-        pEm->L_spl = 0x800;
+        pEm->L_pl = ANGLE_180;
+        pEm->L_spl = ANGLE_180;
         break;
     case 1:
-        pEm->L_pl = 0x400;
-        pEm->L_spl = 0x400;
+        pEm->L_pl = ANGLE_90;
+        pEm->L_spl = ANGLE_90;
         break;
     case 2:
         pEm->L_pl = 0;
         pEm->L_spl = 0;
         break;
     case 3:
-        pEm->L_pl = 0xC00;
-        pEm->L_spl = 0xC00;
+        pEm->L_pl = ANGLE_270;
+        pEm->L_spl = ANGLE_270;
         break;
     }
 
@@ -885,12 +886,12 @@ VOID Select_decide(VOID)
     if (Select_wk.Cursor_no != 0)
     {
         SetMove(pEm, 2, 0, 0);
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = SELECT_MV_DECIDE;
     }
     else
     {
         SetMove(pEm, 1, 0, 0);
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = SELECT_MV_PLAY;
     }
 
     FadeSet(0, FADE_BLEND_ADD, -1024, FADE_MASK_RGB, 1);
@@ -1070,7 +1071,7 @@ VOID Select_ada_disp(ENEMY_WORK* pEm)
     pTmd = (TMD_MEM*)pP->pTmd;
     pPkt = (POLY_GT3*)(pP->pPacket + cb * 10);
     Cv = pP->Poly_rgb;
-    D0 = (pP->Attribute & 2) >> 1;
+    D0 = (pP->Attribute & PARTS_ATTR_SEMI_ON) >> 1;
     pPkt2 = (POLY_GT4*)(pP->pPacket2 + cb * 13);
     pTmd2 = (TMD_MEM*)pP->pTmd2;
     SortGT3_neo(pTmd, pPkt, Cv, D0);
@@ -1278,13 +1279,13 @@ VOID Select_pl_trans(ENEMY_WORK* pEm, PARTS_W* pParts, ULONG Be_flg, LONG* pPos)
     (VOID)v;
     RotMatrix((SVECTOR*)&pEm->Cdir_x, (MATRIX*)pEm->M);
     Set_view((LONG*)&pView->Eye, (LONG*)&pView->Ref);
-    SetGeomOffset(0xA0, 0x78);
-    SetGeomScreen(300);
+    SetGeomOffset(ASPECT_X, ASPECT_Y);
+    SetGeomScreen(PROJ_SELECT);
 
     n = pEm->Parts_num;
     do
     {
-        if ((pParts->Be_flg & 1) != 0)
+        if ((pParts->Be_flg & PARTS_BE_PRESENT) != 0)
         {
             do
             {
@@ -1343,31 +1344,31 @@ VOID Select_pl_move(VOID)
         case PLD_00:
             switch (*pRt)
             {
-            case 0:
+            case RNO_INIT:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
                 SetMove(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
-                *pRt = 1;
-            case 1:
+                *pRt = SELECT_MV_PLAY;
+            case SELECT_MV_PLAY:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
                     SetMove(pEm, 1, 0, 0);
-                    *pRt = 2;
+                    *pRt = SELECT_MV_IDLE;
                 }
                 break;
-            case 2:
+            case SELECT_MV_IDLE:
                 JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 break;
-            case 3:
+            case SELECT_MV_DECIDE:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
-                    *pRt = 4;
+                    *pRt = SELECT_MV_DECIDED;
                 }
                 break;
-            case 4:
+            case SELECT_MV_DECIDED:
                 // five states exist; state 4 leaves the model alone
                 break;
             }
@@ -1375,31 +1376,31 @@ VOID Select_pl_move(VOID)
         case PLD_01:
             switch (*pRt)
             {
-            case 0:
+            case RNO_INIT:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
                 SetMove(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
-                *pRt = 1;
-            case 1:
+                *pRt = SELECT_MV_PLAY;
+            case SELECT_MV_PLAY:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
                     SetMove(pEm, 1, 0, 0);
-                    *pRt = 2;
+                    *pRt = SELECT_MV_IDLE;
                 }
                 break;
-            case 2:
+            case SELECT_MV_IDLE:
                 JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 break;
-            case 3:
+            case SELECT_MV_DECIDE:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
-                    *pRt = 4;
+                    *pRt = SELECT_MV_DECIDED;
                 }
                 break;
-            case 4:
+            case SELECT_MV_DECIDED:
                 // five states exist; state 4 leaves the model alone
                 break;
             }
@@ -1408,48 +1409,48 @@ VOID Select_pl_move(VOID)
             // Ada: state 0 moves the joints, state 1 moves until done, then state 2
             switch (*pRt)
             {
-            case 0:
+            case RNO_INIT:
                 JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 break;
-            case 1:
+            case SELECT_MV_PLAY:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
-                    *pRt = 2;
+                    *pRt = SELECT_MV_IDLE;
                 }
                 break;
-            case 2:
+            case SELECT_MV_IDLE:
                 break;
             }
             break;
         case PLD_0B:
             switch (*pRt)
             {
-            case 0:
+            case RNO_INIT:
                 // Move_no, Move_cnt, Hokan_flg, Mplay_flg cleared by one word store
                 SetMove(pEm, 0, 0, 0);
                 pEm->Timer0 = 0;
-                *pRt = 1;
-            case 1:
+                *pRt = SELECT_MV_PLAY;
+            case SELECT_MV_PLAY:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
                     // Move_no = 1, the other three bytes 0
                     SetMove(pEm, 1, 0, 0);
-                    *pRt = 2;
+                    *pRt = SELECT_MV_IDLE;
                 }
                 break;
-            case 2:
+            case SELECT_MV_IDLE:
                 JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 break;
-            case 3:
+            case SELECT_MV_DECIDE:
                 ret = JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x200);
                 if (ret != 0)
                 {
-                    *pRt = 4;
+                    *pRt = SELECT_MV_DECIDED;
                 }
                 break;
-            case 4:
+            case SELECT_MV_DECIDED:
                 // five states exist; state 4 leaves the model alone
                 break;
             }
@@ -1512,7 +1513,7 @@ VOID Select_pl_rot(VOID)
         // turntable: L_pl is the current angle, L_spl the target angle
         if (pEm->L_pl == pEm->L_spl)
         {
-            if (pEm->L_spl == 0x1000)
+            if (pEm->L_spl == ANGLE_360)
             {
                 pEm->L_pl = 0;
                 pEm->L_spl = 0;
@@ -1522,13 +1523,13 @@ VOID Select_pl_rot(VOID)
         }
         else
         {
-            if ((pEm->L_pl > 0xBFF) && (pEm->L_spl == 0))
+            if ((pEm->L_pl > (ANGLE_270 - 1)) && (pEm->L_spl == 0))
             {
-                pEm->L_spl = 0x1000;
+                pEm->L_spl = ANGLE_360;
             }
-            if ((pEm->L_pl == 0) && (pEm->L_spl > 0xBFF))
+            if ((pEm->L_pl == 0) && (pEm->L_spl > (ANGLE_270 - 1)))
             {
-                pEm->L_pl = 0x1000;
+                pEm->L_pl = ANGLE_360;
             }
             uVal = pEm->L_pl;
             if (pEm->L_spl <= uVal)
@@ -1547,7 +1548,7 @@ VOID Select_pl_rot(VOID)
         sVal = pEm->Cdir_y;
         if (sVal == pEm->Fpos_y)
         {
-            if (sVal == 0x1000)
+            if (sVal == ANGLE_360)
             {
                 pEm->Cdir_y = 0;
                 pEm->Fpos_y = 0;
@@ -1558,11 +1559,11 @@ VOID Select_pl_rot(VOID)
         {
             if ((pEm->Fpos_y == 0) && (sVal > 3000))
             {
-                pEm->Fpos_y = 0x1000;
+                pEm->Fpos_y = ANGLE_360;
             }
             if ((pEm->Cdir_y == 0) && (pEm->Fpos_y > 3000))
             {
-                pEm->Cdir_y = 0x1000;
+                pEm->Cdir_y = ANGLE_360;
             }
             if (pEm->Spd_y == 0)
             {

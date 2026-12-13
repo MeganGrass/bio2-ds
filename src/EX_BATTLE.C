@@ -12,6 +12,7 @@
 #define _EX_BATTLE_C_
 
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGTE.H>
@@ -110,7 +111,7 @@ static VOID Ex_Battle_init(VOID)
     G.Stop_flg |= STOP_SCE;
     BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
     // briefing geometry; Ex_Battle_exit restores the room's
-    SetGeomScreen(200);
+    SetGeomScreen(PROJ_EX);
     SetGeomOffset(0, 0);
     Ex_b_unused_one_b = 1;
     Ex_b_rnd_ofs_old = 1;       // not in Ex_Battle_clut_ofs_tbl, so the first pick is always accepted
@@ -140,7 +141,7 @@ static VOID Ex_Battle_init(VOID)
     // each TIM takes one CLUT row; Ex_Battle_spr_tbl expects the first at row 0x1F1 (G.Cclut 17)
     for (i = 0; i < 3; i++)
     {
-        while (Cd_read(Ex_open_tbl[i], EX_BATTLE_TIM_BUF, 1, (UCHAR*)"OP_TIM_LD") == -1)
+        while (Cd_read(Ex_open_tbl[i], EX_BATTLE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD") == -1)
         {
             ;
         }
@@ -198,7 +199,7 @@ static VOID Ex_Battle_exit(VOID)
     G.Stop_flg = 0;
     Game.Doordemo_flg = DOORDEMO_IDLE;
     Main.Vloop = 2;             // back to the game's frame rate
-    SetGeomOffset(0xA0, 0x78);
+    SetGeomOffset(ASPECT_X, ASPECT_Y);
     SetGeomScreen((UINT)(FOCAL_PIXELS((G.pRoom)->pRcut[G.SaveData.Cut_no].ViewR)));
     Main.Bg_chg_flg = BG_CHG_REDRAW;
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);

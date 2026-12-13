@@ -61,7 +61,7 @@ VOID St_init02(VOID)
         pSt->File_flg = 0;
         Cd.Fsector = DiscLBA0(floc[ITPS_ITP]) + i * 6;
         Cd.Fsum = Itp_check_sum[i];
-        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, 2, (UCHAR*)"ITP");
+        Cd_read(ITPS_ITP, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"ITP");
         SetTexturePage(23, 8);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_itp(1);
@@ -421,7 +421,7 @@ VOID St_disp_file2(VOID)
     register ULONG page_max;            // last page number of the selected file
 
     sp = ST_POOL_1;
-    pOt = &G.Ot0[G.Cbuf_id][5];
+    pOt = &G.Ot0[G.Cbuf_id][OT_LIST];
     pSt = &St;
 
     page_max = Memo(G.SaveData.File_tag_bk[St.F_sel_book * FILE_BOOK_FILES + St.F_sel_file]).Page_max;

@@ -16,6 +16,7 @@
 #include "EM_SUB2.H"
 #include "ESP.H"
 #include "JOINT.H"
+#include "MD_SUB.H"
 #include "MAIN.H"
 #include "OBA.H"
 #include "PAD.H"
@@ -23,6 +24,7 @@
 #include "SCE1.H"
 #include "SND.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "EM\EM_BE.H"
 #include "FLAG\FLAG_STOP.H"
 #include "FLAG\FLAG_SYSTEM.H"
@@ -85,66 +87,66 @@ static ULONG Em29_vib_pow[33] =
 static CODE_PTR Em29_pldm_tbl[2] = { &Em29_Pl00, &Em29_Pl0f };   // player-side handlers, index 1 when G.Player.Id is 15
 static CODE_PTR Em29_routine_0[8] =
 {
-    &Em29_Init,       // 0 //
-    &Em29_Move,       // 1 //
-    &Em29_Die,        // 2 //
-    &Em29_Die,        // 3 //
-    &Em29_Scenario,   // 4 //
+    &Em29_Init,       // EM_R0_INIT //
+    &Em29_Move,       // EM_R0_MOVE //
+    &Em29_Die,        // EM_R0_DAMAGE //
+    &Em29_Die,        // EM_R0_DIE //
+    &Em29_Scenario,   // EM_R0_SCENARIO //
     0,                // 5 //
     0,                // 6 //
-    &Em29_Dead        // 7 //
+    &Em29_Dead        // EM_R0_DEAD //
 };
 static CODE_PTR Em29_mv_br[5] =
 {
-    &Em29_taiki_br,   // 0 //
-    &Em29_run_br,     // 1 //
-    &Em29_fly_br,     // 2 //
-    &Em29_hold_br,    // 3 //
-    &Em29_fall_br     // 4 //
+    &Em29_taiki_br,   // EM29_R1_IDLE //
+    &Em29_run_br,     // EM29_R1_RUN //
+    &Em29_fly_br,     // EM29_R1_FLY //
+    &Em29_hold_br,    // EM29_R1_HOLD //
+    &Em29_fall_br     // EM29_R1_FALL //
 };
 static CODE_PTR Em29_mv[5] =
 {
-    &Em29_taiki,   // 0 //
-    &Em29_run,     // 1 //
-    &Em29_fly,     // 2 //
-    &Em29_hold,    // 3 //
-    &Em29_fall     // 4 //
+    &Em29_taiki,   // EM29_R1_IDLE //
+    &Em29_run,     // EM29_R1_RUN //
+    &Em29_fly,     // EM29_R1_FLY //
+    &Em29_hold,    // EM29_R1_HOLD //
+    &Em29_fall     // EM29_R1_FALL //
 };
 static CODE_PTR Em29_die[2] = { &Em29_die0, &Em29_die1 };
 static HOLD_TBL Hold_tbl[32] =
 {
-    { 8, 245, -306, 10, 0, 2048, -1024 },       // 0 //
-    { 8, 97, -316, -106, 9017, -546, -4165 },   // 1 //
-    { 8, -43, -253, 50, 7998, -41, -4835 },     // 2 //
-    { 1, 150, -569, -102, 460, 2000, 3426 },    // 3 //
-    { 1, 207, -169, 90, 3906, 2160, 2976 },     // 4 //
-    { 1, 134, -168, -194, 3546, 2160, 2846 },   // 5 //
-    { 1, 182, 0, -40, 284, 2286, 3036 },        // 6 //
-    { 2, 125, 353, 90, 143, 1460, 3046 },       // 7 //
-    { 3, 60, 279, -30, 29, 2100, 3044 },        // 8 //
-    { 5, 120, 256, 80, 269, 1580, 2882 },       // 9 //
-    { 6, 47, 136, -100, 69, 2522, 3052 },       // 10 //
-    { 9, -23, 230, -116, 3515, 3416, 2876 },    // 11 //
-    { 10, 80, -30, -50, 285, 3356, 3486 },      // 12 //
-    { 11, -30, -30, -50, 133, 3576, 3197 },     // 13 //
-    { 12, -14, -20, -70, 0, 2866, 190 },        // 14 //
-    { 13, 19, -4, 40, 1280, 1126, 1876 },       // 15 //
-    { 13, 82, 206, 37, 1849, 36, 960 },         // 16 //
-    { 0, -208, -674, 65, 2319, 1842, 1139 },    // 17 //
-    { 0, -202, -314, -74, 1769, 1842, 999 },    // 18 //
-    { 1, -177, -14, 162, 2689, 1842, 959 },     // 19 //
-    { 2, 163, -14, -58, 3992, 3468, 3095 },     // 20 //
-    { 3, -180, -194, -8, 4, 162, 2945 },        // 21 //
-    { 4, -1, -354, -23, 64, 3678, 3088 },       // 22 //
-    { 6, -213, -354, 47, 3851, 4058, 3049 },    // 23 //
-    { 7, -23, -354, 47, 226, 4058, 3039 },      // 24 //
-    { 10, 33, -354, 47, 4031, 4058, 3379 },     // 25 //
-    { 13, -34, -214, 35, 55, 4058, 3119 },      // 26 //
-    { 1, -153, -214, -237, 405, 3378, 3409 },   // 27 //
-    { 1, 8, -214, 226, 545, 798, 2529 },        // 28 //
-    { 8, 245, -306, 10, 0, 2048, -1024 },       // 29 //
-    { 8, 97, -316, -106, 9017, -546, -4165 },   // 30 //
-    { 8, -43, -253, 50, 7998, -41, -4835 }      // 31 //
+    { 8, 245, -306, 10, 0, ANGLE_180, -ANGLE_90 }, // 0 //
+    { 8, 97, -316, -106, 9017, -546, -4165 },      // 1 //
+    { 8, -43, -253, 50, 7998, -41, -4835 },        // 2 //
+    { 1, 150, -569, -102, 460, 2000, 3426 },       // 3 //
+    { 1, 207, -169, 90, 3906, 2160, 2976 },        // 4 //
+    { 1, 134, -168, -194, 3546, 2160, 2846 },      // 5 //
+    { 1, 182, 0, -40, 284, 2286, 3036 },           // 6 //
+    { 2, 125, 353, 90, 143, 1460, 3046 },          // 7 //
+    { 3, 60, 279, -30, 29, 2100, 3044 },           // 8 //
+    { 5, 120, 256, 80, 269, 1580, 2882 },          // 9 //
+    { 6, 47, 136, -100, 69, 2522, 3052 },          // 10 //
+    { 9, -23, 230, -116, 3515, 3416, 2876 },       // 11 //
+    { 10, 80, -30, -50, 285, 3356, 3486 },         // 12 //
+    { 11, -30, -30, -50, 133, 3576, 3197 },        // 13 //
+    { 12, -14, -20, -70, 0, 2866, 190 },           // 14 //
+    { 13, 19, -4, 40, 1280, 1126, 1876 },          // 15 //
+    { 13, 82, 206, 37, 1849, 36, 960 },            // 16 //
+    { 0, -208, -674, 65, 2319, 1842, 1139 },       // 17 //
+    { 0, -202, -314, -74, 1769, 1842, 999 },       // 18 //
+    { 1, -177, -14, 162, 2689, 1842, 959 },        // 19 //
+    { 2, 163, -14, -58, 3992, 3468, 3095 },        // 20 //
+    { 3, -180, -194, -8, 4, 162, 2945 },           // 21 //
+    { 4, -1, -354, -23, 64, 3678, 3088 },          // 22 //
+    { 6, -213, -354, 47, 3851, 4058, 3049 },       // 23 //
+    { 7, -23, -354, 47, 226, 4058, 3039 },         // 24 //
+    { 10, 33, -354, 47, 4031, 4058, 3379 },        // 25 //
+    { 13, -34, -214, 35, 55, 4058, 3119 },         // 26 //
+    { 1, -153, -214, -237, 405, 3378, 3409 },      // 27 //
+    { 1, 8, -214, 226, 545, 798, 2529 },           // 28 //
+    { 8, 245, -306, 10, 0, ANGLE_180, -ANGLE_90 }, // 29 //
+    { 8, 97, -316, -106, 9017, -546, -4165 },      // 30 //
+    { 8, -43, -253, 50, 7998, -41, -4835 }         // 31 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -177,7 +179,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
     }
 
     // a holding roach is pinned to its hold point
-    if ((*(LONG*)&pEm->Routine_0 & 0xFFFFFF) == 0x10301)
+    if ((*(LONG*)&pEm->Routine_0 & 0xFFFFFF) == SetActorState(EM_R0_MOVE, EM29_R1_HOLD, EM29_HOLD_CLING))
     {
         pEm->Pos_x = pH->Pos_x;
         pEm->Pos_y = pH->Pos_y;
@@ -219,7 +221,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
             {
                 Pad_vib_set0(2, 0);
             }
-            *(LONG*)&pEm->Routine_0 = 3;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_DIE, RNO_INIT, RNO_INIT);
         }
     }
 
@@ -232,7 +234,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
     {
         if (!(EF->Attribute & EM29_ATTR_GRAB_ACTIVE))
         {
-            *(LONG*)&pEm->Routine_0 = 0x201;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_FLY, RNO_INIT);
         }
     }
 
@@ -256,13 +258,13 @@ static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     G.pPldamage_Em[0x29 - 0x10] = EM_PLDM;
 
-    *(LONG*)&pEm->Routine_0 = 1;
+    *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_IDLE, RNO_INIT);
 
     pEm->Damage_flg = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
     pEm->Down_cnt = 0;
     pEm->Neck_no = 0;
-    pEm->Type |= 0x2000;
+    pEm->Type |= EM_TYPE_LOW_PRIO_FLG;
     pEm->Life = 10;
     pEm->Be_flg |= EM_BE_EFF_CLUT_HI;
 
@@ -289,7 +291,7 @@ static VOID Em29_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Be_flg |= EM_BE_SUPER_MATRIX;
     pEm->Super_vector.vx = 0;
-    pEm->Super_vector.vy = 0xC00;
+    pEm->Super_vector.vy = ANGLE_270;
     pEm->Super_vector.vz = 0;
     pEm->Super_matrix = GsIDMATRIX;
 
@@ -331,24 +333,24 @@ static VOID Em29_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case EM29_IDLE_MOT1:
         if (Mot_play(pEm, 1, 0, JOINT_FWD))
         {
             if (!(Rnd() & 2))
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_RUN, RNO_INIT);
                 break;
             }
             pEm->Routine_2++;
         }
         break;
 
-    case 1:
+    case EM29_IDLE_MOT0:
         if (pEm->Routine_2 -= Mot_play(pEm, 0, 0, JOINT_FWD))
         {
             if (!(Rnd() & 2))
             {
-                *(LONG*)&pEm->Routine_0 = 0x101;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_RUN, RNO_INIT);
             }
             else
             {
@@ -371,21 +373,21 @@ static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         EF->R = Direction_ck(-0x6270, -0x708, pEm->Pos_z, pEm->Pos_y);
         pEm->Spd_x = 0;
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_RUN_CHOOSE:
         if (!(Rnd() & 3))
         {
             if (pEm->Pos_y < -1800 && !(Rnd() & 3))
             {
-                *(LONG*)&pEm->Routine_0 = 0x201;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_FLY, RNO_INIT);
                 break;
             }
 
-            *(LONG*)&pEm->Routine_0 = 1;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_IDLE, RNO_INIT);
             break;
         }
         else
@@ -394,11 +396,11 @@ static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 Snd_se_enem(0, pEm);
             }
-            EF->Dest_dir = (SHORT)(pEm->Cdir_y - 0x400) + (Rnd() << 3);
+            EF->Dest_dir = (SHORT)(pEm->Cdir_y - ANGLE_90) + (Rnd() << 3);
             pEm->Routine_2++;
         }
 
-    case 2:
+    case EM29_RUN_LOOP:
         if (pEm->Spd_x < 140)
         {
             pEm->Spd_x += 20;
@@ -409,20 +411,20 @@ static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Ck = Goto01_ck(pEm, EF->Dest_dir, 32);
         if (!Ck)
         {
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM29_RUN_CHOOSE;
         }
         pEm->Cdir_y += Ck;
         Rot_vector(pEm->Cdir_y, &Spd, &Spd);
         EF->Spd_r = Spd.vz * 409600 / 1130400;  // z step to orbit angle; 4096 is one full circle
 
-        EF->R = (EF->R + EF->Spd_r) & 0xFFF;
+        EF->R = (EF->R + EF->Spd_r) & ANGLE_MASK;
         pEm->Pos_x += Spd.vx;
 
         pEm->Pos_z = rcos(EF->R) * 1800 / ONE - 25200;
         pEm->Pos_y = -(rsin(EF->R) * 1800) / ONE - 1800;
 
-        pEm->Super_vector.vy = 0xC00;
-        pEm->Super_vector.vz = 0xC00 - EF->R;
+        pEm->Super_vector.vy = ANGLE_270;
+        pEm->Super_vector.vz = ANGLE_270 - EF->R;
         RotMatrix(&pEm->Super_vector, pEm->pSuper);
     }
 }
@@ -445,10 +447,10 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Snd_se_enem(3, pEm);
-        pParts[2].Be_flg = 1;
-        pParts[3].Be_flg = 1;
+        pParts[2].Be_flg = PARTS_BE_PRESENT;
+        pParts[3].Be_flg = PARTS_BE_PRESENT;
         pEm->Timer0 = 0;
         pEm->Timer1 = 0;
         pEm->Timer2 = 0;
@@ -461,11 +463,11 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_FLY_TAKEOFF:
         if (Mot_play(pEm, 2, 0, JOINT_FWD))
         {
             Em_init_super(pEm);
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x800);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, ANGLE_180);
 
             pEm->Be_flg |= EM_BE_SND_RELATED;
 
@@ -474,7 +476,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:
+    case EM29_FLY_CHASE:
         Mot_play(pEm, 3, 0, JOINT_FWD);
 
         z = -25200 - pEm->Pos_z;
@@ -501,7 +503,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
                 pEm->Be_flg &= ~EM_BE_SND_RELATED;
 
-                *(LONG*)&pEm->Routine_0 = 1;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_IDLE, RNO_INIT);
                 break;
             }
 
@@ -545,7 +547,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 G.Player.Routine_0 = PL_R0_EM_DAMAGE;
                 G.Player.Routine_1 = PL_R1_EMDM_0;
-                *(SHORT*)&G.Player.Routine_2 = 0;
+                *(SHORT*)&G.Player.Routine_2 = RNO_INIT;
 
                 G.Player.pEnemy_ptr = pEm;
                 G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
@@ -554,7 +556,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 if (Hold_time >= 226)
                 {
                     G.System_flg |= SYS_GAME_OVER;
-                    *(LONG*)&G.Player.Routine_0 = PL_R0_DIE;
+                    *(LONG*)&G.Player.Routine_0 = SetActorState(PL_R0_DIE, PL_R1_DIE, RNO_INIT);
                     G.Player.Life = -1;
                     G.Player.Damage_cnt = DAMAGE_CNT_HOLD;
                     Critical_flg = 1;
@@ -563,7 +565,7 @@ static VOID Em29_fly(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             pEm->Be_flg &= ~EM_BE_SND_RELATED;
 
-            *(LONG*)&pEm->Routine_0 = 0x301;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_HOLD, RNO_INIT);
             if (Em29_vib_cnt < 160)
             {
                 Pad_vib_set0(4, 0);
@@ -616,7 +618,7 @@ static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Snd_se_enem(3, pEm);
         pEm->Be_flg |= (EM_BE_SUPER_TRANS | EM_BE_SUPER_MATRIX);
         pEm->Cdir_x = pH->Dir_x;
@@ -626,7 +628,7 @@ static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = Rnd() / 16 + 90;
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_HOLD_CLING:
         pEm->Pos_x = pH->Pos_x;
         pEm->Pos_y = pH->Pos_y;
         pEm->Pos_z = pH->Pos_z;
@@ -644,14 +646,14 @@ static VOID Em29_hold(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (!Critical_flg)
             {
-                *(LONG*)&pEm->Routine_0 = 0x401;
+                *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_FALL, RNO_INIT);
                 Hold_num--;
 
                 if (!Hold_num)
                 {
                     G.Player.Routine_0 = PL_R0_MOVE;
                     G.Player.Routine_1 = PL_R1_MV_STAND;
-                    *(SHORT*)&G.Player.Routine_2 = 0;
+                    *(SHORT*)&G.Player.Routine_2 = RNO_INIT;
                 }
             }
         }
@@ -677,7 +679,7 @@ static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         {
             MATRIX Tmp_m;                    // grab point relative to the player part (rotation + offset)
             MATRIX Tmp_m2;                   // grab point in world space, becomes the roach's start position
@@ -715,15 +717,15 @@ static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y = 20;
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_FALL_DROP:
         Add_speedXZ(pEm, 0, 0);
         pEm->Spd_y += pEm->Timer0 += 2;
         pEm->Pos_y += pEm->Spd_y;
 
         // each step moves vz away from 0xC00, so it keeps turning instead of settling there
-        if (__builtin_abs(pEm->Super_vector.vz - 0xC00) > 16)
+        if (__builtin_abs(pEm->Super_vector.vz - ANGLE_270) > 16)
         {
-            if (pEm->Super_vector.vz < 0xC00)
+            if (pEm->Super_vector.vz < ANGLE_270)
             {
                 pEm->Super_vector.vz -= 16;
             }
@@ -748,7 +750,7 @@ static VOID Em29_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pParts[3].Be_flg = 0;
             EF->Attribute &= ~EM29_ATTR_GRAB_ACTIVE;
             Hold_info &= ~(1 << EF->Target_no);
-            *(LONG*)&pEm->Routine_0 = 1;
+            *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM29_R1_IDLE, RNO_INIT);
         }
     }
 }
@@ -767,10 +769,10 @@ static VOID Em29_die_ck(ENEMY_WORK* pEm)
 
 static VOID Em29_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_1 != 0xFF)
+    if (pEm->Routine_1 != EM29_DIE_LATCHED)
     {
         Dm_eff(pEm, pEm->Routine_1);
-        pEm->Routine_1 = 0xFF;
+        pEm->Routine_1 = EM29_DIE_LATCHED;
         Em29_die_ck(pEm);
     }
 
@@ -794,19 +796,19 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         pEm->Timer0 = 0;
         pEm->Spd_y = 50;
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_DIE_FALL:
         pEm->Spd_y += pEm->Timer0 += 2;
         pEm->Pos_y += pEm->Spd_y;
 
         // as in Em29_fall, each step moves vz away from 0xC00
-        if (__builtin_abs(pEm->Super_vector.vz - 0xC00) > 16)
+        if (__builtin_abs(pEm->Super_vector.vz - ANGLE_270) > 16)
         {
-            if (pEm->Super_vector.vz < 0xC00)
+            if (pEm->Super_vector.vz < ANGLE_270)
             {
                 pEm->Super_vector.vz -= 16;
             }
@@ -825,18 +827,18 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (Gnd > -7200 && pEm->Pos_y >= Gnd)
         {
             pEm->Pos_y = Gnd;
-            pParts[2].Be_flg = 1;
-            pParts[3].Be_flg = 1;
+            pParts[2].Be_flg = PARTS_BE_PRESENT;
+            pParts[3].Be_flg = PARTS_BE_PRESENT;
             pEm->Spd_y = 20;
             pEm->Routine_2++;
         }
 
         break;
 
-    case 2:
+    case EM29_DIE_LAND:
         pEm->Routine_2 += Mot_play(pEm, 4, 0, JOINT_FWD);
 
-    case 3:
+    case EM29_DIE_SETTLE:
         pEm->Pos_y += pEm->Spd_y;
         Em29_Dir_set(pEm);
         if (pEm->Pos_z == pEm->Old_z)
@@ -844,7 +846,7 @@ static VOID Em29_die0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2++;
         }
 
-    case 4:
+    case EM29_DIE_DONE:
         break;
     }
 }
@@ -858,17 +860,17 @@ static VOID Em29_die1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         Snd_se_enem(2, pEm);
         Svec.vx = pEm->Pos_x;
         Svec.vy = pEm->Pos_y;
         Svec.vz = pEm->Pos_z;
-        pParts[2].Be_flg = 1;
-        pParts[3].Be_flg = 1;
+        pParts[2].Be_flg = PARTS_BE_PRESENT;
+        pParts[3].Be_flg = PARTS_BE_PRESENT;
         EspCall(0x00, 0, 2, 0xC00, 0, &GsIDMATRIX, &Svec);
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_CRUSH_HOLD:
         pEm->Move_cnt = 0;
         Mot_play(pEm, 4, 0, JOINT_FWD);
     }
@@ -887,12 +889,12 @@ static VOID Em29_Pl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 0, 0, 0);
         SoundEffect(SE_BANK_CORE, SOUND_CORE_PL0, SE_3D, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_PL00_MOT0:
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
         {
             SetMove(pEm, 1, 0, 0);
@@ -900,7 +902,7 @@ static VOID Em29_Pl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:
+    case EM29_PL00_MOT1:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
     }
 }
@@ -909,12 +911,12 @@ static VOID Em29_Pl0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-    case 0:
+    case RNO_INIT:
         SetMove(pEm, 15, 0, 0);
         SoundEffect(SE_BANK_CORE, SOUND_CORE_PL0, SE_3D, (VECTOR*)&pEm->Pos_x);
         pEm->Routine_2++;
 
-    case 1:
+    case EM29_PL0F_PLAY:
         JointMove(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, JOINT_FWD, 0x400);
     }
 }
@@ -925,8 +927,8 @@ static VOID Em29_Dir_set(ENEMY_WORK* pEm)
 
     pEm->Pos_z = rcos(EF->R) * 1800 / ONE - 25200;
     pEm->Pos_y = -(rsin(EF->R) * 1800) / ONE - 1800;
-    pEm->Super_vector.vy = 0xC00;
-    pEm->Super_vector.vz = 0xC00 - EF->R;
+    pEm->Super_vector.vy = ANGLE_270;
+    pEm->Super_vector.vz = ANGLE_270 - EF->R;
     RotMatrix(&pEm->Super_vector, pEm->pSuper);
 }
 
@@ -1025,11 +1027,11 @@ static ULONG Dm_eff_disp(ENEMY_WORK* pEm, ULONG Id, ULONG Type, ULONG Z)
 
 static ULONG Dm_eff_explosion(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
-    pP_ptr->Be_flg |= 0x4A;
-    pP_ptr->Free[0] = pEm->Cdir_y + 0x800;
-    pP_ptr->Free[4] = 0;
-    pP_ptr->Free[2] = 0;
-    pP_ptr->Free[1] = -10;
-    pP_ptr->Free[3] = 0;
-    pP_ptr->Free[6] = 0;
+    pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_BOMB | PARTS_BE_KEEP_WORKM;
+    PartsBomb(pP_ptr)->V0_x = pEm->Cdir_y + ANGLE_180;
+    PartsBomb(pP_ptr)->Cnt0 = 0;
+    PartsBomb(pP_ptr)->V0_z = 0;
+    PartsBomb(pP_ptr)->V0_y = -10;
+    PartsBomb(pP_ptr)->G = 0;
+    PartsBomb(pP_ptr)->Gxz = 0;
 }

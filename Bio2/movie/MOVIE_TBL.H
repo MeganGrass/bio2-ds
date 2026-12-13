@@ -12,7 +12,7 @@
 #ifndef _MOVIE_TBL_H_
 #define _MOVIE_TBL_H_
 
-#include "REGION_PAL.H"
+#include "VIDEO.H"
 
 // per-locale movie table; PAL timings when REGION_PAL is set
 #if defined(LOCALE_JA_JP)

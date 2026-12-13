@@ -17,7 +17,7 @@
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
-#include "REGION_PAL.H"
+#include "VIDEO.H"
 #include <LIBDS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
@@ -37,6 +37,7 @@
 #include "SCA.H"
 #include "SCE_AT.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_SND_MODE.H"
@@ -86,7 +87,7 @@ UCHAR PANVT[128] =
 
 #include "FILE\FILE_SND.H"
 
-UCHAR Fade_rtn;                 // BGM fade state: 0 idle, 1 fading, 2 done
+UCHAR Fade_rtn;                 // BGM fade state: BGM_FADE_*
 EDT_TABLE_WORK* pEdt_adr[6];    // EDT table per bank (SE_BANK_*), zero until loaded; [5] copies the room's
 UCHAR Fade_time;                // BGM fade countdown
 INT Sesz;                       // 3D SE distance index (0..0x7F)
@@ -203,7 +204,7 @@ VOID Snd_sys_init_sub(VOID)
 {
     INT i; // channel index, counted down
 
-    Fade_rtn = 0;
+    Fade_rtn = BGM_FADE_IDLE;
     Fade_time = 0;
     Snd_sys_once = 0;
 #ifdef SND_HAS_CD_ON
@@ -360,7 +361,7 @@ retry:
     }
     pData = CORE_EDT_BUF;
     pEdt_adr[SE_BANK_CORE] = (EDT_TABLE_WORK*)pData;
-    Size = Cd_read(Core_edh[core_type_no], (ULONG*)pData, 1, (UCHAR*)"              CORE EDH");
+    Size = Cd_read(Core_edh[core_type_no], (ULONG*)pData, CD_READ_TASK, (UCHAR*)"              CORE EDH");
     pVh_tbl[SE_BANK_CORE] = (ULONG*)(pData + *(ULONG*)(pData + Size - 8));
     do
     {
@@ -377,7 +378,7 @@ retry:
     Retry = 0;
     if (sw == 4)
     {
-        Cd_read(Core_vbd[core_type_no], (ULONG*)CORE_VB_BUF, 0, (UCHAR*)"              CORE VBD");
+        Cd_read(Core_vbd[core_type_no], (ULONG*)CORE_VB_BUF, CD_READ_VSYNC, (UCHAR*)"              CORE VBD");
         if (SsVabTransBody(CORE_VB_BUF, ((SCHAR*)Vab_id)[SE_BANK_CORE]) == -1)
         {
             Retry2++;
@@ -400,7 +401,7 @@ give_up:
     }
     else
     {
-        if (Cd_read_s(Core_vbd[core_type_no], 0, VB_STREAM_BUF, ((SCHAR*)Vab_id)[SE_BANK_CORE], (UCHAR*)"              CORE VBD") == -1) goto retry;
+        if (Cd_read_s(Core_vbd[core_type_no], CD_STREAM_FILE, VB_STREAM_BUF, ((SCHAR*)Vab_id)[SE_BANK_CORE], (UCHAR*)"              CORE VBD") == -1) goto retry;
         Pl_set_packet();
     }
     Task_sleep(1);
@@ -431,7 +432,7 @@ retry:
         *((SCHAR*)&Vab_id[SE_BANK_ARMS]) = -1;
     }
     pData = ARMS_EDT_BUF;
-    cd_ret = Cd_read((UINT)((USHORT*)Arms_edh)[arms_type_no], (ULONG*)pData, 1, (UCHAR*)"              ARMS EDT");
+    cd_ret = Cd_read((UINT)((USHORT*)Arms_edh)[arms_type_no], (ULONG*)pData, CD_READ_TASK, (UCHAR*)"              ARMS EDT");
     vab_off = EDT_VAB_OFS(pData, cd_ret);
     pVh_tbl[SE_BANK_ARMS] = (ULONG*)(pData + vab_off);
     VbSize = ((VabHdr*)pVh_tbl[SE_BANK_ARMS])->fsize;
@@ -468,7 +469,7 @@ retry:
         goto retry;
     }
     retry_cnt = 0;
-    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], 0, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ARMS], (UCHAR*)"              ARMS VBD");
+    cd_ret = Cd_read_s((UINT)((USHORT*)Arms_vbd)[arms_type_no], CD_STREAM_FILE, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ARMS], (UCHAR*)"              ARMS VBD");
     if (cd_ret != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -589,7 +590,7 @@ retry:
     Cd.Fsector = DiscLBA1(floc[ENEMSE_VBS]) +
                  DiscLBA1(EnemSE_floc[enem_type_no * 2]);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2].sum;
-    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)ENEMY_EDT_BUF, 3, (UCHAR*)"              ENEM EDT");
+    cd_ret = Cd_read(ENEMSE_VBS, (ULONG*)ENEMY_EDT_BUF, CD_READ_PRE_TASK, (UCHAR*)"              ENEM EDT");
     pVh_tbl[SE_BANK_ENEMY] = (ULONG*)(ENEMY_EDT_BUF + EDT_VAB_OFS(ENEMY_EDT_BUF, cd_ret));
     do
     {
@@ -615,7 +616,7 @@ retry:
     Cd.Fsector = DiscLBA1(floc[ENEMSE_VBS]) +
                  DiscLBA1(EnemSE_floc[enem_type_no * 2 | 1]);
     Cd.Fsum = EnemSE_floc[enem_type_no * 2 | 1].sum;
-    snd_buf = Cd_read_s(ENEMSE_VBS, 1, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ENEMY], (UCHAR*)"              ENEM VBD");
+    snd_buf = Cd_read_s(ENEMSE_VBS, CD_STREAM_PRE, VB_STREAM_BUF, (INT)(SCHAR)Vab_id[SE_BANK_ENEMY], (UCHAR*)"              ENEM VBD");
     if (snd_buf != 0xFFFFFFFF)
     {
         Pl_set_packet();
@@ -685,12 +686,12 @@ VOID Snd_bgm_set(VOID)
         pBgm = pBgm + G.SaveData.Room_no;
         bgm_Main = pBgm->Main;
         bgm_Sub = pBgm->Sub;
-        if (Fade_rtn != 0)
+        if (Fade_rtn != BGM_FADE_IDLE)
         {
             do
             {
                 Task_sleep(1);
-            } while (Fade_rtn != 0);
+            } while (Fade_rtn != BGM_FADE_IDLE);
         }
         if ((bgm_Main & 0x3F) != (Bgm.Main & 0x3F))
         {
@@ -895,7 +896,7 @@ main_bgm_retry:
         pDatam = G.pFree_work;
         pDatam += 0x10;
         pDatam2 = (UCHAR*)((UINT)pDatam & 0xFFFFFFF0);
-        Size = Cd_read((UINT)((USHORT*)Main_bgm)[pBgm->Main & 0x3F], (ULONG*)pDatam2, 1, (UCHAR*)"              MAIN BGM");
+        Size = Cd_read((UINT)((USHORT*)Main_bgm)[pBgm->Main & 0x3F], (ULONG*)pDatam2, CD_READ_TASK, (UCHAR*)"              MAIN BGM");
         if (Size == 0xFFFFFFFF) return -1;
         pDatam = pDatam2 + Size;
         pDatam -= 4;
@@ -1029,7 +1030,7 @@ sub_bgm_retry:
         pData = G.pFree_work;
         pData += 0x10;
         pData2 = (UCHAR*)((UINT)pData & 0xFFFFFFF0);
-        Size = Cd_read((UINT)((USHORT*)Sub_bgm)[pBgm->Sub & 0x3F], (ULONG*)pData2, 1, (UCHAR*)"              SUB BGM");
+        Size = Cd_read((UINT)((USHORT*)Sub_bgm)[pBgm->Sub & 0x3F], (ULONG*)pData2, CD_READ_TASK, (UCHAR*)"              SUB BGM");
         if (Size == 0xFFFFFFFF) return -1;
         pData = pData2 + Size;
         pSeq0 = (ULONG*)BGM_SUB_VH_BUF;
@@ -1119,7 +1120,7 @@ VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode)
 {
     if (!SysFlag(SYS_DEMO_MODE))
     {
-        Fade_rtn = 1;
+        Fade_rtn = BGM_FADE_RUN;
         Fade_mode = mode;
         Fade_time = time;
         if (Seq_ctr[0].Flg == 1)
@@ -1146,7 +1147,7 @@ static VOID Snd_bgm_fade(VOID)
     {
         switch (Fade_rtn)
         {
-        case 0:
+        case BGM_FADE_IDLE:
             if (Seq_ctr[0].Flg >= 6)
             {
                 if (--Seq_ctr[0].Flg == 5)
@@ -1181,7 +1182,7 @@ static VOID Snd_bgm_fade(VOID)
                 }
             }
             break;
-        case 1:
+        case BGM_FADE_RUN:
             Fade_time--;
             if (Fade_mode == 0x18)
             {
@@ -1209,16 +1210,16 @@ static VOID Snd_bgm_fade(VOID)
                     *(LONG*)&Main_vol = 0x7F007F;
                     SsSetMVol(Main_vol.left, Main_vol.right);
                 }
-                Fade_rtn = 2;
+                Fade_rtn = BGM_FADE_DONE;
             }
             break;
-        case 2:
+        case BGM_FADE_DONE:
             SsUtAllKeyOff(0);
             while (SpuClearReverbWorkArea(3) == -1)
             {
             }
             Fade_time = 0;
-            Fade_rtn = 0;
+            Fade_rtn = BGM_FADE_IDLE;
             break;
         }
     }
@@ -1568,7 +1569,7 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
 
     if (pEm->Id == PLD_0D)
     {
-        Sch = (lr != 4);
+        Sch = (lr != PARTS_FOOT_R);
         pSseff = pEdt_adr[SE_BANK_CORE];
         Vid = ((SCHAR*)Vab_id)[SE_BANK_CORE];
         kutu = SOUND_CORE_WALK_NO;
@@ -1582,11 +1583,11 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
         pVh = (UCHAR*)pVh_tbl[SE_BANK_ROOM];
         if (pEm->Id >= PLD_COUNT)
         {
-            Sch = (lr == 4) ? 2 : 3;
+            Sch = (lr == PARTS_FOOT_R) ? 2 : 3;
         }
         else
         {
-            Sch = (lr != 4);
+            Sch = (lr != PARTS_FOOT_R);
         }
     }
     // in water: room bank, pad vibration and splash effects, whose direction always comes from G.Player.Cdir_y
@@ -1599,7 +1600,7 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
         pParts++;
         pVh = (UCHAR*)pVh_tbl[SE_BANK_ROOM];
         stsvec.vy = pEm->Water - pParts->Workm.t[1];
-        if (lr == 4)
+        if (lr == PARTS_FOOT_R)
         {
             stsvec.vz = -0xA0;
         }
@@ -1611,8 +1612,8 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
         {
             if (stsvec.vy < 500)
             {
-                pVag = (VagAtr*)1;    // keeps step number 1 in the register pVag gets later
-                if (no == 0)
+                pVag = (VagAtr*)STEP_RUN;    // keeps STEP_RUN in the register pVag gets later
+                if (no == STEP_WALK)
                 {
                     Pad_vib_fade_set(1, 130, 100, 0);
                     Pad_vib_fade_set(9, 85, 10, 1);
@@ -1624,53 +1625,53 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
                 }
             }
             stsvec.vy += 100;
-            if (no == 0)
+            if (no == STEP_WALK)
             {
                 stsvec.vx = 100;
                 EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + 1024, &pParts->Workm, &stsvec);
-                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + 3072, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + ANGLE_90, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + ANGLE_270, &pParts->Workm, &stsvec);
             }
-            if (no == 1)
+            if (no == STEP_RUN)
             {
                 stsvec.vx = 300;
                 EspCall(0x1A, 0, 0, 0x1200, G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y + 1024, &pParts->Workm, &stsvec);
-                EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y + 3072, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y + ANGLE_90, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y + ANGLE_270, &pParts->Workm, &stsvec);
             }
         }
         else
         {
             if (stsvec.vy < 1200 && pEm->Id < PLD_COUNT)
             {
-                if (no == 0)
+                if (no == STEP_WALK)
                 {
                     Pad_vib_fade_set(1, 130, 100, 0);
                     Pad_vib_fade_set(9, 85, 10, 1);
                 }
-                if (no == 1)
+                if (no == STEP_RUN)
                 {
                     Pad_vib_fade_set(3, 50, 100, 0);
                     Pad_vib_fade_set(5, 85, 10, 3);
                 }
             }
-            if (no == 0)
+            if (no == STEP_WALK)
             {
                 stsvec.vx = 200;
                 EspCall(0x1A, 0, 0, 0xE00, G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + 1024, &pParts->Workm, &stsvec);
-                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + 3072, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + ANGLE_90, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0xC00, G.Player.Cdir_y + ANGLE_270, &pParts->Workm, &stsvec);
             }
-            if (no == 1)
+            if (no == STEP_RUN)
             {
                 stsvec.vx = 600;
                 EspCall(0x1A, 0, 0, 0x1600, G.Player.Cdir_y, &pParts->Workm, &stsvec);
                 stsvec.vx = 0;
-                EspCall(0x1A, 0, 0, 0x1100, G.Player.Cdir_y + 1024, &pParts->Workm, &stsvec);
-                EspCall(0x1A, 0, 0, 0x1100, G.Player.Cdir_y + 3072, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0x1100, G.Player.Cdir_y + ANGLE_90, &pParts->Workm, &stsvec);
+                EspCall(0x1A, 0, 0, 0x1100, G.Player.Cdir_y + ANGLE_270, &pParts->Workm, &stsvec);
             }
         }
     }
@@ -1858,20 +1859,20 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
     vol1 -= Snd_se_dir_ck(0, 0, pView->View_p[0], pView->View_p[2]);
     if (vol0 < vol1)
     {
-        Sedir = vol0 - (vol1 - 0x1000);
+        Sedir = vol0 - (vol1 - ANGLE_360);
     }
     else
     {
         Sedir = vol0 - vol1;
     }
 
-    if (Sedir == 0 || Sedir == 0x1000 || Sedir == 0x800)
+    if (Sedir == 0 || Sedir == ANGLE_360 || Sedir == ANGLE_180)
     {
         Pan_vol.left = Pan_vol.right = 0x7F;
     }
     else
     {
-        if (Sedir & 0x800)
+        if (Sedir & ANGLE_180)
         {
             ck_flg0 = 1;
             ck_flg1 = 0;
@@ -1881,10 +1882,10 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
             ck_flg0 = 0;
             ck_flg1 = 1;
         }
-        Sedir &= 0x7FF;
-        if (Sedir & 0x400)
+        Sedir &= (ANGLE_180 - 1);
+        if (Sedir & ANGLE_90)
         {
-            Sedir = 0x800 - Sedir;
+            Sedir = ANGLE_180 - Sedir;
         }
         // an angle of exactly 0x400 gives index 128, one past the end of LRVT
         Sedir /= 8;
@@ -1943,19 +1944,19 @@ SHORT Snd_se_dir_ck(LONG B_x, LONG B_z, LONG T_x, LONG T_z)
         {
             cang = catan(slope);
         } while (0);
-        base_ang = 0x1000;
+        base_ang = ANGLE_360;
         if (dx < 0)
         {
-            base_ang = 0x800;
+            base_ang = ANGLE_180;
         }
-        ang = (base_ang - (SHORT)cang) & 0xFFF;
+        ang = (base_ang - (SHORT)cang) & ANGLE_MASK;
     }
     else
     {
-        ang = 0x400;
+        ang = ANGLE_90;
         if (0 < dz)
         {
-            ang = 0xC00;
+            ang = ANGLE_270;
         }
     }
     return ang;

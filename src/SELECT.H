@@ -17,9 +17,16 @@
 #include "EM_SUB.H"
 #include "JOINT.H"
 
+#define PROJ_SELECT             300        // SetGeomScreen distance of the character select models
+
 #define SELECT_FLG_ROTATING     (1U << 0)  // SELECT.Flg: models are turning to the new selection; pad input is blocked until Select_pl_rot clears it
 #define SELECT_FLG_LOCK_CURSOR0 (1U << 1)  // cursor 1 cannot move left to 0 and arrow slot 8 is hidden there; set with model 0 hidden
 #define SELECT_FLG_LOCK_CURSOR3 (1U << 2)  // cursor 3 cannot be entered (left from 0, right from 2) and its arrow is hidden; set with model 3 hidden
+
+#define SELECT_MV_PLAY                  1          // Routine_2 of a select model: play the current motion, then idle
+#define SELECT_MV_IDLE                  2          // idle loop
+#define SELECT_MV_DECIDE                3          // selected motion playing
+#define SELECT_MV_DECIDED               4          // selected motion finished
 
 typedef struct SELECT_LIGHT
 {
@@ -189,8 +196,8 @@ VOID Select_mapping_tim(ULONG* pTim);
 VOID Select_bg_load(VOID);
 
 /*
-    Claire model setup: set the Atd[0] box, position parts 0xF..0x12 and OR 0x41 into their
-    Be_flg, and parent part 0x13 on part 0xB
+    Claire model setup: set the Atd[0] box, position parts 0xF..0x12, set PARTS_BE_PRESENT and
+    PARTS_BE_KEEP_WORKM on them, and parent part 0x13 on part 0xB
 
     pEm         Claire's model
  */

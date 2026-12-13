@@ -54,6 +54,6 @@
 // Xa_on Mode: XA sector table
 // @scd XA_MODE enum
 #define XA_MODE_STAGE 0     // G.pXa_sector
-#define XA_MODE_OTHER 1     // Xa_sector00 (any nonzero value)
+#define XA_MODE_OTHER 1     // Xa_sector00 (any nonzero value); no US room script uses it
 
 #endif      // _SCE_SND_H_

@@ -16,6 +16,139 @@
 
 #include "EM_SUB.H"
 
+#define EM22_R1_IDLE          0    // Routine_1 of EM_R0_MOVE: look around or wander (Em22_mv00)
+#define EM22_R1_WALL_RETREAT  1    // climb away up a wall (Em22_mv01)
+#define EM22_R1_CREEP         2    // turn toward the target while creeping (Em22_mv02)
+#define EM22_R1_REAR_UP       3    // motion 6 reversed, up from the moving posture (Em22_mv03)
+#define EM22_R1_SETTLE        4    // motion 5, then idle (Em22_mv04)
+#define EM22_R1_BACKOFF       5    // wait, or back away facing the target (Em22_mv05)
+#define EM22_R1_WALK_BACK     6    // walk backwards (Em22_mv06)
+#define EM22_R1_WALL_CRAWL    7    // crawl along a wall (Em22_mv07)
+#define EM22_R1_TONGUE        8    // tongue attack (Em22_mv08)
+#define EM22_R1_CLAW          9    // close attack (Em22_mv09)
+#define EM22_R1_LEAP          10   // leap attack (Em22_mv0a)
+#define EM22_R1_DROP          11   // wait overhead, then drop (Em22_mv0b)
+#define EM22_R1_STALK         12   // advance in stages (Em22_mv0c)
+#define EM22_R1_WALL_LEAVE    13   // come down off a wall (Em22_mv0d)
+#define EM22_R1_ALERT         14   // motion 4 twice (Em22_mv0e)
+#define EM22_R1_SELECT        15   // choose the next move (Em22_mv0f)
+#define EM22_R1_SCE_DROP      16   // scripted drop (Em22_mv10)
+#define EM22_R1_SCE_FALL      17   // scripted drop, no orientation reset (Em22_mv11)
+#define EM22_R1_SCE_WAIT      18   // held still for the script (Em22_mv12)
+#define EM22_R1_CHASE         19   // run at the target (Em22_mv13)
+#define EM22_R1_WALK          20   // move toward the target or the route point (Em22_mv14)
+#define EM22_R1_WALL_CHASE    21   // run along the wall at the target (Em22_mv15)
+#define EM22_R1_SCE_EMERGE    22   // scripted entrance (Em22_mv16)
+#define EM22_R1_SCE_DROPWAIT  23   // scripted drop (Em22_mv17)
+#define EM22_R1_HIT_DONE      255  // Routine_1: damage or death already set up
+
+#define EM22_IDLE_LOOK           1    // Routine_2 of Em22_mv00: motion 3
+#define EM22_IDLE_LOOK_REV       2    // motion reversed; nothing stores it
+#define EM22_IDLE_LOOK_AGAIN     3    // second look
+#define EM22_IDLE_WALK           4    // walking
+#define EM22_IDLE_LOOPS          2    // Routine_3 of Em22_mv00: looks before walking
+#define EM22_CREEP_MOVE          1    // Routine_2 of Em22_mv02: creeping
+#define EM22_CREEP_STOP          2    // start the stop motion
+#define EM22_CREEP_HOLD          3    // holding
+#define EM22_CREEP_HOLD_END      5    // Routine_3 of Em22_mv02: hold frames before Em22_mv0f
+#define EM22_REAR_PLAY           1    // Routine_2 of Em22_mv03: playing
+#define EM22_SETTLE_PLAY         1    // Routine_2 of Em22_mv04: playing
+#define EM22_BACKOFF_WAIT        1    // Routine_2 of Em22_mv05: waiting for a target
+#define EM22_BACKOFF_STEP        2    // backing away
+#define EM22_BACKOFF_WAIT_END    121  // Routine_3 of Em22_mv05: search frames
+#define EM22_BACKOFF_STEP_MAX    32   // Routine_3 of Em22_mv05: past this, restart
+#define EM22_WALKBACK_STEP       1    // Routine_2 of Em22_mv06: walking
+#define EM22_TONGUE_READY        1    // Routine_2 of Em22_mv08: posture ready
+#define EM22_TONGUE_LASH         2    // tongue going out
+#define EM22_TONGUE_RETRACT      3    // waiting for the tongue
+#define EM22_TONGUE_REACH_BASE   17   // Routine_3 of Em22_mv08 at Tongue_hit_l entry 0
+#define EM22_TONGUE_HIT_FIRST    18   // first frame that can hit
+#define EM22_TONGUE_HIT_END      26   // frame after the last one
+#define EM22_CLAW_START          1    // Routine_2 of Em22_mv09: start the swing
+#define EM22_CLAW_STRIKE         2    // swinging
+#define EM22_CLAW_HIT_FIRST      2    // Routine_3 of Em22_mv09: first frame that can hit
+#define EM22_CLAW_HIT_END        7    // frame after the last one
+#define EM22_LEAP_CROUCH         1    // Routine_2 of Em22_mv0a: motion 6 reversed
+#define EM22_LEAP_TAKEOFF        2    // start the jump
+#define EM22_LEAP_AIM            3    // aiming
+#define EM22_LEAP_LAUNCH         4    // leave the ground
+#define EM22_LEAP_FLIGHT         5    // in flight
+#define EM22_LEAP_DESCEND        6    // coming down
+#define EM22_LEAP_LAND           7    // landing motion
+#define EM22_DROP_WAIT           1    // Routine_2 of Em22_mv0b and Em22_mv17: waiting overhead
+#define EM22_DROP_FALL           2    // first fall motion
+#define EM22_DROP_DETACH         3    // reset to floor orientation
+#define EM22_DROP_TO_FLOOR       4    // falling
+#define EM22_DROP_LAND           5    // landing motion
+#define EM22_STALK_RISE          1    // Routine_2 of Em22_mv0c: motion 6
+#define EM22_STALK_WALK          2    // walking
+#define EM22_STALK_PAUSE         3    // pausing
+#define EM22_STALK_PAUSE_END     6    // Routine_3 of Em22_mv0c: pause frames
+#define EM22_ALERT_FIRST         1    // Routine_2 of Em22_mv0e: first motion
+#define EM22_ALERT_SECOND        2    // second motion
+#define EM22_ALERT_SEARCH_FRAME  11   // Routine_3 of Em22_mv0e: searches from this frame
+#define EM22_CHASE_STEP          1    // Routine_2 of Em22_mv13: running
+#define EM22_WALK_STEP           1    // Routine_2 of Em22_mv14: moving
+
+#define EM22_HIT_SLIDE         1  // Routine_3 of Em22_dm_s and Em22_dm_flame: sliding
+#define EM22_HIT_END           2  // motion over
+#define EM22_FALL_DETACH_PLAY  1  // Routine_3 of Em22_dm_fall: first motion
+#define EM22_FALL_DETACH       2  // leave the surface
+#define EM22_FALL_DROP         3  // falling
+#define EM22_FALL_LAND_PLAY    4  // landing motion
+#define EM22_FALL_GETUP        5  // get up, or stay down when dead
+#define EM22_FALL_GETUP_PLAY   6  // getting up
+#define EM22_FALL_END          7  // recovered
+#define EM22_KNOCK_FALL        1  // Routine_3 of Em22_dm_lf and Em22_dm_lb: falling
+#define EM22_KNOCK_LIE         2  // down
+#define EM22_KNOCK_GETUP       3  // getting up
+#define EM22_DIEF_FALL         1  // Routine_2 of Em22_die_f: first motion
+#define EM22_DIEF_FALL_END     2  // first motion over
+#define EM22_DIEF_SETTLE       3  // motion 11
+#define EM22_DIEF_DONE         4  // shadow set
+#define EM22_DIEF_HOLD         5  // holds
+#define EM22_DIEB_FALL         1  // Routine_2 of Em22_die_b: falling
+#define EM22_DIEB_DONE         2  // shadow set
+#define EM22_DIEW_SOUND        1  // Routine_2 of the wall deaths after the fall: death sound
+#define EM22_DIEW_COLLAPSE     2  // motion 11
+
+#define EM22_RETREAT_CROUCH     1  // Routine_2 of Em22_mv01: take the moving posture
+#define EM22_RETREAT_FIND       2  // pick the nearest wall
+#define EM22_RETREAT_WALK       3  // walk to it
+#define EM22_RETREAT_TURN1      4  // turn onto it
+#define EM22_RETREAT_CLIMB      5  // climb to the next surface
+#define EM22_RETREAT_TURN2      6  // turn onto that one
+#define EM22_WCRAWL_MOVE        1  // Routine_2 of Em22_mv07: crawling
+#define EM22_WCRAWL_INNER       3  // start motion 17 onto the wall ahead
+#define EM22_WCRAWL_INNER_PLAY  4  // playing it
+#define EM22_WCRAWL_OUTER       5  // start motion 16 around the end of the wall
+#define EM22_WCRAWL_OUTER_PLAY  6  // playing it
+#define EM22_WLEAVE_HOP         1  // Routine_2 of Em22_mv0d: motion down to the floor height
+#define EM22_WLEAVE_STAND       2  // on the floor
+#define EM22_WLEAVE_DESCEND     3  // first walk down the wall
+#define EM22_SCEDROP_FALL       1  // Routine_2 of Em22_mv10: falling
+#define EM22_SCEDROP_DETACH     2  // reset to floor orientation
+#define EM22_SCEDROP_TO_FLOOR   3  // falling to the floor
+#define EM22_SCEDROP_LAND       4  // landing motion
+#define EM22_SCEDROP_WAIT       5  // waiting for Sce_free0
+#define EM22_SCEFALL_FALL       1  // Routine_2 of Em22_mv11: falling
+#define EM22_SCEFALL_LAND       2  // landing motion
+#define EM22_SCEFALL_WAIT       3  // waiting for Sce_free0
+#define EM22_SCEWAIT_HOLD       1  // Routine_2 of Em22_mv12: released
+#define EM22_SCEWAIT_DONE       2  // holds
+#define EM22_WCHASE_STEP        1  // Routine_2 of Em22_mv15: running
+#define EM22_EMERGE_PLAY        1  // Routine_2 of Em22_mv16: playing
+#define EM22_EMERGE_DONE        2  // nothing stores it
+
+#define EM22_LEAPHIT_FALL        1  // Routine_3 of Em22_dm_leap: falling
+#define EM22_LEAPHIT_LAND        2  // landing motion
+#define EM22_LEAPHIT_GETUP       3  // get up, or stay down when dead
+#define EM22_LEAPHIT_GETUP_PLAY  4  // getting up
+#define EM22_LEAPHIT_END         5  // recovered
+#define EM22_DIEC_FALL           1  // Routine_2 of Em22_die_climb: first motion
+#define EM22_DIEC_PAUSE          2  // one frame
+#define EM22_DIEC_COLLAPSE       3  // motion 11
+
 // overlay entry points
 #ifdef OVL_26
 #define EM_MAIN    Em222
@@ -24,6 +157,8 @@
 #define EM_MAIN    Em122
 #define EM_PLDM    Em122_Pldm
 #endif
+
+#define TYPE_22_WALL_RETREAT (1 << 4)  // Type: under 50 Life, Em22_mv0f may head for a wall (Em22_mv01)
 
 #define EM22_ATTR_DM_RECOVER       0x0001  // EM22_FREE.Attribute: recovering from a hit: Em22_search_lv0/lv1 return the player, Em22_mv0f picks Em22_mv13 at 4500-6499
 #define EM22_ATTR_MOVING           0x0002  // moving posture: Em22_mv01/08/09/0a test it to decide whether the motion 6 transition plays
@@ -112,7 +247,7 @@ static VOID Shadow_move(ENEMY_WORK* pEm);
     LOUD_STEP
 
     pEm      enemy work
-    returns  the target, or 0 when none, the player is dead or Routine_0 is 7
+    returns  the target, or 0 when none, the player is dead or Routine_0 is EM_R0_DEAD
              (which also clears Sence_lv)
  */
 static ENEMY_WORK* Em22_search_lv0(ENEMY_WORK* pEm);
@@ -288,9 +423,9 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    tongue attack, given up for Em22_mv0f while Tongue_flg is nonzero: on
-    Routine_3 counts 18-25, with the target's Damage_cnt 0, the heading within
-    0x100 and the target inside the Tongue_hit_l reach, hits once (25 damage)
+    tongue attack, given up for Em22_mv0f while Tongue_flg is nonzero: on Routine_3 counts from
+    EM22_TONGUE_HIT_FIRST to before EM22_TONGUE_HIT_END, with the target's Damage_cnt 0, the
+    heading within 0x100 and the target inside the Tongue_hit_l reach, hits once (25 damage)
 
     pEm    enemy work
     Kan    joint table of the current motion
@@ -472,8 +607,8 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     chooses the next move routine from the target's distance (bands 2500, 4500,
     6500), bearing and Life, partly at random, and runs it in the same frame
-    (unless Routine_1 is 0x0F), then clears EM22_ATTR_DM_RECOVER. a dead target
-    or Routine_0 7 picks Em22_mv0e; with Type bit 0x10 and Life under 50 there
+    (unless Routine_1 is EM22_R1_SELECT), then clears EM22_ATTR_DM_RECOVER. a dead target
+    or Routine_0 EM_R0_DEAD picks Em22_mv0e; with TYPE_22_WALL_RETREAT and Life under 50 there
     is a 1 in 4 chance of Em22_mv01. farther than 6499 sets Sence_lv 2 unless it
     is already 2 at 10000 or more, which picks Em22_mv0c
 
@@ -625,7 +760,7 @@ static VOID Em22_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em22_dm_lb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    like Em22_dm_fall, but starts with motion 0x22 and no push; at Routine_3 2
+    like Em22_dm_fall, but starts with motion 0x22 and no push; at Routine_3 EM22_FALL_DETACH
     moves 600 along X or Z by the super matrix's Get_axis2 result. once the
     next step would reach Pos_y 0 it sets Pos_y to Ground, while the landing
     test is still Pos_y >= 0

@@ -29,6 +29,8 @@
 #include "SCE0.H"
 #include "SCE1.H"
 #include "SND.H"
+#include "FLAG\FLAG_SPL.H"
+#include "SPL.H"
 #include "STATUS.H"
 #include "SUB.H"
 #include "SCE\SCE_SCRIPT.H"
@@ -38,6 +40,7 @@
 #include "FLAG\FLAG_STOP.H"
 #include "FLAG\FLAG_SYSTEM.H"
 #include "ITEM\ITEM.H"
+#include "MSG\MESS_TBL.H"
 #include "SCE\SCE_AOT.H"
 #include "SCE\SCE_DOOR.H"
 #include "SCE\SCE_ITEM.H"
@@ -238,9 +241,9 @@ ULONG Sce_Door(VOID* pAot)
     {
         return SCE_RET_NONE;
     }
-    if (StatFlag(STAT_PLAYER | STAT_SUB_PLAYER) == (STAT_PLAYER | STAT_SUB_PLAYER) && (G.pEnemy[1]->Be_flg & EM_BE_ENABLED) != 0 && ((*(USHORT*)&G.pEnemy[1]->Free[2]) & 0x2000) != 0)
+    if (StatFlag(STAT_PLAYER | STAT_SUB_PLAYER) == (STAT_PLAYER | STAT_SUB_PLAYER) && (G.pEnemy[1]->Be_flg & EM_BE_ENABLED) != 0 && (SplFree(G.pEnemy[1])->Move_flg & SPL_FLG_LEFT_BEHIND) != 0)
     {
-        MessageSet(0, 0, MESS_PRESET_TBL, 8, STOP_MASK);
+        MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_SHERRY_ALONE, STOP_MASK);
         return SCE_RET_NONE;
     }
     if ((pDoor->Key_id & DOOR_LOCK) == 0 || Flg_ck(pG->SaveData.Key_flg, pDoor->Key_id & DOOR_KEY_ID_FLG_MASK) != 0)
@@ -251,14 +254,14 @@ ULONG Sce_Door(VOID* pAot)
     if (Key_type == DOOR_KEY_TYPE_INNER_OPEN)
     {
         // unlocked from this side
-        MessageSet(0, 0, MESS_PRESET_TBL, 10, STOP_MASK);
+        MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_UNLOCKED, STOP_MASK);
         SoundEffect(SE_BANK_ROOM, 0x26, SE_2D, NULL);
         goto door_in;
     }
     if (Key_type == DOOR_KEY_TYPE_INNER_LOCKED)
     {
         SoundEffect(SE_BANK_ROOM, 0x16, SE_2D, NULL);
-        MessageSet(0, 0, MESS_PRESET_TBL, 11, STOP_MASK);
+        MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_LOCKED_INSIDE, STOP_MASK);
         return SCE_RET_NONE;
     }
     Key_work = Search_item_id(Key_type);
@@ -266,7 +269,7 @@ ULONG Sce_Door(VOID* pAot)
     {
         // key in inventory: use it
         Moji.Mess_item = (UCHAR)Key_type;
-        MessageSet(0, 0, MESS_PRESET_TBL, 5, STOP_MASK);
+        MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_KEY_USED, STOP_MASK);
         SoundEffect(SE_BANK_ROOM, 0x25, SE_2D, NULL);
         pG->Front_func = Key_lost;
         pG->Front_func_rtn = (UCHAR)SCE_KEY_LOST_USE(Key_work);
@@ -275,7 +278,7 @@ door_in:
         return SCE_RET_NONE;
     }
     SoundEffect(SE_BANK_ROOM, 0x16, SE_2D, NULL);
-    MessageSet(0, 0, MESS_PRESET_TBL, Key_type - 0x4C, STOP_MASK);
+    MessageSet(0, 0, MESS_PRESET_TBL, Key_type - (ITEM_88 - MESS_TBL_LOCKED_KEY), STOP_MASK);
     return SCE_RET_NONE;
 door_enter:
     G.pSce_aot_on = pAot;
@@ -313,7 +316,7 @@ VOID Key_lost(VOID)
         {
             if (--pInventory(Key_work).Num == 0)
             {
-                MessageSet(0, 0, MESS_PRESET_TBL, 9, STOP_MASK);
+                MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_KEY_DISCARD_ASK, STOP_MASK);
                 pG->Stop_flg |= STOP_MASK;
             }
             else
@@ -339,7 +342,7 @@ ULONG Sce_Item(VOID* pAot)
     if ((pItem->Action & ITEM_ACTION_KNEEL) != 0)
     {
         G.Player.Routine_1 = PL_R1_MV_ITEM_GET;
-        G.Player.Routine_2 = 0;
+        G.Player.Routine_2 = RNO_INIT;
         return SCE_RET_ACTION;
     }
     St.St_type = ST_TYPE_ITEM_GET;
@@ -436,13 +439,13 @@ VOID Save_entrance(VOID)
     case SCE_SAVE_CHECK:
         if (Search_item_id(ITEM_30) >= 0)
         {
-            MessageSet(0, 0, MESS_PRESET_TBL, 1, STOP_MASK);
+            MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_SAVE_ASK, STOP_MASK);
             pG->Back_func_rtn = SCE_SAVE_ANSWER;
         }
         else
         {
             pG->Stop_flg = Game.Stop_bak;
-            MessageSet(0, 0, MESS_PRESET_TBL, 0, STOP_MASK);
+            MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_NO_RIBBON, STOP_MASK);
             pG->Back_func = NULL;
             pG->Back_func_rtn = SCE_SAVE_CHECK;
         }
@@ -562,16 +565,16 @@ ULONG Sce_Damage(VOID* pAot)
         {
             G.pEm->Routine_0 = PL_R0_DIE;
             G.pEm->Routine_1 = PL_R1_DIE;
-            G.pEm->Routine_2 = 0;
-            G.pEm->Routine_3 = 0;
+            G.pEm->Routine_2 = RNO_INIT;
+            G.pEm->Routine_3 = RNO_INIT;
         }
     }
     else
     {
         G.pEm->Routine_0 = PL_R0_DAMAGE;
         G.pEm->Routine_1 = (UCHAR)pDat[0];
-        G.pEm->Routine_2 = 0;
-        G.pEm->Routine_3 = 0;
+        G.pEm->Routine_2 = RNO_INIT;
+        G.pEm->Routine_3 = RNO_INIT;
         Dir = Direction_ck(pCAot->X + (pCAot->W >> 1), pCAot->Z + (pCAot->D >> 1), G.pEm->Pos_x, G.pEm->Pos_z);
         Dir -= G.pEm->Cdir_y;
         G.pEm->Spd_x = 200;
@@ -616,7 +619,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
         {
             if (!Flg_ck(pG->SaveData.Key_flg, pDat[0]))
             {
-                if (Search_item_id(ITEM_31) >= 0 || pInventory(10).Id == ITEM_48)
+                if (Search_item_id(ITEM_31) >= 0 || pInventory(ITEM_SLOT_PERSONAL).Id == ITEM_48)
                 {
                     pG->pAot_data = pCAot;
                     pG->Front_func_rtn = SCE_HIKIDASHI_ASK;
@@ -624,7 +627,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
                 }
                 else
                 {
-                    MessageSet(0, 0, MESS_PRESET_TBL, 2, STOP_MASK);
+                    MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_DESK_LOCKED, STOP_MASK);
                 }
             }
             else
@@ -653,7 +656,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
         }
         else
         {
-            MessageSet(0, 0, MESS_PRESET_TBL, 4, STOP_MASK);
+            MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_NOTHING_MORE, STOP_MASK);
         }
     }
     return SCE_RET_NONE;
@@ -674,7 +677,7 @@ VOID Hikidashi_entrance(VOID)
         break;
 
     case SCE_HIKIDASHI_ASK:
-        if (pInventory(10).Id == ITEM_48)
+        if (pInventory(ITEM_SLOT_PERSONAL).Id == ITEM_48)
         {
             Moji.Mess_item = ITEM_48;
         }
@@ -683,7 +686,7 @@ VOID Hikidashi_entrance(VOID)
             Key_work = Search_item_id(ITEM_31);
             Moji.Mess_item = ITEM_31;
         }
-        MessageSet(0, 0, MESS_PRESET_TBL, 3, STOP_MASK);
+        MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_DESK_KEY_ASK, STOP_MASK);
         pG->Front_func_rtn = SCE_HIKIDASHI_ANSWER;
         break;
 
@@ -694,7 +697,7 @@ VOID Hikidashi_entrance(VOID)
             {
                 Flg_on(pG->SaveData.Key_flg, pDat[0]);
                 SoundEffect(SE_BANK_ROOM, 0x27, SE_2D, NULL);
-                if (pInventory(10).Id == ITEM_48)
+                if (pInventory(ITEM_SLOT_PERSONAL).Id == ITEM_48)
                 {
                     Moji.Mess_item = ITEM_48;
                 }
@@ -709,7 +712,7 @@ VOID Hikidashi_entrance(VOID)
                     }
                     Sort_item();
                 }
-                MessageSet(0, 0, MESS_PRESET_TBL, 5, STOP_MASK);
+                MessageSet(0, 0, MESS_PRESET_TBL, MESS_TBL_KEY_USED, STOP_MASK);
             }
             pG->Front_func = NULL;
             pG->Front_func_rtn = SCE_HIKIDASHI_IDLE;
@@ -880,7 +883,7 @@ UCHAR Floor_check(LONG check_x, LONG check_z, ULONG nfloor)
     {
         A0 -= 6;
         D1 = A0[5];           // Floor field (+10)
-        if (!(D1 & 0x80) && nfloor == (D1 & 0x7F) && Hit_ck_box(&Vec, (BOX*)A0))
+        if (!(D1 & FLOOR_REC_OFF) && nfloor == (D1 & FLOOR_REC_NO_MASK) && Hit_ck_box(&Vec, (BOX*)A0))
         {
             return ((UCHAR*)A0)[8];   // Type byte (+8)
         }

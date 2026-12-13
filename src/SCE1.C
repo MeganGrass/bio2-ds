@@ -11,6 +11,7 @@
 
 #define EM_SUB_TU_RND_ALT_DECL
 
+#include "MATRIX.H"
 #include "TYPES.H"
 #include <LIBGS.H>
 #include <LIBGTE.H>
@@ -752,16 +753,16 @@ ULONG Sce_rnd(SCE_TASK* pSce)
 
 ULONG Cut_chg(SCE_TASK* pSce)
 {
-    ULONG D0; // cut number (bits 0-6); bit 7 resets Bg_chg_flg
+    ULONG D0; // cut number (CUT_NO_MASK); CUT_NO_BG_CHG resets Bg_chg_flg
     ULONG* pStatus_flg;
 
     // G.Status_flg is cached in a local across the Cut_chg_main call
     pStatus_flg = &G.Status_flg;
     *pStatus_flg |= STAT_CAM_LOCK;
     D0 = pSce->Data[1];
-    Cut_chg_main(D0 & 0x7F);
+    Cut_chg_main(D0 & CUT_NO_MASK);
     *pStatus_flg |= STAT_CAM_CHANGE;
-    if ((D0 & 0x80) != 0)
+    if ((D0 & CUT_NO_BG_CHG) != 0)
     {
         Main.Bg_chg_flg = BG_CHG_NONE;
     }
@@ -1244,9 +1245,9 @@ ULONG Obj_model_set(SCE_TASK* pSce)
     pOm->Atd[0].At_w = Work_a;
     pOm->Atd[0].At_h = Work_b;
     pOm->Atd[0].At_d = Work_d;
-    pOm->Parts.Be_flg = 1;
+    pOm->Parts.Be_flg = PARTS_BE_PRESENT;
 
-    Sup_mode = Sup_flg & 0xC0;
+    Sup_mode = Sup_flg & ON_KIND_MASK;
     switch (Sup_mode)
     {
     case ON_WORLD:
@@ -1256,10 +1257,10 @@ ULONG Obj_model_set(SCE_TASK* pSce)
         pOm->pSuper = (ULONG*)pG->Player.M;
         break;
     case ON_EM:
-        pOm->pSuper = (ULONG*)pG->pEnemy[Sup_flg & 0x3F]->M;
+        pOm->pSuper = (ULONG*)pG->pEnemy[Sup_flg & ON_NO_MASK]->M;
         break;
     case ON_OM:
-        pOm->pSuper = (ULONG*)&pG->Ob_model[Sup_flg & 0x3F].Workm;
+        pOm->pSuper = (ULONG*)&pG->Ob_model[Sup_flg & ON_NO_MASK].Workm;
         break;
     }
 
@@ -1315,7 +1316,7 @@ ULONG Super_set(SCE_TASK* pSce)
     pEm = pSce->pWork;
     Sup_val = (UINT)pData[2];
     Sup_no = pData[3];
-    Sup_mode = Sup_val & 0xC0;
+    Sup_mode = Sup_val & ON_KIND_MASK;
     switch (Sup_mode)
     {
     case ON_WORLD:
@@ -1324,7 +1325,7 @@ ULONG Super_set(SCE_TASK* pSce)
     case ON_PL:
         if ((Sup_no & ON_PARTS) != 0)
         {
-            pMat = &pG->Player.pSin_parts_ptr[Sup_no & 0x7F].Workm;
+            pMat = &pG->Player.pSin_parts_ptr[Sup_no & ON_PARTS_NO_MASK].Workm;
         }
         else
         {
@@ -1332,10 +1333,10 @@ ULONG Super_set(SCE_TASK* pSce)
         }
         break;
     case ON_EM:
-        // Sup_val - ON_EM is the enemy number (Sup_val & 0x3F)
+        // Sup_val - ON_EM is the enemy number (Sup_val & ON_NO_MASK)
         if ((Sup_no & ON_PARTS) != 0)
         {
-            pEm->pSuper = (ULONG*)&pG->pEnemy[Sup_val - ON_EM]->pSin_parts_ptr[Sup_no & 0x7F].Workm;
+            pEm->pSuper = (ULONG*)&pG->pEnemy[Sup_val - ON_EM]->pSin_parts_ptr[Sup_no & ON_PARTS_NO_MASK].Workm;
             goto work_params;
         }
         pMat = (MATRIX*)&pG->pEnemy[Sup_val - ON_EM]->M;
@@ -1382,7 +1383,7 @@ ULONG Super_on(SCE_TASK* pSce)
     pData = pSce->Data;
     Sup_val = (UINT)pData[2];
     Sup_no = pData[3];
-    switch (Sup_val & 0xC0)
+    switch (Sup_val & ON_KIND_MASK)
     {
     case ON_WORLD:
         pMat = &GsIDMATRIX;
@@ -1390,7 +1391,7 @@ ULONG Super_on(SCE_TASK* pSce)
     case ON_PL:
         if ((Sup_no & ON_PARTS) != 0)
         {
-            pMat = (MATRIX*)&G.Player.pSin_parts_ptr[Sup_no & 0x7F].Workm;
+            pMat = (MATRIX*)&G.Player.pSin_parts_ptr[Sup_no & ON_PARTS_NO_MASK].Workm;
         }
         else
         {
@@ -1401,7 +1402,7 @@ ULONG Super_on(SCE_TASK* pSce)
         if ((Sup_no & ON_PARTS) != 0)
         {
             pEm = G.pEnemy[Sup_val - ON_EM];
-            pMat = (MATRIX*)&pEm->pSin_parts_ptr[Sup_no & 0x7F].Workm;
+            pMat = (MATRIX*)&pEm->pSin_parts_ptr[Sup_no & ON_PARTS_NO_MASK].Workm;
         }
         else
         {
@@ -1437,7 +1438,7 @@ ULONG Super_on(SCE_TASK* pSce)
     Bow_3D(&Dir_w, (SVECTOR*)&Rot_v);
     pEm->Cdir_x = Rot_v.vx;
     pEm->Cdir_y = Rot_v.vy;
-    pEm->Cdir_z = Rot_v.vz + 0x400;
+    pEm->Cdir_z = Rot_v.vz + ANGLE_90;
     pSce->Data = pData + sizeof(SUPER_ON);
     return SCE_RET_NEXT;
 }

@@ -16,6 +16,7 @@
 #define EM_SUB_TU_CDIR_CK_ALT_DECL
 #include "EM33.H"
 #include <LIBGS.H>
+#include "MATRIX.H"
 #include "EM_SUB.H"
 #include "ESP.H"
 #include "JOINT.H"
@@ -29,13 +30,14 @@
 #include "SCA.H"
 #include "SND.H"
 #include "EM\EM_BE.H"
+#include "FLAG\FLAG_ANIM.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
 #include "FLAG\FLAG_SYSTEM.H"
 #include "ITEM\ITEM.H"
 #include "PL\PL_BE.H"
 
-#define EF(p)   ((EM33_FREE*)ENEMY_FREE(p))    // private work of enemy p (ENEMY_WORK.Free[])
+#define EF(p)   ((EM33_FREE*)EmFree(p))        // private work of enemy p (ENEMY_WORK.Free[])
 
 // life tables, not read in this file
 static USHORT Em23_life = 300;                // Em23, normal difficulty
@@ -95,18 +97,18 @@ static SHORT touch_tbl[10] =
 // escape heading by Guide_check area (stuck walk, death)
 static SHORT esc_rot_tbl[12] =
 {
-    2048,    // 0 //
-    2560,    // 1 //
-    3072,    // 2 //
-    0,       // 3 //
-    1536,    // 4 //
-    1024,    // 5 //
-    3072,    // 6 //
-    3072,    // 7 //
-    1024,    // 8 //
-    1024,    // 9 //
-    3072,    // 10 //
-    0        // 11 //
+    ANGLE_180,              // 0 //
+    (ANGLE_180 + ANGLE_45), // 1 //
+    ANGLE_270,              // 2 //
+    0,                      // 3 //
+    (ANGLE_90 + ANGLE_45),  // 4 //
+    ANGLE_90,               // 5 //
+    ANGLE_270,              // 6 //
+    ANGLE_270,              // 7 //
+    ANGLE_90,               // 8 //
+    ANGLE_90,               // 9 //
+    ANGLE_270,              // 10 //
+    0                       // 11 //
 };
 // blood_id_tbl row per damage type (Routine_1 - 1)
 static UCHAR dieblood_type_tbl[20] =
@@ -139,64 +141,64 @@ static UCHAR Mof_parts[8] =
 // Routine_0 handlers
 static CODE_PTR Em33_routine_0[8] =
 {
-    &Em33_Init,        // 0 //
-    &Em33_Move,        // 1 //
-    &Em33_Damage,      // 2 //
-    &Em33_Die,         // 3 //
-    &Em33_Scenario,    // 4 //
+    &Em33_Init,        // EM_R0_INIT //
+    &Em33_Move,        // EM_R0_MOVE //
+    &Em33_Damage,      // EM_R0_DAMAGE //
+    &Em33_Die,         // EM_R0_DIE //
+    &Em33_Scenario,    // EM_R0_SCENARIO //
     0,                 // 5 //
     0,                 // 6 //
-    &Em33_Dead         // 7 //
+    &Em33_Dead         // EM_R0_DEAD //
 };
 // Routine_1 handlers of Em33_Move
 static CODE_PTR Em33_Move_tbl[10] =
 {
-    &Em33_Mv_tojo,        // 0 //
-    &Em33_Mv_taiki,       // 1 //
-    &Em33_Mv_walk,        // 2 //
-    &Em33_Mv_turn,        // 3 //
-    &Em33_Mv_atck,        // 4 //
-    &Em33_Mv_combo,       // 5 //
-    &Em33_Mv_critical,    // 6 //
-    &Em33_Mv_jump,        // 7 //
-    &Em33_Mv_yoro,        // 8 //
-    &Em33_Mv_ikaku        // 9 //
+    &Em33_Mv_tojo,        // EM33_R1_ENTRANCE //
+    &Em33_Mv_taiki,       // EM33_R1_WAIT //
+    &Em33_Mv_walk,        // EM33_R1_WALK //
+    &Em33_Mv_turn,        // EM33_R1_TURN //
+    &Em33_Mv_atck,        // EM33_R1_ATCK //
+    &Em33_Mv_combo,       // EM33_R1_COMBO //
+    &Em33_Mv_critical,    // EM33_R1_CRITICAL //
+    &Em33_Mv_jump,        // EM33_R1_JUMP //
+    &Em33_Mv_yoro,        // EM33_R1_YORO //
+    &Em33_Mv_ikaku        // EM33_R1_IKAKU //
 };
 // entrance steps (Routine_2)
 static CODE_PTR Mv_tojo_tbl[4] =
 {
-    &Em33_Mv_tojo00,    // 0 //
-    &Em33_Mv_tojo10,    // 1 //
-    &Em33_Mv_tojo20,    // 2 //
-    &Em33_Mv_tojo30     // 3 //
+    &Em33_Mv_tojo00,    // RNO_INIT //
+    &Em33_Mv_tojo10,    // EM33_TOJO_WALK //
+    &Em33_Mv_tojo20,    // EM33_TOJO_MUTATE //
+    &Em33_Mv_tojo30     // EM33_TOJO_END //
 };
 // arm attack steps (Routine_2)
 static CODE_PTR Mv_atck_tbl[3] =
 {
-    &Em33_Mv_atck00,    // 0 //
-    &Em33_Mv_atck10,    // 1 //
-    &Em33_Mv_atck20     // 2 //
+    &Em33_Mv_atck00,    // RNO_INIT //
+    &Em33_Mv_atck10,    // EM33_ATCK_SWING //
+    &Em33_Mv_atck20     // EM33_ATCK_CATCH //
 };
 // combo steps (Routine_2)
 static CODE_PTR Mv_combo_tbl[3] =
 {
-    &Em33_Mv_combo00,    // 0 //
-    &Em33_Mv_combo10,    // 1 //
-    &Em33_Mv_combo20     // 2 //
+    &Em33_Mv_combo00,    // RNO_INIT //
+    &Em33_Mv_combo10,    // EM33_COMBO_HITS //
+    &Em33_Mv_combo20     // EM33_COMBO_FINISH //
 };
 // grab steps (Routine_2)
 static CODE_PTR Mv_critical_tbl[3] =
 {
-    &Em33_Mv_critical00,    // 0 //
-    &Em33_Mv_critical10,    // 1 //
-    &Em33_Mv_critical20     // 2 //
+    &Em33_Mv_critical00,    // RNO_INIT //
+    &Em33_Mv_critical10,    // EM33_CRITICAL_KILL //
+    &Em33_Mv_critical20     // EM33_CRITICAL_ROAR //
 };
 // jump steps (Routine_2)
 static CODE_PTR Mv_jump_tbl[3] =
 {
-    &Em33_Mv_jump00,    // 0 //
-    &Em33_Mv_jump10,    // 1 //
-    &Em33_Mv_jump20     // 2 //
+    &Em33_Mv_jump00,    // RNO_INIT //
+    &Em33_Mv_jump10,    // EM33_JUMP_ABOVE //
+    &Em33_Mv_jump20     // EM33_JUMP_DOWN //
 };
 // room block Em33_Mv_jump20 lands in, by the player's Guide_check area
 static CHAR down_dest_tbl[11] =
@@ -493,21 +495,21 @@ static UCHAR yoro_tbl01[20] =
 // scenario stages (Routine_1)
 static CODE_PTR Em33_sce_tbl[5] =
 {
-    &Em33_sce00,    // 0 //
-    &Em33_sce10,    // 1 //
-    &Em33_sce20,    // 2 //
-    &Em33_sce30,    // 3 //
-    &Em33_sce40     // 4 //
+    &Em33_sce00,    // EM33_SCE_CEILING //
+    &Em33_sce10,    // EM33_SCE_DROP //
+    &Em33_sce20,    // EM33_SCE_SWIPE //
+    &Em33_sce30,    // EM33_SCE_LEAP_OUT //
+    &Em33_sce40     // EM33_SCE_ABOVE //
 };
 // player damage handlers (Routine_1)
 static CODE_PTR pldamage_tbl[4] =
 {
-    &Em33_pldmg_push,      // 0 //
+    &Em33_pldmg_push,      // EM33_PLDM_PUSH //
     &Em33_pldmg_push,      // 1 //
-    &Em33_pldmg_combo1,    // 2 //
+    &Em33_pldmg_combo1,    // EM33_PLDM_COMBO //
     &Em33_pldmg_combo1     // 3 //
 };
-// holder part the player follows in Em33_pldmg_combo1, by sequence bits 20-23 minus 1
+// holder part the player follows in Em33_pldmg_combo1, by the holder's frame word bits 20-23 (EM33_SEQ_CATCH_SFT) minus 1
 static UCHAR catch_parts_tbl[4] =
 {
     9,     // 0 //
@@ -610,7 +612,7 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register EM33_FREE* pFp;
     register ULONG i;
 
-    *(ULONG*)&pEm->Routine_0 = 1;
+    *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_ENTRANCE, RNO_INIT);
 
     pFp = EF(pEm);
 
@@ -619,7 +621,7 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Down_cnt = 0;
     for (i = 0; i < 12; i++)
     {
-        ENEMY_FREE(pEm)[i] = 0;
+        EmFree(pEm)[i] = 0;
     }
 
     pEm->Spd_x = 0;
@@ -647,12 +649,12 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 3;
 
     pP_ptr = &pEm->pSin_parts_ptr[3]; // neck
-    pP_ptr->Free[0] = 0;
-    pP_ptr->Free[1] = 0;
-    pP_ptr->Free[2] = 0x40;
-    pP_ptr->Free[3] = 0x10;
-    pP_ptr->Free[4] = 0x100;
-    pP_ptr->Free[5] = 0x20;
+    PartsNeck(pP_ptr)->N_rot_y = 0;
+    PartsNeck(pP_ptr)->N_rot_z = 0;
+    PartsNeck(pP_ptr)->Add_dir_y = 0x40;
+    PartsNeck(pP_ptr)->Add_dir_z = 0x10;
+    PartsNeck(pP_ptr)->L_rot_y = 0x100;
+    PartsNeck(pP_ptr)->L_rot_z = 0x20;
 
     pP_ptr = pEm->pSin_parts_ptr;
     for (i = 0; i < 29; i++, pP_ptr++)
@@ -689,12 +691,12 @@ static VOID Em33_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Type)
     {
-    case 1:
-        pEm->Routine_1 = 1;
+    case TYPE_33_WAIT:
+        pEm->Routine_1 = EM33_R1_WAIT;
         break;
 
-    case (EM_TYPE_SCE_FLG | 0x2002):
-        *(ULONG*)&pEm->Routine_0 = 4;
+    case (EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG | TYPE_33_SCE):
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_SCENARIO, EM33_SCE_CEILING, RNO_INIT);
         break;
     }
 
@@ -728,9 +730,9 @@ static VOID Em33_Mv_tojo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PARTS_W* pP_ptr;
     register ULONG i;
 
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_TOJO_POSED;
 
         pEm->Sce_free1 = 0;
 
@@ -752,7 +754,7 @@ static VOID Em33_Mv_tojo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         for (i = 20; i < 23; i++)
         {
             pP_ptr = &pEm->pSin_parts_ptr[i];
-            pP_ptr->Be_flg |= 0x400;
+            pP_ptr->Be_flg |= PARTS_BE_SCALE_SIZE;
             pP_ptr->Size_x = ONE;
             pP_ptr->Size_y = 0;
             pP_ptr->Size_z = ONE;
@@ -765,7 +767,7 @@ static VOID Em33_Mv_tojo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Sce_free0 == 1)
     {
-        *(USHORT*)&pEm->Routine_2 = 1;
+        *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_TOJO_WALK, RNO_INIT);
     }
 }
 
@@ -777,7 +779,7 @@ static VOID Em33_Mv_tojo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Sce_free0 == 2)
     {
-        *(USHORT*)&pEm->Routine_2 = 2;
+        *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_TOJO_MUTATE, RNO_INIT);
     }
 
     Em_seq_sound(pEm);
@@ -792,7 +794,7 @@ static ULONG Mv_tojo20_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, SHORT Rate)
         pEm->Timer0 = 0;
     }
 
-    return *pEm->pNow_seq >> 16;
+    return MoveWord(pEm) >> EM33_SEQ_TOJO_SFT;
 }
 
 static VOID Mv_tojo20_1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -815,25 +817,25 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_3)
     {
-    case 0:
+    case RNO_INIT:
 
         if (pEm->Sce_free0 == 3)
         {
-            pEm->Routine_3 = 1;
+            pEm->Routine_3 = EM33_MUT_SETUP;
         }
 
         break;
 
-    case 1:
+    case EM33_MUT_SETUP:
 
-        pEm->Routine_3 = 2;
+        pEm->Routine_3 = EM33_MUT_FLICKER;
         SetMove(pEm, 5, 0, 15);
         EF(pEm)->Core_rno0 = 1;
         EF(pEm)->Core_rno1 = 1;
         pEm->Timer0 = 31;
         pEm->Timer2 = 0;
 
-    case 2:
+    case EM33_MUT_FLICKER:
 
         if (++pEm->Timer2 & 1)
         {
@@ -849,12 +851,12 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Move_cnt = 0;
         if (--pEm->Timer0 == 0)
         {
-            pEm->Routine_3 = 3;
+            pEm->Routine_3 = EM33_MUT_SWING;
         }
 
         break;
 
-    case 3:
+    case EM33_MUT_SWING:
 
         if (++pEm->Timer2 & 1)
         {
@@ -867,14 +869,14 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Set_sabun(pEm, 17, 0, 0xF00);
         }
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_3 = 4;
+            pEm->Routine_3 = EM33_MUT_PART17;
             pEm->Timer0 = 0xFFF;
         }
         break;
 
-    case 4:
+    case EM33_MUT_PART17:
 
         chr_type = Mv_tojo20_0(pEm, Kan, Seq, 0x180);
         Set_sabun(pEm, 17, 0, pEm->Timer0);
@@ -888,24 +890,24 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         if (chr_type == 2)
         {
-            pEm->Routine_3 = 5;
+            pEm->Routine_3 = EM33_MUT_PART10;
             pEm->Timer0 = 0xFFF;
         }
         break;
 
-    case 5:
+    case EM33_MUT_PART10:
 
         chr_type = Mv_tojo20_0(pEm, Kan, Seq, 0x100);
         Set_sabun(pEm, 10, 0, pEm->Timer0);
         if (chr_type == 3)
         {
-            pEm->Routine_3 = 6;
+            pEm->Routine_3 = EM33_MUT_PART11;
             pEm->Timer0 = 0xFFF;
             pEm->Timer1 = 0xFFF;
         }
         break;
 
-    case 6:
+    case EM33_MUT_PART11:
 
         if (++pEm->Timer2 & 1)
         {
@@ -929,7 +931,7 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer1 -= 0x100;
         if (pEm->Timer1 < 0)
         {
-            pEm->Routine_3 = 7;
+            pEm->Routine_3 = EM33_MUT_BODY;
             pEm->Timer1 = 0xFFF;
             pEm->Timer0 = 0xFFF;
             pEm->Timer3 = 4;
@@ -940,7 +942,7 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 7:
+    case EM33_MUT_BODY:
 
         pEm->Size += (++pEm->Timer2 & 1) ? 30 : -30;
 
@@ -959,36 +961,36 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         if (--pEm->Timer3 == 0)
         {
-            pEm->Routine_3 = 8;
+            pEm->Routine_3 = EM33_MUT_BODY_END;
         }
 
         break;
 
-    case 8:
+    case EM33_MUT_BODY_END:
 
         pEm->Size += (++pEm->Timer2 & 1) ? 30 : -30;
         Mv_tojo20_1(pEm, Kan, Seq);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x40000)
+        if (MoveFlag(pEm, EM33_SEQ_TOJO_GROW))
         {
-            pEm->Routine_3 = 9;
+            pEm->Routine_3 = EM33_MUT_GROW;
         }
 
         break;
 
-    case 9:
+    case EM33_MUT_GROW:
 
         pEm->Size += 500;
         if (pEm->Size >= 0x1180)
         {
             pEm->Size = 0x11FF;
-            pEm->Routine_3 = 10;
+            pEm->Routine_3 = EM33_MUT_SHRINK;
         }
         Mv_tojo20_1(pEm, Kan, Seq);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         break;
 
-    case 10:
+    case EM33_MUT_SHRINK:
 
         pEm->Size -= 5;
         if (pEm->Size < 0xFFF)
@@ -999,14 +1001,14 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Mv_tojo20_1(pEm, Kan, Seq);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_3 = 11;
+            pEm->Routine_3 = EM33_MUT_SPIKES;
             EF(pEm)->Heart_stop = 0;
             SetMove(pEm, 6, 0, 15);
             Snd_se_enem(11, pEm);
         }
         break;
 
-    case 11:
+    case EM33_MUT_SPIKES:
 
         for (i = 20; i < 23; i++)
         {
@@ -1020,18 +1022,18 @@ static VOID Em33_Mv_tojo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_3 = 12;
+            pEm->Routine_3 = EM33_MUT_HOLD;
             pEm->Timer0 = 30;
         }
 
         break;
 
-    case 12:
+    case EM33_MUT_HOLD:
 
         if (--pEm->Timer0 == 0)
         {
             pEm->Sce_free1 = 1;
-            *(USHORT*)&pEm->Routine_2 = 3;
+            *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_TOJO_END, RNO_INIT);
         }
     }
 
@@ -1043,13 +1045,13 @@ static VOID Em33_Mv_tojo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PARTS_W* pP_ptr;
     register ULONG i;
 
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_TOJO_END_WAITED;
         return;
     }
 
-    pEm->Type &= 0xFF;
+    pEm->Type &= EM_TYPE_BYTE_MASK;
 
     pEm->Be_flg &= ~EM_BE_JOINT_EXTRA;
     pEm->Neck_flg &= ~NECK_FLG_DISABLE;
@@ -1062,23 +1064,23 @@ static VOID Em33_Mv_tojo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     for (i = 20; i < 23; i++)
     {
         pP_ptr = &pEm->pSin_parts_ptr[i];
-        pP_ptr->Be_flg &= ~0x400;
+        pP_ptr->Be_flg &= ~PARTS_BE_SCALE_SIZE;
     }
 
     EF(pEm)->Core_rno0 = 0;
     EF(pEm)->Core_rno1 = 1;
 
-    pEm->Routine_1 = 1;
-    *(USHORT*)&pEm->Routine_2 = 0;
+    pEm->Routine_1 = EM33_R1_WAIT;
+    *(USHORT*)&pEm->Routine_2 = RNO_INIT;
 
     pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
 }
 
 static VOID Em33_Mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_WAIT_LOOP;
         SetMove(pEm, 0, 0, 15);
         pEm->Timer0 = 60;
         Snd_se_enem(10, pEm);
@@ -1089,8 +1091,8 @@ static VOID Em33_Mv_taiki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (--pEm->Timer0 == 0)
     {
-        pEm->Routine_1 = 2;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_WALK;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
     }
 }
 
@@ -1103,15 +1105,15 @@ static VOID Em33_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_WALK_CHASE;
         SetMove(pEm, EF(pEm)->Status + 1, 0, 15);
         pEm->Spd_x = pEm->Spd_z = pEm->Spd_y = 0;
         EF(pEm)->Turn_on = 0;
         EF(pEm)->Stay = 0;
         pEm->Neck_flg &= ~NECK_FLG_DISABLE;
 
-    case 1:
+    case EM33_WALK_CHASE:
 
         Root_ck(pEm, &pTg->Pos_x, 0, 0);
         rot = 0x18;
@@ -1127,22 +1129,22 @@ static VOID Em33_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (EF(pEm)->Stay > 20)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM33_WALK_UNSTICK_SETUP;
         }
 
         break;
 
-    case 2:
+    case EM33_WALK_UNSTICK_SETUP:
 
-        pEm->Routine_2 = 3;
+        pEm->Routine_2 = EM33_WALK_UNSTICK;
         EF(pEm)->Em_keep = esc_rot_tbl[Guide_check(pEm->Pos_x, pEm->Pos_z)];
         pEm->Timer0 = 45;
 
-    case 3:
+    case EM33_WALK_UNSTICK:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (Die_move_rot(pEm, 16) || --pEm->Timer0 == 0)
         {
-            pEm->Routine_2 = 1;
+            pEm->Routine_2 = EM33_WALK_CHASE;
             EF(pEm)->Stay = 0;
         }
     }
@@ -1170,7 +1172,7 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
     pTg = &G.Player;
     pFp = EF(pEm);
 
-    dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x300);
+    dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, (ANGLE_90 - 256));
 
     if (pTg->Life < 0)
     {
@@ -1181,8 +1183,8 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
     {
         if (pFp->No_atck[0] == 0 && dir == 0 && pEm->L_pl < 3500)
         {
-            pEm->Routine_1 = 6;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_CRITICAL;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             return 1;
         }
         return 0;
@@ -1209,8 +1211,8 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 
         if (cnt == 0 && dir == 0 && pEm->L_pl < range)
         {
-            pEm->Routine_1 = 4;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_ATCK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             return 1;
         }
     }
@@ -1223,8 +1225,8 @@ static LONG Mv_atck_ck(ENEMY_WORK* pEm)
 
         if (dir == 0 && pEm->L_pl < 3000)
         {
-            pEm->Routine_1 = 5;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_COMBO;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             return 1;
         }
     }
@@ -1242,9 +1244,9 @@ static VOID Em33_Mv_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pTg = &G.Player;
     pFp = EF(pEm);
 
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_TURN_LOOP;
         SetMove(pEm, pFp->Status + 1, 0, 15);
         pFp->Em_keep = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x40);
         dir = -1;
@@ -1270,8 +1272,8 @@ static VOID Em33_Mv_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     d2 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x40);
     if (--pEm->Timer0 == 0 || d2 == 0 || EF(pEm)->Em_keep == 0)
     {
-        pEm->Routine_1 = 2;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_WALK;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         Mv_atck_ck(pEm);
         Mv_jump_ck(pEm);
     }
@@ -1286,12 +1288,12 @@ static VOID Mv_turn_ck(ENEMY_WORK* pEm)
 {
     if (pEm->L_pl < 4500 && G.Player.Life >= 0)
     {
-        if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x400))
+        if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, ANGLE_90))
         {
             if (((0x1558 >> (Rnd() & 15)) & 1) || EF(pEm)->Turn_on)
             {
-                pEm->Routine_1 = 3;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM33_R1_TURN;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             }
         }
     }
@@ -1318,8 +1320,8 @@ static VOID Em33_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pFp = EF(pEm);
 
-    pEm->Routine_2 = 1;
-    if (pEm->Routine_3 == 0)
+    pEm->Routine_2 = EM33_ATCK_SWING;
+    if (pEm->Routine_3 == RNO_INIT)
     {
         if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 1) >= 0)
         {
@@ -1356,9 +1358,9 @@ static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Spd_get(pEm, Kan, Seq, JOINT_FWD);
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
-        chr_type = *pEm->pNow_seq;
-        pEm->Routine_1 = 2;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        chr_type = MoveWord(pEm);
+        pEm->Routine_1 = EM33_R1_WALK;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         if (EF(pEm)->Turn_on == 0)
         {
             pFp->No_atck[EF(pEm)->Em_keep] = (SCHAR)pEm->Timer2 + 10 + (Rnd() & 7);
@@ -1370,19 +1372,19 @@ static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
     else
     {
-        chr_type = *pEm->pNow_seq;
+        chr_type = MoveWord(pEm);
 
-        if (pEm->Routine_3 == 0 && pEm->Timer1 != 0 && (chr_type & 0x20000))
+        if (pEm->Routine_3 == RNO_INIT && pEm->Timer1 != 0 && (chr_type & EM33_SEQ_EVENT2))
         {
-            if (Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x440) && !((0x5A0 >> (Rnd() & 15)) & 1))
+            if (Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, (ANGLE_90 + 64)) && !((0x5A0 >> (Rnd() & 15)) & 1))
             {
-                pEm->Routine_3 = 1;
+                pEm->Routine_3 = EM33_ATCK_SECOND;
                 EF(pEm)->Turn_on = 1;
             }
             else
             {
                 Goto00(pEm, pTg->Pos_x, pTg->Pos_z, 0x40);
-                *(USHORT*)&pEm->Routine_2 = 0x100;
+                *(USHORT*)&pEm->Routine_2 = SetActorSubState(RNO_INIT, EM33_ATCK_SECOND);
                 pFp->Em_keep ^= 1;
             }
         }
@@ -1391,7 +1393,7 @@ static VOID Em33_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Add_speedXZ(pEm, 0);
     Em_seq_sound(pEm);
 
-    if ((chr_type & 0x10000) && *(SCHAR*)&pEm->Timer2 == 0)
+    if ((chr_type & EM33_SEQ_EVENT) && *(SCHAR*)&pEm->Timer2 == 0)
     {
         if (Arm_atck_ck(pEm, pFp->Em_keep))
         {
@@ -1412,7 +1414,7 @@ static LONG Arm_spark_ck(ENEMY_WORK* pEm, UCHAR no)
     register SHORT x; // arm part X, world space
     register SHORT z; // arm part Z, world space
 
-    if (*pEm->pNow_seq & 0x1000000)
+    if (MoveFlag(pEm, EM33_SEQ_ARM_SPARK))
     {
         if (Ck_schit(pEm, no, 100))
         {
@@ -1444,9 +1446,9 @@ static VOID Em33_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pFp = EF(pEm);
 
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_ATCK_STARTED;
         d0 = EF(pEm)->Em_keep;
         if (d0 == 0)
         {
@@ -1464,8 +1466,8 @@ static VOID Em33_Mv_atck20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
-        pEm->Routine_1 = 2;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_WALK;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         pFp->No_atck[pFp->Em_keep] = 30;
         Mv_turn_ck(pEm);
         pFp->Turn_on = 0;
@@ -1476,8 +1478,8 @@ static VOID Mv_kill_ck(ENEMY_WORK* pEm)
 {
     if (G.Player.Life < 0)
     {
-        pEm->Routine_1 = 1;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_WAIT;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         pEm->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_OBJ_INTERACT);
     }
 }
@@ -1491,8 +1493,8 @@ static VOID Em33_Mv_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_COMBO_ATTACK;
         SetMove(pEm, 9, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -1501,39 +1503,39 @@ static VOID Em33_Mv_combo00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Neck_flg |= NECK_FLG_DISABLE;
         break;
 
-    case 1:
+    case EM33_COMBO_ATTACK:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
         pEm->Cdir_y += EF(pEm)->Em_keep;
 
-        if (*pEm->pNow_seq & 0x70000)
+        if (MoveFlag(pEm, EM33_SEQ_HIT_MASK))
         {
             if (Combo_atck_ck(pEm, 3))
             {
                 Snd_se_enem(13, pEm);
-                *(USHORT*)&pEm->Routine_2 = 1;
+                *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_COMBO_HITS, RNO_INIT);
                 break;
             }
         }
 
-        if (*pEm->pNow_seq & 0x80000)
+        if (MoveFlag(pEm, EM33_SEQ_COMBO_NEXT))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_COMBO_RECOVER;
             SetMove(pEm, 12, 0, 15);
             Spd_get(pEm, Kan, Seq, JOINT_FWD);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         }
         break;
 
-    case 2:
+    case EM33_COMBO_RECOVER:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_1 = 2;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_WALK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             EF(pEm)->Status = 0;
             EF(pEm)->No_atck[0] = 30;
             Snd_se_enem(10, pEm);
@@ -1548,9 +1550,9 @@ static VOID Em33_Mv_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG d0; // combo hit number from the sequence word, then a touch_tbl part
 
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_COMBO_HIT_SETUP;
         *(SCHAR*)&pEm->Timer2 = 4;
         pEm->Timer3 = 4;
     }
@@ -1558,13 +1560,13 @@ static VOID Em33_Mv_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Spd_get(pEm, Kan, Seq, JOINT_FWD);
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
-        *(USHORT*)&pEm->Routine_2 = 2;
+        *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_COMBO_FINISH, RNO_INIT);
     }
 
     Add_speedXZ(pEm, 0);
     Em_seq_sound(pEm);
 
-    if (d0 = (*pEm->pNow_seq >> 16) & 7)
+    if (d0 = (MoveWord(pEm) >> EM33_SEQ_HIT_SFT) & 7)
     {
         if ((SCHAR)pEm->Timer2 != d0)
         {
@@ -1600,19 +1602,19 @@ static VOID Em33_Mv_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_FINISH_ROAR;
         SetMove(pEm, 6, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Snd_se_enem(11, pEm);
         break;
 
-    case 1:
+    case EM33_FINISH_ROAR:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_FINISH_WAIT;
             pEm->Timer0 = 31;
             SetMove(pEm, 0, 0, 63);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
@@ -1620,12 +1622,12 @@ static VOID Em33_Mv_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
         break;
 
-    case 2:
+    case EM33_FINISH_WAIT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
         if (--pEm->Timer0 == 0)
         {
-            pEm->Routine_1 = 2;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_WALK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             EF(pEm)->Status = 0;
             EF(pEm)->No_atck[0] = 60;
             Mv_kill_ck(pEm);
@@ -1646,8 +1648,8 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_CRIT_ROAR;
         SetMove(pEm, 6, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -1655,14 +1657,14 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Neck_flg |= NECK_FLG_DISABLE;
         break;
 
-    case 1:
+    case EM33_CRIT_ROAR:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_CRIT_STRIKE_SETUP;
             EF(pEm)->Em_keep = 0;
             if (Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x40))
             {
@@ -1672,27 +1674,27 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 2:
+    case EM33_CRIT_STRIKE_SETUP:
 
-        pEm->Routine_3 = 3;
+        pEm->Routine_3 = EM33_CRIT_STRIKE;
         SetMove(pEm, 11, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         break;
 
-    case 3:
+    case EM33_CRIT_STRIKE:
 
         pEm->Cdir_y += EF(pEm)->Em_keep;
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
             if (Arm_touch_ck(pEm, 4))
             {
                 if (pTg->Life < 20 && Cdir_ck(pEm, pTg) == 0)
                 {
-                    *(USHORT*)&pEm->Routine_2 = 1;
+                    *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_CRITICAL_KILL, RNO_INIT);
                     Snd_se_enem(4, pEm);
                     break;
                 }
@@ -1712,28 +1714,28 @@ static VOID Em33_Mv_critical00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        if (*pEm->pNow_seq & 0x20000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT2))
         {
-            pEm->Routine_3 = 4;
+            pEm->Routine_3 = EM33_CRIT_RECOVER_SETUP;
         }
 
         break;
 
-    case 4:
+    case EM33_CRIT_RECOVER_SETUP:
 
-        pEm->Routine_3 = 5;
+        pEm->Routine_3 = EM33_CRIT_RECOVER;
         SetMove(pEm, 12, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         break;
 
-    case 5:
+    case EM33_CRIT_RECOVER:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_1 = 2;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_WALK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             EF(pEm)->Status = 0;
             EF(pEm)->No_atck[0] = 60;
             Snd_se_enem(10, pEm);
@@ -1750,9 +1752,9 @@ static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register ULONG chr_type; // current sequence word
     register ULONG i;
 
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_KILL_STARTED;
         pTg = &G.Player;
 
         pEm->Be_flg |= EM_BE_DYING;
@@ -1764,7 +1766,7 @@ static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pTg->pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
         pTg->Damage_cnt |= DAMAGE_CNT_HOLD;
         Set_base_pos(pTg, Kan, Seq, JOINT_FWD);
-        pTg->Cdir_y = pEm->Cdir_y + 0x800;
+        pTg->Cdir_y = pEm->Cdir_y + ANGLE_180;
         pTg->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_OBJ_INTERACT);
 
         EF(pEm)->Core_rno0 = 1;
@@ -1780,14 +1782,14 @@ static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Spd_get(pEm, Kan, Seq, JOINT_FWD);
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
-        *(USHORT*)&pEm->Routine_2 = 2;
+        *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_CRITICAL_ROAR, RNO_INIT);
     }
 
     Add_speedXZ(pEm, 0);
     Em_seq_sound(pEm);
 
-    chr_type = *pEm->pNow_seq;
-    if (chr_type & 0x100000)
+    chr_type = MoveWord(pEm);
+    if (chr_type & EM33_SEQ_KILL_BLOOD6)
     {
         if ((0x5FFA >> (Rnd() & 15)) & 1)
         {
@@ -1800,7 +1802,7 @@ static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
 
-    if (chr_type & 0x400000)
+    if (chr_type & EM33_SEQ_KILL_TINT)
     {
         for (i = 14; i < 17; i++)
         {
@@ -1814,7 +1816,7 @@ static VOID Em33_Mv_critical10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
     }
 
-    if (chr_type & 0x200000)
+    if (chr_type & EM33_SEQ_KILL_BLOOD15)
     {
         Set_blood(pEm, 15, 1);
         Set_blood(pEm, 21, 1);
@@ -1832,25 +1834,25 @@ static VOID Em33_Mv_critical20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_ROAR_PLAY;
         SetMove(pEm, 6, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Snd_se_enem(10, pEm);
         break;
 
-    case 1:
+    case EM33_ROAR_PLAY:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_ROAR_HOLD;
             SetMove(pEm, 0, 0, 255);
         }
         Add_speedXZ(pEm, 0);
         break;
 
-    case 2:
+    case EM33_ROAR_HOLD:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 15);
     }
 }
@@ -1864,8 +1866,8 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_ASCEND_CROUCH;
         SetMove(pEm, 13, 0, 15);
         pEm->Spd_x = SquareRoot0((5000 - pEm->Pos_x) * (5000 - pEm->Pos_x) + (-16600 - pEm->Pos_z) * (-16600 - pEm->Pos_z)) / 17;
 
@@ -1876,13 +1878,13 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF(pEm)->Turn_rev = 0;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
 
-    case 1:
+    case EM33_ASCEND_CROUCH:
 
         Die_move_rot(pEm, 0x80);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_ASCEND_AIR;
             pEm->Timer3 = 0;
             pEm->Be_flg |= SC_AT;
             EF(pEm)->Jump_flg = 1;
@@ -1892,7 +1894,7 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:
+    case EM33_ASCEND_AIR:
 
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Timer3 == 0)
@@ -1907,7 +1909,7 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y += 80;
         if (pEm->Spd_y >= 0 && pEm->Pos_y >= -6000)
         {
-            *(USHORT*)&pEm->Routine_2 = 1;
+            *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_JUMP_ABOVE, RNO_INIT);
             pEm->Pos_x = 5000;
             pEm->Pos_y = -6000;
             pEm->Pos_z = -16600;
@@ -1923,15 +1925,15 @@ static VOID Em33_Mv_jump00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_3 == 0)
+    if (pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_ABOVE_STARTED;
         SetMove(pEm, 1, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         pEm->Timer0 = SquareRoot0((5000 - G.Player.Pos_x) * (5000 - G.Player.Pos_x) + (-16600 - G.Player.Pos_z) * (-16600 - G.Player.Pos_z)) >> 4;
 
-        pEm->Type |= EM_TYPE_SCE_FLG | 0x400;
+        pEm->Type |= EM_TYPE_SCE_FLG | TYPE_33_BIT10;
     }
 
     Spd_get(pEm, Kan, Seq, JOINT_FWD);
@@ -1939,7 +1941,7 @@ static VOID Em33_Mv_jump10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Timer0 -= abs(pEm->Spd_x);
     if (pEm->Timer0 < 0)
     {
-        *(USHORT*)&pEm->Routine_2 = 2;
+        *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_JUMP_DOWN, RNO_INIT);
     }
 }
 
@@ -1953,8 +1955,8 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM33_DROP_CROUCH;
 
         SetMove(pEm, 13, 0, 15);
         area = (SCHAR)down_dest_tbl[Guide_check(pTg->Pos_x, pTg->Pos_z)];
@@ -1971,18 +1973,18 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y = EF(pEm)->Em_keep;
         pEm->Be_flg |= EM_BE_FALLING;
 
-    case 1:
+    case EM33_DROP_CROUCH:
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM33_DROP_AIR;
             pEm->Timer3 = 0;
             Snd_se_enem(6, pEm);
         }
         break;
 
-    case 2:
+    case EM33_DROP_AIR:
 
         Add_speedXYZ(pEm, EF(pEm)->Em_keep - pEm->Cdir_y, 0);
         if (pEm->Timer3 == 0)
@@ -2002,12 +2004,12 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_x = 0;
             pEm->Cdir_y = Direction_ck(pEm->Pos_x, pEm->Pos_z, pTg->Pos_x, pTg->Pos_z);
 
-            pEm->Type &= (USHORT)~(EM_TYPE_SCE_FLG | 0x400);
+            pEm->Type &= (USHORT)~(EM_TYPE_SCE_FLG | TYPE_33_BIT10);
         }
 
         if (pEm->Pos_y + 200 >= pEm->Ground)
         {
-            pEm->Routine_3 = 3;
+            pEm->Routine_3 = EM33_DROP_LAND;
 
             SetMove(pEm, 14, 0, 3);
             pEm->Timer2 = 1;
@@ -2020,20 +2022,20 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->nFloor = 0;
             pEm->Timer3 = 0;
             pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-            pEm->Type &= (USHORT)~(EM_TYPE_SCE_FLG | 0x400);
+            pEm->Type &= (USHORT)~(EM_TYPE_SCE_FLG | TYPE_33_BIT10);
             Pad_vib_set1(8, 140, 0);
         }
 
         break;
 
-    case 3:
+    case EM33_DROP_LAND:
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
         {
             EF(pEm)->Jump_flg = 0;
 
-            pEm->Routine_1 = 2;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_WALK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
 
             EF(pEm)->No_jump = 60;
             if ((0x57EA >> (Rnd() & 15)) & 1)
@@ -2045,7 +2047,7 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         Em_seq_sound(pEm);
 
-        if ((*pEm->pNow_seq & 0x10000) && *(SCHAR*)&pEm->Timer2 == 0)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT) && *(SCHAR*)&pEm->Timer2 == 0)
         {
             if (Arm_atck_ck(pEm, 0))
             {
@@ -2056,7 +2058,7 @@ static VOID Em33_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        if (*pEm->pNow_seq & 0x8000000)
+        if (MoveFlag(pEm, SEQ_EM_SE))
         {
             EF(pEm)->Yure_type = STAT_QUAKE_LARGE_NO;
             EF(pEm)->Yure_time = 7;
@@ -2111,8 +2113,8 @@ static VOID Mv_jump_ck(ENEMY_WORK* pEm)
         {
             if ((0x1A0 >> (Rnd() & 15)) & 1)
             {
-                pEm->Routine_1 = 7;
-                *(USHORT*)&pEm->Routine_2 = 0;
+                pEm->Routine_1 = EM33_R1_JUMP;
+                *(USHORT*)&pEm->Routine_2 = RNO_INIT;
             }
         }
     }
@@ -2122,40 +2124,40 @@ static VOID Em33_Mv_yoro(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_YORO_STAGGER;
         SetMove(pEm, 4, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Snd_se_enem(10, pEm);
         break;
 
-    case 1:
+    case EM33_YORO_STAGGER:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
             pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
             if (jump_ck_main(pEm, 1) == 0)
             {
                 EF(pEm)->No_yoro = 0;
-                *(ULONG*)&pEm->Routine_0 = 0x701;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_JUMP, RNO_INIT);
             }
             else
             {
-                *(USHORT*)&pEm->Routine_2 = 2;
+                *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM33_YORO_RECOVER, RNO_INIT);
             }
         }
 
         Add_speedXZ(pEm, 0);
         break;
 
-    case 2:
+    case EM33_YORO_RECOVER:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            *(ULONG*)&pEm->Routine_0 = 0x201;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_WALK, RNO_INIT);
             EF(pEm)->No_yoro = 0;
         }
         Add_speedXZ(pEm, 0);
@@ -2164,9 +2166,9 @@ static VOID Em33_Mv_yoro(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Mv_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_IKAKU_LOOP;
 
         EF(pEm)->Status = 2;
         SetMove(pEm, 6, 0, 15);
@@ -2180,7 +2182,7 @@ static VOID Em33_Mv_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
             pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-            *(ULONG*)&pEm->Routine_0 = 0x201;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_WALK, RNO_INIT);
             EF(pEm)->No_yoro = 0;
         }
         Add_speedXZ(pEm, 0);
@@ -2189,7 +2191,7 @@ static VOID Em33_Mv_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
         Em33_dmg_nml00(pEm, Kan, Seq);
     }
@@ -2235,7 +2237,7 @@ static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (G.Player.Life < 20 || pFp->Jump_flg || pFp->No_yoro)
     {
-        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_stk << 24) + ((pFp->Rno2_stk << 16) + (pFp->Rno1_stk << 8) + 1);
+        *(ULONG*)&pEm->Routine_0 = (pFp->Rno3_stk << 24) + ((pFp->Rno2_stk << 16) + (pFp->Rno1_stk << 8) + EM_R0_MOVE);
         Em33_Move(pEm, Kan, Seq);
         return;
     }
@@ -2249,7 +2251,7 @@ static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF(pEm)->Turn_on = 0;
             EF(pEm)->Dmg_stk = 40;
             EF(pEm)->No_yoro = 1;
-            *(ULONG*)&pEm->Routine_0 = 0x801;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_YORO, RNO_INIT);
             pEm->Spd_x = EF(pEm)->Spdx_stk;
             pEm->Spd_y = EF(pEm)->Spdy_stk;
             pEm->Spd_z = EF(pEm)->Spdz_stk;
@@ -2270,7 +2272,7 @@ static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if (EF(pEm)->Status == 0)
             {
                 EF(pEm)->No_yoro = 1;
-                *(ULONG*)&pEm->Routine_0 = 0x901;
+                *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_IKAKU, RNO_INIT);
                 pEm->Spd_x = EF(pEm)->Spdx_stk;
                 pEm->Spd_y = EF(pEm)->Spdy_stk;
                 pEm->Spd_z = EF(pEm)->Spdz_stk;
@@ -2281,7 +2283,7 @@ static VOID Em33_dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
     }
-    *(ULONG*)&pEm->Routine_0 = (EF(pEm)->Rno3_stk << 24) + ((EF(pEm)->Rno2_stk << 16) + (EF(pEm)->Rno1_stk << 8) + 1);
+    *(ULONG*)&pEm->Routine_0 = (EF(pEm)->Rno3_stk << 24) + ((EF(pEm)->Rno2_stk << 16) + (EF(pEm)->Rno1_stk << 8) + EM_R0_MOVE);
 
     Em33_Move(pEm, Kan, Seq);
 }
@@ -2292,7 +2294,7 @@ static VOID Em33_dmg_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
         pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-        *(ULONG*)&pEm->Routine_0 = 0x201;
+        *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM33_R1_WALK, RNO_INIT);
         EF(pEm)->Rno1_stk = pEm->Routine_1;
         EF(pEm)->Rno2_stk = pEm->Routine_2;
         EF(pEm)->Rno3_stk = pEm->Routine_3;
@@ -2348,7 +2350,7 @@ static VOID Em33_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     add =(pEm->Damage_no % 3) ? 4 : 0;
 
-    if (pEm->Routine_0 == 2)
+    if (pEm->Routine_0 == EM_R0_DAMAGE)
     {
         for (i = 0; i < 3; i++)
         {
@@ -2366,7 +2368,7 @@ static VOID Em33_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_dmg_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_0 == 2)
+    if (pEm->Routine_0 == EM_R0_DAMAGE)
     {
         EF(pEm)->Biri_cnt = 15;
         Set_blood(pEm, blood_rnd[(Rnd() & 3) + 8], 4);
@@ -2435,8 +2437,8 @@ static VOID Em33_magdmg(ENEMY_WORK* pEm)
 
         if (EF(pEm)->Mg_t0 == 1)
         {
-            EspCall(0x00, 2, 0, 0x17D0, Dir + 0x800, &GsIDMATRIX, &Sv0);
-            EspCall(0x00, 2, 0, 0xC18, Dir + 0x800, &GsIDMATRIX, &Sv0);
+            EspCall(0x00, 2, 0, 0x17D0, Dir + ANGLE_180, &GsIDMATRIX, &Sv0);
+            EspCall(0x00, 2, 0, 0xC18, Dir + ANGLE_180, &GsIDMATRIX, &Sv0);
         }
 
         EF(pEm)->Mg_t0++;
@@ -2480,10 +2482,10 @@ static LONG Die_move_rot(ENEMY_WORK* pEm, SHORT rot)
 {
     register SHORT d0; // signed angle left to the Em_keep heading
 
-    d0 = EF(pEm)->Em_keep - (pEm->Cdir_y & 0xFFF);
+    d0 = EF(pEm)->Em_keep - (pEm->Cdir_y & ANGLE_MASK);
     if (abs(d0) >= rot)
     {
-        if (abs(d0) >= 0x800)
+        if (abs(d0) >= ANGLE_180)
         {
             d0 = -d0;
         }
@@ -2500,13 +2502,13 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_DIE_STAGGER;
         SetMove(pEm, 4, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         EF(pEm)->Em_keep = esc_rot_tbl[Guide_check(pEm->Pos_x, pEm->Pos_z)];
-        pEm->Timer2 = (EF(pEm)->Em_keep & 0x3FF) != 0;
+        pEm->Timer2 = (EF(pEm)->Em_keep & (ANGLE_90 - 1)) != 0;
         pEm->Timer0 = 45;
         pEm->Timer3 = 2;
 
@@ -2517,12 +2519,12 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 1:
+    case EM33_DIE_STAGGER:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM33_DIE_RUN;
             SetMove(pEm, 2, 0, 15);
             Spd_get(pEm, Kan, Seq, JOINT_FWD);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2535,15 +2537,15 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 2:
+    case EM33_DIE_RUN:
 
         Die_move_rot(pEm, 16);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        d0 = EF(pEm)->Em_keep - (pEm->Cdir_y & 0xFFF);
-        if ((pEm->Sca_info & SCA_HIT_SOLID) && abs(d0) < 0x400)
+        d0 = EF(pEm)->Em_keep - (pEm->Cdir_y & ANGLE_MASK);
+        if ((pEm->Sca_info & SCA_HIT_SOLID) && abs(d0) < ANGLE_90)
         {
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM33_DIE_WALL;
             SetMove(pEm, 17, 0, 15);
             Spd_get(pEm, Kan, Seq, JOINT_FWD);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2554,31 +2556,31 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
         break;
 
-    case 3:
+    case EM33_DIE_WALL:
 
         Die_move_rot(pEm, 24);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_2 = 4;
+            pEm->Routine_2 = EM33_DIE_THRASH;
             SetMove(pEm, 18, 0, 15);
         }
         break;
 
-    case 4:
+    case EM33_DIE_THRASH:
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
             pEm->Hokan_flg = 15;
         }
 
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
             if (--pEm->Timer3 == 0)
             {
-                pEm->Routine_2 = 5;
+                pEm->Routine_2 = EM33_DIE_PRE_JUMP;
                 pEm->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_OBJ_INTERACT);
                 SetMove(pEm, 19, 0, 15);
             }
@@ -2586,13 +2588,13 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 5:
+    case EM33_DIE_PRE_JUMP:
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_2 = 6;
+            pEm->Routine_2 = EM33_DIE_JUMP;
             pEm->Timer3 = 0;
             pEm->Spd_x = 220;
             pEm->Spd_y = -1000;
@@ -2602,7 +2604,7 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 6:
+    case EM33_DIE_JUMP:
 
         if (pEm->Timer3 == 0)
         {
@@ -2622,7 +2624,7 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         if (pEm->Spd_y > 0 && d0 < pEm->Pos_y)
         {
-            pEm->Routine_2 = 7;
+            pEm->Routine_2 = EM33_DIE_HANG;
             pEm->Pos_y = d0;
             SetMove(pEm, 15, 0, 1);
             Snd_se_enem(*(SCHAR*)&pEm->Timer2 ? 9 : 8, pEm);
@@ -2631,10 +2633,10 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 7:
+    case EM33_DIE_HANG:
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x800))
         {
-            pEm->Routine_2 = 8;
+            pEm->Routine_2 = EM33_DIE_RISE_START;
             pEm->Spd_y = -900;
             SetMove(pEm, 20, 0, 3);
             Snd_se_enem(6, pEm);
@@ -2642,42 +2644,42 @@ static VOID Em33_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 8:
+    case EM33_DIE_RISE_START:
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
         Add_speedXYZ(pEm, 0, 0);
         pEm->Spd_y += 160;
         if (pEm->Spd_y >= 0)
         {
-            pEm->Routine_2 = 9;
+            pEm->Routine_2 = EM33_DIE_RISE_END;
             Snd_se_enem(14, pEm);
         }
         break;
 
-    case 9:
+    case EM33_DIE_RISE_END:
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
         {
-            pEm->Routine_2 = 10;
+            pEm->Routine_2 = EM33_DIE_DRAG_UP;
         }
 
         break;
 
-    case 10:
+    case EM33_DIE_DRAG_UP:
 
         pEm->Pos_y -= 180;
         if (pEm->Pos_y < -13000)
         {
-            pEm->Routine_2 = 11;
+            pEm->Routine_2 = EM33_DIE_GONE;
         }
 
         break;
 
-    case 11:
-        pEm->Routine_2 = 12;
+    case EM33_DIE_GONE:
+        pEm->Routine_2 = EM33_DIE_DONE;
     }
 
-    if (pEm->Routine_2 < 12)
+    if (pEm->Routine_2 < EM33_DIE_DONE)
     {
         if (EF(pEm)->Jump_flg == 0)
         {
@@ -2711,9 +2713,9 @@ static VOID Em33_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_CEILING_WAIT;
         pEm->Sce_free1 = 0;
         SetMove(pEm, 16, 19, 15);
         EF(pEm)->Core_rno0 = 1;
@@ -2725,8 +2727,8 @@ static VOID Em33_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Sce_free0 == 1)
     {
-        pEm->Routine_1 = 1;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_WAIT;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
     }
 }
 
@@ -2734,14 +2736,14 @@ static VOID Em33_sce10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_SCE_DROP_FALL;
         pEm->Spd_x = pEm->Spd_z = 0;
         pEm->Spd_y = 750;
         pEm->Timer3 = 0;
         pEm->Be_flg &= ~KAGE_MASK;
 
-    case 1:
+    case EM33_SCE_DROP_FALL:
 
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Pos_y + 950 >= pEm->Ground && pEm->Timer3 == 0)
@@ -2754,7 +2756,7 @@ static VOID Em33_sce10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Pos_y + 200 >= pEm->Ground)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM33_SCE_DROP_LANDED;
             pEm->Pos_y = pEm->Ground;
             SetMove(pEm, 14, 0, 0);
             JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2762,22 +2764,22 @@ static VOID Em33_sce10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         break;
 
-    case 2:
+    case EM33_SCE_DROP_LANDED:
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM33_SCE_DROP_WAIT;
             SetMove(pEm, 0, 0, 15);
         }
         break;
 
-    case 3:
+    case EM33_SCE_DROP_WAIT:
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         if (pEm->Sce_free0 == 2)
         {
-            pEm->Routine_1 = 2;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_WALK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         }
     }
     Em33_Yure_ck(pEm);
@@ -2787,9 +2789,9 @@ static VOID Em33_sce20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register ULONG d0; // the part after touch_tbl entry 0's part
 
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_SCE_SWIPE_LOOP;
         SetMove(pEm, 7, 0, 15);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2800,16 +2802,16 @@ static VOID Em33_sce20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Spd_get(pEm, Kan, Seq, JOINT_FWD);
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
     {
-        pEm->Routine_1 = 3;
-        *(USHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM33_R1_TURN;
+        *(USHORT*)&pEm->Routine_2 = RNO_INIT;
     }
 
     Add_speedXZ(pEm, 0);
     Em_seq_sound(pEm);
 
-    if ((*pEm->pNow_seq & 0x10000) && pEm->Routine_3 == 0)
+    if (MoveFlag(pEm, EM33_SEQ_EVENT) && pEm->Routine_3 == RNO_INIT)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM33_SCE_SWIPE_SE;
         Snd_se_enem(3, pEm);
         pEm->Timer3 = 15;
     }
@@ -2828,34 +2830,34 @@ static VOID Em33_sce30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_SCE_LEAP_WAIT;
         SetMove(pEm, 0, 0, 15);
         pEm->Spd_y = -750;
 
-    case 1:
+    case EM33_SCE_LEAP_WAIT:
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         if (pEm->Sce_free0 == 3)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM33_SCE_LEAP_CROUCH;
             SetMove(pEm, 13, 0, 15);
         }
         break;
 
-    case 2:
+    case EM33_SCE_LEAP_CROUCH:
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
-        if (*pEm->pNow_seq & 0x10000)
+        if (MoveFlag(pEm, EM33_SEQ_EVENT))
         {
-            pEm->Routine_2 = 3;
+            pEm->Routine_2 = EM33_SCE_LEAP_AIR;
             pEm->Timer3 = 0;
             EF(pEm)->Jump_flg = 1;
             Snd_se_enem(6, pEm);
         }
         break;
 
-    case 3:
+    case EM33_SCE_LEAP_AIR:
 
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Timer3 == 0)
@@ -2869,8 +2871,8 @@ static VOID Em33_sce30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Pos_y < -9000)
         {
-            pEm->Routine_1 = 4;
-            *(USHORT*)&pEm->Routine_2 = 0;
+            pEm->Routine_1 = EM33_R1_ATCK;
+            *(USHORT*)&pEm->Routine_2 = RNO_INIT;
         }
     }
     Em33_Yure_ck(pEm);
@@ -2878,9 +2880,9 @@ static VOID Em33_sce30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em33_sce40(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_ABOVE_WAIT;
         SetMove(pEm, 0, 0, 15);
     }
 
@@ -2902,16 +2904,16 @@ static VOID Em33_pldmg_push(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM33_PLDM_LOOP;
         dir = pEm->Routine_1;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
         SetMove(pEm, dir + 3, 0, 15);
         pEm->Spd_x = 600;
         pEm->Spd_y = pEm->Spd_z = 0;
-        if (dir == 0)
+        if (dir == EM33_PLDM_PUSH)
         {
-            pEm->Timer0 = 0x800;
+            pEm->Timer0 = ANGLE_180;
         }
         else
         {
@@ -2920,13 +2922,13 @@ static VOID Em33_pldmg_push(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         SoundEffect(SE_BANK_CORE, SOUND_CORE_PL1 + (dir & 1), SE_3D, &pEm->Pos_x);
 
-    case 1:
+    case EM33_PLDM_LOOP:
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
             pEm->Neck_flg &= ~NECK_FLG_DISABLE;
             pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-            *(ULONG*)&pEm->Routine_0 = 1;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
         }
 
         Add_speedXZ(pEm, pEm->Timer0 - pEm->Cdir_y);
@@ -2948,9 +2950,9 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Kan = (ULONG)pEm->pKan_t_ptr;
     Seq = (ULONG)pEm->pSeq_t_ptr;
 
-    if (pEm->Routine_2 == 0)
+    if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM33_PLDM_LOOP;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
         SetMove(pEm, pEm->Routine_1 + 1, 0, 15);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2962,13 +2964,13 @@ static VOID Em33_pldmg_combo1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Neck_flg &= ~NECK_FLG_DISABLE;
             pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
-            *(ULONG*)&pEm->Routine_0 = 1;
+            *(ULONG*)&pEm->Routine_0 = SetActorState(PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
             return;
         }
     }
 
     pG3 = (ENEMY_WORK*)pEm->pEnemy_ptr;
-    d0 = (*pG3->pNow_seq >> 20) & 0xF;
+    d0 = (MoveWord(pG3) >> EM33_SEQ_CATCH_SFT) & 0xF;
     if (d0)
     {
         pP_ptr = &pG3->pSin_parts_ptr[catch_parts_tbl[d0 - 1]];
@@ -2989,8 +2991,8 @@ VOID Pldie_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_1)
     {
-    case 0:
-        pEm->Routine_1 = 1;
+    case EM33_PLDIE_START:
+        pEm->Routine_1 = EM33_PLDIE_PLAY;
         pEm->Neck_flg |= NECK_FLG_DISABLE;
         pEm->Life = -1;
         SetMove(pEm, 6, pTg->Move_cnt - 1, 15);
@@ -3013,42 +3015,42 @@ VOID Pldie_Em133(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Pad_vib_set1(8, 250, 110);
         Pad_vib_fade_set(60, 250, 0, 118);
 
-    case 1:
-        pEm->Cdir_y += 0x800;
+    case EM33_PLDIE_PLAY:
+        pEm->Cdir_y += ANGLE_180;
         Null_pos_set(pEm, Kan, Seq, JOINT_FWD);
-        pEm->Cdir_y -= 0x800;
+        pEm->Cdir_y -= ANGLE_180;
         pEm->Routine_1 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
     }
 
-    chr_type = *pEm->pNow_seq;
-    if (chr_type & 0x10000)
+    chr_type = MoveWord(pEm);
+    if (chr_type & EM33_SEQ_EVENT)
     {
         Set_blood(pEm, 8, 0);
         pP_ptr = &pEm->pSin_parts_ptr[8];
-        pP_ptr->Be_flg &= ~1;
+        pP_ptr->Be_flg &= ~PARTS_BE_PRESENT;
         if (pEm->Id & 1)
         {
             for (i = 15; i < 19; i++)
             {
                 pP_ptr = &pEm->pSin_parts_ptr[i];
-                pP_ptr->Be_flg &= ~1;
+                pP_ptr->Be_flg &= ~PARTS_BE_PRESENT;
             }
         }
 
         pP_ptr = pEm->pSin_parts_ptr;
-        pP_ptr->Be_flg |= 0x80;
-        PartsColor(pP_ptr)->Color1 = 0x40;
-        PartsColor(pP_ptr)->Color2 = 0x101020;
+        pP_ptr->Be_flg |= PARTS_BE_COLOR_PLUS;
+        PartsColor(pP_ptr)->Color1 = RGB(64, 0, 0);
+        PartsColor(pP_ptr)->Color2 = RGB(32, 16, 16);
 
         pP_ptr = &pEm->pSin_parts_ptr[9];
-        pP_ptr->Be_flg |= 0x80;
-        PartsColor(pP_ptr)->Color1 = 0x40;
-        PartsColor(pP_ptr)->Color2 = 0x101020;
+        pP_ptr->Be_flg |= PARTS_BE_COLOR_PLUS;
+        PartsColor(pP_ptr)->Color1 = RGB(64, 0, 0);
+        PartsColor(pP_ptr)->Color2 = RGB(32, 16, 16);
 
         pP_ptr = &pEm->pSin_parts_ptr[13];
-        pP_ptr->Be_flg |= 0x80;
-        PartsColor(pP_ptr)->Color1 = 0x40;
-        PartsColor(pP_ptr)->Color2 = 0x101020;
+        pP_ptr->Be_flg |= PARTS_BE_COLOR_PLUS;
+        PartsColor(pP_ptr)->Color1 = RGB(64, 0, 0);
+        PartsColor(pP_ptr)->Color2 = RGB(32, 16, 16);
     }
 }
 
@@ -3310,8 +3312,8 @@ static VOID Em33_Pl_to_dmg(UCHAR dir)
 
     pPl->Routine_0 = PL_R0_DAMAGE;
     pPl->Routine_1 = dir + PL_R1_DM_STAGGER_0;
-    pPl->Routine_2 = 0;
-    pPl->Routine_3 = 0;
+    pPl->Routine_2 = RNO_INIT;
+    pPl->Routine_3 = RNO_INIT;
 }
 
 static VOID Em33_Pl_to_dmg2(ENEMY_WORK* pEm, UCHAR Type, UCHAR Dir)
@@ -3331,8 +3333,8 @@ static VOID Em33_Pl_to_die(VOID)
 
     pPl->Routine_0 = PL_R0_DIE;
     pPl->Routine_1 = PL_R1_DIE;
-    pPl->Routine_2 = 0;
-    pPl->Routine_3 = 0;
+    pPl->Routine_2 = RNO_INIT;
+    pPl->Routine_3 = RNO_INIT;
 }
 
 static LONG Arm_touch_ck(ENEMY_WORK* pEm, ULONG Type)
@@ -3373,7 +3375,7 @@ static LONG Arm_atck_ck(ENEMY_WORK* pEm, ULONG Type)
 
             if (EF(pEm)->Jump_flg == 0)
             {
-                Em33_Pl_to_dmg2(pEm, 0, Cdir_ck(pEm, pPl));
+                Em33_Pl_to_dmg2(pEm, EM33_PLDM_PUSH, Cdir_ck(pEm, pPl));
             }
             else
             {
@@ -3402,11 +3404,11 @@ static LONG Combo_atck_ck(ENEMY_WORK* pEm, ULONG Type)
             pPl = &G.Player;
             if (Type)
             {
-                Em33_Pl_to_dmg2(pEm, 2, Cdir_ck(pEm, pPl));
+                Em33_Pl_to_dmg2(pEm, EM33_PLDM_COMBO, Cdir_ck(pEm, pPl));
             }
             else
             {
-                Em33_Pl_to_dmg(Cdir_ck(pEm, pPl) + 2);
+                Em33_Pl_to_dmg(Cdir_ck(pEm, pPl) + (PL_R1_DM_KNOCKBACK - PL_R1_DM_STAGGER_0));
             }
             Pad_vib_set0(8, 0);
             Pad_vib_set1(8, 250, 4);

@@ -25,6 +25,20 @@
 #define BLOOD_ID_ON_PART    (1 << 7)    // blood-effect table row Id (EM20, EM25, EM2E, EM33, EM3A): spawn on the part matrix, not at a world position
 #define BLOOD_ID_MASK       0x7F        // blood-effect row Id: effect id
 
+#define AT_EM_BIT(no)       (0x8000 >> (no))                // At_em_flg bit of G.pEnemy[no]
+#define AT_EM_PL            AT_EM_BIT(0)                    // At_em_flg: pushed by the player (slot 0)
+#define AtEm(pEm, mask)     ((pEm)->At_em_flg & (mask))     // At_em_flg bits of pEm in mask
+
+#define L_SPL_DIST_MASK     0x3FFFFFFF                          // L_spl bits 0-29: XZ distance to the sub-player
+#define L_SPL_RANK_MASK     0xC0000000                          // bits 30-31: rank among the 3 nearest visible live enemies, 0 unranked
+#define L_SPL_RANK1         0x40000000                          // nearest to the sub-player
+#define L_SPL_RANK2         0x80000000                          // second nearest
+#define L_SPL_RANK3         0xC0000000                          // third nearest
+#define SplDist(pEm)        ((pEm)->L_spl & L_SPL_DIST_MASK)    // distance to the sub-player
+#define SplRank(pEm)        ((pEm)->L_spl & L_SPL_RANK_MASK)    // L_SPL_RANK1..3, 0 unranked
+
+#define PartsNeck(pParts)   ((PARTS_NECK_FREE_WORK*)(pParts)->Free)  // the neck or hair-spring angles of a part (PARTS_W.Free)
+
 typedef struct PARTS_NECK_FREE_WORK
 {
     SHORT N_rot_y;       // y turn offset: added to Cdir_y by Rot_neck, to Cdir_z by Kami_rot05
@@ -80,7 +94,7 @@ typedef struct ENEMY_WORK
     UCHAR At_sce_no;                // attached AOT scene id
     UCHAR Work_no;                  // work number; Set_enemy_work stores its slot-scan countdown, not the G.pEnemy index
     UCHAR At_em_no;                 // Work_no of the enemy whose Oba check last hit this one, 0xFF none
-    USHORT At_em_flg;               // set by Oba_ck_em2: bit 0x8000 >> G.pEnemy index for each work that pushed this one
+    USHORT At_em_flg;               // set by Oba_ck_em2: AT_EM_BIT(no) for each G.pEnemy work that pushed this one
     ULONG Attribute;                // MODEL_WORK attribute flags; the struct is cast to MODEL_WORK* from here
     ULONG* pTmd;                    // GT3 TMD header
     ULONG* pPacket;                 // GT3 primitive packet buffer
@@ -149,7 +163,7 @@ typedef struct ENEMY_WORK
     SHORT Neck_point_y;             // neck target point y; a target angle under the two TURN_AWAY modes
     SHORT Neck_point_z;             // neck target point z; a set-up flag under the two TURN_AWAY modes
     SHORT Size;                     // model scale, applied by Joint_trans2 while EM_BE_JOINT_EXTRA is set
-    ULONG* pNow_seq;                // current sequence data
+    ULONG* pNow_seq;                // current Seq frame word (MoveFlag), bits in FLAG\FLAG_ANIM.H
     ULONG* pSeq_t_ptr;              // Seq table of the current motion
     ULONG* pSub0_kan_t_ptr;         // sub-motion 0 Kan table
     ULONG* pSub0_seq_t_ptr;         // sub-motion 0 Seq table
@@ -181,10 +195,10 @@ typedef struct ENEMY_WORK
     USHORT Damage_flg;              // low byte: DAMAGE_FLG_* hit-angle class; high byte: the caller's hit_flg payload
     UCHAR Damage_no;                // current damage reaction number
     UCHAR Damage_cnt;               // see DAMAGE_CNT_*; weapon hit checks skip the work while nonzero
-    SHORT Sce_free0;                // script scratch word 0
-    SHORT Sce_free1;                // script scratch word 1
-    SHORT Sce_free2;                // script scratch word 2
-    SHORT Sce_free3;                // script scratch word 3
+    SHORT Sce_free0;                // script word 0; scripted moves: Cdir_y step per motion frame, turn rate of walk/run/back/turn; else per overlay
+    SHORT Sce_free1;                // script word 1; scripted moves: added to Cdir_y when the motion ends; else per overlay
+    SHORT Sce_free2;                // script word 2; Plc_dest: Root_ck target x; else per overlay
+    SHORT Sce_free3;                // script word 3; Plc_dest: Root_ck target z; else per overlay
     SHORT Spl_flg;                  // only ever cleared
     SHORT Parts0_pos_y;             // 4.12 scale JOINT.C applies to the motion's root y position
     struct SCA_DATA* pT_xz;         // not accessed by name
@@ -194,7 +208,7 @@ typedef struct ENEMY_WORK
     UCHAR Attw_seq_no;              // attack-work sequence number
     SHORT Eff_at_r;                 // extra target radius; a quarter widens a weapon's attack box (PL_WEP.C)
     ULONG L_pl;                     // XZ distance to the player
-    ULONG L_spl;                    // XZ distance to the sub-player; SPL_AUTO.C marks the 3 nearest visible live enemies (1-3) in bits 30-31
+    ULONG L_spl;                    // SplDist and SplRank; SPL_AUTO.C sets L_SPL_RANK1..3
     SHORT Dir_spl;                  // direction to the sub-player
     CHAR Se_type;                   // sound type, copied from the placement's Sound_flg
     UCHAR Area_no;                  // not accessed by name
@@ -206,7 +220,7 @@ typedef struct ENEMY_WORK
     SHORT Spd_base_y;               // base movement speed y
     SHORT Spd_base_z;               // base movement speed z
     SHORT Kage_ofs;                 // player shadow offset along the facing (GAME.C)
-    ULONG Free[12];                 // overlay work: its EMxx_FREE struct starts at Free[1]; Free[0] is not used by the enemy overlays
+    ULONG Free[12];                 // overlay work: its EMxx_FREE struct starts at Free[1]; partner: SplClimbDir is Free[0], SPL_FREE starts at Free[1]
     UCHAR Stride_pad[4];            // pads the struct to 0x248, the slot size in the enemy-work region; never read
 } ENEMY_WORK;
 
@@ -619,7 +633,7 @@ UCHAR Cdir_ck(ENEMY_WORK* pEm, ENEMY_WORK* pT);
     pEm    enemy work
     pT     enemy work to compare
  */
-UCHAR Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT);
+INT Cdir_ck2(ENEMY_WORK* pEm, ENEMY_WORK* pT);
 
 /*
     tests whether G.Key_trg has any of the aim, run, aim-fire or direction key
@@ -672,7 +686,7 @@ VOID Null_pos_set(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG R_flg);
 /*
     reads the null-point vector of the Kan/Seq frame selected by G.pEm's Move_no
     and Move_cnt (counted from the end of the sequence when R_flg is JOINT_REV),
-    skipping entries flagged 0x8000
+    skipping words flagged SEQ_NULL_SKIP
 
     pSv      receives the vector
     R_flg    JOINT_FWD or JOINT_REV
@@ -707,8 +721,8 @@ UCHAR Rnd(VOID);
 #endif
 
 /*
-    plays the enemy sound numbered by the top four bits of pEm's current sequence
-    word when its bit 27 (0x8000000) is set
+    plays the enemy sound MoveEmSeNo of pEm's current frame word when its
+    SEQ_EM_SE bit is set
 
     pEm    enemy work
  */

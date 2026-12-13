@@ -70,7 +70,7 @@
 #define EMD_47  0x47  // Annette Birkin
 #define EMD_48  0x48  // Chief Irons
 #define EMD_49  0x49  // Annette Birkin; alternate model
-#define EMD_4A  0x4A  // zombie; special model
+#define EMD_4A  0x4A  // zombie; special model; room 202's event turns it into EMD_1E (Member_set MEMBER_ID)
 #define EMD_4B  0x4B  // Annette Birkin; dying
 #define EMD_4C  0x4C  // unused
 #define EMD_4D  0x4D  // unused

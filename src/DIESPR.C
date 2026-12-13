@@ -11,6 +11,7 @@
 
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include "VIDEO.H"
 #include <INLINE_C.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -75,7 +76,7 @@ VOID Die_spr_init(VOID)
 VOID Die_spr_move(VOID)
 {
     Set_view(Camera.View_p, Camera.View_r);
-    SetGeomScreen(208);
+    SetGeomScreen(PROJ_DEF);
     gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
     gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
     (*pDie_spr_tbl[pDiespr->Rno])();
@@ -180,7 +181,7 @@ VOID Die_blood_move_init(VOID)
                     SetPolyFT4(pBlood);
                     pBlood->tpage = 0x95;
                     pBlood->clut = 0x7FC0;
-                    *(ULONG*)&pBlood->r0 = 0x2C000000;
+                    *(ULONG*)&pBlood->r0 = FT4_CODE;
                     // ternaries, not an assign followed by an override
                     Tx = (Ctr1 == 7) ? 0x1F : 0x20;
                     Ty = (Ctr2 == 15) ? 7 : 8;
@@ -311,7 +312,7 @@ VOID Die_spr_move_main(VOID)
             pPgt4->r3 = b;
             pPgt4_u->r3 = b;
 
-            AddPrim(G.pOt0 + 5, pPgt4);
+            AddPrim(G.pOt0 + OT_DIE_SPR, pPgt4);
             pPgt4++;
             pPgt4_u++;
         }
@@ -359,7 +360,7 @@ VOID Die_spr_move_hold(VOID)
         }
     }
 
-    // project the 256 quads of Pgt4[Cbuf_id] and add them to G.pOt0 + 5
+    // project the 256 quads of Pgt4[Cbuf_id] and add them to G.pOt0 + OT_DIE_SPR
     for (Ctr2 = 0; Ctr2 < 16; Ctr2++)
     {
         for (Ctr1 = 0; Ctr1 < 16; Ctr1++)
@@ -375,7 +376,7 @@ VOID Die_spr_move_hold(VOID)
             gte_ldv0(&p3);
             gte_rtps();
             gte_stsxy((LONG*)&pPgt4->x3);
-            AddPrim(G.pOt0 + 5, pPgt4);
+            AddPrim(G.pOt0 + OT_DIE_SPR, pPgt4);
             pPgt4++;
         }
     }
@@ -470,7 +471,7 @@ VOID Die_spr_move_erase(VOID)
             }
             pPgt4->r3 = b;
 
-            AddPrim(G.pOt0 + 5, pPgt4);
+            AddPrim(G.pOt0 + OT_DIE_SPR, pPgt4);
             pPgt4++;
         }
     }
@@ -668,7 +669,7 @@ VOID Die_blood_move_main(VOID)
                             }
                         }
                         gte_stsxy((LONG*)&pBlood->x3);
-                        AddPrim(G.pOt0 + 6, pBlood);
+                        AddPrim(G.pOt0 + OT_BLOOD, pBlood);
                     }
                     pBlood++;
                 }
@@ -698,32 +699,32 @@ VOID Die_spr_load(VOID)
     switch (die_type)
     {
     case PLD_00:
-        Cd_read(DIED00_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED00.DIE");
         break;
     case PLD_01:
     case PLD_03:
     case PLD_05:
     case PLD_07:
     case PLD_09:
-        Cd_read(DIED01_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED01.DIE");
+        Cd_read(DIED01_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED01.DIE");
         break;
     case PLD_0E:
-        Cd_read(DIED0E_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0E.DIE");
+        Cd_read(DIED0E_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED0E.DIE");
         break;
     case PLD_0F:
-        Cd_read(DIED0F_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0F.DIE");
+        Cd_read(DIED0F_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED0F.DIE");
         break;
     case PLD_0C:
-        Cd_read(DIED0C_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0C.DIE");
+        Cd_read(DIED0C_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED0C.DIE");
         break;
     case PLD_0D:
-        Cd_read(DIED0D_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0D.DIE");
+        Cd_read(DIED0D_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED0D.DIE");
         break;
     case PLD_0B:
-        Cd_read(DIED0B_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED0B.DIE");
+        Cd_read(DIED0B_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED0B.DIE");
         break;
     default:
-        Cd_read(DIED00_DIE, DIE_FILE_BUF, 1, (UCHAR*)"DIED00.DIE");
+        Cd_read(DIED00_DIE, DIE_FILE_BUF, CD_READ_TASK, (UCHAR*)"DIED00.DIE");
         break;
     }
 }

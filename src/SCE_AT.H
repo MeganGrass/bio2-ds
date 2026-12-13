@@ -69,7 +69,7 @@ ULONG Nothing(VOID* pAot);
     AOT 0x01 door: start the door demo when the door needs no key or is unlocked; otherwise
     unlock it (without entering) when it opens from this side or the player has the key, or
     show the locked message. does nothing while the player stands on an object model, and only
-    shows message 8 while a live partner has bit 0x2000 set in Free[2]
+    shows message 8 while a live partner has SPL_FLG_LEFT_BEHIND set (SplFree Move_flg)
 
     pAot        IN_DOOR_WORK of the door
  */
@@ -187,7 +187,7 @@ ULONG Sce_Hikidashi(VOID* pAot);
 
 /*
     front function of Sce_Hikidashi: SCE_HIKIDASHI_ASK and SCE_HIKIDASHI_ANSWER ask whether to
-    use the key and consume it (nothing is consumed when Item_work[10] holds item 48). the
+    use the key and consume it (nothing is consumed when Item_work[ITEM_SLOT_PERSONAL] holds ITEM_48). the
     close-up starts at SCE_HIKIDASHI_CLOSEUP and counts down to SCE_HIKIDASHI_TAKE, which opens
     the status screen on the item inside; SCE_HIKIDASHI_CLOSE waits for it to close, then
     unlocks the camera and clears OM_ENABLED and OM_FORCE_DRAW in the drawer model's Be_flg
@@ -220,7 +220,7 @@ LONG Water_ck(LONG Pos_x, LONG Pos_z);
 
 /*
     floor type (footstep sound) at a point on a floor, scanning the room's floor table
-    backwards; records with bit 7 of the floor field set are skipped
+    backwards; records with FLOOR_REC_OFF set in the floor field are skipped
 
     check_x     x of the point
     check_z     z of the point

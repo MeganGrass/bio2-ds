@@ -19,7 +19,7 @@
 #include "ROOM\ROOM.H"
 #include "STAGE\STAGE.H"
 
-// initial save data of a new game of Leon, scenario B (INIT_DATA_LEON_B): record 1 of INIT_TBL.DAT, members not listed are 0
+// initial save data of a new game of Leon, scenario B (SAV_DATA_LEON_B): record 1 of INIT_TBL.DAT, members not listed are 0
 SAVE_DATA Sav_leon_b =
 {
     {                                       // Card_head

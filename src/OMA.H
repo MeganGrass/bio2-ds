@@ -27,7 +27,7 @@ typedef struct OBJ_MODEL_WORK
     UCHAR Routine_1;                // box fall frame counter
     UCHAR Routine_2;                // cleared by Om_init
     UCHAR Routine_3;                // cleared by Om_init
-    UCHAR Id;                       // NORMAL_OM 0 normal, MIZU 1 water, OM_BOX 2 pushable box
+    UCHAR Id;                       // NORMAL_OM, MIZU or OM_BOX (SCE\SCE_OM.H), from the room script
     UCHAR Sc_id;                    // ENEMY_WORK.Sc_id slot
     UCHAR At_obj_no;                // set to 0xFF by Sce_work_clr_at
     UCHAR At_sce_no;                // set to 0xFF by Sce_work_clr_at
@@ -77,18 +77,21 @@ typedef struct OBJ_MODEL_WORK
     PARTS_W Parts;                  // part work of the bomb effect
 } OBJ_MODEL_WORK;
 
+#define OMA_CK_PUSH_EM      0   // Oma_ck_oba Flg: push the enemy or player out of the object
+#define OMA_CK_PUSH_OM      1   // push the object out of them
+#define OMA_CK_HIT_ONLY     2   // hit test only; nothing is moved or stored
+
 extern USHORT Up_add_Spl_tbl[32];
 extern SHORT Down_add_Spl_tbl[32];
 
 /*
     tests an enemy/player hit box against an object's box and pushes one out
-    of the other. on contact with Flg 0 or 1 also stores the object index in
+    of the other. on contact, except with OMA_CK_HIT_ONLY, also stores the object index in
     pEm->At_obj_no and pEm->Work_no in pOm->At_em_no
 
     pEm   enemy or player
     pOm   object
-    Flg   0 push the enemy out of the object, 1 push the object out of the
-          enemy, 2 hit test only
+    Flg   OMA_CK_*
     returns  1 on contact; 0 when there is none, pEm has EM_BE_OBJ_INTERACT
              or pOm has OM_NO_COLLISION
  */
@@ -130,9 +133,9 @@ ULONG Oma_pl_updown_ck(ULONG Id);
 
 /*
     sub-player / enemy climb-up and jump-down check, climb-up first. on
-    success sets Routine_1 (8 for the sub-player; otherwise 0x16/0x18 up,
-    0x17/0x19 down, the lower value when it was 4) and Routine_2 (0 up, 2
-    down), saves Cdir_y in Free and returns 1
+    success sets Routine_1 (PL_R1_MV_CLIMB for the sub-player; otherwise PL_R1_SCE_CLIMB_WALK/RUN up,
+    PL_R1_SCE_DROP_WALK/RUN down, the WALK value when it was DEST_WALK) and Routine_2 (PL_R2_CLIMB_UP or
+    down), saves Cdir_y in SplClimbDir and returns 1
 
     pEm  sub-player or enemy
     returns  1 when it starts to climb or jump, else 0

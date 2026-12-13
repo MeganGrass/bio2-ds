@@ -40,7 +40,7 @@ VOID St_init01(VOID)
 
     pSt = &St;
 
-    Cd_read(ITEMALL_PIX, (ULONG*)ST_ITEM_IMG, 0, (UCHAR*)"ITEM_ALL");
+    Cd_read(ITEMALL_PIX, (ULONG*)ST_ITEM_IMG, CD_READ_VSYNC, (UCHAR*)"ITEM_ALL");
     pSt->Main_rtn = ST_PHASE_MAIN;
     St.Sub_rtn0 = ST_BOX_ITEM;
 
@@ -789,11 +789,11 @@ VOID St_disp_itembox(VOID)
     lf2 = ST_PRIM_C;
     sp = ST_PRIM_D;
 
-    pOt = &G.Ot0[pG->Cbuf_id][2];
+    pOt = &G.Ot0[pG->Cbuf_id][OT_CURSOR];
 #ifdef LOCALE_JA_JP
-    pOt2 = &G.Ot0[pG->Cbuf_id][4];
+    pOt2 = &G.Ot0[pG->Cbuf_id][OT_EQUIP];
 #else
-    pOt2 = &G.Ot0[pG->Cbuf_id][6];
+    pOt2 = &G.Ot0[pG->Cbuf_id][OT_PANEL];
 #endif
     x = pSt->Ibox_pos_x;
     y = pSt->Ibox_pos_y;

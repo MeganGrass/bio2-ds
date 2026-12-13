@@ -165,7 +165,7 @@ UCHAR Esp_init_C(VOID)
         pEspmv[D0] = (ULONG*)-1;
     }
 
-    D0 = Cd_read(CORE00_ESP, (ULONG*)ESP_CORE_BUF, 1, (UCHAR*)"CORE00.ESP");
+    D0 = Cd_read(CORE00_ESP, (ULONG*)ESP_CORE_BUF, CD_READ_TASK, (UCHAR*)"CORE00.ESP");
 
     pCore_end = (ULONG*)ESP_CORE_BUF;
     pCore_end += D0 >> 2;

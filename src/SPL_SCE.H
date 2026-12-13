@@ -16,8 +16,13 @@
 
 #include "EM_SUB.H"
 
+#define SPL_SCE_TURN         1    // Routine_2 of the walk handlers: turning
+#define SPL_SCE_MOVE         2    // Routine_2 of the walk handlers: moving
+#define SPL_SCE_PLAY         1    // Routine_2 of the motion handlers: playing
+#define SPL_SCE_END          2    // Routine_2 after the end with SCE_FLG_LOOP_ON
+
 /*
-    Routine_0 4 handler: scripted movement by Routine_1 (DEST_*). for Ids below 0x10, sets
+    PL_R0_SCENARIO handler: scripted movement by Routine_1 (DEST_*). for Ids below 0x10, sets
     EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF when EM_TYPE_SCE_FLG is clear and, without
     EM_TYPE_ROOTCK_OFF, runs Root_ck toward Sce_free2/Sce_free3. Ids 0x10-0x1F replace Kan
     and Seq with their own tables. calls Spl_sce[Routine_1] unless SCE_FLG_HALF_SPEED and
@@ -65,7 +70,7 @@ static VOID Spl_sce03(register ENEMY_WORK* pEm);
 /*
     walk to Dest: turns to face it (Spl_sce_mv01), then moves at the Subpl_walk speed
     (Spl_sce_mv02), calling Oma_Spl_updown_ck. when under 100 away, sets Room_flg
-    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON stays in 4 at step 2
+    Set_flg_no and goes to Routine_1 DEST_IDLE, or with SCE_FLG_LOOP_ON stays in DEST_WALK at SPL_SCE_MOVE
 
     pEm       enemy to move
  */
@@ -73,7 +78,7 @@ static VOID Spl_sce04(register ENEMY_WORK* pEm);
 
 /*
     run to Dest: as Spl_sce04 with the Subpl_run speed, turning with motion 0 and moving
-    with motion 1; SCE_FLG_LOOP_ON stays in Routine_1 5
+    with motion 1; SCE_FLG_LOOP_ON stays in DEST_RUN
 
     pEm       enemy to move
  */
@@ -89,7 +94,7 @@ static VOID Spl_sce06(register ENEMY_WORK* pEm);
 /*
     back to Dest: sets a negative Subpl_back speed and motion 0, so Spl_sce_mv02 turns
     away from Dest and moves backwards toward it. arrival as Spl_sce04;
-    SCE_FLG_LOOP_ON stays in Routine_1 7
+    SCE_FLG_LOOP_ON stays in DEST_BACK
 
     pEm       enemy to move
     Kan       joint table address passed to Spl_sce_mv02
@@ -99,7 +104,7 @@ static VOID Spl_sce07(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 /*
     as Spl_sce07 with the Subpl_ato speed and motion 1; SCE_FLG_LOOP_ON stays in
-    Routine_1 8. the speed is stored as a word, so a nonzero value also sets Spd_y to -1
+    DEST_SBACK. the speed is stored as a word, so a nonzero value also sets Spd_y to -1
 
     pEm       enemy to move
     Kan       joint table address passed to Spl_sce_mv02
@@ -109,7 +114,7 @@ static VOID Spl_sce08(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 /*
     turn to face Dest with the walk motion; when Spl_sce_mv01 returns 1, sets Room_flg
-    Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON to 9 at step 2, which
+    Set_flg_no and goes to Routine_1 DEST_IDLE, or with SCE_FLG_LOOP_ON to DEST_TURN at SPL_SCE_END, which
     does nothing
 
     pEm       enemy to move
@@ -147,48 +152,50 @@ static VOID Spl_sce0c(register ENEMY_WORK* pEm);
 static VOID Spl_sce0d(register ENEMY_WORK* pEm);
 
 /*
-    empty handler for Routine_1 0x0E
+    empty handler for Spl_sce slot 14
  */
 static VOID Spl_sce_none0e(VOID);
 
 /*
-    empty handler for Routine_1 0x0F
+    empty handler for Spl_sce slot 15
  */
 static VOID Spl_sce_none0f(VOID);
 
 /*
-    empty handler for Routine_1 0x10
+    empty handler for Spl_sce slot 16
  */
 static VOID Spl_sce_none10(VOID);
 
 /*
-    empty handler for Routine_1 0x11
+    empty handler for Spl_sce slot 17
  */
 static VOID Spl_sce_none11(VOID);
 
 /*
-    entry 0x12: as Spl_sce04, but in place of Oma_Spl_updown_ck, when SCA_HIT_STAIRS is set
-    in the high half of Sca_info and Sca_hit_stairs returns nonzero, it returns without
-    moving; SCE_FLG_LOOP_ON stays in Routine_1 0x12
+    entry PLC_FORWARD_ALT: as Spl_sce04, but takes stairs in place of Oma_Spl_updown_ck.
+    when SCA_HIT_STAIRS is set in the high half of Sca_info and Sca_hit_stairs succeeds,
+    that call has set Routine_1 PL_R1_SCE_STAIRS, and it returns without walking on; the
+    stair walk ends by setting the Set_flg_no Room_flg and going to DEST_IDLE.
+    SCE_FLG_LOOP_ON stays in Routine_1 PLC_FORWARD_ALT
 
     pEm       enemy to move
  */
 static VOID Spl_sce0e(register ENEMY_WORK* pEm);
 
 /*
-    empty handler for Routine_1 0x13
+    empty handler for Spl_sce slot 19
  */
 static VOID Spl_sce_none13(VOID);
 
 /*
-    empty handler for Routine_1 0x14
+    empty handler for DEST_STOP
  */
 static VOID Spl_sce_none14(VOID);
 
 /*
     entry 0x15: turns to the heading in Dest_x with the walk motion (Spl_sce_mv03); when
-    done, sets Room_flg Set_flg_no and goes to Routine_1 6, or with SCE_FLG_LOOP_ON to
-    0x15 at step 2, which does nothing
+    done, sets Room_flg Set_flg_no and goes to Routine_1 DEST_IDLE, or with SCE_FLG_LOOP_ON to
+    DEST_DIR at SPL_SCE_END, which does nothing
 
     pEm       enemy to move
  */
@@ -214,7 +221,7 @@ static VOID Spl_sce18(VOID);
     nothing once it ends. each frame until then Null_pos_set places pEm from the motion with
     the heading turned by 0x800; the Pos_y steps of +-50 counted by Timer2/Timer3 are made
     before it and overwritten by it. spawns effects at part 8 on even motion frames 42-98
-    and on frames 100-104, where it also sets Be_flg bit 0x80 and colour values on parts 8
+    and on frames 100-104, where it also sets PARTS_BE_COLOR_PLUS and colour values on parts 8
     and 0
 
     pEm       enemy to move
@@ -224,7 +231,7 @@ static VOID Spl_sce20(register ENEMY_WORK* pEm);
 /*
     plays the current motion once, with Hokan_flg 7 (0 with SCE_FLG_NO_HOKAN) and the
     Joint_move direction taken from SCE_FLG_REVERSE. adds Sce_free0 to Cdir_y each frame
-    and Sce_free1 when the motion ends; the end goes to Routine_2 2 (idle), or stays at 1
+    and Sce_free1 when the motion ends; the end goes to Routine_2 SPL_SCE_END (idle), or stays at SPL_SCE_PLAY
     with SCE_FLG_LOOP_ON. SCE_FLG_DOUBLE_SPEED advances the motion a second time per frame;
     an end on that pass adds Sce_free1 and then Sce_free0 too
 

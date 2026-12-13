@@ -21,12 +21,15 @@
 #include "OBA.H"
 #include "SCA.H"
 #include "SUB.H"
+#include "MATRIX.H"
 #include "EM\EM_ID.H"
 #include "PL\PL_ID.H"
 #include "SCE\SCE_SCRIPT.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "SCE\SCE_OM.H"
+#include "SCE\SCE_PLC.H"
 #include "SPL\SPL_TBL.H"
+#include "SPL.H"
 
 // player climb-up probe distance, indexed by Id + 4
 SHORT Up_add_tbl[20] =
@@ -224,7 +227,7 @@ ULONG Oma_ck_oba(ENEMY_WORK* pEm, OBJ_MODEL_WORK* pOm, ULONG Flg)
         return 0;
     }
 
-    if (Flg == 2)
+    if (Flg == OMA_CK_HIT_ONLY)
     {
         return 1;
     }
@@ -460,7 +463,7 @@ ULONG Oma_pl_updown_ck(ULONG Id)
     SHORT Bak_y;                     // probe height saved while testing at the player's height
 
     pPl = &G.Player;
-    Cdir_y = (pPl->Cdir_y + 0x200) & 0xFC00;
+    Cdir_y = (pPl->Cdir_y + ANGLE_45) & 0xFC00;
 
     // climb up
     if (pPl->nFloor < 0x1F)
@@ -487,7 +490,7 @@ ULONG Oma_pl_updown_ck(ULONG Id)
                 G.Player.pOn_om = NULL;
             }
             pPl->Routine_1 = PL_R1_MV_CLIMB;
-            pPl->Routine_3 = 0;
+            pPl->Routine_3 = RNO_INIT;
             pPl->Routine_2 = PL_R2_CLIMB_UP;
             return 1;
         }
@@ -544,7 +547,7 @@ ULONG Oma_pl_updown_ck(ULONG Id)
                 }
                 pPl->Routine_1 = PL_R1_MV_CLIMB;
                 pPl->Routine_2 = PL_R2_CLIMB_DOWN;
-                pPl->Routine_3 = 0;
+                pPl->Routine_3 = RNO_INIT;
                 return 1;
             }
         }
@@ -561,7 +564,7 @@ ULONG Oma_Spl_updown_ck(ENEMY_WORK* pEm)
     ULONG Hit;           // Sca_ck_hit result at the probe position
     LONG Bak_y;          // probe height saved while testing at the enemy's height
 
-    Cdir_y = (pEm->Cdir_y + 0x200) & 0xFC00;
+    Cdir_y = (pEm->Cdir_y + ANGLE_45) & 0xFC00;
 
     // climb up
     if (pEm->Id < PLD_COUNT)
@@ -593,16 +596,16 @@ ULONG Oma_Spl_updown_ck(ENEMY_WORK* pEm)
         {
             pEm->Routine_1 = PL_R1_MV_CLIMB;
         }
-        else if (pEm->Routine_1 == 4)
+        else if (pEm->Routine_1 == DEST_WALK)
         {
-            pEm->Routine_1 = 0x16;
+            pEm->Routine_1 = PL_R1_SCE_CLIMB_WALK;
         }
         else
         {
-            pEm->Routine_1 = 0x18;
+            pEm->Routine_1 = PL_R1_SCE_CLIMB_RUN;
         }
-        pEm->Routine_2 = 0;
-        pEm->Routine_3 = 0;
+        pEm->Routine_2 = PL_R2_CLIMB_UP;
+        pEm->Routine_3 = RNO_INIT;
     }
     else
     {
@@ -672,18 +675,18 @@ ULONG Oma_Spl_updown_ck(ENEMY_WORK* pEm)
         {
             pEm->Routine_1 = PL_R1_MV_CLIMB;
         }
-        else if (pEm->Routine_1 == 4)
+        else if (pEm->Routine_1 == DEST_WALK)
         {
-            pEm->Routine_1 = 0x17;
+            pEm->Routine_1 = PL_R1_SCE_DROP_WALK;
         }
         else
         {
-            pEm->Routine_1 = 0x19;
+            pEm->Routine_1 = PL_R1_SCE_DROP_RUN;
         }
-        pEm->Routine_2 = 2;
-        pEm->Routine_3 = 0;
+        pEm->Routine_2 = PL_R2_CLIMB_DOWN;
+        pEm->Routine_3 = RNO_INIT;
     }
-    *(SHORT*)pEm->Free = pEm->Cdir_y;
+    *(SHORT*)&SplClimbDir(pEm) = pEm->Cdir_y;
     return 1;
 
     // another character is in the way of the jump down

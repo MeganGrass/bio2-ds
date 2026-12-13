@@ -144,7 +144,7 @@ ULONG Plc_gun_eff(SCE_TASK* pSce);
 
 /*
     sets the work's Neck_flg for neck mode record byte 1, stores the three Neck_point values (their meaning depends on the
-    mode) and the neck turn steps in part 8's Free[6]. for NECK_TRACE the first two values are a work type and enemy
+    mode) and the neck turn steps in part 8's PartsNeck Sce_add_dir_y/z. for NECK_TRACE the first two values are a work type and enemy
     number, turned into a G.pEnemy index in Neck_point_x, with Neck_point_y set to -0x8000
 
     pSce   script task, Data at the opcode record
@@ -274,7 +274,7 @@ ULONG Xa_vol(SCE_TASK* pSce);
 ULONG Se_vol(SCE_TASK* pSce);
 
 /*
-    shifts all 240 screen lines alike for the frame: line_mode_set(0, 7), then line_trans for every line with slide
+    shifts all 240 screen lines alike for the frame: line_mode_set(0, OT0_BACK), then line_trans for every line with slide
     -(signed record byte 1) and source line offset signed byte 2, then line_scr_end. line_trans queues nothing when byte 1
     is negative or both values are zero
 
@@ -436,14 +436,14 @@ ULONG Movie_on(SCE_TASK* pSce);
 
 /*
     makes the work the active partner: Routine_0 PL_R0_MOVE, neck linked to the player, STAT_SUB_PLAYER set, Life taken from
-    SaveData.Spl_life with Max_life 200; for Id EMD_45 and EMD_4F also clears bit 0x2000 of the halfword at Free[2]
+    SaveData.Spl_life with Max_life 200; for Id EMD_45 and EMD_4F also clears SPL_FLG_LEFT_BEHIND (SplFree Move_flg)
 
     pSce   script task, Data at the opcode record
  */
 ULONG Splc_ret(SCE_TASK* pSce);
 
 /*
-    hands the partner to the script: scenario routine with Routine_1 DEST_IDOL, neck linked to itself and locked,
+    hands the partner to the script: scenario routine with Routine_1 DEST_IDLE, neck linked to itself and locked,
     EM_TYPE_SCE_FLG | EM_TYPE_ROOTCK_OFF set, EM_TYPE_AUTO_FLG and STAT_SUB_PLAYER cleared, Life and Max_life -1
 
     pSce   script task, Data at the opcode record
@@ -465,15 +465,15 @@ ULONG Evt_next2(SCE_TASK* pSce);
 ULONG Mirror_set(SCE_TASK* pSce);
 
 /*
-    sets up body part record byte 2 of the work: ORs 0x4A into its Be_flg, sets Poly_rgb from bytes 3-5, clears Free[4]
-    and loads Free[0], [2], [6], [1] and [3] from the record
+    sets up body part record byte 2 of the work: ORs PARTS_BE_BIT1, PARTS_BE_BOMB and PARTS_BE_KEEP_WORKM into its Be_flg, sets Poly_rgb from bytes 3-5, clears PartsBomb
+    Cnt0 and loads V0_x, V0_z, Gxz, V0_y and G from the record
 
     pSce   script task, Data at the opcode record
  */
 ULONG Sce_parts_bomb(SCE_TASK* pSce);
 
 /*
-    sets up body part record byte 1 of the work: ORs 0x1062 into its Be_flg, clears Timer3 and loads Old_x/y/z, Timer1
+    sets up body part record byte 1 of the work: ORs PARTS_BE_BIT1, PARTS_BE_DOWN, PARTS_BE_KEEP_WORKM and PARTS_BE_OWN_LIGHT into its Be_flg, clears Timer3 and loads Old_x/y/z, Timer1
     and Old_x2/y2/z2 from the record
 
     pSce   script task, Data at the opcode record

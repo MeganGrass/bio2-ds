@@ -16,12 +16,21 @@
 
 #include "EM_SUB.H"
 
-#define TYPE_DOG_WALK  0                // Type: wanders, approaches when the player is near
-#define TYPE_DOG_YORI  1                // approaches the player
-#define TYPE_DOG_RUN   2                // runs at the player
-#define TYPE_DOG_EAT   5                // eats until the player comes close
-#define TYPE_DOG_HOUSE 7                // house dog: motions, then body-slam leaps
-#define TYPE_DOG_SLEEP ((1 << 13) | 3)  // asleep until the player comes close; bit 13 is cleared on waking
+#define TYPE_DOG_WALK       0                           // Type: wanders, approaches when the player is near
+#define TYPE_DOG_YORI       1                           // approaches the player
+#define TYPE_DOG_RUN        2                           // runs at the player
+#define TYPE_DOG_WALK2      4                           // wanders, then runs when the player comes close
+#define TYPE_DOG_EAT        5                           // eats until the player comes close
+#define TYPE_DOG_RUSH       6                           // starts in the rush move (Em20_Move_rush); no room spawns it
+#define TYPE_DOG_HOUSE      7                           // house dog: motions, then body-slam leaps
+#define TYPE_DOG_HOUSE_LEAP 8                           // house dog: starts in the body-slam leaps
+#define TYPE_DOG_OUTSIDE    9                           // runs between areas until it jumps in; no room spawns it
+#define TYPE_DOG_SLEEP      (EM_TYPE_LOW_PRIO_FLG | 3)  // asleep until the player comes close; the flag is cleared on waking; no room spawns it
+#define TYPE_DOG_RTN_MASK   0x7F                        // Type bits 0-6: index into em20_routine_tbl
+
+#define EM20_SEQ_BLOOD      0x00010000                  // frame word: Em20_mv_eat00 spawns blood
+#define EM20_SEQ_BLOOD_EXTRA 0x00020000                // frame word: the same, plus 1 in 4 a second blood effect
+#define EM20_SEQ_SE8        0x00040000                  // frame word: Em20_Move plays enemy SE 8
 
 // entry point and player-death handler; OVL_24 builds the disc 2 copy
 #ifdef OVL_24
@@ -38,12 +47,109 @@
 #define EM20_BITE_DAMAGE  20    // life taken by a bite; a target with this much or less counts as nearly dead
 #endif
 
+#define EM20_R1_WALK      0   // Routine_1 of EM_R0_MOVE: wander (Em20_Move_walk)
+#define EM20_R1_APPROACH  1   // close in on the target (Em20_Move_yori)
+#define EM20_R1_RUN       2   // run at the target (Em20_Move_run)
+#define EM20_R1_ATTACK    3   // leaping bite (Em20_Move_atck)
+#define EM20_R1_SLEEP     4   // asleep (Em20_Move_sleep)
+#define EM20_R1_THREAT    5   // threat motions (Em20_Move_ikaku)
+#define EM20_R1_BACK      6   // step back (Em20_Move_back)
+#define EM20_R1_CRITICAL  7   // critical bite (Em20_Move_critical)
+#define EM20_R1_ESCAPE    8   // run off to another area (Em20_Move_escape)
+#define EM20_R1_FLOOROUT  9   // player on another floor (Em20_Move_floorout)
+#define EM20_R1_WALK2     10  // wander, then run (Em20_Move_walk2)
+#define EM20_R1_DIED      11  // after ROOM_EF_06 (Em20_Move_died)
+#define EM20_R1_EAT       12  // eating (Em20_Move_eat)
+#define EM20_R1_HOUSE     13  // house dog (Em20_Move_house)
+#define EM20_R1_RUSH      14  // rush (Em20_Move_rush)
+#define EM20_R1_BODYSLAM  15  // body slam (Em20_Move_bodyatck)
+#define EM20_R1_JUMPIN    16  // jump in (Em20_Move_jumpin)
+
+#define EM20_WANDER_STEP    1  // Routine_2 of Em20_rndwalk: walking
+#define EM20_WANDER_WAIT    2  // standing
+#define EM20_WANDER_AREA    3  // routing to another area
+#define EM20_APPROACH_STEP  1  // Routine_2 of Em20_Move_yori: approaching
+#define EM20_RUN_CHASE      1  // Routine_2 of Em20_Move_run: chase (Em20_Mv_run10)
+#define EM20_RUN_SKID       2  // skid turn (Em20_Mv_run20)
+#define EM20_RUN_AREA       3  // run between areas (Em20_Mv_run30)
+#define EM20_SKID_SLOW      1  // Routine_3 of Em20_Mv_run20: slowing down; above it speeds up again
+#define EM20_AREA_SET       1  // Routine_3 of Em20_Mv_run30: area chosen
+#define EM20_THREAT_PLAY    1  // Routine_2 of Em20_Move_ikaku: playing
+#define EM20_BACK_STEP      1  // Routine_2 of Em20_Move_back: stepping back
+#define EM20_ESCAPE_RUN     1  // Routine_2 of Em20_Move_escape: running
+#define EM20_FLOOROUT_WAIT  1  // Routine_2 of Em20_Move_floorout: waiting
+#define EM20_DIED_WALK      1  // Routine_2 of Em20_Move_died: walking up
+#define EM20_DIED_STAND     2  // standing
+
+#define EM20_ATCK_FLIGHT     1  // Routine_2 of Em20_Move_atck: in the air (Em20_Mv_atck10)
+#define EM20_ATCK_LAND       2  // landing (Em20_Mv_atck20)
+#define EM20_ATCK_REBOUND    3  // rebound after a bite (Em20_Mv_atck30)
+#define EM20_WINDUP_RUN      1  // Routine_3 of Em20_Mv_atck00: wind-up running
+#define EM20_LAND_GROUND     1  // Routine_3 of Em20_Mv_jump20 and Em20_Mv_bodyatck30: touched down
+#define EM20_REBOUND_AIR     1  // Routine_3 of Em20_Mv_atck30: in the air
+#define EM20_REBOUND_GROUND  2  // on the ground
+#define EM20_SLEEP_WAIT      1  // Routine_2 of Em20_Move_sleep: waiting (Em20_Mv_sleep10)
+#define EM20_SLEEP_RISE      2  // getting up (Em20_Mv_sleep20)
+#define EM20_SLEEP_IDLE      3  // awake (Em20_Mv_sleep30)
+#define EM20_IDLE_COUNT      1  // Routine_3 of Em20_Mv_sleep30: waiting
+#define EM20_CRIT_FINISH     1  // Routine_2 of Em20_Move_critical: second stage (Em20_Mv_critical10)
+#define EM20_CRIT_HOLD       1  // Routine_3 of Em20_Mv_critical00: holding
+#define EM20_CRIT_LAST       1  // Routine_3 of Em20_Mv_critical10: last motion
+#define EM20_EAT_IDLE        1  // Routine_2 of Em20_Move_eat: stop eating (Em20_Mv_sleep30)
+#define EM20_EAT_CHEW        1  // Routine_3 of Em20_mv_eat00: eating
+#define EM20_EAT_ALERT       2  // pause before getting up
+#define EM20_HOUSE_RUN       1  // Routine_2 of Em20_Move_house: running (Em20_mv_house10)
+#define EM20_HOUSE_PLAY      1  // Routine_3 of Em20_mv_house00: playing motions
+#define EM20_HRUN_CIRCLE     1  // Routine_3 of Em20_mv_house10: circling
+#define EM20_HRUN_ALIGN      2  // lining up
+#define EM20_HRUN_STRAIGHT   3  // straight to the scenery
+
+#define EM20_RUSH_FLIGHT    1  // Routine_2 of Em20_Move_rush, bodyatck and jumpin: in the air
+#define EM20_RUSH_LAND      2  // landing
+#define EM20_RUSH_REBOUND   3  // Routine_2 of Em20_Move_bodyatck: rebound off the scenery
+#define EM20_RUSH_SET       1  // Routine_3 of Em20_Mv_rush00: start the wind-up
+#define EM20_RUSH_WINDUP    2  // wind-up running
+#define EM20_JUMPIN_WINDUP  1  // Routine_3 of Em20_Mv_jumpin00: wind-up running
+
+#define EM20_DMG_AIR        1  // Routine_2 of the normal hit: falling (Em20_Dmg_nml10)
+#define EM20_DMG_SLIDE      2  // sliding, then down and up (Em20_Dmg_nml20)
+#define EM20_DMG_QUICK_UP   3  // gets up at once (Em20_Dmg_nml30)
+#define EM20_DMG_REVIVE     4  // Em20_Dmg_nml40; nothing stores it
+#define EM20_DOWN_LIE       1  // Routine_3 of Em20_Dmg_nml20: lying
+#define EM20_DOWN_RISE      2  // rising
+#define EM20_QUICK_UP_PLAY  1  // Routine_3 of Em20_Dmg_nml30: playing
+#define EM20_REVIVE_DONE    1  // Routine_3 of Em20_Dmg_nml40: life restored
+#define EM20_CMB_AIR        1  // Routine_2 of the combo hit: falling (Em20_Dmg_combo10)
+#define EM20_CMB_SLIDE      2  // sliding (Em20_Dmg_combo20)
+#define EM20_CMB_DOWN       3  // down (Em20_Dmg_combo30)
+#define EM20_CMB_MOVED      1  // Routine_3 of Em20_Dmg_combo10: moved once
+#define EM20_CMB_TURNED     1  // Routine_3 of Em20_Dmg_combo20: turned once
+
+#define EM20_DIE_AIR       1  // Routine_2 of the death steps: falling (Em20_Dmg_nml10)
+#define EM20_DIE_SLIDE     2  // sliding, then down (Em20_Die_nml20)
+#define EM20_DIE_REVIVE    3  // Em20_Dmg_nml40
+#define EM20_DIE_LIE       1  // Routine_3 of Em20_Die_nml20: lying
+#define EM20_BANG_FALL     1  // Routine_2 of Em20_Die_bang: fall without the head (Em20_Die_bang10)
+#define EM20_BANG_CHECKED  1  // Routine_3 of Em20_Die_bang10 in the air: distance checked
+#define EM20_BANG_LIE      1  // Routine_3 of Em20_Die_bang10 on the ground: lying
+#define EM20_DEAD_DONE     1  // Routine_1 of EM_R0_DEAD: set up
+#define EM20_PLDIE_START   0  // player Routine_1 in PLDIE_EM: start
+#define EM20_PLDIE_PLAY    1  // playing
+#define EM20_PLDIE_END     2  // finished
+
+#define EM20_MOT_RUN             2   // motion number: run straight ahead
+#define EM20_MOT_THREAT_A        3   // first threat motion (Em20_Move_ikaku)
+#define EM20_MOT_THREAT_B        4   // second threat motion, follows EM20_MOT_THREAT_A
+#define EM20_MOT_HOUSE_WALK      11  // house dog: the motion that moves it (Em20_mv_house00)
+#define EM20_MOT_RUN_TURN_P      12  // run while Cdir_y is increasing
+#define EM20_MOT_RUN_TURN_N      13  // run while Cdir_y is decreasing
+
 typedef struct EM20_FREE
 {
     UCHAR Area_keep;    // room area the dog heads for (Rnd_area)
     UCHAR Jump_flg;     // 1 while airborne in a leap or knockback
     SHORT Stress;       // raised by failed attacks and escapes; past 450 forces Spin_flg
-    UCHAR Spin_flg;     // 1 requests the skid turn (Routine_2 = 2), then cleared
+    UCHAR Spin_flg;     // 1 requests the skid turn (EM20_RUN_SKID), then cleared
     UCHAR Fix_cnt;      // frames the chase keeps its heading
     UCHAR Hit_type;     // bite result: 0 none yet, 1 normal bite, 2 critical bite
     UCHAR Blood;        // blood effects Set_blood may still spawn
@@ -57,8 +163,8 @@ typedef struct EM20_FREE
     SHORT Yori_fx;      // approach target offset, x
     SHORT Yori_fz;      // approach target offset, z
     UCHAR No_hit;       // nonzero: Atck_hit_ck reports no hit
-    UCHAR House_flg;    // 1 for house dogs (types 7, 8); blocks the combo reaction
-    UCHAR Outside;      // 1 for type 9: runs between areas until Em20_Mv_jumpin00 clears it
+    UCHAR House_flg;    // 1 for house dogs (TYPE_DOG_HOUSE, TYPE_DOG_HOUSE_LEAP); blocks the combo reaction
+    UCHAR Outside;      // 1 for TYPE_DOG_OUTSIDE: runs between areas until Em20_Mv_jumpin00 clears it
     UCHAR No_atck;      // frames until the next attack in Em20_Mv_run30
     UCHAR Stay;         // updates in a row with XZ unchanged or At_em_no set
     UCHAR No_voice;     // 1 suppresses the death cry
@@ -77,8 +183,8 @@ VOID EM_MAIN(ENEMY_WORK* pEm);
 /*
     sets up a new dog by Type: clears the Free area, rolls Life, sets shadow,
     hit box and neck data, picks the starting move and registers the
-    player-death handler. the At_w width goes to Atd[1], not Atd[0]; Type 7
-    falls through into Type 8's setup; the Free clear writes 12 words from
+    player-death handler. the At_w width goes to Atd[1], not Atd[0]; TYPE_DOG_HOUSE
+    falls through into the TYPE_DOG_HOUSE_LEAP setup; the Free clear writes 12 words from
     Free[1], the last one past Free[]
 
     pEm   dog work
@@ -89,7 +195,7 @@ static VOID Em20_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     runs the Routine_1 movement handler, then plays enemy sound 8 when the
-    current sequence word has bit 0x40000
+    current frame word has EM20_SEQ_SE8
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -110,9 +216,9 @@ static VOID Em20_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    wanders; on the player's floor, starts the approach (Routine_1 1) when the
+    wanders; on the player's floor, starts the approach (EM20_R1_APPROACH) when the
     player is within 4000, Root_ck returned 1 or ROOM_EF_05 is set, else runs
-    (Routine_1 2) on ROOM_PF_STATE_A
+    (EM20_R1_RUN) on ROOM_PF_STATE_A
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -283,9 +389,9 @@ static VOID Em20_Mv_atck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Move_sleep(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    asleep: wakes when L_pl is within 3500 (5000 while the player's
-    Routine_0/1 word is 0x201). on ROOM_PF_STATE_A or ROOM_EF_05 the first dog
-    wakes at once and sets ROOM_EF_07; later ones wake after a random delay
+    asleep: wakes when L_pl is within 3500 (5000 while the player's Routine_0/1 pair is
+    PL_R0_MOVE, PL_R1_MV_RUN). on ROOM_PF_STATE_A or ROOM_EF_05 the first dog wakes at once and
+    sets ROOM_EF_07; later ones wake after a random delay
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -303,7 +409,7 @@ static VOID Em20_Mv_sleep00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Mv_sleep10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    when the wake motion ends, sets EM_BE_HIT_PART1, clears Type bit 13 and
+    when the wake motion ends, sets EM_BE_HIT_PART1, clears EM_TYPE_LOW_PRIO_FLG and
     goes to the last sleep step
 
     pEm   dog work
@@ -313,7 +419,7 @@ static VOID Em20_Mv_sleep10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Mv_sleep20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays motion 0 for a random time, then starts the approach (Routine_1 1)
+    plays motion 0 for a random time, then starts the approach (EM20_R1_APPROACH)
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -342,7 +448,7 @@ static VOID Em20_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Move_back(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs the first critical-bite stage while Routine_2 is 0, else the second
+    runs the first critical-bite stage while Routine_2 is RNO_INIT, else the second
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -414,7 +520,7 @@ static VOID Em20_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Move_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    runs the eating step while Routine_2 is 0, else the last sleep step
+    runs the eating step while Routine_2 is RNO_INIT, else the last sleep step
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -435,7 +541,7 @@ static VOID Em20_Move_eat(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_mv_eat00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    house move: runs the motion step while Routine_2 is 0, else the
+    house move: runs the motion step while Routine_2 is RNO_INIT, else the
     running step; then aims the neck
 
     pEm   dog work
@@ -476,7 +582,7 @@ static VOID Em20_Move_rush(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     leap wind-up for rush and body slam: waits with Damage_cnt bit 7 set
-    while Routine_3 is 0; from Routine_3 1 it sets the jump and launches
+    while Routine_3 is RNO_INIT; from EM20_RUSH_SET it sets the jump and launches
     after 8 frames
 
     pEm   dog work
@@ -695,7 +801,7 @@ static VOID Em20_Dmg_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     combo recovery: once per hit, except damage type 12, nudges and turns
     the dog; then runs the normal recovery, clearing Combo_flg bit 6 from
-    Routine_3 2 on
+    EM20_DOWN_RISE on
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -780,7 +886,7 @@ static VOID Set_dmghit(ENEMY_WORK* pEm, ULONG Type);
 static VOID Em20_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    normal death: uses die_nml_init (by Routine_1) while Routine_2 is 0,
+    normal death: uses die_nml_init (by Routine_1) while Routine_2 is RNO_INIT,
     else die_nml_tbl (by Routine_2)
 
     pEm   dog work
@@ -913,7 +1019,7 @@ static VOID Em20_Die_spark(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Die_spark00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 4 handler: does nothing
+    Routine_0 EM_R0_SCENARIO handler: does nothing
 
     pEm   dog work
     Kan   Kan table of the motion
@@ -999,7 +1105,7 @@ static LONG Atck_range_ck(ENEMY_WORK* pEm);
     at target Life EM20_BITE_DAMAGE or less) and the dog is on the target's
     floor, under 1800 above its ground. clears Stress, takes EM20_BITE_DAMAGE
     life. a kill with Cdir_ck failing, Target_pl 0 (tested, not pl) and target
-    Id not 15 is Hit_type 2 (critical bite); else Hit_type 1 and Routine_2 3
+    Id not 15 is Hit_type 2 (critical bite); else Hit_type 1 and EM20_ATCK_REBOUND
 
     pEm      dog work
     pl       0 main player, else sub player
@@ -1053,7 +1159,7 @@ static VOID Em20_Pl_to_die(ULONG pl);
 static VOID Ck_Floor(ENEMY_WORK* pEm);
 
 /*
-    switches to move 11 (Em20_Move_died) when ROOM_EF_06 is set
+    switches to move EM20_R1_DIED (Em20_Move_died) when ROOM_EF_06 is set
 
     pEm   dog work
  */

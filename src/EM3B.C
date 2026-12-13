@@ -16,6 +16,7 @@
 #define EM_SUB_TU_RND_ALT_DECL    // enables the matching-build declarations in EM_SUB.H
 #include "EM3B.H"
 #include <LIBGS.H>
+#include "MATRIX.H"
 #include "EM_SUB.H"
 #include "EM_SUB2.H"
 #include "ESP.H"
@@ -36,7 +37,7 @@
 #include "SCE\SCE_OM.H"
 #include "FLAG\FLAG_ROOM.H"
 
-#define EF    ((EM3B_FREE*)ENEMY_FREE(pEm))    // pEm's Free[] area as EM3B_FREE
+#define EF    ((EM3B_FREE*)EmFree(pEm))        // pEm's Free[] area as EM3B_FREE
 
 // life tables of enemies 23, 2A and 2B and their flg40 variants; not read in this object
 static USHORT Em23_life = 0x12C;         // Em23
@@ -102,30 +103,30 @@ static USHORT Em2b_life_easy_flg40 = 0xC8;    // Em2b, easy, flg40
 
 static CODE_PTR Em3b_routine_0[8] =    // indexed by Routine_0
 {
-    &Em3b_Init,        // 0 //
-    &Em3b_Move,        // 1 //
-    &Em3b_Damage,      // 2 //
-    &Em3b_Die,         // 3 //
-    &Em3b_Scenario,    // 4 //
+    &Em3b_Init,        // EM_R0_INIT //
+    &Em3b_Move,        // EM_R0_MOVE //
+    &Em3b_Damage,      // EM_R0_DAMAGE //
+    &Em3b_Die,         // EM_R0_DIE //
+    &Em3b_Scenario,    // EM_R0_SCENARIO //
     0,                 // 5 //
     0,                 // 6 //
-    &Em3b_Dead         // 7 //
+    &Em3b_Dead         // EM_R0_DEAD //
 };
 
 static UCHAR init_routine_tbl[12] =    // starting Routine_1, indexed by Type & 0xF
 {
-    0,    // 0 //
-    1,    // 1 //
-    2,    // 2 //
-    3,    // 3 //
-    3,    // 4 //
-    3,    // 5 //
-    3,    // 6 //
-    4,    // 7 //
-    5,    // 8 //
-    0,    // 9 //
-    0,    // 10 //
-    0     // 11 //
+    EM3B_R1_MOVE,       // 0 //
+    EM3B_R1_FALL,       // 1 //
+    EM3B_R1_PARENT,     // 2 //
+    EM3B_R1_WALL,       // 3 //
+    EM3B_R1_WALL,       // 4 //
+    EM3B_R1_WALL,       // 5 //
+    EM3B_R1_WALL,       // 6 //
+    EM3B_R1_PARENT2,    // 7 //
+    EM3B_R1_LOOP,       // 8 //
+    EM3B_R1_MOVE,       // 9 //
+    EM3B_R1_MOVE,       // 10 //
+    EM3B_R1_MOVE        // 11 //
 };
 
 static UCHAR set_max_tbl[4] =    // a parent's Set_max, indexed by the number of other active enemy 0x3A works
@@ -138,19 +139,19 @@ static UCHAR set_max_tbl[4] =    // a parent's Set_max, indexed by the number of
 
 static CODE_PTR em3b_move_tbl[6] =    // indexed by Routine_1
 {
-    &Em3b_Move_move,    // 0 //
-    &Em3b_Move_fall,    // 1 //
-    &Em3b_Move_oya,     // 2 //
-    &Em3b_Move_wall,    // 3 //
-    &Em3b_Move_oya2,    // 4 //
-    &Em3b_Move_loop     // 5 //
+    &Em3b_Move_move,    // EM3B_R1_MOVE //
+    &Em3b_Move_fall,    // EM3B_R1_FALL //
+    &Em3b_Move_oya,     // EM3B_R1_PARENT //
+    &Em3b_Move_wall,    // EM3B_R1_WALL //
+    &Em3b_Move_oya2,    // EM3B_R1_PARENT2 //
+    &Em3b_Move_loop     // EM3B_R1_LOOP //
 };
 
 static CODE_PTR move_oya_tbl[3] =    // indexed by Routine_2
 {
-    &Em3b_mv_oya00,    // 0 //
-    &Em3b_mv_oya10,    // 1 //
-    &Em3b_mv_oya20     // 2 //
+    &Em3b_mv_oya00,    // EM3B_OYA_WAIT //
+    &Em3b_mv_oya10,    // EM3B_OYA_SPAWN //
+    &Em3b_mv_oya20     // EM3B_OYA_RESET //
 };
 
 static UCHAR set_int_tbl[8] =    // random delay in frames after each child spawn (0 = none)
@@ -167,9 +168,9 @@ static UCHAR set_int_tbl[8] =    // random delay in frames after each child spaw
 
 static CODE_PTR move_oya2_tbl[3] =    // indexed by Routine_2
 {
-    &Em3b_mv_oya200,    // 0 //
-    &Em3b_mv_oya10,     // 1 //
-    &Em3b_mv_oya220     // 2 //
+    &Em3b_mv_oya200,    // EM3B_OYA_WAIT //
+    &Em3b_mv_oya10,     // EM3B_OYA_SPAWN //
+    &Em3b_mv_oya220     // EM3B_OYA_RESET //
 };
 
 static UCHAR dieblood_type_tbl[20] =    // blood_id_tbl entry used by Em3b_Die, indexed by Routine_1 - 1
@@ -250,16 +251,16 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register EM3B_FREE* pFp;
     register ULONG i;
 
-    *(LONG*)&pEm->Routine_0 = (init_routine_tbl[pEm->Type & 0xF] << 8) + 1;    // Routine_0 1, Routine_1 from the table
+    *(LONG*)&pEm->Routine_0 = (init_routine_tbl[pEm->Type & EM_TYPE_RTN_MASK] << 8) + EM_R0_MOVE;    // Routine_1 from the table
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     pEm->Damage_flg = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
     pEm->Down_cnt = 0;
     for (i = 0; i < 12; i++)
     { // clears 12 words from Free[1]: the last lands in Stride_pad
-        ENEMY_FREE(pEm)[i] = 0;
+        EmFree(pEm)[i] = 0;
     }
 
     pEm->Life = 1;
@@ -297,7 +298,7 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg |= EM_BE_EFF_CLUT_LO;
     switch (pEm->Type)
     {
-    case (EM_TYPE_SCE_FLG | 0x2001):    // child spawned by Em3b_mv_oya10; Spd_x/z arrive holding Keep_x/z
+    case (EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG | TYPE_3B_CHILD):    // child spawned by Em3b_mv_oya10; Spd_x/z arrive holding Keep_x/z
         pEm->Be_flg |= KAGE_MASK;
         pEm->Old_x = pEm->Spd_x;
         pEm->Old_z = pEm->Spd_z;
@@ -306,33 +307,33 @@ static VOID Em3b_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y = Rnd() << 4;
         break;
 
-    case (EM_TYPE_SCE_FLG | 0x2002):    // parent; set_max_tbl is indexed without a bound
+    case (EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG | TYPE_3B_PARENT):    // parent; set_max_tbl is indexed without a bound
 
         pEm->Be_flg |= (KAGE_MASK | DISP_OFF);
         pFp->Set_max = set_max_tbl[Ck_em_id(pEm, 0, EMD_3A, 0)];
         break;
 
-    case 0x2003:
+    case (EM_TYPE_LOW_PRIO_FLG | TYPE_3B_WALL_Z_POS):
 
-        Em3b_Init_wall(pEm, Rnd() << 4, 0, 0x400);
+        Em3b_Init_wall(pEm, Rnd() << 4, 0, ANGLE_90);
         break;
 
-    case 0x2004:
+    case (EM_TYPE_LOW_PRIO_FLG | TYPE_3B_WALL_X_POS):
 
-        Em3b_Init_wall(pEm, 0x400, (Rnd() << 4) + 0x400, 0);
+        Em3b_Init_wall(pEm, ANGLE_90, (Rnd() << 4) + ANGLE_90, 0);
         break;
 
-    case 0x2005:
+    case (EM_TYPE_LOW_PRIO_FLG | TYPE_3B_WALL_Z_NEG):
 
-        Em3b_Init_wall(pEm, Rnd() << 4, 0, -0x400);
+        Em3b_Init_wall(pEm, Rnd() << 4, 0, -ANGLE_90);
         break;
 
-    case 0x2006:
+    case (EM_TYPE_LOW_PRIO_FLG | TYPE_3B_WALL_X_NEG):
 
-        Em3b_Init_wall(pEm, -0x400, (Rnd() << 4) + 0x400, 0);
+        Em3b_Init_wall(pEm, -ANGLE_90, (Rnd() << 4) + ANGLE_90, 0);
         break;
 
-    case 0x2008:
+    case (EM_TYPE_LOW_PRIO_FLG | TYPE_3B_LOOP):
 
         EF->Flgset = 1;
 
@@ -365,7 +366,7 @@ static VOID Em3b_Move(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3B_FREE* pFp;
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     if (pFp->No_atck)
     {
@@ -408,16 +409,16 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     goal.vx = G.Player.Pos_x;
     goal.vz = G.Player.Pos_z;
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM3B_CHASE_RUN;
 
         pEm->Spd_x = 2;
         pEm->Timer2 = (Rnd() + 1) & 7;
 
-    case 1:
+    case EM3B_CHASE_RUN:
 
         if (!*(SCHAR*)&pEm->Timer2)
         {
@@ -430,14 +431,14 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
 
-    case 2:    // nothing in this file sets Routine_3 to 2
+    case EM3B_CHASE_ROUTE:    // nothing in this file sets Routine_3 to EM3B_CHASE_ROUTE
 
         goal.vy = 0;
         Root_ck(pEm, &goal, 0, 0);
         dir = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 2);
         if (!--pEm->Timer0)
         {
-            pEm->Routine_3 = 1;
+            pEm->Routine_3 = EM3B_CHASE_RUN;
         }
     }
 
@@ -453,7 +454,7 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 G.Room_enemy_flg |= ROOM_EF_04;
                 pFp->No_atck = 90;
-                *(SHORT*)&pEm->Routine_2 = 1;
+                *(SHORT*)&pEm->Routine_2 = SetActorSubState(EM3B_MOVE_ATTACK, RNO_INIT);
             }
         }
     }
@@ -469,22 +470,22 @@ static VOID Em3b_mv_move10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_3)
     {
-    case 0:
-        pEm->Routine_3 = 1;
+    case RNO_INIT:
+        pEm->Routine_3 = EM3B_ATCK_WAIT;
         SetMove(pEm, 1, 0, 63);
         pEm->Timer0 = 30;
 
-    case 1:
+    case EM3B_ATCK_WAIT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
         if (!--pEm->Timer0)
         {
-            pEm->Routine_3 = 2;
+            pEm->Routine_3 = EM3B_ATCK_SPAWN;
         }
 
         break;
 
-    case 2:
-        pEm->Routine_3 = 3;
+    case EM3B_ATCK_SPAWN:
+        pEm->Routine_3 = EM3B_ATCK_END;
         pP = pEm->pSin_parts_ptr + 2;
         Ofs.vx = 0;
         Ofs.vy = 0;
@@ -496,11 +497,11 @@ static VOID Em3b_mv_move10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 0, 0, 63);
         Snd_se_enem(0, pEm);
 
-    case 3:
+    case EM3B_ATCK_END:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
         if (!pEm->Hokan_flg)
         {
-            *(SHORT*)&pEm->Routine_2 = 0;
+            *(SHORT*)&pEm->Routine_2 = RNO_INIT;
         }
     }
 }
@@ -514,11 +515,11 @@ static VOID Em3b_Move_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM3B_FALL_DROP;
         pEm->Spd_x = pEm->Spd_z = 0;
         pEm->Spd_y = 40;
 
-        pEm->Cdir_z = 0x200;
+        pEm->Cdir_z = ANGLE_45;
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
         pEm->Type &= ~EM_TYPE_SCE_FLG;
     }
@@ -534,8 +535,8 @@ static VOID Em3b_Move_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Pos_y = pEm->Ground;
         pEm->Cdir_z = 0;
-        pEm->Routine_1 = 0;
-        *(SHORT*)&pEm->Routine_2 = 0;
+        pEm->Routine_1 = EM3B_R1_MOVE;
+        *(SHORT*)&pEm->Routine_2 = RNO_INIT;
         pEm->Damage_cnt &= ~DAMAGE_CNT_HOLD;
         Snd_se_enem(1, pEm);
     }
@@ -556,21 +557,21 @@ static VOID Em3b_mv_oya00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pTg = &G.Player;
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     if (!pEm->Routine_3)
     {
-        pEm->Routine_3 = 1;
+        pEm->Routine_3 = EM3B_OYA_COUNT;
         pEm->Timer0 = 300 - (Rnd() & 0x1F);
     }
 
     if (pEm->Sce_free0)
     {
-        if (*(USHORT*)&G.Player.Routine_0 == (0x100 | PL_R0_MOVE) || *(USHORT*)&G.Player.Routine_0 == (0x300 | PL_R0_MOVE))
+        if (*(USHORT*)&G.Player.Routine_0 == SetActorSubState(PL_R0_MOVE, PL_R1_MV_WALK) || *(USHORT*)&G.Player.Routine_0 == SetActorSubState(PL_R0_MOVE, PL_R1_MV_BACK))
         {
             pEm->Timer0 -= 10;
         }
-        else if (*(USHORT*)&G.Player.Routine_0 == (0x200 | PL_R0_MOVE))
+        else if (*(USHORT*)&G.Player.Routine_0 == SetActorSubState(PL_R0_MOVE, PL_R1_MV_RUN))
         {
             pEm->Timer0 -= 15;
         }
@@ -582,7 +583,7 @@ static VOID Em3b_mv_oya00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pFp->Em_keep = ((0x990 >> (Rnd() & 0xF)) & 1) ? 5 : 2;
                 pFp->Keep_x = pTg->Pos_x;
                 pFp->Keep_z = pTg->Pos_z;
-                *(SHORT*)&pEm->Routine_2 = 1;
+                *(SHORT*)&pEm->Routine_2 = SetActorSubState(EM3B_OYA_SPAWN, RNO_INIT);
             }
             pEm->Timer0 = 0;
         }
@@ -596,7 +597,7 @@ static VOID Em3b_mv_oya10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register LONG x;             // spawn x, Keep_x with jitter
     LONG z;                      // spawn z, Keep_z with jitter
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     if (!pEm->Routine_3)
     {
@@ -604,7 +605,7 @@ static VOID Em3b_mv_oya10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         { // the failing test also wraps Em_keep to 255
             x = pFp->Keep_x + (((Rnd() & 0xF) - 7) << 4);
             z = pFp->Keep_z + (((Rnd() & 0xF) - 7) << 4);
-            if ((pWk = Set_child(pEm, (EM_TYPE_SCE_FLG | 0x2001), x, z)))
+            if ((pWk = Set_child(pEm, (EM_TYPE_SCE_FLG | EM_TYPE_LOW_PRIO_FLG | TYPE_3B_CHILD), x, z)))
             {
                 pWk->Spd_x = pFp->Keep_x;
                 pWk->Spd_z = pFp->Keep_z;
@@ -612,32 +613,32 @@ static VOID Em3b_mv_oya10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             else
             {
                 pEm->Routine_2++;
-                pEm->Routine_3 = 0;
+                pEm->Routine_3 = RNO_INIT;
                 return;
             }
 
             pEm->Timer0 = set_int_tbl[Rnd() & 7];
             if (pEm->Timer0)
             {
-                pEm->Routine_3 = 1;
+                pEm->Routine_3 = EM3B_OYA_DELAY;
                 return;
             }
         }
         pEm->Routine_2++;
-        pEm->Routine_3 = 0;
+        pEm->Routine_3 = RNO_INIT;
     }
     else
     {
         if (!--pEm->Timer0)
         {
-            pEm->Routine_3 = 0;
+            pEm->Routine_3 = RNO_INIT;
         }
     }
 }
 
 static VOID Em3b_mv_oya20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    *(SHORT*)&pEm->Routine_2 = 0;
+    *(SHORT*)&pEm->Routine_2 = RNO_INIT;
 }
 
 static VOID Ck_total(ENEMY_WORK* pEm)
@@ -663,11 +664,11 @@ static VOID Em3b_Move_loop(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3B_FREE* pFp;
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM3B_LOOP_RUN;
         pEm->Spd_x = 2;
         pEm->Spd_y = pEm->Spd_z = 0;
         pFp->Keep_x = (Rnd() & 1) ? 2 : -2;
@@ -708,7 +709,7 @@ static VOID Em3b_mv_oya200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
     register EM3B_FREE* pFp;
 
-    pFp = (EM3B_FREE*)ENEMY_FREE(pEm);
+    pFp = (EM3B_FREE*)EmFree(pEm);
 
     if (pEm->Sce_free0)
     {
@@ -716,13 +717,13 @@ static VOID Em3b_mv_oya200(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pFp->Em_keep = 5;
         pFp->Keep_x = pEm->Pos_x;
         pFp->Keep_z = pEm->Pos_z;
-        *(SHORT*)&pEm->Routine_2 = 1;
+        *(SHORT*)&pEm->Routine_2 = SetActorSubState(EM3B_OYA_SPAWN, RNO_INIT);
     }
 }
 
 static VOID Em3b_mv_oya220(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    *(SHORT*)&pEm->Routine_2 = 0;
+    *(SHORT*)&pEm->Routine_2 = RNO_INIT;
 }
 
 static VOID Em3b_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
@@ -739,7 +740,7 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!pEm->Routine_2)
     {
-        pEm->Routine_2 = 1;
+        pEm->Routine_2 = EM3B_DIE_FLATTEN;
         SetMove(pEm, 0, 0, 0);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
         Set_blood(pEm, 0, dieblood_type_tbl[pEm->Routine_1 - 1]);
@@ -759,12 +760,12 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         for (i = 0; i < 3; i++)
         {
             pP_ptr = pEm->pSin_parts_ptr + i;
-            pP_ptr->Be_flg |= 0x480;
+            pP_ptr->Be_flg |= PARTS_BE_COLOR_PLUS | PARTS_BE_SCALE_SIZE;
             pP_ptr->Size_x = ONE;
             pP_ptr->Size_y = ONE;
             pP_ptr->Size_z = ONE;
-            PartsColor(pP_ptr)->Color1 = 0x4000;
-            PartsColor(pP_ptr)->Color2 = 0x101010;
+            PartsColor(pP_ptr)->Color1 = RGB(0, 64, 0);
+            PartsColor(pP_ptr)->Color2 = RGB(16, 16, 16);
         }
     }
     else
@@ -779,7 +780,7 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pKage->Half_x += 0x10;
         if (pEm->Timer0 < 0x100)
         {
-            *(LONG*)&pEm->Routine_0 = (pEm->Routine_1 << 8) + 7;
+            *(LONG*)&pEm->Routine_0 = (pEm->Routine_1 << 8) + EM_R0_DEAD;
             pEm->Timer0 = 0x1000;    // redundant: Em3b_Dead sets Timer0 first
         }
     }
@@ -799,23 +800,23 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     switch (pEm->Routine_2)
     {
-    case 0:
-        pEm->Routine_2 = 1;
+    case RNO_INIT:
+        pEm->Routine_2 = EM3B_DEAD_WAIT;
         pEm->Timer0 = die_time_tbl[pEm->Routine_1 - 1];
 
-    case 1:
+    case EM3B_DEAD_WAIT:
         if (StopFlag(STOP_PL))
         {
             break;
         }
         if (!--pEm->Timer0)
         {
-            pEm->Routine_2 = 2;
+            pEm->Routine_2 = EM3B_DEAD_SHRINK;
             pEm->Timer0 = 0x1000;
         }
         break;
 
-    case 2:
+    case EM3B_DEAD_SHRINK:
         if (StopFlag(STOP_PL))
         {
             break;
@@ -887,8 +888,8 @@ static VOID Em3b_Pl_to_dmg(ULONG pl, UCHAR dir)
 
     pPl->Routine_0 = PL_R0_DAMAGE;
     pPl->Routine_1 = dir;
-    pPl->Routine_2 = 0;
-    pPl->Routine_3 = 0;
+    pPl->Routine_2 = RNO_INIT;
+    pPl->Routine_3 = RNO_INIT;
 
     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
 }

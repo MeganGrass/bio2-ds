@@ -42,7 +42,7 @@ typedef struct PLAYER_WORK
     UCHAR At_sce_no;          // not referenced
     UCHAR Work_no;            // work number, as ENEMY_WORK.Work_no
     UCHAR At_em_no;           // Work_no of the work whose Oba check last hit this one, 0xFF = none
-    USHORT At_em_flg;         // set by Oba_ck_em2, one bit per G.pEnemy index that pushed this work
+    USHORT At_em_flg;         // set by Oba_ck_em2: AT_EM_BIT(no) for each G.pEnemy work that pushed this one
     ULONG Attribute;          // MODEL_WORK attribute flags; the struct is cast to MODEL_WORK* from here
     ULONG* pTmd;              // TMD object 0 (3 words into the TMD)
     ULONG* pPacket;           // packet buffer of pTmd
@@ -74,7 +74,7 @@ typedef struct PLAYER_WORK
     ULONG* pKan_t_ptr;        // current motion Kan table
     SHORT Water;              // water surface y under the player, 0 = none
     USHORT Type;              // bits 0-11 (PL_TYPE_WEP_MASK): equipped weapon, ITEM_* (PlWeapon);
-                              // bits 12-15: EM_TYPE_ROOTCK_OFF, 0x2000, SCE_FLG, STOP_FLG
+                              // bits 12-15: EM_TYPE_ROOTCK_OFF, LOW_PRIO_FLG, SCE_FLG, STOP_FLG
     ULONG Sca_info;           // Sca_ck_hit result, SCA_HIT_*; GAME.C ORs the front-position probe into the high word
     SCA_DATA* pSca_hit_data;  // SCA data this work collides with
     SHORT Sca_old_x;          // previous SCA check position x
@@ -112,7 +112,7 @@ typedef struct PLAYER_WORK
     SHORT Neck_point_y;       // neck target point y
     SHORT Neck_point_z;       // neck target point z
     SHORT Size;               // model scale, applied by Joint_trans2 while EM_BE_JOINT_EXTRA is set
-    ULONG* pNow_seq;          // current Seq word; bit 14 = footstep, bit 13 picks the footstep sound
+    ULONG* pNow_seq;          // current Seq frame word (MoveFlag), bits in FLAG\FLAG_ANIM.H
     ULONG* pSeq_t_ptr;        // current motion Seq table
     ULONG* pSub0_kan_t_ptr;   // sub-motion 0 Kan table
     ULONG* pSub0_seq_t_ptr;   // sub-motion 0 Seq table
@@ -144,10 +144,10 @@ typedef struct PLAYER_WORK
     USHORT Damage_flg;        // low byte DAMAGE_FLG_HIT_* angle bits (EM_BE.H), high byte hit payload; the player's own value is only cleared
     UCHAR Damage_no;          // hit reaction number
     UCHAR Damage_cnt;         // DAMAGE_CNT_* (EM_SUB.H): HOLD during damage reactions and some moves; Player_move counts the DAMAGE_CNT_MASK bits down
-    SHORT Sce_free0;          // scene-event scratch 0
-    SHORT Sce_free1;          // scene-event scratch 1
-    SHORT Sce_free2;          // low half of the PL_Hit_em pointer
-    SHORT Sce_free3;          // high half of the PL_Hit_em pointer
+    SHORT Sce_free0;          // script word 0; scripted moves: Cdir_y step per motion frame, turn rate of walk/run/back/turn
+    SHORT Sce_free1;          // script word 1; scripted moves: added to Cdir_y when the motion ends
+    SHORT Sce_free2;          // script word 2; Plc_dest: Root_ck target x; otherwise low half of the PL_Hit_em pointer
+    SHORT Sce_free3;          // script word 3; Plc_dest: Root_ck target z; otherwise high half of the PL_Hit_em pointer
     SHORT Spl_flg;            // only ever cleared
     SHORT Parts0_pos_y;       // 4.12 scale JOINT.C applies to the motion's root y position
     SCA_DATA* pT_xz;          // SCA data for XZ collision; not referenced
@@ -169,7 +169,7 @@ typedef struct PLAYER_WORK
     SHORT Spd_base_y;         // base speed y
     SHORT Spd_base_z;         // base speed z
     SHORT Kage_ofs;           // shadow offset along the facing direction (GAME.C)
-    USHORT Step_cdir_y;       // heading that Aida_mv08 loads into Cdir_y (sub-player Step word)
+    USHORT Step_cdir_y;       // heading that Aida_mv08 loads into Cdir_y (SplClimbDir in the partner work)
     USHORT Step_pad;          // upper half of the same word; keeps Poison_timer at offset 0x218
     USHORT Poison_timer;      // nonzero while poisoned; Player_move never counts it down
     UCHAR Poison_down;        // frames until the next poison drain; reloaded with 30 after reaching 0
@@ -250,7 +250,7 @@ VOID Pl_after(ENEMY_WORK* pEm);
 VOID Player_move(ENEMY_WORK* pEm);
 
 /*
-    Routine_0 0: one-time setup, then Routine_0 becomes 1. poses the start motion, sets the
+    PL_R0_INIT: one-time setup, then Routine_0 becomes PL_R0_MOVE. poses the start motion, sets the
     neck limits, attack box and extra parts by Id, creates the shadow if Kage9 slot 0 is
     free, clears the bow for weapon 12
 
@@ -261,7 +261,7 @@ VOID Player_move(ENEMY_WORK* pEm);
 VOID Pl_init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 1: runs the Routine_1 pad handler (Pl_mv_pad), then the Routine_1 motion
+    PL_R0_MOVE: runs the Routine_1 pad handler (Pl_mv_pad), then the Routine_1 motion
     handler (Pl_mv)
 
     pEm    player work
@@ -356,7 +356,7 @@ VOID pl_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     finds the nearest enemy for the player to face: searches G.pEnemy from slot 2 for a live
-    enemy closer than Lim, without Type bits EM_TYPE_STOP_FLG, EM_TYPE_SCE_FLG and 0x2000, with
+    enemy closer than Lim, without Type bits EM_TYPE_STOP_FLG, EM_TYPE_SCE_FLG and EM_TYPE_LOW_PRIO_FLG, with
     a clear neck-to-neck line, within Dir of pEm's heading and whose own heading is not within
     a quarter turn of it. stores the enemy (or pEm if none) in pEnemy_ptr
 
@@ -371,7 +371,7 @@ ULONG Lim_dir_ck(ENEMY_WORK* pEm, ULONG Lim, SHORT Dir);
     picks the neck target pEnemy_neck, every 46th call unless NECK_FLG_DISABLE is set. from
     G.pEnemy slot 1 up, live works without Type bits EM_TYPE_STOP_FLG and EM_TYPE_SCE_FLG,
     with a clear line and within Dir of the heading: the nearest one closer than Lim that
-    lacks Type bit 0x2000, else the nearest one with it (any distance), else pEm itself
+    lacks EM_TYPE_LOW_PRIO_FLG, else the nearest one with it (any distance), else pEm itself
 
     pEm    player work
     Lim    maximum distance
@@ -410,7 +410,7 @@ VOID pl_mv06_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 
 /*
     move 6, set by Sce_Item for kneeling item pickups: plays motion 6, opens the status screen
-    (ST_TYPE_ITEM_GET) and waits at step 3; from step 4 plays motion 6 backwards and returns
+    (ST_TYPE_ITEM_GET) and waits at PL_MV06_STATUS_WAIT; from PL_MV06_RISE_START plays motion 6 backwards and returns
     to standing
 
     pEm    player work
@@ -483,8 +483,8 @@ VOID pl_mv09_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 VOID pl_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    push pad handler: during the push loop (Routine_2 5), when KEY_AIM_UP is released or
-    STAT_OM_MOVE is clear, goes to step 6 (motion 7 reversed), plays a sound and cancels the
+    push pad handler: during the push loop (PL_MV0A_PUSH), when KEY_AIM_UP is released or
+    STAT_OM_MOVE is clear, goes to PL_MV0A_RELEASE (motion 7 reversed), plays a sound and cancels the
     pad vibration
 
     pEm        player work
@@ -525,7 +525,7 @@ VOID pl_mv0b_pad(ENEMY_WORK* pEm, ULONG Key, ULONG Key_trg);
 VOID pl_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 2: sets STAT_PL_BUSY and runs the Pl_dm handler for Routine_1
+    PL_R0_DAMAGE: sets STAT_PL_BUSY and runs the Pl_dm handler for Routine_1
 
     pEm    player work
     Kan    unused
@@ -576,7 +576,7 @@ VOID pl_dm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID pl_dm03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 3: sets STAT_PL_BUSY and runs the Pl_die_t handler for Routine_1
+    PL_R0_DIE: sets STAT_PL_BUSY and runs the Pl_die_t handler for Routine_1
 
     pEm    player work
     Kan    unused
@@ -586,7 +586,7 @@ VOID Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     death: plays motion 2 with sound and pad vibration, disables neck rotation, calls
-    Foot_set_pl while Hokan_flg is 0, then sets Routine_0 7
+    Foot_set_pl while Hokan_flg is 0, then sets Routine_0 PL_R0_DEAD
 
     pEm    player work
     Kan    Kan table of the current motion
@@ -595,7 +595,7 @@ VOID Pl_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID pl_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 5: sets STAT_PL_BUSY, clears EM_BE_FALLING and runs the G.pPldamage_Em handler
+    PL_R0_EM_DAMAGE: sets STAT_PL_BUSY, clears EM_BE_FALLING and runs the G.pPldamage_Em handler
     for the Id of the enemy in pEnemy_ptr
 
     pEm    player work
@@ -605,7 +605,7 @@ VOID pl_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID Pl_Em_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 6: sets STAT_PL_BUSY, clears EM_BE_FALLING and runs the G.pPldie_Em handler for
+    PL_R0_EM_DIE: sets STAT_PL_BUSY, clears EM_BE_FALLING and runs the G.pPldie_Em handler for
     the Id of the enemy in pEnemy_ptr
 
     pEm    player work
@@ -615,7 +615,7 @@ VOID Pl_Em_damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 VOID Pl_Em_die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    Routine_0 7: at Routine_1 0, recolours the shadow and starts a Timer0 of 60; then widens
+    PL_R0_DEAD: at PL_R1_DEAD_START, recolours the shadow and starts a Timer0 of 60; then widens
     the shadow every frame until Timer0 runs out (61 frames) and Routine_1 becomes 2, after
     which it does nothing
 
